@@ -135,14 +135,13 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 		no.set_meta("lore", lore)
 		if no.has_meta("equip_v5"):
 			load("res://armadura.gd").vestir(no, no.get_meta("equip_v5"))
-	# cor livre no pano da armadura v5 (André 2026-11-23): Roupa e Calça da Aparência; sem escolha = cor do set
-	var cr = _cor(int(a.roupa)) if a.get("roupa") != null else null
-	var cc = _cor(int(a.calca)) if a.get("calca") != null else cr
-	# (has_meta antes: get_meta com padrão null dá ERROR no log a cada chamada; centenas por partida no robô 2, 24/11)
-	# André 2026-11-25: borda do set, cor da capa (sem escolha = a do set, como antes) e borda da capa
-	var cb = _cor(int(a.borda)) if a.get("borda") != null else null
-	var ck = _cor(int(a.capa)) if a.get("capa") != null else cr
-	var ckb = _cor(int(a.capa_borda)) if a.get("capa_borda") != null else cb # André 26/11: borda da capa = a do set
+	# cor do set FIXA por raridade (André 2026-12-19: "ninguém vai poder mais alterar"): cor de roupa, calça, borda e capa
+	# que ficaram salvas na Aparência são ignoradas; a armadura (Arcana, lore.gd da_armadura) e a capa usam a do set
+	var cr = null
+	var cc = null
+	var cb = null
+	var ck = null
+	var ckb = null
 	var muda := false
 	for par in [["cor_roupa", cr], ["cor_calca", cc], ["cor_borda", cb], ["cor_capa", ck], ["cor_capa_borda", ckb]]:
 		if (no.get_meta(par[0]) if no.has_meta(par[0]) else null) != par[1]:

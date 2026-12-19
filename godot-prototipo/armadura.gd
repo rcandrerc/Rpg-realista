@@ -324,6 +324,14 @@ static func vestir(raiz: Node3D, equip) -> void:
 	_ombros_largos(esq)
 	raiz.set_meta("equip_v5", equip) # a Aparência veste de novo quando troca o traje (Aparencia.aplicar)
 	equip = visual(raiz, equip)
+	# armadura padrão (Arcana, lore.gd da_armadura): o casaco do VRoid no lugar do peitoral, calça e botas
+	var lugares_arm := {}
+	if equip is Dictionary:
+		for l in ["corpo", "pernas", "pes"]:
+			var it_a = equip.get(l)
+			if it_a is Dictionary and PECAS.get(str(it_a.get("k", ""))) == l:
+				lugares_arm[l] = int(it_a.get("r", 0))
+	raiz.set_meta("lore_armadura", Lore.da_armadura(raiz, esq, lugares_arm))
 	# roupa de Lore à mostra (lore.gd, André 2026-12-16): corpo, pernas e pés da armadura não aparecem, só o traje
 	# (peça solta de Lore esconde só o lugar dela: Lore.esconde)
 	var esconde_lore: Array = Lore.esconde(raiz) if equip is Dictionary and Lore.do_corpo(raiz) != "" else []

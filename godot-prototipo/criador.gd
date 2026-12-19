@@ -136,7 +136,7 @@ var raridade_ui := [] # [botão, raridade ou null]
 # iguais até trocar a cor do set. As chaves capa/capa_borda continuam aceitas (null = seguem o set).
 const CORES_ABA := {"roupa": "set", "borda": "set"}
 const TITULO_COR := {"roupa": "Cor do set", "borda": "Borda do set"}
-const CORES_OCULTAS := ["calca", "capa", "capa_borda"]
+const CORES_OCULTAS := ["calca", "capa", "capa_borda", "roupa", "borda"] # roupa e borda: cor do set fixa (2026-12-19)
 var linha_rar: Control
 var _boneco_de := "" # corpo que está no palco agora
 static var _rostos := {} # corpo -> ImageTexture do rosto (feito uma vez por partida)
@@ -460,46 +460,9 @@ func montar_painel() -> Control:
 			fl.add_child(b)
 		lista.add_child(fl)
 	# a roupa de Lore saiu daqui (André 2026-12-16): virou equipamento de drop, nos lugares de Lore da tela de equipamento
-	lista.add_child(Menu.rotulo("Traje", 15, OURO_CLARO))
-	trajes_fl = HFlowContainer.new()
-	trajes_fl.add_theme_constant_override("h_separation", 18)
-	# André 2026-11-23: "Patrulheiro 2" e "Roupão 2" = as peças feitas à mão na thread de arte (equip2.gd), para comparar
-	for par in [["Patrulheira", "patrulha"], ["Roupão", "roupao"], ["Patrulheiro 2", "patrulheiro2"], ["Roupão 2", "roupao2"]]:
-		# como o "Ver equipado": a linha toda é o botão, com o quadradinho e o nome
-		var bt := Button.new()
-		bt.flat = true
-		bt.focus_mode = Control.FOCUS_NONE
-		bt.custom_minimum_size = Vector2(150, 36)
-		var vazio := StyleBoxEmpty.new()
-		for st in ["normal", "hover", "pressed", "focus"]:
-			bt.add_theme_stylebox_override(st, vazio)
-		var h := HBoxContainer.new()
-		h.set_anchors_preset(Control.PRESET_FULL_RECT)
-		h.add_theme_constant_override("separation", 8)
-		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bt.add_child(h)
-		var q := Menu.Quadradinho.new()
-		q.lado = 22
-		q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(q)
-		var t := Menu.rotulo(str(par[0]), 15, TEXTO)
-		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.add_child(t)
-		var tj = par[1]
-		bt.pressed.connect(func():
-			if _arrastou:
-				return
-			ap.traje = tj
-			if not _criacao and not ver_equip: # o traje só aparece com a armadura vestida
-				ver_equip = true
-				if q_equip:
-					q_equip.marcado = true
-					q_equip.queue_redraw()
-			mudou())
-		trajes_ui.append([q, tj, t])
-		trajes_fl.add_child(bt)
-	lista.add_child(trajes_fl)
+	# o Traje (Patrulheira, Roupão, Patrulheiro 2, Roupão 2) e a cor do set saíram (André 2026-12-19: "eu quero deixar
+	# padrão uma coisa só", "as cores do set vão ser padrão, ninguém vai poder mais alterar"): a armadura é a Arcana, com
+	# a cor fixa de cada raridade (lore.gd da_armadura)
 	var vr := VBoxContainer.new()
 	vr.add_child(Menu.rotulo("Raridade do visual", 15, OURO_CLARO))
 	var rfl := HFlowContainer.new()
@@ -1118,7 +1081,6 @@ func sortear() -> void:
 			continue
 		var l: Array = criador[k]
 		ap[k] = int(l[1 + randi() % (l.size() - 1)]) # nunca a "original"
-	ap.calca = _calca_de(int(ap.roupa)) # calça e capa seguem a cor do set
 	var a: Array = criador.altura
 	ap.altura = snappedf(randf_range(float(a[0]), float(a[1])), 0.01)
 	for k in Aparencia.ROSTO:
