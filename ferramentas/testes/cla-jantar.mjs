@@ -3,10 +3,12 @@
 // (mais de 5.000 falas), moral +35 com o líder perto, buff Banquete do clã para o líder que sentou, uma vez por dia, e o
 // jantar do clã bot.
 // Uso: node ferramentas/testes/cla-jantar.mjs
-import { Simulacao, MAPA_CLAREIRA, JANTAR, contar, totalFalasJantar, calcularStatus } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, JANTAR, CIDADE, contar, totalFalasJantar, calcularStatus } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import { lugaresMesa, diaJantar } from '../../shared/jantar.js';
 import './_tudo-aberto.mjs';
+// a regra antiga da Mesa do Clã na base segue no código (CIDADE.mesaNaTaverna = false); a da Taverna: cidade-taverna-cla.mjs
+CIDADE.mesaNaTaverna = false;
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
 const ev = () => { const e = s.eventos; s.eventos = []; return e; };
