@@ -72,6 +72,12 @@ function campoCidade(m) {
   if (m.zerar === true) o.zerar = true;
   return o;
 }
+// a planta da cidade (botão Salvar, acao cidadeLote): cada item passa pelo mesmo filtro de uma ação solta
+const PLANTA_CIDADE = new Set(['cidadePor', 'cidadeMover', 'cidadeTirar', 'cidadeForja', 'cidadeChao']);
+function plantaCidade(l) {
+  if (!Array.isArray(l)) return [];
+  return l.slice(0, 300).filter((o) => o && typeof o === 'object' && PLANTA_CIDADE.has(o.acao)).map((o) => ({ ...campoCidade(o), acao: o.acao, ...(Number.isFinite(+o.x) && Number.isFinite(+o.z) && o.x != null && o.z != null ? { x: +o.x, z: +o.z } : {}) }));
+}
 function temChavePerigosa(m, d = 0) {
   if (typeof m === 'string') return PROIBIDO.has(m);
   if (!m || typeof m !== 'object' || d > 5) return false;
@@ -282,7 +288,7 @@ class SalaClareira extends Room {
     this.ouvir('guilda', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 12 && (m.id == null || (typeof m.id === 'string' && m.id.length < 8))) this.sim.guilda(c.sessionId, { acao: m.acao, id: m.id }); }); // Guilda dos Aventureiros (mural e aba Guilda)
     // clã e recrutas (André 2026-11-22, shared/cla.js): fundar, recrutar, dispensar, cofre
     this.ouvir('painel', (c, m) => this.pedidoPainel(c, m)); // painel do clã (página leve, André 2026-11-24)
-    this.ouvir('cla', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 16) this.sim.cla(c.sessionId, { ...(m.acao.startsWith('cidade') ? campoCidade(m) : {}), acao: m.acao, nome: typeof m.nome === 'string' ? m.nome.slice(0, 40) : null, tier: typeof m.tier === 'string' ? m.tier.slice(0, 12) : null, id: typeof m.id === 'string' ? m.id.slice(0, 20) : null, ouro: Number(m.ouro) || 0, ...(Number.isFinite(+m.x) && Number.isFinite(+m.z) && m.x != null && m.z != null ? { x: +m.x, z: +m.z } : {}), mudar: m.mudar === true, ...(Number.isInteger(+m.esc) && +m.esc >= 0 && +m.esc < 10 ? { esc: +m.esc } : {}) /* o candidato escolhido (André 2026-11-24: sem isso o servidor sorteava outro recruta: "Flora Brasa virou Bento Fogo") */, fn: m.fn && typeof m.fn === 'object' ? { k: String(m.fn.k || '').slice(0, 12), r: String(m.fn.r || '').slice(0, 12), p: String(m.fn.p || '').slice(0, 20), s: String(m.fn.s || '').slice(0, 16) } : null, ...(m.acao === 'jantar' ? { sub: String(m.sub || '').slice(0, 12), ids: Array.isArray(m.ids) ? m.ids.slice(0, 10).map((x) => String(x).slice(0, 20)) : [], i: Number(m.i) | 0, n: Number(m.n) | 0, s: Number(m.s) | 0 } : {}) /* jantar do clã (shared/jantar.js jantarAcao): sem isso o sub se perdia e a mesa não respondia */ }); });
+    this.ouvir('cla', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 16) this.sim.cla(c.sessionId, { ...(m.acao.startsWith('cidade') ? campoCidade(m) : {}), ...(m.acao === 'cidadeLote' ? { l: plantaCidade(m.l) } : {}), acao: m.acao, nome: typeof m.nome === 'string' ? m.nome.slice(0, 40) : null, tier: typeof m.tier === 'string' ? m.tier.slice(0, 12) : null, id: typeof m.id === 'string' ? m.id.slice(0, 20) : null, ouro: Number(m.ouro) || 0, ...(Number.isFinite(+m.x) && Number.isFinite(+m.z) && m.x != null && m.z != null ? { x: +m.x, z: +m.z } : {}), mudar: m.mudar === true, ...(Number.isInteger(+m.esc) && +m.esc >= 0 && +m.esc < 10 ? { esc: +m.esc } : {}) /* o candidato escolhido (André 2026-11-24: sem isso o servidor sorteava outro recruta: "Flora Brasa virou Bento Fogo") */, fn: m.fn && typeof m.fn === 'object' ? { k: String(m.fn.k || '').slice(0, 12), r: String(m.fn.r || '').slice(0, 12), p: String(m.fn.p || '').slice(0, 20), s: String(m.fn.s || '').slice(0, 16) } : null, ...(m.acao === 'jantar' ? { sub: String(m.sub || '').slice(0, 12), ids: Array.isArray(m.ids) ? m.ids.slice(0, 10).map((x) => String(x).slice(0, 20)) : [], i: Number(m.i) | 0, n: Number(m.n) | 0, s: Number(m.s) | 0 } : {}) /* jantar do clã (shared/jantar.js jantarAcao): sem isso o sub se perdia e a mesa não respondia */ }); });
     this.ouvir('item', (c, m) => this.sim.item(c.sessionId, m)); // mochila: equipar, tirar, usar, comprar, vender
     // modo leve (André 2026-11-25, shared/leve.js): a aba Jogar do painel manda o destino e o servidor anda o herói
     this.ouvir('leveIrRecurso', (c, m) => { if (c.userData?.leve && m && typeof m.t === 'string' && m.t.length < 12) this.sim.leveIrRecurso(c.sessionId, { t: m.t }); }); // Recursos: o mais perto não esgotado

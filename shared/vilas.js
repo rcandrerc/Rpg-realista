@@ -39,6 +39,8 @@ export const MODELOS_VILA = {
   cid_pedreira: { w: 8.4, d: 6.4, lw: 8.5, ld: 6.5, alto: 3, sobe: 1.8, frente: 1 }, cid_pedreira_obra: { w: 8.4, d: 6.4, lw: 8.5, ld: 6.5, alto: 2.5, sobe: 0, frente: 1 },
   cid_pescador: { w: 8, d: 6, lw: 9, ld: 6.5, alto: 3, sobe: 2.1, frente: 1 }, cid_pescador_obra: { w: 8, d: 6, lw: 9, ld: 6.5, alto: 2.5, sobe: 0, frente: 1 },
   cid_celeiro: { w: 7, d: 10, lw: 9.5, ld: 15, alto: 4.5, sobe: 3.3, frente: 1 }, cid_celeiro_obra: { w: 7, d: 10, lw: 9.5, ld: 15, alto: 2.5, sobe: 0, frente: 1 },
+  // o Armazém da cidade (CIDADE.predios.armazem): o Galpão do Clã de 8 x 10 m; lw x ld com as caixas de fora
+  cid_armazem: { w: 8, d: 10, lw: 12, ld: 16, alto: 3.6, sobe: 2.4, frente: 1 },
   totem_cidade: { r: 2.35, alto: 3.2 }, // o Totem da cidade (CIDADE.predios.totem): a pedra do totem (TOTENS.raio 1,75) com folga
   cid_poco: { w: 2.7, d: 2.7, lw: 3.5, ld: 3, alto: 1.2, sobe: 1.4, frente: 1 }, cid_poco_obra: { w: 2.7, d: 2.7, lw: 3.5, ld: 3, alto: 1.2, sobe: 0, frente: 1 },
 };

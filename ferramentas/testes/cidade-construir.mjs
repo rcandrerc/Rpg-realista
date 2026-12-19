@@ -14,6 +14,7 @@ B.nv = 1; s.clasNpc.geada.nv = 1; delete B.cidade; // cidade nova, no Acampament
 const Cd = s.cidadeDe(B); Cd.esp = { madeira: 1 }; // sem ponto livre: o bot não mexe na especialização no meio do teste
 for (const k of ['madeira', 'pedra']) Cd.arm[k] = 100;
 s.obraBotCidade = () => false; // primeiro o jogador; o bot no fim
+s.garantirArmazem = () => false; // o Armazém (cidade-armazem.mjs) mudaria os índices dos prédios
 ok(/Fora da terra/.test(motivoPredio(B, 'casa', raioCidade(B) + 5, 0)), 'fora do raio: não');
 ok(/Governador/.test(motivoPredio(B, 'casa', 0, 0)), 'em cima da Casa do Governador: não');
 ok(!/lote/.test(motivoPredio(B, 'casa', 26, 0)), 'onde era o lote de recruta: pode (a base antiga saiu)');

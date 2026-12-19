@@ -156,8 +156,13 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
     for (const [m, lx, lz, ry] of D.moveis) { const M = MODELOS_VILA[m], r = M.r || 0.5, e = { m, x: r2(x0 + lx), z: r2(z0 + lz), ry, y: r2(c.y + 0.3) }; pecas.push(e); caixa(e.x, e.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), e.y + (M.alto || 2.2)); }
   }
   // o Baú do Clã e a Mesa do Clã ficam no lugar (recolher foi desligado); B.bauSolto/B.mesaSolta de antes ainda valem
-  const frente = { x: r2(x0 + G.bau[0]), z: r2(z0 + G.bau[1]), y: r2(chao(x0 + G.bau[0], z0 + G.bau[1])) }, bau = B.bauSolto ? null : frente;
-  if (bau) caixa(bau.x, bau.z, 0, 0.65, 0.4, bau.y + 0.69);
+  const frente = { x: r2(x0 + G.bau[0]), z: r2(z0 + G.bau[1]), y: r2(chao(x0 + G.bau[0], z0 + G.bau[1])) };
+  // o Armazém pronto (CIDADE.predios.armazem, André 2026-12-19 "o baú do clã morreu"): o Baú do Clã abre lá dentro (arm: 1, o
+  // app não desenha o baú); sem Armazém (cidade cheia), o baú de sempre na frente da casa
+  const A = (B.cidade?.pr || []).find((p) => p.t === 'armazem' && !(p.obra > 0)), TA = CIDADE.predios.armazem;
+  let bau = B.bauSolto ? null : frente;
+  if (A && TA?.bau) { const [bx, bz] = naPeca({ x: x0 + A.lx, z: z0 + A.lz, ry: (A.r | 0) * Math.PI / 2 }, TA.bau[0], TA.bau[1]); bau = { x: r2(bx), z: r2(bz), y: r2(chao(x0 + A.lx, z0 + A.lz) + CIDADE.dentro[TA.m].piso), arm: 1 }; }
+  else if (bau) caixa(bau.x, bau.z, 0, 0.65, 0.4, bau.y + 0.69);
   const mesa = B.mesaSolta ? null : { x: r2(x0 + G.mesa[0]), z: r2(z0 + G.mesa[1]), ry: 0, y: baixo(G.mesa[0], G.mesa[1], 2.4) };
   if (mesa) caixa(mesa.x, mesa.z, 0, 1.8, 0.55, mesa.y + 0.78);
   let forja = null;

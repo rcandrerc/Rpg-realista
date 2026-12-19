@@ -123,6 +123,15 @@ var linha_itens: HBoxContainer
 var b_girar: Button
 var b_criar: Button
 var b_2d: Button # modo 2D da cidade (André 2026-12-19)
+# a planta da cidade (André 2026-12-19: "eu faço todas as modificações... pré-programam tudo... quando eu apertar o botão
+# salvar... todas as mudanças são carregadas"): pôr, mover, derrubar prédio, mudar a forja e pintar rua ficam marcados aqui
+# (sombra no chão, sem ir ao servidor); o Salvar manda tudo numa mensagem só (acao cidadeLote) e o app remonta a cidade
+# uma vez (antes cada toque remontava a cidade inteira: 1 a 10 s de tela parada no Poco)
+const PLANTA := ["cidadePor", "cidadeMover", "cidadeTirar", "cidadeForja", "cidadeChao"]
+var plano_cid: Array = []
+var _plano_no: Node3D = null
+var b_salvar_cid: Button
+var b_descartar_cid: Button
 var modo2d := false
 var b_ok: Button
 var b_sair: Button
@@ -203,6 +212,10 @@ func _ready() -> void:
 	m.hud._botao("bau", Vector2(333, 250), 30, "cs_bau", m.hud.COR_TROCA) # perto do meu baú: abre o baú
 	m.hud.botoes[-1].oculto = true
 	m.hud._botao("forno", Vector2(333, 340), 30, "cs_fornalha", m.hud.COR_TROCA) # 2026-11-07: a minha fornalha
+	m.hud.botoes[-1].oculto = true
+	# perto de uma obra da minha cidade que espera material (André 2026-12-19: "eu não achei esse botão entregar"): entrega
+	# da mochila e depois do Baú do Clã, só quando ele toca (quer escolher qual obra termina primeiro)
+	m.hud._botao("entregar", Vector2(423, 160), 30, "it_lenha", m.hud.COR_TROCA)
 	m.hud.botoes[-1].oculto = true
 	m.hud._botao("encher", Vector2(509, 250), 30, "cs_regar", m.hud.COR_TROCA) # perto do poço da vila ou na beira do lago: encher o regador
 	m.hud._botao("cama", Vector2(423, 250), 30, "cs_cama", m.hud.COR_TROCA) # à noite, perto da minha cama: dormir (Quimera)
@@ -3864,6 +3877,34 @@ func alternar_estacoes() -> void:
 
 # um botão de estação: só aparece se não estiver recolhido; anota que existe para o botão de recolher aparecer
 var _alguma_estacao := false
+# a obra da minha cidade que espera material a até OBRA_PERTO m do herói: {acao, i} ({} = nenhuma). A da Casa do
+# Governador também (cidadeGov, até obraGov.perto do centro)
+const OBRA_PERTO := 4.0
+var _obra_alvo := {}
+func _obra_perto(hp: Vector3) -> Dictionary:
+	var B: Dictionary = m.base_cla.minha() if m.base_cla != null else {}
+	var Ci = B.get("cid")
+	if not (Ci is Dictionary):
+		return {}
+	var gov = Ci.get("gov")
+	if gov is Dictionary:
+		var perto := float(D.cidade.get("obraGov", {}).get("perto", 15.0))
+		if float(gov.get("fim", 0)) == 0.0 and Vector2(hp.x - float(B.x), hp.z - float(B.z)).length() <= perto:
+			return {"acao": "cidadeGov"}
+		return {}
+	var prs: Array = Ci.get("pr", [])
+	for i in prs.size():
+		var o = prs[i]
+		if o is Array and o.size() > 6 and o[6] is Dictionary and _ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(OBRA_PERTO).has_point(Vector2(hp.x, hp.z)):
+			return {"acao": "cidadeEntregar", "i": i}
+	return {}
+
+func tocar_entregar() -> void:
+	if _obra_alvo.is_empty():
+		return
+	m.rede("cla", _obra_alvo.duplicate())
+	m.sons.tocar("moedas", -6.0)
+
 func _mostrar_estacao(acao: String, v: bool) -> void:
 	_alguma_estacao = _alguma_estacao or v
 	m.hud.mostrar_botao(acao, v and not estacoes_recolhidas)
@@ -3882,6 +3923,8 @@ func _botoes_estacao(no_meu: bool, vivo: bool, livre: bool, hp: Vector3) -> void
 		m.hud.icone_botao("bancada", "pf_" + prof)
 	elif not mesa_minha.is_empty():
 		m.hud.icone_botao("bancada", "pf_alf" if mesa_minha.k == "bancada" else "pf_coz" if mesa_minha.k == "fogao" else "pf_fer")
+	_obra_alvo = _obra_perto(hp) if vivo and not livre and not ativo else {}
+	m.hud.mostrar_botao("entregar", not _obra_alvo.is_empty())
 	_mostrar_estacao("bau", ((no_meu and not _pecas_minhas(["bau", "bau_cla"]).is_empty()) or _meu_bau_perto() or (m.base_cla != null and m.base_cla.bau_perto())) and vivo and not livre)
 	# fornalha e fogão (2026-11-07) dividem o botão: o ícone é o da minha mais perto
 	var fornos_meus := _pecas_minhas(["fornalha", "fogao"])
@@ -4117,6 +4160,8 @@ func abrir_area(s := "") -> void:
 func sair() -> void:
 	if not ativo:
 		return
+	if not plano_cid.is_empty(): # fechou o martelo com a planta marcada: salva (nada se perde)
+		salvar_planta()
 	ativo = false
 	modo_area = false
 	_area_a = null
@@ -4605,6 +4650,8 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int, sem := 
 	if Ci.is_empty():
 		return "Funde a base do clã para construir a cidade"
 	var T: Dictionary = D.cidade.predios[k]
+	if T.get("fixo", false) and sem < 0:
+		return "%s: já vem com a cidade (mude de lugar com Mover)" % str(T.nome)
 	if int(T.get("era", 1)) > int(Ci.era):
 		return "%s: só a partir da Era %s" % [T.nome, D.cidade.eras[int(T.era)]]
 	if T.get("unico", false): # o Totem da cidade: um por cidade
@@ -4742,9 +4789,10 @@ func _arrasto_chao(pos: Vector2, fase_: int) -> void:
 		_traco.clear()
 		var porvez := int(D.cidade.chao.get("porVez", 400)) if D.cidade.has("chao") else 400
 		while not lista.is_empty():
-			m.rede("cla", {"acao": "cidadeChao", "t": t, "c": lista.slice(0, porvez)})
+			plano_cid.append({"acao": "cidadeChao", "t": t, "c": lista.slice(0, porvez)}) # na planta: vai no Salvar
 			lista = lista.slice(porvez)
-		# o desenho local fica até o servidor mandar as bases de novo (base_cla.gd limpa ao chegar)
+		_montar_itens()
+		# o desenho local fica até o Salvar (base_cla.gd só limpa quando a planta está vazia)
 		m.sons.tocar("passo", -10.0)
 
 # o chão de verdade (relevo) da terra da cidade: o _chao só conhece a área da base e sobe no telhado do vizinho
@@ -4819,6 +4867,8 @@ func _mira_mover(B: Dictionary, Ci: Dictionary, p: Vector3) -> void:
 	var x := roundf(p.x)
 	var z := roundf(p.z)
 	var mot := motivo_cidade(B, k, x, z, giro, _movendo)
+	if mot == "":
+		mot = _choca_planta(k, x, z, giro, _movendo)
 	var custo := {}
 	for r in T.custo:
 		custo[r] = ceili(float(T.custo[r]) * float(D.cidade.get("mover", {}).get("parte", 0.25)))
@@ -4970,6 +5020,8 @@ func _mira_cidade(p: Vector3) -> void:
 	var x := roundf(p.x)
 	var z := roundf(p.z)
 	var mot := motivo_cidade(B, k, x, z, r)
+	if mot == "":
+		mot = _choca_planta(k, x, z, r)
 	alvo = {"ok": mot == "", "motivo": mot, "tipo": "cla", "dados": {"acao": "cidadePor", "t": k, "x": x, "z": z, "r": r}}
 	_destaque_em(null)
 	if _modelo_cidade(k):
@@ -5173,12 +5225,111 @@ func colocar() -> void:
 		return
 	if m.montaria != null: # montado no lobo: desce sozinho e faz (André 2026-11-13; o servidor também desce)
 		m.montar_lobo(false)
+	if str(alvo.tipo) == "cla" and str(alvo.dados.get("acao", "")) in PLANTA:
+		_planejar(alvo.dados.duplicate(true))
+		if str(alvo.dados.get("acao", "")) in ["cidadeMover", "cidadeForja"]:
+			_movendo = -1
+		return
 	m.rede(str(alvo.tipo), alvo.dados)
 	if str(alvo.dados.get("acao", "")) in ["cidadeMover", "cidadeForja"]:
 		_movendo = -1
 
 func girar() -> void:
 	giro = (giro + 1) % 4
+
+# ---------- a planta da cidade (Salvar) ----------
+func _planejar(d: Dictionary) -> void:
+	var a := str(d.get("acao", ""))
+	if a == "cidadeTirar" or a == "cidadeMover": # o mesmo prédio de novo: vale o último
+		plano_cid = plano_cid.filter(func(o): return not (str(o.acao) in ["cidadeTirar", "cidadeMover"] and o.has("i") and int(o.i) == int(d.get("i", -1))))
+	if a == "cidadeForja":
+		plano_cid = plano_cid.filter(func(o): return str(o.acao) != "cidadeForja")
+	plano_cid.append(d)
+	m.sons.tocar("passo", -10.0)
+	m.hud.aviso(Idioma.t("Marcado na planta (%d) · toque em Salvar quando terminar") % plano_cid.size())
+	_sombras_planta()
+	_montar_itens()
+
+# as sombras da planta: o prédio novo e o lugar novo em verde, o que vai sair em vermelho (nada vai ao servidor)
+func _sombras_planta() -> void:
+	if _plano_no != null:
+		_plano_no.queue_free()
+		_plano_no = null
+	if plano_cid.is_empty():
+		return
+	_plano_no = Node3D.new()
+	_plano_no.name = "PlantaCidade"
+	add_child(_plano_no)
+	var Ci := _cidade_minha()
+	var prs: Array = Ci.get("pr", [])
+	for o in plano_cid:
+		var a := str(o.acao)
+		if a == "cidadePor" or a == "cidadeMover":
+			var k := str(o.get("t", "")) if a == "cidadePor" else (str(prs[int(o.i)][0]) if int(o.get("i", -1)) < prs.size() else "")
+			if k == "" or not D.cidade.predios.has(k) or not _modelo_cidade(k):
+				continue
+			var g: Node3D = _copia("cid:" + k)
+			_plano_no.add_child(g)
+			g.position = Vector3(float(o.x), _chao_cidade(float(o.x), float(o.z)), float(o.z))
+			g.rotation.y = int(o.get("r", 0)) * PI / 2.0
+			for mi in g.find_children("*", "MeshInstance3D", true, false):
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.material_override = _mat_ok
+		if (a == "cidadeTirar" or a == "cidadeMover") and int(o.get("i", -1)) < prs.size():
+			var p: Array = prs[int(o.i)]
+			var R := _ret_cidade(str(p[0]), float(p[1]), float(p[2]), int(p[3]))
+			var cx := R.get_center()
+			var cx_y := _chao_cidade(cx.x, cx.y)
+			var mi2 := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(R.size.x + 0.2, 4.0 if a == "cidadeTirar" else 0.3, R.size.y + 0.2)
+			mi2.mesh = bm
+			mi2.material_override = _mat_nao if a == "cidadeTirar" else _mat_fantasma(Color(0.4, 0.75, 1.0, 0.35))
+			mi2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi2.position = Vector3(cx.x, cx_y + bm.size.y / 2.0, cx.y)
+			_plano_no.add_child(mi2)
+
+# o prédio marcado na planta (novo ou no lugar novo) também ocupa o chão: o próximo não cai em cima dele
+func _choca_planta(k: String, x: float, z: float, r: int, sem := -1) -> String:
+	var R := _ret_cidade(k, x, z, r)
+	var prs: Array = _cidade_minha().get("pr", [])
+	for o in plano_cid:
+		var a := str(o.acao)
+		if a != "cidadePor" and a != "cidadeMover":
+			continue
+		if a == "cidadeMover" and int(o.get("i", -1)) == sem:
+			continue
+		var t := str(o.get("t", "")) if a == "cidadePor" else (str(prs[int(o.i)][0]) if int(o.get("i", -1)) < prs.size() else "")
+		if t != "" and D.cidade.predios.has(t) and R.intersects(_ret_cidade(t, float(o.x), float(o.z), int(o.get("r", 0))).grow(1.0)):
+			return "Em cima de outro prédio marcado na planta"
+	return ""
+
+# Salvar: tudo de uma vez (o servidor aplica na ordem e remonta a cidade uma vez só)
+func salvar_planta() -> void:
+	if plano_cid.is_empty():
+		return
+	var lote := plano_cid.duplicate(true)
+	plano_cid.clear()
+	var porvez := 120
+	while not lote.is_empty():
+		m.rede("cla", {"acao": "cidadeLote", "l": lote.slice(0, porvez)})
+		lote = lote.slice(porvez)
+	m.hud.aviso(Idioma.frase("Salvando a cidade... espere um pouco"))
+	m.sons.tocar("moedas", -6.0)
+	_sombras_planta()
+	if ativo:
+		_montar_itens()
+
+func descartar_planta() -> void:
+	plano_cid.clear()
+	_sombras_planta()
+	var k := str(m.base_cla.meu) if m.base_cla else ""
+	if m.base_cla:
+		m.base_cla.chao_local.clear()
+		if k != "":
+			m.base_cla.refazer_chao(k)
+	m.hud.aviso(Idioma.frase("Planta desfeita"))
+	_montar_itens()
 
 # ---------- comprar o terreno: toque num canto e arraste até o outro (o preço aparece na hora) ----------
 func perguntar_compra() -> void:
@@ -5818,6 +5969,14 @@ func _montar_tela() -> void:
 	b_2d.custom_minimum_size = Vector2(170, 54)
 	b_2d.visible = false
 	acoes.add_child(b_2d)
+	b_salvar_cid = _botao("Salvar", salvar_planta, false, 22)
+	b_salvar_cid.custom_minimum_size = Vector2(170, 62)
+	b_salvar_cid.visible = false
+	acoes.add_child(b_salvar_cid)
+	b_descartar_cid = _botao("Desfazer tudo", descartar_planta, false, 18)
+	b_descartar_cid.custom_minimum_size = Vector2(170, 48)
+	b_descartar_cid.visible = false
+	acoes.add_child(b_descartar_cid)
 	# zoom do modo construção (André 2026-11-05: a pinça ia de muito perto a muito longe): passinhos de 20%
 	var zm := HBoxContainer.new()
 	zm.add_theme_constant_override("separation", 8)
@@ -7294,6 +7453,8 @@ func _montar_itens() -> void:
 				sel = "cid:casa"
 			for k in (D.cidade.predios if aba == "cidade" else {}):
 				var T: Dictionary = D.cidade.predios[k]
+				if T.get("fixo", false): # o Armazém já vem com a cidade (só Mover)
+					continue
 				var abre := int(T.get("era", 1)) <= int(Ci.get("era", 1)) # sem material também acende: a obra espera o material
 				linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "", sel == "cid:" + k, abre and not Ci.is_empty(), Color.WHITE, str(T.nome)))
 				if sel == "cid:" + k:
@@ -7378,6 +7539,11 @@ func _montar_itens() -> void:
 	b_criar.visible = cq != ""
 	b_criar.disabled = cq != "" and motivo_criar(cq) != ""
 	Menu.estilo_botao(b_criar, cq != "" and m.P.contar(item_criado(cq)) < 1)
+	if b_salvar_cid:
+		b_salvar_cid.visible = not plano_cid.is_empty()
+		b_salvar_cid.text = Idioma.t("Salvar (%d)") % plano_cid.size()
+		Menu.estilo_botao(b_salvar_cid, true)
+		b_descartar_cid.visible = not plano_cid.is_empty()
 	if b_2d:
 		b_2d.visible = aba in ["cidade", "ruas"] and _cidade_minha().has("raio")
 		b_2d.text = Idioma.frase("Ver em 3D" if modo2d else "Ver de cima")
