@@ -70,3 +70,16 @@ ok(!Object.keys(B.donos).length, 'recruta novo não ganha lote');
 ok(s.basesCla[B.k].cidBase === 1, 'a base guarda que já foi limpa');
 // o Baú do Clã e a Mesa do Clã ficam no lugar (não dá mais para recolher)
 { let av = ''; s.recolherBauBase(a, (t) => { av = t; }); ok(/Governador/.test(av) && s.basesDesenho[B.k].bau, 'o Baú do Clã não sai da frente da casa'); }
+// a Mesa do Clã sai do lado da casa e vai para onde o líder quiser na cidade (André 2026-12-18), e o jantar acha a mesa nova
+{
+  let av = ''; const D = s.basesDesenho[B.k]; a.x = D.mesa.x + 1; a.z = D.mesa.z;
+  s.recolherMesaBase(a, (t) => { av = t; });
+  ok(!s.basesDesenho[B.k].mesa && contar(a.prog.mochila, 'obra_mesa_cla') === 1, `a mesa foi para a mochila (${av})`);
+  ok(!s.mesaBase(B), 'sem mesa no lugar velho');
+  let pos = null;
+  for (let d = 16; d < 40 && !pos; d += 2) for (let k = 0; k < 16 && !pos; k++) {
+    const x = Math.round(B.x + Math.cos(k / 16 * 6.283) * d), z = Math.round(B.z + Math.sin(k / 16 * 6.283) * d);
+    a.x = x; a.z = z + 3; av = ''; s.construir('A', { k: 'mesa_cla', x, z, r: 0 }); if (s.mesaBase(B)) pos = [x, z];
+  }
+  ok(pos && Math.hypot(s.mesaBase(B).x - pos[0], s.mesaBase(B).z - pos[1]) < 1.5, `a mesa ficou no lugar novo da cidade (${pos})`);
+}
