@@ -1,1 +1,1 @@
-{"id": "vestido_preto", "molde": "branco", "pecas": [{"cor": [1, 1, 1], "nome": "F00_002_01_Tops_01_CLOTH", "recorte": false, "textura": "t0.png"}, {"cor": [1, 1, 1], "nome": "F00_002_01_Shoes_01_CLOTH", "recorte": false, "textura": "t1.png"}]}
+{"id": "vestido_preto", "molde": "branco", "pecas": [{"cor": [1, 1, 1], "nome": "F00_002_01_Tops_01_CLOTH", "recorte": false, "textura": "t0.png"}, {"cor": [1, 1, 1], "nome": "F00_002_01_Shoes_01_CLOTH", "recorte": false, "textura": "t1.png"}], "pe_fechado": true}

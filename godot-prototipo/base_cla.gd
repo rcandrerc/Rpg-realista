@@ -111,6 +111,61 @@ func _por_chaos() -> void:
 		if not vivas.has(k):
 			_chaos[k].no.queue_free()
 			_chaos.erase(k)
+			_tirar_sem_chao(k)
+
+# André 2026-12-19 ("aonde tiver estrada, não cresce mato... a pracinha tá cheia de mato... mesmo de terra ou de
+# tijolinho"): o chão pintado de terra e de pedrinha (quadrados de 2 m e o pincel, a praça inclusive) não tem mato; o
+# pincel de grama devolve o mato. Casas de 1 m em coordenadas do mundo (sem_mato), por base; o mato da área que mudou
+# é sorteado de novo (antes e depois).
+var _sem_chao := {} # Vector2i (metro do mundo) -> true, todas as bases juntas
+var _sem_chao_base := {} # chave da base -> {"c": {Vector2i: true}, "r": Rect2}
+func _marcar_sem_chao(k: String, bx: float, bz: float, cel: Dictionary, pts: Dictionary, G: float, R: float) -> void:
+	var novo := {}
+	for c in cel:
+		if int(cel[c]) == 1 or int(cel[c]) == 2:
+			for xi in range(floori(bx + (c.x - 0.5) * G), ceili(bx + (c.x + 0.5) * G)):
+				for zi in range(floori(bz + (c.y - 0.5) * G), ceili(bz + (c.y + 0.5) * G)):
+					novo[Vector2i(xi, zi)] = true
+	var n := ceili(R)
+	for t in [1, 2, 3]: # a grama do pincel por último: devolve o mato onde passou
+		for q in pts:
+			if int(pts[q]) != t:
+				continue
+			var cx := bx + float(q.x)
+			var cz := bz + float(q.y)
+			for xi in range(floori(cx) - n, floori(cx) + n + 1):
+				for zi in range(floori(cz) - n, floori(cz) + n + 1):
+					if Vector2(xi + 0.5 - cx, zi + 0.5 - cz).length() <= R:
+						if t == 3:
+							novo.erase(Vector2i(xi, zi))
+						else:
+							novo[Vector2i(xi, zi)] = true
+	var ret := Rect2()
+	for c in novo:
+		var r1 := Rect2(c.x, c.y, 1.0, 1.0)
+		ret = r1 if not ret.has_area() else ret.merge(r1)
+	var velho = _sem_chao_base.get(k)
+	if velho != null and velho.c == novo:
+		return
+	_sem_chao_base[k] = {"c": novo, "r": ret}
+	_juntar_sem_chao([velho.r if velho != null else Rect2(), ret])
+
+func _tirar_sem_chao(k: String) -> void:
+	var velho = _sem_chao_base.get(k)
+	if velho == null:
+		return
+	_sem_chao_base.erase(k)
+	_juntar_sem_chao([velho.r])
+
+func _juntar_sem_chao(areas: Array) -> void:
+	_sem_chao = {}
+	for k in _sem_chao_base:
+		_sem_chao.merge(_sem_chao_base[k].c)
+	if m.get("mato") == null:
+		return
+	for r: Rect2 in areas:
+		if r.has_area():
+			m.mato.refazer_area(r.position.x, r.position.y, r.end.x, r.end.y)
 
 # refaz só o chão de uma base (o dedo pintando: construcao.gd)
 func refazer_chao(k: String) -> void:
@@ -177,6 +232,7 @@ func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> 
 					pts.erase(q)
 		else:
 			cel[c] = t
+	_marcar_sem_chao(str(B.k), float(B.x), float(B.z), cel, pts, G, R)
 	var no := Node3D.new()
 	no.name = "ChaoCidade_" + str(B.k)
 	add_child(no)
@@ -706,6 +762,8 @@ func _por_vilas(iguais := {}) -> void:
 # chão de madeira"). Vale também depois de mover (_por_enfeites refaz a lista e o mato nas duas áreas, a de antes e a nova)
 var _sem_mato: Array = []
 func sem_mato(x: float, z: float) -> bool:
+	if not _sem_chao.is_empty() and _sem_chao.has(Vector2i(floori(x), floori(z))): # a rua e a praça pintadas da cidade
+		return true
 	for r: Rect2 in _sem_mato:
 		if r.has_point(Vector2(x, z)):
 			return true
