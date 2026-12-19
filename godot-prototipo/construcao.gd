@@ -5001,14 +5001,12 @@ func motivo_arvore(q: Vector2i, s: String, area: bool) -> String:
 	if m.plantio.perto_de_nativa(q, grande): # a mesma regra do servidor (shared/plantio.js)
 		return "Perto demais de outra árvore ou pedra"
 	if area:
-		var qs: Dictionary = m.plantio.quadrados()
-		var a = qs.get(q)
-		if a == null:
-			return "Mire num quadrado amarelo da área de plantio"
+		if not m.plantio.tem(q):
+			return "Aqui não dá para plantar. Plante longe de construção, estrada, vila e água, ou no seu terreno"
 		for di in n:
 			for dk in n:
-				if qs.get(q + Vector2i(di, dk)) != a:
-					return "A árvore antiga precisa de 2 x 2 quadrados livres da área de plantio"
+				if not m.plantio.tem(q + Vector2i(di, dk)):
+					return "A árvore antiga precisa de 2 x 2 quadrados livres"
 		return ""
 	var L = lotes.get(meu)
 	var R := Rect2(q.x * Q, q.y * Q, Q * n, Q * n)

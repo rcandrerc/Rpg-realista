@@ -18,7 +18,7 @@ import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloPro
 import { fundoAgua } from './transporte.js';
 import { liberado, motivoLibera } from './historia.js';
 import { LUGARES_MUNDO } from './mundo.js';
-import { lugarNoQuadrado, areaPlantio, QUADRADOS_PLANTIO } from './plantio.js'; // Fazenda > árvores (só as contas da grade)
+import { lugarNoQuadrado, areaPlantio } from './plantio.js'; // Fazenda > árvores (só as contas da grade)
 import { crescerPlanta } from './simulacao.js'; // só usadas em tempo de jogo (progresso.js também importa daqui)
 import { evitaSalvaNpc } from './revanche.js'; // a desistência do campo (E.evita) volta do save
 // lugares ocupados/total de uma mochila ou baú (André 2026-11-24: "40/60 lá no site")
@@ -59,6 +59,7 @@ const plantasFazenda = () => Object.entries(PLANTAS).map(([k, P]) => ({ k, nome:
 const arvoresCla = () => Object.entries(ARVORES_PLANTIO).map(([k, T]) => ({ k, nome: T.nome, h: T.h }));
 const nomeFazenda = (s) => (PLANTAS[s] || ARVORES_PLANTIO[s])?.nome?.toLowerCase() || '';
 const cor = (v) => (Number.isInteger(v) && v >= 0 && v <= 0xffffff ? v : 0x888888);
+const ARV_RAIO = 300; // m: até onde o recruta procura quadrado de plantar em volta do Baú do Clã (Fazenda > árvores)
 
 // confere o que veio da conta (progressoValido)
 export function claValido(c) {
@@ -1109,7 +1110,7 @@ export const Cla = {
     return '';
   },
   // ---------- Plantar árvores (André 2026-11-25: "o comando de plantar árvore só planta árvore"; clãs bot também) ----------
-  // Planta a árvore escolhida nas áreas de plantio do mapa (PLANTIO.areas), da mais perto do Baú do Clã para longe, até
+  // Planta a árvore escolhida no chão de plantar do mapa (PLANTIO.mapa), da mais perto do Baú do Clã para longe, até
   // acabar o ouro do clã ou a semente, ou até o líder trocar a ordem (André 2026-12-01; antes parava nas PLANTIO.mudasMax
   // mudas crescendo). Aí avisa no chat quantas plantou e volta sozinho ao Livre. Não corta: cortar é o Farmar recurso >
   // Lenha (a adulta qualquer um corta, área pública). A semente sai do Baú do Clã, da bolsa ou do cofre, como na horta.
@@ -1156,20 +1157,27 @@ export const Cla = {
     const l = lugarNoQuadrado(i, k, grande);
     return !this.pertoNaMata?.(l.x, l.z).some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.r + PLANTIO.folga);
   },
-  // o quadrado livre de área de plantio mais perto de c ({ x, z }: o Baú do Clã), ou null. A ordem dos quadrados por
-  // distância fica guardada por lugar (8 mil quadrados: ordena uma vez)
+  // o quadrado livre de plantar mais perto de c ({ x, z }: o Baú do Clã), ou null. Anda em anéis de quadrados em volta
+  // de c até ARV_RAIO m (2026-12-19: o mapa inteiro virou área de plantio, ~73 mil quadrados; antes ordenava a lista toda
+  // por distância e guardava a ordem por lugar). Mesmo resultado: o primeiro livre do anel mais perto, o mais perto dele
   quadradoArvoreArea(s, c, ruins = null) {
     const D = ARVORES_PLANTIO[s]; if (!D) return null;
-    const Q = PLANTIO.quadrado, chave = Math.round(c.x / 50) + ',' + Math.round(c.z / 50), cache = (this.arvOrdem ||= new Map());
-    let ordem = cache.get(chave);
-    if (!ordem) {
-      const cx = Math.round(c.x / 50) * 50, cz = Math.round(c.z / 50) * 50;
-      ordem = [...QUADRADOS_PLANTIO.keys()].map((q) => { const [i, k] = q.split(',').map(Number); return [i, k, Math.hypot((i + 0.5) * Q - cx, (k + 0.5) * Q - cz)]; }).sort((a, b) => a[2] - b[2]);
-      if (cache.size > 40) cache.clear();
-      cache.set(chave, ordem);
+    const Q = PLANTIO.quadrado, ci = Math.floor(c.x / Q), ck = Math.floor(c.z / Q), N = Math.ceil(ARV_RAIO / Q);
+    let melhor = null, md = Infinity;
+    for (let r = 0; r <= N; r++) {
+      if (melhor && (r - 1) * Q > md) break; // nenhum quadrado deste anel fica mais perto que o achado
+      for (let di = -r; di <= r; di++) for (let dk = -r; dk <= r; dk++) {
+        if (Math.max(Math.abs(di), Math.abs(dk)) !== r) continue;
+        const i = ci + di, k = ck + dk;
+        if (!areaPlantio(i, k)) continue;
+        const d = Math.hypot((i + 0.5) * Q - c.x, (k + 0.5) * Q - c.z);
+        if (d >= md || ruins?.has(i + ',' + k) || !this.quadradoArvoreLivre(i, k, !!D.grande)) continue;
+        md = d; melhor = { i, k };
+      }
     }
-    for (const [i, k] of ordem) if (!ruins?.has(i + ',' + k) && this.quadradoArvoreLivre(i, k, !!D.grande)) { const l = lugarNoQuadrado(i, k, !!D.grande); return { i, k, x: l.x, z: l.z }; }
-    return null;
+    if (!melhor) return null;
+    const l = lugarNoQuadrado(melhor.i, melhor.k, !!D.grande);
+    return { i: melhor.i, k: melhor.k, x: l.x, z: l.z };
   },
   // a semana: cobra cada semana vencida do cofre; sem dinheiro, o recruta fica devendo; 7 dias devendo, vai embora
   // quem está no time do líder agora (m.time = hora): se a conexão cair (ou o servidor reiniciar) no meio do mar, eles

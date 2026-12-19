@@ -4,6 +4,7 @@
 // Uso: node ferramentas/testes/diarias.mjs
 import './_missoes-ligadas.mjs'; // missões desligadas no jogo (André 2026-11-27): o motor delas segue testado ligado
 import { Simulacao, MAPA_CLAREIRA, DIARIAS, HISTORIA, PLANTIO, QUADRADOS_PLANTIO, lugarNoQuadrado, progressoValido, contar } from '../../shared/index.js';
+import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo; a batida numa árvore segue testada com elas
 import { diaDiarias, fimDoDia, premioDiaria } from '../../shared/diarias.js';
 import { histValida } from '../../shared/historia.js';
 import './_tudo-aberto.mjs';

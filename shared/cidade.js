@@ -4,7 +4,8 @@
 // do clã do jogador ('j' + conta) e do clã bot ('n' + id): nenhuma regra olha o tipo de dono.
 // Pensado para as partes seguintes: o armazém (B.cidade.arm) é o estoque que os prédios públicos (ferreiro, loja,
 // mercado) vão vender a quem passar, até ao inimigo, com o lucro para o dono.
-import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, PACKS, CONTA_TESTE, naZonaInicial, taxaTotem } from './dados.js';
+import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, PACKS, CONTA_TESTE, naZonaInicial, taxaTotem, PLANTIO } from './dados.js';
+import { chaoDePlantar } from './plantio-mapa.js';
 import { acharLugarBase, retangulosBase, retGovernador, retForjaCidade, territorioDe, nivelBase } from './base.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { contar, tirar, guardar } from './progresso.js';
@@ -280,7 +281,9 @@ const VIZINHO = 150;
 export function vizinhancaCidade(x, z) {
   const perto = (o, r = VIZINHO) => Math.abs(o.x - x) < r && Math.abs(o.z - z) < r && Math.hypot(o.x - x, o.z - z) < r;
   const P = { comida: 1, madeira: 0, pedra: 0, metal: 0, tecido: 0.5 };
-  for (const t of MAPA_CLAREIRA.mata || []) if (perto(t)) P.madeira += 1 / 40;
+  // madeira: o chão de plantar em volta (2026-12-19: sem árvore nativa, a lenha vem do plantio); 2 mil quadrados = 1
+  { const Q = PLANTIO.quadrado, N = Math.ceil(VIZINHO / Q), ci = Math.floor(x / Q), ck = Math.floor(z / Q);
+    for (let a = -N; a <= N; a++) for (let b = -N; b <= N; b++) if (a * a + b * b <= N * N && chaoDePlantar(ci + a, ck + b)) P.madeira += 1 / 2000; }
   for (const v of MAPA_CLAREIRA.veios || []) if (perto(v)) { if (v.tipo === 'pedra') P.pedra += 1; else P.metal += 1.5; }
   for (const c of MAPA_CLAREIRA.caca || []) if (perto(c)) P.comida += 3;
   for (const L of MAPA_CLAREIRA.lagos || []) if (perto(L, VIZINHO + (L.r || 0))) P.comida += 3;

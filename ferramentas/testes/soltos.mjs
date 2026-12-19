@@ -1,6 +1,7 @@
 // Picareta e machado de pedra obrigatórios (André 2026-11-07) e as pedras e galhos soltos no chão para começar.
 // Uso: node ferramentas/testes/soltos.mjs
 import { Simulacao, MAPA_CLAREIRA as M, COLETA, SOLTOS, FERRAMENTAS_FAZENDA, ITENS, contar, guardar } from '../../shared/index.js';
+import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo; a regra de qualquer árvore segue testada com elas
 import { dentroDoMapa } from '../../shared/mapa.js';
 import { noLago } from '../../shared/relevo.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
