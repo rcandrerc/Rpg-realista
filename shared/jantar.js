@@ -11,7 +11,7 @@
 // 4) Fim: cada recruta sentado ganha JANTAR.moral de moral se o líder ficou perto (JANTAR.presenca); o líder que sentou
 //    ganha o buff Banquete do clã (prog.banq). Uma vez por dia (dia de Brasília): prog.cla.jd / estado do clã bot jd.
 // Clã bot: o líder faz o dele uma vez por dia, numa hora sorteada (JANTAR.bots.horas), com a comida do Baú do Clã.
-import { JANTAR, CLA, ITENS, DESPENSA, CLAS_NPC, RACAS, falaJantar, comidaNaFala } from './dados.js';
+import { JANTAR, CLA, ITENS, DESPENSA, CLAS_NPC, RACAS, CIDADE, falaJantar, comidaNaFala } from './dados.js';
 import { contar, tirar } from './progresso.js';
 import { moralDoDiaLigada } from './regra-bot.js'; // moral do dia (André 2026-12-02)
 
@@ -45,7 +45,7 @@ export const Jantar = {
     if (!B) return aviso('Funde a base do clã primeiro: a Mesa do Clã fica nela');
     if (m.sub === 'recolher') return this.recolherMesaBase(j, aviso);
     const M = this.mesaBase(B);
-    if (!M) return aviso('A Mesa do Clã está na mochila: ponha na base (martelo, Móveis)');
+    if (!M) return aviso(B.cidade && CIDADE.mesaNaTaverna ? 'Construa a Taverna na cidade: o clã se reúne lá' : 'A Mesa do Clã está na mochila: ponha na base (martelo, Móveis)');
     this.jantares ||= new Map();
     let J = this.jantares.get(B.k);
     const perto = Math.hypot(M.x - j.x, M.z - j.z) <= JANTAR.perto;

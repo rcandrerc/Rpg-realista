@@ -8,6 +8,7 @@ import { acharLugarBase } from '../../shared/base.js';
 import { motivoPredio } from '../../shared/cidade.js';
 import { naPeca } from '../../shared/vilas.js';
 import { contar } from '../../shared/progresso.js';
+import { lugaresMesa } from '../../shared/jantar.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); return !!c; };
 const V = CIDADE.taverna;
@@ -38,7 +39,7 @@ s.refazerBases();
 const D = s.basesDesenho[B.k], Tt = CIDADE.predios.taverna;
 const tv = D.pecas.find((q) => q.m === Tt.m && Math.abs(q.x - (B.x + pt.lx)) < 0.01 && Math.abs(q.z - (B.z + pt.lz)) < 0.01);
 ok(tv, 'a taverna é a casa de entrar');
-ok(D.pecas.filter((q) => q.m === 'mesa' && Math.hypot(q.x - tv.x, q.z - tv.z) < 4).length === 2, 'duas mesas lá dentro');
+ok(D.pecas.filter((q) => q.m === 'mesa_cla' && Math.hypot(q.x - tv.x, q.z - tv.z) < 4).length === 1, 'a Mesa do Clã lá dentro (André 2026-12-19: o jantar do clã é na Taverna)');
 ok(D.pecas.filter((q) => q.m === 'banco').length === CIDADE.predios.praca.bancos.length, 'os bancos da praça');
 
 // o taverneiro
@@ -78,8 +79,9 @@ a.x = a.banco.x; a.z = a.banco.z; s.passoBanco(a);
 ok(a.anim === 'kk_banco', 'sentado: kk_banco para os outros');
 a.x += 3; s.passoBanco(a);
 ok(!a.banco && ev.some((e) => e.t === 'jantarSentar' && e.sai === 1), 'andou para longe: levantou');
-const m0 = D.pecas.find((q) => q.m === 'mesa' && Math.hypot(q.x - tv.x, q.z - tv.z) < 4);
-const [sx, sz] = naPeca(m0, ...CIDADE.sentar.mesa[0]);
+const m0 = D.pecas.find((q) => q.m === 'mesa_cla' && Math.hypot(q.x - tv.x, q.z - tv.z) < 4);
+const { x: sx, z: sz } = lugaresMesa(m0)[3];
+ok(s.bancosCidade(B).filter((q) => q.mesa).length === 8, 'os 8 lugares da Mesa do Clã para sentar');
 a.x = sx; a.z = sz;
 s.pack('A', { acao: 'cidadeSentar' });
 ok(a.banco?.mesa && Math.hypot(a.banco.x - sx, a.banco.z - sz) < 0.05, 'senta à mesa da taverna');

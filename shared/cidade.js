@@ -9,6 +9,7 @@ import { chaoDePlantar } from './plantio-mapa.js';
 import { acharLugarBase, retangulosBase, retGovernador, retForjaCidade, territorioDe, nivelBase } from './base.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { contar, tirar, guardar } from './progresso.js';
+import { lugaresMesa } from './jantar.js';
 import { alturaMontanha } from './relevo.js';
 import { terraEm } from './mundo.js';
 import { gradeDoMundo } from './relevo.js';
@@ -379,7 +380,7 @@ export function motivoForjaCidade(B, lx, lz) {
   for (const o of (B.cidade?.pr || [])) if (cruza(R, retPredio(B.x, B.z, o), 1)) return 'Em cima de um prédio da cidade';
   const ponto = (q, w, d) => ({ x0: B.x + q[0] - w, z0: B.z + q[1] - d, x1: B.x + q[0] + w, z1: B.z + q[1] + d });
   if (!B.bauSolto && cruza(R, ponto(G.bau, 1, 0.7), 0.5)) return 'Em cima do Baú do Clã';
-  if (!B.mesaSolta && cruza(R, ponto(G.mesa, 1.9, 0.7), 0.5)) return 'Em cima da Mesa do Clã';
+  if (!B.mesaSolta && !CIDADE.mesaNaTaverna && cruza(R, ponto(G.mesa, 1.9, 0.7), 0.5)) return 'Em cima da Mesa do Clã';
   for (const v of MAPA_CLAREIRA.veios || []) if (v.x > R.x0 - 1.5 && v.x < R.x1 + 1.5 && v.z > R.z0 - 1.5 && v.z < R.z1 + 1.5) return 'Em cima de um veio de minério';
   for (const o of MAPA_CLAREIRA.rochas || []) if (o.x > R.x0 - 2 && o.x < R.x1 + 2 && o.z > R.z0 - 2 && o.z < R.z1 + 2) return 'Tem pedra grande no meio';
   const alt = [];
@@ -492,6 +493,7 @@ export const Cidade = {
       for (const [mm, qx, qz, qry] of [...(T.bancos || []), ...(T.dentro?.moveis || [])]) {
         if (mm === 'banco') { const [x, z] = naPeca(P, qx, qz); l.push({ x, z, ry: P.ry + qry }); }
         if (mm === 'mesa') { const [mx, mz] = naPeca(P, qx, qz), M = { x: mx, z: mz, ry: P.ry + qry }; for (const [a, b, f] of CIDADE.sentar.mesa) { const [x, z] = naPeca(M, a, b); l.push({ x, z, ry: M.ry + f, mesa: 1 }); } } // os bancos da mesa, de frente para o tampo
+        if (mm === 'mesa_cla') { const [mx, mz] = naPeca(P, qx, qz); for (const L of lugaresMesa({ x: mx, z: mz, ry: P.ry + qry })) l.push({ x: L.x, z: L.z, ry: L.ry, mesa: 1 }); } // a Mesa do Clã na Taverna: os 8 lugares do jantar
       }
     }
     return l;

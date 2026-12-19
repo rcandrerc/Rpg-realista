@@ -894,6 +894,24 @@
    },
    "desc": "Recupera 30% da vida. Buff: +10% de defesa por 10 min."
   },
+  "hidromel": {
+   "nome": "Hidromel",
+   "pilha": 20,
+   "comida": true,
+   "bebida": true,
+   "usar": {
+    "vida": 0.2
+   },
+   "venda": 10,
+   "buff": {
+    "b": {
+     "dano": 0.05,
+     "xp": 0.05
+    },
+    "dur": 900
+   },
+   "desc": "A bebida viking do clã, de milho e abóbora fermentados. Recupera 20% da vida. Buff: +5% de dano e de XP por 15 min. Vai para a mesa do jantar do clã na Taverna."
+  },
   "pao_milho": {
    "nome": "Pão de milho",
    "pilha": 20,
@@ -5873,6 +5891,16 @@
    "vigor": 4,
    "nivel": 3
   },
+  "hidromel": {
+   "prof": "coz",
+   "faz": "hidromel",
+   "usa": {
+    "milho": 2,
+    "abobora": 1
+   },
+   "vigor": 3,
+   "nivel": 2
+  },
   "torta_abobora": {
    "prof": "coz",
    "faz": "torta_abobora",
@@ -7341,16 +7369,10 @@
     "dentro": {
      "moveis": [
       [
-       "mesa",
-       -1.55,
-       1.3,
-       1.5707963267948966
-      ],
-      [
-       "mesa",
-       1.55,
-       1.3,
-       1.5707963267948966
+       "mesa_cla",
+       0,
+       0.9,
+       0
       ],
       [
        "dentro_taverna",
@@ -8015,6 +8037,9 @@
     "ensopado": {
      "carne": 3,
      "grao": 1
+    },
+    "hidromel": {
+     "grao": 2
     }
    }
   },
@@ -8247,7 +8272,8 @@
    "pao_milho": 15,
    "ensopado": 20,
    "torta_abobora": 25,
-   "peixe_assado": 10
+   "peixe_assado": 10,
+   "hidromel": 30
   },
   "receitas": {
    "carne_assada": {
@@ -8296,6 +8322,18 @@
      "carne": 2,
      "batata": 1,
      "tomate": 1
+    }
+   },
+   "hidromel": {
+    "faz": "hidromel",
+    "receita": "hidromel",
+    "usa": 1,
+    "dur": 30,
+    "nivel": 2,
+    "vigor": 3,
+    "ing": {
+     "milho": 2,
+     "abobora": 1
     }
    },
    "torta_abobora": {

@@ -217,7 +217,8 @@ func _fazer_grade(B: Dictionary) -> void:
 	var bau: Array = G.get("bau", [0, 8.2])
 	_parede(float(B.x) + float(bau[0]) - 0.7, float(B.z) + float(bau[1]) - 0.45, float(B.x) + float(bau[0]) + 0.7, float(B.z) + float(bau[1]) + 0.45)
 	var me: Array = G.get("mesa", [-5.2, 10.6])
-	_parede(float(B.x) + float(me[0]) - 2.7, float(B.z) + float(me[1]) - 1.4, float(B.x) + float(me[0]) + 2.7, float(B.z) + float(me[1]) + 1.4)
+	if not m.P.dados.get("cidade", {}).get("mesaNaTaverna", false): # a Mesa do Clã foi para a Taverna (André 2026-12-19)
+		_parede(float(B.x) + float(me[0]) - 2.7, float(B.z) + float(me[1]) - 1.4, float(B.x) + float(me[0]) + 2.7, float(B.z) + float(me[1]) + 1.4)
 	var f: Array = G.get("forja", [-11.8, -1])
 	_parede(float(B.x) + float(f[0]) - 1.5, float(B.z) + float(f[1]) - 1.5, float(B.x) + float(f[0]) + 1.5, float(B.z) + float(f[1]) + 1.5)
 	_rotas.clear()
@@ -786,6 +787,10 @@ func assentos() -> Array:
 			var t := Transform3D(Basis(Vector3.UP, float(p.ry)), Vector3(float(p.x), 0.0, float(p.z)))
 			for q in Sd.get("mesa", []):
 				l.append(t * Vector3(float(q[0]), 0.0, float(q[1])))
+		elif str(p.m) == "mesa_cla": # a Mesa do Clã na Taverna: os 8 lugares do jantar (jantar.gd LUGARES)
+			var t2 := Transform3D(Basis(Vector3.UP, float(p.ry)), Vector3(float(p.x), 0.0, float(p.z)))
+			for q: Vector2 in m.jantar.LUGARES:
+				l.append(t2 * Vector3(q.x, 0.0, q.y))
 	return l
 
 func _botao_sentar() -> void:

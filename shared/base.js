@@ -163,7 +163,7 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
   let bau = B.bauSolto ? null : frente;
   if (A && TA?.bau) { const [bx, bz] = naPeca({ x: x0 + A.lx, z: z0 + A.lz, ry: (A.r | 0) * Math.PI / 2 }, TA.bau[0], TA.bau[1]); bau = { x: r2(bx), z: r2(bz), y: r2(chao(x0 + A.lx, z0 + A.lz) + CIDADE.dentro[TA.m].piso), arm: 1 }; }
   else if (bau) caixa(bau.x, bau.z, 0, 0.65, 0.4, bau.y + 0.69);
-  const mesa = B.mesaSolta ? null : { x: r2(x0 + G.mesa[0]), z: r2(z0 + G.mesa[1]), ry: 0, y: baixo(G.mesa[0], G.mesa[1], 2.4) };
+  const mesa = B.mesaSolta || CIDADE.mesaNaTaverna ? null : { x: r2(x0 + G.mesa[0]), z: r2(z0 + G.mesa[1]), ry: 0, y: baixo(G.mesa[0], G.mesa[1], 2.4) };
   if (mesa) caixa(mesa.x, mesa.z, 0, 1.8, 0.55, mesa.y + 0.78);
   let forja = null;
   if (nv >= 4 && !B.forjaFora) {
@@ -189,7 +189,7 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
       // a casa por dentro (INTERIORES: parede de tábuas, cama, mesa, balcão...): as caixas dela, no espaço da casa (o enfeite fica no meio)
       if (INTERIORES[mm]) { for (const [ix, iz, w2, d2, al] of INTERIORES[mm].sol) { const [x2, z2] = naPeca(c, qx + ix, qz + iz); caixa(x2, z2, ry, w2, d2, e.y + al); } return; }
       // banco sem sólido e mesa só o tampo (os bancos dela também): senta-se neles (cidadeSentar)
-      if (mm === 'mesa') caixa(e.x, e.z, e.ry, 1.42, 0.55, e.y + M2.alto); else if (mm !== 'banco') caixa(e.x, e.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), e.y + (M2.alto || 2.2));
+      if (mm === 'mesa') caixa(e.x, e.z, e.ry, 1.42, 0.55, e.y + M2.alto); else if (mm === 'mesa_cla') caixa(e.x, e.z, e.ry, 1.8, 0.55, e.y + 0.78); else if (mm !== 'banco') caixa(e.x, e.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), e.y + (M2.alto || 2.2));
     };
     for (const [mm, qx, qz, qry] of T?.moveis || []) movel(mm, qx, qz, qry, c.y + D.piso);
     for (const [mm, qx, qz, qry] of T?.fora || []) movel(mm, qx, qz, qry);
@@ -626,6 +626,8 @@ export const Base = {
   mesaBase(B) {
     const D = B && this.basesDesenho?.[B.k]; if (!D) return null;
     if (D.mesa) return D.mesa;
+    // na cidade, a mesa da Taverna pronta (CIDADE.mesaNaTaverna; a peça mesa_cla de CIDADE.predios.taverna.dentro, y = o piso)
+    if (B.cidade && CIDADE.mesaNaTaverna) { const t = D.pecas?.find((o) => o.m === 'mesa_cla'); return t ? { x: t.x, z: t.z, ry: t.ry, y: t.y, tav: 1 } : null; }
     const p = this.lotes?.get('q' + B.k.slice(0, 20) + '_1')?.pecas.find((o) => o.k === 'mesa_cla');
     if (!p) return null;
     // y: o chão onde a mesa está, com a fundação embaixo (André 2026-11-25: "vou poder pôr a fundação por baixo da mesa"):
@@ -636,7 +638,7 @@ export const Base = {
   // o líder recolhe a mesa da frente do salão: vira a peça mesa_cla na mochila (põe onde quiser na base, como o baú)
   recolherMesaBase(j, aviso) {
     // na cidade também (André 2026-12-18: "preciso poder remover ou mudar de lugar a mesa de jantar do clã")
-    const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!D?.mesa) return aviso('Essa mesa já foi recolhida');
+    const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!D?.mesa) return aviso(B?.cidade && CIDADE.mesaNaTaverna ? 'A Mesa do Clã fica na Taverna' : 'Essa mesa já foi recolhida');
     if (this.jantares?.has(B.k)) return aviso('Termine o jantar antes de mudar a mesa de lugar');
     if (Math.hypot(D.mesa.x - j.x, D.mesa.z - j.z) > JANTAR.perto) return aviso('Chegue perto da Mesa do Clã');
     const prova = j.prog.mochila.map((o) => (o ? { ...o } : null));
