@@ -663,6 +663,30 @@ export const Cidade = {
     aviso(cofreO ? `Carga vendida para ${T.n || 'a cidade'}: +${preco} de ouro no cofre do clã` : `Carga vendida para ${T.n || 'a cidade'}: +${preco} de ouro`);
     return this.avisarProg?.(j);
   },
+  // a caravana do líder (shared/caravana.js): faz uma Carga do recurso de pk ('cid_' + r) com o armazém da cidade da
+  // ponta A, nas costas dele. '' = feito; senão o motivo
+  fazerCargaCaravana(j, A, k) {
+    const B = this.basesCla?.[A.cidade], C = B?.cidade, r = String(k).slice(4), M = CIDADE.comercio;
+    if (!C || C.gov || !CIDADE.recursos.includes(r)) return 'sem cidade';
+    if (j.prog.pack) return 'costas cheias';
+    if (!tirarDoArmazem(C, r, M.carga)) return 'armazém sem ' + r;
+    j.prog.pack = { k, ox: Math.round(B.x), oz: Math.round(B.z), ra: B.raca || 'chama', cb: B.k };
+    j.montado = null; j.progSujo = true; this.salvarBases?.();
+    return '';
+  },
+  // a caravana entrega a Carga na cidade da ponta P: o cofre dela paga, o ouro vai para o cofre do clã (E), como o pack
+  venderCargaCaravana(j, L, E, K, P) {
+    const p = j.prog, pk = p.pack, PK = pk && PACKS_CIDADE[pk.k], T = this.basesCla?.[P.cidade], CT = T?.cidade;
+    const solta = () => { this.packNoChao?.(pk, j.x + 0.8, j.z + 0.8); p.pack = null; j.progSujo = true; }; // não deu: larga do lado
+    if (!PK || !CT || CT.gov || T.k === pk.cb || (T.raca || 'chama') !== (pk.ra || 'chama')) return solta();
+    const pagador = this.cofreDaCidade(T), r = PK.cidade, preco = precoCargaCidade(CT, r), M = CIDADE.comercio;
+    const cap = CIDADE.armazem * eraCidade(T) * (1 + efeitosPredios(CT).armazem);
+    if (!pagador || pagador.tem < preco || !porNoArmazem(CT, r, M.carga, cap)) return solta();
+    pagador.pagar(preco); pagador.log(`Comprou ${M.carga} de ${r} (${L.nome || 'caravana'})`, -preco);
+    E.cofre = (E.cofre | 0) + preco; K.entregues++; K.ouro = (K.ouro | 0) + preco;
+    p.pack = null; if (j.ia) j.ia.packDe = null; j.progSujo = true; L.progSujo = true;
+    this.salvarBases?.(); this.avisarBases?.();
+  },
   // a cidade da base B (cria na hora para a base antiga: Clã Nv X vira Era X, começa com o teto da Era anterior)
   cidadeDe(B) {
     if (!B) return null;
