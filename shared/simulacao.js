@@ -731,8 +731,12 @@ export class Simulacao {
   }
   // para onde a casinha leva (André 2026-11-23: "O botão casa agora vai pra a base"): a frente do Baú do Clã, na porta do
   // salão da base do clã; quem não tem base volta para a vila do começo, como sempre
+  // Com cidade (André 2026-12-19: "o recall da cidade tem que ser dentro da casa do governador... tô nascendo dentro do
+  // galpão"): dentro da Casa do Governador pronta (CIDADE.governador.chegada, no espaço da casa); em obra, na frente dela
   destinoCasa(j) {
-    const B = this.baseDe?.(j), D = B && this.basesDesenho?.[B.k], b = D && (this.bauBase(B) || D.frente);
+    const B = this.baseDe?.(j), D = B && this.basesDesenho?.[B.k];
+    if (D && B.cidade) { const [gx, gz] = B.cidade.gov ? [0, 9] : CIDADE.governador.chegada; return { x: B.x + gx, z: B.z + gz, base: true }; }
+    const b = D && (this.bauBase(B) || D.frente);
     return b ? { x: b.x, z: b.z + 2.5, base: true } : this.mapa.nascimento;
   }
   chegarNaVila(j) {

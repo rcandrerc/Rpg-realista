@@ -515,7 +515,7 @@ func tavernas_em(B: Dictionary) -> Array:
 # gente trabalhando é o servidor (shared/cidade.js oficioCidadePerto)
 const ROUPA_OFICIO := {
 	"ferreiro": ["cabelo_m", {"oficio": true, "veste": {"tunica": 0x3a3a40, "faixa": 0x6a4a2a}, "tinta": {"cabelo": 0x1e1a16, "roupa": 0x4a3a2c, "calca": 0x2a2622}}],
-	"loja": ["cabelo_f", {"veste": {"tunica": 0x4f7a3a, "faixa": 0xe8d8a8}, "tinta": {"cabelo": 0x7a3a1e, "roupa": 0x4f7a3a, "calca": 0x3a2e22}}],
+	"loja": ["vivi", {"veste": {"tunica": 0x4f7a3a, "faixa": 0xe8d8a8}, "tinta": {"cabelo": 0x7a3a1e, "roupa": 0x4f7a3a, "calca": 0x3a2e22}}],
 }
 const OFICIO_FALA := {"ferreiro": "Conserto o que estiver gasto e compro o que você não quer mais.", "loja": "Dá uma olhada no que eu tenho. E se quiser vender algo, eu compro."}
 func roupa_oficio(f: String) -> Array:

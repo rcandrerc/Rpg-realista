@@ -135,9 +135,10 @@ const ferraria = () => [
   ...[-2, 0, 2].flatMap((x) => [['Wall_UnevenBrick_Straight', [x, 0, -2], PI], ['Wall_UnevenBrick_Straight', [x, ALICERCE, -2], PI]]),
   ...[-1, 1].flatMap((z) => [['Wall_UnevenBrick_Straight', [-3, 0, z], -PI / 2], ['Wall_UnevenBrick_Straight', [-3, ALICERCE, z], -PI / 2]]),
   ['Wall_UnevenBrick_Straight', [3, 0, -1], PI / 2, [1, 0.38, 1]], ['Wall_UnevenBrick_Straight', [3, ALICERCE, -1], PI / 2],
-  ['Wall_UnevenBrick_Straight', [-1, ALICERCE, 2], 0], ['Wall_UnevenBrick_Straight', [1, ALICERCE, 2], 0], ['Wall_UnevenBrick_Straight', [3, ALICERCE, 1], PI / 2], // o alicerce da frente (morro)
+  // o alicerce da frente e do lado aberto (morro): o topo rente ao chão, sem degrau na entrada
+  ['Wall_UnevenBrick_Straight', [-2, -3, 2], 0], ['Wall_UnevenBrick_Straight', [0, -3, 2], 0], ['Wall_UnevenBrick_Straight', [2, -3, 2], 0], ['Wall_UnevenBrick_Straight', [3, -3, 1], PI / 2],
   ...[[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => ['Corner_Exterior_Wood', [sx * 3, 0, sz * 2], 0]),
-  ['Roof_RoundTiles_6x4', [0, 3, 0], 0], ['Roof_Front_Brick6', [0, 3, 2], 0], ['Roof_Front_Brick6', [0, 3, -2], PI],
+  ['Roof_RoundTiles_4x6', [0, 3, 0], PI / 2], ['Roof_Front_Brick4', [3, 3, 0], PI / 2], ['Roof_Front_Brick4', [-3, 3, 0], -PI / 2], // a cumeeira de lado a lado: telhado baixo, o beiral na frente aberta
   ['@bloco', [-2.05, 0, -1.2], 0, [1.6, 0.85, 1.2]], ['@bloco', [-2.05, 0.85, -1.55], 0, [1.6, 0.55, 0.5]], ['@brasa', [-2.05, 0.85, -1.0], 0, [1.2, 0.07, 0.6]],
   ['Prop_Chimney2', [-2.05, 3.2, -1.5], 0],
   ['Anvil', [0.1, 0.02, 0.35], 0.35], ['Bucket_Metal', [-0.95, 0.02, 0.75], 0], ['Workbench', [1.7, 0.02, -1.45], 0],

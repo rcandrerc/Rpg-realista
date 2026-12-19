@@ -759,7 +759,7 @@ func _por_oficios() -> void:
 		var kt := "%d,%d" % [int(round(float(of.p.x) * 10.0)), int(round(float(of.p.z) * 10.0))]
 		if str(o.get("kt", "")) != kt:
 			o.kt = kt
-			o.no.position = Vector3(of.p.x, _chao(of.p.x, of.p.z, of.p.y), of.p.z)
+			o.no.position = of.p # no chão do prédio (a Vendinha é um sólido fechado: o chão pelo terreno cairia no telhado)
 			o.no.rotation.y = float(of.ry)
 			_anim(o, "parada")
 		if not o.no.visible:

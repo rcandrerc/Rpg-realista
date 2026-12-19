@@ -4932,7 +4932,7 @@ export const CIDADE = {
     // do prédio, frente +z) faz o que o Tomás e a Rosa fazem, para qualquer um: funcao 'ferreiro' compra itens e conserta,
     // 'loja' vende a LOJA (poções, sementes, equipamento Comum) e compra. Exigidas para a Vila (eras[].subir.predios)
     ferraria: { nome: 'Ferraria', m: 'cid_ferraria', vagas: 1, funcao: 'ferreiro', npc: [1.2, 0.2], custo: { madeira: 30, pedra: 40, metal: 5 }, obraH: 6, era: 2, dias: 120 },
-    venda: { nome: 'Vendinha', m: 'cid_venda', vagas: 1, funcao: 'loja', npc: [0, -0.95], custo: { madeira: 35, pedra: 15 }, obraH: 4, era: 2, dias: 90 },
+    venda: { nome: 'Vendinha', m: 'cid_venda', vagas: 1, funcao: 'loja', npc: [0, 0.15], custo: { madeira: 35, pedra: 15 }, obraH: 4, era: 2, dias: 90 },
     capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, vagas: 1, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
     // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
@@ -5009,7 +5009,8 @@ export const CIDADE = {
     cid_armazem: { corte: 3.6, porta: [-1.6, 1.6], z: 5, folhas: [], piso: 0.04, meio: [3.6, 4.6], npc: [0, -1.0], anda: [[0, -1.0], [0, 7.4]] },
     cid_celeiro: { corte: 3.8, porta: [-1.6, 1.6], z: 5.05, alto: 3.6, folhas: [[-1.6, 1], [1.6, -1]], piso: 0.3, meio: [3.3, 4.8], caixa: [0, 0, 3.5, 5], npc: [0, -3.3], anda: [[0, -3.3], [0, 2.8]] },
   },
-  governador: { m: 'cid_governador', bau: [0, 8.2], mesa: [-5.2, 10.6], forja: [-11.8, -1], centro: [-8, -7.5, 8, 12],
+  governador: { m: 'cid_governador', chegada: [0, 2.2], bau: [0, 8.2], // chegada: onde a casinha (recall) deixa o dono, lá dentro
+    mesa: [-5.2, 10.6], forja: [-11.8, -1], centro: [-8, -7.5, 8, 12],
     // de entrar (cidade viva parte 2, André 2026-12-18: "todos os prédios de entrar"): no espaço da casa (frente +z), o piso do térreo
     // e da varanda [x, z, meia largura, meio fundo, altura], as paredes com o vão da porta (x -0,85 a 0,85), a torre da frente
     // (fechada) e os esteios da varanda; o Intendente atrás da mesa, olhando a porta. O app esconde o andar de cima com o herói lá dentro

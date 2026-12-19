@@ -108,6 +108,7 @@ func _process_parte(dt: float) -> void:
 					m.lentidao.ev("vila", t0)
 				return # uma vila por segundo: nada de travada
 		elif d > LONGE and montadas.has(id):
+			_soltas.erase(montadas[id])
 			montadas[id].queue_free()
 			montadas.erase(id)
 			saloes = saloes.filter(func(s): return is_instance_valid(s.no) and not s.no.is_queued_for_deletion())
@@ -130,6 +131,7 @@ func por_bases(lista: Array) -> void:
 		var id := str(V.id)
 		if id.begins_with("base_") and not ids.has(id):
 			if montadas.has(id):
+				_soltas.erase(montadas[id])
 				montadas[id].queue_free()
 				montadas.erase(id)
 			continue
@@ -328,6 +330,13 @@ func _montar_obra(V: Dictionary) -> void:
 			mms[nome].append([mm, par[1]])
 	if not lampioes.is_empty():
 		_luz_lampioes(no, lampioes)
+	# as peças de fora (capela, poço, fonte da praça, Totem...): a planta 2D esconde a do lugar velho (esconder_planta)
+	var soltas: Array = []
+	for nome in grupos:
+		if mms.has(nome):
+			for j in grupos[nome].size():
+				soltas.append({"mm": mms[nome], "j": j, "t": grupos[nome][j]})
+	_soltas[no] = soltas
 	for t in salao_ts:
 		if t is Dictionary: # um prédio de entrar da cidade: o de cima dele é a instância j do grupo t.nome
 			for pt in t.portas:
@@ -492,10 +501,16 @@ func _telhado_salao() -> void:
 # Vector2 (x, z) do meio de cada prédio; [] mostra todos de volta. Devolve os pontos que não são prédio de entrar (o
 # construcao.gd tapa esses com a caixa de antes)
 var _esc_planta: Array = []
+var _soltas := {} # nó da vila -> [{mm: [[MultiMesh, local]], j, t}] (as peças que não são de entrar)
+var _esc_soltas: Array = []
 func esconder_planta(pontos: Array) -> Array:
 	for S in _esc_planta:
 		_planta_mostra(S, true)
 	_esc_planta = []
+	for E in _esc_soltas: # a capela, o poço, a praça e o Totem que a planta escondeu voltam
+		for par in E.mm:
+			par[0].set_instance_transform(int(E.j), (E.t as Transform3D) * par[1])
+	_esc_soltas = []
 	var sobra: Array = []
 	for p in pontos:
 		var achou := false
@@ -508,6 +523,18 @@ func esconder_planta(pontos: Array) -> Array:
 				_esc_planta.append(S)
 				achou = true
 				break
+		# André 2026-12-19 ("exceto a capela, que ela fica duplicada"): as peças que não são de entrar, os móveis e o de dentro
+		if true:
+			for no in _soltas:
+				if not is_instance_valid(no):
+					continue
+				for E in _soltas[no]:
+					var o2: Vector3 = (E.t as Transform3D).origin
+					if Vector2(o2.x, o2.z).distance_to(p) < 0.6:
+						for par in E.mm:
+							par[0].set_instance_transform(int(E.j), Transform3D(Basis().scaled(Vector3.ONE * 0.001), o2))
+						_esc_soltas.append(E)
+						achou = true
 		if not achou:
 			sobra.append(p)
 	return sobra
