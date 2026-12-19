@@ -9,7 +9,7 @@ const H = 3600e3, P = CIDADE.pedidos;
 
 // prédios de alegria: cada tipo conta uma vez
 {
-  const C = lerCidade({ mor: 10, pr: [{ t: 'poco', lx: 10, lz: 0 }, { t: 'praca', lx: -10, lz: 0 }, { t: 'praca', lx: 0, lz: 12 }, { t: 'taverna', lx: 0, lz: -15 }, { t: 'capela', lx: 20, lz: 0 }] });
+  const C = lerCidade({ mor: 10, pr: [{ t: 'poco', lx: 10, lz: 0 }, { t: 'praca', lx: -10, lz: 0 }, { t: 'praca', lx: 0, lz: 12 }, { t: 'taverna', lx: 0, lz: -15, q: 1 }, { t: 'capela', lx: 20, lz: 0 }] });
   const E = efeitosPredios(C);
   ok(E.alegria === CIDADE.predios.poco.alegria + CIDADE.predios.praca.alegria + CIDADE.predios.taverna.alegria + CIDADE.predios.capela.alegria, `poço + praça + taverna + capela = +${E.alegria} (duas praças contam uma)`);
   ok(E.alegria <= CIDADE.alegriaMax, 'não passa do máximo');

@@ -3996,9 +3996,11 @@ func abrir_trabalho(i: int, abertas := -1) -> void:
 	x.add_theme_font_size_override("font_size", 20)
 	x.pressed.connect(fechar_trabalho)
 	topo.add_child(x)
-	var linha := HBoxContainer.new()
-	linha.add_theme_constant_override("separation", 10)
-	linha.alignment = BoxContainer.ALIGNMENT_CENTER
+	var linha := GridContainer.new() # até 4 por fileira (8 vagas = 2 fileiras)
+	linha.columns = clampi(vg, 1, 4)
+	linha.add_theme_constant_override("h_separation", 10)
+	linha.add_theme_constant_override("v_separation", 10)
+	linha.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	vb.add_child(linha)
 	for k in vg:
 		var sl: Button

@@ -220,7 +220,10 @@ export function efeitosPredios(C) {
     if (ruina(p)) { E.ruinas++; continue; } // ruína (desgaste 0%): não abriga nem produz
     E.abrigo += T.abriga || 0; E.armazem += T.armazem || 0;
     // cada tipo de prédio de alegria conta uma vez; com vaga, só alegra com gente trabalhando (a capela sem padre não alegra)
-    if (T.alegria && !vistos.has(p.t) && (!T.vagas || comGente(C, p.t, Em))) { vistos.add(p.t); E.alegria += T.alegria; }
+    if (T.alegria && !vistos.has(p.t) && (!T.vagas || comGente(C, p.t, Em))) {
+      vistos.add(p.t); E.alegria += T.alegria;
+      if (T.alegriaMais) E.alegria += T.alegriaMais * Math.max(0, Math.min(T.vagas, Em.tipo[p.t] || 0) - 1); // cada cozinheiro a mais na taverna (André 2026-12-19)
+    }
   }
   E.alegria = Math.min(CIDADE.alegriaMax, E.alegria);
   return E;
@@ -284,9 +287,10 @@ export function horaCidade(C, era, zona) {
   const teto = CIDADE.eras[era].teto, Ef = efeitosPredios(C), cap = CIDADE.armazem * era * (1 + Ef.armazem), mor = C.mor;
   // as obras com material andam uma hora, todas juntas (os moradores constroem; precisa de gente)
   if (armazemNasObras(C)) C.pronto = 1;
-  const Em0 = empregosCidade(C), Ar = (C.pr || []).find((o) => o.t === 'armazem'), vArm = CIDADE.predios.armazem.vagas;
-  // o Armazém sem gente carregando as caixas: as obras andam na metade (cheio = hora inteira)
-  const anda = Ar ? CIDADE.empregos.obraSem + (1 - CIDADE.empregos.obraSem) * Math.min(1, (Em0.tipo.armazem || 0) / vArm) : 1;
+  const Em0 = empregosCidade(C), Ar = (C.pr || []).find((o) => o.t === 'armazem'), EO = CIDADE.empregos, nAr = Em0.tipo.armazem || 0;
+  // o Armazém sem gente carregando as caixas: as obras andam na metade; com EO.obraCheio, a hora inteira; cada um a mais
+  // acelera EO.obraMais (André 2026-12-19: "ter 1 ou 4 funcionários vai influenciar em quê?")
+  const anda = Ar ? EO.obraSem + (1 - EO.obraSem) * Math.min(1, nAr / EO.obraCheio) + EO.obraMais * Math.max(0, nAr - EO.obraCheio) : 1;
   if (mor >= 3) for (const o of C.pr || []) { if (!(o.obra > 0) || faltaObra(o)) continue; o.obra = r2(o.obra - anda); if (o.obra <= 0) { delete o.obra; delete o.mv; C.pronto = 1; } } // todas as obras com material andam juntas (André 2026-12-18: "não é pra ser em fila")
   if (desgasteHora(C, era)) C.pronto = 1; // o prédio ficou velho, virou ruína ou foi consertado: o desenho da base muda
   const comidaTotal = () => CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0);

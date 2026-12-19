@@ -6,6 +6,8 @@
 import { Simulacao, MAPA_CLAREIRA, CIDADE } from '../../shared/index.js';
 import { horaCidade, lerCidade, empregosCidade, efeitosPredios } from '../../shared/cidade.js';
 import './_tudo-aberto.mjs';
+// estes casos foram contados com as vagas antigas (3 por prédio de produção): o mecanismo é o mesmo com os números novos
+for (const [t, v] of Object.entries({ lenhador: 3, pedreira: 3, pescador: 3, celeiro: 2, taverna: 2, armazem: 2 })) CIDADE.predios[t].vagas = v;
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const P = (t, i) => ({ t, lx: -30 + i * 9, lz: 20, r: 0 });
 const cheio = { peixe: 100, grao: 100, carne: 100, lenha: 100 };
