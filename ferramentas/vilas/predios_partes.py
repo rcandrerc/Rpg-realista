@@ -1,26 +1,27 @@
 #!/usr/bin/env python3
-# Cidade viva parte 2 (André 2026-12-18: "todos os prédios de entrar"): a Casa do Governador do predios_cidade.glb
-# (New-Game-Anime-fontes cidade_cla) ganha mais dois nós, cortados na altura do teto do térreo:
-#   governador_terreo = o térreo (piso, paredes até CORTE m, portas e janelas de baixo)
-#   governador_cima   = o andar de cima, a torre e os telhados
-#   governador_porta_e / governador_porta_d = as duas folhas da porta da frente, com a origem na dobradiça (o app as
-#     desenha abertas para dentro: no glb a porta é fechada e o herói passava através dela)
-# O app (vilas_mundo.gd) desenha os dois no lugar do governador inteiro e esconde o de cima com o herói lá dentro
-# (como a Casa do Comércio do Rio Claro). Rode de novo se o glb do governador mudar:
-#   python3 ferramentas/vilas/governador_partes.py
-# Só acrescenta (nada do glb muda); sem os nós o app continua desenhando o governador inteiro.
+# Cidade viva (André 2026-12-18: "todos os prédios de entrar"): cada prédio de entrar do predios_cidade.glb
+# (New-Game-Anime-fontes cidade_cla) ganha nós a mais, cortados na altura do teto do térreo (CIDADE.dentro em
+# shared/dados.js: corte, porta, folhas):
+#   <nome>_terreo  = o térreo (piso, paredes até o corte, janelas de baixo; o vão da porta vazio)
+#   <nome>_cima    = o andar de cima, a torre e os telhados
+#   <nome>_porta0, <nome>_porta1 = as folhas da porta da frente, com a origem na dobradiça (o app as desenha abertas
+#     para dentro: no glb a porta é fechada e o herói passava através dela)
+# O app (vilas_mundo.gd) desenha as partes no lugar do prédio inteiro e esconde o de cima com o herói lá dentro
+# (como a Casa do Comércio do Rio Claro). Rode de novo se o glb mudar (parte do glb do jeito que veio das fontes):
+#   python3 ferramentas/vilas/predios_partes.py
+# Só acrescenta (nada do glb muda); sem os nós o app continua desenhando o prédio inteiro.
 import json, struct, sys
 import numpy as np
 
+import subprocess
 ARQ = 'godot-prototipo/vilas3d/predios_cidade.glb'
-CORTE = 3.4  # o teto do térreo: o reboco do andar de cima começa em 3,5 m (o piso do térreo está a 0,3 m)
-ORIGEM = 'governador'
-# o vão da porta da frente (no espaço do modelo: frente +z): as folhas (madeira e ferragens) e o fundo escuro do vão
-PORTA = dict(x=0.86, z0=3.6, z1=4.1, y0=0.25, y1=2.95)
-DOBRA = {'governador_porta_e': (-0.85, 3.9), 'governador_porta_d': (0.85, 3.9)}
+DENTRO = json.loads(subprocess.check_output(['node', '-e', "import('./shared/dados.js').then((m) => console.log(JSON.stringify(m.CIDADE.dentro)))"]))
+CORTE = 0.0
 
-def na_porta(v):
-    return all(abs(a[0]) < PORTA['x'] and PORTA['z0'] < a[2] < PORTA['z1'] and PORTA['y0'] < a[1] < PORTA['y1'] for a in v)
+def na_porta(v, D):
+    # o vão da porta da frente: as folhas (madeira e ferragens) e o fundo escuro (vidro) do vão
+    x0, x1 = D['porta']; z = D['z']
+    return all(x0 - 0.02 < a[0] < x1 + 0.02 and z - 0.35 < a[2] < z + 0.25 and -0.05 < a[1] < 2.95 for a in v)
 
 def ler(caminho):
     b = open(caminho, 'rb').read()
@@ -54,14 +55,25 @@ def cortar(V, lado):
     return [(out[0], out[j], out[j + 1]) for j in range(1, len(out) - 1)]
 
 def main():
+    global CORTE
     g, binb = ler(ARQ)
     nomes = [n.get('name') for n in g['nodes']]
-    if 'governador_terreo' in nomes:
-        print('já tem governador_terreo: nada a fazer'); return
-    no = g['nodes'][nomes.index(ORIGEM)]
-    malha = g['meshes'][no['mesh']]
+    if any(n.endswith('_terreo') for n in nomes):
+        print('o glb já tem as partes: tire-as antes (git checkout do glb) para refazer'); return
     novos = {}
-    for parte, lado in (('governador_terreo', 1), ('governador_cima', -1), ('governador_porta_e', 0), ('governador_porta_d', 0)):
+    for chave, D in DENTRO.items():
+        origem = chave[4:]  # cid_governador -> governador
+        if origem not in nomes:
+            print('sem o nó', origem); continue
+        CORTE = D['corte']
+        partes(g, binb, g['nodes'][nomes.index(origem)], origem, D, novos)
+    gravar(g, binb, novos)
+
+def partes(g, binb, no, origem, D, novos):
+    malha = g['meshes'][no['mesh']]
+    folhas = D['folhas']
+    meio = (D['porta'][0] + D['porta'][1]) / 2
+    for parte, lado in [(origem + '_terreo', 1), (origem + '_cima', -1)] + [(origem + '_porta%d' % i, 0) for i in range(len(folhas))]:
         prims = []
         for p in malha['primitives']:
             mat = g['materials'][p['material']]['name']
@@ -72,11 +84,12 @@ def main():
             for t in I:
                 V = [(P[k], N[k], U[k] if U is not None else np.zeros(2)) for k in t]
                 ys = [v[0][1] for v in V]
-                porta = na_porta([v[0] for v in V])
+                porta = na_porta([v[0] for v in V], D)
                 if lado == 0: # uma folha da porta: só madeira e ferro, do lado dela, com a dobradiça na origem
                     lx = np.mean([v[0][0] for v in V])
-                    if not (porta and mat in ('Madeira', 'Ferro') and (lx < 0) == parte.endswith('_e')): continue
-                    dx, dz = DOBRA[parte]
+                    k = int(parte[-1])
+                    if not (porta and mat in ('Madeira', 'Ferro') and (len(folhas) == 1 or (lx < meio) == (k == 0))): continue
+                    dx, dz = folhas[k][0], D['z']
                     tris = [tuple((v[0] - np.array([dx, 0, dz]), v[1], v[2]) for v in V)]
                 elif lado > 0 and porta and mat in ('Madeira', 'Ferro', 'Vidro'): tris = [] # o vão fica aberto
                 elif (lado > 0 and max(ys) <= CORTE) or (lado < 0 and min(ys) >= CORTE): tris = [tuple(V)]
@@ -87,7 +100,9 @@ def main():
                         pos.append(v[0]); n = v[1]; nor.append(n / (np.linalg.norm(n) or 1)); uv.append(v[2])
             if not pos: continue
             prims.append((p, np.array(pos, np.float32), np.array(nor, np.float32), np.array(uv, np.float32) if U is not None else None))
-        novos[parte] = prims
+        novos[parte] = (prims, no)
+
+def gravar(g, binb, novos):
     # acrescenta os dados no fim do buffer (sem índices: triângulos soltos)
     def vista(arr, alvo=34962):
         while len(binb) % 4: binb.append(0)
@@ -98,7 +113,7 @@ def main():
         bv = vista(arr); a = {'bufferView': bv, 'componentType': 5126, 'count': len(arr), 'type': tipo}
         if tipo == 'VEC3': a['min'] = arr.min(0).tolist(); a['max'] = arr.max(0).tolist()
         g['accessors'].append(a); return len(g['accessors']) - 1
-    for parte, prims in novos.items():
+    for parte, (prims, no) in novos.items():
         ps = []
         for p, pos, nor, uv in prims:
             at = {'POSITION': acessor(pos, 'VEC3'), 'NORMAL': acessor(nor, 'VEC3')}
