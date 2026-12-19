@@ -757,9 +757,9 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 		raiz.add_child(_nome("Lote %d · %s" % [int(l[0]), dono] if dono != "" else "Lote %d · livre" % int(l[0]), Vector3(cx, _chao(cx, cz) + 2.2, cz), Color("f3e3c2"), 40))
 	if B.get("cid") is Dictionary and B.cid.get("gov") is Dictionary:
 		raiz.add_child(_placa_obra(B))
-	if B.get("cid") is Dictionary: # obras que esperam material (André 2026-12-18): a mesma placa, com o que já foi entregue
+	if B.get("cid") is Dictionary: # toda obra da cidade (André 2026-12-18): a mesma placa, com o material e a hora de ficar pronta
 		for o in B.cid.get("pr", []):
-			if (o as Array).size() > 6 and o[6] is Dictionary and m.P.dados.cidade.predios.has(str(o[0])):
+			if float(o[4]) > 0.0 and m.P.dados.cidade.predios.has(str(o[0])):
 				raiz.add_child(_placa_predio(o))
 	return {"B": B, "raiz": raiz, "saloes": saloes, "sem_mato": sem}
 
@@ -773,13 +773,50 @@ func _placa_obra(B: Dictionary) -> Node3D:
 func _placa_predio(o: Array) -> Node3D:
 	var T: Dictionary = m.P.dados.cidade.predios[str(o[0])]
 	var itens: Dictionary = m.P.dados.cidade.get("itemDe", {})
-	var c := {}
-	var mm := {}
-	for r in T.custo:
-		var it := str(itens.get(r, r))
-		c[it] = int(T.custo[r])
-		mm[it] = int(T.custo[r]) - int(o[6].get(r, 0))
-	return _placa({"c": c, "m": mm, "fim": 0}, str(T.nome), Vector3(float(o[1]), _chao(float(o[1]), float(o[2])) + 4.5, float(o[2])))
+	var pos := Vector3(float(o[1]), _chao(float(o[1]), float(o[2])) + 4.5, float(o[2]))
+	var falta = o[6] if o.size() > 6 else null
+	var fim := float(o[7]) if o.size() > 7 else 0.0
+	var horas := float(o[8]) if o.size() > 8 else float(T.get("obraH", 1))
+	var barra := _barra_placa(clampf(1.0 - float(o[4]) / maxf(1.0, horas), 0.0, 1.0), Color("7fd66b"), 34.0) # o tempo da obra: enche e fica verde (André 2026-12-18)
+	if falta is Dictionary: # esperando material: ícone e entregue/pedido, e a barra do material
+		var c := {}
+		var mm := {}
+		for r in T.custo:
+			var it := str(itens.get(r, r))
+			c[it] = int(T.custo[r])
+			mm[it] = int(T.custo[r]) - int(falta.get(r, 0))
+		var pl := _placa({"c": c, "m": mm, "fim": 0}, str(T.nome), pos) # embaixo da barra, o material que falta
+		pl.add_child(barra)
+		return pl
+	# material todo entregue: a barra do tempo e a hora em que fica pronta (o[7] fim em ms, o[8] horas da obra)
+	var pl2 := _placa({"c": {}, "fim": fim}, str(T.nome), pos)
+	if fim <= 0.0:
+		pl2.add_child(_placa_texto(Idioma.frase("Esperando moradores para construir"), Color("ffd0a0")))
+	pl2.add_child(barra)
+	return pl2
+
+func _placa_texto(t: String, cor: Color) -> Label3D:
+	var l := _nome(t, Vector3.ZERO, cor, 44)
+	l.pixel_size = 0.02
+	l.visibility_range_end = 160.0
+	return l
+
+# a barrinha da placa (0 a 1): uma imagem pequena feita aqui, que olha para a câmera como o texto
+func _barra_placa(f: float, cor: Color, y: float) -> Sprite3D:
+	var W := 120
+	var H := 14
+	var im := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	im.fill(Color(0.08, 0.06, 0.05, 0.85))
+	var cheio := int(round((W - 4) * clampf(f, 0.0, 1.0)))
+	if cheio > 0:
+		im.fill_rect(Rect2i(2, 2, cheio, H - 4), cor)
+	var sp := Sprite3D.new()
+	sp.texture = ImageTexture.create_from_image(im)
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.pixel_size = 0.02 * 1.6
+	sp.offset = Vector2(0, y) / 1.6
+	sp.visibility_range_end = 160.0
+	return sp
 
 func _placa(g: Dictionary, nome: String, pos: Vector3) -> Node3D:
 	var raiz := Node3D.new()

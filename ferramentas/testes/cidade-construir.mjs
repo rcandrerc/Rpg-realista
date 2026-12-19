@@ -25,6 +25,7 @@ ok(lugar, `achou lugar para uma casa (${lugar})`);
 let msg = ''; const av = (t) => { msg = t; };
 ok(s.porPredio(B, { t: 'casa', x: B.x + lugar[0], z: B.z + lugar[1], r: 0 }, av), `pôs a casa: ${msg}`);
 ok(Cd.arm.madeira === 100 - CIDADE.predios.casa.custo.madeira && Cd.arm.pedra === 100 - (CIDADE.predios.casa.custo.pedra || 0), 'pagou do armazém');
+{ const e = s.cidadeDesenho(B).pr[0]; ok(e[6] === 0 && e[8] === CIDADE.predios.casa.obraH && (Cd.mor < 3 ? e[7] === 0 : e[7] > Date.now() - 3600e3), `a placa da obra recebe o tempo: ${JSON.stringify(e)}`); }
 ok(/outro prédio/.test(motivoPredio(B, 'casa', lugar[0] + 1, lugar[1])), 'em cima de outro prédio: não');
 ok(s.basesDesenho[B.k].pecas.some((p) => p.m === CIDADE.predios.casa.m + '_obra' && Math.abs(p.x - B.x - lugar[0]) < 0.01), 'em obra: o modelo da obra (andaime) no lugar');
 const abrigo0 = efeitosPredios(Cd).abrigo;
