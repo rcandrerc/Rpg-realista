@@ -243,6 +243,28 @@ export function armazemNasObras(C) {
   }
   return mudou;
 }
+// quanto a cidade C produz por hora agora (empregos, CIDADE.empregos): { comida, lenha, madeira, pedra, metal, tecido, Em }.
+// A mesma conta do passo de hora (horaCidade) e do painel (André 2026-12-19: "pedra, 50 por hora... e o consumo por hora")
+export function rendaHora(C, zona) {
+  const A = CIDADE.alegria, EM = CIDADE.empregos, mor = C.mor | 0, precisaComida = mor * CIDADE.comida, precisaLenha = mor * CIDADE.lenha;
+  let fator = 1 + (CIDADE.zonas[zona] || 0);
+  if (C.ale < A.ruim) fator *= 1 + A.prodRuim; else if (C.ale > A.boa) fator *= 1 + A.prodBoa;
+  const porTrab = (r) => (CIDADE.trabalho * fator * (1 + CIDADE.especializacao.porPonto * (C.esp?.[r] || 0))) / 24; // por hora
+  const Em = empregosCidade(C, { comida: porTrab('comida') * 24, madeira: porTrab('madeira') * 24 }), tem = (t) => Em.tipo[t] || 0;
+  const R = { comida: tem('pescador') * porTrab('comida'), lenha: 0, madeira: 0, pedra: 0, metal: 0, tecido: tem('celeiro') * porTrab('tecido'), Em };
+  // o lenhador: a lenha que o povo queima primeiro (com folga se está pouca), o resto vira madeira de obra
+  { const corte = tem('lenhador') * porTrab('madeira'), quer = ((C.arm.lenha || 0) < precisaLenha * CIDADE.folgaDias ? precisaLenha * 1.5 : precisaLenha) / 24;
+    R.lenha = Math.min(corte, quer); R.madeira = corte - R.lenha; }
+  // a pedreira: pedra e metal pelos pesos (+2 por ponto de especialização)
+  { const pp = EM.pedra + 2 * (C.esp?.pedra || 0), pm = EM.metal + 2 * (C.esp?.metal || 0), n = tem('pedreira');
+    R.pedra = (n * pp) / (pp + pm) * porTrab('pedra'); R.metal = (n * pm) / (pp + pm) * porTrab('metal'); }
+  // sem vaga: cata comida e lenha devagar (o que estiver mais curto em dias)
+  if (Em.sem > 0) {
+    const cata = (Em.sem * EM.cata) / 24, comida = CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0);
+    if (comida / Math.max(1e-6, precisaComida) <= (C.arm.lenha || 0) / Math.max(1e-6, precisaLenha)) R.comida += cata; else R.lenha += cata;
+  }
+  return R;
+}
 // uma hora da cidade C (Era era, zona zona); devolve true se mudou o número de moradores
 export function horaCidade(C, era, zona) {
   const A = CIDADE.alegria, teto = CIDADE.eras[era].teto, Ef = efeitosPredios(C), cap = CIDADE.armazem * era * (1 + Ef.armazem), mor = C.mor;
@@ -256,26 +278,11 @@ export function horaCidade(C, era, zona) {
   const comidaTotal = () => CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0);
   // --- trabalho (empregos, CIDADE.empregos): cada um rende no prédio dele; quem está sem vaga só cata comida e lenha
   const precisaComida = mor * CIDADE.comida, precisaLenha = mor * CIDADE.lenha, EM = CIDADE.empregos;
-  let fator = 1 + (CIDADE.zonas[zona] || 0);
-  if (C.ale < A.ruim) fator *= 1 + A.prodRuim; else if (C.ale > A.boa) fator *= 1 + A.prodBoa;
-  const porTrab = (r) => (CIDADE.trabalho * fator * (1 + CIDADE.especializacao.porPonto * (C.esp[r] || 0))) / 24; // por hora
-  const Em = empregosCidade(C, { comida: porTrab('comida') * 24, madeira: porTrab('madeira') * 24 }), tem = (t) => Em.tipo[t] || 0;
+  const R = rendaHora(C, zona), Em = R.Em;
   const guardar = (k, v) => { if (v > 0) C.arm[k] = r2(Math.min(cap, (C.arm[k] || 0) + v)); };
   // a comida sai repartida nos tipos (variedade): vai para o tipo que tem menos
-  const guardarComida = (v) => { const passo = v / 3; for (let i = 0; i < 3; i++) guardar([...CIDADE.comidas].sort((a, b) => (C.arm[a] || 0) - (C.arm[b] || 0))[0], passo); };
-  guardarComida(tem('pescador') * porTrab('comida'));
-  // o lenhador: a lenha que o povo queima primeiro (com folga se está pouca), o resto vira madeira de obra
-  { const corte = tem('lenhador') * porTrab('madeira'), quer = ((C.arm.lenha || 0) < precisaLenha * CIDADE.folgaDias ? precisaLenha * 1.5 : precisaLenha) / 24, lenha = Math.min(corte, quer);
-    guardar('lenha', lenha); guardar('madeira', corte - lenha); }
-  // a pedreira: pedra e metal pelos pesos (+2 por ponto de especialização)
-  { const pp = EM.pedra + 2 * (C.esp.pedra || 0), pm = EM.metal + 2 * (C.esp.metal || 0), n = tem('pedreira');
-    guardar('pedra', (n * pp) / (pp + pm) * porTrab('pedra')); guardar('metal', (n * pm) / (pp + pm) * porTrab('metal')); }
-  guardar('tecido', tem('celeiro') * porTrab('tecido'));
-  // sem vaga: cata comida e lenha devagar (o que estiver mais curto em dias)
-  if (Em.sem > 0) {
-    const cata = (Em.sem * EM.cata) / 24, dC = comidaTotal() / Math.max(1e-6, precisaComida), dL = (C.arm.lenha || 0) / Math.max(1e-6, precisaLenha);
-    if (dC <= dL) guardarComida(cata); else guardar('lenha', cata);
-  }
+  { const passo = R.comida / 3; for (let i = 0; i < 3; i++) guardar([...CIDADE.comidas].sort((a, b) => (C.arm[a] || 0) - (C.arm[b] || 0))[0], passo); }
+  for (const k of ['lenha', 'madeira', 'pedra', 'metal', 'tecido']) guardar(k, R[k]);
   // --- consumo
   let falta = precisaComida / 24;
   const comer = (k, q) => { q = Math.min(q, C.arm[k] || 0); C.arm[k] = (C.arm[k] || 0) - q; falta -= q; };
@@ -1009,6 +1016,8 @@ export const Cidade = {
       // o painel da cidade (André 2026-12-18 "aparecesse o consumo de comida, a população, tudo"): quanto o povo gasta por dia e quanto cabe no armazém
       comeDia: r2(C.mor * CIDADE.comida), lenhaDia: r2(C.mor * CIDADE.lenha), cap: Math.round(CIDADE.armazem * era * (1 + efeitosPredios(C).armazem)),
       // empregos (CIDADE.empregos): quantos trabalham com vaga, quantos estão sem e as vagas abertas; por prédio em pr[].tb
-      emp: { com: Em.com, sem: Em.sem, trab: Em.trab, vagas: Em.vagas } };
+      emp: { com: Em.com, sem: Em.sem, trab: Em.trab, vagas: Em.vagas },
+      // por hora (André 2026-12-19): o que entra e o que sai de cada recurso [entra, sai]
+      hora: ((R) => Object.fromEntries(['comida', 'lenha', 'madeira', 'pedra', 'metal', 'tecido'].map((k) => [k, [r2(R[k]), r2(k === 'comida' ? (C.mor * CIDADE.comida) / 24 : k === 'lenha' ? (C.mor * CIDADE.lenha) / 24 : 0)]])))(rendaHora(C, zona)) };
   },
 };
