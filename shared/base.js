@@ -382,8 +382,31 @@ export const Base = {
   },
   enviarBases(id) {
     const j = this.jogadores.get(id); if (!j) return;
-    this.evento({ t: 'bases', para: id, meu: this.baseDe(j)?.k || '', amigas: Object.values(this.basesCla || {}).filter((B) => B.raca === this.racaDe(j)).map((B) => B.k), lista: Object.values(this.basesCla || {}).map((B) => this.dadosBase(B)) });
+    const meu = this.baseDe(j)?.k || '', amigas = Object.values(this.basesCla || {}).filter((B) => B.raca === this.racaDe(j)).map((B) => B.k);
+    j.basesMeu = meu + '|' + amigas.join(',');
+    this.evento({ t: 'bases', para: id, meu, amigas, lista: Object.values(this.basesCla || {}).map((B) => this.dadosBase(B)) });
     this.enviarJantares?.(id); // os jantares do clã que estão acontecendo (shared/jantar.js)
+  },
+  // só as bases que mudaram desde o último aviso (André 2026-12-19: "o ping lag spike continua muito alto ali na cidade";
+  // /lentidao do Poco: cada aviso mandava TODAS as bases, o app lia o texto inteiro em ~0,5-1 s e remontava tudo). Quem
+  // entrou recebe tudo (enviarBases); o app que sabe juntar (j.basesD, server/index.js) recebe a lista das que mudaram e
+  // as chaves de todas (so), e junta com as que já tem. App antigo: tudo, como antes
+  enviarBasesMudadas() {
+    const lista = Object.values(this.basesCla || {}), dados = {}, txt = {};
+    for (const B of lista) { dados[B.k] = this.dadosBase(B); txt[B.k] = JSON.stringify(dados[B.k]); }
+    const ant = this.basesEnviadas || {}, mudou = lista.filter((B) => ant[B.k] !== txt[B.k]).map((B) => B.k);
+    const saiu = Object.keys(ant).some((k) => !(k in txt));
+    this.basesEnviadas = txt;
+    const so = lista.map((B) => B.k);
+    for (const j of this.jogadores.values()) {
+      if (j.bot) continue;
+      if (!j.basesD) { this.evento({ t: 'bases', para: j.id, meu: this.baseDe(j)?.k || '', amigas: lista.filter((B) => B.raca === this.racaDe(j)).map((B) => B.k), lista: so.map((k) => dados[k]) }); this.enviarJantares?.(j.id); continue; }
+      const meu = this.baseDe(j)?.k || '', amigas = lista.filter((B) => B.raca === this.racaDe(j)).map((B) => B.k), chave = meu + '|' + amigas.join(',');
+      if (!mudou.length && !saiu && j.basesMeu === chave) continue; // nada novo para ele
+      j.basesMeu = chave;
+      this.evento({ t: 'bases', para: j.id, meu, amigas, delta: 1, so, lista: mudou.map((k) => dados[k]) });
+      this.enviarJantares?.(j.id);
+    }
   },
   // sair e entrar na base pelo portão (André 2026-11-26, jogo leve: "o personagem não está conseguindo sair da base... preso
   // tentando sair pela cerca"; "tudo tem que ser idêntico"): a MESMA linha que o app põe na rede do "Ir" (base_cla.gd
@@ -430,7 +453,7 @@ export const Base = {
     this.refazerBases();
     this.refazerSolidosLotes();
     for (const L of this.lotes.values()) if (L.def.baseK && /_1$/.test(L.def.id)) this.avisarLote(L); // a área da base muda com o nível e o lugar
-    for (const j of this.jogadores.values()) if (!j.bot) this.enviarBases(j.id);
+    this.enviarBasesMudadas();
     this.salvarBases();
   },
   // ---------- taxa ----------

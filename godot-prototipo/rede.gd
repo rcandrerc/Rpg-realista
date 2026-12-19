@@ -393,7 +393,7 @@ func entrar_na_sala(automatico := false) -> void:
 		caiu.emit("trocado")
 		return
 	# volta: entrada automática (queda). O servidor recusa se a conta já está jogando em outro aparelho (último login vale)
-	var r := await pedir("POST", "/matchmake/joinOrCreate/clareira", {"sessao": sessao, "nome": conta.get("nome", "Andarilho"), "json": true, "aoi": true, "volta": automatico}) # aoi: só o que está perto (server/visao.js)
+	var r := await pedir("POST", "/matchmake/joinOrCreate/clareira", {"sessao": sessao, "nome": conta.get("nome", "Andarilho"), "json": true, "aoi": true, "basesD": true, "volta": automatico}) # basesD: só as bases que mudaram (base_cla.gd do_servidor); aoi: só o que está perto (server/visao.js)
 	if r.codigo != 200 or not r.dados.has("room"):
 		if Engine.has_meta("lentidao"):
 			Engine.get_meta("lentidao").anotar("sala_erro", r.codigo)
