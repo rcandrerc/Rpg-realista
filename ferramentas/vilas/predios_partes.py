@@ -100,7 +100,62 @@ def partes(g, binb, no, origem, D, novos):
                         pos.append(v[0]); n = v[1]; nor.append(n / (np.linalg.norm(n) or 1)); uv.append(v[2])
             if not pos: continue
             prims.append((p, np.array(pos, np.float32), np.array(nor, np.float32), np.array(uv, np.float32) if U is not None else None))
+        if lado > 0: cruzes(g, prims)
         novos[parte] = (prims, no)
+
+# janela sem a cruz de madeira (André 2026-12-19: "as janelas do fundo da casa do governador, por dentro, estão um buraco
+# aberto... tem que pelo menos ter a cruzinha"): o vidro só tem a face de fora (e a cruz pintada nele). No térreo, a janela
+# de vidro sem ripa de madeira no meio ganha a cruz: duas ripas (caixas de 7 cm) no plano do vidro, vistas dos dois lados
+RIPA = 0.035
+def cruzes(g, prims):
+    mad = next((i for i, x in enumerate(prims) if g['materials'][x[0]['material']]['name'] == 'Madeira'), None)
+    vid = next((x for x in prims if g['materials'][x[0]['material']]['name'] == 'Vidro'), None)
+    if mad is None or vid is None: return
+    P = vid[1].reshape(-1, 3, 3); N = vid[2].reshape(-1, 3, 3)
+    janelas = {}
+    for t, n in zip(P, N):  # junta os triângulos do mesmo vidro (mesmo plano, encostados)
+        ax = int(np.argmax(np.abs(n[0]))); k = (ax, round(float(t[0][ax]), 2), np.sign(n[0][ax]))
+        lo, hi = t.min(0), t.max(0)
+        for J in janelas.setdefault(k, []):
+            if all(lo[i] <= J[1][i] + 0.01 and hi[i] >= J[0][i] - 0.01 for i in range(3)):
+                J[0] = np.minimum(J[0], lo); J[1] = np.maximum(J[1], hi); break
+        else: janelas[k].append([lo, hi])
+    M = prims[mad][1].reshape(-1, 3, 3)
+    cm = M.mean(1)
+    novas_p, novas_n, novas_u = [], [], []
+    for (ax, plano, sinal), lista in janelas.items():
+        if ax == 1: continue
+        o = 2 if ax == 0 else 0  # o eixo de lado da janela
+        for lo, hi in lista:
+            c = (lo + hi) / 2; w = hi[o] - lo[o]; h = hi[1] - lo[1]
+            if w < 0.3 or h < 0.3: continue
+            perto = (np.abs(cm[:, ax] - plano) < 0.15) & (np.abs(cm[:, o] - c[o]) < w * 0.3) & (np.abs(cm[:, 1] - c[1]) < h * 0.3)
+            if perto.any(): continue  # já tem ripa no meio
+            meio = plano - sinal * 0.04  # um pouco para dentro do vidro
+            for (ho, hy) in [(RIPA, h / 2), (w / 2, RIPA)]:
+                caixa(ax, o, meio, c[o], c[1], ho, hy, novas_p, novas_n, novas_u)
+    if not novas_p: return
+    p, pos, nor, uv = prims[mad]
+    prims[mad] = (p, np.concatenate([pos, np.array(novas_p, np.float32)]), np.concatenate([nor, np.array(novas_n, np.float32)]),
+                  None if uv is None else np.concatenate([uv, np.array(novas_u, np.float32)]))
+    print('  cruz em', len(novas_p) // 72, 'janela(s)')
+
+def caixa(ax, o, a0, co, cy, ho, hy, P, N, U):
+    # caixa de meia largura ho (eixo o), meia altura hy, meia espessura RIPA (eixo ax), centro (a0, co, cy)
+    def pt(a, b, y):
+        v = [0.0, y, 0.0]; v[ax] = a; v[o] = b; return v
+    for d in (-1, 1):
+        for eixo in ('a', 'b', 'y'):
+            # a face perpendicular ao eixo, do lado d; os 4 cantos em volta, na ordem que aponta para fora
+            if eixo == 'a': q = [pt(a0 + d * RIPA, co + s * ho, cy + t * hy) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            elif eixo == 'b': q = [pt(a0 + s * RIPA, co + d * ho, cy + t * hy) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            else: q = [pt(a0 + s * RIPA, co + t * ho, cy + d * hy) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            n = [0.0, 0.0, 0.0]; n[{'a': ax, 'b': o, 'y': 1}[eixo]] = float(d)
+            q = np.array(q)
+            tri = [q[0], q[1], q[2], q[0], q[2], q[3]]
+            if np.dot(np.cross(tri[1] - tri[0], tri[2] - tri[0]), n) < 0: tri = [q[0], q[2], q[1], q[0], q[3], q[2]]
+            for v in tri: P.append(v); N.append(n)
+            for uv in ((0, 0), (1, 0), (1, 1), (0, 0), (1, 1), (0, 1)): U.append((uv[0] * 0.1, uv[1] * 0.5))
 
 def gravar(g, binb, novos):
     # acrescenta os dados no fim do buffer (sem índices: triângulos soltos)
