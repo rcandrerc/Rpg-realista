@@ -1076,6 +1076,20 @@ export class Simulacao {
     const ids = Object.keys(LORE.pecas).filter((id) => !id.includes('__') && !LORE.foraDoAlbum.includes(id) && loreServe(id, j.visual)); // a parte tirada de uma roupa vem com ela
     return ids.length ? { k: 'lore_' + ids[Math.floor(Math.random() * ids.length)] } : null;
   }
+  // Lore dos bots (André 2026-12-19: "os bots usarem lore também, para diferenciar um do outro, completamente aleatório"):
+  // todo bot (recruta, líder, aventureiro) sorteia UMA vez a roupa dele, igual ao jogador (peito sempre; calça/saia, calçado
+  // e acessório às vezes), no corpo dele, e a escolha fica no prog (álbum + prog.lore) como a de um herói. Só visual.
+  loreDoBot(j) {
+    j.loreBot = true;
+    const p = j.prog; if (!p || (p.lore && Object.keys(p.lore).length)) return;
+    const por = (l) => Object.keys(LORE.pecas).filter((id) => !id.includes('__') && !LORE.foraDoAlbum.includes(id) && LORE.pecas[id][1] === l && loreServe(id, j.visual));
+    const sorte = (l) => { const a = por(l); return a.length ? a[Math.floor(Math.random() * a.length)] : null; };
+    const esc = { peito: sorte('peito') };
+    for (const l of ['baixo', 'pe', 'acessorio']) if (Math.random() < 0.25) esc[l] = sorte(l);
+    for (const [l, id] of Object.entries(esc)) if (id) { (p.lore ||= {})[l] = id; this.loreRegistrarSemAviso(p, id); }
+    j.progSujo = true; this.loreAparencia(j);
+  }
+  loreRegistrarSemAviso(p, id) { p.loreAlbum ||= []; for (const pt of lorePartes(id)) if (LORE.pecas[pt] && !p.loreAlbum.includes(pt)) p.loreAlbum.push(pt); }
   // caiu uma peça de Lore: a primeira de cada vai direto para o álbum (não ocupa a mochila); repetida vai por `por`
   loreDrop(j, por) {
     const lo = this.loreSorteada(j); if (!lo) return;
@@ -5527,6 +5541,7 @@ export class Simulacao {
 
     const agoraMs = Date.now();
     for (const c of this.todos()) {
+      if (c.bot && c.tipo === 'jogador' && !c.loreBot) this.loreDoBot(c); // Lore do bot, sorteada uma vez
       if (c.prog?.banq && c.prog.banq.ate <= agoraMs) { delete c.prog.banq; c.progSujo = true; this.aplicarStatus(c); this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: `O buff ${JANTAR.buff.nome} acabou` }); } // jantar do clã (shared/jantar.js)
       if (c.prog?.xp2 && c.prog.xp2.ate <= agoraMs) { delete c.prog.xp2; c.progSujo = true; this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: 'A Poção de XP acabou' }); } // Loja da Arena
       if (c.prog?.buff && c.prog.buff.ate <= agoraMs) { delete c.prog.buff; c.progSujo = true; this.aplicarStatus(c); this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: 'O buff da comida acabou' }); } // André 2026-11-24
