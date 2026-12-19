@@ -7763,8 +7763,9 @@
     "nome": "Lenhador",
     "m": "cid_lenhador",
     "prod": {
-     "madeira": 0.25
+     "madeira": 1
     },
+    "vagas": 3,
     "custo": {
      "madeira": 20,
      "pedra": 10
@@ -7794,8 +7795,9 @@
     "nome": "Pedreira",
     "m": "cid_pedreira",
     "prod": {
-     "pedra": 0.25
+     "pedra": 1
     },
+    "vagas": 3,
     "custo": {
      "madeira": 20,
      "pedra": 10
@@ -7819,8 +7821,9 @@
     "nome": "Pescador",
     "m": "cid_pescador",
     "prod": {
-     "comida": 0.25
+     "comida": 1
     },
+    "vagas": 3,
     "custo": {
      "madeira": 15
     },
@@ -7849,6 +7852,10 @@
     "nome": "Celeiro",
     "m": "cid_celeiro",
     "armazem": 1,
+    "prod": {
+     "tecido": 1
+    },
+    "vagas": 2,
     "custo": {
      "madeira": 30,
      "pedra": 30
@@ -7967,6 +7974,7 @@
     "nome": "Taverna",
     "m": "cid_taverna",
     "alegria": 8,
+    "vagas": 2,
     "custo": {
      "madeira": 40,
      "pedra": 20
@@ -8044,6 +8052,7 @@
     "nome": "Capela",
     "m": "aurora_templo",
     "alegria": 10,
+    "vagas": 1,
     "custo": {
      "madeira": 20,
      "pedra": 60
@@ -8058,6 +8067,7 @@
     "nome": "Totem da cidade",
     "m": "totem_cidade",
     "unico": 1,
+    "vagas": 1,
     "custo": {
      "madeira": 250,
      "pedra": 400,
@@ -8075,6 +8085,7 @@
     "m": "cid_armazem",
     "fixo": 1,
     "unico": 1,
+    "vagas": 2,
     "custo": {},
     "obraH": 0,
     "dias": 0,
