@@ -11,6 +11,7 @@ for (let i = 0; i < 40; i++) {
   s.adicionarJogador('b' + i, 'Bot' + i, v, { aparencia: {} });
   s.jogadores.get('b' + i).bot = true;
 }
+s.passo(0.05);
 const f = s.foto();
 const vistas = new Set();
 for (const o of f.jogadores) {
@@ -23,9 +24,9 @@ for (const o of f.jogadores) {
 }
 assert.ok(vistas.size > 5, 'variedade: ' + vistas.size);
 // não muda a cada foto (fica a mesma)
-const antes = JSON.stringify(s.jogadores.get('b0').prog.lore); s.foto();
+const antes = JSON.stringify(s.jogadores.get('b0').prog.lore); s.passo(0.05);
 assert.equal(JSON.stringify(s.jogadores.get('b0').prog.lore), antes);
 // jogador de verdade não ganha Lore sozinho
-s.adicionarJogador('h', 'Heroi', 'ruiva', { aparencia: {} }); s.foto();
+s.adicionarJogador('h', 'Heroi', 'ruiva', { aparencia: {} }); s.passo(0.05);
 assert.ok(!Object.keys(s.jogadores.get('h').prog.lore || {}).length);
 console.log('lore-bots ok, variedade', vistas.size);

@@ -1087,7 +1087,7 @@ export class Simulacao {
     const esc = { peito: sorte('peito') };
     for (const l of ['baixo', 'pe', 'acessorio']) if (Math.random() < 0.25) esc[l] = sorte(l);
     for (const [l, id] of Object.entries(esc)) if (id) { (p.lore ||= {})[l] = id; this.loreRegistrarSemAviso(p, id); }
-    this.loreAparencia(j);
+    j.progSujo = true; this.loreAparencia(j);
   }
   loreRegistrarSemAviso(p, id) { p.loreAlbum ||= []; for (const pt of lorePartes(id)) if (LORE.pecas[pt] && !p.loreAlbum.includes(pt)) p.loreAlbum.push(pt); }
   // caiu uma peça de Lore: a primeira de cada vai direto para o álbum (não ocupa a mochila); repetida vai por `por`
@@ -5541,6 +5541,7 @@ export class Simulacao {
 
     const agoraMs = Date.now();
     for (const c of this.todos()) {
+      if (c.bot && c.tipo === 'jogador' && !c.loreBot) this.loreDoBot(c); // Lore do bot, sorteada uma vez
       if (c.prog?.banq && c.prog.banq.ate <= agoraMs) { delete c.prog.banq; c.progSujo = true; this.aplicarStatus(c); this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: `O buff ${JANTAR.buff.nome} acabou` }); } // jantar do clã (shared/jantar.js)
       if (c.prog?.xp2 && c.prog.xp2.ate <= agoraMs) { delete c.prog.xp2; c.progSujo = true; this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: 'A Poção de XP acabou' }); } // Loja da Arena
       if (c.prog?.buff && c.prog.buff.ate <= agoraMs) { delete c.prog.buff; c.progSujo = true; this.aplicarStatus(c); this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: 'O buff da comida acabou' }); } // André 2026-11-24
@@ -6228,7 +6229,6 @@ export class Simulacao {
         o.cn = this.nomeClaFoto(j); // nome do clã em cima da cabeça (André 2026-11-26)
         o.pt = j.prog.gu?.m === this.guerraMes?.m ? patenteDe(pontosGuerra(j.prog.gu)).i : 0; // Patente de Guerra do mês (escudo em cima da cabeça; 0 = Recruta)
         if (j.prog.guilda?.r >= 7 && this.vantagensDe(j).marca) o.gss = 1; // vantagem SS da Guilda: "SS" no nome para todos
-        if (j.bot && !j.loreBot) this.loreDoBot(j); // Lore sorteada uma vez (loreDoBot)
         o.pack = j.prog.pack?.k || null; o.veiculo = j.veiculo || null; // pack nas costas e veículo (os outros veem)
         const bd = j.bordo ? this.fotoBordo(j) : null; if (bd) o.bd = bd; // bd: o lugar no navio (fotoBordo)
         o.escudo = j.escudo && j.escudo.ate > this.tempo ? j.escudo.n : 0; o.build = j.build; o.visual = j.visual; o.aparencia = j.aparencia || null; o.modo = j.modo; o.missoes = j.missoes; o.montado = j.montado || null; o.caverna = !!j.caverna;
