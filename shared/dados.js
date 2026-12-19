@@ -5050,6 +5050,16 @@ export const CIDADE = {
     capitao: { nome: 'Capitão', era: 4, icone: 'it_espada', faz: 'Cuida da defesa da cidade' },
   },
   intendente: { avisoDias: 1.5 },
+  // as dicas dos conselheiros no painel da cidade (André 2026-12-19): indiretas, uma por vez. cresce = Satisfação a partir
+  // da qual o povo cresce (falta casa vira dica); minimo = quanto a parte precisa estar longe do máximo para virar dica
+  dicas: { cresce: 70, minimo: 5,
+    casa: 'Não tem mais casa para gente nova.',
+    fome: 'O povo anda de barriga vazia.',
+    guardar: 'O povo tem medo de faltar comida amanhã.',
+    variar: 'O povo enjoou de comer sempre a mesma coisa.',
+    frio: 'O povo passa frio à noite.',
+    emprego: 'Tem gente à toa na rua procurando trabalho.',
+    diversao: 'O povo anda entediado, não tem onde se distrair.' },
   mestre: { conserto: 1.25, caindo: 30 },
   predioMax: 60, // prédios por cidade (o desenho da base vai inteiro para o app)
   // pintar o chão da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura): quadrados de 2 m,

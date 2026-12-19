@@ -6091,5 +6091,13 @@
 "{1}: {2} de {3} vagas abertas": "{1}: {2} of {3} slots open",
 "aberta": "open",
 "fechada": "closed",
-"trabalhando": "working"
+"trabalhando": "working",
+"Intendente: Não tem mais casa para gente nova.": "Quartermaster: There are no houses left for newcomers.",
+"Mestre de obras: Não tem mais casa para gente nova.": "Master builder: There are no houses left for newcomers.",
+"Intendente: O povo anda de barriga vazia.": "Quartermaster: The people are going around with empty bellies.",
+"Intendente: O povo tem medo de faltar comida amanhã.": "Quartermaster: The people fear there will be no food tomorrow.",
+"Intendente: O povo enjoou de comer sempre a mesma coisa.": "Quartermaster: The people are tired of eating the same thing every day.",
+"Intendente: O povo passa frio à noite.": "Quartermaster: The people are cold at night.",
+"Intendente: Tem gente à toa na rua procurando trabalho.": "Quartermaster: There are idle people in the street looking for work.",
+"Intendente: O povo anda entediado, não tem onde se distrair.": "Quartermaster: The people are bored, with nowhere to have fun."
 }
