@@ -40,6 +40,8 @@ static func dados(id: String) -> Dictionary:
 			var base: Dictionary = dados(str(d.molde)).duplicate()
 			base.pecas = d.pecas
 			base.malha = str(d.molde)
+			if d.has("pe_fechado"):
+				base.pe_fechado = d.pe_fechado
 			d = base
 		if not d.is_empty():
 			d.pasta = id # as texturas ficam na pasta da própria peça (a cor do molde)

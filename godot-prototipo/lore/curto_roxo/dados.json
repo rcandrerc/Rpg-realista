@@ -1,1 +1,1 @@
-{"id": "curto_roxo", "molde": "vivi", "pecas": [{"cor": [1, 1, 1], "nome": "F00_002_01_Tops_01_CLOTH", "recorte": true, "textura": "t0.png"}, {"cor": [1, 1, 1], "nome": "F00_002_01_Shoes_01_CLOTH", "recorte": true, "textura": "t1.png"}]}
+{"id": "curto_roxo", "molde": "vivi", "pecas": [{"cor": [1, 1, 1], "nome": "F00_002_01_Tops_01_CLOTH", "recorte": true, "textura": "t0.png"}, {"cor": [1, 1, 1], "nome": "F00_002_01_Shoes_01_CLOTH", "recorte": true, "textura": "t1.png"}], "pe_fechado": true}
