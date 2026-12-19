@@ -979,7 +979,7 @@ export const Base = {
   },
   // o líder recolhe a mesa da frente do salão: vira a peça mesa_cla na mochila (põe onde quiser na base, como o baú)
   recolherMesaBase(j, aviso) {
-    if (CIDADE.semBase) return aviso('A Mesa do Clã fica do lado da Casa do Governador');
+    // na cidade também (André 2026-12-18: "preciso poder remover ou mudar de lugar a mesa de jantar do clã")
     const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!D?.mesa) return aviso('Essa mesa já foi recolhida');
     if (this.jantares?.has(B.k)) return aviso('Termine o jantar antes de mudar a mesa de lugar');
     if (Math.hypot(D.mesa.x - j.x, D.mesa.z - j.z) > JANTAR.perto) return aviso('Chegue perto da Mesa do Clã');
@@ -989,7 +989,7 @@ export const Base = {
     B.mesaSolta = 1;
     this.avisarBases();
     this.avisarProg(j);
-    aviso('Mesa do Clã recolhida: está na mochila. Ponha onde quiser na base (martelo, Móveis)');
+    aviso(CIDADE.semBase ? 'Mesa do Clã recolhida: está na mochila. Ponha onde quiser na cidade (martelo, Móveis)' : 'Mesa do Clã recolhida: está na mochila. Ponha onde quiser na base (martelo, Móveis)');
   },
   // ---------- dentro da área do próprio clã (André 2026-12-03) ----------
   // "Quando eu tô dentro do clã, tudo que tiver no Baú do Clã eu consigo craftar, mexer nos fornos... e a opção Criar também,

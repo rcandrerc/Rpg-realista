@@ -80,6 +80,15 @@ s.tirarPredio(B, 0, av);
   ok(!pm.obra && !pm.mv, 'a mudança termina');
   s.tirarPredio(B, im, av);
 }
+// obras sem fila (André 2026-12-18 "não é pra ser em fila"): duas obras com material andam juntas
+{
+  Cd.arm.madeira = 200; Cd.arm.pedra = 200; const n0 = Cd.pr.length;
+  for (let d = 10, k = 0; d <= raioCidade(B) && k < 2; d += 3) for (let a = 0; a < 32 && k < 2; a++) { const lx = Math.round(Math.cos(a / 32 * 6.283) * d), lz = Math.round(Math.sin(a / 32 * 6.283) * d); if (!motivoPredio(B, 'casa', lx, lz)) { s.porPredio(B, { t: 'casa', x: B.x + lx, z: B.z + lz, r: 0 }, av); k++; } }
+  const [o1, o2] = Cd.pr.slice(n0), T2 = Date.now() + 300 * H; Cd.t = T2 - H; Cd.on = T2; s.passoCidades(T2);
+  ok(o1 && o2 && o1.obra === CIDADE.predios.casa.obraH - 1 && o2.obra === CIDADE.predios.casa.obraH - 1, `duas obras andam juntas (${o1?.obra}, ${o2?.obra})`);
+  const e = s.cidadeDesenho(B).pr; ok(e[n0][7] === e[n0 + 1][7], 'as duas ficam prontas na mesma hora');
+  s.tirarPredio(B, n0 + 1, av); s.tirarPredio(B, n0, av);
+}
 // pintar o chão (estradinha de terra ou de pedrinha, de graça, só dentro da terra da cidade)
 const G = CIDADE.chao.grade, dentro = Math.floor(raioCidade(B) / G);
 ok(s.pintarChaoCidade(B, { t: 1, c: [[3, 0], [4, 0], [5, 0], [dentro + 3, 0]] }, av) && Cd.chao.length === 3, 'pinta terra (o de fora não)');

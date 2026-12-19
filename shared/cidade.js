@@ -187,12 +187,11 @@ function faltaLida(f) {
   return Object.keys(o).length ? { f: o } : {};
 }
 export const faltaObra = (p) => !!(p?.f && Object.keys(p.f).length);
-// quando cada obra fica pronta (ms; 0 = esperando material ou gente): os moradores fazem uma obra por vez, na ordem, 1 h
-// por passo de hora (horaCidade); a placa em cima da obra mostra "Fica pronta às HH:MM" (André 2026-12-18)
+// quando cada obra fica pronta (ms; 0 = esperando material ou gente): toda obra com material anda 1 h por passo de
+// hora (horaCidade), todas juntas; a placa em cima da obra mostra "Fica pronta às HH:MM" (André 2026-12-18)
 export function fimObras(C) {
   const fim = new Map(); if ((C.mor | 0) < 3) return fim;
-  let h = 0;
-  for (const [i, p] of (C.pr || []).entries()) { if (!(p.obra > 0) || faltaObra(p)) continue; h += Math.ceil(p.obra); fim.set(i, (C.t || Date.now()) + h * HORA); }
+  for (const [i, p] of (C.pr || []).entries()) { if (!(p.obra > 0) || faltaObra(p)) continue; fim.set(i, (C.t || Date.now()) + Math.ceil(p.obra) * HORA); }
   return fim;
 }
 // o armazém da cidade completa as obras que esperam material (a mais antiga primeiro)
@@ -208,9 +207,9 @@ export function armazemNasObras(C) {
 // uma hora da cidade C (Era era, zona zona); devolve true se mudou o número de moradores
 export function horaCidade(C, era, zona) {
   const A = CIDADE.alegria, teto = CIDADE.eras[era].teto, Ef = efeitosPredios(C), cap = CIDADE.armazem * era * (1 + Ef.armazem), mor = C.mor;
-  // a obra da vez anda uma hora (os moradores constroem; precisa de gente)
+  // as obras com material andam uma hora, todas juntas (os moradores constroem; precisa de gente)
   if (armazemNasObras(C)) C.pronto = 1;
-  if (mor >= 3) { const o = (C.pr || []).find((p) => p.obra > 0 && !faltaObra(p)); if (o) { o.obra = r2(o.obra - 1); if (o.obra <= 0) { delete o.obra; delete o.mv; C.pronto = 1; } } }
+  if (mor >= 3) for (const o of C.pr || []) { if (!(o.obra > 0) || faltaObra(o)) continue; o.obra = r2(o.obra - 1); if (o.obra <= 0) { delete o.obra; delete o.mv; C.pronto = 1; } } // todas as obras com material andam juntas (André 2026-12-18: "não é pra ser em fila")
   if (desgasteHora(C, era)) C.pronto = 1; // o prédio ficou velho, virou ruína ou foi consertado: o desenho da base muda
   const comidaTotal = () => CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0);
   // --- trabalho: o Intendente põe gente na comida e na lenha até ter folgaDias guardados; o resto segue a especialização
