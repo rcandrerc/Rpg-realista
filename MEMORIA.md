@@ -14,6 +14,7 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - Dungeons: 6, todas planas (sem parkour), cada uma é um mundo à parte (a superfície some); líder entra e o time vai junto; máx. 10 ondas.
 - Monstros: dano +32%/nível (base 1,8x, golpe máx. 30% da vida), vida +16%/nível. Não mexer nas skills.
 - Câmera lenta/congelada do golpe foi removida pelo irmão: nunca religar.
+- Bolinha vermelha nas abas Diárias e Guilda (19/12): conta missões prontas para receber (`menu.gd` `_bolinha_aba`).
 ## Foco agora (André 15/12)
 - Mundo por pedaços (carregar só perto do herói) antes de aumentar o mapa. Dungeons/monstros vêm depois. Ronda das 9h e robôs de teste PARADOS desde 15/12.
 ## Abortado (não retomar sem pedido)
