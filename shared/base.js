@@ -17,7 +17,7 @@ import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { LUGARES_MUNDO, ESTRADAS_MUNDO, RIOS_MUNDO, ARENAS_BOSS, ARENA_PVP, ARENA_X1, terraEm } from './mundo.js';
 import { alturaMontanha, alturaMontanhaOrig, gradeOrigEm, noLago, gradeDoMundo, AGUA } from './relevo.js';
-import { nivelDaBase, caminhoDaBase, chaoDasBases, TERRAPLENO } from './terrapleno.js';
+import { nivelDaBase, caminhoDaBase, chaoDasBases, meioDoPlato, TERRAPLENO } from './terrapleno.js';
 
 const B_ = () => CLA.base;
 // o tamanho que cada prédio do centro aparece no app (w em x, d em z; com beiral e varanda), maior que a parede sólida
@@ -459,14 +459,15 @@ export const Base = {
     const C = this.chaoBases ||= {}, lista = Object.values(this.basesCla);
     for (const k of Object.keys(C)) if (!this.basesCla[k]) delete C[k];
     for (const B of lista) {
-      const c = C[B.k]; if (c && c.x === B.x && c.z === B.z) continue;
-      const n = nivelDaBase(B, proibido().circ);
-      C[B.k] = { k: B.k, x: B.x, z: B.z, y: n ? n.y : null, wmax: n ? n.wmax : 0, estrada: null };
+      const m = meioDoPlato(raioCidade(B)); // o platô cobre a terra da cidade (cresce com a Era)
+      const c = C[B.k]; if (c && c.x === B.x && c.z === B.z && c.m === m) continue;
+      const n = nivelDaBase(B, proibido().circ, m);
+      C[B.k] = { k: B.k, x: B.x, z: B.z, m, y: n ? n.y : null, wmax: n ? n.wmax : 0, estrada: null };
     }
     const todos = Object.values(C);
     chaoDasBases(todos);
     let novo = false;
-    for (const c of todos) if (c.estrada === null) { c.estrada = c.y == null ? [] : caminhoDaBase(c, c.y, lista.filter((o) => o.k !== c.k)); novo = true; }
+    for (const c of todos) if (c.estrada === null) { c.estrada = c.y == null ? [] : caminhoDaBase(c, c.y, todos.filter((o) => o.k !== c.k)); novo = true; }
     if (novo) chaoDasBases(todos);
   },
   chaveBase(j) { return j && !j.bot && j.conta ? 'j' + String(j.conta).replace(/[^\w]/g, '').slice(0, 30) : null; },
@@ -482,7 +483,7 @@ export const Base = {
   // o chão da base para o app (a mesma conta: base_cla.gd _chao_das_bases): y do platô, wmax e a estrada [x, z, y, ...]
   chaoBase(B) {
     const c = this.chaoBases?.[B.k]; if (!c || c.y == null) return null;
-    return { y: c.y, wmax: c.wmax, estrada: (c.estrada || []).flat() };
+    return { y: c.y, wmax: c.wmax, m: c.m, estrada: (c.estrada || []).flat() };
   },
   enviarBases(id) {
     const j = this.jogadores.get(id); if (!j) return;
@@ -678,7 +679,7 @@ export const Base = {
   baseDoClaMudou(j) {
     const B = this.baseDe(j), c = j?.prog?.cla; if (!B || !c) return;
     let mudou = false;
-    if (B.nv !== (c.nv || 1)) { B.nv = c.nv || 1; mudou = true; if (Array.isArray(B.salaoP) && this.motivoSalao(B, B.salaoP[0], B.salaoP[1])) { delete B.salaoP; if (!B.salaoFora) this.refazerBases?.(); } } // o salão cresceu e não cabe mais onde estava: volta ao lugar de antes
+    if (B.nv !== (c.nv || 1)) { B.nv = c.nv || 1; mudou = true; /* a terra da cidade cresceu: o platô (chão nivelado) cresce junto (refazerChaoBases) */ this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); if (Array.isArray(B.salaoP) && this.motivoSalao(B, B.salaoP[0], B.salaoP[1])) { delete B.salaoP; if (!B.salaoFora) this.refazerBases?.(); } } // o salão cresceu e não cabe mais onde estava: volta ao lugar de antes
     if (B.n !== c.n) { B.n = c.n; mudou = true; }
     if (B.nomeDono !== j.nome) { B.nomeDono = j.nome; mudou = true; }
     if (this.distribuirLotes(B, c.m.map((m) => ({ id: m.id, nome: m.nome })))) mudou = true;
@@ -1098,7 +1099,7 @@ export const Base = {
   // ---------- clãs bot: o líder funda a base em volta da vila da raça e paga a taxa ----------
   passoBasesNpc() {
     this.basesCla ||= {};
-    let mudou = false;
+    let mudou = false, era = false;
     for (const C of CLAS_NPC) {
       const k = 'n' + C.id, E = this.clasNpc?.[C.id]; if (!E) continue;
       let B = this.basesCla[k];
@@ -1110,12 +1111,13 @@ export const Base = {
         if (CIDADE.semBase) this.novaCidadeObra?.(B); // a Casa do Governador nasce em obra (o líder bot entrega do baú)
         mudou = true;
       }
-      if (B.nv !== (E.nv || 1)) { B.nv = E.nv || 1; mudou = true; }
+      if (B.nv !== (E.nv || 1)) { B.nv = E.nv || 1; mudou = true; era = true; }
       const nome = (id) => this.amigosIa?.find((x) => x.AMIGA.id === id)?.AMIGA.nome || id;
       if (this.distribuirLotes(B, [...fixosNpc(C, E).map((id) => ({ id, nome: nome(id) })), ...E.m.map((m) => ({ id: m.id, nome: m.nome }))])) mudou = true;
       const L = this.liderNpc?.(C);
       if (L && this.pagarBase(B, (v) => (this.pagarCofreNpc ? this.pagarCofreNpc(E, L, v) : (L.prog.ouro | 0) >= v && !!(L.prog.ouro -= v, 1)))) mudou = true; // do cofre do clã primeiro (André 2026-12-01)
     }
+    if (era) { this.refazerBases(); if (this.terreno) this.refazerSolidosLotes?.(); } // a terra da cidade cresceu: o platô cresce junto
     // a casa da Cecília e do Dario no lote deles da base (cria o lote quando a base e o lugar dele existem)
     if (mudou) this.avisarBases();
     for (const a of this.amigosIa || []) if ((a.AMIGA.terreno || (NPC_CASA_BASE.ligado && a.amiga && a.fazTarefasDef?.())) && !a.loteDaAmiga()) a.loteDaAmiga(true); // e todo bot de clã no mundo (NPC_CASA_BASE)

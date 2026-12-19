@@ -1359,7 +1359,7 @@ func _chao_das_bases() -> Dictionary:
 	for B in bases:
 		var c = B.get("chao")
 		if c is Dictionary and c.get("y") != null:
-			novos[str(B.k)] = {"k": str(B.k), "x": float(B.x), "z": float(B.z), "y": float(c.y), "wmax": float(c.get("wmax", 0.0)), "e": c.get("estrada", [])}
+			novos[str(B.k)] = {"k": str(B.k), "x": float(B.x), "z": float(B.z), "y": float(c.y), "wmax": float(c.get("wmax", 0.0)), "m": float(c.get("m", TP.meio)), "e": c.get("estrada", [])}
 	var sujas: Array = [] # o chão de antes e o de agora de cada base que mudou
 	for k in _chao_lista:
 		if not novos.has(k) or novos[k] != _chao_lista[k]:
@@ -1392,7 +1392,7 @@ func _chao_das_bases() -> Dictionary:
 	var dk := PackedInt32Array()
 	var caixas: Array = []
 	for b in sujas:
-		var R: float = TP.meio + float(b.wmax)
+		var R: float = float(b.m) + float(b.wmax)
 		var q := Rect2(float(b.x) - R, float(b.z) - R, 2.0 * R, 2.0 * R)
 		_marcar(g, marca, dk, q)
 		caixas.append(q.grow(3.0 * passo))
@@ -1415,10 +1415,10 @@ func _chao_das_bases() -> Dictionary:
 	var ed := {}
 	for k in ks:
 		var b: Dictionary = novos[k]
-		var R: float = TP.meio + float(b.wmax)
+		var R: float = float(b.m) + float(b.wmax)
 		if _toca(caixas, Rect2(float(b.x) - R, float(b.z) - R, 2.0 * R, 2.0 * R)):
-			_aplainar(g, h, ed, float(b.x), float(b.z), float(b.y), float(b.wmax), marca)
-	var centros: Array = ks.map(func(k): return Vector2(float(novos[k].x), float(novos[k].z)))
+			_aplainar(g, h, ed, float(b.x), float(b.z), float(b.y), float(b.wmax), marca, float(b.m))
+	var centros: Array = ks.map(func(k): return Vector3(float(novos[k].x), float(novos[k].z), float(novos[k].m))) # z: o meio-lado do platô
 	for k in ks:
 		var pts: Array = _ruas[k]
 		if pts.size() >= 2 and _toca(caixas, _caixa_estrada(pts, TP.borda)):
@@ -1493,7 +1493,7 @@ func _areas_do_chao(sujas: Array) -> Array:
 	var areas: Array = []
 	var pg := float(D_base().pegada) + 2.0
 	for b in sujas:
-		var H := maxf(TP.meio + float(b.wmax), pg)
+		var H := maxf(float(b.get("m", TP.meio)) + float(b.wmax), pg)
 		areas.append(Rect2(float(b.x) - H, float(b.z) - H, 2.0 * H, 2.0 * H).grow(6.0))
 		var pts: Array = _pontos_estrada(b.e)
 		for s in range(0, pts.size() - 1, 16):
@@ -1543,9 +1543,10 @@ func _altura_orig(x: float, z: float) -> float:
 		hm = (a * (1.0 - ax) + b * ax) * (1.0 - az) + (c * (1.0 - ax) + d * ax) * az
 	return maxf(0.0, hm) + T._so_montanha(x, z)
 
-func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float, marca := PackedByteArray()) -> void:
+# meio: o meio-lado do platô (shared/terrapleno.js meioDoPlato: cobre a terra da cidade)
+func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float, marca := PackedByteArray(), meio: float = TP.meio) -> void:
 	var todas := marca.is_empty()
-	var R: float = TP.meio + wmax
+	var R: float = meio + wmax
 	var passo: float = g.passo
 	var nx: int = g.nx
 	var i0 := maxi(0, ceili((x - R - float(g.x0)) / passo))
@@ -1564,7 +1565,7 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 			var pz: float = float(g.z0) + j * passo
 			var dx := absf(px - x)
 			var dz := absf(pz - z)
-			var d := Vector2(maxf(dx - TP.meio, 0.0), maxf(dz - TP.meio, 0.0)).length()
+			var d := Vector2(maxf(dx - meio, 0.0), maxf(dz - meio, 0.0)).length()
 			var n := ruido_chao(px, pz)
 			if d <= 0.0:
 				ed[k] = y # plano de verdade dentro (a grama furava a terra arada); a ondinha fica na rampa
@@ -1615,7 +1616,7 @@ func _cortar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, pts: Array, c
 		var pz: float = float(g.z0) + (int(k) / nx) * passo
 		var dentro := false
 		for c in centros:
-			if absf(px - c.x) <= TP.meio and absf(pz - c.y) <= TP.meio:
+			if absf(px - c.x) <= c.z and absf(pz - c.y) <= c.z:
 				dentro = true
 				break
 		if dentro:
