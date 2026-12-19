@@ -1,1 +1,1 @@
-{"passos": [{"t": "clique", "x": 392, "y": 147, "espera": 5}, {"t": "foto", "nome": "a"}], "q": 60, "id": 221}
+{"passos": [{"t": "clique", "x": 24, "y": 249, "espera": 3}, {"t": "clique", "x": 155, "y": 997, "espera": 5}, {"t": "foto", "nome": "a"}], "q": 60, "id": 222}
