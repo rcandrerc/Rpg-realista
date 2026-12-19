@@ -1,0 +1,31 @@
+// Lore dos bots (André 2026-12-19): todo bot sorteia uma roupa de Lore uma vez, do corpo dele, igual ao jogador;
+// fica salva no prog e vai na aparência que os outros veem. Vale para qualquer bot (sem separar por tipo).
+import assert from 'node:assert/strict';
+import { Simulacao, MAPA_CLAREIRA, LORE, loreServe } from '../../shared/index.js';
+import './_relogio-fixo.mjs';
+
+const s = new Simulacao(MAPA_CLAREIRA);
+const corpos = ['ruiva', 'cabelo_m'];
+for (let i = 0; i < 40; i++) {
+  const v = corpos[i % 2];
+  s.adicionarJogador('b' + i, 'Bot' + i, v, { aparencia: {} });
+  s.jogadores.get('b' + i).bot = true;
+}
+const f = s.foto();
+const vistas = new Set();
+for (const o of f.jogadores) {
+  const j = s.jogadores.get(o.id);
+  assert.ok(j.prog.lore.peito, 'todo bot veste uma peça de peito');
+  assert.ok(loreServe(j.prog.lore.peito, j.visual), 'peça do corpo dele');
+  for (const [l, id] of Object.entries(j.prog.lore)) { assert.equal(LORE.pecas[id][1], l); assert.ok(j.prog.loreAlbum.includes(id)); }
+  assert.ok(o.aparencia?.lore?.includes(j.prog.lore.peito), 'os outros veem a Lore');
+  vistas.add(j.prog.lore.peito);
+}
+assert.ok(vistas.size > 5, 'variedade: ' + vistas.size);
+// não muda a cada foto (fica a mesma)
+const antes = JSON.stringify(s.jogadores.get('b0').prog.lore); s.foto();
+assert.equal(JSON.stringify(s.jogadores.get('b0').prog.lore), antes);
+// jogador de verdade não ganha Lore sozinho
+s.adicionarJogador('h', 'Heroi', 'ruiva', { aparencia: {} }); s.foto();
+assert.ok(!Object.keys(s.jogadores.get('h').prog.lore || {}).length);
+console.log('lore-bots ok, variedade', vistas.size);

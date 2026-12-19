@@ -1076,6 +1076,20 @@ export class Simulacao {
     const ids = Object.keys(LORE.pecas).filter((id) => !id.includes('__') && !LORE.foraDoAlbum.includes(id) && loreServe(id, j.visual)); // a parte tirada de uma roupa vem com ela
     return ids.length ? { k: 'lore_' + ids[Math.floor(Math.random() * ids.length)] } : null;
   }
+  // Lore dos bots (André 2026-12-19: "os bots usarem lore também, para diferenciar um do outro, completamente aleatório"):
+  // todo bot (recruta, líder, aventureiro) sorteia UMA vez a roupa dele, igual ao jogador (peito sempre; calça/saia, calçado
+  // e acessório às vezes), no corpo dele, e a escolha fica no prog (álbum + prog.lore) como a de um herói. Só visual.
+  loreDoBot(j) {
+    j.loreBot = true;
+    const p = j.prog; if (!p || (p.lore && Object.keys(p.lore).length)) return;
+    const por = (l) => Object.keys(LORE.pecas).filter((id) => !id.includes('__') && !LORE.foraDoAlbum.includes(id) && LORE.pecas[id][1] === l && loreServe(id, j.visual));
+    const sorte = (l) => { const a = por(l); return a.length ? a[Math.floor(Math.random() * a.length)] : null; };
+    const esc = { peito: sorte('peito') };
+    for (const l of ['baixo', 'pe', 'acessorio']) if (Math.random() < 0.25) esc[l] = sorte(l);
+    for (const [l, id] of Object.entries(esc)) if (id) { (p.lore ||= {})[l] = id; this.loreRegistrarSemAviso(p, id); }
+    this.loreAparencia(j);
+  }
+  loreRegistrarSemAviso(p, id) { p.loreAlbum ||= []; for (const pt of lorePartes(id)) if (LORE.pecas[pt] && !p.loreAlbum.includes(pt)) p.loreAlbum.push(pt); }
   // caiu uma peça de Lore: a primeira de cada vai direto para o álbum (não ocupa a mochila); repetida vai por `por`
   loreDrop(j, por) {
     const lo = this.loreSorteada(j); if (!lo) return;
@@ -6214,6 +6228,7 @@ export class Simulacao {
         o.cn = this.nomeClaFoto(j); // nome do clã em cima da cabeça (André 2026-11-26)
         o.pt = j.prog.gu?.m === this.guerraMes?.m ? patenteDe(pontosGuerra(j.prog.gu)).i : 0; // Patente de Guerra do mês (escudo em cima da cabeça; 0 = Recruta)
         if (j.prog.guilda?.r >= 7 && this.vantagensDe(j).marca) o.gss = 1; // vantagem SS da Guilda: "SS" no nome para todos
+        if (j.bot && !j.loreBot) this.loreDoBot(j); // Lore sorteada uma vez (loreDoBot)
         o.pack = j.prog.pack?.k || null; o.veiculo = j.veiculo || null; // pack nas costas e veículo (os outros veem)
         const bd = j.bordo ? this.fotoBordo(j) : null; if (bd) o.bd = bd; // bd: o lugar no navio (fotoBordo)
         o.escudo = j.escudo && j.escudo.ate > this.tempo ? j.escudo.n : 0; o.build = j.build; o.visual = j.visual; o.aparencia = j.aparencia || null; o.modo = j.modo; o.missoes = j.missoes; o.montado = j.montado || null; o.caverna = !!j.caverna;
