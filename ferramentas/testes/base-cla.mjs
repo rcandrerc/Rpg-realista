@@ -354,10 +354,9 @@ ok(Object.values(bg.donos).length >= Math.min(bg.nv - 1, 3), 'os membros do clã
   }
   l.x = lb.x + 1.5; l.z = lb.z;
   s2.construir('L', lb);
-  ok(L2.pecas.some((o) => o.k === 'bau_cla') && s2.bauBase(B2).x === lb.x, 'baú posto em outro canto da base');
-  ok(s2.pertoBauBase(l) && contar(L2.bauCla, 'lenha') === 7, 'o que tinha dentro continua lá');
-  const casa = s2.destinoCasa(l);
-  ok(Math.hypot(casa.x - lb.x, casa.z - lb.z - 2.5) < 0.1, 'a casinha segue o baú');
+  // André 2026-12-19 ("o baú do clã morreu, então tira"): o Baú do Clã solto não se põe mais (é o Armazém da cidade); o que
+  // tinha dentro continua guardado
+  ok(!L2.pecas.some((o) => o.k === 'bau_cla') && contar(L2.bauCla, 'lenha') === 7, 'o Baú do Clã solto não se põe mais; o que tinha dentro continua lá');
   s2.salvarBases = () => {}; const est = JSON.parse(JSON.stringify(s2.basesCla)); s2.carregarBases(est);
   ok(s2.basesCla[B2.k].bauSolto && !s2.basesDesenho[B2.k].bau, 'continua recolhido depois de reiniciar');
 }
