@@ -1,0 +1,48 @@
+// Cidade viva parte 3 (André 2026-12-18: "todos os prédios de entrar", "o morador diz bom dia"): as casas prontas da cidade
+// são de entrar, em qualquer giro. O vão da porta fica livre até o meio da casa, as paredes seguram, o piso do térreo é chão;
+// em obra continua o bloco fechado. Sem rede.
+// Uso: node ferramentas/testes/cidade-casas-dentro.mjs
+import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CIDADE } from '../../shared/index.js';
+import { motivoPredio } from '../../shared/cidade.js';
+import { MODELOS_VILA, naPeca } from '../../shared/vilas.js';
+import './_tudo-aberto.mjs';
+const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); return !!c; };
+
+const s = new Simulacao(MAPA_CLAREIRA);
+s.carregarClasNpc(null); s.passoBasesNpc();
+const C = CLAS_NPC.find((c) => c.id === 'chama'), B = s.baseDoClaNpc(C);
+const Cd = s.cidadeDe(B); delete Cd.gov; Cd.pr = []; Cd.arm.madeira = 5000; Cd.arm.pedra = 5000; B.nv = 5;
+const tipos = Object.entries(CIDADE.predios).filter(([, T]) => CIDADE.dentro[T.m]).map(([t]) => t);
+ok(tipos.length >= 4, `tipos de casa de entrar: ${tipos.join(', ')}`);
+// uma de cada tipo, cada uma num giro diferente, longe umas das outras
+const postas = [];
+let k = 0;
+for (const t of tipos) for (const r of [0, 1, 2, 3]) {
+  let feito = false;
+  for (let d = 14; d <= 44 && !feito; d += 3) for (let a = 0; a < 36 && !feito; a++) {
+    const lx = Math.round(Math.cos(a / 36 * 6.283 + k) * d), lz = Math.round(Math.sin(a / 36 * 6.283 + k) * d);
+    if (!motivoPredio(B, t, lx, lz, r)) { s.porPredio(B, { t, x: B.x + lx, z: B.z + lz, r }); const p = Cd.pr[Cd.pr.length - 1]; if (p && p.lx === lx && p.lz === lz) { delete p.obra; postas.push({ t, r, p }); feito = true; } }
+  }
+  k += 0.7;
+}
+ok(postas.length >= tipos.length * 3, `casas postas: ${postas.length}`);
+s.refazerBases();
+const D = s.basesDesenho[B.k];
+s.terreno.porCasasDosJogadores?.(s.solidosBase);
+const bloqueia = (x, z, piso) => D.sol.some((o) => !o.piso && o.y1 > piso + 1 && Math.abs((x - o.x) * o.cos - (z - o.z) * o.sen) <= o.hw + 0.3 && Math.abs((x - o.x) * o.sen + (z - o.z) * o.cos) <= o.hd + 0.3);
+for (const { t, r, p } of postas) {
+  const m = CIDADE.predios[t].m, M = MODELOS_VILA[m], Dd = CIDADE.dentro[m];
+  const c = D.pecas.find((q) => (q.m === m || q.m === m + '_velho') && Math.abs(q.x - (B.x + p.lx)) < 0.01 && Math.abs(q.z - (B.z + p.lz)) < 0.01);
+  if (!ok(!!c, `${t} giro ${r}: o desenho está lá`)) continue;
+  const piso = c.y + Dd.piso, meio = (Dd.porta[0] + Dd.porta[1]) / 2;
+  const livre = [M.d / 2 + 0.6, M.d / 2, M.d / 4, 0].every((lz) => { const [x, z] = naPeca(c, meio, lz); return !bloqueia(x, z, piso); });
+  ok(livre, `${t} giro ${r}: da frente até o meio da casa, pela porta, livre`);
+  const paredes = [[M.w / 2 - 0.12, 0], [-M.w / 2 + 0.12, 0], [0, -M.d / 2 + 0.12], [Dd.porta[0] > -M.w / 2 + 0.8 ? -M.w / 2 + 0.4 : M.w / 2 - 0.4, M.d / 2 - 0.12]].every(([lx, lz]) => { const [x, z] = naPeca(c, lx, lz); return bloqueia(x, z, piso); });
+  ok(paredes, `${t} giro ${r}: as paredes (lados, fundo e a frente fora do vão) seguram`);
+  const [cx, cz] = naPeca(c, 0, -M.d / 4), h = s.terreno.altura(cx, cz, piso + 0.2);
+  ok(Math.abs(h - piso) < 0.05, `${t} giro ${r}: lá dentro o chão é o piso (${h.toFixed(2)} = ${piso.toFixed(2)})`);
+}
+// em obra: bloco fechado (o modelo da obra)
+const p0 = postas[0].p; p0.obra = 3;
+s.refazerBases();
+ok(s.basesDesenho[B.k].pecas.some((q) => q.m.endsWith('_obra') && Math.abs(q.x - (B.x + p0.lx)) < 0.01), 'em obra: o modelo da obra, fechado');

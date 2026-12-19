@@ -204,20 +204,31 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, baixo, nv, N, h }) {
     caixa(forja.fx, forja.fz, 0, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6);
     caixa(forja.bx, forja.bz, 0, 1.0, 0.5, chao(forja.bx, forja.bz) + 0.89);
   }
-  predios(B, casa, (m, lx, lz, ry) => { const M = MODELOS_VILA[m], r = M?.r || 0.5, y = baixo(lx, lz, r), c = { m, x: r2(x0 + lx), z: r2(z0 + lz), ry: r2(ry), y }; pecas.push(c); caixa(c.x, c.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), y + (M?.alto || 2.2)); return c; });
+  // casa de entrar (cidade viva parte 3, CIDADE.dentro): o desenho do prédio, o piso do térreo e as quatro paredes com o vão da porta
+  const entrar = (m, lx, lz, ry, gasto) => {
+    const D = CIDADE.dentro[m], M = MODELOS_VILA[m], c = casa(m, lx, lz, ry, 1, false), hw = M.w / 2, hd = M.d / 2, t = 0.25, a = c.y + M.alto, [p0, p1] = D.porta;
+    if (gasto) c.m = m + '_velho';
+    const parte = (qx, qz, w2, d2, y1, piso = false) => { const [x, z] = naPeca(c, qx, qz); caixa(x, z, ry, w2, d2, y1, 0, piso); };
+    parte(0, 0, hw - t, hd - t, c.y + D.piso, true);
+    parte(0, -hd + t / 2, hw, t / 2, a); parte(-hw + t / 2, 0, t / 2, hd, a); parte(hw - t / 2, 0, t / 2, hd, a);
+    parte((-hw + p0) / 2, hd - t / 2, (p0 + hw) / 2, t / 2, a); parte((p1 + hw) / 2, hd - t / 2, (hw - p1) / 2, t / 2, a);
+    return c;
+  };
+  predios(B, casa, (m, lx, lz, ry) => { const M = MODELOS_VILA[m], r = M?.r || 0.5, y = baixo(lx, lz, r), c = { m, x: r2(x0 + lx), z: r2(z0 + lz), ry: r2(ry), y }; pecas.push(c); caixa(c.x, c.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), y + (M?.alto || 2.2)); return c; }, entrar);
   // André 2026-12-18 ("não vai existir mais lote de ninguém, só existe o lote da cidade"): sem quintal. O lote 1 do líder
   // (jogador) fica sem área nenhuma, no centro: só guarda o Baú do Clã (L.bauCla) e não aparece no app (cofre)
   const lotes = B.k[0] === 'n' ? [] : [{ i: 1, x0, z0, x1: x0, z1: z0, cofre: 1 }];
   return { nv, centro: N.centro, raio: N.raio, pecas, sol, bau, frente, forja, lotes, mesa, torresFora: [], salao: { m: 'cid_governador', w: 0, d: 0, vao: 0, alto: 0, x: x0, z: z0, fora: 1 } };
 }
 // os prédios da cidade (construção livre, shared/cidade.js): pronto = o modelo; em obra = a meia parede (ou caixotes)
-function predios(B, casa, enfeite) {
+function predios(B, casa, enfeite, entrar) {
   for (const p of B.cidade?.pr || []) {
     const T = CIDADE.predios[p.t]; if (!T) continue;
     if (p.obra > 0 && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2); continue; } // em obra: meia parede e andaime (o modelo da obra)
     // desgaste (shared/cidade.js): ruína = a meia parede da obra, escurecida; velho = o modelo escurecido (o app tem as
     // duas cores: peça "_velho"). O sólido é o mesmo do prédio
     if (ruina(p) && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2).m = T.m + '_obra_velho'; continue; }
+    if (entrar && CIDADE.dentro?.[T.m] && !(p.obra > 0)) { entrar(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2, velho(p)); continue; } // de entrar (cidade viva)
     if (velho(p) && T.m.startsWith('cid_') && MODELOS_VILA[T.m]?.w) { casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2).m = T.m + '_velho'; continue; }
     if (p.obra > 0) { enfeite('caixotes', p.lx - 0.8, p.lz, 0); enfeite('carga', p.lx + 1, p.lz + 0.4, 0.4); continue; }
     const M = MODELOS_VILA[T.m]; if (!M) continue;

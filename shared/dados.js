@@ -4938,6 +4938,17 @@ export const CIDADE = {
   // de obra e chegam os primeiros moradores. Clã bot entrega do baú dele; o que faltar depois de botCompraH h ele compra
   // (ouro por unidade, do cofre). Placa em cima da obra no estilo Age of Empires: ícone, 20/60
   obraGov: { custo: { lenha: 60, pedra: 40 }, horas: 6, perto: 15, botCompraH: 24, ouro: 4 },
+  // os prédios de entrar (cidade viva, André 2026-12-18): no espaço do modelo (frente +z), onde o glb é cortado em térreo e
+  // "cima" (ferramentas/vilas/governador_partes.py), o vão da porta [x0, x1] na parede da frente (z), as folhas [x da dobradiça,
+  // lado para onde a folha vai: 1 = +x], o piso do térreo e a meia largura/meio fundo de dentro (o app esconde o de cima com o
+  // herói ali). As casas viram paredes com o vão (shared/base.js); a Casa do Governador tem as paredes dela (governador.dentro)
+  dentro: {
+    cid_governador: { corte: 3.4, porta: [-0.85, 0.85], z: 3.9, folhas: [[-0.85, 1], [0.85, -1]], piso: 0.3, meio: [6.4, 3.9] },
+    cid_casa_madeira: { corte: 2.5, porta: [-1.45, -0.45], z: 1.95, folhas: [[-1.45, 1]], piso: 0.25, meio: [1.85, 1.85] },
+    cid_casa_grande_madeira: { corte: 3.2, porta: [-0.55, 0.55], z: 2.95, folhas: [[-0.55, 1]], piso: 0.25, meio: [2.85, 2.85] },
+    cid_casa_pedra: { corte: 2.5, porta: [0.15, 1.25], z: 2.95, folhas: [[0.15, 1]], piso: 0.2, meio: [1.85, 2.85] },
+    cid_casa_grande_pedra: { corte: 3.2, porta: [-0.65, 0.65], z: 3.95, folhas: [[-0.65, 1], [0.65, -1]], piso: 0.2, meio: [2.85, 3.85] },
+  },
   governador: { velhas: ['torre_cla', 'cerca_cla', 'arco_cla', 'salao_cla'], m: 'cid_governador', bau: [0, 8.2], mesa: [-5.2, 10.6], forja: [-11.8, -1], centro: [-8, -7.5, 8, 12],
     // de entrar (cidade viva parte 2, André 2026-12-18: "todos os prédios de entrar"): no espaço da casa (frente +z), o piso do térreo
     // e da varanda [x, z, meia largura, meio fundo, altura], as paredes com o vão da porta (x -0,85 a 0,85), a torre da frente

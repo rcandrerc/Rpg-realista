@@ -7848,6 +7848,111 @@
    "madeira": "lenha",
    "pedra": "pedra"
   },
+  "dentro": {
+   "cid_governador": {
+    "corte": 3.4,
+    "porta": [
+     -0.85,
+     0.85
+    ],
+    "z": 3.9,
+    "folhas": [
+     [
+      -0.85,
+      1
+     ],
+     [
+      0.85,
+      -1
+     ]
+    ],
+    "piso": 0.3,
+    "meio": [
+     6.4,
+     3.9
+    ]
+   },
+   "cid_casa_madeira": {
+    "corte": 2.5,
+    "porta": [
+     -1.45,
+     -0.45
+    ],
+    "z": 1.95,
+    "folhas": [
+     [
+      -1.45,
+      1
+     ]
+    ],
+    "piso": 0.25,
+    "meio": [
+     1.85,
+     1.85
+    ]
+   },
+   "cid_casa_grande_madeira": {
+    "corte": 3.2,
+    "porta": [
+     -0.55,
+     0.55
+    ],
+    "z": 2.95,
+    "folhas": [
+     [
+      -0.55,
+      1
+     ]
+    ],
+    "piso": 0.25,
+    "meio": [
+     2.85,
+     2.85
+    ]
+   },
+   "cid_casa_pedra": {
+    "corte": 2.5,
+    "porta": [
+     0.15,
+     1.25
+    ],
+    "z": 2.95,
+    "folhas": [
+     [
+      0.15,
+      1
+     ]
+    ],
+    "piso": 0.2,
+    "meio": [
+     1.85,
+     2.85
+    ]
+   },
+   "cid_casa_grande_pedra": {
+    "corte": 3.2,
+    "porta": [
+     -0.65,
+     0.65
+    ],
+    "z": 3.95,
+    "folhas": [
+     [
+      -0.65,
+      1
+     ],
+     [
+      0.65,
+      -1
+     ]
+    ],
+    "piso": 0.2,
+    "meio": [
+     2.85,
+     3.85
+    ]
+   }
+  },
   "governador": {
    "velhas": [
     "torre_cla",

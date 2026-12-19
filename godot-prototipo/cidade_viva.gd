@@ -34,6 +34,7 @@ const ROUPAS := [
 
 const Aparencia = preload("res://aparencia.gd")
 const VisualNpc = preload("res://visual_npc.gd")
+const Idioma = preload("res://idioma.gd")
 
 var m # main.gd
 var _k := "" # a cidade viva agora (chave da base), "" nenhuma
@@ -54,6 +55,10 @@ func _process(dt: float) -> void:
 	if _olha <= 0.0:
 		_olha = OLHA_S
 		_escolher_cidade()
+	_olha_casa -= dt
+	if _olha_casa <= 0.0:
+		_olha_casa = 0.3
+		_morador_da_casa()
 	if _k == "":
 		return
 	_cria -= dt
@@ -236,6 +241,17 @@ func _rota(a: Vector3, b: Vector3) -> Array:
 
 func _novo(i: int) -> void:
 	var qual := i % ROUPAS.size()
+	var no := _corpo(qual)
+	var g := {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no), "id": "viva_%d" % i,
+		"papel": i, "i": 0, "espera": randf_range(0.0, 3.0), "volta": false, "rota": []}
+	_comecar_volta(g)
+	# nasce já no meio do caminho (ninguém sai do nada na frente do herói: o caminho começa numa porta)
+	var de: Vector3 = g.rota[0]
+	no.position = Vector3(de.x, _chao(de.x, de.z, _piso(de)), de.z) # o chão nivelado da cidade (nunca o telhado)
+	_gente.append(g)
+
+# um corpo com a roupa qual: um dos guardados (escondidos) ou um novo
+func _corpo(qual: int) -> Node3D:
 	var no: Node3D = null
 	for j in _guardados.size():
 		if int(_guardados[j][1]) == qual and is_instance_valid(_guardados[j][0]):
@@ -252,13 +268,7 @@ func _novo(i: int) -> void:
 		no.set_meta("roupa_viva", qual)
 	no.visible = true
 	no.process_mode = Node.PROCESS_MODE_INHERIT
-	var g := {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no), "id": "viva_%d" % i,
-		"papel": i, "i": 0, "espera": randf_range(0.0, 3.0), "volta": false, "rota": []}
-	_comecar_volta(g)
-	# nasce já no meio do caminho (ninguém sai do nada na frente do herói: o caminho começa numa porta)
-	var de: Vector3 = g.rota[0]
-	no.position = Vector3(de.x, _chao(de.x, de.z, _piso(de)), de.z) # o chão nivelado da cidade (nunca o telhado)
-	_gente.append(g)
+	return no
 
 # uma ida (da porta de partida até o destino) ou uma volta
 func _comecar_volta(g: Dictionary) -> void:
@@ -386,6 +396,81 @@ func _por_intendente(B: Dictionary) -> void:
 		intendente.no.visible = true
 	intendente.no.process_mode = Node.PROCESS_MODE_INHERIT
 	_anim(intendente, "parada")
+
+# o morador da casa (cidade viva parte 3, André 2026-12-18: "o morador fala bom dia"): o herói chega a menos de CASA_PERTO m de
+# uma casa pronta da cidade e um morador está lá dentro, em pé no fundo, olhando a porta; quando o herói entra, ele se vira
+# e cumprimenta (balão de fala, como o chat Local), uma vez por visita. Um corpo só (o da casa mais perto), dos guardados
+const CASA_PERTO := 9.0
+const OI := {
+	"dia": ["Bom dia! Entre, a casa é sua.", "Bom dia, chefe! Que bom te ver."],
+	"tarde": ["Boa tarde! Entre, a casa é sua.", "Boa tarde, chefe! Que bom te ver."],
+	"noite": ["Boa noite! Entre, a casa é sua.", "Boa noite, chefe! Que bom te ver."],
+}
+var morador: Dictionary = {} # {no, an, esq, qual}
+var _casa_k := ""
+var _casa: Dictionary = {} # {t: Transform3D da casa, w, d (meias medidas de dentro)}
+var _saudou := false
+var _olha_casa := 0.0
+func _morador_da_casa() -> void:
+	var achou: Dictionary = {}
+	var md := CASA_PERTO
+	var h: Vector3 = m.heroi.position
+	var dentro_d: Dictionary = m.P.dados.get("cidade", {}).get("dentro", {}) if m.P != null else {}
+	if _k != "" and not dentro_d.is_empty():
+		for p in _B.get("pecas", []):
+			var base := str(p.m).trim_suffix("_velho")
+			if base == "cid_governador" or not dentro_d.has(base):
+				continue
+			var d := Vector2(float(p.x) - h.x, float(p.z) - h.z).length()
+			if d < md:
+				md = d
+				achou = p
+	if achou.is_empty():
+		_casa_k = ""
+		if not morador.is_empty() and is_instance_valid(morador.no) and morador.no.visible:
+			_guardar({"no": morador.no})
+			morador = {}
+		return
+	var D: Dictionary = dentro_d[str(achou.m).trim_suffix("_velho")]
+	var k := "%d,%d" % [int(round(float(achou.x) * 10.0)), int(round(float(achou.z) * 10.0))]
+	var t := Transform3D(Basis(Vector3.UP, float(achou.ry)), Vector3(float(achou.x), float(achou.y), float(achou.z)))
+	if k != _casa_k:
+		_casa_k = k
+		_saudou = false
+		var me: Array = D.get("meio", [1.8, 1.8])
+		_casa = {"t": t, "w": float(me[0]), "d": float(me[1])}
+		var qual := absi(k.hash()) % ROUPAS.size()
+		if morador.is_empty() or not is_instance_valid(morador.no) or int(morador.qual) != qual:
+			if not morador.is_empty() and is_instance_valid(morador.no):
+				_guardar({"no": morador.no})
+			var no := _corpo(qual)
+			morador = {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no), "qual": qual}
+		var q: Vector3 = t * Vector3(0.0, 0.0, -float(me[1]) * 0.45) # no fundo, no meio
+		morador.no.position = Vector3(q.x, _chao(q.x, q.z, float(achou.y) + float(D.get("piso", 0.2))), q.z)
+		morador.no.rotation.y = float(achou.ry) # olhando a porta
+		_anim(morador, "parada")
+	# o herói entrou: o morador se vira para ele e cumprimenta (uma vez por visita)
+	var l: Vector3 = t.affine_inverse() * h
+	if not _saudou and absf(l.x) < float(_casa.w) and absf(l.z) < float(_casa.d) and l.y > -1.0 and l.y < 3.0:
+		_saudou = true
+		var no2: Node3D = morador.no
+		no2.rotation.y = atan2(h.x - no2.position.x, h.z - no2.position.z)
+		_dizer(no2, _oi())
+
+func _oi() -> String:
+	var hr: float = m.dia.hora_agora() if m.get("dia") != null and m.dia.has_method("hora_agora") else 10.0
+	var l: Array = OI.dia if hr >= 5.0 and hr < 12.0 else (OI.tarde if hr >= 12.0 and hr < 18.0 else OI.noite)
+	return str(l[randi() % l.size()])
+
+# o balão de fala em cima da cabeça (baloes.gd, o mesmo do chat Local)
+func _dizer(no: Node3D, texto: String) -> void:
+	var o = m.get("online")
+	if o == null or not ("baloes" in o):
+		return
+	if o.baloes == null:
+		o.baloes = preload("res://baloes.gd").new(m)
+		o.add_child(o.baloes)
+	o.baloes.falar(no, Idioma.frase(texto))
 
 # para os testes e as fotos: quantos estão na rua e onde
 func na_rua() -> Array:
