@@ -78,6 +78,28 @@ func _initialize() -> void:
 					if R.has_point(Vector2(x.x, x.z)):
 						dentro += 1
 	ok(pontos > 200 and dentro == 0, "nenhum trecho dentro de prédio (%d pontos, %d dentro)" % [pontos, dentro])
+	# ruas pintadas (André 2026-12-19): o caminho prefere a rua; o caminho fica guardado e a rua nova refaz a grade
+	var a0 := Vector3(cx - 24, 0, cz + 30)
+	var b0 := Vector3(cx + 24, 0, cz + 30)
+	var reto: Array = V._rota(a0, b0)
+	var ch := []
+	for i in range(-12, 13): # rua de terra em U: desce 6 m, corre, sobe (quadrados de 2 m)
+		ch.append_array([i, 18, 1])
+	for j in range(15, 18):
+		ch.append_array([-12, j, 1, 12, j, 1])
+	B.cid["chao"] = ch
+	V._escolher_cidade()
+	ok(V.ruas > 80, "a rua pintada entra na grade (%d células)" % V.ruas)
+	var pela_rua: Array = V._rota(a0, b0)
+	var no_u := 0
+	for q in pela_rua:
+		if float(q.z) > cz + 33.0:
+			no_u += 1
+	ok(no_u >= 2, "com rua: o caminho desce pela rua (%d cantos lá embaixo; sem rua eram %d pontos)" % [no_u, reto.size()])
+	ok(V._rotas.size() >= 1 and V._rota(a0, b0) == pela_rua, "o mesmo caminho de novo vem guardado (sem refazer a conta)")
+	B.cid.erase("chao")
+	V._escolher_cidade()
+	ok(V.ruas == 0 and V._rotas.is_empty(), "rua apagada: grade refeita e caminhos guardados limpos")
 	# poucos moradores e Casa do Governador em obra
 	B.cid.mor = 5
 	V._escolher_cidade()
