@@ -8192,7 +8192,9 @@
   "inclina": 1.5,
   "itemDe": {
    "madeira": "lenha",
-   "pedra": "pedra"
+   "pedra": "pedra",
+   "metal": "barra_ferro",
+   "tecido": "tecido"
   },
   "mover": {
    "parte": 0.25,

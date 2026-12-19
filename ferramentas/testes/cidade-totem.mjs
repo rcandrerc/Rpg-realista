@@ -84,3 +84,9 @@ ok(!g.vila && /outra raça/.test(av), 'nem sai pelo Totem da outra raça: ' + av
 // virou ruína: deixa de ser destino
 p.v = 0;
 ok(!s.totensCidade().length, 'em ruína não é destino');
+// todo recurso de custo de prédio tem o item que se entrega (André 2026-12-19: o metal do Totem sem ícone e sem como entregar)
+{
+  const { CIDADE: C2, ITENS: I2 } = await import('../../shared/dados.js');
+  const faltam = [...new Set(Object.values(C2.predios).flatMap((T) => Object.keys(T.custo || {})))].filter((k) => !I2[C2.itemDe[k]]);
+  if (faltam.length) { console.error('FALHOU recurso de obra sem item para entregar:', faltam.join(', ')); process.exitCode = 1; } else console.log('ok todo recurso de obra tem item para entregar (metal = barra de ferro, tecido)');
+}
