@@ -38,15 +38,15 @@ const cheio = { peixe: 100, grao: 100, carne: 100, lenha: 100 };
   const pd = rende('pedreira'); ok(pd.pedra > 0 && pd.metal > 0 && pd.pedra > pd.metal, `pedreira: pedra e um pouco de metal (${JSON.stringify(pd)})`);
   ok(rende('celeiro').tecido > 0, 'celeiro: tecido');
 }
-// desemprego: > 25% alegria -10; > 50% alegria -20 e 1 vai embora a cada 6 h
+// desemprego (Satisfação, André 2026-12-19): a parte Emprego vale 20 até 10% sem vaga, 15 até 25%, 5 até 50%, 0 acima
 {
   const C = lerCidade({ mor: 20, ale: 60, arm: { ...cheio }, abrigo0: 4, pr: [0, 1, 2, 3].map((i) => P('casa', i)) }); // 16 trabalhadores, 0 vagas, casas para 20
   const m0 = C.mor;
   for (let h = 0; h < 12; h++) { horaCidade(C, 1, 'pvp'); Object.assign(C.arm, cheio); }
-  ok(C.mor <= m0 - 2, `desemprego total: 2 foram embora em 12 h (${m0} -> ${C.mor})`);
+  ok(C.mor === m0 && C.ale === 50, `desemprego total: Satisfação 50 (só comida e moradia), a cidade para (${m0} -> ${C.mor}, ${C.ale})`);
   const alvo = (pr) => { const D = lerCidade({ mor: 20, ale: 0, arm: { ...cheio }, abrigo0: 5, pr: [0, 1, 2, 3].map((i) => P('casa', i)).concat(pr.map((t, i) => P(t, i + 4))) }); for (let h = 0; h < 60; h++) { horaCidade(D, 1, 'pvp'); Object.assign(D.arm, cheio); D.mor = 20; } return D.ale; };
   const a0 = alvo(['lenhador', 'lenhador', 'pedreira', 'pedreira', 'pescador', 'armazem']), a1 = alvo(['lenhador', 'pedreira', 'pescador', 'armazem']), a2 = alvo([]);
-  ok(a0 - a1 === 10 && a0 - a2 === 20, `alegria: até 25% sem vaga ${a0}, mais de 25% ${a1}, mais de 50% ${a2}`);
+  ok(a0 > a1 && a1 > a2 && a2 === 50, `Satisfação: poucos sem vaga ${a0}, mais ${a1}, todos ${a2}`);
 }
 // serviço sem gente: capela não alegra; Armazém vazio = obras na metade
 {
