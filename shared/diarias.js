@@ -3,9 +3,9 @@
 // história (Simulacao.historia chama contarDiaria). Terminou: o jogador toca em "Receber" (ouro + XP); recebendo as 4,
 // ganha o bônus. O estado fica na conta (prog.diarias = { d: 'AAAA-MM-DD', n: { id: quanto }, r: [ids recebidas],
 // b: 1 se já levou o bônus }) e vai para o app junto com o progresso (avisarProg manda "di", o resumo pronto).
-import { MISSOES_LIGA, DIARIAS, PLANTIO, PESCA, COLETA } from './dados.js';
+import { MISSOES_LIGA, DIARIAS, PLANTIO, PESCA, COLETA, naBaseCla } from './dados.js';
 import { xpProximo, NIVEL_MAX } from './progresso.js';
-import { QUADRADOS_PLANTIO } from './plantio.js';
+import { areaPlantio } from './plantio.js';
 import { zonaFechadaEm } from './historia.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -26,12 +26,21 @@ export function diariasValidas(v) {
   return { d: v.d, n, r, ...(v.b === 1 && r.length === DIARIAS.lista.length ? { b: 1 } : {}) };
 }
 
-// um ponto de cada área de plantio (o quadrado do meio da lista dela): para onde o "Ir" da diária de plantar leva
-const PONTOS_PLANTIO = (() => {
-  const por = new Map();
-  for (const [q, id] of QUADRADOS_PLANTIO) { let L = por.get(id); if (!L) por.set(id, (L = [])); L.push(q); }
-  return [...por].map(([id, L]) => { const [i, k] = L[Math.floor(L.length / 2)].split(',').map(Number); return { id, x: i * PLANTIO.quadrado + PLANTIO.quadrado / 2, z: k * PLANTIO.quadrado + PLANTIO.quadrado / 2 }; });
-})();
+// o quadrado de plantar livre mais perto de (x, z), até 200 m (2026-12-19: o mapa inteiro é área de plantio; antes ia
+// para o meio da área de plantio mais perto): para onde o "Ir" da diária de plantar leva
+function plantioPerto(sim, x, z, ok) {
+  const Q = PLANTIO.quadrado, ci = Math.floor(x / Q), ck = Math.floor(z / Q);
+  for (let r = 0; r <= 50; r++) {
+    let b = null, md = Infinity;
+    for (let di = -r; di <= r; di++) for (let dk = -r; dk <= r; dk++) {
+      if (Math.max(Math.abs(di), Math.abs(dk)) !== r || !areaPlantio(ci + di, ck + dk) || sim.plantioQ?.has(ci + di + ',' + (ck + dk))) continue;
+      const px = (ci + di + 0.5) * Q, pz = (ck + dk + 0.5) * Q, d = Math.hypot(px - x, pz - z);
+      if (d < md && !naBaseCla(px, pz) && ok(px, pz)) { md = d; b = { x: px, z: pz }; }
+    }
+    if (b) return b;
+  }
+  return null;
+}
 
 export const Diarias = {
   // as diárias de hoje da conta (vira o dia sozinho)
@@ -106,8 +115,8 @@ export const Diarias = {
       return b;
     };
     if (D.ir === 'plantio') {
-      const b = perto(PONTOS_PLANTIO, (o) => aberto(o.x, o.z));
-      return b && { x: r2(b.x), z: r2(b.z), nome: 'a área de plantio' };
+      const b = plantioPerto(this, j.x, j.z, aberto);
+      return b && { x: r2(b.x), z: r2(b.z), nome: 'um lugar para plantar' };
     }
     if (D.ir === 'caca') {
       const nv = j.prog.nivel, ok = (c) => !c.def.boss && aberto(c.def.x, c.def.z) && (c.def.nivel || 1) <= nv + 2;

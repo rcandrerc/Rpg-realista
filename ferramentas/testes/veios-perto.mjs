@@ -2,6 +2,7 @@
 // (André 2026-11-16, árvores plantadas: a árvore nativa vai voltar só em 24 h, então a lista vai ficar comprida).
 // Uso: node ferramentas/testes/veios-perto.mjs
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
+import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo; a regra de qualquer árvore segue testada com elas
 import { Visao, VISAO } from '../../server/visao.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };

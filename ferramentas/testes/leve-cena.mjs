@@ -2,6 +2,7 @@
 // volta do herói (cenaLeve) traz o chão inteiro, as estradas, as árvores, as pedras, as casas e os veios de perto.
 // Uso: node ferramentas/testes/leve-cena.mjs
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
+import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo (só plantadas); a rotina de lenha segue testada com árvore no mapa
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
 const c = s.cenaLeve({ x: 0, z: 0, y: 0 });

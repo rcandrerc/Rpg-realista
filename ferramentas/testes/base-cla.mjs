@@ -2,7 +2,7 @@
 // da outra raça, perto de outra base), o lote 1 do líder, os lotes dos recrutas, a taxa do cofre, a trava, o Baú do
 // Clã do salão, a forja (Nv 4) e as bases dos clãs bot.
 // Uso: node ferramentas/testes/base-cla.mjs
-import { Simulacao, MAPA_CLAREIRA, CLA, CIDADE, TOTENS, contar } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CLA, CIDADE, TOTENS, contar, MATA_TIRADA } from '../../shared/index.js';
 import { motivoPeca, motivoHorta } from '../../shared/simulacao.js';
 const foraDoRet = (i, k, d) => i + 1 < d.x0 || i > d.x1 || k + 1 < d.z0 || k > d.z1;
 import { motivoBase, acharLugarBase, montarBase, territorioDe } from '../../shared/base.js';
@@ -139,8 +139,10 @@ ok(!Object.values(bg.donos).length, 'os membros do clã bot não ganham lote (ci
   ok(contar(s3.loteDe(c3)?.bau || [], 'lenha') === 25 && !s3.devolucoes[c3.conta], 'fundou a base: o baú antigo está no lote 1');
 }
 
-// as árvores da mata de dentro da base saem da coleta e da batida
+// as árvores da mata de dentro da base saem da coleta e da batida (2026-12-19: a mata saiu do jogo; a regra segue
+// testada com ela de volta só neste bloco)
 {
+  const mataJogo = MAPA_CLAREIRA.mata; MAPA_CLAREIRA.mata = MATA_TIRADA.mata;
   const s4 = new Simulacao(MAPA_CLAREIRA);
   let alvo = null;
   for (const t of MAPA_CLAREIRA.mata) { if (Math.abs(t.x) < 300 && !motivoBase(Math.round(t.x - 26), Math.round(t.z), 'chama', [])) { alvo = { x: Math.round(t.x - 26), z: Math.round(t.z) }; break; } }
@@ -150,6 +152,7 @@ ok(!Object.values(bg.donos).length, 'os membros do clã bot não ganham lote (ci
   ok(arv.length > 0 && arv.every(([id]) => !s4.coletaveis.has(id)), 'as árvores de dentro saem da coleta');
   ok(arv.every(([, x, z]) => !s4.pertoNaMata(x, z).some((a) => a.x === x && a.z === z)), 'e da batida');
   ok(s4.dadosBase(s4.basesCla.jteste).arvores.length === arv.length, 'o app recebe quais árvores saíram');
+  MAPA_CLAREIRA.mata = mataJogo;
 }
 
 // as casas dos bots também saem (André 2026-11-22: "Não vai existir mais casa de bot nenhum"): o progresso fica; na

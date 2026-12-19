@@ -22,5 +22,5 @@ ok(c && c.id === ids[1], `lugar de lenha: a adulta, não a muda mais perto (${c?
 // sem nenhuma adulta: vai a outra árvore (nativa), nunca a uma muda
 P.quando = s.agoraMs();
 const c2 = s.lugarRecursoAmiga(a, R);
-ok(c2 && !ids.includes(c2.id), `só mudas por perto: procura árvore em outro lugar (${c2?.id})`);
+ok(!c2 || !ids.includes(c2.id), `só mudas por perto: nunca vai a uma muda (2026-12-19: sem árvore permanente, pode não ter nenhuma; ${c2?.id})`);
 s.coletar(a.id, { no: ids[0] });

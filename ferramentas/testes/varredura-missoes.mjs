@@ -4,6 +4,7 @@
 // Uso: node ferramentas/testes/varredura-missoes.mjs
 import './_missoes-ligadas.mjs'; // missões desligadas no jogo (André 2026-11-27): o motor delas segue testado ligado
 import { Simulacao, MAPA_CLAREIRA, HISTORIA, RECEITAS, CONSTRUCOES, FERRAMENTAS_FAZENDA } from '../../shared/index.js';
+import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo (só plantadas); a rotina de lenha segue testada com árvore no mapa
 import { etapasDe, zonaFechadaEm } from '../../shared/historia.js';
 import { MERCADORES_PACK } from '../../shared/dados.js';
 import { guardar, contar } from '../../shared/progresso.js';
