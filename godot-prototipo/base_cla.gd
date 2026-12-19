@@ -898,6 +898,21 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 		for o in B.cid.get("pr", []):
 			if float(o[4]) > 0.0 and m.P.dados.cidade.predios.has(str(o[0])):
 				raiz.add_child(_placa_predio(o))
+		# empregos parte 2 (André 2026-12-19): os bonequinhos em cima de cada prédio com vaga (●●○ = 2 de 3) e a estrela de
+		# prioridade (shared/cidade.js gentePredios: em [i, gente, vagas], prio = os tipos com estrela)
+		var prs: Array = B.cid.get("pr", [])
+		var prio: Array = B.cid.get("prio", [])
+		for e in B.cid.get("em", []):
+			if not (e is Array) or e.size() < 3 or int(e[0]) >= prs.size():
+				continue
+			var po: Array = prs[int(e[0])]
+			var g := int(e[1])
+			var vg := int(e[2])
+			var txt := "●".repeat(g) + "○".repeat(maxi(0, vg - g)) + (" ★" if prio.has(str(po[0])) else "")
+			var cor_g := Color("7fd66b") if g >= vg else (Color("ffd36b") if g > 0 else Color("ff7a6b"))
+			var lg := _nome(txt, Vector3(float(po[1]), _chao(float(po[1]), float(po[2])) + 6.0, float(po[2])), cor_g, 64)
+			lg.pixel_size = 0.016 # do tamanho da placa de obra: dá para ler de longe
+			raiz.add_child(lg)
 	return {"B": B, "raiz": raiz, "sem_mato": sem}
 
 # a placa em cima da obra da Casa do Governador (André 2026-12-18, "padrão Age of Empires"): o ícone de cada material com

@@ -4891,7 +4891,7 @@ export const CIDADE = {
   // gente primeiro na comida e na lenha (só o que precisa), depois no Armazém e no resto em `ordem`. Sem vaga, o morador
   // cata comida e lenha a `cata` por dia. O desemprego pesa na Satisfação (satisfacao.emprego); acima de muito[0] o líder
   // bot procura uma oficina com vaga
-  empregos: { cata: 1, obraSem: 0.5, pedra: 2, metal: 1, muito: [0.25],
+  empregos: { cata: 1, estrelas: 3, obraSem: 0.5, pedra: 2, metal: 1, muito: [0.25],
     ordem: ['ferraria', 'venda', 'lenhador', 'pedreira', 'taverna', 'capela', 'totem', 'celeiro', 'pescador'] },
   folgaDias: 3, // o Intendente põe gente na comida e na lenha até ter esses dias guardados
   offlineH: 48, // sem o líder entrar, a cidade roda 48 h e depois "dorme"

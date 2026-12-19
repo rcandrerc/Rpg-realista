@@ -6077,5 +6077,11 @@
 "Diversão": "Leisure",
 "%d moradores sem casa: a satisfação cai e um vai embora por hora. Construa casas (aba Cidade do martelo).": "%d residents without a house: satisfaction drops and one leaves every hour. Build houses (City tab of the hammer).",
 "1 morador sem casa: a satisfação cai e ele vai embora. Construa casas (aba Cidade do martelo).": "1 resident without a house: satisfaction drops and they leave. Build houses (City tab of the hammer).",
-"A cidade já tem o que a próxima Era pede.": "The city already has what the next Era asks for."
+"A cidade já tem o que a próxima Era pede.": "The city already has what the next Era asks for.",
+"%d de %d trabalhando": "%d of %d working",
+"☆ = toque para dar prioridade: o Intendente põe gente lá primeiro (até %d)": "☆ = tap to give priority: the Quartermaster sends people there first (up to %d)",
+"Esse prédio não tem vaga de trabalho": "This building has no job slots",
+"No máximo {1} estrelas: tire uma antes": "At most {1} stars: remove one first",
+"{1}: o Intendente põe gente aqui primeiro": "{1}: the Quartermaster sends people here first",
+"{1}: sem prioridade": "{1}: no priority"
 }
