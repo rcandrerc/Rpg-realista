@@ -80,6 +80,7 @@ func _escolher_cidade() -> void:
 				melhor = B
 	var k := str(melhor.get("k", "")) if not melhor.is_empty() else ""
 	var papeis := _papeis_de(melhor) if k != "" else []
+	_por_intendente(melhor if k != "" else {})
 	if k == _k and papeis == _papeis:
 		_B = melhor
 		return
@@ -360,6 +361,31 @@ func _anim(g: Dictionary, nome: String, vel := 1.0) -> void:
 	if an.current_animation != nome:
 		an.play(nome, 0.25)
 	an.speed_scale = vel
+
+# o Intendente (cidade viva parte 2): em pé atrás da mesa da Casa do Governador pronta, olhando a porta. Na cidade do
+# herói é com ele que se fala (base_cla.como_npcs põe o ponto de conversa no mesmo lugar); nas outras é só gente lá dentro
+const ROUPA_INTENDENTE := ["cabelo_m", {"veste": {"tunica": 0x2a3e6a, "faixa": 0xc8a84a}, "tinta": {"cabelo": 0x3a2a1e, "roupa": 0x2a3e6a, "calca": 0x2a2630}}]
+var intendente: Dictionary = {} # {no, an, esq}
+func _por_intendente(B: Dictionary) -> void:
+	var onde = m.base_cla.intendente_em(B) if not B.is_empty() and m.base_cla != null and m.base_cla.has_method("intendente_em") else null
+	if not (onde is Vector3):
+		if not intendente.is_empty() and is_instance_valid(intendente.no):
+			intendente.no.visible = false
+			intendente.no.process_mode = Node.PROCESS_MODE_DISABLED
+		return
+	if intendente.is_empty() or not is_instance_valid(intendente.no):
+		var no: Node3D = m.modelo(str(ROUPA_INTENDENTE[0]))
+		var info: Dictionary = ROUPA_INTENDENTE[1]
+		Aparencia.aplicar(no, {"cabelo": info.tinta.cabelo, "roupa": info.tinta.roupa, "calca": info.tinta.calca, "altura": 1.02})
+		VisualNpc.vestir(no, "", info)
+		intendente = {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no)}
+	var o: Vector3 = onde
+	intendente.no.position = Vector3(o.x, _chao(o.x, o.z, o.y), o.z)
+	intendente.no.rotation.y = 0.0 # a casa não gira: a porta fica em +z
+	if not intendente.no.visible:
+		intendente.no.visible = true
+	intendente.no.process_mode = Node.PROCESS_MODE_INHERIT
+	_anim(intendente, "parada")
 
 # para os testes e as fotos: quantos estão na rua e onde
 func na_rua() -> Array:

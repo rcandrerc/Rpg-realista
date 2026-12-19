@@ -323,6 +323,10 @@ func como_npcs() -> Array:
 		n.k = k
 		n.nome = "%s, %s" % [Idioma.frase("Casa do Governador"), str(B.get("n", ""))]
 		n.no.position = Vector3(float(B.x), float(B.bau.get("y", 0.0)), float(B.z) + 6.2)
+		var it = intendente_em(B) # na minha cidade quem atende é o Intendente, lá dentro (cidade viva parte 2)
+		if k == meu and it is Vector3:
+			n.nome = "%s, %s" % [Idioma.frase("Intendente"), str(B.get("n", ""))]
+			n.no.position = it
 		l.append(n)
 	for k in _npcs_cid.keys():
 		if not vivos.has(k):
@@ -330,6 +334,17 @@ func como_npcs() -> Array:
 				_npcs_cid[k].no.queue_free()
 			_npcs_cid.erase(k)
 	return l
+
+# onde fica o Intendente (atrás da mesa, na Casa do Governador pronta; shared/dados.js CIDADE.governador.dentro); null = sem casa de entrar
+func intendente_em(B: Dictionary):
+	var G: Dictionary = m.P.dados.get("cidade", {}).get("governador", {})
+	if not (G.get("dentro") is Dictionary) or not (B.get("cid") is Dictionary) or B.cid.get("gov") is Dictionary:
+		return null
+	for p in B.get("pecas", []):
+		if str(p.m) == "cid_governador" or str(p.m) == "cid_governador_velho":
+			var q: Array = G.dentro.get("intendente", [3.4, -2.6])
+			return Vector3(float(p.x) + float(q[0]), float(p.y) + 0.3, float(p.z) + float(q[1]))
+	return null
 
 const CID_ICONE := {"comida": "it_pao_milho", "madeira": "it_lenha", "pedra": "it_pedra", "metal": "it_barra_ferro", "tecido": "it_tecido"}
 # a janela da cidade: [fala, [[texto, ícone, Callable, aceso]]]
@@ -367,6 +382,7 @@ func opcoes_cidade(n: Dictionary) -> Array:
 			var rr: String = r
 			ops.append(["%s · %d/%d" % [Idioma.t("Fazer carga de %s") % Idioma.frase(str(r)), mini(tem, carga), carga], str(CID_ICONE.get(r, "it_pack")),
 				func(): m.rede("pack", {"acao": "cidadeCarga", "r": rr}), tem >= carga and not (pk is Dictionary)])
+		ops.append(["Painel da cidade", "topo_vila", func(): m.menu._cla_sub = "cidade"; m.menu.abrir.call_deferred("cla"), true])
 		return [fala, ops]
 	# outra cidade: o preço dela e vender a carga das costas
 	var precos := []

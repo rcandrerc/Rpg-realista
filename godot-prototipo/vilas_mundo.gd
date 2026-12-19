@@ -44,6 +44,14 @@ var _espera := 0.0
 const SALAO_W := 8.2 # meia largura do salão (shared/vilas.js COMERCIO_GRANDE: paredes em x = ±8, z = ±10)
 const SALAO_D := 10.2
 const SALAO_ALTO := 5.6 # câmera acima disto (do piso do salão) esconde o telhado
+# a Casa do Governador de entrar (cidade viva parte 2, André 2026-12-18): o térreo, o andar de cima/telhados e as duas folhas
+# da porta são nós à parte do predios_cidade.glb (ferramentas/vilas/governador_partes.py). As folhas ficam abertas para dentro
+# (no modelo a porta é fechada); com o herói lá dentro o de cima some. Medidas no espaço da casa (shared/dados.js CIDADE.governador.dentro)
+const GOV_W := 6.4
+const GOV_D := 3.9
+const GOV_ALTO := 3.4
+const GOV_PORTA := 1.75 # quanto as folhas abrem (rad, para dentro)
+const GOV_DOBRA := 0.85 # as dobradiças: x = ±0,85, z = 3,9
 var saloes: Array = [] # [{no, t: Transform3D, cima: [GeometryInstance3D]}]
 # carroças paradas com o cavalo (Quaternius Lowpoly Animated Animals, CC0): mexe só de perto
 const CAVALO := "res://vilas3d/cavalo.glb"
@@ -276,6 +284,8 @@ func _montar_obra(V: Dictionary) -> void:
 		_por(grupos, lj, V.banca)
 		casa[lj] = true
 	for e in V.get("enfeites", []):
+		if _governador(grupos, casa, e, salao_ts):
+			continue
 		var em := _loja(str(e.m))
 		if em.begins_with("aurora_"):
 			_branco(em)
@@ -287,6 +297,7 @@ func _montar_obra(V: Dictionary) -> void:
 		if str(e.m) == "carroca_carga":
 			_cavalo(no, str(V.id), e)
 	var cima: Array = []
+	var cima_gov: Array = []
 	for nome in grupos:
 		var ts: Array = grupos[nome]
 		for par in malhas.get(nome, []):
@@ -307,10 +318,15 @@ func _montar_obra(V: Dictionary) -> void:
 			no.add_child(g)
 			if nome == "comercio_grande_cima":
 				cima.append(g)
+			elif nome.begins_with("cid_governador_cima"):
+				cima_gov.append(g)
 	if not lampioes.is_empty():
 		_luz_lampioes(no, lampioes)
 	for t in salao_ts:
-		saloes.append({"no": no, "t": t, "cima": cima})
+		if t is Dictionary: # a Casa do Governador
+			saloes.append({"no": no, "t": t.t, "cima": cima_gov, "w": GOV_W, "d": GOV_D, "alto": GOV_ALTO, "sempre": true})
+		else:
+			saloes.append({"no": no, "t": t, "cima": cima})
 	_sm_liga = not _sm_feitas.has(str(V.id))
 	_sem_mato_caixa = Rect2()
 	# (revisão do mapa 2026-12-08) o capim alto engolia os pés do banco, da mesa e da fogueira: de longe o banco
@@ -332,6 +348,26 @@ func _montar_obra(V: Dictionary) -> void:
 		m.mato.refazer_area(_sem_mato_caixa.position.x, _sem_mato_caixa.position.y, _sem_mato_caixa.end.x, _sem_mato_caixa.end.y)
 	_sem_mato_caixa = Rect2()
 
+# a Casa do Governador pronta (peça da base, vem nos enfeites): térreo + andar de cima + as folhas da porta abertas;
+# false = não é ela (ou o glb não tem as partes: desenha o governador inteiro, como antes)
+func _governador(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: Array) -> bool:
+	var cm := str(c.m)
+	if not (cm == "cid_governador" or cm == "cid_governador_velho") or not malhas.has("cid_governador_terreo"):
+		return false
+	var vv := "_velho" if cm.ends_with("_velho") else ""
+	_por(grupos, "cid_governador_terreo" + vv, c)
+	_por(grupos, "cid_governador_cima" + vv, c)
+	casa["cid_governador_terreo" + vv] = true
+	casa["cid_governador_cima" + vv] = true
+	var tg := Transform3D(Basis(Vector3.UP, float(c.ry)), Vector3(float(c.x), float(c.y), float(c.z)))
+	for lado in [-1.0, 1.0]:
+		var fo := "cid_governador_porta_" + ("e" if lado < 0.0 else "d") + vv
+		if not grupos.has(fo):
+			grupos[fo] = []
+		grupos[fo].append(tg * Transform3D(Basis(Vector3.UP, -lado * GOV_PORTA), Vector3(lado * GOV_DOBRA, 0.0, 3.9)))
+	salao_ts.append({"t": tg, "gov": vv})
+	return true
+
 # herói dentro do salão e câmera no alto: esconde o andar de cima e o telhado (volta ao sair ou com a câmera baixa)
 func _telhado_salao() -> void:
 	var cam: Camera3D = m.get_viewport().get_camera_3d()
@@ -341,8 +377,10 @@ func _telhado_salao() -> void:
 			continue
 		var t: Transform3D = S.t
 		var l: Vector3 = t.affine_inverse() * h
-		var dentro := absf(l.x) < SALAO_W and absf(l.z) < SALAO_D and l.y > -1.0 and l.y < SALAO_ALTO
-		var esconde: bool = dentro and cam != null and cam.global_position.y > t.origin.y + SALAO_ALTO
+		var alto: float = S.get("alto", SALAO_ALTO)
+		var dentro: bool = absf(l.x) < float(S.get("w", SALAO_W)) and absf(l.z) < float(S.get("d", SALAO_D)) and l.y > -1.0 and l.y < alto
+		# a Casa do Governador: o de cima some sempre com o herói lá dentro (não tem piso nem forro: de baixo se via o céu)
+		var esconde: bool = dentro and (S.get("sempre", false) or (cam != null and cam.global_position.y > t.origin.y + alto))
 		for g in S.cima:
 			if g.visible == esconde:
 				g.visible = not esconde
