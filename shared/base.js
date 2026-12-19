@@ -160,9 +160,8 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
   // o Armazém pronto (CIDADE.predios.armazem, André 2026-12-19 "o baú do clã morreu"): o Baú do Clã abre lá dentro (arm: 1, o
   // app não desenha o baú); sem Armazém (cidade cheia), o baú de sempre na frente da casa
   const A = (B.cidade?.pr || []).find((p) => p.t === 'armazem' && !(p.obra > 0)), TA = CIDADE.predios.armazem;
-  let bau = B.bauSolto ? null : frente;
+  let bau = B.bauSolto ? null : { ...frente, arm: 1 }; // arm: 1 também sem Armazém pronto: o baú nunca é desenhado (André 2026-12-19: nem aparecer e sumir)
   if (A && TA?.bau) { const [bx, bz] = naPeca({ x: x0 + A.lx, z: z0 + A.lz, ry: (A.r | 0) * Math.PI / 2 }, TA.bau[0], TA.bau[1]); bau = { x: r2(bx), z: r2(bz), y: r2(chao(x0 + A.lx, z0 + A.lz) + CIDADE.dentro[TA.m].piso), arm: 1 }; }
-  else if (bau) caixa(bau.x, bau.z, 0, 0.65, 0.4, bau.y + 0.69);
   const mesa = B.mesaSolta || CIDADE.mesaNaTaverna ? null : { x: r2(x0 + G.mesa[0]), z: r2(z0 + G.mesa[1]), ry: 0, y: baixo(G.mesa[0], G.mesa[1], 2.4) };
   if (mesa) caixa(mesa.x, mesa.z, 0, 1.8, 0.55, mesa.y + 0.78);
   let forja = null;
