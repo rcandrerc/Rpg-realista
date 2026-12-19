@@ -39,7 +39,7 @@ const ouro0 = b.prog.ouro; let pulo = null;
 for (let i = 0; i < 20 * 60 && !pulo; i++) { const x0 = b.x, z0 = b.z; s.passo(0.05); if (b.morto) break; if (Math.hypot(b.x - x0, b.z - z0) > 20) pulo = { x0, z0 }; }
 ok(pulo && Math.hypot(pulo.x0 - CL.x, pulo.z0 - CL.z) < TOTENS.usar + 0.5, 'teleportou de perto da pedra da Clareira');
 ok(Math.hypot(b.x - JU.x, b.z - JU.z) < TOTENS.toque, `chegou no totem do Juncal (${Math.round(Math.hypot(b.x - JU.x, b.z - JU.z))} m)`);
-ok(ouro0 - b.prog.ouro === taxaTotem(JU), `pagou a taxa do próprio bolso (${ouro0 - b.prog.ouro})`);
+ok(ouro0 - b.prog.ouro === taxaTotem(CL, JU), `pagou a taxa do próprio bolso (${ouro0 - b.prog.ouro})`);
 for (let i = 0; i < 20; i++) s.passo(0.05);
 ok(!b.ia.voltaBase && (b.mortesSeg?.n | 0) === 0, 'chegou: volta à vida normal e a contagem zera');
 // quedas espaçadas (mais que a janela) não contam como seguidas

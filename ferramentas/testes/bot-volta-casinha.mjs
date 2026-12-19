@@ -64,8 +64,8 @@ const JU = tot('juncos');
 ok(T.ia.voltaBase?.para === 'juncos', `vai ao Juncal, o totem de casa da Geada (${T.ia.voltaBase?.para})`);
 rodar(T, 20, () => !T.ia.voltaBase);
 ok(!T.ia.voltaBase && d(T, JU) < TOTENS.toque, `teleportou e chegou no Juncal (${Math.round(d(T, JU))} m)`);
-ok(taxaTotem(JU) === 50 && taxaTotem(JU) === taxaTotem(tot('clareira')), `o Juncal custa o mesmo que a Clareira (${taxaTotem(JU)})`);
-ok(ouro2 - T.prog.ouro === 50, `pagou 50 do próprio bolso (${ouro2 - T.prog.ouro}; antes eram 450)`);
+const custo2 = taxaTotem(tot('aurora'), JU); // preço por distância (André 2026-12-19): da Aurora ao Juncal
+ok(ouro2 - T.prog.ouro === custo2, `pagou ${custo2} (pela distância) do próprio bolso (${ouro2 - T.prog.ouro})`);
 
 // 3. a casinha começou e foi cancelada (levou dano): vai pelo totem de casa
 T.prog.vilaAte = 0; T.prog.ouro = 5000;

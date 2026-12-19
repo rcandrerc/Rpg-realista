@@ -8,7 +8,7 @@
 import { planejarRota, terraId } from './rota.js';
 import { TUNEL, CAVERNA, noTunel, TUNEIS, dentroDaCaverna } from './caverna.js';
 import { LUGARES_MUNDO } from './mundo.js';
-import { LUGARES, TITULOS, RECEITAS, CRIAR_OBRA, COLETA, COLETA_DISTANCIA, BASICO, BASICO_MAGIA, CURA, ESPACOS_ESPADA, tempoCriar, RECEITA_ESTACAO, CONSTRUCOES, ITENS, RARIDADES, TOTENS, LOJA, taxaTotem, HEROI, PACK_REGRAS, PACKS, VEICULOS, GUERRA, MONTARIAS, CACA, TUNEIS_MUNDO, ESTAMINA } from './dados.js';
+import { LUGARES, TITULOS, RECEITAS, CRIAR_OBRA, COLETA, COLETA_DISTANCIA, BASICO, BASICO_MAGIA, CURA, ESPACOS_ESPADA, tempoCriar, RECEITA_ESTACAO, CONSTRUCOES, ITENS, RARIDADES, TOTENS, LOJA, taxaTotem, totemPerto, HEROI, PACK_REGRAS, PACKS, VEICULOS, GUERRA, MONTARIAS, CACA, TUNEIS_MUNDO, ESTAMINA } from './dados.js';
 import { nomeItem, precoVenda, mercador, bonusTitulo, contar, vigorAgora, vigorMax, ATRIBUTOS, xpProximo, profNivel } from './progresso.js';
 import { PROF_MAX, PROFISSOES, RANKS, MERCADOR, ROMANO, CRIADOR, NOME, ATRACA } from './dados.js';
 import { SKILL_MAX, NIVEL_SEM_TOMO, usosParaSubir, habNoNivel } from './progresso.js';
@@ -487,7 +487,7 @@ export const Leve = {
         ...(n.id === CATALISADOR.sintese.npc ? { al: sintesesLeve() } : {}), // Mirela: o que ela sintetiza
         // mercador de pack (PR 2 do modo leve): o id, o pack que ele faz e o material (a página mostra tenho/preciso)
         ...(n.funcao === 'pack' && PACKS[n.merch] ? { id: n.id, pk: PACKS[n.merch].nome, custo: Object.entries(custoPack(n.merch, p.prof?.mer)).map(([k, q]) => [k, ITENS[k]?.nome || k, q]) } : {}) }));
-    const totens = TOTENS.lista.map((t) => ({ id: t.id, n: t.nome, x: r1(t.x), z: r1(t.z), d: dsc.has(t.id) ? 1 : 0, taxa: taxaTotem(t) }));
+    const totens = TOTENS.lista.map((t) => ({ id: t.id, n: t.nome, x: r1(t.x), z: r1(t.z), d: dsc.has(t.id) ? 1 : 0, taxa: taxaTotem(totemPerto(p.x, p.z, TOTENS.usar + 0.5) || p, t) }));
     const loja = LOJA.map((o, i) => ({ i, k: o.k, n: ITENS[o.k]?.nome || o.k, preco: this.precoCompra(j, o) }));
     const baus = [];
     const L = this.loteDe?.(j);

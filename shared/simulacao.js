@@ -772,13 +772,13 @@ export class Simulacao {
     if (!(j.prog.totens || []).includes(D.id)) return aviso(`Você ainda não visitou o totem ${D.nome}`);
     { const Z = zonaFechadaEm(j.prog, D.x, D.z); if (Z) return aviso(textoNevoa(j.prog, Z.id)); } // progressão (André 2026-11-10)
     if (this.motivoCarga(j)) return aviso(this.motivoCarga(j)); // pack e carrinho não teleportam (Quimera)
-    const taxa = taxaTotem(D);
+    const taxa = taxaTotem(de, D);
     if ((j.prog.ouro || 0) < taxa) return aviso(`Faltam ${taxa - (j.prog.ouro || 0)} de ouro (a viagem custa ${taxa})`);
     if (j.esc || !j.chao) return;
     if (j.coleta) this.pararColeta(j);
     if (j.canal) this.cancelarCanal(j);
     j.montado = null;
-    const v = j.vila = { x: j.x, z: j.z, totem: D.id };
+    const v = j.vila = { x: j.x, z: j.z, totem: D.id, de: de.id };
     this.evento({ t: 'vila', id: j.id, fase: 'comeca', dur: TOTENS.canal, totem: D.id });
     this.depois(TOTENS.canal, () => { if (j.vila === v && !j.morto && this.jogadores.get(j.id) === j) this.chegarNoTotem(j, D); });
   }
@@ -788,8 +788,9 @@ export class Simulacao {
     return { x: t.x + Math.cos(a) * r, z: t.z + Math.sin(a) * r };
   }
   chegarNoTotem(j, D) {
+    const origem = TOTENS.lista.find((t) => t.id === j.vila?.de) || (j.vila && Number.isFinite(j.vila.x) ? { x: j.vila.x, z: j.vila.z } : { x: j.x, z: j.z }); // onde começou a canalizar (o totem de saída)
     j.vila = null;
-    const taxa = taxaTotem(D);
+    const taxa = taxaTotem(origem, D);
     if ((j.prog.ouro || 0) < taxa) { this.evento({ t: 'vila', id: j.id, fase: 'cancela' }); return this.evento({ t: 'aviso', para: j.id, texto: 'Ouro insuficiente: viagem cancelada' }); }
     j.prog.ouro -= taxa; this.caixa(j, 'totem', -taxa);
     const x0 = j.x, z0 = j.z, n = this.ladoDoTotem(D), y = this.terreno.altura(n.x, n.z);

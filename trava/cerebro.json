@@ -2,10 +2,10 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "André 2026-12-17: recruta entrega do mercante no cais em T (raio do mercador 80 m, confere mercador antes de pegar do porão, segue pelo tablado, desce do navio 0,7 m pra dentro da beirada do cais)",
+  "nota": "Totem: preço pela distância (André 2026-12-19, pode assinar)",
   "arquivos": {
     "shared/regra-bot.js": "bfc4ac325d48241c551bea635c7809a5c59e33b1eb2fa5b50d5b11574e5fb489",
-    "shared/amiga.js": "b465b384cd9f5fc6b8c269aec7f8a5b0f4f19cc2b596bbe4c75a969213c899c4",
+    "shared/amiga.js": "5611daa79f4192c0505780f26661b88bf5e4f9ca38711091a89a46cd66013114",
     "shared/cerebro.js": "a7e0a9945bcaaf7f2026e945f1d93d34b254a931221aba36a2d50122527ee0b0",
     "shared/leilao-bots.js": "db0a6b2ebcaa6e0cf0bdbac44d626a91dc11271d2e486362eda9f91ce51def06",
     "shared/revanche.js": "07c28188f84d8f137300acf2cc1e6d6cafc995690bf4b16c40049cf2f3746686",
@@ -127,6 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "uePm92EJxzKag/YqHTrPlDV3fAViYwor1zrB9BTJX30DAIbuR3NaCLFYz6tvQNKrbe1W9ruOwsXkaxhQugULAw==",
-  "assinaturaFuncoes": "bx3oJapr1f5GzpGkxosusri7+PHh7PiRvuo30RJXK9KBbOebr+n4tl7flWGfM0f9/n5VGz5y4I87gIsIBdwGCg=="
+  "assinatura": "J4/zYbXyQqGvfzKk4q0gYipI+Eyo7yQzegzmERmsvPeTnHQoWn6BvYdzrf1DMmYdiD8owI5fhr1emYCjUJNqDw==",
+  "assinaturaFuncoes": "hrODSfqcjW23VFrZMqvpcaNl5fOEAJVvET3kjsCNDQkj/tfT9TsQdZNlqeTEBfYu2FRjfFDWZt0RYiVDoDEJDw=="
 }
