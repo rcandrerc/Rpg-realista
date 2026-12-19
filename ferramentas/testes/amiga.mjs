@@ -2,6 +2,7 @@
 // só o dono conversa, pede ajuda e paga de volta, guarda tudo no terreno e não ocupa vaga nas Terras.
 // Uso: node ferramentas/testes/amiga.mjs
 import { Simulacao, MAPA_CLAREIRA, AMIGA, ITENS, LOJA, precoLoja, IA_CONVERSA } from '../../shared/index.js';
+import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo (só plantadas); a rotina de lenha segue testada com árvore no mapa
 IA_CONVERSA.ligada = true; // testa o sistema de IA guardado (desligado no jogo desde 2026-11-18)
 import { contar, guardar } from '../../shared/progresso.js';
 import { PESCA, HISTORIA } from '../../shared/dados.js';

@@ -3,6 +3,7 @@
 // cartões de capítulo, os rumores e a conta da história antiga migrando. Uso: node ferramentas/testes/historia.mjs
 import './_missoes-ligadas.mjs'; // missões desligadas no jogo (André 2026-11-27): o motor delas segue testado ligado
 import { Simulacao, MAPA_CLAREIRA, HISTORIA, CAPITULOS, CHEFES_HISTORIA, CACA, ITENS, CENAS, xpProximo } from '../../shared/index.js';
+import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo (só plantadas); a rotina de lenha segue testada com árvore no mapa
 import { TOTENS, TUNEIS_MUNDO, VEICULOS, MERCADORES_PACK } from '../../shared/dados.js';
 import { noTunel } from '../../shared/caverna.js';
 import { progressoValido, contar, guardar } from '../../shared/progresso.js';

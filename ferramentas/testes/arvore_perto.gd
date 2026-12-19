@@ -25,6 +25,13 @@ func _initialize() -> void:
 	var M = load("res://main.gd")
 	var mundo = JSON.parse_string(FileAccess.get_file_as_string("res://dados/mundo.json"))
 	var col: Array = mundo.get("coletaveis", [])
+	# 2026-12-19 (André: "tirar as árvores permanentes todas"): o mundo não tem mais árvore fixa; a conta da grade segue
+	# testada com árvores de teste no lugar das antigas (mataMapa)
+	if not col.any(func(o): return str(o.tipo) == "arvore"):
+		var n := 0
+		for a in mundo.get("mataMapa", []):
+			col.append({"id": "t%d" % n, "tipo": "arvore", "x": a.x, "z": a.z, "r": 0.32})
+			n += 1
 	var arv: Array = []
 	for a in col:
 		if str(a.tipo) == "arvore":

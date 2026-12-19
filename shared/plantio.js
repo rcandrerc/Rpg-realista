@@ -1,23 +1,22 @@
-// Árvores plantadas (André 2026-11-16, entrega 3 do plantio, mapa v6 aprovado): a semente vem da Rosa e se planta numa
-// área de plantio (as faixas na beira das estradas e os bosques perto das vilas e bairros, PLANTIO.areas) ou no seu
-// terreno. Sem regar: só o tempo. O chão é uma grade fixa de quadrados de 4 m (1 árvore por quadrado, a árvore antiga
+// Árvores plantadas (André 2026-11-16, entrega 3 do plantio): a semente vem da Rosa e se planta em qualquer chão livre
+// do mapa (André 2026-12-19: o mapa inteiro é área de plantio, menos a 2 m de obra e 1 m de estrada, fora de vila e
+// cidade: PLANTIO.mapa, shared/plantio-mapa.js) ou no seu terreno. Sem regar: só o tempo. O chão é uma grade fixa de quadrados de 4 m (1 árvore por quadrado, a árvore antiga
 // ocupa 2 x 2); cada árvore sai até 0,8 m do meio, gira e muda de tamanho, então fica natural. Muda e jovem ninguém
 // corta; a adulta qualquer um corta (no terreno, só o dono). Plantar já paga XP do herói e do Lenhador, então vale
 // a pena mesmo se outro colher. Cortou a árvore inteira: ela some e o quadrado fica livre de novo.
 // As regras ficam aqui e entram na Simulacao (Object.assign, como o transporte); os números e as áreas, em dados.js.
 import { ARVORES_PLANTIO as AP, PLANTIO, ITENS, naBaseCla } from './dados.js';
 import { contar, tirar, gastarVigor, NIVEL_MAX } from './progresso.js';
+import { chaoDePlantar, quadradosDePlantar } from './plantio-mapa.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const Q = PLANTIO.quadrado;
 
-// quadrados das áreas de plantio: 'i,k' -> id da área (PLANTIO.areas guarda por linha: "k:i0~i1,i2;k2:...")
+// quadrados de plantar: 'i,k' -> 'mapa' (uma área só, o mapa inteiro; antes eram as áreas do mapa v6). A lista inteira
+// é para quem precisa percorrer tudo; para saber de um quadrado, areaPlantio lê o bit direto
 export const QUADRADOS_PLANTIO = new Map();
-for (const A of PLANTIO.areas) for (const linha of A.q.split(';')) {
-  const [k, runs] = linha.split(':');
-  for (const r of runs.split(',')) { const [a, b] = r.split('~').map(Number); for (let i = a; i <= (Number.isFinite(b) ? b : a); i++) QUADRADOS_PLANTIO.set(i + ',' + k, A.id); }
-}
-export const areaPlantio = (i, k) => QUADRADOS_PLANTIO.get(i + ',' + k) || null;
+for (const [i, k] of quadradosDePlantar()) QUADRADOS_PLANTIO.set(i + ',' + k, 'mapa');
+export const areaPlantio = (i, k) => (chaoDePlantar(i, k) ? 'mapa' : null);
 // onde fica o tronco no quadrado (sorteio fixo pela posição: o mesmo no servidor e no celular)
 export function lugarNoQuadrado(i, k, grande = false) {
   const h = (Math.imul(i, 73856093) ^ Math.imul(k, 19349663)) >>> 0, s = PLANTIO.solto;
@@ -84,7 +83,7 @@ export const Plantio = {
       const noLote = L && qs.every(([i, k]) => i * Q >= L.def.x0 && (i + 1) * Q <= L.def.x1 && k * Q >= L.def.z0 && (k + 1) * Q <= L.def.z1);
       const areas = qs.map(([i, k]) => areaPlantio(i, k));
       if (!noLote && qs.some(([i, k]) => naBaseCla((i + 0.5) * Q, (k + 0.5) * Q))) return por('Aqui é a base de um clã: só dá para plantar no seu lote'); // André 2026-11-22: base pode ficar em área de plantio
-      if (!noLote && !areas.every((a) => a && a === areas[0])) return por(grande ? 'A árvore antiga precisa de 2 x 2 quadrados livres da área de plantio' : 'Plante numa área de plantio (veja no mapa) ou no seu terreno');
+      if (!noLote && !areas.every((a) => a && a === areas[0])) return por(grande ? 'A árvore antiga precisa de 2 x 2 quadrados livres' : 'Aqui não dá para plantar. Plante longe de construção, estrada, vila e água, ou no seu terreno');
       if (noLote) {
         const x0 = c.i * Q, z0 = c.k * Q, x1 = x0 + Q * (grande ? 2 : 1), z1 = z0 + Q * (grande ? 2 : 1);
         if (L.pecas.some((pc) => pc.x > x0 - 0.8 && pc.x < x1 + 0.8 && pc.z > z0 - 0.8 && pc.z < z1 + 0.8)) return por('Tem construção nesse quadrado');
@@ -98,7 +97,7 @@ export const Plantio = {
     if (!ok) { aviso(motivo || 'Não dá para plantar aqui'); return null; }
     if (ok.lote && this.loteTravado(this.lotes.get(ok.lote), aviso)) return null;
     // limite do mundo (André 2026-11-17: no máximo 8-9 mil árvores no total): cheio, só planta quando alguém cortar uma
-    if (!ok.lote && this.plantadasNasAreas() >= PLANTIO.maxMundo) { aviso('As áreas de plantio estão cheias. Corte uma árvore adulta para abrir espaço'); return null; }
+    if (!ok.lote && this.plantadasNasAreas() >= PLANTIO.maxMundo) { aviso(`O mundo já tem ${PLANTIO.maxMundo} árvores plantadas. Corte uma árvore adulta para abrir espaço`); return null; }
     // sem limite de mudas crescendo (André 2026-12-01: "não existe mais limite. Se eu quiser plantar 100 árvores num dia, eu
     // posso"); antes parava em PLANTIO.mudasMax. Remoção aprovada por ele.
     return ok;

@@ -7,6 +7,7 @@
 // Uso: node ferramentas/simular-missoes/rodar.mjs [rodadas=6] [semente=1] [tipo=todos]   (SAIDA=arquivo.jsonl grava cada rodada)
 import '../testes/_relogio-fixo.mjs';
 import '../testes/_tudo-aberto.mjs';
+import '../testes/_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo; as missões simuladas seguem no mapa de antes (com árvore)
 import { appendFileSync } from 'node:fs';
 import { Simulacao, MAPA_CLAREIRA, REPUTACAO, CLAS_NPC, HEROI, DUNGEONS } from '../../shared/index.js';
 import { noTunel } from '../../shared/caverna.js';

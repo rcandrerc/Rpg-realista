@@ -5,6 +5,7 @@
 // usar carrinho"): guarda só o material do carrinho e vende o resto; o carrinho sai mesmo com a bolsa cheia.
 // Uso: node ferramentas/testes/bot-lado-venda.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, FERRAMENTAS_FAZENDA } from '../../shared/index.js';
+import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo (só plantadas); a rotina de lenha segue testada com árvore no mapa
 import { sortearRecruta } from '../../shared/cla.js';
 import { territorioDe } from '../../shared/base.js';
 import { guardar, contar } from '../../shared/progresso.js';

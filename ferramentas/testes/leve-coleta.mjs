@@ -3,6 +3,7 @@
 // sozinho; as batidas dão minério; com a mochila cheia para e avisa. O mesmo 'coletar' do jogo.
 // Uso: node ferramentas/testes/leve-coleta.mjs
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
+import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo (só plantadas); a rotina de lenha segue testada com árvore no mapa
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);

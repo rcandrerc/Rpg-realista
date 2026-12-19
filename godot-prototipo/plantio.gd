@@ -311,52 +311,43 @@ const Q := 4.0 # m do quadrado (PLANTIO.quadrado)
 const RAIO_MODO := 16.0 # m em volta do herói com os quadrados desenhados (e até onde a mira vai na área)
 const PERTO_AREA := 10.0 # m: com um quadrado livre tão perto, abre a Fazenda sem andar
 const COR_Q := {"livre": Color(1.0, 0.86, 0.45), "ocupado": Color(1.0, 0.42, 0.36)}
-var _quads_todos := {} # todas as áreas, sem tirar as bases
-var _sig_bases := ""
-var _bases_ref = null # a lista de bases (base_cla.bases) da última assinatura (FPS parte 23)
-var _quads := {} # Vector2i(i, k) -> id da área (habilidades.json, plantio.areas: "k:i0~i1,i2;...")
-var mostrando := false # quadrados no chão (Fazenda aberta numa área de plantio)
+var mostrando := false # quadrados no chão (Fazenda aberta no chão de plantar)
 var semente := ""
 var indo_area = null # Vector2 (m) do quadrado de destino, andando pela estrada
 var _marcas := {} # Vector2i -> MeshInstance3D
 var _centro_marcas := Vector2(INF, INF)
 var _mats_q := {}
 
-func quadrados() -> Dictionary:
-	if _quads_todos.is_empty():
-		for A in m.P.dados.get("plantio", {}).get("areas", []):
-			for linha in str(A.q).split(";"):
-				var pk := linha.split(":")
-				if pk.size() < 2:
-					continue
-				var k := int(pk[0])
-				for r in pk[1].split(","):
-					var ab := r.split("~")
-					var a := int(ab[0])
-					var b := int(ab[1]) if ab.size() > 1 else a
-					for i in range(a, b + 1):
-						_quads_todos[Vector2i(i, k)] = str(A.id)
-	# André 2026-11-23: o que está dentro da base de qualquer clã deixa de ser área de plantio pública (o servidor recusa:
-	# shared/plantio.js, naBaseCla). Refaz quando as bases mudam.
-	# FPS (09/12, parte 23; perfil no PC: ~40 µs por quadro, o martelo da construção pergunta todo quadro): a assinatura só
-	# é montada de novo quando a lista de bases troca. base_cla.gd do_servidor sempre põe uma lista nova (bases = lista) e
-	# nada mexe numa base dentro dela: a mesma lista dá a mesma assinatura, e a conta sai igual
-	var lista_b = m.base_cla.bases if m.base_cla != null else null
-	if not is_same(lista_b, _bases_ref) or _quads.is_empty():
-		_bases_ref = lista_b
-		var sig := ""
-		if m.base_cla != null:
-			for B in m.base_cla.bases:
-				sig += "%s,%s;" % [str(B.get("x", 0)), str(B.get("z", 0))]
-		if sig != _sig_bases or _quads.is_empty():
-			_sig_bases = sig
-			_quads = {}
-			for q in _quads_todos:
-				if m.base_cla == null or m.base_cla.base_em((q.x + 0.5) * Q, (q.y + 0.5) * Q).is_empty():
-					_quads[q] = _quads_todos[q]
-			if has_method("_refazer_marcas") and mostrando:
-				call_deferred("_refazer_marcas")
-	return _quads
+# Onde dá para plantar (André 2026-12-19: o mapa inteiro é área de plantio, menos a 2 m de construção e 1 m de estrada,
+# fora de vila e cidade): um bit por quadrado de 4 m (habilidades.json plantio.mapa, o mesmo de shared/plantio-mapa.js).
+# Antes eram as áreas do mapa v6 num dicionário; agora o bit é lido direto (73 mil quadrados não cabem num dicionário
+# sem pesar no celular)
+var _bits := PackedByteArray()
+var _mi0 := 0
+var _mk0 := 0
+var _mni := -1 # -1: ainda não leu
+var _mnk := 0
+func _chao(q: Vector2i) -> bool:
+	if _mni < 0:
+		var M: Dictionary = m.P.dados.get("plantio", {}).get("mapa", {})
+		_bits = Marshalls.base64_to_raw(str(M.get("b64", "")))
+		_mi0 = int(M.get("i0", 0))
+		_mk0 = int(M.get("k0", 0))
+		_mni = int(M.get("ni", 0))
+		_mnk = int(M.get("nk", 0))
+	var a := q.x - _mi0
+	var b := q.y - _mk0
+	if a < 0 or b < 0 or a >= _mni or b >= _mnk:
+		return false
+	var p := b * _mni + a
+	return (p >> 3) < _bits.size() and (_bits[p >> 3] & (1 << (p & 7))) != 0
+
+# o quadrado q é chão de plantar? (André 2026-11-23: dentro da base de qualquer clã não é: o servidor recusa,
+# shared/plantio.js naBaseCla)
+func tem(q: Vector2i) -> bool:
+	if not _chao(q):
+		return false
+	return m.base_cla == null or m.base_cla.base_em((q.x + 0.5) * Q, (q.y + 0.5) * Q).is_empty()
 
 # quadrados com árvore plantada (as que eu conheço: as de perto)
 func _ocupados() -> Dictionary:
@@ -397,18 +388,29 @@ func perto_de_nativa(q: Vector2i, grande := false) -> bool:
 func _semente_grande() -> bool:
 	return bool(tipos().get(semente, {}).get("grande", false))
 
+# o quadrado livre de plantar mais perto do herói, em anéis até RAIO_BUSCA m (antes olhava a lista inteira das áreas)
+const RAIO_BUSCA := 200.0
 func _area_mais_perto(hp: Vector2):
 	var oc := _ocupados()
+	var grande := _semente_grande()
+	var c0 := Vector2i(floori(hp.x / Q), floori(hp.y / Q))
 	var melhor = null
 	var md := INF
-	var grande := _semente_grande()
-	for q in quadrados():
-		if oc.has(q) or perto_de_nativa(q, grande):
-			continue
-		var d := _meio(q).distance_squared_to(hp)
-		if d < md:
-			md = d
-			melhor = q
+	for r in range(0, int(ceil(RAIO_BUSCA / Q)) + 1):
+		if melhor != null and (r - 1) * Q > md:
+			break
+		for di in range(-r, r + 1):
+			for dk in range(-r, r + 1):
+				if maxi(absi(di), absi(dk)) != r:
+					continue
+				var q := c0 + Vector2i(di, dk)
+				if not tem(q) or oc.has(q):
+					continue
+				var d := _meio(q).distance_to(hp)
+				if d >= md or perto_de_nativa(q, grande):
+					continue
+				md = d
+				melhor = q
 	return melhor
 
 func _no_meu_terreno(hp: Vector2) -> bool:
@@ -429,7 +431,7 @@ func plantar(s: String) -> void:
 		return
 	var q = _area_mais_perto(hp)
 	if q == null:
-		m.hud.aviso("Nenhuma área de plantio livre")
+		m.hud.aviso("Nenhum lugar livre para plantar por perto")
 		return
 	var alvo := _meio(q)
 	_alvo_terreno = null
@@ -438,36 +440,17 @@ func plantar(s: String) -> void:
 		m.construcao.abrir_area(s)
 		return
 	if m.rota:
-		m.rota.ir(m.rota.planejar(alvo), "Indo para a área de plantio")
+		m.rota.ir(m.rota.planejar(alvo), "Indo para um lugar de plantar")
 		indo_area = alvo
 
-# tem quadrado de área de plantio perto do ponto? (o martelo do topo abre a Fazenda aqui)
-# FPS (09/12, parte 23; perfil no PC: ~25 µs por quadro, a construção pergunta todo quadro): os quadrados ficam também
-# marcados por bloco de BLOCO_Q x BLOCO_Q; sem nenhum quadrado nos blocos que a volta do ponto toca, a resposta é não
-# sem olhar os 49 quadrados um por um (o mundo quase todo fica longe das áreas de plantio). Perto, a mesma conta de antes
-const BLOCO_Q := 8
-var _blocos_q := {} # Vector2i(bloco) -> true: bloco com algum quadrado de plantio
-var _blocos_de = null # o dicionário de quadrados (quadrados()) de onde os blocos saíram
+# tem quadrado de plantar perto do ponto? (o martelo do topo abre a Fazenda aqui)
 func area_perto(p: Vector2, raio := PERTO_AREA) -> bool:
-	var qs := quadrados()
 	var n := int(ceil(raio / Q))
 	var c0 := Vector2i(floori(p.x / Q), floori(p.y / Q))
-	if not is_same(qs, _blocos_de):
-		_blocos_de = qs
-		_blocos_q = {}
-		for q in qs:
-			_blocos_q[Vector2i(floori(float(q.x) / BLOCO_Q), floori(float(q.y) / BLOCO_Q))] = true
-	var algum := false
-	for bi in range(floori(float(c0.x - n) / BLOCO_Q), floori(float(c0.x + n) / BLOCO_Q) + 1):
-		for bk in range(floori(float(c0.y - n) / BLOCO_Q), floori(float(c0.y + n) / BLOCO_Q) + 1):
-			if _blocos_q.has(Vector2i(bi, bk)):
-				algum = true
-	if not algum:
-		return false
 	for di in range(-n, n + 1):
 		for dk in range(-n, n + 1):
 			var q := c0 + Vector2i(di, dk)
-			if qs.has(q) and _meio(q).distance_to(p) <= raio:
+			if _meio(q).distance_to(p) <= raio and tem(q):
 				return true
 	return false
 
@@ -533,14 +516,13 @@ func _refazer_marcas() -> void:
 	var hp := Vector2(m.heroi.position.x, m.heroi.position.z)
 	_centro_marcas = hp
 	var oc := _ocupados()
-	var qs := quadrados()
 	var grande := _semente_grande()
 	var n := int(ceil(RAIO_MODO / Q))
 	var c0 := Vector2i(floori(hp.x / Q), floori(hp.y / Q))
 	for di in range(-n, n + 1):
 		for dk in range(-n, n + 1):
 			var q := c0 + Vector2i(di, dk)
-			if not qs.has(q) or _meio(q).distance_to(hp) > RAIO_MODO:
+			if _meio(q).distance_to(hp) > RAIO_MODO or not tem(q):
 				continue
 			var c := _meio(q)
 			var mi := MeshInstance3D.new()
