@@ -4071,6 +4071,7 @@ func alternar_2d() -> void:
 		sel = "mover"
 		_movendo = -1
 	_mostrar_borda(true)
+	_sombras_planta()
 	_montar_itens()
 	_atualizar_mira()
 	m.hud.aviso(Idioma.frase("Vista de cima: toque num prédio para pegar e depois onde ele vai. Arraste para andar, pinça para o zoom"))
@@ -4079,6 +4080,7 @@ func _sair_2d() -> void:
 	if not modo2d:
 		return
 	modo2d = false
+	_sombras_planta() # de volta ao 3D: a planta volta a ser sombra verde e o prédio antigo reaparece até o Salvar
 	if m.cam:
 		m.cam.cima = 0.0
 		m.cam.tomar_pan()
@@ -5250,18 +5252,33 @@ func _planejar(d: Dictionary) -> void:
 	_sombras_planta()
 	_montar_itens()
 
-# as sombras da planta: o prédio novo e o lugar novo em verde, o que vai sair em vermelho (nada vai ao servidor)
+# as sombras da planta: o prédio novo e o lugar novo em verde, o que vai sair em vermelho (nada vai ao servidor).
+# André 2026-12-19 ("ficasse tudo como se tivesse já modificado... fica aparecendo o lugar antigo e o lugar novo... não
+# consigo nem ter noção do como ficou"): o prédio marcado aparece de verdade (sem o verde) e o que sai ou muda de lugar
+# some do lugar antigo; o servidor e a cidade de verdade só mudam no Salvar
 func _sombras_planta() -> void:
 	if _plano_no != null:
 		_plano_no.queue_free()
 		_plano_no = null
+	var vm = m.get("vilas_mundo")
 	if plano_cid.is_empty():
+		if vm != null:
+			vm.esconder_planta([])
 		return
 	_plano_no = Node3D.new()
 	_plano_no.name = "PlantaCidade"
 	add_child(_plano_no)
 	var Ci := _cidade_minha()
 	var prs: Array = Ci.get("pr", [])
+	# 2D: os prédios que saem ou mudam de lugar somem do lugar antigo; os que não são de entrar ficam com a caixa
+	var tapa := {}
+	if vm != null:
+		var pts: Array = []
+		for o in plano_cid:
+			if str(o.acao) in ["cidadeTirar", "cidadeMover"] and int(o.get("i", -1)) < prs.size():
+				pts.append(Vector2(float(prs[int(o.i)][1]), float(prs[int(o.i)][2])))
+		for p in vm.esconder_planta(pts):
+			tapa[p] = true
 	for o in plano_cid:
 		var a := str(o.acao)
 		if a == "cidadePor" or a == "cidadeMover":
@@ -5274,9 +5291,10 @@ func _sombras_planta() -> void:
 			g.rotation.y = int(o.get("r", 0)) * PI / 2.0
 			for mi in g.find_children("*", "MeshInstance3D", true, false):
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				mi.material_override = _mat_ok
 		if (a == "cidadeTirar" or a == "cidadeMover") and int(o.get("i", -1)) < prs.size():
 			var p: Array = prs[int(o.i)]
+			if not tapa.has(Vector2(float(p[1]), float(p[2]))):
+				continue # já sumiu do lugar antigo
 			var R := _ret_cidade(str(p[0]), float(p[1]), float(p[2]), int(p[3]))
 			var cx := R.get_center()
 			var cx_y := _chao_cidade(cx.x, cx.y)
