@@ -7844,6 +7844,10 @@
    "perto": 10
   },
   "inclina": 1.5,
+  "itemDe": {
+   "madeira": "lenha",
+   "pedra": "pedra"
+  },
   "governador": {
    "velhas": [
     "torre_cla",

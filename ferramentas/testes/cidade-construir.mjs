@@ -38,9 +38,22 @@ ok(s.basesDesenho[B.k].pecas.some((p) => p.m === CIDADE.predios.casa.m && Math.a
 Cd.arm.madeira = 1; msg = '';
 let lugar2 = null;
 for (let d = 10; d <= raioCidade(B) && !lugar2; d++) for (let a = 0; a < 32 && !lugar2; a++) { const lx = Math.round(Math.cos(a / 32 * 6.283) * d), lz = Math.round(Math.sin(a / 32 * 6.283) * d); if (!motivoPredio(B, 'casa', lx, lz)) lugar2 = [lx, lz]; }
-ok(!s.porPredio(B, { t: 'casa', x: B.x + lugar2[0], z: B.z + lugar2[1], r: 0 }, av) && /falta/.test(msg), `sem material: ${msg}`);
-// derrubar devolve metade
+// sem material (André 2026-12-18): a obra vai para o chão do mesmo jeito; o armazém paga o que tem, o resto se entrega
+ok(s.porPredio(B, { t: 'casa', x: B.x + lugar2[0], z: B.z + lugar2[1], r: 0 }, av) && /Falta 19 lenha/.test(msg), `sem material: a obra vai pro chão (${msg})`);
+const ob = Cd.pr[1];
+ok(ob && ob.f?.madeira === 19 && Cd.arm.madeira === 0, 'o armazém pagou 1, falta 19 madeira');
+ok(s.cidadeDesenho(B).pr[1][6]?.madeira === 19 && s.cidadeInfo(B).pr[1].f?.madeira === 19, 'o app recebe o que falta');
+s.passoCidades(t0 + 5 * H);
+ok(ob.obra === CIDADE.predios.casa.obraH, 'sem material a obra não anda');
+const jog = { conta: 'ninguem', prog: { mochila: [{ k: 'lenha', n: 7 }] } }; s.avisarProg = () => {};
+ok(s.entregarObra(jog, B, 1, av) && ob.f?.madeira === 12 && !jog.prog.mochila[0], `entregou 7 lenha da mochila (${msg})`);
+ok(!s.entregarObra(jog, B, 1, av) && /Falta 12 lenha/.test(msg), `sem nada na mochila: diz o que falta (${msg})`);
+Cd.arm.madeira = 30; s.passoCidades(t0 + 6 * H);
+ok(!ob.f && ob.obra === CIDADE.predios.casa.obraH - 1, 'madeira chegou no armazém: completa a obra e ela anda');
+// derrubar a obra que nem terminou devolve tudo o que foi pago; a casa pronta devolve metade
 Cd.arm.madeira = 0; Cd.arm.pedra = 0;
+ok(s.tirarPredio(B, 1, av) && Cd.arm.madeira === CIDADE.predios.casa.custo.madeira, 'derrubar a obra devolve o que foi pago');
+Cd.arm.madeira = 0;
 ok(s.tirarPredio(B, 0, av) && Cd.arm.madeira === CIDADE.predios.casa.custo.madeira / 2 && (Cd.arm.pedra || 0) === (CIDADE.predios.casa.custo.pedra || 0) / 2 && !Cd.pr.length, 'derrubar devolve metade');
 // casa de pedra (André 2026-12-18): o mesmo abrigo, mais pedra; desenha a casa de pedra
 Cd.arm.madeira = 50; Cd.arm.pedra = 50; msg = '';

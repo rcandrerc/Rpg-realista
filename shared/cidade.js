@@ -40,7 +40,7 @@ export function lerCidade(c) {
   const pr = [];
   for (const o of Array.isArray(c.pr) ? c.pr.slice(0, CIDADE.predioMax) : []) {
     if (!o || !CIDADE.predios[o.t] || !Number.isFinite(+o.lx) || !Number.isFinite(+o.lz)) continue;
-    pr.push({ t: o.t, lx: Math.round(num(o.lx, -80, 80)), lz: Math.round(num(o.lz, -80, 80)), r: (o.r | 0) & 3, ...(o.obra > 0 ? { obra: r2(num(o.obra, 0, 999)) } : {}), ...(o.v != null && +o.v < 100 ? { v: r2(num(o.v, 0, 100)) } : {}) });
+    pr.push({ t: o.t, lx: Math.round(num(o.lx, -80, 80)), lz: Math.round(num(o.lz, -80, 80)), r: (o.r | 0) & 3, ...(o.obra > 0 ? { obra: r2(num(o.obra, 0, 999)) } : {}), ...(o.v != null && +o.v < 100 ? { v: r2(num(o.v, 0, 100)) } : {}), ...(o.f && typeof o.f === 'object' ? faltaLida(o.f) : {}) });
   }
   // o chão pintado: [i, j, t] (quadrado de CIDADE.chao.grade m em volta do centro, t 1 terra / 2 pedrinha), sem repetir
   const chao = [], visto = new Set();
@@ -180,11 +180,29 @@ export function retPredio(x, z, p) {
   const w = M.lw || M.w || 2 * (M.r || 1), d = M.ld || M.d || 2 * (M.r || 1), vira = (p.r | 0) & 1, hw = (vira ? d : w) / 2, hd = (vira ? w : d) / 2;
   return { x0: x + p.lx - hw, z0: z + p.lz - hd, x1: x + p.lx + hw, z1: z + p.lz + hd };
 }
+// o material que ainda falta numa obra (p.f { madeira: n, pedra: n }); obra com falta não anda (André 2026-12-18)
+function faltaLida(f) {
+  const o = {};
+  for (const k of Object.keys(CIDADE.itemDe)) { const v = Math.ceil(num(f[k], 0, 1e4)); if (v > 0) o[k] = v; }
+  return Object.keys(o).length ? { f: o } : {};
+}
+export const faltaObra = (p) => !!(p?.f && Object.keys(p.f).length);
+// o armazém da cidade completa as obras que esperam material (a mais antiga primeiro)
+export function armazemNasObras(C) {
+  let mudou = false;
+  for (const p of C.pr || []) {
+    if (!faltaObra(p)) continue;
+    for (const k of Object.keys(p.f)) { const t = Math.min(p.f[k], Math.floor(C.arm[k] || 0)); if (t > 0) { C.arm[k] = r2(C.arm[k] - t); p.f[k] -= t; mudou = true; } if (!(p.f[k] > 0)) delete p.f[k]; }
+    if (!Object.keys(p.f).length) delete p.f;
+  }
+  return mudou;
+}
 // uma hora da cidade C (Era era, zona zona); devolve true se mudou o número de moradores
 export function horaCidade(C, era, zona) {
   const A = CIDADE.alegria, teto = CIDADE.eras[era].teto, Ef = efeitosPredios(C), cap = CIDADE.armazem * era * (1 + Ef.armazem), mor = C.mor;
   // a obra da vez anda uma hora (os moradores constroem; precisa de gente)
-  if (mor >= 3) { const o = (C.pr || []).find((p) => p.obra > 0); if (o) { o.obra = r2(o.obra - 1); if (o.obra <= 0) { delete o.obra; C.pronto = 1; } } }
+  if (armazemNasObras(C)) C.pronto = 1;
+  if (mor >= 3) { const o = (C.pr || []).find((p) => p.obra > 0 && !faltaObra(p)); if (o) { o.obra = r2(o.obra - 1); if (o.obra <= 0) { delete o.obra; C.pronto = 1; } } }
   if (desgasteHora(C, era)) C.pronto = 1; // o prédio ficou velho, virou ruína ou foi consertado: o desenho da base muda
   const comidaTotal = () => CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0);
   // --- trabalho: o Intendente põe gente na comida e na lenha até ter folgaDias guardados; o resto segue a especialização
@@ -524,12 +542,14 @@ export const Cidade = {
     const lx = Math.round(+m.x - B.x), lz = Math.round(+m.z - B.z), r = (m.r | 0) & 3;
     if (!Number.isFinite(lx) || !Number.isFinite(lz)) return false;
     const motivo = motivoPredio(B, m.t, lx, lz, r) || this.predioNasPecas(B, retPredio(B.x, B.z, { t: m.t, lx, lz, r })); if (motivo) { aviso(motivo); return false; }
-    const falta = Object.entries(T.custo).filter(([k, n]) => (C.arm[k] || 0) < n);
-    if (falta.length) { aviso(`${T.nome} custa ${custoTxt(T.custo)} do armazém (falta ${falta.map(([k, n]) => `${Math.ceil(n - (C.arm[k] || 0))} ${k}`).join(', ')})`); return false; }
-    for (const [k, n] of Object.entries(T.custo)) C.arm[k] = r2(C.arm[k] - n);
-    C.pr.push({ t: m.t, lx, lz, r, obra: T.obraH });
+    // sem material a obra vai para o chão do mesmo jeito (André 2026-12-18): o armazém paga o que tem e o resto o
+    // jogador entrega da mochila ou do Baú do Clã (acao 'cidadeEntregar'); a obra só anda com tudo entregue
+    const p = { t: m.t, lx, lz, r, obra: T.obraH, f: { ...T.custo } };
+    C.pr.push(p);
+    armazemNasObras(C);
+    if (this.cidadeEntregarDe && m.j) this.cidadeEntregarDe(m.j, B, p);
     this.avisarBases?.();
-    aviso(`${T.nome}: os moradores começam a obra (${T.obraH} h)`);
+    aviso(faltaObra(p) ? `${T.nome}: obra marcada. Falta ${this.faltaTxt(p)}: traga na mochila ou ponha no Baú do Clã e toque em Entregar` : `${T.nome}: os moradores começam a obra (${T.obraH} h)`);
     return true;
   },
   // derrubar o prédio i (acao 'cidadeTirar' { i }): devolve metade do custo ao armazém
@@ -537,7 +557,7 @@ export const Cidade = {
     const C = this.cidadeDe(B), p = C?.pr?.[i | 0], T = p && CIDADE.predios[p.t]; if (!T) return false;
     C.pr.splice(i | 0, 1);
     const cap = CIDADE.armazem * eraCidade(B) * (1 + efeitosPredios(C).armazem);
-    for (const [k, n] of Object.entries(T.custo)) C.arm[k] = r2(Math.min(cap, (C.arm[k] || 0) + n * CIDADE.devolve));
+    for (const [k, n] of Object.entries(T.custo)) { const pago = n - (p.f?.[k] || 0); if (pago > 0) C.arm[k] = r2(Math.min(cap, (C.arm[k] || 0) + (p.obra > 0 ? pago : pago * CIDADE.devolve))); } // obra que nem começou devolve tudo o que foi pago
     if (!p.obra && T.abriga && C.mor > efeitosPredios(C).abrigo) C.mor = Math.max(efeitosPredios(C).abrigo, 0); // quem morava ali vai embora
     this.avisarBases?.();
     aviso(`${T.nome} derrubado: metade do material voltou ao armazém`);
@@ -554,6 +574,33 @@ export const Cidade = {
     delete p.v;
     this.avisarBases?.();
     aviso(`Conserto pronto: ${T.nome} (${custoTxt(custo)})`);
+    return true;
+  },
+  // o que falta numa obra, em texto ("12 lenha e 30 pedra")
+  faltaTxt(p) { return Object.entries(p.f || {}).map(([k, n]) => `${n} ${ITENS[CIDADE.itemDe[k]]?.nome?.toLowerCase() || k}`).join(' e '); },
+  // entrega da mochila, depois do Baú do Clã do jogador j, na obra p; devolve quanto entrou
+  cidadeEntregarDe(j, B, p) {
+    if (!faltaObra(p)) return 0;
+    const bau = this.bauDoCla?.({ conta: j.conta }), fontes = [j.prog?.mochila, bau?.itens];
+    let n = 0;
+    for (const k of Object.keys(p.f)) {
+      const it = CIDADE.itemDe[k];
+      for (const L of fontes) { if (!(p.f[k] > 0)) break; if (!Array.isArray(L)) continue; const t = Math.min(p.f[k], contar(L, it)); if (t > 0) { tirar(L, it, t); p.f[k] -= t; n += t; } }
+      if (!(p.f[k] > 0)) delete p.f[k];
+    }
+    if (!Object.keys(p.f).length) delete p.f;
+    if (n) { if (bau?.L) this.lotesMudados?.add(bau.L.def.id); j.progSujo = true; this.avisarProg?.(j); }
+    return n;
+  },
+  // acao 'cidadeEntregar' { i }: o líder entrega o material da obra i
+  entregarObra(j, B, i, aviso = () => {}) {
+    const C = this.cidadeDe(B), p = C?.pr?.[i | 0], T = p && CIDADE.predios[p.t]; if (!T) return false;
+    if (!faltaObra(p)) { aviso(p.obra > 0 ? `${T.nome}: material todo entregue, os moradores estão construindo` : `${T.nome} já está pronto`); return false; }
+    armazemNasObras(C);
+    const n = faltaObra(p) ? this.cidadeEntregarDe(j, B, p) : 1;
+    if (!n) { aviso(`Falta ${this.faltaTxt(p)}: traga na mochila ou ponha no Baú do Clã`); return false; }
+    this.avisarBases?.();
+    aviso(faltaObra(p) ? `Entregue. ${T.nome}: falta ${this.faltaTxt(p)}` : `Tudo entregue! Os moradores começam ${T.nome.toLowerCase()} (${T.obraH} h)`);
     return true;
   },
   // pintar o chão (acao 'cidadeChao' { t, c: [[i, j], ...] }): t 1 terra, 2 pedrinha, 0 apaga. De graça, só dentro da terra da cidade
@@ -653,7 +700,7 @@ export const Cidade = {
   // a cidade no evento 'bases' (o app desenha e confere a sombra verde/vermelha da construção livre com isto)
   cidadeDesenho(B) {
     const C = this.cidadeDe(B); if (!C) return null;
-    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: C.pr.map((p) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p))]), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}), pc: Object.fromEntries(CIDADE.recursos.map((r) => [r, precoCargaCidade(C, r)])), es: Object.fromEntries(CIDADE.recursos.map((r) => [r, Math.floor(estoqueCidade(C, r))])) };
+    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: C.pr.map((p) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p)), ...(faltaObra(p) ? [{ ...p.f }] : [])]), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}), pc: Object.fromEntries(CIDADE.recursos.map((r) => [r, precoCargaCidade(C, r)])), es: Object.fromEntries(CIDADE.recursos.map((r) => [r, Math.floor(estoqueCidade(C, r))])) };
   },
   // o que o app recebe da cidade (na baseInfoDe)
   cidadeInfo(B) {
@@ -661,7 +708,7 @@ export const Cidade = {
     const C = this.cidadeDe(B), era = eraCidade(B), zona = zonaCidade(B.x, B.z);
     return { era, nome: CIDADE.eras[era].nome, mor: C.mor, teto: CIDADE.eras[era].teto, ale: Math.round(C.ale), arm: { ...C.arm }, esp: { ...C.esp },
       pontos: pontosEra(era) - Object.values(C.esp).reduce((s, n) => s + n, 0), zona, raio: raioCidade(B), abrigo: efeitosPredios(C).abrigo,
-      pr: C.pr.map((p) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, al: alertaCidade(C, eraCidade(B)), cons: conselheirosCidade(eraCidade(B)), falta: this.faltaEraCidade(B) || '',
+      pr: C.pr.map((p) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)), ...(faltaObra(p) ? { f: { ...p.f } } : {}) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, al: alertaCidade(C, eraCidade(B)), cons: conselheirosCidade(eraCidade(B)), falta: this.faltaEraCidade(B) || '',
       // o painel da cidade (André 2026-12-18 "aparecesse o consumo de comida, a população, tudo"): quanto o povo gasta por dia e quanto cabe no armazém
       comeDia: r2(C.mor * CIDADE.comida), lenhaDia: r2(C.mor * CIDADE.lenha), cap: Math.round(CIDADE.armazem * era * (1 + efeitosPredios(C).armazem)) };
   },
