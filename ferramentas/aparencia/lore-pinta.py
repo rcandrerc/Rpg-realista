@@ -107,7 +107,13 @@ def moletom_cinza():
     # cinza claro virava branco na luz do jogo: cinza mescla mais escuro
     cor('moletom_cinza', 't0.png', (120, 122, 128), 1.3)
 
-RECEITAS = {f.__name__: f for f in [patrulheiro_verde, cacador, moletom_azul, camiseta_sol, moletom_rosa, sobretudo_caramelo, corsaria, andarilha, camisa_azul, moletom_cinza]}
+def lutadora_negra():
+    # a lutadora com as cores trocadas (André 2026-12-19, kimono "foda" de lutadora): jaqueta preta com o bordado
+    # aparecendo e punhos vermelhos
+    cor('lutadora_negra', 't2.png', (44, 40, 46), 1.8, h=(.9, .08), s=(.3, 1))
+    cor('lutadora_negra', 't3.png', (150, 22, 32), 1.4, v=(0, .5))
+
+RECEITAS = {f.__name__: f for f in [patrulheiro_verde, cacador, moletom_azul, camiseta_sol, moletom_rosa, sobretudo_caramelo, corsaria, andarilha, camisa_azul, moletom_cinza, lutadora_negra]}
 
 if __name__ == '__main__':
     for id in (sys.argv[1:] or RECEITAS):
