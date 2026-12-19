@@ -4909,11 +4909,13 @@ export const CIDADE = {
       // cara de praça (André 2026-12-19: "pensei que ia ter uma praça meio que pré-pronta", via só a fonte): lampiões nos quatro
       // cantos e chão de pedrinha em volta (raio chao m, pintado no CIDADE.chao quando a praça vai para o chão)
       enfeites: [['lampiao', 3.4, 3.4, 0], ['lampiao', -3.4, 3.4, 0], ['lampiao', 3.4, -3.4, 0], ['lampiao', -3.4, -3.4, 0]], chao: 5.5 },
-    // de entrar (cidade viva parte 4, André 2026-12-18 "a taverna com um NPC que a cidade abastece"): a casa grande de pedra
-    // com as mesas, o balcão e o taverneiro lá dentro (dentro.moveis/taverneiro no espaço da casa, frente +z); era a pousada de Aurora
-    taverna: { nome: 'Taverna', m: 'cid_casa_grande_pedra', alegria: 8, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90,
+    // de entrar (cidade viva parte 4, André 2026-12-18 "a taverna com um NPC que a cidade abastece"): as mesas, o balcão e o
+    // taverneiro lá dentro (dentro.moveis/taverneiro no espaço da casa, frente +z). O prédio era a casa grande de pedra; André
+    // 2026-12-19 ("o prédio da taverna é igual a uma casa grande, tinha que ser diferente"): o sobrado da taverna, cid_taverna
+    // (ferramentas/vilas/pecas.mjs: térreo de pedra, andar de enxaimel com sacada, chaminé, tabuleta com a caneca)
+    taverna: { nome: 'Taverna', m: 'cid_taverna', alegria: 8, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90,
       // (André 2026-12-19: o balcão com as bebidas e o taverneiro atrás dele: o resto vem de INTERIORES.dentro_taverna, abaixo)
-      dentro: { moveis: [['mesa', -1.6, 0.7, Math.PI / 2], ['mesa', 1.6, 0.7, Math.PI / 2]], taverneiro: [0, -3.05], fora: [['lampiao', 1.6, 4.6, 0], ['barril', -2.6, 4.4, 0]] } },
+      dentro: { moveis: [['mesa', -1.55, 1.3, Math.PI / 2], ['mesa', 1.55, 1.3, Math.PI / 2]], taverneiro: [0, -3.05], fora: [['lampiao', 1.9, 4.7, 0], ['barril', -2.5, 4.5, 0], ['barril', -2.0, 4.8, 0.7]] } },
     capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
     // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
@@ -4976,6 +4978,8 @@ export const CIDADE = {
     cid_casa_grande_madeira: { corte: 3.2, porta: [-0.55, 0.55], z: 2.95, folhas: [[-0.55, 1]], piso: 0.25, meio: [2.85, 2.85] },
     cid_casa_pedra: { corte: 2.5, porta: [0.15, 1.25], z: 2.95, folhas: [[0.15, 1]], piso: 0.2, meio: [1.85, 2.85] },
     cid_casa_grande_pedra: { corte: 3.2, porta: [-0.65, 0.65], z: 3.95, folhas: [[-0.65, 1], [0.65, -1]], piso: 0.2, meio: [2.85, 3.85] },
+    // a Taverna (sobrado de 6 x 8 m do kit, sem folha na porta): o térreo vai até o assoalho do andar de cima (3 m)
+    cid_taverna: { corte: 3.0, porta: [-0.6, 0.6], z: 4, folhas: [], piso: 0.2, meio: [2.75, 3.75] },
     // as oficinas e o celeiro (André 2026-12-19 "e as outras áreas, estão entráveis?"): a casa do modelo não fica no meio dele
     // (a varanda, o monte de lenha, o tripé e o varal de peixe ficam do lado): caixa = [x, z, meia largura, meio fundo] das
     // paredes; sol = o que fica fora e continua sólido [x, z, meia largura, meio fundo, alto]; alto = a altura do vão da
@@ -5040,6 +5044,8 @@ for (const t of ['casa', 'casa_grande', 'casa_pedra', 'casa_grande_pedra']) {
   const T = CIDADE.predios.taverna, D = CIDADE.dentro[T.m], M = MODELOS_VILA[T.m];
   INTERIORES.dentro_taverna = interiorTaverna(M.w, M.d, +(D.corte - D.piso).toFixed(2));
   T.dentro.moveis.push(['dentro_taverna', 0, 0, 0]);
+  T.dentro.taverneiro = INTERIORES.dentro_taverna.taverneiro;
+  T.dentro.anda = INTERIORES.dentro_taverna.anda; // os pontos em que o taverneiro trabalha atrás do balcão [x, z, giro]
 }
 
 // ---------- Clã e recrutas (André 2026-11-22: "o jogo vai mudar") ----------
