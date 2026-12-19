@@ -199,7 +199,7 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, baixo, nv, N, h }) {
   let forja = null;
   if (nv >= 4 && !B.forjaFora) {
     const [fl, fz] = Array.isArray(B.forjaP) ? B.forjaP : G.forja, c = casa('forja', fl, fz, 0, 1.4);
-    forja = { x: r2(c.x - 1.6), z: r2(c.z + 0.3), fx: c.x, fz: r2(c.z - 1.4), bx: r2(c.x + 1.2), bz: r2(c.z + 0.5) };
+    forja = { x: r2(c.x - 1.6), z: r2(c.z + 0.3), fx: c.x, fz: r2(c.z - 1.4), bx: r2(c.x + 1.2), bz: r2(c.z + 0.5), ...(B.fogoForja > Date.now() ? { fogo: B.fogoForja } : {}) };
     caixa(forja.x, forja.z, 0, 0.45, 0.3, chao(forja.x, forja.z) + 0.8);
     caixa(forja.fx, forja.fz, 0, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6);
     caixa(forja.bx, forja.bz, 0, 1.0, 0.5, chao(forja.bx, forja.bz) + 0.89);
@@ -244,7 +244,7 @@ function predios(B, casa, enfeite, entrar) {
     const M = MODELOS_VILA[T.m]; if (!M) continue;
     if (M.w) casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2); else enfeite(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2);
     const R = (p.r | 0) * Math.PI / 2;
-    for (const [mm, qx, qz, qry] of T.bancos || []) { const [x, z] = naPeca({ x: p.lx, z: p.lz, ry: R }, qx, qz); enfeite(mm, x, z, R + qry); } // os bancos da praça
+    for (const [mm, qx, qz, qry] of [...(T.bancos || []), ...(T.enfeites || [])]) { const [x, z] = naPeca({ x: p.lx, z: p.lz, ry: R }, qx, qz); enfeite(mm, x, z, R + qry); } // os bancos e os lampiões da praça
   }
 }
 // o retângulo da Casa do Governador (CIDADE.semBase): onde a cidade não constrói
@@ -323,7 +323,7 @@ export function montarBase(B) {
     const [fl, fz] = forjaPos(B, h);
     const c = casa('forja', fl, fz, 0, 1.4); // o telheiro aumentado: cabe tudo dentro
     // a bigorna e a bancada ficam DENTRO do telheiro (André 2026-12-01: "como se fosse uma área de trabalho"), junto da fornalha
-    forja = { x: r2(c.x - 1.6), z: r2(c.z + 0.3), fx: c.x, fz: r2(c.z - 1.4), bx: r2(c.x + 1.2), bz: r2(c.z + 0.5) };
+    forja = { x: r2(c.x - 1.6), z: r2(c.z + 0.3), fx: c.x, fz: r2(c.z - 1.4), bx: r2(c.x + 1.2), bz: r2(c.z + 0.5), ...(B.fogoForja > Date.now() ? { fogo: B.fogoForja } : {}) };
     caixa(forja.x, forja.z, 0, 0.45, 0.3, chao(forja.x, forja.z) + 0.8);
     caixa(forja.fx, forja.fz, 0, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6); // a fornalha também é sólida (André 2026-11-23: "a fornalha não")
     caixa(forja.bx, forja.bz, 0, 1.0, 0.5, chao(forja.bx, forja.bz) + 0.89); // a bancada de trabalho da forja

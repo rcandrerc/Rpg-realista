@@ -56,7 +56,7 @@ var vilas: Array # FASE 3: mundo.vilasTerreno (Terras da Estrada, Porto de Vael 
 
 # modo construção
 var ativo := false
-var aba := "casa" # "casa", "moveis", "cla" ou "fazenda" (as três primeiras são de construir)
+var aba := "casa" # "casa", "moveis", "cidade", "ruas" ou "fazenda" (a aba Clã saiu: André 2026-12-19)
 var sel := "fundacao" # peça (CONSTRUCOES), "desmontar" ou ação da fazenda ("arar", "plantar", "regar", "colher", "tirar")
 var semente := "rabanete"
 var arvore := "" # muda de árvore escolhida na barra da Fazenda (André 2026-11-16: "padronizar")
@@ -4848,14 +4848,52 @@ func _chao_cidade(x: float, z: float) -> float:
 # mover prédio pronto (André 2026-12-18 "remodelar a cidade"): 1º toque pega o prédio, depois a sombra dele vai com a
 # mira e o Colocar manda para o lugar novo (o servidor cobra CIDADE.mover: uma parte do material, parado umas horas)
 var _movendo := -1
+const MOVENDO_FORJA := -2 # _movendo: a forja do clã (não é prédio da cidade)
+
+# a forja do clã com a mira (Mover, depois de Pegar): a caixa de 7 x 7 m verde ou vermelha (shared/cidade.js motivoForjaCidade)
+func _mira_mover_forja(B: Dictionary, Ci: Dictionary, p: Vector3) -> void:
+	_mostrar_fantasma("")
+	var x := roundf(p.x * 2.0) / 2.0
+	var z := roundf(p.z * 2.0) / 2.0
+	var R := Rect2(x - 3.5, z - 3.5, 7.0, 7.0)
+	var mot := ""
+	var c := Vector2(float(B.x), float(B.z))
+	for q in [R.position, R.position + Vector2(R.size.x, 0), R.position + Vector2(0, R.size.y), R.end]:
+		if q.distance_to(c) > float(Ci.get("raio", 0)):
+			mot = "Fora da terra da cidade (%d m do centro)" % int(Ci.get("raio", 0))
+	var rs := _rets_sem_cidade(B)
+	if mot == "" and not rs.is_empty() and R.intersects(rs[0]):
+		mot = "Em cima da Casa do Governador"
+	if mot == "":
+		for o in Ci.get("pr", []):
+			if R.intersects(_ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(1.0)):
+				mot = "Em cima de um prédio da cidade"
+				break
+	if mot == "" and _area_cidade():
+		for pc in lotes[meu].pecas:
+			if D.construcoes.has(pc.k) and _cruza(R, ret_peca(pc.k, pc.x, pc.z, pc.r)):
+				mot = "Em cima da sua casa ou dos seus móveis"
+				break
+	b_ok.text = Idioma.frase("Mover aqui")
+	alvo = {"ok": mot == "", "motivo": mot if mot != "" else "Mudar a Forja do Clã para cá (de graça)", "tipo": "cla", "dados": {"acao": "cidadeForja", "x": x, "z": z}}
+	_destaque_em(Vector3(x, _chao_cidade(x, z), z), Vector3(7.2, 3.5, 7.2), Color(0.43, 1.0, 0.54, 0.35) if mot == "" else Color(1, 0.35, 0.29, 0.35))
+
 func _mira_mover(B: Dictionary, Ci: Dictionary, p: Vector3) -> void:
 	var prs: Array = Ci.get("pr", [])
 	if _movendo >= prs.size():
 		_movendo = -1
+	if _movendo == MOVENDO_FORJA:
+		_mira_mover_forja(B, Ci, p)
+		return
 	if _movendo < 0:
 		_mostrar_fantasma("")
 		var ap := _predio_na_mira(Ci, p)
 		b_ok.text = Idioma.frase("Pegar")
+		var rf := _rets_sem_cidade(B)
+		if ap < 0 and rf.size() > 1 and rf[1].grow(0.3).has_point(Vector2(p.x, p.z)): # a forja do clã também muda de lugar (André 2026-12-19)
+			alvo = {"ok": true, "motivo": Idioma.t("Pegar %s para mudar de lugar") % Idioma.frase("Forja do Clã"), "pegar": MOVENDO_FORJA}
+			_destaque_em(Vector3(rf[1].get_center().x, _chao_cidade(rf[1].get_center().x, rf[1].get_center().y), rf[1].get_center().y), Vector3(rf[1].size.x + 0.2, 3.5, rf[1].size.y + 0.2), Color(0.43, 1.0, 0.54, 0.35))
+			return
 		if ap < 0:
 			alvo = {"ok": false, "motivo": "Mire num prédio pronto e toque em Pegar para mudar de lugar"}
 			_destaque_em(null)
@@ -5245,8 +5283,9 @@ var _do_toque := false
 func colocar() -> void:
 	if alvo.get("ok", false) and alvo.has("pegar"): # mover prédio: pegou; agora a sombra dele vai com a mira
 		_movendo = int(alvo.pegar)
-		var op: Array = _cidade_minha().get("pr", [])[_movendo]
-		giro = int(op[3])
+		if _movendo >= 0:
+			var op: Array = _cidade_minha().get("pr", [])[_movendo]
+			giro = int(op[3])
 		_atualizar_mira()
 		return
 	if not alvo.get("ok", false):
@@ -5264,7 +5303,7 @@ func colocar() -> void:
 	if m.montaria != null: # montado no lobo: desce sozinho e faz (André 2026-11-13; o servidor também desce)
 		m.montar_lobo(false)
 	m.rede(str(alvo.tipo), alvo.dados)
-	if str(alvo.dados.get("acao", "")) == "cidadeMover":
+	if str(alvo.dados.get("acao", "")) in ["cidadeMover", "cidadeForja"]:
 		_movendo = -1
 
 func girar() -> void:
@@ -5806,8 +5845,8 @@ func _montar_tela() -> void:
 	linha_abas = HBoxContainer.new()
 	linha_abas.add_theme_constant_override("separation", 6)
 	col.add_child(linha_abas)
-	for k in ["casa", "moveis", "cla", "cidade", "ruas", "fazenda"]:
-		var b := _botao({"casa": "Casa", "moveis": "Móveis", "cla": "Clã", "cidade": "Cidade", "ruas": "Ruas", "fazenda": "Fazenda"}[k], func(): trocar_aba(k), k == aba, 19)
+	for k in ["casa", "moveis", "cidade", "ruas", "fazenda"]: # sem a aba Clã (André 2026-12-19: "queria apagar essa barra clã"; a forja muda pelo Mover da aba Cidade)
+		var b := _botao({"casa": "Casa", "moveis": "Móveis", "cidade": "Cidade", "ruas": "Ruas", "fazenda": "Fazenda"}[k], func(): trocar_aba(k), k == aba, 19)
 		b.custom_minimum_size = Vector2(100, 42)
 		_botoes_abas[k] = b
 		linha_abas.add_child(b)
@@ -7225,7 +7264,7 @@ func trocar_aba(k: String) -> void:
 	aba = k
 	if ativo:
 		_mostrar_borda(true) # Cidade/Ruas: a terra da cidade; as outras: o terreno
-	sel = {"casa": "fundacao", "moveis": "bancada", "cla": "galpao", "cidade": "cid:casa", "ruas": "chao:1"}.get(k, "arar")
+	sel = {"casa": "fundacao", "moveis": "bancada", "cidade": "cid:casa", "ruas": "chao:1"}.get(k, "arar")
 	if k != "casa":
 		andar = "terreo" # móveis e fazenda são do chão
 	elif andar == "telhado":

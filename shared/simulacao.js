@@ -612,6 +612,7 @@ export class Simulacao {
     if (testador) this.devolverFornalha(j); // bug da fornalha (André 2026-11-30): barras, lenha e carvão perdidos
     if (testador) this.presentePasses(j); // 50 passes de cada dungeon para testar (André 2026-12-14)
     if (testador) this.restaurarBase?.(j); // castelo e forja de volta no lugar (RESTAURAR_BASE, André 2026-12-01)
+    this.pecasVelhasCidade?.(j); // torre, cerca, arco, salão e forja a mais viram material (a aba Clã saiu, André 2026-12-19)
     if (testador && PRESENTE_TESTE.rastreio && j.prog.rgDado !== 1 && guardar(j.prog.mochila, { k: 'rastreio', n: GUERRA.radar.presente })) { j.prog.rgDado = 1; j.progSujo = true; } // Pó de rastreio de presente para testar (André 2026-11-22)
     if (robo) j.robo = true; // robô de testes (ferramentas/robo): não negocia, não compra terreno, não puxa o nível dos NPCs
     this.arrumarNoCais?.(j); // cais em pente (André 2026-12-16): carrinho fora do píer, navio numa vaga livre
@@ -4575,6 +4576,16 @@ export class Simulacao {
     if (!this.mexerForno(j, F, FORNALHA, false, m, BC)) return;
     this.evento({ t: 'forno', para: j.id, p: E.id, tipo: 'fornalha', abrir: m.acao === 'abrir', ...this.dadosForno(F, FORNALHA), ...this.matFornoInfo(j, FORNALHA, false, BC) });
     if (m.acao !== 'abrir') { this.aplicarStatus(j); this.avisarProg(j); }
+    if (E.id === 'base_fornalha') this.fogoForjaBase(j, F); // o fogo da forja do clã acende só trabalhando (André 2026-12-19)
+  }
+  // o fogo da fornalha da forja do clã (André 2026-12-19: "o fogo só acende quando ela estiver em trabalho", como a fornalha do
+  // terreno): cada um tem a sua carga, então o fogo fica aceso até a carga que mais demora acabar (B.fogoForja, ms do servidor)
+  fogoForjaBase(j, F) {
+    const B = this.baseDe?.(j), D = B && this.basesDesenho?.[B.k]; if (!D?.forja) return;
+    const agora = Date.now(), t = fornoLigadoAte(F, agora, FORNALHA) || 0, ate = Math.max(t, B.fogoForja > agora ? B.fogoForja : 0);
+    if ((D.forja.fogo || 0) === ate) return;
+    if (ate > 0) { B.fogoForja = ate; D.forja.fogo = ate; } else { delete B.fogoForja; delete D.forja.fogo; }
+    this.avisarBases?.();
   }
   // pôr ou tirar da fornalha ou do fogão F (o do terreno ou o público); false = não mexeu (o aviso já foi)
   mexerForno(j, F, C, fogao, m, B = null) { // B: o Baú do Clã quando a mesa é do clã (André 2026-11-29): vale como mochila para pôr material e ingredientes
