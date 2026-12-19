@@ -4929,6 +4929,10 @@ export const CIDADE = {
     taverna: { nome: 'Taverna', m: 'cid_casa_grande_pedra', alegria: 8, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90,
       dentro: { moveis: [['mesa', -1.6, 0.7, Math.PI / 2], ['mesa', 1.6, 0.7, Math.PI / 2], ['barris', -2.0, -3.2, 0], ['caixotes', 1.3, -3.2, 0], ['barril', 2.4, -1.9, 0], ['barril', -2.4, -1.9, 0]], taverneiro: [0, -2.9], fora: [['lampiao', 1.6, 4.6, 0], ['barril', -2.6, 4.4, 0]] } },
     capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
+    // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
+    // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
+    // destino de teleporte para toda a raça (Simulacao.irTotem: o preço dos totens pela distância, para o cofre do dono); o app desenha a pedra com o obelisco (totem.gd), o servidor só o sólido
+    totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5, dias: 150 },
   },
   // desgaste (proposta aprovada 17/12: "cada prédio dura de 45 a 150 dias sem reparo, fica com cara de velho abaixo de
   // 50% e vira ruína em 0%"): dias = quanto o prédio pronto dura sem conserto (madeira menos, pedra mais). Abaixo de

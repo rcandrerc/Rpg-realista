@@ -13,10 +13,16 @@ const TEX_PEDRA := "res://cenario3d/pilar_T_RockTrim_BaseColor.jpg"
 const ALCANCE := 220.0
 const LUZ_PERTO := 40.0
 const COR := Color(0.35, 0.85, 1.0)
+const COR_CIDADE := Color(1.0, 0.78, 0.35) # o Totem da cidade (CIDADE.predios.totem): runas douradas
 
 var m # main.gd
 var T := {"toque": 8.0, "usar": 4.0, "canal": 5.0, "ouroPorMetro": 0.8, "taxaMin": 50.0, "seguro": 15.0, "regen": 2.0, "raio": 1.75, "lista": []}
 var totens: Array = [] # {t, no, cristal, luz, mats, npc, cristal_y}
+# os Totens das cidades (André 2026-12-19, CIDADE.predios.totem pronto; vêm no evento "bases" pelo base_cla.gd): id "c:" + chave
+# da base, cidade true, amiga = da minha raça (só esses entram em T.lista, os destinos da janela e do mapa), minha = do meu clã
+var cidades: Array = []
+var _fixos: Array = [] # os totens do mundo (dados.js TOTENS.lista)
+var _cor := COR # a cor das runas do totem que _montar está fazendo
 var _feito := false
 var _t := 0.0
 
@@ -26,6 +32,8 @@ func _init(principal) -> void:
 	if d is Dictionary:
 		for k in d:
 			T[k] = d[k]
+	_fixos = (T.lista as Array).duplicate()
+	T.lista = _fixos.duplicate()
 
 func dados(id: String) -> Dictionary:
 	for t in T.lista:
@@ -34,8 +42,11 @@ func dados(id: String) -> Dictionary:
 	return {}
 
 # ouro para ir de `de` (o totem de saída, ou o herói) até o totem t: o mesmo de taxaTotem no servidor (André 2026-12-19:
-# o preço vai pela distância em linha reta, 0,8 de ouro por metro, de 5 em 5, mínimo taxaMin)
+# o preço vai pela distância em linha reta, 0,8 de ouro por metro, de 5 em 5, mínimo taxaMin). O Totem da cidade: o mesmo
+# preço, de graça para o próprio clã
 func taxa(t: Dictionary, de = null) -> int:
+	if t.get("cidade", false) and t.get("minha", false):
+		return 0
 	var o := Vector2.ZERO
 	if de is Dictionary and not de.is_empty():
 		o = Vector2(float(de.x), float(de.z))
@@ -51,11 +62,13 @@ func descobertos() -> Array:
 	return l if l is Array else []
 
 func descoberto(id: String) -> bool:
+	if id.begins_with("c:"): # o da cidade da minha raça: aberto sem precisar ir a pé
+		return not dados(id).is_empty()
 	return descobertos().has(id)
 
-# o totem a até r m do ponto (só x e z), ou {}
+# o totem do mundo a até r m do ponto (só x e z), ou {} (o da cidade não é área segura nem lugar de renascer)
 func perto(p: Vector3, r: float) -> Dictionary:
-	for t in T.lista:
+	for t in _fixos:
 		if Vector2(float(t.x) - p.x, float(t.z) - p.z).length() < r:
 			return t
 	return {}
@@ -81,7 +94,7 @@ func onde_renascer(padrao: Vector3, de: Vector3 = Vector3.INF) -> Vector3:
 	var t := {}
 	if de != Vector3.INF:
 		var melhor := INF
-		for o in T.lista:
+		for o in _fixos:
 			var d := Vector2(float(o.x) - de.x, float(o.z) - de.z).length()
 			if d < melhor:
 				melhor = d
@@ -96,9 +109,46 @@ func onde_renascer(padrao: Vector3, de: Vector3 = Vector3.INF) -> Vector3:
 func como_npcs() -> Array:
 	var l: Array = []
 	for o in totens:
-		if o.no.visible:
+		if o.no.visible and (not o.t.get("cidade", false) or o.t.get("amiga", false)): # o da outra raça não conversa
 			l.append(o.npc)
 	return l
+
+# ---------- os Totens das cidades ----------
+# o evento "bases" chegou (base_cla.gd do_servidor): os totens prontos e inteiros de todas as cidades (pr = [t, x, z, giro,
+# obra, vida, ...]); os da minha raça viram destinos
+func cidades_mudaram(bases: Array, meu: String, amigas: Array) -> void:
+	var nova: Array = []
+	for B in bases:
+		var ci = B.get("cid")
+		if not (ci is Dictionary) or ci.get("gov") is Dictionary:
+			continue
+		for pr in ci.get("pr", []):
+			if pr is Array and pr.size() >= 6 and str(pr[0]) == "totem" and float(pr[4]) <= 0.0 and float(pr[5]) > 0.0:
+				var k := str(B.k)
+				nova.append({"id": "c:" + k, "nome": "Cidade %s" % str(B.get("n", "")), "x": float(pr[1]), "z": float(pr[2]), "cidade": true,
+					"minha": k == meu, "amiga": k == meu or amigas.has(k), "faixa": "Totem da cidade"})
+				break
+	if nova == cidades:
+		return
+	cidades = nova
+	T.lista = _fixos.duplicate()
+	for c in cidades:
+		if c.amiga:
+			T.lista.append(c)
+	if _feito:
+		_montar_cidades()
+
+# refaz as pedras dos totens das cidades (as do mundo ficam)
+func _montar_cidades() -> void:
+	var ficam: Array = []
+	for o in totens:
+		if o.t.get("cidade", false):
+			o.no.queue_free()
+		else:
+			ficam.append(o)
+	totens = ficam
+	for c in cidades:
+		totens.append(_montar(c))
 
 # ---------- descobrir ----------
 # sem internet: passou perto. Online: o servidor descobre e manda o evento "totem" (online.gd) só para o brilho.
@@ -158,8 +208,10 @@ func _process_parte(dt: float) -> void:
 		return
 	if not _feito:
 		_feito = true
-		for t in T.lista:
+		for t in _fixos:
 			totens.append(_montar(t))
+		for c in cidades:
+			totens.append(_montar(c))
 	var hp: Vector3 = m.heroi.position
 	for o in totens:
 		if not o.no.visible:
@@ -187,7 +239,7 @@ func _process_parte(dt: float) -> void:
 			o.forca_base = f
 			if o.surto <= 0.0:
 				_forca(o, f)
-		if not m.on() and d < float(T.toque) and m.h.morto <= 0.0:
+		if not m.on() and d < float(T.toque) and m.h.morto <= 0.0 and not o.t.get("cidade", false):
 			_tocar(o.t)
 
 func _forca(o: Dictionary, f: float) -> void:
@@ -203,7 +255,7 @@ func _pedra(tex: Texture2D, chao: float, escala: Vector2, faixa: Vector2, runas:
 	mt.set_shader_parameter("escala_uv", escala)
 	mt.set_shader_parameter("faixa", faixa)
 	mt.set_shader_parameter("runas", 1.0 if runas else 0.0)
-	mt.set_shader_parameter("runa_cor", COR)
+	mt.set_shader_parameter("runa_cor", _cor)
 	return mt
 
 func _peca(pai: Node3D, malha: Mesh, mt: Material, y: float, sombra := true) -> MeshInstance3D:
@@ -224,22 +276,29 @@ func _cilindro(r0: float, r1: float, h: float, lados: int) -> CylinderMesh:
 	c.rings = 1
 	return c
 
+# o chão sob o totem: o da cidade fica em cima do próprio sólido (o servidor põe a caixa da pedra), então o chão sem as peças
+var _so_chao := false
+func _chao(x: float, z: float) -> float:
+	return m.terreno.altura_montanha(x, z) if _so_chao and m.terreno.has_method("altura_montanha") else m.terreno.altura(x, z)
+
 func _montar(t: Dictionary) -> Dictionary:
+	_so_chao = t.get("cidade", false)
+	_cor = COR_CIDADE if t.get("cidade", false) else COR
 	var x := float(t.x)
 	var z := float(t.z)
 	var R := float(T.raio)
-	var y0: float = m.terreno.altura(x, z)
+	var y0: float = _chao(x, z)
 	# o chão em volta: a plataforma vai do mais baixo (enterrada 0,4 m) até um palmo acima do mais alto
 	var lo := y0
 	var hi := y0
 	for i in 16:
 		var a := TAU * i / 16.0
 		for r in [R * 0.6, R]:
-			var h: float = m.terreno.altura(x + cos(a) * r, z + sin(a) * r)
+			var h: float = _chao(x + cos(a) * r, z + sin(a) * r)
 			lo = min(lo, h)
 			hi = max(hi, h)
 	var no := Node3D.new()
-	no.name = "totem_%s" % t.id
+	no.name = ("totem_%s" % t.id).replace(":", "_")
 	no.position = Vector3(x, y0, z)
 	m.add_child(no)
 	var tex: Texture2D = load(TEX_PEDRA)
@@ -266,7 +325,7 @@ func _montar(t: Dictionary) -> Dictionary:
 	var ml := ShaderMaterial.new()
 	ml.shader = load("res://totem_luz.gdshader")
 	ml.set_shader_parameter("tipo", 0.0)
-	ml.set_shader_parameter("cor", COR)
+	ml.set_shader_parameter("cor", _cor)
 	mats.append(ml)
 	var pl := PlaneMesh.new()
 	pl.size = Vector2(R * 1.36, R * 1.36)
@@ -275,7 +334,7 @@ func _montar(t: Dictionary) -> Dictionary:
 	var mc := ShaderMaterial.new()
 	mc.shader = ml.shader
 	mc.set_shader_parameter("tipo", 1.0)
-	mc.set_shader_parameter("cor", COR)
+	mc.set_shader_parameter("cor", _cor)
 	mats.append(mc)
 	var oct := SphereMesh.new()
 	oct.radius = 0.22
@@ -285,7 +344,7 @@ func _montar(t: Dictionary) -> Dictionary:
 	var cy := base + alto + 0.34 + 0.62
 	var cr := _peca(no, oct, mc, cy, false)
 	var luz := OmniLight3D.new()
-	luz.light_color = COR
+	luz.light_color = _cor
 	luz.omni_range = 7.5
 	luz.light_energy = 1.2
 	luz.shadow_enabled = false

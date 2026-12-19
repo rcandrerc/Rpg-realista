@@ -6624,7 +6624,7 @@
   "toque": 8,
   "usar": 4,
   "canal": 5,
-  "taxaNivel": 10,
+  "ouroPorMetro": 0.8,
   "taxaMin": 50,
   "seguro": 15,
   "regen": 2,
@@ -8056,6 +8056,22 @@
     "dias": 150,
     "w": 8,
     "d": 12
+   },
+   "totem": {
+    "nome": "Totem da cidade",
+    "m": "totem_cidade",
+    "unico": 1,
+    "custo": {
+     "madeira": 250,
+     "pedra": 400,
+     "metal": 150,
+     "tecido": 100
+    },
+    "obraH": 72,
+    "era": 5,
+    "dias": 150,
+    "w": 4.7,
+    "d": 4.7
    }
   },
   "raio": [

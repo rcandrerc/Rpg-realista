@@ -765,13 +765,16 @@ export class Simulacao {
     const j = this.jogadores.get(id); if (!j || j.morto || j.criando) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
     if (j.vila) return this.cancelarVila(j, null); // pediu de novo: desiste
-    const de = totemPerto(j.x, j.z, TOTENS.usar + 0.5), D = TOTENS.lista.find((t) => t.id === para);
+    // os Totens das cidades (CIDADE.predios.totem, André 2026-12-19): saída e destino só para a raça da cidade, sem precisar conhecer
+    const TC = this.totensCidade?.() || [], raca = this.racaDe?.(j) || 'chama';
+    const de = totemPerto(j.x, j.z, TOTENS.usar + 0.5) || TC.find((t) => Math.hypot(t.x - j.x, t.z - j.z) < TOTENS.usar + 0.5), D = TOTENS.lista.find((t) => t.id === para) || TC.find((t) => t.id === para);
     if (!de) return aviso('Chegue perto de um totem');
+    if (de.cidade && de.raca !== raca) return aviso('Este totem é de uma cidade da outra raça');
     if (!D || D.id === de.id) return;
-    if (!(j.prog.totens || []).includes(D.id)) return aviso(`Você ainda não visitou o totem ${D.nome}`);
+    if (D.cidade ? D.raca !== raca : !(j.prog.totens || []).includes(D.id)) return aviso(D.cidade ? 'Só as cidades da sua raça recebem você' : `Você ainda não visitou o totem ${D.nome}`);
     { const Z = zonaFechadaEm(j.prog, D.x, D.z); if (Z) return aviso(textoNevoa(j.prog, Z.id)); } // progressão (André 2026-11-10)
     if (this.motivoCarga(j)) return aviso(this.motivoCarga(j)); // pack e carrinho não teleportam (Quimera)
-    const taxa = taxaTotem(de, D);
+    const taxa = D.cidade ? this.taxaTotemCidade(j, de, D) : taxaTotem(de, D);
     if ((j.prog.ouro || 0) < taxa) return aviso(`Faltam ${taxa - (j.prog.ouro || 0)} de ouro (a viagem custa ${taxa})`);
     if (j.esc || !j.chao) return;
     if (j.coleta) this.pararColeta(j);
@@ -783,20 +786,25 @@ export class Simulacao {
   }
   // onde o herói aparece num totem: um pouco à frente da pedra, para o lado da estrada (sorteio pequeno)
   ladoDoTotem(t) {
-    const a = Math.random() * Math.PI * 2, r = TOTENS.raio + 1.6 + Math.random() * 1.2;
+    const a = Math.random() * Math.PI * 2, r = TOTENS.raio + (t.cidade ? 1.05 + Math.random() * 0.4 : 1.6 + Math.random() * 1.2); // o da cidade: dentro do lugar dele (os prédios em volta)
     return { x: t.x + Math.cos(a) * r, z: t.z + Math.sin(a) * r };
   }
   chegarNoTotem(j, D) {
     const origem = TOTENS.lista.find((t) => t.id === j.vila?.de) || (j.vila && Number.isFinite(j.vila.x) ? { x: j.vila.x, z: j.vila.z } : { x: j.x, z: j.z }); // onde começou a canalizar (o totem de saída)
     j.vila = null;
-    const taxa = taxaTotem(origem, D);
+    if (D.cidade) D = (this.totensCidade?.() || []).find((t) => t.id === D.id); // a cidade pode ter perdido o totem na canalização
+    if (!D) { this.evento({ t: 'vila', id: j.id, fase: 'cancela' }); return this.evento({ t: 'aviso', para: j.id, texto: 'O totem da cidade sumiu: viagem cancelada' }); }
+    const taxa = D.cidade ? this.taxaTotemCidade(j, origem, D) : taxaTotem(origem, D);
     if ((j.prog.ouro || 0) < taxa) { this.evento({ t: 'vila', id: j.id, fase: 'cancela' }); return this.evento({ t: 'aviso', para: j.id, texto: 'Ouro insuficiente: viagem cancelada' }); }
     j.prog.ouro -= taxa; this.caixa(j, 'totem', -taxa);
+    if (D.cidade && taxa > 0) { const cf = this.cofreDaCidade?.(this.basesCla?.[D.k]); if (cf) { cf.receber(taxa); cf.log(`${j.nome || 'Viajante'} chegou pelo Totem da cidade`, taxa); } } // a taxa vai para o cofre do clã dono
     const x0 = j.x, z0 = j.z, n = this.ladoDoTotem(D), y = this.terreno.altura(n.x, n.z);
     Object.assign(j, { x: n.x, y, z: n.z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
     j.cliente = null; j.orcT = null;
-    if (!j.prog.totens.includes(D.id)) j.prog.totens.push(D.id);
-    j.prog.totem = D.id;
+    if (!D.cidade) { // o da cidade não vira lugar de renascer nem fica na lista dos conhecidos
+      if (!j.prog.totens.includes(D.id)) j.prog.totens.push(D.id);
+      j.prog.totem = D.id;
+    }
     delete j.prog.pos; j.progSujo = true;
     this.avisarProg(j);
     this.evento({ t: 'vila', id: j.id, fase: 'chegou', totem: D.id, x0: r2(x0), z0: r2(z0), x: r2(n.x), y: r2(y), z: r2(n.z) });

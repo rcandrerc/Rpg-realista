@@ -4,7 +4,7 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - Age of Embers, mundo Aethra, vilão Vesper. APK Android 10+ 64-bit. Herói VRoid "Ruiva". Sem classe (estilo pela arma), uma linha de armadura, sem mithril.
 - Servidor decide o combate (`shared/simulacao.js`); conteúdo em `shared/dados.js`; regra de bot em `shared/regra-bot.js`.
 - Jogo = guerra de clãs (desde 20/11, nunca voltar ao de antes). Jogadores nascem Chama; líderes bot da Geada (Gael, Kael, Varek, Ulric, Sigrun, Thorvald) e da Chama (Dário, Leandro, Renata, Rômulo, Moana, Caetano); líderes fixos nunca saem.
-- Clã = líder + 4 recrutas (`CLA.recrutas` 4, `vagasCla`: clã Nv 1 = 0 vagas, +1 por nível até o Nv 5). Fundar clã a partir do Nv 5 do herói (`CLA.fundarNv`). Base do clã é área segura.
+- Clã = líder + 4 recrutas (`CLA.recrutas` 4, `vagasCla`: clã Nv 1 = 0 vagas, +1 por nível até o Nv 5). Fundar clã a partir do Nv 5 do herói (`CLA.fundarNv`). A base do clã virou a CIDADE do clã (18/12): ver `agentes/setor_cidade.md`.
 - Cérebro único dos bots e diplomacia entre clãs: regras no `CLAUDE.md`; cérebro travado pela frase-código do André (`ferramentas/trava/trava.mjs`, `trava/cerebro.json`).
 - Missões (`MISSOES_LIGA`): diárias (Nv 11) e Guilda (Nv 30) ligadas, com bolinha vermelha de prontas (`_bolinha_aba`); história, escolta e Aldo desligadas. Mudou dado que o app lê? Rode `node client/exportar-godot/mundo.mjs`.
 - Mundo: névoa aberta até o Nv 30 (`NEVOA_ABERTA`), regiões acima abrem por nível. Área inicial é zona segura (`ZONA_INICIAL`); ferro e cristal só nas minas PvP (`MINAS_PVP`).
@@ -14,8 +14,8 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - Dungeons: 6, todas planas (sem parkour), cada uma é um mundo à parte (a superfície some); líder entra e o time vai junto; máx. 10 ondas.
 - Monstros: dano +32%/nível (base 1,8x, golpe máx. 30% da vida), vida +16%/nível. Não mexer nas skills.
 - Câmera lenta/congelada do golpe foi removida pelo irmão: nunca religar.
-## Foco agora (André 15/12)
-- Mundo por pedaços (carregar só perto do herói) antes de aumentar o mapa. Dungeons/monstros vêm depois. Ronda das 9h e robôs de teste PARADOS desde 15/12.
+## Foco agora (André 18-19/12)
+- Cidade do clã (setor Cidade): cidade viva, prédios de entrar, Totem da cidade (19/12). Mundo por pedaços já feito. Ronda das 9h e robôs de teste PARADOS desde 15/12.
 ## Abortado (não retomar sem pedido)
 - Cecília/Dário, segurança, história, economia/lojas, campar boss, jogador offline vira bot.
 ## Regras do André
@@ -25,6 +25,6 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - O irmão do André também mexe no repo: mudança dele é intencional, não "consertar" sem OK.
 - Avisar atualização pela versão do app ("app 5001"), não só pelo PR. Sempre "merge", nunca "mesclar". Asset só livre para uso comercial, do repo de fontes; nunca VRoid AvatarSample A/B/C.
 ## Fluxo
-- Agentes por cargo: `agentes/` + regra no topo do `CLAUDE.md`.
+- Agentes por cargo: `agentes/` (líder, código, game design, arte, cidade) + regra no topo do `CLAUDE.md`. Antes de mexer num setor, leia o agente dele.
 - Todo merge: parte da main mais recente, PR, verificações verdes (inclui "Trava do cérebro"), `nada-some.mjs` e `conferir.mjs` à mão. Merge publica cliente e servidor juntos.
 - Testes em 6 fatias paralelas (`ferramentas/ci/fatiar.mjs`). Inglês do menu do Clã cobrado por `ferramentas/testes/idioma.mjs`.
