@@ -73,11 +73,17 @@ s.tirarPredio(B, 0, av);
   delete pm.obra; const ab = efeitosPredios(Cd).abrigo, mad = Cd.arm.madeira;
   ok(!s.moverPredio(B, { i: im, x: B.x + a[0], z: B.z + a[1], r: 0 }, av), 'mesmo lugar: não');
   const b = livre(im);
-  ok(s.moverPredio(B, { i: im, x: B.x + b[0], z: B.z + b[1], r: 0 }, av) && pm.lx === b[0] && pm.lz === b[1] && pm.obra > 0 && pm.mv, `mudou de lugar: ${msg}`);
-  ok(Cd.arm.madeira === mad - Math.ceil(CIDADE.predios.casa.custo.madeira * CIDADE.mover.parte), 'pagou 25% do material do armazém');
-  ok(efeitosPredios(Cd).abrigo === ab, 'mudando: a casa segue abrigando');
+  ok(s.moverPredio(B, { i: im, x: B.x + b[0], z: B.z + b[1], r: 0 }, av) && pm.lx === b[0] && pm.lz === b[1] && !pm.obra && !pm.mv, `mudou de lugar na hora (André 2026-12-19, modo 2D): ${msg}`);
+  ok(Cd.arm.madeira === mad, 'mudar é de graça');
+  ok(efeitosPredios(Cd).abrigo === ab, 'a casa segue abrigando');
+  ok(s.basesDesenho[B.k].pecas.some((q) => q.m?.startsWith('cid_') && Math.abs(q.x - (B.x + b[0])) < 0.6 && Math.abs(q.z - (B.z + b[1])) < 0.6), 'o desenho já mostra a casa no lugar novo');
+  // com custo (o jeito antigo ainda funciona se CIDADE.mover tiver parte/horas)
+  const M0 = { ...CIDADE.mover }; Object.assign(CIDADE.mover, { parte: 0.25, horas: 0.5 });
+  const c = livre(im);
+  ok(s.moverPredio(B, { i: im, x: B.x + c[0], z: B.z + c[1], r: 0 }, av) && pm.obra > 0 && pm.mv && Cd.arm.madeira === mad - Math.ceil(CIDADE.predios.casa.custo.madeira * 0.25), 'com custo: obra curta paga');
   const T1 = Date.now() + 100 * H; Cd.t = T1 - H; Cd.on = T1; s.passoCidades(T1);
   ok(!pm.obra && !pm.mv, 'a mudança termina');
+  Object.assign(CIDADE.mover, M0);
   s.tirarPredio(B, im, av);
 }
 // obras sem fila (André 2026-12-18 "não é pra ser em fila"): duas obras com material andam juntas

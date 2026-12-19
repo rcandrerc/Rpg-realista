@@ -69,6 +69,8 @@ func _process_parte(_dt: float) -> void:
 	# iguais (no chão k é 0 e os números não mudam). Só manda quando o número guardado (32 bits, comparado já
 	# arredondado do jeito que fica guardado) seria outro
 	var dens_nevoa: float = NEVOA * nevoa_mult * ceu_limpo * (1.0 - 0.63 * k)
+	if cam.get_meta("cima2d", false): # vista de cima do construir (camera_heroi.gd cima): sem névoa, a cidade nítida
+		dens_nevoa = 0.0
 	if env.fog_density != Vector3(dens_nevoa, 0.0, 0.0).x:
 		env.fog_density = dens_nevoa
 	var longe_cam: float = lerpf(400.0, LONGE_CAMERA, k) * longe_mult

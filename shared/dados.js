@@ -5019,7 +5019,9 @@ export const CIDADE = {
   // r m no app com a borda em degradê
   chao: { grade: 2, max: 1500, porVez: 400, tipos: ['', 'terra', 'pedra'], pincel: { grade: 1, max: 2500, tipos: ['', 'terra', 'pedra', 'grama'], r: 1.4 } },
   devolve: 0.5, // derrubar devolve metade do custo ao armazém
-  mover: { parte: 0.25, horas: 0.5 }, // mover prédio pronto (André 2026-12-18 "remodelar a cidade"): 25% do material e metade das horas da obra, parado enquanto isso (casa segue abrigando)
+  // mover prédio pronto (André 2026-12-18 "remodelar a cidade"; 2026-12-19 modo 2D: "clicar e mover o que eu quisesse para
+  // onde eu quisesse... sem cobrança"): parte 0 e horas 0 = de graça e na hora (com parte/horas > 0 vira obra curta paga)
+  mover: { parte: 0, horas: 0 },
   // obra sem material (André 2026-12-18): o item da mochila/Baú do Clã que vale cada recurso da obra. Todo recurso de CIDADE.predios[].custo
   // precisa estar aqui (André 2026-12-19: o metal do Totem aparecia sem ícone e não dava para entregar)
   itemDe: { madeira: 'lenha', pedra: 'pedra', metal: 'barra_ferro', tecido: 'tecido' },
