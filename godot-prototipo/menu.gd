@@ -3215,7 +3215,7 @@ func _painel_cidade(C: Dictionary) -> void:
 	var av := _cid_avisos(ci)
 	if not av.is_empty():
 		_cla_por(["cid_av", av], _cid_avisos_no.bind(av))
-	_cla_por(["cid_era", int(B.nv), str(ci.get("falta", "")), int(ci.get("mor", 0)), int(ci.get("teto", 0))], _cid_era.bind(B, ci))
+	_cla_por(["cid_era", int(B.nv), str(ci.get("falta", "")), ci.get("req"), C.get("sobe"), int(C.get("cofre", 0)), int(P_menu.prog.get("nivel", 1))], _cid_era.bind(B, ci, C))
 	_cla_por(["cid_arm", ci.get("arm", {}), int(ci.get("cap", 0)), ci.get("hora", {})], _cid_armazem.bind(ci))
 	_cla_por(["cid_pr", ci.get("pr", [])], _cid_predios.bind(ci))
 	_cla_por(["cid_esp", ci.get("esp", {}), int(ci.get("pontos", 0)), float(ci.get("bonus", 0)), int(ci.get("era", 1))], _cid_caixa.bind(_especializacao.bind(ci)))
@@ -3361,11 +3361,11 @@ func _cid_avisos_no(av: Array) -> Control:
 		v.add_child(p)
 	return v
 
-func _cid_era(B: Dictionary, ci: Dictionary) -> Control:
+func _cid_era(B: Dictionary, ci: Dictionary, C := {}) -> Control:
 	var cs := PanelContainer.new()
 	cs.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO.darkened(0.35), 1, 10))
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
+	v.add_theme_constant_override("separation", 5)
 	cs.add_child(v)
 	var Cd: Dictionary = P_menu.dados.get("cidade", {})
 	var eras: Array = Cd.get("eras", [])
@@ -3373,19 +3373,62 @@ func _cid_era(B: Dictionary, ci: Dictionary) -> Control:
 	if era + 1 >= eras.size():
 		v.add_child(rotulo("A cidade chegou à última Era.", 14, OURO_CLARO))
 		return cs
-	v.add_child(rotulo(Idioma.t("Próxima Era: %s") % str(eras[era + 1]), 15, OURO_CLARO))
-	# a barra de moradores até o máximo da Era (o que a Era seguinte pede)
-	var bar := ProgressBar.new()
-	bar.max_value = maxi(1, int(ci.get("teto", 1)))
-	bar.value = int(ci.get("mor", 0))
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 16)
-	bar.add_theme_stylebox_override("background", caixa(FUNDO, OURO.darkened(0.5), 1, 6))
-	bar.add_theme_stylebox_override("fill", caixa(OURO.darkened(0.1), OURO_CLARO, 1, 6))
-	v.add_child(bar)
-	var falta := str(ci.get("falta", ""))
-	v.add_child(rotulo(falta if falta != "" else "A cidade já tem o que a próxima Era pede: suba o clã (Clã > subir de nível).", 13, TEXTO if falta != "" else VERDE))
+	var proxima := str(eras[era + 1])
+	v.add_child(rotulo(Idioma.t("Para virar %s") % Idioma.frase(proxima), 17, OURO_CLARO))
+	# o quadro da Era (André 2026-12-19: "o verdinho o que foi completo e vermelho o que ainda falta... quando ficar tudo
+	# verde, apertar um botãozinho"): cada pedido da cidade numa linha (shared/cidade.js requisitosEraCidade)
+	var tudo := true
+	var req = ci.get("req")
+	if req is Array:
+		for r in req:
+			var ok := int(r[1]) == 1
+			tudo = tudo and ok
+			v.add_child(_cid_req_linha(Idioma.frase(str(r[0])), ok))
+	else: # servidor antigo: o texto do que falta
+		var falta := str(ci.get("falta", ""))
+		tudo = falta == ""
+		v.add_child(rotulo(falta if falta != "" else "A cidade já tem o que a próxima Era pede.", 13, TEXTO if falta != "" else VERDE))
+	# o que o clã paga para subir (o mesmo de Clã > Melhorar clã): ícones com tenho/preciso, verdes ou vermelhos
+	var S = C.get("sobe")
+	if S is Dictionary:
+		var nv_ok := int(P_menu.prog.get("nivel", 1)) >= int(S.lider)
+		var ouro_tem := int(C.get("fundoSobe", C.get("cofre", 0)))
+		var pago := nv_ok and ouro_tem >= int(S.ouro)
+		var fi := HFlowContainer.new()
+		fi.add_theme_constant_override("h_separation", 8)
+		fi.add_theme_constant_override("v_separation", 6)
+		fi.add_child(_icone_req_cla(null, "Nv", "Seu nível", int(P_menu.prog.get("nivel", 1)), int(S.lider)))
+		fi.add_child(_icone_req_cla(icone_tex("it_ouro"), "", "Ouro no cofre", ouro_tem, int(S.ouro)))
+		for it in S.get("itens", []):
+			pago = pago and int(it.tem) >= int(it.n)
+			if P_menu.dados.itens.has(str(it.k)):
+				fi.add_child(icone_material(str(it.k), mini(int(it.tem), int(it.n)), int(it.n)))
+			else:
+				fi.add_child(_icone_req_cla(null, str(it.nome).substr(0, 2), str(it.nome), int(it.tem), int(it.n)))
+		v.add_child(_cid_req_linha(Idioma.frase("O clã paga a subida (Baú do Clã e mochila):"), pago))
+		v.add_child(fi)
+		tudo = tudo and pago
+	var bt := botao(Idioma.t("Evoluir para %s") % Idioma.frase(proxima), func(): rede("cla", {"acao": "melhorar"}), 17, tudo)
+	bt.custom_minimum_size = Vector2(0, 50)
+	v.add_child(bt)
+	if not tudo:
+		v.add_child(rotulo("Deixe tudo verde para evoluir.", 12, APAGADO))
 	return cs
+
+# uma linha do quadro da Era: a bolinha (verde cheia = feito, vermelha vazia = falta) e o texto na mesma cor
+func _cid_req_linha(t: String, ok: bool) -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	var bo := PanelContainer.new()
+	bo.custom_minimum_size = Vector2(18, 18)
+	bo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bo.add_theme_stylebox_override("panel", caixa(VERDE if ok else Color(0, 0, 0, 0), VERDE if ok else CID_VERMELHO, 2, 9))
+	h.add_child(bo)
+	var l := rotulo(t, 14, VERDE_DIARIA if ok else CID_VERMELHO)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	return h
 
 func _cid_armazem(ci: Dictionary) -> Control:
 	var cs := PanelContainer.new()

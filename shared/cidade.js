@@ -722,6 +722,21 @@ export const Cidade = {
     if (!falta.length) { const d = C.firme ? (agora - C.firme) / DIA : 0; if (d < S.dias) falta.push(`a cidade cheia e feliz por mais ${Math.ceil((S.dias - d) * 24)} h`); }
     return falta.length ? `Para a Era ${CIDADE.eras[era + 1].nome} falta: ${falta.join(', ')}` : null;
   },
+  // o quadro da Era no painel da cidade (André 2026-12-19: "o que está faltando, o verdinho o que foi completo e vermelho o
+  // que ainda falta... quando ficar tudo verde, apertar um botãozinho"): cada pedido da próxima Era [texto, 1 feito / 0 falta],
+  // na ordem e com as mesmas contas de faltaEraCidade. null = última Era
+  requisitosEraCidade(B, agora = Date.now()) {
+    const C = B && this.cidadeDe(B), era = C ? eraCidade(B) : 0, S = CIDADE.eras[era]?.subir; if (!S) return null;
+    const l = [], E = empregosCidade(C);
+    l.push([`Moradores ${C.mor}/${S.moradores}`, C.mor >= S.moradores ? 1 : 0]);
+    l.push([`Alegria ${Math.round(C.ale)}/${S.alegria}`, C.ale >= S.alegria ? 1 : 0]);
+    if (S.comidas) { const n = CIDADE.comidas.filter((k) => (C.arm[k] || 0) >= 1).length; l.push([`${S.comidas} tipos de comida no armazém (${Math.min(n, S.comidas)}/${S.comidas})`, n >= S.comidas ? 1 : 0]); }
+    for (const t of S.predios || []) l.push([`${CIDADE.predios[t].nome} pronta e com gente`, comGente(C, t, E) ? 1 : 0]);
+    if (era >= CIDADE.seguraAteEra) l.push(['Fora da zona segura do começo', zonaCidade(B.x, B.z) === 'segura' ? 0 : 1]);
+    const resto = l.every((o) => o[1]), d = resto && C.firme ? (agora - C.firme) / DIA : 0;
+    l.push([d >= S.dias ? `Tudo isso por ${S.dias} dias seguidos` : resto ? `Tudo isso por ${S.dias} dias seguidos (faltam ${Math.ceil((S.dias - d) * 24)} h)` : `Tudo isso por ${S.dias} dias seguidos`, d >= S.dias ? 1 : 0]);
+    return l;
+  },
   // subiu de Era: a firmeza recomeça para a próxima
   eraSubiu(B) { if (B?.cidade) B.cidade.firme = 0; },
   // especialização: +1 ponto num recurso (acao 'cidadeEsp', { r }) ou trocar tudo ({ zerar: true }, ouro do cofre)
@@ -1029,7 +1044,7 @@ export const Cidade = {
     const C = this.cidadeDe(B), era = eraCidade(B), zona = zonaCidade(B.x, B.z), Em = empregosCidade(C);
     return { era, nome: CIDADE.eras[era].nome, mor: C.mor, teto: CIDADE.eras[era].teto, ale: Math.round(C.ale), arm: { ...C.arm }, esp: { ...C.esp },
       pontos: pontosEra(era) - Object.values(C.esp).reduce((s, n) => s + n, 0), zona, raio: raioCidade(B), abrigo: efeitosPredios(C).abrigo,
-      pr: C.pr.map((p, i) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)), ...(faltaObra(p) ? { f: { ...p.f } } : {}), ...(CIDADE.predios[p.t]?.vagas ? { tb: Em.n[i], vg: CIDADE.predios[p.t].vagas } : {}) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, al: alertaCidade(C, eraCidade(B)), cons: conselheirosCidade(eraCidade(B)), falta: this.faltaEraCidade(B) || '',
+      pr: C.pr.map((p, i) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)), ...(faltaObra(p) ? { f: { ...p.f } } : {}), ...(CIDADE.predios[p.t]?.vagas ? { tb: Em.n[i], vg: CIDADE.predios[p.t].vagas } : {}) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, al: alertaCidade(C, eraCidade(B)), cons: conselheirosCidade(eraCidade(B)), falta: this.faltaEraCidade(B) || '', req: this.requisitosEraCidade(B),
       // o painel da cidade (André 2026-12-18 "aparecesse o consumo de comida, a população, tudo"): quanto o povo gasta por dia e quanto cabe no armazém
       comeDia: r2(C.mor * CIDADE.comida), lenhaDia: r2(C.mor * CIDADE.lenha), cap: Math.round(CIDADE.armazem * era * (1 + efeitosPredios(C).armazem)),
       // empregos (CIDADE.empregos): quantos trabalham com vaga, quantos estão sem e as vagas abertas; por prédio em pr[].tb
