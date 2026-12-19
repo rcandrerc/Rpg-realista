@@ -15,7 +15,7 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - Monstros: dano +32%/nível (base 1,8x, golpe máx. 30% da vida), vida +16%/nível. Não mexer nas skills.
 - Câmera lenta/congelada do golpe foi removida pelo irmão: nunca religar. Montaria de todos = cavalo (Horse de Henry S, CC-BY 4.0, 19/12; `montaria.gd` DADOS.cavalo, o lobo fica guardado).
 ## Foco agora (André 18-19/12)
-- Cidade do clã (setor Cidade): cidade viva, prédios de entrar, Totem da cidade. Feito 19/12: ruas a pincel, modo 2D, Armazém no lugar do Baú do Clã, botão Entregar, botão Salvar (tudo de uma vez), servidor manda só as bases que mudaram (travadas da fornalha), casas por dentro refeitas e taverna com prédio próprio. Ordem do André: depois disso, câmera 3D/2D e Salvar no app, travada de fornalha/baú, e então os empregos (vagas por prédio). Ronda das 9h e robôs de teste PARADOS desde 15/12.
+- Cidade do clã (setor Cidade): cidade viva, prédios de entrar, Totem da cidade. Feito 19/12: ruas a pincel, modo 2D, Armazém no lugar do Baú do Clã, botão Entregar, botão Salvar (tudo de uma vez), servidor manda só as bases que mudaram (travadas da fornalha), casas por dentro refeitas, taverna com prédio próprio e EMPREGOS parte 1 (vagas por prédio, `CIDADE.empregos`). Próximo: parte 2 (estrela de prioridade e bonequinhos em cima do prédio); escola só com OK do André. Ronda das 9h e robôs de teste PARADOS desde 15/12.
 ## Abortado (não retomar sem pedido)
 - Cecília/Dário, segurança, história, economia/lojas, campar boss, jogador offline vira bot.
 ## Regras do André

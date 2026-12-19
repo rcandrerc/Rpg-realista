@@ -3210,7 +3210,7 @@ func _painel_cidade(C: Dictionary) -> void:
 	var ci: Dictionary = B.cidade
 	_cla_por(["cid_cab", int(B.nv), int(ci.get("raio", 0)), _base_onde(B), str(ci.get("zona", "")), float(ci.get("bonus", 0))], _cid_cab.bind(B, ci))
 	_cla_por(["cid_num", int(ci.get("mor", 0)), int(ci.get("abrigo", 0)), int(ci.get("teto", 0)), int(ci.get("ale", 0)), ci.get("arm", {}),
-		float(ci.get("comeDia", 0)), float(ci.get("lenhaDia", 0))], _cid_numeros.bind(ci))
+		float(ci.get("comeDia", 0)), float(ci.get("lenhaDia", 0)), ci.get("emp", {})], _cid_numeros.bind(ci))
 	var av := _cid_avisos(ci)
 	if not av.is_empty():
 		_cla_por(["cid_av", av], _cid_avisos_no.bind(av))
@@ -3307,6 +3307,14 @@ func _cid_numeros(ci: Dictionary) -> Control:
 	elif mor >= abrigo:
 		pm = Idioma.t("casas cheias: construa mais (máx. %d)") % int(ci.get("teto", 0))
 	g.add_child(_cid_quadro("cid_casa", str(mor), pm, CID_VERMELHO if sem > 0 else (CID_AMARELO if mor >= abrigo else VERDE)))
+	# empregos (André 2026-12-19): quantos trabalham com vaga e quantos estão sem; vermelho com mais de 25% sem vaga
+	var emp: Dictionary = ci.get("emp", {})
+	if not emp.is_empty():
+		var ec := int(emp.get("com", 0))
+		var es := int(emp.get("sem", 0))
+		var et := maxi(1, int(emp.get("trab", 0)))
+		var pe := Idioma.t("com emprego · %d sem: construa lenhador, pedreira ou pescador") % es if es > 0 else Idioma.t("com emprego · ninguém sem vaga")
+		g.add_child(_cid_quadro("pf_len", Idioma.t("%d de %d") % [ec, ec + es], pe, CID_VERMELHO if float(es) / et > 0.25 else (CID_AMARELO if es > 0 else VERDE)))
 	var arm: Dictionary = ci.get("arm", {})
 	var come := float(ci.get("comeDia", 0))
 	var dc := _cid_dias(_cid_comida(arm), come)

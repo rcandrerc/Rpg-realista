@@ -4866,6 +4866,15 @@ export const CIDADE = {
   trabalho: 3, // unidades por trabalhador por dia (antes dos bônus)
   comeco: { peixe: 10, grao: 10, carne: 10, lenha: 10, madeira: 60, pedra: 25 }, // o armazém de uma cidade nova (as primeiras casas)
   trabalha: 0.8, // parte dos moradores que trabalha (o resto: crianças e velhos)
+  // empregos (André 2026-12-19, "pode fazer igualzinho como você sugeriu"): cada prédio tem vagas (predios[].vagas) e só
+  // quem tem vaga rende o trabalho cheio, no recurso do prédio (prod): pescador comida, lenhador lenha e madeira, pedreira
+  // pedra e metal (pesos pedra/metal + 2 por ponto de especialização), celeiro tecido. Armazém sem gente = obras na
+  // metade; taverna sem gente não serve; capela sem gente não dá alegria; Totem sem gente fechado. O Intendente põe
+  // gente primeiro na comida e na lenha (só o que precisa), depois no Armazém e no resto em `ordem`. Sem vaga, o morador
+  // cata comida e lenha a `cata` por dia. Desemprego acima de muito[0]: alegria muito[1]; acima de demais[0]: alegria
+  // demais[1] e 1 morador vai embora a cada vaiH horas
+  empregos: { cata: 1, obraSem: 0.5, pedra: 2, metal: 1, muito: [0.25, -10], demais: [0.5, -20], vaiH: 6,
+    ordem: ['lenhador', 'pedreira', 'taverna', 'capela', 'totem', 'celeiro', 'pescador'] },
   folgaDias: 3, // o Intendente põe gente na comida e na lenha até ter esses dias guardados
   crescerH: 2, // +1 morador a cada 2 h (1 h com alegria 70+)
   offlineH: 48, // sem o líder entrar, a cidade roda 48 h e depois "dorme"
@@ -4894,10 +4903,10 @@ export const CIDADE = {
     // casas de pedra (André 2026-12-18: "só quero poder escolher casas de pedra"): o mesmo abrigo, mais pedra e menos madeira
     casa_pedra: { nome: 'Casa de pedra', m: 'cid_casa_pedra', abriga: 4, custo: { madeira: 5, pedra: 20 }, obraH: 3, dias: 120 },
     casa_grande_pedra: { nome: 'Casa grande de pedra', m: 'cid_casa_grande_pedra', abriga: 8, custo: { madeira: 10, pedra: 40 }, obraH: 5, era: 2, dias: 150 },
-    lenhador: { nome: 'Lenhador', m: 'cid_lenhador', prod: { madeira: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3, dias: 60, dentro: { moveis: [['barril', 0.45, -1.9, 0], ['barril', 0.45, -1.15, 0]] } },
-    pedreira: { nome: 'Pedreira', m: 'cid_pedreira', prod: { pedra: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3, dias: 90, dentro: { moveis: [['caixotes', -0.2, -1.7, 0]] } },
-    pescador: { nome: 'Pescador', m: 'cid_pescador', prod: { comida: 0.25 }, custo: { madeira: 15 }, obraH: 2, dias: 45, dentro: { moveis: [['mesa', -1.4, -1.0, 0], ['barris', -2.6, 0.5, 0]] } },
-    celeiro: { nome: 'Celeiro', m: 'cid_celeiro', armazem: 1, custo: { madeira: 30, pedra: 30 }, obraH: 6, dias: 90, dentro: { moveis: [['caixotes', -2.3, -3.8, 0], ['caixotes', 2.3, -3.8, 0], ['barris', -2.5, 0.5, 0], ['barris', 2.5, 1.5, 0]] } },
+    lenhador: { nome: 'Lenhador', m: 'cid_lenhador', prod: { madeira: 1 }, vagas: 3, custo: { madeira: 20, pedra: 10 }, obraH: 3, dias: 60, dentro: { moveis: [['barril', 0.45, -1.9, 0], ['barril', 0.45, -1.15, 0]] } },
+    pedreira: { nome: 'Pedreira', m: 'cid_pedreira', prod: { pedra: 1 }, vagas: 3, custo: { madeira: 20, pedra: 10 }, obraH: 3, dias: 90, dentro: { moveis: [['caixotes', -0.2, -1.7, 0]] } },
+    pescador: { nome: 'Pescador', m: 'cid_pescador', prod: { comida: 1 }, vagas: 3, custo: { madeira: 15 }, obraH: 2, dias: 45, dentro: { moveis: [['mesa', -1.4, -1.0, 0], ['barris', -2.6, 0.5, 0]] } },
+    celeiro: { nome: 'Celeiro', m: 'cid_celeiro', armazem: 1, prod: { tecido: 1 }, vagas: 2, custo: { madeira: 30, pedra: 30 }, obraH: 6, dias: 90, dentro: { moveis: [['caixotes', -2.3, -3.8, 0], ['caixotes', 2.3, -3.8, 0], ['barris', -2.5, 0.5, 0], ['barris', 2.5, 1.5, 0]] } },
     poco: { nome: 'Poço', m: 'cid_poco', alegria: 5, custo: { pedra: 20 }, obraH: 2, dias: 150 },
     // alegria (parte 5, proposta aprovada 17/12: "poço, praça, taverna, capela"); cada tipo conta uma vez só. Modelos de
     // Aurora por enquanto (o irmão do André faz os da cidade em cidade_cla; trocar o m quando chegarem)
@@ -4912,20 +4921,20 @@ export const CIDADE = {
     // taverneiro lá dentro (dentro.moveis/taverneiro no espaço da casa, frente +z). O prédio era a casa grande de pedra; André
     // 2026-12-19 ("o prédio da taverna é igual a uma casa grande, tinha que ser diferente"): o sobrado da taverna, cid_taverna
     // (ferramentas/vilas/pecas.mjs: térreo de pedra, andar de enxaimel com sacada, chaminé, tabuleta com a caneca)
-    taverna: { nome: 'Taverna', m: 'cid_taverna', alegria: 8, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90,
+    taverna: { nome: 'Taverna', m: 'cid_taverna', alegria: 8, vagas: 2, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90,
       // (André 2026-12-19: o balcão com as bebidas e o taverneiro atrás dele: o resto vem de INTERIORES.dentro_taverna, abaixo)
       dentro: { moveis: [['mesa', -1.55, 1.3, Math.PI / 2], ['mesa', 1.55, 1.3, Math.PI / 2]], taverneiro: [0, -3.05], fora: [['lampiao', 1.9, 4.7, 0], ['barril', -2.5, 4.5, 0], ['barril', -2.0, 4.8, 0.7]] } },
-    capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
+    capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, vagas: 1, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
     // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
     // destino de teleporte para toda a raça (Simulacao.irTotem: o preço dos totens pela distância, para o cofre do dono); o app desenha a pedra com o obelisco (totem.gd), o servidor só o sólido
-    totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5, dias: 150 },
+    totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, vagas: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5, dias: 150 },
     // o Armazém (André 2026-12-19: "em vez de ser baú, um prédio chamado armazém... com cara de armazém... entrável... bastante
     // caixa dentro e do lado de fora... o NPC fica entrando e saindo com os packs nas costas... movível na cidade... o baú do
     // clã morreu"): toda cidade já nasce com ele (fixo: não se constrói, não se derruba, não gasta; só Mover). É o Baú do Clã
     // de sempre (os mesmos lugares e a mesma melhoria), aberto lá dentro em bau [x, z] (espaço do prédio, frente +z). O desenho
     // é o Galpão do Clã dos Móveis, 8 x 10 m (godot-prototipo/construcao.gd _modelo_hall); caixas e barris dentro e fora
-    armazem: { nome: 'Armazém', m: 'cid_armazem', fixo: 1, unico: 1, custo: {}, obraH: 0, dias: 0, bau: [0, -1.6],
+    armazem: { nome: 'Armazém', m: 'cid_armazem', fixo: 1, unico: 1, vagas: 2, custo: {}, obraH: 0, dias: 0, bau: [0, -1.6],
       dentro: { moveis: [['caixotes', -2.4, -3.5, 0], ['caixotes', 0, -3.6, 0.2], ['caixotes', 2.4, -3.5, -0.15], ['barris', -2.7, -0.9, 0], ['caixotes', 2.6, -0.7, 0.35],
         ['caixotes', -2.6, 1.6, 1.2], ['barris', 2.7, 1.9, 0], ['barril', -2.9, 3.7, 0], ['barril', 2.9, 3.7, 0]],
         fora: [['caixotes', -3.3, 6.4, 0.3], ['caixotes', 3.4, 6.5, -0.2], ['barril', -1.95, 6.1, 0], ['barris', 5.1, 3.4, 0], ['carga', -5.1, 2.2, 0.5], ['caixotes', 5.1, -1.6, 1.2], ['barril', -5.0, -2.9, 0]] } },

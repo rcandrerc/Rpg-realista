@@ -15,10 +15,12 @@ ok(zonaCidade(200, 662) === 'ilha', `Ilha do Meio: ilha (${zonaCidade(200, 662)}
 
 // uma cidade nova se sustenta e cresce até o teto da Era
 {
-  const C = lerCidade({ mor: CIDADE.inicio, arm: { peixe: 5, grao: 5, carne: 5, lenha: 5 } });
+  const C = lerCidade({ mor: CIDADE.inicio, arm: { peixe: 5, grao: 5, carne: 5, lenha: 5 }, pr: [{ t: 'armazem', lx: -10, lz: 0, r: 0 }] });
   for (let h = 0; h < 24; h++) horaCidade(C, 1, 'pvp');
   ok(C.mor === CIDADE.inicio, `sem casa não cresce (${C.mor})`);
   C.pr = [0, 1, 2, 3].map((i) => ({ t: 'casa', lx: 20 + i * 6, lz: 0, r: 0 })); // 4 casas prontas: +16
+  // empregos (André 2026-12-19): só quem tem vaga produz; lenhador, pedreira, pescador e Armazém = 11 vagas para 16
+  C.pr.push(...['lenhador', 'pedreira', 'pescador', 'armazem'].map((t, i) => ({ t, lx: -20 - i * 8, lz: 0, r: 0 })));
   for (let h = 0; h < 24 * 5; h++) horaCidade(C, 1, 'pvp');
   ok(C.mor === CIDADE.eras[1].teto, `cresceu até o teto do Acampamento (${C.mor})`);
   ok(C.fome === 0 && C.ale >= 50, `comendo e feliz (alegria ${C.ale})`);
@@ -29,7 +31,7 @@ ok(zonaCidade(200, 662) === 'ilha', `Ilha do Meio: ilha (${zonaCidade(200, 662)}
 }
 // especialização e zona rendem mais
 {
-  const prod = (esp, zona) => { const C = lerCidade({ mor: 20, ale: 60, arm: { peixe: 50, grao: 50, carne: 50, lenha: 50 }, esp }); horaCidade(C, 1, zona); return C.arm.pedra || 0; };
+  const prod = (esp, zona) => { const C = lerCidade({ mor: 20, ale: 60, arm: { peixe: 50, grao: 50, carne: 50, lenha: 50 }, esp, pr: [{ t: 'pedreira', lx: 20, lz: 0, r: 0 }] }); horaCidade(C, 1, zona); return C.arm.pedra || 0; };
   ok(prod({ pedra: 2 }, 'pvp') > prod({}, 'pvp'), 'pontos em pedra: mais pedra');
   ok(prod({}, 'ilha') > prod({}, 'pvp') && prod({}, 'pvp') > prod({}, 'segura'), 'zona de risco rende mais');
 }
@@ -59,6 +61,7 @@ ok(c.nv === 2 && /zona segura/.test(eventos()), 'o clã não sobe com a cidade n
 B.x = 760; B.z = 100;
 ok(/moradores/.test(s.faltaEraCidade(B)), `no PvP falta gente: ${s.faltaEraCidade(B)}`);
 B.cidade.pr = Array.from({ length: 5 }, (_, i) => ({ t: 'casa_grande', lx: 14, lz: -20 + i * 9, r: 0, v: 100 })); // casas para os 40 (o povo vem das casas, André 2026-12-18)
+B.cidade.pr.push(...['pescador', 'pescador', 'pescador', 'pescador', 'lenhador', 'lenhador', 'pedreira', 'pedreira'].map((t, i) => ({ t, lx: -14, lz: -30 + i * 8, r: 0, v: 100 }))); // 24 vagas para 32 trabalhadores
 B.cidade.mor = 40; B.cidade.ale = 70; for (const k of CIDADE.comidas) B.cidade.arm[k] = 100; B.cidade.arm.lenha = 100;
 const t0 = Date.now(); B.cidade.t = t0; B.cidade.on = t0;
 s.passoCidades(t0 + 2 * H);
@@ -115,6 +118,6 @@ ok(B.cidade.mor === 40 && !s.faltaEraCidade(B, t0 + 5 * 24 * H + 2 * H), `5 dias
   ok(Cl.abrigo0 === CIDADE.inicio, `sem casa: só ${CIDADE.inicio} cabem na Casa do Governador`);
   B.cidade = Cl; const t1 = Date.now(); Cl.t = t1; Cl.on = t1;
   s.passoCidades(t1 + 10 * H);
-  ok(Cl.mor === 30, `10 h sem teto: 10 foram embora (${Cl.mor})`);
+  ok(Cl.mor === 30 || Cl.mor === 29, `10 h sem teto: 10 foram embora (+1 pelo desemprego: ${Cl.mor})`);
   ok(Cl.ale < 70, `gente na rua: a alegria cai (${Cl.ale})`);
 }
