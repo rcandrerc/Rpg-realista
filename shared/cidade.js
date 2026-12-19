@@ -700,7 +700,7 @@ export const Cidade = {
     armazemNasObras(C);
     if (this.cidadeEntregarDe && m.j) this.cidadeEntregarDe(m.j, B, p);
     this.avisarBases?.();
-    aviso(faltaObra(p) ? `${T.nome}: obra marcada. Falta ${this.faltaTxt(p)}: traga na mochila ou ponha no Baú do Clã e toque em Entregar` : `${T.nome}: os moradores começam a obra (${T.obraH} h)`);
+    aviso(faltaObra(p) ? `${T.nome}: obra marcada. Falta ${this.faltaTxt(p)}: traga na mochila ou ponha no Armazém e toque em Entregar` : `${T.nome}: os moradores começam a obra (${T.obraH} h)`);
     return true;
   },
   // derrubar o prédio i (acao 'cidadeTirar' { i }): devolve metade do custo ao armazém
@@ -751,7 +751,7 @@ export const Cidade = {
     armazemNasObras(C);
     if (m.j) this.cidadeEntregarDe(m.j, B, p);
     this.avisarBases?.();
-    aviso(faltaObra(p) ? `${T.nome} vai mudar de lugar. Falta ${this.faltaTxt(p)}: traga na mochila ou ponha no Baú do Clã e toque em Entregar` : `${T.nome} muda de lugar: os moradores levam ${p.obra} h`);
+    aviso(faltaObra(p) ? `${T.nome} vai mudar de lugar. Falta ${this.faltaTxt(p)}: traga na mochila ou ponha no Armazém e toque em Entregar` : `${T.nome} muda de lugar: os moradores levam ${p.obra} h`);
     return true;
   },
   // a forja do clã muda de lugar (acao 'cidadeForja' { x, z }, o Mover da aba Cidade): de graça, como um móvel; a carga da
@@ -815,7 +815,7 @@ export const Cidade = {
     if (!faltaObra(p)) { aviso(p.obra > 0 ? `${T.nome}: material todo entregue, os moradores estão construindo` : `${T.nome} já está pronto`); return false; }
     armazemNasObras(C);
     const n = faltaObra(p) ? this.cidadeEntregarDe(j, B, p) : 1;
-    if (!n) { aviso(`Falta ${this.faltaTxt(p)}: traga na mochila ou ponha no Baú do Clã`); return false; }
+    if (!n) { aviso(`Falta ${this.faltaTxt(p)}: traga na mochila ou ponha no Armazém`); return false; }
     this.avisarBases?.();
     aviso(faltaObra(p) ? `Entregue. ${T.nome}: falta ${this.faltaTxt(p)}` : `Tudo entregue! Os moradores começam ${T.nome.toLowerCase()} (${T.obraH} h)`);
     return true;
@@ -915,7 +915,7 @@ export const Cidade = {
     if (C.gov.fim) return aviso('Material todo entregue: a obra termina sozinha');
     if (Math.hypot(j.x - B.x, j.z - B.z) > CIDADE.obraGov.perto + 8) return aviso('Chegue perto da obra da Casa do Governador');
     const bau = this.bauDoCla?.({ conta: j.conta }), n = this.govEntregar(B, [j.prog.mochila, bau?.itens]);
-    if (!n) return aviso('Falta ' + this.govFalta(C).map(([k, f]) => `${f} ${ITENS[k]?.nome?.toLowerCase() || k}`).join(' e ') + ': traga na mochila ou ponha no Baú do Clã');
+    if (!n) return aviso('Falta ' + this.govFalta(C).map(([k, f]) => `${f} ${ITENS[k]?.nome?.toLowerCase() || k}`).join(' e ') + ': traga na mochila ou ponha no Armazém');
     if (bau?.L) this.lotesMudados?.add(bau.L.def.id);
     j.progSujo = true; this.avisarProg?.(j);
     aviso(C.gov.fim ? `Tudo entregue! A Casa do Governador fica pronta em ${CIDADE.obraGov.horas} h` : 'Entregue. Falta ' + this.govFalta(C).map(([k, f]) => `${f} ${ITENS[k]?.nome?.toLowerCase() || k}`).join(' e '));

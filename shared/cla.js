@@ -22,6 +22,7 @@ import { lugarNoQuadrado, areaPlantio, QUADRADOS_PLANTIO } from './plantio.js'; 
 import { crescerPlanta } from './simulacao.js'; // só usadas em tempo de jogo (progresso.js também importa daqui)
 import { evitaSalvaNpc } from './revanche.js'; // a desistência do campo (E.evita) volta do save
 // lugares ocupados/total de uma mochila ou baú (André 2026-11-24: "40/60 lá no site")
+const PLANTA_CIDADE = new Set(['cidadePor', 'cidadeMover', 'cidadeTirar', 'cidadeForja', 'cidadeChao']); // o que a planta da cidade (botão Salvar) junta
 const lugares = (l) => [l.filter(Boolean).length, l.length];
 
 // o que dá para mandar farmar (painel "Farmar recurso"): os da encomenda e o couro (caça e tira o couro). André
@@ -478,6 +479,29 @@ export const Cla = {
     }
     if (m.acao === 'cidadeEsp') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); this.especializarCidade(B, m, { pagar: (n) => (c.cofre | 0) >= n && ((c.cofre -= n), (j.progSujo = true)) }, aviso); return this.avisarProg(j); } // pontos de especialização da cidade (shared/cidade.js)
     if (m.acao === 'cidadeGov') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); this.entregarGov(B && j, B, aviso); this.obrasJa?.(B); return; } // entrega na obra da Casa do Governador (shared/cidade.js)
+    if (m.acao === 'cidadeLote') { // a planta da cidade (André 2026-12-19: "faço todas as modificações... quando eu apertar o botão salvar... todas as mudanças são carregadas"): tudo de uma vez, o desenho da cidade é refeito UMA vez no fim
+      const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade');
+      if (Math.hypot(j.x - B.x, j.z - B.z) > 120) return aviso('Vá até a cidade para construir');
+      const l = Array.isArray(m.l) ? m.l.filter((o) => o && PLANTA_CIDADE.has(o.acao)) : [];
+      if (!l.length) return;
+      const ordem = [...l.filter((o) => o.acao !== 'cidadeTirar'), ...l.filter((o) => o.acao === 'cidadeTirar').sort((a, b) => (b.i | 0) - (a.i | 0))]; // derrubar por último e do fim para o começo: o índice dos outros não muda
+      const fns = ['avisarBases', 'refazerBases', 'refazerSolidosLotes'], proprias = fns.map((k) => (Object.prototype.hasOwnProperty.call(this, k) ? this[k] : undefined));
+      let sujo = false, ok = 0, ultimo = '';
+      const falhas = new Set(), av = (t) => { if (typeof t === 'string') ultimo = t; };
+      for (const k of fns) this[k] = () => { sujo = true; };
+      try {
+        for (const o of ordem) {
+          ultimo = '';
+          const feito = o.acao === 'cidadePor' ? this.porPredio(B, { ...o, j }, av) : o.acao === 'cidadeMover' ? this.moverPredio(B, { ...o, j }, av) : o.acao === 'cidadeForja' ? this.moverForjaCidade(j, B, o, av) : o.acao === 'cidadeChao' ? this.pintarChaoCidade(B, o, av) : this.tirarPredio(B, o.i, av);
+          if (feito) ok++; else if (ultimo) falhas.add(ultimo);
+        }
+      } finally { fns.forEach((k, i) => { if (proprias[i] === undefined) delete this[k]; else this[k] = proprias[i]; }); } // devolve as funções de verdade
+      if (sujo) this.avisarBases?.(); // refaz áreas, sólidos e manda o desenho novo uma vez só
+      this.obrasJa?.(B);
+      const ruim = [...falhas].slice(0, 2).join(' · ');
+      aviso(ruim ? `Cidade salva: ${ok} de ${ordem.length} mudanças. ${ruim}` : `Cidade salva: ${ok} mudanças`);
+      return this.avisarProg(j);
+    }
     if (m.acao === 'cidadePor' || m.acao === 'cidadeTirar' || m.acao === 'cidadeChao' || m.acao === 'cidadeConsertar' || m.acao === 'cidadeEntregar' || m.acao === 'cidadeMover' || m.acao === 'cidadeForja') { // construção livre da cidade (shared/cidade.js)
       const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade');
       if (Math.hypot(j.x - B.x, j.z - B.z) > 120) return aviso('Vá até a cidade para construir');

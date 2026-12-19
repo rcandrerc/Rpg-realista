@@ -36,7 +36,8 @@ func do_servidor(ev: Dictionary) -> void:
 		antes[str(B.k)] = B
 	bases = lista
 	meu = meu_novo
-	chao_local.clear() # o servidor respondeu: o chão pintado pelo dedo já vem no cid.chao
+	if m.construcao == null or m.construcao.plano_cid.is_empty(): # com a planta marcada, a rua pintada fica até o Salvar
+		chao_local.clear() # o servidor respondeu: o chão pintado pelo dedo já vem no cid.chao
 	amigas = amigas_novas
 	if m.construcao and m.construcao.ativo and m.construcao.aba in ["cidade", "ruas"]: # a barra da Cidade mostra o armazém e os prédios novos
 		m.construcao.call_deferred("_montar_itens")

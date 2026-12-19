@@ -40,5 +40,6 @@ const D2 = s.basesDesenho[B.k];
 ok(D2.bau.arm === 1 && Math.hypot(D2.bau.x - antes.x, D2.bau.z - antes.z) > 3, 'o baú foi junto com o Armazém');
 // o Baú do Clã solto acabou
 const j = { prog: { mochila: [], nivel: 50, cla: { nv: 5 } } };
-ok(/Armazém/.test(s.motivoFabricar(j, 'bau_cla')), 'não se cria mais o Baú do Clã');
+{ const bd = s.baseDe; s.baseDe = () => B; // clã com cidade (sem cidade, a base antiga dos testes velhos ainda usa o baú solto)
+  ok(/Armazém/.test(s.motivoFabricar(j, 'bau_cla')), 'não se cria mais o Baú do Clã'); s.baseDe = bd; }
 ok(CONSTRUCOES.bau_cla.aba === 'fora', 'o Baú do Clã saiu dos Móveis');
