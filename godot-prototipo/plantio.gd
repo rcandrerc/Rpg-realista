@@ -79,6 +79,7 @@ func botar(id: String, s: String, x: float, z: float, ry: float, sc: float, falt
 		mi.transform = Transform3D(Basis().scaled(Vector3.ONE * sc), Vector3.ZERO) * p.t
 		mi.visibility_range_end = LONGE
 		mi.visibility_range_end_margin = 6.0
+		_casca_da_mata(mi, s)
 		no.add_child(mi)
 		partes.append(mi)
 	if modelo.is_empty():
@@ -155,6 +156,48 @@ func _modelo(s: String) -> Array:
 			_modelos[s + "_caixa"] = Vector3(max(caixa.size.x, caixa.size.z) * k, caixa.size.y * k, 0)
 	_modelos[s] = l
 	return l
+
+# Casca da mata nas plantadas (André 2026-12-19, teste: "se não gostar a gente volta"): a casca desenhada do .glb
+# (Quaternius) troca pela das árvores que nascem sozinhas (bark_brown_02, o mesmo material pintado do tronco da mata,
+# com a mesma cor e o mesmo clarear). Bétula (a branca) leva o mesmo material e o mesmo jeito de casca, mas na versão
+# branca (cenario3d/casca_branca.jpg, a mesma foto em creme). Para desfazer: CASCA_DA_MATA = false.
+const CASCA_DA_MATA := true
+const CASCA_BRANCA := {"betula": true}
+const CASCA_ESCALA := 0.5 # o UV do .glb anda 1 por ~0,55 m; a casca da mata repete a cada ~1,3 m de altura
+var _cascas := {} # "mata" / "branca" -> material
+func _casca_da_mata(mi: MeshInstance3D, s: String) -> void:
+	if not CASCA_DA_MATA or mi.mesh == null:
+		return
+	for i in mi.mesh.get_surface_count():
+		var orig = mi.mesh.surface_get_material(i)
+		if orig == null or not str(orig.resource_name).begins_with("Bark"):
+			continue
+		var mt = _casca("branca" if CASCA_BRANCA.has(s) else "mata")
+		if mt != null:
+			mi.set_surface_override_material(i, mt)
+
+func _casca(k: String) -> Material:
+	if _cascas.has(k):
+		return _cascas[k]
+	var base = null
+	for chave in m._malhas_mata:
+		if str(chave).begins_with("tronco_"):
+			base = (m._malhas_mata[chave] as Mesh).surface_get_material(0)
+			break
+	var mt = null
+	if base is BaseMaterial3D:
+		mt = base.duplicate()
+		mt.uv1_scale = Vector3(CASCA_ESCALA, CASCA_ESCALA, 1.0)
+		mt.vertex_color_use_as_albedo = false
+		if k == "branca":
+			var tx := load("res://cenario3d/casca_branca.jpg") as Texture2D
+			if tx == null:
+				mt = null
+			else:
+				mt.albedo_texture = tx
+				mt.albedo_color = Color.WHITE
+	_cascas[k] = mt
+	return mt
 
 # maçãs vermelhas na copa da macieira (o sorteio sai do id: todo mundo vê igual)
 func _macas(no: Node3D, id: String, sc: float) -> Array:

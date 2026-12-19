@@ -1654,6 +1654,27 @@
    "venda": 6,
    "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
   },
+  "lore_lutadora": {
+   "nome": "Kimono de lutadora carmesim",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_lutadora_negra": {
+   "nome": "Kimono de lutadora negro",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_samurai_branca": {
+   "nome": "Kimono de samurai branco",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
   "lore_moletom__pe": {
    "nome": "Calçado · Moletom branco",
    "lore": "pe",
@@ -2195,6 +2216,48 @@
   },
   "lore_moletom_cinza__pe": {
    "nome": "Calçado · Moletom cinza",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_lutadora__baixo": {
+   "nome": "Calça · Kimono de lutadora carmesim",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_lutadora__pe": {
+   "nome": "Calçado · Kimono de lutadora carmesim",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_lutadora_negra__baixo": {
+   "nome": "Calça · Kimono de lutadora negro",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_lutadora_negra__pe": {
+   "nome": "Calçado · Kimono de lutadora negro",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_samurai_branca__baixo": {
+   "nome": "Saia · Kimono de samurai branco",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_samurai_branca__pe": {
+   "nome": "Calçado · Kimono de samurai branco",
    "lore": "pe",
    "pilha": 1,
    "venda": 6,
@@ -4030,6 +4093,27 @@
      "cabelo_m"
     ]
    ],
+   "lutadora": [
+    "Kimono de lutadora carmesim",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "lutadora_negra": [
+    "Kimono de lutadora negro",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "samurai_branca": [
+    "Kimono de samurai branco",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
    "moletom__pe": [
     "Calçado · Moletom branco",
     "pe",
@@ -4576,6 +4660,48 @@
      "cabelo_m"
     ]
    ],
+   "lutadora__baixo": [
+    "Calça · Kimono de lutadora carmesim",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "lutadora__pe": [
+    "Calçado · Kimono de lutadora carmesim",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "lutadora_negra__baixo": [
+    "Calça · Kimono de lutadora negro",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "lutadora_negra__pe": [
+    "Calçado · Kimono de lutadora negro",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "samurai_branca__baixo": [
+    "Saia · Kimono de samurai branco",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "samurai_branca__pe": [
+    "Calçado · Kimono de samurai branco",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
    "casaco_verde__baixo": [
     "Saia · Casaco de cetim verde",
     "baixo",
@@ -4750,7 +4876,9 @@
    "sobretudo_caramelo": "Calça",
    "corsaria": "Short",
    "camisa_azul": "Short",
-   "monge": "Barra do hábito"
+   "monge": "Barra do hábito",
+   "lutadora": "Calça",
+   "lutadora_negra": "Calça"
   },
   "partes": {
    "patrulheiro": {
@@ -4929,6 +5057,18 @@
     "baixo": "moletom_cinza__baixo",
     "pe": "moletom_cinza__pe"
    },
+   "lutadora": {
+    "baixo": "lutadora__baixo",
+    "pe": "lutadora__pe"
+   },
+   "lutadora_negra": {
+    "baixo": "lutadora_negra__baixo",
+    "pe": "lutadora_negra__pe"
+   },
+   "samurai_branca": {
+    "baixo": "samurai_branca__baixo",
+    "pe": "samurai_branca__pe"
+   },
    "casaco_verde": {
     "baixo": "casaco_verde__baixo",
     "pe": "casaco_verde__pe"
@@ -5053,6 +5193,9 @@
    "blazer_marinho": 58,
    "jaqueta_vermelha": 59,
    "moletom_cinza": 60,
+   "lutadora": 61,
+   "lutadora_negra": 62,
+   "samurai_branca": 63,
    "moletom__pe": 21,
    "fumiriya__baixo": 22,
    "fumiriya__pe": 22,
@@ -5131,6 +5274,12 @@
    "jaqueta_vermelha__pe": 59,
    "moletom_cinza__baixo": 60,
    "moletom_cinza__pe": 60,
+   "lutadora__baixo": 61,
+   "lutadora__pe": 61,
+   "lutadora_negra__baixo": 62,
+   "lutadora_negra__pe": 62,
+   "samurai_branca__baixo": 63,
+   "samurai_branca__pe": 63,
    "casaco_verde__baixo": 1,
    "casaco_verde__pe": 1,
    "vestido_verde__baixo": 5,

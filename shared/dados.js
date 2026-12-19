@@ -1459,9 +1459,12 @@ export const LORE = {
     monge: ['Hábito de monge', 'peito', LM], nobre: ['Túnica de nobre', 'peito', LM], la_creme: ['Blusa de lã', 'peito', LM],
     tatico: ['Traje tático preto', 'peito', LM], blazer_marinho: ['Blazer marinho', 'peito', LM],
     jaqueta_vermelha: ['Jaqueta vermelha', 'peito', LM], moletom_cinza: ['Moletom cinza', 'peito', LM],
+    // André 2026-12-19: kimono de lutadora, "um kimono mais foda, pra usar mesmo" (não o fofinho)
+    lutadora: ['Kimono de lutadora carmesim', 'peito', LF], lutadora_negra: ['Kimono de lutadora negro', 'peito', LF],
+    samurai_branca: ['Kimono de samurai branco', 'peito', LF],
   },
   // nome da parte de baixo quando não é saia (moça) nem calça (rapaz)
-  tipoBaixo: { moletom_rosa: 'Short', sobretudo_caramelo: 'Calça', corsaria: 'Short', camisa_azul: 'Short', monge: 'Barra do hábito' },
+  tipoBaixo: { moletom_rosa: 'Short', sobretudo_caramelo: 'Calça', corsaria: 'Short', camisa_azul: 'Short', monge: 'Barra do hábito', lutadora: 'Calça', lutadora_negra: 'Calça' },
   // roupa inteira em partes (André 2026-12-17: "colocar tudo o que for da parte superior na parte superior, o que for da
   // parte inferior na parte inferior, e eu poder fazer as combinações"): no peito a roupa veste só a parte de cima; a
   // calça/saia e o calçado viram peças próprias (<roupa>__baixo, <roupa>__pe, lore.gd), ou a peça solta que já existia.
@@ -1480,6 +1483,7 @@ export const LORE = {
     moletom_rosa: { baixo: 1, pe: 1 }, sobretudo_caramelo: { baixo: 1, pe: 1 }, corsaria: { baixo: 1, pe: 1 }, camisa_azul: { baixo: 1, pe: 1 },
     monge: { baixo: 1, pe: 1 }, nobre: { baixo: 1, pe: 1 }, la_creme: { baixo: 1, pe: 'nobre__pe' }, tatico: { baixo: 1, pe: 1 },
     blazer_marinho: { baixo: 1, pe: 1 }, jaqueta_vermelha: { baixo: 1, pe: 1 }, moletom_cinza: { baixo: 1, pe: 1 },
+    lutadora: { baixo: 1, pe: 1 }, lutadora_negra: { baixo: 1, pe: 1 }, samurai_branca: { baixo: 1, pe: 1 },
   },
 };
 for (const c of ['verde', 'vermelho', 'roxo', 'preto']) for (const m of ['casaco', 'vestido', 'curto']) LORE.partes[`${m}_${c}`] = { baixo: 1, pe: 1 };

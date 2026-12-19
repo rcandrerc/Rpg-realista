@@ -5987,5 +5987,14 @@
 "O prato custa {1} de ouro": "The dish costs {1} gold",
 "{1} ({2} de ouro para a cidade)": "{1} ({2} gold to the city)",
 "{1}: a cidade serve o clã de graça": "{1}: the city feeds the clan for free",
-"Sentar": "Sit"
+"Sentar": "Sit",
+"Kimono de lutadora carmesim": "Crimson fighter kimono",
+"Kimono de lutadora negro": "Black fighter kimono",
+"Kimono de samurai branco": "White samurai kimono",
+"Calça · Kimono de lutadora carmesim": "Pants · Crimson fighter kimono",
+"Calçado · Kimono de lutadora carmesim": "Shoes · Crimson fighter kimono",
+"Calça · Kimono de lutadora negro": "Pants · Black fighter kimono",
+"Calçado · Kimono de lutadora negro": "Shoes · Black fighter kimono",
+"Saia · Kimono de samurai branco": "Skirt · White samurai kimono",
+"Calçado · Kimono de samurai branco": "Shoes · White samurai kimono"
 }
