@@ -40,7 +40,7 @@ export function lerCidade(c) {
   const pr = [];
   for (const o of Array.isArray(c.pr) ? c.pr.slice(0, CIDADE.predioMax) : []) {
     if (!o || !CIDADE.predios[o.t] || !Number.isFinite(+o.lx) || !Number.isFinite(+o.lz)) continue;
-    pr.push({ t: o.t, lx: Math.round(num(o.lx, -80, 80)), lz: Math.round(num(o.lz, -80, 80)), r: (o.r | 0) & 3, ...(o.obra > 0 ? { obra: r2(num(o.obra, 0, 999)) } : {}), ...(o.v != null && +o.v < 100 ? { v: r2(num(o.v, 0, 100)) } : {}), ...(o.f && typeof o.f === 'object' ? faltaLida(o.f) : {}) });
+    pr.push({ t: o.t, lx: Math.round(num(o.lx, -80, 80)), lz: Math.round(num(o.lz, -80, 80)), r: (o.r | 0) & 3, ...(o.obra > 0 ? { obra: r2(num(o.obra, 0, 999)) } : {}), ...(o.v != null && +o.v < 100 ? { v: r2(num(o.v, 0, 100)) } : {}), ...(o.f && typeof o.f === 'object' ? faltaLida(o.f) : {}), ...(o.mv && o.obra > 0 ? { mv: 1 } : {}) });
   }
   // o chão pintado: [i, j, t] (quadrado de CIDADE.chao.grade m em volta do centro, t 1 terra / 2 pedrinha), sem repetir
   const chao = [], visto = new Set();
@@ -163,7 +163,7 @@ export function efeitosPredios(C) {
   const E = { abrigo: C.abrigo0 | 0, prod: {}, armazem: 0, alegria: 0, obras: 0, ruinas: 0 }, vistos = new Set();
   for (const p of C.pr || []) {
     const T = CIDADE.predios[p.t]; if (!T) continue;
-    if (p.obra > 0) { E.obras++; continue; }
+    if (p.obra > 0) { E.obras++; if (p.mv) E.abrigo += T.abriga || 0; continue; } // mudando de lugar: a casa segue abrigando quem mora nela
     if (ruina(p)) { E.ruinas++; continue; } // ruína (desgaste 0%): não abriga nem produz
     E.abrigo += T.abriga || 0; E.armazem += T.armazem || 0;
     if (T.alegria && !vistos.has(p.t)) { vistos.add(p.t); E.alegria += T.alegria; } // cada tipo de prédio de alegria conta uma vez
@@ -202,7 +202,7 @@ export function horaCidade(C, era, zona) {
   const A = CIDADE.alegria, teto = CIDADE.eras[era].teto, Ef = efeitosPredios(C), cap = CIDADE.armazem * era * (1 + Ef.armazem), mor = C.mor;
   // a obra da vez anda uma hora (os moradores constroem; precisa de gente)
   if (armazemNasObras(C)) C.pronto = 1;
-  if (mor >= 3) { const o = (C.pr || []).find((p) => p.obra > 0 && !faltaObra(p)); if (o) { o.obra = r2(o.obra - 1); if (o.obra <= 0) { delete o.obra; C.pronto = 1; } } }
+  if (mor >= 3) { const o = (C.pr || []).find((p) => p.obra > 0 && !faltaObra(p)); if (o) { o.obra = r2(o.obra - 1); if (o.obra <= 0) { delete o.obra; delete o.mv; C.pronto = 1; } } }
   if (desgasteHora(C, era)) C.pronto = 1; // o prédio ficou velho, virou ruína ou foi consertado: o desenho da base muda
   const comidaTotal = () => CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0);
   // --- trabalho: o Intendente põe gente na comida e na lenha até ter folgaDias guardados; o resto segue a especialização
@@ -557,7 +557,7 @@ export const Cidade = {
     const C = this.cidadeDe(B), p = C?.pr?.[i | 0], T = p && CIDADE.predios[p.t]; if (!T) return false;
     C.pr.splice(i | 0, 1);
     const cap = CIDADE.armazem * eraCidade(B) * (1 + efeitosPredios(C).armazem);
-    for (const [k, n] of Object.entries(T.custo)) { const pago = n - (p.f?.[k] || 0); if (pago > 0) C.arm[k] = r2(Math.min(cap, (C.arm[k] || 0) + (p.obra > 0 ? pago : pago * CIDADE.devolve))); } // obra que nem começou devolve tudo o que foi pago
+    for (const [k, n] of Object.entries(T.custo)) { const pago = n - (p.f?.[k] || 0); const pago2 = p.mv ? n : pago; if (pago2 > 0) C.arm[k] = r2(Math.min(cap, (C.arm[k] || 0) + (p.obra > 0 && !p.mv ? pago2 : pago2 * CIDADE.devolve))); } // mudando de lugar: conta como pronto (metade) // obra que nem começou devolve tudo o que foi pago
     if (!p.obra && T.abriga && C.mor > efeitosPredios(C).abrigo) C.mor = Math.max(efeitosPredios(C).abrigo, 0); // quem morava ali vai embora
     this.avisarBases?.();
     aviso(`${T.nome} derrubado: metade do material voltou ao armazém`);
@@ -574,6 +574,24 @@ export const Cidade = {
     delete p.v;
     this.avisarBases?.();
     aviso(`Conserto pronto: ${T.nome} (${custoTxt(custo)})`);
+    return true;
+  },
+  // mover um prédio pronto (acao 'cidadeMover' { i, x, z, r }; André 2026-12-18 "remodelar a cidade com algum custo"):
+  // vai para o lugar novo como obra curta (CIDADE.mover), pagando uma parte do material como uma obra nova
+  moverPredio(B, m, aviso = () => {}) {
+    const C = this.cidadeDe(B), i = m?.i | 0, p = C?.pr?.[i], T = p && CIDADE.predios[p.t]; if (!T) return false;
+    if (p.obra > 0) { aviso(`${T.nome} ainda está em obra: mova depois de pronto`); return false; }
+    const lx = Math.round(+m.x - B.x), lz = Math.round(+m.z - B.z), r = (m.r | 0) & 3;
+    if (!Number.isFinite(lx) || !Number.isFinite(lz)) return false;
+    if (lx === p.lx && lz === p.lz && r === (p.r | 0)) { aviso('Escolha outro lugar'); return false; }
+    const motivo = motivoPredio(B, p.t, lx, lz, r, i) || this.predioNasPecas(B, retPredio(B.x, B.z, { t: p.t, lx, lz, r })); if (motivo) { aviso(motivo); return false; }
+    const M = CIDADE.mover, f = {};
+    for (const [k, n] of Object.entries(T.custo)) { const v = Math.ceil(n * M.parte); if (v > 0) f[k] = v; }
+    Object.assign(p, { lx, lz, r, obra: Math.max(1, Math.ceil(T.obraH * M.horas)), mv: 1, ...(Object.keys(f).length ? { f } : {}) });
+    armazemNasObras(C);
+    if (m.j) this.cidadeEntregarDe(m.j, B, p);
+    this.avisarBases?.();
+    aviso(faltaObra(p) ? `${T.nome} vai mudar de lugar. Falta ${this.faltaTxt(p)}: traga na mochila ou ponha no Baú do Clã e toque em Entregar` : `${T.nome} muda de lugar: os moradores levam ${p.obra} h`);
     return true;
   },
   // o que falta numa obra, em texto ("12 lenha e 30 pedra")

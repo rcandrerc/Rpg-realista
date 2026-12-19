@@ -4712,7 +4712,7 @@ func _ret_cidade(k: String, x: float, z: float, r: int) -> Rect2:
 	return Rect2(x - w / 2.0, z - d / 2.0, w, d)
 
 # a mesma conta do servidor (motivoPredio), menos o chão torto e a água (o servidor avisa)
-func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int) -> String:
+func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int, sem := -1) -> String: # sem: o prédio que está mudando de lugar
 	var Ci: Dictionary = B.get("cid", {}) if B.get("cid") is Dictionary else {}
 	if Ci.is_empty():
 		return "Funde a base do clã para construir a cidade"
@@ -4737,8 +4737,9 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int) -> Stri
 	for L in B.get("lotes", []):
 		if R.intersects(Rect2(float(L[1]) - 0.5, float(L[2]) - 0.5, float(L[3]) - float(L[1]) + 1.0, float(L[4]) - float(L[2]) + 1.0)):
 			return "Em cima de um lote do clã"
-	for o in Ci.get("pr", []):
-		if R.intersects(_ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(1.0)):
+	for io in Ci.get("pr", []).size():
+		var o: Array = Ci.pr[io]
+		if io != sem and R.intersects(_ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(1.0)):
 			return "Em cima de outro prédio"
 	if _area_cidade(): # a casa, os móveis e a horta do dono na terra da cidade (shared/cidade.js predioNasPecas)
 		var Lm: Dictionary = lotes[meu]
@@ -4839,6 +4840,50 @@ func _chao_cidade(x: float, z: float) -> float:
 
 # o prédio da cidade debaixo da mira (o índice em Ci.pr); -1 = nenhum
 # "12 lenha e 30 pedra": o que falta numa obra da cidade ({madeira: n, pedra: n}; a madeira vem como lenha)
+# mover prédio pronto (André 2026-12-18 "remodelar a cidade"): 1º toque pega o prédio, depois a sombra dele vai com a
+# mira e o Colocar manda para o lugar novo (o servidor cobra CIDADE.mover: uma parte do material, parado umas horas)
+var _movendo := -1
+func _mira_mover(B: Dictionary, Ci: Dictionary, p: Vector3) -> void:
+	var prs: Array = Ci.get("pr", [])
+	if _movendo >= prs.size():
+		_movendo = -1
+	if _movendo < 0:
+		_mostrar_fantasma("")
+		var ap := _predio_na_mira(Ci, p)
+		b_ok.text = Idioma.frase("Pegar")
+		if ap < 0:
+			alvo = {"ok": false, "motivo": "Mire num prédio pronto e toque em Pegar para mudar de lugar"}
+			_destaque_em(null)
+			return
+		var op: Array = prs[ap]
+		var Tp: Dictionary = D.cidade.predios[str(op[0])]
+		var pronto := float(op[4]) <= 0.0
+		alvo = {"ok": pronto, "motivo": Idioma.t("Pegar %s para mudar de lugar") % Idioma.frase(str(Tp.nome)) if pronto else Idioma.t("%s ainda está em obra: mova depois de pronto") % Idioma.frase(str(Tp.nome)), "pegar": ap}
+		var Rp := _ret_cidade(str(op[0]), float(op[1]), float(op[2]), int(op[3]))
+		_destaque_em(Vector3(Rp.get_center().x, _chao_cidade(Rp.get_center().x, Rp.get_center().y), Rp.get_center().y), Vector3(Rp.size.x + 0.2, 3.5, Rp.size.y + 0.2), Color(0.43, 1.0, 0.54, 0.35) if pronto else Color(1, 0.35, 0.29, 0.35))
+		return
+	var o: Array = prs[_movendo]
+	var k := str(o[0])
+	var T: Dictionary = D.cidade.predios[k]
+	var x := roundf(p.x)
+	var z := roundf(p.z)
+	var mot := motivo_cidade(B, k, x, z, giro, _movendo)
+	var custo := {}
+	for r in T.custo:
+		custo[r] = ceili(float(T.custo[r]) * float(D.cidade.get("mover", {}).get("parte", 0.25)))
+	b_ok.text = Idioma.frase("Mover aqui")
+	alvo = {"ok": mot == "", "motivo": mot if mot != "" else Idioma.t("Mudar %s para cá: %s") % [Idioma.frase(str(T.nome)), custo_cidade_txt(custo)], "tipo": "cla", "dados": {"acao": "cidadeMover", "i": _movendo, "x": x, "z": z, "r": giro}}
+	_destaque_em(null)
+	if _modelo_cidade(k):
+		_mostrar_fantasma("cid:" + k)
+		fantasma.position = Vector3(x, _chao_cidade(x, z), z)
+		fantasma.rotation.y = giro * PI / 2.0
+		_pintar_fantasma(alvo.ok)
+	else:
+		_mostrar_fantasma("")
+		var R := _ret_cidade(k, x, z, giro)
+		_destaque_em(Vector3(x, _chao_cidade(x, z), z), Vector3(R.size.x, 3.0, R.size.y), Color(0.43, 1.0, 0.54, 0.35) if alvo.ok else Color(1, 0.35, 0.29, 0.35))
+
 func _falta_txt(f: Dictionary) -> String:
 	var l: Array = []
 	for r in f:
@@ -4885,6 +4930,9 @@ func _mira_cidade(p: Vector3) -> void:
 		var g = Ci.get("gov")
 		var fim := float(g.get("fim", 0)) if g is Dictionary else 1.0
 		alvo = {"ok": fim == 0.0, "motivo": "Entregar o material na obra da Casa do Governador" if fim == 0.0 else "Material todo entregue: a obra termina sozinha", "tipo": "cla", "dados": {"acao": "cidadeGov"}}
+		return
+	if sel == "mover":
+		_mira_mover(B, Ci, p)
 		return
 	if sel == "consertar":
 		_mostrar_fantasma("")
@@ -5190,6 +5238,12 @@ func _destaque_em(pos, tam := Vector3.ONE, cor := Color.WHITE) -> void:
 # quadrado, marcava, depois apertava Marcar e desmarcava sem querer)
 var _do_toque := false
 func colocar() -> void:
+	if alvo.get("ok", false) and alvo.has("pegar"): # mover prédio: pegou; agora a sombra dele vai com a mira
+		_movendo = int(alvo.pegar)
+		var op: Array = _cidade_minha().get("pr", [])[_movendo]
+		giro = int(op[3])
+		_atualizar_mira()
+		return
 	if not alvo.get("ok", false):
 		m.hud.aviso(str(alvo.get("motivo", "")))
 		m.sons.tocar("dash", -12.0)
@@ -5205,6 +5259,8 @@ func colocar() -> void:
 	if m.montaria != null: # montado no lobo: desce sozinho e faz (André 2026-11-13; o servidor também desce)
 		m.montar_lobo(false)
 	m.rede(str(alvo.tipo), alvo.dados)
+	if str(alvo.dados.get("acao", "")) == "cidadeMover":
+		_movendo = -1
 
 func girar() -> void:
 	giro = (giro + 1) % 4
@@ -7338,8 +7394,11 @@ func _montar_itens() -> void:
 				if sel == kc:
 					nome = ["Apagar o chão pintado: arraste o dedo por cima", "Estradinha de terra: arraste o dedo no chão da cidade", "Estradinha de pedrinha: arraste o dedo no chão da cidade"][t]
 			if aba == "cidade":
+				linha_itens.add_child(_slot("mover", "cs_mover", "", sel == "mover", not Ci.is_empty(), Color.WHITE, "Mover"))
 				linha_itens.add_child(_slot("consertar", "cs_bigorna", "", sel == "consertar", not Ci.is_empty(), Color.WHITE, "Consertar"))
 				linha_itens.add_child(_slot("desmontar", "cs_desmontar", "", sel == "desmontar", true, Color("ffb3a3")))
+			if sel == "mover":
+				nome = "Mudar um prédio pronto de lugar: mire nele, toque em Pegar e leve a sombra (custa %d%% do material, fica parado umas horas)" % int(float(D.cidade.get("mover", {}).get("parte", 0.25)) * 100.0)
 			if sel == "consertar":
 				nome = "Consertar um prédio gasto com o material do armazém (os moradores também consertam sozinhos)"
 			if sel == "desmontar":
@@ -7442,6 +7501,7 @@ func escolher(k: String) -> void:
 		arvore = k.substr(7)
 		k = "arvore"
 	sel = k
+	_movendo = -1
 	if D.construcoes.has(k):
 		andar = "telhado" if tipo_peca(k) == "telhado" else "terreo"
 	_montar_itens()

@@ -7848,6 +7848,10 @@
    "madeira": "lenha",
    "pedra": "pedra"
   },
+  "mover": {
+   "parte": 0.25,
+   "horas": 0.5
+  },
   "dentro": {
    "cid_governador": {
     "corte": 3.4,
