@@ -8230,8 +8230,8 @@
    "tecido": "tecido"
   },
   "mover": {
-   "parte": 0.25,
-   "horas": 0.5
+   "parte": 0,
+   "horas": 0
   },
   "dentro": {
    "cid_governador": {
