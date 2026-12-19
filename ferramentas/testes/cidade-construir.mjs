@@ -63,6 +63,22 @@ ok(s.porPredio(B, { t: 'casa_pedra', x: B.x + lp[0], z: B.z + lp[1], r: 1 }, av)
 Cd.pr[0].obra = 0; s.refazerBases?.();
 ok(efeitosPredios(Cd).abrigo === abrigo0 + 4 && s.basesDesenho[B.k].pecas.some((p) => p.m === CIDADE.predios.casa_pedra.m), 'casa de pedra abriga 4 e aparece de pedra');
 s.tirarPredio(B, 0, av);
+// mover prédio pronto (André 2026-12-18 "remodelar a cidade com algum custo")
+{
+  Cd.arm.madeira = 100; Cd.arm.pedra = 100;
+  const livre = (sem) => { for (let d = 10; d <= raioCidade(B); d++) for (let a = 0; a < 32; a++) { const lx = Math.round(Math.cos(a / 32 * 6.283) * d), lz = Math.round(Math.sin(a / 32 * 6.283) * d); if (!motivoPredio(B, 'casa', lx, lz, 0, sem) && (sem < 0 || Math.hypot(lx - Cd.pr[sem].lx, lz - Cd.pr[sem].lz) > 12)) return [lx, lz]; } };
+  const a = livre(-1); s.porPredio(B, { t: 'casa', x: B.x + a[0], z: B.z + a[1], r: 0 }, av); const pm = Cd.pr[Cd.pr.length - 1]; const im = Cd.pr.length - 1;
+  ok(!s.moverPredio(B, { i: im, x: B.x + 30, z: B.z, r: 0 }, av) && /em obra/.test(msg), 'em obra não muda de lugar');
+  delete pm.obra; const ab = efeitosPredios(Cd).abrigo, mad = Cd.arm.madeira;
+  ok(!s.moverPredio(B, { i: im, x: B.x + a[0], z: B.z + a[1], r: 0 }, av), 'mesmo lugar: não');
+  const b = livre(im);
+  ok(s.moverPredio(B, { i: im, x: B.x + b[0], z: B.z + b[1], r: 0 }, av) && pm.lx === b[0] && pm.lz === b[1] && pm.obra > 0 && pm.mv, `mudou de lugar: ${msg}`);
+  ok(Cd.arm.madeira === mad - Math.ceil(CIDADE.predios.casa.custo.madeira * CIDADE.mover.parte), 'pagou 25% do material do armazém');
+  ok(efeitosPredios(Cd).abrigo === ab, 'mudando: a casa segue abrigando');
+  const T1 = Date.now() + 100 * H; Cd.t = T1 - H; Cd.on = T1; s.passoCidades(T1);
+  ok(!pm.obra && !pm.mv, 'a mudança termina');
+  s.tirarPredio(B, im, av);
+}
 // pintar o chão (estradinha de terra ou de pedrinha, de graça, só dentro da terra da cidade)
 const G = CIDADE.chao.grade, dentro = Math.floor(raioCidade(B) / G);
 ok(s.pintarChaoCidade(B, { t: 1, c: [[3, 0], [4, 0], [5, 0], [dentro + 3, 0]] }, av) && Cd.chao.length === 3, 'pinta terra (o de fora não)');
