@@ -3219,7 +3219,7 @@ func _painel_cidade(C: Dictionary) -> void:
 		_cla_por(["cid_av", av], _cid_avisos_no.bind(av))
 	_cla_por(["cid_era", int(B.nv), str(ci.get("falta", "")), ci.get("req"), C.get("sobe"), int(C.get("cofre", 0)), int(P_menu.prog.get("nivel", 1))], _cid_era.bind(B, ci, C))
 	_cla_por(["cid_arm", ci.get("arm", {}), int(ci.get("cap", 0)), ci.get("hora", {})], _cid_armazem.bind(ci))
-	_cla_por(["cid_pr", ci.get("pr", [])], _cid_predios.bind(ci))
+	_cla_por(["cid_pr", ci.get("pr", []), ci.get("prio", [])], _cid_predios.bind(ci))
 	_cla_por(["cid_esp", ci.get("esp", {}), int(ci.get("pontos", 0)), float(ci.get("bonus", 0)), int(ci.get("era", 1))], _cid_caixa.bind(_especializacao.bind(ci)))
 	_cla_por(["cid_cons", ci.get("cons", [])], _cid_conselheiros.bind(ci))
 	_cla_por(["cid_mudar", int(B.get("mudar", 0)), int(B.get("livres", 0)), _tempo_cla(int(B.get("mudarEm", 0))) if int(B.get("mudarEm", 0)) > 0 else ""], _cid_mudar.bind(B))
@@ -3539,16 +3539,19 @@ func _cid_predios(ci: Dictionary) -> Control:
 	if pr.is_empty():
 		v.add_child(rotulo("Nenhum ainda. Abra o martelo (Construir), aba Cidade, e comece por casas e um pescador.", 13, APAGADO))
 		return cs
-	var por := {} # tipo -> [prontos, em obra, menor vida]
+	var por := {} # tipo -> [prontos, em obra, menor vida, gente trabalhando, vagas]
 	for p in pr:
 		var t := str(p.get("t", ""))
 		if not por.has(t):
-			por[t] = [0, 0, 100]
+			por[t] = [0, 0, 100, 0, 0]
 		if float(p.get("obra", 0)) > 0.0:
 			por[t][1] += 1
 		else:
 			por[t][0] += 1
 			por[t][2] = mini(int(por[t][2]), int(p.get("v", 100)))
+			por[t][3] += int(p.get("tb", 0))
+			por[t][4] += int(p.get("vg", 0))
+	var prio: Array = ci.get("prio", [])
 	var nomes: Dictionary = P_menu.dados.get("cidade", {}).get("predios", {})
 	var f := _fila_icones()
 	f.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -3571,6 +3574,16 @@ func _cid_predios(ci: Dictionary) -> Control:
 			var vl := rotulo("%d%%" % vida, 11, VERDE if vida >= 60 else (CID_AMARELO if vida >= 30 else CID_VERMELHO))
 			vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			col.add_child(vl)
+		# empregos (parte 2): os bonequinhos (gente / vagas) e a estrela de prioridade, que o Intendente enche primeiro
+		if int(n[4]) > 0:
+			var gl := rotulo(Idioma.t("%d de %d trabalhando") % [int(n[3]), int(n[4])], 11, VERDE if int(n[3]) >= int(n[4]) else (CID_AMARELO if int(n[3]) > 0 else CID_VERMELHO))
+			gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			col.add_child(gl)
+			var tem_est := prio.has(t)
+			var tt: String = str(t)
+			var est := botao("★" if tem_est else "☆", func(): rede("cla", {"acao": "cidadePrio", "t": tt}), 18, tem_est)
+			col.add_child(est)
 		var nm := rotulo(str(nomes.get(t, {}).get("nome", t)), 10, APAGADO)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3578,6 +3591,7 @@ func _cid_predios(ci: Dictionary) -> Control:
 		f.add_child(col)
 	v.add_child(f)
 	v.add_child(rotulo("+N = em obra · % = o mais gasto (os moradores consertam; ou toque Consertar na aba Cidade do martelo)", 11, APAGADO))
+	v.add_child(rotulo("☆ = toque para dar prioridade: o Intendente põe gente lá primeiro (até %d)" % int(ci.get("estrelas", 3)), 11, APAGADO))
 	return cs
 
 func _cid_conselheiros(ci: Dictionary) -> Control:
