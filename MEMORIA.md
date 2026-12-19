@@ -13,7 +13,7 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - Arena PvP 5x5 (clã inteiro) e X1 duelo melhor de 3 na `ARENA_X1` (`PVP.modos`, 15/12). Totem (19/12): preço pela distância, 0,8 ouro/m de 5 em 5, mín. 50 (`taxaTotem(de, para)`).
 - Dungeons: 6, todas planas (sem parkour), cada uma é um mundo à parte (a superfície some); líder entra e o time vai junto; máx. 10 ondas.
 - Monstros: dano +32%/nível (base 1,8x, golpe máx. 30% da vida), vida +16%/nível. Não mexer nas skills.
-- Câmera lenta/congelada do golpe foi removida pelo irmão: nunca religar. Montaria de todos = cavalo (Horse de Henry S, CC-BY 4.0, 19/12; `montaria.gd` DADOS.cavalo, o lobo fica guardado).
+- Câmera lenta/congelada do golpe foi removida pelo irmão: nunca religar. Montaria de todos = cavalo (Horse de Henry S, CC-BY 4.0, 19/12; `montaria.gd` DADOS.cavalo, o lobo fica guardado); som de casco `casco_*.ogg` (CC0), o lobo segue com `pata_*`.
 ## Foco agora (André 18-19/12)
 - Cidade do clã (setor Cidade): cidade viva, prédios de entrar, Totem da cidade. Feito 19/12: ruas a pincel, modo 2D, Armazém no lugar do Baú do Clã, botão Entregar, botão Salvar (tudo de uma vez), servidor manda só as bases que mudaram (travadas da fornalha), casas por dentro refeitas, taverna com prédio próprio e EMPREGOS parte 1 (vagas por prédio, `CIDADE.empregos`). Próximo: parte 2 (estrela de prioridade e bonequinhos em cima do prédio); escola só com OK do André. Ronda das 9h e robôs de teste PARADOS desde 15/12.
 ## Abortado (não retomar sem pedido)

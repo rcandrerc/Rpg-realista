@@ -27,7 +27,7 @@ const DADOS := {"lobo": {"modelo": "lobo", "andar": 3.0, "trote": 6.0, "correr":
 		"sela": 0.27, "flanco": 0.27, "sela_alt": 0.4, "mao": Vector3(0.11, 0.2, 0.06), "pe": Vector3(0.27, -0.2, -0.16),
 		"ossos": {"coluna": "BN_Spine_01_03_03", "peito": "BN_Spine_02_04_04", "cabeca": "BN_Neck_00_06_06", "quadril": "BN_Pelvis_060_066"},
 		"cauda": ["BN_Tail_00_061_067", "BN_Tail_01_062_068", "BN_Tail_02_063_069", "BN_Tail_03_064_070", "BN_Tail_04_065_071"],
-		"passo": "cavalo", "corre_de": 2.0, "solto": 1.8,
+		"passo": "cavalo", "som": "casco", "corre_de": 2.0, "solto": 1.8,
 		"deita": [0.45, 0.25, 0.1], "levanta": [0.3, 0.35], "quadril": 0.2, "pe_dir": Vector3(0.0, 0.3, 0.8), "pe_lado": 0.25},
 }
 # o lobo de antes e os outros jogadores que ainda mandam "lobo" montam o cavalo (o servidor continua chamando de lobo)

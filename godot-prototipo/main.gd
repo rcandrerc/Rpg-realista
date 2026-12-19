@@ -5006,7 +5006,11 @@ func corpo_vivo(dt: float, estava_no_chao: bool) -> void:
 		if _passo_dist >= passada:
 			_passo_dist = 0.0
 			if montaria != null: # o lobo tem som de patas próprio, não o passo do herói (André 2026-11-07)
-				sons.tocar("pata", -6.0, 0.1)
+				# o cavalo tem casco ("pocotó", André 2026-12-19); andando, o casco mais abafado do trote
+				var som: String = montaria.d.get("som", "pata")
+				if vel < montaria.d.get("corre_de", 4.4) and sons.tem(som + "_andar"):
+					som += "_andar"
+				sons.tocar(som, -6.0, 0.1)
 			else:
 				sons.tocar("passo", -14.0 + vel * 1.4, 0.12)
 	else:
