@@ -907,9 +907,11 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 				continue
 			var po: Array = prs[int(e[0])]
 			var g := int(e[1])
-			var vg := int(e[2])
+			var vg := int(e[3]) if e.size() > 3 else int(e[2]) # as vagas abertas (as que você fechou no prédio não aparecem)
 			var txt := "●".repeat(g) + "○".repeat(maxi(0, vg - g)) + (" ★" if prio.has(str(po[0])) else "")
-			var cor_g := Color("7fd66b") if g >= vg else (Color("ffd36b") if g > 0 else Color("ff7a6b"))
+			if vg <= 0:
+				txt = "–" + (" ★" if prio.has(str(po[0])) else "") # todas fechadas: prédio parado
+			var cor_g := Color("7fd66b") if g >= vg and vg > 0 else (Color("ffd36b") if g > 0 else Color("ff7a6b"))
 			var lg := _nome(txt, Vector3(float(po[1]), _chao(float(po[1]), float(po[2])) + 6.0, float(po[2])), cor_g, 64)
 			lg.pixel_size = 0.016 # do tamanho da placa de obra: dá para ler de longe
 			raiz.add_child(lg)

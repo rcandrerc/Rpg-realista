@@ -217,6 +217,11 @@ func _ready() -> void:
 	# da mochila e depois do Baú do Clã, só quando ele toca (quer escolher qual obra termina primeiro)
 	m.hud._botao("entregar", Vector2(423, 160), 30, "it_lenha", m.hud.COR_TROCA)
 	m.hud.botoes[-1].oculto = true
+	# perto de um prédio pronto da minha cidade que tem vaga (André 2026-12-19: "chegasse próximo de um prédio desses que dão
+	# emprego, aí ter os slots lá dos empregados"): abre os lugares de trabalho dele. No mesmo lugar do Entregar (uma obra não
+	# tem vaga ainda: os dois nunca aparecem juntos)
+	m.hud._botao("trabalho", Vector2(423, 160), 30, "topo_conta", m.hud.COR_TROCA)
+	m.hud.botoes[-1].oculto = true
 	m.hud._botao("encher", Vector2(509, 250), 30, "cs_regar", m.hud.COR_TROCA) # perto do poço da vila ou na beira do lago: encher o regador
 	m.hud._botao("cama", Vector2(423, 250), 30, "cs_cama", m.hud.COR_TROCA) # à noite, perto da minha cama: dormir (Quimera)
 	m.hud.botoes[-1].oculto = true
@@ -3899,6 +3904,125 @@ func _obra_perto(hp: Vector3) -> Dictionary:
 			return {"acao": "cidadeEntregar", "i": i}
 	return {}
 
+# ---------- os lugares de trabalho de um prédio (shared/cidade.js vagasPredio, acao cidadeVagas) ----------
+# o prédio pronto com vaga da minha cidade a até TRAB_PERTO m do herói (o índice em cid.pr; -1 = nenhum)
+const TRAB_PERTO := 3.0
+var _trab_alvo := -1
+var _trab_i := -1
+var _trab_jan: CanvasLayer
+func _trabalho_perto(hp: Vector3) -> int:
+	var B: Dictionary = m.base_cla.minha() if m.base_cla != null else {}
+	var Ci = B.get("cid")
+	if not (Ci is Dictionary) or Ci.get("gov") is Dictionary:
+		return -1
+	var prs: Array = Ci.get("pr", [])
+	for e in Ci.get("em", []):
+		if not (e is Array) or e.size() < 3 or int(e[0]) >= prs.size():
+			continue
+		var o: Array = prs[int(e[0])]
+		if _ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(TRAB_PERTO).has_point(Vector2(hp.x, hp.z)):
+			return int(e[0])
+	return -1
+
+func tocar_trabalho() -> void:
+	if _trab_alvo >= 0:
+		abrir_trabalho(_trab_alvo)
+
+func fechar_trabalho() -> void:
+	if _trab_jan and is_instance_valid(_trab_jan):
+		_trab_jan.queue_free()
+	_trab_jan = null
+	_trab_i = -1
+	if not m.menu.aberto():
+		m.hud.bloqueado = false
+
+# a janela: uma carinha por vaga, como os lugares do carrinho de pack. Cheia = trabalhando; vazia = aberta sem ninguém;
+# cadeado = fechada por você. Tocar na vaga N deixa N abertas (tocar na última aberta fecha ela)
+func abrir_trabalho(i: int, abertas := -1) -> void:
+	var B: Dictionary = m.base_cla.minha() if m.base_cla != null else {}
+	var Ci = B.get("cid")
+	if not (Ci is Dictionary):
+		return
+	var prs: Array = Ci.get("pr", [])
+	var em: Array = []
+	for e in Ci.get("em", []):
+		if e is Array and int(e[0]) == i:
+			em = e
+	if em.is_empty() or i >= prs.size():
+		return
+	var t := str(prs[i][0])
+	var T: Dictionary = D.cidade.predios.get(t, {})
+	var vg := int(em[2])
+	var ab := abertas if abertas >= 0 else (int(em[3]) if em.size() > 3 else vg)
+	var gente := mini(int(em[1]), ab)
+	if _trab_jan and is_instance_valid(_trab_jan):
+		_trab_jan.queue_free()
+	_trab_i = i
+	_trab_jan = CanvasLayer.new()
+	_trab_jan.layer = 16
+	add_child(_trab_jan)
+	m.hud.bloqueado = true
+	var fundo := ColorRect.new()
+	fundo.color = Color(0, 0, 0, 0.35)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fundo.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed:
+			fechar_trabalho())
+	_trab_jan.add_child(fundo)
+	var pc := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.09, 0.07, 0.05, 0.97)
+	sb.border_color = Color("#c9a66b")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(14)
+	sb.set_content_margin_all(18)
+	pc.add_theme_stylebox_override("panel", sb)
+	pc.set_anchors_preset(Control.PRESET_CENTER)
+	pc.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	pc.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_trab_jan.add_child(pc)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	pc.add_child(vb)
+	var topo := HBoxContainer.new()
+	vb.add_child(topo)
+	var tit: Label = m.transporte._rotulo(str(T.get("nome", t)), 20, Color("#ffe7a8"))
+	tit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	topo.add_child(tit)
+	var x := Button.new()
+	x.text = "✕"
+	x.focus_mode = Control.FOCUS_NONE
+	x.custom_minimum_size = Vector2(44, 44)
+	x.add_theme_font_size_override("font_size", 20)
+	x.pressed.connect(fechar_trabalho)
+	topo.add_child(x)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 10)
+	linha.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(linha)
+	for k in vg:
+		var sl: Button
+		var n_novo := k if k == ab - 1 else k + 1 # tocar na última aberta fecha ela; nas outras, abre até ali
+		if k < gente:
+			sl = m.transporte._slot(Vector2(84, 84), m.hud.icone("topo_conta"), Idioma.frase("trabalhando"), Color("#7fd66b"), func(): _mudar_vagas(i, n_novo))
+		elif k < ab:
+			sl = m.transporte._slot(Vector2(84, 84), null, Idioma.frase("aberta"), Color("#c9a66b"), func(): _mudar_vagas(i, n_novo))
+		else:
+			sl = m.transporte._slot(Vector2(84, 84), m.hud.icone("cadeado"), Idioma.frase("fechada"), Color(0.32, 0.28, 0.22), func(): _mudar_vagas(i, n_novo))
+			sl.modulate = Color(1, 1, 1, 0.6)
+		linha.add_child(sl)
+	var pct := int(round(100.0 * float(gente) / float(maxi(1, vg))))
+	var cor_p := Color("#7fd66b") if pct >= 100 else (Color("#ffd36b") if pct > 0 else Color("#ff7a6b"))
+	vb.add_child(m.transporte._rotulo(Idioma.t("%d de %d trabalhando · produção %d%%") % [gente, vg, pct], 16, cor_p))
+	if gente < ab:
+		vb.add_child(m.transporte._rotulo(Idioma.frase("Vaga aberta sem ninguém: falta gente sem emprego na cidade"), 12, Color("#a89a80")))
+	vb.add_child(m.transporte._rotulo(Idioma.frase("Toque numa vaga para abrir ou fechar. Quem sai vai para outro prédio."), 12, Color("#a89a80")))
+
+func _mudar_vagas(i: int, n: int) -> void:
+	m.rede("cla", {"acao": "cidadeVagas", "i": i, "t": n}) # t = quantas ficam abertas (shared/cidade.js vagasPredio)
+	m.sons.tocar("pano", -8.0)
+	abrir_trabalho(i, n) # já mostra as vagas novas; quem trabalha chega com o desenho da cidade
+
 func tocar_entregar() -> void:
 	if _obra_alvo.is_empty():
 		return
@@ -3925,6 +4049,10 @@ func _botoes_estacao(no_meu: bool, vivo: bool, livre: bool, hp: Vector3) -> void
 		m.hud.icone_botao("bancada", "pf_alf" if mesa_minha.k == "bancada" else "pf_coz" if mesa_minha.k == "fogao" else "pf_fer")
 	_obra_alvo = _obra_perto(hp) if vivo and not livre and not ativo else {}
 	m.hud.mostrar_botao("entregar", not _obra_alvo.is_empty())
+	_trab_alvo = _trabalho_perto(hp) if vivo and not livre and not ativo and _obra_alvo.is_empty() else -1
+	m.hud.mostrar_botao("trabalho", _trab_alvo >= 0)
+	if _trab_jan and is_instance_valid(_trab_jan) and _trab_alvo != _trab_i:
+		fechar_trabalho() # andou para longe do prédio: a janela fecha
 	_mostrar_estacao("bau", ((no_meu and not _pecas_minhas(["bau", "bau_cla"]).is_empty()) or _meu_bau_perto() or (m.base_cla != null and m.base_cla.bau_perto())) and vivo and not livre)
 	# fornalha e fogão (2026-11-07) dividem o botão: o ícone é o da minha mais perto
 	var fornos_meus := _pecas_minhas(["fornalha", "fogao"])
