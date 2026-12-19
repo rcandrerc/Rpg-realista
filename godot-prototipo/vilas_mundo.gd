@@ -322,7 +322,7 @@ func _montar_obra(V: Dictionary) -> void:
 		_luz_lampioes(no, lampioes)
 	for t in salao_ts:
 		if t is Dictionary: # um prédio de entrar da cidade: o de cima dele é a instância j do grupo t.nome
-			saloes.append({"no": no, "t": t.t, "cima": [], "mm": mms.get(t.nome, []), "j": t.j, "w": t.w, "d": t.d, "alto": t.alto, "sempre": true, "esc": false})
+			saloes.append({"no": no, "t": t.t, "cima": [], "mm": mms.get(t.nome, []), "j": t.j, "w": t.w, "d": t.d, "alto": t.alto, "c": t.c, "sempre": true, "esc": false})
 		else:
 			saloes.append({"no": no, "t": t, "cima": cima})
 	_sm_liga = not _sm_feitas.has(str(V.id))
@@ -375,7 +375,8 @@ func _de_entrar(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: A
 		grupos[fo].append(tg * Transform3D(Basis(Vector3.UP, signf(float(fs[i][1])) * ABRE_PORTA), Vector3(float(fs[i][0]), 0.0, float(D.z))))
 	var nome := base + "_cima" + vv
 	var me: Array = D.get("meio", [2.0, 2.0])
-	salao_ts.append({"t": tg, "nome": nome, "j": grupos[nome].size() - 1, "w": float(me[0]), "d": float(me[1]), "alto": float(D.get("corte", 3.0))})
+	var cx: Array = D.get("caixa", [0.0, 0.0]) # as oficinas: a casa não fica no meio do modelo (shared/dados.js CIDADE.dentro caixa)
+	salao_ts.append({"t": tg, "nome": nome, "j": grupos[nome].size() - 1, "w": float(me[0]), "d": float(me[1]), "alto": float(D.get("corte", 3.0)), "c": Vector3(float(cx[0]), 0.0, float(cx[1]))})
 	return true
 
 # herói dentro do salão e câmera no alto: esconde o andar de cima e o telhado (volta ao sair ou com a câmera baixa)
@@ -386,7 +387,7 @@ func _telhado_salao() -> void:
 		if not is_instance_valid(S.no):
 			continue
 		var t: Transform3D = S.t
-		var l: Vector3 = t.affine_inverse() * h
+		var l: Vector3 = t.affine_inverse() * h - S.get("c", Vector3.ZERO)
 		var alto: float = S.get("alto", SALAO_ALTO)
 		var dentro: bool = absf(l.x) < float(S.get("w", SALAO_W)) and absf(l.z) < float(S.get("d", SALAO_D)) and l.y > -1.0 and l.y < alto
 		# a Casa do Governador: o de cima some sempre com o herói lá dentro (não tem piso nem forro: de baixo se via o céu)
