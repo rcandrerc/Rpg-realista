@@ -355,6 +355,8 @@ export const Transporte = {
     // Carga da cidade (comércio entre cidades, shared/cidade.js): fazer na Casa do Governador e vender em outra cidade
     if (m.acao === 'cidadeCarga') return this.fazerCargaCidade?.(j, String(m.r || ''), aviso);
     if (m.acao === 'cidadeVender') return this.venderCargaCidade?.(j, aviso);
+    if (m.acao === 'cidadeSentar') return this.sentarCidade?.(j, String(m.r || ''), aviso); // banco da praça e da taverna
+    if (m.acao === 'cidadeTaverna') return this.comerTaverna?.(j, String(m.r || ''), aviso); // a taverna da cidade (cidade viva parte 4)
     if (m.acao === 'entregar') {
       const n = this.mercadorPack(j, m.npc); if (!n) return aviso('Chegue perto do mercador');
       // André 2026-11-28: a entrega é em terra, do lado do mercador (do convés ou do leme não vale)

@@ -1052,7 +1052,8 @@ func animar(o: Dictionary, c: Dictionary) -> void:
 	var nome := str(c.get("anim", "Idle"))
 	# sentado na Mesa do Clã (jantar.gd): o servidor manda kk_sentado; aqui vai a parada e o jantar.gd põe o quadril no
 	# banco (sentar.gd), como no carrinho. A animação sentada do KayKit deixava o corpo VRoid flutuando atrás do banco
-	o.mesa_sent = nome == "kk_sentado"
+	o.mesa_sent = nome == "kk_sentado" or nome == "kk_banco" # kk_banco: no banco da praça (shared/cidade.js sentarCidade)
+	o.banco = nome == "kk_banco"
 	if o.mesa_sent:
 		nome = "Idle"
 	# outro jogador parado com o cajado na mão: a mesma guarda de mago do herói (o servidor manda só "parada")
@@ -1224,7 +1225,7 @@ func _ler_igual(tudo: Dictionary):
 		return null
 	var ef := str(tudo.get("ef", "")) if tudo.get("ef") != null else ""
 	var nome := str(tudo.get("anim", "Idle"))
-	var mesa := nome == "kk_sentado"
+	var mesa := nome == "kk_sentado" or nome == "kk_banco"
 	if mesa:
 		nome = "Idle"
 	return [int(v), Vector3(float(tudo.x), float(tudo.y), float(tudo.z)), float(tudo.ry), float(tudo.vida), tudo.has("vidaMax"),
@@ -2351,7 +2352,7 @@ func _passo(dt: float) -> void:
 		var p: Vector3 = m.heroi.position - m.desliza # o lugar de verdade (sem o deslize da correção na tela)
 		var a: String = para_servidor.get(m.heroi_anim.current_animation, {"freada": "Walk", "meia_volta": "Run"}.get(m.heroi_anim.current_animation, "Idle"))
 		if m.jantar != null and m.jantar.sentado_ok(): # sentado na Mesa do Clã: os outros veem sentado (jantar.gd)
-			a = "kk_sentado"
+			a = "kk_banco" if int(m.jantar.sentado.get("banco", 0)) == 1 else "kk_sentado" # kk_banco: no banco da praça
 		if m.montaria != null: # montado: vai o passo do lobo (o site e os outros apps põem o lobo andando ou galopando)
 			a = "Run" if m.mov.velocidade() > 4.4 else ("Walk" if m.mov.velocidade() > 0.35 else "Idle")
 		# e: 1 = este app conhece a estamina (o servidor só deixa correr com fôlego)

@@ -5962,5 +5962,18 @@
 "Boa tarde! Entre, a casa é sua.": "Good afternoon! Come in, make yourself at home.",
 "Boa tarde, chefe! Que bom te ver.": "Good afternoon, chief! Good to see you.",
 "Boa noite! Entre, a casa é sua.": "Good evening! Come in, make yourself at home.",
-"Boa noite, chefe! Que bom te ver.": "Good evening, chief! Good to see you."
+"Boa noite, chefe! Que bom te ver.": "Good evening, chief! Good to see you.",
+"grátis": "free",
+"Taverneiro": "Innkeeper",
+"Bem-vindo! Tudo aqui é feito com a comida da cidade.": "Welcome! Everything here is made with the city's food.",
+"Bem-vindo, viajante! Aqui se paga, e o ouro fica com a cidade.": "Welcome, traveler! Here you pay, and the gold stays with the city.",
+"Chegue perto de um banco livre": "Get close to a free bench",
+"Chegue perto do taverneiro": "Get close to the innkeeper",
+"A taverna está sem {1}: o armazém da cidade não tem": "The tavern is out of {1}: the city storehouse has none",
+"A comida que sobra é dos moradores: a cidade precisa encher o armazém": "The food left belongs to the residents: the city needs to fill the storehouse",
+"O dono da taverna não está no jogo: ela só serve o clã dele agora": "The tavern owner is not in the game: it only serves their clan now",
+"O prato custa {1} de ouro": "The dish costs {1} gold",
+"{1} ({2} de ouro para a cidade)": "{1} ({2} gold to the city)",
+"{1}: a cidade serve o clã de graça": "{1}: the city feeds the clan for free",
+"Sentar": "Sit"
 }

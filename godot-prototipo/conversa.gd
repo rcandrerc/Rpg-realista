@@ -716,7 +716,7 @@ func _janela_cidade(n: Dictionary) -> void:
 	for o in r[1]:
 		var fn: Callable = o[2]
 		var aceso: bool = o[3]
-		var b := _opcao(str(o[0]), str(o[1]), func(): fn.call(); if aceso: fechar())
+		var b := _opcao(str(o[0]), str(o[1]), func(): fn.call(); if aceso and not n.get("taverna", false): fechar()) # na taverna pede-se mais de um prato
 		b.disabled = not aceso
 		if not aceso:
 			b.modulate = Color(1, 1, 1, 0.7)

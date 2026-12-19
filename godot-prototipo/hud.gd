@@ -416,7 +416,7 @@ func aviso(t: String) -> void:
 # Dirigir, Baú...) ficam numa fileira só, no meio da tela logo abaixo do herói, lado a lado na ordem de ACOES_PERTO.
 # No modo de editar a interface eles voltam ao lugar de antes (dá para mexer neles lá, como sempre).
 const ACOES_PERTO := ["falar", "coletar", "pescar", "veiculo", "pegar_pack", "atracar", "destravar", "selo", "bau_dg", "sair_dg", "bau", "bancada", "forno",
-	"encher", "cama", "jantar", "cerca", "construir", "lote", "estacoes"]
+	"encher", "cama", "jantar", "sentar", "cerca", "construir", "lote", "estacoes"]
 const ACOES_ALTURA := 0.73 # fração da altura da tela (o herói fica perto do meio)
 const ACOES_PASSO := 74.0 # px entre um botão e outro
 var acoes_embaixo := true

@@ -4910,8 +4910,14 @@ export const CIDADE = {
     poco: { nome: 'Poço', m: 'cid_poco', alegria: 5, custo: { pedra: 20 }, obraH: 2, dias: 150 },
     // alegria (parte 5, proposta aprovada 17/12: "poço, praça, taverna, capela"); cada tipo conta uma vez só. Modelos de
     // Aurora por enquanto (o irmão do André faz os da cidade em cidade_cla; trocar o m quando chegarem)
-    praca: { nome: 'Praça', m: 'aurora_fonte', alegria: 5, custo: { pedra: 30 }, obraH: 4, dias: 150 },
-    taverna: { nome: 'Taverna', m: 'aurora_pousada', alegria: 8, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90 },
+    // bancos (cidade viva parte 4, André 2026-12-18 "na praça um brinquedo pra sentar"): [modelo, x, z, ry] no espaço da praça;
+    // quem senta olha para ry (de frente para a fonte)
+    praca: { nome: 'Praça', m: 'aurora_fonte', alegria: 5, custo: { pedra: 30 }, obraH: 4, dias: 150,
+      bancos: [['banco', 0, 3.9, Math.PI], ['banco', 0, -3.9, 0], ['banco', 3.9, 0, -Math.PI / 2], ['banco', -3.9, 0, Math.PI / 2]] },
+    // de entrar (cidade viva parte 4, André 2026-12-18 "a taverna com um NPC que a cidade abastece"): a casa grande de pedra
+    // com as mesas, o balcão e o taverneiro lá dentro (dentro.moveis/taverneiro no espaço da casa, frente +z); era a pousada de Aurora
+    taverna: { nome: 'Taverna', m: 'cid_casa_grande_pedra', alegria: 8, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90,
+      dentro: { moveis: [['mesa', -1.6, 0.7, Math.PI / 2], ['mesa', 1.6, 0.7, Math.PI / 2], ['barris', -2.0, -3.2, 0], ['caixotes', 1.3, -3.2, 0], ['barril', 2.4, -1.9, 0], ['barril', -2.4, -1.9, 0]], taverneiro: [0, -2.9], fora: [['lampiao', 1.6, 4.6, 0], ['barril', -2.6, 4.4, 0]] } },
     capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
   },
   // desgaste (proposta aprovada 17/12: "cada prédio dura de 45 a 150 dias sem reparo, fica com cara de velho abaixo de
@@ -4923,6 +4929,13 @@ export const CIDADE = {
   // conserto dos prédios velhos; atendido, +agrado de alegria por agradoH horas. Um pedido dura um dia; o próximo vem no
   // dia seguinte. alegriaMax: a soma dos prédios de alegria (cada tipo uma vez)
   pedidos: { agrado: 10, agradoH: 48, horas: 24, comidaDias: 3 },
+  // a taverna (cidade viva parte 4): o taverneiro serve pratos feitos com a comida do armazém da cidade. O clã dono come de
+  // graça; quem é de fora paga venda x paga de ouro para o cofre da cidade. Não vende o que deixaria a cidade com menos de
+  // reserva dias de comida dos moradores. perto: m do taverneiro
+  // banco da cidade: m para sentar no mais perto; mais longe que solta levanta; os 4 lugares da mesa [x, z, giro] (o glb 'mesa' tem
+  // os bancos dos dois lados, a 0,8 m do meio)
+  sentar: { perto: 1.6, solta: 2.2, mesa: [[-0.65, 0.82, Math.PI], [0.65, 0.82, Math.PI], [-0.65, -0.82, 0], [0.65, -0.82, 0]] },
+  taverna: { perto: 3.5, paga: 2, reserva: 1.5, pratos: { peixe_assado: { peixe: 2 }, carne_assada: { carne: 2 }, pao_milho: { grao: 2 }, ensopado: { carne: 3, grao: 1 } } },
   alegriaMax: 30,
   semTaxa: true,
   // a base antiga saiu (André 2026-12-18 09:34: "pode apagar tudo... só queria que mantivesse o baú do clã com as coisas

@@ -258,8 +258,8 @@ func do_servidor(ev: Dictionary) -> void:
 				if not sentado.is_empty():
 					sentado = {}
 					m.armar(m.h.modo)
-			else:
-				sentado = {"x": float(ev.x), "z": float(ev.z), "ry": float(ev.ry)}
+			else: # banco: 1 = banco da praça (mãos nos joelhos), 2 = à mesa da taverna (shared/cidade.js sentarCidade)
+				sentado = {"x": float(ev.x), "z": float(ev.z), "ry": float(ev.ry), "banco": int(ev.get("banco", 0))}
 				m.armar("Escalada") # sentado: as duas armas nas costas
 				fechar()
 			if painel.visible:
@@ -279,9 +279,13 @@ func prender_heroi(forca: float) -> void:
 func levantar() -> void:
 	if sentado.is_empty():
 		return
+	var banco := int(sentado.get("banco", 0))
 	sentado = {}
 	m.armar(m.h.modo)
-	_rede("levantar")
+	if banco > 0:
+		m.rede("pack", {"acao": "cidadeSentar", "r": "sai"})
+	else:
+		_rede("levantar")
 
 # ---------- o corpo sentado no banco (sentar.gd, como no carrinho) ----------
 # O servidor manda kk_sentado para quem sentou; online.gd marca o.mesa_sent e toca a parada. Aqui o quadril vai para o
@@ -351,10 +355,15 @@ func _alvos(pose, no: Node3D, id: String) -> void:
 			var t := fmod(_relogio + float(hash(id) % 1000) / 125.0, 8.0)
 			come = sin(t / 2.6 * PI) if t < 2.6 else 0.0
 			break
+	# no banco da praça (sem mesa): as mãos nos joelhos
+	var joelho: bool = (id == "eu" and int(sentado.get("banco", 0)) == 1) or (id != "eu" and m.online != null and m.online.outros.has(id) and m.online.outros[id].get("banco", false))
 	for i in 2:
 		var sx: float = 1.0 if i == 0 else -1.0
 		pose.pe[i] = b + fr * 0.4 + lat * sx * 0.13 + Vector3(0, 0.07, 0)
 		var mao: Vector3 = b + fr * 0.55 + lat * sx * 0.19 + Vector3(0, TAMPO + 0.05, 0)
+		if joelho:
+			pose.pegada[i] = b + fr * 0.36 + lat * sx * 0.16 + Vector3(0, ASSENTO + 0.12, 0)
+			continue
 		if i == 1 and come > 0.0:
 			mao = mao.lerp(b + fr * 0.2 - lat * 0.04 + Vector3(0, ASSENTO + QUADRIL + 0.62, 0), come * 0.9)
 		pose.pegada[i] = mao

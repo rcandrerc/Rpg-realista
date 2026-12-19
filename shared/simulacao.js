@@ -5582,6 +5582,7 @@ export class Simulacao {
     return ev;
   }
   passoJogador(j, dt) {
+    this.passoBanco?.(j); // sentado num banco da cidade: levanta se saiu de perto (shared/cidade.js)
     if (j.vila && Math.hypot(j.x - j.vila.x, j.z - j.vila.z) > 0.6) this.cancelarVila(j, 'Você se mexeu: volta para a vila cancelada');
     const luta = this.emCombate(j); // Quimera: em luta a mana volta a 35% e a vida não volta
     j.mana = Math.min(j.manaMax, j.mana + j.st.regenMana * (luta ? REGEN.manaCombate : 1) * dt);
@@ -5645,6 +5646,7 @@ export class Simulacao {
     if (j.chao && !j.arrancada && m > 0.5 && !mont) { this.tentarEscalar(j, correr, dt); if (j.esc) return; } else j.empurra = 0;
     j.anim = j.veiculo === 'barquinho' ? 'Idle' : this.animMovimento(j, m > 0.15, correr); // remando: sentado (o barco é que anda)
     if (j.mesaSent) j.anim = 'kk_sentado'; // sentado na Mesa do Clã (shared/jantar.js)
+    this.passoBanco?.(j); // sentado num banco da cidade (shared/cidade.js)
   }
   // Queda, pouso e o tempo do mortal
   passoVertical(j, dt) {
