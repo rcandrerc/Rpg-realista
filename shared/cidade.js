@@ -42,7 +42,7 @@ export function lerCidade(c) {
   const pr = [];
   for (const o of Array.isArray(c.pr) ? c.pr.slice(0, CIDADE.predioMax) : []) {
     if (!o || !CIDADE.predios[o.t] || !Number.isFinite(+o.lx) || !Number.isFinite(+o.lz)) continue;
-    pr.push({ t: o.t, lx: Math.round(num(o.lx, -80, 80)), lz: Math.round(num(o.lz, -80, 80)), r: (o.r | 0) & 3, ...(o.obra > 0 ? { obra: r2(num(o.obra, 0, 999)) } : {}), ...(o.v != null && +o.v < 100 ? { v: r2(num(o.v, 0, 100)) } : {}), ...(o.f && typeof o.f === 'object' ? faltaLida(o.f) : {}), ...(o.mv && o.obra > 0 ? { mv: 1 } : {}) });
+    pr.push({ t: o.t, lx: Math.round(num(o.lx, -80, 80)), lz: Math.round(num(o.lz, -80, 80)), r: (o.r | 0) & 3, ...(o.obra > 0 ? { obra: r2(num(o.obra, 0, 999)) } : {}), ...(o.v != null && +o.v < 100 ? { v: r2(num(o.v, 0, 100)) } : {}), ...(o.f && typeof o.f === 'object' ? faltaLida(o.f) : {}), ...(o.mv && o.obra > 0 ? { mv: 1 } : {}), ...(Number.isInteger(o.q) && o.q >= 0 && o.q < (CIDADE.predios[o.t]?.vagas || 0) ? { q: o.q } : {}) });
   }
   // o chão pintado: [i, j, t] (quadrado de CIDADE.chao.grade m em volta do centro, t 1 terra / 2 pedrinha), sem repetir
   const chao = [], visto = new Set();
@@ -178,7 +178,7 @@ export function pedidoHora(C, era, agora) {
 const lerPrio = (l) => [...new Set((Array.isArray(l) ? l : []).filter((t) => typeof t === 'string' && CIDADE.predios[t]?.vagas))].slice(0, CIDADE.empregos.estrelas);
 export function empregosCidade(C, porDia = null) {
   const E = CIDADE.empregos, pr = C.pr || [], trab = Math.floor((C.mor | 0) * CIDADE.trabalha), n = pr.map(() => 0);
-  const vaga = (p) => (!(p.obra > 0) && !ruina(p) && CIDADE.predios[p.t]?.vagas) || 0;
+  const vaga = (p) => (!(p.obra > 0) && !ruina(p) && vagasAbertas(p)) || 0; // q: o jogador fechou vagas no prédio
   let livres = trab, vagas = 0;
   for (const p of pr) vagas += vaga(p);
   const encher = (t, quer = Infinity) => {
@@ -202,10 +202,13 @@ export function empregosCidade(C, porDia = null) {
 }
 // a cidade C tem o prédio t pronto, inteiro e com gente trabalhando (a taverna serve, a capela alegra, o Totem abre)
 export const comGente = (C, t, Em = empregosCidade(C)) => (Em.tipo[t] || 0) > 0;
+// as vagas abertas de um prédio (André 2026-12-19: "eu tiro o trabalhador de um prédio... deixo só um... escolho quantos
+// vão trabalhar lá com um slotzinho"): p.q = quantas o jogador deixou abertas (sem q: todas)
+export const vagasAbertas = (p) => { const v = CIDADE.predios[p.t]?.vagas || 0; return p.q != null ? Math.min(v, p.q) : v; };
 // os bonequinhos em cima dos prédios com vaga (no desenho da cidade): em [i, gente, vagas] e os tipos com estrela
 export function gentePredios(C) {
   const Em = empregosCidade(C), em = [];
-  for (const [i, p] of (C.pr || []).entries()) { const vg = CIDADE.predios[p.t]?.vagas; if (vg && !(p.obra > 0)) em.push([i, Em.n[i] | 0, vg]); }
+  for (const [i, p] of (C.pr || []).entries()) { const vg = CIDADE.predios[p.t]?.vagas; if (vg && !(p.obra > 0)) em.push([i, Em.n[i] | 0, vg, vagasAbertas(p)]); }
   return { em, ...(C.prio?.length ? { prio: [...C.prio] } : {}) };
 }
 // o que os prédios prontos dão: abrigo (casas), produção (+x por recurso), armazém (celeiros), alegria
@@ -743,6 +746,16 @@ export const Cidade = {
     if (era >= CIDADE.seguraAteEra) l.push(['Fora da zona segura do começo', zonaCidade(B.x, B.z) === 'segura' ? 0 : 1]);
     return l;
   },
+  // quantas vagas ficam abertas no prédio i (acao 'cidadeVagas', { i, t: n }): o resto fica fechado e a gente vai para
+  // outro prédio ou fica sem vaga; a produção do prédio é proporcional a quem trabalha
+  vagasPredio(B, i, n, aviso) {
+    const C = this.cidadeDe(B), p = C?.pr?.[i]; if (!p) return aviso('Esse prédio não existe mais');
+    const v = CIDADE.predios[p.t]?.vagas || 0; if (!v) return aviso('Esse prédio não tem vaga de trabalho');
+    n = Math.max(0, Math.min(v, n | 0));
+    if (n >= v) delete p.q; else p.q = n;
+    this.salvarBases?.(); this.avisarBases?.();
+    aviso(`${CIDADE.predios[p.t].nome}: ${n} de ${v} vagas abertas`);
+  },
   // estrela de prioridade num tipo de prédio com vaga (acao 'cidadePrio', { t }): marca ou desmarca
   prioridadeCidade(B, t, aviso) {
     const C = this.cidadeDe(B); if (!C) return aviso('O clã ainda não tem cidade');
@@ -1060,7 +1073,7 @@ export const Cidade = {
     const C = this.cidadeDe(B), era = eraCidade(B), zona = zonaCidade(B.x, B.z), Em = empregosCidade(C);
     return { era, nome: CIDADE.eras[era].nome, mor: C.mor, teto: CIDADE.eras[era].teto, ale: Math.round(C.ale), alvo: Math.round(C.alvo ?? C.ale), ...(C.sp ? { sp: C.sp.map(Math.round) } : {}), arm: { ...C.arm }, esp: { ...C.esp },
       pontos: pontosEra(era) - Object.values(C.esp).reduce((s, n) => s + n, 0), zona, raio: raioCidade(B), abrigo: efeitosPredios(C).abrigo,
-      pr: C.pr.map((p, i) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)), ...(faltaObra(p) ? { f: { ...p.f } } : {}), ...(CIDADE.predios[p.t]?.vagas ? { tb: Em.n[i], vg: CIDADE.predios[p.t].vagas } : {}) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, al: alertaCidade(C, eraCidade(B)), cons: conselheirosCidade(eraCidade(B)), prio: C.prio || [], estrelas: CIDADE.empregos.estrelas, falta: this.faltaEraCidade(B) || '', req: this.requisitosEraCidade(B),
+      pr: C.pr.map((p, i) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)), ...(faltaObra(p) ? { f: { ...p.f } } : {}), ...(CIDADE.predios[p.t]?.vagas ? { tb: Em.n[i], vg: CIDADE.predios[p.t].vagas, ab: vagasAbertas(p) } : {}) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, al: alertaCidade(C, eraCidade(B)), cons: conselheirosCidade(eraCidade(B)), prio: C.prio || [], estrelas: CIDADE.empregos.estrelas, falta: this.faltaEraCidade(B) || '', req: this.requisitosEraCidade(B),
       // o painel da cidade (André 2026-12-18 "aparecesse o consumo de comida, a população, tudo"): quanto o povo gasta por dia e quanto cabe no armazém
       comeDia: r2(C.mor * CIDADE.comida), lenhaDia: r2(C.mor * CIDADE.lenha), cap: Math.round(CIDADE.armazem * era * (1 + efeitosPredios(C).armazem)),
       // empregos (CIDADE.empregos): quantos trabalham com vaga, quantos estão sem e as vagas abertas; por prédio em pr[].tb
