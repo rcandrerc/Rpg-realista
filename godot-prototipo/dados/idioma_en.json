@@ -6083,5 +6083,13 @@
 "Esse prédio não tem vaga de trabalho": "This building has no job slots",
 "No máximo {1} estrelas: tire uma antes": "At most {1} stars: remove one first",
 "{1}: o Intendente põe gente aqui primeiro": "{1}: the Quartermaster sends people here first",
-"{1}: sem prioridade": "{1}: no priority"
+"{1}: sem prioridade": "{1}: no priority",
+"%d de %d trabalhando · produção %d%%": "%d of %d working · production %d%%",
+"Vaga aberta sem ninguém: falta gente sem emprego na cidade": "Open slot with nobody: the city needs more unemployed people",
+"Toque numa vaga para abrir ou fechar. Quem sai vai para outro prédio.": "Tap a slot to open or close it. Whoever leaves goes to another building.",
+"Esse prédio não existe mais": "This building no longer exists",
+"{1}: {2} de {3} vagas abertas": "{1}: {2} of {3} slots open",
+"aberta": "open",
+"fechada": "closed",
+"trabalhando": "working"
 }
