@@ -6,8 +6,8 @@
 // mercado) vão vender a quem passar, até ao inimigo, com o lucro para o dono.
 import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, PACKS, naZonaInicial } from './dados.js';
 import { acharLugarBase, retangulosBase, retGovernador, retForjaCidade, territorioDe, nivelBase } from './base.js';
-import { MODELOS_VILA } from './vilas.js';
-import { contar, tirar } from './progresso.js';
+import { MODELOS_VILA, naPeca } from './vilas.js';
+import { contar, tirar, guardar } from './progresso.js';
 import { alturaMontanha } from './relevo.js';
 import { terraEm } from './mundo.js';
 import { gradeDoMundo } from './relevo.js';
@@ -364,6 +364,74 @@ export const Cidade = {
     j.montado = null; j.progSujo = true; this.salvarBases?.(); this.avisarBases?.();
     aviso(`Carga de ${r} nas costas (${M.carga}). Venda na Casa do Governador de outra cidade da sua raça`);
     this.evento?.({ t: 'pack', para: j.id, acao: 'fez', k: 'cid_' + r });
+    return this.avisarProg?.(j);
+  },
+  // a taverna pronta (cidade viva parte 4) com o taverneiro a até CIDADE.taverna.perto m de (x, z): { B, C, p } ou null
+  tavernaPerto(x, z) {
+    const T = CIDADE.predios.taverna, [tx, tz] = T?.dentro?.taverneiro || [0, 0];
+    for (const B of Object.values(this.basesCla || {})) {
+      const C = B.cidade; if (!C || Math.hypot(B.x - x, B.z - z) > 80) continue;
+      for (const p of C.pr || []) {
+        if (p.t !== 'taverna' || p.obra > 0 || ruina(p)) continue;
+        const [qx, qz] = naPeca({ x: B.x + p.lx, z: B.z + p.lz, ry: (p.r | 0) * Math.PI / 2 }, tx, tz);
+        if (Math.hypot(qx - x, qz - z) <= CIDADE.taverna.perto) return { B, C, p };
+      }
+    }
+    return null;
+  },
+  // os bancos da cidade (praça e taverna prontas, cidade viva parte 4): [{ x, z, ry }] no mundo; quem senta olha para ry
+  bancosCidade(B) {
+    const l = [];
+    for (const p of B.cidade?.pr || []) {
+      const T = CIDADE.predios[p.t]; if (!T || p.obra > 0 || ruina(p)) continue;
+      const P = { x: B.x + p.lx, z: B.z + p.lz, ry: (p.r | 0) * Math.PI / 2 };
+      for (const [mm, qx, qz, qry] of [...(T.bancos || []), ...(T.dentro?.moveis || [])]) {
+        if (mm === 'banco') { const [x, z] = naPeca(P, qx, qz); l.push({ x, z, ry: P.ry + qry }); }
+        if (mm === 'mesa') { const [mx, mz] = naPeca(P, qx, qz), M = { x: mx, z: mz, ry: P.ry + qry }; for (const [a, b, f] of CIDADE.sentar.mesa) { const [x, z] = naPeca(M, a, b); l.push({ x, z, ry: M.ry + f, mesa: 1 }); } } // os bancos da mesa, de frente para o tampo
+      }
+    }
+    return l;
+  },
+  // Sentar no banco mais perto (pack acao 'cidadeSentar'; r 'sai' = levantar): o app põe o herói sentado (jantar.gd, o mesmo
+  // jeito da Mesa do Clã) e os outros veem kk_banco. Andar para longe levanta (passoBanco)
+  sentarCidade(j, r, aviso) {
+    if (r === 'sai') { if (j.banco) { j.banco = null; this.evento?.({ t: 'jantarSentar', para: j.id, sai: 1 }); } return; }
+    if (j.veiculo || j.montado || j.mesaSent) return aviso('Desça primeiro');
+    let melhor = null, d0 = CIDADE.sentar.perto;
+    for (const B of Object.values(this.basesCla || {})) {
+      if (!B.cidade || Math.hypot(B.x - j.x, B.z - j.z) > 80) continue;
+      for (const b of this.bancosCidade(B)) {
+        const d = Math.hypot(b.x - j.x, b.z - j.z);
+        if (d < d0 && ![...(this.jogadores?.values?.() || [])].some((o) => o !== j && o.banco && Math.hypot(o.banco.x - b.x, o.banco.z - b.z) < 0.3)) { melhor = b; d0 = d; }
+      }
+    }
+    if (!melhor) return aviso('Chegue perto de um banco livre');
+    j.banco = { x: melhor.x, z: melhor.z, ry: +melhor.ry.toFixed(3), ...(melhor.mesa ? { mesa: 1 } : {}) };
+    this.evento?.({ t: 'jantarSentar', para: j.id, x: j.banco.x, z: j.banco.z, ry: j.banco.ry, banco: melhor.mesa ? 2 : 1 });
+  },
+  // sentado no banco: levanta se morreu ou saiu de perto (a cada passo do jogador, simulacao.js)
+  passoBanco(j) {
+    if (j.banco && (j.morto || Math.hypot(j.banco.x - j.x, j.banco.z - j.z) > CIDADE.sentar.solta)) { j.banco = null; this.evento?.({ t: 'jantarSentar', para: j.id, sai: 1 }); }
+    if (j.banco) j.anim = j.banco.mesa ? 'kk_sentado' : 'kk_banco'; // na mesa: as mãos no tampo, como na Mesa do Clã
+  },
+  // Comer na taverna (pack acao 'cidadeTaverna', { r: prato }): o taverneiro faz o prato com a comida do armazém da cidade.
+  // Quem é do clã dono não paga; quem é de fora paga o ouro para o cofre da cidade. A reserva dos moradores não se vende
+  comerTaverna(j, k, aviso) {
+    const V = CIDADE.taverna, R = V.pratos[k]; if (!R || !ITENS[k]) return;
+    const t = this.tavernaPerto(j.x, j.z); if (!t) return aviso('Chegue perto do taverneiro');
+    const { B, C } = t, p = j.prog;
+    for (const [r, n] of Object.entries(R)) if ((C.arm[r] | 0) < n) return aviso(`A taverna está sem ${r}: o armazém da cidade não tem`);
+    const reserva = Math.ceil(C.mor * CIDADE.comida * V.reserva), usa = Object.values(R).reduce((a, n) => a + n, 0);
+    if (estoqueCidade(C, 'comida') - usa < reserva) return aviso('A comida que sobra é dos moradores: a cidade precisa encher o armazém');
+    const dono = this.baseDe?.(j) === B, preco = dono ? 0 : Math.ceil(ITENS[k].venda * V.paga);
+    const cofre = preco ? this.cofreDaCidade(B) : null;
+    if (preco && !cofre) return aviso('O dono da taverna não está no jogo: ela só serve o clã dele agora');
+    if (preco && (p.ouro | 0) < preco) return aviso(`O prato custa ${preco} de ouro`);
+    if (!guardar(p.mochila, { k, n: 1 })) return aviso('Mochila cheia');
+    for (const [r, n] of Object.entries(R)) C.arm[r] -= n;
+    if (preco) { p.ouro -= preco; cofre.receber(preco); }
+    j.progSujo = true; this.salvarBases?.(); this.avisarBases?.();
+    aviso(preco ? `${ITENS[k].nome} (${preco} de ouro para a cidade)` : `${ITENS[k].nome}: a cidade serve o clã de graça`);
     return this.avisarProg?.(j);
   },
   // Vender a Carga das costas na Casa do Governador de outra cidade (pack acao 'cidadeVender'): o cofre dela paga o preço

@@ -3403,7 +3403,7 @@ func usar(qual: String) -> void:
 			acao = {} # golpe que já acertou: esquiva na hora
 	if _tentar(qual):
 		fila = null
-	elif not qual in ["troca", "menu", "coletar", "falar", "selo", "disparada", "montar", "construir", "lote", "bancada", "bau", "forno", "cama", "encher", "jantar", "cerca"]:
+	elif not qual in ["troca", "menu", "coletar", "falar", "selo", "disparada", "montar", "construir", "lote", "bancada", "bau", "forno", "cama", "encher", "jantar", "sentar", "cerca"]:
 		fila = {"q": qual, "ate": tempo + (FILA_PULO if qual == "pular" else FILA_TEMPO)}
 
 # 3ª velocidade (André 2026-11-03): o botão liga a corrida que gasta estamina (andar.gd disparada).
@@ -3565,6 +3565,8 @@ func _tentar(qual: String) -> bool:
 			cerca_base.abrir()
 		"jantar": # perto da Mesa do Clã (jantar.gd, André 2026-11-25): abre a janela do jantar
 			jantar.abrir()
+		"sentar": # perto de um banco da praça ou de uma mesa da taverna (cidade viva parte 4): senta (o servidor acha o lugar)
+			rede("pack", {"acao": "cidadeSentar"})
 		"cama": # à noite, perto da minha cama (construcao.gd, dia e noite do Quimera 2026-11-07): anda até ela e dorme
 			construcao.tocar_estacao("cama")
 		"forno": # a minha fornalha (construcao.gd, 2026-11-07): anda até o lado dela e abre a janela de combustível + material

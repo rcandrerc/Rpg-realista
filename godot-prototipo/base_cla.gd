@@ -328,6 +328,21 @@ func como_npcs() -> Array:
 			n.nome = "%s, %s" % [Idioma.frase("Intendente"), str(B.get("n", ""))]
 			n.no.position = it
 		l.append(n)
+		var ti := 0
+		for tv in tavernas_em(B): # o taverneiro de cada taverna pronta (cidade viva parte 4)
+			var kt := "%s#t%d" % [k, ti]
+			ti += 1
+			vivos[kt] = true
+			if not _npcs_cid.has(kt) or not is_instance_valid(_npcs_cid[kt].no):
+				var no2 := Node3D.new()
+				no2.name = "Taverna_" + kt.validate_node_name()
+				add_child(no2)
+				_npcs_cid[kt] = {"id": "tav_" + kt, "funcao": "cidade", "taverna": true, "acoes": [], "falas": [], "no": no2, "folga": 0.0}
+			var nt: Dictionary = _npcs_cid[kt]
+			nt.k = k
+			nt.nome = "%s, %s" % [Idioma.frase("Taverneiro"), str(B.get("n", ""))]
+			nt.no.position = tv.p
+			l.append(nt)
 	for k in _npcs_cid.keys():
 		if not vivos.has(k):
 			if is_instance_valid(_npcs_cid[k].no):
@@ -346,6 +361,26 @@ func intendente_em(B: Dictionary):
 			return Vector3(float(p.x) + float(q[0]), float(p.y) + 0.3, float(p.z) + float(q[1]))
 	return null
 
+# as tavernas prontas da cidade B (cidade viva parte 4; shared/dados.js CIDADE.predios.taverna.dentro): [{p: onde fica o
+# taverneiro, ry: o giro da casa (ele olha a porta)}]
+func tavernas_em(B: Dictionary) -> Array:
+	var l := []
+	var ci = B.get("cid")
+	var T: Dictionary = m.P.dados.get("cidade", {}).get("predios", {}).get("taverna", {})
+	if not (ci is Dictionary) or not (T.get("dentro") is Dictionary):
+		return l
+	var piso := float(m.P.dados.get("cidade", {}).get("dentro", {}).get(str(T.get("m", "")), {}).get("piso", 0.2))
+	var q: Array = T.dentro.get("taverneiro", [0, -2.9])
+	for pr in ci.get("pr", []):
+		if not (pr is Array) or pr.size() < 4 or str(pr[0]) != "taverna" or (pr.size() > 4 and int(pr[4]) > 0) or (pr.size() > 5 and float(pr[5]) <= 0.0):
+			continue
+		for c in B.get("pecas", []):
+			if str(c.m).trim_suffix("_velho") == str(T.m) and absf(float(c.x) - float(pr[1])) < 0.05 and absf(float(c.z) - float(pr[2])) < 0.05:
+				var t := Transform3D(Basis(Vector3.UP, float(c.ry)), Vector3(float(c.x), float(c.y), float(c.z)))
+				l.append({"p": t * Vector3(float(q[0]), piso, float(q[1])), "ry": float(c.ry), "x": float(c.x), "z": float(c.z)})
+				break
+	return l
+
 const CID_ICONE := {"comida": "it_pao_milho", "madeira": "it_lenha", "pedra": "it_pedra", "metal": "it_barra_ferro", "tecido": "it_tecido"}
 # a janela da cidade: [fala, [[texto, ícone, Callable, aceso]]]
 func opcoes_cidade(n: Dictionary) -> Array:
@@ -356,6 +391,20 @@ func opcoes_cidade(n: Dictionary) -> Array:
 	if B.is_empty() or not (B.get("cid") is Dictionary):
 		return ["...", []]
 	var ci: Dictionary = B.cid
+	if n.get("taverna", false): # a taverna (cidade viva parte 4): pratos feitos com a comida do armazém da cidade
+		var V: Dictionary = m.P.dados.get("cidade", {}).get("taverna", {})
+		var minha_t := str(B.k) == meu
+		var ops_t := []
+		for k in V.get("pratos", {}):
+			var it: Dictionary = m.P.dados.itens.get(k, {})
+			if it.is_empty():
+				continue
+			var preco := 0 if minha_t else int(ceil(float(it.get("venda", 1)) * float(V.get("paga", 2))))
+			var kk: String = k
+			ops_t.append(["%s · %s" % [Idioma.frase(str(it.nome)), Idioma.frase("grátis") if preco == 0 else "%d %s" % [preco, Idioma.frase("ouro")]], "it_" + kk,
+				func(): m.rede("pack", {"acao": "cidadeTaverna", "r": kk}); m.sons.tocar("moedas", -8.0), true])
+		var fala_t := "Bem-vindo! Tudo aqui é feito com a comida da cidade." if minha_t else "Bem-vindo, viajante! Aqui se paga, e o ouro fica com a cidade."
+		return [fala_t, ops_t]
 	var M: Dictionary = m.P.dados.get("cidade", {}).get("comercio", {"carga": 40})
 	var carga := int(M.get("carga", 40))
 	var pk = m.P.prog.get("pack")

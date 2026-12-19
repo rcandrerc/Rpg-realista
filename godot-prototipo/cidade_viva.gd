@@ -48,6 +48,11 @@ var _papeis: Array = [] # o que cada corpo faz nesta cidade: [tipo ("oficina"/"l
 func _init(principal) -> void:
 	m = principal
 
+func _ready() -> void:
+	if m.get("hud") != null and m.hud.has_method("_botao"): # perto de um banco da praça ou de uma mesa da taverna: Sentar
+		m.hud._botao("sentar", Vector2(685, 330), 30, "sentar", m.hud.COR_TROCA)
+		m.hud.botoes[-1].oculto = true
+
 func _process(dt: float) -> void:
 	if m.heroi == null:
 		return
@@ -59,6 +64,8 @@ func _process(dt: float) -> void:
 	if _olha_casa <= 0.0:
 		_olha_casa = 0.3
 		_morador_da_casa()
+		_por_taverneiro()
+		_botao_sentar()
 	if _k == "":
 		return
 	_cria -= dt
@@ -377,7 +384,7 @@ func _anim(g: Dictionary, nome: String, vel := 1.0) -> void:
 const ROUPA_INTENDENTE := ["cabelo_m", {"veste": {"tunica": 0x2a3e6a, "faixa": 0xc8a84a}, "tinta": {"cabelo": 0x3a2a1e, "roupa": 0x2a3e6a, "calca": 0x2a2630}}]
 var intendente: Dictionary = {} # {no, an, esq}
 func _por_intendente(B: Dictionary) -> void:
-	var onde = m.base_cla.intendente_em(B) if not B.is_empty() and m.base_cla != null and m.base_cla.has_method("intendente_em") else null
+	var onde = m.base_cla.intendente_em(B) if not B.is_empty() and m.base_cla is Object and m.base_cla.has_method("intendente_em") else null
 	if not (onde is Vector3):
 		if not intendente.is_empty() and is_instance_valid(intendente.no):
 			intendente.no.visible = false
@@ -417,9 +424,16 @@ func _morador_da_casa() -> void:
 	var h: Vector3 = m.heroi.position
 	var dentro_d: Dictionary = m.P.dados.get("cidade", {}).get("dentro", {}) if m.P != null else {}
 	if _k != "" and not dentro_d.is_empty():
+		var tav: Array = _tavernas()
 		for p in _B.get("pecas", []):
 			var base := str(p.m).trim_suffix("_velho")
 			if base == "cid_governador" or not dentro_d.has(base):
+				continue
+			var e_taverna := false # a taverna tem o taverneiro, não morador
+			for tv in tav:
+				if absf(float(tv.x) - float(p.x)) < 0.05 and absf(float(tv.z) - float(p.z)) < 0.05:
+					e_taverna = true
+			if e_taverna:
 				continue
 			var d := Vector2(float(p.x) - h.x, float(p.z) - h.z).length()
 			if d < md:
@@ -478,3 +492,78 @@ func na_rua() -> Array:
 	for g in _gente:
 		r.append({"pos": g.no.position, "carga": str(g.get("carga", "")), "papel": int(g.papel)})
 	return r
+
+# ---------- a taverna e os bancos (cidade viva parte 4, André 2026-12-18) ----------
+# o taverneiro: um corpo na taverna pronta mais perto do herói (na cidade viva agora), em pé no fundo, olhando a porta;
+# quem fala com ele é o ponto de conversa do base_cla.como_npcs (o mesmo lugar)
+const ROUPA_TAVERNEIRO := ["cabelo_m", {"veste": {"tunica": 0x7a4a24, "faixa": 0xe8dcc0}, "tinta": {"cabelo": 0x2a1a10, "roupa": 0x7a4a24, "calca": 0x3a2a1e}}]
+const TAVERNA_PERTO := 30.0
+var taverneiro: Dictionary = {} # {no, an, esq}
+func _por_taverneiro() -> void:
+	var onde = null
+	var ry := 0.0
+	if _k != "":
+		var md := TAVERNA_PERTO
+		for tv in _tavernas():
+			var d := Vector2(float(tv.p.x) - m.heroi.position.x, float(tv.p.z) - m.heroi.position.z).length()
+			if d < md:
+				md = d
+				onde = tv.p
+				ry = float(tv.ry)
+	if not (onde is Vector3):
+		if not taverneiro.is_empty() and is_instance_valid(taverneiro.no) and taverneiro.no.visible:
+			taverneiro.no.visible = false
+			taverneiro.no.process_mode = Node.PROCESS_MODE_DISABLED
+		return
+	if taverneiro.is_empty() or not is_instance_valid(taverneiro.no):
+		var no: Node3D = m.modelo(str(ROUPA_TAVERNEIRO[0]))
+		var info: Dictionary = ROUPA_TAVERNEIRO[1]
+		Aparencia.aplicar(no, {"cabelo": info.tinta.cabelo, "roupa": info.tinta.roupa, "calca": info.tinta.calca, "altura": 1.04})
+		VisualNpc.vestir(no, "", info)
+		taverneiro = {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no)}
+	var o: Vector3 = onde
+	taverneiro.no.position = Vector3(o.x, _chao(o.x, o.z, o.y), o.z)
+	taverneiro.no.rotation.y = ry # olhando a porta (+z da casa)
+	if not taverneiro.no.visible:
+		taverneiro.no.visible = true
+	taverneiro.no.process_mode = Node.PROCESS_MODE_INHERIT
+	_anim(taverneiro, "parada")
+
+func _tavernas() -> Array:
+	return m.base_cla.tavernas_em(_B) if m.base_cla is Object and m.base_cla.has_method("tavernas_em") else []
+
+# os lugares de sentar da cidade viva agora (os mesmos do servidor, shared/cidade.js bancosCidade): os bancos e as mesas
+# das tavernas (4 lugares cada, CIDADE.sentar.mesa)
+func assentos() -> Array:
+	var l := []
+	if _k == "":
+		return l
+	var Sd: Dictionary = m.P.dados.get("cidade", {}).get("sentar", {})
+	var tav: Array = _tavernas()
+	for p in _B.get("pecas", []):
+		if str(p.m) == "banco":
+			l.append(Vector3(float(p.x), 0.0, float(p.z)))
+		elif str(p.m) == "mesa":
+			var na_taverna := false
+			for tv in tav:
+				if Vector2(float(tv.x) - float(p.x), float(tv.z) - float(p.z)).length() < 4.5:
+					na_taverna = true
+			if not na_taverna:
+				continue
+			var t := Transform3D(Basis(Vector3.UP, float(p.ry)), Vector3(float(p.x), 0.0, float(p.z)))
+			for q in Sd.get("mesa", []):
+				l.append(t * Vector3(float(q[0]), 0.0, float(q[1])))
+	return l
+
+func _botao_sentar() -> void:
+	if m.get("hud") == null or not m.hud.has_method("mostrar_botao"):
+		return
+	var pode := false
+	if _k != "" and m.h.morto <= 0.0 and m.on() and (m.jantar == null or not m.jantar.sentado_ok()):
+		var perto := float(m.P.dados.get("cidade", {}).get("sentar", {}).get("perto", 1.6))
+		var h: Vector3 = m.heroi.position
+		for a in assentos():
+			if Vector2(a.x - h.x, a.z - h.z).length() <= perto:
+				pode = true
+				break
+	m.hud.mostrar_botao("sentar", pode)
