@@ -80,3 +80,19 @@ const p = C.pr.find((o) => o.t === 'praca'); delete p.obra; delete p.f; s.refaze
 const lamp = s.basesDesenho[B.k].pecas.filter((o) => o.m === 'lampiao' && Math.hypot(o.x - B.x - lp[0], o.z - B.z - lp[1]) < 6);
 ok(lamp.length === 4, `pronta: 4 lampiões nos cantos (${lamp.length})`);
 ok(s.basesDesenho[B.k].pecas.filter((o) => o.m === 'banco' && Math.hypot(o.x - B.x - lp[0], o.z - B.z - lp[1]) < 6).length === 4, 'e os 4 bancos');
+
+// 5) construção na hora só para a conta de teste do André (CONTA_TESTE.cidadeJa): obra com material pronta na hora
+{
+  const { CONTA_TESTE } = await import('../../shared/index.js');
+  const C5 = s.cidadeDe(B); C5.arm.madeira = 200; C5.arm.pedra = 200;
+  let lc = null;
+  for (let d = 15; d <= raio - 4 && !lc; d++) for (let k = 0; k < 32 && !lc; k++) { const lx = Math.round(Math.cos(k / 32 * 6.283) * d), lz = Math.round(Math.sin(k / 32 * 6.283) * d); if (!motivoPredio(B, 'casa', lx, lz) && !s.predioNasPecas(B, { x0: B.x + lx - 4, z0: B.z + lz - 4, x1: B.x + lx + 4, z1: B.z + lz + 4 })) lc = [lx, lz]; }
+  a.x = B.x; a.z = B.z; a.testador = false;
+  s.cla('A', { acao: 'cidadePor', t: 'casa', x: B.x + lc[0], z: B.z + lc[1], r: 0 });
+  const p1 = C5.pr[C5.pr.length - 1];
+  ok(p1.t === 'casa' && p1.obra > 0, 'jogador normal: a casa fica em obra');
+  a.testador = true; CONTA_TESTE.cidadeJa = true;
+  s.passoCidades();
+  ok(!p1.obra, 'conta de teste do André: a obra com material ficou pronta na hora');
+  CONTA_TESTE.cidadeJa = false;
+}

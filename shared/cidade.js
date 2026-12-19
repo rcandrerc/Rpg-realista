@@ -4,7 +4,7 @@
 // do clã do jogador ('j' + conta) e do clã bot ('n' + id): nenhuma regra olha o tipo de dono.
 // Pensado para as partes seguintes: o armazém (B.cidade.arm) é o estoque que os prédios públicos (ferreiro, loja,
 // mercado) vão vender a quem passar, até ao inimigo, com o lucro para o dono.
-import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, PACKS, naZonaInicial } from './dados.js';
+import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, PACKS, CONTA_TESTE, naZonaInicial } from './dados.js';
 import { acharLugarBase, retangulosBase, retGovernador, retForjaCidade, territorioDe, nivelBase } from './base.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { contar, tirar, guardar } from './progresso.js';
@@ -503,11 +503,24 @@ export const Cidade = {
     for (const j of this.jogadores.values()) if (!j.bot && j.conta === B.dono) return true;
     return false;
   },
+  // construção na hora da conta de teste do André (CONTA_TESTE.cidadeJa, André 2026-12-19: "tudo que for da cidade deixa
+  // Instant... quando eu quiser jogar normal eu desfaço"): com ele no jogo, a Casa do Governador com o material entregue e
+  // toda obra (e mudança de lugar) sem material faltando ficam prontas na hora. Os outros jogadores e os bots: tempo normal
+  obrasJa(B) {
+    if (!CONTA_TESTE.cidadeJa || B.k[0] === 'n' || !B.cidade) return false;
+    if (![...(this.jogadores?.values?.() || [])].some((j) => !j.bot && j.testador && j.conta === B.dono)) return false;
+    const C = B.cidade; let feito = false;
+    if (C.gov?.fim) { this.govPronta(B); feito = true; }
+    for (const p of C.pr || []) if (p.obra > 0 && !faltaObra(p)) { delete p.obra; delete p.mv; delete p.f; feito = true; }
+    if (feito) { this.salvarBases?.(); this.avisarBases?.(); }
+    return feito;
+  },
   // de minuto em minuto (o passo do clã em simulacao.js): as horas que passaram, até CIDADE.offlineH depois do líder sair
   passoCidades(agora = Date.now()) {
     let salvar = false;
     for (const B of Object.values(this.basesCla || {})) {
       const C = this.cidadeDe(B);
+      this.obrasJa(B);
       if (this.donoCidadeOn(B)) C.on = agora;
       const ate = Math.min(agora, C.on + CIDADE.offlineH * HORA);
       if (C.gov) { // a Casa do Governador em obra: a cidade ainda não tem gente (a obra termina mesmo com o líder fora)
