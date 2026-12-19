@@ -8139,7 +8139,18 @@
     "",
     "terra",
     "pedra"
-   ]
+   ],
+   "pincel": {
+    "grade": 1,
+    "max": 2500,
+    "tipos": [
+     "",
+     "terra",
+     "pedra",
+     "grama"
+    ],
+    "r": 1.4
+   }
   },
   "desgaste": {
    "velho": 50,
