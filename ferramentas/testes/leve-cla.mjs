@@ -1,7 +1,6 @@
 // Jogo leve: a aba Clã faz o que o menu do clã do jogo faz (2026-12-01): sem clã = fundar; com clã = o Recrutador (os 3
 // candidatos, só perto dele) e o lugar da base (o verde de painel-base.json). As mesmas mensagens 'cla' do jogo.
 // Uso: node ferramentas/testes/leve-cla.mjs
-import './_base-antiga.mjs';
 import fs from 'node:fs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import './_tudo-aberto.mjs';

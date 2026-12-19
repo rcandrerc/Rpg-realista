@@ -2915,26 +2915,17 @@ func _base_cla(C: Dictionary) -> Control:
 	vs.add_theme_constant_override("separation", 3)
 	cs.add_child(vs)
 	var B = C.get("base")
-	var cidade: bool = P_menu.dados.get("cidade", {}).has("governador") # a base virou cidade (André 2026-12-18): sem lotes nem castelo
+	var Cd: Dictionary = P_menu.dados.get("cidade", {}) # a base do clã é a cidade (André 2026-12-18): sem lotes nem castelo
 	if B is Dictionary:
-		vs.add_child(rotulo(("Cidade do clã · Nv %d" if cidade else "Base do clã · Nv %d") % int(B.nv), 16, OURO_CLARO))
-		var Cd: Dictionary = P_menu.dados.get("cidade", {})
-		var nv_c: int = clampi(int(B.nv), 1, Cd.get("eras", [""]).size() - 1) if cidade else 0
-		if cidade:
-			vs.add_child(rotulo("%s · terra de %d m · %s" % [str(Cd.eras[nv_c]), int(Cd.raio[nv_c]), _base_onde(B)], 13, TEXTO))
-		else:
-			vs.add_child(rotulo("%s · centro de %d m · área de %d m · %s" % [str(B.tem), int(B.centro), int(B.raio), _base_onde(B)], 13, TEXTO))
+		vs.add_child(rotulo("Cidade do clã · Nv %d" % int(B.nv), 16, OURO_CLARO))
+		var nv_c: int = clampi(int(B.nv), 1, Cd.get("eras", [""]).size() - 1)
+		vs.add_child(rotulo("%s · terra de %d m · %s" % [str(Cd.eras[nv_c]), int(Cd.raio[nv_c]), _base_onde(B)], 13, TEXTO))
 		if int(B.get("trava", 0)) == 1:
 			vs.add_child(rotulo("Taxa atrasada: %d de ouro. Deposite no cofre: até pagar, não dá para construir nem abrir o Baú do Clã." % int(B.devendo), 13, Color(1.0, 0.6, 0.5)))
 		elif int(B.get("atraso", 0)) > 0:
 			vs.add_child(rotulo("Taxa da semana: %d de ouro (atrasada: deposite no cofre)" % int(B.taxa), 13, Color(1.0, 0.8, 0.5)))
 		elif int(B.get("taxa", 0)) > 0: # taxa 0: acabou (a cidade do clã, André 2026-12-17)
 			vs.add_child(rotulo("Taxa: %d de ouro por semana, sai do cofre. Próxima em %s." % [int(B.taxa), _tempo_cla(int(B.get("prox", 0)))], 13, TEXTO))
-		var ls := []
-		for l in B.get("lotes", []):
-			ls.append("%d: %s" % [int(l.i), str(l.dono) if str(l.dono) != "" else "livre"])
-		if not cidade:
-			vs.add_child(rotulo("Lotes · " + ", ".join(PackedStringArray(ls)), 13, TEXTO))
 		# realocar (André 2026-11-22): a 1ª grátis; depois ouro do cofre e espera (shared/base.js moverBase)
 		var custo := int(B.get("mudar", 0))
 		var espera := int(B.get("mudarEm", 0))
@@ -2949,33 +2940,20 @@ func _base_cla(C: Dictionary) -> Control:
 					m.minimapa.abrir_base(true), 14)
 			bm.custom_minimum_size = Vector2(0, 42)
 			vs.add_child(bm)
-		# a base é editada pelo menu Construir, aba Clã (André 2026-12-01: "tudo como a bancada, sem botão"): torre, forja, salão, cerca e muro
-		if cidade and B.get("cidade") is Dictionary:
+		if B.get("cidade") is Dictionary:
 			vs.add_child(_especializacao(B.cidade))
-		if cidade:
-			vs.add_child(rotulo("No centro fica a Casa do Governador. Construa a cidade em Construir > aba Cidade.", 12, APAGADO))
-		else:
-			vs.add_child(rotulo("Torre, forja, salão, cerca e muro: menu Construir > aba Clã. Desmonte (vai para a mochila) e ponha de volta onde quiser, como uma bancada.", 12, APAGADO))
+		vs.add_child(rotulo("No centro fica a Casa do Governador. Construa a cidade em Construir > aba Cidade.", 12, APAGADO))
 	else:
-		vs.add_child(rotulo("Cidade do clã" if cidade else "Base do clã", 16, OURO_CLARO))
-		if cidade:
-			vs.add_child(rotulo("Vá até o lugar e funde a cidade onde você está. No meio fica a Casa do Governador com o Baú do Clã; em volta, a terra da cidade para você construir.", 12, APAGADO))
-		else:
-			vs.add_child(rotulo("Vá até o lugar e funde a base onde você está. No meio fica o salão com o Baú do Clã; em volta, o seu lote e um lote para cada recruta.", 12, APAGADO))
+		vs.add_child(rotulo("Cidade do clã", 16, OURO_CLARO))
+		vs.add_child(rotulo("Vá até o lugar e funde a cidade onde você está. No meio fica a Casa do Governador com o Baú do Clã; em volta, a terra da cidade para você construir.", 12, APAGADO))
 		vs.add_child(rotulo("Não pode: a menos de 20 m de totem e de NPC de missão, 10 m de vila, masmorra, arena e cais, 6 m de rio, 3 m de estrada e 100 m de outra base; na água; em morro de mais de 20 m de desnível. O chão da base é nivelado e ganha uma estrada até a estrada mais perto. Nas terras do começo, só no território da sua raça (Ilha do Meio e Aurora são livres).", 11, APAGADO))
 		var bf := botao("Escolher o lugar da base", _escolher_base, 15, true)
 		bf.custom_minimum_size = Vector2(0, 44)
 		vs.add_child(bf)
 	var tab := []
 	for N in C.get("baseNiveis", []):
-		if cidade:
-			var Ce: Dictionary = P_menu.dados.get("cidade", {})
-			var e: int = clampi(int(N.nv), 1, Ce.eras.size() - 1)
-			tab.append("Nv %d: %s, terra de %d m" % [int(N.nv), str(Ce.eras[e]), int(Ce.raio[e])])
-		elif int(N.taxa) > 0:
-			tab.append("Nv %d: centro %d m, %d lote%s, %d/semana, %s" % [int(N.nv), int(N.centro), int(N.lotes), "s" if int(N.lotes) > 1 else "", int(N.taxa), str(N.tem).to_lower()])
-		else:
-			tab.append("Nv %d: centro %d m, %d lote%s, %s" % [int(N.nv), int(N.centro), int(N.lotes), "s" if int(N.lotes) > 1 else "", str(N.tem).to_lower()])
+		var e: int = clampi(int(N.nv), 1, Cd.eras.size() - 1)
+		tab.append("Nv %d: %s, terra de %d m" % [int(N.nv), str(Cd.eras[e]), int(Cd.raio[e])])
 	if not tab.is_empty():
 		vs.add_child(rotulo("\n".join(PackedStringArray(tab)), 11, APAGADO))
 	return cs

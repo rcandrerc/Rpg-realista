@@ -244,8 +244,6 @@ func _carregar_modelos() -> void:
 	_modelos["tocha"] = _modelo_tocha()
 	_modelos["palete"] = _modelo_palete() # palete de packs (André 2026-11-23): os packs ficam em cima e não somem
 	_modelos["mesa_cla"] = _modelo_mesa_cla() # Mesa do Clã (André 2026-11-25): 8 lugares para o jantar do clã (jantar.gd)
-	_modelos["forja_cla"] = _modelo_forja_cla() # a forja da base do clã (André 2026-12-01): telheiro com fornalha, bigorna e bancada num objeto só
-	_modelos["torre_cla"] = _modelo_torre_cla() # torre de vigia da base do clã (André 2026-12-01): objeto como o resto, desmonta e põe de volta
 	_modelos["galpao"] = _modelo_galpao() # Galpão do Clã (André 2026-11-30): oco, com baús dentro; o telhado some quando o herói entra
 	for k in _modelos:
 		juntar_malhas(_modelos[k]) # FPS (2026-11-07): a peça vira 1 ou 2 malhas, com o mesmo visual
@@ -273,7 +271,7 @@ const COPIA_FLAGS := Node.DUPLICATE_SIGNALS | Node.DUPLICATE_GROUPS | Node.DUPLI
 # de desenho a mais, e outra na sombra. Aqui as malhas paradas da peça viram uma malha só, com uma parte por material:
 # o desenho é o mesmo (mesmos vértices, mesmos materiais), só que em bem menos chamadas. O que mexe sozinho fica solto:
 # a folha da porta (abre), os pilares (escala por giro), a chama da tocha (sem sombra) e o que tiver nome em MANTER.
-const MANTER := ["folha", "pilares", "chama", "bandeira", "telhado_galpao", "porta_salao"]
+const MANTER := ["folha", "pilares", "chama", "bandeira", "telhado_galpao"]
 # trabalho.gd guarda no aparelho os veios já juntados por esta função (veios_prontos.bin): suba JUNTAR_VERSAO quando
 # ela mudar o resultado, senão os veios guardados ficam com o desenho velho
 const JUNTAR_VERSAO := 1
@@ -515,10 +513,10 @@ const MESA_TAMPO := 0.78
 func _modelo_galpao() -> Node3D:
 	return _modelo_hall(10.0, 13.0, 4.0, 4.0)
 
-# o salão de pedra de entrar (galpão do terreno e salão/castelo da base do clã): paredes de pedra, vão da frente SEM porta, piso
-# de tábuas e telhado que some quando o herói entra (nó "telhado_galpao"). castelo: ameias no alto e 4 torres nos cantos
-const PISO_SALAO := 0.04 # o topo das tábuas do piso do salão acima do chão da base: o que se põe lá dentro (palete, baú) fica por cima dele
-func _modelo_hall(W: float, D: float, H: float, V: float, castelo := false, porta := false) -> Node3D:
+# o galpão de pedra de entrar: paredes de pedra, vão da frente SEM porta, piso de tábuas e telhado que some quando o herói
+# entra (nó "telhado_galpao")
+const PISO_SALAO := 0.04 # o topo das tábuas do piso acima do chão
+func _modelo_hall(W: float, D: float, H: float, V: float) -> Node3D:
 	var r := Node3D.new()
 	var pedra: Material = _mat_pedra() # a mesma pedra das paredes das cidades (vilas.glb)
 	var laje := _mat_tex("stacked_stone_wall", Color("a79d92"), 0.9)
@@ -548,27 +546,12 @@ func _modelo_hall(W: float, D: float, H: float, V: float, castelo := false, port
 	_caixa(r, Vector3(V + 1.2, 0.22, 0.4), Vector3(0, H - 0.8, D / 2.0 - 0.1), escura) # viga sobre o vão
 	for sx in [-1.0, 1.0]: # viga ao longo, no alto das laterais
 		_caixa(r, Vector3(0.32, 0.26, D), Vector3(sx * (W / 2.0 - 0.16), H + 0.05, 0), madeira)
-	if porta: # porta de duas folhas no vão (André 2026-12-01: "vai ter porta"): abre sozinha quando alguém chega perto (base_cla.gd _portas_saloes)
-		var pt := Node3D.new()
-		pt.name = "porta_salao"
-		r.add_child(pt)
-		var hf := H - 0.95
-		for sx in [-1.0, 1.0]:
-			var pv := Node3D.new()
-			pv.name = "pd" if sx > 0.0 else "pe"
-			pv.position = Vector3(sx * V / 2.0, 0, D / 2.0 - E / 2.0)
-			pt.add_child(pv)
-			_caixa(pv, Vector3(V / 2.0 - 0.05, hf, 0.14), Vector3(-sx * V / 4.0, hf / 2.0, 0), madeira) # a folha de tábuas
-			for yy in [0.35, hf / 2.0, hf - 0.35]: # ferragens de madeira escura na travessa
-				_caixa(pv, Vector3(V / 2.0 - 0.15, 0.16, 0.2), Vector3(-sx * V / 4.0, yy, 0), escura)
-			_caixa(pv, Vector3(0.1, 0.5, 0.26), Vector3(-sx * 0.3, hf / 2.0, 0), escura) # a maçaneta
 	# empena (triângulo de pedra) na frente e no fundo, em degraus
 	for sz in [-1.0, 1.0]:
 		var z: float = sz * (D / 2.0 - E / 2.0)
 		for k in 4:
 			_caixa(r, Vector3(W - 0.8 - 2.0 * k, 0.6, E), Vector3(0, H + 0.3 + 0.6 * k, z), pedra)
-		# o triângulo de pedra até a cumeeira (André 2026-12-01: "o telhado tá faltando um pouco de pedra ali, no final"): os 4
-		# degraus só subiam 2,4 m e no castelo (16 m de largo) a ponta da empena ficava aberta embaixo do telhado
+		# o triângulo de pedra até a cumeeira (André 2026-12-01: "o telhado tá faltando um pouco de pedra ali, no final")
 		var sobe := (W / 2.0 + 0.5) * tan(0.45) + 0.1 # a altura da cumeeira acima das paredes (a mesma do telhado logo abaixo)
 		var tri := MeshInstance3D.new()
 		var pm := PrismMesh.new()
@@ -587,70 +570,7 @@ func _modelo_hall(W: float, D: float, H: float, V: float, castelo := false, port
 		var laje_t := _caixa(tel, Vector3(comp, 0.18, D + 0.9), Vector3(sx * (W / 4.0 + 0.25), H + comp / 2.0 * sin(ang) + 0.1, 0), telha, Vector3(0, 0, -sx * ang))
 		laje_t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_caixa(tel, Vector3(0.34, 0.22, D + 1.0), Vector3(0, H + comp * sin(ang) + 0.2, 0), escura) # cumeeira
-	if castelo: # torres nos 4 cantos com ameias, e ameias em volta das paredes
-		for sx in [-1.0, 1.0]:
-			for sz in [-1.0, 1.0]:
-				var tp := Vector3(sx * (W / 2.0), 0, sz * (D / 2.0))
-				_caixa(r, Vector3(3.4, H + 4.0, 3.4), tp + Vector3(0, (H + 4.0) / 2.0, 0), pedra)
-				_caixa(r, Vector3(3.9, 0.5, 3.9), tp + Vector3(0, H + 4.25, 0), pedra)
-				for ox in [-1.5, 0.0, 1.5]:
-					for oz in [-1.5, 1.5]:
-						_caixa(r, Vector3(0.7, 0.7, 0.7), tp + Vector3(ox, H + 4.85, oz), pedra)
-						_caixa(r, Vector3(0.7, 0.7, 0.7), tp + Vector3(oz, H + 4.85, ox), pedra)
-		for i in int(W / 1.4):
-			var ax := -W / 2.0 + 2.4 + i * 1.4
-			if absf(ax) < W / 2.0 - 2.0:
-				for sz in [-1.0, 1.0]:
-					_caixa(r, Vector3(0.7, 0.55, E), Vector3(ax, H + 0.28, sz * (D / 2.0 - E / 2.0)), pedra)
 	r.add_child(tel)
-	return r
-
-# a forja do clã só como fantasma de colocar (a da base é desenhada pelo vilas.glb + base_cla.gd): telheiro de 4 postes, fornalha
-# no fundo, bigorna e bancada na frente (as mesmas posições do servidor: shared/base.js montarBase, forja)
-func _modelo_forja_cla() -> Node3D:
-	var r := Node3D.new()
-	var gl = load("res://vilas3d/vilas.glb")
-	if gl is PackedScene: # a casinha da forja de antes (telheiro com telhado), com a parede de pedra
-		var cena: Node = gl.instantiate()
-		var n = cena.find_child("forja", true, false)
-		if n != null:
-			var d: Node3D = n.duplicate()
-			d.position = Vector3.ZERO
-			d.rotation = Vector3.ZERO
-			d.scale = Vector3.ONE * 1.4 # o telheiro aumentado: cabe tudo dentro
-			for mi: MeshInstance3D in d.find_children("*", "MeshInstance3D", true, false):
-				if mi.mesh == null:
-					continue
-				mi.mesh = mi.mesh.duplicate()
-				for i in mi.mesh.get_surface_count():
-					var mt: Material = mi.mesh.surface_get_material(i)
-					if mt != null and mt.resource_name == "MI_Plaster":
-						mi.mesh.surface_set_material(i, _mat_pedra())
-			r.add_child(d)
-		cena.queue_free()
-	var fo: Node3D = _modelo_fornalha()
-	fo.position = Vector3(0, 0, -1.4)
-	r.add_child(fo)
-	var bg: Node3D = _modelo_gltf("res://construcao3d/Anvil_Log.gltf", 1.1)
-	bg.position = Vector3(-1.6, 0, 0.3)
-	r.add_child(bg)
-	var bc: Node3D = _modelo_gltf("res://construcao3d/Workbench.gltf", 1.0)
-	bc.position = Vector3(1.2, 0, 0.5)
-	r.add_child(bc)
-	return r
-
-# a torre de vigia do clã só como fantasma de colocar (a da base é desenhada pelo vilas.glb, base_cla.gd): pedra da cidade,
-# corpo 3,4 x 3,4 m e 8,5 m de alto, ameias no topo e a porta na frente
-func _modelo_torre_cla() -> Node3D:
-	var r := Node3D.new()
-	var pedra := _mat_pedra()
-	_caixa(r, Vector3(3.4, 8.0, 3.4), Vector3(0, 4.0, 0), pedra)
-	_caixa(r, Vector3(3.9, 0.5, 3.9), Vector3(0, 8.25, 0), pedra)
-	for sx in [-1.6, -0.55, 0.55, 1.6]:
-		for sz in [-1.6, 1.6]:
-			_caixa(r, Vector3(0.7, 0.6, 0.7), Vector3(sx, 8.8, sz), pedra)
-			_caixa(r, Vector3(0.7, 0.6, 0.7), Vector3(sz, 8.8, sx), pedra)
-	_caixa(r, Vector3(1.0, 1.9, 0.12), Vector3(0, 0.95, 1.72), _mat_cor(Color("4a2f1c")))
 	return r
 
 func _modelo_mesa_cla() -> Node3D:
@@ -1600,8 +1520,6 @@ func _chao(x: float, z: float) -> float:
 	var h := 0.0 # FASE 3: nas vilas do mundo grande o chão é o platô (shared/dados.js chaoDaVila); no mapa de hoje, 0
 	if vila_em(x, z).get("mundo", false) or (m.base_cla != null and not m.base_cla.base_em(x, z).is_empty()): # base do clã: o relevo de verdade
 		h = maxf(0.0, m.terreno.relevo(x, z))
-	if m.base_cla != null: # dentro do salão/castelo da base: por cima do piso de tábuas (André 2026-12-01: "o palete ficou meio dentro do chão")
-		h = maxf(h, m.base_cla.piso_em(x, z))
 	for r in m.terreno.solidos_em_fora_obra(x, z): # só os da casa de 4 m do ponto (FPS 2026-11-07); pisos de obra mudando não refazem a grade (parte 12)
 		if r.get("obra", false):
 			continue
@@ -3206,9 +3124,8 @@ func encostar_movel(L: Dictionary, k: String, x: float, z: float, r: int, px: fl
 static func _cruza(a: Rect2, b: Rect2) -> bool:
 	return a.position.x < b.end.x - 0.01 and b.position.x < a.end.x - 0.01 and a.position.y < b.end.y - 0.01 and b.position.y < a.end.y - 0.01
 
-# Área da base (André 2026-11-23: "queria poder pôr móveis na área destinada à base também"): o lote 1 do líder também
-# constrói dentro da paliçada, menos em cima do salão, torres e enfeites e no corredor do portão até o Baú do Clã.
-# A mesma conta de shared/simulacao.js naAreaBase.
+# Área da cidade (André 2026-12-18: "a cidade é meu lote"): o dono constrói em toda a terra da cidade, menos em cima da Casa
+# do Governador, da forja, do Baú e da Mesa do Clã e dos prédios. A mesma conta de shared/simulacao.js naAreaBase.
 static func _ret_area(A) -> Dictionary:
 	if not (A is Dictionary) or not (A.get("ret") is Array):
 		return {}
@@ -4544,109 +4461,7 @@ func _atualizar_mira() -> void:
 		txt_motivo.add_theme_color_override("font_color", Color("b8f0a0"))
 		b_ok.disabled = true
 		return
-	if sel == "forja_cla" and aba == "cla": # a forja só vai dentro da área do clã (o servidor confere o resto: shared/base.js porForja)
-		var Bf: Dictionary = m.base_cla.minha() if m.base_cla else {}
-		var fx: float = roundf(p.x * 2.0) / 2.0
-		var fz: float = roundf(p.z * 2.0) / 2.0
-		var mot_f := ""
-		var hc := float(Bf.get("centro", 14)) / 2.0
-		if Bf.is_empty():
-			mot_f = "A forja do clã fica na base do clã"
-		elif Bf.get("forja") is Dictionary:
-			mot_f = "A forja já está na base: desmonte-a (modo Desmontar) para mudar de lugar"
-		elif absf(fx - float(Bf.x)) > hc - 4.7 or absf(fz - float(Bf.z)) > hc - 4.7: # a mesma conta do servidor (motivoForja)
-			mot_f = "A forja só vai dentro da área do clã (a cerca): chegue mais para o meio"
-		elif m.P.contar("obra_forja_cla") < 1:
-			mot_f = "Sem forja na mochila: desmonte a da base (modo Desmontar)"
-		alvo = {"ok": mot_f == "", "motivo": mot_f, "tipo": "construir", "dados": {"k": "forja_cla", "x": fx, "z": fz, "r": 0}}
-		_mostrar_fantasma("forja_cla")
-		fantasma.position = Vector3(fx, _chao(fx, fz), fz)
-		fantasma.rotation.y = 0.0
-		_pintar_fantasma(alvo.ok)
-		_destaque_em(null)
-	elif sel == "cerca_cla" and aba == "cla": # fecha o vão da paliçada mais perto da mira (a até 3,5 m; o servidor: shared/base.js porCerca)
-		var Bc: Dictionary = m.base_cla.minha() if m.base_cla else {}
-		var vao := _mais_perto(Bc.get("vaosFora", []), p, 3.5)
-		var mot_c := ""
-		if Bc.is_empty():
-			mot_c = "A cerca do clã fica na base do clã"
-		elif vao.is_empty():
-			mot_c = "Mire num vão da paliçada (a até 3 m) para fechar. Para abrir um vão, desmonte um pedaço de cerca"
-		elif m.P.contar("obra_cerca_cla") < 1:
-			mot_c = "Sem pedaço de cerca na mochila: desmonte um da paliçada (modo Desmontar)"
-		var cx: float = float(vao.get("x", p.x))
-		var cz: float = float(vao.get("z", p.z))
-		alvo = {"ok": mot_c == "", "motivo": mot_c, "tipo": "construir", "dados": {"k": "cerca_cla", "x": cx, "z": cz, "r": 0}}
-		_mostrar_fantasma("")
-		_destaque_em(Vector3(cx, _chao(cx, cz), cz), Vector3(2.1, 1.6, 0.5), Color(0.43, 1.0, 0.54, 0.35) if alvo.ok else Color(1, 0.35, 0.29, 0.35))
-	elif sel == "arco_cla" and aba == "cla": # o Arco do Muro no pedaço de muro mais perto da mira (a até 3 m; o servidor: shared/base.js porArco)
-		var Ba: Dictionary = m.base_cla.minha() if m.base_cla else {}
-		var muros := []
-		for q in Ba.get("pecas", []):
-			if str(q.m) == "muro" and q.has("ch"):
-				muros.append(q)
-		var mu := _mais_perto(muros, p, 3.0)
-		var mot_a := ""
-		if Ba.is_empty():
-			mot_a = "O Arco do Muro vai no muro da base do seu clã"
-		elif int(Ba.get("muro", 0)) != 1:
-			mot_a = "O arco vai no muro de pedra: melhore a cerca para muro primeiro"
-		elif mu.is_empty():
-			mot_a = "Mire num pedaço do muro (a até 3 m) para pôr o arco"
-		elif m.P.contar("obra_arco_cla") < 1:
-			var mc_a := motivo_criar("arco_cla")
-			mot_a = ("Para criar: " + Idioma.frase(mc_a).substr(0, 1).to_lower() + Idioma.frase(mc_a).substr(1)) if mc_a != "" else "Toque em Criar primeiro (%s)" % custo_txt(D.construcoes["arco_cla"].custo)
-		var ax: float = float(mu.get("x", p.x))
-		var az: float = float(mu.get("z", p.z))
-		alvo = {"ok": mot_a == "", "motivo": mot_a, "tipo": "construir", "dados": {"k": "arco_cla", "x": ax, "z": az, "r": 0}}
-		_mostrar_fantasma("")
-		_destaque_em(Vector3(ax, _chao(ax, az), az), Vector3(2.1, 3.4, 0.9), Color(0.43, 1.0, 0.54, 0.35) if alvo.ok else Color(1, 0.35, 0.29, 0.35))
-	elif sel == "salao_cla" and aba == "cla": # o salão (castelo no Nv 5 do clã) como a bancada: pega, põe onde quiser na área do clã (servidor: shared/base.js porSalao)
-		var Bs: Dictionary = m.base_cla.minha() if m.base_cla else {}
-		var So: Dictionary = Bs.get("salao", {}) if Bs.get("salao") is Dictionary else {}
-		var sx2: float = roundf(p.x * 2.0) / 2.0
-		var sz2: float = roundf(p.z * 2.0) / 2.0
-		var mot_s := ""
-		if Bs.is_empty() or So.is_empty():
-			mot_s = "O salão do clã fica na base do clã"
-		else:
-			var hs := float(Bs.get("centro", 14)) / 2.0
-			var ws := float(So.w)
-			var ds := float(So.d)
-			var chave := "%s_%s_%s_%s" % [ws, ds, So.vao, So.alto]
-			if chave != _salao_dim: # o tamanho muda com o nível do clã: refaz o modelo do fantasma
-				_salao_dim = chave
-				_modelos["salao_cla"] = _modelo_hall(ws, ds, float(So.alto), float(So.vao), str(So.m) == "salao_castelo", true)
-				_mostrar_fantasma("")
-			if int(So.get("fora", 0)) != 1:
-				mot_s = "O salão já está na base: desmonte-o (modo Desmontar) para mudar de lugar"
-			elif absf(sx2 - float(Bs.x)) > hs - 1.0 - ws / 2.0 + 0.01 or sz2 - float(Bs.z) < -hs + 1.0 + ds / 2.0 - 0.01 or sz2 - float(Bs.z) > hs - 1.0 - 2.2 - ds / 2.0 + 0.01: # a mesma conta do servidor (motivoSalao, sem a folga na borda)
-				mot_s = "O salão só vai dentro da área do clã (a cerca), com espaço para o Baú na frente: chegue mais para o meio"
-			elif m.P.contar("obra_salao_cla") < 1:
-				mot_s = "Sem salão na mochila: desmonte o da base (modo Desmontar)"
-		alvo = {"ok": mot_s == "", "motivo": mot_s, "tipo": "construir", "dados": {"k": "salao_cla", "x": sx2, "z": sz2, "r": 0}}
-		if _modelos.has("salao_cla"):
-			_mostrar_fantasma("salao_cla")
-			fantasma.position = Vector3(sx2, _chao(sx2, sz2), sz2)
-			fantasma.rotation.y = 0.0
-			_pintar_fantasma(alvo.ok)
-		_destaque_em(null)
-	elif sel == "torre_cla" and aba == "cla": # a torre só volta para um lugar vazio da base (o servidor: shared/base.js porTorre)
-		var lugar := _lugar_torre(p)
-		var mot_t := ""
-		if lugar.is_empty():
-			mot_t = "Só vai num lugar vazio da torre, dentro da base do clã (chegue a até 9 m dele)"
-		elif m.P.contar("obra_torre_cla") < 1:
-			mot_t = "Sem torre na mochila: desmonte a da base (modo Desmontar)"
-		alvo = {"ok": mot_t == "", "motivo": mot_t, "tipo": "construir", "dados": {"k": "torre_cla", "x": float(lugar.get("x", p.x)), "z": float(lugar.get("z", p.z)), "r": 0}}
-		_mostrar_fantasma("torre_cla")
-		var tx := float(lugar.get("x", p.x))
-		var tz := float(lugar.get("z", p.z))
-		fantasma.position = Vector3(tx, _chao(tx, tz), tz)
-		fantasma.rotation.y = 0.0
-		_pintar_fantasma(alvo.ok)
-		_destaque_em(null)
-	elif aba in ["cidade", "ruas"]:
+	if aba in ["cidade", "ruas"]:
 		_mira_cidade(p)
 	elif aba != "fazenda" and sel != "desmontar":
 		var T := tipo_peca(sel)
@@ -4720,33 +4535,8 @@ func _atualizar_mira() -> void:
 				alto = 0.35
 			_destaque_em(Vector3(R2.get_center().x, y0, R2.get_center().y), Vector3(R2.size.x + 0.1, alto, R2.size.y + 0.1), Color(1, 0.35, 0.29, 0.35))
 		else:
-			var fb := _forja_da_base(p)
-			var tb := _torre_da_base(p)
-			var sb := _salao_da_base(p)
-			var cb := _mais_perto_cerca(p)
-			var ab := _arco_da_base(p)
-			var bb := _bau_da_base(p)
-			if not bb.is_empty(): # André 2026-12-03: o Baú do Clã da porta do salão também desmonta (cheio ou vazio): vai para a mochila, o que tem dentro fica guardado
-				alvo = {"ok": true, "motivo": "Vai desmontar: Baú do Clã (volta para a mochila; nada de dentro se perde)", "tipo": "desmontar", "dados": {"bauCla": 1}}
-				_destaque_em(Vector3(float(bb.x), _chao(float(bb.x), float(bb.z)), float(bb.z)), Vector3(1.5, 1.2, 1.0), Color(1, 0.35, 0.29, 0.35))
-			elif not ab.is_empty(): # o Arco do Muro volta para a mochila e o muro fecha de novo (shared/base.js desmontarArco)
-				alvo = {"ok": true, "motivo": "Vai desmontar: Arco do Muro (o muro fecha; volta para a mochila)", "tipo": "desmontar", "dados": {"arco": 1, "x": float(ab.x), "z": float(ab.z)}}
-				_destaque_em(Vector3(float(ab.x), _chao(float(ab.x), float(ab.z)), float(ab.z)), Vector3(2.1, 3.4, 0.9), Color(1, 0.35, 0.29, 0.35))
-			elif not sb.is_empty(): # o salão (castelo) da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
-				alvo = {"ok": true, "motivo": "Vai desmontar: Salão do Clã (volta para a mochila)", "tipo": "desmontar", "dados": {"salao": 1}}
-				_destaque_em(Vector3(float(sb.x), _chao(float(sb.x), float(sb.z)), float(sb.z)), Vector3(float(sb.w), 4.0, float(sb.d)), Color(1, 0.35, 0.29, 0.35))
-			elif not fb.is_empty(): # a forja da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
-				alvo = {"ok": true, "motivo": "Vai desmontar: Forja do Clã com fornalha, bigorna e bancada (volta para a mochila)", "tipo": "desmontar", "dados": {"forja": 1}}
-				_destaque_em(Vector3(float(fb.x), _chao(float(fb.x), float(fb.z)), float(fb.z) + 1.4), Vector3(6.0, 3.5, 6.0), Color(1, 0.35, 0.29, 0.35))
-			elif not tb.is_empty(): # a torre de vigia da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
-				alvo = {"ok": true, "motivo": "Vai desmontar: Torre de vigia do Clã (volta para a mochila)", "tipo": "desmontar", "dados": {"torre": str(tb.ch)}}
-				_destaque_em(Vector3(float(tb.x), _chao(float(tb.x), float(tb.z)), float(tb.z)), Vector3(4.0, 8.0, 4.0), Color(1, 0.35, 0.29, 0.35))
-			elif not cb.is_empty(): # um pedaço da paliçada do clã vira item e deixa um vão (aba Clã para fechar de volta)
-				alvo = {"ok": true, "motivo": ("Vai desmontar: pedaço de muro do Clã (abre um vão; volta para a mochila)" if str(cb.m) == "muro" else "Vai desmontar: pedaço de cerca do Clã (abre um vão; volta para a mochila)"), "tipo": "desmontar", "dados": {"cerca": 1, "x": float(cb.x), "z": float(cb.z)}}
-				_destaque_em(Vector3(float(cb.x), _chao(float(cb.x), float(cb.z)), float(cb.z)), Vector3(2.1, 2.0, 0.5), Color(1, 0.35, 0.29, 0.35))
-			else:
-				alvo = {"ok": false, "motivo": "Mire numa peça sua para desmontar"}
-				_destaque_em(null)
+			alvo = {"ok": false, "motivo": "Mire numa peça sua para desmontar"}
+			_destaque_em(null)
 	elif sel == "arvore":
 		# muda de árvore (André 2026-11-17: igual às sementes da horta): quadrado de 4 m da grade do mundo (2 x 2 na
 		# árvore antiga); toque marca, toque de novo desmarca, e o Salvar põe o herói para plantar todas (fazenda_plano.gd)
@@ -5191,86 +4981,6 @@ func _mira_cidade(p: Vector3) -> void:
 		_mostrar_fantasma("")
 		var R := _ret_cidade(k, x, z, r)
 		_destaque_em(Vector3(x, _chao_cidade(x, z), z), Vector3(R.size.x, 3.0, R.size.y), Color(0.43, 1.0, 0.54, 0.35) if alvo.ok else Color(1, 0.35, 0.29, 0.35))
-
-func _mais_perto(lista: Array, p: Vector3, lim: float) -> Dictionary:
-	var melhor := {}
-	var dm := lim
-	for q in lista:
-		var d := Vector2(float(q.x) - p.x, float(q.z) - p.z).length()
-		if d < dm:
-			dm = d
-			melhor = q
-	return melhor
-
-# o pedaço de cerca ou muro da paliçada da minha base mais perto da mira (até 2 m); {} = nenhum
-func _mais_perto_cerca(p: Vector3) -> Dictionary:
-	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
-	var lista := []
-	for q in B.get("pecas", []):
-		if (str(q.m) == "cerca" or str(q.m) == "muro") and q.has("ch"):
-			lista.append(q)
-	return _mais_perto(lista, p, 2.0)
-
-# o Arco do Muro da minha base mais perto da mira (até 2 m); {} = nenhum
-func _arco_da_base(p: Vector3) -> Dictionary:
-	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
-	var lista := []
-	for q in B.get("pecas", []):
-		if str(q.m) == "arco_muro":
-			lista.append(q)
-	return _mais_perto(lista, p, 2.0)
-
-var _salao_dim := ""
-# o salão da minha base se a mira está dentro dele ou a até 1 m das paredes; {} = não (ou já desmontado)
-func _salao_da_base(p: Vector3) -> Dictionary:
-	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
-	var S = B.get("salao")
-	if not (S is Dictionary) or int(S.get("fora", 0)) == 1:
-		return {}
-	var r := Rect2(float(S.x) - float(S.w) / 2.0 - 1.0, float(S.z) - float(S.d) / 2.0 - 1.0, float(S.w) + 2.0, float(S.d) + 2.0)
-	return S if r.has_point(Vector2(p.x, p.z)) else {}
-
-# o Baú do Clã da porta do salão da minha base perto da mira (até 1,2 m); {} = nenhum (recolhido vira a peça bau_cla do lote 1)
-func _bau_da_base(p: Vector3) -> Dictionary:
-	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
-	var b = B.get("bau")
-	if not (b is Dictionary):
-		return {}
-	return {"x": float(b.x), "z": float(b.z)} if Vector2(float(b.x) - p.x, float(b.z) - p.z).length() <= 1.2 else {}
-
-# a forja da minha base se a mira está nela (telheiro, bigorna ou bancada); {} = não
-func _forja_da_base(p: Vector3) -> Dictionary:
-	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
-	var F = B.get("forja")
-	if not (F is Dictionary):
-		return {}
-	var r := Rect2(float(F.fx) - 3.0, float(F.fz) + 1.4 - 3.0, 6.0, 6.0)
-	return {"x": float(F.fx), "z": float(F.fz)} if r.has_point(Vector2(p.x, p.z)) else {}
-
-# a torre de vigia da minha base mais perto da mira (até 3,5 m), só do líder; {} = nenhuma (a base manda "ch" em cada torre)
-func _torre_da_base(p: Vector3) -> Dictionary:
-	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
-	var melhor := {}
-	var dm := 3.5
-	for q in B.get("pecas", []):
-		if str(q.m) == "aurora_torre" and q.has("ch"):
-			var d := Vector2(float(q.x) - p.x, float(q.z) - p.z).length()
-			if d < dm:
-				dm = d
-				melhor = q
-	return melhor
-
-# o lugar vazio da torre (torresFora da minha base) mais perto da mira, a até 9 m; {} = nenhum
-func _lugar_torre(p: Vector3) -> Dictionary:
-	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
-	var melhor := {}
-	var dm := 9.0
-	for q in B.get("torresFora", []):
-		var d := Vector2(float(q.x) - p.x, float(q.z) - p.z).length()
-		if d < dm:
-			dm = d
-			melhor = q
-	return melhor
 
 # por que a muda s não pode ser plantada no quadrado q de 4 m ('' = pode): no meu terreno, ou numa área de plantio
 # (area = Fazenda aberta na área). Usado na mira e no plano (fazenda_plano.gd)
@@ -7423,8 +7133,7 @@ func _montar_fogao() -> void:
 	na_hora.size_flags_horizontal = Control.SIZE_SHRINK_END
 	caixa_forno.add_child(na_hora)
 
-# Aba Clã (André 2026-12-01): a base do clã se edita como o resto da construção: torre, forja, salão, cerca e muro são objetos (item na mochila,
-# modo Desmontar e pôr de volta). Quem decide é o servidor (shared/base.js); ele responde com o aviso de sempre (nível, taxa, longe).
+# troca a aba da barra de construção (Casa, Móveis, Fazenda, Cidade, Ruas)
 func trocar_aba(k: String) -> void:
 	aba = k
 	if modo2d and not (k in ["cidade", "ruas"]):
@@ -7627,8 +7336,6 @@ func _montar_itens() -> void:
 		for k in D.construcoes:
 			var C: Dictionary = D.construcoes[k]
 			if str(C.get("aba", "moveis")) != aba or not no_andar(k):
-				continue
-			if k in D.cidade.get("governador", {}).get("velhas", []) and m.P.contar("obra_" + k) == 0: # a base virou cidade (André 2026-12-18): sem castelo, torre, cerca e muro
 				continue
 			var q: int = m.P.contar("obra_" + k)
 			linha_itens.add_child(_slot(k, "cs_" + k, str(q), sel == k, q > 0 or motivo_criar(k) == ""))

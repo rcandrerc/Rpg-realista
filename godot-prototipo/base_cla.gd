@@ -617,10 +617,6 @@ func _por_vilas(iguais := {}) -> void:
 		for p in B.get("pecas", []):
 			if str(p.m) in ["pedra_6x6", "sobrado_6x6", "aurora_pousada", "aurora_paco", "aurora_torre", "forja", "aurora_portao"]:
 				casas.append(p)
-			elif str(p.m).begins_with("salao_"):
-				pass # o salão de entrar é desenhado aqui (_salao_da_base), não vem do vilas.glb
-			elif str(p.m) == "muro" or str(p.m) == "arco_muro":
-				pass # o muro de pedra e o Arco do Muro são desenhados aqui (_muro_da_base), não vêm do vilas.glb
 			else:
 				enfeites.append(p)
 		# o hash das peças no id: vão, muro ou torre mudou, a base é montada de novo
@@ -629,144 +625,14 @@ func _por_vilas(iguais := {}) -> void:
 	_vila_por = por
 	V.por_bases(lista)
 
-# o salão de pedra de entrar (André 2026-12-01: "castelo gigantesco que eu não podia entrar"): paredes de pedra, vão da frente sem porta
-# e o dentro livre; o telhado some quando o herói entra (_process), menos no castelo (fica sempre). Medidas vêm do servidor (shared/base.js SALAO_BASE)
-var _saloes: Array = [] # {"no": Node3D, "ret": Rect2}
-# onde o mato (grama) não nasce: o chão do salão/castelo (piso de tábuas) e do telheiro da forja, com folga (André 2026-12-01: "a grama passando
-# por cima do chão de madeira"). Vale também depois de mover (_por_enfeites refaz a lista e o mato nas duas áreas, a de antes e a nova)
+# onde o mato (grama) não nasce: o chão do telheiro da forja, com folga (André 2026-12-01: "a grama passando por cima do
+# chão de madeira"). Vale também depois de mover (_por_enfeites refaz a lista e o mato nas duas áreas, a de antes e a nova)
 var _sem_mato: Array = []
-# a altura do piso de tábuas do salão onde (x, z) está dentro dele (a mesma do desenho: construcao.gd PISO_SALAO); 0 = fora de qualquer salão
-func piso_em(x: float, z: float) -> float:
-	var p := Vector2(x, z) # (FPS parte 27: um ponto só por chamada, não um por salão)
-	for S: Dictionary in _saloes:
-		if S.ret.has_point(p):
-			return float(S.piso)
-	return 0.0
 func sem_mato(x: float, z: float) -> bool:
 	for r: Rect2 in _sem_mato:
 		if r.has_point(Vector2(x, z)):
 			return true
 	return false
-
-var _t_salao := 0.0
-func _salao_da_base(raiz: Node3D, B: Dictionary, C, saloes: Array) -> void:
-	if C == null:
-		return
-	for p in B.get("pecas", []):
-		if not str(p.m).begins_with("salao_"):
-			continue
-		var w := float(p.w)
-		var d := float(p.d)
-		var no: Node3D = C._modelo_hall(w, d, float(p.alto), float(p.vao), str(p.m) == "salao_castelo", true)
-		C.juntar_malhas(no)
-		no.position = Vector3(float(p.x), float(p.y), float(p.z))
-		raiz.add_child(no)
-		saloes.append({"no": no, "ret": Rect2(float(p.x) - w / 2.0, float(p.z) - d / 2.0, w, d), "porta": no.get_node_or_null("porta_salao"), "abre": 0.0, "bx": float(p.x), "bz": float(p.z) + d / 2.0, "piso": float(p.y) + C.PISO_SALAO, "castelo": str(p.m) == "salao_castelo"})
-
-# a porta de duas folhas do salão abre sozinha quando o herói chega a 9 m da frente e fecha quando ele sai (só desenho: o servidor
-# deixa o vão livre, ninguém fica preso)
-func _portas_saloes(dt: float) -> void:
-	if m.heroi == null:
-		return
-	var hp: Vector3 = m.heroi.position
-	for S: Dictionary in _saloes:
-		var pt = S.get("porta")
-		if pt == null or not is_instance_valid(pt):
-			continue
-		var perto: bool = Vector2(hp.x - float(S.bx), hp.z - float(S.bz)).length() < 9.0 or S.ret.has_point(Vector2(hp.x, hp.z))
-		var alvo_a := 1.0 if perto else 0.0
-		var a: float = move_toward(float(S.abre), alvo_a, dt * 1.6)
-		if a == float(S.abre):
-			continue
-		S.abre = a
-		var ang := a * 1.65
-		var pd = pt.get_node_or_null("pd")
-		var pe = pt.get_node_or_null("pe")
-		if pd != null:
-			pd.rotation.y = ang
-		if pe != null:
-			pe.rotation.y = -ang
-
-func _telhado_saloes(dt: float) -> void:
-	_t_salao -= dt
-	if _t_salao > 0.0 or m.heroi == null:
-		return
-	_t_salao = 0.15
-	var hp: Vector3 = m.heroi.position
-	var i := _saloes.size() - 1
-	while i >= 0:
-		var S: Dictionary = _saloes[i]
-		if not is_instance_valid(S.no):
-			_saloes.remove_at(i)
-		else:
-			var tel = S.no.get_node_or_null("telhado_galpao")
-			# o castelo é alto e gigante: o telhado fica sempre (André 2026-12-01: "não precisa remover o telhado toda vez que eu entrar")
-			if tel != null and not S.get("castelo", false):
-				tel.visible = not S.ret.has_point(Vector2(hp.x, hp.z))
-		i -= 1
-
-# o muro de pedra da paliçada (André 2026-11-30, fase 2): MultiMesh por base (um desenho para o muro todo). André 2026-12-01:
-# "essa parede tinha que ser da cor da parede do castelo" e "aumenta um pouco a altura... e deixa ele um pouco mais grosso": a
-# mesma pedra do castelo (_mat_pedra), 3,4 m de alto e 0,8 m de grosso (igual à colisão do servidor: shared/base.js MURO), com
-# ameias no alto. O Arco do Muro (arco_muro) é o mesmo muro com uma passagem em arco de ARCO_VAO m no meio
-const MURO_ALTO := 3.4
-const MURO_GROSSO := 0.8
-const ARCO_VAO := 1.5 # o vão livre do arco (shared/base.js ARCO_MURO.vao)
-const ARCO_ALTO := 2.5 # a altura da passagem
-func _muro_da_base(raiz: Node3D, B: Dictionary, C) -> void:
-	if C == null:
-		return
-	var pedacos: Array = []
-	var arcos: Array = []
-	for p in B.get("pecas", []):
-		if str(p.m) == "muro":
-			pedacos.append(p)
-		elif str(p.m) == "arco_muro":
-			arcos.append(p)
-	if pedacos.is_empty() and arcos.is_empty():
-		return
-	var pedra: Material = C._mat_pedra()
-	# caixas de cada pedaço, no espaço do pedaço (x ao longo do muro): [tamanho, centro]
-	var caixas_muro := [[Vector3(2.08, MURO_ALTO, MURO_GROSSO), Vector3(0, MURO_ALTO / 2.0, 0)]]
-	for ax in [-0.52, 0.52]: # duas ameias por pedaço
-		caixas_muro.append([Vector3(0.6, 0.55, MURO_GROSSO + 0.04), Vector3(ax, MURO_ALTO + 0.27, 0)])
-	var pl := (2.08 - ARCO_VAO) / 2.0
-	var caixas_arco := []
-	for sx in [-1.0, 1.0]: # os dois pilares
-		caixas_arco.append([Vector3(pl, MURO_ALTO, MURO_GROSSO), Vector3(sx * (ARCO_VAO / 2.0 + pl / 2.0), MURO_ALTO / 2.0, 0)])
-	caixas_arco.append([Vector3(2.08, MURO_ALTO - ARCO_ALTO, MURO_GROSSO), Vector3(0, (MURO_ALTO + ARCO_ALTO) / 2.0, 0)]) # a parede em cima do vão
-	for k in 5: # a curva do arco: degraus que fecham os cantos de cima da passagem
-		var a := (k + 0.5) / 5.0 * PI
-		var lx := cos(a) * ARCO_VAO / 2.0
-		var alt := ARCO_ALTO - 0.55 + sin(a) * 0.55
-		var w := ARCO_VAO / 5.0 + 0.02
-		var h := ARCO_ALTO - alt
-		if h > 0.02:
-			caixas_arco.append([Vector3(w, h, MURO_GROSSO + 0.02), Vector3(lx, alt + h / 2.0, 0)])
-	for ax in [-0.52, 0.52]:
-		caixas_arco.append([Vector3(0.6, 0.55, MURO_GROSSO + 0.04), Vector3(ax, MURO_ALTO + 0.27, 0)])
-	caixas_arco.append([Vector3(ARCO_VAO + 0.3, 0.18, MURO_GROSSO + 0.12), Vector3(0, ARCO_ALTO + 0.05, 0)]) # a pedra-chave/cornija do arco
-	for grupo in [[pedacos, caixas_muro, "Muro"], [arcos, caixas_arco, "ArcoMuro"]]:
-		var lista: Array = grupo[0]
-		if lista.is_empty():
-			continue
-		for cx in grupo[1]:
-			var bm := BoxMesh.new()
-			bm.size = cx[0]
-			bm.material = pedra
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = bm
-			mm.instance_count = lista.size()
-			for i in lista.size():
-				var p: Dictionary = lista[i]
-				var bs := Basis(Vector3.UP, float(p.ry))
-				mm.set_instance_transform(i, Transform3D(bs, Vector3(float(p.x), float(p.y), float(p.z)) + bs * cx[1]))
-			var mi := MultiMeshInstance3D.new()
-			mi.name = grupo[2]
-			mi.multimesh = mm
-			mi.visibility_range_end = 120.0
-			raiz.add_child(mi)
 
 # o Baú do Clã na porta do salão, as estacas nos cantos dos lotes e os nomes (clã em cima do salão, dono em cada lote)
 # Ronda 2026-12-08: só a base que mudou é montada de novo. Antes, qualquer mudança (nível, recruta entrando num lote, a
@@ -775,7 +641,7 @@ func _muro_da_base(raiz: Node3D, B: Dictionary, C) -> void:
 # mudou ou saiu sai, a nova entra, e o mato e os móveis do salão só se refazem nas áreas delas. Com o chão novo, também
 # as que ficam onde a altura do chão mudou (chao.rets, de _chao_das_bases), porque as estacas e os nomes ficam no chão
 # (até a parte 25 de FPS, 2026-12-09, eram todas: ~370 ms no PC com 19 bases)
-var _montadas := {} # chave da base -> {"B": a base como veio do servidor, "raiz": Node3D, "saloes": Array, "sem_mato": Array}
+var _montadas := {} # chave da base -> {"B": a base como veio do servidor, "raiz": Node3D, "sem_mato": Array}
 func _por_enfeites(chao := {}) -> void:
 	var C = m.get("construcao")
 	var rets: Array = chao.get("rets", [])
@@ -791,7 +657,6 @@ func _por_enfeites(chao := {}) -> void:
 				_acender_forja(e.raiz, B)
 				e.B = B
 				ficam[k] = e
-	var antes_ret: Array = []
 	var antes_sm: Array = []
 	for k in velhas: # as bases que mudaram ou saíram: o desenho velho sai antes de o novo entrar
 		if ficam.has(k):
@@ -802,8 +667,6 @@ func _por_enfeites(chao := {}) -> void:
 			# repetido o Godot chamaria o novo de "@Node3D@N")
 			e.raiz.name = "Saindo_%d" % e.raiz.get_instance_id()
 			e.raiz.queue_free()
-		for S: Dictionary in e.saloes:
-			antes_ret.append(S.ret)
 		antes_sm.append_array(e.sem_mato)
 	var novas := {}
 	var feitas: Array = []
@@ -819,31 +682,20 @@ func _por_enfeites(chao := {}) -> void:
 		feitas.append(f)
 	_montadas = novas
 	_nos.clear()
-	_saloes.clear()
 	_sem_mato = []
 	for k in _montadas:
 		var e: Dictionary = _montadas[k]
 		_nos.append(e.raiz)
-		_saloes.append_array(e.saloes)
 		_sem_mato.append_array(e.sem_mato)
-	var CO = m.get("construcao")
-	if CO != null: # os móveis dentro do salão acompanham o piso de tábuas (aparece, some ou muda de lugar com o salão)
-		var rs: Array = antes_ret.duplicate()
-		for f: Dictionary in feitas:
-			for S: Dictionary in f.saloes:
-				rs.append(S.ret)
-		if not rs.is_empty():
-			CO.chao_mudou_areas(rs)
-	if m.mato != null: # o mato nasce de novo onde o salão/forja saiu ou chegou
+	if m.mato != null: # o mato nasce de novo onde a forja saiu ou chegou
 		var areas: Array = antes_sm.duplicate()
 		for f: Dictionary in feitas:
 			areas.append_array(f.sem_mato)
 		for r: Rect2 in areas:
 			m.mato.refazer_area(r.position.x, r.position.y, r.end.x, r.end.y)
 
-# o desenho de uma base: baú, forja, mesa, muro, salão, o nome do clã e os lotes (estacas e nome do dono)
+# o desenho de uma base: baú, forja, mesa, o nome do clã e os lotes (estacas e nome do dono)
 func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
-	var saloes: Array = []
 	var sem: Array = []
 	var raiz := Node3D.new()
 	raiz.name = "Base_" + str(B.k)
@@ -884,13 +736,8 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 		me.position = Vector3(float(B.mesa.x), _chao(float(B.mesa.x), float(B.mesa.z)), float(B.mesa.z))
 		me.rotation.y = float(B.mesa.get("ry", 0.0))
 		raiz.add_child(me)
-	_muro_da_base(raiz, B, C)
-	_salao_da_base(raiz, B, C, saloes)
-	for q in B.get("pecas", []): # o chão do salão (castelo) e da forja: sem grama em cima nem colada
-		var sq := str(q.m)
-		if sq.begins_with("salao_"):
-			sem.append(Rect2(float(q.x) - float(q.w) / 2.0 - 2.2, float(q.z) - float(q.d) / 2.0 - 2.2, float(q.w) + 4.4, float(q.d) + 4.4))
-		elif sq == "forja":
+	for q in B.get("pecas", []): # o chão da forja: sem grama em cima nem colada
+		if str(q.m) == "forja":
 			sem.append(Rect2(float(q.x) - 4.0, float(q.z) - 4.0, 8.0, 8.0))
 	var cor := Color("8fd0ff") if str(B.get("raca", "")) == "geada" else Color("ff9a3c")
 	var hz := float(B.z) - float(B.get("centro", 14)) / 2.0 + 4.0
@@ -912,7 +759,7 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 		for o in B.cid.get("pr", []):
 			if float(o[4]) > 0.0 and m.P.dados.cidade.predios.has(str(o[0])):
 				raiz.add_child(_placa_predio(o))
-	return {"B": B, "raiz": raiz, "saloes": saloes, "sem_mato": sem}
+	return {"B": B, "raiz": raiz, "sem_mato": sem}
 
 # a placa em cima da obra da Casa do Governador (André 2026-12-18, "padrão Age of Empires"): o ícone de cada material com
 # entregue/pedido (lenha 25/60) e, com tudo entregue, a hora em que fica pronta. Ícone e texto lado a lado pelo offset em
@@ -1251,8 +1098,6 @@ func _contar(dt: float) -> void:
 
 func _process_parte(dt: float) -> void:
 	_contar(dt)
-	_portas_saloes(dt)
-	_telhado_saloes(dt)
 	if not posicionando:
 		return
 	if not meu.is_empty() or m.heroi == null:
