@@ -2,7 +2,7 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "Bots usam o Totem da cidade (André 19/12)",
+  "nota": "Caravana do líder bot leva a Carga da cidade (André 19/12)",
   "arquivos": {
     "shared/regra-bot.js": "ec814ebb7dfa0cc78d6a556c1b45aa39241e0a8bc3117f4b64c2e8e904a42ca3",
     "shared/amiga.js": "7e6fedacf29e200d417df37aab72a4f7fc82ba442ab78c5178b92c239afc54f7",
@@ -113,9 +113,9 @@
     "shared/guerra.js > levarRoubadoAmiga": "a6ea79644a9351d2c986f5bc3bfba41145b36f3c4c852b95b6db447ddbdb49a1",
     "shared/caravana.js > carrinhoLiderNpc": "cc4850e908c5505b1b104d76480e1566cb88bf252dc93c016771a97c0f0d0e14",
     "shared/caravana.js > caravanaAmiga": "44952c724c8f44be38ca25e8f766862bdb67cf5ab47b8e60e8bf1e8cabb1319c",
-    "shared/caravana.js > caravanaLiderAmiga": "2013bdda79b59753a03618095a64a21d3ed17db765b095f158eae8badd170836",
+    "shared/caravana.js > caravanaLiderAmiga": "c9c57833a5a6909321d0508e2d73dcbee853118d7323461a21d078747ad67f9d",
     "shared/caravana.js > rouboAmiga": "80a08886af335f86bdfc0efc9df066447a2411838ae9c48e7d1a79e26be5bd25",
-    "shared/caravana.js > caravanaRecrutaAmiga": "f5ca606c0f6963cf751fdff1000c49468b1b9b1864b9e5c4ec67b073d65fd46f",
+    "shared/caravana.js > caravanaRecrutaAmiga": "36807c14f035f5b7a10c3cf5512838a482856b3744066b5c687788f80d1e383a",
     "shared/caravana.js > escoltaAmiga": "b6fa9c917fb1609c048217f80421f63008e1fbd4b6c2805e66b0c7c311752293",
     "shared/jantar.js > jantarAmiga": "a187eb50c501551b4acc85fefed67b0efe10bca296dabf22d50217f1a88b2107",
     "shared/time-clas.js > liderTopaTimeAmiga": "03b93f1abc674be6fc2661f8b67692ccfd2aafd0fa0b9b0c8c703d2437874dd1",
@@ -127,6 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "zALAJIZO7sH5gQR07jBIXu7XqPAA7qOtMiFG6p3xFpa3fvwtpaRdBjVZJM8cYm41YTsd770cO1kbHch80yEjBQ==",
-  "assinaturaFuncoes": "odMMw55dXVx5K8QymX8bM6WfJE3i/dqX3fImJTeBpo7bYWF16nW2gS+GSNU9csYE0CpM23v/7taRtZF1lN11Cg=="
+  "assinatura": "F72HaeecEI23Vgro1zZVb7022uHRmbxynON5Gjpa9TBT2tMGkAN68w+3ynl2iviHiJYPXplEePlCh6ZyMbKdCw==",
+  "assinaturaFuncoes": "RY4bwtpS4XwOviTYLokDxzX8sAFdj7nGkhFlR5t7K/juGmHdwlQ0B0rFHt9Zheg3lEtuTx6OvRGJMT/609cUBg=="
 }
