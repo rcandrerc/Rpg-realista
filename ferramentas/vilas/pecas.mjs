@@ -90,6 +90,41 @@ export const ENFEITES_VILA = {
 const lanternas = (W, D, i, y = 0) => { const x = -W / 2 + 1 + i * 2; return [['@lanterna', [x - 1.15, y + 2.25, D / 2 + 0.16], 0], ['@lanterna', [x + 1.15, y + 2.25, D / 2 + 0.16], 0]]; };
 // sacada no andar de cima, na frente (módulos de 2 m)
 const sacada = (W, D, mods) => mods.map((i) => ['Balcony_Simple_Straight', [-W / 2 + 1 + i * 2, 3, D / 2 - 0.9], 0]);
+
+// a Taverna da cidade do clã (André 2026-12-19: "a taverna tá horrível... o prédio da taverna é igual a uma casa grande,
+// tinha que ser diferente"): sobrado de 6 x 8 m. Térreo de pedra com janelas largas e a porta aberta no meio (sem folha:
+// entra-se direto no salão), andar de cima de reboco e enxaimel com a sacada na frente, telhado de telha, chaminé de pedra,
+// a tabuleta com a caneca pendurada num braço de viga do lado da porta e as lanternas. O assoalho do térreo e o do andar de
+// cima (o forro do salão) são de tábua. Três nós: cid_taverna (inteiro: a construção livre mostra este), cid_taverna_terreo
+// e cid_taverna_cima (o app põe os dois, como os prédios do predios_cidade.glb: vilas_mundo.gd _de_entrar) e a obra
+// (cid_taverna_obra: o muro baixo de pedra, os esteios e o assoalho)
+const tavernaTerreo = () => [
+  ...casa(6, 8, { estilo: 'pedra', frente: 'jdj', fundo: 'pJp', esq: 'jpjp', dir: 'jpjp', telhado: false }).filter(([n]) => n !== 'Door_1_Round'),
+  ...[-2, 0, 2].flatMap((x) => [-3, -1, 1, 3].map((z) => ['Floor_WoodLight', [x, 0.19, z], 0])),
+  ...lanternas(6, 8, 1),
+  ['@viga', [2.45, 2.75, 4.55], 0, [0.12, 0.12, 1.1]], ['@viga', [2.45, 2.25, 4.15], 0, [0.08, 0.5, 0.08]], // o braço da tabuleta
+  ['@viga', [2.45, 2.45, 4.75], 0, [0.02, 0.3, 0.02]], ['@viga', [2.45, 2.45, 4.95], 0, [0.02, 0.3, 0.02]],
+  ['@placa_taverna', [2.45, 2.47, 4.85], 0, [0.06, 0.72, 0.72]],
+];
+const tavernaCima = () => [
+  ...casa(6, 8, { frente: 'jdj', fundo: 'gjg', esq: 'jggj', dir: 'jggj', chamine: [-1.6, 3.4, -2.6] }).filter(([, p]) => p[1] >= 0).map(([n, p, r, e]) => [n, [p[0], p[1] + 3, p[2]], r, e]),
+  ...sacada(6, 8, [1]),
+  ...[-2, 0, 2].flatMap((x) => [-3, -1, 1, 3].map((z) => ['Floor_WoodDark', [x, 3.0, z], 0])),
+];
+const tavernaObra = () => {
+  const L = [];
+  for (const [cx, cz, ry, n] of [[0, 4, 0, 3], [0, -4, PI, 3], [3, 0, PI / 2, 4], [-3, 0, -PI / 2, 4]]) for (let i = 0; i < n; i++) {
+    const o = -n + 1 + i * 2, x = cx + Math.cos(ry) * o, z = cz - Math.sin(ry) * o;
+    if (!(cz === 4 && i === 1)) L.push(['Wall_UnevenBrick_Straight', [x, 0, z], ry, [1, 0.35, 1]]); // a porta fica aberta
+    L.push(['Wall_UnevenBrick_Straight', [x, ALICERCE, z], ry]);
+  }
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) L.push(['Prop_Support', [sx * 3, 0, sz * 4], 0]);
+  L.push(...[-2, 0, 2].flatMap((x) => [-3, -1, 1, 3].map((z) => ['Floor_WoodLight', [x, 0.19, z], 0])));
+  return L;
+};
+export const CIDADE_PREDIOS = {
+  cid_taverna: [...tavernaTerreo(), ...tavernaCima()], cid_taverna_terreo: tavernaTerreo(), cid_taverna_cima: tavernaCima(), cid_taverna_obra: tavernaObra(),
+};
 // torre de cristal: 4 x 4, três andares de pedra branca, telhado de torre e o cristal flutuando em cima
 const torre = () => [
   ...casa(4, 4, { estilo: 'pedra', frente: 'dp', fundo: 'pp', esq: 'pp', dir: 'pp', andares: 3, cima: { frente: 'pJ', fundo: 'Jp', esq: 'pp', dir: 'pp' }, telhado: false }),

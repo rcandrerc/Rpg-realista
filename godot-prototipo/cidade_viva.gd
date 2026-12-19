@@ -73,6 +73,7 @@ func _process(dt: float) -> void:
 	for o in _oficiais.values():
 		_golpe(o, dt)
 	_andar_celeiro(dt)
+	_andar_taverneiro(dt)
 	if _k == "":
 		return
 	_cria -= dt
@@ -684,6 +685,7 @@ var taverneiro: Dictionary = {} # {no, an, esq}
 func _por_taverneiro() -> void:
 	var onde = null
 	var ry := 0.0
+	var achou: Dictionary = {}
 	if _k != "":
 		var md := TAVERNA_PERTO
 		for tv in _tavernas():
@@ -692,6 +694,7 @@ func _por_taverneiro() -> void:
 				md = d
 				onde = tv.p
 				ry = float(tv.ry)
+				achou = tv
 	if not (onde is Vector3):
 		if not taverneiro.is_empty() and is_instance_valid(taverneiro.no) and taverneiro.no.visible:
 			taverneiro.no.visible = false
@@ -704,12 +707,60 @@ func _por_taverneiro() -> void:
 		VisualNpc.vestir(no, "", info)
 		taverneiro = {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no)}
 	var o: Vector3 = onde
-	taverneiro.no.position = Vector3(o.x, _chao(o.x, o.z, o.y), o.z)
-	taverneiro.no.rotation.y = ry # olhando a porta (+z da casa)
+	var kt := "%d,%d" % [int(round(float(achou.get("x", o.x)) * 10.0)), int(round(float(achou.get("z", o.z)) * 10.0))]
+	if str(taverneiro.get("kt", "")) != kt: # outra taverna: começa no meio do balcão, olhando a porta (+z da casa)
+		taverneiro.kt = kt
+		taverneiro.no.position = Vector3(o.x, _chao(o.x, o.z, o.y), o.z)
+		taverneiro.no.rotation.y = ry
+		# os pontos em que ele trabalha atrás do balcão (shared/vilas.js interiorTaverna anda: [x, z, giro] no espaço da casa)
+		var pts := []
+		var an = m.P.dados.get("cidade", {}).get("predios", {}).get("taverna", {}).get("dentro", {}).get("anda", [])
+		if achou.get("t") is Transform3D and an is Array:
+			for a in an:
+				var q: Vector3 = (achou.t as Transform3D) * Vector3(float(a[0]), 0.0, float(a[1]))
+				pts.append([Vector3(q.x, _chao(q.x, q.z, o.y), q.z), ry + float(a[2])])
+		taverneiro.pts = pts
+		taverneiro.i = 0
+		taverneiro.para = 4.0
+		_anim(taverneiro, "parada")
 	if not taverneiro.no.visible:
 		taverneiro.no.visible = true
 	taverneiro.no.process_mode = Node.PROCESS_MODE_INHERIT
+
+# o taverneiro trabalha (André 2026-12-19: "a taverna tem um cara em pé"): vai e volta atrás do balcão entre o meio dele, a
+# torneira dos barris e as prateleiras de garrafas, parando uns segundos em cada (virado para o que está mexendo). Com o
+# herói perto do balcão ele volta para o meio, de frente para a porta, e espera: é ali que se fala com ele
+const TAVERNEIRO_VEL := 0.9 # m/s
+const TAVERNEIRO_ATENDE := 3.2 # m do meio do balcão em que o herói é atendido
+func _andar_taverneiro(dt: float) -> void:
+	if taverneiro.is_empty() or not is_instance_valid(taverneiro.no) or not taverneiro.no.visible:
+		return
+	var pts: Array = taverneiro.get("pts", [])
+	if pts.size() < 2:
+		return
+	var no: Node3D = taverneiro.no
+	var h: Vector3 = m.heroi.position
+	var atende: bool = Vector2(h.x - (pts[0][0] as Vector3).x, h.z - (pts[0][0] as Vector3).z).length() < TAVERNEIRO_ATENDE
+	if atende:
+		taverneiro.i = 0
+	var i: int = int(taverneiro.i)
+	var P: Vector3 = pts[i][0]
+	var v := Vector3(P.x - no.position.x, 0.0, P.z - no.position.z)
+	var dist := v.length()
+	if dist > 0.05:
+		no.position += v / dist * minf(dist, TAVERNEIRO_VEL * dt)
+		no.position.y = P.y
+		no.rotation.y = lerp_angle(no.rotation.y, atan2(v.x, v.z), minf(1.0, dt * 8.0))
+		_anim(taverneiro, "andar", TAVERNEIRO_VEL / PASSO_ANDAR)
+		return
+	no.rotation.y = lerp_angle(no.rotation.y, float(pts[i][1]), minf(1.0, dt * 6.0))
 	_anim(taverneiro, "parada")
+	if atende:
+		return
+	taverneiro.para = float(taverneiro.get("para", 0.0)) - dt
+	if float(taverneiro.para) <= 0.0:
+		taverneiro.i = (i + 1) % pts.size()
+		taverneiro.para = randf_range(3.0, 6.0)
 
 func _tavernas() -> Array:
 	return m.base_cla.tavernas_em(_B) if m.base_cla is Object and m.base_cla.has_method("tavernas_em") else []

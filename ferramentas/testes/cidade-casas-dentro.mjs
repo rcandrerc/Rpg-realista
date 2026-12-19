@@ -57,9 +57,21 @@ for (const { t, r, p } of postas) {
   const piso = c.y + CIDADE.dentro[T.m].piso;
   const segura = INTERIORES[nome].sol.every(([ix, iz]) => { const [x, z] = naPeca(c, ix, iz); return D.sol.some((o) => !o.piso && Math.abs((x - o.x) * o.cos - (z - o.z) * o.sen) <= o.hw + 0.01 && Math.abs((x - o.x) * o.sen + (z - o.z) * o.cos) <= o.hd + 0.01 && o.y1 > piso + 0.4); });
   ok(segura, `${t} giro ${r}: ${INTERIORES[nome].sol.length} móveis/paredes de dentro seguram`);
-  if (t !== 'taverna') ok(CIDADE.dentro[T.m].senta?.length === 3 && CIDADE.dentro[T.m].parede != null, `${t}: a cadeira do morador e a parede entre a sala e o quarto`);
+  // André 2026-12-19 ("fez um muro pela metade... apertado"; "um cara sentado no vento"): um cômodo só (sem parede no meio)
+  // e o morador sentado numa cadeira de verdade (Chair_1 do enfeite no lugar dele, com a mesa na frente)
+  if (t !== 'taverna') {
+    const [sx, sz] = CIDADE.dentro[T.m].senta || [], P = INTERIORES[nome].pecas;
+    const cadeira = P.some(([m, [x, , z]]) => m === 'Chair_1' && Math.abs(x - sx) < 0.05 && Math.abs(z - sz) < 0.1);
+    const mesa = P.some(([m, [x, , z]]) => m === 'Table_Large' && Math.abs(x - sx) < 0.05 && z > sz + 0.3 && z < sz + 1.0);
+    ok(CIDADE.dentro[T.m].senta?.length === 3 && cadeira && mesa, `${t}: o morador senta na cadeira, de frente para a mesa`);
+    ok(CIDADE.dentro[T.m].parede == null && !P.some(([m]) => m.startsWith('Wall_')), `${t}: um cômodo só, sem parede no meio`);
+  }
 }
 ok(CIDADE.predios.taverna.dentro.taverneiro[1] < INTERIORES.dentro_taverna.sol[0][1] - 0.3, 'taverna: o taverneiro fica atrás do balcão');
+// a taverna tem prédio próprio (André 2026-12-19: "o prédio da taverna é igual a uma casa grande, tinha que ser diferente")
+ok(CIDADE.predios.taverna.m === 'cid_taverna' && !Object.values(CIDADE.predios).some((q) => q !== CIDADE.predios.taverna && q.m === 'cid_taverna'), 'taverna: o sobrado da taverna, de nenhum outro prédio');
+// o taverneiro trabalha atrás do balcão: todos os pontos dele ficam entre o balcão e a parede do fundo
+ok(CIDADE.predios.taverna.dentro.anda?.length >= 2 && CIDADE.predios.taverna.dentro.anda.every(([, z]) => z < INTERIORES.dentro_taverna.sol[0][1] - 0.3), 'taverna: o taverneiro anda só atrás do balcão');
 // em obra: bloco fechado (o modelo da obra)
 const p0 = postas[0].p; p0.obra = 3;
 s.refazerBases();
