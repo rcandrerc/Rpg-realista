@@ -72,7 +72,7 @@ func _process(dt: float) -> void:
 		_botao_sentar()
 		_escolher_oficinas()
 	for o in _oficiais.values():
-		_golpe(o, dt)
+		_trabalhar(o, dt)
 	_andar_celeiro(dt)
 	_andar_taverneiro(dt)
 	if _k == "":
@@ -529,8 +529,8 @@ func _morador_da_casa() -> void:
 		var tav: Array = _tavernas()
 		for p in _B.get("pecas", []):
 			var base := str(p.m).trim_suffix("_velho")
-			if base == "cid_governador" or not dentro_d.has(base) or dentro_d[base].has("oficio"):
-				continue # o lenhador e o pedreiro já trabalham lá dentro (_escolher_oficinas)
+			if base == "cid_governador" or not dentro_d.has(base) or dentro_d[base].has("oficio") or base == "cid_celeiro":
+				continue # o lenhador, o pedreiro e o cuidador do celeiro têm o circuito deles (_escolher_oficinas)
 			var e_taverna := false # a taverna tem o taverneiro, não morador
 			for tv in tav:
 				if absf(float(tv.x) - float(p.x)) < 0.05 and absf(float(tv.z) - float(p.z)) < 0.05:
@@ -846,16 +846,54 @@ func _botao_sentar() -> void:
 	m.hud.mostrar_botao("sentar", pode)
 
 # ---------- as oficinas trabalhando (cidade viva parte 5, André 2026-12-18: "NPC trabalhando") ----------
-# Perto do herói (até OFICINA_PERTO m, as OFICINA_MAX mais perto), cada lenhador e pedreira pronto tem alguém trabalhando
-# do lado do prédio: o lenhador racha lenha no monte de toras, o pedreiro quebra pedra. O golpe de duas mãos é o mesmo
-# do herói e dos outros jogadores (trabalho.gd passo_corpo); a ferramenta e o monte são os do jogo (Axe/Pickaxe Bronze,
-# cenario3d tronco_caido e rocha). Só enfeite do app: some quando o herói se afasta
-const OFICIO := {"lenhador": ["pedra", "res://ferramentas3d/Axe_Bronze.gltf", 1.05, "tronco_caido"], "pedreira": ["pedra", "res://ferramentas3d/Pickaxe_Bronze.gltf", 0.8, "rocha1"]}
+# Perto do herói (até OFICINA_PERTO m, as OFICINA_MAX mais perto), cada lenhador, pedreira e celeiro pronto tem alguém
+# trabalhando. O golpe de duas mãos é o mesmo do herói e dos outros jogadores (trabalho.gd passo_corpo); a ferramenta é a
+# do jogo (Axe/Pickaxe Bronze). Só enfeite do app: some quando o herói se afasta.
+# O trabalho é um circuito (André 2026-12-19): "a pedreira, o cara tá lá dentro quebrando o chão... colocar ele pra fora...
+# umas pedras no chão, como se tivesse rústica, e ele batendo nessas pedras... batia um pouco de pedra, entrava lá dentro,
+# como se arrumasse algumas coisas... um forno lá dentro"; "o lenhador... o machado está com a lâmina para cima... na frente
+# da casa de lenhador tem um tronco... cortando lenha, entrava um pouco na casa, empilhava as madeiras e voltava"; "no
+# celeiro... colocasse os animais... o cara trabalhando com esses bichos, levava comida para eles comerem".
+const OFICIO := {"lenhador": ["pedra", "res://ferramentas3d/Axe_Bronze.gltf", 1.05], "pedreira": ["pedra", "res://ferramentas3d/Pickaxe_Bronze.gltf", 0.8], "celeiro": ["", "", 0.0]}
 const OFICINA_PERTO := 28.0
 const OFICINA_MAX := 3
 const GOLPE_S := 1.5 # s de um golpe (sobe e desce)
 const ROUPA_OFICIO := ["cabelo_m", {"veste": {"tunica": 0x5a6a3a, "faixa": 0x3a2a1e}, "tinta": {"cabelo": 0x4a3220, "roupa": 0x5a6a3a, "calca": 0x3a3026}}]
-var _oficiais := {} # "x,z" da oficina -> {no, an, esq, f, du, dedos, molas, tipo, monte, t}
+const OFICIO_VEL := 1.1 # m/s andando no circuito
+const OVELHA := "res://animais3d/ovelha.glb" # Sheep do Lowpoly Animated Animals (Quaternius, CC0): ferramentas/animais/ovelha.gd
+const BALDE := "res://animais3d/Bucket_Wooden_1.gltf" # o balde de madeira do Fantasy Props MegaKit (Quaternius, CC0)
+# Os circuitos, no espaço do prédio (frente +z, como CIDADE.dentro): cada etapa anda pelos pontos de "ida" (o último é onde
+# ele para) e faz o trabalho dela olhando para "olha": "bate" = golpes com a ferramenta (quantos em "golpes"), "parada" = fica
+# s segundos (arrumando, empilhando, dando comida). "carga" = a Carga nas costas enquanto anda; "anim" = a pose parado.
+# Lenhador: racha lenha no toco da frente da casa (o toco é do modelo), leva a lenha para dentro e empilha no canto do fundo.
+# Pedreira: quebra pedra nas pedras do lado da frente (as pedras grandes do modelo e outras meio enterradas), leva para dentro
+# e arruma no forno. Celeiro: enche o balde nos barris da porta e dá comida às ovelhas dos dois cercados, um de cada vez.
+const CIRCUITO := {
+	"lenhador": [
+		{"ida": [[-1.0, 1.7], [-1.0, 3.05], [1.0, 3.05], [1.15, 3.6]], "olha": [0.4, 3.6], "faz": "bate", "golpes": 4},
+		{"ida": [[1.0, 3.05], [-1.0, 3.05], [-1.0, 1.7], [-2.05, -0.75]], "olha": [-2.05, -1.9], "faz": "parada", "s": 3.0, "carga": "cid_madeira"},
+	],
+	"pedreira": [
+		{"ida": [[-1.3, 0.8], [-1.3, 2.3], [-0.6, 3.55], [1.4, 3.6], [3.2, 3.1]], "olha": [3.25, 2.0], "faz": "bate", "golpes": 5},
+		{"ida": [[1.4, 3.6], [-0.6, 3.55], [-1.3, 2.3], [-1.3, 0.8], [-2.35, -0.45]], "olha": [-2.35, -1.75], "faz": "parada", "s": 3.5, "carga": "cid_pedra"},
+	],
+	"celeiro": [
+		{"ida": [[1.5, 2.25]], "olha": [2.5, 1.5], "faz": "parada", "s": 2.0, "anim": "parada_maleta"},
+		{"ida": [[0.3, 1.0], [0.35, -1.6]], "olha": [2.0, -1.6], "faz": "parada", "s": 3.5, "anim": "parada_maleta", "cercado": 1},
+		{"ida": [[-0.35, -1.6]], "olha": [-2.0, -1.6], "faz": "parada", "s": 3.5, "anim": "parada_maleta", "cercado": 0},
+		{"ida": [[0.3, 1.0]], "olha": [0.3, 3.0], "faz": "parada", "s": 0.4},
+	],
+}
+# o que fica no prédio enquanto ele trabalha (no espaço do prédio; y = em cima do chão, ou do piso de dentro com "dentro")
+# pilha: a lenha empilhada lá dentro; pedras: as pedras meio enterradas em volta das grandes do modelo; forno: a fornalha do
+# jogo (construcao.gd), acesa
+const PILHA_LENHA := [[-2.3, -1.95, 0.0, 0.0], [-1.75, -1.95, 0.0, 0.1], [-2.05, -1.95, 0.5, -0.05]] # as Cargas de Madeira lá dentro [x, z, alto, giro]
+const PEDRAS := [[3.85, 2.45, 0.22, 0.7], [2.7, 2.1, 0.18, 2.1], [3.75, 1.55, 0.15, 4.0], [2.95, 2.62, 0.09, 1.3], [2.5, 2.7, 0.07, 5.1]] # [x, z, escala, giro]
+const FORNO := [-2.35, -1.75] # a fornalha (a boca para a frente, +z)
+# os cercados do celeiro (as ovelhas): [x0, z0, x1, z1]; ovelhas: [cercado, x, z, giro]
+const CERCADOS := [[-3.2, -3.15, -0.95, -0.25], [0.95, -3.15, 3.2, -0.25]]
+const OVELHAS := [[0, -2.2, -2.3, 0.4], [0, -1.6, -1.0, 2.3], [0, -2.6, -0.9, 1.4], [1, 2.1, -2.2, -0.5], [1, 1.7, -1.0, -2.0]]
+var _oficiais := {} # "x,z" da oficina -> {no, an, esq, f, du, dedos, molas, tipo, t, et, e, i, fase, resta, golpes, extras}
 
 func _escolher_oficinas() -> void:
 	var quer := {}
@@ -865,7 +903,7 @@ func _escolher_oficinas() -> void:
 		var Pd: Dictionary = m.P.dados.get("cidade", {}).get("predios", {})
 		var l := []
 		for p in _B.get("cid", {}).get("pr", []):
-			if not (p is Array) or p.size() < 4 or not OFICIO.has(str(p[0])) or (p.size() > 4 and int(p[4]) > 0) or (p.size() > 5 and float(p[5]) <= 0.0):
+			if not (p is Array) or p.size() < 4 or not OFICIO.has(str(p[0])) or (p.size() > 4 and float(p[4]) > 0.0) or (p.size() > 5 and float(p[5]) <= 0.0):
 				continue
 			var d := Vector2(float(p[1]) - h.x, float(p[2]) - h.z).length()
 			if d <= OFICINA_PERTO:
@@ -885,28 +923,29 @@ func _escolher_oficinas() -> void:
 			if not o.is_empty():
 				_oficiais[k] = o
 
-func _novo_oficial(p: Array, w: float, d: float) -> Dictionary:
-	var O: Array = OFICIO[str(p[0])]
-	var t := Transform3D(Basis(Vector3.UP, float(int(p[3]) & 3) * PI / 2.0), Vector3(float(p[1]), 0.0, float(p[2])))
-	# num lado livre do prédio (a cidade é cheia: o primeiro lugar em que nem ele nem o monte caem em outro prédio, pela
-	# grade de andar), virado para o monte; racha lenha de cima para baixo, como quem quebra pedra
-	var aqui := Vector3.INF
-	var ali := Vector3.INF
-	# a oficina de entrar (shared/dados.js CIDADE.dentro oficio): ele trabalha lá dentro, no lugar dele
-	var Dd: Dictionary = m.P.dados.get("cidade", {}).get("dentro", {}).get(str(m.P.dados.get("cidade", {}).get("predios", {}).get(str(p[0]), {}).get("m", "")), {}) if m.P != null else {}
-	if Dd.has("oficio"):
-		var of: Array = Dd.oficio
-		aqui = t * Vector3(float(of[0]), 0.0, float(of[1]))
-		ali = t * Vector3(float(of[2]), 0.0, float(of[3]))
-	for c in ([] if aqui != Vector3.INF else [[w / 2.0 + 1.1, 0.9, 0.0, -1.15], [-w / 2.0 - 1.1, 0.9, 0.0, -1.15], [w / 2.0 - 0.6, d / 2.0 + 1.5, 1.05, 0.0], [-w / 2.0 + 0.6, d / 2.0 + 1.5, -1.05, 0.0], [0.6, -d / 2.0 - 1.4, 1.05, 0.0]]):
-		var a: Vector3 = t * Vector3(float(c[0]), 0.0, float(c[1]))
-		var b: Vector3 = t * Vector3(float(c[0]) + float(c[2]), 0.0, float(c[1]) + float(c[3]))
-		if _livre_em(a) and _livre_em(b) and _plano([a, b]):
-			aqui = a
-			ali = b
-			break
-	if aqui == Vector3.INF:
+func _novo_oficial(p: Array, _w: float, _d: float) -> Dictionary:
+	var tipo := str(p[0])
+	var O: Array = OFICIO[tipo]
+	var C: Array = CIRCUITO.get(tipo, [])
+	if C.is_empty():
 		return {}
+	var t := Transform3D(Basis(Vector3.UP, float(int(p[3]) & 3) * PI / 2.0), Vector3(float(p[1]), 0.0, float(p[2])))
+	# o chão do prédio (a peça do desenho da cidade): o piso de dentro fica piso m acima dele
+	var Pd: Dictionary = m.P.dados.get("cidade", {}).get("predios", {}).get(tipo, {}) if m.P != null else {}
+	var Dd: Dictionary = m.P.dados.get("cidade", {}).get("dentro", {}).get(str(Pd.get("m", "")), {}) if m.P != null else {}
+	var y0: float = _piso(t.origin) - 0.5
+	for pc in _B.get("pecas", []):
+		if pc is Dictionary and str(pc.get("m", "")).trim_suffix("_velho") == str(Pd.get("m", "")) and absf(float(pc.x) - t.origin.x) < 0.05 and absf(float(pc.z) - t.origin.z) < 0.05:
+			y0 = float(pc.get("y", y0))
+	var sonda: float = y0 + float(Dd.get("piso", 0.25))
+	# as etapas no mundo (os pontos de ida já girados com o prédio)
+	var et := []
+	for E in C:
+		var ida := []
+		for q in E.ida:
+			ida.append(t * Vector3(float(q[0]), 0.0, float(q[1])))
+		var ol: Vector3 = t * Vector3(float(E.olha[0]), 0.0, float(E.olha[1]))
+		et.append({"ida": ida, "olha": ol, "faz": str(E.faz), "golpes": int(E.get("golpes", 0)), "s": float(E.get("s", 0.0)), "carga": str(E.get("carga", "")), "anim": str(E.get("anim", "parada")), "cercado": int(E.get("cercado", -1))})
 	var no: Node3D = m.modelo(str(ROUPA_OFICIO[0]))
 	if no == null:
 		return {}
@@ -915,33 +954,16 @@ func _novo_oficial(p: Array, w: float, d: float) -> Dictionary:
 	VisualNpc.vestir(no, "", info)
 	if no.get_parent() == null:
 		add_child(no)
-	no.position = Vector3(aqui.x, _chao(aqui.x, aqui.z), aqui.z)
-	no.rotation.y = atan2(ali.x - aqui.x, ali.z - aqui.z)
-	var o := {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no), "tipo": str(O[0]), "t": float(absi(int(p[2] * 13.0)) % 10) * 0.15, "molas": {}}
-	_anim(o, "parada")
-	# o monte (toras ou pedras) onde ele bate
-	var cena = load("res://cenario3d/%s.glb" % str(O[3]))
-	if cena is PackedScene:
-		var monte := Node3D.new()
-		add_child(monte)
-		monte.position = Vector3(ali.x, _chao(ali.x, ali.z), ali.z)
-		monte.rotation.y = no.rotation.y
-		for i in (3 if str(O[3]) == "tronco_caido" else 2):
-			var q: Node3D = cena.instantiate()
-			monte.add_child(q)
-			if m.has_method("pintar"):
-				m.pintar(q, false)
-			if str(O[3]) == "tronco_caido": # toras de lenha cruzadas, como o monte de galhos do chão
-				q.scale = Vector3.ONE * 0.2
-				q.rotation.y = i * 1.1
-				q.position = Vector3(0, 0.03 + 0.08 * i, 0)
-			else: # uma pedra grande meio enterrada e uma lasca do lado
-				q.scale = Vector3.ONE * (0.22 if i == 0 else 0.09)
-				q.rotation.y = i * 2.3
-				q.position = Vector3(0.0 if i == 0 else 0.45, -0.05, 0.0 if i == 0 else 0.25)
-		o.monte = monte
+	# começa trabalhando no lugar da primeira etapa (o último ponto da ida dela)
+	var aqui: Vector3 = et[0].ida[-1]
+	no.position = Vector3(aqui.x, _chao(aqui.x, aqui.z, sonda), aqui.z)
+	no.rotation.y = atan2(et[0].olha.x - aqui.x, et[0].olha.z - aqui.z)
+	var o := {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no), "tipo": str(O[0]), "oficio": tipo, "t": float(absi(int(p[2] * 13.0)) % 10) * 0.15,
+		"molas": {}, "et": et, "e": 0, "i": 0, "fase": "faz", "resta": float(et[0].s), "golpes": 0, "sonda": sonda, "extras": [], "carga": "", "pt": t, "y0": y0}
+	_anim(o, str(et[0].anim))
+	_montar_lugar(o, tipo, t, y0, sonda)
 	# a ferramenta nas duas mãos (o mesmo jeito dos outros jogadores coletando, online.gd _coleta_outro)
-	if o.esq is Skeleton3D:
+	if str(O[1]) != "" and o.esq is Skeleton3D:
 		var f: Node3D = m.trabalho._ferramenta(str(O[1]), float(O[2]))
 		var dm: Dictionary = m.trabalho.montar_duas_outro(o.esq)
 		if not dm.is_empty():
@@ -951,9 +973,206 @@ func _novo_oficial(p: Array, w: float, d: float) -> Dictionary:
 			o.f = f
 			o.du = dm.du
 			o.dedos = dm.dedos
+			# o machado de rachar lenha (André 2026-12-19: "o machado tá com a lâmina para cima em vez de para baixo"): o
+			# golpe de cima para baixo é o da picareta, que gira a ferramenta para a ponta ir na frente; o fio do machado
+			# ficava para trás. Meia volta em torno do cabo põe o fio para baixo, na tora
+			if tipo == "lenhador" and f.get_child_count() > 0:
+				(f.get_child(0) as Node3D).rotate_object_local(Vector3.UP, PI)
 		elif is_instance_valid(f):
 			f.queue_free()
+	# o balde de comida na mão direita (o cuidador do celeiro)
+	if tipo == "celeiro" and o.esq is Skeleton3D:
+		var osso: int = o.esq.find_bone("J_Bip_R_Hand")
+		var cena = load(BALDE)
+		if osso >= 0 and cena is PackedScene:
+			var ba := BoneAttachment3D.new()
+			ba.bone_idx = osso
+			o.esq.add_child(ba)
+			var b: Node3D = cena.instantiate()
+			ba.add_child(b)
+			b.scale = Vector3.ONE * 0.8
+			b.position = Vector3(0.0, -0.3, 0.03) # a alça na mão, o balde pendurado
+			if m.has_method("pintar"):
+				m.pintar(b, false)
+			o.balde = ba
 	return o
+
+# o que o trabalho precisa no prédio (só enfeite do app, sem sólido): a lenha empilhada lá dentro (lenhador), as pedras
+# meio enterradas e a fornalha acesa (pedreira), os cercados e as ovelhas (celeiro)
+func _montar_lugar(o: Dictionary, tipo: String, t: Transform3D, y0: float, sonda: float) -> void:
+	var raiz := Node3D.new()
+	add_child(raiz)
+	raiz.transform = t
+	o.extras.append(raiz)
+	o.lugar = raiz
+	var no_chao := func(n: Node3D, x: float, z: float, dentro := false) -> void:
+		var w: Vector3 = t * Vector3(x, 0.0, z)
+		n.position = Vector3(x, _chao(w.x, w.z, sonda if dentro else y0 + 0.2) - t.origin.y, z)
+	var C = m.get("construcao")
+	if tipo == "lenhador":
+		# a lenha empilhada lá dentro: as Cargas de Madeira do jogo (transporte.gd modelo_pack), uma em cima da outra
+		if m.transporte != null and m.transporte.has_method("modelo_pack"):
+			for i in PILHA_LENHA.size():
+				var q: Node3D = m.transporte.modelo_pack("cid_madeira")
+				raiz.add_child(q)
+				no_chao.call(q, float(PILHA_LENHA[i][0]), float(PILHA_LENHA[i][1]), true)
+				q.position.y += float(PILHA_LENHA[i][2])
+				q.rotation.y = float(PILHA_LENHA[i][3])
+	elif tipo == "pedreira":
+		var cenas := [load("res://cenario3d/rocha1.glb"), load("res://cenario3d/rocha2.glb"), load("res://cenario3d/rocha3.glb")]
+		for i in PEDRAS.size():
+			var P: Array = PEDRAS[i]
+			var cn = cenas[i % 3]
+			if not (cn is PackedScene):
+				continue
+			var q: Node3D = cn.instantiate()
+			raiz.add_child(q)
+			q.scale = Vector3.ONE * float(P[2])
+			q.rotation.y = float(P[3])
+			no_chao.call(q, float(P[0]), float(P[1]))
+			q.position.y -= float(P[2]) * 0.6 # meio enterrada: rústica, saindo do chão
+			if m.has_method("pintar"):
+				m.pintar(q, false)
+		if C != null and C.get("_modelos") is Dictionary and C._modelos.has("fornalha"):
+			var fo: Node3D = C._copia("fornalha")
+			raiz.add_child(fo)
+			no_chao.call(fo, FORNO[0], FORNO[1], true)
+			var ch = fo.get_node_or_null("chama")
+			if ch != null:
+				ch.visible = true # trabalhando: acesa
+	elif tipo == "celeiro":
+		if C != null and C.get("_modelos") is Dictionary and C._modelos.has("cerca"):
+			for R in CERCADOS:
+				# a cerca do lado do corredor, a da frente e a do fundo (o lado de fora é a parede do celeiro)
+				var corredor: float = float(R[2]) if float(R[0]) < 0.0 else float(R[0])
+				var fora: float = float(R[0]) if float(R[0]) < 0.0 else float(R[2])
+				_cerca(raiz, C, Vector2(corredor, float(R[1])), Vector2(corredor, float(R[3])), t, sonda)
+				_cerca(raiz, C, Vector2(corredor, float(R[3])), Vector2(fora, float(R[3])), t, sonda)
+				_cerca(raiz, C, Vector2(corredor, float(R[1])), Vector2(fora, float(R[1])), t, sonda)
+		var ov = load(OVELHA)
+		o.ovelhas = []
+		if ov is PackedScene:
+			for S in OVELHAS:
+				var q: Node3D = ov.instantiate()
+				raiz.add_child(q)
+				no_chao.call(q, float(S[1]), float(S[2]), true)
+				q.rotation.y = float(S[3])
+				q.scale = Vector3.ONE * (0.9 + float(absi(int(S[1] * 37.0 + S[2] * 11.0)) % 5) * 0.04)
+				if m.has_method("pintar"):
+					m.pintar(q, false)
+				var an: AnimationPlayer = q.find_child("AnimationPlayer", true, false)
+				if an != null and an.has_animation("parada"):
+					an.get_animation("parada").loop_mode = Animation.LOOP_LINEAR
+					an.play("parada")
+					an.seek(float(absi(int(S[2] * 53.0)) % 7) * 0.3, true)
+					an.speed_scale = 0.8 + float(absi(int(S[1] * 19.0)) % 4) * 0.1
+				o.ovelhas.append({"no": q, "cercado": int(S[0]), "ry": float(S[3]), "base": float(S[3]), "muda": 2.0 + float(o.ovelhas.size()) * 1.7})
+
+# um lado do cercado: cercas de madeira (a da construção do terreno) de a até b, no piso de dentro do prédio
+func _cerca(raiz: Node3D, C, a: Vector2, b: Vector2, t: Transform3D, sonda: float) -> void:
+	const COMPRIDA := 2.0 # o comprimento de uma cerca (Prop_WoodenFence_Single em 0,97: 2 m de poste a poste)
+	var L := a.distance_to(b)
+	var n := maxi(1, int(round(L / 1.6))) # esticada ou encolhida para caber, sem passar do canto
+	var giro := atan2(b.x - a.x, b.y - a.y) - PI / 2.0
+	for i in n:
+		var c := a.lerp(b, (float(i) + 0.5) / float(n))
+		var q: Node3D = C._copia("cerca")
+		raiz.add_child(q)
+		var w: Vector3 = t * Vector3(c.x, 0.0, c.y)
+		q.position = Vector3(c.x, _chao(w.x, w.z, sonda) - t.origin.y, c.y)
+		q.rotation.y = giro
+		q.scale = Vector3(L / float(n) / COMPRIDA, 1.0, 1.0)
+
+# um passo do circuito: anda até o lugar da etapa e faz o trabalho dela (golpes, ou fica um tempo), depois a próxima
+func _trabalhar(o: Dictionary, dt: float) -> void:
+	if not is_instance_valid(o.no):
+		return
+	var no: Node3D = o.no
+	var E: Dictionary = o.et[int(o.e)]
+	# o cuidador do celeiro cumprimenta quem entra, como o morador de antes (uma vez por visita)
+	if str(o.oficio) == "celeiro":
+		var l: Vector3 = (o.pt as Transform3D).affine_inverse() * m.heroi.position
+		var dentro: bool = absf(l.x) < 3.3 and absf(l.z) < 4.8
+		if dentro and not o.get("saudou", false):
+			o.saudou = true
+			_dizer(no, _oi())
+		elif not dentro:
+			o.saudou = false
+	# a ferramenta só aparece batendo (andando e lá dentro ele não carrega: o toco do lenhador já tem o machado dele)
+	if o.get("f") != null and is_instance_valid(o.f):
+		o.f.visible = str(o.fase) == "faz" and str(E.faz) == "bate"
+	if str(o.fase) == "anda":
+		_mao_livre(o, dt)
+		var alvo: Vector3 = E.ida[int(o.i)]
+		var d := Vector2(alvo.x - no.position.x, alvo.z - no.position.z)
+		if d.length() < 0.08:
+			o.i = int(o.i) + 1
+			if int(o.i) >= E.ida.size(): # chegou: começa o trabalho desta etapa
+				o.fase = "faz"
+				o.resta = float(E.s)
+				o.golpes = 0
+				o.t = 0.0
+				o.carga = ""
+				_carga(o)
+				_anim(o, str(E.anim))
+			return
+		var v := d.normalized() * minf(OFICIO_VEL * dt, d.length())
+		var x: float = no.position.x + v.x
+		var z: float = no.position.z + v.y
+		no.position = Vector3(x, _chao(x, z, float(o.sonda)), z)
+		no.rotation.y = lerp_angle(no.rotation.y, atan2(d.x, d.y), minf(1.0, dt * 8.0))
+		_anim(o, "andar", OFICIO_VEL / PASSO_ANDAR)
+		return
+	# fazendo: vira para onde trabalha
+	var ol: Vector3 = E.olha
+	no.rotation.y = lerp_angle(no.rotation.y, atan2(ol.x - no.position.x, ol.z - no.position.z), minf(1.0, dt * 6.0))
+	_ovelhas(o, dt, int(E.cercado))
+	if str(E.faz) == "bate":
+		if o.get("f") != null and is_instance_valid(o.f) and o.get("du") != null and is_instance_valid(o.du):
+			var antes := float(o.t)
+			_golpe(o, dt)
+			if float(o.t) < antes: # deu a volta: um golpe a mais
+				o.golpes = int(o.golpes) + 1
+		else:
+			o.golpes = int(o.golpes) + 1
+		if int(o.golpes) < int(E.golpes):
+			return
+	else:
+		o.resta = float(o.resta) - dt
+		if float(o.resta) > 0.0:
+			return
+	# a próxima etapa
+	o.e = (int(o.e) + 1) % o.et.size()
+	o.i = 0
+	o.fase = "anda"
+	var N: Dictionary = o.et[int(o.e)]
+	o.carga = str(N.carga)
+	_carga(o)
+
+# andando: as mãos soltam o cabo (a animação de andar volta inteira)
+func _mao_livre(o: Dictionary, dt: float) -> void:
+	if o.get("du") != null and is_instance_valid(o.du):
+		o.du.peso = move_toward(float(o.du.peso), 0.0, dt * 6.0)
+		for d in o.get("dedos", []):
+			if is_instance_valid(d):
+				d.peso = o.du.peso
+
+# as ovelhas pastando: viram devagar de vez em quando; as do cercado em que ele dá comida viram para ele
+func _ovelhas(o: Dictionary, dt: float, cercado: int) -> void:
+	for S in o.get("ovelhas", []):
+		if not is_instance_valid(S.no):
+			continue
+		var q: Node3D = S.no
+		S.muda = float(S.muda) - dt
+		if int(S.cercado) == cercado:
+			var w: Vector3 = q.global_position
+			var h: Vector3 = o.no.global_position
+			var lg: Vector3 = q.get_parent().global_transform.affine_inverse() * h
+			S.ry = atan2(lg.x - q.position.x, lg.z - q.position.z)
+		elif float(S.muda) <= 0.0:
+			S.muda = 4.0 + randf() * 5.0
+			S.ry = float(S.base) + randf_range(-0.7, 0.7)
+		q.rotation.y = lerp_angle(q.rotation.y, float(S.ry), minf(1.0, dt * 1.2))
 
 # o ponto não cai em prédio nenhum (a grade de andar da cidade; sem grade, livre)
 func _livre_em(p: Vector3) -> bool:
@@ -989,7 +1208,8 @@ func _tirar_oficial(o: Dictionary) -> void:
 			d.queue_free()
 	if o.get("f") != null and is_instance_valid(o.f):
 		o.f.queue_free()
-	if o.get("monte") != null and is_instance_valid(o.monte):
-		o.monte.queue_free()
+	for x in o.get("extras", []):
+		if is_instance_valid(x):
+			x.queue_free()
 	if is_instance_valid(o.no):
 		o.no.queue_free()
