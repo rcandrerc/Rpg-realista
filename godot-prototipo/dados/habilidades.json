@@ -7149,7 +7149,7 @@
     "prod": {
      "madeira": 1
     },
-    "vagas": 3,
+    "vagas": 8,
     "custo": {
      "madeira": 20,
      "pedra": 10
@@ -7181,7 +7181,7 @@
     "prod": {
      "pedra": 1
     },
-    "vagas": 3,
+    "vagas": 8,
     "custo": {
      "madeira": 20,
      "pedra": 10
@@ -7207,7 +7207,7 @@
     "prod": {
      "comida": 1
     },
-    "vagas": 3,
+    "vagas": 8,
     "custo": {
      "madeira": 15
     },
@@ -7239,7 +7239,7 @@
     "prod": {
      "tecido": 1
     },
-    "vagas": 2,
+    "vagas": 6,
     "custo": {
      "madeira": 30,
      "pedra": 30
@@ -7358,7 +7358,8 @@
     "nome": "Taverna",
     "m": "cid_taverna",
     "alegria": 8,
-    "vagas": 2,
+    "alegriaMais": 3,
+    "vagas": 3,
     "custo": {
      "madeira": 40,
      "pedra": 20
@@ -7502,7 +7503,7 @@
     "m": "cid_armazem",
     "fixo": 1,
     "unico": 1,
-    "vagas": 2,
+    "vagas": 4,
     "custo": {},
     "obraH": 0,
     "dias": 0,

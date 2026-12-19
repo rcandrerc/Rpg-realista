@@ -130,7 +130,8 @@ Cd.pr.push({ t: 'poco', lx: lugar[0], lz: lugar[1], r: 2, obra: 1.5 });
   const C3 = s3.cidadeDe(B3), t = Date.now(); C3.t = t; C3.on = t;
   for (let h = 1; h <= 24 * 6; h++) s3.passoCidades(t + h * H);
   const casas = C3.pr.filter((p) => p.t === 'casa' && !p.obra).length;
-  ok(casas >= 2 && C3.mor > CIDADE.inicio, `em 6 dias (Satisfação: crescer é devagar) o bot fez ${casas} casas e a cidade cresceu para ${C3.mor} (${C3.pr.map((p) => p.t).join(', ')})`);
+  const feitos = C3.pr.filter((p) => p.t !== 'armazem' && !p.obra).length; // casa ou prédio de Satisfação (poço) primeiro
+  ok(casas >= 1 && feitos >= 2 && C3.mor > CIDADE.inicio, `em 6 dias (Satisfação: crescer é devagar) o bot fez ${casas} casas e a cidade cresceu para ${C3.mor} (${C3.pr.map((p) => p.t).join(', ')})`);
   ok(C3.pr.every((p, i) => !motivoPredio(B3, p.t, p.lx, p.lz, p.r, i)), 'todos os prédios do bot em lugar válido');
   const { portaParaCentro } = await import('../../shared/cidade.js');
   ok(C3.pr.every((p) => p.r === portaParaCentro(p.lx, p.lz)), 'o bot põe a porta virada para o centro');
