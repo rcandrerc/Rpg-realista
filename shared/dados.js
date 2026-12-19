@@ -6,7 +6,7 @@ import { alturaMontanha, pertoDaAgua, beiraDosLagos, LAGOS, AGUA, MONTANHA, INGR
 import { montarMundo, alturaMundo, terraEm, dentroDaGrade, ARENAS_BOSS, ARENA_PVP, ARENA_X1, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
 import { montarDungeon, registrarDungeon } from './dungeon.js';
 import { CAVERNA, TUNEL, TUNEL_ANTIGO, noTunel, noTuneis, pontoDoTunel, montarCaverna, registrarTunel } from './caverna.js';
-import { arrumarVila, lugarNaVila, naPeca, MODELOS_VILA, arrumarCidade, distRuas, distRet, CALCADA, COMERCIO_GRANDE, CAVALO_CARROCA, CACAMBA_CARROCA, LOJA_SOLIDOS } from './vilas.js';
+import { arrumarVila, lugarNaVila, naPeca, MODELOS_VILA, arrumarCidade, distRuas, distRet, CALCADA, COMERCIO_GRANDE, CAVALO_CARROCA, CACAMBA_CARROCA, LOJA_SOLIDOS, interiorCasa, interiorTaverna } from './vilas.js';
 export { LAGOS, AGUA, MONTANHA, INGREME, CAVERNA, TUNEL };
 export { JANTAR_FALAS, JANTAR_LACUNAS, JANTAR_LUGARES, falaJantar, totalFalasJantar, comidaNaFala } from './jantar-falas.js'; // conversas do jantar do clã (André 2026-11-25)
 
@@ -4930,7 +4930,8 @@ export const CIDADE = {
     // de entrar (cidade viva parte 4, André 2026-12-18 "a taverna com um NPC que a cidade abastece"): a casa grande de pedra
     // com as mesas, o balcão e o taverneiro lá dentro (dentro.moveis/taverneiro no espaço da casa, frente +z); era a pousada de Aurora
     taverna: { nome: 'Taverna', m: 'cid_casa_grande_pedra', alegria: 8, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90,
-      dentro: { moveis: [['mesa', -1.6, 0.7, Math.PI / 2], ['mesa', 1.6, 0.7, Math.PI / 2], ['barris', -2.0, -3.2, 0], ['caixotes', 1.3, -3.2, 0], ['barril', 2.4, -1.9, 0], ['barril', -2.4, -1.9, 0]], taverneiro: [0, -2.9], fora: [['lampiao', 1.6, 4.6, 0], ['barril', -2.6, 4.4, 0]] } },
+      // (André 2026-12-19: o balcão com as bebidas e o taverneiro atrás dele: o resto vem de INTERIORES.dentro_taverna, abaixo)
+      dentro: { moveis: [['mesa', -1.6, 0.7, Math.PI / 2], ['mesa', 1.6, 0.7, Math.PI / 2]], taverneiro: [0, -3.05], fora: [['lampiao', 1.6, 4.6, 0], ['barril', -2.6, 4.4, 0]] } },
     capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
     // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
@@ -5024,6 +5025,22 @@ export const CIDADE = {
   itemDe: { madeira: 'lenha', pedra: 'pedra', metal: 'barra_ferro', tecido: 'tecido' },
   inclina: 1.5, // m de desnível máximo embaixo de um prédio
 };
+// as casas de morar e a taverna por dentro (André 2026-12-19, shared/vilas.js interiorCasa e interiorTaverna): cada tipo é um
+// enfeite só, 'dentro_<prédio>' (ferramentas/vilas/pecas.mjs põe no vilas.glb), posto no meio da casa na altura do piso;
+// sol: o que segura o herói (shared/base.js entrar); senta: a cadeira do morador (godot-prototipo/cidade_viva.gd)
+export const INTERIORES = {};
+for (const t of ['casa', 'casa_grande', 'casa_pedra', 'casa_grande_pedra']) {
+  const T = CIDADE.predios[t], D = CIDADE.dentro[T.m], M = MODELOS_VILA[T.m];
+  INTERIORES['dentro_' + t] = interiorCasa(M.w, M.d, +(D.corte - D.piso).toFixed(2), D.porta);
+  T.dentro = { moveis: [['dentro_' + t, 0, 0, 0]] };
+  D.senta = INTERIORES['dentro_' + t].senta;
+  D.parede = INTERIORES['dentro_' + t].parede; // a parede entre a sala e o quarto (x): a câmera de dentro fica no cômodo do herói
+}
+{
+  const T = CIDADE.predios.taverna, D = CIDADE.dentro[T.m], M = MODELOS_VILA[T.m];
+  INTERIORES.dentro_taverna = interiorTaverna(M.w, M.d, +(D.corte - D.piso).toFixed(2));
+  T.dentro.moveis.push(['dentro_taverna', 0, 0, 0]);
+}
 
 // ---------- Clã e recrutas (André 2026-11-22: "o jogo vai mudar") ----------
 // Todo jogador funda um clã e é o líder. O Recrutador (Clareira e Juncal) vende recrutas em 3 níveis; cada um custa

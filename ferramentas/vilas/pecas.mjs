@@ -1,4 +1,5 @@
-import { BALCOES_L, BALCAO_EMENDA } from '../../shared/vilas.js'; // balcões em L dos corredores da Casa do Comércio
+import { BALCOES_L, BALCAO_EMENDA } from '../../shared/vilas.js';
+import { INTERIORES } from '../../shared/dados.js'; // as casas da cidade e a taverna por dentro (André 2026-12-19) // balcões em L dos corredores da Casa do Comércio
 // As casas e os enfeites das mini vilas (ferramentas/vilas/montar.mjs junta tudo em godot-prototipo/vilas3d/vilas.glb).
 // Cada entrada: nome -> [[peça do kit, [x, y, z], giro em radianos, escala], ...]. A casa fica com o meio do chão na
 // origem e a porta virada para +z (o jogo gira a casa para a praça). Módulo de parede: 2 m de largura e 3 m de altura;
@@ -76,6 +77,8 @@ export const ENFEITES_VILA = {
   cerca: [['Prop_WoodenFence_Single', [0, 0, 0], 0]],
   bigorna_enfeite: [['Anvil', [0, 0, 0], 0], ['Barrel', [1.0, 0, -0.3], 0]],
   armas: [['WeaponStand', [0, 0, 0], 0]],
+  // dentro_casa, dentro_casa_grande, dentro_casa_pedra, dentro_casa_grande_pedra e dentro_taverna (shared/vilas.js interiorCasa)
+  ...Object.fromEntries(Object.entries(INTERIORES).map(([k, I]) => [k, I.pecas])),
 };
 
 // Aurora viva (André 2026-11-12, esboço aprovado: /mnt/project-files/historia/aurora-viva-v1.jpg): a cidade de pedra

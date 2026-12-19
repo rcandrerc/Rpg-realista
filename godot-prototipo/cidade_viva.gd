@@ -318,6 +318,10 @@ func _guardar(g: Dictionary) -> void:
 	_carga(g)
 	if not is_instance_valid(no):
 		return
+	var ps := no.find_child("SentaMorador", true, false) # o morador sentado à mesa levanta antes de ir para a gaveta
+	if ps != null:
+		ps.get_parent().remove_child(ps)
+		ps.queue_free()
 	no.visible = false
 	no.process_mode = Node.PROCESS_MODE_DISABLED
 	_guardados.append([no, int(no.get_meta("roupa_viva", 0))])
@@ -480,12 +484,23 @@ func _morador_da_casa() -> void:
 			var no := _corpo(qual)
 			morador = {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no), "qual": qual}
 		var np: Array = D.get("npc", [cx[0], -float(me[1]) * 0.45]) # no fundo, no meio (ou o lugar dele: atrás da mesa do pescador)
+		var senta = D.get("senta") # a casa de morar (André 2026-12-19: "uma pessoa em pé me esperando"): sentado à mesa da sala
+		if senta is Array:
+			np = senta
 		var q: Vector3 = t * Vector3(float(np[0]), 0.0, float(np[1]))
 		morador.no.position = Vector3(q.x, _chao(q.x, q.z, float(_casa.y)), q.z)
-		morador.no.rotation.y = float(achou.ry) # olhando a porta
+		morador.no.rotation.y = float(achou.ry) + (float(senta[2]) if senta is Array else 0.0) # olhando a porta
 		morador.carga = ""
 		_carga(morador)
 		_anim(morador, "parada")
+		_casa.sentado = senta is Array
+		if senta is Array:
+			_sentar_morador(morador)
+		elif morador.get("esq") is Skeleton3D and is_instance_valid(morador.esq):
+			var ps = morador.esq.find_child("SentaMorador", false, false)
+			if ps != null:
+				morador.esq.remove_child(ps)
+				ps.queue_free()
 		if D.has("anda"): # o carregador do celeiro: vai e volta com a carga nas costas
 			var an: Array = D.anda
 			_casa.anda = [t * Vector3(float(an[0][0]), 0.0, float(an[0][1])), t * Vector3(float(an[1][0]), 0.0, float(an[1][1]))]
@@ -496,10 +511,48 @@ func _morador_da_casa() -> void:
 	if not _saudou and absf(l.x) < float(_casa.w) and absf(l.z) < float(_casa.d) and l.y > -1.0 and l.y < 3.0:
 		_saudou = true
 		var no2: Node3D = morador.no
-		no2.rotation.y = atan2(h.x - no2.position.x, h.z - no2.position.z)
+		if not _casa.get("sentado", false): # sentado à mesa ele só cumprimenta, sem levantar
+			no2.rotation.y = atan2(h.x - no2.position.x, h.z - no2.position.z)
 		_dizer(no2, _oi())
 		if _casa.has("anda"):
 			_casa.para = 2.5 # para um pouco para cumprimentar
+
+# o morador na cadeira da sala (sentar.gd, a mesma pose do jantar do clã): o quadril no assento, os pés embaixo da mesa e
+# as mãos no tampo
+const Sentar = preload("res://sentar.gd")
+const CADEIRA := 0.5 # altura do assento da cadeira (Chair_1 do Fantasy Props)
+const TAMPO_CASA := 0.81 # o tampo da mesa da sala (Table_Large)
+func _sentar_morador(g: Dictionary) -> void:
+	var esq = g.get("esq")
+	if not (esq is Skeleton3D) or not is_instance_valid(esq):
+		return
+	var pose = esq.find_child("SentaMorador", false, false)
+	if pose == null:
+		pose = Sentar.new()
+		pose.name = "SentaMorador"
+		esq.add_child(pose)
+		var antes: int = esq.get_child_count() - 1 # antes das molas do cabelo e da saia (como o jantar.gd)
+		for i in esq.get_child_count():
+			if esq.get_child(i) is SpringBoneSimulator3D:
+				antes = i
+				break
+		esq.move_child(pose, antes)
+		pose.preparar(esq)
+	var no: Node3D = g.no
+	var ry: float = no.rotation.y
+	var fr := Vector3(sin(ry), 0.0, cos(ry))
+	var lat := Vector3(cos(ry), 0.0, -sin(ry))
+	var b: Vector3 = no.position
+	pose.frente_lobo = fr
+	pose.lado_lobo = lat
+	pose.cima_lobo = Vector3.UP
+	pose.sela = b + Vector3(0, CADEIRA + 0.1, 0) - fr * 0.04
+	pose.deita = 0.12
+	pose.torce = 0.0
+	for i in 2:
+		var sx: float = 1.0 if i == 0 else -1.0
+		pose.pe[i] = b + fr * 0.4 + lat * sx * 0.13 + Vector3(0, 0.07, 0)
+		pose.pegada[i] = b + fr * 0.42 + lat * sx * 0.2 + Vector3(0, TAMPO_CASA + 0.05, 0)
 
 # o carregador do celeiro: anda devagar de um ponto ao outro com a Carga nas costas na ida e de mãos vazias na volta
 const CARREGA_VEL := 1.1
