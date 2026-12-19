@@ -545,7 +545,7 @@ function viajarParaTerra(terra, agora, motivo, perto) {
   // ronda 2026-11-27: zerado, ele caiu na Ilha com 20 de ouro (o totem da Clareira custa 50) e passou o turno andando contra
   // o mar. Para a terra da vila a casinha é de graça: vai por ela quando o ouro não paga o totem (em recarga, tenta o totem;
   // os 6 min acima valem para os dois)
-  if ((prog.ouro | 0) < taxaTotem(para) && terra === TERRA_VILA && casinha(agora, `${motivo}, sem ouro para o totem`)) return true;
+  if ((prog.ouro | 0) < taxaTotem(de, para) && terra === TERRA_VILA && casinha(agora, `${motivo}, sem ouro para o totem`)) return true;
   if (agora < viajandoAte) return true; // canalizando no totem
   const bicho = alvoPerto(5); if (bicho) { lutar(bicho, agora); return true; } // apanhando no caminho: o canal cancela com dano
   if (!irPara(de.x, de.z, 3)) return true;

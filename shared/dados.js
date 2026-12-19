@@ -3573,14 +3573,14 @@ for (const n of MERCADORES_MUNDO) {
 // Totens de teleporte (André 2026-11-10, escolheu "Só os 7 principais"): poucos, um por faixa de nível, na beira da
 // estrada principal (fora dos campos de caça). Passou a até `toque` m de um totem a pé: ele fica descoberto na conta
 // (prog.totens) e vira o lugar onde você renasce ao morrer (prog.totem, o último tocado; o da vila deixa a cama valer).
-// A pedra (plataforma de raio `raio` m) bloqueia a passagem. Perto de um totem (até `usar` m do meio) dá para ir a outro já descoberto pagando taxaNivel x nível do destino (mínimo
-// taxaMin) de ouro, depois de `canal` s parado (andar ou levar dano cancela). Pack nas costas e carrinho não vão (igual
+// A pedra (plataforma de raio `raio` m) bloqueia a passagem. Perto de um totem (até `usar` m do meio) dá para ir a outro já descoberto pagando ouroPorMetro x a distância em linha reta até o destino (mínimo
+// taxaMin; André 2026-12-19: o preço não é fixo, vale a distância teletransportada) de ouro, depois de `canal` s parado (andar ou levar dano cancela). Pack nas costas e carrinho não vão (igual
 // ao Voltar para a vila: o comércio continua pela estrada). Em volta (`seguro` m) é área segura: monstro não persegue
 // nem bate em quem está lá dentro, e a vida volta `regen` vezes mais rápido. O botão Voltar para a vila não muda.
 // partida: o ponto de partida de cada raça (Clareira da Chama, Juncal da Geada) custa sempre a taxa mínima (André
 // 2026-12-09: "o Juncal é o ponto de partida da Geada, tem que custar a mesma coisa da Clareira, que é o ponto de partida
 // da Chama, não pode ser diferente"; vale para todos, jogador e bot). Antes o Juncal custava 450 (10 x nível 45)
-export const TOTENS = { toque: 8, usar: 4, canal: 5, taxaNivel: 10, taxaMin: 50, seguro: 15, regen: 2, raio: 1.75, lista: [
+export const TOTENS = { toque: 8, usar: 4, canal: 5, ouroPorMetro: 0.8, taxaMin: 50, seguro: 15, regen: 2, raio: 1.75, lista: [
   { id: 'clareira', nome: 'Vila da Clareira', nivel: 1, faixa: 'Nv 1-30', x: -6, z: 1, partida: true },
   // história v2, Entrega 3 (André 2026-11-11: "um totem em cada vila"; totem perto de uma vila nova muda para dentro
   // dela, com o mesmo id, e quem já tinha descoberto continua com ele). Antes: Ponte do Rio Claro (-261, 11), Ponte dos
@@ -3615,7 +3615,13 @@ export const TOTEM_BOT = { ganho: 150, folga: 3, espera: 45, olhaOutra: 5, bolso
 // rapida/rapidas (2026-12-03, servidor: o Varek morreu 5 vezes em 40 s renascendo no totem da Vila da Maré com a Chama
 // esperando do lado): morrer até `rapida` s depois de renascer, `rapidas` vezes seguidas, já manda para a base da raça
 export const BOT_MORTES = { seguidas: 5, janela: 600, base: { chama: 'clareira', geada: 'juncos' }, dura: 1200, rapida: 30, rapidas: 2 };
-export const taxaTotem = (t) => (t?.partida ? TOTENS.taxaMin : Math.max(TOTENS.taxaMin, TOTENS.taxaNivel * (t?.nivel || 1)));
+// André 2026-12-19: o preço do totem vai pela DISTÂNCIA (linha reta, em metros, da origem ao destino), não é mais fixo por destino.
+// Antes: 10 x nível do destino (partida 50). Agora: 0,8 de ouro por metro, arredondado de 5 em 5, mínimo 50 (taxaMin).
+// de/para: qualquer coisa com {x, z} (totem, ou a posição de quem está longe de um totem).
+export const taxaTotem = (de, para) => {
+  const d = Math.hypot((para?.x || 0) - (de?.x || 0), (para?.z || 0) - (de?.z || 0));
+  return Math.max(TOTENS.taxaMin, Math.round((d * TOTENS.ouroPorMetro) / 5) * 5);
+};
 // o totem a até r m de (x, z), ou null
 export const totemPerto = (x, z, r = TOTENS.usar) => TOTENS.lista.find((t) => Math.hypot(t.x - x, t.z - z) < r) || null;
 // o totem mais próximo de (x, z) (André 2026-11-24: ao morrer renasce no totem mais perto de onde caiu, não no último tocado)
@@ -4925,7 +4931,7 @@ export const CIDADE = {
     capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
     // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
-    // destino de teleporte para toda a raça (CIDADE.totem); o app desenha a pedra com o obelisco (totem.gd), o servidor só o sólido
+    // destino de teleporte para toda a raça (Simulacao.irTotem: o preço dos totens pela distância, para o cofre do dono); o app desenha a pedra com o obelisco (totem.gd), o servidor só o sólido
     totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5, dias: 150 },
   },
   // desgaste (proposta aprovada 17/12: "cada prédio dura de 45 a 150 dias sem reparo, fica com cara de velho abaixo de
@@ -4944,9 +4950,6 @@ export const CIDADE = {
   // os bancos dos dois lados, a 0,8 m do meio)
   sentar: { perto: 1.6, solta: 2.2, mesa: [[-0.65, 0.82, Math.PI], [0.65, 0.82, Math.PI], [-0.65, -0.82, 0], [0.65, -0.82, 0]] },
   taverna: { perto: 3.5, paga: 2, reserva: 1.5, pratos: { peixe_assado: { peixe: 2 }, carne_assada: { carne: 2 }, pao_milho: { grao: 2 }, ensopado: { carne: 3, grao: 1 } } },
-  // o Totem da cidade pronto (predios.totem): de qualquer totem, quem é da mesma raça da cidade viaja até ele sem precisar
-  // conhecer (taxa de ouro, que vai para o cofre do clã dono; o próprio clã vai de graça). Não é lugar de renascer nem área segura
-  totem: { taxa: 300 },
   alegriaMax: 30,
   semTaxa: true,
   // a base antiga saiu (André 2026-12-18 09:34: "pode apagar tudo... só queria que mantivesse o baú do clã com as coisas

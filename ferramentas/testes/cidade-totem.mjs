@@ -3,7 +3,7 @@
 // é da mesma raça viaja de qualquer totem até ele sem precisar conhecer, pagando a taxa ao cofre do clã dono (o próprio
 // clã vai de graça). A outra raça não vai nem sai por ele, e ele não vira lugar de renascer. Sem rede.
 // Uso: node ferramentas/testes/cidade-totem.mjs
-import { Simulacao, MAPA_CLAREIRA, CIDADE, TOTENS } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CIDADE, TOTENS, taxaTotem } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import { motivoPredio } from '../../shared/cidade.js';
 import './_tudo-aberto.mjs';
@@ -55,10 +55,9 @@ b.x = clr.x + 2.5; b.z = clr.z; b.chao = true;
 const cofre0 = a.prog.cla.cofre | 0;
 s.irTotem('Bb', 'c:' + B.k);
 ok(b.vila?.totem === 'c:' + B.k, 'canaliza para o Totem da cidade sem conhecer: ' + av);
-s.cancelarVila?.(b, null); b.vila = null;
 s.chegarNoTotem(b, TC[0]);
 ok(Math.hypot(b.x - TC[0].x, b.z - TC[0].z) < TOTENS.raio + 1.6, 'chegou do lado da pedra');
-ok(b.prog.ouro === 1000 - CIDADE.totem.taxa && (a.prog.cla.cofre | 0) === cofre0 + CIDADE.totem.taxa, `pagou ${CIDADE.totem.taxa}, que foi para o cofre do clã dono`);
+{ const t = taxaTotem(clr, TC[0]); ok(t > 0 && b.prog.ouro === 1000 - t && (a.prog.cla.cofre | 0) === cofre0 + t, `pagou ${t} (o preço pela distância), que foi para o cofre do clã dono`); }
 ok(b.prog.totem === 'clareira' && !b.prog.totens.includes('c:' + B.k), 'não vira lugar de renascer nem totem conhecido');
 // do Totem da cidade de volta para um totem conhecido
 s.irTotem('Bb', 'clareira');

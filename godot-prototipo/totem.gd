@@ -16,7 +16,7 @@ const COR := Color(0.35, 0.85, 1.0)
 const COR_CIDADE := Color(1.0, 0.78, 0.35) # o Totem da cidade (CIDADE.predios.totem): runas douradas
 
 var m # main.gd
-var T := {"toque": 8.0, "usar": 4.0, "canal": 5.0, "taxaNivel": 10.0, "taxaMin": 50.0, "seguro": 15.0, "regen": 2.0, "raio": 1.75, "lista": []}
+var T := {"toque": 8.0, "usar": 4.0, "canal": 5.0, "ouroPorMetro": 0.8, "taxaMin": 50.0, "seguro": 15.0, "regen": 2.0, "raio": 1.75, "lista": []}
 var totens: Array = [] # {t, no, cristal, luz, mats, npc, cristal_y}
 # os Totens das cidades (André 2026-12-19, CIDADE.predios.totem pronto; vêm no evento "bases" pelo base_cla.gd): id "c:" + chave
 # da base, cidade true, amiga = da minha raça (só esses entram em T.lista, os destinos da janela e do mapa), minha = do meu clã
@@ -41,14 +41,21 @@ func dados(id: String) -> Dictionary:
 			return t
 	return {}
 
-# ouro para ir até o totem t (o mesmo de taxaTotem no servidor); o ponto de partida de cada raça (partida: Clareira e
-# Juncal) custa sempre a taxa mínima (André 2026-12-09). O da cidade: CIDADE.totem.taxa, de graça para o próprio clã
-func taxa(t: Dictionary) -> int:
-	if t.get("cidade", false):
-		return 0 if t.get("minha", false) else int(m.P.dados.get("cidade", {}).get("totem", {}).get("taxa", 300))
-	if t.get("partida", false):
-		return int(T.taxaMin)
-	return int(max(float(T.taxaMin), float(T.taxaNivel) * float(t.get("nivel", 1))))
+# ouro para ir de `de` (o totem de saída, ou o herói) até o totem t: o mesmo de taxaTotem no servidor (André 2026-12-19:
+# o preço vai pela distância em linha reta, 0,8 de ouro por metro, de 5 em 5, mínimo taxaMin). O Totem da cidade: o mesmo
+# preço, de graça para o próprio clã
+func taxa(t: Dictionary, de = null) -> int:
+	if t.get("cidade", false) and t.get("minha", false):
+		return 0
+	var o := Vector2.ZERO
+	if de is Dictionary and not de.is_empty():
+		o = Vector2(float(de.x), float(de.z))
+	else:
+		var q: Vector3 = m.heroi.position if m.heroi != null else Vector3.ZERO
+		var perto_d := perto(q, float(T.usar) + 0.5)
+		o = Vector2(float(perto_d.x), float(perto_d.z)) if not perto_d.is_empty() else Vector2(q.x, q.z)
+	var d := o.distance_to(Vector2(float(t.x), float(t.z)))
+	return int(max(float(T.taxaMin), round(d * float(T.ouroPorMetro) / 5.0) * 5.0))
 
 func descobertos() -> Array:
 	var l = m.P.prog.get("totens", [])

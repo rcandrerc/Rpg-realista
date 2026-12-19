@@ -6624,7 +6624,7 @@
   "toque": 8,
   "usar": 4,
   "canal": 5,
-  "taxaNivel": 10,
+  "ouroPorMetro": 0.8,
   "taxaMin": 50,
   "seguro": 15,
   "regen": 2,
@@ -8483,9 +8483,6 @@
      0
     ]
    ]
-  },
-  "totem": {
-   "taxa": 300
   },
   "governador": {
    "velhas": [
