@@ -717,6 +717,13 @@ export const Cidade = {
     if (lx === p.lx && lz === p.lz && r === (p.r | 0)) { aviso('Escolha outro lugar'); return false; }
     const motivo = motivoPredio(B, p.t, lx, lz, r, i) || this.predioNasPecas(B, retPredio(B.x, B.z, { t: p.t, lx, lz, r })); if (motivo) { aviso(motivo); return false; }
     const M = CIDADE.mover, f = {};
+    if (!(M.horas > 0) && !(M.parte > 0)) { // de graça e na hora (André 2026-12-19, modo 2D: "mover... sem cobrança")
+      Object.assign(p, { lx, lz, r });
+      if (T.chao) this.calcadaPredio(B, lx, lz, T.chao);
+      this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.salvarBases?.(); this.avisarBases?.();
+      aviso(`${T.nome} no lugar novo`);
+      return true;
+    }
     for (const [k, n] of Object.entries(T.custo)) { const v = Math.ceil(n * M.parte); if (v > 0) f[k] = v; }
     Object.assign(p, { lx, lz, r, obra: Math.max(1, Math.ceil(T.obraH * M.horas)), mv: 1, ...(Object.keys(f).length ? { f } : {}) });
     if (T.chao) this.calcadaPredio(B, lx, lz, T.chao);

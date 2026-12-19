@@ -122,6 +122,8 @@ var _fab := {} # {k, n, feito, dur, ini (s deste celular), fim (s em que some)}
 var linha_itens: HBoxContainer
 var b_girar: Button
 var b_criar: Button
+var b_2d: Button # modo 2D da cidade (André 2026-12-19)
+var modo2d := false
 var b_ok: Button
 var b_sair: Button
 var txt_motivo: Label
@@ -3919,9 +3921,14 @@ func _mover_mira(dt: float) -> void:
 	if not _foco_ok:
 		foco = mira
 		_foco_ok = true
+	if modo2d: # 2D: o dedo arrasta a cidade (camera_heroi.gd pan_2d), a mira fica onde foi tocada
+		var pan: Vector2 = m.cam.tomar_pan()
+		var mpp: float = m.cam.cima / maxf(1.0, get_viewport().get_visible_rect().size.y)
+		foco.x -= pan.x * mpp * PAN_2D
+		foco.z -= pan.y * mpp * PAN_2D
 	var j: Vector2 = m.hud.mover
 	if j.length() > 0.12:
-		var dj := Vector3(j.x, 0, j.y).rotated(Vector3.UP, m.cam.yaw) * VEL_MIRA * minf(dt, 0.1) * minf(1.0, j.length() * 1.2)
+		var dj: Vector3 = Vector3(j.x, 0, j.y).rotated(Vector3.UP, m.cam.yaw) * VEL_MIRA * (m.cam.cima / 12.0 if modo2d else 1.0) * minf(dt, 0.1) * minf(1.0, j.length() * 1.2)
 		mira += dj
 		foco += dj
 	mira = _prender(mira, 0.0)
@@ -3991,6 +3998,49 @@ func _altura_mira(p: Vector3) -> float:
 	if andar == "telhado" and lotes.has(meu): # mexendo no telhado (André 2026-11-05): a câmera sobe até o alto das paredes
 		y = maxf(y, _topo_parede(p.x, p.z) - 0.6)
 	return y
+
+# ---------- modo 2D da cidade (André 2026-12-19: "uma opção tipo 2D... ver a cidade de cima e num grid... clicar e mover
+# o que eu quisesse para onde eu quisesse... sem cobrança... numa distância que eu consiga ver a cidade inteira... zoom in,
+# zoom out") ----------
+# Câmera ortográfica reta para baixo (camera_heroi.gd cima), começando com a cidade inteira na tela; grade de 2 m na terra
+# da cidade; na aba Cidade o Mover já vem escolhido: toca no prédio (pega), toca onde quer e "Mover aqui" (de graça, na hora:
+# CIDADE.mover). Arrastar o dedo anda pela cidade; pinça e − + fazem o zoom.
+const PAN_2D := 1.0
+func alternar_2d() -> void:
+	if modo2d:
+		_sair_2d()
+		_montar_itens()
+		return
+	var Ci := _cidade_minha()
+	if not Ci.has("raio"):
+		return
+	if not (aba in ["cidade", "ruas"]):
+		trocar_aba("cidade")
+	modo2d = true
+	var B: Dictionary = m.base_cla.minha()
+	var raio := float(Ci.raio)
+	m.cam.cima = raio * 2.25
+	m.cam.set_meta("cima_max", raio * 2.6 + 10.0)
+	# a barra de baixo cobre a parte de baixo da tela: a câmera fica um pouco ao sul e a cidade aparece mais para cima
+	foco = Vector3(float(B.x), _chao_cidade(float(B.x), float(B.z)), float(B.z) + raio * 0.3)
+	_foco_ok = true
+	if aba == "cidade":
+		sel = "mover"
+		_movendo = -1
+	_mostrar_borda(true)
+	_montar_itens()
+	_atualizar_mira()
+	m.hud.aviso(Idioma.frase("Vista de cima: toque num prédio para pegar e depois onde ele vai. Arraste para andar, pinça para o zoom"))
+
+func _sair_2d() -> void:
+	if not modo2d:
+		return
+	modo2d = false
+	if m.cam:
+		m.cam.cima = 0.0
+		m.cam.tomar_pan()
+	if ativo:
+		_mostrar_borda(true)
 
 func _soltar_camera() -> void:
 	_foco_ok = false
@@ -4071,6 +4121,7 @@ func sair() -> void:
 	modo_area = false
 	_area_a = null
 	_girando = 0.0
+	_sair_2d()
 	if na_area:
 		na_area = false
 		for k in _botoes_abas:
@@ -4161,6 +4212,26 @@ func _pintar_terra_cidade(im: ImmediateMesh, B: Dictionary) -> void:
 			im.surface_set_color(cw[k])
 			im.surface_add_vertex(w[k])
 	im.surface_end()
+	if modo2d: # a grade de 2 m da vista de cima (linhas finas no chão, só dentro da cidade)
+		var gl := Color(1.0, 1.0, 1.0, 0.28)
+		im.surface_begin(Mesh.PRIMITIVE_LINES)
+		var n2 := int(raio / 2.0)
+		for eixo in 2:
+			for a in range(-n2, n2 + 1):
+				var u := a * 2.0
+				var meia_g := sqrt(maxf(0.0, raio * raio - u * u))
+				var b0 := -floorf(meia_g / 2.0) * 2.0
+				var b := b0
+				while b < meia_g - 0.01:
+					var b1 := minf(b + 2.0, meia_g)
+					var pa := c + (Vector2(u, b) if eixo == 0 else Vector2(b, u))
+					var pb := c + (Vector2(u, b1) if eixo == 0 else Vector2(b1, u))
+					im.surface_set_color(gl)
+					im.surface_add_vertex(Vector3(pa.x, y.call(pa.x, pa.y) + 0.1, pa.y))
+					im.surface_set_color(gl)
+					im.surface_add_vertex(Vector3(pb.x, y.call(pb.x, pb.y) + 0.1, pb.y))
+					b = b1
+		im.surface_end()
 	for R in _rets_sem_cidade(B):
 		_pintar_ret(im, {"x0": R.position.x, "z0": R.position.y, "x1": R.end.x, "z1": R.end.y}, Color(1.0, 0.35, 0.3, 0.0), Color(1.0, 0.35, 0.3, 0.95))
 
@@ -4354,8 +4425,16 @@ func tocou_tela(pos: Vector2) -> void:
 		vale = Vector2(p.x - m.heroi.position.x, p.z - m.heroi.position.z).length() <= m.plantio.RAIO_MODO
 	elif p != null and lotes.has(meu) and dist_meu(p.x, p.z) <= 1.5:
 		vale = true
+	if not vale and p != null and modo2d and _cidade_minha().has("raio"):
+		var Bm: Dictionary = m.base_cla.minha()
+		vale = Vector2(p.x - float(Bm.x), p.z - float(Bm.z)).length() <= float(_cidade_minha().raio) + 2.0
 	if vale:
 		mira = p
+		if modo2d and aba == "cidade" and sel == "mover" and _movendo < 0: # 2D: tocar no prédio já pega (André: "clicar e mover")
+			_atualizar_mira()
+			if alvo.get("ok", false) and alvo.has("pegar"):
+				colocar()
+			return
 		if aba == "fazenda" and plano and plano.planeja(sel): # fazenda: tocar no canteiro já marca (ou desmarca)
 			_atualizar_mira()
 			_do_toque = true
@@ -4744,7 +4823,8 @@ func _mira_mover(B: Dictionary, Ci: Dictionary, p: Vector3) -> void:
 	for r in T.custo:
 		custo[r] = ceili(float(T.custo[r]) * float(D.cidade.get("mover", {}).get("parte", 0.25)))
 	b_ok.text = Idioma.frase("Mover aqui")
-	alvo = {"ok": mot == "", "motivo": mot if mot != "" else Idioma.t("Mudar %s para cá: %s") % [Idioma.frase(str(T.nome)), custo_cidade_txt(custo)], "tipo": "cla", "dados": {"acao": "cidadeMover", "i": _movendo, "x": x, "z": z, "r": giro}}
+	var preco: String = Idioma.t("Mudar %s para cá: %s") % [Idioma.frase(str(T.nome)), custo_cidade_txt(custo)] if _mover_custa() else Idioma.t("Mudar %s para cá (de graça)") % Idioma.frase(str(T.nome))
+	alvo = {"ok": mot == "", "motivo": mot if mot != "" else preco, "tipo": "cla", "dados": {"acao": "cidadeMover", "i": _movendo, "x": x, "z": z, "r": giro}}
 	_destaque_em(null)
 	if _modelo_cidade(k):
 		_mostrar_fantasma("cid:" + k)
@@ -4755,6 +4835,11 @@ func _mira_mover(B: Dictionary, Ci: Dictionary, p: Vector3) -> void:
 		_mostrar_fantasma("")
 		var R := _ret_cidade(k, x, z, giro)
 		_destaque_em(Vector3(x, _chao_cidade(x, z), z), Vector3(R.size.x, 3.0, R.size.y), Color(0.43, 1.0, 0.54, 0.35) if alvo.ok else Color(1, 0.35, 0.29, 0.35))
+
+# mudar prédio de lugar custa? (CIDADE.mover; de graça desde 2026-12-19)
+func _mover_custa() -> bool:
+	var M: Dictionary = D.cidade.get("mover", {})
+	return float(M.get("parte", 0.0)) > 0.0 or float(M.get("horas", 0.0)) > 0.0
 
 func _falta_txt(f: Dictionary) -> String:
 	var l: Array = []
@@ -5729,6 +5814,10 @@ func _montar_tela() -> void:
 	b_girar = _botao("Girar", girar, false, 20)
 	b_girar.custom_minimum_size = Vector2(170, 54)
 	acoes.add_child(b_girar)
+	b_2d = _botao("Ver de cima", alternar_2d, false, 20)
+	b_2d.custom_minimum_size = Vector2(170, 54)
+	b_2d.visible = false
+	acoes.add_child(b_2d)
 	# zoom do modo construção (André 2026-11-05: a pinça ia de muito perto a muito longe): passinhos de 20%
 	var zm := HBoxContainer.new()
 	zm.add_theme_constant_override("separation", 8)
@@ -7047,9 +7136,11 @@ func _montar_fogao() -> void:
 # troca a aba da barra de construção (Casa, Móveis, Fazenda, Cidade, Ruas)
 func trocar_aba(k: String) -> void:
 	aba = k
+	if modo2d and not (k in ["cidade", "ruas"]):
+		_sair_2d()
 	if ativo:
 		_mostrar_borda(true) # Cidade/Ruas: a terra da cidade; as outras: o terreno
-	sel = {"casa": "fundacao", "moveis": "bancada", "cidade": "cid:casa", "ruas": "chao:1"}.get(k, "arar")
+	sel = {"casa": "fundacao", "moveis": "bancada", "cidade": "mover" if modo2d else "cid:casa", "ruas": "chao:1"}.get(k, "arar")
 	if k != "casa":
 		andar = "terreo" # móveis e fazenda são do chão
 	elif andar == "telhado":
@@ -7235,7 +7326,7 @@ func _montar_itens() -> void:
 				linha_itens.add_child(_slot("consertar", "cs_bigorna", "", sel == "consertar", not Ci.is_empty(), Color.WHITE, "Consertar"))
 				linha_itens.add_child(_slot("desmontar", "cs_desmontar", "", sel == "desmontar", true, Color("ffb3a3")))
 			if sel == "mover":
-				nome = "Mudar um prédio pronto de lugar: mire nele, toque em Pegar e leve a sombra (custa %d%% do material, fica parado umas horas)" % int(float(D.cidade.get("mover", {}).get("parte", 0.25)) * 100.0)
+				nome = ("Mudar um prédio pronto de lugar: mire nele, toque em Pegar e leve a sombra (custa %d%% do material, fica parado umas horas)" % int(float(D.cidade.get("mover", {}).get("parte", 0.25)) * 100.0)) if _mover_custa() else "Mudar um prédio pronto de lugar: toque nele e depois onde ele vai (de graça, na hora)"
 			if sel == "consertar":
 				nome = "Consertar um prédio gasto com o material do armazém (os moradores também consertam sozinhos)"
 			if sel == "desmontar":
@@ -7287,6 +7378,10 @@ func _montar_itens() -> void:
 	b_criar.visible = cq != ""
 	b_criar.disabled = cq != "" and motivo_criar(cq) != ""
 	Menu.estilo_botao(b_criar, cq != "" and m.P.contar(item_criado(cq)) < 1)
+	if b_2d:
+		b_2d.visible = aba in ["cidade", "ruas"] and _cidade_minha().has("raio")
+		b_2d.text = Idioma.frase("Ver em 3D" if modo2d else "Ver de cima")
+		Menu.estilo_botao(b_2d, modo2d)
 	b_girar.visible = aba != "fazenda" and sel != "desmontar" and sel != "consertar" and not sel.begins_with("cons:") and tipo_peca(sel) != "fundacao" # telhado gira: vira a rampa (2026-11-05)
 	for a in _botoes_andar:
 		Menu.estilo_botao(_botoes_andar[a], a == andar)
