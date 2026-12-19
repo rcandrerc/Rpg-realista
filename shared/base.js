@@ -245,6 +245,8 @@ function predios(B, casa, enfeite, entrar) {
   }
 }
 // o retângulo da Casa do Governador (CIDADE.semBase): onde a cidade não constrói
+// R menos o miolo M (M dentro de R): as até 4 faixas em volta (esquerda, direita, fundo e frente)
+const retsMenos = (R, M) => [{ x0: R.x0, z0: R.z0, x1: M.x0, z1: R.z1 }, { x0: M.x1, z0: R.z0, x1: R.x1, z1: R.z1 }, { x0: M.x0, z0: R.z0, x1: M.x1, z1: M.z0 }, { x0: M.x0, z0: M.z1, x1: M.x1, z1: R.z1 }].filter((q) => q.x1 - q.x0 > 0.01 && q.z1 - q.z0 > 0.01);
 export const retGovernador = (x, z) => { const [a, b, c, d] = CIDADE.governador.centro; return { x0: x + a, z0: z + b, x1: x + c, z1: z + d, centro: true }; };
 // a forja do clã (Nv 4+, montada) também ocupa o chão da cidade
 export const retForjaCidade = (B) => { if (nvBase(B.nv) < 4 || B.forjaFora) return null; const [fl, fz] = Array.isArray(B.forjaP) ? B.forjaP : CIDADE.governador.forja; return { x0: B.x + fl - 3.5, z0: B.z + fz - 3.5, x1: B.x + fl + 3.5, z1: B.z + fz + 3.5 }; };
@@ -510,7 +512,12 @@ export const Base = {
     if (CIDADE.semBase) {
       const raio = raioCidade(B), caixaRet = (R, f = 0.3) => ({ x: (R.x0 + R.x1) / 2, z: (R.z0 + R.z1) / 2, cos: 1, sen: 0, hw: (R.x1 - R.x0) / 2 + f, hd: (R.z1 - R.z0) / 2 + f });
       const F = retForjaCidade(B), pr = (B.cidade?.pr || []).map((p) => retPredio(B.x, B.z, p)).filter(Boolean);
-      const sol = [...(D.sol || []), caixaRet(retGovernador(B.x, B.z), 0), ...(F ? [caixaRet(F, 0)] : []), ...pr.map((R) => caixaRet(R))];
+      // a Casa do Governador pronta (de entrar) tem o salão de baixo livre para decorar (CIDADE.governador.dentro.decorar):
+      // bloqueia só o resto do retângulo dela (as 4 faixas em volta do salão), a porta e o canto do Intendente; o piso de
+      // tábuas (sol piso) não bloqueia, e as paredes e os móveis da casa já estão em D.sol
+      const G = CIDADE.governador, dec = !B.cidade?.gov && G.dentro?.decorar, gv = retGovernador(B.x, B.z);
+      const rets = dec ? [...retsMenos(gv, { x0: B.x + dec.ret[0], z0: B.z + dec.ret[1], x1: B.x + dec.ret[2], z1: B.z + dec.ret[3] }), ...dec.fora.map(([a, b, c, d]) => ({ x0: B.x + a, z0: B.z + b, x1: B.x + c, z1: B.z + d }))] : [gv];
+      const sol = [...(D.sol || []).filter((o) => !o.piso), ...rets.map((R) => caixaRet(R, 0)), ...(F ? [caixaRet(F, 0)] : []), ...pr.map((R) => caixaRet(R))];
       return { x0: B.x - raio, z0: B.z - raio, x1: B.x + raio, z1: B.z + raio, livre: null, sol, cx: B.x, cz: B.z, raio, cidade: 1 };
     }
     const hc = nivelBase(B.nv).centro / 2 - 1, bz = D.frente ? D.frente.z : B.z;
