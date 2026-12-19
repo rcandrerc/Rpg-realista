@@ -2443,11 +2443,11 @@ func perto_da_loja() -> bool:
 	for n in npcs:
 		if n.funcao == "loja" and Vector2(n.no.position.x - heroi.position.x, n.no.position.z - heroi.position.z).length() < float(P.dados.lojaDistancia) - 0.3:
 			return true
-	return false
+	return base_cla != null and base_cla.oficio_perto("loja", heroi.position, float(P.dados.lojaDistancia) - 0.3) # a Vendinha da cidade
 
 # perto de quem compra itens (a Rosa ou o Tomás, o ferreiro)? O servidor confere o mesmo (pertoDeQuemCompra)
 func perto_de_quem_compra() -> bool:
-	if perto_da_loja():
+	if perto_da_loja() or perto_de_quem_conserta():
 		return true
 	for n in npcs:
 		if "vender" in n.get("acoes", []) and Vector2(n.no.position.x - heroi.position.x, n.no.position.z - heroi.position.z).length() < float(P.dados.lojaDistancia) - 0.3:
@@ -2459,7 +2459,7 @@ func perto_de_quem_conserta() -> bool:
 	for n in npcs:
 		if "consertar" in n.get("acoes", []) and Vector2(n.no.position.x - heroi.position.x, n.no.position.z - heroi.position.z).length() < float(P.dados.lojaDistancia) - 0.3:
 			return true
-	return false
+	return base_cla != null and base_cla.oficio_perto("ferreiro", heroi.position, float(P.dados.lojaDistancia) - 0.3) # a Ferraria da cidade
 
 func perto_do_npc(funcao: String, metros: float) -> bool:
 	for n in npcs:

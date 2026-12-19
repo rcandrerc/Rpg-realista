@@ -62,6 +62,7 @@ B.x = 760; B.z = 100;
 ok(/moradores/.test(s.faltaEraCidade(B)), `no PvP falta gente: ${s.faltaEraCidade(B)}`);
 B.cidade.pr = Array.from({ length: 5 }, (_, i) => ({ t: 'casa_grande', lx: 14, lz: -20 + i * 9, r: 0, v: 100 })); // casas para os 40 (o povo vem das casas, André 2026-12-18)
 B.cidade.pr.push(...['pescador', 'pescador', 'pescador', 'pescador', 'lenhador', 'lenhador', 'pedreira', 'pedreira'].map((t, i) => ({ t, lx: -14, lz: -30 + i * 8, r: 0, v: 100 }))); // 24 vagas para 32 trabalhadores
+B.cidade.pr.push({ t: 'ferraria', lx: 32, lz: 0, r: 0, v: 100 }, { t: 'venda', lx: 32, lz: 12, r: 0, v: 100 }); // a Vila pede as duas (André 2026-12-19)
 B.cidade.mor = 40; B.cidade.ale = 70; for (const k of CIDADE.comidas) B.cidade.arm[k] = 100; B.cidade.arm.lenha = 100;
 const t0 = Date.now(); B.cidade.t = t0; B.cidade.on = t0;
 s.passoCidades(t0 + 2 * H);
