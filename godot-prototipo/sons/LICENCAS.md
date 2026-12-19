@@ -46,6 +46,18 @@ Pedido do André: o lobo correndo tinha o mesmo som de passo do herói. Agora, m
 |---|---|---|
 | pata_1 a pata_8 | passada de um cão correndo em chão macio (patas) | OpenGameArt, "Dog running" de congusbongus (opengameart.org/content/dog-running-0), CC-BY 3.0: uso comercial liberado, **crédito obrigatório** ("Dog running" por congusbongus, CC-BY 3.0). Arquivos 0 a 7 do pacote, mono, pico em -1,5 dB; originais no New-Game-Anime-fontes (sons/opengameart/cao-correndo/) |
 
+# Cascos do cavalo montado (casco_*.ogg, 2026-12-19)
+
+Pedido do André: o cavalo correndo tinha o som do cachorro ofegante (pata_*); agora é casco ("pocotó"). O lobo guardado continua com pata_*.
+
+| Arquivo | O que é | Gravação |
+|---|---|---|
+| casco_1 | uma passada de galope em terra | OpenGameArt, "Horse gallop on different surfaces" de congusbongus (opengameart.org/node/167525), faixa "ground" = "Single Horse Galopp" de D4XX (freesound 564628), CC0 |
+| casco_2 | uma passada de galope na grama | mesmo pacote, faixa "grass" = "SRS_Foley_Horse_Galloping" de StephenSaldanha (freesound 165532), CC0 |
+| casco_andar | passada abafada de trote (montado devagar) | mesmo pacote, faixa "muffled" = "SFX - Horse - Trot" de MrFizzywig (freesound 581834), CC0 |
+
+Todas mono, normalizadas (pico -1,5 dB), fade no fim. As faixas CC-BY 4.0 do pacote (blocky, hall) e a "clicky" (desenho animado) ficaram de fora.
+
 # Sons da pescaria (pesca_*.ogg)
 
 Sintetizados por `ferramentas/sons/pesca.py` (próprios, CC0, sem gravação de terceiros), com as receitas do Quimera

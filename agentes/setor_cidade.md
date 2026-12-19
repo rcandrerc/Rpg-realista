@@ -21,3 +21,4 @@
 - Planta 2D: `vilas_mundo.esconder_planta` esconde no lugar velho os prédios de entrar, as peças soltas (capela, poço, fonte, Totem) e os móveis/bancos/lampiões; o minimapa não abre por baixo de botão da construção (`construcao.botao_em`).
 - Worktree: node_modules/@rpg/* do repositório principal apontam para o shared de lá (ciclo "Transporte"); no worktree, faça node_modules com @rpg apontando para o próprio worktree.
 - Quadro da Era (19/12): painel da Cidade (`menu.gd _cid_era`) lista cada requisito da próxima Era em verde/vermelho (`cidade.js requisitosEraCidade`, vai em `cidadeInfo.req`) + o que o clã paga (`claInfo.sobe`) e o botão "Evoluir" (acao `melhorar`) só com tudo verde. Cidade de jogador NUNCA sobe sozinha; só bot sobe sozinho. Teste `cidade-era-quadro.mjs`.
+- Menu de construção, aba Cidade (19/12): cada prédio mostra no canto quantos a cidade tem, prontos ou em obra (0 quando não tem; `construcao.gd`, conta `cid.pr`).
