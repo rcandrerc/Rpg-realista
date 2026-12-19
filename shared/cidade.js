@@ -310,6 +310,28 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1) {
   if (Math.max(...alt) - Math.min(...alt) > CIDADE.inclina) return 'O chão é torto demais aqui';
   return '';
 }
+// por que a forja do clã não pode ficar em (lx, lz) (André 2026-12-19: "deveria poder colocar em qualquer lugar da cidade"):
+// as mesmas contas do prédio (terra da cidade, Casa do Governador, outros prédios, veio, pedra grande, água, chão torto), com o
+// telheiro de 7 x 7 m (retForjaCidade). O Baú e a Mesa do Clã no lugar de sempre também contam
+export function motivoForjaCidade(B, lx, lz) {
+  const R = { x0: B.x + lx - 3.5, z0: B.z + lz - 3.5, x1: B.x + lx + 3.5, z1: B.z + lz + 3.5 }, raio = raioCidade(B), G = CIDADE.governador;
+  for (const [px, pz] of [[R.x0, R.z0], [R.x1, R.z0], [R.x0, R.z1], [R.x1, R.z1]]) if (Math.hypot(px - B.x, pz - B.z) > raio) return `Fora da terra da cidade (${raio} m do centro)`;
+  const cruza = (A, o, f = 0) => A.x0 < o.x1 + f && A.x1 > o.x0 - f && A.z0 < o.z1 + f && A.z1 > o.z0 - f;
+  if (cruza(R, retGovernador(B.x, B.z))) return 'Em cima da Casa do Governador';
+  for (const o of (B.cidade?.pr || [])) if (cruza(R, retPredio(B.x, B.z, o), 1)) return 'Em cima de um prédio da cidade';
+  const ponto = (q, w, d) => ({ x0: B.x + q[0] - w, z0: B.z + q[1] - d, x1: B.x + q[0] + w, z1: B.z + q[1] + d });
+  if (!B.bauSolto && cruza(R, ponto(G.bau, 1, 0.7), 0.5)) return 'Em cima do Baú do Clã';
+  if (!B.mesaSolta && cruza(R, ponto(G.mesa, 1.9, 0.7), 0.5)) return 'Em cima da Mesa do Clã';
+  for (const v of MAPA_CLAREIRA.veios || []) if (v.x > R.x0 - 1.5 && v.x < R.x1 + 1.5 && v.z > R.z0 - 1.5 && v.z < R.z1 + 1.5) return 'Em cima de um veio de minério';
+  for (const o of MAPA_CLAREIRA.rochas || []) if (o.x > R.x0 - 2 && o.x < R.x1 + 2 && o.z > R.z0 - 2 && o.z < R.z1 + 2) return 'Tem pedra grande no meio';
+  const alt = [];
+  for (const [px, pz] of [[R.x0, R.z0], [R.x1, R.z0], [R.x0, R.z1], [R.x1, R.z1], [(R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2]]) {
+    if (!territorioDe(px, pz)) return 'Aqui é água';
+    alt.push(chaoEm(px, pz));
+  }
+  if (Math.max(...alt) - Math.min(...alt) > CIDADE.inclina) return 'O chão é torto demais aqui';
+  return '';
+}
 const custoTxt = (c) => Object.entries(c).map(([k, n]) => `${n} ${k}`).join(', ');
 
 // ---------- comércio entre cidades (parte 9) ----------
@@ -621,6 +643,7 @@ export const Cidade = {
     // jogador entrega da mochila ou do Baú do Clã (acao 'cidadeEntregar'); a obra só anda com tudo entregue
     const p = { t: m.t, lx, lz, r, obra: T.obraH, f: { ...T.custo } };
     C.pr.push(p);
+    if (T.chao) this.calcadaPredio(B, lx, lz, T.chao); // a praça já vem com o chão de pedrinha em volta
     armazemNasObras(C);
     if (this.cidadeEntregarDe && m.j) this.cidadeEntregarDe(m.j, B, p);
     this.avisarBases?.();
@@ -663,11 +686,51 @@ export const Cidade = {
     const M = CIDADE.mover, f = {};
     for (const [k, n] of Object.entries(T.custo)) { const v = Math.ceil(n * M.parte); if (v > 0) f[k] = v; }
     Object.assign(p, { lx, lz, r, obra: Math.max(1, Math.ceil(T.obraH * M.horas)), mv: 1, ...(Object.keys(f).length ? { f } : {}) });
+    if (T.chao) this.calcadaPredio(B, lx, lz, T.chao);
     armazemNasObras(C);
     if (m.j) this.cidadeEntregarDe(m.j, B, p);
     this.avisarBases?.();
     aviso(faltaObra(p) ? `${T.nome} vai mudar de lugar. Falta ${this.faltaTxt(p)}: traga na mochila ou ponha no Baú do Clã e toque em Entregar` : `${T.nome} muda de lugar: os moradores levam ${p.obra} h`);
     return true;
+  },
+  // a forja do clã muda de lugar (acao 'cidadeForja' { x, z }, o Mover da aba Cidade): de graça, como um móvel; a carga da
+  // fornalha de cada um fica (id base_fornalha). Uma por cidade: ela pesa mais que bigorna, bancada e fornalha soltas
+  moverForjaCidade(j, B, m, aviso = () => {}) {
+    if (nivelBase(B.nv) < 4 || B.forjaFora) { aviso('A cidade ainda não tem forja (chega no Nv 4 do clã)'); return false; }
+    const lx = Math.round((+m.x - B.x) * 2) / 2, lz = Math.round((+m.z - B.z) * 2) / 2;
+    if (!Number.isFinite(lx) || !Number.isFinite(lz)) return false;
+    const [ax, az] = Array.isArray(B.forjaP) ? B.forjaP : CIDADE.governador.forja;
+    if (lx === ax && lz === az) { aviso('Escolha outro lugar'); return false; }
+    const R = { x0: B.x + lx - 3.5, z0: B.z + lz - 3.5, x1: B.x + lx + 3.5, z1: B.z + lz + 3.5 };
+    const motivo = motivoForjaCidade(B, lx, lz) || this.predioNasPecas(B, R); if (motivo) { aviso(motivo); return false; }
+    B.forjaP = [lx, lz];
+    this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.salvarBases?.(); this.avisarBases?.();
+    aviso('Forja do clã no lugar novo');
+    return true;
+  },
+  // as peças da base antiga (André 2026-12-19: "apagar essa aba Clã... e esses itens"): torre, cerca, arco e salão não têm
+  // mais lugar na cidade, e a forja é uma só (muda de lugar pelo Mover). Na entrada, cada uma que está na mochila ou no Baú do
+  // Clã vira o material dela de volta, no Baú do Clã (sem lugar: na mochila; sem lugar nenhum, a peça fica para a próxima)
+  pecasVelhasCidade(j) {
+    if (!CIDADE.semBase || !j?.prog?.mochila) return 0;
+    const B = this.baseDe?.(j), bau = this.bauDoCla?.({ conta: j.conta }), fontes = [j.prog.mochila, bau?.itens].filter(Array.isArray);
+    let n = 0;
+    for (const k of CIDADE.pecasVelhas) {
+      for (const L of fontes) {
+        while (contar(L, 'obra_' + k) > 0) {
+          if (k === 'forja_cla' && B?.forjaFora) { tirar(L, 'obra_forja_cla', 1); delete B.forjaFora; this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.salvarBases?.(); this.avisarBases?.(); n++; continue; }
+          const volta = Object.entries(CONSTRUCOES[k]?.custo || {}).map(([i, q]) => ({ k: i, n: q }));
+          const copia = new Map(fontes.map((D) => [D, D.map((o) => (o ? { ...o } : null))]));
+          tirar(copia.get(L), 'obra_' + k, 1);
+          const ordem = [bau?.itens, j.prog.mochila].filter(Array.isArray).map((D) => copia.get(D));
+          if (!volta.every((it) => ordem.some((D) => guardar(D, it)))) break; // sem lugar: fica para a próxima entrada
+          for (const [D, c] of copia) D.splice(0, D.length, ...c);
+          n++;
+        }
+      }
+    }
+    if (n) { if (bau?.L) this.lotesMudados?.add(bau.L.def.id); j.progSujo = true; this.evento?.({ t: 'aviso', para: j.id, texto: 'As peças da base antiga (torre, cerca, arco, salão e forja a mais) viraram material no Baú do Clã' }); }
+    return n;
   },
   // o que falta numa obra, em texto ("12 lenha e 30 pedra")
   faltaTxt(p) { return Object.entries(p.f || {}).map(([k, n]) => `${n} ${ITENS[CIDADE.itemDe[k]]?.nome?.toLowerCase() || k}`).join(' e '); },
@@ -697,6 +760,12 @@ export const Cidade = {
     return true;
   },
   // pintar o chão (acao 'cidadeChao' { t, c: [[i, j], ...] }): t 1 terra, 2 pedrinha, 0 apaga. De graça, só dentro da terra da cidade
+  // o chão de pedrinha num círculo de raio rc m em volta de (lx, lz) (a praça): o mesmo pincel da aba Ruas, de graça
+  calcadaPredio(B, lx, lz, rc) {
+    const g = CIDADE.chao.grade, c = [];
+    for (let i = Math.floor((lx - rc) / g); i <= Math.ceil((lx + rc) / g); i++) for (let k = Math.floor((lz - rc) / g); k <= Math.ceil((lz + rc) / g); k++) if (Math.hypot(i * g - lx, k * g - lz) <= rc) c.push([i, k]);
+    return this.pintarChaoCidade(B, { t: 2, c });
+  },
   pintarChaoCidade(B, m, aviso = () => {}) {
     const C = this.cidadeDe(B), G = CIDADE.chao; if (!C || !Array.isArray(m?.c)) return false;
     const t = m.t | 0; if (t < 0 || t >= G.tipos.length) return false;

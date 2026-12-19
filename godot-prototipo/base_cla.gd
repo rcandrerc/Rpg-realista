@@ -693,8 +693,13 @@ func _por_enfeites(chao := {}) -> void:
 	for B in bases:
 		var k := str(B.k)
 		var e = velhas.get(k)
-		if e != null and not ficam.has(k) and is_instance_valid(e.raiz) and e.B == B and (rets.is_empty() or not _toca(rets, _pegada(B))):
-			ficam[k] = e
+		if e != null and not ficam.has(k) and is_instance_valid(e.raiz) and (rets.is_empty() or not _toca(rets, _pegada(B))):
+			if e.B == B:
+				ficam[k] = e
+			elif _so_o_fogo(e.B, B): # só o fogo da forja mudou: acende sem montar a base de novo
+				_acender_forja(e.raiz, B)
+				e.B = B
+				ficam[k] = e
 	var antes_ret: Array = []
 	var antes_sm: Array = []
 	for k in velhas: # as bases que mudaram ou saíram: o desenho velho sai antes de o novo entrar
@@ -771,6 +776,12 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 					piso = float(p.y) + 0.03 # o piso de pedra do galpão (shared/base.js montarBase)
 			fo.position = Vector3(float(B.forja.fx), piso, float(B.forja.fz)) # a boca da fornalha olha para a frente (+z)
 			raiz.add_child(fo)
+			# o fogo só acende trabalhando (André 2026-12-19, como a fornalha do terreno): forja.fogo = até quando (ms do servidor)
+			var ch = fo.get_node_or_null("chama")
+			if ch != null:
+				ch.set_meta("fim", float(B.forja.get("fogo", 0.0)))
+				ch.visible = float(B.forja.get("fogo", 0.0)) > Time.get_unix_time_from_system() * 1000.0
+				_fogos_forja.append(ch)
 	if C != null and B.get("forja") is Dictionary and B.forja.has("bx") and C._modelos.has("bancada"):
 		var bc: Node3D = C._copia("bancada")
 		bc.position = Vector3(float(B.forja.bx), _chao(float(B.forja.bx), float(B.forja.bz)), float(B.forja.bz))
@@ -1102,13 +1113,42 @@ static func tempo_falta(fim: float) -> String:
 static func pronta_em(fim: float) -> String:
 	return Idioma.t("Pronta em %s") % tempo_falta(fim)
 
+# a base nova é a velha com outro fogo na forja (shared/simulacao.js fogoForjaBase)?
+static func _so_o_fogo(a: Dictionary, b: Dictionary) -> bool:
+	if not (a.get("forja") is Dictionary and b.get("forja") is Dictionary):
+		return false
+	var a2 := a.duplicate()
+	var b2 := b.duplicate()
+	a2.forja = (a.forja as Dictionary).duplicate()
+	b2.forja = (b.forja as Dictionary).duplicate()
+	a2.forja.erase("fogo")
+	b2.forja.erase("fogo")
+	return a2 == b2
+
+func _acender_forja(raiz: Node, B: Dictionary) -> void:
+	var fim := float(B.forja.get("fogo", 0.0))
+	for f in _fogos_forja:
+		if is_instance_valid(f) and raiz.is_ancestor_of(f):
+			f.set_meta("fim", fim)
+			f.visible = fim > Time.get_unix_time_from_system() * 1000.0
+
 var _contagens: Array = [] # os textos de contagem das placas de obra
+var _fogos_forja: Array = [] # o fogo da fornalha das forjas (apaga sozinho quando a carga acaba)
 var _conta_t := 0.0
 func _contar(dt: float) -> void:
 	_conta_t -= dt
-	if _conta_t > 0.0 or _contagens.is_empty():
+	if _conta_t > 0.0 or (_contagens.is_empty() and _fogos_forja.is_empty()):
 		return
 	_conta_t = 1.0
+	var agora := Time.get_unix_time_from_system() * 1000.0
+	var acesos: Array = []
+	for f in _fogos_forja:
+		if is_instance_valid(f):
+			var v := float(f.get_meta("fim", 0.0)) > agora
+			if f.visible != v:
+				f.visible = v
+			acesos.append(f)
+	_fogos_forja = acesos
 	var vivos: Array = []
 	for l in _contagens:
 		if is_instance_valid(l) and l.is_inside_tree():

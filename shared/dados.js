@@ -946,7 +946,7 @@ Object.assign(CONSTRUCOES, {
   // como se fosse a base"): 6 x 8 m, UMA peça só (conta 1 no limite de peças) com as paredes sólidas em círculos e a porta na
   // frente (+z, o giro r vira a porta). Dentro dele cabem as outras peças (baús, mesas, cama): motivoPeca deixa. O telhado some no
   // app quando o herói entra. Um por lote; o salão da base continua como está.
-  galpao: { nome: 'Galpão do Clã', tipo: 'movel', aba: 'cla', w: 10, d: 13, circulos: GALPAO_CIRCULOS, custo: { lenha: 80, pedra: 60 }, bancada: true,
+  galpao: { nome: 'Galpão do Clã', tipo: 'movel', aba: 'moveis', w: 10, d: 13, circulos: GALPAO_CIRCULOS, custo: { lenha: 80, pedra: 60 }, bancada: true,
     desc: 'Um galpão gigante e simples, com a frente aberta (sem porta). Entre nele e ponha baús, mesas e cama lá dentro, como numa base. Um por terreno.' },
   // a torre de vigia da base do clã (André 2026-12-01): objeto como o resto. Desmonte a da base (modo Desmontar) e ponha de volta
   // num lugar vazio da base; não vai em outro lugar (shared/base.js porTorre), então o custo só vale se perder a torre
@@ -4913,7 +4913,10 @@ export const CIDADE = {
     // bancos (cidade viva parte 4, André 2026-12-18 "na praça um brinquedo pra sentar"): [modelo, x, z, ry] no espaço da praça;
     // quem senta olha para ry (de frente para a fonte)
     praca: { nome: 'Praça', m: 'aurora_fonte', alegria: 5, custo: { pedra: 30 }, obraH: 4, dias: 150,
-      bancos: [['banco', 0, 3.9, Math.PI], ['banco', 0, -3.9, 0], ['banco', 3.9, 0, -Math.PI / 2], ['banco', -3.9, 0, Math.PI / 2]] },
+      bancos: [['banco', 0, 3.9, Math.PI], ['banco', 0, -3.9, 0], ['banco', 3.9, 0, -Math.PI / 2], ['banco', -3.9, 0, Math.PI / 2]],
+      // cara de praça (André 2026-12-19: "pensei que ia ter uma praça meio que pré-pronta", via só a fonte): lampiões nos quatro
+      // cantos e chão de pedrinha em volta (raio chao m, pintado no CIDADE.chao quando a praça vai para o chão)
+      enfeites: [['lampiao', 3.4, 3.4, 0], ['lampiao', -3.4, 3.4, 0], ['lampiao', 3.4, -3.4, 0], ['lampiao', -3.4, -3.4, 0]], chao: 5.5 },
     // de entrar (cidade viva parte 4, André 2026-12-18 "a taverna com um NPC que a cidade abastece"): a casa grande de pedra
     // com as mesas, o balcão e o taverneiro lá dentro (dentro.moveis/taverneiro no espaço da casa, frente +z); era a pousada de Aurora
     taverna: { nome: 'Taverna', m: 'cid_casa_grande_pedra', alegria: 8, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90,
@@ -4943,6 +4946,8 @@ export const CIDADE = {
   // esquerda; sem castelo, torre, cerca, muro e sem lotes dos recrutas. Ninguém tem lote (André 2026-12-18 11:51:
   // "só existe o lote da cidade"). centro: o que a cidade não pode ocupar (lx0, lz0, lx1, lz1 a partir do centro)
   semBase: true,
+  // as peças da base antiga que viram material no Baú do Clã (André 2026-12-19, sem a aba Clã): shared/cidade.js pecasVelhasCidade
+  pecasVelhas: ['torre_cla', 'cerca_cla', 'arco_cla', 'salao_cla', 'forja_cla'],
   // peças (casa, móveis, cerca, torre) que o dono põe na terra da cidade (André 2026-12-18: "a cidade é meu lote"); a área
   // da base antiga tinha PECAS_AREA_BASE
   pecasDono: 300,
