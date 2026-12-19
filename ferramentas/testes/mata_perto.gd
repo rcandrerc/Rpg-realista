@@ -19,6 +19,15 @@ func ok(c: bool, msg: String) -> void:
 func _initialize() -> void:
 	var M = load("res://main.gd").new()
 	M.mundo = JSON.parse_string(FileAccess.get_file_as_string("res://dados/mundo.json"))
+	# 2026-12-19 (André: "tirar as árvores permanentes todas"): a mata saiu do mundo; o motor dos pedaços segue testado
+	# com uma mata de teste no lugar das antigas (mataMapa: só o lugar; tamanho, giro e modelo inventados)
+	if M.mundo.get("mata", []).is_empty():
+		var mt := []
+		var n := 0
+		for a in M.mundo.get("mataMapa", []):
+			mt.append({"x": a.x, "z": a.z, "s": 0.8 + float(n % 7) * 0.1, "ry": float(n % 31) * 0.2, "v": n % 3, "n": n})
+			n += 1
+		M.mundo.mata = mt
 	var vila := Node3D.new()
 	for v in 3:
 		for parte in ["tronco", "copa"]:

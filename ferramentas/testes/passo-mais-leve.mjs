@@ -109,6 +109,7 @@
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
+import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo; o envio e a busca de árvore seguem testados com elas
 import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC, VILAS_TERRENO, vilaEm, AREAS_BASE, RACA_PADRAO, patenteDe, pontosGuerra, ITENS, CEREBRO, RACAS, HABILIDADES, VISAO as VISAO_MAGIA } from '../../shared/dados.js';
 import { raioNaDirecao } from '../../shared/mapa.js';
 import { solidosPeca, ladosDaBorda, pecasCasaSolidas } from '../../shared/simulacao.js';
@@ -1816,7 +1817,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   }
   delete s.sentidosAmiga; delete s.inimigoPerto; delete s.inimigosDe;
   janelas.forEach((S, q) => { S.amiga.prog.nivel = nv0[q]; });
-  ok(L22.ruinsS === 0 && L22.ruinsSub === 0 && L22.passos === 500 && L22.sentJ > 600 && L22.sub === L22.sentJ && L22.agrup > 300 && L22.perto > 100,
+  // 2026-12-19: com o mapa todo de plantar, os bots da cena passam mais tempo plantando e brigam menos nos 500 passos (885 -> ~540)
+  ok(L22.ruinsS === 0 && L22.ruinsSub === 0 && L22.passos === 500 && L22.sentJ > 400 && L22.sub === L22.sentJ && L22.agrup > 300 && L22.perto > 100,
     `sentidos do bot com a lista curta (só os monstros que contam) iguais aos de antes em ${L22.sent} pensamentos de verdade (${L22.sentJ} na janela; com bando no alvo ${L22.agrup}, monstro colado ${L22.perto}, área de perigo ${L22.area}, golpe preparado ${L22.prep}, aliado apanhando ${L22.bate}), e a lista curta sempre na ordem de antes e com todos os que contam`);
   ok(L22.ruinsP === 0 && L22.ruinsL === 0 && L22.pertoJ > 1000 && L22.guerraL > 50 && L22.lista > 500,
     `busca de monstro (${L22.perto2}, ${L22.pertoJ} na janela; ${L22.guerraP} acharam a outra raça) e lista de inimigos (${L22.lista}; ${L22.guerraL} com a outra raça na guerra) iguais às de antes nos passos de verdade, com os bots acima do Nv 30 caçando`);
