@@ -877,8 +877,10 @@ func _placa(g: Dictionary, nome: String, pos: Vector3) -> Node3D:
 	titulo.offset = Vector2(0, 70)
 	raiz.add_child(titulo)
 	if float(g.get("fim", 0)) > 0.0:
-		var t := Time.get_datetime_dict_from_unix_time(int(float(g.fim) / 1000.0) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60)
-		var l := _nome(Idioma.t("Fica pronta às %s") % ("%02d:%02d" % [int(t.hour), int(t.minute)]), Vector3.ZERO, Color("b8f0a8"), 48)
+		# contagem regressiva que anda sozinha (André 2026-12-18: "em quanto tempo fica pronto, com contagem regressiva")
+		var l := _nome(pronta_em(float(g.fim)), Vector3.ZERO, Color("b8f0a8"), 48)
+		l.set_meta("fim", float(g.fim))
+		_contagens.append(l)
 		raiz.add_child(l)
 		return _placa_grande(raiz, ps)
 	for r in g.get("c", {}):
@@ -1092,7 +1094,32 @@ func _process(dt: float) -> void:
 		if us_parte >= 1000:
 			L_parte.ev("base_cla", t0_parte)
 
+# "Pronta em 3h 12m" / "Pronta em 4m 05s" (fim em ms do relógio do servidor)
+static func tempo_falta(fim: float) -> String:
+	var s := maxi(0, int((fim - Time.get_unix_time_from_system() * 1000.0) / 1000.0))
+	return "%dh %02dm" % [s / 3600, (s % 3600) / 60] if s >= 3600 else "%dm %02ds" % [s / 60, s % 60]
+
+static func pronta_em(fim: float) -> String:
+	return Idioma.t("Pronta em %s") % tempo_falta(fim)
+
+var _contagens: Array = [] # os textos de contagem das placas de obra
+var _conta_t := 0.0
+func _contar(dt: float) -> void:
+	_conta_t -= dt
+	if _conta_t > 0.0 or _contagens.is_empty():
+		return
+	_conta_t = 1.0
+	var vivos: Array = []
+	for l in _contagens:
+		if is_instance_valid(l) and l.is_inside_tree():
+			var t := pronta_em(float(l.get_meta("fim")))
+			if l.text != t:
+				l.text = t
+			vivos.append(l)
+	_contagens = vivos
+
 func _process_parte(dt: float) -> void:
+	_contar(dt)
 	_portas_saloes(dt)
 	_telhado_saloes(dt)
 	if not posicionando:

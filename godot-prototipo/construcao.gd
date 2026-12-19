@@ -7349,7 +7349,7 @@ func _montar_itens() -> void:
 				partes.append("%s %d/%d" % [Idioma.frase(str(D.itens.get(r, {}).get("nome", r))).to_lower(), int(gov.m.get(r, 0)), int(gov.c[r])])
 			pc.text = Idioma.frase("Casa do Governador em obra") + " · " + " · ".join(PackedStringArray(partes))
 			if float(gov.get("fim", 0)) > 0.0:
-				pc.text += "\n" + Idioma.t("Fica pronta às %s") % _hora_local(float(gov.fim))
+				pc.text += "\n" + Idioma.t("Pronta em %s") % m.base_cla.tempo_falta(float(gov.fim))
 			pc.max_lines_visible = 2
 			linha_itens.add_child(_slot("gov", "it_lenha", "", true, float(gov.get("fim", 0)) == 0.0, Color.WHITE, "Entregar"))
 			nome = "Entregar lenha e pedra na obra (da mochila e do Baú do Clã)" if float(gov.get("fim", 0)) == 0.0 else "Material todo entregue: a obra termina sozinha"
