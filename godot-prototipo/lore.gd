@@ -88,20 +88,26 @@ static func esconde(raiz: Node3D) -> Array:
 
 static func vestir(raiz: Node3D, esq: Skeleton3D) -> void:
 	var combo := do_corpo(raiz)
-	var velho := esq.get_node_or_null(NOME)
-	if velho and str(velho.get_meta("lore_combo", velho.get_meta("lore", ""))) == combo:
-		return
-	_tirar(raiz, esq)
 	var ids := pecas_do(combo)
-	if ids.is_empty():
-		return
 	var calcado := false
+	var fechado := false
 	for id in ids:
 		var pt := str(dados(id).get("parte", ""))
 		if pt == "pe" or (pt == "" and (str(id).ends_with("_pe") or not str(id).begins_with("p_"))):
 			calcado = true
+			fechado = fechado or bool(dados(id).get("pe_fechado", false))
+	var velho := esq.get_node_or_null(NOME)
+	if velho and str(velho.get_meta("lore_combo", velho.get_meta("lore", ""))) == combo:
+		if fechado:
+			_pe_dentro(raiz, true) # a armadura remonta a forma do corpo a cada troca: o pé volta e é escondido de novo
+		return
+	_tirar(raiz, esq)
+	if ids.is_empty():
+		return
 	if calcado:
 		_sapato_proprio(raiz, false) # só com calçado de Lore (a parte de cima sozinha fica com o sapato de sempre)
+	if fechado:
+		_pe_dentro(raiz, true)
 	var tira := [] # partes que uma peça solta troca no traje
 	for id in ids:
 		for tp in TIPO_SUPERFICIE:
@@ -112,11 +118,11 @@ static func vestir(raiz: Node3D, esq: Skeleton3D) -> void:
 		for tp in TIPO_SUPERFICIE:
 			if str(ids[k]).begins_with("p_") and str(ids[k]).ends_with("_" + tp):
 				tira_k.erase(TIPO_SUPERFICIE[tp])
-		var mi := _vestir_um(raiz, esq, ids[k], k, tira_k, calcado)
+		var mi := _vestir_um(raiz, esq, ids[k], k, tira_k, calcado, fechado)
 		if k == 0 and mi:
 			mi.set_meta("lore_combo", combo)
 
-static func _vestir_um(raiz: Node3D, esq: Skeleton3D, id: String, k: int, tira: Array, aperta := false) -> MeshInstance3D:
+static func _vestir_um(raiz: Node3D, esq: Skeleton3D, id: String, k: int, tira: Array, aperta := false, fechado := false) -> MeshInstance3D:
 	var d := dados(id)
 	var giro := _giro(esq, d)
 	var g_d := {}
@@ -173,7 +179,7 @@ static func _vestir_um(raiz: Node3D, esq: Skeleton3D, id: String, k: int, tira: 
 	if aperta:
 		for b in d.binds:
 			canela.append(1.0 if ("LowerLeg" in str(b.nome) or "Foot" in str(b.nome) or "Toe" in str(b.nome)) else 0.0)
-	var chave := "%s|%s|%s|%s" % [arq, modelo, str(giro.x.x), str(aperta)]
+	var chave := "%s|%s|%s|%s|%s" % [arq, modelo, str(giro.x.x), str(aperta), str(fechado)]
 	if not _ajustadas.has(chave):
 		_ajustadas[chave] = _por_fora(raiz, esq, load("res://lore/%s/malha.res" % arq), T, giro, canela)
 	var malha: ArrayMesh = _ajustadas[chave]
@@ -337,6 +343,72 @@ static func _sapato_proprio(raiz: Node3D, ver: bool) -> void:
 				elif mi.visible:
 					mi.visible = false
 					mi.set_meta("lore_escondeu", true)
+	if ver:
+		_pe_dentro(raiz, false)
+
+# André 2026-12-19 (bota 51, "as pontas dos dedos ficam aparecendo"): o pé do herói é chato e mais alto que o pé de
+# salto do doador; dentro de bota fechada ("pe_fechado" no dados.json da roupa) ele furava o peito do pé e, empurrada
+# por ele (_por_fora), a ponta da bota rasgava em bico. Com bota fechada o pé da pele some (fica dentro dela, antes do
+# ajuste) e a bota mantém a forma dela. Sandália e sapato aberto não têm a marca: o pé continua à mostra.
+static var _sem_pe := {} # malha da pele -> a mesma sem os triângulos do pé
+static func _pe_dentro(raiz: Node3D, esconder: bool) -> void:
+	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("lore") or mi.mesh == null or mi.skin == null or not (mi.get_parent() is Skeleton3D):
+			continue
+		var ja: bool = mi.has_meta("lore_pe") and _sem_pe.get(mi.get_meta("lore_pe")) == mi.mesh
+		if not esconder:
+			if ja:
+				mi.mesh = mi.get_meta("lore_pe")
+			mi.remove_meta("lore_pe")
+			continue
+		if ja or not (mi.mesh is ArrayMesh):
+			continue
+		var orig: ArrayMesh = mi.mesh
+		if not _sem_pe.has(orig):
+			_sem_pe[orig] = _tirar_pe(orig, mi.skin)
+		if _sem_pe[orig] != null:
+			mi.set_meta("lore_pe", orig)
+			mi.mesh = _sem_pe[orig]
+
+static func _tirar_pe(orig: ArrayMesh, skin: Skin) -> ArrayMesh:
+	var dedo := {} # índice do bind -> é osso do pé
+	for b in skin.get_bind_count():
+		if "ToeBase" in str(skin.get_bind_name(b)) or "_Foot" in str(skin.get_bind_name(b)):
+			dedo[b] = true
+	if dedo.is_empty():
+		return null
+	var nova := ArrayMesh.new()
+	nova.blend_shape_mode = orig.blend_shape_mode
+	for k in orig.get_blend_shape_count():
+		nova.add_blend_shape(orig.get_blend_shape_name(k))
+	var mexeu := false
+	for s in orig.get_surface_count():
+		var a := orig.surface_get_arrays(s)
+		var ossos: PackedInt32Array = a[Mesh.ARRAY_BONES] if a[Mesh.ARRAY_BONES] != null else PackedInt32Array()
+		var pesos: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS] if a[Mesh.ARRAY_WEIGHTS] != null else PackedFloat32Array()
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var nv: int = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		if not idx.is_empty() and not pesos.is_empty():
+			var por := pesos.size() / maxi(1, nv)
+			var no_dedo := PackedByteArray()
+			no_dedo.resize(nv)
+			for i in nv:
+				var w := 0.0
+				for j in por:
+					if dedo.has(ossos[i * por + j]):
+						w += pesos[i * por + j]
+				no_dedo[i] = 1 if w > 0.5 else 0
+			var fica := PackedInt32Array()
+			for t in range(0, idx.size(), 3):
+				if no_dedo[idx[t]] and no_dedo[idx[t + 1]] and no_dedo[idx[t + 2]]:
+					mexeu = true
+					continue
+				fica.append_array([idx[t], idx[t + 1], idx[t + 2]])
+			a[Mesh.ARRAY_INDEX] = fica
+		nova.add_surface_from_arrays(orig.surface_get_primitive_type(s), a, orig.surface_get_blend_shape_arrays(s), {}, orig.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		nova.surface_set_name(s, orig.surface_get_name(s))
+		nova.surface_set_material(s, orig.surface_get_material(s))
+	return nova if mexeu else null
 
 # Cada ponto da roupa que ficou por dentro (ou colado) da pele do herói é empurrado para fora pela normal da pele mais
 # perto: o corpo do doador é outro (busto, cintura, ombro).
@@ -365,7 +437,18 @@ static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array,
 			var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 			if nn.size() != v.size():
 				continue
+			# só ponto que está num triângulo: o pé escondido dentro da bota fechada (_pe_dentro) não conta
+			var usado := PackedByteArray()
+			usado.resize(v.size())
+			var ix = a[Mesh.ARRAY_INDEX]
+			if ix == null or (ix as PackedInt32Array).is_empty():
+				usado.fill(1)
+			else:
+				for t in ix:
+					usado[t] = 1
 			for i in v.size():
+				if usado[i] == 0:
+					continue
 				pos.append(rel * v[i])
 				nor.append((rel.basis * nn[i]).normalized())
 	var grade := {}
