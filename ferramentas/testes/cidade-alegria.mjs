@@ -56,6 +56,7 @@ const C0 = CLAS_NPC.find((C) => C.id === 'geada'), B = s.baseDoClaNpc(C0);
 B.nv = 1; s.clasNpc.geada.nv = 1; delete B.cidade;
 const Cd = s.cidadeDe(B); Cd.esp = { madeira: 1 };
 Cd.arm.madeira = 200; Cd.arm.pedra = 200;
+Cd.pr.push(...[['lenhador', -18, 18], ['pescador', 18, 18], ['pedreira', 0, -22]].map(([t, lx, lz]) => ({ t, lx, lz, r: 0 }))); // as oficinas já existem (empregos: sem elas o bot faz a oficina primeiro)
 Cd.ped = { k: 'predio', t: 'praca', n: 1, ate: Date.now() + 24 * H };
 ok(s.cidadeDesenho(B).ped === 'Praça' && s.cidadeInfo(B).ped === 'Praça', 'o app recebe o pedido');
 ok(s.obraBotCidade(B) && Cd.pr.some((p) => p.t === 'praca'), 'o líder bot constrói primeiro o prédio que o povo pediu');
