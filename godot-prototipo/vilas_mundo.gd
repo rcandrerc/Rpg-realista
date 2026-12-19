@@ -327,7 +327,7 @@ func _montar_obra(V: Dictionary) -> void:
 		if t is Dictionary: # um prédio de entrar da cidade: o de cima dele é a instância j do grupo t.nome
 			for pt in t.portas:
 				pt["mm"] = mms.get(pt.nome, [])
-			saloes.append({"no": no, "t": t.t, "cima": [], "mm": mms.get(t.nome, []), "j": t.j, "w": t.w, "d": t.d, "alto": t.alto, "c": t.c, "sempre": t.gov, "casa": not t.gov, "esc": false,
+			saloes.append({"no": no, "t": t.t, "cima": [], "mm": mms.get(t.nome, []), "j": t.j, "w": t.w, "d": t.d, "alto": t.alto, "c": t.c, "casa": true, "esc": false,
 				"piso": t.piso, "portas": t.portas, "porta_l": Vector3(float(t.px), 0.0, float(t.pz)), "xp": t.xp})
 		else:
 			saloes.append({"no": no, "t": t, "cima": cima})
@@ -391,7 +391,7 @@ func _de_entrar(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: A
 	var me: Array = D.get("meio", [2.0, 2.0])
 	var cx: Array = D.get("caixa", [0.0, 0.0]) # as oficinas: a casa não fica no meio do modelo (shared/dados.js CIDADE.dentro caixa)
 	salao_ts.append({"t": tg, "nome": nome, "j": grupos[nome].size() - 1, "w": float(me[0]), "d": float(me[1]), "alto": float(D.get("corte", 3.0)), "c": Vector3(float(cx[0]), 0.0, float(cx[1])),
-		"gov": base == "cid_governador", "piso": float(D.get("piso", 0.2)), "portas": portas, "pz": float(D.z), "px": (float(pv[0]) + float(pv[1])) * 0.5, "xp": D.get("parede")})
+		"piso": float(D.get("piso", 0.2)), "portas": portas, "pz": float(D.z), "px": (float(pv[0]) + float(pv[1])) * 0.5, "xp": D.get("parede")})
 	return true
 
 # o Armazém da cidade (André 2026-12-19: "tem até um galpão maneiro que tá na área de móveis... pode usar ele... entrável"): o
@@ -459,11 +459,11 @@ func _telhado_salao() -> void:
 		var l: Vector3 = t.affine_inverse() * h - S.get("c", Vector3.ZERO)
 		var alto: float = S.get("alto", SALAO_ALTO)
 		var dentro: bool = absf(l.x) < float(S.get("w", SALAO_W)) and absf(l.z) < float(S.get("d", SALAO_D)) and l.y > -1.0 and l.y < alto
-		# a Casa do Governador: o de cima some sempre com o herói lá dentro (não tem piso nem forro: de baixo se via o céu)
-		var esconde: bool = dentro and (S.get("sempre", false) or (cam != null and cam.global_position.y > t.origin.y + alto))
+		var esconde: bool = dentro and cam != null and cam.global_position.y > t.origin.y + alto
 		if S.get("casa", false):
-			# as casas da cidade (André 2026-12-19: "fica mais bonito se manter a estrutura toda"): nada some lá dentro; a câmera
-			# fica dentro da casa, embaixo do forro (camera_heroi.gd caixa_dentro)
+			# os prédios da cidade, a Casa do Governador também (André 2026-12-19: "fica mais bonito se manter a estrutura toda"):
+			# nada some lá dentro; a câmera não sai da casa nem passa do forro (camera_heroi.gd caixa_dentro: atrás do herói
+			# nos prédios grandes, no canto do cômodo com o giro parado nas casas pequenas)
 			esconde = false
 			if dentro:
 				achou_casa = true

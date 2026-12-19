@@ -376,7 +376,7 @@ func atualizar(dt: float, giro: Vector2) -> void:
 	elif m.terreno.agua_no_corpo(cam.position.x, cam.position.z, cam.position.y - 0.35) > 0.0:
 		cam.position.y = nivel + 0.35
 	cam.look_at(foco - Vector3(0, 0.25 * ombro, 0) + Vector3(-dir_cam.x, 0, -dir_cam.z) * 2.0 * ombro)
-	if na_casa is Dictionary and not na_casa.is_empty():
+	if na_casa is Dictionary and not na_casa.is_empty() and minf(float(na_casa.w), float(na_casa.d)) < CASA_PEQUENA:
 		_camera_canto(na_casa, foco_base, dt)
 	elif not _canto.is_empty():
 		_canto = {}
@@ -468,26 +468,34 @@ func _ate_caixa(cx: Dictionary, foco: Vector3, dir: Vector3) -> float:
 		sai = minf(sai, maxf(0.0, (lim - o[i]) / d[i]))
 	return sai
 
-# dentro de uma casa da cidade (André 2026-12-19: a casa toda continua de pé lá dentro) a câmera vai para o alto do canto
-# do cômodo, na parede de fora do lado do herói e na ponta contrária a ele: dali se vê o cômodo inteiro com o herói no
-# meio (como câmera de quarto). O giro (yaw) acompanha, para o joystick andar para onde a tela mostra
-var _canto: Dictionary = {} # {sx, sz, p: Vector3}
+# casa pequena da cidade (sala de 1,5 a 2,5 m de largura: atrás do herói não cabe câmera): a câmera fica no alto do canto
+# da frente do cômodo do herói, olhando para dentro, como câmera de quarto. O giro (yaw) é o do canto para o meio do
+# cômodo e fica PARADO enquanto ele está no cômodo: para cima no joystick = para dentro, para baixo = para a porta.
+# Antes o giro seguia o herói a cada quadro e virava 180 graus quando ele passava perto da câmera (André 2026-12-19:
+# "a câmera girando 360... trava e tenho até dificuldade pra sair"). Casa grande, celeiro e Governador: câmera de fora
+const CASA_PEQUENA := 3.0 # meia medida (m): o menor lado abaixo disso usa a câmera do canto
+var _canto: Dictionary = {} # {sx, p: Vector3, yaw}
 func _camera_canto(cx: Dictionary, foco: Vector3, dt: float) -> void:
 	var t: Transform3D = cx.t
 	var o: Vector3 = t.affine_inverse() * foco - cx.c
-	# casa de morar: o lado de fora do cômodo do herói (a parede entre a sala e o quarto fica em x = xp); a ponta da frente
-	# (a câmera olha para dentro: a mesa e o morador sentado de frente para ela), um pouco para trás da folha da porta aberta
+	# o cômodo do herói: lado de x da parede entre a sala e o quarto (xp); sem parede, a metade em que ele está
 	var xp = cx.get("xp")
 	var sx: float = _canto.get("sx", signf(o.x) if absf(o.x) > 0.01 else 1.0)
+	var meio_x := 0.0
 	if xp != null:
 		sx = -1.0 if o.x < float(xp) else 1.0
-	elif absf(o.x) > 0.35:
+		meio_x = (float(xp) + sx * float(cx.w)) * 0.5
+	elif absf(o.x) > 0.6:
 		sx = signf(o.x)
-	var sz := 1.0
-	var l: Vector3 = Vector3(sx * (float(cx.w) - CAIXA_FOLGA), float(cx.y1) - 0.1, sz * (float(cx.d) - CANTO_FRENTE)) + cx.c
+	var l: Vector3 = Vector3(sx * (float(cx.w) - CAIXA_FOLGA), float(cx.y1) - 0.1, float(cx.d) - CANTO_FRENTE) + cx.c
 	var alvo_p: Vector3 = t * l
+	var novo: bool = not _canto.has("p") or float(_canto.sx) != sx
 	var p: Vector3 = alvo_p if not _canto.has("p") else (_canto.p as Vector3).lerp(alvo_p, minf(1.0, dt * 4.0))
-	_canto = {"sx": sx, "p": p}
+	var y_c: float = float(_canto.get("yaw", 0.0))
+	if novo: # o giro do cômodo: do canto para o meio dele (fica parado até mudar de cômodo ou sair)
+		var centro: Vector3 = t * (Vector3(meio_x, l.y, 0.0) + cx.c)
+		y_c = atan2(alvo_p.x - centro.x, alvo_p.z - centro.z)
+	_canto = {"sx": sx, "p": p, "yaw": y_c}
 	cam.position = p
 	cam.look_at(foco - Vector3(0, 0.35, 0))
-	yaw = atan2(p.x - foco.x, p.z - foco.z)
+	yaw = y_c
