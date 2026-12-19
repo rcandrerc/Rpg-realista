@@ -2,10 +2,10 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "Totem: preço pela distância (André 2026-12-19, pode assinar)",
+  "nota": "Bots usam o Totem da cidade (André 19/12)",
   "arquivos": {
-    "shared/regra-bot.js": "bfc4ac325d48241c551bea635c7809a5c59e33b1eb2fa5b50d5b11574e5fb489",
-    "shared/amiga.js": "5611daa79f4192c0505780f26661b88bf5e4f9ca38711091a89a46cd66013114",
+    "shared/regra-bot.js": "ec814ebb7dfa0cc78d6a556c1b45aa39241e0a8bc3117f4b64c2e8e904a42ca3",
+    "shared/amiga.js": "7e6fedacf29e200d417df37aab72a4f7fc82ba442ab78c5178b92c239afc54f7",
     "shared/cerebro.js": "a7e0a9945bcaaf7f2026e945f1d93d34b254a931221aba36a2d50122527ee0b0",
     "shared/leilao-bots.js": "db0a6b2ebcaa6e0cf0bdbac44d626a91dc11271d2e486362eda9f91ce51def06",
     "shared/revanche.js": "07c28188f84d8f137300acf2cc1e6d6cafc995690bf4b16c40049cf2f3746686",
@@ -127,6 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "J4/zYbXyQqGvfzKk4q0gYipI+Eyo7yQzegzmERmsvPeTnHQoWn6BvYdzrf1DMmYdiD8owI5fhr1emYCjUJNqDw==",
-  "assinaturaFuncoes": "hrODSfqcjW23VFrZMqvpcaNl5fOEAJVvET3kjsCNDQkj/tfT9TsQdZNlqeTEBfYu2FRjfFDWZt0RYiVDoDEJDw=="
+  "assinatura": "zALAJIZO7sH5gQR07jBIXu7XqPAA7qOtMiFG6p3xFpa3fvwtpaRdBjVZJM8cYm41YTsd770cO1kbHch80yEjBQ==",
+  "assinaturaFuncoes": "odMMw55dXVx5K8QymX8bM6WfJE3i/dqX3fImJTeBpo7bYWF16nW2gS+GSNU9csYE0CpM23v/7taRtZF1lN11Cg=="
 }

@@ -361,6 +361,8 @@ func _de_entrar(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: A
 		return false
 	var vv := "_velho" if cm.ends_with("_velho") else ""
 	var base := cm.trim_suffix("_velho")
+	if base == "cid_armazem":
+		_armazem()
 	var P = m.get("P")
 	var D = P.dados.get("cidade", {}).get("dentro", {}).get(base) if P != null else null
 	if not (D is Dictionary) or not malhas.has(base + "_terreo"):
@@ -391,6 +393,56 @@ func _de_entrar(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: A
 	salao_ts.append({"t": tg, "nome": nome, "j": grupos[nome].size() - 1, "w": float(me[0]), "d": float(me[1]), "alto": float(D.get("corte", 3.0)), "c": Vector3(float(cx[0]), 0.0, float(cx[1])),
 		"piso": float(D.get("piso", 0.2)), "portas": portas, "pz": float(D.z), "px": (float(pv[0]) + float(pv[1])) * 0.5, "xp": D.get("parede")})
 	return true
+
+# o Armazém da cidade (André 2026-12-19: "tem até um galpão maneiro que tá na área de móveis... pode usar ele... entrável"): o
+# Galpão do Clã do modo construção (construcao.gd _modelo_hall) em 8 x 10 m (shared/vilas.js cid_armazem), feito uma vez e
+# juntado por material (poucas peças): o térreo (piso, paredes, empenas) e o de cima (o telhado), como os prédios do glb
+const ARMAZEM := [8.0, 10.0, 3.6, 3.2] # largura, fundo, altura das paredes e o vão da frente (CIDADE.dentro.cid_armazem)
+func _armazem() -> void:
+	if malhas.has("cid_armazem_terreo"):
+		return
+	var C = m.get("construcao")
+	if C == null or not C.has_method("_modelo_hall"):
+		return
+	var r: Node3D = C._modelo_hall(ARMAZEM[0], ARMAZEM[1], ARMAZEM[2], ARMAZEM[3])
+	add_child(r)
+	var tel := r.get_node_or_null("telhado_galpao")
+	var cima: Array = _juntar_por_material(tel) if tel != null else []
+	if tel != null:
+		r.remove_child(tel)
+		tel.free()
+	var terreo: Array = _juntar_por_material(r)
+	r.queue_free()
+	malhas["cid_armazem_terreo"] = terreo
+	malhas["cid_armazem_cima"] = cima
+	malhas["cid_armazem"] = terreo + cima
+	for k in ["cid_armazem_terreo", "cid_armazem_cima", "cid_armazem"]:
+		malhas[k + "_velho"] = _escurecer(malhas[k])
+
+# as malhas de um nó (já na árvore) numa por material: [[malha, Transform3D.IDENTITY], ...] no espaço do nó
+func _juntar_por_material(raiz: Node3D) -> Array:
+	var st := {}
+	var inv := raiz.global_transform.affine_inverse()
+	var lista: Array = raiz.find_children("*", "MeshInstance3D", true, false)
+	if raiz is MeshInstance3D:
+		lista.append(raiz)
+	for mi in lista:
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var mat: Material = mi.material_override if mi.material_override != null else mi.mesh.surface_get_material(i)
+			if not st.has(mat):
+				var s := SurfaceTool.new()
+				s.begin(Mesh.PRIMITIVE_TRIANGLES)
+				st[mat] = s
+			st[mat].append_from(mi.mesh, i, inv * mi.global_transform)
+	var r: Array = []
+	for mat in st:
+		var am: ArrayMesh = st[mat].commit()
+		if am.get_surface_count() > 0:
+			am.surface_set_material(0, mat)
+			r.append([am, Transform3D.IDENTITY])
+	return r
 
 # herói dentro do salão e câmera no alto: esconde o andar de cima e o telhado (volta ao sair ou com a câmera baixa)
 var caixa_dentro: Dictionary = {} # a casa da cidade em que o herói está: {t, c, w, d, y0, y1} (a câmera não sai dela)

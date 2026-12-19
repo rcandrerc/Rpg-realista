@@ -4148,6 +4148,7 @@ export class Simulacao {
       if (this.mesaBase?.(B)) return aviso('O seu clã já tem uma Mesa do Clã: toque nela e em Mudar de lugar');
     }
     const motivo = motivoPeca(L, p, j, this.areaBase?.(L)); if (motivo) return aviso(motivo);
+    if (m.k === 'bau_cla' && CIDADE.predios.armazem && this.baseDe?.(j)?.cidade) return aviso('O Baú do Clã virou o Armazém da cidade: guarde as coisas lá dentro'); // André 2026-12-19: "o baú do clã morreu, tira"
     if (m.k === 'bau_cla') { // um por clã, no terreno do líder (André 2026-11-22)
       if (!j.prog.cla) return aviso('Funde o seu clã primeiro (aba Clã)');
       if (L.pecas.some((o) => o.k === 'bau_cla')) return aviso('O seu clã já tem um Baú do Clã');
@@ -4392,6 +4393,7 @@ export class Simulacao {
   // por que não dá para criar agora ('' = dá)
   motivoFabricar(j, k) {
     const C = CONSTRUCOES[k] || FERRAMENTAS_FAZENDA[k]; if (!C) return 'Isso não se cria';
+    if (k === 'bau_cla' && CIDADE.predios.armazem && this.baseDe?.(j)?.cidade) return 'O Baú do Clã virou o Armazém da cidade'; // André 2026-12-19
     const item = CONSTRUCOES[k] ? 'obra_' + k : k, p = j.prog;
     if (FERRAMENTAS_FAZENDA[k] && !C.varios && contar(p.mochila, item) > 0) return `Você já tem ${ITENS[item].nome.toLowerCase()}`;
     if (FERRAMENTAS_FAZENDA[k] && !C.varios && (k === 'carrinho' && p.carrinho?.chao || k === 'navio' && p.navio?.chao || j.veiculo === k)) return `Você já tem ${ITENS[item].nome.toLowerCase()}`; // o dele está no mundo
