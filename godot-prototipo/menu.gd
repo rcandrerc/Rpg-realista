@@ -3211,12 +3211,12 @@ func _painel_cidade(C: Dictionary) -> void:
 	var ci: Dictionary = B.cidade
 	_cla_por(["cid_cab", int(B.nv), int(ci.get("raio", 0)), _base_onde(B), str(ci.get("zona", "")), float(ci.get("bonus", 0))], _cid_cab.bind(B, ci))
 	_cla_por(["cid_num", int(ci.get("mor", 0)), int(ci.get("abrigo", 0)), int(ci.get("teto", 0)), int(ci.get("ale", 0)), ci.get("arm", {}),
-		float(ci.get("comeDia", 0)), float(ci.get("lenhaDia", 0))], _cid_numeros.bind(ci))
+		float(ci.get("comeDia", 0)), float(ci.get("lenhaDia", 0)), ci.get("emp", {})], _cid_numeros.bind(ci))
 	var av := _cid_avisos(ci)
 	if not av.is_empty():
 		_cla_por(["cid_av", av], _cid_avisos_no.bind(av))
 	_cla_por(["cid_era", int(B.nv), str(ci.get("falta", "")), int(ci.get("mor", 0)), int(ci.get("teto", 0))], _cid_era.bind(B, ci))
-	_cla_por(["cid_arm", ci.get("arm", {}), int(ci.get("cap", 0))], _cid_armazem.bind(ci))
+	_cla_por(["cid_arm", ci.get("arm", {}), int(ci.get("cap", 0)), ci.get("hora", {})], _cid_armazem.bind(ci))
 	_cla_por(["cid_pr", ci.get("pr", [])], _cid_predios.bind(ci))
 	_cla_por(["cid_esp", ci.get("esp", {}), int(ci.get("pontos", 0)), float(ci.get("bonus", 0)), int(ci.get("era", 1))], _cid_caixa.bind(_especializacao.bind(ci)))
 	_cla_por(["cid_cons", ci.get("cons", [])], _cid_conselheiros.bind(ci))
@@ -3308,6 +3308,14 @@ func _cid_numeros(ci: Dictionary) -> Control:
 	elif mor >= abrigo:
 		pm = Idioma.t("casas cheias: construa mais (máx. %d)") % int(ci.get("teto", 0))
 	g.add_child(_cid_quadro("cid_casa", str(mor), pm, CID_VERMELHO if sem > 0 else (CID_AMARELO if mor >= abrigo else VERDE)))
+	# empregos (André 2026-12-19): quantos trabalham com vaga e quantos estão sem; vermelho com mais de 25% sem vaga
+	var emp: Dictionary = ci.get("emp", {})
+	if not emp.is_empty():
+		var ec := int(emp.get("com", 0))
+		var es := int(emp.get("sem", 0))
+		var et := maxi(1, int(emp.get("trab", 0)))
+		var pe := Idioma.t("com emprego · %d sem: construa lenhador, pedreira ou pescador") % es if es > 0 else Idioma.t("com emprego · ninguém sem vaga")
+		g.add_child(_cid_quadro("pf_len", Idioma.t("%d de %d") % [ec, ec + es], pe, CID_VERMELHO if float(es) / et > 0.25 else (CID_AMARELO if es > 0 else VERDE)))
 	var arm: Dictionary = ci.get("arm", {})
 	var come := float(ci.get("comeDia", 0))
 	var dc := _cid_dias(_cid_comida(arm), come)
@@ -3408,9 +3416,29 @@ func _cid_armazem(ci: Dictionary) -> Control:
 		var nm := rotulo(str(CID_ARM_NOME[k]), 10, APAGADO)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(nm)
+		# por hora (André 2026-12-19: "pedra, 50 por hora... e o consumo por hora"): verde o que entra, vermelho o que sai.
+		# A comida vem junta do servidor e se divide nos 3 tipos (o pescador e o povo usam os 3 por igual)
+		var hk := "comida" if k in ["peixe", "grao", "carne"] else str(k)
+		var hr: Array = (ci.get("hora", {}) as Dictionary).get(hk, [])
+		if hr.size() >= 2:
+			var div := 3.0 if hk == "comida" else 1.0
+			var ent := float(hr[0]) / div
+			var sai := float(hr[1]) / div
+			if ent >= 0.005:
+				var e := rotulo("+%s/h" % _cid_num_h(ent), 11, VERDE)
+				e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				col.add_child(e)
+			if sai >= 0.005:
+				var sl := rotulo("-%s/h" % _cid_num_h(sai), 11, CID_VERMELHO)
+				sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				col.add_child(sl)
 		f.add_child(col)
 	v.add_child(f)
+	v.add_child(rotulo("Por hora: verde = o que os trabalhadores trazem, vermelho = o que o povo gasta.", 11, APAGADO))
 	return cs
+
+static func _cid_num_h(v: float) -> String:
+	return str(int(round(v))) if v >= 10.0 else (("%.1f" % v) if v >= 1.0 else ("%.2f" % v)).replace(".", ",")
 
 # os prédios por tipo: o símbolo, quantos, quantos em obra e o mais gasto
 func _cid_predios(ci: Dictionary) -> Control:

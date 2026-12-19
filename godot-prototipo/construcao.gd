@@ -7477,8 +7477,8 @@ func _montar_itens() -> void:
 					var faz := ""
 					if T.has("abriga"):
 						faz = "abriga %d" % int(T.abriga)
-					elif T.has("prod"):
-						faz = "+%d%% %s" % [int(float(T.prod.values()[0]) * 100), str(T.prod.keys()[0])]
+					elif T.has("prod") and T.has("vagas"): # empregos (André 2026-12-19): o prédio dá vagas de trabalho
+						faz = "%d vagas · %s" % [int(T.vagas), str(T.prod.keys()[0])]
 					elif T.has("armazem"):
 						faz = "armazém maior"
 					elif T.has("alegria"):
