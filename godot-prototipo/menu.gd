@@ -2729,7 +2729,7 @@ func card_titulo(id: String, T: Dictionary, ganho: bool, em_uso: bool) -> Contro
 # prêmio, a barra e o botão (Ir enquanto falta; Receber quando terminou). Embaixo, o bônus de fazer as 4. O dia vira à
 # meia-noite de Brasília: o relógio "Novas em" conta a partir de quando o resumo chegou.
 const VERDE_DIARIA := Color(0.6, 0.9, 0.55)
-var _bolinha: PanelContainer = null
+var _bolinhas := {} # aba -> bolinha vermelha (Diárias e Guilda)
 func diarias_prontas() -> int:
 	var n := 0
 	for d in P_menu.diarias.get("l", []):
@@ -2737,24 +2737,37 @@ func diarias_prontas() -> int:
 			n += 1
 	return n
 
-# bolinha vermelha na aba Diárias: quantas estão prontas para receber
+# contratos da Guilda terminados e ainda não recebidos (e == "feito", André 2026-12-19)
+func guilda_prontas() -> int:
+	var n := 0
+	for c in P_menu.guilda.get("l", []):
+		if str(c.get("e", "")) == "feito":
+			n += 1
+	return n
+
+# bolinha vermelha nas abas Diárias e Guilda: quantas estão prontas para receber
 func _bolinha_diarias() -> void:
-	var b: Button = botoes_aba.get("diarias")
+	_bolinha_aba("diarias", diarias_prontas())
+	_bolinha_aba("guilda", guilda_prontas())
+
+func _bolinha_aba(k: String, n: int) -> void:
+	var b: Button = botoes_aba.get(k)
 	if b == null:
 		return
-	if _bolinha == null:
-		_bolinha = PanelContainer.new()
-		_bolinha.add_theme_stylebox_override("panel", caixa(Color(0.85, 0.24, 0.2), Color(1, 0.85, 0.8), 1, 10))
-		_bolinha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bol: PanelContainer = _bolinhas.get(k)
+	if bol == null:
+		bol = PanelContainer.new()
+		bol.add_theme_stylebox_override("panel", caixa(Color(0.85, 0.24, 0.2), Color(1, 0.85, 0.8), 1, 10))
+		bol.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var l := rotulo("0", 11, Color.WHITE)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.custom_minimum_size = Vector2(16, 0)
-		_bolinha.add_child(l)
-		b.add_child(_bolinha)
-		_bolinha.position = Vector2(b.custom_minimum_size.x - 18, -6)
-	var n := diarias_prontas()
-	_bolinha.visible = n > 0 and b.visible
-	var lb := _bolinha.get_child(0) as Label
+		bol.add_child(l)
+		b.add_child(bol)
+		bol.position = Vector2(b.custom_minimum_size.x - 18, -6)
+		_bolinhas[k] = bol
+	bol.visible = n > 0 and b.visible
+	var lb := bol.get_child(0) as Label
 	if lb.text != str(n):
 		lb.text = str(n)
 
