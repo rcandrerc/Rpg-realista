@@ -909,28 +909,28 @@ export const Cidade = {
     const conta = (t) => C.pr.filter((p) => p.t === t).length, cap = CIDADE.armazem * era * (1 + Ef.armazem);
     let t = null;
     const paga = (q) => Object.entries(CIDADE.predios[q].custo).every(([k, n]) => (C.arm[k] || 0) >= n);
-    // gente sem vaga e falta uma oficina (lenhador, pescador, pedreira): ela vem antes de tudo, até do pedido do povo
-    // (empregos, André 2026-12-19: sem ela a cidade não tem madeira, comida ou pedra para crescer)
-    const oficina = empregosCidade(C).sem >= 2 && ['lenhador', 'pescador', 'pedreira'].find((q) => !conta(q));
-    if (oficina) t = oficina;
+    // empregos (André 2026-12-19: "o líder bot constrói o prédio que tem mais falta de vaga"): a oficina que dá trabalho a
+    // quem está sem vaga. Comida curta = pescador, senão a da especialização, senão o tipo que a cidade tem menos
+    const Em = empregosCidade(C), P = { madeira: 'lenhador', pedra: 'pedreira', metal: 'pedreira', comida: 'pescador', tecido: 'celeiro' };
+    const oficinaVaga = () => {
+      const falta = ['lenhador', 'pescador', 'pedreira'].find((q) => !conta(q)); if (falta) return falta;
+      const dC = CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0) / Math.max(1, C.mor * CIDADE.comida);
+      const melhor = Object.entries(C.esp).sort((a, b) => b[1] - a[1]).find(([, v]) => v > 0)?.[0];
+      if (dC < CIDADE.folgaDias) return 'pescador';
+      if (melhor && conta(P[melhor]) <= Math.min(conta('lenhador'), conta('pedreira'))) return P[melhor];
+      return ['lenhador', 'pedreira', 'pescador'].sort((a, b) => conta(a) - conta(b))[0];
+    };
+    // sem oficina nenhuma de um tipo, ou desemprego acima de 25%: a oficina vem antes de tudo, até do pedido do povo e
+    // das casas (sem ela a cidade não tem madeira, comida ou pedra para crescer)
+    if (Em.sem >= 2 && (['lenhador', 'pescador', 'pedreira'].some((q) => !conta(q)) || Em.sem > Em.trab * CIDADE.empregos.muito[0])) t = oficinaVaga();
     else if (C.ped?.k === 'predio' && (CIDADE.predios[C.ped.t].era || 1) <= era && paga(C.ped.t)) t = C.ped.t; // o pedido do povo (se o armazém paga; senão segue a fila)
     else if (Ef.abrigo < teto && C.mor >= Ef.abrigo - 1) t = era >= 2 ? 'casa_grande' : 'casa';
     else if (!conta('poco')) t = 'poco';
     else if (Object.values(C.arm).some((v) => v >= cap * 0.9) && conta('celeiro') < era) t = 'celeiro';
+    else if (Em.sem >= 2) t = oficinaVaga();
     else {
-      // empregos (André 2026-12-19: "o líder bot constrói o prédio que tem mais falta de vaga"): com gente sem vaga, um prédio
-      // que produz; comida curta = pescador, senão o da especialização, senão o tipo que a cidade tem menos
-      const Em = empregosCidade(C), P = { madeira: 'lenhador', pedra: 'pedreira', metal: 'pedreira', comida: 'pescador', tecido: 'celeiro' };
-      if (Em.sem >= 2 || Em.sem > Em.trab * CIDADE.empregos.muito[0]) {
-        const dC = CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0) / Math.max(1, C.mor * CIDADE.comida);
-        const melhor = Object.entries(C.esp).sort((a, b) => b[1] - a[1]).find(([, v]) => v > 0)?.[0];
-        if (dC < CIDADE.folgaDias) t = 'pescador';
-        else if (melhor && conta(P[melhor]) <= Math.min(conta('lenhador'), conta('pedreira'))) t = P[melhor];
-        else t = ['lenhador', 'pedreira', 'pescador'].sort((a, b) => conta(a) - conta(b))[0];
-      } else {
-        const melhor = Object.entries(C.esp).sort((a, b) => b[1] - a[1])[0]?.[0] || 'madeira';
-        const q = P[melhor] || 'lenhador'; if (conta(q) < era) t = q;
-      }
+      const melhor = Object.entries(C.esp).sort((a, b) => b[1] - a[1])[0]?.[0] || 'madeira';
+      const q = P[melhor] || 'lenhador'; if (conta(q) < era) t = q;
     }
     if (!t || Object.entries(CIDADE.predios[t].custo).some(([k, n]) => (C.arm[k] || 0) < n)) return false;
     const raio = raioCidade(B);
