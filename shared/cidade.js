@@ -391,6 +391,8 @@ export const Cidade = {
     }
     return l;
   },
+  // os que recebem quem é da raça `raca` (a mesma regra do irTotem: só a mesma raça vai até um Totem da cidade)
+  totensCidadeDe(raca) { return this.totensCidade().filter((t) => t.raca === raca); },
   // a taxa para ir de `de` ao totem da cidade t: o preço pela distância dos totens (taxaTotem), que vai para o cofre do clã
   // dono; o próprio clã vai de graça
   taxaTotemCidade(j, de, t) { return this.baseDe?.(j)?.k === t.k ? 0 : taxaTotem(de, t); },

@@ -194,7 +194,10 @@ export function casaDaVoltaBot(ctx) {
   return K ? ctx.lugarBauCla?.(K) || null : null;
 }
 // o totem da volta sem casinha: o de casa da raça dele (BOT_MORTES.base), ou null
+// O Totem da cidade do próprio clã vem antes (André 2026-12-19: os bots usam os totens da cidade): é em casa e de graça.
 export function totemDaVoltaBot(ctx, j) {
+  const k = ctx.baseDe?.(j)?.k, c = k && (ctx.totensCidade?.() || []).find((t) => t.k === k);
+  if (c) return c;
   const id = BOT_MORTES.base[ctx.racaDe?.(j)];
   return (id && TOTENS.lista.find((t) => t.id === id)) || null;
 }

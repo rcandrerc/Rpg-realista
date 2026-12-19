@@ -2476,7 +2476,9 @@ export const Amiga = {
   planoTotemAmiga(j, dono, r) {
     const ia = j.ia, B = TOTEM_BOT, p = j.prog;
     if (!dono || ia?.caravana || this.tempo < (ia.semTotemAte || 0) || j.veiculo || j.bordo || p.pack || this.motivoCarga(j)) return null;
-    const vistos = TOTENS.lista.filter((t) => (p.totens || []).includes(t.id));
+    // + os Totens das cidades da raça dele (André 2026-12-19: "Eu quero que eles usem os totens da cidade"): como para o
+    // jogador, não precisa descobrir; o do próprio clã é de graça, o dos outros paga pela distância ao cofre do dono
+    const vistos = [...TOTENS.lista.filter((t) => (p.totens || []).includes(t.id)), ...(this.totensCidadeDe?.(this.racaDe?.(j)) || [])];
     if (vistos.length < 2) return null;
     const tj = terraId(j.x, j.z), td = terraId(dono.x, dono.z);
     if (tj === 0 || td === 0) return null; // no mar: o barco/nado resolve
@@ -2489,7 +2491,7 @@ export const Amiga = {
     // (vila Nv 42-48, bot-totem.mjs)
     const proibido = this.racaDe?.(j) === 'geada' ? BOT_MORTES.base.chama : null;
     for (const t of vistos) {
-      if (t === de || t.id === proibido || terraId(t.x, t.z) !== td || (p.ouro || 0) * (B.bolso ?? 1) < taxaTotem(de, t) || zonaFechadaEm(p, t.x, t.z) || regiaoDesistidaBot(this, j, t.x, t.z)) continue; // regiaoDesistidaBot: não teleporta para dentro da região de que desistiu (regra-bot.js)
+      if (t === de || t.id === proibido || terraId(t.x, t.z) !== td || (p.ouro || 0) * (B.bolso ?? 1) < (t.cidade ? this.taxaTotemCidade(j, de, t) : taxaTotem(de, t)) || zonaFechadaEm(p, t.x, t.z) || regiaoDesistidaBot(this, j, t.x, t.z)) continue; // regiaoDesistidaBot: não teleporta para dentro da região de que desistiu (regra-bot.js)
       if (!para || dd(t, dono) < dd(para, dono)) para = t;
     }
     if (!para) return null;
@@ -2539,19 +2541,19 @@ export const Amiga = {
       if (P && this.recallRecruta(this, j, P, dP)) { V.casa = { x: P.x, z: P.z + 2.5 }; return true; } // a casinha, de graça
       V.para = D.id;
     }
-    const D = TOTENS.lista.find((x) => x.id === V.para);
+    const D = this.totemIdAmiga(V.para);
     if (!D) return fim();
     if (Math.hypot(D.x - j.x, D.z - j.z) < TOTENS.toque) { ia.av = null; return fim(); } // chegou: volta à vida normal
     if (!V.andar && V.pediu) V.andar = true; // a canalização acabou e ele não chegou (cancelou): vai andando
     if (!V.andar) {
-      const de = V.de && TOTENS.lista.find((x) => x.id === V.de);
-      if (!de || (j.prog.ouro | 0) < taxaTotem(de, D)) V.andar = true;
+      const de = V.de && this.totemIdAmiga(V.de);
+      if (!de || (j.prog.ouro | 0) < (D.cidade ? this.taxaTotemCidade(j, de, D) : taxaTotem(de, D))) V.andar = true;
       else if (Math.hypot(de.x - j.x, de.z - j.z) > TOTENS.usar - 0.6) { j.montado = null; this.irDireto(j, de.x, de.z, false); return true; }
       else {
         if (!j.chao || j.esc || j.trava > 0) { this.pararAmiga(j); return true; }
         j.montado = null; this.pararAmiga(j);
         if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null);
-        const tot = (j.prog.totens ||= []); if (!tot.includes(D.id)) tot.push(D.id); // a casa da raça dele: conhece o totem
+        const tot = (j.prog.totens ||= []); if (!D.cidade && !tot.includes(D.id)) tot.push(D.id); // a casa da raça dele: conhece o totem (o da cidade não se descobre)
         this.irTotem(j.id, D.id);
         if (j.vila) { V.pediu = true; return true; }
         V.andar = true;
@@ -2560,8 +2562,10 @@ export const Amiga = {
     this.irLongeAmiga(j, D.x, D.z, dt);
     return true;
   },
+  // o totem do mundo ou o Totem de uma cidade (id 'c:' + chave da base) com esse id, ou null
+  totemIdAmiga(id) { return TOTENS.lista.find((t) => t.id === id) || (this.totensCidade?.() || []).find((t) => t.id === id) || null; },
   usarTotemAmiga(j, v) {
-    const T = v.totem, de = TOTENS.lista.find((t) => t.id === T.de);
+    const T = v.totem, de = this.totemIdAmiga(T.de);
     if (!de || Math.hypot(de.x - j.x, de.z - j.z) >= TOTENS.usar) return false;
     j.montado = null; this.pararAmiga(j);
     if (T.pediu || !j.chao || j.esc || j.trava > 0) return true;
@@ -2578,7 +2582,7 @@ export const Amiga = {
     if (j.vila && ia.viagem?.totem) { j.montado = null; this.pararAmiga(j); return true; }
     // já pediu a viagem e a canalização acabou: chegou (planeja de novo de lá) ou foi cancelada (espera para tentar de novo)
     if (ia.viagem?.totem?.pediu) {
-      const P = TOTENS.lista.find((t) => t.id === ia.viagem.totem.para);
+      const P = this.totemIdAmiga(ia.viagem.totem.para);
       if (!P || Math.hypot(P.x - j.x, P.z - j.z) > TOTENS.toque) ia.semTotemAte = this.tempo + TOTEM_BOT.espera;
       ia.viagem = null;
     }
