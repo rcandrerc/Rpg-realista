@@ -333,7 +333,7 @@ func _montar_obra(V: Dictionary) -> void:
 			for pt in t.portas:
 				pt["mm"] = mms.get(pt.nome, [])
 			saloes.append({"no": no, "t": t.t, "cima": [], "mm": mms.get(t.nome, []), "j": t.j, "w": t.w, "d": t.d, "alto": t.alto, "c": t.c, "casa": true, "esc": false,
-				"piso": t.piso, "portas": t.portas, "porta_l": Vector3(float(t.px), 0.0, float(t.pz)), "xp": t.xp})
+				"piso": t.piso, "portas": t.portas, "porta_l": Vector3(float(t.px), 0.0, float(t.pz)), "xp": t.xp, "mm_t": mms.get(t.nome_t, []), "j_t": t.j_t})
 		else:
 			saloes.append({"no": no, "t": t, "cima": cima})
 	_sm_liga = not _sm_feitas.has(str(V.id))
@@ -395,7 +395,7 @@ func _de_entrar(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: A
 	var nome := base + "_cima" + vv
 	var me: Array = D.get("meio", [2.0, 2.0])
 	var cx: Array = D.get("caixa", [0.0, 0.0]) # as oficinas: a casa não fica no meio do modelo (shared/dados.js CIDADE.dentro caixa)
-	salao_ts.append({"t": tg, "nome": nome, "j": grupos[nome].size() - 1, "w": float(me[0]), "d": float(me[1]), "alto": float(D.get("corte", 3.0)), "c": Vector3(float(cx[0]), 0.0, float(cx[1])),
+	salao_ts.append({"t": tg, "nome": nome, "j": grupos[nome].size() - 1, "nome_t": base + "_terreo" + vv, "j_t": grupos[base + "_terreo" + vv].size() - 1, "w": float(me[0]), "d": float(me[1]), "alto": float(D.get("corte", 3.0)), "c": Vector3(float(cx[0]), 0.0, float(cx[1])),
 		"piso": float(D.get("piso", 0.2)), "portas": portas, "pz": float(D.z), "px": (float(pv[0]) + float(pv[1])) * 0.5, "xp": D.get("parede")})
 	return true
 
@@ -486,6 +486,45 @@ func _telhado_salao() -> void:
 				g.visible = not esconde
 	if not achou_casa and not caixa_dentro.is_empty():
 		caixa_dentro = {}
+
+# a planta da cidade no modo 2D (André 2026-12-19: "no mapa 2D... era para estar acontecendo em tempo real"): o prédio que vai
+# sair ou mudar de lugar some do lugar antigo enquanto a planta não é salva (só a instância dele, como o telhado). pontos:
+# Vector2 (x, z) do meio de cada prédio; [] mostra todos de volta. Devolve os pontos que não são prédio de entrar (o
+# construcao.gd tapa esses com a caixa de antes)
+var _esc_planta: Array = []
+func esconder_planta(pontos: Array) -> Array:
+	for S in _esc_planta:
+		_planta_mostra(S, true)
+	_esc_planta = []
+	var sobra: Array = []
+	for p in pontos:
+		var achou := false
+		for S in saloes:
+			if not S.has("mm") or not is_instance_valid(S.no):
+				continue
+			var o: Vector3 = (S.t as Transform3D).origin
+			if Vector2(o.x, o.z).distance_to(p) < 1.0:
+				_planta_mostra(S, false)
+				_esc_planta.append(S)
+				achou = true
+				break
+		if not achou:
+			sobra.append(p)
+	return sobra
+
+func _planta_mostra(S: Dictionary, mostra: bool) -> void:
+	if not is_instance_valid(S.no):
+		return
+	var t: Transform3D = S.t
+	var some := Transform3D(Basis().scaled(Vector3.ONE * 0.001), t.origin)
+	for par in S.mm:
+		par[0].set_instance_transform(int(S.j), t * par[1] if mostra and not S.esc else some)
+	for par in S.get("mm_t", []): # o térreo (paredes e chão) também
+		par[0].set_instance_transform(int(S.j_t), t * par[1] if mostra else some)
+	for pt in S.get("portas", []):
+		var tp: Transform3D = pt.dob * Transform3D(Basis(Vector3.UP, -float(pt.lado) * float(pt.a)), Vector3.ZERO)
+		for par in pt.mm:
+			par[0].set_instance_transform(int(pt.j), tp * par[1] if mostra else some)
 
 # as folhas da porta de um prédio da cidade: abrem para fora com o herói perto da porta (ou lá dentro), fecham quando ele sai
 func _portas(S: Dictionary, h: Vector3, dentro: bool) -> void:
