@@ -62,13 +62,17 @@ const TRAJES := {
 	"lutadora": "lutadora.vrm",
 	"lutadora_negra": "lutadora_negra.vrm",
 	"samurai_branca": "samurai_branca.vrm",
+	# armadura padrão (André 2026-12-19, "vou querer Arcana"): casaco de mago do VRoid Studio com meia-calça, bota e
+	# manopla, moça e rapaz; a cor de cada raridade sai de ferramentas/aparencia/armadura-pinta.py (lore/armadura_*_r0..4)
+	"armadura_f": "armadura_f.vrm",
+	"armadura_m": "armadura_m.vrm",
 }
 # (AvatarSample E, F e G e as Base do opengameart têm a mesma roupa de Vivi, Vita, Victoria, Shibu e Fumiriya)
 const ESTUDIO := ["fidalgo", "terno", "vampiro", "chines", "sobretudo", "jaqueta", "havaiana", "moletom2", "casaco_longo", "colete",
 	"lolita_rosa", "gotica", "alice", "vermelho", "chinesa", "kimono", "longo_azul", "preto_longo",
 	"moletom_azul", "camiseta_sol", "patrulheiro_verde", "cacador", "moletom_rosa", "sobretudo_caramelo", "corsaria", "andarilha", "camisa_azul",
 	"monge", "nobre", "la_creme", "tatico", "blazer_marinho", "jaqueta_vermelha", "moletom_cinza",
-	"lutadora", "lutadora_negra", "samurai_branca"]
+	"lutadora", "lutadora_negra", "samurai_branca", "armadura_f", "armadura_m"]
 const LIMIAR_MEIA := 0.1 # diferença de cor para a pele: meia branca fica a ~0,15 da pele clara
 const SATURA := 1.2 # peças do VRoid Studio: a cor pastel some na luz do jogo (_um)
 const TIPOS := ["Tops", "Onepice", "Onepiece", "Bottoms", "Shoes", "Accessory"]

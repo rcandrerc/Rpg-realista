@@ -64,9 +64,28 @@ static func pecas_do(combo: String) -> Array:
 			r.append(id)
 	return r
 
-# o id que o corpo veste agora ("" = nenhum ou escondido)
+# o id que o corpo veste agora ("" = nenhum ou escondido): o Lore escolhido e, nos lugares que ele não cobre, a
+# armadura padrão (da_armadura)
 static func do_corpo(raiz: Node3D) -> String:
-	return str(raiz.get_meta("lore", "")) if raiz.has_meta("lore") else ""
+	var u := str(raiz.get_meta("lore", "")) if raiz.has_meta("lore") else ""
+	var a := str(raiz.get_meta("lore_armadura", ""))
+	return u if a == "" else (a if u == "" else u + "+" + a)
+
+# Armadura padrão (André 2026-12-19: "vou querer Arcana"; patrulheira, roupão 1 e roupão 2 saíram, a cor de cada
+# raridade é fixa): o casaco de mago do VRoid Studio pintado por raridade (lore/armadura_<f|m>_r0..4, feito por
+# ferramentas/aparencia/armadura-pinta.py). Peitoral = casaco, calça/short = barra do casaco e meia-calça, botas =
+# bota e manopla; cada lugar com a raridade do seu item. Lugar que o Lore escolhido já cobre fica com o Lore.
+# lugares: {"corpo": raridade, "pernas": raridade, "pes": raridade} dos itens vestidos (Armadura.vestir)
+const ARMADURA_PARTE := {"corpo": "", "pernas": "__baixo", "pes": "__pe"}
+static func da_armadura(raiz: Node3D, esq: Skeleton3D, lugares: Dictionary) -> String:
+	var u := str(raiz.get_meta("lore", "")) if raiz.has_meta("lore") else ""
+	var cobre := esconde_de(u)
+	var sexo := "m" if _masc(esq) else "f"
+	var r := []
+	for l in ARMADURA_PARTE:
+		if lugares.has(l) and not l in cobre:
+			r.append("armadura_%s_r%d%s" % [sexo, clampi(int(lugares[l]), 0, 4), ARMADURA_PARTE[l]])
+	return "+".join(r)
 
 # lugares da armadura que somem com o Lore à mostra (Armadura.vestir): toda a armadura; as armas ficam
 # André 2026-12-16: com o Lore à mostra, o capacete também some; a capa fica com todas (André 2026-12-18: "alterar pra
@@ -77,8 +96,11 @@ const ESCONDE := ["cabeca", "corpo", "pernas", "pes"]
 const ESCONDE_PARTE := {"cima": ["corpo", "cabeca"], "baixo": ["pernas"], "pe": ["pes"]}
 const ESCONDE_PECA := {"cima": ["corpo"], "baixo": ["pernas"], "pe": ["pes"], "acessorio": []}
 static func esconde(raiz: Node3D) -> Array:
+	return esconde_de(do_corpo(raiz))
+
+static func esconde_de(combo: String) -> Array:
 	var r := []
-	for id in pecas_do(do_corpo(raiz)):
+	for id in pecas_do(combo):
 		var lista: Array = ESCONDE_PARTE.get(str(dados(id).get("parte", "")), ESCONDE)
 		for tp in ESCONDE_PECA:
 			if str(id).begins_with("p_") and str(id).ends_with("_" + tp):
@@ -406,6 +428,8 @@ static func _tirar_pe(orig: ArrayMesh, skin: Skin) -> ArrayMesh:
 					mexeu = true
 					continue
 				fica.append_array([idx[t], idx[t + 1], idx[t + 2]])
+			if fica.is_empty(): # peça toda no pé (bota da armadura): triângulo nulo mantém a superfície e a ordem dos materiais
+				fica.append_array([0, 0, 0])
 			a[Mesh.ARRAY_INDEX] = fica
 		nova.add_surface_from_arrays(orig.surface_get_primitive_type(s), a, orig.surface_get_blend_shape_arrays(s), {}, orig.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 		nova.surface_set_name(s, orig.surface_get_name(s))
@@ -531,6 +555,24 @@ static func _material(id: String, s: int, p: Dictionary) -> Material:
 		n.normal_enabled = true
 		n.normal_texture = TRAMA
 		n.normal_scale = 0.6
+		# armadura pintada (André 2026-12-19): relevo, metal e brilho próprios de cada peça (ferramentas/armadura-vroid)
+		var pasta_p := "res://lore/%s/" % str(dados(id).get("pasta", id))
+		if p.has("relevo"):
+			n.normal_texture = load(pasta_p + str(p.relevo))
+			n.normal_scale = float(p.get("relevo_forca", 1.0))
+		if p.has("metal"):
+			var mt: Texture2D = load(pasta_p + str(p.metal))
+			n.metallic = 1.0
+			n.metallic_texture = mt
+			n.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+			n.roughness = 1.0
+			n.roughness_texture = mt
+			n.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		if p.has("brilho"):
+			n.emission_enabled = true
+			n.emission_texture = load(pasta_p + str(p.brilho))
+			n.emission = Color.BLACK # operador ADD: cor + textura
+			n.emission_energy_multiplier = float(p.get("brilho_forca", 2.0))
 		n.cull_mode = BaseMaterial3D.CULL_DISABLED # por dentro da manga e da saia
 		n.rim_enabled = true
 		n.rim = 0.25

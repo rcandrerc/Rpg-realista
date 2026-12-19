@@ -2,6 +2,7 @@
 Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 ## Jogo
 - Age of Embers, mundo Aethra, vilão Vesper. APK Android 10+ 64-bit. Herói VRoid "Ruiva". Sem classe (estilo pela arma), uma linha de armadura, sem mithril.
+- Armadura padrão = Arcana (19/12): casaco de mago do VRoid como Lore base `armadura_{f,m}_r0..r4` (lore.gd `da_armadura`, por raridade de cada peça corpo/pernas/pés; Lore do jogador cobre por cima). Cor do set FIXA por raridade (sem escolha de cor nem de Traje). Pintura: `ferramentas/aparencia/armadura-pinta.py`. Rosto/tiara: depois, à mão.
 - Servidor decide o combate (`shared/simulacao.js`); conteúdo em `shared/dados.js`; regra de bot em `shared/regra-bot.js`.
 - Jogo = guerra de clãs (desde 20/11, nunca voltar ao de antes). Jogadores nascem Chama; líderes bot da Geada (Gael, Kael, Varek, Ulric, Sigrun, Thorvald) e da Chama (Dário, Leandro, Renata, Rômulo, Moana, Caetano); líderes fixos nunca saem.
 - Clã = líder + 4 recrutas (`CLA.recrutas` 4, `vagasCla`: clã Nv 1 = 0 vagas, +1 por nível até o Nv 5). Fundar clã a partir do Nv 5 do herói (`CLA.fundarNv`). A base do clã virou a CIDADE do clã (18/12): ver `agentes/setor_cidade.md`.
@@ -26,5 +27,4 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - Avisar atualização pela versão do app ("app 5001"), não só pelo PR. Sempre "merge", nunca "mesclar". Asset só livre para uso comercial, do repo de fontes; nunca VRoid AvatarSample A/B/C.
 ## Fluxo
 - Agentes por cargo: `agentes/` (líder, código, game design, arte, cidade) + regra no topo do `CLAUDE.md`. Antes de mexer num setor, leia o agente dele.
-- Todo merge: parte da main mais recente, PR, verificações verdes (inclui "Trava do cérebro"), `nada-some.mjs` e `conferir.mjs` à mão. Merge publica cliente e servidor juntos.
-- Testes em 6 fatias paralelas (`ferramentas/ci/fatiar.mjs`). Inglês do menu do Clã cobrado por `ferramentas/testes/idioma.mjs`.
+- Todo merge: parte da main mais recente, PR, verificações verdes (inclui "Trava do cérebro"), `nada-some.mjs` e `conferir.mjs` à mão. Merge publica cliente e servidor juntos. Testes em 6 fatias paralelas (`ferramentas/ci/fatiar.mjs`). Inglês do menu do Clã cobrado por `ferramentas/testes/idioma.mjs`.
