@@ -4,6 +4,7 @@
 // membro de clã só gasta 20% do vigor (CLA.livreVigor).
 // Uso: node ferramentas/testes/recruta-coleta-painel.mjs
 import { Simulacao, MAPA_CLAREIRA, contar, CLA } from '../../shared/index.js';
+import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo (só plantadas); a rotina de lenha segue testada com árvore no mapa
 import { sortearRecruta } from '../../shared/cla.js';
 import './_tudo-aberto.mjs';
 import { MORAL as MORAL_REGRA } from '../../shared/dados.js'; MORAL_REGRA.nova = false; MORAL_REGRA.dia.ligado = false; // a regra antiga da moral (faixas, Livre, cota de horas) continua atrás de MORAL.nova; a nova: moral-nova.mjs
