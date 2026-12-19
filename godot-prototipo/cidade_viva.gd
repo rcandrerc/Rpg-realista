@@ -100,9 +100,15 @@ func _escolher_cidade() -> void:
 	var k := str(melhor.get("k", "")) if not melhor.is_empty() else ""
 	var papeis := _papeis_de(melhor) if k != "" else []
 	_por_intendente(melhor if k != "" else {})
+	# a grade de andar muda com os prédios e com as ruas pintadas (só quando mudam; o caminho guardado vai junto)
+	var sig := hash([melhor.cid.get("pr", []), melhor.cid.get("chao", []), melhor.cid.get("pin", [])]) if k != "" else 0
 	if k == _k and papeis == _papeis:
 		_B = melhor
+		if k != "" and sig != _sig:
+			_sig = sig
+			_fazer_grade(melhor)
 		return
+	_sig = sig
 	# outra cidade (ou a mesma com outro povo/prédios): guarda quem sobrou e recomeça os papéis
 	if k != _k:
 		while not _gente.is_empty():
@@ -180,6 +186,16 @@ const FOLGA := 0.3
 var _grade: AStarGrid2D = null
 var _g0 := Vector2.ZERO
 var sem_caminho := 0 # para os testes: rotas que não acharam caminho
+# as ruas pintadas (André 2026-12-19: "os NPCs andarem pelas ruas que eu pinto... recalcular no máximo de hora em hora,
+# não quero que sobrecarregue"): fora da rua o passo custa FORA_RUA vezes mais, então o caminho prefere a rua quando ela
+# existe; sem rua pintada, tudo igual a antes. O caminho de um ponto a outro fica guardado por ROTA_VALE ms (a grade
+# nova, quando a cidade muda, limpa tudo)
+const FORA_RUA := 3.0
+const ROTA_VALE := 3600000
+const ROTAS_MAX := 300
+var _rotas: Dictionary = {}
+var ruas := 0 # para os testes: células de rua na grade
+var _sig := 0
 
 func _fazer_grade(B: Dictionary) -> void:
 	var ci: Dictionary = B.cid
@@ -203,6 +219,8 @@ func _fazer_grade(B: Dictionary) -> void:
 	_parede(float(B.x) + float(me[0]) - 2.7, float(B.z) + float(me[1]) - 1.4, float(B.x) + float(me[0]) + 2.7, float(B.z) + float(me[1]) + 1.4)
 	var f: Array = G.get("forja", [-11.8, -1])
 	_parede(float(B.x) + float(f[0]) - 1.5, float(B.z) + float(f[1]) - 1.5, float(B.x) + float(f[0]) + 1.5, float(B.z) + float(f[1]) + 1.5)
+	_rotas.clear()
+	_pintar_ruas(B)
 	var Pd: Dictionary = m.P.dados.get("cidade", {}).get("predios", {})
 	for p in ci.get("pr", []):
 		if not (p is Array) or p.size() < 4:
@@ -215,6 +233,46 @@ func _fazer_grade(B: Dictionary) -> void:
 			w = d
 			d = t
 		_parede(float(p[1]) - w, float(p[2]) - d, float(p[1]) + w, float(p[2]) + d)
+
+func _pintar_ruas(B: Dictionary) -> void:
+	ruas = 0
+	var ci: Dictionary = B.cid
+	var ch: Array = ci.get("chao", [])
+	var pin: Array = ci.get("pin", [])
+	if ch.is_empty() and pin.is_empty():
+		return
+	var G: Dictionary = m.P.dados.get("cidade", {}).get("chao", {})
+	var g := float(G.get("grade", 2.0))
+	var P: Dictionary = G.get("pincel", {})
+	var gp := float(P.get("grade", 1.0))
+	var rp := float(P.get("r", 1.4))
+	var grama := (P.get("tipos", []) as Array).find("grama") # grama pintada não é rua
+	_grade.fill_weight_scale_region(_grade.region, FORA_RUA)
+	var rua := func(x0: float, z0: float, x1: float, z1: float, cx: float, cz: float, r: float) -> void:
+		var a := _cel(Vector2(x0, z0))
+		var b := _cel(Vector2(x1, z1))
+		for i in range(a.x, b.x + 1):
+			for j in range(a.y, b.y + 1):
+				var c := Vector2i(i, j)
+				if not _grade.is_in_boundsv(c):
+					continue
+				if r > 0.0 and (_g0 + (Vector2(c) + Vector2(0.5, 0.5)) * GRADE).distance_to(Vector2(cx, cz)) > r:
+					continue
+				if _grade.get_point_weight_scale(c) > 1.0:
+					_grade.set_point_weight_scale(c, 1.0)
+					ruas += 1
+	for k in range(0, ch.size() - 2, 3):
+		if int(ch[k + 2]) <= 0:
+			continue
+		var x := float(B.x) + float(ch[k]) * g
+		var z := float(B.z) + float(ch[k + 1]) * g
+		rua.call(x - g / 2.0 + 0.01, z - g / 2.0 + 0.01, x + g / 2.0 - 0.01, z + g / 2.0 - 0.01, x, z, 0.0)
+	for k in range(0, pin.size() - 2, 3):
+		if int(pin[k + 2]) <= 0 or int(pin[k + 2]) == grama:
+			continue
+		var x := float(B.x) + float(pin[k]) * gp
+		var z := float(B.z) + float(pin[k + 1]) * gp
+		rua.call(x - rp, z - rp, x + rp, z + rp, x, z, rp)
 
 func _parede(x0: float, z0: float, x1: float, z1: float) -> void:
 	var a := _cel(Vector2(x0 - FOLGA, z0 - FOLGA))
@@ -256,7 +314,7 @@ func _rota(a: Vector3, b: Vector3) -> Array:
 		var ca := _livre(_cel(Vector2(a.x, a.z)))
 		var cb := _livre(_cel(Vector2(b.x, b.z)))
 		if _grade.is_in_boundsv(ca) and _grade.is_in_boundsv(cb):
-			var pts: PackedVector2Array = _grade.get_point_path(ca, cb, true)
+			var pts: PackedVector2Array = _caminho(ca, cb)
 			# só os cantos (onde o rumo muda): menos pontos, o mesmo caminho
 			for i in pts.size():
 				if i > 0 and i < pts.size() - 1 and (pts[i] - pts[i - 1]).normalized().is_equal_approx((pts[i + 1] - pts[i]).normalized()):
@@ -269,6 +327,19 @@ func _rota(a: Vector3, b: Vector3) -> Array:
 				return r
 	r.append(b)
 	return r
+
+# o caminho guardado (no máximo de hora em hora de novo, pedido do André); a grade nova limpa tudo
+func _caminho(ca: Vector2i, cb: Vector2i) -> PackedVector2Array:
+	var k := Vector4i(ca.x, ca.y, cb.x, cb.y)
+	var agora := Time.get_ticks_msec()
+	var o = _rotas.get(k)
+	if o != null and agora - int(o[0]) < ROTA_VALE:
+		return o[1]
+	var pts: PackedVector2Array = _grade.get_point_path(ca, cb, true)
+	if _rotas.size() >= ROTAS_MAX:
+		_rotas.clear()
+	_rotas[k] = [agora, pts]
+	return pts
 
 func _novo(i: int) -> void:
 	var qual := i % ROUPAS.size()
