@@ -4760,11 +4760,7 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int) -> Stri
 		alts.append(m.terreno.altura_montanha(q.x, q.y))
 	if float(alts.max()) - float(alts.min()) > float(D.cidade.get("inclina", 1.5)):
 		return "O chão é torto demais aqui"
-	var arm: Dictionary = Ci.get("arm", {})
-	for r2 in T.custo:
-		if float(arm.get(r2, 0)) < float(T.custo[r2]):
-			return "%s custa %s do armazém da cidade" % [T.nome, custo_cidade_txt(T.custo)]
-	return ""
+	return "" # sem material também pode: a obra vai para o chão e espera o material (André 2026-12-18)
 
 func _modelo_cidade(k: String) -> bool:
 	var chave := "cid:" + k
@@ -4842,6 +4838,14 @@ func _chao_cidade(x: float, z: float) -> float:
 	return m.terreno.chao_relevo(x, z)
 
 # o prédio da cidade debaixo da mira (o índice em Ci.pr); -1 = nenhum
+# "12 lenha e 30 pedra": o que falta numa obra da cidade ({madeira: n, pedra: n}; a madeira vem como lenha)
+func _falta_txt(f: Dictionary) -> String:
+	var l: Array = []
+	for r in f:
+		var it := str(D.cidade.get("itemDe", {}).get(r, r))
+		l.append("%d %s" % [int(f[r]), Idioma.frase(str(D.itens[it].nome).to_lower()) if D.itens.has(it) else it])
+	return " e ".join(l)
+
 func _predio_na_mira(Ci: Dictionary, p: Vector3) -> int:
 	var achou := -1
 	for i in Ci.get("pr", []).size():
@@ -4940,6 +4944,18 @@ func _mira_cidade(p: Vector3) -> void:
 		_destaque_em(null)
 		alvo = {"ok": false, "motivo": _txt_conselheiro(sel.substr(5), Ci)}
 		return
+	# mirando numa obra que espera material: Entregar (da mochila, depois do Baú do Clã; André 2026-12-18)
+	var ao := _predio_na_mira(Ci, p)
+	if ao >= 0 and (Ci.pr[ao] as Array).size() > 6 and Ci.pr[ao][6] is Dictionary:
+		var oa: Array = Ci.pr[ao]
+		var Ta: Dictionary = D.cidade.predios[str(oa[0])]
+		_mostrar_fantasma("")
+		alvo = {"ok": true, "motivo": Idioma.t("Entregar na obra de %s · falta %s") % [Idioma.frase(str(Ta.nome)), _falta_txt(oa[6])], "tipo": "cla", "dados": {"acao": "cidadeEntregar", "i": ao}}
+		var Ra := _ret_cidade(str(oa[0]), float(oa[1]), float(oa[2]), int(oa[3]))
+		_destaque_em(Vector3(Ra.get_center().x, _chao_cidade(Ra.get_center().x, Ra.get_center().y), Ra.get_center().y), Vector3(Ra.size.x + 0.2, 3.5, Ra.size.y + 0.2), Color(1.0, 0.85, 0.35, 0.35))
+		b_ok.text = Idioma.frase("Entregar")
+		return
+	b_ok.text = Idioma.frase("Colocar")
 	var k := sel.substr(4)
 	if not D.cidade.predios.has(k):
 		return
@@ -7296,20 +7312,14 @@ func _montar_itens() -> void:
 				elif int(Ci.get("agrado", 0)) == 1:
 					pc.text += "\n" + Idioma.frase("O povo está contente")
 			pc.max_lines_visible = 3 # a 3ª linha: o pedido do povo
-			# os conselheiros (parte 6) na frente: os que a Era já trouxe acesos, os outros apagados; tocar mostra o que ele faz
-			for kc2 in (D.cidade.get("conselheiros", {}) if aba == "cidade" else {}):
-				var Co: Dictionary = D.cidade.conselheiros[kc2]
-				linha_itens.add_child(_slot("cons:" + kc2, str(Co.icone), "", sel == "cons:" + kc2, not Ci.is_empty() and int(Co.era) <= int(Ci.get("era", 1)), Color.WHITE, str(Co.nome)))
+			# os conselheiros ficam só no painel da cidade (menu do Clã, aba Cidade): na fila de construção pareciam coisa
+			# para pôr no chão e o toque não fazia nada (André 2026-12-18 "menu confuso")
 			if sel.begins_with("cons:"):
-				nome = _txt_conselheiro(sel.substr(5), Ci)
+				sel = "cid:casa"
 			for k in (D.cidade.predios if aba == "cidade" else {}):
 				var T: Dictionary = D.cidade.predios[k]
-				var paga := true
-				for r in T.custo:
-					if float(arm.get(r, 0)) < float(T.custo[r]):
-						paga = false
-				var abre := int(T.get("era", 1)) <= int(Ci.get("era", 1))
-				linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "", sel == "cid:" + k, paga and abre and not Ci.is_empty(), Color.WHITE, str(T.nome)))
+				var abre := int(T.get("era", 1)) <= int(Ci.get("era", 1)) # sem material também acende: a obra espera o material
+				linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "", sel == "cid:" + k, abre and not Ci.is_empty(), Color.WHITE, str(T.nome)))
 				if sel == "cid:" + k:
 					var faz := ""
 					if T.has("abriga"):

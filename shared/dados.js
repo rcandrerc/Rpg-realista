@@ -4961,6 +4961,7 @@ export const CIDADE = {
   // de graça, dentro da terra da cidade. t: 1 = terra, 2 = pedrinha (0 apaga)
   chao: { grade: 2, max: 1500, porVez: 400, tipos: ['', 'terra', 'pedra'] },
   devolve: 0.5, // derrubar devolve metade do custo ao armazém
+  itemDe: { madeira: 'lenha', pedra: 'pedra' }, // obra sem material (André 2026-12-18): o item da mochila/Baú do Clã que vale cada recurso da obra
   inclina: 1.5, // m de desnível máximo embaixo de um prédio
 };
 

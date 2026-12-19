@@ -757,19 +757,37 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 		raiz.add_child(_nome("Lote %d · %s" % [int(l[0]), dono] if dono != "" else "Lote %d · livre" % int(l[0]), Vector3(cx, _chao(cx, cz) + 2.2, cz), Color("f3e3c2"), 40))
 	if B.get("cid") is Dictionary and B.cid.get("gov") is Dictionary:
 		raiz.add_child(_placa_obra(B))
+	if B.get("cid") is Dictionary: # obras que esperam material (André 2026-12-18): a mesma placa, com o que já foi entregue
+		for o in B.cid.get("pr", []):
+			if (o as Array).size() > 6 and o[6] is Dictionary and m.P.dados.cidade.predios.has(str(o[0])):
+				raiz.add_child(_placa_predio(o))
 	return {"B": B, "raiz": raiz, "saloes": saloes, "sem_mato": sem}
 
 # a placa em cima da obra da Casa do Governador (André 2026-12-18, "padrão Age of Empires"): o ícone de cada material com
 # entregue/pedido (lenha 25/60) e, com tudo entregue, a hora em que fica pronta. Ícone e texto lado a lado pelo offset em
 # pixels (billboard: a placa olha sempre para a câmera)
 func _placa_obra(B: Dictionary) -> Node3D:
-	var g: Dictionary = B.cid.gov
+	return _placa(B.cid.gov, "Casa do Governador", Vector3(float(B.x), _chao(float(B.x), float(B.z)) + 6.0, float(B.z)))
+
+# a placa de uma obra da cidade sem material (o[6] = o que falta, em recursos da cidade; ícone do item que se entrega)
+func _placa_predio(o: Array) -> Node3D:
+	var T: Dictionary = m.P.dados.cidade.predios[str(o[0])]
+	var itens: Dictionary = m.P.dados.cidade.get("itemDe", {})
+	var c := {}
+	var mm := {}
+	for r in T.custo:
+		var it := str(itens.get(r, r))
+		c[it] = int(T.custo[r])
+		mm[it] = int(T.custo[r]) - int(o[6].get(r, 0))
+	return _placa({"c": c, "m": mm, "fim": 0}, str(T.nome), Vector3(float(o[1]), _chao(float(o[1]), float(o[2])) + 4.5, float(o[2])))
+
+func _placa(g: Dictionary, nome: String, pos: Vector3) -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = "PlacaObra"
-	raiz.position = Vector3(float(B.x), _chao(float(B.x), float(B.z)) + 6.0, float(B.z))
+	raiz.position = pos
 	var ps := 0.02 # grande: lê de longe, como no Age of Empires
 	var linha := 0
-	var titulo := _nome("Casa do Governador", Vector3.ZERO, Color("ffe7a8"), 52)
+	var titulo := _nome(nome, Vector3.ZERO, Color("ffe7a8"), 52)
 	titulo.offset = Vector2(0, 70)
 	raiz.add_child(titulo)
 	if float(g.get("fim", 0)) > 0.0:
