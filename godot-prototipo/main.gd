@@ -2156,8 +2156,8 @@ func montar_lobo(v: bool, avisar_servidor := true) -> void:
 
 func _montar_lobo(v: bool, avisar_servidor: bool) -> void:
 	if v:
-		montaria = Montaria.new(self, "lobo", heroi, heroi_esq)
-		mov.montado = Montaria.DADOS.lobo
+		montaria = Montaria.new(self, Montaria.PADRAO, heroi, heroi_esq)
+		mov.montado = Montaria.DADOS[Montaria.PADRAO]
 		mov.manobra = null
 		acao = {}
 		h.pend = null

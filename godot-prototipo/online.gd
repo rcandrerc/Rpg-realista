@@ -985,7 +985,7 @@ func outro(j: Dictionary) -> void:
 	var montado: bool = j.get("montado") != null and not j.get("morto", false)
 	if montado != (o.get("montaria") != null):
 		if montado:
-			o.montaria = Montaria.new(m, str(j.montado) if Montaria.DADOS.has(str(j.montado)) else "lobo", o.no, o.esq)
+			o.montaria = Montaria.new(m, Montaria.PADRAO if str(j.montado) == "lobo" or not Montaria.DADOS.has(str(j.montado)) else str(j.montado), o.no, o.esq)
 			o.vel_m = 0.0
 		else:
 			o.montaria.remover()
