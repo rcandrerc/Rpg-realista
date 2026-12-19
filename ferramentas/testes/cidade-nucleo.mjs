@@ -1,5 +1,5 @@
-// Cidade do clã, parte 1 (André 2026-12-17): moradores comem, se aquecem e trabalham; crescem até o teto da Era; a Era
-// (= nível do clã) só sobe com a cidade cheia e feliz por dias; na zona segura para na Aldeia; especialização; a cidade
+// Cidade do clã, parte 1 (André 2026-12-17): moradores comem, se aquecem e trabalham; crescem até o teto da Era com a
+// Satisfação alta (André 2026-12-19); a Era (= nível do clã) sobe quando a população chega no teto; na zona segura para na Aldeia; especialização; a cidade
 // dorme 48 h depois que o líder sai; o estado vai para o banco.
 // Uso: node ferramentas/testes/cidade-nucleo.mjs
 import { Simulacao, MAPA_CLAREIRA, CIDADE } from '../../shared/index.js';
@@ -20,7 +20,8 @@ ok(zonaCidade(200, 662) === 'ilha', `Ilha do Meio: ilha (${zonaCidade(200, 662)}
   ok(C.mor === CIDADE.inicio, `sem casa não cresce (${C.mor})`);
   C.pr = [0, 1, 2, 3].map((i) => ({ t: 'casa', lx: 20 + i * 6, lz: 0, r: 0 })); // 4 casas prontas: +16
   // empregos (André 2026-12-19): só quem tem vaga produz; lenhador, pedreira, pescador e Armazém = 11 vagas para 16
-  C.pr.push(...['lenhador', 'pedreira', 'pescador', 'armazem'].map((t, i) => ({ t, lx: -20 - i * 8, lz: 0, r: 0 })));
+  C.pr.push(...['lenhador', 'pedreira', 'pescador', 'pescador', 'armazem'].map((t, i) => ({ t, lx: -20 - i * 8, lz: 0, r: 0 })));
+  C.pr.push({ t: 'poco', lx: 0, lz: 20, r: 0 }, { t: 'praca', lx: 0, lz: 30, r: 0 }); // diversão: a Satisfação passa de 70
   for (let h = 0; h < 24 * 5; h++) horaCidade(C, 1, 'pvp');
   ok(C.mor === CIDADE.eras[1].teto, `cresceu até o teto do Acampamento (${C.mor})`);
   ok(C.fome === 0 && C.ale >= 50, `comendo e feliz (alegria ${C.ale})`);
@@ -66,9 +67,10 @@ B.cidade.pr.push({ t: 'ferraria', lx: 32, lz: 0, r: 0, v: 100 }, { t: 'venda', l
 B.cidade.mor = 40; B.cidade.ale = 70; for (const k of CIDADE.comidas) B.cidade.arm[k] = 100; B.cidade.arm.lenha = 100;
 const t0 = Date.now(); B.cidade.t = t0; B.cidade.on = t0;
 s.passoCidades(t0 + 2 * H);
-ok(/feliz por mais/.test(s.faltaEraCidade(B, t0 + 2 * H)), 'cheia, mas ainda precisa de dias');
-s.passoCidades(t0 + 5 * 24 * H + 2 * H);
-ok(B.cidade.mor === 40 && !s.faltaEraCidade(B, t0 + 5 * 24 * H + 2 * H), `5 dias firme: pode subir (${s.faltaEraCidade(B, t0 + 5 * 24 * H + 2 * H)})`);
+ok(!s.faltaEraCidade(B, t0 + 2 * H), `cheia: já pode subir, sem esperar dias (${s.faltaEraCidade(B, t0 + 2 * H)})`);
+B.cidade.mor = 39;
+ok(/1 moradores/.test(s.faltaEraCidade(B)), `falta 1 morador: ainda não (${s.faltaEraCidade(B)})`);
+B.cidade.mor = 40;
 // dormir: o líder saiu há mais de 48 h, o relógio para
 {
   s.jogadores.delete('A');
@@ -119,6 +121,6 @@ ok(B.cidade.mor === 40 && !s.faltaEraCidade(B, t0 + 5 * 24 * H + 2 * H), `5 dias
   ok(Cl.abrigo0 === CIDADE.inicio, `sem casa: só ${CIDADE.inicio} cabem na Casa do Governador`);
   B.cidade = Cl; const t1 = Date.now(); Cl.t = t1; Cl.on = t1;
   s.passoCidades(t1 + 10 * H);
-  ok(Cl.mor === 30 || Cl.mor === 29, `10 h sem teto: 10 foram embora (+1 pelo desemprego: ${Cl.mor})`);
+  ok(Cl.mor <= 30 && Cl.mor >= 20, `10 h sem teto: 1 por hora foi embora, mais quem foi pela Satisfação baixa (${Cl.mor})`);
   ok(Cl.ale < 70, `gente na rua: a alegria cai (${Cl.ale})`);
 }

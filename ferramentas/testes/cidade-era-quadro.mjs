@@ -17,18 +17,16 @@ s.cla('A', { acao: 'base' });
 const B = s.baseDe(a), C = B.cidade;
 delete C.gov;
 const S = CIDADE.eras[1].subir;
-C.mor = 3; C.ale = 30; C.firme = 0;
+C.mor = 3; C.ale = 30;
 let R = s.requisitosEraCidade(B);
-ok(R?.length >= 3 && R[0][0] === `Moradores 3/${S.moradores}` && R[0][1] === 0 && R[1][1] === 0, `Acampamento: moradores e alegria em vermelho (${JSON.stringify(R)})`);
-ok(!R.at(-1)[1], 'os dias seguidos em vermelho');
+ok(R?.length === 1 && R[0][0] === `Moradores 3/${S.moradores}` && R[0][1] === 0, `Acampamento: só a população, em vermelho (${JSON.stringify(R)})`);
 ok(!!s.faltaEraCidade(B) === R.some((o) => !o[1]), 'vermelho no quadro = o que falta no aviso');
-C.mor = S.moradores; C.ale = S.alegria + 5; C.firme = Date.now() - (S.dias + 0.1) * 86400e3;
+// Satisfação (André 2026-12-19): sem dias seguidos nem alegria mínima; chegou no teto, pode evoluir na hora
+C.mor = S.moradores; C.ale = 10;
 R = s.requisitosEraCidade(B);
-ok(R.every((o) => o[1] === 1), `tudo verde (${JSON.stringify(R)})`);
+ok(R.every((o) => o[1] === 1), `tudo verde com a população no teto (${JSON.stringify(R)})`);
 ok(!s.faltaEraCidade(B), 'e nada falta no aviso');
-C.firme = Date.now() - (S.dias - 1) * 86400e3;
-R = s.requisitosEraCidade(B);
-ok(R.at(-1)[1] === 0 && /faltam \d+ h/.test(R.at(-1)[0]), `faltando horas: ${R.at(-1)[0]}`);
+ok(!R.some((o) => /dias|Alegria/.test(o[0])), 'sem dias seguidos e sem alegria no quadro');
 // Aldeia: comida, Ferraria e Vendinha, fora da zona segura
 B.nv = 2; a.prog.cla.nv = 2;
 R = s.requisitosEraCidade(B);

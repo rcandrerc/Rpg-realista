@@ -4856,19 +4856,31 @@ export const AMIGOS_VIRTUAIS = [AMIGA, DARIO, ...AVENTUREIROS];
 export const CIDADE = {
   eras: [
     null,
-    { nome: 'Acampamento', teto: 20, subir: { moradores: 20, dias: 3, alegria: 50 } },
+    // subir: o botão Evoluir acende quando a população chega no teto da Era (André 2026-12-19: "chegou na população do
+    // próximo nível, aí a gente pode apertar o botão upgrade"; sem dias seguidos nem alegria mínima: a população só sobe
+    // com a Satisfação alta, CIDADE.satisfacao). A cidade nunca volta de Era
+    { nome: 'Acampamento', teto: 20, subir: { moradores: 20 } },
     // predios (André 2026-12-19: "um ferreiro e um vendedor de sementes... pré-requisitos para evoluir", porque as cidades
     // NPC vão sumir): a Ferraria e a Vendinha prontas e com gente, da Aldeia para a Vila em diante
-    { nome: 'Aldeia', teto: 40, subir: { moradores: 40, dias: 5, alegria: 50, comidas: 3, predios: ['ferraria', 'venda'] } },
-    { nome: 'Vila', teto: 70, subir: { moradores: 70, dias: 7, alegria: 60, comidas: 3, predios: ['ferraria', 'venda'] } },
-    { nome: 'Cidade', teto: 110, subir: { moradores: 110, dias: 10, alegria: 70, comidas: 3, predios: ['ferraria', 'venda'] } },
+    { nome: 'Aldeia', teto: 40, subir: { moradores: 40, comidas: 3, predios: ['ferraria', 'venda'] } },
+    { nome: 'Vila', teto: 70, subir: { moradores: 70, comidas: 3, predios: ['ferraria', 'venda'] } },
+    { nome: 'Cidade', teto: 110, subir: { moradores: 110, comidas: 3, predios: ['ferraria', 'venda'] } },
     { nome: 'Capital', teto: 160 },
   ],
   inicio: 5, // moradores de uma cidade nova (a migrada começa com o teto da Era anterior: ninguém perde o nível)
   seguraAteEra: 2, // na zona segura do começo a cidade só chega até a Aldeia (André 2026-12-17 19:49)
   comida: 0.5, // ração por morador por dia
   lenha: 0.05, // lenha por morador por dia (0,2 por casa de 4)
-  fomeH: 24, // horas sem comida até começar a perder moradores (−1 por hora)
+  // Satisfação (André 2026-12-19: "nível de satisfação do governo com alimentação, diversão, emprego... tudo em ordem, a
+  // satisfação aumenta e a população aumenta"; números aprovados "perfeito, bora deixar assim"). Soma de 4 partes
+  // (máx. 100): comida (comeu hoje, guardadaDias guardados, os 3 tipos), moradia (todos com casa, lenha), emprego (parte
+  // sem vaga até d: pontos) e diversão (prédios de alegria + pedido do povo atendido, até diversaoMax). Com fome não passa
+  // de fomeMax, sem lenha de frioMax. Ela anda passoH pontos por hora ("a satisfação pode mudar mais rápido... o que
+  // deveria demorar é a população"). População por hora: cresce [mínimo, moradores/h] (100%: 1 a cada 30 min), perde
+  // [abaixo de, moradores/h]; entre 50 e 69 fica parada; nunca abaixo de minimo
+  satisfacao: { comida: { comeu: 10, guardada: 10, variedade: 10 }, guardadaDias: 2, moradia: { casa: 15, lenha: 5 },
+    emprego: [[0.1, 20], [0.25, 15], [0.5, 5]], diversaoMax: 30, fomeMax: 30, frioMax: 40, passoH: 15,
+    cresce: [[100, 2], [80, 1], [70, 0.5]], perde: [[40, 1], [50, 1 / 3]], minimo: 5 },
   trabalho: 3, // unidades por trabalhador por dia (antes dos bônus)
   comeco: { peixe: 10, grao: 10, carne: 10, lenha: 10, madeira: 60, pedra: 25 }, // o armazém de uma cidade nova (as primeiras casas)
   trabalha: 0.8, // parte dos moradores que trabalha (o resto: crianças e velhos)
@@ -4877,18 +4889,19 @@ export const CIDADE = {
   // pedra e metal (pesos pedra/metal + 2 por ponto de especialização), celeiro tecido. Armazém sem gente = obras na
   // metade; taverna sem gente não serve; capela sem gente não dá alegria; Totem sem gente fechado. O Intendente põe
   // gente primeiro na comida e na lenha (só o que precisa), depois no Armazém e no resto em `ordem`. Sem vaga, o morador
-  // cata comida e lenha a `cata` por dia. Desemprego acima de muito[0]: alegria muito[1]; acima de demais[0]: alegria
-  // demais[1] e 1 morador vai embora a cada vaiH horas
-  empregos: { cata: 1, obraSem: 0.5, pedra: 2, metal: 1, muito: [0.25, -10], demais: [0.5, -20], vaiH: 6,
+  // cata comida e lenha a `cata` por dia. O desemprego pesa na Satisfação (satisfacao.emprego); acima de muito[0] o líder
+  // bot procura uma oficina com vaga
+  empregos: { cata: 1, obraSem: 0.5, pedra: 2, metal: 1, muito: [0.25],
     ordem: ['ferraria', 'venda', 'lenhador', 'pedreira', 'taverna', 'capela', 'totem', 'celeiro', 'pescador'] },
   folgaDias: 3, // o Intendente põe gente na comida e na lenha até ter esses dias guardados
-  crescerH: 2, // +1 morador a cada 2 h (1 h com alegria 70+)
   offlineH: 48, // sem o líder entrar, a cidade roda 48 h e depois "dorme"
   armazem: 150, // lugar no armazém por recurso, vezes a Era
   // tipos de comida no celeiro (variedade); o Intendente reparte a comida entre eles
   comidas: ['peixe', 'grao', 'carne'],
   recursos: ['comida', 'madeira', 'pedra', 'metal', 'tecido'],
-  alegria: { base: 50, guardada: 10, variedade: 10, umTipo: -10, frio: -20, fome: -30, desabrigados: -15, passoH: 2, ruim: 40, foge: 20, boa: 70, prodRuim: -0.25, prodBoa: 0.1, fogeH: 6 },
+  // alegria = a Satisfação (o nome ficou no código): começa em base; abaixo de ruim o trabalho rende prodRuim, acima de boa
+  // rende prodBoa a mais
+  alegria: { base: 50, ruim: 40, boa: 70, prodRuim: -0.25, prodBoa: 0.1 },
   // especialização (André 2026-12-17 19:55): pontos por Era (1/1/2/2/2 = 8), +15% por ponto, máximo 5 num recurso
   // ("Mestre"); trocar tudo custa ouro do cofre e só a cada 7 dias
   especializacao: { pontos: [0, 1, 1, 2, 2, 2], porPonto: 0.15, max: 5, trocaOuro: 5000, trocaDias: 7 },

@@ -8108,6 +8108,61 @@
     ]
    ]
   },
+  "satisfacao": {
+   "comida": {
+    "comeu": 10,
+    "guardada": 10,
+    "variedade": 10
+   },
+   "guardadaDias": 2,
+   "moradia": {
+    "casa": 15,
+    "lenha": 5
+   },
+   "emprego": [
+    [
+     0.1,
+     20
+    ],
+    [
+     0.25,
+     15
+    ],
+    [
+     0.5,
+     5
+    ]
+   ],
+   "diversaoMax": 30,
+   "fomeMax": 30,
+   "frioMax": 40,
+   "passoH": 15,
+   "cresce": [
+    [
+     100,
+     2
+    ],
+    [
+     80,
+     1
+    ],
+    [
+     70,
+     0.5
+    ]
+   ],
+   "perde": [
+    [
+     40,
+     1
+    ],
+    [
+     50,
+     0.3333333333333333
+    ]
+   ],
+   "minimo": 5
+  },
   "governador": {
    "m": "cid_governador",
    "chegada": [

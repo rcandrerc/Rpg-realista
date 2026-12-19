@@ -7504,7 +7504,7 @@ func _montar_itens() -> void:
 					elif T.has("armazem"):
 						faz = "armazém maior"
 					elif T.has("alegria"):
-						faz = "+%d alegria" % int(T.alegria)
+						faz = "+%d satisfação" % int(T.alegria)
 					elif k == "totem":
 						faz = "teleporte para a sua raça"
 					nome = "%s · %s · %s · obra %d h" % [T.nome, faz, custo_cidade_txt(T.custo), int(T.obraH)]
