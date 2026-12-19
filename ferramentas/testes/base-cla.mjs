@@ -268,7 +268,9 @@ ok(!Object.values(bg.donos).length, 'os membros do clã bot não ganham lote (ci
   h.x = p.x + 200; h.z = p.z + 200;
   s10.chegarNaVila(h);
   const D = s10.basesDesenho[s10.baseDe(h).k];
-  ok(Math.hypot(h.x - D.bau.x, h.z - D.bau.z - 2.5) < 3, 'a casinha leva para a porta do salão da base');
+  // a cidade (André 2026-12-19: "o recall da cidade tem que ser dentro da casa do governador"): entra na Casa do Governador
+  const Bc = s10.baseDe(h), alvo = Bc.cidade ? (Bc.cidade.gov ? [Bc.x, Bc.z + 9] : [Bc.x + CIDADE.governador.chegada[0], Bc.z + CIDADE.governador.chegada[1]]) : [D.bau.x, D.bau.z + 2.5];
+  ok(Math.hypot(h.x - alvo[0], h.z - alvo[1]) < 3, 'a casinha leva para a base (na cidade, para dentro da Casa do Governador)');
   s10.basesCla = {}; s10.refazerBases();
 }
 
