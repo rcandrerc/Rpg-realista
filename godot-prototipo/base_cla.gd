@@ -47,6 +47,7 @@ func do_servidor(ev: Dictionary) -> void:
 		if antes.has(k) and antes[k] == B:
 			iguais[k] = true
 	var chao := _chao_das_bases() # antes de tudo: as peças e as estacas ficam no chão novo
+	_estradas_do_raio()
 	_por_solidos(iguais)
 	_por_vilas(iguais)
 	_por_enfeites(chao) # só as bases que mudaram e as que ficam onde a altura do chão mudou (as estacas e os nomes ficam no chão)
@@ -65,23 +66,30 @@ func do_servidor(ev: Dictionary) -> void:
 # 2 pedrinha. Cada base ganha uma malha por tipo, com o shader das calçadas das cidades (vilas_mundo.gd _mat_calcada):
 # UV2.x = metros até a beirada do pintado (a terra some macia na grama; a pedrinha tem meio-fio de terra).
 var _chaos := {} # chave da base -> {"a": assinatura, "no": Node3D}
-var chao_local := {} # chave da base -> {"i,j": t} pintado agora pelo dedo (construcao.gd), antes do servidor responder
+# chave da base -> {"i,j": t} pintado agora pelo dedo (construcao.gd), antes do servidor responder; o pincel usa "pX,Z"
+var chao_local := {}
+
+# o chão pintado e o pincel (cid.pin = [x, z, t, ...] de metro em metro, t 1 terra / 2 pedrinha / 3 grama) de uma base
+static func _listas_chao(B: Dictionary) -> Array:
+	var Ci = B.get("cid")
+	if not (Ci is Dictionary):
+		return [[], []]
+	return [Ci.get("chao", []) if Ci.get("chao") is Array else [], Ci.get("pin", []) if Ci.get("pin") is Array else []]
 
 func _por_chaos() -> void:
 	var vivas := {}
 	for B in bases:
 		var k := str(B.k)
-		var Ci = B.get("cid")
-		var lista: Array = Ci.get("chao", []) if Ci is Dictionary and Ci.get("chao") is Array else []
-		if lista.is_empty() and not chao_local.has(k):
+		var ls := _listas_chao(B)
+		if ls[0].is_empty() and ls[1].is_empty() and not chao_local.has(k):
 			continue
 		vivas[k] = true
-		var a := "%s|%s|%s|%s" % [B.x, B.z, str(lista), str(chao_local.get(k, {}))]
+		var a := "%s|%s|%s|%s|%s" % [B.x, B.z, str(ls[0]), str(ls[1]), str(chao_local.get(k, {}))]
 		if _chaos.has(k) and _chaos[k].a == a:
 			continue
 		if _chaos.has(k):
 			_chaos[k].no.queue_free()
-		_chaos[k] = {"a": a, "no": _malha_chao(B, lista, chao_local.get(k, {}))}
+		_chaos[k] = {"a": a, "no": _malha_chao(B, ls[0], ls[1], chao_local.get(k, {}))}
 	for k in _chaos.keys():
 		if not vivas.has(k):
 			_chaos[k].no.queue_free()
@@ -91,86 +99,167 @@ func _por_chaos() -> void:
 func refazer_chao(k: String) -> void:
 	for B in bases:
 		if str(B.k) == k:
-			var Ci = B.get("cid")
-			var lista: Array = Ci.get("chao", []) if Ci is Dictionary and Ci.get("chao") is Array else []
+			var ls := _listas_chao(B)
 			if _chaos.has(k):
 				_chaos[k].no.queue_free()
-			_chaos[k] = {"a": "", "no": _malha_chao(B, lista, chao_local.get(k, {}))}
+			_chaos[k] = {"a": "", "no": _malha_chao(B, ls[0], ls[1], chao_local.get(k, {}))}
 			return
 
-func _malha_chao(B: Dictionary, lista: Array, local: Dictionary) -> Node3D:
+# André 2026-12-19 ("a divisória tá ficando muito exata... gosto do jeito das ruas originais, que tem meio que um
+# degradê"): cada tipo vira um campo de distância com sinal (positivo dentro, negativo fora) juntando os quadrados de 2 m
+# e as manchas redondas do pincel; a malha cobre também a faixa de fora (ALEM m), e o shader (UV2.x = distância + ALEM)
+# faz a terra sumir aos poucos na grama. Grade de meio metro: a curva do pincel fica redonda.
+const CHAO_ALEM := 1.0 # metros de degradê para fora do pintado (UV2.x = distância + isto)
+const CHAO_MALHA := 1.4 # até onde a malha vai para fora (o degradê é torto: o ruído do shader entra e sai ~0,4 m)
+const CHAO_PASSO := 0.5
+var _mats_chao := {}
+func _mat_chao(t: int) -> ShaderMaterial:
+	if _mats_chao.has(t):
+		return _mats_chao[t]
+	var mt: ShaderMaterial
+	if t == 3:
+		mt = ShaderMaterial.new()
+		mt.shader = load("res://grama_chao.gdshader")
+		mt.set_shader_parameter("grama_tex", load("res://modelos/forrest_ground_01.jpg"))
+		mt.render_priority = -1 # a grama por cima da terra e da pedrinha
+	else:
+		mt = (m.vilas_mundo._mat_calcada(t == 1) as ShaderMaterial).duplicate()
+		mt.render_priority = -2 # o chão antes de tudo que é transparente (o nome do personagem fica por cima)
+		mt.set_shader_parameter("faixa_terra", CHAO_ALEM / 0.7) # a terra fica inteira na beirada do pintado
+		mt.set_shader_parameter("meio_fio", CHAO_ALEM) # a pedrinha começa na beirada; a terra pisada some 1 m para fora
+	_mats_chao[t] = mt
+	return mt
+
+func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> Node3D:
 	var Dd: Dictionary = m.P.dados
-	var G := float(Dd.cidade.chao.grade) if Dd.get("cidade") is Dictionary and Dd.cidade.has("chao") else 2.0
-	var cel := {} # Vector2i -> t
+	var Cc: Dictionary = Dd.cidade.chao if Dd.get("cidade") is Dictionary and Dd.cidade.has("chao") else {}
+	var G := float(Cc.get("grade", 2.0))
+	var R := float(Cc.get("pincel", {}).get("r", 1.4))
+	var cel := {} # Vector2i (quadrado de 2 m) -> t
+	var pts := {} # Vector2i (metro) -> t
 	var i := 0
 	while i + 2 < lista.size():
 		cel[Vector2i(int(lista[i]), int(lista[i + 1]))] = int(lista[i + 2])
 		i += 3
+	i = 0
+	while i + 2 < pin.size():
+		pts[Vector2i(int(pin[i]), int(pin[i + 1]))] = int(pin[i + 2])
+		i += 3
 	for key in local:
-		var p: PackedStringArray = str(key).split(",")
+		var ks := str(key)
+		var pinc := ks.begins_with("p")
+		var p: PackedStringArray = ks.substr(1 if pinc else 0).split(",")
 		var c := Vector2i(int(p[0]), int(p[1]))
-		if int(local[key]) == 0:
+		var t := int(local[key])
+		if pinc:
+			pts[c] = t
+		elif t == 0:
 			cel.erase(c)
+			for q in pts.keys(): # o apagar leva o pincel do quadrado (como o servidor)
+				if roundi(q.x / G) == c.x and roundi(q.y / G) == c.y:
+					pts.erase(q)
 		else:
-			cel[c] = int(local[key])
+			cel[c] = t
 	var no := Node3D.new()
 	no.name = "ChaoCidade_" + str(B.k)
 	add_child(no)
 	var bx := float(B.x)
 	var bz := float(B.z)
-	for t in [1, 2]:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var tem := false
-		var alt := {} # Vector2i (meio metro) -> Vector3: cada ponto uma vez só
-		var ponto := func(x: float, z: float) -> Vector3:
-			var q := Vector2i(roundi(x * 2.0), roundi(z * 2.0))
-			if not alt.has(q):
-				var h: float = m.terreno.chao_relevo(x, z)
-				for d in [Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
-					h = maxf(h, m.terreno.chao_relevo(x + d.x, z + d.y))
-				alt[q] = Vector3(x, h + 0.06, z)
-			return alt[q]
-		# metros do ponto até o quadrado mais perto que não é deste tipo (até 3 m)
-		var beira := func(x: float, z: float) -> float:
-			var ci := floori((x - bx) / G + 0.5)
-			var cj := floori((z - bz) / G + 0.5)
-			var melhor := 3.0
-			for di in range(-2, 3):
-				for dj in range(-2, 3):
-					var c := Vector2i(ci + di, cj + dj)
-					if int(cel.get(c, 0)) == t:
-						continue
-					var x0: float = bx + (c.x - 0.5) * G
-					var z0: float = bz + (c.y - 0.5) * G
-					var dx := maxf(maxf(x0 - x, 0.0), x - (x0 + G))
-					var dz := maxf(maxf(z0 - z, 0.0), z - (z0 + G))
-					melhor = minf(melhor, sqrt(dx * dx + dz * dz))
-			return melhor
-		var vert := func(x: float, z: float) -> void:
-			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(x * 0.5, z * 0.5))
-			st.set_uv2(Vector2(beira.call(x, z) + 0.5, 0.0)) # +0,5: a beirada do quadrado já é chão firme (a estradinha de 2 m não fica fina)
-			st.add_vertex(ponto.call(x, z))
-		for c in cel:
-			if int(cel[c]) != t:
-				continue
-			tem = true
-			var x0: float = bx + (c.x - 0.5) * G
-			var z0: float = bz + (c.y - 0.5) * G
-			var n := 2 # cada quadrado em 2 x 2 pedaços de 1 m (o relevo acompanha)
-			var pd := G / n
-			for a in n:
-				for b in n:
-					var xa: float = x0 + a * pd
-					var za: float = z0 + b * pd
-					vert.call(xa, za); vert.call(xa + pd, za); vert.call(xa + pd, za + pd)
-					vert.call(xa, za); vert.call(xa + pd, za + pd); vert.call(xa, za + pd)
-		if not tem:
+	var alt := {} # Vector2i (meio metro) -> altura: cada ponto uma vez só
+	for t in [1, 2, 3]:
+		var minhas_c: Array = cel.keys().filter(func(c): return int(cel[c]) == t)
+		var minhas_p: Array = pts.keys().filter(func(c): return int(pts[c]) == t)
+		if minhas_c.is_empty() and minhas_p.is_empty():
 			continue
+		# distância com sinal até a borda do pintado deste tipo (x, z: metros a partir do centro da base)
+		var campo := func(x: float, z: float) -> float:
+			var sd := -9.0
+			if not minhas_c.is_empty():
+				var ci := roundi(x / G)
+				var cj := roundi(z / G)
+				var dentro: bool = int(cel.get(Vector2i(ci, cj), 0)) == t
+				var melhor := 3.0
+				for di in range(-2, 3):
+					for dj in range(-2, 3):
+						var c := Vector2i(ci + di, cj + dj)
+						if (int(cel.get(c, 0)) == t) == dentro:
+							continue
+						var x0: float = (c.x - 0.5) * G
+						var z0: float = (c.y - 0.5) * G
+						var dx := maxf(maxf(x0 - x, 0.0), x - (x0 + G))
+						var dz := maxf(maxf(z0 - z, 0.0), z - (z0 + G))
+						melhor = minf(melhor, sqrt(dx * dx + dz * dz))
+				sd = melhor if dentro else -melhor
+			if not minhas_p.is_empty():
+				var px := roundi(x)
+				var pz := roundi(z)
+				var perto := 9.0
+				var n := ceili(R + CHAO_MALHA)
+				for di in range(-n, n + 1):
+					for dj in range(-n, n + 1):
+						var q := Vector2i(px + di, pz + dj)
+						if int(pts.get(q, 0)) == t:
+							perto = minf(perto, Vector2(q.x - x, q.y - z).length())
+				sd = maxf(sd, R - perto)
+			return sd
+		# os quadradinhos de meio metro que o pintado e a faixa de fora cobrem
+		var quads := {}
+		var marca := func(x0: float, z0: float, x1: float, z1: float) -> void:
+			for qi in range(floori(x0 / CHAO_PASSO), ceili(x1 / CHAO_PASSO)):
+				for qj in range(floori(z0 / CHAO_PASSO), ceili(z1 / CHAO_PASSO)):
+					quads[Vector2i(qi, qj)] = true
+		for c in minhas_c:
+			marca.call((c.x - 0.5) * G - CHAO_MALHA, (c.y - 0.5) * G - CHAO_MALHA, (c.x + 0.5) * G + CHAO_MALHA, (c.y + 0.5) * G + CHAO_MALHA)
+		for q in minhas_p:
+			marca.call(q.x - R - CHAO_MALHA, q.y - R - CHAO_MALHA, q.x + R + CHAO_MALHA, q.y + R + CHAO_MALHA)
+		var vs := PackedVector3Array()
+		var uv2 := PackedVector2Array()
+		var idx := PackedInt32Array()
+		var vi := {} # Vector2i (canto) -> índice
+		var sdv := {} # Vector2i (canto) -> distância
+		var dy: float = 0.06 + 0.01 * t # um tipo um tiquinho acima do outro (sem piscar onde se cruzam)
+		for q in quads:
+			var cs := [q, q + Vector2i(1, 0), q + Vector2i(1, 1), q + Vector2i(0, 1)]
+			var algum := false
+			for c in cs:
+				if not sdv.has(c):
+					sdv[c] = campo.call(c.x * CHAO_PASSO, c.y * CHAO_PASSO)
+				if float(sdv[c]) > -CHAO_MALHA:
+					algum = true
+			if not algum:
+				continue
+			for c in cs:
+				if not vi.has(c):
+					var x: float = bx + c.x * CHAO_PASSO
+					var z: float = bz + c.y * CHAO_PASSO
+					if not alt.has(c):
+						var h: float = m.terreno.chao_relevo(x, z)
+						for d in [Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
+							h = maxf(h, m.terreno.chao_relevo(x + d.x, z + d.y))
+						alt[c] = h
+					vi[c] = vs.size()
+					vs.append(Vector3(x, float(alt[c]) + dy, z))
+					uv2.append(Vector2(float(sdv[c]) + CHAO_ALEM, 0.0))
+			idx.append_array([vi[cs[0]], vi[cs[1]], vi[cs[2]], vi[cs[0]], vi[cs[2]], vi[cs[3]]])
+		if idx.is_empty():
+			continue
+		var ns := PackedVector3Array()
+		ns.resize(vs.size())
+		ns.fill(Vector3.UP)
+		var uvs := PackedVector2Array()
+		uvs.resize(vs.size())
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = vs
+		arr[Mesh.ARRAY_NORMAL] = ns
+		arr[Mesh.ARRAY_TEX_UV] = uvs
+		arr[Mesh.ARRAY_TEX_UV2] = uv2
+		arr[Mesh.ARRAY_INDEX] = idx
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
-		mi.material_override = m.vilas_mundo._mat_calcada(t == 1) if m.vilas_mundo else null
+		mi.mesh = mesh
+		mi.material_override = _mat_chao(t) if m.vilas_mundo or t == 3 else null
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 260.0
 		no.add_child(mi)
@@ -1610,6 +1699,51 @@ func na_estrada(x: float, z: float, sorte := 0.5) -> bool:
 		return false
 	return _na_estrada.has(Vector2i(floori(x / 2.0), floori(z / 2.0))) and sorte < 0.92
 
+# André 2026-12-19 ("ou a gente remove essa rua... e deixa só as minhas"): dentro da cidade quem faz a rua é o dono (aba
+# Ruas); a estrada de quando o clã nasceu só aparece do limite da cidade para fora. O chão dela (terrapleno) fica igual ao
+# do servidor: só o desenho e o mato mudam.
+var _raio_estrada := {} # chave -> raio da cidade com que a estrada foi desenhada
+func _raio_de(k: String) -> float:
+	for B in bases:
+		if str(B.k) == k:
+			var ci = B.get("cid")
+			if ci is Dictionary and ci.has("raio"):
+				return float(ci.raio)
+			return 0.0
+	return 0.0
+
+func _trecho_fora_da_cidade(k: String, pts: Array) -> Array:
+	var R := _raio_de(k)
+	if R <= 0.0 or pts.size() < 2:
+		return pts
+	var c := Vector2.ZERO
+	for B in bases:
+		if str(B.k) == k:
+			c = Vector2(float(B.x), float(B.z))
+			break
+	var fora: Array = []
+	for i in pts.size():
+		var p: Vector3 = pts[i]
+		var d := Vector2(p.x, p.z).distance_to(c)
+		if d < R:
+			continue
+		if fora.is_empty() and i > 0: # começa bem no limite da cidade
+			var a: Vector3 = pts[i - 1]
+			var da := Vector2(a.x, a.z).distance_to(c)
+			if d > da:
+				fora.append(a.lerp(p, clampf((R - da) / (d - da), 0.0, 1.0)))
+		fora.append(p)
+	return fora
+
+# a cidade cresceu de Era (o raio mudou): a estrada recua até o limite novo
+func _estradas_do_raio() -> void:
+	var refazer := {}
+	for k in _ruas:
+		if absf(float(_raio_estrada.get(k, -1.0)) - _raio_de(k)) > 0.01:
+			refazer[k] = true
+	if not refazer.is_empty():
+		_desenhar_estradas(refazer)
+
 # refazer: chave -> true (a estrada que mudou, que saiu ou que passa onde a altura do chão mudou); as outras ficam
 func _desenhar_estradas(refazer: Dictionary) -> void:
 	for k in _estradas.keys():
@@ -1622,10 +1756,13 @@ func _desenhar_estradas(refazer: Dictionary) -> void:
 		_mat_estrada = ShaderMaterial.new()
 		_mat_estrada.shader = load("res://estrada_base.gdshader")
 		_mat_estrada.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
-		_mat_estrada.render_priority = 1
+		# André 2026-12-19: a estrada desenhava por cima do nome do personagem (era transparente com prioridade 1);
+		# agora vai antes de tudo que é transparente
+		_mat_estrada.render_priority = -3
 	var T = m.terreno
 	for kr in refazer:
-		var pts: Array = _ruas.get(kr, [])
+		var pts: Array = _trecho_fora_da_cidade(kr, _ruas.get(kr, []))
+		_raio_estrada[kr] = _raio_de(kr)
 		if pts.size() < 2:
 			continue
 		var vs := PackedVector3Array()
@@ -1675,7 +1812,7 @@ func _desenhar_estradas(refazer: Dictionary) -> void:
 	# o mato não nasce na estrada (os pontos de todas, com a casa de 2 m em volta)
 	_na_estrada.clear()
 	for k in _ruas:
-		var pts: Array = _ruas[k]
+		var pts: Array = _trecho_fora_da_cidade(k, _ruas[k])
 		if pts.size() < 2:
 			continue
 		for p: Vector3 in pts:

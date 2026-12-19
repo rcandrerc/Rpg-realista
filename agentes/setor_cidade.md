@@ -3,7 +3,8 @@
 - Dados em `shared/dados.js` `CIDADE` (eras, predios, dentro, comercio, taverna, totem...); regras em `shared/cidade.js` (mixin `Cidade`); desenho e sólidos em `shared/base.js` (`montarCentroCidade`, `predios`, `entrar`). App: `construcao.gd` (abas Cidade/Ruas), `base_cla.gd`, `cidade_viva.gd` (moradores andando/trabalhando), `menu.gd` (painel Clã/Cidade), `totem.gd`.
 - Era = nível do clã (Acampamento, Aldeia, Vila, Cidade, Capital). Zona segura: no máximo Aldeia; para crescer a cidade muda para zona de risco.
 - População orgânica: só cresce com casa e comida; sem cuidar, perde gente. Prédios gastam (`desgaste`) e viram ruína.
-- Construção livre com fantasma verde/vermelho; obra sem material espera o líder entregar (mochila ou Baú do Clã).
+- Ruas (aba Ruas, 19/12): terra/pedra reta (quadrados de 2 m, `CIDADE.chao`), terra/pedra/grama a pincel (pontos de 1 m, `C.pin`, t 3/4/5 na acao), borda em degradê (`base_cla.gd _malha_chao`, campo de distância). A estrada de quando o clã nasceu só aparece do limite da cidade para fora.
+- Construção livre com fantasma verde/vermelho e seta amarela na frente; limite da cidade = faixa + cortina verde; obra sem material espera o líder entregar (mochila ou Baú do Clã).
 - Prédios de entrar (`CIDADE.dentro` + `ferramentas/vilas/predios_partes.py`, rodar a partir do glb original). Trabalhador dentro das oficinas, taverneiro, Intendente, bancos para sentar.
 - Comércio: Carga da cidade vendida na Casa do Governador de OUTRA cidade da mesma raça. Especialização por Era.
 - Totem da cidade (19/12): só na Capital, um por cidade, muito caro; teleporte para a mesma raça, taxa vai para o cofre do dono. Bots ainda não usam (cérebro travado).

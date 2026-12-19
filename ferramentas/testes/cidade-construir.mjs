@@ -100,6 +100,16 @@ ok(s.cidadeDesenho(B).chao.join() === Cd.chao.flat().join(), 'o chão vai no des
 ok(!s.pintarChaoCidade(B, { t: 9, c: [[1, 1]] }, av) && !s.pintarChaoCidade(B, { t: 1, c: 'x' }, av), 'pedido torto não pinta');
 s.pintarChaoCidade(B, { t: 0, c: [[3, 0], [4, 0]] }, av);
 ok(!Cd.chao, 'apagou tudo: some do banco');
+// o pincel (André 2026-12-19): t 3 terra, 4 pedrinha, 5 grama, de metro em metro; o apagar leva os pontos da casa de 2 m
+ok(s.pintarChaoCidade(B, { t: 3, c: [[7, 1], [8, 1], [9, 2], [dentro * G + 9, 0]] }, av) && Cd.pin.length === 3 && Cd.pin[0][2] === 1, 'pincel de terra (o de fora não)');
+ok(s.pintarChaoCidade(B, { t: 5, c: [[8, 1]] }, av) && Cd.pin.find((o) => o[0] === 8)[2] === 3, 'pincel de grama por cima');
+ok(s.pintarChaoCidade(B, { t: 4, c: [[20, 20]] }, av) && Cd.pin.find((o) => o[0] === 20)[2] === 2, 'pincel de pedrinha');
+ok(s.cidadeDesenho(B).pin.join() === Cd.pin.flat().join(), 'o pincel vai no desenho da cidade');
+{ const s2 = new Simulacao(MAPA_CLAREIRA); s2.carregarBases(JSON.parse(JSON.stringify(s.basesCla))); ok(s2.basesCla[B.k].cidade.pin?.length === 4, 'o pincel volta do banco'); }
+ok(s.pintarChaoCidade(B, { t: 0, c: [[4, 1]] }, av) && Cd.pin.length === 2 && !Cd.pin.some((o) => o[0] === 7 || o[0] === 8), 'o apagar leva o pincel da casa de 2 m');
+ok(!s.pintarChaoCidade(B, { t: 6, c: [[1, 1]] }, av), 'tipo que não existe não pinta');
+s.pintarChaoCidade(B, { t: 0, c: [[5, 1], [10, 10]] }, av);
+ok(!Cd.pin, 'apagou o pincel todo: some do banco');
 // banco: vai e volta
 Cd.pr.push({ t: 'poco', lx: lugar[0], lz: lugar[1], r: 2, obra: 1.5 });
 { const s2 = new Simulacao(MAPA_CLAREIRA); s2.carregarBases(JSON.parse(JSON.stringify(s.basesCla))); const p = s2.basesCla[B.k].cidade.pr[0]; ok(p && p.t === 'poco' && p.r === 2 && p.obra === 1.5, 'os prédios voltam do banco'); }
