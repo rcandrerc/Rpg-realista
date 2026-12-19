@@ -459,7 +459,9 @@ export const Base = {
     const C = this.chaoBases ||= {}, lista = Object.values(this.basesCla);
     for (const k of Object.keys(C)) if (!this.basesCla[k]) delete C[k];
     for (const B of lista) {
-      const m = meioDoPlato(raioCidade(B)); // o platô cobre a terra da cidade (cresce com a Era)
+      // o platô cobre a terra da cidade do jogador (cresce com a Era). A cidade do clã bot fica no platô de sempre: o líder bot
+      // só constrói onde o chão deixa, e o chão do mundo em volta dela (estradas, rotas de pack) não muda
+      const m = B.k[0] === 'n' ? TERRAPLENO.meio : meioDoPlato(raioCidade(B));
       const c = C[B.k]; if (c && c.x === B.x && c.z === B.z && c.m === m) continue;
       const n = nivelDaBase(B, proibido().circ, m);
       C[B.k] = { k: B.k, x: B.x, z: B.z, m, y: n ? n.y : null, wmax: n ? n.wmax : 0, estrada: null };
