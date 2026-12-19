@@ -1020,7 +1020,8 @@ func _desenhar_fios() -> void:
 # André 2026-12-18: na aba Lore o boneco vem mais perto (para ver as roupas) e os medalhões de armadura somem da janela
 var _lore_perto := false
 const CAM_LONGE := Vector3(0, 1.05, 4.6)
-const CAM_PERTO := Vector3(0, 1.1, 3.0)
+# André 2026-12-19: perto, mas com o pé inteiro na tela (antes cortava abaixo da canela)
+const CAM_PERTO := Vector3(0, 0.98, 3.45)
 func _modo_lore(ligado: bool) -> void:
 	if ligado == _lore_perto or cam_palco == null:
 		return
@@ -1030,7 +1031,7 @@ func _modo_lore(ligado: bool) -> void:
 	fios.visible = not ligado
 	var de: Vector3 = cam_palco.position
 	var para: Vector3 = CAM_PERTO if ligado else CAM_LONGE
-	var olha := Vector3(0, 0.95 if ligado else 0.88, 0)
+	var olha := Vector3(0, 0.86 if ligado else 0.88, 0)
 	var tw := create_tween()
 	tw.tween_method(func(t: float): cam_palco.look_at_from_position(de.lerp(para, t), olha), 0.0, 1.0, 0.25)
 
