@@ -693,7 +693,7 @@ func minha_mesa() -> Dictionary:
 		return {}
 	if B.get("mesa") is Dictionary:
 		var M: Dictionary = B.mesa
-		return {"x": float(M.x), "z": float(M.z), "ry": float(M.get("ry", 0.0)), "y": _chao(float(M.x), float(M.z))}
+		return {"x": float(M.x), "z": float(M.z), "ry": float(M.get("ry", 0.0)), "y": float(M.y) if M.has("tav") else _chao(float(M.x), float(M.z))}
 	return {}
 
 func dist_bau() -> float:
@@ -750,6 +750,8 @@ func _por_vilas(iguais := {}) -> void:
 		for p in B.get("pecas", []):
 			if str(p.m) in ["pedra_6x6", "sobrado_6x6", "aurora_pousada", "aurora_paco", "aurora_torre", "forja", "aurora_portao"]:
 				casas.append(p)
+			elif str(p.m) == "mesa_cla": # a Mesa do Clã da Taverna: desenhada com o modelo dela (_enfeites_da_base, B.mesa)
+				continue
 			else:
 				enfeites.append(p)
 		# o hash das peças no id: vão, muro ou torre mudou, a base é montada de novo
@@ -868,7 +870,9 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 	# (construcao.gd desenha) e aqui não vem. A comida e o jantar ficam com o jantar.gd
 	if C != null and B.get("mesa") is Dictionary and C._modelos.has("mesa_cla") and not B.mesa.has("peca"):
 		var me: Node3D = C._copia("mesa_cla")
-		me.position = Vector3(float(B.mesa.x), _chao(float(B.mesa.x), float(B.mesa.z)), float(B.mesa.z))
+		# na Taverna (André 2026-12-19: "as reuniões do clã vão ser na taverna"): no assoalho dela (B.mesa.y, shared/base.js mesaBase)
+		var ym: float = float(B.mesa.y) if B.mesa.has("tav") else _chao(float(B.mesa.x), float(B.mesa.z))
+		me.position = Vector3(float(B.mesa.x), ym, float(B.mesa.z))
 		me.rotation.y = float(B.mesa.get("ry", 0.0))
 		raiz.add_child(me)
 	for q in B.get("pecas", []): # o chão da forja: sem grama em cima nem colada

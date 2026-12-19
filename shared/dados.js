@@ -1698,6 +1698,8 @@ export const ITENS = {
   // Um buff por vez (comer outro troca), morrer tira. Tabela aprovada pelo André em 2026-11-24; sem recarga nem limite por enquanto (André 2026-11-07)
   carne_assada: { nome: 'Carne assada', pilha: 20, comida: true, usar: { vida: 0.25 }, venda: 6, buff: { b: { dano: 0.05 }, dur: 600 }, desc: 'Recupera 25% da vida. Buff: +5% de dano por 10 min.' },
   sopa_legumes: { nome: 'Sopa de legumes', pilha: 20, comida: true, usar: { vida: 0.3 }, venda: 8, buff: { b: { defesa: 0.1 }, dur: 600 }, desc: 'Recupera 30% da vida. Buff: +10% de defesa por 10 min.' },
+  // a bebida do clã (André 2026-12-19: "uma bebida viking... hidromel, que dá pra fazer e eles bebem"): no fogão ou na taverna
+  hidromel: { nome: 'Hidromel', pilha: 20, comida: true, bebida: true, usar: { vida: 0.2 }, venda: 10, buff: { b: { dano: 0.05, xp: 0.05 }, dur: 900 }, desc: 'A bebida viking do clã, de milho e abóbora fermentados. Recupera 20% da vida. Buff: +5% de dano e de XP por 15 min. Vai para a mesa do jantar do clã na Taverna.' },
   pao_milho: { nome: 'Pão de milho', pilha: 20, comida: true, usar: { mana: 0.3 }, venda: 8, buff: { b: { regenMana: 0.2 }, dur: 600 }, desc: 'Recupera 30% da mana. Buff: +20% na volta da mana por 10 min.' },
   ensopado: { nome: 'Ensopado de carne', pilha: 20, comida: true, usar: { vida: 0.5 }, venda: 14, buff: { b: { dano: 0.08, defesa: 0.05 }, dur: 900 }, desc: 'Recupera 50% da vida. Buff: +8% de dano e +5% de defesa por 15 min.' },
   torta_abobora: { nome: 'Torta de abóbora', pilha: 20, comida: true, usar: { vida: 0.4, mana: 0.4 }, venda: 22, buff: { b: { critico: 0.03, dano: 0.05 }, dur: 1200 }, desc: 'Recupera 40% da vida e 40% da mana. Buff: +3% de crítico e +5% de dano por 20 min.' },
@@ -2317,6 +2319,7 @@ export const RECEITAS = {
   sopa_legumes: { prof: 'coz', faz: 'sopa_legumes', usa: { cenoura: 1, batata: 1, rabanete: 1 }, vigor: 3, nivel: 1 },
   pao_milho: { prof: 'coz', faz: 'pao_milho', usa: { milho: 2 }, vigor: 3, nivel: 2 }, // sem lenha (André 2026-11-21)
   ensopado: { prof: 'coz', faz: 'ensopado', usa: { carne: 2, batata: 1, tomate: 1 }, vigor: 4, nivel: 3 },
+  hidromel: { prof: 'coz', faz: 'hidromel', usa: { milho: 2, abobora: 1 }, vigor: 3, nivel: 2 },
   torta_abobora: { prof: 'coz', faz: 'torta_abobora', usa: { abobora: 1, milho: 1 }, vigor: 5, nivel: 5 },
   peixe_assado: { prof: 'coz', faz: 'peixe_assado', usa: { lambari: 2 }, vigor: 2, nivel: 1 }, // Quimera: 2 lambaris no forno
 };
@@ -2329,7 +2332,7 @@ for (const k of Object.keys(RECEITAS)) if (!ITENS[RECEITAS[k].faz]) delete RECEI
 // receitas[prato] = { faz, usa: 1 (cada um na panela vira um prato), dur, nivel, vigor, ing: ingredientes de um prato }
 export const FOGAO = {
   combustivel: { lenha: 12, carvao: 30 },
-  tempo: { carne_assada: 10, sopa_legumes: 15, pao_milho: 15, ensopado: 20, torta_abobora: 25, peixe_assado: 10 },
+  tempo: { carne_assada: 10, sopa_legumes: 15, pao_milho: 15, ensopado: 20, torta_abobora: 25, peixe_assado: 10, hidromel: 30 },
   receitas: {},
 };
 for (const [k, R] of Object.entries(RECEITAS)) if (R.prof === 'coz') FOGAO.receitas[R.faz] = { faz: R.faz, receita: k, usa: 1, dur: FOGAO.tempo[R.faz] || 15, nivel: R.nivel, vigor: R.vigor, ing: R.usa };
@@ -4926,7 +4929,9 @@ export const CIDADE = {
     // (ferramentas/vilas/pecas.mjs: térreo de pedra, andar de enxaimel com sacada, chaminé, tabuleta com a caneca)
     taverna: { nome: 'Taverna', m: 'cid_taverna', alegria: 8, vagas: 2, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90,
       // (André 2026-12-19: o balcão com as bebidas e o taverneiro atrás dele: o resto vem de INTERIORES.dentro_taverna, abaixo)
-      dentro: { moveis: [['mesa', -1.55, 1.3, Math.PI / 2], ['mesa', 1.55, 1.3, Math.PI / 2]], taverneiro: [0, -3.05], fora: [['lampiao', 1.9, 4.7, 0], ['barril', -2.5, 4.5, 0], ['barril', -2.0, 4.8, 0.7]] } },
+      // a Mesa do Clã mora aqui (André 2026-12-19: "tirar a mesa de jantar do clã... as reuniões do clã vão ser na taverna"):
+      // a mesa de 8 lugares no lugar das duas mesinhas; quem é de fora também senta nela (shared/cidade.js bancosCidade)
+      dentro: { moveis: [['mesa_cla', 0, 0.9, 0]], taverneiro: [0, -3.05], fora: [['lampiao', 1.9, 4.7, 0], ['barril', -2.5, 4.5, 0], ['barril', -2.0, 4.8, 0.7]] } },
     // a Ferraria e a Vendinha (André 2026-12-19: "um ferreiro e um vendedor de sementes... uma vendinha para eu colocar na
     // cidade... com um NPC do lado e a bigorna", porque as cidades NPC vão sumir): com gente, o NPC (npc [x, z] no espaço
     // do prédio, frente +z) faz o que o Tomás e a Rosa fazem, para qualquer um: funcao 'ferreiro' compra itens e conserta,
@@ -4963,7 +4968,9 @@ export const CIDADE = {
   // banco da cidade: m para sentar no mais perto; mais longe que solta levanta; os 4 lugares da mesa [x, z, giro] (o glb 'mesa' tem
   // os bancos dos dois lados, a 0,8 m do meio)
   sentar: { perto: 1.6, solta: 2.2, mesa: [[-0.65, 0.82, Math.PI], [0.65, 0.82, Math.PI], [-0.65, -0.82, 0], [0.65, -0.82, 0]] },
-  taverna: { perto: 3.5, paga: 2, reserva: 1.5, pratos: { peixe_assado: { peixe: 2 }, carne_assada: { carne: 2 }, pao_milho: { grao: 2 }, ensopado: { carne: 3, grao: 1 } } },
+  taverna: { perto: 3.5, paga: 2, reserva: 1.5, pratos: { peixe_assado: { peixe: 2 }, carne_assada: { carne: 2 }, pao_milho: { grao: 2 }, ensopado: { carne: 3, grao: 1 }, hidromel: { grao: 2 } } },
+  // o jantar do clã é na Taverna (André 2026-12-19): sem Mesa do Clã na frente da Casa do Governador
+  mesaNaTaverna: true,
   alegriaMax: 30,
   semTaxa: true,
   // a base antiga saiu (André 2026-12-18 09:34: "pode apagar tudo... só queria que mantivesse o baú do clã com as coisas

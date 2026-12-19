@@ -49,7 +49,7 @@ s.refazerBases();
 const D = s.basesDesenho[B.k];
 ok(D.pecas.some((p) => p.m === 'cid_governador' && Math.abs(p.x - B.x) < 0.01 && Math.abs(p.z - B.z) < 0.01), 'no centro: a Casa do Governador');
 ok(!D.pecas.some((p) => /^(salao_|aurora_torre|cerca|muro|arco_muro|aurora_portao|estandarte)/.test(p.m)), 'sem castelo, torre, cerca, muro e estandarte');
-ok(D.bau && D.mesa && D.forja, 'o Baú do Clã, a Mesa do Clã e a forja (Nv 4) ficam');
+ok(D.bau && !D.mesa && D.forja, 'o Baú do Clã e a forja (Nv 4) ficam; a Mesa do Clã foi para a Taverna (André 2026-12-19)');
 ok(!B.muro && !B.bauSolto && !B.salaoP && !B.vaos && !Object.keys(B.donos).length, 'muro, salão, vãos, baú solto e donos dos lotes saíram');
 ok(!s.lotes.has(L2.def.id), 'o lote do recruta saiu');
 ok(L1.bauCla[0]?.k === 'lenha' && L1.bauCla[0].n === 33, 'o Baú do Clã ficou com tudo dentro');
@@ -71,16 +71,11 @@ ok(!Object.keys(B.donos).length, 'recruta novo não ganha lote');
 ok(s.basesCla[B.k].cidBase === 1, 'a base guarda que já foi limpa');
 // o Baú do Clã e a Mesa do Clã ficam no lugar (não dá mais para recolher)
 ok(!s.recolherBauBase && s.basesDesenho[B.k].bau, 'o Baú do Clã não sai da frente da casa');
-// a Mesa do Clã sai do lado da casa e vai para onde o líder quiser na cidade (André 2026-12-18), e o jantar acha a mesa nova
+// a Mesa do Clã não fica mais do lado da casa (André 2026-12-19: "tirar a mesa de jantar do clã... as reuniões vão ser na
+// taverna"): sem Taverna pronta não tem jantar, e recolher diz onde a mesa está
 {
-  let av = ''; const D = s.basesDesenho[B.k]; a.x = D.mesa.x + 1; a.z = D.mesa.z;
-  s.recolherMesaBase(a, (t) => { av = t; });
-  ok(!s.basesDesenho[B.k].mesa && contar(a.prog.mochila, 'obra_mesa_cla') === 1, `a mesa foi para a mochila (${av})`);
-  ok(!s.mesaBase(B), 'sem mesa no lugar velho');
-  let pos = null;
-  for (let d = 16; d < 40 && !pos; d += 2) for (let k = 0; k < 16 && !pos; k++) {
-    const x = Math.round(B.x + Math.cos(k / 16 * 6.283) * d), z = Math.round(B.z + Math.sin(k / 16 * 6.283) * d);
-    a.x = x; a.z = z + 3; av = ''; s.construir('A', { k: 'mesa_cla', x, z, r: 0 }); if (s.mesaBase(B)) pos = [x, z];
-  }
-  ok(pos && Math.hypot(s.mesaBase(B).x - pos[0], s.mesaBase(B).z - pos[1]) < 1.5, `a mesa ficou no lugar novo da cidade (${pos})`);
+  let av = ''; s.recolherMesaBase(a, (t) => { av = t; });
+  ok(!s.mesaBase(B) && /Taverna/.test(av), `sem Taverna, sem mesa do jantar (${av})`);
+  av = ''; s.cla('A', { acao: 'jantar', sub: 'chamar', ids: [] }); const e = s.eventos.filter((o) => o.t === 'aviso' && o.para === 'A').pop();
+  ok(/Construa a Taverna/.test(e?.texto || ''), `o jantar pede a Taverna (${e?.texto})`);
 }
