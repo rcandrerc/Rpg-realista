@@ -484,6 +484,21 @@ export const Cidade = {
     }
     return null;
   },
+  // o NPC de ofício de um prédio da cidade (CIDADE.predios[].funcao/npc: a Ferraria e a Vendinha, André 2026-12-19) a até m
+  // metros de (x, z), pronto, inteiro e com gente: { B, C, p } ou null. Vale para qualquer um, de qualquer clã
+  oficioCidadePerto(x, z, funcao, m) {
+    for (const B of Object.values(this.basesCla || {})) {
+      const C = B.cidade; if (!C || Math.hypot(B.x - x, B.z - z) > 80) continue;
+      let Em = null;
+      for (const p of C.pr || []) {
+        const T = CIDADE.predios[p.t]; if (T?.funcao !== funcao || p.obra > 0 || ruina(p)) continue;
+        const [qx, qz] = naPeca({ x: B.x + p.lx, z: B.z + p.lz, ry: (p.r | 0) * Math.PI / 2 }, T.npc[0], T.npc[1]);
+        if (Math.hypot(qx - x, qz - z) > m) continue;
+        if (comGente(C, p.t, Em ||= empregosCidade(C))) return { B, C, p };
+      }
+    }
+    return null;
+  },
   // os bancos da cidade (praça e taverna prontas, cidade viva parte 4): [{ x, z, ry }] no mundo; quem senta olha para ry
   bancosCidade(B) {
     const l = [];
@@ -705,6 +720,7 @@ export const Cidade = {
     if (C.mor < S.moradores) falta.push(`${S.moradores - C.mor} moradores`);
     if (C.ale < S.alegria) falta.push(`alegria ${S.alegria}`);
     if (S.comidas && CIDADE.comidas.filter((k) => (C.arm[k] || 0) >= 1).length < S.comidas) falta.push(`${S.comidas} tipos de comida no celeiro`);
+    for (const t of S.predios || []) if (!comGente(C, t)) falta.push(`${CIDADE.predios[t].nome.toLowerCase()} pronta e com gente`); // Ferraria e Vendinha (André 2026-12-19)
     if (!falta.length) { const d = C.firme ? (agora - C.firme) / DIA : 0; if (d < S.dias) falta.push(`a cidade cheia e feliz por mais ${Math.ceil((S.dias - d) * 24)} h`); }
     return falta.length ? `Para a Era ${CIDADE.eras[era + 1].nome} falta: ${falta.join(', ')}` : null;
   },
@@ -938,6 +954,7 @@ export const Cidade = {
     // das casas (sem ela a cidade não tem madeira, comida ou pedra para crescer)
     if (Em.sem >= 2 && (['lenhador', 'pescador', 'pedreira'].some((q) => !conta(q)) || Em.sem > Em.trab * CIDADE.empregos.muito[0] || pouca())) t = oficinaVaga();
     else if (C.ped?.k === 'predio' && (CIDADE.predios[C.ped.t].era || 1) <= era && paga(C.ped.t)) t = C.ped.t; // o pedido do povo (se o armazém paga; senão segue a fila)
+    else if ((CIDADE.eras[era].subir?.predios || []).some((q) => !conta(q) && paga(q))) t = CIDADE.eras[era].subir.predios.find((q) => !conta(q) && paga(q)); // a Ferraria e a Vendinha que a próxima Era pede
     else if (Ef.abrigo < teto && C.mor >= Ef.abrigo - 1) t = era >= 2 ? 'casa_grande' : 'casa';
     else if (!conta('poco')) t = 'poco';
     else if (Object.values(C.arm).some((v) => v >= cap * 0.9) && conta('celeiro') < era) t = 'celeiro';

@@ -457,6 +457,8 @@ func _input(ev: InputEvent) -> void:
 		return
 	if not (ev is InputEventScreenTouch) or not ev.pressed or m.hud.editando:
 		return
+	if m.get("construcao") != null and m.construcao.botao_em(ev.position): # o toque é do botão da construção por cima do mapinha
+		return
 	if mini.visible and cobre(ev.position) and not m.hud.bloqueado:
 		abrir()
 		ignorar[ev.index] = true

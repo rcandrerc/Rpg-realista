@@ -5274,7 +5274,15 @@ func _sombras_planta() -> void:
 		var pts: Array = []
 		for o in plano_cid:
 			if str(o.acao) in ["cidadeTirar", "cidadeMover"] and int(o.get("i", -1)) < prs.size():
-				pts.append(Vector2(float(prs[int(o.i)][1]), float(prs[int(o.i)][2])))
+				var q: Array = prs[int(o.i)]
+				pts.append(Vector2(float(q[1]), float(q[2])))
+				# os bancos e os lampiões da praça também saem do lugar velho (André 2026-12-19: "a pracinha também... duplicando")
+				var Tq: Dictionary = D.cidade.predios.get(str(q[0]), {})
+				var bq := Basis(Vector3.UP, float(int(q[3]) & 3) * PI / 2.0)
+				var Dq: Dictionary = Tq.get("dentro", {}) if Tq.get("dentro") is Dictionary else {}
+				for e in Tq.get("bancos", []) + Tq.get("enfeites", []) + Dq.get("moveis", []) + Dq.get("fora", []):
+					var v: Vector3 = bq * Vector3(float(e[1]), 0.0, float(e[2]))
+					pts.append(Vector2(float(q[1]) + v.x, float(q[2]) + v.z))
 		for p in vm.esconder_planta(pts):
 			tapa[p] = true
 	for o in plano_cid:
@@ -5843,6 +5851,16 @@ func comprar() -> void:
 func cobre(p: Vector2) -> bool:
 	for pn in [painel, painel_acoes, painel_compra, painel_bau, painel_forno, painel_qtd, painel_fab]:
 		if pn != null and pn.visible and pn.get_global_rect().grow(6).has_point(p):
+			return true
+	return false
+
+# algum botão da construção (Pegar, Girar, Ver 3D, Salvar...) em p? O minimapa não abre por baixo dele (André 2026-12-19:
+# "mesmo o botão sobrepondo o mapa, quando eu aperto em pegar, tá abrindo o mapa")
+func botao_em(p: Vector2) -> bool:
+	if not ativo or tela == null:
+		return false
+	for b in tela.find_children("*", "BaseButton", true, false):
+		if b.is_visible_in_tree() and b.get_global_rect().has_point(p):
 			return true
 	return false
 

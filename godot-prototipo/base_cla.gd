@@ -507,6 +507,27 @@ func como_npcs() -> Array:
 			nt.nome = "%s, %s" % [Idioma.frase("Taverneiro"), str(B.get("n", ""))]
 			nt.no.position = tv.p
 			l.append(nt)
+		var oi := 0
+		for of in oficios_em(B): # o ferreiro da Ferraria e o vendedor da Vendinha (André 2026-12-19): os NPCs de sempre, na cidade
+			var ko := "%s#o%d" % [k, oi]
+			oi += 1
+			vivos[ko] = true
+			var R: Array = ROUPA_OFICIO.get(str(of.funcao), ROUPA_OFICIO.loja)
+			if not _npcs_cid.has(ko) or not is_instance_valid(_npcs_cid[ko].no) or str(_npcs_cid[ko].funcao) != str(of.funcao):
+				if _npcs_cid.has(ko) and is_instance_valid(_npcs_cid[ko].no):
+					_npcs_cid[ko].no.queue_free()
+				var no3 := Node3D.new()
+				no3.name = "Oficio_" + ko.validate_node_name()
+				add_child(no3)
+				_npcs_cid[ko] = {"id": "ofi_" + ko, "funcao": str(of.funcao), "cid": true, "falas": [OFICIO_FALA.get(str(of.funcao), "")], "no": no3, "folga": 0.0,
+					"acoes": ["vender", "consertar"] if str(of.funcao) == "ferreiro" else ["comprar", "vender"],
+					"modelo": str(R[0]), "aparencia": {"cabelo": R[1].tinta.cabelo, "roupa": R[1].tinta.roupa, "calca": R[1].tinta.calca, "altura": 1.0}, "info": R[1]}
+			var no_: Dictionary = _npcs_cid[ko]
+			no_.k = k
+			no_.nome = "%s, %s" % [Idioma.frase("Ferreiro" if str(of.funcao) == "ferreiro" else "Vendedor"), str(B.get("n", ""))]
+			no_.no.position = of.p
+			no_.no.rotation.y = float(of.ry)
+			l.append(no_)
 	for k in _npcs_cid.keys():
 		if not vivos.has(k):
 			if is_instance_valid(_npcs_cid[k].no):
@@ -544,6 +565,45 @@ func tavernas_em(B: Dictionary) -> Array:
 				l.append({"p": t * Vector3(float(q[0]), piso, float(q[1])), "ry": float(c.ry), "x": float(c.x), "z": float(c.z), "t": t})
 				break
 	return l
+
+# a Ferraria e a Vendinha prontas da cidade B (shared/dados.js CIDADE.predios[].funcao/npc, André 2026-12-19): [{p: onde fica o
+# NPC, ry: o giro do prédio (ele olha a frente), funcao: "ferreiro" ou "loja", t: Transform3D do prédio}]. Quem confere se tem
+# gente trabalhando é o servidor (shared/cidade.js oficioCidadePerto)
+const ROUPA_OFICIO := {
+	"ferreiro": ["cabelo_m", {"oficio": true, "veste": {"tunica": 0x3a3a40, "faixa": 0x6a4a2a}, "tinta": {"cabelo": 0x1e1a16, "roupa": 0x4a3a2c, "calca": 0x2a2622}}],
+	"loja": ["vivi", {"veste": {"tunica": 0x4f7a3a, "faixa": 0xe8d8a8}, "tinta": {"cabelo": 0x7a3a1e, "roupa": 0x4f7a3a, "calca": 0x3a2e22}}],
+}
+const OFICIO_FALA := {"ferreiro": "Conserto o que estiver gasto e compro o que você não quer mais.", "loja": "Dá uma olhada no que eu tenho. E se quiser vender algo, eu compro."}
+func roupa_oficio(f: String) -> Array:
+	return ROUPA_OFICIO.get(f, ROUPA_OFICIO.loja)
+func oficios_em(B: Dictionary) -> Array:
+	var l := []
+	var ci = B.get("cid")
+	if not (ci is Dictionary):
+		return l
+	var P: Dictionary = m.P.dados.get("cidade", {}).get("predios", {})
+	for pr in ci.get("pr", []):
+		if not (pr is Array) or pr.size() < 4 or (pr.size() > 4 and int(pr[4]) > 0) or (pr.size() > 5 and float(pr[5]) <= 0.0):
+			continue
+		var T: Dictionary = P.get(str(pr[0]), {})
+		if str(T.get("funcao", "")) == "" or not (T.get("npc") is Array):
+			continue
+		for c in B.get("pecas", []):
+			if str(c.m).trim_suffix("_velho") == str(T.m) and absf(float(c.x) - float(pr[1])) < 0.05 and absf(float(c.z) - float(pr[2])) < 0.05:
+				var t := Transform3D(Basis(Vector3.UP, float(c.ry)), Vector3(float(c.x), float(c.y), float(c.z)))
+				l.append({"p": t * Vector3(float(T.npc[0]), 0.05, float(T.npc[1])), "ry": float(c.ry), "funcao": str(T.funcao), "t": t})
+				break
+	return l
+
+# perto (até d m, no chão) do NPC de ofício funcao de alguma cidade? (main.gd perto_da_loja / perto_de_quem_conserta)
+func oficio_perto(funcao: String, h: Vector3, d: float) -> bool:
+	for B in bases:
+		if not (B.get("cid") is Dictionary) or absf(float(B.x) - h.x) > 80.0 or absf(float(B.z) - h.z) > 80.0:
+			continue
+		for of in oficios_em(B):
+			if of.funcao == funcao and Vector2(of.p.x - h.x, of.p.z - h.z).length() < d:
+				return true
+	return false
 
 const CID_ICONE := {"comida": "it_pao_milho", "madeira": "it_lenha", "pedra": "it_pedra", "metal": "it_barra_ferro", "tecido": "it_tecido"}
 # a janela da cidade: [fala, [[texto, ícone, Callable, aceso]]]

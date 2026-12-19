@@ -7426,6 +7426,45 @@
     "w": 7.5,
     "d": 10.5
    },
+   "ferraria": {
+    "nome": "Ferraria",
+    "m": "cid_ferraria",
+    "vagas": 1,
+    "funcao": "ferreiro",
+    "npc": [
+     1.2,
+     0.2
+    ],
+    "custo": {
+     "madeira": 30,
+     "pedra": 40,
+     "metal": 5
+    },
+    "obraH": 6,
+    "era": 2,
+    "dias": 120,
+    "w": 6.8,
+    "d": 5.8
+   },
+   "venda": {
+    "nome": "Vendinha",
+    "m": "cid_venda",
+    "vagas": 1,
+    "funcao": "loja",
+    "npc": [
+     0,
+     0.15
+    ],
+    "custo": {
+     "madeira": 35,
+     "pedra": 15
+    },
+    "obraH": 4,
+    "era": 2,
+    "dias": 90,
+    "w": 5.4,
+    "d": 3.8
+   },
    "capela": {
     "nome": "Capela",
     "m": "aurora_templo",
@@ -8071,6 +8110,10 @@
   },
   "governador": {
    "m": "cid_governador",
+   "chegada": [
+    0,
+    2.2
+   ],
    "bau": [
     0,
     8.2

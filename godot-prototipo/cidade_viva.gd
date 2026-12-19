@@ -68,6 +68,7 @@ func _process(dt: float) -> void:
 		_olha_casa = 0.3
 		_morador_da_casa()
 		_por_taverneiro()
+		_por_oficios()
 		_botao_sentar()
 		_escolher_oficinas()
 	for o in _oficiais.values():
@@ -727,6 +728,44 @@ func _por_taverneiro() -> void:
 	if not taverneiro.no.visible:
 		taverneiro.no.visible = true
 	taverneiro.no.process_mode = Node.PROCESS_MODE_INHERIT
+
+# o ferreiro da Ferraria e o vendedor da Vendinha (André 2026-12-19): um corpo de cada, no prédio pronto mais perto do herói,
+# no lugar do NPC (base_cla.oficios_em; quem fala com ele é o ponto de conversa do base_cla.como_npcs, no mesmo lugar)
+var oficios_vivos := {} # funcao -> {no, an, esq, kt}
+func _por_oficios() -> void:
+	var achou := {}
+	if _k != "" and m.base_cla is Object and m.base_cla.has_method("oficios_em"):
+		var md := {}
+		for of in m.base_cla.oficios_em(_B):
+			var d := Vector2(float(of.p.x) - m.heroi.position.x, float(of.p.z) - m.heroi.position.z).length()
+			if d < TAVERNA_PERTO and d < float(md.get(of.funcao, INF)):
+				md[of.funcao] = d
+				achou[of.funcao] = of
+	for f in ["ferreiro", "loja"]:
+		var o: Dictionary = oficios_vivos.get(f, {})
+		if not achou.has(f):
+			if not o.is_empty() and is_instance_valid(o.no) and o.no.visible:
+				o.no.visible = false
+				o.no.process_mode = Node.PROCESS_MODE_DISABLED
+			continue
+		if o.is_empty() or not is_instance_valid(o.no):
+			var R: Array = m.base_cla.roupa_oficio(f)
+			var no: Node3D = m.modelo(str(R[0]))
+			var info: Dictionary = R[1]
+			Aparencia.aplicar(no, {"cabelo": info.tinta.cabelo, "roupa": info.tinta.roupa, "calca": info.tinta.calca, "altura": 1.0})
+			VisualNpc.vestir(no, "", info)
+			o = {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no)}
+			oficios_vivos[f] = o
+		var of: Dictionary = achou[f]
+		var kt := "%d,%d" % [int(round(float(of.p.x) * 10.0)), int(round(float(of.p.z) * 10.0))]
+		if str(o.get("kt", "")) != kt:
+			o.kt = kt
+			o.no.position = of.p # no chão do prédio (a Vendinha é um sólido fechado: o chão pelo terreno cairia no telhado)
+			o.no.rotation.y = float(of.ry)
+			_anim(o, "parada")
+		if not o.no.visible:
+			o.no.visible = true
+		o.no.process_mode = Node.PROCESS_MODE_INHERIT
 
 # o taverneiro trabalha (André 2026-12-19: "a taverna tem um cara em pé"): vai e volta atrás do balcão entre o meio dele, a
 # torneira dos barris e as prateleiras de garrafas, parando uns segundos em cada (virado para o que está mexendo). Com o
