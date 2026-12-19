@@ -743,12 +743,12 @@ func _destinos_totem(n: Dictionary) -> void:
 			continue
 		var tt: Dictionary = t
 		var ok: bool = m.totem.descoberto(str(t.id))
-		var b := _opcao("%s · %d" % [t.nome, m.totem.taxa(t)] if ok else "%s (visite a pé)" % t.nome, "salto_arcano" if ok else "cadeado",
+		var b := _opcao("%s · %d" % [t.nome, m.totem.taxa(t, de)] if ok else "%s (visite a pé)" % t.nome, "salto_arcano" if ok else "cadeado",
 func(): _ir_totem(de, tt))
 		b.tooltip_text = Idioma.frase(str(t.get("faixa", "")))
 		if not ok:
 			b.modulate = Color(1, 1, 1, 0.55)
-		elif m.totem.taxa(t) > ouro:
+		elif m.totem.taxa(t, de) > ouro:
 			b.modulate = Color(1, 0.75, 0.7)
 		opcoes.add_child(b)
 	opcoes.add_child(_opcao("Até logo", "sair", fechar))
