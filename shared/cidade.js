@@ -51,11 +51,20 @@ export function lerCidade(c) {
     if (!Number.isFinite(i) || !Number.isFinite(j) || Math.abs(i) > 40 || Math.abs(j) > 40 || !(t >= 1 && t < CIDADE.chao.tipos.length) || visto.has(i + ',' + j)) continue;
     visto.add(i + ',' + j); chao.push([i, j, t]);
   }
+  // o pincel (André 2026-12-19): [x, z, t] de metro em metro em volta do centro, t 1 terra / 2 pedrinha / 3 grama
+  const pin = [], vistoP = new Set(), P = CIDADE.chao.pincel;
+  for (const o of Array.isArray(c.pin) ? c.pin : []) {
+    if (pin.length >= P.max) break;
+    if (!Array.isArray(o)) continue;
+    const i = Math.round(+o[0]), j = Math.round(+o[1]), t = o[2] | 0;
+    if (!Number.isFinite(i) || !Number.isFinite(j) || Math.abs(i) > 80 || Math.abs(j) > 80 || !(t >= 1 && t < P.tipos.length) || vistoP.has(i + ',' + j)) continue;
+    vistoP.add(i + ',' + j); pin.push([i, j, t]);
+  }
   const mor = num(c.mor, 0, 1000, CIDADE.inicio) | 0;
   // abrigo0: quanta gente a Casa do Governador abriga sem casa nenhuma (no máximo CIDADE.inicio). André 2026-12-18 ("tô com
   // 120/120 habitantes sem casa nenhuma... é para ser uma cidade orgânica"): a cidade migrada abrigava todo o povo que
   // tinha; agora o povo vem das casas, e quem não tem teto vai embora aos poucos (horaCidade)
-  return { mor, abrigo0: Math.min(CIDADE.inicio, num(c.abrigo0, 0, 1000, mor) | 0), pr, ...(chao.length ? { chao } : {}), ale: r2(num(c.ale, 0, 100, CIDADE.alegria.base)), arm, esp, t: num(c.t, 0, 9e15, Date.now()), on: num(c.on, 0, 9e15, Date.now()),
+  return { mor, abrigo0: Math.min(CIDADE.inicio, num(c.abrigo0, 0, 1000, mor) | 0), pr, ...(chao.length ? { chao } : {}), ...(pin.length ? { pin } : {}), ale: r2(num(c.ale, 0, 100, CIDADE.alegria.base)), arm, esp, t: num(c.t, 0, 9e15, Date.now()), on: num(c.on, 0, 9e15, Date.now()),
     ...(pedidoValido(c.ped) ? { ped: { k: c.ped.k, t: c.ped.t, n: num(c.ped.n, 0, 1e5) | 0, ate: num(c.ped.ate, 0, 9e15) } } : {}), agrado: num(c.agrado, 0, 9e15), pedProx: num(c.pedProx, 0, 9e15),
     ...(c.gov && typeof c.gov === 'object' ? { gov: { m: Object.fromEntries(Object.keys(CIDADE.obraGov.custo).map((k) => [k, num(c.gov.m?.[k], 0, CIDADE.obraGov.custo[k]) | 0])), fim: num(c.gov.fim, 0, 9e15), c: num(c.gov.c, 0, 9e15, Date.now()) } } : {}),
     cresce: r2(num(c.cresce, 0, 10)), fome: r2(num(c.fome, 0, 1e4)), foge: r2(num(c.foge, 0, 1e4)), firme: num(c.firme, 0, 9e15), troca: num(c.troca, 0, 9e15) };
@@ -790,25 +799,35 @@ export const Cidade = {
     for (let i = Math.floor((lx - rc) / g); i <= Math.ceil((lx + rc) / g); i++) for (let k = Math.floor((lz - rc) / g); k <= Math.ceil((lz + rc) / g); k++) if (Math.hypot(i * g - lx, k * g - lz) <= rc) c.push([i, k]);
     return this.pintarChaoCidade(B, { t: 2, c });
   },
+  // t 3/4/5 (André 2026-12-19, "rua curva, rua em diagonal... como se fosse um pincel"): o pincel de terra, de pedrinha e de
+  // grama, de metro em metro (C.pin [x, z, t-2]); o app desenha cada ponto como uma mancha redonda com a borda em degradê.
+  // t 0 apaga os quadrados de 2 m e os pontos do pincel que caem neles
   pintarChaoCidade(B, m, aviso = () => {}) {
-    const C = this.cidadeDe(B), G = CIDADE.chao; if (!C || !Array.isArray(m?.c)) return false;
-    const t = m.t | 0; if (t < 0 || t >= G.tipos.length) return false;
-    const raio = raioCidade(B), mapa = new Map((C.chao || []).map((o) => [o[0] + ',' + o[1], o]));
+    const C = this.cidadeDe(B), G = CIDADE.chao, P = G.pincel; if (!C || !Array.isArray(m?.c)) return false;
+    const t = m.t | 0; if (t < 0 || t >= G.tipos.length + P.tipos.length - 1) return false;
+    const pinc = t >= G.tipos.length, tp = pinc ? t - G.tipos.length + 1 : t;
+    const raio = raioCidade(B), mapa = new Map((C.chao || []).map((o) => [o[0] + ',' + o[1], o])), mapaP = new Map((C.pin || []).map((o) => [o[0] + ',' + o[1], o]));
+    const porCasa = new Map(); // casa de 2 m -> pontos do pincel nela (para o apagar)
+    if (!t) for (const o of mapaP.values()) { const k = Math.round(o[0] / G.grade) + ',' + Math.round(o[1] / G.grade); (porCasa.get(k) || porCasa.set(k, []).get(k)).push(o[0] + ',' + o[1]); }
     let fora = 0, mudou = 0;
     for (const q of m.c.slice(0, G.porVez)) {
       if (!Array.isArray(q)) continue;
       const i = Math.round(+q[0]), j = Math.round(+q[1]); if (!Number.isFinite(i) || !Number.isFinite(j)) continue;
-      if (Math.hypot(i * G.grade, j * G.grade) > raio) { fora++; continue; }
+      const g = pinc ? P.grade : G.grade;
+      if (Math.hypot(i * g, j * g) > raio) { fora++; continue; }
       const k = i + ',' + j;
-      if (!t) { if (mapa.delete(k)) mudou++; continue; }
-      if (mapa.get(k)?.[2] === t) continue;
-      if (!mapa.has(k) && mapa.size >= G.max) { aviso('A cidade já tem chão pintado demais: apague um pouco antes'); break; }
-      mapa.set(k, [i, j, t]); mudou++;
+      if (!t) { if (mapa.delete(k)) mudou++; for (const kp of porCasa.get(k) || []) if (mapaP.delete(kp)) mudou++; continue; }
+      const M = pinc ? mapaP : mapa, max = pinc ? P.max : G.max;
+      if (M.get(k)?.[2] === tp) continue;
+      if (!M.has(k) && M.size >= max) { aviso('A cidade já tem chão pintado demais: apague um pouco antes'); break; }
+      M.set(k, [i, j, tp]); mudou++;
     }
     if (fora && !mudou) aviso('Fora da terra da cidade');
     if (!mudou) return false;
     C.chao = [...mapa.values()];
     if (!C.chao.length) delete C.chao;
+    C.pin = [...mapaP.values()];
+    if (!C.pin.length) delete C.pin;
     this.avisarBases?.();
     return true;
   },
@@ -886,7 +905,7 @@ export const Cidade = {
   // a cidade no evento 'bases' (o app desenha e confere a sombra verde/vermelha da construção livre com isto)
   cidadeDesenho(B) {
     const C = this.cidadeDe(B); if (!C) return null;
-    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: ((fim) => C.pr.map((p, i) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p)), ...(p.obra > 0 ? [faltaObra(p) ? { ...p.f } : 0, fim.get(i) || 0, p.mv ? Math.max(1, Math.ceil(CIDADE.predios[p.t].obraH * CIDADE.mover.horas)) : CIDADE.predios[p.t].obraH] : [])]))(fimObras(C)), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}), pc: Object.fromEntries(CIDADE.recursos.map((r) => [r, precoCargaCidade(C, r)])), es: Object.fromEntries(CIDADE.recursos.map((r) => [r, Math.floor(estoqueCidade(C, r))])) };
+    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: ((fim) => C.pr.map((p, i) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p)), ...(p.obra > 0 ? [faltaObra(p) ? { ...p.f } : 0, fim.get(i) || 0, p.mv ? Math.max(1, Math.ceil(CIDADE.predios[p.t].obraH * CIDADE.mover.horas)) : CIDADE.predios[p.t].obraH] : [])]))(fimObras(C)), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.pin ? { pin: C.pin.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}), pc: Object.fromEntries(CIDADE.recursos.map((r) => [r, precoCargaCidade(C, r)])), es: Object.fromEntries(CIDADE.recursos.map((r) => [r, Math.floor(estoqueCidade(C, r))])) };
   },
   // o que o app recebe da cidade (na baseInfoDe)
   cidadeInfo(B) {

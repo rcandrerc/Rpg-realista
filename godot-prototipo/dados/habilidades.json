@@ -7750,6 +7750,16 @@
     },
     "obraH": 2,
     "dias": 60,
+    "dentro": {
+     "moveis": [
+      [
+       "dentro_casa",
+       0,
+       0,
+       0
+      ]
+     ]
+    },
     "w": 5.5,
     "d": 6.5
    },
@@ -7764,6 +7774,16 @@
     "obraH": 4,
     "era": 2,
     "dias": 75,
+    "dentro": {
+     "moveis": [
+      [
+       "dentro_casa_grande",
+       0,
+       0,
+       0
+      ]
+     ]
+    },
     "w": 8,
     "d": 7.5
    },
@@ -7777,6 +7797,16 @@
     },
     "obraH": 3,
     "dias": 120,
+    "dentro": {
+     "moveis": [
+      [
+       "dentro_casa_pedra",
+       0,
+       0,
+       0
+      ]
+     ]
+    },
     "w": 5.5,
     "d": 8
    },
@@ -7791,6 +7821,16 @@
     "obraH": 5,
     "era": 2,
     "dias": 150,
+    "dentro": {
+     "moveis": [
+      [
+       "dentro_casa_grande_pedra",
+       0,
+       0,
+       0
+      ]
+     ]
+    },
     "w": 7.5,
     "d": 10.5
    },
@@ -8024,33 +8064,15 @@
        1.5707963267948966
       ],
       [
-       "barris",
-       -2,
-       -3.2,
-       0
-      ],
-      [
-       "caixotes",
-       1.3,
-       -3.2,
-       0
-      ],
-      [
-       "barril",
-       2.4,
-       -1.9,
-       0
-      ],
-      [
-       "barril",
-       -2.4,
-       -1.9,
+       "dentro_taverna",
+       0,
+       0,
        0
       ]
      ],
      "taverneiro": [
       0,
-      -2.9
+      -3.05
      ],
      "fora": [
       [
@@ -8117,7 +8139,18 @@
     "",
     "terra",
     "pedra"
-   ]
+   ],
+   "pincel": {
+    "grade": 1,
+    "max": 2500,
+    "tipos": [
+     "",
+     "terra",
+     "pedra",
+     "grama"
+    ],
+    "r": 1.4
+   }
   },
   "desgaste": {
    "velho": 50,
@@ -8192,7 +8225,9 @@
   "inclina": 1.5,
   "itemDe": {
    "madeira": "lenha",
-   "pedra": "pedra"
+   "pedra": "pedra",
+   "metal": "barra_ferro",
+   "tecido": "tecido"
   },
   "mover": {
    "parte": 0.25,
@@ -8239,7 +8274,13 @@
     "meio": [
      1.85,
      1.85
-    ]
+    ],
+    "senta": [
+     -0.8,
+     -1.27,
+     0
+    ],
+    "parede": 0
    },
    "cid_casa_grande_madeira": {
     "corte": 3.2,
@@ -8258,7 +8299,13 @@
     "meio": [
      2.85,
      2.85
-    ]
+    ],
+    "senta": [
+     -1,
+     -2.27,
+     0
+    ],
+    "parede": 0.6
    },
    "cid_casa_pedra": {
     "corte": 2.5,
@@ -8277,7 +8324,13 @@
     "meio": [
      1.85,
      2.85
-    ]
+    ],
+    "senta": [
+     0.8,
+     -2.27,
+     0
+    ],
+    "parede": 0
    },
    "cid_casa_grande_pedra": {
     "corte": 3.2,
@@ -8300,7 +8353,13 @@
     "meio": [
      2.85,
      3.85
-    ]
+    ],
+    "senta": [
+     -1,
+     -3.27,
+     0
+    ],
+    "parede": 0.6
    },
    "cid_lenhador": {
     "corte": 2.6,

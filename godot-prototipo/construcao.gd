@@ -4209,21 +4209,40 @@ func _area_cidade() -> bool:
 func _pintar_terra_cidade(im: ImmediateMesh, B: Dictionary) -> void:
 	var c := Vector2(float(B.x), float(B.z))
 	var raio := float(B.cid.get("raio", 30))
-	var verde := Color(0.45, 1.0, 0.5, 0.95)
-	var y := func(x: float, z: float) -> float: return _alt_em(x, z)
+	# André 2026-12-19 ("o diâmetro da cidade não tá aparecendo pra mim"): a linha de 35 cm ia na altura da grade do lote
+	# (_alt_em), que longe do centro fica debaixo do chão. Agora: o chão de verdade, uma faixa larga que some para dentro e
+	# uma cortina verde em pé no limite, que se vê de longe e do alto
+	var y := func(x: float, z: float) -> float: return _chao_cidade(x, z)
+	const FAIXA := 1.6
+	const CORTINA := 3.0
+	var forte := Color(0.3, 1.0, 0.4, 1.0)
+	var nada := Color(0.3, 1.0, 0.4, 0.0)
+	var meia := Color(0.3, 1.0, 0.4, 0.65)
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := maxi(48, int(raio * 2.0))
+	var n := maxi(64, int(raio * 3.0))
 	for i in n:
 		var a0 := TAU * i / n
 		var a1 := TAU * (i + 1) / n
-		var p := c + Vector2(cos(a0), sin(a0)) * raio
-		var q := c + Vector2(cos(a1), sin(a1)) * raio
-		var p2 := c + Vector2(cos(a0), sin(a0)) * (raio - 0.35)
-		var q2 := c + Vector2(cos(a1), sin(a1)) * (raio - 0.35)
-		var v := [Vector3(p.x, y.call(p.x, p.y) + 0.02, p.y), Vector3(q.x, y.call(q.x, q.y) + 0.02, q.y), Vector3(q2.x, y.call(q2.x, q2.y) + 0.02, q2.y), Vector3(p2.x, y.call(p2.x, p2.y) + 0.02, p2.y)]
-		for w in [v[0], v[1], v[2], v[0], v[2], v[3]]:
-			im.surface_set_color(verde)
-			im.surface_add_vertex(w)
+		var d0 := Vector2(cos(a0), sin(a0))
+		var d1 := Vector2(cos(a1), sin(a1))
+		var p := c + d0 * raio
+		var q := c + d1 * raio
+		var p2 := c + d0 * (raio - FAIXA)
+		var q2 := c + d1 * (raio - FAIXA)
+		var yp: float = y.call(p.x, p.y) + 0.06
+		var yq: float = y.call(q.x, q.y) + 0.06
+		# faixa no chão: forte no limite, some para dentro
+		var v := [Vector3(p.x, yp, p.y), Vector3(q.x, yq, q.y), Vector3(q2.x, y.call(q2.x, q2.y) + 0.06, q2.y), Vector3(p2.x, y.call(p2.x, p2.y) + 0.06, p2.y)]
+		var cs := [forte, forte, nada, nada]
+		for k in [0, 1, 2, 0, 2, 3]:
+			im.surface_set_color(cs[k])
+			im.surface_add_vertex(v[k])
+		# cortina em pé: verde embaixo, some para cima
+		var w := [Vector3(p.x, yp, p.y), Vector3(q.x, yq, q.y), Vector3(q.x, yq + CORTINA, q.y), Vector3(p.x, yp + CORTINA, p.y)]
+		var cw := [meia, meia, nada, nada]
+		for k in [0, 1, 2, 0, 2, 3]:
+			im.surface_set_color(cw[k])
+			im.surface_add_vertex(w[k])
 	im.surface_end()
 	for R in _rets_sem_cidade(B):
 		_pintar_ret(im, {"x0": R.position.x, "z0": R.position.y, "x1": R.end.x, "z1": R.end.y}, Color(1.0, 0.35, 0.3, 0.0), Color(1.0, 0.35, 0.3, 0.95))
@@ -4793,45 +4812,65 @@ var _pinta_ult = null # Vector2i do último quadrado pintado neste arrasto
 func _grade_chao() -> float:
 	return float(D.cidade.chao.grade) if D.cidade.has("chao") else 2.0
 
-func _celula_chao(p: Vector3) -> Vector2i:
+# t 1 terra reta, 2 pedra reta, 0 apagar: quadrados de 2 m; t 3 terra, 4 pedra e 5 grama (André 2026-12-19): o pincel,
+# de metro em metro (shared/cidade.js pintarChaoCidade)
+func _e_pincel(t: int) -> bool:
+	return t >= 3
+
+func _celula_chao(p: Vector3, t := 1) -> Vector2i:
 	var B: Dictionary = m.base_cla.minha()
-	var G := _grade_chao()
+	var G := 1.0 if _e_pincel(t) else _grade_chao()
 	return Vector2i(roundi((p.x - float(B.x)) / G), roundi((p.z - float(B.z)) / G))
+
+func _raio_pincel() -> float:
+	return float(D.cidade.chao.get("pincel", {}).get("r", 1.4)) if D.cidade.has("chao") else 1.4
 
 func _pinta_ok() -> bool:
 	return ativo and aba == "ruas" and sel.begins_with("chao:") and _cidade_minha().has("raio")
 
+var _traco := {} # o que este arrasto pintou ("i,j" ou "pX,Z"): só isso vai ao servidor
+var _pinta_refaz := 0 # ms do último desenho do chão (no arrasto, no máximo ~8 por segundo)
 func _arrasto_chao(pos: Vector2, fase_: int) -> void:
 	if fase_ == 0 and cobre(pos):
 		return
 	var B: Dictionary = m.base_cla.minha()
 	var k := str(B.k)
 	var t := int(sel.substr(5))
-	var G := _grade_chao()
+	var pinc := _e_pincel(t)
+	var G := 1.0 if pinc else _grade_chao()
 	var raio := float(_cidade_minha().raio)
 	var loc: Dictionary = m.base_cla.chao_local.get(k, {})
+	if fase_ == 0:
+		_traco.clear()
 	var p = _chao_na_tela(pos)
 	if p != null:
-		var c := _celula_chao(p)
+		var c := _celula_chao(p, t)
 		var de: Vector2i = c if fase_ == 0 or _pinta_ult == null else _pinta_ult
 		var passos := maxi(absi(c.x - de.x), absi(c.y - de.y)) # sem buraco quando o dedo corre
 		for n in passos + 1:
 			var q := Vector2i(roundi(lerpf(de.x, c.x, float(n) / maxf(1.0, passos))), roundi(lerpf(de.y, c.y, float(n) / maxf(1.0, passos))))
 			if Vector2(q.x * G, q.y * G).length() <= raio:
-				loc["%d,%d" % [q.x, q.y]] = t
+				var kq := ("p%d,%d" if pinc else "%d,%d") % [q.x, q.y]
+				loc[kq] = t - 2 if pinc else t
+				_traco[kq] = true
 		_pinta_ult = c
 		mira = Vector3(p.x, mira.y, p.z)
 		m.base_cla.chao_local[k] = loc
-		m.base_cla.refazer_chao(k)
+		if fase_ == 2 or Time.get_ticks_msec() - _pinta_refaz > 120:
+			_pinta_refaz = Time.get_ticks_msec()
+			m.base_cla.refazer_chao(k)
 		var cx := float(B.x) + c.x * G
 		var cz := float(B.z) + c.y * G
-		_destaque_em(Vector3(cx, _chao_cidade(cx, cz), cz), Vector3(G, 0.3, G), Color(0.43, 1.0, 0.54, 0.45))
+		var tam := _raio_pincel() * 2.0 if pinc else G
+		_destaque_em(Vector3(cx, _chao_cidade(cx, cz), cz), Vector3(tam, 0.3, tam), Color(0.43, 1.0, 0.54, 0.45))
 	if fase_ == 2:
 		_pinta_ult = null
+		m.base_cla.refazer_chao(k)
 		var lista: Array = []
-		for key in loc:
-			var pp: PackedStringArray = str(key).split(",")
+		for key in _traco:
+			var pp: PackedStringArray = str(key).trim_prefix("p").split(",")
 			lista.append([int(pp[0]), int(pp[1])])
+		_traco.clear()
 		var porvez := int(D.cidade.chao.get("porVez", 400)) if D.cidade.has("chao") else 400
 		while not lista.is_empty():
 			m.rede("cla", {"acao": "cidadeChao", "t": t, "c": lista.slice(0, porvez)})
@@ -5022,13 +5061,15 @@ func _mira_cidade(p: Vector3) -> void:
 		return
 	if sel.begins_with("chao:"):
 		_mostrar_fantasma("")
-		var c := _celula_chao(p)
-		var G := _grade_chao()
+		var tp := int(sel.substr(5))
+		var c := _celula_chao(p, tp)
+		var G := 1.0 if _e_pincel(tp) else _grade_chao()
+		var tam := _raio_pincel() * 2.0 if _e_pincel(tp) else G
 		var cx := float(B.x) + c.x * G
 		var cz := float(B.z) + c.y * G
 		var dentro: bool = Vector2(c.x * G, c.y * G).length() <= float(Ci.get("raio", 0))
 		alvo = {"ok": dentro, "motivo": "Arraste o dedo no chão para pintar" if dentro else "Fora da terra da cidade (%d m do centro)" % int(Ci.get("raio", 0)), "tipo": "cla", "dados": {"acao": "cidadeChao", "t": int(sel.substr(5)), "c": [[c.x, c.y]]}}
-		_destaque_em(Vector3(cx, _chao_cidade(cx, cz), cz), Vector3(G, 0.3, G), Color(0.43, 1.0, 0.54, 0.45) if dentro else Color(1, 0.35, 0.29, 0.45))
+		_destaque_em(Vector3(cx, _chao_cidade(cx, cz), cz), Vector3(tam, 0.3, tam), Color(0.43, 1.0, 0.54, 0.45) if dentro else Color(1, 0.35, 0.29, 0.45))
 		return
 	if sel.begins_with("cons:"): # conselheiro escolhido: só mostra o que ele faz, não põe nada no chão
 		_mostrar_fantasma("")
@@ -5252,6 +5293,40 @@ func _mostrar_fantasma(k: String) -> void:
 	add_child(fantasma)
 	for mi in fantasma.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if k.begins_with("cid:"):
+		_seta_frente(fantasma)
+
+# André 2026-12-19 ("uma setinha identificando qual é a frente... enquanto ela está verde"): seta amarela no chão diante
+# da porta do prédio da cidade (os modelos olham para +z, shared/vilas.js), gira junto com o fantasma
+func _seta_frente(f: Node3D) -> void:
+	var caixa := AABB()
+	var tem := false
+	var inv := f.global_transform.affine_inverse()
+	for mi: MeshInstance3D in f.find_children("*", "MeshInstance3D", true, false):
+		var bb: AABB = (inv * mi.global_transform) * mi.get_aabb()
+		caixa = bb if not tem else caixa.merge(bb)
+		tem = true
+	var z0: float = (caixa.end.z if tem else 2.0) + 0.35
+	var am := ImmediateMesh.new()
+	am.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts := [Vector3(-0.35, 0, 0), Vector3(0.35, 0, 0), Vector3(0.35, 0, 1.1), Vector3(-0.35, 0, 1.1), # haste
+		Vector3(-0.95, 0, 1.1), Vector3(0.95, 0, 1.1), Vector3(0, 0, 2.2)] # ponta
+	for i in [0, 1, 2, 0, 2, 3, 4, 5, 6]:
+		am.surface_add_vertex(pts[i] * 1.5 + Vector3(0, 0.12, z0))
+	am.surface_end()
+	var seta := MeshInstance3D.new()
+	seta.name = "SetaFrente"
+	seta.mesh = am
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.albedo_color = Color(1.0, 0.85, 0.2, 0.95)
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mt.no_depth_test = true # aparece mesmo com a grama ou o chão um pouco acima
+	mt.render_priority = 3
+	seta.material_override = mt
+	seta.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	f.add_child(seta)
 
 var _fantasma_cor := -1 # FPS: a cor do fantasma (1 pode, 0 não) só se repinta quando muda
 func _pintar_fantasma(ok: bool) -> void:
@@ -5260,7 +5335,8 @@ func _pintar_fantasma(ok: bool) -> void:
 	_fantasma_cor = int(ok)
 	var mt := _mat_ok if ok else _mat_nao
 	for mi in fantasma.find_children("*", "MeshInstance3D", true, false):
-		mi.material_override = mt
+		if mi.name != "SetaFrente":
+			mi.material_override = mt
 
 func _destaque_em(pos, tam := Vector3.ONE, cor := Color.WHITE) -> void:
 	if _destaque == null:
@@ -7434,11 +7510,17 @@ func _montar_itens() -> void:
 						faz = "teleporte para a sua raça"
 					nome = "%s · %s · %s · obra %d h" % [T.nome, faz, custo_cidade_txt(T.custo), int(T.obraH)]
 			# aba Ruas: pintar o chão com terra, pedrinha e a borracha (arrastar o dedo no chão da cidade)
-			for t in ([1, 2, 0] if aba == "ruas" else []):
+			# André 2026-12-19: terra reta, terra pincel, pedra reta, pedra pincel, grama (só pincel) e apagar
+			const RUAS_ICONE := ["cid_chao_apagar", "cid_chao_terra", "cid_chao_pedra", "cid_chao_terra_pincel", "cid_chao_pedra_pincel", "cid_chao_grama"]
+			const RUAS_NOME := ["Apagar", "Terra reta", "Pedra reta", "Terra pincel", "Pedra pincel", "Grama"]
+			const RUAS_DICA := ["Apagar o chão pintado: arraste o dedo por cima", "Estrada de terra reta: arraste o dedo no chão da cidade",
+				"Estrada de pedrinha reta: arraste o dedo no chão da cidade", "Pincel de terra: arraste o dedo e faça curvas e diagonais",
+				"Pincel de pedrinha: arraste o dedo e faça curvas e diagonais", "Pincel de grama: pinte grama por cima da terra e das ruas"]
+			for t in ([1, 3, 2, 4, 5, 0] if aba == "ruas" else []):
 				var kc := "chao:%d" % t
-				linha_itens.add_child(_slot(kc, ["cid_chao_apagar", "cid_chao_terra", "cid_chao_pedra"][t], "", sel == kc, not Ci.is_empty(), Color.WHITE, ["Apagar", "Terra", "Pedrinha"][t]))
+				linha_itens.add_child(_slot(kc, RUAS_ICONE[t], "", sel == kc, not Ci.is_empty(), Color.WHITE, RUAS_NOME[t]))
 				if sel == kc:
-					nome = ["Apagar o chão pintado: arraste o dedo por cima", "Estradinha de terra: arraste o dedo no chão da cidade", "Estradinha de pedrinha: arraste o dedo no chão da cidade"][t]
+					nome = RUAS_DICA[t]
 			if aba == "cidade":
 				linha_itens.add_child(_slot("mover", "cs_mover", "", sel == "mover", not Ci.is_empty(), Color.WHITE, "Mover"))
 				linha_itens.add_child(_slot("consertar", "cs_bigorna", "", sel == "consertar", not Ci.is_empty(), Color.WHITE, "Consertar"))
