@@ -948,23 +948,6 @@ Object.assign(CONSTRUCOES, {
   // app quando o herói entra. Um por lote; o salão da base continua como está.
   galpao: { nome: 'Galpão do Clã', tipo: 'movel', aba: 'moveis', w: 10, d: 13, circulos: GALPAO_CIRCULOS, custo: { lenha: 80, pedra: 60 }, bancada: true,
     desc: 'Um galpão gigante e simples, com a frente aberta (sem porta). Entre nele e ponha baús, mesas e cama lá dentro, como numa base. Um por terreno.' },
-  // a torre de vigia da base do clã (André 2026-12-01): objeto como o resto. Desmonte a da base (modo Desmontar) e ponha de volta
-  // num lugar vazio da base; não vai em outro lugar (shared/base.js porTorre), então o custo só vale se perder a torre
-  torre_cla: { nome: 'Torre de vigia do Clã', tipo: 'movel', aba: 'cla', w: 4, d: 4, circulos: [], custo: { pedra: 60, lenha: 30 }, bancada: true,
-    desc: 'A torre da base do clã. Toque nela no modo Desmontar para pegá-la; ponha de volta num lugar vazio da base.' },
-  // a cerca e o muro da paliçada do clã (André 2026-12-01): o pedaço de cerca é objeto como a bancada, na aba Clã (shared/base.js desmontarCerca / porCerca); o muro é a melhoria da cerca perto dela (cerca_base.gd)
-  cerca_cla: { nome: 'Pedaço de cerca do Clã', tipo: 'movel', aba: 'cla', w: 2, d: 0.5, circulos: [], custo: { lenha: 6 }, bancada: true,
-    desc: 'Um pedaço da paliçada da base do clã. Desmonte um pedaço (modo Desmontar) para abrir um vão; ponha este item perto de um vão para fechar.' },
-  // o Arco do Muro (André 2026-12-01: "craftar... tipo um arco... coloque no muro... vira um vão... uma porta sem porta"): posto num
-  // pedaço do muro de pedra da base, aquele pedaço vira um arco de passar (shared/base.js porArco / desmontarArco)
-  arco_cla: { nome: 'Arco do Muro', tipo: 'movel', aba: 'cla', w: 2, d: 0.8, circulos: [], custo: { pedra: 30, lenha: 6 }, bancada: true,
-    desc: 'Um arco de pedra para o muro da base do clã. Ponha perto de um pedaço do muro: ali vira uma passagem em arco. Desmonte o arco para fechar o muro de novo.' },
-  // o salão da base do clã (o castelo no Nv 6; André 2026-12-01): objeto como a bancada. Desmonte (modo Desmontar) e ponha onde quiser na área do clã
-  salao_cla: { nome: 'Salão do Clã', tipo: 'movel', aba: 'cla', w: 10, d: 10, circulos: [], custo: { pedra: 200, lenha: 100 }, bancada: true,
-    desc: 'O salão da base do clã (castelo no Nv 5 do clã), com porta que abre. Toque nele no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã.' },
-  // a forja da base do clã (André 2026-12-01): telheiro com fornalha, bigorna e bancada, contando como UM objeto. Só dentro da área do clã
-  forja_cla: { nome: 'Forja do Clã', tipo: 'movel', aba: 'cla', w: 6, d: 7, circulos: [], custo: { pedra: 80, lenha: 40, barra_ferro: 10 }, bancada: true,
-    desc: 'Fornalha, bigorna e bancada juntas num objeto só. Toque nela no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã.' },
   cama: { nome: 'Cama', tipo: 'movel', aba: 'moveis', w: 1.9, d: 2.4, circulos: [[0, -0.6, 0.6], [0, 0.6, 0.6]], custo: { lenha: 8, couro: 3 }, bancada: true, alto: 0.6,
     desc: 'Você renasce nela quando cai. Deite à noite para pular até o amanhecer: vida e mana cheias.' },
   tocha: { nome: 'Tocha', tipo: 'movel', aba: 'moveis', w: 0.4, d: 0.4, circulos: [[0, 0, 0.15]], custo: { lenha: 2, carvao: 1 }, bancada: false,
@@ -1651,13 +1634,9 @@ export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolv
 // André 2026-12-03 ("não é pra acontecer isso de novo, caso eu resete"): desligada (v null). A marca ficava no progresso e o
 // reset total apagou, então ele ganhou tudo de novo. Os itens que já entraram ficam com ele.
 export const DEVOLVER_FORNALHA = { v: null, itens: { barra_ferro: 80, lenha: 200, carvao: 150 } };
-// Castelo e forja de volta (André 2026-12-01, foi dormir: "põe o castelo de volta... e a fornalha também... do jeito que tava antes"):
-// só a conta dele, uma vez por marca `v`. Se o salão ou a forja da base estiverem na mochila, voltam para o lugar onde estavam
-// (salaoP/forjaP continuam guardados) e o item sai da mochila. Os móveis nunca saíram do lugar, então ficam dentro do castelo de novo.
 // Mudar a base de graça e sem espera (André 2026-12-09: "reseta pra eu poder mover minha base e free só hoje"): só a conta dele (j.testador),
 // só até `ate` (fim do dia 09/12 em Brasília). Não gasta a mudança grátis nem o cofre; depois do prazo tudo volta ao normal.
 export const MUDAR_BASE_LIVRE = { ate: Date.UTC(2026, 11, 10, 2, 59, 59) };
-export const RESTAURAR_BASE = { v: null }; // desligada (André 2026-12-03: entrega única não volta depois de reset)
 // presentes únicos da conta de teste (Pó de rastreio, André 2026-11-22): desligados pelo mesmo motivo (André 2026-12-03)
 export const PRESENTE_TESTE = { rastreio: false };
 // Passes para testar as dungeons (André 2026-12-14: "me dá 50 passes de cada, porque aí eu posso testar à vontade as
@@ -4959,9 +4938,13 @@ export const CIDADE = {
   // dentro"): no centro só a Casa do Governador, com o Baú do Clã na frente, a Mesa do Clã do lado e a forja (Nv 4+) à
   // esquerda; sem castelo, torre, cerca, muro e sem lotes dos recrutas. Ninguém tem lote (André 2026-12-18 11:51:
   // "só existe o lote da cidade"). centro: o que a cidade não pode ocupar (lx0, lz0, lx1, lz1 a partir do centro)
-  semBase: true,
-  // as peças da base antiga que viram material no Baú do Clã (André 2026-12-19, sem a aba Clã): shared/cidade.js pecasVelhasCidade
-  pecasVelhas: ['torre_cla', 'cerca_cla', 'arco_cla', 'salao_cla', 'forja_cla'],
+  // as peças da base antiga (a base virou cidade, André 2026-12-18/19) que ainda estiverem numa mochila ou no Baú do Clã: na
+  // entrada viram o material de volta, no Baú do Clã (shared/cidade.js pecasVelhasCidade). O item segue existindo só para isso
+  pecasVelhas: {
+    torre_cla: { nome: 'Torre de vigia do Clã', custo: { pedra: 60, lenha: 30 } }, cerca_cla: { nome: 'Pedaço de cerca do Clã', custo: { lenha: 6 } },
+    arco_cla: { nome: 'Arco do Muro', custo: { pedra: 30, lenha: 6 } }, salao_cla: { nome: 'Salão do Clã', custo: { pedra: 200, lenha: 100 } },
+    forja_cla: { nome: 'Forja do Clã', custo: { pedra: 80, lenha: 40, barra_ferro: 10 } },
+  },
   // peças (casa, móveis, cerca, torre) que o dono põe na terra da cidade (André 2026-12-18: "a cidade é meu lote"); a área
   // da base antiga tinha PECAS_AREA_BASE
   pecasDono: 300,
@@ -4990,7 +4973,7 @@ export const CIDADE = {
     cid_pescador: { corte: 2.6, porta: [-1.9, -0.9], z: 1.45, folhas: [[-1.9, 1]], piso: 0.25, meio: [1.8, 1.8], caixa: [-1.4, -0.5, 2, 2], sol: [[2.3, -0.4, 1.6, 1.8, 2.2]], npc: [-1.4, -2.0] },
     cid_celeiro: { corte: 3.8, porta: [-1.6, 1.6], z: 5.05, alto: 3.6, folhas: [[-1.6, 1], [1.6, -1]], piso: 0.3, meio: [3.3, 4.8], caixa: [0, 0, 3.5, 5], npc: [0, -3.3], anda: [[0, -3.3], [0, 2.8]] },
   },
-  governador: { velhas: ['torre_cla', 'cerca_cla', 'arco_cla', 'salao_cla'], m: 'cid_governador', bau: [0, 8.2], mesa: [-5.2, 10.6], forja: [-11.8, -1], centro: [-8, -7.5, 8, 12],
+  governador: { m: 'cid_governador', bau: [0, 8.2], mesa: [-5.2, 10.6], forja: [-11.8, -1], centro: [-8, -7.5, 8, 12],
     // de entrar (cidade viva parte 2, André 2026-12-18: "todos os prédios de entrar"): no espaço da casa (frente +z), o piso do térreo
     // e da varanda [x, z, meia largura, meio fundo, altura], as paredes com o vão da porta (x -0,85 a 0,85), a torre da frente
     // (fechada) e os esteios da varanda; o Intendente atrás da mesa, olhando a porta. O app esconde o andar de cima com o herói lá dentro
@@ -5020,6 +5003,7 @@ export const CIDADE = {
   itemDe: { madeira: 'lenha', pedra: 'pedra' }, // obra sem material (André 2026-12-18): o item da mochila/Baú do Clã que vale cada recurso da obra
   inclina: 1.5, // m de desnível máximo embaixo de um prédio
 };
+for (const [k, P] of Object.entries(CIDADE.pecasVelhas)) ITENS['obra_' + k] = { nome: P.nome, pilha: 20, venda: 1, desc: 'Peça da base antiga do clã: na próxima entrada vira o material dela no Baú do Clã.' };
 
 // ---------- Clã e recrutas (André 2026-11-22: "o jogo vai mudar") ----------
 // Todo jogador funda um clã e é o líder. O Recrutador (Clareira e Juncal) vende recrutas em 3 níveis; cada um custa

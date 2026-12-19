@@ -1,7 +1,6 @@
 // Cecília, a amiga (shared/amiga.js, André 2026-11-09): entra com o dono, levanta a casa inteira, cuida da horta,
 // só o dono conversa, pede ajuda e paga de volta, guarda tudo no terreno e não ocupa vaga nas Terras.
 // Uso: node ferramentas/testes/amiga.mjs
-import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA, AMIGA, ITENS, LOJA, precoLoja, IA_CONVERSA } from '../../shared/index.js';
 IA_CONVERSA.ligada = true; // testa o sistema de IA guardado (desligado no jogo desde 2026-11-18)
 import { contar, guardar } from '../../shared/progresso.js';
@@ -17,14 +16,12 @@ const s = new Simulacao(MAPA_CLAREIRA);
 s.adicionarJogador('andre', 'André', 'ruiva', {});
 s.adicionarJogador('outro', 'Outro', 'ruiva', {});
 s.amigaEntrar('andre');
-const a = s.amiga, L0 = s.loteDaAmiga();
-ok(a && a.bot && !L0, 'ela entrou sem casa na vila (André 2026-11-22: a casa dela fica no lote da base do clã)');
-const L = loteNaBase(s); // a base da Guarda da Chama nasce: o lote dela fica lá
-ok(L?.def.baseK, 'o lote dela fica na base do clã');
+const a = s.amiga;
+// a base do clã virou cidade (André 2026-12-18): ninguém tem lote nela, então ela vive sem casa, como na vila
+loteNaBase(s);
+ok(a && a.bot && !s.loteDaAmiga(), 'ela entrou sem casa (a cidade do clã não tem lote de ninguém)');
 ok(s.eventos.some((e) => e.t === 'amiga' && e.para === 'andre'), 'só o dono recebe o aviso de quem ela é');
 for (let i = 0; i < 20 * 900; i++) s.passo(0.05);
-ok(L.pecas.length === AMIGA.casa.length, `casa inteira: ${L.pecas.length} de ${AMIGA.casa.length} peças`);
-ok(Object.keys(L.horta).length === AMIGA.horta.w * AMIGA.horta.d && Object.values(L.horta).every((t) => t.c), `horta: ${Object.keys(L.horta).length} canteiros plantados`);
 const f = s.foto().jogadores.find((j) => j.id === AMIGA.id);
 ok(f && f.bot === 1 && f.roupa.includes('capa2') && f.visual === 'ruiva' && f.aparencia?.penteado === 'victoria', 'na foto: bot, corpo da Ruiva com o penteado da Victoria e capa');
 ok(!s.inimigosDe(s.inimigos[0] || { tipo: 'lobo' }).includes(a), 'monstro não mira nela');
@@ -46,9 +43,9 @@ ok(dono.prog.ouro > ouro0 || dono.prog.mochila.some((o) => o && AMIGA.plantas.in
 // troca com ela: qualquer jogador pede (André 2026-11-14); ela responde (troca ou "tô com outra pessoa")
 s.troca('outro', { acao: 'pedir', com: AMIGA.id });
 ok(a.pedidoTroca || a.troca || s.eventos.some((e) => (e.t === 'troca' || e.t === 'aviso' || e.t === 'fala') && e.para === 'outro'), 'o outro jogador pede troca e ela responde');
-// guarda no terreno e o terreno dela não conta na vaga das Terras
+// guarda o progresso dela (tabela mundo)
 s.guardarAmiga();
-const salvo = s.lotesParaSalvar().find((l) => l.id === L.def.id), salvoNpc = s.npcsParaSalvar().find((o) => o.id === AMIGA.id);
+const salvoNpc = s.npcsParaSalvar().find((o) => o.id === AMIGA.id);
 ok(salvoNpc?.dados?.prog && salvoNpc.dados.amizade === a.amizade, 'bolsa e amizade vão para a tabela mundo (André 2026-11-22: o save de todos fica lá)');
 s.amigaSair('outro'); s.removerJogador('outro'); // como o servidor: sai da sala depois
 ok(s.amiga === a, 'sair de outro jogador não tira ela');
@@ -56,10 +53,10 @@ s.amigaSair('andre');
 ok(!s.amiga && !s.jogadores.has(AMIGA.id), 'sai junto com o dono');
 // volta com o que tinha
 const s2 = new Simulacao(MAPA_CLAREIRA);
-s2.carregarLotes([salvo]); s2.carregarNpc(AMIGA.id, salvoNpc.dados);
+s2.carregarNpc(AMIGA.id, salvoNpc.dados);
 s2.adicionarJogador('andre', 'André', 'ruiva', {});
 s2.amigaEntrar('andre');
-ok(s2.loteDaAmiga()?.pecas.length === AMIGA.casa.length && s2.amiga.amizade === a.amizade, 'volta com a casa e a amizade');
+ok(s2.amiga.amizade === a.amizade, 'volta com a amizade');
 ok(ITENS.lenha, 'itens');
 
 // ---------- fase 2: time e combate ----------

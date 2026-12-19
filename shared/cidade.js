@@ -294,12 +294,8 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1) {
   const R = retPredio(B.x, B.z, { t, lx, lz, r }), raio = raioCidade(B);
   for (const [px, pz] of [[R.x0, R.z0], [R.x1, R.z0], [R.x0, R.z1], [R.x1, R.z1]]) if (Math.hypot(px - B.x, pz - B.z) > raio) return `Fora da terra da cidade (${raio} m do centro)`;
   const cruza = (A, o, f = 0) => A.x0 < o.x1 + f && A.x1 > o.x0 - f && A.z0 < o.z1 + f && A.z1 > o.z0 - f;
-  if (CIDADE.semBase) { if (cruza(R, retGovernador(B.x, B.z))) return 'Em cima da Casa do Governador'; const F = retForjaCidade(B); if (F && cruza(R, F)) return 'Em cima da forja do clã'; }
-  else {
-    const hc = nivelBase(B.nv).centro / 2 + 1;
-    if (cruza(R, { x0: B.x - hc, z0: B.z - hc, x1: B.x + hc, z1: B.z + hc })) return 'Em cima do centro do clã';
-    for (const L of retangulosBase(B.x, B.z).slice(1)) if (cruza(R, L, 0.5)) return 'Em cima de um lote do clã';
-  }
+  if (cruza(R, retGovernador(B.x, B.z))) return 'Em cima da Casa do Governador';
+  { const F = retForjaCidade(B); if (F && cruza(R, F)) return 'Em cima da forja do clã'; }
   for (const [i, o] of (C?.pr || []).entries()) if (i !== sem && cruza(R, retPredio(B.x, B.z, o), 1)) return 'Em cima de outro prédio';
   for (const v of MAPA_CLAREIRA.veios || []) if (v.x > R.x0 - 1.5 && v.x < R.x1 + 1.5 && v.z > R.z0 - 1.5 && v.z < R.z1 + 1.5) return 'Em cima de um veio de minério';
   for (const o of MAPA_CLAREIRA.rochas || []) if (o.x > R.x0 - 2 && o.x < R.x1 + 2 && o.z > R.z0 - 2 && o.z < R.z1 + 2) return 'Tem pedra grande no meio';
@@ -740,14 +736,14 @@ export const Cidade = {
   // mais lugar na cidade, e a forja é uma só (muda de lugar pelo Mover). Na entrada, cada uma que está na mochila ou no Baú do
   // Clã vira o material dela de volta, no Baú do Clã (sem lugar: na mochila; sem lugar nenhum, a peça fica para a próxima)
   pecasVelhasCidade(j) {
-    if (!CIDADE.semBase || !j?.prog?.mochila) return 0;
+    if (!j?.prog?.mochila) return 0;
     const B = this.baseDe?.(j), bau = this.bauDoCla?.({ conta: j.conta }), fontes = [j.prog.mochila, bau?.itens].filter(Array.isArray);
     let n = 0;
-    for (const k of CIDADE.pecasVelhas) {
+    for (const [k, P] of Object.entries(CIDADE.pecasVelhas)) {
       for (const L of fontes) {
         while (contar(L, 'obra_' + k) > 0) {
           if (k === 'forja_cla' && B?.forjaFora) { tirar(L, 'obra_forja_cla', 1); delete B.forjaFora; this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.salvarBases?.(); this.avisarBases?.(); n++; continue; }
-          const volta = Object.entries(CONSTRUCOES[k]?.custo || {}).map(([i, q]) => ({ k: i, n: q }));
+          const volta = Object.entries(P.custo).map(([i, q]) => ({ k: i, n: q }));
           const copia = new Map(fontes.map((D) => [D, D.map((o) => (o ? { ...o } : null))]));
           tirar(copia.get(L), 'obra_' + k, 1);
           const ordem = [bau?.itens, j.prog.mochila].filter(Array.isArray).map((D) => copia.get(D));
