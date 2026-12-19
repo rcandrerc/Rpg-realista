@@ -9,7 +9,7 @@ const a = s.adicionarJogador('A', 'Ana', undefined, { conta: 1 });
 a.criando = false; a.ciente = true; a.leve = true;
 const p = a.prog; p.mochila = Array(40).fill(null);
 const ob = () => s.leveReceitas(a).ob, M = (k) => ob().find((o) => o[0] === k);
-ok(['ferramentas', 'estacoes', 'casa', 'moveis', 'cla'].every((g) => ob().some((o) => o[3] === g)), 'os 5 grupos do Criar do jogo');
+ok(['ferramentas', 'estacoes', 'casa', 'moveis'].every((g) => ob().some((o) => o[3] === g)) && !ob().some((o) => o[3] === 'cla'), 'os 4 grupos do Criar do jogo (a aba Clã saiu: a base virou cidade)');
 ok(M('machado')[1] === 'Machado de pedra' && M('machado')[5].startsWith('Falta'), `sem material: "${M('machado')[5]}"`);
 p.mochila[0] = { k: 'lenha', n: 3 }; p.mochila[1] = { k: 'pedra', n: 2 };
 ok(M('machado')[5] === '', 'com 3 madeira e 2 pedra dá para fazer');

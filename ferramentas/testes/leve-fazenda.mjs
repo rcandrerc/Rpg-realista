@@ -1,6 +1,5 @@
 // Jogo leve, etapa 6 (André 2026-11-26): pescar no spot à vista e a aba Fazenda (grade do terreno/base) com as mesmas
 // mensagens e regras do jogo. Uso: node ferramentas/testes/leve-fazenda.mjs
-import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import { PESCA } from '../../shared/dados.js';
@@ -44,7 +43,7 @@ a.x = (L.def.x0 + L.def.x1) / 2; a.z = (L.def.z0 + L.def.z1) / 2;
 Z = s.fazendaLeve(a);
 ok(Z.perto === 1 && Z.en === 1 && Z.se.length === 1, 'perto, com enxada e semente');
 let arou = null;
-for (let i = Math.floor(L.def.x0) + 1; i < L.def.x1 - 1 && !arou; i++) for (let k = Math.floor(L.def.z0) + 1; k < L.def.z1 - 1 && !arou; k++) { s.horta('A', { acao: 'arar', c: `${i},${k}` }); if (L.horta[`${i},${k}`]) arou = `${i},${k}`; }
+{ const B = s.baseDe(a); for (let i = Math.round(B.x) - 10; i < B.x + 10 && !arou; i++) for (let k = Math.round(B.z) - 24; k < B.z - 12 && !arou; k++) { a.x = i + 1.5; a.z = k; s.horta('A', { acao: 'arar', c: `${i},${k}` }); if (L.horta[`${i},${k}`]) arou = `${i},${k}`; } } // na terra da cidade, atrás da Casa do Governador
 ok(!!arou, `arou ${arou}`);
 s.horta('A', { acao: 'plantar', c: arou, s: 'rabanete' });
 Z = s.fazendaLeve(a);
