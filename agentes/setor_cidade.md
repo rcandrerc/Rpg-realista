@@ -20,3 +20,4 @@
 - Recall (casinha) com cidade = dentro da Casa do Governador (`CIDADE.governador.chegada`; em obra, na frente). O Governador é fixo (só muda com a cidade inteira).
 - Planta 2D: `vilas_mundo.esconder_planta` esconde no lugar velho os prédios de entrar, as peças soltas (capela, poço, fonte, Totem) e os móveis/bancos/lampiões; o minimapa não abre por baixo de botão da construção (`construcao.botao_em`).
 - Worktree: node_modules/@rpg/* do repositório principal apontam para o shared de lá (ciclo "Transporte"); no worktree, faça node_modules com @rpg apontando para o próprio worktree.
+- Menu de construção, aba Cidade (19/12): cada prédio mostra no canto quantos a cidade tem, prontos ou em obra (0 quando não tem; `construcao.gd`, conta `cid.pr`).
