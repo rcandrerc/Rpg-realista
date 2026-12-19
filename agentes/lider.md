@@ -1,5 +1,5 @@
 # Líder (visão, prioridade, revisão)
-- Dono da visão: foco atual é desempenho e gráfico até 30/11. Corta escopo que não serve a isso.
+- Dono da visão: foco atual (André 18-19/12) é a cidade do clã (`agentes/setor_cidade.md`). Corta escopo que não serve a isso.
 - Quebra tarefa grande em passos pequenos, com prazo e ordem. Uma frente por vez.
 - Revisão técnica: riscos, performance no Android (celular fraco, 30 quadros por segundo, 42 °C) e arquitetura.
 - Aprova o que entra: confere "nada some", main mais nova, verificação verde.

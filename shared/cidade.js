@@ -4,7 +4,7 @@
 // do clã do jogador ('j' + conta) e do clã bot ('n' + id): nenhuma regra olha o tipo de dono.
 // Pensado para as partes seguintes: o armazém (B.cidade.arm) é o estoque que os prédios públicos (ferreiro, loja,
 // mercado) vão vender a quem passar, até ao inimigo, com o lucro para o dono.
-import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, PACKS, CONTA_TESTE, naZonaInicial } from './dados.js';
+import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, PACKS, CONTA_TESTE, naZonaInicial, taxaTotem } from './dados.js';
 import { acharLugarBase, retangulosBase, retGovernador, retForjaCidade, territorioDe, nivelBase } from './base.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { contar, tirar, guardar } from './progresso.js';
@@ -290,6 +290,7 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1) {
   if (C?.gov) return 'Termine a Casa do Governador primeiro';
   if ((T.era || 1) > era) return `${T.nome}: só a partir da Era ${CIDADE.eras[T.era].nome}`;
   if ((C?.pr?.length || 0) >= CIDADE.predioMax && sem < 0) return 'A cidade já tem prédios demais';
+  if (T.unico && (C?.pr || []).some((o, i) => o.t === t && i !== sem)) return `A cidade já tem um ${T.nome}`; // o Totem: um por cidade
   const R = retPredio(B.x, B.z, { t, lx, lz, r }), raio = raioCidade(B);
   for (const [px, pz] of [[R.x0, R.z0], [R.x1, R.z0], [R.x0, R.z1], [R.x1, R.z1]]) if (Math.hypot(px - B.x, pz - B.z) > raio) return `Fora da terra da cidade (${raio} m do centro)`;
   const cruza = (A, o, f = 0) => A.x0 < o.x1 + f && A.x1 > o.x0 - f && A.z0 < o.z1 + f && A.z1 > o.z0 - f;
@@ -374,6 +375,20 @@ export const Cidade = {
     const j = [...(this.jogadores?.values?.() || [])].find((o) => !o.bot && o.conta === B.dono && o.prog?.cla), c = j?.prog?.cla; if (!c) return null;
     return { tem: c.cofre | 0, pagar: (n) => ((c.cofre | 0) >= n ? ((c.cofre -= n), (j.progSujo = true), true) : false), receber: (n) => { c.cofre = (c.cofre | 0) + n; j.progSujo = true; }, log: (t, v) => Array.isArray(c.log) && this.logCla?.(c, t, v) };
   },
+  // os Totens das cidades prontos e inteiros (CIDADE.predios.totem; André 2026-12-19): destinos de teleporte para a raça da
+  // cidade (Simulacao.irTotem). id 'c:' + chave da base
+  totensCidade() {
+    const l = [];
+    for (const B of Object.values(this.basesCla || {})) {
+      const C = B.cidade; if (!C || C.gov) continue;
+      const p = (C.pr || []).find((o) => o.t === 'totem' && !(o.obra > 0) && !ruina(o)); if (!p) continue;
+      l.push({ id: 'c:' + B.k, nome: `Cidade ${B.n}`, x: B.x + p.lx, z: B.z + p.lz, raca: B.raca || 'chama', k: B.k, cidade: 1 });
+    }
+    return l;
+  },
+  // a taxa para ir de `de` ao totem da cidade t: o preço pela distância dos totens (taxaTotem), que vai para o cofre do clã
+  // dono; o próprio clã vai de graça
+  taxaTotemCidade(j, de, t) { return this.baseDe?.(j)?.k === t.k ? 0 : taxaTotem(de, t); },
   // a base cuja Casa do Governador está a até perto m de (x, z)
   cidadePerto(x, z) {
     const P = CIDADE.comercio.perto;

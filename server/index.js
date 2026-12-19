@@ -452,7 +452,7 @@ class SalaClareira extends Room {
     this.ouvir('sair_dg', (c) => this.sim.sairDungeonPedido(c.sessionId)); // botão Sair da dungeon (shared/corrida.js)
     this.ouvir('bau_dg', (c) => this.sim.abrirBauDungeon(c.sessionId)); // botão Abrir do baú da dungeon (shared/corrida.js)
     this.ouvir('vila', (c) => this.sim.voltarVila(c.sessionId)); // botão da casinha: canaliza e volta para a vila (recarga de 10 min)
-    this.ouvir('totem', (c, m) => { if (m && typeof m.para === 'string' && m.para.length < 24) this.sim.irTotem(c.sessionId, m.para); }); // totem de teleporte: vai para outro já descoberto (paga a taxa)
+    this.ouvir('totem', (c, m) => { if (m && typeof m.para === 'string' && m.para.length < 48) this.sim.irTotem(c.sessionId, m.para); }); // totem de teleporte: vai para outro já descoberto (paga a taxa)
     // posição que o celular decidiu (o servidor confere velocidade, altura e limite do mapa: Simulacao.posicaoCliente)
     // medidor (André 2026-11-12, ping de 20000): o maior silêncio entre duas posições e quantos engasgos de mais de 1 s
     // (aparecem em /saude: se o servidor está folgado e o silêncio é grande, o atraso está na internet ou no celular)
