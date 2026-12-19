@@ -176,11 +176,11 @@ func _init(m, id: String, cavaleiro: Node3D, cav_esq: Skeleton3D) -> void:
 	esq.add_child(_rabo)
 	_rabo.preparar(esq, d.get("cauda", []))
 	pose = Cavalgar.new()
-	pose.deita = d.get("deita", pose.deita)
-	pose.levanta = d.get("levanta", pose.levanta)
-	pose.quadril_frente = d.get("quadril", 0.0)
-	pose.pe_dir = d.get("pe_dir", Vector3.ZERO)
-	pose.pe_lado = d.get("pe_lado", 0.1)
+	pose.mont_deita = d.get("deita", pose.mont_deita)
+	pose.mont_levanta = d.get("levanta", pose.mont_levanta)
+	pose.mont_quadril = d.get("quadril", 0.0)
+	pose.mont_pe_dir = d.get("pe_dir", Vector3.ZERO)
+	pose.mont_pe_lado = d.get("pe_lado", 0.1)
 	cav_esq.add_child(pose)
 	# depois do inclinar.gd e do braço da espada, antes das molas do cabelo e da saia
 	var antes := cav_esq.get_child_count() - 1
