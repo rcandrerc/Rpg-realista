@@ -887,6 +887,7 @@ const CIRCUITO := {
 # o que fica no prédio enquanto ele trabalha (no espaço do prédio; y = em cima do chão, ou do piso de dentro com "dentro")
 # pilha: a lenha empilhada lá dentro; pedras: as pedras meio enterradas em volta das grandes do modelo; forno: a fornalha do
 # jogo (construcao.gd), acesa
+const TORA := [0.4, 3.6, 0.5, 0.15, 0.2] # a tora em cima do toco do modelo [x, z, alto do toco, raio, altura]
 const PILHA_LENHA := [[-2.3, -1.95, 0.0, 0.0], [-1.75, -1.95, 0.0, 0.1], [-2.05, -1.95, 0.5, -0.05]] # as Cargas de Madeira lá dentro [x, z, alto, giro]
 const PEDRAS := [[3.85, 2.45, 0.22, 0.7], [2.7, 2.1, 0.18, 2.1], [3.75, 1.55, 0.15, 4.0], [2.95, 2.62, 0.09, 1.3], [2.5, 2.7, 0.07, 5.1]] # [x, z, escala, giro]
 const FORNO := [-2.35, -1.75] # a fornalha (a boca para a frente, +z)
@@ -1018,6 +1019,48 @@ func _montar_lugar(o: Dictionary, tipo: String, t: Transform3D, y0: float, sonda
 				no_chao.call(q, float(PILHA_LENHA[i][0]), float(PILHA_LENHA[i][1]), true)
 				q.position.y += float(PILHA_LENHA[i][2])
 				q.rotation.y = float(PILHA_LENHA[i][3])
+		# a tora de pé em cima do toco, a que ele racha (André 2026-12-19: "tivesse tipo uma madeirinha lá pra ele bater"; o
+		# machado que vinha cravado no toco saiu do modelo: ferramentas/vilas/toco_sem_machado.py): casca da tora caída do
+		# cenário em volta e o corte claro em cima, como as pontas da lenha do telheiro
+		var tora := Node3D.new()
+		raiz.add_child(tora)
+		no_chao.call(tora, TORA[0], TORA[1])
+		tora.position.y += TORA[2]
+		var casca := MeshInstance3D.new()
+		var cil := CylinderMesh.new()
+		cil.top_radius = TORA[3]
+		cil.bottom_radius = TORA[3] * 1.06
+		cil.height = TORA[4]
+		cil.radial_segments = 12
+		cil.rings = 1
+		casca.mesh = cil
+		var mc := StandardMaterial3D.new()
+		mc.albedo_texture = load("res://cenario3d/tronco_caido_dead_tree_trunk_02_diff.jpg")
+		mc.uv1_scale = Vector3(1.0, 0.3, 1.0)
+		mc.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		mc.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		mc.roughness = 1.0
+		casca.material_override = mc
+		casca.position.y = TORA[4] / 2.0
+		tora.add_child(casca)
+		var corte := MeshInstance3D.new()
+		var tampa := CylinderMesh.new()
+		tampa.top_radius = TORA[3] * 0.96
+		tampa.bottom_radius = TORA[3] * 0.96
+		tampa.height = 0.01
+		tampa.radial_segments = 12
+		tampa.rings = 1
+		corte.mesh = tampa
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = Color(0.86, 0.62, 0.36)
+		mt.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		mt.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		mt.roughness = 1.0
+		corte.material_override = mt
+		corte.position.y = TORA[4] + 0.002
+		tora.add_child(corte)
+		for mi in [casca, corte]:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	elif tipo == "pedreira":
 		var cenas := [load("res://cenario3d/rocha1.glb"), load("res://cenario3d/rocha2.glb"), load("res://cenario3d/rocha3.glb")]
 		for i in PEDRAS.size():
@@ -1098,7 +1141,7 @@ func _trabalhar(o: Dictionary, dt: float) -> void:
 			_dizer(no, _oi())
 		elif not dentro:
 			o.saudou = false
-	# a ferramenta só aparece batendo (andando e lá dentro ele não carrega: o toco do lenhador já tem o machado dele)
+	# a ferramenta só aparece batendo (andando e lá dentro ele não carrega)
 	if o.get("f") != null and is_instance_valid(o.f):
 		o.f.visible = str(o.fase) == "faz" and str(E.faz) == "bate"
 	if str(o.fase) == "anda":
