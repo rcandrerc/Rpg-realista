@@ -4967,7 +4967,10 @@ export const CIDADE = {
     // e da varanda [x, z, meia largura, meio fundo, altura], as paredes com o vão da porta (x -0,85 a 0,85), a torre da frente
     // (fechada) e os esteios da varanda; o Intendente atrás da mesa, olhando a porta. O app esconde o andar de cima com o herói lá dentro
     dentro: { pisos: [[0, 0, 6.3, 3.75, 0.3], [0, 5.05, 2.1, 1.05, 0.3]], paredes: [[0, -3.85, 6.65, 0.25, 7], [-6.4, 0, 0.25, 4.1, 7], [6.4, 0, 0.25, 4.1, 7], [-3.8, 3.85, 2.95, 0.25, 7], [3.8, 3.85, 2.95, 0.25, 7], [-4.6, 2.7, 1.95, 1.95, 7], [-1.6, 5.7, 0.3, 0.3, 3.4], [1.6, 5.7, 0.3, 0.3, 3.4]],
-      moveis: [['mesa', 3.4, -0.9, 0], ['barris', 5.3, -2.9, 0], ['caixotes', -5.2, -2.6, 0], ['armas', -1.8, -3.1, 0], ['barril', 5.6, -0.8, 0]], intendente: [3.4, -2.6] } }, // a taxa semanal da base acabou (plano da cidade, André 17/12): a cidade se paga com os moradores
+      moveis: [['mesa', 3.4, -0.9, 0], ['barris', 5.3, -2.9, 0], ['caixotes', -5.2, -2.6, 0], ['armas', -1.8, -3.1, 0], ['barril', 5.6, -0.8, 0]], intendente: [3.4, -2.6],
+      // decorar (André 2026-12-18 "a casa do governador decorável, com baú pessoal"): o dono põe móveis da aba Móveis (baú,
+      // cama, fogão...) no salão de baixo: ret = o chão livre de parede a parede; fora = a passagem da porta e o canto do Intendente
+      decorar: { ret: [-6.1, -3.55, 6.1, 3.55], fora: [[-1.2, 1.3, 1.2, 3.6], [2.4, -3.6, 4.4, -1.8]] } } }, // a taxa semanal da base acabou (plano da cidade, André 17/12): a cidade se paga com os moradores
   // os conselheiros (parte 6, plano 17/12): moram no Paço, não lutam; cada Era traz um. O Intendente cuida da comida e da
   // lenha (reparte os trabalhadores e avisa avisoDias antes de faltar); o Mestre de obras cuida dos prédios (conserto
   // conserto x mais rápido e avisa o prédio caindo abaixo de caindo %); o Tesoureiro (comércio) e o Capitão (defesa)
