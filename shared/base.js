@@ -184,7 +184,13 @@ export const forjaPos = (B, h) => (Array.isArray(B.forjaP) ? B.forjaP : [-h + 4,
 // a forja (Nv 4+) e os prédios da cidade; nenhum lote com área (o do líder só guarda o Baú do Clã)
 function montarCentroCidade(B, { pecas, sol, casa, caixa, baixo, nv, N, h }) {
   const G = CIDADE.governador, x0 = B.x, z0 = B.z;
-  casa(B.cidade?.gov ? G.m + '_obra' : G.m, 0, 0, 0); // em obra: a meia parede (CIDADE.obraGov)
+  if (B.cidade?.gov || !G.dentro) casa(G.m + (B.cidade?.gov ? '_obra' : ''), 0, 0, 0); // em obra: a meia parede (CIDADE.obraGov)
+  else { // pronta: de entrar (o piso, as paredes com o vão da porta e os móveis lá dentro; CIDADE.governador.dentro)
+    const c = casa(G.m, 0, 0, 0, 1, false), D = G.dentro;
+    for (const [lx, lz, hw, hd, a] of D.pisos) caixa(x0 + lx, z0 + lz, 0, hw, hd, c.y + a, 0, true);
+    for (const [lx, lz, hw, hd, a] of D.paredes) caixa(x0 + lx, z0 + lz, 0, hw, hd, c.y + a);
+    for (const [m, lx, lz, ry] of D.moveis) { const M = MODELOS_VILA[m], r = M.r || 0.5, e = { m, x: r2(x0 + lx), z: r2(z0 + lz), ry, y: r2(c.y + 0.3) }; pecas.push(e); caixa(e.x, e.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), e.y + (M.alto || 2.2)); }
+  }
   // o Baú do Clã e a Mesa do Clã ficam no lugar (recolher foi desligado); B.bauSolto/B.mesaSolta de antes ainda valem
   const frente = { x: r2(x0 + G.bau[0]), z: r2(z0 + G.bau[1]), y: r2(chao(x0 + G.bau[0], z0 + G.bau[1])) }, bau = B.bauSolto ? null : frente;
   if (bau) caixa(bau.x, bau.z, 0, 0.65, 0.4, bau.y + 0.69);
@@ -227,11 +233,12 @@ export function montarBase(B) {
   const pecas = [], sol = [];
   const alto = (lx, lz, w, d) => r2(Math.max(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => chao(x0 + lx + a * (w / 2 + 0.3), z0 + lz + b * (d / 2 + 0.3)))));
   const baixo = (lx, lz, r) => r2(Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => chao(x0 + lx + a * r, z0 + lz + b * r))));
-  const caixa = (x, z, ry, hw, hd, y1, sobe = 0) => sol.push({ casa: true, x: r2(x), z: r2(z), cos: Math.cos(ry), sen: Math.sin(ry), hw, hd, sobe, y1: r2(y1), base: 0, R: r2(Math.hypot(hw, hd)) });
+  const caixa = (x, z, ry, hw, hd, y1, sobe = 0, piso = false) => sol.push({ casa: true, x: r2(x), z: r2(z), cos: Math.cos(ry), sen: Math.sin(ry), hw, hd, sobe, y1: r2(y1), base: 0, R: r2(Math.hypot(hw, hd)), ...(piso ? { piso: true } : {}) });
   // casa (modelo da vila): o retângulo das paredes vira peça sólida, girada 90 graus como nas vilas (dados.js)
-  const casa = (m, lx, lz, ry = 0, esc = 1) => { // esc: o modelo aumentado (a forja, 1,4x)
+  const casa = (m, lx, lz, ry = 0, esc = 1, solido = true) => { // esc: o modelo aumentado (a forja, 1,4x); solido false = só o desenho
     const M0 = MODELOS_VILA[m], M = esc === 1 ? M0 : { ...M0, w: M0.w * esc, d: M0.d * esc }, y = alto(lx, lz, M.w, M.d), c = { m, x: r2(x0 + lx), z: r2(z0 + lz), ry, y, ...(esc !== 1 ? { esc } : {}) };
     pecas.push(c);
+    if (!solido) return c;
     if (M.aberta) { // forja aberta: piso de pedra e muro do fundo
       const [px, pz] = naPeca(c, 0, 0), [mx, mz] = naPeca(c, 0, -M.d / 2 + 0.15);
       caixa(px, pz, ry, M.w / 2 + 0.1, M.d / 2 + 0.1, y + 0.03); caixa(mx, mz, ry, M.w / 2, 0.2, y + 3.1);

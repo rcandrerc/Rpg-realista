@@ -4938,7 +4938,12 @@ export const CIDADE = {
   // de obra e chegam os primeiros moradores. Clã bot entrega do baú dele; o que faltar depois de botCompraH h ele compra
   // (ouro por unidade, do cofre). Placa em cima da obra no estilo Age of Empires: ícone, 20/60
   obraGov: { custo: { lenha: 60, pedra: 40 }, horas: 6, perto: 15, botCompraH: 24, ouro: 4 },
-  governador: { velhas: ['torre_cla', 'cerca_cla', 'arco_cla', 'salao_cla'], m: 'cid_governador', bau: [0, 8.2], mesa: [-5.2, 10.6], forja: [-11.8, -1], centro: [-8, -7.5, 8, 12] }, // a taxa semanal da base acabou (plano da cidade, André 17/12): a cidade se paga com os moradores
+  governador: { velhas: ['torre_cla', 'cerca_cla', 'arco_cla', 'salao_cla'], m: 'cid_governador', bau: [0, 8.2], mesa: [-5.2, 10.6], forja: [-11.8, -1], centro: [-8, -7.5, 8, 12],
+    // de entrar (cidade viva parte 2, André 2026-12-18: "todos os prédios de entrar"): no espaço da casa (frente +z), o piso do térreo
+    // e da varanda [x, z, meia largura, meio fundo, altura], as paredes com o vão da porta (x -0,85 a 0,85), a torre da frente
+    // (fechada) e os esteios da varanda; o Intendente atrás da mesa, olhando a porta. O app esconde o andar de cima com o herói lá dentro
+    dentro: { pisos: [[0, 0, 6.3, 3.75, 0.3], [0, 5.05, 2.1, 1.05, 0.3]], paredes: [[0, -3.85, 6.65, 0.25, 7], [-6.4, 0, 0.25, 4.1, 7], [6.4, 0, 0.25, 4.1, 7], [-3.8, 3.85, 2.95, 0.25, 7], [3.8, 3.85, 2.95, 0.25, 7], [-4.6, 2.7, 1.95, 1.95, 7], [-1.6, 5.7, 0.3, 0.3, 3.4], [1.6, 5.7, 0.3, 0.3, 3.4]],
+      moveis: [['mesa', 3.4, -0.9, 0], ['barris', 5.3, -2.9, 0], ['caixotes', -5.2, -2.6, 0], ['armas', -1.8, -3.1, 0], ['barril', 5.6, -0.8, 0]], intendente: [3.4, -2.6] } }, // a taxa semanal da base acabou (plano da cidade, André 17/12): a cidade se paga com os moradores
   // os conselheiros (parte 6, plano 17/12): moram no Paço, não lutam; cada Era traz um. O Intendente cuida da comida e da
   // lenha (reparte os trabalhadores e avisa avisoDias antes de faltar); o Mestre de obras cuida dos prédios (conserto
   // conserto x mais rápido e avisa o prédio caindo abaixo de caindo %); o Tesoureiro (comércio) e o Capitão (defesa)

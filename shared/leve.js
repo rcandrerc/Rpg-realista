@@ -915,7 +915,7 @@ export const Leve = {
     const pe = [], ca = [], r2 = (v) => Math.round(v * 100) / 100;
     for (const o of [...this.mapa.obstaculos, ...this.obstaculosRocha, ...(this.mapa.cenario?.solidos || [])]) if (dentro(o.x, o.z, 3) && !o.gente) pe.push([r1(o.x), r1(o.z), r1(o.r)]);
     for (const c of this.casas) if (dentro(c.x, c.z, 8)) ca.push([r1(c.x), r1(c.z), r2(c.cos), r2(c.sin), r1(c.hw - 0.35), r1(c.hd - 0.35), 0]);
-    for (const o of this.solidosBase || []) if (dentro(o.x, o.z, 6)) ca.push([r1(o.x), r1(o.z), r2(o.cos), r2(o.sen), r1(o.hw), r1(o.hd), 1]);
+    for (const o of this.solidosBase || []) if (!o.piso && dentro(o.x, o.z, 6)) ca.push([r1(o.x), r1(o.z), r2(o.cos), r2(o.sen), r1(o.hw), r1(o.hd), 1]);
     for (const L of this.lotes.values()) for (const o of L.pecas) if (dentro(o.x, o.z, 4)) { const [a, b, c, d] = retPeca(o); ca.push([r1((a + c) / 2), r1((b + d) / 2), 1, 0, r1((c - a) / 2), r1((d - b) / 2), 2]); }
     return { x0, z0, p: P, n, t, l, e, ...(pr && dentro(pr.x, pr.z, pr.r) ? { pr: [pr.x, pr.z, pr.r] } : {}), ar, ve, so, pe, ca };
   },
