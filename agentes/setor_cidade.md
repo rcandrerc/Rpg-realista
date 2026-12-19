@@ -1,0 +1,11 @@
+# Setor Cidade (cidade do clã, endgame)
+- A base do clã virou a CIDADE (André 17-18/12): sem castelo, sem lotes; no centro só a Casa do Governador (nasce em obra, `CIDADE.obraGov`), Baú e Mesa do Clã. A terra da cidade é o lote do dono (`raioCidade`, 30 a 60 m por Era).
+- Dados em `shared/dados.js` `CIDADE` (eras, predios, dentro, comercio, taverna, totem...); regras em `shared/cidade.js` (mixin `Cidade`); desenho e sólidos em `shared/base.js` (`montarCentroCidade`, `predios`, `entrar`). App: `construcao.gd` (abas Cidade/Ruas), `base_cla.gd`, `cidade_viva.gd` (moradores andando/trabalhando), `menu.gd` (painel Clã/Cidade), `totem.gd`.
+- Era = nível do clã (Acampamento, Aldeia, Vila, Cidade, Capital). Zona segura: no máximo Aldeia; para crescer a cidade muda para zona de risco.
+- População orgânica: só cresce com casa e comida; sem cuidar, perde gente. Prédios gastam (`desgaste`) e viram ruína.
+- Construção livre com fantasma verde/vermelho; obra sem material espera o líder entregar (mochila ou Baú do Clã).
+- Prédios de entrar (`CIDADE.dentro` + `ferramentas/vilas/predios_partes.py`, rodar a partir do glb original). Trabalhador dentro das oficinas, taverneiro, Intendente, bancos para sentar.
+- Comércio: Carga da cidade vendida na Casa do Governador de OUTRA cidade da mesma raça. Especialização por Era.
+- Totem da cidade (19/12): só na Capital, um por cidade, muito caro; teleporte para a mesma raça, taxa vai para o cofre do dono. Bots ainda não usam (cérebro travado).
+- Adiado: ataques às cidades (estilo Clash of Clans, só com o André), mercado entre cidades, bots trocando cargas (precisa da frase da trava).
+- Regras: UI de celular (ícones, sem listas); carta branca na cidade, menos o cérebro dos bots; fotos no app publicado; teste `ferramentas/testes/cidade-*.mjs` + `cidade_viva.gd`.
