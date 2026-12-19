@@ -2,7 +2,7 @@
 // baú do clã morreu, então tira"): toda cidade ganha um sozinha, o Baú do Clã abre lá dentro, não se constrói outro nem se
 // derruba, muda de lugar com Mover e o baú vai junto; o Baú do Clã solto não se cria nem se põe mais.
 // Uso: node ferramentas/testes/cidade-armazem.mjs
-import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CIDADE } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CIDADE, CONSTRUCOES } from '../../shared/index.js';
 import { motivoPredio, retPredio, raioCidade } from '../../shared/cidade.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -41,4 +41,4 @@ ok(D2.bau.arm === 1 && Math.hypot(D2.bau.x - antes.x, D2.bau.z - antes.z) > 3, '
 // o Baú do Clã solto acabou
 const j = { prog: { mochila: [], nivel: 50, cla: { nv: 5 } } };
 ok(/Armazém/.test(s.motivoFabricar(j, 'bau_cla')), 'não se cria mais o Baú do Clã');
-ok(CIDADE.governador.velhas.includes('bau_cla'), 'o app esconde o Baú do Clã dos Móveis');
+ok(CONSTRUCOES.bau_cla.aba === 'fora', 'o Baú do Clã saiu dos Móveis');

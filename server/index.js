@@ -397,18 +397,7 @@ class SalaClareira extends Room {
     this.ouvir('lote', (c, m) => { if (m && typeof m === 'object') this.sim.comprarLote(c.sessionId, { x0: Number(m.x0), z0: Number(m.z0), x1: Number(m.x1), z1: Number(m.z1) }); });
     // 2026-11-05 (André): vender o terreno de volta para o jogo, mudar o tamanho e pagar a conta do correio
     this.ouvir('construir', (c, m) => { if (m && typeof m.k === 'string' && m.k.length < 16) this.sim.construir(c.sessionId, { k: m.k, x: Number(m.x), z: Number(m.z), r: Number(m.r) | 0 }); });
-    // a base do clã (André 2026-12-01: "não tô conseguindo remover nada da área do clã"): salão/castelo, forja, torre e pedaço de cerca
-    // chegam sem p ({ salao: 1 }, { forja: 1 }, { torre: 'ch' }, { cerca: 1, x, z }); antes só passava o p e o resto sumia calado
-    this.ouvir('desmontar', (c, m) => {
-      if (!m || typeof m !== 'object') return;
-      if (typeof m.p === 'string' && m.p.length < 12) return this.sim.desmontar(c.sessionId, { p: m.p });
-      if (m.salao) return this.sim.desmontar(c.sessionId, { salao: 1 });
-      if (m.forja) return this.sim.desmontar(c.sessionId, { forja: 1 });
-      if (m.bauCla) return this.sim.desmontar(c.sessionId, { bauCla: 1 }); // o Baú do Clã da porta do salão (André 2026-12-07: "clico em desmontar e não faz nada": a chave não passava daqui)
-      if (typeof m.torre === 'string' && m.torre.length < 24) return this.sim.desmontar(c.sessionId, { torre: m.torre });
-      if (m.cerca && Number.isFinite(Number(m.x)) && Number.isFinite(Number(m.z))) return this.sim.desmontar(c.sessionId, { cerca: 1, x: Number(m.x), z: Number(m.z) });
-      if (m.arco && Number.isFinite(Number(m.x)) && Number.isFinite(Number(m.z))) return this.sim.desmontar(c.sessionId, { arco: 1, x: Number(m.x), z: Number(m.z) });
-    });
+    this.ouvir('desmontar', (c, m) => { if (m && typeof m === 'object' && typeof m.p === 'string' && m.p.length < 12) this.sim.desmontar(c.sessionId, { p: m.p }); });
     // construção completa (2026-11-04): criar a peça ou a ferramenta e mexer no baú
     this.ouvir('fabricar', (c, m) => {
       if (m && m.parar === true) this.sim.fabricar(c.sessionId, { parar: true });

@@ -1,7 +1,6 @@
 // Dario, o segundo amigo virtual (André 2026-11-11): idêntico à Cecília e separado dela (terreno, mochila, ouro, amizade,
 // gostos), os dois entram juntos e podem estar no time do André ao mesmo tempo. E "não vamos caçar" não chama ninguém.
 // Uso: node ferramentas/testes/dario.mjs
-import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA, AMIGA, DARIO, TIME } from '../../shared/index.js';
 import { loteNaBase } from './_lote-base.mjs';
 import './_amizade-antiga.mjs'; // o time com a Cecília e o Dario é do jeito antigo (antes do soldado de 2026-11-22)
@@ -15,16 +14,13 @@ ok(cec === s && dario && dario !== s && dario.AMIGA === DARIO, 'dois amigos virt
 for (const x of s.amigosIa) x.amigaEntrar('andre');
 const a = s.amiga, b = dario.amiga;
 ok(a && b && a !== b && a.id === AMIGA.id && b.id === DARIO.id && b.bot, 'os dois entram com o dono');
-// André 2026-11-22: as casas ficam nos lotes da base da Guarda da Chama (o Dario, líder, no lote 1)
-const La = loteNaBase(s, cec), Lb = dario.loteDaAmiga(true);
-ok(La && Lb && La !== Lb && Lb.dono === DARIO.conta && Lb.def.id.endsWith('_1') && Lb.def.baseK === La.def.baseK, `lotes separados na base do clã: ${La?.def.id} e ${Lb?.def.id}`);
-ok(Lb.def.x1 <= La.def.x0 || Lb.def.x0 >= La.def.x1 || Lb.def.z1 <= La.def.z0 || Lb.def.z0 >= La.def.z1, 'os terrenos não se sobrepõem');
+// a base do clã virou cidade (André 2026-12-18): nenhum dos dois tem lote nela
+loteNaBase(s, cec);
+ok(!cec.loteDaAmiga() && !dario.loteDaAmiga(true), 'sem lote na cidade do clã');
 ok(b.prog !== a.prog && b.prog.mochila !== a.prog.mochila, 'mochila e ouro de cada um');
 const f = s.foto().jogadores.find((j) => j.id === DARIO.id);
 ok(f && f.visual === 'cabelo_m' && f.bot === 1, 'na foto: corpo masculino, bot');
-// cada um levanta a própria casa (começa do zero)
 for (let i = 0; i < 20 * 900; i++) s.passo(0.05);
-ok(La.pecas.length === AMIGA.casa.length && Lb.pecas.length === DARIO.casa.length, `casas inteiras: ${La.pecas.length} e ${Lb.pecas.length}`);
 // time com os dois ao mesmo tempo
 const perto = (o) => Object.assign(d, { x: o.x + 1, z: o.z });
 const rnd = Math.random; Math.random = () => 0;

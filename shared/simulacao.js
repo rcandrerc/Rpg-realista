@@ -40,7 +40,7 @@ import { Kit, pedidosDaEtapa, soNoMar, gMissao } from './kit.js'; // missão nun
 import { Plantio } from './plantio.js'; // árvores plantadas pelos jogadores (André 2026-11-16)
 import { Diarias } from './diarias.js'; // missões diárias (André 2026-11-16)
 import { Cla } from './cla.js'; // clã e recrutas (André 2026-11-22)
-import { Base, VISUAL_BASE } from './base.js'; // base do clã (André 2026-11-22)
+import { Base } from './base.js'; // base do clã (André 2026-11-22)
 import { Jantar } from './jantar.js'; // jantar do clã na Mesa do Clã (André 2026-11-25)
 import { TimeClas } from './time-clas.js'; // time entre líderes de clã (André 2026-11-27)
 import { MissaoCla } from './missao-cla.js'; // Missão do Clã em grupo (André 2026-11-23)
@@ -611,7 +611,6 @@ export class Simulacao {
     j.testador = !!testador;
     if (testador) this.devolverFornalha(j); // bug da fornalha (André 2026-11-30): barras, lenha e carvão perdidos
     if (testador) this.presentePasses(j); // 50 passes de cada dungeon para testar (André 2026-12-14)
-    if (testador) this.restaurarBase?.(j); // castelo e forja de volta no lugar (RESTAURAR_BASE, André 2026-12-01)
     this.pecasVelhasCidade?.(j); // torre, cerca, arco, salão e forja a mais viram material (a aba Clã saiu, André 2026-12-19)
     if (testador && PRESENTE_TESTE.rastreio && j.prog.rgDado !== 1 && guardar(j.prog.mochila, { k: 'rastreio', n: GUERRA.radar.presente })) { j.prog.rgDado = 1; j.progSujo = true; } // Pó de rastreio de presente para testar (André 2026-11-22)
     if (robo) j.robo = true; // robô de testes (ferramentas/robo): não negocia, não compra terreno, não puxa o nível dos NPCs
@@ -3938,12 +3937,8 @@ export class Simulacao {
   // o que está dentro do baú e da fornalha continua junto. Peça da casa (fundação, parede, telhado) não se mexe.
   arrumarPecasBase(L) {
     const A = this.areaBase?.(L); if (!A || !L.pecas?.length) return 0;
-    const B = this.basesCla?.[L.def.baseK], D = this.basesDesenho?.[L.def.baseK]; if (!B || !D) return 0;
-    // o desenho dos prédios é maior que a parede sólida (beiral, varanda, 2º andar): o móvel embaixo disso parece estar
-    // dentro do salão (André 2026-11-29: "os outros 2 tão presos ainda"). Conta o tamanho que aparece, com 0,6 m de folga
-    // só o salão: perto da forja e da torre o líder põe fornalha de propósito
-    const vis = (D.pecas || []).filter((o) => VISUAL_BASE[o.m] && !/torre|forja/.test(o.m)).map((o) => { const [w, d] = VISUAL_BASE[o.m], g = 0.6; return [o.x - w / 2 - g, o.z - d / 2 - g, o.x + w / 2 + g, o.z + d / 2 + g]; });
-    const presa = (p) => { const R = retPeca(p); return foraDoLote(R, L.def) && (!naAreaBase(R, A) || vis.some((V) => cruza(R, V))); };
+    if (!this.basesDesenho?.[L.def.baseK]) return 0;
+    const presa = (p) => { const R = retPeca(p); return foraDoLote(R, L.def) && !naAreaBase(R, A); };
     let n = 0;
     for (const p of L.pecas) {
       if (tipoPeca(p.k) !== 'movel' || !presa(p)) continue;
@@ -4136,11 +4131,6 @@ export class Simulacao {
     const j = this.jogadores.get(id); if (!j || !m) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
     const C = CONSTRUCOES[m.k]; if (!C) return;
-    if (m.k === 'cerca_cla') return this.porCerca(j, Number(m.x), Number(m.z), aviso); // fecha um vão da paliçada do clã (shared/base.js)
-    if (m.k === 'arco_cla') return this.porArco(j, Number(m.x), Number(m.z), aviso); // o Arco do Muro: aquele pedaço do muro vira passagem (shared/base.js)
-    if (m.k === 'salao_cla') return this.porSalao(j, Number(m.x), Number(m.z), aviso); // o salão da base do clã (shared/base.js)
-    if (m.k === 'forja_cla') return this.porForja(j, Number(m.x), Number(m.z), aviso); // a forja da base do clã (shared/base.js)
-    if (m.k === 'torre_cla') return this.porTorre(j, Number(m.x), Number(m.z), aviso); // a torre de vigia da base volta ao lugar vazio mais perto (shared/base.js)
     const x = Math.round(Number(m.x) * 20) / 20, z = Math.round(Number(m.z) * 20) / 20, r = (m.r | 0) & 3;
     const L = this.loteParaMexer(j, x, z, aviso); if (!L) return;
     if (this.loteTravado(L, aviso)) return;
@@ -4180,12 +4170,6 @@ export class Simulacao {
   desmontar(id, m) {
     const j = this.jogadores.get(id); if (!j || !m) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
-    if (m.arco) return this.desmontarArco(j, m.x, m.z, aviso); // o Arco do Muro volta para a mochila e o muro fecha (shared/base.js)
-    if (m.cerca) return this.desmontarCerca(j, m.x, m.z, aviso); // um pedaço da paliçada do clã vira item e deixa um vão (shared/base.js)
-    if (m.salao) return this.desmontarSalao(j, aviso); // o salão da base do clã (shared/base.js)
-    if (m.forja) return this.desmontarForja(j, aviso); // a forja da base do clã (shared/base.js)
-    if (m.bauCla) return this.recolherBauBase(j, aviso, true); // o Baú do Clã da porta do salão, cheio ou vazio (André 2026-12-03; shared/base.js)
-    if (m.torre) return this.desmontarTorre(j, m.torre, aviso); // torre de vigia da base do clã (shared/base.js)
     const L = this.loteDe(j); if (!L) return;
     const i = L.pecas.findIndex((p) => p.id === String(m.p)); if (i < 0) return;
     const p = L.pecas[i];
@@ -4454,7 +4438,6 @@ export class Simulacao {
     const j = this.jogadores.get(id); if (!j || !m || j.morto || j.criando) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
     const L = this.loteDe(j); if (!L) return;
-    if (m.cla && m.acao === 'recolher') return this.recolherBauBase(j, aviso); // o baú da porta do salão vai para a mochila (shared/base.js)
     if (m.cla) return this.bauCla(j, L, m, aviso); // Baú do Clã (shared/cla.js)
     // qual baú: o que o app pediu (m.p) ou, sem ele (jogo leve, app antigo), o mais perto
     const perto = (o) => o.k === 'bau' && dist(o, j) <= LOTE.estacaoDist + 0.6 && semParede(this.lotes.values(), j, o);
