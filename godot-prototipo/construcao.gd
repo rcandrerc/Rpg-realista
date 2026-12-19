@@ -4719,6 +4719,11 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int, sem := 
 	var T: Dictionary = D.cidade.predios[k]
 	if int(T.get("era", 1)) > int(Ci.era):
 		return "%s: só a partir da Era %s" % [T.nome, D.cidade.eras[int(T.era)]]
+	if T.get("unico", false): # o Totem da cidade: um por cidade
+		var prs_u: Array = Ci.get("pr", [])
+		for iu in prs_u.size():
+			if iu != sem and str(prs_u[iu][0]) == k:
+				return "A cidade já tem um %s" % str(T.nome)
 	var R := _ret_cidade(k, x, z, r)
 	var c := Vector2(float(B.x), float(B.z))
 	for q in [R.position, R.position + Vector2(R.size.x, 0), R.position + Vector2(0, R.size.y), R.end]:
@@ -7386,6 +7391,8 @@ func _montar_itens() -> void:
 						faz = "armazém maior"
 					elif T.has("alegria"):
 						faz = "+%d alegria" % int(T.alegria)
+					elif k == "totem":
+						faz = "teleporte para a sua raça"
 					nome = "%s · %s · %s · obra %d h" % [T.nome, faz, custo_cidade_txt(T.custo), int(T.obraH)]
 			# aba Ruas: pintar o chão com terra, pedrinha e a borracha (arrastar o dedo no chão da cidade)
 			for t in ([1, 2, 0] if aba == "ruas" else []):

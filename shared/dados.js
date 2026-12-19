@@ -4919,6 +4919,10 @@ export const CIDADE = {
     taverna: { nome: 'Taverna', m: 'cid_casa_grande_pedra', alegria: 8, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90,
       dentro: { moveis: [['mesa', -1.6, 0.7, Math.PI / 2], ['mesa', 1.6, 0.7, Math.PI / 2], ['barris', -2.0, -3.2, 0], ['caixotes', 1.3, -3.2, 0], ['barril', 2.4, -1.9, 0], ['barril', -2.4, -1.9, 0]], taverneiro: [0, -2.9], fora: [['lampiao', 1.6, 4.6, 0], ['barril', -2.6, 4.4, 0]] } },
     capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
+    // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
+    // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
+    // destino de teleporte para toda a raça (CIDADE.totem); o app desenha a pedra com o obelisco (totem.gd), o servidor só o sólido
+    totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5, dias: 150 },
   },
   // desgaste (proposta aprovada 17/12: "cada prédio dura de 45 a 150 dias sem reparo, fica com cara de velho abaixo de
   // 50% e vira ruína em 0%"): dias = quanto o prédio pronto dura sem conserto (madeira menos, pedra mais). Abaixo de
@@ -4936,6 +4940,9 @@ export const CIDADE = {
   // os bancos dos dois lados, a 0,8 m do meio)
   sentar: { perto: 1.6, solta: 2.2, mesa: [[-0.65, 0.82, Math.PI], [0.65, 0.82, Math.PI], [-0.65, -0.82, 0], [0.65, -0.82, 0]] },
   taverna: { perto: 3.5, paga: 2, reserva: 1.5, pratos: { peixe_assado: { peixe: 2 }, carne_assada: { carne: 2 }, pao_milho: { grao: 2 }, ensopado: { carne: 3, grao: 1 } } },
+  // o Totem da cidade pronto (predios.totem): de qualquer totem, quem é da mesma raça da cidade viaja até ele sem precisar
+  // conhecer (taxa de ouro, que vai para o cofre do clã dono; o próprio clã vai de graça). Não é lugar de renascer nem área segura
+  totem: { taxa: 300 },
   alegriaMax: 30,
   semTaxa: true,
   // a base antiga saiu (André 2026-12-18 09:34: "pode apagar tudo... só queria que mantivesse o baú do clã com as coisas
