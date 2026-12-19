@@ -1536,8 +1536,8 @@ func _totens(c: Control, tam: Vector2, em: Callable) -> void:
 			cor_sub = COR_OURO
 			c.draw_arc(q, 19.0, 0, TAU, 40, COR_OURO, 2.0, true)
 		elif ok:
-			sub = "%d de ouro" % m.totem.taxa(t)
-			if m.totem.taxa(t) > ouro:
+			sub = "%d de ouro" % m.totem.taxa(t, mm.totem_de)
+			if m.totem.taxa(t, mm.totem_de) > ouro:
 				cor_sub = Color(1, 0.62, 0.55)
 		else:
 			sub = "visite a pé"
@@ -1572,7 +1572,7 @@ func _botao_teleportar(c: Control, tam: Vector2, em: Callable) -> void:
 	if qa == FORA:
 		return
 	var ouro := int(m.P.prog.get("ouro", 0))
-	var custo: int = m.totem.taxa(alvo)
+	var custo: int = m.totem.taxa(alvo, mm.totem_de)
 	var falta: int = custo - ouro
 	var b1 := "Teleportar"
 	var b2 := "%d de ouro" % custo if falta <= 0 else "Faltam %d de ouro" % falta

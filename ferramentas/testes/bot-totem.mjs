@@ -35,7 +35,7 @@ const montar = (totens) => {
   ok(usouPlano, 'planejou a viagem pelo totem');
   ok(pulo && Math.hypot(pulo.de.x - CL.x, pulo.de.z - CL.z) < TOTENS.usar + 0.5, `teleportou só de perto da pedra da Clareira (${pulo && Math.round(Math.hypot(pulo.de.x - CL.x, pulo.de.z - CL.z) * 10) / 10} m)`);
   ok(pulo && Math.hypot(pulo.para.x - JU.x, pulo.para.z - JU.z) < 6, 'saiu do lado do totem do Juncal');
-  ok(b.prog.ouro === ouro0 - taxaTotem(JU), `pagou a taxa (${ouro0 - b.prog.ouro} de ouro)`);
+  ok(b.prog.ouro === ouro0 - taxaTotem(CL, JU), `pagou a taxa (${ouro0 - b.prog.ouro} de ouro)`);
   let chegou = false;
   for (let i = 0; i < 20 * 60 && !chegou; i++) { dia(); ir(); s.passo(0.05); if (b.morto) { b.morto = false; b.vida = b.vidaMax; } if (Math.hypot(b.x - c.x, b.z - c.z) < 14) chegou = true; }
   ok(chegou, 'do totem do Juncal andou até o campo');

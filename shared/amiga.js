@@ -2489,7 +2489,7 @@ export const Amiga = {
     // (vila Nv 42-48, bot-totem.mjs)
     const proibido = this.racaDe?.(j) === 'geada' ? BOT_MORTES.base.chama : null;
     for (const t of vistos) {
-      if (t === de || t.id === proibido || terraId(t.x, t.z) !== td || (p.ouro || 0) * (B.bolso ?? 1) < taxaTotem(t) || zonaFechadaEm(p, t.x, t.z) || regiaoDesistidaBot(this, j, t.x, t.z)) continue; // regiaoDesistidaBot: não teleporta para dentro da região de que desistiu (regra-bot.js)
+      if (t === de || t.id === proibido || terraId(t.x, t.z) !== td || (p.ouro || 0) * (B.bolso ?? 1) < taxaTotem(de, t) || zonaFechadaEm(p, t.x, t.z) || regiaoDesistidaBot(this, j, t.x, t.z)) continue; // regiaoDesistidaBot: não teleporta para dentro da região de que desistiu (regra-bot.js)
       if (!para || dd(t, dono) < dd(para, dono)) para = t;
     }
     if (!para) return null;
@@ -2545,7 +2545,7 @@ export const Amiga = {
     if (!V.andar && V.pediu) V.andar = true; // a canalização acabou e ele não chegou (cancelou): vai andando
     if (!V.andar) {
       const de = V.de && TOTENS.lista.find((x) => x.id === V.de);
-      if (!de || (j.prog.ouro | 0) < taxaTotem(D)) V.andar = true;
+      if (!de || (j.prog.ouro | 0) < taxaTotem(de, D)) V.andar = true;
       else if (Math.hypot(de.x - j.x, de.z - j.z) > TOTENS.usar - 0.6) { j.montado = null; this.irDireto(j, de.x, de.z, false); return true; }
       else {
         if (!j.chao || j.esc || j.trava > 0) { this.pararAmiga(j); return true; }
