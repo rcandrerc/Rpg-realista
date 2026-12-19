@@ -24,6 +24,22 @@ func _init(principal) -> void:
 var _montou := false
 func do_servidor(ev: Dictionary) -> void:
 	var lista: Array = ev.get("lista", []) if ev.get("lista") is Array else []
+	if ev.get("delta", 0) and ev.get("so") is Array: # só as que mudaram (shared/base.js enviarBasesMudadas): junta com as que já estão aqui
+		var novas := {}
+		for B in lista:
+			if B is Dictionary:
+				novas[str(B.get("k", ""))] = B
+		var velhas := {}
+		for B in bases:
+			velhas[str(B.k)] = B
+		var junta: Array = []
+		for k in ev.so:
+			var B = novas.get(str(k), velhas.get(str(k)))
+			if B != null:
+				junta.append(B)
+		lista = junta
+	if _montou and _so_fogo_mudou(lista, str(ev.get("meu", "")), ev.get("amigas", [])):
+		return
 	var meu_novo := str(ev.get("meu", ""))
 	var amigas_novas: Array = ev.get("amigas", []) if ev.get("amigas") is Array else []
 	if _montou and meu_novo == meu and amigas_novas == amigas and lista == bases:
@@ -1051,6 +1067,33 @@ static func tempo_falta(fim: float) -> String:
 
 static func pronta_em(fim: float) -> String:
 	return Idioma.t("Pronta em %s") % tempo_falta(fim)
+
+# só o fogo da forja de alguma base mudou (pôr item na fornalha do clã): acende ou apaga e pronto, sem ler o chão, os
+# sólidos e os móveis de todas as bases de novo (André 2026-12-19: "as fornalhas estão travando tudo... dá até desconect")
+func _so_fogo_mudou(lista: Array, meu_novo: String, amigas_novas) -> bool:
+	if meu_novo != meu or amigas_novas != amigas or lista.size() != bases.size():
+		return false
+	var mudou: Array = []
+	for i in lista.size():
+		var a = bases[i]
+		var b = lista[i]
+		if not (a is Dictionary and b is Dictionary) or str(a.get("k", "")) != str(b.get("k", "")):
+			return false
+		if a == b:
+			continue
+		if not _so_o_fogo(a, b):
+			return false
+		mudou.append(b)
+	for b in mudou:
+		var e = _montadas.get(str(b.k))
+		if e == null or not is_instance_valid(e.raiz):
+			return false
+	for b in mudou:
+		var e: Dictionary = _montadas[str(b.k)]
+		_acender_forja(e.raiz, b)
+		e.B = b
+	bases = lista
+	return true
 
 # a base nova é a velha com outro fogo na forja (shared/simulacao.js fogoForjaBase)?
 static func _so_o_fogo(a: Dictionary, b: Dictionary) -> bool:
