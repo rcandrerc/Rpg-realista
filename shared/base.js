@@ -207,12 +207,15 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, baixo, nv, N, h }) {
   // casa de entrar (cidade viva parte 3, CIDADE.dentro): o desenho do prédio, o piso do térreo e as quatro paredes com o vão da porta
   // T: o de dentro do tipo de prédio (CIDADE.predios[t].dentro: os móveis lá dentro e os enfeites da frente, a taverna)
   const entrar = (m, lx, lz, ry, gasto, T) => {
-    const D = CIDADE.dentro[m], M = MODELOS_VILA[m], c = casa(m, lx, lz, ry, 1, false), hw = M.w / 2, hd = M.d / 2, t = 0.25, a = c.y + M.alto, [p0, p1] = D.porta;
+    // as paredes: no meio do modelo (casas) ou na caixa da casa (D.caixa: as oficinas têm varanda e monte do lado)
+    const D = CIDADE.dentro[m], M = MODELOS_VILA[m], c = casa(m, lx, lz, ry, 1, false), [ox, oz, hw, hd] = D.caixa || [0, 0, M.w / 2, M.d / 2], t = 0.25, a = c.y + M.alto, [p0, p1] = D.porta;
     if (gasto) c.m = m + '_velho';
     const parte = (qx, qz, w2, d2, y1, piso = false) => { const [x, z] = naPeca(c, qx, qz); caixa(x, z, ry, w2, d2, y1, 0, piso); };
-    parte(0, 0, hw - t, hd - t, c.y + D.piso, true);
-    parte(0, -hd + t / 2, hw, t / 2, a); parte(-hw + t / 2, 0, t / 2, hd, a); parte(hw - t / 2, 0, t / 2, hd, a);
-    parte((-hw + p0) / 2, hd - t / 2, (p0 + hw) / 2, t / 2, a); parte((p1 + hw) / 2, hd - t / 2, (hw - p1) / 2, t / 2, a);
+    parte(ox, oz, hw - t, hd - t, c.y + D.piso, true);
+    parte(ox, oz - hd + t / 2, hw, t / 2, a); parte(ox - hw + t / 2, oz, t / 2, hd, a); parte(ox + hw - t / 2, oz, t / 2, hd, a);
+    const e0 = ox - hw, e1 = ox + hw; // a parede da frente, dos dois lados do vão da porta (p0..p1)
+    parte((e0 + p0) / 2, oz + hd - t / 2, (p0 - e0) / 2, t / 2, a); parte((p1 + e1) / 2, oz + hd - t / 2, (e1 - p1) / 2, t / 2, a);
+    for (const [qx, qz, w2, d2, al] of D.sol || []) parte(qx, qz, w2, d2, c.y + al);
     const movel = (mm, qx, qz, qry, y) => { const M2 = MODELOS_VILA[mm], r = M2.r || 0.5, [x, z] = naPeca(c, qx, qz), e = { m: mm, x: r2(x), z: r2(z), ry: r2(ry + qry), y: r2(y ?? chao(x, z)) }; pecas.push(e);
       // banco sem sólido e mesa só o tampo (os bancos dela também): senta-se neles (cidadeSentar)
       if (mm === 'mesa') caixa(e.x, e.z, e.ry, 1.42, 0.55, e.y + M2.alto); else if (mm !== 'banco') caixa(e.x, e.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), e.y + (M2.alto || 2.2));

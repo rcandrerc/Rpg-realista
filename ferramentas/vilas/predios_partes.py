@@ -19,9 +19,9 @@ DENTRO = json.loads(subprocess.check_output(['node', '-e', "import('./shared/dad
 CORTE = 0.0
 
 def na_porta(v, D):
-    # o vão da porta da frente: as folhas (madeira e ferragens) e o fundo escuro (vidro) do vão
+    # o vão da porta da frente: as folhas (madeira e ferragens) e o fundo escuro (vidro) do vão (até D.alto: o portão do celeiro)
     x0, x1 = D['porta']; z = D['z']
-    return all(x0 - 0.02 < a[0] < x1 + 0.02 and z - 0.35 < a[2] < z + 0.25 and -0.05 < a[1] < 2.95 for a in v)
+    return all(x0 - 0.02 < a[0] < x1 + 0.02 and z - 0.35 < a[2] < z + 0.25 and -0.05 < a[1] < D.get('alto', 2.95) for a in v)
 
 def ler(caminho):
     b = open(caminho, 'rb').read()

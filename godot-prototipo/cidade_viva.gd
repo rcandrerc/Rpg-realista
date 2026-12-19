@@ -20,6 +20,9 @@ const OLHA_S := 1.0 # s entre uma olhada nas cidades e outra
 const VEL := 1.25 # m/s
 const PASSO_ANDAR := 1.9 # m/s que a animação "andar" anda (online.gd PASSO_HUMANO)
 const PORTA_GOV := 8.0 # m na frente (+z) do centro: o pé da escada da Casa do Governador
+const GOV_LADO := 3.0 # m para o lado (+x) do Baú do Clã (que fica bem na frente da escada)
+const PASSEIO := 0.55 # dos pontos de passeio até o centro, x o raio da cidade
+const PASSEIO_N := 5
 const OFICINA := {"lenhador": "cid_madeira", "pedreira": "cid_pedra", "pescador": "cid_comida"}
 const LAZER := ["poco", "praca", "taverna", "capela"]
 # as roupas dos NPCs das vilas (shared/dados.js m_lenha, m_peixe, m_horta, comerciante): mesmo corte, outras cores
@@ -69,6 +72,7 @@ func _process(dt: float) -> void:
 		_escolher_oficinas()
 	for o in _oficiais.values():
 		_golpe(o, dt)
+	_andar_celeiro(dt)
 	if _k == "":
 		return
 	_cria -= dt
@@ -121,7 +125,9 @@ func _papeis_de(B: Dictionary) -> Array:
 	var n := clampi(int(ceil(float(mor) / POR_CORPO)), 0, MAX)
 	if n == 0 or B.get("cid", {}).get("gov") is Dictionary: # Casa do Governador em obra: ainda não tem armazém
 		return []
-	var gov := Vector3(float(B.x), 0.0, float(B.z) + PORTA_GOV)
+	# o ponto da Casa do Governador: o pé da escada, do lado do Baú do Clã (André 2026-12-19: "os npcs estão todos presos
+	# ali em frente ao baú": todos paravam no meio da escada, um em cima do baú)
+	var gov := Vector3(float(B.x) + GOV_LADO, 0.0, float(B.z) + PORTA_GOV)
 	var of := []
 	var casas := []
 	var lazer := []
@@ -136,7 +142,12 @@ func _papeis_de(B: Dictionary) -> Array:
 			casas.append(porta)
 		elif t in LAZER:
 			lazer.append(porta)
-	if lazer.is_empty():
+	# cidade nova (só a Casa do Governador, ou pouco lazer): passeiam pela terra da cidade, nunca todos no mesmo lugar
+	if lazer.size() < 2:
+		var raio := float(ci.get("raio", 30)) * PASSEIO
+		for a in PASSEIO_N:
+			var an := (float(a) + 0.5) * TAU / float(PASSEIO_N) + float(absi(str(B.get("k", "")).hash()) % 100) * 0.01
+			lazer.append(Vector3(float(B.x) + sin(an) * raio, 0.0, float(B.z) + cos(an) * raio))
 		lazer.append(gov)
 	var r := []
 	for o in of:
@@ -180,6 +191,11 @@ func _fazer_grade(B: Dictionary) -> void:
 	# a casa (14,5 x 13 m no centro; shared/vilas.js cid_governador lw/ld) até antes da escada da frente; o resto do
 	# "centro" (G.centro, onde não se constrói) é quintal e varanda, onde dá para andar
 	_parede(float(B.x) - 7.25, float(B.z) - 6.5, float(B.x) + 7.25, float(B.z) + 5.0)
+	# o Baú do Clã e a Mesa do Clã, na frente da casa (ninguém passa por cima)
+	var bau: Array = G.get("bau", [0, 8.2])
+	_parede(float(B.x) + float(bau[0]) - 0.7, float(B.z) + float(bau[1]) - 0.45, float(B.x) + float(bau[0]) + 0.7, float(B.z) + float(bau[1]) + 0.45)
+	var me: Array = G.get("mesa", [-5.2, 10.6])
+	_parede(float(B.x) + float(me[0]) - 2.7, float(B.z) + float(me[1]) - 1.4, float(B.x) + float(me[0]) + 2.7, float(B.z) + float(me[1]) + 1.4)
 	var f: Array = G.get("forja", [-11.8, -1])
 	_parede(float(B.x) + float(f[0]) - 1.5, float(B.z) + float(f[1]) - 1.5, float(B.x) + float(f[0]) + 1.5, float(B.z) + float(f[1]) + 1.5)
 	var Pd: Dictionary = m.P.dados.get("cidade", {}).get("predios", {})
@@ -430,8 +446,8 @@ func _morador_da_casa() -> void:
 		var tav: Array = _tavernas()
 		for p in _B.get("pecas", []):
 			var base := str(p.m).trim_suffix("_velho")
-			if base == "cid_governador" or not dentro_d.has(base):
-				continue
+			if base == "cid_governador" or not dentro_d.has(base) or dentro_d[base].has("oficio"):
+				continue # o lenhador e o pedreiro já trabalham lá dentro (_escolher_oficinas)
 			var e_taverna := false # a taverna tem o taverneiro, não morador
 			for tv in tav:
 				if absf(float(tv.x) - float(p.x)) < 0.05 and absf(float(tv.z) - float(p.z)) < 0.05:
@@ -455,24 +471,58 @@ func _morador_da_casa() -> void:
 		_casa_k = k
 		_saudou = false
 		var me: Array = D.get("meio", [1.8, 1.8])
-		_casa = {"t": t, "w": float(me[0]), "d": float(me[1])}
+		var cx: Array = D.get("caixa", [0.0, 0.0]) # a casa fora do meio do modelo (as oficinas e o celeiro)
+		_casa = {"t": t, "w": float(me[0]), "d": float(me[1]), "c": Vector3(float(cx[0]), 0.0, float(cx[1])), "y": float(achou.y) + float(D.get("piso", 0.2))}
 		var qual := absi(k.hash()) % ROUPAS.size()
 		if morador.is_empty() or not is_instance_valid(morador.no) or int(morador.qual) != qual:
 			if not morador.is_empty() and is_instance_valid(morador.no):
 				_guardar({"no": morador.no})
 			var no := _corpo(qual)
 			morador = {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no), "qual": qual}
-		var q: Vector3 = t * Vector3(0.0, 0.0, -float(me[1]) * 0.45) # no fundo, no meio
-		morador.no.position = Vector3(q.x, _chao(q.x, q.z, float(achou.y) + float(D.get("piso", 0.2))), q.z)
+		var np: Array = D.get("npc", [cx[0], -float(me[1]) * 0.45]) # no fundo, no meio (ou o lugar dele: atrás da mesa do pescador)
+		var q: Vector3 = t * Vector3(float(np[0]), 0.0, float(np[1]))
+		morador.no.position = Vector3(q.x, _chao(q.x, q.z, float(_casa.y)), q.z)
 		morador.no.rotation.y = float(achou.ry) # olhando a porta
+		morador.carga = ""
+		_carga(morador)
 		_anim(morador, "parada")
+		if D.has("anda"): # o carregador do celeiro: vai e volta com a carga nas costas
+			var an: Array = D.anda
+			_casa.anda = [t * Vector3(float(an[0][0]), 0.0, float(an[0][1])), t * Vector3(float(an[1][0]), 0.0, float(an[1][1]))]
+			_casa.i = 1
+			_casa.para = 0.0
 	# o herói entrou: o morador se vira para ele e cumprimenta (uma vez por visita)
-	var l: Vector3 = t.affine_inverse() * h
+	var l: Vector3 = t.affine_inverse() * h - _casa.c
 	if not _saudou and absf(l.x) < float(_casa.w) and absf(l.z) < float(_casa.d) and l.y > -1.0 and l.y < 3.0:
 		_saudou = true
 		var no2: Node3D = morador.no
 		no2.rotation.y = atan2(h.x - no2.position.x, h.z - no2.position.z)
 		_dizer(no2, _oi())
+		if _casa.has("anda"):
+			_casa.para = 2.5 # para um pouco para cumprimentar
+
+# o carregador do celeiro: anda devagar de um ponto ao outro com a Carga nas costas na ida e de mãos vazias na volta
+const CARREGA_VEL := 1.1
+func _andar_celeiro(dt: float) -> void:
+	if _casa.is_empty() or not _casa.has("anda") or morador.is_empty() or not is_instance_valid(morador.no):
+		return
+	var no: Node3D = morador.no
+	if float(_casa.para) > 0.0:
+		_casa.para = float(_casa.para) - dt
+		_anim(morador, "parada")
+		return
+	var alvo: Vector3 = _casa.anda[int(_casa.i)]
+	var d := Vector2(alvo.x - no.position.x, alvo.z - no.position.z)
+	if d.length() < 0.15:
+		_casa.i = 1 - int(_casa.i)
+		_casa.para = 1.2 # pega ou larga a carga
+		morador.carga = "cid_comida" if int(_casa.i) == 1 else ""
+		_carga(morador)
+		return
+	var v := d.normalized() * minf(CARREGA_VEL * dt, d.length())
+	no.position = Vector3(no.position.x + v.x, _chao(no.position.x + v.x, no.position.z + v.y, float(_casa.y)), no.position.z + v.y)
+	no.rotation.y = atan2(d.x, d.y)
+	_anim(morador, "andar", CARREGA_VEL / PASSO_ANDAR)
 
 func _oi() -> String:
 	var hr: float = m.dia.hora_agora() if m.get("dia") != null and m.dia.has_method("hora_agora") else 10.0
@@ -618,7 +668,13 @@ func _novo_oficial(p: Array, w: float, d: float) -> Dictionary:
 	# grade de andar), virado para o monte; racha lenha de cima para baixo, como quem quebra pedra
 	var aqui := Vector3.INF
 	var ali := Vector3.INF
-	for c in [[w / 2.0 + 1.1, 0.9, 0.0, -1.15], [-w / 2.0 - 1.1, 0.9, 0.0, -1.15], [w / 2.0 - 0.6, d / 2.0 + 1.5, 1.05, 0.0], [-w / 2.0 + 0.6, d / 2.0 + 1.5, -1.05, 0.0], [0.6, -d / 2.0 - 1.4, 1.05, 0.0]]:
+	# a oficina de entrar (shared/dados.js CIDADE.dentro oficio): ele trabalha lá dentro, no lugar dele
+	var Dd: Dictionary = m.P.dados.get("cidade", {}).get("dentro", {}).get(str(m.P.dados.get("cidade", {}).get("predios", {}).get(str(p[0]), {}).get("m", "")), {}) if m.P != null else {}
+	if Dd.has("oficio"):
+		var of: Array = Dd.oficio
+		aqui = t * Vector3(float(of[0]), 0.0, float(of[1]))
+		ali = t * Vector3(float(of[2]), 0.0, float(of[3]))
+	for c in ([] if aqui != Vector3.INF else [[w / 2.0 + 1.1, 0.9, 0.0, -1.15], [-w / 2.0 - 1.1, 0.9, 0.0, -1.15], [w / 2.0 - 0.6, d / 2.0 + 1.5, 1.05, 0.0], [-w / 2.0 + 0.6, d / 2.0 + 1.5, -1.05, 0.0], [0.6, -d / 2.0 - 1.4, 1.05, 0.0]]):
 		var a: Vector3 = t * Vector3(float(c[0]), 0.0, float(c[1]))
 		var b: Vector3 = t * Vector3(float(c[0]) + float(c[2]), 0.0, float(c[1]) + float(c[3]))
 		if _livre_em(a) and _livre_em(b) and _plano([a, b]):

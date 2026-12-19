@@ -13,7 +13,7 @@ s.carregarClasNpc(null); s.passoBasesNpc();
 const C = CLAS_NPC.find((c) => c.id === 'chama'), B = s.baseDoClaNpc(C);
 const Cd = s.cidadeDe(B); delete Cd.gov; Cd.pr = []; Cd.arm.madeira = 5000; Cd.arm.pedra = 5000; B.nv = 5;
 const tipos = Object.entries(CIDADE.predios).filter(([, T]) => CIDADE.dentro[T.m]).map(([t]) => t);
-ok(tipos.length >= 4, `tipos de casa de entrar: ${tipos.join(', ')}`);
+ok(['lenhador', 'pedreira', 'pescador', 'celeiro'].every((t) => tipos.includes(t)) && tipos.length >= 8, `tipos de casa de entrar: ${tipos.join(', ')}`);
 // uma de cada tipo, cada uma num giro diferente, longe umas das outras
 const postas = [];
 let k = 0;
@@ -34,13 +34,16 @@ for (const { t, r, p } of postas) {
   const m = CIDADE.predios[t].m, M = MODELOS_VILA[m], Dd = CIDADE.dentro[m];
   const c = D.pecas.find((q) => (q.m === m || q.m === m + '_velho') && Math.abs(q.x - (B.x + p.lx)) < 0.01 && Math.abs(q.z - (B.z + p.lz)) < 0.01);
   if (!ok(!!c, `${t} giro ${r}: o desenho está lá`)) continue;
+  // as paredes ficam na caixa da casa (D.caixa: as oficinas têm varanda e monte do lado); sem ela, no meio do modelo
+  const [ox, oz, hw, hd] = Dd.caixa || [0, 0, M.w / 2, M.d / 2];
   const piso = c.y + Dd.piso, meio = (Dd.porta[0] + Dd.porta[1]) / 2;
-  const livre = [M.d / 2 + 0.6, M.d / 2, M.d / 4, 0].every((lz) => { const [x, z] = naPeca(c, meio, lz); return !bloqueia(x, z, piso); });
+  const livre = [oz + hd + 0.6, oz + hd, oz + hd / 2, oz].every((lz) => { const [x, z] = naPeca(c, meio, lz); return !bloqueia(x, z, piso); });
   ok(livre, `${t} giro ${r}: da frente até o meio da casa, pela porta, livre`);
-  const paredes = [[M.w / 2 - 0.12, 0], [-M.w / 2 + 0.12, 0], [0, -M.d / 2 + 0.12], [Dd.porta[0] > -M.w / 2 + 0.8 ? -M.w / 2 + 0.4 : M.w / 2 - 0.4, M.d / 2 - 0.12]].every(([lx, lz]) => { const [x, z] = naPeca(c, lx, lz); return bloqueia(x, z, piso); });
+  const paredes = [[ox + hw - 0.12, oz], [ox - hw + 0.12, oz], [ox, oz - hd + 0.12], [Dd.porta[0] > ox - hw + 0.8 ? ox - hw + 0.4 : ox + hw - 0.4, oz + hd - 0.12]].every(([lx, lz]) => { const [x, z] = naPeca(c, lx, lz); return bloqueia(x, z, piso); });
   ok(paredes, `${t} giro ${r}: as paredes (lados, fundo e a frente fora do vão) seguram`);
-  const [cx, cz] = naPeca(c, 0, -M.d / 4), h = s.terreno.altura(cx, cz, piso + 0.2);
+  const [cx, cz] = naPeca(c, meio, oz + hd / 2), h = s.terreno.altura(cx, cz, piso + 0.2);
   ok(Math.abs(h - piso) < 0.05, `${t} giro ${r}: lá dentro o chão é o piso (${h.toFixed(2)} = ${piso.toFixed(2)})`);
+  for (const [qx, qz] of Dd.sol || []) { const [x, z] = naPeca(c, qx, qz); ok(bloqueia(x, z, piso), `${t} giro ${r}: o que fica do lado de fora (varanda, monte) continua sólido`); }
 }
 // em obra: bloco fechado (o modelo da obra)
 const p0 = postas[0].p; p0.obra = 3;
