@@ -474,6 +474,7 @@ const CREDITOS := [
 	"Animações: Mixamo (Adobe).",
 	"Modelos e texturas: Quaternius, KayKit (Kay Lousberg), Kenney, Poly Haven.",
 	"\"Dog running\" de congusbongus, OpenGameArt (CC-BY 3.0).",
+	"Cavalo (montaria): \"Horse\" de Henry S, Sketchfab (CC-BY 4.0).",
 	"Sons: The Audio Horizon SFX, Pixabay (floraphonic, koiroylers).",
 	"Músicas: Kaazoom, Forgotten Hero Records e outros (Pixabay).",
 ]

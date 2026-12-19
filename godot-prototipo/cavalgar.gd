@@ -35,6 +35,13 @@ var _mao_b := [Vector3.ZERO, Vector3.ZERO] # direção da palma no espaço do os
 # trás no pescoço e na cabeça (o rosto olha o caminho)
 const DEITA := [0.85, 0.6, 0.25]
 const LEVANTA := [0.85, 0.75]
+# cada montaria pode trocar (montaria.gd DADOS): o cavalo vai menos deitado, o quadril inclina junto e o pé fica com o
+# calcanhar para trás e a ponta para a frente e para cima (pe_dir no espaço da montaria: x lado, y cima, z frente)
+var deita: Array = DEITA
+var levanta: Array = LEVANTA
+var quadril_frente := 0.0
+var pe_dir := Vector3.ZERO # zero = o pé esticado para trás do lobo
+var pe_lado := 0.1
 const NOMES := {"quadril": "J_Bip_C_Hips", "coluna": "J_Bip_C_Spine", "peito": "J_Bip_C_Chest", "peito_alto": "J_Bip_C_UpperChest",
 	"pescoco": "J_Bip_C_Neck", "cabeca": "J_Bip_C_Head"}
 
@@ -142,16 +149,16 @@ func _process_modification() -> void:
 	var lat: Vector3 = (ib * lado_lobo).normalized()
 	var cm: Vector3 = (ib * cima_lobo).normalized()
 	# tronco agachado para a frente (a coluna e o peito curvam; o pescoço e a cabeça levantam o rosto)
-	_girar(s, _o.coluna, _lado, -(DEITA[0] + tronco * 0.6))
-	_girar(s, _o.peito, _lado, -(DEITA[1] + tronco * 0.4))
-	_girar(s, _o.peito_alto, _lado, -DEITA[2])
-	_girar(s, _o.pescoco, _lado, LEVANTA[0] + pescoco * 0.6)
-	_girar(s, _o.cabeca, _lado, LEVANTA[1] + pescoco * 0.4)
+	_girar(s, _o.coluna, _lado, -(float(deita[0]) + tronco * 0.6))
+	_girar(s, _o.peito, _lado, -(float(deita[1]) + tronco * 0.4))
+	_girar(s, _o.peito_alto, _lado, -float(deita[2]))
+	_girar(s, _o.pescoco, _lado, float(levanta[0]) + pescoco * 0.6)
+	_girar(s, _o.cabeca, _lado, float(levanta[1]) + pescoco * 0.4)
 	# ombros puxados para a frente (os braços esticam até o pescoço do lobo)
 	_girar(s, _o.LShoulder, _cima, 0.3)
 	_girar(s, _o.RShoulder, _cima, -0.3)
 	# quadril: acompanha a inclinação do lombo e vai para a sela (o corpo todo vem junto)
-	_girar(s, _o.quadril, _lado, lombo)
+	_girar(s, _o.quadril, _lado, lombo - quadril_frente)
 	var q: int = _o.quadril
 	var pq := s.get_bone_parent(q)
 	var gpai := s.get_bone_global_pose(pq) if pq >= 0 else Transform3D()
@@ -170,7 +177,10 @@ func _process_modification() -> void:
 		# pé esticado para trás, na linha da barriga
 		var gf := s.get_bone_global_pose(_o[l + "Foot"])
 		var gt := s.get_bone_global_pose(_o[l + "ToeBase"])
-		_arco(s, _o[l + "Foot"], gt.origin - gf.origin, -fr * 0.9 - cm * 0.35 + lat * ls * 0.1)
+		var dir_pe: Vector3 = -fr * 0.9 - cm * 0.35 + lat * ls * pe_lado
+		if pe_dir != Vector3.ZERO:
+			dir_pe = fr * pe_dir.z + cm * pe_dir.y + lat * ls * pe_lado
+		_arco(s, _o[l + "Foot"], gt.origin - gf.origin, dir_pe)
 	# braços: mãos na juba, cotovelos para fora e para baixo (nunca para dentro do tronco)
 	var peito := s.get_bone_global_pose(_o.peito_alto if _o.peito_alto >= 0 else _o.peito).origin
 	for i in 2:
