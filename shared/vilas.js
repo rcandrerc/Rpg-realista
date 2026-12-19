@@ -43,6 +43,10 @@ export const MODELOS_VILA = {
   cid_armazem: { w: 8, d: 10, lw: 12, ld: 16, alto: 3.6, sobe: 2.4, frente: 1 },
   // a Taverna da cidade (André 2026-12-19): o sobrado do kit (ferramentas/vilas/pecas.mjs taverna), no lugar da casa grande de pedra
   cid_taverna: { w: 6, d: 8, lw: 7.5, ld: 10.5, alto: 6.5, sobe: 2.8, frente: 1 }, cid_taverna_obra: { w: 6, d: 8, lw: 7.5, ld: 10.5, alto: 2.5, sobe: 0, frente: 1 },
+  // a Ferraria e a Vendinha da cidade (André 2026-12-19, ferramentas/vilas/pecas.mjs CIDADE_PREDIOS): a ferraria aberta na
+  // frente (o sólido é o chão e o muro do fundo, como a forja das vilas); a vendinha fechada, o balcão na frente
+  cid_ferraria: { w: 6, d: 4, lw: 6.8, ld: 5.8, alto: 3, sobe: 1.6, frente: 1, aberta: true }, cid_ferraria_obra: { w: 6, d: 4, lw: 6.8, ld: 5.8, alto: 1, sobe: 0, frente: 1 },
+  cid_venda: { w: 3.6, d: 2.4, lw: 5.4, ld: 3.8, alto: 6, sobe: 1.4, frente: 1 }, cid_venda_obra: { w: 3.6, d: 2.4, lw: 5.4, ld: 3.8, alto: 1.2, sobe: 0, frente: 1 },
   totem_cidade: { r: 2.35, alto: 3.2 }, // o Totem da cidade (CIDADE.predios.totem): a pedra do totem (TOTENS.raio 1,75) com folga
   cid_poco: { w: 2.7, d: 2.7, lw: 3.5, ld: 3, alto: 1.2, sobe: 1.4, frente: 1 }, cid_poco_obra: { w: 2.7, d: 2.7, lw: 3.5, ld: 3, alto: 1.2, sobe: 0, frente: 1 },
 };

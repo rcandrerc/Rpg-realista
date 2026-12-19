@@ -193,7 +193,7 @@ func _carregado() -> bool:
 	malhas["portao_madeira"] = [[_portao_madeira(), Transform3D.IDENTITY]]
 	# a Taverna da cidade (André 2026-12-19: prédio próprio, ferramentas/vilas/pecas.mjs CIDADE_PREDIOS) vem do vilas.glb: as
 	# cores de gasto ("_velho") que os prédios do predios_cidade.glb ganham lá embaixo
-	for k in ["cid_taverna", "cid_taverna_terreo", "cid_taverna_cima", "cid_taverna_obra"]:
+	for k in ["cid_taverna", "cid_taverna_terreo", "cid_taverna_cima", "cid_taverna_obra", "cid_ferraria", "cid_ferraria_obra", "cid_venda", "cid_venda_obra"]:
 		if malhas.has(k):
 			malhas[k + "_velho"] = _escurecer(malhas[k])
 	# os prédios da cidade do clã (André 2026-12-18): cada nó do predios_cidade.glb vira a peça "cid_" + nome

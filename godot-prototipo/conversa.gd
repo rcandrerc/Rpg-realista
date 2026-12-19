@@ -434,7 +434,8 @@ func _abrir(n: Dictionary, toque: bool) -> void:
 			continue
 		opcoes.add_child(_opcao(t, ACOES[a][1], func(): escolher(a)))
 	if not n.get("amiga", false):
-		opcoes.add_child(_opcao("Conversar", "falar", func(): escolher("conversar")))
+		if not n.get("cid", false): # o ferreiro e o vendedor da cidade não têm conversa no servidor
+			opcoes.add_child(_opcao("Conversar", "falar", func(): escolher("conversar")))
 		opcoes.add_child(_opcao("Até logo", "sair", fechar))
 	retrato_ui.texture = _retrato(n)
 	_ultimo_retrato = str(n.id)
