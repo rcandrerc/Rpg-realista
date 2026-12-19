@@ -111,5 +111,26 @@ func _initialize() -> void:
 	F.heroi.position = Vector3(cx + 200, 0, cz)
 	V._escolher_cidade()
 	ok(V._k == "", "herói longe: nenhuma cidade viva")
+	# os circuitos das oficinas (André 2026-12-19): o lugar de bater fica fora da casa e o de arrumar lá dentro, a casa de
+	# cada uma tem porta e o caminho entra por ela; o cuidador do celeiro não aparece também como morador
+	var dentro_d: Dictionary = dados.cidade.dentro
+	for tp in V.CIRCUITO:
+		var D: Dictionary = dentro_d[str(Pd[tp].m)]
+		var cxa: Array = D.get("caixa", [0.0, 0.0, float(D.meio[0]), float(D.meio[1])])
+		var dentro_da := func(q: Array) -> bool: return absf(float(q[0]) - float(cxa[0])) < float(cxa[2]) and absf(float(q[1]) - float(cxa[1])) < float(cxa[3])
+		for E in V.CIRCUITO[tp]:
+			ok(not E.ida.is_empty(), "%s: toda etapa tem para onde ir" % tp)
+			var fim: Array = E.ida[-1]
+			if str(E.faz) == "bate":
+				ok(not dentro_da.call(fim), "%s: bate do lado de fora (%s)" % [tp, str(fim)])
+			elif tp != "celeiro":
+				ok(dentro_da.call(fim), "%s: arruma lá dentro (%s)" % [tp, str(fim)])
+			# entre um ponto dentro e um fora o caminho passa pela porta (x dentro do vão)
+			for j in range(1, E.ida.size()):
+				var q0: Array = E.ida[j - 1]
+				var q1: Array = E.ida[j]
+				if dentro_da.call(q0) != dentro_da.call(q1):
+					var p0: Array = D.porta
+					ok(float(q0[0]) > float(p0[0]) and float(q0[0]) < float(p0[1]) and float(q1[0]) > float(p0[0]) and float(q1[0]) < float(p0[1]), "%s: entra e sai pela porta (%s -> %s)" % [tp, str(q0), str(q1)])
 	print("CIDADE_VIVA ", "ok" if falhas == 0 else "FALHOU %d" % falhas)
 	quit(1 if falhas > 0 else 0)
