@@ -3386,6 +3386,9 @@ func _cid_avisos(ci: Dictionary) -> Array:
 	var sem := int(ci.get("mor", 0)) - int(ci.get("abrigo", 0))
 	if sem > 0:
 		a.append([(Idioma.t("%d moradores sem casa: a satisfação cai e um vai embora por hora. Construa casas (aba Cidade do martelo).") % sem) if sem > 1 else Idioma.frase("1 morador sem casa: a satisfação cai e ele vai embora. Construa casas (aba Cidade do martelo)."), 0])
+	var dica := str(ci.get("dica", "")) # o conselheiro dá uma dica indireta (shared/cidade.js dicaCidade)
+	if dica != "" and al == "" and not (sem > 0 and dica.contains(str(P_menu.dados.get("cidade", {}).get("dicas", {}).get("casa", "~")))):
+		a.append([Idioma.frase(dica), 1])
 	if str(ci.get("ped", "")) != "":
 		a.append([Idioma.t("O povo pede: %s") % Idioma.frase(str(ci.ped)), 1])
 	elif int(ci.get("agrado", 0)) == 1:

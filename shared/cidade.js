@@ -130,6 +130,28 @@ export function alertaCidade(C, era) {
   }
   return '';
 }
+// a dica dos conselheiros (André 2026-12-19, "quero sim, pode fazer"): uma por vez, indireta, sem número. O Mestre de obras
+// (o Intendente antes da Aldeia) avisa quando não tem casa para gente nova e a cidade podia crescer; senão o Intendente
+// fala da parte da Satisfação que está mais longe do máximo (CIDADE.satisfacao, C.sp: comida, moradia, emprego, diversão)
+export function dicaCidade(C, era) {
+  const S = CIDADE.satisfacao, D = CIDADE.dicas, mor = C.mor | 0, sp = C.sp; if (!mor) return '';
+  const quem = (k) => CIDADE.conselheiros[temConselheiro(era, k) ? k : 'intendente'].nome;
+  const abrigo = efeitosPredios(C).abrigo, teto = CIDADE.eras[era]?.teto || 0;
+  if (mor >= abrigo && mor < teto && (C.alvo ?? C.ale) >= D.cresce) return `${quem('mestre')}: ${D.casa}`;
+  if (!sp || (C.alvo ?? 0) >= 100) return '';
+  const max = [S.comida.comeu + S.comida.guardada + S.comida.variedade, S.moradia.casa + S.moradia.lenha, S.emprego[0][1], S.diversaoMax];
+  let k = -1, falta = D.minimo - 1e-9; // empate: a parte que vem primeiro
+  for (let i = 0; i < 4; i++) if (max[i] - (sp[i] || 0) > falta) { falta = max[i] - (sp[i] || 0); k = i; }
+  if (k < 0) return '';
+  const tipos = CIDADE.comidas.filter((t) => (C.arm[t] || 0) >= 1).length, comida = CIDADE.comidas.reduce((a, t) => a + (C.arm[t] || 0), 0);
+  const frase = [
+    C.fome > 0 ? D.fome : comida < mor * CIDADE.comida * S.guardadaDias ? D.guardar : tipos < CIDADE.comidas.length ? D.variar : D.fome,
+    mor > abrigo ? D.casa : D.frio,
+    D.emprego,
+    D.diversao,
+  ][k];
+  return `${CIDADE.conselheiros.intendente.nome}: ${frase}`;
+}
 // pedidos do povo: { k: 'predio' (t = tipo, n = quantos prontos), 'comida' (t = peixe/grao/carne, n guardados) ou
 // 'conserto' (nenhum prédio velho), ate = hora em que o povo desiste }
 const pedidoValido = (q) => !!q && typeof q === 'object' && (q.k === 'conserto' || (q.k === 'predio' && !!CIDADE.predios[q.t]) || (q.k === 'comida' && CIDADE.comidas.includes(q.t)));
@@ -1077,7 +1099,7 @@ export const Cidade = {
     const C = this.cidadeDe(B), era = eraCidade(B), zona = zonaCidade(B.x, B.z), Em = empregosCidade(C);
     return { era, nome: CIDADE.eras[era].nome, mor: C.mor, teto: CIDADE.eras[era].teto, ale: Math.round(C.ale), alvo: Math.round(C.alvo ?? C.ale), ...(C.sp ? { sp: C.sp.map(Math.round) } : {}), arm: { ...C.arm }, esp: { ...C.esp },
       pontos: pontosEra(era) - Object.values(C.esp).reduce((s, n) => s + n, 0), zona, raio: raioCidade(B), abrigo: efeitosPredios(C).abrigo,
-      pr: C.pr.map((p, i) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)), ...(faltaObra(p) ? { f: { ...p.f } } : {}), ...(CIDADE.predios[p.t]?.vagas ? { tb: Em.n[i], vg: CIDADE.predios[p.t].vagas, ab: vagasAbertas(p) } : {}) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, al: alertaCidade(C, eraCidade(B)), cons: conselheirosCidade(eraCidade(B)), prio: C.prio || [], estrelas: CIDADE.empregos.estrelas, falta: this.faltaEraCidade(B) || '', req: this.requisitosEraCidade(B),
+      pr: C.pr.map((p, i) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)), ...(faltaObra(p) ? { f: { ...p.f } } : {}), ...(CIDADE.predios[p.t]?.vagas ? { tb: Em.n[i], vg: CIDADE.predios[p.t].vagas, ab: vagasAbertas(p) } : {}) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, al: alertaCidade(C, eraCidade(B)), dica: dicaCidade(C, eraCidade(B)), cons: conselheirosCidade(eraCidade(B)), prio: C.prio || [], estrelas: CIDADE.empregos.estrelas, falta: this.faltaEraCidade(B) || '', req: this.requisitosEraCidade(B),
       // o painel da cidade (André 2026-12-18 "aparecesse o consumo de comida, a população, tudo"): quanto o povo gasta por dia e quanto cabe no armazém
       comeDia: r2(C.mor * CIDADE.comida), lenhaDia: r2(C.mor * CIDADE.lenha), cap: Math.round(CIDADE.armazem * era * (1 + efeitosPredios(C).armazem)),
       // empregos (CIDADE.empregos): quantos trabalham com vaga, quantos estão sem e as vagas abertas; por prédio em pr[].tb

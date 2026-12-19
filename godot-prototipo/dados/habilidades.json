@@ -8164,6 +8164,17 @@
    ],
    "minimo": 5
   },
+  "dicas": {
+   "cresce": 70,
+   "minimo": 5,
+   "casa": "Não tem mais casa para gente nova.",
+   "fome": "O povo anda de barriga vazia.",
+   "guardar": "O povo tem medo de faltar comida amanhã.",
+   "variar": "O povo enjoou de comer sempre a mesma coisa.",
+   "frio": "O povo passa frio à noite.",
+   "emprego": "Tem gente à toa na rua procurando trabalho.",
+   "diversao": "O povo anda entediado, não tem onde se distrair."
+  },
   "governador": {
    "m": "cid_governador",
    "chegada": [
