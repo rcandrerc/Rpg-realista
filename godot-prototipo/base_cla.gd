@@ -351,7 +351,7 @@ func _por_forja() -> void:
 	# o Baú do Clã da porta do salão também é estação: o botão do baú vai até ele (até 2026-11-22: "Não achei caminho")
 	if not B.is_empty() and B.get("bau") is Dictionary:
 		C.publicas.append({"id": "base_bau", "k": "bau_cla", "x": float(B.bau.x), "z": float(B.bau.z), "ry": 0.0, "r": 0,
-			"nome": "Baú do Clã", "npc": "", "publica": true})
+			"nome": "Armazém" if B.bau.get("arm", false) else "Baú do Clã", "npc": "", "publica": true})
 	if not B.is_empty() and B.get("forja") is Dictionary:
 		C.publicas.append({"id": "base_forja", "k": "bigorna", "x": float(B.forja.x), "z": float(B.forja.z), "ry": 0.0, "r": 0,
 			"nome": "Forja do clã", "npc": "", "publica": true})
@@ -848,7 +848,7 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 	var raiz := Node3D.new()
 	raiz.name = "Base_" + str(B.k)
 	add_child(raiz)
-	if C != null and B.get("bau") is Dictionary and C._modelos.has("bau_cla"):
+	if C != null and B.get("bau") is Dictionary and C._modelos.has("bau_cla") and not B.bau.get("arm", false): # no Armazém: sem baú, só o lugar de abrir
 		var bau: Node3D = C._copia("bau_cla") # _copia: o modelo guardado é escondido (até 2026-11-22 o baú não aparecia)
 		bau.position = Vector3(float(B.bau.x), float(B.bau.y), float(B.bau.z))
 		raiz.add_child(bau)

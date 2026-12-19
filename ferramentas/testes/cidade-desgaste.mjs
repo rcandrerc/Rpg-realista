@@ -8,7 +8,7 @@ const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 
 const G = CIDADE.desgaste;
 
 // os números: todo prédio dura de 45 a 150 dias
-ok(Object.values(CIDADE.predios).every((T) => T.dias >= 45 && T.dias <= 150), 'todo prédio dura de 45 a 150 dias');
+ok(Object.values(CIDADE.predios).every((T) => T.fixo ? !T.dias : T.dias >= 45 && T.dias <= 150), 'todo prédio dura de 45 a 150 dias (o Armazém, fixo, não gasta)');
 ok(CIDADE.predios.casa_pedra.dias > CIDADE.predios.casa.dias, 'a casa de pedra dura mais que a de madeira');
 
 // uma hora gasta 100 / (dias x 24) %

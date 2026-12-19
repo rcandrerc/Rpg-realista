@@ -128,6 +128,11 @@ func _papeis_de(B: Dictionary) -> Array:
 	# o ponto da Casa do Governador: o pé da escada, do lado do Baú do Clã (André 2026-12-19: "os npcs estão todos presos
 	# ali em frente ao baú": todos paravam no meio da escada, um em cima do baú)
 	var gov := Vector3(float(B.x) + GOV_LADO, 0.0, float(B.z) + PORTA_GOV)
+	# o Armazém (André 2026-12-19: "os NPC que estão carregando, em vez de ir pro baú, vão pra esse armazém"): a Carga vai até a porta dele
+	var arm := gov
+	for pa in ci.get("pr", []):
+		if pa is Array and pa.size() >= 6 and str(pa[0]) == "armazem" and float(pa[4]) <= 0.0:
+			arm = _porta(pa)
 	var of := []
 	var casas := []
 	var lazer := []
@@ -137,7 +142,7 @@ func _papeis_de(B: Dictionary) -> Array:
 		var t := str(p[0])
 		var porta := _porta(p)
 		if OFICINA.has(t):
-			of.append(["oficina", porta, gov, OFICINA[t]])
+			of.append(["oficina", porta, arm, OFICINA[t]])
 		elif t.begins_with("casa"):
 			casas.append(porta)
 		elif t in LAZER:

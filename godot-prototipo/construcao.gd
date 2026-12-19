@@ -204,6 +204,10 @@ func _ready() -> void:
 	m.hud.botoes[-1].oculto = true
 	m.hud._botao("forno", Vector2(333, 340), 30, "cs_fornalha", m.hud.COR_TROCA) # 2026-11-07: a minha fornalha
 	m.hud.botoes[-1].oculto = true
+	# perto de uma obra da minha cidade que espera material (André 2026-12-19: "eu não achei esse botão entregar"): entrega
+	# da mochila e depois do Baú do Clã, só quando ele toca (quer escolher qual obra termina primeiro)
+	m.hud._botao("entregar", Vector2(423, 160), 30, "it_lenha", m.hud.COR_TROCA)
+	m.hud.botoes[-1].oculto = true
 	m.hud._botao("encher", Vector2(509, 250), 30, "cs_regar", m.hud.COR_TROCA) # perto do poço da vila ou na beira do lago: encher o regador
 	m.hud._botao("cama", Vector2(423, 250), 30, "cs_cama", m.hud.COR_TROCA) # à noite, perto da minha cama: dormir (Quimera)
 	m.hud.botoes[-1].oculto = true
@@ -3947,6 +3951,34 @@ func alternar_estacoes() -> void:
 
 # um botão de estação: só aparece se não estiver recolhido; anota que existe para o botão de recolher aparecer
 var _alguma_estacao := false
+# a obra da minha cidade que espera material a até OBRA_PERTO m do herói: {acao, i} ({} = nenhuma). A da Casa do
+# Governador também (cidadeGov, até obraGov.perto do centro)
+const OBRA_PERTO := 4.0
+var _obra_alvo := {}
+func _obra_perto(hp: Vector3) -> Dictionary:
+	var B: Dictionary = m.base_cla.minha() if m.base_cla != null else {}
+	var Ci = B.get("cid")
+	if not (Ci is Dictionary):
+		return {}
+	var gov = Ci.get("gov")
+	if gov is Dictionary:
+		var perto := float(D.cidade.get("obraGov", {}).get("perto", 15.0))
+		if float(gov.get("fim", 0)) == 0.0 and Vector2(hp.x - float(B.x), hp.z - float(B.z)).length() <= perto:
+			return {"acao": "cidadeGov"}
+		return {}
+	var prs: Array = Ci.get("pr", [])
+	for i in prs.size():
+		var o = prs[i]
+		if o is Array and o.size() > 6 and o[6] is Dictionary and _ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(OBRA_PERTO).has_point(Vector2(hp.x, hp.z)):
+			return {"acao": "cidadeEntregar", "i": i}
+	return {}
+
+func tocar_entregar() -> void:
+	if _obra_alvo.is_empty():
+		return
+	m.rede("cla", _obra_alvo.duplicate())
+	m.sons.tocar("moedas", -6.0)
+
 func _mostrar_estacao(acao: String, v: bool) -> void:
 	_alguma_estacao = _alguma_estacao or v
 	m.hud.mostrar_botao(acao, v and not estacoes_recolhidas)
@@ -3965,6 +3997,8 @@ func _botoes_estacao(no_meu: bool, vivo: bool, livre: bool, hp: Vector3) -> void
 		m.hud.icone_botao("bancada", "pf_" + prof)
 	elif not mesa_minha.is_empty():
 		m.hud.icone_botao("bancada", "pf_alf" if mesa_minha.k == "bancada" else "pf_coz" if mesa_minha.k == "fogao" else "pf_fer")
+	_obra_alvo = _obra_perto(hp) if vivo and not livre and not ativo else {}
+	m.hud.mostrar_botao("entregar", not _obra_alvo.is_empty())
 	_mostrar_estacao("bau", ((no_meu and not _pecas_minhas(["bau", "bau_cla"]).is_empty()) or _meu_bau_perto() or (m.base_cla != null and m.base_cla.bau_perto())) and vivo and not livre)
 	# fornalha e fogão (2026-11-07) dividem o botão: o ícone é o da minha mais perto
 	var fornos_meus := _pecas_minhas(["fornalha", "fogao"])
@@ -4815,6 +4849,8 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int, sem := 
 	if Ci.is_empty():
 		return "Funde a base do clã para construir a cidade"
 	var T: Dictionary = D.cidade.predios[k]
+	if T.get("fixo", false) and sem < 0:
+		return "%s: já vem com a cidade (mude de lugar com Mover)" % str(T.nome)
 	if int(T.get("era", 1)) > int(Ci.era):
 		return "%s: só a partir da Era %s" % [T.nome, D.cidade.eras[int(T.era)]]
 	if T.get("unico", false): # o Totem da cidade: um por cidade
@@ -7585,6 +7621,8 @@ func _montar_itens() -> void:
 				sel = "cid:casa"
 			for k in (D.cidade.predios if aba == "cidade" else {}):
 				var T: Dictionary = D.cidade.predios[k]
+				if T.get("fixo", false): # o Armazém já vem com a cidade (só Mover)
+					continue
 				var abre := int(T.get("era", 1)) <= int(Ci.get("era", 1)) # sem material também acende: a obra espera o material
 				linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "", sel == "cid:" + k, abre and not Ci.is_empty(), Color.WHITE, str(T.nome)))
 				if sel == "cid:" + k:

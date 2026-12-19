@@ -293,10 +293,12 @@ export const raioCidade = (B) => CIDADE.raio[eraCidade(B)];
 const chaoEm = (x, z) => Math.max(0, alturaMontanha(x, z));
 // por que o prédio t não pode ficar em (lx, lz) girado r (lx, lz a partir do centro da cidade B) ('' = pode). Mesma conta
 // para o jogador (o app mostra a sombra verde ou vermelha com ela) e para o líder bot
-export function motivoPredio(B, t, lx, lz, r = 0, sem = -1) {
+// auto: o servidor pondo sozinho o prédio fixo (o Armazém, garantirArmazem): vale até com a Casa do Governador em obra
+export function motivoPredio(B, t, lx, lz, r = 0, sem = -1, auto = false) {
   const T = CIDADE.predios[t]; if (!T) return 'Prédio desconhecido';
   const C = B.cidade, era = eraCidade(B);
-  if (C?.gov) return 'Termine a Casa do Governador primeiro';
+  if (T.fixo && sem < 0 && !auto) return `${T.nome}: já vem com a cidade (mude de lugar com Mover)`;
+  if (C?.gov && !auto) return 'Termine a Casa do Governador primeiro';
   if ((T.era || 1) > era) return `${T.nome}: só a partir da Era ${CIDADE.eras[T.era].nome}`;
   if ((C?.pr?.length || 0) >= CIDADE.predioMax && sem < 0) return 'A cidade já tem prédios demais';
   if (T.unico && (C?.pr || []).some((o, i) => o.t === t && i !== sem)) return `A cidade já tem um ${T.nome}`; // o Totem: um por cidade
@@ -530,6 +532,23 @@ export const Cidade = {
   // construção na hora da conta de teste do André (CONTA_TESTE.cidadeJa, André 2026-12-19: "tudo que for da cidade deixa
   // Instant... quando eu quiser jogar normal eu desfaço"): com ele no jogo, a Casa do Governador com o material entregue e
   // toda obra (e mudança de lugar) sem material faltando ficam prontas na hora. Os outros jogadores e os bots: tempo normal
+  // toda cidade tem o Armazém (CIDADE.predios.armazem, André 2026-12-19): a que ainda não tem ganha um no primeiro lugar livre em
+  // volta da Casa do Governador (do lado, de frente para o centro). Pronto na hora e de graça; true = pôs agora
+  garantirArmazem(B) {
+    const C = B?.cidade; if (!C || !CIDADE.predios.armazem || C.pr.some((p) => p.t === 'armazem')) return false;
+    const raio = raioCidade(B), sem = (lx, lz, r) => !motivoPredio(B, 'armazem', lx, lz, r, -1, true) && !this.predioNasPecas?.(B, retPredio(B.x, B.z, { t: 'armazem', lx, lz, r }));
+    for (let d = 20; d <= raio; d += 2) { // a 20 m: sobra uma rua entre a Casa do Governador e as caixas da frente
+      const n = Math.max(12, Math.round(2 * Math.PI * d / 3));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 2 * Math.PI, lx = Math.round(Math.cos(a) * d), lz = Math.round(Math.sin(a) * d), r = portaParaCentro(lx, lz);
+        if (!sem(lx, lz, r)) continue;
+        C.pr.push({ t: 'armazem', lx, lz, r });
+        this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.avisarBases?.();
+        return true;
+      }
+    }
+    return false;
+  },
   obrasJa(B) {
     if (!CONTA_TESTE.cidadeJa || B.k[0] === 'n' || !B.cidade) return false;
     if (![...(this.jogadores?.values?.() || [])].some((j) => !j.bot && j.testador && j.conta === B.dono)) return false;
@@ -544,6 +563,7 @@ export const Cidade = {
     let salvar = false;
     for (const B of Object.values(this.basesCla || {})) {
       const C = this.cidadeDe(B);
+      if (this.garantirArmazem(B)) salvar = true;
       this.obrasJa(B);
       if (this.donoCidadeOn(B)) C.on = agora;
       const ate = Math.min(agora, C.on + CIDADE.offlineH * HORA);
@@ -690,6 +710,7 @@ export const Cidade = {
   // derrubar o prédio i (acao 'cidadeTirar' { i }): devolve metade do custo ao armazém
   tirarPredio(B, i, aviso = () => {}) {
     const C = this.cidadeDe(B), p = C?.pr?.[i | 0], T = p && CIDADE.predios[p.t]; if (!T) return false;
+    if (T.fixo) { aviso(`${T.nome} não se derruba: mude de lugar com Mover`); return false; }
     C.pr.splice(i | 0, 1);
     const cap = CIDADE.armazem * eraCidade(B) * (1 + efeitosPredios(C).armazem);
     for (const [k, n] of Object.entries(T.custo)) { const pago = n - (p.f?.[k] || 0); const pago2 = p.mv ? n : pago; if (pago2 > 0) C.arm[k] = r2(Math.min(cap, (C.arm[k] || 0) + (p.obra > 0 && !p.mv ? pago2 : pago2 * CIDADE.devolve))); } // mudando de lugar: conta como pronto (metade) // obra que nem começou devolve tudo o que foi pago

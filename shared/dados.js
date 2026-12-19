@@ -4937,6 +4937,15 @@ export const CIDADE = {
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
     // destino de teleporte para toda a raça (Simulacao.irTotem: o preço dos totens pela distância, para o cofre do dono); o app desenha a pedra com o obelisco (totem.gd), o servidor só o sólido
     totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5, dias: 150 },
+    // o Armazém (André 2026-12-19: "em vez de ser baú, um prédio chamado armazém... com cara de armazém... entrável... bastante
+    // caixa dentro e do lado de fora... o NPC fica entrando e saindo com os packs nas costas... movível na cidade... o baú do
+    // clã morreu"): toda cidade já nasce com ele (fixo: não se constrói, não se derruba, não gasta; só Mover). É o Baú do Clã
+    // de sempre (os mesmos lugares e a mesma melhoria), aberto lá dentro em bau [x, z] (espaço do prédio, frente +z). O desenho
+    // é o Galpão do Clã dos Móveis, 8 x 10 m (godot-prototipo/construcao.gd _modelo_hall); caixas e barris dentro e fora
+    armazem: { nome: 'Armazém', m: 'cid_armazem', fixo: 1, unico: 1, custo: {}, obraH: 0, dias: 0, bau: [0, -1.6],
+      dentro: { moveis: [['caixotes', -2.4, -3.5, 0], ['caixotes', 0, -3.6, 0.2], ['caixotes', 2.4, -3.5, -0.15], ['barris', -2.7, -0.9, 0], ['caixotes', 2.6, -0.7, 0.35],
+        ['caixotes', -2.6, 1.6, 1.2], ['barris', 2.7, 1.9, 0], ['barril', -2.9, 3.7, 0], ['barril', 2.9, 3.7, 0]],
+        fora: [['caixotes', -3.3, 6.4, 0.3], ['caixotes', 3.4, 6.5, -0.2], ['barril', -1.95, 6.1, 0], ['barris', 5.1, 3.4, 0], ['carga', -5.1, 2.2, 0.5], ['caixotes', 5.1, -1.6, 1.2], ['barril', -5.0, -2.9, 0]] } },
   },
   // desgaste (proposta aprovada 17/12: "cada prédio dura de 45 a 150 dias sem reparo, fica com cara de velho abaixo de
   // 50% e vira ruína em 0%"): dias = quanto o prédio pronto dura sem conserto (madeira menos, pedra mais). Abaixo de
@@ -4989,9 +4998,11 @@ export const CIDADE = {
     cid_lenhador: { corte: 2.6, porta: [-1.5, -0.5], z: 2.45, folhas: [[-1.5, 1]], piso: 0.25, meio: [1.8, 2.3], caixa: [-1, 0, 2, 2.5], sol: [[2.35, 0, 1.25, 2.6, 2.6]], oficio: [-2.0, -1.4, -2.0, -0.3] },
     cid_pedreira: { corte: 2.4, porta: [-1.8, -0.8], z: 1.35, folhas: [[-1.8, 1]], piso: 0.2, meio: [1.7, 1.7], caixa: [-1.3, -0.6, 2, 2], sol: [[2.3, 0, 1.6, 2.4, 2.2]], oficio: [-2.4, -1.6, -2.4, -0.5] },
     cid_pescador: { corte: 2.6, porta: [-1.9, -0.9], z: 1.45, folhas: [[-1.9, 1]], piso: 0.25, meio: [1.8, 1.8], caixa: [-1.4, -0.5, 2, 2], sol: [[2.3, -0.4, 1.6, 1.8, 2.2]], npc: [-1.4, -2.0] },
+    // o Armazém (o Galpão do Clã, 8 x 10 m, vão de 3,2 m sem porta): o carregador entra e sai com a Carga nas costas (anda)
+    cid_armazem: { corte: 3.6, porta: [-1.6, 1.6], z: 5, folhas: [], piso: 0.04, meio: [3.6, 4.6], npc: [0, -1.0], anda: [[0, -1.0], [0, 7.4]] },
     cid_celeiro: { corte: 3.8, porta: [-1.6, 1.6], z: 5.05, alto: 3.6, folhas: [[-1.6, 1], [1.6, -1]], piso: 0.3, meio: [3.3, 4.8], caixa: [0, 0, 3.5, 5], npc: [0, -3.3], anda: [[0, -3.3], [0, 2.8]] },
   },
-  governador: { velhas: ['torre_cla', 'cerca_cla', 'arco_cla', 'salao_cla'], m: 'cid_governador', bau: [0, 8.2], mesa: [-5.2, 10.6], forja: [-11.8, -1], centro: [-8, -7.5, 8, 12],
+  governador: { velhas: ['torre_cla', 'cerca_cla', 'arco_cla', 'salao_cla', 'bau_cla'], m: 'cid_governador', bau: [0, 8.2], mesa: [-5.2, 10.6], forja: [-11.8, -1], centro: [-8, -7.5, 8, 12],
     // de entrar (cidade viva parte 2, André 2026-12-18: "todos os prédios de entrar"): no espaço da casa (frente +z), o piso do térreo
     // e da varanda [x, z, meia largura, meio fundo, altura], as paredes com o vão da porta (x -0,85 a 0,85), a torre da frente
     // (fechada) e os esteios da varanda; o Intendente atrás da mesa, olhando a porta. O app esconde o andar de cima com o herói lá dentro

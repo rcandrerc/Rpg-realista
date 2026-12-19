@@ -1,4 +1,10 @@
 {
+"{1}: já vem com a cidade (mude de lugar com Mover)": "{1}: comes with the city (move it with Move)",
+"{1} não se derruba: mude de lugar com Mover": "The {1} can't be torn down: move it with Move",
+"O Baú do Clã virou o Armazém da cidade: guarde as coisas lá dentro": "The Clan Chest became the city Warehouse: store things inside it",
+"O Baú do Clã virou o Armazém da cidade": "The Clan Chest became the city Warehouse",
+"%s: já vem com a cidade (mude de lugar com Mover)": "%s: comes with the city (move it with Move)",
+"Armazém": "Warehouse",
 "{1} no lugar novo": "The {1} is in its new place",
 "Ver de cima": "Top view",
 "Ver em 3D": "3D view",
