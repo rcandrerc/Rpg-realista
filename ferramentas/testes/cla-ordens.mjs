@@ -133,6 +133,7 @@ ok(true, 'simulação roda com o líder comandando');
     ok(E4.nv === nvC, `cidade vazia: o clã bot não sobe (${s4.faltaEraCidade(B4)})`);
     const S = CIDADE.eras[Math.min(5, E4.nv)].subir; Cd.mor = S.moradores; Cd.ale = 100; Cd.firme = Date.now() - 30 * 86400e3;
     for (const k of CIDADE.comidas) Cd.arm[k] = 50;
+    for (const t of S.predios || []) if (!Cd.pr.some((p) => p.t === t)) Cd.pr.push({ t, lx: t === 'venda' ? -24 : 24, lz: 24, r: 0 }); // Ferraria e Vendinha (André 2026-12-19)
     if (/zona segura/.test(s4.faltaEraCidade(B4) || '')) { B4.x = 760; B4.z = 100; }
   }
   s4.passoClasNpc();

@@ -731,8 +731,12 @@ export class Simulacao {
   }
   // para onde a casinha leva (André 2026-11-23: "O botão casa agora vai pra a base"): a frente do Baú do Clã, na porta do
   // salão da base do clã; quem não tem base volta para a vila do começo, como sempre
+  // Com cidade (André 2026-12-19: "o recall da cidade tem que ser dentro da casa do governador... tô nascendo dentro do
+  // galpão"): dentro da Casa do Governador pronta (CIDADE.governador.chegada, no espaço da casa); em obra, na frente dela
   destinoCasa(j) {
-    const B = this.baseDe?.(j), D = B && this.basesDesenho?.[B.k], b = D && (this.bauBase(B) || D.frente);
+    const B = this.baseDe?.(j), D = B && this.basesDesenho?.[B.k];
+    if (D && B.cidade) { const [gx, gz] = B.cidade.gov ? [0, 9] : CIDADE.governador.chegada; return { x: B.x + gx, z: B.z + gz, base: true }; }
+    const b = D && (this.bauBase(B) || D.frente);
     return b ? { x: b.x, z: b.z + 2.5, base: true } : this.mapa.nascimento;
   }
   chegarNaVila(j) {
@@ -3803,9 +3807,10 @@ export class Simulacao {
     this.avisarProg(j);
   }
   // quem compra itens: a Rosa e os NPCs com 'vender' nas acoes (o Tomás, o ferreiro)
-  pertoDeQuemCompra(j) { return this.pertoDaLoja(j) || (this.mapa.npcs || []).some((n) => (n.acoes || []).includes('vender') && dist(n, j) < LOJA_DISTANCIA); }
-  pertoDeQuemConserta(j) { return (this.mapa.npcs || []).some((n) => (n.acoes || []).includes('consertar') && dist(n, j) < LOJA_DISTANCIA); }
-  pertoDaLoja(j) { return (this.mapa.npcs || []).some((n) => n.funcao === 'loja' && dist(n, j) < LOJA_DISTANCIA); }
+  // (e a Ferraria e a Vendinha das cidades dos clãs, shared/cidade.js oficioCidadePerto, André 2026-12-19)
+  pertoDeQuemCompra(j) { return this.pertoDaLoja(j) || this.pertoDeQuemConserta(j) || (this.mapa.npcs || []).some((n) => (n.acoes || []).includes('vender') && dist(n, j) < LOJA_DISTANCIA); }
+  pertoDeQuemConserta(j) { return (this.mapa.npcs || []).some((n) => (n.acoes || []).includes('consertar') && dist(n, j) < LOJA_DISTANCIA) || !!this.oficioCidadePerto?.(j.x, j.z, 'ferreiro', LOJA_DISTANCIA); }
+  pertoDaLoja(j) { return (this.mapa.npcs || []).some((n) => n.funcao === 'loja' && dist(n, j) < LOJA_DISTANCIA) || !!this.oficioCidadePerto?.(j.x, j.z, 'loja', LOJA_DISTANCIA); }
 
   // ---------- a Casa do Comércio (shared/leilao.js; história v2, Entrega 3) ----------
   // Um leilão só para o mundo inteiro: o servidor põe o mesmo em todas as salas (this.leilao) e grava quando muda

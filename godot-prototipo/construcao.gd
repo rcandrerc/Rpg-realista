@@ -5274,7 +5274,15 @@ func _sombras_planta() -> void:
 		var pts: Array = []
 		for o in plano_cid:
 			if str(o.acao) in ["cidadeTirar", "cidadeMover"] and int(o.get("i", -1)) < prs.size():
-				pts.append(Vector2(float(prs[int(o.i)][1]), float(prs[int(o.i)][2])))
+				var q: Array = prs[int(o.i)]
+				pts.append(Vector2(float(q[1]), float(q[2])))
+				# os bancos e os lampiões da praça também saem do lugar velho (André 2026-12-19: "a pracinha também... duplicando")
+				var Tq: Dictionary = D.cidade.predios.get(str(q[0]), {})
+				var bq := Basis(Vector3.UP, float(int(q[3]) & 3) * PI / 2.0)
+				var Dq: Dictionary = Tq.get("dentro", {}) if Tq.get("dentro") is Dictionary else {}
+				for e in Tq.get("bancos", []) + Tq.get("enfeites", []) + Dq.get("moveis", []) + Dq.get("fora", []):
+					var v: Vector3 = bq * Vector3(float(e[1]), 0.0, float(e[2]))
+					pts.append(Vector2(float(q[1]) + v.x, float(q[2]) + v.z))
 		for p in vm.esconder_planta(pts):
 			tapa[p] = true
 	for o in plano_cid:
@@ -5843,6 +5851,16 @@ func comprar() -> void:
 func cobre(p: Vector2) -> bool:
 	for pn in [painel, painel_acoes, painel_compra, painel_bau, painel_forno, painel_qtd, painel_fab]:
 		if pn != null and pn.visible and pn.get_global_rect().grow(6).has_point(p):
+			return true
+	return false
+
+# algum botão da construção (Pegar, Girar, Ver 3D, Salvar...) em p? O minimapa não abre por baixo dele (André 2026-12-19:
+# "mesmo o botão sobrepondo o mapa, quando eu aperto em pegar, tá abrindo o mapa")
+func botao_em(p: Vector2) -> bool:
+	if not ativo or tela == null:
+		return false
+	for b in tela.find_children("*", "BaseButton", true, false):
+		if b.is_visible_in_tree() and b.get_global_rect().has_point(p):
 			return true
 	return false
 
@@ -7467,12 +7485,16 @@ func _montar_itens() -> void:
 			# para pôr no chão e o toque não fazia nada (André 2026-12-18 "menu confuso")
 			if sel.begins_with("cons:"):
 				sel = "cid:casa"
+			# quantos de cada a cidade já tem, prontos ou em obra (André 2026-12-19: "casas 6, capela 1... se não tiver, 0")
+			var conta := {}
+			for o in Ci.get("pr", []):
+				conta[str(o[0])] = int(conta.get(str(o[0]), 0)) + 1
 			for k in (D.cidade.predios if aba == "cidade" else {}):
 				var T: Dictionary = D.cidade.predios[k]
 				if T.get("fixo", false): # o Armazém já vem com a cidade (só Mover)
 					continue
 				var abre := int(T.get("era", 1)) <= int(Ci.get("era", 1)) # sem material também acende: a obra espera o material
-				linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "", sel == "cid:" + k, abre and not Ci.is_empty(), Color.WHITE, str(T.nome)))
+				linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "" if Ci.is_empty() else str(int(conta.get(k, 0))), sel == "cid:" + k, abre and not Ci.is_empty(), Color.WHITE, str(T.nome)))
 				if sel == "cid:" + k:
 					var faz := ""
 					if T.has("abriga"):
