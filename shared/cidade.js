@@ -530,6 +530,21 @@ export const Cidade = {
   // construção na hora da conta de teste do André (CONTA_TESTE.cidadeJa, André 2026-12-19: "tudo que for da cidade deixa
   // Instant... quando eu quiser jogar normal eu desfaço"): com ele no jogo, a Casa do Governador com o material entregue e
   // toda obra (e mudança de lugar) sem material faltando ficam prontas na hora. Os outros jogadores e os bots: tempo normal
+  // o Baú do Clã alimenta as obras sozinho (André 2026-12-19: "fiz barra de ferro pra caramba, atualizou lá no baú, porém no
+  // totem continua lá 74"): o que a obra precisa e está no Baú do Clã do líder entra nela a cada passo, sem tocar em Entregar
+  // (a mochila continua só pelo Entregar). Clã bot: o próprio cérebro entrega e compra (obraBotCidade)
+  obraDoBau(B) {
+    const C = B?.cidade; if (!C || B.k[0] === 'n' || !(C.pr || []).some(faltaObra)) return 0;
+    const bau = this.bauDoCla?.({ conta: B.dono }); if (!Array.isArray(bau?.itens)) return 0;
+    let n = 0;
+    for (const p of C.pr) {
+      if (!faltaObra(p)) continue;
+      for (const k of Object.keys(p.f)) { const it = CIDADE.itemDe[k], t = it ? Math.min(p.f[k], contar(bau.itens, it)) : 0; if (t > 0) { tirar(bau.itens, it, t); p.f[k] -= t; n += t; } if (!(p.f[k] > 0)) delete p.f[k]; }
+      if (!Object.keys(p.f).length) delete p.f;
+    }
+    if (n) { if (bau.L) this.lotesMudados?.add(bau.L.def.id); this.salvarBases?.(); this.avisarBases?.(); }
+    return n;
+  },
   obrasJa(B) {
     if (!CONTA_TESTE.cidadeJa || B.k[0] === 'n' || !B.cidade) return false;
     if (![...(this.jogadores?.values?.() || [])].some((j) => !j.bot && j.testador && j.conta === B.dono)) return false;
@@ -544,6 +559,7 @@ export const Cidade = {
     let salvar = false;
     for (const B of Object.values(this.basesCla || {})) {
       const C = this.cidadeDe(B);
+      this.obraDoBau(B);
       this.obrasJa(B);
       if (this.donoCidadeOn(B)) C.on = agora;
       const ate = Math.min(agora, C.on + CIDADE.offlineH * HORA);
