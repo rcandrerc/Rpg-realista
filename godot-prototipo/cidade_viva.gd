@@ -66,6 +66,9 @@ func _process(dt: float) -> void:
 		_morador_da_casa()
 		_por_taverneiro()
 		_botao_sentar()
+		_escolher_oficinas()
+	for o in _oficiais.values():
+		_golpe(o, dt)
 	if _k == "":
 		return
 	_cria -= dt
@@ -567,3 +570,146 @@ func _botao_sentar() -> void:
 				pode = true
 				break
 	m.hud.mostrar_botao("sentar", pode)
+
+# ---------- as oficinas trabalhando (cidade viva parte 5, André 2026-12-18: "NPC trabalhando") ----------
+# Perto do herói (até OFICINA_PERTO m, as OFICINA_MAX mais perto), cada lenhador e pedreira pronto tem alguém trabalhando
+# do lado do prédio: o lenhador racha lenha no monte de toras, o pedreiro quebra pedra. O golpe de duas mãos é o mesmo
+# do herói e dos outros jogadores (trabalho.gd passo_corpo); a ferramenta e o monte são os do jogo (Axe/Pickaxe Bronze,
+# cenario3d tronco_caido e rocha). Só enfeite do app: some quando o herói se afasta
+const OFICIO := {"lenhador": ["pedra", "res://ferramentas3d/Axe_Bronze.gltf", 1.05, "tronco_caido"], "pedreira": ["pedra", "res://ferramentas3d/Pickaxe_Bronze.gltf", 0.8, "rocha1"]}
+const OFICINA_PERTO := 28.0
+const OFICINA_MAX := 3
+const GOLPE_S := 1.5 # s de um golpe (sobe e desce)
+const ROUPA_OFICIO := ["cabelo_m", {"veste": {"tunica": 0x5a6a3a, "faixa": 0x3a2a1e}, "tinta": {"cabelo": 0x4a3220, "roupa": 0x5a6a3a, "calca": 0x3a3026}}]
+var _oficiais := {} # "x,z" da oficina -> {no, an, esq, f, du, dedos, molas, tipo, monte, t}
+
+func _escolher_oficinas() -> void:
+	var quer := {}
+	var tr = m.get("trabalho")
+	if _k != "" and tr is Object and tr.has_method("passo_corpo") and tr.has_method("montar_duas_outro"):
+		var h: Vector3 = m.heroi.position
+		var Pd: Dictionary = m.P.dados.get("cidade", {}).get("predios", {})
+		var l := []
+		for p in _B.get("cid", {}).get("pr", []):
+			if not (p is Array) or p.size() < 4 or not OFICIO.has(str(p[0])) or (p.size() > 4 and int(p[4]) > 0) or (p.size() > 5 and float(p[5]) <= 0.0):
+				continue
+			var d := Vector2(float(p[1]) - h.x, float(p[2]) - h.z).length()
+			if d <= OFICINA_PERTO:
+				l.append([d, p])
+		l.sort_custom(func(a, b): return a[0] < b[0])
+		for i in mini(l.size(), OFICINA_MAX):
+			var p: Array = l[i][1]
+			var T: Dictionary = Pd.get(str(p[0]), {})
+			quer["%d,%d" % [int(round(float(p[1]) * 10.0)), int(round(float(p[2]) * 10.0))]] = [p, float(T.get("w", 6.0)), float(T.get("d", 6.0))]
+	for k in _oficiais.keys():
+		if not quer.has(k):
+			_tirar_oficial(_oficiais[k])
+			_oficiais.erase(k)
+	for k in quer:
+		if not _oficiais.has(k):
+			var o := _novo_oficial(quer[k][0], quer[k][1], quer[k][2])
+			if not o.is_empty():
+				_oficiais[k] = o
+
+func _novo_oficial(p: Array, w: float, d: float) -> Dictionary:
+	var O: Array = OFICIO[str(p[0])]
+	var t := Transform3D(Basis(Vector3.UP, float(int(p[3]) & 3) * PI / 2.0), Vector3(float(p[1]), 0.0, float(p[2])))
+	# num lado livre do prédio (a cidade é cheia: o primeiro lugar em que nem ele nem o monte caem em outro prédio, pela
+	# grade de andar), virado para o monte; racha lenha de cima para baixo, como quem quebra pedra
+	var aqui := Vector3.INF
+	var ali := Vector3.INF
+	for c in [[w / 2.0 + 1.1, 0.9, 0.0, -1.15], [-w / 2.0 - 1.1, 0.9, 0.0, -1.15], [w / 2.0 - 0.6, d / 2.0 + 1.5, 1.05, 0.0], [-w / 2.0 + 0.6, d / 2.0 + 1.5, -1.05, 0.0], [0.6, -d / 2.0 - 1.4, 1.05, 0.0]]:
+		var a: Vector3 = t * Vector3(float(c[0]), 0.0, float(c[1]))
+		var b: Vector3 = t * Vector3(float(c[0]) + float(c[2]), 0.0, float(c[1]) + float(c[3]))
+		if _livre_em(a) and _livre_em(b) and _plano([a, b]):
+			aqui = a
+			ali = b
+			break
+	if aqui == Vector3.INF:
+		return {}
+	var no: Node3D = m.modelo(str(ROUPA_OFICIO[0]))
+	if no == null:
+		return {}
+	var info: Dictionary = ROUPA_OFICIO[1]
+	Aparencia.aplicar(no, {"cabelo": info.tinta.cabelo, "roupa": info.tinta.roupa, "calca": info.tinta.calca, "altura": 0.98 + float(absi(int(p[1] * 7.0)) % 7) * 0.01})
+	VisualNpc.vestir(no, "", info)
+	if no.get_parent() == null:
+		add_child(no)
+	no.position = Vector3(aqui.x, _chao(aqui.x, aqui.z), aqui.z)
+	no.rotation.y = atan2(ali.x - aqui.x, ali.z - aqui.z)
+	var o := {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no), "tipo": str(O[0]), "t": float(absi(int(p[2] * 13.0)) % 10) * 0.15, "molas": {}}
+	_anim(o, "parada")
+	# o monte (toras ou pedras) onde ele bate
+	var cena = load("res://cenario3d/%s.glb" % str(O[3]))
+	if cena is PackedScene:
+		var monte := Node3D.new()
+		add_child(monte)
+		monte.position = Vector3(ali.x, _chao(ali.x, ali.z), ali.z)
+		monte.rotation.y = no.rotation.y
+		for i in (3 if str(O[3]) == "tronco_caido" else 2):
+			var q: Node3D = cena.instantiate()
+			monte.add_child(q)
+			if m.has_method("pintar"):
+				m.pintar(q, false)
+			if str(O[3]) == "tronco_caido": # toras de lenha cruzadas, como o monte de galhos do chão
+				q.scale = Vector3.ONE * 0.2
+				q.rotation.y = i * 1.1
+				q.position = Vector3(0, 0.03 + 0.08 * i, 0)
+			else: # uma pedra grande meio enterrada e uma lasca do lado
+				q.scale = Vector3.ONE * (0.22 if i == 0 else 0.09)
+				q.rotation.y = i * 2.3
+				q.position = Vector3(0.0 if i == 0 else 0.45, -0.05, 0.0 if i == 0 else 0.25)
+		o.monte = monte
+	# a ferramenta nas duas mãos (o mesmo jeito dos outros jogadores coletando, online.gd _coleta_outro)
+	if o.esq is Skeleton3D:
+		var f: Node3D = m.trabalho._ferramenta(str(O[1]), float(O[2]))
+		var dm: Dictionary = m.trabalho.montar_duas_outro(o.esq)
+		if not dm.is_empty():
+			m.soltar_arma(f)
+			no.add_child(f)
+			f.visible = true
+			o.f = f
+			o.du = dm.du
+			o.dedos = dm.dedos
+		elif is_instance_valid(f):
+			f.queue_free()
+	return o
+
+# o ponto não cai em prédio nenhum (a grade de andar da cidade; sem grade, livre)
+func _livre_em(p: Vector3) -> bool:
+	if _grade == null:
+		return true
+	var c := _cel(Vector2(p.x, p.z))
+	return _grade.is_in_boundsv(c) and not _grade.is_point_solid(c)
+
+# o chão em volta dos pontos é plano (nada em cima: a Mesa do Clã, o Baú, uma cerca ou peça do dono subiriam o chão)
+func _plano(l: Array) -> bool:
+	var lo := INF
+	var hi := -INF
+	for p in l:
+		for q in [Vector2.ZERO, Vector2(0.45, 0), Vector2(-0.45, 0), Vector2(0, 0.45), Vector2(0, -0.45)]:
+			var y := _chao(p.x + q.x, p.z + q.y)
+			lo = minf(lo, y)
+			hi = maxf(hi, y)
+	return hi - lo < 0.3
+
+func _golpe(o: Dictionary, dt: float) -> void:
+	if not is_instance_valid(o.no) or o.get("du") == null or not is_instance_valid(o.du) or o.get("f") == null or not is_instance_valid(o.f):
+		return
+	o.t = fmod(float(o.t) + dt, GOLPE_S + 0.5)
+	var f: float = clampf(float(o.t) / GOLPE_S, 0.0, 1.0) if float(o.t) < GOLPE_S else 0.0 # um golpe e um respiro
+	m.trabalho.passo_corpo(str(o.tipo), f, o.no, o.f, o.du, o.molas, o.dedos, dt)
+
+func _tirar_oficial(o: Dictionary) -> void:
+	if o.get("du") != null and is_instance_valid(o.du):
+		o.du.peso = 0.0
+		o.du.queue_free()
+	for d in o.get("dedos", []):
+		if is_instance_valid(d):
+			d.queue_free()
+	if o.get("f") != null and is_instance_valid(o.f):
+		o.f.queue_free()
+	if o.get("monte") != null and is_instance_valid(o.monte):
+		o.monte.queue_free()
+	if is_instance_valid(o.no):
+		o.no.queue_free()
