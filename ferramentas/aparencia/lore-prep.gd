@@ -58,12 +58,17 @@ const TRAJES := {
 	"blazer_marinho": "blazer_marinho.vrm",
 	"jaqueta_vermelha": "jaqueta_vermelha.vrm",
 	"moletom_cinza": "moletom_cinza.vrm",
+	# André 2026-12-19: kimono de lutadora (moça), estiloso e não fofinho
+	"lutadora": "lutadora.vrm",
+	"lutadora_negra": "lutadora_negra.vrm",
+	"samurai_branca": "samurai_branca.vrm",
 }
 # (AvatarSample E, F e G e as Base do opengameart têm a mesma roupa de Vivi, Vita, Victoria, Shibu e Fumiriya)
 const ESTUDIO := ["fidalgo", "terno", "vampiro", "chines", "sobretudo", "jaqueta", "havaiana", "moletom2", "casaco_longo", "colete",
 	"lolita_rosa", "gotica", "alice", "vermelho", "chinesa", "kimono", "longo_azul", "preto_longo",
 	"moletom_azul", "camiseta_sol", "patrulheiro_verde", "cacador", "moletom_rosa", "sobretudo_caramelo", "corsaria", "andarilha", "camisa_azul",
-	"monge", "nobre", "la_creme", "tatico", "blazer_marinho", "jaqueta_vermelha", "moletom_cinza"]
+	"monge", "nobre", "la_creme", "tatico", "blazer_marinho", "jaqueta_vermelha", "moletom_cinza",
+	"lutadora", "lutadora_negra", "samurai_branca"]
 const LIMIAR_MEIA := 0.1 # diferença de cor para a pele: meia branca fica a ~0,15 da pele clara
 const SATURA := 1.2 # peças do VRoid Studio: a cor pastel some na luz do jogo (_um)
 const TIPOS := ["Tops", "Onepice", "Onepiece", "Bottoms", "Shoes", "Accessory"]
