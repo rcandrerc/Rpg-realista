@@ -346,13 +346,17 @@ func _montar_obra(V: Dictionary) -> void:
 		m.mato.refazer_area(_sem_mato_caixa.position.x, _sem_mato_caixa.position.y, _sem_mato_caixa.end.x, _sem_mato_caixa.end.y)
 	_sem_mato_caixa = Rect2()
 
-# a Casa do Governador pronta (peça da base, vem nos enfeites): térreo + andar de cima + as folhas da porta abertas;
-# false = não é ela (ou o glb não tem as partes: desenha o governador inteiro, como antes)
+# prédio da cidade de entrar (Casa do Governador e casas dos moradores, CIDADE.dentro; peça da base, vem nos enfeites):
+# térreo + andar de cima + as folhas da porta abertas; false = não é de entrar (ou o glb não tem as partes: desenha
+# o prédio inteiro, como antes)
 func _de_entrar(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: Array) -> bool:
 	var cm := str(c.m)
+	if not cm.begins_with("cid_"):
+		return false
 	var vv := "_velho" if cm.ends_with("_velho") else ""
 	var base := cm.trim_suffix("_velho")
-	var D = m.P.dados.get("cidade", {}).get("dentro", {}).get(base) if m.P != null else null
+	var P = m.get("P")
+	var D = P.dados.get("cidade", {}).get("dentro", {}).get(base) if P != null else null
 	if not (D is Dictionary) or not malhas.has(base + "_terreo"):
 		return false
 	_por(grupos, base + "_terreo" + vv, c)
