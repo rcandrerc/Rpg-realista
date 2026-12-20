@@ -6199,11 +6199,14 @@ export class Simulacao {
   bfJogador(j) {
     const t = this.tempo, r = [], f1 = (x) => Math.round(x * 10) / 10;
     if (!(j._bfT > t)) { j._bfT = t + 2; j._bfCla = this.nivelClaDe?.(j) || 0; } // o nível do clã muda raro: confere a cada 2 s
-    if (j._bfCla >= 2) r.push(['cla', 0, j._bfCla, Math.round((CLA.bonusPorNivel[Math.min(CLA.bonusPorNivel.length - 1, j._bfCla | 0)] || 0) * 1000) / 1000]); // nível e o bônus (+XP e +ouro)
+    // o Bônus da cidade num ícone só (André 2026-12-20: "deixa tudo como bônus da cidade, sem ser 1 do clã e 1 da cidade"):
+    // [cid, 0, dano/defesa/vida, crítico, +XP do nível do clã, por que a moral está baixa]. O ícone 'cla' (nível e +XP/+ouro;
+    // o ouro dos monstros é 0 desde ECONOMIA.ouroMonstro) não vai mais: o +XP do clã entra aqui
+    { const xp = j._bfCla >= 2 ? Math.round((CLA.bonusPorNivel[Math.min(CLA.bonusPorNivel.length - 1, j._bfCla | 0)] || 0) * 1000) / 1000 : 0;
+      if (j.cidB || xp > 0) r.push(['cid', 0, j.cidB?.[0] || 0, j.cidB?.[1] || 0, xp, j.cidB?.[2] || '']); }
     if (j.mesa) r.push(['mesa', 0, j.mesa]); // recruta: despensa cheia (+) ou com fome (-), shared/cla.js
     const B = j.prog?.buff; if (B && ITENS[B.k]?.buff && B.ate > (this._bfMs ||= Date.now())) r.push(['co', B.ate, B.k]);
     if (j.prog?.banq?.ate > (this._bfMs ||= Date.now())) r.push(['banq', j.prog.banq.ate, JANTAR.buff.dano]);
-    if (j.cidB) r.push(['cid', 0, j.cidB[0], j.cidB[1]]); // o Bônus da cidade (+) ou a moral baixa (-), shared/cidade.js
     if (j.prog?.xp2?.ate > (this._bfMs ||= Date.now())) r.push(['xp2', j.prog.xp2.ate, 1]); // Poção de XP (Loja da Arena): ms, como a comida // Banquete do clã (shared/jantar.js): ms, como a comida
     if (j.escudo && j.escudo.ate > t) r.push(['escudo', f1(j.escudo.ate), j.escudo.n]);
     if ((j.presoAte || 0) > t) r.push([j.presoEf || 'atordoa', f1(j.presoAte), 0]);

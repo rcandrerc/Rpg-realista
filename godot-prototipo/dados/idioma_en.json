@@ -6158,5 +6158,18 @@
 "+%s de dano, defesa e vida, +%d de crítico": "+%s damage, defense and health, +%d crit",
 "-%s de dano, defesa e vida, -%d de crítico: a cidade está largada": "-%s damage, defense and health, -%d crit: the city is neglected",
 "força do clã · %s de crítico · máx. +%d%%": "clan strength · %s crit · max. +%d%%",
-"moral baixa: o clã luta mais fraco · %s de crítico": "low morale: the clan fights weaker · %s crit"
+"moral baixa: o clã luta mais fraco · %s de crítico": "low morale: the clan fights weaker · %s crit",
+"+%s de dano, defesa e vida": "+%s damage, defense and health",
+"-%s de dano, defesa e vida": "-%s damage, defense and health",
+"+%d de crítico": "+%d crit",
+"-%d de crítico": "-%d crit",
+"+%s de XP": "+%s XP",
+"o povo passa fome": "the people are hungry",
+"o povo passa frio": "the people are cold",
+"falta casa": "not enough houses",
+"falta emprego": "not enough jobs",
+"falta diversão": "not enough fun",
+"a cidade está largada": "the city is neglected",
+"Bônus da cidade": "City bonus",
+"Satisfação média: sem bônus": "Average satisfaction: no bonus"
 }

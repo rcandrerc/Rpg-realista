@@ -157,6 +157,17 @@ export function bonusCidade(C, era = 1) {
   const B = CIDADE.bonus, f = (B.faixas.find(([n]) => (C?.ale ?? 0) >= n) || [0, B.baixa])[1], r3 = (n) => Math.round(n * 1000) / 1000 || 0;
   return [r3((B.teto[era] || 0) * f), r3((B.critico[era] || 0) * f)];
 }
+// por que a Satisfação está baixa (a dica do ícone do Bônus da cidade, André 2026-12-20: "o buff tá vermelho mas nem sei o
+// que tá me dando"): a parte da Satisfação mais longe do máximo (CIDADE.satisfacao, C.sp), como a dica dos conselheiros.
+// 'fome', 'frio', 'casa', 'emprego' ou 'diversao'
+export function motivoSatisfacao(C) {
+  if (!C) return '';
+  if (C.fome > 0) return 'fome';
+  const S = CIDADE.satisfacao, sp = C.sp || [], max = [S.comida.comeu + S.comida.guardada + S.comida.variedade, S.moradia.casa + S.moradia.lenha, S.emprego[0][1], S.diversaoMax];
+  let k = 0, falta = -1;
+  for (let i = 0; i < 4; i++) if (max[i] - (sp[i] || 0) > falta) { falta = max[i] - (sp[i] || 0); k = i; }
+  return ['fome', (C.mor | 0) > efeitosPredios(C).abrigo ? 'casa' : 'frio', 'emprego', 'diversao'][k];
+}
 // o gasto por dia para o app (painel da Cidade e janelinha do Armazém): ícones, sem lista de texto. g = [[recurso, total/dia,
 // [[de onde, quanto/dia, quantos]]]]; de onde: 'povo' (moradores), um tipo de prédio (conserto) ou 'soldado'. Só o que gasta;
 // fl = os recursos que faltam agora (fome, frio, conserto parado, soldado sem barra de ferro)
@@ -799,7 +810,7 @@ export const Cidade = {
   bonusCidadesPasso() {
     for (const j of [...(this.jogadores?.values?.() || [])]) {
       const B = this.cidadeDoCorpo(j), C = B?.cidade, b = C && !C.gov ? bonusCidade(C, eraCidade(B)) : [0, 0];
-      const novo = b[0] || b[1] ? b : null;
+      const novo = b[0] || b[1] ? [b[0], b[1], b[0] < 0 ? motivoSatisfacao(C) : ''] : null; // [dano/defesa/vida, crítico, por que a moral está baixa]
       if (String(novo) === String(j.cidB || null)) continue;
       if (novo) j.cidB = novo; else delete j.cidB;
       this.aplicarStatus?.(j);
