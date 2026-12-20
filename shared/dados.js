@@ -4999,7 +4999,7 @@ export const CIDADE = {
     // fica e o monte em que bate [x, z, mx, mz]); anda = o carregador do celeiro vai e volta entre os 2 pontos
     cid_lenhador: { corte: 2.6, porta: [-1.5, -0.5], z: 2.45, folhas: [[-1.5, 1]], piso: 0.25, meio: [1.8, 2.3], caixa: [-1, 0, 2, 2.5], sol: [[2.35, 0, 1.25, 2.6, 2.6]], oficio: [-2.0, -1.4, -2.0, -0.3] },
     cid_pedreira: { corte: 2.4, porta: [-1.8, -0.8], z: 1.35, folhas: [[-1.8, 1]], piso: 0.2, meio: [1.7, 1.7], caixa: [-1.3, -0.6, 2, 2], sol: [[2.3, 0, 1.6, 2.4, 2.2]], oficio: [-2.4, -1.6, -2.4, -0.5] },
-    cid_pescador: { corte: 2.6, porta: [-1.9, -0.9], z: 1.45, folhas: [[-1.9, 1]], piso: 0.25, meio: [1.8, 1.8], caixa: [-1.4, -0.5, 2, 2], sol: [[2.3, -0.4, 1.6, 1.8, 2.2]], npc: [-1.4, -2.0] },
+    cid_pescador: { corte: 2.6, porta: [-1.9, -0.9], z: 1.45, folhas: [[-1.9, 1]], piso: 0.25, meio: [1.8, 1.8], caixa: [-1.4, -0.5, 2, 2], sol: [[2.3, -0.4, 1.6, 1.8, 2.2], [5.6, -0.5, 1.45, 2.0, 1.4]], npc: [-1.4, -2.0] }, // o 2º sólido: os tanques novos (André 2026-12-20)
     // o Armazém (o Galpão do Clã, 8 x 10 m, vão de 3,2 m sem porta): o carregador entra e sai com a Carga nas costas (anda)
     cid_armazem: { corte: 3.6, porta: [-1.6, 1.6], z: 5, folhas: [], piso: 0.04, meio: [3.6, 4.6], npc: [0, -1.0], anda: [[0, -1.0], [0, 7.4]] },
     cid_celeiro: { corte: 3.8, porta: [-1.6, 1.6], z: 5.05, alto: 3.6, folhas: [[-1.6, 1], [1.6, -1]], piso: 0.3, meio: [3.3, 4.8], caixa: [0, 0, 3.5, 5], npc: [0, -3.3], anda: [[0, -3.3], [0, 2.8]] },
