@@ -480,6 +480,7 @@ export const Cla = {
     }
     if (m.acao === 'cidadeCultivo') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.cultivoFazenda(B, m.i, String(m.k || ''), aviso); } // o cultivo da Fazenda (shared/cidade.js)
     if (m.acao === 'cidadeVagas') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.vagasPredio(B, m.i, m.t, aviso); } // quantas vagas abertas no prédio (shared/cidade.js)
+    if (m.acao === 'cidadeSalario' || m.acao === 'cidadePreco') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.nivelMercadoCidade(B, m.acao === 'cidadeSalario' ? 'ns' : 'np', m.n, aviso); } // o mercado da cidade (shared/cidade.js)
     if (m.acao === 'cidadePrio') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.prioridadeCidade(B, m.t, aviso); } // estrela de prioridade de emprego (shared/cidade.js)
     if (m.acao === 'cidadeEsp') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); this.especializarCidade(B, m, { pagar: (n) => (c.cofre | 0) >= n && ((c.cofre -= n), (j.progSujo = true)) }, aviso); return this.avisarProg(j); } // pontos de especialização da cidade (shared/cidade.js)
     if (m.acao === 'cidadeGov') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); this.entregarGov(B && j, B, aviso); this.obrasJa?.(B); return; } // entrega na obra da Casa do Governador (shared/cidade.js)

@@ -3219,6 +3219,8 @@ func _painel_cidade(C: Dictionary) -> void:
 		_cla_por(["cid_av", av], _cid_avisos_no.bind(av))
 	_cla_por(["cid_era", int(B.nv), str(ci.get("falta", "")), ci.get("req"), C.get("sobe"), int(C.get("cofre", 0)), int(P_menu.prog.get("nivel", 1))], _cid_era.bind(B, ci, C))
 	_cla_por(["cid_arm", ci.get("arm", {}), int(ci.get("cap", 0)), ci.get("hora", {})], _cid_armazem.bind(ci))
+	if ci.get("fin") is Dictionary:
+		_cla_por(["cid_fin", ci.fin], _cid_caixa.bind(_cid_dinheiro.bind(ci.fin)))
 	if ci.get("gd") is Dictionary and not (ci.gd.get("g", []) as Array).is_empty():
 		_cla_por(["cid_gd", ci.gd], _cid_caixa.bind(cid_gastos.bind(ci.gd)))
 	_cla_por(["cid_vg", ci.get("pr", []), ci.get("emp", {})], _cid_caixa.bind(_cid_vagas.bind(ci)))
@@ -3545,6 +3547,116 @@ func _cid_armazem(ci: Dictionary) -> Control:
 # recurso: o ícone e o total do dia, e depois o ícone de quem gasta (o povo, cada tipo de prédio no conserto, os
 # soldados) com quanto. Faltando (gd.fl), o recurso fica vermelho com a consequência numa palavra (fome, frio, estragando,
 # sem barra de ferro; o "metal" do armazém é a barra de ferro, CIDADE.itemDe). Também na janelinha do Armazém (construcao.gd), de onde sai o material do conserto
+# o MERCADO e o dinheiro da cidade (André 2026-12-20: "no menu da cidade mostrar faturamento / gastos da cidade";
+# shared/cidade.js financasApp, fin): o caixa, o que entra (vendas do mercado) e o que sai (salários) por dia, os botões
+# de salário e de preço (o governador acha o equilíbrio), os itens do mercado com preço e demanda e o salário por prédio
+const CID_DEMANDA := {"alta": ["▲", "alta"], "baixa": ["▼", "baixa"], "normal": ["•", "normal"]}
+func _cid_dinheiro(fin: Dictionary) -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.add_child(rotulo("Dinheiro da cidade", 15, OURO_CLARO))
+	var fat := float(fin.get("fat", 0))
+	var gas := float(fin.get("gas", 0))
+	var saldo := fat - gas
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 6)
+	for q in [[str(int(fin.get("cx", 0))), "no caixa", OURO_CLARO], ["+" + _cid_num(fat), "entra por dia", VERDE], ["-" + _cid_num(gas), "sai por dia", CID_VERMELHO],
+			[("+" if saldo >= 0.0 else "-") + _cid_num(absf(saldo)), "saldo do dia", VERDE if saldo >= 0.0 else CID_VERMELHO]]:
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 0)
+		var n := rotulo(str(q[0]), 20, q[2])
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(n)
+		var l := rotulo(Idioma.frase(str(q[1])), 11, APAGADO)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(l)
+		g.add_child(col)
+	v.add_child(g)
+	# salário e preço: o governador acha o equilíbrio
+	var niveis: Array = fin.get("nv", [0.6, 0.8, 1, 1.2, 1.5])
+	var botoes := HBoxContainer.new()
+	botoes.alignment = BoxContainer.ALIGNMENT_CENTER
+	botoes.add_theme_constant_override("separation", 14)
+	for b in [["cidadeSalario", "ns", "Salário", "it_ouro"], ["cidadePreco", "np", "Preço", "it_tecido"]]:
+		var i := int(fin.get(str(b[1]), 2))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 4)
+		h.add_child(rotulo(Idioma.frase(str(b[2])), 13, TEXTO))
+		var ac := str(b[0])
+		var menos := botao("−", func(): rede("cla", {"acao": ac, "n": i - 1}), 18)
+		menos.disabled = i <= 0
+		menos.custom_minimum_size = Vector2(44, 40)
+		h.add_child(menos)
+		var pc := rotulo("%d%%" % int(round(float(niveis[clampi(i, 0, niveis.size() - 1)]) * 100.0)), 16, OURO_CLARO)
+		pc.custom_minimum_size = Vector2(54, 0)
+		pc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		h.add_child(pc)
+		var mais := botao("+", func(): rede("cla", {"acao": ac, "n": i + 1}), 18)
+		mais.disabled = i >= niveis.size() - 1
+		mais.custom_minimum_size = Vector2(44, 40)
+		h.add_child(mais)
+		botoes.add_child(h)
+	v.add_child(botoes)
+	# o mercado: ícone, preço, demanda e quanto o povo compra por dia
+	v.add_child(_cid_mercado_fila(fin.get("it", [])))
+	# o povo sem dinheiro e o salário atrasado (a consequência: fome, frio e emprego zerado na Satisfação)
+	var povo := int(fin.get("povo", 100))
+	if int(fin.get("atr", 0)) > 0:
+		v.add_child(rotulo("⚠ " + Idioma.frase("Caixa sem ouro: salários atrasados"), 13, CID_VERMELHO))
+	elif int(fin.get("pob", 0)) > 0 or povo < 95:
+		v.add_child(rotulo("⚠ " + Idioma.t("O salário paga só %d%% da comida e da lenha") % povo, 13, CID_VERMELHO))
+	# o salário por prédio: ícone, quantos trabalham x o salário de cada
+	var sal: Array = fin.get("sal", [])
+	if not sal.is_empty():
+		var fs := _fila_icones()
+		fs.alignment = FlowContainer.ALIGNMENT_CENTER
+		for e in sal:
+			var par := HBoxContainer.new()
+			par.add_theme_constant_override("separation", 2)
+			var tr := TextureRect.new()
+			tr.texture = icone_tex("cid_" + str(e[0]))
+			tr.custom_minimum_size = Vector2(30, 30)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			par.add_child(tr)
+			par.add_child(rotulo("%d×%s" % [int(e[1]), _cid_num(float(e[2]))], 12, TEXTO))
+			fs.add_child(par)
+		v.add_child(fs)
+	return v
+
+# a fileira do mercado (painel e janelinha do Armazém): [item, preço, demanda, por dia, total por dia]
+func cid_mercado_fila(it: Array) -> Control:
+	return _cid_mercado_fila(it)
+func _cid_mercado_fila(it: Array) -> Control:
+	var f := _fila_icones()
+	f.alignment = FlowContainer.ALIGNMENT_CENTER
+	for e in it:
+		if not (e is Array) or e.size() < 4:
+			continue
+		var k := str(e[0])
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 0)
+		col.custom_minimum_size = Vector2(70, 0)
+		var tr := TextureRect.new()
+		tr.texture = icone_tex(str(CID_ARM_ICONE.get("grao" if k == "comida" else k, "")))
+		tr.custom_minimum_size = Vector2(36, 36)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		col.add_child(tr)
+		var d: Array = CID_DEMANDA.get(str(e[2]), ["•", "normal"])
+		var cor: Color = CID_VERMELHO if str(e[2]) == "alta" else (VERDE if str(e[2]) == "baixa" else TEXTO)
+		var p := rotulo("%s %s" % [_cid_num(float(e[1])), d[0]], 15, cor)
+		p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(p)
+		var q := rotulo(Idioma.t("%s/dia") % _cid_num(float(e[3])), 11, APAGADO)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(q)
+		col.tooltip_text = Idioma.t("Demanda %s") % Idioma.frase(str(d[1]))
+		f.add_child(col)
+	return f
+
 const CID_GASTO_DE := {"povo": "povo_1", "soldado": "it_espada"}
 const CID_GASTO_FALTA := {"comida": "fome", "lenha": "frio", "madeira": "estragando", "pedra": "estragando", "metal": "sem barra de ferro", "tecido": "estragando"}
 func cid_gastos(gd: Dictionary) -> Control:

@@ -77,7 +77,13 @@ export function lerCidade(c) {
   return { mor, abrigo0: Math.min(CIDADE.inicio, num(c.abrigo0, 0, 1000, mor) | 0), pr, ...(chao.length ? { chao } : {}), ...(pin.length ? { pin } : {}), ale: r2(num(c.ale, 0, 100, CIDADE.alegria.base)), arm, esp, ...(lerPrio(c.prio).length ? { prio: lerPrio(c.prio) } : {}), t: num(c.t, 0, 9e15, Date.now()), on: num(c.on, 0, 9e15, Date.now()),
     ...(pedidoValido(c.ped) ? { ped: { k: c.ped.k, t: c.ped.t, n: num(c.ped.n, 0, 1e5) | 0, ate: num(c.ped.ate, 0, 9e15) } } : {}), agrado: num(c.agrado, 0, 9e15), pedProx: num(c.pedProx, 0, 9e15),
     ...(c.gov && typeof c.gov === 'object' ? { gov: { m: Object.fromEntries(Object.keys(CIDADE.obraGov.custo).map((k) => [k, num(c.gov.m?.[k], 0, CIDADE.obraGov.custo[k]) | 0])), fim: num(c.gov.fim, 0, 9e15), c: num(c.gov.c, 0, 9e15, Date.now()) } } : {}),
-    cresce: r2(num(c.cresce, 0, 10)), fome: r2(num(c.fome, 0, 1e4)), ...(+c.ouro > 0 ? { ouro: num(c.ouro, 0, 1e9) | 0 } : {}), foge: r2(num(c.foge, 0, 10)), ...(c.rc === 'geada' ? { rc: 'geada' } : {}), ...(+c.sold > 0 ? { sold: num(c.sold, 0, 50) | 0 } : {}), ...(+c.sm > 0 ? { sm: num(c.sm, 0, 1e4) | 0 } : {}), ...(Number.isFinite(c.alvo) ? { alvo: num(c.alvo, 0, 100) } : {}), troca: num(c.troca, 0, 9e15) };
+    cresce: r2(num(c.cresce, 0, 10)), fome: r2(num(c.fome, 0, 1e4)), ...(+c.ouro > 0 ? { ouro: num(c.ouro, 0, 1e9) | 0 } : {}), foge: r2(num(c.foge, 0, 10)), ...(c.rc === 'geada' ? { rc: 'geada' } : {}), ...(+c.sold > 0 ? { sold: num(c.sold, 0, 50) | 0 } : {}), ...(+c.sm > 0 ? { sm: num(c.sm, 0, 1e4) | 0 } : {}),
+    // o mercado (CIDADE.mercado): caixa da cidade, bolsa dos moradores, nível de salário e de preço, horas de salário
+    // atrasado e o povo sem dinheiro para o básico (pob); a cidade de antes do mercado começa com o caixa e a bolsa de base
+    cx: r2(num(c.cx, -1e9, 1e9, CIDADE.mercado.caixa)), pou: r2(num(c.pou, 0, 1e9, CIDADE.mercado.bolsa)),
+    ...(Number.isFinite(+c.ns) && +c.ns !== CIDADE.mercado.nivel ? { ns: num(c.ns, 0, CIDADE.mercado.niveis.length - 1) | 0 } : {}),
+    ...(Number.isFinite(+c.np) && +c.np !== CIDADE.mercado.nivel ? { np: num(c.np, 0, CIDADE.mercado.niveis.length - 1) | 0 } : {}),
+    ...(+c.atr > 0 ? { atr: num(c.atr, 0, 1e4) | 0 } : {}), ...(c.pob ? { pob: 1 } : {}), ...(+c.gm > 0 ? { gm: num(c.gm, 0, 9e15) } : {}), ...(Number.isFinite(c.alvo) ? { alvo: num(c.alvo, 0, 100) } : {}), troca: num(c.troca, 0, 9e15) };
 }
 
 // desgaste do prédio p (100 = novo; sem o campo = 100), velho abaixo de CIDADE.desgaste.velho, ruína em 0
@@ -157,11 +163,73 @@ export function bonusCidade(C, era = 1) {
   const B = CIDADE.bonus, f = (B.faixas.find(([n]) => (C?.ale ?? 0) >= n) || [0, B.baixa])[1], r3 = (n) => Math.round(n * 1000) / 1000 || 0;
   return [r3((B.teto[era] || 0) * f), r3((B.critico[era] || 0) * f)];
 }
+// ---------- o MERCADO da cidade (CIDADE.mercado, André 2026-12-20) ----------
+export const nivelSalario = (C) => C?.ns ?? CIDADE.mercado.nivel;
+export const nivelPreco = (C) => C?.np ?? CIDADE.mercado.nivel;
+// o salário de um trabalhador do prédio t por dia, já com o nível que o governador escolheu
+export const salarioDe = (C, t) => { const M = CIDADE.mercado; return (M.salario[t] ?? M.salario.base) * M.niveis[nivelSalario(C)]; };
+// quanto do item k (comida, lenha, tecido) o povo usa por dia e quanto tem no armazém
+const usoDia = (C, k) => (C.mor | 0) * (k === 'comida' ? CIDADE.comida : k === 'lenha' ? lenhaMorador(C) : CIDADE.mercado.tecido);
+const estoqueItem = (C, k) => (k === 'comida' ? CIDADE.comidas.reduce((s, q) => s + (C.arm?.[q] || 0), 0) : C.arm?.[k] || 0);
+// a demanda do item k: 'alta' (o estoque dá para menos de demanda.alta dias), 'baixa' (mais de demanda.baixa) ou 'normal'
+export function demandaItem(C, k) {
+  const D = CIDADE.mercado.demanda, uso = usoDia(C, k); if (!(uso > 0)) return 'normal';
+  const dias = estoqueItem(C, k) / uso;
+  return dias < D.alta ? 'alta' : dias > D.baixa ? 'baixa' : 'normal';
+}
+// o preço do item k no mercado: preço de base x nível de preço x demanda (alta = caro, baixa = barato)
+export function precoItem(C, k) {
+  const M = CIDADE.mercado, d = demandaItem(C, k);
+  return M.preco[k] * M.niveis[nivelPreco(C)] * (d === 'alta' ? M.demanda.caro : d === 'baixa' ? M.demanda.barato : 1);
+}
+// os salários por dia: { t: [trabalhadores, salário de cada, total] } e o total (a mesma gente da conta da hora)
+export function salariosCidade(C, Em = empregosCidade(C)) {
+  const por = {}; let total = 0;
+  for (const [i, p] of (C.pr || []).entries()) {
+    const n = Em.n[i] | 0; if (!n) continue;
+    const s = salarioDe(C, p.t), o = (por[p.t] ||= [0, s, 0]); o[0] += n; o[2] += n * s; total += n * s;
+  }
+  return { por, total };
+}
+// a conta de um dia do mercado, com a gente, o salário e os preços de agora (o que o painel mostra; o passo de hora faz o
+// mesmo de hora em hora): o povo recebe os salários, compra a comida e a lenha (até onde o dinheiro dá, povo = fração) e
+// com a sobra o tecido. fat = o que entra no caixa (vendas), gas = o que sai (salários)
+export function financasCidade(C, Em = empregosCidade(C)) {
+  const S = salariosCidade(C, Em), itens = [], r1 = (n) => Math.round(n * 10) / 10;
+  const pc = precoItem(C, 'comida'), pl = precoItem(C, 'lenha'), pt = precoItem(C, 'tecido');
+  // o que quem está sem vaga cata é de graça (rendaHora): cobre a comida, a sobra a lenha
+  const cata = (Em.sem | 0) * CIDADE.empregos.cata, gC = Math.min(usoDia(C, 'comida'), cata);
+  const uc = usoDia(C, 'comida') - gC, ul = Math.max(0, usoDia(C, 'lenha') - (cata - gC)), custo = uc * pc + ul * pl;
+  const povo = custo > 0 ? Math.min(1, S.total / custo) : 1;
+  const sobra = Math.max(0, S.total - custo), temTecido = estoqueItem(C, 'tecido') >= 1;
+  const qt = temTecido ? Math.min(usoDia(C, 'tecido'), sobra / pt) : 0;
+  for (const [k, q, p] of [['comida', uc * povo, pc], ['lenha', ul * povo, pl], ['tecido', qt, pt]]) itens.push([k, r1(p), demandaItem(C, k), r1(q), r1(q * p)]);
+  const fat = itens.reduce((a, it) => a + it[4], 0);
+  return { sal: S.por, salTotal: S.total, itens, fat, gas: S.total, saldo: fat - S.total, povo };
+}
+// para o app (painel da Cidade): caixa, bolsa do povo, níveis, salário por tipo, itens do mercado, faturamento, gastos
+export function financasApp(C, Em) {
+  const F = financasCidade(C, Em), r1 = (n) => Math.round(n * 10) / 10, M = CIDADE.mercado;
+  return { cx: Math.floor(C.cx || 0), pou: Math.floor(C.pou || 0), ns: nivelSalario(C), np: nivelPreco(C), nv: M.niveis,
+    sal: Object.entries(F.sal).map(([t, [n, s, tot]]) => [t, n, r1(s), r1(tot)]), it: F.itens, fat: r1(F.fat), gas: r1(F.gas), povo: Math.round(F.povo * 100),
+    ...(C.atr > 0 ? { atr: C.atr } : {}), ...(C.pob ? { pob: 1 } : {}) };
+}
+// uma hora do mercado (horaCidade chama antes do consumo): paga os salários da hora com o caixa (o que não dá atrasa) e
+// devolve a fração da comida e da lenha da hora que o povo consegue pagar (a bolsa dos moradores)
+function salariosHora(C, Em) {
+  const devido = salariosCidade(C, Em).total / 24, paga = Math.max(0, Math.min(devido, C.cx || 0));
+  C.cx = r2((C.cx || 0) - paga); C.pou = r2((C.pou || 0) + paga);
+  if (paga + 1e-6 < devido) C.atr = (C.atr | 0) + 1; else delete C.atr;
+}
+// o povo paga q do item k pelo preço de agora: sai da bolsa, entra no caixa
+function venderPovo(C, k, q) { const v = q * precoItem(C, k); if (v > 0) { C.pou = r2(Math.max(0, (C.pou || 0) - v)); C.cx = r2((C.cx || 0) + v); } }
 // por que a Satisfação está baixa (a dica do ícone do Bônus da cidade, André 2026-12-20: "o buff tá vermelho mas nem sei o
 // que tá me dando"): a parte da Satisfação mais longe do máximo (CIDADE.satisfacao, C.sp), como a dica dos conselheiros.
 // 'fome', 'frio', 'casa', 'emprego' ou 'diversao'
 export function motivoSatisfacao(C) {
   if (!C) return '';
+  if (C.atr > 0) return 'salario'; // o caixa não pagou os salários (CIDADE.mercado)
+  if (C.pob) return 'dinheiro'; // o povo sem dinheiro para comprar o básico no mercado
   if (C.fome > 0) return 'fome';
   const S = CIDADE.satisfacao, sp = C.sp || [], max = [S.comida.comeu + S.comida.guardada + S.comida.variedade, S.moradia.casa + S.moradia.lenha, S.emprego[0][1], S.diversaoMax];
   let k = 0, falta = -1;
@@ -195,6 +263,10 @@ export function gastoApp(C, era = 1) {
 // (antes de CIDADE.intendente.avisoDias); o Mestre de obras (da Aldeia em diante) avisa a ruína e o prédio caindo
 export function alertaCidade(C, era) {
   const mor = C.mor | 0, nome = (p) => CIDADE.predios[p.t]?.nome || p.t;
+  // o dinheiro (CIDADE.mercado): o Tesoureiro (o Intendente antes dele) avisa o salário atrasado e o povo sem dinheiro
+  { const tes = CIDADE.conselheiros[temConselheiro(era, 'tesoureiro') ? 'tesoureiro' : 'intendente'].nome;
+    if (C.atr > 0) return `${tes}: o caixa não tem ouro, os salários estão atrasados`;
+    if (C.pob && mor > 0) return `${tes}: o povo não tem dinheiro para comprar comida e lenha`; }
   if (mor > 0) {
     if (C.fome > 0) return 'Intendente: o povo está com fome!';
     const comida = CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0), dias = CIDADE.intendente.avisoDias;
@@ -431,7 +503,8 @@ export function rendaHora(C, zona) {
   // sem vaga: cata comida e lenha devagar (o que estiver mais curto em dias)
   if (Em.sem > 0) {
     const cata = (Em.sem * EM.cata) / 24, comida = CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0);
-    if (comida / Math.max(1e-6, precisaComida) <= (C.arm.lenha || 0) / Math.max(1e-6, precisaLenha)) R.comida += cata; else R.lenha += cata;
+    const k = comida / Math.max(1e-6, precisaComida) <= (C.arm.lenha || 0) / Math.max(1e-6, precisaLenha) ? 'comida' : 'lenha';
+    R[k] += cata; R.cata = [k, cata]; // o que quem está sem vaga cata é deles: não passa pelo mercado (CIDADE.mercado)
   }
   return R;
 }
@@ -456,16 +529,30 @@ export function horaCidade(C, era, zona) {
   guardar('grao', R.grao); // a colheita da fazenda
   for (const [i, g] of R.fz) { const p = C.pr[i]; p.sb = r2(Math.max(0, (p.sb || 0) - g / graoPorSemente(cultivoDe(p)))); if (!p.sb) delete p.sb; }
   for (const k of ['lenha', 'madeira', 'pedra', 'metal', 'tecido']) guardar(k, R[k]);
+  // --- o mercado (CIDADE.mercado): o caixa paga os salários da hora; o povo compra a comida e a lenha da hora até onde a
+  // bolsa dá (paga = a fração); com a sobra (acima de um dia do básico), o tecido
+  salariosHora(C, Em);
+  // o que quem está sem vaga catou (rendaHora R.cata) é de graça: cobre a comida, a sobra a lenha; só o resto passa pelo mercado
+  const cataH = R.cata?.[1] || 0, gC = Math.min(precisaComida / 24, cataH), compraC = precisaComida / 24 - gC, compraL = Math.max(0, precisaLenha / 24 - (cataH - gC));
+  const pcH = precoItem(C, 'comida'), plH = precoItem(C, 'lenha'), custoH = compraC * pcH + compraL * plH;
+  const paga = custoH > 0 ? Math.min(1, (C.pou || 0) / custoH) : 1;
+  if (paga < 0.95) C.pob = 1; else delete C.pob;
   // --- consumo
-  let falta = precisaComida / 24;
+  let falta = precisaComida / 24 - compraC * (1 - paga);
+  const pagaComida = compraC * paga; // o que o povo compra (o resto do que come é o catado)
   const comer = (k, q) => { q = Math.min(q, C.arm[k] || 0); C.arm[k] = (C.arm[k] || 0) - q; falta -= q; };
   const parte = falta / CIDADE.comidas.length;
   for (const k of CIDADE.comidas) comer(k, parte); // um pouco de cada tipo
   for (const k of CIDADE.comidas) if (falta > 1e-9) comer(k, falta); // o que faltou, de onde tiver
   for (const k of CIDADE.comidas) C.arm[k] = r2(C.arm[k] || 0);
-  const comeu = falta <= 1e-6;
-  const lenhaH = precisaLenha / 24, frio = (C.arm.lenha || 0) < lenhaH;
+  const comeu = falta <= 1e-6 && paga >= 0.95; // sem dinheiro para o básico também é fome
+  const lenhaH = precisaLenha / 24 - compraL * (1 - paga), frio = (C.arm.lenha || 0) < lenhaH || paga < 0.95;
+  const queimou = Math.min(C.arm.lenha || 0, lenhaH);
   C.arm.lenha = r2(Math.max(0, (C.arm.lenha || 0) - lenhaH));
+  // o povo paga o que comeu e queimou; com a bolsa acima de um dia do básico compra tecido (roupa)
+  venderPovo(C, 'comida', Math.min(pagaComida, Math.max(0, precisaComida / 24 - falta))); venderPovo(C, 'lenha', Math.min(queimou, compraL * paga));
+  { const pt = precoItem(C, 'tecido'), livre = (C.pou || 0) - custoH * 24, q = Math.min(((C.mor | 0) * CIDADE.mercado.tecido) / 24, C.arm.tecido || 0, livre > 0 ? livre / pt : 0);
+    if (q > 0) { C.arm.tecido = r2(C.arm.tecido - q); venderPovo(C, 'tecido', q); } }
   // os soldados (CIDADE.gastos.soldado): as barras de ferro da hora saem do armazém (chave metal); sem elas, C.sm conta as
   // horas e o Capitão avisa
   { const metalH = ferroSoldados(C, era) / 24, tem = C.arm.metal || 0;
@@ -477,7 +564,7 @@ export function horaCidade(C, era, zona) {
   const sp = [
     (comeu ? Sf.comida.comeu : 0) + (comidaTotal() >= precisaComida * Sf.guardadaDias ? Sf.comida.guardada : 0) + (tipos >= CIDADE.comidas.length ? Sf.comida.variedade : 0),
     (C.mor <= Ef.abrigo ? Sf.moradia.casa : 0) + (frio ? 0 : Sf.moradia.lenha),
-    (Sf.emprego.find(([d]) => desemp <= d) || [0, 0])[1],
+    C.atr > 0 ? 0 : (Sf.emprego.find(([d]) => desemp <= d) || [0, 0])[1], // salário atrasado: a parte do emprego zera
     Math.min(Sf.diversaoMax, Ef.alegria + (C.agrado > C.t ? CIDADE.pedidos.agrado : 0)),
   ];
   let alvo = sp.reduce((a, n) => a + n, 0);
@@ -887,6 +974,7 @@ export const Cidade = {
         if (pedidoHora(C, era, C.t)) C.pronto = 1; // o pedido mudou: o app mostra o novo
       }
       if (JSON.stringify(gentePredios(C)) !== gente0) C.pronto = 1; // mudou quem trabalha onde: os bonequinhos em cima dos prédios mudam
+      if (String(B.k)[0] === 'n') this.governarMercado(B, agora); // a cidade do clã bot: o líder cuida do salário e do preço
       this.alertarCidade(B, era);
       if (C.pronto) { delete C.pronto; this.avisarBases?.(); } // obra pronta: o desenho da base muda
       salvar = true;
@@ -978,6 +1066,28 @@ export const Cidade = {
     if (n >= v) delete p.q; else p.q = n;
     this.salvarBases?.(); this.avisarBases?.();
     aviso(`${CIDADE.predios[p.t].nome}: ${n} de ${v} vagas abertas`);
+  },
+  // o governador escolhe o nível de salário (acao 'cidadeSalario', { n }) e o de preço do mercado (acao 'cidadePreco', { n }):
+  // índice em CIDADE.mercado.niveis (60% a 150%)
+  nivelMercadoCidade(B, campo, n, aviso) {
+    const C = this.cidadeDe(B); if (!C) return aviso('O clã ainda não tem cidade');
+    const M = CIDADE.mercado, i = Math.round(+n);
+    if (!Number.isFinite(i) || i < 0 || i >= M.niveis.length) return aviso('Nível inválido');
+    if (i === M.nivel) delete C[campo]; else C[campo] = i;
+    this.salvarBases?.(); this.avisarBases?.();
+    aviso(`${campo === 'ns' ? 'Salário' : 'Preço do mercado'}: ${Math.round(M.niveis[i] * 100)}%`);
+  },
+  // o líder bot como governador (igual a um jogador que cuida, André 2026-12-20: "o líder bot é um jogador normal"): de
+  // CIDADE.mercado.bot.de em .de horas olha a conta do dia. Salário atrasado ou no vermelho com o povo comprando tudo:
+  // baixa o salário (ou, no mínimo, sobe o preço). Povo sem dinheiro para o básico: sobe o salário se o caixa aguenta,
+  // senão baixa o preço
+  governarMercado(B, agora = Date.now()) {
+    const C = B?.cidade, M = CIDADE.mercado; if (!C || C.gov || agora - (C.gm || 0) < M.bot.de * HORA) return false;
+    C.gm = agora;
+    const F = financasCidade(C), ns = nivelSalario(C), np = nivelPreco(C), max = M.niveis.length - 1, por = (campo, v) => { if (v === M.nivel) delete C[campo]; else C[campo] = v; };
+    if (F.povo < 0.95) { if (F.saldo >= 0 && (C.cx || 0) > 0 && ns < max) por('ns', ns + 1); else if (np > 0) por('np', np - 1); }
+    else if (C.atr > 0 || F.saldo < 0) { if (ns > 0) por('ns', ns - 1); else if (np < max) por('np', np + 1); }
+    return true;
   },
   // estrela de prioridade num tipo de prédio com vaga (acao 'cidadePrio', { t }): marca ou desmarca
   prioridadeCidade(B, t, aviso) {
@@ -1357,7 +1467,7 @@ export const Cidade = {
     // fazendeiros já pegaram)]: o app planta o cultivo nos canteiros e a janela das vagas mostra
     const bau = this.bauDaCidade(B), fz = [];
     for (const [i, p] of (C.pr || []).entries()) if (p.t === 'fazenda') { const k = cultivoDe(p); fz.push([i, k, p.ss ? 1 : 0, Math.floor(p.sb || 0) + (Array.isArray(bau?.itens) ? contar(bau.itens, 'semente_' + k) : 0)]); }
-    return { ...(fz.length ? { fz } : {}), ...gentePredios(C, Em), ph: producaoPredios(C, zona), gd: gastoApp(C, eraCidade(B)), ca: casasPredios(C, Em), era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: ((fim) => C.pr.map((p, i) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p)), ...(p.obra > 0 ? [faltaObra(p) ? { ...p.f } : 0, fim.get(i) || 0, p.mv ? Math.max(1, Math.ceil(CIDADE.predios[p.t].obraH * CIDADE.mover.horas)) : CIDADE.predios[p.t].obraH] : [])]))(fimObras(C)), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.pin ? { pin: C.pin.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}), pc: Object.fromEntries(CIDADE.recursos.map((r) => [r, precoCargaCidade(C, r)])), es: Object.fromEntries(CIDADE.recursos.map((r) => [r, Math.floor(estoqueCidade(C, r))])) };
+    return { ...(fz.length ? { fz } : {}), ...gentePredios(C, Em), ph: producaoPredios(C, zona), gd: gastoApp(C, eraCidade(B)), mk: ((F) => ({ sb: Object.fromEntries((C.pr || []).filter((p) => CIDADE.predios[p.t]?.vagas).map((p) => [p.t, Math.round(salarioDe(C, p.t) * 10) / 10])), it: F.itens }))(financasCidade(C, Em)), ca: casasPredios(C, Em), era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: ((fim) => C.pr.map((p, i) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p)), ...(p.obra > 0 ? [faltaObra(p) ? { ...p.f } : 0, fim.get(i) || 0, p.mv ? Math.max(1, Math.ceil(CIDADE.predios[p.t].obraH * CIDADE.mover.horas)) : CIDADE.predios[p.t].obraH] : [])]))(fimObras(C)), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.pin ? { pin: C.pin.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}), pc: Object.fromEntries(CIDADE.recursos.map((r) => [r, precoCargaCidade(C, r)])), es: Object.fromEntries(CIDADE.recursos.map((r) => [r, Math.floor(estoqueCidade(C, r))])) };
   },
   // o que o app recebe da cidade (na baseInfoDe)
   cidadeInfo(B) {
@@ -1375,6 +1485,8 @@ export const Cidade = {
       // os gastos por dia (CIDADE.gastos, André 2026-12-20): de cada recurso, quanto e com o quê (povo, cada tipo de prédio, soldados)
       gd: gastoApp(C, era),
       // o Bônus da cidade (CIDADE.bonus): [dano/defesa/vida, crítico] de agora e o teto da Era
-      bn: [...bonusCidade(C, era), CIDADE.bonus.teto[era] || 0, CIDADE.bonus.critico[era] || 0] };
+      bn: [...bonusCidade(C, era), CIDADE.bonus.teto[era] || 0, CIDADE.bonus.critico[era] || 0],
+      // o mercado (CIDADE.mercado, André 2026-12-20): caixa, salários, itens com preço e demanda, faturamento e gastos do dia
+      fin: financasApp(C, Em) };
   },
 };
