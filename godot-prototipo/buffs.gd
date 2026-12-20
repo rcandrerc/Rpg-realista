@@ -383,7 +383,7 @@ func texto(it: Dictionary) -> Array:
 			if float(it.get("xp", 0)) > 0.0:
 				partes.append(Idioma.frase("+%s de XP") % _pct(it.get("xp", 0)))
 			if float(v) < 0.0:
-				var mot: String = {"fome": "o povo passa fome", "frio": "o povo passa frio", "casa": "falta casa", "emprego": "falta emprego", "diversao": "falta diversão"}.get(str(it.get("mot", "")), "a cidade está largada")
+				var mot: String = {"salario": "salário atrasado", "dinheiro": "o povo não tem dinheiro", "fome": "o povo passa fome", "frio": "o povo passa frio", "casa": "falta casa", "emprego": "falta emprego", "diversao": "falta diversão"}.get(str(it.get("mot", "")), "a cidade está largada")
 				return [Idioma.frase("Moral baixa") + ": " + Idioma.frase(mot), ", ".join(partes)]
 			return [Idioma.frase("Bônus da cidade"), ", ".join(partes) if not partes.is_empty() else Idioma.frase("Satisfação média: sem bônus")]
 		"banq":

@@ -42,6 +42,7 @@ const s = new Simulacao(MAPA_CLAREIRA);
 s.carregarClasNpc(null); s.passoBasesNpc();
 const C0 = CLAS_NPC.find((C) => C.id === 'geada'), B = s.baseDoClaNpc(C0);
 B.nv = 1; s.clasNpc.geada.nv = 1; delete B.cidade;
+s.clasNpc.geada.cofre = 1e5; // o salário sai do cofre do clã (CIDADE.mercado, André 2026-12-20): sem ouro, o Tesoureiro avisaria antes
 s.obraBotCidade = () => false;
 const Cd = s.cidadeDe(B);
 ok(s.cidadeInfo(B).cons.join() === 'intendente', 'o app sabe quais conselheiros a cidade tem');

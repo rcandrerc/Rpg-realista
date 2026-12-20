@@ -4907,6 +4907,24 @@ export const CIDADE = {
   // (moral baixa). Fome trava a Satisfação em 30 e frio em 40 (satisfacao.fomeMax/frioMax): cidade largada cai na moral baixa.
   // Acampamento 0 (o clã acabou de nascer). Quem não tem cidade fica em 0
   bonus: { teto: [0, 0, 0.1, 0.1, 0.12, 0.15], critico: [0, 0, 0.02, 0.02, 0.02, 0.03], faixas: [[80, 1], [60, 0.5], [40, 0]], baixa: -1 },
+  // o MERCADO da cidade (André 2026-12-20: "cada prédio que gera emprego agora gera ônus / salário dos habitantes; no mercado
+  // os moradores compram a lenha e a comida e tudo que precisam para viver, então o governador tem que achar o equilíbrio
+  // para que não fique no vermelho"; "o único dinheiro que é descontado é o que tá no baú do Armazém do clã"). O dinheiro
+  // anda num círculo: o COFRE DO CLÃ (o ouro do Baú do Clã, no Armazém; no clã bot, o cofre do clã bot) paga salario[tipo] por
+  // trabalhador por dia (x o nível de salário que o governador escolhe); os moradores juntam na bolsa (C.pou) e compram no
+  // mercado do Armazém a comida e a lenha do dia (CIDADE.comida, CIDADE.lenha) pelo preço do item; o que sobra vira
+  // compra de tecido (roupa, até tecido por morador por dia). O que vendem volta para o cofre. Sem dinheiro para comprar
+  // tudo, comem e se aquecem só o que pagaram: fome e frio como antes. Cofre sem ouro para os salários: paga o que dá, o resto
+  // atrasa (C.atr) e a parte "emprego" da Satisfação zera; o Tesoureiro avisa. Preço = preco x nível de preço x demanda:
+  // alta (estoque para menos de demanda.alta dias) caro, baixa (mais de demanda.baixa dias) barato. Conta de base (medida
+  // com a horaCidade): Aldeia de 40 com celeiro gasta uns 49 de salário e vende uns 46 por dia (quase parelho); sem celeiro
+  // (sem tecido para vender) vende 37 e perde uns 12 de ouro por dia; aí o governador baixa o salário ou sobe o preço.
+  // Ninguém ganha ouro de começo: a bolsa do povo começa vazia e se enche com o primeiro salário
+  mercado: { salario: { base: 1.5, ferraria: 2, venda: 2, estabulo: 2, capela: 2, totem: 2.5 },
+    niveis: [0.6, 0.8, 1, 1.2, 1.5], nivel: 2, // 60%, 80%, 100% (o padrão), 120%, 150%
+    preco: { comida: 2, lenha: 3, tecido: 6 }, tecido: 0.05,
+    demanda: { alta: 2, baixa: 7, caro: 1.25, barato: 0.8 },
+    bot: { de: 6 } }, // o líder bot confere o caixa de 6 em 6 h: no vermelho baixa o salário; povo sem dinheiro sobe
   // Satisfação (André 2026-12-19: "nível de satisfação do governo com alimentação, diversão, emprego... tudo em ordem, a
   // satisfação aumenta e a população aumenta"; números aprovados "perfeito, bora deixar assim"). Soma de 4 partes
   // (máx. 100): comida (comeu hoje, guardadaDias guardados, os 3 tipos), moradia (todos com casa, lenha), emprego (parte

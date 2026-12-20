@@ -3994,6 +3994,20 @@ func abrir_trabalho(i: int, abertas := -1) -> void:
 		vb.add_child(pr_h)
 	if t == "armazem" and Ci.get("gd") is Dictionary and not (Ci.gd.get("g", []) as Array).is_empty():
 		vb.add_child(m.menu.cid_gastos(Ci.gd)) # o que a cidade gasta por dia e com o quê (o conserto sai daqui; menu.gd cid_gastos)
+	# o salário (André 2026-12-20: "quero que tudo seja mostrado em cada prédio, valores dos salários"; shared/cidade.js mk.sb)
+	var mk = Ci.get("mk", {})
+	if mk is Dictionary and (mk.get("sb", {}) as Dictionary).has(t):
+		var sal := float(mk.sb[t])
+		var ls := HBoxContainer.new()
+		ls.alignment = BoxContainer.ALIGNMENT_CENTER
+		ls.add_theme_constant_override("separation", 8)
+		ls.add_child(_icone_casa("it_ouro"))
+		ls.add_child(m.transporte._rotulo(Idioma.t("Salário %s por dia cada · %s no total") % [String.num(sal, 1).replace(".", ","), String.num(sal * gente, 1).replace(".", ",")], 16, Color("#f2d79b")))
+		vb.add_child(ls)
+	# o mercado fica no Armazém: os itens que o povo compra, com o preço e a demanda (menu.gd cid_mercado_fila)
+	if t == "armazem" and mk is Dictionary and not (mk.get("it", []) as Array).is_empty():
+		vb.add_child(m.transporte._rotulo(Idioma.frase("Mercado: preço e demanda"), 13, Color("#a89a80")))
+		vb.add_child(m.menu.cid_mercado_fila(mk.it))
 	if t == "fazenda":
 		_cultivo_na_janela(vb, Ci, i)
 	elif gente < ab:
