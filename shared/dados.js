@@ -5147,11 +5147,12 @@ export const CLA = {
     { id: 'recurso', nome: 'Farmar recurso' }, { id: 'proteger', nome: 'Proteger' }, { id: 'fazenda', nome: 'Fazenda' }, { id: 'arvores', nome: 'Plantar árvores' }, // André 2026-11-25
   ],
   bauCla: 60, // lugares do Baú do Clã
-  // o Bônus do clã (André 2026-12-20: "só esse bônus basiquinho... 5% só pra estar no clã... 5% de dano e 5% de XP"): fixo,
-  // para todo corpo que está num clã (líder, recruta, membro, líder bot; jogador ou bot), em qualquer nível do clã. O ícone
-  // 'cla' aparece ao lado da barra de vida de todos eles (shared/simulacao.js bfJogador). Quem não está em clã não tem.
-  // Substituiu a tabela de +XP por nível do clã e o Bônus da cidade pela Era (André: "esse bônus está muito OP")
-  bonus: { dano: 0.05, xp: 0.05 },
+  // o Bônus do clã (André 2026-12-20: "só esse bônus basiquinho... 5% de dano e 5% de XP"; "o max é 5% mas ele aumenta de
+  // acordo com o nível do clã"): dano e XP por nível do clã, até CLA.max (Nv 1 = 1%, Nv 5 = 5%), para todo corpo que está
+  // num clã (líder, recruta, membro, líder bot; jogador ou bot). O ícone 'cla' aparece ao lado da barra de vida de todos
+  // eles (shared/simulacao.js bfJogador). Quem não está em clã não tem. Substituiu a tabela de +XP por nível do clã e o
+  // Bônus da cidade pela Era (André: "esse bônus está muito OP")
+  bonus: { dano: 0.01, xp: 0.01 }, // por nível do clã
   // Fazenda (André 2026-11-22: "solicitar plante tal coisa"): cuida dos canteiros arados do terreno do líder (base do
   // clã). Colhe o que está maduro, rega o que está seco e planta a semente escolhida no painel. A semente sai do Baú do
   // Clã; sem ela, compra na Rosa com o cofre do clã. A colheita vai para o Baú do Clã (sem baú, fica na bolsa dele).

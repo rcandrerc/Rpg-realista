@@ -1386,7 +1386,7 @@ export class Simulacao {
     j.pas = passivasDe(j.prog);
     j.st = calcularStatus(j.prog, j.pas);
     if (j.mesa) { j.st.danoFisico *= 1 + j.mesa; j.st.danoMagico *= 1 + j.mesa; } // recruta com fome ou bem alimentado (DESPENSA, shared/cla.js)
-    if (j.claB) { j.st.danoFisico *= 1 + j.claB; j.st.danoMagico *= 1 + j.claB; } // o Bônus do clã (CLA.bonus, shared/cla.js bonusClaPasso): jogador e bot
+    if (j.claB) { j.st.danoFisico *= 1 + j.claB.dano; j.st.danoMagico *= 1 + j.claB.dano; } // o Bônus do clã (CLA.bonus, shared/cla.js bonusClaPasso): jogador e bot
     j.vidaMax = j.st.vidaMax; j.manaMax = j.st.manaMax; j.staMax = j.st.estaminaMax; j.sta = Math.min(j.sta ?? j.staMax, j.staMax);
     if (cheio) { j.vida = j.vidaMax; j.mana = j.manaMax; }
     else { j.vida = Math.min(j.vidaMax, Math.max(j.morto ? 0 : 1, Math.round(fv * j.vidaMax))); j.mana = Math.min(j.mana, j.manaMax); }
@@ -6209,7 +6209,7 @@ export class Simulacao {
   // parte FIXO) manda de novo só nessa hora. fim 0 = enquanto durar (clã, mesa). O app desenha o ícone e a dica (buffs.gd).
   bfJogador(j) {
     const t = this.tempo, r = [], f1 = (x) => Math.round(x * 10) / 10;
-    if (j.claB) r.push(['cla', 0, CLA.bonus.dano, CLA.bonus.xp]); // o Bônus do clã: todo corpo em clã, jogador ou bot (André 2026-12-20)
+    if (j.claB) r.push(['cla', 0, j.claB.dano, j.claB.xp]); // o Bônus do clã: todo corpo em clã, jogador ou bot (André 2026-12-20)
     if (j.mesa) r.push(['mesa', 0, j.mesa]); // recruta: despensa cheia (+) ou com fome (-), shared/cla.js
     const B = j.prog?.buff; if (B && ITENS[B.k]?.buff && B.ate > (this._bfMs ||= Date.now())) r.push(['co', B.ate, B.k]);
     if (j.prog?.banq?.ate > (this._bfMs ||= Date.now())) r.push(['banq', j.prog.banq.ate, JANTAR.buff.dano]);

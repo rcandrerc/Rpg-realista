@@ -104,17 +104,19 @@ ok(contar(L.bauCla, 'rabanete') > 0, `colheu e guardou no Baú do Clã (${contar
   const j = s4.adicionarJogador('B', 'Bia', undefined, { conta: 60 }); j.criando = false; j.ciente = true;
   ok(s4.bonusCla(j) === null, 'fora de clã: sem Bônus do clã');
   s4.cla('B', { acao: 'fundar', nome: 'Bonus' });
-  // o Bônus do clã (André 2026-12-20): 5% de dano e 5% de XP fixos para quem está num clã, qualquer nível, jogador ou bot
-  ok(s4.bonusCla(j)?.dano === 0.05 && s4.bonusCla(j)?.xp === 0.05, 'clã Nv 1: +5% de dano e +5% de XP');
+  // o Bônus do clã (André 2026-12-20): 1% de dano e 1% de XP por nível do clã, até 5% no Nv 5, jogador ou bot
+  ok(s4.bonusCla(j)?.dano === 0.01 && s4.bonusCla(j)?.xp === 0.01, 'clã Nv 1: +1% de dano e +1% de XP');
+  j.prog.cla.nv = 3;
+  ok(s4.bonusCla(j)?.dano === 0.03 && s4.bonusCla(j)?.xp === 0.03, 'clã Nv 3: +3%');
   j.prog.cla.nv = 5;
-  ok(s4.bonusCla(j)?.dano === 0.05 && s4.bonusCla(j)?.xp === 0.05, 'clã Nv 5: o mesmo bônus (não cresce com o nível)');
+  ok(s4.bonusCla(j)?.dano === 0.05 && s4.bonusCla(j)?.xp === 0.05, 'clã Nv 5: +5%, o máximo');
   const d0 = j.st.danoFisico; s4.bonusClaPasso();
-  ok(j.claB === 0.05 && Math.abs(j.st.danoFisico - d0 * 1.05) < 1e-6, 'o dano do jogador sobe 5%');
+  ok(j.claB?.dano === 0.05 && Math.abs(j.st.danoFisico - d0 * 1.05) < 1e-6, 'o dano do jogador sobe 5% no Nv 5');
   s4.carregarClasNpc(null);
   const kira = s4.amigosIa.find((x) => x.AMIGA.id === 'kira'); kira.amigaEntrar('B', false);
-  ok(kira.amiga && s4.bonusCla(kira.amiga)?.dano === 0.05, 'Kira (Lobos da Geada, bot): o mesmo +5%');
+  ok(kira.amiga && s4.bonusCla(kira.amiga)?.dano === 0.03, 'Kira (Lobos da Geada Nv 3, bot): +3%');
   s4.bonusClaPasso();
-  ok(kira.amiga.claB === 0.05 && s4.bfJogador(kira.amiga).some(([k]) => k === 'cla'), 'bot: o dano e o ícone do Bônus do clã');
+  ok(kira.amiga.claB?.dano === 0.03 && s4.bfJogador(kira.amiga).some(([k]) => k === 'cla'), 'bot: o dano e o ícone do Bônus do clã');
 }
 
 // André 2026-12-03: todos os tipos desde o clã Nv 1; só muda o preço de contratar e o nível (recruta Nv 1, veterano

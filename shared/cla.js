@@ -528,15 +528,18 @@ export const Cla = {
     const C = x.AMIGA.clanpc ? CLAS_NPC.find((o) => o.id === x.AMIGA.clanpc) : CLAS_NPC.find((o) => o.membros.includes(x.AMIGA.id));
     return (C && this.clasNpc?.[C.id]?.nv) || 0;
   },
-  // o Bônus do clã (CLA.bonus): fixo para quem está num clã, qualquer nível; null fora de clã
-  bonusCla(j) { return this.nivelClaDe(j) >= 1 ? CLA.bonus : null; },
-  // de minuto em minuto, igual para jogador e bot: quem entrou ou saiu de um clã ganha ou perde o Bônus do clã (j.claB, o dano
-  // em aplicarStatus; o ícone 'cla' em bfJogador). Mudou: refaz os números e avisa o jogador
+  // o Bônus do clã (CLA.bonus por nível, até CLA.max): { dano, xp }; null fora de clã
+  bonusCla(j) {
+    const n = Math.min(CLA.max, this.nivelClaDe(j) | 0); if (n < 1) return null;
+    return { dano: Math.round(CLA.bonus.dano * n * 1e4) / 1e4, xp: Math.round(CLA.bonus.xp * n * 1e4) / 1e4 };
+  },
+  // de minuto em minuto, igual para jogador e bot: quem entrou, saiu ou subiu de nível de clã ganha, perde ou muda o Bônus
+  // do clã (j.claB: o dano em aplicarStatus, o ícone 'cla' em bfJogador). Mudou: refaz os números e avisa o jogador
   bonusClaPasso() {
     for (const j of [...(this.jogadores?.values?.() || [])]) {
-      const d = this.bonusCla(j)?.dano || 0;
-      if (d === (j.claB || 0)) continue;
-      if (d) j.claB = d; else delete j.claB;
+      const b = this.bonusCla(j);
+      if ((b?.dano || 0) === (j.claB?.dano || 0) && (b?.xp || 0) === (j.claB?.xp || 0)) continue;
+      if (b) j.claB = b; else delete j.claB;
       this.aplicarStatus?.(j);
       if (!j.bot) this.avisarProg?.(j);
     }

@@ -374,7 +374,7 @@ static func _pct(x) -> String:
 func texto(it: Dictionary) -> Array:
 	var v = it.get("v", 0)
 	match str(it.k):
-		"cla": # o Bônus do clã (CLA.bonus): fixo para quem está num clã, jogador ou bot (André 2026-12-20)
+		"cla": # o Bônus do clã (CLA.bonus): sobe com o nível do clã até 5%, jogador ou bot (André 2026-12-20)
 			return [Idioma.frase("Bônus do clã"), Idioma.frase("+%s de dano e +%s de XP") % [_pct(v), _pct(it.get("x", 0))]]
 		"mesa":
 			if float(v) > 0.0:
