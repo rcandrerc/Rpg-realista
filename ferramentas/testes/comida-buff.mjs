@@ -1,5 +1,5 @@
-// André 2026-11-24: comida não dá vigor; dá buff (um por vez, morrer tira); subir de nível dá VIGOR.porNivel de vigor
-import { Simulacao, MAPA_CLAREIRA, VIGOR, vigorAgora, ITENS, contar, xpProximo, vigorMax, CAMA } from '../../shared/index.js';
+// André 2026-11-24: comida não dá vigor; dá buff (um por vez, morrer tira); o vigor é fixo em 100 (André 2026-12-20)
+import { Simulacao, MAPA_CLAREIRA, VIGOR, vigorAgora, ITENS, contar, xpProximo, vigorMax, CAMA, progressoValido } from '../../shared/index.js';
 import './_tudo-aberto.mjs';
 let falhas = 0;
 const ok = (c, m) => { console.log((c ? 'ok ' : 'FALHOU ') + m); if (!c) falhas++; };
@@ -25,15 +25,20 @@ p.buff.ate = Date.now() - 1; e = (s.passo(0.05) || []).filter((x) => x.t === 'av
 ok(!p.buff && Math.abs(a.st.defesa - def0) < 1e-6 && e.includes('acabou'), 'o buff acaba no tempo e avisa ' + e);
 p.mochila[3] = { k: 'torta_abobora', n: 1 }; s.item('A', { acao: 'usar', i: 3 }); ev();
 s.morrer(a); ok(!p.buff && Math.abs(a.st.critico - crit0) < 1e-6, 'morrer tira o buff');
-// vigor por nível (André 2026-11-24): o máximo sobe VIGOR.porNivel por nível (sem teto) e enche esse tanto
+// vigor fixo (André 2026-12-20: "100 fixo"; "pode demorar mais pra encher, 12 horas"): subir de nível não mexe no máximo
 const s2 = new Simulacao(MAPA_CLAREIRA);
 const b = s2.adicionarJogador('B', 'Bia', undefined, { conta: 2 }); b.criando = false;
 b.prog.vigor = { v: 20, t: Date.now() }; const nv = b.prog.nivel;
 s2.ganharXP(b, xpProximo(nv) + xpProximo(nv + 1));
-ok(b.prog.nivel === nv + 2 && Math.abs(vigorAgora(b.prog.vigor) - (20 + 2 * VIGOR.porNivel)) < 0.1, `subiu 2 níveis: +${2 * VIGOR.porNivel} de vigor`);
-ok(vigorMax(b.prog) === VIGOR.max + (nv + 1) * VIGOR.porNivel && b.prog.vigor.m === vigorMax(b.prog), 'máximo sobe com o nível: ' + vigorMax(b.prog));
-b.prog.vigor = { v: vigorMax(b.prog), t: Date.now() - 999999999, m: vigorMax(b.prog) };
-ok(Math.abs(vigorAgora(b.prog.vigor) - vigorMax(b.prog)) < 1e-6 && vigorAgora(b.prog.vigor) > VIGOR.max, 'enche até o máximo novo (passa de 100)');
-ok(vigorMax({ nivel: 50 }) === 149, 'Nv 50 = 149 de vigor máximo');
+ok(b.prog.nivel === nv + 2 && Math.abs(vigorAgora(b.prog.vigor) - 20) < 0.1, 'subiu 2 níveis: o vigor não sobe');
+ok(VIGOR.max === 100 && VIGOR.porNivel === 0 && vigorMax({ nivel: 100 }) === 100 && vigorMax({ nivel: 50 }) === 100, 'máximo fixo em 100 em qualquer nível');
+ok(VIGOR.enche === 12 * 3600, 'enche em 12 h');
+b.prog.vigor = { v: 0, t: Date.now() - 6 * 3600e3 };
+ok(Math.abs(vigorAgora(b.prog.vigor) - 50) < 0.1, 'em 6 h enche a metade (50)');
+// a conta salva com o máximo de antes (Nv 100 = 200) volta para 100 ao carregar
+const velho = progressoValido({ ...b.prog, nivel: 100, vigor: { v: 200, t: Date.now(), m: 200 } });
+ok(velho.vigor.m === 100 && vigorAgora(velho.vigor) <= 100, 'conta de antes (200) carrega com 100: ' + velho.vigor.m);
+s2.carregarNpc('x', { prog: { nivel: 80, vigor: { v: 170, m: 179, t: Date.now() } } });
+ok(s2.npcSalvos.get('x').prog.vigor.m === 100 && s2.npcSalvos.get('x').prog.vigor.v === 100, 'bot salvo com 179 carrega com 100');
 ok(CAMA.vigor === 0, 'cama não dá vigor');
 console.log(falhas ? `${falhas} falhas` : 'tudo certo'); process.exit(falhas ? 1 : 0);

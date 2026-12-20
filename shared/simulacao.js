@@ -4055,7 +4055,13 @@ export class Simulacao {
     for (const x of this.amigosIa) if (x.AMIGA.recruta) v.add(x.AMIGA.id);
     return v;
   }
-  carregarNpc(id, dados) { if (dados && typeof dados === 'object') (this.npcSalvos ||= new Map()).set(id, dados); }
+  carregarNpc(id, dados) {
+    if (!dados || typeof dados !== 'object') return;
+    // vigor fixo em 100 (André 2026-12-20, VIGOR.porNivel 0): o save de antes guardava o máximo pelo nível (m 160, 200...)
+    const vg = dados.prog?.vigor, mx = vigorMax(dados.prog);
+    if (vg && typeof vg === 'object' && (vg.m || 0) > mx) { vg.m = mx; if (vg.v > mx) vg.v = mx; }
+    (this.npcSalvos ||= new Map()).set(id, dados);
+  }
   lotesParaSalvar() {
     const l = [...this.lotesMudados].filter((id) => this.lotes.has(id)).map((id) => {
       const L = this.lotes.get(id);
