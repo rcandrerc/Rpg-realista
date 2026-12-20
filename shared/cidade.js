@@ -37,7 +37,7 @@ export function zonaCidade(x, z) {
 // a Fazenda (CIDADE.fazenda): cul = o cultivo (sem o campo: o padrão), sb = as sementes que os fazendeiros já pegaram no Baú do
 // Clã (a conta é em semente: a fração é a que está na terra), ss = parada por falta de semente
 const fazendaLida = (o) => (o.t !== 'fazenda' ? {} : { ...(CIDADE.fazenda.cultivos.includes(o.cul) && o.cul !== CIDADE.fazenda.padrao ? { cul: o.cul } : {}),
-  ...(+o.sb > 0 ? { sb: r2(num(o.sb, 0, 1e4)) } : {}), ...(o.ss ? { ss: 1 } : {}) });
+  ...(+o.sb > 0 ? { sb: r2(num(o.sb, 0, 1e4)) } : {}), ...(o.ss ? { ss: 1 } : {}), ...(o.es ? { es: 1 } : {}) }); // es: o jogador escolheu o cultivo
 // o grão que uma semente do cultivo k dá na fazenda da cidade: a média da colheita da horta (PLANTAS[k].y) vezes CIDADE.fazenda.colhe
 export const graoPorSemente = (k) => { const y = PLANTAS[k]?.y || PLANTAS[CIDADE.fazenda.padrao].y; return ((y[0] + y[1]) / 2) * CIDADE.fazenda.colhe; };
 export const cultivoDe = (p) => p?.cul || CIDADE.fazenda.padrao;
@@ -202,7 +202,7 @@ export function alertaCidade(C, era) {
     if (hc < dias * 24) return `Intendente: a comida acaba em ${Math.max(1, Math.floor(hc))} h`;
     if (hl < dias * 24) return `Intendente: a lenha acaba em ${Math.max(1, Math.floor(hl))} h`;
     const fz = (C.pr || []).find((p) => p.t === 'fazenda' && p.ss && !(p.obra > 0) && !ruina(p));
-    if (fz) return `Intendente: a Fazenda parou, falta semente de ${PLANTAS[cultivoDe(fz)].nome.toLowerCase()} no Baú do Clã`;
+    if (fz) return `Intendente: a Fazenda parou, falta semente de ${PLANTAS[cultivoDe(fz)].nome.toLowerCase()} no Armazém`;
   }
   // os soldados sem a barra de ferro do dia (CIDADE.gastos.soldado): o Capitão (o Intendente antes dele) avisa
   if (C.sm > 0) return `${CIDADE.conselheiros[temConselheiro(era, 'capitao') ? 'capitao' : 'intendente'].nome}: os soldados estão sem barra de ferro para as armas`;
@@ -875,6 +875,7 @@ export const Cidade = {
         if (C.gov.fim && C.gov.fim <= agora) { this.govPronta(B); salvar = true; }
         continue;
       }
+      if (this.sementesFazendas(B)) { salvar = true; this.avisarBases?.(); } // a semente deixada no Armazém vale já (não espera a hora)
       if (ate - C.t < HORA) { if (ate < C.t) C.t = ate; continue; } // de hora em hora; dormindo: o relógio para
       const era = eraCidade(B), zona = zonaCidade(B.x, B.z);
       let n = Math.floor((ate - C.t) / HORA);
@@ -999,6 +1000,13 @@ export const Cidade = {
     const fz = (C?.pr || []).filter((p) => p.t === 'fazenda' && !(p.obra > 0) && !ruina(p)); if (!fz.length) return false;
     const bau = this.bauDaCidade(B), porH = (CIDADE.trabalho / 24) * F.rende * 1.5; // 1,5: folga para os bônus (zona, alegria, especialização)
     for (const p of fz) {
+      // sem semente do cultivo dela no Armazém, mas com semente de outro cultivo (André 2026-12-20: "deixei lá uma porrada de
+      // semente no armazém... a área de plantio não está reconhecendo"): a fazenda passa a plantar o que tem mais semente (a não
+      // ser que o jogador tenha escolhido o cultivo dela: es)
+      if (!p.es && !((p.sb || 0) > 1e-3) && bau && Array.isArray(bau.itens) && !contar(bau.itens, 'semente_' + cultivoDe(p))) {
+        const outro = F.cultivos.map((q) => [q, contar(bau.itens, 'semente_' + q)]).sort((a, b) => b[1] - a[1])[0];
+        if (outro && outro[1] > 0) { if (outro[0] === F.padrao) delete p.cul; else p.cul = outro[0]; mudou = true; }
+      }
       const k = cultivoDe(p), it = 'semente_' + k, quer = (vagasAbertas(p) * porH * F.pega) / graoPorSemente(k);
       if ((p.sb || 0) < quer && bau && Array.isArray(bau.itens)) {
         const t = Math.min(Math.ceil(quer - (p.sb || 0)), contar(bau.itens, it));
@@ -1020,9 +1028,10 @@ export const Cidade = {
     if (volta > 0 && bau && guardar(bau.itens, { k: 'semente_' + antes, n: volta })) this.mexeuBau?.(bau);
     delete p.sb; delete p.ss;
     if (k === F.padrao) delete p.cul; else p.cul = k;
+    p.es = 1; // escolhido: não troca sozinho pela semente que tiver
     this.sementesFazendas(B);
     this.salvarBases?.(); this.avisarBases?.();
-    aviso(p.ss ? `Fazenda: agora planta ${PLANTAS[k].nome.toLowerCase()}. Deixe sementes de ${PLANTAS[k].nome.toLowerCase()} no Baú do Clã` : `Fazenda: agora planta ${PLANTAS[k].nome.toLowerCase()}`);
+    aviso(p.ss ? `Fazenda: agora planta ${PLANTAS[k].nome.toLowerCase()}. Deixe sementes de ${PLANTAS[k].nome.toLowerCase()} no Armazém` : `Fazenda: agora planta ${PLANTAS[k].nome.toLowerCase()}`);
   },
   // ---------- o Estábulo (CIDADE.estabulo, André 2026-12-19: "vamos comprar cavalo e não mais ganhar do nada") ----------
   // tem cavalo para montar? Quem já montava antes do Estábulo segue com o dele (prog.cavalo, Simulacao.adicionarJogador); os
