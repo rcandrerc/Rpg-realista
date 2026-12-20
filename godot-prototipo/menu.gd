@@ -3168,7 +3168,6 @@ func _painel_cidade(C: Dictionary) -> void:
 	_cla_por(["cid_cab", int(B.nv), int(ci.get("raio", 0)), _base_onde(B), str(ci.get("zona", ""))], _cid_cab.bind(B, ci))
 	_cla_por(["cid_era", int(B.nv), str(ci.get("falta", "")), ci.get("req"), C.get("sobe"), int(C.get("cofre", 0)), int(P_menu.prog.get("nivel", 1))], _cid_era.bind(B, ci, C))
 	_cla_por(["cid_fm", ci.get("fm", [])], _cid_caixa.bind(_cid_farm.bind(ci)))
-	_cla_por(["cid_bn", ci.get("bn", [])], _cid_caixa.bind(_cid_bonus.bind(ci)))
 	_cla_por(["cid_mudar", int(B.get("mudar", 0)), int(B.get("livres", 0)), _tempo_cla(int(B.get("mudarEm", 0))) if int(B.get("mudarEm", 0)) > 0 else ""], _cid_mudar.bind(B))
 
 # caixa padrão de um bloco do painel
@@ -3233,18 +3232,6 @@ func _cid_farm(ci: Dictionary) -> Control:
 	var l2 := rotulo("Farma 24 horas por dia e junta no prédio até %d. Cheio: para e espera, nada se perde. Vá até o prédio e toque no botão para colher." % int(ci.get("teto", 50)), 12, APAGADO)
 	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l2)
-	return v
-
-# o Bônus da cidade (CIDADE.bonus): a força do clã pela Era
-func _cid_bonus(ci: Dictionary) -> Control:
-	var v := VBoxContainer.new()
-	var bn: Array = ci.get("bn", [])
-	var k := float(bn[0]) if bn.size() >= 1 else 0.0
-	var cr := int(round(float(bn[1]) * 100.0)) if bn.size() >= 2 else 0
-	if k <= 0.0:
-		v.add_child(rotulo("Bônus da cidade: nenhum nesta Era.", 13, APAGADO))
-		return v
-	v.add_child(rotulo(Idioma.t("Bônus da cidade: +%d%% de força do clã · +%d de crítico") % [int(round(k * 100.0)), cr], 14, VERDE))
 	return v
 
 func _cid_era(B: Dictionary, ci: Dictionary, C := {}) -> Control:

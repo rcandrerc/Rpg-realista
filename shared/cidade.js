@@ -77,9 +77,6 @@ export function lerCidade(c) {
     ...(+c.ouro > 0 ? { ouro: num(c.ouro, 0, 1e9) | 0 } : {}), ...(Object.keys(dev).length ? { dev } : {}) };
 }
 
-// o Bônus da cidade (CIDADE.bonus): [dano/defesa/vida, crítico] pela Era
-export const bonusCidade = (era = 1) => [CIDADE.bonus.teto[era] || 0, CIDADE.bonus.critico[era] || 0];
-
 // ---------- os prédios que a próxima Era pede (CIDADE.eras[].subir) ----------
 const ehCasa = (t) => t.startsWith('casa');
 const ehGrande = (t) => t.startsWith('casa_grande');
@@ -270,27 +267,6 @@ export const Cidade = {
     if (!B.cidade) B.cidade = lerCidade({});
     return B.cidade;
   },
-  // a cidade do clã de um corpo (jogador ou bot, a mesma regra): o jogador, a dele; o recruta de jogador, a do líder; o membro
-  // ou líder de clã bot, a do clã. null = sem clã ou sem cidade
-  cidadeDoCorpo(j) {
-    if (!j) return null;
-    if (!j.bot) return this.baseDe?.(j) || null;
-    const x = this.amigoIaDe?.(j), K = x && this.claDoRecruta?.(x); if (!K) return null; // o clã de qualquer bot (shared/cla.js), sem olhar o tipo
-    if (K.C) return this.baseDoClaNpc?.(K.C) || null;
-    const k = K.conta != null && this.chaveBase?.({ conta: K.conta }); return (k && this.basesCla?.[k]) || null;
-  },
-  // o Bônus da cidade de cada corpo (CIDADE.bonus): de minuto em minuto, igual para jogador e bot. Mudou: refaz os números
-  // (aplicarStatus soma j.cidB) e avisa o jogador
-  bonusCidadesPasso() {
-    for (const j of [...(this.jogadores?.values?.() || [])]) {
-      const B = this.cidadeDoCorpo(j), C = B?.cidade, b = C && !C.gov ? bonusCidade(eraCidade(B)) : [0, 0];
-      const novo = b[0] || b[1] ? b : null; // [dano/defesa/vida, crítico]
-      if (String(novo) === String(j.cidB || null)) continue;
-      if (novo) j.cidB = novo; else delete j.cidB;
-      this.aplicarStatus?.(j);
-      if (!j.bot) this.avisarProg?.(j);
-    }
-  },
   // construção na hora da conta de teste do André (CONTA_TESTE.cidadeJa, André 2026-12-19: "tudo que for da cidade deixa
   // Instant... quando eu quiser jogar normal eu desfaço"): com ele no jogo, a Casa do Governador com o material entregue e
   // toda obra sem material faltando ficam prontas na hora. Os outros jogadores e os bots: tempo normal
@@ -383,7 +359,6 @@ export const Cidade = {
     }
     if (this.passoCidadesNpc(agora)) salvar = true;
     if (salvar) this.salvarBases?.();
-    this.bonusCidadesPasso(); // o Bônus da cidade de quem é do clã de cada cidade
   },
   // o líder bot cuidando da cidade (parte do "cuidar do clã"; nenhuma regra nova para os outros bots): a Casa do Governador,
   // os prédios que a próxima Era pede e, quando a cidade parou na Aldeia por estar na zona segura, muda para a zona de risco
@@ -724,7 +699,6 @@ export const Cidade = {
     const C = this.cidadeDe(B), era = eraCidade(B);
     return { era, nome: CIDADE.eras[era].nome, zona: zonaCidade(B.x, B.z), raio: raioCidade(B),
       pr: C.pr.map((p) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, ...(faltaObra(p) ? { f: { ...p.f } } : {}) })),
-      falta: this.faltaEraCidade(B) || '', req: this.requisitosEraCidade(B), fm: farmCidade(C).map(([i, k, n]) => [C.pr[i].t, k, n, C.pr[i].ac | 0]), teto: CIDADE.farm.teto,
-      bn: bonusCidade(era) };
+      falta: this.faltaEraCidade(B) || '', req: this.requisitosEraCidade(B), fm: farmCidade(C).map(([i, k, n]) => [C.pr[i].t, k, n, C.pr[i].ac | 0]), teto: CIDADE.farm.teto };
   },
 };

@@ -519,7 +519,7 @@ export const Cla = {
     if (m.acao === 'ver') return this.avisarProg(j);
   },
   // ---------- nível do clã (André 2026-11-22) ----------
-  // o bônus do nível do clã para quem está nele (líder, recruta, fixo ou líder de clã bot): +2% por nível acima do 1
+  // o nível do clã de quem está nele (líder, recruta, fixo ou líder de clã bot); 0 = fora de clã (bonusCla)
   nivelClaDe(j) {
     if (!j) return 0;
     if (!j.bot) return j.prog?.cla?.nv || 0;
@@ -528,7 +528,19 @@ export const Cla = {
     const C = x.AMIGA.clanpc ? CLAS_NPC.find((o) => o.id === x.AMIGA.clanpc) : CLAS_NPC.find((o) => o.membros.includes(x.AMIGA.id));
     return (C && this.clasNpc?.[C.id]?.nv) || 0;
   },
-  bonusCla(j) { return CLA.bonusPorNivel[Math.max(0, Math.min(CLA.bonusPorNivel.length - 1, this.nivelClaDe(j) | 0))] || 0; },
+  // o Bônus do clã (CLA.bonus): fixo para quem está num clã, qualquer nível; null fora de clã
+  bonusCla(j) { return this.nivelClaDe(j) >= 1 ? CLA.bonus : null; },
+  // de minuto em minuto, igual para jogador e bot: quem entrou ou saiu de um clã ganha ou perde o Bônus do clã (j.claB, o dano
+  // em aplicarStatus; o ícone 'cla' em bfJogador). Mudou: refaz os números e avisa o jogador
+  bonusClaPasso() {
+    for (const j of [...(this.jogadores?.values?.() || [])]) {
+      const d = this.bonusCla(j)?.dano || 0;
+      if (d === (j.claB || 0)) continue;
+      if (d) j.claB = d; else delete j.claB;
+      this.aplicarStatus?.(j);
+      if (!j.bot) this.avisarProg?.(j);
+    }
+  },
   // confere o próximo nível: { N, falta: texto | null, tirar(): tira os materiais e as almas das fontes }
   // base: a cidade do clã (shared/cidade.js), que precisa ter os prédios que a próxima Era pede (André 2026-12-20)
   subirCla({ nv, nvLider, raca, ouro, fontes, base }) {

@@ -1386,11 +1386,7 @@ export class Simulacao {
     j.pas = passivasDe(j.prog);
     j.st = calcularStatus(j.prog, j.pas);
     if (j.mesa) { j.st.danoFisico *= 1 + j.mesa; j.st.danoMagico *= 1 + j.mesa; } // recruta com fome ou bem alimentado (DESPENSA, shared/cla.js)
-    if (j.cidB) { // o Bônus da cidade (CIDADE.bonus, shared/cidade.js bonusCidadesPasso): igual para jogador e bot
-      const [k, cr] = j.cidB;
-      for (const f of ['danoFisico', 'danoMagico', 'vidaMax', 'defesa']) j.st[f] *= 1 + k;
-      j.st.vidaMax = Math.round(j.st.vidaMax); j.st.reducao = j.st.defesa / (j.st.defesa + 24); j.st.critico = Math.max(0, Math.min(1, j.st.critico + cr));
-    }
+    if (j.claB) { j.st.danoFisico *= 1 + j.claB; j.st.danoMagico *= 1 + j.claB; } // o Bônus do clã (CLA.bonus, shared/cla.js bonusClaPasso): jogador e bot
     j.vidaMax = j.st.vidaMax; j.manaMax = j.st.manaMax; j.staMax = j.st.estaminaMax; j.sta = Math.min(j.sta ?? j.staMax, j.staMax);
     if (cheio) { j.vida = j.vidaMax; j.mana = j.manaMax; }
     else { j.vida = Math.min(j.vidaMax, Math.max(j.morto ? 0 : 1, Math.round(fv * j.vidaMax))); j.mana = Math.min(j.mana, j.manaMax); }
@@ -4769,7 +4765,7 @@ export class Simulacao {
     // moral do recruta (MORAL.nova, André 2026-11-26: "a mesma queda que tem na XP tem na carne e no couro... senão vira
     // dinheiro infinito"): o ouro e a chance de cada item do bicho valem a moral dele, igual à XP (j.moXp, shared/cla.js)
     const mo = j.moXp ?? 1; // moral 0: sem ouro nem drop (moral do dia, regra-bot.js)
-    const ouro = Math.round((d.ouro[0] + Math.floor(Math.random() * (d.ouro[1] - d.ouro[0] + 1))) * ECONOMIA.ouroMonstro * (1 + NIVEL_INIMIGO.ouro * Math.max(0, (c.nivel || 1) - 1)) * (1 + (bonusTitulo(p).ouro || 0) + this.bonusCla(j)) * mo);
+    const ouro = Math.round((d.ouro[0] + Math.floor(Math.random() * (d.ouro[1] - d.ouro[0] + 1))) * ECONOMIA.ouroMonstro * (1 + NIVEL_INIMIGO.ouro * Math.max(0, (c.nivel || 1) - 1)) * (1 + (bonusTitulo(p).ouro || 0)) * mo);
     if (ouro) { p.ouro += ouro; this.caixa(j, 'monstro', ouro); }
     // bicho muito abaixo do herói solta menos (DROP_NIVEL, André 2026-11-24): comum cai por degrau, valioso some
     const fc = fatorDropNivel(c.nivel, p.nivel, false, DROP_NIVEL) * mo, fv = fatorDropNivel(c.nivel, p.nivel, true, DROP_NIVEL) * mo;
@@ -5202,7 +5198,7 @@ export class Simulacao {
         const g = grupo(j), n = g ? doTime.get(g) : 1;
         const xp = Math.round(xpDoInimigo(c.tipo, c.nivel, j.prog.nivel, NIVEL_INIMIGO) * (c.sp?.caverna ? this.dungeon?.def?.forte?.xp || 1 : 1) * (c.bm ? BOSSES_MUNDO[c.bm].xp : c.cr ? CORRIDA.forte.xp : 1));
         const nerf = n > 1 ? fatorXpTime(j.prog.nivel, maiorDoTime.get(g)) : 1; // muito abaixo do mais alto do time: menos XP (TIME_XP)
-        const xpT = 1 + (bonusTitulo(j.prog).xp || 0) + this.bonusCla(j); // título em uso e nível do clã: + XP dos monstros
+        const xpT = 1 + (bonusTitulo(j.prog).xp || 0) + (this.bonusCla(j)?.xp || 0); // título em uso e Bônus do clã: + XP dos monstros
         this.ganharXP(j, Math.round((n > 1 ? Math.round(xp * (1 + TIME.bonus * Math.min(TIME.bonusMax ?? Infinity, n - 1)) * nerf) : xp) * xpT)); this.soltarDrops(c, j);
         this.titulosDaVitoria(j, c); // títulos (André 2026-11-12): conta o monstro, boss de mundo e chefe da história
         this.contarHistoria(j, c); // missão principal (André 2026-11-10)
@@ -5593,7 +5589,7 @@ export class Simulacao {
     this.passoPatente(); // Patente de Guerra (shared/patente.js): o mês virou?
     this.passoReputacao(); // ajuda de clã aliado: o bloco de 30 min acabou, ele sai do time (shared/reputacao.js)
     this.passoGuerra(); this.passoDuplasGuerra(); // Chama x Geada (shared/guerra.js): quem pode lutar agora e as falas de quem avistou alguém
-    if ((this.claT = (this.claT || 0) + dt) >= 60) { this.claT = 0; for (const j of [...this.jogadores.values()]) if (this.temCla(j)) this.cobrarCla(j); this.passoClasNpc(); this.passoObraCasas?.(60); this.passoRecrutasSemLider?.(); this.passoProdRecrutas?.(); this.passoCidades?.(); } // a semana do clã (shared/cla.js)
+    if ((this.claT = (this.claT || 0) + dt) >= 60) { this.claT = 0; for (const j of [...this.jogadores.values()]) if (this.temCla(j)) this.cobrarCla(j); this.passoClasNpc(); this.passoObraCasas?.(60); this.passoRecrutasSemLider?.(); this.passoProdRecrutas?.(); this.passoCidades?.(); this.bonusClaPasso?.(); } // a semana do clã (shared/cla.js)
     this.passoJantares(dt); // jantar do clã (shared/jantar.js)
     // enquanto os bots pensam e os jogadores andam nenhum monstro anda (cada um anda no passo dele, no laço dos monstros mais
     // abaixo): quem procura monstro perto ou esbarra neles lê o x e o z de uma cópia compacta (posInimigos), feita uma vez
@@ -6213,12 +6209,7 @@ export class Simulacao {
   // parte FIXO) manda de novo só nessa hora. fim 0 = enquanto durar (clã, mesa). O app desenha o ícone e a dica (buffs.gd).
   bfJogador(j) {
     const t = this.tempo, r = [], f1 = (x) => Math.round(x * 10) / 10;
-    if (!(j._bfT > t)) { j._bfT = t + 2; j._bfCla = this.nivelClaDe?.(j) || 0; } // o nível do clã muda raro: confere a cada 2 s
-    // o Bônus da cidade num ícone só (André 2026-12-20: "deixa tudo como bônus da cidade, sem ser 1 do clã e 1 da cidade"):
-    // [cid, 0, dano/defesa/vida, crítico, +XP do nível do clã]. O ícone 'cla' (nível e +XP/+ouro;
-    // o ouro dos monstros é 0 desde ECONOMIA.ouroMonstro) não vai mais: o +XP do clã entra aqui
-    { const xp = j._bfCla >= 2 ? Math.round((CLA.bonusPorNivel[Math.min(CLA.bonusPorNivel.length - 1, j._bfCla | 0)] || 0) * 1000) / 1000 : 0;
-      if (j.cidB || xp > 0) r.push(['cid', 0, j.cidB?.[0] || 0, j.cidB?.[1] || 0, xp]); }
+    if (j.claB) r.push(['cla', 0, CLA.bonus.dano, CLA.bonus.xp]); // o Bônus do clã: todo corpo em clã, jogador ou bot (André 2026-12-20)
     if (j.mesa) r.push(['mesa', 0, j.mesa]); // recruta: despensa cheia (+) ou com fome (-), shared/cla.js
     const B = j.prog?.buff; if (B && ITENS[B.k]?.buff && B.ate > (this._bfMs ||= Date.now())) r.push(['co', B.ate, B.k]);
     if (j.prog?.banq?.ate > (this._bfMs ||= Date.now())) r.push(['banq', j.prog.banq.ate, JANTAR.buff.dano]);
@@ -6331,7 +6322,7 @@ Object.assign(Simulacao.prototype, Leve); // modo leve pelo painel do clã (Andr
 Object.assign(Simulacao.prototype, MissaoCla); // Missão do Clã em grupo (André 2026-11-23, shared/missao-cla.js)
 Object.assign(Simulacao.prototype, Corrida); // Dungeons de Aethra (André 2026-12-03, shared/corrida.js)
 Object.assign(Simulacao.prototype, Base); // base do clã (André 2026-11-22, shared/base.js)
-Object.assign(Simulacao.prototype, Cidade); // a base é a cidade do clã: Era, prédios, farm e Bônus da cidade (shared/cidade.js)
+Object.assign(Simulacao.prototype, Cidade); // a base é a cidade do clã: Era, prédios e farm (shared/cidade.js)
 Object.assign(Simulacao.prototype, Jantar); // jantar do clã (André 2026-11-25, shared/jantar.js)
 Object.assign(Simulacao.prototype, TimeClas); // time entre líderes de clã, um grupo por clã (André 2026-11-27, shared/time-clas.js)
 Object.assign(Simulacao.prototype, Guilda); // Guilda dos Aventureiros: contratos e ranks F a SS (André 2026-11-18)

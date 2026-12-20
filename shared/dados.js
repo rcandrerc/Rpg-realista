@@ -4877,12 +4877,6 @@ export const CIDADE = {
     { nome: 'Capital' },
   ],
   seguraAteEra: 2, // na zona segura do começo a cidade só chega até a Aldeia (André 2026-12-17 19:49)
-  // o Bônus da cidade (André 2026-12-20: "se você largar a cidade, praticamente ficasse sofrido jogar... tipo 10 a 15% positivo
-  // e moral baixa, 10 a 15% negativo"; "vale para todos, o líder bot é um jogador normal"; "bônus em crítico faria bem"): o
-  // líder e os recrutas do clã dono da cidade, de jogador ou de bot, ganham ou perdem teto[era] de dano, defesa e vida e
-  // critico[era] de chance de crítico. Sem a Satisfação (a simulação saiu em 2026-12-20; André: "o buff... deixa como tá,
-  // depois a gente vê") vale sempre cheio pela Era. Acampamento 0 (o clã acabou de nascer). Quem não tem cidade fica em 0
-  bonus: { teto: [0, 0, 0.1, 0.1, 0.12, 0.15], critico: [0, 0, 0.02, 0.02, 0.02, 0.03] },
   // o farm AFK dos prédios (André 2026-12-20: "dá um bônus de algum material por hora, bem pequeno... como se fosse um farm
   // AFK"): de hora em hora cada TIPO de prédio pronto com farm junta o item NELE MESMO (só o primeiro de cada tipo produz),
   // 24 h por dia, com o dono no jogo ou não, até teto; aí para e espera (não perde). O dono vai até o prédio e colhe para a
@@ -5153,10 +5147,11 @@ export const CLA = {
     { id: 'recurso', nome: 'Farmar recurso' }, { id: 'proteger', nome: 'Proteger' }, { id: 'fazenda', nome: 'Fazenda' }, { id: 'arvores', nome: 'Plantar árvores' }, // André 2026-11-25
   ],
   bauCla: 60, // lugares do Baú do Clã
-  bonusNivel: 0.02, // (antes: por nível acima do 1; agora vale a tabela bonusPorNivel)
-  // + XP e + ouro dos monstros para o líder e todos os membros (André 2026-11-22). 2026-12-01: o salto cresce a cada nível e o
-  // Nv 5 dá o que o antigo Nv 10 dava (+18%). Índice = nível do clã.
-  bonusPorNivel: [0, 0, 0.02, 0.05, 0.10, 0.18],
+  // o Bônus do clã (André 2026-12-20: "só esse bônus basiquinho... 5% só pra estar no clã... 5% de dano e 5% de XP"): fixo,
+  // para todo corpo que está num clã (líder, recruta, membro, líder bot; jogador ou bot), em qualquer nível do clã. O ícone
+  // 'cla' aparece ao lado da barra de vida de todos eles (shared/simulacao.js bfJogador). Quem não está em clã não tem.
+  // Substituiu a tabela de +XP por nível do clã e o Bônus da cidade pela Era (André: "esse bônus está muito OP")
+  bonus: { dano: 0.05, xp: 0.05 },
   // Fazenda (André 2026-11-22: "solicitar plante tal coisa"): cuida dos canteiros arados do terreno do líder (base do
   // clã). Colhe o que está maduro, rega o que está seco e planta a semente escolhida no painel. A semente sai do Baú do
   // Clã; sem ela, compra na Rosa com o cofre do clã. A colheita vai para o Baú do Clã (sem baú, fica na bolsa dele).

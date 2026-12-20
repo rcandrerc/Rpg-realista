@@ -682,6 +682,7 @@ func aplicar_foto(f: Dictionary) -> void:
 			var ob = outros.get(str(j.id))
 			if ob is Dictionary and j.has("bf"): # buffs e debuffs dele (buffs.gd: quadro do alvo e barras do time)
 				ob.bf = j.bf
+				_icone_cla(ob)
 	if aoi: # quem está na sala inteira (a foto só traz os de perto)
 		jogadores = int(f.get("total", jogadores))
 	for id in outros.keys():
@@ -2186,6 +2187,39 @@ func _repor_reserva(dt: float) -> void:
 			return
 
 # saiu da visão: o corpo fica escondido e parado para ser reaproveitado (NPC e, desde 2026-11-13, jogador também)
+# o ícone do Bônus do clã ao lado da barra de vida em cima de quem está em clã (André 2026-12-20: "apareça do lado da barra
+# de HP de todos os personagens, tanto meu, quanto meus recrutas, quanto dos bots"): o servidor põe 'cla' no bf de todo
+# corpo em clã (shared/simulacao.js bfJogador); fora de clã some. Do tamanho fixo da barra (main.gd barra_vida), à esquerda.
+func _icone_cla(o: Dictionary) -> void:
+	var tem := false
+	for b in o.get("bf", []):
+		if b is Array and not b.is_empty() and str(b[0]) == "cla":
+			tem = true
+			break
+	var ic = o.get("icone_cla")
+	if not tem:
+		if ic is Sprite3D and is_instance_valid(ic):
+			ic.visible = false
+		return
+	if ic is Sprite3D and is_instance_valid(ic):
+		ic.visible = true
+		return
+	if not (o.get("no") is Node3D) or m.buffs == null:
+		return
+	var sp := Sprite3D.new()
+	sp.texture = m.buffs.textura_cla()
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.fixed_size = true
+	sp.no_depth_test = true
+	sp.pixel_size = 0.00036 # uns 14 px na tela, como a barra (0,1 = 60 px)
+	sp.offset = Vector2(-186, 0) # à esquerda da barra
+	sp.render_priority = 2
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sp.position = Vector3(0, 1.95, 0)
+	sp.visibility_range_end = 60.0 # como o nome em cima da barra
+	o.no.add_child(sp)
+	o.icone_cla = sp
+
 func _soltar_corpo(o: Dictionary) -> void:
 	_coleta_fim(o) # a ferramenta da coleta não fica no corpo guardado
 	_pesca_fim(o) # nem a vara, a linha e a boia

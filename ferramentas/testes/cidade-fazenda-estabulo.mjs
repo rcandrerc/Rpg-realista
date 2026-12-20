@@ -7,7 +7,7 @@
 import { Simulacao, MAPA_CLAREIRA, CIDADE, PLANTAS, PACKS } from '../../shared/index.js';
 import { montarBase, acharLugarBase } from '../../shared/base.js';
 import { naPeca } from '../../shared/vilas.js';
-import { farmCidade, farmDe, lerCidade, bonusCidade } from '../../shared/cidade.js';
+import { farmCidade, farmDe, lerCidade } from '../../shared/cidade.js';
 import { contar, progressoValido } from '../../shared/progresso.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -90,10 +90,7 @@ ok(JSON.stringify(Cv.dev) === JSON.stringify({ lenha: 40, pedra: 12, barra_ferro
 C.dev = Cv.dev; s.passoCidades(t0 + 40 * H);
 ok(!C.dev && contar(bau.itens, 'barra_ferro') === 3, 'e entra no Baú do Clã');
 ok(!('mor' in Cv) && !('arm' in Cv) && !('ale' in Cv), 'sem moradores, armazém e Satisfação no save');
-// o Bônus da cidade: cheio pela Era (sem Satisfação)
-ok(JSON.stringify(bonusCidade(3)) === JSON.stringify([CIDADE.bonus.teto[3], CIDADE.bonus.critico[3]]), 'o Bônus da cidade vale cheio pela Era');
-s.bonusCidadesPasso();
-ok(JSON.stringify(j.cidB) === JSON.stringify(bonusCidade(2)), `o dono (Aldeia) ganha o Bônus da cidade (${JSON.stringify(j.cidB)})`);
+ok(!('bonus' in CIDADE) && !('bn' in s.cidadeInfo(B)), 'sem Bônus da cidade (o Bônus do clã é fixo, CLA.bonus)');
 // o modelo no chão da cidade e o sólido (só a casinha e a cerca: os canteiros se pisa)
 const M = montarBase(B), pf = M.pecas.find((p) => p.m === 'cid_fazenda');
 ok(!!pf, 'peça cid_fazenda no chão da cidade');
