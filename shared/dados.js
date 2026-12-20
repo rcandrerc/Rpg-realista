@@ -3183,6 +3183,22 @@ for (const [tipo, x, z, perto] of VEIOS_GEADA) {
 }
 for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tipo]} (Juncal)`, nivel: c.nivel, bicho: c.tipo, x: c.x, z: c.z, r: CLAREIRA_R, mundo: true, raca: 'geada',
   n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), ...CACA_RITMO, longe: 6, corpo: 2.2, ate: 0.85 });
+// Vários grupos por campo (André 2026-12-20: "3 grupos de 11 mobs nessa área, um pouco afastados... a mesma regra em todos
+// os spots"; "dentro das grutas mantém, é apertado"): todo campo a céu aberto (clareiras, campos do mundo, Juncal) vira
+// GRUPOS_CACA grupos de n monstros, cada um com seu centro (def.centros, a 120° um do outro) e o seu próprio relógio de
+// nascer (10 s / 5 s com menos da metade DO GRUPO). Só o grupo 1 leva o chefe/Warrok; os outros são só do bicho comum.
+// Covil de gruta e boss de mundo ficam como eram. O app lê def.grupos, def.centros e def.rg (mundo.mjs copia o def).
+const TAU_CACA = Math.PI * 2;
+export const GRUPOS_CACA = { grupos: 3, desloca: 0.45, raio: 0.33, afasta: 2.5 };
+for (const c of CACA) {
+  if (c.tunel || c.boss) continue;
+  const G = GRUPOS_CACA, base = c.tipos, cont = {};
+  for (const t of base) cont[t] = (cont[t] || 0) + 1;
+  const comum = Object.keys(cont).sort((x, y) => cont[y] - cont[x])[0], puro = base.map((t) => (cont[t] === 1 ? comum : t));
+  c.grupos = G.grupos; c.tipos = [...base, ...Array(G.grupos - 1).fill(puro).flat()];
+  c.centros = Array.from({ length: G.grupos }, (_, g) => { const a = 0.6 + g * TAU_CACA / G.grupos; return [+(c.x + Math.cos(a) * c.r * G.desloca).toFixed(2), +(c.z + Math.sin(a) * c.r * G.desloca).toFixed(2)]; });
+  c.rg = +(c.r * G.raio).toFixed(2); c.afasta = G.afasta;
+}
 // Ferro e cristal só na zona de PvP (André 2026-12-03: "deixar só pedra e cobre na safe, não quero nem 1 spot de ferro na
 // safe; ferro e cristal sempre na zona PvP pra forçar os jogadores a ir pra elas e movimentar o mapa... uma, duas ou no
 // máximo três minas grandes onde todos vão... pode pôr uns avulsos com respawn muito lento e escasso"):

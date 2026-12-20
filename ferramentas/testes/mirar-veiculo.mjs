@@ -58,6 +58,8 @@ ok(!s.inimigosDe(kira).some((x) => x.veicAlvo) && !s.inimigosDe(dario).some((x) 
     if (!s.zonaSeguraGuerra(x, z) && !s.zonaSeguraGuerra(x + 2, z) && !s.inimigosDe(d).some((o) => !o.veicAlvo && dd(o, { x, z }) < 9)) livre = { x, z };
   }
   ok(livre, 'achou um lugar do campo sem monstro em volta');
+// com 3 grupos por campo (20/12) sobra monstro mais perto que o carrinho: este trecho é da regra do carrinho, não da luta
+for (const o of [...s.inimigos]) if (!o.veicAlvo && dd(o, d) < 60) { o.morto = true; o.vida = 0; }
   por(d, livre.x, livre.z); kc.chao = { x: d.x + 2, z: d.z, ry: 0 }; d.alvoVeic.t = -1; d.alvoVeic.ate = s.tempo + 6;
   const vg = s.alvoVeiculo(d), giro = s.habPronta(d, 'giro'), pisao = s.habPronta(d, 'pisao_sismico');
   ok(vg && s.alvoHab(d, giro) === vg && s.alvoHab(d, pisao) === vg && s.maisPerto(d, 40) === vg, 'carrinho mirado e nenhum monstro na área: o Giro e o Pisão têm alvo (o carrinho), como o Anel e o Gelo');

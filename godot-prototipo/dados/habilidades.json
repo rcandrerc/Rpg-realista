@@ -5427,8 +5427,8 @@
  },
  "vigor": {
   "max": 100,
-  "enche": 21600,
-  "porNivel": 1
+  "enche": 43200,
+  "porNivel": 0
  },
  "dia": {
   "horaSeg": 30,

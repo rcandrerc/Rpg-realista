@@ -449,6 +449,7 @@ export class MapaContado extends Map {
   delete(k) { this.mudou++; return super.delete(k); }
   clear() { this.mudou++; return super.clear(); }
 }
+const CEL_INIM = 24; // m: lado da célula da grade de monstros (posInimigos)
 export class Simulacao {
   constructor(mapa) {
     this.mapa = mapa;
@@ -510,7 +511,7 @@ export class Simulacao {
     let v = mapa.inimigos.length;
     this.bossVolta = {}; this.camposBoss = []; // bosses de mundo: hora (ms) em que cada um pode nascer de novo e as poças no chão
     this.cacas = (mapa.caca || []).map((def, ci) => {
-      const c = { def, vagas: def.tipos.map((tipo, k) => ({ tipo, k, v: v + k, e: null })), nx: 0, t: 0 };
+      const c = { def, vagas: def.tipos.map((tipo, k) => ({ tipo, k, v: v + k, g: Math.floor(k / def.n), e: null })), nx: 0, t: 0, nxg: [] };
       v += def.tipos.length;
       if (def.boss) c.boss = { id: def.boss, def: BOSSES_MUNDO[def.boss] }; // boss de mundo: nasce pela hora salva (passoBosses)
       else for (const vg of c.vagas) this.nascerNaCaca(c, ci, vg, true);
@@ -552,10 +553,10 @@ export class Simulacao {
   nascerNaCaca(c, ci, vg, inicio = false) {
     const d = c.def;
     // espalhados (André 2026-11-29, CACA_RITMO.afasta): longe dos outros vivos do campo; sem lugar com folga, o mais afastado
-    const outros = c.vagas.filter((o) => o !== vg && o.e && !o.e.morto).map((o) => o.e.casa || o.e);
+    const outros = c.vagas.filter((o) => o !== vg && o.g === vg.g && o.e && !o.e.morto).map((o) => o.e.casa || o.e);
     let melhor = null;
     for (let t = 0; t < 16; t++) {
-      const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * d.r * d.ate, x = d.x + Math.cos(a) * r, z = d.z + Math.sin(a) * r;
+      const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * (d.centros ? d.rg : d.r * d.ate), [cx, cz] = d.centros ? d.centros[vg.g] : [d.x, d.z], x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       if (!inicio && [...this.jogadores.values()].some((j) => !j.morto && Math.hypot(j.x - x, j.z - z) < d.longe)) continue;
       if (this.obstaculos.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + 0.8) || !dentroDoMapa(this.mapa, x, z, 2.2)) continue;
       // covil dentro de caverna do mundo grande: nasce no túnel, longe da parede
@@ -577,10 +578,11 @@ export class Simulacao {
       if (c.boss) return; // boss de mundo: passoBosses
       c.t -= dt; if (c.t > 0) return;
       c.t = d.passo;
-      const vivos = c.vagas.filter((vg) => vg.e).length, vaga = c.vagas.find((vg) => !vg.e);
-      if (!vaga || this.tempo < c.nx) return;
-      if (this.nascerNaCaca(c, ci, vaga)) c.nx = this.tempo + (vivos < d.n / 2 ? d.rapido : d.normal);
-      else c.nx = this.tempo + d.rapido;
+      for (let g = 0; g < (d.grupos || 1); g++) { // cada grupo tem o seu relógio (um campo sem grupos = grupo 0)
+        const dele = c.vagas.filter((vg) => vg.g === g), vivos = dele.filter((vg) => vg.e).length, vaga = dele.find((vg) => !vg.e);
+        if (!vaga || this.tempo < (c.nxg[g] || 0)) continue;
+        c.nxg[g] = this.tempo + (this.nascerNaCaca(c, ci, vaga) ? (vivos < d.n / 2 ? d.rapido : d.normal) : d.rapido);
+      }
     });
   }
 
@@ -862,8 +864,17 @@ export class Simulacao {
     if (!this._janelaInim || c.tipo !== 'jogador' || c.sp?.missao) return this.inimigosDe(c);
     const sub = this.naCaverna(c), cr = c.corrida || null, T = this.tempo, l = [];
     const Q = this.posInimigos(), L = Q.l, xz = Q.xz, pg = Q.pg, ax = A.x, az = A.z, bx = B ? B.x : NaN, bz = B ? B.z : NaN;
-    for (let i = 0, k = 0, n = L.length; i < n; i++, k += 2) {
-      const x = xz[k], z = xz[k + 1], dx = x - ax, dz = z - az, ex = x - bx, ez = z - bz; // o x e o z de cada monstro lidos da cópia (posInimigos)
+    // só os monstros das células perto de A e de B (e os com perigo), na mesma ordem da lista: com 3 grupos por campo são ~1.500
+    // monstros e quase todos longe (André 2026-12-20); raio grande demais volta ao laço inteiro
+    const ra = Math.sqrt(ra2), rb = B ? Math.sqrt(rb2) : -1, cand = [];
+    if (ra + 1 < CEL_INIM * 6 && rb < CEL_INIM * 6) {
+      const juntar = (px, pz, r) => { for (let cx = Math.floor((px - r) / CEL_INIM), fx = Math.floor((px + r) / CEL_INIM); cx <= fx; cx++) for (let cz = Math.floor((pz - r) / CEL_INIM), fz = Math.floor((pz + r) / CEL_INIM); cz <= fz; cz++) { const c = Q.cel.get(cx * 65536 + cz); if (c) for (const i of c) cand.push(i); } };
+      juntar(ax, az, ra); if (B) juntar(bx, bz, rb); for (const i of Q.pgl) cand.push(i);
+      cand.sort((p, q) => p - q);
+    } else for (let i = 0; i < L.length; i++) cand.push(i);
+    for (let m = 0, ult = -1; m < cand.length; m++) {
+      const i = cand[m]; if (i === ult) continue; ult = i;
+      const x = xz[2 * i], z = xz[2 * i + 1], dx = x - ax, dz = z - az, ex = x - bx, ez = z - bz; // o x e o z de cada monstro lidos da cópia (posInimigos)
       if (!(dx * dx + dz * dz < ra2) && !(ex * ex + ez * ez < rb2) && !pg[i]) continue; // sem B: NaN, nunca abaixo
       const o = L[i]; if (ehAlvo(this, o, true, sub, cr, T)) l.push(o);
     }
@@ -927,8 +938,12 @@ export class Simulacao {
     let Q = this._posInim; const L = this.inimigos;
     if (!Q || Q.L !== L || Q.l.length !== L.length) {
       const l = L.slice(), xz = new Float64Array(l.length * 2), pg = new Uint8Array(l.length); // pg: com área de perigo (inimigosDePerto)
-      for (let i = 0; i < l.length; i++) { const o = l[i]; xz[2 * i] = o.x; xz[2 * i + 1] = o.z; if (o.perigo) pg[i] = 1; }
-      Q = this._posInim = { L, l, xz, pg };
+      const cel = new Map(), pgl = []; // cel: grade de CEL_INIM m com os índices (em ordem) dos monstros de cada célula; pgl: os com perigo
+      for (let i = 0; i < l.length; i++) {
+        const o = l[i]; xz[2 * i] = o.x; xz[2 * i + 1] = o.z; if (o.perigo) { pg[i] = 1; pgl.push(i); }
+        const k = Math.floor(o.x / CEL_INIM) * 65536 + Math.floor(o.z / CEL_INIM), c = cel.get(k); if (c) c.push(i); else cel.set(k, [i]);
+      }
+      Q = this._posInim = { L, l, xz, pg, cel, pgl };
     }
     return Q;
   }
