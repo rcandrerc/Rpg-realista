@@ -3992,6 +3992,8 @@ func abrir_trabalho(i: int, abertas := -1) -> void:
 	var pr_h := _producao_trabalho(Ci, i, gente, int(em[1]))
 	if pr_h != null:
 		vb.add_child(pr_h)
+	if t == "armazem" and Ci.get("gd") is Dictionary and not (Ci.gd.get("g", []) as Array).is_empty():
+		vb.add_child(m.menu.cid_gastos(Ci.gd)) # o que a cidade gasta por dia e com o quê (o conserto sai daqui; menu.gd cid_gastos)
 	if t == "fazenda":
 		_cultivo_na_janela(vb, Ci, i)
 	elif gente < ab:

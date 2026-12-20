@@ -86,7 +86,7 @@ func itens(bf) -> Array:
 func _bom(k: String, v) -> bool:
 	if k in ["cla", "co", "escudo", "banq", "xp2"]:
 		return true
-	if k == "mesa":
+	if k == "mesa" or k == "cid": # cid: o Bônus da cidade (+) ou a moral baixa (-), CIDADE.bonus
 		return float(v) > 0.0
 	return false
 
@@ -200,6 +200,11 @@ func _icone(ci: CanvasItem, c: Vector2, r: float, it: Dictionary) -> void:
 				_tigela(ci, c, ri)
 		"mesa":
 			_tigela(ci, c, ri)
+		"cid": # o Bônus da cidade / moral baixa: a casa da cidade
+			var tc: Texture2D = Menu.icone_tex("cid_casa")
+			if tc:
+				var lc := r * 1.5
+				ci.draw_texture_rect(tc, Rect2(c - Vector2(lc, lc) * 0.5, Vector2(lc, lc)), false, Color.WHITE if float(it.v) > 0.0 else Color(1.0, 0.55, 0.5))
 		"xp2": # Poção de XP (Loja da Arena, André 2026-11-30): o frasco dourado
 			var tx: Texture2D = Menu.icone_tex(Progresso.icone_item({"k": "pocao_xp"}))
 			if tx:
@@ -365,6 +370,11 @@ func texto(it: Dictionary) -> Array:
 			return [Idioma.frase("Com fome") if float(v) > -0.2 else Idioma.frase("Faminto"), Idioma.frase("-%s de dano e XP") % _pct(v)]
 		"xp2":
 			return [Idioma.frase("Poção de XP"), Idioma.frase("XP em dobro dos monstros")]
+		"cid": # o Bônus da cidade (André 2026-12-20): a Satisfação da cidade do clã mexe em dano, defesa, vida e crítico
+			var cr := int(round(absf(float(it.get("x", 0))) * 100.0))
+			if float(v) > 0.0:
+				return [Idioma.frase("Cidade satisfeita"), Idioma.frase("+%s de dano, defesa e vida, +%d de crítico") % [_pct(v), cr]]
+			return [Idioma.frase("Moral baixa"), Idioma.frase("-%s de dano, defesa e vida, -%d de crítico: a cidade está largada") % [_pct(v), cr]]
 		"banq":
 			return [Idioma.frase("Banquete do clã"), Idioma.frase("+%s de dano e XP") % _pct(v)]
 		"co":
