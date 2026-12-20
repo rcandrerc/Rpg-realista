@@ -5679,7 +5679,7 @@ func _criar_vaga(k: Dictionary, ci: int, i: int) -> void:
 	var bv: Dictionary = c.get("visual", {}) if c.has("boss") and i == 0 else {} # boss de mundo (boss_mundo.gd): maior, outra cor, nome dele
 	if not bv.is_empty():
 		nome = "%s  Nv %d" % [str(bv.get("nome", nome)), nv]
-	var e := criar_inimigo(MODELO_TIPO.get(tipo, "puglin"), ponto_caca(c, true), nome, float(bv.get("esc", 1.0)) if not bv.is_empty() else float(ESCALA_TIPO.get(tipo, 1.0)))
+	var e := criar_inimigo(MODELO_TIPO.get(tipo, "puglin"), ponto_caca(c, true, i / int(c.n)), nome, float(bv.get("esc", 1.0)) if not bv.is_empty() else float(ESCALA_TIPO.get(tipo, 1.0)))
 	if not bv.is_empty():
 		e.boss = str(c.boss)
 		boss_mundo.vestir(e, bv)
@@ -5696,6 +5696,7 @@ func _criar_vaga(k: Dictionary, ci: int, i: int) -> void:
 	e.dano = float(st.get("dano", D.INIMIGO.dmg))
 	e.vida = e.vida_max
 	e.caca = ci
+	e.grupo = i / int(c.n) # grupos do campo (c.centros, c.rg): cada um com o seu relógio de nascer
 	e.centro = e.no.position
 	k.vagas.append(e)
 	entrou_online(e)
@@ -5786,11 +5787,18 @@ func pre_carregar() -> void:
 			ResourceLoader.load_threaded_request(p, "", true)
 
 # ponto ao acaso no campo (até caca.ate do raio), longe do herói e fora de árvore, pedra e veio
-func ponto_caca(c: Dictionary, inicio := false):
+func ponto_caca(c: Dictionary, inicio := false, grupo := 0):
+	var cx := float(c.x)
+	var cz := float(c.z)
+	var rmax: float = float(c.r) * float(c.ate)
+	if c.has("centros"): # campo com grupos: nasce em volta do centro do grupo
+		cx = float(c.centros[grupo][0])
+		cz = float(c.centros[grupo][1])
+		rmax = float(c.rg)
 	for t in 8:
 		var a := randf() * TAU
-		var r: float = sqrt(randf()) * float(c.r) * float(c.ate)
-		var p := Vector3(float(c.x) + cos(a) * r, 0, float(c.z) + sin(a) * r)
+		var r: float = sqrt(randf()) * rmax
+		var p := Vector3(cx + cos(a) * r, 0, cz + sin(a) * r)
 		if c.has("tunel") and terreno: # covil dentro de caverna do mundo grande: no chão dela, longe da parede
 			var cv: Dictionary = terreno.no_tunel(p.x, p.z)
 			if cv.is_empty() or cv.id != str(c.tunel) or float(cv.d) > float(cv.l) - 1.0:
@@ -5819,31 +5827,38 @@ func passo_cacas(dt: float) -> void:
 		if k.t > 0.0:
 			continue
 		k.t = float(c.passo)
-		var vivos := 0
-		var vaga = null
-		for e in k.vagas:
-			if e.estado != "morto":
-				vivos += 1
-			elif vaga == null and tempo - e.get("morreu", 0.0) >= float(c.corpo):
-				vaga = e
-		if vaga == null or tempo < k.nx:
-			continue
-		var p = ponto_caca(c)
-		if p == null:
-			k.nx = tempo + float(c.rapido)
-			continue
-		k.nx = tempo + (float(c.rapido) if vivos < int(c.n) / 2.0 else float(c.normal))
-		var e: Dictionary = vaga
-		e.vida = e.vida_max
-		e.estado = "vagar"
-		e.no.position = p
-		e.centro = p
-		e.alvo = p
-		e.barra.visible = true
-		e.barra.scale.x = 1.0
-		e.barra.get_parent().get_child(e.barra.get_index() - 1).visible = true
-		e.anim.play("espada_parada", 0.2)
-		combate.voltou(e.no)
+		var nxg: Array = k.get("nxg", [])
+		for g in int(c.get("grupos", 1)):
+			var vivos := 0
+			var vaga = null
+			for e in k.vagas:
+				if int(e.get("grupo", 0)) != g:
+					continue
+				if e.estado != "morto":
+					vivos += 1
+				elif vaga == null and tempo - e.get("morreu", 0.0) >= float(c.corpo):
+					vaga = e
+			while nxg.size() <= g:
+				nxg.append(0.0)
+			if vaga == null or tempo < float(nxg[g]):
+				continue
+			var p = ponto_caca(c, false, g)
+			if p == null:
+				nxg[g] = tempo + float(c.rapido)
+				continue
+			nxg[g] = tempo + (float(c.rapido) if vivos < int(c.n) / 2.0 else float(c.normal))
+			var e: Dictionary = vaga
+			e.vida = e.vida_max
+			e.estado = "vagar"
+			e.no.position = p
+			e.centro = p
+			e.alvo = p
+			e.barra.visible = true
+			e.barra.scale.x = 1.0
+			e.barra.get_parent().get_child(e.barra.get_index() - 1).visible = true
+			e.anim.play("espada_parada", 0.2)
+			combate.voltou(e.no)
+		k.nxg = nxg
 
 # ---------- espantalho de treino (pedido do André 2026-11-03) ----------
 # Ao lado da ferraria (mundo.treino, de shared/dados.js MAPA_CLAREIRA.treino). Apanha de tudo e mostra o dano, mas

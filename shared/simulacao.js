@@ -510,7 +510,7 @@ export class Simulacao {
     let v = mapa.inimigos.length;
     this.bossVolta = {}; this.camposBoss = []; // bosses de mundo: hora (ms) em que cada um pode nascer de novo e as poças no chão
     this.cacas = (mapa.caca || []).map((def, ci) => {
-      const c = { def, vagas: def.tipos.map((tipo, k) => ({ tipo, k, v: v + k, e: null })), nx: 0, t: 0 };
+      const c = { def, vagas: def.tipos.map((tipo, k) => ({ tipo, k, v: v + k, g: Math.floor(k / def.n), e: null })), nx: 0, t: 0, nxg: [] };
       v += def.tipos.length;
       if (def.boss) c.boss = { id: def.boss, def: BOSSES_MUNDO[def.boss] }; // boss de mundo: nasce pela hora salva (passoBosses)
       else for (const vg of c.vagas) this.nascerNaCaca(c, ci, vg, true);
@@ -552,10 +552,10 @@ export class Simulacao {
   nascerNaCaca(c, ci, vg, inicio = false) {
     const d = c.def;
     // espalhados (André 2026-11-29, CACA_RITMO.afasta): longe dos outros vivos do campo; sem lugar com folga, o mais afastado
-    const outros = c.vagas.filter((o) => o !== vg && o.e && !o.e.morto).map((o) => o.e.casa || o.e);
+    const outros = c.vagas.filter((o) => o !== vg && o.g === vg.g && o.e && !o.e.morto).map((o) => o.e.casa || o.e);
     let melhor = null;
     for (let t = 0; t < 16; t++) {
-      const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * d.r * d.ate, x = d.x + Math.cos(a) * r, z = d.z + Math.sin(a) * r;
+      const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * (d.centros ? d.rg : d.r * d.ate), [cx, cz] = d.centros ? d.centros[vg.g] : [d.x, d.z], x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       if (!inicio && [...this.jogadores.values()].some((j) => !j.morto && Math.hypot(j.x - x, j.z - z) < d.longe)) continue;
       if (this.obstaculos.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + 0.8) || !dentroDoMapa(this.mapa, x, z, 2.2)) continue;
       // covil dentro de caverna do mundo grande: nasce no túnel, longe da parede
@@ -577,10 +577,11 @@ export class Simulacao {
       if (c.boss) return; // boss de mundo: passoBosses
       c.t -= dt; if (c.t > 0) return;
       c.t = d.passo;
-      const vivos = c.vagas.filter((vg) => vg.e).length, vaga = c.vagas.find((vg) => !vg.e);
-      if (!vaga || this.tempo < c.nx) return;
-      if (this.nascerNaCaca(c, ci, vaga)) c.nx = this.tempo + (vivos < d.n / 2 ? d.rapido : d.normal);
-      else c.nx = this.tempo + d.rapido;
+      for (let g = 0; g < (d.grupos || 1); g++) { // cada grupo tem o seu relógio (um campo sem grupos = grupo 0)
+        const dele = c.vagas.filter((vg) => vg.g === g), vivos = dele.filter((vg) => vg.e).length, vaga = dele.find((vg) => !vg.e);
+        if (!vaga || this.tempo < (c.nxg[g] || 0)) continue;
+        c.nxg[g] = this.tempo + (this.nascerNaCaca(c, ci, vaga) ? (vivos < d.n / 2 ? d.rapido : d.normal) : d.rapido);
+      }
     });
   }
 
