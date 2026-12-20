@@ -7749,7 +7749,14 @@
     "comida": 10,
     "outros": 200
    },
-   "perto": 10
+   "perto": 10,
+   "caravana": {
+    "porta": 7.5,
+    "comidaDias": 3,
+    "outros": 60,
+    "fator": 1,
+    "fazerS": 6
+   }
   },
   "inclina": 1.5,
   "itemDe": {

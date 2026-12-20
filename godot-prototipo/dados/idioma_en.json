@@ -6120,5 +6120,19 @@
 "O cavalo custa {1} de ouro": "The horse costs {1} gold",
 "Cavalo comprado! Toque no botão do cavalo para montar": "Horse bought! Tap the horse button to ride",
 "Intendente: a Fazenda parou, falta semente de {1} no Baú do Clã": "Quartermaster: the Farm stopped, there are no {1} seeds in the Clan Chest",
-"Você ainda não tem cavalo: compre um no Estábulo de uma cidade ({1} de ouro)": "You don't have a horse yet: buy one at a city Stable ({1} gold)"
+"Você ainda não tem cavalo: compre um no Estábulo de uma cidade ({1} de ouro)": "You don't have a horse yet: buy one at a city Stable ({1} gold)",
+"+%d de diversão": "+%d fun",
+"diversão: muda com a gente": "fun: changes with the staff",
+"obras a %d%% da velocidade": "construction at %d%% speed",
+"obras: muda com a gente": "construction: changes with the staff",
+"aberto": "open",
+"fechado: sem ninguém": "closed: nobody working",
+"%s por hora": "%s per hour",
+"morador": "resident",
+"vazio": "empty",
+"%d de %d moradores": "%d of %d residents",
+"Satisfação %d%%": "Satisfaction %d%%",
+"sem emprego": "unemployed",
+"em casa": "at home",
+"Onde trabalham": "Where they work"
 }

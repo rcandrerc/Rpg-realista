@@ -238,8 +238,8 @@ export const comGente = (C, t, Em = empregosCidade(C)) => (Em.tipo[t] || 0) > 0;
 // vão trabalhar lá com um slotzinho"): p.q = quantas o jogador deixou abertas (sem q: todas)
 export const vagasAbertas = (p) => { const v = CIDADE.predios[p.t]?.vagas || 0; return p.q != null ? Math.min(v, p.q) : v; };
 // os bonequinhos em cima dos prédios com vaga (no desenho da cidade): em [i, gente, vagas] e os tipos com estrela
-export function gentePredios(C) {
-  const Em = empregosCidade(C), em = [];
+export function gentePredios(C, Em = empregosCidade(C)) {
+  const em = [];
   for (const [i, p] of (C.pr || []).entries()) { const vg = CIDADE.predios[p.t]?.vagas; if (vg && !(p.obra > 0)) em.push([i, Em.n[i] | 0, vg, vagasAbertas(p)]); }
   return { em, ...(C.prio?.length ? { prio: [...C.prio] } : {}) };
 }
@@ -292,13 +292,54 @@ export function armazemNasObras(C) {
   }
   return mudou;
 }
+// quanto um trabalhador rende por hora do recurso r na cidade C (zona, Satisfação, especialização)
+export function porTrabHora(C, zona, r) {
+  const A = CIDADE.alegria; let fator = 1 + (CIDADE.zonas[zona] || 0);
+  if (C.ale < A.ruim) fator *= 1 + A.prodRuim; else if (C.ale > A.boa) fator *= 1 + A.prodBoa;
+  return (CIDADE.trabalho * fator * (1 + CIDADE.especializacao.porPonto * (C.esp?.[r] || 0))) / 24;
+}
+// o que cada prédio com vaga faz agora com a gente dele (André 2026-12-19: "quando eu abri qualquer estabelecimento de
+// emprego, eu queria que dissesse a produção por hora"): { i: [[o que, quanto]] }. Recurso = por hora; 'diversao' = pontos
+// de Satisfação (Taverna); 'obras' = % da velocidade das obras (Armazém); os que só abrem: 'aberto' 1/0
+export function producaoPredios(C, zona) {
+  const R = rendaHora(C, zona), Em = R.Em, EM = CIDADE.empregos, ph = {}, r2 = (n) => Math.round(n * 10) / 10; // a mesma gente da conta da hora
+  for (const [i, p] of (C.pr || []).entries()) {
+    const T = CIDADE.predios[p.t]; if (!T?.vagas || p.obra > 0) continue;
+    const n = Em.n[i] | 0, h = (r) => r2(n * porTrabHora(C, zona, r));
+    if (p.t === 'pedreira') { const pp = EM.pedra + 2 * (C.esp?.pedra || 0), pm = EM.metal + 2 * (C.esp?.metal || 0); ph[i] = [['pedra', r2(h('pedra') * pp / (pp + pm))], ['metal', r2(h('metal') * pm / (pp + pm))]]; }
+    else if (p.t === 'fazenda') ph[i] = [['grao', r2(R.fz.find((f) => f[0] === i)?.[1] || 0)]]; // o grão da colheita: o dobro por fazendeiro, até onde a semente dá (rendaHora)
+    else if (T.prod) ph[i] = Object.keys(T.prod).map((r) => [r === 'madeira' ? 'madeira' : r, h(r)]); // o lenhador: madeira (a lenha do povo sai dela)
+    else if (T.alegria) ph[i] = [['diversao', n ? T.alegria + (T.alegriaMais || 0) * Math.max(0, Math.min(T.vagas, n) - 1) : 0]];
+    else if (p.t === 'armazem') ph[i] = [['obras', Math.round(100 * (EM.obraSem + (1 - EM.obraSem) * Math.min(1, n / EM.obraCheio) + EM.obraMais * Math.max(0, n - EM.obraCheio)))]];
+    else ph[i] = [['aberto', n ? 1 : 0]];
+  }
+  return ph;
+}
+// quem mora em cada casa (André 2026-12-19: "nas casas eu queria saber quantos moradores tinha em cada casa... a satisfação
+// deles... onde eles trabalham"). O servidor não guarda morador por casa: a conta é fixa e sempre igual. Os moradores enchem
+// as casas na ordem de C.pr (a Casa do Governador fica com o resto); os trabalhadores (CIDADE.trabalha) se espalham por igual
+// entre os moradores e pegam os empregos na ordem de C.pr. Devolve { sat, sp, c: { i: [moram, cabem, { t: n }, sem, casa] } }:
+// t = tipo do prédio onde trabalham, sem = sem emprego, casa = os que não trabalham (crianças e velhos)
+export function casasPredios(C, Em = empregosCidade(C)) {
+  const mor = C.mor | 0, pr = C.pr || [], jobs = [], c = {};
+  for (const [i, p] of pr.entries()) for (let k = 0; k < (Em.n[i] | 0); k++) jobs.push(p.t);
+  const trab = Math.min(mor, Em.trab | 0); let g = 0, sobra = mor;
+  for (const [i, p] of pr.entries()) {
+    const T = CIDADE.predios[p.t]; if (!T?.abriga) continue;
+    const abriga = (p.obra > 0 && !p.mv) || ruina(p) ? 0 : T.abriga, moram = Math.min(abriga, sobra), em = {}; let sem = 0, casa = 0;
+    for (let k = 0; k < moram; k++, g++) {
+      if (Math.floor(((g + 1) * trab) / mor) > Math.floor((g * trab) / mor)) { const w = Math.floor((g * trab) / mor); if (w < jobs.length) em[jobs[w]] = (em[jobs[w]] || 0) + 1; else sem++; }
+      else casa++;
+    }
+    sobra -= moram; c[i] = [moram, T.abriga, em, sem, casa];
+  }
+  return { sat: Math.round(C.ale || 0), ...(C.sp ? { sp: C.sp.map((v) => Math.round(v)) } : {}), c };
+}
 // quanto a cidade C produz por hora agora (empregos, CIDADE.empregos): { comida, lenha, madeira, pedra, metal, tecido, Em }.
 // A mesma conta do passo de hora (horaCidade) e do painel (André 2026-12-19: "pedra, 50 por hora... e o consumo por hora")
 export function rendaHora(C, zona) {
   const A = CIDADE.alegria, EM = CIDADE.empregos, mor = C.mor | 0, precisaComida = mor * CIDADE.comida, precisaLenha = mor * CIDADE.lenha;
-  let fator = 1 + (CIDADE.zonas[zona] || 0);
-  if (C.ale < A.ruim) fator *= 1 + A.prodRuim; else if (C.ale > A.boa) fator *= 1 + A.prodBoa;
-  const porTrab = (r) => (CIDADE.trabalho * fator * (1 + CIDADE.especializacao.porPonto * (C.esp?.[r] || 0))) / 24; // por hora
+  const porTrab = (r) => porTrabHora(C, zona, r);
   const Em = empregosCidade(C, { comida: porTrab('comida') * 24, madeira: porTrab('madeira') * 24 }), tem = (t) => Em.tipo[t] || 0;
   const R = { comida: tem('pescador') * porTrab('comida'), lenha: 0, madeira: 0, pedra: 0, metal: 0, tecido: tem('celeiro') * porTrab('tecido'), grao: 0, fz: [], Em };
   // a fazenda (CIDADE.fazenda): grão, até onde a semente que os fazendeiros pegaram no Baú do Clã dá
@@ -1192,11 +1233,12 @@ export const Cidade = {
   // a cidade no evento 'bases' (o app desenha e confere a sombra verde/vermelha da construção livre com isto)
   cidadeDesenho(B) {
     const C = this.cidadeDe(B); if (!C) return null;
+    const zona = zonaCidade(B.x, B.z), Em = rendaHora(C, zona).Em; // a mesma gente da conta da hora (bonequinhos, produção, casas)
     // as fazendas (CIDADE.fazenda): [i, cultivo, parada sem semente (1/0), sementes do cultivo (no Baú do Clã + as que os
     // fazendeiros já pegaram)]: o app planta o cultivo nos canteiros e a janela das vagas mostra
     const bau = this.bauDaCidade(B), fz = [];
     for (const [i, p] of (C.pr || []).entries()) if (p.t === 'fazenda') { const k = cultivoDe(p); fz.push([i, k, p.ss ? 1 : 0, Math.floor(p.sb || 0) + (Array.isArray(bau?.itens) ? contar(bau.itens, 'semente_' + k) : 0)]); }
-    return { ...(fz.length ? { fz } : {}), ...gentePredios(C), era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: ((fim) => C.pr.map((p, i) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p)), ...(p.obra > 0 ? [faltaObra(p) ? { ...p.f } : 0, fim.get(i) || 0, p.mv ? Math.max(1, Math.ceil(CIDADE.predios[p.t].obraH * CIDADE.mover.horas)) : CIDADE.predios[p.t].obraH] : [])]))(fimObras(C)), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.pin ? { pin: C.pin.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}), pc: Object.fromEntries(CIDADE.recursos.map((r) => [r, precoCargaCidade(C, r)])), es: Object.fromEntries(CIDADE.recursos.map((r) => [r, Math.floor(estoqueCidade(C, r))])) };
+    return { ...(fz.length ? { fz } : {}), ...gentePredios(C, Em), ph: producaoPredios(C, zona), ca: casasPredios(C, Em), era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: ((fim) => C.pr.map((p, i) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p)), ...(p.obra > 0 ? [faltaObra(p) ? { ...p.f } : 0, fim.get(i) || 0, p.mv ? Math.max(1, Math.ceil(CIDADE.predios[p.t].obraH * CIDADE.mover.horas)) : CIDADE.predios[p.t].obraH] : [])]))(fimObras(C)), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.pin ? { pin: C.pin.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}), pc: Object.fromEntries(CIDADE.recursos.map((r) => [r, precoCargaCidade(C, r)])), es: Object.fromEntries(CIDADE.recursos.map((r) => [r, Math.floor(estoqueCidade(C, r))])) };
   },
   // o que o app recebe da cidade (na baseInfoDe)
   cidadeInfo(B) {

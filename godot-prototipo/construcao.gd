@@ -3922,6 +3922,16 @@ func _trabalho_perto(hp: Vector3) -> int:
 		var o: Array = prs[int(e[0])]
 		if _ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(TRAB_PERTO).has_point(Vector2(hp.x, hp.z)):
 			return int(e[0])
+	var ca = Ci.get("ca", {})
+	var cs = ca.get("c", {}) if ca is Dictionary else {}
+	if cs is Dictionary:
+		for k in cs:
+			var j := int(k)
+			if j >= prs.size():
+				continue
+			var o: Array = prs[j]
+			if _ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(TRAB_PERTO).has_point(Vector2(hp.x, hp.z)):
+				return j
 	return -1
 
 func tocar_trabalho() -> void:
@@ -3948,13 +3958,86 @@ func abrir_trabalho(i: int, abertas := -1) -> void:
 	for e in Ci.get("em", []):
 		if e is Array and int(e[0]) == i:
 			em = e
-	if em.is_empty() or i >= prs.size():
+	if i >= prs.size():
+		return
+	if em.is_empty():
+		_abrir_casa(Ci, i)
 		return
 	var t := str(prs[i][0])
 	var T: Dictionary = D.cidade.predios.get(t, {})
 	var vg := int(em[2])
 	var ab := abertas if abertas >= 0 else (int(em[3]) if em.size() > 3 else vg)
 	var gente := mini(int(em[1]), ab)
+	var vb := _janela_trab(i, str(T.get("nome", t)))
+	var linha := GridContainer.new() # até 4 por fileira (8 vagas = 2 fileiras)
+	linha.columns = clampi(vg, 1, 4)
+	linha.add_theme_constant_override("h_separation", 10)
+	linha.add_theme_constant_override("v_separation", 10)
+	linha.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(linha)
+	for k in vg:
+		var sl: Button
+		var n_novo := k if k == ab - 1 else k + 1 # tocar na última aberta fecha ela; nas outras, abre até ali
+		if k < gente:
+			sl = m.transporte._slot(Vector2(84, 84), m.hud.icone("topo_conta"), Idioma.frase("trabalhando"), Color("#7fd66b"), func(): _mudar_vagas(i, n_novo))
+		elif k < ab:
+			sl = m.transporte._slot(Vector2(84, 84), null, Idioma.frase("aberta"), Color("#c9a66b"), func(): _mudar_vagas(i, n_novo))
+		else:
+			sl = m.transporte._slot(Vector2(84, 84), m.hud.icone("cadeado"), Idioma.frase("fechada"), Color(0.32, 0.28, 0.22), func(): _mudar_vagas(i, n_novo))
+			sl.modulate = Color(1, 1, 1, 0.6)
+		linha.add_child(sl)
+	var pct := int(round(100.0 * float(gente) / float(maxi(1, vg))))
+	var cor_p := Color("#7fd66b") if pct >= 100 else (Color("#ffd36b") if pct > 0 else Color("#ff7a6b"))
+	vb.add_child(m.transporte._rotulo(Idioma.t("%d de %d trabalhando · produção %d%%") % [gente, vg, pct], 16, cor_p))
+	var pr_h := _producao_trabalho(Ci, i, gente, int(em[1]))
+	if pr_h != null:
+		vb.add_child(pr_h)
+	if t == "fazenda":
+		_cultivo_na_janela(vb, Ci, i)
+	elif gente < ab:
+		vb.add_child(m.transporte._rotulo(Idioma.frase("Vaga aberta sem ninguém: falta gente sem emprego na cidade"), 12, Color("#a89a80")))
+	vb.add_child(m.transporte._rotulo(Idioma.frase("Toque numa vaga para abrir ou fechar. Quem sai vai para outro prédio."), 12, Color("#a89a80")))
+
+# o que o prédio i faz agora (shared/cidade.js producaoPredios, desenho ph): ícone + quanto por hora; na Taverna os pontos de
+# diversão, no Armazém a velocidade das obras. Mudou as vagas agora: a conta é refeita aqui até o servidor mandar a nova
+# (André 2026-12-19: "eu queria que dissesse a produção por hora que aquilo ali está causando")
+func _producao_trabalho(Ci: Dictionary, i: int, gente: int, gente_srv: int) -> Control:
+	var ph = Ci.get("ph", {})
+	if not (ph is Dictionary) or not ph.has(str(i)):
+		return null
+	var linha := HBoxContainer.new()
+	linha.alignment = BoxContainer.ALIGNMENT_CENTER
+	linha.add_theme_constant_override("separation", 8)
+	var escala := float(gente) / float(gente_srv) if gente_srv > 0 else 0.0
+	for o in ph[str(i)]:
+		var k := str(o[0])
+		var v := float(o[1])
+		var txt := ""
+		var ic := ""
+		if k == "diversao":
+			txt = Idioma.t("+%d de diversão") % int(v) if gente == gente_srv else Idioma.frase("diversão: muda com a gente")
+			ic = "cid_praca"
+		elif k == "obras":
+			txt = Idioma.t("obras a %d%% da velocidade") % int(v) if gente == gente_srv else Idioma.frase("obras: muda com a gente")
+			ic = "cs_bigorna"
+		elif k == "aberto":
+			txt = Idioma.frase("aberto") if gente > 0 else Idioma.frase("fechado: sem ninguém")
+		else:
+			var por_h := v * escala if gente_srv > 0 else 0.0
+			txt = Idioma.t("%s por hora") % String.num(por_h, 1).replace(".", ",")
+			ic = str(m.menu.CID_ARM_ICONE.get(k, ""))
+		if ic != "":
+			var tr := TextureRect.new()
+			tr.texture = m.menu.icone_tex(ic)
+			tr.custom_minimum_size = Vector2(34, 34)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			linha.add_child(tr)
+		linha.add_child(m.transporte._rotulo(txt, 18, Color("#f2d79b")))
+	return linha
+
+# a moldura das janelinhas de prédio (vagas ou casa): fundo que fecha ao tocar, título e ✕; devolve a coluna de dentro
+func _janela_trab(i: int, titulo: String) -> VBoxContainer:
 	if _trab_jan and is_instance_valid(_trab_jan):
 		_trab_jan.queue_free()
 	_trab_i = i
@@ -3986,7 +4069,7 @@ func abrir_trabalho(i: int, abertas := -1) -> void:
 	pc.add_child(vb)
 	var topo := HBoxContainer.new()
 	vb.add_child(topo)
-	var tit: Label = m.transporte._rotulo(str(T.get("nome", t)), 20, Color("#ffe7a8"))
+	var tit: Label = m.transporte._rotulo(titulo, 20, Color("#ffe7a8"))
 	tit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	topo.add_child(tit)
 	var x := Button.new()
@@ -3996,31 +4079,83 @@ func abrir_trabalho(i: int, abertas := -1) -> void:
 	x.add_theme_font_size_override("font_size", 20)
 	x.pressed.connect(fechar_trabalho)
 	topo.add_child(x)
-	var linha := GridContainer.new() # até 4 por fileira (8 vagas = 2 fileiras)
-	linha.columns = clampi(vg, 1, 4)
+	return vb
+
+# a janelinha da casa (shared/cidade.js casasPredios, desenho ca): uma carinha por lugar (cheia = mora alguém), a Satisfação
+# do povo e onde os moradores trabalham, com o ícone do prédio (André 2026-12-19: "nas casas eu queria saber quantos
+# moradores tinha em cada casa... a satisfação deles... onde eles trabalham... tipo um menuzinho por construção")
+func _abrir_casa(Ci: Dictionary, i: int) -> void:
+	var ca = Ci.get("ca", {})
+	var cs = ca.get("c", {}) if ca is Dictionary else {}
+	if not (cs is Dictionary) or not cs.has(str(i)):
+		return
+	var c: Array = cs[str(i)]
+	var t := str(Ci.get("pr", [])[i][0])
+	var vb := _janela_trab(i, str(D.cidade.predios.get(t, {}).get("nome", t)))
+	var moram := int(c[0])
+	var cabem := int(c[1])
+	var linha := GridContainer.new()
+	linha.columns = clampi(cabem, 1, 4)
 	linha.add_theme_constant_override("h_separation", 10)
 	linha.add_theme_constant_override("v_separation", 10)
 	linha.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	vb.add_child(linha)
-	for k in vg:
+	for k in cabem:
 		var sl: Button
-		var n_novo := k if k == ab - 1 else k + 1 # tocar na última aberta fecha ela; nas outras, abre até ali
-		if k < gente:
-			sl = m.transporte._slot(Vector2(84, 84), m.hud.icone("topo_conta"), Idioma.frase("trabalhando"), Color("#7fd66b"), func(): _mudar_vagas(i, n_novo))
-		elif k < ab:
-			sl = m.transporte._slot(Vector2(84, 84), null, Idioma.frase("aberta"), Color("#c9a66b"), func(): _mudar_vagas(i, n_novo))
+		if k < moram:
+			sl = m.transporte._slot(Vector2(72, 72), m.hud.icone("topo_conta"), Idioma.frase("morador"), Color("#7fd66b"), func(): pass)
 		else:
-			sl = m.transporte._slot(Vector2(84, 84), m.hud.icone("cadeado"), Idioma.frase("fechada"), Color(0.32, 0.28, 0.22), func(): _mudar_vagas(i, n_novo))
+			sl = m.transporte._slot(Vector2(72, 72), null, Idioma.frase("vazio"), Color("#c9a66b"), func(): pass)
 			sl.modulate = Color(1, 1, 1, 0.6)
 		linha.add_child(sl)
-	var pct := int(round(100.0 * float(gente) / float(maxi(1, vg))))
-	var cor_p := Color("#7fd66b") if pct >= 100 else (Color("#ffd36b") if pct > 0 else Color("#ff7a6b"))
-	vb.add_child(m.transporte._rotulo(Idioma.t("%d de %d trabalhando · produção %d%%") % [gente, vg, pct], 16, cor_p))
-	if t == "fazenda":
-		_cultivo_na_janela(vb, Ci, i)
-	elif gente < ab:
-		vb.add_child(m.transporte._rotulo(Idioma.frase("Vaga aberta sem ninguém: falta gente sem emprego na cidade"), 12, Color("#a89a80")))
-	vb.add_child(m.transporte._rotulo(Idioma.frase("Toque numa vaga para abrir ou fechar. Quem sai vai para outro prédio."), 12, Color("#a89a80")))
+	vb.add_child(m.transporte._rotulo(Idioma.t("%d de %d moradores") % [moram, cabem], 16, Color("#f2d79b")))
+	# a Satisfação do povo: o rostinho muda de cor (a mesma do painel da cidade)
+	var sat := int(ca.get("sat", 0))
+	var cor_s := Color("#7fd66b") if sat >= 60 else (Color("#ffd36b") if sat >= 35 else Color("#ff7a6b"))
+	var ls := HBoxContainer.new()
+	ls.alignment = BoxContainer.ALIGNMENT_CENTER
+	ls.add_theme_constant_override("separation", 8)
+	ls.add_child(_icone_casa("cid_praca"))
+	ls.add_child(m.transporte._rotulo(Idioma.t("Satisfação %d%%") % sat, 18, cor_s))
+	vb.add_child(ls)
+	# onde trabalham: o ícone do prédio e quantos; sem emprego e os que ficam em casa no fim
+	if moram > 0:
+		var lt := HBoxContainer.new()
+		lt.alignment = BoxContainer.ALIGNMENT_CENTER
+		lt.add_theme_constant_override("separation", 14)
+		var em = c[2] if c.size() > 2 and c[2] is Dictionary else {}
+		for tp in em:
+			lt.add_child(_conta_casa("cid_" + str(tp), int(em[tp]), str(D.cidade.predios.get(str(tp), {}).get("nome", tp))))
+		if c.size() > 3 and int(c[3]) > 0:
+			lt.add_child(_conta_casa("cadeado", int(c[3]), Idioma.frase("sem emprego")))
+		if c.size() > 4 and int(c[4]) > 0:
+			lt.add_child(_conta_casa("cid_casa", int(c[4]), Idioma.frase("em casa")))
+		vb.add_child(m.transporte._rotulo(Idioma.frase("Onde trabalham"), 13, Color("#a89a80")))
+		vb.add_child(lt)
+
+func _icone_casa(ic: String) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.texture = m.hud.icone(ic) if ic == "cadeado" else m.menu.icone_tex(ic)
+	tr.custom_minimum_size = Vector2(40, 40)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return tr
+
+# um ícone com o número e o nome do prédio embaixo
+func _conta_casa(ic: String, n: int, nome: String) -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	v.tooltip_text = nome
+	var tr := _icone_casa(ic)
+	tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(tr)
+	var l: Label = m.transporte._rotulo("×%d" % n, 16, Color("#f2d79b"))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	var ln: Label = m.transporte._rotulo(nome, 11, Color("#a89a80"))
+	ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(ln)
+	return v
 
 # a Fazenda (André 2026-12-19, shared/cidade.js cultivoFazenda): o cultivo de agora e os outros para escolher (o ícone da planta),
 # e as sementes dele: compradas na Vendinha e deixadas no Baú do Clã, no Armazém (sem semente a fazenda para)
