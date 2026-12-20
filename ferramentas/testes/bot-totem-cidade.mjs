@@ -45,10 +45,13 @@ const rodar = ({ s, b, dia, ir }) => {
   b.ia.viagem = null; ir();
   let pulo = null, plano = null;
   for (let i = 0; i < 20 * 240 && !pulo; i++) {
-    dia(); ir(); const x0 = b.x, z0 = b.z; s.passo(0.05);
+    dia(); ir(); const x0 = b.x, z0 = b.z;
+    // o plano que levou ao pulo é o de antes do passo: com a máquina ocupada (CI, 4 testes juntos) o bot já planeja a
+    // volta no mesmo passo em que chega, e o plano lido depois era o da volta (falhava também na main)
+    const antes = b.ia.viagem?.totem || plano; s.passo(0.05);
     if (b.morto) { b.morto = false; b.vida = b.vidaMax; }
     if (b.ia.viagem?.totem) plano = b.ia.viagem.totem;
-    if (Math.hypot(b.x - x0, b.z - z0) > 20) pulo = { de: { x: x0, z: z0 }, para: { x: b.x, z: b.z } };
+    if (Math.hypot(b.x - x0, b.z - z0) > 20) { pulo = { de: { x: x0, z: z0 }, para: { x: b.x, z: b.z } }; plano = antes; }
   }
   return { pulo, plano };
 };
