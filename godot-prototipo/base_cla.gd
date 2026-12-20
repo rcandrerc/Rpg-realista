@@ -1028,7 +1028,12 @@ func _terra_fazenda(raiz: Node3D, C, q: Dictionary, sem: Array) -> void:
 	var U := PackedVector2Array()
 	var I := PackedInt32Array()
 	const R := 0.25 # quanto a terra solta passa da borda do canteiro
-	for cr in F.get("canteiros", []):
+	# André 2026-12-20 ("quero que realmente não tenha essa divisória, eu quero que seja um lote só"): um lote só de terra,
+	# do tamanho dos 6 canteiros juntos (as plantas continuam nos lugares de CIDADE.fazenda.canteiros); o degradê só na borda
+	var lote := [INF, INF, -INF, -INF]
+	for c6 in F.get("canteiros", []):
+		lote = [minf(lote[0], float(c6[0])), minf(lote[1], float(c6[1])), maxf(lote[2], float(c6[2])), maxf(lote[3], float(c6[3]))]
+	for cr in ([lote] if lote[0] < lote[2] else []):
 		var x0 := float(cr[0]) - R
 		var x1 := float(cr[2]) + R
 		var z0 := float(cr[1]) - R
@@ -1083,7 +1088,7 @@ func _terra_fazenda(raiz: Node3D, C, q: Dictionary, sem: Array) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "TerraFazenda"
 	mi.mesh = st.commit()
-	mi.material_override = C._mat_terra(false)
+	mi.material_override = C._mat_terra(true) # sempre molhada: a terra preta da horta regada (André 2026-12-20: "deixa sempre ele molhadinho")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 100.0 # como a terra da horta (construcao.gd TERRA_LONGE)
 	mi.visibility_range_end_margin = 8.0
