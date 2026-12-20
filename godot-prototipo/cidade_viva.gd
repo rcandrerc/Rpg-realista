@@ -522,6 +522,8 @@ var _saudou := false
 var _olha_casa := 0.0
 func _morador_da_casa() -> void:
 	var achou: Dictionary = {}
+	var achou_i := 0 # a ordem da casa na cidade: cada casa um morador de roupa diferente
+	var n_casa := 0
 	var md := CASA_PERTO
 	var h: Vector3 = m.heroi.position
 	var dentro_d: Dictionary = m.P.dados.get("cidade", {}).get("dentro", {}) if m.P != null else {}
@@ -537,10 +539,12 @@ func _morador_da_casa() -> void:
 					e_taverna = true
 			if e_taverna:
 				continue
+			n_casa += 1
 			var d := Vector2(float(p.x) - h.x, float(p.z) - h.z).length()
 			if d < md:
 				md = d
 				achou = p
+				achou_i = n_casa - 1
 	if achou.is_empty():
 		_casa_k = ""
 		if not morador.is_empty() and is_instance_valid(morador.no) and morador.no.visible:
@@ -556,7 +560,9 @@ func _morador_da_casa() -> void:
 		var me: Array = D.get("meio", [1.8, 1.8])
 		var cx: Array = D.get("caixa", [0.0, 0.0]) # a casa fora do meio do modelo (as oficinas e o celeiro)
 		_casa = {"t": t, "w": float(me[0]), "d": float(me[1]), "c": Vector3(float(cx[0]), 0.0, float(cx[1])), "y": float(achou.y) + float(D.get("piso", 0.2))}
-		var qual := absi(k.hash()) % ROUPAS.size()
+		# André 2026-12-20 ("pelo menos a aparência do personagem ser diferente"): pela ordem da casa na cidade, não pelo
+		# sorteio do lugar (dava a mesma roupa em casas diferentes); seis roupas, a sétima casa volta à primeira
+		var qual := achou_i % ROUPAS.size()
 		if morador.is_empty() or not is_instance_valid(morador.no) or int(morador.qual) != qual:
 			if not morador.is_empty() and is_instance_valid(morador.no):
 				_guardar({"no": morador.no})
