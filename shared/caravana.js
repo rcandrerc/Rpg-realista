@@ -529,11 +529,11 @@ export const Caravana = {
       }
       if (dist(A, j) > PACK_REGRAS.falar - 0.5) { const f = frenteDoMercador(A, j); this.irDireto(j, f.x, f.z, false); return true; }
       this.pararAmiga(j); j.ry = Math.atan2(A.x - j.x, A.z - j.z);
-      if (!K.faz) { K.faz = this.tempo + (A.cidade ? CIDADE.comercio.caravana.fazerS : tempoCriar({ custo: custoPack(A.merch, j.prog.prof?.mer) })); j.acao = { nome: 'Craft', ts: 1 }; return true; }
+      if (!K.faz) { K.faz = this.tempo + tempoCriar({ custo: custoPack(A.merch, j.prog.prof?.mer) }); j.acao = { nome: 'Craft', ts: 1 }; return true; }
       if (this.tempo < K.faz) return true;
       K.faz = 0; j.acao = null;
       if (K.missao) this.bancarPackMissaoNpc(E, j, A);
-      const motivo = A.cidade ? this.fazerCargaCaravana(j, A, K.k) : this.fazerPackUm(j, A.id); // na cidade: a Carga do armazém
+      const motivo = this.fazerPackUm(j, A.id);
       if (motivo) K.travou = (K.travou || 0) + 1; else K.feitos++;
       return true;
     }
