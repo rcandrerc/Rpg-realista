@@ -4193,9 +4193,9 @@ func _cultivo_na_janela(vb: VBoxContainer, Ci: Dictionary, i: int) -> void:
 			parada = int(f[2]) == 1
 			n = int(f[3])
 	var nome := Idioma.frase(str(D.plantas.get(cul, {}).get("nome", cul)))
-	vb.add_child(m.transporte._rotulo(Idioma.t("Plantando %s · %d sementes no Baú do Clã") % [nome, n], 16, Color("#ffd36b") if parada else Color("#ffe7a8")))
+	vb.add_child(m.transporte._rotulo(Idioma.t("Plantando %s · %d sementes no Armazém") % [nome, n], 16, Color("#ffd36b") if parada else Color("#ffe7a8")))
 	if parada:
-		vb.add_child(m.transporte._rotulo(Idioma.frase("Parada: compre sementes na Vendinha e deixe no Baú do Clã, no Armazém"), 12, Color("#ff7a6b")))
+		vb.add_child(m.transporte._rotulo(Idioma.frase("Parada: compre sementes na Vendinha e deixe no Armazém"), 12, Color("#ff7a6b")))
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 8)
 	linha.alignment = BoxContainer.ALIGNMENT_CENTER

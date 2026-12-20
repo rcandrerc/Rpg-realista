@@ -8,7 +8,7 @@ import { Simulacao, MAPA_CLAREIRA, CIDADE, PLANTAS } from '../../shared/index.js
 import { montarBase, acharLugarBase } from '../../shared/base.js';
 import { naPeca } from '../../shared/vilas.js';
 import { horaCidade, rendaHora, empregosCidade, alertaCidade, graoPorSemente, lerCidade } from '../../shared/cidade.js';
-import { contar, guardar, progressoValido } from '../../shared/progresso.js';
+import { contar, guardar, tirar, progressoValido } from '../../shared/progresso.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -68,6 +68,14 @@ ok(lida.pr[1].sb === fz.sb && lida.pr[1].t === 'fazenda', 'a semente pega fica g
 // o desenho manda o cultivo e as sementes para o app
 const D = s.cidadeDesenho(B);
 ok(Array.isArray(D.fz) && D.fz[0][0] === 1 && D.fz[0][1] === 'milho', `desenho: fz ${JSON.stringify(D.fz)}`);
+// semente de outro cultivo no Armazém (André 2026-12-20: "deixei lá uma porrada de semente... não está reconhecendo"): a
+// fazenda que o jogador nunca escolheu passa a plantar o que tem semente; a escolhida não troca sozinha
+delete fz.es; delete fz.cul; delete fz.sb; tirar(bau.itens, 'semente_milho', contar(bau.itens, 'semente_milho')); tirar(bau.itens, 'semente_batata', contar(bau.itens, 'semente_batata'));
+guardar(bau.itens, { k: 'semente_tomate', n: 12 });
+s.sementesFazendas(B);
+ok(fz.cul === 'tomate' && !fz.ss && fz.sb > 0, `só tomate no Armazém: a fazenda planta tomate (${fz.cul}, ${fz.sb})`);
+fz.es = 1; fz.cul = 'cenoura'; delete fz.sb; s.sementesFazendas(B);
+ok(fz.cul === 'cenoura' && fz.ss === 1, 'cultivo escolhido pelo jogador: não troca sozinho');
 // o modelo no chão da cidade e o sólido (só a casinha e a cerca: os canteiros se pisa)
 const M = montarBase(B), pf = M.pecas.find((p) => p.m === 'cid_fazenda');
 ok(!!pf, 'peça cid_fazenda no chão da cidade');
