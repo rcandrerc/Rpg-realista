@@ -31,7 +31,7 @@ var mats_aurora := {} # nome do material (Vidro_Aurora, Cristal_Aurora, Agua_Aur
 var aceso := -1 # -1 ainda não olhou, 0 apagada, 1 acesa
 var vilas: Array = []
 # chão de terra das mini vilas (praça, trilhas): o mato alto (mato.gd) não nasce ali. [Vector2 centro, raio²]
-var _sm_grade := {} # Vector2i (quadrado de 8 m) -> [[Vector2 centro, raio²], ...]
+var _sm_grade := {} # Vector2i (quadrado de 8 m) -> [[Vector2 centro, raio²] ou Rect2 (chão de prédio da cidade), ...]
 var _sm_feitas := {} # id da vila já registrada (montar de novo não repete)
 var _sm_liga := false
 var _sem_mato_caixa := Rect2()
@@ -370,6 +370,10 @@ func _montar_obra(V: Dictionary) -> void:
 		var rm: float = SEM_MATO_MOVEL.get(str(e.m), 0.0)
 		if rm > 0.0:
 			_sem_mato(Vector2(float(e.x), float(e.z)), rm)
+		# André 2026-12-20 ("tá nascendo mato em cima dos tanques"): nenhum mato debaixo de prédio da cidade do clã. O chão
+		# inteiro do modelo (a caixa da malha, girada como a peça: varal, tanques do Pescador, monte de lenha...) fica limpo
+		if str(e.m).begins_with("cid_"):
+			_sem_mato_predio(e)
 	if V.get("cidade") is Dictionary:
 		await _calcada(no, V.cidade, V)
 	elif not V.get("casas", []).is_empty():
@@ -1053,12 +1057,48 @@ func _sem_mato(c: Vector2, r: float) -> void:
 	var cx := Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)
 	_sem_mato_caixa = cx if not _sem_mato_caixa.has_area() else _sem_mato_caixa.merge(cx)
 
-# (x, z) no chão de terra de uma vila (praça de terra, trilha até a porta): mato.gd não põe capim ali
+# a caixa do modelo do prédio (todas as malhas dele), girada e posta como a peça, vira um retângulo sem mato (com folga)
+const SEM_MATO_PREDIO_FOLGA := 0.25
+func _sem_mato_predio(e: Dictionary) -> void:
+	if not _sm_liga:
+		return
+	var l: Array = malhas.get(str(e.m), [])
+	if l.is_empty():
+		return
+	var cx := INF
+	var cz := INF
+	var dx := -INF
+	var dz := -INF
+	var esc := float(e.get("esc", 1.0))
+	var t := Transform3D(Basis(Vector3.UP, float(e.get("ry", 0.0))).scaled(Vector3(esc, esc, esc)), Vector3(float(e.x), 0.0, float(e.z)))
+	for par in l:
+		var b: AABB = par[1] * (par[0] as Mesh).get_aabb()
+		for i in 8:
+			var q: Vector3 = t * b.get_endpoint(i)
+			cx = minf(cx, q.x)
+			cz = minf(cz, q.z)
+			dx = maxf(dx, q.x)
+			dz = maxf(dz, q.z)
+	var r := Rect2(cx, cz, dx - cx, dz - cz).grow(SEM_MATO_PREDIO_FOLGA)
+	for j in range(floori(r.position.y / SM_CEL), floori(r.end.y / SM_CEL) + 1):
+		for i in range(floori(r.position.x / SM_CEL), floori(r.end.x / SM_CEL) + 1):
+			var k := Vector2i(i, j)
+			if not _sm_grade.has(k):
+				_sm_grade[k] = []
+			_sm_grade[k].append(r)
+	_sem_mato_caixa = r if not _sem_mato_caixa.has_area() else _sem_mato_caixa.merge(r)
+
+# (x, z) no chão de terra de uma vila (praça de terra, trilha até a porta) ou debaixo de um prédio da cidade: mato.gd
+# não põe capim ali
 func sem_mato(x: float, z: float) -> bool:
 	var l = _sm_grade.get(Vector2i(floori(x / SM_CEL), floori(z / SM_CEL)))
 	if l == null:
 		return false
 	for a in l:
+		if a is Rect2:
+			if (a as Rect2).has_point(Vector2(x, z)):
+				return true
+			continue
 		var c: Vector2 = a[0]
 		var dx := x - c.x
 		var dz := z - c.y
