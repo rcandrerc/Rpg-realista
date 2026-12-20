@@ -605,6 +605,9 @@ export class Simulacao {
     // zera tudo (nível, itens, ouro, skills) e começa do Nv 1, com a história dada como feita (sem névoa, só grind) e
     // todos os totens (ele não sabe barco nem navio). André: 'não tem mais trava da névoa... é só grind'
     if (combateTeste) { if (j.prog.ctz !== COMBATE_TESTE.zerar) { j.prog = progressoValido(null); j.prog.ctz = COMBATE_TESTE.zerar; j.prog.hist = { ...histNova(), p: HISTORIA.length }; j.prog.totens = TOTENS.lista.map((t) => t.id); j.progSujo = true; } j.prog.ct = 1; const U = COMBATE_TESTE.upgrade; if (U?.v && (!U.so || U.so === combateTeste) && j.prog.ctu !== U.v) { for (const [l, it] of Object.entries(U.equip || {})) { const v = itemValido(it); if (v && LUGARES.includes(l) && ITENS[v.k].lugar === l) j.prog.equip[l] = v; } j.prog.ctu = U.v; j.progSujo = true; } } else delete j.prog.ct; // upgrade manual (COMBATE_TESTE.upgrade; so = só o guerreiro ou só o mago, 2026-12-01)
+    // o Estábulo (André 2026-12-19: "vamos comprar cavalo e não mais ganhar do nada quando pega level"): quem já montava antes
+    // dele (a montaria já liberada) fica com o cavalo; conta nova ou abaixo do nível compra no Estábulo de uma cidade
+    if (j.prog.cavMig !== 1) { j.prog.cavMig = 1; if (liberado(j.prog, 'lobo')) j.prog.cavalo = 1; j.progSujo = true; }
     if (j.prog.modo === 'Magia') j.modo = 'Magia'; // entra com a arma da última vez (André 2026-11-24)
     if (testador && CONTA_TESTE.paginas) liberarPaginas(j.prog, MOCHILA_PAGINAS); // conta de teste do André: as 4 páginas da mochila liberadas
     else if (testador && j.prog.devPag !== CONTA_TESTE.devolver) { devolverPaginas(j.prog); j.prog.devPag = CONTA_TESTE.devolver; } // André 2026-11-11: compra como todo mundo
@@ -1046,6 +1049,7 @@ export class Simulacao {
     if (j.pesca) this.pararPesca(j, 'Você recolheu a linha');
     if (!j.montado && this.motivoCarga(j)) return this.evento({ t: 'aviso', para: id, texto: j.prog.pack ? 'Com pack nas costas não dá pra montar. Use o carrinho!' : 'Desça primeiro' });
     if (!j.montado && !liberado(j.prog, 'lobo')) return this.evento({ t: 'aviso', para: id, texto: motivoLibera(j.prog, 'lobo') }); // progressão (André 2026-11-10)
+    if (!j.montado && !this.temCavalo(j)) return this.evento({ t: 'aviso', para: id, texto: `Você ainda não tem cavalo: compre um no Estábulo de uma cidade (${CIDADE.estabulo.preco} de ouro)` }); // CIDADE.estabulo (André 2026-12-19)
     // em combate com a outra raça (André 2026-11-21: "quase morrendo, monta na montaria e dispara"): GUERRA.montaria s sem montar
     { const falta = (j.pvpT ?? -1e9) + GUERRA.montaria - this.tempo; if (!j.montado && falta > 0 && !j.pvp) return this.evento({ t: 'aviso', para: id, texto: `Em combate: espere ${Math.ceil(falta)} s pra montar` }); }
     j.montado = j.montado ? null : 'lobo';

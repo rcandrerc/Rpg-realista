@@ -13,6 +13,7 @@ const iLobo = HISTORIA.findIndex((M) => M.libera.includes('lobo'));
 ok(iLobo >= 0, `uma missão libera o lobo (${HISTORIA[iLobo]?.nome})`);
 const s = new Simulacao(MAPA_CLAREIRA);
 const j = s.adicionarJogador('A', 'Ana');
+j.prog.cavalo = 1; // tem cavalo (desde o Estábulo, 2026-12-19, conta nova compra o dela; aqui o teste é a missão)
 const tentar = () => { j.montado = null; j.trava = 0; s.montar('A'); return !!j.montado; };
 ok(!liberado(j.prog, 'lobo') && !tentar(), 'personagem novo: não monta');
 for (let p = 0; p < iLobo; p++) { j.prog.hist = { v: 2, p, ac: true, e: 0, n: 0, m: 0 }; ok(!tentar(), `na missão ${HISTORIA[p].id}: não monta`); }

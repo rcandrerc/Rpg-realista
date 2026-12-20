@@ -14,6 +14,7 @@ const LONGE := 330.0 # tira a vila
 const VE_CASA := 170.0
 const VE_ENFEITE := 60.0
 const ARQUIVO := "res://vilas3d/vilas.glb"
+const Triplanar = preload("res://triplanar.gd") # material triplanar que compila na PowerVR (como o construcao.gd)
 const ARQUIVO_CIDADE := "res://vilas3d/predios_cidade.glb" # os prédios da cidade do clã (fontes cidade_cla; nós cid_*)
 # Aurora viva (André 2026-11-12, esboço aprovado): a cidade de pedra branca. As torres e os prédios grandes aparecem de
 # mais longe; o vidro das janelas e lanternas, os cristais e a água da fonte acendem depois da Vesper (mundo.json
@@ -277,6 +278,7 @@ func _montar_obra(V: Dictionary) -> void:
 			cm = _cor_rio(cm) # André 2026-11-29: Pousada, Templo, Paço, torres e fonte na cor do Rio Claro (só na cidade)
 		elif cm.begins_with("aurora_"):
 			_branco(cm) # (nenhuma vila usa hoje) o branco continua branco mesmo com a cor do Rio na própria malha
+		_garantir_predio_app(cm)
 		_por(grupos, cm, c)
 		casa[cm] = true
 		if str(c.m) == "comercio_grande":
@@ -294,6 +296,7 @@ func _montar_obra(V: Dictionary) -> void:
 		var em := _loja(str(e.m))
 		if em.begins_with("aurora_"):
 			_branco(em)
+		_garantir_predio_app(em)
 		_por(grupos, em, e)
 		if em != str(e.m):
 			casa[em] = true # a loja do mercador é uma casinha: faz sombra
@@ -427,6 +430,179 @@ func _de_entrar(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: A
 	salao_ts.append({"t": tg, "nome": nome, "j": grupos[nome].size() - 1, "nome_t": base + "_terreo" + vv, "j_t": grupos[base + "_terreo" + vv].size() - 1, "w": float(me[0]), "d": float(me[1]), "alto": float(D.get("corte", 3.0)), "c": Vector3(float(cx[0]), 0.0, float(cx[1])),
 		"piso": float(D.get("piso", 0.2)), "portas": portas, "pz": float(D.z), "px": (float(pv[0]) + float(pv[1])) * 0.5, "xp": D.get("parede")})
 	return true
+
+# ---------- a Fazenda e o Estábulo da cidade (André 2026-12-19, plano aprovado; shared/vilas.js cid_fazenda/cid_estabulo) ----------
+# feitos aqui uma vez, como o Armazém, com as peças que o jogo já tem: a Fazenda é a casinha de madeira da cidade no fundo, a
+# cerca de madeira em volta (a porteira aberta na frente), a carroça e os barris; a terra arada dos canteiros segue o chão
+# (base_cla.gd _terra_fazenda) e as plantas e o fazendeiro são da cidade viva (cidade_viva.gd). O Estábulo é um telheiro de
+# madeira e pedra aberto na frente, com três baias (os cavalos são da cidade viva)
+const PREDIOS_APP := ["cid_fazenda", "cid_fazenda_obra", "cid_estabulo", "cid_estabulo_obra"]
+func _garantir_predio_app(nome: String) -> void:
+	var base := nome.trim_suffix("_velho")
+	if malhas.has(nome) or not base in PREDIOS_APP:
+		return
+	if base.begins_with("cid_fazenda"):
+		_fazenda()
+	else:
+		_estabulo()
+
+# as peças de uma lista [[malha, Transform3D], ...] postas em t, somadas em l
+func _somar(l: Array, nome: String, t: Transform3D) -> void:
+	for par in malhas.get(nome, []):
+		l.append([par[0], t * (par[1] as Transform3D)])
+
+# a cerca de a até b (no espaço do prédio): peças da cerca das vilas (2,06 m de poste a poste), esticadas para caber
+const CERCA_COMP := 2.06
+func _cerca_lado(l: Array, a: Vector2, b: Vector2) -> void:
+	var L := a.distance_to(b)
+	if L < 0.3:
+		return
+	var n := maxi(1, int(round(L / CERCA_COMP)))
+	var giro := -atan2(b.y - a.y, b.x - a.x)
+	for i in n:
+		var c := a.lerp(b, (float(i) + 0.5) / float(n))
+		_somar(l, "cerca", Transform3D(Basis(Vector3.UP, giro).scaled(Vector3(L / float(n) / CERCA_COMP, 1.0, 1.0)), Vector3(c.x, 0.0, c.y)))
+
+func _fazenda() -> void:
+	if not malhas.has("cid_casa_madeira") or not malhas.has("cerca"):
+		return
+	var F: Dictionary = m.P.dados.get("cidade", {}).get("fazenda", {}) if m.P != null else {}
+	var ca: Array = F.get("casa", [-4.2, -2.3])
+	var ce: Array = F.get("cerca", [7, 5])
+	var po: Array = F.get("porteira", [2, 4])
+	var cw := float(ce[0])
+	var cd := float(ce[1])
+	var cerca: Array = []
+	_cerca_lado(cerca, Vector2(-cw, -cd), Vector2(cw, -cd))
+	_cerca_lado(cerca, Vector2(-cw, -cd), Vector2(-cw, cd))
+	_cerca_lado(cerca, Vector2(cw, -cd), Vector2(cw, cd))
+	_cerca_lado(cerca, Vector2(-cw, cd), Vector2(float(po[0]), cd))
+	_cerca_lado(cerca, Vector2(float(po[1]), cd), Vector2(cw, cd))
+	var casa_t := Transform3D(Basis(), Vector3(float(ca[0]), 0.0, float(ca[1])))
+	var pronta: Array = cerca.duplicate()
+	_somar(pronta, "cid_casa_madeira", casa_t)
+	_somar(pronta, "carroca_carga", Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-1.9, 0.0, 3.8)))
+	_somar(pronta, "barril", Transform3D(Basis(), Vector3(-6.45, 0.0, 1.0)))
+	_somar(pronta, "barril", Transform3D(Basis(Vector3.UP, 0.7), Vector3(-6.45, 0.0, 1.8)))
+	var obra: Array = cerca.duplicate()
+	_somar(obra, "cid_casa_madeira_obra", casa_t)
+	malhas["cid_fazenda"] = pronta
+	malhas["cid_fazenda_obra"] = obra
+	for k in ["cid_fazenda", "cid_fazenda_obra"]:
+		malhas[k + "_velho"] = _escurecer(malhas[k])
+
+const ESTABULO := [8.0, 5.0, 2.8, 1.6] # largura, fundo, altura do beiral e quanto a cumeeira sobe (shared/vilas.js cid_estabulo)
+func _estabulo() -> void:
+	var C = m.get("construcao")
+	if C == null or not C.has_method("_caixa"):
+		return
+	var W: float = ESTABULO[0]
+	var D: float = ESTABULO[1]
+	var H: float = ESTABULO[2]
+	var S: float = ESTABULO[3]
+	var pedra: Material = C._mat_pedra()
+	var tabua: Material = C._mat_tex("medieval_wood", Color("8a6446"), 1.0)
+	var escura: Material = C._mat_tex("medieval_wood", Color("5a3f2b"), 1.0)
+	var piso: Material = C._mat_tex("medieval_wood", Color("a07850"), 1.0)
+	var palha: Material = C._mat_cor(Color("d8b25c"))
+	var palha2: Material = C._mat_cor(Color("b8913f"))
+	var telha: Material = _mat_telha()
+	var r := Node3D.new()
+	add_child(r)
+	# o chão: pedra embaixo (desce no terreno) e tábuas; palha nas baias
+	_cx(C, r, Vector3(W, 0.5, D), Vector3(0, -0.2, 0), pedra)
+	var nt := int(W * 1.4)
+	for i in nt:
+		_cx(C, r, Vector3(W / nt - 0.012, 0.04, D - 0.2), Vector3(-W / 2.0 + (i + 0.5) * W / nt, 0.07, 0), tabua if i % 2 == 0 else piso)
+	var baia := W / 3.0
+	for i in 3:
+		var cx := -W / 2.0 + (i + 0.5) * baia
+		_cx(C, r, Vector3(baia - 0.3, 0.03, 3.0), Vector3(cx, 0.1, -0.85), palha2)
+		# o fardo de feno no canto do fundo e o cocho de madeira na parede do fundo
+		_cx(C, r, Vector3(0.8, 0.45, 0.5), Vector3(cx - baia / 2.0 + 0.62, 0.32, -D / 2.0 + 0.6), palha, Vector3(0, 0.2, 0))
+		_cx(C, r, Vector3(0.82, 0.04, 0.52), Vector3(cx - baia / 2.0 + 0.62, 0.55, -D / 2.0 + 0.6), palha2, Vector3(0, 0.2, 0))
+		_cx(C, r, Vector3(1.0, 0.32, 0.4), Vector3(cx + 0.35, 0.5, -D / 2.0 + 0.45), escura)
+		_cx(C, r, Vector3(0.9, 0.05, 0.3), Vector3(cx + 0.35, 0.67, -D / 2.0 + 0.45), palha)
+	# as paredes: pedra até 0,9 m e tábuas até o beiral, no fundo e nos lados (a frente é aberta)
+	_cx(C, r, Vector3(W, 0.9, 0.3), Vector3(0, 0.45, -D / 2.0 + 0.15), pedra)
+	_cx(C, r, Vector3(W - 0.2, H - 0.9, 0.16), Vector3(0, 0.9 + (H - 0.9) / 2.0, -D / 2.0 + 0.12), tabua)
+	for sx in [-1.0, 1.0]:
+		_cx(C, r, Vector3(0.3, 0.9, D), Vector3(sx * (W / 2.0 - 0.15), 0.45, 0), pedra)
+		_cx(C, r, Vector3(0.16, H - 0.9, D - 0.2), Vector3(sx * (W / 2.0 - 0.12), 0.9 + (H - 0.9) / 2.0, 0), tabua)
+	# as tábuas na vertical (as frestas escuras) por cima das paredes de tábua
+	var nf := int(W / 0.5)
+	for i in nf + 1:
+		_cx(C, r, Vector3(0.05, H - 0.9, 0.04), Vector3(-W / 2.0 + 0.1 + i * (W - 0.2) / nf, 0.9 + (H - 0.9) / 2.0, -D / 2.0 + 0.215), escura)
+	# esteios: os cantos e os da frente entre as baias; a viga da frente e a do fundo
+	for x in [-W / 2.0 + 0.15, -W / 2.0 + baia, W / 2.0 - baia, W / 2.0 - 0.15]:
+		_cx(C, r, Vector3(0.26, H, 0.26), Vector3(x, H / 2.0, D / 2.0 - 0.15), escura)
+	for sx in [-1.0, 1.0]:
+		_cx(C, r, Vector3(0.26, H, 0.26), Vector3(sx * (W / 2.0 - 0.15), H / 2.0, -D / 2.0 + 0.15), escura)
+	_cx(C, r, Vector3(W + 0.2, 0.3, 0.26), Vector3(0, H - 0.15, D / 2.0 - 0.15), escura)
+	_cx(C, r, Vector3(W + 0.2, 0.24, 0.26), Vector3(0, H - 0.12, -D / 2.0 + 0.15), escura)
+	# as baias: divisórias de tábua (com o esteio e a trave em cima) e a meia-porteira de duas tábuas na frente
+	for x in [-W / 2.0 + baia, W / 2.0 - baia]:
+		_cx(C, r, Vector3(0.08, 1.45, 3.3), Vector3(x, 0.8, -0.75), tabua)
+		_cx(C, r, Vector3(0.14, 0.12, 3.4), Vector3(x, 1.55, -0.75), escura)
+	for i in 3:
+		var cx := -W / 2.0 + (i + 0.5) * baia
+		for y in [0.55, 1.1]:
+			_cx(C, r, Vector3(baia - 0.3, 0.14, 0.07), Vector3(cx, y, 0.95), tabua)
+		for sx in [-1.0, 1.0]:
+			_cx(C, r, Vector3(0.1, 1.25, 0.1), Vector3(cx + sx * (baia / 2.0 - 0.2), 0.68, 0.95), escura)
+	# o telhado de duas águas (cumeeira ao longo da frente) com a telha da cidade, beirais para fora, e as empenas de tábua
+	var meio := D / 2.0 + 0.5
+	var ang := atan2(S, D / 2.0)
+	var comp := meio / cos(ang)
+	for sz in [-1.0, 1.0]:
+		var lt: MeshInstance3D = C._caixa(r, Vector3(W + 0.9, 0.14, comp), Vector3(0, H + S - meio * tan(ang) / 2.0 + 0.08, sz * meio / 2.0), telha, Vector3(sz * ang, 0, 0))
+		lt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_cx(C, r, Vector3(W + 1.0, 0.2, 0.26), Vector3(0, H + S + 0.1, 0), escura)
+	for sx in [-1.0, 1.0]:
+		var tri := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(D - 0.2, S, 0.16)
+		tri.mesh = pm
+		tri.material_override = tabua
+		tri.position = Vector3(sx * (W / 2.0 - 0.12), H + S / 2.0, 0)
+		tri.rotation.y = PI / 2.0
+		r.add_child(tri)
+	var pronto: Array = _juntar_por_material(r)
+	r.queue_free()
+	# em obra: o chão, os quatro esteios dos cantos, a pedra do fundo e umas tábuas empilhadas
+	var o := Node3D.new()
+	add_child(o)
+	C._caixa(o, Vector3(W, 0.5, D), Vector3(0, -0.2, 0), pedra)
+	for p in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		C._caixa(o, Vector3(0.26, H, 0.26), Vector3(p.x * (W / 2.0 - 0.15), H / 2.0, p.y * (D / 2.0 - 0.15)), escura)
+	C._caixa(o, Vector3(W, 0.9, 0.3), Vector3(0, 0.45, -D / 2.0 + 0.15), pedra)
+	for k in 4:
+		C._caixa(o, Vector3(2.4, 0.1, 0.3), Vector3(1.2, 0.12 + k * 0.1, 0.6 + (k % 2) * 0.05), tabua, Vector3(0, 0.1 * (k % 3), 0))
+	var obra: Array = _juntar_por_material(o)
+	o.queue_free()
+	malhas["cid_estabulo"] = pronto
+	malhas["cid_estabulo_obra"] = obra
+	for k in ["cid_estabulo", "cid_estabulo_obra"]:
+		malhas[k + "_velho"] = _escurecer(malhas[k])
+
+func _cx(C, r: Node3D, tam: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> void:
+	C._caixa(r, tam, pos, mat, rot)
+
+# a telha da cidade (a mesma textura dos telhados do predios_cidade.glb) em triplanar: cabe em qualquer caixa
+var _telha: Material
+func _mat_telha() -> Material:
+	if _telha == null:
+		var mt := StandardMaterial3D.new()
+		mt.albedo_texture = load("res://vilas3d/predios_cidade_T_RoundTiles.jpg")
+		mt.albedo_color = Color(0.78, 0.6, 0.52) # a telha mais escura e menos viva: sem o laranja forte de perto
+		mt.uv1_triplanar = true
+		mt.uv1_world_triplanar = true
+		mt.uv1_scale = Vector3.ONE * 0.5
+		mt.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		mt.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		mt.roughness = 1.0
+		_telha = Triplanar.de(mt)
+	return _telha
 
 # o Armazém da cidade (André 2026-12-19: "tem até um galpão maneiro que tá na área de móveis... pode usar ele... entrável"): o
 # Galpão do Clã do modo construção (construcao.gd _modelo_hall) em 8 x 10 m (shared/vilas.js cid_armazem), feito uma vez e

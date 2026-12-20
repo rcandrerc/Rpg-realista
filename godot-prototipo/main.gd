@@ -2141,6 +2141,10 @@ func colisor_espada(esq: Skeleton3D, esp) -> void:
 	col.rotation_offset = t.basis.orthonormalized().get_rotation_quaternion()
 	col.height = 0.72 * k + 0.08
 
+# tem cavalo para montar? (André 2026-12-19: comprado no Estábulo; quem já montava antes ficou com o dele: prog.cavalo)
+func tem_cavalo() -> bool:
+	return P != null and int(P.prog.get("cavalo", 0)) == 1
+
 # sobe ou desce do lobo (o servidor também: Simulacao.montar); a pé de novo, as armas voltam para o modo de antes
 func montar_lobo(v: bool, avisar_servidor := true) -> void:
 	if v == (montaria != null):
@@ -3433,6 +3437,9 @@ func _tentar(qual: String) -> bool:
 			if montaria != null:
 				montar_lobo(false)
 			elif nevoa and not nevoa.liberado("lobo", true): # lobo ainda não amansado (missão do Bento): nem tenta
+				hud.negar("montar")
+			elif not tem_cavalo(): # o Estábulo (André 2026-12-19): o cavalo agora se compra (shared/cidade.js comprarCavalo)
+				hud.aviso("Você ainda não tem cavalo: compre um no Estábulo de uma cidade")
 				hud.negar("montar")
 			elif P.prog.get("pack") is Dictionary: # pack nas costas: só o carrinho leva (André 2026-11-18; o servidor também nega)
 				hud.aviso("Com pack nas costas não dá pra montar. Use o carrinho!")

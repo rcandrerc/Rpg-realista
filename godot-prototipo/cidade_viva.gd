@@ -747,7 +747,7 @@ func _por_oficios() -> void:
 			if d < TAVERNA_PERTO and d < float(md.get(of.funcao, INF)):
 				md[of.funcao] = d
 				achou[of.funcao] = of
-	for f in ["ferreiro", "loja"]:
+	for f in ["ferreiro", "loja", "cavalo"]:
 		var o: Dictionary = oficios_vivos.get(f, {})
 		if not achou.has(f):
 			if not o.is_empty() and is_instance_valid(o.no) and o.no.visible:
@@ -860,7 +860,7 @@ func _botao_sentar() -> void:
 # como se arrumasse algumas coisas... um forno lá dentro"; "o lenhador... o machado está com a lâmina para cima... na frente
 # da casa de lenhador tem um tronco... cortando lenha, entrava um pouco na casa, empilhava as madeiras e voltava"; "no
 # celeiro... colocasse os animais... o cara trabalhando com esses bichos, levava comida para eles comerem".
-const OFICIO := {"lenhador": ["pedra", "res://ferramentas3d/Axe_Bronze.gltf", 1.05], "pedreira": ["pedra", "res://ferramentas3d/Pickaxe_Bronze.gltf", 0.8], "celeiro": ["", "", 0.0]}
+const OFICIO := {"lenhador": ["pedra", "res://ferramentas3d/Axe_Bronze.gltf", 1.05], "pedreira": ["pedra", "res://ferramentas3d/Pickaxe_Bronze.gltf", 0.8], "celeiro": ["", "", 0.0], "fazenda": ["", "", 0.0]}
 const OFICINA_PERTO := 28.0
 const OFICINA_MAX := 3
 const GOLPE_S := 1.5 # s de um golpe (sobe e desce)
@@ -903,6 +903,8 @@ const OVELHAS := [[0, -2.2, -2.3, 0.4], [0, -1.6, -1.0, 2.3], [0, -2.6, -0.9, 1.
 var _oficiais := {} # "x,z" da oficina -> {no, an, esq, f, du, dedos, molas, tipo, t, et, e, i, fase, resta, golpes, extras}
 
 func _escolher_oficinas() -> void:
+	_escolher_lavouras()
+	_escolher_estabulos()
 	var quer := {}
 	var tr = m.get("trabalho")
 	if _k != "" and tr is Object and tr.has_method("passo_corpo") and tr.has_method("montar_duas_outro"):
@@ -911,6 +913,8 @@ func _escolher_oficinas() -> void:
 		var l := []
 		for p in _B.get("cid", {}).get("pr", []):
 			if not (p is Array) or p.size() < 4 or not OFICIO.has(str(p[0])) or (p.size() > 4 and float(p[4]) > 0.0) or (p.size() > 5 and float(p[5]) <= 0.0):
+				continue
+			if str(p[0]) == "fazenda" and _fazenda_parada(p): # sem semente no Baú do Clã: ninguém trabalha nela
 				continue
 			var d := Vector2(float(p[1]) - h.x, float(p[2]) - h.z).length()
 			if d <= OFICINA_PERTO:
@@ -934,6 +938,8 @@ func _novo_oficial(p: Array, _w: float, _d: float) -> Dictionary:
 	var tipo := str(p[0])
 	var O: Array = OFICIO[tipo]
 	var C: Array = CIRCUITO.get(tipo, [])
+	if tipo == "fazenda":
+		return _novo_fazendeiro(p)
 	if C.is_empty():
 		return {}
 	var t := Transform3D(Basis(Vector3.UP, float(int(p[3]) & 3) * PI / 2.0), Vector3(float(p[1]), 0.0, float(p[2])))
@@ -1150,6 +1156,9 @@ func _trabalhar(o: Dictionary, dt: float) -> void:
 	# a ferramenta só aparece batendo (andando e lá dentro ele não carrega)
 	if o.get("f") != null and is_instance_valid(o.f):
 		o.f.visible = str(o.fase) == "faz" and str(E.faz) == "bate"
+	for qual in ["enxada", "regador"]: # o fazendeiro: a enxada arando, o regador regando
+		if o.get(qual) != null and is_instance_valid(o[qual]):
+			o[qual].visible = str(o.fase) == "faz" and str(E.faz) == {"enxada": "arar", "regador": "regar"}[qual]
 	if str(o.fase) == "anda":
 		_mao_livre(o, dt)
 		var alvo: Vector3 = E.ida[int(o.i)]
@@ -1188,8 +1197,12 @@ func _trabalhar(o: Dictionary, dt: float) -> void:
 			return
 	else:
 		o.resta = float(o.resta) - dt
+		if str(E.faz) in FAZ_FAZENDA:
+			_animar_fazenda(o, str(E.faz), 1.0 - clampf(float(o.resta) / maxf(0.01, float(E.s)), 0.0, 1.0), dt)
 		if float(o.resta) > 0.0:
 			return
+	if str(o.oficio) == "fazenda":
+		_fim_etapa_fazenda(o, E)
 	# a próxima etapa
 	o.e = (int(o.e) + 1) % o.et.size()
 	o.i = 0
@@ -1262,3 +1275,331 @@ func _tirar_oficial(o: Dictionary) -> void:
 			x.queue_free()
 	if is_instance_valid(o.no):
 		o.no.queue_free()
+
+# ---------- a Fazenda (André 2026-12-19, plano aprovado; shared/dados.js CIDADE.fazenda) ----------
+# Os 6 canteiros com o cultivo da fazenda (o que o servidor manda em cid.fz) em fases diferentes, e o fazendeiro num circuito:
+# vai ao canteiro maduro e colhe (agachado), leva a colheita nas costas para a casinha e volta com a semente, ara com a enxada,
+# planta (agachado) e rega com o regador; a cada canteiro feito os outros crescem um pouco. As mesmas plantas, a mesma enxada,
+# o mesmo regador e os mesmos movimentos da horta do herói (construcao.gd _desenhar_planta, fazenda_plano.gd). A terra arada
+# é do desenho da cidade (base_cla.gd _terra_fazenda). Sem semente no Baú do Clã a fazenda para: as plantas ficam como estão.
+const LAVOURA_PERTO := 60.0 # m: as plantas da fazenda (como as da horta, construcao.gd PLANTA_LONGE)
+const FAZ_FAZENDA := ["arar", "plantar", "regar", "colher"]
+const FAZ_S := {"arar": 1.6, "plantar": 1.2, "regar": 1.4, "colher": 1.2} # s de cada tarefa (fazenda_plano.gd DUR)
+const FASES_INICIO := [4, 3, 2, 1, 0, 0] # as fases dos 6 canteiros ao chegar (0 semente ... 4 madura; -1 = colhido)
+const PORTA_FAZENDA := [[-5.15, 1.1], [-5.15, -0.5]] # onde o fazendeiro fica na porta da casinha e para onde olha
+const CORREDOR_FAZENDA := 3.0 # x do corredor do meio, entre as duas colunas de canteiros
+const TRAVESSA_FAZENDA := 1.5 # z da travessa que leva do corredor à casinha
+var _lavouras := {} # "x,z" da fazenda -> {raiz, t, cul, fases, nos}
+
+# a fazenda p (o prédio como vem em cid.pr) está parada sem semente? (shared/cidade.js cidadeDesenho fz: [i, cultivo, parada, n])
+func _info_fazenda(p: Array) -> Array:
+	var prs: Array = _B.get("cid", {}).get("pr", [])
+	for f in _B.get("cid", {}).get("fz", []):
+		if f is Array and f.size() >= 3 and int(f[0]) < prs.size() and prs[int(f[0])] == p:
+			return f
+	return []
+
+func _fazenda_parada(p: Array) -> bool:
+	var f := _info_fazenda(p)
+	return not f.is_empty() and int(f[2]) == 1
+
+func _dados_fazenda() -> Dictionary:
+	return m.P.dados.get("cidade", {}).get("fazenda", {}) if m.P != null else {}
+
+func _escolher_lavouras() -> void:
+	var quer := {}
+	if _k != "" and m.get("construcao") != null and m.construcao.has_method("_desenhar_planta"):
+		var h: Vector3 = m.heroi.position
+		for p in _B.get("cid", {}).get("pr", []):
+			if not (p is Array) or p.size() < 4 or str(p[0]) != "fazenda" or (p.size() > 4 and float(p[4]) > 0.0) or (p.size() > 5 and float(p[5]) <= 0.0):
+				continue
+			if Vector2(float(p[1]) - h.x, float(p[2]) - h.z).length() <= LAVOURA_PERTO:
+				var f := _info_fazenda(p)
+				quer["%d,%d" % [int(round(float(p[1]) * 10.0)), int(round(float(p[2]) * 10.0))]] = [p, str(f[1]) if f.size() > 1 else str(_dados_fazenda().get("padrao", "milho"))]
+	for k in _lavouras.keys():
+		if not quer.has(k):
+			if is_instance_valid(_lavouras[k].raiz):
+				_lavouras[k].raiz.queue_free()
+			_lavouras.erase(k)
+	for k in quer:
+		var p: Array = quer[k][0]
+		var cul: String = quer[k][1]
+		if _lavouras.has(k):
+			if str(_lavouras[k].cul) != cul: # mudou o cultivo: o que está na terra continua, o novo entra a cada canteiro plantado
+				_lavouras[k].cul = cul
+			continue
+		var t := Transform3D(Basis(Vector3.UP, float(int(p[3]) & 3) * PI / 2.0), Vector3(float(p[1]), 0.0, float(p[2])))
+		var raiz := Node3D.new()
+		raiz.name = "Lavoura"
+		add_child(raiz)
+		var L := {"raiz": raiz, "t": t, "cul": cul, "fases": FASES_INICIO.duplicate(), "culs": [], "nos": []}
+		for i in _dados_fazenda().get("canteiros", []).size():
+			var no := Node3D.new()
+			raiz.add_child(no)
+			L.nos.append(no)
+			L.culs.append(cul)
+		_lavouras[k] = L
+		for i in L.nos.size():
+			_desenhar_canteiro_fazenda(L, i)
+
+# as 6 plantas de um canteiro (3 x 2 m: uma por metro) na fase dele
+func _desenhar_canteiro_fazenda(L: Dictionary, i: int) -> void:
+	var no: Node3D = L.nos[i]
+	for c in no.get_children():
+		c.queue_free()
+	var f := int(L.fases[i])
+	var R: Array = _dados_fazenda().get("canteiros", [])[i]
+	if f < 0 or not m.P.dados.get("plantas", {}).has(str(L.culs[i])):
+		return
+	var t: Transform3D = L.t
+	var x := float(R[0]) + 0.5
+	while x < float(R[2]):
+		var z := float(R[1]) + 0.5
+		while z < float(R[3]):
+			var w: Vector3 = t * Vector3(x, 0.0, z)
+			var pai := Node3D.new()
+			no.add_child(pai)
+			pai.position = Vector3(w.x, _chao(w.x, w.z), w.z)
+			m.construcao._desenhar_planta(pai, str(L.culs[i]), f)
+			if pai.get_child_count() > 0:
+				m.construcao._aliviar_planta(pai.get_child(pai.get_child_count() - 1), str(L.culs[i]))
+			z += 1.0
+		x += 1.0
+
+# o fazendeiro: o mesmo corpo dos outros trabalhadores, a enxada e o regador da horta do herói e as duas mãos no cabo
+func _novo_fazendeiro(p: Array) -> Dictionary:
+	var k := "%d,%d" % [int(round(float(p[1]) * 10.0)), int(round(float(p[2]) * 10.0))]
+	if not _lavouras.has(k) or m.construcao == null or m.construcao.get("plano") == null:
+		return {}
+	var L: Dictionary = _lavouras[k]
+	var t: Transform3D = L.t
+	var y0: float = _piso(t.origin) - 0.5
+	for pc in _B.get("pecas", []):
+		if pc is Dictionary and str(pc.get("m", "")).trim_suffix("_velho") == "cid_fazenda" and absf(float(pc.x) - t.origin.x) < 0.05 and absf(float(pc.z) - t.origin.z) < 0.05:
+			y0 = float(pc.get("y", y0))
+	var no: Node3D = m.modelo(str(ROUPA_OFICIO[0]))
+	if no == null:
+		return {}
+	var info: Dictionary = ROUPA_OFICIO[1]
+	Aparencia.aplicar(no, {"cabelo": info.tinta.cabelo, "roupa": info.tinta.roupa, "calca": info.tinta.calca, "altura": 0.98 + float(absi(int(p[1] * 7.0)) % 7) * 0.01})
+	VisualNpc.vestir(no, "", info)
+	if no.get_parent() == null:
+		add_child(no)
+	var o := {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no), "tipo": "", "oficio": "fazenda", "t": 0.0, "molas": {},
+		"e": 0, "i": 0, "fase": "anda", "resta": 0.0, "golpes": 0, "sonda": y0 + 0.2, "extras": [], "carga": "", "pt": t, "y0": y0, "lav": k, "alvo": 0, "golpe_f": -1}
+	o.et = _etapas_fazenda(o)
+	# começa na porta da casinha
+	var aqui: Vector3 = t * Vector3(float(PORTA_FAZENDA[0][0]), 0.0, float(PORTA_FAZENDA[0][1]))
+	no.position = Vector3(aqui.x, _chao(aqui.x, aqui.z, float(o.sonda)), aqui.z)
+	_anim(o, "parada")
+	if o.esq is Skeleton3D:
+		var dm: Dictionary = m.trabalho.montar_duas_outro(o.esq)
+		if not dm.is_empty():
+			o.du = dm.du
+			o.dedos = dm.dedos
+			o.du.peso = 0.0
+	for qual in ["enxada", "regador"]:
+		var fe: Node3D = m.construcao.plano._ferramenta(qual).duplicate()
+		add_child(fe)
+		fe.visible = false
+		o[qual] = fe
+		o.extras.append(fe)
+	return o
+
+# as etapas da volta no canteiro o.alvo (no mundo): colher (se está maduro) e levar à casinha, voltar, arar, plantar e regar
+func _etapas_fazenda(o: Dictionary) -> Array:
+	var L: Dictionary = _lavouras.get(str(o.lav), {})
+	var R: Array = _dados_fazenda().get("canteiros", [])[int(o.alvo)]
+	var t: Transform3D = o.pt
+	var zc := (float(R[1]) + float(R[3])) / 2.0
+	var esq := float(R[2]) <= CORREDOR_FAZENDA # a coluna da esquerda do corredor
+	var lugar := Vector2((float(R[2]) + 0.45) if esq else (float(R[0]) - 0.45), zc)
+	var olha := Vector2(float(R[2]) - 0.6 if esq else float(R[0]) + 0.6, zc)
+	var W := func(v: Vector2) -> Vector3: return t * Vector3(v.x, 0.0, v.y)
+	var porta := Vector2(float(PORTA_FAZENDA[0][0]), float(PORTA_FAZENDA[0][1]))
+	var ida := [W.call(Vector2(-1.0, TRAVESSA_FAZENDA)), W.call(Vector2(CORREDOR_FAZENDA, TRAVESSA_FAZENDA)), W.call(Vector2(CORREDOR_FAZENDA, zc)), W.call(lugar)]
+	if o.has("de_z"): # vem do canteiro de antes: pelo corredor, sem pisar nas plantas
+		ida = [W.call(Vector2(CORREDOR_FAZENDA, float(o.de_z))), W.call(Vector2(CORREDOR_FAZENDA, zc)), W.call(lugar)]
+	var volta := [W.call(Vector2(CORREDOR_FAZENDA, zc)), W.call(Vector2(CORREDOR_FAZENDA, TRAVESSA_FAZENDA)), W.call(Vector2(-1.0, TRAVESSA_FAZENDA)), W.call(porta)]
+	var ol: Vector3 = W.call(olha)
+	var et := []
+	var nova := {"ida": [], "olha": ol, "faz": "", "golpes": 0, "s": 0.0, "carga": "", "anim": "parada", "cercado": -1}
+	var ida_porta := [W.call(Vector2(-1.0, TRAVESSA_FAZENDA)), W.call(Vector2(CORREDOR_FAZENDA, TRAVESSA_FAZENDA)), W.call(Vector2(CORREDOR_FAZENDA, zc)), W.call(lugar)]
+	if not L.is_empty() and int(L.fases[int(o.alvo)]) >= 4:
+		et.append(nova.merged({"ida": ida, "faz": "colher", "s": FAZ_S.colher}, true))
+		et.append(nova.merged({"ida": volta, "olha": W.call(Vector2(float(PORTA_FAZENDA[1][0]), float(PORTA_FAZENDA[1][1]))), "faz": "parada", "s": 2.5, "carga": "cid_comida"}, true))
+		ida = ida_porta # da casinha de volta ao canteiro
+	et.append(nova.merged({"ida": ida, "faz": "arar", "s": FAZ_S.arar}, true))
+	et.append(nova.merged({"ida": [W.call(lugar)], "faz": "plantar", "s": FAZ_S.plantar}, true))
+	et.append(nova.merged({"ida": [W.call(lugar)], "faz": "regar", "s": FAZ_S.regar}, true))
+	return et
+
+# fim de uma etapa: colheu (o canteiro fica só a terra), plantou (sementes), regou (o canteiro seguinte; os outros crescem)
+func _fim_etapa_fazenda(o: Dictionary, E: Dictionary) -> void:
+	var L: Dictionary = _lavouras.get(str(o.lav), {})
+	if L.is_empty():
+		return
+	var a := int(o.alvo)
+	match str(E.faz):
+		"colher":
+			L.fases[a] = -1
+			_desenhar_canteiro_fazenda(L, a)
+		"plantar":
+			L.fases[a] = 0
+			L.culs[a] = str(L.cul)
+			_desenhar_canteiro_fazenda(L, a)
+		"regar":
+			for i in L.fases.size():
+				if i != a and int(L.fases[i]) < 4:
+					L.fases[i] = int(L.fases[i]) + 1
+					_desenhar_canteiro_fazenda(L, i)
+			var Ra: Array = _dados_fazenda().get("canteiros", [])[a]
+			o.de_z = (float(Ra[1]) + float(Ra[3])) / 2.0
+			o.alvo = (a + 1) % L.fases.size()
+			o.et = _etapas_fazenda(o)
+			o.e = -1 # _trabalhar soma 1: a primeira etapa do canteiro novo
+	if o.get("du") != null and is_instance_valid(o.du) and str(E.faz) in FAZ_FAZENDA:
+		o.golpe_f = -1
+
+# os movimentos da horta do herói (fazenda_plano.gd _animar) no fazendeiro: f de 0 a 1 na tarefa
+const ENX_PRONTO := {"ang": 40.0, "pe": Vector3(0.0, 1.0, 0.26), "ag": 0.05, "av": 0.0, "tor": 5.0, "cur": 0.25}
+const ENX_ALTO := {"ang": 110.0, "pe": Vector3(0.0, 1.45, 0.22), "ag": 0.03, "av": -0.04, "tor": 8.0, "cur": -0.2}
+const ENX_CHAO := {"ang": -48.0, "pe": Vector3(0.0, 0.95, 0.3), "ag": 0.16, "av": 0.06, "tor": -4.0, "cur": 1.0}
+func _animar_fazenda(o: Dictionary, acao: String, f: float, dt: float) -> void:
+	var du = o.get("du")
+	if du == null or not is_instance_valid(du) or not du.pronto():
+		return
+	var h: Node3D = o.no
+	var frente := Vector3(sin(h.rotation.y), 0, cos(h.rotation.y))
+	var cima := Vector3.UP
+	var dir: Vector3 = frente.cross(cima)
+	var base: Vector3 = h.global_position
+	du.peso = move_toward(float(du.peso), 1.0, dt * 6.0)
+	for d in o.get("dedos", []):
+		if is_instance_valid(d):
+			d.peso = du.peso if acao in ["arar", "regar"] else 0.0
+	var meio: Vector3 = base + frente * 0.75
+	var fx = m.get("fx")
+	if acao == "arar":
+		var n := mini(int(f * 2.0), 1)
+		var g := fmod(f * 2.0, 1.0) if f < 1.0 else 1.0
+		var A: Dictionary = ENX_PRONTO
+		var B: Dictionary = ENX_ALTO
+		var k := 0.0
+		if g < 0.45:
+			k = smoothstep(0.0, 1.0, g / 0.45)
+		elif g < 0.6:
+			A = ENX_ALTO
+			B = ENX_CHAO
+			k = pow((g - 0.45) / 0.15, 2.0)
+		elif g < 0.75:
+			A = ENX_CHAO
+			B = ENX_CHAO
+		else:
+			A = ENX_CHAO
+			B = ENX_PRONTO
+			k = smoothstep(0.0, 1.0, (g - 0.75) / 0.25)
+		if g >= 0.6 and int(o.golpe_f) != n:
+			o.golpe_f = n
+			if fx != null:
+				fx.surto(meio.x, meio.y + 0.1, meio.z, 8, "8a6a4a", "c9a27a", 2.0, 0.07)
+		var ang: float = deg_to_rad(lerpf(A.ang, B.ang, k))
+		var pe: Vector3 = (A.pe as Vector3).lerp(B.pe, k)
+		var cabo: Vector3 = (frente * cos(ang) + cima * sin(ang)).normalized()
+		var P0: Vector3 = base + dir * pe.x + cima * pe.y + frente * pe.z
+		var z: Vector3 = dir.cross(cabo).normalized()
+		if o.get("enxada") != null and is_instance_valid(o.enxada):
+			o.enxada.global_transform = Transform3D(Basis(cabo.cross(z).normalized(), cabo, z), P0 - cabo * 0.12)
+		du.mao_e = P0 + cabo * 0.02
+		du.mao_d = P0 + cabo * 0.32
+		du.cabo = cabo
+		du.curva = lerpf(A.cur, B.cur, k)
+		du.agacha = lerpf(A.ag, B.ag, k)
+		du.avanco = lerpf(A.av, B.av, k)
+		du.torcao = deg_to_rad(lerpf(A.tor, B.tor, k))
+		return
+	if acao == "regar":
+		var inc := smoothstep(0.0, 0.25, f) * (1.0 - smoothstep(0.85, 1.0, f))
+		var mao: Vector3 = base + cima * (0.95 - 0.1 * inc) + frente * 0.42
+		du.mao_d = mao + dir * 0.09
+		du.mao_e = mao - dir * 0.09
+		du.cabo = (frente + cima * 0.3).normalized()
+		du.curva = 0.35 + 0.25 * inc
+		du.agacha = 0.06
+		du.avanco = 0.03
+		du.torcao = 0.0
+		if o.get("regador") != null and is_instance_valid(o.regador):
+			var inclina := Basis(dir.normalized(), -0.75 * inc) # bico para baixo
+			o.regador.global_transform = Transform3D(inclina * Basis.looking_at(-frente, cima), mao + cima * -0.12)
+		if inc > 0.6 and fx != null and int(f * 10.0) != int(o.golpe_f):
+			o.golpe_f = int(f * 10.0)
+			fx.surto(meio.x, meio.y + 0.45, meio.z, 4, "bfe6ff", "5aa8ff", 1.2, 0.05)
+		return
+	# plantar e colher: agachado, as mãos na terra, uma mão de cada vez
+	var desce := smoothstep(0.0, 0.25, f) * (1.0 - smoothstep(0.85, 1.0, f))
+	var bate := sin(f * TAU * 2.0)
+	var chao: Vector3 = base + frente * 0.5 + cima * 0.32
+	du.mao_d = chao + dir * 0.13 + cima * (0.06 * maxf(0.0, bate))
+	du.mao_e = chao - dir * 0.13 + cima * (0.06 * maxf(0.0, -bate))
+	du.cabo = frente
+	du.curva = 1.3 * desce
+	du.agacha = 0.36 * desce
+	du.avanco = -0.04 * desce
+	du.torcao = 0.0
+	if f >= 0.5 and int(o.golpe_f) != 1:
+		o.golpe_f = 1
+		if fx != null:
+			if acao == "plantar":
+				fx.surto(meio.x, meio.y + 0.1, meio.z, 8, "8a6a4a", "c9a27a", 1.6, 0.06)
+			else:
+				fx.surto(meio.x, meio.y + 0.3, meio.z, 10, "8fd46a", "5fae4a", 2.0, 0.07)
+
+# ---------- o Estábulo (André 2026-12-19; shared/dados.js CIDADE.estabulo): os cavalos parados nas baias ----------
+const CAVALO_BAIA := "res://montarias3d/cavalo.glb" # o mesmo cavalo da montaria (montaria.gd DADOS.cavalo)
+var _estabulos := {} # "x,z" -> [Node3D dos cavalos]
+func _escolher_estabulos() -> void:
+	var quer := {}
+	if _k != "":
+		var h: Vector3 = m.heroi.position
+		for p in _B.get("cid", {}).get("pr", []):
+			if not (p is Array) or p.size() < 4 or str(p[0]) != "estabulo" or (p.size() > 4 and float(p[4]) > 0.0) or (p.size() > 5 and float(p[5]) <= 0.0):
+				continue
+			if Vector2(float(p[1]) - h.x, float(p[2]) - h.z).length() <= LAVOURA_PERTO:
+				quer["%d,%d" % [int(round(float(p[1]) * 10.0)), int(round(float(p[2]) * 10.0))]] = p
+	for k in _estabulos.keys():
+		if not quer.has(k):
+			for c in _estabulos[k]:
+				if is_instance_valid(c):
+					c.queue_free()
+			_estabulos.erase(k)
+	var cena = null
+	for k in quer:
+		if _estabulos.has(k):
+			continue
+		if cena == null:
+			cena = load(CAVALO_BAIA)
+		if not (cena is PackedScene):
+			return
+		var p: Array = quer[k]
+		var t := Transform3D(Basis(Vector3.UP, float(int(p[3]) & 3) * PI / 2.0), Vector3(float(p[1]), 0.0, float(p[2])))
+		var y0: float = _piso(t.origin) - 0.5
+		for pc in _B.get("pecas", []):
+			if pc is Dictionary and str(pc.get("m", "")).trim_suffix("_velho") == "cid_estabulo" and absf(float(pc.x) - t.origin.x) < 0.05 and absf(float(pc.z) - t.origin.z) < 0.05:
+				y0 = float(pc.get("y", y0))
+		var l := []
+		var baias: Array = m.P.dados.get("cidade", {}).get("estabulo", {}).get("baias", [])
+		for i in baias.size():
+			var c: Node3D = cena.instantiate()
+			add_child(c)
+			c.transform = t * Transform3D(Basis(Vector3.UP, 0.12 * float(i - 1)), Vector3(float(baias[i][0]), 0.0, float(baias[i][1])))
+			c.position.y = y0 + 0.1
+			if m.has_method("pintar"):
+				m.pintar(c, false)
+			var an: AnimationPlayer = c.find_child("AnimationPlayer", true, false)
+			if an != null and an.has_animation("parada"):
+				an.get_animation("parada").loop_mode = Animation.LOOP_LINEAR
+				an.play("parada")
+				an.seek(float(i) * 0.7, true)
+				an.speed_scale = 0.85 + float(i) * 0.08
+			l.append(c)
+		_estabulos[k] = l

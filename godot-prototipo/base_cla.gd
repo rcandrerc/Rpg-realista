@@ -520,11 +520,11 @@ func como_npcs() -> Array:
 				no3.name = "Oficio_" + ko.validate_node_name()
 				add_child(no3)
 				_npcs_cid[ko] = {"id": "ofi_" + ko, "funcao": str(of.funcao), "cid": true, "falas": [OFICIO_FALA.get(str(of.funcao), "")], "no": no3, "folga": 0.0,
-					"acoes": ["vender", "consertar"] if str(of.funcao) == "ferreiro" else ["comprar", "vender"],
+					"acoes": ["vender", "consertar"] if str(of.funcao) == "ferreiro" else ([] if str(of.funcao) == "cavalo" else ["comprar", "vender"]),
 					"modelo": str(R[0]), "aparencia": {"cabelo": R[1].tinta.cabelo, "roupa": R[1].tinta.roupa, "calca": R[1].tinta.calca, "altura": 1.0}, "info": R[1]}
 			var no_: Dictionary = _npcs_cid[ko]
 			no_.k = k
-			no_.nome = "%s, %s" % [Idioma.frase("Ferreiro" if str(of.funcao) == "ferreiro" else "Vendedor"), str(B.get("n", ""))]
+			no_.nome = "%s, %s" % [Idioma.frase({"ferreiro": "Ferreiro", "cavalo": "Tratador"}.get(str(of.funcao), "Vendedor")), str(B.get("n", ""))]
 			no_.no.position = of.p
 			no_.no.rotation.y = float(of.ry)
 			l.append(no_)
@@ -572,8 +572,9 @@ func tavernas_em(B: Dictionary) -> Array:
 const ROUPA_OFICIO := {
 	"ferreiro": ["cabelo_m", {"oficio": true, "veste": {"tunica": 0x3a3a40, "faixa": 0x6a4a2a}, "tinta": {"cabelo": 0x1e1a16, "roupa": 0x4a3a2c, "calca": 0x2a2622}}],
 	"loja": ["vivi", {"veste": {"tunica": 0x4f7a3a, "faixa": 0xe8d8a8}, "tinta": {"cabelo": 0x7a3a1e, "roupa": 0x4f7a3a, "calca": 0x3a2e22}}],
+	"cavalo": ["cabelo_m", {"veste": {"tunica": 0x6a4a2e, "faixa": 0x2e2418}, "tinta": {"cabelo": 0x5a3a22, "roupa": 0x6a4a2e, "calca": 0x3a3026}}], # o tratador do Estábulo
 }
-const OFICIO_FALA := {"ferreiro": "Conserto o que estiver gasto e compro o que você não quer mais.", "loja": "Dá uma olhada no que eu tenho. E se quiser vender algo, eu compro."}
+const OFICIO_FALA := {"ferreiro": "Conserto o que estiver gasto e compro o que você não quer mais.", "loja": "Dá uma olhada no que eu tenho. E se quiser vender algo, eu compro.", "cavalo": "Cavalo bom, bem tratado e ferrado. Quer levar um?"}
 func roupa_oficio(f: String) -> Array:
 	return ROUPA_OFICIO.get(f, ROUPA_OFICIO.loja)
 func oficios_em(B: Dictionary) -> Array:
@@ -615,6 +616,14 @@ func opcoes_cidade(n: Dictionary) -> Array:
 	if B.is_empty() or not (B.get("cid") is Dictionary):
 		return ["...", []]
 	var ci: Dictionary = B.cid
+	if str(n.get("funcao", "")) == "cavalo": # o tratador do Estábulo (André 2026-12-19, shared/cidade.js comprarCavalo): vende o cavalo
+		var E: Dictionary = m.P.dados.get("cidade", {}).get("estabulo", {})
+		var preco := int(E.get("preco", 1000))
+		if int(m.P.prog.get("cavalo", 0)) == 1:
+			return ["Seu cavalo está bem? Cuide bem dele.", []]
+		if str(B.get("raca", "chama")) != str(m.P.prog.get("raca", "chama")):
+			return ["Só vendo cavalo para quem é da raça desta cidade.", []]
+		return [OFICIO_FALA.cavalo, [[Idioma.t("Comprar cavalo · %d ouro") % preco, "lobo", func(): m.rede("pack", {"acao": "cidadeCavalo"}); m.sons.tocar("moedas", -6.0), int(m.P.prog.get("ouro", 0)) >= preco]]]
 	if n.get("taverna", false): # a taverna (cidade viva parte 4): pratos feitos com a comida do armazém da cidade
 		var V: Dictionary = m.P.dados.get("cidade", {}).get("taverna", {})
 		var minha_t := str(B.k) == meu
@@ -878,6 +887,8 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 	for q in B.get("pecas", []): # o chão da forja: sem grama em cima nem colada
 		if str(q.m) == "forja":
 			sem.append(Rect2(float(q.x) - 4.0, float(q.z) - 4.0, 8.0, 8.0))
+		elif C != null and str(q.m).trim_suffix("_velho") == "cid_fazenda": # a terra arada dos canteiros da Fazenda (André 2026-12-19)
+			_terra_fazenda(raiz, C, q, sem)
 	var cor := Color("8fd0ff") if str(B.get("raca", "")) == "geada" else Color("ff9a3c")
 	var hz := float(B.z) - float(B.get("centro", 14)) / 2.0 + 4.0
 	raiz.add_child(_nome("Clã %s · Nv %d" % [str(B.n), int(B.nv)], Vector3(float(B.x), _chao(float(B.x), hz) + 9.5, hz), cor, 64))
@@ -1006,6 +1017,79 @@ func _placa(g: Dictionary, nome: String, pos: Vector3) -> Node3D:
 		linha += 1
 	return _placa_grande(raiz, ps)
 
+# a terra arada dos 6 canteiros da Fazenda pronta (shared/dados.js CIDADE.fazenda): a mesma da horta (construcao.gd _malha_terra e
+# _mat_terra: sulcos, cor e a borda que se desfaz no chão com ruído), seguindo o chão; um desenho só para a fazenda inteira. As
+# plantas e o fazendeiro são da cidade viva (cidade_viva.gd). O mato não nasce em cima (sem)
+func _terra_fazenda(raiz: Node3D, C, q: Dictionary, sem: Array) -> void:
+	var F: Dictionary = m.P.dados.get("cidade", {}).get("fazenda", {})
+	var t := Transform3D(Basis(Vector3.UP, float(q.get("ry", 0.0))), Vector3(float(q.x), 0.0, float(q.z)))
+	var P := PackedVector3Array()
+	var Co := PackedColorArray()
+	var U := PackedVector2Array()
+	var I := PackedInt32Array()
+	const R := 0.25 # quanto a terra solta passa da borda do canteiro
+	for cr in F.get("canteiros", []):
+		var x0 := float(cr[0]) - R
+		var x1 := float(cr[2]) + R
+		var z0 := float(cr[1]) - R
+		var z1 := float(cr[3]) + R
+		var hx := (float(cr[2]) - float(cr[0])) / 2.0
+		var hz := (float(cr[3]) - float(cr[1])) / 2.0
+		var mx := (float(cr[0]) + float(cr[2])) / 2.0
+		var mz := (float(cr[1]) + float(cr[3])) / 2.0
+		var nx := int(round((x1 - x0) * 8.0))
+		var nz := int(round((z1 - z0) * 12.0))
+		var b0 := P.size()
+		var A := PackedFloat32Array()
+		for j in nz + 1:
+			for i in nx + 1:
+				var lx := x0 + (x1 - x0) * i / nx
+				var lz := z0 + (z1 - z0) * j / nz
+				var w: Vector3 = t * Vector3(lx, 0.0, lz)
+				var qq := Vector2(maxf(0.0, absf(lx - mx) - (hx - 0.16)), maxf(0.0, absf(lz - mz) - (hz - 0.16))).length()
+				if qq > 0.0:
+					qq += (C._ruido(w.x * 2.3, w.z * 2.3) - 0.5) * 0.26 + (C._ruido(w.x * 7.1 + 9.0, w.z * 7.1 + 3.0) - 0.5) * 0.1
+				var tt := clampf(qq / 0.3, 0.0, 1.0)
+				var f := 1.0 - tt * tt * (3.0 - 2.0 * tt)
+				var rg := -cos(lz * PI * 6.0) # sulcos ao comprido do canteiro
+				var n2: float = C._ruido(w.x * 3.1 + 17.0, w.z * 3.1 + 5.0)
+				P.append(Vector3(w.x, _chao(w.x, w.z) + 0.018 + (0.04 + rg * 0.034 + (n2 - 0.5) * 0.014) * f, w.z))
+				var br := 0.93 + (n2 - 0.5) * 0.24 + rg * 0.13 + (1.0 - f) * 0.07
+				var a := minf(1.0, f * 1.6)
+				Co.append(Color(br, br * 0.985, br * 0.965, a))
+				A.append(a)
+				U.append(Vector2(w.x, w.z) * 0.5)
+		for j in nz:
+			for i in nx:
+				var p0 := j * (nx + 1) + i
+				var p1 := p0 + nx + 1
+				if A[p0] + A[p0 + 1] + A[p1] + A[p1 + 1] < 0.01:
+					continue
+				I.append_array([b0 + p0, b0 + p0 + 1, b0 + p1, b0 + p0 + 1, b0 + p1 + 1, b0 + p1])
+		var c0: Vector3 = t * Vector3(x0, 0.0, z0)
+		var c1: Vector3 = t * Vector3(x1, 0.0, z1)
+		sem.append(Rect2(minf(c0.x, c1.x), minf(c0.z, c1.z), absf(c1.x - c0.x), absf(c1.z - c0.z)))
+	if I.is_empty():
+		return
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = P
+	arr[Mesh.ARRAY_COLOR] = Co
+	arr[Mesh.ARRAY_TEX_UV] = U
+	arr[Mesh.ARRAY_INDEX] = I
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arr)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "TerraFazenda"
+	mi.mesh = st.commit()
+	mi.material_override = C._mat_terra(false)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 100.0 # como a terra da horta (construcao.gd TERRA_LONGE)
+	mi.visibility_range_end_margin = 8.0
+	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	raiz.add_child(mi)
+
 func _chao(x: float, z: float) -> float:
 	return maxf(0.0, m.terreno.relevo(x, z)) if m.terreno != null else 0.0
 
@@ -1017,6 +1101,8 @@ func _pegada(B: Dictionary) -> Rect2:
 		r = r.expand(Vector2(float(l[1]), float(l[2]))).expand(Vector2(float(l[3]), float(l[4])))
 	for q in B.get("pecas", []):
 		r = r.expand(Vector2(float(q.x), float(q.z)))
+		if str(q.m).begins_with("cid_fazenda"): # a terra arada dos canteiros vai até 7,5 m do meio da Fazenda
+			r = r.merge(Rect2(float(q.x) - 7.5, float(q.z) - 7.5, 15.0, 15.0))
 	for nome in ["bau", "forja", "mesa", "frente"]:
 		var p = B.get(nome)
 		if p is Dictionary:

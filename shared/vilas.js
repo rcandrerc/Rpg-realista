@@ -47,6 +47,11 @@ export const MODELOS_VILA = {
   // frente (o sólido é o chão e o muro do fundo, como a forja das vilas); a vendinha fechada, o balcão na frente
   cid_ferraria: { w: 6, d: 4, lw: 6.8, ld: 5.8, alto: 3, sobe: 1.6, frente: 1, aberta: true }, cid_ferraria_obra: { w: 6, d: 4, lw: 6.8, ld: 5.8, alto: 1, sobe: 0, frente: 1 },
   cid_venda: { w: 3.6, d: 2.4, lw: 5.4, ld: 3.8, alto: 6, sobe: 1.4, frente: 1 }, cid_venda_obra: { w: 3.6, d: 2.4, lw: 5.4, ld: 3.8, alto: 1.2, sobe: 0, frente: 1 },
+  // a Fazenda e o Estábulo da cidade (André 2026-12-19; o app monta os dois, vilas_mundo.gd _fazenda/_estabulo): a fazenda é o
+  // bloco cercado (CIDADE.fazenda; o sólido é a casinha e a cerca, shared/base.js); o estábulo, aberto na frente (o sólido é o
+  // chão e o muro do fundo, como a ferraria)
+  cid_fazenda: { w: 14, d: 10, lw: 14.4, ld: 10.4, alto: 3, sobe: 2.3, frente: 1, fazenda: true }, cid_fazenda_obra: { w: 14, d: 10, lw: 14.4, ld: 10.4, alto: 2.5, sobe: 0, frente: 1, fazenda: true },
+  cid_estabulo: { w: 8, d: 5, lw: 9, ld: 6, alto: 2.8, sobe: 1.8, frente: 1, aberta: true }, cid_estabulo_obra: { w: 8, d: 5, lw: 9, ld: 6, alto: 1, sobe: 0, frente: 1 },
   totem_cidade: { r: 2.35, alto: 3.2 }, // o Totem da cidade (CIDADE.predios.totem): a pedra do totem (TOTENS.raio 1,75) com folga
   cid_poco: { w: 2.7, d: 2.7, lw: 3.5, ld: 3, alto: 1.2, sobe: 1.4, frente: 1 }, cid_poco_obra: { w: 2.7, d: 2.7, lw: 3.5, ld: 3, alto: 1.2, sobe: 0, frente: 1 },
 };

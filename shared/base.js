@@ -228,12 +228,21 @@ export function montarBase(B) {
   const pecas = [], sol = [];
   const alto = (lx, lz, w, d) => r2(Math.max(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => chao(x0 + lx + a * (w / 2 + 0.3), z0 + lz + b * (d / 2 + 0.3)))));
   const baixo = (lx, lz, r) => r2(Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => chao(x0 + lx + a * r, z0 + lz + b * r))));
+  // a Fazenda (14 x 10 m, quase sem altura): na média do chão (no canto mais alto a cerca flutuava nas ondinhas do platô)
+  const meio = (lx, lz, w, d) => r2([[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].reduce((s, [a, b]) => s + chao(x0 + lx + a * w / 2, z0 + lz + b * d / 2), 0) / 5);
   const caixa = (x, z, ry, hw, hd, y1, sobe = 0, piso = false) => sol.push({ casa: true, x: r2(x), z: r2(z), cos: Math.cos(ry), sen: Math.sin(ry), hw, hd, sobe, y1: r2(y1), base: 0, R: r2(Math.hypot(hw, hd)), ...(piso ? { piso: true } : {}) });
   // casa (modelo da vila): o retângulo das paredes vira peça sólida, girada 90 graus como nas vilas (dados.js)
   const casa = (m, lx, lz, ry = 0, esc = 1, solido = true) => { // esc: o modelo aumentado (a forja, 1,4x); solido false = só o desenho
-    const M0 = MODELOS_VILA[m], M = esc === 1 ? M0 : { ...M0, w: M0.w * esc, d: M0.d * esc }, y = alto(lx, lz, M.w, M.d), c = { m, x: r2(x0 + lx), z: r2(z0 + lz), ry, y, ...(esc !== 1 ? { esc } : {}) };
+    const M0 = MODELOS_VILA[m], M = esc === 1 ? M0 : { ...M0, w: M0.w * esc, d: M0.d * esc }, y = M.fazenda ? meio(lx, lz, M.w, M.d) : alto(lx, lz, M.w, M.d), c = { m, x: r2(x0 + lx), z: r2(z0 + lz), ry, y, ...(esc !== 1 ? { esc } : {}) };
     pecas.push(c);
     if (!solido) return c;
+    if (M.fazenda) { // a Fazenda (CIDADE.fazenda): a casinha e a cerca em volta, com a porteira aberta na frente; os canteiros se pisa
+      const F = CIDADE.fazenda, H = MODELOS_VILA.cid_casa_madeira, [hx, hz] = naPeca(c, F.casa[0], F.casa[1]), [cw, cd] = F.cerca, [p0, p1] = F.porteira, e = 0.08, ya = y + 0.85;
+      caixa(hx, hz, ry + Math.PI / 2, H.d / 2, H.w / 2, y + H.alto, H.sobe || 0);
+      const lado = (ax, az, bx, bz) => { const [qx, qz] = naPeca(c, (ax + bx) / 2, (az + bz) / 2); caixa(qx, qz, ry, Math.max(e, Math.abs(bx - ax) / 2), Math.max(e, Math.abs(bz - az) / 2), ya); };
+      lado(-cw, -cd, cw, -cd); lado(-cw, -cd, -cw, cd); lado(cw, -cd, cw, cd); lado(-cw, cd, p0, cd); lado(p1, cd, cw, cd);
+      return c;
+    }
     if (M.aberta) { // forja aberta: piso de pedra e muro do fundo
       const [px, pz] = naPeca(c, 0, 0), [mx, mz] = naPeca(c, 0, -M.d / 2 + 0.15);
       caixa(px, pz, ry, M.w / 2 + 0.1, M.d / 2 + 0.1, y + 0.03); caixa(mx, mz, ry, M.w / 2, 0.2, y + 3.1);
