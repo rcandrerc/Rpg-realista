@@ -18,6 +18,9 @@ void fragment() {
 	float bord = abs(UV.x * 2.0 - 1.0); // 0 no meio, 1 na beira
 	float ondas = 0.08 * sin(UV.y * 0.7) + 0.06 * sin(UV.y * 2.3 + 1.7);
 	float a = 1.0 - smoothstep(0.5 + ondas, 0.95 + ondas, bord + (det - 0.4) * 0.35);
+	// André 2026-12-19: a estrada começa no limite da cidade (base_cla.gd _trecho_fora_da_cidade) e some aos poucos na
+	// grama nos primeiros metros, sem corte reto
+	a *= smoothstep(0.0, 4.0, UV.y + (det - 0.4) * 1.5);
 	// marcas de roda: duas faixas um pouco mais escuras
 	float roda = smoothstep(0.08, 0.0, abs(bord - 0.42)) * 0.12;
 	ALBEDO = t * (1.0 - roda);

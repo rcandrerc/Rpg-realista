@@ -1,12 +1,13 @@
 // Dados do jogo. Cliente e servidor leem este mesmo arquivo:
 // para criar uma habilidade, horda ou mapa novo, mexa só aqui.
 
+import { PLANTIO_MAPA } from './plantio-mapa.js'; // onde dá para plantar árvore (2026-12-19)
 import { raioNaDirecao, dentroDoMapa } from './mapa.js';
 import { alturaMontanha, pertoDaAgua, beiraDosLagos, LAGOS, AGUA, MONTANHA, INGREME, usarMundo, gradeDoMundo } from './relevo.js';
 import { montarMundo, alturaMundo, terraEm, dentroDaGrade, ARENAS_BOSS, ARENA_PVP, ARENA_X1, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
 import { montarDungeon, registrarDungeon } from './dungeon.js';
 import { CAVERNA, TUNEL, TUNEL_ANTIGO, noTunel, noTuneis, pontoDoTunel, montarCaverna, registrarTunel } from './caverna.js';
-import { arrumarVila, lugarNaVila, naPeca, MODELOS_VILA, arrumarCidade, distRuas, distRet, CALCADA, COMERCIO_GRANDE, CAVALO_CARROCA, CACAMBA_CARROCA, LOJA_SOLIDOS } from './vilas.js';
+import { arrumarVila, lugarNaVila, naPeca, MODELOS_VILA, arrumarCidade, distRuas, distRet, CALCADA, COMERCIO_GRANDE, CAVALO_CARROCA, CACAMBA_CARROCA, LOJA_SOLIDOS, interiorCasa, interiorTaverna } from './vilas.js';
 export { LAGOS, AGUA, MONTANHA, INGREME, CAVERNA, TUNEL };
 export { JANTAR_FALAS, JANTAR_LACUNAS, JANTAR_LUGARES, falaJantar, totalFalasJantar, comidaNaFala } from './jantar-falas.js'; // conversas do jantar do clã (André 2026-11-25)
 
@@ -262,7 +263,9 @@ export const COMBATE_INIMIGO = {
 // (missaoAtual = null) e o tempo livre volta para o grind. Para religar: troque para true.
 // Névoa aberta (André 2026-12-03: "a área até o nível 30 já devia começar toda desbloqueada"): com as missões desligadas,
 // toda região que abria até o Nv `ate` já começa aberta para todos (jogador e bot, Chama e Geada). 0 volta como era.
-export const NEVOA_ABERTA = { ate: 30 };
+// André 2026-12-17: "essa área central... do 1 ao 50... não vai ter névoa nenhuma ali": até o Nv 48 (Vael inteiro: Oeste,
+// Norte, Leste e Sul/Porto). A Ilha (Nv 50) e Aurora continuam com névoa.
+export const NEVOA_ABERTA = { ate: 48 };
 // André 2026-12-07 ("se não tiver história, vou reativá-las"): Diárias e Guilda voltam; não dependem da história (só do nível)
 export const MISSOES_LIGA = { historia: false, diarias: true, guilda: true, escolta: false, aldo: false };
 
@@ -932,7 +935,9 @@ Object.assign(CONSTRUCOES, {
     desc: 'Guarda até 40 pilhas de itens. Todos os seus baús guardam as mesmas coisas. Toque nele para abrir.' },
   // base do clã (André 2026-11-22): o terreno do líder é a base; o Baú do Clã (um por clã) é onde os recrutas deixam o
   // que juntam. O baú particular continua só do dono.
-  bau_cla: { nome: 'Baú do Clã', tipo: 'movel', aba: 'moveis', w: 1.3, d: 0.8, circulos: [[-0.3, 0, 0.38], [0.3, 0, 0.38]], custo: { lenha: 20, barra_ferro: 2 }, bancada: true, alto: 0.69,
+  // André 2026-12-19 ("o baú do clã, que tá lá em móveis, você tem que remover ele... o baú do clã morreu"): saiu dos Móveis
+  // (aba 'fora': nenhuma aba mostra); virou o Armazém da cidade (CIDADE.predios.armazem). Fica aqui pelos baús que já existem
+  bau_cla: { nome: 'Baú do Clã', tipo: 'movel', aba: 'fora', w: 1.3, d: 0.8, circulos: [[-0.3, 0, 0.38], [0.3, 0, 0.38]], custo: { lenha: 20, barra_ferro: 2 }, bancada: true, alto: 0.69,
     desc: 'Um por clã, no terreno do líder. Os recrutas guardam aqui o que farmam e colhem. Toque nele para abrir.' },
   // Mesa do Clã (André 2026-11-25: "aumentar aquela mesa ali do clã... pra que dê um clã inteiro"; "essa mesa é só do clã,
   // não posso fazer várias, mas quero poder mudar ela de lugar"): 8 lugares (3 de cada lado e 2 cabeceiras, JANTAR.lugares).
@@ -944,25 +949,8 @@ Object.assign(CONSTRUCOES, {
   // como se fosse a base"): 6 x 8 m, UMA peça só (conta 1 no limite de peças) com as paredes sólidas em círculos e a porta na
   // frente (+z, o giro r vira a porta). Dentro dele cabem as outras peças (baús, mesas, cama): motivoPeca deixa. O telhado some no
   // app quando o herói entra. Um por lote; o salão da base continua como está.
-  galpao: { nome: 'Galpão do Clã', tipo: 'movel', aba: 'cla', w: 10, d: 13, circulos: GALPAO_CIRCULOS, custo: { lenha: 80, pedra: 60 }, bancada: true,
+  galpao: { nome: 'Galpão do Clã', tipo: 'movel', aba: 'moveis', w: 10, d: 13, circulos: GALPAO_CIRCULOS, custo: { lenha: 80, pedra: 60 }, bancada: true,
     desc: 'Um galpão gigante e simples, com a frente aberta (sem porta). Entre nele e ponha baús, mesas e cama lá dentro, como numa base. Um por terreno.' },
-  // a torre de vigia da base do clã (André 2026-12-01): objeto como o resto. Desmonte a da base (modo Desmontar) e ponha de volta
-  // num lugar vazio da base; não vai em outro lugar (shared/base.js porTorre), então o custo só vale se perder a torre
-  torre_cla: { nome: 'Torre de vigia do Clã', tipo: 'movel', aba: 'cla', w: 4, d: 4, circulos: [], custo: { pedra: 60, lenha: 30 }, bancada: true,
-    desc: 'A torre da base do clã. Toque nela no modo Desmontar para pegá-la; ponha de volta num lugar vazio da base.' },
-  // a cerca e o muro da paliçada do clã (André 2026-12-01): o pedaço de cerca é objeto como a bancada, na aba Clã (shared/base.js desmontarCerca / porCerca); o muro é a melhoria da cerca perto dela (cerca_base.gd)
-  cerca_cla: { nome: 'Pedaço de cerca do Clã', tipo: 'movel', aba: 'cla', w: 2, d: 0.5, circulos: [], custo: { lenha: 6 }, bancada: true,
-    desc: 'Um pedaço da paliçada da base do clã. Desmonte um pedaço (modo Desmontar) para abrir um vão; ponha este item perto de um vão para fechar.' },
-  // o Arco do Muro (André 2026-12-01: "craftar... tipo um arco... coloque no muro... vira um vão... uma porta sem porta"): posto num
-  // pedaço do muro de pedra da base, aquele pedaço vira um arco de passar (shared/base.js porArco / desmontarArco)
-  arco_cla: { nome: 'Arco do Muro', tipo: 'movel', aba: 'cla', w: 2, d: 0.8, circulos: [], custo: { pedra: 30, lenha: 6 }, bancada: true,
-    desc: 'Um arco de pedra para o muro da base do clã. Ponha perto de um pedaço do muro: ali vira uma passagem em arco. Desmonte o arco para fechar o muro de novo.' },
-  // o salão da base do clã (o castelo no Nv 6; André 2026-12-01): objeto como a bancada. Desmonte (modo Desmontar) e ponha onde quiser na área do clã
-  salao_cla: { nome: 'Salão do Clã', tipo: 'movel', aba: 'cla', w: 10, d: 10, circulos: [], custo: { pedra: 200, lenha: 100 }, bancada: true,
-    desc: 'O salão da base do clã (castelo no Nv 5 do clã), com porta que abre. Toque nele no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã.' },
-  // a forja da base do clã (André 2026-12-01): telheiro com fornalha, bigorna e bancada, contando como UM objeto. Só dentro da área do clã
-  forja_cla: { nome: 'Forja do Clã', tipo: 'movel', aba: 'cla', w: 6, d: 7, circulos: [], custo: { pedra: 80, lenha: 40, barra_ferro: 10 }, bancada: true,
-    desc: 'Fornalha, bigorna e bancada juntas num objeto só. Toque nela no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã.' },
   cama: { nome: 'Cama', tipo: 'movel', aba: 'moveis', w: 1.9, d: 2.4, circulos: [[0, -0.6, 0.6], [0, 0.6, 0.6]], custo: { lenha: 8, couro: 3 }, bancada: true, alto: 0.6,
     desc: 'Você renasce nela quando cai. Deite à noite para pular até o amanhecer: vida e mana cheias.' },
   tocha: { nome: 'Tocha', tipo: 'movel', aba: 'moveis', w: 0.4, d: 0.4, circulos: [[0, 0, 0.15]], custo: { lenha: 2, carvao: 1 }, bancada: false,
@@ -1352,6 +1340,8 @@ export const PERSONAGENS = [
 // Cores do criador (null = a cor original do modelo). O servidor só aceita cores desta lista.
 export const CRIADOR = {
   cabelo: [null, 0x1c1a1f, 0x3b2619, 0x6b4429, 0xa8401c, 0xd9b36c, 0xe9e4d8, 0x9a9894, 0x2f4f9c, 0xd9799a, 0x3f7a4a, 0x5b3a8a, 0x9c1c24],
+  // pontas do cabelo (André 2026-12-15, como no Crônicas de Yukmei): segunda cor nas pontas; null = sem cor nas pontas
+  ponta: [null, 0xe9e4d8, 0xd9b36c, 0xe0703a, 0xc02a2a, 0xd9799a, 0xff9ad0, 0x7a4ac0, 0x3a6fd0, 0x6ae8ff, 0x3f9a5a, 0x1c1a1f],
   olhos: [null, 0x6b3f22, 0xb07a2a, 0x3d8a4a, 0x3a6fd0, 0x8a96a0, 0x7a4ac0, 0xc02a2a, 0xe0b030],
   pele: [null, 0xffe6d6, 0xf3cdb0, 0xe2ad88, 0xc68a62, 0x996344, 0x6e4530],
   roupa: [null, 0xf0eee8, 0x222226, 0x24345c, 0x6e1e2a, 0x4a5a32, 0x6b4a2e, 0x7a7c80, 0xa8322c, 0x7aa6d0, 0x5a3a7a],
@@ -1374,12 +1364,162 @@ export const CRIADOR = {
   // servidor, e o app mostra o herói com o corpo do criador do mesmo sexo (main.gd, corpo_valido)
   // penteados (André 2026-11-07): o cabelo de outro modelo VRoid do jogo na cabeça do herói (godot penteado.gd).
   // Por corpo do criador; null = o cabelo do próprio corpo. Só cabelo de moça na moça e de rapaz no rapaz.
-  penteados: { ruiva: ['vivi', 'vita', 'victoria', 'shino', 'shibu', 'shibu_sombrio', 'yukmei'], cabelo_m: ['fumiriya'] },
+  penteados: { ruiva: ['vivi', 'vita', 'victoria', 'shino', 'shibu', 'shibu_sombrio', 'yukmei'], cabelo_m: ['fumiriya', 'vc1', 'vc2', 'vc3', 'vc4', 'vc5', 'vc6', 'vc7'] },
   // rostos (André 2026-12-06): o rosto de outro modelo VRoid na cabeça do corpo (godot rosto.gd). A Yukmei (VRoid
   // Studio dele) no corpo da Ruiva; o cabelo dela também virou penteado da Ruiva.
-  rostos: { ruiva: ['yukmei'] },
+  // André 2026-12-15 ("6 tipos de olho, 5 de boca... masculino e feminino; o corpo se mantém o mesmo"): rostos do VRoid
+  // Studio (godot-prototipo/rostos/vf*.glb moça, vm*.glb rapaz; ferramentas/aparencia/rosto-vroid.py): o formato dos
+  // olhos muda a malha do rosto, então é um rosto inteiro.
+  rostos: { ruiva: ['yukmei', 'vf0', 'vf1', 'vf2', 'vf3', 'vf4', 'vf5', 'vf6'], cabelo_m: ['vm1', 'vm2', 'vm3', 'vm4', 'vm5', 'vm6'] },
+  // formato do olho separado do rosto (André 2026-12-16: "formato do rosto... e olhos vai ter todos os olhos, tudo
+  // separado"): os olhos de outro rosto no rosto da cabeça; a boca, o queixo e a orelha ficam (godot rosto.gd
+  // aplicar_olho). Só a moça: o rosto próprio do rapaz é de outra malha (o rapaz segue trocando o rosto inteiro).
+  // Na moça a linha "Formato do rosto" passa a ter a Ruiva, a Yukmei e os 5 formatos; vf* em "rosto" vira olho.
+  olho: { ruiva: ['ruiva', 'yukmei', 'vf0', 'vf1', 'vf2', 'vf3', 'vf4', 'vf5', 'vf6'] },
+  // peças soltas do rosto (godot rosto_pecas.gd; rostos/iris_N.png, nariz_N.png, boca_N.png, pecas-rosto.py): valem
+  // em qualquer rosto, de moça e de rapaz. null = a peça do próprio rosto.
+  iris: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], // 11 = a da Ruiva (com a cor dela), 12 = a da Yukmei (André 2026-12-16: os olhos delas em qualquer rosto)
+  nariz: [1, 2, 3, 4, 5, 6],
+  boca: [1, 2, 3, 4, 5, 6],
+  // formato do rosto (queixo, mandíbula, bochechas; godot rosto_formas.gd, rostos/formas.json, formas-rosto.py,
+  // André 2026-12-15): vale em qualquer rosto, de moça e de rapaz; o corpo não muda. null = o do próprio rosto.
+  forma: [1, 2, 3, 4, 5], // 5 formatos (forma-f1..f5 do VRoid Studio, com o dobro da força)
   corposAntigos: { yukmei: 'ruiva', shibu: 'ruiva', shibu_sombrio: 'ruiva', fumiriya: 'cabelo_m', shino: 'ruiva', vivi: 'ruiva', vita: 'ruiva', victoria: 'ruiva' },
 };
+// Roupa de Lore (godot lore.gd, lore/<id>/, ferramentas/aparencia/lore-prep.gd). André 2026-12-16: saiu da Aparência e
+// virou COLECIONÁVEL, um álbum de figurinhas (aba Lore do menu do personagem) com um lugar para cada peça. Cai de
+// monstro (1%), do baú do chefe de dungeon (20%) e do chefe do mundo (30%), só peça do corpo que o herói usa na hora
+// (moça ou rapaz). A primeira de cada peça vai direto para o álbum (não ocupa a mochila); as repetidas vão para a
+// mochila: trocam com amigos, vendem no NPC pelo preço de peça Comum (VENDA_EQUIP[0]) e vão para o leilão pelo preço que
+// o jogador quiser; quem não tem no álbum usa a repetida para registrar. No álbum o herói escolhe a peça de cada lugar
+// (só visual, a armadura continua valendo) e troca quando quiser. Lugar novo (arma, depois) = mais um em lugares.
+// Peças: os 3 moldes do Crônicas de Yukmei com cetim pintado por nós (casaco_/vestido_/curto_<cor>, lore-cetim.py), as
+// roupas inteiras dos modelos VRoid livres e peças soltas deles (p_<doador>_<cima|baixo|pe|acessorio>, lore-prep --pecas).
+// A peça solta de baixo, de pé ou de acessório troca a parte igual da roupa inteira (lore.gd). corpo: os corpos que vestem.
+const LF = ['ruiva'], LM = ['cabelo_m'], LFM = ['ruiva', 'cabelo_m'];
+export const LORE = {
+  lugares: ['peito', 'baixo', 'pe', 'acessorio'],
+  nomeLugar: { peito: 'Lore · peito', baixo: 'Lore · calça ou saia', pe: 'Lore · calçado', acessorio: 'Lore · acessório' },
+  drop: { monstro: 0.01, dungeon: 0.2, boss: 0.3 },
+  pecas: {
+    casaco_verde: ['Casaco de cetim verde', 'peito', LF], casaco_vermelho: ['Casaco de cetim vermelho', 'peito', LF],
+    casaco_roxo: ['Casaco de cetim roxo', 'peito', LF], casaco_preto: ['Casaco de cetim preto', 'peito', LF],
+    vestido_verde: ['Vestido de cetim verde', 'peito', LF], vestido_vermelho: ['Vestido de cetim vermelho', 'peito', LF],
+    vestido_roxo: ['Vestido de cetim roxo', 'peito', LF], vestido_preto: ['Vestido de cetim preto', 'peito', LF],
+    curto_verde: ['Vestido curto verde', 'peito', LF], curto_vermelho: ['Vestido curto vermelho', 'peito', LF],
+    curto_roxo: ['Vestido curto roxo', 'peito', LF], curto_preto: ['Vestido curto preto', 'peito', LF],
+    sombrio: ['Sobretudo sombrio', 'peito', LF], branco: ['Vestido branco', 'peito', LF], gotico: ['Vestido gótico estampado', 'peito', LF],
+    victoria: ['Vestido de renda branco', 'peito', LF], vita: ['Vestido preto e azul', 'peito', LF], vivi: ['Vestido creme', 'peito', LF],
+    shino: ['Uniforme escolar', 'peito', LF], p_base_f_cima: ['Colete escolar', 'peito', LF],
+    moletom: ['Moletom branco', 'peito', LM], fumiriya: ['Uniforme de colete', 'peito', LM], p_base_m_cima: ['Colete escolar', 'peito', LM],
+    p_shino_baixo: ['Saia pregueada', 'baixo', LF], p_moletom_baixo: ['Calça escura', 'baixo', LFM],
+    p_base_f_pe: ['Mocassim', 'pe', LF], p_base_m_pe: ['Mocassim', 'pe', LM], p_d_escuro_pe: ['Sandália de plataforma', 'pe', LF],
+    p_gotico_pe: ['Plataforma gótica', 'pe', LF], p_branco_pe: ['Plataforma branca', 'pe', LF], p_e_pe: ['Bota de couro', 'pe', LFM],
+    p_f_pe: ['Bota azul', 'pe', LFM],
+    p_d_acessorio: ['Laço laranja', 'acessorio', LF], p_shino_acessorio: ['Laço azul', 'acessorio', LF], p_base_m_acessorio: ['Gravata laranja', 'acessorio', LFM],
+    // rapaz (André 2026-12-17: "quero novas, não repintar"): roupas de verdade das Outfits Fantasy da Quaternius (CC0),
+    // encaixadas no corpo do rapaz por ferramentas/aparencia/lore-outfit.gd
+    patrulheiro: ['Traje de patrulheiro', 'peito', LM], campones: ['Traje de camponês', 'peito', LM],
+    p_patrulheiro_baixo: ['Calça de patrulheiro', 'baixo', LM], p_campones_baixo: ['Calça de camponês', 'baixo', LM],
+    p_patrulheiro_pe: ['Bota de patrulheiro', 'pe', LM], p_campones_pe: ['Bota de camponês', 'pe', LM],
+    // rapaz, feitas por nós no VRoid Studio só com as peças que vêm nele (uso comercial liberado; André 2026-12-17: "faz as
+    // roupas usando o template deles"), ferramentas/aparencia/lore-prep.gd; originais no fontes vroid/estudio/roupas
+    fidalgo: ['Casaco de fidalgo', 'peito', LM], terno: ['Terno preto', 'peito', LM], vampiro: ['Casaca de vampiro', 'peito', LM],
+    chines: ['Jaqueta chinesa', 'peito', LM], sobretudo: ['Sobretudo bege', 'peito', LM], jaqueta: ['Jaqueta preta', 'peito', LM],
+    havaiana: ['Camisa havaiana', 'peito', LM], moletom2: ['Moletom verde', 'peito', LM], casaco_longo: ['Casaco longo preto', 'peito', LM],
+    colete: ['Colete de gala', 'peito', LM],
+    // moça, também feitas no VRoid Studio (André 2026-12-17: "milhões de roupas, feminino e masculino"); a meia longa
+    // pintada na pele do VRoid vem junto com o calçado (lore-prep.gd _meias)
+    lolita_rosa: ['Vestido lolita rosa', 'peito', LF], gotica: ['Vestido gótico de estrelas', 'peito', LF],
+    alice: ['Vestido azul de avental', 'peito', LF], vermelho: ['Vestido vermelho de festa', 'peito', LF],
+    chinesa: ['Vestido chinês vermelho', 'peito', LF], kimono: ['Quimono de flores', 'peito', LF],
+    longo_azul: ['Vestido longo azul', 'peito', LF], preto_longo: ['Vestido longo preto', 'peito', LF],
+    // modernas e de aventureiro (André 2026-12-17: "quero modelos modernos e modelos tipo de aventureiro"; aprovadas nas
+    // fotos dos protótipos): peças do VRoid Studio com cor e estampa nossas (ferramentas/aparencia/lore-pinta.py)
+    moletom_azul: ['Moletom azul de faixa', 'peito', LM], camiseta_sol: ['Camiseta do pôr do sol', 'peito', LM],
+    patrulheiro_verde: ['Casaco de patrulheiro verde', 'peito', LM], cacador: ['Sobretudo de caçador', 'peito', LM],
+    moletom_rosa: ['Moletom rosa', 'peito', LF], sobretudo_caramelo: ['Sobretudo caramelo', 'peito', LF],
+    corsaria: ['Corpete de corsária', 'peito', LF], camisa_azul: ['Camisa azul', 'peito', LF],
+    // André 2026-12-18: "cria mais roupas masculinas, algumas modernas fora do contexto medieval e outras dentro, pelo
+    // VRoid Studio": medievais e modernas montadas só com peças do VRoid Studio
+    monge: ['Hábito de monge', 'peito', LM], nobre: ['Túnica de nobre', 'peito', LM], la_creme: ['Blusa de lã', 'peito', LM],
+    tatico: ['Traje tático preto', 'peito', LM], blazer_marinho: ['Blazer marinho', 'peito', LM],
+    jaqueta_vermelha: ['Jaqueta vermelha', 'peito', LM], moletom_cinza: ['Moletom cinza', 'peito', LM],
+    // André 2026-12-19: kimono de lutadora, "um kimono mais foda, pra usar mesmo" (não o fofinho)
+    lutadora: ['Kimono de lutadora carmesim', 'peito', LF], lutadora_negra: ['Kimono de lutadora negro', 'peito', LF],
+    samurai_branca: ['Kimono de samurai branco', 'peito', LF],
+  },
+  // nome da parte de baixo quando não é saia (moça) nem calça (rapaz)
+  tipoBaixo: { moletom_rosa: 'Short', sobretudo_caramelo: 'Calça', corsaria: 'Short', camisa_azul: 'Short', monge: 'Barra do hábito', lutadora: 'Calça', lutadora_negra: 'Calça' },
+  // roupa inteira em partes (André 2026-12-17: "colocar tudo o que for da parte superior na parte superior, o que for da
+  // parte inferior na parte inferior, e eu poder fazer as combinações"): no peito a roupa veste só a parte de cima; a
+  // calça/saia e o calçado viram peças próprias (<roupa>__baixo, <roupa>__pe, lore.gd), ou a peça solta que já existia.
+  // Quem registra a roupa ganha as partes dela no álbum (Simulacao.loreRegistrar).
+  partes: {
+    patrulheiro: { baixo: 'p_patrulheiro_baixo', pe: 'p_patrulheiro_pe' }, campones: { baixo: 'p_campones_baixo', pe: 'p_campones_pe' },
+    moletom: { baixo: 'p_moletom_baixo', pe: 1 }, fumiriya: { baixo: 1, pe: 1 }, shino: { baixo: 'p_shino_baixo', pe: 1 },
+    gotico: { baixo: 1, pe: 'p_gotico_pe' }, branco: { baixo: 1, pe: 'p_branco_pe' }, sombrio: { baixo: 1, pe: 'p_d_escuro_pe' },
+    victoria: { baixo: 1, pe: 1 }, vita: { baixo: 1, pe: 1 }, vivi: { baixo: 1, pe: 1 },
+    fidalgo: { baixo: 1, pe: 1 }, terno: { baixo: 1, pe: 1 }, vampiro: { baixo: 1, pe: 1 }, chines: { baixo: 1, pe: 1 },
+    sobretudo: { baixo: 1, pe: 1 }, jaqueta: { baixo: 1, pe: 1 }, havaiana: { baixo: 1, pe: 1 }, moletom2: { baixo: 1, pe: 1 },
+    casaco_longo: { baixo: 1, pe: 1 }, colete: { baixo: 1, pe: 1 },
+    lolita_rosa: { baixo: 1, pe: 1 }, gotica: { baixo: 1, pe: 1 }, alice: { baixo: 1, pe: 1 }, vermelho: { baixo: 1, pe: 1 },
+    chinesa: { baixo: 1, pe: 1 }, kimono: { baixo: 1, pe: 1 }, longo_azul: { baixo: 1, pe: 1 }, preto_longo: { baixo: 1, pe: 1 },
+    moletom_azul: { baixo: 1, pe: 1 }, camiseta_sol: { baixo: 1, pe: 1 }, patrulheiro_verde: { baixo: 1, pe: 1 }, cacador: { baixo: 1, pe: 1 },
+    moletom_rosa: { baixo: 1, pe: 1 }, sobretudo_caramelo: { baixo: 1, pe: 1 }, corsaria: { baixo: 1, pe: 1 }, camisa_azul: { baixo: 1, pe: 1 },
+    monge: { baixo: 1, pe: 1 }, nobre: { baixo: 1, pe: 1 }, la_creme: { baixo: 1, pe: 'nobre__pe' }, tatico: { baixo: 1, pe: 1 },
+    blazer_marinho: { baixo: 1, pe: 1 }, jaqueta_vermelha: { baixo: 1, pe: 1 }, moletom_cinza: { baixo: 1, pe: 1 },
+    lutadora: { baixo: 1, pe: 1 }, lutadora_negra: { baixo: 1, pe: 1 }, samurai_branca: { baixo: 1, pe: 1 },
+  },
+};
+for (const c of ['verde', 'vermelho', 'roxo', 'preto']) for (const m of ['casaco', 'vestido', 'curto']) LORE.partes[`${m}_${c}`] = { baixo: 1, pe: 1 };
+// 1 = parte nova tirada da roupa (<roupa>__<lugar>), com o nome dela: "Saia · Vestido branco", "Calça · Moletom branco"
+for (const [id, pt] of Object.entries(LORE.partes)) {
+  const [nome, , corpos] = LORE.pecas[id];
+  for (const l of ['baixo', 'pe']) {
+    if (pt[l] !== 1) continue;
+    pt[l] = `${id}__${l}`;
+    LORE.pecas[pt[l]] = [`${l === 'pe' ? 'Calçado' : LORE.tipoBaixo[id] || (corpos.includes('cabelo_m') ? 'Calça' : 'Saia')} · ${nome}`, l, corpos];
+  }
+}
+// número do conjunto (André 2026-12-17: "cada lore tivesse um número e os que fossem conjuntos tivessem o mesmo número,
+// para encaixar sem sair testando"): a roupa e as partes dela levam o mesmo; peça solta vai com a roupa do mesmo modelo
+// (p_<modelo>_<lugar>) ou ganha um número do modelo dela. Só cresce: roupa nova entra no fim da lista, com número novo.
+LORE.numero = {};
+{
+  const modelo = (id) => (id.startsWith('p_base_') ? id.slice(2, 8) : id.slice(2).split('_')[0]);
+  const dono = {}; // peça -> roupa dona do conjunto
+  for (const [id, pt] of Object.entries(LORE.partes)) for (const x of Object.values(pt)) {
+    if (typeof x === 'string' && x.includes('__') && x.split('__')[0] !== id) continue; // parte emprestada de outra roupa fica no número dela
+    dono[x] = id; if (x.startsWith('p_')) dono[modelo(x)] ??= id;
+  }
+  const grupo = {};
+  let n = 0;
+  // pela ordem da lista (a primeira peça do conjunto dá o número): peça nova vai no fim e não muda o número das outras
+  for (const id of Object.keys(LORE.pecas)) {
+    const g = dono[id] || (id.startsWith('p_') ? dono[modelo(id)] || 'p:' + modelo(id) : id);
+    LORE.numero[id] = grupo[g] ??= ++n;
+  }
+}
+// fora do álbum e do drop (quem já tem continua com ela; o número dos conjuntos não muda): André 2026-12-18, o
+// Uniforme escolar inteiro (19) repetia o Colete escolar (20) com a saia; ficam as peças separadas
+LORE.foraDoAlbum = ['shino'];
+// quem tinha a que saiu ganha as peças separadas dela (e veste no lugar dela): André 2026-12-18 "continua com ele com as duas peças"
+LORE.trocaAlbum = { shino: { peito: 'p_base_f_cima', acessorio: 'p_shino_acessorio' } };
+// a peça e as partes dela (as que já são de outra roupa também contam)
+// (a que saiu do álbum também traz as peças separadas dela, LORE.trocaAlbum)
+export const lorePartes = (id) => [id, ...Object.values(LORE.partes[id] || {}), ...Object.values(LORE.trocaAlbum[id] || {})];
+// corpo de base (moça 'ruiva' ou rapaz 'cabelo_m') de um visual, para as peças de Lore
+export const corpoLore = (v) => (CRIADOR.corposAntigos[v] || v) === 'cabelo_m' ? 'cabelo_m' : 'ruiva';
+export const loreServe = (id, visual) => !!LORE.pecas[id]?.[2].includes(corpoLore(visual));
+// a roupa de Lore escolhida no álbum (prog.lore { peito, baixo, pe, acessorio }: id da peça) no texto do lore.gd:
+// "a+b+c"; só as peças do corpo de agora
+export function loreCombo(lore, visual) {
+  if (!lore || typeof lore !== 'object') return null;
+  const ids = LORE.lugares.map((l) => lore[l]).filter((id) => typeof id === 'string' && loreServe(id, visual));
+  return ids.length ? ids.join('+') : null;
+}
+
 // Corpo do personagem (visual) que o servidor aceita: os do jogo HTML (PERSONAGENS) e os do criador do app Godot
 export function visualValido(v) {
   return typeof v === 'string' && (PERSONAGENS.some((p) => p.id === v) || CRIADOR.corpos.includes(v) || Object.hasOwn(CRIADOR.corposAntigos, v));
@@ -1388,12 +1528,16 @@ export function visualValido(v) {
 export function aparenciaValida(a) {
   if (!a || typeof a !== 'object') return null;
   const r = {};
-  for (const k of ['cabelo', 'olhos', 'pele', 'roupa', 'calca', 'borda', 'capa', 'capa_borda']) r[k] = CRIADOR[k].includes(a[k]) ? a[k] : null;
+  for (const k of ['cabelo', 'ponta', 'olhos', 'pele', 'roupa', 'calca', 'borda', 'capa', 'capa_borda']) r[k] = CRIADOR[k].includes(a[k]) ? a[k] : null;
   const [min, max] = CRIADOR.altura;
   r.altura = Number.isFinite(a.altura) ? Math.round(Math.min(max, Math.max(min, a.altura)) * 100) / 100 : 1;
   for (const [k, [lo, hi]] of Object.entries(CRIADOR.rosto)) r[k] = Number.isFinite(a[k]) ? Math.round(Math.min(hi, Math.max(lo, a[k])) * 100) / 100 : 1;
   r.penteado = Object.values(CRIADOR.penteados).some((l) => l.includes(a.penteado)) ? a.penteado : null;
   r.rosto = Object.values(CRIADOR.rostos).some((l) => l.includes(a.rosto)) ? a.rosto : null;
+  r.olho = Object.values(CRIADOR.olho).some((l) => l.includes(a.olho)) ? a.olho : null; // formato do olho (rosto.gd)
+  for (const k of ['iris', 'nariz', 'boca', 'forma']) r[k] = CRIADOR[k].includes(a[k]) ? a[k] : null;
+  // roupa de Lore (lore.gd): "a+b+c" de peças da lista; o servidor troca pela que o herói veste (Simulacao.loreAparencia)
+  r.lore = typeof a.lore === 'string' && a.lore.length < 200 && a.lore.split('+').every((id) => LORE.pecas[id]) ? a.lore : null;
   // traje da armadura (André 2026-11-23): 'patrulha' ou 'roupao'; null = moça patrulheira, rapaz de roupão
   r.traje = ['roupao', 'patrulha', 'patrulheiro2', 'roupao2'].includes(a.traje) ? a.traje : null;
   // 'patrulheiro2' / 'roupao2' = peças da thread de arte (equip2.gd), para o André comparar com a v5
@@ -1487,19 +1631,15 @@ export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1,
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
 // André 2026-12-03 ("quero jogar agora como se fosse um jogador normal, sem esses botões"; remoção aprovada): nivel e missoes
 // desligados (Teste de nível, Skills −1/+1, Zerar skills, Voltar/Zerar missões somem e o servidor recusa). O código fica.
-export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolver: '2026-11-11', missoes: false, verClas: true }; // verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
+export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolver: '2026-11-11', missoes: false, verClas: true, cidadeJa: true }; // cidadeJa: a cidade do André constrói na hora (André 2026-12-19: "liga Instant Construction pra mim... quando eu quiser jogar normal eu desfaço"), só com o material entregue; false = tempo normal (shared/cidade.js obrasJa). verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
 // Devolução do bug da fornalha (André 2026-11-30, PR #1073: tirar mais de 50 da fornalha virava 1): só a conta dele (Yukmei),
 // uma vez por marca `v`. Vai para a mochila; o que não couber fica guardado e entra na próxima vez que ele entrar no jogo.
 // André 2026-12-03 ("não é pra acontecer isso de novo, caso eu resete"): desligada (v null). A marca ficava no progresso e o
 // reset total apagou, então ele ganhou tudo de novo. Os itens que já entraram ficam com ele.
 export const DEVOLVER_FORNALHA = { v: null, itens: { barra_ferro: 80, lenha: 200, carvao: 150 } };
-// Castelo e forja de volta (André 2026-12-01, foi dormir: "põe o castelo de volta... e a fornalha também... do jeito que tava antes"):
-// só a conta dele, uma vez por marca `v`. Se o salão ou a forja da base estiverem na mochila, voltam para o lugar onde estavam
-// (salaoP/forjaP continuam guardados) e o item sai da mochila. Os móveis nunca saíram do lugar, então ficam dentro do castelo de novo.
 // Mudar a base de graça e sem espera (André 2026-12-09: "reseta pra eu poder mover minha base e free só hoje"): só a conta dele (j.testador),
 // só até `ate` (fim do dia 09/12 em Brasília). Não gasta a mudança grátis nem o cofre; depois do prazo tudo volta ao normal.
 export const MUDAR_BASE_LIVRE = { ate: Date.UTC(2026, 11, 10, 2, 59, 59) };
-export const RESTAURAR_BASE = { v: null }; // desligada (André 2026-12-03: entrega única não volta depois de reset)
 // presentes únicos da conta de teste (Pó de rastreio, André 2026-11-22): desligados pelo mesmo motivo (André 2026-12-03)
 export const PRESENTE_TESTE = { rastreio: false };
 // Passes para testar as dungeons (André 2026-12-14: "me dá 50 passes de cada, porque aí eu posso testar à vontade as
@@ -1558,6 +1698,8 @@ export const ITENS = {
   // Um buff por vez (comer outro troca), morrer tira. Tabela aprovada pelo André em 2026-11-24; sem recarga nem limite por enquanto (André 2026-11-07)
   carne_assada: { nome: 'Carne assada', pilha: 20, comida: true, usar: { vida: 0.25 }, venda: 6, buff: { b: { dano: 0.05 }, dur: 600 }, desc: 'Recupera 25% da vida. Buff: +5% de dano por 10 min.' },
   sopa_legumes: { nome: 'Sopa de legumes', pilha: 20, comida: true, usar: { vida: 0.3 }, venda: 8, buff: { b: { defesa: 0.1 }, dur: 600 }, desc: 'Recupera 30% da vida. Buff: +10% de defesa por 10 min.' },
+  // a bebida do clã (André 2026-12-19: "uma bebida viking... hidromel, que dá pra fazer e eles bebem"): no fogão ou na taverna
+  hidromel: { nome: 'Hidromel', pilha: 20, comida: true, bebida: true, usar: { vida: 0.2 }, venda: 10, buff: { b: { dano: 0.05, xp: 0.05 }, dur: 900 }, desc: 'A bebida viking do clã, de milho e abóbora fermentados. Recupera 20% da vida. Buff: +5% de dano e de XP por 15 min. Vai para a mesa do jantar do clã na Taverna.' },
   pao_milho: { nome: 'Pão de milho', pilha: 20, comida: true, usar: { mana: 0.3 }, venda: 8, buff: { b: { regenMana: 0.2 }, dur: 600 }, desc: 'Recupera 30% da mana. Buff: +20% na volta da mana por 10 min.' },
   ensopado: { nome: 'Ensopado de carne', pilha: 20, comida: true, usar: { vida: 0.5 }, venda: 14, buff: { b: { dano: 0.08, defesa: 0.05 }, dur: 900 }, desc: 'Recupera 50% da vida. Buff: +8% de dano e +5% de defesa por 15 min.' },
   torta_abobora: { nome: 'Torta de abóbora', pilha: 20, comida: true, usar: { vida: 0.4, mana: 0.4 }, venda: 22, buff: { b: { critico: 0.03, dano: 0.05 }, dur: 1200 }, desc: 'Recupera 40% da vida e 40% da mana. Buff: +3% de crítico e +5% de dano por 20 min.' },
@@ -1593,6 +1735,10 @@ export const POCAO_RECARGA = 10;
 // André 2026-11-16 (estudo da economia): a Rosa pagava 20 e 80 por Comum e Rara (vindas dos monstros); agora 6 e 25.
 // Épico para cima só sai criando e fica igual. O conserto não usa mais esta tabela (MORTE.consertoTabela).
 export const VENDA_EQUIP = [6, 25, 250, 700, 2000]; // quanto a loja paga por raridade
+// itens das peças de Lore (LORE.pecas): lore_<id>, um por lugar da mochila, sem atributo; vende pelo preço de peça Comum
+for (const [id, [nome, lugar]] of Object.entries(LORE.pecas)) {
+  ITENS['lore_' + id] = { nome, lore: lugar, pilha: 1, venda: VENDA_EQUIP[0], desc: `Roupa de Lore (${LORE.nomeLugar[lugar].split(' · ')[1]}), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver.` };
+}
 // Penalidade de morte (André 2026-11-05): quem cai perde `ouro` do ouro que carrega e cada peça equipada perde `desgaste`
 // de durabilidade (de durMax). Peça com 0 fica Quebrada: continua no corpo, mas não dá bônus (nem conta para o conjunto)
 // até o Tomás consertar. Conserto: o que falta da durabilidade x VENDA_EQUIP da raridade x `conserto` (em ouro).
@@ -2089,7 +2235,10 @@ export const ESTAMINA = { base: 50, porNivel: 2, porDes: 5, correr: 10, trote: 0
 // porNivel (André 2026-11-24): cada nível que sobe aumenta o vigor MÁXIMO em porNivel, sem teto (Nv 50 = 149), para
 // jogador e recruta (comida e cama não dão mais vigor). 0 desliga. +10 ele achou demais; escolheu +1.
 // O que enche sozinho continua "max" (100) a cada "enche" s, seja qual for o máximo.
-export const VIGOR = { max: 100, enche: 6 * 3600, porNivel: 1 };
+// André 2026-12-20 ("diminuir o vigor para 100... 100 fixo"; "pode demorar mais pra encher, 12 horas. Pode ser"): o vigor
+// fica raro, para coisas específicas: máximo fixo em 100 (porNivel 0, sem o +1 por nível) e enche em 12 h (era 6 h). Vale
+// para jogador e bot (a conta salva volta para 100 ao carregar, progresso.js normalizar). Antes: porNivel 1, enche 6 h.
+export const VIGOR = { max: 100, enche: 12 * 3600, porNivel: 0 };
 // Dia e noite (igual ao Quimera, André 2026-11-07): 1 hora do jogo = horaSeg s (o dia inteiro em 12 min). Escurece das
 // 18h30 às 20h30 e clareia das 4h30 às 6h30; é "noite" (dá para dormir) das 19h às 5h. Cada conta tem o seu relógio
 // (prog.dia = { h, t }: hora h no instante t, em ms); conta que nunca dormiu segue o relógio do mundo (comeco às 0 ms).
@@ -2173,6 +2322,7 @@ export const RECEITAS = {
   sopa_legumes: { prof: 'coz', faz: 'sopa_legumes', usa: { cenoura: 1, batata: 1, rabanete: 1 }, vigor: 3, nivel: 1 },
   pao_milho: { prof: 'coz', faz: 'pao_milho', usa: { milho: 2 }, vigor: 3, nivel: 2 }, // sem lenha (André 2026-11-21)
   ensopado: { prof: 'coz', faz: 'ensopado', usa: { carne: 2, batata: 1, tomate: 1 }, vigor: 4, nivel: 3 },
+  hidromel: { prof: 'coz', faz: 'hidromel', usa: { milho: 2, abobora: 1 }, vigor: 3, nivel: 2 },
   torta_abobora: { prof: 'coz', faz: 'torta_abobora', usa: { abobora: 1, milho: 1 }, vigor: 5, nivel: 5 },
   peixe_assado: { prof: 'coz', faz: 'peixe_assado', usa: { lambari: 2 }, vigor: 2, nivel: 1 }, // Quimera: 2 lambaris no forno
 };
@@ -2185,7 +2335,7 @@ for (const k of Object.keys(RECEITAS)) if (!ITENS[RECEITAS[k].faz]) delete RECEI
 // receitas[prato] = { faz, usa: 1 (cada um na panela vira um prato), dur, nivel, vigor, ing: ingredientes de um prato }
 export const FOGAO = {
   combustivel: { lenha: 12, carvao: 30 },
-  tempo: { carne_assada: 10, sopa_legumes: 15, pao_milho: 15, ensopado: 20, torta_abobora: 25, peixe_assado: 10 },
+  tempo: { carne_assada: 10, sopa_legumes: 15, pao_milho: 15, ensopado: 20, torta_abobora: 25, peixe_assado: 10, hidromel: 30 },
   receitas: {},
 };
 for (const [k, R] of Object.entries(RECEITAS)) if (R.prof === 'coz') FOGAO.receitas[R.faz] = { faz: R.faz, receita: k, usa: 1, dur: FOGAO.tempo[R.faz] || 15, nivel: R.nivel, vigor: R.vigor, ing: R.usa };
@@ -2466,6 +2616,13 @@ export const PACKS = {
   // vigor como a lenha do Joca, sem o cristal que só sai no PvP. Remoção aprovada: o Abel deixa de fazer o Doce de Abóbora
   // e o Pedrão a Pedra Lapidada; as duas receitas ficam aqui para os packs que já existem continuarem valendo na entrega.
   carne: { nome: 'Pack de Carne Defumada', custo: { carne: 6, couro: 3 }, base: 130, cor: '#9a3a2a' },
+  // Carga da cidade (André 2026-12-17, comércio entre cidades): feita na Casa do Governador com CIDADE.comercio.carga do
+  // armazém (sem custo na mochila); só vende na Casa do Governador de outra cidade (shared/cidade.js), nunca em mercador
+  cid_comida: { nome: 'Carga de Comida', custo: {}, base: 0, cor: '#d9a441', cidade: 'comida' },
+  cid_madeira: { nome: 'Carga de Madeira', custo: {}, base: 0, cor: '#8a5a2b', cidade: 'madeira' },
+  cid_pedra: { nome: 'Carga de Pedra', custo: {}, base: 0, cor: '#9c968c', cidade: 'pedra' },
+  cid_metal: { nome: 'Carga de Metal', custo: {}, base: 0, cor: '#7d8790', cidade: 'metal' },
+  cid_tecido: { nome: 'Carga de Tecido', custo: {}, base: 0, cor: '#8b5fb8', cidade: 'tecido' },
   cobre: { nome: 'Pack de Cobre Bruto', custo: { minerio_cobre: 12 }, base: 60, cor: '#b87333' },
 };
 // Conta do preço (Quimera UK/VK): preco = base x dist x 1,4 x Mercador x área x 1,2 x mercado cheio.
@@ -2556,6 +2713,12 @@ export const VEICULOS = {
       boca: [[-6.3, 0.95], [-5, 1.22], [-4, 1.4], [-2, 1.58], [0, 1.62], [2, 1.54], [4, 1.2], [5, 0.9], [5.8, 0.5]],
       bordo: [[-0.9, -3.4], [0.9, -3.6], [-1.0, -0.2], [1.0, 0.2], [-0.8, 2.2], [0.8, 2.0], [-0.5, 3.9], [0.5, 4.3], [0, -2.0], [-1.1, -4.6]], perto: 30, pertoTime: 60 } },
 };
+// Destravar (André 2026-12-17: "um botão pra meio que resumonar o navio ou carrinho quando estiver travado... reaparece o
+// mais próximo possível destravado, no máximo 10 metros... sem ter que remover os packs... um cooldown razoável"): o navio
+// mercante ou o carrinho reaparece no lugar livre mais perto (min a raio m, de passo em passo; navio na água funda, carrinho
+// em terra), com a carga dentro. recarga s por veículo; barra s parada; não vale em combate (dano há combate s) nem com
+// inimigo a até inimigo m; dano durante a barra cancela. perto: m do veículo parado para usar a pé (navio: do meio dele).
+export const DESTRAVAR = { raio: 10, min: 1, passo: 0.5, recarga: 300, barra: 5, inimigo: 15, perto: { carrinho: 6, navio: 18 } };
 // itens: galão de combustível (pilha) e os veículos (um de cada, na mochila)
 ITENS.galao = { nome: 'Combustível', mat: true, pilha: 20, venda: 4, desc: 'Galão pro carrinho de carga. Cada um roda uns 160 m. Toque no carrinho pra abastecer.' };
 ITENS.carrinho = { nome: 'Carrinho de carga', pilha: 1, venda: 60, ferramenta: 'carrinho', usar: { veiculo: 'carrinho' },
@@ -3020,6 +3183,22 @@ for (const [tipo, x, z, perto] of VEIOS_GEADA) {
 }
 for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tipo]} (Juncal)`, nivel: c.nivel, bicho: c.tipo, x: c.x, z: c.z, r: CLAREIRA_R, mundo: true, raca: 'geada',
   n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), ...CACA_RITMO, longe: 6, corpo: 2.2, ate: 0.85 });
+// Vários grupos por campo (André 2026-12-20: "3 grupos de 11 mobs nessa área, um pouco afastados... a mesma regra em todos
+// os spots"; "dentro das grutas mantém, é apertado"): todo campo a céu aberto (clareiras, campos do mundo, Juncal) vira
+// GRUPOS_CACA grupos de n monstros, cada um com seu centro (def.centros, a 120° um do outro) e o seu próprio relógio de
+// nascer (10 s / 5 s com menos da metade DO GRUPO). Só o grupo 1 leva o chefe/Warrok; os outros são só do bicho comum.
+// Covil de gruta e boss de mundo ficam como eram. O app lê def.grupos, def.centros e def.rg (mundo.mjs copia o def).
+const TAU_CACA = Math.PI * 2;
+export const GRUPOS_CACA = { grupos: 3, desloca: 0.45, raio: 0.33, afasta: 2.5 };
+for (const c of CACA) {
+  if (c.tunel || c.boss) continue;
+  const G = GRUPOS_CACA, base = c.tipos, cont = {};
+  for (const t of base) cont[t] = (cont[t] || 0) + 1;
+  const comum = Object.keys(cont).sort((x, y) => cont[y] - cont[x])[0], puro = base.map((t) => (cont[t] === 1 ? comum : t));
+  c.grupos = G.grupos; c.tipos = [...base, ...Array(G.grupos - 1).fill(puro).flat()];
+  c.centros = Array.from({ length: G.grupos }, (_, g) => { const a = 0.6 + g * TAU_CACA / G.grupos; return [+(c.x + Math.cos(a) * c.r * G.desloca).toFixed(2), +(c.z + Math.sin(a) * c.r * G.desloca).toFixed(2)]; });
+  c.rg = +(c.r * G.raio).toFixed(2); c.afasta = G.afasta;
+}
 // Ferro e cristal só na zona de PvP (André 2026-12-03: "deixar só pedra e cobre na safe, não quero nem 1 spot de ferro na
 // safe; ferro e cristal sempre na zona PvP pra forçar os jogadores a ir pra elas e movimentar o mapa... uma, duas ou no
 // máximo três minas grandes onde todos vão... pode pôr uns avulsos com respawn muito lento e escasso"):
@@ -3235,7 +3414,7 @@ export const CAIS_MERCADOR = { atras: 2, lado: -4.25, largura: 5 };
 // encostado na PONTA do píer, em T (o píer chega no vão da escada do lado, no meio do costado), proa para o lado do
 // guindaste. O botão Atracar, largar o leme perto e invocar em cima do cais vão todos para ele. ponta = false volta aos
 // dois lugares do lado do cais (proa pro mar ou pra terra) de antes.
-export const ATRACA = { prancha: 1.43, pranchaTerra: 4.3, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5, botao: 16, aproxima: 5, vel: 2.6, invocar: 6, ponta: true, carrinhoPonta: [0.8, -0.6, Math.PI] };
+export const ATRACA = { prancha: 1.43, pranchaTerra: 4.3, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5, botao: 16, aproxima: 5, vel: 2.6, invocar: 6, ponta: true, carrinhoPonta: [0.8, -0.6, Math.PI], pente: true, aproximaPente: 9.5, raioPente: 3, botaoPente: 26, solta: { longe: 40, min: 5 } };
 // carrinhoPonta: com o navio na ponta, a vaga do carrinho vem 2,8 m para a raiz (a caçamba chegava a 1,3 m da ponta e
 // tapava a prancha); o app desenha a corda no mesmo lugar (mundo_terreno.gd)
 // terra: a proa virada para a terra (o navio fica do mesmo lado do cais, com a prancha do outro bordo); com ATRACA.ponta,
@@ -3251,6 +3430,46 @@ export function atracadouro(c, terra = false) {
   const k = P(ATRACA.carrinho[0], ATRACA.carrinho[1]);
   // lado: o lado do navio (x local) virado para o cais; pe: o pé da prancha, no cais
   return { cais: c.id, terra, x: n.x, z: n.z, ry: +(terra ? c.ry + Math.PI : c.ry).toFixed(4), lado: terra ? 1 : -1, pe: P(up, c.w / 2 - 0.7), fora: { x: dz, z: -dx }, carrinho: { x: k.x, z: k.z, ry: +(c.ry + ATRACA.carrinho[2]).toFixed(4) } };
+}
+// CAIS EM T COM DENTES (André 2026-12-16: "com 50 pessoas no servidor... o cais vai dar problema"; o pente com o navio
+// entrando de ré ficou para trás: "engraçado barco a vela dar ré"; o esboço dele em T aprovado: "os barcos atracarem nas
+// pontinhas para ter mais espaço... sem entrar de lado, e sim andando de frente"). O cais de antes vira o caminho (tronco)
+// e termina numa barra paralela à praia (barra: u do começo, larg m, meia = metade do comprimento) com n dentes de comp x
+// larg m indo para o mar a cada passo m. O navio para de lado na ponta de cada dente, paralelo à barra, chegando de proa
+// (de qualquer um dos dois lados) e saindo de proa: 5 vagas por cais, dentes a cada 26 m: mesmo com dois navios de proa
+// um para o outro ficam ~10 m de mar entre os cascos (com 22 m os gurupés quase se cruzavam na foto). Números no
+// espaço do cais (u ao longo dele, a partir do meio do cais de antes; v para o lado, +v = lado do guindaste). Carrinho
+// NÃO entra no cais (André: "vai engarrafar tudo"): fica em terra, com frades de pedra na entrada (frades: m da raiz). As
+// partes novas vão em MAPA_CLAREIRA.cais como cais a mais (de = o cais do porto; parte = barra ou dente): onde se anda
+// (andar.gd, simulacao.js naCais, terreno.js) e o casco que bate no tablado valem igual para elas.
+export const CAIS_PENTE = { barra: { u: 9, larg: 5, meia: 54.5 }, dente: { comp: 7, larg: 5, passo: 26, n: 5 }, frades: 0.45 };
+// o v do meio de cada dente
+export function dentesDoCais() { const D = CAIS_PENTE.dente; return Array.from({ length: D.n }, (_, i) => (i - (D.n - 1) / 2) * D.passo); }
+// as partes do cais em T do cais c (no mesmo formato de um cais: x, z, ry, w, d, y1)
+export function partesDoPente(c) {
+  const dx = Math.sin(c.ry), dz = Math.cos(c.ry), P = (u, v) => ({ x: +(c.x + dx * u + dz * v).toFixed(2), z: +(c.z + dz * u - dx * v).toFixed(2) });
+  const B = CAIS_PENTE.barra, D = CAIS_PENTE.dente, y1 = c.y1;
+  const parte = (nome, tipo, u, v, w, d, giro = 0) => ({ id: `${c.id}:${nome}`, nome: c.nome, de: c.id, parte: tipo, ...P(u, v), ry: +(c.ry + giro).toFixed(4), w, d, y1 });
+  return [
+    parte('barra', 'barra', B.u + B.larg / 2, 0, B.larg, B.meia * 2, Math.PI / 2), // de lado: o comprimento (d) vai ao longo de v
+    ...dentesDoCais().map((v, i) => parte(`dente${i + 1}`, 'dente', B.u + B.larg + D.comp / 2, v, D.larg, D.comp)),
+  ];
+}
+// as vagas do cais c em T (no formato de atracadouro): na ponta de cada dente, de lado, com o vão da escada na frente do
+// meio do dente. Cada dente tem duas: proa para +v (lado 1: o +x do navio virado para o dente) ou para -v (lado -1); as
+// duas são a mesma vaga n (1 a 5, da esquerda para a direita do esboço): o navio fica do jeito que chegou. pe: o pé da
+// prancha, na ponta do dente; fora: para o mar
+export function vagasDoPente(c) {
+  const dx = Math.sin(c.ry), dz = Math.cos(c.ry), P = (u, v) => ({ x: +(c.x + dx * u + dz * v).toFixed(2), z: +(c.z + dz * u - dx * v).toFixed(2) });
+  const B = CAIS_PENTE.barra, D = CAIS_PENTE.dente, esc = VEICULOS.navio.solido.escada, ab = ATRACA.folga + ATRACA.meiaBoca;
+  const ponta = B.u + B.larg + D.comp, l = [];
+  dentesDoCais().forEach((v, i) => {
+    for (const s of [1, -1]) {
+      const m = P(ponta + ab, v - s * esc);
+      l.push({ cais: c.id, terra: false, ponta: true, pente: true, n: i + 1, x: m.x, z: m.z, ry: +(c.ry + s * Math.PI / 2).toFixed(4), lado: s, pe: P(ponta - 0.7, v), fora: { x: +dx.toFixed(4), z: +dz.toFixed(4) } });
+    }
+  });
+  return l;
 }
 export const ARMAZEM_CAIS = {
   paredes: [[-2.9, -2.95, 2.9, -2.95], [-2.9, -2.95, -2.9, 1.3], [2.9, -2.95, 2.9, 1.3]], // fundo e os dois lados
@@ -3358,20 +3577,20 @@ for (const n of MERCADORES_MUNDO) {
 // Totens de teleporte (André 2026-11-10, escolheu "Só os 7 principais"): poucos, um por faixa de nível, na beira da
 // estrada principal (fora dos campos de caça). Passou a até `toque` m de um totem a pé: ele fica descoberto na conta
 // (prog.totens) e vira o lugar onde você renasce ao morrer (prog.totem, o último tocado; o da vila deixa a cama valer).
-// A pedra (plataforma de raio `raio` m) bloqueia a passagem. Perto de um totem (até `usar` m do meio) dá para ir a outro já descoberto pagando taxaNivel x nível do destino (mínimo
-// taxaMin) de ouro, depois de `canal` s parado (andar ou levar dano cancela). Pack nas costas e carrinho não vão (igual
+// A pedra (plataforma de raio `raio` m) bloqueia a passagem. Perto de um totem (até `usar` m do meio) dá para ir a outro já descoberto pagando ouroPorMetro x a distância em linha reta até o destino (mínimo
+// taxaMin; André 2026-12-19: o preço não é fixo, vale a distância teletransportada) de ouro, depois de `canal` s parado (andar ou levar dano cancela). Pack nas costas e carrinho não vão (igual
 // ao Voltar para a vila: o comércio continua pela estrada). Em volta (`seguro` m) é área segura: monstro não persegue
 // nem bate em quem está lá dentro, e a vida volta `regen` vezes mais rápido. O botão Voltar para a vila não muda.
 // partida: o ponto de partida de cada raça (Clareira da Chama, Juncal da Geada) custa sempre a taxa mínima (André
 // 2026-12-09: "o Juncal é o ponto de partida da Geada, tem que custar a mesma coisa da Clareira, que é o ponto de partida
 // da Chama, não pode ser diferente"; vale para todos, jogador e bot). Antes o Juncal custava 450 (10 x nível 45)
-export const TOTENS = { toque: 8, usar: 4, canal: 5, taxaNivel: 10, taxaMin: 50, seguro: 15, regen: 2, raio: 1.75, lista: [
+export const TOTENS = { toque: 8, usar: 4, canal: 5, ouroPorMetro: 0.8, taxaMin: 50, seguro: 15, regen: 2, raio: 1.75, lista: [
   { id: 'clareira', nome: 'Vila da Clareira', nivel: 1, faixa: 'Nv 1-30', x: -6, z: 1, partida: true },
   // história v2, Entrega 3 (André 2026-11-11: "um totem em cada vila"; totem perto de uma vila nova muda para dentro
   // dela, com o mesmo id, e quem já tinha descoberto continua com ele). Antes: Ponte do Rio Claro (-261, 11), Ponte dos
   // Juncos (564, 45), Ilha do Meio (173, 663) e Posto do Leste (640, 1075). Esboço aprovado: historia/mini-vilas-v2.jpg
   { id: 'rio_claro', nome: 'Vila do Rio Claro', nivel: 35, faixa: 'Nv 32-44', x: -234, z: 85 },
-  { id: 'juncos', nome: 'Juncal', nivel: 45, faixa: 'Nv 42-48', x: 546, z: 43, partida: true },
+  { id: 'juncos', nome: 'Juncal', nivel: 1, faixa: 'Nv 1-30', x: 546, z: 43, partida: true }, // partida da Geada: Nv 1 como a Clareira (André 2026-12-17)
   { id: 'porto_vael', nome: 'Porto de Vael', nivel: 50, faixa: 'Nv 50', x: 104, z: 310 },
   { id: 'ilha', nome: 'Vila da Maré', nivel: 60, faixa: 'Nv 50-65', x: 241, z: 624 },
   { id: 'aurora', nome: 'Aurora', nivel: 100, faixa: 'Nv 60-100', x: 186, z: 1068 },
@@ -3400,7 +3619,13 @@ export const TOTEM_BOT = { ganho: 150, folga: 3, espera: 45, olhaOutra: 5, bolso
 // rapida/rapidas (2026-12-03, servidor: o Varek morreu 5 vezes em 40 s renascendo no totem da Vila da Maré com a Chama
 // esperando do lado): morrer até `rapida` s depois de renascer, `rapidas` vezes seguidas, já manda para a base da raça
 export const BOT_MORTES = { seguidas: 5, janela: 600, base: { chama: 'clareira', geada: 'juncos' }, dura: 1200, rapida: 30, rapidas: 2 };
-export const taxaTotem = (t) => (t?.partida ? TOTENS.taxaMin : Math.max(TOTENS.taxaMin, TOTENS.taxaNivel * (t?.nivel || 1)));
+// André 2026-12-19: o preço do totem vai pela DISTÂNCIA (linha reta, em metros, da origem ao destino), não é mais fixo por destino.
+// Antes: 10 x nível do destino (partida 50). Agora: 0,8 de ouro por metro, arredondado de 5 em 5, mínimo 50 (taxaMin).
+// de/para: qualquer coisa com {x, z} (totem, ou a posição de quem está longe de um totem).
+export const taxaTotem = (de, para) => {
+  const d = Math.hypot((para?.x || 0) - (de?.x || 0), (para?.z || 0) - (de?.z || 0));
+  return Math.max(TOTENS.taxaMin, Math.round((d * TOTENS.ouroPorMetro) / 5) * 5);
+};
 // o totem a até r m de (x, z), ou null
 export const totemPerto = (x, z, r = TOTENS.usar) => TOTENS.lista.find((t) => Math.hypot(t.x - x, t.z - z) < r) || null;
 // o totem mais próximo de (x, z) (André 2026-11-24: ao morrer renasce no totem mais perto de onde caiu, não no último tocado)
@@ -3555,7 +3780,7 @@ export const VILAS_MUNDO = [
         'Pele, lenha e poção. Na serra não precisa de mais nada.',
         'O frio aqui pega de noite. Leve comida quente.']),
     ] },
-  { id: 'juncal', nome: 'Juncal', nivel: 42, totem: 'juncos', jeito: 'A vila-forte da Geada na beira do Rio dos Juncos: praça e ruas de pedra, o Salão da Geada e as torres de vigia',
+  { id: 'juncal', nome: 'Juncal', nivel: 1, totem: 'juncos', jeito: 'A vila-forte da Geada na beira do Rio dos Juncos: praça e ruas de pedra, o Salão da Geada e as torres de vigia',
     itens: ['forja', 'casa_4x6', 'casa_4x4', 'casa_6x6'], banca: true,
     enfeites: [['barris', 'casa'], ['caixotes', 'casa'], ['estandarte', 'praca'], ['mesa', 'praca'], ['banco', 'praca']],
     // André 2026-12-01 ("a base principal do Juncal... onde vai nascer, muito parecida com a base do lado Chama... aumentar
@@ -4111,8 +4336,11 @@ export const chaoDaVila = (x, z) => (vilaEm(x, z)?.mundo || naBaseCla(x, z) ? Ma
 {
   const G = gradeDoMundo();
   MAPA_CLAREIRA.cais = LUGARES_MUNDO.filter((l) => l.tipo === 'porto').map((L) => { const c = caisDoPorto(L, G); return { ...c, loja: beiraDoCais(c) }; }); // loja: o mercador (o armazém fica atrás dele)
+  // o cais em T (CAIS_PENTE): as partes novas entram como cais a mais, depois dos cais dos portos (com de = o cais)
+  if (ATRACA.pente) MAPA_CLAREIRA.cais.push(...MAPA_CLAREIRA.cais.flatMap((c) => partesDoPente(c)));
   // o armazém do mercador de cada cais: paredes de fundo e dos lados e o balcão viram círculos sólidos
   for (const c of MAPA_CLAREIRA.cais) {
+    if (!c.loja) continue; // as partes do píer em pente não têm armazém
     const L = c.loja, sn = Math.sin(L.ry), cs = Math.cos(L.ry), y0 = alturaMundo(G, L.x, L.z);
     const linha = ([ax, az, bx, bz], r, alto) => {
       const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.65));
@@ -4637,6 +4865,294 @@ export const AVENTUREIROS = AV.filter(([id]) => !AV_PROMOVIDOS.includes(id)).map
 // os amigos virtuais do jogo, na ordem (a Cecília é a própria Simulacao; os outros vêm em shared/amiga.js contextoDeAmigo)
 export const AMIGOS_VIRTUAIS = [AMIGA, DARIO, ...AVENTUREIROS];
 
+// ---------- Cidade do clã (André 2026-12-17, /mnt/project-files/endgame-vila/proposta-final-cidade.md) ----------
+// A base do clã vira uma cidade (estilo Banished): moradores que comem, se aquecem, trabalham e enchem o armazém.
+// Uma progressão só: a Era da cidade é o nível do clã (CLA.niveis); para subir, além do custo de hoje, a cidade precisa
+// ficar cheia e estável por dias (eras[n].subir). Na zona segura ela para na Aldeia (seguraAteEra): para crescer, muda para
+// uma zona de risco, que rende mais (zonas). Regras em shared/cidade.js; vale igual para clã de jogador e de bot.
+// Depois (partes seguintes): construção livre, durabilidade, conselheiros, prédios públicos (ferreiro, loja, mercado que
+// qualquer um usa, até o inimigo, com lucro para o dono), trocas entre cidades.
+export const CIDADE = {
+  eras: [
+    null,
+    // subir: o botão Evoluir acende quando a população chega no teto da Era (André 2026-12-19: "chegou na população do
+    // próximo nível, aí a gente pode apertar o botão upgrade"; sem dias seguidos nem alegria mínima: a população só sobe
+    // com a Satisfação alta, CIDADE.satisfacao). A cidade nunca volta de Era
+    { nome: 'Acampamento', teto: 20, subir: { moradores: 20 } },
+    // predios (André 2026-12-19: "um ferreiro e um vendedor de sementes... pré-requisitos para evoluir", porque as cidades
+    // NPC vão sumir): a Ferraria e a Vendinha prontas e com gente, da Aldeia para a Vila em diante
+    { nome: 'Aldeia', teto: 40, subir: { moradores: 40, comidas: 3, predios: ['ferraria', 'venda'] } },
+    { nome: 'Vila', teto: 70, subir: { moradores: 70, comidas: 3, predios: ['ferraria', 'venda'] } },
+    { nome: 'Cidade', teto: 110, subir: { moradores: 110, comidas: 3, predios: ['ferraria', 'venda'] } },
+    { nome: 'Capital', teto: 160 },
+  ],
+  inicio: 5, // moradores de uma cidade nova (a migrada começa com o teto da Era anterior: ninguém perde o nível)
+  seguraAteEra: 2, // na zona segura do começo a cidade só chega até a Aldeia (André 2026-12-17 19:49)
+  comida: 0.5, // ração por morador por dia
+  lenha: 0.05, // lenha por morador por dia (0,2 por casa de 4)
+  // os GASTOS da cidade (André 2026-12-20: "cada gasto precisa vir de algo concreto que dá para medir no jogo"): todo gasto
+  // sai da quantidade de moradores, prédios e soldados, nunca do nível. Povo: comida (CIDADE.comida) e lenha (CIDADE.lenha)
+  // por morador por dia; a Geada mora no frio e queima lenhaRaca x a lenha (o aquecimento). Prédios: o desgaste e o conserto
+  // que já existem (CIDADE.desgaste: dura `dias`, os moradores consertam abaixo de `conserta` %, consertar 100% custa
+  // `custo` x a obra), ou seja, custo x obra / dias por dia de cada prédio pronto. Exército: cada soldado (recruta do clã
+  // dono) gasta soldado.ferro barras de ferro por dia (armas e armaduras gastas no treino e na patrulha) da Era soldado.era
+  // (Capital) em diante; a barra de ferro é o que o armazém da cidade guarda na chave `metal` (CIDADE.itemDe.metal, a
+  // pedreira), a barra de aço não entra no armazém. Faltou: fome (comida), frio (lenha), prédio velho/ruína (material do
+  // conserto), o Capitão avisa (barra de ferro)
+  gastos: { lenhaRaca: { geada: 2 }, soldado: { ferro: 2, era: 5 } },
+  // o Bônus da cidade (André 2026-12-20: "se você largar a cidade, praticamente ficasse sofrido jogar... tipo 10 a 15% positivo
+  // e moral baixa, 10 a 15% negativo"; "vale para todos, o líder bot é um jogador normal"; "bônus em crítico faria bem"): o
+  // líder e os recrutas do clã dono da cidade, de jogador ou de bot, ganham ou perdem teto[era] de dano, defesa e vida e
+  // critico[era] de chance de crítico, vezes a faixa da Satisfação (C.ale): [a partir de, vezes]; abaixo da última, baixa
+  // (moral baixa). Fome trava a Satisfação em 30 e frio em 40 (satisfacao.fomeMax/frioMax): cidade largada cai na moral baixa.
+  // Acampamento 0 (o clã acabou de nascer). Quem não tem cidade fica em 0
+  bonus: { teto: [0, 0, 0.1, 0.1, 0.12, 0.15], critico: [0, 0, 0.02, 0.02, 0.02, 0.03], faixas: [[80, 1], [60, 0.5], [40, 0]], baixa: -1 },
+  // Satisfação (André 2026-12-19: "nível de satisfação do governo com alimentação, diversão, emprego... tudo em ordem, a
+  // satisfação aumenta e a população aumenta"; números aprovados "perfeito, bora deixar assim"). Soma de 4 partes
+  // (máx. 100): comida (comeu hoje, guardadaDias guardados, os 3 tipos), moradia (todos com casa, lenha), emprego (parte
+  // sem vaga até d: pontos) e diversão (prédios de alegria + pedido do povo atendido, até diversaoMax). Com fome não passa
+  // de fomeMax, sem lenha de frioMax. Ela anda passoH pontos por hora ("a satisfação pode mudar mais rápido... o que
+  // deveria demorar é a população"). População por hora: cresce [mínimo, moradores/h] (100%: 1 a cada 30 min), perde
+  // [abaixo de, moradores/h]; entre 50 e 69 fica parada; nunca abaixo de minimo
+  satisfacao: { comida: { comeu: 10, guardada: 10, variedade: 10 }, guardadaDias: 2, moradia: { casa: 15, lenha: 5 },
+    emprego: [[0.1, 20], [0.25, 15], [0.5, 5]], diversaoMax: 30, fomeMax: 30, frioMax: 40, passoH: 15,
+    cresce: [[100, 2], [80, 1], [70, 0.5]], perde: [[40, 1], [50, 1 / 3]], minimo: 5 },
+  trabalho: 3, // unidades por trabalhador por dia (antes dos bônus)
+  comeco: { peixe: 10, grao: 10, carne: 10, lenha: 10, madeira: 60, pedra: 25 }, // o armazém de uma cidade nova (as primeiras casas)
+  trabalha: 0.8, // parte dos moradores que trabalha (o resto: crianças e velhos)
+  // empregos (André 2026-12-19, "pode fazer igualzinho como você sugeriu"): cada prédio tem vagas (predios[].vagas) e só
+  // quem tem vaga rende o trabalho cheio, no recurso do prédio (prod): pescador comida, lenhador lenha e madeira, pedreira
+  // pedra e metal (pesos pedra/metal + 2 por ponto de especialização), celeiro tecido. Armazém sem gente = obras na
+  // metade; taverna sem gente não serve; capela sem gente não dá alegria; Totem sem gente fechado. O Intendente põe
+  // gente primeiro na comida e na lenha (só o que precisa), depois no Armazém e no resto em `ordem`. Sem vaga, o morador
+  // cata comida e lenha a `cata` por dia. O desemprego pesa na Satisfação (satisfacao.emprego); acima de muito[0] o líder
+  // bot procura uma oficina com vaga
+  empregos: { cata: 1, estrelas: 3, obraSem: 0.5, obraCheio: 2, obraMais: 0.25, pedra: 2, metal: 1, muito: [0.25],
+    ordem: ['ferraria', 'venda', 'estabulo', 'lenhador', 'pedreira', 'taverna', 'capela', 'totem', 'celeiro', 'fazenda', 'pescador'] },
+  folgaDias: 3, // o Intendente põe gente na comida e na lenha até ter esses dias guardados
+  offlineH: 48, // sem o líder entrar, a cidade roda 48 h e depois "dorme"
+  armazem: 150, // lugar no armazém por recurso, vezes a Era
+  // tipos de comida no celeiro (variedade); o Intendente reparte a comida entre eles
+  comidas: ['peixe', 'grao', 'carne'],
+  recursos: ['comida', 'madeira', 'pedra', 'metal', 'tecido'],
+  // alegria = a Satisfação (o nome ficou no código): começa em base; abaixo de ruim o trabalho rende prodRuim, acima de boa
+  // rende prodBoa a mais
+  alegria: { base: 50, ruim: 40, boa: 70, prodRuim: -0.25, prodBoa: 0.1 },
+  // especialização (André 2026-12-17 19:55): pontos por Era (1/1/2/2/2 = 8), +15% por ponto, máximo 5 num recurso
+  // ("Mestre"); trocar tudo custa ouro do cofre e só a cada 7 dias
+  especializacao: { pontos: [0, 1, 1, 2, 2, 2], porPonto: 0.15, max: 5, trocaOuro: 5000, trocaDias: 7 },
+  // comércio entre cidades (parte 9, plano 17/12 seção 8): cada cidade tem preço próprio por recurso, caro quando falta
+  // (caro x) e barato quando sobra (barato x); cheio = o estoque (dias de comida para a comida, unidades para o resto) a
+  // partir do qual o preço é o mais baixo. A Carga da cidade (um pack: costas, carrinho, navio; cai se morrer) leva
+  // carga unidades do armazém; entregue na Casa do Governador de OUTRA cidade (até perto m), o cofre dela paga o preço
+  // dela ao cofre da cidade de origem e o recurso entra no armazém dela. Geada e Chama não comerciam.
+  comercio: { carga: 40, preco: { comida: 3, madeira: 2, pedra: 3, metal: 12, tecido: 6 }, caro: 2, barato: 0.5, cheio: { comida: 10, outros: 200 }, perto: 10,
+    // a caravana do líder leva a Carga (André 2026-12-19): porta = m da frente da Casa do Governador onde ele faz e entrega;
+    // guarda no armazém comidaDias de comida do povo e outros de cada recurso; só vende para quem paga fator x o preço normal ou
+    // mais (está precisando); fazerS = s para fazer cada Carga
+    caravana: { porta: 7.5, comidaDias: 3, outros: 60, fator: 1, fazerS: 6 } },
+  zonas: { segura: 0, pvp: 0.25, ilha: 0.4 }, // bônus de produção pela zona (Vael fora da zona segura / Ilha e Aurora)
+  // construção livre (parte 2): a terra da cidade cresce com a Era (raio em m do centro); prédio pronto, posto onde o líder
+  // quiser (grade de 1 m, girando de 90 em 90 graus), pago do armazém; os moradores constroem (obraH horas, uma obra por vez)
+  raio: [0, 30, 38, 46, 53, 60], // terra da cidade por Era (André 2026-12-18: a Capital com 60 m, o tamanho de Aurora)
+  // m: o modelo (André 2026-12-18: os prédios do fontes, cidade_cla/predios_cidade.glb; em obra = m + '_obra')
+  predios: {
+    casa: { nome: 'Casa de madeira', m: 'cid_casa_madeira', abriga: 4, custo: { madeira: 20 }, obraH: 2, dias: 60 },
+    casa_grande: { nome: 'Casa grande de madeira', m: 'cid_casa_grande_madeira', abriga: 8, custo: { madeira: 30, pedra: 15 }, obraH: 4, era: 2, dias: 75 },
+    // casas de pedra (André 2026-12-18: "só quero poder escolher casas de pedra"): o mesmo abrigo, mais pedra e menos madeira
+    casa_pedra: { nome: 'Casa de pedra', m: 'cid_casa_pedra', abriga: 4, custo: { madeira: 5, pedra: 20 }, obraH: 3, dias: 120 },
+    casa_grande_pedra: { nome: 'Casa grande de pedra', m: 'cid_casa_grande_pedra', abriga: 8, custo: { madeira: 10, pedra: 40 }, obraH: 5, era: 2, dias: 150 },
+    lenhador: { nome: 'Lenhador', m: 'cid_lenhador', prod: { madeira: 1 }, vagas: 8, custo: { madeira: 20, pedra: 10 }, obraH: 3, dias: 60, dentro: { moveis: [['barril', 0.45, -1.9, 0], ['barril', 0.45, -1.15, 0]] } },
+    pedreira: { nome: 'Pedreira', m: 'cid_pedreira', prod: { pedra: 1 }, vagas: 8, custo: { madeira: 20, pedra: 10 }, obraH: 3, dias: 90, dentro: { moveis: [['caixotes', -0.2, -1.7, 0]] } },
+    pescador: { nome: 'Pescador', m: 'cid_pescador', prod: { comida: 1 }, vagas: 8, custo: { madeira: 15 }, obraH: 2, dias: 45, dentro: { moveis: [['mesa', -1.4, -1.0, 0], ['barris', -2.6, 0.5, 0]] } },
+    celeiro: { nome: 'Celeiro', m: 'cid_celeiro', armazem: 1, prod: { tecido: 1 }, vagas: 6, custo: { madeira: 30, pedra: 30 }, obraH: 6, dias: 90, dentro: { moveis: [['caixotes', -2.3, -3.8, 0], ['caixotes', 2.3, -3.8, 0], ['barris', -2.5, 0.5, 0], ['barris', 2.5, 1.5, 0]] } },
+    poco: { nome: 'Poço', m: 'cid_poco', alegria: 5, custo: { pedra: 20 }, obraH: 2, dias: 150 },
+    // alegria (parte 5, proposta aprovada 17/12: "poço, praça, taverna, capela"); cada tipo conta uma vez só. Modelos de
+    // Aurora por enquanto (o irmão do André faz os da cidade em cidade_cla; trocar o m quando chegarem)
+    // bancos (cidade viva parte 4, André 2026-12-18 "na praça um brinquedo pra sentar"): [modelo, x, z, ry] no espaço da praça;
+    // quem senta olha para ry (de frente para a fonte)
+    praca: { nome: 'Praça', m: 'aurora_fonte', alegria: 5, custo: { pedra: 30 }, obraH: 4, dias: 150,
+      bancos: [['banco', 0, 3.9, Math.PI], ['banco', 0, -3.9, 0], ['banco', 3.9, 0, -Math.PI / 2], ['banco', -3.9, 0, Math.PI / 2]],
+      // cara de praça (André 2026-12-19: "pensei que ia ter uma praça meio que pré-pronta", via só a fonte): lampiões nos quatro
+      // cantos e chão de pedrinha em volta (raio chao m, pintado no CIDADE.chao quando a praça vai para o chão)
+      enfeites: [['lampiao', 3.4, 3.4, 0], ['lampiao', -3.4, 3.4, 0], ['lampiao', 3.4, -3.4, 0], ['lampiao', -3.4, -3.4, 0]], chao: 5.5 },
+    // de entrar (cidade viva parte 4, André 2026-12-18 "a taverna com um NPC que a cidade abastece"): as mesas, o balcão e o
+    // taverneiro lá dentro (dentro.moveis/taverneiro no espaço da casa, frente +z). O prédio era a casa grande de pedra; André
+    // 2026-12-19 ("o prédio da taverna é igual a uma casa grande, tinha que ser diferente"): o sobrado da taverna, cid_taverna
+    // (ferramentas/vilas/pecas.mjs: térreo de pedra, andar de enxaimel com sacada, chaminé, tabuleta com a caneca)
+    taverna: { nome: 'Taverna', m: 'cid_taverna', alegria: 8, alegriaMais: 3, vagas: 3, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90,
+      // (André 2026-12-19: o balcão com as bebidas e o taverneiro atrás dele: o resto vem de INTERIORES.dentro_taverna, abaixo)
+      // a Mesa do Clã mora aqui (André 2026-12-19: "tirar a mesa de jantar do clã... as reuniões do clã vão ser na taverna"):
+      // a mesa de 8 lugares no lugar das duas mesinhas; quem é de fora também senta nela (shared/cidade.js bancosCidade)
+      dentro: { moveis: [['mesa_cla', 0, 0.9, 0]], taverneiro: [0, -3.05], fora: [['lampiao', 1.9, 4.7, 0], ['barril', -2.5, 4.5, 0], ['barril', -2.0, 4.8, 0.7]] } },
+    // a Ferraria e a Vendinha (André 2026-12-19: "um ferreiro e um vendedor de sementes... uma vendinha para eu colocar na
+    // cidade... com um NPC do lado e a bigorna", porque as cidades NPC vão sumir): com gente, o NPC (npc [x, z] no espaço
+    // do prédio, frente +z) faz o que o Tomás e a Rosa fazem, para qualquer um: funcao 'ferreiro' compra itens e conserta,
+    // 'loja' vende a LOJA (poções, sementes, equipamento Comum) e compra. Exigidas para a Vila (eras[].subir.predios)
+    ferraria: { nome: 'Ferraria', m: 'cid_ferraria', vagas: 1, funcao: 'ferreiro', npc: [1.2, 0.2], custo: { madeira: 30, pedra: 40, metal: 5 }, obraH: 6, era: 2, dias: 120 },
+    venda: { nome: 'Vendinha', m: 'cid_venda', vagas: 1, funcao: 'loja', npc: [0, 0.15], custo: { madeira: 35, pedra: 15 }, obraH: 4, era: 2, dias: 90 },
+    // a Fazenda e o Estábulo (André 2026-12-19, plano aprovado: "a lógica tá perfeita... pode mandar brasa"). Fazenda: 6 canteiros
+    // prontos (CIDADE.fazenda), o cultivo escolhido na janela das vagas, a semente vem do Baú do Clã (no Armazém) e a colheita vira
+    // grão no armazém da cidade. Estábulo: o tratador vende o cavalo (CIDADE.estabulo) a quem é da raça da cidade
+    fazenda: { nome: 'Fazenda', m: 'cid_fazenda', prod: { comida: 1 }, cultivo: 1, vagas: 6, custo: { madeira: 30, pedra: 5 }, obraH: 3, dias: 90 },
+    estabulo: { nome: 'Estábulo', m: 'cid_estabulo', vagas: 1, funcao: 'cavalo', npc: [0, 3.4], custo: { madeira: 50, pedra: 20 }, obraH: 5, dias: 120 },
+    capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, vagas: 1, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
+    // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
+    // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
+    // destino de teleporte para toda a raça (Simulacao.irTotem: o preço dos totens pela distância, para o cofre do dono); o app desenha a pedra com o obelisco (totem.gd), o servidor só o sólido
+    totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, vagas: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5, dias: 150 },
+    // o Armazém (André 2026-12-19: "em vez de ser baú, um prédio chamado armazém... com cara de armazém... entrável... bastante
+    // caixa dentro e do lado de fora... o NPC fica entrando e saindo com os packs nas costas... movível na cidade... o baú do
+    // clã morreu"): toda cidade já nasce com ele (fixo: não se constrói, não se derruba, não gasta; só Mover). É o Baú do Clã
+    // de sempre (os mesmos lugares e a mesma melhoria), aberto lá dentro em bau [x, z] (espaço do prédio, frente +z). O desenho
+    // é o Galpão do Clã dos Móveis, 8 x 10 m (godot-prototipo/construcao.gd _modelo_hall); caixas e barris dentro e fora
+    armazem: { nome: 'Armazém', m: 'cid_armazem', fixo: 1, unico: 1, vagas: 4, custo: {}, obraH: 0, dias: 0, bau: [0, -1.6],
+      dentro: { moveis: [['caixotes', -2.4, -3.5, 0], ['caixotes', 0, -3.6, 0.2], ['caixotes', 2.4, -3.5, -0.15], ['barris', -2.7, -0.9, 0], ['caixotes', 2.6, -0.7, 0.35],
+        ['caixotes', -2.6, 1.6, 1.2], ['barris', 2.7, 1.9, 0], ['barril', -2.9, 3.7, 0], ['barril', 2.9, 3.7, 0]],
+        fora: [['caixotes', -3.3, 6.4, 0.3], ['caixotes', 3.4, 6.5, -0.2], ['barril', -1.95, 6.1, 0], ['barris', 5.1, 3.4, 0], ['carga', -5.1, 2.2, 0.5], ['caixotes', 5.1, -1.6, 1.2], ['barril', -5.0, -2.9, 0]] } },
+  },
+  // desgaste (proposta aprovada 17/12: "cada prédio dura de 45 a 150 dias sem reparo, fica com cara de velho abaixo de
+  // 50% e vira ruína em 0%"): dias = quanto o prédio pronto dura sem conserto (madeira menos, pedra mais). Abaixo de
+  // conserta %, os moradores consertam sozinhos porHora % por hora, pagando do armazém; consertar 100% custa custo x o
+  // preço da obra. Ruína não abriga nem produz. O martelo (aba Cidade, Consertar) conserta na hora, pelo mesmo preço
+  desgaste: { velho: 50, conserta: 60, porHora: 5, custo: 0.3 },
+  // pedidos do povo (proposta aprovada 17/12: "1 por dia... dão alegria"): o povo pede um prédio, comida guardada ou o
+  // conserto dos prédios velhos; atendido, +agrado de alegria por agradoH horas. Um pedido dura um dia; o próximo vem no
+  // dia seguinte. alegriaMax: a soma dos prédios de alegria (cada tipo uma vez)
+  pedidos: { agrado: 10, agradoH: 48, horas: 24, comidaDias: 3 },
+  // a taverna (cidade viva parte 4): o taverneiro serve pratos feitos com a comida do armazém da cidade. O clã dono come de
+  // graça; quem é de fora paga venda x paga de ouro para o cofre da cidade. Não vende o que deixaria a cidade com menos de
+  // reserva dias de comida dos moradores. perto: m do taverneiro
+  // banco da cidade: m para sentar no mais perto; mais longe que solta levanta; os 4 lugares da mesa [x, z, giro] (o glb 'mesa' tem
+  // os bancos dos dois lados, a 0,8 m do meio)
+  sentar: { perto: 1.6, solta: 2.2, mesa: [[-0.65, 0.82, Math.PI], [0.65, 0.82, Math.PI], [-0.65, -0.82, 0], [0.65, -0.82, 0]] },
+  taverna: { perto: 3.5, paga: 2, reserva: 1.5, pratos: { peixe_assado: { peixe: 2 }, carne_assada: { carne: 2 }, pao_milho: { grao: 2 }, ensopado: { carne: 3, grao: 1 }, hidromel: { grao: 2 } } },
+  // o jantar do clã é na Taverna (André 2026-12-19): sem Mesa do Clã na frente da Casa do Governador
+  mesaNaTaverna: true,
+  // a Fazenda (CIDADE.predios.fazenda; André 2026-12-19): cada um que trabalha nela rende `rende` vezes o de um pescador
+  // (CIDADE.trabalho), tudo em grão; cada semente do cultivo dá a média da colheita da horta (PLANTAS[k].y) vezes `colhe` de
+  // grão. Os fazendeiros pegam no Baú do Clã as sementes de `pega` horas de trabalho por vez. O bloco (no espaço do prédio,
+  // frente +z, metros): a casinha (cid_casa_madeira) no fundo à esquerda, 6 canteiros de 3 x 2 m [x0, z0, x1, z1], a cerca
+  // em volta (meia largura, meio fundo) com a porteira na frente [x0, x1]
+  fazenda: { cultivos: ['milho', 'abobora', 'batata', 'tomate', 'cenoura', 'rabanete'], padrao: 'milho', rende: 2, colhe: 2, pega: 2,
+    casa: [-4.2, -2.3], cerca: [7, 5], porteira: [2, 4],
+    canteiros: [[-0.5, -4, 2.5, -2], [3.5, -4, 6.5, -2], [-0.5, -1, 2.5, 1], [3.5, -1, 6.5, 1], [-0.5, 2, 2.5, 4], [3.5, 2, 6.5, 4]] },
+  // o Estábulo (CIDADE.predios.estabulo; André 2026-12-19: "vamos comprar cavalo e não mais ganhar do nada quando pega level"):
+  // o cavalo custa `preco` de ouro, que vai para o cofre do clã dono da cidade. Quem já montava antes (Nv da montaria) segue
+  // com o cavalo dele (prog.cavalo, shared/simulacao.js adicionarJogador). As baias [x, z] (os cavalos parados, frente +z)
+  estabulo: { preco: 1000, baias: [[-2.65, -0.9], [0, -0.9], [2.65, -0.9]] },
+  alegriaMax: 30,
+  semTaxa: true,
+  // a base antiga saiu (André 2026-12-18 09:34: "pode apagar tudo... só queria que mantivesse o baú do clã com as coisas
+  // dentro"): no centro só a Casa do Governador, com o Baú do Clã na frente, a Mesa do Clã do lado e a forja (Nv 4+) à
+  // esquerda; sem castelo, torre, cerca, muro e sem lotes dos recrutas. Ninguém tem lote (André 2026-12-18 11:51:
+  // "só existe o lote da cidade"). centro: o que a cidade não pode ocupar (lx0, lz0, lx1, lz1 a partir do centro)
+  // as peças da base antiga (a base virou cidade, André 2026-12-18/19) que ainda estiverem numa mochila ou no Baú do Clã: na
+  // entrada viram o material de volta, no Baú do Clã (shared/cidade.js pecasVelhasCidade). O item segue existindo só para isso
+  pecasVelhas: {
+    torre_cla: { nome: 'Torre de vigia do Clã', custo: { pedra: 60, lenha: 30 } }, cerca_cla: { nome: 'Pedaço de cerca do Clã', custo: { lenha: 6 } },
+    arco_cla: { nome: 'Arco do Muro', custo: { pedra: 30, lenha: 6 } }, salao_cla: { nome: 'Salão do Clã', custo: { pedra: 200, lenha: 100 } },
+    forja_cla: { nome: 'Forja do Clã', custo: { pedra: 80, lenha: 40, barra_ferro: 10 } },
+  },
+  // peças (casa, móveis, cerca, torre) que o dono põe na terra da cidade (André 2026-12-18: "a cidade é meu lote"); a área
+  // da base antiga tinha PECAS_AREA_BASE
+  pecasDono: 300,
+  // a Casa do Governador nasce em OBRA (André 2026-12-18 12:23: "aparecia lá casa do governador, quais os materiais que
+  // precisa. A gente tinha que colher"): o líder entrega o material (mochila, depois Baú do Clã); com tudo entregue, horas h
+  // de obra e chegam os primeiros moradores. Clã bot entrega do baú dele; o que faltar depois de botCompraH h ele compra
+  // (ouro por unidade, do cofre). Placa em cima da obra no estilo Age of Empires: ícone, 20/60
+  obraGov: { custo: { lenha: 60, pedra: 40 }, horas: 6, perto: 15, botCompraH: 24, ouro: 4 },
+  // os prédios de entrar (cidade viva, André 2026-12-18): no espaço do modelo (frente +z), onde o glb é cortado em térreo e
+  // "cima" (ferramentas/vilas/governador_partes.py), o vão da porta [x0, x1] na parede da frente (z), as folhas [x da dobradiça,
+  // lado para onde a folha vai: 1 = +x], o piso do térreo e a meia largura/meio fundo de dentro (o app esconde o de cima com o
+  // herói ali). As casas viram paredes com o vão (shared/base.js); a Casa do Governador tem as paredes dela (governador.dentro)
+  dentro: {
+    cid_governador: { corte: 3.4, porta: [-0.85, 0.85], z: 3.9, folhas: [[-0.85, 1], [0.85, -1]], piso: 0.3, meio: [6.4, 3.9] },
+    cid_casa_madeira: { corte: 2.5, porta: [-1.45, -0.45], z: 1.95, folhas: [[-1.45, 1]], piso: 0.25, meio: [1.85, 1.85] },
+    cid_casa_grande_madeira: { corte: 3.2, porta: [-0.55, 0.55], z: 2.95, folhas: [[-0.55, 1]], piso: 0.25, meio: [2.85, 2.85] },
+    cid_casa_pedra: { corte: 2.5, porta: [0.15, 1.25], z: 2.95, folhas: [[0.15, 1]], piso: 0.2, meio: [1.85, 2.85] },
+    cid_casa_grande_pedra: { corte: 3.2, porta: [-0.65, 0.65], z: 3.95, folhas: [[-0.65, 1], [0.65, -1]], piso: 0.2, meio: [2.85, 3.85] },
+    // a Taverna (sobrado de 6 x 8 m do kit, sem folha na porta): o térreo vai até o assoalho do andar de cima (3 m)
+    cid_taverna: { corte: 3.0, porta: [-0.6, 0.6], z: 4, folhas: [], piso: 0.2, meio: [2.75, 3.75] },
+    // as oficinas e o celeiro (André 2026-12-19 "e as outras áreas, estão entráveis?"): a casa do modelo não fica no meio dele
+    // (a varanda, o monte de lenha, o tripé e o varal de peixe ficam do lado): caixa = [x, z, meia largura, meio fundo] das
+    // paredes; sol = o que fica fora e continua sólido [x, z, meia largura, meio fundo, alto]; alto = a altura do vão da
+    // porta (o celeiro tem portão); npc = onde fica o morador [x, z] (o lenhador e o pedreiro trabalham: oficio = onde ele
+    // fica e o monte em que bate [x, z, mx, mz]); anda = o carregador do celeiro vai e volta entre os 2 pontos
+    cid_lenhador: { corte: 2.6, porta: [-1.5, -0.5], z: 2.45, folhas: [[-1.5, 1]], piso: 0.25, meio: [1.8, 2.3], caixa: [-1, 0, 2, 2.5], sol: [[2.35, 0, 1.25, 2.6, 2.6]], oficio: [-2.0, -1.4, -2.0, -0.3] },
+    cid_pedreira: { corte: 2.4, porta: [-1.8, -0.8], z: 1.35, folhas: [[-1.8, 1]], piso: 0.2, meio: [1.7, 1.7], caixa: [-1.3, -0.6, 2, 2], sol: [[2.3, 0, 1.6, 2.4, 2.2]], oficio: [-2.4, -1.6, -2.4, -0.5] },
+    cid_pescador: { corte: 2.6, porta: [-1.9, -0.9], z: 1.45, folhas: [[-1.9, 1]], piso: 0.25, meio: [1.8, 1.8], caixa: [-1.4, -0.5, 2, 2], sol: [[2.3, -0.4, 1.6, 1.8, 2.2]], npc: [-1.4, -2.0] },
+    // o Armazém (o Galpão do Clã, 8 x 10 m, vão de 3,2 m sem porta): o carregador entra e sai com a Carga nas costas (anda)
+    cid_armazem: { corte: 3.6, porta: [-1.6, 1.6], z: 5, folhas: [], piso: 0.04, meio: [3.6, 4.6], npc: [0, -1.0], anda: [[0, -1.0], [0, 7.4]] },
+    cid_celeiro: { corte: 3.8, porta: [-1.6, 1.6], z: 5.05, alto: 3.6, folhas: [[-1.6, 1], [1.6, -1]], piso: 0.3, meio: [3.3, 4.8], caixa: [0, 0, 3.5, 5], npc: [0, -3.3], anda: [[0, -3.3], [0, 2.8]] },
+  },
+  governador: { m: 'cid_governador', chegada: [0, 2.2], bau: [0, 8.2], // chegada: onde a casinha (recall) deixa o dono, lá dentro
+    mesa: [-5.2, 10.6], forja: [-11.8, -1], centro: [-8, -7.5, 8, 12],
+    // de entrar (cidade viva parte 2, André 2026-12-18: "todos os prédios de entrar"): no espaço da casa (frente +z), o piso do térreo
+    // e da varanda [x, z, meia largura, meio fundo, altura], as paredes com o vão da porta (x -0,85 a 0,85), a torre da frente
+    // (fechada) e os esteios da varanda; o Intendente atrás da mesa, olhando a porta. O app esconde o andar de cima com o herói lá dentro
+    dentro: { pisos: [[0, 0, 6.3, 3.75, 0.3], [0, 5.05, 2.1, 1.05, 0.3]], paredes: [[0, -3.85, 6.65, 0.25, 7], [-6.4, 0, 0.25, 4.1, 7], [6.4, 0, 0.25, 4.1, 7], [-3.8, 3.85, 2.95, 0.25, 7], [3.8, 3.85, 2.95, 0.25, 7], [-4.6, 2.7, 1.95, 1.95, 7], [-1.6, 5.7, 0.3, 0.3, 3.4], [1.6, 5.7, 0.3, 0.3, 3.4]],
+      moveis: [['mesa', 3.4, -0.9, 0], ['barris', 5.3, -2.9, 0], ['caixotes', -5.2, -2.6, 0], ['armas', -1.8, -3.1, 0], ['barril', 5.6, -0.8, 0]], intendente: [3.4, -2.6],
+      // decorar (André 2026-12-18 "a casa do governador decorável, com baú pessoal"): o dono põe móveis da aba Móveis (baú,
+      // cama, fogão...) no salão de baixo: ret = o chão livre de parede a parede; fora = a passagem da porta e o canto do Intendente
+      decorar: { ret: [-6.1, -3.55, 6.1, 3.55], fora: [[-1.2, 1.3, 1.2, 3.6], [2.4, -3.6, 4.4, -1.8]] } } }, // a taxa semanal da base acabou (plano da cidade, André 17/12): a cidade se paga com os moradores
+  // os conselheiros (parte 6, plano 17/12): moram no Paço, não lutam; cada Era traz um. O Intendente cuida da comida e da
+  // lenha (reparte os trabalhadores e avisa avisoDias antes de faltar); o Mestre de obras cuida dos prédios (conserto
+  // conserto x mais rápido e avisa o prédio caindo abaixo de caindo %); o Tesoureiro (comércio) e o Capitão (defesa)
+  // chegam agora e ganham as tarefas nas partes de comércio e de guardas
+  conselheiros: {
+    intendente: { nome: 'Intendente', era: 1, icone: 'pf_faz', faz: 'Cuida da comida e da lenha' },
+    mestre: { nome: 'Mestre de obras', era: 2, icone: 'pf_fer', faz: 'Cuida das obras e conserta mais rápido' },
+    tesoureiro: { nome: 'Tesoureiro', era: 3, icone: 'pf_mer', faz: 'Cuida do dinheiro e do comércio' },
+    capitao: { nome: 'Capitão', era: 4, icone: 'it_espada', faz: 'Cuida da defesa da cidade' },
+  },
+  intendente: { avisoDias: 1.5 },
+  // as dicas dos conselheiros no painel da cidade (André 2026-12-19): indiretas, uma por vez. cresce = Satisfação a partir
+  // da qual o povo cresce (falta casa vira dica); minimo = quanto a parte precisa estar longe do máximo para virar dica
+  dicas: { cresce: 70, minimo: 5,
+    casa: 'Não tem mais casa para gente nova.',
+    fome: 'O povo anda de barriga vazia.',
+    guardar: 'O povo tem medo de faltar comida amanhã.',
+    variar: 'O povo enjoou de comer sempre a mesma coisa.',
+    frio: 'O povo passa frio à noite.',
+    emprego: 'Tem gente à toa na rua procurando trabalho.',
+    diversao: 'O povo anda entediado, não tem onde se distrair.' },
+  mestre: { conserto: 1.25, caindo: 30 },
+  predioMax: 60, // prédios por cidade (o desenho da base vai inteiro para o app)
+  // pintar o chão da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura): quadrados de 2 m,
+  // de graça, dentro da terra da cidade. t: 1 = terra, 2 = pedrinha (0 apaga)
+  // pincel (André 2026-12-19): pontos de 1 m (t 3 terra, 4 pedrinha, 5 grama na acao), cada um uma mancha redonda de raio
+  // r m no app com a borda em degradê
+  chao: { grade: 2, max: 1500, porVez: 400, tipos: ['', 'terra', 'pedra'], pincel: { grade: 1, max: 2500, tipos: ['', 'terra', 'pedra', 'grama'], r: 1.4 } },
+  devolve: 0.5, // derrubar devolve metade do custo ao armazém
+  // mover prédio pronto (André 2026-12-18 "remodelar a cidade"; 2026-12-19 modo 2D: "clicar e mover o que eu quisesse para
+  // onde eu quisesse... sem cobrança"): parte 0 e horas 0 = de graça e na hora (com parte/horas > 0 vira obra curta paga)
+  mover: { parte: 0, horas: 0 },
+  // obra sem material (André 2026-12-18): o item da mochila/Baú do Clã que vale cada recurso da obra. Todo recurso de CIDADE.predios[].custo
+  // precisa estar aqui (André 2026-12-19: o metal do Totem aparecia sem ícone e não dava para entregar)
+  itemDe: { madeira: 'lenha', pedra: 'pedra', metal: 'barra_ferro', tecido: 'tecido' },
+  inclina: 1.5, // m de desnível máximo embaixo de um prédio
+};
+for (const [k, P] of Object.entries(CIDADE.pecasVelhas)) ITENS['obra_' + k] = { nome: P.nome, pilha: 20, venda: 1, desc: 'Peça da base antiga do clã: na próxima entrada vira o material dela no Baú do Clã.' };
+// as casas de morar e a taverna por dentro (André 2026-12-19, shared/vilas.js interiorCasa e interiorTaverna): cada tipo é um
+// enfeite só, 'dentro_<prédio>' (ferramentas/vilas/pecas.mjs põe no vilas.glb), posto no meio da casa na altura do piso;
+// sol: o que segura o herói (shared/base.js entrar); senta: a cadeira do morador (godot-prototipo/cidade_viva.gd)
+export const INTERIORES = {};
+for (const t of ['casa', 'casa_grande', 'casa_pedra', 'casa_grande_pedra']) {
+  const T = CIDADE.predios[t], D = CIDADE.dentro[T.m], M = MODELOS_VILA[T.m];
+  INTERIORES['dentro_' + t] = interiorCasa(M.w, M.d, +(D.corte - D.piso).toFixed(2), D.porta);
+  T.dentro = { moveis: [['dentro_' + t, 0, 0, 0]] };
+  D.senta = INTERIORES['dentro_' + t].senta;
+  D.parede = INTERIORES['dentro_' + t].parede; // a parede entre a sala e o quarto (x): a câmera de dentro fica no cômodo do herói
+}
+{
+  const T = CIDADE.predios.taverna, D = CIDADE.dentro[T.m], M = MODELOS_VILA[T.m];
+  INTERIORES.dentro_taverna = interiorTaverna(M.w, M.d, +(D.corte - D.piso).toFixed(2));
+  T.dentro.moveis.push(['dentro_taverna', 0, 0, 0]);
+  T.dentro.taverneiro = INTERIORES.dentro_taverna.taverneiro;
+  T.dentro.anda = INTERIORES.dentro_taverna.anda; // os pontos em que o taverneiro trabalha atrás do balcão [x, z, giro]
+}
+
 // ---------- Clã e recrutas (André 2026-11-22: "o jogo vai mudar") ----------
 // Todo jogador funda um clã e é o líder. O Recrutador (Clareira e Juncal) vende recrutas em 3 níveis; cada um custa
 // uma semana que sai do cofre do clã e sobe com o nível do recruta e com a quantidade. Regras em shared/cla.js.
@@ -4645,6 +5161,9 @@ export const AMIGOS_VIRTUAIS = [AMIGA, DARIO, ...AVENTUREIROS];
 // claNv 1 em todos (André 2026-12-03: "desde o começo eu posso contratar qualquer um... só o que vai mudar é o preço"): os
 // três tiers abrem no clã Nv 1, para jogador e líder bot (regraRecrutar); era veterano no clã Nv 3 e elite no Nv 5.
 export const CLA = {
+  // salário dos soldados (plano da cidade aprovado pelo André em 17/12: "salário = fórmula de hoje x3, crescendo com o nível,
+  // vai para o bolso do soldado"): a semana do recruta (semanaDe em shared/cla.js) vezes isto, paga na bolsa dele
+  salarioX: 3,
   // vigor no modo livre (André 2026-11-26: "sempre reservam 80% do vigor deles para o clã. 20% eles gastam quando estão no
   // modo livre"): membro de clã (recruta de jogador ou de clã bot, membro fixo) sem ordem só gasta vigor acima disto (fração
   // do máximo). Ordem do líder (Farmar recurso, encomenda) usa tudo. retoma: sem o líder no jogo, quem caiu no Livre por
@@ -5991,13 +6510,13 @@ export const PACK_TIME = {
   perto: { carrinho: 2.2, mercante: 6, palete: 1.6, chao: 1.8, mercador: 3.5 },
   paleteRaio: 80, // m do dono: paletes do clã que contam
   chaoRaio: 15, // m do dono: packs soltos no chão que contam
-  mercadorRaio: 40, // m do dono: o mercador da entrega
+  mercadorRaio: 80, // m do dono (ou do recruta): o mercador da entrega (16/12, cais em T: da ponta do 1º e do 5º dente até o mercador na raiz são ~55 m; 17/12: medido 57-68 m da vaga e mais o convés/leme, 60 deixava recruta parada com pack)
   trecho: 90, // s pra chegar num trecho; não chegou, para (preso)
   dura: 1800, // s que a ordem vale no máximo
   reserva: 30, // s que um pack fica separado pra um bot (dois bots não vão no mesmo)
   // mercante solto (fora do lugar de atracar do cais): sem prancha os recrutas não sobem com o pack (André 2026-12-07)
-  atracar: 'Atraque o mercante no cais (botão Atracar perto da ponta do cais, ou use o navio da mochila em cima do cais) pra eles carregarem pela prancha',
-  atracarBot: 'Atraque o mercante no cais (botão Atracar perto da ponta do cais, ou use o navio da mochila em cima do cais) pra eu carregar pela prancha',
+  atracar: 'Atraque o mercante numa vaga do cais (botão Atracar na frente da vaga, ou use o navio da mochila em cima do cais) pra eles carregarem pela prancha',
+  atracarBot: 'Atraque o mercante numa vaga do cais (botão Atracar na frente da vaga, ou use o navio da mochila em cima do cais) pra eu carregar pela prancha',
 };
 export const NPC_VIDA = {
   moradia: [
@@ -7282,9 +7801,6 @@ export const TITULOS = {
   cacador_novato: { nome: 'Caçador Novato', r: 0, como: 'Derrubou 100 monstros', cond: { abates: 100 }, b: { dano: 0.02 } },
   cacador: { nome: 'Caçador', r: 1, como: 'Derrubou 1.000 monstros', cond: { abates: 1000 }, b: { dano: 0.04 } },
   flagelo: { nome: 'Flagelo das Feras', r: 3, como: 'Derrubou 5.000 monstros', cond: { abates: 5000 }, b: { dano: 0.06, critico: 0.03 } },
-  // chefes da história
-  rei_puglin: { nome: 'Destronador de Puglins', r: 0, como: 'Venceu o Gorduncho', cond: { hc: 'gorduncho' }, b: { xp: 0.03 } },
-  alfa_prata: { nome: 'Caçador do Alfa', r: 1, como: 'Venceu a Presa-de-Prata', cond: { hc: 'presa' }, b: { critico: 0.02 } },
   // bosses de mundo (o da Garra do Abismo só aparece na aba quando o boss entrar no jogo)
   quebra_golem: { nome: 'Quebra-Golem', r: 2, como: 'Venceu o Brasaferro', cond: { boss: 'brasaferro' }, b: { defesa: 0.06 } },
   rei_matilha: { nome: 'Rei da Matilha', r: 2, como: 'Venceu o Uivo-Rei', cond: { boss: 'uivo_rei' }, b: { critico: 0.05 } },
@@ -7293,12 +7809,6 @@ export const TITULOS = {
   abismo: { nome: 'Caçador do Abismo', r: 3, como: 'Venceu a Garra do Abismo', cond: { boss: 'garra_abismo' }, b: { critico: 0.04, dano: 0.04 } },
   mata_tita: { nome: 'Matador de Titãs', r: 3, como: 'Venceu o Colosso Gélido', cond: { boss: 'colosso_gelido' }, b: { vida: 0.08, defesa: 0.04 } },
   mata_dragao: { nome: 'Mata-Dragões', r: 4, como: 'Venceu o Dragão de Cinzas', cond: { boss: 'dragao_cinzas' }, b: { critico: 0.08, dano: 0.05 } },
-  // atos da história (os mesmos nomes de HISTORIA[].titulo)
-  sentinela_ordem: { nome: 'Sentinela da Ordem', r: 1, como: 'Fechou o Ato II', cond: { hist: 'b11' }, b: { defesa: 0.04 } },
-  voz_estradas: { nome: 'Voz das Estradas', r: 2, como: 'Fechou o Ato III', cond: { hist: 'c11' }, b: { venda: 0.08 } }, // André 2026-11-17: era +8% ouro dos monstros (que não soltam mais ouro)
-  vento_mar: { nome: 'Vento do Mar', r: 2, como: 'Fechou o Ato IV', cond: { hist: 'h13' }, b: { xp: 0.05 } },
-  luz_aurora: { nome: 'Luz de Aurora', r: 3, como: 'Fechou o Ato V', cond: { hist: 'h15' }, b: { vida: 0.06, critico: 0.03 } },
-  estrela_aethra: { nome: 'Estrela de Aethra', r: 4, como: 'Venceu a Vesper', cond: { hist: 'f3' }, b: { dano: 0.06, critico: 0.05, vida: 0.05 } },
   // Guilda dos Aventureiros (André 2026-11-18): subir de rank dá o título do rank (shared/guilda.js)
   guilda_E: { nome: 'Aventureiro Rank E', r: 0, como: 'Chegou ao rank E da Guilda', cond: { guilda: 'E' }, b: { xp: 0.02 } },
   guilda_D: { nome: 'Aventureiro Rank D', r: 0, como: 'Chegou ao rank D da Guilda', cond: { guilda: 'D' }, b: { ouro: 0.03 } },
@@ -7448,6 +7958,26 @@ export const NATIVAS_CIDADES = '-196,126.45,0.84,1.45,2;-225.64,31.16,1.3,4.38,0
   }
 }
 
+// Sem árvore permanente (André 2026-12-19: "tirar as árvores permanentes todas... Eu não quero árvore mais crescendo
+// sozinha, não. Cortou, ou você planta ou se arrombou"; "remoção aprovada" no PR): saem todas as nativas da mata (as que
+// renasciam em 24 h, NATIVAS, NATIVAS_NOVAS e NATIVAS_CIDADES) e as árvores da Vila da Clareira (a0, a1...). Árvore no mundo
+// agora é só a plantada (shared/plantio.js), e o mapa inteiro é área de plantio (shared/plantio-mapa.js). Os sorteios
+// de cima continuam (o mato, as pedras e os cogumelos do chão saem deles e ficam); a orelha-de-pau, que ficava grudada
+// no tronco, sai junto com a árvore. ARVORES_PERMANENTES = true traz tudo de volta.
+export const ARVORES_PERMANENTES = false;
+// o desenho do mapa (mapa mundi e minimapa) continua com as arvorezinhas de enfeite no lugar delas (André 2026-12-19:
+// "pode deixar as árvores enfeitando o mapa que fica bonitinho... pra não ficar tão liso"): só o lugar, não existem no mundo
+export const MATA_DO_MAPA = ARVORES_PERMANENTES ? [] : MAPA_CLAREIRA.mata.map((a) => ({ x: a.x, z: a.z, ...(a.mundo ? { mundo: true } : {}) }));
+// as que saíram, inteiras (só para os testes das regras de coletar que valem para qualquer árvore: _com-mata.mjs)
+export const MATA_TIRADA = { mata: MAPA_CLAREIRA.mata, vila: MAPA_CLAREIRA.vila.arvores };
+if (!ARVORES_PERMANENTES) {
+  NATIVAS.tiradas = MAPA_CLAREIRA.mata.length + MAPA_CLAREIRA.vila.arvores.length;
+  MAPA_CLAREIRA.mata = [];
+  MAPA_CLAREIRA.vila.arvores = [];
+  const C = MAPA_CLAREIRA.cenario;
+  C.enfeites = C.enfeites.filter((e) => !ORELHA_DA_ARVORE.has(e));
+}
+
 // Árvores plantadas (André 2026-11-16, entrega 3; regras em shared/plantio.js). Semente só na loja da Rosa; sem regar,
 // só o tempo (h = horas até ficar adulta). lenha = quanto dá a árvore inteira (as 3 machadadas dão 1 cada e a última
 // dá o resto); da = o que sai junto; raro = chance de algo a mais. v e copa: modelo e cor da copa no celular (provisório:
@@ -7521,148 +8051,18 @@ export const ARVORES_PLANTIO = {
 export const PLANTIO_LIVRE = { n: 10, arvores: ['carvalho', 'pinheiro', 'betula'], falhou: 1800, olhar: 60 };
 // 2026-12-01 (André: "não existe mais limite. Se eu quiser plantar 100 árvores num dia, eu posso"): mudasMax não trava
 // mais ninguém ao plantar; fica só como medida para o líder bot escolher quem manda plantar (shared/cla.js ordensLiderNpc)
-export const PLANTIO = { quadrado: 4, solto: 0.8, perto: 4, folga: 1.6, mudasMax: 10, maxMundo: 6000, xp: 3, len: 3, vigor: 1, fases: [0.4, 1], areas: [
-  { id: 'v_clareira', nome: 'Bosque de Vila da Clareira', q: '-13:-15~-10;-12:-15~-11;-11:-16~-12;-10:-18~-13;-9:-19~-13;-8:-19~-14;-7:-19~-15;-6:-19~-15;-5:-18~-15;-4:-19~-16;-3:-20~-16;-2:-20~-16;-1:-21~-16;0:-21~-16;1:-20~-16;2:-19~-16;3:-19~-16;4:-18~-15;5:-17~-15;6:-16~-15' },
-  { id: 'v_clareira_2', nome: 'Bosque de Vila da Clareira', q: '-20:0~1,5~6;-19:-1~8;-18:-1~8;-17:-2~9;-16:-1~13;-15:4~14;-14:7~14;-13:8~14;-12:10~14;-11:11~14;-10:12~14;-9:13~14;-8:13' },
-  { id: 'v_terras', nome: 'Bosque de Terras da Estrada', q: '9:-19;10:-20~-19;11:-20;12:-24~-20;13:-25~-21;14:-25~-21;15:-25~-22;16:-25~-22;17:-25~-22;18:-26~-23;19:-27~-23;20:-28~-23;21:-28~-23;22:-28~-23;23:-27~-23;24:-26~-23;25:-26~-23;26:-25~-22;27:-26~-22;28:-26~-22;29:-27~-21;30:-26~-21;31:-26~-20;32:-25~-20;33:-23~-19;34:-22~-18;35:-22~-17;36:-22~-16;37:-22~-15;38:-21~-13;39:-20~-11;40:-16~-7;41:-15~-10,-8~-7;42:-14' },
-  { id: 'v_vila_vael', nome: 'Bosque de Porto de Vael', q: '59:21~23;60:16,20~24,28~29;61:14~17,19~31;62:14~31;63:13~31;64:13~36;65:12~18,27~36;66:11~16,30~36;67:11~14,31~36;68:11~13,32~36;69:10~11,33~36;70:10,35~36;71:35~36;72:36~37' },
-  { id: 'v_aurora_no', nome: 'Bosque de Aurora (Noroeste)', q: '248:33~37;249:29~39;250:28~38;251:28~35;252:28~33;253:28~32;254:25~31;255:25~28;256:24~27;257:25~27;258:25~27;259:25~28;260:25~28;261:24~28;262:23~28;263:23~28;264:25~28;265:25~28;266:25~28;267:25~29;268:25~29;269:29' },
-  { id: 'v_aurora_ne', nome: 'Bosque de Aurora (Nordeste)', q: '245:58~59,64;246:57~60,62~65;247:56~66;248:56~66;249:53~70;250:54~55,61~71;251:64~71;252:68~71;253:69~71;254:69~74;255:69~74;256:70~74;257:70~74;258:70~73;259:71~74;260:71~74;261:71~74;262:71~73;263:71;264:71' },
-  { id: 'v_aurora_so', nome: 'Bosque de Aurora (Sudoeste)', q: '283:28;284:28~29;285:28~29;286:28~29;287:28~29;288:28~29;289:28~30;290:28~34;291:28~36,46~49;292:28~49;293:32~48;294:32~48;295:33~48;296:34~35,38~42,45~47;297:39~41' },
-  { id: 'v_aurora_se', nome: 'Bosque de Aurora (Sudeste)', q: '279:72;280:71~72;281:71~72;282:71~72;283:71~72;284:70~72;285:70~73;286:70~74;287:70~74;288:69~74;289:67~71;290:65~70;291:52~53,63~70;292:52~70;293:53~70;294:55~65;295:55~65;296:56~59,62~64;297:56~58' },
-  { id: 'f1', nome: 'Bosque da estrada 1', q: '271:168;273:155;274:153~156;275:125~129,153~157;276:126~135,151~158;277:127~140,150~152,155~156;278:128~140,150~156;279:129~139,151~155;280:130~139,150~153;281:130~139,150~152;282:131~138,150~152;283:135~138,150~151' },
-  { id: 'f2', nome: 'Bosque da estrada 2', q: '262:117~118;263:112~113,115~119,133;264:106~120,132~137;265:103~123,132~138;266:109,111~125,132~133,135~138;267:114~125;268:117~125;269:122~125' },
-  { id: 'f3', nome: 'Bosque da estrada 3', q: '271:186~187;272:186~190;273:188~192;274:188~193;275:189~196,216~217;276:189~197,214~217;277:189~197,213~216;278:189~197,204,210~212,214~216;279:190~196,203~216;280:190~197,203~208,210~212,214~216;281:191~196,203~208,210~217;282:193~196,203~209,211,213~215;283:194,196,203~213;284:204~209,211~212' },
-  { id: 'f4', nome: 'Bosque da estrada 4', q: '263:212~213,215;264:210~211,214~216;265:208~211,213~217;266:207~218;267:207,210~218;268:206~209,211~219;269:206~219;270:204~213;271:202~210;272:202~204,206~209;273:205~206' },
-  { id: 'f5', nome: 'Bosque da estrada 5', q: '-73:9;-72:9;-71:9;-70:8~9;-69:8~9;-68:7~9;-67:7~9;-66:7~9;-65:6~9;-64:5~9;-63:5~9;-62:4~8,10;-61:3~8,10;-60:2~6,8~10;-59:1~10;-58:0~4,6,8;-57:-1~0,2~9;-56:-2~8;-55:-3~4,6~7;-54:-3~7;-53:-4~6;-52:-5~4;-51:-5~2;-50:-6~0;-49:-7~-1;-48:-8~-1;-47:-8~-2;-46:-9~-3;-45:-9~-5,-3;-44:-11~-4;-43:-11~-5;-42:-12~-7;-41:-13~-10;-40:-14~-10;-39:-15~-12;-38:-16~-13;-37:-16~-13;-36:-17~-13;-35:-17,-15~-14;-34:-18~-13;-33:-18~-13;-32:-18~-14;-31:-18~-15;-30:-18~-17;-29:-18~-17' },
-  { id: 'f6', nome: 'Bosque da estrada 6', q: '-96:63~65;-95:61~68;-94:60~69;-93:50~55,58~72;-92:41,43~73;-91:37~75;-90:34~71,74~76;-89:44~67,76;-88:47~64,78;-87:51~61;-86:54,56,58' },
-  { id: 'f7', nome: 'Bosque da estrada 7', q: '26:105;27:104~105;28:104~105;29:103~105;30:103~105;31:102~105;32:101,103~105;33:100~105;34:100~101,103;35:98~104;36:97~103;37:96~99,101~103;38:95~100,102;39:94~102;40:93~100;41:91~99;42:90~98;43:89~92,94~95;44:88~92;45:87~91;46:86~90;47:84~89;48:67,83~89;49:67~69,84~87;50:69~73,75,86~88;51:69~77,85~88;52:71~78,87;53:72~79;54:72~80;55:74~81;56:76,78~80;57:79' },
-  { id: 'f8', nome: 'Bosque da estrada 8', q: '2:165,167~168;3:165~166,168,170;4:166,168~169;5:153,157~160,166~167,170,172~173;6:153~160,168,170~174;7:153~160,167~174;8:153~158,168~170,172~176;9:170~176;10:171~176;11:172~175;12:172~175;13:173~175;14:174~175' },
-  { id: 'f9', nome: 'Bosque da estrada 9', q: '28:88~92,94~96;29:87~96;30:86~90,92~95;31:85~94;32:85~93;33:83~84,86~92;34:82~87,89~90;35:81~85,87~89;36:80~83,85~88;37:80~81,83~87;38:79~86;39:79~85;40:73~75,78~84;41:70~75,77~82;42:69~81;43:70~80;44:72~78' },
-  { id: 'f10', nome: 'Bosque da estrada 10', q: '13:161~165;14:155~166;15:140~141,147,153~167;16:137,139~141,147,154~168;17:135~141,147,154~166,168;18:136,138~140,154~169;19:154~168,171~172;20:154~161,165~166,170~173;21:157' },
-  { id: 'f11', nome: 'Bosque da estrada 11', q: '271:9;272:7~13;273:8~15;274:9~17;275:10~18;276:10~20;277:10~17,19~21;278:11~21;279:13~20;280:15~19;281:17~19,21;282:17~19,21' },
-  { id: 'f12', nome: 'Bosque da estrada 12', q: '254:-55~-53;255:-54~-52,-50~-49;256:-54~-52,-50~-48;257:-54~-47,-45~-43;258:-54~-43;259:-65~-64,-54~-44;260:-66~-64,-53,-45~-43,-35~-34;261:-67,-65~-64,-36~-33;262:-68~-64,-37~-33;263:-70~-64,-37~-32;264:-71~-64,-36~-32;265:-73~-72,-70~-64,-35~-31;266:-73~-71,-69~-68,-66~-64,-33~-30;267:-73~-70,-68~-65,-30~-29;268:-72~-66;269:-73~-68;270:-72~-68;271:-72~-69;272:-72~-70;273:-72' },
-  { id: 'f13', nome: 'Bosque da estrada 13', q: '-25:-24~-22;-24:-31~-25,-23~-21;-23:-32~-21;-22:-34~-21;-21:-34~-20,-12;-20:-36~-21;-19:-36~-23;-18:-38~-25;-17:-46~-43,-41~-29;-16:-47~-33;-15:-47~-37;-14:-48~-38;-13:-48~-42' },
-  { id: 'f14', nome: 'Bosque da estrada 14', q: '-46:-103;-45:-104;-44:-104~-103;-43:-105~-103;-42:-105~-103;-41:-105~-103;-40:-106~-103;-39:-105~-102;-38:-105~-101;-37:-104~-101;-36:-104~-100;-35:-103~-100;-34:-102~-100;-33:-102~-100;-32:-102~-101;-31:-102;-20:-105;-19:-107~-105;-18:-108~-105;-17:-107~-105;-16:-107~-104;-15:-106~-104;-14:-106~-103;-13:-106~-101;-12:-105~-101;-11:-105~-101;-10:-104~-100;-9:-104~-101;-8:-104~-101;-7:-103~-101;-6:-103~-101;-5:-102;-4:-102~-101;-3:-101' },
-  { id: 'f15', nome: 'Bosque da estrada 15', q: '-86:-63~-62;-85:-62;-84:-62~-61;-83:-62~-61;-82:-62~-61;-81:-62;-80:-62;-63:-58~-56;-62:-58~-54;-61:-58~-54;-60:-58~-53;-59:-58~-53;-58:-58~-53;-57:-59~-52;-56:-59~-51;-55:-58~-51;-54:-58~-50;-53:-58~-50;-52:-57~-49;-51:-56~-49;-50:-55~-51;-49:-54,-46~-40;-48:-46~-33;-47:-45~-34;-46:-45~-36;-45:-45~-37;-44:-45~-38;-43:-42~-40' },
-  { id: 'f16', nome: 'Bosque da estrada 16', q: '283:84;284:84~85;285:84~85;286:85~86;287:85~86;288:85~87;289:85~87;290:85~88;291:85~88;292:85~88;293:84~89;294:83~89;295:83~89;296:83~89;297:83~89;298:83~89;299:83~89;300:83~89;301:84~89;302:83~89;303:84~90;304:86~90;305:84~90;306:84~89;307:85,89~91;308:86~91;309:85~90,92;310:85~87,90~92;311:88~92;312:86~91;313:86~90;314:86~88,90;315:88~90;316:88~89,96~97;317:89,96~98;318:97~98' },
-  { id: 'f17', nome: 'Bosque da estrada 17', q: '155:39~43;156:38~42;157:39~40;162:43;163:38~39,41~44;164:38~40;165:38;167:39;168:39;169:40,46~47;170:42~47;171:41~48;172:41~49;173:42~50;174:42~50;175:43~51;176:43~51;177:44~51;178:46~51;179:48~51;180:47~51;181:47~51;182:47~50;183:48~49;184:49;185:46~47' },
-  { id: 'f18', nome: 'Bosque da estrada 18', q: '287:-79~-78;288:-80~-78;289:-82~-78;290:-84~-78;291:-85~-79;292:-85~-79;293:-88~-79;294:-88~-79;295:-89~-79;296:-90~-80;297:-90~-81;298:-91~-82;299:-91~-83;300:-91~-85;301:-92~-86;302:-93~-88;303:-93~-89;304:-93~-91;305:-94~-92;306:-95~-93;307:-95' },
-  { id: 'f19', nome: 'Bosque da estrada 19', q: '290:17~18;291:16~21;292:15~21;293:15~22;294:15,17~22;295:14~21;296:14,16~19;297:14~19;298:15~18;299:14~17;300:13~16;301:12~15;302:11~14;303:9~13;304:9~13;305:9~12;306:9~11;307:9~10;308:8~9' },
-  // 2026-11-17 (André: "esses quadrados dentro da estrada mesmo? se for quero tirar sim"): saem de f15 e f31 os 24
-  // quadrados que ficavam em cima do leito da estrada; os da lateral ficam
-  // faixas novas (André 2026-11-16 14:04: "essas áreas vão ter que aumentar"); as de cima ficam iguais
-  { id: 'f20', nome: 'Bosque da estrada 20', q: '271:104~106;272:101~111;273:99~115;274:97~120;275:98~124;276:98,101~125;277:102~126;278:103~127;279:104~128;280:105,107~111,113,115,118,120~129;281:122~129;282:124~130;283:125~129;284:127~128' },
-  { id: 'f21', nome: 'Bosque da estrada 21', q: '252:174;253:171,173~177;254:166,169,171,173~179;255:164,166,169,171~180;256:162~164,167,169,171~180;257:162,167,169,171~180;258:162,164~165,167,169,171~180;259:159,161~165,167,169,171~181;260:158~162,164~166,168~169,171~182,193~194;261:158~161,163~164,166,168~183,192~195;262:157~161,163~166,168~184,192~196;263:157~184,190~196;264:156~162,164~165,167,174~184,190~197;265:154~165,182~183,191~197;266:152,155~164,190~196;267:151,153~161,163,192~196;268:150~153,195~196;269:150' },
-  { id: 'f22', nome: 'Bosque da estrada 22', q: '275:96~97;276:94~97,99~100;277:93~101;278:80~81,90~91,93~102;279:80~81,89~90,92~95,97~103;280:82,89~102,112,116~117;281:90~91,94~97,99~100,108~121;282:92~96,98,109~123;283:91~92,95~96,110~124;284:92,113,115,119,122~125' },
-  { id: 'f23', nome: 'Bosque da estrada 23', q: '269:170,172;270:168~180;271:169~170,172~185;272:168~185;273:156,168~187;274:169~184,186~187,194;275:152,170~188;276:159,169~188;277:157~159,168~188;278:157~159,167~176,181~188,203;279:156~160,166~167,169~174,185,197;280:157~167,169;281:159~161,164~165' },
-  { id: 'f24', nome: 'Bosque da estrada 24', q: '-100:27~33;-99:26~37,39,42;-98:23~44;-97:23~45;-96:19~45;-95:16~46;-94:10,12~47;-93:12~47;-92:6~40,42;-91:6~8,10~36;-90:4~33;-89:4~16,18,43;-88:4~14;-87:4,6,8~11;-86:3~8,10;-85:3,5~9;-84:3~7;-83:3~7;-82:4~6;-81:3~6;-80:4~5;-79:4~5;-78:3~4;-77:3~4' },
-  { id: 'f25', nome: 'Bosque da estrada 25', q: '20:110~111;21:109~111;22:108~110;23:107~110;24:106~111;25:106~111;26:106~111;27:106~112;28:106~113;29:106~113;30:106~113;31:106~111,113;32:106~112;33:106~110;34:102,104~109;35:105,107~108;36:104~107;37:100,104~107;38:101,103,105;39:104;40:101~105;41:100~102;42:99~102;43:93,96~101;44:62~63,93~96,98~99;45:62~64,92~95;46:62,64~65,91~93;47:63~64,66,91~93;48:64~66,90~93;49:64~65,88~92;50:64~67,74,76,84~85,89~92;51:65~68,89~90,92;52:65~68,70,88,90;53:65~71,87,89~91;54:67~71,87~90;55:68~73,87;56:70~75,77,87~88;57:69~78,80,87;58:71~80;59:73~80' },
-  { id: 'f26', nome: 'Bosque da estrada 26', q: '-1:144;0:140,142~144;1:130~145;2:128~145;3:127~145,152;4:127~145,153;5:126~133,135~138,140~144,154;6:126~132,141~144;7:126~131,141~144;8:125~131,141~143;9:124~131,142~143;10:123~130;11:122~130;12:120~130;13:120~128' },
-  { id: 'f27', nome: 'Bosque da estrada 27', q: '256:2~3;257:0~4,14~16;258:0~3,14~16;259:-2~4,12,14~16,18~20;260:-3~1,3~4,6~7,10,12,14~16,18~19,21;261:-4~7,10~15,17~19,21;262:-5~11,13~15,17~18,21;263:-6~11,13~18,20~21;264:-7~11,13~14,16~21;265:-8~14,16~17,19~21;266:-9~5,11,13~21;267:-11~-1,15~21;268:-11~-8,17~22;269:20~22;270:22;271:23' },
-  { id: 'f28', nome: 'Bosque da estrada 28', q: '265:-51,-49~-47;266:-53~-44;267:-54~-42;268:-54~-41;269:-53~-39;270:-54~-37;271:-54~-36;272:-53~-49,-47~-34;273:-63,-53~-49,-46~-33,-26~-22;274:-63,-53~-49,-46~-39,-37~-35,-33,-27~-21;275:-65~-63,-53~-49,-45~-40,-38~-33,-27~-21;276:-66~-63,-53~-50,-43~-40,-38~-36,-34~-33,-26~-24;277:-67~-64,-53,-42~-41,-39~-36,-34~-33,-26~-25;278:-68~-67,-65~-64,-39~-37,-35~-33;279:-70~-64,-38~-37,-35~-33;280:-70~-69,-66,-35~-34' },
-  { id: 'f29', nome: 'Bosque da estrada 29', q: '-28:-31,-28,-25;-27:-32~-24;-26:-34,-32~-26,-24~-23;-25:-35~-34,-32~-25;-24:-37~-34,-32,-24;-23:-37~-33;-22:-39~-35,-20,-12;-21:-39~-35,-11;-20:-48~-46,-40~-37,-12;-19:-49~-37;-18:-49~-39;-17:-49~-47,-42;-16:-49~-48;-15:-56,-49~-48,-36;-14:-57,-55,-49;-13:-58~-55;-12:-58~-54,-48;-11:-60,-58~-57,-55;-10:-60~-59' },
-  { id: 'f30', nome: 'Bosque da estrada 30', q: '-26:-102;-25:-102~-101;-24:-102~-101;-23:-102~-101;-22:-102~-101;-21:-104~-101;-20:-104~-100;-19:-104~-101;-18:-104~-101;-17:-104~-101;-16:-103~-101;-15:-103~-101;-14:-102~-100;-13:-100;-12:-100~-99;-11:-100~-98;-10:-99~-97;-9:-100~-96;-8:-100~-95;-7:-100~-94;-6:-100~-93;-5:-101~-93;-4:-100~-92;-3:-102,-100~-93;-2:-101~-94;-1:-100~-94;0:-100~-95;1:-100~-96;2:-100~-96;3:-99~-97;4:-99~-97;5:-98~-97;6:-98' },
-  { id: 'f31', nome: 'Bosque da estrada 31', q: '-69:-107;-68:-113~-106;-67:-113~-105;-66:-114~-104;-65:-113~-103;-64:-113~-103;-63:-113~-103;-62:-113~-104;-61:-113~-104;-60:-113~-104;-59:-113~-105;-58:-113~-105;-57:-113~-106;-56:-113~-106;-55:-113~-107;-54:-114~-107;-53:-115~-107;-52:-115~-108;-51:-116~-108;-50:-116~-109;-49:-116~-109;-48:-117~-110;-47:-117~-110;-46:-116~-111;-45:-115~-111;-44:-115~-112;-43:-114~-112;-42:-114~-112;-41:-114~-113;-40:-113' },
-  { id: 'f32', nome: 'Bosque da estrada 32', q: '56:-6;57:-7~-6,1~4;58:-6~-4,-2~6;59:-6~6;60:-5~12;61:-5~10;62:-4~9;63:-3~8;64:-1~6;65:-1~5;66:0~5;67:2~4;68:3' },
-  { id: 'f33', nome: 'Bosque da estrada 33', q: '-66:-43~-42;-65:-44~-37,-34~-27;-64:-46~-25;-63:-46~-24;-62:-46~-23;-61:-46~-22;-60:-46~-22;-59:-45~-21;-58:-45~-20;-57:-45~-17;-56:-44~-17;-55:-44~-24' },
-  { id: 'f34', nome: 'Bosque da estrada 34', q: '294:82;295:81~82;296:80~82;297:80~82;298:80~82;299:80~82;300:81~82;301:83;302:81~82;303:83;318:95~96;319:94~99;320:94~100;321:93~100;322:92~101;323:92~101;324:91~101;325:92~101;326:92~101;327:93~100;328:94~100;329:96~100;330:99~100;331:95~100;332:96~101;333:98;334:99~101;335:100~101' },
-  { id: 'f35', nome: 'Bosque da estrada 35', q: '-90:99~101;-89:94~101;-88:93~101;-87:92~101;-86:88~100,108~109;-85:88~100,107~111;-84:92~100,106~112;-83:97~100,104~113;-82:103~113;-81:103~114;-80:103~115;-79:104~115;-78:105~115;-77:105~117;-76:106~116;-75:107~116;-74:108~115;-73:109~115;-72:109~114;-71:110~114;-70:111~114;-69:111~114;-68:112~113' },
-  { id: 'f36', nome: 'Bosque da estrada 36', q: '284:202~203;285:202~204;286:202~206;287:202~207;288:202~210;289:202~211;290:202~211;291:202~212;292:202~212;294:201;295:199~200;296:198~202;297:197~203;298:196~204;299:195~205;300:194~206;301:193~206;302:192~193,195~199,201~207;303:191~205;304:192~197,199~203;305:192~202;306:192~201;307:192~200;308:194~199;309:195~199' },
-  { id: 'f37', nome: 'Bosque da estrada 37', q: '313:80;314:75~81;315:73~81;316:72~82;317:72~82;318:71~83;319:71~83;320:71~85;321:71~85;322:71~85;323:71~82;324:71~77;325:70~72' },
-  { id: 'f38', nome: 'Bosque da estrada 38', q: '20:-67~-66;21:-72~-66;22:-73~-66;23:-73~-66;24:-73~-65;25:-73~-65;26:-73~-65;27:-72~-65;28:-72~-65;29:-71~-65;30:-71~-65;31:-70~-65;32:-70~-65;33:-70~-65;34:-68~-65;35:-66~-65' },
-  { id: 'f39', nome: 'Bosque da estrada 39', q: '57:-26~-20;58:-32~-20;59:-33~-20;60:-34~-20;61:-36~-19;62:-35~-18;63:-33~-19;64:-28~-21;65:-24~-22' },
-  { id: 'f40', nome: 'Bosque da estrada 40', q: '-51:170;-50:169~170;-49:169~171;-48:168~173;-47:168~174;-46:168~175;-45:168~176;-44:167~175;-43:167~174;-42:167~173;-41:167~172;-40:166~172;-39:166~172;-38:166~171;-37:166~171;-36:167~171;-35:167~169,171;-34:168' },
-  // faixas em TODAS as estradas, 5 m livres da beira (carrinho passa, copa não cobre a estrada), e bosques soltos no campo
-  // (André 2026-11-17: "toda área que tem estrada eu queria que tivesse árvore"; esboço aprovado "ficou perfeito")
-  { id: 'f41', nome: 'Bosque da estrada 41', q: '5:12;6:12~13;7:11~13;8:10~12;14:14~16,34~36;15:14~17,31~36;16:14~19,32~36;17:13~19,33~35;18:16,18,33~34' },
-  { id: 'f42', nome: 'Bosque da estrada 42', q: '21:17~18;22:18~20;23:19~20;24:20;30:17;31:15~17;36:19~20;37:19~21;38:21,31~33;39:27~32,40;40:27~29,39~41;41:39~41' },
-  { id: 'f43', nome: 'Bosque da estrada 43', q: '-5:38~39;-4:37~38;-3:37~38;-2:36~38;-1:36~37;0:35~36;1:34~35;2:31~35;3:30~31,33;4:31' },
-  { id: 'f44', nome: 'Bosque da estrada 44', q: '42:-11;43:-11~-9;44:-10;50:-14;51:-15~-12;52:-15~-13;53:-15~-13;54:-14~-13;55:-14~-13;56:-13;68:-7;69:-6;70:-5;73:-2~0;74:2;76:3' },
-  { id: 'f45', nome: 'Bosque da estrada 45', q: '91:27~28;92:26~28;93:27~28;94:25~28;95:25~28;96:25,27~28;97:25~29;98:25~29;99:25~29;100:25~28;101:25~28;102:25~28;103:26~28;104:27' },
-  { id: 'f46', nome: 'Bosque da estrada 46', q: '-14:-13~-10;-12:-25~-24,-10;-11:-30~-25,-11~-10;-10:-33~-29;-9:-36~-32;-8:-40~-34;-7:-47~-35;-6:-49~-36;-5:-49~-38;-4:-49~-40' },
-  { id: 'f47', nome: 'Bosque da estrada 47', q: '-11:-59,-56;-10:-61,-58;-9:-63~-60;-8:-64~-62;-7:-65~-63;-6:-66~-64;-5:-67~-65;-4:-67~-66;-3:-67;-1:-68;11:-89;12:-93,-90~-89;13:-94~-88;14:-92~-89' },
-  { id: 'f48', nome: 'Bosque da estrada 48', q: '-63:-9;-62:-9~-8;-61:-10~-7;-60:-10~-6;-59:-10~-7;-58:-11~-8;-57:-11~-9;-56:-11~-9;-55:-11~-10;-49:-16~-15;-48:-15;-43:-21~-20;-42:-22~-21;-41:-22~-21;-40:-23~-22;-39:-23;-38:-24~-23;-37:-24~-23;-36:-25~-24;-35:-25~-24;-34:-26~-24;-33:-26~-24;-32:-27~-24;-31:-27~-24;-30:-27~-24;-29:-27~-24;-28:-27~-26,-24;-26:-25;-21:-19' },
-  { id: 'f49', nome: 'Bosque da estrada 49', q: '-84:20~32,38~41;-83:16~33,39~42;-82:14~33;-81:13~31;-80:12~20;-79:12~17;-78:11~13;-77:10~12;-76:10~11;-75:10~11;-74:9~10;-73:10' },
-  { id: 'f50', nome: 'Bosque da estrada 50', q: '-84:69~74;-83:43~45,66~75;-82:43~46,63~77;-81:59~72,74~79;-80:54~70,75~81;-79:56~69,77~81;-78:63,65,80~81' },
-  { id: 'f51', nome: 'Bosque da estrada 51', q: '-92:74~75;-91:76~77;-90:72~73,77~79,82~83;-89:68,77~83;-88:65,79~83;-87:50,62,79~83;-86:55,57,81~82' },
-  { id: 'f52', nome: 'Bosque da estrada 52', q: '28:93;30:56~57,91;31:57~60;32:57~60;33:57~60,66;34:59~60,67,88,91;35:67~68;36:66~69;37:66~70;38:67~70;39:67~71;40:68~71;41:69' },
-  { id: 'f53', nome: 'Bosque da estrada 53', q: '12:111~119;13:108~119;14:106~110;15:103~107;16:102~106;17:100~104;18:99~103;19:98~102;20:98~102;21:97~101;22:97~100;23:96~100;24:96~99;25:96~99;26:95~98;27:94~97;28:97' },
-  { id: 'f54', nome: 'Bosque da estrada 54', q: '18:115~118;19:111~125,131;20:112~124,131~133;21:108,114~119,132~135;22:107;25:105;30:102;32:102' },
-  { id: 'f55', nome: 'Bosque da estrada 55', q: '147:53~54;148:52~53;149:52;150:51;151:50;152:50;153:50;154:49;155:49;156:49;157:49;158:49~50;159:49~50;160:49~50;161:49~50;162:49~51;163:50~51;164:50~51;165:51;168:55;169:55;170:55~56;171:55;182:57;183:57~59;184:56~57;185:55' },
-  { id: 'f56', nome: 'Bosque da estrada 56', q: '271:6~8,10;272:1~6;273:-3~4;274:-3~-1;275:19;276:21;277:18;278:22,27~29;279:21~22,27~29;280:21~22,27~30;281:22,28~30' },
-  { id: 'f57', nome: 'Bosque da estrada 57', q: '265:-52,-50,-46;266:-54;268:-40;271:-35;272:-33;273:-27,-15~-12,-9~-4;274:-34,-32,-15~-4;275:-32,-15~-14,-9~-6;276:-23;277:-24~-23' },
-  { id: 'f58', nome: 'Bosque da estrada 58', q: '256:-56;257:-57~-55;258:-57~-55;259:-57~-55,-43;260:-57~-54;261:-57~-56;264:-8;265:-20~-9;266:-29~-28,-25,-19~-10;267:-31,-28~-25,-19~-12;268:-13~-12,-7' },
-  { id: 'f59', nome: 'Bosque da estrada 59', q: '280:80~81;281:80~81;282:80~82;283:80~83;284:80~82;285:81~82;286:82~84;287:83~84;288:83~84;289:83~84;292:89;306:90~91;309:91;310:93;311:93;312:92;318:99' },
-  { id: 'f60', nome: 'Bosque da estrada 60', q: '285:93~95;286:92~95;287:93~96;288:93~97;289:94~97;290:94~97;291:94~98;292:95~97;293:95~98;294:95~98;295:95~98;296:95~97;297:95~97;298:95~97;299:95~98;300:95~98;301:95~98;302:95~99;303:96~99;304:96~99;305:96~99;306:97~100;307:97~100;308:98~100;309:99~100;310:99~101;311:100~102;312:101~102;313:102~103;314:103~104;315:104~105;316:104~106;317:105;322:108;323:107~108' },
-  { id: 'f61', nome: 'Bosque da estrada 61', q: '324:107~108;325:107~108;326:107~108;327:107;328:106~107;329:106~107;330:106~107;331:106~109;332:107~110;333:107~109' },
-  { id: 'f62', nome: 'Bosque da estrada 62', q: '248:-44~-42;249:-44~-43;250:-45~-43;251:-45~-43;252:-45~-42;253:-45~-42;254:-45~-43;255:-45~-44;256:-45~-44;258:-42;259:-42' },
-  { id: 'f63', nome: 'Bosque da estrada 63', q: '259:-26;260:-27~-26;261:-27~-25;262:-28~-25;263:-28~-25;264:-29~-25;265:-29~-25;266:-27~-26' },
-  { id: 'f64', nome: 'Bosque da estrada 64', q: '-82:39~42;-81:39~43;-80:39~42;-79:39~42;-78:39~42;-77:40~41;-76:40~41' },
-  { id: 'f65', nome: 'Bosque da estrada 65', q: '312:111~114;313:107~113;314:105~113;315:106~112;316:107' },
-  { id: 'f66', nome: 'Bosque da estrada 66', q: '161:71~73;162:70~73;163:69~73;164:68~72;165:69~70;166:65~67;167:64~68;168:64~68;169:65~67;170:66~67' },
-  { id: 'f67', nome: 'Bosque da estrada 67', q: '-11:160;-10:159~160;-9:159;-8:159~160;-7:158~160;-6:158~160;-5:157~160;-4:156~159;-3:156~159;-2:156~159;-1:155~158;0:155~158;1:155~158;2:155~158;3:155~159;4:155~159;5:156' },
-  { id: 'f68', nome: 'Bosque da estrada 68', q: '-77:42;-76:42~43;-75:41~44;-74:42~44;-73:42~44;-72:42~45;-71:42~45;-70:42~45;-69:41~45;-68:42~44;-67:43~44' },
-  { id: 'f69', nome: 'Bosque da estrada 69', q: '46:138~139;47:137~139;48:137~139,141;49:137~139;50:138~140;51:138~141;52:139~140;53:139~140;54:139~140' },
-  { id: 'f70', nome: 'Bosque da estrada 70', q: '60:89~90;61:89~91;62:90~92;63:91~93;64:92~94;65:92~94;66:93~94;67:93~94;68:93~94;69:92~94;70:92~93;71:91~93;72:90~92;73:90~91' },
-  { id: 'f71', nome: 'Bosque da estrada 71', q: '-67:46;-66:45~47;-65:44~47;-64:45~47;-63:45~47;-62:45~47;-61:45~47;-60:45~47;-59:45~47;-58:45~47;-57:45~47;-56:46~47;-55:46~47;-54:46~47' },
-  { id: 'f72', nome: 'Bosque da estrada 72', q: '-27:-63;-26:-63~-61;-25:-63~-61;-24:-63~-61;-23:-63~-60;-22:-63~-60;-21:-62~-59;-20:-62~-58;-19:-61~-57;-18:-60~-57;-17:-58~-57' },
-  { id: 'f73', nome: 'Bosque da estrada 73', q: '-53:28~31;-52:29~36;-51:30~37;-50:31~38;-49:33~38' },
-  { id: 'f74', nome: 'Bosque da estrada 74', q: '73:92;74:90~92;75:90~93;76:90~93;77:90~93;78:90~94;79:90~94;80:90~94;81:90~93;82:89~93;83:89~93;84:80,87~92;85:78~91;86:75~90;87:79~90;88:83~88' },
-  { id: 'f75', nome: 'Bosque da estrada 75', q: '-44:-52~-51;-43:-52~-50;-42:-52~-51;-41:-51;-36:-47~-45;-35:-47~-45;-34:-47~-46;-33:-47~-45;-32:-47~-45;-31:-48~-46;-30:-49~-46;-29:-50~-47;-28:-51~-47;-27:-48' },
-  { id: 'f76', nome: 'Bosque da estrada 76', q: '-26:165;-25:164~166;-24:162~165;-23:160~164;-22:160~162;-21:159~162;-20:159~161;-19:159~161;-18:159~161;-17:158~161;-16:159~161;-15:159~162;-14:159~163;-13:160~161;-12:160' },
-  { id: 'f77', nome: 'Bosque da estrada 77', q: '239:87~89;240:86~92;241:85~91;242:84~89;243:83~88;244:84~87;245:83~87;246:83~87;247:85~87;248:83~87;249:83~87;250:83~88;251:84~89;252:87' },
-  { id: 'f78', nome: 'Bosque da estrada 78', q: '276:-32;277:-32;278:-32~-31;279:-32~-31;280:-32~-31;281:-32~-31;282:-32~-31;283:-32~-31;284:-32~-31;285:-33~-32;286:-34~-32;287:-34~-33;288:-35~-34;289:-36~-35;290:-37~-35;291:-38~-36' },
-  { id: 'f79', nome: 'Bosque da estrada 79', q: '276:-22;277:-22;278:-26~-22;279:-26~-22;280:-26~-22;281:-25~-23;282:-25~-23;283:-26~-23;284:-26~-23;285:-26~-24;286:-26~-24;287:-27~-24;288:-27~-25;289:-28~-25;290:-29~-26;291:-29~-27;292:-30~-27;293:-31~-28;294:-31~-29;295:-31~-30;296:-31' },
-  { id: 'f80', nome: 'Bosque da estrada 80', q: '301:-29;302:-29~-28;303:-30~-27;304:-29~-26;305:-28~-26;306:-27~-25;307:-27~-26;309:-25~-24;310:-26~-24;313:-27~-23;314:-26~-23;315:-23' },
-  { id: 'f81', nome: 'Bosque da estrada 81', q: '68:-15~-12;69:-17~-12;70:-28,-18~-15;71:-29~-17,-14;72:-29~-17,-15;73:-28~-17;74:-26~-17;75:-22~-20' },
-  { id: 'f82', nome: 'Bosque da estrada 82', q: '87:-43~-40;88:-46~-35;89:-44~-34;90:-42~-34' },
-  { id: 'f83', nome: 'Bosque da estrada 83', q: '46:-55,-52;47:-55~-52;48:-55~-51;49:-55~-51;50:-55~-51;51:-55~-51;52:-55~-51;53:-55~-51;54:-55~-52;55:-56~-52;56:-57~-56,-54;57:-66,-63~-59,-53;58:-66~-65,-63~-59,-56;59:-62~-59,-57~-55;60:-57' },
-  { id: 'f84', nome: 'Bosque da estrada 84', q: '313:91~92;314:89,91;315:87,91;316:86~87,90;317:86~88,90;318:85~89;319:84~88;320:86~88;321:86~87;322:86;323:83~85;324:78~82;325:75~77' },
-  { id: 'f85', nome: 'Bosque da estrada 85', q: '325:90~91;326:89~91;327:88~92;328:89~92;329:90~91;330:77~79;331:77~79;332:77~79;333:77~79;334:77~78' },
-  { id: 'f86', nome: 'Bosque da estrada 86', q: '330:80;331:80;332:80;333:80;334:79~81;335:77~80;336:76~80;337:76~80;338:76~79;339:76~79;340:76~78;341:76~77;342:76' },
-  { id: 'f87', nome: 'Bosque da estrada 87', q: '281:197;282:197~198;283:197;284:197;285:197;286:197;287:196~197;288:196~197;289:196~197;290:195~196;291:194~196;292:194~195;296:187;297:185~187;298:183~188;299:182~183' },
-  { id: 'f88', nome: 'Bosque da estrada 88', q: '308:192~193;309:192~194;310:191~195;311:191~195;312:190~195;313:191~194;314:191~193;315:191~193;316:191' },
-  { id: 'f89', nome: 'Bosque da estrada 89', q: '-80:82~90;-79:82~95;-78:84~98;-77:92~98;-76:94~98,100;-75:95~101;-74:96~102;-73:97~102;-72:99~103;-71:101~104;-70:102~104;-69:103~105;-68:104~105;-67:104~105' },
-  { id: 'f90', nome: 'Bosque da estrada 90', q: '-48:161;-47:160;-46:160~161;-45:160~161;-44:160;-43:159~160;-42:159;-39:159~160;-38:159~160;-37:159;-36:159;-35:159~160;-34:160;-32:161;-31:160~162;-30:161~163;-29:162~163;-28:163~164;-27:163~165;-26:164' },
-  { id: 'f91', nome: 'Bosque da estrada 91', q: '280:20;281:20;282:20,22;283:20~22;284:20~22;285:20~22;286:21~23;287:21~23;288:21~23;289:21~23;290:21~23;291:22~23;295:22;296:20~21;297:20~21;298:19~20;299:18~19;300:18;302:15~16;303:14~15;304:14;305:13' },
-  { id: 'f92', nome: 'Bosque da estrada 92', q: '285:30;286:30;287:30;288:30;289:31~32;293:28~31;294:28~30;295:28~30;296:27~29;297:27~29;298:26~29;299:26~28;300:25~28;301:24~27;302:24~26;303:23~26;304:24~25;307:19;309:17~18;310:16~17' },
-  { id: 'f93', nome: 'Bosque da estrada 93', q: '316:20;317:18~20;318:18~21;319:18;320:19,24;321:24;322:23~24;323:23~24;324:21~24;325:21~24;326:21~24;327:23~24;328:23;329:22~23;330:22~23;331:22' },
-  { id: 'f94', nome: 'Bosque da estrada 94', q: '279:-78;280:-78~-77;281:-78~-76;282:-78~-76;283:-79~-76;284:-79~-76;285:-79~-76;286:-79~-77;287:-77;288:-77;289:-77;290:-77;291:-78~-77;292:-78~-77;293:-78;294:-78;295:-78;296:-79;297:-80;298:-81~-80;299:-82~-81;300:-84~-83;301:-85~-84;302:-87~-85;303:-88~-87;304:-90~-89;305:-91~-90' },
-  { id: 'f95', nome: 'Bosque da estrada 95', q: '283:-70~-69;284:-70~-69;285:-71~-69;286:-71~-68;287:-71~-68;288:-71~-68;289:-71~-68;290:-71~-68;291:-72~-68;292:-72~-68;293:-72~-68;294:-72~-68;295:-73~-69;296:-73~-70;297:-73~-70;298:-74~-71;299:-74~-72;300:-75~-72;301:-76~-74;302:-77~-75;303:-78~-76;304:-79~-77;305:-81~-78;306:-82~-78;307:-84~-79;308:-85~-81;309:-87~-84;310:-88~-86;311:-88' },
-  { id: 'f96', nome: 'Bosque da estrada 96', q: '-64:-51~-50;-63:-50~-49;-62:-50~-49;-61:-49~-48;-60:-49~-48;-59:-48~-47;-58:-48~-46;-57:-47~-46;-56:-46~-45,-16~-12;-55:-46~-45,-23~-12;-54:-44~-17;-53:-43~-23;-52:-37~-32' },
-  { id: 'f97', nome: 'Bosque da estrada 97', q: '-65:-58~-57;-64:-58~-56;-50:-50~-48;-49:-52~-47,-18~-17;-48:-50~-47,-18~-16;-47:-50~-46,-33~-28;-46:-48~-46,-35~-28' },
-  { id: 'f98', nome: 'Bosque da estrada 98', q: '-15:-109~-107;-14:-109~-107;-13:-108~-107;-12:-108~-107;-11:-108~-106;-10:-107~-105;-9:-107~-105;-8:-106~-105;-7:-106~-104;-6:-105~-104;-5:-105~-103;-4:-104~-103;-3:-104~-103;-2:-103~-102;-1:-103~-101;0:-102~-101;1:-102~-101;2:-101;9:-96;10:-97~-95;11:-94' },
-  { id: 'f99', nome: 'Bosque da estrada 99', q: '-4:-110;-3:-110;-2:-110~-109;-1:-111~-109;0:-110~-108;1:-109~-108;2:-109~-107;3:-108~-107;4:-108~-106;5:-107~-106;6:-107~-105;7:-106~-105;8:-105~-104;9:-105~-104' },
-  { id: 'f100', nome: 'Bosque da estrada 100', q: '-63:-97~-96;-62:-98~-96;-61:-98~-97;-60:-99~-98;-59:-99~-98;-58:-100~-99;-57:-101~-99;-56:-101~-100;-55:-102~-100;-54:-102~-101;-53:-103~-101;-52:-103~-101;-51:-104~-101;-50:-104~-101;-49:-105~-101;-48:-105~-101;-47:-106~-102;-46:-106~-104,-102;-45:-105,-103~-102' },
-  { id: 'b1', nome: 'Bosque do campo 1', q: '228:135~138;229:134~137,139;230:133~137,139;231:133~138;232:133~138;233:133~137;234:133~136' },
-  { id: 'b2', nome: 'Bosque do campo 2', q: '-98:195~196;-97:194~197;-96:194~198;-95:194~199;-94:195~199;-93:196~199;-92:196~198;-91:196~198' },
-  { id: 'b3', nome: 'Bosque do campo 3', q: '1:198~200;2:197~202;3:197~203;4:197~201,203;5:197~201;6:198~201' },
-  { id: 'b4', nome: 'Bosque do campo 4', q: '307:37~40;308:35~41;309:34~40;310:33~39;311:33~37;312:33~36' },
-  { id: 'b5', nome: 'Bosque do campo 5', q: '-69:75~76;-68:74~78;-67:73~79;-66:73~82;-65:73~84;-64:73~84;-63:74~84;-62:75~84;-61:75~84;-60:76~83;-59:77~81' },
-  { id: 'b6', nome: 'Bosque do campo 6', q: '83:-68~-65;84:-69~-64;85:-69~-64;86:-68~-64;87:-67~-64' },
-  { id: 'b7', nome: 'Bosque do campo 7', q: '-17:59~66;-16:57~67;-15:56~67;-14:56~67;-13:56~68;-12:57~68;-11:58~67;-10:62~67;-9:64~66' },
-  { id: 'b8', nome: 'Bosque do campo 8', q: '338:120~124;339:120~125;340:119~125;341:119~125;342:119~124;343:118~123;344:118~122;345:118~122;346:119~121' },
-  { id: 'b9', nome: 'Bosque do campo 9', q: '330:-65~-63;331:-65~-62;332:-67~-61;333:-68~-61;334:-68~-62;335:-68~-62;336:-67~-62;337:-67~-62;338:-66~-62;339:-65~-62' },
-  { id: 'b10', nome: 'Bosque do campo 10', q: '-38:18~20;-37:18~22;-36:18~22;-35:18~22;-34:18~21;-33:18~21;-32:18~20' },
-  { id: 'b11', nome: 'Bosque do campo 11', q: '-30:109~110;-29:108~111;-28:107~113;-27:107~114;-26:107~114;-25:108~114;-24:108~114;-23:108~113;-22:109~112;-21:109~111' },
-  { id: 'b12', nome: 'Bosque do campo 12', q: '100:-14~-11;101:-15~-10;102:-15~-9;103:-16~-14,-11;104:-16~-13,-11;105:-17~-12;106:-17~-13' },
-  { id: 'b13', nome: 'Bosque do campo 13', q: '-97:-91~-86;-96:-91~-85;-95:-91~-85;-94:-91~-86;-93:-91~-87;-92:-89~-88' },
-  { id: 'b14', nome: 'Bosque do campo 14', q: '322:189~193;323:188~194;324:189~194;325:189~194;326:191~194;327:191~193' },
-  { id: 'b15', nome: 'Bosque do campo 15', q: '38:-105~-104;39:-106~-103;40:-106~-103;41:-107~-103;42:-107~-102;43:-106~-102;44:-105~-102' },
-  { id: 'b16', nome: 'Bosque do campo 16', q: '34:182;35:181~184;36:181~184;37:181~185;38:181~186;39:182~187;40:182~188;41:182~189;42:183~189;43:184~188;44:186~187' },
-  { id: 'b17', nome: 'Bosque do campo 17', q: '-109:97;-108:96~99;-107:95~99;-106:95~100;-105:94~100;-104:94~100;-103:93~100;-102:93~100;-101:92~99;-100:93~98;-99:94~96' },
-  { id: 'b18', nome: 'Bosque do campo 18', q: '81:46~47;82:45~49;83:44~50;84:44~49;85:44~48;86:44~48;87:44~48;88:44~48;89:45~47;90:46' },
-  { id: 'b19', nome: 'Bosque do campo 19', q: '-86:-22~-20;-85:-22~-15;-84:-21~-13;-83:-22~-13;-82:-23~-12;-81:-23~-12;-80:-23~-13;-79:-23~-14;-78:-22~-16;-77:-20~-19' },
-  { id: 'b20', nome: 'Bosque do campo 20', q: '282:-108~-106;283:-110~-106;284:-111~-106;285:-111~-106;286:-111~-108;287:-110~-108' },
-  { id: 'b21', nome: 'Bosque do campo 21', q: '-16:-83~-80;-15:-84~-78;-14:-84~-77;-13:-84~-76;-12:-84~-76;-11:-84~-76;-10:-84~-76;-9:-83~-82' },
-  { id: 'b22', nome: 'Bosque do campo 22', q: '-53:187~190;-52:187~191;-51:186~193;-50:186~193;-49:187~193;-48:190~193' },
-] };
+// 2026-12-19 (André: "acabar com as áreas de plantio... o mapa inteiro vai ser área de plantio. Lembrando de respeitar as
+// obras e estradas"; "remoção aprovada" no PR): as 141 áreas do mapa v6 (areas) saíram; mapa: onde dá para plantar no
+// mundo todo, um bit por quadrado de 4 m (shared/plantio-mapa.js, gerado por ferramentas/cenario/plantio-mapa.mjs: 2 m
+// de qualquer construção, 1 m da beira de estrada, fora de vila, cidade, campo de caça, mina, arena, água e ladeira).
+// maxMundo 6000 -> 9000 (André 2026-12-19: "se não for pesar, aumentar para 8, 9 mil"; sem as nativas, o total do
+// mundo fica no mesmo tamanho de antes: 2.841 nativas + 6.000 plantadas).
+export const PLANTIO = { quadrado: 4, solto: 0.8, perto: 4, folga: 1.6, mudasMax: 10, maxMundo: 9000, xp: 3, len: 3, vigor: 1, fases: [0.4, 1], mapa: PLANTIO_MAPA };
 ITENS.maca = { nome: 'Maçã', pilha: 50, usar: { vida: 0.06 }, venda: 2, cor: '#d8352a', desc: 'Da macieira. Recupera 6% da vida ou vende para a Rosa.' };
 ITENS.resina = { nome: 'Resina', mat: true, pilha: 50, venda: 3, cor: '#d89a2a', desc: 'Do pinheiro. Vende para a Rosa.' };
 for (const [k, T] of Object.entries(ARVORES_PLANTIO)) {
   ITENS['semente_' + k] = { nome: 'Semente de ' + T.nome.toLowerCase(), mat: true, pilha: 50, venda: Math.max(1, Math.floor(T.semente / 2)), cor: T.copa, arvore: k,
-    desc: `${T.desc} Plante numa área de plantio ou no seu terreno. Fica adulta em ${T.h} h.` };
+    desc: `${T.desc} Plante em qualquer chão livre do mapa (longe de casa, estrada e vila) ou no seu terreno. Fica adulta em ${T.h} h.` };
   LOJA.push({ k: 'semente_' + k, preco: Math.round(T.semente * ECONOMIA.semente) }); // André 2026-11-17: x2,5
 }
 

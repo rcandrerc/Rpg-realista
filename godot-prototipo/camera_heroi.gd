@@ -113,6 +113,19 @@ var foco_livre = null # Vector3 ou null
 var espiar = null # Node3D do recruta que o painel do clã mandou ver (espiar.gd), ou null
 var _antes_livre := {}
 
+# modo 2D do construir (André 2026-12-19: "ver a cidade de cima e num grid... zoom in, zoom out... não preciso ver meu
+# personagem"): > 0 = câmera ortográfica olhando reto para baixo, este tamanho (m na vertical da tela); o dedo arrasta a
+# vista (pan_2d, que construcao.gd lê) em vez de girar
+var cima := 0.0
+const CIMA_ALTO := 48.0 # m acima do foco (perto: as casas e o chão longe somem por distância)
+const CIMA_MIN := 14.0
+var pan_2d := Vector2.ZERO # px arrastados desde a última leitura
+
+func tomar_pan() -> Vector2:
+	var p := pan_2d
+	pan_2d = Vector2.ZERO
+	return p
+
 func entrar_livre(p: Vector3) -> void:
 	if foco_livre == null:
 		_antes_livre = {"pitch": pitch, "dist": dist}
@@ -145,6 +158,9 @@ func zoom(fator: float) -> void:
 	_dist_alvo = -1.0 # a pinça manda: o atalho para onde está
 	if _iso_ativa():
 		dist_iso = clamp(dist_iso * fator, ISO_PERTO, ISO_LONGE)
+		return
+	if cima > 0.0:
+		cima = clampf(cima * fator, CIMA_MIN, float(get_meta("cima_max", 140.0)))
 		return
 	if foco_livre != null: # câmera flutuante do modo construção: afasta mais para ver o terreno inteiro
 		dist = clamp(dist * fator, max(DIST_MIN, ZOOM_PERTO), LIVRE_LONGE)
@@ -226,6 +242,9 @@ func atualizar(dt: float, giro: Vector2) -> void:
 		usa = Vector2.ZERO
 		giro_voz = 0.0
 		yaw = lerp_angle(yaw, ISO_YAW, min(1.0, dt * ISO_VEL * 2.0))
+	if cima > 0.0 and foco_livre != null: # 2D: o dedo arrasta a vista
+		pan_2d += usa
+		usa = Vector2.ZERO
 	yaw -= usa.x * SENS_GIRO
 	pitch = clamp(pitch + usa.y * SENS_PITCH, -0.3, 1.1)
 	_sem_dedo = 0.0 if giro.length() > 0.5 else _sem_dedo + dt
@@ -303,6 +322,16 @@ func atualizar(dt: float, giro: Vector2) -> void:
 	var s_iso: float = smoothstep(0.0, 1.0, _iso_k)
 	var pitch_v: float = lerpf(pitch, ISO_PITCH, s_iso)
 	var dist_v: float = lerpf(dist, dist_iso, s_iso)
+	# dentro de uma casa da cidade a câmera desce para a altura dos olhos (de cima ela só via o forro)
+	var na_casa = m.vilas_mundo.caixa_dentro if m.get("vilas_mundo") != null else {}
+	if na_casa is Dictionary and not na_casa.is_empty():
+		# casa pequena (André 2026-12-19: "não tô conseguindo mexer na câmera... gira de um jeito e eu não consigo mais
+		# mexer"): a câmera de canto fixa saiu; o giro é sempre o do jogador, e a câmera sobe para perto do forro olhando
+		# para baixo (atrás do herói não cabe câmera na altura dos olhos). Casa grande: altura dos olhos
+		if minf(float(na_casa.w), float(na_casa.d)) < CASA_PEQUENA:
+			pitch_v = clampf(pitch_v, PITCH_CASA_PEQ, 1.1)
+		else:
+			pitch_v = minf(pitch_v, PITCH_CASA)
 	var dir_cam := Vector3(sin(yaw) * cos(pitch_v), sin(pitch_v), cos(yaw) * cos(pitch_v))
 	var foco_base := alvo + Vector3(0, _afunda, 0)
 	# FPS (auditoria 2026-11-11): a conta de parede (passos ao longo da linha da câmera) só é refeita quando o foco,
@@ -316,6 +345,10 @@ func atualizar(dt: float, giro: Vector2) -> void:
 		_livre_ate = ate_l
 		_livre_t = 0.25
 	var livre: float = max(DIST_MIN, _livre_v)
+	# dentro de uma casa da cidade (André 2026-12-19: a casa toda continua de pé lá dentro): a câmera não passa das paredes nem do forro
+	var cx = m.vilas_mundo.caixa_dentro if m.get("vilas_mundo") != null else {}
+	if cx is Dictionary and not cx.is_empty():
+		livre = minf(livre, maxf(DIST_MIN_CASA, _ate_caixa(cx, foco_base, dir_cam))) # dentro de casa pode chegar mais perto que DIST_MIN (senão saía pela parede)
 	if s_iso > 0.0: # do alto a linha até a câmera passa por copas e telhados: não puxa (como no Albion)
 		livre = lerpf(livre, ate_l, s_iso)
 	# bateu em parede, telhado, pedra ou tronco: chega perto na hora; volta devagar quando abre
@@ -326,6 +359,9 @@ func atualizar(dt: float, giro: Vector2) -> void:
 	var lado := Vector3(cos(yaw), 0, -sin(yaw))
 	var foco := foco_base + Vector3(0, 0.62 * ombro, 0) - lado * 0.42 * ombro
 	cam.position = foco + dir_cam * max(dist_cam, 0.6)
+	# casa pequena: a câmera não sobe até o telhado (lá em cima ela via só a tábua do forro e a água do telhado)
+	if na_casa is Dictionary and not na_casa.is_empty() and minf(float(na_casa.w), float(na_casa.d)) < CASA_PEQUENA:
+		cam.position.y = minf(cam.position.y, m.heroi.position.y + TETO_CASA_PEQ)
 	# conversa: a câmera vai 0,4 m para a direita e 0,2 m para cima, olhando para o mesmo ponto
 	# (a Ruiva e o cajado das costas saem pela borda; o NPC fica onde estava)
 	if _conv_k > 0.0:
@@ -377,6 +413,25 @@ func atualizar(dt: float, giro: Vector2) -> void:
 		cam.set_meta("sobe_iso", sobe_iso)
 	_sombra_alto(s_iso)
 	soco = move_toward(soco, 0.0, dt * max(4.0, soco * 3.0))
+	if cima > 0.0 and foco_livre != null:
+		yaw = 0.0 # o joystick anda com a tela: para cima = norte (-z)
+		if cam.projection != Camera3D.PROJECTION_ORTHOGONAL:
+			set_meta("near0", cam.near)
+			set_meta("far0", cam.far)
+			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+			cam.near = 1.0
+			cam.far = CIMA_ALTO + 80.0
+		cam.size = cima
+		# relevo.gd: não é "subir a montanha" (copas da mata de longe, ~1 milhão de triângulos) e sem névoa
+		cam.set_meta("sobe_iso", CIMA_ALTO + 1.0)
+		cam.set_meta("cima2d", true)
+		cam.position = foco_livre + Vector3(0, CIMA_ALTO, 0)
+		cam.look_at(foco_livre, Vector3(0, 0, -1))
+	elif cam.projection != Camera3D.PROJECTION_PERSPECTIVE:
+		cam.set_meta("cima2d", false)
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		cam.near = float(get_meta("near0", 0.05))
+		cam.far = float(get_meta("far0", 400.0))
 
 # do alto a câmera fica longe do herói: a sombra (que conta a partir da câmera) ganha ISO_SOMBRA m para cobrir a tela.
 # O zoom a pé passando de ZOOM_ANTIGO (André 2026-12-08, 8 -> 10 m) ganha os metros a mais, para a sombra continuar
@@ -398,3 +453,26 @@ func _sombra_alto(s_iso: float) -> void:
 	if absf(m.sol.directional_shadow_max_distance - quer) > 0.05:
 		m.sol.directional_shadow_max_distance = quer
 	_sombra_iso = quer if mexe else -1.0
+
+# quanto a câmera anda de foco na direção dir antes de sair da caixa da casa (no espaço da casa; folga das paredes)
+const CAIXA_FOLGA := 0.35
+const PITCH_CASA := 0.2 # rad: a câmera quase na altura da cabeça, olhando a sala
+func _ate_caixa(cx: Dictionary, foco: Vector3, dir: Vector3) -> float:
+	var t: Transform3D = cx.t
+	var inv := t.affine_inverse()
+	var o: Vector3 = inv * foco - cx.c
+	var d: Vector3 = inv.basis * dir
+	var lo := Vector3(-float(cx.w) + CAIXA_FOLGA, float(cx.y0) + 0.3, -float(cx.d) + CAIXA_FOLGA)
+	var hi := Vector3(float(cx.w) - CAIXA_FOLGA, float(cx.y1), float(cx.d) - CAIXA_FOLGA)
+	var sai := INF
+	for i in 3:
+		if absf(d[i]) < 0.0001:
+			continue
+		var lim: float = hi[i] if d[i] > 0.0 else lo[i]
+		sai = minf(sai, maxf(0.0, (lim - o[i]) / d[i]))
+	return sai
+
+const CASA_PEQUENA := 3.0 # meia medida (m): o menor lado abaixo disso é casa pequena (câmera perto do forro)
+const PITCH_CASA_PEQ := 0.75 # rad: na casa pequena a câmera fica alta, olhando o herói de cima
+const DIST_MIN_CASA := 0.6 # m: o mais perto que a câmera chega do herói dentro de casa
+const TETO_CASA_PEQ := 2.0 # m acima dos pés do herói: o mais alto que a câmera vai na casa pequena (as paredes têm 2,5 m)

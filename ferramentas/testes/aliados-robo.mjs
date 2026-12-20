@@ -9,7 +9,7 @@
 import { Simulacao, MAPA_CLAREIRA, REPUTACAO, CLAS_NPC, HEROI, DUNGEONS, CACA } from '../../shared/index.js';
 import { noTunel } from '../../shared/caverna.js';
 import { carrinhoNovo } from '../../shared/transporte.js';
-import { DUNGEONS_GRADE, noDungeon } from '../../shared/dungeon.js';
+import { DUNGEONS_GRADE, noDungeon, rotaNaDungeon } from '../../shared/dungeon.js';
 import './_relogio-fixo.mjs';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -100,11 +100,13 @@ for (const [mx, dx] of [[null, 3], ['m_horta', 400], ['m_pedra', -500], ['m_cons
   ok(j.caverna && j.corrida && A.cr === j.corrida && s.naDungeon(j) && Math.hypot(j.x - n1.x, j.z - n1.z) < n1.r + 1 && s0 < G.porta, `entrou no túnel, foi levado ao selo e para dentro da dungeon (andou ${s0.toFixed(0)} de ${G.porta} m; ${avs.filter((a) => /selo|Covil/.test(a)).join(' | ')})`);
   const Cr = s.corridas.get(j.corrida);
   // o Dario vem atrás sozinho (ele segue o time; no labirinto, aparece atrás de quem ele segue)
-  // o robô anda pelo labirinto (de salão em salão pelos corredores, correndo) e mata o que aparece perto
+  // o robô anda pelo labirinto (de salão em salão pelos corredores, correndo, pela rota de célula em célula que os bots usam:
+  // em linha reta ele raspava a parede, entrava na rocha e voltava para dentro sem sair do lugar; passo que cai na rocha vai
+  // direto ao ponto da rota, que é célula livre) e mata o que aparece perto
   const viz = new Map(); for (const e of D.arestas) { (viz.get(e.a) || viz.set(e.a, []).get(e.a)).push(e.b); (viz.get(e.b) || viz.set(e.b, []).get(e.b)).push(e.a); }
   const caminho = (a, b) => { const de = new Map([[a, null]]), f = [a]; while (f.length) { const u = f.shift(); if (u === b) break; for (const v of viz.get(u) || []) if (!de.has(v)) { de.set(v, u); f.push(v); } } const r = []; for (let u = b; u != null; u = de.get(u)) r.unshift(u); return r; };
   let aqui = 1, passos = 0;
-  const andarAte = (alvo) => { for (const i of caminho(aqui, alvo).slice(1)) { const n = D.nos[i]; for (let k = 0; k < 20 * 60; k++) { const d = Math.hypot(n.x - j.x, n.z - j.z); if (d < 1) break; const v = Math.min(HEROI.correr * 0.05, d); const x = j.x + (n.x - j.x) / d * v, z = j.z + (n.z - j.z) / d * v, q = noDungeon(D, x, z); Object.assign(j, { x, z, y: q ? q.y : j.y, chao: true }); s.passo(0.05); passos++; if (passos % 20 === 0) for (const e of [...Cr.mobs]) if (e !== Cr.chefe && Math.hypot(e.x - j.x, e.z - j.z) < 25) s.ferir(e, 1e9, j); } aqui = i; } };
+  const andarAte = (alvo) => { for (const i of caminho(aqui, alvo).slice(1)) { const n0 = D.nos[i], R = rotaNaDungeon(D, j, n0), pts = R ? R.pontos : [n0]; let ip = 0; for (let k = 0; k < 20 * 60; k++) { let n = pts[ip], d = Math.hypot(n.x - j.x, n.z - j.z); if (d < 1 && ip < pts.length - 1) { n = pts[++ip]; d = Math.hypot(n.x - j.x, n.z - j.z); } if (d < 1) break; const v = Math.min(HEROI.correr * 0.05, d); let x = j.x + (n.x - j.x) / d * v, z = j.z + (n.z - j.z) / d * v, q = noDungeon(D, x, z); if (!q && noDungeon(D, n.x, n.z)) { x = n.x; z = n.z; q = noDungeon(D, x, z); } Object.assign(j, { x, z, y: q ? q.y : j.y, chao: true }); s.passo(0.05); passos++; if (passos % 20 === 0) for (const e of [...Cr.mobs]) if (e !== Cr.chefe && Math.hypot(e.x - j.x, e.z - j.z) < 25) s.ferir(e, 1e9, j); } aqui = i; } };
   for (const w of G.corrida.ondas.filter((w) => !w.chefe)) { andarAte(w.no); for (let k = 0; k < 20 * 3; k++) { s.passo(0.05); if (k % 20 === 0) for (const e of [...Cr.mobs]) if (e !== Cr.chefe) s.ferir(e, 1e9, j); } }
   const CH = G.corrida.ondas.find((w) => w.chefe).no; andarAte(CH); for (let k = 0; k < 20 * 3; k++) s.passo(0.05);
   ok(L.corrida === j.corrida && Math.hypot(L.x - j.x, L.z - j.z) < 15, `o Dario entrou sozinho atrás e veio junto até o chefe (a ${Math.hypot(L.x - j.x, L.z - j.z).toFixed(0)} m; ${(passos * 0.05 / 60).toFixed(1)} min andando)`);

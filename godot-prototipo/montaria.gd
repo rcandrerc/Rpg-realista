@@ -19,12 +19,73 @@ const DADOS := {"lobo": {"modelo": "lobo", "andar": 3.0, "trote": 6.0, "correr":
 		"sela": 0.7, "flanco": 0.16, "sela_alt": 0.352, "mao": Vector3(0.143, 0.285, -0.048), "pe": Vector3(0.38, -0.143, -0.214),
 		"ossos": {"coluna": "tripo__Spine_0", "peito": "tripo__Spine_2", "cabeca": "tripo__Head_1", "quadril": "tripo__Spine_0"},
 		"cauda": ["tripo__Tail_0", "tripo__Tail_1", "tripo__Tail_2", "tripo__Tail_3", "tripo__Tail_4"], "passo": "vermelho", "brilho": true},
+	# Cavalo (André 2026-12-19: "já quero pôr isso no lugar do lobo pra todos, inclusive os bots"): Horse de Henry S
+	# (Sketchfab, CC-BY 4.0), em metros (sela a 1,55 m), só parada/andar/corrida, texturas 1K e estribos escondidos
+	# (osso em escala 0: o pé não encaixava). Pose do cavaleiro aprovada nos vídeos da thread de arte: tronco inclinado
+	# médio (mais no galope), mãos baixas na crina, joelho dobrado e calcanhar para trás travando no flanco.
+	"cavalo": {"modelo": "res://montarias3d/cavalo.glb", "andar": 3.0, "trote": 6.0, "correr": 9.0, "escala": 1.0, "glb": 1.0,
+		"sela": 0.27, "flanco": 0.27, "sela_alt": 0.4, "mao": Vector3(0.11, 0.2, 0.06), "pe": Vector3(0.27, -0.2, -0.16),
+		"ossos": {"coluna": "BN_Spine_01_03_03", "peito": "BN_Spine_02_04_04", "cabeca": "BN_Neck_00_06_06", "quadril": "BN_Pelvis_060_066"},
+		"cauda": ["BN_Tail_00_061_067", "BN_Tail_01_062_068", "BN_Tail_02_063_069", "BN_Tail_03_064_070", "BN_Tail_04_065_071"],
+		"passo": "cavalo", "som": "casco", "corre_de": 2.0, "solto": 1.8,
+		"deita": [0.45, 0.25, 0.1], "levanta": [0.3, 0.35], "quadril": 0.2, "pe_dir": Vector3(0.0, 0.3, 0.8), "pe_lado": 0.25},
 }
+# o lobo de antes e os outros jogadores que ainda mandam "lobo" montam o cavalo (o servidor continua chamando de lobo)
+const PADRAO := "cavalo"
+# Pelagens do cavalo (André 2026-12-20: "malhados, todo preto, todo marrom, todo branco"; "primeiro só cria, depois
+# eu vejo" o esquema do Estábulo): a mesma arte com a textura do corpo recolorida (ferramentas/aparencia/
+# cavalo-pelagens.py). "malhado" é o cavalo original. Ninguém recebe pelagem ainda: pintar_pelagem() fica pronta
+# para o Estábulo vender uma de cada cor. pelo/crina: arquivo em montarias3d/pelagens/ ("" = original);
+# tinge = cor que multiplica a crina original (crina escura).
+const PELAGENS := {
+	"malhado": {"nome": "Malhado", "pelo": "", "crina": "", "tinge": Color(1, 1, 1)},
+	"malhado_preto": {"nome": "Malhado preto", "pelo": "cavalo_pelo_malhado_preto", "crina": "", "tinge": Color(0.25, 0.25, 0.25)},
+	"preto": {"nome": "Preto", "pelo": "cavalo_pelo_preto", "crina": "", "tinge": Color(0.12, 0.11, 0.1)},
+	"marrom": {"nome": "Marrom", "pelo": "cavalo_pelo_marrom", "crina": "", "tinge": Color(0.16, 0.1, 0.07)},
+	"branco": {"nome": "Branco", "pelo": "cavalo_pelo_branco", "crina": "cavalo_crina_clara", "tinge": Color(1, 1, 1)},
+	"baio": {"nome": "Baio", "pelo": "cavalo_pelo_baio", "crina": "cavalo_crina_creme", "tinge": Color(1, 1, 1)},
+}
+static var _mat_pelagem := {} # "pelagem/material" -> material pronto (um só para todos os cavalos da mesma cor)
+
+# Pinta um cavalo (montaria ou cavalo da baia) com a pelagem; "malhado" (ou nome desconhecido) volta ao original.
+static func pintar_pelagem(no: Node3D, pelagem: String) -> void:
+	var p: Dictionary = PELAGENS.get(pelagem, PELAGENS.malhado)
+	for mi: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		# o material de antes (com o contorno de main.contorno, se tiver) fica guardado para voltar ao malhado
+		var orig: Dictionary = mi.get_meta("pelagem_orig", {})
+		for i in mi.mesh.get_surface_count():
+			if not orig.has(i):
+				orig[i] = mi.get_surface_override_material(i)
+			var base := (orig[i] if orig[i] != null else mi.mesh.surface_get_material(i)) as StandardMaterial3D
+			if base == null or not (base.resource_name in ["Horse", "Hair"]):
+				continue
+			var corpo := base.resource_name == "Horse"
+			var arq: String = p.pelo if corpo else p.crina
+			var tinge: Color = Color(1, 1, 1) if corpo else p.tinge
+			if arq == "" and tinge == Color(1, 1, 1):
+				mi.set_surface_override_material(i, orig[i])
+				continue
+			var chave := "%s/%d" % [pelagem, base.get_instance_id()]
+			if not _mat_pelagem.has(chave):
+				var m1 := base.duplicate() as StandardMaterial3D # leva junto o contorno (next_pass)
+				if arq != "":
+					m1.albedo_texture = load("res://montarias3d/pelagens/%s.jpg" % arq)
+				m1.albedo_color = base.albedo_color * tinge
+				_mat_pelagem[chave] = m1
+			mi.set_surface_override_material(i, _mat_pelagem[chave])
+		mi.set_meta("pelagem_orig", orig)
+
 # ritmo de cada animação do lobo (m/s em que o pé não desliza) e quantas passadas cabem num ciclo
 const PASSO := {"parada": {"ref": 1.0, "n": 1, "pulo": 0.0}, "andar": {"ref": 3.0, "n": 2, "pulo": 0.018}, "corrida": {"ref": 8.0, "n": 1, "pulo": 0.055}}
 # lobo vermelho: trote e galope feitos para ele (assar_lobo.gd), desenhados para ~2,5 e ~7,9 m/s sem a pata deslizar
 const PASSO_VERMELHO := {"parada": {"ref": 1.0, "n": 1, "pulo": 0.0}, "andar": {"ref": 2.5, "n": 2, "pulo": 0.018},
 	"corrida": {"ref": 7.9, "n": 1, "pulo": 0.055}}
+# cavalo: as animações do modelo são lentas (andar ~0,9 m/s e galope ~3,9 m/s sem a pata deslizar); a 9 m/s o galope
+# toca 2,3x, o ritmo de um galope de verdade. A 3 m/s já galopa (corre_de), mais bonito que o andar acelerado.
+const PASSO_CAVALO := {"parada": {"ref": 1.0, "n": 1, "pulo": 0.0}, "andar": {"ref": 0.9, "n": 2, "pulo": 0.018, "max": 2.2},
+	"corrida": {"ref": 3.9, "n": 1, "pulo": 0.055, "max": 2.4}}
 const MOLA_K := 260.0 # quadril preso na sela por uma mola: acompanha o lombo com um pequeno atraso
 const MOLA_AMORT := 15.0
 
@@ -114,7 +175,7 @@ static var _guardados := {} # modelo -> Array de Node3D fora da cena
 
 func _init(m, id: String, cavaleiro: Node3D, cav_esq: Skeleton3D) -> void:
 	_m = m
-	d = DADOS.get(id, DADOS.lobo)
+	d = DADOS.get(id, DADOS[PADRAO])
 	cav = cavaleiro
 	var lista: Array = _guardados.get(d.modelo, [])
 	while not lista.is_empty() and no == null:
@@ -149,7 +210,7 @@ func _init(m, id: String, cavaleiro: Node3D, cav_esq: Skeleton3D) -> void:
 	var ossos: Dictionary = d.get("ossos", {})
 	for n in ["coluna", "peito", "cabeca"]:
 		_o[n] = esq.find_bone(ossos.get(n, n))
-	_passo = PASSO_VERMELHO if d.get("passo", "") == "vermelho" else PASSO
+	_passo = {"vermelho": PASSO_VERMELHO, "cavalo": PASSO_CAVALO}.get(d.get("passo", ""), PASSO)
 	if d.get("brilho", false):
 		_brilho_preparar()
 	var r := func(i: int) -> Vector3: return esq.get_bone_global_rest(i).origin
@@ -160,6 +221,11 @@ func _init(m, id: String, cavaleiro: Node3D, cav_esq: Skeleton3D) -> void:
 	esq.add_child(_rabo)
 	_rabo.preparar(esq, d.get("cauda", []))
 	pose = Cavalgar.new()
+	pose.mont_deita = d.get("deita", pose.mont_deita)
+	pose.mont_levanta = d.get("levanta", pose.mont_levanta)
+	pose.mont_quadril = d.get("quadril", 0.0)
+	pose.mont_pe_dir = d.get("pe_dir", Vector3.ZERO)
+	pose.mont_pe_lado = d.get("pe_lado", 0.1)
 	cav_esq.add_child(pose)
 	# depois do inclinar.gd e do braço da espada, antes das molas do cabelo e da saia
 	var antes := cav_esq.get_child_count() - 1
@@ -233,7 +299,7 @@ func passo(dt: float, vel: float) -> void:
 	_inclinar(dt)
 	_assentar()
 	var a := "parada"
-	if vel > 4.4:
+	if vel > float(d.get("corre_de", 4.4)):
 		a = "corrida"
 	elif vel > 0.35:
 		a = "andar"
@@ -263,7 +329,8 @@ func passo(dt: float, vel: float) -> void:
 	_vy += (-_y * MOLA_K - _vy * MOLA_AMORT) * dts
 	_y = clamp(_y + _vy * dts, -0.08, 0.08)
 	# tronco: quando o quadril é jogado para cima, o peito fica e o corpo dobra; a cabeça vem depois (olha o caminho)
-	var alvo_t: float = clamp(_vy * 0.2, -0.12, 0.12)
+	var solto: float = float(d.get("solto", 1.0)) # cavalo: tronco mais solto no balanço (André 2026-12-19: "tronco muito duro")
+	var alvo_t: float = clamp(_vy * 0.2 * solto, -0.12 * solto, 0.12 * solto)
 	_tronco_v += ((alvo_t - _tronco) * 180.0 - _tronco_v * 13.0) * dts
 	_tronco += _tronco_v * dts
 	_pescoco = lerp(_pescoco, _tronco, min(1.0, dts * 9.0))

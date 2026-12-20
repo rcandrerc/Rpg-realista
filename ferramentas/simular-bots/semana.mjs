@@ -22,6 +22,8 @@ const LIDERES = CLAS_NPC.map((C) => C.lider), ATIVOS = CLAS_NPC.filter((C) => !S
 for (const C of CLAS_NPC) { C.membros = [C.lider]; delete C.inicio; }
 for (const k of Object.keys(D)) { const A = D[k]; if (A && typeof A === 'object' && LIDERES.includes(A.id) && 'nivelInicial' in A) { A.nivelInicial = 1; if (A.justa) A.justa = { ...A.justa, raridade: 0 }; } }
 
+// DIAS_PREDIO=0.1: os prédios da cidade gastam 10x mais rápido (para ver desgaste e conserto numa rodada curta)
+if (process.env.DIAS_PREDIO) for (const T of Object.values(D.CIDADE.predios)) if (T.dias) T.dias *= Number(process.env.DIAS_PREDIO);
 const s = new Simulacao(MAPA_CLAREIRA);
 s.carregarClasNpc(null);
 const ID = D.MUNDO_SEMPRE.id;
@@ -130,9 +132,10 @@ function olhar(t) {
 function retrato(t) {
   const r = s.retratoClasNpc();
   const extra = (id) => { const C = CLAS_NPC.find((K) => K.id === id), E = s.clasNpc[id], L = s.liderNpc(C); if (!L) return {};
-    const sub = s.subirCla({ nv: E.nv || 1, nvLider: L.prog.nivel | 0, raca: C.raca, ouro: (E.fundo | 0) + Math.max(0, (E.cofre | 0) - (s.alvoCofreNpc?.(C, E) | 0)), fontes: [E.bau || [], L.prog.mochila] });
+    const sub = s.subirCla({ nv: E.nv || 1, nvLider: L.prog.nivel | 0, raca: C.raca, ouro: (E.fundo | 0) + Math.max(0, (E.cofre | 0) - (s.alvoCofreNpc?.(C, E) | 0)), fontes: [E.bau || [], L.prog.mochila], base: s.baseDoClaNpc?.(C) });
     const bau = {}; for (const o of E.bau || []) if (o?.k) bau[o.k] = (bau[o.k] | 0) + (o.n || 1);
-    return { subir: sub.falta || 'pode subir', bau, carrinho: L.prog.carrinho?.lv || (L.prog.mochila.some((o) => o?.k === 'carrinho') ? 1 : 0) }; };
+    const B = s.baseDoClaNpc?.(C), cidade = B ? { x: B.x, z: B.z, ...s.cidadeInfo(B) } : null; // a cidade do clã (shared/cidade.js)
+    return { subir: sub.falta || 'pode subir', bau, cidade, carrinho: L.prog.carrinho?.lv || (L.prog.mochila.some((o) => o?.k === 'carrinho') ? 1 : 0) }; };
   return r.map((K) => ({ ...K, ...extra(K.id), membros: K.membros.filter((m) => m.noMundo !== false).map((m) => ({ id: m.id, nome: m.nome, papel: m.papel, nv: m.nv, ouro: m.ouro, vigor: m.vigor, fn: m.fn?.k || null, r: m.fn?.r || null, status: m.status, fase: m.fase, av: m.av, vigorAgora: m.vigor, levar: m.levar, coleta: m.coleta })) }));
 }
 
@@ -148,6 +151,7 @@ for (let i = 1; i <= passos; i++) {
       console.log(`dia ${d} feito em ${(ms / 60000).toFixed(1)} min reais`);
       { const T = relatorioTeleportes(), tot = T.reduce((a, r) => a + (r.total | 0), 0); const por = {}; for (const r of T) for (const [b, n] of Object.entries(r.bots || {})) por[b] = (por[b] | 0) + n; const mot = {}; for (const r of T) for (const [m, n] of Object.entries(r.motivos || {})) mot[m] = (mot[m] | 0) + n; console.log(`  teleportes (destrava) até agora: ${tot} ${JSON.stringify(mot)} ${JSON.stringify(por)}`); } // André 2026-12-03: anotar cada destrava
       for (const K of R.filter((K) => K.membros.length)) console.log(`  ${K.nome}: clã Nv ${K.nv}, cofre ${K.cofre}, ${K.membros.map((m) => `${m.nome} Nv ${m.nv}`).join(', ')}`);
+      for (const K of R.filter((K) => K.cidade)) { const Ci = K.cidade, pr = Ci.pr.filter((p) => !p.obra), vs = pr.map((p) => p.v); console.log(`  cidade ${K.nome}: Era ${Ci.era}, ${Ci.mor}/${Ci.abrigo} moradores, alegria ${Ci.ale}, ${pr.length} prédios (${Ci.pr.length - pr.length} em obra), vida mín ${vs.length ? Math.min(...vs) : '-'}% média ${vs.length ? Math.round(vs.reduce((a, b) => a + b, 0) / vs.length) : '-'}%, ruínas ${vs.filter((v) => v <= 0).length}, pedido ${Ci.ped || '-'}${Ci.agrado ? ' (contente)' : ''}, conselheiros ${(Ci.cons || []).length}${Ci.al ? ` [${Ci.al}]` : ''}, madeira ${Math.round(Ci.arm.madeira || 0)} pedra ${Math.round(Ci.arm.pedra || 0)}, empregos ${Ci.emp ? `${Ci.emp.com} com, ${Ci.emp.sem} sem` : '-'}, prédios ${pr.map((p) => p.t).join('/')}`); }
       proxDia += (Number(process.env.RETRATO_H) || 24) * 3600e3;
       if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, tele: relatorioTeleportes(), porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
     }

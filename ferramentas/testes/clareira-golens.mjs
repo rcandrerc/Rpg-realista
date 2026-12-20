@@ -11,7 +11,7 @@ const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 
 for (const id of ['caca11', 'gcaca11']) {
   const c = CACA.find((x) => x.id === id);
   ok(!!c, `${id} existe`);
-  ok(c.tipos.filter((t) => t === 'golem_pedra').length === 10 && c.tipos.at(-1) === 'golem_lider', `${id}: 10 golens de pedra + líder de magma`);
+  ok(c.tipos.slice(0, c.n).filter((t) => t === 'golem_pedra').length === 10 && c.tipos[c.n - 1] === 'golem_lider', `${id}: 10 golens de pedra + líder de magma`);
   ok(!c.tipos.includes('warrok'), `${id}: sem Warrok`);
   ok(/Clareira dos Golens/.test(c.nome), `${id}: nome ${c.nome}`);
 }

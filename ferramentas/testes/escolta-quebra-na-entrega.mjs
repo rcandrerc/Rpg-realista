@@ -10,9 +10,12 @@ import { fileURLToPath } from 'node:url';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const sim = fileURLToPath(new URL('../simular-missoes/rodar.mjs', import.meta.url));
 const rodar = (n, sem) => execFileSync(process.execPath, [sim, String(n), String(sem), 'escolta'], { env: { ...process.env, PVP: '1', MAL: 'quebra' }, encoding: 'utf8', maxBuffer: 1 << 26 });
-const a = rodar(1, 502), l = a.split('\n').find((x) => /sem=502/.test(x)) || '';
-ok(/quebrou 1x em entregar/.test(l), 'o carrinho quebrou do lado do mercador de entrega (semente 502)');
+// 2026-12-19: o mapa todo virou área de plantio e os bots plantam em outros quadrados, o sorteio de cada semente mudou; a
+// rodada do carrinho quebrado na entrega (antes a 502) agora é a 503. As outras 4 andaram uma (504 em diante)
+const SEM = 507; // 20/12: 3 grupos por campo mudaram o sorteio; a rodada do carrinho quebrado na entrega agora é a 507 (era 503)
+const a = rodar(1, SEM), l = a.split('\n').find((x) => new RegExp('sem=' + SEM).test(x)) || '';
+ok(/quebrou 1x em entregar/.test(l), `o carrinho quebrou do lado do mercador de entrega (semente ${SEM})`);
 ok(/-> cumpriu/.test(l) && /consertou/.test(l), `consertado, descarregou e cumpriu (${l.split('->')[1]?.trim().slice(0, 60)})`);
-const b = rodar(4, 503);
+const b = rodar(4, SEM + 1);
 ok(/FIM 4 rodadas, 0 com furo/.test(b), 'mais 4 rodadas com o carrinho quebrando: nenhuma parada calada nem sem aviso');
 for (const x of b.split('\n').filter((y) => /sem=/.test(y))) console.log('   ', x.replace(/\s+caravana\s*$/, '').slice(0, 160));

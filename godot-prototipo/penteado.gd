@@ -21,8 +21,11 @@ static var _materiais := {} # material do doador -> material pintado como o rest
 # trava se a linha principal espera um carregamento de fundo, #423) e o aquecer.gd monta os penteados atrás da capa.
 static var _pedidos := {} # doador -> carregamento de fundo pedido
 
+# cabelos/ = cabelo + rosto tirados de um VRM do VRoid Studio (ferramentas/aparencia/rosto-vroid.py --cabelo,
+# André 2026-12-15: mais cabelos de rapaz); senão o modelo inteiro de modelos/
 static func _arquivo(doador: String) -> String:
-	return "res://modelos/%s.glb" % doador
+	var so := "res://cabelos/%s.glb" % doador
+	return so if ResourceLoader.exists(so) else "res://modelos/%s.glb" % doador
 
 # pede o modelo doador numa linha de fundo (não espera)
 static func pedir(doador: String) -> void:
@@ -79,8 +82,9 @@ static func _aplicar(no: Node3D, id, esperar: bool) -> void:
 	var esq := _esqueleto(no)
 	if esq == null:
 		return
+	touca(no, esq)
 	var doador := str(id) if id != null else ""
-	if doador == "" or not ResourceLoader.exists("res://modelos/%s.glb" % doador):
+	if doador == "" or not ResourceLoader.exists(_arquivo(doador)):
 		doador = ""
 	if str(esq.get_meta("penteado", "")) == doador:
 		return
@@ -119,16 +123,178 @@ static func _aplicar(no: Node3D, id, esperar: bool) -> void:
 	var cabeca := esq.find_bone("J_Bip_C_Head")
 	var skin := Skin.new()
 	skin.add_named_bind("J_Bip_C_Head", esq.get_bone_global_rest(cabeca).affine_inverse())
+	var juntas: Array = (_feitos[chave][0][0] as ArrayMesh).get_meta("juntas", [])
+	# rapaz (sem osso de busto): cabelo FIXO, sem molas (André 2026-12-16: com as molas a nuca abria e aparecia a careca;
+	# "cabelo masculino é curto, deixa fixo"). O esqueleto do penteado fica, parado no descanso = o cabelo montado
+	var molas := esq.find_bone("J_Sec_L_Bust1") >= 0
+	var esq_p := _esqueleto_molas(esq, cabeca, juntas, molas) if not juntas.is_empty() else null
+	var skin_p: Skin = esq_p.get_meta("pele") if esq_p else null
 	var k := 0
 	for par in _feitos[chave]:
 		var mi := MeshInstance3D.new()
 		mi.name = "Penteado%d" % k
 		mi.mesh = par[0]
-		mi.skin = skin
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		esq.add_child(mi)
-		mi.skeleton = mi.get_path_to(esq)
+		if esq_p and mi.mesh.has_meta("juntas"):
+			mi.skin = skin_p
+			esq_p.add_child(mi)
+			mi.skeleton = mi.get_path_to(esq_p)
+		else:
+			mi.skin = skin
+			esq.add_child(mi)
+			mi.skeleton = mi.get_path_to(esq)
 		k += 1
+
+# Touca (André 2026-12-16: "aparece a careca atrás" nos cabelos de rapaz). O corpo do rapaz (cabelo_m) não tem a
+# base de cabelo que a Ruiva tem (HairBack): entre as mechas aparecia a pele da nuca. A parte de trás e de cima da
+# cabeça (a malha de pele toda acima do osso Head) ganha uma cópia 1,5 mm por fora, na cor do cabelo
+# (Aparencia.aplicar pinta com a cor escolhida). Só no corpo sem osso de busto; feita uma vez por corpo.
+const TOUCA := "ToucaCabelo"
+const TOUCA_COR := Color(0.2, 0.13, 0.09)
+const TOUCA_FOLGA := 0.0015
+static var _toucas := {} # id da malha de pele -> ArrayMesh da touca
+static func touca(no: Node3D, esq: Skeleton3D) -> void:
+	if esq.find_bone("J_Sec_L_Bust1") >= 0 or no.find_child(TOUCA, true, false) != null:
+		return
+	var cab := esq.find_bone("J_Bip_C_Head")
+	if cab < 0:
+		return
+	var vira := _vira(esq)
+	var y_cab: float = _F(esq.get_bone_global_rest(cab).origin, vira).y
+	for mi in no.find_children("*", "MeshInstance3D", true, false):
+		if not (mi.mesh is ArrayMesh) or mi.mesh.get_surface_count() == 0 or not "Body" in mi.mesh.surface_get_name(0) or not "SKIN" in mi.mesh.surface_get_name(0):
+			continue
+		if not _toucas.has(mi.mesh.get_instance_id()):
+			var P := _descanso(mi, esq, 0, vira)
+			var cabeca := P.size() > 0
+			for p in P:
+				if p.y < y_cab:
+					cabeca = false
+					break
+			var am: ArrayMesh = null
+			if cabeca: # o pedaço de pele só da cabeça (atrás e em cima; o rosto é outra malha)
+				var a: Array = Malhas.arrays(mi.mesh, 0)
+				var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+				for i in V.size():
+					V[i] += N[i] * TOUCA_FOLGA
+				var arr := []
+				arr.resize(Mesh.ARRAY_MAX)
+				for k in [Mesh.ARRAY_NORMAL, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_INDEX]:
+					arr[k] = a[k]
+				arr[Mesh.ARRAY_VERTEX] = V
+				am = ArrayMesh.new()
+				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				am.surface_set_name(0, "Touca")
+			_toucas[mi.mesh.get_instance_id()] = am
+		var t: ArrayMesh = _toucas[mi.mesh.get_instance_id()]
+		if t == null:
+			continue
+		var m := MeshInstance3D.new()
+		m.name = TOUCA
+		m.mesh = t
+		m.skin = mi.skin
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := StandardMaterial3D.new()
+		mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		mat.albedo_color = TOUCA_COR
+		m.material_override = mat
+		mi.get_parent().add_child(m)
+		m.transform = mi.transform
+		m.skeleton = m.get_path_to(mi.get_node(mi.skeleton)) if not mi.skeleton.is_empty() else NodePath()
+		return
+
+# cor da touca = a do cabelo (escurecida um pouco, é a raiz) ou a padrão
+static func pintar_touca(no: Node3D, cor) -> void:
+	var t := no.find_child(TOUCA, true, false) as MeshInstance3D
+	if t and t.material_override is StandardMaterial3D:
+		(t.material_override as StandardMaterial3D).albedo_color = (cor as Color).darkened(0.35) if cor is Color else TOUCA_COR
+
+static func _e_junta(nome: String) -> bool:
+	return nome.begins_with("HairJoint") or nome.begins_with("J_Sec_Hair")
+
+# esqueleto só do penteado, preso na cabeça (BoneAttachment3D): osso 0 = a cabeça, depois as juntas do doador, com
+# molas (SpringBoneSimulator3D) como as do cabelo do próprio corpo (main.molas). No espaço do esqueleto do herói em
+# descanso, então a malha montada (V2) serve sem mudar nada.
+const MOLA_RIGIDEZ := 1.6 # mais firme que main.molas (1,0): mecha comprida não abre em leque
+const MOLA_FREIO := 0.6
+const MOLA_GRAVIDADE := 0.5 # um pouco de peso: o cabelo comprido cai de volta nas costas
+const MOLA_RAIO := 0.02
+const MOLA_RIGIDEZ_CURTA := 4.0
+const MOLA_FREIO_CURTA := 0.85
+const CURTA := 0.08 # m de mecha
+const LONGA := 0.3
+static func _esqueleto_molas(esq: Skeleton3D, cabeca: int, juntas: Array, molas := true) -> Skeleton3D:
+	var preso := BoneAttachment3D.new()
+	preso.name = "PenteadoMolas"
+	esq.add_child(preso)
+	preso.bone_name = "J_Bip_C_Head"
+	var rest_cab := esq.get_bone_global_rest(cabeca)
+	var ep := Skeleton3D.new()
+	ep.name = "PenteadoEsq"
+	ep.transform = rest_cab.affine_inverse()
+	preso.add_child(ep)
+	var globais := [rest_cab]
+	ep.add_bone("Cabeca")
+	ep.set_bone_rest(0, rest_cab)
+	for j in juntas:
+		var g := Transform3D(rest_cab.basis, j[2])
+		var i := ep.add_bone(str(j[0]))
+		ep.set_bone_parent(i, int(j[1]))
+		ep.set_bone_rest(i, (globais[int(j[1])] as Transform3D).affine_inverse() * g)
+		globais.append(g)
+	ep.reset_bone_poses()
+	var pele := Skin.new()
+	for i in globais.size():
+		pele.add_bind(i, (globais[i] as Transform3D).affine_inverse())
+	ep.set_meta("pele", pele)
+	# uma mola por mecha: da junta presa na cabeça (ou que sai de um galho) até a ponta, pelo primeiro filho
+	var inicios := []
+	for i in range(1, ep.get_bone_count()):
+		var pai := ep.get_bone_parent(i)
+		if pai == 0 or (pai > 0 and ep.get_bone_children(pai)[0] != i):
+			inicios.append(i)
+	var cadeias := []
+	for i in inicios:
+		var fim: int = i
+		while not ep.get_bone_children(fim).is_empty():
+			fim = ep.get_bone_children(fim)[0]
+		if fim != i:
+			var comp := 0.0
+			var o := fim
+			while o != i:
+				comp += ep.get_bone_rest(o).origin.length()
+				o = ep.get_bone_parent(o)
+			cadeias.append([i, fim, comp])
+	if cadeias.is_empty() or not molas:
+		return ep
+	var sim := SpringBoneSimulator3D.new()
+	sim.name = "MolasPenteado"
+	ep.add_child(sim)
+	var cab_col := SpringBoneCollisionSphere3D.new() # o cabelo não entra na cabeça
+	cab_col.bone = 0
+	cab_col.radius = 0.085
+	cab_col.position_offset = Vector3(0, 0.07, 0.0)
+	sim.add_child(cab_col)
+	var costas := SpringBoneCollisionCapsule3D.new() # nem nas costas (pescoço até o meio das costas, preso na cabeça)
+	costas.bone = 0
+	costas.radius = 0.1
+	costas.height = 0.5
+	costas.position_offset = Vector3(0, -0.28, -0.02)
+	sim.add_child(costas)
+	sim.setting_count = cadeias.size()
+	for k in cadeias.size():
+		sim.set_root_bone(k, cadeias[k][0])
+		sim.set_end_bone(k, cadeias[k][1])
+		# mecha curta (franja, nuca, cabelo de rapaz) quase firme; só a comprida voa
+		var longa := clampf((float(cadeias[k][2]) - CURTA) / (LONGA - CURTA), 0.0, 1.0)
+		sim.set_stiffness(k, lerpf(MOLA_RIGIDEZ_CURTA, MOLA_RIGIDEZ, longa))
+		sim.set_drag(k, lerpf(MOLA_FREIO_CURTA, MOLA_FREIO, longa))
+		sim.set_gravity(k, MOLA_GRAVIDADE * longa)
+		sim.set_radius(k, MOLA_RAIO)
+		sim.set_enable_all_child_collisions(k, true)
+	return ep
 
 # malhas de cabelo do próprio corpo (escondidas enquanto houver penteado de outro modelo)
 static func _cabelos_proprios(no: Node3D) -> Array:
@@ -266,9 +432,60 @@ static func _raio(R: PackedFloat32Array, d: Vector3) -> float:
 	var f0 := floori(ff)
 	var at := tt - t0
 	var af := ff - f0
-	var v := func(t: int, f: int) -> float:
-		return R[clampi(t, 0, GRADE_T - 1) * GRADE_F + posmod(f, GRADE_F)]
-	return lerpf(lerpf(v.call(t0, f0), v.call(t0, f0 + 1), af), lerpf(v.call(t0 + 1, f0), v.call(t0 + 1, f0 + 1), af), at)
+	# (entrada 2026-12-17: as 4 células sem função anônima, que custava uma chamada por célula; a mesma conta)
+	var a0 := clampi(t0, 0, GRADE_T - 1) * GRADE_F
+	var a1 := clampi(t0 + 1, 0, GRADE_T - 1) * GRADE_F
+	var g0 := posmod(f0, GRADE_F)
+	var g1 := posmod(f0 + 1, GRADE_F)
+	return lerpf(lerpf(R[a0 + g0], R[a0 + g1], af), lerpf(R[a1 + g0], R[a1 + g1], af), at)
+
+# pesos de cada vértice nos ossos do penteado (0 = cabeça): soma os pesos que caem no mesmo osso, fica com os 4
+# maiores (o mais pesado primeiro; empate fica na ordem em que o osso apareceu, como a ordenação de lista pequena do
+# Godot faz) e normaliza. Entrada (2026-12-17): era um dicionário e uma ordenação com função anônima por vértice
+# (~1/4 do tempo de montar o cabelo trocado); agora listas pequenas reaproveitadas, a mesma conta na mesma ordem.
+# B e W já vêm com o tamanho n * 4 (zerados).
+static func _pesos(Bd, Wd, kd: int, bind_junta: Array, n: int, B: PackedInt32Array, W: PackedFloat32Array) -> void:
+	var ks := PackedInt32Array() # ossos na ordem em que apareceram
+	ks.resize(maxi(kd, 1))
+	var vd: Array[float] = []
+	vd.resize(maxi(kd, 1))
+	for i in n:
+		var m := 0
+		for j in kd:
+			var w: float = Wd[i * kd + j]
+			if w > 0.0:
+				var o: int = bind_junta[Bd[i * kd + j]]
+				var achou := false
+				for q in m:
+					if ks[q] == o:
+						vd[q] = vd[q] + w
+						achou = true
+						break
+				if not achou:
+					ks[m] = o
+					vd[m] = 0.0 + w
+					m += 1
+		if m == 0:
+			ks[0] = 0
+			vd[0] = 1.0
+			m = 1
+		# ordenação por inserção (estável), maior primeiro: igual ao sort_custom em lista pequena
+		for a in range(1, m):
+			var kk := ks[a]
+			var vv: float = vd[a]
+			var b := a
+			while b > 0 and vv > vd[b - 1]:
+				ks[b] = ks[b - 1]
+				vd[b] = vd[b - 1]
+				b -= 1
+			ks[b] = kk
+			vd[b] = vv
+		var tot := 0.0
+		for j in mini(m, 4):
+			tot += vd[j]
+		for j in mini(m, 4):
+			B[i * 4 + j] = ks[j]
+			W[i * 4 + j] = vd[j] / tot
 
 static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, esperar := true):
 	var cena := _cena(doador, esperar)
@@ -278,8 +495,10 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 	var esq_d := _esqueleto(no_d)
 	var rosto_d := _rosto(no_d)
 	var saida := []
-	# cabelo de moça só na moça e de rapaz só no rapaz (osso de busto = corpo feminino)
-	if esq_d == null or rosto_d == null or (esq_d.find_bone("J_Sec_L_Bust1") >= 0) != (esq_a.find_bone("J_Sec_L_Bust1") >= 0):
+	# cabelo de moça só na moça e de rapaz só no rapaz (osso de busto = corpo feminino); os de cabelos/ vêm do VRoid
+	# Studio novo, que põe osso de busto também no rapaz: lá quem decide é a lista do criador (CRIADOR.penteados)
+	var so_cabelo := _arquivo(doador).begins_with("res://cabelos/")
+	if esq_d == null or rosto_d == null or (not so_cabelo and (esq_d.find_bone("J_Sec_L_Bust1") >= 0) != (esq_a.find_bone("J_Sec_L_Bust1") >= 0)):
 		no_d.free()
 		return saida
 	var vd := _vira(esq_d)
@@ -319,6 +538,25 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 						v = maxf(v, emp[n[0] * GRADE_F + posmod(n[1], GRADE_F)] * 0.6)
 				e2[t * GRADE_F + f] = v
 		emp = e2
+	# molas (André 2026-12-16, "os cabelos continuam duros"): os ossos de cabelo do doador (HairJoint/J_Sec_Hair) vão
+	# junto, levados para a cabeça do herói pela mesma conta do cabelo; cada vértice fica com os pesos que tinha neles
+	var juntas := [] # [nome, índice do pai (0 = cabeça), posição no esqueleto do herói]
+	var junta_de := {} # nome do osso do doador -> índice em juntas + 1
+	for b in esq_d.get_bone_count():
+		var nb := esq_d.get_bone_name(b)
+		if not _e_junta(nb):
+			continue
+		var q := (_F(esq_d.get_bone_global_pose(b).origin, vd) - (md[0] as Vector3)) * esc
+		junta_de[nb] = juntas.size() + 1
+		juntas.append([nb, 0, _F((ma[0] as Vector3) + q, va)])
+	for j in juntas:
+		var pb := esq_d.get_bone_parent(esq_d.find_bone(j[0]))
+		while pb >= 0 and not junta_de.has(esq_d.get_bone_name(pb)):
+			pb = esq_d.get_bone_parent(pb)
+		j[1] = junta_de[esq_d.get_bone_name(pb)] if pb >= 0 else 0
+	var prontas := []
+	var topo: float = (ma[2] as AABB).end.y - (ma[0] as Vector3).y # alto do couro cabeludo, a partir do centro
+	var maximo := 0.0 # mecha mais comprida (cabelo.gd: cor das pontas)
 	for item in malhas:
 		var mi: MeshInstance3D = item[0]
 		var sfc: int = item[1]
@@ -327,8 +565,10 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 		var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 		var V2 := PackedVector3Array()
 		var N2 := PackedVector3Array()
+		var L := PackedFloat32Array()
 		V2.resize(P.size())
 		N2.resize(P.size())
+		L.resize(P.size())
 		for i in P.size():
 			var d: Vector3 = P[i]
 			var r := d.length()
@@ -337,23 +577,47 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 				var e := _raio(emp, d)
 				var perto := 1.0 - smoothstep(0.03, 0.09, r - _raio(ma[1], d))
 				d *= (r + e * perto) / r
+			L[i] = maxf(topo - d.y, 0.0) # cabelo.gd: ponta = o que desce mais longe do alto da cabeça
+			maximo = maxf(maximo, L[i])
 			V2[i] = _F(ma[0] + d, va)
 			N2[i] = _F(_F(N[i], vd), va) if N != null and N.size() == P.size() else Vector3.UP
+		prontas.append([mi, sfc, a, V2, N2, L])
+	for item in prontas:
+		var mi: MeshInstance3D = item[0]
+		var sfc: int = item[1]
+		var a: Array = item[2]
+		var V2: PackedVector3Array = item[3]
+		var N2: PackedVector3Array = item[4]
+		var P: PackedVector3Array = V2
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = V2
 		arr[Mesh.ARRAY_NORMAL] = N2
+		arr[Mesh.ARRAY_COLOR] = load("res://cabelo.gd").cores(item[5], maximo) # o quanto é ponta (cabelo.gd)
 		arr[Mesh.ARRAY_TEX_UV] = a[Mesh.ARRAY_TEX_UV]
 		arr[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
 		var B := PackedInt32Array()
 		var W := PackedFloat32Array()
 		B.resize(P.size() * 4)
 		W.resize(P.size() * 4)
-		for i in P.size():
-			W[i * 4] = 1.0
+		var Bd = a[Mesh.ARRAY_BONES]
+		var Wd = a[Mesh.ARRAY_WEIGHTS]
+		var kd: int = Bd.size() / maxi(P.size(), 1) if Bd != null and mi.skin != null else 0
+		var bind_junta := [] # bind da pele do doador -> índice no esqueleto do penteado (0 = cabeça)
+		if kd > 0:
+			for j in mi.skin.get_bind_count():
+				var n := String(mi.skin.get_bind_name(j))
+				if n == "":
+					n = esq_d.get_bone_name(mi.skin.get_bind_bone(j))
+				bind_junta.append(junta_de.get(n, 0))
+		_pesos(Bd, Wd, kd, bind_junta, P.size(), B, W)
 		arr[Mesh.ARRAY_BONES] = B
 		arr[Mesh.ARRAY_WEIGHTS] = W
 		var am := ArrayMesh.new()
+		am.set_meta("pontas", true)
+		am.set_meta("pontas_comp", maximo) # m do alto da cabeça até a ponta mais baixa: cabelo longo balança mais
+		if not juntas.is_empty():
+			am.set_meta("juntas", juntas) # com molas: cabelo.gd Balanco não mexe nesta (as molas mexem)
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		am.surface_set_name(0, mi.mesh.surface_get_name(sfc))
 		am.surface_set_material(0, _material(mi.mesh.surface_get_material(sfc)))

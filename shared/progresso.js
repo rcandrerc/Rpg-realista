@@ -1,7 +1,7 @@
 // Progressão do herói (ideia do Quimera): nível e XP, atributos, habilidades que sobem de nível com o uso e 6 botões
 // escolhidos no menu do personagem. Quem guarda e decide é o servidor (Simulacao + conta); o app só mostra.
 import { fichaJogadorValida, JANTAR, LOJA_PVP_REGRAS } from './dados.js';
-import { A, HORTA, ITENS, RARIDADES, LUGARES, MOCHILA, MOCHILA_PAGINAS, CONJUNTO, CONJUNTO_CRITICO, VENDA_EQUIP, VENDA_TOMO, ROMANO, ESTAMINA, VIGOR, PROFISSOES, PROF_MAX, MERCADOR, RARIDADE_CRIAR, VOLTA_VILA, REGEN, MORTE, DIA, CAMA, REFORCO, DANO_ARMA, ORGANIZAR, TOTENS, ESTACOES_PUBLICAS, TITULOS, HISTORIA, PATENTE, COMBATE_TESTE } from './dados.js';
+import { LORE, lorePartes, A, HORTA, ITENS, RARIDADES, LUGARES, MOCHILA, MOCHILA_PAGINAS, CONJUNTO, CONJUNTO_CRITICO, VENDA_EQUIP, VENDA_TOMO, ROMANO, ESTAMINA, VIGOR, PROFISSOES, PROF_MAX, MERCADOR, RARIDADE_CRIAR, VOLTA_VILA, REGEN, MORTE, DIA, CAMA, REFORCO, DANO_ARMA, ORGANIZAR, TOTENS, ESTACOES_PUBLICAS, TITULOS, HISTORIA, PATENTE, COMBATE_TESTE } from './dados.js';
 import { packValido, carrinhoValido, navioValido } from './transporte.js';
 import { histNova, histValida } from './historia.js';
 import { diariasValidas } from './diarias.js'; // missões diárias (André 2026-11-16)
@@ -647,7 +647,7 @@ export function progressoNovo() {
   // começa com umas poções e um pouco de ouro (conta antiga ganha o mesmo na primeira vez)
   const mochila = mochilaNova(); mochila[0] = { k: 'pocao', n: 3 }; mochila[1] = { k: 'pocao_mana', n: 2 };
   return { nivel: 1, xp: 0, pontos: 0, atr: { for: 3, des: 3, int: 3, vit: 3 }, habs: {}, barras: barrasPadrao(), ouro: 20, mochila, paginas: 1, equip: equipInicial(),
-    vigor: { v: VIGOR.max, t: Date.now() }, prof: profNovo(), semCapacete: false, hist: histNova(), tit: { tem: [], uso: '' }, abates: 0 };
+    vigor: { v: VIGOR.max, t: Date.now() }, prof: profNovo(), semCapacete: false, semCapa: false, semLore: false, lore: {}, loreAlbum: [], hist: histNova(), tit: { tem: [], uso: '' }, abates: 0 };
 }
 export const profNovo = () => Object.fromEntries(Object.keys(PROFISSOES).map((k) => [k, 0]));
 // Confere o que veio da conta (ou de um cliente) e devolve um progresso válido
@@ -688,6 +688,19 @@ export function progressoValido(p) {
   for (const k of Object.keys(n.prof)) n.prof[k] = num(p.prof?.[k]) ? Math.min(1e7, Math.max(0, p.prof[k])) : 0;
   // capacete escondido (André 2026-11-03: opção na tela de equipamento); continua equipado e dando o bônus
   n.semCapacete = p.semCapacete === true;
+  n.semCapa = p.semCapa === true; // capa escondida (André 2026-12-18, igual ao capacete)
+  n.semLore = p.semLore === true; // roupa de Lore escondida (André 2026-12-16, caixinha como a do capacete)
+  // álbum de Lore (André 2026-12-16, colecionável, dados.js LORE): as peças desbloqueadas; e a escolhida de cada lugar
+  n.loreAlbum = Array.isArray(p.loreAlbum) ? [...new Set(p.loreAlbum.filter((id) => typeof id === 'string' && Object.hasOwn(LORE.pecas, id)))] : [];
+  // roupa inteira em partes (André 2026-12-17): quem já tem a roupa ganha a calça/saia e o calçado dela
+  for (const id of [...n.loreAlbum]) for (const pt of lorePartes(id)) if (!n.loreAlbum.includes(pt)) n.loreAlbum.push(pt);
+  n.lore = {};
+  for (const l of LORE.lugares) { const id = p.lore?.[l]; if (typeof id === 'string' && n.loreAlbum.includes(id) && LORE.pecas[id][1] === l) n.lore[l] = id; }
+  const vestia = LORE.trocaAlbum[n.lore.peito]; // vestia a que saiu do álbum: veste as peças separadas no lugar
+  if (vestia) { delete n.lore.peito; for (const [l, pt] of Object.entries(vestia)) n.lore[l] ||= pt; }
+  // uma vez só: quem vestia a roupa inteira no peito continua com ela toda (a parte de baixo e o calçado nos lugares vazios)
+  if (!p.lorePartes && n.lore.peito) for (const [l, pt] of Object.entries(LORE.partes[n.lore.peito] || {})) n.lore[l] ||= pt;
+  n.lorePartes = true;
   // arma na mão ao sair (André 2026-11-24): quem saiu de mago entra de mago; sem o campo = espada
   if (p.modo === 'Magia' || p.modo === 'Espada') n.modo = p.modo;
   // onde o herói estava ao sair (André 2026-11-03: entra de volta no mesmo lugar; só a morte leva para a vila).
@@ -734,15 +747,17 @@ export function progressoValido(p) {
   { const f = fichaJogadorValida(p.fic); if (f) n.fic = f; } // ficha do jogador, opcional (André 2026-11-23, FICHA_RECRUTA)
   { const g = patenteValida(p.gu); if (g) n.gu = g; }
   { const r = repValida(p.rep); if (r) n.rep = r; } // reputação com outros clãs (André 2026-12-04, shared/reputacao.js)
-  if (p.repM && typeof p.repM.dia === 'string' && p.repM.f && typeof p.repM.f === 'object') { const f = {}; for (const [k, v] of Object.entries(p.repM.f).slice(0, 40)) if (k.length <= 20 && (v === 'ok' || v === 'falhou')) f[k] = v; const mo = {}; if (p.repM.m && typeof p.repM.m === 'object') for (const [k, v] of Object.entries(p.repM.m).slice(0, 40)) if (k.length <= 20 && typeof v === 'string') mo[k] = v.slice(0, 140); n.repM = { dia: p.repM.dia.slice(0, 10), f, ...(Object.keys(mo).length ? { m: mo } : {}) }; } // missão do dia já feita, por clã
+  if (p.repM && typeof p.repM.dia === 'string' && p.repM.f && typeof p.repM.f === 'object') { const f = {}; for (const [k, v] of Object.entries(p.repM.f).slice(0, 40)) if (k.length <= 20 && (v === 'ok' || v === 'falhou')) f[k] = v; const mo = {}; if (p.repM.m && typeof p.repM.m === 'object') for (const [k, v] of Object.entries(p.repM.m).slice(0, 40)) if (k.length <= 20 && typeof v === 'string') mo[k] = v.slice(0, 140); const sr = {}; if (p.repM.s && typeof p.repM.s === 'object') for (const [k, v] of Object.entries(p.repM.s).slice(0, 40)) if (k.length <= 20 && ['cacada', 'dungeon', 'escolta'].includes(v)) sr[k] = v; n.repM = { dia: p.repM.dia.slice(0, 10), f, ...(Object.keys(mo).length ? { m: mo } : {}), ...(Object.keys(sr).length ? { s: sr } : {}) }; }
+  if (p.repTroca && typeof p.repTroca === 'object') { const rt = {}; for (const [k, v] of Object.entries(p.repTroca).slice(0, 40)) if (k.length <= 20 && Number.isFinite(v) && v > 0) rt[k] = Math.floor(v); if (Object.keys(rt).length) n.repTroca = rt; } // (um número antigo, de todos os clãs, é descartado) // Trocar missão de reputação: quando foi a última troca de CADA clã (1 a cada 24 h por missão, André 2026-12-18) // missão do dia já feita, por clã
   if (p.repA && typeof p.repA.cid === 'string' && typeof p.repA.tipo === 'string') { const A = p.repA, num = (v) => (Number.isFinite(v) ? v : 0); n.repA = { cid: A.cid.slice(0, 20), tipo: A.tipo.slice(0, 12), c: String(A.c || '').slice(0, 30), b: String(A.b || '').slice(0, 20), x: num(A.x), z: num(A.z), r: num(A.r), meta: num(A.meta) | 0, dura: num(A.dura), lugar: String(A.lugar || '').slice(0, 40), n: num(A.n) | 0, ate: num(A.ate), lg: 0, mt: num(A.mt), ...(A.dg ? { dg: String(A.dg).slice(0, 20) } : {}), ...(A.pk ? { pk: String(A.pk).slice(0, 30) } : {}), ...(A.car ? { car: String(A.car).slice(0, 20) } : {}), ...(A.perto ? { perto: num(A.perto), emb: num(A.emb) | 0 } : {}), ...(A.ir ? { ir: num(A.ir) } : {}), ...(A.chegou ? { chegou: num(A.chegou) } : {}) }; } // a missão do dia em andamento (chegou: chegou na clareira; ir: a caravana pegou a estrada com ele junto)
   if (typeof p.ctz === 'string' && p.ctz.length <= 40) n.ctz = p.ctz;
   if (typeof p.ctu === 'string' && p.ctu.length <= 40) n.ctu = p.ctu; // último upgrade manual do robô (COMBATE_TESTE.upgrade)
   if (p.ct === 1) { n.ct = 1; if (Number.isInteger(p.ctg) && p.ctg > 0) n.ctg = Math.min(p.ctg, 100000); } // combate de teste (COMBATE_TESTE): ligado e golpes contados para o desgaste // Patente de Guerra (André 2026-11-26, shared/patente.js)
   { const a = pvpValido(p.pvp); if (a) n.pvp = a; } // Arena PvP (André 2026-11-21, shared/arena.js): Insígnias e placar
   if (Number.isFinite(p.rgCd) && p.rgCd > 0) n.rgCd = Math.round(p.rgCd); // Pó de rastreio: quando a recarga acaba (ms, hora de verdade)
+  if (p.cavalo === 1) n.cavalo = 1; // tem cavalo (comprou no Estábulo ou já montava antes dele; CIDADE.estabulo)
+  if (p.cavMig === 1) n.cavMig = 1; // a conta já passou pela regra do Estábulo (Simulacao.adicionarJogador)
   if (p.rgDado === 1) n.rgDado = 1; // Pó de rastreio de presente já entregue (conta de teste do André)
-  if (typeof p.devBase === 'string' && p.devBase.length < 20) n.devBase = p.devBase; // castelo e forja já postos de volta (RESTAURAR_BASE)
   if (typeof p.devPag === 'string' && p.devPag.length < 20) n.devPag = p.devPag; // páginas de teste já devolvidas (CONTA_TESTE)
   if (p.devForno && typeof p.devForno.v === 'string' && p.devForno.v.length < 20) { // devolução do bug da fornalha (DEVOLVER_FORNALHA): a marca e o que falta entregar
     const falta = {}; for (const [k, q] of Object.entries(p.devForno.falta || {})) if (ITENS[k] && Number.isInteger(q) && q > 0 && q <= 9999) falta[k] = q;

@@ -18,8 +18,13 @@ export const TERRAPLENO = { meio: 33, rampa: 0.25, wMin: 6, wMax: 90, yMin: 1.8,
 const sv = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
 export const ruidoChao = (x, z) => 0.6 * Math.sin(x * 0.21 + z * 0.13) + 0.4 * Math.sin(z * 0.29 - x * 0.17);
 
-// o y do platô e até onde a rampa pode ir (wmax: não chega nos círculos protegidos)
-export function nivelDaBase(B, protegidos = []) {
+// o meio-lado do platô de uma cidade (André 2026-12-19: "perto do final da cidade as coisas não estão podendo ser
+// construídas", "O chão é torto demais aqui"): o platô cobre a terra da cidade inteira (raio da Era + 3 m), nunca menos
+// que o de antes (TERRAPLENO.meio). Antes era sempre 33 m e entre 33 m e o limite da cidade ficava a rampa
+export const meioDoPlato = (raio) => Math.max(TERRAPLENO.meio, Math.ceil((+raio || 0) + 3));
+// o y do platô e até onde a rampa pode ir (wmax: não chega nos círculos protegidos). meio: o meio-lado do platô
+// (a altura do meio é medida nos 33 m de sempre, então crescer a cidade não muda a altura dela)
+export function nivelDaBase(B, protegidos = [], meio = TERRAPLENO.meio) {
   const G = gradeDoMundo(), T = TERRAPLENO; if (!G) return null;
   const hs = [];
   let tot = 0;
@@ -39,7 +44,7 @@ export function nivelDaBase(B, protegidos = []) {
   const y = Math.max(T.yMin, hs[hs.length >> 1]);
   let wmax = T.wMax;
   for (const c of protegidos) {
-    const ex = Math.max(Math.abs(c.x - B.x) - T.meio, 0), ez = Math.max(Math.abs(c.z - B.z) - T.meio, 0);
+    const ex = Math.max(Math.abs(c.x - B.x) - meio, 0), ez = Math.max(Math.abs(c.z - B.z) - meio, 0);
     wmax = Math.min(wmax, Math.hypot(ex, ez) - c.r);
   }
   return { y: +y.toFixed(2), wmax: +Math.max(0, wmax).toFixed(1) };
@@ -47,15 +52,15 @@ export function nivelDaBase(B, protegidos = []) {
 
 const AREIA = 0.1; // m: grade acima disso é terra (a areia da praia fica entre 0,1 e 0,6)
 // o platô de uma base nas alturas de trabalho (ed: Map k -> h)
-export function aplainar(G, ed, x, z, y, wmax) {
-  const T = TERRAPLENO, R = T.meio + wmax;
+export function aplainar(G, ed, x, z, y, wmax, meio = TERRAPLENO.meio) {
+  const T = TERRAPLENO, R = meio + wmax;
   const i0 = Math.max(0, Math.ceil((x - R - G.x0) / G.passo)), i1 = Math.min(G.nx - 1, Math.floor((x + R - G.x0) / G.passo));
   const j0 = Math.max(0, Math.ceil((z - R - G.z0) / G.passo)), j1 = Math.min(G.nz - 1, Math.floor((z + R - G.z0) / G.passo));
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const k = j * G.nx + i, o = alturaOrigGrade(k);
     if (o < AREIA || (G.rio && G.rio[k] > 0)) continue; // o mar não muda (a areia da beira sobe junto)
     const px = G.x0 + i * G.passo, pz = G.z0 + j * G.passo, dx = Math.abs(px - x), dz = Math.abs(pz - z);
-    const d = Math.hypot(Math.max(dx - T.meio, 0), Math.max(dz - T.meio, 0)), n = ruidoChao(px, pz);
+    const d = Math.hypot(Math.max(dx - meio, 0), Math.max(dz - meio, 0)), n = ruidoChao(px, pz);
     if (d <= 0) { ed.set(k, y); continue; } // dentro: plano de verdade (André 2026-11-23: a grama furava a terra arada); a ondinha fica na rampa
     const cur = ed.has(k) ? ed.get(k) : o, diff = cur - y, W = Math.min(wmax, Math.max(T.wMin, Math.min(T.wMax, Math.abs(diff) / T.rampa)));
     if (d >= W) continue;
@@ -64,7 +69,7 @@ export function aplainar(G, ed, x, z, y, wmax) {
   }
 }
 
-// a estrada (pontos [x, z, y]) corta e aterra o chão em volta
+// a estrada (pontos [x, z, y]) corta e aterra o chão em volta (bases: [x, z, meio do platô])
 export function cortarEstrada(G, ed, pts, bases = []) {
   const T = TERRAPLENO;
   if (!pts || pts.length < 2) return;
@@ -76,7 +81,7 @@ export function cortarEstrada(G, ed, pts, bases = []) {
     const k = j * G.nx + i, o = alturaOrigGrade(k);
     if (o < AREIA || (G.rio && G.rio[k] > 0)) continue;
     const px = G.x0 + i * G.passo, pz = G.z0 + j * G.passo;
-    if (bases.some((b) => Math.abs(px - b[0]) <= T.meio && Math.abs(pz - b[1]) <= T.meio)) continue; // dentro do platô
+    if (bases.some((b) => Math.abs(px - b[0]) <= (b[2] || T.meio) && Math.abs(pz - b[1]) <= (b[2] || T.meio))) continue; // dentro do platô
     let best = Infinity, by = 0;
     for (let s = 1; s < pts.length; s++) {
       const a = pts[s - 1], b = pts[s], vx = b[0] - a[0], vz = b[1] - a[1], L = vx * vx + vz * vz;
@@ -93,15 +98,16 @@ export function cortarEstrada(G, ed, pts, bases = []) {
 // o caminho do portão até a estrada mais perto: [[x, z, y], ...] (vazio se não achou)
 export function caminhoDaBase(B, y, outras = []) {
   const G = gradeDoMundo(), T = TERRAPLENO, P = CLA.base; if (!G || !G.estrada) return [];
+  const M = B.m || T.meio; // o meio-lado do platô desta base (meioDoPlato); outras[].m o das outras
   const nx = G.nx, ci = Math.round((B.x - G.x0) / G.passo), cj = Math.round((B.z - G.z0) / G.passo), r = Math.round(T.busca / G.passo);
   const ia = Math.max(0, ci - r), ib = Math.min(nx - 1, ci + r), ja = Math.max(0, cj - r), jb = Math.min(G.nz - 1, cj + r), w = ib - ia + 1, hgt = jb - ja + 1;
   const hc = P.niveis[P.niveis.length - 1].centro / 2, hl = P.lote / 2;
   const rets = [[B.x - hc, B.z - hc, B.x + hc, B.z + hc], ...P.lugares.map(([dx, dz]) => [B.x + dx - hl, B.z + dz - hl, B.x + dx + hl, B.z + dz + hl])];
-  const altura = (k, px, pz) => (Math.abs(px - B.x) <= T.meio && Math.abs(pz - B.z) <= T.meio ? y : G.h[k]);
+  const altura = (k, px, pz) => (Math.abs(px - B.x) <= M && Math.abs(pz - B.z) <= M ? y : G.h[k]);
   const pode = (k, px, pz) => {
     if (!G.terra[k] || G.h[k] < 0.8 || (G.rio && G.rio[k] > 0 && G.estrada[k] < 5)) return false;
     if (rets.some((R) => px > R[0] && px < R[2] && pz > R[1] && pz < R[3])) return false;
-    return !outras.some((o) => Math.abs(px - o.x) <= T.meio + 2 && Math.abs(pz - o.z) <= T.meio + 2);
+    return !outras.some((o) => Math.abs(px - o.x) <= (o.m || T.meio) + 2 && Math.abs(pz - o.z) <= (o.m || T.meio) + 2);
   };
   const gi = Math.round((B.x - G.x0) / G.passo), gj = Math.round((B.z + T.portao - G.z0) / G.passo);
   if (gi < ia || gi > ib || gj < ja || gj > jb) return [];
@@ -115,7 +121,7 @@ export function caminhoDaBase(B, y, outras = []) {
   while (heap.length) {
     const [c, n] = pop(); if (feito[n]) continue; feito[n] = 1;
     const li = n % w, lj = (n / w) | 0, i = li + ia, j = lj + ja, k = j * nx + i, px = G.x0 + i * G.passo, pz = G.z0 + j * G.passo;
-    if (G.estrada[k] >= 5 && !(Math.abs(px - B.x) <= T.meio && Math.abs(pz - B.z) <= T.meio)) { fim = n; break; }
+    if (G.estrada[k] >= 5 && !(Math.abs(px - B.x) <= M && Math.abs(pz - B.z) <= M)) { fim = n; break; }
     const h0 = altura(k, px, pz);
     for (const [a, b] of viz) {
       const ni = li + a, nj = lj + b; if (ni < 0 || nj < 0 || ni >= w || nj >= hgt) continue;
@@ -140,13 +146,13 @@ export function caminhoDaBase(B, y, outras = []) {
   }
   // perfil: a altura do chão (com o platô), alisada (as pontas ficam)
   const hAt = (x, z) => {
-    if (Math.abs(x - B.x) <= T.meio + 2 && Math.abs(z - B.z) <= T.meio + 2) return y;
+    if (Math.abs(x - B.x) <= M + 2 && Math.abs(z - B.z) <= M + 2) return y;
     const fx = (x - G.x0) / G.passo, fz = (z - G.z0) / G.passo, ix = Math.floor(fx), iz = Math.floor(fz), ax = fx - ix, az = fz - iz, k = iz * nx + ix, h = G.h;
     return (h[k] * (1 - ax) + h[k + 1] * ax) * (1 - az) + (h[k + nx] * (1 - ax) + h[k + nx + 1] * ax) * az;
   };
   let ys = cam.map(([x, z]) => hAt(x, z));
   // dentro do platô a estrada fica na altura dele (a rampa começa na beira)
-  const fixo = cam.map(([x, z], i) => i === 0 || i === cam.length - 1 || (Math.abs(x - B.x) <= T.meio + 2 && Math.abs(z - B.z) <= T.meio + 2));
+  const fixo = cam.map(([x, z], i) => i === 0 || i === cam.length - 1 || (Math.abs(x - B.x) <= M + 2 && Math.abs(z - B.z) <= M + 2));
   const alisar = (l) => l.map((q, i) => (fixo[i] ? q : (l[i - 1] + 2 * q + l[i + 1]) / 4));
   for (let v = 0; v < 40; v++) ys = alisar(ys);
   // rampa de no máximo TERRAPLENO.subida (ou o mínimo que dá para chegar lá): o chão é cortado ou aterrado embaixo
@@ -170,17 +176,17 @@ export function caminhoDaBase(B, y, outras = []) {
 // (alturaOrigGrade): com tudo igual à última vez e as edições dela ainda na grade (ninguém aplicou outras), ela daria as
 // mesmas edições na mesma grade; então não refaz e devolve as mesmas
 let CHAO_ULTIMO = null; // { G, rio, ed, foto }
-const fotoChao = (ord) => [Object.values(TERRAPLENO), ...ord.map((b) => [b.k, b.x, b.z, b.y, b.wmax, Array.isArray(b.estrada) ? b.estrada.map((p) => (Array.isArray(p) ? [...p] : p)) : b.estrada])];
+const fotoChao = (ord) => [Object.values(TERRAPLENO), ...ord.map((b) => [b.k, b.x, b.z, b.y, b.wmax, b.m || 0, Array.isArray(b.estrada) ? b.estrada.map((p) => (Array.isArray(p) ? [...p] : p)) : b.estrada])];
 const mesmo = (a, b) => {
   if (Array.isArray(a)) { if (!Array.isArray(b) || a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (!mesmo(a[i], b[i])) return false; return true; }
   return !Array.isArray(b) && Object.is(a, b);
 };
 export function chaoDasBases(lista) {
   const G = gradeDoMundo(); if (!G) return null;
-  const ed = new Map(), ord = [...lista].sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0)), centros = ord.map((b) => [b.x, b.z]);
+  const ed = new Map(), ord = [...lista].sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0)), centros = ord.map((b) => [b.x, b.z, b.m || TERRAPLENO.meio]);
   const foto = fotoChao(ord), U = CHAO_ULTIMO;
   if (U && U.G === G && U.rio === G.rio && chaoAplicado() === U.ed && mesmo(U.foto, foto)) return U.ed;
-  for (const b of ord) if (b.y != null) aplainar(G, ed, b.x, b.z, b.y, b.wmax);
+  for (const b of ord) if (b.y != null) aplainar(G, ed, b.x, b.z, b.y, b.wmax, b.m || TERRAPLENO.meio);
   for (const b of ord) if (b.estrada?.length) cortarEstrada(G, ed, b.estrada, centros);
   aplicarChaoBases(ed);
   CHAO_ULTIMO = { G, rio: G.rio, ed, foto };

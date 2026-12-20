@@ -61,7 +61,8 @@ const vigor0 = L.prog.vigor; L.prog.vigor = { v: 0, m: vigor0?.m || 100, t: Date
   let voltou = false; for (let t = 0; t < 20 * 60 && !voltou; t++) { L.prog.dia = { h: hf % 24, t: Date.now() }; s.passo(0.05); if (L.ia.av?.fase === 'voltar') voltou = true; }
   ok(!voltou || L.prog.mochila.filter((o) => !o).length < NPC_VIDA.aventura.mochilaLivre, 'e não volta no meio por causa do horário');
   L.grind.seg = CLAS_NPC_ORDENS.horasDia * 3600 + 1; L.ia.av = { fase: 'escolher' }; L.prog.dia = { h: hf % 24, t: Date.now() }; s.passo(0.05);
-  ok(!['ir', 'cacar'].includes(L.ia.av?.fase), `com o grind do dia feito, fora do horário não sai (${L.ia.av?.fase})`); }
+  // regra única (André 2026-12-02): ninguém tem horário de bot; quem para o grind é a moral do dia (grindAcabouAmiga), não as horas
+  ok(['ir', 'cacar'].includes(L.ia.av?.fase) === !x.grindAcabouAmiga(L), `com as horas do dia feitas, quem decide é a moral (${L.ia.av?.fase})`); }
 L.prog.vigor = vigor0;
 // 7) líder sem recruta (clã Nv 1 = 0 vagas, simulação 2026-12-03: os 12 clãs parados no Nv 1 por 120 lenha e 80 pedra): com vigor,
 //    ele se dá a ordem de recurso do material da vez, a mesma dos recrutas (regra única, André 2026-12-03)

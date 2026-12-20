@@ -24,6 +24,22 @@ func _init(principal) -> void:
 var _montou := false
 func do_servidor(ev: Dictionary) -> void:
 	var lista: Array = ev.get("lista", []) if ev.get("lista") is Array else []
+	if ev.get("delta", 0) and ev.get("so") is Array: # só as que mudaram (shared/base.js enviarBasesMudadas): junta com as que já estão aqui
+		var novas := {}
+		for B in lista:
+			if B is Dictionary:
+				novas[str(B.get("k", ""))] = B
+		var velhas := {}
+		for B in bases:
+			velhas[str(B.k)] = B
+		var junta: Array = []
+		for k in ev.so:
+			var B = novas.get(str(k), velhas.get(str(k)))
+			if B != null:
+				junta.append(B)
+		lista = junta
+	if _montou and _so_fogo_mudou(lista, str(ev.get("meu", "")), ev.get("amigas", [])):
+		return
 	var meu_novo := str(ev.get("meu", ""))
 	var amigas_novas: Array = ev.get("amigas", []) if ev.get("amigas") is Array else []
 	if _montou and meu_novo == meu and amigas_novas == amigas and lista == bases:
@@ -36,22 +52,291 @@ func do_servidor(ev: Dictionary) -> void:
 		antes[str(B.k)] = B
 	bases = lista
 	meu = meu_novo
+	if m.construcao == null or m.construcao.plano_cid.is_empty(): # com a planta marcada, a rua pintada fica até o Salvar
+		chao_local.clear() # o servidor respondeu: o chão pintado pelo dedo já vem no cid.chao
 	amigas = amigas_novas
+	if m.construcao and m.construcao.ativo and m.construcao.aba in ["cidade", "ruas"]: # a barra da Cidade mostra o armazém e os prédios novos
+		m.construcao.call_deferred("_montar_itens")
+		m.construcao.call_deferred("_atualizar_mira")
 	var iguais := {} # chave -> true: a base veio igual à de antes
 	for B in bases:
 		var k := str(B.k)
 		if antes.has(k) and antes[k] == B:
 			iguais[k] = true
 	var chao := _chao_das_bases() # antes de tudo: as peças e as estacas ficam no chão novo
+	_estradas_do_raio()
 	_por_solidos(iguais)
 	_por_vilas(iguais)
 	_por_enfeites(chao) # só as bases que mudaram e as que ficam onde a altura do chão mudou (as estacas e os nomes ficam no chão)
 	_por_forja()
+	_por_chaos()
 	_tirar_arvores()
+	if m.get("totem") != null: # os Totens das cidades prontos viram destinos de teleporte (totem.gd); depois do chão das bases (a pedra fica no platô)
+		m.totem.cidades_mudaram(bases, meu, amigas)
 	# a batida dos móveis dos lotes da base usa o chão da base (construcao.gd _chao: base_em); se os lotes chegaram antes
 	# das bases, ela ficou no chão 0 e o herói passava por cima (André 2026-11-23: "os móveis ficaram não sólidos")
 	if m.construcao != null and m.construcao.has_method("_refazer_solidos"):
 		m.construcao._refazer_solidos(true) # (true, FPS parte 28: o chão, os sólidos e as vilas das bases mudaram; todos os terrenos refazem)
+
+# ---------- o chão pintado da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura) ----------
+# O servidor manda cid.chao = [i, j, t, ...]: quadrados de D.cidade.chao.grade m em volta do centro da base, t 1 terra,
+# 2 pedrinha. Cada base ganha uma malha por tipo, com o shader das calçadas das cidades (vilas_mundo.gd _mat_calcada):
+# UV2.x = metros até a beirada do pintado (a terra some macia na grama; a pedrinha tem meio-fio de terra).
+var _chaos := {} # chave da base -> {"a": assinatura, "no": Node3D}
+# chave da base -> {"i,j": t} pintado agora pelo dedo (construcao.gd), antes do servidor responder; o pincel usa "pX,Z"
+var chao_local := {}
+
+# o chão pintado e o pincel (cid.pin = [x, z, t, ...] de metro em metro, t 1 terra / 2 pedrinha / 3 grama) de uma base
+static func _listas_chao(B: Dictionary) -> Array:
+	var Ci = B.get("cid")
+	if not (Ci is Dictionary):
+		return [[], []]
+	return [Ci.get("chao", []) if Ci.get("chao") is Array else [], Ci.get("pin", []) if Ci.get("pin") is Array else []]
+
+func _por_chaos() -> void:
+	var vivas := {}
+	for B in bases:
+		var k := str(B.k)
+		var ls := _listas_chao(B)
+		if ls[0].is_empty() and ls[1].is_empty() and not chao_local.has(k):
+			continue
+		vivas[k] = true
+		var a := "%s|%s|%s|%s|%s" % [B.x, B.z, str(ls[0]), str(ls[1]), str(chao_local.get(k, {}))]
+		if _chaos.has(k) and _chaos[k].a == a:
+			continue
+		if _chaos.has(k):
+			_chaos[k].no.queue_free()
+		_chaos[k] = {"a": a, "no": _malha_chao(B, ls[0], ls[1], chao_local.get(k, {}))}
+	for k in _chaos.keys():
+		if not vivas.has(k):
+			_chaos[k].no.queue_free()
+			_chaos.erase(k)
+			_tirar_sem_chao(k)
+
+# André 2026-12-19 ("aonde tiver estrada, não cresce mato... a pracinha tá cheia de mato... mesmo de terra ou de
+# tijolinho"): o chão pintado de terra e de pedrinha (quadrados de 2 m e o pincel, a praça inclusive) não tem mato; o
+# pincel de grama devolve o mato. Casas de 1 m em coordenadas do mundo (sem_mato), por base; o mato da área que mudou
+# é sorteado de novo (antes e depois).
+var _sem_chao := {} # Vector2i (metro do mundo) -> true, todas as bases juntas
+var _sem_chao_base := {} # chave da base -> {"c": {Vector2i: true}, "r": Rect2}
+func _marcar_sem_chao(k: String, bx: float, bz: float, cel: Dictionary, pts: Dictionary, G: float, R: float) -> void:
+	var novo := {}
+	for c in cel:
+		if int(cel[c]) == 1 or int(cel[c]) == 2:
+			for xi in range(floori(bx + (c.x - 0.5) * G), ceili(bx + (c.x + 0.5) * G)):
+				for zi in range(floori(bz + (c.y - 0.5) * G), ceili(bz + (c.y + 0.5) * G)):
+					novo[Vector2i(xi, zi)] = true
+	var n := ceili(R)
+	for t in [1, 2, 3]: # a grama do pincel por último: devolve o mato onde passou
+		for q in pts:
+			if int(pts[q]) != t:
+				continue
+			var cx := bx + float(q.x)
+			var cz := bz + float(q.y)
+			for xi in range(floori(cx) - n, floori(cx) + n + 1):
+				for zi in range(floori(cz) - n, floori(cz) + n + 1):
+					if Vector2(xi + 0.5 - cx, zi + 0.5 - cz).length() <= R:
+						if t == 3:
+							novo.erase(Vector2i(xi, zi))
+						else:
+							novo[Vector2i(xi, zi)] = true
+	var ret := Rect2()
+	for c in novo:
+		var r1 := Rect2(c.x, c.y, 1.0, 1.0)
+		ret = r1 if not ret.has_area() else ret.merge(r1)
+	var velho = _sem_chao_base.get(k)
+	if velho != null and velho.c == novo:
+		return
+	_sem_chao_base[k] = {"c": novo, "r": ret}
+	_juntar_sem_chao([velho.r if velho != null else Rect2(), ret])
+
+func _tirar_sem_chao(k: String) -> void:
+	var velho = _sem_chao_base.get(k)
+	if velho == null:
+		return
+	_sem_chao_base.erase(k)
+	_juntar_sem_chao([velho.r])
+
+func _juntar_sem_chao(areas: Array) -> void:
+	_sem_chao = {}
+	for k in _sem_chao_base:
+		_sem_chao.merge(_sem_chao_base[k].c)
+	if m.get("mato") == null:
+		return
+	for r: Rect2 in areas:
+		if r.has_area():
+			m.mato.refazer_area(r.position.x, r.position.y, r.end.x, r.end.y)
+
+# refaz só o chão de uma base (o dedo pintando: construcao.gd)
+func refazer_chao(k: String) -> void:
+	for B in bases:
+		if str(B.k) == k:
+			var ls := _listas_chao(B)
+			if _chaos.has(k):
+				_chaos[k].no.queue_free()
+			_chaos[k] = {"a": "", "no": _malha_chao(B, ls[0], ls[1], chao_local.get(k, {}))}
+			return
+
+# André 2026-12-19 ("a divisória tá ficando muito exata... gosto do jeito das ruas originais, que tem meio que um
+# degradê"): cada tipo vira um campo de distância com sinal (positivo dentro, negativo fora) juntando os quadrados de 2 m
+# e as manchas redondas do pincel; a malha cobre também a faixa de fora (ALEM m), e o shader (UV2.x = distância + ALEM)
+# faz a terra sumir aos poucos na grama. Grade de meio metro: a curva do pincel fica redonda.
+const CHAO_ALEM := 1.0 # metros de degradê para fora do pintado (UV2.x = distância + isto)
+const CHAO_MALHA := 1.4 # até onde a malha vai para fora (o degradê é torto: o ruído do shader entra e sai ~0,4 m)
+const CHAO_PASSO := 0.5
+var _mats_chao := {}
+func _mat_chao(t: int) -> ShaderMaterial:
+	if _mats_chao.has(t):
+		return _mats_chao[t]
+	var mt: ShaderMaterial
+	if t == 3:
+		mt = ShaderMaterial.new()
+		mt.shader = load("res://grama_chao.gdshader")
+		mt.set_shader_parameter("grama_tex", load("res://modelos/forrest_ground_01.jpg"))
+		mt.render_priority = -1 # a grama por cima da terra e da pedrinha
+	else:
+		mt = (m.vilas_mundo._mat_calcada(t == 1) as ShaderMaterial).duplicate()
+		mt.render_priority = -2 # o chão antes de tudo que é transparente (o nome do personagem fica por cima)
+		mt.set_shader_parameter("faixa_terra", CHAO_ALEM / 0.7) # a terra fica inteira na beirada do pintado
+		mt.set_shader_parameter("meio_fio", CHAO_ALEM) # a pedrinha começa na beirada; a terra pisada some 1 m para fora
+	_mats_chao[t] = mt
+	return mt
+
+func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> Node3D:
+	var Dd: Dictionary = m.P.dados
+	var Cc: Dictionary = Dd.cidade.chao if Dd.get("cidade") is Dictionary and Dd.cidade.has("chao") else {}
+	var G := float(Cc.get("grade", 2.0))
+	var R := float(Cc.get("pincel", {}).get("r", 1.4))
+	var cel := {} # Vector2i (quadrado de 2 m) -> t
+	var pts := {} # Vector2i (metro) -> t
+	var i := 0
+	while i + 2 < lista.size():
+		cel[Vector2i(int(lista[i]), int(lista[i + 1]))] = int(lista[i + 2])
+		i += 3
+	i = 0
+	while i + 2 < pin.size():
+		pts[Vector2i(int(pin[i]), int(pin[i + 1]))] = int(pin[i + 2])
+		i += 3
+	for key in local:
+		var ks := str(key)
+		var pinc := ks.begins_with("p")
+		var p: PackedStringArray = ks.substr(1 if pinc else 0).split(",")
+		var c := Vector2i(int(p[0]), int(p[1]))
+		var t := int(local[key])
+		if pinc:
+			pts[c] = t
+		elif t == 0:
+			cel.erase(c)
+			for q in pts.keys(): # o apagar leva o pincel do quadrado (como o servidor)
+				if roundi(q.x / G) == c.x and roundi(q.y / G) == c.y:
+					pts.erase(q)
+		else:
+			cel[c] = t
+	_marcar_sem_chao(str(B.k), float(B.x), float(B.z), cel, pts, G, R)
+	var no := Node3D.new()
+	no.name = "ChaoCidade_" + str(B.k)
+	add_child(no)
+	var bx := float(B.x)
+	var bz := float(B.z)
+	var alt := {} # Vector2i (meio metro) -> altura: cada ponto uma vez só
+	for t in [1, 2, 3]:
+		var minhas_c: Array = cel.keys().filter(func(c): return int(cel[c]) == t)
+		var minhas_p: Array = pts.keys().filter(func(c): return int(pts[c]) == t)
+		if minhas_c.is_empty() and minhas_p.is_empty():
+			continue
+		# distância com sinal até a borda do pintado deste tipo (x, z: metros a partir do centro da base)
+		var campo := func(x: float, z: float) -> float:
+			var sd := -9.0
+			if not minhas_c.is_empty():
+				var ci := roundi(x / G)
+				var cj := roundi(z / G)
+				var dentro: bool = int(cel.get(Vector2i(ci, cj), 0)) == t
+				var melhor := 3.0
+				for di in range(-2, 3):
+					for dj in range(-2, 3):
+						var c := Vector2i(ci + di, cj + dj)
+						if (int(cel.get(c, 0)) == t) == dentro:
+							continue
+						var x0: float = (c.x - 0.5) * G
+						var z0: float = (c.y - 0.5) * G
+						var dx := maxf(maxf(x0 - x, 0.0), x - (x0 + G))
+						var dz := maxf(maxf(z0 - z, 0.0), z - (z0 + G))
+						melhor = minf(melhor, sqrt(dx * dx + dz * dz))
+				sd = melhor if dentro else -melhor
+			if not minhas_p.is_empty():
+				var px := roundi(x)
+				var pz := roundi(z)
+				var perto := 9.0
+				var n := ceili(R + CHAO_MALHA)
+				for di in range(-n, n + 1):
+					for dj in range(-n, n + 1):
+						var q := Vector2i(px + di, pz + dj)
+						if int(pts.get(q, 0)) == t:
+							perto = minf(perto, Vector2(q.x - x, q.y - z).length())
+				sd = maxf(sd, R - perto)
+			return sd
+		# os quadradinhos de meio metro que o pintado e a faixa de fora cobrem
+		var quads := {}
+		var marca := func(x0: float, z0: float, x1: float, z1: float) -> void:
+			for qi in range(floori(x0 / CHAO_PASSO), ceili(x1 / CHAO_PASSO)):
+				for qj in range(floori(z0 / CHAO_PASSO), ceili(z1 / CHAO_PASSO)):
+					quads[Vector2i(qi, qj)] = true
+		for c in minhas_c:
+			marca.call((c.x - 0.5) * G - CHAO_MALHA, (c.y - 0.5) * G - CHAO_MALHA, (c.x + 0.5) * G + CHAO_MALHA, (c.y + 0.5) * G + CHAO_MALHA)
+		for q in minhas_p:
+			marca.call(q.x - R - CHAO_MALHA, q.y - R - CHAO_MALHA, q.x + R + CHAO_MALHA, q.y + R + CHAO_MALHA)
+		var vs := PackedVector3Array()
+		var uv2 := PackedVector2Array()
+		var idx := PackedInt32Array()
+		var vi := {} # Vector2i (canto) -> índice
+		var sdv := {} # Vector2i (canto) -> distância
+		var dy: float = 0.06 + 0.01 * t # um tipo um tiquinho acima do outro (sem piscar onde se cruzam)
+		for q in quads:
+			var cs := [q, q + Vector2i(1, 0), q + Vector2i(1, 1), q + Vector2i(0, 1)]
+			var algum := false
+			for c in cs:
+				if not sdv.has(c):
+					sdv[c] = campo.call(c.x * CHAO_PASSO, c.y * CHAO_PASSO)
+				if float(sdv[c]) > -CHAO_MALHA:
+					algum = true
+			if not algum:
+				continue
+			for c in cs:
+				if not vi.has(c):
+					var x: float = bx + c.x * CHAO_PASSO
+					var z: float = bz + c.y * CHAO_PASSO
+					if not alt.has(c):
+						var h: float = m.terreno.chao_relevo(x, z)
+						for d in [Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
+							h = maxf(h, m.terreno.chao_relevo(x + d.x, z + d.y))
+						alt[c] = h
+					vi[c] = vs.size()
+					vs.append(Vector3(x, float(alt[c]) + dy, z))
+					uv2.append(Vector2(float(sdv[c]) + CHAO_ALEM, 0.0))
+			idx.append_array([vi[cs[0]], vi[cs[1]], vi[cs[2]], vi[cs[0]], vi[cs[2]], vi[cs[3]]])
+		if idx.is_empty():
+			continue
+		var ns := PackedVector3Array()
+		ns.resize(vs.size())
+		ns.fill(Vector3.UP)
+		var uvs := PackedVector2Array()
+		uvs.resize(vs.size())
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = vs
+		arr[Mesh.ARRAY_NORMAL] = ns
+		arr[Mesh.ARRAY_TEX_UV] = uvs
+		arr[Mesh.ARRAY_TEX_UV2] = uv2
+		arr[Mesh.ARRAY_INDEX] = idx
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = _mat_chao(t) if m.vilas_mundo or t == 3 else null
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 260.0
+		no.add_child(mi)
+	return no
 
 # as árvores da mata que ficam dentro de uma base saem (o servidor também tira: shared/base.js arvoresDaBase): some o
 # desenho, a batida (andar.gd) e o "Cortar" (trabalho.gd). Base que muda de lugar ou some (reset) devolve as árvores do
@@ -139,7 +424,7 @@ func _por_forja() -> void:
 	# o Baú do Clã da porta do salão também é estação: o botão do baú vai até ele (até 2026-11-22: "Não achei caminho")
 	if not B.is_empty() and B.get("bau") is Dictionary:
 		C.publicas.append({"id": "base_bau", "k": "bau_cla", "x": float(B.bau.x), "z": float(B.bau.z), "ry": 0.0, "r": 0,
-			"nome": "Baú do Clã", "npc": "", "publica": true})
+			"nome": "Armazém" if B.bau.get("arm", false) else "Baú do Clã", "npc": "", "publica": true})
 	if not B.is_empty() and B.get("forja") is Dictionary:
 		C.publicas.append({"id": "base_forja", "k": "bigorna", "x": float(B.forja.x), "z": float(B.forja.z), "ry": 0.0, "r": 0,
 			"nome": "Forja do clã", "npc": "", "publica": true})
@@ -169,12 +454,232 @@ func base_em(x: float, z: float) -> Dictionary:
 		return {}
 	var r := float(D_base().pegada) + 2.0
 	for i in n:
-		if absf(_bases_xz[i * 2] - x) < r and absf(_bases_xz[i * 2 + 1] - z) < r:
+		# a terra da cidade inteira (shared/base.js refazerBases: AREAS_BASE com o raio da Era): o chão de verdade nela toda
+		var ri := r
+		var ci = bases[i].get("cid")
+		if ci is Dictionary and ci.has("raio"):
+			ri = maxf(r, float(ci.raio) + 2.0)
+		if absf(_bases_xz[i * 2] - x) < ri and absf(_bases_xz[i * 2 + 1] - z) < ri:
 			return bases[i]
 	return {}
 
 func D_base() -> Dictionary:
 	return m.mundo.get("claBase", {"pegada": 44, "bauPerto": 2.6})
+
+# comércio entre cidades (André 2026-12-17, shared/cidade.js): a porta de cada Casa do Governador pronta vira um "NPC"
+# na conversa (como os totens): perto dela, o Falar abre a janela da cidade (fazer carga na minha, vender carga nas outras)
+var _npcs_cid := {} # chave da base -> o "NPC" da porta
+func como_npcs() -> Array:
+	var l: Array = []
+	var vivos := {}
+	for B in bases:
+		var ci = B.get("cid")
+		if not (ci is Dictionary) or ci.get("gov") is Dictionary or not (B.get("bau") is Dictionary):
+			continue
+		var k := str(B.k)
+		vivos[k] = true
+		if not _npcs_cid.has(k) or not is_instance_valid(_npcs_cid[k].no):
+			var no := Node3D.new()
+			no.name = "PortaCidade_" + k.validate_node_name()
+			add_child(no)
+			_npcs_cid[k] = {"id": "cid_" + k, "funcao": "cidade", "acoes": [], "falas": [], "no": no, "folga": 0.0}
+		var n: Dictionary = _npcs_cid[k]
+		n.k = k
+		n.nome = "%s, %s" % [Idioma.frase("Casa do Governador"), str(B.get("n", ""))]
+		n.no.position = Vector3(float(B.x), float(B.bau.get("y", 0.0)), float(B.z) + 6.2)
+		var it = intendente_em(B) # na minha cidade quem atende é o Intendente, lá dentro (cidade viva parte 2)
+		if k == meu and it is Vector3:
+			n.nome = "%s, %s" % [Idioma.frase("Intendente"), str(B.get("n", ""))]
+			n.no.position = it
+		l.append(n)
+		var ti := 0
+		for tv in tavernas_em(B): # o taverneiro de cada taverna pronta (cidade viva parte 4)
+			var kt := "%s#t%d" % [k, ti]
+			ti += 1
+			vivos[kt] = true
+			if not _npcs_cid.has(kt) or not is_instance_valid(_npcs_cid[kt].no):
+				var no2 := Node3D.new()
+				no2.name = "Taverna_" + kt.validate_node_name()
+				add_child(no2)
+				_npcs_cid[kt] = {"id": "tav_" + kt, "funcao": "cidade", "taverna": true, "acoes": [], "falas": [], "no": no2, "folga": 0.0}
+			var nt: Dictionary = _npcs_cid[kt]
+			nt.k = k
+			nt.nome = "%s, %s" % [Idioma.frase("Taverneiro"), str(B.get("n", ""))]
+			nt.no.position = tv.p
+			l.append(nt)
+		var oi := 0
+		for of in oficios_em(B): # o ferreiro da Ferraria e o vendedor da Vendinha (André 2026-12-19): os NPCs de sempre, na cidade
+			var ko := "%s#o%d" % [k, oi]
+			oi += 1
+			vivos[ko] = true
+			var R: Array = ROUPA_OFICIO.get(str(of.funcao), ROUPA_OFICIO.loja)
+			if not _npcs_cid.has(ko) or not is_instance_valid(_npcs_cid[ko].no) or str(_npcs_cid[ko].funcao) != str(of.funcao):
+				if _npcs_cid.has(ko) and is_instance_valid(_npcs_cid[ko].no):
+					_npcs_cid[ko].no.queue_free()
+				var no3 := Node3D.new()
+				no3.name = "Oficio_" + ko.validate_node_name()
+				add_child(no3)
+				_npcs_cid[ko] = {"id": "ofi_" + ko, "funcao": str(of.funcao), "cid": true, "falas": [OFICIO_FALA.get(str(of.funcao), "")], "no": no3, "folga": 0.0,
+					"acoes": ["vender", "consertar"] if str(of.funcao) == "ferreiro" else ([] if str(of.funcao) == "cavalo" else ["comprar", "vender"]),
+					"modelo": str(R[0]), "aparencia": {"cabelo": R[1].tinta.cabelo, "roupa": R[1].tinta.roupa, "calca": R[1].tinta.calca, "altura": 1.0}, "info": R[1]}
+			var no_: Dictionary = _npcs_cid[ko]
+			no_.k = k
+			no_.nome = "%s, %s" % [Idioma.frase({"ferreiro": "Ferreiro", "cavalo": "Tratador"}.get(str(of.funcao), "Vendedor")), str(B.get("n", ""))]
+			no_.no.position = of.p
+			no_.no.rotation.y = float(of.ry)
+			l.append(no_)
+	for k in _npcs_cid.keys():
+		if not vivos.has(k):
+			if is_instance_valid(_npcs_cid[k].no):
+				_npcs_cid[k].no.queue_free()
+			_npcs_cid.erase(k)
+	return l
+
+# onde fica o Intendente (atrás da mesa, na Casa do Governador pronta; shared/dados.js CIDADE.governador.dentro); null = sem casa de entrar
+func intendente_em(B: Dictionary):
+	var G: Dictionary = m.P.dados.get("cidade", {}).get("governador", {})
+	if not (G.get("dentro") is Dictionary) or not (B.get("cid") is Dictionary) or B.cid.get("gov") is Dictionary:
+		return null
+	for p in B.get("pecas", []):
+		if str(p.m) == "cid_governador" or str(p.m) == "cid_governador_velho":
+			var q: Array = G.dentro.get("intendente", [3.4, -2.6])
+			return Vector3(float(p.x) + float(q[0]), float(p.y) + 0.3, float(p.z) + float(q[1]))
+	return null
+
+# as tavernas prontas da cidade B (cidade viva parte 4; shared/dados.js CIDADE.predios.taverna.dentro): [{p: onde fica o
+# taverneiro, ry: o giro da casa (ele olha a porta)}]
+func tavernas_em(B: Dictionary) -> Array:
+	var l := []
+	var ci = B.get("cid")
+	var T: Dictionary = m.P.dados.get("cidade", {}).get("predios", {}).get("taverna", {})
+	if not (ci is Dictionary) or not (T.get("dentro") is Dictionary):
+		return l
+	var piso := float(m.P.dados.get("cidade", {}).get("dentro", {}).get(str(T.get("m", "")), {}).get("piso", 0.2))
+	var q: Array = T.dentro.get("taverneiro", [0, -2.9])
+	for pr in ci.get("pr", []):
+		if not (pr is Array) or pr.size() < 4 or str(pr[0]) != "taverna" or (pr.size() > 4 and int(pr[4]) > 0) or (pr.size() > 5 and float(pr[5]) <= 0.0):
+			continue
+		for c in B.get("pecas", []):
+			if str(c.m).trim_suffix("_velho") == str(T.m) and absf(float(c.x) - float(pr[1])) < 0.05 and absf(float(c.z) - float(pr[2])) < 0.05:
+				var t := Transform3D(Basis(Vector3.UP, float(c.ry)), Vector3(float(c.x), float(c.y), float(c.z)))
+				l.append({"p": t * Vector3(float(q[0]), piso, float(q[1])), "ry": float(c.ry), "x": float(c.x), "z": float(c.z), "t": t})
+				break
+	return l
+
+# a Ferraria e a Vendinha prontas da cidade B (shared/dados.js CIDADE.predios[].funcao/npc, André 2026-12-19): [{p: onde fica o
+# NPC, ry: o giro do prédio (ele olha a frente), funcao: "ferreiro" ou "loja", t: Transform3D do prédio}]. Quem confere se tem
+# gente trabalhando é o servidor (shared/cidade.js oficioCidadePerto)
+const ROUPA_OFICIO := {
+	"ferreiro": ["cabelo_m", {"oficio": true, "veste": {"tunica": 0x3a3a40, "faixa": 0x6a4a2a}, "tinta": {"cabelo": 0x1e1a16, "roupa": 0x4a3a2c, "calca": 0x2a2622}}],
+	"loja": ["vivi", {"veste": {"tunica": 0x4f7a3a, "faixa": 0xe8d8a8}, "tinta": {"cabelo": 0x7a3a1e, "roupa": 0x4f7a3a, "calca": 0x3a2e22}}],
+	"cavalo": ["cabelo_m", {"veste": {"tunica": 0x6a4a2e, "faixa": 0x2e2418}, "tinta": {"cabelo": 0x5a3a22, "roupa": 0x6a4a2e, "calca": 0x3a3026}}], # o tratador do Estábulo
+}
+const OFICIO_FALA := {"ferreiro": "Conserto o que estiver gasto e compro o que você não quer mais.", "loja": "Dá uma olhada no que eu tenho. E se quiser vender algo, eu compro.", "cavalo": "Cavalo bom, bem tratado e ferrado. Quer levar um?"}
+func roupa_oficio(f: String) -> Array:
+	return ROUPA_OFICIO.get(f, ROUPA_OFICIO.loja)
+func oficios_em(B: Dictionary) -> Array:
+	var l := []
+	var ci = B.get("cid")
+	if not (ci is Dictionary):
+		return l
+	var P: Dictionary = m.P.dados.get("cidade", {}).get("predios", {})
+	for pr in ci.get("pr", []):
+		if not (pr is Array) or pr.size() < 4 or (pr.size() > 4 and int(pr[4]) > 0) or (pr.size() > 5 and float(pr[5]) <= 0.0):
+			continue
+		var T: Dictionary = P.get(str(pr[0]), {})
+		if str(T.get("funcao", "")) == "" or not (T.get("npc") is Array):
+			continue
+		for c in B.get("pecas", []):
+			if str(c.m).trim_suffix("_velho") == str(T.m) and absf(float(c.x) - float(pr[1])) < 0.05 and absf(float(c.z) - float(pr[2])) < 0.05:
+				var t := Transform3D(Basis(Vector3.UP, float(c.ry)), Vector3(float(c.x), float(c.y), float(c.z)))
+				l.append({"p": t * Vector3(float(T.npc[0]), 0.05, float(T.npc[1])), "ry": float(c.ry), "funcao": str(T.funcao), "t": t})
+				break
+	return l
+
+# perto (até d m, no chão) do NPC de ofício funcao de alguma cidade? (main.gd perto_da_loja / perto_de_quem_conserta)
+func oficio_perto(funcao: String, h: Vector3, d: float) -> bool:
+	for B in bases:
+		if not (B.get("cid") is Dictionary) or absf(float(B.x) - h.x) > 80.0 or absf(float(B.z) - h.z) > 80.0:
+			continue
+		for of in oficios_em(B):
+			if of.funcao == funcao and Vector2(of.p.x - h.x, of.p.z - h.z).length() < d:
+				return true
+	return false
+
+const CID_ICONE := {"comida": "it_pao_milho", "madeira": "it_lenha", "pedra": "it_pedra", "metal": "it_barra_ferro", "tecido": "it_tecido"}
+# a janela da cidade: [fala, [[texto, ícone, Callable, aceso]]]
+func opcoes_cidade(n: Dictionary) -> Array:
+	var B: Dictionary = {}
+	for b in bases:
+		if str(b.k) == str(n.get("k", "")):
+			B = b
+	if B.is_empty() or not (B.get("cid") is Dictionary):
+		return ["...", []]
+	var ci: Dictionary = B.cid
+	if str(n.get("funcao", "")) == "cavalo": # o tratador do Estábulo (André 2026-12-19, shared/cidade.js comprarCavalo): vende o cavalo
+		var E: Dictionary = m.P.dados.get("cidade", {}).get("estabulo", {})
+		var preco := int(E.get("preco", 1000))
+		if int(m.P.prog.get("cavalo", 0)) == 1:
+			return ["Seu cavalo está bem? Cuide bem dele.", []]
+		if str(B.get("raca", "chama")) != str(m.P.prog.get("raca", "chama")):
+			return ["Só vendo cavalo para quem é da raça desta cidade.", []]
+		return [OFICIO_FALA.cavalo, [[Idioma.t("Comprar cavalo · %d ouro") % preco, "lobo", func(): m.rede("pack", {"acao": "cidadeCavalo"}); m.sons.tocar("moedas", -6.0), int(m.P.prog.get("ouro", 0)) >= preco]]]
+	if n.get("taverna", false): # a taverna (cidade viva parte 4): pratos feitos com a comida do armazém da cidade
+		var V: Dictionary = m.P.dados.get("cidade", {}).get("taverna", {})
+		var minha_t := str(B.k) == meu
+		var ops_t := []
+		for k in V.get("pratos", {}):
+			var it: Dictionary = m.P.dados.itens.get(k, {})
+			if it.is_empty():
+				continue
+			var preco := 0 if minha_t else int(ceil(float(it.get("venda", 1)) * float(V.get("paga", 2))))
+			var kk: String = k
+			ops_t.append(["%s · %s" % [Idioma.frase(str(it.nome)), Idioma.frase("grátis") if preco == 0 else "%d %s" % [preco, Idioma.frase("ouro")]], "it_" + kk,
+				func(): m.rede("pack", {"acao": "cidadeTaverna", "r": kk}); m.sons.tocar("moedas", -8.0), true])
+		var fala_t := "Bem-vindo! Tudo aqui é feito com a comida da cidade." if minha_t else "Bem-vindo, viajante! Aqui se paga, e o ouro fica com a cidade."
+		return [fala_t, ops_t]
+	var M: Dictionary = m.P.dados.get("cidade", {}).get("comercio", {"carga": 40})
+	var carga := int(M.get("carga", 40))
+	var pk = m.P.prog.get("pack")
+	var ops := []
+	var rs: Array = m.P.dados.get("cidade", {}).get("recursos", CID_ICONE.keys())
+	if str(B.k) == meu: # a minha cidade: fazer carga do armazém; o Tesoureiro diz onde cada recurso vale mais
+		var melhor := []
+		for r in rs:
+			var top := 0
+			var onde := ""
+			for o in bases:
+				if str(o.k) != meu and o.get("cid") is Dictionary and not (o.cid.get("gov") is Dictionary) and str(o.get("raca", "chama")) == str(B.get("raca", "chama")):
+					var v := int(o.cid.get("pc", {}).get(r, 0))
+					if v > top:
+						top = v
+						onde = str(o.get("n", ""))
+			if top > 0:
+				melhor.append("%s %d (%s)" % [Idioma.frase(str(r)), top, onde])
+		var fala := "Leve uma carga de %d para outra cidade da sua raça: quem tem pouco paga mais." % carga
+		if not melhor.is_empty():
+			fala += "\n" + Idioma.frase("Paga mais agora:") + " " + ", ".join(PackedStringArray(melhor))
+		for r in rs:
+			var tem := int(ci.get("es", {}).get(r, 0))
+			var rr: String = r
+			ops.append(["%s · %d/%d" % [Idioma.t("Fazer carga de %s") % Idioma.frase(str(r)), mini(tem, carga), carga], str(CID_ICONE.get(r, "it_pack")),
+				func(): m.rede("pack", {"acao": "cidadeCarga", "r": rr}), tem >= carga and not (pk is Dictionary)])
+		ops.append(["Painel da cidade", "topo_vila", func(): m.menu._cla_sub = "cidade"; m.menu.abrir.call_deferred("cla"), true])
+		return [fala, ops]
+	# outra cidade: o preço dela e vender a carga das costas
+	var precos := []
+	for r in rs:
+		precos.append("%s %d" % [Idioma.frase(str(r)), int(ci.get("pc", {}).get(r, 0))])
+	var fala2 := Idioma.frase("Esta cidade paga por carga:") + " " + ", ".join(PackedStringArray(precos))
+	if str(B.get("raca", "chama")) != str(m.P.prog.get("raca", "chama")):
+		return [fala2 + "\n" + Idioma.frase("Geada e Chama não comerciam"), []]
+	if pk is Dictionary and str(pk.get("k", "")).begins_with("cid_"):
+		var r2 := str(pk.k).substr(4)
+		var v2 := int(ci.get("pc", {}).get(r2, 0))
+		ops.append([Idioma.t("Vender carga de %s · +%d ouro") % [Idioma.frase(r2), v2], str(CID_ICONE.get(r2, "it_ouro")), func(): m.rede("pack", {"acao": "cidadeVender"}); m.sons.tocar("moedas", -4.0), str(pk.get("cb", "")) != str(B.k)])
+	else:
+		ops.append(["Vender carga", "it_ouro", func(): m.hud.aviso("Traga uma Carga da cidade nas costas (feita na Casa do Governador da sua cidade)"), false])
+	return [fala2, ops]
 
 func minha() -> Dictionary:
 	for B in bases:
@@ -197,7 +702,7 @@ func minha_mesa() -> Dictionary:
 		return {}
 	if B.get("mesa") is Dictionary:
 		var M: Dictionary = B.mesa
-		return {"x": float(M.x), "z": float(M.z), "ry": float(M.get("ry", 0.0)), "y": _chao(float(M.x), float(M.z))}
+		return {"x": float(M.x), "z": float(M.z), "ry": float(M.get("ry", 0.0)), "y": float(M.y) if M.has("tav") else _chao(float(M.x), float(M.z))}
 	return {}
 
 func dist_bau() -> float:
@@ -254,10 +759,8 @@ func _por_vilas(iguais := {}) -> void:
 		for p in B.get("pecas", []):
 			if str(p.m) in ["pedra_6x6", "sobrado_6x6", "aurora_pousada", "aurora_paco", "aurora_torre", "forja", "aurora_portao"]:
 				casas.append(p)
-			elif str(p.m).begins_with("salao_"):
-				pass # o salão de entrar é desenhado aqui (_salao_da_base), não vem do vilas.glb
-			elif str(p.m) == "muro" or str(p.m) == "arco_muro":
-				pass # o muro de pedra e o Arco do Muro são desenhados aqui (_muro_da_base), não vêm do vilas.glb
+			elif str(p.m) == "mesa_cla": # a Mesa do Clã da Taverna: desenhada com o modelo dela (_enfeites_da_base, B.mesa)
+				continue
 			else:
 				enfeites.append(p)
 		# o hash das peças no id: vão, muro ou torre mudou, a base é montada de novo
@@ -266,144 +769,16 @@ func _por_vilas(iguais := {}) -> void:
 	_vila_por = por
 	V.por_bases(lista)
 
-# o salão de pedra de entrar (André 2026-12-01: "castelo gigantesco que eu não podia entrar"): paredes de pedra, vão da frente sem porta
-# e o dentro livre; o telhado some quando o herói entra (_process), menos no castelo (fica sempre). Medidas vêm do servidor (shared/base.js SALAO_BASE)
-var _saloes: Array = [] # {"no": Node3D, "ret": Rect2}
-# onde o mato (grama) não nasce: o chão do salão/castelo (piso de tábuas) e do telheiro da forja, com folga (André 2026-12-01: "a grama passando
-# por cima do chão de madeira"). Vale também depois de mover (_por_enfeites refaz a lista e o mato nas duas áreas, a de antes e a nova)
+# onde o mato (grama) não nasce: o chão do telheiro da forja, com folga (André 2026-12-01: "a grama passando por cima do
+# chão de madeira"). Vale também depois de mover (_por_enfeites refaz a lista e o mato nas duas áreas, a de antes e a nova)
 var _sem_mato: Array = []
-# a altura do piso de tábuas do salão onde (x, z) está dentro dele (a mesma do desenho: construcao.gd PISO_SALAO); 0 = fora de qualquer salão
-func piso_em(x: float, z: float) -> float:
-	var p := Vector2(x, z) # (FPS parte 27: um ponto só por chamada, não um por salão)
-	for S: Dictionary in _saloes:
-		if S.ret.has_point(p):
-			return float(S.piso)
-	return 0.0
 func sem_mato(x: float, z: float) -> bool:
+	if not _sem_chao.is_empty() and _sem_chao.has(Vector2i(floori(x), floori(z))): # a rua e a praça pintadas da cidade
+		return true
 	for r: Rect2 in _sem_mato:
 		if r.has_point(Vector2(x, z)):
 			return true
 	return false
-
-var _t_salao := 0.0
-func _salao_da_base(raiz: Node3D, B: Dictionary, C, saloes: Array) -> void:
-	if C == null:
-		return
-	for p in B.get("pecas", []):
-		if not str(p.m).begins_with("salao_"):
-			continue
-		var w := float(p.w)
-		var d := float(p.d)
-		var no: Node3D = C._modelo_hall(w, d, float(p.alto), float(p.vao), str(p.m) == "salao_castelo", true)
-		C.juntar_malhas(no)
-		no.position = Vector3(float(p.x), float(p.y), float(p.z))
-		raiz.add_child(no)
-		saloes.append({"no": no, "ret": Rect2(float(p.x) - w / 2.0, float(p.z) - d / 2.0, w, d), "porta": no.get_node_or_null("porta_salao"), "abre": 0.0, "bx": float(p.x), "bz": float(p.z) + d / 2.0, "piso": float(p.y) + C.PISO_SALAO, "castelo": str(p.m) == "salao_castelo"})
-
-# a porta de duas folhas do salão abre sozinha quando o herói chega a 9 m da frente e fecha quando ele sai (só desenho: o servidor
-# deixa o vão livre, ninguém fica preso)
-func _portas_saloes(dt: float) -> void:
-	if m.heroi == null:
-		return
-	var hp: Vector3 = m.heroi.position
-	for S: Dictionary in _saloes:
-		var pt = S.get("porta")
-		if pt == null or not is_instance_valid(pt):
-			continue
-		var perto: bool = Vector2(hp.x - float(S.bx), hp.z - float(S.bz)).length() < 9.0 or S.ret.has_point(Vector2(hp.x, hp.z))
-		var alvo_a := 1.0 if perto else 0.0
-		var a: float = move_toward(float(S.abre), alvo_a, dt * 1.6)
-		if a == float(S.abre):
-			continue
-		S.abre = a
-		var ang := a * 1.65
-		var pd = pt.get_node_or_null("pd")
-		var pe = pt.get_node_or_null("pe")
-		if pd != null:
-			pd.rotation.y = ang
-		if pe != null:
-			pe.rotation.y = -ang
-
-func _telhado_saloes(dt: float) -> void:
-	_t_salao -= dt
-	if _t_salao > 0.0 or m.heroi == null:
-		return
-	_t_salao = 0.15
-	var hp: Vector3 = m.heroi.position
-	var i := _saloes.size() - 1
-	while i >= 0:
-		var S: Dictionary = _saloes[i]
-		if not is_instance_valid(S.no):
-			_saloes.remove_at(i)
-		else:
-			var tel = S.no.get_node_or_null("telhado_galpao")
-			# o castelo é alto e gigante: o telhado fica sempre (André 2026-12-01: "não precisa remover o telhado toda vez que eu entrar")
-			if tel != null and not S.get("castelo", false):
-				tel.visible = not S.ret.has_point(Vector2(hp.x, hp.z))
-		i -= 1
-
-# o muro de pedra da paliçada (André 2026-11-30, fase 2): MultiMesh por base (um desenho para o muro todo). André 2026-12-01:
-# "essa parede tinha que ser da cor da parede do castelo" e "aumenta um pouco a altura... e deixa ele um pouco mais grosso": a
-# mesma pedra do castelo (_mat_pedra), 3,4 m de alto e 0,8 m de grosso (igual à colisão do servidor: shared/base.js MURO), com
-# ameias no alto. O Arco do Muro (arco_muro) é o mesmo muro com uma passagem em arco de ARCO_VAO m no meio
-const MURO_ALTO := 3.4
-const MURO_GROSSO := 0.8
-const ARCO_VAO := 1.5 # o vão livre do arco (shared/base.js ARCO_MURO.vao)
-const ARCO_ALTO := 2.5 # a altura da passagem
-func _muro_da_base(raiz: Node3D, B: Dictionary, C) -> void:
-	if C == null:
-		return
-	var pedacos: Array = []
-	var arcos: Array = []
-	for p in B.get("pecas", []):
-		if str(p.m) == "muro":
-			pedacos.append(p)
-		elif str(p.m) == "arco_muro":
-			arcos.append(p)
-	if pedacos.is_empty() and arcos.is_empty():
-		return
-	var pedra: Material = C._mat_pedra()
-	# caixas de cada pedaço, no espaço do pedaço (x ao longo do muro): [tamanho, centro]
-	var caixas_muro := [[Vector3(2.08, MURO_ALTO, MURO_GROSSO), Vector3(0, MURO_ALTO / 2.0, 0)]]
-	for ax in [-0.52, 0.52]: # duas ameias por pedaço
-		caixas_muro.append([Vector3(0.6, 0.55, MURO_GROSSO + 0.04), Vector3(ax, MURO_ALTO + 0.27, 0)])
-	var pl := (2.08 - ARCO_VAO) / 2.0
-	var caixas_arco := []
-	for sx in [-1.0, 1.0]: # os dois pilares
-		caixas_arco.append([Vector3(pl, MURO_ALTO, MURO_GROSSO), Vector3(sx * (ARCO_VAO / 2.0 + pl / 2.0), MURO_ALTO / 2.0, 0)])
-	caixas_arco.append([Vector3(2.08, MURO_ALTO - ARCO_ALTO, MURO_GROSSO), Vector3(0, (MURO_ALTO + ARCO_ALTO) / 2.0, 0)]) # a parede em cima do vão
-	for k in 5: # a curva do arco: degraus que fecham os cantos de cima da passagem
-		var a := (k + 0.5) / 5.0 * PI
-		var lx := cos(a) * ARCO_VAO / 2.0
-		var alt := ARCO_ALTO - 0.55 + sin(a) * 0.55
-		var w := ARCO_VAO / 5.0 + 0.02
-		var h := ARCO_ALTO - alt
-		if h > 0.02:
-			caixas_arco.append([Vector3(w, h, MURO_GROSSO + 0.02), Vector3(lx, alt + h / 2.0, 0)])
-	for ax in [-0.52, 0.52]:
-		caixas_arco.append([Vector3(0.6, 0.55, MURO_GROSSO + 0.04), Vector3(ax, MURO_ALTO + 0.27, 0)])
-	caixas_arco.append([Vector3(ARCO_VAO + 0.3, 0.18, MURO_GROSSO + 0.12), Vector3(0, ARCO_ALTO + 0.05, 0)]) # a pedra-chave/cornija do arco
-	for grupo in [[pedacos, caixas_muro, "Muro"], [arcos, caixas_arco, "ArcoMuro"]]:
-		var lista: Array = grupo[0]
-		if lista.is_empty():
-			continue
-		for cx in grupo[1]:
-			var bm := BoxMesh.new()
-			bm.size = cx[0]
-			bm.material = pedra
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = bm
-			mm.instance_count = lista.size()
-			for i in lista.size():
-				var p: Dictionary = lista[i]
-				var bs := Basis(Vector3.UP, float(p.ry))
-				mm.set_instance_transform(i, Transform3D(bs, Vector3(float(p.x), float(p.y), float(p.z)) + bs * cx[1]))
-			var mi := MultiMeshInstance3D.new()
-			mi.name = grupo[2]
-			mi.multimesh = mm
-			mi.visibility_range_end = 120.0
-			raiz.add_child(mi)
 
 # o Baú do Clã na porta do salão, as estacas nos cantos dos lotes e os nomes (clã em cima do salão, dono em cada lote)
 # Ronda 2026-12-08: só a base que mudou é montada de novo. Antes, qualquer mudança (nível, recruta entrando num lote, a
@@ -412,7 +787,7 @@ func _muro_da_base(raiz: Node3D, B: Dictionary, C) -> void:
 # mudou ou saiu sai, a nova entra, e o mato e os móveis do salão só se refazem nas áreas delas. Com o chão novo, também
 # as que ficam onde a altura do chão mudou (chao.rets, de _chao_das_bases), porque as estacas e os nomes ficam no chão
 # (até a parte 25 de FPS, 2026-12-09, eram todas: ~370 ms no PC com 19 bases)
-var _montadas := {} # chave da base -> {"B": a base como veio do servidor, "raiz": Node3D, "saloes": Array, "sem_mato": Array}
+var _montadas := {} # chave da base -> {"B": a base como veio do servidor, "raiz": Node3D, "sem_mato": Array}
 func _por_enfeites(chao := {}) -> void:
 	var C = m.get("construcao")
 	var rets: Array = chao.get("rets", [])
@@ -421,9 +796,13 @@ func _por_enfeites(chao := {}) -> void:
 	for B in bases:
 		var k := str(B.k)
 		var e = velhas.get(k)
-		if e != null and not ficam.has(k) and is_instance_valid(e.raiz) and e.B == B and (rets.is_empty() or not _toca(rets, _pegada(B))):
-			ficam[k] = e
-	var antes_ret: Array = []
+		if e != null and not ficam.has(k) and is_instance_valid(e.raiz) and (rets.is_empty() or not _toca(rets, _pegada(B))):
+			if e.B == B:
+				ficam[k] = e
+			elif _so_o_fogo(e.B, B): # só o fogo da forja mudou: acende sem montar a base de novo
+				_acender_forja(e.raiz, B)
+				e.B = B
+				ficam[k] = e
 	var antes_sm: Array = []
 	for k in velhas: # as bases que mudaram ou saíram: o desenho velho sai antes de o novo entrar
 		if ficam.has(k):
@@ -434,8 +813,6 @@ func _por_enfeites(chao := {}) -> void:
 			# repetido o Godot chamaria o novo de "@Node3D@N")
 			e.raiz.name = "Saindo_%d" % e.raiz.get_instance_id()
 			e.raiz.queue_free()
-		for S: Dictionary in e.saloes:
-			antes_ret.append(S.ret)
 		antes_sm.append_array(e.sem_mato)
 	var novas := {}
 	var feitas: Array = []
@@ -451,36 +828,25 @@ func _por_enfeites(chao := {}) -> void:
 		feitas.append(f)
 	_montadas = novas
 	_nos.clear()
-	_saloes.clear()
 	_sem_mato = []
 	for k in _montadas:
 		var e: Dictionary = _montadas[k]
 		_nos.append(e.raiz)
-		_saloes.append_array(e.saloes)
 		_sem_mato.append_array(e.sem_mato)
-	var CO = m.get("construcao")
-	if CO != null: # os móveis dentro do salão acompanham o piso de tábuas (aparece, some ou muda de lugar com o salão)
-		var rs: Array = antes_ret.duplicate()
-		for f: Dictionary in feitas:
-			for S: Dictionary in f.saloes:
-				rs.append(S.ret)
-		if not rs.is_empty():
-			CO.chao_mudou_areas(rs)
-	if m.mato != null: # o mato nasce de novo onde o salão/forja saiu ou chegou
+	if m.mato != null: # o mato nasce de novo onde a forja saiu ou chegou
 		var areas: Array = antes_sm.duplicate()
 		for f: Dictionary in feitas:
 			areas.append_array(f.sem_mato)
 		for r: Rect2 in areas:
 			m.mato.refazer_area(r.position.x, r.position.y, r.end.x, r.end.y)
 
-# o desenho de uma base: baú, forja, mesa, muro, salão, o nome do clã e os lotes (estacas e nome do dono)
+# o desenho de uma base: baú, forja, mesa, o nome do clã e os lotes (estacas e nome do dono)
 func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
-	var saloes: Array = []
 	var sem: Array = []
 	var raiz := Node3D.new()
 	raiz.name = "Base_" + str(B.k)
 	add_child(raiz)
-	if C != null and B.get("bau") is Dictionary and C._modelos.has("bau_cla"):
+	if C != null and B.get("bau") is Dictionary and C._modelos.has("bau_cla") and not B.bau.get("arm", false): # no Armazém: sem baú, só o lugar de abrir
 		var bau: Node3D = C._copia("bau_cla") # _copia: o modelo guardado é escondido (até 2026-11-22 o baú não aparecia)
 		bau.position = Vector3(float(B.bau.x), float(B.bau.y), float(B.bau.z))
 		raiz.add_child(bau)
@@ -499,6 +865,12 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 					piso = float(p.y) + 0.03 # o piso de pedra do galpão (shared/base.js montarBase)
 			fo.position = Vector3(float(B.forja.fx), piso, float(B.forja.fz)) # a boca da fornalha olha para a frente (+z)
 			raiz.add_child(fo)
+			# o fogo só acende trabalhando (André 2026-12-19, como a fornalha do terreno): forja.fogo = até quando (ms do servidor)
+			var ch = fo.get_node_or_null("chama")
+			if ch != null:
+				ch.set_meta("fim", float(B.forja.get("fogo", 0.0)))
+				ch.visible = float(B.forja.get("fogo", 0.0)) > Time.get_unix_time_from_system() * 1000.0
+				_fogos_forja.append(ch)
 	if C != null and B.get("forja") is Dictionary and B.forja.has("bx") and C._modelos.has("bancada"):
 		var bc: Node3D = C._copia("bancada")
 		bc.position = Vector3(float(B.forja.bx), _chao(float(B.forja.bx), float(B.forja.bz)), float(B.forja.bz))
@@ -507,17 +879,16 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 	# (construcao.gd desenha) e aqui não vem. A comida e o jantar ficam com o jantar.gd
 	if C != null and B.get("mesa") is Dictionary and C._modelos.has("mesa_cla") and not B.mesa.has("peca"):
 		var me: Node3D = C._copia("mesa_cla")
-		me.position = Vector3(float(B.mesa.x), _chao(float(B.mesa.x), float(B.mesa.z)), float(B.mesa.z))
+		# na Taverna (André 2026-12-19: "as reuniões do clã vão ser na taverna"): no assoalho dela (B.mesa.y, shared/base.js mesaBase)
+		var ym: float = float(B.mesa.y) if B.mesa.has("tav") else _chao(float(B.mesa.x), float(B.mesa.z))
+		me.position = Vector3(float(B.mesa.x), ym, float(B.mesa.z))
 		me.rotation.y = float(B.mesa.get("ry", 0.0))
 		raiz.add_child(me)
-	_muro_da_base(raiz, B, C)
-	_salao_da_base(raiz, B, C, saloes)
-	for q in B.get("pecas", []): # o chão do salão (castelo) e da forja: sem grama em cima nem colada
-		var sq := str(q.m)
-		if sq.begins_with("salao_"):
-			sem.append(Rect2(float(q.x) - float(q.w) / 2.0 - 2.2, float(q.z) - float(q.d) / 2.0 - 2.2, float(q.w) + 4.4, float(q.d) + 4.4))
-		elif sq == "forja":
+	for q in B.get("pecas", []): # o chão da forja: sem grama em cima nem colada
+		if str(q.m) == "forja":
 			sem.append(Rect2(float(q.x) - 4.0, float(q.z) - 4.0, 8.0, 8.0))
+		elif C != null and str(q.m).trim_suffix("_velho") == "cid_fazenda": # a terra arada dos canteiros da Fazenda (André 2026-12-19)
+			_terra_fazenda(raiz, C, q, sem)
 	var cor := Color("8fd0ff") if str(B.get("raca", "")) == "geada" else Color("ff9a3c")
 	var hz := float(B.z) - float(B.get("centro", 14)) / 2.0 + 4.0
 	raiz.add_child(_nome("Clã %s · Nv %d" % [str(B.n), int(B.nv)], Vector3(float(B.x), _chao(float(B.x), hz) + 9.5, hz), cor, 64))
@@ -532,7 +903,197 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 		var cx := (x0 + x1) / 2.0
 		var cz := (z0 + z1) / 2.0
 		raiz.add_child(_nome("Lote %d · %s" % [int(l[0]), dono] if dono != "" else "Lote %d · livre" % int(l[0]), Vector3(cx, _chao(cx, cz) + 2.2, cz), Color("f3e3c2"), 40))
-	return {"B": B, "raiz": raiz, "saloes": saloes, "sem_mato": sem}
+	if B.get("cid") is Dictionary and B.cid.get("gov") is Dictionary:
+		raiz.add_child(_placa_obra(B))
+	if B.get("cid") is Dictionary: # toda obra da cidade (André 2026-12-18): a mesma placa, com o material e a hora de ficar pronta
+		for o in B.cid.get("pr", []):
+			if float(o[4]) > 0.0 and m.P.dados.cidade.predios.has(str(o[0])):
+				raiz.add_child(_placa_predio(o))
+		# empregos parte 2 (André 2026-12-19): os bonequinhos em cima de cada prédio com vaga (●●○ = 2 de 3) e a estrela de
+		# prioridade (shared/cidade.js gentePredios: em [i, gente, vagas], prio = os tipos com estrela)
+		var prs: Array = B.cid.get("pr", [])
+		var prio: Array = B.cid.get("prio", [])
+		for e in B.cid.get("em", []):
+			if not (e is Array) or e.size() < 3 or int(e[0]) >= prs.size():
+				continue
+			var po: Array = prs[int(e[0])]
+			var g := int(e[1])
+			var vg := int(e[3]) if e.size() > 3 else int(e[2]) # as vagas abertas (as que você fechou no prédio não aparecem)
+			var txt := "●".repeat(g) + "○".repeat(maxi(0, vg - g)) + (" ★" if prio.has(str(po[0])) else "")
+			if vg <= 0:
+				txt = "–" + (" ★" if prio.has(str(po[0])) else "") # todas fechadas: prédio parado
+			var cor_g := Color("7fd66b") if g >= vg and vg > 0 else (Color("ffd36b") if g > 0 else Color("ff7a6b"))
+			var lg := _nome(txt, Vector3(float(po[1]), _chao(float(po[1]), float(po[2])) + 6.0, float(po[2])), cor_g, 64)
+			lg.pixel_size = 0.016 # do tamanho da placa de obra: dá para ler de longe
+			raiz.add_child(lg)
+	return {"B": B, "raiz": raiz, "sem_mato": sem}
+
+# a placa em cima da obra da Casa do Governador (André 2026-12-18, "padrão Age of Empires"): o ícone de cada material com
+# entregue/pedido (lenha 25/60) e, com tudo entregue, a hora em que fica pronta. Ícone e texto lado a lado pelo offset em
+# pixels (billboard: a placa olha sempre para a câmera)
+func _placa_obra(B: Dictionary) -> Node3D:
+	return _placa(B.cid.gov, "Casa do Governador", Vector3(float(B.x), _chao(float(B.x), float(B.z)) + 6.0, float(B.z)))
+
+# a placa de uma obra da cidade sem material (o[6] = o que falta, em recursos da cidade; ícone do item que se entrega)
+func _placa_predio(o: Array) -> Node3D:
+	var T: Dictionary = m.P.dados.cidade.predios[str(o[0])]
+	var itens: Dictionary = m.P.dados.cidade.get("itemDe", {})
+	var pos := Vector3(float(o[1]), _chao(float(o[1]), float(o[2])) + 4.5, float(o[2]))
+	var falta = o[6] if o.size() > 6 else null
+	var fim := float(o[7]) if o.size() > 7 else 0.0
+	var horas := float(o[8]) if o.size() > 8 else float(T.get("obraH", 1))
+	var barra := _barra_placa(clampf(1.0 - float(o[4]) / maxf(1.0, horas), 0.0, 1.0), Color("7fd66b"), 34.0) # o tempo da obra: enche e fica verde (André 2026-12-18)
+	if falta is Dictionary: # esperando material: ícone e entregue/pedido, e a barra do material
+		var c := {}
+		var mm := {}
+		for r in T.custo:
+			var it := str(itens.get(r, r))
+			c[it] = int(T.custo[r])
+			mm[it] = int(T.custo[r]) - int(falta.get(r, 0))
+		var pl := _placa({"c": c, "m": mm, "fim": 0}, str(T.nome), pos) # embaixo da barra, o material que falta
+		pl.add_child(barra)
+		return pl
+	# material todo entregue: a barra do tempo e a hora em que fica pronta (o[7] fim em ms, o[8] horas da obra)
+	var pl2 := _placa({"c": {}, "fim": fim}, str(T.nome), pos)
+	if fim <= 0.0:
+		pl2.add_child(_placa_texto(Idioma.frase("Esperando moradores para construir"), Color("ffd0a0")))
+	pl2.add_child(barra)
+	return pl2
+
+func _placa_texto(t: String, cor: Color) -> Label3D:
+	var l := _nome(t, Vector3.ZERO, cor, 44)
+	l.pixel_size = 0.02
+	l.visibility_range_end = 160.0
+	return l
+
+# a barrinha da placa (0 a 1): uma imagem pequena feita aqui, que olha para a câmera como o texto
+func _barra_placa(f: float, cor: Color, y: float) -> Sprite3D:
+	var W := 120
+	var H := 14
+	var im := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	im.fill(Color(0.08, 0.06, 0.05, 0.85))
+	var cheio := int(round((W - 4) * clampf(f, 0.0, 1.0)))
+	if cheio > 0:
+		im.fill_rect(Rect2i(2, 2, cheio, H - 4), cor)
+	var sp := Sprite3D.new()
+	sp.texture = ImageTexture.create_from_image(im)
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.pixel_size = 0.02 * 1.6
+	sp.offset = Vector2(0, y) / 1.6
+	sp.visibility_range_end = 160.0
+	return sp
+
+func _placa(g: Dictionary, nome: String, pos: Vector3) -> Node3D:
+	var raiz := Node3D.new()
+	raiz.name = "PlacaObra"
+	raiz.position = pos
+	var ps := 0.02 # grande: lê de longe, como no Age of Empires
+	var linha := 0
+	var titulo := _nome(nome, Vector3.ZERO, Color("ffe7a8"), 52)
+	titulo.offset = Vector2(0, 70)
+	raiz.add_child(titulo)
+	if float(g.get("fim", 0)) > 0.0:
+		# contagem regressiva que anda sozinha (André 2026-12-18: "em quanto tempo fica pronto, com contagem regressiva")
+		var l := _nome(pronta_em(float(g.fim)), Vector3.ZERO, Color("b8f0a8"), 48)
+		l.set_meta("fim", float(g.fim))
+		_contagens.append(l)
+		raiz.add_child(l)
+		return _placa_grande(raiz, ps)
+	for r in g.get("c", {}):
+		var y := -linha * 64.0
+		var ic := Sprite3D.new()
+		ic.texture = preload("res://menu.gd").icone_tex("it_" + str(r))
+		ic.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		if ic.texture != null:
+			ic.pixel_size = ps * 56.0 / float(maxi(1, ic.texture.get_height()))
+			ic.offset = Vector2(-60, y) / (ic.pixel_size / ps)
+		ic.no_depth_test = false
+		ic.visibility_range_end = 160.0
+		raiz.add_child(ic)
+		var txt := _nome("%d/%d" % [int(g.get("m", {}).get(r, 0)), int(g.c[r])], Vector3.ZERO, Color.WHITE if int(g.get("m", {}).get(r, 0)) < int(g.c[r]) else Color("b8f0a8"), 52)
+		txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		txt.offset = Vector2(-20, y)
+		raiz.add_child(txt)
+		linha += 1
+	return _placa_grande(raiz, ps)
+
+# a terra arada dos 6 canteiros da Fazenda pronta (shared/dados.js CIDADE.fazenda): a mesma da horta (construcao.gd _malha_terra e
+# _mat_terra: sulcos, cor e a borda que se desfaz no chão com ruído), seguindo o chão; um desenho só para a fazenda inteira. As
+# plantas e o fazendeiro são da cidade viva (cidade_viva.gd). O mato não nasce em cima (sem)
+func _terra_fazenda(raiz: Node3D, C, q: Dictionary, sem: Array) -> void:
+	var F: Dictionary = m.P.dados.get("cidade", {}).get("fazenda", {})
+	var t := Transform3D(Basis(Vector3.UP, float(q.get("ry", 0.0))), Vector3(float(q.x), 0.0, float(q.z)))
+	var P := PackedVector3Array()
+	var Co := PackedColorArray()
+	var U := PackedVector2Array()
+	var I := PackedInt32Array()
+	const R := 0.25 # quanto a terra solta passa da borda do canteiro
+	# André 2026-12-20 ("quero que realmente não tenha essa divisória, eu quero que seja um lote só"): um lote só de terra,
+	# do tamanho dos 6 canteiros juntos (as plantas continuam nos lugares de CIDADE.fazenda.canteiros); o degradê só na borda
+	var lote := [INF, INF, -INF, -INF]
+	for c6 in F.get("canteiros", []):
+		lote = [minf(lote[0], float(c6[0])), minf(lote[1], float(c6[1])), maxf(lote[2], float(c6[2])), maxf(lote[3], float(c6[3]))]
+	for cr in ([lote] if lote[0] < lote[2] else []):
+		var x0 := float(cr[0]) - R
+		var x1 := float(cr[2]) + R
+		var z0 := float(cr[1]) - R
+		var z1 := float(cr[3]) + R
+		var hx := (float(cr[2]) - float(cr[0])) / 2.0
+		var hz := (float(cr[3]) - float(cr[1])) / 2.0
+		var mx := (float(cr[0]) + float(cr[2])) / 2.0
+		var mz := (float(cr[1]) + float(cr[3])) / 2.0
+		var nx := int(round((x1 - x0) * 8.0))
+		var nz := int(round((z1 - z0) * 12.0))
+		var b0 := P.size()
+		var A := PackedFloat32Array()
+		for j in nz + 1:
+			for i in nx + 1:
+				var lx := x0 + (x1 - x0) * i / nx
+				var lz := z0 + (z1 - z0) * j / nz
+				var w: Vector3 = t * Vector3(lx, 0.0, lz)
+				var qq := Vector2(maxf(0.0, absf(lx - mx) - (hx - 0.16)), maxf(0.0, absf(lz - mz) - (hz - 0.16))).length()
+				if qq > 0.0:
+					qq += (C._ruido(w.x * 2.3, w.z * 2.3) - 0.5) * 0.26 + (C._ruido(w.x * 7.1 + 9.0, w.z * 7.1 + 3.0) - 0.5) * 0.1
+				var tt := clampf(qq / 0.3, 0.0, 1.0)
+				var f := 1.0 - tt * tt * (3.0 - 2.0 * tt)
+				var rg := -cos(lz * PI * 6.0) # sulcos ao comprido do canteiro
+				var n2: float = C._ruido(w.x * 3.1 + 17.0, w.z * 3.1 + 5.0)
+				P.append(Vector3(w.x, _chao(w.x, w.z) + 0.018 + (0.04 + rg * 0.034 + (n2 - 0.5) * 0.014) * f, w.z))
+				var br := 0.93 + (n2 - 0.5) * 0.24 + rg * 0.13 + (1.0 - f) * 0.07
+				var a := minf(1.0, f * 1.6)
+				Co.append(Color(br, br * 0.985, br * 0.965, a))
+				A.append(a)
+				U.append(Vector2(w.x, w.z) * 0.5)
+		for j in nz:
+			for i in nx:
+				var p0 := j * (nx + 1) + i
+				var p1 := p0 + nx + 1
+				if A[p0] + A[p0 + 1] + A[p1] + A[p1 + 1] < 0.01:
+					continue
+				I.append_array([b0 + p0, b0 + p0 + 1, b0 + p1, b0 + p0 + 1, b0 + p1 + 1, b0 + p1])
+		var c0: Vector3 = t * Vector3(x0, 0.0, z0)
+		var c1: Vector3 = t * Vector3(x1, 0.0, z1)
+		sem.append(Rect2(minf(c0.x, c1.x), minf(c0.z, c1.z), absf(c1.x - c0.x), absf(c1.z - c0.z)))
+	if I.is_empty():
+		return
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = P
+	arr[Mesh.ARRAY_COLOR] = Co
+	arr[Mesh.ARRAY_TEX_UV] = U
+	arr[Mesh.ARRAY_INDEX] = I
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arr)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "TerraFazenda"
+	mi.mesh = st.commit()
+	mi.material_override = C._mat_terra(true) # sempre molhada: a terra preta da horta regada (André 2026-12-20: "deixa sempre ele molhadinho")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 100.0 # como a terra da horta (construcao.gd TERRA_LONGE)
+	mi.visibility_range_end_margin = 8.0
+	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	raiz.add_child(mi)
 
 func _chao(x: float, z: float) -> float:
 	return maxf(0.0, m.terreno.relevo(x, z)) if m.terreno != null else 0.0
@@ -545,6 +1106,8 @@ func _pegada(B: Dictionary) -> Rect2:
 		r = r.expand(Vector2(float(l[1]), float(l[2]))).expand(Vector2(float(l[3]), float(l[4])))
 	for q in B.get("pecas", []):
 		r = r.expand(Vector2(float(q.x), float(q.z)))
+		if str(q.m).begins_with("cid_fazenda"): # a terra arada dos canteiros vai até 7,5 m do meio da Fazenda
+			r = r.merge(Rect2(float(q.x) - 7.5, float(q.z) - 7.5, 15.0, 15.0))
 	for nome in ["bau", "forja", "mesa", "frente"]:
 		var p = B.get(nome)
 		if p is Dictionary:
@@ -600,6 +1163,13 @@ func _nome(txt: String, p: Vector3, cor: Color, tam: int) -> Label3D:
 	l.no_depth_test = false
 	l.visibility_range_end = VE_NOME if tam < 60 else 160.0
 	return l
+
+func _placa_grande(raiz: Node3D, ps: float) -> Node3D:
+	for l in raiz.get_children():
+		if l is Label3D:
+			l.pixel_size = ps
+			l.visibility_range_end = 160.0
+	return raiz
 
 # ---------- escolher o lugar da base (André 2026-11-22: "a gente sai do menu e pode escolher exatamente onde a gente
 # quer posicionar") ----------
@@ -720,9 +1290,88 @@ func _process(dt: float) -> void:
 		if us_parte >= 1000:
 			L_parte.ev("base_cla", t0_parte)
 
+# "Pronta em 3h 12m" / "Pronta em 4m 05s" (fim em ms do relógio do servidor)
+static func tempo_falta(fim: float) -> String:
+	var s := maxi(0, int((fim - Time.get_unix_time_from_system() * 1000.0) / 1000.0))
+	return "%dh %02dm" % [s / 3600, (s % 3600) / 60] if s >= 3600 else "%dm %02ds" % [s / 60, s % 60]
+
+static func pronta_em(fim: float) -> String:
+	return Idioma.t("Pronta em %s") % tempo_falta(fim)
+
+# só o fogo da forja de alguma base mudou (pôr item na fornalha do clã): acende ou apaga e pronto, sem ler o chão, os
+# sólidos e os móveis de todas as bases de novo (André 2026-12-19: "as fornalhas estão travando tudo... dá até desconect")
+func _so_fogo_mudou(lista: Array, meu_novo: String, amigas_novas) -> bool:
+	if meu_novo != meu or amigas_novas != amigas or lista.size() != bases.size():
+		return false
+	var mudou: Array = []
+	for i in lista.size():
+		var a = bases[i]
+		var b = lista[i]
+		if not (a is Dictionary and b is Dictionary) or str(a.get("k", "")) != str(b.get("k", "")):
+			return false
+		if a == b:
+			continue
+		if not _so_o_fogo(a, b):
+			return false
+		mudou.append(b)
+	for b in mudou:
+		var e = _montadas.get(str(b.k))
+		if e == null or not is_instance_valid(e.raiz):
+			return false
+	for b in mudou:
+		var e: Dictionary = _montadas[str(b.k)]
+		_acender_forja(e.raiz, b)
+		e.B = b
+	bases = lista
+	return true
+
+# a base nova é a velha com outro fogo na forja (shared/simulacao.js fogoForjaBase)?
+static func _so_o_fogo(a: Dictionary, b: Dictionary) -> bool:
+	if not (a.get("forja") is Dictionary and b.get("forja") is Dictionary):
+		return false
+	var a2 := a.duplicate()
+	var b2 := b.duplicate()
+	a2.forja = (a.forja as Dictionary).duplicate()
+	b2.forja = (b.forja as Dictionary).duplicate()
+	a2.forja.erase("fogo")
+	b2.forja.erase("fogo")
+	return a2 == b2
+
+func _acender_forja(raiz: Node, B: Dictionary) -> void:
+	var fim := float(B.forja.get("fogo", 0.0))
+	for f in _fogos_forja:
+		if is_instance_valid(f) and raiz.is_ancestor_of(f):
+			f.set_meta("fim", fim)
+			f.visible = fim > Time.get_unix_time_from_system() * 1000.0
+
+var _contagens: Array = [] # os textos de contagem das placas de obra
+var _fogos_forja: Array = [] # o fogo da fornalha das forjas (apaga sozinho quando a carga acaba)
+var _conta_t := 0.0
+func _contar(dt: float) -> void:
+	_conta_t -= dt
+	if _conta_t > 0.0 or (_contagens.is_empty() and _fogos_forja.is_empty()):
+		return
+	_conta_t = 1.0
+	var agora := Time.get_unix_time_from_system() * 1000.0
+	var acesos: Array = []
+	for f in _fogos_forja:
+		if is_instance_valid(f):
+			var v := float(f.get_meta("fim", 0.0)) > agora
+			if f.visible != v:
+				f.visible = v
+			acesos.append(f)
+	_fogos_forja = acesos
+	var vivos: Array = []
+	for l in _contagens:
+		if is_instance_valid(l) and l.is_inside_tree():
+			var t := pronta_em(float(l.get_meta("fim")))
+			if l.text != t:
+				l.text = t
+			vivos.append(l)
+	_contagens = vivos
+
 func _process_parte(dt: float) -> void:
-	_portas_saloes(dt)
-	_telhado_saloes(dt)
+	_contar(dt)
 	if not posicionando:
 		return
 	if not meu.is_empty() or m.heroi == null:
@@ -829,7 +1478,7 @@ func _chao_das_bases() -> Dictionary:
 	for B in bases:
 		var c = B.get("chao")
 		if c is Dictionary and c.get("y") != null:
-			novos[str(B.k)] = {"k": str(B.k), "x": float(B.x), "z": float(B.z), "y": float(c.y), "wmax": float(c.get("wmax", 0.0)), "e": c.get("estrada", [])}
+			novos[str(B.k)] = {"k": str(B.k), "x": float(B.x), "z": float(B.z), "y": float(c.y), "wmax": float(c.get("wmax", 0.0)), "m": float(c.get("m", TP.meio)), "e": c.get("estrada", [])}
 	var sujas: Array = [] # o chão de antes e o de agora de cada base que mudou
 	for k in _chao_lista:
 		if not novos.has(k) or novos[k] != _chao_lista[k]:
@@ -862,7 +1511,7 @@ func _chao_das_bases() -> Dictionary:
 	var dk := PackedInt32Array()
 	var caixas: Array = []
 	for b in sujas:
-		var R: float = TP.meio + float(b.wmax)
+		var R: float = float(b.m) + float(b.wmax)
 		var q := Rect2(float(b.x) - R, float(b.z) - R, 2.0 * R, 2.0 * R)
 		_marcar(g, marca, dk, q)
 		caixas.append(q.grow(3.0 * passo))
@@ -885,10 +1534,10 @@ func _chao_das_bases() -> Dictionary:
 	var ed := {}
 	for k in ks:
 		var b: Dictionary = novos[k]
-		var R: float = TP.meio + float(b.wmax)
+		var R: float = float(b.m) + float(b.wmax)
 		if _toca(caixas, Rect2(float(b.x) - R, float(b.z) - R, 2.0 * R, 2.0 * R)):
-			_aplainar(g, h, ed, float(b.x), float(b.z), float(b.y), float(b.wmax), marca)
-	var centros: Array = ks.map(func(k): return Vector2(float(novos[k].x), float(novos[k].z)))
+			_aplainar(g, h, ed, float(b.x), float(b.z), float(b.y), float(b.wmax), marca, float(b.m))
+	var centros: Array = ks.map(func(k): return Vector3(float(novos[k].x), float(novos[k].z), float(novos[k].m))) # z: o meio-lado do platô
 	for k in ks:
 		var pts: Array = _ruas[k]
 		if pts.size() >= 2 and _toca(caixas, _caixa_estrada(pts, TP.borda)):
@@ -963,7 +1612,7 @@ func _areas_do_chao(sujas: Array) -> Array:
 	var areas: Array = []
 	var pg := float(D_base().pegada) + 2.0
 	for b in sujas:
-		var H := maxf(TP.meio + float(b.wmax), pg)
+		var H := maxf(float(b.get("m", TP.meio)) + float(b.wmax), pg)
 		areas.append(Rect2(float(b.x) - H, float(b.z) - H, 2.0 * H, 2.0 * H).grow(6.0))
 		var pts: Array = _pontos_estrada(b.e)
 		for s in range(0, pts.size() - 1, 16):
@@ -1013,9 +1662,10 @@ func _altura_orig(x: float, z: float) -> float:
 		hm = (a * (1.0 - ax) + b * ax) * (1.0 - az) + (c * (1.0 - ax) + d * ax) * az
 	return maxf(0.0, hm) + T._so_montanha(x, z)
 
-func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float, marca := PackedByteArray()) -> void:
+# meio: o meio-lado do platô (shared/terrapleno.js meioDoPlato: cobre a terra da cidade)
+func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float, marca := PackedByteArray(), meio: float = TP.meio) -> void:
 	var todas := marca.is_empty()
-	var R: float = TP.meio + wmax
+	var R: float = meio + wmax
 	var passo: float = g.passo
 	var nx: int = g.nx
 	var i0 := maxi(0, ceili((x - R - float(g.x0)) / passo))
@@ -1034,7 +1684,7 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 			var pz: float = float(g.z0) + j * passo
 			var dx := absf(px - x)
 			var dz := absf(pz - z)
-			var d := Vector2(maxf(dx - TP.meio, 0.0), maxf(dz - TP.meio, 0.0)).length()
+			var d := Vector2(maxf(dx - meio, 0.0), maxf(dz - meio, 0.0)).length()
 			var n := ruido_chao(px, pz)
 			if d <= 0.0:
 				ed[k] = y # plano de verdade dentro (a grama furava a terra arada); a ondinha fica na rampa
@@ -1085,7 +1735,7 @@ func _cortar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, pts: Array, c
 		var pz: float = float(g.z0) + (int(k) / nx) * passo
 		var dentro := false
 		for c in centros:
-			if absf(px - c.x) <= TP.meio and absf(pz - c.y) <= TP.meio:
+			if absf(px - c.x) <= c.z and absf(pz - c.y) <= c.z:
 				dentro = true
 				break
 		if dentro:
@@ -1169,6 +1819,51 @@ func na_estrada(x: float, z: float, sorte := 0.5) -> bool:
 		return false
 	return _na_estrada.has(Vector2i(floori(x / 2.0), floori(z / 2.0))) and sorte < 0.92
 
+# André 2026-12-19 ("ou a gente remove essa rua... e deixa só as minhas"): dentro da cidade quem faz a rua é o dono (aba
+# Ruas); a estrada de quando o clã nasceu só aparece do limite da cidade para fora. O chão dela (terrapleno) fica igual ao
+# do servidor: só o desenho e o mato mudam.
+var _raio_estrada := {} # chave -> raio da cidade com que a estrada foi desenhada
+func _raio_de(k: String) -> float:
+	for B in bases:
+		if str(B.k) == k:
+			var ci = B.get("cid")
+			if ci is Dictionary and ci.has("raio"):
+				return float(ci.raio)
+			return 0.0
+	return 0.0
+
+func _trecho_fora_da_cidade(k: String, pts: Array) -> Array:
+	var R := _raio_de(k)
+	if R <= 0.0 or pts.size() < 2:
+		return pts
+	var c := Vector2.ZERO
+	for B in bases:
+		if str(B.k) == k:
+			c = Vector2(float(B.x), float(B.z))
+			break
+	var fora: Array = []
+	for i in pts.size():
+		var p: Vector3 = pts[i]
+		var d := Vector2(p.x, p.z).distance_to(c)
+		if d < R:
+			continue
+		if fora.is_empty() and i > 0: # começa bem no limite da cidade
+			var a: Vector3 = pts[i - 1]
+			var da := Vector2(a.x, a.z).distance_to(c)
+			if d > da:
+				fora.append(a.lerp(p, clampf((R - da) / (d - da), 0.0, 1.0)))
+		fora.append(p)
+	return fora
+
+# a cidade cresceu de Era (o raio mudou): a estrada recua até o limite novo
+func _estradas_do_raio() -> void:
+	var refazer := {}
+	for k in _ruas:
+		if absf(float(_raio_estrada.get(k, -1.0)) - _raio_de(k)) > 0.01:
+			refazer[k] = true
+	if not refazer.is_empty():
+		_desenhar_estradas(refazer)
+
 # refazer: chave -> true (a estrada que mudou, que saiu ou que passa onde a altura do chão mudou); as outras ficam
 func _desenhar_estradas(refazer: Dictionary) -> void:
 	for k in _estradas.keys():
@@ -1181,10 +1876,13 @@ func _desenhar_estradas(refazer: Dictionary) -> void:
 		_mat_estrada = ShaderMaterial.new()
 		_mat_estrada.shader = load("res://estrada_base.gdshader")
 		_mat_estrada.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
-		_mat_estrada.render_priority = 1
+		# André 2026-12-19: a estrada desenhava por cima do nome do personagem (era transparente com prioridade 1);
+		# agora vai antes de tudo que é transparente
+		_mat_estrada.render_priority = -3
 	var T = m.terreno
 	for kr in refazer:
-		var pts: Array = _ruas.get(kr, [])
+		var pts: Array = _trecho_fora_da_cidade(kr, _ruas.get(kr, []))
+		_raio_estrada[kr] = _raio_de(kr)
 		if pts.size() < 2:
 			continue
 		var vs := PackedVector3Array()
@@ -1234,7 +1932,7 @@ func _desenhar_estradas(refazer: Dictionary) -> void:
 	# o mato não nasce na estrada (os pontos de todas, com a casa de 2 m em volta)
 	_na_estrada.clear()
 	for k in _ruas:
-		var pts: Array = _ruas[k]
+		var pts: Array = _trecho_fora_da_cidade(k, _ruas[k])
 		if pts.size() < 2:
 			continue
 		for p: Vector3 in pts:

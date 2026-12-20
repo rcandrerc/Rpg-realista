@@ -2,7 +2,7 @@
 // da outra raça, perto de outra base), o lote 1 do líder, os lotes dos recrutas, a taxa do cofre, a trava, o Baú do
 // Clã do salão, a forja (Nv 4) e as bases dos clãs bot.
 // Uso: node ferramentas/testes/base-cla.mjs
-import { Simulacao, MAPA_CLAREIRA, CLA, TOTENS, contar } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CLA, CIDADE, TOTENS, contar, MATA_TIRADA } from '../../shared/index.js';
 import { motivoPeca, motivoHorta } from '../../shared/simulacao.js';
 const foraDoRet = (i, k, d) => i + 1 < d.x0 || i > d.x1 || k + 1 < d.z0 || k > d.z1;
 import { motivoBase, acharLugarBase, montarBase, territorioDe } from '../../shared/base.js';
@@ -39,17 +39,16 @@ s.cla('A', { acao: 'base' });
 const B = s.baseDe(a);
 ok(B && B.x === pc.x && B.nv === 3, 'base fundada onde o líder está, no nível do clã');
 const L1 = s.loteDe(a);
-ok(L1?.def.baseK === B.k && L1.def.x1 - L1.def.x0 === CLA.base.lote, 'o lote 1 (10 x 10) é do líder');
-ok(new Set(Object.values(B.donos).map((o) => o.id)).size === 2 && Object.keys(B.donos).every((i) => +i >= 2 && +i <= 3), 'os 2 recrutas sorteados nos lotes 2 e 3');
+ok(L1?.def.baseK === B.k && L1.def.x1 === L1.def.x0 && s.areaBase(L1)?.cidade === 1, 'o lote 1 do líder não tem área: ele constrói na terra da cidade inteira');
+ok(!Object.keys(B.donos).length, 'recruta não ganha lote (a base virou cidade, André 2026-12-18)');
 const e1 = ev(), eb = e1.find((e) => e.t === 'bases' && e.para === 'A');
-ok(eb?.meu === B.k && eb.lista.some((o) => o.k === B.k && o.pecas.length && o.sol.length && o.lotes.length === 3), 'o app recebe a base desenhada (peças, sólidos, 3 lotes)');
-ok(eb.lista.find((o) => o.k === B.k).lotes.find((l) => l[0] === 1)[5] === 'Ana', 'o lote 1 mostra o nome do líder');
-ok(s.terreno.solidos.some((o) => o.casa && Math.hypot(o.x - B.x, o.z - B.z) < 20), 'o salão é sólido no servidor');
-// construir no lote da base: o chão é o relevo (não 0)
+ok(eb?.meu === B.k && eb.lista.some((o) => o.k === B.k && o.pecas.length && o.sol.length && !o.lotes.length), 'o app recebe a cidade desenhada (peças, sólidos, nenhum lote)');
+ok(s.terreno.solidos.some((o) => o.casa && Math.hypot(o.x - B.x, o.z - B.z) < 20), 'a Casa do Governador é sólida no servidor');
+// construir na terra da cidade (atrás da Casa do Governador)
 p.mochila.fill(null); p.mochila[0] = { k: 'obra_bau', n: 1 };
-a.x = (L1.def.x0 + L1.def.x1) / 2; a.z = (L1.def.z0 + L1.def.z1) / 2;
-s.construir('A', { k: 'bau', x: L1.def.x0 + 2, z: L1.def.z0 + 2, r: 0 });
-ok(L1.pecas.some((o) => o.k === 'bau'), 'constrói no lote da base');
+a.x = B.x + 3; a.z = B.z - 14;
+s.construir('A', { k: 'bau', x: B.x, z: B.z - 14, r: 0 });
+ok(L1.pecas.some((o) => o.k === 'bau'), 'constrói na terra da cidade');
 // segunda base: não
 s.cla('A', { acao: 'base' });
 ok(/já fica/.test(avisos()), 'uma base por clã');
@@ -60,23 +59,25 @@ s.comprarLote('B', { x0: -28, z0: 55, x1: -20, z1: 63 });
 ok(!s.loteDe(b2) && /base do seu clã/.test(avisos()), 'terreno novo só na base do clã');
 s.soBaseCla = false;
 
-// novo recruta pega o próximo lote; dispensado, o lote fica livre
+// clã sobe: a cidade acompanha; recruta novo continua sem lote
 c.nv = 4; s.baseDoClaMudou(a);
 a.x = r.x + 1; a.z = r.z;
 s.cla('A', { acao: 'recrutar', tier: 'recruta' });
-const novo = c.m[2];
-ok(B.nv === 4 && B.donos[4]?.id === novo.id, 'recruta novo pega o lote 4 (o próximo que abriu)');
-s.cla('A', { acao: 'dispensar', id: novo.id });
-ok(!B.donos[4], 'dispensado: o lote dele fica livre');
+ok(B.nv === 4 && !Object.keys(B.donos).length, 'Nv 4: recruta novo sem lote');
 
-// taxa: sai do cofre; sem ouro, trava o lote e o Baú do Clã
+// a taxa semanal acabou (plano da cidade, André 17/12): nada sai do cofre e nada trava
+c.cofre = 10000; B.taxa = Date.now() - 2.5 * CLA.semana;
+s.cobrarCla(a);
+ok(c.cofre === 10000 && !s.baseTravada(B) && s.claInfo(a).base.taxa === 0, 'sem taxa: o cofre fica como está e nada trava');
+// a regra antiga segue no código (CIDADE.semTaxa = false): sai do cofre; sem ouro, trava o lote e o Baú do Clã
+CIDADE.semTaxa = false;
 c.cofre = 10000; B.taxa = Date.now() - 2.5 * CLA.semana;
 s.cobrarCla(a);
 ok(s.semanasBase(B) === 0 && c.cofre === 10000 - 2 * CLA.base.niveis[4].taxa, 'a taxa de 2 semanas saiu do cofre');
 c.cofre = 0; B.taxa = Date.now() - 2.5 * CLA.semana; s.cobrarCla(a); ev();
 p.mochila[1] = { k: 'obra_bau', n: 1 };
-a.x = (L1.def.x0 + L1.def.x1) / 2; a.z = (L1.def.z0 + L1.def.z1) / 2;
-s.construir('A', { k: 'bau', x: L1.def.x0 + 6, z: L1.def.z0 + 6, r: 0 });
+a.x = B.x + 7; a.z = B.z - 14;
+s.construir('A', { k: 'bau', x: B.x + 4, z: B.z - 14, r: 0 });
 ok(L1.pecas.filter((o) => o.k === 'bau').length === 1 && /Taxa do clã atrasada/.test(avisos()), 'taxa atrasada 2 semanas: não constrói');
 const D = s.basesDesenho[B.k];
 a.x = D.bau.x; a.z = D.bau.z + 1;
@@ -91,16 +92,16 @@ ok(ev().some((e) => e.t === 'bau' && e.cla === 1 && e.cofre > 0), 'perto do baú
 { const c1 = a.prog.cla.cofre; s.bau('A', { acao: 'sacar', ouro: 5, cla: true }); ok(a.prog.cla.cofre === c1 - 5, 'perto do baú saca'); s.bau('A', { acao: 'depositar', ouro: 5, cla: true }); }
 s.bau('A', { acao: 'abrir', cla: true });
 ok(s.semanasBase(B) === 0 && ev().some((e) => e.t === 'bau' && e.cla === 1), 'depositou: pagou a taxa e o Baú do Clã do salão abre');
+CIDADE.semTaxa = true;
 ok(s.claInfo(a).base?.nv === 4 && s.claInfo(a).baseNiveis.length === 5, 'o painel mostra a base e a tabela dos níveis');
 
 // forja (Nv 4): serve de bigorna para o clã
 a.x = D.forja.x; a.z = D.forja.z;
 ok(s.forjaBasePerto(a)?.k === 'bigorna', 'a forja da base serve de bigorna');
 
-// Nv 6: castelo, 4 torres, portão; o desenho cabe no centro
-const D6 = montarBase({ x: B.x, z: B.z, nv: 6 });
-ok(D6.pecas.some((o) => o.m === 'salao_castelo') && D6.pecas.filter((o) => o.m === 'aurora_torre').length === 3 && D6.pecas.some((o) => o.m === 'aurora_portao') && D6.lotes.length === 6, 'Nv 6: castelo, 3 torres, forja, portão e 6 lotes');
-ok(D6.pecas.every((o) => Math.abs(o.x - B.x) <= 18 && Math.abs(o.z - B.z) <= 18), 'tudo do centro cabe no quadrado de 34 m');
+// Nv 6: a cidade é a Casa do Governador e a forja, sem castelo, torre, portão nem lote
+const D6 = montarBase({ k: 'jteste', x: B.x, z: B.z, nv: 6 });
+ok(D6.pecas.some((o) => /^cid_governador/.test(o.m)) && D6.pecas.some((o) => o.m === 'forja') && !D6.pecas.some((o) => /salao_|aurora_torre|aurora_portao|cerca|muro/.test(o.m)), 'Nv 6: Casa do Governador e forja, sem nada da base antiga');
 
 // salvar e carregar
 const salvo = JSON.parse(JSON.stringify(s.basesCla));
@@ -115,7 +116,7 @@ s.passoClasNpc(); s.passoBasesNpc();
 const bg = s.basesCla.ngeada, bc = s.basesCla.nchama;
 ok(bg && territorioDe(bg.x, bg.z) === 'geada' && bc && territorioDe(bc.x, bc.z) === 'chama', 'clãs bot fundam a base no território da raça');
 ok(Object.values(s.basesCla).every((o) => Object.values(s.basesCla).every((q) => q === o || Math.hypot(o.x - q.x, o.z - q.z) >= CLA.base.distMin)), 'todas as bases a pelo menos a distância mínima umas das outras');
-ok(Object.values(bg.donos).length >= Math.min(bg.nv - 1, 3), 'os membros do clã bot ganham os lotes');
+ok(!Object.values(bg.donos).length, 'os membros do clã bot não ganham lote (cidade)');
 
 // casa antiga devolvida (André 2026-11-22: "Tudo pode remover as casas")
 {
@@ -138,22 +139,10 @@ ok(Object.values(bg.donos).length >= Math.min(bg.nv - 1, 3), 'os membros do clã
   ok(contar(s3.loteDe(c3)?.bau || [], 'lenha') === 25 && !s3.devolucoes[c3.conta], 'fundou a base: o baú antigo está no lote 1');
 }
 
-// os prédios do centro não se cruzam (tamanho de cada modelo, com beiral) em nenhum nível
+// as árvores da mata de dentro da base saem da coleta e da batida (2026-12-19: a mata saiu do jogo; a regra segue
+// testada com ela de volta só neste bloco)
 {
-  const larg = { pedra_6x6: [8.3, 8.1], sobrado_6x6: [8.3, 8.1], aurora_pousada: [10, 14.2], aurora_paco: [10, 15.8], aurora_torre: [5.7, 5.5], forja: [7.8, 7.9] };
-  let bate = '';
-  for (let nv = 1; nv <= 6; nv++) {
-    const P = montarBase({ x: 0, z: 0, nv }).pecas.filter((o) => larg[o.m] || o.m.startsWith('salao_')); for (const o of P) if (o.w) larg[o.m] = [o.w + 0.6, o.d + 0.6];
-    for (let i = 0; i < P.length; i++) for (let k = i + 1; k < P.length; k++) {
-      const [a, b] = [P[i], P[k]], [wa, da] = larg[a.m], [wb, db] = larg[b.m];
-      if (Math.abs(a.x - b.x) < (wa + wb) / 2 && Math.abs(a.z - b.z) < (da + db) / 2) bate += ` Nv${nv}:${a.m}x${b.m}`;
-    }
-  }
-  ok(!bate, 'os prédios do centro não se cruzam' + bate);
-}
-
-// as árvores da mata de dentro da base saem da coleta e da batida
-{
+  const mataJogo = MAPA_CLAREIRA.mata; MAPA_CLAREIRA.mata = MATA_TIRADA.mata;
   const s4 = new Simulacao(MAPA_CLAREIRA);
   let alvo = null;
   for (const t of MAPA_CLAREIRA.mata) { if (Math.abs(t.x) < 300 && !motivoBase(Math.round(t.x - 26), Math.round(t.z), 'chama', [])) { alvo = { x: Math.round(t.x - 26), z: Math.round(t.z) }; break; } }
@@ -163,10 +152,11 @@ ok(Object.values(bg.donos).length >= Math.min(bg.nv - 1, 3), 'os membros do clã
   ok(arv.length > 0 && arv.every(([id]) => !s4.coletaveis.has(id)), 'as árvores de dentro saem da coleta');
   ok(arv.every(([, x, z]) => !s4.pertoNaMata(x, z).some((a) => a.x === x && a.z === z)), 'e da batida');
   ok(s4.dadosBase(s4.basesCla.jteste).arvores.length === arv.length, 'o app recebe quais árvores saíram');
+  MAPA_CLAREIRA.mata = mataJogo;
 }
 
-// as casas dos bots também saem (André 2026-11-22: "Não vai existir mais casa de bot nenhum"): o progresso fica e a casa
-// nasce no lote dele na base do clã bot
+// as casas dos bots também saem (André 2026-11-22: "Não vai existir mais casa de bot nenhum"): o progresso fica; na
+// cidade do clã bot ninguém tem lote (André 2026-12-18)
 {
   const s5 = new Simulacao(MAPA_CLAREIRA);
   const dario = s5.amigosIa.find((a) => a.AMIGA.id === 'dario'), ce = s5.amigosIa.find((a) => a.AMIGA.id === 'cecilia');
@@ -175,8 +165,7 @@ ok(Object.values(bg.donos).length >= Math.min(bg.nv - 1, 3), 'os membros do clã
   ok(n === 1 && !s5.lotes.has('tdario') && s5.npcSalvos.get('dario')?.prog.nivel === 33, 'a casa do Dario na vila sai e o progresso dele fica');
   s5.passoClasNpc(); s5.passoBasesNpc();
   const Ld = dario.loteDaAmiga(), Lc = ce.loteDaAmiga(), bc5 = s5.basesCla.nchama;
-  ok(Ld?.def.baseK === bc5?.k && Ld.def.id.endsWith('_1'), 'o Dario (líder) ganha o lote 1 da base da Guarda da Chama');
-  ok(!Lc || Lc.def.baseK === bc5.k, 'a Cecília só tem casa no lote dela da base');
+  ok(bc5 && !Ld && !Lc, 'a Guarda da Chama tem cidade, e nem o Dario (líder) nem a Cecília têm lote nela');
   ok([...s5.lotes.values()].every((L) => !L.dono || L.def.baseK), 'nenhuma casa fora das bases');
 }
 
@@ -214,14 +203,14 @@ ok(Object.values(bg.donos).length >= Math.min(bg.nv - 1, 3), 'os membros do clã
   s8.cla('F', { acao: 'fundar', nome: 'Muda' });
   const p = acharLugarBase(-6, 1, 'chama', []);
   s8.cla('F', { acao: 'base', x: p.x, z: p.z });
-  const L = s8.loteDe(f); f.x = (L.def.x0 + L.def.x1) / 2; f.z = (L.def.z0 + L.def.z1) / 2;
+  const L = s8.loteDe(f); f.x = p.x + 3; f.z = p.z - 14;
   f.prog.mochila.fill(null); f.prog.mochila[0] = { k: 'obra_bau', n: 1 };
-  s8.construir('F', { k: 'bau', x: L.def.x0 + 2, z: L.def.z0 + 2, r: 0 });
+  s8.construir('F', { k: 'bau', x: p.x, z: p.z - 14, r: 0 });
   const peca = L.pecas.find((o) => o.k === 'bau'), x0 = peca?.x;
   const q = acharLugarBase(p.x + 160, p.z, 'chama', Object.values(s8.basesCla));
   s8.eventos = []; s8.cla('F', { acao: 'mudarBase', x: q.x, z: q.z });
   const B = s8.baseDe(f);
-  ok(B.x === q.x && B.z === q.z && peca && peca.x === x0 + (q.x - p.x), 'a 1ª mudança é grátis e o lote vai junto com as peças');
+  ok(B.x === q.x && B.z === q.z && peca && peca.x === x0 + (q.x - p.x), 'a 1ª mudança é grátis e as peças vão junto');
   s8.eventos = []; s8.cla('F', { acao: 'mudarBase', x: p.x, z: p.z });
   ok(/só pode mudar de novo/.test(av()) && B.x === q.x, 'a 2ª espera os dias');
   B.mudouEm -= 8 * 86400000; f.prog.cla.cofre = 500; s8.eventos = []; s8.cla('F', { acao: 'mudarBase', x: p.x, z: p.z });
@@ -279,7 +268,9 @@ ok(Object.values(bg.donos).length >= Math.min(bg.nv - 1, 3), 'os membros do clã
   h.x = p.x + 200; h.z = p.z + 200;
   s10.chegarNaVila(h);
   const D = s10.basesDesenho[s10.baseDe(h).k];
-  ok(Math.hypot(h.x - D.bau.x, h.z - D.bau.z - 2.5) < 3, 'a casinha leva para a porta do salão da base');
+  // a cidade (André 2026-12-19: "o recall da cidade tem que ser dentro da casa do governador"): entra na Casa do Governador
+  const Bc = s10.baseDe(h), alvo = Bc.cidade ? (Bc.cidade.gov ? [Bc.x, Bc.z + 9] : [Bc.x + CIDADE.governador.chegada[0], Bc.z + CIDADE.governador.chegada[1]]) : [D.bau.x, D.bau.z + 2.5];
+  ok(Math.hypot(h.x - alvo[0], h.z - alvo[1]) < 3, 'a casinha leva para a base (na cidade, para dentro da Casa do Governador)');
   s10.basesCla = {}; s10.refazerBases();
 }
 
@@ -293,7 +284,7 @@ ok(Object.values(bg.donos).length >= Math.min(bg.nv - 1, 3), 'os membros do clã
 }
 
 // móveis e casa na área da base (André 2026-11-23: "queria poder pôr móveis na área destinada à base também, tipo
-// fornalhas e fogão a lenha extra; ou até fundação, casa etc."): o lote 1 do líder constrói dentro da paliçada
+// fornalhas e fogão a lenha extra; ou até fundação, casa etc."): o líder constrói na terra da cidade
 {
   const s2 = new Simulacao(MAPA_CLAREIRA); s2.eventos = [];
   const q = acharLugarBase(-6, 1, 'chama', []);
@@ -301,24 +292,19 @@ ok(Object.values(bg.donos).length >= Math.min(bg.nv - 1, 3), 'os membros do clã
   l.criando = false; l.ciente = true; l.prog.ouro = 90000; l.prog.nivel = 40; l.x = q.x; l.z = q.z;
   s2.cla('L', { acao: 'fundar', nome: 'Forno' }); l.prog.cla.nv = 3; s2.cla('L', { acao: 'base' });
   const B2 = s2.baseDe(l), L2 = s2.loteDe(l), A = s2.areaBase(L2);
-  ok(A && A.x1 - A.x0 > 15, 'o lote do líder ganha a área de dentro da paliçada');
+  ok(A && A.x1 - A.x0 > 15, 'o lote do líder ganha a terra da cidade');
   const pega = (k) => { l.prog.mochila[0] = { k: 'obra_' + k, n: 1 }; };
   const n0 = L2.pecas.length;
-  // um canto livre de dentro da paliçada (longe do salão e do corredor do portão)
+  // um canto livre da cidade (longe da Casa do Governador)
   let lugar = null;
   for (let x = A.x0 + 1; x < A.x1 - 1 && !lugar; x += 0.5) for (let z = A.z0 + 1; z < A.z1 - 1; z += 0.5) {
     if (x > B2.x - 4 && x < B2.x + 4) continue;
     const p = { k: 'fornalha', x, z, r: 0 }; if (!motivoPeca(L2, p, null, A)) { lugar = p; break; }
   }
-  ok(!!lugar, 'tem lugar livre dentro da paliçada');
+  ok(!!lugar, 'tem lugar livre na cidade');
   l.x = lugar.x + 3; l.z = lugar.z; pega('fornalha');
   s2.construir('L', lugar);
   ok(L2.pecas.length === n0 + 1, 'fornalha construída dentro da base');
-  pega('fogao'); s2.eventos = [];
-  // a faixa lateral do caminho do "Ir" (x+0,9 a x+2,5) segue reservada; o meio da frente da casa está livre (André 2026-11-24)
-  s2.construir('L', { k: 'fogao', x: s2.basesDesenho[B2.k].bau.x + 1.6, z: s2.basesDesenho[B2.k].bau.z + 2, r: 0 });
-  ok(L2.pecas.length === n0 + 1 && /salão|portão|Baú/.test(s2.eventos.filter((e) => e.t === 'aviso').map((e) => e.texto).join()), 'na faixa do caminho do Ir não pode');
-  ok(!motivoPeca(L2, { k: 'fogao', x: s2.basesDesenho[B2.k].bau.x - 0.5, z: s2.basesDesenho[B2.k].bau.z + 2, r: 0 }, null, A), 'na frente da casa, no meio, pode');
   const dl = s2.dadosLote(L2);
   ok(dl.area?.ret?.length === 4 && dl.area.sol.length > 0, 'o app recebe a área da base');
   // arar na área comum (André 2026-11-23: "por móveis, fundação e arar terreno na área comum do Clan")
@@ -331,26 +317,7 @@ ok(Object.values(bg.donos).length >= Math.min(bg.nv - 1, 3), 'os membros do clã
   l.prog.mochila[1] = { k: 'enxada', n: 1 }; l.prog.vigor = { v: 100, t: Date.now() }; l.x = cel[0] + 2; l.z = cel[1];
   s2.horta('L', { acao: 'arar', c: cel.join(',') });
   ok(!!L2.horta[cel.join(',')], 'arou na área comum da base');
-  ok(!!motivoHorta(L2, Math.round(B2.x), Math.round(B2.z), A), 'no salão não ara');
-  // mudar o Baú do Clã de lugar (André 2026-11-23: "Recolher ele, desmontar... e reposicionar ele a hora que quiser")
-  const D2 = s2.basesDesenho[B2.k], fr = D2.bau;
+  ok(!!motivoHorta(L2, Math.round(B2.x), Math.round(B2.z), A), 'na Casa do Governador não ara');
+  const D2 = s2.basesDesenho[B2.k];
   ok(!D2.sol.some((o) => o.m === 'fogueira') && !D2.pecas.some((o) => o.m === 'fogueira'), 'a fogueira do meio saiu');
-  L2.bauCla = Array(CLA.bauCla).fill(null); L2.bauCla[0] = { k: 'lenha', n: 7 };
-  l.prog.mochila = l.prog.mochila.map(() => null); l.x = fr.x; l.z = fr.z + 1; s2.eventos = [];
-  s2.bau('L', { acao: 'recolher', cla: true });
-  ok(!s2.basesDesenho[B2.k].bau && B2.bauSolto && contar(l.prog.mochila, 'obra_bau_cla') === 1, 'o baú da porta foi para a mochila');
-  ok(!s2.pertoBauBase(l), 'sem baú na porta');
-  let lb = null;
-  for (let x = A.x0 + 1; x < A.x1 - 1 && !lb; x += 0.5) for (let z = A.z0 + 1; z < A.z1 - 1; z += 0.5) {
-    if (x > B2.x - 4 && x < B2.x + 4) continue;
-    const p = { k: 'bau_cla', x, z, r: 0 }; if (!motivoPeca(L2, p, null, A)) { lb = p; break; }
-  }
-  l.x = lb.x + 1.5; l.z = lb.z;
-  s2.construir('L', lb);
-  ok(L2.pecas.some((o) => o.k === 'bau_cla') && s2.bauBase(B2).x === lb.x, 'baú posto em outro canto da base');
-  ok(s2.pertoBauBase(l) && contar(L2.bauCla, 'lenha') === 7, 'o que tinha dentro continua lá');
-  const casa = s2.destinoCasa(l);
-  ok(Math.hypot(casa.x - lb.x, casa.z - lb.z - 2.5) < 0.1, 'a casinha segue o baú');
-  s2.salvarBases = () => {}; const est = JSON.parse(JSON.stringify(s2.basesCla)); s2.carregarBases(est);
-  ok(s2.basesCla[B2.k].bauSolto && !s2.basesDesenho[B2.k].bau, 'continua recolhido depois de reiniciar');
 }

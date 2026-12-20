@@ -7,7 +7,7 @@ extends RefCounted
 
 const PARTES := [["FaceBrow", "sobrancelha"], ["HAIR", "cabelo"], ["EyeIris", "olhos"], ["SKIN", "pele"], ["Bottoms", "calca"], ["Tops", "roupa"], ["Accessory", "roupa"]]
 const ROSTO := ["olhosT", "narizT", "bocaT"]
-const CORES := ["cabelo", "olhos", "pele", "roupa", "calca", "borda", "capa", "capa_borda"]
+const CORES := ["cabelo", "ponta", "olhos", "pele", "roupa", "calca", "borda", "capa", "capa_borda"]
 
 # troca a cor guardando o claro e escuro da textura ("troca"); a pele multiplica cada canal ("razao"), como no site
 # As contas são feitas no mesmo espaço de cor em que a textura chega no shader (linear no celular; no renderizador de
@@ -18,6 +18,7 @@ uniform vec3 tinta_media = vec3(0.5);
 uniform float tinta_razao = 0.0;
 uniform float tinta_teto = 1.0;
 uniform vec3 tinta_piso = vec3(0.0);
+uniform float tinta_olho = 0.0;
 vec3 tingir_cor(vec3 s) {
 	vec3 r;
 	float lm = max(0.003, dot(tinta_media, vec3(0.3, 0.59, 0.11)));
@@ -28,6 +29,13 @@ vec3 tingir_cor(vec3 s) {
 		r = max(r, tinta_piso); // a pele mais escura nunca abaixo de #4a3024 (senão a sombra vira preto)
 		// só a pele: as linhas do desenho (boca, nariz, olhos), bem mais escuras que a pele, ficam como estão
 		r = mix(s, r, smoothstep(0.35, 0.7, l));
+	} else if (tinta_olho > 0.5) {
+		// íris (André 2026-12-16: pintado de azul, alguns olhos ficavam destruídos): a pupila e o anel escuros ficam
+		// escuros (sem o piso de 0,32) e os reflexos brancos pintados na íris do VRoid continuam brancos
+		r = min(vec3(1.0), tinta_cor * min(l, 1.6) * 0.9);
+		float la = dot(s, vec3(0.3, 0.59, 0.11));
+		float sat = max(s.r, max(s.g, s.b)) - min(s.r, min(s.g, s.b));
+		r = mix(r, s, smoothstep(0.62, 0.9, la) * (1.0 - smoothstep(0.12, 0.3, sat)));
 	} else {
 		r = tinta_cor * (0.32 + 0.62 * min(l, 1.3));
 		r *= min(1.0, tinta_teto / max(0.001, max(r.r, max(r.g, r.b)))); // limita o claro sem mudar o tom
@@ -36,6 +44,11 @@ vec3 tingir_cor(vec3 s) {
 }
 """
 
+
+# André 2026-12-15 (cabelo como no Crônicas de Yukmei): brilho dos fios, sombra colorida e pontas de outra cor.
+# false volta ao cabelo de antes (toon fosco, tingido de uma cor só).
+const CABELO_NOVO := true
+const PECAS := ["iris", "nariz", "boca", "forma"] # peças soltas do rosto (rosto_pecas.gd); listas em CRIADOR (shared/dados.js)
 
 static var _tingidos := {} # "id do material|cor" -> material tingido
 static var _medias := {} # "id da textura|claro" -> cor média (sRGB)
@@ -49,7 +62,7 @@ static func valida(a, criador: Dictionary) -> Dictionary:
 		var c = d.get(k)
 		r[k] = null
 		if c != null:
-			for ok in criador[k]:
+			for ok in criador.get(k, []):
 				if ok != null and int(ok) == int(c):
 					r[k] = int(ok)
 	var alt: Array = criador.altura
@@ -68,6 +81,36 @@ static func valida(a, criador: Dictionary) -> Dictionary:
 	for l in criador.get("rostos", {}).values():
 		if d.get("rosto") != null and str(d.rosto) in l:
 			r.rosto = str(d.rosto)
+	# formato do olho separado do rosto (rosto.gd aplicar_olho, André 2026-12-16); só os da lista do criador. Conta de
+	# antes, com um rosto do VRoid (vf*) escolhido como "Formato do olho": vira o rosto próprio com aqueles olhos
+	r.olho = null
+	var olhos_ok: Array = []
+	for l in criador.get("olho", {}).values():
+		olhos_ok.append_array(l)
+	if d.get("olho") != null and str(d.olho) in olhos_ok:
+		r.olho = str(d.olho)
+	elif r.rosto != null and str(r.rosto) in olhos_ok and str(r.rosto).begins_with("vf"):
+		r.olho = r.rosto
+		r.rosto = null
+	# íris, nariz e boca soltos (rosto_pecas.gd, André 2026-12-15): o número da peça na lista do criador; null = a do rosto
+	for k in PECAS:
+		r[k] = null
+		var pv = d.get(k)
+		if pv != null and str(pv).is_valid_int():
+			for ok in criador.get(k, []):
+				if ok != null and int(ok) == int(pv): # o JSON traz número como float (3.0): 3 in [3.0] é falso
+					r[k] = int(pv)
+	# roupa de Lore (lore.gd, André 2026-12-16): "a+b+c" das peças vestidas nos lugares de Lore (o servidor manda a de
+	# cada jogador; a do herói vem de prog.lore, main.vestir_heroi). lore.gd ignora id que não existe em lore/
+	r.lore = null
+	var lo := str(d.get("lore", "")) if d.get("lore") != null else ""
+	if lo != "" and lo.length() < 200 and not lo.split("+", false).is_empty():
+		var ok := true
+		for id in lo.split("+", false):
+			if not id.is_valid_identifier():
+				ok = false
+		if ok:
+			r.lore = lo
 	# traje da armadura v5 (André 2026-11-23): "patrulha" ou "roupao"; null = moça patrulheira, rapaz de roupão
 	var tj := str(d.get("traje", ""))
 	r.traje = tj if tj in ["roupao", "patrulha", "patrulheiro2", "roupao2"] else null
@@ -84,19 +127,21 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 	# traje (patrulheira ou roupão): a armadura lê do corpo; se trocou e ele já está vestido, veste de novo
 	var traje := str(a.get("traje")) if a.get("traje") != null else ""
 	var rv := int(a.get("raridade")) if a.get("raridade") != null else -1 # raridade do visual (Armadura.visual)
-	if str(no.get_meta("traje", "")) != traje or int(no.get_meta("raridade_visual", -1)) != rv:
+	# roupa de Lore (lore.gd, André 2026-12-16); meta "sem_lore" = o dono desmarcou "Mostrar Lore" (prog.semLore)
+	var lore := str(a.get("lore")) if a.get("lore") != null and not no.get_meta("sem_lore", false) else ""
+	if str(no.get_meta("traje", "")) != traje or int(no.get_meta("raridade_visual", -1)) != rv or str(no.get_meta("lore", "")) != lore:
 		no.set_meta("traje", traje)
 		no.set_meta("raridade_visual", rv)
+		no.set_meta("lore", lore)
 		if no.has_meta("equip_v5"):
 			load("res://armadura.gd").vestir(no, no.get_meta("equip_v5"))
-	# cor livre no pano da armadura v5 (André 2026-11-23): Roupa e Calça da Aparência; sem escolha = cor do set
-	var cr = _cor(int(a.roupa)) if a.get("roupa") != null else null
-	var cc = _cor(int(a.calca)) if a.get("calca") != null else cr
-	# (has_meta antes: get_meta com padrão null dá ERROR no log a cada chamada; centenas por partida no robô 2, 24/11)
-	# André 2026-11-25: borda do set, cor da capa (sem escolha = a do set, como antes) e borda da capa
-	var cb = _cor(int(a.borda)) if a.get("borda") != null else null
-	var ck = _cor(int(a.capa)) if a.get("capa") != null else cr
-	var ckb = _cor(int(a.capa_borda)) if a.get("capa_borda") != null else cb # André 26/11: borda da capa = a do set
+	# cor do set FIXA por raridade (André 2026-12-19: "ninguém vai poder mais alterar"): cor de roupa, calça, borda e capa
+	# que ficaram salvas na Aparência são ignoradas; a armadura (Arcana, lore.gd da_armadura) e a capa usam a do set
+	var cr = null
+	var cc = null
+	var cb = null
+	var ck = null
+	var ckb = null
 	var muda := false
 	for par in [["cor_roupa", cr], ["cor_calca", cc], ["cor_borda", cb], ["cor_capa", ck], ["cor_capa_borda", ckb]]:
 		if (no.get_meta(par[0]) if no.has_meta(par[0]) else null) != par[1]:
@@ -108,15 +153,24 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 	no.scale = Vector3.ONE * (float(alt) if alt != null else 1.0)
 	# antes das cores e do penteado: o rosto de outro modelo (rosto.gd) pega as cores e o cabelo se encaixa nele
 	preload("res://rosto.gd").aplicar(no, a.get("rosto"))
+	# formato do olho (os olhos de outro rosto no rosto da cabeça; André 2026-12-16)
+	preload("res://rosto.gd").aplicar_olho(no, a.get("olho"))
+	# formato do rosto (queixo, mandíbula, bochechas; rosto_formas.gd, André 2026-12-15), no rosto que estiver na cabeça
+	preload("res://rosto_formas.gd").aplicar(no, a.get("forma"))
+	# íris, nariz e boca soltos do VRoid (rosto_pecas.gd, André 2026-12-15), no rosto que estiver na cabeça
+	preload("res://rosto_pecas.gd").aplicar(no, a)
 	# antes das cores: o cabelo trocado também pega a cor de cabelo escolhida
 	if esperar:
 		preload("res://penteado.gd").aplicar(no, a.get("penteado"))
 	else:
 		preload("res://penteado.gd").aplicar_sem_esperar(no, a.get("penteado"))
+	if CABELO_NOVO:
+		preload("res://cabelo.gd").preparar(no) # o cabelo do próprio corpo ganha a cor das pontas
+		preload("res://cabelo.gd").balancar(no) # e as pontas balançam quando a cabeça mexe
 	for mi in no.find_children("*", "MeshInstance3D", true, false):
 		var malha: Mesh = mi.mesh
-		if malha == null:
-			continue
+		if malha == null or mi.has_meta("lore"):
+			continue # roupa de Lore (lore.gd) tem as cores pintadas dela: a peça "Tops" não vira a cor da camisa
 		for i in malha.get_surface_count():
 			var base = malha.surface_get_material(i)
 			var parte := _parte(base, malha, i)
@@ -136,16 +190,30 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 			if dono != "" and a.get(dono) != null:
 				mi.set_surface_override_material(i, _contorno(base, int(a[dono])))
 				continue
-			if cor == null:
+			if parte == "cabelo" and CABELO_NOVO:
+				# cabelo com brilho e pontas (cabelo.gd), com ou sem cor escolhida
+				mi.set_surface_override_material(i, _cabelo(base, cor, a.get("ponta")))
+			elif cor == null:
 				if mi.get_surface_override_material(i) != null:
 					mi.set_surface_override_material(i, null)
 			else:
 				mi.set_surface_override_material(i, _tingido(base, int(cor), parte))
+			_ordem_olho(base, mi.get_surface_override_material(i))
 		for k in ROSTO:
 			var idx: int = mi.find_blend_shape_by_name(k)
 			if idx >= 0:
 				var v = a.get(k)
 				mi.set_blend_shape_value(idx, (float(v) if v != null else 1.0) - 1.0)
+	# touca do rapaz (penteado.gd touca: a careca entre as mechas) na cor do cabelo à mostra
+	if no.find_child("ToucaCabelo", true, false) != null:
+		var cor_t = _cor(int(a.cabelo)) if a.get("cabelo") != null else null
+		if cor_t == null:
+			for mi in no.find_children("*", "MeshInstance3D", true, false):
+				if mi.visible and mi.mesh != null and mi.mesh.get_surface_count() > 0 and "HAIR" in mi.mesh.surface_get_name(0) \
+						and mi.mesh.surface_get_material(0) is StandardMaterial3D and mi.mesh.surface_get_material(0).albedo_texture != null:
+					cor_t = media(mi.mesh.surface_get_material(0).albedo_texture, false)
+					break
+		preload("res://penteado.gd").pintar_touca(no, cor_t)
 	# André 2026-11-07: sem peitoral a blusa vira pele pintada (Armadura._material_biquini); ela segue a pele escolhida
 	if a.get("pele") != null:
 		var c := _cor(int(a.pele))
@@ -162,13 +230,29 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 static func preparar_medias(no: Node) -> void:
 	for mi in no.find_children("*", "MeshInstance3D", true, false):
 		var malha: Mesh = mi.mesh
-		if malha == null:
-			continue
+		if malha == null or mi.has_meta("lore"):
+			continue # roupa de Lore (lore.gd) tem as cores pintadas dela: a peça "Tops" não vira a cor da camisa
 		for i in malha.get_surface_count():
 			var base = malha.surface_get_material(i)
 			var parte := _parte(base, malha, i)
 			if parte != "":
 				media(base.albedo_texture, parte == "pele")
+
+# Ordem de desenho das camadas do olho (André 2026-12-16: os olhos do VRoid "chapados, como desenho", e "hora dá um
+# brilho e some"): no VRoid cada camada tem a sua fila (branco 2450, íris 3000, traço 3000, brilho 3500, cílios 4500);
+# no Godot todas vinham com a mesma prioridade e as transparentes se ordenavam pela distância, que muda com o ângulo.
+# Então o traço escuro do olho ia para trás da íris (olho sem contorno, chapado) e o brilho trocava de lugar com a
+# íris quando a cabeça mexia (pisca). Com a fila do VRoid o traço e os cílios ficam sempre por cima.
+const ORDEM_OLHO := {"EyeIris": 1, "FaceEyeline": 2, "EyeHighlight": 3, "FaceEyelash": 4}
+static func _ordem_olho(base, atual) -> void:
+	if not (base is BaseMaterial3D):
+		return
+	for k in ORDEM_OLHO:
+		if k in base.resource_name:
+			for mt in [base, atual]:
+				if mt is BaseMaterial3D and mt.render_priority != ORDEM_OLHO[k]:
+					mt.render_priority = ORDEM_OLHO[k]
+			return
 
 static func _parte(base, malha: Mesh, i: int) -> String:
 	if not (base is StandardMaterial3D) or base.albedo_texture == null:
@@ -296,6 +380,7 @@ static func _tingido(base: StandardMaterial3D, cor: int, parte: String) -> Mater
 	sm.set_shader_parameter("tinta_media", _esp(media(base.albedo_texture, parte == "pele")))
 	sm.set_shader_parameter("tinta_piso", _esp(Color8(0x4a, 0x30, 0x24)))
 	sm.set_shader_parameter("tinta_razao", 1.0 if parte == "pele" else 0.0)
+	sm.set_shader_parameter("tinta_olho", 1.0 if parte == "olhos" else 0.0)
 	# cabelo claro não estoura em branco chapado (a luz do Godot clareia bastante): no máximo uns #b8b5ae no material, para o degrau de sombra aparecer
 	sm.set_shader_parameter("tinta_teto", _esp(Color.WHITE * (0.62 if parte == "cabelo" else 0.95)).x)
 	sm.render_priority = base.render_priority
@@ -303,6 +388,57 @@ static func _tingido(base: StandardMaterial3D, cor: int, parte: String) -> Mater
 	sm.set_meta("base", base)
 	_tingidos[chave] = sm
 	return sm
+
+# Entrada (2026-12-17): a cor média de cada textura de corpo custava, a cada entrada, ~1,8 s no PC (lê a imagem inteira
+# do arquivo e descomprime: 0,33 s no passo "aparencia", antes do jogo aparecer, e o resto atrás da capa no aquecer.gd,
+# um outro modelo por vez). O resultado só depende do arquivo da textura (e, na pele cheia da armadura, da cor de
+# fundo), então fica guardado no celular (MEDIAS_ARQ) junto com o número da versão do jogo: na próxima entrada da mesma
+# versão a cor sai do arquivo, a mesma conta, a mesma cor. Versão nova (o jogo atualizou, as texturas podem ter mudado)
+# = começa do zero e calcula como antes. Sem número de versão (editor, build à mão) não guarda nada.
+const MEDIAS_ARQ := "user://medias_cor.bin"
+static var medias_versao = null # null = a do jogo (versao.gd); o teste troca
+static var _medias_disco = null # {chave: Color} da versão atual, lido do arquivo na primeira vez
+static var _disco_pendente := false
+
+static func _versao_medias() -> String:
+	return str(medias_versao) if medias_versao != null else str(preload("res://versao.gd").NUMERO)
+
+# chave que vale entre entradas: o arquivo da textura; "" = não guarda (textura feita no jogo sem arquivo)
+static func _chave_disco(tex: Texture2D, claro: bool) -> String:
+	if tex == null or _versao_medias() == "" or tex.has_meta("imagem_cpu"):
+		return ""
+	if tex.has_meta("imagem_cpu_fundo"): # pele cheia (armadura.gd _pele_cheia): a textura de arquivo + a cor de fundo
+		var de: Array = tex.get_meta("imagem_cpu_fundo")
+		var k0 := _chave_disco(de[0], claro)
+		var c: Color = de[1]
+		return "" if k0 == "" else "fundo|%s|%s|%s|%s|%s" % [k0, var_to_str(c.r), var_to_str(c.g), var_to_str(c.b), var_to_str(c.a)]
+	var cam := tex.resource_path
+	if cam == "" or cam.contains("::"):
+		return ""
+	return "%s|%s" % [cam, claro]
+
+static func _disco() -> Dictionary:
+	if _medias_disco == null:
+		_medias_disco = {}
+		var f := FileAccess.open(MEDIAS_ARQ, FileAccess.READ)
+		if f != null:
+			var v = f.get_var()
+			if v is Dictionary and str(v.get("versao", "")) == _versao_medias() and v.get("cores") is Dictionary:
+				_medias_disco = v.cores
+	return _medias_disco
+
+# grava no fim do quadro (várias cores novas de um corpo = uma gravação só)
+static func _guardar_disco() -> void:
+	if _disco_pendente:
+		return
+	_disco_pendente = true
+	_gravar_disco.call_deferred()
+
+static func _gravar_disco() -> void:
+	_disco_pendente = false
+	var f := FileAccess.open(MEDIAS_ARQ, FileAccess.WRITE)
+	if f != null:
+		f.store_var({"versao": _versao_medias(), "cores": _disco()})
 
 # cor média da textura (sRGB), só onde não é transparente: base do "troca". Na pele (claro = true) vale a média só da
 # parte clara (a pele de verdade, sem os traços e as sombras desenhadas), senão o corpo, que tem mais traço que o rosto,
@@ -313,6 +449,12 @@ static func media(tex: Texture2D, claro := false) -> Color:
 	var id := "%s|%s" % [tex.resource_path if tex.resource_path != "" else str(tex.get_instance_id()), claro]
 	if _medias.has(id):
 		return _medias[id]
+	var dk := _chave_disco(tex, claro)
+	if dk != "":
+		var d := _disco()
+		if d.has(dk) and d[dk] is Color:
+			_medias[id] = d[dk]
+			return d[dk]
 	var r := Color(0.5, 0.5, 0.5)
 	# pelo arquivo, sem ler da placa (imagem_cpu.gd: no Mali-G72 a leitura da placa voltava com a cor errada e a pele
 	# tingida ficava rosa-choque). A imagem inteira: num mipmap pequeno a borda transparente mistura e a média muda.
@@ -343,4 +485,118 @@ static func media(tex: Texture2D, claro := false) -> Color:
 						soma = s2 / n
 				r = Color(maxf(soma.x, 0.03), maxf(soma.y, 0.03), maxf(soma.z, 0.03))
 	_medias[id] = r
+	if dk != "":
+		_disco()[dk] = r
+		_guardar_disco()
 	return r
+
+# Cabelo do VRoid como no Crônicas de Yukmei (André 2026-12-15): a textura original (com as pontas e degradês que o
+# modelo trouxer) ou tingida na cor escolhida, uma segunda cor nas pontas (COLOR.r de cabelo.gd), sombra em degrau
+# puxada para o roxo frio (como o "shade" do MToon) e o anel de luz dos fios (Kajiya-Kay: faixa que corre em volta da
+# cabeça, perpendicular aos fios, que descem). Sem varying (PowerVR): tudo sai de NORMAL, VIEW e LIGHT.
+static func _shader_cabelo(base: StandardMaterial3D) -> Shader:
+	var tr := base.transparency
+	var modos := ["blend_mix", "depth_draw_opaque", ["cull_back", "cull_front", "cull_disabled"][base.cull_mode]]
+	if tr == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS:
+		modos.append("depth_prepass_alpha")
+	var alfa := ""
+	if tr == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR or tr == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH:
+		alfa = "ALPHA = albedo.a * t.a;\n\tALPHA_SCISSOR_THRESHOLD = alpha_scissor_threshold;"
+	elif tr != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		alfa = "ALPHA = albedo.a * t.a;"
+	var codigo := """shader_type spatial;
+render_mode %s;
+uniform vec4 albedo : source_color = vec4(1.0);
+uniform sampler2D texture_albedo : source_color, filter_linear_mipmap, repeat_enable;
+uniform float alpha_scissor_threshold = 0.5;
+uniform vec3 uv1_scale = vec3(1.0);
+uniform vec3 uv1_offset = vec3(0.0);
+uniform float tinta_liga = 0.0;
+uniform vec3 ponta_cor = vec3(1.0);
+uniform float ponta_liga = 0.0;
+uniform float anel = 0.55;
+instance uniform vec3 balanco = vec3(0.0); // cabelo.gd Balanco: quanto as pontas ficam para trás (espaço da malha)
+instance uniform float agito = 0.0; // cabelo.gd Balanco: ondulação de cada mecha (m), maior correndo
+instance uniform vec4 pivo = vec4(0.0); // cabelo.gd Balanco: centro da cabeça (espaço da malha); w = 1 liga o giro
+%s
+void vertex() {
+	UV = UV * uv1_scale.xy + uv1_offset.xy;
+	// a raiz fica, a ponta balança; a fase vem da posição, então mechas vizinhas ondulam juntas e as outras não
+	vec3 onda = vec3(sin(TIME * 4.1 + VERTEX.x * 23.0 + VERTEX.y * 7.0), 0.0, sin(TIME * 3.3 + VERTEX.z * 19.0 + VERTEX.y * 9.0 + 1.7));
+	vec3 desl = (balanco + onda * agito) * (COLOR.r * COLOR.r);
+	if (pivo.w > 0.5) {
+		// a mecha gira em volta da cabeça em vez de esticar: a ponta anda num arco e o cabelo não fica comprido
+		vec3 d = VERTEX - pivo.xyz;
+		VERTEX = pivo.xyz + normalize(d + desl) * length(d);
+	} else {
+		VERTEX += desl;
+	}
+}
+void fragment() {
+	vec4 t = texture(texture_albedo, UV);
+	// sem cor escolhida, a textura um pouco mais escura: a luz toon clareia mais que a de antes (Vivi virava pêssego,
+	// cabelo branco estourava); a tingida já tem o teto (tinta_teto)
+	vec3 c = tinta_liga > 0.5 ? tingir_cor(t.rgb) : t.rgb * 0.7;
+	if (ponta_liga > 0.5) {
+		// a ponta guarda o claro e escuro da textura, como a cor principal
+		float lm = max(0.003, dot(tinta_media, vec3(0.3, 0.59, 0.11)));
+		float l = dot(t.rgb, vec3(0.3, 0.59, 0.11)) / lm;
+		vec3 p = ponta_cor * (0.32 + 0.62 * min(l, 1.3));
+		p *= min(1.0, tinta_teto / max(0.001, max(p.r, max(p.g, p.b))));
+		c = mix(c, p, smoothstep(0.42, 0.9, COLOR.r));
+	}
+	ALBEDO = albedo.rgb * c;
+	ROUGHNESS = 1.0;
+	METALLIC = 0.0;
+	SPECULAR = 0.0;
+	RIM = 0.12;
+	RIM_TINT = 0.8;
+	%s
+}
+void light() {
+	float nl = dot(NORMAL, LIGHT);
+	// degrau toon, e no lado claro a luz ainda cai devagar (cabelo claro não estoura num branco só)
+	float l = smoothstep(-0.08, 0.14, nl) * mix(1.0, ATTENUATION, 0.75) * mix(0.72, 1.0, smoothstep(0.1, 0.9, nl));
+	vec3 tom = mix(vec3(0.6, 0.56, 0.72), vec3(1.0), l);
+	DIFFUSE_LIGHT += LIGHT_COLOR * tom / PI;
+	// anel de luz: os fios descem (o eixo de cima do mundo visto da câmera, deitado na superfície)
+	vec3 cima = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	vec3 fio = normalize(cima - NORMAL * dot(NORMAL, cima) + vec3(1e-4));
+	vec3 meio = normalize(LIGHT + VIEW);
+	float th = dot(fio, meio);
+	float k = sqrt(max(0.0, 1.0 - th * th));
+	float faixa = smoothstep(0.965, 0.995, k) * l;
+	// o brilho é da cor do cabelo, mais claro (cabelo preto ganha um reflexo azulado fraco, não cinza)
+	SPECULAR_LIGHT += LIGHT_COLOR * faixa * anel * (ALBEDO * 0.9 + vec3(0.06, 0.07, 0.09));
+}
+""" % [", ".join(modos), TINTA, alfa]
+	if not _shaders.has(codigo):
+		var sh := Shader.new()
+		sh.code = codigo
+		_shaders[codigo] = sh
+	return _shaders[codigo]
+
+static func _cabelo(base: StandardMaterial3D, cor, ponta) -> Material:
+	var chave := "cab%d|%s|%s" % [base.get_instance_id(), cor, ponta]
+	if _tingidos.has(chave):
+		return _tingidos[chave]
+	var sm := ShaderMaterial.new()
+	sm.shader = _shader_cabelo(base)
+	# sem cor escolhida, a cor do material (o laranja da Ruiva, main.pintar) continua valendo
+	sm.set_shader_parameter("albedo", Color(1, 1, 1, base.albedo_color.a) if cor != null else base.albedo_color)
+	sm.set_shader_parameter("texture_albedo", base.albedo_texture)
+	sm.set_shader_parameter("alpha_scissor_threshold", base.alpha_scissor_threshold)
+	sm.set_shader_parameter("uv1_scale", base.uv1_scale)
+	sm.set_shader_parameter("uv1_offset", base.uv1_offset)
+	sm.set_shader_parameter("tinta_liga", 1.0 if cor != null else 0.0)
+	sm.set_shader_parameter("tinta_cor", _esp(_cor(int(cor)) if cor != null else Color.WHITE))
+	sm.set_shader_parameter("tinta_media", _esp(media(base.albedo_texture)))
+	sm.set_shader_parameter("tinta_teto", _esp(Color.WHITE * 0.62).x)
+	sm.set_shader_parameter("tinta_razao", 0.0)
+	sm.set_shader_parameter("ponta_liga", 1.0 if ponta != null else 0.0)
+	sm.set_shader_parameter("ponta_cor", _esp(_cor(int(ponta)) if ponta != null else Color.WHITE))
+	sm.render_priority = base.render_priority
+	sm.set_meta("parte", "cabelo")
+	sm.set_meta("base", base)
+	_tingidos[chave] = sm
+	return sm

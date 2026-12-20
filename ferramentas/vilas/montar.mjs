@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { NodeIO, Document, PropertyType } from '@gltf-transform/core';
 import { mergeDocuments, dedup, prune, join, unpartition, weld, transformMesh, simplify } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import { CASAS_VILA, ENFEITES_VILA, CIDADE_AURORA, RIO_CLARO, LOJAS } from './pecas.mjs';
+import { CASAS_VILA, ENFEITES_VILA, CIDADE_AURORA, RIO_CLARO, LOJAS, CIDADE_PREDIOS } from './pecas.mjs';
 
 const FONTES = process.env.FONTES || path.resolve('../New-Game-Anime-fontes');
 const AQUI = path.dirname(new URL(import.meta.url).pathname);
@@ -69,6 +69,15 @@ const MAT_AURORA = {}; // nome do material do kit -> material da cidade
   const placaLoja = path.join(tmpTex, 'placa_loja.png');
   execFileSync('python3', ['-c', `from PIL import Image, ImageDraw\nim=Image.new('RGB',(512,128),(58,36,20))\nd=ImageDraw.Draw(im)\nd.rectangle([6,6,505,121],outline=(201,162,58),width=8)\nfor x in range(30,490,40):\n  d.line([(x,16),(x,112)],fill=(66,42,24),width=3)\nd.ellipse([214,44,298,112],fill=(150,96,48),outline=(90,55,25),width=4)\nd.polygon([(236,48),(276,48),(290,22),(222,22)],fill=(150,96,48),outline=(90,55,25))\nd.rectangle([232,42,280,52],fill=(201,162,58))\nfor cx in (110,402):\n  for k in range(4):\n    y=96-k*14\n    d.ellipse([cx-30,y-10,cx+30,y+10],fill=(232,195,90),outline=(150,110,30),width=3)\nim.save(r'${placaLoja}')`]);
   MAT_AURORA['@placa_loja'] = comTex('Placa_Loja', tex('T_PlacaLoja', fs.readFileSync(placaLoja)));
+  // a tabuleta da Taverna da cidade (André 2026-12-19): madeira escura, moldura dourada e a caneca de cerveja com espuma, sem letra
+  const placaTaverna = path.join(tmpTex, 'placa_taverna.png');
+  execFileSync('python3', ['-c', `from PIL import Image, ImageDraw\nim=Image.new('RGB',(512,512),(58,36,20))\nd=ImageDraw.Draw(im)\nd.rectangle([8,8,503,503],outline=(201,162,58),width=14)\nfor x in range(40,480,44):\n  d.line([(x,22),(x,490)],fill=(66,42,24),width=3)\nd.rounded_rectangle([150,170,330,430],radius=18,fill=(176,112,52),outline=(90,55,25),width=8)\nfor x in (196,240,284):\n  d.line([(x,190),(x,410)],fill=(140,86,38),width=6)\nd.rectangle([142,180,338,200],fill=(150,150,160))\nd.rectangle([142,396,338,416],fill=(150,150,160))\nd.arc([290,220,410,370],-90,90,fill=(90,55,25),width=26)\nfor cx,cy,r in ((175,160,38),(225,140,46),(280,150,42),(320,172,30),(200,185,30),(260,182,34)):\n  d.ellipse([cx-r,cy-r,cx+r,cy+r],fill=(246,240,222))\nim.save(r'${placaTaverna}')`]);
+  MAT_AURORA['@placa_taverna'] = comTex('Placa_Taverna', tex('T_PlacaTaverna', fs.readFileSync(placaTaverna)));
+  // a tabuleta da Ferraria da cidade (André 2026-12-19): a mesma madeira e moldura, a bigorna e o martelo, sem letra
+  const placaFerraria = path.join(tmpTex, 'placa_ferraria.png');
+  execFileSync('python3', ['-c', `from PIL import Image, ImageDraw\nim=Image.new('RGB',(512,512),(58,36,20))\nd=ImageDraw.Draw(im)\nd.rectangle([8,8,503,503],outline=(201,162,58),width=14)\nfor x in range(40,480,44):\n  d.line([(x,22),(x,490)],fill=(66,42,24),width=3)\nd.polygon([(90,250),(150,215),(420,215),(420,275),(330,290),(300,330),(210,330),(185,290),(120,280)],fill=(120,124,132),outline=(40,40,46))\nd.rectangle([215,330,295,380],fill=(100,104,112))\nd.rectangle([170,380,340,410],fill=(100,104,112),outline=(40,40,46))\nd.line([(260,90),(390,200)],fill=(150,96,44),width=18)\nd.polygon([(220,60),(290,70),(282,130),(212,120)],fill=(150,150,160),outline=(40,40,46))\nfor cx,cy in ((150,190),(185,165),(120,170)):\n  d.ellipse([cx-9,cy-9,cx+9,cy+9],fill=(255,170,60))\nim.save(r'${placaFerraria}')`]);
+  MAT_AURORA['@placa_ferraria'] = comTex('Placa_Ferraria', tex('T_PlacaFerraria', fs.readFileSync(placaFerraria)));
+  MAT_AURORA['@brasa'] = cor('Brasa_Ferraria', lin([0.95, 0.42, 0.12, 1])); // o carvão aceso do forno da Ferraria
 }
 // caixa de 1 x 1 x 1 (chão em y = 0, meio em x e z) com a textura inteira em cada face (a escala da peça dá o tamanho)
 function caixa(add, mat, frente = mat) {
@@ -119,8 +128,10 @@ function gerar(nome) {
     const cor = '@' + nome.slice(8);
     caixa((m, ...v) => add(m, ...v.map(([p, t]) => [[p[0], p[1] * 0.03, p[2]], t])), cor);
     caixa((m, ...v) => add(m, ...v.map(([p, t]) => [[p[0] * 1.08, p[1] * 0.02 - 0.004, p[2] * 1.02], t])), '@ouro');
-  } else if (nome === '@placa_loja') { // placa quadrada pendurada: a pintura dos dois lados, borda de madeira
-    caixa((m, ...v) => add(m, ...v.map(([p, t]) => [[p[0], p[1] - 0.5, p[2]], t])), '@placa_loja');
+  } else if (nome === '@bloco' || nome === '@brasa') { // bloco de pedra do kit / brasa (caixa 1 x 1 x 1; a escala dá o tamanho)
+    caixa(add, nome === '@bloco' ? '@pedra' : '@brasa');
+  } else if (nome === '@placa_loja' || nome === '@placa_taverna' || nome === '@placa_ferraria') { // placa quadrada pendurada: a pintura dos dois lados, borda de madeira
+    caixa((m, ...v) => add(m, ...v.map(([p, t]) => [[p[0], p[1] - 0.5, p[2]], t])), nome);
   } else if (nome === '@placa') {
     caixa((m, ...v) => add(m, ...v.map(([p, t]) => [[p[0], p[1] - 0.5, p[2]], t])), '@tampo', '@placa');
   } else if (nome === '@lampiao') { // poste de rua do Rio Claro (André 2026-11-17): pé de pedra, haste de ferro, braço
@@ -219,7 +230,7 @@ async function por(pai, nome, p = [0, 0, 0], ry = 0, s = 1) {
   }
 }
 
-for (const [nome, pecas] of Object.entries({ ...CASAS_VILA, ...ENFEITES_VILA, ...CIDADE_AURORA, ...RIO_CLARO, ...LOJAS })) {
+for (const [nome, pecas] of Object.entries({ ...CASAS_VILA, ...ENFEITES_VILA, ...CIDADE_AURORA, ...RIO_CLARO, ...LOJAS, ...CIDADE_PREDIOS })) {
   const no = alvo.createNode(nome);
   cena.addChild(no);
   for (const [peca, p, ry, s] of pecas) await por(no, peca, p, ry, s);

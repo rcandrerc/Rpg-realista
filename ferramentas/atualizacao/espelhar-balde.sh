@@ -24,12 +24,43 @@ if [ -f "$DIST/servidor/pacote.json" ] && [ -f "$DIST/servidor/pacote-versao.txt
   sobe "$DIST/servidor/pacote.json" servidor/pacote.json
   sobe "$DIST/servidor/pacote-versao.txt" servidor/pacote-versao.txt
 fi
+# Limpeza (André 2026-12-17: o balde chegou a 89 GiB de pacotes velhos, R$ 0,37/dia; "não acumula, sempre substitui"):
+# o que o cardápio velho do balde citava e nenhum cardápio novo cita mais sai do balde, como o publicar-conteudo.sh já faz
+# na release do GitHub. Só apaga completo-N.parteNN e delta-V.pck (nada mais), só DEPOIS de o cardápio novo estar no balde
+# (assim ninguém recebe um cardápio que cita arquivo apagado), e sem nunca falhar o build (best-effort).
+CITADOS='[.completo.partes[]?, .deltas[]?, (.ponte.deltas[]?)] | .[].arq'
+ANTIGOS="$(mktemp -d)"
+for j in "$DIST"/atualizacao/conteudo*.json; do
+  [ -f "$j" ] || continue
+  [ "$(jq -r '.url_base // ""' "$j")" = "${ORACLE_URL%/}/" ] || continue
+  curl -fsS --compressed -m 30 "${ORACLE_URL%/}/$(basename "$j")" -o "$ANTIGOS/$(basename "$j")" 2>/dev/null || rm -f "$ANTIGOS/$(basename "$j")"
+done
 for j in "$DIST"/atualizacao/conteudo*.json; do
   [ -f "$j" ] || continue
   # só cardápio que manda baixar do balde (url_base); os outros continuam só no Pages
   [ "$(jq -r '.url_base // ""' "$j")" = "${ORACLE_URL%/}/" ] || continue
   sobe "$j" "$(basename "$j")"
 done
+limpar_balde() {
+  ls "$ANTIGOS"/conteudo*.json > /dev/null 2>&1 || return 0
+  local novos="$ANTIGOS/novos.txt" velhos="$ANTIGOS/velhos.txt" n=0
+  # em uso = citado por QUALQUER cardápio do site novo ou por qualquer cardápio que o balde serve agora
+  { for j in "$DIST"/atualizacao/conteudo*.json; do jq -r "$CITADOS" "$j"; done
+    for j in "$ANTIGOS"/conteudo*.json; do
+      curl -fsS --compressed -m 30 "${ORACLE_URL%/}/$(basename "$j")" 2>/dev/null | jq -r "$CITADOS"
+    done; } 2>/dev/null | sort -u > "$novos"
+  # candidatos = citados pelo cardápio velho do balde (já lido acima, antes de subir o novo)
+  for j in "$ANTIGOS"/conteudo*.json; do jq -r "$CITADOS" "$j"; done 2>/dev/null | sort -u > "$velhos"
+  # o cardápio novo tem de estar no ar e citar arquivos; senão não apaga nada
+  [ "$(wc -l < "$novos")" -ge 5 ] || { echo "balde: sem limpeza (cardápio novo pequeno demais)"; return 0; }
+  for arq in $(comm -23 "$velhos" "$novos" | grep -E '^(completo-[0-9]+\.parte[0-9]+|delta-[0-9.]+\.pck)$'); do
+    [ "$n" -lt 400 ] || break
+    if curl -fsS -X DELETE "${ORACLE_PAR%/}/$arq" > /dev/null 2>&1; then n=$((n+1)); echo "balde: apagado $arq"
+    else echo "::warning::balde: não consegui apagar $arq (o link de escrita pode não permitir apagar; apagar à mão)"; break; fi
+  done
+  echo "balde: $n arquivos velhos apagados"
+}
+limpar_balde || true
 # por último: qual commit está no ar (ferramentas/atualizacao/janela-publicar.mjs compara com ele o que mudou em shared/)
 if [ -n "${GITHUB_SHA:-}" ]; then
   printf '%s\n' "${GITHUB_SHA:0:40}" > "$DIST/publicado.txt"

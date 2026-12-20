@@ -90,6 +90,64 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/mata_perto.gd > /tmp/mata.log 2>&1 && ok=1 || ok=0
           grep -E "^(MATA_PERTO|FALHOU|  FALTA)" /tmp/mata.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/mata.log; exit 1; }
+      - name: Peças dos terrenos e bases só perto da câmera (nenhuma faltando; acordada igual à de antes; cópia = modelo)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/lotes_perto.gd > /tmp/lotes.log 2>&1 && ok=1 || ok=0
+          grep -E "^(LOTES_PERTO|FALHOU|  )" /tmp/lotes.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/lotes.log; exit 1; }
+      - name: Vila em blocos acha as árvores pela grade (a mesma resposta da conta antiga)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/arvore_perto.gd > /tmp/arvore.log 2>&1 && ok=1 || ok=0
+          grep -E "^(ARVORE_PERTO|FALHOU|  diferente)" /tmp/arvore.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/arvore.log; exit 1; }
+      - name: Moradores na rua da cidade (6 no máximo, nunca atravessam prédios, oficina leva carga)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/cidade_viva.gd > /tmp/viva.log 2>&1 && ok=1 || ok=0
+          grep -E "^(CIDADE_VIVA|FALHOU)" /tmp/viva.log | head -20
+          grep -q "^CIDADE_VIVA ok" /tmp/viva.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/viva.log; exit 1; }
+      - name: Cabelo, rosto e olho salvos chegam pelo fundo na entrada (mesma cena do load de antes)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/aparencia_fundo.gd > /tmp/apfundo.log 2>&1 && ok=1 || ok=0
+          grep -E "^(APARENCIA_FUNDO|FALHOU|SCRIPT ERROR)" /tmp/apfundo.log | head -20
+          ! grep -q "SCRIPT ERROR" /tmp/apfundo.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/apfundo.log; exit 1; }
+      - name: Cor média das texturas guardada no celular (2ª entrada lê do arquivo, mesma cor)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/medias_disco.gd > /tmp/medias.log 2>&1 && ok=1 || ok=0
+          grep -E "^(MEDIAS_DISCO|FALHOU|SCRIPT ERROR)" /tmp/medias.log | head -20
+          ! grep -q "SCRIPT ERROR" /tmp/medias.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/medias.log; exit 1; }
+      - name: Capa de carregamento fica por cima do menu e do mapa (camada única refaz a ordem na hora)
+        run: |
+          timeout 120 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/tela_unica_troca.gd > /tmp/tela_troca.log 2>&1 && ok=1 || ok=0
+          grep -E "^(TELA_UNICA_TROCA|FALHOU|SCRIPT ERROR)" /tmp/tela_troca.log | head -20
+          ! grep -q "SCRIPT ERROR" /tmp/tela_troca.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/tela_troca.log; exit 1; }
+      - name: Casca da armadura com a mesma conta de antes (listas iguais bit a bit)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/casca_conta.gd > /tmp/casca.log 2>&1 && ok=1 || ok=0
+          grep -E "^(CASCA_CONTA|FALHOU|SCRIPT ERROR)" /tmp/casca.log | head -20
+          ! grep -q "SCRIPT ERROR" /tmp/casca.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/casca.log; exit 1; }
+      - name: Roupa de ofício reaproveitada sai igual à feita do zero (bit a bit)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/oficio_igual.gd > /tmp/oficio.log 2>&1 && ok=1 || ok=0
+          grep -E "^(OFICIO_IGUAL|FALHOU|SCRIPT ERROR)" /tmp/oficio.log | head -20
+          ! grep -q "SCRIPT ERROR" /tmp/oficio.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/oficio.log; exit 1; }
+      - name: Cabelo trocado monta com a mesma conta (raio e pesos iguais bit a bit aos de antes)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/penteado_conta.gd > /tmp/ptconta.log 2>&1 && ok=1 || ok=0
+          grep -E "^(PENTEADO_CONTA|FALHOU|SCRIPT ERROR)" /tmp/ptconta.log | head -20
+          ! grep -q "SCRIPT ERROR" /tmp/ptconta.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/ptconta.log; exit 1; }
+      - name: Calçamento das cidades nasce aos poucos (igual ao de uma vez; para sem erro se a vila sai)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/vilas_aos_poucos.gd > /tmp/vilas.log 2>&1 && ok=1 || ok=0
+          grep -E "^(VILAS_AOS_POUCOS|FALHOU|SCRIPT ERROR)" /tmp/vilas.log | head -20
+          ! grep -q "SCRIPT ERROR" /tmp/vilas.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/vilas.log; exit 1; }
       - name: Guardas de malha prontas (versão confere com o desenho; cais, armazéns e minas da guarda iguais aos montados)
         run: |
           node ferramentas/testes/guarda-chao.mjs

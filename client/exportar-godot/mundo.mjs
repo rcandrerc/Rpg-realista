@@ -2,13 +2,15 @@
 // esteios, poço...) e as regras de escalada, para o Godot andar, colidir e escalar igual ao servidor (shared/terreno.js).
 // Uso: node client/exportar-godot/mundo.mjs
 import fs from 'node:fs';
-import { Simulacao, MAPA_CLAREIRA, ESCALADA, SUBIDA, PARADO_PAREDE, DURACAO, HEROI, MOVIMENTO, A, HABS, PASSIVAS, ATRIBUTOS, PONTOS_POR_NIVEL, NIVEL_MAX, SKILL_MAX, BOTOES_PADRAO, N_BOTOES, XP_INIMIGO, ANDAR_ATIRANDO, NIVEL_SEM_TOMO, ITENS, RARIDADES, LUGARES, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, CONJUNTO, CONJUNTO_CRITICO, DANO_ARMA, VENDA_EQUIP, VENDA_TOMO, ROMANO, LOJA, LOJA_DISTANCIA, LOJA_MAX, TROCA, ESTAMINA, VIGOR, PROFISSOES, RANKS, PROF_MAX, MERCADOR, COLETA, COLETA_DISTANCIA, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, CRIADOR, NOME, RESET_BUILD, MISSOES, TIPOS_INIMIGO, TREINO, NIVEL_INIMIGO, statusInimigo, VILA_LOTES, VILAS_TERRENO, LOTE, CONSTRUCOES, PLANTAS, VOLTA_VILA, TOTENS, HORTA, REGEN, FERRAMENTAS_FAZENDA, CASA, BAU, ORGANIZAR, FORNALHA, FOGAO, CRIAR_OBRA, MORTE, REFORCO, CATALISADOR, PESCA, PACKS, PACK_REGRAS, VEICULOS, PALETE, AMIGOS, TIME, DIA, CAMA, POCAO_RECARGA, ARVORES_PLANTIO, PLANTIO, CLA } from '@rpg/shared';
+import { MATA_DO_MAPA, Simulacao, MAPA_CLAREIRA, ESCALADA, SUBIDA, PARADO_PAREDE, DURACAO, HEROI, MOVIMENTO, A, HABS, PASSIVAS, ATRIBUTOS, PONTOS_POR_NIVEL, NIVEL_MAX, SKILL_MAX, BOTOES_PADRAO, N_BOTOES, XP_INIMIGO, ANDAR_ATIRANDO, NIVEL_SEM_TOMO, ITENS, RARIDADES, LUGARES, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, CONJUNTO, CONJUNTO_CRITICO, DANO_ARMA, VENDA_EQUIP, VENDA_TOMO, ROMANO, LOJA, LOJA_DISTANCIA, LOJA_MAX, TROCA, ESTAMINA, VIGOR, PROFISSOES, RANKS, PROF_MAX, MERCADOR, COLETA, COLETA_DISTANCIA, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, CRIADOR, NOME, RESET_BUILD, MISSOES, TIPOS_INIMIGO, TREINO, NIVEL_INIMIGO, statusInimigo, VILA_LOTES, VILAS_TERRENO, LOTE, CONSTRUCOES, PLANTAS, VOLTA_VILA, TOTENS, HORTA, REGEN, FERRAMENTAS_FAZENDA, CASA, BAU, ORGANIZAR, FORNALHA, FOGAO, CRIAR_OBRA, MORTE, REFORCO, CATALISADOR, PESCA, PACKS, PACK_REGRAS, VEICULOS, DESTRAVAR, PALETE, AMIGOS, TIME, DIA, CAMA, POCAO_RECARGA, ARVORES_PLANTIO, PLANTIO, CLA } from '@rpg/shared';
 import { GRADES } from '../../shared/rochas.js';
 import { historiaParaApp } from '../../shared/historia.js';
 import { LAGOS, AGUA, BEIRA, GRADE_MONTANHA, INGREME, beiraDosLagos, gradeDoMundo } from '../../shared/relevo.js';
 import { CAVERNA, TUNEL } from '../../shared/caverna.js';
 import { DUNGEONS_GRADE, dungeonParaApp } from '../../shared/dungeon.js';
-import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES, SELO_JANELA } from '../../shared/dados.js';
+import { CIDADE } from '../../shared/dados.js';
+import { MODELOS_VILA as MODELOS_VILA_CID } from '../../shared/vilas.js';
+import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES, SELO_JANELA, LORE, ATRACA, CAIS_PENTE, dentesDoCais } from '../../shared/dados.js';
 import { CALCADA } from '../../shared/vilas.js';
 import zlib from 'node:zlib';
 import { gerarLonge, copasDeFora, LONGE } from './longe.mjs';
@@ -82,6 +84,8 @@ const mundo = {
     status: Object.fromEntries([...new Set(c.tipos)].map((t) => [t, statusInimigo(t, c.nivel)])) })),
   // árvores da mata (enfeite sólido: o Godot desenha em MultiMesh e colide por uma grade) e a estrada principal (minimapa)
   mata: MAPA_CLAREIRA.mata || [], estrada: MAPA_CLAREIRA.estrada || [], minimapa: MAPA_CLAREIRA.minimapa,
+  // as arvorezinhas de enfeite do mapa mundi e do minimapa (André 2026-12-19: a mata nativa saiu do mundo, o desenho fica)
+  mataMapa: MATA_DO_MAPA,
   // ruínas, rochedos, troncos caídos e mato da mata (godot-prototipo/cenario.gd desenha; os sólidos entram na grade da mata)
   cenario: MAPA_CLAREIRA.cenario || { marcos: [], pecas: [], enfeites: [], solidos: [] },
   // todos os caminhos de terra (vila, saída do leste, estrada principal e as trilhas das clareiras): o "Ir para" do mapa
@@ -133,6 +137,9 @@ const mundo = {
   claBase: { pegada: CLA.base.pegada, bauPerto: CLA.base.bauPerto, lote: CLA.base.lote, lugares: CLA.base.lugares, centroMax: CLA.base.niveis[CLA.base.niveis.length - 1].centro, distMin: CLA.base.distMin, ...lugaresDeBase() }, // base do clã (shared/base.js): o app só precisa disto
   vilasMundo: VILAS_MUNDO.map((V) => ({ id: V.id, nome: V.nome, nivel: V.nivel, x: V.x, z: V.z, raio: V.raio, casas: V.casas, banca: V.banca, enfeites: V.enfeites,
     ...(V.cidade ? { cidade: { acende: V.cidade.acende, chao: V.cidade.chao || 'aurora_chao', praca: V.praca, ruas: V.ruas, largura: V.cidade.largura || CALCADA.largura, sobe: CALCADA.sobe, sobePraca: CALCADA.sobePraca } } : {}) })),
+  // cais em T (André 2026-12-16, shared/dados.js CAIS_PENTE): a fileira dos frades (m da raiz) e o v do meio de cada dente
+  // (na barra, o lado do mar não tem pilar onde o dente encosta)
+  pente: ATRACA.pente ? { frades: CAIS_PENTE.frades, dentes: dentesDoCais(), dente_larg: CAIS_PENTE.dente.larg } : {},
   cais: MAPA_CLAREIRA.cais || [], // FASE 3, Parte 7b: cais de madeira dos portos (andar.gd anda por cima; mundo_terreno.gd desenha)
   // FASE 3, Parte 7b: todas as vilas de terreno (a primeira é a de cima), com as estradas que o terreno não pode pegar
   vilasTerreno: VILAS_TERRENO.map((V) => ({ id: V.id, nome: V.nome, x: V.area.x, z: V.area.z, area: V.area, max: V.max, mundo: !!V.mundo, bairro: !!V.bairro,
@@ -199,7 +206,7 @@ const habs = {
   nivelSemTomo: NIVEL_SEM_TOMO, itens: ITENS, raridades: RARIDADES.map((r) => ({ nome: r.nome, cor: cor(r.cor) })), lugares: LUGARES, mochila: MOCHILA, mochilaPaginas: MOCHILA_PAGINAS, paginaPreco: PAGINA_PRECO,
   conjunto: CONJUNTO, conjuntoCritico: CONJUNTO_CRITICO, danoArma: DANO_ARMA, vendaEquip: VENDA_EQUIP, vendaTomo: VENDA_TOMO, romano: ROMANO, loja: LOJA, lojaDistancia: LOJA_DISTANCIA, lojaMax: LOJA_MAX, troca: TROCA, amigos: AMIGOS, time: TIME,
   // criador de personagem: cores (número 0xRRGGBB, null = original), altura e formato do rosto; nome de 3 a 16 letras
-  criador: CRIADOR, nome: NOME,
+  criador: CRIADOR, nome: NOME, lore: LORE, // roupa de Lore: peças, lugares e corpos (equipamento só de visual)
   // Chama x Geada (André 2026-11-18): a cor do nome e da capa de cada raça (online.gd)
   racas: RACAS,
   // estamina, vigor e profissões (Parte 3)
@@ -216,6 +223,8 @@ const habs = {
   totens: TOTENS,
   // Vila dos Lotes: preço e regras do lote, peças que se constroem, plantas da horta (construcao.gd)
   lote: LOTE, construcoes: CONSTRUCOES, plantas: PLANTAS, horta: HORTA,
+  // cidade do clã (André 2026-12-17): os prédios da construção livre, a terra da cidade por Era (construcao.gd aba Cidade)
+  cidade: { predios: Object.fromEntries(Object.entries(CIDADE.predios).map(([k, T]) => [k, { ...T, w: MODELOS_VILA_CID[T.m]?.lw || MODELOS_VILA_CID[T.m]?.w || 2 * (MODELOS_VILA_CID[T.m]?.r || 1), d: MODELOS_VILA_CID[T.m]?.ld || MODELOS_VILA_CID[T.m]?.d || 2 * (MODELOS_VILA_CID[T.m]?.r || 1) }])), raio: CIDADE.raio, chao: CIDADE.chao, desgaste: CIDADE.desgaste, conselheiros: CIDADE.conselheiros, recursos: CIDADE.recursos, especializacao: CIDADE.especializacao, comercio: CIDADE.comercio, inclina: CIDADE.inclina, itemDe: CIDADE.itemDe, mover: CIDADE.mover, dentro: CIDADE.dentro, taverna: CIDADE.taverna, sentar: CIDADE.sentar, satisfacao: CIDADE.satisfacao, dicas: CIDADE.dicas, governador: CIDADE.governador, fazenda: CIDADE.fazenda, estabulo: CIDADE.estabulo, mesaNaTaverna: !!CIDADE.mesaNaTaverna, eras: CIDADE.eras.map((E) => E?.nome || '') },
   // casa do Quimera (2026-11-04): grade da casa, ferramentas da fazenda (enxada, regador) e o baú
   ferramentas: FERRAMENTAS_FAZENDA, casa: CASA, bau: BAU, organizar: ORGANIZAR, fornalha: FORNALHA, fogao: FOGAO, criarObra: CRIAR_OBRA,
   // penalidade de morte e durabilidade do equipamento (André 2026-11-05)
@@ -228,7 +237,7 @@ const habs = {
   // o que cada monstro solta de material (mapa, aba Recursos: "ir ao monstro mais perto que solta couro/carne", André 2026-11-23)
   dropsMat: Object.fromEntries(Object.entries(DROPS).map(([t, d]) => [t, Object.keys(d.mat || {})])),
   pesca: PESCA, // pescaria igual à do Quimera (André 2026-11-08): águas, peixes, tempos da boia e da briga
-  packs: PACKS, packRegras: PACK_REGRAS, veiculos: VEICULOS, palete: PALETE, // FASE 1: packs e transportes do Quimera (transporte.gd)
+  packs: PACKS, packRegras: PACK_REGRAS, veiculos: VEICULOS, destravar: DESTRAVAR, palete: PALETE, // FASE 1: packs e transportes do Quimera (transporte.gd)
   historia: historiaParaApp(), // progressão (André 2026-11-10): zonas da névoa, missões principais e níveis (nevoa.gd)
   // títulos com bônus (André 2026-11-12): a aba Títulos do menu e o título em cima da cabeça (titulos.gd)
   titulos: Object.fromEntries(Object.entries(TITULOS).filter(([id]) => tituloAtivo(id)).map(([id, t]) => [id, { nome: t.nome, r: t.r, como: t.como, txt: t.txt, b: t.b, cond: t.cond }])),

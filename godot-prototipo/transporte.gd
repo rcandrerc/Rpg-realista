@@ -119,6 +119,9 @@ func _ready() -> void:
 	# Atracar (André 2026-12-07): no leme perto do lugar do cais; o navio vai sozinho e encosta (andar.gd _atracar_auto)
 	m.hud._botao("atracar", Vector2(585, 250), 30, "atracar", m.hud.COR_TROCA)
 	m.hud.botoes[-1].oculto = true
+	# Destravar (André 2026-12-17): o navio mercante ou o carrinho travado reaparece no lugar livre mais perto, com a carga
+	m.hud._botao("destravar", Vector2(585, 340), 30, "destravar", m.hud.COR_TROCA)
+	m.hud.botoes[-1].oculto = true
 	_montar_painel()
 
 # ---------- materiais ----------
@@ -1400,7 +1403,9 @@ func _atualizar_painel() -> void:
 	var p: Dictionary = m.P.prog
 	var t := ""
 	var pk = p.get("pack")
-	if pk is Dictionary and PK.has(str(pk.get("k", ""))):
+	if pk is Dictionary and PK.has(str(pk.get("k", ""))) and PK[pk.k].has("cidade"): # Carga da cidade: vende na Casa do Governador de outra cidade
+		t += ("[b][color=#ffe7a8]%s[/color][/b]\n[color=#cbbfa8]" + Idioma.frase("Venda na Casa do Governador de outra cidade") + "[/color]") % Idioma.frase(str(PK[pk.k].nome))
+	elif pk is Dictionary and PK.has(str(pk.get("k", ""))):
 		t += ("[b][color=#ffe7a8]%s[/color][/b]\n[color=#cbbfa8]" + Idioma.t("Feito em: %s · leve pra longe") + "[/color]") % [Idioma.frase(str(PK[pk.k].nome)), Idioma.frase(str(_onde(pk)))]
 	var c = p.get("carrinho")
 	if c is Dictionary and m.mov.veiculo.get("k", "") == "carrinho":
@@ -2310,6 +2315,74 @@ func usar_atracar() -> void:
 		return
 	m.rede("veiculo", {"acao": "atracar"})
 
+# ---------- Destravar (André 2026-12-17: "um botão pra meio que resumonar o navio ou carrinho quando estiver travado") ----------
+# O botão aparece dirigindo o carrinho ou no leme do navio parado há DESTRAVA_PARADO s, ou a pé perto do meu carrinho ou
+# navio parado (shared/dados.js DESTRAVAR.perto). O servidor confere tudo (recarga, combate, inimigo perto), faz a barra
+# de DESTRAVAR.barra s (dano cancela) e põe o veículo no lugar livre mais perto, até DESTRAVAR.raio m, com a carga dentro.
+const DESTRAVA_PARADO := 1.0 # s parado dirigindo até o botão aparecer
+var destrava := {} # barra em andamento: {"t": s, "dur": s, "k": "navio"|"carrinho"}
+var _destrava_k := "" # o veículo que o botão destrava agora ("" = botão escondido)
+var _parado_t := 0.0
+var _parado_p := Vector2.ZERO
+func destrava_ativo() -> bool:
+	return not destrava.is_empty()
+func destrava_prog() -> float:
+	return clampf(float(destrava.t) / maxf(0.1, float(destrava.dur)), 0.0, 1.0) if destrava_ativo() else -1.0
+func destrava_txt() -> String:
+	return "Destravando o navio" if destrava.get("k", "") == "navio" else "Destravando o carrinho"
+func usar_destravar() -> void:
+	if _destrava_k == "" and not destrava_ativo():
+		return
+	m.rede("veiculo", {"acao": "destravar", "k": destrava.get("k", _destrava_k)}) # de novo durante a barra: desiste
+# qual veículo o botão destrava (a cada 0,25 s, junto com os outros botões)
+func _qual_destrava(meu_k: String, hp: Vector3, passo: float) -> String:
+	if meu_k == "carrinho" or meu_k == "navio":
+		var p := Vector2(m.mov.x, m.mov.z)
+		if p.distance_to(_parado_p) > 0.15 or m.mov.veiculo.has("auto"):
+			_parado_t = 0.0
+			_parado_p = p
+		else:
+			_parado_t += passo
+		return meu_k if _parado_t >= DESTRAVA_PARADO else ""
+	_parado_t = 0.0
+	if meu_k != "" or not m.mov.chao:
+		return ""
+	var perto: Dictionary = m.P.dados.get("destravar", {}).get("perto", {"carrinho": 6.0, "navio": 18.0})
+	var melhor := ""
+	var dm := INF
+	for k in ["carrinho", "navio"]:
+		var v = m.P.prog.get(k)
+		var c = v.get("chao") if v is Dictionary else null
+		if not c is Dictionary:
+			continue
+		var d := Vector2(float(c.x) - hp.x, float(c.z) - hp.z).length()
+		if d <= float(perto.get(k, 6.0)) and d < dm:
+			dm = d
+			melhor = k
+	return melhor
+func _evento_destrava(ev: Dictionary) -> void:
+	var fase := str(ev.get("fase", ""))
+	if fase == "comeca":
+		destrava = {"t": 0.0, "dur": float(ev.get("dur", 5.0)), "k": str(ev.get("k", ""))}
+		m.sons.tocar("pano", -8.0)
+		return
+	destrava = {}
+	if fase != "feito":
+		return
+	if ev.has("x") and m.mov.veiculo.get("k", "") == str(ev.get("k", "")): # no leme ou dirigindo: vou junto com o veículo
+		m.mov.veiculo.erase("auto")
+		m.mov.veiculo.v = 0.0
+		m.mov.x = float(ev.x)
+		m.mov.z = float(ev.z)
+		m.mov.ry = float(ev.get("ry", m.mov.ry))
+		if str(ev.k) == "carrinho":
+			m.mov.y = float(ev.get("y", m.mov.y))
+		m.mov.vx = 0.0
+		m.mov.vz = 0.0
+	_parado_t = 0.0
+	if m.fx:
+		m.fx.fumaca_chao(m.mov.x, m.mov.z, 2.0, 18, "d8d2c4", 1.0)
+
 # o navio parou no lugar (andar.gd _atracar_auto): larga o leme ali (o servidor confere e amarra, sem pular)
 func atracou() -> void:
 	m.rede("veiculo", {"acao": "largar_leme", "ja": 1})
@@ -2737,6 +2810,8 @@ func soltar_na_morte() -> void:
 
 func evento(ev: Dictionary) -> void:
 	match str(ev.get("acao", "")):
+		"destrava": # botão Destravar: começou a barra, cancelou ou o veículo apareceu no lugar livre (André 2026-12-17)
+			_evento_destrava(ev)
 		"atracar": # o servidor escolheu o lugar: o navio desliza até lá (andar.gd _atracar_auto)
 			if m.mov.veiculo.get("k", "") != "navio":
 				return
@@ -2853,6 +2928,8 @@ func contagem() -> Vector2i:
 	return Vector2i(veic.size(), n)
 
 func _process_parte(dt: float) -> void:
+	if not destrava.is_empty():
+		destrava.t = float(destrava.t) + dt
 	_fitas_fora.clear() # as fitas escondidas no quadro passado já foram conferidas antes do desenho (ou não teve desenho)
 	_veic_fora.clear() # os veículos também (_fora_alcance)
 	if m.heroi == null or V.is_empty():
@@ -3076,6 +3153,8 @@ func _process_parte(dt: float) -> void:
 		_botao_estado = _estado_botao()
 		m.hud.mostrar_botao("veiculo", _botao_estado != "" and m.h.morto <= 0.0)
 		m.hud.mostrar_botao("atracar", meu_k == "navio" and _pode_atracar and not m.mov.veiculo.has("auto") and m.h.morto <= 0.0)
+		_destrava_k = _qual_destrava(meu_k, hp, 0.25) if m.h.morto <= 0.0 else ""
+		m.hud.mostrar_botao("destravar", _destrava_k != "" or destrava_ativo())
 		m.hud.icone_botao("veiculo", "cs_palete" if _botao_estado == "palete" else ("it_" + (meu_k if _botao_estado == "descer" else _botao_estado) if _botao_estado != "" else "it_carrinho"))
 		_perto_g = ""
 		if not m.P.prog.get("pack") is Dictionary and meu_k == "":

@@ -29,7 +29,7 @@ var sentado := {} # {x, z, ry}: o herói sentado na cabeceira
 var _t := 0.0
 var _mats := {}
 var _relogio := 0.0 # s de jogo (a garfada anda no tempo do jogo)
-var poses := {} # id ("eu" = o herói) -> {pose: sentar.gd, esq}: quem está sentado na mesa agora
+var poses := {} # id ("eu" = o herói) -> {pose: sentar.gd, esq, caneca}: quem está sentado na mesa agora
 
 func _init(principal) -> void:
 	m = principal
@@ -258,8 +258,8 @@ func do_servidor(ev: Dictionary) -> void:
 				if not sentado.is_empty():
 					sentado = {}
 					m.armar(m.h.modo)
-			else:
-				sentado = {"x": float(ev.x), "z": float(ev.z), "ry": float(ev.ry)}
+			else: # banco: 1 = banco da praça (mãos nos joelhos), 2 = à mesa da taverna (shared/cidade.js sentarCidade)
+				sentado = {"x": float(ev.x), "z": float(ev.z), "ry": float(ev.ry), "banco": int(ev.get("banco", 0))}
 				m.armar("Escalada") # sentado: as duas armas nas costas
 				fechar()
 			if painel.visible:
@@ -279,9 +279,13 @@ func prender_heroi(forca: float) -> void:
 func levantar() -> void:
 	if sentado.is_empty():
 		return
+	var banco := int(sentado.get("banco", 0))
 	sentado = {}
 	m.armar(m.h.modo)
-	_rede("levantar")
+	if banco > 0:
+		m.rede("pack", {"acao": "cidadeSentar", "r": "sai"})
+	else:
+		_rede("levantar")
 
 # ---------- o corpo sentado no banco (sentar.gd, como no carrinho) ----------
 # O servidor manda kk_sentado para quem sentou; online.gd marca o.mesa_sent e toca a parada. Aqui o quadril vai para o
@@ -307,6 +311,8 @@ func _poses_mesa() -> void:
 		if not quem.has(id) or not is_instance_valid(p.esq) or p.esq != _esq(id):
 			if is_instance_valid(p.pose):
 				p.pose.queue_free()
+			if is_instance_valid(p.get("caneca")):
+				p.caneca.queue_free()
 			poses.erase(id)
 			if id != "eu" and m.online.outros.has(id):
 				m.online.outros[id].sentado = false
@@ -330,9 +336,10 @@ func _poses_mesa() -> void:
 			if id != "eu" and m.online.outros.has(id):
 				m.online.outros[id].sentado = true # sentado: as armas nas costas (online.gd)
 				m.online.outros[id].modo = ""
-		_alvos(poses[id].pose, quem[id], id)
+		_alvos(poses[id], quem[id], id)
 
-func _alvos(pose, no: Node3D, id: String) -> void:
+func _alvos(P: Dictionary, no: Node3D, id: String) -> void:
+	var pose = P.pose
 	var ry: float = no.global_rotation.y
 	var fr := Vector3(sin(ry), 0.0, cos(ry))
 	var lat := Vector3(cos(ry), 0.0, -sin(ry)) # +x do corpo (o lado esquerdo dele)
@@ -351,13 +358,56 @@ func _alvos(pose, no: Node3D, id: String) -> void:
 			var t := fmod(_relogio + float(hash(id) % 1000) / 125.0, 8.0)
 			come = sin(t / 2.6 * PI) if t < 2.6 else 0.0
 			break
+	# no banco da praça (sem mesa): as mãos nos joelhos
+	var joelho: bool = (id == "eu" and int(sentado.get("banco", 0)) == 1) or (id != "eu" and m.online != null and m.online.outros.has(id) and m.online.outros[id].get("banco", false))
+	# à mesa (a da Taverna, a reunião do clã; André 2026-12-19: "caneca de cerveja na mão, com animação bebendo"): a caneca
+	# na mão direita; fora do jantar servido, um gole de vez em quando (a mesma subida da garfada, mais espaçada)
+	if not joelho and come <= 0.0 and not _servido():
+		var t2 := fmod(_relogio + float(hash(id) % 1000) / 100.0, 11.0)
+		come = sin(t2 / 2.8 * PI) if t2 < 2.8 else 0.0
+	_caneca(P, no, joelho)
 	for i in 2:
 		var sx: float = 1.0 if i == 0 else -1.0
 		pose.pe[i] = b + fr * 0.4 + lat * sx * 0.13 + Vector3(0, 0.07, 0)
 		var mao: Vector3 = b + fr * 0.55 + lat * sx * 0.19 + Vector3(0, TAMPO + 0.05, 0)
+		if joelho:
+			pose.pegada[i] = b + fr * 0.36 + lat * sx * 0.16 + Vector3(0, ASSENTO + 0.12, 0)
+			continue
 		if i == 1 and come > 0.0:
 			mao = mao.lerp(b + fr * 0.2 - lat * 0.04 + Vector3(0, ASSENTO + QUADRIL + 0.62, 0), come * 0.9)
 		pose.pegada[i] = mao
+		if i == 1 and is_instance_valid(P.get("caneca")): # a caneca na mão: inclina para a boca no gole
+			var cn: Node3D = P.caneca
+			cn.global_position = mao + Vector3(0, 0.02, 0) + fr * 0.02
+			cn.global_rotation = Vector3(0.0, ry, 0.0)
+			cn.rotate(lat.normalized(), -come * 1.25)
+
+# algum jantar servido agora (a garfada é a do jantar)
+func _servido() -> bool:
+	for k in mesas:
+		if str(mesas[k].fase) == "comendo":
+			return true
+	return false
+
+# a caneca de madeira com aro de ferro e espuma (sem arquivo: o desenho é daqui, como os pratos da mesa)
+func _caneca(P: Dictionary, no: Node3D, joelho: bool) -> void:
+	if joelho:
+		if is_instance_valid(P.get("caneca")):
+			P.caneca.queue_free()
+		P.erase("caneca")
+		return
+	if is_instance_valid(P.get("caneca")):
+		return
+	var c := Node3D.new()
+	c.name = "Caneca"
+	add_child(c)
+	_cilindro(c, 0.042, 0.11, Vector3(0, 0.055, 0), Color(0.5, 0.34, 0.2))
+	for y in [0.02, 0.09]:
+		_cilindro(c, 0.045, 0.012, Vector3(0, y, 0), Color(0.22, 0.21, 0.2))
+	_cilindro(c, 0.038, 0.012, Vector3(0, 0.112, 0), Color(0.97, 0.93, 0.8)) # a espuma
+	var asa := _bola(c, Vector3(0.022, 0.07, 0.018), Vector3(-0.055, 0.06, 0), Color(0.42, 0.28, 0.17))
+	asa.name = "Asa"
+	P["caneca"] = c
 
 # ---------- a comida em cima da mesa ----------
 func _mesa_comida(ev: Dictionary) -> void:
@@ -450,6 +500,9 @@ func _comida_3d(pai: Node3D, k: String, pos: Vector3, tam := 1.0) -> void:
 	elif k == "torta_abobora":
 		_cilindro(pai, 0.1 * tam, 0.045 * tam, pos + Vector3(0, 0.025 * tam, 0), Color(0.92, 0.55, 0.18))
 		_cilindro(pai, 0.103 * tam, 0.012, pos + Vector3(0, 0.048 * tam, 0), Color(0.85, 0.66, 0.38))
+	elif k == "hidromel": # a caneca de hidromel (dourado)
+		_cilindro(pai, 0.05 * tam, 0.12 * tam, pos + Vector3(0, 0.06 * tam, 0), Color(0.5, 0.34, 0.2))
+		_cilindro(pai, 0.045 * tam, 0.01, pos + Vector3(0, 0.121 * tam, 0), Color(0.95, 0.72, 0.25))
 	elif k == "pao_milho":
 		_bola(pai, Vector3(0.14, 0.07, 0.09) * tam, pos + Vector3(0, 0.035 * tam, 0), Color(0.9, 0.72, 0.34))
 	elif k in ["carne", "carne_assada"]:

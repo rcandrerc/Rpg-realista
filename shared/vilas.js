@@ -28,6 +28,32 @@ export const MODELOS_VILA = {
   banca: { r: 1.0, alto: 2.6 }, banca_carroca: { r: 1.3, alto: 2.6 }, barris: { r: 0.85, alto: 0.9 }, barril: { r: 0.4, alto: 0.9 },
   caixotes: { r: 1.0, alto: 1.8 }, banco: { r: 0.6, alto: 0.53 }, mesa: { r: 1.45, alto: 0.81 }, estandarte: { r: 0.18 },
   carroca: { r: 1.0 }, bigorna_enfeite: { r: 0.6, alto: 0.6 }, armas: { r: 0.7, alto: 1.1 }, fogueira: { r: 0.8, alto: 0.4 },
+  // prédios da cidade do clã (New-Game-Anime-fontes cidade_cla/predios_cidade.glb, André 2026-12-18): porta para +z (frente: 1),
+  // w x d = as paredes (o sólido); lw x ld = tudo o que o prédio pronto ocupa no chão (beiral, alpendre: o lugar na construção livre)
+  cid_casa_madeira: { w: 4, d: 4, lw: 5.5, ld: 6.5, alto: 3, sobe: 2.3, frente: 1 }, cid_casa_madeira_obra: { w: 4, d: 4, lw: 5.5, ld: 6.5, alto: 2.5, sobe: 0, frente: 1 },
+  cid_casa_grande_madeira: { w: 6, d: 6, lw: 8, ld: 7.5, alto: 5.6, sobe: 2.8, frente: 1 }, cid_casa_grande_madeira_obra: { w: 6, d: 6, lw: 8, ld: 7.5, alto: 2.5, sobe: 0, frente: 1 },
+  cid_casa_pedra: { w: 4, d: 6, lw: 5.5, ld: 8, alto: 3, sobe: 2.4, frente: 1 }, cid_casa_pedra_obra: { w: 4, d: 6, lw: 5.5, ld: 8, alto: 2.5, sobe: 0, frente: 1 },
+  cid_casa_grande_pedra: { w: 6, d: 8, lw: 7.5, ld: 10.5, alto: 5.6, sobe: 2.8, frente: 1 }, cid_casa_grande_pedra_obra: { w: 6, d: 8, lw: 7.5, ld: 10.5, alto: 2.5, sobe: 0, frente: 1 },
+  cid_governador: { w: 13.2, d: 10.5, lw: 14.5, ld: 13, alto: 7, sobe: 11.2, frente: 1 }, cid_governador_obra: { w: 13.2, d: 10.5, lw: 14.5, ld: 13, alto: 2.5, sobe: 0, frente: 1 },
+  cid_lenhador: { w: 8, d: 6.2, lw: 8, ld: 8, alto: 3, sobe: 2.3, frente: 1 }, cid_lenhador_obra: { w: 8, d: 6.2, lw: 8, ld: 8, alto: 2.5, sobe: 0, frente: 1 },
+  cid_pedreira: { w: 8.4, d: 6.4, lw: 8.5, ld: 6.5, alto: 3, sobe: 1.8, frente: 1 }, cid_pedreira_obra: { w: 8.4, d: 6.4, lw: 8.5, ld: 6.5, alto: 2.5, sobe: 0, frente: 1 },
+  cid_pescador: { w: 8, d: 6, lw: 9, ld: 6.5, alto: 3, sobe: 2.1, frente: 1 }, cid_pescador_obra: { w: 8, d: 6, lw: 9, ld: 6.5, alto: 2.5, sobe: 0, frente: 1 },
+  cid_celeiro: { w: 7, d: 10, lw: 9.5, ld: 15, alto: 4.5, sobe: 3.3, frente: 1 }, cid_celeiro_obra: { w: 7, d: 10, lw: 9.5, ld: 15, alto: 2.5, sobe: 0, frente: 1 },
+  // o Armazém da cidade (CIDADE.predios.armazem): o Galpão do Clã de 8 x 10 m; lw x ld com as caixas de fora
+  cid_armazem: { w: 8, d: 10, lw: 12, ld: 16, alto: 3.6, sobe: 2.4, frente: 1 },
+  // a Taverna da cidade (André 2026-12-19): o sobrado do kit (ferramentas/vilas/pecas.mjs taverna), no lugar da casa grande de pedra
+  cid_taverna: { w: 6, d: 8, lw: 7.5, ld: 10.5, alto: 6.5, sobe: 2.8, frente: 1 }, cid_taverna_obra: { w: 6, d: 8, lw: 7.5, ld: 10.5, alto: 2.5, sobe: 0, frente: 1 },
+  // a Ferraria e a Vendinha da cidade (André 2026-12-19, ferramentas/vilas/pecas.mjs CIDADE_PREDIOS): a ferraria aberta na
+  // frente (o sólido é o chão e o muro do fundo, como a forja das vilas); a vendinha fechada, o balcão na frente
+  cid_ferraria: { w: 6, d: 4, lw: 6.8, ld: 5.8, alto: 3, sobe: 1.6, frente: 1, aberta: true }, cid_ferraria_obra: { w: 6, d: 4, lw: 6.8, ld: 5.8, alto: 1, sobe: 0, frente: 1 },
+  cid_venda: { w: 3.6, d: 2.4, lw: 5.4, ld: 3.8, alto: 6, sobe: 1.4, frente: 1 }, cid_venda_obra: { w: 3.6, d: 2.4, lw: 5.4, ld: 3.8, alto: 1.2, sobe: 0, frente: 1 },
+  // a Fazenda e o Estábulo da cidade (André 2026-12-19; o app monta os dois, vilas_mundo.gd _fazenda/_estabulo): a fazenda é o
+  // bloco cercado (CIDADE.fazenda; o sólido é a casinha e a cerca, shared/base.js); o estábulo, aberto na frente (o sólido é o
+  // chão e o muro do fundo, como a ferraria)
+  cid_fazenda: { w: 14, d: 10, lw: 14.4, ld: 10.4, alto: 3, sobe: 2.3, frente: 1, fazenda: true }, cid_fazenda_obra: { w: 14, d: 10, lw: 14.4, ld: 10.4, alto: 2.5, sobe: 0, frente: 1, fazenda: true },
+  cid_estabulo: { w: 8, d: 5, lw: 9, ld: 6, alto: 2.8, sobe: 1.8, frente: 1, aberta: true }, cid_estabulo_obra: { w: 8, d: 5, lw: 9, ld: 6, alto: 1, sobe: 0, frente: 1 },
+  totem_cidade: { r: 2.35, alto: 3.2 }, // o Totem da cidade (CIDADE.predios.totem): a pedra do totem (TOTENS.raio 1,75) com folga
+  cid_poco: { w: 2.7, d: 2.7, lw: 3.5, ld: 3, alto: 1.2, sobe: 1.4, frente: 1 }, cid_poco_obra: { w: 2.7, d: 2.7, lw: 3.5, ld: 3, alto: 1.2, sobe: 0, frente: 1 },
 };
 // Casa do Comércio grande (no espaço da casa, porta para +z; o desenho é ferramentas/vilas/pecas.mjs casaDoComercio):
 // paredes que se escalam (centro x, z, meia largura, meio fundo, altura), as duas torres, o balcão do Otávio e os
@@ -270,3 +296,84 @@ export function distRuas(ruas, x, z) {
   return md;
 }
 export { distRet };
+
+// As casas de morar por dentro. 1ª versão (André 2026-12-19 manhã): sala e quarto separados por uma parede de reboco com
+// passagem e forro de tábuas. 2ª (André 2026-12-19 09:26: "fez um muro pela metade, um negócio todo apertado e todo
+// esquisito... pega um padrão aí na internet de como é uma casa pequena... não precisa exagerar na decoração"): a planta
+// da casa de camponês de um cômodo só (cottage medieval: dormir num canto, mesa no outro, baú no pé da cama, a porta com
+// o caminho livre até a mesa). Sem parede no meio e sem tábuas no forro (só duas vigas): a câmera fica no alto do
+// cômodo e vê a casa inteira. A cama fica no fundo do lado contrário da porta; a mesa no fundo do lado da porta, com a
+// cadeira do morador entre a mesa e a parede (ele senta de frente para a porta); a frente fica livre para andar. A casa
+// grande é a casa da família: cama de casal com criado-mudo e baú, armário, mesa comprida com banco, estante de livros,
+// caldeirão no canto da cozinha e barris na porta. Peças do Fantasy Props MegaKit (CC0, New-Game-Anime-fontes) e as
+// geradas (@viga, @tapete_*), num enfeite só por tipo de casa (ferramentas/vilas/pecas.mjs põe no vilas.glb).
+// w x d: as paredes do modelo; h: do piso ao forro; porta: o vão [x0, x1].
+// Devolve { pecas: [peça, [x, y, z], giro, escala], sol: [x, z, meia largura, meio fundo, altura] (o que segura o
+// herói, no espaço da casa, a partir do piso), senta: [x, z, giro] (a cadeira do morador), parede: null (sem parede no meio) }
+export function interiorCasa(w, d, h, porta) {
+  const ix = w / 2 - 0.17, iz = d / 2 - 0.17, grande = ix >= 2.4, fundo = iz >= 3.2; // ix, iz: a face de dentro das paredes
+  const s = (porta[0] + porta[1]) / 2 <= 0 ? 1 : -1; // o lado da cama: o contrário da porta (porta no meio: a cama à direita)
+  const P = [], sol = [];
+  const r2 = (v) => +v.toFixed(2);
+  const por = (m, x, y, z, ry = 0, e = 1) => P.push([m, [r2(x), r2(y), r2(z)], ry, e]);
+  const segura = (x, z, w2, d2, al) => sol.push([r2(x), r2(z), r2(w2), r2(d2), al]);
+  for (const z of [-iz / 2, iz / 2]) por('@viga', 0, h - 0.14, z, 0, [r2(2 * ix), 0.14, 0.14]); // as vigas do forro
+  // o canto de dormir (fundo, lado s): a cama com a cabeceira na parede, o baú no pé
+  const eb = grande ? 0.8 : 0.7, bw = 0.94 * eb, bl = 1.21 * eb, bx = s * (ix - bw - 0.05), bz = -iz + bl + 0.03;
+  por('Bed_Twin1', bx, 0, bz, 0, eb); segura(bx, bz, bw, bl, 0.6);
+  const cz = bz + bl + 0.32;
+  por('Chest_Wood', bx, 0, cz, 0, 0.7); segura(bx, cz, 0.45, 0.27, 0.5);
+  if (grande) { // o criado-mudo com a vela do lado de dentro da cama, o tapete ao lado dela e o armário na parede depois do baú
+    const nx = bx - s * (bw + 0.3);
+    por('Nightstand_Shelf', nx, 0, -iz + 0.22, 0, 0.8); por('CandleStick', nx, 0.97, -iz + 0.22, 0, 1); segura(nx, -iz + 0.22, 0.28, 0.16, 0.97);
+    const az = cz + 0.27 + 0.1 + 0.68;
+    por('Cabinet', s * (ix - 0.18), 0, az, -s * PI_ / 2, 1); segura(s * (ix - 0.18), az, 0.18, 0.68, 1);
+    por('@tapete_vinho', bx - s * (bw + 0.45), 0.02, bz + 0.3, 0, [0.8, 1, 1.4]);
+  } else por('CandleStick', bx + 0.25, 0.69, cz, 0, 1);
+  // a mesa (fundo, lado da porta): a cadeira do morador entre a mesa e a parede, de frente para a porta
+  const tl = grande ? 0.88 : 0.71, tp = grande ? 0.43 : 0.39, tx = -s * (ix - tl - 0.08), tz = -iz + 0.55 + tp;
+  por('Table_Large', tx, 0, tz, 0, [r2(tl / 1.42), 1, r2(tp / 0.545)]); segura(tx, tz, tl, tp, 0.81);
+  por('Chair_1', tx, 0, -iz + 0.29, 0, 1);
+  por('Table_Plate', tx, 0.81, tz - 0.12, 0, 1); por('Mug', tx + 0.3, 0.81, tz - 0.08, 0.4, 1); por('CandleStick', tx - s * (tl - 0.25), 0.81, tz + 0.1, 0, 1);
+  if (grande) { // o banco comprido na frente da mesa e a estante de livros na parede do lado
+    por('Bench', tx, 0, tz + tp + 0.32, 0, [0.6, 1, 1]);
+    const ez = tz + tp + 0.32 + 0.27 + 0.15 + 0.73;
+    por('Bookcase_2', -s * (ix - 0.21), 0, ez, s * PI_ / 2, 0.9); segura(-s * (ix - 0.21), ez, 0.2, 0.66, 2.3);
+    por('BookGroup_Medium_1', -s * (ix - 0.22), 0.64, ez, s * PI_ / 2, 0.9); por('BookGroup_Medium_2', -s * (ix - 0.22), 1.36, ez, s * PI_ / 2, 0.9); // os livros
+  } else { // o banquinho e a prateleira de garrafas na parede do lado
+    por('Stool', tx + s * 0.3, 0, tz + tp + 0.3, 0, 1);
+    por('Shelf_Small_Bottles', -s * ix, 1.35, tz + 0.95, s * PI_ / 2, 1);
+  }
+  // a frente: barril e balde no canto do lado da cama; na casa grande a cozinha (caldeirão e panela) no canto da porta
+  por('Barrel', s * (ix - 0.4), 0, iz - 0.42, 0, 0.9); segura(s * (ix - 0.4), iz - 0.42, 0.32, 0.32, 0.8);
+  por('Bucket_Wooden_1', s * (ix - 0.95), 0, iz - 0.3, 0.5, 1);
+  if (grande) {
+    por('Cauldron', -s * (ix - 0.5), 0, iz - 0.55, 0, 0.8); segura(-s * (ix - 0.5), iz - 0.55, 0.4, 0.4, 0.65);
+    por('Barrel', s * (ix - 0.4), 0, iz - 1.15, 0.8, 0.9); segura(s * (ix - 0.4), iz - 1.15, 0.32, 0.32, 0.8);
+    if (fundo) { por('Crate_Wooden', -s * (ix - 0.4), 0, iz - 1.35, 0.3, 0.6); segura(-s * (ix - 0.4), iz - 1.35, 0.33, 0.35, 0.7); por('Peg_Rack', -s * ix, 1.6, iz - 2.2, s * PI_ / 2, 1); }
+  }
+  por('@tapete_vermelho', 0, 0.02, grande ? 0.4 : r2(iz - 1.1), 0, grande ? [1.6, 1, 1.3] : [1.2, 1, 0.8]);
+  return { pecas: P, sol, senta: [r2(tx), r2(-iz + 0.33), 0], parede: null };
+}
+const PI_ = Math.PI;
+
+// a taverna por dentro (André 2026-12-19: "a taverna ridícula... não tem balcão... era pra ser um cara como se fosse um
+// balcão atrás com algumas bebidas"; 09:26: "a taverna tem um cara em pé"): o balcão atravessa o fundo (passagem do lado
+// esquerdo para o taverneiro), atrás dele as prateleiras de garrafas e o suporte de barris; canecas e garrafas no tampo;
+// as mesas de sentar continuam peças 'mesa' da taverna (CIDADE.predios.taverna.dentro.moveis), tochas nas paredes (os
+// lustres saíram: pendurados no forro de 3 m tapavam a câmera, que fica no alto do salão). O taverneiro anda atrás do balcão entre os barris e as prateleiras (taverneiro: os pontos dele,
+// godot-prototipo/cidade_viva.gd). w x d: as paredes; h: o forro (o assoalho do andar de cima do prédio)
+export function interiorTaverna(w, d, h) {
+  const hx = w / 2 - 0.4, hz = d / 2 - 0.4, bz = -hz + 1.3, x0 = -hx + 0.8, x1 = hx, bw = x1 - x0, bm = (x0 + x1) / 2;
+  const r2 = (v) => +v.toFixed(2);
+  const P = [['@balcao', [r2(bm), 0, r2(bz)], 0, [r2(bw), 1.1, 0.6]],
+    ...[-1.2, 0].flatMap((x) => [['Shelf_Small_Bottles', [x, 1.25, r2(-hz - 0.05)], 0, 1], ['Shelf_Small_Bottles', [x, 1.9, r2(-hz - 0.05)], 0, 1]]),
+    ['Barrel_Holder', [r2(hx - 0.75), 0, r2(-hz + 0.42)], 0, 1],
+    ['Mug', [r2(bm - 0.9), 1.1, r2(bz + 0.05)], 0.3, 1], ['Mug', [r2(bm - 0.6), 1.1, r2(bz - 0.08)], 2.1, 1], ['Mug', [r2(bm + 0.7), 1.1, r2(bz)], 1.2, 1],
+    ['Bottle_1', [r2(bm + 0.2), 1.1, r2(bz - 0.1)], 0, 1], ['Bottle_1', [r2(bm + 0.35), 1.1, r2(bz + 0.06)], 0, 1], ['CandleStick_Triple', [r2(x1 - 0.35), 1.1, r2(bz)], 0, 1],
+    ['Torch_Metal', [r2(-hx - 0.1), 1.9, -0.4], PI_ / 2, 1], ['Torch_Metal', [r2(hx + 0.1), 1.9, -0.4], -PI_ / 2, 1]];
+  const sol = [[r2(bm), r2(bz), r2(bw / 2), 0.3, 1.1], [r2(hx - 0.75), r2(-hz + 0.42), 0.68, 0.38, 1.25]];
+  // os pontos do taverneiro atrás do balcão: o do meio (de frente para a porta, onde se fala com ele), as torneiras dos
+  // barris e as prateleiras de garrafas (de costas)
+  return { pecas: P, sol, taverneiro: [0, r2(-hz + 0.55)], anda: [[0, r2(-hz + 0.55), 0], [r2(hx - 1.85), r2(-hz + 0.6), PI_ / 2], [-0.6, r2(-hz + 0.5), PI_]] };
+}

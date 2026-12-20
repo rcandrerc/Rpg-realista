@@ -702,7 +702,8 @@ static func _roupa_de_oficio(raiz: Node3D, esq: Skeleton3D, v: Dictionary) -> vo
 	var quadril := esq.find_bone("J_Bip_C_Hips")
 	if quadril < 0:
 		return
-	var chave := "oficio:%s:%s" % [JSON.stringify(v), _assinatura(raiz, esq, f)]
+	var assin := _assinatura(raiz, esq, f)
+	var chave := "oficio:%s:%s" % [JSON.stringify(v), assin]
 	if _pronto.has(chave): # NPC igual a um que já nasceu: as mesmas malhas (_pronto)
 		var no0 := Node3D.new()
 		no0.name = "Oficio"
@@ -728,17 +729,6 @@ static func _roupa_de_oficio(raiz: Node3D, esq: Skeleton3D, v: Dictionary) -> vo
 			else:
 				no0.add_child(mi)
 		return
-	# corpo na pose de descanso (espaço canônico, +z = frente): pele, blusa e as peças da armadura que estão à mostra
-	var V := PackedVector3Array()
-	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
-		if not (mi.mesh is ArrayMesh) or not _visivel(mi, raiz) or str(mi.name) == "Barba":
-			continue
-		for sfc in mi.mesh.get_surface_count():
-			var nome: String = mi.mesh.surface_get_name(sfc)
-			if "Outline" in nome or "HAIR" in nome or "Hair" in nome or "FACE" in nome or "EYE" in nome:
-				continue
-			for p in Malhas.vertices(mi.mesh, sfc):
-				V.append(Vector3(p.x, p.y, p.z * f))
 	var bp := func(n: String) -> Vector3:
 		var i := esq.find_bone(n)
 		var o := esq.get_bone_global_rest(i).origin if i >= 0 else Vector3.ZERO
@@ -755,7 +745,8 @@ static func _roupa_de_oficio(raiz: Node3D, esq: Skeleton3D, v: Dictionary) -> vo
 	esq.add_child(ba)
 	ba.add_child(no)
 	var inv := esq.get_bone_global_rest(quadril).affine_inverse()
-	var ctx := {"V": V, "c": centro, "f": f, "inv": inv, "esq": esq, "xl": 0.0, "xr": 0.0}
+	# os vértices do corpo (V) só são lidos se algum anel ainda não foi medido neste corpo (_contorno_em)
+	var ctx := {"raiz": raiz, "c": centro, "f": f, "inv": inv, "esq": esq, "xl": 0.0, "xr": 0.0, "assin": assin}
 	# pele do corpo do VRoid: a saia usa os mesmos ossos (quadril e coxas)
 	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
 		if mi.skin and mi.mesh is ArrayMesh and "Body_00_SKIN" in mi.mesh.surface_get_name(0):
@@ -813,6 +804,8 @@ const GAVETA_Y := 0.01
 static func _gavetas(ctx: Dictionary) -> Dictionary:
 	if ctx.has("_gavetas"):
 		return ctx._gavetas
+	if not ctx.has("V"):
+		ctx.V = _V_oficio(ctx.raiz, ctx.f)
 	var g := {}
 	for p in ctx.V:
 		var k := int(floor(p.y / GAVETA_Y))
@@ -822,7 +815,38 @@ static func _gavetas(ctx: Dictionary) -> Dictionary:
 	ctx._gavetas = g
 	return g
 
+# Entrada (André 2026-12-17, "carregar o mais rápido possível"): a roupa de ofício era refeita para cada cor (a chave
+# do _pronto tem as cores), mas os anéis e as malhas só dependem do corpo (_assinatura) e das medidas. Agora o anel
+# medido e a malha pronta ficam guardados por corpo e medida: NPC do mesmo corpo com outra cor só troca o material.
+# A mesma conta, com as mesmas entradas: sai igual (ferramentas/testes/oficio_igual.gd).
+static var _aneis := {} # [assinatura, y, n, faixa] -> raios
+static var _malhas_oficio := {} # [peça, assinatura, medidas...] -> malha
+static var listas_no_teste := false # o teste lê as listas de cada malha feita (Malhas.commit guarda no mesmo quadro)
+static var sem_guardar := false # o teste faz do zero, sem nada guardado (a conta de antes)
+
+# corpo na pose de descanso (espaço canônico, +z = frente): pele, blusa e as peças da armadura que estão à mostra
+static func _V_oficio(raiz: Node3D, f: float) -> PackedVector3Array:
+	var V := PackedVector3Array()
+	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
+		if not (mi.mesh is ArrayMesh) or not _visivel(mi, raiz) or str(mi.name) == "Barba":
+			continue
+		for sfc in mi.mesh.get_surface_count():
+			var nome: String = mi.mesh.surface_get_name(sfc)
+			if "Outline" in nome or "HAIR" in nome or "Hair" in nome or "FACE" in nome or "EYE" in nome:
+				continue
+			for p in Malhas.vertices(mi.mesh, sfc):
+				V.append(Vector3(p.x, p.y, p.z * f))
+	return V
+
 static func _contorno_em(ctx: Dictionary, y: float, n: int, faixa := 0.015) -> Array:
+	if sem_guardar or not ctx.has("assin"):
+		return _contorno_medir(ctx, y, n, faixa)
+	var k := [ctx.assin, y, n, faixa]
+	if not _aneis.has(k):
+		_aneis[k] = _contorno_medir(ctx, y, n, faixa)
+	return (_aneis[k] as Array).duplicate() # quem pede mexe na lista (_saia)
+
+static func _contorno_medir(ctx: Dictionary, y: float, n: int, faixa := 0.015) -> Array:
 	var r := []
 	r.resize(n)
 	r.fill(0.0)
@@ -849,6 +873,9 @@ static func _contorno_em(ctx: Dictionary, y: float, n: int, faixa := 0.015) -> A
 # saia (ou avental, quando a0..a1 não dá a volta): anéis da cintura até a barra, nunca entra depois do quadril,
 # abre um pouco para baixo e tem dobras que crescem perto da barra
 static func _saia(no: Node3D, ctx: Dictionary, y0: float, y1: float, folga: float, a0: float, a1: float, mat: Material, volta: bool) -> MeshInstance3D:
+	var km := ["saia", ctx.get("assin"), y0, y1, folga, a0, a1, volta]
+	if not sem_guardar and ctx.has("assin") and _malhas_oficio.has(km):
+		return _por_saia(no, ctx, _malhas_oficio[km], mat)
 	var n := 40
 	var niveis := 16
 	var aneis := []
@@ -914,8 +941,16 @@ static func _saia(no: Node3D, ctx: Dictionary, y0: float, y1: float, folga: floa
 				else:
 					st.add_vertex(inv * q[0])
 	st.generate_normals()
+	var malha: ArrayMesh = Malhas.commit(st) if listas_no_teste else st.commit()
+	if ctx.has("assin"):
+		_malhas_oficio[km] = malha
+	return _por_saia(no, ctx, malha, mat)
+
+static func _por_saia(no: Node3D, ctx: Dictionary, malha: Mesh, mat: Material) -> MeshInstance3D:
+	var skin: Skin = ctx.get("skin")
+	var com_pele := skin != null and int(ctx.get("b_quadril", -1)) >= 0 and int(ctx.get("b_coxa_l", -1)) >= 0 and int(ctx.get("b_coxa_r", -1)) >= 0
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = malha
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if com_pele: # malha com pele, presa no esqueleto como a roupa do VRoid
@@ -930,6 +965,13 @@ static func _saia(no: Node3D, ctx: Dictionary, y0: float, y1: float, folga: floa
 
 # faixa de pano em volta do corpo entre duas alturas (cinta da túnica ou corpete); com ponta caída do lado esquerdo
 static func _faixa(no: Node3D, ctx: Dictionary, y0: float, y1: float, folga: float, mat: Material, ponta: bool) -> MeshInstance3D:
+	var km := ["faixa", ctx.get("assin"), y0, y1, folga, ponta]
+	if not sem_guardar and ctx.has("assin") and _malhas_oficio.has(km):
+		var m0 := MeshInstance3D.new()
+		m0.mesh = _malhas_oficio[km]
+		m0.material_override = mat
+		no.add_child(m0)
+		return m0
 	var n := 40
 	var niveis := 4
 	var st := SurfaceTool.new()
@@ -968,7 +1010,9 @@ static func _faixa(no: Node3D, ctx: Dictionary, y0: float, y1: float, folga: flo
 				st.add_vertex(inv * Vector3(p.x, p.y, p.z * f))
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = Malhas.commit(st) if listas_no_teste else st.commit()
+	if ctx.has("assin"):
+		_malhas_oficio[km] = mi.mesh
 	mi.material_override = mat
 	no.add_child(mi)
 	return mi

@@ -8,12 +8,12 @@
 import { planejarRota, terraId } from './rota.js';
 import { TUNEL, CAVERNA, noTunel, TUNEIS, dentroDaCaverna } from './caverna.js';
 import { LUGARES_MUNDO } from './mundo.js';
-import { LUGARES, TITULOS, RECEITAS, CRIAR_OBRA, COLETA, COLETA_DISTANCIA, BASICO, BASICO_MAGIA, CURA, ESPACOS_ESPADA, tempoCriar, RECEITA_ESTACAO, CONSTRUCOES, ITENS, RARIDADES, TOTENS, LOJA, taxaTotem, HEROI, PACK_REGRAS, PACKS, VEICULOS, GUERRA, MONTARIAS, CACA, TUNEIS_MUNDO, ESTAMINA } from './dados.js';
+import { LUGARES, TITULOS, RECEITAS, CRIAR_OBRA, COLETA, COLETA_DISTANCIA, BASICO, BASICO_MAGIA, CURA, ESPACOS_ESPADA, tempoCriar, RECEITA_ESTACAO, CONSTRUCOES, ITENS, RARIDADES, TOTENS, LOJA, taxaTotem, totemPerto, HEROI, PACK_REGRAS, PACKS, VEICULOS, GUERRA, MONTARIAS, CACA, TUNEIS_MUNDO, ESTAMINA } from './dados.js';
 import { nomeItem, precoVenda, mercador, bonusTitulo, contar, vigorAgora, vigorMax, ATRIBUTOS, xpProximo, profNivel } from './progresso.js';
-import { PROF_MAX, PROFISSOES, RANKS, MERCADOR, ROMANO, CRIADOR, NOME } from './dados.js';
+import { PROF_MAX, PROFISSOES, RANKS, MERCADOR, ROMANO, CRIADOR, NOME, ATRACA } from './dados.js';
 import { SKILL_MAX, NIVEL_SEM_TOMO, usosParaSubir, habNoNivel } from './progresso.js';
 import { profBonus, profPontos, chanceRaridade } from './progresso.js';
-import { precoPack, mercadoK, mercadoKPack, custoPack, capacidadeCarrinho, acharPonto, fundoAgua, distCasco } from './transporte.js';
+import { precoPack, mercadoK, mercadoKPack, custoPack, capacidadeCarrinho, acharPonto, fundoAgua, distCasco, cascoEmNavios } from './transporte.js';
 import { liberado, missaoAtual, totalMissao, motivoLibera, etapaAtual } from './historia.js';
 import { noLago, relevo, AGUA } from './relevo.js';
 import { ESTRADAS_MUNDO } from './mundo.js';
@@ -274,7 +274,7 @@ export const Leve = {
     // viagem de verdade sobe no lobo sozinho, só quando o jogo deixaria (montar: sem pack, fora de combate, lobo liberado).
     // Desceu do lobo no meio do caminho: segue a pé até o próximo destino.
     let tam = 0, q = j; for (const p of r.pontos) { tam += Math.hypot(p.x - q.x, p.z - q.z); q = p; }
-    if (tam > LEVE.montaDe && !j.montado && !j.veiculo && !this.motivoCarga?.(j) && liberado(j.prog, 'lobo') && !((j.pvpT ?? -1e9) + GUERRA.montaria > this.tempo && !j.pvp) && !(j.trava > 0) && !j.esc) { j.montado = 'lobo'; this.historia?.(j, 'montar'); }
+    if (tam > LEVE.montaDe && !j.montado && !j.veiculo && !this.motivoCarga?.(j) && liberado(j.prog, 'lobo') && this.temCavalo?.(j) !== false && !((j.pvpT ?? -1e9) + GUERRA.montaria > this.tempo && !j.pvp) && !(j.trava > 0) && !j.esc) { j.montado = 'lobo'; this.historia?.(j, 'montar'); }
     this.evento({ t: 'leveRota', para: id, pontos: r.pontos.map((p) => [Math.round(p.x), Math.round(p.z)]), nome: j.leveRota.nome });
   },
   // Recursos > "Veio de ferro (mais perto)" (André 2026-11-25: "já me direciona pro mais próximo que não esteja esgotado...
@@ -487,7 +487,7 @@ export const Leve = {
         ...(n.id === CATALISADOR.sintese.npc ? { al: sintesesLeve() } : {}), // Mirela: o que ela sintetiza
         // mercador de pack (PR 2 do modo leve): o id, o pack que ele faz e o material (a página mostra tenho/preciso)
         ...(n.funcao === 'pack' && PACKS[n.merch] ? { id: n.id, pk: PACKS[n.merch].nome, custo: Object.entries(custoPack(n.merch, p.prof?.mer)).map(([k, q]) => [k, ITENS[k]?.nome || k, q]) } : {}) }));
-    const totens = TOTENS.lista.map((t) => ({ id: t.id, n: t.nome, x: r1(t.x), z: r1(t.z), d: dsc.has(t.id) ? 1 : 0, taxa: taxaTotem(t) }));
+    const totens = TOTENS.lista.map((t) => ({ id: t.id, n: t.nome, x: r1(t.x), z: r1(t.z), d: dsc.has(t.id) ? 1 : 0, taxa: taxaTotem(totemPerto(p.x, p.z, TOTENS.usar + 0.5) || p, t) }));
     const loja = LOJA.map((o, i) => ({ i, k: o.k, n: ITENS[o.k]?.nome || o.k, preco: this.precoCompra(j, o) }));
     const baus = [];
     const L = this.loteDe?.(j);
@@ -649,7 +649,7 @@ export const Leve = {
       if (Math.abs(d) > 1e-4) {
         const nx = j.x + Math.sin(j.ry) * d, nz = j.z + Math.cos(j.ry) * d;
         const deck = !this.cantosForaDoCais(nx, nz, j.ry || 0, 0.45) || this.cantosForaDoCais(nx, nz, j.ry || 0, 0.45) < this.cantosForaDoCais(j.x, j.z, j.ry || 0, 0.45);
-        if ((fundoAgua(nx, nz) > 0.3 && !this.caisEm(nx, nz, 0.3)) || !deck) { v = 0; aviso(deck ? 'O carrinho não entra na água.' : 'Beirada do cais: o carrinho não passa daqui.', 4); }
+        if ((fundoAgua(nx, nz) > 0.3 && !(this.caisEm(nx, nz, 0.3) && !ATRACA.pente)) || !deck) { v = 0; aviso(deck ? 'O carrinho não entra na água.' : ATRACA.pente ? 'Carrinho não entra no cais: deixe ele em terra e vá a pé.' : 'Beirada do cais: o carrinho não passa daqui.', 4); }
         else { const x0 = j.x, z0 = j.z; j.bloqueado = false; this.mover(j, Math.sin(j.ry) * d, Math.cos(j.ry) * d); if (j.bloqueado && Math.hypot(j.x - x0, j.z - z0) < Math.abs(d) * 0.3) v *= 0.2; }
       }
       this.passoVertical(j, dt);
@@ -673,9 +673,9 @@ export const Leve = {
       const d = v * dt;
       let nx = j.x + Math.sin(j.ry) * d, nz = j.z + Math.cos(j.ry) * d, pode = fundoAgua(nx, nz) >= fundoMin;
       if (k === 'navio') { // a proa, a popa e os lados (e o cais de madeira), não só o leme
-        const antes = this.navioEmTerra(j.x, j.z, ry0);
-        if (j.ry !== ry0 && this.navioEmTerra(j.x, j.z, j.ry) > antes) { j.ry = ry0; nx = j.x + Math.sin(j.ry) * d; nz = j.z + Math.cos(j.ry) * d; }
-        const depois = this.navioEmTerra(nx, nz, j.ry);
+        const antes = this.navioEmTerra(j.x, j.z, ry0, j.id);
+        if (j.ry !== ry0 && this.navioEmTerra(j.x, j.z, j.ry, j.id) > antes) { j.ry = ry0; nx = j.x + Math.sin(j.ry) * d; nz = j.z + Math.cos(j.ry) * d; }
+        const depois = this.navioEmTerra(nx, nz, j.ry, j.id);
         pode = fundoAgua(nx, nz) >= fundoMin && (depois === 0 || depois < antes);
       }
       if (pode) { j.x = nx; j.z = nz; } else v = -v * 0.25;
@@ -695,11 +695,13 @@ export const Leve = {
       ...(onde ? { np: n.porao.map((o) => [PACKS[o.k]?.nome || o.k, PACKS[o.k]?.cor || '#a0703a']), ...(cs ? { nc: Object.entries(cs).map(([k, q2]) => `${q2} ${ITENS[k]?.nome || k}`).join(' + ') } : {}) } : {}) }; // nc: o custo do conserto
   },
   // quantos pontos do casco do navio estão fora da água funda ou em cima do cais (andar.gd _navio_em_terra); (x, z) é o leme
-  navioEmTerra(px, pz, r) {
+  // dono: o navio dos outros também é parede (André 2026-12-16: "os navios deveriam se colidir"; shared/transporte.js cascoEmNavios)
+  navioEmTerra(px, pz, r, dono = null) {
     const leme = VEICULOS.navio.leme || 0, fx = Math.sin(r), fz = Math.cos(r), cx = px - fx * leme, cz = pz - fz * leme;
     let n = 0;
     for (const [a, b, f] of NAV_PONTOS) if (fundoAgua(cx + fx * b + fz * a, cz + fz * b - fx * a) < f) n++;
     for (const [a, b] of NAV_CASCO) if (this.caisEm(cx + fx * b + fz * a, cz + fz * b - fx * a, 0)) n++;
+    if (dono != null) n += cascoEmNavios(cx, cz, r, this.naviosNoMundo().filter((o) => o.dono !== dono));
     return n;
   },
   // dirigindo o carrinho pelo modo leve: o servidor andou o herói (passoJogador); aqui vale o que o celular confere no
@@ -913,7 +915,7 @@ export const Leve = {
     const pe = [], ca = [], r2 = (v) => Math.round(v * 100) / 100;
     for (const o of [...this.mapa.obstaculos, ...this.obstaculosRocha, ...(this.mapa.cenario?.solidos || [])]) if (dentro(o.x, o.z, 3) && !o.gente) pe.push([r1(o.x), r1(o.z), r1(o.r)]);
     for (const c of this.casas) if (dentro(c.x, c.z, 8)) ca.push([r1(c.x), r1(c.z), r2(c.cos), r2(c.sin), r1(c.hw - 0.35), r1(c.hd - 0.35), 0]);
-    for (const o of this.solidosBase || []) if (dentro(o.x, o.z, 6)) ca.push([r1(o.x), r1(o.z), r2(o.cos), r2(o.sen), r1(o.hw), r1(o.hd), 1]);
+    for (const o of this.solidosBase || []) if (!o.piso && dentro(o.x, o.z, 6)) ca.push([r1(o.x), r1(o.z), r2(o.cos), r2(o.sen), r1(o.hw), r1(o.hd), 1]);
     for (const L of this.lotes.values()) for (const o of L.pecas) if (dentro(o.x, o.z, 4)) { const [a, b, c, d] = retPeca(o); ca.push([r1((a + c) / 2), r1((b + d) / 2), 1, 0, r1((c - a) / 2), r1((d - b) / 2), 2]); }
     return { x0, z0, p: P, n, t, l, e, ...(pr && dentro(pr.x, pr.z, pr.r) ? { pr: [pr.x, pr.z, pr.r] } : {}), ar, ve, so, pe, ca };
   },

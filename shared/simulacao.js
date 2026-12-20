@@ -22,6 +22,7 @@ import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIR
 import { HISTORIA, HISTORIA_PREMIO, LIBERA_NIVEL, CHEFES_HISTORIA, CAPITULOS, CENAS, VEICULOS } from './dados.js';
 import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, missaoAtual, liberaNoNivel, histNova, etapasDe, etapaAtual, casaEtapa, totalEtapa, capituloDe, primeiraDoCap, ultimaDoCap, capFeito, npcApareceu } from './historia.js'; // progressão (André 2026-11-10)
 import { BOSSES_MUNDO, COMBATE_BOSS, DROP_BOSS, VISAO } from './dados.js'; // bosses de mundo (André 2026-11-11)
+import { LORE, loreCombo, loreServe, corpoLore, lorePartes } from './dados.js'; // álbum de Lore, colecionável que cai de drop (André 2026-12-16)
 import { ECONOMIA, precoLoja } from './dados.js'; // economia (André 2026-11-16)
 import { CEREBRO, fichaInfo, estiloDe, fichaJogadorValida, fichaJogadorInfo } from './dados.js'; // perfil na janela de equipamento (André 2026-11-23)
 import { AVISO_EVOLUIR, MESA_PASSES } from './dados.js'; // aviso de ir à bigorna/bancada ao evoluir (André 2026-11-21)
@@ -29,6 +30,7 @@ import { JANTAR } from './dados.js'; // jantar do clã: o buff Banquete (André 
 import { MINAS_PVP, naZonaInicial } from './dados.js'; // ferro e cristal só na zona PvP (André 2026-12-03)
 import { DROP_NIVEL } from './dados.js'; // drop menor em bicho muito abaixo do herói (André 2026-11-24)
 import { AREAS_BASE } from './dados.js'; // o chão das bases dos clãs (refazerSolidosLotes guarda o chão por ponto)
+import { CIDADE } from './dados.js'; // a terra da cidade: limite de peças do dono (construir)
 import { Economia } from './economia.js';
 import { LUGARES_MUNDO } from './mundo.js'; // os cais: a pesca no mar nasce em volta deles (André 2026-11-13)
 import { Amiga, contextoDeAmigo } from './amiga.js'; // Cecília, a amiga que vive no servidor (André 2026-11-09)
@@ -38,7 +40,7 @@ import { Kit, pedidosDaEtapa, soNoMar, gMissao } from './kit.js'; // missão nun
 import { Plantio } from './plantio.js'; // árvores plantadas pelos jogadores (André 2026-11-16)
 import { Diarias } from './diarias.js'; // missões diárias (André 2026-11-16)
 import { Cla } from './cla.js'; // clã e recrutas (André 2026-11-22)
-import { Base, VISUAL_BASE } from './base.js'; // base do clã (André 2026-11-22)
+import { Base } from './base.js'; // base do clã (André 2026-11-22)
 import { Jantar } from './jantar.js'; // jantar do clã na Mesa do Clã (André 2026-11-25)
 import { TimeClas } from './time-clas.js'; // time entre líderes de clã (André 2026-11-27)
 import { MissaoCla } from './missao-cla.js'; // Missão do Clã em grupo (André 2026-11-23)
@@ -51,7 +53,8 @@ import { Guerra } from './guerra.js'; // Chama x Geada (André 2026-11-18)
 import { Patente } from './patente.js';
 import { Reputacao } from './reputacao.js'; // reputação e Favor com outros clãs (André 2026-12-04) // Patente de Guerra (André 2026-11-26)
 import { Arena } from './arena.js'; // Arena PvP 3x3 Geada x Chama (André 2026-11-21)
-import { Leve } from './leve.js'; // modo leve: jogar pelo painel do clã (André 2026-11-25)
+import { Leve } from './leve.js';
+import { Cidade } from './cidade.js'; // cidade do clã (André 2026-12-17) // modo leve: jogar pelo painel do clã (André 2026-11-25)
 import { RIVAIS, RACA_PADRAO, GUERRA, RACAS, COMANDOS_TIME, BOT_MORTES } from './dados.js';
 
 const TAU = Math.PI * 2;
@@ -290,7 +293,10 @@ const telhadoEm = (L, x, z) => L.pecas.some((o) => tipoPeca(o.k) === 'telhado' &
 export function naAreaBase(R, A) {
   if (!A || foraDoLote(R, A)) return false;
   if (A.livre && cruza(R, A.livre)) return false;
+  // terra da cidade (shared/base.js areaBase): os 4 cantos dentro do círculo
+  if (A.raio && [[R[0], R[1]], [R[2], R[1]], [R[0], R[3]], [R[2], R[3]]].some(([x, z]) => Math.hypot(x - A.cx, z - A.cz) > A.raio)) return false;
   for (const o of A.sol || []) {
+    if (Math.abs(o.x - (R[0] + R[2]) / 2) > o.hw + (R[2] - R[0]) / 2 + Math.abs(o.hd) + 1 || Math.abs(o.z - (R[1] + R[3]) / 2) > o.hd + (R[3] - R[1]) / 2 + Math.abs(o.hw) + 1) continue; // longe: nem amostra
     // caixa girada (cos, sen, hw, hd) contra o retângulo: amostra o retângulo a cada 0,5 m
     for (let x = R[0]; x <= R[2] + 0.001; x += Math.max(0.01, Math.min(0.5, (R[2] - R[0]) / 2))) for (let z = R[1]; z <= R[3] + 0.001; z += Math.max(0.01, Math.min(0.5, (R[3] - R[1]) / 2))) {
       const dx = x - o.x, dz = z - o.z, lx = dx * o.cos + dz * o.sen, lz = -dx * o.sen + dz * o.cos;
@@ -299,9 +305,14 @@ export function naAreaBase(R, A) {
   }
   return true;
 }
+// por que R ficou fora do terreno e da área da base/cidade (o aviso). godot-prototipo/construcao.gd _motivo_fora_area repete
+function motivoForaArea(R, A, faz) {
+  if (A?.raio) return [[R[0], R[1]], [R[2], R[1]], [R[0], R[3]], [R[2], R[3]]].some(([x, z]) => Math.hypot(x - A.cx, z - A.cz) > A.raio) ? `Fora da terra da cidade (${A.raio} m do centro)` : 'Aí fica um prédio da cidade';
+  return A && !foraDoLote(R, A) ? 'Aí fica o salão, o portão ou o Baú do Clã' : faz === 'plantar' ? 'Só dá para plantar dentro do seu terreno' : 'Só dá para construir dentro do seu terreno';
+}
 export function motivoPeca(L, p, j, area = null) {
   const R = retPeca(p), T = tipoPeca(p.k);
-  if (foraDoLote(R, L.def) && !naAreaBase(R, area)) return area && !foraDoLote(R, area) ? 'Aí fica o salão, o portão ou o Baú do Clã' : 'Só dá para construir dentro do seu terreno';
+  if (foraDoLote(R, L.def) && !naAreaBase(R, area)) return motivoForaArea(R, area, 'construir');
   const naHorta = () => Object.keys(L.horta).some((c) => { const [i, k] = c.split(',').map(Number); return cruza(R, [i, k, i + 1, k + 1]); });
   const emCima = () => j && j.x > R[0] - 0.35 && j.x < R[2] + 0.35 && j.z > R[1] - 0.35 && j.z < R[3] + 0.35;
   if (T === 'fundacao') {
@@ -387,7 +398,7 @@ export function motivoDesmontar(L, p) {
 export function motivoHorta(L, i, k, area = null) {
   const R = [i, k, i + 1, k + 1];
   // área comum da base do clã também (André 2026-11-23: "por móveis, fundação e arar terreno na área comum do Clan")
-  if (foraDoLote(R, L.def) && !naAreaBase(R, area)) return area && !foraDoLote(R, area) ? 'Aí fica o salão, o portão ou o Baú do Clã' : 'Só dá para plantar dentro do seu terreno';
+  if (foraDoLote(R, L.def) && !naAreaBase(R, area)) return motivoForaArea(R, area, 'plantar');
   for (const o of L.pecas) if (cruza(R, retPeca(o))) return 'Lugar ocupado';
   // folga de 1 m da casa (André 2026-11-22: a textura da terra arada sobe pela parede): perto de parede, fundação ou telhado não ara.
   // Horta que já existia fica. godot-prototipo/construcao.gd motivo_horta repete a conta.
@@ -438,6 +449,7 @@ export class MapaContado extends Map {
   delete(k) { this.mudou++; return super.delete(k); }
   clear() { this.mudou++; return super.clear(); }
 }
+const CEL_INIM = 24; // m: lado da célula da grade de monstros (posInimigos)
 export class Simulacao {
   constructor(mapa) {
     this.mapa = mapa;
@@ -499,7 +511,7 @@ export class Simulacao {
     let v = mapa.inimigos.length;
     this.bossVolta = {}; this.camposBoss = []; // bosses de mundo: hora (ms) em que cada um pode nascer de novo e as poças no chão
     this.cacas = (mapa.caca || []).map((def, ci) => {
-      const c = { def, vagas: def.tipos.map((tipo, k) => ({ tipo, k, v: v + k, e: null })), nx: 0, t: 0 };
+      const c = { def, vagas: def.tipos.map((tipo, k) => ({ tipo, k, v: v + k, g: Math.floor(k / def.n), e: null })), nx: 0, t: 0, nxg: [] };
       v += def.tipos.length;
       if (def.boss) c.boss = { id: def.boss, def: BOSSES_MUNDO[def.boss] }; // boss de mundo: nasce pela hora salva (passoBosses)
       else for (const vg of c.vagas) this.nascerNaCaca(c, ci, vg, true);
@@ -541,10 +553,10 @@ export class Simulacao {
   nascerNaCaca(c, ci, vg, inicio = false) {
     const d = c.def;
     // espalhados (André 2026-11-29, CACA_RITMO.afasta): longe dos outros vivos do campo; sem lugar com folga, o mais afastado
-    const outros = c.vagas.filter((o) => o !== vg && o.e && !o.e.morto).map((o) => o.e.casa || o.e);
+    const outros = c.vagas.filter((o) => o !== vg && o.g === vg.g && o.e && !o.e.morto).map((o) => o.e.casa || o.e);
     let melhor = null;
     for (let t = 0; t < 16; t++) {
-      const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * d.r * d.ate, x = d.x + Math.cos(a) * r, z = d.z + Math.sin(a) * r;
+      const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * (d.centros ? d.rg : d.r * d.ate), [cx, cz] = d.centros ? d.centros[vg.g] : [d.x, d.z], x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       if (!inicio && [...this.jogadores.values()].some((j) => !j.morto && Math.hypot(j.x - x, j.z - z) < d.longe)) continue;
       if (this.obstaculos.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + 0.8) || !dentroDoMapa(this.mapa, x, z, 2.2)) continue;
       // covil dentro de caverna do mundo grande: nasce no túnel, longe da parede
@@ -566,10 +578,11 @@ export class Simulacao {
       if (c.boss) return; // boss de mundo: passoBosses
       c.t -= dt; if (c.t > 0) return;
       c.t = d.passo;
-      const vivos = c.vagas.filter((vg) => vg.e).length, vaga = c.vagas.find((vg) => !vg.e);
-      if (!vaga || this.tempo < c.nx) return;
-      if (this.nascerNaCaca(c, ci, vaga)) c.nx = this.tempo + (vivos < d.n / 2 ? d.rapido : d.normal);
-      else c.nx = this.tempo + d.rapido;
+      for (let g = 0; g < (d.grupos || 1); g++) { // cada grupo tem o seu relógio (um campo sem grupos = grupo 0)
+        const dele = c.vagas.filter((vg) => vg.g === g), vivos = dele.filter((vg) => vg.e).length, vaga = dele.find((vg) => !vg.e);
+        if (!vaga || this.tempo < (c.nxg[g] || 0)) continue;
+        c.nxg[g] = this.tempo + (this.nascerNaCaca(c, ci, vaga) ? (vivos < d.n / 2 ? d.rapido : d.normal) : d.rapido);
+      }
     });
   }
 
@@ -589,19 +602,24 @@ export class Simulacao {
     if (aparencia) j.aparencia = aparenciaValida(aparencia);
     j.conta = conta != null ? 'c' + conta : 'n:' + j.nome; // dono do lote (sem contas: o nome)
     j.prog = progressoValido(progresso);
+    this.loreAparencia(j);
     // combate de teste (COMBATE_TESTE, André 2026-11-27): só o robô de testes. Na primeira entrada com a marca nova ele
     // zera tudo (nível, itens, ouro, skills) e começa do Nv 1, com a história dada como feita (sem névoa, só grind) e
     // todos os totens (ele não sabe barco nem navio). André: 'não tem mais trava da névoa... é só grind'
     if (combateTeste) { if (j.prog.ctz !== COMBATE_TESTE.zerar) { j.prog = progressoValido(null); j.prog.ctz = COMBATE_TESTE.zerar; j.prog.hist = { ...histNova(), p: HISTORIA.length }; j.prog.totens = TOTENS.lista.map((t) => t.id); j.progSujo = true; } j.prog.ct = 1; const U = COMBATE_TESTE.upgrade; if (U?.v && (!U.so || U.so === combateTeste) && j.prog.ctu !== U.v) { for (const [l, it] of Object.entries(U.equip || {})) { const v = itemValido(it); if (v && LUGARES.includes(l) && ITENS[v.k].lugar === l) j.prog.equip[l] = v; } j.prog.ctu = U.v; j.progSujo = true; } } else delete j.prog.ct; // upgrade manual (COMBATE_TESTE.upgrade; so = só o guerreiro ou só o mago, 2026-12-01)
+    // o Estábulo (André 2026-12-19: "vamos comprar cavalo e não mais ganhar do nada quando pega level"): quem já montava antes
+    // dele (a montaria já liberada) fica com o cavalo; conta nova ou abaixo do nível compra no Estábulo de uma cidade
+    if (j.prog.cavMig !== 1) { j.prog.cavMig = 1; if (liberado(j.prog, 'lobo')) j.prog.cavalo = 1; j.progSujo = true; }
     if (j.prog.modo === 'Magia') j.modo = 'Magia'; // entra com a arma da última vez (André 2026-11-24)
     if (testador && CONTA_TESTE.paginas) liberarPaginas(j.prog, MOCHILA_PAGINAS); // conta de teste do André: as 4 páginas da mochila liberadas
     else if (testador && j.prog.devPag !== CONTA_TESTE.devolver) { devolverPaginas(j.prog); j.prog.devPag = CONTA_TESTE.devolver; } // André 2026-11-11: compra como todo mundo
     j.testador = !!testador;
     if (testador) this.devolverFornalha(j); // bug da fornalha (André 2026-11-30): barras, lenha e carvão perdidos
     if (testador) this.presentePasses(j); // 50 passes de cada dungeon para testar (André 2026-12-14)
-    if (testador) this.restaurarBase?.(j); // castelo e forja de volta no lugar (RESTAURAR_BASE, André 2026-12-01)
+    this.pecasVelhasCidade?.(j); // torre, cerca, arco, salão e forja a mais viram material (a aba Clã saiu, André 2026-12-19)
     if (testador && PRESENTE_TESTE.rastreio && j.prog.rgDado !== 1 && guardar(j.prog.mochila, { k: 'rastreio', n: GUERRA.radar.presente })) { j.prog.rgDado = 1; j.progSujo = true; } // Pó de rastreio de presente para testar (André 2026-11-22)
     if (robo) j.robo = true; // robô de testes (ferramentas/robo): não negocia, não compra terreno, não puxa o nível dos NPCs
+    this.arrumarNoCais?.(j); // cais em pente (André 2026-12-16): carrinho fora do píer, navio numa vaga livre
     this.nascerOndeSaiu(j);
     if (!robo) this.fecharMesPatente(j); // Patente de Guerra: prêmio do mês que fechou enquanto estava fora
     this.conferirTitulos(j, true); // conta de antes dos títulos: já ganha os que o progresso merece (sem faixa)
@@ -718,8 +736,12 @@ export class Simulacao {
   }
   // para onde a casinha leva (André 2026-11-23: "O botão casa agora vai pra a base"): a frente do Baú do Clã, na porta do
   // salão da base do clã; quem não tem base volta para a vila do começo, como sempre
+  // Com cidade (André 2026-12-19: "o recall da cidade tem que ser dentro da casa do governador... tô nascendo dentro do
+  // galpão"): dentro da Casa do Governador pronta (CIDADE.governador.chegada, no espaço da casa); em obra, na frente dela
   destinoCasa(j) {
-    const B = this.baseDe?.(j), D = B && this.basesDesenho?.[B.k], b = D && (this.bauBase(B) || D.frente);
+    const B = this.baseDe?.(j), D = B && this.basesDesenho?.[B.k];
+    if (D && B.cidade) { const [gx, gz] = B.cidade.gov ? [0, 9] : CIDADE.governador.chegada; return { x: B.x + gx, z: B.z + gz, base: true }; }
+    const b = D && (this.bauBase(B) || D.frente);
     return b ? { x: b.x, z: b.z + 2.5, base: true } : this.mapa.nascimento;
   }
   chegarNaVila(j) {
@@ -752,37 +774,46 @@ export class Simulacao {
     const j = this.jogadores.get(id); if (!j || j.morto || j.criando) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
     if (j.vila) return this.cancelarVila(j, null); // pediu de novo: desiste
-    const de = totemPerto(j.x, j.z, TOTENS.usar + 0.5), D = TOTENS.lista.find((t) => t.id === para);
+    // os Totens das cidades (CIDADE.predios.totem, André 2026-12-19): saída e destino só para a raça da cidade, sem precisar conhecer
+    const TC = this.totensCidade?.() || [], raca = this.racaDe?.(j) || 'chama';
+    const de = totemPerto(j.x, j.z, TOTENS.usar + 0.5) || TC.find((t) => Math.hypot(t.x - j.x, t.z - j.z) < TOTENS.usar + 0.5), D = TOTENS.lista.find((t) => t.id === para) || TC.find((t) => t.id === para);
     if (!de) return aviso('Chegue perto de um totem');
+    if (de.cidade && de.raca !== raca) return aviso('Este totem é de uma cidade da outra raça');
     if (!D || D.id === de.id) return;
-    if (!(j.prog.totens || []).includes(D.id)) return aviso(`Você ainda não visitou o totem ${D.nome}`);
+    if (D.cidade ? D.raca !== raca : !(j.prog.totens || []).includes(D.id)) return aviso(D.cidade ? 'Só as cidades da sua raça recebem você' : `Você ainda não visitou o totem ${D.nome}`);
     { const Z = zonaFechadaEm(j.prog, D.x, D.z); if (Z) return aviso(textoNevoa(j.prog, Z.id)); } // progressão (André 2026-11-10)
     if (this.motivoCarga(j)) return aviso(this.motivoCarga(j)); // pack e carrinho não teleportam (Quimera)
-    const taxa = taxaTotem(D);
+    const taxa = D.cidade ? this.taxaTotemCidade(j, de, D) : taxaTotem(de, D);
     if ((j.prog.ouro || 0) < taxa) return aviso(`Faltam ${taxa - (j.prog.ouro || 0)} de ouro (a viagem custa ${taxa})`);
     if (j.esc || !j.chao) return;
     if (j.coleta) this.pararColeta(j);
     if (j.canal) this.cancelarCanal(j);
     j.montado = null;
-    const v = j.vila = { x: j.x, z: j.z, totem: D.id };
+    const v = j.vila = { x: j.x, z: j.z, totem: D.id, de: de.id };
     this.evento({ t: 'vila', id: j.id, fase: 'comeca', dur: TOTENS.canal, totem: D.id });
     this.depois(TOTENS.canal, () => { if (j.vila === v && !j.morto && this.jogadores.get(j.id) === j) this.chegarNoTotem(j, D); });
   }
   // onde o herói aparece num totem: um pouco à frente da pedra, para o lado da estrada (sorteio pequeno)
   ladoDoTotem(t) {
-    const a = Math.random() * Math.PI * 2, r = TOTENS.raio + 1.6 + Math.random() * 1.2;
+    const a = Math.random() * Math.PI * 2, r = TOTENS.raio + (t.cidade ? 1.05 + Math.random() * 0.4 : 1.6 + Math.random() * 1.2); // o da cidade: dentro do lugar dele (os prédios em volta)
     return { x: t.x + Math.cos(a) * r, z: t.z + Math.sin(a) * r };
   }
   chegarNoTotem(j, D) {
+    const origem = TOTENS.lista.find((t) => t.id === j.vila?.de) || (j.vila && Number.isFinite(j.vila.x) ? { x: j.vila.x, z: j.vila.z } : { x: j.x, z: j.z }); // onde começou a canalizar (o totem de saída)
     j.vila = null;
-    const taxa = taxaTotem(D);
+    if (D.cidade) D = (this.totensCidade?.() || []).find((t) => t.id === D.id); // a cidade pode ter perdido o totem na canalização
+    if (!D) { this.evento({ t: 'vila', id: j.id, fase: 'cancela' }); return this.evento({ t: 'aviso', para: j.id, texto: 'O totem da cidade sumiu: viagem cancelada' }); }
+    const taxa = D.cidade ? this.taxaTotemCidade(j, origem, D) : taxaTotem(origem, D);
     if ((j.prog.ouro || 0) < taxa) { this.evento({ t: 'vila', id: j.id, fase: 'cancela' }); return this.evento({ t: 'aviso', para: j.id, texto: 'Ouro insuficiente: viagem cancelada' }); }
     j.prog.ouro -= taxa; this.caixa(j, 'totem', -taxa);
+    if (D.cidade && taxa > 0) { const cf = this.cofreDaCidade?.(this.basesCla?.[D.k]); if (cf) { cf.receber(taxa); cf.log(`${j.nome || 'Viajante'} chegou pelo Totem da cidade`, taxa); } } // a taxa vai para o cofre do clã dono
     const x0 = j.x, z0 = j.z, n = this.ladoDoTotem(D), y = this.terreno.altura(n.x, n.z);
     Object.assign(j, { x: n.x, y, z: n.z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
     j.cliente = null; j.orcT = null;
-    if (!j.prog.totens.includes(D.id)) j.prog.totens.push(D.id);
-    j.prog.totem = D.id;
+    if (!D.cidade) { // o da cidade não vira lugar de renascer nem fica na lista dos conhecidos
+      if (!j.prog.totens.includes(D.id)) j.prog.totens.push(D.id);
+      j.prog.totem = D.id;
+    }
     delete j.prog.pos; j.progSujo = true;
     this.avisarProg(j);
     this.evento({ t: 'vila', id: j.id, fase: 'chegou', totem: D.id, x0: r2(x0), z0: r2(z0), x: r2(n.x), y: r2(y), z: r2(n.z) });
@@ -833,8 +864,17 @@ export class Simulacao {
     if (!this._janelaInim || c.tipo !== 'jogador' || c.sp?.missao) return this.inimigosDe(c);
     const sub = this.naCaverna(c), cr = c.corrida || null, T = this.tempo, l = [];
     const Q = this.posInimigos(), L = Q.l, xz = Q.xz, pg = Q.pg, ax = A.x, az = A.z, bx = B ? B.x : NaN, bz = B ? B.z : NaN;
-    for (let i = 0, k = 0, n = L.length; i < n; i++, k += 2) {
-      const x = xz[k], z = xz[k + 1], dx = x - ax, dz = z - az, ex = x - bx, ez = z - bz; // o x e o z de cada monstro lidos da cópia (posInimigos)
+    // só os monstros das células perto de A e de B (e os com perigo), na mesma ordem da lista: com 3 grupos por campo são ~1.500
+    // monstros e quase todos longe (André 2026-12-20); raio grande demais volta ao laço inteiro
+    const ra = Math.sqrt(ra2), rb = B ? Math.sqrt(rb2) : -1, cand = [];
+    if (ra + 1 < CEL_INIM * 6 && rb < CEL_INIM * 6) {
+      const juntar = (px, pz, r) => { for (let cx = Math.floor((px - r) / CEL_INIM), fx = Math.floor((px + r) / CEL_INIM); cx <= fx; cx++) for (let cz = Math.floor((pz - r) / CEL_INIM), fz = Math.floor((pz + r) / CEL_INIM); cz <= fz; cz++) { const c = Q.cel.get(cx * 65536 + cz); if (c) for (const i of c) cand.push(i); } };
+      juntar(ax, az, ra); if (B) juntar(bx, bz, rb); for (const i of Q.pgl) cand.push(i);
+      cand.sort((p, q) => p - q);
+    } else for (let i = 0; i < L.length; i++) cand.push(i);
+    for (let m = 0, ult = -1; m < cand.length; m++) {
+      const i = cand[m]; if (i === ult) continue; ult = i;
+      const x = xz[2 * i], z = xz[2 * i + 1], dx = x - ax, dz = z - az, ex = x - bx, ez = z - bz; // o x e o z de cada monstro lidos da cópia (posInimigos)
       if (!(dx * dx + dz * dz < ra2) && !(ex * ex + ez * ez < rb2) && !pg[i]) continue; // sem B: NaN, nunca abaixo
       const o = L[i]; if (ehAlvo(this, o, true, sub, cr, T)) l.push(o);
     }
@@ -898,8 +938,12 @@ export class Simulacao {
     let Q = this._posInim; const L = this.inimigos;
     if (!Q || Q.L !== L || Q.l.length !== L.length) {
       const l = L.slice(), xz = new Float64Array(l.length * 2), pg = new Uint8Array(l.length); // pg: com área de perigo (inimigosDePerto)
-      for (let i = 0; i < l.length; i++) { const o = l[i]; xz[2 * i] = o.x; xz[2 * i + 1] = o.z; if (o.perigo) pg[i] = 1; }
-      Q = this._posInim = { L, l, xz, pg };
+      const cel = new Map(), pgl = []; // cel: grade de CEL_INIM m com os índices (em ordem) dos monstros de cada célula; pgl: os com perigo
+      for (let i = 0; i < l.length; i++) {
+        const o = l[i]; xz[2 * i] = o.x; xz[2 * i + 1] = o.z; if (o.perigo) { pg[i] = 1; pgl.push(i); }
+        const k = Math.floor(o.x / CEL_INIM) * 65536 + Math.floor(o.z / CEL_INIM), c = cel.get(k); if (c) c.push(i); else cel.set(k, [i]);
+      }
+      Q = this._posInim = { L, l, xz, pg, cel, pgl };
     }
     return Q;
   }
@@ -1020,6 +1064,7 @@ export class Simulacao {
     if (j.pesca) this.pararPesca(j, 'Você recolheu a linha');
     if (!j.montado && this.motivoCarga(j)) return this.evento({ t: 'aviso', para: id, texto: j.prog.pack ? 'Com pack nas costas não dá pra montar. Use o carrinho!' : 'Desça primeiro' });
     if (!j.montado && !liberado(j.prog, 'lobo')) return this.evento({ t: 'aviso', para: id, texto: motivoLibera(j.prog, 'lobo') }); // progressão (André 2026-11-10)
+    if (!j.montado && !this.temCavalo(j)) return this.evento({ t: 'aviso', para: id, texto: `Você ainda não tem cavalo: compre um no Estábulo de uma cidade (${CIDADE.estabulo.preco} de ouro)` }); // CIDADE.estabulo (André 2026-12-19)
     // em combate com a outra raça (André 2026-11-21: "quase morrendo, monta na montaria e dispara"): GUERRA.montaria s sem montar
     { const falta = (j.pvpT ?? -1e9) + GUERRA.montaria - this.tempo; if (!j.montado && falta > 0 && !j.pvp) return this.evento({ t: 'aviso', para: id, texto: `Em combate: espere ${Math.ceil(falta)} s pra montar` }); }
     j.montado = j.montado ? null : 'lobo';
@@ -1040,13 +1085,55 @@ export class Simulacao {
   }
   // Cores e altura do criador de personagem (os outros jogadores veem igual)
   definirAparencia(id, a) {
-    const j = this.jogadores.get(id); if (j?.criando) j.aparencia = aparenciaValida(a);
+    const j = this.jogadores.get(id); if (j?.criando) { j.aparencia = aparenciaValida(a); this.loreAparencia(j); }
+  }
+  // roupa de Lore escolhida no álbum (prog.lore) -> aparencia.lore ("a+b+c", o que o lore.gd veste): quem manda é o
+  // servidor, a aparência que o app manda não escolhe Lore (André 2026-12-16: virou colecionável que cai de drop)
+  loreAparencia(j) {
+    const c = loreCombo(j.prog?.lore, j.visual);
+    if (j.aparencia) j.aparencia.lore = c;
+    else if (c) j.aparencia = { ...aparenciaValida({}), lore: c };
+  }
+  // uma peça de Lore sorteada entre as do corpo de agora (a do outro corpo não cai), ou null
+  loreSorteada(j) {
+    const ids = Object.keys(LORE.pecas).filter((id) => !id.includes('__') && !LORE.foraDoAlbum.includes(id) && loreServe(id, j.visual)); // a parte tirada de uma roupa vem com ela
+    return ids.length ? { k: 'lore_' + ids[Math.floor(Math.random() * ids.length)] } : null;
+  }
+  // Lore dos bots (André 2026-12-19: "os bots usarem lore também, para diferenciar um do outro, completamente aleatório"):
+  // todo bot (recruta, líder, aventureiro) sorteia UMA vez a roupa dele, igual ao jogador (peito sempre; calça/saia, calçado
+  // e acessório às vezes), no corpo dele, e a escolha fica no prog (álbum + prog.lore) como a de um herói. Só visual.
+  loreDoBot(j) {
+    j.loreBot = true;
+    const p = j.prog; if (!p || (p.lore && Object.keys(p.lore).length)) return;
+    const por = (l) => Object.keys(LORE.pecas).filter((id) => !id.includes('__') && !LORE.foraDoAlbum.includes(id) && LORE.pecas[id][1] === l && loreServe(id, j.visual));
+    const sorte = (l) => { const a = por(l); return a.length ? a[Math.floor(Math.random() * a.length)] : null; };
+    const esc = { peito: sorte('peito') };
+    for (const l of ['baixo', 'pe', 'acessorio']) if (Math.random() < 0.25) esc[l] = sorte(l);
+    for (const [l, id] of Object.entries(esc)) if (id) { (p.lore ||= {})[l] = id; this.loreRegistrarSemAviso(p, id); }
+    j.progSujo = true; this.loreAparencia(j);
+  }
+  loreRegistrarSemAviso(p, id) { p.loreAlbum ||= []; for (const pt of lorePartes(id)) if (LORE.pecas[pt] && !p.loreAlbum.includes(pt)) p.loreAlbum.push(pt); }
+  // caiu uma peça de Lore: a primeira de cada vai direto para o álbum (não ocupa a mochila); repetida vai por `por`
+  loreDrop(j, por) {
+    const lo = this.loreSorteada(j); if (!lo) return;
+    const id = lo.k.slice(5);
+    if (this.loreRegistrar(j, id)) return;
+    por(lo);
+  }
+  // põe a peça no álbum (false = já tinha) e avisa o herói; a roupa inteira traz as partes dela (LORE.partes)
+  loreRegistrar(j, id) {
+    const p = j.prog; p.loreAlbum ||= [];
+    if (!LORE.pecas[id] || p.loreAlbum.includes(id)) return false;
+    for (const pt of lorePartes(id)) if (LORE.pecas[pt] && !p.loreAlbum.includes(pt)) p.loreAlbum.push(pt);
+    this.evento({ t: 'aviso', para: j.id, texto: `Lore nova no álbum: ${LORE.pecas[id][0]}!` });
+    return true;
   }
   // Aparência mudada depois de criado (fora do criador): cores, altura e rosto. O nome não muda.
   mudarAparencia(id, a) {
     const j = this.jogadores.get(id); if (!j || j.criando) return null;
     const ap = aparenciaValida(a); if (!ap) return null;
     j.aparencia = ap;
+    this.loreAparencia(j);
     return ap;
   }
   // Corpo trocado depois de criado (criador do app Godot, pedido do André 2026-11-03): só os corpos da lista.
@@ -1054,6 +1141,7 @@ export class Simulacao {
   mudarVisual(id, v) {
     const j = this.jogadores.get(id); if (!j || j.criando || !visualValido(v)) return null;
     j.visual = v;
+    this.loreAparencia(j); // a peça do outro corpo fica vestida, mas só aparece nesse corpo
     return v;
   }
   // "Pronto" no criador: grava nome, corpo e aparência de vez. Devolve o que valeu (para salvar na conta) ou null.
@@ -1064,6 +1152,7 @@ export class Simulacao {
     { const r = !j.bot && nomeReservado(nome); if (r) { this.evento({ t: 'nomeUsado', para: id, nome, texto: avisoNomeReservado(nome, r) }); return null; } }
     if (visualValido(p.visual)) j.visual = p.visual;
     j.aparencia = aparenciaValida(p.aparencia);
+    this.loreAparencia(j);
     j.nome = nome; j.podeCriar = false; j.criando = false;
     if (!j.prog.hist?.p && !j.prog.hist?.ac && !j.bot) this.cena(j, 'acordar'); // herói novo: a abertura, acordando do lado do poço
     return { nome, visual: j.visual, aparencia: j.aparencia };
@@ -1297,6 +1386,11 @@ export class Simulacao {
     j.pas = passivasDe(j.prog);
     j.st = calcularStatus(j.prog, j.pas);
     if (j.mesa) { j.st.danoFisico *= 1 + j.mesa; j.st.danoMagico *= 1 + j.mesa; } // recruta com fome ou bem alimentado (DESPENSA, shared/cla.js)
+    if (j.cidB) { // o Bônus da cidade ou a moral baixa (CIDADE.bonus, shared/cidade.js bonusCidadesPasso): igual para jogador e bot
+      const [k, cr] = j.cidB;
+      for (const f of ['danoFisico', 'danoMagico', 'vidaMax', 'defesa']) j.st[f] *= 1 + k;
+      j.st.vidaMax = Math.round(j.st.vidaMax); j.st.reducao = j.st.defesa / (j.st.defesa + 24); j.st.critico = Math.max(0, Math.min(1, j.st.critico + cr));
+    }
     j.vidaMax = j.st.vidaMax; j.manaMax = j.st.manaMax; j.staMax = j.st.estaminaMax; j.sta = Math.min(j.sta ?? j.staMax, j.staMax);
     if (cheio) { j.vida = j.vidaMax; j.mana = j.manaMax; }
     else { j.vida = Math.min(j.vidaMax, Math.max(j.morto ? 0 : 1, Math.round(fv * j.vidaMax))); j.mana = Math.min(j.mana, j.manaMax); }
@@ -2378,6 +2472,22 @@ export class Simulacao {
     } else if (m.acao === 'tirar' && typeof m.lugar === 'string' && LUGARES.includes(m.lugar) && p.equip[m.lugar]) { // só os lugares do corpo (auditoria 2026-11-13: '__proto__' estragava o servidor)
       const v = p.mochila.indexOf(null); if (v < 0) return aviso('Mochila cheia');
       p.mochila[v] = p.equip[m.lugar]; p.equip[m.lugar] = null;
+    } else if ((m.acao === 'usar' || m.acao === 'lore_registrar') && it && ITENS[it.k]?.lore) {
+      // peça de Lore repetida (comprada, trocada ou que caiu): registra no álbum se ainda não tem (André 2026-12-16)
+      if (it.cad) return aviso('Item trancado. Abra o cadeado para registrar');
+      if (!this.loreRegistrar(j, it.k.slice(5))) return aviso('Já está no seu álbum de Lore: pode vender ou trocar');
+      p.mochila[i] = null;
+    } else if (m.acao === 'lore_usar' && typeof m.lugar === 'string' && LORE.lugares.includes(m.lugar)) {
+      // escolher no álbum a peça de um lugar (null = nenhuma); só peça desbloqueada, do lugar e do corpo de agora
+      p.lore ||= {};
+      if (m.id == null) delete p.lore[m.lugar];
+      else {
+        const id = String(m.id);
+        if (!Object.hasOwn(LORE.pecas, id) || LORE.pecas[id][1] !== m.lugar || !p.loreAlbum?.includes(id)) return;
+        if (!loreServe(id, j.visual)) return aviso(`Essa peça é de ${corpoLore(j.visual) === 'ruiva' ? 'rapaz' : 'moça'}: só veste com esse corpo`);
+        p.lore[m.lugar] = id;
+      }
+      this.loreAparencia(j);
     } else if (m.acao === 'usar' && it && !ehEquip(it.k)) {
       if (j.morto || ITENS[it.k].mat) return;
       if (ITENS[it.k].usar?.veiculo) return this.veiculo(id, { acao: 'colocar', k: it.k, x: Number(m.x), z: Number(m.z), ry: Number(m.ry) }); // carrinho, barquinho, navio
@@ -2566,6 +2676,13 @@ export class Simulacao {
       // mostrar ou esconder o capacete no corpo (fica gravado na conta; o bônus da peça continua).
       // 2026-11-07: o merge do reforço tinha engolido este ramo (o capacete escondido voltava a aparecer)
       p.semCapacete = m.mostrar === false;
+    } else if (m.acao === 'lore') {
+      // mostrar ou esconder a roupa de Lore (André 2026-12-16, como o capacete): a escolha fica, só some do corpo
+      p.semLore = m.mostrar === false;
+    } else if (m.acao === 'capa') {
+      // mostrar ou esconder a capa (André 2026-12-18, igual ao capacete): a capa aparece com toda roupa de Lore e o
+      // dono escolhe aqui; o bônus da peça continua
+      p.semCapa = m.mostrar === false;
     } else if (m.acao === 'titulo') {
       // títulos (André 2026-11-12): usar um título ganho (id) ou tirar ('' ou null); o bônus vale só enquanto está em uso
       const id = typeof m.id === 'string' ? m.id : '';
@@ -3714,9 +3831,10 @@ export class Simulacao {
     this.avisarProg(j);
   }
   // quem compra itens: a Rosa e os NPCs com 'vender' nas acoes (o Tomás, o ferreiro)
-  pertoDeQuemCompra(j) { return this.pertoDaLoja(j) || (this.mapa.npcs || []).some((n) => (n.acoes || []).includes('vender') && dist(n, j) < LOJA_DISTANCIA); }
-  pertoDeQuemConserta(j) { return (this.mapa.npcs || []).some((n) => (n.acoes || []).includes('consertar') && dist(n, j) < LOJA_DISTANCIA); }
-  pertoDaLoja(j) { return (this.mapa.npcs || []).some((n) => n.funcao === 'loja' && dist(n, j) < LOJA_DISTANCIA); }
+  // (e a Ferraria e a Vendinha das cidades dos clãs, shared/cidade.js oficioCidadePerto, André 2026-12-19)
+  pertoDeQuemCompra(j) { return this.pertoDaLoja(j) || this.pertoDeQuemConserta(j) || (this.mapa.npcs || []).some((n) => (n.acoes || []).includes('vender') && dist(n, j) < LOJA_DISTANCIA); }
+  pertoDeQuemConserta(j) { return (this.mapa.npcs || []).some((n) => (n.acoes || []).includes('consertar') && dist(n, j) < LOJA_DISTANCIA) || !!this.oficioCidadePerto?.(j.x, j.z, 'ferreiro', LOJA_DISTANCIA); }
+  pertoDaLoja(j) { return (this.mapa.npcs || []).some((n) => n.funcao === 'loja' && dist(n, j) < LOJA_DISTANCIA) || !!this.oficioCidadePerto?.(j.x, j.z, 'loja', LOJA_DISTANCIA); }
 
   // ---------- a Casa do Comércio (shared/leilao.js; história v2, Entrega 3) ----------
   // Um leilão só para o mundo inteiro: o servidor põe o mesmo em todas as salas (this.leilao) e grava quando muda
@@ -3862,12 +3980,8 @@ export class Simulacao {
   // o que está dentro do baú e da fornalha continua junto. Peça da casa (fundação, parede, telhado) não se mexe.
   arrumarPecasBase(L) {
     const A = this.areaBase?.(L); if (!A || !L.pecas?.length) return 0;
-    const B = this.basesCla?.[L.def.baseK], D = this.basesDesenho?.[L.def.baseK]; if (!B || !D) return 0;
-    // o desenho dos prédios é maior que a parede sólida (beiral, varanda, 2º andar): o móvel embaixo disso parece estar
-    // dentro do salão (André 2026-11-29: "os outros 2 tão presos ainda"). Conta o tamanho que aparece, com 0,6 m de folga
-    // só o salão: perto da forja e da torre o líder põe fornalha de propósito
-    const vis = (D.pecas || []).filter((o) => VISUAL_BASE[o.m] && !/torre|forja/.test(o.m)).map((o) => { const [w, d] = VISUAL_BASE[o.m], g = 0.6; return [o.x - w / 2 - g, o.z - d / 2 - g, o.x + w / 2 + g, o.z + d / 2 + g]; });
-    const presa = (p) => { const R = retPeca(p); return foraDoLote(R, L.def) && (!naAreaBase(R, A) || vis.some((V) => cruza(R, V))); };
+    if (!this.basesDesenho?.[L.def.baseK]) return 0;
+    const presa = (p) => { const R = retPeca(p); return foraDoLote(R, L.def) && !naAreaBase(R, A); };
     let n = 0;
     for (const p of L.pecas) {
       if (tipoPeca(p.k) !== 'movel' || !presa(p)) continue;
@@ -3940,6 +4054,7 @@ export class Simulacao {
       L.fornos = {};
       for (const [pid, f] of Object.entries(d.fornos && typeof d.fornos === 'object' ? d.fornos : {})) L.fornos[String(pid)] = fornoValido(f);
       if (d.amiga && typeof d.amiga === 'object') L.amiga = d.amiga; // Cecília: o progresso dela vai junto com o terreno
+      if (L.def.baseK) this.ajustarLoteBase?.(L); // a base antiga saiu (shared/base.js): lote de recruta some, o do líder fica sem área (só o Baú do Clã)
     }
     this.refazerSolidosLotes();
   }
@@ -3960,7 +4075,13 @@ export class Simulacao {
     for (const x of this.amigosIa) if (x.AMIGA.recruta) v.add(x.AMIGA.id);
     return v;
   }
-  carregarNpc(id, dados) { if (dados && typeof dados === 'object') (this.npcSalvos ||= new Map()).set(id, dados); }
+  carregarNpc(id, dados) {
+    if (!dados || typeof dados !== 'object') return;
+    // vigor fixo em 100 (André 2026-12-20, VIGOR.porNivel 0): o save de antes guardava o máximo pelo nível (m 160, 200...)
+    const vg = dados.prog?.vigor, mx = vigorMax(dados.prog);
+    if (vg && typeof vg === 'object' && (vg.m || 0) > mx) { vg.m = mx; if (vg.v > mx) vg.v = mx; }
+    (this.npcSalvos ||= new Map()).set(id, dados);
+  }
   lotesParaSalvar() {
     const l = [...this.lotesMudados].filter((id) => this.lotes.has(id)).map((id) => {
       const L = this.lotes.get(id);
@@ -4059,11 +4180,6 @@ export class Simulacao {
     const j = this.jogadores.get(id); if (!j || !m) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
     const C = CONSTRUCOES[m.k]; if (!C) return;
-    if (m.k === 'cerca_cla') return this.porCerca(j, Number(m.x), Number(m.z), aviso); // fecha um vão da paliçada do clã (shared/base.js)
-    if (m.k === 'arco_cla') return this.porArco(j, Number(m.x), Number(m.z), aviso); // o Arco do Muro: aquele pedaço do muro vira passagem (shared/base.js)
-    if (m.k === 'salao_cla') return this.porSalao(j, Number(m.x), Number(m.z), aviso); // o salão da base do clã (shared/base.js)
-    if (m.k === 'forja_cla') return this.porForja(j, Number(m.x), Number(m.z), aviso); // a forja da base do clã (shared/base.js)
-    if (m.k === 'torre_cla') return this.porTorre(j, Number(m.x), Number(m.z), aviso); // a torre de vigia da base volta ao lugar vazio mais perto (shared/base.js)
     const x = Math.round(Number(m.x) * 20) / 20, z = Math.round(Number(m.z) * 20) / 20, r = (m.r | 0) & 3;
     const L = this.loteParaMexer(j, x, z, aviso); if (!L) return;
     if (this.loteTravado(L, aviso)) return;
@@ -4071,6 +4187,7 @@ export class Simulacao {
     // a peça fora do quadrado do lote (na área da base do líder) gasta o orçamento da área, à parte do lote
     const noLote = (o) => o.x >= L.def.x0 && o.x <= L.def.x1 && o.z >= L.def.z0 && o.z <= L.def.z1;
     if (noLote({ x, z }) || !L.def.baseK) { if (L.pecas.filter(noLote).length >= maxP) return aviso(`Limite de ${maxP} peças no terreno: desmonte uma para pôr outra`); }
+    else if (this.areaBase?.(L)?.cidade) { if (L.pecas.filter((o) => !noLote(o)).length >= CIDADE.pecasDono) return aviso(`Limite de ${CIDADE.pecasDono} peças na terra da cidade: desmonte uma para pôr outra`); }
     else if (L.pecas.filter((o) => !noLote(o)).length >= PECAS_AREA_BASE) return aviso(`Limite de ${PECAS_AREA_BASE} peças na área da base: desmonte uma para pôr outra`);
     const p = { id: 'p' + L.prox, k: m.k, x, z, r, lote: L.def.id };
     if (m.k === 'mesa_cla') { // a Mesa do Clã (André 2026-11-25: "só do clã, não posso fazer várias, mas quero mudar de lugar")
@@ -4080,6 +4197,7 @@ export class Simulacao {
       if (this.mesaBase?.(B)) return aviso('O seu clã já tem uma Mesa do Clã: toque nela e em Mudar de lugar');
     }
     const motivo = motivoPeca(L, p, j, this.areaBase?.(L)); if (motivo) return aviso(motivo);
+    if (m.k === 'bau_cla' && CIDADE.predios.armazem && this.baseDe?.(j)?.cidade) return aviso('O Baú do Clã virou o Armazém da cidade: guarde as coisas lá dentro'); // André 2026-12-19: "o baú do clã morreu, tira"
     if (m.k === 'bau_cla') { // um por clã, no terreno do líder (André 2026-11-22)
       if (!j.prog.cla) return aviso('Funde o seu clã primeiro (aba Clã)');
       if (L.pecas.some((o) => o.k === 'bau_cla')) return aviso('O seu clã já tem um Baú do Clã');
@@ -4101,12 +4219,6 @@ export class Simulacao {
   desmontar(id, m) {
     const j = this.jogadores.get(id); if (!j || !m) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
-    if (m.arco) return this.desmontarArco(j, m.x, m.z, aviso); // o Arco do Muro volta para a mochila e o muro fecha (shared/base.js)
-    if (m.cerca) return this.desmontarCerca(j, m.x, m.z, aviso); // um pedaço da paliçada do clã vira item e deixa um vão (shared/base.js)
-    if (m.salao) return this.desmontarSalao(j, aviso); // o salão da base do clã (shared/base.js)
-    if (m.forja) return this.desmontarForja(j, aviso); // a forja da base do clã (shared/base.js)
-    if (m.bauCla) return this.recolherBauBase(j, aviso, true); // o Baú do Clã da porta do salão, cheio ou vazio (André 2026-12-03; shared/base.js)
-    if (m.torre) return this.desmontarTorre(j, m.torre, aviso); // torre de vigia da base do clã (shared/base.js)
     const L = this.loteDe(j); if (!L) return;
     const i = L.pecas.findIndex((p) => p.id === String(m.p)); if (i < 0) return;
     const p = L.pecas[i];
@@ -4330,6 +4442,7 @@ export class Simulacao {
   // por que não dá para criar agora ('' = dá)
   motivoFabricar(j, k) {
     const C = CONSTRUCOES[k] || FERRAMENTAS_FAZENDA[k]; if (!C) return 'Isso não se cria';
+    if (k === 'bau_cla' && CIDADE.predios.armazem && this.baseDe?.(j)?.cidade) return 'O Baú do Clã virou o Armazém da cidade'; // André 2026-12-19
     const item = CONSTRUCOES[k] ? 'obra_' + k : k, p = j.prog;
     if (FERRAMENTAS_FAZENDA[k] && !C.varios && contar(p.mochila, item) > 0) return `Você já tem ${ITENS[item].nome.toLowerCase()}`;
     if (FERRAMENTAS_FAZENDA[k] && !C.varios && (k === 'carrinho' && p.carrinho?.chao || k === 'navio' && p.navio?.chao || j.veiculo === k)) return `Você já tem ${ITENS[item].nome.toLowerCase()}`; // o dele está no mundo
@@ -4374,7 +4487,6 @@ export class Simulacao {
     const j = this.jogadores.get(id); if (!j || !m || j.morto || j.criando) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
     const L = this.loteDe(j); if (!L) return;
-    if (m.cla && m.acao === 'recolher') return this.recolherBauBase(j, aviso); // o baú da porta do salão vai para a mochila (shared/base.js)
     if (m.cla) return this.bauCla(j, L, m, aviso); // Baú do Clã (shared/cla.js)
     // qual baú: o que o app pediu (m.p) ou, sem ele (jogo leve, app antigo), o mais perto
     const perto = (o) => o.k === 'bau' && dist(o, j) <= LOTE.estacaoDist + 0.6 && semParede(this.lotes.values(), j, o);
@@ -4498,6 +4610,16 @@ export class Simulacao {
     if (!this.mexerForno(j, F, FORNALHA, false, m, BC)) return;
     this.evento({ t: 'forno', para: j.id, p: E.id, tipo: 'fornalha', abrir: m.acao === 'abrir', ...this.dadosForno(F, FORNALHA), ...this.matFornoInfo(j, FORNALHA, false, BC) });
     if (m.acao !== 'abrir') { this.aplicarStatus(j); this.avisarProg(j); }
+    if (E.id === 'base_fornalha') this.fogoForjaBase(j, F); // o fogo da forja do clã acende só trabalhando (André 2026-12-19)
+  }
+  // o fogo da fornalha da forja do clã (André 2026-12-19: "o fogo só acende quando ela estiver em trabalho", como a fornalha do
+  // terreno): cada um tem a sua carga, então o fogo fica aceso até a carga que mais demora acabar (B.fogoForja, ms do servidor)
+  fogoForjaBase(j, F) {
+    const B = this.baseDe?.(j), D = B && this.basesDesenho?.[B.k]; if (!D?.forja) return;
+    const agora = Date.now(), t = fornoLigadoAte(F, agora, FORNALHA) || 0, ate = Math.max(t, B.fogoForja > agora ? B.fogoForja : 0);
+    if ((D.forja.fogo || 0) === ate) return;
+    if (ate > 0) { B.fogoForja = ate; D.forja.fogo = ate; } else { delete B.fogoForja; delete D.forja.fogo; }
+    this.avisarBases?.();
   }
   // pôr ou tirar da fornalha ou do fogão F (o do terreno ou o público); false = não mexeu (o aviso já foi)
   mexerForno(j, F, C, fogao, m, B = null) { // B: o Baú do Clã quando a mesa é do clã (André 2026-11-29): vale como mochila para pôr material e ingredientes
@@ -4666,6 +4788,7 @@ export class Simulacao {
       const pecas = Object.keys(ITENS).filter(ehEquip);
       por({ k: pecas[Math.floor(Math.random() * pecas.length)], r });
     }
+    if (!j.bot && Math.random() < LORE.drop.monstro * fv) this.loreDrop(j, por); // roupa de Lore (André 2026-12-16: 1%)
     if (Math.random() < d.tomo * fv) { // Tomo de um nível que a skill ainda vai precisar (do VI ao X)
       // André 2026-11-07: antes caía só o próximo nível, então quem estava no Nv 5 só via Tomo VI.
       // Agora metade das vezes cai o próximo que a skill precisa e na outra metade um dos seguintes (até o X)
@@ -5235,6 +5358,18 @@ export class Simulacao {
     else j.y = Math.max(this.terreno.altura(x, z, 10), AGUA.nivel - AGUA.peito);
     j.progSujo = true;
   }
+  // barco batendo na barra do cais em T (16/12: a barra de 109 m paralela à praia fecha o mar entre ela e a areia): em vez de
+  // ficar raspando de frente no tablado, desliza ao longo dela até a ponta mais perto e contorna. Só na barra e sempre para a
+  // mesma ponta (pela posição, não pelo rumo): entre dois dentes ele não fica indo e voltando. Vale para quem o servidor anda
+  // (bots); o app do jogador tem a colisão dele.
+  contornarCais(j, dx, dz, vai) {
+    if ((j.veiculo !== 'barquinho' && j.veiculo !== 'navio') || j.caverna || j.corrida || !(fundoAgua(j.x, j.z) > 0)) return false; // só no mar de verdade
+    const m = Math.hypot(dx, dz); if (!m) return false;
+    const c = this.caisEm?.(j.x + dx / m * 2, j.z + dz / m * 2, 0.5); if (c?.parte !== 'barra') return false;
+    const ax = Math.cos(c.ry), az = -Math.sin(c.ry), lu = c.d >= c.w, ux = lu ? Math.sin(c.ry) : ax, uz = lu ? Math.cos(c.ry) : az; // o eixo comprido da barra
+    const sinal = (j.x - c.x) * ux + (j.z - c.z) * uz >= 0 ? 1 : -1;
+    return vai(j.x + ux * sinal * m, j.z + uz * sinal * m);
+  }
   // O herói anda por cima das pedras: degrau baixo sobe andando, pedra alta bloqueia (e aí dá para escalar)
   moverJogador(j, dx, dz) {
     const T = this.terreno, lim = j.y + SUBIDA.degrau;
@@ -5258,7 +5393,7 @@ export class Simulacao {
       return true;
     };
     const x0 = j.x, y0 = j.y, z0 = j.z, chao0 = j.chao;
-    if (!vai(j.x + dx, j.z + dz)) { j.bloqueado = true; if (!vai(j.x + dx, j.z)) vai(j.x, j.z + dz); }
+    if (!vai(j.x + dx, j.z + dz)) { j.bloqueado = true; if (!this.contornarCais(j, dx, dz, vai) && !vai(j.x + dx, j.z)) vai(j.x, j.z + dz); }
     this.colidir(j);
     if (j.bot && foraDoMundo(j.x, j.z, j.y) && !foraDoMundo(x0, z0, y0)) { j.x = x0; j.y = y0; j.z = z0; j.chao = chao0; j.bloqueado = true; } // empurrão também não tira o bot da grade
     if (!dentro && j.prog && zonaFechadaEm(j.prog, j.x, j.z)) { j.x = x0; j.y = y0; j.z = z0; j.chao = chao0; j.bloqueado = true; } // empurrão para dentro da névoa
@@ -5441,6 +5576,7 @@ export class Simulacao {
 
     const agoraMs = Date.now();
     for (const c of this.todos()) {
+      if (c.bot && c.tipo === 'jogador' && !c.loreBot) this.loreDoBot(c); // Lore do bot, sorteada uma vez
       if (c.prog?.banq && c.prog.banq.ate <= agoraMs) { delete c.prog.banq; c.progSujo = true; this.aplicarStatus(c); this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: `O buff ${JANTAR.buff.nome} acabou` }); } // jantar do clã (shared/jantar.js)
       if (c.prog?.xp2 && c.prog.xp2.ate <= agoraMs) { delete c.prog.xp2; c.progSujo = true; this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: 'A Poção de XP acabou' }); } // Loja da Arena
       if (c.prog?.buff && c.prog.buff.ate <= agoraMs) { delete c.prog.buff; c.progSujo = true; this.aplicarStatus(c); this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: 'O buff da comida acabou' }); } // André 2026-11-24
@@ -5457,7 +5593,7 @@ export class Simulacao {
     this.passoPatente(); // Patente de Guerra (shared/patente.js): o mês virou?
     this.passoReputacao(); // ajuda de clã aliado: o bloco de 30 min acabou, ele sai do time (shared/reputacao.js)
     this.passoGuerra(); this.passoDuplasGuerra(); // Chama x Geada (shared/guerra.js): quem pode lutar agora e as falas de quem avistou alguém
-    if ((this.claT = (this.claT || 0) + dt) >= 60) { this.claT = 0; for (const j of [...this.jogadores.values()]) if (this.temCla(j)) this.cobrarCla(j); this.passoClasNpc(); this.passoObraCasas?.(60); this.passoRecrutasSemLider?.(); this.passoProdRecrutas?.(); } // a semana do clã (shared/cla.js)
+    if ((this.claT = (this.claT || 0) + dt) >= 60) { this.claT = 0; for (const j of [...this.jogadores.values()]) if (this.temCla(j)) this.cobrarCla(j); this.passoClasNpc(); this.passoObraCasas?.(60); this.passoRecrutasSemLider?.(); this.passoProdRecrutas?.(); this.passoCidades?.(); } // a semana do clã (shared/cla.js)
     this.passoJantares(dt); // jantar do clã (shared/jantar.js)
     // enquanto os bots pensam e os jogadores andam nenhum monstro anda (cada um anda no passo dele, no laço dos monstros mais
     // abaixo): quem procura monstro perto ou esbarra neles lê o x e o z de uma cópia compacta (posInimigos), feita uma vez
@@ -5501,6 +5637,7 @@ export class Simulacao {
     return ev;
   }
   passoJogador(j, dt) {
+    this.passoBanco?.(j); // sentado num banco da cidade: levanta se saiu de perto (shared/cidade.js)
     if (j.vila && Math.hypot(j.x - j.vila.x, j.z - j.vila.z) > 0.6) this.cancelarVila(j, 'Você se mexeu: volta para a vila cancelada');
     const luta = this.emCombate(j); // Quimera: em luta a mana volta a 35% e a vida não volta
     j.mana = Math.min(j.manaMax, j.mana + j.st.regenMana * (luta ? REGEN.manaCombate : 1) * dt);
@@ -5564,6 +5701,7 @@ export class Simulacao {
     if (j.chao && !j.arrancada && m > 0.5 && !mont) { this.tentarEscalar(j, correr, dt); if (j.esc) return; } else j.empurra = 0;
     j.anim = j.veiculo === 'barquinho' ? 'Idle' : this.animMovimento(j, m > 0.15, correr); // remando: sentado (o barco é que anda)
     if (j.mesaSent) j.anim = 'kk_sentado'; // sentado na Mesa do Clã (shared/jantar.js)
+    this.passoBanco?.(j); // sentado num banco da cidade (shared/cidade.js)
   }
   // Queda, pouso e o tempo do mortal
   passoVertical(j, dt) {
@@ -6055,6 +6193,7 @@ export class Simulacao {
     if (Math.random() < fv) por({ k: pecas[Math.floor(Math.random() * pecas.length)], r: 1 }); // monstro só solta até Rara (André 2026-11-06)
     const cat = () => (Math.random() < 0.5 ? CATALISADOR.arma : CATALISADOR.armadura);
     if (Math.random() < fv) por({ k: cat()[D.cat], n: 1 });
+    if (!j.bot && Math.random() < LORE.drop.boss * fv) this.loreDrop(j, por); // roupa de Lore (André 2026-12-16: 30%)
     if (!B.dg) por({ k: 'selo_partido', n: 2 + Math.floor(Math.random() * 2) }); // passes das grutas (Dungeons de Aethra, André 2026-12-03)
     if (Math.random() < D.mitico * fv) {
       por({ k: cat()[3], n: 1 });
@@ -6075,7 +6214,11 @@ export class Simulacao {
   bfJogador(j) {
     const t = this.tempo, r = [], f1 = (x) => Math.round(x * 10) / 10;
     if (!(j._bfT > t)) { j._bfT = t + 2; j._bfCla = this.nivelClaDe?.(j) || 0; } // o nível do clã muda raro: confere a cada 2 s
-    if (j._bfCla >= 2) r.push(['cla', 0, j._bfCla, Math.round((CLA.bonusPorNivel[Math.min(CLA.bonusPorNivel.length - 1, j._bfCla | 0)] || 0) * 1000) / 1000]); // nível e o bônus (+XP e +ouro)
+    // o Bônus da cidade num ícone só (André 2026-12-20: "deixa tudo como bônus da cidade, sem ser 1 do clã e 1 da cidade"):
+    // [cid, 0, dano/defesa/vida, crítico, +XP do nível do clã, por que a moral está baixa]. O ícone 'cla' (nível e +XP/+ouro;
+    // o ouro dos monstros é 0 desde ECONOMIA.ouroMonstro) não vai mais: o +XP do clã entra aqui
+    { const xp = j._bfCla >= 2 ? Math.round((CLA.bonusPorNivel[Math.min(CLA.bonusPorNivel.length - 1, j._bfCla | 0)] || 0) * 1000) / 1000 : 0;
+      if (j.cidB || xp > 0) r.push(['cid', 0, j.cidB?.[0] || 0, j.cidB?.[1] || 0, xp, j.cidB?.[2] || '']); }
     if (j.mesa) r.push(['mesa', 0, j.mesa]); // recruta: despensa cheia (+) ou com fome (-), shared/cla.js
     const B = j.prog?.buff; if (B && ITENS[B.k]?.buff && B.ate > (this._bfMs ||= Date.now())) r.push(['co', B.ate, B.k]);
     if (j.prog?.banq?.ate > (this._bfMs ||= Date.now())) r.push(['banq', j.prog.banq.ate, JANTAR.buff.dano]);
@@ -6116,7 +6259,9 @@ export class Simulacao {
         const o = { id: j.id, x: r2(j.x), y: r2(j.y), z: r2(j.z), ry: r2(((j.ry % TAU) + TAU) % TAU), vida: Math.round(j.vida), vidaMax: j.vidaMax,
           morto: j.morto, anim: j.anim, acao: j.acao, acaoSeq: j.acaoSeq, nome: j.nome, criando: !!j.criando, mana: Math.round(j.mana), manaMax: j.manaMax, nivel: j.prog.nivel, sta: Math.round(j.sta), staMax: j.staMax, coleta: j.coleta?.no || null,
           roupa: roupa(j.prog.equip), // o que aparece no corpo para os outros: "peitoral3,capa1"
-          semCapacete: !!j.prog.semCapacete }; // capacete escondido pelo dono: os outros também não veem
+          semCapacete: !!j.prog.semCapacete, // capacete escondido pelo dono: os outros também não veem
+          semLore: !!j.prog.semLore, // roupa de Lore escondida pelo dono (godot lore.gd)
+          semCapa: !!j.prog.semCapa }; // capa escondida pelo dono (André 2026-12-18)
         if (j.roupaFixa) o.roupa = roupa(j.roupaFixa); // a Cecília: aparência fixa do look B (as peças de verdade são outras)
         if (j.espia && this.jogadores.get(j.espia)) o.espia = j.espia; // "Ver" o recruta (shared/cla.js): a visão do servidor fica em volta dele
         o.tit = j.prog.tit?.uso || null; // título em uso (aparece em cima da cabeça para todos)
@@ -6186,6 +6331,7 @@ Object.assign(Simulacao.prototype, Leve); // modo leve pelo painel do clã (Andr
 Object.assign(Simulacao.prototype, MissaoCla); // Missão do Clã em grupo (André 2026-11-23, shared/missao-cla.js)
 Object.assign(Simulacao.prototype, Corrida); // Dungeons de Aethra (André 2026-12-03, shared/corrida.js)
 Object.assign(Simulacao.prototype, Base); // base do clã (André 2026-11-22, shared/base.js)
+Object.assign(Simulacao.prototype, Cidade); // a base vira cidade: moradores, armazém, Era (André 2026-12-17, shared/cidade.js)
 Object.assign(Simulacao.prototype, Jantar); // jantar do clã (André 2026-11-25, shared/jantar.js)
 Object.assign(Simulacao.prototype, TimeClas); // time entre líderes de clã, um grupo por clã (André 2026-11-27, shared/time-clas.js)
 Object.assign(Simulacao.prototype, Guilda); // Guilda dos Aventureiros: contratos e ranks F a SS (André 2026-11-18)

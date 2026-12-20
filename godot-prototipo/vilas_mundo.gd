@@ -14,6 +14,8 @@ const LONGE := 330.0 # tira a vila
 const VE_CASA := 170.0
 const VE_ENFEITE := 60.0
 const ARQUIVO := "res://vilas3d/vilas.glb"
+const Triplanar = preload("res://triplanar.gd") # material triplanar que compila na PowerVR (como o construcao.gd)
+const ARQUIVO_CIDADE := "res://vilas3d/predios_cidade.glb" # os prédios da cidade do clã (fontes cidade_cla; nós cid_*)
 # Aurora viva (André 2026-11-12, esboço aprovado): a cidade de pedra branca. As torres e os prédios grandes aparecem de
 # mais longe; o vidro das janelas e lanternas, os cristais e a água da fonte acendem depois da Vesper (mundo.json
 # vilasMundo[].cidade.acende, a mesma conta do servidor para a gente nova: nevoa.npc_apareceu). Praça e ruas de calçada
@@ -43,6 +45,12 @@ var _espera := 0.0
 const SALAO_W := 8.2 # meia largura do salão (shared/vilas.js COMERCIO_GRANDE: paredes em x = ±8, z = ±10)
 const SALAO_D := 10.2
 const SALAO_ALTO := 5.6 # câmera acima disto (do piso do salão) esconde o telhado
+# os prédios de entrar da cidade (cidade viva, André 2026-12-18: Casa do Governador e casas): o térreo, o de cima (andar,
+# telhados) e as folhas da porta são nós à parte do predios_cidade.glb (ferramentas/vilas/predios_partes.py). As folhas ficam
+# abertas para dentro (no modelo a porta é fechada); com o herói lá dentro o de cima DAQUELE prédio some (a instância dele no
+# MultiMesh vira escala 0: os outros prédios iguais da cidade ficam com telhado). Medidas: shared/dados.js CIDADE.dentro
+const VE_DENTRO := 14.0 # m: os móveis de dentro das casas da cidade só aparecem de perto (shared/vilas.js interiorCasa)
+const ABRE_PORTA := 1.75 # quanto as folhas abrem (rad, para dentro)
 var saloes: Array = [] # [{no, t: Transform3D, cima: [GeometryInstance3D]}]
 # carroças paradas com o cavalo (Quaternius Lowpoly Animated Animals, CC0): mexe só de perto
 const CAVALO := "res://vilas3d/cavalo.glb"
@@ -81,7 +89,7 @@ func _process_parte(dt: float) -> void:
 	_espera -= dt
 	if not saloes.is_empty() and m.heroi != null:
 		_telhado_salao()
-	if _espera > 0.0 or vilas.is_empty() or m.heroi == null:
+	if _espera > 0.0 or vilas.is_empty() or m.heroi == null or _obra:
 		return
 	# atrás da capa da entrada (online.gd), confere a cada 0,1 s: a vila perto já nasce antes de o jogo aparecer
 	_espera = 0.1 if m.online and m.online._cobrindo else 1.0
@@ -101,6 +109,7 @@ func _process_parte(dt: float) -> void:
 					m.lentidao.ev("vila", t0)
 				return # uma vila por segundo: nada de travada
 		elif d > LONGE and montadas.has(id):
+			_soltas.erase(montadas[id])
 			montadas[id].queue_free()
 			montadas.erase(id)
 			saloes = saloes.filter(func(s): return is_instance_valid(s.no) and not s.no.is_queued_for_deletion())
@@ -109,6 +118,8 @@ func _process_parte(dt: float) -> void:
 	if precisa and not _pedido:
 		_pedido = true
 		ResourceLoader.load_threaded_request(ARQUIVO)
+		if ResourceLoader.exists(ARQUIVO_CIDADE):
+			ResourceLoader.load_threaded_request(ARQUIVO_CIDADE)
 
 # bases dos clãs (base_cla.gd, André 2026-11-22): cada uma entra como mais uma vila (o id muda com o nível, então a
 # base que cresceu é montada de novo). As que sumiram ou mudaram saem da cena.
@@ -121,6 +132,7 @@ func por_bases(lista: Array) -> void:
 		var id := str(V.id)
 		if id.begins_with("base_") and not ids.has(id):
 			if montadas.has(id):
+				_soltas.erase(montadas[id])
 				montadas[id].queue_free()
 				montadas.erase(id)
 			continue
@@ -154,6 +166,8 @@ func _carregado() -> bool:
 	var st := ResourceLoader.load_threaded_get_status(ARQUIVO)
 	if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		return false
+	if ResourceLoader.exists(ARQUIVO_CIDADE) and ResourceLoader.load_threaded_get_status(ARQUIVO_CIDADE) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return false
 	if st != ResourceLoader.THREAD_LOAD_LOADED:
 		push_warning("vilas: não carregou " + ARQUIVO)
 		vilas = []
@@ -180,6 +194,27 @@ func _carregado() -> bool:
 						mats_aurora[mt.resource_name].append(mt)
 	raiz.queue_free()
 	malhas["portao_madeira"] = [[_portao_madeira(), Transform3D.IDENTITY]]
+	# a Taverna da cidade (André 2026-12-19: prédio próprio, ferramentas/vilas/pecas.mjs CIDADE_PREDIOS) vem do vilas.glb: as
+	# cores de gasto ("_velho") que os prédios do predios_cidade.glb ganham lá embaixo
+	for k in ["cid_taverna", "cid_taverna_terreo", "cid_taverna_cima", "cid_taverna_obra", "cid_ferraria", "cid_ferraria_obra", "cid_venda", "cid_venda_obra"]:
+		if malhas.has(k):
+			malhas[k + "_velho"] = _escurecer(malhas[k])
+	# os prédios da cidade do clã (André 2026-12-18): cada nó do predios_cidade.glb vira a peça "cid_" + nome
+	if ResourceLoader.exists(ARQUIVO_CIDADE) and ResourceLoader.load_threaded_get_status(ARQUIVO_CIDADE) == ResourceLoader.THREAD_LOAD_LOADED:
+		var cc: PackedScene = ResourceLoader.load_threaded_get(ARQUIVO_CIDADE)
+		var rc: Node3D = cc.instantiate()
+		add_child(rc)
+		m.pintar(rc, false)
+		for modelo in rc.get_children():
+			var lc: Array = []
+			for mi in modelo.find_children("*", "MeshInstance3D", true, false):
+				if mi.mesh != null:
+					lc.append([mi.mesh, modelo.global_transform.affine_inverse() * mi.global_transform])
+			if modelo is MeshInstance3D and modelo.mesh != null:
+				lc.append([modelo.mesh, Transform3D.IDENTITY])
+			malhas["cid_" + str(modelo.name)] = lc
+			malhas["cid_" + str(modelo.name) + "_velho"] = _escurecer(lc)
+		rc.queue_free()
 	aceso = -1 # pinta os materiais da cidade no estado certo já na primeira vez
 	var fog = load("res://cenario3d/fogueira.glb")
 	if fog is PackedScene:
@@ -197,7 +232,34 @@ func _carregado() -> bool:
 		r2.queue_free()
 	return true
 
+# Mundo por pedaços, parte 10 (2026-12-17): chegar numa cidade travava um quadro inteiro montando o calçamento, as
+# trilhas e o meio-fio (PC: Aurora 52 ms, Juncal 39, Rio Claro ~30; no Poco ~5x, 0,2-0,3 s). As casas continuam nascendo
+# de uma vez; o chão da praça e das ruas é montado aos poucos, VILA_QUADRO_US por quadro, e entra na cena pronto, como
+# antes. A vila começa a 260 m e o calçamento só aparece a 170 m (VE_CASA): dá tempo de sobra. Atrás da capa da entrada
+# continua tudo de uma vez. Uma vila por vez; se a vila sair (herói longe) no meio, a obra para.
+const VILA_QUADRO_US := 3000
+var _fatiar := false # montando em pedaços (fora da capa da entrada)
+var _q0 := 0 # começo do quadro da obra
+var _obra := false # uma vila está montando
+func _pausa() -> bool:
+	return _fatiar and Time.get_ticks_usec() - _q0 > VILA_QUADRO_US
+func _proximo_quadro() -> void:
+	await get_tree().process_frame
+	_q0 = Time.get_ticks_usec()
+static func _sumiu(no) -> bool:
+	return not is_instance_valid(no) or no.is_queued_for_deletion()
+
 func _montar(V: Dictionary) -> void:
+	_obra = true
+	_fatiar = not (m.online != null and m.online._cobrindo) and not Engine.has_meta("vilas_tudo_junto")
+	_q0 = Time.get_ticks_usec()
+	await _montar_obra(V)
+	_obra = false
+	_fatiar = false
+	_sm_liga = false
+	_sem_mato_caixa = Rect2()
+
+func _montar_obra(V: Dictionary) -> void:
 	var no := Node3D.new()
 	no.name = "Vila_" + str(V.id)
 	add_child(no)
@@ -216,6 +278,7 @@ func _montar(V: Dictionary) -> void:
 			cm = _cor_rio(cm) # André 2026-11-29: Pousada, Templo, Paço, torres e fonte na cor do Rio Claro (só na cidade)
 		elif cm.begins_with("aurora_"):
 			_branco(cm) # (nenhuma vila usa hoje) o branco continua branco mesmo com a cor do Rio na própria malha
+		_garantir_predio_app(cm)
 		_por(grupos, cm, c)
 		casa[cm] = true
 		if str(c.m) == "comercio_grande":
@@ -228,9 +291,12 @@ func _montar(V: Dictionary) -> void:
 		_por(grupos, lj, V.banca)
 		casa[lj] = true
 	for e in V.get("enfeites", []):
+		if _de_entrar(grupos, casa, e, salao_ts):
+			continue
 		var em := _loja(str(e.m))
 		if em.begins_with("aurora_"):
 			_branco(em)
+		_garantir_predio_app(em)
 		_por(grupos, em, e)
 		if em != str(e.m):
 			casa[em] = true # a loja do mercador é uma casinha: faz sombra
@@ -239,32 +305,70 @@ func _montar(V: Dictionary) -> void:
 		if str(e.m) == "carroca_carga":
 			_cavalo(no, str(V.id), e)
 	var cima: Array = []
+	var mms := {} # nome do grupo -> [[MultiMesh, transform local da malha]]
+	# André 2026-12-20 ("só uma das casas grandes tá com decoração interna"): o alcance de visão (VE_DENTRO) é medido do meio
+	# do MultiMesh inteiro, e com várias casas iguais esse meio cai no vazio entre elas: os móveis de todas sumiam juntos.
+	# Os móveis de dentro ganham um MultiMesh por casa (por_casa[nome][j]); o resto continua num só por modelo.
+	var por_casa := {}
 	for nome in grupos:
-		var ts: Array = grupos[nome]
-		for par in malhas.get(nome, []):
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = par[0]
-			mm.instance_count = ts.size()
-			for j in ts.size():
-				mm.set_instance_transform(j, ts[j] * par[1])
-			var g := MultiMeshInstance3D.new()
-			g.multimesh = mm
-			var grande: bool = casa.has(nome)
-			# só as casas fazem sombra (cada sombra é mais um desenho no celular)
-			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if grande else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			g.visibility_range_end = VE_LONGE if nome in MODELOS_LONGE else (VE_CASA if grande else VE_ENFEITE)
-			g.visibility_range_end_margin = 8.0
-			g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-			no.add_child(g)
-			if nome == "comercio_grande_cima":
-				cima.append(g)
+		var ts_todas: Array = grupos[nome]
+		var separa: bool = nome.begins_with("dentro_")
+		var levas: Array = [ts_todas]
+		if separa:
+			levas = []
+			por_casa[nome] = []
+			for t in ts_todas:
+				levas.append([t])
+				por_casa[nome].append([])
+		for k in levas.size():
+			var ts: Array = levas[k]
+			for par in malhas.get(nome, []):
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = par[0]
+				mm.instance_count = ts.size()
+				for j in ts.size():
+					mm.set_instance_transform(j, ts[j] * par[1])
+				var g := MultiMeshInstance3D.new()
+				g.multimesh = mm
+				var grande: bool = casa.has(nome)
+				# só as casas fazem sombra (cada sombra é mais um desenho no celular)
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if grande else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				g.visibility_range_end = VE_LONGE if nome in MODELOS_LONGE else (VE_CASA if grande else VE_ENFEITE)
+				if nome.begins_with("dentro_"): # os móveis de dentro das casas da cidade (até 30 mil triângulos): só de perto (celular)
+					g.visibility_range_end = VE_DENTRO
+				g.visibility_range_end_margin = 8.0
+				g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+				no.add_child(g)
+				if nome == "comercio_grande_cima":
+					cima.append(g)
+				if separa:
+					por_casa[nome][k].append([mm, par[1]])
+					continue
+				if not mms.has(nome):
+					mms[nome] = []
+				mms[nome].append([mm, par[1]])
 	if not lampioes.is_empty():
 		_luz_lampioes(no, lampioes)
+	# as peças de fora (capela, poço, fonte da praça, Totem...): a planta 2D esconde a do lugar velho (esconder_planta)
+	var soltas: Array = []
+	for nome in grupos:
+		if por_casa.has(nome): # cada casa com o seu (instância 0 do MultiMesh dela)
+			for j in grupos[nome].size():
+				soltas.append({"mm": por_casa[nome][j], "j": 0, "t": grupos[nome][j]})
+		elif mms.has(nome):
+			for j in grupos[nome].size():
+				soltas.append({"mm": mms[nome], "j": j, "t": grupos[nome][j]})
+	_soltas[no] = soltas
 	for t in salao_ts:
-		saloes.append({"no": no, "t": t, "cima": cima})
+		if t is Dictionary: # um prédio de entrar da cidade: o de cima dele é a instância j do grupo t.nome
+			for pt in t.portas:
+				pt["mm"] = mms.get(pt.nome, [])
+			saloes.append({"no": no, "t": t.t, "cima": [], "mm": mms.get(t.nome, []), "j": t.j, "w": t.w, "d": t.d, "alto": t.alto, "c": t.c, "casa": true, "esc": false,
+				"piso": t.piso, "portas": t.portas, "porta_l": Vector3(float(t.px), 0.0, float(t.pz)), "xp": t.xp, "mm_t": mms.get(t.nome_t, []), "j_t": t.j_t})
+		else:
+			saloes.append({"no": no, "t": t, "cima": cima})
 	_sm_liga = not _sm_feitas.has(str(V.id))
-	_sm_feitas[str(V.id)] = true
 	_sem_mato_caixa = Rect2()
 	# (revisão do mapa 2026-12-08) o capim alto engolia os pés do banco, da mesa e da fogueira: de longe o banco
 	# parecia uma tábua solta no mato. Um pouco de chão limpo em volta dos móveis da praça.
@@ -273,28 +377,396 @@ func _montar(V: Dictionary) -> void:
 		if rm > 0.0:
 			_sem_mato(Vector2(float(e.x), float(e.z)), rm)
 	if V.get("cidade") is Dictionary:
-		_calcada(no, V.cidade, V)
+		await _calcada(no, V.cidade, V)
 	elif not V.get("casas", []).is_empty():
-		_praca_terra(no, V)
+		await _praca_terra(no, V)
+	if _sumiu(no):
+		return # a vila saiu no meio da obra: o que já marcou de chão sem mato fica (repetido não muda nada)
+	if _sm_liga:
+		_sm_feitas[str(V.id)] = true
 	_sm_liga = false
 	if m.get("mato") != null and _sem_mato_caixa.has_area(): # o capim que já tinha nascido ali sai
 		m.mato.refazer_area(_sem_mato_caixa.position.x, _sem_mato_caixa.position.y, _sem_mato_caixa.end.x, _sem_mato_caixa.end.y)
 	_sem_mato_caixa = Rect2()
 
+# prédio da cidade de entrar (Casa do Governador e casas dos moradores, CIDADE.dentro; peça da base, vem nos enfeites):
+# térreo + andar de cima + as folhas da porta abertas; false = não é de entrar (ou o glb não tem as partes: desenha
+# o prédio inteiro, como antes)
+func _de_entrar(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: Array) -> bool:
+	var cm := str(c.m)
+	if not cm.begins_with("cid_"):
+		return false
+	var vv := "_velho" if cm.ends_with("_velho") else ""
+	var base := cm.trim_suffix("_velho")
+	if base == "cid_armazem":
+		_armazem()
+	var P = m.get("P")
+	var D = P.dados.get("cidade", {}).get("dentro", {}).get(base) if P != null else null
+	if not (D is Dictionary) or not malhas.has(base + "_terreo"):
+		return false
+	_por(grupos, base + "_terreo" + vv, c)
+	_por(grupos, base + "_cima" + vv, c)
+	if base == "cid_governador": # a Casa do Governador faz sombra e se vê de longe (os outros prédios da cidade seguem como enfeite)
+		casa[base + "_terreo" + vv] = true
+		casa[base + "_cima" + vv] = true
+	var tg := Transform3D(Basis(Vector3.UP, float(c.ry)), Vector3(float(c.x), float(c.y), float(c.z)))
+	# as folhas da porta (André 2026-12-19: "as casas residenciais estão todas sem porta"): fechadas; abrem quando o herói
+	# chega perto e fecham quando ele vai embora (_portas)
+	var portas: Array = []
+	var fs: Array = D.get("folhas", [])
+	var pv: Array = D.get("porta", [-0.5, 0.5])
+	for i in fs.size():
+		var fo := base + "_porta%d" % i + vv
+		if not malhas.has(fo):
+			continue
+		if not grupos.has(fo):
+			grupos[fo] = []
+		var dob := tg * Transform3D(Basis(), Vector3(float(fs[i][0]), 0.0, float(D.z)))
+		grupos[fo].append(dob)
+		portas.append({"nome": fo, "j": grupos[fo].size() - 1, "dob": dob, "lado": signf(float(fs[i][1])), "a": 0.0})
+	var nome := base + "_cima" + vv
+	var me: Array = D.get("meio", [2.0, 2.0])
+	var cx: Array = D.get("caixa", [0.0, 0.0]) # as oficinas: a casa não fica no meio do modelo (shared/dados.js CIDADE.dentro caixa)
+	salao_ts.append({"t": tg, "nome": nome, "j": grupos[nome].size() - 1, "nome_t": base + "_terreo" + vv, "j_t": grupos[base + "_terreo" + vv].size() - 1, "w": float(me[0]), "d": float(me[1]), "alto": float(D.get("corte", 3.0)), "c": Vector3(float(cx[0]), 0.0, float(cx[1])),
+		"piso": float(D.get("piso", 0.2)), "portas": portas, "pz": float(D.z), "px": (float(pv[0]) + float(pv[1])) * 0.5, "xp": D.get("parede")})
+	return true
+
+# ---------- a Fazenda e o Estábulo da cidade (André 2026-12-19, plano aprovado; shared/vilas.js cid_fazenda/cid_estabulo) ----------
+# feitos aqui uma vez, como o Armazém, com as peças que o jogo já tem: a Fazenda é a casinha de madeira da cidade no fundo, a
+# cerca de madeira em volta (a porteira aberta na frente), a carroça e os barris; a terra arada dos canteiros segue o chão
+# (base_cla.gd _terra_fazenda) e as plantas e o fazendeiro são da cidade viva (cidade_viva.gd). O Estábulo é um telheiro de
+# madeira e pedra aberto na frente, com três baias (os cavalos são da cidade viva)
+const PREDIOS_APP := ["cid_fazenda", "cid_fazenda_obra", "cid_estabulo", "cid_estabulo_obra"]
+func _garantir_predio_app(nome: String) -> void:
+	var base := nome.trim_suffix("_velho")
+	if malhas.has(nome) or not base in PREDIOS_APP:
+		return
+	if base.begins_with("cid_fazenda"):
+		_fazenda()
+	else:
+		_estabulo()
+
+# as peças de uma lista [[malha, Transform3D], ...] postas em t, somadas em l
+func _somar(l: Array, nome: String, t: Transform3D) -> void:
+	for par in malhas.get(nome, []):
+		l.append([par[0], t * (par[1] as Transform3D)])
+
+# a cerca de a até b (no espaço do prédio): peças da cerca das vilas (2,06 m de poste a poste), esticadas para caber
+const CERCA_COMP := 2.06
+func _cerca_lado(l: Array, a: Vector2, b: Vector2) -> void:
+	var L := a.distance_to(b)
+	if L < 0.3:
+		return
+	var n := maxi(1, int(round(L / CERCA_COMP)))
+	var giro := -atan2(b.y - a.y, b.x - a.x)
+	for i in n:
+		var c := a.lerp(b, (float(i) + 0.5) / float(n))
+		_somar(l, "cerca", Transform3D(Basis(Vector3.UP, giro).scaled(Vector3(L / float(n) / CERCA_COMP, 1.0, 1.0)), Vector3(c.x, 0.0, c.y)))
+
+func _fazenda() -> void:
+	if not malhas.has("cid_casa_madeira") or not malhas.has("cerca"):
+		return
+	var F: Dictionary = m.P.dados.get("cidade", {}).get("fazenda", {}) if m.P != null else {}
+	var ca: Array = F.get("casa", [-4.2, -2.3])
+	var ce: Array = F.get("cerca", [7, 5])
+	var po: Array = F.get("porteira", [2, 4])
+	var cw := float(ce[0])
+	var cd := float(ce[1])
+	var cerca: Array = []
+	_cerca_lado(cerca, Vector2(-cw, -cd), Vector2(cw, -cd))
+	_cerca_lado(cerca, Vector2(-cw, -cd), Vector2(-cw, cd))
+	_cerca_lado(cerca, Vector2(cw, -cd), Vector2(cw, cd))
+	_cerca_lado(cerca, Vector2(-cw, cd), Vector2(float(po[0]), cd))
+	_cerca_lado(cerca, Vector2(float(po[1]), cd), Vector2(cw, cd))
+	var casa_t := Transform3D(Basis(), Vector3(float(ca[0]), 0.0, float(ca[1])))
+	var pronta: Array = cerca.duplicate()
+	_somar(pronta, "cid_casa_madeira", casa_t)
+	_somar(pronta, "carroca_carga", Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-1.9, 0.0, 3.8)))
+	_somar(pronta, "barril", Transform3D(Basis(), Vector3(-6.45, 0.0, 1.0)))
+	_somar(pronta, "barril", Transform3D(Basis(Vector3.UP, 0.7), Vector3(-6.45, 0.0, 1.8)))
+	var obra: Array = cerca.duplicate()
+	_somar(obra, "cid_casa_madeira_obra", casa_t)
+	malhas["cid_fazenda"] = pronta
+	malhas["cid_fazenda_obra"] = obra
+	for k in ["cid_fazenda", "cid_fazenda_obra"]:
+		malhas[k + "_velho"] = _escurecer(malhas[k])
+
+const ESTABULO := [8.0, 5.0, 2.8, 1.6] # largura, fundo, altura do beiral e quanto a cumeeira sobe (shared/vilas.js cid_estabulo)
+func _estabulo() -> void:
+	var C = m.get("construcao")
+	if C == null or not C.has_method("_caixa"):
+		return
+	var W: float = ESTABULO[0]
+	var D: float = ESTABULO[1]
+	var H: float = ESTABULO[2]
+	var S: float = ESTABULO[3]
+	var pedra: Material = C._mat_pedra()
+	var tabua: Material = C._mat_tex("medieval_wood", Color("8a6446"), 1.0)
+	var escura: Material = C._mat_tex("medieval_wood", Color("5a3f2b"), 1.0)
+	var piso: Material = C._mat_tex("medieval_wood", Color("a07850"), 1.0)
+	var palha: Material = C._mat_cor(Color("d8b25c"))
+	var palha2: Material = C._mat_cor(Color("b8913f"))
+	var telha: Material = _mat_telha()
+	var r := Node3D.new()
+	add_child(r)
+	# o chão: pedra embaixo (desce no terreno) e tábuas; palha nas baias
+	_cx(C, r, Vector3(W, 0.5, D), Vector3(0, -0.2, 0), pedra)
+	var nt := int(W * 1.4)
+	for i in nt:
+		_cx(C, r, Vector3(W / nt - 0.012, 0.04, D - 0.2), Vector3(-W / 2.0 + (i + 0.5) * W / nt, 0.07, 0), tabua if i % 2 == 0 else piso)
+	var baia := W / 3.0
+	for i in 3:
+		var cx := -W / 2.0 + (i + 0.5) * baia
+		_cx(C, r, Vector3(baia - 0.3, 0.03, 3.0), Vector3(cx, 0.1, -0.85), palha2)
+		# o fardo de feno no canto do fundo e o cocho de madeira na parede do fundo
+		_cx(C, r, Vector3(0.8, 0.45, 0.5), Vector3(cx - baia / 2.0 + 0.62, 0.32, -D / 2.0 + 0.6), palha, Vector3(0, 0.2, 0))
+		_cx(C, r, Vector3(0.82, 0.04, 0.52), Vector3(cx - baia / 2.0 + 0.62, 0.55, -D / 2.0 + 0.6), palha2, Vector3(0, 0.2, 0))
+		_cx(C, r, Vector3(1.0, 0.32, 0.4), Vector3(cx + 0.35, 0.5, -D / 2.0 + 0.45), escura)
+		_cx(C, r, Vector3(0.9, 0.05, 0.3), Vector3(cx + 0.35, 0.67, -D / 2.0 + 0.45), palha)
+	# as paredes: pedra até 0,9 m e tábuas até o beiral, no fundo e nos lados (a frente é aberta)
+	_cx(C, r, Vector3(W, 0.9, 0.3), Vector3(0, 0.45, -D / 2.0 + 0.15), pedra)
+	_cx(C, r, Vector3(W - 0.2, H - 0.9, 0.16), Vector3(0, 0.9 + (H - 0.9) / 2.0, -D / 2.0 + 0.12), tabua)
+	for sx in [-1.0, 1.0]:
+		_cx(C, r, Vector3(0.3, 0.9, D), Vector3(sx * (W / 2.0 - 0.15), 0.45, 0), pedra)
+		_cx(C, r, Vector3(0.16, H - 0.9, D - 0.2), Vector3(sx * (W / 2.0 - 0.12), 0.9 + (H - 0.9) / 2.0, 0), tabua)
+	# as tábuas na vertical (as frestas escuras) por cima das paredes de tábua
+	var nf := int(W / 0.5)
+	for i in nf + 1:
+		_cx(C, r, Vector3(0.05, H - 0.9, 0.04), Vector3(-W / 2.0 + 0.1 + i * (W - 0.2) / nf, 0.9 + (H - 0.9) / 2.0, -D / 2.0 + 0.215), escura)
+	# esteios: os cantos e os da frente entre as baias; a viga da frente e a do fundo
+	for x in [-W / 2.0 + 0.15, -W / 2.0 + baia, W / 2.0 - baia, W / 2.0 - 0.15]:
+		_cx(C, r, Vector3(0.26, H, 0.26), Vector3(x, H / 2.0, D / 2.0 - 0.15), escura)
+	for sx in [-1.0, 1.0]:
+		_cx(C, r, Vector3(0.26, H, 0.26), Vector3(sx * (W / 2.0 - 0.15), H / 2.0, -D / 2.0 + 0.15), escura)
+	_cx(C, r, Vector3(W + 0.2, 0.3, 0.26), Vector3(0, H - 0.15, D / 2.0 - 0.15), escura)
+	_cx(C, r, Vector3(W + 0.2, 0.24, 0.26), Vector3(0, H - 0.12, -D / 2.0 + 0.15), escura)
+	# as baias: divisórias de tábua (com o esteio e a trave em cima) e a meia-porteira de duas tábuas na frente
+	for x in [-W / 2.0 + baia, W / 2.0 - baia]:
+		_cx(C, r, Vector3(0.08, 1.45, 3.3), Vector3(x, 0.8, -0.75), tabua)
+		_cx(C, r, Vector3(0.14, 0.12, 3.4), Vector3(x, 1.55, -0.75), escura)
+	for i in 3:
+		var cx := -W / 2.0 + (i + 0.5) * baia
+		for y in [0.55, 1.1]:
+			_cx(C, r, Vector3(baia - 0.3, 0.14, 0.07), Vector3(cx, y, 0.95), tabua)
+		for sx in [-1.0, 1.0]:
+			_cx(C, r, Vector3(0.1, 1.25, 0.1), Vector3(cx + sx * (baia / 2.0 - 0.2), 0.68, 0.95), escura)
+	# o telhado de duas águas (cumeeira ao longo da frente) com a telha da cidade, beirais para fora, e as empenas de tábua
+	var meio := D / 2.0 + 0.5
+	var ang := atan2(S, D / 2.0)
+	var comp := meio / cos(ang)
+	for sz in [-1.0, 1.0]:
+		var lt: MeshInstance3D = C._caixa(r, Vector3(W + 0.9, 0.14, comp), Vector3(0, H + S - meio * tan(ang) / 2.0 + 0.08, sz * meio / 2.0), telha, Vector3(sz * ang, 0, 0))
+		lt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_cx(C, r, Vector3(W + 1.0, 0.2, 0.26), Vector3(0, H + S + 0.1, 0), escura)
+	for sx in [-1.0, 1.0]:
+		var tri := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(D - 0.2, S, 0.16)
+		tri.mesh = pm
+		tri.material_override = tabua
+		tri.position = Vector3(sx * (W / 2.0 - 0.12), H + S / 2.0, 0)
+		tri.rotation.y = PI / 2.0
+		r.add_child(tri)
+	var pronto: Array = _juntar_por_material(r)
+	r.queue_free()
+	# em obra: o chão, os quatro esteios dos cantos, a pedra do fundo e umas tábuas empilhadas
+	var o := Node3D.new()
+	add_child(o)
+	C._caixa(o, Vector3(W, 0.5, D), Vector3(0, -0.2, 0), pedra)
+	for p in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		C._caixa(o, Vector3(0.26, H, 0.26), Vector3(p.x * (W / 2.0 - 0.15), H / 2.0, p.y * (D / 2.0 - 0.15)), escura)
+	C._caixa(o, Vector3(W, 0.9, 0.3), Vector3(0, 0.45, -D / 2.0 + 0.15), pedra)
+	for k in 4:
+		C._caixa(o, Vector3(2.4, 0.1, 0.3), Vector3(1.2, 0.12 + k * 0.1, 0.6 + (k % 2) * 0.05), tabua, Vector3(0, 0.1 * (k % 3), 0))
+	var obra: Array = _juntar_por_material(o)
+	o.queue_free()
+	malhas["cid_estabulo"] = pronto
+	malhas["cid_estabulo_obra"] = obra
+	for k in ["cid_estabulo", "cid_estabulo_obra"]:
+		malhas[k + "_velho"] = _escurecer(malhas[k])
+
+func _cx(C, r: Node3D, tam: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> void:
+	C._caixa(r, tam, pos, mat, rot)
+
+# a telha da cidade (a mesma textura dos telhados do predios_cidade.glb) em triplanar: cabe em qualquer caixa
+var _telha: Material
+func _mat_telha() -> Material:
+	if _telha == null:
+		var mt := StandardMaterial3D.new()
+		mt.albedo_texture = load("res://vilas3d/predios_cidade_T_RoundTiles.jpg")
+		mt.albedo_color = Color(0.78, 0.6, 0.52) # a telha mais escura e menos viva: sem o laranja forte de perto
+		mt.uv1_triplanar = true
+		mt.uv1_world_triplanar = true
+		mt.uv1_scale = Vector3.ONE * 0.5
+		mt.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		mt.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		mt.roughness = 1.0
+		_telha = Triplanar.de(mt)
+	return _telha
+
+# o Armazém da cidade (André 2026-12-19: "tem até um galpão maneiro que tá na área de móveis... pode usar ele... entrável"): o
+# Galpão do Clã do modo construção (construcao.gd _modelo_hall) em 8 x 10 m (shared/vilas.js cid_armazem), feito uma vez e
+# juntado por material (poucas peças): o térreo (piso, paredes, empenas) e o de cima (o telhado), como os prédios do glb
+const ARMAZEM := [8.0, 10.0, 3.6, 3.2] # largura, fundo, altura das paredes e o vão da frente (CIDADE.dentro.cid_armazem)
+func _armazem() -> void:
+	if malhas.has("cid_armazem_terreo"):
+		return
+	var C = m.get("construcao")
+	if C == null or not C.has_method("_modelo_hall"):
+		return
+	var r: Node3D = C._modelo_hall(ARMAZEM[0], ARMAZEM[1], ARMAZEM[2], ARMAZEM[3])
+	add_child(r)
+	var tel := r.get_node_or_null("telhado_galpao")
+	var cima: Array = _juntar_por_material(tel) if tel != null else []
+	if tel != null:
+		r.remove_child(tel)
+		tel.free()
+	var terreo: Array = _juntar_por_material(r)
+	r.queue_free()
+	malhas["cid_armazem_terreo"] = terreo
+	malhas["cid_armazem_cima"] = cima
+	malhas["cid_armazem"] = terreo + cima
+	for k in ["cid_armazem_terreo", "cid_armazem_cima", "cid_armazem"]:
+		malhas[k + "_velho"] = _escurecer(malhas[k])
+
+# as malhas de um nó (já na árvore) numa por material: [[malha, Transform3D.IDENTITY], ...] no espaço do nó
+func _juntar_por_material(raiz: Node3D) -> Array:
+	var st := {}
+	var inv := raiz.global_transform.affine_inverse()
+	var lista: Array = raiz.find_children("*", "MeshInstance3D", true, false)
+	if raiz is MeshInstance3D:
+		lista.append(raiz)
+	for mi in lista:
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var mat: Material = mi.material_override if mi.material_override != null else mi.mesh.surface_get_material(i)
+			if not st.has(mat):
+				var s := SurfaceTool.new()
+				s.begin(Mesh.PRIMITIVE_TRIANGLES)
+				st[mat] = s
+			st[mat].append_from(mi.mesh, i, inv * mi.global_transform)
+	var r: Array = []
+	for mat in st:
+		var am: ArrayMesh = st[mat].commit()
+		if am.get_surface_count() > 0:
+			am.surface_set_material(0, mat)
+			r.append([am, Transform3D.IDENTITY])
+	return r
+
 # herói dentro do salão e câmera no alto: esconde o andar de cima e o telhado (volta ao sair ou com a câmera baixa)
+var caixa_dentro: Dictionary = {} # a casa da cidade em que o herói está: {t, c, w, d, y0, y1} (a câmera não sai dela)
+const PORTA_PERTO := 2.6 # m da porta em que ela abre
+const PORTA_VEL := 3.5 # rad/s
 func _telhado_salao() -> void:
 	var cam: Camera3D = m.get_viewport().get_camera_3d()
 	var h: Vector3 = m.heroi.position
+	var achou_casa := false
 	for S in saloes:
 		if not is_instance_valid(S.no):
 			continue
 		var t: Transform3D = S.t
-		var l: Vector3 = t.affine_inverse() * h
-		var dentro := absf(l.x) < SALAO_W and absf(l.z) < SALAO_D and l.y > -1.0 and l.y < SALAO_ALTO
-		var esconde: bool = dentro and cam != null and cam.global_position.y > t.origin.y + SALAO_ALTO
+		var l: Vector3 = t.affine_inverse() * h - S.get("c", Vector3.ZERO)
+		var alto: float = S.get("alto", SALAO_ALTO)
+		var dentro: bool = absf(l.x) < float(S.get("w", SALAO_W)) and absf(l.z) < float(S.get("d", SALAO_D)) and l.y > -1.0 and l.y < alto
+		var esconde: bool = dentro and cam != null and cam.global_position.y > t.origin.y + alto
+		if S.get("casa", false):
+			# os prédios da cidade, a Casa do Governador também (André 2026-12-19: "fica mais bonito se manter a estrutura toda"):
+			# nada some lá dentro; a câmera não sai da casa nem passa do forro (camera_heroi.gd caixa_dentro: atrás do herói
+			# nos prédios grandes, no canto do cômodo com o giro parado nas casas pequenas)
+			esconde = false
+			if dentro:
+				achou_casa = true
+				caixa_dentro = {"t": t, "c": S.c, "w": float(S.w), "d": float(S.d), "y0": float(S.piso), "y1": alto - 0.25, "xp": S.get("xp")}
+		if S.has("portas"):
+			_portas(S, h, dentro)
+		if S.has("mm"): # prédio da cidade: só a instância dele some
+			if S.esc != esconde:
+				S.esc = esconde
+				for par in S.mm:
+					par[0].set_instance_transform(int(S.j), Transform3D(Basis().scaled(Vector3.ONE * 0.001), t.origin) if esconde else t * par[1])
+			continue
 		for g in S.cima:
 			if g.visible == esconde:
 				g.visible = not esconde
+	if not achou_casa and not caixa_dentro.is_empty():
+		caixa_dentro = {}
+
+# a planta da cidade no modo 2D (André 2026-12-19: "no mapa 2D... era para estar acontecendo em tempo real"): o prédio que vai
+# sair ou mudar de lugar some do lugar antigo enquanto a planta não é salva (só a instância dele, como o telhado). pontos:
+# Vector2 (x, z) do meio de cada prédio; [] mostra todos de volta. Devolve os pontos que não são prédio de entrar (o
+# construcao.gd tapa esses com a caixa de antes)
+var _esc_planta: Array = []
+var _soltas := {} # nó da vila -> [{mm: [[MultiMesh, local]], j, t}] (as peças que não são de entrar)
+var _esc_soltas: Array = []
+func esconder_planta(pontos: Array) -> Array:
+	for S in _esc_planta:
+		_planta_mostra(S, true)
+	_esc_planta = []
+	for E in _esc_soltas: # a capela, o poço, a praça e o Totem que a planta escondeu voltam
+		for par in E.mm:
+			par[0].set_instance_transform(int(E.j), (E.t as Transform3D) * par[1])
+	_esc_soltas = []
+	var sobra: Array = []
+	for p in pontos:
+		var achou := false
+		for S in saloes:
+			if not S.has("mm") or not is_instance_valid(S.no):
+				continue
+			var o: Vector3 = (S.t as Transform3D).origin
+			if Vector2(o.x, o.z).distance_to(p) < 1.0:
+				_planta_mostra(S, false)
+				_esc_planta.append(S)
+				achou = true
+				break
+		# André 2026-12-19 ("exceto a capela, que ela fica duplicada"): as peças que não são de entrar, os móveis e o de dentro
+		if true:
+			for no in _soltas:
+				if not is_instance_valid(no):
+					continue
+				for E in _soltas[no]:
+					var o2: Vector3 = (E.t as Transform3D).origin
+					if Vector2(o2.x, o2.z).distance_to(p) < 0.6:
+						for par in E.mm:
+							par[0].set_instance_transform(int(E.j), Transform3D(Basis().scaled(Vector3.ONE * 0.001), o2))
+						_esc_soltas.append(E)
+						achou = true
+		if not achou:
+			sobra.append(p)
+	return sobra
+
+func _planta_mostra(S: Dictionary, mostra: bool) -> void:
+	if not is_instance_valid(S.no):
+		return
+	var t: Transform3D = S.t
+	var some := Transform3D(Basis().scaled(Vector3.ONE * 0.001), t.origin)
+	for par in S.mm:
+		par[0].set_instance_transform(int(S.j), t * par[1] if mostra and not S.esc else some)
+	for par in S.get("mm_t", []): # o térreo (paredes e chão) também
+		par[0].set_instance_transform(int(S.j_t), t * par[1] if mostra else some)
+	for pt in S.get("portas", []):
+		var tp: Transform3D = pt.dob * Transform3D(Basis(Vector3.UP, -float(pt.lado) * float(pt.a)), Vector3.ZERO)
+		for par in pt.mm:
+			par[0].set_instance_transform(int(pt.j), tp * par[1] if mostra else some)
+
+# as folhas da porta de um prédio da cidade: abrem para fora com o herói perto da porta (ou lá dentro), fecham quando ele sai
+func _portas(S: Dictionary, h: Vector3, dentro: bool) -> void:
+	var pts: Array = S.portas
+	if pts.is_empty():
+		return
+	var t: Transform3D = S.t
+	var perto: bool = dentro or (t * S.porta_l).distance_to(h) < PORTA_PERTO
+	var quer: float = ABRE_PORTA if perto else 0.0
+	var dt: float = get_process_delta_time()
+	for pt in pts:
+		var a: float = pt.a
+		if is_equal_approx(a, quer):
+			continue
+		a = move_toward(a, quer, PORTA_VEL * dt)
+		pt.a = a
+		var tp: Transform3D = pt.dob * Transform3D(Basis(Vector3.UP, -float(pt.lado) * a), Vector3.ZERO) # para fora: lá dentro a folha tapava a câmera do canto
+		for par in pt.mm:
+			par[0].set_instance_transform(int(pt.j), tp * par[1])
 
 # o cavalo parado na frente da carroça de carga, com a animação de ficar parado (pausa de longe)
 func _cavalo(no: Node3D, vila: String, e: Dictionary) -> void:
@@ -578,7 +1050,7 @@ func _praca_terra(no: Node3D, V: Dictionary) -> void:
 	for L in C.ruas:
 		for q in L:
 			_sem_mato(Vector2(float(q[0]), float(q[1])), 1.6)
-	_calcada(no, C, V, true)
+	await _calcada(no, C, V, true)
 
 const SM_CEL := 8.0
 const SEM_MATO_MOVEL := {"banco": 1.3, "mesa": 1.9, "fogueira": 1.4, "bigorna_enfeite": 1.0}
@@ -641,6 +1113,10 @@ func _calcada(no: Node3D, C: Dictionary, V: Dictionary, terra := false) -> void:
 	# cada ponto da grade da praça uma vez só (eram 4 a 6 contas iguais por ponto): g[j][i] = [ponto, beirada]
 	var g: Array = [null]
 	for j in range(1, aneis + 1):
+		if _pausa():
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		var fila: Array = []
 		for i in n + 1:
 			fila.append([anel.call(j, i), bj.call(j, i)])
@@ -661,6 +1137,10 @@ func _calcada(no: Node3D, C: Dictionary, V: Dictionary, terra := false) -> void:
 		faixas += 1 # um ponto no meio da rua (a beirada vai de 0 a meia e volta)
 	var pc := Vector2(float(P.x), float(P.z))
 	for ri in C.ruas.size():
+		if _pausa():
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		var L: Array = C.ruas[ri]
 		var k: int = L.size()
 		var lin: Array = [] # lin[i][f]: [ponto, distância até a beirada], da esquerda para a direita
@@ -711,9 +1191,11 @@ func _calcada(no: Node3D, C: Dictionary, V: Dictionary, terra := false) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = VE_CASA
 	no.add_child(mi)
-	var bocas := _trilhas(no, C, V)
+	var bocas: Array = await _trilhas(no, C, V)
+	if _sumiu(no):
+		return
 	if not terra: # praça de terra (mini vila) não tem meio-fio de pedra
-		_meio_fio(no, C, bocas)
+		await _meio_fio(no, C, bocas)
 
 # distância (m) de p até a beirada do calçamento (positiva dentro), olhando a praça e as ruas menos a de índice `sem`
 # (-1 = a praça). Junta as peças: onde uma rua entra na praça ou noutra rua, a beirada de uma não vira terra no meio da outra.
@@ -817,6 +1299,10 @@ func _meio_fio(no: Node3D, C: Dictionary, bocas: Array) -> void:
 	# ruas
 	var meia := float(C.largura) / 2.0
 	for ri in C.ruas.size():
+		if _pausa():
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		var L: Array = C.ruas[ri]
 		for i in L.size() - 1:
 			var a := Vector2(float(L[i][0]), float(L[i][1]))
@@ -947,6 +1433,10 @@ func _trilhas(no: Node3D, C: Dictionary, V: Dictionary) -> Array:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tem := false
 	for c in V.get("casas", []):
+		if _pausa():
+			await _proximo_quadro()
+			if _sumiu(no):
+				return []
 		var pp = PORTAS.get(str(c.m))
 		if pp == null:
 			continue
@@ -1055,6 +1545,28 @@ func _acender() -> void:
 func _loja(nome: String) -> String:
 	var novo: String = TROCA_LOJA.get(nome, "")
 	return novo if novo != "" and malhas.has(novo) else nome
+
+# o prédio velho da cidade (desgaste abaixo de 50%, shared/cidade.js): as mesmas malhas com a cor gasta (mais escura e
+# menos viva). Cada material escurece uma vez só (as malhas dividem os materiais)
+var _gastos: Dictionary = {}
+func _escurecer(lista: Array) -> Array:
+	var r: Array = []
+	for par in lista:
+		var mesh: Mesh = par[0]
+		var nova: Mesh = mesh.duplicate()
+		for i in nova.get_surface_count():
+			var mt = mesh.surface_get_material(i)
+			if not (mt is StandardMaterial3D):
+				continue
+			if not _gastos.has(mt):
+				var g: StandardMaterial3D = mt.duplicate()
+				var c: Color = g.albedo_color
+				var cinza := (c.r + c.g + c.b) / 3.0
+				g.albedo_color = Color(lerpf(c.r, cinza, 0.45) * 0.62, lerpf(c.g, cinza, 0.45) * 0.6, lerpf(c.b, cinza, 0.45) * 0.55, c.a)
+				_gastos[mt] = g
+			nova.surface_set_material(i, _gastos[mt])
+		r.append([nova, par[1]])
+	return r
 
 func _por(grupos: Dictionary, nome: String, p: Dictionary) -> void:
 	if not grupos.has(nome):

@@ -5,10 +5,10 @@ import { Simulacao, MAPA_CLAREIRA, NEVOA_ABERTA, CLA } from '../../shared/index.
 import { zonaFechadaEm, ZONAS_GEO, liberado } from '../../shared/historia.js';
 const ok = (v, m) => { if (!v) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
-ok(NEVOA_ABERTA.ate === 30, 'névoa aberta até o Nv 30');
+ok(NEVOA_ABERTA.ate === 48, 'névoa aberta até o Nv 48 (André 2026-12-17: Vael inteiro sem névoa)');
 const abertas = ZONAS_GEO.filter((Z) => !Z.selo && liberado({ nivel: 1 }, Z.id)).map((Z) => Z.id);
-ok(['1b', '1c', '1d', '1f', 'B1'].every((id) => abertas.includes(id)), `Nv 1: regiões até o Nv 30 abertas (${abertas})`);
-ok(!liberado({ nivel: 1 }, 'B2'), 'acima do Nv 30 continua pelo nível (Norte de Vael, Nv 38)');
+ok(['1b', '1c', '1d', '1f', 'B1', 'B2', 'B3', 'B4'].every((id) => abertas.includes(id)), `Nv 1: Vael inteiro aberto (${abertas})`);
+ok(!liberado({ nivel: 1 }, 'C'), 'acima do Nv 48 continua pelo nível (Ilha do Meio, Nv 50)');
 
 const s = new Simulacao(MAPA_CLAREIRA);
 const a = s.adicionarJogador('A', 'Ana', undefined, { conta: 1 }); a.criando = false; a.ciente = true;

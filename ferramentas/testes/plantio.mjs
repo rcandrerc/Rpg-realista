@@ -1,7 +1,8 @@
 // Árvores plantadas (André 2026-11-16, entrega 3): semente da Rosa, área de plantio ou terreno, quadrado de 4 m, muda e
 // jovem ninguém corta, a adulta dá o que o tipo promete e some, limite de mudas, XP na hora, banco e foto só de perto.
 // Uso: node ferramentas/testes/plantio.mjs
-import { Simulacao, MAPA_CLAREIRA, ARVORES_PLANTIO, PLANTIO, LOJA, ITENS, QUADRADOS_PLANTIO, lugarNoQuadrado, contar } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, ARVORES_PLANTIO, PLANTIO, LOJA, ITENS, QUADRADOS_PLANTIO, lugarNoQuadrado, contar, TOTENS, VILAS_MUNDO, vilaEm } from '../../shared/index.js';
+import { PLANTIO_FOLGA } from '../../shared/plantio-mapa.js';
 import { Visao } from '../../server/visao.js';
 import { gradeDoMundo } from '../../shared/relevo.js';
 import './_tudo-aberto.mjs';
@@ -19,14 +20,23 @@ const ir = (j, x, z) => { j.x = x; j.z = z; s.passo(0.05); j.x = x; j.z = z; };
 // dados: 6 tipos, sementes na loja, áreas do mapa v6
 ok(Object.keys(ARVORES_PLANTIO).length === 6, '6 tipos de árvore');
 ok(Object.keys(ARVORES_PLANTIO).every((k) => LOJA.some((l) => l.k === 'semente_' + k) && ITENS['semente_' + k]), 'as 6 sementes estão na loja da Rosa');
-ok(PLANTIO.areas.length >= 130 && QUADRADOS_PLANTIO.size > 11500, `${PLANTIO.areas.length} áreas de plantio, ${QUADRADOS_PLANTIO.size} quadrados de 4 m`);
-// nenhum quadrado em cima de árvore nativa ou pedra (o plantio nunca fica impossível de cara em muitos lugares)
+// o mapa inteiro é área de plantio (André 2026-12-19), menos perto de obra e estrada, fora de vila e cidade
+ok(!PLANTIO.areas && QUADRADOS_PLANTIO.size > 60000, `mapa todo de plantar: ${QUADRADOS_PLANTIO.size} quadrados de 4 m (antes 141 áreas, 11.814)`);
+ok(MAPA_CLAREIRA.mata.length === 0 && MAPA_CLAREIRA.vila.arvores.length === 0 && ![...s.coletaveis.values()].some((c) => c.tipo === 'arvore' && !c.plantada),
+  'nenhuma árvore permanente no mundo (André 2026-12-19: "cortou, ou você planta ou se arrombou")');
 {
-  let presos = 0;
-  for (const key of QUADRADOS_PLANTIO.keys()) { const [i, k] = key.split(',').map(Number), l = lugarNoQuadrado(i, k); if (s.pertoNaMata(l.x, l.z).some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.r + PLANTIO.folga)) presos++; }
-  // 2026-11-17: as nativas novas que o André pediu dentro das áreas (poucas) e dos bosques soltos (mais) ocupam ~800
-  // quadrados de propósito; antes eram 5%
-  ok(presos < QUADRADOS_PLANTIO.size * 0.1, `poucos quadrados presos por árvore nativa ou pedra (${presos})`);
+  const Q = PLANTIO.quadrado, F = PLANTIO_FOLGA, perto = [];
+  const dSeg = (px, pz, [ax, az], [bx, bz]) => { const vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(px - ax - vx * t, pz - az - vz * t); };
+  const cantos = (i, k) => [[0, 0], [Q, 0], [0, Q], [Q, Q], [Q / 2, Q / 2]].map(([a, b]) => [i * Q + a, k * Q + b]);
+  for (const key of QUADRADOS_PLANTIO.keys()) {
+    const [i, k] = key.split(',').map(Number), C = cantos(i, k);
+    if (Math.abs(i * Q) > 2000) continue;
+    for (const c of MAPA_CLAREIRA.vila.caminhos) for (let n = 1; n < c.pontos.length; n++) if (C.some(([x, z]) => dSeg(x, z, c.pontos[n - 1], c.pontos[n]) < c.largura / 2 + F.estrada - 0.01)) perto.push('estrada ' + key);
+    for (const t of TOTENS.lista) if (C.some(([x, z]) => Math.hypot(x - t.x, z - t.z) < TOTENS.raio + F.obra - 0.01)) perto.push('totem ' + key);
+    for (const c of s.casas) if (C.some(([x, z]) => { const dx = x - c.x, dz = z - c.z; const lx = Math.abs(dx * c.cos - dz * c.sin) - c.hw, lz = Math.abs(dx * c.sin + dz * c.cos) - c.hd; return Math.hypot(Math.max(lx, 0), Math.max(lz, 0)) < F.obra - 0.01; })) perto.push('casa ' + key);
+    if (vilaEm((i + 0.5) * Q, (k + 0.5) * Q) || VILAS_MUNDO.some((V) => Math.hypot((i + 0.5) * Q - V.x, (k + 0.5) * Q - V.z) < (V.raio || 30))) perto.push('vila ' + key);
+  }
+  ok(perto.length === 0, `nenhum quadrado a menos de ${F.obra} m de casa e totem, ${F.estrada} m de estrada nem dentro de vila (${perto.length}: ${perto.slice(0, 4).join(' | ')})`);
 }
 // nenhum quadrado no leito ou no barranco de um rio (G.rio > 0 em algum canto), onde a mata gerada também não põe árvore
 // (2026-12-14: 121 quadrados caíam no rio; Zilda e Estela plantaram a árvore do dia no fundo do cânion do Rio dos Juncos,
@@ -45,7 +55,7 @@ const [qi, qk] = livre, L = lugarNoQuadrado(qi, qk);
 dar(a, 'semente_betula', 20);
 ir(a, 0, 0); s.eventos = [];
 s.plantarArvore('A', { s: 'betula', x: 0, z: 0 });
-ok(avisos(s.eventos, 'A').some((t) => /área de plantio/.test(t)) && s.plantadas.size === 0, 'na vila não planta: ' + avisos(s.eventos, 'A'));
+ok(avisos(s.eventos, 'A').some((t) => /não dá para plantar/.test(t)) && s.plantadas.size === 0, 'na vila não planta: ' + avisos(s.eventos, 'A'));
 
 // na área: planta, paga XP, gasta semente
 ir(a, L.x, L.z - 1.5); s.eventos = [];
@@ -94,8 +104,7 @@ ok(f.some((x) => x.length === 1 && x[0] === P.id), 'quem tinha recebido recebe [
 // mudas nas áreas: sem limite desde 2026-12-01 (antes parava em PLANTIO.mudasMax)
 {
   const c = s.adicionarJogador('C', 'Caio'); c.ciente = true; c.prog.vigor = { v: 999, t: Date.now() }; dar(c, 'semente_carvalho', 40);
-  const area = PLANTIO.areas.find((A) => A.id === 'f1');
-  const qs = [...QUADRADOS_PLANTIO].filter(([, id]) => id === area.id).map(([k]) => k.split(',').map(Number));
+  const qs = [...QUADRADOS_PLANTIO.keys()].map((k) => k.split(',').map(Number)).filter(([i, k]) => Math.hypot(i * 4 - L.x, k * 4 - L.z) < 120);
   let plantou = 0;
   for (const [i, k] of qs) { if (plantou > PLANTIO.mudasMax + 2) break; const l = lugarNoQuadrado(i, k); const n0 = s.plantadas.size; ir(c, l.x, l.z); s.plantarArvore('C', { s: 'carvalho', x: l.x, z: l.z }); if (s.plantadas.size > n0) plantou++; else if (avisos(s.eventos, 'C').some((t) => /mudas crescendo/.test(t))) break; }
   ok(plantou > PLANTIO.mudasMax, `sem limite de mudas crescendo (André 2026-12-01: "se eu quiser plantar 100 árvores num dia, eu posso"): plantou ${plantou}`);
@@ -107,11 +116,11 @@ ok(f.some((x) => x.length === 1 && x[0] === P.id), 'quem tinha recebido recebe [
   const [i, k] = [...QUADRADOS_PLANTIO.keys()].map((q) => q.split(',').map(Number)).find(([i, k]) => !s.plantioQ.has(i + ',' + k) && (() => { const l = lugarNoQuadrado(i, k); return !s.pertoNaMata(l.x, l.z).some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.r + 3); })());
   const l = lugarNoQuadrado(i, k), n0 = s.plantadas.size;
   ir(e, l.x, l.z); s.plantarArvore('E', { s: 'betula', x: l.x, z: l.z });
-  ok(s.plantadas.size === n0 && avisos(s.eventos, 'E').some((t) => /estão cheias/.test(t)), `mundo cheio (${PLANTIO.maxMundo}): não planta e avisa`);
+  ok(s.plantadas.size === n0 && avisos(s.eventos, 'E').some((t) => /já tem \d+ árvores plantadas/.test(t)), `mundo cheio (${PLANTIO.maxMundo}): não planta e avisa`);
   PLANTIO.maxMundo = max; s.passo(0.05); ir(e, l.x, l.z); s.plantarArvore('E', { s: 'betula', x: l.x, z: l.z });
   ok(s.plantadas.size === n0 + 1, 'com espaço no limite, planta de novo');
 }
-ok(PLANTIO.maxMundo + MAPA_CLAREIRA.mata.length <= 9000, `nativas (${MAPA_CLAREIRA.mata.length}) + limite de plantadas (${PLANTIO.maxMundo}) no máximo 9 mil`);
+ok(PLANTIO.maxMundo + MAPA_CLAREIRA.mata.length <= 9000, `nativas (${MAPA_CLAREIRA.mata.length}) + limite de plantadas (${PLANTIO.maxMundo}) no máximo 9 mil (André 2026-12-19: "aumentar para 8, 9 mil")`);
 // árvore antiga ocupa 2 x 2
 {
   const d = s.adicionarJogador('D', 'Davi'); d.ciente = true; d.prog.vigor = { v: 999, t: Date.now() }; dar(d, 'semente_antiga', 2);
@@ -140,13 +149,12 @@ ok(PLANTIO.maxMundo + MAPA_CLAREIRA.mata.length <= 9000, `nativas (${MAPA_CLAREI
 // modo plantio do app (André 2026-11-16 14:04): o quadrado tocado, exato; ocupado não vai para o vizinho
 {
   const e = s.adicionarJogador('E', 'Edu'); e.ciente = true; e.prog.vigor = { v: 999, t: Date.now() }; dar(e, 'semente_betula', 5);
-  const area = PLANTIO.areas.find((A) => A.id === 'f20') || PLANTIO.areas[PLANTIO.areas.length - 1];
-  const livres = [...QUADRADOS_PLANTIO].filter(([k, id]) => id === area.id && !s.plantioQ.has(k)).map(([k]) => k.split(',').map(Number))
+  const livres = [...QUADRADOS_PLANTIO.keys()].filter((k) => !s.plantioQ.has(k)).map((k) => k.split(',').map(Number)).filter(([i, k]) => Math.hypot(i * 4 - 186, k * 4 - 1068) < 300) // em Aurora
     .filter(([i, k]) => { const l = lugarNoQuadrado(i, k); return !s.pertoNaMata(l.x, l.z).some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.r + PLANTIO.folga + 1); });
   const [i, k] = livres[0], cx = i * 4 + 2, cz = k * 4 + 2;
   ir(e, cx + 1, cz); s.eventos = [];
   s.plantarArvore('E', { s: 'betula', x: cx, z: cz, q: 1 });
-  ok(s.plantioQ.has(i + ',' + k), 'modo plantio: planta no quadrado tocado (área nova ' + area.id + ')');
+  ok(s.plantioQ.has(i + ',' + k), 'modo plantio: planta no quadrado tocado (' + i + ',' + k + ')');
   const n0 = s.plantadas.size; s.eventos = [];
   s.plantarArvore('E', { s: 'betula', x: cx, z: cz, q: 1 });
   ok(s.plantadas.size === n0 && avisos(s.eventos, 'E').some((t) => /Já tem árvore/.test(t)), 'quadrado tocado ocupado: não planta no vizinho');

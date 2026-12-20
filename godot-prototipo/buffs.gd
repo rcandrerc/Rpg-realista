@@ -79,14 +79,14 @@ func itens(bf) -> Array:
 				_total[chave] = falta
 		var tot: float = float(_total.get(chave, falta))
 		var v = b[2] if b.size() > 2 else 0
-		r.append({"k": k, "v": v, "x": b[3] if b.size() > 3 else null, "falta": falta,
-			"frac": clamp(falta / max(0.1, tot), 0.0, 1.0) if falta > 0.0 else 1.0, "bom": _bom(k, v)})
+		r.append({"k": k, "v": v, "x": b[3] if b.size() > 3 else null, "xp": float(b[4]) if b.size() > 4 else 0.0, "mot": str(b[5]) if b.size() > 5 else "", "falta": falta,
+			"frac": clamp(falta / max(0.1, tot), 0.0, 1.0) if falta > 0.0 else 1.0, "bom": _bom(k, v) or (k == "cid" and float(v) == 0.0)})
 	return r
 
 func _bom(k: String, v) -> bool:
 	if k in ["cla", "co", "escudo", "banq", "xp2"]:
 		return true
-	if k == "mesa":
+	if k == "mesa" or k == "cid": # cid: o Bônus da cidade (+) ou a moral baixa (-), CIDADE.bonus
 		return float(v) > 0.0
 	return false
 
@@ -200,6 +200,11 @@ func _icone(ci: CanvasItem, c: Vector2, r: float, it: Dictionary) -> void:
 				_tigela(ci, c, ri)
 		"mesa":
 			_tigela(ci, c, ri)
+		"cid": # o Bônus da cidade / moral baixa: a casa da cidade
+			var tc: Texture2D = Menu.icone_tex("cid_casa")
+			if tc:
+				var lc := r * 1.5
+				ci.draw_texture_rect(tc, Rect2(c - Vector2(lc, lc) * 0.5, Vector2(lc, lc)), false, Color.WHITE if float(it.v) > 0.0 else Color(1.0, 0.55, 0.5))
 		"xp2": # Poção de XP (Loja da Arena, André 2026-11-30): o frasco dourado
 			var tx: Texture2D = Menu.icone_tex(Progresso.icone_item({"k": "pocao_xp"}))
 			if tx:
@@ -365,6 +370,22 @@ func texto(it: Dictionary) -> Array:
 			return [Idioma.frase("Com fome") if float(v) > -0.2 else Idioma.frase("Faminto"), Idioma.frase("-%s de dano e XP") % _pct(v)]
 		"xp2":
 			return [Idioma.frase("Poção de XP"), Idioma.frase("XP em dobro dos monstros")]
+		"cid": # o Bônus da cidade (André 2026-12-20, um ícone só: "quando eu clicar em cima mostra o que dá"): a Satisfação da
+			# cidade do clã mexe em dano, defesa, vida e crítico; o nível do clã dá +XP. Moral baixa diz o porquê
+			var cr := int(round(absf(float(it.get("x", 0))) * 100.0))
+			var partes: Array = []
+			if float(v) > 0.0:
+				partes.append(Idioma.frase("+%s de dano, defesa e vida") % _pct(v))
+				partes.append(Idioma.frase("+%d de crítico") % cr)
+			elif float(v) < 0.0:
+				partes.append(Idioma.frase("-%s de dano, defesa e vida") % _pct(v))
+				partes.append(Idioma.frase("-%d de crítico") % cr)
+			if float(it.get("xp", 0)) > 0.0:
+				partes.append(Idioma.frase("+%s de XP") % _pct(it.get("xp", 0)))
+			if float(v) < 0.0:
+				var mot: String = {"fome": "o povo passa fome", "frio": "o povo passa frio", "casa": "falta casa", "emprego": "falta emprego", "diversao": "falta diversão"}.get(str(it.get("mot", "")), "a cidade está largada")
+				return [Idioma.frase("Moral baixa") + ": " + Idioma.frase(mot), ", ".join(partes)]
+			return [Idioma.frase("Bônus da cidade"), ", ".join(partes) if not partes.is_empty() else Idioma.frase("Satisfação média: sem bônus")]
 		"banq":
 			return [Idioma.frase("Banquete do clã"), Idioma.frase("+%s de dano e XP") % _pct(v)]
 		"co":

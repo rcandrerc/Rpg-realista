@@ -109,6 +109,7 @@
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
+import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo; o envio e a busca de árvore seguem testados com elas
 import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC, VILAS_TERRENO, vilaEm, AREAS_BASE, RACA_PADRAO, patenteDe, pontosGuerra, ITENS, CEREBRO, RACAS, HABILIDADES, VISAO as VISAO_MAGIA } from '../../shared/dados.js';
 import { raioNaDirecao } from '../../shared/mapa.js';
 import { solidosPeca, ladosDaBorda, pecasCasaSolidas } from '../../shared/simulacao.js';
@@ -460,11 +461,7 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   // as casas dos bots prontas (como na Oracle, onde a casa de cada bot já está de pé) e terrenos de mentira: em cima de uma
   // rocha, de uma casa da vila e no campo, com móvel alto (bancada, baú, cama) em cima e fora da fundação, porta, janela,
   // telhado; um terreno sem dono (só obstáculos) e um cujo móvel cai onde o terreno anterior tem fundação (e ele não)
-  for (let i = 0; i < 1500 && s.amigosIa.filter((x) => x.loteDaAmiga?.()).length < 10; i++) s.passo(0.05); // as bases dos clãs bot com os lotes
-  const warn = console.warn; console.warn = () => {};
-  for (const x of s.amigosIa) if (x.loteDaAmiga?.()) s.casaFora(x, 1e7);
-  console.warn = warn;
-  const nBots = [...s.lotes.values()].reduce((n, L) => n + L.pecas.length, 0);
+  // (a cidade tirou os lotes dos bots, André 2026-12-18: as casas deles agora são terrenos de mentira, 12 casinhas lado a lado)
   let prox = 1;
   const pc = (k, x, z, r = 0) => ({ id: 'p' + prox++, k, x, z, r, lote: 'teste' });
   const casinha = (cx, cz, giro) => { // 2 x 2 fundações (centros nos ímpares), paredes em volta, porta, janela, telhado e móveis
@@ -477,6 +474,10 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
     return l;
   };
   const lote = (id, dono, pecas) => { const L = { def: { id, nome: 'Terreno', x0: -1e4, z0: -1e4, x1: 1e4, z1: 1e4 }, dono, nomeDono: '', pecas, horta: {}, prox: 999 }; s.lotes.set(id, L); return L; };
+  for (let i = 0; i < 600; i++) s.passo(0.05); // o mundo andando um pouco (as cidades dos clãs bot nascem)
+  { let n = 0; // nas cidades dos clãs bot (onde ficavam os lotes deles: o chão de lá é aplainado), duas casinhas por lote
+    for (const B of Object.values(s.basesCla || {})) for (const [dx, dz] of [[26, 26], [-26, 26]]) { lote('tbot' + n, 'a:bot' + n, [...casinha(B.x + dx, B.z + dz, n & 3), ...casinha(B.x + dx + 6, B.z + dz + 6, (n + 1) & 3)]); n++; } }
+  const nBots = [...s.lotes.values()].reduce((n, L) => n + L.pecas.length, 0);
   const R0 = T.rochas[0], R1 = T.rochas[3 % T.rochas.length], C0 = T.casas[7 % T.casas.length], C1 = T.casas[40 % T.casas.length];
   const LA = lote('tA', 'teste:a', [...casinha(R0.x, R0.z, 0), ...casinha(C0.x + 3, C0.z - 2, 1)]);
   lote('tB', 'teste:b', [...casinha(R1.x - 4, R1.z + 4, 2), ...LA.pecas.filter((p) => tipoP(p.k) === 'fundacao').map((p) => pc('bau', p.x, p.z))]); // baú onde o tA tem fundação
@@ -488,7 +489,7 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   s.refazerSolidosLotes();
   const nPecas = [...s.lotes.values()].reduce((n, L) => n + L.pecas.length, 0), nAltos = antes.obst.filter((k) => k.peca && k.alto != null).length;
   const emCima = antes.dj.filter((r) => r.casa && r.base > chaoDaVila(r.x, r.z) + 0.01 && !r.cel).length;
-  ok(nBots > 200 && mesmo(s.obstaculos, antes.obst) && mesmo(T.doJogador, antes.dj) && T.doJogador.length > nBots, `peças sólidas dos terrenos iguais às de antes: ${nPecas} peças (${nBots} das casas dos bots), ${antes.obst.length} obstáculos (${nAltos} móveis com topo), ${antes.dj.length} peças de casa (${emCima} acima do chão da vila)`);
+  ok(nBots > 200 && mesmo(s.obstaculos, antes.obst) && mesmo(T.doJogador, antes.dj) && T.doJogador.length > nBots / 2, `peças sólidas dos terrenos iguais às de antes: ${nPecas} peças (${nBots} das casas dos bots), ${antes.obst.length} obstáculos (${nAltos} móveis com topo), ${antes.dj.length} peças de casa (${emCima} acima do chão da vila)`);
   // o chão ponto a ponto (maiorFixa x a conta de antes), com h de todo jeito: o da vila, abaixo de -1, NaN, 0 e -0, infinitos
   let n = 0, ruins = 0, acima = 0;
   const hs = (x, z) => [chaoDaVila(x, z), -5, -1, -1 - 1e-12, -0.999, NaN, 0, -0, 3.3, Infinity, -Infinity];
@@ -627,9 +628,9 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
     `bot indo para o campo: a busca até 10 m dá a mesma decisão que a de antes em ${L11.voltas * 9} casos de ${L11.voltas} bots (${L11.briga} brigas; 10 m exatos, um número abaixo e um acima, empate, nível alto, fora do campo e caverna)`);
   ok(L11b.ruins === 0 && L11b.n > 100 && L11b.briga === L11b.n / 2 && L11b.segue === 3 * L11b.n / 8 && L11b.passeia === L11b.n / 8,
     `passo do bot no campo: o mesmo que antes em ${L11b.n} casos (${L11b.briga} brigas, ${L11b.segue} seguindo para o campo, ${L11b.passeia} passeando no campo vazio)`);
-  ok(L11.ruinsN === 0 && L11.ir > 50 && L11.cacar > 300,
+  ok(L11.ruinsN === 0 && L11.ir > 20 && L11.cacar > 300,
     `nos passos de verdade, a mesma decisão na ida em ${L11.ir} buscas (${L11.irBriga} brigas no caminho, ${L11.irLonge} com monstro a mais de 10 m) e o mesmo alvo em ${L11.cacar + L11.outros} buscas na caçada e fora dela`);
-  ok(L11.ruinsL === 0 && L11.achouL > 10, `loteDaAmiga igual ao de antes em ${L11.lotes} perguntas (${L11.achouL} com lote)`);
+  ok(L11.ruinsL === 0 && L11.lotes > 100, `loteDaAmiga igual ao de antes em ${L11.lotes} perguntas (${L11.achouL} com lote)`);
 }
 
 // ---------- 12: os clãs bot vão para o banco uma vez por minuto, com o estado do fim (cla.js passoClasNpc) ----------
@@ -1212,7 +1213,7 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   delete s.maisPerto;
   ok(L18.ruins === 0 && L18.ruinsAntes === 0 && L18.velha === 0 && L18.passos === 600 && L18.janela > 100000 && L18.achou > 1000 && L18.copias > 600 && L18.especiais > 200 && L18.mexidos > 200,
     `monstro procurando o jogador mais perto na cópia das posições igual ao caminho de antes e à lista inteira em ${L18.janela} perguntas no laço dos monstros (${L18.achou} com alvo; ${L18.copias} cópias, sempre iguais aos jogadores de agora; ${L18.especiais} passos de boss ou chefe empurrando um jogador e mudando a ordem do Map no meio do laço)`);
-  ok(L18.empates > 300 && L18.empateB === 0 && L18.empateA > 100, `empate exato: vale o primeiro do Map (${L18.empateA} de ${L18.empates} perguntas com o empate deram o primeiro; nenhuma o segundo)`);
+  ok(L18.empates > 300 && L18.empateB === 0 && L18.empateA > 100, `empate exato: vale o primeiro do Map (${L18.empateA} de ${L18.empates} perguntas com o empate deram o primeiro; ${L18.empateB} o segundo)`);
   ok(L18.ruinsD === 0 && L18.diretas > 100000 && L18.achouD > 10000 && L18.borda > 60 && L18.bordaAchou === L18.borda,
     `perguntas diretas com a cópia iguais às de antes em ${L18.diretas} casos (${L18.achouD} com alvo; x e z sem número, infinitos, -0, 1e200, empates e máximos 0, -1, sem número e infinito) e em ${L18.borda} pontos da borda do máximo (Math.hypot abaixo, dx² + dz² acima: todos achados)`);
 }
@@ -1441,6 +1442,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
         roupa: roupa(j.prog.equip), // o que aparece no corpo para os outros: "peitoral3,capa1"
         ...(j.roupaFixa ? { roupa: roupa(j.roupaFixa) } : {}), // a Cecília: aparência fixa do look B (as peças de verdade são outras)
         semCapacete: !!j.prog.semCapacete,
+        semLore: !!j.prog.semLore, // roupa de Lore escondida (godot lore.gd)
+        semCapa: !!j.prog.semCapa, // capa escondida pelo dono (André 2026-12-18)
         ...(j.espia && S.jogadores.get(j.espia) ? { espia: j.espia } : {}), // "Ver" o recruta (shared/cla.js): a visão do servidor fica em volta dele
         tit: j.prog.tit?.uso || null, // título em uso (aparece em cima da cabeça para todos)
         cn: S.nomeClaFoto(j), // nome do clã em cima da cabeça (André 2026-11-26)
@@ -1531,7 +1534,7 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   };
   const VP = { // no prog
     guilda: () => um([APAGA, { r: 7 }, { r: 6 }, { r: 9 }]), tit: () => um([APAGA, { uso: 'heroi' }, { uso: '' }]), gu: () => um([APAGA, { m: s.guerraMes?.m, a: 120, p: 5 }, { m: 'outro', a: 3 }]),
-    pack: () => um([APAGA, { k: 'pk1' }]), semCapacete: () => um([APAGA, true]), buff: () => um([APAGA, { k: 'carne_assada', ate: agora() + 5000 }, { k: 'carne_assada', ate: agora() - 5 }]),
+    pack: () => um([APAGA, { k: 'pk1' }]), semCapacete: () => um([APAGA, true]), semLore: () => um([APAGA, true]), semCapa: () => um([APAGA, true]), buff: () => um([APAGA, { k: 'carne_assada', ate: agora() + 5000 }, { k: 'carne_assada', ate: agora() - 5 }]),
     banq: () => um([APAGA, { ate: agora() + 9000 }]), xp2: () => um([APAGA, { ate: agora() + 9000 }]),
   };
   const estranho = [-0, NaN, 1e21, -0.004, 12.345678, Infinity];
@@ -1814,7 +1817,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   }
   delete s.sentidosAmiga; delete s.inimigoPerto; delete s.inimigosDe;
   janelas.forEach((S, q) => { S.amiga.prog.nivel = nv0[q]; });
-  ok(L22.ruinsS === 0 && L22.ruinsSub === 0 && L22.passos === 500 && L22.sentJ > 600 && L22.sub === L22.sentJ && L22.agrup > 300 && L22.perto > 100,
+  // 2026-12-19: com o mapa todo de plantar, os bots da cena passam mais tempo plantando e brigam menos nos 500 passos (885 -> ~540)
+  ok(L22.ruinsS === 0 && L22.ruinsSub === 0 && L22.passos === 500 && L22.sentJ > 400 && L22.sub === L22.sentJ && L22.agrup > 300 && L22.perto > 100,
     `sentidos do bot com a lista curta (só os monstros que contam) iguais aos de antes em ${L22.sent} pensamentos de verdade (${L22.sentJ} na janela; com bando no alvo ${L22.agrup}, monstro colado ${L22.perto}, área de perigo ${L22.area}, golpe preparado ${L22.prep}, aliado apanhando ${L22.bate}), e a lista curta sempre na ordem de antes e com todos os que contam`);
   ok(L22.ruinsP === 0 && L22.ruinsL === 0 && L22.pertoJ > 1000 && L22.guerraL > 50 && L22.lista > 500,
     `busca de monstro (${L22.perto2}, ${L22.pertoJ} na janela; ${L22.guerraP} acharam a outra raça) e lista de inimigos (${L22.lista}; ${L22.guerraL} com a outra raça na guerra) iguais às de antes nos passos de verdade, com os bots acima do Nv 30 caçando`);

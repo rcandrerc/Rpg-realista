@@ -2,10 +2,10 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "X1 (#1528): bot da arena usa a arena da partida, P.M.A (André 2026-12-15)",
+  "nota": "Caravana do líder bot leva a Carga da cidade (André 19/12)",
   "arquivos": {
-    "shared/regra-bot.js": "bfc4ac325d48241c551bea635c7809a5c59e33b1eb2fa5b50d5b11574e5fb489",
-    "shared/amiga.js": "6d2bbfcee13856a7e3b1d128399a847f36b6776ded8b7d0c376bfd643b179d0a",
+    "shared/regra-bot.js": "ec814ebb7dfa0cc78d6a556c1b45aa39241e0a8bc3117f4b64c2e8e904a42ca3",
+    "shared/amiga.js": "7e6fedacf29e200d417df37aab72a4f7fc82ba442ab78c5178b92c239afc54f7",
     "shared/cerebro.js": "a7e0a9945bcaaf7f2026e945f1d93d34b254a931221aba36a2d50122527ee0b0",
     "shared/leilao-bots.js": "db0a6b2ebcaa6e0cf0bdbac44d626a91dc11271d2e486362eda9f91ce51def06",
     "shared/revanche.js": "07c28188f84d8f137300acf2cc1e6d6cafc995690bf4b16c40049cf2f3746686",
@@ -66,7 +66,7 @@
     "LIA": "cafa0a0cbe6f8e20e7ebd3057246e173982647ddeeae973e7bc6f5836aeeefd1"
   },
   "funcoes": {
-    "shared/dados.js > PACK_TIME": "d080d672ce1920d999c0a5d1593a1776e354b0167aa0b71a64b4d3b8fee0228c",
+    "shared/dados.js > PACK_TIME": "5bdf3837bb668735283210043ababecfbea40136c15d98a56297d1e5b345ef9f",
     "shared/dados.js > JANTAR": "2c37e650f93b6b8e70105905d74d0552ecd89bb08714c463340d3d9c4aa52be1",
     "shared/cla.js > fzRecruta": "b3dd163fc4e1ff78d3d9d281dfd23024f3fde7716bd0b416828271ad0b32e1a5",
     "shared/cla.js > fazendoRecruta": "4f3e4fe9bb775a9cfa7cacaef5408a2fca5050fb4fb0e321386bbec23b68e67c",
@@ -113,20 +113,20 @@
     "shared/guerra.js > levarRoubadoAmiga": "a6ea79644a9351d2c986f5bc3bfba41145b36f3c4c852b95b6db447ddbdb49a1",
     "shared/caravana.js > carrinhoLiderNpc": "cc4850e908c5505b1b104d76480e1566cb88bf252dc93c016771a97c0f0d0e14",
     "shared/caravana.js > caravanaAmiga": "44952c724c8f44be38ca25e8f766862bdb67cf5ab47b8e60e8bf1e8cabb1319c",
-    "shared/caravana.js > caravanaLiderAmiga": "a95c5ad20ae2a7d27ddf96f064c70d5acf16a698fb3cd2ed6c90ba6b2b29c052",
+    "shared/caravana.js > caravanaLiderAmiga": "c9c57833a5a6909321d0508e2d73dcbee853118d7323461a21d078747ad67f9d",
     "shared/caravana.js > rouboAmiga": "80a08886af335f86bdfc0efc9df066447a2411838ae9c48e7d1a79e26be5bd25",
-    "shared/caravana.js > caravanaRecrutaAmiga": "f5ca606c0f6963cf751fdff1000c49468b1b9b1864b9e5c4ec67b073d65fd46f",
+    "shared/caravana.js > caravanaRecrutaAmiga": "36807c14f035f5b7a10c3cf5512838a482856b3744066b5c687788f80d1e383a",
     "shared/caravana.js > escoltaAmiga": "b6fa9c917fb1609c048217f80421f63008e1fbd4b6c2805e66b0c7c311752293",
     "shared/jantar.js > jantarAmiga": "a187eb50c501551b4acc85fefed67b0efe10bca296dabf22d50217f1a88b2107",
     "shared/time-clas.js > liderTopaTimeAmiga": "03b93f1abc674be6fc2661f8b67692ccfd2aafd0fa0b9b0c8c703d2437874dd1",
     "shared/reputacao.js > voltaLiderMissaoRep": "dea8056f86c3fc7c2ae1489e419bfef0fbab12e61fc6432ac608c32b23b543a7",
     "shared/missao-cla.js > meioRecrutas": "e2b598896dfe04c67686f504707faad5387673b35c8b6ee19d7ffcb835e587a1",
     "shared/corrida.js > passoBotsNaDungeon": "60aa55142ba1dfefd6e1fd4611241942636367aa7e325fcfae4c3ed328aafd5e",
-    "shared/transporte.js > desembarcarBot": "02a3ab45d44df050d7b46e2aacdb9ff6e1d7fa81e1184d7ecb45f384493c76a1",
+    "shared/transporte.js > desembarcarBot": "a3c5f654a478c5190f1f7626a7d96b2e8051e23820db70a7dbddd2311c6dd78b",
     "shared/transporte.js > bordoBot": "a359278230810fbc185e0cdb2892d4f551776c8b3099cc1460d9dda2638a6d05",
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "TmTRNQKE1RpkU/3RClxQuzu7kckD6S7ZmezMQXhblYrayL1+yE7sWLMruh/HjeoWdDZuZ/bWlrRaX0zhl1oGCA==",
-  "assinaturaFuncoes": "Yzpw3FxHZ4WjovP9JXU7gIemJ6d3Cijbu3uDEm1ppRRu2zEy0jS8ht1SiEt9XIYOvOI80Pw20vpc3YKa+uZcBQ=="
+  "assinatura": "F72HaeecEI23Vgro1zZVb7022uHRmbxynON5Gjpa9TBT2tMGkAN68w+3ynl2iviHiJYPXplEePlCh6ZyMbKdCw==",
+  "assinaturaFuncoes": "RY4bwtpS4XwOviTYLokDxzX8sAFdj7nGkhFlR5t7K/juGmHdwlQ0B0rFHt9Zheg3lEtuTx6OvRGJMT/609cUBg=="
 }

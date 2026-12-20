@@ -1,4 +1,5 @@
-import { BALCOES_L, BALCAO_EMENDA } from '../../shared/vilas.js'; // balcões em L dos corredores da Casa do Comércio
+import { BALCOES_L, BALCAO_EMENDA } from '../../shared/vilas.js';
+import { INTERIORES } from '../../shared/dados.js'; // as casas da cidade e a taverna por dentro (André 2026-12-19) // balcões em L dos corredores da Casa do Comércio
 // As casas e os enfeites das mini vilas (ferramentas/vilas/montar.mjs junta tudo em godot-prototipo/vilas3d/vilas.glb).
 // Cada entrada: nome -> [[peça do kit, [x, y, z], giro em radianos, escala], ...]. A casa fica com o meio do chão na
 // origem e a porta virada para +z (o jogo gira a casa para a praça). Módulo de parede: 2 m de largura e 3 m de altura;
@@ -76,6 +77,8 @@ export const ENFEITES_VILA = {
   cerca: [['Prop_WoodenFence_Single', [0, 0, 0], 0]],
   bigorna_enfeite: [['Anvil', [0, 0, 0], 0], ['Barrel', [1.0, 0, -0.3], 0]],
   armas: [['WeaponStand', [0, 0, 0], 0]],
+  // dentro_casa, dentro_casa_grande, dentro_casa_pedra, dentro_casa_grande_pedra e dentro_taverna (shared/vilas.js interiorCasa)
+  ...Object.fromEntries(Object.entries(INTERIORES).map(([k, I]) => [k, I.pecas])),
 };
 
 // Aurora viva (André 2026-11-12, esboço aprovado: /mnt/project-files/historia/aurora-viva-v1.jpg): a cidade de pedra
@@ -87,6 +90,73 @@ export const ENFEITES_VILA = {
 const lanternas = (W, D, i, y = 0) => { const x = -W / 2 + 1 + i * 2; return [['@lanterna', [x - 1.15, y + 2.25, D / 2 + 0.16], 0], ['@lanterna', [x + 1.15, y + 2.25, D / 2 + 0.16], 0]]; };
 // sacada no andar de cima, na frente (módulos de 2 m)
 const sacada = (W, D, mods) => mods.map((i) => ['Balcony_Simple_Straight', [-W / 2 + 1 + i * 2, 3, D / 2 - 0.9], 0]);
+
+// a Taverna da cidade do clã (André 2026-12-19: "a taverna tá horrível... o prédio da taverna é igual a uma casa grande,
+// tinha que ser diferente"): sobrado de 6 x 8 m. Térreo de pedra com janelas largas e a porta aberta no meio (sem folha:
+// entra-se direto no salão), andar de cima de reboco e enxaimel com a sacada na frente, telhado de telha, chaminé de pedra,
+// a tabuleta com a caneca pendurada num braço de viga do lado da porta e as lanternas. O assoalho do térreo e o do andar de
+// cima (o forro do salão) são de tábua. Três nós: cid_taverna (inteiro: a construção livre mostra este), cid_taverna_terreo
+// e cid_taverna_cima (o app põe os dois, como os prédios do predios_cidade.glb: vilas_mundo.gd _de_entrar) e a obra
+// (cid_taverna_obra: o muro baixo de pedra, os esteios e o assoalho). Porta sem folha e sem alicerce no vão (André 19/12 gostou dela aberta)
+const tavernaTerreo = () => [
+  // o alicerce embaixo da porta desce até abaixo do assoalho (André 2026-12-19: "tem uma barra embaixo no pé e não deveria ter":
+  // o topo do alicerce, 0,6 m acima do chão, cruzava o vão da porta e ela parecia uma janela)
+  ...casa(6, 8, { estilo: 'pedra', frente: 'jdj', fundo: 'pJp', esq: 'jpjp', dir: 'jpjp', telhado: false }).filter(([n]) => n !== 'Door_1_Round')
+    .map(([n, p, r, e]) => (n === 'Wall_UnevenBrick_Straight' && p[1] === ALICERCE && p[0] === 0 && p[2] === 4 ? [n, [p[0], -2.85, p[2]], r, e] : [n, p, r, e])),
+  ...[-2, 0, 2].flatMap((x) => [-3, -1, 1, 3].map((z) => ['Floor_WoodLight', [x, 0.19, z], 0])),
+  ...lanternas(6, 8, 1),
+  ['@viga', [2.45, 2.75, 4.55], 0, [0.12, 0.12, 1.1]], ['@viga', [2.45, 2.25, 4.15], 0, [0.08, 0.5, 0.08]], // o braço da tabuleta
+  ['@viga', [2.45, 2.45, 4.75], 0, [0.02, 0.3, 0.02]], ['@viga', [2.45, 2.45, 4.95], 0, [0.02, 0.3, 0.02]],
+  ['@placa_taverna', [2.45, 2.47, 4.85], 0, [0.06, 0.72, 0.72]],
+];
+const tavernaCima = () => [
+  ...casa(6, 8, { frente: 'jdj', fundo: 'gjg', esq: 'jggj', dir: 'jggj', chamine: [-1.6, 3.4, -2.6] }).filter(([, p]) => p[1] >= 0).map(([n, p, r, e]) => [n, [p[0], p[1] + 3, p[2]], r, e]),
+  ...sacada(6, 8, [1]),
+  ...[-2, 0, 2].flatMap((x) => [-3, -1, 1, 3].map((z) => ['Floor_WoodDark', [x, 3.0, z], 0])),
+];
+const tavernaObra = () => {
+  const L = [];
+  for (const [cx, cz, ry, n] of [[0, 4, 0, 3], [0, -4, PI, 3], [3, 0, PI / 2, 4], [-3, 0, -PI / 2, 4]]) for (let i = 0; i < n; i++) {
+    const o = -n + 1 + i * 2, x = cx + Math.cos(ry) * o, z = cz - Math.sin(ry) * o;
+    if (!(cz === 4 && i === 1)) L.push(['Wall_UnevenBrick_Straight', [x, 0, z], ry, [1, 0.35, 1]]); // a porta fica aberta
+    L.push(['Wall_UnevenBrick_Straight', [x, ALICERCE, z], ry]);
+  }
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) L.push(['Prop_Support', [sx * 3, 0, sz * 4], 0]);
+  L.push(...[-2, 0, 2].flatMap((x) => [-3, -1, 1, 3].map((z) => ['Floor_WoodLight', [x, 0.19, z], 0])));
+  return L;
+};
+// a Ferraria da cidade do clã (André 2026-12-19: "um ferreiro... com um NPC do lado e a bigorna"): 6 x 4 m, aberta na frente
+// e no lado direito. Muro de pedra no fundo e no lado esquerdo, esteios, telhado de telha, chão de pedra, o forno de pedra
+// com a brasa e a chaminé, a bigorna no meio (o ferreiro fica do lado dela: CIDADE.predios.ferraria.npc), a bancada, o
+// suporte de armas, o balde de têmpera e a tabuleta com a bigorna pendurada no esteio da frente
+const ferrariaChao = () => [-2, 0, 2].flatMap((x) => [-1, 1].map((z) => ['Floor_UnevenBrick', [x, 0.02, z], 0]));
+const ferraria = () => [
+  ...ferrariaChao(),
+  ...[-2, 0, 2].flatMap((x) => [['Wall_UnevenBrick_Straight', [x, 0, -2], PI], ['Wall_UnevenBrick_Straight', [x, ALICERCE, -2], PI]]),
+  ...[-1, 1].flatMap((z) => [['Wall_UnevenBrick_Straight', [-3, 0, z], -PI / 2], ['Wall_UnevenBrick_Straight', [-3, ALICERCE, z], -PI / 2]]),
+  ['Wall_UnevenBrick_Straight', [3, 0, -1], PI / 2, [1, 0.38, 1]], ['Wall_UnevenBrick_Straight', [3, ALICERCE, -1], PI / 2],
+  // o alicerce da frente e do lado aberto (morro): o topo rente ao chão, sem degrau na entrada
+  ['Wall_UnevenBrick_Straight', [-2, -3, 2], 0], ['Wall_UnevenBrick_Straight', [0, -3, 2], 0], ['Wall_UnevenBrick_Straight', [2, -3, 2], 0], ['Wall_UnevenBrick_Straight', [3, -3, 1], PI / 2],
+  ...[[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => ['Corner_Exterior_Wood', [sx * 3, 0, sz * 2], 0]),
+  ['Roof_RoundTiles_4x6', [0, 3, 0], PI / 2], ['Roof_Front_Brick4', [3, 3, 0], PI / 2], ['Roof_Front_Brick4', [-3, 3, 0], -PI / 2], // a cumeeira de lado a lado: telhado baixo, o beiral na frente aberta
+  ['@bloco', [-2.05, 0, -1.2], 0, [1.6, 0.85, 1.2]], ['@bloco', [-2.05, 0.85, -1.55], 0, [1.6, 0.55, 0.5]], ['@brasa', [-2.05, 0.85, -1.0], 0, [1.2, 0.07, 0.6]],
+  ['Prop_Chimney2', [-2.05, 3.2, -1.5], 0],
+  ['Anvil', [0.1, 0.02, 0.35], 0.35], ['Bucket_Metal', [-0.95, 0.02, 0.75], 0], ['Workbench', [1.7, 0.02, -1.45], 0],
+  ['WeaponStand', [-0.2, 0.02, -1.5], 0], ['Barrel', [2.45, 0.02, -0.2], 0], ['Crate_Metal', [2.4, 0.02, 1.35], 0.3, 0.8],
+  ['Lantern_Wall', [3.0, 2.15, 2.12], 0, 0.8], ['Lantern_Wall', [-3.0, 2.15, 2.12], 0, 0.8],
+  ['@viga', [3.0, 2.75, 2.15], 0, [0.12, 0.12, 0.9]], ['@viga', [3.0, 2.45, 2.55], 0, [0.02, 0.3, 0.02]], // o braço da tabuleta
+  ['@placa_ferraria', [3.0, 2.47, 2.55], 0, [0.06, 0.72, 0.72]],
+];
+const ferrariaObra = () => [
+  ...ferrariaChao(),
+  ...[-2, 0, 2].flatMap((x) => [['Wall_UnevenBrick_Straight', [x, 0, -2], PI, [1, 0.35, 1]], ['Wall_UnevenBrick_Straight', [x, ALICERCE, -2], PI]]),
+  ...[[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => ['Prop_Support', [sx * 3, 0, sz * 2], 0]),
+  ['@bloco', [-2.05, 0, -1.2], 0, [1.6, 0.5, 1.2]],
+];
+export const CIDADE_PREDIOS = {
+  cid_taverna: [...tavernaTerreo(), ...tavernaCima()], cid_taverna_terreo: tavernaTerreo(), cid_taverna_cima: tavernaCima(), cid_taverna_obra: tavernaObra(),
+  cid_ferraria: ferraria(), cid_ferraria_obra: ferrariaObra(),
+};
 // torre de cristal: 4 x 4, três andares de pedra branca, telhado de torre e o cristal flutuando em cima
 const torre = () => [
   ...casa(4, 4, { estilo: 'pedra', frente: 'dp', fundo: 'pp', esq: 'pp', dir: 'pp', andares: 3, cima: { frente: 'pJ', fundo: 'Jp', esq: 'pp', dir: 'pp' }, telhado: false }),
@@ -384,3 +454,15 @@ export const LOJAS = {
 function W0() { return 2.05; } // do lado de fora, na frente do esteio da direita
 // leve: telhado "@leve" e todo enfeite "@loja" (montar.mjs: ~160 triângulos cada), sem postigo
 for (const k of Object.keys(LOJAS)) LOJAS[k] = leveRio(LOJAS[k]).map(([n, p, ry, s]) => [n.replace('@meio', '@loja'), p, ry, s]);
+// a Vendinha da cidade do clã (André 2026-12-19: "um vendedor de sementes... tipo uma vendinha"): a venda das vilas
+// (loja_venda, 3,6 x 2,4 m) com o meio no centro do prédio (z + 1,2) e mais mercadoria do lado de fora: sacos de semente,
+// caixas de cenoura e de maçã. O vendedor fica atrás do balcão (CIDADE.predios.venda.npc). A obra: os esteios, o assoalho
+// e o muro baixo do fundo
+CIDADE_PREDIOS.cid_venda = [...LOJAS.loja_venda, ['Bag', [W0() + 0.15, 0, -0.55], 0.4], ['Bag', [W0() + 0.45, 0, -0.2], 1.6], ['FarmCrate_Apple', [W0() + 0.3, 0, 0.45], 0.1, 0.9]]
+  .map(([n, p, ry, e]) => [n, [p[0], p[1], p[2] + 1.2], ry, e]);
+CIDADE_PREDIOS.cid_venda_obra = [
+  ...[[-1.8, 1.2], [1.8, 1.2], [-1.8, -1.2], [1.8, -1.2]].map(([x, z]) => ['Prop_Support', [x, 0, z], 0]),
+  ...[-0.9, 0.9].flatMap((x) => [-0.6, 0.6].map((z) => ['Floor_WoodDark', [x, 0.03, z], 0, [0.9, 1, 0.6]])),
+  ['Wall_Plaster_WoodGrid', [-0.9, 0, -1.2], PI, [0.9, 0.35, 1]], ['Wall_Plaster_WoodGrid', [0.9, 0, -1.2], PI, [0.9, 0.35, 1]],
+  ['Wall_UnevenBrick_Straight', [0, ALICERCE, -1.2], PI, [1.8, 1, 1]],
+];

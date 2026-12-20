@@ -99,6 +99,7 @@ static func _de_roupao(raiz: Node3D, esq: Skeleton3D) -> bool:
 	return _ref(esq).masc
 # "Patrulheiro 2" / "Roupão 2" (equip2.gd): as peças da thread de arte, ao lado das v5; "" quando o traje é outro
 const Equip2 := preload("res://equip2.gd")
+const Lore := preload("res://lore.gd")
 static func _traje2(raiz: Node3D) -> String:
 	var t := str(raiz.get_meta("traje", ""))
 	return t if LINHA_V5 and t in Equip2.TRAJES else ""
@@ -135,7 +136,9 @@ static func _pecas_v5(k: String, r: int) -> Array:
 		"capa":
 			return [["capa", "capa"]]
 		"chapeu":
-			return [["capuz", "v5_capuz"], ["laco_gola", "v5_corda"]] # o cordão vem com o capuz: aperta a gola por cima dele
+			# André 2026-12-16 (como no Crônicas de Yukmei): na moça o elmo vira uma tiara de metal na testa, que não esconde
+			# o rosto nem o cabelo; no rapaz continua o capuz. O cordão vem com o capuz: aperta a gola por cima dele
+			return [["tiara@f", "v5_tiara"], ["capuz@m", "v5_capuz"], ["laco_gola@m", "v5_corda"]]
 	return []
 # cores de cada raridade (Comum, Raro, Épico, Lendário, Mítico)
 # roupão do masculino: pano do roupão e do manto por cima (o manto contrasta, como o preto sobre o azul da referência)
@@ -321,10 +324,27 @@ static func vestir(raiz: Node3D, equip) -> void:
 	_ombros_largos(esq)
 	raiz.set_meta("equip_v5", equip) # a Aparência veste de novo quando troca o traje (Aparencia.aplicar)
 	equip = visual(raiz, equip)
+	# armadura padrão (Arcana, lore.gd da_armadura): o casaco do VRoid no lugar do peitoral, calça e botas
+	var lugares_arm := {}
+	if equip is Dictionary:
+		for l in ["corpo", "pernas", "pes"]:
+			var it_a = equip.get(l)
+			if it_a is Dictionary and PECAS.get(str(it_a.get("k", ""))) == l:
+				lugares_arm[l] = int(it_a.get("r", 0))
+	raiz.set_meta("lore_armadura", Lore.da_armadura(raiz, esq, lugares_arm))
+	# roupa de Lore à mostra (lore.gd, André 2026-12-16): corpo, pernas e pés da armadura não aparecem, só o traje
+	# (peça solta de Lore esconde só o lugar dela: Lore.esconde)
+	var esconde_lore: Array = Lore.esconde(raiz) if equip is Dictionary and Lore.do_corpo(raiz) != "" else []
+	if not esconde_lore.is_empty():
+		equip = equip.duplicate()
+		for l in esconde_lore:
+			equip.erase(l)
 	# André 2026-11-07: sem peitoral a blusa vira pele (top de biquíni na menina, peito nu no menino), então ela fica
 	# sempre justa como debaixo da armadura (antes, sem peitoral, era a camiseta branca larga)
 	_cintura(raiz, true, equip is Dictionary and equip.get("corpo") is Dictionary and PECAS.has(str(equip.corpo.get("k", ""))))
 	tp = _parte("ar:inicio", tp)
+	_adiantar_cascas(raiz, esq, equip)
+	tp = _parte("ar:cascas", tp)
 	var tem_capa := false
 	if equip is Dictionary and equip.get("capa") is Dictionary:
 		tem_capa = PECAS.get(str(equip.capa.get("k", ""))) == "capa"
@@ -366,7 +386,8 @@ static func vestir(raiz: Node3D, equip) -> void:
 	_uniforme2(raiz, esq, equip if equip is Dictionary else {})
 	tp = _parte("ar:uniforme", tp)
 	# v5: o capuz é folgado; o cabelo aperta só até a parede de dentro dele (no tamanho do capacete ficava careca)
-	_cabelo(raiz, esq.get_node_or_null("Armadura_cabeca") != null, LINHA_V5)
+	var na_cabeca := esq.get_node_or_null("Armadura_cabeca")
+	_cabelo(raiz, na_cabeca != null and not na_cabeca.get_meta("sem_aperto", false), LINHA_V5)
 	tp = _parte("ar:cabelo", tp)
 	# armas nas costas passam por fora da capa
 	var capa := esq.get_node_or_null("Armadura_capa") != null
@@ -374,9 +395,19 @@ static func vestir(raiz: Node3D, equip) -> void:
 		if ba is BoneAttachment3D and ba.bone_name == "J_Bip_C_UpperChest":
 			for arma in ba.get_children():
 				costas(esq, arma, capa)
+	# calça de Lore no rapaz: a samba-canção branca de baixo (Roupa_base/Baixo) furava o meio das pernas da calça
+	# (pernas abertas, pose de espada); na moça a calcinha fica (debaixo da saia ela aparece)
+	var rb := esq.get_node_or_null("Roupa_base")
+	if rb and "pernas" in esconde_lore and Lore._masc(esq):
+		for mi in rb.find_children("*", "MeshInstance3D", true, false):
+			if mi.name == "Baixo":
+				mi.visible = false
+	Lore.vestir(raiz, esq) # roupa de Lore por cima (ou tira a que estava)
+	tp = _parte("ar:lore", tp)
 	preload("res://realista.gd").aplicar(raiz) # pele semi-realista (André 2026-11-07)
 	tp = _parte("ar:realista", tp)
 	tingir_v5(raiz)
+	_adiantadas.clear() # as que a peça não pediu (não deve sobrar nenhuma)
 	_parte("ar:tingir", tp)
 
 # André 2026-11-14: o corpo masculino "parece um magrelinho feio que não trabalha": ombros um pouco mais largos.
@@ -550,7 +581,8 @@ const ROUPA_BASE := Color("eeece6")
 
 static func _roupa_base(raiz: Node3D, esq: Skeleton3D) -> void:
 	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
-		if not (mi.mesh is ArrayMesh) or mi.mesh.get_surface_count() == 0 or str(mi.name).begins_with("Armadura"):
+		# a roupa de Lore também tem "Bottoms"/"Accessory" no nome (calça, laço, gravata soltos): sumia no 2º vestir
+		if not (mi.mesh is ArrayMesh) or mi.mesh.get_surface_count() == 0 or str(mi.name).begins_with("Armadura") or mi.has_meta("lore"):
 			continue
 		var nome: String = mi.mesh.surface_get_name(0)
 		if "Bottoms" in nome or "Accessory" in nome:
@@ -576,6 +608,12 @@ static func _roupa_base(raiz: Node3D, esq: Skeleton3D) -> void:
 		# casca saem. O short colado fica só debaixo da calça.
 		partes = ["base_short"]
 		no.set_meta("baixo_pintado", true)
+	var lista: Array = [] # as que faltam, calculadas juntas (_adiantar_lista)
+	for parte in partes:
+		var src := tronco if (parte == "base_top" and tronco) else corpo
+		if src.mesh is ArrayMesh and not _malhas.has("%s:%s" % [str(src.mesh.get_meta("fonte_malha", src.mesh.get_instance_id())), parte]):
+			lista.append([src, parte])
+	_adiantar_lista(esq, lista)
 	for parte in partes:
 		var src := tronco if (parte == "base_top" and tronco) else corpo
 		# o tronco é uma cópia por corpo (_tronco): a chave é o arquivo dele, senão o top era refeito em cada moça nova
@@ -1590,7 +1628,7 @@ static func _ainda_primeiro(raiz: Node, e: Node) -> bool:
 
 static func _fonte(raiz: Node3D, trecho: String) -> MeshInstance3D:
 	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh is ArrayMesh and mi.mesh.get_surface_count() > 0 and trecho in mi.mesh.surface_get_name(0): # as peças feitas em código (cilindro) não têm nome
+		if mi.mesh is ArrayMesh and mi.mesh.get_surface_count() > 0 and trecho in mi.mesh.surface_get_name(0) and not mi.has_meta("lore"): # as peças feitas em código (cilindro) não têm nome; a roupa de Lore também tem "Tops"
 			return mi
 	return null
 
@@ -1611,9 +1649,6 @@ static func _montar(raiz: Node3D, esq: Skeleton3D, no: Node3D, k: String, r: int
 		if parte == "elmo":
 			_montar_elmo(raiz, esq, no, mat, r)
 			continue
-		if parte == "capuz":
-			_montar_capuz(raiz, esq, no, r)
-			continue
 		# "@f" = patrulha, "@m" = roupão, "@fm" = patrulha só no corpo masculino (túnica e manto do patrulheiro)
 		if parte.ends_with("@fm"):
 			if _de_roupao(raiz, esq) or not _ref(esq).masc:
@@ -1623,6 +1658,13 @@ static func _montar(raiz: Node3D, esq: Skeleton3D, no: Node3D, k: String, r: int
 			if parte.ends_with("@m") != _de_roupao(raiz, esq):
 				continue
 			parte = parte.left(-2)
+		if parte == "capuz":
+			_montar_capuz(raiz, esq, no, r)
+			continue
+		if parte == "tiara":
+			_montar_tiara(raiz, esq, no, r)
+			no.set_meta("sem_aperto", true) # o cabelo fica como é (a tiara vai por cima dele)
+			continue
 		if parte == "roupao_saia":
 			_montar_roupao_saia(raiz, esq, no, mat, r)
 			continue
@@ -2079,15 +2121,38 @@ static func _aresta(a: int, b: int) -> int:
 	return mini(a, b) * 1000003 + maxi(a, b)
 
 # ---------- a casca ----------
+# Entrada (André 2026-12-17, "reduzir esse loading"): a casca é a maior parte do vestir (no PC ~1,7 s dos 4,6 s dos
+# 58 tipos de NPC que o aquecer.gd veste atrás da capa). Mesma conta de antes, número por número (teste
+# ferramentas/testes/casca_conta.gd compara com a conta velha, bit a bit), só que sem dicionário nem função anônima
+# nos laços: vizinhos em listas corridas (na mesma ordem em que o dicionário os guardava), comprimento das arestas
+# medido uma vez para a distância até a borda, ordem dos pesos por inserção (a mesma do sort_custom do Godot para
+# listas pequenas) e o centro da parede, que não muda, calculado uma vez.
 static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> ArrayMesh:
-	var S := _soldar(src)
-	var R := _ref(esq)
+	var k := "%d:%s" % [src.mesh.get_instance_id(), parte]
+	var arr = null
+	if _adiantadas.has(k): # já feita numa linha de fundo (_adiantar_cascas), com a mesma conta
+		arr = _adiantadas[k]
+		_adiantadas.erase(k)
+	else:
+		arr = _casca_listas(_soldar(src), parte, _ref(esq))
+	if arr == null:
+		return null
+	var am := ArrayMesh.new()
+	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
+
+# as listas da casca (só conta: lê S e R, não mexe em nada guardado; roda em qualquer linha)
+static func _casca_listas(S: Solda, parte: String, R: Ref) -> Variant:
 	# 1) triângulos da região
-	var dentro := {}
-	var reg := {}
-	for i in S.pos.size():
+	var ns := S.pos.size()
+	var tem := PackedByteArray()
+	tem.resize(ns)
+	var reg := PackedVector2Array()
+	reg.resize(ns)
+	for i in ns:
 		var g := _regiao(parte, S.pos[i], R)
 		if g.x > 0.0:
+			tem[i] = 1
 			reg[i] = g
 	var pos := PackedVector3Array()
 	var nor := PackedVector3Array()
@@ -2095,49 +2160,57 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 	var off := PackedFloat32Array()
 	var seg := PackedFloat32Array()
 	var tris := PackedInt32Array()
-	var novo := {}
-	var pega := func(i: int) -> int:
-		if not novo.has(i):
-			novo[i] = pos.size()
-			pos.append(S.pos[i])
-			nor.append(S.nor[i])
-			pesos.append(S.pesos[i])
-			off.append(reg[i].x)
-			seg.append(reg[i].y)
-		return novo[i]
-	for t in range(0, S.tris.size(), 3):
-		var a := S.tris[t]
-		var b := S.tris[t + 1]
-		var c := S.tris[t + 2]
-		if reg.has(a) and reg.has(b) and reg.has(c):
-			tris.append(pega.call(a))
-			tris.append(pega.call(b))
-			tris.append(pega.call(c))
+	var novo := PackedInt32Array()
+	novo.resize(ns)
+	novo.fill(-1)
+	var st := S.tris
+	for t in range(0, st.size(), 3):
+		var a := st[t]
+		var b := st[t + 1]
+		var c := st[t + 2]
+		if tem[a] and tem[b] and tem[c]:
+			for i in [a, b, c]:
+				if novo[i] < 0:
+					novo[i] = pos.size()
+					pos.append(S.pos[i])
+					nor.append(S.nor[i])
+					pesos.append(S.pesos[i])
+					off.append(reg[i].x)
+					seg.append(reg[i].y)
+				tris.append(novo[i])
 	if tris.size() < 9:
 		return null
 	# 2) subdivide uma vez (borda mais lisa, friso mais fino)
 	var meio := {}
 	var t2 := PackedInt32Array()
-	var mid := func(a: int, b: int) -> int:
-		var k := _aresta(a, b)
-		if not meio.has(k):
-			meio[k] = pos.size()
-			var p := (pos[a] + pos[b]) * 0.5
-			pos.append(p)
-			nor.append((nor[a] + nor[b]).normalized())
-			pesos.append(_misturar(pesos[a], pesos[b]))
-			var g := _regiao(parte, p, R)
-			off.append(g.x if g.x > 0.0 else (off[a] + off[b]) * 0.5)
-			seg.append(g.y if g.x > 0.0 else (seg[a] + seg[b]) * 0.5)
-		return meio[k]
+	t2.resize(tris.size() * 4)
+	var ab3 := PackedInt32Array([0, 0, 0])
 	for t in range(0, tris.size(), 3):
+		for e in 3:
+			var a := tris[t + e]
+			var b := tris[t + (e + 1) % 3]
+			var k := mini(a, b) * 1000003 + maxi(a, b) # _aresta
+			if not meio.has(k):
+				meio[k] = pos.size()
+				var p := (pos[a] + pos[b]) * 0.5
+				pos.append(p)
+				nor.append((nor[a] + nor[b]).normalized())
+				pesos.append(_misturar(pesos[a], pesos[b]))
+				var g := _regiao(parte, p, R)
+				off.append(g.x if g.x > 0.0 else (off[a] + off[b]) * 0.5)
+				seg.append(g.y if g.x > 0.0 else (seg[a] + seg[b]) * 0.5)
+			ab3[e] = meio[k]
 		var a := tris[t]
 		var b := tris[t + 1]
 		var c := tris[t + 2]
-		var ab: int = mid.call(a, b)
-		var bc: int = mid.call(b, c)
-		var ca: int = mid.call(c, a)
-		t2.append_array([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca])
+		var ab := ab3[0]
+		var bc := ab3[1]
+		var ca := ab3[2]
+		var q := t * 4
+		t2[q] = a; t2[q + 1] = ab; t2[q + 2] = ca
+		t2[q + 3] = ab; t2[q + 4] = b; t2[q + 5] = bc
+		t2[q + 6] = ca; t2[q + 7] = bc; t2[q + 8] = c
+		t2[q + 9] = ab; t2[q + 10] = bc; t2[q + 11] = ca
 	tris = t2
 	var n := pos.size()
 	# 3) vizinhos e bordas
@@ -2152,8 +2225,15 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 			var b := tris[t + (e + 1) % 3]
 			viz[a][b] = true
 			viz[b][a] = true
-			var k := _aresta(a, b)
+			var k := mini(a, b) * 1000003 + maxi(a, b)
 			uso[k] = uso.get(k, 0) + 1
+	# os vizinhos em lista corrida, na ordem do dicionário: vz[ini[i]] até vz[ini[i + 1] - 1]
+	var ini := PackedInt32Array()
+	ini.resize(n + 1)
+	var vz := PackedInt32Array()
+	for i in n:
+		vz.append_array(PackedInt32Array(viz[i].keys()))
+		ini[i + 1] = vz.size()
 	var borda := PackedByteArray()
 	borda.resize(n)
 	var viz_borda := []
@@ -2163,7 +2243,7 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 		for e in 3:
 			var a := tris[t + e]
 			var b := tris[t + (e + 1) % 3]
-			if uso[_aresta(a, b)] == 1:
+			if uso[mini(a, b) * 1000003 + maxi(a, b)] == 1:
 				borda[a] = 1
 				borda[b] = 1
 				arestas_borda.append(Vector2i(a, b))
@@ -2193,9 +2273,9 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 			if borda[i]:
 				continue
 			var m := Vector3.ZERO
-			for j in viz[i]:
-				m += pos[j]
-			m /= viz[i].size()
+			for s in range(ini[i], ini[i + 1]):
+				m += pos[vz[s]]
+			m /= ini[i + 1] - ini[i]
 			np[i] = pos[i].lerp(m, 0.6)
 		for i in n:
 			var d := (np[i] - base[i]).dot(nor[i])
@@ -2211,13 +2291,19 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 	dist.resize(n)
 	for i in n:
 		dist[i] = 0.0 if borda[i] else 1.0
+	var comp := PackedFloat64Array() # comprimento de cada aresta (pos não muda aqui)
+	comp.resize(vz.size())
+	for i in n:
+		if not borda[i]:
+			for s in range(ini[i], ini[i + 1]):
+				comp[s] = pos[i].distance_to(pos[vz[s]])
 	for it in 14:
 		var mudou := false
 		for i in n:
 			if borda[i]:
 				continue
-			for j in viz[i]:
-				var d: float = dist[j] + pos[i].distance_to(pos[j])
+			for s in range(ini[i], ini[i + 1]):
+				var d: float = dist[vz[s]] + comp[s]
 				if d < dist[i] - 0.0001:
 					dist[i] = d
 					mudou = true
@@ -2290,13 +2376,14 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 		U1.append(Vector2(base[i].x, base[i].y))
 	var P := pesos.duplicate()
 	var I := PackedInt32Array(tris)
+	var centro := _centro(pos, tris, 0) if not arestas_borda.is_empty() else Vector3.ZERO # não depende do vértice
 	for e in arestas_borda:
 		var a: int = e.x
 		var b: int = e.y
 		var k := V.size()
 		var fora := ((pos[a] + pos[b]) * 0.5 - (base[a] + base[b]) * 0.5).normalized()
 		var lateral := (pos[b] - pos[a]).cross(nor[a]).normalized()
-		if lateral.dot(pos[a] - _centro(pos, tris, a)) < 0.0:
+		if lateral.dot(pos[a] - centro) < 0.0:
 			lateral = -lateral
 		var nl := (lateral * 0.8 + fora * 0.2).normalized()
 		V.append_array([pos[a], pos[b], base[a] + nor[a] * 0.002, base[b] + nor[b] * 0.002])
@@ -2307,20 +2394,33 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 		I.append_array([k, k + 2, k + 1, k + 1, k + 2, k + 3])
 	# pesos em 4 ossos
 	var Bo := PackedInt32Array()
+	Bo.resize(P.size() * 4)
 	var We := PackedFloat32Array()
-	for d in P:
+	We.resize(P.size() * 4)
+	var q0 := 0
+	for d: Dictionary in P:
+		# do maior peso para o menor; empate fica na ordem do dicionário (inserção, como o sort_custom do Godot faz
+		# em lista de até 16)
 		var ks: Array = d.keys()
-		ks.sort_custom(func(x, y): return d[x] > d[y])
+		var vs: Array = d.values()
+		for i in range(1, ks.size()):
+			var kk = ks[i]
+			var vv: float = vs[i]
+			var j := i - 1
+			while j >= 0 and vv > vs[j]:
+				ks[j + 1] = ks[j]
+				vs[j + 1] = vs[j]
+				j -= 1
+			ks[j + 1] = kk
+			vs[j + 1] = vv
+		var nk := mini(4, ks.size())
 		var soma := 0.0
-		for q in mini(4, ks.size()):
-			soma += d[ks[q]]
-		for q in 4:
-			if q < ks.size():
-				Bo.append(ks[q])
-				We.append(d[ks[q]] / maxf(soma, 0.0001))
-			else:
-				Bo.append(0)
-				We.append(0.0)
+		for q in nk:
+			soma += vs[q]
+		for q in nk:
+			Bo[q0 + q] = ks[q]
+			We[q0 + q] = vs[q] / maxf(soma, 0.0001)
+		q0 += 4
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = _FA(V) # de volta ao espaço do modelo
@@ -2330,9 +2430,75 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 	arr[Mesh.ARRAY_BONES] = Bo
 	arr[Mesh.ARRAY_WEIGHTS] = We
 	arr[Mesh.ARRAY_INDEX] = I
-	var am := ArrayMesh.new()
-	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
-	return am
+	return arr
+
+# Entrada (André 2026-12-17, "carregar o mais rápido possível"): as cascas de um vestir são independentes umas das
+# outras. Antes de montar as peças, as que ainda não existem são calculadas juntas em linhas de fundo
+# (WorkerThreadPool, a linha principal espera a conta acabar: não é carregamento de arquivo, #423); cada peça depois
+# pega a sua pronta em _casca. Mesma função, mesma conta: sai igual. Se a lista daqui não bater com o que a peça pede,
+# a peça faz a conta na hora, como antes; o que sobrar é jogado fora no fim do vestir.
+static var _adiantadas := {} # "id da malha:parte" -> listas da casca (ou null)
+class _Tarefa:
+	var S: Solda
+	var parte: String
+	var chave: String
+	var arr = null
+
+static func _adiantar_cascas(raiz: Node3D, esq: Skeleton3D, equip) -> void:
+	if not (equip is Dictionary) or OS.get_processor_count() < 2:
+		return
+	var t2 := _traje2(raiz)
+	var roupao := _de_roupao(raiz, esq)
+	var masc := _ref(esq).masc
+	var lista: Array = []
+	var vistas := {}
+	for l in LUGARES:
+		var it = equip.get(l)
+		if not (it is Dictionary) or not PECAS.has(str(it.get("k", ""))):
+			continue
+		var k := str(it.k)
+		if t2 != "" and k in ["peitoral", "calca", "short", "botas"] or (t2 == "roupao2" and k == "chapeu"):
+			continue # peças do Equip2 (não são casca)
+		for pm in pecas(k, int(it.get("r", 0))):
+			var parte: String = pm[0]
+			if parte.ends_with("@fm"):
+				if roupao or not masc:
+					continue
+				parte = parte.left(-3)
+			elif parte.ends_with("@f") or parte.ends_with("@m"):
+				if parte.ends_with("@m") != roupao:
+					continue
+				parte = parte.left(-2)
+			if not REGIOES.has(parte):
+				continue # peça montada de outro jeito (capa, elmo, capuz, cinto, ombreira...)
+			var src := _fonte(raiz, REGIOES[parte].fonte)
+			if src == null or not (src.mesh is ArrayMesh):
+				continue
+			var chave := "%d:%s" % [src.mesh.get_instance_id(), parte]
+			if _malhas.has(chave) or vistas.has(chave):
+				continue
+			vistas[chave] = true
+			lista.append([src, parte])
+	_adiantar_lista(esq, lista)
+
+# as cascas [[src, parte], ...] ao mesmo tempo, guardadas em _adiantadas
+static func _adiantar_lista(esq: Skeleton3D, lista: Array) -> void:
+	if lista.size() < 2 or OS.get_processor_count() < 2:
+		return
+	var tarefas: Array[_Tarefa] = []
+	for sp in lista:
+		var src: MeshInstance3D = sp[0]
+		var t := _Tarefa.new()
+		t.S = _soldar(src)
+		t.parte = sp[1]
+		t.chave = "%d:%s" % [src.mesh.get_instance_id(), sp[1]]
+		tarefas.append(t)
+	var R := _ref(esq)
+	var g := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		tarefas[i].arr = _casca_listas(tarefas[i].S, tarefas[i].parte, R), tarefas.size(), -1, true, "cascas")
+	WorkerThreadPool.wait_for_group_task_completion(g)
+	for t in tarefas:
+		_adiantadas[t.chave] = t.arr
 
 static func _centro(pos: PackedVector3Array, tris: PackedInt32Array, a: int) -> Vector3:
 	# centro aproximado da peça perto do vértice a (para saber o lado de fora da parede)
@@ -3987,6 +4153,126 @@ static func _malha_elmo(h: Cabeca) -> ArrayMesh:
 # ---------- capuz (v5) ----------
 # Capuz de pano do roupão de mago: folgado em volta da cabeça, abre o rosto (da testa ao queixo), desce pela nuca e
 # pelos lados até o pescoço, e tem a ponta caída para trás no alto. Barra na cor de acento do set.
+# ---------- tiara (André 2026-12-16, a do Crônicas de Yukmei): o elmo da moça ----------
+# Aro fino de metal na testa, por cima do cabelo, com ponta em V e a joia na cor da raridade. Prata no Comum e no Raro,
+# ouro do Épico para cima. O aro segue o contorno do cabelo na altura da testa (mede a malha do cabelo do herói).
+const TIARA_JOIA := [Color(0.82, 0.86, 0.95), Color(0.3, 0.9, 0.45), Color(0.35, 0.55, 1.0), Color(1.0, 0.62, 0.15), Color(1.0, 0.22, 0.2)]
+# o elmo deste corpo sai como tiara? (o ícone do elmo na bolsa segue: progresso.gd heroi_tiara)
+static func usa_tiara(raiz: Node3D) -> bool:
+	var esq := _esqueleto(raiz)
+	return esq != null and LINHA_V5 and _traje2(raiz) != "roupao2" and not _de_roupao(raiz, esq)
+
+static func _montar_tiara(raiz: Node3D, esq: Skeleton3D, no: Node3D, r: int) -> void:
+	var osso := esq.find_bone("J_Bip_C_Head")
+	if osso < 0:
+		return
+	var h := _cabeca(raiz)
+	var y := h.c.y + 0.012 # na testa, em cima da franja (h.testa é a borda do capacete, alta demais)
+	# raio do aro: o cabelo na altura do aro (sem a franja que cai na frente nem as mechas soltas dos lados)
+	var rx := h.raio.x + 0.006
+	var rz := h.raio.z + 0.006
+	var cab := _malha_cabelo(raiz)
+	if cab:
+		var xs := PackedFloat32Array()
+		var zs := PackedFloat32Array()
+		for sfc in cab.get_surface_count():
+			for q in _FA(Malhas.vertices(cab, sfc)):
+				if absf(q.y - y) < 0.012:
+					var d := Vector2(q.x - h.c.x, q.z - h.c.z)
+					if absf(d.y) < absf(d.x) * 0.5:
+						xs.append(absf(d.x))
+					elif d.y > 0 and absf(d.x) < d.y * 0.5:
+						zs.append(d.y)
+		xs.sort()
+		zs.sort()
+		if xs.size() > 8:
+			rx = clampf(xs[int(xs.size() * 0.8)] + 0.002, h.raio.x, h.raio.x + 0.05)
+		if zs.size() > 8:
+			rz = clampf(zs[int(zs.size() * 0.8)] + 0.002, h.raio.z, h.raio.z + 0.05)
+	var chave := "tiara:%s:%.3f:%.3f:%d" % [str(h.c), rx, rz, r]
+	if not _malhas.has(chave):
+		_malhas[chave] = _malha_tiara(r)
+	var ba := BoneAttachment3D.new()
+	no.add_child(ba)
+	ba.use_external_skeleton = true
+	ba.external_skeleton = ba.get_path_to(esq)
+	ba.bone_name = "J_Bip_C_Head"
+	var mi := MeshInstance3D.new()
+	mi.mesh = _malhas[chave]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# no espaço do personagem em T: centro do aro na cabeça, inclinado para trás (a nuca fica mais alta que a testa)
+	var t := Transform3D(Basis.from_euler(Vector3(deg_to_rad(-12), 0, 0)) * Basis.from_scale(Vector3(rx, 1, rz)), Vector3(h.c.x, y, h.c.z + 0.008))
+	mi.transform = esq.get_bone_global_rest(osso).affine_inverse() * _G() * t
+	ba.add_child(mi)
+
+# malha num aro de raio 1 (escalado em x e z para a cabeça) com a ponta e a joia na frente (+z); duas superfícies:
+# metal e joia (a joia brilha um pouco)
+static func _malha_tiara(r: int) -> ArrayMesh:
+	var am := ArrayMesh.new()
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.86, 0.74, 0.42) if r >= 2 else Color(0.8, 0.82, 0.88)
+	metal.metallic = 0.55
+	metal.roughness = 0.3
+	metal.rim_enabled = true
+	metal.rim = 0.4
+	metal.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# aro: fita fina (altura ~5 mm, espessura ~3 mm), 48 gomos; x e z em raios (a escala da cabeça), y em metros
+	var N := 48
+	var alt := 0.0028
+	var esp := 0.025 # espessura relativa ao raio (~3 mm)
+	for i in N:
+		var a0 := TAU * i / N
+		var a1 := TAU * (i + 1) / N
+		var p := []
+		for a in [a0, a1]:
+			var d := Vector3(sin(a), 0, cos(a))
+			p.append([d, d * (1.0 + esp)])
+		# frente (fora), costas (dentro), cima e baixo
+		_quad(st, p[0][1] + Vector3(0, -alt, 0), p[1][1] + Vector3(0, -alt, 0), p[1][1] + Vector3(0, alt, 0), p[0][1] + Vector3(0, alt, 0))
+		_quad(st, p[1][0] + Vector3(0, -alt, 0), p[0][0] + Vector3(0, -alt, 0), p[0][0] + Vector3(0, alt, 0), p[1][0] + Vector3(0, alt, 0))
+		_quad(st, p[0][1] + Vector3(0, alt, 0), p[1][1] + Vector3(0, alt, 0), p[1][0] + Vector3(0, alt, 0), p[0][0] + Vector3(0, alt, 0))
+		_quad(st, p[0][0] + Vector3(0, -alt, 0), p[1][0] + Vector3(0, -alt, 0), p[1][1] + Vector3(0, -alt, 0), p[0][1] + Vector3(0, -alt, 0))
+	# ponta em V na frente (largura ~0,15 do raio, altura 3 cm), colada no aro por fora
+	var f := 1.0 + esp
+	var l := 0.16
+	_quad(st, Vector3(-l, alt, cos(l) * f), Vector3(l, alt, cos(l) * f), Vector3(0, 0.03, f + 0.004), Vector3(0, 0.03, f + 0.004))
+	_quad(st, Vector3(l, alt, cos(l) * f - 0.012), Vector3(-l, alt, cos(l) * f - 0.012), Vector3(0, 0.03, f - 0.008), Vector3(0, 0.03, f - 0.008))
+	st.generate_normals()
+	st.set_material(metal)
+	st.commit(am)
+	# joia: esfera achatada na ponta
+	var c: Color = TIARA_JOIA[clampi(r, 0, TIARA_JOIA.size() - 1)]
+	var mj := StandardMaterial3D.new()
+	mj.albedo_color = c
+	mj.roughness = 0.15
+	mj.emission_enabled = true
+	mj.emission = c
+	mj.emission_energy_multiplier = 0.5 + 0.2 * r
+	var js := SphereMesh.new()
+	js.radius = 0.07
+	js.height = 0.14
+	js.radial_segments = 12
+	js.rings = 6
+	var ja := js.get_mesh_arrays()
+	var V: PackedVector3Array = ja[Mesh.ARRAY_VERTEX]
+	for i in V.size():
+		V[i] = Vector3(V[i].x, V[i].y * 0.12, V[i].z * 0.45) + Vector3(0, 0.013, f + 0.012)
+	ja[Mesh.ARRAY_VERTEX] = V
+	ja[Mesh.ARRAY_NORMAL] = null
+	ja[Mesh.ARRAY_TANGENT] = null
+	var st2 := SurfaceTool.new()
+	st2.create_from_arrays(ja)
+	st2.generate_normals()
+	st2.set_material(mj)
+	st2.commit(am)
+	return am
+
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	for v in [a, b, c, a, c, d]:
+		st.add_vertex(v)
+
 static func _montar_capuz(raiz: Node3D, esq: Skeleton3D, no: Node3D, r: int) -> void:
 	var osso := esq.find_bone("J_Bip_C_Head")
 	if osso < 0:

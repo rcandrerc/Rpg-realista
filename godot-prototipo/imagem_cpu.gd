@@ -27,6 +27,8 @@ static var origem := {"arq": 0, "gpu": 0, "nulo": 0}
 static func ler(tex: Texture2D, menor_lado := 0) -> Image:
 	if tex == null:
 		return null
+	if tex.has_meta("imagem_cpu"): # textura feita no jogo com a imagem guardada (rosto_pecas.gd: pele com nariz e boca)
+		return (tex.get_meta("imagem_cpu") as Image).duplicate()
 	if tex.has_meta("imagem_cpu_fundo"): # textura feita no jogo: [textura de arquivo, cor de fundo] (armadura.gd _pele_cheia)
 		var de: Array = tex.get_meta("imagem_cpu_fundo")
 		var src := ler(de[0], menor_lado)

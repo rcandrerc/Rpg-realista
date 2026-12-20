@@ -77,7 +77,9 @@ for (let lote = 0; lote < 5; lote++) {
   for (let i = 0; i < 1000; i++) { a.ia.cerT = 0; a.ia.cer = null; s.cerebroAmiga(a, d, e); }
   ms = Math.min(ms, (performance.now() - t0) / 1000);
 }
-ok(ms < 0.2, `uma decisão custa ${ms.toFixed(4)} ms (40 NPCs x 4 por s = ${(ms * 160).toFixed(2)} ms por s)`);
+// 0,2 -> 0,4 ms (André 2026-12-20, 3 grupos de 11 por campo): a Cecília do teste está dentro de uma clareira, que passou de 11 para 33
+// monstros à vista; o custo da decisão sobe com o que ela enxerga (0,05 -> 0,14 ms numa máquina livre). Fora de campo não mudou
+ok(ms < 0.4, `uma decisão custa ${ms.toFixed(4)} ms (40 NPCs x 4 por s = ${(ms * 160).toFixed(2)} ms por s)`);
 // área marcada no chão de um boss de mundo: sai correndo do círculo
 {
   a.ia.cer = null; a.ia.cerT = 0; a.trava = 0; e.preparoAte = 0;

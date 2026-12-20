@@ -61,6 +61,23 @@ const LEVE_EVENTOS = new Set(['aviso', 'aliados', 'leilao', 'bau', 'compra', 'le
 // '__proto__', 'constructor' e 'prototype' como texto ou chave numa mensagem do cliente: nunca é dado de jogo e serve para
 // mexer no Object.prototype (auditoria 2026-11-13). A mensagem inteira é descartada.
 const PROIBIDO = new Set(['__proto__', 'constructor', 'prototype']);
+// os campos das ações da cidade (cidadePor, cidadeTirar, cidadeChao, cidadeConsertar, cidadeEntregar, cidadeEsp): sem
+// isto o servidor recebia só a ação e o prédio nunca ia para o chão (André 2026-12-18, app 5195)
+function campoCidade(m) {
+  const o = {};
+  if (typeof m.t === 'string') o.t = m.t.slice(0, 24); else if (Number.isFinite(+m.t)) o.t = +m.t | 0;
+  if (typeof m.r === 'string') o.r = m.r.slice(0, 12); else if (Number.isFinite(+m.r)) o.r = +m.r | 0;
+  if (Number.isInteger(+m.i) && +m.i >= 0) o.i = +m.i;
+  if (Array.isArray(m.c)) o.c = m.c.slice(0, 400).map((q) => (Array.isArray(q) ? [Number(q[0]) || 0, Number(q[1]) || 0] : null)).filter(Boolean);
+  if (m.zerar === true) o.zerar = true;
+  return o;
+}
+// a planta da cidade (botão Salvar, acao cidadeLote): cada item passa pelo mesmo filtro de uma ação solta
+const PLANTA_CIDADE = new Set(['cidadePor', 'cidadeMover', 'cidadeTirar', 'cidadeForja', 'cidadeChao']);
+function plantaCidade(l) {
+  if (!Array.isArray(l)) return [];
+  return l.slice(0, 300).filter((o) => o && typeof o === 'object' && PLANTA_CIDADE.has(o.acao)).map((o) => ({ ...campoCidade(o), acao: o.acao, ...(Number.isFinite(+o.x) && Number.isFinite(+o.z) && o.x != null && o.z != null ? { x: +o.x, z: +o.z } : {}) }));
+}
 function temChavePerigosa(m, d = 0) {
   if (typeof m === 'string') return PROIBIDO.has(m);
   if (!m || typeof m !== 'object' || d > 5) return false;
@@ -271,7 +288,7 @@ class SalaClareira extends Room {
     this.ouvir('guilda', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 12 && (m.id == null || (typeof m.id === 'string' && m.id.length < 8))) this.sim.guilda(c.sessionId, { acao: m.acao, id: m.id }); }); // Guilda dos Aventureiros (mural e aba Guilda)
     // clã e recrutas (André 2026-11-22, shared/cla.js): fundar, recrutar, dispensar, cofre
     this.ouvir('painel', (c, m) => this.pedidoPainel(c, m)); // painel do clã (página leve, André 2026-11-24)
-    this.ouvir('cla', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 12) this.sim.cla(c.sessionId, { acao: m.acao, nome: typeof m.nome === 'string' ? m.nome.slice(0, 40) : null, tier: typeof m.tier === 'string' ? m.tier.slice(0, 12) : null, id: typeof m.id === 'string' ? m.id.slice(0, 20) : null, ouro: Number(m.ouro) || 0, ...(Number.isFinite(+m.x) && Number.isFinite(+m.z) && m.x != null && m.z != null ? { x: +m.x, z: +m.z } : {}), mudar: m.mudar === true, ...(Number.isInteger(+m.esc) && +m.esc >= 0 && +m.esc < 10 ? { esc: +m.esc } : {}) /* o candidato escolhido (André 2026-11-24: sem isso o servidor sorteava outro recruta: "Flora Brasa virou Bento Fogo") */, fn: m.fn && typeof m.fn === 'object' ? { k: String(m.fn.k || '').slice(0, 12), r: String(m.fn.r || '').slice(0, 12), p: String(m.fn.p || '').slice(0, 20), s: String(m.fn.s || '').slice(0, 16) } : null, ...(m.acao === 'jantar' ? { sub: String(m.sub || '').slice(0, 12), ids: Array.isArray(m.ids) ? m.ids.slice(0, 10).map((x) => String(x).slice(0, 20)) : [], i: Number(m.i) | 0, n: Number(m.n) | 0, s: Number(m.s) | 0 } : {}) /* jantar do clã (shared/jantar.js jantarAcao): sem isso o sub se perdia e a mesa não respondia */ }); });
+    this.ouvir('cla', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 16) this.sim.cla(c.sessionId, { ...(m.acao.startsWith('cidade') ? campoCidade(m) : {}), ...(m.acao === 'cidadeLote' ? { l: plantaCidade(m.l) } : {}), acao: m.acao, nome: typeof m.nome === 'string' ? m.nome.slice(0, 40) : null, tier: typeof m.tier === 'string' ? m.tier.slice(0, 12) : null, id: typeof m.id === 'string' ? m.id.slice(0, 20) : null, ouro: Number(m.ouro) || 0, ...(Number.isFinite(+m.x) && Number.isFinite(+m.z) && m.x != null && m.z != null ? { x: +m.x, z: +m.z } : {}), mudar: m.mudar === true, ...(Number.isInteger(+m.esc) && +m.esc >= 0 && +m.esc < 10 ? { esc: +m.esc } : {}) /* o candidato escolhido (André 2026-11-24: sem isso o servidor sorteava outro recruta: "Flora Brasa virou Bento Fogo") */, fn: m.fn && typeof m.fn === 'object' ? { k: String(m.fn.k || '').slice(0, 12), r: String(m.fn.r || '').slice(0, 12), p: String(m.fn.p || '').slice(0, 20), s: String(m.fn.s || '').slice(0, 16) } : null, ...(m.acao === 'jantar' ? { sub: String(m.sub || '').slice(0, 12), ids: Array.isArray(m.ids) ? m.ids.slice(0, 10).map((x) => String(x).slice(0, 20)) : [], i: Number(m.i) | 0, n: Number(m.n) | 0, s: Number(m.s) | 0 } : {}) /* jantar do clã (shared/jantar.js jantarAcao): sem isso o sub se perdia e a mesa não respondia */ }); });
     this.ouvir('item', (c, m) => this.sim.item(c.sessionId, m)); // mochila: equipar, tirar, usar, comprar, vender
     // modo leve (André 2026-11-25, shared/leve.js): a aba Jogar do painel manda o destino e o servidor anda o herói
     this.ouvir('leveIrRecurso', (c, m) => { if (c.userData?.leve && m && typeof m.t === 'string' && m.t.length < 12) this.sim.leveIrRecurso(c.sessionId, { t: m.t }); }); // Recursos: o mais perto não esgotado
@@ -386,18 +403,7 @@ class SalaClareira extends Room {
     this.ouvir('lote', (c, m) => { if (m && typeof m === 'object') this.sim.comprarLote(c.sessionId, { x0: Number(m.x0), z0: Number(m.z0), x1: Number(m.x1), z1: Number(m.z1) }); });
     // 2026-11-05 (André): vender o terreno de volta para o jogo, mudar o tamanho e pagar a conta do correio
     this.ouvir('construir', (c, m) => { if (m && typeof m.k === 'string' && m.k.length < 16) this.sim.construir(c.sessionId, { k: m.k, x: Number(m.x), z: Number(m.z), r: Number(m.r) | 0 }); });
-    // a base do clã (André 2026-12-01: "não tô conseguindo remover nada da área do clã"): salão/castelo, forja, torre e pedaço de cerca
-    // chegam sem p ({ salao: 1 }, { forja: 1 }, { torre: 'ch' }, { cerca: 1, x, z }); antes só passava o p e o resto sumia calado
-    this.ouvir('desmontar', (c, m) => {
-      if (!m || typeof m !== 'object') return;
-      if (typeof m.p === 'string' && m.p.length < 12) return this.sim.desmontar(c.sessionId, { p: m.p });
-      if (m.salao) return this.sim.desmontar(c.sessionId, { salao: 1 });
-      if (m.forja) return this.sim.desmontar(c.sessionId, { forja: 1 });
-      if (m.bauCla) return this.sim.desmontar(c.sessionId, { bauCla: 1 }); // o Baú do Clã da porta do salão (André 2026-12-07: "clico em desmontar e não faz nada": a chave não passava daqui)
-      if (typeof m.torre === 'string' && m.torre.length < 24) return this.sim.desmontar(c.sessionId, { torre: m.torre });
-      if (m.cerca && Number.isFinite(Number(m.x)) && Number.isFinite(Number(m.z))) return this.sim.desmontar(c.sessionId, { cerca: 1, x: Number(m.x), z: Number(m.z) });
-      if (m.arco && Number.isFinite(Number(m.x)) && Number.isFinite(Number(m.z))) return this.sim.desmontar(c.sessionId, { arco: 1, x: Number(m.x), z: Number(m.z) });
-    });
+    this.ouvir('desmontar', (c, m) => { if (m && typeof m === 'object' && typeof m.p === 'string' && m.p.length < 12) this.sim.desmontar(c.sessionId, { p: m.p }); });
     // construção completa (2026-11-04): criar a peça ou a ferramenta e mexer no baú
     this.ouvir('fabricar', (c, m) => {
       if (m && m.parar === true) this.sim.fabricar(c.sessionId, { parar: true });
@@ -407,7 +413,7 @@ class SalaClareira extends Room {
     // pescaria (igual ao Quimera, André 2026-11-08): lançar (onde a boia cai), puxar (o "!" e a briga) e recolher
     this.ouvir('pescar', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 8) this.sim.pescar(c.sessionId, { acao: m.acao, x: Number(m.x), z: Number(m.z) }); });
     // FASE 1 (André 2026-11-09): packs e transportes do Quimera (shared/transporte.js decide tudo)
-    this.ouvir('pack', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 16) this.sim.pack(c.sessionId, { acao: m.acao, npc: String(m.npc || '').slice(0, 24), de: String(m.de || '').slice(0, 10), i: Number.isInteger(m.i) ? m.i : 0, g: String(m.g || '').slice(0, 12) }); });
+    this.ouvir('pack', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 16) this.sim.pack(c.sessionId, { acao: m.acao, r: String(m.r || '').slice(0, 12) /* cidadeCarga: o recurso da carga */, npc: String(m.npc || '').slice(0, 24), de: String(m.de || '').slice(0, 10), i: Number.isInteger(m.i) ? m.i : 0, g: String(m.g || '').slice(0, 12) }); });
     this.ouvir('veiculo', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 12) this.sim.veiculo(c.sessionId, { acao: m.acao, k: String(m.k || '').slice(0, 12), x: Number(m.x), z: Number(m.z), ry: Number(m.ry) }); });
     this.ouvir('dormir', (c) => this.sim.dormir(c.sessionId)); // dormir na cama do meu terreno (dia e noite do Quimera)
     this.ouvir('bau', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 10) this.sim.bau(c.sessionId, { acao: m.acao, i: Number.isInteger(m.i) ? m.i : -1, p: typeof m.p === 'string' && m.p.length < 24 ? m.p : undefined, nome: typeof m.nome === 'string' ? m.nome.slice(0, 40) : undefined, lista: Array.isArray(m.lista) ? m.lista : undefined, n: Number.isInteger(m.n) && m.n > 0 ? Math.min(m.n, 9999) : undefined, cla: m.cla === true || m.cla === 1, ouro: Number.isFinite(+m.ouro) ? Math.min(Math.floor(+m.ouro), 1e9) : undefined }); });
@@ -441,7 +447,7 @@ class SalaClareira extends Room {
     this.ouvir('sair_dg', (c) => this.sim.sairDungeonPedido(c.sessionId)); // botão Sair da dungeon (shared/corrida.js)
     this.ouvir('bau_dg', (c) => this.sim.abrirBauDungeon(c.sessionId)); // botão Abrir do baú da dungeon (shared/corrida.js)
     this.ouvir('vila', (c) => this.sim.voltarVila(c.sessionId)); // botão da casinha: canaliza e volta para a vila (recarga de 10 min)
-    this.ouvir('totem', (c, m) => { if (m && typeof m.para === 'string' && m.para.length < 24) this.sim.irTotem(c.sessionId, m.para); }); // totem de teleporte: vai para outro já descoberto (paga a taxa)
+    this.ouvir('totem', (c, m) => { if (m && typeof m.para === 'string' && m.para.length < 48) this.sim.irTotem(c.sessionId, m.para); }); // totem de teleporte: vai para outro já descoberto (paga a taxa)
     // posição que o celular decidiu (o servidor confere velocidade, altura e limite do mapa: Simulacao.posicaoCliente)
     // medidor (André 2026-11-12, ping de 20000): o maior silêncio entre duas posições e quantos engasgos de mais de 1 s
     // (aparecem em /saude: se o servidor está folgado e o silêncio é grande, o atraso está na internet ou no celular)
@@ -643,6 +649,7 @@ class SalaClareira extends Room {
     // voltou de uma queda (a conta saiu há pouco): o caminho que andou sem internet vale
     if (conta && saidas.has(conta.id)) { const seg = (Date.now() - saidas.get(conta.id)) / 1000; saidas.delete(conta.id); const info = montSaida.get(conta.id); montSaida.delete(conta.id); this.sim.folgaDaQueda(client.sessionId, seg < 120 ? seg : 0, info?.mont, info?.semGuerra); }
     if (conta) { const l = contas.loteDoDono('c' + conta.id); this.sim.esquecerLotesDe('c' + conta.id, l?.id); if (l) this.sim.carregarLotes([l]); } // o lote dele como está no banco
+    if (opcoes?.basesD === true) { const jb = this.sim.jogadores.get(client.sessionId); if (jb) jb.basesD = true; } // o app junta só as bases que mudaram (shared/base.js avisarBases)
     this.sim.enviarLotes(client.sessionId); // Vila dos Lotes: todos os lotes e qual é o dele
     if (conta) (this.contaDe ||= new Map()).set(client.sessionId, conta);
     if (conta?.build) this.sim.definirBuild(client.sessionId, conta.build);

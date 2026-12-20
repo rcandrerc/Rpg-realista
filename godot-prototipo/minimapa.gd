@@ -247,7 +247,7 @@ func _ready() -> void:
 	var g: Dictionary = m.terreno.mundo_g if m.terreno != null else {}
 	if not g.is_empty():
 		mundo_r = Rect2(float(g.x0), float(g.z0), (int(g.nx) - 1) * float(g.passo), (int(g.nz) - 1) * float(g.passo))
-		textura_mundo = ImageTexture.create_from_image(MapaMundo.imagem(g, m.mundo.get("mata", [])))
+		textura_mundo = ImageTexture.create_from_image(MapaMundo.imagem(g, m.mundo.get("mataMapa", m.mundo.get("mata", []))))
 	var hoje_r := Rect2((Vector2(float(info.x0), float(info.z0)) - mundo_r.position) / mundo_r.size, Vector2.ONE * float(info.tam) / mundo_r.size)
 	# minimapa redondo
 	mini = Control.new()
@@ -456,6 +456,8 @@ func _input(ev: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if not (ev is InputEventScreenTouch) or not ev.pressed or m.hud.editando:
+		return
+	if m.get("construcao") != null and m.construcao.botao_em(ev.position): # o toque é do botão da construção por cima do mapinha
 		return
 	if mini.visible and cobre(ev.position) and not m.hud.bloqueado:
 		abrir()
@@ -1090,6 +1092,8 @@ func _lugares_base() -> Array:
 			margens.append({"nome": str(lg.nome), "x": float(mg[0]), "z": float(mg[1])})
 	var cais: Array = []
 	for cs_ in m.mundo.get("cais", []):
+		if cs_.has("de"):
+			continue # as partes do píer em pente (praça, braços, ponta): o cais é um só
 		cais.append({"nome": str(cs_.get("nome", "Cais")), "x": float(cs_.x), "z": float(cs_.z)})
 	for pk in ["lambari", "tilapia", "traira", "sardinha", "robalo", "garoupa", "atum", "dourado"]:
 		if not onde.has(pk):
@@ -1436,6 +1440,8 @@ func abrir() -> void:
 		toques = {}
 		ignorar = {}
 		layer = 14
+		if m.tela_unica: # camada única: a ordem nova já neste quadro (tela_unica.gd mudou_camada)
+			m.tela_unica.mudou_camada()
 		m.hud.bloqueado = true
 		m.hud.soltar_tudo()
 		dungeon_mapa.abrir()
@@ -1469,6 +1475,8 @@ func _abrir() -> void:
 	ignorar = {}
 	pinca = {}
 	layer = 14 # o mapa aberto cobre a HUD e o menu do topo (abaixo da conversa com NPC e do menu do personagem)
+	if m.tela_unica: # camada única: a ordem nova já neste quadro (tela_unica.gd mudou_camada)
+		m.tela_unica.mudou_camada()
 	grande.visible = true
 	m.hud.bloqueado = true
 	m.hud.soltar_tudo()
@@ -1562,6 +1570,8 @@ func fechar() -> void:
 	pack_de = {}
 	escuro.color.a = 0.82
 	layer = 3
+	if m.tela_unica: # camada única: a ordem nova já neste quadro (tela_unica.gd mudou_camada)
+		m.tela_unica.mudou_camada()
 	grande.visible = false
 	m.hud.bloqueado = false
 	toques = {}
@@ -2170,16 +2180,6 @@ func _desenhar_mapa() -> void:
 		var qz: Vector2 = em.call(ZonaInicial.ROTULO.x, ZonaInicial.ROTULO.y)
 		if Rect2(Vector2(60, 40), tam - Vector2(120, 80)).has_point(qz):
 			ZonaInicial.rotulo(c, qz, fonte, 14)
-	if not tm and filtro.ok("plantio") and m.plantio: # áreas de plantio (camada do filtro): pinheirinhos (André 2026-11-16, no lugar da mancha amarela)
-		var k_pl := _k()
-		var lado_pl := 28 # metros entre os símbolos; afastado, células maiores para não embolar
-		while lado_pl * k_pl < 34.0 and lado_pl < 2000:
-			lado_pl *= 3
-		var s_pl := clampf(lado_pl * k_pl * 0.42, 11.0, 16.0)
-		for p_pl in filtro.pontos_plantio(m.plantio.quadrados(), lado_pl):
-			var lp_pl: Vector2 = em.call(p_pl.x, p_pl.y)
-			if lp_pl.x > -20.0 and lp_pl.y > -20.0 and lp_pl.x < tam.x + 20.0 and lp_pl.y < tam.y + 30.0:
-				filtro.simbolo_plantio(c, lp_pl, s_pl)
 	var fv: bool = filtro.ok("vilas")
 	# lugares
 	if not tm and fv:

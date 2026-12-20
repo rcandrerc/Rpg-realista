@@ -104,6 +104,14 @@ func _saiu(n: Node) -> void:
 			_z.erase(n) # o Godot tira os itens dela da camada única quando eles saem da árvore
 			_pedir()
 
+# Entrada (André 2026-12-17, "às vezes abre o mapa, volta, abre a aba do clã, aí volta pra tela de carregamento"):
+# a troca de layer de uma camada só era vista na conferência de meio em meio segundo, DEPOIS do quadro desenhado. O
+# menu desce de 20 para 4 (atrás da capa de carregamento, 5) para aquecer atrás dela e abre no mesmo quadro: esse
+# quadro (no Poco, segundos montando a placa) saía com o menu na faixa de antes, por cima da capa. Quem troca o layer
+# chama isto logo depois: as faixas se refazem na hora, antes do desenho.
+func mudou_camada() -> void:
+	_refazer()
+
 func _pedir() -> void:
 	if not _pedido:
 		_pedido = true

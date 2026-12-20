@@ -230,6 +230,8 @@ func _com_amiga(falar := true) -> Array:
 	var l: Array = m.npcs
 	if m.totem: # totens de teleporte (totem.gd): a pedra abre a janela como um NPC
 		l = l + m.totem.como_npcs()
+	if m.get("base_cla") and m.on(): # a porta da Casa do Governador de cada cidade (comércio entre cidades)
+		l = l + m.base_cla.como_npcs()
 	if not m.on():
 		return l
 	if not AMIGA_JANELA and not (AMIGA_OPCOES and falar): # o toque no corpo fica com o cartão (troca.gd) # André 2026-11-13: Cecília e Dario são como jogadores (cartão do troca.gd + chat), sem botões que falam
@@ -348,6 +350,9 @@ func _abrir(n: Dictionary, toque: bool) -> void:
 		m.minimapa.abrir_totem(n.totem)
 		m.sons.tocar("q_anel_1", -14.0)
 		return
+	if (n.funcao == "cidade" or n.funcao == "cavalo") and m.get("base_cla"): # Casa do Governador (comércio entre cidades, base_cla.gd opcoes_cidade) e o tratador do Estábulo
+		_janela_cidade(n)
+		return
 	if n.funcao == "mural": # mural da Guilda (André 2026-11-18): abre direto a aba Guilda da janela de Missões
 		if not _liga("ligaGuilda"):
 			m.hud.aviso(Idioma.frase("A Guilda está fechada por enquanto: as missões vão voltar de um jeito novo"))
@@ -429,7 +434,8 @@ func _abrir(n: Dictionary, toque: bool) -> void:
 			continue
 		opcoes.add_child(_opcao(t, ACOES[a][1], func(): escolher(a)))
 	if not n.get("amiga", false):
-		opcoes.add_child(_opcao("Conversar", "falar", func(): escolher("conversar")))
+		if not n.get("cid", false): # o ferreiro e o vendedor da cidade não têm conversa no servidor
+			opcoes.add_child(_opcao("Conversar", "falar", func(): escolher("conversar")))
 		opcoes.add_child(_opcao("Até logo", "sair", fechar))
 	retrato_ui.texture = _retrato(n)
 	_ultimo_retrato = str(n.id)
@@ -697,6 +703,35 @@ func _missao_iniciada() -> void:
 
 # Totem de teleporte (André 2026-11-10, totem.gd): os outros totens, cada um com a taxa; o que ainda não foi visitado
 # a pé aparece trancado. Tocar num destino fecha a janela e começa a viagem (volta_vila.gd pedir_totem).
+# a janela da Casa do Governador: a fala do Tesoureiro e os botões de fazer/vender carga (a janela fecha ao escolher)
+func _janela_cidade(n: Dictionary) -> void:
+	npc = n
+	var r: Array = m.base_cla.opcoes_cidade(n)
+	nome_ui.text = str(n.get("nome", "")).get_slice(",", 0)
+	papel_ui.text = str(n.get("nome", "")).get_slice(",", 1).strip_edges()
+	fala_ui.text = Idioma.frase(str(r[0]))
+	_itens_passe(false)
+	for c in opcoes.get_children():
+		opcoes.remove_child(c)
+		c.queue_free()
+	for o in r[1]:
+		var fn: Callable = o[2]
+		var aceso: bool = o[3]
+		var b := _opcao(str(o[0]), str(o[1]), func(): fn.call(); if aceso and not n.get("taverna", false): fechar()) # na taverna pede-se mais de um prato
+		b.disabled = not aceso
+		if not aceso:
+			b.modulate = Color(1, 1, 1, 0.7)
+		opcoes.add_child(b)
+	opcoes.add_child(_opcao("Até logo", "sair", fechar))
+	retrato_ui.texture = Menu.icone_tex("pf_mer")
+	retrato_ui.modulate = Color.WHITE
+	_aberto_ms = -ESPERA_TOQUE
+	raiz.visible = true
+	m.hud.bloqueado = true
+	m.hud.esconder_combate = true
+	m.cam.olhar_conversa(m.heroi.position, n.no.position)
+	m.sons.tocar("pano", -10.0)
+
 func _destinos_totem(n: Dictionary) -> void:
 	var de: Dictionary = n.totem
 	var ouro := int(m.P.prog.get("ouro", 0))
@@ -709,12 +744,12 @@ func _destinos_totem(n: Dictionary) -> void:
 			continue
 		var tt: Dictionary = t
 		var ok: bool = m.totem.descoberto(str(t.id))
-		var b := _opcao("%s · %d" % [t.nome, m.totem.taxa(t)] if ok else "%s (visite a pé)" % t.nome, "salto_arcano" if ok else "cadeado",
+		var b := _opcao("%s · %d" % [t.nome, m.totem.taxa(t, de)] if ok else "%s (visite a pé)" % t.nome, "salto_arcano" if ok else "cadeado",
 func(): _ir_totem(de, tt))
 		b.tooltip_text = Idioma.frase(str(t.get("faixa", "")))
 		if not ok:
 			b.modulate = Color(1, 1, 1, 0.55)
-		elif m.totem.taxa(t) > ouro:
+		elif m.totem.taxa(t, de) > ouro:
 			b.modulate = Color(1, 0.75, 0.7)
 		opcoes.add_child(b)
 	opcoes.add_child(_opcao("Até logo", "sair", fechar))

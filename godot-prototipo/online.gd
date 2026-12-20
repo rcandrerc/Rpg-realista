@@ -883,12 +883,15 @@ func outro(j: Dictionary) -> void:
 		ap_txt = JSON.stringify(ap_d)
 		o.ap_txt_de = ap_d
 		o.ap_txt = ap_txt
+	if j.get("semLore", false) == true: # roupa de Lore escondida pelo dono (lore.gd): veste de novo quando muda
+		ap_txt += "|semLore"
 	if ap_txt != o.ap and not recem and _pesados_foto < PESADOS_POR_FOTO: # cores, altura e rosto que o jogador escolheu no criador
 		_pesados_foto += 1
 		o.ap = ap_txt
 		# sem esperar o penteado de outro modelo carregar (era a travada de ~1 s da Cecília, 2026-11-13): _detalhe_outros põe
 		# quando chegar
 		var ta := Time.get_ticks_usec()
+		o.no.set_meta("sem_lore", j.get("semLore", false) == true) # o dono escondeu a roupa de Lore (lore.gd)
 		Aparencia.aplicar(o.no, Aparencia.valida(j.get("aparencia"), m.P.dados.criador), false)
 		_marca("o:aparencia", ta)
 	if str(j.get("nome", "")) != "":
@@ -943,6 +946,8 @@ func outro(j: Dictionary) -> void:
 	var roupa := str(j.get("roupa", ""))
 	if j.get("semCapacete", false) == true: # o dono escondeu o capacete
 		roupa = ",".join(PackedStringArray(Array(roupa.split(",", false)).filter(func(p): return not str(p).begins_with("chapeu"))))
+	if j.get("semCapa", false) == true: # o dono escondeu a capa (André 2026-12-18)
+		roupa = ",".join(PackedStringArray(Array(roupa.split(",", false)).filter(func(p): return not str(p).begins_with("capa"))))
 	if roupa != o.get("roupa", "-") and not recem and _pesados_foto < PESADOS_POR_FOTO:
 		_pesados_foto += 1
 		o.roupa = roupa
@@ -980,7 +985,7 @@ func outro(j: Dictionary) -> void:
 	var montado: bool = j.get("montado") != null and not j.get("morto", false)
 	if montado != (o.get("montaria") != null):
 		if montado:
-			o.montaria = Montaria.new(m, str(j.montado) if Montaria.DADOS.has(str(j.montado)) else "lobo", o.no, o.esq)
+			o.montaria = Montaria.new(m, Montaria.PADRAO if str(j.montado) == "lobo" or not Montaria.DADOS.has(str(j.montado)) else str(j.montado), o.no, o.esq)
 			o.vel_m = 0.0
 		else:
 			o.montaria.remover()
@@ -1047,7 +1052,8 @@ func animar(o: Dictionary, c: Dictionary) -> void:
 	var nome := str(c.get("anim", "Idle"))
 	# sentado na Mesa do Clã (jantar.gd): o servidor manda kk_sentado; aqui vai a parada e o jantar.gd põe o quadril no
 	# banco (sentar.gd), como no carrinho. A animação sentada do KayKit deixava o corpo VRoid flutuando atrás do banco
-	o.mesa_sent = nome == "kk_sentado"
+	o.mesa_sent = nome == "kk_sentado" or nome == "kk_banco" # kk_banco: no banco da praça (shared/cidade.js sentarCidade)
+	o.banco = nome == "kk_banco"
 	if o.mesa_sent:
 		nome = "Idle"
 	# outro jogador parado com o cajado na mão: a mesma guarda de mago do herói (o servidor manda só "parada")
@@ -1219,7 +1225,7 @@ func _ler_igual(tudo: Dictionary):
 		return null
 	var ef := str(tudo.get("ef", "")) if tudo.get("ef") != null else ""
 	var nome := str(tudo.get("anim", "Idle"))
-	var mesa := nome == "kk_sentado"
+	var mesa := nome == "kk_sentado" or nome == "kk_banco"
 	if mesa:
 		nome = "Idle"
 	return [int(v), Vector3(float(tudo.x), float(tudo.y), float(tudo.z)), float(tudo.ry), float(tudo.vida), tudo.has("vidaMax"),
@@ -2019,7 +2025,7 @@ func _detalhe_outros(dt: float) -> void:
 	for id in outros: # penteado que estava carregando no fundo (Penteado.aplicar sem esperar): põe agora, um por vez
 		var oe: Dictionary = outros[id]
 		if is_instance_valid(oe.no) and oe.no.has_meta("penteado_espera") and Penteado.pronto(str(oe.no.get_meta("penteado_espera"))):
-			Aparencia.aplicar(oe.no, Aparencia.valida(JSON.parse_string(str(oe.ap)), m.P.dados.criador), false)
+			Aparencia.aplicar(oe.no, Aparencia.valida(JSON.parse_string(str(oe.ap).trim_suffix("|semLore")), m.P.dados.criador), false)
 			break
 	td = _marca("on:penteado", td)
 	var lista := []
@@ -2346,7 +2352,7 @@ func _passo(dt: float) -> void:
 		var p: Vector3 = m.heroi.position - m.desliza # o lugar de verdade (sem o deslize da correção na tela)
 		var a: String = para_servidor.get(m.heroi_anim.current_animation, {"freada": "Walk", "meia_volta": "Run"}.get(m.heroi_anim.current_animation, "Idle"))
 		if m.jantar != null and m.jantar.sentado_ok(): # sentado na Mesa do Clã: os outros veem sentado (jantar.gd)
-			a = "kk_sentado"
+			a = "kk_banco" if int(m.jantar.sentado.get("banco", 0)) == 1 else "kk_sentado" # kk_banco: no banco da praça
 		if m.montaria != null: # montado: vai o passo do lobo (o site e os outros apps põem o lobo andando ou galopando)
 			a = "Run" if m.mov.velocidade() > 4.4 else ("Walk" if m.mov.velocidade() > 0.35 else "Idle")
 		# e: 1 = este app conhece a estamina (o servidor só deixa correr com fôlego)

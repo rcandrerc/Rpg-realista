@@ -1,0 +1,645 @@
+extends RefCounted
+# Roupa de Lore (André 2026-12-16): traje só de visual, por cima da armadura. A armadura continua valendo (números,
+# bônus, o que o servidor guarda); com o Lore à mostra nenhuma peça dela aparece (nem capacete e capa), e a roupa
+# inteira de um modelo VRoid livre aparece no lugar (lore/<id>/, feito por ferramentas/aparencia/lore-prep.gd). As
+# armas continuam como estão. A caixinha "Mostrar Lore" (prog.semLore) esconde o traje sem tirar a escolha.
+# Método do Crônicas de Yukmei (roupa_troca.gd do irmão do André): cada parte da roupa fica no mesmo lugar em relação ao
+# osso dela que estava no doador; ossos que o herói não tem (manga, saia, barra do casaco) entram no esqueleto com as
+# molas do doador; o que ficou por dentro da pele é empurrado para fora.
+# Quem chama: Armadura.vestir (no fim). O id vem do meta "lore" do corpo (Aparencia.aplicar).
+
+const FOLGA := 0.014 # roupa pelo menos 14 mm por fora da pele (com 7 mm o top da Ruiva furava o peito do vestido curto)
+const CAMADA := {"pe": 0.008, "cima": 0.004} # a mais que a calça (FOLGA): bota e blusa por fora dela
+const PERTO := 0.06 # só ajusta o que está a menos de 6 cm do corpo
+const ESTICA := 0.035 # camadas até 3,5 cm da pele são afastadas sem trocar de ordem (_por_fora)
+const CELULA := 0.03
+const NOME := "Lore"
+const RIGIDEZ_X := 1.0
+const FREIO_MAX := 0.9
+
+static var _dados := {} # id -> dados.json
+static var _origens := {} # malha recortada -> superfícies da malha ajustada que ficaram nela (na ordem)
+static var _ajustadas := {} # "id|modelo|giro" -> ArrayMesh empurrada para fora da pele daquele corpo
+static var _materiais := {} # "id|peça" -> material
+
+# "molde": roupa pintada por nós (ferramentas/aparencia/lore-cetim.py) com a malha, os ossos e as molas de outra
+static func dados(id: String) -> Dictionary:
+	if not _dados.has(id) and "__" in id:
+		# parte de uma roupa inteira (André 2026-12-17: "separar o que for da parte superior na superior, o que for da
+		# inferior na inferior" para combinar): "<roupa>__baixo" ou "<roupa>__pe" usam a malha da roupa
+		var d0 := dados(id.get_slice("__", 0))
+		var dp := {} if d0.is_empty() else d0.duplicate()
+		if not dp.is_empty():
+			dp.parte = id.get_slice("__", 1)
+			dp.malha = str(d0.get("malha", id.get_slice("__", 0)))
+		_dados[id] = dp
+	if not _dados.has(id):
+		var f := FileAccess.open("res://lore/%s/dados.json" % id, FileAccess.READ)
+		var d: Dictionary = JSON.parse_string(f.get_as_text()) if f else {}
+		if d.has("molde"):
+			var base: Dictionary = dados(str(d.molde)).duplicate()
+			base.pecas = d.pecas
+			base.malha = str(d.molde)
+			if d.has("pe_fechado"):
+				base.pe_fechado = d.pe_fechado
+			d = base
+		if not d.is_empty():
+			d.pasta = id # as texturas ficam na pasta da própria peça (a cor do molde)
+			# roupa inteira no lugar do peito: só a parte de cima (a calça/saia e o calçado são peças próprias)
+			d.parte = "" if id.begins_with("p_") else "cima"
+		_dados[id] = d
+	return _dados[id]
+
+static func existe(id: String) -> bool:
+	return id != "" and not dados(id).is_empty()
+
+# Peças para combinar (André 2026-12-16, "no Crônicas também tinha short, calça, tênis, meia"): o meta "lore" do corpo
+# pode juntar várias com "+" (traje ou parte de cima, depois baixo, sapato e acessório; Aparencia.aplicar). Uma peça
+# solta (p_<doador>_baixo/pe/acessorio) tira do traje a parte do mesmo tipo.
+const TIPO_SUPERFICIE := {"baixo": "Bottoms", "pe": "Shoes", "acessorio": "Accessory"}
+static func pecas_do(combo: String) -> Array:
+	var r := []
+	for id in combo.split("+", false):
+		if existe(id):
+			r.append(id)
+	return r
+
+# o id que o corpo veste agora ("" = nenhum ou escondido): o Lore escolhido e, nos lugares que ele não cobre, a
+# armadura padrão (da_armadura)
+static func do_corpo(raiz: Node3D) -> String:
+	var u := str(raiz.get_meta("lore", "")) if raiz.has_meta("lore") else ""
+	var a := str(raiz.get_meta("lore_armadura", ""))
+	return u if a == "" else (a if u == "" else u + "+" + a)
+
+# Armadura padrão (André 2026-12-19: "vou querer Arcana"; patrulheira, roupão 1 e roupão 2 saíram, a cor de cada
+# raridade é fixa): o casaco de mago do VRoid Studio pintado por raridade (lore/armadura_<f|m>_r0..4, feito por
+# ferramentas/aparencia/armadura-pinta.py). Peitoral = casaco, calça/short = barra do casaco e meia-calça, botas =
+# bota e manopla; cada lugar com a raridade do seu item. Lugar que o Lore escolhido já cobre fica com o Lore.
+# lugares: {"corpo": raridade, "pernas": raridade, "pes": raridade} dos itens vestidos (Armadura.vestir)
+const ARMADURA_PARTE := {"corpo": "", "pernas": "__baixo", "pes": "__pe"}
+static func da_armadura(raiz: Node3D, esq: Skeleton3D, lugares: Dictionary) -> String:
+	var u := str(raiz.get_meta("lore", "")) if raiz.has_meta("lore") else ""
+	var cobre := esconde_de(u)
+	var sexo := "m" if _masc(esq) else "f"
+	var r := []
+	for l in ARMADURA_PARTE:
+		if lugares.has(l) and not l in cobre:
+			r.append("armadura_%s_r%d%s" % [sexo, clampi(int(lugares[l]), 0, 4), ARMADURA_PARTE[l]])
+	return "+".join(r)
+
+# lugares da armadura que somem com o Lore à mostra (Armadura.vestir): toda a armadura; as armas ficam
+# André 2026-12-16: com o Lore à mostra, o capacete também some; a capa fica com todas (André 2026-12-18: "alterar pra
+# todos tanto masculino quanto feminino"), e o dono a esconde em "Mostrar capa" (semCapa)
+const ESCONDE := ["cabeca", "corpo", "pernas", "pes"]
+# peça solta (p_<doador>_<tipo>) esconde só a parte da armadura dela; roupa inteira esconde toda (ESCONDE)
+# parte de uma roupa inteira (dados.parte): a de cima esconde o peitoral e o capacete; a de baixo a calça
+const ESCONDE_PARTE := {"cima": ["corpo", "cabeca"], "baixo": ["pernas"], "pe": ["pes"]}
+const ESCONDE_PECA := {"cima": ["corpo"], "baixo": ["pernas"], "pe": ["pes"], "acessorio": []}
+static func esconde(raiz: Node3D) -> Array:
+	return esconde_de(do_corpo(raiz))
+
+static func esconde_de(combo: String) -> Array:
+	var r := []
+	for id in pecas_do(combo):
+		var lista: Array = ESCONDE_PARTE.get(str(dados(id).get("parte", "")), ESCONDE)
+		for tp in ESCONDE_PECA:
+			if str(id).begins_with("p_") and str(id).ends_with("_" + tp):
+				lista = ESCONDE_PECA[tp]
+		for l in lista:
+			if not l in r:
+				r.append(l)
+	return r
+
+static func vestir(raiz: Node3D, esq: Skeleton3D) -> void:
+	var combo := do_corpo(raiz)
+	var ids := pecas_do(combo)
+	var calcado := false
+	var fechado := false
+	for id in ids:
+		var pt := str(dados(id).get("parte", ""))
+		if pt == "pe" or (pt == "" and (str(id).ends_with("_pe") or not str(id).begins_with("p_"))):
+			calcado = true
+			fechado = fechado or bool(dados(id).get("pe_fechado", false))
+	var velho := esq.get_node_or_null(NOME)
+	if velho and str(velho.get_meta("lore_combo", velho.get_meta("lore", ""))) == combo:
+		if fechado:
+			_pe_dentro(raiz, true) # a armadura remonta a forma do corpo a cada troca: o pé volta e é escondido de novo
+		return
+	_tirar(raiz, esq)
+	if ids.is_empty():
+		return
+	if calcado:
+		_sapato_proprio(raiz, false) # só com calçado de Lore (a parte de cima sozinha fica com o sapato de sempre)
+	if fechado:
+		_pe_dentro(raiz, true)
+	var tira := [] # partes que uma peça solta troca no traje
+	for id in ids:
+		for tp in TIPO_SUPERFICIE:
+			if str(id).begins_with("p_") and str(id).ends_with("_" + tp):
+				tira.append(TIPO_SUPERFICIE[tp])
+	for k in ids.size():
+		var tira_k := tira.duplicate() # a peça solta não tira a si mesma
+		for tp in TIPO_SUPERFICIE:
+			if str(ids[k]).begins_with("p_") and str(ids[k]).ends_with("_" + tp):
+				tira_k.erase(TIPO_SUPERFICIE[tp])
+		var mi := _vestir_um(raiz, esq, ids[k], k, tira_k, calcado, fechado)
+		if k == 0 and mi:
+			mi.set_meta("lore_combo", combo)
+
+static func _vestir_um(raiz: Node3D, esq: Skeleton3D, id: String, k: int, tira: Array, aperta := false, fechado := false) -> MeshInstance3D:
+	var d := dados(id)
+	var giro := _giro(esq, d)
+	var g_d := {}
+	var pai_d := {}
+	for o in d.ossos:
+		g_d[o.nome] = _t(o.g)
+		pai_d[o.nome] = o.pai
+	var g_y := {} # pose de descanso no corpo do herói
+	var ancora := {} # osso do doador -> osso que existe no herói (ele mesmo ou o antepassado mais perto)
+	var no_esq := {} # osso do doador -> nome no esqueleto do herói
+	for o in d.ossos:
+		var nome: String = o.nome
+		var i := esq.find_bone(nome)
+		if i >= 0:
+			g_y[nome] = esq.get_bone_global_rest(i)
+			ancora[nome] = nome
+			no_esq[nome] = nome
+		else:
+			ancora[nome] = ancora.get(pai_d[nome], "")
+	var leva := func(nome: String) -> Transform3D: # ponto do doador -> ponto no herói (pelo osso âncora)
+		var a: String = ancora.get(nome, "")
+		var oy: Vector3 = g_y[a].origin if a != "" else Vector3.ZERO
+		var od: Vector3 = g_d[a].origin if a != "" else Vector3.ZERO
+		return Transform3D(giro, oy - giro * od)
+	for o in d.ossos:
+		var nome: String = o.nome
+		if (g_y.has(nome) and ancora[nome] == nome) or ancora[nome] == "":
+			continue
+		var gd: Transform3D = g_d[nome]
+		var gy := Transform3D(giro * gd.basis * giro.inverse(), leva.call(nome) * gd.origin)
+		g_y[nome] = gy
+		var novo := ("lore_" if k == 0 else "lore%d_" % k) + nome # o mesmo nome em todo traje: o esqueleto não cresce a cada troca
+		no_esq[nome] = novo
+		var i := esq.find_bone(novo)
+		if i < 0:
+			i = esq.add_bone(novo)
+		esq.set_bone_parent(i, esq.find_bone(no_esq[pai_d[nome]]))
+		var local: Transform3D = g_y[pai_d[nome]].affine_inverse() * gy
+		esq.set_bone_rest(i, local)
+		esq.set_bone_pose(i, local)
+	var pele := Skin.new()
+	var T := [] # por bind: ponto da malha do doador -> ponto no herói, na pose de descanso
+	for b in d.binds:
+		var nome: String = b.nome
+		var x0: Transform3D = leva.call(nome) * g_d.get(nome, Transform3D.IDENTITY) * _t(b.p)
+		T.append(x0)
+		if not g_y.has(nome):
+			nome = "J_Bip_C_Hips"
+		pele.add_named_bind(no_esq.get(nome, nome), g_y[nome].affine_inverse() * x0)
+	var modelo := str(raiz.scene_file_path) + "|" + str(_masc(esq))
+	var arq := str(d.get("malha", id)) # as cores do mesmo molde dividem a malha ajustada
+	# com calçado de Lore, a barra larga da calça entra na bota (furava o cano): da canela para baixo ela fica justa
+	var canela := PackedFloat32Array()
+	if aperta:
+		for b in d.binds:
+			canela.append(1.0 if ("LowerLeg" in str(b.nome) or "Foot" in str(b.nome) or "Toe" in str(b.nome)) else 0.0)
+	var chave := "%s|%s|%s|%s|%s" % [arq, modelo, str(giro.x.x), str(aperta), str(fechado)]
+	if not _ajustadas.has(chave):
+		_ajustadas[chave] = _por_fora(raiz, esq, load("res://lore/%s/malha.res" % arq), T, giro, canela)
+	var malha: ArrayMesh = _ajustadas[chave]
+	var parte := str(d.get("parte", ""))
+	var origem := [] # superfície da malha vestida -> peça de dados.pecas
+	var cortar := {} # superfície -> true (fica a metade de cima) / false (a de baixo): vestido de uma peça só
+	var tem_baixo := false
+	for s in malha.get_surface_count():
+		if "_Bottoms" in malha.surface_get_name(s):
+			tem_baixo = true
+	for s in malha.get_surface_count():
+		var nm := malha.surface_get_name(s)
+		var fica := true
+		for t in tira:
+			if "_" + str(t) in nm:
+				fica = false
+		var tipo := _tipo(nm)
+		if parte == "cima":
+			fica = fica and (tipo == "cima" or tipo == "acessorio")
+			if fica and tipo == "cima" and not tem_baixo:
+				cortar[s] = true
+		elif parte == "baixo":
+			if tipo == "cima" and not tem_baixo:
+				cortar[s] = false
+			else:
+				fica = fica and tipo == "baixo"
+		elif parte == "pe":
+			fica = fica and tipo == "pe"
+		if fica:
+			origem.append(s)
+	if origem.size() != malha.get_surface_count() or not cortar.is_empty():
+		var ch2 := chave + "|sem" + str(tira) + "|" + parte
+		if not _ajustadas.has(ch2):
+			var m2 := ArrayMesh.new()
+			var ficou := []
+			for s in origem:
+				var arr := malha.surface_get_arrays(s)
+				if cortar.has(s):
+					arr = _metade(arr, d, cortar[s])
+				# metade vazia (a peça toda ficou do outro lado da cintura) não vira superfície: antes ela sumia calada
+				# e as texturas de depois escorregavam uma casa (saia do vestido azul de avental com buracos, André 2026-12-18)
+				if cortar.has(s) and (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() < 3:
+					continue
+				m2.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				m2.surface_set_name(m2.get_surface_count() - 1, malha.surface_get_name(s))
+				ficou.append(s)
+			_ajustadas[ch2] = m2
+			_origens[ch2] = ficou
+		malha = _ajustadas[ch2]
+		origem = _origens[ch2]
+	if origem.is_empty():
+		return null
+	var mi := MeshInstance3D.new()
+	mi.name = NOME if k == 0 else NOME + str(k)
+	mi.set_meta("lore", id)
+	mi.mesh = malha
+	mi.skin = pele
+	esq.add_child(mi)
+	mi.skeleton = mi.get_path_to(esq)
+	for s in mi.mesh.get_surface_count():
+		var o: int = origem[s]
+		mi.set_surface_override_material(s, _material(id, o, d.pecas[o] if o < d.pecas.size() else {}))
+	_molas(esq, d, g_y, g_d, leva, no_esq, id)
+	return mi
+
+# tipo de uma superfície da roupa pelo nome (VRoid: F00_002_01_Tops_01_CLOTH; Quaternius: ..._Bottoms_01_CLOTH)
+static func _tipo(nome: String) -> String:
+	if "_Bottoms" in nome:
+		return "baixo"
+	if "_Shoes" in nome or "_Socks" in nome: # meia (lore-prep.gd _meias) vai com o calçado
+		return "pe"
+	if "_Accessory" in nome:
+		return "acessorio"
+	return "cima"
+
+# vestido de uma peça só (blusa e saia na mesma superfície): corta na cintura pelos ossos. Triângulo preso mais no
+# quadril, nas pernas ou nos ossos da saia é de baixo; preso na coluna, braços e pescoço é de cima.
+static func _metade(arr: Array, d: Dictionary, de_cima: bool) -> Array:
+	var pai := {}
+	for o in d.ossos:
+		pai[o.nome] = o.pai
+	var baixo_b := PackedFloat32Array() # por bind: 1 = osso de baixo
+	for b in d.binds:
+		var n: String = b.nome
+		var r := 0.0
+		var passos := 0
+		while n != "" and passos < 64:
+			if n == "J_Bip_C_Spine":
+				break
+			if n == "J_Bip_C_Hips":
+				r = 1.0
+				break
+			n = str(pai.get(n, ""))
+			passos += 1
+		baixo_b.append(r)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var por := w.size() / maxi(1, v.size())
+	var baixo_v := PackedFloat32Array()
+	baixo_v.resize(v.size())
+	for i in v.size():
+		var t := 0.0
+		for j in por:
+			var bi := bo[i * por + j]
+			if bi < baixo_b.size():
+				t += w[i * por + j] * baixo_b[bi]
+		baixo_v[i] = t
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	if idx.is_empty():
+		for i in v.size():
+			idx.append(i)
+	var nova := PackedInt32Array()
+	for k in range(0, idx.size() - 2, 3):
+		var m := (baixo_v[idx[k]] + baixo_v[idx[k + 1]] + baixo_v[idx[k + 2]]) / 3.0
+		if (m < 0.5) == de_cima:
+			nova.append(idx[k])
+			nova.append(idx[k + 1])
+			nova.append(idx[k + 2])
+	var r2 := arr.duplicate()
+	r2[Mesh.ARRAY_INDEX] = nova
+	return r2
+
+static func _tirar(raiz: Node3D, esq: Skeleton3D) -> void:
+	for n in esq.get_children():
+		if n.has_meta("lore"):
+			esq.remove_child(n)
+			n.queue_free()
+	_sapato_proprio(raiz, true)
+
+# O doador olha para o outro lado (VRM 0.x) quando o braço esquerdo dele fica do outro lado do eixo x
+static func _giro(esq: Skeleton3D, d: Dictionary) -> Basis:
+	var i := esq.find_bone("J_Bip_L_UpperArm")
+	var xd := 0.0
+	for o in d.ossos:
+		if o.nome == "J_Bip_L_UpperArm":
+			xd = float(o.g[9])
+	if i >= 0 and signf(esq.get_bone_global_rest(i).origin.x) != signf(xd):
+		return Basis(Vector3.UP, PI)
+	return Basis.IDENTITY
+
+static func _masc(esq: Skeleton3D) -> bool:
+	return esq.find_bone("J_Sec_L_Bust1") < 0
+
+static func _t(a: Array) -> Transform3D:
+	return Transform3D(Basis(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]), Vector3(a[6], a[7], a[8])), Vector3(a[9], a[10], a[11]))
+
+# o sapato do próprio corpo some (o salto furava o sapato do traje); a gravata do uniforme também
+static func _sapato_proprio(raiz: Node3D, ver: bool) -> void:
+	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("lore") or mi.mesh == null or not (mi.get_parent() is Skeleton3D):
+			continue
+		for s in mi.mesh.get_surface_count():
+			var m = mi.mesh.surface_get_material(s)
+			var n: String = m.resource_name if m else ""
+			if "_Shoes_" in n or "_Accessory_" in n:
+				if ver:
+					if mi.has_meta("lore_escondeu"):
+						mi.visible = true
+						mi.remove_meta("lore_escondeu")
+				elif mi.visible:
+					mi.visible = false
+					mi.set_meta("lore_escondeu", true)
+	if ver:
+		_pe_dentro(raiz, false)
+
+# André 2026-12-19 (bota 51, "as pontas dos dedos ficam aparecendo"): o pé do herói é chato e mais alto que o pé de
+# salto do doador; dentro de bota fechada ("pe_fechado" no dados.json da roupa) ele furava o peito do pé e, empurrada
+# por ele (_por_fora), a ponta da bota rasgava em bico. Com bota fechada o pé da pele some (fica dentro dela, antes do
+# ajuste) e a bota mantém a forma dela. Sandália e sapato aberto não têm a marca: o pé continua à mostra.
+static var _sem_pe := {} # malha da pele -> a mesma sem os triângulos do pé
+static func _pe_dentro(raiz: Node3D, esconder: bool) -> void:
+	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("lore") or mi.mesh == null or mi.skin == null or not (mi.get_parent() is Skeleton3D):
+			continue
+		var ja: bool = mi.has_meta("lore_pe") and _sem_pe.get(mi.get_meta("lore_pe")) == mi.mesh
+		if not esconder:
+			if ja:
+				mi.mesh = mi.get_meta("lore_pe")
+			mi.remove_meta("lore_pe")
+			continue
+		if ja or not (mi.mesh is ArrayMesh):
+			continue
+		var orig: ArrayMesh = mi.mesh
+		if not _sem_pe.has(orig):
+			_sem_pe[orig] = _tirar_pe(orig, mi.skin)
+		if _sem_pe[orig] != null:
+			mi.set_meta("lore_pe", orig)
+			mi.mesh = _sem_pe[orig]
+
+static func _tirar_pe(orig: ArrayMesh, skin: Skin) -> ArrayMesh:
+	var dedo := {} # índice do bind -> é osso do pé
+	for b in skin.get_bind_count():
+		if "ToeBase" in str(skin.get_bind_name(b)) or "_Foot" in str(skin.get_bind_name(b)):
+			dedo[b] = true
+	if dedo.is_empty():
+		return null
+	var nova := ArrayMesh.new()
+	nova.blend_shape_mode = orig.blend_shape_mode
+	for k in orig.get_blend_shape_count():
+		nova.add_blend_shape(orig.get_blend_shape_name(k))
+	var mexeu := false
+	for s in orig.get_surface_count():
+		var a := orig.surface_get_arrays(s)
+		var ossos: PackedInt32Array = a[Mesh.ARRAY_BONES] if a[Mesh.ARRAY_BONES] != null else PackedInt32Array()
+		var pesos: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS] if a[Mesh.ARRAY_WEIGHTS] != null else PackedFloat32Array()
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var nv: int = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		if not idx.is_empty() and not pesos.is_empty():
+			var por := pesos.size() / maxi(1, nv)
+			var no_dedo := PackedByteArray()
+			no_dedo.resize(nv)
+			for i in nv:
+				var w := 0.0
+				for j in por:
+					if dedo.has(ossos[i * por + j]):
+						w += pesos[i * por + j]
+				no_dedo[i] = 1 if w > 0.5 else 0
+			var fica := PackedInt32Array()
+			for t in range(0, idx.size(), 3):
+				if no_dedo[idx[t]] and no_dedo[idx[t + 1]] and no_dedo[idx[t + 2]]:
+					mexeu = true
+					continue
+				fica.append_array([idx[t], idx[t + 1], idx[t + 2]])
+			if fica.is_empty(): # peça toda no pé (bota da armadura): triângulo nulo mantém a superfície e a ordem dos materiais
+				fica.append_array([0, 0, 0])
+			a[Mesh.ARRAY_INDEX] = fica
+		nova.add_surface_from_arrays(orig.surface_get_primitive_type(s), a, orig.surface_get_blend_shape_arrays(s), {}, orig.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		nova.surface_set_name(s, orig.surface_get_name(s))
+		nova.surface_set_material(s, orig.surface_get_material(s))
+	return nova if mexeu else null
+
+# Cada ponto da roupa que ficou por dentro (ou colado) da pele do herói é empurrado para fora pela normal da pele mais
+# perto: o corpo do doador é outro (busto, cintura, ombro).
+static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array, giro: Basis, canela := PackedFloat32Array()) -> ArrayMesh:
+	var pos := PackedVector3Array()
+	var nor := PackedVector3Array()
+	# a pele e tudo que veste o corpo por baixo (blusa, tronco com o biquíni pintado, short da Roupa_base): o top da
+	# Ruiva furava o peito do vestido curto
+	for mi in esq.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.has_meta("lore") or not mi.visible or not (mi.mesh is ArrayMesh) or str(mi.get_parent().name).begins_with("Armadura") \
+				or str(mi.name).begins_with("Armadura"):
+			continue
+		var rel := Transform3D.IDENTITY
+		var p: Node = mi
+		while p != null and p != esq:
+			if p is Node3D:
+				rel = (p as Node3D).transform * rel
+			p = p.get_parent()
+		for s in mi.mesh.get_surface_count():
+			var m = mi.mesh.surface_get_material(s)
+			var n: String = (m.resource_name if m else "") + "|" + str(mi.mesh.surface_get_name(s))
+			if "HAIR" in n or "FACE" in n or "EYE" in n or "Face" in n or "Hair" in n or "Shoes" in n:
+				continue
+			var a: Array = mi.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			if nn.size() != v.size():
+				continue
+			# só ponto que está num triângulo: o pé escondido dentro da bota fechada (_pe_dentro) não conta
+			var usado := PackedByteArray()
+			usado.resize(v.size())
+			var ix = a[Mesh.ARRAY_INDEX]
+			if ix == null or (ix as PackedInt32Array).is_empty():
+				usado.fill(1)
+			else:
+				for t in ix:
+					usado[t] = 1
+			for i in v.size():
+				if usado[i] == 0:
+					continue
+				pos.append(rel * v[i])
+				nor.append((rel.basis * nn[i]).normalized())
+	var grade := {}
+	for i in pos.size():
+		var k := Vector3i((pos[i] / CELULA).floor())
+		if not grade.has(k):
+			grade[k] = PackedInt32Array()
+		grade[k].append(i)
+	var nova := ArrayMesh.new()
+	var volta := giro.inverse()
+	for s in malha.get_surface_count():
+		var a := malha.surface_get_arrays(s)
+		# camadas (roupas em partes, André 2026-12-17): bota por fora da barra da calça, blusa e casaco por fora do cós
+		var folga: float = FOLGA + float(CAMADA.get(_tipo(malha.surface_get_name(s)), 0.0))
+		if "_Socks" in malha.surface_get_name(s):
+			folga = FOLGA * 0.5 # a meia fica por baixo da calça, do sapato e da bota
+		var justa := not canela.is_empty() and _tipo(malha.surface_get_name(s)) == "baixo"
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var ossos: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var pesos: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var por := pesos.size() / maxi(1, v.size())
+		for i in v.size():
+			var q := Vector3.ZERO
+			var na_canela := 0.0
+			for j in por:
+				var w := pesos[i * por + j]
+				if w > 0.0:
+					q += (T[ossos[i * por + j]] * v[i]) * w
+					if justa and ossos[i * por + j] < canela.size():
+						na_canela += w * canela[ossos[i * por + j]]
+			var c := Vector3i((q / CELULA).floor())
+			var melhor := -1
+			var dm := PERTO * PERTO
+			for dx in [-1, 0, 1]:
+				for dy in [-1, 0, 1]:
+					for dz in [-1, 0, 1]:
+						var l = grade.get(c + Vector3i(dx, dy, dz))
+						if l == null:
+							continue
+						for bi in l:
+							var dd := pos[bi].distance_squared_to(q)
+							if dd < dm:
+								dm = dd
+								melhor = bi
+			if melhor < 0:
+				continue
+			var fora := (q - pos[melhor]).dot(nor[melhor])
+			# camadas da mesma roupa (André 2026-12-17, "a textura de uma parte tá se sobrepondo"): a camisa de dentro a
+			# 5 mm e o casaco a 10 mm iam os dois para a FOLGA e um furava o outro. Agora a distância é esticada sem
+			# trocar a ordem: a pele vai para a folga, quem estava a ESTICA fica onde estava e o meio acompanha (mais longe,
+			# barra de casaco e forro, nada muda: o forro furava a casaca)
+			var alvo := folga + maxf(fora, 0.0) * (1.0 - folga / ESTICA)
+			if na_canela > 0.5:
+				alvo = folga
+			if (fora < ESTICA or na_canela > 0.5) and absf(alvo - fora) > 0.0001:
+				v[i] += volta * (nor[melhor] * (alvo - fora))
+		a[Mesh.ARRAY_VERTEX] = v
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		nova.surface_set_name(s, malha.surface_get_name(s))
+	return nova
+
+# pano com luz suave e trama em relevo, com a textura da peça; buraco na textura (renda) vira recorte
+const TRAMA := preload("res://lore/trama_normal.png")
+
+static func _material(id: String, s: int, p: Dictionary) -> Material:
+	var chave := "%s|%d" % [id, s]
+	if not _materiais.has(chave):
+		var n := StandardMaterial3D.new()
+		var tx := str(p.get("textura", "t0.png"))
+		n.albedo_texture = load("res://lore/" + tx if "/" in tx else "res://lore/%s/%s" % [str(dados(id).get("pasta", id)), tx])
+		var c: Array = p.get("cor", [1, 1, 1])
+		n.albedo_color = Color(float(c[0]), float(c[1]), float(c[2]))
+		# tecido de verdade (André 2026-12-17: "tô achando a roupa muito desenhada"; aprovou o teste "pode aplicar isso a
+		# todas"): luz suave em vez de toon, sem o contorno de desenho e trama de pano em relevo (lore/trama_normal.png)
+		n.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+		n.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+		n.roughness = 0.85
+		n.normal_enabled = true
+		n.normal_texture = TRAMA
+		n.normal_scale = 0.6
+		# armadura pintada (André 2026-12-19): relevo, metal e brilho próprios de cada peça (ferramentas/armadura-vroid)
+		var pasta_p := "res://lore/%s/" % str(dados(id).get("pasta", id))
+		if p.has("relevo"):
+			n.normal_texture = load(pasta_p + str(p.relevo))
+			n.normal_scale = float(p.get("relevo_forca", 1.0))
+		if p.has("metal"):
+			var mt: Texture2D = load(pasta_p + str(p.metal))
+			n.metallic = 1.0
+			n.metallic_texture = mt
+			n.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+			n.roughness = 1.0
+			n.roughness_texture = mt
+			n.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		if p.has("brilho"):
+			n.emission_enabled = true
+			n.emission_texture = load(pasta_p + str(p.brilho))
+			n.emission = Color.BLACK # operador ADD: cor + textura
+			n.emission_energy_multiplier = float(p.get("brilho_forca", 2.0))
+		n.cull_mode = BaseMaterial3D.CULL_DISABLED # por dentro da manga e da saia
+		n.rim_enabled = true
+		n.rim = 0.25
+		n.rim_tint = 0.6
+		if p.get("recorte", false):
+			n.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			n.alpha_scissor_threshold = 0.5
+		_materiais[chave] = n
+	return _materiais[chave]
+
+static func _molas(esq: Skeleton3D, d: Dictionary, g_y: Dictionary, g_d: Dictionary, leva: Callable, no_esq: Dictionary, id: String) -> void:
+	if d.cadeias.is_empty():
+		return
+	var sim := SpringBoneSimulator3D.new()
+	sim.name = "MolasLore"
+	sim.set_meta("lore", id)
+	esq.add_child(sim)
+	var grupos := []
+	for cg in d.colisores:
+		var l := []
+		var nome: String = cg.osso
+		var osso := esq.find_bone(nome)
+		if osso >= 0 and g_d.has(nome) and g_y.has(nome):
+			for e in cg.esferas:
+				var p: Vector3 = leva.call(nome) * (g_d[nome] * Vector3(e.o[0], e.o[1], e.o[2]))
+				var sp := SpringBoneCollisionSphere3D.new()
+				sp.bone = osso
+				sp.radius = float(e.r)
+				sp.position_offset = esq.get_bone_global_rest(osso).affine_inverse() * p
+				sim.add_child(sp)
+				l.append(sp)
+		grupos.append(l)
+	var validas := []
+	for c in d.cadeias:
+		var ok: bool = c.ossos.size() >= 2
+		for n in c.ossos:
+			if esq.find_bone(no_esq.get(n, n)) < 0:
+				ok = false
+		if ok:
+			validas.append(c)
+	sim.setting_count = validas.size()
+	for k in validas.size():
+		var c: Dictionary = validas[k]
+		var o0: String = c.ossos[0]
+		var o1: String = c.ossos[c.ossos.size() - 1]
+		sim.set_root_bone(k, esq.find_bone(no_esq.get(o0, o0)))
+		sim.set_end_bone(k, esq.find_bone(no_esq.get(o1, o1)))
+		sim.set_extend_end_bone(k, false)
+		sim.set_individual_config(k, false)
+		sim.set_stiffness(k, float(c.rigidez) * RIGIDEZ_X)
+		sim.set_drag(k, minf(FREIO_MAX, float(c.freio)))
+		sim.set_gravity(k, maxf(float(c.gravidade), 0.5))
+		sim.set_gravity_direction(k, Vector3(c.dir[0], c.dir[1], c.dir[2]))
+		sim.set_radius(k, float(c.raio))
+		var lista := []
+		for gi in c.colisores:
+			if int(gi) < grupos.size():
+				for sp in grupos[int(gi)]:
+					var centro: Vector3 = esq.get_bone_global_rest(sp.bone) * sp.position_offset
+					var dentro := false
+					for n in c.ossos:
+						if esq.get_bone_global_rest(esq.find_bone(no_esq.get(n, n))).origin.distance_to(centro) < sp.radius + float(c.raio) + 0.02:
+							dentro = true
+					if not dentro and not lista.has(sp):
+						lista.append(sp)
+		sim.set_enable_all_child_collisions(k, false)
+		sim.set_exclude_collision_count(k, 0)
+		sim.set_collision_count(k, lista.size())
+		for ci in lista.size():
+			sim.set_collision_path(k, ci, sim.get_path_to(lista[ci]))

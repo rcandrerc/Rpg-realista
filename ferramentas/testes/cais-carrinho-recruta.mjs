@@ -4,6 +4,7 @@
 // Uso: node ferramentas/testes/cais-carrinho-recruta.mjs
 import { Simulacao, MAPA_CLAREIRA, VEICULOS, ATRACA } from '../../shared/index.js';
 import { distCasco, fundoAgua, carrinhoNovo } from '../../shared/transporte.js';
+const r2t = (n) => Math.round(n * 100) / 100;
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const N = VEICULOS.navio;
 const s = new Simulacao(MAPA_CLAREIRA), j = s.adicionarJogador('andre', 'André', 'ruiva', { conta: 7 });
@@ -14,39 +15,39 @@ const C = MAPA_CLAREIRA.cais.find((c) => c.id === 'cais_porto_vael'), dx = Math.
 const P = (u, v) => ({ x: C.x + dx * u + dz * v, z: C.z + dz * u - dx * v }); // u ao longo do cais, v pro lado
 Object.assign(j, { criando: false, morto: false });
 
-// 1. carrinho no cais
+// 1. carrinho e cais. 16/12 (píer em pente, André: "não poder entrar de carrinho no píer... vai engarrafar tudo"): o
+// carrinho não entra no tablado (nem na raiz, onde ficam os frades), não é posto nele e fica em terra
 const ponta = P(C.d / 2 - 2, 0);
 ok(fundoAgua(ponta.x, ponta.z) > 0.3, `a ponta do cais fica por cima da água (fundo ${fundoAgua(ponta.x, ponta.z).toFixed(1)} m)`);
 j.prog.carrinho = carrinhoNovo(); j.prog.carrinho.comb = 999; j.prog.mochila[j.prog.mochila.indexOf(null)] = { k: 'carrinho', n: 1 };
-j.veiculo = 'carrinho';
-ok(s.andouVeiculo(j, ponta.x, ponta.z, 0.5) === true, 'dirigindo: o carrinho anda em cima do cais');
+const terra = P(-C.d / 2 - 3, 2), raiz = P(-C.d / 2 + 1.5, 0);
+j.veiculo = 'carrinho'; Object.assign(j, { x: terra.x, z: terra.z, ry: C.ry });
+ok(s.andouVeiculo(j, ponta.x, ponta.z, 0.5) === false, 'dirigindo: o carrinho não anda em cima do cais');
+ok(s.andouVeiculo(j, raiz.x, raiz.z, 0.5) === false, 'nem na raiz do cais, em terra (os frades)');
+const terra2 = P(-C.d / 2 - 3.4, 2); ok(s.andouVeiculo(j, terra2.x, terra2.z, 0.4) === true, 'em terra, antes do cais: anda');
 const agua = P(C.d / 2 - 2, C.w / 2 + 3);
-ok(s.andouVeiculo(j, agua.x, agua.z, 0.5) === false, 'fora do cais, na água: não anda');
-// André 2026-11-30 ("no deck quero que o carrinho não caia"): na beirada do cais ele trava; girando de volta, anda
-const meio = P(0, 0), beira = P(0, C.w / 2 - 0.3), lateral = C.ry + Math.PI / 2; // de lado: a frente aponta pra água (+v)
-Object.assign(j, { x: meio.x, z: meio.z, ry: lateral });
-ok(s.andouVeiculo(j, beira.x, beira.z, 0.5) === false, 'na beirada do cais, de frente pra água: trava (não cai)');
-ok(s.andouVeiculo(j, P(0, 0.3).x, P(0, 0.3).z, 0.3) === true, 'no meio do tablado: anda');
-Object.assign(j, { x: beira.x, z: beira.z, ry: lateral }); const volta = P(0, C.w / 2 - 0.6);
-ok(s.andouVeiculo(j, volta.x, volta.z, 0.3) === true, 'parado com a frente pra fora: ainda dá pra voltar pro meio');
+ok(s.andouVeiculo(j, agua.x, agua.z, 0.5) === false, 'na água: não anda');
 j.veiculo = null;
 const q = P(C.d / 2 - 1.5, -1.2); Object.assign(j, { x: q.x - dx * 1.6, z: q.z - dz * 1.6, ry: C.ry, y: 0.6 });
 s.veiculo('andre', { acao: 'colocar', k: 'carrinho', x: q.x, z: q.z, ry: C.ry });
-ok(j.prog.carrinho.chao && Math.hypot(j.prog.carrinho.chao.x - q.x, j.prog.carrinho.chao.z - q.z) < 0.1, 'carrinho estacionado no cais (' + avisos().slice(-1) + ')');
+ok(!j.prog.carrinho.chao && /não entra no cais/.test(avisos().at(-1)), 'não põe o carrinho no cais (' + avisos().at(-1) + ')');
+Object.assign(j, { x: terra.x - dx * 1.6, z: terra.z - dz * 1.6, ry: C.ry, y: 0 });
+s.veiculo('andre', { acao: 'colocar', k: 'carrinho', x: terra.x, z: terra.z, ry: C.ry });
+ok(j.prog.carrinho.chao && Math.hypot(j.prog.carrinho.chao.x - terra.x, j.prog.carrinho.chao.z - terra.z) < 0.1, 'carrinho estacionado em terra, antes do cais');
 
 // 2. atracar: largando o leme perto do lugar do cais, o navio amarra nele (e o herói vai junto no convés)
-const A = s.atracas().find((a) => a.cais === C.id);
+const A = s.atracas().find((a) => a.cais === C.id && (!a.pente || a.n === 1));
 ok(A && fundoAgua(A.x, A.z) >= N.fundo && !s.cascoNoCais(A.x, A.z, A.ry), `lugar de atracar do ${C.id} em água funda, sem o casco no cais (fundo ${fundoAgua(A.x, A.z).toFixed(1)} m)`);
-ok(s.caisEm(A.pe.x, A.pe.z) && Math.hypot(s.vagaCarrinho(A.carrinho.x + 1, A.carrinho.z).x - A.carrinho.x, 0) < 0.01, 'o pé da prancha e a vaga do carrinho ficam no cais');
+ok(s.caisEm(A.pe.x, A.pe.z) && !s.vagaCarrinho(A.pe.x, A.pe.z), 'o pé da prancha fica no cais, sem vaga de carrinho');
 const lenha = () => ({ k: 'lenha', ox: 20, oz: 10, mo: 'm_lenha', ra: 'chama' });
 j.prog.carrinho.packs = [lenha(), lenha()];
-const nm = P(7, 9); j.prog.navio = { porao: [], chao: { x: nm.x, z: nm.z, ry: C.ry + 0.4 }, vida: N.vida, quebrado: false };
+const G0 = A.ry + 0.1, nm = { x: A.x + A.fora.x * 2, z: A.z + A.fora.z * 2 }; j.prog.navio = { porao: [], chao: { x: nm.x, z: nm.z, ry: G0 }, vida: N.vida, quebrado: false }; // 2 m na frente da vaga (o deslize do app já trouxe)
 j.prog.cla = { n: 'Brasa', c: Date.now(), cofre: 0, sem: Date.now() + 1e9, m: [], log: [], nv: 1 };
 Object.assign(j, { x: nm.x, z: nm.z }); s.veiculo('andre', { acao: 'subir', k: 'navio' });
 ok(j.veiculo === 'navio', 'André no leme');
-j.x = nm.x + Math.sin(C.ry + 0.4) * N.leme; j.z = nm.z + Math.cos(C.ry + 0.4) * N.leme; j.ry = C.ry + 0.4; // o app põe ele no leme
+j.x = nm.x + Math.sin(G0) * N.leme; j.z = nm.z + Math.cos(G0) * N.leme; j.ry = G0; // o app põe ele no leme
 s.veiculo('andre', { acao: 'largar_leme' });
-ok(j.prog.navio.chao.x === A.x && j.prog.navio.chao.z === A.z && /atracado/.test(avisos().at(-1)), 'largou o leme a ~6 m: atracou no lugar do cais (' + avisos().at(-1) + ')');
+ok(j.prog.navio.chao.x === A.x && j.prog.navio.chao.z === A.z && /atracado/.test(avisos().at(-1)), 'largou o leme a 2 m da vaga: atracou nela (' + avisos().at(-1) + ')');
 ok(s.aBordo(j.x, j.z, j.y)?.n.dono === 'andre', 'André continua no convés, atrás do leme');
 const ns = s.naviosNoMundo().find((n) => n.dono === 'andre'), esc = N.solido.escada, sn = Math.sin(A.ry), cs = Math.cos(A.ry);
 const naPrancha = { x: A.x + (A.lado * 2.2) * cs + esc * sn, z: A.z - (A.lado * 2.2) * sn + esc * cs }; // do lado virado pro cais (na ponta, 07/12: +x)
@@ -64,8 +65,8 @@ ok(!j.prog.pack && j.prog.navio.porao.length === 1, 'subiu pela prancha: pôs no
 s.pack('andre', { acao: 'tirar_porao', i: 0 }); ok(j.prog.pack && !j.prog.navio.porao.length, 'e tirou de novo');
 j.prog.pack = null;
 
-// 4. recruta: carrinho (na vaga do cais) -> mercante atracado, subindo pela prancha
-j.prog.carrinho.chao = { ...A.carrinho };
+// 4. recruta: carrinho (em terra, antes do cais) -> mercante atracado, subindo pela prancha
+j.prog.carrinho.chao = { x: terra.x, z: terra.z, ry: C.ry }; const CR = j.prog.carrinho.chao;
 const longe = P(-C.d / 2 - 60, 0); Object.assign(j, { x: longe.x, z: longe.z, y: 0 });
 const dario = s.amigosIa.find((x) => x.AMIGA.id === 'dario'), d = dario.amiga; d.amigosDe = { [j.conta]: 1 };
 s.ganharRep(j, 'chama', 2000); // líder de outro clã no time: reputação com o clã dele (André 2026-12-04, shared/reputacao.js)
@@ -74,7 +75,7 @@ s.tempo += 3; s.ordemPackTime('andre', { de: 'carrinho', pra: 'mercante', para: 
 let nadou = 0, subiu = 0, pelaPrancha = true, pegouLonge = 0, pegouPrancha = Infinity;
 for (let i = 0; i < 20 * 240 && j.prog.navio.porao.length < 2; i++) {
   const antes = !!d.bordo, tinha = !!d.prog.pack; s.passo(0.05);
-  if (!tinha && d.prog.pack) pegouLonge = Math.max(pegouLonge, Math.hypot(d.x - A.carrinho.x, d.z - A.carrinho.z)), pegouPrancha = Math.min(pegouPrancha, Math.hypot(d.x - A.pe.x, d.z - A.pe.z));
+  if (!tinha && d.prog.pack) pegouLonge = Math.max(pegouLonge, Math.hypot(d.x - CR.x, d.z - CR.z)), pegouPrancha = Math.min(pegouPrancha, Math.hypot(d.x - A.pe.x, d.z - A.pe.z));
   if (!d.bordo && fundoAgua(d.x, d.z) > 0.3 && !s.caisEm(d.x, d.z, 0.3)) nadou++;
   if (process.env.DBG && i % 20 === 0) console.log(i, d.x.toFixed(1), d.z.toFixed(1), d.y.toFixed(2), JSON.stringify(d.bordo), d.prog.pack?.k, d.ia.packOrdem ? 'ordem' : 'sem', d.ia.funcaoSt?.txt, j.prog.navio.porao.length, j.prog.carrinho.packs.length);
   if (!antes && d.bordo) { subiu++; if (Math.hypot(d.x - A.pe.x, d.z - A.pe.z) > 1.5) pelaPrancha = false; }
@@ -107,14 +108,15 @@ for (let i = 0; i < 20 * 30 && d.ia.packOrdem; i++) s.passo(0.05);
 { const av = avisos().filter((t) => /Atraque o mercante/.test(t)); ok(!d.ia.packOrdem && av.length, `navio solto: "${av[0]}"`); }
 ok(!j.prog.navio.porao.length, 'e não teleportou pro porão');
 
-// 7. carrinho parado perto da vaga encaixa nela
-j.prog.carrinho.chao = null; j.veiculo = 'carrinho'; Object.assign(j, { x: A.carrinho.x + 1.2, z: A.carrinho.z - 0.8, ry: 0.3 });
+// 7. sem vaga de carrinho no cais (16/12): desce do carrinho em terra e ele fica onde parou
+j.prog.carrinho.chao = null; j.veiculo = 'carrinho'; Object.assign(j, { x: terra.x + 0.4, z: terra.z - 0.3, ry: 0.3 });
 s.veiculo('andre', { acao: 'descer' });
-ok(j.prog.carrinho.chao.x === A.carrinho.x && j.prog.carrinho.chao.ry === A.carrinho.ry, 'parou perto da vaga: o carrinho encaixa nela');
+ok(Math.abs(j.prog.carrinho.chao.x - r2t(terra.x + 0.4)) < 0.02 && j.prog.carrinho.chao.ry === 0.3, 'desceu do carrinho: ele fica onde parou');
 
 // 8. chegando de proa para a terra (André 2026-11-30: "o barco virou pro lado contrário"): atraca sem girar, prancha do outro bordo
 // (André 2026-12-07, ATRACA.ponta: um lugar só, em T na ponta; chegando de proa pra terra ele vai pra lá, prancha no +x)
-{ const AT = s.atracas().find((a) => a.cais === C.id && (ATRACA.ponta || a.terra));
+if (ATRACA.pente) console.log('ok (pente: toda vaga é de bico pro mar aberto; ver atracar-botao.mjs)');
+else { const AT = s.atracas().find((a) => a.cais === C.id && (ATRACA.ponta || a.terra));
   ok(AT && fundoAgua(AT.x, AT.z) >= N.fundo && !s.cascoNoCais(AT.x, AT.z, AT.ry) && s.caisEm(AT.pe.x, AT.pe.z), 'lugar de proa pra terra: água funda, casco fora do cais, prancha no cais');
   const ryT = C.ry + Math.PI - 0.3, nt = ATRACA.ponta ? P(C.d / 2 + 6, 4) : P(3, 9); // na ponta: chega de proa pra terra além da ponta
   j.veiculo = null; j.prog.carrinho.chao = { ...A.carrinho }; j.prog.carrinho.packs = [lenha()];

@@ -76,7 +76,7 @@ const Rota = preload("res://rota.gd")
 const Seguir = preload("res://seguir.gd") # botão Seguir da Cecília (André 2026-11-17)
 const Construcao = preload("res://construcao.gd")
 const BaseCla = preload("res://base_cla.gd") # base do clã no mapa (André 2026-11-22)
-const CercaBase = preload("res://cerca_base.gd") # melhorar a cerca da base do clã perto dela (André 2026-12-01)
+const CidadeViva = preload("res://cidade_viva.gd") # moradores trabalhando na rua da cidade perto do herói (André 2026-12-18)
 const Jantar = preload("res://jantar.gd") # jantar do clã na Mesa do Clã (André 2026-11-25)
 const EditarHud = preload("res://editar_hud.gd")
 const RetratoHeroi = preload("res://retrato_heroi.gd")
@@ -202,7 +202,7 @@ var minimapa # minimapa.gd: minimapa no canto de cima à direita; tocar abre o m
 var voz # voz.gd: comando de voz no celular (Configurações > Comando de voz; André 2026-11-14)
 var construcao # construcao.gd: Vila dos Lotes (comprar lote, modo construção e horta, como no Quimera)
 var base_cla # base_cla.gd: as bases dos clãs (salão, torre, paliçada, lotes)
-var cerca_base # cerca_base.gd: o botão e a janela de melhorar a paliçada para muro, perto dela
+var cidade_viva # cidade_viva.gd: moradores animados na rua da cidade mais perto (só enfeite do app)
 var jantar # jantar.gd: o jantar do clã (a janela, a comida na mesa e o herói sentado)
 var editar_hud # editar_hud.gd: segurar o painel de vida e mana abre o modo de editar a interface
 var retrato_heroi # retrato_heroi.gd: rosto do herói no painel
@@ -377,6 +377,7 @@ func _ready() -> void:
 	armas_lugar = JSON.parse_string(FileAccess.get_file_as_string("res://modelos/armas.json"))
 	mundo = JSON.parse_string(FileAccess.get_file_as_string("res://dados/mundo.json"))
 	pre_carregar()
+	pedir_aparencia_salva()
 	_passo("dados")
 	terreno = Terreno.new(mundo)
 	mov = Andar.new(terreno, mundo)
@@ -582,10 +583,10 @@ func _ready() -> void:
 	add_child(construcao)
 	base_cla = BaseCla.new(self)
 	add_child(base_cla)
+	cidade_viva = CidadeViva.new(self)
+	add_child(cidade_viva)
 	jantar = Jantar.new(self)
 	add_child(jantar)
-	cerca_base = CercaBase.new(self)
-	add_child(cerca_base)
 	hud.construcao = construcao
 	hud.tocou.connect(construcao.tocou_tela) # modo construção: tocar no chão leva a mira para lá
 	editar_hud = EditarHud.new(self) # por último: lê o layout guardado e passa para todos os elementos
@@ -1052,6 +1053,36 @@ func alcance_da_vila(vila: Node3D) -> void:
 # - pedras (encostar.gd lê a forma de cada pedra de escalar) e tudo perto de um sólido que não é casa
 # - o chão e o que é grande (sempre desenhado) e material com shader próprio
 var fetos_terras: Array = [] # samambaias do vila.glb nas Terras {mm, i, t, r}: a construção esconde as que caem num terreno
+# Mundo por pedaços, parte 9 (2026-12-17): cada peça da vila olhava as 2.841 árvores do mapa inteiro (611 peças x 2.841
+# = 1,7 milhão de contas, ~0,17 s no PC e ~0,9 s no Poco em toda entrada, e dobrando com o mapa 2x). Agora as árvores
+# ficam numa grade de ARV_GRADE m e cada peça olha só as das casas em volta do pé (o) e do meio (c). A conta de cada
+# árvore é a mesma de antes (mesmos < 0,2 e < 2,5): a mais de 2,5 m não conta, e 2,5 < ARV_GRADE, então toda árvore que
+# conta está na casa do ponto ou numa vizinha. O resultado é o mesmo, peça por peça (ferramentas/testes/arvore_perto.gd).
+const ARV_GRADE := 4.0
+const _SEM_ARV: Array = []
+static func grade_arvores(coletaveis: Array) -> Dictionary:
+	var g := {}
+	for a in coletaveis:
+		if str(a.tipo) == "arvore":
+			var p := Vector2(float(a.x), float(a.z))
+			var k := Vector2i(floori(p.x / ARV_GRADE), floori(p.y / ARV_GRADE))
+			if not g.has(k):
+				g[k] = []
+			g[k].append(p)
+	return g
+
+# a peça fica solta (fora dos blocos) por causa de uma árvore: o pé dela em cima de uma árvore (< 0,2 m) ou, fora a
+# rasteira, o pé ou o meio a menos de 2,5 m de uma
+static func arvore_perto(g: Dictionary, o: Vector2, c: Vector2, rasteira: bool) -> bool:
+	for p: Vector2 in ([o] if rasteira else [o, c]):
+		var k0 := Vector2i(floori(p.x / ARV_GRADE), floori(p.y / ARV_GRADE))
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				for a: Vector2 in g.get(k0 + Vector2i(dx, dz), _SEM_ARV):
+					if o.distance_to(a) < 0.2 or (not rasteira and (c.distance_to(a) < 2.5 or o.distance_to(a) < 2.5)):
+						return true
+	return false
+
 const VILA_BLOCO := {45.0: 12.0, 70.0: 20.0, 100.0: 28.0} # distância de sumir -> lado do pedaço de chão (m)
 func juntar_vila(vila: Node3D) -> void:
 	# samambaias (400 e poucas, todas com o mesmo material): entram nos blocos. Saem do apagar da câmera e somem em
@@ -1078,10 +1109,7 @@ func juntar_vila(vila: Node3D) -> void:
 			rasteira[mi] = mat_unico[m0.albedo_texture]
 		else:
 			manter[mi] = true
-	var arv: Array = []
-	for a in mundo.get("coletaveis", []):
-		if str(a.tipo) == "arvore":
-			arv.append(Vector2(float(a.x), float(a.z)))
+	var arv := grade_arvores(mundo.get("coletaveis", []))
 	var pedras: Array = []
 	for r in terreno.solidos:
 		if not r.get("casa", false):
@@ -1106,11 +1134,7 @@ func juntar_vila(vila: Node3D) -> void:
 		var bb: AABB = mi.global_transform * mi.get_aabb()
 		var c := Vector2(bb.get_center().x, bb.get_center().z)
 		var o := Vector2(mi.global_position.x, mi.global_position.z)
-		var solta := false
-		for a in arv:
-			if o.distance_to(a) < 0.2 or (not rasteira.has(mi) and (c.distance_to(a) < 2.5 or o.distance_to(a) < 2.5)):
-				solta = true
-				break
+		var solta := arvore_perto(arv, o, c, rasteira.has(mi))
 		if not solta and not rasteira.has(mi):
 			for r in pedras:
 				if c.distance_to(Vector2(r.x, r.z)) < float(r.R) * 1.6 + 0.8:
@@ -1954,6 +1978,19 @@ func passo_ferramenta_mao(dt: float) -> void:
 # roupas que aparecem no corpo (armadura.gd): refaz só quando o equipamento muda
 var _roupa := "-"
 func vestir_heroi() -> void:
+	# "Mostrar Lore" (André 2026-12-16): desmarcado, a roupa de Lore some do herói e do boneco do menu (lore.gd)
+	var sem_lore: bool = P.prog.get("semLore", false) == true
+	# a roupa vem dos 4 lugares de Lore da tela de equipamento (prog.lore, André 2026-12-16: virou equipamento de drop)
+	var combo = P.lore_combo(visual)
+	if aparencia is Dictionary and aparencia.get("lore") != combo:
+		aparencia.lore = combo
+		heroi.set_meta("sem_lore", not sem_lore) # força o aplicar abaixo
+	if sem_lore != heroi.get_meta("sem_lore", false):
+		heroi.set_meta("sem_lore", sem_lore)
+		Aparencia.aplicar(heroi, aparencia)
+		if menu and menu.boneco and not menu._lore_previa: # na prévia do álbum o boneco fica com o conjunto montado
+			menu.boneco.set_meta("sem_lore", sem_lore)
+			Aparencia.aplicar(menu.boneco, aparencia)
 	var eq: Dictionary = P.equip_visivel() # sem o capacete se o jogador escondeu (menu, tela de equipamento)
 	var k := ""
 	for l in Armadura.LUGARES:
@@ -1975,6 +2012,7 @@ func vestir_heroi() -> void:
 		return
 	_roupa = k
 	Armadura.vestir(heroi, eq)
+	Progresso.heroi_tiara = Armadura.usa_tiara(heroi)
 	Armadura.Equip2.armas(espada, cajado, traje, r_arma.call("espada"), r_arma.call("cajado"))
 	Armas.brilho_reforco(espada, e_arma.call("espada"), "espada")
 	Armas.brilho_reforco(cajado, e_arma.call("cajado"), "cajado")
@@ -2103,6 +2141,10 @@ func colisor_espada(esq: Skeleton3D, esp) -> void:
 	col.rotation_offset = t.basis.orthonormalized().get_rotation_quaternion()
 	col.height = 0.72 * k + 0.08
 
+# tem cavalo para montar? (André 2026-12-19: comprado no Estábulo; quem já montava antes ficou com o dele: prog.cavalo)
+func tem_cavalo() -> bool:
+	return P != null and int(P.prog.get("cavalo", 0)) == 1
+
 # sobe ou desce do lobo (o servidor também: Simulacao.montar); a pé de novo, as armas voltam para o modo de antes
 func montar_lobo(v: bool, avisar_servidor := true) -> void:
 	if v == (montaria != null):
@@ -2114,8 +2156,8 @@ func montar_lobo(v: bool, avisar_servidor := true) -> void:
 
 func _montar_lobo(v: bool, avisar_servidor: bool) -> void:
 	if v:
-		montaria = Montaria.new(self, "lobo", heroi, heroi_esq)
-		mov.montado = Montaria.DADOS.lobo
+		montaria = Montaria.new(self, Montaria.PADRAO, heroi, heroi_esq)
+		mov.montado = Montaria.DADOS[Montaria.PADRAO]
 		mov.manobra = null
 		acao = {}
 		h.pend = null
@@ -2405,11 +2447,11 @@ func perto_da_loja() -> bool:
 	for n in npcs:
 		if n.funcao == "loja" and Vector2(n.no.position.x - heroi.position.x, n.no.position.z - heroi.position.z).length() < float(P.dados.lojaDistancia) - 0.3:
 			return true
-	return false
+	return base_cla != null and base_cla.oficio_perto("loja", heroi.position, float(P.dados.lojaDistancia) - 0.3) # a Vendinha da cidade
 
 # perto de quem compra itens (a Rosa ou o Tomás, o ferreiro)? O servidor confere o mesmo (pertoDeQuemCompra)
 func perto_de_quem_compra() -> bool:
-	if perto_da_loja():
+	if perto_da_loja() or perto_de_quem_conserta():
 		return true
 	for n in npcs:
 		if "vender" in n.get("acoes", []) and Vector2(n.no.position.x - heroi.position.x, n.no.position.z - heroi.position.z).length() < float(P.dados.lojaDistancia) - 0.3:
@@ -2421,7 +2463,7 @@ func perto_de_quem_conserta() -> bool:
 	for n in npcs:
 		if "consertar" in n.get("acoes", []) and Vector2(n.no.position.x - heroi.position.x, n.no.position.z - heroi.position.z).length() < float(P.dados.lojaDistancia) - 0.3:
 			return true
-	return false
+	return base_cla != null and base_cla.oficio_perto("ferreiro", heroi.position, float(P.dados.lojaDistancia) - 0.3) # a Ferraria da cidade
 
 func perto_do_npc(funcao: String, metros: float) -> bool:
 	for n in npcs:
@@ -3331,6 +3373,9 @@ func usar(qual: String) -> void:
 	if qual == "pegar_pack":
 		transporte.pegar_pack()
 		return
+	if qual == "destravar": # navio mercante ou carrinho travado: reaparece no lugar livre mais perto (André 2026-12-17)
+		transporte.usar_destravar()
+		return
 	if qual == "atracar": # no leme perto do cais: o navio vai sozinho e encosta (André 2026-12-07)
 		transporte.usar_atracar()
 		return
@@ -3358,7 +3403,7 @@ func usar(qual: String) -> void:
 			acao = {} # golpe que já acertou: esquiva na hora
 	if _tentar(qual):
 		fila = null
-	elif not qual in ["troca", "menu", "coletar", "falar", "selo", "disparada", "montar", "construir", "lote", "bancada", "bau", "forno", "cama", "encher", "jantar", "cerca"]:
+	elif not qual in ["troca", "menu", "coletar", "falar", "selo", "disparada", "montar", "construir", "lote", "bancada", "bau", "forno", "cama", "encher", "jantar", "sentar", "entregar", "trabalho"]:
 		fila = {"q": qual, "ate": tempo + (FILA_PULO if qual == "pular" else FILA_TEMPO)}
 
 # 3ª velocidade (André 2026-11-03): o botão liga a corrida que gasta estamina (andar.gd disparada).
@@ -3392,6 +3437,9 @@ func _tentar(qual: String) -> bool:
 			if montaria != null:
 				montar_lobo(false)
 			elif nevoa and not nevoa.liberado("lobo", true): # lobo ainda não amansado (missão do Bento): nem tenta
+				hud.negar("montar")
+			elif not tem_cavalo(): # o Estábulo (André 2026-12-19): o cavalo agora se compra (shared/cidade.js comprarCavalo)
+				hud.aviso("Você ainda não tem cavalo: compre um no Estábulo de uma cidade")
 				hud.negar("montar")
 			elif P.prog.get("pack") is Dictionary: # pack nas costas: só o carrinho leva (André 2026-11-18; o servidor também nega)
 				hud.aviso("Com pack nas costas não dá pra montar. Use o carrinho!")
@@ -3512,14 +3560,18 @@ func _tentar(qual: String) -> bool:
 			construcao.tocar_botao_construir()
 		"lote": # perto da placa de um lote à venda: pergunta se quer comprar
 			construcao.perguntar_compra()
+		"entregar": # perto de uma obra da minha cidade que espera material (construcao.gd _obra_perto)
+			construcao.tocar_entregar()
+		"trabalho": # perto de um prédio com vaga da minha cidade (construcao.gd _trabalho_perto): os lugares de trabalho
+			construcao.tocar_trabalho()
 		"bau": # perto do meu baú (construcao.gd): abre o baú
 			construcao.tocar_estacao("bau") # 2026-11-07: longe ou do lado de fora da parede, anda até ele e abre
 		"encher": # perto do poço da vila ou na beira do lago (André 2026-11-07): enche o regador
 			construcao.encher_regador()
-		"cerca": # perto da paliçada da minha base: a janela de melhorar para muro (cerca_base.gd)
-			cerca_base.abrir()
 		"jantar": # perto da Mesa do Clã (jantar.gd, André 2026-11-25): abre a janela do jantar
 			jantar.abrir()
+		"sentar": # perto de um banco da praça ou de uma mesa da taverna (cidade viva parte 4): senta (o servidor acha o lugar)
+			rede("pack", {"acao": "cidadeSentar"})
 		"cama": # à noite, perto da minha cama (construcao.gd, dia e noite do Quimera 2026-11-07): anda até ela e dorme
 			construcao.tocar_estacao("cama")
 		"forno": # a minha fornalha (construcao.gd, 2026-11-07): anda até o lado dela e abre a janela de combustível + material
@@ -4500,10 +4552,13 @@ func _passo_main(dt: float) -> void:
 		var k = barra[i]
 		hud.recarga("hab%d" % i, recargas.get(k, 0.0) if k != null else 0.0, P.hab_nivel(k).cd * (1 - P.st.recarga) if k != null else 1.0)
 		hud.sem_mana("hab%d" % i, k != null and P.habs.has(k) and h.mana < float(P.habs[k].get("mana", 0)))
-	hud.canal = acao.t / (acao.dur * acao.hits[0]) if acao.get("canal", false) else volta.progresso()
-	hud.canal_vila = volta.ativo()
+	var destravando: bool = transporte != null and not volta.ativo() and transporte.destrava_ativo() # botão Destravar (André 2026-12-17)
+	hud.canal = acao.t / (acao.dur * acao.hits[0]) if acao.get("canal", false) else (transporte.destrava_prog() if destravando else volta.progresso())
+	hud.canal_vila = volta.ativo() or destravando
 	if volta.ativo():
 		hud.canal_vila_txt = volta.texto()
+	elif destravando:
+		hud.canal_vila_txt = transporte.destrava_txt()
 	if q_hud % 6 == 0:
 		hud.mostrar_botao("falar", conversa != null and conversa.npc_perto() != null and h.morto <= 0.0)
 		# Sair da dungeon (André 2026-12-08: "tô aqui na sala preso, sem botão de sair da dungeon"): dentro de uma dungeon
@@ -4960,7 +5015,11 @@ func corpo_vivo(dt: float, estava_no_chao: bool) -> void:
 		if _passo_dist >= passada:
 			_passo_dist = 0.0
 			if montaria != null: # o lobo tem som de patas próprio, não o passo do herói (André 2026-11-07)
-				sons.tocar("pata", -6.0, 0.1)
+				# o cavalo tem casco ("pocotó", André 2026-12-19); andando, o casco mais abafado do trote
+				var som: String = montaria.d.get("som", "pata")
+				if vel < montaria.d.get("corre_de", 4.4) and sons.tem(som + "_andar"):
+					som += "_andar"
+				sons.tocar(som, -6.0, 0.1)
 			else:
 				sons.tocar("passo", -14.0 + vel * 1.4, 0.12)
 	else:
@@ -5620,7 +5679,7 @@ func _criar_vaga(k: Dictionary, ci: int, i: int) -> void:
 	var bv: Dictionary = c.get("visual", {}) if c.has("boss") and i == 0 else {} # boss de mundo (boss_mundo.gd): maior, outra cor, nome dele
 	if not bv.is_empty():
 		nome = "%s  Nv %d" % [str(bv.get("nome", nome)), nv]
-	var e := criar_inimigo(MODELO_TIPO.get(tipo, "puglin"), ponto_caca(c, true), nome, float(bv.get("esc", 1.0)) if not bv.is_empty() else float(ESCALA_TIPO.get(tipo, 1.0)))
+	var e := criar_inimigo(MODELO_TIPO.get(tipo, "puglin"), ponto_caca(c, true, i / int(c.n)), nome, float(bv.get("esc", 1.0)) if not bv.is_empty() else float(ESCALA_TIPO.get(tipo, 1.0)))
 	if not bv.is_empty():
 		e.boss = str(c.boss)
 		boss_mundo.vestir(e, bv)
@@ -5637,6 +5696,7 @@ func _criar_vaga(k: Dictionary, ci: int, i: int) -> void:
 	e.dano = float(st.get("dano", D.INIMIGO.dmg))
 	e.vida = e.vida_max
 	e.caca = ci
+	e.grupo = i / int(c.n) # grupos do campo (c.centros, c.rg): cada um com o seu relógio de nascer
 	e.centro = e.no.position
 	k.vagas.append(e)
 	entrou_online(e)
@@ -5689,6 +5749,28 @@ func montando() -> bool:
 # carregamentos em segundo plano disputam as linhas de fundo com o preparo dos shaders e o jogo para antes do primeiro
 # quadro, com ou sem sub-linhas. Testado com o APK 2006 e cache vazio: sem o pré-carregamento abre em ~1 min (no PC de
 # teste, sem placa de vídeo); com ele, nem em 7 min. No 4.7 cada load() carrega na hora, como era antes.
+# Entrada (2026-12-17): o penteado, o rosto e o formato do olho escolhidos (cabelo e rosto de outro modelo, penteado.gd
+# e rosto.gd) abriam o modelo doador no passo "aparencia", parados na linha principal (PC: penteado 0,39 s, rosto e
+# olho ~0,05 s cada; no Poco ~1,5 s dos 2,3-3 s do passo). Agora eles são pedidos numa linha de fundo logo no começo da
+# entrada, lidos da aparência salva no celular; até o passo "aparencia" (vila, chão, herói, menus: alguns segundos) já
+# chegaram e só montam. O mesmo arquivo e a mesma conta: sai igual. Se ainda não chegou, carrega na hora como antes
+# (nunca espera a linha de fundo, #423).
+func pedir_aparencia_salva() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(ARQUIVO_APARENCIA) != OK:
+		return
+	var a = JSON.parse_string(str(cfg.get_value("heroi", "aparencia", "{}")))
+	if not a is Dictionary:
+		return
+	# os corpos do criador (ruiva, cabelo_m) não: o herói abre o mesmo arquivo agora, e a linha principal esperando um
+	# carregamento de fundo pode travar no 4.7 (#423)
+	var corpos: Array = P.dados.criador.get("corpos", ["ruiva"])
+	if a.get("penteado") != null and str(a.penteado) != "" and not str(a.penteado) in corpos:
+		preload("res://penteado.gd").pedir(str(a.penteado))
+	for k in ["rosto", "olho"]:
+		if a.get(k) != null and str(a[k]) != "" and not str(a[k]) in corpos:
+			preload("res://rosto.gd").pedir(str(a[k]))
+
 func pre_carregar() -> void:
 	if Engine.get_version_info().hex >= 0x040700:
 		return
@@ -5705,11 +5787,18 @@ func pre_carregar() -> void:
 			ResourceLoader.load_threaded_request(p, "", true)
 
 # ponto ao acaso no campo (até caca.ate do raio), longe do herói e fora de árvore, pedra e veio
-func ponto_caca(c: Dictionary, inicio := false):
+func ponto_caca(c: Dictionary, inicio := false, grupo := 0):
+	var cx := float(c.x)
+	var cz := float(c.z)
+	var rmax: float = float(c.r) * float(c.ate)
+	if c.has("centros"): # campo com grupos: nasce em volta do centro do grupo
+		cx = float(c.centros[grupo][0])
+		cz = float(c.centros[grupo][1])
+		rmax = float(c.rg)
 	for t in 8:
 		var a := randf() * TAU
-		var r: float = sqrt(randf()) * float(c.r) * float(c.ate)
-		var p := Vector3(float(c.x) + cos(a) * r, 0, float(c.z) + sin(a) * r)
+		var r: float = sqrt(randf()) * rmax
+		var p := Vector3(cx + cos(a) * r, 0, cz + sin(a) * r)
 		if c.has("tunel") and terreno: # covil dentro de caverna do mundo grande: no chão dela, longe da parede
 			var cv: Dictionary = terreno.no_tunel(p.x, p.z)
 			if cv.is_empty() or cv.id != str(c.tunel) or float(cv.d) > float(cv.l) - 1.0:
@@ -5738,31 +5827,38 @@ func passo_cacas(dt: float) -> void:
 		if k.t > 0.0:
 			continue
 		k.t = float(c.passo)
-		var vivos := 0
-		var vaga = null
-		for e in k.vagas:
-			if e.estado != "morto":
-				vivos += 1
-			elif vaga == null and tempo - e.get("morreu", 0.0) >= float(c.corpo):
-				vaga = e
-		if vaga == null or tempo < k.nx:
-			continue
-		var p = ponto_caca(c)
-		if p == null:
-			k.nx = tempo + float(c.rapido)
-			continue
-		k.nx = tempo + (float(c.rapido) if vivos < int(c.n) / 2.0 else float(c.normal))
-		var e: Dictionary = vaga
-		e.vida = e.vida_max
-		e.estado = "vagar"
-		e.no.position = p
-		e.centro = p
-		e.alvo = p
-		e.barra.visible = true
-		e.barra.scale.x = 1.0
-		e.barra.get_parent().get_child(e.barra.get_index() - 1).visible = true
-		e.anim.play("espada_parada", 0.2)
-		combate.voltou(e.no)
+		var nxg: Array = k.get("nxg", [])
+		for g in int(c.get("grupos", 1)):
+			var vivos := 0
+			var vaga = null
+			for e in k.vagas:
+				if int(e.get("grupo", 0)) != g:
+					continue
+				if e.estado != "morto":
+					vivos += 1
+				elif vaga == null and tempo - e.get("morreu", 0.0) >= float(c.corpo):
+					vaga = e
+			while nxg.size() <= g:
+				nxg.append(0.0)
+			if vaga == null or tempo < float(nxg[g]):
+				continue
+			var p = ponto_caca(c, false, g)
+			if p == null:
+				nxg[g] = tempo + float(c.rapido)
+				continue
+			nxg[g] = tempo + (float(c.rapido) if vivos < int(c.n) / 2.0 else float(c.normal))
+			var e: Dictionary = vaga
+			e.vida = e.vida_max
+			e.estado = "vagar"
+			e.no.position = p
+			e.centro = p
+			e.alvo = p
+			e.barra.visible = true
+			e.barra.scale.x = 1.0
+			e.barra.get_parent().get_child(e.barra.get_index() - 1).visible = true
+			e.anim.play("espada_parada", 0.2)
+			combate.voltou(e.no)
+		k.nxg = nxg
 
 # ---------- espantalho de treino (pedido do André 2026-11-03) ----------
 # Ao lado da ferraria (mundo.treino, de shared/dados.js MAPA_CLAREIRA.treino). Apanha de tudo e mostra o dano, mas

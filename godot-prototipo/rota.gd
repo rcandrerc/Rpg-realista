@@ -575,6 +575,9 @@ func _livre(p: Vector2, r: float) -> bool:
 	var L: Dictionary = m.terreno.no_lago(p.x, p.y)
 	if not L.is_empty() and float(L.fundo) > (0.25 if _carrinho else 0.5) and not m.terreno.na_ponte(p.x, p.y) and not m.terreno.na_cais(p.x, p.y):
 		return false
+	# píer em pente (André 2026-12-16): o carrinho não entra no cais; a rota dele dá a volta por terra
+	if _carrinho and m.terreno.na_cais(p.x, p.y, 0.9) and not (m.terreno.m.get("pente", {}) as Dictionary).is_empty():
+		return false
 	var perto_alvo := p.distance_squared_to(_alvo_livre) < 2.56
 	for k in mv.perto_obstaculos(p.x, p.y):
 		if perto_alvo and float(k.r) <= 0.31: # o próprio NPC (e quem está do lado dele)
@@ -1210,6 +1213,8 @@ func _pode_montar() -> bool:
 	if not m.acao.is_empty() or m._nadando or m._saindo_agua > 0.0 or m.h.morto > 0.0 or m.mov.na_agua() < 1.0:
 		return false
 	if m.nevoa and not m.nevoa.liberado("lobo", true): # lobo ainda não amansado (missão): o "Ir para" vai a pé
+		return false
+	if m.has_method("tem_cavalo") and not m.tem_cavalo(): # sem cavalo (o Estábulo vende): o "Ir para" vai a pé
 		return false
 	if m.P and m.P.prog.get("pack") is Dictionary: # pack nas costas não monta (Quimera)
 		return false
