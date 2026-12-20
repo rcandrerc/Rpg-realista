@@ -2235,7 +2235,10 @@ export const ESTAMINA = { base: 50, porNivel: 2, porDes: 5, correr: 10, trote: 0
 // porNivel (André 2026-11-24): cada nível que sobe aumenta o vigor MÁXIMO em porNivel, sem teto (Nv 50 = 149), para
 // jogador e recruta (comida e cama não dão mais vigor). 0 desliga. +10 ele achou demais; escolheu +1.
 // O que enche sozinho continua "max" (100) a cada "enche" s, seja qual for o máximo.
-export const VIGOR = { max: 100, enche: 6 * 3600, porNivel: 1 };
+// André 2026-12-20 ("diminuir o vigor para 100... 100 fixo"; "pode demorar mais pra encher, 12 horas. Pode ser"): o vigor
+// fica raro, para coisas específicas: máximo fixo em 100 (porNivel 0, sem o +1 por nível) e enche em 12 h (era 6 h). Vale
+// para jogador e bot (a conta salva volta para 100 ao carregar, progresso.js normalizar). Antes: porNivel 1, enche 6 h.
+export const VIGOR = { max: 100, enche: 12 * 3600, porNivel: 0 };
 // Dia e noite (igual ao Quimera, André 2026-11-07): 1 hora do jogo = horaSeg s (o dia inteiro em 12 min). Escurece das
 // 18h30 às 20h30 e clareia das 4h30 às 6h30; é "noite" (dá para dormir) das 19h às 5h. Cada conta tem o seu relógio
 // (prog.dia = { h, t }: hora h no instante t, em ms); conta que nunca dormiu segue o relógio do mundo (comeco às 0 ms).

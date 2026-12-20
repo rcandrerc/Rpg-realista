@@ -163,7 +163,7 @@ export const vigorMax = (p) => VIGOR.max + Math.max(0, ((p?.nivel | 0) || 1) - 1
 // Vigor de agora: { v, t } guarda quanto tinha no instante t (ms); enche VIGOR.max a cada VIGOR.enche segundos
 export function vigorAgora(vg, agora = Date.now()) {
   if (!vg) return VIGOR.max;
-  const mx = vg.m || VIGOR.max; // m: o máximo da conta (vigorMax), gravado junto
+  const mx = VIGOR.porNivel ? vg.m || VIGOR.max : VIGOR.max; // m: o máximo da conta (vigorMax), gravado junto; fixo em 100 (2026-12-20): o m de antes não vale
   const s = Math.max(0, agora - vg.t) / 1000;
   return Math.min(mx, vg.v + (s / VIGOR.enche) * VIGOR.max);
 }
