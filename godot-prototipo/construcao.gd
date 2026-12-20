@@ -4139,7 +4139,7 @@ func _icone_casa(ic: String) -> TextureRect:
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	return tr
 
-# um ícone com o número embaixo (o nome aparece segurando o dedo, como nos outros ícones)
+# um ícone com o número e o nome do prédio embaixo
 func _conta_casa(ic: String, n: int, nome: String) -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
@@ -4150,6 +4150,9 @@ func _conta_casa(ic: String, n: int, nome: String) -> Control:
 	var l: Label = m.transporte._rotulo("×%d" % n, 16, Color("#f2d79b"))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
+	var ln: Label = m.transporte._rotulo(nome, 11, Color("#a89a80"))
+	ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(ln)
 	return v
 
 func _mudar_vagas(i: int, n: int) -> void:
