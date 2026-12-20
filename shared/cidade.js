@@ -1243,7 +1243,7 @@ export const Cidade = {
   // o que o app recebe da cidade (na baseInfoDe)
   cidadeInfo(B) {
     if (!B) return null;
-    const C = this.cidadeDe(B), era = eraCidade(B), zona = zonaCidade(B.x, B.z), Em = empregosCidade(C);
+    const C = this.cidadeDe(B), era = eraCidade(B), zona = zonaCidade(B.x, B.z), Em = rendaHora(C, zona).Em; // a mesma gente da conta da hora e do desenho
     return { era, nome: CIDADE.eras[era].nome, mor: C.mor, teto: CIDADE.eras[era].teto, ale: Math.round(C.ale), alvo: Math.round(C.alvo ?? C.ale), ...(C.sp ? { sp: C.sp.map(Math.round) } : {}), arm: { ...C.arm }, esp: { ...C.esp },
       pontos: pontosEra(era) - Object.values(C.esp).reduce((s, n) => s + n, 0), zona, raio: raioCidade(B), abrigo: efeitosPredios(C).abrigo,
       pr: C.pr.map((p, i) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)), ...(faltaObra(p) ? { f: { ...p.f } } : {}), ...(CIDADE.predios[p.t]?.vagas ? { tb: Em.n[i], vg: CIDADE.predios[p.t].vagas, ab: vagasAbertas(p) } : {}) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, al: alertaCidade(C, eraCidade(B)), dica: dicaCidade(C, eraCidade(B)), cons: conselheirosCidade(eraCidade(B)), prio: C.prio || [], estrelas: CIDADE.empregos.estrelas, falta: this.faltaEraCidade(B) || '', req: this.requisitosEraCidade(B),
