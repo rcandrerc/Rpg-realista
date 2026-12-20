@@ -194,11 +194,6 @@ func _carregado() -> bool:
 						mats_aurora[mt.resource_name].append(mt)
 	raiz.queue_free()
 	malhas["portao_madeira"] = [[_portao_madeira(), Transform3D.IDENTITY]]
-	# a Taverna da cidade (André 2026-12-19: prédio próprio, ferramentas/vilas/pecas.mjs CIDADE_PREDIOS) vem do vilas.glb: as
-	# cores de gasto ("_velho") que os prédios do predios_cidade.glb ganham lá embaixo
-	for k in ["cid_taverna", "cid_taverna_terreo", "cid_taverna_cima", "cid_taverna_obra", "cid_ferraria", "cid_ferraria_obra", "cid_venda", "cid_venda_obra"]:
-		if malhas.has(k):
-			malhas[k + "_velho"] = _escurecer(malhas[k])
 	# os prédios da cidade do clã (André 2026-12-18): cada nó do predios_cidade.glb vira a peça "cid_" + nome
 	if ResourceLoader.exists(ARQUIVO_CIDADE) and ResourceLoader.load_threaded_get_status(ARQUIVO_CIDADE) == ResourceLoader.THREAD_LOAD_LOADED:
 		var cc: PackedScene = ResourceLoader.load_threaded_get(ARQUIVO_CIDADE)
@@ -213,7 +208,6 @@ func _carregado() -> bool:
 			if modelo is MeshInstance3D and modelo.mesh != null:
 				lc.append([modelo.mesh, Transform3D.IDENTITY])
 			malhas["cid_" + str(modelo.name)] = lc
-			malhas["cid_" + str(modelo.name) + "_velho"] = _escurecer(lc)
 		rc.queue_free()
 	aceso = -1 # pinta os materiais da cidade no estado certo já na primeira vez
 	var fog = load("res://cenario3d/fogueira.glb")
@@ -396,19 +390,18 @@ func _de_entrar(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: A
 	var cm := str(c.m)
 	if not cm.begins_with("cid_"):
 		return false
-	var vv := "_velho" if cm.ends_with("_velho") else ""
-	var base := cm.trim_suffix("_velho")
+	var base := cm
 	if base == "cid_armazem":
 		_armazem()
 	var P = m.get("P")
 	var D = P.dados.get("cidade", {}).get("dentro", {}).get(base) if P != null else null
 	if not (D is Dictionary) or not malhas.has(base + "_terreo"):
 		return false
-	_por(grupos, base + "_terreo" + vv, c)
-	_por(grupos, base + "_cima" + vv, c)
+	_por(grupos, base + "_terreo", c)
+	_por(grupos, base + "_cima", c)
 	if base == "cid_governador": # a Casa do Governador faz sombra e se vê de longe (os outros prédios da cidade seguem como enfeite)
-		casa[base + "_terreo" + vv] = true
-		casa[base + "_cima" + vv] = true
+		casa[base + "_terreo"] = true
+		casa[base + "_cima"] = true
 	var tg := Transform3D(Basis(Vector3.UP, float(c.ry)), Vector3(float(c.x), float(c.y), float(c.z)))
 	# as folhas da porta (André 2026-12-19: "as casas residenciais estão todas sem porta"): fechadas; abrem quando o herói
 	# chega perto e fecham quando ele vai embora (_portas)
@@ -416,7 +409,7 @@ func _de_entrar(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: A
 	var fs: Array = D.get("folhas", [])
 	var pv: Array = D.get("porta", [-0.5, 0.5])
 	for i in fs.size():
-		var fo := base + "_porta%d" % i + vv
+		var fo := base + "_porta%d" % i
 		if not malhas.has(fo):
 			continue
 		if not grupos.has(fo):
@@ -424,10 +417,10 @@ func _de_entrar(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: A
 		var dob := tg * Transform3D(Basis(), Vector3(float(fs[i][0]), 0.0, float(D.z)))
 		grupos[fo].append(dob)
 		portas.append({"nome": fo, "j": grupos[fo].size() - 1, "dob": dob, "lado": signf(float(fs[i][1])), "a": 0.0})
-	var nome := base + "_cima" + vv
+	var nome := base + "_cima"
 	var me: Array = D.get("meio", [2.0, 2.0])
 	var cx: Array = D.get("caixa", [0.0, 0.0]) # as oficinas: a casa não fica no meio do modelo (shared/dados.js CIDADE.dentro caixa)
-	salao_ts.append({"t": tg, "nome": nome, "j": grupos[nome].size() - 1, "nome_t": base + "_terreo" + vv, "j_t": grupos[base + "_terreo" + vv].size() - 1, "w": float(me[0]), "d": float(me[1]), "alto": float(D.get("corte", 3.0)), "c": Vector3(float(cx[0]), 0.0, float(cx[1])),
+	salao_ts.append({"t": tg, "nome": nome, "j": grupos[nome].size() - 1, "nome_t": base + "_terreo", "j_t": grupos[base + "_terreo"].size() - 1, "w": float(me[0]), "d": float(me[1]), "alto": float(D.get("corte", 3.0)), "c": Vector3(float(cx[0]), 0.0, float(cx[1])),
 		"piso": float(D.get("piso", 0.2)), "portas": portas, "pz": float(D.z), "px": (float(pv[0]) + float(pv[1])) * 0.5, "xp": D.get("parede")})
 	return true
 
@@ -438,7 +431,7 @@ func _de_entrar(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: A
 # madeira e pedra aberto na frente, com três baias (os cavalos são da cidade viva)
 const PREDIOS_APP := ["cid_fazenda", "cid_fazenda_obra", "cid_estabulo", "cid_estabulo_obra"]
 func _garantir_predio_app(nome: String) -> void:
-	var base := nome.trim_suffix("_velho")
+	var base := nome
 	if malhas.has(nome) or not base in PREDIOS_APP:
 		return
 	if base.begins_with("cid_fazenda"):
@@ -488,8 +481,6 @@ func _fazenda() -> void:
 	_somar(obra, "cid_casa_madeira_obra", casa_t)
 	malhas["cid_fazenda"] = pronta
 	malhas["cid_fazenda_obra"] = obra
-	for k in ["cid_fazenda", "cid_fazenda_obra"]:
-		malhas[k + "_velho"] = _escurecer(malhas[k])
 
 const ESTABULO := [8.0, 5.0, 2.8, 1.6] # largura, fundo, altura do beiral e quanto a cumeeira sobe (shared/vilas.js cid_estabulo)
 func _estabulo() -> void:
@@ -582,8 +573,6 @@ func _estabulo() -> void:
 	o.queue_free()
 	malhas["cid_estabulo"] = pronto
 	malhas["cid_estabulo_obra"] = obra
-	for k in ["cid_estabulo", "cid_estabulo_obra"]:
-		malhas[k + "_velho"] = _escurecer(malhas[k])
 
 func _cx(C, r: Node3D, tam: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> void:
 	C._caixa(r, tam, pos, mat, rot)
@@ -626,8 +615,6 @@ func _armazem() -> void:
 	malhas["cid_armazem_terreo"] = terreo
 	malhas["cid_armazem_cima"] = cima
 	malhas["cid_armazem"] = terreo + cima
-	for k in ["cid_armazem_terreo", "cid_armazem_cima", "cid_armazem"]:
-		malhas[k + "_velho"] = _escurecer(malhas[k])
 
 # as malhas de um nó (já na árvore) numa por material: [[malha, Transform3D.IDENTITY], ...] no espaço do nó
 func _juntar_por_material(raiz: Node3D) -> Array:
@@ -1545,28 +1532,6 @@ func _acender() -> void:
 func _loja(nome: String) -> String:
 	var novo: String = TROCA_LOJA.get(nome, "")
 	return novo if novo != "" and malhas.has(novo) else nome
-
-# o prédio velho da cidade (desgaste abaixo de 50%, shared/cidade.js): as mesmas malhas com a cor gasta (mais escura e
-# menos viva). Cada material escurece uma vez só (as malhas dividem os materiais)
-var _gastos: Dictionary = {}
-func _escurecer(lista: Array) -> Array:
-	var r: Array = []
-	for par in lista:
-		var mesh: Mesh = par[0]
-		var nova: Mesh = mesh.duplicate()
-		for i in nova.get_surface_count():
-			var mt = mesh.surface_get_material(i)
-			if not (mt is StandardMaterial3D):
-				continue
-			if not _gastos.has(mt):
-				var g: StandardMaterial3D = mt.duplicate()
-				var c: Color = g.albedo_color
-				var cinza := (c.r + c.g + c.b) / 3.0
-				g.albedo_color = Color(lerpf(c.r, cinza, 0.45) * 0.62, lerpf(c.g, cinza, 0.45) * 0.6, lerpf(c.b, cinza, 0.45) * 0.55, c.a)
-				_gastos[mt] = g
-			nova.surface_set_material(i, _gastos[mt])
-		r.append([nova, par[1]])
-	return r
 
 func _por(grupos: Dictionary, nome: String, p: Dictionary) -> void:
 	if not grupos.has(nome):

@@ -474,14 +474,10 @@ export const Cla = {
       this.logCla(c, `Clã subiu para o Nv ${c.nv}`, -r.N.ouro);
       { const v = vagasCla(c.nv); aviso(v === 1 ? `Clã ${c.n} agora é Nv ${c.nv}: ${v} vaga!` : `Clã ${c.n} agora é Nv ${c.nv}: ${v} vagas!`); } // vagas = nível - 1 (André 2026-12-03)
       this.baseDoClaMudou(j); // a base cresce junto (shared/base.js)
-      this.eraSubiu?.(this.baseDe?.(j)); // a cidade passa para a Era nova (shared/cidade.js)
       this.historia?.(j, 'cla_nivel', { v: c.nv }); // Ato do Clã: "Um clã que cresce"
       return this.avisarProg(j);
     }
-    if (m.acao === 'cidadeCultivo') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.cultivoFazenda(B, m.i, String(m.k || ''), aviso); } // o cultivo da Fazenda (shared/cidade.js)
-    if (m.acao === 'cidadeVagas') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.vagasPredio(B, m.i, m.t, aviso); } // quantas vagas abertas no prédio (shared/cidade.js)
-    if (m.acao === 'cidadePrio') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.prioridadeCidade(B, m.t, aviso); } // estrela de prioridade de emprego (shared/cidade.js)
-    if (m.acao === 'cidadeEsp') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); this.especializarCidade(B, m, { pagar: (n) => (c.cofre | 0) >= n && ((c.cofre -= n), (j.progSujo = true)) }, aviso); return this.avisarProg(j); } // pontos de especialização da cidade (shared/cidade.js)
+    if (m.acao === 'cidadeFarm') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.escolherFarm(B, m.i, String(m.k || ''), aviso); } // o item do farm da Pedreira e da Fazenda (shared/cidade.js)
     if (m.acao === 'cidadeGov') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); this.entregarGov(B && j, B, aviso); this.obrasJa?.(B); return; } // entrega na obra da Casa do Governador (shared/cidade.js)
     if (m.acao === 'cidadeLote') { // a planta da cidade (André 2026-12-19: "faço todas as modificações... quando eu apertar o botão salvar... todas as mudanças são carregadas"): tudo de uma vez, o desenho da cidade é refeito UMA vez no fim
       const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade');
@@ -506,10 +502,10 @@ export const Cla = {
       aviso(ruim ? `Cidade salva: ${ok} de ${ordem.length} mudanças. ${ruim}` : `Cidade salva: ${ok} mudanças`);
       return this.avisarProg(j);
     }
-    if (m.acao === 'cidadePor' || m.acao === 'cidadeTirar' || m.acao === 'cidadeChao' || m.acao === 'cidadeConsertar' || m.acao === 'cidadeEntregar' || m.acao === 'cidadeMover' || m.acao === 'cidadeForja') { // construção livre da cidade (shared/cidade.js)
+    if (m.acao === 'cidadePor' || m.acao === 'cidadeTirar' || m.acao === 'cidadeChao' || m.acao === 'cidadeEntregar' || m.acao === 'cidadeMover' || m.acao === 'cidadeForja') { // construção livre da cidade (shared/cidade.js)
       const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade');
       if (Math.hypot(j.x - B.x, j.z - B.z) > 120) return aviso('Vá até a cidade para construir');
-      if (m.acao === 'cidadePor') this.porPredio(B, { ...m, j }, aviso); else if (m.acao === 'cidadeEntregar') this.entregarObra(j, B, m.i, aviso); else if (m.acao === 'cidadeMover') this.moverPredio(B, { ...m, j }, aviso); else if (m.acao === 'cidadeForja') this.moverForjaCidade(j, B, m, aviso); else if (m.acao === 'cidadeChao') return this.pintarChaoCidade(B, m, aviso); else if (m.acao === 'cidadeConsertar') this.consertarPredio(B, m.i, aviso); else this.tirarPredio(B, m.i, aviso);
+      if (m.acao === 'cidadePor') this.porPredio(B, { ...m, j }, aviso); else if (m.acao === 'cidadeEntregar') this.entregarObra(j, B, m.i, aviso); else if (m.acao === 'cidadeMover') this.moverPredio(B, { ...m, j }, aviso); else if (m.acao === 'cidadeForja') this.moverForjaCidade(j, B, m, aviso); else if (m.acao === 'cidadeChao') return this.pintarChaoCidade(B, m, aviso); else this.tirarPredio(B, m.i, aviso);
       this.obrasJa?.(B); // a conta de teste do André constrói na hora (CONTA_TESTE.cidadeJa)
       return this.avisarProg(j);
     }
@@ -532,7 +528,7 @@ export const Cla = {
   },
   bonusCla(j) { return CLA.bonusPorNivel[Math.max(0, Math.min(CLA.bonusPorNivel.length - 1, this.nivelClaDe(j) | 0))] || 0; },
   // confere o próximo nível: { N, falta: texto | null, tirar(): tira os materiais e as almas das fontes }
-  // base: a cidade do clã (shared/cidade.js), que precisa estar cheia e estável para a próxima Era (André 2026-12-17)
+  // base: a cidade do clã (shared/cidade.js), que precisa ter os prédios que a próxima Era pede (André 2026-12-20)
   subirCla({ nv, nvLider, raca, ouro, fontes, base }) {
     const N = CLA.niveis[nv + 1]; if (!N) return { falta: 'O clã já está no nível máximo' };
     { const f = base && this.faltaEraCidade?.(base); if (f) return { N, falta: f }; }
@@ -2309,7 +2305,7 @@ export const Cla = {
         // o ouro da subida: o fundo do clã (metade do ouro novo do líder, repartirOuroLider) e o que o cofre tem acima da reserva
         const sobraCofre = Math.max(0, (E.cofre | 0) - this.alvoCofreNpc(C, E));
         const r = this.subirCla({ nv: E.nv || 1, nvLider: L.prog.nivel | 0, raca: C.raca, ouro: (E.fundo | 0) + sobraCofre, fontes: [E.bau || [], L.prog.mochila], base: this.baseDoClaNpc?.(C) }); // e a mochila do líder, como no clã do jogador (André 2026-11-23)
-        if (!r.falta) { const doFundo = Math.min(E.fundo | 0, r.N.ouro); E.fundo = (E.fundo | 0) - doFundo; E.cofre = (E.cofre | 0) - (r.N.ouro - doFundo); r.tirar(); E.nv = r.N.nv; mudou = true; this.eraSubiu?.(this.baseDoClaNpc?.(C));
+        if (!r.falta) { const doFundo = Math.min(E.fundo | 0, r.N.ouro); E.fundo = (E.fundo | 0) - doFundo; E.cofre = (E.cofre | 0) - (r.N.ouro - doFundo); r.tirar(); E.nv = r.N.nv; mudou = true;
           for (const o of this.jogadores.values()) if (!o.bot) this.evento({ t: 'aviso', para: o.id, texto: `${C.n} subiu para o Nv ${E.nv}` }); }
       }
       // Baú do Clã quase cheio: melhora com o mesmo custo do jogador (BAU_CLA, André 2026-11-27)

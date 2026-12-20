@@ -11,7 +11,7 @@
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
 import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
 import { guardar } from './progresso.js';
-import { lerCidade, retPredio, ruina, velho, raioCidade } from './cidade.js';
+import { lerCidade, retPredio, raioCidade } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
@@ -174,10 +174,9 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
   }
   // casa de entrar (cidade viva parte 3, CIDADE.dentro): o desenho do prédio, o piso do térreo e as quatro paredes com o vão da porta
   // T: o de dentro do tipo de prédio (CIDADE.predios[t].dentro: os móveis lá dentro e os enfeites da frente, a taverna)
-  const entrar = (m, lx, lz, ry, gasto, T) => {
+  const entrar = (m, lx, lz, ry, T) => {
     // as paredes: no meio do modelo (casas) ou na caixa da casa (D.caixa: as oficinas têm varanda e monte do lado)
     const D = CIDADE.dentro[m], M = MODELOS_VILA[m], c = casa(m, lx, lz, ry, 1, false), [ox, oz, hw, hd] = D.caixa || [0, 0, M.w / 2, M.d / 2], t = 0.25, a = c.y + M.alto, [p0, p1] = D.porta;
-    if (gasto) c.m = m + '_velho';
     const parte = (qx, qz, w2, d2, y1, piso = false) => { const [x, z] = naPeca(c, qx, qz); caixa(x, z, ry, w2, d2, y1, 0, piso); };
     parte(ox, oz, hw - t, hd - t, c.y + D.piso, true);
     parte(ox, oz - hd + t / 2, hw, t / 2, a); parte(ox - hw + t / 2, oz, t / 2, hd, a); parte(ox + hw - t / 2, oz, t / 2, hd, a);
@@ -205,11 +204,7 @@ function predios(B, casa, enfeite, entrar) {
   for (const p of B.cidade?.pr || []) {
     const T = CIDADE.predios[p.t]; if (!T) continue;
     if (p.obra > 0 && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2); continue; } // em obra: meia parede e andaime (o modelo da obra)
-    // desgaste (shared/cidade.js): ruína = a meia parede da obra, escurecida; velho = o modelo escurecido (o app tem as
-    // duas cores: peça "_velho"). O sólido é o mesmo do prédio
-    if (ruina(p) && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2).m = T.m + '_obra_velho'; continue; }
-    if (entrar && CIDADE.dentro?.[T.m] && !(p.obra > 0)) { entrar(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2, velho(p), T.dentro); continue; } // de entrar (cidade viva)
-    if (velho(p) && T.m.startsWith('cid_') && MODELOS_VILA[T.m]?.w) { casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2).m = T.m + '_velho'; continue; }
+    if (entrar && CIDADE.dentro?.[T.m] && !(p.obra > 0)) { entrar(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2, T.dentro); continue; } // de entrar (cidade viva)
     if (p.obra > 0) { enfeite('caixotes', p.lx - 0.8, p.lz, 0); enfeite('carga', p.lx + 1, p.lz + 0.4, 0.4); continue; }
     const M = MODELOS_VILA[T.m]; if (!M) continue;
     if (M.w) casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2); else enfeite(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2);

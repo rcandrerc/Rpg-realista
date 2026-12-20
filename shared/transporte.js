@@ -352,11 +352,8 @@ export const Transporte = {
       if (ida && j.leve) this.packIdaLeve?.(j, ida);
       return;
     }
-    // Carga da cidade (comércio entre cidades, shared/cidade.js): fazer na Casa do Governador e vender em outra cidade
-    if (m.acao === 'cidadeCarga') return this.fazerCargaCidade?.(j, String(m.r || ''), aviso);
-    if (m.acao === 'cidadeVender') return this.venderCargaCidade?.(j, aviso);
+    // a cidade do clã (shared/cidade.js): sentar nos bancos e comprar o cavalo do Estábulo
     if (m.acao === 'cidadeSentar') return this.sentarCidade?.(j, String(m.r || ''), aviso); // banco da praça e da taverna
-    if (m.acao === 'cidadeTaverna') return this.comerTaverna?.(j, String(m.r || ''), aviso); // a taverna da cidade (cidade viva parte 4)
     if (m.acao === 'cidadeCavalo') return this.comprarCavalo?.(j, aviso); // o cavalo do Estábulo da cidade (André 2026-12-19)
     if (m.acao === 'entregar') {
       const n = this.mercadorPack(j, m.npc); if (!n) return aviso('Chegue perto do mercador');
@@ -368,7 +365,6 @@ export const Transporte = {
       else if (m.de === 'porao') { const nv = this.navioAoAlcance(j, V.navio.entregarCasco); if (!nv) return aviso('O navio precisa estar encostado perto do mercador. Ou traga o pack nas costas'); lista = nv.porao; }
       else return;
       const pk = lista ? lista[i] : p.pack; if (!pk) return;
-      if (PACKS[pk.k]?.cidade) return aviso('Carga da cidade: venda na Casa do Governador de outra cidade, não no mercador');
       if (Math.hypot(n.x - pk.ox, n.z - pk.oz) < PR.perto) return aviso('Esse pack foi feito aqui. Leve pra outro mercador: quanto mais longe, mais paga!');
       { const dono = this.packDaMissao(j, pk.k, n.id); if (dono) return aviso(`Esse pack é da missão: leve até ${this.nomeNpc ? this.nomeNpc(dono) : dono}`); }
       const k = mercadoKPack(p, n, pk, agora), preco = Math.max(1, Math.round(precoPack(pk, n, p.prof.mer, bonusTitulo(p).venda || 0) * k * (1 + (this.vantagensDe?.(j).pack || 0)) * (pk.rb ? 1 + GUERRA.roubado : 1))); // vantagem S da Guilda: +5%; roubado: +25%

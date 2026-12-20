@@ -1403,9 +1403,7 @@ func _atualizar_painel() -> void:
 	var p: Dictionary = m.P.prog
 	var t := ""
 	var pk = p.get("pack")
-	if pk is Dictionary and PK.has(str(pk.get("k", ""))) and PK[pk.k].has("cidade"): # Carga da cidade: vende na Casa do Governador de outra cidade
-		t += ("[b][color=#ffe7a8]%s[/color][/b]\n[color=#cbbfa8]" + Idioma.frase("Venda na Casa do Governador de outra cidade") + "[/color]") % Idioma.frase(str(PK[pk.k].nome))
-	elif pk is Dictionary and PK.has(str(pk.get("k", ""))):
+	if pk is Dictionary and PK.has(str(pk.get("k", ""))):
 		t += ("[b][color=#ffe7a8]%s[/color][/b]\n[color=#cbbfa8]" + Idioma.t("Feito em: %s · leve pra longe") + "[/color]") % [Idioma.frase(str(PK[pk.k].nome)), Idioma.frase(str(_onde(pk)))]
 	var c = p.get("carrinho")
 	if c is Dictionary and m.mov.veiculo.get("k", "") == "carrinho":

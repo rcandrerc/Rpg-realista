@@ -217,10 +217,9 @@ func _ready() -> void:
 	# da mochila e depois do Baú do Clã, só quando ele toca (quer escolher qual obra termina primeiro)
 	m.hud._botao("entregar", Vector2(423, 160), 30, "it_lenha", m.hud.COR_TROCA)
 	m.hud.botoes[-1].oculto = true
-	# perto de um prédio pronto da minha cidade que tem vaga (André 2026-12-19: "chegasse próximo de um prédio desses que dão
-	# emprego, aí ter os slots lá dos empregados"): abre os lugares de trabalho dele. No mesmo lugar do Entregar (uma obra não
-	# tem vaga ainda: os dois nunca aparecem juntos)
-	m.hud._botao("trabalho", Vector2(423, 160), 30, "topo_conta", m.hud.COR_TROCA)
+	# perto de um prédio pronto da minha cidade que farma: abre a janelinha do farm (o item e quanto por hora). No mesmo lugar
+	# do Entregar (uma obra não farma ainda: os dois nunca aparecem juntos)
+	m.hud._botao("farm", Vector2(423, 160), 30, "it_pedra", m.hud.COR_TROCA)
 	m.hud.botoes[-1].oculto = true
 	m.hud._botao("encher", Vector2(509, 250), 30, "cs_regar", m.hud.COR_TROCA) # perto do poço da vila ou na beira do lago: encher o regador
 	m.hud._botao("cama", Vector2(423, 250), 30, "cs_cama", m.hud.COR_TROCA) # à noite, perto da minha cama: dormir (Quimera)
@@ -3551,7 +3550,7 @@ func custo_txt(custo: Dictionary) -> String:
 		l.append("%d %s" % [int(custo[k]), str(D.itens[k].nome).to_lower()])
 	return " · ".join(l)
 
-# custo de prédio da cidade: madeira e pedra do armazém da cidade (não são itens da mochila)
+# custo de prédio da cidade: madeira, pedra... (CIDADE.itemDe: lenha, pedra... da mochila e do Baú do Clã)
 func custo_cidade_txt(custo: Dictionary) -> String:
 	var l: Array = []
 	for k in custo:
@@ -3900,160 +3899,95 @@ func _obra_perto(hp: Vector3) -> Dictionary:
 	var prs: Array = Ci.get("pr", [])
 	for i in prs.size():
 		var o = prs[i]
-		if o is Array and o.size() > 6 and o[6] is Dictionary and _ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(OBRA_PERTO).has_point(Vector2(hp.x, hp.z)):
+		if o is Array and o.size() > 5 and o[5] is Dictionary and _ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(OBRA_PERTO).has_point(Vector2(hp.x, hp.z)):
 			return {"acao": "cidadeEntregar", "i": i}
 	return {}
 
-# ---------- os lugares de trabalho de um prédio (shared/cidade.js vagasPredio, acao cidadeVagas) ----------
-# o prédio pronto com vaga da minha cidade a até TRAB_PERTO m do herói (o índice em cid.pr; -1 = nenhum)
-const TRAB_PERTO := 3.0
-var _trab_alvo := -1
-var _trab_i := -1
-var _trab_jan: CanvasLayer
-func _trabalho_perto(hp: Vector3) -> int:
+# ---------- o farm de um prédio da cidade (André 2026-12-20: "farm AFK... A pedreira pode farmar, eu escolho qual material")
+# perto de um prédio pronto da minha cidade que farma (CIDADE.predios[t].farm): o botão abre a janelinha com o que ele põe
+# no Baú do Clã por hora; na pedreira e na fazenda (escolhe) o jogador toca no item que quer (acao cidadeFarm,
+# shared/cidade.js escolherFarm). Só o primeiro prédio pronto de cada tipo farma (desenho fm: [i, item, por hora])
+const FARM_PERTO := 3.0
+var _farm_alvo := -1
+var _farm_i := -1
+var _farm_jan: CanvasLayer
+func _farm_perto(hp: Vector3) -> int:
 	var B: Dictionary = m.base_cla.minha() if m.base_cla != null else {}
 	var Ci = B.get("cid")
 	if not (Ci is Dictionary) or Ci.get("gov") is Dictionary:
 		return -1
 	var prs: Array = Ci.get("pr", [])
-	for e in Ci.get("em", []):
-		if not (e is Array) or e.size() < 3 or int(e[0]) >= prs.size():
+	for i in prs.size():
+		var o: Array = prs[i]
+		if int(o[4]) > 0 or (D.cidade.predios.get(str(o[0]), {}).get("farm", {}) as Dictionary).is_empty():
 			continue
-		var o: Array = prs[int(e[0])]
-		if _ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(TRAB_PERTO).has_point(Vector2(hp.x, hp.z)):
-			return int(e[0])
-	var ca = Ci.get("ca", {})
-	var cs = ca.get("c", {}) if ca is Dictionary else {}
-	if cs is Dictionary:
-		for k in cs:
-			var j := int(k)
-			if j >= prs.size():
-				continue
-			var o: Array = prs[j]
-			if _ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(TRAB_PERTO).has_point(Vector2(hp.x, hp.z)):
-				return j
+		if _ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(FARM_PERTO).has_point(Vector2(hp.x, hp.z)):
+			return i
 	return -1
 
-func tocar_trabalho() -> void:
-	if _trab_alvo >= 0:
-		abrir_trabalho(_trab_alvo)
+func tocar_farm() -> void:
+	if _farm_alvo >= 0:
+		abrir_farm(_farm_alvo)
 
-func fechar_trabalho() -> void:
-	if _trab_jan and is_instance_valid(_trab_jan):
-		_trab_jan.queue_free()
-	_trab_jan = null
-	_trab_i = -1
+func fechar_farm() -> void:
+	if _farm_jan and is_instance_valid(_farm_jan):
+		_farm_jan.queue_free()
+	_farm_jan = null
+	_farm_i = -1
 	if not m.menu.aberto():
 		m.hud.bloqueado = false
 
-# a janela: uma carinha por vaga, como os lugares do carrinho de pack. Cheia = trabalhando; vazia = aberta sem ninguém;
-# cadeado = fechada por você. Tocar na vaga N deixa N abertas (tocar na última aberta fecha ela)
-func abrir_trabalho(i: int, abertas := -1) -> void:
+func abrir_farm(i: int) -> void:
 	var B: Dictionary = m.base_cla.minha() if m.base_cla != null else {}
 	var Ci = B.get("cid")
-	if not (Ci is Dictionary):
+	if not (Ci is Dictionary) or i >= (Ci.get("pr", []) as Array).size():
 		return
-	var prs: Array = Ci.get("pr", [])
-	var em: Array = []
-	for e in Ci.get("em", []):
-		if e is Array and int(e[0]) == i:
-			em = e
-	if i >= prs.size():
-		return
-	if em.is_empty():
-		_abrir_casa(Ci, i)
-		return
-	var t := str(prs[i][0])
+	var t := str(Ci.pr[i][0])
 	var T: Dictionary = D.cidade.predios.get(t, {})
-	var vg := int(em[2])
-	var ab := abertas if abertas >= 0 else (int(em[3]) if em.size() > 3 else vg)
-	var gente := mini(int(em[1]), ab)
-	var vb := _janela_trab(i, str(T.get("nome", t)))
-	var linha := GridContainer.new() # até 4 por fileira (8 vagas = 2 fileiras)
-	linha.columns = clampi(vg, 1, 4)
-	linha.add_theme_constant_override("h_separation", 10)
-	linha.add_theme_constant_override("v_separation", 10)
-	linha.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	vb.add_child(linha)
-	for k in vg:
-		var sl: Button
-		var n_novo := k if k == ab - 1 else k + 1 # tocar na última aberta fecha ela; nas outras, abre até ali
-		if k < gente:
-			sl = _slot_rosto(Vector2(84, 84), _rosto_povo(prs[i], k), Idioma.frase("trabalhando"), Color("#7fd66b"), func(): _mudar_vagas(i, n_novo))
-		elif k < ab:
-			sl = m.transporte._slot(Vector2(84, 84), null, Idioma.frase("aberta"), Color("#c9a66b"), func(): _mudar_vagas(i, n_novo))
-		else:
-			sl = m.transporte._slot(Vector2(84, 84), m.hud.icone("cadeado"), Idioma.frase("fechada"), Color(0.32, 0.28, 0.22), func(): _mudar_vagas(i, n_novo))
-			sl.modulate = Color(1, 1, 1, 0.6)
-		linha.add_child(sl)
-	var pct := int(round(100.0 * float(gente) / float(maxi(1, vg))))
-	var cor_p := Color("#7fd66b") if pct >= 100 else (Color("#ffd36b") if pct > 0 else Color("#ff7a6b"))
-	vb.add_child(m.transporte._rotulo(Idioma.t("%d de %d trabalhando · produção %d%%") % [gente, vg, pct], 16, cor_p))
-	var pr_h := _producao_trabalho(Ci, i, gente, int(em[1]))
-	if pr_h != null:
-		vb.add_child(pr_h)
-	if t == "armazem" and Ci.get("gd") is Dictionary and not (Ci.gd.get("g", []) as Array).is_empty():
-		vb.add_child(m.menu.cid_gastos(Ci.gd)) # o que a cidade gasta por dia e com o quê (o conserto sai daqui; menu.gd cid_gastos)
-	if t == "fazenda":
-		_cultivo_na_janela(vb, Ci, i)
-	elif gente < ab:
-		vb.add_child(m.transporte._rotulo(Idioma.frase("Vaga aberta sem ninguém: falta gente sem emprego na cidade"), 12, Color("#a89a80")))
-	vb.add_child(m.transporte._rotulo(Idioma.frase("Toque numa vaga para abrir ou fechar. Quem sai vai para outro prédio."), 12, Color("#a89a80")))
+	var farm: Dictionary = T.get("farm", {})
+	var atual := ""
+	for e in Ci.get("esc", []):
+		if e is Array and int(e[0]) == i:
+			atual = str(e[1])
+	if atual == "" and not farm.is_empty():
+		atual = str(farm.keys()[0])
+	var farmando := false
+	for f in Ci.get("fm", []):
+		if f is Array and int(f[0]) == i:
+			farmando = true
+	var vb := _janela_farm(i, str(T.get("nome", t)))
+	if farmando:
+		vb.add_child(m.transporte._rotulo(Idioma.t("+%d %s por hora no Baú do Clã") % [int(farm.get(atual, 0)), m.P.nome_item({"k": atual})], 18, Color("#7fd66b")))
+	else:
+		vb.add_child(m.transporte._rotulo(Idioma.t("Parado: só o primeiro prédio de cada tipo farma (%s)") % Idioma.frase(str(T.get("nome", t))), 14, Color("#ffd36b")))
+	if T.has("escolhe"):
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 8)
+		linha.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.add_child(linha)
+		for k in farm:
+			var kk := str(k)
+			var b: Button = m.transporte._slot(Vector2(64, 64), m.menu.icone_tex(m.P.icone_item({"k": kk})), "%s +%d" % [m.P.nome_item({"k": kk}), int(farm[k])], Color("#7fd66b") if kk == atual else Color(0.32, 0.28, 0.22), func(): _escolher_farm(i, kk))
+			linha.add_child(b)
+		vb.add_child(m.transporte._rotulo(Idioma.frase("Toque no item que este prédio vai farmar."), 12, Color("#a89a80")))
+	vb.add_child(m.transporte._rotulo(Idioma.frase("Farma 24 horas por dia. Baú do Clã cheio: para de entrar."), 12, Color("#a89a80")))
 
-# o que o prédio i faz agora (shared/cidade.js producaoPredios, desenho ph): ícone + quanto por hora; na Taverna os pontos de
-# diversão, no Armazém a velocidade das obras. Mudou as vagas agora: a conta é refeita aqui até o servidor mandar a nova
-# (André 2026-12-19: "eu queria que dissesse a produção por hora que aquilo ali está causando")
-func _producao_trabalho(Ci: Dictionary, i: int, gente: int, gente_srv: int) -> Control:
-	var ph = Ci.get("ph", {})
-	if not (ph is Dictionary) or not ph.has(str(i)):
-		return null
-	var linha := HBoxContainer.new()
-	linha.alignment = BoxContainer.ALIGNMENT_CENTER
-	linha.add_theme_constant_override("separation", 8)
-	var escala := float(gente) / float(gente_srv) if gente_srv > 0 else 0.0
-	for o in ph[str(i)]:
-		var k := str(o[0])
-		var v := float(o[1])
-		var txt := ""
-		var ic := ""
-		if k == "diversao":
-			txt = Idioma.t("+%d de diversão") % int(v) if gente == gente_srv else Idioma.frase("diversão: muda com a gente")
-			ic = "cid_praca"
-		elif k == "obras":
-			txt = Idioma.t("obras a %d%% da velocidade") % int(v) if gente == gente_srv else Idioma.frase("obras: muda com a gente")
-			ic = "cs_bigorna"
-		elif k == "aberto":
-			txt = Idioma.frase("aberto") if gente > 0 else Idioma.frase("fechado: sem ninguém")
-		else:
-			var por_h := v * escala if gente_srv > 0 else 0.0
-			txt = Idioma.t("%s por hora") % String.num(por_h, 1).replace(".", ",")
-			ic = str(m.menu.CID_ARM_ICONE.get(k, ""))
-		if ic != "":
-			var tr := TextureRect.new()
-			tr.texture = m.menu.icone_tex(ic)
-			tr.custom_minimum_size = Vector2(34, 34)
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			linha.add_child(tr)
-		linha.add_child(m.transporte._rotulo(txt, 18, Color("#f2d79b")))
-	return linha
-
-# a moldura das janelinhas de prédio (vagas ou casa): fundo que fecha ao tocar, título e ✕; devolve a coluna de dentro
-func _janela_trab(i: int, titulo: String) -> VBoxContainer:
-	if _trab_jan and is_instance_valid(_trab_jan):
-		_trab_jan.queue_free()
-	_trab_i = i
-	_trab_jan = CanvasLayer.new()
-	_trab_jan.layer = 16
-	add_child(_trab_jan)
+# a moldura da janelinha: fundo que fecha ao tocar, título e ✕; devolve a coluna de dentro
+func _janela_farm(i: int, titulo: String) -> VBoxContainer:
+	if _farm_jan and is_instance_valid(_farm_jan):
+		_farm_jan.queue_free()
+	_farm_i = i
+	_farm_jan = CanvasLayer.new()
+	_farm_jan.layer = 16
+	add_child(_farm_jan)
 	m.hud.bloqueado = true
 	var fundo := ColorRect.new()
 	fundo.color = Color(0, 0, 0, 0.35)
 	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fundo.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed:
-			fechar_trabalho())
-	_trab_jan.add_child(fundo)
+			fechar_farm())
+	_farm_jan.add_child(fundo)
 	var pc := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.09, 0.07, 0.05, 0.97)
@@ -4065,7 +3999,7 @@ func _janela_trab(i: int, titulo: String) -> VBoxContainer:
 	pc.set_anchors_preset(Control.PRESET_CENTER)
 	pc.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	pc.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_trab_jan.add_child(pc)
+	_farm_jan.add_child(pc)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
 	pc.add_child(vb)
@@ -4079,141 +4013,14 @@ func _janela_trab(i: int, titulo: String) -> VBoxContainer:
 	x.focus_mode = Control.FOCUS_NONE
 	x.custom_minimum_size = Vector2(44, 44)
 	x.add_theme_font_size_override("font_size", 20)
-	x.pressed.connect(fechar_trabalho)
+	x.pressed.connect(fechar_farm)
 	topo.add_child(x)
 	return vb
 
-# a janelinha da casa (shared/cidade.js casasPredios, desenho ca): uma carinha por lugar (cheia = mora alguém), a Satisfação
-# do povo e onde os moradores trabalham, com o ícone do prédio (André 2026-12-19: "nas casas eu queria saber quantos
-# moradores tinha em cada casa... a satisfação deles... onde eles trabalham... tipo um menuzinho por construção")
-func _abrir_casa(Ci: Dictionary, i: int) -> void:
-	var ca = Ci.get("ca", {})
-	var cs = ca.get("c", {}) if ca is Dictionary else {}
-	if not (cs is Dictionary) or not cs.has(str(i)):
-		return
-	var c: Array = cs[str(i)]
-	var t := str(Ci.get("pr", [])[i][0])
-	var vb := _janela_trab(i, str(D.cidade.predios.get(t, {}).get("nome", t)))
-	var moram := int(c[0])
-	var cabem := int(c[1])
-	var linha := GridContainer.new()
-	linha.columns = clampi(cabem, 1, 4)
-	linha.add_theme_constant_override("h_separation", 10)
-	linha.add_theme_constant_override("v_separation", 10)
-	linha.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	vb.add_child(linha)
-	for k in cabem:
-		var sl: Button
-		if k < moram:
-			sl = _slot_rosto(Vector2(72, 72), _rosto_povo(Ci.get("pr", [])[i], k + 50), Idioma.frase("morador"), Color("#7fd66b"), func(): pass)
-		else:
-			sl = m.transporte._slot(Vector2(72, 72), null, Idioma.frase("vazio"), Color("#c9a66b"), func(): pass)
-			sl.modulate = Color(1, 1, 1, 0.6)
-		linha.add_child(sl)
-	vb.add_child(m.transporte._rotulo(Idioma.t("%d de %d moradores") % [moram, cabem], 16, Color("#f2d79b")))
-	# a Satisfação do povo: o rostinho muda de cor (a mesma do painel da cidade)
-	var sat := int(ca.get("sat", 0))
-	var cor_s := Color("#7fd66b") if sat >= 60 else (Color("#ffd36b") if sat >= 35 else Color("#ff7a6b"))
-	var ls := HBoxContainer.new()
-	ls.alignment = BoxContainer.ALIGNMENT_CENTER
-	ls.add_theme_constant_override("separation", 8)
-	ls.add_child(_icone_casa("cid_praca"))
-	ls.add_child(m.transporte._rotulo(Idioma.t("Satisfação %d%%") % sat, 18, cor_s))
-	vb.add_child(ls)
-	# onde trabalham: o ícone do prédio e quantos; sem emprego e os que ficam em casa no fim
-	if moram > 0:
-		var lt := HBoxContainer.new()
-		lt.alignment = BoxContainer.ALIGNMENT_CENTER
-		lt.add_theme_constant_override("separation", 14)
-		var em = c[2] if c.size() > 2 and c[2] is Dictionary else {}
-		for tp in em:
-			lt.add_child(_conta_casa("cid_" + str(tp), int(em[tp]), str(D.cidade.predios.get(str(tp), {}).get("nome", tp))))
-		if c.size() > 3 and int(c[3]) > 0:
-			lt.add_child(_conta_casa("cadeado", int(c[3]), Idioma.frase("sem emprego")))
-		if c.size() > 4 and int(c[4]) > 0:
-			lt.add_child(_conta_casa("cid_casa", int(c[4]), Idioma.frase("em casa")))
-		vb.add_child(m.transporte._rotulo(Idioma.frase("Onde trabalham"), 13, Color("#a89a80")))
-		vb.add_child(lt)
-
-# o rostinho de cada pessoa nos lugares (André 2026-12-20: "em vez de um desenho em linha podia aparecer um avatar
-# aleatório"): 12 fotos prontas do povo (icones/pintados/povo_N.png, tiradas dos corpos do cidade_viva); o mesmo lugar do
-# mesmo prédio mostra sempre o mesmo rosto (a conta vem do lugar do prédio na cidade, nada é sorteado a cada abertura)
-const ROSTOS_POVO := 12
-func _rosto_povo(o: Array, k: int) -> Texture2D:
-	var h := absi(int(round(float(o[1]) * 13.0)) * 31 + int(round(float(o[2]) * 7.0)) * 17) + k # um ao lado do outro: rostos diferentes
-	return m.menu.icone_tex("povo_%d" % (h % ROSTOS_POVO + 1))
-
-# o lugar com a foto ocupando o quadrado todo (o nome fica por cima, embaixo)
-func _slot_rosto(tam: Vector2, tex: Texture2D, texto: String, cor: Color, fn: Callable) -> Button:
-	var b: Button = m.transporte._slot(tam, tex, texto, cor, fn)
-	for c in b.get_children():
-		if c is TextureRect:
-			c.position = Vector2(3, 3)
-			c.size = tam - Vector2(6, 6)
-			c.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			c.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.move_child(c, 0)
-	return b
-
-func _icone_casa(ic: String) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = m.hud.icone(ic) if ic == "cadeado" else m.menu.icone_tex(ic)
-	tr.custom_minimum_size = Vector2(40, 40)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	return tr
-
-# um ícone com o número e o nome do prédio embaixo
-func _conta_casa(ic: String, n: int, nome: String) -> Control:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	v.tooltip_text = nome
-	var tr := _icone_casa(ic)
-	tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(tr)
-	var l: Label = m.transporte._rotulo("×%d" % n, 16, Color("#f2d79b"))
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
-	var ln: Label = m.transporte._rotulo(nome, 11, Color("#a89a80"))
-	ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(ln)
-	return v
-
-# a Fazenda (André 2026-12-19, shared/cidade.js cultivoFazenda): o cultivo de agora e os outros para escolher (o ícone da planta),
-# e as sementes dele: compradas na Vendinha e deixadas no Baú do Clã, no Armazém (sem semente a fazenda para)
-func _cultivo_na_janela(vb: VBoxContainer, Ci: Dictionary, i: int) -> void:
-	var F: Dictionary = D.cidade.get("fazenda", {})
-	var cul := str(F.get("padrao", "milho"))
-	var parada := false
-	var n := 0
-	for f in Ci.get("fz", []):
-		if f is Array and f.size() >= 4 and int(f[0]) == i:
-			cul = str(f[1])
-			parada = int(f[2]) == 1
-			n = int(f[3])
-	var nome := Idioma.frase(str(D.plantas.get(cul, {}).get("nome", cul)))
-	vb.add_child(m.transporte._rotulo(Idioma.t("Plantando %s · %d sementes no Armazém") % [nome, n], 16, Color("#ffd36b") if parada else Color("#ffe7a8")))
-	if parada:
-		vb.add_child(m.transporte._rotulo(Idioma.frase("Parada: compre sementes na Vendinha e deixe no Armazém"), 12, Color("#ff7a6b")))
-	var linha := HBoxContainer.new()
-	linha.add_theme_constant_override("separation", 8)
-	linha.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_child(linha)
-	for k in F.get("cultivos", []):
-		var kk := str(k)
-		var b: Button = m.transporte._slot(Vector2(64, 64), m.hud.icone("it_" + kk), Idioma.frase(str(D.plantas.get(kk, {}).get("nome", kk))), Color("#7fd66b") if kk == cul else Color(0.32, 0.28, 0.22), func(): _mudar_cultivo(i, kk))
-		linha.add_child(b)
-
-func _mudar_cultivo(i: int, k: String) -> void:
-	m.rede("cla", {"acao": "cidadeCultivo", "i": i, "k": k}) # shared/cidade.js cultivoFazenda
+func _escolher_farm(i: int, k: String) -> void:
+	m.rede("cla", {"acao": "cidadeFarm", "i": i, "k": k}) # shared/cidade.js escolherFarm
 	m.sons.tocar("pano", -8.0)
-	fechar_trabalho() # a janela abre de novo com o cultivo novo quando o desenho da cidade chegar
-
-func _mudar_vagas(i: int, n: int) -> void:
-	m.rede("cla", {"acao": "cidadeVagas", "i": i, "t": n}) # t = quantas ficam abertas (shared/cidade.js vagasPredio)
-	m.sons.tocar("pano", -8.0)
-	abrir_trabalho(i, n) # já mostra as vagas novas; quem trabalha chega com o desenho da cidade
+	fechar_farm() # a janela abre de novo com o item novo quando o desenho da cidade chegar
 
 func tocar_entregar() -> void:
 	if _obra_alvo.is_empty():
@@ -4241,10 +4048,10 @@ func _botoes_estacao(no_meu: bool, vivo: bool, livre: bool, hp: Vector3) -> void
 		m.hud.icone_botao("bancada", "pf_alf" if mesa_minha.k == "bancada" else "pf_coz" if mesa_minha.k == "fogao" else "pf_fer")
 	_obra_alvo = _obra_perto(hp) if vivo and not livre and not ativo else {}
 	m.hud.mostrar_botao("entregar", not _obra_alvo.is_empty())
-	_trab_alvo = _trabalho_perto(hp) if vivo and not livre and not ativo and _obra_alvo.is_empty() else -1
-	m.hud.mostrar_botao("trabalho", _trab_alvo >= 0)
-	if _trab_jan and is_instance_valid(_trab_jan) and _trab_alvo != _trab_i:
-		fechar_trabalho() # andou para longe do prédio: a janela fecha
+	_farm_alvo = _farm_perto(hp) if vivo and not livre and not ativo and _obra_alvo.is_empty() else -1
+	m.hud.mostrar_botao("farm", _farm_alvo >= 0)
+	if _farm_jan and is_instance_valid(_farm_jan) and _farm_alvo != _farm_i:
+		fechar_farm() # andou para longe do prédio: a janela fecha
 	_mostrar_estacao("bau", ((no_meu and not _pecas_minhas(["bau", "bau_cla"]).is_empty()) or _meu_bau_perto() or (m.base_cla != null and m.base_cla.bau_perto())) and vivo and not livre)
 	# fornalha e fogão (2026-11-07) dividem o botão: o ícone é o da minha mais perto
 	var fornos_meus := _pecas_minhas(["fornalha", "fogao"])
@@ -5230,29 +5037,6 @@ func _predio_na_mira(Ci: Dictionary, p: Vector3) -> int:
 			achou = i
 	return achou
 
-# o material para levar o prédio k de vida% a 100% (shared/cidade.js custoConserto)
-func _custo_conserto(k: String, vida: int) -> Dictionary:
-	var T: Dictionary = D.cidade.predios[k]
-	var f: float = (100.0 - vida) / 100.0 * float(D.cidade.get("desgaste", {}).get("custo", 0.3))
-	var c := {}
-	for r in T.custo:
-		var q := int(ceil(float(T.custo[r]) * f - 0.0001))
-		if q > 0:
-			c[r] = q
-	return c
-
-# o que o conselheiro k faz (D.cidade.conselheiros) e o aviso dele agora; o que ainda não chegou diz a Era em que chega
-func _txt_conselheiro(k: String, Ci: Dictionary) -> String:
-	var Co: Dictionary = D.cidade.get("conselheiros", {}).get(k, {})
-	if Co.is_empty():
-		return ""
-	if Ci.is_empty() or int(Co.get("era", 1)) > int(Ci.get("era", 1)):
-		return "%s: chega na Era %s" % [Co.nome, D.cidade.eras[int(Co.get("era", 1))]]
-	var al := str(Ci.get("al", ""))
-	if al.begins_with(str(Co.nome) + ":"):
-		return al
-	return "%s: %s" % [Co.nome, Co.faz]
-
 func _mira_cidade(p: Vector3) -> void:
 	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
 	var Ci: Dictionary = B.get("cid", {}) if B.get("cid") is Dictionary else {}
@@ -5264,32 +5048,6 @@ func _mira_cidade(p: Vector3) -> void:
 		return
 	if sel == "mover":
 		_mira_mover(B, Ci, p)
-		return
-	if sel == "consertar":
-		_mostrar_fantasma("")
-		var ac := _predio_na_mira(Ci, p)
-		if ac < 0:
-			alvo = {"ok": false, "motivo": "Mire num prédio da cidade para consertar"}
-			_destaque_em(null)
-			return
-		var oc: Array = Ci.pr[ac]
-		var Tc: Dictionary = D.cidade.predios[str(oc[0])]
-		var vida := int(oc[5]) if oc.size() > 5 else 100
-		var custo := _custo_conserto(str(oc[0]), vida)
-		var falta := ""
-		for r3 in custo:
-			if float(Ci.get("arm", {}).get(r3, 0)) < float(custo[r3]):
-				falta = r3
-		var mot_c := ""
-		if float(oc[4]) > 0.0:
-			mot_c = "%s ainda está em obra" % Tc.nome
-		elif vida >= 100:
-			mot_c = "%s está novo (100%%)" % Tc.nome
-		elif falta != "":
-			mot_c = "Consertar %s (%d%%) custa %s do armazém" % [Tc.nome, vida, custo_cidade_txt(custo)]
-		alvo = {"ok": mot_c == "", "motivo": mot_c if mot_c != "" else "Consertar %s (%d%%): %s" % [Tc.nome, vida, custo_cidade_txt(custo)], "tipo": "cla", "dados": {"acao": "cidadeConsertar", "i": ac}}
-		var Rc := _ret_cidade(str(oc[0]), float(oc[1]), float(oc[2]), int(oc[3]))
-		_destaque_em(Vector3(Rc.get_center().x, _chao_cidade(Rc.get_center().x, Rc.get_center().y), Rc.get_center().y), Vector3(Rc.size.x + 0.2, 3.5, Rc.size.y + 0.2), Color(0.43, 1.0, 0.54, 0.35) if mot_c == "" else Color(1, 0.35, 0.29, 0.35))
 		return
 	if sel == "desmontar":
 		_mostrar_fantasma("")
@@ -5320,18 +5078,13 @@ func _mira_cidade(p: Vector3) -> void:
 		alvo = {"ok": dentro, "motivo": "Arraste o dedo no chão para pintar" if dentro else "Fora da terra da cidade (%d m do centro)" % int(Ci.get("raio", 0)), "tipo": "cla", "dados": {"acao": "cidadeChao", "t": int(sel.substr(5)), "c": [[c.x, c.y]]}}
 		_destaque_em(Vector3(cx, _chao_cidade(cx, cz), cz), Vector3(tam, 0.3, tam), Color(0.43, 1.0, 0.54, 0.45) if dentro else Color(1, 0.35, 0.29, 0.45))
 		return
-	if sel.begins_with("cons:"): # conselheiro escolhido: só mostra o que ele faz, não põe nada no chão
-		_mostrar_fantasma("")
-		_destaque_em(null)
-		alvo = {"ok": false, "motivo": _txt_conselheiro(sel.substr(5), Ci)}
-		return
 	# mirando numa obra que espera material: Entregar (da mochila, depois do Baú do Clã; André 2026-12-18)
 	var ao := _predio_na_mira(Ci, p)
-	if ao >= 0 and (Ci.pr[ao] as Array).size() > 6 and Ci.pr[ao][6] is Dictionary:
+	if ao >= 0 and (Ci.pr[ao] as Array).size() > 5 and Ci.pr[ao][5] is Dictionary:
 		var oa: Array = Ci.pr[ao]
 		var Ta: Dictionary = D.cidade.predios[str(oa[0])]
 		_mostrar_fantasma("")
-		alvo = {"ok": true, "motivo": Idioma.t("Entregar na obra de %s · falta %s") % [Idioma.frase(str(Ta.nome)), _falta_txt(oa[6])], "tipo": "cla", "dados": {"acao": "cidadeEntregar", "i": ao}}
+		alvo = {"ok": true, "motivo": Idioma.t("Entregar na obra de %s · falta %s") % [Idioma.frase(str(Ta.nome)), _falta_txt(oa[5])], "tipo": "cla", "dados": {"acao": "cidadeEntregar", "i": ao}}
 		var Ra := _ret_cidade(str(oa[0]), float(oa[1]), float(oa[2]), int(oa[3]))
 		_destaque_em(Vector3(Ra.get_center().x, _chao_cidade(Ra.get_center().x, Ra.get_center().y), Ra.get_center().y), Vector3(Ra.size.x + 0.2, 3.5, Ra.size.y + 0.2), Color(1.0, 0.85, 0.35, 0.35))
 		b_ok.text = Idioma.frase("Entregar")
@@ -7771,10 +7524,9 @@ func _montar_itens() -> void:
 			nome = "Plantar %s (%d sementes · a Rosa vende)" % [str(TA.get(arvore, {}).get("nome", "")).to_lower(), m.P.contar("semente_" + arvore)]
 		else:
 			nome = "Sem semente de árvore (a Rosa vende)"
-	elif aba == "cidade" or aba == "ruas": # construção livre da cidade do clã (André 2026-12-17): ícones grandes dos prédios, pagos do armazém
+	elif aba == "cidade" or aba == "ruas": # construção livre da cidade do clã (André 2026-12-17): ícones grandes dos prédios, a obra pede o material
 		var Bc: Dictionary = m.base_cla.minha() if m.base_cla else {}
 		var Ci: Dictionary = Bc.get("cid", {}) if Bc.get("cid") is Dictionary else {}
-		var arm: Dictionary = Ci.get("arm", {})
 		var gov = Ci.get("gov")
 		if gov is Dictionary and aba == "cidade": # a Casa do Governador em obra (André 2026-12-18): só entregar o material
 			if sel != "gov":
@@ -7792,21 +7544,8 @@ func _montar_itens() -> void:
 			if Ci.is_empty():
 				pc.text = Idioma.frase("Funde a base do clã para construir a cidade")
 			else:
-				pc.text = Idioma.t("%s · %d/%d moradores · madeira %d · pedra %d") % [Idioma.frase(str(D.cidade.eras[int(Ci.era)])), int(Ci.mor), int(Ci.abrigo), int(arm.get("madeira", 0)), int(arm.get("pedra", 0))]
-				# pedido do povo (shared/cidade.js): o que o povo quer hoje, ou contente com o último atendido
-				if str(Ci.get("al", "")) != "": # o aviso dos conselheiros vem antes do pedido (comida acabando, prédio caindo); sem o nome, cabe na linha
-					var al_t := Idioma.frase(str(Ci.al))
-					al_t = al_t.substr(al_t.find(": ") + 2) if al_t.find(": ") >= 0 else al_t
-					pc.text += "\n" + al_t.left(1).to_upper() + al_t.substr(1)
-				elif str(Ci.get("ped", "")) != "":
-					pc.text += "\n" + Idioma.frase("O povo pede: %s" % str(Ci.ped))
-				elif int(Ci.get("agrado", 0)) == 1:
-					pc.text += "\n" + Idioma.frase("O povo está contente")
-			pc.max_lines_visible = 3 # a 3ª linha: o pedido do povo
-			# os conselheiros ficam só no painel da cidade (menu do Clã, aba Cidade): na fila de construção pareciam coisa
-			# para pôr no chão e o toque não fazia nada (André 2026-12-18 "menu confuso")
-			if sel.begins_with("cons:"):
-				sel = "cid:casa"
+				pc.text = Idioma.t("%s · %d prédios") % [Idioma.frase(str(D.cidade.eras[int(Ci.era)])), (Ci.get("pr", []) as Array).size()]
+			pc.max_lines_visible = 2
 			# quantos de cada a cidade já tem, prontos ou em obra (André 2026-12-19: "casas 6, capela 1... se não tiver, 0")
 			var conta := {}
 			for o in Ci.get("pr", []):
@@ -7819,14 +7558,9 @@ func _montar_itens() -> void:
 				linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "" if Ci.is_empty() else str(int(conta.get(k, 0))), sel == "cid:" + k, abre and not Ci.is_empty(), Color.WHITE, str(T.nome)))
 				if sel == "cid:" + k:
 					var faz := ""
-					if T.has("abriga"):
-						faz = "abriga %d" % int(T.abriga)
-					elif T.has("prod") and T.has("vagas"): # empregos (André 2026-12-19): o prédio dá vagas de trabalho
-						faz = "%d vagas · %s" % [int(T.vagas), str(T.prod.keys()[0])]
-					elif T.has("armazem"):
-						faz = "armazém maior"
-					elif T.has("alegria"):
-						faz = "+%d satisfação" % int(T.alegria)
+					if T.has("farm"): # o farm (André 2026-12-20): o que põe no Baú do Clã por hora
+						var fk: Array = (T.farm as Dictionary).keys()
+						faz = ("farma %s por hora" % " ou ".join(PackedStringArray(fk.map(func(x): return "%d %s" % [int(T.farm[x]), str(D.itens.get(x, {}).get("nome", x)).to_lower()])))) if fk.size() > 1 else "farma %d %s por hora" % [int(T.farm[fk[0]]), str(D.itens.get(fk[0], {}).get("nome", fk[0])).to_lower()]
 					elif k == "totem":
 						faz = "teleporte para a sua raça"
 					nome = "%s · %s · %s · obra %d h" % [T.nome, faz, custo_cidade_txt(T.custo), int(T.obraH)]
@@ -7844,14 +7578,11 @@ func _montar_itens() -> void:
 					nome = RUAS_DICA[t]
 			if aba == "cidade":
 				linha_itens.add_child(_slot("mover", "cs_mover", "", sel == "mover", not Ci.is_empty(), Color.WHITE, "Mover"))
-				linha_itens.add_child(_slot("consertar", "cs_bigorna", "", sel == "consertar", not Ci.is_empty(), Color.WHITE, "Consertar"))
 				linha_itens.add_child(_slot("desmontar", "cs_desmontar", "", sel == "desmontar", true, Color("ffb3a3")))
 			if sel == "mover":
 				nome = ("Mudar um prédio pronto de lugar: mire nele, toque em Pegar e leve a sombra (custa %d%% do material, fica parado umas horas)" % int(float(D.cidade.get("mover", {}).get("parte", 0.25)) * 100.0)) if _mover_custa() else "Mudar um prédio pronto de lugar: toque nele e depois onde ele vai (de graça, na hora)"
-			if sel == "consertar":
-				nome = "Consertar um prédio gasto com o material do armazém (os moradores também consertam sozinhos)"
 			if sel == "desmontar":
-				nome = "Derrubar um prédio da cidade (metade do material volta ao armazém)"
+				nome = "Derrubar um prédio da cidade (metade do material volta ao Baú do Clã)"
 	elif aba != "fazenda":
 		# o número é quantas dessa peça já estão criadas na mochila (prontas para colocar)
 		for k in D.construcoes:
@@ -7913,13 +7644,13 @@ func _montar_itens() -> void:
 		Menu.estilo_botao(_botoes_andar[a], a == andar)
 	if linha_andares:
 		linha_andares.visible = aba == "casa" or aba == "moveis"
-	b_ok.set_meta("pt", {"desmontar": "Desmontar", "consertar": "Consertar", "arar": "Arar", "plantar": "Plantar", "arvore": "Plantar", "regar": "Regar", "colher": "Colher", "tirar": "Desfazer"}.get(sel, "Colocar")) # o guia das missões acha o botão pelo texto em português
+	b_ok.set_meta("pt", {"desmontar": "Desmontar", "arar": "Arar", "plantar": "Plantar", "arvore": "Plantar", "regar": "Regar", "colher": "Colher", "tirar": "Desfazer"}.get(sel, "Colocar")) # o guia das missões acha o botão pelo texto em português
 	b_ok.text = Idioma.frase(str(b_ok.get_meta("pt")))
 	Menu.estilo_botao(b_ok, true)
 	var n_plano: int = plano.quantos() if plano else 0
 	if aba == "fazenda" and plano and plano.planeja(sel):
 		b_ok.text = "Marcar"
-	b_ok.visible = not (aba == "fazenda" and plano != null and plano.planeja(sel)) and not sel.begins_with("cons:") # conselheiro: só mostra o que faz # só Salvar e Limpar
+	b_ok.visible = not (aba == "fazenda" and plano != null and plano.planeja(sel)) # só Salvar e Limpar
 	if linha_girar:
 		linha_girar.visible = aba == "fazenda"
 		if not linha_girar.visible:

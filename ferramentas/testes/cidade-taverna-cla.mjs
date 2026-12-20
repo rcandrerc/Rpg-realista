@@ -24,7 +24,7 @@ const pc = acharLugarBase(-6, 1, 'chama', []);
 a.x = pc.x; a.z = pc.z;
 s.cla('A', { acao: 'base' });
 const B = s.baseDe(a), C = B.cidade;
-delete C.gov; C.mor = 10; C.pr = []; Object.assign(C.arm, { madeira: 500, pedra: 500, grao: 40 });
+delete C.gov; C.pr = [];
 s.refazerBases();
 ok(!s.basesDesenho[B.k].mesa && !s.mesaBase(B), 'sem Taverna: nada de Mesa do Clã na frente da Casa do Governador');
 
@@ -62,6 +62,5 @@ s.cla('A', { acao: 'jantar', sub: 'sentar' });
 s.cla('A', { acao: 'jantar', sub: 'servir' });
 ok(s.jantares.get(B.k).fase === 'comendo', `servido (${avisos(ev())})`);
 
-// o hidromel: no fogão e na taverna
+// o hidromel: no fogão
 ok(ITENS.hidromel?.comida && FOGAO.receitas.hidromel && RECEITAS.hidromel.prof === 'coz', 'o hidromel se faz no fogão (cozinheiro)');
-ok(CIDADE.taverna.pratos.hidromel, 'e o taverneiro serve hidromel');

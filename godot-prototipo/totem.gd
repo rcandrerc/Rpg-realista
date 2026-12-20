@@ -123,7 +123,7 @@ func cidades_mudaram(bases: Array, meu: String, amigas: Array) -> void:
 		if not (ci is Dictionary) or ci.get("gov") is Dictionary:
 			continue
 		for pr in ci.get("pr", []):
-			if pr is Array and pr.size() >= 6 and str(pr[0]) == "totem" and float(pr[4]) <= 0.0 and float(pr[5]) > 0.0:
+			if pr is Array and pr.size() >= 5 and str(pr[0]) == "totem" and float(pr[4]) <= 0.0:
 				var k := str(B.k)
 				nova.append({"id": "c:" + k, "nome": "Cidade %s" % str(B.get("n", "")), "x": float(pr[1]), "z": float(pr[2]), "cidade": true,
 					"minha": k == meu, "amiga": k == meu or amigas.has(k), "faixa": "Totem da cidade"})

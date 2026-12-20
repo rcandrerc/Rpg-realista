@@ -7053,12 +7053,10 @@
    "casa": {
     "nome": "Casa de madeira",
     "m": "cid_casa_madeira",
-    "abriga": 4,
     "custo": {
      "madeira": 20
     },
     "obraH": 2,
-    "dias": 60,
     "dentro": {
      "moveis": [
       [
@@ -7075,14 +7073,12 @@
    "casa_grande": {
     "nome": "Casa grande de madeira",
     "m": "cid_casa_grande_madeira",
-    "abriga": 8,
     "custo": {
      "madeira": 30,
      "pedra": 15
     },
     "obraH": 4,
     "era": 2,
-    "dias": 75,
     "dentro": {
      "moveis": [
       [
@@ -7099,13 +7095,11 @@
    "casa_pedra": {
     "nome": "Casa de pedra",
     "m": "cid_casa_pedra",
-    "abriga": 4,
     "custo": {
      "madeira": 5,
      "pedra": 20
     },
     "obraH": 3,
-    "dias": 120,
     "dentro": {
      "moveis": [
       [
@@ -7122,14 +7116,12 @@
    "casa_grande_pedra": {
     "nome": "Casa grande de pedra",
     "m": "cid_casa_grande_pedra",
-    "abriga": 8,
     "custo": {
      "madeira": 10,
      "pedra": 40
     },
     "obraH": 5,
     "era": 2,
-    "dias": 150,
     "dentro": {
      "moveis": [
       [
@@ -7146,16 +7138,14 @@
    "lenhador": {
     "nome": "Lenhador",
     "m": "cid_lenhador",
-    "prod": {
-     "madeira": 1
+    "farm": {
+     "lenha": 5
     },
-    "vagas": 8,
     "custo": {
      "madeira": 20,
      "pedra": 10
     },
     "obraH": 3,
-    "dias": 60,
     "dentro": {
      "moveis": [
       [
@@ -7178,16 +7168,17 @@
    "pedreira": {
     "nome": "Pedreira",
     "m": "cid_pedreira",
-    "prod": {
-     "pedra": 1
+    "farm": {
+     "pedra": 5,
+     "minerio_ferro": 2,
+     "minerio_cobre": 2
     },
-    "vagas": 8,
+    "escolhe": 1,
     "custo": {
      "madeira": 20,
      "pedra": 10
     },
     "obraH": 3,
-    "dias": 90,
     "dentro": {
      "moveis": [
       [
@@ -7204,15 +7195,13 @@
    "pescador": {
     "nome": "Pescador",
     "m": "cid_pescador",
-    "prod": {
-     "comida": 1
+    "farm": {
+     "lambari": 3
     },
-    "vagas": 8,
     "custo": {
      "madeira": 15
     },
     "obraH": 2,
-    "dias": 45,
     "dentro": {
      "moveis": [
       [
@@ -7235,17 +7224,14 @@
    "celeiro": {
     "nome": "Celeiro",
     "m": "cid_celeiro",
-    "armazem": 1,
-    "prod": {
+    "farm": {
      "tecido": 1
     },
-    "vagas": 6,
     "custo": {
      "madeira": 30,
      "pedra": 30
     },
     "obraH": 6,
-    "dias": 90,
     "dentro": {
      "moveis": [
       [
@@ -7280,24 +7266,20 @@
    "poco": {
     "nome": "Poço",
     "m": "cid_poco",
-    "alegria": 5,
     "custo": {
      "pedra": 20
     },
     "obraH": 2,
-    "dias": 150,
     "w": 3.5,
     "d": 3
    },
    "praca": {
     "nome": "Praça",
     "m": "aurora_fonte",
-    "alegria": 5,
     "custo": {
      "pedra": 30
     },
     "obraH": 4,
-    "dias": 150,
     "bancos": [
      [
       "banco",
@@ -7357,16 +7339,12 @@
    "taverna": {
     "nome": "Taverna",
     "m": "cid_taverna",
-    "alegria": 8,
-    "alegriaMais": 3,
-    "vagas": 3,
     "custo": {
      "madeira": 40,
      "pedra": 20
     },
     "obraH": 8,
     "era": 2,
-    "dias": 90,
     "dentro": {
      "moveis": [
       [
@@ -7430,7 +7408,6 @@
    "ferraria": {
     "nome": "Ferraria",
     "m": "cid_ferraria",
-    "vagas": 1,
     "funcao": "ferreiro",
     "npc": [
      1.2,
@@ -7443,14 +7420,12 @@
     },
     "obraH": 6,
     "era": 2,
-    "dias": 120,
     "w": 6.8,
     "d": 5.8
    },
    "venda": {
     "nome": "Vendinha",
     "m": "cid_venda",
-    "vagas": 1,
     "funcao": "loja",
     "npc": [
      0,
@@ -7462,31 +7437,32 @@
     },
     "obraH": 4,
     "era": 2,
-    "dias": 90,
     "w": 5.4,
     "d": 3.8
    },
    "fazenda": {
     "nome": "Fazenda",
     "m": "cid_fazenda",
-    "prod": {
-     "comida": 1
+    "farm": {
+     "milho": 3,
+     "abobora": 3,
+     "batata": 3,
+     "tomate": 3,
+     "cenoura": 3,
+     "rabanete": 3
     },
-    "cultivo": 1,
-    "vagas": 6,
+    "escolhe": 1,
     "custo": {
      "madeira": 30,
      "pedra": 5
     },
     "obraH": 3,
-    "dias": 90,
     "w": 14.4,
     "d": 10.4
    },
    "estabulo": {
     "nome": "Estábulo",
     "m": "cid_estabulo",
-    "vagas": 1,
     "funcao": "cavalo",
     "npc": [
      0,
@@ -7497,22 +7473,18 @@
      "pedra": 20
     },
     "obraH": 5,
-    "dias": 120,
     "w": 9,
     "d": 6
    },
    "capela": {
     "nome": "Capela",
     "m": "aurora_templo",
-    "alegria": 10,
-    "vagas": 1,
     "custo": {
      "madeira": 20,
      "pedra": 60
     },
     "obraH": 12,
     "era": 3,
-    "dias": 150,
     "w": 8,
     "d": 12
    },
@@ -7520,7 +7492,6 @@
     "nome": "Totem da cidade",
     "m": "totem_cidade",
     "unico": 1,
-    "vagas": 1,
     "custo": {
      "madeira": 250,
      "pedra": 400,
@@ -7529,7 +7500,6 @@
     },
     "obraH": 72,
     "era": 5,
-    "dias": 150,
     "w": 4.7,
     "d": 4.7
    },
@@ -7538,10 +7508,8 @@
     "m": "cid_armazem",
     "fixo": 1,
     "unico": 1,
-    "vagas": 4,
     "custo": {},
     "obraH": 0,
-    "dias": 0,
     "bau": [
      0,
      -1.6
@@ -7679,83 +7647,6 @@
      "grama"
     ],
     "r": 1.4
-   }
-  },
-  "desgaste": {
-   "velho": 50,
-   "conserta": 60,
-   "porHora": 5,
-   "custo": 0.3
-  },
-  "conselheiros": {
-   "intendente": {
-    "nome": "Intendente",
-    "era": 1,
-    "icone": "pf_faz",
-    "faz": "Cuida da comida e da lenha"
-   },
-   "mestre": {
-    "nome": "Mestre de obras",
-    "era": 2,
-    "icone": "pf_fer",
-    "faz": "Cuida das obras e conserta mais rápido"
-   },
-   "tesoureiro": {
-    "nome": "Tesoureiro",
-    "era": 3,
-    "icone": "pf_mer",
-    "faz": "Cuida do dinheiro e do comércio"
-   },
-   "capitao": {
-    "nome": "Capitão",
-    "era": 4,
-    "icone": "it_espada",
-    "faz": "Cuida da defesa da cidade"
-   }
-  },
-  "recursos": [
-   "comida",
-   "madeira",
-   "pedra",
-   "metal",
-   "tecido"
-  ],
-  "especializacao": {
-   "pontos": [
-    0,
-    1,
-    1,
-    2,
-    2,
-    2
-   ],
-   "porPonto": 0.15,
-   "max": 5,
-   "trocaOuro": 5000,
-   "trocaDias": 7
-  },
-  "comercio": {
-   "carga": 40,
-   "preco": {
-    "comida": 3,
-    "madeira": 2,
-    "pedra": 3,
-    "metal": 12,
-    "tecido": 6
-   },
-   "caro": 2,
-   "barato": 0.5,
-   "cheio": {
-    "comida": 10,
-    "outros": 200
-   },
-   "perto": 10,
-   "caravana": {
-    "porta": 7.5,
-    "comidaDias": 3,
-    "outros": 60,
-    "fator": 1,
-    "fazerS": 6
    }
   },
   "inclina": 1.5,
@@ -8102,29 +7993,6 @@
     ]
    }
   },
-  "taverna": {
-   "perto": 3.5,
-   "paga": 2,
-   "reserva": 1.5,
-   "pratos": {
-    "peixe_assado": {
-     "peixe": 2
-    },
-    "carne_assada": {
-     "carne": 2
-    },
-    "pao_milho": {
-     "grao": 2
-    },
-    "ensopado": {
-     "carne": 3,
-     "grao": 1
-    },
-    "hidromel": {
-     "grao": 2
-    }
-   }
-  },
   "sentar": {
    "perto": 1.6,
    "solta": 2.2,
@@ -8150,72 +8018,6 @@
      0
     ]
    ]
-  },
-  "satisfacao": {
-   "comida": {
-    "comeu": 10,
-    "guardada": 10,
-    "variedade": 10
-   },
-   "guardadaDias": 2,
-   "moradia": {
-    "casa": 15,
-    "lenha": 5
-   },
-   "emprego": [
-    [
-     0.1,
-     20
-    ],
-    [
-     0.25,
-     15
-    ],
-    [
-     0.5,
-     5
-    ]
-   ],
-   "diversaoMax": 30,
-   "fomeMax": 30,
-   "frioMax": 40,
-   "passoH": 15,
-   "cresce": [
-    [
-     100,
-     2
-    ],
-    [
-     80,
-     1
-    ],
-    [
-     70,
-     0.5
-    ]
-   ],
-   "perde": [
-    [
-     40,
-     1
-    ],
-    [
-     50,
-     0.3333333333333333
-    ]
-   ],
-   "minimo": 5
-  },
-  "dicas": {
-   "cresce": 70,
-   "minimo": 5,
-   "casa": "Não tem mais casa para gente nova.",
-   "fome": "O povo anda de barriga vazia.",
-   "guardar": "O povo tem medo de faltar comida amanhã.",
-   "variar": "O povo enjoou de comer sempre a mesma coisa.",
-   "frio": "O povo passa frio à noite.",
-   "emprego": "Tem gente à toa na rua procurando trabalho.",
-   "diversao": "O povo anda entediado, não tem onde se distrair."
   },
   "governador": {
    "m": "cid_governador",
@@ -8386,9 +8188,6 @@
     "rabanete"
    ],
    "padrao": "milho",
-   "rende": 2,
-   "colhe": 2,
-   "pega": 2,
    "casa": [
     -4.2,
     -2.3
@@ -9442,41 +9241,6 @@
    },
    "base": 130,
    "cor": "#9a3a2a"
-  },
-  "cid_comida": {
-   "nome": "Carga de Comida",
-   "custo": {},
-   "base": 0,
-   "cor": "#d9a441",
-   "cidade": "comida"
-  },
-  "cid_madeira": {
-   "nome": "Carga de Madeira",
-   "custo": {},
-   "base": 0,
-   "cor": "#8a5a2b",
-   "cidade": "madeira"
-  },
-  "cid_pedra": {
-   "nome": "Carga de Pedra",
-   "custo": {},
-   "base": 0,
-   "cor": "#9c968c",
-   "cidade": "pedra"
-  },
-  "cid_metal": {
-   "nome": "Carga de Metal",
-   "custo": {},
-   "base": 0,
-   "cor": "#7d8790",
-   "cidade": "metal"
-  },
-  "cid_tecido": {
-   "nome": "Carga de Tecido",
-   "custo": {},
-   "base": 0,
-   "cor": "#8b5fb8",
-   "cidade": "tecido"
   },
   "cobre": {
    "nome": "Pack de Cobre Bruto",

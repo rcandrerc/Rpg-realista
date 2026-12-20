@@ -1,5 +1,5 @@
 // A Ferraria e a Vendinha da cidade (André 2026-12-19: "um ferreiro e um vendedor de sementes... uma vendinha para eu
-// colocar na cidade... pré-requisitos para evoluir", porque as cidades NPC vão sumir): prontas e com gente, o ferreiro
+// colocar na cidade... pré-requisitos para evoluir", porque as cidades NPC vão sumir): prontas, o ferreiro
 // conserta e compra itens e o vendedor vende a loja (sementes, poções) para qualquer um; as duas são exigidas para a Vila;
 // o líder bot constrói as duas quando a Era pede; o modelo do prédio vai para o chão da cidade.
 // Uso: node ferramentas/testes/cidade-ferraria-venda.mjs
@@ -21,17 +21,16 @@ delete C.gov;
 
 // a Aldeia não vira Vila sem as duas
 C.pr = [{ t: 'armazem', lx: 0, lz: -14, r: 0 }];
-C.mor = 40; C.ale = 80; Object.assign(C.arm, { peixe: 50, grao: 50, carne: 50, lenha: 50 });
 let f = s.faltaEraCidade(B) || '';
 ok(/ferraria/.test(f) && /vendinha/.test(f), `Aldeia sem elas: "${f}"`);
 C.pr.push({ t: 'ferraria', lx: 16, lz: 0, r: 0 }, { t: 'venda', lx: -16, lz: 0, r: 0 });
 f = s.faltaEraCidade(B) || '';
-ok(!/ferraria|vendinha/.test(f), `com as duas prontas e com gente: "${f}"`);
+ok(!/ferraria|vendinha/.test(f), `com as duas prontas: "${f}"`);
 C.pr[1].obra = 3;
 ok(/ferraria/.test(s.faltaEraCidade(B) || ''), 'em obra não conta');
 delete C.pr[1].obra;
 
-// o NPC: perto, pronto e com gente = faz o que o Tomás e a Rosa fazem
+// o NPC: perto e pronto = faz o que o Tomás e a Rosa fazem
 const npc = (t) => { const p = C.pr.find((q) => q.t === t), [x, z] = naPeca({ x: B.x + p.lx, z: B.z + p.lz, ry: 0 }, ...CIDADE.predios[t].npc); return { x, z: z + 2 }; };
 Object.assign(j, npc('venda'));
 ok(s.pertoDaLoja(j) && !s.pertoDeQuemConserta(j), 'perto do vendedor: compra na loja');
@@ -44,9 +43,6 @@ ok(s.pertoDeQuemConserta(j) && s.pertoDeQuemCompra(j) && !s.pertoDaLoja(j), 'per
 j.x += 12;
 ok(!s.pertoDeQuemConserta(j), 'longe do ferreiro: não');
 Object.assign(j, npc('ferraria'));
-C.mor = 0; // ninguém trabalhando
-ok(!s.pertoDeQuemConserta(j), 'sem gente na Ferraria: o ferreiro não atende');
-C.mor = 40;
 // de outro clã também atende (é público)
 ok(!!s.oficioCidadePerto(j.x, j.z, 'ferreiro', 4), 'atende qualquer um');
 
@@ -57,11 +53,9 @@ C.pr[1].obra = 3;
 ok(montarBase(B).pecas.some((p) => p.m === 'cid_ferraria_obra'), 'em obra: a Ferraria em obra');
 delete C.pr[1].obra;
 
-// o líder bot: na Aldeia, com o armazém pagando, constrói a Ferraria e a Vendinha
+// o líder bot: na Aldeia constrói a Ferraria e a Vendinha (os prédios que a Vila pede)
 C.pr = [{ t: 'armazem', lx: 0, lz: -14, r: 0 }, { t: 'poco', lx: 14, lz: 14, r: 0 }, { t: 'lenhador', lx: -14, lz: 14, r: 0 }, { t: 'pedreira', lx: 22, lz: -6, r: 0 }, { t: 'pescador', lx: -22, lz: -6, r: 0 }];
-C.abrigo0 = 999; C.mor = 6; C.esp = {}; C.ped = null;
-Object.assign(C.arm, { madeira: 500, pedra: 500, metal: 50 });
-for (let i = 0; i < 2; i++) s.obraBotCidade(B), C.pr.forEach((p) => delete p.obra);
+for (let i = 0; i < 2; i++) s.obraBotCidade(B, { bau: [] }, null), C.pr.forEach((p) => delete p.obra);
 const tipos = C.pr.map((p) => p.t);
 ok(tipos.includes('ferraria') && tipos.includes('venda'), `bot construiu as duas (${tipos.join(', ')})`);
 

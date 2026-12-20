@@ -1,14 +1,14 @@
-// A Fazenda e o Estábulo da cidade (André 2026-12-19, plano aprovado: "a lógica tá perfeita... pode mandar brasa"). Fazenda:
-// 6 vagas, cultivo escolhido (milho de padrão), a semente sai do Baú do Clã (no Armazém), a colheita vira grão no armazém
-// da cidade; sem semente ela para e o Intendente avisa. Estábulo: o tratador (pronto e com gente) vende o cavalo por
+// O farm AFK da cidade (André 2026-12-20) e o Estábulo (André 2026-12-19). Farm: de hora em hora o primeiro prédio pronto de
+// cada tipo com farm põe o item no Baú do Clã (a pedreira e a fazenda com o item escolhido), 24 h por dia
+// (o dono no jogo ou não); o armazém da cidade antiga volta em itens. Estábulo: o tratador (pronto) vende o cavalo por
 // CIDADE.estabulo.preco para quem é da raça da cidade, o ouro vai para o cofre do clã dono; quem já montava fica com o
 // cavalo; conta nova precisa comprar para montar; os bots montam como sempre.
 // Uso: node ferramentas/testes/cidade-fazenda-estabulo.mjs
-import { Simulacao, MAPA_CLAREIRA, CIDADE, PLANTAS } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CIDADE, PLANTAS, PACKS } from '../../shared/index.js';
 import { montarBase, acharLugarBase } from '../../shared/base.js';
 import { naPeca } from '../../shared/vilas.js';
-import { horaCidade, rendaHora, empregosCidade, alertaCidade, graoPorSemente, lerCidade } from '../../shared/cidade.js';
-import { contar, guardar, tirar, progressoValido } from '../../shared/progresso.js';
+import { farmCidade, farmDe, lerCidade, bonusCidade } from '../../shared/cidade.js';
+import { contar, progressoValido } from '../../shared/progresso.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -25,57 +25,58 @@ c.cofre = 0;
 const B = s.baseDe(j), C = s.cidadeDe(B);
 delete C.gov;
 C.pr = [{ t: 'armazem', lx: 0, lz: -14, r: 0 }, { t: 'fazenda', lx: 16, lz: 0, r: 0 }, { t: 'estabulo', lx: -16, lz: 0, r: 0 }];
-C.mor = 40; C.ale = 80; Object.assign(C.arm, { peixe: 80, grao: 80, carne: 80, lenha: 80 });
 const bau = s.bauDaCidade(B);
-ok(!!bau && Array.isArray(bau.itens), 'a cidade do jogador tem o Baú do Clã para as sementes');
+ok(!!bau && Array.isArray(bau.itens), 'a cidade do jogador tem o Baú do Clã (onde o farm entra)');
 bau.itens.fill(null);
 
-// ---------- Fazenda ----------
-ok(CIDADE.predios.fazenda.vagas === 6 && CIDADE.fazenda.padrao === 'milho', 'Fazenda: 6 vagas, milho de padrão');
-s.sementesFazendas(B);
-const fz = C.pr[1];
-ok(fz.ss === 1 && empregosCidade(C).n[1] === 0, 'sem semente no Baú do Clã: a fazenda para e ninguém trabalha nela');
-ok(/Fazenda parou.*milho/.test(alertaCidade(C, 2)), `o Intendente avisa: "${alertaCidade(C, 2)}"`);
-guardar(bau.itens, { k: 'semente_milho', n: 20 });
-s.sementesFazendas(B);
-const tirou = 20 - contar(bau.itens, 'semente_milho');
-ok(!fz.ss && fz.sb > 0 && tirou === fz.sb, `com semente: os fazendeiros pegam ${tirou} no Baú do Clã e a fazenda volta`);
-const Em = empregosCidade(C);
-ok(Em.n[1] === 6, `6 trabalhando na fazenda (${Em.n[1]})`);
-const R = rendaHora(C, 'segura');
-ok(R.grao > 0 && R.comida >= R.grao, `rende grão por hora: ${R.grao.toFixed(2)}`);
-const grao0 = C.arm.grao, sb0 = fz.sb;
-horaCidade(C, 2, 'segura');
-const usou = sb0 - (fz.sb || 0);
-ok(Math.abs(usou * graoPorSemente('milho') - R.grao) < 1e-6, `a semente gasta bate com o grão colhido (${usou.toFixed(3)} semente x ${graoPorSemente('milho')} grão)`);
-ok(C.arm.grao > grao0 - 40 / 24 * 0.5 && C.arm.grao !== grao0, 'o grão do armazém mudou com a colheita');
-// trocar o cultivo: a semente de milho que sobrou volta ao Baú do Clã
-const antes = contar(bau.itens, 'semente_milho') + Math.floor(fz.sb || 0);
+// ---------- o farm AFK (André 2026-12-20: "dá um bônus de algum material por hora, bem pequeno... como se fosse um farm AFK";
+// a pedreira: "eu escolho qual material lá se eu quero ferro ou pedra ou bronze") ----------
+const H = 3600e3, F = (t) => CIDADE.predios[t].farm;
+C.pr.push({ t: 'lenhador', lx: 0, lz: 16, r: 0 }, { t: 'pedreira', lx: 24, lz: 16, r: 0 }, { t: 'lenhador', lx: -24, lz: 16, r: 0 }, { t: 'celeiro', lx: 30, lz: -10, r: 0, obra: 3 });
+const fz = C.pr[1], pd = C.pr[4];
+ok(JSON.stringify(farmCidade(C)) === JSON.stringify([[1, 'milho', F('fazenda').milho], [3, 'lenha', F('lenhador').lenha], [4, 'pedra', F('pedreira').pedra]]),
+  `farmam: a fazenda (milho), o primeiro lenhador e a pedreira; o 2º lenhador e o celeiro em obra não (${JSON.stringify(farmCidade(C))})`);
+const t0 = Date.now(); C.t = t0;
+s.passoCidades(t0 + 3 * H);
+ok(contar(bau.itens, 'lenha') === 3 * F('lenhador').lenha && contar(bau.itens, 'pedra') === 3 * F('pedreira').pedra && contar(bau.itens, 'milho') === 3 * F('fazenda').milho,
+  `3 h: o farm entrou no Baú do Clã (${contar(bau.itens, 'lenha')} lenha, ${contar(bau.itens, 'pedra')} pedra, ${contar(bau.itens, 'milho')} milho)`);
+ok(!contar(bau.itens, 'semente_milho'), 'a fazenda não gasta semente');
+// escolher o item (acao cidadeFarm)
 const avisos = [];
-s.cultivoFazenda(B, 1, 'batata', (t) => avisos.push(t));
-ok(fz.cul === 'batata' && contar(bau.itens, 'semente_milho') === antes, `trocou para batata; o milho guardado voltou (${avisos.join(' | ')})`);
-ok(fz.ss === 1, 'sem semente de batata: parada');
-guardar(bau.itens, { k: 'semente_batata', n: 10 });
-s.sementesFazendas(B);
-ok(!fz.ss && graoPorSemente('batata') === ((PLANTAS.batata.y[0] + PLANTAS.batata.y[1]) / 2) * CIDADE.fazenda.colhe, 'batata: rende pela média da colheita da horta');
-s.cultivoFazenda(B, 1, 'milho', () => {});
-ok(!('cul' in fz), 'de volta ao milho (o padrão não fica gravado)');
-// guarda e lê de volta (o servidor salva a cidade)
-guardar(bau.itens, { k: 'semente_milho', n: 5 });
-s.sementesFazendas(B);
-const lida = lerCidade(JSON.parse(JSON.stringify(C)));
-ok(lida.pr[1].sb === fz.sb && lida.pr[1].t === 'fazenda', 'a semente pega fica gravada na fazenda');
-// o desenho manda o cultivo e as sementes para o app
-const D = s.cidadeDesenho(B);
-ok(Array.isArray(D.fz) && D.fz[0][0] === 1 && D.fz[0][1] === 'milho', `desenho: fz ${JSON.stringify(D.fz)}`);
-// semente de outro cultivo no Armazém (André 2026-12-20: "deixei lá uma porrada de semente... não está reconhecendo"): a
-// fazenda que o jogador nunca escolheu passa a plantar o que tem semente; a escolhida não troca sozinha
-delete fz.es; delete fz.cul; delete fz.sb; tirar(bau.itens, 'semente_milho', contar(bau.itens, 'semente_milho')); tirar(bau.itens, 'semente_batata', contar(bau.itens, 'semente_batata'));
-guardar(bau.itens, { k: 'semente_tomate', n: 12 });
-s.sementesFazendas(B);
-ok(fz.cul === 'tomate' && !fz.ss && fz.sb > 0, `só tomate no Armazém: a fazenda planta tomate (${fz.cul}, ${fz.sb})`);
-fz.es = 1; fz.cul = 'cenoura'; delete fz.sb; s.sementesFazendas(B);
-ok(fz.cul === 'cenoura' && fz.ss === 1, 'cultivo escolhido pelo jogador: não troca sozinho');
+s.cla('A', { acao: 'cidadeFarm', i: 4, k: 'minerio_ferro' });
+ok(pd.mat === 'minerio_ferro' && farmDe(pd) === 'minerio_ferro', 'a pedreira farma minério de ferro');
+s.escolherFarm(B, 4, 'cristal', (t) => avisos.push(t));
+ok(pd.mat === 'minerio_ferro' && /não farma/.test(avisos.at(-1)), 'item fora do farm: não');
+s.escolherFarm(B, 3, 'pedra', (t) => avisos.push(t));
+ok(/não tem o que escolher/.test(avisos.at(-1)), 'o lenhador não escolhe');
+s.escolherFarm(B, 1, 'abobora', (t) => avisos.push(t));
+ok(fz.mat === 'abobora', 'a fazenda planta abóbora');
+s.passoCidades(t0 + 4 * H);
+ok(contar(bau.itens, 'minerio_ferro') === F('pedreira').minerio_ferro && contar(bau.itens, 'abobora') === F('fazenda').abobora, 'mais 1 h: minério de ferro e abóbora');
+s.escolherFarm(B, 4, 'pedra', () => {});
+ok(!('mat' in pd), 'de volta à pedra (o primeiro do farm não fica gravado)');
+ok(JSON.stringify(lerCidade(JSON.parse(JSON.stringify(C))).pr[1]) === JSON.stringify(fz), 'a escolha volta do banco');
+ok(lerCidade({ pr: [{ t: 'fazenda', lx: 1, lz: 1, cul: 'tomate' }] }).pr[0].mat === 'tomate', 'a fazenda antiga (cul) vira a escolha');
+ok(JSON.stringify(s.cidadeDesenho(B).esc) === JSON.stringify([[1, 'abobora'], [4, 'pedra']]) && s.cidadeInfo(B).fm.length === farmCidade(C).length, `o app recebe a escolha (esc) e o farm (fm): ${JSON.stringify(s.cidadeDesenho(B).esc)}`);
+// 24 h por dia, com o dono no jogo ou não (André 2026-12-20: "esse farm é 24 horas por dia"; dono fora: o fim do teste do Estábulo)
+const l0 = contar(bau.itens, 'lenha');
+s.passoCidades(t0 + (4 + 30) * H);
+ok(contar(bau.itens, 'lenha') - l0 === 30 * F('lenhador').lenha, `30 h: 30 h de farm (${contar(bau.itens, 'lenha') - l0} lenha)`);
+// Baú cheio: o que não cabe se perde (nada quebra)
+for (let i = 0; i < bau.itens.length; i++) bau.itens[i] = bau.itens[i] || { k: 'cristal', n: 1 };
+s.passoCidades(t0 + 36 * H);
+ok(bau.itens.every(Boolean), 'Baú cheio: o farm só enche as pilhas que cabem');
+bau.itens.fill(null);
+// a cidade da simulação antiga: o armazém (arm) volta uma vez para o Baú do Clã, em itens
+const Cv = lerCidade({ pr: [], arm: { madeira: 40, pedra: 12.7, metal: 3, peixe: 50 } });
+ok(JSON.stringify(Cv.dev) === JSON.stringify({ lenha: 40, pedra: 12, barra_ferro: 3 }), `armazém antigo vira itens (${JSON.stringify(Cv.dev)}); a comida some`);
+C.dev = Cv.dev; s.passoCidades(t0 + 40 * H);
+ok(!C.dev && contar(bau.itens, 'barra_ferro') === 3, 'e entra no Baú do Clã');
+ok(!('mor' in Cv) && !('arm' in Cv) && !('ale' in Cv), 'sem moradores, armazém e Satisfação no save');
+// o Bônus da cidade: cheio pela Era (sem Satisfação)
+ok(JSON.stringify(bonusCidade(3)) === JSON.stringify([CIDADE.bonus.teto[3], CIDADE.bonus.critico[3]]), 'o Bônus da cidade vale cheio pela Era');
+s.bonusCidadesPasso();
+ok(JSON.stringify(j.cidB) === JSON.stringify(bonusCidade(2)), `o dono (Aldeia) ganha o Bônus da cidade (${JSON.stringify(j.cidB)})`);
 // o modelo no chão da cidade e o sólido (só a casinha e a cerca: os canteiros se pisa)
 const M = montarBase(B), pf = M.pecas.find((p) => p.m === 'cid_fazenda');
 ok(!!pf, 'peça cid_fazenda no chão da cidade');
@@ -102,7 +103,7 @@ s.comprarCavalo(k2, (t) => av.push(t));
 ok(k2.prog.cavalo === 1 && k2.prog.ouro === 500 && c.cofre === CIDADE.estabulo.preco, `comprou: 1000 de ouro para o cofre do clã dono (${c.cofre})`);
 s.montar('N');
 ok(k2.montado === 'lobo', 'com cavalo monta');
-// raça de fora não compra; longe não compra; Estábulo sem gente não vende
+// raça de fora não compra; longe não compra
 const g = s.adicionarJogador('G', 'Gelo', undefined, { conta: 9, progresso: { nivel: 20 } });
 g.prog.cavalo = undefined; delete g.prog.cavalo; g.prog.raca = 'geada'; g.raca = 'geada'; g.prog.ouro = 5000;
 Object.assign(g, npc());
@@ -112,10 +113,7 @@ const n3 = s.adicionarJogador('M', 'Moço', undefined, { conta: 10, progresso: {
 Object.assign(n3, npc()); n3.x += 15;
 s.comprarCavalo(n3, (t) => av.push(t));
 ok(!n3.prog.cavalo && /tratador/.test(av.at(-1)), 'longe do tratador: não');
-Object.assign(n3, npc()); C.pr[2].q = 0;
-s.comprarCavalo(n3, (t) => av.push(t));
-ok(!n3.prog.cavalo, 'Estábulo sem tratador (vaga fechada): não vende');
-delete C.pr[2].q;
+Object.assign(n3, npc());
 // o dono fora do jogo: o ouro fica na cidade e vai para o cofre quando ele entra
 s.removerJogador('A');
 s.comprarCavalo(n3, (t) => av.push(t));
@@ -128,3 +126,11 @@ const pv = progressoValido(JSON.parse(JSON.stringify(k2.prog)));
 ok(pv.cavalo === 1 && pv.cavMig === 1, 'o cavalo fica na conta');
 // os bots montam como sempre (nenhuma regra nova de bot)
 ok(s.temCavalo({ bot: true, prog: {} }), 'bot: monta como antes');
+// o dono fora do jogo: o farm continua (o Baú do Clã do jogador vale com ele fora)
+{ const b2 = s.bauDaCidade(B); b2.itens.fill(null); C.t = Date.now() - 5 * 3600e3 - 1000; s.removerJogador('A2'); s.passoCidades(Date.now());
+  ok(contar(b2.itens, 'lenha') === 5 * CIDADE.predios.lenhador.farm.lenha, `dono fora 5 h: ${contar(b2.itens, 'lenha')} lenha no Baú do Clã`); }
+// a Carga da cidade acabou: a que sobrou nas costas ou no carrinho some na entrada (pecasVelhasCidade)
+{ const n = s.adicionarJogador('V', 'Velha', undefined, { conta: 99, progresso: { nivel: 20 } });
+  n.prog.pack = { k: 'cid_madeira', o: 'x' }; n.prog.carrinho = { lv: 1, comb: 0, vida: 100, packs: [{ k: 'cid_pedra' }, { k: Object.keys(PACKS)[0] }], chao: null };
+  s.pecasVelhasCidade(n);
+  ok(n.prog.pack === null && n.prog.carrinho.packs.length === 1 && n.prog.carrinho.packs[0].k === Object.keys(PACKS)[0], 'Carga velha da cidade some das costas e do carrinho; pack normal fica'); }
