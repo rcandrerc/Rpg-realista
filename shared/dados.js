@@ -4870,7 +4870,18 @@ export const CIDADE = {
   inicio: 5, // moradores de uma cidade nova (a migrada começa com o teto da Era anterior: ninguém perde o nível)
   seguraAteEra: 2, // na zona segura do começo a cidade só chega até a Aldeia (André 2026-12-17 19:49)
   comida: 0.5, // ração por morador por dia
-  lenha: 0.05, // lenha por morador por dia (0,2 por casa de 4)
+  lenha: 0.05, // lenha por morador por dia (0,2 por casa de 4); desde 2026-12-20 vale a lareira (abaixo)
+  // gasto que dá para medir (comércio parte 1, André 2026-12-20: "eu quero que esses gastos sejam mensuráveis... cada casa
+  // perde durabilidade... X madeira, Y pedra para reparo... fora madeira para aquecer, fora as comidas... não é 'a cidade
+  // precisa de 1000 pedras todo dia' por nada"). Cada gasto vem de uma coisa da cidade que o painel mostra:
+  // - comida: CIDADE.comida por morador por dia
+  // - lenha: lareira = lenha por dia de cada casa e prédio com fogo (pronto e inteiro); acabou a lenha, queima a madeira
+  // - reparo (madeira, pedra, metal, tecido): o desgaste (CIDADE.desgaste) de cada prédio, consertado com custo x a obra
+  // - ferramenta: cada trabalhador com vaga gasta 1 de metal a cada dias (da Era era); sem metal o trabalho rende menos
+  // - roupa: cada morador gasta 1 de tecido a cada dias (da Era era); sem tecido a Satisfação cai
+  lareira: { casa: 1, casa_pedra: 0.75, casa_grande: 2, casa_grande_pedra: 1.5, taverna: 2, governador: 1 },
+  ferramenta: { metal: 1, dias: 10, era: 2, trabalho: -0.3 },
+  roupa: { tecido: 1, dias: 20, era: 2, satisfacao: 10 },
   // Satisfação (André 2026-12-19: "nível de satisfação do governo com alimentação, diversão, emprego... tudo em ordem, a
   // satisfação aumenta e a população aumenta"; números aprovados "perfeito, bora deixar assim"). Soma de 4 partes
   // (máx. 100): comida (comeu hoje, guardadaDias guardados, os 3 tipos), moradia (todos com casa, lenha), emprego (parte
@@ -4914,7 +4925,14 @@ export const CIDADE = {
     // a caravana do líder leva a Carga (André 2026-12-19): porta = m da frente da Casa do Governador onde ele faz e entrega;
     // guarda no armazém comidaDias de comida do povo e outros de cada recurso; só vende para quem paga fator x o preço normal ou
     // mais (está precisando); fazerS = s para fazer cada Carga
-    caravana: { porta: 7.5, comidaDias: 3, outros: 60, fator: 1, fazerS: 6 } },
+    caravana: { porta: 7.5, comidaDias: 3, outros: 60, fator: 1, fazerS: 6 },
+    // Pedidos das cidades (comércio parte 1, André 2026-12-20: "dizer quais são os recursos que cada cidade está precisando,
+    // e aí a gente leva"; "um carrinho cheio devia ser esse valor"): a cidade abre um pedido quando o armazém tem menos de
+    // dias de gasto de um recurso (mais o que falta nas obras) e fecha quando chega a encher dias; pede até max[Era] Cargas.
+    // Só compra Carga de pedido.
+    // Preço = parte do pack da mesma rota (PACK_REGRAS.zonas: zona de onde a Carga saiu x zona da cidade, rota curta paga a
+    // parte), x urgente depois de urgenteH h aberto; mais o bônus de Mercador de quem entrega. quadro: cidades no quadro
+    pedido: { dias: 3, encher: 7, max: [0, 2, 3, 4, 6, 8], parte: 0.4, urgente: 1.5, urgenteH: 48, quadro: 6 } },
   zonas: { segura: 0, pvp: 0.25, ilha: 0.4 }, // bônus de produção pela zona (Vael fora da zona segura / Ilha e Aurora)
   // construção livre (parte 2): a terra da cidade cresce com a Era (raio em m do centro); prédio pronto, posto onde o líder
   // quiser (grade de 1 m, girando de 90 em 90 graus), pago do armazém; os moradores constroem (obraH horas, uma obra por vez)

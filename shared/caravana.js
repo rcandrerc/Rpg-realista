@@ -11,7 +11,7 @@ import { terraId, planejarRota } from './rota.js';
 import { zonaFechadaEm } from './historia.js';
 import { guardaNivelClaBot, tecidoGalaoBot, lenhaGalaoBot } from './regra-bot.js';
 import { CIDADE } from './dados.js';
-import { estoqueCidade, precoCargaCidade, fatorPrecoCidade, eraCidade, efeitosPredios } from './cidade.js';
+import { estoqueCidade, precoCargaRota, gastoCidade, eraCidade, efeitosPredios } from './cidade.js';
 // material que o líder consegue mandar buscar: coleta (ENCOMENDA.recursos), caça (DROPS[].mat) ou barra/carvão da fornalha
 // (CARAVANA.recurso). Peixe de espécie e planta da horta não entram (não há ordem para um peixe certo)
 const ORDEM_ITENS = new Set([...Object.values(ENCOMENDA.recursos).map((r) => r.item), ...Object.values(DROPS).flatMap((d) => Object.keys(d.mat || {})), ...Object.keys(CARAVANA.recurso)]);
@@ -61,15 +61,15 @@ export const Caravana = {
     const pontos = this.pontosCidadeCaravana(), A = pontos.find((n) => n.cidade === B0.k); if (!A || terraId(A.x, A.z) !== t0) return [];
     const l = [];
     for (const r of CIDADE.recursos) {
-      const guarda = r === 'comida' ? (C0.mor | 0) * CIDADE.comida * G.comidaDias : G.outros;
+      const guarda = r === 'comida' ? gastoCidade(C0).tot.comida * G.comidaDias : G.outros;
       const n0 = Math.floor((estoqueCidade(C0, r) - guarda) / M.carga); if (n0 < 1) continue;
       for (const P of pontos) {
         if (P === A || P.raca !== A.raca || terraId(P.x, P.z) !== t0 || nivelArea(P.x, P.z) > nvGrupo + CARAVANA.margem) continue;
-        const T = this.basesCla?.[P.cidade], CT = T?.cidade; if (!CT || fatorPrecoCidade(CT, r) < G.fator) continue;
-        const cofre = this.cofreDaCidade?.(T), preco = precoCargaCidade(CT, r); if (!cofre || preco < 1) continue;
+        const T = this.basesCla?.[P.cidade], CT = T?.cidade, pedem = CT?.pd?.[r]?.[0] | 0; if (pedem < 1) continue; // só leva para quem está pedindo
+        const cofre = this.cofreDaCidade?.(T), preco = precoCargaRota(T, r, B0.x, B0.z, Date.now(), L.prog?.prof?.mer); if (!cofre || preco < 1) continue;
         const capT = CIDADE.armazem * eraCidade(T) * (1 + efeitosPredios(CT).armazem);
         const espaco = r === 'comida' ? CIDADE.comidas.length * capT - estoqueCidade(CT, r) : capT - (CT.arm[r] || 0);
-        const n = Math.min(n0, cap, Math.floor(cofre.tem / preco), Math.floor(espaco / M.carga)); if (n < 1) continue;
+        const n = Math.min(n0, cap, pedem, Math.floor(cofre.tem / preco), Math.floor(espaco / M.carga)); if (n < 1) continue;
         l.push({ A, B: P, k: 'cid_' + r, n, preco, cid: 1 });
       }
     }
