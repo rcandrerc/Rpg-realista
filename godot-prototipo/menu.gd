@@ -919,6 +919,7 @@ func atualizar_slots() -> void:
 		if chave != _vestido:
 			_vestido = chave
 			Armadura.vestir(boneco, eq)
+		vestir_lore_boneco()
 	for id in slots_ui:
 		var u: Dictionary = slots_ui[id]
 		var it = P_menu.prog.equip.get(lugar_de(id))
@@ -1113,7 +1114,7 @@ func trocar_boneco() -> void:
 	boneco.rotation.y = ry
 	boneco_anim = boneco.find_child("AnimationPlayer", true, false)
 	boneco_modo = ""
-	m.Aparencia.aplicar(boneco, _aparencia_boneco())
+	vestir_lore_boneco()
 	armar_boneco()
 
 func armar_boneco() -> void:
@@ -2500,6 +2501,7 @@ var _lore_previa := false # o boneco do menu mostra uma prévia (peça que falta
 # a roupa da prévia, um lugar por peça (André 2026-12-17: "clico na camisa 1 e na calça 1, a camisa some"): soma as
 # peças tocadas, mesmo as que ainda não tem, para ver o conjunto montado antes de ter
 var _previa_lo := {}
+var _previa_ap := {} # a aparência da prévia (com a roupa de _previa_lo) que vestir_lore_boneco põe no boneco
 
 func montar_album_lore() -> void:
 	var P = P_menu
@@ -2634,12 +2636,10 @@ func tocar_figura_lore(id: String, lugar: String, tem: bool, em_uso: bool) -> vo
 	else:
 		lo[lugar] = id
 	# o boneco ao lado já mostra (o herói veste quando o servidor confirma)
-	if boneco and is_instance_valid(boneco):
-		var ap: Dictionary = m.aparencia.duplicate()
-		ap.lore = P.lore_combo(str(_visual_boneco()), lo)
-		boneco.set_meta("sem_lore", false)
-		Aparencia.aplicar(boneco, ap)
+	_previa_ap = m.aparencia.duplicate()
+	_previa_ap.lore = P.lore_combo(str(_visual_boneco()), lo)
 	_lore_previa = true
+	vestir_lore_boneco()
 	if not tem:
 		m.hud.aviso("%s: ainda não tem. Cai de monstros, do baú da dungeon e do chefe do mundo" % Idioma.frase(str(P.dados.lore.pecas[id][0])))
 		return
@@ -2650,9 +2650,23 @@ func tocar_figura_lore(id: String, lugar: String, tem: bool, em_uso: bool) -> vo
 func lore_previa_fim() -> void:
 	_lore_previa = false
 	_previa_lo = {}
-	if boneco and is_instance_valid(boneco) and not vendo_recruta():
-		boneco.set_meta("sem_lore", P_menu.prog.get("semLore", false) == true)
-		Aparencia.aplicar(boneco, m.aparencia)
+	_previa_ap = {}
+	vestir_lore_boneco()
+
+# "Mostrar Lore" no boneco do menu (André 2026-12-20: "funcione em todas as interfaces"): marcado, a roupa de Lore cobre
+# a armadura; desmarcado, a armadura aparece. Segue o prog de quem está no menu (P_menu.prog.semLore), também na prévia
+# do álbum. Antes o boneco novo nascia sem o meta "sem_lore" (mostrava o Lore com a caixinha desmarcada) e a prévia
+# do álbum ignorava a caixinha. Aplica só quando muda (Aparencia.aplicar refaz rosto e cabelo)
+func vestir_lore_boneco() -> void:
+	if boneco == null or not is_instance_valid(boneco):
+		return
+	var ap: Dictionary = _previa_ap if _lore_previa else _aparencia_boneco()
+	var sem: bool = P_menu.prog.get("semLore", false) == true
+	var lore := str(ap.get("lore")) if ap.get("lore") != null and not sem else ""
+	if boneco.has_meta("sem_lore") and boneco.get_meta("sem_lore") == sem and str(boneco.get_meta("lore", "")) == lore:
+		return
+	boneco.set_meta("sem_lore", sem)
+	Aparencia.aplicar(boneco, ap)
 
 # progresso de um título de contagem (abates, vitórias na arena): "Conquistado" se já tem, senão "3.120 / 5.000"
 func progresso_titulo(T: Dictionary, ganho: bool) -> String:
@@ -8965,6 +8979,18 @@ func acao_item(msg: Dictionary) -> void:
 	if msg.acao in ["destruir", "evoluir"] and not m.on():
 		m.hud.aviso("Destruir e evoluir peça só funcionam online")
 		return
+	# "Mostrar capacete/Lore/capa": o quadradinho responde na hora; online o servidor grava o mesmo (antes esperava a
+	# volta dele, e um segundo toque nesse meio mandava o mesmo valor e parecia não pegar)
+	match msg.acao:
+		"capacete":
+			P.prog.semCapacete = msg.mostrar == false
+			P.mudou = true
+		"lore":
+			P.prog.semLore = msg.mostrar == false
+			P.mudou = true
+		"capa":
+			P.prog.semCapa = msg.mostrar == false
+			P.mudou = true
 	if msg.acao == "filtro": # o quadradinho responde na hora; online o servidor devolve o mesmo
 		if msg.r.is_empty() and msg.k.is_empty():
 			P.prog.erase("filtro")
@@ -8981,12 +9007,6 @@ func acao_item(msg: Dictionary) -> void:
 			var tt = P.prog.get("tit")
 			if tt is Dictionary and (msg.id == "" or msg.id in tt.get("tem", [])):
 				tt.uso = msg.id
-		"capacete":
-			P.prog.semCapacete = msg.mostrar == false
-		"lore":
-			P.prog.semLore = msg.mostrar == false
-		"capa":
-			P.prog.semCapa = msg.mostrar == false
 		"equipar":
 			if i >= 0 and P.eh_equip(P.prog.mochila[i]) and not P.reforco_ok(P.prog.mochila[i]):
 				m.hud.aviso(P.texto_reforco_precisa(P.prog.mochila[i]))
