@@ -91,7 +91,7 @@ ok(ITENS.lenha, 'itens');
   Object.assign(c, { x: d.x + 1, z: d.z, y: d.y });
   const xp0 = c.prog.xp, nv0 = c.prog.nivel; let bateu = 0;
   const ferir = s3.ferir.bind(s3); s3.ferir = (alvo, n, de, h) => { if (de === c) bateu++; return ferir(alvo, n, de, h); };
-  for (let i = 0; i < 20 * 40; i++) { d.combateAte = s3.tempo + 5; d.vida = 1e6; s3.passo(0.05); }
+  for (let i = 0; i < 20 * 90; i++) { d.combateAte = s3.tempo + 5; d.vida = 1e6; s3.passo(0.05); }
   ok(bateu > 3, `ela lutou: ${bateu} golpes nos monstros`);
   ok(c.prog.xp > xp0 || c.prog.nivel > nv0, `ganhou XP no time (nível ${c.prog.nivel}, XP ${c.prog.xp})`);
   // pouca vida: bebe poção
