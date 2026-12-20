@@ -1371,6 +1371,11 @@ export class Simulacao {
     j.pas = passivasDe(j.prog);
     j.st = calcularStatus(j.prog, j.pas);
     if (j.mesa) { j.st.danoFisico *= 1 + j.mesa; j.st.danoMagico *= 1 + j.mesa; } // recruta com fome ou bem alimentado (DESPENSA, shared/cla.js)
+    if (j.cidB) { // o Bônus da cidade ou a moral baixa (CIDADE.bonus, shared/cidade.js bonusCidadesPasso): igual para jogador e bot
+      const [k, cr] = j.cidB;
+      for (const f of ['danoFisico', 'danoMagico', 'vidaMax', 'defesa']) j.st[f] *= 1 + k;
+      j.st.vidaMax = Math.round(j.st.vidaMax); j.st.reducao = j.st.defesa / (j.st.defesa + 24); j.st.critico = Math.max(0, Math.min(1, j.st.critico + cr));
+    }
     j.vidaMax = j.st.vidaMax; j.manaMax = j.st.manaMax; j.staMax = j.st.estaminaMax; j.sta = Math.min(j.sta ?? j.staMax, j.staMax);
     if (cheio) { j.vida = j.vidaMax; j.mana = j.manaMax; }
     else { j.vida = Math.min(j.vidaMax, Math.max(j.morto ? 0 : 1, Math.round(fv * j.vidaMax))); j.mana = Math.min(j.mana, j.manaMax); }
@@ -6198,6 +6203,7 @@ export class Simulacao {
     if (j.mesa) r.push(['mesa', 0, j.mesa]); // recruta: despensa cheia (+) ou com fome (-), shared/cla.js
     const B = j.prog?.buff; if (B && ITENS[B.k]?.buff && B.ate > (this._bfMs ||= Date.now())) r.push(['co', B.ate, B.k]);
     if (j.prog?.banq?.ate > (this._bfMs ||= Date.now())) r.push(['banq', j.prog.banq.ate, JANTAR.buff.dano]);
+    if (j.cidB) r.push(['cid', 0, j.cidB[0], j.cidB[1]]); // o Bônus da cidade (+) ou a moral baixa (-), shared/cidade.js
     if (j.prog?.xp2?.ate > (this._bfMs ||= Date.now())) r.push(['xp2', j.prog.xp2.ate, 1]); // Poção de XP (Loja da Arena): ms, como a comida // Banquete do clã (shared/jantar.js): ms, como a comida
     if (j.escudo && j.escudo.ate > t) r.push(['escudo', f1(j.escudo.ate), j.escudo.n]);
     if ((j.presoAte || 0) > t) r.push([j.presoEf || 'atordoa', f1(j.presoAte), 0]);
