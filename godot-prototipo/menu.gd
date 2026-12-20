@@ -3211,7 +3211,7 @@ func _painel_cidade(C: Dictionary) -> void:
 	var ci: Dictionary = B.cidade
 	_cla_por(["cid_cab", int(B.nv), int(ci.get("raio", 0)), _base_onde(B), str(ci.get("zona", "")), float(ci.get("bonus", 0))], _cid_cab.bind(B, ci))
 	_cla_por(["cid_num", int(ci.get("mor", 0)), int(ci.get("abrigo", 0)), int(ci.get("teto", 0)), int(ci.get("ale", 0)), ci.get("arm", {}),
-		float(ci.get("comeDia", 0)), float(ci.get("lenhaDia", 0)), ci.get("emp", {}), int(ci.get("alvo", 0))], _cid_numeros.bind(ci))
+		float(ci.get("comeDia", 0)), float(ci.get("lenhaDia", 0)), ci.get("emp", {}), int(ci.get("alvo", 0)), ci.get("bn", [])], _cid_numeros.bind(ci))
 	if ci.has("sp"):
 		_cla_por(["cid_sat", ci.get("sp")], _cid_satisfacao.bind(ci))
 	var av := _cid_avisos(ci)
@@ -3219,6 +3219,8 @@ func _painel_cidade(C: Dictionary) -> void:
 		_cla_por(["cid_av", av], _cid_avisos_no.bind(av))
 	_cla_por(["cid_era", int(B.nv), str(ci.get("falta", "")), ci.get("req"), C.get("sobe"), int(C.get("cofre", 0)), int(P_menu.prog.get("nivel", 1))], _cid_era.bind(B, ci, C))
 	_cla_por(["cid_arm", ci.get("arm", {}), int(ci.get("cap", 0)), ci.get("hora", {})], _cid_armazem.bind(ci))
+	if ci.get("gd") is Dictionary and not (ci.gd.get("g", []) as Array).is_empty():
+		_cla_por(["cid_gd", ci.gd], _cid_caixa.bind(cid_gastos.bind(ci.gd)))
 	_cla_por(["cid_vg", ci.get("pr", []), ci.get("emp", {})], _cid_caixa.bind(_cid_vagas.bind(ci)))
 	_cla_por(["cid_pr", ci.get("pr", []), ci.get("prio", [])], _cid_predios.bind(ci))
 	_cla_por(["cid_esp", ci.get("esp", {}), int(ci.get("pontos", 0)), float(ci.get("bonus", 0)), int(ci.get("era", 1))], _cid_caixa.bind(_especializacao.bind(ci)))
@@ -3333,6 +3335,16 @@ func _cid_numeros(ci: Dictionary) -> Control:
 	var cabe := mini(int(ci.get("teto", 0)), abrigo)
 	var pop := "população cai rápido" if ale < 40 else ("população cai devagar" if ale < 50 else ("população parada" if ale < 70 else ("sem casa para mais gente" if mor >= cabe else ("população sobe muito rápido" if ale >= 100 else ("população sobe" if ale >= 80 else "população sobe devagar")))))
 	g.add_child(_cid_quadro("cid_praca", "%d%%%s" % [ale, seta], Idioma.t("satisfação: %s") % Idioma.frase(pop), VERDE if ale >= 70 else (TEXTO if ale >= 50 else (CID_AMARELO if ale >= 40 else CID_VERMELHO))))
+	# o Bônus da cidade (André 2026-12-20, CIDADE.bonus): a força do clã pela Era e pela Satisfação; negativo = moral baixa
+	var bn: Array = ci.get("bn", [])
+	if bn.size() >= 4 and float(bn[2]) > 0.0:
+		var k := float(bn[0])
+		var cr := int(round(absf(float(bn[1])) * 100.0))
+		var grande := ("+%d%%" % int(round(k * 100.0))) if k > 0.0 else (("-%d%%" % int(round(-k * 100.0))) if k < 0.0 else "0%")
+		var peq := Idioma.t("força do clã · %s de crítico · máx. +%d%%") % [("+%d" % cr) if k > 0.0 else (("-%d" % cr) if k < 0.0 else "0"), int(round(float(bn[2]) * 100.0))]
+		if k < 0.0:
+			peq = Idioma.t("moral baixa: o clã luta mais fraco · %s de crítico") % ("-%d" % cr)
+		g.add_child(_cid_quadro("it_espada", grande, peq, VERDE if k > 0.0 else (CID_VERMELHO if k < 0.0 else TEXTO)))
 	return g
 
 # as 4 partes da Satisfação (comida, moradia, emprego, diversão), cada uma com quanto tem do máximo: verde cheia,
@@ -3527,6 +3539,61 @@ func _cid_armazem(ci: Dictionary) -> Control:
 	v.add_child(f)
 	v.add_child(rotulo("Por hora: verde = o que os trabalhadores trazem, vermelho = o que o povo gasta.", 11, APAGADO))
 	return cs
+
+# os GASTOS da cidade por dia (André 2026-12-20: "o prédio de reparo e o painel da Cidade dizem quanto de cada recurso a
+# cidade gasta por dia e com o quê... ícones e pouco texto, sem listas"; shared/cidade.js gastoApp, gd): uma fileira por
+# recurso: o ícone e o total do dia, e depois o ícone de quem gasta (o povo, cada tipo de prédio no conserto, os
+# soldados) com quanto. Faltando (gd.fl), o recurso fica vermelho com a consequência numa palavra (fome, frio, estragando,
+# sem barra de ferro; o "metal" do armazém é a barra de ferro, CIDADE.itemDe). Também na janelinha do Armazém (construcao.gd), de onde sai o material do conserto
+const CID_GASTO_DE := {"povo": "povo_1", "soldado": "it_espada"}
+const CID_GASTO_FALTA := {"comida": "fome", "lenha": "frio", "madeira": "estragando", "pedra": "estragando", "metal": "sem barra de ferro", "tecido": "estragando"}
+func cid_gastos(gd: Dictionary) -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.add_child(rotulo("Gasto por dia", 15, OURO_CLARO))
+	var falta: Array = gd.get("fl", [])
+	var nomes: Dictionary = P_menu.dados.get("cidade", {}).get("predios", {}) if P_menu != null and P_menu.dados is Dictionary else {}
+	for e in gd.get("g", []):
+		if not (e is Array) or e.size() < 3:
+			continue
+		var k := str(e[0])
+		var ruim: bool = falta.has(k)
+		var fila := HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 6)
+		var ic := TextureRect.new()
+		ic.texture = icone_tex(str(CID_ARM_ICONE.get("grao" if k == "comida" else k, "")))
+		ic.custom_minimum_size = Vector2(38, 38)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.tooltip_text = Idioma.frase("Comida") if k == "comida" else (Idioma.frase("Barra de ferro") if k == "metal" else Idioma.frase(str(CID_ARM_NOME.get(k, k))))
+		fila.add_child(ic)
+		var tot := rotulo("-" + _cid_num(float(e[1])), 18, CID_VERMELHO if ruim else OURO_CLARO)
+		tot.custom_minimum_size = Vector2(48, 0)
+		fila.add_child(tot)
+		fila.add_child(rotulo("=", 14, APAGADO))
+		var de := _fila_icones()
+		de.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for d in e[2]:
+			if not (d is Array) or d.size() < 2:
+				continue
+			var q := str(d[0])
+			var par := HBoxContainer.new()
+			par.add_theme_constant_override("separation", 2)
+			var di := TextureRect.new()
+			di.texture = icone_tex(str(CID_GASTO_DE.get(q, "cid_" + q)))
+			di.custom_minimum_size = Vector2(30, 30)
+			di.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			di.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			var n := int(d[2]) if d.size() > 2 else 0
+			di.tooltip_text = (Idioma.t("%d moradores") % n) if q == "povo" else ((Idioma.t("%d soldados") % n) if q == "soldado" else "%s ×%d" % [str(nomes.get(q, {}).get("nome", q)), n])
+			par.add_child(di)
+			par.add_child(rotulo(_cid_num(float(d[1])), 13, TEXTO))
+			de.add_child(par)
+		fila.add_child(de)
+		if ruim:
+			fila.add_child(rotulo("⚠ " + Idioma.frase(str(CID_GASTO_FALTA.get(k, ""))), 13, CID_VERMELHO))
+		v.add_child(fila)
+	return v
 
 static func _cid_num_h(v: float) -> String:
 	return str(int(round(v))) if v >= 10.0 else (("%.1f" % v) if v >= 1.0 else ("%.2f" % v)).replace(".", ",")

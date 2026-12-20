@@ -6144,5 +6144,19 @@
 "Vagas fechadas por você ({1})": "Jobs you closed ({1})",
 "{1} fechadas": "{1} closed",
 "Indo para %s": "Going to %s",
-"Nenhum prédio com vaga ainda. Construa lenhador, pedreira ou pescador.": "No workplaces yet. Build a woodcutter, quarry or fisher."
+"Nenhum prédio com vaga ainda. Construa lenhador, pedreira ou pescador.": "No workplaces yet. Build a woodcutter, quarry or fisher.",
+"Gasto por dia": "Spent per day",
+"frio": "cold",
+"estragando": "falling apart",
+"sem barra de ferro": "no iron bars",
+"%d moradores": "%d residents",
+"%d soldados": "%d soldiers",
+"Capitão: os soldados estão sem barra de ferro para as armas": "Captain: the soldiers have no iron bars for their weapons",
+"Intendente: os soldados estão sem barra de ferro para as armas": "Quartermaster: the soldiers have no iron bars for their weapons",
+"Cidade satisfeita": "Happy city",
+"Moral baixa": "Low morale",
+"+%s de dano, defesa e vida, +%d de crítico": "+%s damage, defense and health, +%d crit",
+"-%s de dano, defesa e vida, -%d de crítico: a cidade está largada": "-%s damage, defense and health, -%d crit: the city is neglected",
+"força do clã · %s de crítico · máx. +%d%%": "clan strength · %s crit · max. +%d%%",
+"moral baixa: o clã luta mais fraco · %s de crítico": "low morale: the clan fights weaker · %s crit"
 }

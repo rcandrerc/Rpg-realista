@@ -4890,6 +4890,23 @@ export const CIDADE = {
   seguraAteEra: 2, // na zona segura do começo a cidade só chega até a Aldeia (André 2026-12-17 19:49)
   comida: 0.5, // ração por morador por dia
   lenha: 0.05, // lenha por morador por dia (0,2 por casa de 4)
+  // os GASTOS da cidade (André 2026-12-20: "cada gasto precisa vir de algo concreto que dá para medir no jogo"): todo gasto
+  // sai da quantidade de moradores, prédios e soldados, nunca do nível. Povo: comida (CIDADE.comida) e lenha (CIDADE.lenha)
+  // por morador por dia; a Geada mora no frio e queima lenhaRaca x a lenha (o aquecimento). Prédios: o desgaste e o conserto
+  // que já existem (CIDADE.desgaste: dura `dias`, os moradores consertam abaixo de `conserta` %, consertar 100% custa
+  // `custo` x a obra), ou seja, custo x obra / dias por dia de cada prédio pronto. Exército: cada soldado (recruta do clã
+  // dono) gasta soldado.ferro barras de ferro por dia (armas e armaduras gastas no treino e na patrulha) da Era soldado.era
+  // (Capital) em diante; a barra de ferro é o que o armazém da cidade guarda na chave `metal` (CIDADE.itemDe.metal, a
+  // pedreira), a barra de aço não entra no armazém. Faltou: fome (comida), frio (lenha), prédio velho/ruína (material do
+  // conserto), o Capitão avisa (barra de ferro)
+  gastos: { lenhaRaca: { geada: 2 }, soldado: { ferro: 2, era: 5 } },
+  // o Bônus da cidade (André 2026-12-20: "se você largar a cidade, praticamente ficasse sofrido jogar... tipo 10 a 15% positivo
+  // e moral baixa, 10 a 15% negativo"; "vale para todos, o líder bot é um jogador normal"; "bônus em crítico faria bem"): o
+  // líder e os recrutas do clã dono da cidade, de jogador ou de bot, ganham ou perdem teto[era] de dano, defesa e vida e
+  // critico[era] de chance de crítico, vezes a faixa da Satisfação (C.ale): [a partir de, vezes]; abaixo da última, baixa
+  // (moral baixa). Fome trava a Satisfação em 30 e frio em 40 (satisfacao.fomeMax/frioMax): cidade largada cai na moral baixa.
+  // Acampamento 0 (o clã acabou de nascer). Quem não tem cidade fica em 0
+  bonus: { teto: [0, 0, 0.1, 0.1, 0.12, 0.15], critico: [0, 0, 0.02, 0.02, 0.02, 0.03], faixas: [[80, 1], [60, 0.5], [40, 0]], baixa: -1 },
   // Satisfação (André 2026-12-19: "nível de satisfação do governo com alimentação, diversão, emprego... tudo em ordem, a
   // satisfação aumenta e a população aumenta"; números aprovados "perfeito, bora deixar assim"). Soma de 4 partes
   // (máx. 100): comida (comeu hoje, guardadaDias guardados, os 3 tipos), moradia (todos com casa, lenha), emprego (parte

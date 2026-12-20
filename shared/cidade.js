@@ -77,7 +77,7 @@ export function lerCidade(c) {
   return { mor, abrigo0: Math.min(CIDADE.inicio, num(c.abrigo0, 0, 1000, mor) | 0), pr, ...(chao.length ? { chao } : {}), ...(pin.length ? { pin } : {}), ale: r2(num(c.ale, 0, 100, CIDADE.alegria.base)), arm, esp, ...(lerPrio(c.prio).length ? { prio: lerPrio(c.prio) } : {}), t: num(c.t, 0, 9e15, Date.now()), on: num(c.on, 0, 9e15, Date.now()),
     ...(pedidoValido(c.ped) ? { ped: { k: c.ped.k, t: c.ped.t, n: num(c.ped.n, 0, 1e5) | 0, ate: num(c.ped.ate, 0, 9e15) } } : {}), agrado: num(c.agrado, 0, 9e15), pedProx: num(c.pedProx, 0, 9e15),
     ...(c.gov && typeof c.gov === 'object' ? { gov: { m: Object.fromEntries(Object.keys(CIDADE.obraGov.custo).map((k) => [k, num(c.gov.m?.[k], 0, CIDADE.obraGov.custo[k]) | 0])), fim: num(c.gov.fim, 0, 9e15), c: num(c.gov.c, 0, 9e15, Date.now()) } } : {}),
-    cresce: r2(num(c.cresce, 0, 10)), fome: r2(num(c.fome, 0, 1e4)), ...(+c.ouro > 0 ? { ouro: num(c.ouro, 0, 1e9) | 0 } : {}), foge: r2(num(c.foge, 0, 10)), ...(Number.isFinite(c.alvo) ? { alvo: num(c.alvo, 0, 100) } : {}), troca: num(c.troca, 0, 9e15) };
+    cresce: r2(num(c.cresce, 0, 10)), fome: r2(num(c.fome, 0, 1e4)), ...(+c.ouro > 0 ? { ouro: num(c.ouro, 0, 1e9) | 0 } : {}), foge: r2(num(c.foge, 0, 10)), ...(c.rc === 'geada' ? { rc: 'geada' } : {}), ...(+c.sold > 0 ? { sold: num(c.sold, 0, 50) | 0 } : {}), ...(+c.sm > 0 ? { sm: num(c.sm, 0, 1e4) | 0 } : {}), ...(Number.isFinite(c.alvo) ? { alvo: num(c.alvo, 0, 100) } : {}), troca: num(c.troca, 0, 9e15) };
 }
 
 // desgaste do prédio p (100 = novo; sem o campo = 100), velho abaixo de CIDADE.desgaste.velho, ruína em 0
@@ -120,6 +120,66 @@ export function desgasteHora(C, era = 1) {
 // os conselheiros da Era era (CIDADE.conselheiros: cada Era traz um) e se a cidade já tem o conselheiro k
 export const conselheirosCidade = (era) => Object.keys(CIDADE.conselheiros).filter((k) => CIDADE.conselheiros[k].era <= era);
 export const temConselheiro = (era, k) => (CIDADE.conselheiros[k]?.era || 99) <= era;
+// os GASTOS da cidade (CIDADE.gastos, André 2026-12-20): tudo sai da quantidade de moradores, prédios e soldados, nunca da Era
+// a lenha de um morador por dia: CIDADE.lenha, vezes lenhaRaca na cidade da Geada (C.rc, o aquecimento no frio)
+export const lenhaMorador = (C) => CIDADE.lenha * (CIDADE.gastos.lenhaRaca[C?.rc] || 1);
+// as barras de ferro dos soldados por dia: cada recruta do clã dono (C.sold) gasta soldado.ferro, da Era soldado.era em
+// diante. A barra de ferro fica no armazém na chave `metal` (CIDADE.itemDe.metal = barra_ferro)
+export const ferroSoldados = (C, era = 1) => (era >= CIDADE.gastos.soldado.era ? (C?.sold | 0) * CIDADE.gastos.soldado.ferro : 0);
+// o conserto de um prédio pronto por dia (o desgaste e o conserto de sempre, CIDADE.desgaste): custo x obra / dias de cada
+// recurso; ciclo = a cada quantos dias ele cai os (100 - conserta)% que os moradores repõem e quanto isso custa
+export function consertoDia(t) {
+  const T = CIDADE.predios[t], G = CIDADE.desgaste; if (!T?.dias) return null;
+  const dia = {}, ciclo = {}, parte = (100 - G.conserta) / 100;
+  for (const [k, n] of Object.entries(T.custo)) { const d = (n * G.custo) / T.dias; if (d > 0) { dia[k] = d; ciclo[k] = n * G.custo * parte; } }
+  return { dia, cicloDias: T.dias * parte, ciclo };
+}
+// quanto a cidade C gasta por dia e com o quê: { povo: { comida, lenha }, predios: { tipo: { n, madeira, pedra... } },
+// soldados: { n, metal (barras de ferro) }, total: { recurso: n } }. Prédio em obra não gasta (ainda não existe); a ruína conta (os moradores
+// consertam ela também). Sem 3 moradores ninguém conserta (desgasteHora): os prédios só estragam
+export function gastosCidade(C, era = 1) {
+  const mor = C.mor | 0, total = {}, soma = (k, n) => { if (n > 0) total[k] = (total[k] || 0) + n; };
+  const povo = { comida: mor * CIDADE.comida, lenha: mor * lenhaMorador(C) };
+  soma('comida', povo.comida); soma('lenha', povo.lenha);
+  const predios = {};
+  if (mor >= 3) for (const p of C.pr || []) {
+    if (p.obra > 0) continue;
+    const c = consertoDia(p.t); if (!c) continue;
+    const g = (predios[p.t] ||= { n: 0 }); g.n++;
+    for (const [k, n] of Object.entries(c.dia)) { g[k] = (g[k] || 0) + n; soma(k, n); }
+  }
+  const soldados = { n: C.sold | 0, metal: ferroSoldados(C, era) };
+  soma('metal', soldados.metal);
+  return { povo, predios, soldados, total };
+}
+// o Bônus da cidade (CIDADE.bonus): [dano/defesa/vida, crítico] pela Era e pela faixa da Satisfação; negativo = moral baixa
+export function bonusCidade(C, era = 1) {
+  const B = CIDADE.bonus, f = (B.faixas.find(([n]) => (C?.ale ?? 0) >= n) || [0, B.baixa])[1], r3 = (n) => Math.round(n * 1000) / 1000 || 0;
+  return [r3((B.teto[era] || 0) * f), r3((B.critico[era] || 0) * f)];
+}
+// o gasto por dia para o app (painel da Cidade e janelinha do Armazém): ícones, sem lista de texto. g = [[recurso, total/dia,
+// [[de onde, quanto/dia, quantos]]]]; de onde: 'povo' (moradores), um tipo de prédio (conserto) ou 'soldado'. Só o que gasta;
+// fl = os recursos que faltam agora (fome, frio, conserto parado, soldado sem barra de ferro)
+export function gastoApp(C, era = 1) {
+  const G = gastosCidade(C, era), r1 = (n) => Math.round(n * 10) / 10, g = [], fl = [];
+  for (const k of ['comida', 'lenha', 'madeira', 'pedra', 'metal', 'tecido']) {
+    if (!(G.total[k] > 0)) continue;
+    const de = [];
+    if (k === 'comida' || k === 'lenha') de.push(['povo', r1(G.povo[k]), C.mor | 0]);
+    for (const [t, q] of Object.entries(G.predios)) if (q[k] > 0) de.push([t, r1(q[k]), q.n]);
+    if (k === 'metal' && G.soldados.metal > 0) de.push(['soldado', r1(G.soldados.metal), G.soldados.n]);
+    de.sort((a, b) => b[1] - a[1]);
+    g.push([k, r1(G.total[k]), de]);
+  }
+  const comida = CIDADE.comidas.reduce((s, k) => s + (C.arm?.[k] || 0), 0);
+  if (C.fome > 0 || (G.total.comida > 0 && comida < G.total.comida / 24)) fl.push('comida');
+  if (G.total.lenha > 0 && (C.arm?.lenha || 0) < G.total.lenha / 24) fl.push('lenha');
+  const parado = (C.pr || []).filter((p) => !(p.obra > 0) && vidaPredio(p) < CIDADE.desgaste.conserta).sort((a, b) => vidaPredio(a) - vidaPredio(b))[0];
+  // o conserto parado: o prédio mais gasto abaixo de `conserta` e o armazém sem o material do próximo passo (desgasteHora)
+  if (parado && (C.mor | 0) >= 3) { const D = CIDADE.desgaste, sobe = Math.min(D.porHora, 100 - vidaPredio(parado)); for (const [k, n] of Object.entries(CIDADE.predios[parado.t]?.custo || {})) if ((C.arm?.[k] || 0) < (n * D.custo * sobe) / 100 && !fl.includes(k)) fl.push(k); }
+  if (C.sm > 0 && !fl.includes('metal')) fl.push('metal');
+  return { g, ...(fl.length ? { fl } : {}) };
+}
 // o aviso mais urgente dos conselheiros ('' = tudo em ordem): o Intendente avisa a fome, a comida ou a lenha acabando
 // (antes de CIDADE.intendente.avisoDias); o Mestre de obras (da Aldeia em diante) avisa a ruína e o prédio caindo
 export function alertaCidade(C, era) {
@@ -127,12 +187,14 @@ export function alertaCidade(C, era) {
   if (mor > 0) {
     if (C.fome > 0) return 'Intendente: o povo está com fome!';
     const comida = CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0), dias = CIDADE.intendente.avisoDias;
-    const hc = (comida / (mor * CIDADE.comida)) * 24, hl = ((C.arm.lenha || 0) / (mor * CIDADE.lenha)) * 24;
+    const hc = (comida / (mor * CIDADE.comida)) * 24, hl = ((C.arm.lenha || 0) / (mor * lenhaMorador(C))) * 24;
     if (hc < dias * 24) return `Intendente: a comida acaba em ${Math.max(1, Math.floor(hc))} h`;
     if (hl < dias * 24) return `Intendente: a lenha acaba em ${Math.max(1, Math.floor(hl))} h`;
     const fz = (C.pr || []).find((p) => p.t === 'fazenda' && p.ss && !(p.obra > 0) && !ruina(p));
     if (fz) return `Intendente: a Fazenda parou, falta semente de ${PLANTAS[cultivoDe(fz)].nome.toLowerCase()} no Baú do Clã`;
   }
+  // os soldados sem a barra de ferro do dia (CIDADE.gastos.soldado): o Capitão (o Intendente antes dele) avisa
+  if (C.sm > 0) return `${CIDADE.conselheiros[temConselheiro(era, 'capitao') ? 'capitao' : 'intendente'].nome}: os soldados estão sem barra de ferro para as armas`;
   if (temConselheiro(era, 'mestre')) {
     const ru = (C.pr || []).find(ruina); if (ru) return `Mestre de obras: ${nome(ru)} virou ruína`;
     const cai = (C.pr || []).filter((p) => !(p.obra > 0) && vidaPredio(p) < CIDADE.mestre.caindo).sort((a, b) => vidaPredio(a) - vidaPredio(b))[0];
@@ -224,7 +286,7 @@ export function empregosCidade(C, porDia = null) {
   const quer = (precisa, guardado, rende) => (rende > 0 ? Math.ceil((guardado < precisa * CIDADE.folgaDias ? precisa * 1.5 : precisa) / rende - 1e-9) : Infinity);
   const mor = C.mor | 0, comida = CIDADE.comidas.reduce((s, k) => s + (C.arm?.[k] || 0), 0);
   encher('pescador', quer(mor * CIDADE.comida, comida, porDia?.comida ?? CIDADE.trabalho));
-  encher('lenhador', quer(mor * CIDADE.lenha, C.arm?.lenha || 0, porDia?.madeira ?? CIDADE.trabalho));
+  encher('lenhador', quer(mor * lenhaMorador(C), C.arm?.lenha || 0, porDia?.madeira ?? CIDADE.trabalho));
   for (const t of C.prio || []) encher(t); // com estrela: logo depois do mínimo de comida e lenha
   encher('armazem');
   for (const t of E.ordem) encher(t);
@@ -338,7 +400,7 @@ export function casasPredios(C, Em = empregosCidade(C)) {
 // quanto a cidade C produz por hora agora (empregos, CIDADE.empregos): { comida, lenha, madeira, pedra, metal, tecido, Em }.
 // A mesma conta do passo de hora (horaCidade) e do painel (André 2026-12-19: "pedra, 50 por hora... e o consumo por hora")
 export function rendaHora(C, zona) {
-  const A = CIDADE.alegria, EM = CIDADE.empregos, mor = C.mor | 0, precisaComida = mor * CIDADE.comida, precisaLenha = mor * CIDADE.lenha;
+  const A = CIDADE.alegria, EM = CIDADE.empregos, mor = C.mor | 0, precisaComida = mor * CIDADE.comida, precisaLenha = mor * lenhaMorador(C);
   const porTrab = (r) => porTrabHora(C, zona, r);
   const Em = empregosCidade(C, { comida: porTrab('comida') * 24, madeira: porTrab('madeira') * 24 }), tem = (t) => Em.tipo[t] || 0;
   const R = { comida: tem('pescador') * porTrab('comida'), lenha: 0, madeira: 0, pedra: 0, metal: 0, tecido: tem('celeiro') * porTrab('tecido'), grao: 0, fz: [], Em };
@@ -375,7 +437,7 @@ export function horaCidade(C, era, zona) {
   if (desgasteHora(C, era)) C.pronto = 1; // o prédio ficou velho, virou ruína ou foi consertado: o desenho da base muda
   const comidaTotal = () => CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0);
   // --- trabalho (empregos, CIDADE.empregos): cada um rende no prédio dele; quem está sem vaga só cata comida e lenha
-  const precisaComida = mor * CIDADE.comida, precisaLenha = mor * CIDADE.lenha, EM = CIDADE.empregos;
+  const precisaComida = mor * CIDADE.comida, precisaLenha = mor * lenhaMorador(C), EM = CIDADE.empregos;
   const R = rendaHora(C, zona), Em = R.Em;
   const guardar = (k, v) => { if (v > 0) C.arm[k] = r2(Math.min(cap, (C.arm[k] || 0) + v)); };
   // a comida sai repartida nos tipos (variedade): vai para o tipo que tem menos
@@ -393,6 +455,10 @@ export function horaCidade(C, era, zona) {
   const comeu = falta <= 1e-6;
   const lenhaH = precisaLenha / 24, frio = (C.arm.lenha || 0) < lenhaH;
   C.arm.lenha = r2(Math.max(0, (C.arm.lenha || 0) - lenhaH));
+  // os soldados (CIDADE.gastos.soldado): as barras de ferro da hora saem do armazém (chave metal); sem elas, C.sm conta as
+  // horas e o Capitão avisa
+  { const metalH = ferroSoldados(C, era) / 24, tem = C.arm.metal || 0;
+    if (metalH > 0) { if (tem + 1e-9 < metalH) C.sm = (C.sm | 0) + 1; else delete C.sm; C.arm.metal = r2(Math.max(0, tem - metalH)); } else delete C.sm; }
   for (const k of Object.keys(C.arm)) if (!C.arm[k]) delete C.arm[k];
   // --- Satisfação (CIDADE.satisfacao; no código, C.ale): as 4 partes, depois anda até a soma
   const Sf = CIDADE.satisfacao, tipos = CIDADE.comidas.filter((k) => (C.arm[k] || 0) >= 1).length;
@@ -714,7 +780,39 @@ export const Cidade = {
       const era = eraCidade(B);
       B.cidade = lerCidade({ mor: era > 1 ? CIDADE.eras[era - 1].teto : CIDADE.inicio, arm: { ...CIDADE.comeco } });
     }
-    return B.cidade;
+    const C = B.cidade;
+    if (B.raca === 'geada') C.rc = 'geada'; else delete C.rc; // a raça (a Geada queima mais lenha, CIDADE.gastos.lenhaRaca)
+    const n = this.soldadosDaCidade?.(B); if (n != null) { if (n > 0) C.sold = n; else delete C.sold; } // dono fora do jogo: fica o último
+    return C;
+  },
+  // a cidade do clã de um corpo (jogador ou bot, a mesma regra): o jogador, a dele; o recruta de jogador, a do líder; o membro
+  // ou líder de clã bot, a do clã. null = sem clã ou sem cidade
+  cidadeDoCorpo(j) {
+    if (!j) return null;
+    if (!j.bot) return this.baseDe?.(j) || null;
+    const x = this.amigoIaDe?.(j), K = x && this.claDoRecruta?.(x); if (!K) return null; // o clã de qualquer bot (shared/cla.js), sem olhar o tipo
+    if (K.C) return this.baseDoClaNpc?.(K.C) || null;
+    const k = K.conta != null && this.chaveBase?.({ conta: K.conta }); return (k && this.basesCla?.[k]) || null;
+  },
+  // o Bônus da cidade de cada corpo (CIDADE.bonus): de minuto em minuto, igual para jogador e bot. Mudou: refaz os números
+  // (aplicarStatus soma j.cidB) e avisa o jogador
+  bonusCidadesPasso() {
+    for (const j of [...(this.jogadores?.values?.() || [])]) {
+      const B = this.cidadeDoCorpo(j), C = B?.cidade, b = C && !C.gov ? bonusCidade(C, eraCidade(B)) : [0, 0];
+      const novo = b[0] || b[1] ? b : null;
+      if (String(novo) === String(j.cidB || null)) continue;
+      if (novo) j.cidB = novo; else delete j.cidB;
+      this.aplicarStatus?.(j);
+      if (!j.bot) this.avisarProg?.(j);
+    }
+  },
+  // os soldados que a cidade sustenta (CIDADE.gastos.soldado): os recrutas do clã dono (prog.cla.m do jogador no jogo; E.m do
+  // clã bot). null = não dá para saber agora (o jogador saiu)
+  soldadosDaCidade(B) {
+    if (!B?.k) return null;
+    if (String(B.k)[0] === 'n') { const E = this.clasNpc?.[String(B.k).slice(1)]; return E ? (E.m || []).length : null; }
+    for (const j of this.jogadores?.values?.() || []) if (!j.bot && j.conta === B.dono && j.prog?.cla) return (j.prog.cla.m || []).length;
+    return null;
   },
   // o líder entrou agora? (a base do clã bot nunca dorme: o líder bot está sempre no mundo)
   donoCidadeOn(B) {
@@ -783,6 +881,7 @@ export const Cidade = {
     }
     if (this.passoCidadesNpc(agora)) salvar = true;
     if (salvar) this.salvarBases?.();
+    this.bonusCidadesPasso(); // o Bônus da cidade (ou a moral baixa) de quem é do clã de cada cidade
   },
   // o aviso novo dos conselheiros vai para o líder (se está no jogo) e para o registro do clã; o mesmo aviso não repete
   alertarCidade(B, era) {
@@ -1238,7 +1337,7 @@ export const Cidade = {
     // fazendeiros já pegaram)]: o app planta o cultivo nos canteiros e a janela das vagas mostra
     const bau = this.bauDaCidade(B), fz = [];
     for (const [i, p] of (C.pr || []).entries()) if (p.t === 'fazenda') { const k = cultivoDe(p); fz.push([i, k, p.ss ? 1 : 0, Math.floor(p.sb || 0) + (Array.isArray(bau?.itens) ? contar(bau.itens, 'semente_' + k) : 0)]); }
-    return { ...(fz.length ? { fz } : {}), ...gentePredios(C, Em), ph: producaoPredios(C, zona), ca: casasPredios(C, Em), era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: ((fim) => C.pr.map((p, i) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p)), ...(p.obra > 0 ? [faltaObra(p) ? { ...p.f } : 0, fim.get(i) || 0, p.mv ? Math.max(1, Math.ceil(CIDADE.predios[p.t].obraH * CIDADE.mover.horas)) : CIDADE.predios[p.t].obraH] : [])]))(fimObras(C)), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.pin ? { pin: C.pin.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}), pc: Object.fromEntries(CIDADE.recursos.map((r) => [r, precoCargaCidade(C, r)])), es: Object.fromEntries(CIDADE.recursos.map((r) => [r, Math.floor(estoqueCidade(C, r))])) };
+    return { ...(fz.length ? { fz } : {}), ...gentePredios(C, Em), ph: producaoPredios(C, zona), gd: gastoApp(C, eraCidade(B)), ca: casasPredios(C, Em), era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: ((fim) => C.pr.map((p, i) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p)), ...(p.obra > 0 ? [faltaObra(p) ? { ...p.f } : 0, fim.get(i) || 0, p.mv ? Math.max(1, Math.ceil(CIDADE.predios[p.t].obraH * CIDADE.mover.horas)) : CIDADE.predios[p.t].obraH] : [])]))(fimObras(C)), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.pin ? { pin: C.pin.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}), pc: Object.fromEntries(CIDADE.recursos.map((r) => [r, precoCargaCidade(C, r)])), es: Object.fromEntries(CIDADE.recursos.map((r) => [r, Math.floor(estoqueCidade(C, r))])) };
   },
   // o que o app recebe da cidade (na baseInfoDe)
   cidadeInfo(B) {
@@ -1248,10 +1347,14 @@ export const Cidade = {
       pontos: pontosEra(era) - Object.values(C.esp).reduce((s, n) => s + n, 0), zona, raio: raioCidade(B), abrigo: efeitosPredios(C).abrigo,
       pr: C.pr.map((p, i) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)), ...(faltaObra(p) ? { f: { ...p.f } } : {}), ...(CIDADE.predios[p.t]?.vagas ? { tb: Em.n[i], vg: CIDADE.predios[p.t].vagas, ab: vagasAbertas(p) } : {}) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, al: alertaCidade(C, eraCidade(B)), dica: dicaCidade(C, eraCidade(B)), cons: conselheirosCidade(eraCidade(B)), prio: C.prio || [], estrelas: CIDADE.empregos.estrelas, falta: this.faltaEraCidade(B) || '', req: this.requisitosEraCidade(B),
       // o painel da cidade (André 2026-12-18 "aparecesse o consumo de comida, a população, tudo"): quanto o povo gasta por dia e quanto cabe no armazém
-      comeDia: r2(C.mor * CIDADE.comida), lenhaDia: r2(C.mor * CIDADE.lenha), cap: Math.round(CIDADE.armazem * era * (1 + efeitosPredios(C).armazem)),
+      comeDia: r2(C.mor * CIDADE.comida), lenhaDia: r2(C.mor * lenhaMorador(C)), cap: Math.round(CIDADE.armazem * era * (1 + efeitosPredios(C).armazem)),
       // empregos (CIDADE.empregos): quantos trabalham com vaga, quantos estão sem e as vagas abertas; por prédio em pr[].tb
       emp: { com: Em.com, sem: Em.sem, trab: Em.trab, vagas: Em.vagas },
       // por hora (André 2026-12-19): o que entra e o que sai de cada recurso [entra, sai]
-      hora: ((R) => Object.fromEntries(['comida', 'lenha', 'madeira', 'pedra', 'metal', 'tecido'].map((k) => [k, [r2(R[k]), r2(k === 'comida' ? (C.mor * CIDADE.comida) / 24 : k === 'lenha' ? (C.mor * CIDADE.lenha) / 24 : 0)]])))(rendaHora(C, zona)) };
+      hora: ((R) => Object.fromEntries(['comida', 'lenha', 'madeira', 'pedra', 'metal', 'tecido'].map((k) => [k, [r2(R[k]), r2(k === 'comida' ? (C.mor * CIDADE.comida) / 24 : k === 'lenha' ? (C.mor * lenhaMorador(C)) / 24 : 0)]])))(rendaHora(C, zona)),
+      // os gastos por dia (CIDADE.gastos, André 2026-12-20): de cada recurso, quanto e com o quê (povo, cada tipo de prédio, soldados)
+      gd: gastoApp(C, era),
+      // o Bônus da cidade (CIDADE.bonus): [dano/defesa/vida, crítico] de agora e o teto da Era
+      bn: [...bonusCidade(C, era), CIDADE.bonus.teto[era] || 0, CIDADE.bonus.critico[era] || 0] };
   },
 };
