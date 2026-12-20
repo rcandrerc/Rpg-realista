@@ -449,6 +449,7 @@ export class MapaContado extends Map {
   delete(k) { this.mudou++; return super.delete(k); }
   clear() { this.mudou++; return super.clear(); }
 }
+const CEL_INIM = 24; // m: lado da célula da grade de monstros (posInimigos)
 export class Simulacao {
   constructor(mapa) {
     this.mapa = mapa;
@@ -863,8 +864,17 @@ export class Simulacao {
     if (!this._janelaInim || c.tipo !== 'jogador' || c.sp?.missao) return this.inimigosDe(c);
     const sub = this.naCaverna(c), cr = c.corrida || null, T = this.tempo, l = [];
     const Q = this.posInimigos(), L = Q.l, xz = Q.xz, pg = Q.pg, ax = A.x, az = A.z, bx = B ? B.x : NaN, bz = B ? B.z : NaN;
-    for (let i = 0, k = 0, n = L.length; i < n; i++, k += 2) {
-      const x = xz[k], z = xz[k + 1], dx = x - ax, dz = z - az, ex = x - bx, ez = z - bz; // o x e o z de cada monstro lidos da cópia (posInimigos)
+    // só os monstros das células perto de A e de B (e os com perigo), na mesma ordem da lista: com 3 grupos por campo são ~1.500
+    // monstros e quase todos longe (André 2026-12-20); raio grande demais volta ao laço inteiro
+    const ra = Math.sqrt(ra2), rb = B ? Math.sqrt(rb2) : -1, cand = [];
+    if (ra + 1 < CEL_INIM * 6 && rb < CEL_INIM * 6) {
+      const juntar = (px, pz, r) => { for (let cx = Math.floor((px - r) / CEL_INIM), fx = Math.floor((px + r) / CEL_INIM); cx <= fx; cx++) for (let cz = Math.floor((pz - r) / CEL_INIM), fz = Math.floor((pz + r) / CEL_INIM); cz <= fz; cz++) { const c = Q.cel.get(cx * 65536 + cz); if (c) for (const i of c) cand.push(i); } };
+      juntar(ax, az, ra); if (B) juntar(bx, bz, rb); for (const i of Q.pgl) cand.push(i);
+      cand.sort((p, q) => p - q);
+    } else for (let i = 0; i < L.length; i++) cand.push(i);
+    for (let m = 0, ult = -1; m < cand.length; m++) {
+      const i = cand[m]; if (i === ult) continue; ult = i;
+      const x = xz[2 * i], z = xz[2 * i + 1], dx = x - ax, dz = z - az, ex = x - bx, ez = z - bz; // o x e o z de cada monstro lidos da cópia (posInimigos)
       if (!(dx * dx + dz * dz < ra2) && !(ex * ex + ez * ez < rb2) && !pg[i]) continue; // sem B: NaN, nunca abaixo
       const o = L[i]; if (ehAlvo(this, o, true, sub, cr, T)) l.push(o);
     }
@@ -928,8 +938,12 @@ export class Simulacao {
     let Q = this._posInim; const L = this.inimigos;
     if (!Q || Q.L !== L || Q.l.length !== L.length) {
       const l = L.slice(), xz = new Float64Array(l.length * 2), pg = new Uint8Array(l.length); // pg: com área de perigo (inimigosDePerto)
-      for (let i = 0; i < l.length; i++) { const o = l[i]; xz[2 * i] = o.x; xz[2 * i + 1] = o.z; if (o.perigo) pg[i] = 1; }
-      Q = this._posInim = { L, l, xz, pg };
+      const cel = new Map(), pgl = []; // cel: grade de CEL_INIM m com os índices (em ordem) dos monstros de cada célula; pgl: os com perigo
+      for (let i = 0; i < l.length; i++) {
+        const o = l[i]; xz[2 * i] = o.x; xz[2 * i + 1] = o.z; if (o.perigo) { pg[i] = 1; pgl.push(i); }
+        const k = Math.floor(o.x / CEL_INIM) * 65536 + Math.floor(o.z / CEL_INIM), c = cel.get(k); if (c) c.push(i); else cel.set(k, [i]);
+      }
+      Q = this._posInim = { L, l, xz, pg, cel, pgl };
     }
     return Q;
   }

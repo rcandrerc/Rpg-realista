@@ -29,7 +29,7 @@ const limpar = () => { if (L.time) s.time(L.time.lider, { acao: 'expulsar', com:
   s.aliados('N1', { acao: 'aceitar', cla: 'chama' }); const K = E.car;
   ok(j.prog.repA?.tipo === 'escolta' && K && K !== K0 && K.missao === 1, `a escolta monta a caravana DA MISSÃO (antes usava a comum que estava na estrada: ${K === K0 ? 'a mesma' : 'nova'})`);
   ok(L.veiculo !== 'carrinho' && !(c.packs || []).length, 'o líder largou a caravana comum (desceu do carrinho; os packs voltaram ao baú)');
-  seguir(j);
+  seguir(j, () => { if (L.vida < L.vidaMax) L.vida = L.vidaMax; const c = L.prog.carrinho; if (c && !c.quebrado) c.vida = c.vm; }); // este item é da caravana, não da luta: com 3 grupos por campo (20/12) a estrada sorteada passa por mais bicho
   ok(j.prog.repM?.f?.chama === 'ok', `escolta cumprida (${j.prog.repM?.f?.chama} ${j.prog.repM?.m?.chama || ''})`);
   s.jogadores.delete('N1');
 }
@@ -45,6 +45,7 @@ for (const conserta of [false, true]) {
     // líder compra e a estrada sorteada passou por um bicho que o derrubava aos 170 s; com taxa ele nem lutava)
     if (L.vida < L.vidaMax) L.vida = L.vidaMax;
     const c = L.prog.carrinho;
+    if (c && !c.quebrado && (!quebrou || (conserta && quebrou === 2))) c.vida = c.vm; // o carrinho só quebra quando o teste quebra (3 grupos por campo, 20/12)
     if (!quebrou && K.fase === 'ir' && c && !c.quebrado) { quebrou = 1; t0 = s.tempo; s.danoVeiculo(L, 'carrinho', 1e9, null); }
     if (quebrou === 1 && s.tempo - t0 > 5) { quebrou = 2; card = s.missaoInfoRep(j, 'chama')?.txt || ''; if (conserta) { Object.assign(j, { x: c.chao.x + 2, z: c.chao.z, y: s.terreno.altura(c.chao.x + 2, c.chao.z) }); const r = s.aliados(id, { acao: 'consertar' }); if (r) console.log('conserto:', r); } }
     tFim = s.tempo;
