@@ -6113,5 +6113,15 @@
 "Satisfação %d%%": "Satisfaction %d%%",
 "sem emprego": "unemployed",
 "em casa": "at home",
-"Onde trabalham": "Where they work"
+"Onde trabalham": "Where they work",
+"Vagas de emprego": "Jobs",
+"vagas abertas": "open jobs",
+"ocupadas": "filled",
+"livres": "free",
+"Onde tem vaga livre (toque para ir até lá)": "Where there are free jobs (tap to go there)",
+"Nenhuma vaga livre: construa mais prédios de trabalho ou abra vagas fechadas": "No free jobs: build more workplaces or open closed jobs",
+"Vagas fechadas por você ({1})": "Jobs you closed ({1})",
+"{1} fechadas": "{1} closed",
+"Indo para %s": "Going to %s",
+"Nenhum prédio com vaga ainda. Construa lenhador, pedreira ou pescador.": "No workplaces yet. Build a woodcutter, quarry or fisher."
 }
