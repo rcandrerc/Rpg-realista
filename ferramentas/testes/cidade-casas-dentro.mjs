@@ -11,7 +11,7 @@ const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 
 const s = new Simulacao(MAPA_CLAREIRA);
 s.carregarClasNpc(null); s.passoBasesNpc();
 const C = CLAS_NPC.find((c) => c.id === 'chama'), B = s.baseDoClaNpc(C);
-const Cd = s.cidadeDe(B); delete Cd.gov; Cd.pr = []; Cd.arm.madeira = 5000; Cd.arm.pedra = 5000; B.nv = 5;
+const Cd = s.cidadeDe(B); delete Cd.gov; Cd.pr = []; B.nv = 5;
 const tipos = Object.entries(CIDADE.predios).filter(([, T]) => CIDADE.dentro[T.m]).map(([t]) => t);
 ok(['lenhador', 'pedreira', 'pescador', 'celeiro'].every((t) => tipos.includes(t)) && tipos.length >= 8, `tipos de casa de entrar: ${tipos.join(', ')}`);
 // uma de cada tipo, cada uma num giro diferente, longe umas das outras

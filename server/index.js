@@ -61,7 +61,7 @@ const LEVE_EVENTOS = new Set(['aviso', 'aliados', 'leilao', 'bau', 'compra', 'le
 // '__proto__', 'constructor' e 'prototype' como texto ou chave numa mensagem do cliente: nunca é dado de jogo e serve para
 // mexer no Object.prototype (auditoria 2026-11-13). A mensagem inteira é descartada.
 const PROIBIDO = new Set(['__proto__', 'constructor', 'prototype']);
-// os campos das ações da cidade (cidadePor, cidadeTirar, cidadeChao, cidadeConsertar, cidadeEntregar, cidadeEsp): sem
+// os campos das ações da cidade (cidadePor, cidadeTirar, cidadeChao, cidadeEntregar, cidadeFarm): sem
 // isto o servidor recebia só a ação e o prédio nunca ia para o chão (André 2026-12-18, app 5195)
 function campoCidade(m) {
   const o = {};
@@ -69,7 +69,7 @@ function campoCidade(m) {
   if (typeof m.r === 'string') o.r = m.r.slice(0, 12); else if (Number.isFinite(+m.r)) o.r = +m.r | 0;
   if (Number.isInteger(+m.i) && +m.i >= 0) o.i = +m.i;
   if (Array.isArray(m.c)) o.c = m.c.slice(0, 400).map((q) => (Array.isArray(q) ? [Number(q[0]) || 0, Number(q[1]) || 0] : null)).filter(Boolean);
-  if (m.zerar === true) o.zerar = true;
+  if (typeof m.k === 'string') o.k = m.k.slice(0, 24); // cidadeFarm: o item escolhido
   return o;
 }
 // a planta da cidade (botão Salvar, acao cidadeLote): cada item passa pelo mesmo filtro de uma ação solta
@@ -413,7 +413,7 @@ class SalaClareira extends Room {
     // pescaria (igual ao Quimera, André 2026-11-08): lançar (onde a boia cai), puxar (o "!" e a briga) e recolher
     this.ouvir('pescar', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 8) this.sim.pescar(c.sessionId, { acao: m.acao, x: Number(m.x), z: Number(m.z) }); });
     // FASE 1 (André 2026-11-09): packs e transportes do Quimera (shared/transporte.js decide tudo)
-    this.ouvir('pack', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 16) this.sim.pack(c.sessionId, { acao: m.acao, r: String(m.r || '').slice(0, 12) /* cidadeCarga: o recurso da carga */, npc: String(m.npc || '').slice(0, 24), de: String(m.de || '').slice(0, 10), i: Number.isInteger(m.i) ? m.i : 0, g: String(m.g || '').slice(0, 12) }); });
+    this.ouvir('pack', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 16) this.sim.pack(c.sessionId, { acao: m.acao, r: String(m.r || '').slice(0, 12) /* cidadeSentar: 'sai' levanta */, npc: String(m.npc || '').slice(0, 24), de: String(m.de || '').slice(0, 10), i: Number.isInteger(m.i) ? m.i : 0, g: String(m.g || '').slice(0, 12) }); });
     this.ouvir('veiculo', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 12) this.sim.veiculo(c.sessionId, { acao: m.acao, k: String(m.k || '').slice(0, 12), x: Number(m.x), z: Number(m.z), ry: Number(m.ry) }); });
     this.ouvir('dormir', (c) => this.sim.dormir(c.sessionId)); // dormir na cama do meu terreno (dia e noite do Quimera)
     this.ouvir('bau', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 10) this.sim.bau(c.sessionId, { acao: m.acao, i: Number.isInteger(m.i) ? m.i : -1, p: typeof m.p === 'string' && m.p.length < 24 ? m.p : undefined, nome: typeof m.nome === 'string' ? m.nome.slice(0, 40) : undefined, lista: Array.isArray(m.lista) ? m.lista : undefined, n: Number.isInteger(m.n) && m.n > 0 ? Math.min(m.n, 9999) : undefined, cla: m.cla === true || m.cla === 1, ouro: Number.isFinite(+m.ouro) ? Math.min(Math.floor(+m.ouro), 1e9) : undefined }); });

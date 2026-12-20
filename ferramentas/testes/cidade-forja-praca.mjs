@@ -69,7 +69,7 @@ ok(antes('lenha') > lenha0, 'a lenha voltou');
 ok(s.pecasVelhasCidade(a) === 0, 'na próxima entrada não acha mais nada');
 
 // 4) a praça: lampiões em volta e chão de pedrinha
-const C = s.cidadeDe(B); C.arm.pedra = 200; C.arm.madeira = 200;
+const C = s.cidadeDe(B);
 let lp = null;
 for (let d = 15; d <= raio - 6 && !lp; d++) for (let k = 0; k < 32 && !lp; k++) { const lx = Math.round(Math.cos(k / 32 * 6.283) * d), lz = Math.round(Math.sin(k / 32 * 6.283) * d); if (!motivoPredio(B, 'praca', lx, lz) && !s.predioNasPecas(B, { x0: B.x + lx - 5, z0: B.z + lz - 5, x1: B.x + lx + 5, z1: B.z + lz + 5 })) lp = [lx, lz]; }
 ok(lp, `lugar para a praça (${lp})`);
@@ -84,7 +84,7 @@ ok(s.basesDesenho[B.k].pecas.filter((o) => o.m === 'banco' && Math.hypot(o.x - B
 // 5) construção na hora só para a conta de teste do André (CONTA_TESTE.cidadeJa): obra com material pronta na hora
 {
   const { CONTA_TESTE } = await import('../../shared/index.js');
-  const C5 = s.cidadeDe(B); C5.arm.madeira = 200; C5.arm.pedra = 200;
+  const C5 = s.cidadeDe(B); a.prog.mochila[a.prog.mochila.indexOf(null)] = { k: "lenha", n: 50 }; // a casa leva a lenha da mochila
   let lc = null;
   for (let d = 15; d <= raio - 4 && !lc; d++) for (let k = 0; k < 32 && !lc; k++) { const lx = Math.round(Math.cos(k / 32 * 6.283) * d), lz = Math.round(Math.sin(k / 32 * 6.283) * d); if (!motivoPredio(B, 'casa', lx, lz) && !s.predioNasPecas(B, { x0: B.x + lx - 4, z0: B.z + lz - 4, x1: B.x + lx + 4, z1: B.z + lz + 4 })) lc = [lx, lz]; }
   a.x = B.x; a.z = B.z; a.testador = false;

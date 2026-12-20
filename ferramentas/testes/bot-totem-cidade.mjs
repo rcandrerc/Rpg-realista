@@ -26,7 +26,7 @@ const montar = (racaCidade) => {
   a.x = pc.x; a.z = pc.z;
   s.cla('A', { acao: 'base' });
   const B = s.baseDe(a), C = B.cidade;
-  delete C.gov; C.mor = 10; C.pr = []; B.nv = 5; B.raca = a.prog.raca;
+  delete C.gov; C.pr = []; B.nv = 5; B.raca = a.prog.raca;
   let L = null;
   for (let d = 14; d <= 40 && !L; d += 2) for (let k = 0; k < 24 && !L; k++) { const lx = Math.round(Math.cos(k / 24 * 6.283) * d), lz = Math.round(Math.sin(k / 24 * 6.283) * d); if (!motivoPredio(B, 'totem', lx, lz, 0)) L = [lx, lz]; }
   s.porPredio(B, { t: 'totem', x: B.x + L[0], z: B.z + L[1], r: 0 });

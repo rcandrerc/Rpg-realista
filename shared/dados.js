@@ -2616,13 +2616,6 @@ export const PACKS = {
   // vigor como a lenha do Joca, sem o cristal que só sai no PvP. Remoção aprovada: o Abel deixa de fazer o Doce de Abóbora
   // e o Pedrão a Pedra Lapidada; as duas receitas ficam aqui para os packs que já existem continuarem valendo na entrega.
   carne: { nome: 'Pack de Carne Defumada', custo: { carne: 6, couro: 3 }, base: 130, cor: '#9a3a2a' },
-  // Carga da cidade (André 2026-12-17, comércio entre cidades): feita na Casa do Governador com CIDADE.comercio.carga do
-  // armazém (sem custo na mochila); só vende na Casa do Governador de outra cidade (shared/cidade.js), nunca em mercador
-  cid_comida: { nome: 'Carga de Comida', custo: {}, base: 0, cor: '#d9a441', cidade: 'comida' },
-  cid_madeira: { nome: 'Carga de Madeira', custo: {}, base: 0, cor: '#8a5a2b', cidade: 'madeira' },
-  cid_pedra: { nome: 'Carga de Pedra', custo: {}, base: 0, cor: '#9c968c', cidade: 'pedra' },
-  cid_metal: { nome: 'Carga de Metal', custo: {}, base: 0, cor: '#7d8790', cidade: 'metal' },
-  cid_tecido: { nome: 'Carga de Tecido', custo: {}, base: 0, cor: '#8b5fb8', cidade: 'tecido' },
   cobre: { nome: 'Pack de Cobre Bruto', custo: { minerio_cobre: 12 }, base: 60, cor: '#b87333' },
 };
 // Conta do preço (Quimera UK/VK): preco = base x dist x 1,4 x Mercador x área x 1,2 x mercado cheio.
@@ -4873,175 +4866,100 @@ export const AMIGOS_VIRTUAIS = [AMIGA, DARIO, ...AVENTUREIROS];
 // Depois (partes seguintes): construção livre, durabilidade, conselheiros, prédios públicos (ferreiro, loja, mercado que
 // qualquer um usa, até o inimigo, com lucro para o dono), trocas entre cidades.
 export const CIDADE = {
+  // a cidade do clã sem simulação (André 2026-12-20: "acabar com tudo que é de simulação da cidade... não quero mais habitante...
+  // administração, satisfação de população, salário, empregados, tudo isso acabou"): sem moradores, comida, lenha, empregos,
+  // desgaste, pedidos e comércio. A Era sobe com prédios PRONTOS (subir: casas = qualquer casa, grandes = casas grandes,
+  // predios = um de cada tipo), além do que o clã paga para subir de nível (CLA.niveis). Alguns prédios dão um farm AFK
+  // pequeno por hora direto no Baú do Clã (predios[].farm, CIDADE.farm)
   eras: [
     null,
-    // subir: o botão Evoluir acende quando a população chega no teto da Era (André 2026-12-19: "chegou na população do
-    // próximo nível, aí a gente pode apertar o botão upgrade"; sem dias seguidos nem alegria mínima: a população só sobe
-    // com a Satisfação alta, CIDADE.satisfacao). A cidade nunca volta de Era
-    { nome: 'Acampamento', teto: 20, subir: { moradores: 20 } },
-    // predios (André 2026-12-19: "um ferreiro e um vendedor de sementes... pré-requisitos para evoluir", porque as cidades
-    // NPC vão sumir): a Ferraria e a Vendinha prontas e com gente, da Aldeia para a Vila em diante
-    { nome: 'Aldeia', teto: 40, subir: { moradores: 40, comidas: 3, predios: ['ferraria', 'venda'] } },
-    { nome: 'Vila', teto: 70, subir: { moradores: 70, comidas: 3, predios: ['ferraria', 'venda'] } },
-    { nome: 'Cidade', teto: 110, subir: { moradores: 110, comidas: 3, predios: ['ferraria', 'venda'] } },
-    { nome: 'Capital', teto: 160 },
+    { nome: 'Acampamento', subir: { casas: 2, predios: ['lenhador', 'pedreira'] } },
+    { nome: 'Aldeia', subir: { casas: 4, predios: ['pescador', 'poco', 'ferraria', 'venda'] } },
+    { nome: 'Vila', subir: { casas: 6, predios: ['celeiro', 'taverna', 'fazenda'] } }, // André 2026-12-20: "do nível 3 para o 4 tem que ter um celeiro"
+    { nome: 'Cidade', subir: { casas: 8, grandes: 2, predios: ['capela', 'estabulo', 'praca'] } },
+    { nome: 'Capital' },
   ],
-  inicio: 5, // moradores de uma cidade nova (a migrada começa com o teto da Era anterior: ninguém perde o nível)
   seguraAteEra: 2, // na zona segura do começo a cidade só chega até a Aldeia (André 2026-12-17 19:49)
-  comida: 0.5, // ração por morador por dia
-  lenha: 0.05, // lenha por morador por dia (0,2 por casa de 4)
-  // os GASTOS da cidade (André 2026-12-20: "cada gasto precisa vir de algo concreto que dá para medir no jogo"): todo gasto
-  // sai da quantidade de moradores, prédios e soldados, nunca do nível. Povo: comida (CIDADE.comida) e lenha (CIDADE.lenha)
-  // por morador por dia; a Geada mora no frio e queima lenhaRaca x a lenha (o aquecimento). Prédios: o desgaste e o conserto
-  // que já existem (CIDADE.desgaste: dura `dias`, os moradores consertam abaixo de `conserta` %, consertar 100% custa
-  // `custo` x a obra), ou seja, custo x obra / dias por dia de cada prédio pronto. Exército: cada soldado (recruta do clã
-  // dono) gasta soldado.ferro barras de ferro por dia (armas e armaduras gastas no treino e na patrulha) da Era soldado.era
-  // (Capital) em diante; a barra de ferro é o que o armazém da cidade guarda na chave `metal` (CIDADE.itemDe.metal, a
-  // pedreira), a barra de aço não entra no armazém. Faltou: fome (comida), frio (lenha), prédio velho/ruína (material do
-  // conserto), o Capitão avisa (barra de ferro)
-  gastos: { lenhaRaca: { geada: 2 }, soldado: { ferro: 2, era: 5 } },
   // o Bônus da cidade (André 2026-12-20: "se você largar a cidade, praticamente ficasse sofrido jogar... tipo 10 a 15% positivo
   // e moral baixa, 10 a 15% negativo"; "vale para todos, o líder bot é um jogador normal"; "bônus em crítico faria bem"): o
   // líder e os recrutas do clã dono da cidade, de jogador ou de bot, ganham ou perdem teto[era] de dano, defesa e vida e
-  // critico[era] de chance de crítico, vezes a faixa da Satisfação (C.ale): [a partir de, vezes]; abaixo da última, baixa
-  // (moral baixa). Fome trava a Satisfação em 30 e frio em 40 (satisfacao.fomeMax/frioMax): cidade largada cai na moral baixa.
-  // Acampamento 0 (o clã acabou de nascer). Quem não tem cidade fica em 0
-  bonus: { teto: [0, 0, 0.1, 0.1, 0.12, 0.15], critico: [0, 0, 0.02, 0.02, 0.02, 0.03], faixas: [[80, 1], [60, 0.5], [40, 0]], baixa: -1 },
-  // Satisfação (André 2026-12-19: "nível de satisfação do governo com alimentação, diversão, emprego... tudo em ordem, a
-  // satisfação aumenta e a população aumenta"; números aprovados "perfeito, bora deixar assim"). Soma de 4 partes
-  // (máx. 100): comida (comeu hoje, guardadaDias guardados, os 3 tipos), moradia (todos com casa, lenha), emprego (parte
-  // sem vaga até d: pontos) e diversão (prédios de alegria + pedido do povo atendido, até diversaoMax). Com fome não passa
-  // de fomeMax, sem lenha de frioMax. Ela anda passoH pontos por hora ("a satisfação pode mudar mais rápido... o que
-  // deveria demorar é a população"). População por hora: cresce [mínimo, moradores/h] (100%: 1 a cada 30 min), perde
-  // [abaixo de, moradores/h]; entre 50 e 69 fica parada; nunca abaixo de minimo
-  satisfacao: { comida: { comeu: 10, guardada: 10, variedade: 10 }, guardadaDias: 2, moradia: { casa: 15, lenha: 5 },
-    emprego: [[0.1, 20], [0.25, 15], [0.5, 5]], diversaoMax: 30, fomeMax: 30, frioMax: 40, passoH: 15,
-    cresce: [[100, 2], [80, 1], [70, 0.5]], perde: [[40, 1], [50, 1 / 3]], minimo: 5 },
-  trabalho: 3, // unidades por trabalhador por dia (antes dos bônus)
-  comeco: { peixe: 10, grao: 10, carne: 10, lenha: 10, madeira: 60, pedra: 25 }, // o armazém de uma cidade nova (as primeiras casas)
-  trabalha: 0.8, // parte dos moradores que trabalha (o resto: crianças e velhos)
-  // empregos (André 2026-12-19, "pode fazer igualzinho como você sugeriu"): cada prédio tem vagas (predios[].vagas) e só
-  // quem tem vaga rende o trabalho cheio, no recurso do prédio (prod): pescador comida, lenhador lenha e madeira, pedreira
-  // pedra e metal (pesos pedra/metal + 2 por ponto de especialização), celeiro tecido. Armazém sem gente = obras na
-  // metade; taverna sem gente não serve; capela sem gente não dá alegria; Totem sem gente fechado. O Intendente põe
-  // gente primeiro na comida e na lenha (só o que precisa), depois no Armazém e no resto em `ordem`. Sem vaga, o morador
-  // cata comida e lenha a `cata` por dia. O desemprego pesa na Satisfação (satisfacao.emprego); acima de muito[0] o líder
-  // bot procura uma oficina com vaga
-  empregos: { cata: 1, estrelas: 3, obraSem: 0.5, obraCheio: 2, obraMais: 0.25, pedra: 2, metal: 1, muito: [0.25],
-    ordem: ['ferraria', 'venda', 'estabulo', 'lenhador', 'pedreira', 'taverna', 'capela', 'totem', 'celeiro', 'fazenda', 'pescador'] },
-  folgaDias: 3, // o Intendente põe gente na comida e na lenha até ter esses dias guardados
-  offlineH: 48, // sem o líder entrar, a cidade roda 48 h e depois "dorme"
-  armazem: 150, // lugar no armazém por recurso, vezes a Era
-  // tipos de comida no celeiro (variedade); o Intendente reparte a comida entre eles
-  comidas: ['peixe', 'grao', 'carne'],
-  recursos: ['comida', 'madeira', 'pedra', 'metal', 'tecido'],
-  // alegria = a Satisfação (o nome ficou no código): começa em base; abaixo de ruim o trabalho rende prodRuim, acima de boa
-  // rende prodBoa a mais
-  alegria: { base: 50, ruim: 40, boa: 70, prodRuim: -0.25, prodBoa: 0.1 },
-  // especialização (André 2026-12-17 19:55): pontos por Era (1/1/2/2/2 = 8), +15% por ponto, máximo 5 num recurso
-  // ("Mestre"); trocar tudo custa ouro do cofre e só a cada 7 dias
-  especializacao: { pontos: [0, 1, 1, 2, 2, 2], porPonto: 0.15, max: 5, trocaOuro: 5000, trocaDias: 7 },
-  // comércio entre cidades (parte 9, plano 17/12 seção 8): cada cidade tem preço próprio por recurso, caro quando falta
-  // (caro x) e barato quando sobra (barato x); cheio = o estoque (dias de comida para a comida, unidades para o resto) a
-  // partir do qual o preço é o mais baixo. A Carga da cidade (um pack: costas, carrinho, navio; cai se morrer) leva
-  // carga unidades do armazém; entregue na Casa do Governador de OUTRA cidade (até perto m), o cofre dela paga o preço
-  // dela ao cofre da cidade de origem e o recurso entra no armazém dela. Geada e Chama não comerciam.
-  comercio: { carga: 40, preco: { comida: 3, madeira: 2, pedra: 3, metal: 12, tecido: 6 }, caro: 2, barato: 0.5, cheio: { comida: 10, outros: 200 }, perto: 10,
-    // a caravana do líder leva a Carga (André 2026-12-19): porta = m da frente da Casa do Governador onde ele faz e entrega;
-    // guarda no armazém comidaDias de comida do povo e outros de cada recurso; só vende para quem paga fator x o preço normal ou
-    // mais (está precisando); fazerS = s para fazer cada Carga
-    caravana: { porta: 7.5, comidaDias: 3, outros: 60, fator: 1, fazerS: 6 } },
-  zonas: { segura: 0, pvp: 0.25, ilha: 0.4 }, // bônus de produção pela zona (Vael fora da zona segura / Ilha e Aurora)
-  // construção livre (parte 2): a terra da cidade cresce com a Era (raio em m do centro); prédio pronto, posto onde o líder
-  // quiser (grade de 1 m, girando de 90 em 90 graus), pago do armazém; os moradores constroem (obraH horas, uma obra por vez)
+  // critico[era] de chance de crítico. Sem a Satisfação (a simulação saiu em 2026-12-20; André: "o buff... deixa como tá,
+  // depois a gente vê") vale sempre cheio pela Era. Acampamento 0 (o clã acabou de nascer). Quem não tem cidade fica em 0
+  bonus: { teto: [0, 0, 0.1, 0.1, 0.12, 0.15], critico: [0, 0, 0.02, 0.02, 0.02, 0.03] },
+  // o farm AFK dos prédios (André 2026-12-20: "dá um bônus de algum material por hora, bem pequeno... como se fosse um farm
+  // AFK"): de hora em hora cada TIPO de prédio pronto com farm põe o item no Baú do Clã do dono (só o primeiro de cada tipo
+  // produz), 24 h por dia, com o dono no jogo ou não (André 2026-12-20: "a única limitação é o baú encheu"); o que não cabe
+  // no Baú se perde. Pedreira e Fazenda: o dono escolhe o item (p.mat); sem escolha, o primeiro do farm. maxH: um save muito
+  // velho (servidor parado) recebe no máximo isso de horas de uma vez (30 dias)
+  farm: { maxH: 720 },
   raio: [0, 30, 38, 46, 53, 60], // terra da cidade por Era (André 2026-12-18: a Capital com 60 m, o tamanho de Aurora)
   // m: o modelo (André 2026-12-18: os prédios do fontes, cidade_cla/predios_cidade.glb; em obra = m + '_obra')
   predios: {
-    casa: { nome: 'Casa de madeira', m: 'cid_casa_madeira', abriga: 4, custo: { madeira: 20 }, obraH: 2, dias: 60 },
-    casa_grande: { nome: 'Casa grande de madeira', m: 'cid_casa_grande_madeira', abriga: 8, custo: { madeira: 30, pedra: 15 }, obraH: 4, era: 2, dias: 75 },
+    casa: { nome: 'Casa de madeira', m: 'cid_casa_madeira', custo: { madeira: 20 }, obraH: 2 },
+    casa_grande: { nome: 'Casa grande de madeira', m: 'cid_casa_grande_madeira', custo: { madeira: 30, pedra: 15 }, obraH: 4, era: 2 },
     // casas de pedra (André 2026-12-18: "só quero poder escolher casas de pedra"): o mesmo abrigo, mais pedra e menos madeira
-    casa_pedra: { nome: 'Casa de pedra', m: 'cid_casa_pedra', abriga: 4, custo: { madeira: 5, pedra: 20 }, obraH: 3, dias: 120 },
-    casa_grande_pedra: { nome: 'Casa grande de pedra', m: 'cid_casa_grande_pedra', abriga: 8, custo: { madeira: 10, pedra: 40 }, obraH: 5, era: 2, dias: 150 },
-    lenhador: { nome: 'Lenhador', m: 'cid_lenhador', prod: { madeira: 1 }, vagas: 8, custo: { madeira: 20, pedra: 10 }, obraH: 3, dias: 60, dentro: { moveis: [['barril', 0.45, -1.9, 0], ['barril', 0.45, -1.15, 0]] } },
-    pedreira: { nome: 'Pedreira', m: 'cid_pedreira', prod: { pedra: 1 }, vagas: 8, custo: { madeira: 20, pedra: 10 }, obraH: 3, dias: 90, dentro: { moveis: [['caixotes', -0.2, -1.7, 0]] } },
-    pescador: { nome: 'Pescador', m: 'cid_pescador', prod: { comida: 1 }, vagas: 8, custo: { madeira: 15 }, obraH: 2, dias: 45, dentro: { moveis: [['mesa', -1.4, -1.0, 0], ['barris', -2.6, 0.5, 0]] } },
-    celeiro: { nome: 'Celeiro', m: 'cid_celeiro', armazem: 1, prod: { tecido: 1 }, vagas: 6, custo: { madeira: 30, pedra: 30 }, obraH: 6, dias: 90, dentro: { moveis: [['caixotes', -2.3, -3.8, 0], ['caixotes', 2.3, -3.8, 0], ['barris', -2.5, 0.5, 0], ['barris', 2.5, 1.5, 0]] } },
-    poco: { nome: 'Poço', m: 'cid_poco', alegria: 5, custo: { pedra: 20 }, obraH: 2, dias: 150 },
-    // alegria (parte 5, proposta aprovada 17/12: "poço, praça, taverna, capela"); cada tipo conta uma vez só. Modelos de
-    // Aurora por enquanto (o irmão do André faz os da cidade em cidade_cla; trocar o m quando chegarem)
+    casa_pedra: { nome: 'Casa de pedra', m: 'cid_casa_pedra', custo: { madeira: 5, pedra: 20 }, obraH: 3 },
+    casa_grande_pedra: { nome: 'Casa grande de pedra', m: 'cid_casa_grande_pedra', custo: { madeira: 10, pedra: 40 }, obraH: 5, era: 2 },
+    // farm (CIDADE.farm, André 2026-12-20): o item por hora; escolhe = o dono escolhe um dos itens (a pedreira: "eu escolho
+    // qual material lá se eu quero ferro ou pedra ou bronze"; a fazenda: o cultivo)
+    lenhador: { nome: 'Lenhador', m: 'cid_lenhador', farm: { lenha: 5 }, custo: { madeira: 20, pedra: 10 }, obraH: 3, dentro: { moveis: [['barril', 0.45, -1.9, 0], ['barril', 0.45, -1.15, 0]] } },
+    pedreira: { nome: 'Pedreira', m: 'cid_pedreira', farm: { pedra: 5, minerio_ferro: 2, minerio_cobre: 2 }, escolhe: 1, custo: { madeira: 20, pedra: 10 }, obraH: 3, dentro: { moveis: [['caixotes', -0.2, -1.7, 0]] } },
+    pescador: { nome: 'Pescador', m: 'cid_pescador', farm: { lambari: 3 }, custo: { madeira: 15 }, obraH: 2, dentro: { moveis: [['mesa', -1.4, -1.0, 0], ['barris', -2.6, 0.5, 0]] } },
+    celeiro: { nome: 'Celeiro', m: 'cid_celeiro', farm: { tecido: 1 }, custo: { madeira: 30, pedra: 30 }, obraH: 6, dentro: { moveis: [['caixotes', -2.3, -3.8, 0], ['caixotes', 2.3, -3.8, 0], ['barris', -2.5, 0.5, 0], ['barris', 2.5, 1.5, 0]] } },
+    poco: { nome: 'Poço', m: 'cid_poco', custo: { pedra: 20 }, obraH: 2 },
+    // poço, praça, taverna e capela: sem função, pedidos para subir de Era. Modelos de Aurora por enquanto (o irmão do André faz os da cidade em cidade_cla; trocar o m quando chegarem)
     // bancos (cidade viva parte 4, André 2026-12-18 "na praça um brinquedo pra sentar"): [modelo, x, z, ry] no espaço da praça;
     // quem senta olha para ry (de frente para a fonte)
-    praca: { nome: 'Praça', m: 'aurora_fonte', alegria: 5, custo: { pedra: 30 }, obraH: 4, dias: 150,
+    praca: { nome: 'Praça', m: 'aurora_fonte', custo: { pedra: 30 }, obraH: 4,
       bancos: [['banco', 0, 3.9, Math.PI], ['banco', 0, -3.9, 0], ['banco', 3.9, 0, -Math.PI / 2], ['banco', -3.9, 0, Math.PI / 2]],
       // cara de praça (André 2026-12-19: "pensei que ia ter uma praça meio que pré-pronta", via só a fonte): lampiões nos quatro
       // cantos e chão de pedrinha em volta (raio chao m, pintado no CIDADE.chao quando a praça vai para o chão)
       enfeites: [['lampiao', 3.4, 3.4, 0], ['lampiao', -3.4, 3.4, 0], ['lampiao', 3.4, -3.4, 0], ['lampiao', -3.4, -3.4, 0]], chao: 5.5 },
-    // de entrar (cidade viva parte 4, André 2026-12-18 "a taverna com um NPC que a cidade abastece"): as mesas, o balcão e o
-    // taverneiro lá dentro (dentro.moveis/taverneiro no espaço da casa, frente +z). O prédio era a casa grande de pedra; André
+    // de entrar (cidade viva parte 4, André 2026-12-18): as mesas, o balcão e o taverneiro (enfeite) lá dentro (dentro.moveis/taverneiro no espaço da casa, frente +z). O prédio era a casa grande de pedra; André
     // 2026-12-19 ("o prédio da taverna é igual a uma casa grande, tinha que ser diferente"): o sobrado da taverna, cid_taverna
     // (ferramentas/vilas/pecas.mjs: térreo de pedra, andar de enxaimel com sacada, chaminé, tabuleta com a caneca)
-    taverna: { nome: 'Taverna', m: 'cid_taverna', alegria: 8, alegriaMais: 3, vagas: 3, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90,
+    taverna: { nome: 'Taverna', m: 'cid_taverna', custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2,
       // (André 2026-12-19: o balcão com as bebidas e o taverneiro atrás dele: o resto vem de INTERIORES.dentro_taverna, abaixo)
       // a Mesa do Clã mora aqui (André 2026-12-19: "tirar a mesa de jantar do clã... as reuniões do clã vão ser na taverna"):
       // a mesa de 8 lugares no lugar das duas mesinhas; quem é de fora também senta nela (shared/cidade.js bancosCidade)
       dentro: { moveis: [['mesa_cla', 0, 0.9, 0]], taverneiro: [0, -3.05], fora: [['lampiao', 1.9, 4.7, 0], ['barril', -2.5, 4.5, 0], ['barril', -2.0, 4.8, 0.7]] } },
     // a Ferraria e a Vendinha (André 2026-12-19: "um ferreiro e um vendedor de sementes... uma vendinha para eu colocar na
-    // cidade... com um NPC do lado e a bigorna", porque as cidades NPC vão sumir): com gente, o NPC (npc [x, z] no espaço
+    // cidade... com um NPC do lado e a bigorna", porque as cidades NPC vão sumir): pronto, o NPC (npc [x, z] no espaço
     // do prédio, frente +z) faz o que o Tomás e a Rosa fazem, para qualquer um: funcao 'ferreiro' compra itens e conserta,
     // 'loja' vende a LOJA (poções, sementes, equipamento Comum) e compra. Exigidas para a Vila (eras[].subir.predios)
-    ferraria: { nome: 'Ferraria', m: 'cid_ferraria', vagas: 1, funcao: 'ferreiro', npc: [1.2, 0.2], custo: { madeira: 30, pedra: 40, metal: 5 }, obraH: 6, era: 2, dias: 120 },
-    venda: { nome: 'Vendinha', m: 'cid_venda', vagas: 1, funcao: 'loja', npc: [0, 0.15], custo: { madeira: 35, pedra: 15 }, obraH: 4, era: 2, dias: 90 },
-    // a Fazenda e o Estábulo (André 2026-12-19, plano aprovado: "a lógica tá perfeita... pode mandar brasa"). Fazenda: 6 canteiros
-    // prontos (CIDADE.fazenda), o cultivo escolhido na janela das vagas, a semente vem do Baú do Clã (no Armazém) e a colheita vira
-    // grão no armazém da cidade. Estábulo: o tratador vende o cavalo (CIDADE.estabulo) a quem é da raça da cidade
-    fazenda: { nome: 'Fazenda', m: 'cid_fazenda', prod: { comida: 1 }, cultivo: 1, vagas: 6, custo: { madeira: 30, pedra: 5 }, obraH: 3, dias: 90 },
-    estabulo: { nome: 'Estábulo', m: 'cid_estabulo', vagas: 1, funcao: 'cavalo', npc: [0, 3.4], custo: { madeira: 50, pedra: 20 }, obraH: 5, dias: 120 },
-    capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, vagas: 1, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
+    ferraria: { nome: 'Ferraria', m: 'cid_ferraria', funcao: 'ferreiro', npc: [1.2, 0.2], custo: { madeira: 30, pedra: 40, metal: 5 }, obraH: 6, era: 2 },
+    venda: { nome: 'Vendinha', m: 'cid_venda', funcao: 'loja', npc: [0, 0.15], custo: { madeira: 35, pedra: 15 }, obraH: 4, era: 2 },
+    // a Fazenda e o Estábulo (André 2026-12-19). Fazenda: 6 canteiros (CIDADE.fazenda), o cultivo escolhido na janelinha vira o
+    // farm da hora. Estábulo: o tratador vende o cavalo (CIDADE.estabulo) a quem é da raça da cidade
+    fazenda: { nome: 'Fazenda', m: 'cid_fazenda', farm: { milho: 3, abobora: 3, batata: 3, tomate: 3, cenoura: 3, rabanete: 3 }, escolhe: 1, custo: { madeira: 30, pedra: 5 }, obraH: 3 },
+    estabulo: { nome: 'Estábulo', m: 'cid_estabulo', funcao: 'cavalo', npc: [0, 3.4], custo: { madeira: 50, pedra: 20 }, obraH: 5 },
+    capela: { nome: 'Capela', m: 'aurora_templo', custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3 },
     // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
     // destino de teleporte para toda a raça (Simulacao.irTotem: o preço dos totens pela distância, para o cofre do dono); o app desenha a pedra com o obelisco (totem.gd), o servidor só o sólido
-    totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, vagas: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5, dias: 150 },
+    totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5 },
     // o Armazém (André 2026-12-19: "em vez de ser baú, um prédio chamado armazém... com cara de armazém... entrável... bastante
     // caixa dentro e do lado de fora... o NPC fica entrando e saindo com os packs nas costas... movível na cidade... o baú do
     // clã morreu"): toda cidade já nasce com ele (fixo: não se constrói, não se derruba, não gasta; só Mover). É o Baú do Clã
     // de sempre (os mesmos lugares e a mesma melhoria), aberto lá dentro em bau [x, z] (espaço do prédio, frente +z). O desenho
     // é o Galpão do Clã dos Móveis, 8 x 10 m (godot-prototipo/construcao.gd _modelo_hall); caixas e barris dentro e fora
-    armazem: { nome: 'Armazém', m: 'cid_armazem', fixo: 1, unico: 1, vagas: 4, custo: {}, obraH: 0, dias: 0, bau: [0, -1.6],
+    armazem: { nome: 'Armazém', m: 'cid_armazem', fixo: 1, unico: 1, custo: {}, obraH: 0, bau: [0, -1.6],
       dentro: { moveis: [['caixotes', -2.4, -3.5, 0], ['caixotes', 0, -3.6, 0.2], ['caixotes', 2.4, -3.5, -0.15], ['barris', -2.7, -0.9, 0], ['caixotes', 2.6, -0.7, 0.35],
         ['caixotes', -2.6, 1.6, 1.2], ['barris', 2.7, 1.9, 0], ['barril', -2.9, 3.7, 0], ['barril', 2.9, 3.7, 0]],
         fora: [['caixotes', -3.3, 6.4, 0.3], ['caixotes', 3.4, 6.5, -0.2], ['barril', -1.95, 6.1, 0], ['barris', 5.1, 3.4, 0], ['carga', -5.1, 2.2, 0.5], ['caixotes', 5.1, -1.6, 1.2], ['barril', -5.0, -2.9, 0]] } },
   },
-  // desgaste (proposta aprovada 17/12: "cada prédio dura de 45 a 150 dias sem reparo, fica com cara de velho abaixo de
-  // 50% e vira ruína em 0%"): dias = quanto o prédio pronto dura sem conserto (madeira menos, pedra mais). Abaixo de
-  // conserta %, os moradores consertam sozinhos porHora % por hora, pagando do armazém; consertar 100% custa custo x o
-  // preço da obra. Ruína não abriga nem produz. O martelo (aba Cidade, Consertar) conserta na hora, pelo mesmo preço
-  desgaste: { velho: 50, conserta: 60, porHora: 5, custo: 0.3 },
-  // pedidos do povo (proposta aprovada 17/12: "1 por dia... dão alegria"): o povo pede um prédio, comida guardada ou o
-  // conserto dos prédios velhos; atendido, +agrado de alegria por agradoH horas. Um pedido dura um dia; o próximo vem no
-  // dia seguinte. alegriaMax: a soma dos prédios de alegria (cada tipo uma vez)
-  pedidos: { agrado: 10, agradoH: 48, horas: 24, comidaDias: 3 },
-  // a taverna (cidade viva parte 4): o taverneiro serve pratos feitos com a comida do armazém da cidade. O clã dono come de
-  // graça; quem é de fora paga venda x paga de ouro para o cofre da cidade. Não vende o que deixaria a cidade com menos de
-  // reserva dias de comida dos moradores. perto: m do taverneiro
-  // banco da cidade: m para sentar no mais perto; mais longe que solta levanta; os 4 lugares da mesa [x, z, giro] (o glb 'mesa' tem
-  // os bancos dos dois lados, a 0,8 m do meio)
   sentar: { perto: 1.6, solta: 2.2, mesa: [[-0.65, 0.82, Math.PI], [0.65, 0.82, Math.PI], [-0.65, -0.82, 0], [0.65, -0.82, 0]] },
-  taverna: { perto: 3.5, paga: 2, reserva: 1.5, pratos: { peixe_assado: { peixe: 2 }, carne_assada: { carne: 2 }, pao_milho: { grao: 2 }, ensopado: { carne: 3, grao: 1 }, hidromel: { grao: 2 } } },
-  // o jantar do clã é na Taverna (André 2026-12-19): sem Mesa do Clã na frente da Casa do Governador
   mesaNaTaverna: true,
-  // a Fazenda (CIDADE.predios.fazenda; André 2026-12-19): cada um que trabalha nela rende `rende` vezes o de um pescador
-  // (CIDADE.trabalho), tudo em grão; cada semente do cultivo dá a média da colheita da horta (PLANTAS[k].y) vezes `colhe` de
-  // grão. Os fazendeiros pegam no Baú do Clã as sementes de `pega` horas de trabalho por vez. O bloco (no espaço do prédio,
+  // a Fazenda (CIDADE.predios.fazenda; André 2026-12-19): os cultivos (a ordem do farm). O bloco (no espaço do prédio,
   // frente +z, metros): a casinha (cid_casa_madeira) no fundo à esquerda, 6 canteiros de 3 x 2 m [x0, z0, x1, z1], a cerca
   // em volta (meia largura, meio fundo) com a porteira na frente [x0, x1]
-  fazenda: { cultivos: ['milho', 'abobora', 'batata', 'tomate', 'cenoura', 'rabanete'], padrao: 'milho', rende: 2, colhe: 2, pega: 2,
+  fazenda: { cultivos: ['milho', 'abobora', 'batata', 'tomate', 'cenoura', 'rabanete'], padrao: 'milho',
     casa: [-4.2, -2.3], cerca: [7, 5], porteira: [2, 4],
     canteiros: [[-0.5, -4, 2.5, -2], [3.5, -4, 6.5, -2], [-0.5, -1, 2.5, 1], [3.5, -1, 6.5, 1], [-0.5, 2, 2.5, 4], [3.5, 2, 6.5, 4]] },
   // o Estábulo (CIDADE.predios.estabulo; André 2026-12-19: "vamos comprar cavalo e não mais ganhar do nada quando pega level"):
   // o cavalo custa `preco` de ouro, que vai para o cofre do clã dono da cidade. Quem já montava antes (Nv da montaria) segue
   // com o cavalo dele (prog.cavalo, shared/simulacao.js adicionarJogador). As baias [x, z] (os cavalos parados, frente +z)
   estabulo: { preco: 1000, baias: [[-2.65, -0.9], [0, -0.9], [2.65, -0.9]] },
-  alegriaMax: 30,
   semTaxa: true,
   // a base antiga saiu (André 2026-12-18 09:34: "pode apagar tudo... só queria que mantivesse o baú do clã com as coisas
   // dentro"): no centro só a Casa do Governador, com o Baú do Clã na frente, a Mesa do Clã do lado e a forja (Nv 4+) à
@@ -5059,7 +4977,7 @@ export const CIDADE = {
   pecasDono: 300,
   // a Casa do Governador nasce em OBRA (André 2026-12-18 12:23: "aparecia lá casa do governador, quais os materiais que
   // precisa. A gente tinha que colher"): o líder entrega o material (mochila, depois Baú do Clã); com tudo entregue, horas h
-  // de obra e chegam os primeiros moradores. Clã bot entrega do baú dele; o que faltar depois de botCompraH h ele compra
+  // de obra. Clã bot entrega do baú dele; o que faltar depois de botCompraH h ele compra
   // (ouro por unidade, do cofre). Placa em cima da obra no estilo Age of Empires: ícone, 20/60
   obraGov: { custo: { lenha: 60, pedra: 40 }, horas: 6, perto: 15, botCompraH: 24, ouro: 4 },
   // os prédios de entrar (cidade viva, André 2026-12-18): no espaço do modelo (frente +z), onde o glb é cortado em térreo e
@@ -5095,36 +5013,14 @@ export const CIDADE = {
       moveis: [['mesa', 3.4, -0.9, 0], ['barris', 5.3, -2.9, 0], ['caixotes', -5.2, -2.6, 0], ['armas', -1.8, -3.1, 0], ['barril', 5.6, -0.8, 0]], intendente: [3.4, -2.6],
       // decorar (André 2026-12-18 "a casa do governador decorável, com baú pessoal"): o dono põe móveis da aba Móveis (baú,
       // cama, fogão...) no salão de baixo: ret = o chão livre de parede a parede; fora = a passagem da porta e o canto do Intendente
-      decorar: { ret: [-6.1, -3.55, 6.1, 3.55], fora: [[-1.2, 1.3, 1.2, 3.6], [2.4, -3.6, 4.4, -1.8]] } } }, // a taxa semanal da base acabou (plano da cidade, André 17/12): a cidade se paga com os moradores
-  // os conselheiros (parte 6, plano 17/12): moram no Paço, não lutam; cada Era traz um. O Intendente cuida da comida e da
-  // lenha (reparte os trabalhadores e avisa avisoDias antes de faltar); o Mestre de obras cuida dos prédios (conserto
-  // conserto x mais rápido e avisa o prédio caindo abaixo de caindo %); o Tesoureiro (comércio) e o Capitão (defesa)
-  // chegam agora e ganham as tarefas nas partes de comércio e de guardas
-  conselheiros: {
-    intendente: { nome: 'Intendente', era: 1, icone: 'pf_faz', faz: 'Cuida da comida e da lenha' },
-    mestre: { nome: 'Mestre de obras', era: 2, icone: 'pf_fer', faz: 'Cuida das obras e conserta mais rápido' },
-    tesoureiro: { nome: 'Tesoureiro', era: 3, icone: 'pf_mer', faz: 'Cuida do dinheiro e do comércio' },
-    capitao: { nome: 'Capitão', era: 4, icone: 'it_espada', faz: 'Cuida da defesa da cidade' },
-  },
-  intendente: { avisoDias: 1.5 },
-  // as dicas dos conselheiros no painel da cidade (André 2026-12-19): indiretas, uma por vez. cresce = Satisfação a partir
-  // da qual o povo cresce (falta casa vira dica); minimo = quanto a parte precisa estar longe do máximo para virar dica
-  dicas: { cresce: 70, minimo: 5,
-    casa: 'Não tem mais casa para gente nova.',
-    fome: 'O povo anda de barriga vazia.',
-    guardar: 'O povo tem medo de faltar comida amanhã.',
-    variar: 'O povo enjoou de comer sempre a mesma coisa.',
-    frio: 'O povo passa frio à noite.',
-    emprego: 'Tem gente à toa na rua procurando trabalho.',
-    diversao: 'O povo anda entediado, não tem onde se distrair.' },
-  mestre: { conserto: 1.25, caindo: 30 },
+      decorar: { ret: [-6.1, -3.55, 6.1, 3.55], fora: [[-1.2, 1.3, 1.2, 3.6], [2.4, -3.6, 4.4, -1.8]] } } }, // a taxa semanal da base acabou (plano da cidade, André 17/12)
   predioMax: 60, // prédios por cidade (o desenho da base vai inteiro para o app)
   // pintar o chão da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura): quadrados de 2 m,
   // de graça, dentro da terra da cidade. t: 1 = terra, 2 = pedrinha (0 apaga)
   // pincel (André 2026-12-19): pontos de 1 m (t 3 terra, 4 pedrinha, 5 grama na acao), cada um uma mancha redonda de raio
   // r m no app com a borda em degradê
   chao: { grade: 2, max: 1500, porVez: 400, tipos: ['', 'terra', 'pedra'], pincel: { grade: 1, max: 2500, tipos: ['', 'terra', 'pedra', 'grama'], r: 1.4 } },
-  devolve: 0.5, // derrubar devolve metade do custo ao armazém
+  devolve: 0.5, // derrubar devolve metade do custo (em itens) ao Baú do Clã
   // mover prédio pronto (André 2026-12-18 "remodelar a cidade"; 2026-12-19 modo 2D: "clicar e mover o que eu quisesse para
   // onde eu quisesse... sem cobrança"): parte 0 e horas 0 = de graça e na hora (com parte/horas > 0 vira obra curta paga)
   mover: { parte: 0, horas: 0 },

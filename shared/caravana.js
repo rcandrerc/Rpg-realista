@@ -10,8 +10,6 @@ import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js'
 import { terraId, planejarRota } from './rota.js';
 import { zonaFechadaEm } from './historia.js';
 import { guardaNivelClaBot, tecidoGalaoBot, lenhaGalaoBot } from './regra-bot.js';
-import { CIDADE } from './dados.js';
-import { estoqueCidade, precoCargaCidade, fatorPrecoCidade, eraCidade, efeitosPredios } from './cidade.js';
 // material que o líder consegue mandar buscar: coleta (ENCOMENDA.recursos), caça (DROPS[].mat) ou barra/carvão da fornalha
 // (CARAVANA.recurso). Peixe de espécie e planta da horta não entram (não há ordem para um peixe certo)
 const ORDEM_ITENS = new Set([...Object.values(ENCOMENDA.recursos).map((r) => r.item), ...Object.values(DROPS).flatMap((d) => Object.keys(d.mat || {})), ...Object.keys(CARAVANA.recurso)]);
@@ -39,41 +37,9 @@ export function chanceRota(E, chave) {
 export const Caravana = {
   // ---------- o líder decide (passoClasNpc, uma vez por minuto) ----------
   mercadoresPack() { return (this.mapa.npcs || []).filter((n) => n.funcao === 'pack'); },
-  // as cidades no comércio da caravana (André 2026-12-19: "os bots ainda não usam... para fazer transação de uma cidade"):
-  // a porta da Casa do Governador de cada cidade pronta vira uma ponta de rota, como um mercador (ry: o líder olha para a casa)
-  pontosCidadeCaravana() {
-    const l = [];
-    for (const B of Object.values(this.basesCla || {})) {
-      if (!B.cidade || B.cidade.gov) continue;
-      l.push({ id: 'c:' + B.k, nome: `Cidade ${B.n || ''}`.trim(), x: B.x, z: B.z + CIDADE.comercio.caravana.porta, ry: Math.PI, cidade: B.k, raca: B.raca || 'chama' });
-    }
-    return l;
-  },
-  // a ponta de rota pelo id: um mercador de pack ou uma cidade ('c:' + chave da base)
+  // a ponta de rota pelo id: um mercador de pack
   pontoCaravana(id) {
-    if (String(id).startsWith('c:')) return this.pontosCidadeCaravana().find((n) => n.id === id) || null;
     return this.mercadoresPack().find((n) => n.id === id) || null;
-  },
-  // as rotas de Carga da cidade do clã para outra cidade da mesma raça e da mesma terra: o que sobra no armazém (acima da
-  // guarda, CIDADE.comercio.caravana) vai para quem está precisando (preço >= o normal), até o que o cofre e o armazém dela aguentam
-  rotasCargaCidade(C, E, L, nvGrupo, cap) {
-    const B0 = this.baseDoClaNpc?.(C), C0 = B0?.cidade, M = CIDADE.comercio, G = M.caravana, t0 = terraId(L.x, L.z); if (!C0 || C0.gov) return [];
-    const pontos = this.pontosCidadeCaravana(), A = pontos.find((n) => n.cidade === B0.k); if (!A || terraId(A.x, A.z) !== t0) return [];
-    const l = [];
-    for (const r of CIDADE.recursos) {
-      const guarda = r === 'comida' ? (C0.mor | 0) * CIDADE.comida * G.comidaDias : G.outros;
-      const n0 = Math.floor((estoqueCidade(C0, r) - guarda) / M.carga); if (n0 < 1) continue;
-      for (const P of pontos) {
-        if (P === A || P.raca !== A.raca || terraId(P.x, P.z) !== t0 || nivelArea(P.x, P.z) > nvGrupo + CARAVANA.margem) continue;
-        const T = this.basesCla?.[P.cidade], CT = T?.cidade; if (!CT || fatorPrecoCidade(CT, r) < G.fator) continue;
-        const cofre = this.cofreDaCidade?.(T), preco = precoCargaCidade(CT, r); if (!cofre || preco < 1) continue;
-        const capT = CIDADE.armazem * eraCidade(T) * (1 + efeitosPredios(CT).armazem);
-        const espaco = r === 'comida' ? CIDADE.comidas.length * capT - estoqueCidade(CT, r) : capT - (CT.arm[r] || 0);
-        const n = Math.min(n0, cap, Math.floor(cofre.tem / preco), Math.floor(espaco / M.carga)); if (n < 1) continue;
-        l.push({ A, B: P, k: 'cid_' + r, n, preco, cid: 1 });
-      }
-    }
-    return l;
   },
   // o que tem para fazer pack: o Baú do Clã mais a mochila do líder
   // (o material do próximo upgrade do carrinho fica guardado: o pack não come o couro e a barra do upgrade; 2026-12-02,
@@ -113,17 +79,6 @@ export const Caravana = {
         const cabe = alcance >= Math.min(maxM, (dist(L, A) + dist(A, B)) * 1.4);
         if (cabe ? !best || v > best.valor : !longe || v > longe.valor) (cabe ? (best = { A, B, k: A.merch, n, valor: v }) : (longe = { A, B, k: A.merch, n, valor: v }));
       }
-    }
-    // a Carga da cidade (sem material de pack): vale menos que o pack, então vai uma caravana de cada (E.ultCar): depois de
-    // uma de pack, a próxima leva a Carga se alguma cidade está precisando; sem pack possível, sempre a Carga
-    if (!todos) {
-      let cid = null;
-      for (const R of this.rotasCargaCidade(C, E, L, nvGrupo, cap)) {
-        const chave = R.A.id + '>' + R.B.id; if (E.rotas?.[chave]?.quente > agora) continue;
-        if (alcance < Math.min(maxM, (dist(L, R.A) + dist(R.A, R.B)) * 1.4)) continue;
-        const v = R.preco * R.n * chanceRota(E, chave); if (!cid || v > cid.valor) cid = { A: R.A, B: R.B, k: R.k, n: R.n, valor: v, cid: 1 };
-      }
-      if (cid && (E.ultCar !== 'cid' || !best)) return cid;
     }
     if (best || todos) return best || longe;
     const t = this.rotaCaravana(C, E, L, nvGrupo, cap, true, alcance);
@@ -350,14 +305,13 @@ export const Caravana = {
     if (!this.galoesNpc(E, L, (dist(L, R.A) + dist(R.A, R.B)) * 1.4)) return nao('sem combustível');
     E.carNao = null;
     // o material de R.n packs vai do Baú do Clã para a mochila do líder (ele leva para o mercador)
-    if (!R.cid) for (const [k, q] of Object.entries(custoPack(R.k, L.prog.prof?.mer))) { // a Carga da cidade sai do armazém dela (fazerCargaCaravana)
+    for (const [k, q] of Object.entries(custoPack(R.k, L.prog.prof?.mer))) {
       const n = q * R.n - contar(L.prog.mochila, k); if (n <= 0) continue;
       const tira = Math.min(n, contar(E.bau || [], k)); if (tira > 0 && guardar(L.prog.mochila, { k, n: tira })) tirar(E.bau, k, tira);
     }
     // 2026-12-14 (robôs de cenário na cópia do mundo real): packs que sobraram no carrinho de uma caravana anterior contam como
     // feitos; antes o carrinho já "cheio" com eles fazia a caravana nova acabar na hora sem pack nenhum ("A caravana se perdeu")
     const velhos = (L.prog.carrinho?.packs || []).length;
-    E.ultCar = R.cid ? 'cid' : 'pack'; // a próxima caravana alterna (rotaCaravana)
     E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: velhos, entregues: 0, ouro: 0, t0: t, ate: t + CARAVANA.dura,
       membros: grupo.map((x) => x.AMIGA.id) };
     for (const x of grupo) { const a = x.amiga; if (a.coleta) this.pararColeta(a, null); if (a.pesca) this.pararPesca(a, null); a.ia.caravana = { C: C.id, i: grupo.indexOf(x) }; a.ia.av = null; a.ia.viagem = null; }
@@ -628,7 +582,6 @@ export const Caravana = {
   },
   // entrega o pack das costas de j (recruta ou o próprio líder L) no mercador B: o ouro vai para o cofre do clã
   entregarPackCaravana(j, L, E, K, B) {
-    if (B.cidade) return this.venderCargaCaravana(j, L, E, K, B); // a Carga da cidade: a cidade de destino paga (shared/cidade.js)
     const p = j.prog, pk = p.pack, dp = L.prog, agora = Date.now();
     const preco = Math.max(1, Math.round(precoPack(pk, B, dp.prof?.mer, bonusTitulo(dp).venda || 0) * mercadoKPack(dp, B, pk, agora) * (pk.rb ? 1 + GUERRA.roubado : 1)));
     mercadoContaPack(dp, B, pk, agora);

@@ -17,9 +17,8 @@ s.cla('A', { acao: 'fundar', nome: 'Ruivas' });
 a.x = pc.x; a.z = pc.z;
 s.cla('A', { acao: 'base' });
 const B = s.baseDe(a), Cd = s.cidadeDe(B);
-delete Cd.gov; Cd.mor = 6; s.refazerBases(); // a Casa do Governador já pronta
+delete Cd.gov; s.refazerBases(); // a Casa do Governador já pronta
 s.garantirArmazem = () => false; s.obraBotCidade = () => false;
-for (const k of ['madeira', 'pedra']) Cd.arm[k] = 500;
 const raio = raioCidade(B);
 const livres = [];
 for (let d = 10; d <= raio && livres.length < 6; d += 2) for (let g = 0; g < 24 && livres.length < 6; g++) {

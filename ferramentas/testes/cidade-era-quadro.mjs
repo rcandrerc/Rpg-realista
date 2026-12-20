@@ -1,7 +1,8 @@
 // O quadro da Era no painel da cidade (André 2026-12-19: "você vai ter lá os pré-requisitos para evoluir para cada era...
 // o verdinho o que foi completo e vermelho o que ainda falta... quando ficar tudo verde, você tem que apertar um
 // botãozinho"): requisitosEraCidade dá cada pedido [texto, feito], com as mesmas contas do faltaEraCidade, e vai no
-// cidadeInfo (req). Sem rede.
+// cidadeInfo (req). Desde 2026-12-20 (André: "a aldeia tem que ter não sei quantas casas... para passar do nível 3 para o 4
+// tem que ter um celeiro"): só prédios prontos, nada de população. Sem rede.
 // Uso: node ferramentas/testes/cidade-era-quadro.mjs
 import { Simulacao, MAPA_CLAREIRA, CIDADE } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
@@ -17,21 +18,29 @@ s.cla('A', { acao: 'base' });
 const B = s.baseDe(a), C = B.cidade;
 delete C.gov;
 const S = CIDADE.eras[1].subir;
-C.mor = 3; C.ale = 30;
 let R = s.requisitosEraCidade(B);
-ok(R?.length === 1 && R[0][0] === `Moradores 3/${S.moradores}` && R[0][1] === 0, `Acampamento: só a população, em vermelho (${JSON.stringify(R)})`);
+ok(R.length === 1 + S.predios.length && R[0][0] === `Casas 0/${S.casas}` && R.every((o) => o[1] === 0), `Acampamento: casas e prédios, tudo vermelho (${JSON.stringify(R)})`);
 ok(!!s.faltaEraCidade(B) === R.some((o) => !o[1]), 'vermelho no quadro = o que falta no aviso');
-// Satisfação (André 2026-12-19): sem dias seguidos nem alegria mínima; chegou no teto, pode evoluir na hora
-C.mor = S.moradores; C.ale = 10;
+// em obra não conta; pronto conta
+const por = (t, i, obra) => C.pr.push({ t, lx: -40 + i * 9, lz: 40, r: 0, ...(obra ? { obra: 2 } : {}) });
+S.predios.forEach((t, i) => por(t, i, true));
+for (let i = 0; i < S.casas; i++) por(i ? 'casa_pedra' : 'casa', 5 + i, false);
 R = s.requisitosEraCidade(B);
-ok(R.every((o) => o[1] === 1), `tudo verde com a população no teto (${JSON.stringify(R)})`);
-ok(!s.faltaEraCidade(B), 'e nada falta no aviso');
-ok(!R.some((o) => /dias|Alegria/.test(o[0])), 'sem dias seguidos e sem alegria no quadro');
-// Aldeia: comida, Ferraria e Vendinha, fora da zona segura
-B.nv = 2; a.prog.cla.nv = 2;
+ok(R[0][1] === 1 && R.slice(1).every((o) => o[1] === 0), `casas prontas (de madeira ou pedra) contam; prédio em obra não (${JSON.stringify(R)})`);
+for (const p of C.pr) delete p.obra;
+R = s.requisitosEraCidade(B);
+ok(R.every((o) => o[1] === 1) && !s.faltaEraCidade(B), `tudo pronto: tudo verde e nada falta (${JSON.stringify(R)})`);
+ok(!R.some((o) => /Moradores|comida|Satisfa/i.test(o[0])), 'sem população, comida nem Satisfação no quadro');
+// a Vila pede o Celeiro (André 2026-12-20: "do nível 3 para o 4 tem que ter um celeiro")
+B.nv = 3; a.prog.cla.nv = 3;
 R = s.requisitosEraCidade(B);
 const txt = R.map((o) => o[0]).join(' | ');
-ok(/tipos de comida/.test(txt) && /Ferraria pronta/.test(txt) && /Vendinha pronta/.test(txt) && /zona segura/.test(txt), `Aldeia pede comida, Ferraria, Vendinha e sair da zona segura (${txt})`);
+ok(/Celeiro/.test(txt) && /zona segura/.test(txt), `Vila pede o Celeiro e sair da zona segura (${txt})`);
+ok(/zona segura/.test(s.faltaEraCidade(B)), 'na zona segura o aviso fala da zona');
 ok(Array.isArray(s.cidadeInfo(B).req), 'o painel recebe o quadro (cidadeInfo.req)');
+// a subida do clã para (subirCla) enquanto falta prédio
+B.nv = 1; a.prog.cla.nv = 1; C.pr = C.pr.filter((p) => p.t !== 'pedreira');
+const r = s.subirCla({ nv: 1, nvLider: 99, raca: 'chama', ouro: 1e9, fontes: [], base: B });
+ok(/pedreira/i.test(r.falta || ''), `subir o clã pede a Pedreira (${r.falta})`);
 B.nv = 5; a.prog.cla.nv = 5;
 ok(s.requisitosEraCidade(B) === null, 'Capital: sem quadro');

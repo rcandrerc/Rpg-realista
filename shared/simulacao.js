@@ -1386,7 +1386,7 @@ export class Simulacao {
     j.pas = passivasDe(j.prog);
     j.st = calcularStatus(j.prog, j.pas);
     if (j.mesa) { j.st.danoFisico *= 1 + j.mesa; j.st.danoMagico *= 1 + j.mesa; } // recruta com fome ou bem alimentado (DESPENSA, shared/cla.js)
-    if (j.cidB) { // o Bônus da cidade ou a moral baixa (CIDADE.bonus, shared/cidade.js bonusCidadesPasso): igual para jogador e bot
+    if (j.cidB) { // o Bônus da cidade (CIDADE.bonus, shared/cidade.js bonusCidadesPasso): igual para jogador e bot
       const [k, cr] = j.cidB;
       for (const f of ['danoFisico', 'danoMagico', 'vidaMax', 'defesa']) j.st[f] *= 1 + k;
       j.st.vidaMax = Math.round(j.st.vidaMax); j.st.reducao = j.st.defesa / (j.st.defesa + 24); j.st.critico = Math.max(0, Math.min(1, j.st.critico + cr));
@@ -6215,10 +6215,10 @@ export class Simulacao {
     const t = this.tempo, r = [], f1 = (x) => Math.round(x * 10) / 10;
     if (!(j._bfT > t)) { j._bfT = t + 2; j._bfCla = this.nivelClaDe?.(j) || 0; } // o nível do clã muda raro: confere a cada 2 s
     // o Bônus da cidade num ícone só (André 2026-12-20: "deixa tudo como bônus da cidade, sem ser 1 do clã e 1 da cidade"):
-    // [cid, 0, dano/defesa/vida, crítico, +XP do nível do clã, por que a moral está baixa]. O ícone 'cla' (nível e +XP/+ouro;
+    // [cid, 0, dano/defesa/vida, crítico, +XP do nível do clã]. O ícone 'cla' (nível e +XP/+ouro;
     // o ouro dos monstros é 0 desde ECONOMIA.ouroMonstro) não vai mais: o +XP do clã entra aqui
     { const xp = j._bfCla >= 2 ? Math.round((CLA.bonusPorNivel[Math.min(CLA.bonusPorNivel.length - 1, j._bfCla | 0)] || 0) * 1000) / 1000 : 0;
-      if (j.cidB || xp > 0) r.push(['cid', 0, j.cidB?.[0] || 0, j.cidB?.[1] || 0, xp, j.cidB?.[2] || '']); }
+      if (j.cidB || xp > 0) r.push(['cid', 0, j.cidB?.[0] || 0, j.cidB?.[1] || 0, xp]); }
     if (j.mesa) r.push(['mesa', 0, j.mesa]); // recruta: despensa cheia (+) ou com fome (-), shared/cla.js
     const B = j.prog?.buff; if (B && ITENS[B.k]?.buff && B.ate > (this._bfMs ||= Date.now())) r.push(['co', B.ate, B.k]);
     if (j.prog?.banq?.ate > (this._bfMs ||= Date.now())) r.push(['banq', j.prog.banq.ate, JANTAR.buff.dano]);

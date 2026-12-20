@@ -467,7 +467,7 @@ func D_base() -> Dictionary:
 	return m.mundo.get("claBase", {"pegada": 44, "bauPerto": 2.6})
 
 # comércio entre cidades (André 2026-12-17, shared/cidade.js): a porta de cada Casa do Governador pronta vira um "NPC"
-# na conversa (como os totens): perto dela, o Falar abre a janela da cidade (fazer carga na minha, vender carga nas outras)
+# na conversa (como os totens): perto dela, o Falar abre a janela da cidade (na minha, o painel da cidade)
 var _npcs_cid := {} # chave da base -> o "NPC" da porta
 func como_npcs() -> Array:
 	var l: Array = []
@@ -541,7 +541,7 @@ func intendente_em(B: Dictionary):
 	if not (G.get("dentro") is Dictionary) or not (B.get("cid") is Dictionary) or B.cid.get("gov") is Dictionary:
 		return null
 	for p in B.get("pecas", []):
-		if str(p.m) == "cid_governador" or str(p.m) == "cid_governador_velho":
+		if str(p.m) == "cid_governador":
 			var q: Array = G.dentro.get("intendente", [3.4, -2.6])
 			return Vector3(float(p.x) + float(q[0]), float(p.y) + 0.3, float(p.z) + float(q[1]))
 	return null
@@ -557,18 +557,18 @@ func tavernas_em(B: Dictionary) -> Array:
 	var piso := float(m.P.dados.get("cidade", {}).get("dentro", {}).get(str(T.get("m", "")), {}).get("piso", 0.2))
 	var q: Array = T.dentro.get("taverneiro", [0, -2.9])
 	for pr in ci.get("pr", []):
-		if not (pr is Array) or pr.size() < 4 or str(pr[0]) != "taverna" or (pr.size() > 4 and int(pr[4]) > 0) or (pr.size() > 5 and float(pr[5]) <= 0.0):
+		if not (pr is Array) or pr.size() < 4 or str(pr[0]) != "taverna" or (pr.size() > 4 and int(pr[4]) > 0):
 			continue
 		for c in B.get("pecas", []):
-			if str(c.m).trim_suffix("_velho") == str(T.m) and absf(float(c.x) - float(pr[1])) < 0.05 and absf(float(c.z) - float(pr[2])) < 0.05:
+			if str(c.m) == str(T.m) and absf(float(c.x) - float(pr[1])) < 0.05 and absf(float(c.z) - float(pr[2])) < 0.05:
 				var t := Transform3D(Basis(Vector3.UP, float(c.ry)), Vector3(float(c.x), float(c.y), float(c.z)))
 				l.append({"p": t * Vector3(float(q[0]), piso, float(q[1])), "ry": float(c.ry), "x": float(c.x), "z": float(c.z), "t": t})
 				break
 	return l
 
 # a Ferraria e a Vendinha prontas da cidade B (shared/dados.js CIDADE.predios[].funcao/npc, André 2026-12-19): [{p: onde fica o
-# NPC, ry: o giro do prédio (ele olha a frente), funcao: "ferreiro" ou "loja", t: Transform3D do prédio}]. Quem confere se tem
-# gente trabalhando é o servidor (shared/cidade.js oficioCidadePerto)
+# NPC, ry: o giro do prédio (ele olha a frente), funcao: "ferreiro" ou "loja", t: Transform3D do prédio}]. Quem confere se o
+# prédio está pronto é o servidor (shared/cidade.js oficioCidadePerto)
 const ROUPA_OFICIO := {
 	"ferreiro": ["cabelo_m", {"oficio": true, "veste": {"tunica": 0x3a3a40, "faixa": 0x6a4a2a}, "tinta": {"cabelo": 0x1e1a16, "roupa": 0x4a3a2c, "calca": 0x2a2622}}],
 	"loja": ["vivi", {"veste": {"tunica": 0x4f7a3a, "faixa": 0xe8d8a8}, "tinta": {"cabelo": 0x7a3a1e, "roupa": 0x4f7a3a, "calca": 0x3a2e22}}],
@@ -584,13 +584,13 @@ func oficios_em(B: Dictionary) -> Array:
 		return l
 	var P: Dictionary = m.P.dados.get("cidade", {}).get("predios", {})
 	for pr in ci.get("pr", []):
-		if not (pr is Array) or pr.size() < 4 or (pr.size() > 4 and int(pr[4]) > 0) or (pr.size() > 5 and float(pr[5]) <= 0.0):
+		if not (pr is Array) or pr.size() < 4 or (pr.size() > 4 and int(pr[4]) > 0):
 			continue
 		var T: Dictionary = P.get(str(pr[0]), {})
 		if str(T.get("funcao", "")) == "" or not (T.get("npc") is Array):
 			continue
 		for c in B.get("pecas", []):
-			if str(c.m).trim_suffix("_velho") == str(T.m) and absf(float(c.x) - float(pr[1])) < 0.05 and absf(float(c.z) - float(pr[2])) < 0.05:
+			if str(c.m) == str(T.m) and absf(float(c.x) - float(pr[1])) < 0.05 and absf(float(c.z) - float(pr[2])) < 0.05:
 				var t := Transform3D(Basis(Vector3.UP, float(c.ry)), Vector3(float(c.x), float(c.y), float(c.z)))
 				l.append({"p": t * Vector3(float(T.npc[0]), 0.05, float(T.npc[1])), "ry": float(c.ry), "funcao": str(T.funcao), "t": t})
 				break
@@ -606,7 +606,6 @@ func oficio_perto(funcao: String, h: Vector3, d: float) -> bool:
 				return true
 	return false
 
-const CID_ICONE := {"comida": "it_pao_milho", "madeira": "it_lenha", "pedra": "it_pedra", "metal": "it_barra_ferro", "tecido": "it_tecido"}
 # a janela da cidade: [fala, [[texto, ícone, Callable, aceso]]]
 func opcoes_cidade(n: Dictionary) -> Array:
 	var B: Dictionary = {}
@@ -615,7 +614,6 @@ func opcoes_cidade(n: Dictionary) -> Array:
 			B = b
 	if B.is_empty() or not (B.get("cid") is Dictionary):
 		return ["...", []]
-	var ci: Dictionary = B.cid
 	if str(n.get("funcao", "")) == "cavalo": # o tratador do Estábulo (André 2026-12-19, shared/cidade.js comprarCavalo): vende o cavalo
 		var E: Dictionary = m.P.dados.get("cidade", {}).get("estabulo", {})
 		var preco := int(E.get("preco", 1000))
@@ -624,62 +622,11 @@ func opcoes_cidade(n: Dictionary) -> Array:
 		if str(B.get("raca", "chama")) != str(m.P.prog.get("raca", "chama")):
 			return ["Só vendo cavalo para quem é da raça desta cidade.", []]
 		return [OFICIO_FALA.cavalo, [[Idioma.t("Comprar cavalo · %d ouro") % preco, "lobo", func(): m.rede("pack", {"acao": "cidadeCavalo"}); m.sons.tocar("moedas", -6.0), int(m.P.prog.get("ouro", 0)) >= preco]]]
-	if n.get("taverna", false): # a taverna (cidade viva parte 4): pratos feitos com a comida do armazém da cidade
-		var V: Dictionary = m.P.dados.get("cidade", {}).get("taverna", {})
-		var minha_t := str(B.k) == meu
-		var ops_t := []
-		for k in V.get("pratos", {}):
-			var it: Dictionary = m.P.dados.itens.get(k, {})
-			if it.is_empty():
-				continue
-			var preco := 0 if minha_t else int(ceil(float(it.get("venda", 1)) * float(V.get("paga", 2))))
-			var kk: String = k
-			ops_t.append(["%s · %s" % [Idioma.frase(str(it.nome)), Idioma.frase("grátis") if preco == 0 else "%d %s" % [preco, Idioma.frase("ouro")]], "it_" + kk,
-				func(): m.rede("pack", {"acao": "cidadeTaverna", "r": kk}); m.sons.tocar("moedas", -8.0), true])
-		var fala_t := "Bem-vindo! Tudo aqui é feito com a comida da cidade." if minha_t else "Bem-vindo, viajante! Aqui se paga, e o ouro fica com a cidade."
-		return [fala_t, ops_t]
-	var M: Dictionary = m.P.dados.get("cidade", {}).get("comercio", {"carga": 40})
-	var carga := int(M.get("carga", 40))
-	var pk = m.P.prog.get("pack")
-	var ops := []
-	var rs: Array = m.P.dados.get("cidade", {}).get("recursos", CID_ICONE.keys())
-	if str(B.k) == meu: # a minha cidade: fazer carga do armazém; o Tesoureiro diz onde cada recurso vale mais
-		var melhor := []
-		for r in rs:
-			var top := 0
-			var onde := ""
-			for o in bases:
-				if str(o.k) != meu and o.get("cid") is Dictionary and not (o.cid.get("gov") is Dictionary) and str(o.get("raca", "chama")) == str(B.get("raca", "chama")):
-					var v := int(o.cid.get("pc", {}).get(r, 0))
-					if v > top:
-						top = v
-						onde = str(o.get("n", ""))
-			if top > 0:
-				melhor.append("%s %d (%s)" % [Idioma.frase(str(r)), top, onde])
-		var fala := "Leve uma carga de %d para outra cidade da sua raça: quem tem pouco paga mais." % carga
-		if not melhor.is_empty():
-			fala += "\n" + Idioma.frase("Paga mais agora:") + " " + ", ".join(PackedStringArray(melhor))
-		for r in rs:
-			var tem := int(ci.get("es", {}).get(r, 0))
-			var rr: String = r
-			ops.append(["%s · %d/%d" % [Idioma.t("Fazer carga de %s") % Idioma.frase(str(r)), mini(tem, carga), carga], str(CID_ICONE.get(r, "it_pack")),
-				func(): m.rede("pack", {"acao": "cidadeCarga", "r": rr}), tem >= carga and not (pk is Dictionary)])
-		ops.append(["Painel da cidade", "topo_vila", func(): m.menu._cla_sub = "cidade"; m.menu.abrir.call_deferred("cla"), true])
-		return [fala, ops]
-	# outra cidade: o preço dela e vender a carga das costas
-	var precos := []
-	for r in rs:
-		precos.append("%s %d" % [Idioma.frase(str(r)), int(ci.get("pc", {}).get(r, 0))])
-	var fala2 := Idioma.frase("Esta cidade paga por carga:") + " " + ", ".join(PackedStringArray(precos))
-	if str(B.get("raca", "chama")) != str(m.P.prog.get("raca", "chama")):
-		return [fala2 + "\n" + Idioma.frase("Geada e Chama não comerciam"), []]
-	if pk is Dictionary and str(pk.get("k", "")).begins_with("cid_"):
-		var r2 := str(pk.k).substr(4)
-		var v2 := int(ci.get("pc", {}).get(r2, 0))
-		ops.append([Idioma.t("Vender carga de %s · +%d ouro") % [Idioma.frase(r2), v2], str(CID_ICONE.get(r2, "it_ouro")), func(): m.rede("pack", {"acao": "cidadeVender"}); m.sons.tocar("moedas", -4.0), str(pk.get("cb", "")) != str(B.k)])
-	else:
-		ops.append(["Vender carga", "it_ouro", func(): m.hud.aviso("Traga uma Carga da cidade nas costas (feita na Casa do Governador da sua cidade)"), false])
-	return [fala2, ops]
+	if n.get("taverna", false): # o taverneiro (sem simulação de cidade, André 2026-12-20): só cumprimenta; a Mesa do Clã fica na taverna
+		return ["Bem-vindo! Sente-se, a casa é sua." if str(B.k) == meu else "Bem-vindo, viajante!", []]
+	if str(B.k) == meu: # a minha cidade: o Intendente abre o painel da cidade
+		return ["Bem-vindo, chefe. A cidade está em ordem.", [["Painel da cidade", "topo_vila", func(): m.menu._cla_sub = "cidade"; m.menu.abrir.call_deferred("cla"), true]]]
+	return ["Bem-vindo à nossa cidade, viajante.", []]
 
 func minha() -> Dictionary:
 	for B in bases:
@@ -887,7 +834,7 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 	for q in B.get("pecas", []): # o chão da forja: sem grama em cima nem colada
 		if str(q.m) == "forja":
 			sem.append(Rect2(float(q.x) - 4.0, float(q.z) - 4.0, 8.0, 8.0))
-		elif C != null and str(q.m).trim_suffix("_velho") == "cid_fazenda": # a terra arada dos canteiros da Fazenda (André 2026-12-19)
+		elif C != null and str(q.m) == "cid_fazenda": # a terra arada dos canteiros da Fazenda (André 2026-12-19)
 			_terra_fazenda(raiz, C, q, sem)
 	var cor := Color("8fd0ff") if str(B.get("raca", "")) == "geada" else Color("ff9a3c")
 	var hz := float(B.z) - float(B.get("centro", 14)) / 2.0 + 4.0
@@ -909,23 +856,6 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 		for o in B.cid.get("pr", []):
 			if float(o[4]) > 0.0 and m.P.dados.cidade.predios.has(str(o[0])):
 				raiz.add_child(_placa_predio(o))
-		# empregos parte 2 (André 2026-12-19): os bonequinhos em cima de cada prédio com vaga (●●○ = 2 de 3) e a estrela de
-		# prioridade (shared/cidade.js gentePredios: em [i, gente, vagas], prio = os tipos com estrela)
-		var prs: Array = B.cid.get("pr", [])
-		var prio: Array = B.cid.get("prio", [])
-		for e in B.cid.get("em", []):
-			if not (e is Array) or e.size() < 3 or int(e[0]) >= prs.size():
-				continue
-			var po: Array = prs[int(e[0])]
-			var g := int(e[1])
-			var vg := int(e[3]) if e.size() > 3 else int(e[2]) # as vagas abertas (as que você fechou no prédio não aparecem)
-			var txt := "●".repeat(g) + "○".repeat(maxi(0, vg - g)) + (" ★" if prio.has(str(po[0])) else "")
-			if vg <= 0:
-				txt = "–" + (" ★" if prio.has(str(po[0])) else "") # todas fechadas: prédio parado
-			var cor_g := Color("7fd66b") if g >= vg and vg > 0 else (Color("ffd36b") if g > 0 else Color("ff7a6b"))
-			var lg := _nome(txt, Vector3(float(po[1]), _chao(float(po[1]), float(po[2])) + 6.0, float(po[2])), cor_g, 64)
-			lg.pixel_size = 0.016 # do tamanho da placa de obra: dá para ler de longe
-			raiz.add_child(lg)
 	return {"B": B, "raiz": raiz, "sem_mato": sem}
 
 # a placa em cima da obra da Casa do Governador (André 2026-12-18, "padrão Age of Empires"): o ícone de cada material com
@@ -934,14 +864,14 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 func _placa_obra(B: Dictionary) -> Node3D:
 	return _placa(B.cid.gov, "Casa do Governador", Vector3(float(B.x), _chao(float(B.x), float(B.z)) + 6.0, float(B.z)))
 
-# a placa de uma obra da cidade sem material (o[6] = o que falta, em recursos da cidade; ícone do item que se entrega)
+# a placa de uma obra da cidade sem material (o[5] = o que falta, em recursos da cidade; ícone do item que se entrega)
 func _placa_predio(o: Array) -> Node3D:
 	var T: Dictionary = m.P.dados.cidade.predios[str(o[0])]
 	var itens: Dictionary = m.P.dados.cidade.get("itemDe", {})
 	var pos := Vector3(float(o[1]), _chao(float(o[1]), float(o[2])) + 4.5, float(o[2]))
-	var falta = o[6] if o.size() > 6 else null
-	var fim := float(o[7]) if o.size() > 7 else 0.0
-	var horas := float(o[8]) if o.size() > 8 else float(T.get("obraH", 1))
+	var falta = o[5] if o.size() > 5 else null
+	var fim := float(o[6]) if o.size() > 6 else 0.0
+	var horas := float(o[7]) if o.size() > 7 else float(T.get("obraH", 1))
 	var barra := _barra_placa(clampf(1.0 - float(o[4]) / maxf(1.0, horas), 0.0, 1.0), Color("7fd66b"), 34.0) # o tempo da obra: enche e fica verde (André 2026-12-18)
 	if falta is Dictionary: # esperando material: ícone e entregue/pedido, e a barra do material
 		var c := {}
@@ -953,10 +883,8 @@ func _placa_predio(o: Array) -> Node3D:
 		var pl := _placa({"c": c, "m": mm, "fim": 0}, str(T.nome), pos) # embaixo da barra, o material que falta
 		pl.add_child(barra)
 		return pl
-	# material todo entregue: a barra do tempo e a hora em que fica pronta (o[7] fim em ms, o[8] horas da obra)
+	# material todo entregue: a barra do tempo e a hora em que fica pronta (o[6] fim em ms, o[7] horas da obra)
 	var pl2 := _placa({"c": {}, "fim": fim}, str(T.nome), pos)
-	if fim <= 0.0:
-		pl2.add_child(_placa_texto(Idioma.frase("Esperando moradores para construir"), Color("ffd0a0")))
 	pl2.add_child(barra)
 	return pl2
 

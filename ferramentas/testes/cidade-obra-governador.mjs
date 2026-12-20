@@ -18,7 +18,7 @@ s.cla('A', { acao: 'fundar', nome: 'Ruivas' });
 a.x = pc.x; a.z = pc.z;
 s.cla('A', { acao: 'base' });
 const B = s.baseDe(a), C = B.cidade;
-ok(C?.gov && C.mor === 0, 'fundou: a Casa do Governador em obra, sem morador');
+ok(C?.gov, 'fundou: a Casa do Governador em obra');
 ok(s.basesDesenho[B.k].pecas.some((p) => p.m === 'cid_governador_obra'), 'no centro: a obra (meia parede)');
 ok(/Governador/.test(motivoPredio(B, 'casa', 0, 25)), 'a cidade só constrói depois da casa pronta');
 const D = s.cidadeDesenho(B);
@@ -26,7 +26,7 @@ ok(D.gov && D.gov.c.lenha === O.custo.lenha && D.gov.m.lenha === 0 && !D.gov.fim
 // passa o tempo: nada acontece sem material
 const t0 = Date.now();
 s.passoCidades(t0 + 30 * H);
-ok(C.gov && C.mor === 0, 'sem material a obra espera');
+ok(C.gov && !C.gov.fim, 'sem material a obra espera');
 // entrega parte da mochila
 let av = ''; const ev0 = s.evento.bind(s); s.evento = (e) => { if (e?.t === 'aviso' && e.para === 'A') av = e.texto; return ev0(e); };
 a.prog.mochila[0] = { k: 'lenha', n: 25 };
@@ -41,7 +41,7 @@ ok(C.gov.fim > 0 && /pronta em/.test(av), 'tudo entregue: começa a contar as ho
 s.passoCidades(C.gov.fim - 1000);
 ok(C.gov, 'antes das horas: ainda em obra');
 s.passoCidades(C.gov.fim + 1000);
-ok(!C.gov && C.mor === CIDADE.inicio, 'pronta: chegaram os primeiros moradores');
+ok(!C.gov, 'pronta');
 ok(s.basesDesenho[B.k].pecas.some((p) => p.m === 'cid_governador') && !motivoPredio(B, 'casa', 0, 25), 'a casa de verdade no centro, e a cidade já constrói');
 // clã bot: entrega do baú dele e compra o que faltar
 const Bn = Object.values(s.basesCla).find((o) => o.k[0] === 'n');
