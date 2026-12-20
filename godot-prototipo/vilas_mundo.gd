@@ -303,37 +303,57 @@ func _montar_obra(V: Dictionary) -> void:
 			_cavalo(no, str(V.id), e)
 	var cima: Array = []
 	var mms := {} # nome do grupo -> [[MultiMesh, transform local da malha]]
+	# André 2026-12-20 ("só uma das casas grandes tá com decoração interna"): o alcance de visão (VE_DENTRO) é medido do meio
+	# do MultiMesh inteiro, e com várias casas iguais esse meio cai no vazio entre elas: os móveis de todas sumiam juntos.
+	# Os móveis de dentro ganham um MultiMesh por casa (por_casa[nome][j]); o resto continua num só por modelo.
+	var por_casa := {}
 	for nome in grupos:
-		var ts: Array = grupos[nome]
-		for par in malhas.get(nome, []):
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = par[0]
-			mm.instance_count = ts.size()
-			for j in ts.size():
-				mm.set_instance_transform(j, ts[j] * par[1])
-			var g := MultiMeshInstance3D.new()
-			g.multimesh = mm
-			var grande: bool = casa.has(nome)
-			# só as casas fazem sombra (cada sombra é mais um desenho no celular)
-			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if grande else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			g.visibility_range_end = VE_LONGE if nome in MODELOS_LONGE else (VE_CASA if grande else VE_ENFEITE)
-			if nome.begins_with("dentro_"): # os móveis de dentro das casas da cidade (até 30 mil triângulos): só de perto (celular)
-				g.visibility_range_end = VE_DENTRO
-			g.visibility_range_end_margin = 8.0
-			g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-			no.add_child(g)
-			if nome == "comercio_grande_cima":
-				cima.append(g)
-			if not mms.has(nome):
-				mms[nome] = []
-			mms[nome].append([mm, par[1]])
+		var ts_todas: Array = grupos[nome]
+		var separa: bool = nome.begins_with("dentro_")
+		var levas: Array = [ts_todas]
+		if separa:
+			levas = []
+			por_casa[nome] = []
+			for t in ts_todas:
+				levas.append([t])
+				por_casa[nome].append([])
+		for k in levas.size():
+			var ts: Array = levas[k]
+			for par in malhas.get(nome, []):
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = par[0]
+				mm.instance_count = ts.size()
+				for j in ts.size():
+					mm.set_instance_transform(j, ts[j] * par[1])
+				var g := MultiMeshInstance3D.new()
+				g.multimesh = mm
+				var grande: bool = casa.has(nome)
+				# só as casas fazem sombra (cada sombra é mais um desenho no celular)
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if grande else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				g.visibility_range_end = VE_LONGE if nome in MODELOS_LONGE else (VE_CASA if grande else VE_ENFEITE)
+				if nome.begins_with("dentro_"): # os móveis de dentro das casas da cidade (até 30 mil triângulos): só de perto (celular)
+					g.visibility_range_end = VE_DENTRO
+				g.visibility_range_end_margin = 8.0
+				g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+				no.add_child(g)
+				if nome == "comercio_grande_cima":
+					cima.append(g)
+				if separa:
+					por_casa[nome][k].append([mm, par[1]])
+					continue
+				if not mms.has(nome):
+					mms[nome] = []
+				mms[nome].append([mm, par[1]])
 	if not lampioes.is_empty():
 		_luz_lampioes(no, lampioes)
 	# as peças de fora (capela, poço, fonte da praça, Totem...): a planta 2D esconde a do lugar velho (esconder_planta)
 	var soltas: Array = []
 	for nome in grupos:
-		if mms.has(nome):
+		if por_casa.has(nome): # cada casa com o seu (instância 0 do MultiMesh dela)
+			for j in grupos[nome].size():
+				soltas.append({"mm": por_casa[nome][j], "j": 0, "t": grupos[nome][j]})
+		elif mms.has(nome):
 			for j in grupos[nome].size():
 				soltas.append({"mm": mms[nome], "j": j, "t": grupos[nome][j]})
 	_soltas[no] = soltas
