@@ -32,6 +32,51 @@ const DADOS := {"lobo": {"modelo": "lobo", "andar": 3.0, "trote": 6.0, "correr":
 }
 # o lobo de antes e os outros jogadores que ainda mandam "lobo" montam o cavalo (o servidor continua chamando de lobo)
 const PADRAO := "cavalo"
+# Pelagens do cavalo (André 2026-12-20: "malhados, todo preto, todo marrom, todo branco"; "primeiro só cria, depois
+# eu vejo" o esquema do Estábulo): a mesma arte com a textura do corpo recolorida (ferramentas/aparencia/
+# cavalo-pelagens.py). "malhado" é o cavalo original. Ninguém recebe pelagem ainda: pintar_pelagem() fica pronta
+# para o Estábulo vender uma de cada cor. pelo/crina: arquivo em montarias3d/pelagens/ ("" = original);
+# tinge = cor que multiplica a crina original (crina escura).
+const PELAGENS := {
+	"malhado": {"nome": "Malhado", "pelo": "", "crina": "", "tinge": Color(1, 1, 1)},
+	"malhado_preto": {"nome": "Malhado preto", "pelo": "cavalo_pelo_malhado_preto", "crina": "", "tinge": Color(0.25, 0.25, 0.25)},
+	"preto": {"nome": "Preto", "pelo": "cavalo_pelo_preto", "crina": "", "tinge": Color(0.12, 0.11, 0.1)},
+	"marrom": {"nome": "Marrom", "pelo": "cavalo_pelo_marrom", "crina": "", "tinge": Color(0.16, 0.1, 0.07)},
+	"branco": {"nome": "Branco", "pelo": "cavalo_pelo_branco", "crina": "cavalo_crina_clara", "tinge": Color(1, 1, 1)},
+	"baio": {"nome": "Baio", "pelo": "cavalo_pelo_baio", "crina": "cavalo_crina_creme", "tinge": Color(1, 1, 1)},
+}
+static var _mat_pelagem := {} # "pelagem/material" -> material pronto (um só para todos os cavalos da mesma cor)
+
+# Pinta um cavalo (montaria ou cavalo da baia) com a pelagem; "malhado" (ou nome desconhecido) volta ao original.
+static func pintar_pelagem(no: Node3D, pelagem: String) -> void:
+	var p: Dictionary = PELAGENS.get(pelagem, PELAGENS.malhado)
+	for mi: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		# o material de antes (com o contorno de main.contorno, se tiver) fica guardado para voltar ao malhado
+		var orig: Dictionary = mi.get_meta("pelagem_orig", {})
+		for i in mi.mesh.get_surface_count():
+			if not orig.has(i):
+				orig[i] = mi.get_surface_override_material(i)
+			var base := (orig[i] if orig[i] != null else mi.mesh.surface_get_material(i)) as StandardMaterial3D
+			if base == null or not (base.resource_name in ["Horse", "Hair"]):
+				continue
+			var corpo := base.resource_name == "Horse"
+			var arq: String = p.pelo if corpo else p.crina
+			var tinge: Color = Color(1, 1, 1) if corpo else p.tinge
+			if arq == "" and tinge == Color(1, 1, 1):
+				mi.set_surface_override_material(i, orig[i])
+				continue
+			var chave := "%s/%d" % [pelagem, base.get_instance_id()]
+			if not _mat_pelagem.has(chave):
+				var m1 := base.duplicate() as StandardMaterial3D # leva junto o contorno (next_pass)
+				if arq != "":
+					m1.albedo_texture = load("res://montarias3d/pelagens/%s.jpg" % arq)
+				m1.albedo_color = base.albedo_color * tinge
+				_mat_pelagem[chave] = m1
+			mi.set_surface_override_material(i, _mat_pelagem[chave])
+		mi.set_meta("pelagem_orig", orig)
+
 # ritmo de cada animação do lobo (m/s em que o pé não desliza) e quantas passadas cabem num ciclo
 const PASSO := {"parada": {"ref": 1.0, "n": 1, "pulo": 0.0}, "andar": {"ref": 3.0, "n": 2, "pulo": 0.018}, "corrida": {"ref": 8.0, "n": 1, "pulo": 0.055}}
 # lobo vermelho: trote e galope feitos para ele (assar_lobo.gd), desenhados para ~2,5 e ~7,9 m/s sem a pata deslizar
