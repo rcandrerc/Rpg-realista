@@ -5057,9 +5057,6 @@ for (const t of ['casa', 'casa_grande', 'casa_pedra', 'casa_grande_pedra']) {
 // claNv 1 em todos (André 2026-12-03: "desde o começo eu posso contratar qualquer um... só o que vai mudar é o preço"): os
 // três tiers abrem no clã Nv 1, para jogador e líder bot (regraRecrutar); era veterano no clã Nv 3 e elite no Nv 5.
 export const CLA = {
-  // salário dos soldados (plano da cidade aprovado pelo André em 17/12: "salário = fórmula de hoje x3, crescendo com o nível,
-  // vai para o bolso do soldado"): a semana do recruta (semanaDe em shared/cla.js) vezes isto, paga na bolsa dele
-  salarioX: 3,
   // vigor no modo livre (André 2026-11-26: "sempre reservam 80% do vigor deles para o clã. 20% eles gastam quando estão no
   // modo livre"): membro de clã (recruta de jogador ou de clã bot, membro fixo) sem ordem só gasta vigor acima disto (fração
   // do máximo). Ordem do líder (Farmar recurso, encomenda) usa tudo. retoma: sem o líder no jogo, quem caiu no Livre por
