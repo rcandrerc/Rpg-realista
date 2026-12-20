@@ -100,7 +100,7 @@ export function despensaValida(d) {
   if (ms(d.frio)) o.frio = ms(d.frio);
   return o;
 }
-// rações por dia de um clã com n moradores (DESPENSA.porDia, +extra.por cada um depois do extra.de)
+// rações por dia de um clã com n membros (DESPENSA.porDia, +extra.por cada um depois do extra.de)
 export const racoesDia = (n) => n * DESPENSA.porDia * (1 + Math.max(0, n - DESPENSA.extra.de) * DESPENSA.extra.por);
 // o que a despensa (o Baú do Clã) tem de comida: { racoes, tipos, k: { item: n } }
 export function estoqueDespensa(itens) {
@@ -339,7 +339,7 @@ export const Cla = {
       dsp: this.despensaInfo(c.dsp, this.bauDoCla({ conta: j.conta })?.itens || null, 1 + c.m.length, Bs), // Despensa e lenha (DESPENSA)
       gu: this.guerraInfo?.(j, c.m.map((m) => vivos.get(m.id) || { nome: m.nome, prog: this.npcSalvos?.get(m.id)?.prog || null })) || null, // Patente de Guerra: aba Guerra (shared/patente.js)
       rec, log: c.log.slice(-10).reverse(), dep: CLA.deposito, clas: this.clasNpcInfo(j), base: this.baseInfo?.(j) || null, jantar: this.jantarResumo?.(j) || null,
-      baseNiveis: CLA.base.mapa.map((bl, i) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: CIDADE.semTaxa ? 0 : N.taxa, tem: N.tem })) };
+      baseNiveis: CLA.base.mapa.map((bl, i) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: CIDADE.semTaxa ? 0 : N.taxa })) };
   },
   // pedido do app: { acao: 'fundar' | 'recrutar' | 'dispensar' | 'depositar' | 'sacar' | 'ver' | 'funcao', nome, tier, id, ouro, fn }
   cla(id, m) {
@@ -1822,7 +1822,7 @@ export const Cla = {
     return comeu;
   },
   // a cada minuto (cobrarCla, passoClasNpc): conta as horas que passaram, come, marca a fome e cobra a lenha da semana.
-  // D: o estado (c.dsp, E.dsp); itens: o Baú do Clã (null = sem baú: sem despensa); n: moradores; B: a base (ou null).
+  // D: o estado (c.dsp, E.dsp); itens: o Baú do Clã (null = sem baú: sem despensa); n: membros do clã; B: a base (ou null).
   passoDespensa(D, itens, n, B, agora = Date.now()) {
     const r = { mudou: false, comeu: false }; if (!DESPENSA.ligado || !D) return r;
     const H = 3600e3, dia = racoesDia(n);
@@ -2703,7 +2703,7 @@ export const Cla = {
     return { n: C.n, cofre: E.cofre | 0, fundo: E.fundo | 0, fundoSobe, semana, prox: Math.max(0, (E.sem || 0) - agora), max: E.nv || 1, nv: E.nv || 1, sobe, perto: false,
       eu: { id: C.lider, nome: nomeL, nv: lp?.nivel | 0, ...(L ? st(L, L.prog) : {}), ...(L ? { x: Math.round(L.x), z: Math.round(L.z) } : {}), ...(() => { try { return L?.ia ? this.fzRecruta(L, {}) : {}; } catch { return {}; } })(), /* o que o líder está fazendo agora, a mesma linha dos recrutas (André 2026-12-02) */ /* onde o líder está: Ver no mapa e Ver na tela do clã (André 2026-12-02) */ ...(() => { try { return L && moralDoDiaLigada() ? this.moralInfo({ id: C.lider, fn: { k: 'livre' }, mo: moralDoDia(L, agora), md: diaBrasilia(agora) }, null, eM, L, L) : {}; } catch { return {}; } })() }, m: todos.map(linha), /* o líder também tem a moral do dia (André 2026-12-02) */ bauCla: bau, plantas: [], arvores: [], veic: { carrinho: 0, mercante: 0 },
       funcoes: CLA.funcoes, recursos: Object.entries(RECURSOS_CLA).map(([k, R]) => ({ k, nome: R.nome })), tiers: [], rec: {}, log: [], dep: CLA.deposito, clas: [], base: (() => { try { return this.baseInfoDe?.(this.baseDoClaNpc?.(C), nomeL) || null; } catch { return null; } })(), jantar: null,
-      baseNiveis: CLA.base.mapa.map((bl) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: CIDADE.semTaxa ? 0 : N.taxa, tem: N.tem })), bot: 1 };
+      baseNiveis: CLA.base.mapa.map((bl) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: CIDADE.semTaxa ? 0 : N.taxa })), bot: 1 };
   },
   // os clãs bot que o app mostra no painel (o inimigo e o aliado)
   clasNpcInfo(j) {

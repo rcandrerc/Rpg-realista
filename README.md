@@ -1,8 +1,12 @@
-# RPG Realista
+# Age of Embers (RPG Realista)
 
-RPG de ação em terceira pessoa, com visual realista, jogado no navegador (celular e PC), multiplayer desde o começo.
+RPG de ação online em terceira pessoa no mundo de Aethra, com guerra de clãs (Chama e Geada) e a cidade de cada clã.
 
-Não existe classe: o herói usa uma espada mágica que corta e solta magia, e o jogador monta a build escolhendo as habilidades dos botões (botão **Habilidades**).
+- **Jogo principal:** o app Android feito em Godot 4.7 (`godot-prototipo/`). A cada merge na `main` o GitHub gera o APK (release "apk") e o pacote do servidor. Detalhes em `ferramentas/apk/LEIAME.md`.
+- **Servidor:** Node.js + Colyseus (`server/`), com as regras em `shared/`. É ele quem decide o combate, os bots e a cidade.
+- **Versão alternativa:** o jogo de navegador em Three.js (`client/`), que roda com o mesmo servidor e as mesmas regras. As seções "Como rodar", "Controles" e a parte `client/` abaixo falam dele.
+
+Não existe classe: o estilo muda pela arma equipada, e o jogador monta a build escolhendo as habilidades dos botões (botão **Habilidades**). O que vale hoje no jogo está resumido no `MEMORIA.md`.
 
 ## Como rodar
 
@@ -65,7 +69,8 @@ shared/    regras e dados, iguais para cliente e servidor
   simulacao.js   combate, movimento, inimigos (sem gráficos)
 server/    Node.js + Colyseus: roda a simulação 20x por segundo e manda o mundo para todos
   contas.js      contas (Google) e sessões, em SQLite
-client/    Three.js: desenha o que a simulação manda
+godot-prototipo/  o app Godot (jogo principal): main.gd, menu.gd, construcao.gd (cidade do clã), base_cla.gd e o resto
+client/    Three.js (versão alternativa de navegador): desenha o que a simulação manda
   src/cena.js         céu, chão, grama, objetos do mapa
   src/personagens.js  corpos 3D, animações, armas na mão
   src/efeitos.js      projéteis, fogo, anéis, chuva de flechas

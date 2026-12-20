@@ -46,7 +46,7 @@ export const JANTAR_FALAS = [
   { // 2 ambicioso
     abre: ['{n}, um dia eu vou ter meu próprio esquadrão. Guarda o que eu tô falando.', 'Derrubei um {b} sozinho {em_lug} hoje. O {l} precisa saber disso.', 'Se o clã subir de nível, quero ser o primeiro da fila.',
       'Ouvi dizer que tem tesouro {em_lug}. Quem vem comigo?', 'A {r} tá fraca nessa semana. Hora de avançar.', 'Tô juntando ouro pra uma espada melhor. {n}, sabe de alguém vendendo?',
-      'Já pensou o clã com castelo, {n}? Eu já tô planejando.', 'Quero falar com o {l} sobre {coisa}. Tenho ideias.', 'Nível alto, peça boa, nome conhecido. Esse é o plano.',
+      'Já pensou a nossa cidade virando Capital, {n}? Eu já tô planejando.', 'Quero falar com o {l} sobre {coisa}. Tenho ideias.', 'Nível alto, peça boa, nome conhecido. Esse é o plano.',
       'Quem domina {lug} domina o comércio. Pensa nisso.', 'Um {b} a menos é um passo a mais.', 'Esse ano eu chego na frente de todo mundo, {n}.', 'Vou ser lembrado {em_lug}. Pode escrever.', 'O {l} vai me dar mais responsabilidade. Eu sinto.'],
     resp: ['Pensa grande, hein, {n}.', 'Calma, primeiro termina o jantar.', 'Se der certo, lembra de mim.', 'Pode ser. Mas tem que ralar muito.', 'Eu vou com você nessa.', 'Gosto da ideia. Fala com o {l}.',
       'Sonhar não custa ouro.', 'Ambição demais dá indigestão, {n}.', 'Tá, mas quem paga a poção?', 'Se for pra crescer o clã, tô dentro.'],

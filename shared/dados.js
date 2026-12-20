@@ -4859,12 +4859,9 @@ export const AVENTUREIROS = AV.filter(([id]) => !AV_PROMOVIDOS.includes(id)).map
 export const AMIGOS_VIRTUAIS = [AMIGA, DARIO, ...AVENTUREIROS];
 
 // ---------- Cidade do clã (André 2026-12-17, /mnt/project-files/endgame-vila/proposta-final-cidade.md) ----------
-// A base do clã vira uma cidade (estilo Banished): moradores que comem, se aquecem, trabalham e enchem o armazém.
-// Uma progressão só: a Era da cidade é o nível do clã (CLA.niveis); para subir, além do custo de hoje, a cidade precisa
-// ficar cheia e estável por dias (eras[n].subir). Na zona segura ela para na Aldeia (seguraAteEra): para crescer, muda para
-// uma zona de risco, que rende mais (zonas). Regras em shared/cidade.js; vale igual para clã de jogador e de bot.
-// Depois (partes seguintes): construção livre, durabilidade, conselheiros, prédios públicos (ferreiro, loja, mercado que
-// qualquer um usa, até o inimigo, com lucro para o dono), trocas entre cidades.
+// A base do clã é a cidade do clã, sem simulação (sem moradores desde 2026-12-20). Uma progressão só: a Era da cidade é o
+// nível do clã (CLA.niveis); para subir, além do custo do clã, a cidade precisa dos prédios prontos de eras[n].subir. Na zona
+// segura ela para na Aldeia (seguraAteEra). Regras em shared/cidade.js; vale igual para clã de jogador e de bot.
 export const CIDADE = {
   // a cidade do clã sem simulação (André 2026-12-20: "acabar com tudo que é de simulação da cidade... não quero mais habitante...
   // administração, satisfação de população, salário, empregados, tudo isso acabou"): sem moradores, comida, lenha, empregos,
@@ -5106,7 +5103,7 @@ export const CLA = {
     null,
     { nv: 1 },
     // André 2026-11-23: "2 e 3 n precisaria de alma geada mas recursos sim aí do 4 ao 10 a qtd de fragmento de alma
-    // de geada vai aumentando" (era alma 5 e 15). Do 7 ao 10: +1 vaga cada; a base para no Castelo (CLA.base.niveis).
+    // de geada vai aumentando" (era alma 5 e 15). Os níveis 6 a 10 saíram (CLA.max = 5, abaixo).
     // Reajuste (André 2026-12-01: "o Nv 5 equiparável ao Nv 10, e cada passo mais difícil que o anterior"): o Nv 5 custa o que
     // custava o Nv 10 (250 mil de ouro, 160 aço, 130 cristal, 100 couro, 900 almas); antes era 500 / 1.500 / 4.000 / 10.000 de
     // ouro e líder Nv 10 / 20 / 35 / 50.
@@ -5115,7 +5112,7 @@ export const CLA = {
     { nv: 4, lider: 60, ouro: 50000, mat: { barra_aco: 80, cristal: 30, couro: 50 }, alma: 250 },
     { nv: 5, lider: 90, ouro: 250000, mat: { barra_aco: 160, cristal: 130, couro: 100 }, alma: 900 },
     // André 2026-12-01: o clã para no Nv 5 (CLA.max). Os níveis 6 a 10 (25 mil a 250 mil de ouro, Nv do líder 70 a 100) saíram
-    // com o limite; o Castelo da base e as 4 melhorias do Baú do Clã foram redistribuídos para caber até o Nv 5.
+    // com o limite; as 4 melhorias do Baú do Clã foram redistribuídas para caber até o Nv 5.
   ],
   // o que aparece como recurso do clã (somado das bolsas dos recrutas)
   recursos: ['minerio_ferro', 'minerio_cobre', 'cristal', 'pedra', 'lenha', 'peixe'],
@@ -5202,16 +5199,17 @@ export const CLA = {
     // André 2026-11-22 ("Totem 20 metros, outra base 100 metros, vila 10 metros, NPC e missão 20 metros, masmorra, arena, etc. 10 metros, estrada e rio 6 metros"; depois: "Estrada 3 m rio 6 m"); desnível 8/5 m
     taxaTrava: 2, bauPerto: 2.6, forjaPerto: 3.4,
     lugares: [[26, 0], [-26, 0], [0, -26], [0, 26], [26, -26], [-26, 26]],
-    // nível do clã (1 a 5) -> linha de `niveis`: o Nv 5 já é o Castelo (André 2026-12-01); a linha 5 (Salão grande) fica de passagem
+    // nível do clã (1 a 5) -> linha de `niveis` (André 2026-12-01: o Nv 5 usa a linha 6; a linha 5 fica de passagem). A base antiga
+    // (salão, torre, paliçada, castelo) saiu em 2026-12-18: de cada linha valem centro, lotes, raio e taxa (taxa desligada: CIDADE.semTaxa)
     mapa: [1, 2, 3, 4, 6],
     niveis: [
       null,
-      { centro: 14, lotes: 1, raio: 32, taxa: 300, tem: 'Salão pequeno e Baú do Clã' },
-      { centro: 18, lotes: 2, raio: 36, taxa: 900, tem: 'Torre de vigia' },
-      { centro: 22, lotes: 3, raio: 40, taxa: 2200, tem: 'Paliçada de madeira' },
-      { centro: 26, lotes: 4, raio: 47, taxa: 4800, tem: 'Forja do clã' },
-      { centro: 30, lotes: 5, raio: 55, taxa: 5000, tem: 'Salão grande' },
-      { centro: 34, lotes: 6, raio: 65, taxa: 9000, tem: 'Castelo' }, // Nv 5 do clã = a taxa do antigo Nv 10 (André 2026-12-01)
+      { centro: 14, lotes: 1, raio: 32, taxa: 300 },
+      { centro: 18, lotes: 2, raio: 36, taxa: 900 },
+      { centro: 22, lotes: 3, raio: 40, taxa: 2200 },
+      { centro: 26, lotes: 4, raio: 47, taxa: 4800 },
+      { centro: 30, lotes: 5, raio: 55, taxa: 5000 },
+      { centro: 34, lotes: 6, raio: 65, taxa: 9000 }, // Nv 5 do clã = a taxa do antigo Nv 10 (André 2026-12-01)
     ],
   },
 };
@@ -5219,14 +5217,14 @@ export const CLA = {
 // tivesse que farmar com os bots para manter o clã"; aprovou A + B, para ele e para os bots). Soma ao ouro da semana
 // (nada some). shared/cla.js passoDespensa.
 // - Comida: a comida do Baú do Clã é a despensa. Cada morador (líder + recrutas; clã bot: líder + fixos + recrutas) come
-//   porDia rações por dia, um pouco por hora; a partir do (extra.de + 1)º morador cada um come extra.por a mais.
+//   porDia rações por dia, um pouco por hora; a partir do (extra.de + 1)º membro do clã cada um come extra.por a mais.
 // - racao: quanto cada comida vale. Cozinhar rende mais (o fogão tem função). Come primeiro o mais simples (peixe cru,
 //   horta) e guarda os pratos. Fora da lista (dourado e o resto) nunca é comido.
 // - Despensa vazia: castigo leve, ninguém vai embora por fome. fome[]: a partir de 'h' horas sem comida, os recrutas
 //   ficam com 'nome' (dano e XP x (1 + mult); vigor: fração da volta do vigor). Chegou comida, volta na hora.
 // - bem: despensa com 'dias' de estoque e 'tipos' comidas diferentes: os recrutas ficam Bem alimentados (+mult).
-// - lenha: a base gasta lenha do Baú do Clã por semana (índice = nível da base). Sem lenha a base fica fria: deixa de ser
-//   área segura (torre e paliçada sem fogo não defendem). O Baú continua abrindo. Chegou lenha, volta na hora.
+// - lenha: a cidade do clã gasta lenha do Baú do Clã por semana (índice = nível do clã), como um pagamento de proteção.
+//   Sem lenha ela fica fria e deixa de ser área segura. O Baú continua abrindo. Chegou lenha, volta na hora.
 // - bots: o líder bot manda buscar comida e lenha quando o estoque baixa de 'dias'; 'esquece' é a chance de esquecer na
 //   rodada de ordens (nunca com fome/frio). Com fome ou frio há mais de 'compraH' horas, ele compra com o ouro dele
 //   (preço: venda x 'compraK') para o clã nunca travar.

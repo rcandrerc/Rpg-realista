@@ -201,7 +201,7 @@ var espiar # espiar.gd: a câmera segue um recruta do clã (só olha)
 var minimapa # minimapa.gd: minimapa no canto de cima à direita; tocar abre o mapa completo
 var voz # voz.gd: comando de voz no celular (Configurações > Comando de voz; André 2026-11-14)
 var construcao # construcao.gd: Vila dos Lotes (comprar lote, modo construção e horta, como no Quimera)
-var base_cla # base_cla.gd: as bases dos clãs (salão, torre, paliçada, lotes)
+var base_cla # base_cla.gd: as bases dos clãs (a cidade de cada clã)
 var cidade_viva # cidade_viva.gd: moradores animados na rua da cidade mais perto (só enfeite do app)
 var jantar # jantar.gd: o jantar do clã (a janela, a comida na mesa e o herói sentado)
 var editar_hud # editar_hud.gd: segurar o painel de vida e mana abre o modo de editar a interface

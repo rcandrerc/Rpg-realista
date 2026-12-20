@@ -2,8 +2,8 @@ extends Node3D
 const Idioma = preload("res://idioma.gd") # inglês (idioma.gd)
 # Base do clã (André 2026-11-22; servidor: shared/base.js). O servidor manda todas as bases já desenhadas (evento
 # "bases"): as peças (modelos da vila em res://vilas3d/vilas.glb, que vilas_mundo.gd monta como as mini vilas), os
-# sólidos (salão, torre, paliçada: os mesmos do servidor), o ponto do Baú do Clã (o baú do clã de construcao.gd, na porta
-# do salão) e os lotes abertos (estacas nos cantos e o nome do dono). Cada base é mais uma "vila" no vilas_mundo: só nasce
+# sólidos (os prédios da cidade: os mesmos do servidor) e o ponto do Baú do Clã (o baú do clã de construcao.gd). A base
+# antiga (salão, torre, paliçada e lotes) saiu em 2026-12-18: a base é a cidade do clã. Cada base é mais uma "vila" no vilas_mundo: só nasce
 # perto do herói (leve no celular).
 
 var m # main.gd
