@@ -1,8 +1,8 @@
 // Base do clã (André 2026-11-22: "já pode implantar o lance da base aí o aluguel n vai existir e sim as taxas do clã").
 // Cada clã (jogador ou bot, Geada ou Chama: as mesmas regras) tem uma base no mapa. O líder funda onde está (painel do
-// Clã). No meio, o centro: o salão do clã com o Baú do Clã na porta; cresce com o nível do clã (torre de vigia, paliçada,
-// forja, salão grande, castelo). Em volta, os lotes de 10 x 10 m (CLA.base.lugares): o 1 é do líder. Sem aluguel: a taxa
-// do clã sai do cofre toda semana; atrasada CLA.base.taxaTrava semanas, os lotes e o Baú do Clã travam até pagar.
+// Clã). Desde 2026-12-18 a base é a cidade do clã (shared/cidade.js): no centro a Casa do Governador, com o Baú do Clã e a
+// Mesa do Clã; a terra da cidade cresce com a Era (= nível do clã). A base antiga (salão, torre, paliçada, castelo e os
+// lotes) saiu; limparBaseAntiga só migra o save velho. A taxa semanal do clã está desligada (CIDADE.semTaxa).
 // Onde não pode (motivoBase): perto de totem, vila, estrada, rio, cais, campo de caça, veio, arena, NPC, na água, em
 // barranco, fora do território da raça (nas terras do começo) e perto de outra base (CLA.base.distMin, contando a base
 // já no Nv 6).
@@ -609,7 +609,7 @@ export const Base = {
   baseInfoDe(B, nomeLider) {
     if (!B) return null;
     const N = nivelBase(B.nv), D = this.basesDesenho?.[B.k], sem = this.semanasBase(B);
-    return { x: B.x, z: B.z, nv: B.nv, tem: N.tem, taxa: CIDADE.semTaxa ? 0 : N.taxa, atraso: sem, devendo: sem * N.taxa, trava: this.baseTravada(B) ? 1 : 0,
+    return { x: B.x, z: B.z, nv: B.nv, taxa: CIDADE.semTaxa ? 0 : N.taxa, atraso: sem, devendo: sem * N.taxa, trava: this.baseTravada(B) ? 1 : 0,
       prox: Math.max(0, B.taxa + CLA.semana - Date.now()), centro: N.centro, raio: N.raio, mudar: (B.mudou | 0) && !(B.livres > 0) ? B_().mudar.ouro : 0, livres: B.livres | 0, mudarEm: (B.mudou | 0) && !(B.livres > 0) && B.mudouEm ? Math.max(0, B.mudouEm + B_().mudar.dias * 86400000 - Date.now()) : 0,
       lotes: (D?.lotes || []).map((l) => ({ i: l.i, dono: l.i === 1 ? nomeLider : B.donos?.[l.i]?.nome || '' })), missao: this.missaoInfo?.(B) || null, cidade: this.cidadeInfo?.(B) || null };
   },

@@ -1,5 +1,5 @@
 # MEMORIA (só o que vale hoje, máx 30 linhas; o histórico fica nos PRs)
-Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
+Repo público: nunca pôr senha, chave ou endereço de servidor aqui. App Godot = jogo principal; navegador (client/) = versão alternativa.
 ## Jogo
 - Age of Embers, mundo Aethra, vilão Vesper. APK Android 10+ 64-bit. Herói VRoid "Ruiva". Sem classe (estilo pela arma), uma linha de armadura, sem mithril.
 - Armadura padrão = Arcana (19/12): casaco de mago do VRoid como Lore base `armadura_{f,m}_r0..r4` (lore.gd `da_armadura`, por raridade de cada peça corpo/pernas/pés; Lore do jogador cobre por cima). Cor do set FIXA por raridade (sem escolha de cor nem de Traje). Pintura: `ferramentas/aparencia/armadura-pinta.py`. Rosto/tiara: depois, à mão.

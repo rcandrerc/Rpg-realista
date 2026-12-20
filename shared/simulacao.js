@@ -4120,7 +4120,7 @@ export class Simulacao {
     for (const L of this.lotes.values()) { let F = null; for (const p of L.pecas) this.obstaculos.push(...solidosPeca(p, CONSTRUCOES[p.k].alto ? piso(F ||= L.pecas.filter((o) => tipoPeca(o.k) === 'fundacao'), p) : null)); }
     this.refazerTampos();
     // casa: piso, paredes e telhado viram chão e parede de verdade (anda em cima, escala, fica em pé no telhado)
-    T.porCasasDosJogadores([...[...this.lotes.values()].flatMap((L) => (L.dono ? pecasCasaSolidas(L, chao) : [])), ...(this.solidosBase || [])]); // + o salão, a torre e a paliçada das bases (shared/base.js)
+    T.porCasasDosJogadores([...[...this.lotes.values()].flatMap((L) => (L.dono ? pecasCasaSolidas(L, chao) : [])), ...(this.solidosBase || [])]); // + os sólidos das bases (os prédios da cidade, shared/base.js)
   }
   // m = { x0, z0, x1, z1 }: o terreno que o jogador marcou (toque num canto e arraste). Paga por bloco (precoTerreno).
   // Confere o tamanho, a borda das terras, a estrada, os terrenos dos outros e o ouro; o banco confere de novo (outras salas).
@@ -6331,7 +6331,7 @@ Object.assign(Simulacao.prototype, Leve); // modo leve pelo painel do clã (Andr
 Object.assign(Simulacao.prototype, MissaoCla); // Missão do Clã em grupo (André 2026-11-23, shared/missao-cla.js)
 Object.assign(Simulacao.prototype, Corrida); // Dungeons de Aethra (André 2026-12-03, shared/corrida.js)
 Object.assign(Simulacao.prototype, Base); // base do clã (André 2026-11-22, shared/base.js)
-Object.assign(Simulacao.prototype, Cidade); // a base vira cidade: moradores, armazém, Era (André 2026-12-17, shared/cidade.js)
+Object.assign(Simulacao.prototype, Cidade); // a base é a cidade do clã: Era, prédios, farm e Bônus da cidade (shared/cidade.js)
 Object.assign(Simulacao.prototype, Jantar); // jantar do clã (André 2026-11-25, shared/jantar.js)
 Object.assign(Simulacao.prototype, TimeClas); // time entre líderes de clã, um grupo por clã (André 2026-11-27, shared/time-clas.js)
 Object.assign(Simulacao.prototype, Guilda); // Guilda dos Aventureiros: contratos e ranks F a SS (André 2026-11-18)
