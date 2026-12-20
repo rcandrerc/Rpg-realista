@@ -3219,6 +3219,7 @@ func _painel_cidade(C: Dictionary) -> void:
 		_cla_por(["cid_av", av], _cid_avisos_no.bind(av))
 	_cla_por(["cid_era", int(B.nv), str(ci.get("falta", "")), ci.get("req"), C.get("sobe"), int(C.get("cofre", 0)), int(P_menu.prog.get("nivel", 1))], _cid_era.bind(B, ci, C))
 	_cla_por(["cid_arm", ci.get("arm", {}), int(ci.get("cap", 0)), ci.get("hora", {})], _cid_armazem.bind(ci))
+	_cla_por(["cid_vg", ci.get("pr", []), ci.get("emp", {})], _cid_caixa.bind(_cid_vagas.bind(ci)))
 	_cla_por(["cid_pr", ci.get("pr", []), ci.get("prio", [])], _cid_predios.bind(ci))
 	_cla_por(["cid_esp", ci.get("esp", {}), int(ci.get("pontos", 0)), float(ci.get("bonus", 0)), int(ci.get("era", 1))], _cid_caixa.bind(_especializacao.bind(ci)))
 	_cla_por(["cid_cons", ci.get("cons", [])], _cid_conselheiros.bind(ci))
@@ -3531,6 +3532,107 @@ static func _cid_num_h(v: float) -> String:
 	return str(int(round(v))) if v >= 10.0 else (("%.1f" % v) if v >= 1.0 else ("%.2f" % v)).replace(".", ",")
 
 # os prédios por tipo: o símbolo, quantos, quantos em obra e o mais gasto
+# as vagas de emprego da cidade (André 2026-12-19: "mostrar quantas vagas de emprego tem e onde estão as livres... do menu
+# lá, eu identificar onde é que tem as vagas, para não ter que olhar prédio por prédio"): os números grandes e um ícone por
+# prédio com vaga livre (+N) ou fechada por você (cadeado); tocar no ícone fecha o menu e leva o herói até o prédio
+func _cid_vagas(ci: Dictionary) -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	var pr: Array = ci.get("pr", [])
+	var nomes: Dictionary = P_menu.dados.get("cidade", {}).get("predios", {})
+	var vagas := 0
+	var ocup := 0
+	var fech := 0
+	var livres: Array = [] # [prédio, quantas]
+	var fechados: Array = []
+	for p in pr:
+		var vg := int(p.get("vg", 0))
+		if vg <= 0 or float(p.get("obra", 0)) > 0.0:
+			continue
+		var ab := int(p.get("ab", vg))
+		var tb := int(p.get("tb", 0))
+		vagas += ab
+		ocup += tb
+		fech += vg - ab
+		if ab > tb:
+			livres.append([p, ab - tb])
+		if vg > ab:
+			fechados.append([p, vg - ab])
+	v.add_child(rotulo("Vagas de emprego", 15, OURO_CLARO))
+	if vagas + fech <= 0:
+		v.add_child(rotulo("Nenhum prédio com vaga ainda. Construa lenhador, pedreira ou pescador.", 13, APAGADO))
+		return v
+	var emp: Dictionary = ci.get("emp", {})
+	var sem := int(emp.get("sem", 0))
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 6)
+	for q in [[str(vagas), "vagas abertas", TEXTO], [str(ocup), "ocupadas", VERDE], [str(vagas - ocup), "livres", CID_AMARELO if vagas > ocup else APAGADO], [str(sem), "sem emprego", CID_VERMELHO if sem > 0 else APAGADO]]:
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 0)
+		var n := rotulo(str(q[0]), 24, q[2])
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(n)
+		var l := rotulo(Idioma.frase(str(q[1])), 11, APAGADO)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(l)
+		g.add_child(col)
+	v.add_child(g)
+	if not livres.is_empty():
+		v.add_child(rotulo("Onde tem vaga livre (toque para ir até lá)", 12, APAGADO))
+		v.add_child(_cid_vagas_fila(livres, nomes, "+%d", CID_AMARELO))
+	elif sem > 0:
+		v.add_child(rotulo("Nenhuma vaga livre: construa mais prédios de trabalho ou abra vagas fechadas", 12, CID_AMARELO))
+	if not fechados.is_empty():
+		v.add_child(rotulo("Vagas fechadas por você (%d)" % fech, 12, APAGADO))
+		v.add_child(_cid_vagas_fila(fechados, nomes, "%d fechadas", APAGADO))
+	return v
+
+func _cid_vagas_fila(l: Array, nomes: Dictionary, fmt: String, cor: Color) -> Control:
+	var f := _fila_icones()
+	f.alignment = FlowContainer.ALIGNMENT_CENTER
+	for e in l:
+		var p: Dictionary = e[0]
+		var t := str(p.get("t", ""))
+		var nome := str(nomes.get(t, {}).get("nome", t))
+		var x := float(p.get("x", 0))
+		var z := float(p.get("z", 0))
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.flat = true
+		b.custom_minimum_size = Vector2(66, 0)
+		b.tooltip_text = nome
+		var col := VBoxContainer.new()
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_theme_constant_override("separation", 0)
+		col.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var tr := TextureRect.new()
+		tr.texture = icone_tex("cid_" + t)
+		tr.custom_minimum_size = Vector2(46, 46)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(tr)
+		var q := rotulo(fmt % int(e[1]), 14, cor)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(q)
+		var nm := rotulo(nome, 10, APAGADO)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(nm)
+		b.add_child(col)
+		b.custom_minimum_size = Vector2(66, 84)
+		b.pressed.connect(func():
+			fechar()
+			if m.rota:
+				m.rota.ir(m.rota.planejar(Vector2(x, z)), Idioma.t("Indo para %s") % nome))
+		f.add_child(b)
+	return f
+
 func _cid_predios(ci: Dictionary) -> Control:
 	var cs := PanelContainer.new()
 	cs.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO.darkened(0.35), 1, 10))
