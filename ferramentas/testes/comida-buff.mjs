@@ -38,5 +38,7 @@ ok(Math.abs(vigorAgora(b.prog.vigor) - 50) < 0.1, 'em 6 h enche a metade (50)');
 // a conta salva com o máximo de antes (Nv 100 = 200) volta para 100 ao carregar
 const velho = progressoValido({ ...b.prog, nivel: 100, vigor: { v: 200, t: Date.now(), m: 200 } });
 ok(velho.vigor.m === 100 && vigorAgora(velho.vigor) <= 100, 'conta de antes (200) carrega com 100: ' + velho.vigor.m);
+s2.carregarNpc('x', { prog: { nivel: 80, vigor: { v: 170, m: 179, t: Date.now() } } });
+ok(s2.npcSalvos.get('x').prog.vigor.m === 100 && s2.npcSalvos.get('x').prog.vigor.v === 100, 'bot salvo com 179 carrega com 100');
 ok(CAMA.vigor === 0, 'cama não dá vigor');
 console.log(falhas ? `${falhas} falhas` : 'tudo certo'); process.exit(falhas ? 1 : 0);

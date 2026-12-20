@@ -42,7 +42,7 @@ const int = (v, a, b, d) => (Number.isFinite(+v) ? Math.max(a, Math.min(b, Math.
 // guarda n de uma vez em pilhas (guardarQueCabe só aceita até uma pilha: com 114 carvões guardava 1 e o resto sumia, e a
 // fornalha do líder bot fazia 2 barras de ferro com 228 lenhas; simulação de 2026-12-02)
 const guardarMuito = (b, k, n) => { let g = 0; const P = ITENS[k]?.pilha || 1; while (n - g > 0) { const q = guardarQueCabe(b, { k, n: Math.min(P, n - g) }); if (!q) break; g += q; } return g; };
-const vigorDe = (vg) => (vg ? Math.min(VIGOR.porNivel ? vg.m || VIGOR.max : VIGOR.max, vg.v + (Math.max(0, Date.now() - vg.t) / 1000 / VIGOR.enche) * VIGOR.max) : VIGOR.max); // m: máximo pelo nível (André 2026-11-24)
+const vigorDe = (vg) => (vg ? Math.min(vg.m || VIGOR.max, vg.v + (Math.max(0, Date.now() - vg.t) / 1000 / VIGOR.enche) * VIGOR.max) : VIGOR.max); // m: máximo pelo nível (André 2026-11-24)
 // função do recruta (painel): { k, r?: recurso, p?: 'lider' | id de outro recruta }
 export function funcaoValida(fn) {
   if (!fn || typeof fn !== 'object' || !CLA.funcoes.some((F) => F.id === fn.k) || fn.k === 'livre') return null;
