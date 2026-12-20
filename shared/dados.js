@@ -4910,7 +4910,11 @@ export const CIDADE = {
   // partir do qual o preço é o mais baixo. A Carga da cidade (um pack: costas, carrinho, navio; cai se morrer) leva
   // carga unidades do armazém; entregue na Casa do Governador de OUTRA cidade (até perto m), o cofre dela paga o preço
   // dela ao cofre da cidade de origem e o recurso entra no armazém dela. Geada e Chama não comerciam.
-  comercio: { carga: 40, preco: { comida: 3, madeira: 2, pedra: 3, metal: 12, tecido: 6 }, caro: 2, barato: 0.5, cheio: { comida: 10, outros: 200 }, perto: 10 },
+  comercio: { carga: 40, preco: { comida: 3, madeira: 2, pedra: 3, metal: 12, tecido: 6 }, caro: 2, barato: 0.5, cheio: { comida: 10, outros: 200 }, perto: 10,
+    // a caravana do líder leva a Carga (André 2026-12-19): porta = m da frente da Casa do Governador onde ele faz e entrega;
+    // guarda no armazém comidaDias de comida do povo e outros de cada recurso; só vende para quem paga fator x o preço normal ou
+    // mais (está precisando); fazerS = s para fazer cada Carga
+    caravana: { porta: 7.5, comidaDias: 3, outros: 60, fator: 1, fazerS: 6 } },
   zonas: { segura: 0, pvp: 0.25, ilha: 0.4 }, // bônus de produção pela zona (Vael fora da zona segura / Ilha e Aurora)
   // construção livre (parte 2): a terra da cidade cresce com a Era (raio em m do centro); prédio pronto, posto onde o líder
   // quiser (grade de 1 m, girando de 90 em 90 graus), pago do armazém; os moradores constroem (obraH horas, uma obra por vez)
