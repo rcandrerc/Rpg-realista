@@ -6194,5 +6194,20 @@
 "Casas grandes {1}/{2}": "Large houses {1}/{2}",
 "+%d/h": "+{1}/h",
 "farma %d %s por hora": "farms {1} {2} per hour",
-"farma %s por hora": "farms {1} per hour"
+"farma %s por hora": "farms {1} per hour",
+"+%d %s por hora, junta aqui até %d": "+%d %s per hour, stored here up to %d",
+"Guardado: %d de %d": "Stored: %d of %d",
+"Colher %d": "Collect %d",
+"Toque no item que este prédio vai farmar (colha o guardado antes de trocar).": "Tap the item this building will farm (collect what is stored before changing).",
+"Farma 24 horas por dia. Cheio: para e espera você colher, nada se perde.": "Farms 24 hours a day. Full: it stops and waits for you to collect, nothing is lost.",
+"Esse prédio não farma": "This building doesn't farm",
+"{1}: nada para colher ainda": "{1}: nothing to collect yet",
+"Chegue perto do {1} para colher": "Get close to the {1} to collect",
+"Farm da cidade (guarda no prédio)": "City farm (stored in the building)",
+"Nenhum prédio farmando. Lenhador, pedreira, pescador, celeiro e fazenda juntam um pouco de material por hora no próprio prédio.": "No building farming. Lumberjack, quarry, fisher, granary and farm gather a little material per hour in the building itself.",
+"Farma 24 horas por dia e junta no prédio até {1}. Cheio: para e espera, nada se perde. Vá até o prédio e toque no botão para colher.": "Farms 24 hours a day and stores up to {1} in the building. Full: it stops and waits, nothing is lost. Go to the building and tap the button to collect.",
+"Colheu {1} {2}": "Collected {1} {2}",
+" (ficaram {1}: mochila cheia)": " ({1} left: backpack full)",
+"Colha o que está guardado no {1} antes de trocar": "Collect what is stored in the {1} before changing",
+"{1}: {2} {3} por hora, até {4}": "{1}: {2} {3} per hour, up to {4}"
 }

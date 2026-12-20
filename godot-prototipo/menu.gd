@@ -3186,10 +3186,10 @@ func _cid_cab(B: Dictionary, ci: Dictionary) -> Control:
 func _cid_farm(ci: Dictionary) -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
-	v.add_child(rotulo("Farm da cidade (cai no Baú do Clã)", 17, OURO_CLARO))
+	v.add_child(rotulo("Farm da cidade (guarda no prédio)", 17, OURO_CLARO))
 	var fm: Array = ci.get("fm", [])
 	if fm.is_empty():
-		var l := rotulo("Nenhum prédio farmando. Lenhador, pedreira, pescador, celeiro e fazenda põem um pouco de material por hora no Baú do Clã.", 13, APAGADO)
+		var l := rotulo("Nenhum prédio farmando. Lenhador, pedreira, pescador, celeiro e fazenda juntam um pouco de material por hora no próprio prédio.", 13, APAGADO)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(l)
 		return v
@@ -3207,12 +3207,16 @@ func _cid_farm(ci: Dictionary) -> Control:
 		var n := rotulo(Idioma.t("+%d/h") % int(x[2]), 14, VERDE)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(n)
+		var ac := int(x[3]) if x.size() > 3 else 0
+		var g := rotulo("%d/%d" % [ac, int(ci.get("teto", 50))], 13, OURO_CLARO if ac >= int(ci.get("teto", 50)) else TEXTO)
+		g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(g)
 		var sub := rotulo(Idioma.frase(str(Pd.get(str(x[0]), {}).get("nome", x[0]))), 11, APAGADO)
 		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(sub)
 		f.add_child(col)
 	v.add_child(f)
-	var l2 := rotulo("Farma 24 horas por dia, com você no jogo ou não. Baú do Clã cheio: para de entrar.", 12, APAGADO)
+	var l2 := rotulo("Farma 24 horas por dia e junta no prédio até %d. Cheio: para e espera, nada se perde. Vá até o prédio e toque no botão para colher." % int(ci.get("teto", 50)), 12, APAGADO)
 	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l2)
 	return v

@@ -50,7 +50,7 @@ export function lerCidade(c) {
   for (const o of Array.isArray(c.pr) ? c.pr.slice(0, CIDADE.predioMax) : []) {
     const T = o && CIDADE.predios[o.t]; if (!T || !Number.isFinite(+o.lx) || !Number.isFinite(+o.lz)) continue;
     const mat = T.farm?.[o.mat] ? o.mat : T.farm?.[o.cul] ? o.cul : null; // cul: o cultivo da fazenda antiga
-    pr.push({ t: o.t, lx: Math.round(num(o.lx, -80, 80)), lz: Math.round(num(o.lz, -80, 80)), r: (o.r | 0) & 3, ...(o.obra > 0 ? { obra: r2(num(o.obra, 0, 999)), ...(+o.c > 0 ? { c: num(o.c, 0, 9e15) } : {}) } : {}), ...(o.f && typeof o.f === 'object' ? faltaLida(o.f) : {}), ...(o.mv && o.obra > 0 ? { mv: 1 } : {}), ...(mat && mat !== Object.keys(T.farm)[0] ? { mat } : {}) });
+    pr.push({ t: o.t, lx: Math.round(num(o.lx, -80, 80)), lz: Math.round(num(o.lz, -80, 80)), r: (o.r | 0) & 3, ...(o.obra > 0 ? { obra: r2(num(o.obra, 0, 999)), ...(+o.c > 0 ? { c: num(o.c, 0, 9e15) } : {}) } : {}), ...(o.f && typeof o.f === 'object' ? faltaLida(o.f) : {}), ...(o.mv && o.obra > 0 ? { mv: 1 } : {}), ...(mat && mat !== Object.keys(T.farm)[0] ? { mat } : {}), ...(T.farm && +o.ac > 0 ? { ac: Math.floor(num(o.ac, 0, CIDADE.farm.teto)) } : {}) });
   }
   // o chão pintado: [i, j, t] (quadrado de CIDADE.chao.grade m em volta do centro, t 1 terra / 2 pedrinha), sem repetir
   const chao = [], visto = new Set();
@@ -330,15 +330,31 @@ export const Cidade = {
     return feito;
   },
   // uma hora da cidade B: as obras com material andam uma hora (todas juntas, André 2026-12-18: "não é pra ser em fila") e o
-  // farm de cada tipo de prédio pronto entra no Baú do Clã (o que não cabe se perde). true = alguma obra ficou pronta
-  horaCidade(B, bau) {
+  // farm de cada tipo de prédio pronto junta no prédio (p.ac), até CIDADE.farm.teto. true = alguma obra ficou pronta
+  horaCidade(B) {
     const C = B.cidade; let pronta = false;
     for (const p of C.pr || []) { if (!(p.obra > 0) || faltaObra(p)) continue; p.obra = r2(p.obra - 1); if (p.obra <= 0) { delete p.obra; delete p.mv; delete p.c; pronta = true; } }
-    if (bau) for (const [, k, n] of farmCidade(C)) guardar(bau.itens, { k, n });
+    for (const [i, , n] of farmCidade(C)) { const p = C.pr[i]; p.ac = Math.min(CIDADE.farm.teto, (p.ac | 0) + n); }
     return pronta;
   },
+  // colher o farm guardado no prédio i (acao 'cidadeColher' { i }): só o dono, perto do prédio, para a mochila (o que não cabe
+  // fica no prédio)
+  colherFarm(j, B, i, aviso = () => {}) {
+    const C = this.cidadeDe(B), p = C?.pr?.[i | 0], T = p && CIDADE.predios[p.t], k = farmDe(p);
+    if (!T?.farm || !k) return aviso('Esse prédio não farma');
+    if (!(p.ac > 0)) return aviso(`${T.nome}: nada para colher ainda`);
+    const R = retPredio(B.x, B.z, p), perto = CIDADE.farm.perto;
+    if (!R || j.x < R.x0 - perto || j.x > R.x1 + perto || j.z < R.z0 - perto || j.z > R.z1 + perto) return aviso(`Chegue perto do ${T.nome} para colher`);
+    const L = j.prog.mochila; let q = p.ac;
+    for (; q > 0; q--) { const f = L.map((o) => (o ? { ...o } : null)); if (guardar(f, { k, n: q })) { L.splice(0, L.length, ...f); break; } }
+    if (!q) return aviso('Mochila cheia');
+    p.ac -= q; if (!p.ac) delete p.ac;
+    j.progSujo = true; this.avisarProg?.(j); this.salvarBases?.(); this.avisarBases?.();
+    aviso(`Colheu ${q} ${ITENS[k]?.nome?.toLowerCase() || k}` + (p.ac ? ` (ficaram ${p.ac}: mochila cheia)` : ''));
+    return true;
+  },
   // de minuto em minuto (o passo do clã em simulacao.js): as horas que passaram, com o dono no jogo ou não (André 2026-12-20: "esse
-  // farm é 24 horas por dia, a única limitação é o baú encheu")
+  // farm é 24 horas por dia")
   passoCidades(agora = Date.now()) {
     let salvar = false;
     for (const B of Object.values(this.basesCla || {})) {
@@ -361,9 +377,8 @@ export const Cidade = {
       if (ate - C.t < HORA) { if (ate < C.t) C.t = ate; continue; } // de hora em hora
       let n = Math.floor((ate - C.t) / HORA), pronta = false;
       if (n > CIDADE.farm.maxH) { C.t = ate - CIDADE.farm.maxH * HORA; n = CIDADE.farm.maxH; } // save muito velho: só as últimas maxH horas
-      for (let i = 0; i < n; i++) { if (this.horaCidade(B, bau)) pronta = true; C.t += HORA; }
-      if (bau && n && farmCidade(C).length) this.mexeuBau?.(bau);
-      if (pronta) this.avisarBases?.(); // obra pronta: o desenho da base muda
+      for (let i = 0; i < n; i++) { if (this.horaCidade(B)) pronta = true; C.t += HORA; }
+      if (pronta || farmCidade(C).length) this.avisarBases?.(); // obra pronta ou farm juntou: o desenho da base muda
       salvar = true;
     }
     if (this.passoCidadesNpc(agora)) salvar = true;
@@ -379,6 +394,8 @@ export const Cidade = {
       const E = this.clasNpc?.[C.id], B = this.baseDoClaNpc?.(C); if (!E || !B?.cidade) continue;
       const Cd = B.cidade, era = eraCidade(B);
       if (Cd.gov) { if (this.govBotEntrega(B, E, C, agora)) mudou = true; continue; } // primeiro a Casa do Governador
+      // o líder bot colhe o farm guardado nos prédios para o baú do clã (o jogador colhe indo lá; o que não cabe fica no prédio)
+      for (const p of Cd.pr || []) { const k = p.ac > 0 && farmDe(p); if (k && Array.isArray(E.bau?.itens) && guardar(E.bau.itens, { k, n: p.ac })) { delete p.ac; mudou = true; } }
       if (this.obraBotCidade(B, E, C, agora)) mudou = true;
       // mudar para a zona de risco: só quando a cidade já tem todos os prédios e só a zona segura segura ela
       const R = requisitosEra(B), M = CLA.base.mudar;
@@ -415,9 +432,10 @@ export const Cidade = {
     const C = this.cidadeDe(B), p = C?.pr?.[i | 0], T = p && CIDADE.predios[p.t];
     if (!T?.escolhe) return aviso('Esse prédio não tem o que escolher');
     if (!T.farm[k]) return aviso('Esse prédio não farma isso');
+    if (p.ac > 0 && k !== farmDe(p)) return aviso(`Colha o que está guardado no ${T.nome} antes de trocar`);
     if (k === Object.keys(T.farm)[0]) delete p.mat; else p.mat = k;
     this.salvarBases?.(); this.avisarBases?.();
-    aviso(`${T.nome}: ${T.farm[k]} ${ITENS[k]?.nome?.toLowerCase() || k} por hora no Baú do Clã`);
+    aviso(`${T.nome}: ${T.farm[k]} ${ITENS[k]?.nome?.toLowerCase() || k} por hora, até ${CIDADE.farm.teto}`);
   },
   // ---------- o Estábulo (CIDADE.estabulo, André 2026-12-19: "vamos comprar cavalo e não mais ganhar do nada") ----------
   // tem cavalo para montar? Quem já montava antes do Estábulo segue com o dele (prog.cavalo, Simulacao.adicionarJogador); os
@@ -478,6 +496,7 @@ export const Cidade = {
     const bau = this.bauDaCidade(B);
     if (bau) {
       for (const [k, n] of Object.entries(T.custo)) { const q = p.obra > 0 ? n - (p.f?.[k] || 0) : Math.floor(n * CIDADE.devolve); if (q > 0) guardar(bau.itens, { k: CIDADE.itemDe[k], n: q }); }
+      if (p.ac > 0) guardar(bau.itens, { k: farmDe(p), n: p.ac }); // o farm guardado nele
       this.mexeuBau?.(bau);
     }
     this.avisarBases?.();
@@ -691,10 +710,11 @@ export const Cidade = {
     return mudou;
   },
   // a cidade no evento 'bases' (o app desenha e confere a sombra verde/vermelha da construção livre com isto). pr: [tipo, x, z,
-  // giro, horas de obra (0 pronto), e na obra: o que falta, quando fica pronta, as horas da obra]; fm: o farm [i, item, por hora]
+  // giro, horas de obra (0 pronto), e na obra: o que falta, quando fica pronta, as horas da obra]; fm: o farm [i, item, por hora,
+  // guardado no prédio]
   cidadeDesenho(B) {
     const C = this.cidadeDe(B); if (!C) return null;
-    const fm = farmCidade(C), esc = (C.pr || []).map((p, i) => [i, p]).filter(([, p]) => CIDADE.predios[p.t]?.escolhe).map(([i, p]) => [i, farmDe(p)]);
+    const fm = farmCidade(C).map(([i, k, n]) => [i, k, n, C.pr[i].ac | 0]), esc = (C.pr || []).map((p, i) => [i, p]).filter(([, p]) => CIDADE.predios[p.t]?.escolhe).map(([i, p]) => [i, farmDe(p)]);
     return { era: eraCidade(B), raio: raioCidade(B), pr: ((fim) => C.pr.map((p, i) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, ...(p.obra > 0 ? [faltaObra(p) ? { ...p.f } : 0, fim.get(i) || 0, p.mv ? Math.max(1, Math.ceil(CIDADE.predios[p.t].obraH * CIDADE.mover.horas)) : CIDADE.predios[p.t].obraH] : [])]))(fimObras(C)),
       ...(fm.length ? { fm } : {}), ...(esc.length ? { esc } : {}), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.pin ? { pin: C.pin.flat() } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}) };
   },
@@ -704,7 +724,7 @@ export const Cidade = {
     const C = this.cidadeDe(B), era = eraCidade(B);
     return { era, nome: CIDADE.eras[era].nome, zona: zonaCidade(B.x, B.z), raio: raioCidade(B),
       pr: C.pr.map((p) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, ...(faltaObra(p) ? { f: { ...p.f } } : {}) })),
-      falta: this.faltaEraCidade(B) || '', req: this.requisitosEraCidade(B), fm: farmCidade(C).map(([i, k, n]) => [C.pr[i].t, k, n]),
+      falta: this.faltaEraCidade(B) || '', req: this.requisitosEraCidade(B), fm: farmCidade(C).map(([i, k, n]) => [C.pr[i].t, k, n, C.pr[i].ac | 0]), teto: CIDADE.farm.teto,
       bn: bonusCidade(era) };
   },
 };

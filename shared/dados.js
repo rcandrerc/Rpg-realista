@@ -4887,11 +4887,12 @@ export const CIDADE = {
   // depois a gente vê") vale sempre cheio pela Era. Acampamento 0 (o clã acabou de nascer). Quem não tem cidade fica em 0
   bonus: { teto: [0, 0, 0.1, 0.1, 0.12, 0.15], critico: [0, 0, 0.02, 0.02, 0.02, 0.03] },
   // o farm AFK dos prédios (André 2026-12-20: "dá um bônus de algum material por hora, bem pequeno... como se fosse um farm
-  // AFK"): de hora em hora cada TIPO de prédio pronto com farm põe o item no Baú do Clã do dono (só o primeiro de cada tipo
-  // produz), 24 h por dia, com o dono no jogo ou não (André 2026-12-20: "a única limitação é o baú encheu"); o que não cabe
-  // no Baú se perde. Pedreira e Fazenda: o dono escolhe o item (p.mat); sem escolha, o primeiro do farm. maxH: um save muito
-  // velho (servidor parado) recebe no máximo isso de horas de uma vez (30 dias)
-  farm: { maxH: 720 },
+  // AFK"): de hora em hora cada TIPO de prédio pronto com farm junta o item NELE MESMO (só o primeiro de cada tipo produz),
+  // 24 h por dia, com o dono no jogo ou não, até teto; aí para e espera (não perde). O dono vai até o prédio e colhe para a
+  // mochila (André 2026-12-20: "até 50, aí você tem que ir lá e colher... senão a pessoa fica um ano sem logar e quando volta
+  // o baú tá cheio"). O líder bot colhe sozinho para o baú do clã. Pedreira e Fazenda: o dono escolhe o item (p.mat); sem
+  // escolha, o primeiro do farm. maxH: um save muito velho (servidor parado) anda no máximo isso de horas de uma vez
+  farm: { teto: 50, perto: 4, maxH: 720 }, // perto: m da beira do prédio de onde dá para colher
   raio: [0, 30, 38, 46, 53, 60], // terra da cidade por Era (André 2026-12-18: a Capital com 60 m, o tamanho de Aurora)
   // m: o modelo (André 2026-12-18: os prédios do fontes, cidade_cla/predios_cidade.glb; em obra = m + '_obra')
   predios: {

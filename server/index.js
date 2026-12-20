@@ -61,7 +61,7 @@ const LEVE_EVENTOS = new Set(['aviso', 'aliados', 'leilao', 'bau', 'compra', 'le
 // '__proto__', 'constructor' e 'prototype' como texto ou chave numa mensagem do cliente: nunca é dado de jogo e serve para
 // mexer no Object.prototype (auditoria 2026-11-13). A mensagem inteira é descartada.
 const PROIBIDO = new Set(['__proto__', 'constructor', 'prototype']);
-// os campos das ações da cidade (cidadePor, cidadeTirar, cidadeChao, cidadeEntregar, cidadeFarm): sem
+// os campos das ações da cidade (cidadePor, cidadeTirar, cidadeChao, cidadeEntregar, cidadeFarm, cidadeColher): sem
 // isto o servidor recebia só a ação e o prédio nunca ia para o chão (André 2026-12-18, app 5195)
 function campoCidade(m) {
   const o = {};
