@@ -478,6 +478,7 @@ export const Cla = {
       this.historia?.(j, 'cla_nivel', { v: c.nv }); // Ato do Clã: "Um clã que cresce"
       return this.avisarProg(j);
     }
+    if (m.acao === 'cidadeColher') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.colherFarm(j, B, m.i, aviso); } // colher o farm guardado no prédio (shared/cidade.js)
     if (m.acao === 'cidadeFarm') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.escolherFarm(B, m.i, String(m.k || ''), aviso); } // o item do farm da Pedreira e da Fazenda (shared/cidade.js)
     if (m.acao === 'cidadeGov') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); this.entregarGov(B && j, B, aviso); this.obrasJa?.(B); return; } // entrega na obra da Casa do Governador (shared/cidade.js)
     if (m.acao === 'cidadeLote') { // a planta da cidade (André 2026-12-19: "faço todas as modificações... quando eu apertar o botão salvar... todas as mudanças são carregadas"): tudo de uma vez, o desenho da cidade é refeito UMA vez no fim

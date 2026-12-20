@@ -217,7 +217,7 @@ func _ready() -> void:
 	# da mochila e depois do Baú do Clã, só quando ele toca (quer escolher qual obra termina primeiro)
 	m.hud._botao("entregar", Vector2(423, 160), 30, "it_lenha", m.hud.COR_TROCA)
 	m.hud.botoes[-1].oculto = true
-	# perto de um prédio pronto da minha cidade que farma: abre a janelinha do farm (o item e quanto por hora). No mesmo lugar
+	# perto de um prédio pronto da minha cidade que farma: colhe o guardado ou abre a janelinha do farm. No mesmo lugar
 	# do Entregar (uma obra não farma ainda: os dois nunca aparecem juntos)
 	m.hud._botao("farm", Vector2(423, 160), 30, "it_pedra", m.hud.COR_TROCA)
 	m.hud.botoes[-1].oculto = true
@@ -3904,9 +3904,11 @@ func _obra_perto(hp: Vector3) -> Dictionary:
 	return {}
 
 # ---------- o farm de um prédio da cidade (André 2026-12-20: "farm AFK... A pedreira pode farmar, eu escolho qual material")
-# perto de um prédio pronto da minha cidade que farma (CIDADE.predios[t].farm): o botão abre a janelinha com o que ele põe
-# no Baú do Clã por hora; na pedreira e na fazenda (escolhe) o jogador toca no item que quer (acao cidadeFarm,
-# shared/cidade.js escolherFarm). Só o primeiro prédio pronto de cada tipo farma (desenho fm: [i, item, por hora])
+# perto de um prédio pronto da minha cidade que farma (CIDADE.predios[t].farm) aparece o botão com o ícone do item e quanto
+# tem guardado nele (o farm junta no prédio até CIDADE.farm.teto e espera: "até 50, aí você tem que ir lá e colher").
+# Tocar colhe para a mochila (acao cidadeColher); sem nada guardado abre a janelinha: quanto por hora e, na pedreira e na
+# fazenda (escolhe), o item (acao cidadeFarm, shared/cidade.js escolherFarm). Só o primeiro prédio pronto de cada tipo farma
+# (desenho fm: [i, item, por hora, guardado])
 const FARM_PERTO := 3.0
 var _farm_alvo := -1
 var _farm_i := -1
@@ -3925,8 +3927,33 @@ func _farm_perto(hp: Vector3) -> int:
 			return i
 	return -1
 
+# o farm do prédio i da minha cidade: {k: item, n: por hora, ac: guardado, farma: é o primeiro do tipo}
+func _farm_de(i: int) -> Dictionary:
+	var B: Dictionary = m.base_cla.minha() if m.base_cla != null else {}
+	var Ci = B.get("cid")
+	if not (Ci is Dictionary) or i < 0 or i >= (Ci.get("pr", []) as Array).size():
+		return {}
+	var farm: Dictionary = D.cidade.predios.get(str(Ci.pr[i][0]), {}).get("farm", {})
+	if farm.is_empty():
+		return {}
+	var r := {"k": str(farm.keys()[0]), "n": 0, "ac": 0, "farma": false}
+	for e in Ci.get("esc", []):
+		if e is Array and int(e[0]) == i:
+			r.k = str(e[1])
+	r.n = int(farm.get(r.k, 0))
+	for f in Ci.get("fm", []):
+		if f is Array and int(f[0]) == i:
+			r.farma = true
+			r.ac = int(f[3]) if f.size() > 3 else 0
+	return r
+
 func tocar_farm() -> void:
-	if _farm_alvo >= 0:
+	if _farm_alvo < 0:
+		return
+	if int(_farm_de(_farm_alvo).get("ac", 0)) > 0:
+		m.rede("cla", {"acao": "cidadeColher", "i": _farm_alvo}) # shared/cidade.js colherFarm: para a mochila
+		m.sons.tocar("pano", -8.0)
+	else:
 		abrir_farm(_farm_alvo)
 
 func fechar_farm() -> void:
@@ -3945,21 +3972,24 @@ func abrir_farm(i: int) -> void:
 	var t := str(Ci.pr[i][0])
 	var T: Dictionary = D.cidade.predios.get(t, {})
 	var farm: Dictionary = T.get("farm", {})
-	var atual := ""
-	for e in Ci.get("esc", []):
-		if e is Array and int(e[0]) == i:
-			atual = str(e[1])
-	if atual == "" and not farm.is_empty():
-		atual = str(farm.keys()[0])
-	var farmando := false
-	for f in Ci.get("fm", []):
-		if f is Array and int(f[0]) == i:
-			farmando = true
+	var F := _farm_de(i)
+	var teto := int(D.cidade.get("farm", {}).get("teto", 50))
 	var vb := _janela_farm(i, str(T.get("nome", t)))
-	if farmando:
-		vb.add_child(m.transporte._rotulo(Idioma.t("+%d %s por hora no Baú do Clã") % [int(farm.get(atual, 0)), m.P.nome_item({"k": atual})], 18, Color("#7fd66b")))
+	if F.get("farma", false):
+		vb.add_child(m.transporte._rotulo(Idioma.t("+%d %s por hora, junta aqui até %d") % [int(F.n), m.P.nome_item({"k": F.k}), teto], 18, Color("#7fd66b")))
+		vb.add_child(m.transporte._rotulo(Idioma.t("Guardado: %d de %d") % [int(F.ac), teto], 16, Color("#ffd36b") if int(F.ac) >= teto else Color("#ffe7a8")))
 	else:
 		vb.add_child(m.transporte._rotulo(Idioma.t("Parado: só o primeiro prédio de cada tipo farma (%s)") % Idioma.frase(str(T.get("nome", t))), 14, Color("#ffd36b")))
+	if int(F.get("ac", 0)) > 0:
+		var bc := Button.new()
+		bc.text = Idioma.t("Colher %d") % int(F.ac)
+		bc.custom_minimum_size = Vector2(0, 52)
+		bc.add_theme_font_size_override("font_size", 18)
+		bc.pressed.connect(func():
+			m.rede("cla", {"acao": "cidadeColher", "i": i})
+			m.sons.tocar("pano", -8.0)
+			fechar_farm())
+		vb.add_child(bc)
 	if T.has("escolhe"):
 		var linha := HBoxContainer.new()
 		linha.add_theme_constant_override("separation", 8)
@@ -3967,10 +3997,10 @@ func abrir_farm(i: int) -> void:
 		vb.add_child(linha)
 		for k in farm:
 			var kk := str(k)
-			var b: Button = m.transporte._slot(Vector2(64, 64), m.menu.icone_tex(m.P.icone_item({"k": kk})), "%s +%d" % [m.P.nome_item({"k": kk}), int(farm[k])], Color("#7fd66b") if kk == atual else Color(0.32, 0.28, 0.22), func(): _escolher_farm(i, kk))
+			var b: Button = m.transporte._slot(Vector2(64, 64), m.menu.icone_tex(m.P.icone_item({"k": kk})), "%s +%d" % [m.P.nome_item({"k": kk}), int(farm[k])], Color("#7fd66b") if kk == str(F.k) else Color(0.32, 0.28, 0.22), func(): _escolher_farm(i, kk))
 			linha.add_child(b)
-		vb.add_child(m.transporte._rotulo(Idioma.frase("Toque no item que este prédio vai farmar."), 12, Color("#a89a80")))
-	vb.add_child(m.transporte._rotulo(Idioma.frase("Farma 24 horas por dia. Baú do Clã cheio: para de entrar."), 12, Color("#a89a80")))
+		vb.add_child(m.transporte._rotulo(Idioma.frase("Toque no item que este prédio vai farmar (colha o guardado antes de trocar)."), 12, Color("#a89a80")))
+	vb.add_child(m.transporte._rotulo(Idioma.frase("Farma 24 horas por dia. Cheio: para e espera você colher, nada se perde."), 12, Color("#a89a80")))
 
 # a moldura da janelinha: fundo que fecha ao tocar, título e ✕; devolve a coluna de dentro
 func _janela_farm(i: int, titulo: String) -> VBoxContainer:
@@ -4050,6 +4080,10 @@ func _botoes_estacao(no_meu: bool, vivo: bool, livre: bool, hp: Vector3) -> void
 	m.hud.mostrar_botao("entregar", not _obra_alvo.is_empty())
 	_farm_alvo = _farm_perto(hp) if vivo and not livre and not ativo and _obra_alvo.is_empty() else -1
 	m.hud.mostrar_botao("farm", _farm_alvo >= 0)
+	if _farm_alvo >= 0: # o ícone do item que o prédio farma e quanto tem guardado nele (André 2026-12-20)
+		var Fb := _farm_de(_farm_alvo)
+		m.hud.icone_botao("farm", m.P.icone_item({"k": str(Fb.get("k", "pedra"))}))
+		m.hud.contagem("farm", int(Fb.get("ac", 0)))
 	if _farm_jan and is_instance_valid(_farm_jan) and _farm_alvo != _farm_i:
 		fechar_farm() # andou para longe do prédio: a janela fecha
 	_mostrar_estacao("bau", ((no_meu and not _pecas_minhas(["bau", "bau_cla"]).is_empty()) or _meu_bau_perto() or (m.base_cla != null and m.base_cla.bau_perto())) and vivo and not livre)
