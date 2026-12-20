@@ -3979,7 +3979,7 @@ func abrir_trabalho(i: int, abertas := -1) -> void:
 		var sl: Button
 		var n_novo := k if k == ab - 1 else k + 1 # tocar na última aberta fecha ela; nas outras, abre até ali
 		if k < gente:
-			sl = m.transporte._slot(Vector2(84, 84), m.hud.icone("topo_conta"), Idioma.frase("trabalhando"), Color("#7fd66b"), func(): _mudar_vagas(i, n_novo))
+			sl = _slot_rosto(Vector2(84, 84), _rosto_povo(prs[i], k), Idioma.frase("trabalhando"), Color("#7fd66b"), func(): _mudar_vagas(i, n_novo))
 		elif k < ab:
 			sl = m.transporte._slot(Vector2(84, 84), null, Idioma.frase("aberta"), Color("#c9a66b"), func(): _mudar_vagas(i, n_novo))
 		else:
@@ -4103,7 +4103,7 @@ func _abrir_casa(Ci: Dictionary, i: int) -> void:
 	for k in cabem:
 		var sl: Button
 		if k < moram:
-			sl = m.transporte._slot(Vector2(72, 72), m.hud.icone("topo_conta"), Idioma.frase("morador"), Color("#7fd66b"), func(): pass)
+			sl = _slot_rosto(Vector2(72, 72), _rosto_povo(Ci.get("pr", [])[i], k + 50), Idioma.frase("morador"), Color("#7fd66b"), func(): pass)
 		else:
 			sl = m.transporte._slot(Vector2(72, 72), null, Idioma.frase("vazio"), Color("#c9a66b"), func(): pass)
 			sl.modulate = Color(1, 1, 1, 0.6)
@@ -4132,6 +4132,27 @@ func _abrir_casa(Ci: Dictionary, i: int) -> void:
 			lt.add_child(_conta_casa("cid_casa", int(c[4]), Idioma.frase("em casa")))
 		vb.add_child(m.transporte._rotulo(Idioma.frase("Onde trabalham"), 13, Color("#a89a80")))
 		vb.add_child(lt)
+
+# o rostinho de cada pessoa nos lugares (André 2026-12-20: "em vez de um desenho em linha podia aparecer um avatar
+# aleatório"): 12 fotos prontas do povo (icones/pintados/povo_N.png, tiradas dos corpos do cidade_viva); o mesmo lugar do
+# mesmo prédio mostra sempre o mesmo rosto (a conta vem do lugar do prédio na cidade, nada é sorteado a cada abertura)
+const ROSTOS_POVO := 12
+func _rosto_povo(o: Array, k: int) -> Texture2D:
+	var h := absi(int(round(float(o[1]) * 13.0)) * 31 + int(round(float(o[2]) * 7.0)) * 17) + k # um ao lado do outro: rostos diferentes
+	return m.menu.icone_tex("povo_%d" % (h % ROSTOS_POVO + 1))
+
+# o lugar com a foto ocupando o quadrado todo (o nome fica por cima, embaixo)
+func _slot_rosto(tam: Vector2, tex: Texture2D, texto: String, cor: Color, fn: Callable) -> Button:
+	var b: Button = m.transporte._slot(tam, tex, texto, cor, fn)
+	for c in b.get_children():
+		if c is TextureRect:
+			c.position = Vector2(3, 3)
+			c.size = tam - Vector2(6, 6)
+			c.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			c.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.move_child(c, 0)
+	return b
 
 func _icone_casa(ic: String) -> TextureRect:
 	var tr := TextureRect.new()
