@@ -4016,9 +4016,41 @@ func abrir_trabalho(i: int, abertas := -1) -> void:
 	var pct := int(round(100.0 * float(gente) / float(maxi(1, vg))))
 	var cor_p := Color("#7fd66b") if pct >= 100 else (Color("#ffd36b") if pct > 0 else Color("#ff7a6b"))
 	vb.add_child(m.transporte._rotulo(Idioma.t("%d de %d trabalhando · produção %d%%") % [gente, vg, pct], 16, cor_p))
-	if gente < ab:
+	if t == "fazenda":
+		_cultivo_na_janela(vb, Ci, i)
+	elif gente < ab:
 		vb.add_child(m.transporte._rotulo(Idioma.frase("Vaga aberta sem ninguém: falta gente sem emprego na cidade"), 12, Color("#a89a80")))
 	vb.add_child(m.transporte._rotulo(Idioma.frase("Toque numa vaga para abrir ou fechar. Quem sai vai para outro prédio."), 12, Color("#a89a80")))
+
+# a Fazenda (André 2026-12-19, shared/cidade.js cultivoFazenda): o cultivo de agora e os outros para escolher (o ícone da planta),
+# e as sementes dele: compradas na Vendinha e deixadas no Baú do Clã, no Armazém (sem semente a fazenda para)
+func _cultivo_na_janela(vb: VBoxContainer, Ci: Dictionary, i: int) -> void:
+	var F: Dictionary = D.cidade.get("fazenda", {})
+	var cul := str(F.get("padrao", "milho"))
+	var parada := false
+	var n := 0
+	for f in Ci.get("fz", []):
+		if f is Array and f.size() >= 4 and int(f[0]) == i:
+			cul = str(f[1])
+			parada = int(f[2]) == 1
+			n = int(f[3])
+	var nome := Idioma.frase(str(D.plantas.get(cul, {}).get("nome", cul)))
+	vb.add_child(m.transporte._rotulo(Idioma.t("Plantando %s · %d sementes no Baú do Clã") % [nome, n], 16, Color("#ffd36b") if parada else Color("#ffe7a8")))
+	if parada:
+		vb.add_child(m.transporte._rotulo(Idioma.frase("Parada: compre sementes na Vendinha e deixe no Baú do Clã, no Armazém"), 12, Color("#ff7a6b")))
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 8)
+	linha.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(linha)
+	for k in F.get("cultivos", []):
+		var kk := str(k)
+		var b: Button = m.transporte._slot(Vector2(64, 64), m.hud.icone("it_" + kk), Idioma.frase(str(D.plantas.get(kk, {}).get("nome", kk))), Color("#7fd66b") if kk == cul else Color(0.32, 0.28, 0.22), func(): _mudar_cultivo(i, kk))
+		linha.add_child(b)
+
+func _mudar_cultivo(i: int, k: String) -> void:
+	m.rede("cla", {"acao": "cidadeCultivo", "i": i, "k": k}) # shared/cidade.js cultivoFazenda
+	m.sons.tocar("pano", -8.0)
+	fechar_trabalho() # a janela abre de novo com o cultivo novo quando o desenho da cidade chegar
 
 func _mudar_vagas(i: int, n: int) -> void:
 	m.rede("cla", {"acao": "cidadeVagas", "i": i, "t": n}) # t = quantas ficam abertas (shared/cidade.js vagasPredio)
@@ -4841,6 +4873,8 @@ func _modelo_cidade(k: String) -> bool:
 		return true
 	var V = m.get("vilas_mundo")
 	var nome := str(D.cidade.predios[k].m)
+	if V != null and V.has_method("_garantir_predio_app"): # a Fazenda e o Estábulo são feitos no app (vilas_mundo.gd)
+		V._garantir_predio_app(nome)
 	if V == null or not V.malhas.has(nome):
 		return false
 	var no := Node3D.new()

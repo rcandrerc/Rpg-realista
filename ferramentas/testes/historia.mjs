@@ -63,6 +63,7 @@ ok(historiaParaApp().cenas === CENAS, 'app recebe as cenas');
 // ---------- Ato I do começo ao fim ----------
 const s = new Simulacao(MAPA_CLAREIRA);
 const j = s.adicionarJogador('A', 'Ana');
+j.prog.cavalo = 1; // tem cavalo (desde o Estábulo, 2026-12-19, conta nova compra o dela; aqui o teste é a história)
 const p = j.prog, h = () => p.hist;
 let ev = [];
 // ---------- o robô (André 2026-11-12: "um robô para fazer todas as missões e testar") ----------

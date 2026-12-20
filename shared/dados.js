@@ -4892,7 +4892,7 @@ export const CIDADE = {
   // cata comida e lenha a `cata` por dia. O desemprego pesa na Satisfação (satisfacao.emprego); acima de muito[0] o líder
   // bot procura uma oficina com vaga
   empregos: { cata: 1, estrelas: 3, obraSem: 0.5, obraCheio: 2, obraMais: 0.25, pedra: 2, metal: 1, muito: [0.25],
-    ordem: ['ferraria', 'venda', 'lenhador', 'pedreira', 'taverna', 'capela', 'totem', 'celeiro', 'pescador'] },
+    ordem: ['ferraria', 'venda', 'estabulo', 'lenhador', 'pedreira', 'taverna', 'capela', 'totem', 'celeiro', 'fazenda', 'pescador'] },
   folgaDias: 3, // o Intendente põe gente na comida e na lenha até ter esses dias guardados
   offlineH: 48, // sem o líder entrar, a cidade roda 48 h e depois "dorme"
   armazem: 150, // lugar no armazém por recurso, vezes a Era
@@ -4951,6 +4951,11 @@ export const CIDADE = {
     // 'loja' vende a LOJA (poções, sementes, equipamento Comum) e compra. Exigidas para a Vila (eras[].subir.predios)
     ferraria: { nome: 'Ferraria', m: 'cid_ferraria', vagas: 1, funcao: 'ferreiro', npc: [1.2, 0.2], custo: { madeira: 30, pedra: 40, metal: 5 }, obraH: 6, era: 2, dias: 120 },
     venda: { nome: 'Vendinha', m: 'cid_venda', vagas: 1, funcao: 'loja', npc: [0, 0.15], custo: { madeira: 35, pedra: 15 }, obraH: 4, era: 2, dias: 90 },
+    // a Fazenda e o Estábulo (André 2026-12-19, plano aprovado: "a lógica tá perfeita... pode mandar brasa"). Fazenda: 6 canteiros
+    // prontos (CIDADE.fazenda), o cultivo escolhido na janela das vagas, a semente vem do Baú do Clã (no Armazém) e a colheita vira
+    // grão no armazém da cidade. Estábulo: o tratador vende o cavalo (CIDADE.estabulo) a quem é da raça da cidade
+    fazenda: { nome: 'Fazenda', m: 'cid_fazenda', prod: { comida: 1 }, cultivo: 1, vagas: 6, custo: { madeira: 30, pedra: 5 }, obraH: 3, dias: 90 },
+    estabulo: { nome: 'Estábulo', m: 'cid_estabulo', vagas: 1, funcao: 'cavalo', npc: [0, 3.4], custo: { madeira: 50, pedra: 20 }, obraH: 5, dias: 120 },
     capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, vagas: 1, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
     // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
@@ -4984,6 +4989,18 @@ export const CIDADE = {
   taverna: { perto: 3.5, paga: 2, reserva: 1.5, pratos: { peixe_assado: { peixe: 2 }, carne_assada: { carne: 2 }, pao_milho: { grao: 2 }, ensopado: { carne: 3, grao: 1 }, hidromel: { grao: 2 } } },
   // o jantar do clã é na Taverna (André 2026-12-19): sem Mesa do Clã na frente da Casa do Governador
   mesaNaTaverna: true,
+  // a Fazenda (CIDADE.predios.fazenda; André 2026-12-19): cada um que trabalha nela rende `rende` vezes o de um pescador
+  // (CIDADE.trabalho), tudo em grão; cada semente do cultivo dá a média da colheita da horta (PLANTAS[k].y) vezes `colhe` de
+  // grão. Os fazendeiros pegam no Baú do Clã as sementes de `pega` horas de trabalho por vez. O bloco (no espaço do prédio,
+  // frente +z, metros): a casinha (cid_casa_madeira) no fundo à esquerda, 6 canteiros de 3 x 2 m [x0, z0, x1, z1], a cerca
+  // em volta (meia largura, meio fundo) com a porteira na frente [x0, x1]
+  fazenda: { cultivos: ['milho', 'abobora', 'batata', 'tomate', 'cenoura', 'rabanete'], padrao: 'milho', rende: 2, colhe: 2, pega: 2,
+    casa: [-4.2, -2.3], cerca: [7, 5], porteira: [2, 4],
+    canteiros: [[-0.5, -4, 2.5, -2], [3.5, -4, 6.5, -2], [-0.5, -1, 2.5, 1], [3.5, -1, 6.5, 1], [-0.5, 2, 2.5, 4], [3.5, 2, 6.5, 4]] },
+  // o Estábulo (CIDADE.predios.estabulo; André 2026-12-19: "vamos comprar cavalo e não mais ganhar do nada quando pega level"):
+  // o cavalo custa `preco` de ouro, que vai para o cofre do clã dono da cidade. Quem já montava antes (Nv da montaria) segue
+  // com o cavalo dele (prog.cavalo, shared/simulacao.js adicionarJogador). As baias [x, z] (os cavalos parados, frente +z)
+  estabulo: { preco: 1000, baias: [[-2.65, -0.9], [0, -0.9], [2.65, -0.9]] },
   alegriaMax: 30,
   semTaxa: true,
   // a base antiga saiu (André 2026-12-18 09:34: "pode apagar tudo... só queria que mantivesse o baú do clã com as coisas

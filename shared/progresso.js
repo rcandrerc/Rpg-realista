@@ -755,6 +755,8 @@ export function progressoValido(p) {
   if (p.ct === 1) { n.ct = 1; if (Number.isInteger(p.ctg) && p.ctg > 0) n.ctg = Math.min(p.ctg, 100000); } // combate de teste (COMBATE_TESTE): ligado e golpes contados para o desgaste // Patente de Guerra (André 2026-11-26, shared/patente.js)
   { const a = pvpValido(p.pvp); if (a) n.pvp = a; } // Arena PvP (André 2026-11-21, shared/arena.js): Insígnias e placar
   if (Number.isFinite(p.rgCd) && p.rgCd > 0) n.rgCd = Math.round(p.rgCd); // Pó de rastreio: quando a recarga acaba (ms, hora de verdade)
+  if (p.cavalo === 1) n.cavalo = 1; // tem cavalo (comprou no Estábulo ou já montava antes dele; CIDADE.estabulo)
+  if (p.cavMig === 1) n.cavMig = 1; // a conta já passou pela regra do Estábulo (Simulacao.adicionarJogador)
   if (p.rgDado === 1) n.rgDado = 1; // Pó de rastreio de presente já entregue (conta de teste do André)
   if (typeof p.devPag === 'string' && p.devPag.length < 20) n.devPag = p.devPag; // páginas de teste já devolvidas (CONTA_TESTE)
   if (p.devForno && typeof p.devForno.v === 'string' && p.devForno.v.length < 20) { // devolução do bug da fornalha (DEVOLVER_FORNALHA): a marca e o que falta entregar
