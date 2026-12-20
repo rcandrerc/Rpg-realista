@@ -93,8 +93,11 @@ ok(CIDADE.comida === 0.5 && CIDADE.lenha === 0.05, 'comida e lenha por morador c
   const C = s.cidadeDe(B); C.ale = 95;
   s.aplicarStatus(j); const v0 = j.st.vidaMax, d0 = j.st.danoFisico, c0 = j.st.critico;
   s.bonusCidadesPasso();
-  ok(String(j.cidB) === '0.15,0.03' && Math.abs(j.st.danoFisico / d0 - 1.15) < 1e-6 && Math.abs(j.st.critico - c0 - 0.03) < 1e-6 && j.st.vidaMax === Math.round(v0 * 1.15), `jogador com a Capital a 95%: dano x1,15, vida ${v0} -> ${j.st.vidaMax}, crítico +3`);
+  ok(String(j.cidB.slice(0, 2)) === '0.15,0.03' && Math.abs(j.st.danoFisico / d0 - 1.15) < 1e-6 && Math.abs(j.st.critico - c0 - 0.03) < 1e-6 && j.st.vidaMax === Math.round(v0 * 1.15), `jogador com a Capital a 95%: dano x1,15, vida ${v0} -> ${j.st.vidaMax}, crítico +3`);
   ok(s.bfJogador(j).some((e) => e[0] === 'cid' && e[2] === 0.15), 'o ícone do bônus na barra de buffs');
+  C.ale = 20; C.fome = 3; s.bonusCidadesPasso();
+  ok(s.bfJogador(j).some((e) => e[0] === 'cid' && e[2] === -0.15 && e[5] === 'fome'), 'moral baixa: o ícone diz o porquê (fome)');
+  C.fome = 0; C.ale = 95; s.bonusCidadesPasso();
   C.ale = 20; s.bonusCidadesPasso();
   ok(Math.abs(j.st.danoFisico / d0 - 0.85) < 1e-6, 'a cidade largou (Satisfação 20): moral baixa, dano x0,85');
   ok(String(s.cidadeInfo(B).bn) === '-0.15,-0.03,0.15,0.03', 'o painel da Cidade recebe o bônus e o teto');
