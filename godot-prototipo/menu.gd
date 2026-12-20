@@ -3561,7 +3561,7 @@ func _cid_dinheiro(fin: Dictionary) -> Control:
 	var g := GridContainer.new()
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 6)
-	for q in [[str(int(fin.get("cx", 0))), "no caixa", OURO_CLARO], ["+" + _cid_num(fat), "entra por dia", VERDE], ["-" + _cid_num(gas), "sai por dia", CID_VERMELHO],
+	for q in [[str(int(fin.get("cx", 0))), "no cofre do clã", OURO_CLARO], ["+" + _cid_num(fat), "entra por dia", VERDE], ["-" + _cid_num(gas), "sai por dia", CID_VERMELHO],
 			[("+" if saldo >= 0.0 else "-") + _cid_num(absf(saldo)), "saldo do dia", VERDE if saldo >= 0.0 else CID_VERMELHO]]:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3604,7 +3604,7 @@ func _cid_dinheiro(fin: Dictionary) -> Control:
 	# o povo sem dinheiro e o salário atrasado (a consequência: fome, frio e emprego zerado na Satisfação)
 	var povo := int(fin.get("povo", 100))
 	if int(fin.get("atr", 0)) > 0:
-		v.add_child(rotulo("⚠ " + Idioma.frase("Caixa sem ouro: salários atrasados"), 13, CID_VERMELHO))
+		v.add_child(rotulo("⚠ " + Idioma.frase("Falta ouro: salários atrasados"), 13, CID_VERMELHO))
 	elif int(fin.get("pob", 0)) > 0 or povo < 95:
 		v.add_child(rotulo("⚠ " + Idioma.t("O salário paga só %d%% da comida e da lenha") % povo, 13, CID_VERMELHO))
 	# o salário por prédio: ícone, quantos trabalham x o salário de cada

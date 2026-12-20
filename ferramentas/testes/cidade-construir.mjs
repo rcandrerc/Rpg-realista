@@ -127,6 +127,7 @@ Cd.pr.push({ t: 'poco', lx: lugar[0], lz: lugar[1], r: 2, obra: 1.5 });
 {
   const s3 = new Simulacao(MAPA_CLAREIRA); s3.carregarClasNpc(null); s3.passoBasesNpc();
   const B3 = s3.baseDoClaNpc(C0); B3.nv = 1; s3.clasNpc.geada.nv = 1; delete B3.cidade;
+  s3.clasNpc.geada.cofre = 1e5; // o salário sai do cofre do clã (CIDADE.mercado, André 2026-12-20): sem ouro, quem trabalha para
   const C3 = s3.cidadeDe(B3), t = Date.now(); C3.t = t; C3.on = t;
   for (let h = 1; h <= 24 * 6; h++) s3.passoCidades(t + h * H);
   const casas = C3.pr.filter((p) => p.t === 'casa' && !p.obra).length;
