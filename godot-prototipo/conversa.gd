@@ -350,7 +350,7 @@ func _abrir(n: Dictionary, toque: bool) -> void:
 		m.minimapa.abrir_totem(n.totem)
 		m.sons.tocar("q_anel_1", -14.0)
 		return
-	if n.funcao == "cidade" and m.get("base_cla"): # Casa do Governador (comércio entre cidades, base_cla.gd opcoes_cidade)
+	if (n.funcao == "cidade" or n.funcao == "cavalo") and m.get("base_cla"): # Casa do Governador (comércio entre cidades, base_cla.gd opcoes_cidade) e o tratador do Estábulo
 		_janela_cidade(n)
 		return
 	if n.funcao == "mural": # mural da Guilda (André 2026-11-18): abre direto a aba Guilda da janela de Missões

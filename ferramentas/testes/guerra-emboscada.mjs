@@ -11,6 +11,7 @@ import './_sem-zona-inicial.mjs'; // a guerra destes testes é na área inicial,
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
 const d = s.adicionarJogador('andre', 'André', 'ruiva', {}); d.conta = 'c1';
+d.prog.cavalo = 1; // tem cavalo (desde o Estábulo, 2026-12-19, conta nova compra o dela; aqui o teste é o combate)
 for (const x of s.amigosIa) x.amigaEntrar('andre');
 const evs = []; { const ev = s.evento.bind(s); s.evento = (e) => { evs.push(e); return ev(e); }; } // s.eventos zera a cada passo
 const ctx = (id) => s.amigoIaDe(id), kira = ctx('kira').amiga, rufo = ctx('rufo').amiga, lis = ctx('lis').amiga;

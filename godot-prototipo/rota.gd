@@ -1214,6 +1214,8 @@ func _pode_montar() -> bool:
 		return false
 	if m.nevoa and not m.nevoa.liberado("lobo", true): # lobo ainda não amansado (missão): o "Ir para" vai a pé
 		return false
+	if m.has_method("tem_cavalo") and not m.tem_cavalo(): # sem cavalo (o Estábulo vende): o "Ir para" vai a pé
+		return false
 	if m.P and m.P.prog.get("pack") is Dictionary: # pack nas costas não monta (Quimera)
 		return false
 	if m.trabalho and (m.trabalho.coletando != null or m.trabalho.em_combate()):
