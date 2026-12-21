@@ -252,6 +252,7 @@ func _montar_um_veio(o: Dictionary) -> void:
 # voltando) fica no dicionário do veio e a pedra nasce com ele. Primeira abertura (montando do zero): todos na entrada,
 # como antes, para guardar o arquivo.
 const VEIO_JA := 95.0
+const DestinoPrevio = preload("res://destino_previo.gd")
 const VEIO_CRIA := 150.0
 const VEIO_SOLTA := 210.0
 var _veios_mem := {} # id -> veio pronto (o mesmo dado de veios_prontos.bin), enquanto os veios vêm e vão
@@ -269,15 +270,16 @@ func olhar_veios(cam: Vector3) -> void:
 	var fila: Array = []
 	for o in veios:
 		var d: float = cam.distance_to(o.pos)
+		var vai := DestinoPrevio.perto(o.pos.x, o.pos.z, VEIO_JA) # teleporte a caminho (destino_previo.gd): monta antes
 		if o.has("no"):
-			if d > VEIO_SOLTA:
+			if d > VEIO_SOLTA and not vai:
 				_soltar_veio(o)
 		elif d < VEIO_JA:
 			_montar_um_veio(o)
 			n_veios_feitos += 1
 			n_veios_ja += 1
-		elif d < VEIO_CRIA:
-			fila.append([d, o])
+		elif d < VEIO_CRIA or vai:
+			fila.append([minf(d, DestinoPrevio.dist(o.pos.x, o.pos.z)), o])
 	fila.sort_custom(func(x, y): return x[0] < y[0])
 	_veios_fila_perto = fila.map(func(x): return x[1])
 

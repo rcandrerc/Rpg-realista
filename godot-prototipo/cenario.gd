@@ -78,6 +78,7 @@ const SOLTA := CRIA + 60.0
 const ORCAMENTO_US := 2000
 const OLHAR_CADA := 0.25
 const SALTO := 25.0
+const DP = preload("res://destino_previo.gd") # teleporte: o destino já marcado (casinha, totem, missão) monta antes
 var _nomes: Array = []
 var _grupos := {} # Vector3i(pedaço x, pedaço z, modelo) -> [itens]
 var _malhas_de := {} # nome -> [[Mesh, Transform3D], ...]
@@ -126,15 +127,18 @@ func _olhar() -> void:
 	var p := Vector2(cp.x, cp.z)
 	var fila: Array = []
 	for c in _celulas:
-		var d := p.distance_to(_meio(c))
+		var mc := _meio(c)
+		var d := p.distance_to(mc)
+		var vai := DP.perto(mc.x, mc.y, JA) # teleporte a caminho (destino_previo.gd): vai estar na tela na chegada
 		if _montadas.has(c):
-			if d > SOLTA:
+			if d > SOLTA and not vai:
 				_soltar(c)
 		elif d < JA:
 			_montar(c) # já devia estar na tela: inteiro, agora
-		elif d < CRIA:
-			fila.append([d, c])
-	if not _obra.is_empty() and p.distance_to(_meio(_obra.c)) > SOLTA:
+		elif d < CRIA or vai:
+			fila.append([minf(d, DP.dist(mc.x, mc.y)), c]) # pela fila, com o orçamento de quando se anda
+	var om = null if _obra.is_empty() else _meio(_obra.c)
+	if om != null and p.distance_to(om) > SOLTA and not DP.perto(om.x, om.y, JA):
 		for g in _obra.nos: # a câmera foi embora no meio da obra
 			remove_child(g)
 			g.queue_free()

@@ -99,6 +99,7 @@ func _process_parte(dt: float) -> void:
 	var precisa := false
 	for V in vilas:
 		var d := Vector2(float(V.x) - h.x, float(V.z) - h.z).length()
+		d = minf(d, DestinoPrevio.dist(float(V.x), float(V.z))) # teleporte a caminho (destino_previo.gd): a vila de lá monta antes
 		var id := str(V.id)
 		if d < PERTO and not montadas.has(id):
 			precisa = true
@@ -232,6 +233,7 @@ func _carregado() -> bool:
 # antes. A vila começa a 260 m e o calçamento só aparece a 170 m (VE_CASA): dá tempo de sobra. Atrás da capa da entrada
 # continua tudo de uma vez. Uma vila por vez; se a vila sair (herói longe) no meio, a obra para.
 const VILA_QUADRO_US := 3000
+const DestinoPrevio = preload("res://destino_previo.gd")
 var _fatiar := false # montando em pedaços (fora da capa da entrada)
 var _q0 := 0 # começo do quadro da obra
 var _obra := false # uma vila está montando
