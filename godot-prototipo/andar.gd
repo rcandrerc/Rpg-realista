@@ -557,6 +557,7 @@ func fechar_planador() -> void:
 	planando = false
 	arfagem = 0.0
 	_desce_plano = 0.0
+	_lado_plano = 0.0
 	na_corrente = null
 
 # corrente de vento que pega (px, pz) (shared/dados.js correnteEm), ou null
@@ -570,20 +571,32 @@ func corrente_em(px: float, pz: float):
 func alto_da_corrente(c: Dictionary) -> float:
 	return T.relevo(float(c.x), float(c.z)) + float(c.alto)
 
-# planando (André 21/12: física mais real): o joystick conta em relação ao planador. De lado ele inclina e vira devagar;
-# para a frente o bico abaixa, desce mais e ganha velocidade; para trás o bico sobe, perde velocidade e cai mais devagar.
+# planando (André 21/12: física mais real): o joystick conta pela TELA, como um manche. De lado inclina e vira devagar
+# para aquele lado; para a frente o bico abaixa, desce mais e ganha velocidade; para trás só levanta o bico, perde
+# velocidade e cai mais devagar (André 21/12: "qd por pra traz só joga o bico pra cima", nunca dá a volta). Tudo muda
+# devagar (André: "os controles no ar estão muito responsivos"). Sem o jogo (testes), vale a direção do joystick
+# em relação ao planador.
+var _lado_plano := 0.0 # o lado do joystick, suave
 func _passo_planador(dt: float, mx: float, mz: float, mag: float) -> void:
 	var P: Dictionary = m.planador
 	var lado := 0.0
 	var frente := 0.0
-	if mag > 0.15:
+	var tela: Vector2 = jogo.hud.mover if jogo != null and jogo.get("hud") != null else Vector2.INF
+	if tela != Vector2.INF:
+		if tela.length() > 0.15:
+			lado = clampf(tela.x, -1.0, 1.0) # direita +
+			frente = clampf(-tela.y, -1.0, 1.0) # para cima na tela = frente
+	elif mag > 0.15:
 		var d := ad(atan2(mx, mz), ry)
-		lado = sin(d) * minf(mag, 1.0)
+		lado = -sin(d) * minf(mag, 1.0)
 		frente = cos(d) * minf(mag, 1.0)
-		if absf(frente) < 0.2: # de lado puro não mexe no bico
-			frente = 0.0
-	ry += float(P.get("curva", P.giro)) * lado * dt
-	arfagem = move_toward(arfagem, frente, dt * 2.0)
+	if absf(frente) < 0.25: # de lado puro não mexe no bico
+		frente = 0.0
+	if absf(lado) < 0.25: # para a frente ou para trás puro não vira
+		lado = 0.0
+	_lado_plano = move_toward(_lado_plano, lado, dt * float(P.get("manche", 1.2)))
+	ry -= float(P.get("curva", P.giro)) * _lado_plano * dt # ry menor = vira para a direita
+	arfagem = move_toward(arfagem, frente, dt * float(P.get("manche", 1.2)))
 	var mg: Dictionary = P.get("mergulho", {"vel": P.vel, "desce": P.desce})
 	var le: Dictionary = P.get("lento", {"vel": P.freio, "desce": P.desce})
 	var quer := float(P.vel)
