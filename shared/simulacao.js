@@ -1115,7 +1115,8 @@ export class Simulacao {
     const por = (l) => Object.keys(LORE.pecas).filter((id) => !id.includes('__') && !LORE.foraDoAlbum.includes(id) && LORE.pecas[id][1] === l && loreServe(id, j.visual));
     const sorte = (l) => { const a = por(l); return a.length ? a[Math.floor(Math.random() * a.length)] : null; };
     const esc = { peito: sorte('peito') };
-    if (Math.random() < 0.25) esc.acessorio = sorte('acessorio');
+    // (os sorteios de calça/calçado continuam rolando, só não valem: mantém o sorteio das sementes dos simuladores)
+    for (const l of ['baixo', 'pe', 'acessorio']) if (Math.random() < 0.25) { const id = sorte(l); if (l === 'acessorio') esc[l] = id; }
     for (const [l, id] of Object.entries(esc)) if (id) { (p.lore ||= {})[l] = id; this.loreRegistrarSemAviso(p, id); }
     if (p.lore) conjunto();
     j.progSujo = true; this.loreAparencia(j);
