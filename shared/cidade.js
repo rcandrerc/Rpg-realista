@@ -195,6 +195,9 @@ function guardarTodos(C) {
   return sai.length;
 }
 
+// os NPCs de ofício de um tipo de prédio da cidade: [[funcao, x, z, giro]] (a Ferraria, a Vendinha e o Estábulo têm um,
+// CIDADE.predios[].funcao/npc; a Casa do Comércio tem vários, npcs)
+export const oficiosDoPredio = (T) => T?.npcs || (T?.funcao && T.npc ? [[T.funcao, T.npc[0], T.npc[1], 0]] : []);
 export const Cidade = {
   // o cofre de um clã pela chave da base: { tem, pagar(n), receber(n), log(txt, v) } ou null (líder de jogador fora do jogo)
   cofreDaCidade(B) {
@@ -230,16 +233,23 @@ export const Cidade = {
   taxaTotemCidade(j, de, t) { return this.baseDe?.(j)?.k === t.k ? 0 : taxaTotem(de, t); },
   // o NPC de ofício de um prédio pronto da cidade (CIDADE.predios[].funcao/npc: a Ferraria, a Vendinha e o Estábulo, André
   // 2026-12-19) a até m metros de (x, z): { B, C, p } ou null. Vale para qualquer um, de qualquer clã
+  // A Casa do Comércio (André 2026-12-21) tem vários: CIDADE.predios[].npcs = [[funcao, x, z, giro]]. funcao pode ser uma
+  // lista (o mais perto de qualquer uma delas); a resposta diz qual (f) e onde ele fica (x, z)
   oficioCidadePerto(x, z, funcao, m) {
+    const quer = Array.isArray(funcao) ? funcao : [funcao];
+    let melhor = null, md = m;
     for (const B of Object.values(this.basesCla || {})) {
       const C = B.cidade; if (!C || Math.hypot(B.x - x, B.z - z) > 80) continue;
       for (const p of C.pr || []) {
-        const T = CIDADE.predios[p.t]; if (T?.funcao !== funcao || p.obra > 0) continue;
-        const [qx, qz] = naPeca({ x: B.x + p.lx, z: B.z + p.lz, ry: (p.r | 0) * Math.PI / 2 }, T.npc[0], T.npc[1]);
-        if (Math.hypot(qx - x, qz - z) <= m) return { B, C, p };
+        const T = CIDADE.predios[p.t]; if (!T || p.obra > 0) continue;
+        for (const [f, nx, nz] of oficiosDoPredio(T)) {
+          if (!quer.includes(f)) continue;
+          const [qx, qz] = naPeca({ x: B.x + p.lx, z: B.z + p.lz, ry: (p.r | 0) * Math.PI / 2 }, nx, nz), d = Math.hypot(qx - x, qz - z);
+          if (d <= md) { md = d; melhor = { B, C, p, f, x: qx, z: qz }; }
+        }
       }
     }
-    return null;
+    return melhor;
   },
   // os bancos da cidade (praça e taverna prontas, cidade viva parte 4): [{ x, z, ry }] no mundo; quem senta olha para ry
   bancosCidade(B) {

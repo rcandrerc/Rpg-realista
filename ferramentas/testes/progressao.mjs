@@ -4,6 +4,7 @@ import './_missoes-ligadas.mjs'; // missões desligadas no jogo (André 2026-11-
 import { Simulacao, MAPA_CLAREIRA, HISTORIA, ZONAS, LIBERA_NIVEL, CACA, TOTENS, xpProximo } from '../../shared/index.js';
 import { progressoValido } from '../../shared/progresso.js';
 import { ZONAS_GEO, zonaFechadaEm, liberado, histPorNivel, motivoLibera, naZona } from '../../shared/historia.js';
+import { missaoDeCidade } from './_cidades-removidas.mjs'; // as cidades fixas saíram (André 2026-12-21)
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
 const j = s.adicionarJogador('A', 'Ana');
@@ -14,6 +15,7 @@ const ir = (x, z) => Object.assign(j, { x, z, y: s.terreno.altura(x, z), cliente
 
 // dados: toda missão aponta para NPC, campo e zona que existem; cada zona é liberada por uma missão
 for (const M of HISTORIA) {
+  if (missaoDeCidade(M)) continue; // a missão fala com um NPC de uma cidade fixa que saiu (história desligada)
   ok(!!npc(M.npc), `${M.id}: NPC ${M.npc} existe`);
   for (const c of M.matar?.campos || []) ok(CACA.some((k) => k.id === c), `${M.id}: campo ${c} existe`);
   // o NPC da missão fica fora das zonas que ainda estão fechadas quando ele dá a missão
@@ -33,8 +35,9 @@ const campo = (id) => CACA.find((k) => k.id === id);
 ok(!zonaFechadaEm(novo, campo('caca1').x, campo('caca1').z) && !zonaFechadaEm(novo, campo('caca2').x, campo('caca2').z), 'campos Nv 1 e Nv 3 abertos no começo');
 for (const id of ['caca3', 'caca5', 'caca6', 'caca9', 'caca11']) ok(!!zonaFechadaEm(novo, campo(id).x, campo(id).z), `${id} fechado no começo`);
 for (const n of ['lider', 'ferreiro', 'curandeira', 'andarilho', 'comerciante', 'reset']) ok(!zonaFechadaEm(novo, npc(n).x, npc(n).z), `${n} fora da névoa no começo`);
-// história v2, Entrega 3 (plano aprovado pelo André 2026-11-11): a Mirela, a alquimista, muda para a Vila do Rio Claro
-ok(npc('alquimista').vila === 'rio_claro' && liberado(progressoValido({ nivel: 31, mochila: [] }), 'B1'), 'alquimista no Rio Claro, aberto com o Oeste de Vael');
+// história v2, Entrega 3 (plano aprovado pelo André 2026-11-11): a Mirela, a alquimista, tinha mudado para a Vila do Rio Claro;
+// com as cidades fixas fora do mapa (André 2026-12-21) ela fica na casa dela, na Clareira
+ok(!npc('alquimista').vila && !zonaFechadaEm(novo, npc('alquimista').x, npc('alquimista').z) && liberado(progressoValido({ nivel: 31, mochila: [] }), 'B1'), 'alquimista na Clareira, aberto com o Oeste de Vael');
 // toda região cobre um pedaço de terra de verdade e todo campo de caça fora da Vila cai em alguma região
 for (const k of CACA) { const Z = ZONAS_GEO.find((z) => naZona(z, k.x, k.z)); ok(['caca1', 'caca2'].includes(k.id) ? !Z : !!Z, `campo ${k.id} na região ${Z?.id || 'Vila'}`); }
 for (const t of TOTENS.lista) { const Z = ZONAS_GEO.find((z) => naZona(z, t.x, t.z)); ok(t.id === 'clareira' ? !Z : !!Z, `totem ${t.id} na zona ${Z?.id || '-'}`); }

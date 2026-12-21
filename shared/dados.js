@@ -3663,134 +3663,11 @@ export const naAreaSegura = (x, z) => TOTENS.lista.some((t) => Math.abs(t.x - x)
 const ROUPA_OFICIO = 'peitoral0,calca0,botas0';
 const ferreiroDe = (id, nome, visual, tinta, veste, falas, extra = {}) => ({ id, nome, visual, onde: 'forja', roupa: ROUPA_OFICIO, tinta, veste, oficio: visual === 'cabelo_m',
   funcao: 'ferreiro', acoes: ['vender', 'consertar'], falas, ...extra });
-// vendedor de enfeite da Rua do Mercado (Rio Claro): atrás da banca b, virado para a rua, só conversa
-const vendedor = (id, nome, cargo, visual, b, tinta, veste, fala) => ({ id, nome, cargo, visual, onde: `peca:${b}:0:-1.1:0`, escala: 1.0, roupa: 'peitoral0,botas0', tinta, veste,
-  funcao: 'dica', acoes: [], falas: [fala] });
 const lojaDe = (id, nome, visual, tinta, veste, falas) => ({ id, nome, visual, onde: 'banca', roupa: 'peitoral0,botas0', tinta, veste, funcao: 'loja', acoes: ['comprar', 'vender'], falas });
+// André 2026-12-21 ("acabe com as cidades do jogo todas... no local antigo deixe o mais natural possível"; "remoção
+// aprovada"): saíram Rio Claro, Pouso da Serra, Porto de Vael, Vila da Maré, Aurora, Vila do Véu e Último Pouso. Os totens
+// ficam de pé no lugar (viagem e renascer); a Casa do Comércio (leilão, Guilda, reset, alquimia) virou prédio da cidade do clã.
 export const VILAS_MUNDO = [
-  { id: 'rio_claro', nome: 'Vila do Rio Claro', nivel: 30, totem: 'rio_claro', jeito: 'O centro comercial de Aethra: a Casa do Comércio grande, a praça de pedra e a Rua do Mercado',
-    // André 2026-11-16 ("a casa de leilão tinha que ser uma casa grande que a gente pudesse entrar... não uma vila tipo
-    // acampamento, o centro comercial de Aethra"; esboço: /mnt/project-files/vila-comercio/). Tudo no lugar fixo (x, z do
-    // mundo; ry = para onde a porta olha): a Casa do Comércio grande (o Otávio atrás do balcão, a Mestra Iara e a Mirela
-    // nos corredores), a praça de pedra com o totem, a Rua do Mercado com sobrados e bancas (vendedores de enfeite), o
-    // Pátio das Caravanas com carroças e cavalos. A ferraria, as quatro casas, a banca da Dália e os enfeites de antes
-    // continuam (só mudaram de lugar). A casinha antiga do comércio (6 x 10) deu lugar à grande, como o André pediu.
-    itens: [], banca: true,
-    enfeites: [['estandarte', 'praca'], ['mesa', 'praca'], ['banco', 'praca'], ['estandarte', 'praca']],
-    cidade: {
-      fixa: true, chao: 'rio_chao', largura: 6,
-      praca: { x: -234, z: 85, r: 13 }, // Praça do Comércio (a estrada passa no lado oeste dela)
-      ruas: [[[-221.5, 85], [-166, 85]], [[-226, 96], [-226, 99.6]]], // Rua do Mercado e a entrada da Casa do Comércio
-      banca: { x: -225, z: 78, ry: -0.9098 }, // a banca da Dália: de frente para o meio da praça (André 2026-12-08: estava de costas, virada para a grama)
-      pecas: [
-        { n: 'comercio', m: 'comercio_grande', x: -226, z: 109, ry: Math.PI },
-        { m: 'forja', x: -240, z: 69, ry: 0 },
-        { m: 'casa_4x6', x: -231, z: 67, ry: 0 },
-        { m: 'casa_4x4', x: -223, z: 68, ry: 0 },
-        { m: 'casa_6x6', x: -256, z: 81, ry: Math.PI / 2 },
-        { m: 'casa_4x4', x: -255, z: 92, ry: Math.PI / 2 },
-        { m: 'sobrado_4x6', x: -213, z: 74, ry: 0 },
-        { m: 'sobrado_6x6', x: -205, z: 74, ry: 0 },
-        { m: 'sobrado_4x4', x: -197, z: 75, ry: 0 },
-        { m: 'sobrado_4x6', x: -190, z: 74, ry: 0 },
-        { m: 'sobrado_4x6', x: -207, z: 96, ry: Math.PI },
-        { m: 'sobrado_6x6', x: -199, z: 96, ry: Math.PI },
-        { m: 'sobrado_4x4', x: -191, z: 95, ry: Math.PI },
-        { m: 'sobrado_4x6', x: -184, z: 96, ry: Math.PI },
-      ],
-      enfeites: [
-        { n: 'b1', m: 'banca_frutas', x: -214, z: 80.5, ry: 0 },
-        { n: 'b2', m: 'banca_tecidos', x: -206, z: 89.5, ry: Math.PI },
-        { n: 'b3', m: 'banca_peixe', x: -200, z: 80.5, ry: 0 },
-        { n: 'b4', m: 'banca_ceramica', x: -192, z: 89.5, ry: Math.PI },
-        { n: 'b5', m: 'banca_temperos', x: -187, z: 80.5, ry: 0 },
-        { m: 'carroca_carga', x: -173, z: 79, ry: 0.2 },
-        { m: 'carroca_carga', x: -170, z: 86, ry: -0.1 },
-        { m: 'carroca_carga', x: -174, z: 92, ry: 0.4 },
-        { m: 'carroca_carga', x: -237, z: 94.5, ry: -0.6 },
-        { m: 'carga', x: -168, z: 76, ry: 0 },
-        { m: 'barris', x: -219.5, z: 68, ry: 0.3 },
-        { m: 'caixotes', x: -235.5, z: 67.5, ry: 0 },
-        { m: 'carroca', x: -248, z: 65, ry: 1.2 },
-        // lampiões de ferro com duas lanternas que acendem de noite (André 2026-11-17, no lugar dos postes de madeira)
-        { m: 'lampiao', x: -218, z: 81.6, ry: 0 },
-        { m: 'lampiao', x: -210, z: 88.4, ry: 0 },
-        { m: 'lampiao', x: -202, z: 81.6, ry: 0 },
-        { m: 'lampiao', x: -194, z: 88.4, ry: 0 },
-        { m: 'lampiao', x: -186, z: 81.6, ry: 0 },
-        { m: 'lampiao', x: -244, z: 75, ry: 0 },
-        { m: 'lampiao', x: -220, z: 75, ry: 0 },
-        { m: 'lampiao', x: -244, z: 96, ry: 0 },
-        { m: 'lampiao', x: -229.3, z: 97.5, ry: 0 }, { m: 'lampiao', x: -222.7, z: 97.5, ry: 0 }, // na entrada da Casa do Comércio
-        { m: 'lampiao', x: -178, z: 81.6, ry: 0 }, { m: 'lampiao', x: -176, z: 88.4, ry: 0 }, // no fim da rua, perto das carroças
-        { m: 'cerca', x: -164, z: 75.0, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 77.5, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 80.0, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 82.5, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 85.0, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 87.5, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 90.0, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 92.5, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 95.0, ry: Math.PI / 2 },
-      ],
-    },
-    npcs: [
-      { id: 'v_heitor', nome: 'Capitão Heitor, o chefe do Rio Claro', visual: 'cabelo_m', onde: 'totem', escala: 1.06, roupa: 'peitoral2,calca2,botas2,capa2', arma: 'espada',
-        tinta: { cabelo: 0x3a2a1e, roupa: 0x2e4a6a, calca: 0x2a2a30 }, funcao: 'dica', acoes: [], falas: [
-          'Faz anos que ninguém chega do leste. Seja bem-vindo à cidade da ponte.',
-          'Tudo que é raro passa por esta estrada. E a Névoa também.',
-          'Tem manhã em que o rio amanhece cinza. Os velhos dizem que é mau sinal.'] },
-      { id: 'v_otavio', nome: 'Otávio, o leiloeiro', visual: 'cabelo_m', onde: 'peca:comercio:0:-7:0', escala: 1.0, roupa: ROUPA_OFICIO, veste: { tunica: 0x2f5a3a, faixa: 0xd4a84a },
-        tinta: { cabelo: 0x1e1a18, roupa: 0x2f5a3a, calca: 0x2a2620 }, funcao: 'leilao', acoes: ['leilao'], falas: [
-          'Aqui o mundo inteiro vende e compra. Quem sabe negociar não precisa caçar tudo.',
-          'Ponha à venda, escolha o preço e o prazo. Quando vender, o ouro fica comigo até você vir buscar.',
-          'A casa fica com cinco por cento de cada venda. Justo, não acha?'] },
-      { id: 'v_iara', nome: 'Mestra Iara, a instrutora', visual: 'shino', onde: 'peca:comercio:-6.4:-4:1.5708', escala: 1.0, roupa: 'peitoral3,calca3,botas3,capa3', arma: 'espada', friso: true,
-        tinta: { cabelo: 0x1a1a22, roupa: 0x5a2a3a, calca: 0x2b2a30 }, funcao: 'resetar', acoes: ['resetar'], falas: [
-          'Quer lutar de outro jeito? Eu devolvo seus pontos de atributo. As skills ficam, porque sobem usando.'] },
-      // Guilda dos Aventureiros (André 2026-11-18; regras em shared/guilda.js, GUILDA aqui embaixo): a Brenda atrás do
-      // balcão em L do corredor da frente e o mural de contratos na parede atrás dela. O mural não tem corpo (o quadro é
-      // da Casa do Comércio, @quadro): é um "NPC objeto" só para o botão de ação aparecer perto (André: tudo com botão)
-      { id: 'v_brenda', nome: 'Brenda, mestra da guilda', visual: 'vita', onde: 'peca:comercio:-6.4:3.4:1.5708', escala: 1.0, roupa: 'peitoral1,calca1,botas1,capa1', arma: 'espada',
-        tinta: { cabelo: 0x7a3a1e, roupa: 0x5a4028, calca: 0x2e2a26 }, funcao: 'guilda', acoes: ['guilda'], falas: [
-          'Contrato novo no mural. Escolha o seu.', 'Do F ao SS. Cada contrato conta.', 'Subir de rank pede pontos, nível e a Prova.'] },
-      { id: 'v_mural_guilda', nome: 'Mural de contratos', cargo: 'Guilda dos Aventureiros', funcao: 'mural', objeto: true, onde: 'peca:comercio:-7.4:5:1.5708',
-        acoes: [], falas: ['Contratos do dia. Pegue até 3.'] },
-      ferreiroDe('v_galdino', 'Galdino, o ferreiro', 'cabelo_m', { cabelo: 0x2a1a10, roupa: 0x5a3a22, calca: 0x2f2a24 }, { tunica: 0x8a6a4a }, [
-        'A bigorna, o forninho e a bancada são de todos. Use à vontade, eu só conserto e compro.',
-        'Peça batida? Eu deixo nova por um punhado de ouro.'], { escala: 1.1 }),
-      lojaDe('v_dalia', 'Dália, a comerciante', 'vivi', { cabelo: 0xc8a060, roupa: 0x6a8a3a, calca: 0x3c3a52 }, { tunica: 0x6a8a3a, corpete: 0x4a6a2a, saia: 0x5a4030, ate: 'joelho', avental: 0xe8dfc8 }, [
-        'Poção, lenha, pedra... o que a estrada pede, eu tenho.',
-        'A bancada aqui do lado é de todos, se quiser costurar.']),
-      // os vendedores da Rua do Mercado (André 2026-11-16: "uns vendedores ambulantes que não fazem nada"): de enfeite,
-      // atrás das bancas, só conversam
-      vendedor('v_rosalina', 'Rosalina, a fruteira', 'Vendedora de frutas', 'shino', 'b1', { cabelo: 0x6a2a1a, roupa: 0xa85a3a, calca: 0x4a3a2a }, { tunica: 0xa85a3a, saia: 0x6a4a2a, ate: 'canela', avental: 0xf0e8d0 },
-        'Maçã do vale, fresquinha. Leva duas, que a estrada é longa.'),
-      vendedor('v_benedito', 'Benedito, o tecelão', 'Vendedor de tecidos', 'cabelo_m', 'b2', { cabelo: 0x3a3a3a, roupa: 0x5a3a7a, calca: 0x2a2a38 }, { tunica: 0x5a3a7a, faixa: 0xd4a84a },
-        'Linho, lã e seda do leste. Toque, pode tocar.'),
-      vendedor('v_marisa', 'Marisa, a peixeira', 'Vendedora de peixe', 'vivi', 'b3', { cabelo: 0x1a1a1a, roupa: 0x3a6a8a, calca: 0x2a3040 }, { tunica: 0x3a6a8a, saia: 0x2a4a5a, ate: 'joelho', avental: 0xe8e8e0 },
-        'Peixe do Rio Claro, pescado hoje cedo. Juro pela minha avó.'),
-      vendedor('v_anibal', 'Aníbal, o oleiro', 'Vendedor de cerâmica', 'fumiriya', 'b4', { cabelo: 0x5a4a3a, roupa: 0x8a6a4a, calca: 0x3a3028 }, { tunica: 0x8a6a4a, faixa: 0xc8b070 },
-        'Pote de barro do Rio Claro não racha nem no inverno.'),
-      vendedor('v_jurema', 'Jurema, a dos temperos', 'Vendedora de temperos', 'shibu', 'b5', { cabelo: 0x2a1a10, roupa: 0x9a7a2a, calca: 0x3a3020 }, { tunica: 0x9a7a2a, saia: 0x6a5020, ate: 'canela', faixa: 0x8a2a1a },
-        'Pimenta, cravo e erva-doce. Comida sem tempero é castigo.'),
-    ] },
-  { id: 'pouso_serra', nome: 'Pouso da Serra', nivel: 38, totem: 'pouso_serra', jeito: 'Pedra, peles e fogueira grande, ao pé da serra',
-    itens: ['forja', 'pedra_6x6', 'pedra_4x6', 'pedra_4x6'], banca: true,
-    enfeites: [['fogueira', 'praca'], ['barris', 'casa'], ['caixotes', 'casa'], ['estandarte', 'praca'], ['banco', 'praca'], ['armas', 'casa']],
-    npcs: [
-      { id: 'v_ursula', nome: 'Úrsula, a caçadora', visual: 'shino', onde: 'totem', escala: 1.04, roupa: 'peitoral1,calca1,botas1,capa1', arma: 'espada',
-        tinta: { cabelo: 0x6a3a1e, roupa: 0x5a4a32, calca: 0x3a3028 }, funcao: 'dica', acoes: [], falas: [
-          'Que bom que chegou ao Pouso da Serra. Aqui a gente vive do que a serra deixa caçar.',
-          'Tem uma gruta lá em cima que canta. Quem entra ouvindo aquele canto sai sem lembrar o caminho.',
-          'A fogueira da praça é de todo mundo. Senta, esquenta e conta uma história.'] },
-      ferreiroDe('v_bruno', 'Bruno Martelo, o ferreiro', 'cabelo_m', { cabelo: 0x1a1410, roupa: 0x4a3a2a, calca: 0x2a2620 }, { tunica: 0x6a5040 }, [
-        'Ferro da serra é duro de trabalhar. E duro de quebrar.',
-        'A bigorna é de todos. Eu só conserto e compro.'], { escala: 1.12 }),
-      lojaDe('v_cida', 'Cida, a comerciante', 'vivi', { cabelo: 0x3a2214, roupa: 0x8a5a3a, calca: 0x3a3028 }, { tunica: 0x8a5a3a, saia: 0x5a3a2a, ate: 'canela', faixa: 0xd8c8a0 }, [
-        'Pele, lenha e poção. Na serra não precisa de mais nada.',
-        'O frio aqui pega de noite. Leve comida quente.']),
-    ] },
   { id: 'juncal', nome: 'Juncal', nivel: 1, totem: 'juncos', jeito: 'A vila-forte da Geada na beira do Rio dos Juncos: praça e ruas de pedra, o Salão da Geada e as torres de vigia',
     itens: ['forja', 'casa_4x6', 'casa_4x4', 'casa_6x6'], banca: true,
     enfeites: [['barris', 'casa'], ['caixotes', 'casa'], ['estandarte', 'praca'], ['mesa', 'praca'], ['banco', 'praca']],
@@ -3852,290 +3729,7 @@ export const VILAS_MUNDO = [
         'Isca, linha, poção. E o peixe mais fresco de Vael.',
         'Vende pra mim o que pescar. Eu pago justo.']),
     ] },
-  { id: 'porto', nome: 'Porto de Vael', nivel: 48, totem: 'porto_vael', semCasas: true, jeito: 'Cais, armazéns e barcos (os terrenos continuam)',
-    itens: ['forja'], banca: true, enfeites: [['barris', 'praca'], ['caixotes', 'praca'], ['estandarte', 'praca']],
-    npcs: [
-      { id: 'v_odete', nome: 'Capitã Odete, a chefe do Porto', visual: 'vivi', onde: 'totem', escala: 1.04, roupa: 'peitoral2,calca2,botas2,capa2', arma: 'espada',
-        tinta: { cabelo: 0x2a1a14, roupa: 0x1e3a5a, calca: 0x2a2a30 }, funcao: 'dica', acoes: [], falas: [
-          'O barquinho leva dois. Navio de verdade, só com quarenta mil de ouro e muita madeira.',
-          'O mar esquece quem não respeita ele.',
-          'Antes da névoa, dava pra ver a Ilha do Meio daqui.'] },
-      ferreiroDe('v_ruy', 'Ruy, o ferreiro', 'cabelo_m', { cabelo: 0x4a3a2a, roupa: 0x4a4038, calca: 0x2e2a26 }, { tunica: 0x7a6a5a }, [
-        'Âncora, corrente, prego de casco. E espada, se pedir com jeito.',
-        'A bigorna é de todos. Eu conserto e compro.']),
-      lojaDe('v_graca', 'Graça, a comerciante', 'shibu', { cabelo: 0x3a2a1a, roupa: 0x8a6a3a, calca: 0x3a3028 }, { tunica: 0x8a6a3a, saia: 0x5a4030, ate: 'canela', avental: 0xe8dfc8 }, [
-        'Tudo que chega pelo mar passa pela minha banca.',
-        'Corda e poção nunca sobram num porto.']),
-    ] },
-  { id: 'vila_mare', nome: 'Vila da Maré', nivel: 50, totem: 'ilha', jeito: 'Redes de pesca e barcos virados no meio da Ilha do Meio',
-    itens: ['forja', 'casa_4x6', 'casa_4x4', 'casa_6x6'], banca: true,
-    enfeites: [['barris', 'casa'], ['caixotes', 'casa'], ['mesa', 'praca'], ['estandarte', 'praca'], ['banco', 'praca']],
-    npcs: [
-      { id: 'v_coral', nome: 'Avó Coral, a chefe da Maré', visual: 'shino', onde: 'totem', escala: 0.95, roupa: 'peitoral0,botas0,capa1',
-        veste: { tunica: 0x3a6a8a, saia: 0x3a6a8a, ate: 'canela', faixa: 0xe8e4f4 }, tinta: { cabelo: 0xe8e4dc, roupa: 0x3a6a8a, calca: 0x2f4a6a }, funcao: 'dica', acoes: [], falas: [
-          'Na Maré todo mundo pesca, até as crianças.',
-          'Barco que não navega mais vira telhado. Aqui nada se perde.',
-          'Toda noite a luz roxa passa por cima da ilha, indo para o sul.'] },
-      ferreiroDe('v_teodoro', 'Teodoro, o ferreiro', 'cabelo_m', { cabelo: 0x6a5a4a, roupa: 0x4a5a5a, calca: 0x2e2a26 }, { tunica: 0x6a7a7a }, [
-        'Sal come o ferro. Eu como o sal: venho consertando há quarenta anos.',
-        'A bigorna é de todos. Eu conserto e compro.'], { escala: 1.04 }),
-      lojaDe('v_perola', 'Pérola, a comerciante', 'vivi', { cabelo: 0x1a2a3a, roupa: 0x5a8aaa, calca: 0x2f4a6a }, { tunica: 0x5a8aaa, saia: 0x3a6a8a, ate: 'joelho', faixa: 0xf0e8d8 }, [
-        'Concha, pérola, peixe seco. E poção, que ninguém vive só de peixe.',
-        'Do continente quase ninguém vem. Que bom que você veio.']),
-    ] },
-  { id: 'aurora', nome: 'Aurora', nivel: 64, totem: 'aurora', semCasas: true, jeito: 'Pedra branca e torres apagadas; só a praça tem gente (os bairros são dos terrenos)',
-    itens: ['forja'], banca: true, enfeites: [['estandarte', 'praca'], ['estandarte', 'praca'], ['barris', 'praca'], ['mesa', 'praca']],
-    // Aurora viva (André 2026-11-12, esboço aprovado: /mnt/project-files/historia/aurora-viva-v1.jpg): a cidade de pedra
-    // branca (2026-11-29: casas do Rio Claro, prédios grandes na cor do Rio Claro no app) nos corredores entre os 4 bairros dos terrenos (nada em cima deles). Peças no lugar do esboço (x, z do mundo;
-    // ry = para onde a porta olha). Escura e vazia até a Vesper cair (acende: a missão que acende as janelas e as torres).
-    cidade: {
-      acende: 'f3',
-      praca: { x: 200, z: 1085, r: 10 }, // Praça das Luzes (calçada branca); a estrada passa no meio dela
-      // a banca da Lume (André 2026-12-08: "uma vendinha que em vez de tá virada pra rua, tá virada pro mato"): no lugar
-      // fixo, de frente para a estrada do mar (a conta das mini vilas virava a banca para o totem, que fica na grama)
-      banca: { x: 185.4, z: 1063.6, ry: 1.4 },
-      // ruas de pedra branca: em cima das estradas que já existem (do Portão do Mar à praça, para o leste até o Templo,
-      // para o oeste até a Pousada) e a nova, da praça ao Paço
-      ruas: [['e_aurora', (x, z) => z >= 1024.5 && z < 1084.6 && x > 185 && x < 215], [[192.13, 1048.7], [188.62, 1047.88]], // a estrada até a praça e o caminho da estrada até a porta da Casa do Comércio
-        ['e_aurora', (x, z) => z > 1084.6 && z < 1105 && x > 199 && x <= 258],
-        ['e_aurora_n', (x, z) => x >= 136 && x <= 201 && z > 1080 && z < 1100], [[200, 1093], [200, 1146.6]],
-        [[254, 1097.4], [255.8, 1088.6]], [[130.6, 1094.2], [129.4, 1086.8]], // e os caminhos até a porta do Templo e da Pousada
-        // as estradas de entrada viram rua no bairro novo (André 2026-11-29): a do oeste até x 100 e a do leste até x 300
-        ['e_aurora_n', (x, z) => x >= 100 && x < 137], ['e_aurora', (x, z) => x >= 257 && x <= 300 && z > 1090]],
-      pecas: [
-        { n: 'portao', m: 'aurora_portao', x: 198.3, z: 1023, ry: -0.184 }, // Portão do Mar, na estrada do cais
-        // Casa do Comércio de Aurora (André 2026-12-08: "uma casa do comércio em Aurora, no mesmo esquema... outros NPCs"):
-        // a mesma Casa do Comércio grande do Rio Claro (leilão, reset, alquimia e Guilda), de entrar a pé. Primeiro ficou
-        // fora da cidade, do lado do Portão do Mar (216, 1013); André 2026-12-08: "ficou fora da cidade, do lado esquerdo.
-        // Logo entrando na cidade, à direita tem uma área gigante vazia. Transfere pra lá": entrando pelo Portão do Mar, à
-        // direita da estrada, no canto da rua do Bairro do Noroeste (os terrenos ficam no resto do bairro: a Casa entra como
-        // praça, terreno nenhum em cima dela), a porta virada para a estrada (leste), de frente para a Rua do Mercado
-        { n: 'comercio', m: 'comercio_grande', x: 178.5, z: 1045.5, ry: 1.34 },
-        { n: 'fonte', m: 'aurora_fonte', x: 204.5, z: 1079.5, ry: 0 }, // a fonte e a Chama de Aethra, no canto da praça sem estrada
-        // Rua do Mercado, do lado leste da estrada do mar (a estrada encosta no bairro do noroeste)
-        { n: 'padaria', m: 'sobrado_4x4', x: 203.5, z: 1034, ry: -Math.PI / 2 },
-        { n: 'velas', m: 'sobrado_4x4', x: 203.5, z: 1041, ry: -Math.PI / 2 },
-        { n: 'tecidos', m: 'sobrado_4x4', x: 203.5, z: 1048, ry: -Math.PI / 2 },
-        { n: 'cristais', m: 'sobrado_4x4', x: 203.5, z: 1055, ry: -Math.PI / 2 },
-        { n: 'comida', m: 'sobrado_4x4', x: 203.5, z: 1062, ry: -Math.PI / 2 },
-        // rua do oeste: a casa da avó da Cecília, a do Kael e a Pousada da Lanterna na entrada da cidade
-        { n: 'avo', m: 'casa_4x6', x: 155, z: 1080, ry: 0 },
-        { n: 'kael', m: 'casa_4x6', x: 174, z: 1080, ry: 0 },
-        { n: 'pousada', m: 'aurora_pousada', x: 130, z: 1080, ry: 0 },
-        // rua do leste: duas casas de moradores e o Templo da Luz no fim da rua, olhando para a praça
-        { n: 'casa_leste1', m: 'casa_4x6', x: 226, z: 1085, ry: 0 },
-        { n: 'casa_leste2', m: 'casa_4x6', x: 246, z: 1086, ry: 0 },
-        { n: 'templo', m: 'aurora_templo', x: 264, z: 1088, ry: -Math.PI / 2 },
-        // rua do sul: o Paço da Guardiã, olhando para a praça, com uma torre de cada lado
-        { n: 'paco', m: 'aurora_paco', x: 200, z: 1154, ry: Math.PI },
-        { n: 'torre_paco_o', m: 'aurora_torre', x: 190, z: 1150, ry: Math.PI },
-        { n: 'torre_paco_l', m: 'aurora_torre', x: 210, z: 1150, ry: Math.PI },
-        // as 4 torres de cristal, nos cantos da cidade (as de oeste e a de sudeste no alto do morro)
-        { n: 'torre_no', m: 'aurora_torre', x: 124, z: 1030, olha: true },
-        { n: 'torre_ne', m: 'aurora_torre', x: 266, z: 1019, olha: true },
-        { n: 'torre_so', m: 'aurora_torre', x: 130, z: 1148, olha: true },
-        { n: 'torre_se', m: 'aurora_torre', x: 270, z: 1146, olha: true },
-        // André 2026-11-29 ("as casas de Aurora no estilo das do Rio Claro e preencher mais a cidade, parece um deserto
-        // espaçado"): casas do Rio Claro dos dois lados das ruas e das estradas de entrada (oeste e leste), em duas
-        // fileiras, fora dos 4 bairros dos terrenos, das árvores e das estradas. Gerado uma vez (posição fixa).
-        { m: 'casa_4x4', x: 196.1, z: 1059.5, ry: -1.666 },
-        { m: 'casa_4x6', x: 190.4, z: 1028.7, ry: 1.335 },
-        { m: 'sobrado_4x4', x: 216.1, z: 1086.1, ry: -0.284 },
-        { m: 'sobrado_4x6', x: 139.1, z: 1100.3, ry: -3.015 },
-        { m: 'casa_4x4', x: 180.5, z: 1082.2, ry: 0.157 },
-        { m: 'sobrado_4x4', x: 167.7, z: 1084.1, ry: 0.146 },
-        { m: 'casa_4x6', x: 161.9, z: 1084, ry: 0.145 },
-        { m: 'casa_4x4', x: 150.5, z: 1086.7, ry: 0.146 },
-        { m: 'casa_4x6', x: 144, z: 1086.6, ry: 0.139 },
-        { m: 'sobrado_4x4', x: 205.5, z: 1100, ry: -1.571 },
-        { m: 'sobrado_4x6', x: 206.5, z: 1136.7, ry: -1.571 },
-        { m: 'pedra_4x6', x: 206.5, z: 1142.6, ry: -1.571 },
-        { m: 'casa_4x4', x: 194.5, z: 1100, ry: 1.571 },
-        { m: 'sobrado_4x4', x: 194.5, z: 1105.9, ry: 1.571 },
-        { m: 'casa_4x6', x: 193.5, z: 1136.7, ry: 1.571 },
-        { m: 'sobrado_4x6', x: 193.5, z: 1142.6, ry: 1.571 },
-        { m: 'casa_4x4', x: 124.4, z: 1090.4, ry: 1.732 },
-        { m: 'casa_4x6', x: 133.1, z: 1100.9, ry: -3.063 },
-        { m: 'sobrado_4x4', x: 126.6, z: 1100.9, ry: -2.857 },
-        { m: 'sobrado_4x6', x: 273.8, z: 1092.4, ry: -0.116 },
-        { m: 'casa_4x4', x: 262.3, z: 1103.9, ry: 3.077 },
-        { m: 'sobrado_4x4', x: 268.1, z: 1104.1, ry: 3.115 },
-        { m: 'casa_4x6', x: 205.7, z: 1067.8, ry: -1.409 },
-        { m: 'sobrado_4x6', x: 183.3, z: 1021.5, ry: 1.346 },
-        { m: 'casa_4x4', x: 214.4, z: 1076.7, ry: -0.328 },
-        { m: 'sobrado_4x4', x: 237, z: 1081.9, ry: -0.147 },
-        { m: 'sobrado_4x6', x: 252.2, z: 1082.6, ry: -0.089 },
-        { m: 'casa_4x4', x: 148.5, z: 1078.4, ry: 0.141 },
-        { m: 'casa_4x6', x: 142.8, z: 1078.2, ry: 0.139 },
-        { m: 'casa_4x4', x: 214, z: 1143.6, ry: -1.571 },
-        { m: 'sobrado_4x4', x: 186, z: 1143.6, ry: 1.571 },
-        { m: 'sobrado_4x6', x: 135.6, z: 1109.2, ry: -3.068 },
-        { m: 'casa_4x4', x: 129.7, z: 1108.8, ry: -2.943 },
-        { m: 'sobrado_4x4', x: 121.1, z: 1082.1, ry: 0.285 },
-        { m: 'casa_4x6', x: 114.7, z: 1083.4, ry: 0.391 },
-        { m: 'sobrado_4x6', x: 105.8, z: 1086.3, ry: 0.101 },
-        { m: 'casa_4x4', x: 264.8, z: 1112.5, ry: 3.094 },
-        { m: 'casa_4x6', x: 278.3, z: 1117.1, ry: 2.698 },
-      ],
-      // lampiões dos dois lados das ruas e barris, caixotes, bancos e carroças encostados nas casas (sólidos)
-      enfeites: [
-        { m: 'lampiao', x: 189.87, z: 1044.78, ry: 1.34 }, { m: 'lampiao', x: 188.36, z: 1051.21, ry: 1.34 }, // na entrada da Casa do Comércio (como no Rio Claro)
-        { m: 'lampiao', x: 197.8, z: 1038, ry: -0.255 },
-        { m: 'lampiao', x: 195.4, z: 1048.1, ry: -0.213 },
-        { m: 'lampiao', x: 193.4, z: 1062.5, ry: -0.023 },
-        { m: 'lampiao', x: 194.2, z: 1071.3, ry: 0.242 },
-        { m: 'lampiao', x: 193, z: 1032.7, ry: -0.248 },
-        { m: 'lampiao', x: 187.9, z: 1070.7, ry: 0.162 },
-        { m: 'lampiao', x: 218.3, z: 1089.4, ry: 1.306 },
-        { m: 'lampiao', x: 249.9, z: 1094.5, ry: 1.481 },
-        { m: 'lampiao', x: 211.8, z: 1093.7, ry: 1.27 },
-        { m: 'lampiao', x: 182.3, z: 1090.5, ry: -1.414 },
-        { m: 'lampiao', x: 148.5, z: 1095.5, ry: -1.43 },
-        { m: 'lampiao', x: 185.8, z: 1083.9, ry: -1.419 },
-        { m: 'lampiao', x: 172.9, z: 1085.9, ry: -1.426 },
-        { m: 'lampiao', x: 159.2, z: 1087.9, ry: -1.422 },
-        { m: 'lampiao', x: 147.7, z: 1089.6, ry: -1.43 },
-        { m: 'lampiao', x: 137.4, z: 1091, ry: -1.444 },
-        { m: 'lampiao', x: 203, z: 1105.4, ry: 0 },
-        { m: 'lampiao', x: 203, z: 1116.3, ry: 0 },
-        { m: 'lampiao', x: 203, z: 1127.3, ry: 0 },
-        { m: 'lampiao', x: 197, z: 1109.4, ry: 0 },
-        { m: 'lampiao', x: 197, z: 1120.3, ry: 0 },
-        { m: 'lampiao', x: 197, z: 1131.2, ry: 0 },
-        { m: 'lampiao', x: 257.9, z: 1093.5, ry: 2.94 },
-        { m: 'lampiao', x: 132.8, z: 1089, ry: -2.981 },
-        { m: 'lampiao', x: 122.9, z: 1099.5, ry: -1.18 },
-        { m: 'lampiao', x: 113.2, z: 1102.9, ry: -1.306 },
-        { m: 'lampiao', x: 101.6, z: 1104.2, ry: -1.713 },
-        { m: 'lampiao', x: 121.7, z: 1093.6, ry: -1.216 },
-        { m: 'lampiao', x: 112.6, z: 1096.9, ry: -1.301 },
-        { m: 'lampiao', x: 103.4, z: 1098.4, ry: -1.713 },
-        { m: 'lampiao', x: 266.9, z: 1095.6, ry: 1.549 },
-        { m: 'lampiao', x: 278.2, z: 1097, ry: 1.253 },
-        { m: 'lampiao', x: 287, z: 1101.2, ry: 1.191 },
-        { m: 'lampiao', x: 295.6, z: 1104.2, ry: 1.309 },
-        { m: 'lampiao', x: 271.5, z: 1101.8, ry: 1.518 },
-        { m: 'lampiao', x: 279.7, z: 1104.3, ry: 1.09 },
-        { m: 'lampiao', x: 288.9, z: 1108.4, ry: 1.223 },
-      ] },
-    npcs: [
-      // ate: depois do fim da história ela muda para o Paço da Guardiã (v_elara_paco, Aurora viva)
-      { id: 'v_elara', nome: 'Guardiã Elara, a chefe de Aurora', visual: 'shibu', onde: 'totem', ate: 'f3', escala: 1.03, roupa: 'peitoral3,calca3,botas3,capa3', arma: 'espada', friso: true,
-        tinta: { cabelo: 0xd8d8e8, roupa: 0xe8e4d8, calca: 0x5a5a6a }, funcao: 'dica', acoes: [], falas: [
-          'Só a praça ainda tem gente. As casas vazias acendem as janelas sozinhas à noite.',
-          'Aurora esqueceu de si mesma. A gente só lembra porque não sai de perto da praça.'] },
-      ferreiroDe('v_icaro', 'Ícaro, o ferreiro', 'cabelo_m', { cabelo: 0xb8a888, roupa: 0x5a5a6a, calca: 0x2e2a30 }, { tunica: 0x8a8a9a }, [
-        'O cristal daqui corta melhor que aço. Pena que quase ninguém lembra como forjar.',
-        'A bigorna é de todos. Eu conserto e compro.']),
-      lojaDe('v_lume', 'Lume, a comerciante', 'shino', { cabelo: 0xe8c860, roupa: 0xc8b890, calca: 0x4a4a5a }, { tunica: 0xc8b890, saia: 0x8a7a5a, ate: 'canela', faixa: 0x8a6ad0 }, [
-        'Velas, poções e pão. O resto, a Névoa levou.',
-        'Você não é daqui... mas parece que eu te conheço.']),
-      // o Kael passa a morar em Aurora depois da missão "Kael" (depois: o app só mostra para quem já fez; Entrega 5)
-      { id: 'v_kael', nome: 'Kael, a Lâmina Cinzenta', visual: 'cabelo_m', onde: 'cidade:kael', depois: 'h14', escala: 1.04, roupa: 'peitoral2,calca2,botas2,capa2', arma: 'espada',
-        tinta: { cabelo: 0x9a9aa4, roupa: 0x6a6e78, calca: 0x2e2e34 }, funcao: 'dica', acoes: [], falas: [
-          'Aurora é terra livre. Aqui eu não levanto a espada. Lá fora, é outra conversa.',
-          'O Dario escolheu a Chama. Pior para ele.',
-          'A Geada não esquece. Nem eu.'] },
-      // Aurora viva (André 2026-11-12, esboço aprovado): depois da Vesper (depois: 'f3', a última missão) a cidade tem
-      // gente de novo. A Elara muda para o Paço; o mercado abre; moradores na porta de casa.
-      { id: 'v_elara_paco', nome: 'Guardiã Elara, a chefe de Aurora', visual: 'shibu', onde: 'cidade:paco', depois: 'f3', escala: 1.03, roupa: 'peitoral3,calca3,botas3,capa3', arma: 'espada', friso: true,
-        tinta: { cabelo: 0xd8d8e8, roupa: 0xe8e4d8, calca: 0x5a5a6a }, funcao: 'dica', acoes: [], falas: [
-          'As janelas acendem sozinhas de novo. Mas agora tem alguém atrás de cada uma.',
-          'Aurora lembrou o próprio nome. E o seu, Estrela de Aethra.'] },
-      { ...lojaDe('v_iris', 'Íris, a tecelã', 'vivi', { cabelo: 0x6a3a5a, roupa: 0x8a5aa0, calca: 0x3a3048 }, { tunica: 0x8a5aa0, saia: 0x5a3a6a, ate: 'canela', faixa: 0xe8d8a0 }, [
-        'Linho branco de Aurora, tingido de azul da manhã. Faz trezentos anos que eu não tecia.',
-        'O tear lembrou antes de mim. As mãos foram sozinhas.']), onde: 'cidade:tecidos', depois: 'f3' },
-      { ...lojaDe('v_caio', 'Caio, o cristaleiro', 'cabelo_m', { cabelo: 0x3a4a5a, roupa: 0x4a6a8a, calca: 0x2a2e38 }, { tunica: 0x4a6a8a, faixa: 0x9ad0f0 }, [
-        'Cristal de Aurora canta quando está bem lapidado. Escute.',
-        'As torres acenderam e eu chorei. Não conte para a Íris.']), onde: 'cidade:cristais', depois: 'f3' },
-      { ...lojaDe('v_nina', 'Nina, a quitandeira', 'shino', { cabelo: 0x8a4a2a, roupa: 0xb88a4a, calca: 0x4a3a2a }, { tunica: 0xb88a4a, saia: 0x6a4a2a, ate: 'joelho', avental: 0xf0e8d0 }, [
-        'Fruta do pomar do Paço, pão do Olavo, mel da serra. Aurora come bem de novo.',
-        'Leva uma maçã. Por conta da casa, Estrela.']), onde: 'cidade:comida', depois: 'f3' },
-      { id: 'v_olavo', nome: 'Olavo, o padeiro', visual: 'cabelo_m', onde: 'cidade:padaria', depois: 'f3', escala: 1.02, roupa: 'peitoral0,botas0',
-        tinta: { cabelo: 0x5a4a3a, roupa: 0xe8e0d0, calca: 0x4a4038 }, veste: { tunica: 0xe8e0d0, avental: 0xf4efe4 }, funcao: 'dica', acoes: [], falas: [
-          'O forno ficou trezentos anos frio. Hoje o pão saiu dourado na primeira fornada.',
-          'Cheiro de pão é o jeito mais rápido de uma cidade lembrar que está viva.'] },
-      { id: 'v_zelia', nome: 'Dona Zélia, a das velas', cargo: 'Vendedora de velas', visual: 'shino', onde: 'cidade:velas', depois: 'f3', escala: 0.95, roupa: 'peitoral0,botas0,capa1',
-        tinta: { cabelo: 0xe0dcd4, roupa: 0x7a5a8a, calca: 0x3a3040 }, veste: { tunica: 0x7a5a8a, saia: 0x5a4068, ate: 'canela', faixa: 0xf0e0a0 }, funcao: 'dica', acoes: [], falas: [
-          'Eu acendia vela para ninguém, toda noite. Agora acendo para todo mundo.',
-          'Vela de Aurora não apaga com vento. Só com esquecimento.'] },
-      { id: 'v_anselmo', nome: 'Irmão Anselmo, do Templo da Luz', cargo: 'Sacerdote do Templo', visual: 'cabelo_m', onde: 'cidade:templo', depois: 'f3', escala: 1.0, roupa: 'peitoral0,botas0,capa1', arma: 'cajado',
-        tinta: { cabelo: 0x8a8a8a, roupa: 0xe8e4d8, calca: 0x6a6a7a }, veste: { tunica: 0xe8e4d8, saia: 0xe8e4d8, ate: 'canela', faixa: 0x9ad0f0 }, funcao: 'dica', acoes: [], falas: [
-          'O Templo guardava a luz da estrela. Você devolveu o resto.',
-          'Reze se quiser. Ou só sente um pouco. A luz não cobra nada.'] },
-      { id: 'v_lia', nome: 'Lia, a dona da Pousada da Lanterna', visual: 'vivi', onde: 'cidade:pousada', depois: 'f3', escala: 1.0, roupa: 'peitoral0,botas0',
-        tinta: { cabelo: 0xc87a3a, roupa: 0x5a7a4a, calca: 0x3a3028 }, veste: { tunica: 0x5a7a4a, saia: 0x3a4a30, ate: 'canela', avental: 0xf0e8d8 }, funcao: 'dica', acoes: [], falas: [
-          'Pousada cheia! Gente que nem sabia que era de Aurora voltando para casa.',
-          'A lanterna da porta acendeu sozinha. Por isso o nome.'] },
-      { id: 'v_hugo', nome: 'Hugo, o guarda do Portão do Mar', visual: 'fumiriya', onde: 'cidade:portao', depois: 'f3', escala: 1.05, roupa: 'peitoral2,calca2,botas2,capa2', arma: 'espada',
-        tinta: { cabelo: 0x2a2018, roupa: 0x2e4a7a, calca: 0x2a2a30 }, funcao: 'dica', acoes: [], falas: [
-          'Navio chegando todo dia. Eu tinha esquecido como é bom ter trabalho.',
-          'Bem-vinda a Aurora. É a primeira vez que eu digo isso em trezentos anos.'] },
-      { id: 'v_teo', nome: 'Teo, o menino da praça', visual: 'cabelo_m', onde: 'cidade:fonte', depois: 'f3', escala: 0.82, roupa: 'peitoral0,botas0',
-        tinta: { cabelo: 0x6a4a2a, roupa: 0x4a7aa0, calca: 0x3a3a48 }, veste: { tunica: 0x4a7aa0 }, funcao: 'dica', acoes: [], falas: [
-          'Você é a Estrela! A minha avó disse. Ela lembra de tudo agora!',
-          'Quando eu crescer vou ter uma espada igual a sua.'] },
-      // Casa do Comércio de Aurora (André 2026-12-08: "que tenha tudo que tem na casa do comércio... mas vão ser outros
-      // NPCs"): os mesmos lugares da do Rio Claro (o leiloeiro atrás do balcão, o instrutor e a alquimista nos corredores,
-      // a mestra da guilda e o mural no corredor da frente), gente nova. O leilão é um só para o mundo todo (o mesmo do
-      // Otávio); a Guilda é a mesma (rank, contratos e o "Voltar à Guilda", que leva ao mural do Rio Claro). Sempre
-      // abertos (não esperam o fim da história, como o resto de Aurora viva)
-      { id: 'v_aurelio', nome: 'Aurélio, o leiloeiro', visual: 'fumiriya', onde: 'peca:comercio:0:-7:0', escala: 1.0, roupa: ROUPA_OFICIO, veste: { tunica: 0x2a3e6a, faixa: 0xc8ccd8 },
-        tinta: { cabelo: 0x8a8a94, roupa: 0x2a3e6a, calca: 0x2a2a34 }, funcao: 'leilao', acoes: ['leilao'], falas: [
-          'O leilão daqui e o do Rio Claro são o mesmo livro. O que se vende lá, se compra aqui.',
-          'Ponha à venda, escolha o preço e o prazo. Quando vender, o ouro espera por você no meu balcão.',
-          'Navio no cais, mercadoria no balcão. Aurora voltou a negociar.'] },
-      { id: 'v_caetano', nome: 'Mestre Caetano, o instrutor', visual: 'cabelo_m', onde: 'peca:comercio:-6.4:-4:1.5708', escala: 1.04, roupa: 'peitoral3,calca3,botas3,capa3', arma: 'espada', friso: true,
-        tinta: { cabelo: 0x2a2620, roupa: 0x2e4a6a, calca: 0x2a2a30 }, funcao: 'resetar', acoes: ['resetar'], falas: [
-          'Errou a mão nos atributos? Eu devolvo os pontos. As skills ficam, porque sobem usando.',
-          'A Iara, do Rio Claro, aprendeu comigo. Ou fui eu que aprendi com ela. Já nem lembro.'] },
-      { id: 'v_selene', nome: 'Selene, a alquimista', visual: 'vivi', onde: 'peca:comercio:6.4:-4:-1.5708', escala: 0.98, roupa: 'peitoral0,botas0,capa2',
-        veste: { tunica: 0x2a4a5a, saia: 0x2a4a5a, ate: 'canela', faixa: 0x9ad0f0, avental: 0x3a3a44 }, tinta: { cabelo: 0xd8dce8, roupa: 0x2a4a5a, calca: 0x2a2e38 },
-        funcao: 'alquimia', acoes: ['alquimia'], falas: [
-          'Dez selos fracos viram um forte, se o ouro ajudar. A Mirela ensina igual, mas o meu caldeirão é de cristal.',
-          'Até o Mítico eu chego. Mas o Mítico quase sempre desanda, até aqui em Aurora.',
-          'Runa com runa, selo com selo. Misturar os dois só dá fumaça azul.'] },
-      { id: 'v_valquiria', nome: 'Valquíria, mestra da guilda', visual: 'shino', onde: 'peca:comercio:-6.4:3.4:1.5708', escala: 1.02, roupa: 'peitoral2,calca2,botas2,capa2', arma: 'espada',
-        tinta: { cabelo: 0x1a1a22, roupa: 0x3a4a5a, calca: 0x2a2a30 }, funcao: 'guilda', acoes: ['guilda'], falas: [
-          'Os mesmos contratos do mural do Rio Claro. A Guilda é uma só.', 'Do F ao SS. Em Aurora só chega quem já subiu.', 'Subir de rank pede pontos, nível e a Prova.'] },
-      { id: 'v_mural_guilda_aurora', nome: 'Mural de contratos', cargo: 'Guilda dos Aventureiros', funcao: 'mural', objeto: true, onde: 'peca:comercio:-7.4:5:1.5708',
-        acoes: [], falas: ['Contratos do dia. Pegue até 3.'] },
-    ] },
-  { id: 'vila_veu', nome: 'Vila do Véu', nivel: 80, totem: 'posto_leste', jeito: 'Forjas de brasa e pedra escura em volta do Posto do Leste',
-    itens: ['forja', 'pedra_6x6', 'pedra_4x6', 'pedra_4x6'], banca: true,
-    enfeites: [['barris', 'casa'], ['caixotes', 'casa'], ['bigorna_enfeite', 'casa'], ['estandarte', 'praca'], ['armas', 'casa']],
-    npcs: [
-      { id: 'v_bras', nome: 'Brás, o vigia', visual: 'fumiriya', onde: 'totem', escala: 1.05, roupa: 'peitoral2,calca2,botas2,capa2', arma: 'espada',
-        tinta: { cabelo: 0x1a1410, roupa: 0x3a2a2a, calca: 0x2a2020 }, funcao: 'dica', acoes: [], falas: [
-          'Daqui se vê o Morro do Véu. Ninguém sobe lá faz trezentos anos.',
-          'As forjas de brasa nunca apagam. Nem de noite.'] },
-      ferreiroDe('v_nadia', 'Nádia, a ferreira', 'vivi', { cabelo: 0x1a1a1a, roupa: 0x5a2a1e, calca: 0x2a2020 }, { tunica: 0x6a3a2a, saia: 0x3a2a20, ate: 'joelho', avental: 0x2a1e18 }, [
-        'Brasa viva derrete até cristal. Cuidado com os dedos.',
-        'A bigorna é de todos. Eu conserto e compro.']),
-      lojaDe('v_otto', 'Otto, o comerciante', 'cabelo_m', { cabelo: 0x5a3a2a, roupa: 0x5a4a3a, calca: 0x2e2a26 }, { tunica: 0x5a4a3a, faixa: 0xb8401e }, [
-        'Carvão, poção, couro grosso. No leste a gente se vira com pouco.',
-        'Vende pra mim o que achar no morro. Eu pago bem.']),
-    ] },
-  { id: 'ultimo_pouso', nome: 'Último Pouso', nivel: 95, totem: 'ultimo_pouso', jeito: 'Acampamento da Ordem, de estandartes azuis, ao pé do Pico da Névoa',
-    itens: ['pedra_4x6', 'pedra_4x6'], banca: true,
-    enfeites: [['fogueira', 'praca'], ['estandarte', 'praca'], ['estandarte', 'praca'], ['estandarte', 'praca'], ['estandarte', 'praca'], ['mesa', 'praca'], ['armas', 'casa'], ['caixotes', 'casa']],
-    npcs: [
-      { id: 'v_rui', nome: 'Sentinela Rui, da Ordem', cargo: 'Sentinela da Ordem', visual: 'cabelo_m', onde: 'totem', escala: 1.06, roupa: 'peitoral3,calca3,botas3,capa3', arma: 'espada', friso: true,
-        tinta: { cabelo: 0x2a2622, roupa: 0x2e4a7a, calca: 0x2b2a30 }, funcao: 'dica', acoes: [], falas: [
-          'O acampamento da Ordem esperou trezentos anos por alguém como você.',
-          'Daqui pra frente é o Pico da Névoa. Quem sobe não volta pela estrada.'] },
-      { id: 'v_celeste', nome: 'Irmã Celeste, a curandeira', visual: 'shino', onde: 'casa:0', escala: 1.0, roupa: 'peitoral0,botas0,capa1', arma: 'cajado',
-        veste: { tunica: 0x2e4a7a, saia: 0x2e4a7a, ate: 'canela', faixa: 0xe4dccb }, tinta: { cabelo: 0xe8e4dc, roupa: 0xe8e1cf, calca: 0x6d7f8c }, funcao: 'cura', acoes: ['cura'], falas: [
-          'Ferido? Venha cá. A Ordem cuida dos seus.',
-          'Toda arma que sobe o Pico passa pela minha bênção.'] },
-      lojaDe('v_dimas', 'Dimas, o intendente', 'cabelo_m', { cabelo: 0x3a3632, roupa: 0x2e4a7a, calca: 0x2a2a30 }, { tunica: 0x2e4a7a, faixa: 0xd8c070 }, [
-        'Poções, comida, lenha. No pé do Pico ninguém cobra caro.',
-        'A Ordem paga o que você trouxer. Tudo serve na subida.']),
-    ] },
 ];
-// Mirela, a alquimista, muda para o Rio Claro (André 2026-11-11, plano aprovado: "a alquimia passa a ser lá"; a casa
-// dela na Clareira continua de pé, como o laboratório antigo). Fica na porta da casa grande, perto da Casa do Comércio.
-const MUDA_PARA_VILA = { alquimista: { vila: 'rio_claro', onde: 'peca:comercio:6.4:-4:-1.5708' } }; // 2026-11-16: dentro da Casa do Comércio grande
 {
   const G = gradeDoMundo(), mar = -0.05;
   const totem = (id) => TOTENS.lista.find((t) => t.id === id);
@@ -4244,10 +3838,6 @@ const MUDA_PARA_VILA = { alquimista: { vila: 'rio_claro', onde: 'peca:comercio:6
       const [x, z, ry] = lugar(n.onde);
       npcs.push({ ...n, x, z, ry: +ry.toFixed(3), vila: V.id, mundo: true });
     }
-    for (const [id, D] of Object.entries(MUDA_PARA_VILA)) if (D.vila === V.id) {
-      const n = npcs.find((o) => o.id === id), [x, z, ry] = lugar(D.onde);
-      Object.assign(n, { x, z, ry: +ry.toFixed(3), vila: V.id, mundo: true });
-    }
   }
   // as árvores do mundo que caíam dentro de uma vila vão para fora da borda dela, na mesma direção (não somem; o "a" de
   // cada uma continua o mesmo). Se cair numa estrada ou em outra vila, anda mais um pouco.
@@ -4284,23 +3874,13 @@ const MUDA_PARA_VILA = { alquimista: { vila: 'rio_claro', onde: 'peca:comercio:6
 // a pedra do totem bloqueia a passagem (servidor e app, que lê mundo.json)
 for (const t of TOTENS.lista) MAPA_CLAREIRA.obstaculos.push({ x: t.x, z: t.z, r: TOTENS.raio, totem: t.id });
 
-// FASE 3, Parte 7b (André 2026-11-08: vilas pequenas de no máximo 5 terrenos; a grande do Nv 100 em bairros de ~5
-// terrenos a 60-80 m um do outro, 20-25 terrenos). Cada vila é uma área onde se compra terreno, com as mesmas regras
-// das Terras da Estrada (LOTE). A primeira é a de hoje, igual (a área e as estradas são as mesmas objetos); as do mundo
-// grande ficam nos platôs das vilas (shared/mundo.js) e não podem pegar as estradas do mundo. max: terrenos com dono.
-const curvaRua = (id) => ({ largura: 4, pontos: ESTRADAS_MUNDO.find((e) => e.id === id).curva });
-const VAEL = LUGARES_MUNDO.find((l) => l.id === 'vila_vael'), AURORA = LUGARES_MUNDO.find((l) => l.id === 'vila_aurora');
+// FASE 3, Parte 7b (André 2026-11-08): cada vila é uma área onde se compra terreno, com as mesmas regras das Terras da
+// Estrada (LOTE). Sobrou só a de hoje (André 2026-12-21: "acabe com as cidades do jogo todas": os terrenos do Porto de
+// Vael e os 4 bairros de Aurora saíram junto com as cidades fixas). max: terrenos com dono.
 // a praça da vila (onde fica o mercador) entra como "estrada": terreno nenhum em cima dela
 const praca = (x, z, r) => ({ largura: 2 * r, pontos: [[x - 0.05, z], [x + 0.05, z]] });
 export const VILAS_TERRENO = [
   { id: 'terras', nome: VILA_LOTES.nome, area: VILA_LOTES.area, estradas: [{ largura: 2.4, pontos: VILA_LOTES.estrada }, ...VILA_LOTES.ruas], max: 5 },
-  { id: 'vila_vael', nome: 'Porto de Vael', nivel: 50, mundo: true, area: { x: VAEL.x, z: VAEL.z, rx: VAEL.r - 3, rz: VAEL.r - 3 },
-    estradas: [curvaRua('e_leste'), curvaRua('e_norte'), praca(MERCADORES_MUNDO[0].x, MERCADORES_MUNDO[0].z, 4)], max: 5 },
-  // Aurora: a praça no meio (mercador, encontro de todo mundo) e 4 bairros nas diagonais, a 48 m do centro (68 m entre
-  // os vizinhos); cada bairro é uma área de 5 terrenos
-  ...[['no', 'Bairro do Noroeste', -1, -1], ['ne', 'Bairro do Nordeste', 1, -1], ['so', 'Bairro do Sudoeste', -1, 1], ['se', 'Bairro do Sudeste', 1, 1]].map(([s, nome, dx, dz]) => ({
-    id: `aurora_${s}`, nome: `Aurora, ${nome}`, nivel: 100, mundo: true, bairro: true,
-    area: { x: AURORA.x + dx * 34, z: AURORA.z + dz * 34, rx: 24, rz: 24 }, estradas: [curvaRua('e_aurora')], max: 5 })),
 ];
 // bloqueio: só tira o lote dali; não é rua (o "Ir" do rota.gd e o mapa pulam). Sem isso as faixas da Casa do Comércio
 // de Aurora viravam estradas atravessando as paredes e o herói parava a 7 m do Aurélio (2026-12-08)
@@ -4939,6 +4519,13 @@ export const CIDADE = {
     // 'loja' vende a LOJA (poções, sementes, equipamento Comum) e compra. Exigidas para a Vila (eras[].subir.predios)
     ferraria: { nome: 'Ferraria', m: 'cid_ferraria', funcao: 'ferreiro', npc: [1.2, 0.2], custo: { madeira: 30, pedra: 40, metal: 5 }, obraH: 6, era: 2 },
     venda: { nome: 'Vendinha', m: 'cid_venda', funcao: 'loja', npc: [0, 0.15], custo: { madeira: 35, pedra: 15 }, obraH: 4, era: 2 },
+    // a Casa do Comércio (André 2026-12-21: "acabe com as cidades do jogo todas... o problema é a casa do comércio... uma versão
+    // menor dessa casa... em cada clã"): a do Rio Claro em ponto menor, de entrar. npcs = [funcao, x, z, giro] no espaço do
+    // prédio (frente +z): o leiloeiro atrás do balcão do fundo (leilão), o instrutor à esquerda (resetar build), a alquimista
+    // à direita (alquimia) e o quadro de contratos da Guilda do lado da porta (mural: abre a aba Guilda). Pronto, vale para
+    // qualquer um, de qualquer clã (shared/cidade.js oficioCidadePerto)
+    comercio: { nome: 'Casa do Comércio', m: 'cid_comercio', npcs: [['leilao', 0, -4.2, 0], ['resetar', -2.9, -0.6, Math.PI / 2], ['alquimia', 2.9, -0.6, -Math.PI / 2], ['mural', -3.2, 3.6, Math.PI / 2]],
+      custo: { madeira: 40, pedra: 50 }, obraH: 8, era: 2 },
     // a Fazenda e o Estábulo (André 2026-12-19). Fazenda: 6 canteiros (CIDADE.fazenda), o cultivo escolhido na janelinha vira o
     // farm da hora. Estábulo: o tratador vende o cavalo (CIDADE.estabulo) a quem é da raça da cidade
     fazenda: { nome: 'Fazenda', m: 'cid_fazenda', farm: { milho: 3, abobora: 3, batata: 3, tomate: 3, cenoura: 3, rabanete: 3 }, escolhe: 1, custo: { madeira: 30, pedra: 5 }, obraH: 3 },
@@ -5002,6 +4589,10 @@ export const CIDADE = {
     cid_casa_grande_pedra: { corte: 3.2, porta: [-0.65, 0.65], z: 3.95, folhas: [[-0.65, 1], [0.65, -1]], piso: 0.2, meio: [2.85, 3.85] },
     // a Taverna (sobrado de 6 x 8 m do kit, sem folha na porta): o térreo vai até o assoalho do andar de cima (3 m)
     cid_taverna: { corte: 3.0, porta: [-0.6, 0.6], z: 4, folhas: [], piso: 0.2, meio: [2.75, 3.75] },
+    // a Casa do Comércio (salão de 8 x 12 m no meio, as duas portas em arco abertas na frente): sol = as torres, o pilar entre
+    // as portas, o balcão do leiloeiro, o caldeirão, a bancada e o boneco de treino
+    cid_comercio: { corte: 3.0, porta: [-1.75, 1.75], z: 6, folhas: [], piso: 0.04, meio: [3.8, 5.8], caixa: [0, 0, 4, 6],
+      sol: [[-6, 4, 2, 2, 9], [6, 4, 2, 2, 9], [0, 5.9, 0.3, 0.2, 3], [0, -3.3, 2.25, 0.5, 1.1], [2.9, 1.3, 0.5, 0.5, 0.9], [3.3, -2.1, 0.45, 0.8, 0.9], [-3.0, 1.4, 0.35, 0.35, 1.8]] },
     // as oficinas e o celeiro (André 2026-12-19 "e as outras áreas, estão entráveis?"): a casa do modelo não fica no meio dele
     // (a varanda, o monte de lenha, o tripé e o varal de peixe ficam do lado): caixa = [x, z, meia largura, meio fundo] das
     // paredes; sol = o que fica fora e continua sólido [x, z, meia largura, meio fundo, alto]; alto = a altura do vão da
@@ -7837,29 +7428,6 @@ export const NATIVAS_CIDADES = '-196,126.45,0.84,1.45,2;-225.64,31.16,1.3,4.38,0
         t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
         break busca;
       }
-    }
-  }
-}
-
-// Casa do Comércio de Aurora (André 2026-12-08): os bosquezinhos da cidade (NATIVAS_CIDADES) entram depois da conta das
-// cidades lá de cima, então as árvores que caíam na Casa (com 3,5 m de folga: a copa não encosta na parede), na rua de pedra ou nos lampiões vão para o
-// lado mais perto que estiver livre (não somem: guardam o número n, o id m<n> é o mesmo)
-{
-  const G = gradeDoMundo(), V = VILAS_MUNDO.find((v) => v.id === 'aurora'), K = V.casas.find((c) => c.n === 'comercio');
-  const M = MODELOS_VILA[K.m];
-  const ocupado = (x, z) => distRet({ x: K.x, z: K.z, ry: K.ry, w: M.w + 7, d: M.d + 7 }, x, z) === 0
-    || V.casas.some((c) => c !== K && MODELOS_VILA[c.m].w != null && distRet({ x: c.x, z: c.z, ry: c.ry, w: MODELOS_VILA[c.m].w + 3, d: MODELOS_VILA[c.m].d + 3 }, x, z) === 0)
-    || V.enfeites.some((e) => Math.hypot(x - e.x, z - e.z) < (MODELOS_VILA[e.m].r || 0.5) + 1.2)
-    || distRuas(V.ruas, x, z) < CALCADA.largura / 2 + 1.5 || !terraEm(G, x, z) || alturaMundo(G, x, z) < 0.5
-    || VILAS_TERRENO.some((b) => b.bairro && Math.hypot(x - b.area.x, z - b.area.z) < b.area.rx + 1);
-  for (const t of MAPA_CLAREIRA.mata) {
-    if (Math.abs(t.x - K.x) > 20 || Math.abs(t.z - K.z) > 20 || !ocupado(t.x, t.z)) continue;
-    busca: for (let r = 2; r <= 40; r += 1.5) for (let a = 0; a < 12; a++) {
-      const x = t.x + Math.sin(a * Math.PI / 6) * r, z = t.z + Math.cos(a * Math.PI / 6) * r;
-      if (ocupado(x, z) || MAPA_CLAREIRA.mata.some((o) => o !== t && Math.hypot(o.x - x, o.z - z) < 2.5)
-        || ESTRADAS_MUNDO.some((e) => e.curva.some(([a2, b2]) => Math.abs(a2 - x) < 5 && Math.abs(b2 - z) < 5 && Math.hypot(a2 - x, b2 - z) < 4))) continue;
-      t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
-      break busca;
     }
   }
 }

@@ -7,6 +7,7 @@ import './_missoes-ligadas.mjs'; // missões desligadas no jogo (André 2026-11-
 import { Simulacao, MAPA_CLAREIRA, GUILDA, TITULOS, progressoValido } from '../../shared/index.js';
 import { ofertasGuilda, premioGuilda, textoContrato } from '../../shared/guilda.js';
 import './_tudo-aberto.mjs';
+import { casaDoComercio } from './_casa-comercio.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
 let relogio = Date.UTC(2026, 10, 18, 12, 0);
@@ -15,9 +16,9 @@ const j = s.adicionarJogador('A', 'Ana', undefined, { conta: 9 });
 j.criando = false; j.ciente = true;
 const p = j.prog; p.nivel = 31;
 const avisos = () => s.eventos.filter((e) => e.t === 'aviso' && e.para === 'A').map((e) => e.texto);
-const brenda = s.mapa.npcs.find((n) => n.id === 'v_brenda'), mural = s.mapa.npcs.find((n) => n.id === 'v_mural_guilda');
-ok(brenda && mural && brenda.funcao === 'guilda' && mural.funcao === 'mural', 'Brenda e o mural estão no Rio Claro');
-ok(Math.hypot(brenda.x + 234, brenda.z - 85) < 40, `perto da praça do Rio Claro (${brenda.x}, ${brenda.z})`);
+// as cidades fixas saíram (André 2026-12-21): o mural da Guilda é o quadro da Casa do Comércio das cidades
+const mural = casaDoComercio(s).em('mural', 0); mural.x -= 2;
+ok(!s.mapa.npcs.some((n) => n.funcao === 'guilda' || n.funcao === 'mural'), 'sem a Brenda e o mural do Rio Claro');
 ok(GUILDA.ranks.map((R) => R.r).join('') === 'FEDCBASSS' && GUILDA.ranks.every((R, i) => !i || R.nv > GUILDA.ranks[i - 1].nv), '8 ranks de F a SS, nível subindo');
 ok(Object.keys(TITULOS).filter((k) => k.startsWith('guilda_')).length === 7, 'um título por rank (E a SS)');
 

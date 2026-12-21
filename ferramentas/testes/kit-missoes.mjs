@@ -7,6 +7,7 @@ import './_missoes-ligadas.mjs'; // missões desligadas no jogo (André 2026-11-
 import { Simulacao, MAPA_CLAREIRA, HISTORIA, ITENS, LOJA, precoLoja } from '../../shared/index.js';
 import { etapasDe } from '../../shared/historia.js';
 import { contar, guardar } from '../../shared/progresso.js';
+import { casaDoComercio } from './_casa-comercio.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
 let n = 0;
@@ -109,7 +110,7 @@ const npc = (id) => MAPA_CLAREIRA.npcs.find((o) => o.id === id);
 {
   const j = novo('c2', etapa('c2', (E) => E.ev === 'leilao' && E.de === 'retirar'));
   s.kitEtapa(j);
-  const o = npc('v_otavio'); Object.assign(j, { x: o.x + 1, z: o.z });
+  const o = casaDoComercio(s).em('leilao'); Object.assign(j, { x: o.x, z: o.z }); // o leiloeiro da Casa do Comércio das cidades (2026-12-21)
   s.leilaoMsg(j.id, { acao: 'retirar' });
   ok(j.prog.ouro === 20 && j.prog.hist.e > etapa('c2', (E) => E.ev === 'leilao' && E.de === 'retirar'), 'leilão: o Otávio deixa 20 na caixa e o retirar já funciona');
 }

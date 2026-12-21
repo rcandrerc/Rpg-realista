@@ -69,6 +69,12 @@ const distAbaixo = (a, b, md) => { const dx = a.x - b.x, dz = a.z - b.z; return 
 // this é a janela dele (amiga.js contextoDeAmigo) e cada chamada passava por ela, uma por monstro (2026-12-07, desempenho)
 const ehAlvo = (S, o, jog, sub, cr, T) => !o.morto && !o.criando && !(o.tipo === 'jogador' && o.entrandoAte > T) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
   && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr);
+// a gente da Casa do Comércio das cidades (shared/dados.js CIDADE.predios.comercio.npcs): o que diz quando se fala com ela
+const NPC_COMERCIO = {
+  leilao: { funcao: 'leilao', nome: 'Leiloeiro', falas: ['Bem-vindo à Casa do Comércio. Quer vender ou comprar? O leilão vale para o mundo todo.'] },
+  resetar: { funcao: 'resetar', nome: 'Instrutor', falas: ['Quer refazer os seus pontos de atributo? Eu devolvo tudo e você distribui de novo.'] },
+  alquimia: { funcao: 'alquimia', nome: 'Alquimista', falas: ['Traga catalisadores fracos e ouro, que eu faço um mais forte.'] },
+};
 const FALAR_JANELA = 4.8; // m: toque num botão da janela do NPC (o app fecha a janela a 4,5 m; folga da rede)
 const angDif = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -1990,7 +1996,7 @@ export class Simulacao {
   resetarBuild(id) {
     const j = this.jogadores.get(id); if (!j || j.morto || j.criando) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
-    if (!(this.mapa.npcs || []).some((n) => n.funcao === 'resetar' && dist(n, j) < 4.5)) return aviso('Fale com o Mestre Ivo, na Clareira, com a Mestra Iara, no Rio Claro, ou com o Mestre Caetano, em Aurora');
+    if (!(this.mapa.npcs || []).some((n) => n.funcao === 'resetar' && dist(n, j) < 4.5) && !this.oficioCidadePerto?.(j.x, j.z, 'resetar', 4.5)) return aviso('Fale com o Mestre Ivo, na Clareira, ou com o instrutor da Casa do Comércio de uma cidade');
     const p = j.prog, gastos = Object.values(p.atr).reduce((s, v) => s + v - 3, 0), custo = this.custoReset(j);
     if (gastos <= 0) return aviso('Você ainda não gastou nenhum ponto.');
     if (p.ouro < custo) return aviso(`Falta ouro: custa ${custo}`);
@@ -3851,11 +3857,11 @@ export class Simulacao {
   // Um leilão só para o mundo inteiro: o servidor põe o mesmo em todas as salas (this.leilao) e grava quando muda
   // (aoLeilao). Sem servidor (teste), cada simulação tem o seu. m = { acao: 'ver' | 'anunciar' | 'comprar' | 'cancelar' |
   // 'retirar', busca: { tipo, r, ordem, texto }, i (lugar na mochila), preco, horas, id (do anúncio) }
-  pertoDoLeiloeiro(j) { return (this.mapa.npcs || []).some((n) => n.funcao === 'leilao' && dist(n, j) < LEILAO.distancia); }
+  pertoDoLeiloeiro(j) { return (this.mapa.npcs || []).some((n) => n.funcao === 'leilao' && dist(n, j) < LEILAO.distancia) || !!this.oficioCidadePerto?.(j.x, j.z, 'leilao', LEILAO.distancia); } // e o da Casa do Comércio das cidades (André 2026-12-21)
   leilaoMsg(id, m, opc = {}) { // opc.robo: o robô de testes do servidor (sem taxa de anúncio e fora da inflação)
     const j = this.jogadores.get(id); if (!j || j.criando || !m || typeof m !== 'object') return;
     const L = (this.leilao ||= new Leilao()), p = j.prog, aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
-    if (!this.pertoDoLeiloeiro(j)) return aviso('O leilão é com o Otávio, na Casa do Comércio da Vila do Rio Claro');
+    if (!this.pertoDoLeiloeiro(j)) return aviso('O leilão é com o leiloeiro da Casa do Comércio de uma cidade');
     if (j.morto) return;
     let mudou = L.vencer();
     const busca = m.busca && typeof m.busca === 'object' ? { tipo: TIPOS_LEILAO[m.busca.tipo] ? m.busca.tipo : undefined, r: Number.isInteger(m.busca.r) && m.busca.r >= 0 && m.busca.r < RARIDADES.length ? m.busca.r : undefined,
@@ -3890,7 +3896,7 @@ export class Simulacao {
       aviso(`Comprou ${nomeItem(a.item)} por ${a.preco} de ouro${a.casa ? `. O próximo sai por ${L.achar(a.id, j.conta)?.preco ?? a.preco}` : ''}`);
       this.historia(j, 'leilao', { de: 'comprar' });
       const avisa = this.aoVendaLeilao || ((c, t) => { const v = this.porConta(c); if (v) this.evento({ t: 'aviso', para: v.id, texto: t }); }); // o servidor avisa em qualquer sala
-      if (!a.casa) avisa(a.conta, `Vendeu ${nomeItem(a.item)} no leilão: ${r.liquido} de ouro com o Otávio${r.taxa ? ` (taxa ${r.taxa})` : ''}`);
+      if (!a.casa) avisa(a.conta, `Vendeu ${nomeItem(a.item)} no leilão: ${r.liquido} de ouro com o leiloeiro${r.taxa ? ` (taxa ${r.taxa})` : ''}`);
     } else if (m.acao === 'cancelar' && typeof m.id === 'string') {
       const a = L.cancelar(m.id, j.conta); if (typeof a === 'string') return aviso(a);
       if (!guardar(p.mochila, a.item)) L.caixaDe(j.conta).itens.push(a.item); // mochila cheia: fica com o Otávio
@@ -4316,7 +4322,8 @@ export class Simulacao {
     const S = CATALISADOR.sintese, p = j.prog, k = typeof m.k === 'string' ? m.k : '', D = ITENS[k];
     // a Mirela (S.npc) ou outra alquimista (a Selene, na Casa do Comércio de Aurora, 2026-12-08): a mais perto
     let npc = null; for (const n of this.mapa.npcs || []) if ((n.id === S.npc || n.funcao === 'alquimia') && (!npc || dist(n, j) < dist(npc, j))) npc = n;
-    if (!npc || dist(npc, j) > S.perto) { aviso('Quem sintetiza catalisador é a alquimista da vila'); return false; }
+    // ou a alquimista da Casa do Comércio de uma cidade (André 2026-12-21)
+    if ((!npc || dist(npc, j) > S.perto) && !this.oficioCidadePerto?.(j.x, j.z, 'alquimia', S.perto)) { aviso('Quem sintetiza catalisador é a alquimista da vila ou da Casa do Comércio'); return false; }
     if (!D || !D.catalisador) return false;
     const r = D.cr, C = S.custo[r];
     if (r > S.ate || !C) { aviso('Esse catalisador não se sintetiza'); return false; }
@@ -4823,7 +4830,15 @@ export class Simulacao {
     // NPC que só aparece depois de uma missão (o Kael em Aurora) ou some depois dela (a Elara muda para o Paço: ate)
     const ve = (n) => (!n.depois || npcApareceu(j.prog, n.depois)) && (!n.ate || !npcApareceu(j.prog, n.ate));
     for (const n of this.mapa.npcs || []) { const d = dist(n, j); if (d < md && ve(n)) { md = d; npc = n; } }
-    const quem = m && typeof m === 'object' && typeof m.npc === 'string' ? (this.mapa.npcs || []).find((n) => n.id === m.npc) : null;
+    let quem = m && typeof m === 'object' && typeof m.npc === 'string' ? (this.mapa.npcs || []).find((n) => n.id === m.npc) : null;
+    // os NPCs da Casa do Comércio das cidades (André 2026-12-21) não estão no mapa: o app manda o id do ponto de conversa
+    // (ofi_<cidade>#o<n>:<funcao>) e vale o dessa função mais perto, de qualquer cidade, com a mesma conversa dos de antes
+    const fo = typeof m?.npc === 'string' && m.npc.startsWith('ofi_') ? m.npc.slice(m.npc.lastIndexOf(':') + 1) : '';
+    if (!quem && NPC_COMERCIO[fo]) {
+      const o = this.oficioCidadePerto?.(j.x, j.z, fo, FALAR_JANELA);
+      if (!o) return void this.evento({ t: 'aviso', para: j.id, texto: 'Chegue mais perto' });
+      quem = { ...NPC_COMERCIO[o.f], id: m.npc, x: o.x, z: o.z };
+    }
     // Botão da janela do NPC (o app diz quem): vale até FALAR_JANELA m. O app abre a janela a até 4 m (o Ir da missão,
     // missao_ativa.gd PERTO_NPC) e só fecha a 4,5 m; antes o servidor só ouvia a 3,2 m e o toque em "Missão" não fazia
     // nada, ou caía em outro NPC mais perto (robô das missões, André 2026-11-12: "às vezes tem que clicar 3 vezes").

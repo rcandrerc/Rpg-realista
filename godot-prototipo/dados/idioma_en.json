@@ -6217,5 +6217,22 @@
 "{1} guardado: está no martelo, aba Cidade": "{1} stored: it's under the hammer, City tab",
 "Cidade resetada: {1} prédios guardados no martelo, aba Cidade": "City reset: {1} buildings stored under the hammer, City tab",
 "Sua cidade foi arrumada: {1} prédios no lugar": "Your city was arranged: {1} buildings in place",
-"Sua cidade foi arrumada: {1} prédios no lugar, {2} guardados no martelo (sem lugar livre)": "Your city was arranged: {1} buildings in place, {2} stored under the hammer (no free spot)"
+"Sua cidade foi arrumada: {1} prédios no lugar, {2} guardados no martelo (sem lugar livre)": "Your city was arranged: {1} buildings in place, {2} stored under the hammer (no free spot)",
+"Bem-vindo à Casa do Comércio. Quer vender ou comprar? O leilão vale para o mundo todo.": "Welcome to the Trade House. Want to sell or buy? The auction covers the whole world.",
+"Quer refazer os seus pontos de atributo? Eu devolvo tudo e você distribui de novo.": "Want to redo your attribute points? I give them all back and you spend them again.",
+"Traga catalisadores fracos e ouro, que eu faço um mais forte.": "Bring weak catalysts and gold, and I'll make a stronger one.",
+"Contratos da Guilda dos Aventureiros.": "Adventurers' Guild contracts.",
+"Fale com o Mestre Ivo, na Clareira, ou com o instrutor da Casa do Comércio de uma cidade": "Talk to Master Ivo, in the Clearing, or to the instructor at a city's Trade House",
+"Quem sintetiza catalisador é a alquimista da vila ou da Casa do Comércio": "Catalysts are synthesized by the village alchemist or the one at a Trade House",
+"O leilão é com o leiloeiro da Casa do Comércio de uma cidade": "The auction is run by the auctioneer at a city's Trade House",
+"Vendeu {1} no leilão: {2} de ouro com o leiloeiro": "Sold {1} at auction: {2} gold waiting with the auctioneer",
+"Vendeu {1} no leilão: {2} de ouro com o leiloeiro (taxa {3})": "Sold {1} at auction: {2} gold waiting with the auctioneer (fee {3})",
+"A Guilda abre no Nv {1}, na Casa do Comércio das cidades": "The Guild opens at Lv {1}, at the cities' Trade Houses",
+"Aceite a Prova no mural da Guilda (Casa do Comércio de uma cidade)": "Take the Trial at the Guild board (a city's Trade House)",
+"Pegue contratos no mural da Guilda (Casa do Comércio de uma cidade)": "Take contracts at the Guild board (a city's Trade House)",
+"O ouro da venda e o que vencer ficam com o leiloeiro: pegue na aba Retirar.": "Sale gold and expired items stay with the auctioneer: collect them in the Collect tab.",
+"Guardado com o leiloeiro": "Held by the auctioneer",
+"A Guilda abre no Nv 30, na Casa do Comércio das cidades.": "The Guild opens at Lv 30, at the cities' Trade Houses.",
+"Pegue contratos no mural da Casa do Comércio.": "Take contracts at the Trade House board.",
+"Pegue no mural da Casa do Comércio": "Take it at the Trade House board"
 }

@@ -5,7 +5,9 @@ import { Simulacao, MAPA_CLAREIRA, motivoTerreno, VILAS_TERRENO, vilaEm, chaoDaV
 import { relevo } from '../../shared/relevo.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const mundo = VILAS_TERRENO.filter((V) => V.mundo), bairros = mundo.filter((V) => V.bairro);
-ok(mundo.length >= 5 && bairros.length >= 4 && bairros.length * 5 >= 20, `${mundo.length} vilas no mundo grande, ${bairros.length} bairros em Aurora (${bairros.length * 5} terrenos)`);
+// André 2026-12-21 ("acabe com as cidades do jogo todas"): os terrenos do Porto de Vael e os bairros de Aurora saíram junto
+// com as cidades fixas; o resto do teste vale para quando houver vila de terrenos no mundo grande
+ok(mundo.length === 0 && bairros.length === 0, `sem vilas de terreno no mundo grande (${mundo.length})`);
 for (const a of bairros) {
   const d = Math.min(...bairros.filter((b) => b !== a).map((b) => Math.hypot(a.area.x - b.area.x, a.area.z - b.area.z)));
   ok(d >= 60 && d <= 80, `${a.nome}: vizinho a ${d.toFixed(0)} m`);

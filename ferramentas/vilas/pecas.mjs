@@ -153,9 +153,114 @@ const ferrariaObra = () => [
   ...[[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => ['Prop_Support', [sx * 3, 0, sz * 2], 0]),
   ['@bloco', [-2.05, 0, -1.2], 0, [1.6, 0.5, 1.2]],
 ];
+// a Casa do Comércio da cidade do clã (André 2026-12-21: "acabe com as cidades do jogo todas... o problema é a casa do
+// comércio, de repente teremos que fazer uma versão menor dessa casa e colocar em cada cidade de clã"): a mesma casa do
+// Rio Claro em ponto menor. Salão de 8 x 12 m de pé-direito alto (6 m, sem andar no meio), térreo de pedra com as duas
+// portas em arco abertas na frente, andar de cima de reboco e enxaimel com as janelas altas, telhado de telha, duas torres
+// de pedra de 4 x 4 m (três andares) nas pontas da frente, sacada com a placa da casa, estandartes e lanternas. Dentro:
+// o balcão do leiloeiro no fundo, o instrutor (resetar build) com o boneco de treino à esquerda, a alquimista com o
+// caldeirão à direita e o quadro de contratos da Guilda do lado da porta (shared/dados.js CIDADE.predios.comercio.npcs).
+// Nós: cid_comercio (inteiro), cid_comercio_terreo (térreo, chão e móveis), cid_comercio_cima (andar de cima, telhados,
+// alto das torres) e cid_comercio_obra (muro baixo, esteios e o assoalho)
+function comercioCidade() {
+  const base = [], cima = [];
+  const P = { p: 'Wall_UnevenBrick_Straight', j: 'Wall_UnevenBrick_Window_Wide_Round', J: 'Wall_UnevenBrick_Window_Thin_Round', a: 'Wall_Plaster_Door_RoundInset',
+    g: 'Wall_Plaster_WoodGrid', W: 'Wall_Plaster_Window_Wide_Round' };
+  const lado = (L, cx, cz, ry, n, tipos, y = 0) => {
+    const ux = Math.cos(ry), uz = -Math.sin(ry), fx = Math.sin(ry) * 0.024, fz = Math.cos(ry) * 0.024;
+    for (let i = 0; i < n; i++) {
+      const o = -n + 1 + i * 2, x = cx + ux * o, z = cz + uz * o, k = tipos[i] || 'p';
+      L.push([P[k], [x, y, z], ry]);
+      if (!y && k !== 'a') L.push(['Wall_UnevenBrick_Straight', [x, ALICERCE, z], ry]);
+      if (k === 'j' || k === 'W') { L.push([y ? 'Window_Wide_Flat1' : 'Window_Wide_Round1', [x, y, z], ry]); if (!y) L.push(['WindowShutters_Wide_Round_Open', [x + fx, y, z + fz], ry]); }
+      if (k === 'J') L.push(['Window_Thin_Round1', [x, y, z], ry]);
+    }
+  };
+  // térreo do salão (8 x 12): a frente com as duas portas em arco, o fundo e os lados (os 2 módulos da frente encostam na torre)
+  lado(base, 0, 6, 0, 4, 'paap');
+  for (const x of [-1, 1]) base.push(['Wall_Plaster_Door_Round', [x, 0, 5.07], PI]); // a porta vista de dentro (como no Rio Claro)
+  for (const sx of [-1, 1]) base.push(['Wall_Plaster_Straight', [sx * 2, 0, 5.5], sx * PI / 2, [0.2, 1, 1]]);
+  lado(base, 0, -6, PI, 4, 'pJJp');
+  lado(base, 4, 0, PI / 2, 6, 'ppjpjp');
+  lado(base, -4, 0, -PI / 2, 6, 'pjpjpp');
+  for (const sz of [1, -1]) for (const sx of [1, -1]) base.push(['Corner_Exterior_Brick', [sx * 4, 0, sz * 6], 0]);
+  // andar de cima do salão: reboco com enxaimel e as janelas altas que iluminam o salão
+  lado(cima, 0, 6, 0, 4, 'WggW', 3);
+  lado(cima, 0, -6, PI, 4, 'gWWg', 3);
+  lado(cima, 4, 0, PI / 2, 6, 'ggWgWg', 3);
+  lado(cima, -4, 0, -PI / 2, 6, 'gWgWgg', 3);
+  for (const sz of [1, -1]) for (const sx of [1, -1]) cima.push(['Corner_Exterior_Wood', [sx * 4, 3, sz * 6], 0]);
+  // as duas torres (4 x 4 m, três andares) encostadas nos lados da frente, com telhado de torre e estandarte
+  for (const sx of [-6, 6]) {
+    const s = Math.sign(sx);
+    for (const y of [0, 3, 6]) {
+      const L = y ? cima : base;
+      lado(L, sx, 6, 0, 2, y === 6 ? 'JJ' : y ? 'pJ' : 'pp', y);
+      lado(L, sx, 2, PI, 2, y === 6 ? 'JJ' : 'pp', y);
+      lado(L, sx + s * 2, 4, s * PI / 2, 2, y ? 'Jp' : 'pp', y);
+      if (y === 6) lado(L, sx - s * 2, 4, -s * PI / 2, 2, 'pp', y); // embaixo a parede de dentro é a do salão
+      // o canto de dentro da torre (na parede do salão) só no último andar: embaixo ele aparecia como uma faixa de pedra no salão
+      for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (y === 6 || a !== -s) L.push(['Corner_Exterior_Brick', [sx + a * 2, y, 4 + b * 2], 0]);
+    }
+    cima.push(['Roof_Tower_RoundTiles', [sx, 9, 4], 0], ['Banner_2_Cloth', [sx, 8.4, 6.2], 0, 1.4]);
+  }
+  // sacada de madeira na frente, com a placa da casa no meio; estandartes e lanternas na fachada
+  for (let i = 0; i < 4; i++) cima.push(['Balcony_Simple_Straight', [-3 + i * 2, 3, 5.1], 0]);
+  cima.push(['@placa', [0, 3.55, 6.35], 0, [3.6, 0.9, 0.08]]);
+  cima.push(['Banner_1_Cloth', [-2.6, 5.7, 6.2], 0], ['Banner_1_Cloth', [2.6, 5.7, 6.2], 0]);
+  base.push(['Lantern_Wall', [-2.6, 1.9, 6.1], 0], ['Lantern_Wall', [2.6, 1.9, 6.1], 0]);
+  // telhado do salão (8 x 12) com as empenas de pedra, a chaminé e o lustre
+  cima.push(['Roof_RoundTiles_8x12', [0, 6, 0], 0], ['Roof_Front_Brick8', [0, 6, 6], 0], ['Roof_Front_Brick8', [0, 6, -6], PI],
+    ['Prop_Chimney2', [2.6, 7.6, -4.6], 0], ['Chandelier', [0, 5.4, -0.5], 0, 1.4]);
+  // chão de tábua escura no salão e o patamar de pedra com degrau na porta (desce até dentro da terra)
+  for (let x = -3; x <= 3; x += 2) for (let z = -5; z <= 5; z += 2) base.push(['Floor_WoodDark', [x, 0.02, z], 0]);
+  for (const x of [-1, 1]) base.push(['Floor_UnevenBrick', [x, 0.03, 7], 0]);
+  base.push(['@patamar', [0, 0, 7], 0], ['@degrau', [0, 0, 8.4], 0]);
+  for (const x of [-1, 1]) base.push(['Floor_UnevenBrick', [x, -0.2, 8.4], 0, [1, 1, 0.4]]);
+  // DENTRO, no fundo: o balcão do leiloeiro, moedas e o livro em cima; atrás dele as estantes, o cofre e o estandarte
+  base.push(['@balcao', [0, 0, -3.3], 0, [4.4, 1.1, 0.9]], ['Coin_Pile', [-1.2, 1.12, -3.2], 0, 2.0], ['Coin_Pile_2', [1.3, 1.12, -3.3], 0.6, 1.8],
+    ['Scroll_1', [0.3, 1.12, -3.2], 0.3, 1.3], ['CandleStick_Triple', [-2.0, 1.12, -3.4], 0], ['CandleStick_Triple', [2.0, 1.12, -3.4], 0]);
+  base.push(['Bookcase_2', [-2.2, 0, -5.6], 0], ['Bookcase_2', [2.2, 0, -5.6], 0], ['Chest_Wood', [0, 0, -5.2], 0], ['Coin_Pile', [-0.3, 0.7, -5.2], 0, 2.2],
+    ['Banner_1_Cloth', [0, 5.0, -5.75], 0, 1.4]);
+  // lado esquerdo: o instrutor (resetar build), com o boneco de treino, o suporte de armas e o livro no tapete vinho
+  base.push(['Dummy', [-3.0, 0, 1.4], 0.4], ['WeaponStand', [-3.4, 0, -2.1], PI / 2], ['BookStand', [-2.9, 0, 0.5], 0.9],
+    ['Banner_2_Cloth', [-3.85, 2.7, -0.6], PI / 2], ['@tapete_vinho', [-2.5, 0.04, -0.6], 0, [2.0, 1, 3.6]]);
+  // lado direito: a alquimista, com o caldeirão, as prateleiras de frascos e a bancada no tapete roxo
+  base.push(['Cauldron', [2.9, 0, 1.3], 0], ['Shelf_Small_Bottles', [3.7, 1.2, -0.6], -PI / 2], ['Shelf_Small_Bottles', [3.7, 1.9, -0.6], -PI / 2],
+    ['Workbench', [3.3, 0, -2.1], -PI / 2], ['Potion_1', [3.2, 0.9, -2.3], 0], ['Potion_2', [3.4, 0.9, -1.8], 0], ['SmallBottles_1', [3.2, 0.9, -2.6], 0],
+    ['Banner_2_Cloth', [3.85, 2.7, 0.4], -PI / 2], ['@tapete_roxo', [2.5, 0.04, -0.6], 0, [2.0, 1, 3.6]]);
+  // do lado da porta: o quadro de contratos da Guilda na parede da esquerda; o tapete vermelho da porta até o balcão
+  base.push(['@quadro', [-3.72, 0, 3.6], PI / 2, [0.9, 1, 1]], ['Bench', [3.3, 0, 4.0], -PI / 2], ['@tapete_vermelho', [0, 0.04, 1.4], 0, [2.0, 1, 7.4]]);
+  // mais leve para o celular (como os sobrados do Rio Claro): canto de pedra vira pilar simples, sem postigo, telhado,
+  // grade, janela e enfeites simplificados (montar.mjs: "@leve" e "@meio")
+  const leve = (L) => L.filter(([n]) => !n.startsWith('WindowShutters')).map(([n, p, ry, s]) => {
+    if (n === 'Corner_Exterior_Brick') n = '@canto_rio';
+    else if (n === 'Balcony_Simple_Straight') n = 'Balcony_Cross_Straight@meio';
+    else if (/^Roof_(RoundTiles|Tower)/.test(n)) n += '@leve';
+    else if (!n.startsWith('@') && !/^(Wall_|Floor_|Roof_Front|Corner_Exterior_Wood|Banner_)/.test(n)) n += '@meio';
+    return [n, p, ry, s];
+  });
+  const b = leve(base), c = leve(cima);
+  return { cid_comercio: [...b, ...c], cid_comercio_terreo: b, cid_comercio_cima: c };
+}
+// a obra da Casa do Comércio: o muro baixo de pedra do salão e das torres (a porta aberta), os esteios e o assoalho
+const comercioObra = () => {
+  const L = [];
+  const muro = (cx, cz, ry, n, porta = []) => { for (let i = 0; i < n; i++) {
+    const o = -n + 1 + i * 2, x = cx + Math.cos(ry) * o, z = cz - Math.sin(ry) * o;
+    if (!porta.includes(i)) L.push(['Wall_UnevenBrick_Straight', [x, 0, z], ry, [1, 0.35, 1]]);
+    L.push(['Wall_UnevenBrick_Straight', [x, ALICERCE, z], ry]);
+  } };
+  muro(0, 6, 0, 4, [1, 2]); muro(0, -6, PI, 4); muro(4, 0, PI / 2, 6); muro(-4, 0, -PI / 2, 6);
+  for (const sx of [-6, 6]) { const s = Math.sign(sx); muro(sx, 6, 0, 2); muro(sx, 2, PI, 2); muro(sx + s * 2, 4, s * PI / 2, 2); }
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) L.push(['Prop_Support', [sx * 4, 0, sz * 6], 0]);
+  for (let x = -3; x <= 3; x += 2) for (let z = -5; z <= 5; z += 2) L.push(['Floor_WoodDark', [x, 0.02, z], 0]);
+  return L;
+};
 export const CIDADE_PREDIOS = {
   cid_taverna: [...tavernaTerreo(), ...tavernaCima()], cid_taverna_terreo: tavernaTerreo(), cid_taverna_cima: tavernaCima(), cid_taverna_obra: tavernaObra(),
   cid_ferraria: ferraria(), cid_ferraria_obra: ferrariaObra(),
+  ...comercioCidade(), cid_comercio_obra: comercioObra(),
 };
 // torre de cristal: 4 x 4, três andares de pedra branca, telhado de torre e o cristal flutuando em cima
 const torre = () => [
