@@ -62,31 +62,26 @@ func _initialize() -> void:
 # frente (bico abaixa, mergulha) e para trás (bico sobe, devagar). O joystick é dado em relação ao planador.
 func video(p: Vector3) -> void:
 	m.mov.fechar_planador()
-	m.mov.por_em(p + Vector3(0, 22.0, 0))
-	m.mov.y = p.y + 22.0
+	m.mov.por_em(p + Vector3(0, 60.0, 0))
+	m.mov.y = p.y + 60.0
 	m.mov.ry = -PI * 0.5
 	m.mov.chao = false
 	m.mov.pulos = 2
 	var olho := Vector3.ZERO
-	var partes := [[0, 60, "", 0.0, 0.0], [60, 125, "joystick para a DIREITA", -PI * 0.5, 1.0], [125, 140, "solto", 0.0, 0.0],
-		[140, 205, "joystick para a ESQUERDA", PI * 0.5, 1.0], [205, 220, "solto", 0.0, 0.0],
-		[220, 290, "joystick para a FRENTE: bico abaixa, mais rápido", 0.0, 1.0], [290, 305, "solto", 0.0, 0.0],
-		[305, 380, "joystick para TRÁS: bico sobe, devagar, cai devagar", PI, 1.0], [380, 400, "solto", 0.0, 0.0]]
-	for i in 345:
+	# joystick pela tela, como no celular: [início, fim, joystick]
+	var partes := [[60, 150, Vector2(1, 0)], [170, 260, Vector2(-1, 0)], [280, 360, Vector2(0, -1)], [380, 480, Vector2(0, 1)]]
+	for i in 520:
 		if i == 12:
 			m.mov.abrir_planador()
 		m.hud.mover = Vector2.ZERO
 		for q in partes:
 			if i >= int(q[0]) and i < int(q[1]):
-				if float(q[4]) > 0.0:
-					var a: float = m.mov.ry + float(q[3])
-					var w := Vector3(sin(a), 0, cos(a)).rotated(Vector3.UP, -float(m.cam.yaw))
-					m.hud.mover = Vector2(w.x, w.z) * float(q[4])
+				m.hud.mover = q[2]
 		await process_frame
 		if i % 30 == 0:
 			print("V %d vel %.1f desce %.1f arf %.2f giro %.2f rola %.2f bico %.2f y %.1f" % [i, Vector2(m.mov.vx, m.mov.vz).length(), -m.mov.vy, m.mov.arfagem, m.mov.giro, m.planador_fx._rola, m.planador_fx._bico, m.mov.y])
 		var h: Vector3 = m.heroi.global_position + Vector3(0, 0.9, 0)
-		var quer: Vector3 = h + Basis(Vector3.UP, m.mov.ry) * (Vector3(1.6, 1.3, -3.8) if i < 212 else Vector3(4.2, 0.4, 0.3)) # frente/trás: de lado, para ver o bico
+		var quer: Vector3 = h + Basis(Vector3.UP, m.mov.ry) * (Vector3(1.6, 1.3, -3.8) if i < 270 else Vector3(4.2, 0.4, 0.3)) # frente/trás: de lado, para ver o bico
 		olho = quer if i == 0 else olho.lerp(quer, 0.12)
 		cam.global_position = olho
 		cam.look_at(h, Vector3.UP)

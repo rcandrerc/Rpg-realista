@@ -200,7 +200,9 @@ export const PLANADOR = {
   // física do joystick (André 21/12): para o lado o planador inclina e vira devagar (giro em rad/s com o joystick todo de
   // lado); para a frente o bico abaixa, desce mais e anda mais rápido (mergulho); para trás o bico sobe, perde
   // velocidade e cai mais devagar (lento). acelera = m/s² para chegar na velocidade nova.
-  curva: 1.3, mergulho: { vel: 14, desce: 4 }, lento: { vel: 4, desce: 0.8 }, acelera: 5,
+  // joystick pela tela, como manche; manche = quanto por segundo o comando chega no joystick (André 21/12: "muito
+  // responsivo", e para trás dava a volta inteira)
+  curva: 0.6, manche: 1.2, mergulho: { vel: 14, desce: 4 }, lento: { vel: 4, desce: 0.8 }, acelera: 3,
   corrente: { sobe: 10, vel: 1, freia: 12, folga: 1.5 },
   // teste: perto da Clareira (partida da Chama), num campo aberto e plano
   correntes: [{ id: 'clareira', x: -22, z: 22, r: 5, alto: 24 }],
@@ -2771,6 +2773,8 @@ FERRAMENTAS_FAZENDA.navio = { custo: { lenha: 400, barra_ferro: 40, barra_cobre:
 // em estrada que já existia (o mapa não muda) e longe dos campos (nivelArea 1: caravana de qualquer nível usa). O Nico
 // deixa de ser mercador (semPack, remoção aprovada): fica no mesmo lugar como pescador. A Dona Marta fica no cais.
 // antes: o lugar de cada um antes da mudança (o sorteio das árvores do mundo usa ele, para nenhuma árvore mudar de índice)
+// Dona Marta (Porto de Vael) e Ônix (Aurora) mudaram uns passos (André 2026-12-21): sem o chão plano da cidade que saiu,
+// o lugar de antes ficou em ladeira; agora ficam num chão plano perto da estrada.
 export const MERCADORES_PACK = [
   { id: 'm_lenha', nome: 'Seu Joca', merch: 'lenha', x: 20, z: 10, ry: -1.6, visual: 'cabelo_m', veste: { tunica: 0x6b4a2e, faixa: 0x3a2616 }, tinta: { cabelo: 0x5a3a22, roupa: 0x6b4a2e, calca: 0x3a3028 } },
   { id: 'm_pedra', nome: 'Mestre Pedrão', merch: 'cobre', x: 560, z: 74, ry: 3.14, antes: [-40, -30], mundo: true, visual: 'cabelo_m', escala: 1.1, veste: { tunica: 0x8a8580, faixa: 0x4a4640 }, tinta: { cabelo: 0x3a3a3a, roupa: 0x7a756e, calca: 0x3a3630 } },
@@ -3494,11 +3498,11 @@ export const MERCADORES_MUNDO = [
   // cais (André 2026-11-28: "o npc que faz/entrega o pack na beira mais próxima... um deles em cada cais"): quem tem
   // cais fica em terra, do lado da raiz do cais (caisDoPorto/beiraDoCais), olhando para ele. A Dona Marta saiu da Vila de
   // Vael para o Cais de Vael; o Bartolo é novo, no Cais Sul da Ilha (o único cais sem mercador).
-  { id: 'm_conserva', nome: 'Dona Marta', merch: 'conserva', lugar: 'vila_vael', cais: 'porto_vael', dx: -6, dz: 8, ry: 2.4, visual: 'vivi', veste: { tunica: 0x8a3a2e, saia: 0x8a3a2e, ate: 'canela', faixa: 0xe0c070 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a3a2e, calca: 0x4a3c2c } },
+  { id: 'm_conserva', nome: 'Dona Marta', merch: 'conserva', lugar: 'vila_vael', cais: 'porto_vael', dx: 8, dz: -6, ry: 2.4, visual: 'vivi', veste: { tunica: 0x8a3a2e, saia: 0x8a3a2e, ate: 'canela', faixa: 0xe0c070 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a3a2e, calca: 0x4a3c2c } },
   { id: 'm_abobora', nome: 'Seu Abel', merch: 'carne', lugar: 'posto_oeste', dx: 3, dz: 5, ry: 3.6, visual: 'cabelo_m', veste: { tunica: 0xc0702a, faixa: 0x5a3a1a }, tinta: { cabelo: 0x6a4a2a, roupa: 0xc0702a, calca: 0x3a3028 } },
   { id: 'm_perola', nome: 'Maré', merch: 'perola', lugar: 'porto_ilha_o', cais: 'porto_ilha_o', dx: 2, dz: 6, ry: -1.6, visual: 'vivi', veste: { tunica: 0x3a7a9a, saia: 0x3a7a9a, ate: 'joelho', faixa: 0xe8e4f4 }, tinta: { cabelo: 0x1a2a3a, roupa: 0x3a7a9a, calca: 0x2f4a6a } },
   { id: 'm_ervas', nome: 'Velho Sálvio', merch: 'ervas', lugar: 'porto_aurora', cais: 'porto_aurora', dx: 3, dz: 5, ry: -1.6, visual: 'cabelo_m', escala: 0.98, veste: { tunica: 0x4a7a3a, faixa: 0x2a3a1a }, tinta: { cabelo: 0xd9d2c6, roupa: 0x4a7a3a, calca: 0x3a3028 } },
-  { id: 'm_obsid', nome: 'Ônix', merch: 'obsid', lugar: 'vila_aurora', dx: 10, dz: -10, ry: 0.8, visual: 'cabelo_m', escala: 1.08, veste: { tunica: 0x3a3040, faixa: 0x8a6ad0 }, tinta: { cabelo: 0x1a1a1a, roupa: 0x3a3040, calca: 0x2a2a2a } },
+  { id: 'm_obsid', nome: 'Ônix', merch: 'obsid', lugar: 'vila_aurora', dx: -15, dz: -18, ry: 0.8, visual: 'cabelo_m', escala: 1.08, veste: { tunica: 0x3a3040, faixa: 0x8a6ad0 }, tinta: { cabelo: 0x1a1a1a, roupa: 0x3a3040, calca: 0x2a2a2a } },
   { id: 'm_brasa', nome: 'Fagulha', merch: 'brasa', lugar: 'posto_leste', dx: -3, dz: 5, ry: 3.4, visual: 'vivi', veste: { tunica: 0xb8401e, saia: 0xb8401e, ate: 'joelho', faixa: 0xffb040 }, tinta: { cabelo: 0xb83a1a, roupa: 0xb8401e, calca: 0x3a2a20 } },
   { id: 'm_sal', nome: 'Bartolo', merch: 'sal', lugar: 'porto_ilha_l', cais: 'porto_ilha_l', dx: 0, dz: 0, ry: 0, visual: 'cabelo_m', escala: 1.04, veste: { tunica: 0x2e5a6a, faixa: 0xc8a050 }, tinta: { cabelo: 0x3a2a1a, roupa: 0x2e5a6a, calca: 0x2a3440 } },
 ];
@@ -3877,6 +3881,75 @@ export const VILAS_MUNDO = [
 
 // a pedra do totem bloqueia a passagem (servidor e app, que lê mundo.json)
 for (const t of TOTENS.lista) MAPA_CLAREIRA.obstaculos.push({ x: t.x, z: t.z, r: TOTENS.raio, totem: t.id });
+
+// Onde eram as cidades fixas (André 2026-12-21: "onde você limpou a cidade ficou cratera, quero ornamentações, ruínas,
+// árvores caídas, coisas que suavizem mais o buraco... não quero que fique a impressão de que já existiu uma cidade"):
+// o chão do Porto de Vael e de Aurora voltou a ser o relevo (shared/mundo.js plano: 0) e cada lugar ganha mata solta
+// como a do resto do mapa: rochedos, troncos caídos, árvore morta e, em alguns, uma ruína velha coberta de hera (dessas
+// que já existem pela mata, nada de casa). Mais pedras, tocos, arbustos, samambaias e cogumelos soltos em volta.
+// Sorteio fixo (servidor e app veem igual); nada na estrada, no totem, perto de NPC, de estação, de veio, na água ou em
+// ladeira. Os sólidos (pedra grande, pilar, tronco) entram na grade da mata como os outros marcos do mundo.
+export const CIDADES_QUE_SAIRAM = [
+  { id: 'rio_claro', x: -234, z: 85, r: 46, ruina: 'ruina' }, { id: 'pouso_serra', x: 4, z: -271, r: 40 },
+  { id: 'porto_vael', x: 98, z: 316, r: 44, ruina: 'arco' }, { id: 'vila_mare', x: 241, z: 624, r: 38 },
+  { id: 'aurora', x: 195, z: 1078, r: 62, ruina: 'ruina' }, { id: 'vila_veu', x: 652, z: 1095, r: 40, ruina: 'arco' },
+  { id: 'ultimo_pouso', x: 222, z: 1328, r: 40 },
+];
+{
+  const C = MAPA_CLAREIRA.cenario, G = gradeDoMundo();
+  let sem = 20261221; const rnd = (a, b) => { sem = (sem * 16807) % 2147483647; return a + (sem / 2147483647) * (b - a); };
+  const h = (x, z) => alturaMundo(G, x, z);
+  const ladeira = (x, z, r) => { let m = 0; for (const e of [Math.max(1, r * 0.5), Math.max(1.5, r)]) m = Math.max(m, Math.hypot(h(x + e, z) - h(x - e, z), h(x, z + e) - h(x, z - e)) / (2 * e)); return m; };
+  const rotas = ESTRADAS_MUNDO.filter((E) => E.curva).map((E) => ({ c: E.curva, m: (E.larg || 4) / 2 + 3 }));
+  const longeDaEstrada = (x, z, r) => rotas.every(({ c, m }) => c.every((q) => Math.hypot(q[0] - x, q[1] - z) > m + r));
+  const coisas = [...TOTENS.lista.map((t) => ({ x: t.x, z: t.z, r: 9 })), ...MAPA_CLAREIRA.npcs.filter((n) => n.mundo || Math.hypot(n.x, n.z) > 150).map((n) => ({ x: n.x, z: n.z, r: 5 })),
+    ...(MAPA_CLAREIRA.estacoes || []).map((e) => ({ x: e.x, z: e.z, r: 5 })), ...(MAPA_CLAREIRA.veios || []).map((v) => ({ x: v.x, z: v.z, r: 6 })),
+    ...LUGARES_MUNDO.filter((l) => l.tipo !== 'vila').map((l) => ({ x: l.x, z: l.z, r: l.r + 5 })), ...VILAS_MUNDO.map((V) => ({ x: V.x, z: V.z, r: (V.raio || 30) + 12 })),
+    ...(MAPA_CLAREIRA.cais || []).map((c) => ({ x: c.x, z: c.z, r: (c.d || 6) / 2 + 4 })), ...C.marcos.map((o) => ({ x: o.x, z: o.z, r: o.r + 2 }))];
+  const livre = (x, z, r, inclina) => h(x, z) > 1.8 && !pertoDaAgua(x, z, r + 2) && ladeira(x, z, r) < inclina && longeDaEstrada(x, z, r)
+    && coisas.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r);
+  const peca = (m, x, z, ry, s, dy = 0, rx = 0, rz = 0) => {
+    C.pecas.push({ m, x: +x.toFixed(2), z: +z.toFixed(2), y: +dy.toFixed(2), ry: +ry.toFixed(3), s: +s.toFixed(2), ...(rx ? { rx } : {}), ...(rz ? { rz } : {}) });
+    const alto = +(h(x, z) + Math.max(0.2, (rx ? 0.45 : (ALTO_CENARIO[m] || 0) * s) + dy)).toFixed(2); // topo no mundo
+    if (SOLIDO_CENARIO[m]) C.solidos.push({ x: +x.toFixed(2), z: +z.toFixed(2), r: +(SOLIDO_CENARIO[m] * s).toFixed(2), alto });
+    for (const [lx, r] of FILA_CENARIO[m] || []) C.solidos.push({ x: +(x + lx * s * Math.cos(ry)).toFixed(2), z: +(z - lx * s * Math.sin(ry)).toFixed(2), r: +(r * s).toFixed(2), alto });
+  };
+  // o lugar ganha moitas (cada uma um meio e um espalhamento) em vez de um anel em volta do totem, para não desenhar
+  // a forma da cidade que saiu: tudo nasce em volta de uma moita, mais junto no meio dela e rareando para fora
+  const naMoita = (M) => { const a = rnd(0, 6.283), d = M.e * Math.sqrt(-2 * Math.log(rnd(0.02, 1))) * 0.8; return [M.x + Math.cos(a) * d, M.z + Math.sin(a) * d]; };
+  // um conjunto (os mesmos da mata: CONJUNTOS) num lugar livre perto de uma moita
+  const conjunto = (moitas, tipo) => {
+    const K = CONJUNTOS[tipo];
+    for (let t = 0; t < 120; t++) {
+      const [x, z] = naMoita(moitas[Math.floor(rnd(0, moitas.length))]);
+      if (!livre(x, z, K.r, 0.22)) continue;
+      const ry = rnd(0, 6.283), cs = Math.cos(ry), sn = Math.sin(ry);
+      C.marcos.push({ tipo, x: +x.toFixed(2), z: +z.toFixed(2), r: K.r, ry: +ry.toFixed(3) });
+      coisas.push({ x, z, r: K.r + 3 });
+      for (const [m, dx, dz, dy, r2, s, rx = 0, rz = 0] of K.pecas) peca(m, x + dx * cs + dz * sn, z - dx * sn + dz * cs, ry + r2, s, dy, rx, rz);
+      return true;
+    }
+    return false;
+  };
+  // soltos: [modelo, escala mín, máx, quantos, raio que ocupa]
+  const SOLTOS = [['rocha1', 0.35, 0.9, 6, 1.2], ['rocha2', 0.3, 0.8, 6, 1.1], ['rocha3', 0.35, 0.85, 5, 1.2], ['tronco_caido', 0.7, 1.1, 6, 2],
+    ['toco2', 0.7, 1.05, 6, 0.8], ['arbusto', 0.7, 1.1, 14, 0.9], ['arbusto_flor', 0.7, 1.0, 9, 0.9], ['samambaia', 0.6, 1.0, 14, 0.7],
+    ['planta', 0.8, 1.3, 8, 0.7], ['cogumelo', 0.6, 0.9, 8, 0.4]];
+  for (const L of CIDADES_QUE_SAIRAM) {
+    const moitas = [];
+    for (let k = 0; k < 6; k++) { const a = rnd(0, 6.283), d = Math.sqrt(rnd(0.05, 1)) * L.r * 1.15; moitas.push({ x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, e: rnd(6, 12) }); }
+    const ordem = ['rochedo', 'tronco', 'arvore_morta', 'tronco', 'rochedo', 'tronco', 'rochedo', 'arvore_morta'];
+    if (L.ruina) conjunto(moitas, L.ruina);
+    for (const tipo of ordem) conjunto(moitas, tipo);
+    for (const [m, s0, s1, n, r] of SOLTOS) for (let k = 0; k < n; k++) for (let t = 0; t < 30; t++) {
+      const [x, z] = naMoita(moitas[Math.floor(rnd(0, moitas.length))]), s = rnd(s0, s1);
+      if (!livre(x, z, r * s + 0.5, 0.35)) continue;
+      coisas.push({ x, z, r: r * s + 0.6 });
+      peca(m, x, z, rnd(0, 6.283), s, m.startsWith('rocha') ? -0.25 * s : 0);
+      break;
+    }
+  }
+}
 
 // FASE 3, Parte 7b (André 2026-11-08): cada vila é uma área onde se compra terreno, com as mesmas regras das Terras da
 // Estrada (LOTE). Sobrou só a de hoje (André 2026-12-21: "acabe com as cidades do jogo todas": os terrenos do Porto de
