@@ -400,7 +400,7 @@ func ao_entrar(id: String, conta: Dictionary) -> void:
 	# entrou agora (vindo da capa): o herói vai para onde a conta guardou. Reconexão (já jogando): fica onde está, o caminho
 	# andado sem internet vale (o servidor confere: Simulacao.folgaDaQueda; André 2026-11-12)
 	_lugar_pendente = capa.visible
-	m.volta.cancelar("") # a volta para a vila começada sem internet não vale aqui
+	m.volta.cancelar("", true) # a volta para a vila começada sem internet não vale aqui
 	if capa.visible: # vindo da capa ou da tela de login: a capa sai quando a primeira foto do mundo chegar (aplicar_foto)
 		cobrir("Entrando…")
 	else: # já estava jogando (reconexão): nada de capa
@@ -784,7 +784,7 @@ func meu(j: Dictionary) -> void:
 	if j.has("sta"):
 		m.trabalho.do_servidor(float(j.sta))
 	if j.morto:
-		m.volta.cancelar("")
+		m.volta.cancelar("", true)
 		if h.morto <= 0.0:
 			h.vida = 0.0
 			h.morto = 999.0 # espera o servidor levantar
@@ -1487,10 +1487,17 @@ func evento(ev: Dictionary) -> void:
 			var fase := str(ev.get("fase", ""))
 			if id == meu_id:
 				if fase == "cancela":
-					m.volta.cancelar("") # o aviso do porquê vem do servidor
+					m.volta.cancelar("", true) # o aviso do porquê vem do servidor
+				elif fase == "comeca" and ev.has("x") and ev.has("z"):
+					# o servidor diz para onde leva (André 2026-12-21: carregar a área antes do teleporte, destino_previo.gd)
+					var pd := Vector3(float(ev.x), 0.0, float(ev.z))
+					if int(ev.get("missao", 0)) == 1: # missão de clã aliado: a contagem começa aqui (shared/reputacao.js)
+						m.volta.pedir_missao(float(ev.get("dur", 8.0)), pd)
+					else:
+						m.volta.destino_do_servidor(pd)
 				elif fase == "chegou":
 					m.volta.chegar(Vector3(float(ev.x), float(ev.y), float(ev.z)), str(ev.get("totem", "")), ev.get("guilda", false) == true, int(ev.get("poco", 0)) == 1) # totem: chegou num totem de teleporte; poco: o poço da dungeon (shared/corrida.js)
-				return # "comeca": aqui no celular já começou na hora do toque
+				return # "comeca" da casinha, do totem e da Guilda: aqui no celular já começou na hora do toque
 			var no = corpos.get(id)
 			if no == null:
 				return

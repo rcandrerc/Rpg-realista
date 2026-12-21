@@ -69,6 +69,7 @@ const Chat = preload("res://chat.gd")
 const Minimapa = preload("res://minimapa.gd")
 const VoltaVila = preload("res://volta_vila.gd")
 const Totem = preload("res://totem.gd") # totens de teleporte (André 2026-11-10)
+const DestinoPrevio = preload("res://destino_previo.gd") # teleporte: o destino monta durante a canalização (André 2026-12-21)
 const MissaoAtiva = preload("res://missao_ativa.gd") # missão ativa no canto esquerdo com "Ir para" (André 2026-11-11)
 const Guia = preload("res://guia.gd") # guia das missões: pisca o botão do próximo toque (André 2026-11-12)
 const Cinematica = preload("res://cinematica.gd") # cenas da história com a câmera do jogo (André 2026-11-11)
@@ -1638,13 +1639,14 @@ func definir_aparencia(a, salvar := true) -> void:
 # e "mudarVisual" para o corpo)
 func abrir_aparencia() -> void:
 	criador.abrir_edicao(aparencia, func(a, corpo):
-		var trocou: bool = corpo != visual
-		trocar_corpo(corpo, false)
-		definir_aparencia(a)
+		# 21/12 (André: peça de Lore da moça recusada depois de trocar o sexo): o recado ao servidor sai ANTES de
+		# refazer o corpo (se algo falhasse lá no meio, o servidor ficava com o corpo antigo) e o corpo vai sempre, não só
+		# quando difere do daqui (o daqui pode já estar diferente do servidor); o servidor ignora o igual
 		if on():
 			rede("mudarAparencia", a)
-			if trocou:
-				rede("mudarVisual", corpo)
+			rede("mudarVisual", corpo)
+		trocar_corpo(corpo, false)
+		definir_aparencia(a)
 		hud.aviso("Aparência salva"), visual)
 
 # corpo que existe no jogo (lista do criador e modelo exportado); senão a Ruiva
@@ -5093,6 +5095,7 @@ func npcs_das_vilas(dt: float) -> void:
 	var criou := false
 	for info in npcs_vila:
 		var d := Vector2(float(info.x) - hp.x, float(info.z) - hp.z).length()
+		d = minf(d, DestinoPrevio.dist(float(info.x), float(info.z))) # teleporte a caminho (destino_previo.gd): nasce antes
 		if info.get("depois") != null and nevoa != null and not nevoa.npc_apareceu(str(info.depois)):
 			d = INF # só aparece depois dessa missão (o Kael em Aurora, história v2)
 		if info.get("ate") != null and nevoa != null and nevoa.npc_apareceu(str(info.ate)):
@@ -5657,6 +5660,9 @@ func materializar_perto(dt: float) -> void:
 	_mundo_t = 1.0
 	var cv: Vector3 = centro_visao()
 	var i := _vaga_perto(Vector2(cv.x, cv.z))
+	var dp = DestinoPrevio.ponto()
+	if i < 0 and dp != null: # teleporte a caminho (destino_previo.gd): os monstros de lá ganham corpo antes, no mesmo ritmo
+		i = _vaga_perto(Vector2(dp.x, dp.z))
 	if i >= 0:
 		materializar(inimigos[i])
 		# um corpo por vez, a cada 0,1 s (até 10 por segundo): montar um monstro (modelo, tinta, contorno, nome) leva

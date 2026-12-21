@@ -932,6 +932,12 @@ func _dist_lote(L: Dictionary, p: Vector3) -> float:
 	var c := Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.z, r.position.y, r.end.y))
 	return c.distance_to(Vector2(p.x, p.z))
 
+# distância do terreno ao destino do teleporte marcado (destino_previo.gd); INF sem destino
+const DestinoPrevio = preload("res://destino_previo.gd")
+func _dist_lote_destino(L: Dictionary) -> float:
+	var dp = DestinoPrevio.ponto()
+	return INF if dp == null else _dist_lote(L, dp)
+
 # de onde o mundo é visto: a câmera (ou o herói, antes dela)
 func _pos_olhar() -> Vector3:
 	if m.get("camera") != null and is_instance_valid(m.camera) and m.camera.is_inside_tree():
@@ -956,14 +962,15 @@ func olhar_lotes(p: Vector3) -> void:
 	for id in lotes:
 		var L: Dictionary = lotes[id]
 		var d := _dist_lote(L, p)
+		var dd := _dist_lote_destino(L) # teleporte a caminho (destino_previo.gd): acorda antes, pela fila
 		if L.get("vivo", true):
-			if d > LOTE_SOLTA:
+			if d > LOTE_SOLTA and dd >= LOTE_JA + DestinoPrevio.MARGEM:
 				_dormir_lote(L)
 		elif d < LOTE_JA:
 			_acordar_lote(L)
 			n_lotes_ja += 1
-		elif d < LOTE_CRIA and not L.get("_na_fila", false):
-			novos.append([d, id])
+		elif (d < LOTE_CRIA or dd < LOTE_JA + DestinoPrevio.MARGEM) and not L.get("_na_fila", false):
+			novos.append([minf(d, dd), id])
 	if not novos.is_empty():
 		novos.sort_custom(func(a, b): return a[0] < b[0])
 		for x in novos:
@@ -977,7 +984,7 @@ func _acordar_fila(p: Vector3) -> void:
 	var feitas := 0
 	while not _lotes_fila.is_empty():
 		var L = lotes.get(_lotes_fila[0])
-		if L == null or L.get("vivo", true) or _dist_lote(L, p) > LOTE_CRIA:
+		if L == null or L.get("vivo", true) or (_dist_lote(L, p) > LOTE_CRIA and _dist_lote_destino(L) >= LOTE_JA + DestinoPrevio.MARGEM):
 			if L != null:
 				L._na_fila = false
 			_lotes_fila.pop_front() # saiu, já acordou, ou a câmera foi embora
