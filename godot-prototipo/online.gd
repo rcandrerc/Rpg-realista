@@ -2389,8 +2389,11 @@ func _passo(dt: float) -> void:
 			a = "kk_banco" if int(m.jantar.sentado.get("banco", 0)) == 1 else "kk_sentado" # kk_banco: no banco da praça
 		if m.montaria != null: # montado: vai o passo do lobo (o site e os outros apps põem o lobo andando ou galopando)
 			a = "Run" if m.mov.velocidade() > 4.4 else ("Walk" if m.mov.velocidade() > 0.35 else "Idle")
-		# e: 1 = este app conhece a estamina (o servidor só deixa correr com fôlego)
-		rede.enviar("pos", {"x": snappedf(p.x, 0.001), "y": snappedf(p.y, 0.001), "z": snappedf(p.z, 0.001), "ry": snappedf(m.mov.ry, 0.001), "anim": a, "e": 1, "c": corr_seq})
+		# e: 1 = este app conhece a estamina (o servidor só deixa correr com fôlego); pl: 1 = planando (pode ficar alto descendo)
+		var pos := {"x": snappedf(p.x, 0.001), "y": snappedf(p.y, 0.001), "z": snappedf(p.z, 0.001), "ry": snappedf(m.mov.ry, 0.001), "anim": a, "e": 1, "c": corr_seq}
+		if m.mov.planando:
+			pos.pl = 1
+		rede.enviar("pos", pos)
 	# para onde o joystick aponta (o servidor usa no rolamento e no dash)
 	_ent_t -= dt
 	if _ent_t <= 0.0:
