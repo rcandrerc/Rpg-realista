@@ -1791,6 +1791,7 @@ func montar_status() -> void:
 		acoes.add_child(ok)
 		conteudo.add_child(acoes)
 	separador("Herói")
+	P.st = P.calcular_status() # André 2026-12-21: P.st velho (equipamento/reforço mudou depois) fazia a prévia 'cair'; o painel e a prévia usam a mesma conta fresca
 	var st: Dictionary = P.st
 	var g := GridContainer.new()
 	g.columns = 2
@@ -1817,11 +1818,13 @@ func montar_status() -> void:
 			"Vida": "%d" % st2.vidaMax, "Mana": "%d" % st2.manaMax, "Defesa": "%d" % st2.defesa,
 			"Crítico": "%s%%" % P.num(st2.critico * 100, 1), "Dano físico": P.num(st2.danoFisico, 1),
 			"Dano mágico": P.num(st2.danoMagico, 1), "Recarga": "-%s%%" % P.num(st2.recarga * 100, 0),
+			"Regeneração": "%s vida/s · %s mana/s" % [P.num(st2.regenVida, 1), P.num(st2.regenMana, 1)], "Estamina": "%d" % int(st2.estaminaMax),
 		}
 		var ref := {
 			"Vida": "%d" % st.vidaMax, "Mana": "%d" % st.manaMax, "Defesa": "%d" % st.defesa,
 			"Crítico": "%s%%" % P.num(st.critico * 100, 1), "Dano físico": P.num(st.danoFisico, 1),
 			"Dano mágico": P.num(st.danoMagico, 1), "Recarga": "-%s%%" % P.num(st.recarga * 100, 0),
+			"Regeneração": "%s vida/s · %s mana/s" % [P.num(st.regenVida, 1), P.num(st.regenMana, 1)], "Estamina": "%d" % int(st.estaminaMax),
 		}
 		for nome in ref:
 			if ref[nome] == depois[nome]:
