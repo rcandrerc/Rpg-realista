@@ -195,12 +195,12 @@ class Deitar extends SkeletonModifier3D:
 
 # ---------- a asa ----------
 # Modelo do André (21/12, Tripo: "o outro é o glider aí pra você substituir"): asa de morcego preta e dourada. No modelo a
-# frente é -z e a envergadura vai de -0,47 a 0,47; aqui ela vira (frente +z), cresce até ENVERGADURA e o corpinho do meio
+# frente já é +z (como aqui; André 21/12: estava ao contrário) e a envergadura vai de -0,47 a 0,47; cresce até ENVERGADURA e o corpinho do meio
 # fica logo abaixo da barriga da heroína. Sem o arquivo, vale a asa feita aqui (a de antes).
 const MODELO := "res://montarias3d/planador.glb"
 const MODELO_MEIA := 0.4717 # meia envergadura no arquivo
 const MODELO_TOPO := 0.124 # alto do corpinho do meio no arquivo (onde ela deita)
-const MODELO_FRENTE := 0.23 # m: o modelo vai tanto para a frente
+const MODELO_FRENTE := 0.4 # m: o modelo vai tanto para a frente
 const BARRIGA_MODELO := -0.12 # m: o topo do corpinho fica tanto abaixo do quadril (encostado na barriga dela)
 
 func _montar_asa() -> Node3D:
@@ -278,7 +278,7 @@ func _montar_asa_modelo(raiz: Node3D, malha: Mesh) -> Node3D:
 	mi.material_override = _material_modelo(tex)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	# vira para a frente (+z), cresce e põe o topo do corpinho logo abaixo da barriga
-	var t := Transform3D(Basis(Vector3.UP, PI).scaled(Vector3(k, k, k)), Vector3(0, BARRIGA_MODELO - MODELO_TOPO * k, MODELO_FRENTE)) # a cabeça do bicho sai na frente dela, as mãos na borda da frente das asas
+	var t := Transform3D(Basis().scaled(Vector3(k, k, k)), Vector3(0, BARRIGA_MODELO - MODELO_TOPO * k, MODELO_FRENTE)) # a cabeça do bicho sai na frente dela, as mãos na borda da frente das asas
 	mi.transform = t
 	raiz.add_child(mi)
 	# as alças: um punho de madeira em cada lado onde as mãos chegam, preso por um pé dourado até o pano
