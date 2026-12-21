@@ -8988,6 +8988,8 @@ func acao_item(msg: Dictionary) -> void:
 			P.prog.filtro = {"r": msg.r.duplicate(), "k": msg.k.duplicate()}
 		P.mudou = true
 	if m.on():
+		if msg.acao == "lore_usar": # o servidor confere o corpo na peça de Lore: reafirma o corpo daqui (idempotente)
+			rede("mudarVisual", str(m.visual))
 		rede("item", msg)
 		if msg.acao == "filtro":
 			atualizar()
