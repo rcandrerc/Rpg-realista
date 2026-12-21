@@ -534,13 +534,14 @@ export const Cla = {
     return { dano: Math.round(CLA.bonus.dano * n * 1e4) / 1e4, xp: Math.round(CLA.bonus.xp * n * 1e4) / 1e4 };
   },
   // de minuto em minuto, igual para jogador e bot: quem entrou, saiu ou subiu de nível de clã ganha, perde ou muda o Bônus
-  // do clã (j.claB: o dano em aplicarStatus, o ícone 'cla' em bfJogador). Mudou: refaz os números e avisa o jogador
+  // do clã (j.claB: o dano em aplicarStatus, o ícone 'cla' em bfJogador). Mudou: troca só o dano (sem refazer a vida e o
+  // resto do status) e avisa o jogador
   bonusClaPasso() {
     for (const j of [...(this.jogadores?.values?.() || [])]) {
-      const b = this.bonusCla(j);
-      if ((b?.dano || 0) === (j.claB?.dano || 0) && (b?.xp || 0) === (j.claB?.xp || 0)) continue;
+      const b = this.bonusCla(j), d0 = j.claB?.dano || 0, d1 = b?.dano || 0;
+      if (d1 === d0 && (b?.xp || 0) === (j.claB?.xp || 0)) continue;
       if (b) j.claB = b; else delete j.claB;
-      this.aplicarStatus?.(j);
+      if (j.st && d1 !== d0) { const f = (1 + d1) / (1 + d0); j.st.danoFisico *= f; j.st.danoMagico *= f; }
       if (!j.bot) this.avisarProg?.(j);
     }
   },
