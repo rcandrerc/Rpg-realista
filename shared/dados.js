@@ -200,7 +200,9 @@ export const PLANADOR = {
   // física do joystick (André 21/12): para o lado o planador inclina e vira devagar (giro em rad/s com o joystick todo de
   // lado); para a frente o bico abaixa, desce mais e anda mais rápido (mergulho); para trás o bico sobe, perde
   // velocidade e cai mais devagar (lento). acelera = m/s² para chegar na velocidade nova.
-  curva: 1.3, mergulho: { vel: 14, desce: 4 }, lento: { vel: 4, desce: 0.8 }, acelera: 5,
+  // joystick pela tela, como manche; manche = quanto por segundo o comando chega no joystick (André 21/12: "muito
+  // responsivo", e para trás dava a volta inteira)
+  curva: 0.6, manche: 1.2, mergulho: { vel: 14, desce: 4 }, lento: { vel: 4, desce: 0.8 }, acelera: 3,
   corrente: { sobe: 10, vel: 1, freia: 12, folga: 1.5 },
   // teste: perto da Clareira (partida da Chama), num campo aberto e plano
   correntes: [{ id: 'clareira', x: -22, z: 22, r: 5, alto: 24 }],
