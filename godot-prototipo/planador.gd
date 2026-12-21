@@ -19,7 +19,7 @@ const DEDOS := [Vector2(2.7, -0.35), Vector2(2.2, -0.95), Vector2(1.55, -1.2), V
 const ARCO_TRAS := 0.26 # quanto a borda entra entre dois dedos (fração da distância entre eles)
 const CAUDA := 1.3 # m: a cauda vai até tanto atrás do quadril
 const DIEDRO := 0.85 # m: as pontas sobem tanto acima do meio (asa em V; André 21/12)
-const BOJO := 0.17 # m: o pano estufa para cima no meio de cada gomo, empurrado pelo vento (como a vela do navio)
+const BOJO := 0.27 # m: o pano estufa para cima no meio de cada gomo, empurrado pelo vento (como a vela do navio; André 21/12: "leve barriga, vento batendo por baixo")
 const BARRIGA := 0.4 # m: a asa fica tanto abaixo do quadril (o corpo fica por cima, apoiado nos braços)
 const DEITA := deg_to_rad(80.0) # quanto o corpo deita (90 = reto); o resto vira nariz um pouco para cima
 const ERGUE_CABECA := deg_to_rad(55.0) # pescoço e cabeça erguem tanto (olha para a frente, não para o chão)
@@ -39,6 +39,10 @@ var _correntes: Array = [] # [{no, c}]
 var _conferir_t := 0.0
 var _deitar = null # Deitar no esqueleto do herói (troca junto quando o corpo troca)
 var _rola := 0.0 # inclinação nas curvas (rad), suave
+var _bico := 0.0 # bico para baixo (+) ou para cima (-), rad, suave (andar.gd arfagem)
+const ROLA := 0.35 # rad de inclinação por rad/s de giro (André 21/12: inclina para o lado da curva)
+const ROLA_MAX := 0.5 # ~29°
+const BICO := 0.32 # rad de bico com o joystick todo para a frente ou para trás (~18°)
 
 func _init(j) -> void:
 	jogo = j
@@ -56,7 +60,8 @@ func passo(dt: float) -> void:
 	var mov = jogo.mov
 	_abertura = move_toward(_abertura, 1.0 if mov.planando else 0.0, dt / ABRE)
 	_asa.visible = _abertura > 0.01
-	_rola = lerpf(_rola, clampf(-float(mov.giro) * 0.18, -0.45, 0.45), minf(1.0, dt * 5.0))
+	_rola = lerpf(_rola, clampf(float(mov.giro) * ROLA, -ROLA_MAX, ROLA_MAX), minf(1.0, dt * 4.0))
+	_bico = lerpf(_bico, float(mov.arfagem) * BICO if mov.planando else 0.0, minf(1.0, dt * 4.0))
 	_deitar_corpo()
 	if _asa.visible:
 		_por_embaixo(mov)
@@ -85,13 +90,14 @@ func _deitar_corpo() -> void:
 	var k: float = ease(_abertura, 0.4)
 	_deitar.peso = k
 	_deitar.rola = _rola
+	_deitar.bico = _bico
 	_deitar.active = k > 0.0
 
 # a asa fica debaixo da barriga, vira com o corpo, sobe o nariz um pouco e inclina nas curvas
 func _por_embaixo(mov) -> void:
 	var b := Basis(Vector3.UP, mov.ry)
 	b = b * Basis(Vector3.FORWARD, _rola) # inclina para dentro da curva
-	b = b * Basis(Vector3.RIGHT, -(PI * 0.5 - DEITA)) # nariz um pouco para cima
+	b = b * Basis(Vector3.RIGHT, -(PI * 0.5 - DEITA - _bico)) # nariz um pouco para cima; joystick para a frente abaixa
 	var quadril: Vector3 = jogo.heroi.global_position + Vector3(0, 0.95, 0)
 	if _deitar != null and _deitar.altura > 0.0:
 		quadril = jogo.heroi.global_position + Vector3(0, _deitar.altura, 0)
@@ -103,6 +109,7 @@ func _por_embaixo(mov) -> void:
 class Deitar extends SkeletonModifier3D:
 	var peso := 0.0
 	var rola := 0.0
+	var bico := 0.0 # a mais no deitar: bico para baixo (+) ou para cima (-)
 	var altura := 0.0 # m do chão até o quadril (o planador põe a asa ali)
 	var _quadril := -1
 	var _eixo := Vector3.RIGHT # em volta dele o corpo deita (espaço do esqueleto)
@@ -146,7 +153,7 @@ class Deitar extends SkeletonModifier3D:
 			return
 		var pai := s.get_bone_parent(_quadril)
 		var pg := s.get_bone_global_pose(pai).basis if pai >= 0 else Basis()
-		var giro := Quaternion(_frente, rola * peso) * Quaternion(_eixo, DEITA * peso)
+		var giro := Quaternion(_frente, rola * peso) * Quaternion(_eixo, (DEITA + bico) * peso)
 		var atual := s.get_bone_pose_rotation(_quadril)
 		var global_q := (pg * Basis(atual)).get_rotation_quaternion()
 		var nova := (pg.inverse() * Basis(giro * global_q)).get_rotation_quaternion()
@@ -248,7 +255,7 @@ func _malha_pano() -> ArrayMesh:
 	bordas.append_array(DEDOS)
 	bordas.append(RAIZ_TRAS)
 	# força do bojo em cada gomo: o da frente (braço até a ponta) firme, os do meio mais
-	var forca := [0.0, 0.55, 1.0, 0.9, 0.5]
+	var forca := [0.25, 0.7, 1.0, 0.95, 0.65]
 	for lado in [-1.0, 1.0]:
 		for g in bordas.size() - 1: # o primeiro gomo (braço até a ponta) tem a borda reta; os outros, o arco
 			_gomo(st, lado, bordas[g], bordas[g + 1], 0.0 if g == 0 else ARCO_TRAS, float(forca[g]))

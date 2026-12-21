@@ -48,6 +48,8 @@ var pousou := 0.0 # força do pouso que acabou de acontecer (0 a 1); o main.gd l
 # mortal, flutua descendo sem gastar estamina; corrente de vento leva para cima. O servidor confere (posicaoCliente, pl: 1)
 var planando := false
 var na_corrente = null # corrente de vento que leva agora (planador.gd mostra o vento mais forte)
+var arfagem := 0.0 # -1 (joystick para trás: bico sobe) a 1 (para a frente: bico abaixa), suave; planador.gd inclina a asa
+var _desce_plano := 0.0 # m/s que o planador desce agora (muda com o bico)
 
 var mata := {} # árvores da mata (mundo.mata) numa grade de 6 m: só confere as de perto (como Simulacao.pertoNaMata)
 var obst := {} # mundo.obstaculos na mesma grade de 6 m (cada um em toda casa que ele toca, com 1 m de folga)
@@ -553,6 +555,8 @@ func abrir_planador() -> bool:
 
 func fechar_planador() -> void:
 	planando = false
+	arfagem = 0.0
+	_desce_plano = 0.0
 	na_corrente = null
 
 # corrente de vento que pega (px, pz) (shared/dados.js correnteEm), ou null
@@ -566,17 +570,31 @@ func corrente_em(px: float, pz: float):
 func alto_da_corrente(c: Dictionary) -> float:
 	return T.relevo(float(c.x), float(c.z)) + float(c.alto)
 
-# planando: anda para a frente na velocidade do planador; o joystick vira devagar e, puxado para trás, freia
+# planando (André 21/12: física mais real): o joystick conta em relação ao planador. De lado ele inclina e vira devagar;
+# para a frente o bico abaixa, desce mais e ganha velocidade; para trás o bico sobe, perde velocidade e cai mais devagar.
 func _passo_planador(dt: float, mx: float, mz: float, mag: float) -> void:
 	var P: Dictionary = m.planador
-	var quer := float(P.vel)
-	var freia := 6.0
+	var lado := 0.0
+	var frente := 0.0
 	if mag > 0.15:
 		var d := ad(atan2(mx, mz), ry)
-		if absf(d) > MEIA_VOLTA:
-			quer = float(P.freio)
-		else:
-			ry += clampf(d, -float(P.giro) * dt, float(P.giro) * dt)
+		lado = sin(d) * minf(mag, 1.0)
+		frente = cos(d) * minf(mag, 1.0)
+		if absf(frente) < 0.2: # de lado puro não mexe no bico
+			frente = 0.0
+	ry += float(P.get("curva", P.giro)) * lado * dt
+	arfagem = move_toward(arfagem, frente, dt * 2.0)
+	var mg: Dictionary = P.get("mergulho", {"vel": P.vel, "desce": P.desce})
+	var le: Dictionary = P.get("lento", {"vel": P.freio, "desce": P.desce})
+	var quer := float(P.vel)
+	_desce_plano = float(P.desce)
+	if arfagem > 0.0:
+		quer = lerpf(quer, float(mg.vel), arfagem)
+		_desce_plano = lerpf(_desce_plano, float(mg.desce), arfagem)
+	else:
+		quer = lerpf(quer, float(le.vel), -arfagem)
+		_desce_plano = lerpf(_desce_plano, float(le.desce), -arfagem)
+	var freia := float(P.get("acelera", 6.0))
 	if na_corrente != null and y < alto_da_corrente(na_corrente) - 0.5: # o vento segura enquanto sobe
 		quer = float(P.corrente.vel)
 		freia = float(P.corrente.freia)
@@ -623,7 +641,7 @@ func passo_vertical(dt: float) -> void:
 		vy = 0.0
 	elif planando and not chao: # flutua descendo; na corrente de vento sobe até o alto dela
 		na_corrente = corrente_em(x, z)
-		var quer: float = float(m.planador.corrente.sobe) if na_corrente != null and y < alto_da_corrente(na_corrente) else -float(m.planador.desce)
+		var quer: float = float(m.planador.corrente.sobe) if na_corrente != null and y < alto_da_corrente(na_corrente) else -(_desce_plano if _desce_plano > 0.0 else float(m.planador.desce))
 		vy = move_toward(vy, quer, float(m.planador.aceleraV) * dt)
 	elif not chao or vy > 0:
 		vy -= m.movimento.gravidade * dt

@@ -36,6 +36,16 @@ ok(correnteEm(PLANADOR.correntes[0].x + PLANADOR.correntes[0].r + 1, PLANADOR.co
   const r = novo(); r.j.x = x0; r.j.z = z0; r.j.y = alto + 0.1; r.s.tempo += 1;
   ok(mandar(r.s, r.j, [{ x: x0, y: alto, z: z0 }]) === 0, 'a mesma altura sem planar: recusada (teto de sempre)');
 }
+// 1b) mergulho (joystick para a frente, André 21/12): mais rápido e descendo mais, por 6 s: tudo aceito
+{
+  const c = PLANADOR.correntes[0], x0 = c.x + 30, z0 = c.z;
+  const { s, j } = novo();
+  const alto = chao(s, x0, z0) + ORCAMENTO.altura + 30;
+  j.x = x0; j.z = z0; j.y = alto + 0.1; s.tempo += 1;
+  const pts = []; for (let i = 0; i < 120; i++) pts.push({ x: x0 + i * PLANADOR.mergulho.vel * 0.05, y: alto - i * PLANADOR.mergulho.desce * 0.05, z: z0, pl: 1 });
+  ok(mandar(s, j, pts) === pts.length, `mergulho a ${PLANADOR.mergulho.vel} m/s por 6 s: tudo aceito`);
+  ok(PLANADOR.lento.vel < PLANADOR.vel && PLANADOR.lento.desce < PLANADOR.desce && PLANADOR.mergulho.desce > PLANADOR.desce, 'para trás: mais devagar e cai mais devagar; para a frente: desce mais');
+}
 // 2) planando não sobe fora da corrente
 {
   const c = PLANADOR.correntes[0], x0 = c.x + 30, z0 = c.z;
