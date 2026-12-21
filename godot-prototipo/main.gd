@@ -4877,7 +4877,7 @@ func atualizar_heroi(dt: float) -> void:
 		elif mov.arrancada != null:
 			a = "corrida"
 		elif mov.planando:
-			a = String(mundo.parado.balanca) # pendurada na barra do planador, balançando (Mixamo Hanging)
+			a = "parede_balanca" # braços esticados acima da cabeça (Mixamo Hanging); deitada, viram as mãos na barra da frente (planador.gd)
 		elif mov.mortal > 0.0:
 			a = "mortal"
 		elif not mov.chao:
