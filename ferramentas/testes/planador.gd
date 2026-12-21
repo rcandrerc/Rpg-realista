@@ -1,0 +1,92 @@
+extends SceneTree
+# Planador "Asas de Brasa" (protótipo, André 2026-12-21) no andar.gd, no mapa de verdade:
+#  1) pulo duplo perto do chão: o pulo seguinte abre o planador, ele desce devagar e pousa logo (fecha sozinho);
+#  2) na corrente de vento: sobe até o alto dela e não passa (o servidor recusa acima), saindo dela desce devagar
+#     (PLANADOR.desce) sem gastar estamina;
+#  3) pulo de novo fecha; dash fecha; montado não abre.
+# Uso: godot --headless --path godot-prototipo -s ferramentas/testes/planador.gd   (CI: scripts-godot.yml)
+
+const Andar = preload("res://andar.gd")
+const DT := 1.0 / 30.0
+var falhas := 0
+
+func ok(c: bool, msg: String) -> void:
+	if c:
+		print("ok ", msg)
+	else:
+		falhas += 1
+		print("FALHOU ", msg)
+
+func _initialize() -> void:
+	_rodar.call_deferred()
+
+# chão, pulo, mortal e o pulo que abre o planador
+func abrir(mov, p: Vector3) -> String:
+	mov.por_em(p)
+	var r1: String = mov.pular()
+	mov.passo(0.15, 0.0, 0.0, false, true)
+	var r2: String = mov.pular()
+	mov.passo(0.1, 0.0, 0.0, false, true)
+	var r3: String = mov.pular()
+	return "%s %s %s" % [r1, r2, r3]
+
+func _rodar() -> void:
+	await process_frame
+	var mundo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/mundo.json"))
+	var T = load("res://terreno.gd").new(mundo)
+	var P: Dictionary = mundo.planador
+	var c: Dictionary = P.correntes[0]
+	var mov = Andar.new(T, mundo)
+
+	# 1) perto do chão
+	var seq := abrir(mov, Vector3(float(c.x) + 15.0, 0.0, float(c.z)))
+	ok(seq == "pulo mortal planador", "pulo, pulo duplo e o terceiro abre o planador (%s)" % seq)
+	ok(mov.planando, "planando depois do pulo duplo")
+	var t := 0.0
+	while not mov.chao and t < 6.0:
+		mov.passo(DT, 0.0, 0.0, false, true)
+		t += DT
+	ok(mov.chao and not mov.planando, "perto do chão pousa e fecha sozinho")
+	ok(t < 4.0, "pousa logo quando abre baixo (%.1f s)" % t)
+
+	# 2) na corrente de vento
+	seq = abrir(mov, Vector3(float(c.x), 0.0, float(c.z)))
+	ok(mov.planando, "abre dentro da corrente (%s)" % seq)
+	var topo: float = mov.alto_da_corrente(c)
+	var maior := -INF
+	t = 0.0
+	while t < 6.0:
+		mov.passo(DT, 0.0, 0.0, false, true)
+		maior = maxf(maior, mov.y)
+		t += DT
+	ok(maior <= topo + 0.01, "não passa do alto da corrente (%.2f, alto %.2f)" % [maior, topo])
+	ok(maior > topo - 1.0, "sobe até o alto da corrente (%.2f de %.2f)" % [maior, topo])
+	ok(mov.planando, "segue planando no alto")
+	# sai da corrente para a frente (joystick para onde o corpo olha) e desce devagar
+	var fx := sin(mov.ry)
+	var fz := cos(mov.ry)
+	t = 0.0
+	while mov.corrente_em(mov.x, mov.z) != null and t < 10.0:
+		mov.passo(DT, fx, fz, false, true)
+		t += DT
+	for i in 30: # assenta a velocidade de descida
+		mov.passo(DT, fx, fz, false, true)
+	var y0: float = mov.y
+	for i in 60:
+		mov.passo(DT, fx, fz, false, true)
+	var desce: float = (y0 - mov.y) / 2.0
+	ok(absf(desce - float(P.desce)) < 0.25, "fora da corrente desce %.2f m/s (PLANADOR.desce %.2f)" % [desce, float(P.desce)])
+	ok(mov.velocidade() > float(P.vel) * 0.8, "anda para a frente na velocidade do planador (%.1f m/s)" % mov.velocidade())
+
+	# 3) pulo fecha, dash fecha, montado não abre
+	ok(mov.pular() == "fecha_planador" and not mov.planando, "pulo de novo fecha")
+	abrir(mov, Vector3(float(c.x) + 15.0, 0.0, float(c.z)))
+	mov.dash(0.0, 1.0)
+	ok(not mov.planando, "dash fecha")
+	mov.montado = {"andar": 2.0, "trote": 4.0, "correr": 8.0}
+	abrir(mov, Vector3(float(c.x) + 15.0, 0.0, float(c.z)))
+	ok(not mov.planando, "montado não abre")
+	mov.montado = {}
+
+	print("PLANADOR ", "ok" if falhas == 0 else "%d falhas" % falhas)
+	quit(1 if falhas > 0 else 0)

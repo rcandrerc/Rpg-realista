@@ -186,6 +186,23 @@ export const buildValida = (b) => Array.isArray(b) && b.length === ESPACOS_BUILD
 export const HEROI = { vida: 120, mana: 100, manaPorSeg: 7, andar: 1.8, correr: 5.4, rolarCd: 1.2, renascer: 3.5, altura: 1.7 }; // altura: até a cabeça (teto da ferraria)
 // Pulo (no ar, de novo: mortal), dash (arrancada curta; nenhum golpe pega) e rolamento no chão. Velocidades em m/s.
 export const MOVIMENTO = { pulo: 6.2, gravidade: 17, dashVel: 11, dashTempo: 0.28, dashCd: 0.9 };
+// Planador "Asas de Brasa" (protótipo, André 2026-12-21; projeto do pós-nível 100, pilar 2). No ar, depois do pulo
+// duplo (o mortal), o botão de pulo abre; de novo fecha. Não gasta estamina (André: "ele não voa, ele flutua"): anda
+// `vel` m/s para a frente, vira até `giro` rad/s pelo joystick, puxar o joystick para trás freia até `freio` m/s, e
+// desce `desce` m/s até o chão. Fecha ao pousar, escalar, nadar, dar dash, usar golpe ou skill e ao levar golpe.
+// Corrente de vento (nova, aprovada pelo André 21/12): coluna de raio `r` em pontos fixos; dentro dela o vento segura o
+// planador (anda só `vel` m/s) e ele sobe `sobe` m/s até `alto` m acima do chão do centro. Sem corrente o planador
+// funciona igual, só não ganha altura.
+// liberado: true = todos têm (teste). Depois vira prêmio do Dragão de Cinzas (decisão do André).
+// O servidor (Simulacao.posicaoCliente) confere: planando pode ficar alto, mas só descendo, menos dentro da corrente.
+export const PLANADOR = {
+  liberado: true, vel: 8, freio: 4, desce: 1.6, giro: 2.2, aceleraV: 10,
+  corrente: { sobe: 10, vel: 1, freia: 12, folga: 1.5 },
+  // teste: perto da Clareira (partida da Chama), num campo aberto e plano
+  correntes: [{ id: 'clareira', x: -22, z: 22, r: 5, alto: 24 }],
+};
+// corrente de vento que pega (x, z), ou null; alto = metros acima do chão do centro (relevo)
+export const correnteEm = (x, z) => PLANADOR.correntes.find((c) => Math.hypot(x - c.x, z - c.z) <= c.r) || null;
 // Conferência da posição que o celular manda (Simulacao.posicaoCliente): metros guardados para dash/rolamento/avanço
 // e altura máxima acima do chão (pulo duplo, escalada de casa e pedra).
 // silencio (André 2026-11-12, rollback com a internet engasgando): depois de X s sem notícia do celular, as posições que

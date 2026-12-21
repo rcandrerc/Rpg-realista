@@ -44,6 +44,10 @@ var montado := {} # montado no lobo: montaria.gd DADOS (andar, trote, correr m/s
 var jogo = null # main.gd (main põe; o veículo precisa dos dados, do aviso e do combustível)
 var veiculo := {} # carrinho, barquinho ou navio (transporte.gd): {k, v (m/s agora)}; vazio = a pé
 var pousou := 0.0 # força do pouso que acabou de acontecer (0 a 1); o main.gd lê, faz a câmera afundar e zera
+# Planador "Asas de Brasa" (PLANADOR em shared/dados.js, mundo.json "planador"; protótipo 2026-12-21): abre no ar depois do
+# mortal, flutua descendo sem gastar estamina; corrente de vento leva para cima. O servidor confere (posicaoCliente, pl: 1)
+var planando := false
+var na_corrente = null # corrente de vento que leva agora (planador.gd mostra o vento mais forte)
 
 var mata := {} # árvores da mata (mundo.mata) numa grade de 6 m: só confere as de perto (como Simulacao.pertoNaMata)
 var obst := {} # mundo.obstaculos na mesma grade de 6 m (cada um em toda casa que ele toca, com 1 m de folga)
@@ -220,6 +224,7 @@ func por_em(p: Vector3, usar_y := false) -> void:
 	vz = 0.0
 	ry_mira = null
 	manobra = null
+	fechar_planador()
 
 # velocidade no chão (m/s): a locomoção mistura parada, andar e corrida por ela
 func velocidade() -> float:
@@ -512,6 +517,9 @@ func pular(pode_mortal := true) -> String:
 		return ""
 	if arrancada != null or mergulho > 0.05: # submerso: quem sobe é o botão Subir
 		return ""
+	if planando: # pulo de novo fecha o planador
+		fechar_planador()
+		return "fecha_planador"
 	if chao or (pulos == 0 and fora_do_chao < COYOTE and vy <= 0.0): # saiu da beirada agora há pouco: ainda vale
 		vy = m.movimento.pulo
 		chao = false
@@ -524,12 +532,69 @@ func pular(pode_mortal := true) -> String:
 		pulos = 2
 		mortal = 1.1
 		return "mortal"
+	if pulos >= 2 and abrir_planador(): # depois do pulo duplo, o pulo abre o planador
+		return "planador"
 	return ""
+
+func pode_planar() -> bool:
+	return bool(m.get("planador", {}).get("liberado", false)) and not chao and esc == null and arrancada == null \
+		and montado.is_empty() and veiculo.is_empty() and mergulho <= 0.0 and not nadando()
+
+func abrir_planador() -> bool:
+	if planando or not pode_planar():
+		return false
+	planando = true
+	mortal = 0.0
+	# segue na direção do corpo, com a velocidade que vinha (nunca parado no ar)
+	var s: float = maxf(Vector2(vx, vz).length(), float(m.planador.freio))
+	vx = sin(ry) * s
+	vz = cos(ry) * s
+	return true
+
+func fechar_planador() -> void:
+	planando = false
+	na_corrente = null
+
+# corrente de vento que pega (px, pz) (shared/dados.js correnteEm), ou null
+func corrente_em(px: float, pz: float):
+	for c in m.get("planador", {}).get("correntes", []):
+		if Vector2(px - float(c.x), pz - float(c.z)).length() <= float(c.r):
+			return c
+	return null
+
+# alto da corrente: metros acima do chão do centro (igual ao servidor: relevo + alto)
+func alto_da_corrente(c: Dictionary) -> float:
+	return T.relevo(float(c.x), float(c.z)) + float(c.alto)
+
+# planando: anda para a frente na velocidade do planador; o joystick vira devagar e, puxado para trás, freia
+func _passo_planador(dt: float, mx: float, mz: float, mag: float) -> void:
+	var P: Dictionary = m.planador
+	var quer := float(P.vel)
+	var freia := 6.0
+	if mag > 0.15:
+		var d := ad(atan2(mx, mz), ry)
+		if absf(d) > MEIA_VOLTA:
+			quer = float(P.freio)
+		else:
+			ry += clampf(d, -float(P.giro) * dt, float(P.giro) * dt)
+	if na_corrente != null and y < alto_da_corrente(na_corrente) - 0.5: # o vento segura enquanto sobe
+		quer = float(P.corrente.vel)
+		freia = float(P.corrente.freia)
+	var s: float = move_toward(Vector2(vx, vz).length(), quer, freia * dt)
+	vx = sin(ry) * s
+	vz = cos(ry) * s
+	var x0 := x
+	var z0 := z
+	mover(vx * dt, vz * dt)
+	if bloqueado: # bateu na parede: perde a velocidade contra ela
+		vx = (x - x0) / dt
+		vz = (z - z0) / dt
 
 # devolve true se saiu correndo pela parede em vez do dash
 func dash(mx: float, mz: float) -> bool:
 	if esc != null or arrancada != null or (not chao and arrancada_no_ar):
 		return false
+	fechar_planador()
 	if Vector2(mx, mz).length() > 0.1:
 		ry = atan2(mx, mz)
 	manobra = null
@@ -556,9 +621,16 @@ func passo_vertical(dt: float) -> void:
 			y = c # o corpo acompanha o mergulho (sem cair com a gravidade)
 	if arrancada != null:
 		vy = 0.0
+	elif planando and not chao: # flutua descendo; na corrente de vento sobe até o alto dela
+		na_corrente = corrente_em(x, z)
+		var quer: float = float(m.planador.corrente.sobe) if na_corrente != null and y < alto_da_corrente(na_corrente) else -float(m.planador.desce)
+		vy = move_toward(vy, quer, float(m.planador.aceleraV) * dt)
 	elif not chao or vy > 0:
 		vy -= m.movimento.gravidade * dt
 	y += vy * dt
+	if planando and na_corrente != null and y > alto_da_corrente(na_corrente): # o servidor não deixa passar do alto
+		y = alto_da_corrente(na_corrente)
+		vy = minf(vy, 0.0)
 	var teto: float = T.teto(x, z, y - vy * dt) - m.alturaHeroi # debaixo do telhado a cabeça bate
 	if y > teto and vy > 0:
 		y = max(c, teto)
@@ -572,6 +644,7 @@ func passo_vertical(dt: float) -> void:
 			pulos = 0
 			mortal = 0.0
 			arrancada_no_ar = false
+			fechar_planador() # pousou: fecha sozinho
 		y = c
 		vy = 0.0
 		chao = true
@@ -686,7 +759,11 @@ func _passo(dt: float, mx: float, mz: float, correr: bool, livre: bool, vel_k :=
 	no_relevo = false
 	var mag: float = min(1.0, Vector2(mx, mz).length())
 	var ry0 := ry
-	if arrancada != null:
+	if planando and (nadando() or not montado.is_empty() or not veiculo.is_empty()):
+		fechar_planador()
+	if planando:
+		_passo_planador(dt, mx, mz, mag)
+	elif arrancada != null:
 		var a: Dictionary = arrancada
 		var u: float = 1.0 - a.t / m.movimento.dashTempo
 		var v: float = m.movimento.dashVel * (1.6 * pow(1.0 - u, 0.7) + 0.15) # sai rápido e freia
