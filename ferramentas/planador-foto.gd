@@ -44,12 +44,25 @@ func _initialize() -> void:
 	await esperar(20)
 	var asa: Transform3D = m.planador_fx._asa.global_transform.affine_inverse()
 	print("MAOS na asa: direita ", asa * m.ponto_mao(), " esquerda ", asa * m.ponto_mao_esq())
+	# os ossos depois do Deitar (só valem dentro do skeleton_updated)
+	var esq: Skeleton3D = m.heroi_esq
+	var ossos := {}
+	var pega := func() -> void:
+		for o in ["J_Bip_R_Hand", "J_Bip_L_Hand", "J_Bip_R_UpperArm", "J_Bip_R_LowerArm", "J_Bip_C_Chest", "J_Bip_C_Hips", "J_Bip_C_Head"]:
+			ossos[o] = esq.global_transform * esq.get_bone_global_pose(esq.find_bone(o)).origin
+	esq.skeleton_updated.connect(pega)
+	await esperar(3)
+	esq.skeleton_updated.disconnect(pega)
+	for o in ossos:
+		print("OSSO ", o, " ", asa * ossos[o])
 	print("ANIM AGORA ", m.heroi_anim.current_animation, " planando ", m.mov.planando)
 	await foto("1-lado", Vector3(3.6, 0.6, 0.6))
 	await foto("2-tres-quartos-de-tras", Vector3(2.4, 2.6, -3.6))
 	await foto("3-de-cima-atras", Vector3(0.0, 4.5, -4.0))
 	await foto("4-de-frente", Vector3(1.2, 0.8, 3.8))
 	await foto("5-de-baixo", Vector3(1.5, -2.2, 1.5))
+	await foto("7-maos-perto", Vector3(1.0, 0.3, -1.1))
+	await foto("8-maos-frente", Vector3(0.3, 0.2, -1.4))
 	m.hud.mover = Vector2(0.8, 0.2)
 	await esperar(25)
 	await foto("6-curva", Vector3(0.0, 1.5, -4.5))
