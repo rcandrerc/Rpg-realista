@@ -519,12 +519,12 @@ func como_npcs() -> Array:
 				var no3 := Node3D.new()
 				no3.name = "Oficio_" + ko.validate_node_name()
 				add_child(no3)
-				_npcs_cid[ko] = {"id": "ofi_" + ko, "funcao": str(of.funcao), "cid": true, "falas": [OFICIO_FALA.get(str(of.funcao), "")], "no": no3, "folga": 0.0,
-					"acoes": ["vender", "consertar"] if str(of.funcao) == "ferreiro" else ([] if str(of.funcao) == "cavalo" else ["comprar", "vender"]),
+				_npcs_cid[ko] = {"id": "ofi_%s:%s" % [ko, str(of.funcao)], "funcao": str(of.funcao), "cid": true, "falas": [OFICIO_FALA.get(str(of.funcao), "")], "no": no3, "folga": 1.3 if str(of.funcao) == "mural" else 0.0,
+					"acoes": OFICIO_ACOES.get(str(of.funcao), ["comprar", "vender"]),
 					"modelo": str(R[0]), "aparencia": {"cabelo": R[1].tinta.cabelo, "roupa": R[1].tinta.roupa, "calca": R[1].tinta.calca, "altura": 1.0}, "info": R[1]}
 			var no_: Dictionary = _npcs_cid[ko]
 			no_.k = k
-			no_.nome = "%s, %s" % [Idioma.frase({"ferreiro": "Ferreiro", "cavalo": "Tratador"}.get(str(of.funcao), "Vendedor")), str(B.get("n", ""))]
+			no_.nome = "%s, %s" % [Idioma.frase(OFICIO_NOME.get(str(of.funcao), "Vendedor")), str(B.get("n", ""))]
 			no_.no.position = of.p
 			no_.no.rotation.y = float(of.ry)
 			l.append(no_)
@@ -573,8 +573,17 @@ const ROUPA_OFICIO := {
 	"ferreiro": ["cabelo_m", {"oficio": true, "veste": {"tunica": 0x3a3a40, "faixa": 0x6a4a2a}, "tinta": {"cabelo": 0x1e1a16, "roupa": 0x4a3a2c, "calca": 0x2a2622}}],
 	"loja": ["vivi", {"veste": {"tunica": 0x4f7a3a, "faixa": 0xe8d8a8}, "tinta": {"cabelo": 0x7a3a1e, "roupa": 0x4f7a3a, "calca": 0x3a2e22}}],
 	"cavalo": ["cabelo_m", {"veste": {"tunica": 0x6a4a2e, "faixa": 0x2e2418}, "tinta": {"cabelo": 0x5a3a22, "roupa": 0x6a4a2e, "calca": 0x3a3026}}], # o tratador do Estábulo
+	# a gente da Casa do Comércio (André 2026-12-21: a casa do Rio Claro em ponto menor, em cada cidade de clã)
+	"leilao": ["cabelo_m", {"veste": {"tunica": 0x2f5a3a, "faixa": 0xd4a84a}, "tinta": {"cabelo": 0x1e1a18, "roupa": 0x2f5a3a, "calca": 0x2a2620}}],
+	"resetar": ["cabelo_m", {"roupa": "peitoral3,calca3,botas3,capa3", "arma": "espada", "tinta": {"cabelo": 0x2a2622, "roupa": 0x3c4a5e, "calca": 0x2b2a30}}],
+	"alquimia": ["vivi", {"veste": {"tunica": 0x3e2a5c, "saia": 0x3e2a5c, "ate": "canela", "faixa": 0xc9a23a, "avental": 0x4a3626}, "tinta": {"cabelo": 0x6a3a8a, "roupa": 0x3e2a5c, "calca": 0x2e2a30}}],
 }
-const OFICIO_FALA := {"ferreiro": "Conserto o que estiver gasto e compro o que você não quer mais.", "loja": "Dá uma olhada no que eu tenho. E se quiser vender algo, eu compro.", "cavalo": "Cavalo bom, bem tratado e ferrado. Quer levar um?"}
+const OFICIO_FALA := {"ferreiro": "Conserto o que estiver gasto e compro o que você não quer mais.", "loja": "Dá uma olhada no que eu tenho. E se quiser vender algo, eu compro.", "cavalo": "Cavalo bom, bem tratado e ferrado. Quer levar um?",
+	"leilao": "Bem-vindo à Casa do Comércio. Quer vender ou comprar? O leilão vale para o mundo todo.", "resetar": "Quer refazer os seus pontos de atributo? Eu devolvo tudo e você distribui de novo.",
+	"alquimia": "Traga catalisadores fracos e ouro, que eu faço um mais forte.", "mural": "Contratos da Guilda dos Aventureiros."}
+const OFICIO_NOME := {"ferreiro": "Ferreiro", "cavalo": "Tratador", "loja": "Vendedor", "leilao": "Leiloeiro", "resetar": "Instrutor", "alquimia": "Alquimista", "mural": "Mural de contratos"}
+# o que cada um oferece (conversa.gd ACOES); o mural abre direto a aba Guilda (conversa.gd)
+const OFICIO_ACOES := {"ferreiro": ["vender", "consertar"], "cavalo": [], "loja": ["comprar", "vender"], "leilao": ["leilao"], "resetar": ["resetar"], "alquimia": ["alquimia"], "mural": []}
 func roupa_oficio(f: String) -> Array:
 	return ROUPA_OFICIO.get(f, ROUPA_OFICIO.loja)
 func oficios_em(B: Dictionary) -> Array:
@@ -587,12 +596,15 @@ func oficios_em(B: Dictionary) -> Array:
 		if not (pr is Array) or pr.size() < 4 or (pr.size() > 4 and int(pr[4]) > 0):
 			continue
 		var T: Dictionary = P.get(str(pr[0]), {})
-		if str(T.get("funcao", "")) == "" or not (T.get("npc") is Array):
+		# um NPC (funcao/npc: a Ferraria, a Vendinha, o Estábulo) ou vários (npcs: a Casa do Comércio, André 2026-12-21)
+		var lista: Array = T.get("npcs", []) if T.get("npcs") is Array else ([[str(T.funcao), T.npc[0], T.npc[1], 0.0]] if str(T.get("funcao", "")) != "" and T.get("npc") is Array else [])
+		if lista.is_empty():
 			continue
 		for c in B.get("pecas", []):
 			if str(c.m) == str(T.m) and absf(float(c.x) - float(pr[1])) < 0.05 and absf(float(c.z) - float(pr[2])) < 0.05:
 				var t := Transform3D(Basis(Vector3.UP, float(c.ry)), Vector3(float(c.x), float(c.y), float(c.z)))
-				l.append({"p": t * Vector3(float(T.npc[0]), 0.05, float(T.npc[1])), "ry": float(c.ry), "funcao": str(T.funcao), "t": t})
+				for q in lista:
+					l.append({"p": t * Vector3(float(q[1]), 0.05, float(q[2])), "ry": float(c.ry) + float(q[3]), "funcao": str(q[0]), "t": t})
 				break
 	return l
 

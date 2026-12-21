@@ -43,6 +43,9 @@ export const MODELOS_VILA = {
   cid_armazem: { w: 8, d: 10, lw: 12, ld: 16, alto: 3.6, sobe: 2.4, frente: 1 },
   // a Taverna da cidade (André 2026-12-19): o sobrado do kit (ferramentas/vilas/pecas.mjs taverna), no lugar da casa grande de pedra
   cid_taverna: { w: 6, d: 8, lw: 7.5, ld: 10.5, alto: 6.5, sobe: 2.8, frente: 1 }, cid_taverna_obra: { w: 6, d: 8, lw: 7.5, ld: 10.5, alto: 2.5, sobe: 0, frente: 1 },
+  // a Casa do Comércio da cidade (André 2026-12-21, ferramentas/vilas/pecas.mjs comercioCidade): o salão de 8 x 12 m e as duas
+  // torres de 4 x 4 m na frente (16 m de largura); o patamar e o degrau da porta vão até z 8,6
+  cid_comercio: { w: 16, d: 12, lw: 17, ld: 18, alto: 6.5, sobe: 2.8, frente: 1 }, cid_comercio_obra: { w: 16, d: 12, lw: 17, ld: 18, alto: 2.5, sobe: 0, frente: 1 },
   // a Ferraria e a Vendinha da cidade (André 2026-12-19, ferramentas/vilas/pecas.mjs CIDADE_PREDIOS): a ferraria aberta na
   // frente (o sólido é o chão e o muro do fundo, como a forja das vilas); a vendinha fechada, o balcão na frente
   cid_ferraria: { w: 6, d: 4, lw: 6.8, ld: 5.8, alto: 3, sobe: 1.6, frente: 1, aberta: true }, cid_ferraria_obra: { w: 6, d: 4, lw: 6.8, ld: 5.8, alto: 1, sobe: 0, frente: 1 },

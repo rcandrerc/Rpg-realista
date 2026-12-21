@@ -1,22 +1,23 @@
-// A Casa do Comércio (história v2, Entrega 3): o leilão entre jogadores com o Otávio, no Rio Claro (shared/leilao.js).
+// A Casa do Comércio (história v2, Entrega 3): o leilão entre jogadores com o leiloeiro, na Casa do Comércio das cidades
+// (André 2026-12-21; antes o Otávio, no Rio Claro) (shared/leilao.js).
 // Uso: node ferramentas/testes/leilao.mjs
 import { Simulacao, MAPA_CLAREIRA, Leilao, LEILAO, contar } from '../../shared/index.js';
 import { nomeItem } from '../../shared/progresso.js';
 import './_tudo-aberto.mjs';
+import { casaDoComercio } from './_casa-comercio.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
 const ev = () => { const e = s.eventos; s.eventos = []; return e; };
 const avisos = (e) => e.filter((x) => x.t === 'aviso').map((x) => x.texto).join(' | ');
 const ultimo = (e, id) => e.filter((x) => x.t === 'leilao' && x.para === id).pop();
-const O = MAPA_CLAREIRA.npcs.find((n) => n.id === 'v_otavio');
-ok(O && O.funcao === 'leilao' && O.vila === 'rio_claro', 'Otávio, o leiloeiro, no Rio Claro');
-const iara = MAPA_CLAREIRA.npcs.find((n) => n.id === 'v_iara');
-ok(iara && iara.funcao === 'resetar' && Math.hypot(iara.x - O.x, iara.z - O.z) < 8, 'Mestra Iara (reset) ao lado da Casa do Comércio');
+// as cidades fixas saíram (André 2026-12-21): o leiloeiro e o instrutor moram na Casa do Comércio das cidades
+const CC = casaDoComercio(s), O = CC.em('leilao'), iara = CC.em('resetar');
+ok(Math.hypot(iara.x - O.x, iara.z - O.z) < 8, 'o instrutor (reset) do lado do leiloeiro, na Casa do Comércio');
 const A = s.adicionarJogador('A', 'Ana', undefined, { conta: 1 }), B = s.adicionarJogador('B', 'Beto', undefined, { conta: 2 });
 for (const j of [A, B]) { j.criando = false; j.prog.ouro = 1000; }
 // longe do Otávio não dá
 s.leilaoMsg('A', { acao: 'ver' });
-ok(/Otávio/.test(avisos(ev())), 'longe do Otávio: avisa onde fica');
+ok(/leiloeiro/.test(avisos(ev())), 'longe do leiloeiro: avisa onde fica');
 for (const j of [A, B]) { j.x = O.x + 1; j.z = O.z + 1; }
 // anunciar
 A.prog.mochila[0] = { k: 'barra_ferro', n: 10 };
@@ -87,7 +88,7 @@ ok(L.meus.length === 0 && L.caixa.itens.length === 9, 'vencidos ficam guardados 
 const L2 = new Leilao(JSON.parse(JSON.stringify(s.leilao.estado())));
 ok(L2.caixa.c1.itens.length === 9 && L2.vendas.c1 === 4 && L2.seq === s.leilao.seq, 'estado guardado volta igual (reiniciar o servidor)');
 // conversa com o Otávio abre a janela do leilão
-s.falar('A', { npc: 'v_otavio' });
+s.falar('A', { npc: CC.id('leilao') });
 e = ev();
 ok(e.some((x) => x.t === 'fala' && x.abrir === 'leilao') && ultimo(e, 'A'), 'falar com o Otávio abre o leilão');
 // a casa some enquanto houver anúncio do item e volta 24 h depois do último (André 2026-11-24)

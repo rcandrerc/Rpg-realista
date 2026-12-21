@@ -42,7 +42,7 @@ for (const d of [...RIVAIS, LIA, ...AMIGOS_VIRTUAIS.slice(0, 2)]) ok(nomeSimples
     { id: 1, nome: 'Yukmei', progresso: JSON.stringify({ cla: { n: 'Brasil', m: [{ id: 'rcaaaa1', nome: 'Otto Escudo', g: 'm' }, { id: 'rcaaaa2', nome: 'Flora', g: 'f' }], disp: [{ r: { id: 'rcaaaa3', nome: 'Alma Ferro', g: 'f' }, ate: Date.now() + 6e5 }] } }) },
     { id: 2, nome: 'Luiza', progresso: JSON.stringify({ cla: { n: 'Seul', m: [{ id: 'rcbbbb1', nome: 'Flora', g: 'f' }, { id: 'rcbbbb2', nome: 'Caio', g: 'm' }] } }) },
   ];
-  const mundo = { clas_npc: { geada: { m: [{ id: 'rccccc1', nome: 'Bento Fogo', g: 'm' }, { id: 'rccccc2', nome: 'Hugo', g: 'm' }] } } }, gravados = {};
+  const mundo = { clas_npc: { geada: { m: [{ id: 'rccccc1', nome: 'Bento Fogo', g: 'm' }, { id: 'rccccc2', nome: 'Zeca', g: 'm' }] } } }, gravados = {};
   const fake = {
     db: { prepare: () => ({ all: () => contas }) }, lerMundo: (k) => mundo[k] ? JSON.parse(JSON.stringify(mundo[k])) : null,
     gravarMundo: (k, v) => { mundo[k] = v; }, q: { progresso: { run: (txt, id) => { gravados[id] = JSON.parse(txt); } } },
@@ -50,11 +50,11 @@ for (const d of [...RIVAIS, LIA, ...AMIGOS_VIRTUAIS.slice(0, 2)]) ok(nomeSimples
   const n = Contas.prototype.nomeUnicoRecrutas.call(fake, 'teste');
   const m1 = gravados[1]?.cla?.m || [], m2 = gravados[2]?.cla?.m || [], d1 = gravados[1]?.cla?.disp?.[0]?.r, b = mundo.clas_npc.geada.m;
   const todos = [...m1, ...m2, ...(d1 ? [d1] : []), ...b];
-  ok(n === 6, `trocou 6 (Otto Escudo, Alma Ferro, Flora repetida, Caio do aventureiro, Bento Fogo, Hugo do NPC da vila): ${n}`);
+  ok(n === 6, `trocou 6 (Otto Escudo, Alma Ferro, Flora repetida, Caio do aventureiro, Bento Fogo, Zeca do NPC do Juncal): ${n}`);
   ok(todos.length === 7 && todos.every((r) => nomeSimples(r.nome)), 'todos com um nome só');
   ok(new Set(todos.map((r) => chaveNome(r.nome))).size === 7, 'nenhum repetido');
   ok(m1.find((r) => r.id === 'rcaaaa2')?.nome === 'Flora', 'a 1ª Flora fica com o nome');
-  ok(b.find((r) => r.id === 'rccccc2')?.nome !== 'Hugo', 'Hugo é nome de NPC de vila: troca');
+  ok(b.find((r) => r.id === 'rccccc2')?.nome !== 'Zeca', 'Zeca é nome de NPC do Juncal: troca');
   ok(m1.find((r) => r.id === 'rcaaaa1')?.g === 'm' && d1?.g === 'f', 'sexo fica o mesmo');
   ok((gravados[1]?.cla?.log || []).some((l) => /Otto Escudo agora se chama/.test(l.txt)), 'registro do clã conta a troca');
   ok(mundo.teste && Contas.prototype.nomeUnicoRecrutas.call(fake, 'teste') === 0, 'só uma vez');

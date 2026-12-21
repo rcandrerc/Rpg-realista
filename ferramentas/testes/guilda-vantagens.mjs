@@ -7,6 +7,7 @@ import { Simulacao, MAPA_CLAREIRA, GUILDA, progressoValido } from '../../shared/
 import { vantagensGuilda, premioGuilda } from '../../shared/guilda.js';
 import { consertarTudo, comDesconto } from '../../shared/progresso.js';
 import './_tudo-aberto.mjs';
+import { casaDoComercio } from './_casa-comercio.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
 // a tabela
@@ -29,7 +30,8 @@ j.criando = false; j.ciente = true;
 const p = j.prog; p.nivel = 40;
 const todos = []; { const ev0 = s.evento.bind(s); s.evento = (e) => { todos.push(e); return ev0(e); }; }
 const avisos = () => s.eventos.filter((e) => e.t === 'aviso' && e.para === 'A').map((e) => e.texto);
-const mural = s.mapa.npcs.find((n) => n.funcao === 'mural');
+// as cidades fixas saíram (André 2026-12-21): o mural é o quadro da Casa do Comércio das cidades
+const mural = casaDoComercio(s).em('mural', 0); mural.x -= 2;
 s.guildaInfo(j);
 ok(p.guilda.of.length === GUILDA.porDia, 'rank F: 5 contratos');
 const base = JSON.stringify(p.guilda.of);

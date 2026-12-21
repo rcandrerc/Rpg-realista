@@ -8,6 +8,7 @@ import { Simulacao, MAPA_CLAREIRA, HISTORIA, ITENS, RECEITAS, PLANTAS, LOJA } fr
 import { guardar, contar } from '../../shared/progresso.js';
 import { etapasDe, totalEtapa } from '../../shared/historia.js';
 import { passarMissao } from './_horta-rapida.mjs';
+import { missaoDeCidade } from './_cidades-removidas.mjs'; // as cidades fixas saíram (André 2026-12-21)
 const so = process.argv[2];
 let falhas = 0;
 const falhou = (m) => { falhas++; console.error('FALHOU', m); };
@@ -182,12 +183,14 @@ function jogar(i) {
   falhou(`${M.id} "${M.nome}": não terminou (etapa ${p.hist.e + 1}: ${s.textoEtapa(j)})`);
   return achados;
 }
+let pulei = 0;
 HISTORIA.forEach((M, i) => {
   if (so && M.id !== so) return;
+  if (missaoDeCidade(M)) { pulei++; return console.log(`${M.id} Cap ${M.cap} ${M.nome}: pulada (NPC de uma cidade fixa que saiu)`); }
   const a = jogar(i);
   console.log(`${M.id} Cap ${M.cap} ${M.nome}: ${a.length ? a.join(' · ') : 'ok'}`);
 });
-if (!so && conferidas < HISTORIA.length * 2) falhou(`só ${conferidas} conferências do NPC que brilha`);
+if (!so && conferidas < (HISTORIA.length - pulei) * 2) falhou(`só ${conferidas} conferências do NPC que brilha`);
 console.log(`NPC que brilha = NPC da etapa: ${conferidas} conferências`);
 console.log(falhas ? `${falhas} falha(s)` : 'robô do guia: todas as missões ok');
 if (falhas) process.exitCode = 1;

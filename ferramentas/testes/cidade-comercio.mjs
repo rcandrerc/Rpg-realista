@@ -1,0 +1,85 @@
+// A Casa do Comércio da cidade do clã (André 2026-12-21: "acabe com as cidades do jogo todas... o problema é a casa do
+// comércio... uma versão menor dessa casa... em cada clã"): as cidades fixas saíram do mapa (os totens ficam) e a Casa do
+// Comércio virou prédio da cidade. Pronta, o leiloeiro abre o leilão, o instrutor reseta a build, a alquimista sintetiza
+// e o quadro da Guilda vale como o mural, para qualquer um; em obra, nada; o modelo vai para o chão da cidade e dá para
+// entrar pela porta (as paredes e as torres são sólidas).
+// Uso: node ferramentas/testes/cidade-comercio.mjs
+import { Simulacao, MAPA_CLAREIRA, CIDADE, VILAS_MUNDO, VILAS_TERRENO, TOTENS, CATALISADOR, ITENS } from '../../shared/index.js';
+import { montarBase } from '../../shared/base.js';
+import { naPeca, MODELOS_VILA } from '../../shared/vilas.js';
+import { readFileSync } from 'node:fs';
+import './_tudo-aberto.mjs';
+const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
+
+// as cidades fixas saíram (fica o Juncal, onde a Geada começa) e os totens continuam no lugar
+const fora = ['rio_claro', 'pouso_serra', 'porto', 'vila_mare', 'aurora', 'vila_veu', 'ultimo_pouso'];
+ok(!VILAS_MUNDO.some((V) => fora.includes(V.id)), `sem as cidades fixas (sobrou: ${VILAS_MUNDO.map((V) => V.id).join(', ')})`);
+ok(VILAS_TERRENO.length === 1 && VILAS_TERRENO[0].id === 'terras', 'sem os terrenos do Porto de Vael e de Aurora');
+for (const id of ['rio_claro', 'pouso_serra', 'porto_vael', 'ilha', 'aurora', 'posto_leste', 'ultimo_pouso']) ok(TOTENS.lista.some((t) => t.id === id), `totem ${id} continua`);
+ok(!MAPA_CLAREIRA.npcs.some((n) => n.vila && fora.includes(n.vila)), 'nenhum NPC das cidades fixas');
+ok(!MAPA_CLAREIRA.npcs.some((n) => n.funcao === 'leilao' || n.funcao === 'mural' || n.funcao === 'guilda'), 'leilão e Guilda só na Casa do Comércio das cidades');
+
+const T = CIDADE.predios.comercio;
+ok(T && T.m === 'cid_comercio' && MODELOS_VILA.cid_comercio && MODELOS_VILA.cid_comercio_obra && CIDADE.dentro.cid_comercio, 'prédio, modelo, obra e de entrar');
+ok(['leilao', 'resetar', 'alquimia', 'mural'].every((f) => T.npcs.some((q) => q[0] === f)), 'leiloeiro, instrutor, alquimista e o quadro da Guilda');
+for (const k of ['cid_comercio', 'cid_comercio_terreo', 'cid_comercio_cima', 'cid_comercio_obra']) ok(readFileSync(new URL('../../godot-prototipo/vilas3d/vilas.glb', import.meta.url)).includes(Buffer.from(`"${k}"`)), `${k} no vilas.glb`);
+
+const s = new Simulacao(MAPA_CLAREIRA);
+const j = s.adicionarJogador('A', 'Ana', undefined, { conta: 7 });
+j.criando = false; j.ciente = true; j.prog.nivel = 40;
+s.cla('A', { acao: 'fundar', nome: 'Vila' });
+const c = j.prog.cla; c.nv = 2; c.cofre = 1e6;
+const K = s.chaveBase(j);
+s.basesCla[K] = { k: K, x: 760, z: 100, raca: 'chama', n: c.n, dono: j.conta, nomeDono: 'Ana', nv: 2, taxa: Date.now(), c: Date.now(), donos: {} };
+const B = s.basesCla[K], C = s.cidadeDe(B);
+delete C.gov;
+C.pr = [{ t: 'armazem', lx: 0, lz: -14, r: 0 }, { t: 'comercio', lx: 18, lz: 4, r: 1 }];
+const P = C.pr[1], R = { x: B.x + P.lx, z: B.z + P.lz, ry: Math.PI / 2 };
+const em = (f, dz = 1.2) => { const q = T.npcs.find((o) => o[0] === f), [x, z] = naPeca(R, q[1], q[2] + dz); return { x, z }; };
+
+// leilão: perto do leiloeiro abre; longe, não
+Object.assign(j, em('leilao'));
+ok(s.pertoDoLeiloeiro(j), 'perto do leiloeiro da cidade: leilão abre');
+j.x += 15;
+ok(!s.pertoDoLeiloeiro(j), 'longe dele: não');
+// em obra ninguém atende
+Object.assign(j, em('leilao')); P.obra = 4;
+ok(!s.pertoDoLeiloeiro(j), 'em obra: o leiloeiro não atende');
+delete P.obra;
+
+// Guilda: o quadro vale como o mural
+Object.assign(j, em('mural', 0.8));
+ok(s.pertoDaGuilda(j), 'perto do quadro: a Guilda vale');
+
+// resetar build com o instrutor (pelo falar do app, com o id ofi_ do ponto de conversa) e pelo pedido direto
+Object.assign(j, em('resetar'));
+const ev = []; const evento0 = s.evento.bind(s); s.evento = (e) => { ev.push(e); evento0(e); };
+s.falar('A', { npc: 'ofi_x#o1:resetar' });
+ok(ev.some((e) => e.t === 'fala' && e.abrir === 'resetar'), 'falar com o instrutor: abre o resetar com o preço');
+j.prog.atr.forca = (j.prog.atr.forca || 3) + 4; j.prog.ouro = 1e6;
+const pontos = j.prog.pontos;
+s.resetarBuild('A');
+ok(j.prog.atr.forca === 3 && j.prog.pontos === pontos + 4, 'o instrutor da cidade reseta a build');
+
+// alquimia: a alquimista da cidade sintetiza
+Object.assign(j, em('alquimia'));
+const S = CATALISADOR.sintese, alvo = Object.keys(ITENS).find((k) => ITENS[k].catalisador && ITENS[k].cr === 2);
+const avisos = [];
+s.sintetizar(j, { k: alvo, n: 1 }, (t) => avisos.push(t));
+ok(!avisos.some((t) => /alquimista/.test(t)), `perto da alquimista da cidade: não pede outra (${avisos.join(' | ') || 'sem aviso'})`);
+j.x += 20; avisos.length = 0;
+s.sintetizar(j, { k: alvo, n: 1 }, (t) => avisos.push(t));
+ok(avisos.some((t) => /alquimista/.test(t)), 'longe: pede a alquimista');
+void S;
+
+// o modelo vai para o chão da cidade, de entrar: as paredes e as torres são sólidas, a porta fica aberta
+const M = montarBase(B);
+ok(M.pecas.some((p) => p.m === 'cid_comercio'), 'a Casa do Comércio no chão da cidade');
+P.obra = 4;
+ok(montarBase(B).pecas.some((p) => p.m === 'cid_comercio_obra'), 'em obra: o modelo da obra');
+delete P.obra;
+const solido = (lx, lz) => { const [x, z] = naPeca(R, lx, lz); return M.sol.some((o) => !o.piso && o.y1 > 0.5 + (o.y0 || 0) && Math.abs((x - o.x) * o.cos - (z - o.z) * o.sen) <= o.hw && Math.abs((x - o.x) * o.sen + (z - o.z) * o.cos) <= o.hd); };
+ok(!solido(-1, 6) && !solido(1, 6), 'as portas em arco abertas');
+ok(solido(-3, 5.88) && solido(0, -5.88) && solido(3.88, 0), 'as paredes do salão');
+ok(solido(-6, 4) && solido(6, 4), 'as torres');
+ok(!solido(0, 1), 'o meio do salão livre');

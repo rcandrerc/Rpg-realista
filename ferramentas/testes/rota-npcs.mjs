@@ -15,7 +15,8 @@ for (let i = 0, c = 0; i < n; i++) if (comp[i] < 0) {
 ok([...terras.values()].every((k) => k === 1), `um pedaço de estrada por terra (${JSON.stringify([...terras])})`);
 const longe = (x, z) => { const b = R.maisPerto(x, z); return Math.hypot(R.xs[b] - x, R.zs[b] - z); };
 const npc = (id) => M.npcs.find((o) => o.id === id);
-for (const id of ['v_rosalina', 'v_benedito', 'v_marisa', 'v_anibal', 'v_jurema']) ok(longe(npc(id).x, npc(id).z) < 8, `${id}: a rua do mercado do Rio Claro passa do lado`);
+// a Rua do Mercado do Rio Claro saiu com as cidades fixas (André 2026-12-21)
+ok(!['v_rosalina', 'v_benedito', 'v_marisa', 'v_anibal', 'v_jurema'].some((id) => npc(id)), 'sem os vendedores da rua do mercado do Rio Claro');
 // 2026-12-03 (packs na área de combate): o Pedrão foi para o pátio do Juncal; a Estrada do Mercador fica (chega no lugar de
 // antes dele) e a rota até ele sai da estrada do Juncal
 ok(longe(-40, -30) < 3, 'a Estrada do Mercador continua chegando no lugar de antes do Pedrão');

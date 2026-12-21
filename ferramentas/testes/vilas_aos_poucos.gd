@@ -119,33 +119,34 @@ func _rodar() -> void:
 		V.montadas.erase(id)
 		V._sm_grade = {}
 		V._sm_feitas = {}
-	ok(cidades >= 3, "cidades com calçamento no teste (%d)" % cidades)
+	# só o Juncal tem calçamento desde que as cidades fixas saíram (André 2026-12-21)
+	ok(cidades >= 1, "cidades com calçamento no teste (%d)" % cidades)
 	# a vila sai no meio da obra
 	var aur: Dictionary = {}
 	for Vi in V.vilas:
-		if str(Vi.id) == "aurora":
+		if str(Vi.id) == "juncal":
 			aur = Vi
-	ok(not aur.is_empty(), "Aurora no mundo.json")
+	ok(not aur.is_empty(), "Juncal no mundo.json")
 	V._montar(aur)
 	await process_frame
 	await process_frame
-	ok(V._obra, "Aurora ainda montando depois de 2 quadros")
-	V.montadas["aurora"].queue_free()
-	V.montadas.erase("aurora")
+	ok(V._obra, "Juncal ainda montando depois de 2 quadros")
+	V.montadas[str(aur.id)].queue_free()
+	V.montadas.erase(str(aur.id))
 	for i in 5:
 		await process_frame
 	ok(not V._obra and not V._sm_liga, "obra parou e liberou a próxima")
-	ok(not V._sm_feitas.has("aurora"), "vila que não terminou não fica marcada como feita")
+	ok(not V._sm_feitas.has(str(aur.id)), "vila que não terminou não fica marcada como feita")
 	V._sm_grade = {}
 	Engine.set_meta("vilas_tudo_junto", true)
 	V._montar(aur)
-	var a2 := assinatura(V.montadas["aurora"])
-	V.montadas["aurora"].free()
-	V.montadas.erase("aurora")
+	var a2 := assinatura(V.montadas[str(aur.id)])
+	V.montadas[str(aur.id)].free()
+	V.montadas.erase(str(aur.id))
 	V._sm_grade = {}
 	V._sm_feitas = {}
 	V._montar(aur)
 	Engine.remove_meta("vilas_tudo_junto")
-	ok(str(a2) == str(assinatura(V.montadas["aurora"])), "montada de novo sai igual")
+	ok(str(a2) == str(assinatura(V.montadas[str(aur.id)])), "montada de novo sai igual")
 	print("FALHAS ", falhas)
 	quit(1 if falhas > 0 else 0)
