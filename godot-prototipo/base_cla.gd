@@ -1347,7 +1347,8 @@ func _desenhar_prev(c: Vector2) -> void:
 # ---------- chão nivelado e estrada da base (André 2026-11-23; a mesma conta do servidor: shared/terrapleno.js) ----------
 # O servidor manda o y do platô, até onde a rampa vai (wmax) e os pontos da estrada [x, z, y, ...]. Aqui a grade do
 # mundo (terreno.gd mundo_g.h) muda igual à do servidor: o chão volta ao de antes onde a base saiu, e os pedaços do chão,
-# o mato e as árvores em volta são refeitos. A estrada é uma faixa de terra batida em cima do chão.
+# as árvores da mata em volta são refeitos, e o resto que fica em cima do chão escuta o aviso terreno.chao_mudou. A estrada
+# é uma faixa de terra batida em cima do chão.
 const TP := {"meio": 33.0, "rampa": 0.25, "wMin": 6.0, "wMax": 90.0, "larg": 5.6, "borda": 11.0} # larg 5,6: os 4 cantos da grade embaixo da estrada ficam no perfil (o chão desenhado não cobre a estrada)
 var _chao_sig := "" # até a parte 25 do FPS: a lista inteira em texto, para pular quando nada mudou (agora: por base, em _chao_lista)
 var _orig := {} # k da grade -> altura de antes
@@ -1491,21 +1492,13 @@ func _chao_das_bases() -> Dictionary:
 	var MT = m.get_node_or_null("MundoGrande")
 	if MT != null and MT.has_method("refazer"):
 		MT.refazer(cels)
-	if m.mato != null:
-		for r: Rect2 in areas:
-			m.mato.refazer_area(r.position.x, r.position.y, r.end.x, r.end.y)
-	var PL = m.get("plantio")
-	if PL != null and PL.has_method("chao_mudou_areas"):
-		PL.chao_mudou_areas(areas) # árvores plantadas (jogadores e bots) acompanham o chão
 	var rets := _rets_das_casas(g, cels)
 	for k in _ruas: # a estrada que passa onde a altura mudou vai para o chão novo
 		if not refazer.has(k) and _ruas[k].size() >= 2 and _toca(rets, _caixa_estrada(_ruas[k], 4.2)):
 			refazer[k] = true
 	_desenhar_estradas(refazer)
 	_rede_rota()
-	var C = m.get("construcao")
-	if C != null and C.has_method("chao_mudou_areas"):
-		C.chao_mudou_areas(areas) # terra arada e peças dos lotes descem ou sobem junto com o chão
+	T.chao_mudou.emit(areas) # tudo que fica em cima do chão vai para a altura nova (terreno.gd chao_mudou)
 	return {"rets": rets}
 
 static func _pontos_estrada(e: Array) -> Array:

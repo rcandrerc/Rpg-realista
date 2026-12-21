@@ -48,9 +48,14 @@ func _init(principal) -> void:
 
 func _ready() -> void:
 	sta = sta_max()
+	m.terreno.chao_mudou.connect(chao_mudou_areas)
 	for c in m.mundo.get("coletaveis", []):
 		var o := {"id": str(c.id), "tipo": str(c.tipo), "pos": Vector3(float(c.x), 0, float(c.z)), "r": float(c.r), "cargas": -1, "volta_ate": -1.0}
-		o.pos.y = float(c.y) if c.has("y") else m.terreno.altura(o.pos.x, o.pos.z) # veio de caverna: o chão dela
+		if c.has("y"): # veio de caverna: o chão dela (o chão de cima mudando não mexe nele)
+			o.pos.y = float(c.y)
+			o.caverna = true
+		else:
+			o.pos.y = m.terreno.altura(o.pos.x, o.pos.z)
 		if c.get("solto", false):
 			o.solto = true
 			_montar_solto(o, float(c.get("ry", 0.0)))
@@ -85,6 +90,27 @@ func _ready() -> void:
 	add_child(queda)
 	ferramentas["min"] = _ferramenta("res://ferramentas3d/Pickaxe_Bronze.gltf")
 	ferramentas["len"] = _ferramenta("res://ferramentas3d/Axe_Bronze.gltf", 1.05) # o machado é mais fino: um pouco maior para ler na mão
+
+# o chão mudou de altura (aviso terreno.chao_mudou: a cidade do clã nivelou o chão; André 2026-12-21: "várias pedras
+# flutuando"): as pedras e os galhos soltos e os veios dessas áreas vão para o chão novo, pela mesma conta de quando
+# nascem (o "Coletar" pede menos de 1,5 m de altura entre o herói e a pedra)
+func chao_mudou_areas(areas: Array) -> void:
+	for l in [soltos, veios]:
+		for o: Dictionary in l:
+			if o.has("caverna"):
+				continue
+			var p: Vector3 = o.pos
+			var dentro := false
+			for a: Rect2 in areas:
+				if a.has_point(Vector2(p.x, p.z)):
+					dentro = true
+					break
+			if not dentro:
+				continue
+			o.pos.y = m.terreno.relevo(p.x, p.z) if o.has("solto") else m.terreno.altura(p.x, p.z)
+			var no = o.get("no")
+			if no is Node3D and is_instance_valid(no):
+				no.position.y = o.pos.y
 
 # ---------- estamina ----------
 func sta_max() -> float:

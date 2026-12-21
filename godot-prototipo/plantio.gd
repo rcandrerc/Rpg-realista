@@ -21,6 +21,9 @@ var _maca_mat: Material
 func _init(principal) -> void:
 	m = principal
 
+func _ready() -> void:
+	m.terreno.chao_mudou.connect(chao_mudou_areas)
+
 # a foto do servidor (online.gd)
 func atualizar(lista: Array) -> void:
 	for v in lista:
@@ -32,12 +35,8 @@ func atualizar(lista: Array) -> void:
 		elif v.size() >= 7 and not arvores.has(id):
 			botar(id, str(v[1]), float(v[2]), float(v[3]), float(v[4]), float(v[5]), float(v[6]))
 
-# o chão mudou de altura (base do clã nivelada, base_cla.gd; André 2026-11-23: "as árvores também" voando): as árvores
-# plantadas dessa área descem ou sobem junto com o chão
-func chao_mudou(area: Rect2) -> void:
-	chao_mudou_areas([area])
-
-# várias áreas numa volta só (base_cla.gd _chao_das_bases: em volta de cada base e estrada que mudou; FPS parte 25)
+# o chão mudou de altura (aviso terreno.chao_mudou; André 2026-11-23: "as árvores também" voando): as árvores
+# plantadas dessas áreas descem ou sobem junto com o chão
 func chao_mudou_areas(areas: Array) -> void:
 	for id in arvores:
 		var no = arvores[id].get("no")
