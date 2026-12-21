@@ -11,8 +11,9 @@ const ENVERGADURA := 2.3 # metade da largura da asa (m)
 const NARIZ := 1.3 # m: a ponta da frente fica tanto à frente do quadril
 const CAUDA := 0.85 # m: o meio da borda de trás fica tanto atrás do quadril
 const PONTA := -0.55 # m: as pontas das asas ficam tanto atrás do quadril (asa em flecha, de morcego)
-const DIEDRO := 0.32 # m: as pontas sobem tanto acima do meio
-const BARRIGA := 0.2 # m: a asa fica tanto abaixo do quadril (a barriga encosta no pano)
+const DIEDRO := 0.85 # m: as pontas sobem tanto acima do meio (asa em V; André 21/12)
+const BOJO := 0.17 # m: o pano estufa para cima entre as costelas, empurrado pelo vento (como a vela do navio)
+const BARRIGA := 0.4 # m: a asa fica tanto abaixo do quadril (o corpo fica por cima, apoiado nos braços)
 const DEITA := deg_to_rad(80.0) # quanto o corpo deita (90 = reto); o resto vira nariz um pouco para cima
 const ERGUE_CABECA := deg_to_rad(55.0) # pescoço e cabeça erguem tanto (olha para a frente, não para o chão)
 const PERNAS_RETAS := 0.75 # quanto as pernas voltam para a pose reta (1 = retas como em pé)
@@ -108,6 +109,8 @@ class Deitar extends SkeletonModifier3D:
 	var _pescoco := -1
 	var _cabeca := -1
 	var _pernas: Array = [] # coxas, canelas e pés: voltam para perto da pose reta (pernas esticadas para trás)
+	var _bracos: Array = [] # [braço, antebraço, mão, lado de fora] de cada lado
+	var _cima := Vector3.UP
 
 	func preparar(esq: Skeleton3D) -> void:
 		_quadril = esq.find_bone("J_Bip_C_Hips")
@@ -127,6 +130,12 @@ class Deitar extends SkeletonModifier3D:
 		if (p.call("J_Bip_R_ToeBase") - p.call("J_Bip_R_Foot")).dot(_frente) < 0.0:
 			_frente = -_frente
 		_eixo = cima.cross(_frente).normalized() # girar em volta dele leva a cabeça para a frente
+		_cima = cima
+		_bracos.clear()
+		for l in [["R", 1.0], ["L", -1.0]]:
+			var b := [esq.find_bone("J_Bip_%s_UpperArm" % l[0]), esq.find_bone("J_Bip_%s_LowerArm" % l[0]), esq.find_bone("J_Bip_%s_Hand" % l[0]), lado * float(l[1])]
+			if b[0] >= 0 and b[1] >= 0 and b[2] >= 0:
+				_bracos.append(b)
 		_pos_quadril = esq.get_bone_rest(_quadril).origin
 
 	func _process_modification() -> void:
@@ -148,6 +157,23 @@ class Deitar extends SkeletonModifier3D:
 		# cabeça erguida olhando para onde voa (deitada de bruços, o rosto ficaria para baixo)
 		_girar(s, _pescoco, -ERGUE_CABECA * 0.45 * peso)
 		_girar(s, _cabeca, -ERGUE_CABECA * 0.55 * peso)
+		# braços para baixo (André 21/12), um pouco abertos, as mãos nas alças debaixo dos ombros, cotovelo meio dobrado
+		for b in _bracos:
+			var fora: Vector3 = b[3]
+			_apontar(s, b[0], b[1], (-_cima * 0.9 + fora * 0.3 + _frente * 0.1).normalized())
+			_apontar(s, b[1], b[2], (-_cima * 0.85 + _frente * 0.4 + fora * 0.05).normalized())
+
+	# gira o osso para ele (do osso até o filho) apontar para "alvo" (direção no espaço do corpo deitado: o giro do
+	# quadril vem junto, então "para baixo" é para baixo de verdade)
+	func _apontar(s: Skeleton3D, o: int, filho: int, alvo: Vector3) -> void:
+		var g := s.get_bone_global_pose(o)
+		var eixo: Vector3 = s.get_bone_global_pose(filho).origin - g.origin
+		if eixo.length() < 1e-5:
+			return
+		var giro := Quaternion(eixo.normalized(), alvo).slerp(Quaternion(), 1.0 - peso)
+		var pai := s.get_bone_parent(o)
+		var pg := s.get_bone_global_pose(pai).basis if pai >= 0 else Basis()
+		s.set_bone_pose_rotation(o, (pg.inverse() * Basis(giro) * g.basis).get_rotation_quaternion())
 
 	func _girar(s: Skeleton3D, o: int, ang: float) -> void:
 		if o < 0:
@@ -185,14 +211,15 @@ func _montar_asa() -> Node3D:
 		for u in [0.34, 0.66]:
 			raiz.add_child(_vara(pulso, _ponto_asa(lado * u, 1.0), 0.013, ouro))
 		raiz.add_child(_vara(_ponto_asa(lado * 0.16, 0.0), _ponto_asa(lado * 0.12, 1.0), 0.013, ouro))
-	# a barra das mãos, na frente da cabeça, presa no nariz por dois pés
+	# as alças das mãos: um punho de madeira em cada lado, debaixo dos ombros, preso no pano por um pé
 	var madeira := StandardMaterial3D.new()
 	madeira.albedo_color = Color("4a2c1a")
 	madeira.roughness = 0.7
-	var barra_y := BARRA.y
-	raiz.add_child(_vara(Vector3(-0.3, barra_y, BARRA.z), Vector3(0.3, barra_y, BARRA.z), 0.022, madeira))
-	for x in [-0.22, 0.22]:
-		raiz.add_child(_vara(Vector3(x, barra_y, BARRA.z), _ponto_asa(x / ENVERGADURA, 0.08), 0.014, madeira))
+	for lado in [-1.0, 1.0]:
+		var m := Vector3(ALCA.x * lado, ALCA.y, ALCA.z)
+		raiz.add_child(_vara(m + Vector3(0, 0, -0.09), m + Vector3(0, 0, 0.09), 0.02, madeira))
+		var pe := _ponto_asa(m.x / ENVERGADURA, clampf((NARIZ - m.z) / (NARIZ + CAUDA), 0.0, 1.0))
+		raiz.add_child(_vara(m, pe, 0.014, ouro))
 	var joia := MeshInstance3D.new() # a brasa no nariz
 	var esf := SphereMesh.new()
 	esf.radius = 0.06
@@ -210,7 +237,7 @@ func _montar_asa() -> Node3D:
 	raiz.add_child(joia)
 	return raiz
 
-const BARRA := Vector3(0.0, -0.02, 1.12) # onde as mãos seguram (espaço da asa)
+const ALCA := Vector3(0.24, -0.34, 0.5) # onde a mão direita segura (espaço da asa; a esquerda é o espelho)
 const COSTELAS := [0.12, 0.34, 0.66, 1.0] # onde as costelas tocam a borda de trás (u); entre elas o pano entra
 
 # u: -1 ponta esquerda a 1 ponta direita; v: 0 borda da frente a 1 borda de trás (recortada em ondas entre as costelas)
@@ -226,8 +253,17 @@ func _ponto_asa(u: float, v: float) -> Vector3:
 		if a > c0 and a < c1:
 			gomo = 0.22 * (1.0 - a * 0.5) * sin(PI * (a - c0) / (c1 - c0))
 	var z: float = lerpf(frente, tras + gomo, v)
-	var y: float = -BARRIGA + DIEDRO * pow(a, 1.5) + 0.07 * sin(PI * v) * (1.0 - a) # barriga do pano para cima
+	var y: float = -BARRIGA + DIEDRO * pow(a, 1.15) + BOJO * _bojo(a) * sin(PI * v)
 	return Vector3(u * ENVERGADURA, y, z)
+
+# 0 em cima das costelas, 1 no meio do pano entre duas costelas (onde o vento estufa mais)
+func _bojo(a: float) -> float:
+	for i in COSTELAS.size() - 1:
+		var c0: float = COSTELAS[i]
+		var c1: float = COSTELAS[i + 1]
+		if a > c0 and a < c1:
+			return sin(PI * (a - c0) / (c1 - c0))
+	return 0.0
 
 func _malha_pano() -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -242,6 +278,7 @@ func _malha_pano() -> ArrayMesh:
 				var v: float = float(p[1]) / nv
 				# UV.x = perto da borda (pontas e borda de trás brilham), UV.y = do meio para a ponta
 				st.set_uv(Vector2(maxf(v, absf(u)), absf(u)))
+				st.set_uv2(Vector2(_bojo(absf(u)) * sin(PI * v), v)) # quanto aquele ponto do pano tremula no vento
 				st.add_vertex(_ponto_asa(u, v))
 	st.generate_normals()
 	return st.commit()
@@ -251,6 +288,10 @@ func _material_pano() -> ShaderMaterial:
 	sh.code = """
 shader_type spatial;
 render_mode cull_disabled;
+void vertex() {
+	// o pano estufado tremula de leve no vento (só onde está solto, entre as costelas)
+	VERTEX.y += UV2.x * 0.025 * sin(TIME * 9.0 + UV2.y * 7.0 + UV.y * 11.0);
+}
 uniform vec3 vermelho : source_color;
 uniform vec3 vinho : source_color;
 uniform vec3 brasa : source_color;

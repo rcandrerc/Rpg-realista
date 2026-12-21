@@ -42,6 +42,8 @@ func _initialize() -> void:
 	m.add_child(cam)
 	cam.current = true
 	await esperar(20)
+	var asa: Transform3D = m.planador_fx._asa.global_transform.affine_inverse()
+	print("MAOS na asa: direita ", asa * m.ponto_mao(), " esquerda ", asa * m.ponto_mao_esq())
 	print("ANIM AGORA ", m.heroi_anim.current_animation, " planando ", m.mov.planando)
 	await foto("1-lado", Vector3(3.6, 0.6, 0.6))
 	await foto("2-tres-quartos-de-tras", Vector3(2.4, 2.6, -3.6))
