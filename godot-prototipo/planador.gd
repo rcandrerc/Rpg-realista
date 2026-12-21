@@ -1,8 +1,8 @@
 extends Node3D
-# Planador "Asas de Brasa" (protótipo, André 2026-12-21; PLANADOR em shared/dados.js): a asa vermelha de morcego com
-# costelas douradas e borda de brasa, com a heroína DEITADA EM CIMA dela, de bruços, as mãos na barra da frente (André
-# 21/12: "em vez de ficar embaixo que nem uma asa delta, voar em cima deitado", como no ArcheAge); o rastro de brasas
-# atrás e as correntes de vento (coluna de brasas e folhas subindo em espiral, visível de longe). Quem anda é o andar.gd
+# Planador "Asas de Brasa" (protótipo, André 2026-12-21; PLANADOR em shared/dados.js): a asa preta de morcego com
+# dedos e borda dourados, com a heroína DEITADA EM CIMA dela, de bruços, os braços para baixo nas alças (André
+# 21/12: "em vez de ficar embaixo que nem uma asa delta, voar em cima deitado", como no ArcheAge). Sem rastro de
+# brasas atrás (André 21/12: "parece coisa de Minecraft", tirado). As correntes de vento (coluna de brasas e folhas subindo em espiral, visível de longe). Quem anda é o andar.gd
 # (planando, na_corrente); aqui é só o visual. Malhas feitas aqui mesmo, sem arquivo novo: poucos triângulos para o celular.
 # O corpo deita pelo osso do quadril (Deitar, por cima da animação "parede_balanca", braços esticados acima da cabeça):
 # o herói (nó) continua em pé no lugar de sempre, então câmera, nome e sombra não mudam.
@@ -34,7 +34,6 @@ const BRASA := Color("ff8a3a")
 
 var jogo # main.gd
 var _asa: Node3D
-var _rastro: CPUParticles3D
 var _abertura := 0.0 # 0 fechado, 1 aberto
 var _correntes: Array = [] # [{no, c}]
 var _conferir_t := 0.0
@@ -48,8 +47,6 @@ func _ready() -> void:
 	_asa = _montar_asa()
 	_asa.visible = false
 	add_child(_asa)
-	_rastro = _montar_rastro()
-	add_child(_rastro)
 	for c in jogo.mundo.get("planador", {}).get("correntes", []):
 		var no := _montar_corrente(c)
 		add_child(no)
@@ -59,7 +56,6 @@ func passo(dt: float) -> void:
 	var mov = jogo.mov
 	_abertura = move_toward(_abertura, 1.0 if mov.planando else 0.0, dt / ABRE)
 	_asa.visible = _abertura > 0.01
-	_rastro.emitting = mov.planando
 	_rola = lerpf(_rola, clampf(-float(mov.giro) * 0.18, -0.45, 0.45), minf(1.0, dt * 5.0))
 	_deitar_corpo()
 	if _asa.visible:
@@ -101,7 +97,6 @@ func _por_embaixo(mov) -> void:
 		quadril = jogo.heroi.global_position + Vector3(0, _deitar.altura, 0)
 	var k: float = ease(_abertura, 0.4)
 	_asa.global_transform = Transform3D(b * Basis.from_scale(Vector3(k, lerpf(0.4, 1.0, k), lerpf(0.6, 1.0, k))), quadril)
-	_rastro.global_position = quadril + b * Vector3(0, -BARRIGA, -CAUDA * 0.8)
 
 # Deita o corpo inteiro pelo osso do quadril (raiz do corpo): por cima da animação, o tronco vai para a frente até
 # ficar de bruços, a cabeça para onde voa, as pernas esticadas para trás; o quadril fica parado na altura de pé.
@@ -379,28 +374,6 @@ func _rampa(a: Color, b: Color) -> Gradient:
 	g.set_color(0, a)
 	g.set_color(1, b)
 	return g
-
-func _montar_rastro() -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	p.amount = 28
-	p.lifetime = 1.1
-	p.emitting = false
-	p.local_coords = false
-	var q := QuadMesh.new()
-	q.size = Vector2(0.09, 0.09)
-	p.mesh = q
-	p.material_override = _material_brasa()
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(ENVERGADURA * 0.7, 0.05, 0.1)
-	p.direction = Vector3.UP
-	p.spread = 40.0
-	p.initial_velocity_min = 0.2
-	p.initial_velocity_max = 0.7
-	p.gravity = Vector3(0, 0.4, 0)
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.4
-	p.color_ramp = _rampa(Color(1.0, 0.75, 0.35, 1.0), Color(1.0, 0.3, 0.1, 0.0))
-	return p
 
 # ---------- corrente de vento ----------
 func _montar_corrente(c: Dictionary) -> Node3D:
