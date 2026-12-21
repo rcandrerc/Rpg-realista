@@ -1791,6 +1791,7 @@ func montar_status() -> void:
 		acoes.add_child(ok)
 		conteudo.add_child(acoes)
 	separador("Herói")
+	P.st = P.calcular_status() # André 2026-12-21: P.st velho (equipamento/reforço mudou depois) fazia a prévia 'cair'; o painel e a prévia usam a mesma conta fresca
 	var st: Dictionary = P.st
 	var g := GridContainer.new()
 	g.columns = 2
