@@ -31,6 +31,7 @@ const Musica = preload("res://musica.gd")
 const Inclinar = preload("res://inclinar.gd")
 const Encostar = preload("res://encostar.gd") # escalando, corpo, mãos e pés encostam na pedra (André 2026-11-07)
 const AguaFx = preload("res://agua_fx.gd")
+const Planador = preload("res://planador.gd") # Asas de Brasa: a asa, o rastro e as correntes de vento (protótipo 2026-12-21)
 const Armadura = preload("res://armadura.gd")
 const Aparencia = preload("res://aparencia.gd")
 const VisualNpc = preload("res://visual_npc.gd")
@@ -235,6 +236,7 @@ var _encosta_giro := 0.0 # rad: o corpo fica de frente para a face da pedra
 var sons # sons.gd
 var musica # musica.gd: música de fundo em loop (volume em Configurações > Música)
 var montaria = null # montaria.gd: montado no lobo (botão do lobo); null = a pé
+var planador_fx # planador.gd: o visual do planador (quem plana é o andar.gd)
 # sensação do combate (ajuste aqui testando no celular)
 const FILA_TEMPO := 0.3 # s que um botão apertado na hora errada fica guardado esperando poder sair
 const FILA_PULO := 0.15 # o pulo apertado pouco antes de pousar sai no pouso
@@ -424,6 +426,8 @@ func _ready() -> void:
 	_passo("fx_boss")
 	agua_fx = AguaFx.new()
 	add_child(agua_fx)
+	planador_fx = Planador.new(self)
+	add_child(planador_fx)
 	combate = Combate.new(self)
 	criar_heroi()
 	_passo("heroi")
@@ -3319,6 +3323,7 @@ func ponto_mao_esq() -> Vector3:
 	return heroi_esq.global_transform * heroi_esq.get_bone_global_pose(mao_esquerda).origin
 
 func comecar(nome: String, ts: float, hits: Array, ao_acertar: Callable, extra := {}) -> void:
+	mov.fechar_planador() # golpe ou skill no ar fecha as Asas de Brasa
 	var dur: float = heroi_anim.get_animation(nome).length / ts
 	heroi_anim.play(nome, extra.get("fade", 0.08), ts)
 	acao = {"nome": nome, "t": 0.0, "dur": dur, "hits": hits.duplicate(), "feitos": 0, "fn": ao_acertar}
@@ -3485,6 +3490,10 @@ func _tentar(qual: String) -> bool:
 				return false
 			var folego: bool = trabalho.pode(float(trabalho.E.mortal))
 			var p: String = mov.pular(folego)
+			if p == "planador" or p == "fecha_planador": # no ar depois do pulo duplo: abre (ou fecha) as Asas de Brasa
+				acao = {}
+				sons.tocar("pano", -4.0 if p == "planador" else -10.0)
+				return true
 			if p == "":
 				if not folego and not mov.chao and mov.pulos == 1:
 					hud.aviso("Sem fôlego!")
@@ -4867,6 +4876,8 @@ func atualizar_heroi(dt: float) -> void:
 			a = mov.manobra.nome # freada e meia-volta: o corpo anda pelo caminho do quadril da animação (andar.gd)
 		elif mov.arrancada != null:
 			a = "corrida"
+		elif mov.planando:
+			a = String(mundo.parado.balanca) # pendurada na barra do planador, balançando (Mixamo Hanging)
 		elif mov.mortal > 0.0:
 			a = "mortal"
 		elif not mov.chao:
@@ -5005,6 +5016,8 @@ func corpo_vivo(dt: float, estava_no_chao: bool) -> void:
 	_passo_crawl(dt)
 	if agua_fx:
 		agua_fx.passo(dt, heroi, heroi_esq, _nadando and mov.mergulho < 0.4, float(terreno.agua.nivel), heroi_anim._nada, vel, mov.ry, heroi_anim.voltas_nado)
+	if planador_fx:
+		planador_fx.passo(dt)
 	# passos: um som a cada passada (mais longa correndo), só no chão (nadando não tem passo)
 	if mov.chao and mov.esc == null and vel > 0.5 and not _nadando and mov.veiculo.is_empty():
 		_passo_dist += vel * dt
@@ -6277,6 +6290,7 @@ func corpo_caido(dt: float) -> void:
 
 # o herói levou dano: tranco na câmera, som e vibração (offline e online)
 func apanhou() -> void:
+	mov.fechar_planador() # levou golpe planando: cai
 	volta.cancelar("Atacado! A volta para a vila parou")
 	cam.tremer(0.45)
 	hud.levou_dano()
