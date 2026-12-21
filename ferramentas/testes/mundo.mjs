@@ -40,7 +40,9 @@ for (const L of LUGARES_MUNDO) {
   for (let a = 0; a < 6.28; a += 0.3) for (const f of [0.3, 0.6, 0.9]) pior = Math.max(pior, Math.abs(alturaMundo(G, L.x + Math.cos(a) * L.r * f, L.z + Math.sin(a) * L.r * f) - L.y));
   for (let a = 0; a < 6.28; a += 0.2) for (let d = 0; d < 60; d += 2) if (alturaMundo(G, L.x + Math.cos(a) * d, L.z + Math.sin(a) * d) < 0) { praia = Math.min(praia, d); break; }
   const T = terraEm(G, L.x, L.z);
-  ok(T?.id === L.terra && (L.tipo === 'porto' ? praia < 30 : pior < 0.15 && praia > L.r + 10), `${L.id} (${L.tipo}) em ${L.terra}, plano (${pior.toFixed(2)} m), mar a ${praia === Infinity ? '60+' : praia} m`);
+  // plano: 0 (André 2026-12-21: a cidade que saiu não deixa platô, o chão é o relevo): só confere a terra e o mar
+  const semPlano = L.plano === 0;
+  ok(T?.id === L.terra && (L.tipo === 'porto' ? praia < 30 : (semPlano || pior < 0.15) && praia > L.r + 10), `${L.id} (${L.tipo}) em ${L.terra}, ${semPlano ? 'sem platô' : `plano (${pior.toFixed(2)} m)`}, mar a ${praia === Infinity ? '60+' : praia} m`);
 }
 for (let a = 0; a < LUGARES_MUNDO.length; a++) for (let b = a + 1; b < LUGARES_MUNDO.length; b++) {
   const A = LUGARES_MUNDO[a], B = LUGARES_MUNDO[b];
