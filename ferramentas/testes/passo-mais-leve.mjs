@@ -1122,7 +1122,9 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
     const P = this._posJog, J = [...this.jogadores.values()];
     if (P !== copia) { L18.copias++; copia = P; }
     if (!P || P.l.length !== J.length || J.some((o, i) => P.l[i] !== o || !Object.is(P.xz[2 * i], Number(o.x)) || !Object.is(P.xz[2 * i + 1], Number(o.z)))) L18.velha++;
-    if (empate && c === empate.m) { L18.empates++; if (r === empate.a) L18.empateA++; else if (r === empate.b) L18.empateB++; }
+    // só vale como empate se os dois ainda estão a exatamente a mesma distância (um golpe ou esbarrão entre a colocação e a
+    // pergunta mexe um deles, e aí o mais perto ganha certo)
+    if (empate && c === empate.m && Math.hypot(c.x - empate.a.x, c.z - empate.a.z) === Math.hypot(c.x - empate.b.x, c.z - empate.b.z)) { L18.empates++; if (r === empate.a) L18.empateA++; else if (r === empate.b) L18.empateB++; }
     return r;
   };
   // antes do laço dos monstros (passoTimes é o último antes dele): os jogadores de teste colados em monstros comuns, um

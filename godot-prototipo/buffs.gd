@@ -79,14 +79,14 @@ func itens(bf) -> Array:
 				_total[chave] = falta
 		var tot: float = float(_total.get(chave, falta))
 		var v = b[2] if b.size() > 2 else 0
-		r.append({"k": k, "v": v, "x": b[3] if b.size() > 3 else null, "xp": float(b[4]) if b.size() > 4 else 0.0, "falta": falta,
-			"frac": clamp(falta / max(0.1, tot), 0.0, 1.0) if falta > 0.0 else 1.0, "bom": _bom(k, v) or (k == "cid" and float(v) == 0.0)})
+		r.append({"k": k, "v": v, "x": b[3] if b.size() > 3 else null, "falta": falta,
+			"frac": clamp(falta / max(0.1, tot), 0.0, 1.0) if falta > 0.0 else 1.0, "bom": _bom(k, v)})
 	return r
 
 func _bom(k: String, v) -> bool:
 	if k in ["cla", "co", "escudo", "banq", "xp2"]:
 		return true
-	if k == "mesa" or k == "cid": # cid: o Bônus da cidade pela Era, CIDADE.bonus
+	if k == "mesa":
 		return float(v) > 0.0
 	return false
 
@@ -109,6 +109,23 @@ func do_alvo(e) -> Array:
 func do_id(id: String) -> Array:
 	var o = m.online.outros.get(id) if m.online else null
 	return itens(o.get("bf", [])) if o is Dictionary else []
+
+# o ícone do Bônus do clã como textura (o mesmo desenho da barra do herói), para o Sprite3D ao lado da barra de vida em
+# cima de cada personagem em clã (online.gd _icone_cla; André 2026-12-20: "apareça do lado da barra de HP de todos os
+# personagens"). Desenhado uma vez numa SubViewport e usado por todos.
+var _tex_cla: Texture2D
+func textura_cla() -> Texture2D:
+	if _tex_cla == null:
+		var vp := SubViewport.new()
+		vp.size = Vector2i(64, 64)
+		vp.transparent_bg = true
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		var n := Node2D.new()
+		n.draw.connect(func() -> void: _icone(n, Vector2(32, 32), 27.0, {"k": "cla", "v": 0, "bom": true, "frac": 1.0}))
+		vp.add_child(n)
+		add_child(vp)
+		_tex_cla = vp.get_texture()
+	return _tex_cla
 
 # o que muda o desenho: os ícones e, com tempo correndo, 4 vezes por segundo (a borda encolhe)
 func assinatura(lista: Array) -> String:
@@ -200,11 +217,6 @@ func _icone(ci: CanvasItem, c: Vector2, r: float, it: Dictionary) -> void:
 				_tigela(ci, c, ri)
 		"mesa":
 			_tigela(ci, c, ri)
-		"cid": # o Bônus da cidade: a casa da cidade
-			var tc: Texture2D = Menu.icone_tex("cid_casa")
-			if tc:
-				var lc := r * 1.5
-				ci.draw_texture_rect(tc, Rect2(c - Vector2(lc, lc) * 0.5, Vector2(lc, lc)), false, Color.WHITE)
 		"xp2": # Poção de XP (Loja da Arena, André 2026-11-30): o frasco dourado
 			var tx: Texture2D = Menu.icone_tex(Progresso.icone_item({"k": "pocao_xp"}))
 			if tx:
@@ -362,24 +374,14 @@ static func _pct(x) -> String:
 func texto(it: Dictionary) -> Array:
 	var v = it.get("v", 0)
 	match str(it.k):
-		"cla":
-			return [Idioma.frase("Clã Nv %d") % int(v), Idioma.frase("+%s de XP e ouro dos monstros") % _pct(it.get("x", 0))]
+		"cla": # o Bônus do clã (CLA.bonus): sobe com o nível do clã até 5%, jogador ou bot (André 2026-12-20)
+			return [Idioma.frase("Bônus do clã"), Idioma.frase("+%s de dano e +%s de XP") % [_pct(v), _pct(it.get("x", 0))]]
 		"mesa":
 			if float(v) > 0.0:
 				return [Idioma.frase("Bem alimentado"), Idioma.frase("+%s de dano e XP") % _pct(v)]
 			return [Idioma.frase("Com fome") if float(v) > -0.2 else Idioma.frase("Faminto"), Idioma.frase("-%s de dano e XP") % _pct(v)]
 		"xp2":
 			return [Idioma.frase("Poção de XP"), Idioma.frase("XP em dobro dos monstros")]
-		"cid": # o Bônus da cidade (André 2026-12-20, um ícone só: "quando eu clicar em cima mostra o que dá"): a Era da cidade do
-			# clã dá dano, defesa, vida e crítico; o nível do clã dá +XP
-			var cr := int(round(absf(float(it.get("x", 0))) * 100.0))
-			var partes: Array = []
-			if float(v) > 0.0:
-				partes.append(Idioma.frase("+%s de dano, defesa e vida") % _pct(v))
-				partes.append(Idioma.frase("+%d de crítico") % cr)
-			if float(it.get("xp", 0)) > 0.0:
-				partes.append(Idioma.frase("+%s de XP") % _pct(it.get("xp", 0)))
-			return [Idioma.frase("Bônus da cidade"), ", ".join(partes) if not partes.is_empty() else Idioma.frase("Sem bônus nesta Era")]
 		"banq":
 			return [Idioma.frase("Banquete do clã"), Idioma.frase("+%s de dano e XP") % _pct(v)]
 		"co":

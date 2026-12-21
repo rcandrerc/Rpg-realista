@@ -11,10 +11,9 @@ a.criando = false; a.ciente = true; a.prog.ouro = 90000; a.prog.nivel = 40;
 const eu = () => s.foto().jogadores.find((j) => j.id === 'A');
 ok(Array.isArray(eu().bf) && eu().bf.length === 0, 'sem nada: bf vazio (vai sempre, para o app apagar o que acabou)');
 s.cla('A', { acao: 'fundar', nome: 'Ruivas' });
-a.prog.cla.nv = 3; a._bfT = 0;
-// André 2026-12-20 ("deixa tudo como bônus da cidade, sem ser 1 do clã e 1 da cidade"): o +XP do nível do clã vai no ícone
-// do Bônus da cidade ['cid', 0, dano/defesa/vida, crítico, +XP, por que a moral está baixa]; o ícone 'cla' não vai mais
-ok(eu().bf.some((b) => b[0] === 'cid' && b[1] === 0 && b[4] === 0.05) && !eu().bf.some(([k]) => k === 'cla'), 'clã Nv 3: um ícone só, o Bônus da cidade com +5% de XP');
+// o Bônus do clã (André 2026-12-20: até 5% de dano e de XP, subindo com o nível do clã): o ícone 'cla' ['cla', 0, dano, XP]
+a.prog.cla.nv = 3; s.bonusClaPasso();
+ok(eu().bf.some((b) => b[0] === 'cla' && b[1] === 0 && b[2] === 0.03 && b[3] === 0.03) && !eu().bf.some(([k]) => k === 'cid'), 'clã Nv 3: o ícone do Bônus do clã (+3% de dano e +3% de XP)');
 a.prog.buff = { k: 'torta_abobora', ate: Date.now() + 60000 };
 ok(eu().bf.some(([k, f, v]) => k === 'co' && v === 'torta_abobora' && f === a.prog.buff.ate), 'comida: item e fim em ms');
 s.efeitoNoHeroi(a, { atordoa: 2 });

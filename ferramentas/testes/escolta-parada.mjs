@@ -44,6 +44,9 @@ for (const conserta of [false, true]) {
     // este teste é do conserto, não da luta: o líder não cai no caminho (sem a taxa da base, 18/12, o cofre muda o que o
     // líder compra e a estrada sorteada passou por um bicho que o derrubava aos 170 s; com taxa ele nem lutava)
     if (L.vida < L.vidaMax) L.vida = L.vidaMax;
+    // e nenhum bicho cerca o líder: com ele sem cair, um bando colado nele (3 grupos por campo, 20/12) prendia o corpo dele
+    // no lugar para sempre e a escolta não andava (20/12, o ritmo das lutas mudou com o Bônus do clã)
+    for (const e of s.inimigos) if (!e.morto && Math.hypot(e.x - L.x, e.z - L.z) < 6) s.ferir(e, 1e12, j);
     const c = L.prog.carrinho;
     if (c && !c.quebrado && (!quebrou || (conserta && quebrou === 2))) c.vida = c.vm; // o carrinho só quebra quando o teste quebra (3 grupos por campo, 20/12)
     if (!quebrou && K.fase === 'ir' && c && !c.quebrado) { quebrou = 1; t0 = s.tempo; s.danoVeiculo(L, 'carrinho', 1e9, null); }
