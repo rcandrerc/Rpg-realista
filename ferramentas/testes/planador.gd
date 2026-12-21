@@ -69,14 +69,37 @@ func _rodar() -> void:
 	while mov.corrente_em(mov.x, mov.z) != null and t < 10.0:
 		mov.passo(DT, fx, fz, false, true)
 		t += DT
+	# joystick solto: plana reto e desce devagar
 	for i in 30: # assenta a velocidade de descida
-		mov.passo(DT, fx, fz, false, true)
+		mov.passo(DT, 0.0, 0.0, false, true)
 	var y0: float = mov.y
 	for i in 60:
-		mov.passo(DT, fx, fz, false, true)
+		mov.passo(DT, 0.0, 0.0, false, true)
 	var desce: float = (y0 - mov.y) / 2.0
-	ok(absf(desce - float(P.desce)) < 0.25, "fora da corrente desce %.2f m/s (PLANADOR.desce %.2f)" % [desce, float(P.desce)])
-	ok(mov.velocidade() > float(P.vel) * 0.8, "anda para a frente na velocidade do planador (%.1f m/s)" % mov.velocidade())
+	ok(absf(desce - float(P.desce)) < 0.25, "solto: desce %.2f m/s (PLANADOR.desce %.2f)" % [desce, float(P.desce)])
+	ok(absf(mov.velocidade() - float(P.vel)) < 0.8, "solto: anda na velocidade do planador (%.1f m/s)" % mov.velocidade())
+	# joystick para a frente (André 21/12): bico abaixa, desce mais e anda mais rápido
+	for i in 40:
+		mov.passo(DT, fx, fz, false, true)
+	y0 = mov.y
+	for i in 20:
+		mov.passo(DT, fx, fz, false, true)
+	desce = (y0 - mov.y) / (20 * DT)
+	ok(mov.arfagem > 0.9 and desce > float(P.desce) * 1.8 and mov.velocidade() > float(P.vel) * 1.4, "para a frente: mergulha (desce %.2f m/s, %.1f m/s, bico %.2f)" % [desce, mov.velocidade(), mov.arfagem])
+	# para trás: bico sobe, perde velocidade e cai mais devagar
+	for i in 80:
+		mov.passo(DT, -sin(mov.ry), -cos(mov.ry), false, true)
+	y0 = mov.y
+	for i in 20:
+		mov.passo(DT, -sin(mov.ry), -cos(mov.ry), false, true)
+	desce = (y0 - mov.y) / (20 * DT)
+	ok(mov.planando and mov.arfagem < -0.9 and desce < float(P.desce) * 0.7 and mov.velocidade() < float(P.vel) * 0.7, "para trás: devagar e cai devagar (desce %.2f m/s, %.1f m/s)" % [desce, mov.velocidade()])
+	# para o lado: vira devagar, sem mexer no bico
+	var ry0: float = mov.ry
+	for i in 30:
+		mov.passo(DT, sin(mov.ry + PI * 0.5), cos(mov.ry + PI * 0.5), false, true)
+	var virou: float = absf(wrapf(mov.ry - ry0, -PI, PI))
+	ok(virou > 0.5 and virou < float(P.curva) * 1.05 and absf(mov.arfagem) < 0.05, "para o lado: vira devagar (%.2f rad em 1 s, bico %.2f)" % [virou, mov.arfagem])
 
 	# 3) pulo fecha, dash fecha, montado não abre
 	ok(mov.pular() == "fecha_planador" and not mov.planando, "pulo de novo fecha")

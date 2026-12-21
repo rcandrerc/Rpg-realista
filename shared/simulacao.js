@@ -1218,7 +1218,7 @@ export class Simulacao {
     const lentoH = j.lentoH && j.lentoH.ate > this.tempo ? 1 - j.lentoH.k * 0.8 : 1; // lentidão de skill de boss (folga de 20% para a rede)
     // planando (PLANADOR, protótipo 2026-12-21): pl: 1 no pacote; a pé, sem veículo e sem montaria
     const planando = p.pl === 1 && PLANADOR.liberado && !j.veiculo && !j.montado;
-    const vmax = Math.max((vv != null ? vv : mont ? Math.max(mont.correr, HEROI.correr) : j.prog.pack ? HEROI.correr * PACK_REGRAS.costas.vel : j.ciente && j.semFolego ? HEROI.correr * ESTAMINA.trote : HEROI.correr) * 1.3 * lentoH + vNavio, planando ? PLANADOR.vel * 1.3 * lentoH : 0);
+    const vmax = Math.max((vv != null ? vv : mont ? Math.max(mont.correr, HEROI.correr) : j.prog.pack ? HEROI.correr * PACK_REGRAS.costas.vel : j.ciente && j.semFolego ? HEROI.correr * ESTAMINA.trote : HEROI.correr) * 1.3 * lentoH + vNavio, planando ? Math.max(PLANADOR.vel, PLANADOR.mergulho.vel) * 1.3 * lentoH : 0);
     if (j.orcT == null) {
       j.orc = ORCAMENTO.burst; j.orcT = this.tempo;
       // voltou de uma queda (folgaDaQueda): o celular seguiu andando sem internet; vale o caminho que deu para fazer
