@@ -1,13 +1,21 @@
 extends Node3D
-# Planador "Asas de Brasa" (protótipo, André 2026-12-21; PLANADOR em shared/dados.js): a asa vermelha com costelas
-# douradas e borda de brasa presa na barra que a heroína segura com as duas mãos, o rastro de brasas atrás e as correntes
-# de vento (coluna de brasas e folhas subindo em espiral, visível de longe). Quem anda é o andar.gd (planando,
-# na_corrente); aqui é só o visual. Malhas feitas aqui mesmo, sem arquivo novo: poucos triângulos para o celular.
+# Planador "Asas de Brasa" (protótipo, André 2026-12-21; PLANADOR em shared/dados.js): a asa vermelha de morcego com
+# costelas douradas e borda de brasa, com a heroína DEITADA EM CIMA dela, de bruços, as mãos na barra da frente (André
+# 21/12: "em vez de ficar embaixo que nem uma asa delta, voar em cima deitado", como no ArcheAge); o rastro de brasas
+# atrás e as correntes de vento (coluna de brasas e folhas subindo em espiral, visível de longe). Quem anda é o andar.gd
+# (planando, na_corrente); aqui é só o visual. Malhas feitas aqui mesmo, sem arquivo novo: poucos triângulos para o celular.
+# O corpo deita pelo osso do quadril (Deitar, por cima da animação "parede_balanca", braços esticados acima da cabeça):
+# o herói (nó) continua em pé no lugar de sempre, então câmera, nome e sombra não mudam.
 
-const ENVERGADURA := 1.7 # metade da largura da asa (m)
-const CORDA := 1.15 # fundo da asa no meio (m); nas pontas fica com 40%
-const ARCO := 0.32 # o meio da asa sobe tanto acima das pontas (m)
-const ALTURA_ASA := 0.62 # da barra até o nariz da asa (m)
+const ENVERGADURA := 2.3 # metade da largura da asa (m)
+const NARIZ := 1.3 # m: a ponta da frente fica tanto à frente do quadril
+const CAUDA := 0.85 # m: o meio da borda de trás fica tanto atrás do quadril
+const PONTA := -0.55 # m: as pontas das asas ficam tanto atrás do quadril (asa em flecha, de morcego)
+const DIEDRO := 0.32 # m: as pontas sobem tanto acima do meio
+const BARRIGA := 0.2 # m: a asa fica tanto abaixo do quadril (a barriga encosta no pano)
+const DEITA := deg_to_rad(80.0) # quanto o corpo deita (90 = reto); o resto vira nariz um pouco para cima
+const ERGUE_CABECA := deg_to_rad(55.0) # pescoço e cabeça erguem tanto (olha para a frente, não para o chão)
+const PERNAS_RETAS := 0.75 # quanto as pernas voltam para a pose reta (1 = retas como em pé)
 const ABRE := 0.22 # s para abrir ou fechar
 const LONGE_CORRENTE := 160.0 # m: corrente mais longe que isso fica escondida
 
@@ -22,6 +30,8 @@ var _rastro: CPUParticles3D
 var _abertura := 0.0 # 0 fechado, 1 aberto
 var _correntes: Array = [] # [{no, c}]
 var _conferir_t := 0.0
+var _deitar = null # Deitar no esqueleto do herói (troca junto quando o corpo troca)
+var _rola := 0.0 # inclinação nas curvas (rad), suave
 
 func _init(j) -> void:
 	jogo = j
@@ -42,8 +52,10 @@ func passo(dt: float) -> void:
 	_abertura = move_toward(_abertura, 1.0 if mov.planando else 0.0, dt / ABRE)
 	_asa.visible = _abertura > 0.01
 	_rastro.emitting = mov.planando
+	_rola = lerpf(_rola, clampf(-float(mov.giro) * 0.18, -0.45, 0.45), minf(1.0, dt * 5.0))
+	_deitar_corpo()
 	if _asa.visible:
-		_por_na_mao(mov)
+		_por_embaixo(mov)
 	_conferir_t -= dt
 	if _conferir_t <= 0.0:
 		_conferir_t = 1.0
@@ -54,19 +66,99 @@ func passo(dt: float) -> void:
 			for p in e.no.find_children("*", "CPUParticles3D", false, false):
 				p.emitting = perto
 
-# a barra fica entre as duas mãos; a asa vira com o corpo e inclina nas curvas
-func _por_na_mao(mov) -> void:
-	var meio: Vector3 = jogo.heroi.global_position + Vector3(0, 2.0, 0)
-	if jogo.mao_direita >= 0:
-		meio = (jogo.ponto_mao() + jogo.ponto_mao_esq()) * 0.5
-	var b := Basis(Vector3.UP, mov.ry)
-	b = b * Basis(Vector3.FORWARD, clampf(-float(mov.giro) * 0.18, -0.45, 0.45)) # inclina para dentro da curva
-	b = b * Basis(Vector3.RIGHT, -0.12) # nariz um pouco para cima
+# o corpo deita de bruços pelo quadril, junto com a asa abrindo
+func _deitar_corpo() -> void:
+	var esq: Skeleton3D = jogo.heroi_esq
+	if esq == null:
+		return
+	if _deitar == null or not is_instance_valid(_deitar) or _deitar.get_skeleton() != esq:
+		_deitar = Deitar.new()
+		esq.add_child(_deitar) # por último: depois da animação e de quem mexe no tronco
+		_deitar.preparar(esq)
+		var q: int = esq.find_bone("J_Bip_C_Hips")
+		if q >= 0:
+			_deitar.altura = (esq.global_transform * esq.get_bone_global_rest(q).origin).y - jogo.heroi.global_position.y
 	var k: float = ease(_abertura, 0.4)
-	_asa.global_transform = Transform3D(b * Basis.from_scale(Vector3(k, lerpf(0.4, 1.0, k), lerpf(0.6, 1.0, k))), meio)
-	_rastro.global_position = meio + b * Vector3(0, ALTURA_ASA, -CORDA * 0.45)
+	_deitar.peso = k
+	_deitar.rola = _rola
+	_deitar.active = k > 0.0
+
+# a asa fica debaixo da barriga, vira com o corpo, sobe o nariz um pouco e inclina nas curvas
+func _por_embaixo(mov) -> void:
+	var b := Basis(Vector3.UP, mov.ry)
+	b = b * Basis(Vector3.FORWARD, _rola) # inclina para dentro da curva
+	b = b * Basis(Vector3.RIGHT, -(PI * 0.5 - DEITA)) # nariz um pouco para cima
+	var quadril: Vector3 = jogo.heroi.global_position + Vector3(0, 0.95, 0)
+	if _deitar != null and _deitar.altura > 0.0:
+		quadril = jogo.heroi.global_position + Vector3(0, _deitar.altura, 0)
+	var k: float = ease(_abertura, 0.4)
+	_asa.global_transform = Transform3D(b * Basis.from_scale(Vector3(k, lerpf(0.4, 1.0, k), lerpf(0.6, 1.0, k))), quadril)
+	_rastro.global_position = quadril + b * Vector3(0, -BARRIGA, -CAUDA)
+
+# Deita o corpo inteiro pelo osso do quadril (raiz do corpo): por cima da animação, o tronco vai para a frente até
+# ficar de bruços, a cabeça para onde voa, as pernas esticadas para trás; o quadril fica parado na altura de pé.
+class Deitar extends SkeletonModifier3D:
+	var peso := 0.0
+	var rola := 0.0
+	var altura := 0.0 # m do chão até o quadril (o planador põe a asa ali)
+	var _quadril := -1
+	var _eixo := Vector3.RIGHT # em volta dele o corpo deita (espaço do esqueleto)
+	var _frente := Vector3.BACK
+	var _pos_quadril := Vector3.ZERO
+	var _pescoco := -1
+	var _cabeca := -1
+	var _pernas: Array = [] # coxas, canelas e pés: voltam para perto da pose reta (pernas esticadas para trás)
+
+	func preparar(esq: Skeleton3D) -> void:
+		_quadril = esq.find_bone("J_Bip_C_Hips")
+		if _quadril < 0:
+			return
+		_pescoco = esq.find_bone("J_Bip_C_Neck")
+		_cabeca = esq.find_bone("J_Bip_C_Head")
+		_pernas.clear()
+		for n in ["L_UpperLeg", "R_UpperLeg", "L_LowerLeg", "R_LowerLeg", "L_Foot", "R_Foot"]:
+			var o := esq.find_bone("J_Bip_" + n)
+			if o >= 0:
+				_pernas.append(o)
+		var p := func(n: String) -> Vector3: return esq.get_bone_global_rest(esq.find_bone(n)).origin
+		var cima: Vector3 = (p.call("J_Bip_C_Head") - p.call("J_Bip_C_Hips")).normalized()
+		var lado: Vector3 = (p.call("J_Bip_R_UpperArm") - p.call("J_Bip_L_UpperArm")).normalized()
+		_frente = cima.cross(lado).normalized()
+		if (p.call("J_Bip_R_ToeBase") - p.call("J_Bip_R_Foot")).dot(_frente) < 0.0:
+			_frente = -_frente
+		_eixo = cima.cross(_frente).normalized() # girar em volta dele leva a cabeça para a frente
+		_pos_quadril = esq.get_bone_rest(_quadril).origin
+
+	func _process_modification() -> void:
+		var s := get_skeleton()
+		if s == null or _quadril < 0 or peso <= 0.0:
+			return
+		var pai := s.get_bone_parent(_quadril)
+		var pg := s.get_bone_global_pose(pai).basis if pai >= 0 else Basis()
+		var giro := Quaternion(_frente, rola * peso) * Quaternion(_eixo, DEITA * peso)
+		var atual := s.get_bone_pose_rotation(_quadril)
+		var global_q := (pg * Basis(atual)).get_rotation_quaternion()
+		var nova := (pg.inverse() * Basis(giro * global_q)).get_rotation_quaternion()
+		s.set_bone_pose_rotation(_quadril, nova)
+		# o balanço da animação no quadril vira sobe e desce deitado: segura no lugar de pé
+		s.set_bone_pose_position(_quadril, s.get_bone_pose_position(_quadril).lerp(_pos_quadril, peso))
+		# pernas quase retas, juntas, esticadas para trás (a animação de pendurada dobra os joelhos)
+		for o in _pernas:
+			s.set_bone_pose_rotation(o, s.get_bone_pose_rotation(o).slerp(s.get_bone_rest(o).basis.get_rotation_quaternion(), PERNAS_RETAS * peso))
+		# cabeça erguida olhando para onde voa (deitada de bruços, o rosto ficaria para baixo)
+		_girar(s, _pescoco, -ERGUE_CABECA * 0.45 * peso)
+		_girar(s, _cabeca, -ERGUE_CABECA * 0.55 * peso)
+
+	func _girar(s: Skeleton3D, o: int, ang: float) -> void:
+		if o < 0:
+			return
+		var pai := s.get_bone_parent(o)
+		var pg := s.get_bone_global_pose(pai).basis if pai >= 0 else Basis()
+		var eixo := (pg.inverse() * _eixo).normalized()
+		s.set_bone_pose_rotation(o, Quaternion(eixo, ang) * s.get_bone_pose_rotation(o))
 
 # ---------- a asa ----------
+# Espaço da asa: origem no quadril, x = direita, y = cima, z = frente (para onde voa).
 func _montar_asa() -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = "AsasDeBrasa"
@@ -79,23 +171,32 @@ func _montar_asa() -> Node3D:
 	ouro.albedo_color = OURO
 	ouro.metallic = 0.8
 	ouro.roughness = 0.35
-	var nariz := _ponto_asa(0.0, 0.0)
-	for u in [-1.0, -0.66, -0.33, 0.0, 0.33, 0.66, 1.0]: # costelas do nariz até a borda de trás
-		raiz.add_child(_vara(nariz, _ponto_asa(u, 1.0), 0.018, ouro))
-	for u in [-1.0, 1.0]: # borda da frente
-		raiz.add_child(_vara(nariz, _ponto_asa(u, 0.0), 0.022, ouro))
+	# espinha do meio (debaixo do corpo) e a borda da frente até a ponta, em gomos
+	raiz.add_child(_vara(_ponto_asa(0.0, 0.0), _ponto_asa(0.0, 1.0), 0.022, ouro))
+	for lado in [-1.0, 1.0]:
+		var antes := _ponto_asa(0.0, 0.0)
+		for i in range(1, 7):
+			var u: float = lado * float(i) / 6.0
+			var p := _ponto_asa(u, 0.0)
+			raiz.add_child(_vara(antes, p, lerpf(0.03, 0.014, absf(u)), ouro))
+			antes = p
+		# costelas: do "pulso" na borda da frente até a borda de trás (os dedos da asa de morcego)
+		var pulso := _ponto_asa(lado * 0.45, 0.0)
+		for u in [0.34, 0.66]:
+			raiz.add_child(_vara(pulso, _ponto_asa(lado * u, 1.0), 0.013, ouro))
+		raiz.add_child(_vara(_ponto_asa(lado * 0.16, 0.0), _ponto_asa(lado * 0.12, 1.0), 0.013, ouro))
+	# a barra das mãos, na frente da cabeça, presa no nariz por dois pés
 	var madeira := StandardMaterial3D.new()
 	madeira.albedo_color = Color("4a2c1a")
 	madeira.roughness = 0.7
-	raiz.add_child(_vara(Vector3(-0.42, 0, 0), Vector3(0.42, 0, 0), 0.024, madeira)) # a barra das mãos
-	var cordas := StandardMaterial3D.new()
-	cordas.albedo_color = Color("2b1a12")
-	for u in [-0.66, -0.33, 0.33, 0.66]:
-		raiz.add_child(_vara(Vector3(0.4 * signf(u), 0, 0), _ponto_asa(u, 0.55), 0.006, cordas))
+	var barra_y := BARRA.y
+	raiz.add_child(_vara(Vector3(-0.3, barra_y, BARRA.z), Vector3(0.3, barra_y, BARRA.z), 0.022, madeira))
+	for x in [-0.22, 0.22]:
+		raiz.add_child(_vara(Vector3(x, barra_y, BARRA.z), _ponto_asa(x / ENVERGADURA, 0.08), 0.014, madeira))
 	var joia := MeshInstance3D.new() # a brasa no nariz
 	var esf := SphereMesh.new()
-	esf.radius = 0.05
-	esf.height = 0.1
+	esf.radius = 0.06
+	esf.height = 0.12
 	esf.radial_segments = 8
 	esf.rings = 4
 	joia.mesh = esf
@@ -105,23 +206,33 @@ func _montar_asa() -> Node3D:
 	mj.emission = BRASA
 	mj.emission_energy_multiplier = 3.0
 	joia.material_override = mj
-	joia.position = nariz
+	joia.position = _ponto_asa(0.0, 0.0)
 	raiz.add_child(joia)
 	return raiz
 
-# u: -1 ponta esquerda a 1 ponta direita; v: 0 borda da frente a 1 borda de trás (recortada em ondas)
+const BARRA := Vector3(0.0, -0.02, 1.12) # onde as mãos seguram (espaço da asa)
+const COSTELAS := [0.12, 0.34, 0.66, 1.0] # onde as costelas tocam a borda de trás (u); entre elas o pano entra
+
+# u: -1 ponta esquerda a 1 ponta direita; v: 0 borda da frente a 1 borda de trás (recortada em ondas entre as costelas)
 func _ponto_asa(u: float, v: float) -> Vector3:
-	var corda: float = CORDA * lerpf(1.0, 0.4, absf(u))
-	var frente: float = 0.55 * CORDA * (1.0 - absf(u)) # a frente vai para trás nas pontas (asa em flecha)
-	var onda: float = 0.08 * absf(sin(u * PI * 3.0)) * v
-	var z: float = frente - corda * v + onda
-	var y: float = ALTURA_ASA + ARCO * (1.0 - u * u) - 0.12 * v * (1.0 - absf(u))
+	var a: float = absf(u)
+	var frente: float = lerpf(NARIZ, PONTA, pow(a, 0.75))
+	var tras: float = lerpf(-CAUDA, PONTA, pow(a, 1.6))
+	# entre uma costela e outra o pano da borda de trás entra para a frente (asa de morcego)
+	var gomo: float = 0.0
+	for i in COSTELAS.size() - 1:
+		var c0: float = COSTELAS[i]
+		var c1: float = COSTELAS[i + 1]
+		if a > c0 and a < c1:
+			gomo = 0.22 * (1.0 - a * 0.5) * sin(PI * (a - c0) / (c1 - c0))
+	var z: float = lerpf(frente, tras + gomo, v)
+	var y: float = -BARRIGA + DIEDRO * pow(a, 1.5) + 0.07 * sin(PI * v) * (1.0 - a) # barriga do pano para cima
 	return Vector3(u * ENVERGADURA, y, z)
 
 func _malha_pano() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nu := 16
+	var nu := 24
 	var nv := 5
 	for i in nu:
 		for j in nv:
