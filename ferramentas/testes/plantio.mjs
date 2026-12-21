@@ -120,7 +120,7 @@ ok(f.some((x) => x.length === 1 && x[0] === P.id), 'quem tinha recebido recebe [
   PLANTIO.maxMundo = max; s.passo(0.05); ir(e, l.x, l.z); s.plantarArvore('E', { s: 'betula', x: l.x, z: l.z });
   ok(s.plantadas.size === n0 + 1, 'com espaço no limite, planta de novo');
 }
-ok(PLANTIO.maxMundo + MAPA_CLAREIRA.mata.length <= 9000, `nativas (${MAPA_CLAREIRA.mata.length}) + limite de plantadas (${PLANTIO.maxMundo}) no máximo 9 mil (André 2026-12-19: "aumentar para 8, 9 mil")`);
+ok(PLANTIO.maxMundo + MAPA_CLAREIRA.mata.length <= 12000, `nativas (${MAPA_CLAREIRA.mata.length}) + limite de plantadas (${PLANTIO.maxMundo}) no máximo 12 mil (André 2026-12-21: 12.000)`);
 // árvore antiga ocupa 2 x 2
 {
   const d = s.adicionarJogador('D', 'Davi'); d.ciente = true; d.prog.vigor = { v: 999, t: Date.now() }; dar(d, 'semente_antiga', 2);
