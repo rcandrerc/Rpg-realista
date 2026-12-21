@@ -6020,7 +6020,7 @@
    },
    {
     "id": "rio_claro",
-    "nome": "Vila do Rio Claro",
+    "nome": "Rio Claro",
     "nivel": 35,
     "faixa": "Nv 32-44",
     "x": -234,
@@ -6037,7 +6037,7 @@
    },
    {
     "id": "porto_vael",
-    "nome": "Porto de Vael",
+    "nome": "Costa de Vael",
     "nivel": 50,
     "faixa": "Nv 50",
     "x": 104,
@@ -6045,7 +6045,7 @@
    },
    {
     "id": "ilha",
-    "nome": "Vila da Maré",
+    "nome": "Maré",
     "nivel": 60,
     "faixa": "Nv 50-65",
     "x": 241,
@@ -6061,7 +6061,7 @@
    },
    {
     "id": "posto_leste",
-    "nome": "Vila do Véu",
+    "nome": "Vale do Véu",
     "nivel": 88,
     "faixa": "Nv 82-95",
     "x": 652,
@@ -6069,7 +6069,7 @@
    },
    {
     "id": "pouso_serra",
-    "nome": "Pouso da Serra",
+    "nome": "Pé da Serra",
     "nivel": 38,
     "faixa": "Nv 38-42",
     "x": 4,
@@ -6077,7 +6077,7 @@
    },
    {
     "id": "ultimo_pouso",
-    "nome": "Último Pouso",
+    "nome": "Pé da Névoa",
     "nivel": 95,
     "faixa": "Nv 95-100",
     "x": 222,
