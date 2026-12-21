@@ -127,7 +127,8 @@ var b_2d: Button # modo 2D da cidade (André 2026-12-19)
 # salvar... todas as mudanças são carregadas"): pôr, mover, derrubar prédio, mudar a forja e pintar rua ficam marcados aqui
 # (sombra no chão, sem ir ao servidor); o Salvar manda tudo numa mensagem só (acao cidadeLote) e o app remonta a cidade
 # uma vez (antes cada toque remontava a cidade inteira: 1 a 10 s de tela parada no Poco)
-const PLANTA := ["cidadePor", "cidadeMover", "cidadeTirar", "cidadeForja", "cidadeChao"]
+const SAI_DO_LUGAR := ["cidadeTirar", "cidadeMover", "cidadeGuardar"] # na planta: o prédio sai do lugar de agora
+const PLANTA := ["cidadePor", "cidadeMover", "cidadeTirar", "cidadeGuardar", "cidadeForja", "cidadeChao"]
 var plano_cid: Array = []
 var _plano_no: Node3D = null
 var b_salvar_cid: Button
@@ -5083,6 +5084,20 @@ func _mira_cidade(p: Vector3) -> void:
 	if sel == "mover":
 		_mira_mover(B, Ci, p)
 		return
+	if sel == "guardar":
+		_mostrar_fantasma("")
+		var ig := _predio_na_mira(Ci, p)
+		if ig < 0:
+			alvo = {"ok": false, "motivo": "Mire num prédio da cidade para guardar"}
+			_destaque_em(null)
+			return
+		var og: Array = Ci.pr[ig]
+		var Tg: Dictionary = D.cidade.predios[str(og[0])]
+		var fixo := bool(Tg.get("fixo", false))
+		alvo = {"ok": not fixo, "motivo": (Idioma.t("%s não se guarda: mude de lugar com Mover") if fixo else Idioma.t("Vai guardar: %s")) % Idioma.frase(str(Tg.nome)), "tipo": "cla", "dados": {"acao": "cidadeGuardar", "i": ig}}
+		var Rg := _ret_cidade(str(og[0]), float(og[1]), float(og[2]), int(og[3]))
+		_destaque_em(Vector3(Rg.get_center().x, _chao_cidade(Rg.get_center().x, Rg.get_center().y), Rg.get_center().y), Vector3(Rg.size.x + 0.2, 3.5, Rg.size.y + 0.2), Color(1, 0.35, 0.29, 0.35) if fixo else Color(0.4, 0.75, 1.0, 0.35))
+		return
 	if sel == "desmontar":
 		_mostrar_fantasma("")
 		var achou := -1
@@ -5349,8 +5364,8 @@ func girar() -> void:
 # ---------- a planta da cidade (Salvar) ----------
 func _planejar(d: Dictionary) -> void:
 	var a := str(d.get("acao", ""))
-	if a == "cidadeTirar" or a == "cidadeMover": # o mesmo prédio de novo: vale o último
-		plano_cid = plano_cid.filter(func(o): return not (str(o.acao) in ["cidadeTirar", "cidadeMover"] and o.has("i") and int(o.i) == int(d.get("i", -1))))
+	if a in SAI_DO_LUGAR: # o mesmo prédio de novo: vale o último
+		plano_cid = plano_cid.filter(func(o): return not (str(o.acao) in SAI_DO_LUGAR and o.has("i") and int(o.i) == int(d.get("i", -1))))
 	if a == "cidadeForja":
 		plano_cid = plano_cid.filter(func(o): return str(o.acao) != "cidadeForja")
 	plano_cid.append(d)
@@ -5382,7 +5397,7 @@ func _sombras_planta() -> void:
 	if vm != null:
 		var pts: Array = []
 		for o in plano_cid:
-			if str(o.acao) in ["cidadeTirar", "cidadeMover"] and int(o.get("i", -1)) < prs.size():
+			if str(o.acao) in SAI_DO_LUGAR and int(o.get("i", -1)) < prs.size():
 				var q: Array = prs[int(o.i)]
 				pts.append(Vector2(float(q[1]), float(q[2])))
 				# os bancos e os lampiões da praça também saem do lugar velho (André 2026-12-19: "a pracinha também... duplicando")
@@ -5406,7 +5421,7 @@ func _sombras_planta() -> void:
 			g.rotation.y = int(o.get("r", 0)) * PI / 2.0
 			for mi in g.find_children("*", "MeshInstance3D", true, false):
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if (a == "cidadeTirar" or a == "cidadeMover") and int(o.get("i", -1)) < prs.size():
+		if a in SAI_DO_LUGAR and int(o.get("i", -1)) < prs.size():
 			var p: Array = prs[int(o.i)]
 			if not tapa.has(Vector2(float(p[1]), float(p[2]))):
 				continue # já sumiu do lugar antigo
@@ -5415,7 +5430,7 @@ func _sombras_planta() -> void:
 			var cx_y := _chao_cidade(cx.x, cx.y)
 			var mi2 := MeshInstance3D.new()
 			var bm := BoxMesh.new()
-			bm.size = Vector3(R.size.x + 0.2, 4.0 if a == "cidadeTirar" else 0.3, R.size.y + 0.2)
+			bm.size = Vector3(R.size.x + 0.2, 0.3 if a == "cidadeMover" else 4.0, R.size.y + 0.2)
 			mi2.mesh = bm
 			mi2.material_override = _mat_nao if a == "cidadeTirar" else _mat_fantasma(Color(0.4, 0.75, 1.0, 0.35))
 			mi2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -5436,6 +5451,39 @@ func _choca_planta(k: String, x: float, z: float, r: int, sem := -1) -> String:
 		if t != "" and D.cidade.predios.has(t) and R.intersects(_ret_cidade(t, float(o.x), float(o.z), int(o.get("r", 0))).grow(1.0)):
 			return "Em cima de outro prédio marcado na planta"
 	return ""
+
+# quantos prédios do tipo k estão guardados (cid.gd do servidor), contando a planta: guardar soma, pôr desse tipo gasta um
+func _guardados(k: String) -> int:
+	var Ci := _cidade_minha()
+	var gd = Ci.get("gd", {})
+	var n := int(gd.get(k, 0)) if gd is Dictionary else 0
+	var prs: Array = Ci.get("pr", [])
+	for o in plano_cid:
+		if str(o.acao) == "cidadeGuardar" and int(o.get("i", -1)) < prs.size() and str(prs[int(o.i)][0]) == k:
+			n += 1
+		elif str(o.acao) == "cidadePor" and str(o.get("t", "")) == k:
+			n -= 1
+	return maxi(n, 0)
+
+# Resetar a cidade (André 2026-12-21: "tudo que está na minha cidade vai para o meu inventário... não perco nada"): pergunta
+# antes, porque desfaz o arranjo de agora. A planta que estava marcada é desfeita junto
+func perguntar_resetar() -> void:
+	var Ci := _cidade_minha()
+	if Ci.is_empty():
+		return
+	var n := 0
+	for o in Ci.get("pr", []):
+		if not bool(D.cidade.predios.get(str(o[0]), {}).get("fixo", false)):
+			n += 1
+	if n == 0:
+		m.hud.aviso(Idioma.frase("A cidade não tem prédio para guardar"))
+		return
+	m.menu.confirmar(Idioma.frase("Resetar a cidade"), Idioma.t("Os %d prédios saem da cidade e ficam guardados aqui no martelo, como estão, para você pôr de novo sem custo. Ficam a Casa do Governador, o Armazém, a forja e as ruas.") % n, Idioma.frase("Resetar"), _resetar_ja, true)
+
+func _resetar_ja() -> void:
+	if not plano_cid.is_empty():
+		descartar_planta()
+	m.rede("cla", {"acao": "cidadeResetar"})
 
 # Salvar: tudo de uma vez (o servidor aplica na ordem e remonta a cidade uma vez só)
 func salvar_planta() -> void:
@@ -7589,8 +7637,11 @@ func _montar_itens() -> void:
 				if T.get("fixo", false): # o Armazém já vem com a cidade (só Mover)
 					continue
 				var abre := int(T.get("era", 1)) <= int(Ci.get("era", 1)) # sem material também acende: a obra espera o material
-				linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "" if Ci.is_empty() else str(int(conta.get(k, 0))), sel == "cid:" + k, abre and not Ci.is_empty(), Color.WHITE, str(T.nome)))
-				if sel == "cid:" + k:
+				var gk := _guardados(k) # os guardados (André 2026-12-21): "3+2" = 3 na cidade e 2 guardados
+				linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "" if Ci.is_empty() else str(int(conta.get(k, 0))) + ("+%d" % gk if gk > 0 else ""), sel == "cid:" + k, (abre or gk > 0) and not Ci.is_empty(), Color.WHITE, str(T.nome)))
+				if sel == "cid:" + k and gk > 0:
+					nome = Idioma.t("%s · %d guardado: volta como estava, sem custo") % [Idioma.frase(str(T.nome)), gk]
+				elif sel == "cid:" + k:
 					var faz := ""
 					if T.has("farm"): # o farm (André 2026-12-20): o que põe no Baú do Clã por hora
 						var fk: Array = (T.farm as Dictionary).keys()
@@ -7612,9 +7663,13 @@ func _montar_itens() -> void:
 					nome = RUAS_DICA[t]
 			if aba == "cidade":
 				linha_itens.add_child(_slot("mover", "cs_mover", "", sel == "mover", not Ci.is_empty(), Color.WHITE, "Mover"))
+				linha_itens.add_child(_slot("guardar", "cs_bau", "", sel == "guardar", not Ci.is_empty(), Color.WHITE, "Guardar"))
 				linha_itens.add_child(_slot("desmontar", "cs_desmontar", "", sel == "desmontar", true, Color("ffb3a3")))
+				linha_itens.add_child(_slot("resetar", "desfazer", "", false, not Ci.is_empty(), Color("ffb3a3"), "Resetar"))
 			if sel == "mover":
 				nome = ("Mudar um prédio pronto de lugar: mire nele, toque em Pegar e leve a sombra (custa %d%% do material, fica parado umas horas)" % int(float(D.cidade.get("mover", {}).get("parte", 0.25)) * 100.0)) if _mover_custa() else "Mudar um prédio pronto de lugar: toque nele e depois onde ele vai (de graça, na hora)"
+			if sel == "guardar":
+				nome = "Guardar um prédio: sai da cidade inteiro e fica aqui no martelo, para pôr de novo sem custo"
 			if sel == "desmontar":
 				nome = "Derrubar um prédio da cidade (metade do material volta ao Baú do Clã)"
 	elif aba != "fazenda":
@@ -7715,6 +7770,9 @@ func limpar_plano() -> void:
 	_atualizar_mira()
 
 func escolher(k: String) -> void:
+	if k == "resetar":
+		perguntar_resetar()
+		return
 	if k.begins_with("plantar:"):
 		semente = k.substr(8)
 		k = "plantar"

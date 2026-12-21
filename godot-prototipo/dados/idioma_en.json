@@ -6203,5 +6203,13 @@
 "Colha o que está guardado no {1} antes de trocar": "Collect what is stored in the {1} before changing",
 "{1}: {2} {3} por hora, até {4}": "{1}: {2} {3} per hour, up to {4}",
 "Bônus do clã": "Clan bonus",
-"+%s de dano e +%s de XP": "+%s damage and +%s XP"
+"+%s de dano e +%s de XP": "+%s damage and +%s XP",
+"Guardar um prédio: sai da cidade inteiro e fica aqui no martelo, para pôr de novo sem custo": "Store a building: it leaves the city whole and stays here under the hammer, to place again for free",
+"%s · %d guardado: volta como estava, sem custo": "%s · %d stored: comes back as it was, free",
+"%s não se guarda: mude de lugar com Mover": "%s can't be stored: move it with Move",
+"Vai guardar: %s": "Will store: %s",
+"Mire num prédio da cidade para guardar": "Aim at a city building to store it",
+"A cidade não tem prédio para guardar": "The city has no building to store",
+"Resetar a cidade": "Reset the city",
+"Os %d prédios saem da cidade e ficam guardados aqui no martelo, como estão, para você pôr de novo sem custo. Ficam a Casa do Governador, o Armazém, a forja e as ruas.": "The %d buildings leave the city and stay stored here under the hammer, as they are, for you to place again for free. The Governor's House, the Storehouse, the forge and the streets stay."
 }
