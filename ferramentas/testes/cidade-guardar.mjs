@@ -110,3 +110,59 @@ CIDADE.predioMax = max0;
 a.x = B.x + 500; avisos = [];
 s.cla('A', { acao: 'cidadeResetar' });
 ok(avisos.some((t) => /Vá até a cidade/.test(t)), 'longe da cidade: não reseta');
+
+// ---------- a cidade do André arrumada uma vez (CONTA_TESTE.arrumarCidade, André 2026-12-21: "os prédios que eu tenho que
+// coletar coisas, colocar um do lado do outro... o totem também de teleporte ficasse próximo do armazém... o resto você
+// ornamenta") ----------
+{
+  const { CONTA_TESTE } = await import('../../shared/dados.js');
+  const { retPredio } = await import('../../shared/cidade.js');
+  const s2 = new Simulacao(MAPA_CLAREIRA);
+  const pc2 = acharLugarBase(300, 300, 'chama', Object.values(s2.basesCla));
+  const t = s2.adicionarJogador('T', 'Teste', undefined, { conta: 7, testador: true });
+  t.criando = false; t.ciente = true; t.prog.ouro = 90000; t.prog.nivel = 60;
+  s2.cla('T', { acao: 'fundar', nome: 'Arrumadas' }); t.x = pc2.x; t.z = pc2.z; s2.cla('T', { acao: 'base' });
+  const B2 = s2.baseDe(t), C2 = s2.cidadeDe(B2); B2.nv = 5; delete C2.gov; s2.refazerBases(); s2.garantirArmazem(B2);
+  const r2 = raioCidade(B2);
+  const lista = ['lenhador', 'pedreira', 'pescador', 'celeiro', 'fazenda', 'poco', 'praca', 'taverna', 'ferraria', 'venda', 'estabulo', 'capela', 'totem', 'casa', 'casa', 'casa', 'casa_pedra', 'casa_pedra', 'casa', 'casa', 'casa', 'casa_grande', 'casa_grande_pedra', 'lenhador'];
+  let semente = 7; const sorte = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+  for (const tp of lista) for (let k = 0; k < 4000; k++) { const lx = Math.round((sorte() * 2 - 1) * r2), lz = Math.round((sorte() * 2 - 1) * r2); if (!motivoPredio(B2, tp, lx, lz, k & 3)) { s2.porPredio(B2, { t: tp, x: B2.x + lx, z: B2.z + lz, r: k & 3 }, () => {}); break; } }
+  C2.pr.forEach((p) => { delete p.obra; delete p.f; });
+  C2.pr.find((p) => p.t === 'lenhador').ac = 20; // o farm guardado no lenhador que farma
+  const tipos = C2.pr.map((p) => p.t).sort(), bau2 = JSON.stringify(s2.bauDaCidade(B2)?.itens || []);
+  ok(tipos.length >= 22, `cidade bagunçada com ${tipos.length} prédios`);
+  let av2 = [];
+  s2.evento = ((ev0) => (ev) => { if (ev.t === 'aviso' && ev.para === 'T') av2.push(ev.texto); return ev0.call(s2, ev); })(s2.evento);
+  const t0 = Date.now();
+  s2.passoCidades();
+  ok(C2.arr === CONTA_TESTE.arrumarCidade, `arrumou com o André no jogo (${Date.now() - t0} ms)`);
+  ok(JSON.stringify([...C2.pr.map((p) => p.t), ...(C2.gd || []).map((g) => g.t)].sort()) === JSON.stringify(tipos), 'os mesmos prédios: nada criado, nada sumiu');
+  ok(!C2.gd, 'todos couberam na cidade');
+  ok(JSON.stringify(s2.bauDaCidade(B2)?.itens || []) === bau2 && C2.pr.every((p) => !(p.obra > 0)), 'nada gasto, nenhum prédio virou obra');
+  ok(C2.pr.find((p) => p.t === 'lenhador').ac === 20, 'o lenhador que farma segue com o farm guardado nele');
+  ok(C2.pr.every((p, i) => !motivoPredio(B2, p.t, p.lx, p.lz, p.r, i, false, true)), 'nenhum prédio em cima de outro, fora da terra ou em lugar proibido');
+  const centro = (p) => { const R = retPredio(0, 0, p); return [(R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2]; };
+  const dist = (p, q) => Math.hypot(centro(p)[0] - centro(q)[0], centro(p)[1] - centro(q)[1]);
+  const arm2 = C2.pr.find((p) => p.t === 'armazem'), tot = C2.pr.find((p) => p.t === 'totem');
+  ok(dist(arm2, tot) <= 16, `o Totem do lado do Armazém (${dist(arm2, tot).toFixed(1)} m)`);
+  for (const tp of Object.keys(CIDADE.predios).filter((k) => CIDADE.predios[k].farm)) {
+    const p = C2.pr.find((o) => o.t === tp);
+    ok(p && dist(p, tot) <= 22, `${CIDADE.predios[tp].nome} (o que farma) no pátio do Totem e do Armazém (${p ? dist(p, tot).toFixed(1) : '-'} m)`);
+  }
+  const pr2 = C2.pr.find((p) => p.t === 'praca');
+  ok(Math.abs(pr2.lx) <= 3 && pr2.lz > 12, 'a Praça no fim da avenida, na frente da Casa do Governador');
+  ok((C2.chao || []).some(([i, k, c]) => c === 2 && i === 0 && k * 2 > 12 && k * 2 < pr2.lz), 'a avenida de pedra da porta até a Praça');
+  ok((C2.chao || []).some(([, , c]) => c === 1), 'caminhos de terra até as portas');
+  ok(av2.some((x) => /cidade foi arrumada/.test(x)), 'avisa o André: ' + av2.find((x) => /arrumada/.test(x)));
+  // uma vez só
+  const antes2 = JSON.stringify(C2.pr);
+  s2.passoCidades();
+  ok(JSON.stringify(C2.pr) === antes2, 'não arruma de novo (marca no save)');
+  ok(lerCidade(JSON.parse(JSON.stringify(C2))).arr === CONTA_TESTE.arrumarCidade, 'a marca fica no save');
+  // outra conta: nunca
+  const s3 = new Simulacao(MAPA_CLAREIRA), u = s3.adicionarJogador('U', 'Outro', undefined, { conta: 8 });
+  u.criando = false; u.ciente = true; u.prog.ouro = 90000; u.prog.nivel = 60;
+  s3.cla('U', { acao: 'fundar', nome: 'Outros' }); const pc3 = acharLugarBase(300, 300, 'chama', Object.values(s3.basesCla)); u.x = pc3.x; u.z = pc3.z; s3.cla('U', { acao: 'base' });
+  const B3 = s3.baseDe(u); delete s3.cidadeDe(B3).gov; s3.passoCidades();
+  ok(!B3.cidade.arr, 'a cidade de outra conta não é mexida');
+}
