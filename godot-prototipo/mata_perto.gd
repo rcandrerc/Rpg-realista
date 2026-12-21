@@ -19,6 +19,7 @@ const QUADRO_US := 700
 const OLHAR_S := 0.25
 const PULO := 25.0 # m: a câmera andou isso de uma vez (teleporte): olha já
 const CEL := 32.0 # = main.MATA_PEDACO
+const DP = preload("res://destino_previo.gd") # teleporte: o destino já marcado (casinha, totem, missão) monta antes
 
 var blocos: Array = [] # [Vector2 centro, [[MultiMesh, material_override ou null], ...]]
 var _cel := {} # Vector2i -> [índices em blocos]
@@ -62,7 +63,8 @@ func olhar(p: Vector3) -> void:
 	_ultima = p
 	var c := Vector2(p.x, p.z)
 	for i in vivos.keys():
-		if (blocos[i][0] as Vector2).distance_to(c) > SOLTA:
+		var b: Vector2 = blocos[i][0]
+		if b.distance_to(c) > SOLTA and not DP.perto(b.x, b.y, JA):
 			_soltar(i)
 	var r := ceili(CRIA / CEL) + 1
 	var k0 := Vector2i(floori(p.x / CEL), floori(p.z / CEL))
@@ -81,6 +83,21 @@ func olhar(p: Vector3) -> void:
 					n_ja += 1
 				elif d < CRIA and not _na_fila.has(i):
 					novos.append([d, i])
+	# teleporte a caminho (destino_previo.gd): o que vai estar a menos de JA da câmera lá entra na fila (pela distância ao
+	# destino), para não nascer tudo no quadro da chegada
+	var dp = DP.ponto()
+	if dp != null:
+		var rd := ceili((JA + DP.MARGEM) / CEL) + 1
+		var kd := Vector2i(floori(dp.x / CEL), floori(dp.z / CEL))
+		for dx in range(-rd, rd + 1):
+			for dz in range(-rd, rd + 1):
+				var l = _cel.get(kd + Vector2i(dx, dz))
+				if l == null:
+					continue
+				for i in l:
+					var b: Vector2 = blocos[i][0]
+					if not vivos.has(i) and not _na_fila.has(i) and DP.perto(b.x, b.y, JA):
+						novos.append([DP.dist(b.x, b.y), i])
 	if not novos.is_empty():
 		novos.sort_custom(func(a, b): return a[0] < b[0])
 		for x in novos:
@@ -98,8 +115,9 @@ func ligar_fila(p: Vector3) -> void:
 			break
 		var i: int = _fila.pop_front()
 		_na_fila.erase(i)
-		if vivos.has(i) or (blocos[i][0] as Vector2).distance_to(c) > CRIA:
-			continue # já nasceu (olhar), ou a câmera foi embora
+		var b: Vector2 = blocos[i][0]
+		if vivos.has(i) or (b.distance_to(c) > CRIA and not DP.perto(b.x, b.y, JA)):
+			continue # já nasceu (olhar), ou a câmera foi embora (e não é o destino do teleporte)
 		_ligar(i)
 		feitos += 1
 
