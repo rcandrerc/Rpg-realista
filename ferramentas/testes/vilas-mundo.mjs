@@ -13,7 +13,10 @@ const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 
 const G = gradeDoMundo(), T = new Terreno(MAPA_CLAREIRA), s = new Simulacao(MAPA_CLAREIRA);
 const dentro = (c, x, z, f = 0) => { const M = MODELOS_VILA[c.m], dx = x - c.x, dz = z - c.z, cs = Math.cos(c.ry), sn = Math.sin(c.ry);
   const lx = dx * cs - dz * sn, lz = dx * sn + dz * cs; return Math.abs(lx) < M.w / 2 + f && Math.abs(lz) < M.d / 2 + f; };
-ok(VILAS_MUNDO.length === 8, '8 vilas (6 novas + Porto de Vael e Aurora)');
+// André 2026-12-21 ("acabe com as cidades do jogo todas"): saíram Rio Claro, Pouso da Serra, Porto de Vael, Vila da Maré,
+// Aurora, Vila do Véu e Último Pouso; fica o Juncal (onde a Geada começa). Os blocos do Rio Claro e de Aurora lá embaixo
+// só rodam se a cidade existir
+ok(VILAS_MUNDO.length === 1 && VILAS_MUNDO[0].id === 'juncal', `só o Juncal (${VILAS_MUNDO.map((V) => V.id).join(', ')})`);
 for (const V of VILAS_MUNDO) {
   const T0 = TOTENS.lista.find((t) => t.id === V.totem);
   ok(T0 && T0.x === V.x && T0.z === V.z, `${V.id}: o totem no meio da praça`);
@@ -42,11 +45,11 @@ for (const V of VILAS_MUNDO) {
   for (const E of ESTACOES_PUBLICAS.filter((e) => e.vila === V.id)) ok(V.casas.every((c) => MODELOS_VILA[c.m].aberta || !dentro(c, E.x, E.z, 0.5)), `${V.id}: ${E.nome} fora das casas`);
 }
 // cada vila nova tem chefe, ferreiro (bigorna e forninho públicos) e loja
-for (const id of ['rio_claro', 'pouso_serra', 'juncal', 'vila_mare', 'vila_veu']) {
+for (const id of VILAS_MUNDO.filter((V) => !V.semCasas).map((V) => V.id)) {
   const N = MAPA_CLAREIRA.npcs.filter((o) => o.vila === id);
   ok(N.some((n) => n.funcao === 'loja') && N.some((n) => (n.acoes || []).includes('consertar')) && ESTACOES_PUBLICAS.some((e) => e.id === 'pub_bigorna_' + id), `${id}: loja, ferreiro e bigorna`);
 }
-ok(MAPA_CLAREIRA.npcs.find((n) => n.id === 'alquimista').vila === 'rio_claro', 'a Mirela mudou para o Rio Claro');
+ok(!MAPA_CLAREIRA.npcs.find((n) => n.id === 'alquimista').vila, 'a Mirela fica na Clareira (o Rio Claro saiu)');
 // monstro não atravessa casa da vila
 const C = VILAS_MUNDO[0].casas.find((c) => !MODELOS_VILA[c.m].aberta && !MODELOS_VILA[c.m].entra);
 const bicho = { tipo: 'lobo', x: C.x, z: C.z, y: 0 };
@@ -55,7 +58,7 @@ ok(!dentro(C, bicho.x, bicho.z, 0.2), 'monstro é empurrado para fora da casa');
 
 // Vila do Rio Claro, o centro comercial (André 2026-11-16): a Casa do Comércio grande se entra a pé, o Otávio fica atrás
 // do balcão e a Iara e a Mirela nos corredores; Rua do Mercado com sobrados, bancas e vendedores; nada de antes sumiu
-{
+if (VILAS_MUNDO.some((v) => v.id === 'rio_claro')) {
   const V = VILAS_MUNDO.find((v) => v.id === 'rio_claro'), K = V.casas.find((c) => c.m === 'comercio_grande');
   const em = (lx, lz) => [K.x + lx * Math.cos(K.ry) + lz * Math.sin(K.ry), K.z - lx * Math.sin(K.ry) + lz * Math.cos(K.ry)];
   ok(K && K.n === 'comercio', 'Rio Claro: a Casa do Comércio grande está na vila');
@@ -90,7 +93,7 @@ ok(!dentro(C, bicho.x, bicho.z, 0.2), 'monstro é empurrado para fora da casa');
 }
 
 // Aurora viva (André 2026-11-12, esboço aprovado): a cidade de pedra branca nos corredores entre os bairros
-{
+if (VILAS_MUNDO.some((v) => v.id === 'aurora')) {
   const V = VILAS_MUNDO.find((v) => v.id === 'aurora'), P = V.casas.filter((c) => c.n), peca = (n) => P.find((c) => c.n === n);
   ok(P.length === 21 && ['comercio', 'portao', 'fonte', 'padaria', 'velas', 'tecidos', 'cristais', 'comida', 'avo', 'kael', 'pousada', 'templo', 'paco', 'torre_no', 'torre_ne', 'torre_so', 'torre_se'].every(peca), 'Aurora viva: as 20 peças do esboço e a Casa do Comércio no lugar');
   const bairros = VILAS_TERRENO.filter((b) => b.bairro);
@@ -129,7 +132,7 @@ ok(!dentro(C, bicho.x, bicho.z, 0.2), 'monstro é empurrado para fora da casa');
 }
 // Casa do Comércio de Aurora (André 2026-12-08: "no mesmo esquema... outros NPCs... com mais capricho"): a mesma Casa do
 // Rio Claro, ao lado do Portão do Mar; tudo no chão, porta virada para a estrada, nada atravessando
-{
+if (VILAS_MUNDO.some((v) => v.id === 'aurora')) {
   const V = VILAS_MUNDO.find((v) => v.id === 'aurora'), K = V.casas.find((c) => c.n === 'comercio');
   const em = (lx, lz) => [K.x + lx * Math.cos(K.ry) + lz * Math.sin(K.ry), K.z - lx * Math.sin(K.ry) + lz * Math.cos(K.ry)];
   ok(K && K.m === 'comercio_grande', 'Aurora: a Casa do Comércio grande está na cidade');

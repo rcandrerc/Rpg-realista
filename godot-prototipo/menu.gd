@@ -4393,7 +4393,7 @@ const COR_RANK := {"F": Color(0.62, 0.62, 0.62), "E": Color(0.5, 0.72, 0.38), "D
 func montar_guilda() -> void:
 	var G: Dictionary = P_menu.guilda
 	if G.is_empty() or not G.has("l"):
-		conteudo.add_child(rotulo("A Guilda abre no Nv 30, no Rio Claro.", 14, APAGADO))
+		conteudo.add_child(rotulo("A Guilda abre no Nv 30, na Casa do Comércio das cidades.", 14, APAGADO))
 		return
 	var rk := str(G.get("rank", "F"))
 	var cab := PanelContainer.new()
@@ -4443,7 +4443,7 @@ func montar_guilda() -> void:
 	conteudo.add_child(rotulo("Cada um: %d ouro · %d XP · %d pontos" % [int(G.get("ouro", 0)), int(G.get("xp", 0)), int(G.get("pgGanha", 0))], 13, OURO))
 	if G.get("cat", false) == true:
 		conteudo.add_child(rotulo("Chance de runa ou selo", 12, OURO))
-	conteudo.add_child(rotulo(("Pegue até %d no mural." % int(G.get("ativos", 3))) if perto else "Pegue contratos no mural do Rio Claro.", 13, VERDE_DIARIA if perto else APAGADO))
+	conteudo.add_child(rotulo(("Pegue até %d no mural." % int(G.get("ativos", 3))) if perto else "Pegue contratos no mural da Casa do Comércio.", 13, VERDE_DIARIA if perto else APAGADO))
 	conteudo.add_child(rotulo("Novos em %d h %d min" % [int(falta / 3600000.0), int(fmod(falta, 3600000.0) / 60000.0)], 12, APAGADO))
 	var troca: int = int(G.v.get("troca", -1)) if G.get("v") is Dictionary else -1
 	for c in G.l:

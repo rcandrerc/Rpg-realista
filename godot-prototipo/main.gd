@@ -2472,7 +2472,7 @@ func perto_do_npc(funcao: String, metros: float) -> bool:
 	for n in npcs:
 		if n.funcao == funcao and Vector2(n.no.position.x - heroi.position.x, n.no.position.z - heroi.position.z).length() < metros:
 			return true
-	return false
+	return base_cla != null and base_cla.oficio_perto(funcao, heroi.position, metros) # a Casa do Comércio das cidades (André 2026-12-21)
 
 # preço do Mestre Ivo (RESET_BUILD de shared/dados.js, o mesmo de Simulacao.custoReset)
 func custo_reset() -> int:

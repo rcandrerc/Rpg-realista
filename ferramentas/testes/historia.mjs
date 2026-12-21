@@ -9,6 +9,7 @@ import { noTunel } from '../../shared/caverna.js';
 import { progressoValido, contar, guardar } from '../../shared/progresso.js';
 import { etapasDe, liberado, zonaFechadaEm, histValida, historiaParaApp } from '../../shared/historia.js';
 import { noLago } from '../../shared/relevo.js';
+import { saiuComACidade } from './_cidades-removidas.mjs'; // as cidades fixas saíram (André 2026-12-21)
 import './_relogio-fixo.mjs'; // relógio e sorte fixos: o mesmo resultado em máquina rápida ou lenta (CI)
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const npc = (id) => MAPA_CLAREIRA.npcs.find((n) => n.id === id);
@@ -17,12 +18,12 @@ const npc = (id) => MAPA_CLAREIRA.npcs.find((n) => n.id === id);
 const ids = new Set();
 HISTORIA.forEach((M, i) => {
   ok(!ids.has(M.id), `${M.id}: id único`); ids.add(M.id);
-  ok(!!npc(M.npc), `${M.id}: NPC ${M.npc} existe`);
+  ok(!!npc(M.npc) || saiuComACidade(M.npc), `${M.id}: NPC ${M.npc} existe`);
   ok(CAPITULOS.some((c) => c.n === M.cap), `${M.id}: capítulo ${M.cap} existe`);
   ok(!i || M.nv >= HISTORIA[i - 1].nv && M.cap >= HISTORIA[i - 1].cap, `${M.id}: em ordem de nível e capítulo`);
   for (const E of etapasDe(M)) {
     ok(typeof E.txt === 'string' && E.txt.length > 5, `${M.id}: etapa ${E.ev} tem texto`);
-    if (E.npc) ok(!!npc(E.npc), `${M.id}: NPC da etapa ${E.npc}`);
+    if (E.npc) ok(!!npc(E.npc) || saiuComACidade(E.npc), `${M.id}: NPC da etapa ${E.npc}`);
     if (E.hc) ok(!!CHEFES_HISTORIA[E.hc], `${M.id}: chefe ${E.hc}`);
     for (const k of Object.keys({ ...E.entregar, ...E.itens })) ok(!!ITENS[k], `${M.id}: item ${k}`);
     for (const c of E.campos || []) ok(CACA.some((o) => o.id === c), `${M.id}: campo ${c}`);
@@ -355,6 +356,10 @@ const viajar = (id) => { s.chegarNoTotem(j, totem(id)); correr(0.1); };
 const matarEm = (id, n, tipo) => { const ci = s.cacas.findIndex((c) => c.def.id === id); for (let k = 0; k < n; k++) s.contarHistoria(j, { tipo: tipo || s.cacas[ci].def.tipos[0], sp: { caca: ci } }); };
 const entregar = (k, npcId, de, n = 1) => { for (let q = 0; q < n; q++) s.historia(j, 'pack', { k, npc: npcId, de }); };
 p.ouro += 200000;
+// os capítulos 9 a 16 passam pelas cidades fixas (Rio Claro, Aurora...), que saíram do mapa (André 2026-12-21); a história
+// está desligada e os dados dela ficam: o robô joga até o capítulo 8
+const SEM_CIDADES = saiuComACidade('v_heitor');
+if (!SEM_CIDADES) {
 // Capítulo 9
 subir(33); falar('andarilho'); ok(missao() === 'c1' && ev.some((e) => e.t === 'capitulo' && e.fase === 'abre' && e.n === 9), 'Bento: a cidade da ponte (Capítulo 9)');
 s.montar('A'); correr(0.1); ok(etapa().ev === 'totem', 'montou no lobo'); j.montado = null;
@@ -533,8 +538,10 @@ ok(ev.some((e) => e.t === 'capitulo' && e.fase === 'fecha' && e.n === 16), 'cart
 ok(liberado(p, 'fim') && s.histInfo(j) === null, 'a história acabou: o céu limpa');
 ok(contar(p.mochila, 'runa_mitica') === 1 && contar(p.mochila, 'selo_mitico') === 1, 'Runa Mítica e Selo Mítico de presente');
 
+} // fim dos capítulos 9 a 16 (as cidades fixas saíram)
 // ---------- o que o robô achou ----------
-ok(robo.missoes.size === HISTORIA.length, `robô passou pelas ${robo.missoes.size} de ${HISTORIA.length} missões (${robo.toques} toques em Missão)`);
+const ATE = SEM_CIDADES ? HISTORIA.findIndex((M) => M.id === 'c1') : HISTORIA.length;
+ok(robo.missoes.size >= ATE, `robô passou pelas ${robo.missoes.size} de ${ATE} missões jogáveis (${robo.toques} toques em Missão)`);
 for (const t of robo.bugs.values()) ok(false, 'robô: ' + t);
 ok(robo.bugs.size === 0, `robô: ${robo.bugs.size} problemas no fluxo das missões`);
 { // a janela do NPC: toque em "Missão" a até 4,5 m vale; mais longe avisa; nunca cai em outro NPC do lado

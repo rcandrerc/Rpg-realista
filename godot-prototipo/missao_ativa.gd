@@ -109,7 +109,7 @@ func fixada() -> Dictionary:
 					return {"l1": "Guilda: %s" % str(c.txt), "l2": "Pronto! Toque para receber", "ir": func(): m.rede("guilda", {"acao": "receber", "id": id})}
 				if e == "ativo":
 					return {"l1": "Guilda: %s" % str(c.txt), "l2": "%d/%d" % [int(c.n), int(c.t)], "ir": func(): m.rede("guilda", {"acao": "ir", "id": id})}
-				return {"l1": "Guilda: %s" % str(c.txt), "l2": "Pegue no mural do Rio Claro", "ir": func(): m.menu.abrir("guilda")}
+				return {"l1": "Guilda: %s" % str(c.txt), "l2": "Pegue no mural da Casa do Comércio", "ir": func(): m.menu.abrir("guilda")}
 			soltar()
 			return {}
 		"cla":

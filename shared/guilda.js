@@ -7,7 +7,9 @@
 // Estado na conta: prog.guilda = { r: rank (0 = F), pg, d: 'AAAA-MM-DD', of: [{ id, k, n, a }] (ofertas do dia),
 // at: { id: quanto } (pegos), f: [ids recebidos], pv: 1 (Prova aceita), tr: trocas usadas hoje, vt: ms (Voltar à
 // Guilda pronto de novo) }. Vantagens fixas por rank (GUILDA.ranks[].v, Presidente 2026-11-19): vantagensGuilda.
-import { MISSOES_LIGA, GUILDA, CATALISADOR, ITENS } from './dados.js';
+import { MISSOES_LIGA, GUILDA, CATALISADOR, ITENS, CIDADE } from './dados.js';
+import { naPeca } from './vilas.js';
+import { oficiosDoPredio } from './cidade.js';
 import { xpProximo, NIVEL_MAX, guardar } from './progresso.js';
 import { diaDiarias, fimDoDia } from './diarias.js';
 import { zonaFechadaEm } from './historia.js';
@@ -93,7 +95,7 @@ export const Guilda = {
     return g;
   },
   vantagensDe(j) { const g = j?.prog?.guilda; return vantagensGuilda(g && this.temGuilda(j) ? g.r : -1, diaDiarias(this.agoraMs())); },
-  pertoDaGuilda(j) { return (this.mapa.npcs || []).some((n) => (n.funcao === 'guilda' || n.funcao === 'mural') && Math.hypot(n.x - j.x, n.z - j.z) < GUILDA.perto); },
+  pertoDaGuilda(j) { return (this.mapa.npcs || []).some((n) => (n.funcao === 'guilda' || n.funcao === 'mural') && Math.hypot(n.x - j.x, n.z - j.z) < GUILDA.perto) || !!this.oficioCidadePerto?.(j.x, j.z, 'mural', GUILDA.perto); }, // e o quadro da Casa do Comércio das cidades (André 2026-12-21)
   // pode fazer a Prova: pontos cheios e nível do próximo rank
   podeProva(j) { const g = j.prog.guilda; return !!g && g.r < ULTIMO && g.pg >= RANKS[g.r].pg && j.prog.nivel >= RANKS[g.r + 1].nv; },
   // algo aconteceu (o mesmo ev/d da história): conta nos contratos pegos que casam e na Prova
@@ -135,14 +137,14 @@ export const Guilda = {
     const j = this.jogadores.get(id); if (!j || j.bot || !m) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
     if (!MISSOES_LIGA.guilda) return aviso('A Guilda está fechada por enquanto: as missões vão voltar de um jeito novo'); // André 2026-11-27
-    if (!this.temGuilda(j)) return aviso(`A Guilda abre no Nv ${GUILDA.nivel}, no Rio Claro`);
+    if (!this.temGuilda(j)) return aviso(`A Guilda abre no Nv ${GUILDA.nivel}, na Casa do Comércio das cidades`);
     const g = this.guildaDe(j);
     if (m.acao === 'ver') return this.avisarProg(j);
     if (m.acao === 'voltar') return this.voltarGuilda(j);
     if (m.acao === 'prova') {
       if (g.pv === 1) return aviso('Prova já aceita: vença o elite vermelho num campo da sua faixa');
       if (!this.podeProva(j)) return aviso(g.r >= ULTIMO ? 'Você já é Rank SS' : `Para a Prova: ${RANKS[g.r].pg} pontos e Nv ${RANKS[g.r + 1].nv}`);
-      if (!this.pertoDaGuilda(j)) return aviso('Aceite a Prova no mural da Guilda (Rio Claro)');
+      if (!this.pertoDaGuilda(j)) return aviso('Aceite a Prova no mural da Guilda (Casa do Comércio de uma cidade)');
       g.pv = 1; j.progSujo = true;
       aviso(`Prova do rank ${RANKS[g.r + 1].r} aceita! Vá a um campo da sua faixa`);
       return this.avisarProg(j);
@@ -150,7 +152,7 @@ export const Guilda = {
     const O = g.of.find((o) => o.id === m.id); if (!O) return;
     if (m.acao === 'aceitar') {
       if (O.id in g.at || g.f.includes(O.id)) return;
-      if (!this.pertoDaGuilda(j)) return aviso('Pegue contratos no mural da Guilda (Rio Claro)');
+      if (!this.pertoDaGuilda(j)) return aviso('Pegue contratos no mural da Guilda (Casa do Comércio de uma cidade)');
       const ativos = this.vantagensDe(j).ativos;
       if (Object.keys(g.at).filter((k) => !g.f.includes(k)).length >= ativos) return aviso(`No máximo ${ativos} contratos de uma vez`);
       g.at[O.id] = 0; j.progSujo = true;
@@ -199,12 +201,28 @@ export const Guilda = {
     this.avisarProg(j);
   },
   // Voltar à Guilda (vantagem B): a mesma canalização da casinha e dos totens (andar ou dano cancela), grátis, com recarga
-  muralGuilda() { return (this.mapa.npcs || []).find((n) => n.funcao === 'mural'); },
+  // o mural: o do mapa, se houver; senão o quadro da Casa do Comércio (André 2026-12-21: as cidades fixas saíram), o da
+  // cidade do próprio clã primeiro, depois o mais perto. A chegada fica dentro do salão, na frente do quadro (pronto: x, z, y)
+  muralGuilda(j) {
+    const n = (this.mapa.npcs || []).find((o) => o.funcao === 'mural'); if (n) return n;
+    const minha = j && this.baseDe?.(j)?.k;
+    let melhor = null, md = Infinity;
+    for (const B of Object.values(this.basesCla || {})) for (const p of B.cidade?.pr || []) {
+      const T = CIDADE.predios[p.t]; if (!T || p.obra > 0) continue;
+      for (const [f, nx, nz] of oficiosDoPredio(T)) {
+        if (f !== 'mural') continue;
+        const [x, z] = naPeca({ x: B.x + p.lx, z: B.z + p.lz, ry: (p.r | 0) * Math.PI / 2 }, nx + 1.6, nz), d = B.k === minha ? -1 : (j ? Math.hypot(x - j.x, z - j.z) : 0);
+        if (d < md) { md = d; melhor = { x, z, pronto: true }; }
+      }
+    }
+    if (melhor) melhor.y = this.terreno?.altura(melhor.x, melhor.z, 1e4) ?? 0;
+    return melhor;
+  },
   voltarGuilda(j) {
     const aviso = (texto) => this.evento({ t: 'aviso', para: j.id, texto });
     if (j.morto || j.criando) return;
     if (j.vila) return this.cancelarVila(j, null); // pediu de novo: desiste
-    const V = this.vantagensDe(j), g = j.prog.guilda, M = this.muralGuilda();
+    const V = this.vantagensDe(j), g = j.prog.guilda, M = this.muralGuilda(j);
     if (!V.voltar || !M) return aviso('Voltar à Guilda: Rank B da Guilda');
     const falta = (g.vt || 0) - Date.now();
     if (falta > 0) return aviso(`Voltar à Guilda: pronto em ${Math.ceil(falta / 60000)} min`);
@@ -220,9 +238,9 @@ export const Guilda = {
   },
   chegarNaGuilda(j) {
     j.vila = null;
-    const M = this.muralGuilda(), g = j.prog.guilda; if (!M) return;
-    const [dx, dz] = GUILDA.voltar.chegada, x0 = j.x, z0 = j.z;
-    const x = M.x + dx + (Math.random() - 0.5), z = M.z + dz + (Math.random() - 0.5), y = this.terreno.altura(x, z, (M.y || 0) + 1);
+    const M = this.muralGuilda(j), g = j.prog.guilda; if (!M) return;
+    const [dx, dz] = M.pronto ? [0, 0] : GUILDA.voltar.chegada, x0 = j.x, z0 = j.z, folga = M.pronto ? 0.3 : 1; // dentro da Casa do Comércio: sem sair do salão
+    const x = M.x + dx + (Math.random() - 0.5) * folga, z = M.z + dz + (Math.random() - 0.5) * folga, y = this.terreno.altura(x, z, (M.y || 0) + 1);
     Object.assign(j, { x, y, z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
     j.cliente = null; j.orcT = null;
     g.vt = Date.now() + this.vantagensDe(j).voltar * 1000;

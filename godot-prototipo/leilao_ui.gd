@@ -457,7 +457,7 @@ func _vender() -> void:
 		var an: Button = m.menu.botao("Anunciar", _anunciar, 16, true)
 		an.custom_minimum_size = Vector2(180, 42)
 		d.add_child(an)
-	d.add_child(Menu.rotulo("O ouro da venda e o que vencer ficam com o Otávio: pegue na aba Retirar.", 12, Menu.APAGADO))
+	d.add_child(Menu.rotulo("O ouro da venda e o que vencer ficam com o leiloeiro: pegue na aba Retirar.", 12, Menu.APAGADO))
 
 func _pagina(n: int) -> void:
 	pag = n
@@ -515,7 +515,7 @@ func _retirar() -> void:
 	var cx: Dictionary = estado.get("caixa", {})
 	var ouro := int(cx.get("ouro", 0))
 	var itens: Array = cx.get("itens", [])
-	corpo.add_child(Menu.rotulo("Guardado com o Otávio", 16, Menu.OURO_CLARO))
+	corpo.add_child(Menu.rotulo("Guardado com o leiloeiro", 16, Menu.OURO_CLARO))
 	corpo.add_child(Menu.rotulo("%d de ouro das vendas" % ouro, 15, Color("ffd36a")))
 	if not itens.is_empty():
 		corpo.add_child(Menu.rotulo("Itens que venceram ou foram cancelados:", 13, Menu.APAGADO))
