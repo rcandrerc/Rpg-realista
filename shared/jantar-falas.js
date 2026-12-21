@@ -11,7 +11,7 @@
 export const JANTAR_LUGARES = [['a Clareira', 'na Clareira', 'da Clareira'], ['o Juncal', 'no Juncal', 'do Juncal'], ['o Bosque do Sul', 'no Bosque do Sul', 'do Bosque do Sul'],
   ['o Rio Claro', 'no Rio Claro', 'do Rio Claro'], ['Aurora', 'em Aurora', 'de Aurora'], ['a Caverna da Montanha', 'na Caverna da Montanha', 'da Caverna da Montanha'],
   ['a ponte dos Juncos', 'na ponte dos Juncos', 'da ponte dos Juncos'], ['o lago fundo', 'no lago fundo', 'do lago fundo'], ['Vael', 'em Vael', 'de Vael'],
-  ['as Terras da Estrada', 'nas Terras da Estrada', 'das Terras da Estrada'], ['o Porto de Vael', 'no Porto de Vael', 'do Porto de Vael'], ['a Ilha', 'na Ilha', 'da Ilha'],
+  ['as Terras da Estrada', 'nas Terras da Estrada', 'das Terras da Estrada'], ['a Costa de Vael', 'na Costa de Vael', 'da Costa de Vael'], ['a Ilha', 'na Ilha', 'da Ilha'],
   ['o Posto do Oeste', 'no Posto do Oeste', 'do Posto do Oeste'], ['a beira da Névoa', 'na beira da Névoa', 'da beira da Névoa']];
 export const JANTAR_LACUNAS = {
   b: ['lobo', 'Puglin', 'Imp', 'Golem de Magma', 'Warrok', 'Maw', 'dragão', 'Titã'],

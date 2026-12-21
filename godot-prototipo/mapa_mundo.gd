@@ -57,7 +57,8 @@ static func imagem(g: Dictionary, mata: Array) -> Image:
 	# lugares (vila, porto, posto e clareiras): chão batido mais claro
 	for l in g.get("lugares", []):
 		var tipo := str(l.get("tipo", ""))
-		if tipo == "vila" or tipo == "porto" or tipo == "posto":
+		# sem platô (plano 0: a cidade que saiu, André 2026-12-21) não pinta chão batido: lá é mato
+		if (tipo == "vila" or tipo == "porto" or tipo == "posto") and float(l.get("plano", 1)) > 0.0:
 			var c := Vector2i(int((float(l.x) - x0) * k_px), int((float(l.z) - z0) * k_px))
 			_bola(base, c, int(float(l.r) * k_px * 0.8), Color8(176, 160, 118), 0.55)
 	return base
