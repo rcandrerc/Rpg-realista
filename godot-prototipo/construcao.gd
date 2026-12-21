@@ -193,6 +193,7 @@ func _init(principal) -> void:
 	D = m.P.dados
 
 func _ready() -> void:
+	m.terreno.chao_mudou.connect(chao_mudou_areas)
 	terras = m.mundo.get("vilaLotes", {})
 	vilas = m.mundo.get("vilasTerreno", [])
 	_mat_ok = _mat_fantasma(Color(0.43, 1.0, 0.54, 0.45))
@@ -2494,12 +2495,8 @@ func _desenhar_fila_canteiros() -> void:
 	if m.lentidao and Time.get_ticks_usec() - t0 > 1000:
 		m.lentidao.ev("canteiros", t0)
 
-# o chão mudou de altura (base do clã nivelada, base_cla.gd; André 2026-11-23: "grama sobrepondo a terra arada"): a terra
-# arada e as peças dos lotes dentro da área vão para o chão novo
-func chao_mudou(area: Rect2) -> void:
-	chao_mudou_areas([area])
-
-# várias áreas numa volta só (base_cla.gd: em volta de cada base e estrada que mudou e dos salões; FPS parte 25, 2026-12-09)
+# o chão mudou de altura (aviso terreno.chao_mudou; André 2026-11-23: "grama sobrepondo a terra arada"): a terra arada e
+# as peças dos lotes dessas áreas vão para o chão novo
 func chao_mudou_areas(areas: Array) -> void:
 	var mexeu: Array = [] # terrenos com peça dentro da área: chão (pisos) e telhado refeitos na altura nova
 	for id in lotes:

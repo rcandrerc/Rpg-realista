@@ -75,6 +75,11 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/cenario_perto.gd > /tmp/cen.log 2>&1 && ok=1 || ok=0
           grep -E "^(CENARIO_PERTO|FALTA|SOBROU)" /tmp/cen.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/cen.log; exit 1; }
+      - name: Chão nivelado pela cidade (pedras, cenário, soltos e veios descem junto, nada fica no ar)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/chao_nivelado.gd > /tmp/nivel.log 2>&1 && ok=1 || ok=0
+          grep -E "^(CHAO_NIVELADO|ok|FALHOU|  peça)" /tmp/nivel.log | head -30
+          [ $ok = 1 ] || { tail -30 /tmp/nivel.log; exit 1; }
       - name: Veios só perto da câmera (sem pedra faltando andando nem no teleporte; esgotado nasce esgotado)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/veios_perto.gd > /tmp/veios.log 2>&1 && ok=1 || ok=0

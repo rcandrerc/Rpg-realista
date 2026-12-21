@@ -30,6 +30,7 @@ func _init(jogo) -> void:
 	name = "PedrasEncosta"
 
 func _ready() -> void:
+	T.chao_mudou.connect(chao_mudou_areas)
 	var mt := StandardMaterial3D.new()
 	mt.albedo_texture = load("res://relevo/rocky_terrain_02_foto.jpg")
 	mt.vertex_color_use_as_albedo = true
@@ -79,6 +80,24 @@ func _process(_dt: float) -> void:
 				_falta.append(k)
 	if _falta.is_empty():
 		_juntar(h)
+
+# o chão mudou de altura (aviso terreno.chao_mudou: a cidade do clã nivelou o chão; André 2026-12-21: "várias pedras
+# flutuando"): os quadrados dessas áreas saem do desenho e são sorteados de novo no chão novo (a encosta que virou platô
+# fica sem pedra, como qualquer chão plano)
+func chao_mudou_areas(areas: Array) -> void:
+	var tirou := false
+	for k: Vector2i in _cache.keys():
+		var q := Rect2(k.x * CEL, k.y * CEL, CEL, CEL)
+		for a: Rect2 in areas:
+			if a.intersects(q):
+				_cache.erase(k)
+				tirou = true
+				break
+	if not tirou:
+		return
+	_ultimo = Vector3(INF, 0, INF) # a próxima volta pede o sorteio dos quadrados perto que saíram
+	if m.heroi != null:
+		_juntar(m.heroi.global_position)
 
 func _perto(k: Vector2i, h: Vector3) -> bool:
 	var cx := (k.x + 0.5) * CEL
