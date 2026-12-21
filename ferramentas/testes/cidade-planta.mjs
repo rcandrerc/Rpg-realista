@@ -1,7 +1,7 @@
 // A planta da cidade (André 2026-12-19: "eu faço todas as modificações, em vez de elas acontecerem em tempo real, elas
 // pré-programam tudo... Quando eu apertar o botão salvar... todas as mudanças são carregadas"): o app junta pôr, mover,
 // derrubar e pintar rua e manda uma mensagem só (acao cidadeLote); o servidor aplica tudo na ordem, derruba por último
-// (do índice maior para o menor) e manda o desenho da cidade UMA vez. Sem rede.
+// (cada índice é o da cidade de antes do Salvar) e manda o desenho da cidade UMA vez. Sem rede.
 // Uso: node ferramentas/testes/cidade-planta.mjs
 import { Simulacao, MAPA_CLAREIRA, CIDADE } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';

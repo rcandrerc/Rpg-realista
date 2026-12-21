@@ -91,8 +91,9 @@ ok(s.basesDesenho[B.k].pecas.filter((o) => o.m === 'banco' && Math.hypot(o.x - B
   s.cla('A', { acao: 'cidadePor', t: 'casa', x: B.x + lc[0], z: B.z + lc[1], r: 0 });
   const p1 = C5.pr[C5.pr.length - 1];
   ok(p1.t === 'casa' && p1.obra > 0, 'jogador normal: a casa fica em obra');
+  const arr0 = CONTA_TESTE.arrumarCidade; CONTA_TESTE.arrumarCidade = null; // a arrumação da cidade dele (cidade-guardar.mjs) fica de fora daqui
   a.testador = true; CONTA_TESTE.cidadeJa = true;
   s.passoCidades();
   ok(!p1.obra, 'conta de teste do André: a obra com material ficou pronta na hora');
-  CONTA_TESTE.cidadeJa = false;
+  CONTA_TESTE.cidadeJa = false; CONTA_TESTE.arrumarCidade = arr0;
 }

@@ -73,7 +73,7 @@ function campoCidade(m) {
   return o;
 }
 // a planta da cidade (botão Salvar, acao cidadeLote): cada item passa pelo mesmo filtro de uma ação solta
-const PLANTA_CIDADE = new Set(['cidadePor', 'cidadeMover', 'cidadeTirar', 'cidadeForja', 'cidadeChao']);
+const PLANTA_CIDADE = new Set(['cidadePor', 'cidadeMover', 'cidadeTirar', 'cidadeGuardar', 'cidadeForja', 'cidadeChao']);
 function plantaCidade(l) {
   if (!Array.isArray(l)) return [];
   return l.slice(0, 300).filter((o) => o && typeof o === 'object' && PLANTA_CIDADE.has(o.acao)).map((o) => ({ ...campoCidade(o), acao: o.acao, ...(Number.isFinite(+o.x) && Number.isFinite(+o.z) && o.x != null && o.z != null ? { x: +o.x, z: +o.z } : {}) }));

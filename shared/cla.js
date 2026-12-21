@@ -22,7 +22,7 @@ import { lugarNoQuadrado, areaPlantio } from './plantio.js'; // Fazenda > árvor
 import { crescerPlanta } from './simulacao.js'; // só usadas em tempo de jogo (progresso.js também importa daqui)
 import { evitaSalvaNpc } from './revanche.js'; // a desistência do campo (E.evita) volta do save
 // lugares ocupados/total de uma mochila ou baú (André 2026-11-24: "40/60 lá no site")
-const PLANTA_CIDADE = new Set(['cidadePor', 'cidadeMover', 'cidadeTirar', 'cidadeForja', 'cidadeChao']); // o que a planta da cidade (botão Salvar) junta
+const PLANTA_CIDADE = new Set(['cidadePor', 'cidadeMover', 'cidadeTirar', 'cidadeGuardar', 'cidadeForja', 'cidadeChao']); // o que a planta da cidade (botão Salvar) junta
 const lugares = (l) => [l.filter(Boolean).length, l.length];
 
 // o que dá para mandar farmar (painel "Farmar recurso"): os da encomenda e o couro (caça e tira o couro). André
@@ -486,15 +486,19 @@ export const Cla = {
       if (Math.hypot(j.x - B.x, j.z - B.z) > 120) return aviso('Vá até a cidade para construir');
       const l = Array.isArray(m.l) ? m.l.filter((o) => o && PLANTA_CIDADE.has(o.acao)) : [];
       if (!l.length) return;
-      const ordem = [...l.filter((o) => o.acao !== 'cidadeTirar'), ...l.filter((o) => o.acao === 'cidadeTirar').sort((a, b) => (b.i | 0) - (a.i | 0))]; // derrubar por último e do fim para o começo: o índice dos outros não muda
+      // o índice de cada prédio é o da cidade de antes do Salvar: cada um vira o próprio prédio, e o índice é procurado na hora
+      const C = this.cidadeDe(B), ref = new Map(l.filter((o) => Number.isInteger(o.i)).map((o) => [o, C.pr[o.i]])), aqui = (o) => (ref.has(o) ? { ...o, i: C.pr.indexOf(ref.get(o)) } : o);
+      // guardar primeiro (pôr um prédio desse tipo na mesma planta volta o guardado); derrubar por último
+      const ordem = [...l.filter((o) => o.acao === 'cidadeGuardar'), ...l.filter((o) => o.acao !== 'cidadeGuardar' && o.acao !== 'cidadeTirar'), ...l.filter((o) => o.acao === 'cidadeTirar')];
       const fns = ['avisarBases', 'refazerBases', 'refazerSolidosLotes'], proprias = fns.map((k) => (Object.prototype.hasOwnProperty.call(this, k) ? this[k] : undefined));
       let sujo = false, ok = 0, ultimo = '';
       const falhas = new Set(), av = (t) => { if (typeof t === 'string') ultimo = t; };
       for (const k of fns) this[k] = () => { sujo = true; };
       try {
-        for (const o of ordem) {
+        for (const o0 of ordem) {
           ultimo = '';
-          const feito = o.acao === 'cidadePor' ? this.porPredio(B, { ...o, j }, av) : o.acao === 'cidadeMover' ? this.moverPredio(B, { ...o, j }, av) : o.acao === 'cidadeForja' ? this.moverForjaCidade(j, B, o, av) : o.acao === 'cidadeChao' ? this.pintarChaoCidade(B, o, av) : this.tirarPredio(B, o.i, av);
+          const o = aqui(o0);
+          const feito = o.i < 0 ? false : o.acao === 'cidadePor' ? this.porPredio(B, { ...o, j }, av) : o.acao === 'cidadeMover' ? this.moverPredio(B, { ...o, j }, av) : o.acao === 'cidadeGuardar' ? this.guardarPredio(B, o.i, av) : o.acao === 'cidadeForja' ? this.moverForjaCidade(j, B, o, av) : o.acao === 'cidadeChao' ? this.pintarChaoCidade(B, o, av) : this.tirarPredio(B, o.i, av);
           if (feito) ok++; else if (ultimo) falhas.add(ultimo);
         }
       } finally { fns.forEach((k, i) => { if (proprias[i] === undefined) delete this[k]; else this[k] = proprias[i]; }); } // devolve as funções de verdade
@@ -504,10 +508,10 @@ export const Cla = {
       aviso(ruim ? `Cidade salva: ${ok} de ${ordem.length} mudanças. ${ruim}` : `Cidade salva: ${ok} mudanças`);
       return this.avisarProg(j);
     }
-    if (m.acao === 'cidadePor' || m.acao === 'cidadeTirar' || m.acao === 'cidadeChao' || m.acao === 'cidadeEntregar' || m.acao === 'cidadeMover' || m.acao === 'cidadeForja') { // construção livre da cidade (shared/cidade.js)
+    if (m.acao === 'cidadePor' || m.acao === 'cidadeTirar' || m.acao === 'cidadeGuardar' || m.acao === 'cidadeResetar' || m.acao === 'cidadeChao' || m.acao === 'cidadeEntregar' || m.acao === 'cidadeMover' || m.acao === 'cidadeForja') { // construção livre da cidade (shared/cidade.js)
       const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade');
       if (Math.hypot(j.x - B.x, j.z - B.z) > 120) return aviso('Vá até a cidade para construir');
-      if (m.acao === 'cidadePor') this.porPredio(B, { ...m, j }, aviso); else if (m.acao === 'cidadeEntregar') this.entregarObra(j, B, m.i, aviso); else if (m.acao === 'cidadeMover') this.moverPredio(B, { ...m, j }, aviso); else if (m.acao === 'cidadeForja') this.moverForjaCidade(j, B, m, aviso); else if (m.acao === 'cidadeChao') return this.pintarChaoCidade(B, m, aviso); else this.tirarPredio(B, m.i, aviso);
+      if (m.acao === 'cidadePor') this.porPredio(B, { ...m, j }, aviso); else if (m.acao === 'cidadeEntregar') this.entregarObra(j, B, m.i, aviso); else if (m.acao === 'cidadeMover') this.moverPredio(B, { ...m, j }, aviso); else if (m.acao === 'cidadeGuardar') this.guardarPredio(B, m.i, aviso); else if (m.acao === 'cidadeResetar') this.resetarCidade(B, aviso); else if (m.acao === 'cidadeForja') this.moverForjaCidade(j, B, m, aviso); else if (m.acao === 'cidadeChao') return this.pintarChaoCidade(B, m, aviso); else this.tirarPredio(B, m.i, aviso);
       this.obrasJa?.(B); // a conta de teste do André constrói na hora (CONTA_TESTE.cidadeJa)
       return this.avisarProg(j);
     }
