@@ -206,10 +206,10 @@ func _montar_asa() -> Node3D:
 			var p := _ponto_asa(u, 0.0)
 			raiz.add_child(_vara(antes, p, lerpf(0.03, 0.014, absf(u)), ouro))
 			antes = p
-		# costelas: do "pulso" na borda da frente até a borda de trás (os dedos da asa de morcego)
-		var pulso := _ponto_asa(lado * 0.45, 0.0)
-		for u in [0.34, 0.66]:
-			raiz.add_child(_vara(pulso, _ponto_asa(lado * u, 1.0), 0.013, ouro))
+		# costelas: da borda da frente até a de trás, seguindo a curva do pano (como as réguas de uma vela)
+		for u in [0.4, 0.75]:
+			for j in 4:
+				raiz.add_child(_vara(_ponto_asa(lado * u, j / 4.0) + Vector3(0, 0.012, 0), _ponto_asa(lado * u, (j + 1) / 4.0) + Vector3(0, 0.012, 0), 0.012, ouro))
 		raiz.add_child(_vara(_ponto_asa(lado * 0.16, 0.0), _ponto_asa(lado * 0.12, 1.0), 0.013, ouro))
 	# as alças das mãos: um punho de madeira em cada lado, debaixo dos ombros, preso no pano por um pé
 	var madeira := StandardMaterial3D.new()
@@ -238,7 +238,7 @@ func _montar_asa() -> Node3D:
 	return raiz
 
 const ALCA := Vector3(0.24, -0.34, 0.5) # onde a mão direita segura (espaço da asa; a esquerda é o espelho)
-const COSTELAS := [0.12, 0.34, 0.66, 1.0] # onde as costelas tocam a borda de trás (u); entre elas o pano entra
+const COSTELAS := [0.12, 1.0] # a borda de trás faz um arco só em cada asa, do corpo até a ponta (André 21/12: "2 arcos")
 
 # u: -1 ponta esquerda a 1 ponta direita; v: 0 borda da frente a 1 borda de trás (recortada em ondas entre as costelas)
 func _ponto_asa(u: float, v: float) -> Vector3:
@@ -251,24 +251,21 @@ func _ponto_asa(u: float, v: float) -> Vector3:
 		var c0: float = COSTELAS[i]
 		var c1: float = COSTELAS[i + 1]
 		if a > c0 and a < c1:
-			gomo = 0.22 * (1.0 - a * 0.5) * sin(PI * (a - c0) / (c1 - c0))
+			gomo = 0.32 * sin(PI * (a - c0) / (c1 - c0))
 	var z: float = lerpf(frente, tras + gomo, v)
 	var y: float = -BARRIGA + DIEDRO * pow(a, 1.15) + BOJO * _bojo(a) * sin(PI * v)
 	return Vector3(u * ENVERGADURA, y, z)
 
-# 0 em cima das costelas, 1 no meio do pano entre duas costelas (onde o vento estufa mais)
+# 0 no corpo e na ponta (firme), 1 no meio da asa, onde o vento estufa mais (André 21/12: "abaulamento mais no meio")
 func _bojo(a: float) -> float:
-	for i in COSTELAS.size() - 1:
-		var c0: float = COSTELAS[i]
-		var c1: float = COSTELAS[i + 1]
-		if a > c0 and a < c1:
-			return sin(PI * (a - c0) / (c1 - c0))
-	return 0.0
+	if a <= 0.12 or a >= 0.9:
+		return 0.0
+	return pow(sin(PI * (a - 0.12) / 0.78), 2.0)
 
 func _malha_pano() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nu := 24
+	var nu := 32
 	var nv := 5
 	for i in nu:
 		for j in nv:
