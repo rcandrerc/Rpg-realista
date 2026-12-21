@@ -1104,12 +1104,20 @@ export class Simulacao {
   // e acessório às vezes), no corpo dele, e a escolha fica no prog (álbum + prog.lore) como a de um herói. Só visual.
   loreDoBot(j) {
     j.loreBot = true;
-    const p = j.prog; if (!p || (p.lore && Object.keys(p.lore).length)) return;
+    const p = j.prog; if (!p) return;
+    // sempre o conjunto (André 2026-12-21: "sempre a parte de cima e a de baixo do mesmo log, não combinação maluca"):
+    // calça/saia e calçado são as partes da roupa do peito (LORE.partes); quem já tinha mistura volta ao conjunto
+    const conjunto = () => { const pt = LORE.partes[p.lore.peito]; if (pt) for (const l of ['baixo', 'pe']) if (pt[l] && loreServe(pt[l], j.visual)) { p.lore[l] = pt[l]; this.loreRegistrarSemAviso(p, pt[l]); } };
+    if (p.lore && Object.keys(p.lore).length) {
+      if (p.lore.peito && LORE.partes[p.lore.peito]) { const antes = JSON.stringify(p.lore); conjunto(); if (JSON.stringify(p.lore) !== antes) { j.progSujo = true; this.loreAparencia(j); } }
+      return;
+    }
     const por = (l) => Object.keys(LORE.pecas).filter((id) => !id.includes('__') && !LORE.foraDoAlbum.includes(id) && LORE.pecas[id][1] === l && loreServe(id, j.visual));
     const sorte = (l) => { const a = por(l); return a.length ? a[Math.floor(Math.random() * a.length)] : null; };
     const esc = { peito: sorte('peito') };
-    for (const l of ['baixo', 'pe', 'acessorio']) if (Math.random() < 0.25) esc[l] = sorte(l);
+    if (Math.random() < 0.25) esc.acessorio = sorte('acessorio');
     for (const [l, id] of Object.entries(esc)) if (id) { (p.lore ||= {})[l] = id; this.loreRegistrarSemAviso(p, id); }
+    if (p.lore) conjunto();
     j.progSujo = true; this.loreAparencia(j);
   }
   loreRegistrarSemAviso(p, id) { p.loreAlbum ||= []; for (const pt of lorePartes(id)) if (LORE.pecas[pt] && !p.loreAlbum.includes(pt)) p.loreAlbum.push(pt); }
