@@ -27,8 +27,8 @@ const PERNAS_RETAS := 0.75 # quanto as pernas voltam para a pose reta (1 = retas
 const ABRE := 0.22 # s para abrir ou fechar
 const LONGE_CORRENTE := 160.0 # m: corrente mais longe que isso fica escondida
 
-const VERMELHO := Color("b8261f")
-const VINHO := Color("5e1019")
+const VERMELHO := Color("221a17") # pano preto (André 21/12: preta com dourado, como a foto dele)
+const VINHO := Color("0c0908")
 const OURO := Color("e8b04a")
 const BRASA := Color("ff8a3a")
 
@@ -327,14 +327,15 @@ void vertex() {
 uniform vec3 vermelho : source_color;
 uniform vec3 vinho : source_color;
 uniform vec3 brasa : source_color;
+uniform vec3 ouro : source_color;
 void fragment() {
 	float borda = smoothstep(0.82, 1.0, UV.x);
 	ALBEDO = mix(vermelho, vinho, UV.y * 0.8 + borda * 0.4);
 	// pano: listras finas das costuras
 	ALBEDO *= 0.88 + 0.12 * step(0.5, fract(UV.y * 9.0));
-	ROUGHNESS = 0.78;
+	ROUGHNESS = 0.6;
 	float pisca = 0.75 + 0.25 * sin(TIME * 7.0 + UV.y * 20.0);
-	EMISSION = brasa * borda * pisca * 2.2 + vermelho * 0.08;
+	EMISSION = ouro * borda * pisca * 1.4 + brasa * borda * 0.3;
 }
 """
 	var mat := ShaderMaterial.new()
@@ -342,6 +343,7 @@ void fragment() {
 	mat.set_shader_parameter("vermelho", VERMELHO)
 	mat.set_shader_parameter("vinho", VINHO)
 	mat.set_shader_parameter("brasa", BRASA)
+	mat.set_shader_parameter("ouro", OURO)
 	return mat
 
 # cilindro fino de a até b
