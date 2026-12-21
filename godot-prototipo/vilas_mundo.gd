@@ -376,7 +376,7 @@ func _montar_obra(V: Dictionary) -> void:
 			_sem_mato_predio(e)
 	if V.get("cidade") is Dictionary:
 		await _calcada(no, V.cidade, V)
-	elif not V.get("casas", []).is_empty():
+	elif not V.get("casas", []).is_empty() and not V.get("pedra", false): # a cidade do clã não tem a praça de terra (André 2026-12-20: "essa bola preta... tá estragando a beleza da casa do governador")
 		await _praca_terra(no, V)
 	if _sumiu(no):
 		return # a vila saiu no meio da obra: o que já marcou de chão sem mato fica (repetido não muda nada)
