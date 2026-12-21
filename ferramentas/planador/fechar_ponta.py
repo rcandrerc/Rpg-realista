@@ -7,20 +7,21 @@ l=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+l]); bin0=20+l+8
 pr=j['meshes'][0]['primitives'][0]; a=j['accessors'][pr['attributes']['POSITION']]; bv=j['bufferViews'][a['bufferView']]
 st=bv.get('byteStride',12); off=bin0+bv.get('byteOffset',0)+a.get('byteOffset',0); n=a['count']
 P=np.array([struct.unpack_from('<3f',b,off+i*st) for i in range(n)],dtype=np.float64)
+# só a FRENTE (André 21/12: "era pra alterar só a frente, que tava muito comprida pra frente"): depois do pulso, o
+# que passa da linha pulso -> ponta para a frente volta para perto dela; a traseira fica como o André fez
 XW=0.20
 for lado in (1,-1):
+    perto=np.abs(P[:,0]*lado-XW)<0.012
+    zW=P[perto,2].max()*0.0+np.median(P[perto & (P[:,2]>np.percentile(P[perto,2],80)),2]) # frente do pulso
+    iT=np.argmax(P[:,0]*lado); zT=P[iT,2]; xmax=P[iT,0]*lado
     m=P[:,0]*lado>XW
-    xmax=(P[:,0]*lado).max(); iT=np.argmax(P[:,0]*lado); zT=P[iT,2]
     t=np.clip((P[m,0]*lado-XW)/(xmax-XW),0,1)
-    t=t*t*(3-2*t) # suave
-    # linha do meio entre a frente e a trás de cada faixa, indo até a ponta
-    zc=np.empty(m.sum())
-    xs=P[m,0]*lado
-    for k,(x,ti) in enumerate(zip(xs,t)):
-        faixa=P[(np.abs(P[:,0]*lado-x)<0.01)]
-        meio=(faixa[:,2].max()+faixa[:,2].min())/2
-        zc[k]=meio*(1-ti)+zT*ti
-    P[m,2]=zc+(P[m,2]-zc)*(1-fator*t)
+    zl=zW*(1-t)+zT*t
+    z=P[m,2]
+    frente=z>zl
+    z[frente]=zl[frente]+(z[frente]-zl[frente])*(1-fator)
+    P[m,2]=z
+    print('lado',lado,'zW %.3f zT %.3f xmax %.3f mexidos %d' % (zW,zT,xmax,frente.sum()))
 for i in range(n): struct.pack_into('<3f',b,off+i*st,*P[i])
 a['min']=P.min(0).tolist(); a['max']=P.max(0).tolist()
 js=json.dumps(j,separators=(',',':')).encode()
