@@ -6211,5 +6211,11 @@
 "Mire num prédio da cidade para guardar": "Aim at a city building to store it",
 "A cidade não tem prédio para guardar": "The city has no building to store",
 "Resetar a cidade": "Reset the city",
-"Os %d prédios saem da cidade e ficam guardados aqui no martelo, como estão, para você pôr de novo sem custo. Ficam a Casa do Governador, o Armazém, a forja e as ruas.": "The %d buildings leave the city and stay stored here under the hammer, as they are, for you to place again for free. The Governor's House, the Storehouse, the forge and the streets stay."
+"Os %d prédios saem da cidade e ficam guardados aqui no martelo, como estão, para você pôr de novo sem custo. Ficam a Casa do Governador, o Armazém, a forja e as ruas.": "The %d buildings leave the city and stay stored here under the hammer, as they are, for you to place again for free. The Governor's House, the Storehouse, the forge and the streets stay.",
+"{1} guardado voltou para a cidade": "The stored {1} is back in the city",
+"{1} não se guarda: mude de lugar com Mover": "{1} can't be stored: move it with Move",
+"{1} guardado: está no martelo, aba Cidade": "{1} stored: it's under the hammer, City tab",
+"Cidade resetada: {1} prédios guardados no martelo, aba Cidade": "City reset: {1} buildings stored under the hammer, City tab",
+"Sua cidade foi arrumada: {1} prédios no lugar": "Your city was arranged: {1} buildings in place",
+"Sua cidade foi arrumada: {1} prédios no lugar, {2} guardados no martelo (sem lugar livre)": "Your city was arranged: {1} buildings in place, {2} stored under the hammer (no free spot)"
 }

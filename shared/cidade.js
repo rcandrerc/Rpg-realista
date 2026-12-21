@@ -557,7 +557,7 @@ export const Cidade = {
     const j = [...(this.jogadores?.values?.() || [])].find((o) => !o.bot && o.testador && o.conta === B.dono); if (!j) return false;
     const r = this.arrumarCidade(B); C.arr = v;
     this.salvarBases?.();
-    const txt = `Sua cidade foi arrumada: ${r.ok} prédios no lugar` + (r.guardados ? `, ${r.guardados} guardados no martelo (sem lugar livre)` : '');
+    const txt = r.guardados ? `Sua cidade foi arrumada: ${r.ok} prédios no lugar, ${r.guardados} guardados no martelo (sem lugar livre)` : `Sua cidade foi arrumada: ${r.ok} prédios no lugar`;
     this.evento?.({ t: 'aviso', para: j.id, texto: txt });
     if (Array.isArray(j.prog?.cla?.log)) this.logCla?.(j.prog.cla, txt);
     return true;
