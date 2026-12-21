@@ -4,6 +4,12 @@ extends RefCounted
 
 const ACIMA := 0.5 # peça suspensa vira chão quando a base dela está até isso acima dos pés
 
+# o chão mudou de altura numa área (a cidade do clã nivela o chão: base_cla.gd _chao_das_bases). Tudo que fica em cima
+# do chão escuta este aviso e vai para a altura nova sozinho (André 2026-12-21: "sempre que houvesse uma planificação...
+# automaticamente tudo que tivesse perto não ficasse flutuando"): mato, árvores plantadas, lotes, pedras e enfeites do
+# cenário, pedras das encostas, pedras e galhos soltos e veios. Coisa nova no chão? Escute aqui também.
+signal chao_mudou(areas: Array) # [Rect2] (x, z)
+
 var m: Dictionary # mundo.json inteiro
 var solidos: Array = []
 var casas: Array = [] # só as peças de casa (para o teto)
