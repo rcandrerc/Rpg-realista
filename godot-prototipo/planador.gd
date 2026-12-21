@@ -40,7 +40,7 @@ var _conferir_t := 0.0
 var _deitar = null # Deitar no esqueleto do herói (troca junto quando o corpo troca)
 var _rola := 0.0 # inclinação nas curvas (rad), suave
 var _bico := 0.0 # bico para baixo (+) ou para cima (-), rad, suave (andar.gd arfagem)
-const ROLA := 0.35 # rad de inclinação por rad/s de giro (André 21/12: inclina para o lado da curva)
+const ROLA := 0.7 # rad de inclinação por rad/s de giro (André 21/12: inclina para o lado da curva)
 const ROLA_MAX := 0.5 # ~29°
 const BICO := 0.32 # rad de bico com o joystick todo para a frente ou para trás (~18°)
 
@@ -60,8 +60,8 @@ func passo(dt: float) -> void:
 	var mov = jogo.mov
 	_abertura = move_toward(_abertura, 1.0 if mov.planando else 0.0, dt / ABRE)
 	_asa.visible = _abertura > 0.01
-	_rola = lerpf(_rola, clampf(float(mov.giro) * ROLA, -ROLA_MAX, ROLA_MAX), minf(1.0, dt * 4.0))
-	_bico = lerpf(_bico, float(mov.arfagem) * BICO if mov.planando else 0.0, minf(1.0, dt * 4.0))
+	_rola = lerpf(_rola, clampf(float(mov.giro) * ROLA, -ROLA_MAX, ROLA_MAX), minf(1.0, dt * 2.5))
+	_bico = lerpf(_bico, float(mov.arfagem) * BICO if mov.planando else 0.0, minf(1.0, dt * 2.5))
 	_deitar_corpo()
 	if _asa.visible:
 		_por_embaixo(mov)
