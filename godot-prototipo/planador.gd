@@ -323,6 +323,10 @@ void vertex() {
 	// pano solto entre o corpo e as pontas: barriga leve para cima (vento por baixo) e tremula; pontas e meio firmes
 	float x = abs(VERTEX.x);
 	float solto = smoothstep(0.06, 0.2, x) * (1.0 - smoothstep(0.36, 0.47, x));
+	// o esqueleto claro (as costelas, como ferro) não mexe: só o pano escuro entre elas (André 21/12)
+	vec3 c = textureLod(cor, UV, 1.0).rgb;
+	float claro = dot(c, vec3(0.3, 0.55, 0.15));
+	solto *= 1.0 - smoothstep(0.22, 0.4, claro);
 	VERTEX.y += solto * (0.008 + 0.0045 * sin(TIME * 9.0 + x * 40.0 + VERTEX.z * 60.0));
 }
 void fragment() {
