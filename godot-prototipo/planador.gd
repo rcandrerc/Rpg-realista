@@ -60,7 +60,7 @@ func passo(dt: float) -> void:
 	var mov = jogo.mov
 	_abertura = move_toward(_abertura, 1.0 if mov.planando else 0.0, dt / ABRE)
 	_asa.visible = _abertura > 0.01
-	_rola = lerpf(_rola, clampf(-float(mov.giro) * ROLA, -ROLA_MAX, ROLA_MAX), minf(1.0, dt * 4.0))
+	_rola = lerpf(_rola, clampf(float(mov.giro) * ROLA, -ROLA_MAX, ROLA_MAX), minf(1.0, dt * 4.0))
 	_bico = lerpf(_bico, float(mov.arfagem) * BICO if mov.planando else 0.0, minf(1.0, dt * 4.0))
 	_deitar_corpo()
 	if _asa.visible:
