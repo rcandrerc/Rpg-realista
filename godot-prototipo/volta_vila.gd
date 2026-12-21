@@ -154,6 +154,10 @@ func pedir_missao(dur: float, p: Vector3) -> void:
 		return
 	if ativo():
 		cancelar("", true)
+	# André 2026-12-21 ("aceita a missão, fica lá esperando, nada, pluf, teleportado"): o menu dos Aliados (onde se aceita)
+	# cobria a tela e escondia a barra "Indo para a missão" e o círculo; fecha para a contagem aparecer
+	if m.menu and m.menu.aberto():
+		m.menu.fechar()
 	canal = {"t": 0.0, "dur": dur, "missao": true}
 	_congelou = false
 	m.heroi_anim.play("cura", 0.35, 0.5)
