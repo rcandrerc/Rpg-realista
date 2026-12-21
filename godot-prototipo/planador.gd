@@ -7,12 +7,19 @@ extends Node3D
 # O corpo deita pelo osso do quadril (Deitar, por cima da animação "parede_balanca", braços esticados acima da cabeça):
 # o herói (nó) continua em pé no lugar de sempre, então câmera, nome e sombra não mudam.
 
-const ENVERGADURA := 2.3 # metade da largura da asa (m)
-const NARIZ := 1.3 # m: a ponta da frente fica tanto à frente do quadril
-const CAUDA := 0.85 # m: o meio da borda de trás fica tanto atrás do quadril
-const PONTA := -0.55 # m: as pontas das asas ficam tanto atrás do quadril (asa em flecha, de morcego)
+# Desenho da asa (André 21/12, foto de referência: asa de morcego/dragão): o braço sai do corpo até o PULSO (o ponto mais
+# à frente), dele saem os DEDOS (costelas douradas) até a borda de trás, que faz um arco para dentro entre cada dedo;
+# o primeiro dedo é a ponta longa e fina. Atrás do corpo, uma cauda pequena recortada. Espaço da asa: origem no
+# quadril, x = direita, z = frente. Os pontos são do lado direito (o esquerdo é o espelho).
+const ENVERGADURA := 2.7 # m: do meio até a ponta
+const RAIZ_FRENTE := Vector2(0.16, 0.42) # (x, z) onde a borda da frente sai do corpo
+const RAIZ_TRAS := Vector2(0.16, -0.55) # onde a borda de trás chega no corpo
+const PULSO := Vector2(1.0, 0.78) # o pulso da asa (dobra da borda da frente)
+const DEDOS := [Vector2(2.7, -0.35), Vector2(2.2, -0.95), Vector2(1.55, -1.2), Vector2(0.85, -1.05)] # pontas dos dedos
+const ARCO_TRAS := 0.26 # quanto a borda entra entre dois dedos (fração da distância entre eles)
+const CAUDA := 1.3 # m: a cauda vai até tanto atrás do quadril
 const DIEDRO := 0.85 # m: as pontas sobem tanto acima do meio (asa em V; André 21/12)
-const BOJO := 0.17 # m: o pano estufa para cima entre as costelas, empurrado pelo vento (como a vela do navio)
+const BOJO := 0.17 # m: o pano estufa para cima no meio de cada gomo, empurrado pelo vento (como a vela do navio)
 const BARRIGA := 0.4 # m: a asa fica tanto abaixo do quadril (o corpo fica por cima, apoiado nos braços)
 const DEITA := deg_to_rad(80.0) # quanto o corpo deita (90 = reto); o resto vira nariz um pouco para cima
 const ERGUE_CABECA := deg_to_rad(55.0) # pescoço e cabeça erguem tanto (olha para a frente, não para o chão)
@@ -94,7 +101,7 @@ func _por_embaixo(mov) -> void:
 		quadril = jogo.heroi.global_position + Vector3(0, _deitar.altura, 0)
 	var k: float = ease(_abertura, 0.4)
 	_asa.global_transform = Transform3D(b * Basis.from_scale(Vector3(k, lerpf(0.4, 1.0, k), lerpf(0.6, 1.0, k))), quadril)
-	_rastro.global_position = quadril + b * Vector3(0, -BARRIGA, -CAUDA)
+	_rastro.global_position = quadril + b * Vector3(0, -BARRIGA, -CAUDA * 0.8)
 
 # Deita o corpo inteiro pelo osso do quadril (raiz do corpo): por cima da animação, o tronco vai para a frente até
 # ficar de bruços, a cabeça para onde voa, as pernas esticadas para trás; o quadril fica parado na altura de pé.
@@ -184,7 +191,6 @@ class Deitar extends SkeletonModifier3D:
 		s.set_bone_pose_rotation(o, Quaternion(eixo, ang) * s.get_bone_pose_rotation(o))
 
 # ---------- a asa ----------
-# Espaço da asa: origem no quadril, x = direita, y = cima, z = frente (para onde voa).
 func _montar_asa() -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = "AsasDeBrasa"
@@ -197,20 +203,13 @@ func _montar_asa() -> Node3D:
 	ouro.albedo_color = OURO
 	ouro.metallic = 0.8
 	ouro.roughness = 0.35
-	# espinha do meio (debaixo do corpo) e a borda da frente até a ponta, em gomos
-	raiz.add_child(_vara(_ponto_asa(0.0, 0.0), _ponto_asa(0.0, 1.0), 0.022, ouro))
 	for lado in [-1.0, 1.0]:
-		var antes := _ponto_asa(0.0, 0.0)
-		for i in range(1, 7):
-			var u: float = lado * float(i) / 6.0
-			var p := _ponto_asa(u, 0.0)
-			raiz.add_child(_vara(antes, p, lerpf(0.03, 0.014, absf(u)), ouro))
-			antes = p
-		# costelas: da borda da frente até a de trás, seguindo a curva do pano (como as réguas de uma vela)
-		for u in [0.4, 0.75]:
-			for j in 4:
-				raiz.add_child(_vara(_ponto_asa(lado * u, j / 4.0) + Vector3(0, 0.012, 0), _ponto_asa(lado * u, (j + 1) / 4.0) + Vector3(0, 0.012, 0), 0.012, ouro))
-		raiz.add_child(_vara(_ponto_asa(lado * 0.16, 0.0), _ponto_asa(lado * 0.12, 1.0), 0.013, ouro))
+		var w := _ponto(PULSO, lado)
+		raiz.add_child(_vara(_ponto(RAIZ_FRENTE, lado), w, 0.03, ouro)) # o braço
+		for i in DEDOS.size(): # os dedos, do pulso até a borda de trás, cada um mais fino
+			raiz.add_child(_vara(w, _ponto(DEDOS[i], lado), lerpf(0.022, 0.014, float(i) / DEDOS.size()), ouro))
+		raiz.add_child(_vara(w, _ponto(RAIZ_TRAS, lado), 0.014, ouro))
+	raiz.add_child(_vara(_ponto(Vector2(0, RAIZ_FRENTE.y), 1.0), _ponto(Vector2(0, -CAUDA), 1.0), 0.022, ouro)) # espinha
 	# as alças das mãos: um punho de madeira em cada lado, debaixo dos ombros, preso no pano por um pé
 	var madeira := StandardMaterial3D.new()
 	madeira.albedo_color = Color("4a2c1a")
@@ -218,9 +217,8 @@ func _montar_asa() -> Node3D:
 	for lado in [-1.0, 1.0]:
 		var m := Vector3(ALCA.x * lado, ALCA.y, ALCA.z)
 		raiz.add_child(_vara(m + Vector3(0, 0, -0.09), m + Vector3(0, 0, 0.09), 0.02, madeira))
-		var pe := _ponto_asa(m.x / ENVERGADURA, clampf((NARIZ - m.z) / (NARIZ + CAUDA), 0.0, 1.0))
-		raiz.add_child(_vara(m, pe, 0.014, ouro))
-	var joia := MeshInstance3D.new() # a brasa no nariz
+		raiz.add_child(_vara(m, _ponto(Vector2(ALCA.x, ALCA.z), lado), 0.014, ouro))
+	var joia := MeshInstance3D.new() # a brasa no peito da asa
 	var esf := SphereMesh.new()
 	esf.radius = 0.06
 	esf.height = 0.12
@@ -233,52 +231,89 @@ func _montar_asa() -> Node3D:
 	mj.emission = BRASA
 	mj.emission_energy_multiplier = 3.0
 	joia.material_override = mj
-	joia.position = _ponto_asa(0.0, 0.0)
+	joia.position = _ponto(Vector2(0, RAIZ_FRENTE.y), 1.0)
 	raiz.add_child(joia)
 	return raiz
 
 const ALCA := Vector3(0.24, -0.34, 0.5) # onde a mão direita segura (espaço da asa; a esquerda é o espelho)
-const COSTELAS := [0.12, 1.0] # a borda de trás faz um arco só em cada asa, do corpo até a ponta (André 21/12: "2 arcos")
 
-# u: -1 ponta esquerda a 1 ponta direita; v: 0 borda da frente a 1 borda de trás (recortada em ondas entre as costelas)
-func _ponto_asa(u: float, v: float) -> Vector3:
-	var a: float = absf(u)
-	var frente: float = lerpf(NARIZ, PONTA, pow(a, 0.75))
-	var tras: float = lerpf(-CAUDA, PONTA, pow(a, 1.6))
-	# entre uma costela e outra o pano da borda de trás entra para a frente (asa de morcego)
-	var gomo: float = 0.0
-	for i in COSTELAS.size() - 1:
-		var c0: float = COSTELAS[i]
-		var c1: float = COSTELAS[i + 1]
-		if a > c0 and a < c1:
-			gomo = 0.32 * sin(PI * (a - c0) / (c1 - c0))
-	var z: float = lerpf(frente, tras + gomo, v)
-	var y: float = -BARRIGA + DIEDRO * pow(a, 1.15) + BOJO * _bojo(a) * sin(PI * v)
-	return Vector3(u * ENVERGADURA, y, z)
+# altura do pano em (x, z) sem o bojo: asa em V
+func _y(x: float) -> float:
+	return -BARRIGA + DIEDRO * pow(clampf(absf(x) / ENVERGADURA, 0.0, 1.0), 1.15)
 
-# 0 no corpo e na ponta (firme), 1 no meio da asa, onde o vento estufa mais (André 21/12: "abaulamento mais no meio")
-func _bojo(a: float) -> float:
-	if a <= 0.12 or a >= 0.9:
-		return 0.0
-	return pow(sin(PI * (a - 0.12) / 0.78), 2.0)
+func _ponto(p: Vector2, lado: float) -> Vector3:
+	return Vector3(p.x * lado, _y(p.x), p.y)
 
+# A malha: leque de gomos a partir do pulso. Cada gomo vai de uma borda (a, b) até o pulso; a borda de trás entre dois
+# dedos faz o arco para dentro. t: 0 no pulso, 1 na borda; s: de a até b. O meio do gomo estufa (bojo) e tremula.
 func _malha_pano() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nu := 32
-	var nv := 5
-	for i in nu:
-		for j in nv:
-			var q := [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]
-			for p in q:
-				var u: float = -1.0 + 2.0 * float(p[0]) / nu
-				var v: float = float(p[1]) / nv
-				# UV.x = perto da borda (pontas e borda de trás brilham), UV.y = do meio para a ponta
-				st.set_uv(Vector2(maxf(v, absf(u)), absf(u)))
-				st.set_uv2(Vector2(_bojo(absf(u)) * sin(PI * v), v)) # quanto aquele ponto do pano tremula no vento
-				st.add_vertex(_ponto_asa(u, v))
+	var bordas: Array = [RAIZ_FRENTE]
+	bordas.append_array(DEDOS)
+	bordas.append(RAIZ_TRAS)
+	# força do bojo em cada gomo: o da frente (braço até a ponta) firme, os do meio mais
+	var forca := [0.0, 0.55, 1.0, 0.9, 0.5]
+	for lado in [-1.0, 1.0]:
+		for g in bordas.size() - 1: # o primeiro gomo (braço até a ponta) tem a borda reta; os outros, o arco
+			_gomo(st, lado, bordas[g], bordas[g + 1], 0.0 if g == 0 else ARCO_TRAS, float(forca[g]))
+	# o meio debaixo do corpo e a cauda recortada
+	var n := 6
+	for i in n:
+		var z0: float = lerpf(RAIZ_FRENTE.y, RAIZ_TRAS.y, float(i) / n)
+		var z1: float = lerpf(RAIZ_FRENTE.y, RAIZ_TRAS.y, float(i + 1) / n)
+		_quad(st, Vector3(-RAIZ_FRENTE.x, _y(0), z0), Vector3(RAIZ_FRENTE.x, _y(0), z0), Vector3(RAIZ_FRENTE.x, _y(0), z1), Vector3(-RAIZ_FRENTE.x, _y(0), z1), 0.0)
+	_cauda(st)
 	st.generate_normals()
 	return st.commit()
+
+func _gomo(st: SurfaceTool, lado: float, a: Vector2, b: Vector2, arco: float, forca: float) -> void:
+	var w := PULSO
+	var ns := 6
+	var nt := 5
+	var p := func(si: int, ti: int) -> Array:
+		var s_: float = float(si) / ns
+		var t_: float = float(ti) / nt
+		var borda: Vector2 = a.lerp(b, s_)
+		borda += (w - borda).normalized() * (a.distance_to(b) * arco * sin(PI * s_)) # o arco para dentro
+		var q: Vector2 = w.lerp(borda, t_)
+		var bojo: float = forca * sin(PI * s_) * sin(PI * minf(t_ * 1.15, 1.0))
+		var v := Vector3(q.x * lado, _y(q.x) + BOJO * bojo, q.y)
+		return [v, Vector2(t_, q.x / ENVERGADURA), Vector2(bojo, t_)]
+	for si in ns:
+		for ti in nt:
+			var c := [p.call(si, ti), p.call(si + 1, ti), p.call(si + 1, ti + 1), p.call(si, ti + 1)]
+			for k in [0, 1, 2, 0, 2, 3]:
+				st.set_uv(c[k][1])
+				st.set_uv2(c[k][2])
+				st.add_vertex(c[k][0])
+
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, borda: float) -> void:
+	for v in [a, b, c, a, c, d]:
+		st.set_uv(Vector2(borda, absf(v.x) / ENVERGADURA))
+		st.set_uv2(Vector2.ZERO)
+		st.add_vertex(v)
+
+# cauda pequena atrás do corpo, em leque, com a borda recortada em 3 pontas
+func _cauda(st: SurfaceTool) -> void:
+	var raiz := Vector3(0, _y(0), RAIZ_TRAS.y + 0.1)
+	var pontas := [Vector2(-0.42, -1.0), Vector2(-0.2, -CAUDA), Vector2(0.2, -CAUDA), Vector2(0.42, -1.0)]
+	var y := _y(0) + 0.03
+	for i in pontas.size() - 1:
+		var a: Vector2 = pontas[i]
+		var b: Vector2 = pontas[i + 1]
+		var n := 4
+		for k in n:
+			var s0: float = float(k) / n
+			var s1: float = float(k + 1) / n
+			var e0: Vector2 = a.lerp(b, s0)
+			var e1: Vector2 = a.lerp(b, s1)
+			e0.y += 0.12 * sin(PI * s0) # cada recorte entra para a frente
+			e1.y += 0.12 * sin(PI * s1)
+			for v in [raiz, Vector3(e0.x, y, e0.y), Vector3(e1.x, y, e1.y)]:
+				st.set_uv(Vector2(0.0 if v == raiz else 1.0, 0.1))
+				st.set_uv2(Vector2.ZERO)
+				st.add_vertex(v)
 
 func _material_pano() -> ShaderMaterial:
 	var sh := Shader.new()
