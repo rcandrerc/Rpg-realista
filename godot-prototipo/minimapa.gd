@@ -857,7 +857,7 @@ const SECAO_DO_TIPO := {"coleta": "recursos", "casa": "vilas", "base": "vilas", 
 	"oficina": "oficinas", "npc": "npcs", "mercador": "mercadores"}
 
 # A árvore, o galho e a pedra solta mais perto do herói (tipo -> [metros, coletável]), com as regras de sempre: nem a
-# plantada (é do dono do terreno), nem a cortada, nem o solto que foi pego e ainda não voltou. FPS parte 56: antes
+# plantada dentro de terreno (é do dono; a plantada fora volta a valer, 21/12), nem a cortada, nem o solto que foi pego e ainda não voltou. FPS parte 56: antes
 # passava pelos ~3.250 coletáveis do mundo (3 ms no PC, ao abrir o mapa e a cada 2 s com ele aberto). Agora a árvore é
 # procurada na grade de 6 m do trabalho.gd, volta a volta em torno da casa do herói, até a volta seguinte não ter como
 # trazer uma mais perto; o galho e a pedra (só existem soltos, uns 40 no mundo) vêm da lista dos soltos, na mesma ordem.
@@ -901,8 +901,12 @@ func _coleta_conta(T, o: Dictionary, tc: String, hp: Vector3, mais: Dictionary) 
 	var dc := Vector2(o.pos.x - hp.x, o.pos.z - hp.z).length()
 	if mais.has(tc) and dc >= float(mais[tc][0]):
 		return
-	if o.get("plantada", false) or T.esgotado(o):
-		return # a árvore plantada é do dono do terreno
+	if T.esgotado(o):
+		return
+	# André 2026-12-21: o atalho volta a levar às árvores plantadas (o mapa todo é área de plantio); só a que está dentro de um
+	# terreno (lote) fica de fora, porque essa é do dono do terreno
+	if o.get("plantada", false) and m.construcao != null and m.construcao.lote_em(o.pos.x, o.pos.z) != null:
+		return
 	if o.get("solto", false) and is_instance_valid(o.get("no")) and not (o.no as Node3D).visible:
 		return # pego e ainda não voltou
 	mais[tc] = [dc, o]
