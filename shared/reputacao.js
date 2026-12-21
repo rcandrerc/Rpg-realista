@@ -259,7 +259,8 @@ export const Reputacao = {
     if (M.tipo !== 'escolta') this.largarCaravanaRep(C, a); // Caçada/Dungeon: ele larga a caravana de pack do clã antes de ir
     if (M.tipo === 'dungeon') this.recrutaAliadoRep(j, cid);
     j.progSujo = true;
-    this.canalMissaoRep(j, C, a);
+    if (M.tipo === 'escolta') this.teleMissaoRep(j, C, a); // a caravana já saiu: todos vão na hora, na frente do mercador
+    else this.canalMissaoRep(j, C, a);
     this.evento({ t: 'aviso', para: j.id, texto: M.tipo === 'escolta' ? `Missão aceita. Você tem ${Math.round(REPUTACAO.escolta.chegar / 60)} min para chegar no líder de ${C.n}` : `Missão aceita. ${this.textoMissaoRep(M)}. Tempo: ${Math.round(M.dura / 60)} min` });
     return '';
   },
@@ -336,7 +337,8 @@ export const Reputacao = {
   // André 2026-12-21 ("tá travando muito quando aceito a missão pois o teleporte é quase instantâneo... coloque um castime
   // igual recall"): aceitou, o time vai depois de VOLTA_VILA.canal s (a mesma contagem da casinha), e o aviso "comeca"
   // já leva o lugar da chegada: o app monta a área de lá durante a contagem (godot-prototipo/destino_previo.gd). Mexer
-  // ou apanhar não cancela (quem leva é o servidor); a missão que acabou ou mudou no meio não leva ninguém.
+  // ou apanhar não cancela (quem leva é o servidor); a missão que acabou ou mudou no meio não leva ninguém. Caçada e
+  // Dungeon; a Escolta segue levando na hora (a caravana do líder sai no aceite e não pode esperar a contagem).
   canalMissaoRep(j, C, L) {
     const A = j.prog.repA, P = this.destinoMissaoRep(j); if (!A || !P) return;
     const dur = VOLTA_VILA.canal, id = j.id;
