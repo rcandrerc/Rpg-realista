@@ -19,7 +19,7 @@ const DEDOS := [Vector2(2.7, -0.35), Vector2(2.2, -0.95), Vector2(1.55, -1.2), V
 const ARCO_TRAS := 0.26 # quanto a borda entra entre dois dedos (fração da distância entre eles)
 const CAUDA := 1.3 # m: a cauda vai até tanto atrás do quadril
 const DIEDRO := 0.85 # m: as pontas sobem tanto acima do meio (asa em V; André 21/12)
-const BOJO := 0.17 # m: o pano estufa para cima no meio de cada gomo, empurrado pelo vento (como a vela do navio)
+const BOJO := 0.27 # m: o pano estufa para cima no meio de cada gomo, empurrado pelo vento (como a vela do navio; André 21/12: "leve barriga, vento batendo por baixo")
 const BARRIGA := 0.4 # m: a asa fica tanto abaixo do quadril (o corpo fica por cima, apoiado nos braços)
 const DEITA := deg_to_rad(80.0) # quanto o corpo deita (90 = reto); o resto vira nariz um pouco para cima
 const ERGUE_CABECA := deg_to_rad(55.0) # pescoço e cabeça erguem tanto (olha para a frente, não para o chão)
@@ -255,7 +255,7 @@ func _malha_pano() -> ArrayMesh:
 	bordas.append_array(DEDOS)
 	bordas.append(RAIZ_TRAS)
 	# força do bojo em cada gomo: o da frente (braço até a ponta) firme, os do meio mais
-	var forca := [0.0, 0.55, 1.0, 0.9, 0.5]
+	var forca := [0.25, 0.7, 1.0, 0.95, 0.65]
 	for lado in [-1.0, 1.0]:
 		for g in bordas.size() - 1: # o primeiro gomo (braço até a ponta) tem a borda reta; os outros, o arco
 			_gomo(st, lado, bordas[g], bordas[g + 1], 0.0 if g == 0 else ARCO_TRAS, float(forca[g]))
