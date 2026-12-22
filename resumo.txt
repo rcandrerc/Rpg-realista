@@ -1,0 +1,155 @@
+  [diag] {"dia":1,"hora":"11:52:57","n":1,"motivo":"dungeon: alcançar o dono","bot":"Ricardo","de":[397,67,-18],"para":[377,86],"corrida":{"id":"cr1","dg":"montanha","acabou":false,"cla":"geada","tFim":null,"membros":["Gael@dentro","Cora@dentro","Ricardo@dentro","Heitor@dentro","Yara@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":42637.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":376,"z":88,"y":-18,"corrida":"cr1","caverna":{"desde":42637.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["gael","rce749fqllhj","rcgyyd6sl883","rcawmj12zt9a","rc54irnxdvkn"],"t0":42480.25,"cr":"cr1","t1":42637.75}}
+  [diag] {"dia":1,"hora":"11:53:00","n":1,"motivo":"dungeon: alcançar o dono","bot":"Cora","de":[385,79,-18],"para":[369,99],"corrida":{"id":"cr1","dg":"montanha","acabou":false,"cla":"geada","tFim":null,"membros":["Gael@dentro","Cora@dentro","Ricardo@dentro","Heitor@dentro","Yara@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":42637.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":368,"z":101,"y":-19,"corrida":"cr1","caverna":{"desde":42637.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["gael","rce749fqllhj","rcgyyd6sl883","rcawmj12zt9a","rc54irnxdvkn"],"t0":42480.25,"cr":"cr1","t1":42637.75}}
+  [diag] {"dia":1,"hora":"11:53:00","n":1,"motivo":"dungeon: alcançar o dono","bot":"Yara","de":[386,78,-18],"para":[368,101],"corrida":{"id":"cr1","dg":"montanha","acabou":false,"cla":"geada","tFim":null,"membros":["Gael@dentro","Cora@dentro","Ricardo@dentro","Heitor@dentro","Yara@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":42637.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":366,"z":103,"y":-19,"corrida":"cr1","caverna":{"desde":42637.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["gael","rce749fqllhj","rcgyyd6sl883","rcawmj12zt9a","rc54irnxdvkn"],"t0":42480.25,"cr":"cr1","t1":42637.75}}
+  [diag] {"dia":1,"hora":"16:44:13","n":1,"motivo":"dungeon: alcançar o dono","bot":"Kátia","de":[285,28,-19],"para":[301,17],"corrida":{"id":"cr2","dg":"montanha","acabou":false,"cla":"geada3","tFim":null,"membros":["Varek@dentro","Luna@dentro","Greta@dentro","Clara@dentro","Kátia@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":60190.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Varek","x":303,"z":15,"y":-17,"corrida":"cr2","caverna":{"desde":60190.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["varek","rckcubi2rt4n","rcn4gl138ebs","rc2e70bbqs2b","rc21btq8owgv"],"t0":59940.25,"cr":"cr2","t1":60190.75}}
+  [diag] {"dia":1,"hora":"16:45:24","n":1,"motivo":"dungeon: alcançar o dono","bot":"Luna","de":[397,66,-18],"para":[377,87],"corrida":{"id":"cr2","dg":"montanha","acabou":false,"cla":"geada3","tFim":null,"membros":["Varek@dentro","Luna@dentro","Greta@dentro","Clara@dentro","Kátia@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":60190.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Varek","x":376,"z":89,"y":-18,"corrida":"cr2","caverna":{"desde":60190.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["varek","rckcubi2rt4n","rcn4gl138ebs","rc2e70bbqs2b","rc21btq8owgv"],"t0":59940.25,"cr":"cr2","t1":60190.75}}
+  [diag] {"dia":1,"hora":"16:45:27","n":2,"motivo":"dungeon: alcançar o dono","bot":"Kátia","de":[391,73,-18],"para":[368,100],"corrida":{"id":"cr2","dg":"montanha","acabou":false,"cla":"geada3","tFim":null,"membros":["Varek@dentro","Luna@dentro","Greta@dentro","Clara@dentro","Kátia@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":60190.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Varek","x":367,"z":102,"y":-19,"corrida":"cr2","caverna":{"desde":60190.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["varek","rckcubi2rt4n","rcn4gl138ebs","rc2e70bbqs2b","rc21btq8owgv"],"t0":59940.25,"cr":"cr2","t1":60190.75}}
+dia 1 feito em 13.6 min reais
+  teleportes (destrava) até agora: 658 {"destrava 15 s":203,"destrava: degrau":420,"parede":29,"dungeon: alcançar o dono":6} {"Yara":68,"Heitor":49,"Varek":11,"Greta":50,"Clara":51,"Luna":44,"Kátia":60,"Natália":51,"Enzo":32,"Fernanda":41,"Rogério":40,"Ricardo":60,"Cora":52,"Sigrun":47,"Gael":2}
+  Lobos da Geada: clã Nv 5, cofre 5134, Gael Nv 64, Heitor Nv 69, Cora Nv 71, Ricardo Nv 70, Yara Nv 69
+  Corvos do Gelo: clã Nv 5, cofre 2826, Varek Nv 68, Clara Nv 69, Kátia Nv 69, Luna Nv 72, Greta Nv 73
+  Garras da Nevasca: clã Nv 5, cofre 3496, Sigrun Nv 82, Enzo Nv 82, Rogério Nv 81, Fernanda Nv 81, Natália Nv 81
+  cidade Lobos da Geada: Era 5, 1 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 1 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 1 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 4 min às 11:54 (grupo 5: Nv 63/66/66/65/65) · baú reliquia_epica, calca, pocao x2, runa_rara
+  dungeon Corvos do Gelo: montanha VENCEU em 4 min às 16:46 (grupo 5: Nv 68/69/69/68/68) · baú reliquia_epica, peitoral, pocao x3, selo_epico, tomo
+  dungeon Garras da Nevasca: montanha VENCEU em 4 min às 16:48 (grupo 5: Nv 82/81/80/80/79) · baú reliquia_epica, short, pocao x2, runa_rara, tomo
+  raid geada: Garra do Abismo Nv 62, até 15 bots querendo, 11 no encontro, BOSS CAIU
+  [diag] {"dia":2,"hora":"11:53:36","n":2,"motivo":"dungeon: alcançar o dono","bot":"Cora","de":[397,68,-18],"para":[376,87],"corrida":{"id":"cr4","dg":"montanha","acabou":false,"cla":"geada","tFim":null,"membros":["Gael@dentro","Cora@dentro","Heitor@dentro","Ricardo@dentro","Yara@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":129088.25},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":375,"z":89,"y":-18,"corrida":"cr4","caverna":{"desde":129088.25}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["gael","rce749fqllhj","rcawmj12zt9a","rcgyyd6sl883","rc54irnxdvkn"],"t0":128880,"cr":"cr4","t1":129088.25}}
+  [diag] {"dia":2,"hora":"11:53:39","n":2,"motivo":"dungeon: alcançar o dono","bot":"Ricardo","de":[384,80,-18],"para":[368,100],"corrida":{"id":"cr4","dg":"montanha","acabou":false,"cla":"geada","tFim":null,"membros":["Gael@dentro","Cora@dentro","Heitor@dentro","Ricardo@dentro","Yara@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":129088.25},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":367,"z":102,"y":-19,"corrida":"cr4","caverna":{"desde":129088.25}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["gael","rce749fqllhj","rcawmj12zt9a","rcgyyd6sl883","rc54irnxdvkn"],"t0":128880,"cr":"cr4","t1":129088.25}}
+  [diag] {"dia":2,"hora":"11:53:39","n":2,"motivo":"dungeon: alcançar o dono","bot":"Yara","de":[386,78,-18],"para":[368,101],"corrida":{"id":"cr4","dg":"montanha","acabou":false,"cla":"geada","tFim":null,"membros":["Gael@dentro","Cora@dentro","Heitor@dentro","Ricardo@dentro","Yara@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":129088.25},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":366,"z":103,"y":-19,"corrida":"cr4","caverna":{"desde":129088.25}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["gael","rce749fqllhj","rcawmj12zt9a","rcgyyd6sl883","rc54irnxdvkn"],"t0":128880,"cr":"cr4","t1":129088.25}}
+  [diag] {"dia":2,"hora":"16:39:45","n":1,"motivo":"dungeon: saiu sozinho","bot":"Varek","de":[41,632,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":"montanha","segue":null,"viagem":null,"fn":null,"lider":{"nome":"Varek","x":41,"z":632,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"ir","dg":"montanha","grupo":["varek","rcn4gl138ebs","rckcubi2rt4n","rc2e70bbqs2b","rc21btq8owgv"],"t0":146340}}
+  [diag] {"dia":2,"hora":"16:41:01","n":2,"motivo":"dungeon: saiu sozinho","bot":"Varek","de":[41,632,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":"montanha","segue":null,"viagem":null,"fn":null,"lider":{"nome":"Varek","x":41,"z":632,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"ir","dg":"montanha","grupo":["varek","rcn4gl138ebs","rckcubi2rt4n","rc2e70bbqs2b","rc21btq8owgv"],"t0":146340}}
+  [diag] {"dia":2,"hora":"16:43:43","n":3,"motivo":"dungeon: saiu sozinho","bot":"Varek","de":[41,632,9],"para":[69,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":"montanha","segue":null,"viagem":null,"fn":null,"lider":{"nome":"Varek","x":41,"z":632,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"ir","dg":"montanha","grupo":["varek","rcn4gl138ebs","rckcubi2rt4n","rc2e70bbqs2b","rc21btq8owgv"],"t0":146340}}
+dia 2 feito em 27.5 min reais
+  teleportes (destrava) até agora: 1337 {"destrava 15 s":493,"destrava: degrau":763,"parede":57,"dungeon: alcançar o dono":12,"dungeon: saiu sozinho":12} {"Yara":141,"Heitor":110,"Varek":97,"Greta":74,"Clara":80,"Luna":69,"Kátia":93,"Natália":89,"Enzo":77,"Fernanda":79,"Rogério":85,"Ricardo":123,"Cora":118,"Sigrun":90,"Gael":12}
+  Lobos da Geada: clã Nv 5, cofre 10098, Gael Nv 76, Heitor Nv 79, Cora Nv 80, Ricardo Nv 80, Yara Nv 79
+  Corvos do Gelo: clã Nv 5, cofre 4026, Varek Nv 76, Clara Nv 75, Kátia Nv 75, Luna Nv 78, Greta Nv 79
+  Garras da Nevasca: clã Nv 5, cofre 8967, Sigrun Nv 86, Enzo Nv 87, Rogério Nv 87, Fernanda Nv 86, Natália Nv 86
+  cidade Lobos da Geada: Era 5, 1 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 1 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 1 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 3 min às 11:54 (grupo 5: Nv 73/76/75/75/74) · baú peitoral, pocao x2, runa_epica
+  dungeon Garras da Nevasca: forja perdeu em 45 min às 17:36 (grupo 5: Nv 86/86/85/85/84)
+  raid geada: Colosso Gélido Nv 76, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 3 feito em 41.3 min reais
+  teleportes (destrava) até agora: 1286 {"parede":49,"destrava: degrau":613,"destrava 15 s":598,"dungeon: alcançar o dono":14,"dungeon: saiu sozinho":12} {"Ricardo":111,"Yara":127,"Enzo":91,"Kátia":77,"Clara":65,"Heitor":100,"Cora":124,"Fernanda":81,"Greta":63,"Luna":50,"Gael":12,"Natália":82,"Rogério":95,"Varek":89,"Sigrun":119}
+  Lobos da Geada: clã Nv 5, cofre 9114, Gael Nv 82, Heitor Nv 86, Cora Nv 87, Ricardo Nv 87, Yara Nv 86
+  Corvos do Gelo: clã Nv 5, cofre 3477, Varek Nv 81, Clara Nv 79, Kátia Nv 79, Luna Nv 82, Greta Nv 84
+  Garras da Nevasca: clã Nv 5, cofre 6967, Sigrun Nv 90, Enzo Nv 91, Rogério Nv 91, Fernanda Nv 91, Natália Nv 90
+  cidade Lobos da Geada: Era 5, 1 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 1 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 1 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 4 min às 11:54 (grupo 5: Nv 81/84/84/83/83) · baú peitoral, pocao x3, selo_raro
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:43 (grupo 5: Nv 80/83/81/78/77) · baú calca, pocao x3, selo_raro
+  dungeon Garras da Nevasca: montanha VENCEU em 3 min às 16:48 (grupo 5: Nv 89/91/90/90/89) · baú cajado, pocao x3, selo_raro
+  raid geada: Colosso Gélido Nv 76, até 15 bots querendo, 9 no encontro, BOSS CAIU
+dia 4 feito em 56.4 min reais
+  teleportes (destrava) até agora: 1244 {"destrava 15 s":668,"destrava: degrau":528,"parede":34,"dungeon: alcançar o dono":14} {"Ricardo":83,"Sigrun":128,"Cora":97,"Yara":87,"Heitor":72,"Greta":81,"Luna":69,"Kátia":101,"Clara":78,"Fernanda":91,"Rogério":132,"Natália":91,"Varek":6,"Enzo":126,"Gael":2}
+  Lobos da Geada: clã Nv 5, cofre 6402, Gael Nv 87, Heitor Nv 90, Cora Nv 92, Ricardo Nv 92, Yara Nv 90
+  Corvos do Gelo: clã Nv 5, cofre 27051, Varek Nv 85, Clara Nv 83, Kátia Nv 82, Luna Nv 87, Greta Nv 89
+  Garras da Nevasca: clã Nv 5, cofre 8227, Sigrun Nv 93, Enzo Nv 96, Rogério Nv 96, Fernanda Nv 95, Natália Nv 94
+  cidade Lobos da Geada: Era 5, 1 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 1 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 1 prédios (0 em obra)
+  dungeon Lobos da Geada: forja perdeu em 45 min às 12:40 (grupo 4: Nv 86/90/89/89)
+  dungeon Garras da Nevasca: montanha VENCEU em 3 min às 16:46 (grupo 2: Nv 93/93) · baú espada, pocao x2, runa_rara
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:46 (grupo 4: Nv 84/87/81/81) · baú reliquia_epica, cajado, pocao x2, selo_raro
+  raid geada: Colosso Gélido Nv 76, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 5 feito em 71.0 min reais
+  teleportes (destrava) até agora: 1479 {"destrava: degrau":555,"destrava 15 s":893,"parede":19,"dungeon: alcançar o dono":12} {"Varek":65,"Yara":91,"Ricardo":94,"Natália":93,"Fernanda":105,"Heitor":104,"Cora":99,"Enzo":120,"Greta":96,"Rogério":144,"Clara":90,"Luna":97,"Kátia":118,"Sigrun":153,"Gael":10}
+  Lobos da Geada: clã Nv 5, cofre 7526, Gael Nv 91, Heitor Nv 94, Cora Nv 96, Ricardo Nv 96, Yara Nv 94
+  Corvos do Gelo: clã Nv 5, cofre 25662, Varek Nv 88, Clara Nv 87, Kátia Nv 84, Luna Nv 90, Greta Nv 91
+  Garras da Nevasca: clã Nv 5, cofre 4848, Sigrun Nv 97, Enzo Nv 100, Rogério Nv 100, Fernanda Nv 100, Natália Nv 99
+  cidade Lobos da Geada: Era 5, 1 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 1 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 1 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 3 min às 11:53 (grupo 5: Nv 90/94/94/93/93) · baú peitoral, pocao x3, runa_rara
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:44 (grupo 5: Nv 87/90/89/86/84) · baú espada, pocao x2, runa_rara, tomo
+  dungeon Garras da Nevasca: montanha VENCEU em 3 min às 16:46 (grupo 5: Nv 96/99/99/99/98) · baú espada, pocao x3, runa_rara
+  raid geada: Colosso Gélido Nv 76, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 6 feito em 87.3 min reais
+  teleportes (destrava) até agora: 1505 {"destrava: degrau":535,"destrava 15 s":950,"parede":9,"dungeon: alcançar o dono":11} {"Enzo":65,"Heitor":124,"Fernanda":88,"Ricardo":126,"Kátia":114,"Yara":112,"Cora":149,"Natália":99,"Greta":104,"Rogério":107,"Sigrun":112,"Luna":100,"Clara":90,"Gael":46,"Varek":69}
+  Lobos da Geada: clã Nv 5, cofre 4732, Gael Nv 94, Heitor Nv 98, Cora Nv 99, Ricardo Nv 99, Yara Nv 97
+  Corvos do Gelo: clã Nv 5, cofre 24390, Varek Nv 91, Clara Nv 91, Kátia Nv 86, Luna Nv 93, Greta Nv 94
+  Garras da Nevasca: clã Nv 5, cofre 38976, Sigrun Nv 100, Enzo Nv 102, Rogério Nv 103, Fernanda Nv 102, Natália Nv 102
+  cidade Lobos da Geada: Era 5, 1 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 1 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 1 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 3 min às 11:56 (grupo 3: Nv 93/97/96) · baú short, pocao x4, runa_rara, tomo
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:49 (grupo 5: Nv 90/94/92/90/85) · baú chapeu, pocao x4, runa_rara
+  dungeon Garras da Nevasca: vesper perdeu em 45 min às 17:26 (grupo 4: Nv 99/101/101/101)
+  raid geada: Colosso Gélido Nv 76, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 7 feito em 102.1 min reais
+  teleportes (destrava) até agora: 1349 {"destrava 15 s":864,"destrava: degrau":448,"parede":12,"dungeon: alcançar o dono":25} {"Ricardo":112,"Luna":100,"Greta":128,"Enzo":62,"Rogério":78,"Fernanda":62,"Gael":66,"Kátia":107,"Yara":96,"Cora":138,"Heitor":96,"Natália":168,"Clara":100,"Sigrun":12,"Varek":24}
+  Lobos da Geada: clã Nv 5, cofre 5050, Gael Nv 97, Heitor Nv 102, Cora Nv 103, Ricardo Nv 103, Yara Nv 101
+  Corvos do Gelo: clã Nv 5, cofre 31184, Varek Nv 93, Clara Nv 94, Kátia Nv 89, Luna Nv 96, Greta Nv 96
+  Garras da Nevasca: clã Nv 5, cofre 47722, Sigrun Nv 103, Enzo Nv 105, Rogério Nv 105, Fernanda Nv 105, Natália Nv 104
+  cidade Lobos da Geada: Era 5, 1 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 1 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 1 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 3 min às 11:55 (grupo 5: Nv 96/101/101/100/99) · baú short, pocao x4, selo_raro
+  dungeon Garras da Nevasca: forja VENCEU em 31 min às 17:13 (grupo 5: Nv 102/104/104/104/104) · baú reliquia_epica, capa, pocao x2, selo_lendario
+  dungeon Corvos do Gelo: forja perdeu em 45 min às 17:26 (grupo 5: Nv 93/96/95/93/88)
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 10 no encontro, BOSS CAIU
+dia 8 feito em 116.6 min reais
+  teleportes (destrava) até agora: 1595 {"destrava 15 s":998,"destrava: degrau":533,"parede":24,"dungeon: alcançar o dono":40} {"Fernanda":83,"Kátia":109,"Clara":116,"Enzo":89,"Natália":166,"Rogério":80,"Ricardo":115,"Varek":137,"Yara":100,"Luna":114,"Heitor":113,"Cora":106,"Gael":53,"Greta":152,"Sigrun":62}
+  Lobos da Geada: clã Nv 5, cofre 5232, Gael Nv 100, Heitor Nv 104, Cora Nv 105, Ricardo Nv 105, Yara Nv 104
+  Corvos do Gelo: clã Nv 5, cofre 29486, Varek Nv 96, Clara Nv 98, Kátia Nv 92, Luna Nv 99, Greta Nv 100
+  Garras da Nevasca: clã Nv 5, cofre 46274, Sigrun Nv 104, Enzo Nv 106, Rogério Nv 106, Fernanda Nv 106, Natália Nv 106
+  cidade Lobos da Geada: Era 5, 1 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 1 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 1 prédios (0 em obra)
+  dungeon Lobos da Geada: vesper perdeu em 35 min às 12:23 (grupo 5: Nv 99/104/104/103/103)
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:44 (grupo 5: Nv 96/99/98/96/91) · baú colar, pocao x4, runa_epica, tomo
+  dungeon Garras da Nevasca: forja VENCEU em 22 min às 17:04 (grupo 5: Nv 104/106/106/106/105) · baú peitoral, pocao x4, runa_epica
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 12 no encontro, BOSS CAIU
+dia 9 feito em 132.2 min reais
+  teleportes (destrava) até agora: 1780 {"destrava: degrau":589,"destrava 15 s":1130,"parede":27,"dungeon: alcançar o dono":34} {"Enzo":107,"Yara":88,"Ricardo":115,"Rogério":89,"Kátia":109,"Greta":126,"Heitor":105,"Fernanda":93,"Natália":97,"Cora":164,"Gael":30,"Sigrun":189,"Clara":112,"Varek":230,"Luna":126}
+  Lobos da Geada: clã Nv 5, cofre 5314, Gael Nv 102, Heitor Nv 105, Cora Nv 106, Ricardo Nv 106, Yara Nv 105
+  Corvos do Gelo: clã Nv 5, cofre 28576, Varek Nv 99, Clara Nv 100, Kátia Nv 95, Luna Nv 101, Greta Nv 102
+  Garras da Nevasca: clã Nv 5, cofre 44941, Sigrun Nv 105, Enzo Nv 107, Rogério Nv 106, Fernanda Nv 107, Natália Nv 106
+  cidade Lobos da Geada: Era 5, 1 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 1 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 1 prédios (0 em obra)
+  dungeon Lobos da Geada: forja perdeu em 45 min às 12:34 (grupo 5: Nv 102/106/105/105/105)
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:47 (grupo 2: Nv 98/101) · baú espada, pocao x2, selo_raro
+  dungeon Garras da Nevasca: forja VENCEU em 38 min às 17:20 (grupo 5: Nv 105/107/106/106/106) · baú espada, pocao x4, runa_epica
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 12 no encontro, BOSS CAIU
+dia 10 feito em 147.5 min reais
+  teleportes (destrava) até agora: 1307 {"destrava: degrau":430,"parede":15,"destrava 15 s":841,"dungeon: alcançar o dono":21} {"Sigrun":128,"Natália":76,"Greta":94,"Enzo":87,"Kátia":97,"Yara":72,"Ricardo":81,"Luna":105,"Cora":144,"Fernanda":80,"Rogério":74,"Clara":82,"Heitor":66,"Gael":9,"Varek":112}
+  Lobos da Geada: clã Nv 5, cofre 5396, Gael Nv 104, Heitor Nv 106, Cora Nv 107, Ricardo Nv 107, Yara Nv 106
+  Corvos do Gelo: clã Nv 5, cofre 27288, Varek Nv 101, Clara Nv 103, Kátia Nv 97, Luna Nv 104, Greta Nv 105
+  Garras da Nevasca: clã Nv 5, cofre 43559, Sigrun Nv 106, Enzo Nv 107, Rogério Nv 107, Fernanda Nv 107, Natália Nv 106
+  cidade Lobos da Geada: Era 5, 1 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 1 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 1 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 3 min às 11:57 (grupo 4: Nv 104/107/106/106) · baú chapeu, pocao x2, runa_rara, tomo
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:46 (grupo 3: Nv 101/104/102) · baú short, pocao x2, runa_epica
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 12 no encontro, BOSS CAIU
+dia 11 feito em 161.8 min reais
+  teleportes (destrava) até agora: 940 {"destrava 15 s":579,"destrava: degrau":343,"parede":6,"dungeon: alcançar o dono":12} {"Kátia":87,"Natália":74,"Cora":71,"Luna":60,"Heitor":54,"Ricardo":62,"Yara":78,"Enzo":61,"Rogério":62,"Clara":64,"Greta":71,"Fernanda":96,"Varek":52,"Gael":4,"Sigrun":44}
+  Lobos da Geada: clã Nv 5, cofre 5460, Gael Nv 105, Heitor Nv 107, Cora Nv 107, Ricardo Nv 108, Yara Nv 107
+  Corvos do Gelo: clã Nv 5, cofre 25849, Varek Nv 103, Clara Nv 105, Kátia Nv 99, Luna Nv 105, Greta Nv 106
+  Garras da Nevasca: clã Nv 5, cofre 43022, Sigrun Nv 107, Enzo Nv 108, Rogério Nv 108, Fernanda Nv 108, Natália Nv 107
+  cidade Lobos da Geada: Era 5, 1 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 1 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 1 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 3 min às 11:56 (grupo 4: Nv 105/107/107/107) · baú botas, pocao x2, selo_raro
+  dungeon Corvos do Gelo: vesper perdeu em 18 min às 17:02 (grupo 2: Nv 103/105)
+  dungeon Garras da Nevasca: vesper VENCEU em 26 min às 17:15 (grupo 5: Nv 107/108/108/107/107) · baú reliquia_epica, short, pocao x3, selo_epico
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 9 no encontro, BOSS CAIU
+dia 12 feito em 176.2 min reais
+  teleportes (destrava) até agora: 1081 {"destrava 15 s":646,"destrava: degrau":409,"dungeon: alcançar o dono":12,"parede":12,"dungeon: saiu sozinho":2} {"Enzo":70,"Rogério":82,"Cora":60,"Heitor":60,"Kátia":91,"Natália":85,"Clara":77,"Yara":80,"Ricardo":54,"Fernanda":99,"Greta":58,"Luna":64,"Varek":89,"Gael":2,"Sigrun":110}
+  Lobos da Geada: clã Nv 5, cofre 5525, Gael Nv 106, Heitor Nv 108, Cora Nv 108, Ricardo Nv 108, Yara Nv 108
+  Corvos do Gelo: clã Nv 5, cofre 24649, Varek Nv 104, Clara Nv 106, Kátia Nv 101, Luna Nv 106, Greta Nv 106
+  Garras da Nevasca: clã Nv 5, cofre 42681, Sigrun Nv 107, Enzo Nv 108, Rogério Nv 108, Fernanda Nv 108, Natália Nv 107
+  cidade Lobos da Geada: Era 5, 1 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 1 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 1 prédios (0 em obra)
+  dungeon Lobos da Geada: vesper VENCEU em 24 min às 12:13 (grupo 5: Nv 106/108/108/107/107) · baú reliquia_epica, capa, pocao x3, selo_epico, tomo
+  dungeon Garras da Nevasca: vesper perdeu em 17 min às 17:05 (grupo 1: Nv 107)
+  dungeon Corvos do Gelo: forja perdeu em 45 min às 17:26 (grupo 4: Nv 104/106/106/101)
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 9 no encontro, BOSS CAIU
+fim em 176.2 min
