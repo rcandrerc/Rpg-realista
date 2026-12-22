@@ -22,6 +22,7 @@ func _init(principal) -> void:
 # quando qualquer base muda: 13 travadas de 2,9 a 8,0 s logo depois de entrar de novo (12 na volta do segundo plano, 1 no
 # reinício do servidor) e 1 de 3,1 s numa base que mudou. Se veio igual ao que já está montado, não há nada a refazer
 var _montou := false
+var _onde_bases := "" # x, z e raio de cada base na última conta dos terrenos (construcao._refazer_solidos)
 func do_servidor(ev: Dictionary) -> void:
 	var lista: Array = ev.get("lista", []) if ev.get("lista") is Array else []
 	if ev.get("delta", 0) and ev.get("so") is Array: # só as que mudaram (shared/base.js enviarBasesMudadas): junta com as que já estão aqui
@@ -65,11 +66,12 @@ func do_servidor(ev: Dictionary) -> void:
 			iguais[k] = true
 	# medidores por etapa (André 2026-12-22: 1,6 s num aviso de bases no boss; aparecem no registro de lentidão)
 	var tp := Time.get_ticks_usec()
+	_olhar_perto(false) # quem está perto agora (na entrada: todas as de perto juntas, embaixo da capa)
 	var chao := _chao_das_bases() # antes de tudo: as peças e as estacas ficam no chão novo
 	tp = _parte("b:chao", tp)
 	_estradas_do_raio()
 	tp = _parte("b:estradas", tp)
-	_por_solidos(iguais)
+	var sol_mudou := _por_solidos(iguais)
 	tp = _parte("b:solidos", tp)
 	_por_vilas(iguais)
 	tp = _parte("b:vilas", tp)
@@ -85,7 +87,14 @@ func do_servidor(ev: Dictionary) -> void:
 	tp = _parte("b:totem", tp)
 	# a batida dos móveis dos lotes da base usa o chão da base (construcao.gd _chao: base_em); se os lotes chegaram antes
 	# das bases, ela ficou no chão 0 e o herói passava por cima (André 2026-11-23: "os móveis ficaram não sólidos")
-	if m.construcao != null and m.construcao.has_method("_refazer_solidos"):
+	# 2026-12-22: só quando o chão, os sólidos ou o lugar e o tamanho de alguma base mudaram (base_em); na virada da hora
+	# (só as fazendas mudam) os terrenos ficam como estão
+	var onde := ""
+	for B in bases:
+		var ci = B.get("cid")
+		onde += "%s,%s,%s;" % [B.x, B.z, ci.get("raio", "") if ci is Dictionary else ""]
+	if (not chao.is_empty() or sol_mudou or onde != _onde_bases) and m.construcao != null and m.construcao.has_method("_refazer_solidos"):
+		_onde_bases = onde
 		m.construcao._refazer_solidos(true) # (true, FPS parte 28: o chão, os sólidos e as vilas das bases mudaram; todos os terrenos refazem)
 	_parte("b:refazer_solidos", tp)
 
@@ -94,6 +103,68 @@ static func _parte(nome: String, t0: int) -> int:
 	if agora - t0 >= 1000 and Engine.has_meta("lentidao"):
 		Engine.get_meta("lentidao").ev(nome, t0)
 	return agora
+
+# ---------- só monta a cidade perto (André 2026-12-22: "só ia carregar o que estivesse próximo de mim... cidades que não
+# tivesse na minha vista nem afetaria meu jogo") ----------
+# Antes o desenho de TODAS as cidades (baú, forja, mesa, nomes, estacas, placas, terra das fazendas e o chão pintado) era
+# montado na entrada e refeito a cada aviso: na virada da hora as fazendas das 12 cidades mudam juntas e o celular
+# remontava as 12 (1,4 s parado no boss, 22/12). Agora esse desenho só existe nas cidades a menos de PERTO m da câmera
+# (o mesmo alcance das casas: vilas_mundo.gd PERTO/LONGE) ou do destino do teleporte já marcado (destino_previo.gd); a
+# que chega perto monta uma por vez (PERTO_PASSO), a que fica a mais de LONGE sai. A cidade longe que muda só guarda os
+# dados (bases). O chão nivelado, os sólidos, as árvores tiradas, a rota e os totens seguem valendo no mapa todo (são
+# dados, como no servidor). Teste: ferramentas/testes/bases_perto.gd
+const PERTO := 260.0
+const LONGE := 330.0
+const PERTO_PASSO := 0.5 # s entre uma olhada e outra (0,1 com a capa da entrada)
+const DestinoPrevio = preload("res://destino_previo.gd")
+var _perto := {} # chave da base -> true: o desenho dela existe (ou vai existir na próxima montagem)
+var _perto_t := 0.0
+var so_perto := true # false = todas, como antes (teste)
+
+func _dist_base(B: Dictionary) -> float:
+	if not so_perto or m.heroi == null:
+		return 0.0
+	var h: Vector3 = m.centro_visao()
+	var d := Vector2(float(B.x) - h.x, float(B.z) - h.z).length()
+	return minf(d, DestinoPrevio.dist(float(B.x), float(B.z)))
+
+# refaz a lista das cidades perto; uma_nova: no máximo uma entra por vez (a mais perto), para não montar várias num
+# quadro. Devolve true se mudou
+func _olhar_perto(uma_nova: bool) -> bool:
+	var novo := {}
+	var entra := ""
+	var entra_d := INF
+	for B in bases:
+		var k := str(B.k)
+		var d := _dist_base(B)
+		if _perto.has(k):
+			if d <= LONGE:
+				novo[k] = true
+		elif d < PERTO:
+			if not uma_nova:
+				novo[k] = true
+			elif d < entra_d:
+				entra = k
+				entra_d = d
+	if entra != "":
+		novo[entra] = true
+	if novo == _perto:
+		return false
+	_perto = novo
+	return true
+
+# a câmera andou (ou o teleporte marcou o destino): monta a cidade que chegou perto e solta a que ficou longe
+func _montar_perto(dt: float) -> void:
+	_perto_t -= dt
+	if _perto_t > 0.0 or not _montou:
+		return
+	_perto_t = 0.1 if m.get("online") != null and m.online._cobrindo else PERTO_PASSO
+	var t0 := Time.get_ticks_usec()
+	if not _olhar_perto(true):
+		return
+	_por_enfeites({})
+	_por_chaos()
+	_parte("b:perto", t0)
 
 # ---------- o chão pintado da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura) ----------
 # O servidor manda cid.chao = [i, j, t, ...]: quadrados de D.cidade.chao.grade m em volta do centro da base, t 1 terra,
@@ -114,6 +185,8 @@ func _por_chaos() -> void:
 	var vivas := {}
 	for B in bases:
 		var k := str(B.k)
+		if not _perto.has(k): # longe: sem desenho (sai pela conta de baixo)
+			continue
 		var ls := _listas_chao(B)
 		if ls[0].is_empty() and ls[1].is_empty() and not chao_local.has(k):
 			continue
@@ -691,15 +764,13 @@ func dist_bau() -> float:
 # sólido, e cada erase varria a lista inteira comparando dicionário (~1.100 sólidos x ~100 das bases: 30 ms no PC a cada
 # base que mudava). A ordem do resto fica a mesma e os das bases entram no fim, como antes
 var _sol_por := {} # chave da base -> os sólidos dela no terreno.gd (os mesmos enquanto a base vem igual)
-func _por_solidos(iguais := {}) -> void:
+var _sol_feito := false
+func _por_solidos(iguais := {}) -> bool:
 	var T = m.terreno
 	if T == null:
-		return
-	if not _sol.is_empty():
-		T.solidos.assign(T.solidos.filter(func(r): return not r.has("da_base")))
-		T.casas.assign(T.casas.filter(func(r): return not r.has("da_base")))
-	_sol.clear()
+		return false
 	var por := {}
+	var novo: Array = []
 	for B in bases:
 		var k := str(B.k)
 		var l = _sol_por.get(k) if iguais.has(k) else null
@@ -709,11 +780,20 @@ func _por_solidos(iguais := {}) -> void:
 				l.append({"casa": true, "x": float(s.x), "z": float(s.z), "cos": float(s.cos), "sen": float(s.sen), "hw": float(s.hw), "hd": float(s.hd),
 					"sobe": float(s.get("sobe", 0.0)), "y1": float(s.y1), "base": float(s.get("base", 0.0)), "R": float(s.R), "da_base": true})
 		por[k] = l
-		_sol.append_array(l)
+		novo.append_array(l)
 	_sol_por = por
+	# 2026-12-22: veio igual (a fazenda de uma cidade mudou, nenhuma parede): a lista e a grade do terreno ficam como estão
+	if novo == _sol and _sol_feito:
+		return false
+	_sol_feito = true
+	if not _sol.is_empty():
+		T.solidos.assign(T.solidos.filter(func(r): return not r.has("da_base")))
+		T.casas.assign(T.casas.filter(func(r): return not r.has("da_base")))
+	_sol = novo
 	T.solidos.append_array(_sol)
 	T.casas.append_array(_sol)
 	T.solidos_mudaram()
+	return true
 
 # cada base vira uma vila no vilas_mundo.gd (casas = prédios; o resto = enfeites). O id leva o lugar: a base que muda de
 # lugar (André 2026-11-22: "mudei a base e ela n foi") é outra vila, e a velha sai
@@ -771,6 +851,8 @@ func _por_enfeites(chao := {}) -> void:
 	var ficam := {}
 	for B in bases:
 		var k := str(B.k)
+		if not _perto.has(k): # longe: o desenho sai (e não é montado)
+			continue
 		var e = velhas.get(k)
 		if e != null and not ficam.has(k) and is_instance_valid(e.raiz) and (rets.is_empty() or not _toca(rets, _pegada(B))):
 			if e.B == B:
@@ -794,7 +876,7 @@ func _por_enfeites(chao := {}) -> void:
 	var feitas: Array = []
 	for B in bases:
 		var k := str(B.k)
-		if novas.has(k):
+		if novas.has(k) or not _perto.has(k):
 			continue
 		if ficam.has(k):
 			novas[k] = ficam[k]
@@ -1273,10 +1355,12 @@ func _so_fogo_mudou(lista: Array, meu_novo: String, amigas_novas) -> bool:
 		mudou.append(b)
 	for b in mudou:
 		var e = _montadas.get(str(b.k))
-		if e == null or not is_instance_valid(e.raiz):
+		if (e == null or not is_instance_valid(e.raiz)) and _perto.has(str(b.k)):
 			return false
 	for b in mudou:
-		var e: Dictionary = _montadas[str(b.k)]
+		var e = _montadas.get(str(b.k))
+		if e == null: # longe, sem desenho: só o dado muda
+			continue
 		_acender_forja(e.raiz, b)
 		e.B = b
 	bases = lista
@@ -1329,6 +1413,7 @@ func _contar(dt: float) -> void:
 
 func _process_parte(dt: float) -> void:
 	_contar(dt)
+	_montar_perto(dt)
 	if not posicionando:
 		return
 	if not meu.is_empty() or m.heroi == null:

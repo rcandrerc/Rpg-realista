@@ -5170,6 +5170,10 @@ export class Simulacao {
       // quedas seguidas do bot (BOT_MORTES, André 2026-12-01): a 5ª em sequência manda ele de volta (casinha primeiro, André 2026-12-09)
       if (c.bot) { const S = BOT_MORTES, M = (c.mortesSeg ||= { n: 0, t: -1e9 }); if (this.tempo - M.t > S.janela) M.n = 0; M.n++; M.t = this.tempo; M.r = this.tempo - (c.renasceuT ?? -1e9) < (S.rapida || 0) ? (M.r | 0) + 1 : 0; } // M.r: mortes logo depois de renascer
       const totemMorte = TOTENS.lista.filter(totemAberto).reduce((m, t) => (!m || Math.hypot(t.x - c.x, t.z - c.z) < Math.hypot(m.x - c.x, m.z - c.z) ? t : m), null); // onde caiu (André 2026-11-24)
+      // André 2026-12-22 ("morrer e renascer numa dessas... já tem que ir carregando"): o app fica sabendo já na queda onde
+      // vai levantar (o totem, a casa da raça ou o nascimento; o lado exato do totem é sorteado na hora, a menos de 5 m) e
+      // monta o lugar durante a tela de morte (godot destino_previo.gd). Na corrida da dungeon levanta lá dentro: nada
+      if (!naCorrida) { const casa = !totemMorte && RACAS[this.racaDe(c)]?.casa; const p = totemMorte || (casa ? { x: casa.x + 3, z: casa.z + 3 } : this.mapa.nascimento); if (p) this.evento({ t: 'renasce', para: c.id, x: r2(p.x), z: r2(p.z) }); }
       this.depois(HEROI.renascer, () => {
         // cama no terreno (como no Quimera): renasce do lado dela
         // totem de teleporte (André 2026-11-10): renasce no mais próximo de onde caiu (André 2026-11-24); o da vila deixa a cama valer
