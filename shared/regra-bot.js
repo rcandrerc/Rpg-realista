@@ -7,7 +7,7 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES, CATALISADOR, ITENS } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
@@ -205,6 +205,27 @@ export function casaCidadeBot(ctx) {
   const b = casaDaVoltaBot(ctx), p = b ? { nivel: 0, nome: 'a cidade do clã', x: b.x, z: b.z, r: CASA_BOT.raio } : null;
   ctx._casaCidade = { t, p };
   return p;
+}
+// ---------- EVOLUIR O EQUIPAMENTO (André 2026-12-21: "eles só estão fazendo reforço, mas eles não evoluem o equipamento...
+// as pedras que eles ganham para fazer upgrade, não vi ninguém usando até hoje") ----------
+// bau: em casa, pega do Baú do Clã o material da evolução que falta (amiga.js materialEvoluirDoBauAmiga); perto: m do Baú;
+// semLeilao: a poupança da meta do leilão não segura a síntese (líderes Nv 73-88 juntavam para um "Cajado Épico" no leilão e
+// nunca tinham os 8 mil livres; a síntese já faz o Épico)
+export const EVOLUIR_BOT = { bau: true, perto: 25, semLeilao: true };
+const _sinCusto = () => CATALISADOR.sintese.custo;
+// quantos do catalisador k ele tem ou consegue fazer na alquimista, juntando em cadeia os de baixo (10 Raros = 1 Épico...)
+export function catalisadorAlcancavelBot(mochila, k) {
+  const I = ITENS[k]; if (!I?.catalisador) return 0;
+  const L = CATALISADOR[I.catalisador]; let n = 0;
+  for (let cr = 1; cr <= I.cr; cr++) { const c = _sinCusto()[cr]; n = contar(mochila, L[cr - 1]) + (cr > 1 && c && cr <= CATALISADOR.sintese.ate ? Math.floor(n / c.n) : 0); }
+  return n;
+}
+// qual catalisador sintetizar agora para chegar ao cr pedido: desce enquanto faltar o de baixo (o Lendário pede 10 Épicos;
+// sem eles, faz um Épico primeiro)
+export function degrauSinteseBot(mochila, tipo, cr) {
+  const L = CATALISADOR[tipo];
+  while (cr > 2 && contar(mochila, L[cr - 2]) < (_sinCusto()[cr]?.n || Infinity)) cr--;
+  return cr;
 }
 // o totem da volta sem casinha: o de casa da raça dele (BOT_MORTES.base), ou null
 // O Totem da cidade do próprio clã vem antes (André 2026-12-19: os bots usam os totens da cidade): é em casa e de graça.

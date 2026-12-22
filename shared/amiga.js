@@ -22,7 +22,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { BOT_COMPRA_POCAO, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -1132,6 +1132,7 @@ export const Amiga = {
       if (!this.irLongeAmiga(j, casa.x, casa.z, dt)) return;
       // na vila: vende o que não usa, conserta no Tomás e compra poção na Rosa (com o ouro dele)
       this.arrumarMochilaAmiga(j); this.pocoesAmiga(j); this.diariasAmiga(j);
+      this.materialEvoluirDoBauAmiga(j); // material da evolução que falta: do Baú do Clã (EVOLUIR_BOT)
       // André 2026-11-17: "se ela tiver o material e o dinheiro e o equipamento, ela vai lá e faz upgrade" e reforça sozinha.
       // Primeiro evolui (evoluir zera o reforço da peça), depois reforça com o ouro que sobra.
       const evo = !noite && this.evoluirQualAmiga(j);
@@ -1573,13 +1574,13 @@ export const Amiga = {
   // "quero que ela tenha autonomia para fazer reforço de equipamento e fazer upgrade de equipamento... Se ela tiver o
   // material e o dinheiro e o equipamento, ela vai lá e faz upgrade". Mesmas regras e preços do herói (reforcar em
   // shared/progresso.js, evoluir em comecarCatalisador): paga com o próprio ouro e guarda uma reserva para poção e conserto.
-  reservaAmiga(j) {
+  reservaAmiga(j, semLeilao = false) { // semLeilao: para evoluir a peça a meta do leilão não segura (EVOLUIR_BOT.semLeilao)
     const preco = precoLoja(LOJA.find((o) => o.k === 'pocao'), j.prog.nivel) || 15;
     // a poupança da meta (leilão, André 2026-11-21) não vai para reforço, mas só até o preço da meta: o mesmo "presa" do
     // leilão (comprarLeilaoAmiga). Antes travava a poupança inteira, que vai crescendo até quase todo o ouro: o recruta com
     // 80 mil ficava com o equipamento +1 por falta de 30 de ouro "livre" (André 2026-12-01)
     if (this.liderCofreBaixo?.(j)) return Infinity; // líder de clã bot com o cofre abaixo das contas + 20%: não gasta (André 2026-12-01)
-    const lb = j.leilaoBot, presa = lb ? Math.min(lb.poupado | 0, lb.meta ? lb.meta.preco | 0 : lb.poupado | 0) : 0;
+    const lb = !semLeilao && j.leilaoBot, presa = lb ? Math.min(lb.poupado | 0, lb.meta ? lb.meta.preco | 0 : lb.poupado | 0) : 0;
     return NPC_VIDA.reforco.reserva + preco * this.AMIGA.time.pocoes + presa;
   },
   // tenta reforçar as peças do corpo (a de reforço mais baixo antes), até NPC_VIDA.reforco.tentativas por volta na vila.
@@ -1671,16 +1672,22 @@ export const Amiga = {
   // Recruta e bot destroem as peças Raras que sobram (em vez de vender) e viram Runa/Selo Raro; com 10 Raros e o ouro
   // (CATALISADOR.sintese) a Mirela faz o Épico (Lendário: 10 Épicos); com o catalisador e o material, evoluem na bigorna
   // (evoluirQualAmiga). A arma do jeito dele vem primeiro, depois o resto do corpo. Mesmas regras e preços do herói.
+  // André 2026-12-21 ("eles só estão fazendo reforço... as pedras que eles ganham para fazer upgrade, não vi ninguém usando"):
+  // entre as peças de raridade mais baixa, a primeira cujo catalisador ele tem ou consegue fazer na alquimista com o que tem
+  // (regra-bot.js catalisadorAlcancavelBot). Antes era sempre a arma: a Runa quase não cai (só de arma Rara destruída) e ele
+  // esperava as 10 Runas para sempre com 60 Selos parados na mochila
   pecaEvoluirAmiga(j) {
     const p = j.prog, arma = (p.atr?.int | 0) > (p.atr?.for | 0) ? ['cajado', 'espada'] : ['espada', 'cajado'];
     const ordem = [...arma, ...LUGARES.filter((l) => !arma.includes(l))];
-    let melhor = null;
+    const l0 = [];
     for (const l of ordem) {
       const it = p.equip[l]; if (!it || !ehEquip(it.k)) continue;
       const R = this.receitaEvoluir(it); if (!R) continue;
-      if (!melhor || (it.r | 0) < (melhor.it.r | 0)) melhor = { l, it, R }; // a de raridade mais baixa (empate: a arma antes)
+      l0.push({ l, it, R });
     }
-    return melhor;
+    if (!l0.length) return null;
+    const rMin = Math.min(...l0.map((o) => o.it.r | 0)), baixas = l0.filter((o) => (o.it.r | 0) === rMin); // empate: a arma antes
+    return baixas.find((o) => { const k = Object.keys(o.R.usa).find((x) => ITENS[x]?.catalisador); return !k || catalisadorAlcancavelBot(p.mochila, k); }) || baixas[0];
   },
   // o catalisador que a peça da vez pede: { k, cr, tipo } ou null
   catalisadorDaVezAmiga(j) {
@@ -1714,13 +1721,33 @@ export const Amiga = {
     const p = j.prog, S = CATALISADOR.sintese;
     if (!this.melhoraEquipAmiga(j) || (j.ia.sinFalhou || 0) > this.tempo) return null;
     const C = this.catalisadorDaVezAmiga(j); if (!C || contar(p.mochila, C.k) > 0) return null;
-    const cu = S.custo[C.cr]; if (!cu || C.cr > S.ate) return null;
     if (motivoLibera(p, 'forja') || motivoLibera(p, 'evoluir', C.P.R.r)) return null;
-    const de = CATALISADOR[C.tipo][C.cr - 2];
-    if (contar(p.mochila, de) < cu.n || (p.ouro || 0) - cu.ouro < this.reservaAmiga(j)) return null;
+    // em cadeia (André 2026-12-21): o Lendário pede 10 Épicos; sem eles, faz primeiro o Épico com os Raros (regra-bot.js)
+    const cr = degrauSinteseBot(p.mochila, C.tipo, C.cr), k = CATALISADOR[C.tipo][cr - 1];
+    const cu = S.custo[cr]; if (!cu || cr > S.ate) return null;
+    const de = CATALISADOR[C.tipo][cr - 2];
+    if (contar(p.mochila, de) < cu.n || (p.ouro || 0) - cu.ouro < this.reservaAmiga(j, EVOLUIR_BOT.semLeilao)) return null;
     const npc = (this.mapa.npcs || []).find((o) => o.id === S.npc);
     if (!npc || zonaFechadaEm(p, npc.x, npc.z)) return null;
-    return { k: C.k, x: npc.x, z: npc.z };
+    return { k, x: npc.x, z: npc.z };
+  },
+  // em casa (no Baú do Clã), com o catalisador da peça da vez na mochila: pega do Baú do Clã o material da evolução que falta
+  // (André 2026-12-21: "ensine eles a fazerem upgrade de equipamento"). Antes ele só tinha o que juntava sozinho no Livre
+  // (barra de ferro, couro e tecido iam todos para o clã) e a evolução nunca saía. Vale para todo bot de clã. true = pegou
+  materialEvoluirDoBauAmiga(j) {
+    const P = this.pecaEvoluirAmiga(j); if (!P || !EVOLUIR_BOT.bau) return false;
+    const kc = Object.keys(P.R.usa).find((x) => ITENS[x]?.catalisador); if (kc && contar(j.prog.mochila, kc) < 1) return false;
+    const K = claDoBot(this, this), B = K && this.bauDoCla?.(K), casa = K && this.lugarBauCla?.(K);
+    if (!B || !casa || Math.hypot(casa.x - j.x, casa.z - j.z) > EVOLUIR_BOT.perto) return false;
+    let pegou = false;
+    for (const [k, n] of Object.entries(P.R.usa)) {
+      if (k === kc) continue;
+      const q = Math.min(n - contar(j.prog.mochila, k), contar(B.itens, k)); if (q <= 0) continue;
+      if (!guardar(j.prog.mochila, { k, n: q })) break;
+      tirar(B.itens, k, q); pegou = true;
+    }
+    if (pegou) { this.mexeuBau?.(B); j.progSujo = true; }
+    return pegou;
   },
   // anda até a Mirela e sintetiza 1. true = terminou (deu certo ou não)
   sinteseSozinhoAmiga(j, av, dt) {
