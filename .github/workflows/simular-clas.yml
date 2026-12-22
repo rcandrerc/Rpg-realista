@@ -1,0 +1,50 @@
+# Simulação longa dos clãs bot do zero (André 2026-12-22: "quero saber se eles vão chegar no nível 5 da cidade e no
+# Mítico"). A máquina da conversa reinicia a cada ~40 min e derruba a simulação; aqui roda até ~5h30 por máquina.
+# Cada grupo numa máquina: os 4 clãs juntos (com guerra e troca entre eles) e cada clã sozinho (mais rápido, mais dias).
+# Só roda à mão (workflow_dispatch) ou num push que mexa neste arquivo; não trava nada.
+name: Simular clãs
+
+on:
+  workflow_dispatch:
+    inputs:
+      dias: { description: 'dias de jogo', default: '60' }
+  push:
+    paths: ['.github/workflows/simular-clas.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  simular:
+    name: sim ${{ matrix.grupo }} sorte ${{ matrix.semente }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        grupo: ['geada,geada2,chama,chama2', 'geada', 'geada2', 'chama', 'chama2']
+        semente: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Simular
+        env:
+          CLAS: ${{ matrix.grupo }}
+          SEMENTE: ${{ matrix.semente }}
+          SAIDA: sim.json
+          RETRATO_H: '24'
+        run: |
+          timeout 335m node ferramentas/simular-bots/semana.mjs ${{ github.event.inputs.dias || '60' }} 0.25 2>&1 | tee sim.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sim-${{ strategy.job-index }}
+          path: |
+            sim.log
+            sim.json

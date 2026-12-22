@@ -151,6 +151,10 @@ for (let i = 1; i <= passos; i++) {
       console.log(`dia ${d} feito em ${(ms / 60000).toFixed(1)} min reais`);
       { const T = relatorioTeleportes(), tot = T.reduce((a, r) => a + (r.total | 0), 0); const por = {}; for (const r of T) for (const [b, n] of Object.entries(r.bots || {})) por[b] = (por[b] | 0) + n; const mot = {}; for (const r of T) for (const [m, n] of Object.entries(r.motivos || {})) mot[m] = (mot[m] | 0) + n; console.log(`  teleportes (destrava) até agora: ${tot} ${JSON.stringify(mot)} ${JSON.stringify(por)}`); } // André 2026-12-03: anotar cada destrava
       for (const K of R.filter((K) => K.membros.length)) console.log(`  ${K.nome}: clã Nv ${K.nv}, cofre ${K.cofre}, ${K.membros.map((m) => `${m.nome} Nv ${m.nv}`).join(', ')}`);
+      for (const K of R.filter((K) => K.membros.length)) { // o equipamento de cada um: quantas peças de cada raridade (0 Comum .. 4 Mítico) e o reforço mais alto
+        const eq = K.membros.map((m) => { const p = s.amigosIa.find((x) => x.AMIGA.id === m.id)?.amiga?.prog; const v = Object.values(p?.equip || {}).filter(Boolean);
+          return `${m.nome} ${[0, 1, 2, 3, 4].map((r) => v.filter((it) => (it.r | 0) === r).length).join('/')} +${Math.max(0, ...v.map((it) => it.e | 0))} ${p?.ouro | 0}g`; });
+        console.log(`  equip ${K.nome} (peças Comum/Raro/Épico/Lendário/Mítico, reforço, ouro): ${eq.join(' · ')}`); }
       for (const K of R.filter((K) => K.cidade)) { const Ci = K.cidade, pr = Ci.pr.filter((p) => !p.obra); console.log(`  cidade ${K.nome}: Era ${Ci.era}, ${pr.length} prédios (${Ci.pr.length - pr.length} em obra)${Ci.falta ? ' · ' + Ci.falta : ''}`); }
       proxDia += (Number(process.env.RETRATO_H) || 24) * 3600e3;
       if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, tele: relatorioTeleportes(), porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
