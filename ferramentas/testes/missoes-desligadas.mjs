@@ -10,7 +10,7 @@ DESPENSA.ligado = false;
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
 // André 2026-12-07: Diárias e Guilda voltaram (não dependem da história); o resto segue desligado
-ok(['historia', 'escolta', 'aldo'].every((k) => MISSOES_LIGA[k] === false) && MISSOES_LIGA.diarias && MISSOES_LIGA.guilda, 'história, escolta e Aldo desligados; Diárias e Guilda ligadas');
+ok(['historia', 'aldo'].every((k) => MISSOES_LIGA[k] === false) && !('escolta' in MISSOES_LIGA) && MISSOES_LIGA.diarias && MISSOES_LIGA.guilda, 'história e Aldo desligados, Escolta do Clã fora do jogo; Diárias e Guilda ligadas');
 ok(HISTORIA.length > 50, `as missões continuam nos dados para voltar (${HISTORIA.length})`);
 
 const s = new Simulacao(MAPA_CLAREIRA), p = s.adicionarJogador('andre', 'Ruiva', 'ruiva', { conta: 7 });
@@ -29,8 +29,6 @@ ok(s.diariasInfo(p) === null && s.guildaInfo(p) === null, 'Nv 1: ainda sem Diár
 const av = []; const ev0 = s.evento.bind(s); s.evento = (e) => { if (e.t === 'aviso') av.push(e.texto); return ev0(e); };
 P.nivel = 11; ok(s.diariasInfo(p) !== null, 'Nv 11: Diárias abertas sem a história');
 P.nivel = 40; ok(s.guildaInfo(p) !== null, 'Nv 40: Guilda aberta sem a história');
-s.iniciarMissaoCla(p, (t) => av.push(t), { k: 'x', x: 0, z: 0 }, []); ok(av.some((t) => /Escolta do Clã está desligada/.test(t)), 'a Escolta do Clã não começa');
-ok(s.missaoInfo({ k: 'x' }) === null, 'o cartão da Escolta some do menu do clã');
 // subir de nível (André 2026-11-28: "aparece... vá até Vael"): sem recado de missão (rumor), e avisa a região que abriu
 { const evs = []; const ev1 = s.evento; s.evento = (e) => { evs.push(e); return ev1(e); };
   P.nivel = 37; P.xp = 0; P.hist = { v: 2, p: 37, ac: false, e: 0, n: 0, m: 0 }; // já tinha feito capítulos (recados guardados)

@@ -29,7 +29,7 @@ func _initialize() -> void:
 	var melhor = null
 	var md := INF
 	for e in m.inimigos:
-		if e.get("no") and is_instance_valid(e.no) and not e.get("vazio", false) and e.get("estado", "") != "morto" and not e.get("missao_vaga", false):
+		if e.get("no") and is_instance_valid(e.no) and not e.get("vazio", false) and e.get("estado", "") != "morto" and not e.get("vaga_dungeon", false):
 			var d: float = e.no.position.distance_to(m.heroi.position)
 			if d < md:
 				md = d

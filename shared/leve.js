@@ -752,8 +752,8 @@ export const Leve = {
     };
   },
   // Missões (etapa 3, André 2026-11-26): a aba Missões da página. Só vai com a aba aberta (leveMissoes ver) e só quando muda.
-  // hi = a história como no jogo (histInfo) com o NPC dela; di = diárias; gu = guilda; mc = Escolta do Clã. Os botões
-  // usam as mesmas mensagens do jogo ('falar' com missao, 'diaria', 'guilda', 'cla' missao); o servidor confere tudo.
+  // hi = a história como no jogo (histInfo) com o NPC dela; di = diárias; gu = guilda. Os botões
+  // usam as mesmas mensagens do jogo ('falar' com missao, 'diaria', 'guilda'); o servidor confere tudo.
   leveMissoes(j) {
     const H = this.histInfo(j), npcDe = (id) => (this.mapa.npcs || []).find((n) => n.id === id);
     let hi = null;
@@ -763,9 +763,9 @@ export const Leve = {
         ...(N ? { npc: N.id, nn: N.nome.split(',')[0], nx: r1(N.x), nz: r1(N.z), np: Math.hypot(N.x - j.x, N.z - j.z) <= 4 ? 1 : 0 } : {}), // np: perto para falar (FALAR_JANELA); a distância a página calcula
         ...(a && Number.isFinite(a.x) ? { ax: r1(a.x), az: r1(a.z), an: a.nome || '' } : {}) };
     }
-    const G = this.guildaInfo(j), B = this.baseDe?.(j);
+    const G = this.guildaInfo(j);
     return { hi, di: this.diariasInfo(j), gu: G && { rank: G.rank, pg: G.pg, pgMax: G.pgMax, prova: G.prova ? 1 : 0, pv: G.pv ? 1 : 0, perto: G.perto ? 1 : 0, ativos: G.ativos, l: G.l },
-      mc: j.prog.cla && B ? this.missaoInfo(B) : null, pe: this.personagemLeve(j) };
+      pe: this.personagemLeve(j) };
   },
   // Personagem (etapa 4, André 2026-11-26): status, atributos (+ e Confirmar = msg 'atributos'), golpes (as barras do
   // jogo = msg 'barra') e títulos (msg 'item' titulo). Tudo o servidor confere, como no menu do jogo.

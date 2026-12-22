@@ -209,7 +209,7 @@ export const historiaParaApp = () => ({
     liberaNaEtapa: M.liberaNaEtapa ?? -1, total: totalMissao(M), etapas: etapasDe(M).map((E) => E.txt) })),
   capitulos: CAPITULOS.map((c) => ({ n: c.n, nome: c.nome, nv: c.nv, ato: c.ato, frase: c.frase, diario: c.diario || '', rumores: c.rumores || [] })),
   libera: LIBERA_NIVEL, recursos: RECURSOS_HISTORIA,
-  liga: MISSOES_LIGA.historia, abertaAte: NEVOA_ABERTA.ate | 0, ligaDiarias: MISSOES_LIGA.diarias, ligaGuilda: MISSOES_LIGA.guilda, ligaEscolta: MISSOES_LIGA.escolta, // nevoa.gd: desligada abre pelo nível
+  liga: MISSOES_LIGA.historia, abertaAte: NEVOA_ABERTA.ate | 0, ligaDiarias: MISSOES_LIGA.diarias, ligaGuilda: MISSOES_LIGA.guilda, // nevoa.gd: desligada abre pelo nível
   cenas: CENAS, // cenas da história (godot-prototipo/cinematica.gd)
   chefes: CHEFES_HISTORIA, // chefes com nome; humano = o app troca o corpo pelo do herói (online.gd _chefe_historia)
 });

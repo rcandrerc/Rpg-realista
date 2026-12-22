@@ -5,5 +5,5 @@ import fs from 'node:fs';
 import { MISSOES_LIGA } from '../../shared/dados.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const H = JSON.parse(fs.readFileSync(new URL('../../godot-prototipo/dados/habilidades.json', import.meta.url), 'utf8')).historia;
-for (const [k, app] of [['historia', 'liga'], ['diarias', 'ligaDiarias'], ['guilda', 'ligaGuilda'], ['escolta', 'ligaEscolta']])
+for (const [k, app] of [['historia', 'liga'], ['diarias', 'ligaDiarias'], ['guilda', 'ligaGuilda']])
   ok(H[app] === MISSOES_LIGA[k], `app ${app} = servidor ${k} (${H[app]} x ${MISSOES_LIGA[k]}); senão rode node client/exportar-godot/mundo.mjs`);

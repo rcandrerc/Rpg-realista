@@ -280,7 +280,7 @@ export const COMBATE_INIMIGO = {
 
 // Chave das missões (André 2026-11-27: "vou remover todas as missões... vou ter que refazer essas missões todas com
 // uma pegada diferente"; depois voltam opcionais, com XP e prêmio, e os bots também fazem). false = desligada: nada é
-// apagado (HISTORIA, DIARIAS, GUILDA, Escolta e o Aldo continuam aqui e o progresso salvo de cada conta fica). Com a
+// apagado (HISTORIA, DIARIAS, GUILDA e o Aldo continuam aqui e o progresso salvo de cada conta fica). Com a
 // história desligada a névoa abre cada região e recurso (pesca, lobo, forja...) no nível da missão que abria
 // (historia.js liberado); quem já tinha feito a missão continua com tudo aberto. Os bots não procuram missão
 // (missaoAtual = null) e o tempo livre volta para o grind. Para religar: troque para true.
@@ -290,7 +290,7 @@ export const COMBATE_INIMIGO = {
 // Norte, Leste e Sul/Porto). A Ilha (Nv 50) e Aurora continuam com névoa.
 export const NEVOA_ABERTA = { ate: 48 };
 // André 2026-12-07 ("se não tiver história, vou reativá-las"): Diárias e Guilda voltam; não dependem da história (só do nível)
-export const MISSOES_LIGA = { historia: false, diarias: true, guilda: true, escolta: false, aldo: false };
+export const MISSOES_LIGA = { historia: false, diarias: true, guilda: true, aldo: false };
 
 // Missões que os NPCs dão. horda = qual bando conta (TIPOS_INIMIGO[..].horda). {faltam} vira o número.
 export const MISSOES = {
@@ -1966,7 +1966,7 @@ export const DROP_NIVEL = { livre: 5, degrau: 5, chances: [1, 0.7, 0.4, 0.25], v
 // acho q pode até deixar garantido"): o chefe e o Warrok que nascem a toda hora no campo de caça (e no covil) dão a peça
 // Rara em 25% das vezes, e Comum no resto (raridadeCampo; antes 100% Rara). No robô, 63 das 65 Raras do teste 2 vieram
 // deles. Seguem com a Rara garantida (raridade) os que nascem pouco: chefe da história e elite da Guilda (hc), sala da
-// caverna e emboscada da Escolta do Clã. O boss de mundo (4 a 6 h) tem o drop dele (dropBoss) e também segue garantido.
+// caverna e emboscada das Missões de Reputação. O boss de mundo (4 a 6 h) tem o drop dele (dropBoss) e também segue garantido.
 const DROP_COMUM = { ouro: [3, 7], pocao: 0.12, mana: 0.1, equip: 0.1, tomo: 0.01, raridade: [0.98, 0.02, 0, 0, 0] };
 export const DROPS = {
   // fragmento: material do passe da caverna (2026-11-06), cai de todos os monstros de caça
@@ -4756,17 +4756,6 @@ export const CLA = {
   // (vagasCla). Quem já tinha mais fica com todos (ninguém é demitido); só não contrata até ficar abaixo do limite.
   // Vale para jogador e todo clã bot (regraRecrutar, vagasClaNpc).
   recrutas: 4,
-  // Missão do Clã: Escolta (André 2026-11-23, shared/missao-cla.js): levar os recrutas vivos até o totem mais perto a
-  // pelo menos destMin m da base. entre: ms até abrir de novo; dura: s; abrir: m do Baú do Clã; perto: m do líder para
-  // o recruta entrar; fugiu: m longe do líder e o recruta sai; chegou: m do totem; longe: m à frente onde a emboscada
-  // nasce; em: fração da viagem; nível dos monstros = o do líder; vida/dano: força a mais; provoca: s que o monstro
-  // acertado pelo líder vai nele; xp: fração do XP do nível do recruta que chegou; cofre: ouro por recruta que chegou
-  // (x nível do líder / 10); alma: Fragmentos de Alma para o líder.
-  // vagas: índices v fixos (depois do espantalho) para os monstros das emboscadas aparecerem no app (André 2026-11-23: "não tô vendo os mobs")
-  missao: { vagas: 24, entre: 6 * 3600e3, dura: 600, abrir: 12, perto: 40, fugiu: 60, chegou: 18, maxRec: 6, longe: 16, destMin: 300,
-    vida: 1.2, dano: 1, provoca: 4, xp: 1, cofre: 40, alma: 1, botVista: 150, botChega: 0.8, // clã bot: perto de jogador a escolta é de verdade; longe, cada recruta chega com essa chance
-    emboscadas: [{ em: 0.15, tipos: ['puglin', 'lobo'], n: 3 }, { em: 0.4, tipos: ['imp', 'lobo'], n: 4 }, { em: 0.65, tipos: ['golem', 'maw'], n: 4 }, { em: 0.85, tipos: ['imp', 'maw', 'golem'], n: 4 }],
-    chefe: { tipo: 'warrok', nome: 'Chefe da Emboscada', nv: 2, vida: 4, dano: 1.3, escala: 1.3 } },
   semana: 7 * 86400000, // ms
   calote: 7 * 86400000, // sem pagamento por 7 dias: o recruta vai embora
   extra: { de: 3, por: 0.10 }, // cada recruta depois do 3º: +10% na semana toda

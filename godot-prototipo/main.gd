@@ -5280,8 +5280,8 @@ func lod_inimigos() -> void:
 
 # FPS parte 45 (PC com o mapa de hoje: 641 lugares na lista dos monstros, e a volta por todos custava ~420 µs a cada 4
 # quadros, agora ~126; no Poco o m:lod_inimigos ficava em ~430 µs por quadro mesmo sem monstro perto): ~515 deles são
-# vagas vazias (campo do mundo grande ainda sem modelo, criar_vaga, e vagas da escolta e das dungeons,
-# montar_vagas_missao), paradas no mesmo lugar até ganharem corpo (materializar, vestir_missao). Agora a volta passa
+# vagas vazias (campo do mundo grande ainda sem modelo, criar_vaga, e vagas das dungeons,
+# montar_vagas_dungeon), paradas no mesmo lugar até ganharem corpo (materializar, vestir_vaga). Agora a volta passa
 # pelos que têm corpo, pelas vagas das casas da grade perto do centro da visão (INI_G m, com 1 m de folga além de
 # LONGE_INIMIGO) e pelas vagas que estão marcadas perto, na mesma ordem da lista. Mesmo resultado: a vaga fora dessas
 # casas está a mais de LONGE_INIMIGO + 1 m e já está marcada longe (as marcadas perto estão em _ini_vagas_perto), então
@@ -5353,7 +5353,7 @@ func _separar_vagas() -> void:
 		if not g.has(k):
 			g[k] = []
 		g[k].append(i)
-		if not e.get("longe", false): # (a vaga da escolta nasce sem "longe": entra na próxima volta, como antes)
+		if not e.get("longe", false): # (a vaga da dungeon nasce sem "longe": entra na próxima volta, como antes)
 			_ini_vagas_perto[i] = true
 	for k in g:
 		g[k] = PackedInt32Array(g[k])
@@ -5643,7 +5643,7 @@ func criar_vaga(k: Dictionary, ci: int, i: int) -> void:
 
 # monta o modelo de uma vaga vazia do mundo grande no mesmo lugar da lista (inimigos[v])
 func materializar(e: Dictionary) -> void:
-	if not e.get("vazio", false) or not e.has("_k"): # vaga da escolta: vestir_missao
+	if not e.get("vazio", false) or not e.has("_k"): # vaga da dungeon: vestir_vaga
 		return
 	var k: Dictionary = e._k
 	_criar_vaga(k, int(e.caca), int(e._i))
@@ -5890,38 +5890,32 @@ const ANIMS_TREINO := ["parada", "espada_parada", "andar", "corrida", "apanhar",
 func montar_treino() -> void:
 	for t in mundo.get("treino", []):
 		_a_criar.append(montar_um_treino.bind(t))
-	_a_criar.append(montar_vagas_missao)
+	_a_criar.append(montar_vagas_dungeon)
 
-# Escolta do Clã (shared/missao-cla.js): lugares vazios na lista, no v que o servidor reservou (depois do espantalho).
-# O corpo nasce quando o monstro da emboscada chega na foto (vestir_missao). Até 2026-11-23 eles não tinham v e
-# ficavam invisíveis no app (André: "os meus bots... começam a atacar. Porém eu não vejo nada").
-func montar_vagas_missao() -> void:
-	var mv: Dictionary = mundo.get("missao_vagas", {})
-	if mv.is_empty():
-		return
-	if inimigos.size() != int(mv.v):
-		push_warning("vagas da escolta fora do lugar na lista: %d != %d" % [inimigos.size(), int(mv.v)])
-	var n := int(mv.n)
-	# Dungeons de Aethra (2026-12-03): os monstros das corridas vêm logo depois, com o mesmo jeito de vestir
+# Dungeons de Aethra (shared/corrida.js): lugares vazios na lista, no v que o servidor reservou (depois do espantalho)
+# para os monstros das corridas. O corpo nasce quando o monstro chega na foto (vestir_vaga).
+func montar_vagas_dungeon() -> void:
 	var dv: Dictionary = mundo.get("dungeon_vagas", {})
-	if not dv.is_empty() and int(dv.v) == int(mv.v) + n:
-		n += int(dv.n)
+	if dv.is_empty():
+		return
+	if inimigos.size() != int(dv.v):
+		push_warning("vagas das dungeons fora do lugar na lista: %d != %d" % [inimigos.size(), int(dv.v)])
+	var n := int(dv.n)
 	for i in n:
 		var no := Node3D.new()
 		no.visible = false
 		add_child(no)
 		inimigos.append({"no": no, "anim": null, "barra": null, "estado": "morto", "vida": 0.0, "vida_max": 1.0, "tipo": "",
-			"vazio": true, "missao_vaga": true, "centro": no.position, "alvo": no.position, "morreu": -999.0})
+			"vazio": true, "vaga_dungeon": true, "centro": no.position, "alvo": no.position, "morreu": -999.0})
 
-# o monstro da emboscada chegou (ou trocou de bicho na mesma vaga): monta o corpo no lugar inimigos[v]
-func vestir_missao(v: int, c: Dictionary) -> void:
+# o monstro da corrida da dungeon chegou (ou trocou de bicho na mesma vaga): monta o corpo no lugar inimigos[v]
+func vestir_vaga(v: int, c: Dictionary) -> void:
 	var e: Dictionary = inimigos[v]
 	var tipo := str(c.get("tipo", "puglin"))
 	var nv := int(c.get("nivel", 1))
 	var dg := c.has("cr") # monstro da corrida de uma dungeon (shared/corrida.js): o Warrok é elite, o chefe vem com bm
-	var chefe := tipo == "warrok" and not dg # na escolta o Warrok é o chefe da última emboscada (CLA.missao.chefe no servidor)
-	var nome: String = ("Chefe da Emboscada" if chefe else NOME_TIPO.get(tipo, "Inimigo")) + "  Nv %d" % nv
-	var esc := 1.3 if chefe else 1.0
+	var nome: String = NOME_TIPO.get(tipo, "Inimigo") + "  Nv %d" % nv
+	var esc := 1.0
 	if dg and c.has("bm"): # chefe da dungeon (Gorrak): nome dele e tamanho de boss
 		nome = str(c.get("nome", "Chefe")) + "  Nv %d" % nv
 		esc = float(c.get("esc", 1.7))
@@ -5930,7 +5924,7 @@ func vestir_missao(v: int, c: Dictionary) -> void:
 	inimigos.pop_back()
 	novo.tipo = tipo
 	novo.nivel = nv
-	novo.missao_vaga = true
+	novo.vaga_dungeon = true
 	novo.bm_dg = str(c.get("bm", "")) if dg else ""
 	novo.centro = pos
 	novo.vida_max = float(c.get("vidaMax", c.get("vida", 1.0)))
