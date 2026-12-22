@@ -70,6 +70,10 @@ MIXAMO.GolemPedra = { altura: 2.3, anims: MIXAMO.Warrok.anims, chao: true };
 // ferramentas/lagarto (juntas e pesos do rig do Tripo, eixos do Pumpkinhulk), com as mesmas animações e golpes do Maw.
 // O Maw continua no arquivo (nada some), só o jogo passou a usar este.
 MIXAMO.Lagarto = { altura: 2.6, anims: MIXAMO.Warrok.anims, chao: true };
+// Dragão humanoide (André 2026-12-21: o dragão de quatro patas "tá muito feio", troca o Cinzaréu e o Dragão de Cinzas): o
+// demon dragon do Tripo com o esqueleto mixamorig montado em ferramentas/dragao-humanoide (juntas e pesos do rig do Tripo
+// que o André fez, eixos do Pumpkinhulk), com as animações de brutamontes do Warrok. Sai como dragao.glb (o tipo 'dragao').
+MIXAMO.Dragao = { altura: 2.6, anims: MIXAMO.Warrok.anims, chao: true };
 // Golpes de monstro (pedido do André 2026-11-04, baixados com o favorito no Mixamo): assets/monstros/mixamo/golpes.json.gz,
 // feito por converter-golpes-mixamo.html. [clipe, início, fim] em segundos: o corte deixa o impacto em 45% da animação
 // (COMBATE.acerto), com uns 0,8 s de preparo antes e 1 s de volta depois. As animações de espada continuam no arquivo.
@@ -87,6 +91,7 @@ const GOLPES = {
   GolemPedra: { ...BRUTO, golpe1: ['mx_zombie_overhead_two_hand_attack', 0.8, 2.6], golpe2: ['mx_quick_left_handed_punch', 0, 0.8] },
 };
 GOLPES.Lagarto = GOLPES.Maw;
+GOLPES.Dragao = { ...GOLPES.Warrok };
 for (const [nome, g] of Object.entries(GOLPES)) MIXAMO[nome] = { ...MIXAMO[nome], anims: { ...MIXAMO[nome].anims, ...g } };
 {
   const gz = await fetch('assets/personagens/anims.json.gz').then((r) => r.arrayBuffer());
