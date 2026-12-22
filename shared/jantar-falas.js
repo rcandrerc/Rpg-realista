@@ -11,7 +11,7 @@
 export const JANTAR_LUGARES = [['a Clareira', 'na Clareira', 'da Clareira'], ['o Juncal', 'no Juncal', 'do Juncal'], ['o Bosque do Sul', 'no Bosque do Sul', 'do Bosque do Sul'],
   ['o Rio Claro', 'no Rio Claro', 'do Rio Claro'], ['Aurora', 'em Aurora', 'de Aurora'], ['a Caverna da Montanha', 'na Caverna da Montanha', 'da Caverna da Montanha'],
   ['a ponte dos Juncos', 'na ponte dos Juncos', 'da ponte dos Juncos'], ['o lago fundo', 'no lago fundo', 'do lago fundo'], ['Vael', 'em Vael', 'de Vael'],
-  ['as Terras da Estrada', 'nas Terras da Estrada', 'das Terras da Estrada'], ['o Porto de Vael', 'no Porto de Vael', 'do Porto de Vael'], ['a Ilha', 'na Ilha', 'da Ilha'],
+  ['as Terras da Estrada', 'nas Terras da Estrada', 'das Terras da Estrada'], ['a Costa de Vael', 'na Costa de Vael', 'da Costa de Vael'], ['a Ilha', 'na Ilha', 'da Ilha'],
   ['o Posto do Oeste', 'no Posto do Oeste', 'do Posto do Oeste'], ['a beira da Névoa', 'na beira da Névoa', 'da beira da Névoa']];
 export const JANTAR_LACUNAS = {
   b: ['lobo', 'Puglin', 'Imp', 'Golem de Magma', 'Warrok', 'Maw', 'dragão', 'Titã'],
@@ -46,7 +46,7 @@ export const JANTAR_FALAS = [
   { // 2 ambicioso
     abre: ['{n}, um dia eu vou ter meu próprio esquadrão. Guarda o que eu tô falando.', 'Derrubei um {b} sozinho {em_lug} hoje. O {l} precisa saber disso.', 'Se o clã subir de nível, quero ser o primeiro da fila.',
       'Ouvi dizer que tem tesouro {em_lug}. Quem vem comigo?', 'A {r} tá fraca nessa semana. Hora de avançar.', 'Tô juntando ouro pra uma espada melhor. {n}, sabe de alguém vendendo?',
-      'Já pensou o clã com castelo, {n}? Eu já tô planejando.', 'Quero falar com o {l} sobre {coisa}. Tenho ideias.', 'Nível alto, peça boa, nome conhecido. Esse é o plano.',
+      'Já pensou a nossa cidade virando Capital, {n}? Eu já tô planejando.', 'Quero falar com o {l} sobre {coisa}. Tenho ideias.', 'Nível alto, peça boa, nome conhecido. Esse é o plano.',
       'Quem domina {lug} domina o comércio. Pensa nisso.', 'Um {b} a menos é um passo a mais.', 'Esse ano eu chego na frente de todo mundo, {n}.', 'Vou ser lembrado {em_lug}. Pode escrever.', 'O {l} vai me dar mais responsabilidade. Eu sinto.'],
     resp: ['Pensa grande, hein, {n}.', 'Calma, primeiro termina o jantar.', 'Se der certo, lembra de mim.', 'Pode ser. Mas tem que ralar muito.', 'Eu vou com você nessa.', 'Gosto da ideia. Fala com o {l}.',
       'Sonhar não custa ouro.', 'Ambição demais dá indigestão, {n}.', 'Tá, mas quem paga a poção?', 'Se for pra crescer o clã, tô dentro.'],

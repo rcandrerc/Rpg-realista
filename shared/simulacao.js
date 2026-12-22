@@ -19,8 +19,8 @@ import { Caravana } from './caravana.js';
 import { Revanche } from './revanche.js'; // revanche do líder de clã bot (André 2026-12-02) // caravana de pack do clã bot (André 2026-12-01)
 import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo, fundoAgua, noConves } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
 import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, PRESENTE_PASSES, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
-import { HISTORIA, HISTORIA_PREMIO, LIBERA_NIVEL, CHEFES_HISTORIA, CAPITULOS, CENAS, VEICULOS } from './dados.js';
-import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, missaoAtual, liberaNoNivel, histNova, etapasDe, etapaAtual, casaEtapa, totalEtapa, capituloDe, primeiraDoCap, ultimaDoCap, capFeito, npcApareceu } from './historia.js'; // progressão (André 2026-11-10)
+import { HISTORIA, LIBERA_NIVEL, VEICULOS, PLANADOR, correnteEm } from './dados.js';
+import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, liberaNoNivel, histNova } from './historia.js'; // progressão por nível (André 2026-11-10; só nível desde 2026-12-22)
 import { BOSSES_MUNDO, COMBATE_BOSS, DROP_BOSS, VISAO } from './dados.js'; // bosses de mundo (André 2026-11-11)
 import { LORE, loreCombo, loreServe, corpoLore, lorePartes } from './dados.js'; // álbum de Lore, colecionável que cai de drop (André 2026-12-16)
 import { ECONOMIA, precoLoja } from './dados.js'; // economia (André 2026-11-16)
@@ -28,7 +28,7 @@ import { CEREBRO, fichaInfo, estiloDe, fichaJogadorValida, fichaJogadorInfo } fr
 import { AVISO_EVOLUIR, MESA_PASSES } from './dados.js'; // aviso de ir à bigorna/bancada ao evoluir (André 2026-11-21)
 import { JANTAR } from './dados.js'; // jantar do clã: o buff Banquete (André 2026-11-25)
 import { MINAS_PVP, naZonaInicial } from './dados.js'; // ferro e cristal só na zona PvP (André 2026-12-03)
-import { DROP_NIVEL } from './dados.js'; // drop menor em bicho muito abaixo do herói (André 2026-11-24)
+import { DROP_NIVEL, DROP_NIVEL_BOSS } from './dados.js'; // drop menor em bicho muito abaixo do herói (André 2026-11-24)
 import { AREAS_BASE } from './dados.js'; // o chão das bases dos clãs (refazerSolidosLotes guarda o chão por ponto)
 import { CIDADE } from './dados.js'; // a terra da cidade: limite de peças do dono (construir)
 import { Economia } from './economia.js';
@@ -36,14 +36,12 @@ import { LUGARES_MUNDO } from './mundo.js'; // os cais: a pesca no mar nasce em 
 import { Amiga, contextoDeAmigo } from './amiga.js'; // Cecília, a amiga que vive no servidor (André 2026-11-09)
 import { Leilao, LEILAO, TIPOS_LEILAO, anuncioParaApp } from './leilao.js'; // a Casa do Comércio (história v2, Entrega 3)
 import { LeilaoBots } from './leilao-bots.js'; // os bots no leilão (André 2026-11-21)
-import { Kit, pedidosDaEtapa, soNoMar, gMissao } from './kit.js'; // missão nunca trava por falta de item (André 2026-11-12)
 import { Plantio } from './plantio.js'; // árvores plantadas pelos jogadores (André 2026-11-16)
 import { Diarias } from './diarias.js'; // missões diárias (André 2026-11-16)
 import { Cla } from './cla.js'; // clã e recrutas (André 2026-11-22)
 import { Base } from './base.js'; // base do clã (André 2026-11-22)
 import { Jantar } from './jantar.js'; // jantar do clã na Mesa do Clã (André 2026-11-25)
 import { TimeClas } from './time-clas.js'; // time entre líderes de clã (André 2026-11-27)
-import { MissaoCla } from './missao-cla.js'; // Missão do Clã em grupo (André 2026-11-23)
 import { Corrida } from './corrida.js'; // Dungeons de Aethra: a corrida do time (André 2026-12-03)
 import { CORRIDA, DUNGEON_MONTANHA, DUNGEONS } from './dados.js';
 import { dentroDeDungeon, noDungeon, pertoDaDungeon } from './dungeon.js';
@@ -69,6 +67,12 @@ const distAbaixo = (a, b, md) => { const dx = a.x - b.x, dz = a.z - b.z; return 
 // this é a janela dele (amiga.js contextoDeAmigo) e cada chamada passava por ela, uma por monstro (2026-12-07, desempenho)
 const ehAlvo = (S, o, jog, sub, cr, T) => !o.morto && !o.criando && !(o.tipo === 'jogador' && o.entrandoAte > T) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
   && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr);
+// a gente da Casa do Comércio das cidades (shared/dados.js CIDADE.predios.comercio.npcs): o que diz quando se fala com ela
+const NPC_COMERCIO = {
+  leilao: { funcao: 'leilao', nome: 'Leiloeiro', falas: ['Bem-vindo à Casa do Comércio. Quer vender ou comprar? O leilão vale para o mundo todo.'] },
+  resetar: { funcao: 'resetar', nome: 'Instrutor', falas: ['Quer refazer os seus pontos de atributo? Eu devolvo tudo e você distribui de novo.'] },
+  alquimia: { funcao: 'alquimia', nome: 'Alquimista', falas: ['Traga catalisadores fracos e ouro, que eu faço um mais forte.'] },
+};
 const FALAR_JANELA = 4.8; // m: toque num botão da janela do NPC (o app fecha a janela a 4,5 m; folga da rede)
 const angDif = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -197,7 +201,6 @@ export function crescerPlanta(t, agora) {
   const ini = Math.max(t.u || agora, t.w || 0), fim = Math.min(agora, (t.w || 0) + HORTA.rega * 3600000);
   if (fim > ini) t.g = (t.g || 0) + (fim - ini) / 3600000;
   t.u = agora;
-  if (t.mf) { const G = PLANTAS[t.c]?.G || 1; t.g = Math.max(t.g, gMissao(t, agora, G)); if (agora >= t.mf) { t.g = Math.max(t.g, G); delete t.mi; delete t.mf; } } // planta da missão
 }
 // retângulo da peça no chão [x0, z0, x1, z1]; r = giro de 90 em 90 graus (o modelo gira r x 90° no eixo y)
 export function retPeca(p) {
@@ -520,9 +523,6 @@ export class Simulacao {
     // espantalhos de treino (TREINO): o v deles vem depois das vagas dos campos de caça
     (mapa.treino || []).forEach((sp, k) => this.criarInimigo({ ...sp, v: v + k }));
     v += (mapa.treino || []).length;
-    // Escolta do Clã (shared/missao-cla.js): CLA.missao.vagas lugares fixos para os monstros das emboscadas (o app só
-    // mostra monstro com v conhecido; antes da dungeon, que nasce aos poucos no app)
-    this.vMissao = v; v += CLA.missao.vagas;
     // Dungeons de Aethra (shared/corrida.js): lugares v dos monstros das corridas (cada time vê só os da corrida dele)
     this.vCorrida = v; v += CORRIDA.vagas;
     // dungeon da montanha (2026-11-06): cada monstro das salas tem um v fixo depois do espantalho, mas o corpo só existe
@@ -836,7 +836,6 @@ export class Simulacao {
   }
   todos() { return [...this.jogadores.values(), ...this.inimigos]; }
   inimigosDe(c) {
-    if (c.sp?.missao) { const M = this.missaoDoMob(c); if (M) return this.alvosMissao(M, c); } // Escolta do Clã: os recrutas primeiro (o líder só se segurou o monstro)
     // caverna da montanha: quem está lá dentro só enxerga quem também está (nada atravessa a rocha do teto)
     const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub;
     // corrida da dungeon (shared/corrida.js): cada time só enxerga os monstros da corrida dele (e eles só enxergam o time)
@@ -885,7 +884,7 @@ export class Simulacao {
   // a distância vem antes da regra (que só lê), e o repetido no fim da lista nunca ganha (mesma distância)
   maisPerto(c, max = 22) {
     let melhor = null, md = max;
-    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; } // Escolta do Clã: alvosMissao
+    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; } // monstro de missão (emboscada das Missões de Reputação): a lista inteira
     const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
     if (!jog && this._janelaPos) { // no laço dos monstros comuns (passo): os jogadores da cópia compacta, na mesma ordem (posJogadores)
       const P = this.posJogadores(), l = P.l, xz = P.xz, cx = c.x, cz = c.z;
@@ -951,7 +950,7 @@ export class Simulacao {
   // do servidor: o bot coletando pergunta "quem está me batendo?" todo passo, e cada lista passava pelos ~540 monstros).
   // f(o) só lê e vem antes da regra; o repetido no fim da lista nunca é o primeiro
   primeiroInimigo(c, f) {
-    if (c.sp?.missao) return this.inimigosDe(c).find(f); // Escolta do Clã: alvosMissao
+    if (c.sp?.missao) return this.inimigosDe(c).find(f); // monstro de missão (emboscada das Missões de Reputação): a lista inteira
     const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
     for (const o of jog ? this.inimigos : this.jogadores.values()) if (f(o) && ehAlvo(this, o, jog, sub, cr, T)) return o;
     if (!jog) return undefined;
@@ -968,7 +967,7 @@ export class Simulacao {
   // todos os jogadores pela regra a cada busca, ~43 us por busca na Oracle)
   inimigoPerto(c, P, max = Infinity, f = null) {
     let melhor = null, md = max;
-    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } return melhor; } // Escolta do Clã: alvosMissao
+    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } return melhor; } // monstro de missão (emboscada das Missões de Reputação): a lista inteira
     const jog = c.tipo === 'jogador', cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
     let sub = jog ? undefined : !!c.sub; // jog: naCaverna(c) só quando precisa (na primeira comparação)
     if (jog && this._janelaInim) { // bots pensando e jogadores andando (passo): os monstros da cópia compacta, na mesma ordem (posInimigos)
@@ -1104,12 +1103,21 @@ export class Simulacao {
   // e acessório às vezes), no corpo dele, e a escolha fica no prog (álbum + prog.lore) como a de um herói. Só visual.
   loreDoBot(j) {
     j.loreBot = true;
-    const p = j.prog; if (!p || (p.lore && Object.keys(p.lore).length)) return;
+    const p = j.prog; if (!p) return;
+    // sempre o conjunto (André 2026-12-21: "sempre a parte de cima e a de baixo do mesmo log, não combinação maluca"):
+    // calça/saia e calçado são as partes da roupa do peito (LORE.partes); quem já tinha mistura volta ao conjunto
+    const conjunto = () => { const pt = LORE.partes[p.lore.peito]; if (pt) for (const l of ['baixo', 'pe']) if (pt[l] && loreServe(pt[l], j.visual)) { p.lore[l] = pt[l]; this.loreRegistrarSemAviso(p, pt[l]); } };
+    if (p.lore && Object.keys(p.lore).length) {
+      if (p.lore.peito && LORE.partes[p.lore.peito]) { const antes = JSON.stringify(p.lore); conjunto(); if (JSON.stringify(p.lore) !== antes) { j.progSujo = true; this.loreAparencia(j); } }
+      return;
+    }
     const por = (l) => Object.keys(LORE.pecas).filter((id) => !id.includes('__') && !LORE.foraDoAlbum.includes(id) && LORE.pecas[id][1] === l && loreServe(id, j.visual));
     const sorte = (l) => { const a = por(l); return a.length ? a[Math.floor(Math.random() * a.length)] : null; };
     const esc = { peito: sorte('peito') };
-    for (const l of ['baixo', 'pe', 'acessorio']) if (Math.random() < 0.25) esc[l] = sorte(l);
+    // (os sorteios de calça/calçado continuam rolando, só não valem: mantém o sorteio das sementes dos simuladores)
+    for (const l of ['baixo', 'pe', 'acessorio']) if (Math.random() < 0.25) { const id = sorte(l); if (l === 'acessorio') esc[l] = id; }
     for (const [l, id] of Object.entries(esc)) if (id) { (p.lore ||= {})[l] = id; this.loreRegistrarSemAviso(p, id); }
+    if (p.lore) conjunto();
     j.progSujo = true; this.loreAparencia(j);
   }
   loreRegistrarSemAviso(p, id) { p.loreAlbum ||= []; for (const pt of lorePartes(id)) if (LORE.pecas[pt] && !p.loreAlbum.includes(pt)) p.loreAlbum.push(pt); }
@@ -1154,7 +1162,6 @@ export class Simulacao {
     j.aparencia = aparenciaValida(p.aparencia);
     this.loreAparencia(j);
     j.nome = nome; j.podeCriar = false; j.criando = false;
-    if (!j.prog.hist?.p && !j.prog.hist?.ac && !j.bot) this.cena(j, 'acordar'); // herói novo: a abertura, acordando do lado do poço
     return { nome, visual: j.visual, aparencia: j.aparencia };
   }
   // Trocar o nome depois de criado (André 2026-11-10): custa NOME.troca de ouro. livre(nome) é do servidor (nome único
@@ -1207,7 +1214,9 @@ export class Simulacao {
     const bordo = !j.veiculo ? this.aBordo(p.x, p.z, p.y) : null, vNavio = bordo ? VEICULOS.navio.vel : 0;
     // carrinho, barquinho ou navio: a velocidade dele; pack nas costas: anda mais devagar e não corre (Quimera x0,68)
     const lentoH = j.lentoH && j.lentoH.ate > this.tempo ? 1 - j.lentoH.k * 0.8 : 1; // lentidão de skill de boss (folga de 20% para a rede)
-    const vmax = (vv != null ? vv : mont ? Math.max(mont.correr, HEROI.correr) : j.prog.pack ? HEROI.correr * PACK_REGRAS.costas.vel : j.ciente && j.semFolego ? HEROI.correr * ESTAMINA.trote : HEROI.correr) * 1.3 * lentoH + vNavio;
+    // planando (PLANADOR, protótipo 2026-12-21): pl: 1 no pacote; a pé, sem veículo e sem montaria
+    const planando = p.pl === 1 && PLANADOR.liberado && !j.veiculo && !j.montado;
+    const vmax = Math.max((vv != null ? vv : mont ? Math.max(mont.correr, HEROI.correr) : j.prog.pack ? HEROI.correr * PACK_REGRAS.costas.vel : j.ciente && j.semFolego ? HEROI.correr * ESTAMINA.trote : HEROI.correr) * 1.3 * lentoH + vNavio, planando ? Math.max(PLANADOR.vel, PLANADOR.mergulho.vel) * 1.3 * lentoH : 0);
     if (j.orcT == null) {
       j.orc = ORCAMENTO.burst; j.orcT = this.tempo;
       // voltou de uma queda (folgaDaQueda): o celular seguiu andando sem internet; vale o caminho que deu para fazer
@@ -1237,7 +1246,11 @@ export class Simulacao {
     const preso = (j.presoAte || 0) > this.tempo && j.presoEm && Math.hypot(p.x - j.presoEm.x, p.z - j.presoEm.z) > 0.6; // atordoado, congelado ou derrubado por boss: não sai do lugar
     if (j.extraQ && !(j.extraQ.ate > this.tempo && j.extraQ.m > 0)) j.extraQ = null; // a folga da queda acabou: some de vez
     const extraQ = j.extraQ ? j.extraQ.m : 0;
-    const ok = !preso && d <= j.orc + tele + extraQ + 0.05 && p.y >= baixo - 0.6 && (p.y <= chao + ORCAMENTO.altura || (!!bordo && p.y <= AGUA.nivel + VEICULOS.navio.solido.conves + 2.5)) && (dentroDoMapa(this.mapa, p.x, p.z) || naCais(this.mapa, p.x, p.z) || !!bordo || ((j.veiculo === 'barquinho' || j.veiculo === 'navio') && !!noLago(p.x, p.z)) || (!j.veiculo && marNadavel(p.x, p.z))) // barco: o mar também (FASE 3); a nado também (André 2026-11-18)
+    // planando pode ficar alto (saltou da serra), mas só descendo: nunca acima de onde o servidor já o viu; dentro de
+    // uma corrente de vento sobe até o alto dela
+    const corr = planando ? correnteEm(p.x, p.z) : null;
+    const tetoPlano = !planando ? -Infinity : corr ? relevo(corr.x, corr.z) + corr.alto + PLANADOR.corrente.folga : (j.y ?? p.y) + 0.3;
+    const ok = !preso && d <= j.orc + tele + extraQ + 0.05 && p.y >= baixo - 0.6 && (p.y <= chao + ORCAMENTO.altura || p.y <= tetoPlano || (!!bordo && p.y <= AGUA.nivel + VEICULOS.navio.solido.conves + 2.5)) && (dentroDoMapa(this.mapa, p.x, p.z) || naCais(this.mapa, p.x, p.z) || !!bordo || ((j.veiculo === 'barquinho' || j.veiculo === 'navio') && !!noLago(p.x, p.z)) || (!j.veiculo && marNadavel(p.x, p.z))) // barco: o mar também (FASE 3); a nado também (André 2026-11-18)
       && (j.caverna || !this.alemDoSelo(p.x, p.z, p.y)) // caverna da montanha: do selo para dentro só com o passe usado
       && !this.naNevoa(j, p.x, p.z)
       && !(j.caverna && dentroDeDungeon(j.x, j.z, (j.y || 0) + 0.3) && !dentroDosTuneis(p.x, p.z, p.y + 0.3) && p.y > (j.y || 0) + 3)
@@ -1386,11 +1399,7 @@ export class Simulacao {
     j.pas = passivasDe(j.prog);
     j.st = calcularStatus(j.prog, j.pas);
     if (j.mesa) { j.st.danoFisico *= 1 + j.mesa; j.st.danoMagico *= 1 + j.mesa; } // recruta com fome ou bem alimentado (DESPENSA, shared/cla.js)
-    if (j.cidB) { // o Bônus da cidade ou a moral baixa (CIDADE.bonus, shared/cidade.js bonusCidadesPasso): igual para jogador e bot
-      const [k, cr] = j.cidB;
-      for (const f of ['danoFisico', 'danoMagico', 'vidaMax', 'defesa']) j.st[f] *= 1 + k;
-      j.st.vidaMax = Math.round(j.st.vidaMax); j.st.reducao = j.st.defesa / (j.st.defesa + 24); j.st.critico = Math.max(0, Math.min(1, j.st.critico + cr));
-    }
+    if (j.claB) { j.st.danoFisico *= 1 + j.claB.dano; j.st.danoMagico *= 1 + j.claB.dano; } // o Bônus do clã (CLA.bonus, shared/cla.js bonusClaPasso): jogador e bot
     j.vidaMax = j.st.vidaMax; j.manaMax = j.st.manaMax; j.staMax = j.st.estaminaMax; j.sta = Math.min(j.sta ?? j.staMax, j.staMax);
     if (cheio) { j.vida = j.vidaMax; j.mana = j.manaMax; }
     else { j.vida = Math.min(j.vidaMax, Math.max(j.morto ? 0 : 1, Math.round(fv * j.vidaMax))); j.mana = Math.min(j.mana, j.manaMax); }
@@ -1398,7 +1407,7 @@ export class Simulacao {
   // Manda para o próprio jogador o progresso e os números do herói (o menu do personagem mostra)
   avisarProg(j) {
     const st = Object.fromEntries(Object.entries(j.st).map(([k, v]) => [k, Math.round(v * 1e4) / 1e4]));
-    this.eventos.push({ t: 'prog', para: j.id, prog: j.prog, st, xpProx: xpProximo(j.prog.nivel), agora: Date.now(), hi: j.bot ? null : this.histInfo(j), di: j.bot ? null : this.diariasInfo(j), gu: j.bot ? null : this.guildaInfo(j), cl: j.bot ? null : this.claInfo(j), ...(j.testador && CONTA_TESTE.nivel ? { teste: true } : {}), ...(j.testador && CONTA_TESTE.missoes ? { testeMissoes: true } : {}), ...(j.testador && LIDERES_CLA.reset ? { testeReset: true } : {}), ...(j.testador && CONTA_TESTE.verClas ? { verClas: true } : {}) }); // hi: a etapa da história (app)
+    this.eventos.push({ t: 'prog', para: j.id, prog: j.prog, st, xpProx: xpProximo(j.prog.nivel), agora: Date.now(), di: j.bot ? null : this.diariasInfo(j), gu: j.bot ? null : this.guildaInfo(j), cl: j.bot ? null : this.claInfo(j), ...(j.testador && CONTA_TESTE.nivel ? { teste: true } : {}), ...(j.testador && LIDERES_CLA.reset ? { testeReset: true } : {}), ...(j.testador && CONTA_TESTE.verClas ? { verClas: true } : {}) });
     j.progSujo = true;
   }
   // O servidor grava na conta quem mudou (index.js chama de tempos em tempos e quando o jogador sai)
@@ -1436,23 +1445,18 @@ export class Simulacao {
       this.evento({ t: 'nivel', id: j.id, nivel: p.nivel });
       this.evento({ t: 'aviso', para: j.id, texto: `Nível ${p.nivel}! +${PONTOS_POR_NIVEL} pontos de atributo` });
       this.avisarLibera(j, nivelAntes);
-      // rumores (André 2026-11-11, história v2): recado curto de um personagem ao subir, depois do capítulo dele
-      // missões desligadas (André 2026-11-28): os recados mandavam ir a lugares de missão ("vá até Vael..."); sem missão, nada de rumor
-      if (MISSOES_LIGA.historia) for (const C of CAPITULOS) if (C.rumores && capFeito(C.n, p.hist?.p || 0)) for (const R of C.rumores) if (R.nv > nivelAntes && R.nv <= p.nivel) this.evento({ t: 'rumor', para: j.id, quem: R.quem, texto: R.texto });
     }
     this.avisarProg(j);
   }
-  // Progressão (André 2026-11-10, shared/historia.js): o que abriu nos níveis que acabou de passar e a missão nova
+  // Progressão (André 2026-11-10, shared/historia.js): o que abriu nos níveis que acabou de passar
   avisarLibera(j, de) {
     const p = j.prog, nomes = {};
     for (const k of Object.keys(LIBERA_NIVEL.receita)) nomes[k] = ITENS[RECEITAS[k]?.faz || k]?.nome || k;
     for (const k of Object.keys(LIBERA_NIVEL.obra)) nomes[k] = (CONSTRUCOES[k]?.nome || ITENS[k]?.nome || k);
     const novos = []; for (let nv = de + 1; nv <= p.nivel; nv++) novos.push(...liberaNoNivel(nv, nomes));
-    // missões desligadas (André 2026-11-28): a região e o recurso abrem no nível da missão que abria; avisa o que abriu
-    if (!MISSOES_LIGA.historia) for (const M of HISTORIA) if (M.nv > de && M.nv <= p.nivel && (p.hist?.p || 0) <= HISTORIA.indexOf(M)) for (const k of M.libera || []) if (nomeLibera(k) !== k) novos.push(nomeLibera(k));
+    // a região e o recurso abrem no nível (HISTORIA); o que a conta já tinha aberto antes (hist.p) não avisa de novo
+    for (const M of HISTORIA) if (M.nv > de && M.nv <= p.nivel && (p.hist?.p || 0) <= HISTORIA.indexOf(M)) for (const k of M.libera || []) if (nomeLibera(k) !== k) novos.push(nomeLibera(k));
     if (novos.length) this.evento({ t: 'aviso', para: j.id, texto: `Liberado: ${novos.join(', ')}` });
-    const M = missaoAtual(p);
-    if (M && !p.hist?.ac && M.nv > de && M.nv <= p.nivel) this.evento({ t: 'aviso', para: j.id, texto: `Missão nova: fale com ${this.nomeNpc(M.npc)} (${M.nome})` });
   }
   nomeNpc(id) { const n = (this.mapa.npcs || []).find((o) => o.id === id); return n ? n.nome.split(',')[0] : id; }
   // o monstro b mora numa região que ainda está fechada para o herói j? (vale o meio do campo de caça dele)
@@ -1470,239 +1474,22 @@ export class Simulacao {
     if (!(j.nevoaT > this.tempo)) { j.nevoaT = this.tempo + 4; this.evento({ t: 'aviso', para: j.id, texto: textoNevoa(j.prog, Z.id) }); this.evento({ t: 'nevoa', para: j.id, zona: Z.id }); }
     return true;
   }
-  // ---------- História principal com etapas (André 2026-11-11, shared/historia.js e HISTORIA em shared/dados.js) ----------
-  // Falar com um NPC: dar a missão, cumprir a etapa "falar" (com a fala dele e os itens que ele pega) ou entregar.
-  // Devolve true se o NPC falou da história. pediu = o jogador tocou em "Missão" (senão o NPC de serviço, como a cura, a
-  // loja ou o reset, faz o que faz sempre quando a etapa não é com ele).
-  falaHistoria(j, npc, diga, pediu = false) {
-    const p = j.prog, M = missaoAtual(p); if (!M) return false;
-    const h = p.hist || (p.hist = histNova());
-    if (!h.ac) {
-      if (M.npc !== npc.id || p.nivel < M.nv) return false; // ainda cedo: o NPC fala o de sempre
-      Object.assign(h, { ac: true, e: 0, n: 0, m: 0, at: M.id }); j.progSujo = true; // at: a missão aceita (missão nova no meio da lista não herda a etapa de outra)
-      if (primeiraDoCap(h.p)) { const C = capituloDe(M); if (C) this.evento({ t: 'capitulo', para: j.id, fase: 'abre', n: C.n, nome: C.nome, frase: C.frase, ato: C.ato }); }
-      this.evento({ t: 'aviso', para: j.id, texto: 'Missão nova: ' + M.nome });
-      if (M.recebe) this.darItens(j, M.recebe);
-      if (M.cena) this.cena(j, M.cena); // cena ao aceitar a missão
-      diga(M.pedido, { missao: M.id });
-      if (!this.checarEtapa(j)) this.kitEtapa(j); // shared/kit.js: o que falta para a primeira etapa (só nas que ensinam)
-      this.hortaMissao(j); // o que já está plantado e a missão usa fica pronto (só a cota)
-      this.avisarProg(j);
-      return true;
-    }
-    const L = etapasDe(M), E = L[h.e];
-    if (E?.ev === 'falar' && E.npc === npc.id) {
-      if (E.entregar) {
-        const falta = Object.entries(E.entregar).filter(([k, n]) => contar(p.mochila, k) < n);
-        if (falta.length) {
-          if (!pediu && npc.funcao && !['missao', 'dica'].includes(npc.funcao)) return false;
-          diga(this.lembraHistoria(M, E, `Ainda falta: ${falta.map(([k, n]) => `${ITENS[k].nome} ${contar(p.mochila, k)}/${n}`).join(', ')}.`), { missao: M.id }); return true;
-        }
-        for (const [k, n] of Object.entries(E.entregar)) tirar(p.mochila, k, n);
-      }
-      if (h.e >= L.length - 1) return this.concluirMissao(j, M, diga), true;
-      if (E.fala) diga(E.fala, { missao: M.id });
-      this.proximaEtapa(j);
-      return true;
-    }
-    // a etapa da vez é outra: só o NPC da missão (ou quem o jogador chamou pela missão) lembra o que falta
-    if (M.npc !== npc.id && !pediu) return false;
-    if (!pediu && npc.funcao && !['missao', 'dica'].includes(npc.funcao)) return false;
-    if (M.npc !== npc.id) return false;
-    diga(this.lembraHistoria(M, E, `Falta: ${this.textoEtapa(j)}.`), { missao: M.id });
-    if (this.kitEtapa(j)) this.avisarProg(j); // falou de novo com o NPC: o que falta (o evoluir que falhou)
-    return true;
-  }
-  // André 2026-11-18 ("quando você está conversando com o NPC só dá ordem"): voltar ao NPC no meio da missão traz o
-  // porquê dela (lembra da etapa ou da missão, em shared/dados.js HISTORIA) e, na linha de baixo, o que falta
-  lembraHistoria(M, E, falta) {
-    const l = E?.lembra || M?.lembra;
-    return l ? `${l}\n${falta}` : falta;
-  }
-  // Cena da história (CENAS em shared/dados.js, godot-prototipo/cinematica.gd): põe o herói no lugar dela, se tiver, e
-  // manda o app tocar. Só para quem vê (o herói fica onde a cena deixou).
-  cena(j, id) {
-    const C = CENAS[id]; if (!C || j.bot) return;
-    if (C.heroi?.pos) {
-      const [x, z] = C.heroi.pos, y = this.terreno.altura(x, z, (j.y || 0) + 2);
-      Object.assign(j, { x, z, y, ry: C.heroi.ry ?? j.ry, vy: 0, chao: true, esc: null });
-      this.corrigir(j);
-    }
-    this.evento({ t: 'cena', para: j.id, id });
-    // durante a cena (no meio da luta, do lado dos monstros) ninguém bate no herói: a soma das tomadas e a saída
-    j.cenaAte = this.tempo + C.tomadas.reduce((a, T) => a + (T.d || 3), 0) + 1.5;
-  }
-  // monstro c caiu e j ganhou: conta na etapa de matar (campo, tipo e chefe da história)
+  // ---------- História principal: APAGADA (André 2026-12-22, remoção aprovada) ----------
+  // O cérebro dos bots (shared/amiga.js, travado) ainda chama estes três; sem história não há missão: nada a fazer.
+  falaHistoria() { return false; }
+  proximaEtapa() {}
+  alvoHistoria() { return null; }
+  // monstro c caiu e j ganhou: conta para as diárias e os contratos da Guilda (o funil historia, abaixo)
   contarHistoria(j, c) {
     const campo = c.sp?.caca != null ? this.cacas[c.sp.caca]?.def?.id : null;
     this.historia(j, 'matar', { campo, tipo: c.tipo, hc: c.hc || null, sala: c.sp?.caverna || null, nivel: c.nivel || 1 }); // nivel: contrato de caça da Guilda
   }
-  // Algo aconteceu com j (ev e dados d): conta na etapa da vez se casar (shared/historia.js casaEtapa)
+  // Algo aconteceu com j (ev e dados d): o funil das diárias, dos contratos da Guilda, do medidor e da produção do recruta
+  // (o nome ficou da história, que também contava por aqui; shared/amiga.js, travado, chama this.historia)
   historia(j, ev, d = {}) {
     if (this.aoHistoria) this.aoHistoria(j, ev, d); // medidor dos jogadores (server/medidor.js): os materiais que ele coletou e criou
     if (ev === 'matar' && j?.bot) j.mortesProd = (j.mortesProd | 0) + 1; // produção do recruta por hora (MORAL.prod, shared/cla.js)
-    if (ev !== 'diaria' && ev !== 'diaria_vista') { this.contarDiaria(j, ev, d); this.contarGuilda(j, ev, d); } // diárias e contratos da Guilda contam pelo mesmo funil
-    if (!MISSOES_LIGA.historia) return; // missões desligadas (André 2026-11-27): a etapa aceita antes fica parada no save
-    const p = j?.prog, h = p?.hist; if (!h?.ac || j.bot) return;
-    const M = HISTORIA[h.p], E = M && etapasDe(M)[h.e]; if (!E) return;
-    // colheu antes da etapa "Colha" (a horta da missão fica pronta ao plantar, e dá para colher já na etapa de regar):
-    // guarda em hist.cc, e a etapa "Colha" começa com essas (André 2026-11-14: Provisões travada em "Colha 0/6")
-    if (ev === 'colher' && E.ev !== 'colher' && etapasDe(M).some((N, i) => i > h.e && N.ev === 'colher')) { h.cc = (h.cc || 0) + 1; j.progSujo = true; }
-    if (E.ev === 'falar') return;
-    const add = casaEtapa(E, ev, d); if (!add) return;
-    const t = totalEtapa(E);
-    h.n = Math.min(t, h.n + add); j.progSujo = true;
-    if (h.n >= t) return this.proximaEtapa(j);
-    this.evento({ t: 'aviso', para: j.id, texto: `${E.txt} (${h.n}/${t})` });
-    this.avisarProg(j);
-  }
-  proximaEtapa(j) {
-    const h = j.prog.hist, M = HISTORIA[h.p], L = etapasDe(M), E = L[h.e];
-    if (E?.cena) this.cena(j, E.cena); // cena ao terminar a etapa
-    if (E?.diz) this.evento({ t: 'aviso', para: j.id, texto: E.diz });
-    h.e++; h.n = 0; h.m = 0; j.progSujo = true;
-    const N = L[h.e];
-    if (!N) return this.concluirMissao(j, M, null);
-    if (N.ev === 'colher' && h.cc) h.n = Math.min(totalEtapa(N), h.cc); // o que já colheu antes conta
-    delete h.cc;
-    this.evento({ t: 'etapa', para: j.id, txt: N.txt, e: h.e, total: L.length });
-    this.hortaMissao(j); // etapa nova que usa legume: o que já está plantado fica pronto (só a cota)
-    if (!this.checarEtapa(j)) { this.kitEtapa(j); this.avisarProg(j); }
-  }
-  // a etapa da vez já está feita? (ja: o que o herói já tem; ter: itens na mochila; noite; lugar). Avança se sim.
-  checarEtapa(j) {
-    const p = j.prog, h = p.hist, E = etapaAtual(p); if (!E) return false;
-    if (E.cena && j.cenaAte > this.tempo && (E.ev === 'pos' || E.ev === 'pistas')) return false; // etapa de lugar com cena espera a cena que está tocando (duas não se atropelam)
-    let feito = false;
-    if (E.ja === 'lote') feito = !!this.loteDe(j);
-    else if (E.ja === 'peca') { // peças do terreno: com n > 1 conta quantas já estão lá (4 fundações)
-      const q = this.loteDe(j)?.pecas.filter((o) => o.k === E.k).length || 0;
-      if ((E.n || 1) > 1 && Math.min(q, E.n) > h.n) { h.n = Math.min(q, E.n); j.progSujo = true; this.avisarProg(j); }
-      feito = q >= (E.n || 1);
-    }
-    else if (E.ja === 'tem') feito = contar(p.mochila, E.k) > 0 || (E.k === 'barquinho' && j.veiculo === 'barquinho') || (E.k === 'navio' && !!p.navio); // navio já feito (na água ou no porto)
-    else if (E.ja === 'atributos') feito = Object.values(p.atr).some((v) => v > 3);
-    else if (E.ja === 'passe') feito = contar(p.mochila, 'passe_caverna') > 0; // já tem o Passe da Caverna
-    else if (E.ja === 'carrinho') feito = (p.carrinho?.lv || 0) >= (E.min || 1); // carrinho já no nível pedido
-    else if (E.ja === 'totem') feito = (p.totens || []).includes(E.k); // já tocou esse totem antes
-    else if (E.ja === 'arma') feito = Math.max(p.equip?.espada?.r ?? -1, p.equip?.cajado?.r ?? -1) >= (E.min || 0); // arma equipada dessa raridade
-    else if (E.ja === 'recrutas') feito = (p.cla?.m?.length || 0) >= (E.min || 1); // Ato do Clã: já tem os recrutas pedidos
-    else if (E.ja === 'cla_nv') feito = !!p.cla && (p.cla.nv || 1) >= (E.min || 1); // o clã já está no nível pedido
-    else if (E.ja === 'escolta') feito = !!this.baseDe?.(j)?.missaoOk; // já cumpriu uma Escolta do Clã
-    else if (E.ja === 'guerra') feito = j.guerra === true; // fora da zona segura, acima da Trégua (shared/guerra.js)
-    else if (E.ja === 'cofre') feito = (p.cla?.cofre || 0) >= (E.min || 1); // o cofre do clã já tem o que a etapa pede
-    else if (E.ja === 'carro_ok') feito = !!p.carrinho && !p.carrinho.quebrado && p.carrinho.vida >= VEICULOS.carrinho.vida; // inteiro
-    if (!feito && E.ev === 'ter') {
-      const n = Object.entries(E.itens).reduce((a, [k, q]) => a + Math.min(q, contar(p.mochila, k)), 0);
-      if (n !== h.n) { h.n = n; j.progSujo = true; this.avisarProg(j); }
-      feito = n >= totalEtapa(E);
-    }
-    if (!feito && E.ev === 'colher') { // "Colha o que plantou": já colheu tudo, ou não sobrou planta no terreno (nunca trava)
-      const L = this.loteDe?.(j);
-      feito = h.n >= totalEtapa(E) || (!!L && !Object.values(L.horta || {}).some((t) => t?.c));
-    }
-    if (!feito && E.ev === 'noite') feito = ehNoite(horaDoJogo(p.dia));
-    if (!feito && E.ev === 'time') feito = (j.time?.membros.length || 0) >= 2; // alguém no time (a Cecília e o Dario contam)
-    if (!feito && E.ev === 'pos' && !j.morto) {
-      const [x, z, r, y] = E.pos;
-      feito = Math.hypot(j.x - x, j.z - z) <= r && (y == null || (j.y || 0) >= y) && (!E.barco || j.veiculo === 'barquinho') && (!E.caverna || !!j.caverna)
-        && (!E.navio || j.veiculo === 'navio') && (E.ate == null || (j.y || 0) <= E.ate); // navio; ate: abaixo dessa altura (no túnel da gruta, não no morro em cima)
-    }
-    if (!feito && E.ev === 'pistas' && !j.morto) {
-      E.pontos.forEach(([x, z, nome], i) => {
-        if (h.m & (1 << i) || Math.hypot(j.x - x, j.z - z) > 3.5) return;
-        h.m |= 1 << i; h.n = Math.min(E.pontos.length, h.n + 1); j.progSujo = true;
-        this.evento({ t: 'aviso', para: j.id, texto: `Pista: ${nome} (${h.n}/${E.pontos.length})` });
-        this.avisarProg(j);
-      });
-      feito = h.n >= E.pontos.length;
-    }
-    if (feito) this.proximaEtapa(j);
-    return feito;
-  }
-  // a cada meio segundo: etapas de lugar, noite e mochila, e o chefe da história aparece para quem chega no campo dele
-  passoHistoria(dt) {
-    this.histT = (this.histT || 0) - dt; if (this.histT > 0) return;
-    this.histT = 0.5;
-    for (const j of this.jogadores.values()) {
-      if (j.bot || j.criando || !j.prog.hist?.ac) continue;
-      const E = etapaAtual(j.prog); if (!E) continue;
-      if (E.ja || ['ter', 'noite', 'pos', 'pistas', 'time', 'colher'].includes(E.ev)) this.checarEtapa(j);
-      if (E.hc) this.chamarChefe(j, E.hc);
-      // horta da missão (André 2026-11-17): planta que a missão ainda precisa fica pronta sem precisar tocar nela
-      if (!(j.hortaT > this.tempo)) { j.hortaT = this.tempo + 1; this.hortaMissao(j); this.hortaMissaoPronta(j); }
-    }
-  }
-  // Chefe com nome (CHEFES_HISTORIA): um monstro vivo do campo vira o chefe quando o herói da etapa está a menos de 60 m
-  // (o mesmo modelo, maior e com outro brilho). Morto, some como os outros e a vaga volta normal.
-  chamarChefe(j, id) {
-    const C = CHEFES_HISTORIA[id]; if (!C) return;
-    if (C.noite && !ehNoite(horaDoJogo(j.prog.dia))) return;
-    if (this.inimigos.some((e) => e.hc === id && !e.morto)) return;
-    let e = null;
-    if (C.sala) { // sala da caverna da montanha: o monstro da sala vira o chefe quando o herói está lá dentro, perto dela
-      const S = this.dungeon?.salas.find((o) => o.def.id === C.sala); if (!S || !j.caverna) return;
-      const pt = S.def.pontos[0]; if (Math.hypot(j.x - pt.x, j.z - pt.z) > 25) return;
-      e = S.vagas.map((vg) => vg.e).find((o) => o && !o.morto && o.tipo === C.tipo && !o.hc && !(o.atacantes?.size));
-    } else {
-      const ci = this.cacas.findIndex((c) => c.def.id === C.campo); if (ci < 0) return;
-      const def = this.cacas[ci].def; if (Math.hypot(j.x - def.x, j.z - def.z) > 60) return;
-      e = this.inimigos.find((o) => o.sp?.caca === ci && !o.morto && o.tipo === C.tipo && !o.hc && !(o.atacantes?.size));
-    }
-    if (!e) return;
-    Object.assign(e, { hc: id, nome: C.nome, esc: C.escala, cor: C.cor, vidaMax: Math.round(e.vidaMax * C.vida), dano: Math.round((e.dano || 0) * C.dano) });
-    e.vida = e.vidaMax;
-    if (C.skills) { // golpes com aviso no chão (Entrega 5: Arauto, Sentinela, Vesper), no espaço do campo ou da sala da gruta
-      const def = this.cacas[e.sp?.caca]?.def;
-      Object.assign(e, { hcSk: true, skillCd: COMBATE_BOSS.primeiraSkill, skillI: 0, skillSeq: 0, faseI: 0, arena: { x: def?.x ?? e.x, z: def?.z ?? e.z, r: Math.max(def?.r || 8, 8) } });
-    }
-    this.evento({ t: 'aviso', para: j.id, texto: `${C.nome} apareceu!` });
-  }
-  // Chefe da história que para a luta no meio (foge em CHEFES_HISTORIA, o Kael): diz a fala, some na névoa e conta como
-  // vencido para quem lutou com ele ou estava perto. Sem XP nem drop: o prêmio é o da missão.
-  fugirChefe(c) {
-    const C = CHEFES_HISTORIA[c.hc];
-    for (const j of this.jogadores.values()) {
-      if (j.morto || j.criando || !(c.atacantes?.has(j.id) || dist(j, c) < 14)) continue;
-      if (C.fala) this.evento({ t: 'aviso', para: j.id, texto: C.fala });
-      this.contarHistoria(j, c);
-    }
-    this.evento({ t: 'nevoa_some', x: r2(c.x), y: r2(c.y || 0), z: r2(c.z) });
-    c.morto = true; c.atacantes = null; c.trava = Infinity;
-    const i = this.inimigos.indexOf(c); if (i >= 0) this.inimigos.splice(i, 1); // some na hora (a vaga do campo abre)
-    if (c.sp?.caca != null) { const vg = this.cacas[c.sp.caca].vagas[c.sp.vaga]; if (vg?.e === c) vg.e = null; }
-  }
-  // missão entregue: prêmio, presente, o que libera, cartão do fim do capítulo e a próxima missão
-  concluirMissao(j, M, diga) {
-    const p = j.prog, h = p.hist, i = h.p;
-    Object.assign(h, { p: h.p + 1, ac: false, e: 0, n: 0, m: 0, u: M.id }); j.progSujo = true; // u: a última entregue (historia.js histValida)
-    const abre = M.libera.length > 0 || !!M.grande, P = HISTORIA_PREMIO; // grande: a última missão vale como a que abre região
-    const ouro = (abre ? P.ouro : P.ouroEtapa) * M.nv; p.ouro = (p.ouro || 0) + ouro; this.caixa(j, 'missao', ouro);
-    this.evento({ t: 'aviso', para: j.id, texto: `Missão cumprida: ${M.nome} (+${ouro} de ouro)` });
-    if (M.presente) this.darItens(j, M.presente);
-    if (M.gravar) this.gravarEstrela(j); // capítulo 15: o Tomás grava a estrela na arma (+1 de reforço)
-    if (M.titulo) this.evento({ t: 'aviso', para: j.id, texto: `Título novo: ${M.titulo}` }); // título do ato (histInfo.titulo)
-    this.evento({ t: 'historia', para: j.id, id: M.id, libera: M.libera });
-    this.conferirTitulos(j, false, true); // título do ato (o aviso "Título novo" já foi aí em cima)
-    for (const k of M.libera) this.evento({ t: 'aviso', para: j.id, texto: `Liberado: ${nomeLibera(k)}` });
-    if (diga) diga(M.pronto, { missao: M.id });
-    else if (M.pronto) this.evento({ t: 'aviso', para: j.id, texto: `${this.nomeNpc(M.npc)}: ${M.pronto}` });
-    if (ultimaDoCap(i)) {
-      const C = capituloDe(M), N = HISTORIA[h.p], CN = N && capituloDe(N);
-      if (C) this.evento({ t: 'capitulo', para: j.id, fase: 'fecha', n: C.n, nome: C.nome, prox: CN ? { n: CN.n, nome: CN.nome, nv: N.nv } : null });
-    }
-    this.ganharXP(j, Math.round(xpProximo(M.nv) * (abre ? P.xp : P.xpEtapa)));
-    const N = missaoAtual(p); if (N && N.nv <= p.nivel) this.evento({ t: 'aviso', para: j.id, texto: `Próxima missão: fale com ${this.nomeNpc(N.npc)}` });
-    this.avisarProg(j);
-  }
-  // a estrela na lâmina (história v2, capítulo 15): a melhor arma equipada ganha +1 de reforço de graça (até o máximo)
-  gravarEstrela(j) {
-    const p = j.prog, a = ['espada', 'cajado'].map((l) => p.equip?.[l]).filter(Boolean).sort((x, y) => (y.r | 0) - (x.r | 0))[0];
-    if (!a) return;
-    const max = REFORCO.max[a.r] || 0;
-    if ((a.e | 0) < max) a.e = (a.e | 0) + 1;
-    this.aplicarStatus(j);
-    this.evento({ t: 'aviso', para: j.id, texto: `A estrela de Aurora está gravada: ${nomeItem(a)} +${a.e | 0}` });
+    this.contarDiaria(j, ev, d); this.contarGuilda(j, ev, d); // diárias e contratos da Guilda contam pelo mesmo funil
   }
   // itens de presente (sem lugar na mochila, o resto cai no baú do correio? não: avisa e perde só o que não coube)
   // devolve o que o bug da fornalha comeu (DEVOLVER_FORNALHA), em pilhas, até onde a mochila deixar; o resto espera a próxima entrada
@@ -1737,141 +1524,6 @@ export class Simulacao {
     if (ganhou.length) this.evento({ t: 'aviso', para: j.id, texto: `Presente: ${ganhou.join(', ')}` });
     if (Object.keys(falta).length) this.evento({ t: 'aviso', para: j.id, texto: 'Mochila cheia: o resto dos passes entra quando você entrar de novo' });
   }
-  darItens(j, itens) {
-    const p = j.prog, ganhou = [];
-    for (const [k, v] of Object.entries(itens)) {
-      const it = typeof v === 'object' ? { k, r: v.r ?? 0, ...(v.e ? { e: v.e } : {}) } : { k, n: v };
-      const q = guardarQueCabe(p.mochila, it); // pilha: o que couber entra (só o resto se perde)
-      if (q) ganhou.push(typeof v === 'object' ? nomeItem(it) + (v.e ? ` +${v.e}` : '') : `${q} ${ITENS[k].nome}`);
-      if (q < (it.n || 1)) this.evento({ t: 'aviso', para: j.id, texto: `Mochila cheia: ${nomeItem(it)} não coube` });
-    }
-    if (ganhou.length) this.evento({ t: 'aviso', para: j.id, texto: `Presente: ${ganhou.join(', ')}` });
-    this.aplicarStatus(j);
-  }
-  // texto da etapa da vez com o andamento ("Derrube Puglins na Clareira dos Puglins 3/6")
-  textoEtapa(j) {
-    const p = j.prog, h = p.hist, M = missaoAtual(p); if (!M) return '';
-    if (!h?.ac) return p.nivel < M.nv ? `Libera no Nv ${M.nv} (${this.nomeNpc(M.npc)})` : `Fale com ${this.nomeNpc(M.npc)}`;
-    const E = etapaAtual(p); if (!E) return '';
-    const t = totalEtapa(E);
-    const f = this.juntaDe(j, E); if (f) return this.textoJunta(E, f, t > 1 ? ` (${h.n}/${t})` : ''); // falta material: "Barquinho: corte Lenha 12/30"; "Sopa de legumes 1/3: colha Rabanete 0/2"
-    // quanto falta da etapa sempre entre parênteses, também quando é 1 (André 2026-11-14: o "6/8" da parte da missão
-    // parecia "fiz 6 barras de ferro"): "Funda 1 barra de aço na fornalha (0/1)"; a parte fica no app ("Parte 7/8 ·")
-    let txt = `${E.txt} (${h.n}/${t})`;
-    if (E.ev === 'noite') { const hr = horaDoJogo(p.dia); txt += ` · agora são ${String(Math.floor(hr)).padStart(2, '0')}h`; }
-    return txt;
-  }
-  // para onde o "Ir" do quadrinho leva: { x, z, nome, npc } ou null
-  // "Ir" para dentro de uma caverna do mundo grande (o covil, o selo do fundo): enquanto o herói está fora do túnel, o
-  // alvo é a boca da caverna (a rota pela estrada chega na frente dela; o ponto lá dentro fica debaixo do morro)
-  alvoHistoria(j) {
-    const a = this.alvoHistoriaDentro(j); if (!a) return a;
-    const T = TUNEIS.find((C) => C.def?.linha && noTunel(C, a.x, a.z, 1)); if (!T) return a;
-    const dentro = noTunel(T, j.x, j.z, 1); if (dentro && (j.y || 0) < dentro.y + 6) return a;
-    const [bx, bz] = T.def.linha[0];
-    return { x: bx, z: bz, nome: `a entrada da ${T.def.nome || 'caverna'}`, npc: '' };
-  }
-  alvoHistoriaDentro(j) {
-    const p = j.prog, h = p.hist, M = missaoAtual(p); if (!M) return null;
-    const npcEm = (id) => { const n = (this.mapa.npcs || []).find((o) => o.id === id); return n ? { x: r2(n.x), z: r2(n.z), nome: n.nome.split(',')[0], npc: n.id } : null; };
-    if (!h?.ac) return npcEm(M.npc);
-    const E = etapaAtual(p); if (!E) return null;
-    const aberto = (x, z) => !zonaFechadaEm(p, x, z);
-    const resolve = (a, peixe = E.k) => {
-      if (!a) return null;
-      if (a === 'pos') { const [x, z] = E.pos; return { x, z, nome: E.txt, npc: '' }; }
-      if (a === 'treino') { const t = this.inimigos.find((e) => e.treino); return t ? { x: r2(t.x), z: r2(t.z), nome: 'o espantalho', npc: '' } : null; }
-      if (a === 'lote') { const L = this.loteDe(j), d = L?.def || VILAS_TERRENO[0].area; return L ? { x: r2((d.x0 + d.x1) / 2), z: r2((d.z0 + d.z1) / 2), nome: 'o seu terreno', npc: '' } : { x: d.x, z: d.z, nome: 'as Terras da Estrada', npc: '' }; }
-      if (a === 'spot') { // o spot onde sai o peixe pedido (sardinha só no mar, garoupa só no raro); mar só com o radar ligado
-        const k = typeof peixe === 'string' && ITENS[peixe] ? peixe : null, mar = soNoMar(k);
-        if (mar && !(j.radarAte > this.tempo)) return null;
-        let b = null, md = Infinity;
-        for (const v of this.spots) {
-          if (!v.ativo || !aberto(v.x, v.z) || (k ? !(PESCA.spots[v.tipo].peixes[v.agua] || []).some(([q]) => q === k) : v.tipo !== 'comum')) continue;
-          const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; b = v; }
-        }
-        return b ? { x: r2(b.x), z: r2(b.z), nome: 'o spot de pesca', npc: '' } : mar ? null : { x: -3, z: 180, nome: 'o Lago Grande', npc: '' };
-      }
-      const [tipo, id] = a.split(':');
-      if (tipo === 'npc') return npcEm(id);
-      if (tipo === 'totem') { const t = TOTENS.lista.find((o) => o.id === id); return t ? { x: t.x, z: t.z, nome: 'o totem de ' + t.nome, npc: '' } : null; }
-      if (tipo === 'estacao') { const E = (this.mapa.estacoes || []).find((o) => o.id === id); return E ? { x: r2(E.x), z: r2(E.z), nome: E.nome, npc: '', estacao: E.id } : null; }
-      if (tipo === 'caca') { const c = this.cacaDef(id); return c ? { x: c.x, z: c.z, nome: c.nome || 'o campo', npc: '' } : null; }
-      if (tipo === 'veio' || a === 'solto') {
-        const tipos = a === 'solto' ? ['galho', 'pedrinha'] : [id];
-        let b = null, md = Infinity;
-        for (const no of this.coletaveis.values()) {
-          if (!tipos.includes(no.tipo) || !aberto(no.x, no.z)) continue;
-          const d = Math.hypot(no.x - j.x, no.z - j.z); if (d < md && this.cargas(j, no) > 0) { md = d; b = no; }
-        }
-        return b ? { x: r2(b.x), z: r2(b.z), nome: COLETA[b.tipo]?.nome || 'o recurso', npc: '' } : null;
-      }
-      return null;
-    };
-    { const f = this.juntaDe(j, E); if (f && f.pre) return f.alvo || null; // passo antes (carrinho, barquinho, radar)
-      if (f && f.fonte) { // falta algo (shared/kit.js): o Ir leva à fonte, até na etapa de entregar ao NPC
-        const F = f.fonte;
-        if (F === 'receita') { const k = this.estacaoDaEtapa({ k: f.k }); if (!k) return null; const a = this.estacaoMaisPerto(j, k, aberto); if (a) return a; if (k === 'fogao' || k === 'fornalha') return resolve('lote'); } // fogão: o do terreno // ferramenta: cria na mochila, aqui mesmo
-        else if (F === 'forno') { let b = null, md = Infinity; for (const o of this.mapa.estacoes || []) if (o.k === 'fornalha' && aberto(o.x, o.z)) { const d = Math.hypot(o.x - j.x, o.z - j.z); if (d < md) { md = d; b = o; } } if (b) return { x: r2(b.x), z: r2(b.z), nome: b.nome, npc: '', estacao: b.id }; }
-        else if (F === 'destruir' || F === 'ouro') return null; // na mochila / o jogo todo dá ouro
-        else if (['lote', 'plantar', 'regar', 'cresce'].includes(F)) return resolve('lote');
-        else if (F === 'loja') return npcEm('comerciante');
-        else if (F === 'sintese') return npcEm('alquimista');
-        else if (F.startsWith('npc:')) return npcEm(F.slice(4));
-        else if (F === 'spot') return resolve('spot', f.k);
-        else { const a = resolve(F); if (a) return a; } } }
-    if (E.ev === 'falar') return npcEm(E.npc);
-    if (E.ev === 'pistas') { const i = E.pontos.findIndex((q, k) => !(h.m & (1 << k))); const q = E.pontos[Math.max(0, i)]; return { x: q[0], z: q[1], nome: q[2], npc: '' }; }
-    if (E.hc) { // chefe da caverna (sala, sem campo) que ainda não apareceu: vale o lugar da etapa (robô das missões: o Ir do Trono não levava a lugar nenhum)
-      const C = CHEFES_HISTORIA[E.hc], c = this.cacaDef(C?.campo), b = this.inimigos.find((e) => e.hc === E.hc && !e.morto);
-      if (b) return { x: r2(b.x), z: r2(b.z), nome: C.nome, npc: '' };
-      if (c) return { x: c.x, z: c.z, nome: c.nome || C.nome, npc: '' };
-      const S = C?.sala && this.dungeon?.salas.find((o) => o.def.id === C.sala)?.def.pontos[0];
-      return E.alvo ? resolve(E.alvo) : S ? { x: r2(S.x), z: r2(S.z), nome: C.nome, npc: '' } : null;
-    }
-    if (E.alvo && typeof E.alvo === 'object') { const k = Object.keys(E.alvo).find((q) => contar(p.mochila, q) < E.itens[q]); return resolve(E.alvo[k || Object.keys(E.alvo)[0]]); }
-    if (E.alvo === 'lote' && E.ev === 'criar') { // assar, fundir, criar no terreno: direto na estação dele (não no meio do terreno)
-      const k = this.estacaoDaEtapa(E), L = this.loteDe(j), o = k && L?.pecas.find((q) => q.k === k);
-      if (o) return { x: r2(o.x), z: r2(o.z), nome: CONSTRUCOES[k]?.nome || k, npc: '' };
-    }
-    if (E.alvo) return resolve(E.alvo);
-    // criar sem alvo escrito (barquinho, carrinho, galão, regador): a estação onde se cria, nunca o NPC da missão
-    // (André 2026-11-12: o barquinho levava ao Nico, e lá o guia piscava "Criar pack")
-    if (E.ev === 'criar' || E.ev === 'construir') { const k = this.estacaoDaEtapa(E); if (k) return this.estacaoMaisPerto(j, k, aberto); }
-    // carrinho no chão (abastecer, consertar): o Ir leva até ele
-    if (E.ev === 'veiculo' && p.carrinho?.chao && j.veiculo !== 'carrinho') return { x: r2(p.carrinho.chao.x), z: r2(p.carrinho.chao.z), nome: 'o seu carrinho', npc: '' };
-    if (E.ev === 'matar' && E.campos) { let b = null, md = Infinity; for (const id of E.campos) { const c = this.cacaDef(id); if (c && aberto(c.x, c.z)) { const d = Math.hypot(c.x - j.x, c.z - j.z); if (d < md) { md = d; b = c; } } } return b ? { x: b.x, z: b.z, nome: b.nome || 'o campo', npc: '' } : null; }
-    return null;
-  }
-  // a estação que a etapa de criar pede ('' = cria em qualquer lugar)
-  estacaoDaEtapa(E) {
-    const k = String(E.k || '').replace(/^obra_/, '');
-    const F = FERRAMENTAS_FAZENDA[k] || CONSTRUCOES[k];
-    if (F) return F.bancada ? 'bancada' : '';
-    const R = RECEITAS[E.k] || Object.values(RECEITAS).find((o) => o.faz === E.k);
-    return R ? RECEITA_ESTACAO(R) : '';
-  }
-  // a estação mais perto desse tipo: as públicas da vila e as dos terrenos (fornalha e fogão só os do próprio terreno)
-  estacaoMaisPerto(j, k, aberto = () => true) {
-    let b = null, md = Infinity;
-    const ver = (o, nome, id) => { if (!aberto(o.x, o.z)) return; const d = Math.hypot(o.x - j.x, o.z - j.z); if (d < md) { md = d; b = { x: r2(o.x), z: r2(o.z), nome, npc: '', ...(id ? { estacao: id } : {}) }; } };
-    for (const o of this.mapa.estacoes || []) if (o.k === k) ver(o, o.nome, o.id);
-    for (const L of this.lotes.values()) for (const o of L.pecas) if (o.k === k && ((k !== 'fornalha' && k !== 'fogao') || (L.dono && L.dono === j.conta))) ver(o, CONSTRUCOES[k]?.nome || k, '');
-    return b;
-  }
-  cacaDef(id) { return this.cacas.find((c) => c.def.id === id)?.def || null; }
-  // o que o app mostra da história (quadrinho da missão, botão Ir, botão "Missão" no NPC certo, marca no chão)
-  histInfo(j) {
-    const p = j.prog, h = p.hist, M = missaoAtual(p); if (!M || !h) return null;
-    const E = h.ac ? etapaAtual(p) : null;
-    const tit = HISTORIA.slice(0, h.p).filter((o) => o.titulo).at(-1)?.titulo || ''; // título do último ato fechado
-    // ev/k/min/de: o tipo da etapa, para o guia do app (guia.gd, André 2026-11-12: o botão do próximo toque pisca)
-    const fj = E ? this.juntaDe(j, E) : null; // juntando material: o guia segue a coleta (shared/kit.js)
-    const npc = !h.ac ? (p.nivel >= M.nv ? M.npc : '') : E?.ev === 'falar' && !fj ? E.npc : ''; // entregar sem ter tudo: junta antes
-    const guia = fj ? this.guiaJunta(fj) : E ? { ev: E.ev, ...(E.k != null ? { k: E.k } : {}), ...(E.min != null ? { min: E.min } : {}), ...(E.de != null ? { de: E.de } : {}), ...(E.skill ? { skill: true } : {}), ...(E.barco ? { barco: true } : {}), ...(E.ver ? { ver: true } : {}) } : {};
-    if (guia.ev === 'comprar' && !guia.qtd && E?.ev === 'comprar') guia.qtd = Math.max(1, (E.n || 1) - (h.n || 0)); // "Compre 3 poções": a compra abre com 3
-    return { id: M.id, cap: M.cap, nome: M.nome, txt: this.textoEtapa(j), e: h.ac ? h.e : -1, npc, alvo: this.alvoHistoria(j), marca: !!E?.marca || E?.ev === 'pistas', ...guia, ...(tit ? { titulo: tit } : {}), ...(h.ac && E && !j.bot ? (() => { const l = [...pedidosDaEtapa(E, p)]; return l.length ? { livre: l } : {}; })() : {}), ...(h.ac && E?.ev === 'resetar' && E.gratis ? { resetGratis: true } : {}), ...(h.ac && E?.gratis && !fj ? { gratis: true } : {}) }; // resetGratis: a Mestra Iara não cobra (main.gd custo_reset)
-  }
   // Só para a conta de teste do André (2026-11-06: "um hackzinho de XP para eu aumentar ou diminuir meu nível para fazer
   // testes"): escolhe o nível na hora. Os pontos de atributo acompanham; se descer abaixo do que já gastou, os atributos
   // voltam para 3 (os pontos voltam todos para distribuir). Ninguém mais consegue usar: o servidor confere a conta.
@@ -1901,23 +1553,6 @@ export class Simulacao {
     this.evento({ t: 'aviso', para: id, texto: acao === 'zerar' ? 'Teste: skills no Nv 1' : acao === 'mais' ? 'Teste: skills +1 nível' : 'Teste: skills -1 nível' });
     this.avisarProg(j);
   }
-  // Só para a conta do André (2026-11-14: "botão pra voltar uma missão ou resetar todas", temporário): acao 'voltar' =
-  // a missão de antes fica para aceitar de novo (a da vez some); 'zerar' = a história toda do começo. Nível, itens e
-  // terreno ficam. Ninguém mais consegue: o servidor confere a conta (j.testador). Desligar: CONTA_TESTE.missoes = false.
-  missaoTeste(id, acao) {
-    const j = this.jogadores.get(id); if (!j || j.bot) return;
-    // robô de testes (ferramentas/robo, André 2026-11-14): zera a história e pula a missão que ele ainda não sabe fazer
-    if (j.robo) return this.missaoRobo(j, acao);
-    if (!j.testador || !CONTA_TESTE.missoes) return;
-    if (acao !== 'voltar' && acao !== 'zerar') return;
-    const p = j.prog, h = p.hist || histNova();
-    const alvo = acao === 'zerar' ? 0 : Math.max(0, (h.p || 0) - (h.ac ? 0 : 1));
-    p.hist = { ...histNova(), p: alvo, ...(alvo > 0 ? { u: HISTORIA[alvo - 1].id } : {}) };
-    j.progSujo = true;
-    const M = HISTORIA[alvo];
-    this.evento({ t: 'aviso', para: id, texto: acao === 'zerar' ? 'Teste: missões zeradas' : `Teste: voltou para ${M ? M.nome : 'a última missão'}` });
-    this.avisarProg(j);
-  }
   // Botão "Resetar líderes" (André 2026-11-23: "um botão de reset onde eu e todos os líderes vão pra nível 1"): só a conta
   // do André (j.testador). Ele e os líderes dos clãs bot (LIDERES_CLA: Dario, Gael, Kael) voltam ao nível 1, XP 0 e
   // atributos 3. Itens, ouro, clã, base e recrutas ficam. Líder fora da sala: muda o save (npcSalvos) e ele entra no 1.
@@ -1939,17 +1574,6 @@ export class Simulacao {
     }
     this.evento({ t: 'aviso', para: id, texto: `Reset: você e ${nomes.join(', ')} voltaram ao nível 1` });
     return true;
-  }
-  // Só a conta do robô de testes (j.robo; ferramentas/robo/robo.mjs): 'zerar' = a história do começo (terminou as 59,
-  // joga de novo); 'pular' = a missão da vez fica como feita, sem prêmio (etapa que o robô ainda não sabe fazer: terreno,
-  // horta, barco...). Nível, itens e ouro ficam. Nenhuma outra conta consegue.
-  missaoRobo(j, acao) {
-    if (!j?.robo || (acao !== 'zerar' && acao !== 'pular')) return;
-    const p = j.prog, h = p.hist || histNova();
-    const alvo = acao === 'zerar' ? 0 : Math.min(HISTORIA.length, (h.p || 0) + 1);
-    p.hist = { ...histNova(), p: alvo, ...(alvo > 0 ? { u: HISTORIA[alvo - 1].id } : {}) };
-    j.progSujo = true;
-    this.avisarProg(j);
   }
   // Ponto livre num atributo (for, des, int, vit)
   distribuirAtributo(id, k) {
@@ -1974,12 +1598,11 @@ export class Simulacao {
     this.avisarProg(j);
   }
   // Mestre Ivo (NPC funcao 'resetar', perto de onde o herói nasce): atributos voltam para 3 e os pontos voltam; skills ficam
-  // o primeiro reset com a Mestra Iara é de graça, dentro da história (capítulo 10: etapa 'resetar' com gratis)
-  custoReset(j) { const E = etapaAtual(j.prog); return E?.ev === 'resetar' && E.gratis ? 0 : Math.max(RESET_BUILD.minimo, RESET_BUILD.porNivel * j.prog.nivel); }
+  custoReset(j) { return Math.max(RESET_BUILD.minimo, RESET_BUILD.porNivel * j.prog.nivel); }
   resetarBuild(id) {
     const j = this.jogadores.get(id); if (!j || j.morto || j.criando) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
-    if (!(this.mapa.npcs || []).some((n) => n.funcao === 'resetar' && dist(n, j) < 4.5)) return aviso('Fale com o Mestre Ivo, na Clareira, com a Mestra Iara, no Rio Claro, ou com o Mestre Caetano, em Aurora');
+    if (!(this.mapa.npcs || []).some((n) => n.funcao === 'resetar' && dist(n, j) < 4.5) && !this.oficioCidadePerto?.(j.x, j.z, 'resetar', 4.5)) return aviso('Fale com o Mestre Ivo, na Clareira, ou com o instrutor da Casa do Comércio de uma cidade');
     const p = j.prog, gastos = Object.values(p.atr).reduce((s, v) => s + v - 3, 0), custo = this.custoReset(j);
     if (gastos <= 0) return aviso('Você ainda não gastou nenhum ponto.');
     if (p.ouro < custo) return aviso(`Falta ouro: custa ${custo}`);
@@ -1998,11 +1621,6 @@ export class Simulacao {
     j.prog.barras[m.barra] = b;
     this.historia(j, 'barra');
     this.avisarProg(j);
-  }
-  // abriu a aba Habilidades (André 2026-11-14): a etapa "Confira sua barra" conta sem precisar trocar skill
-  verBarra(id) {
-    const j = this.jogadores.get(id); if (!j) return;
-    this.historia(j, 'barra_vista');
   }
   // ---------- skills do Quimera (cada tipo = uma função do Quimera, com os mesmos números) ----------
   // Números da skill no nível dela, já com o dano em pontos (Força para espada, Inteligência para cajado)
@@ -2659,8 +2277,7 @@ export class Simulacao {
       const alvo = it || (typeof m.lugar === 'string' && LUGARES.includes(m.lugar) ? p.equip[m.lugar] : null);
       if (!alvo || !ehEquip(alvo.k)) return;
       { const lib = motivoLibera(p, 'reforcar'); if (lib) return aviso(`Reforçar: ${lib.toLowerCase()}`); } // progressão (André 2026-11-10)
-      const Eh = p.hist?.ac ? etapaAtual(p) : null, gratis = !!(Eh?.ev === 'reforcar' && Eh.gratis); // a etapa que ensina não cobra (shared/kit.js)
-      const r = reforcar(p, alvo, Math.random(), gratis, m.protege === true); // protege: Pergaminho de proteção marcado (Loja da Arena)
+      const r = reforcar(p, alvo, Math.random(), false, m.protege === true); // protege: Pergaminho de proteção marcado (Loja da Arena)
       if (r.erro) return this.evento({ t: 'reforco', para: id, erro: r.erro }); // a janelinha mostra o aviso
       if (r.custo) this.caixa(j, 'reforco', -r.custo);
       this.evento({ t: 'reforco', para: id, ok: r.ok, de: r.de, e: r.e, custo: r.custo, ...(r.mat ? { mat: r.mat } : {}), ...(r.salvo ? { salvo: 1 } : {}), nome: nomeItem(alvo) });
@@ -3176,7 +2793,6 @@ export class Simulacao {
     const j = this.jogadores.get(id); if (!j || !m) return;
     const aviso = (texto, para = id) => this.evento({ t: 'aviso', para, texto });
     if (m.acao === 'sair') return j.time && this.sairDoTime(j, `${j.nome} saiu do time`);
-    if (m.acao === 'sozinho') return this.timeSozinho(j);
     if (m.acao === 'desfazer') { // líder desfaz o time de uma vez (André 2026-12-04): tira todos pelo mesmo caminho do 'expulsar' (humano, bot, recruta)
       const T = j.time; if (!T || T.lider !== j.id) return;
       for (const k of [...T.membros]) { if (k === j.id) continue; if (j.time !== T) break; this.time(id, { acao: 'expulsar', com: k }); }
@@ -3228,14 +2844,6 @@ export class Simulacao {
     o.conviteTime = { de: j.id, ate: this.tempo + TIME.convite };
     this.evento({ t: 'time', para: o.id, fase: 'convite', de: j.id, nome: j.nome, dur: TIME.convite });
     aviso(`Convite para o time enviado para ${o.nome}`);
-  }
-  // Etapa "chame alguém para o time" nunca trava (André 2026-11-16: "se não tiver ninguém, ela faz sozinha, só vai sofrer mais"):
-  // o app ensina a chamar pela tela de amigos; quem fecha a tela sem time segue a missão sozinho.
-  timeSozinho(j) {
-    if (!j.prog.hist?.ac || j.time) return;
-    const E = etapaAtual(j.prog); if (E?.ev !== 'time') return;
-    this.evento({ t: 'aviso', para: j.id, texto: 'Sozinho: vai ser mais difícil!' });
-    this.proximaEtapa(j);
   }
   sairDoTime(j, texto) {
     const T = j.time; if (!T) return;
@@ -3491,7 +3099,7 @@ export class Simulacao {
     if (no.plantada) { const r = this.motivoCortarPlantada(j, no); if (r) return aviso(r); } // muda e jovem ninguém corta (shared/plantio.js)
     // picareta para minerar e machado para cortar (André 2026-11-07), como a enxada para arar
     if (C.ferramenta && contar(j.prog.mochila, C.ferramenta) < 1) return aviso(`Precisa de ${ITENS[C.ferramenta].nome.toLowerCase()} (crie na mochila: Criar > Ferramentas, sem bancada)`);
-    if (profNivel(j.prog.prof[C.prof]) < (C.nivel || 1) && !Object.keys(C.da || {}).some((k) => this.livreHistoria(j, k))) return aviso(`${C.nome}: precisa de ${PROFISSOES[C.prof].nome} Nv ${C.nivel}`); // a missão que pede o minério libera o veio
+    if (profNivel(j.prog.prof[C.prof]) < (C.nivel || 1)) return aviso(`${C.nome}: precisa de ${PROFISSOES[C.prof].nome} Nv ${C.nivel}`);
     if (this.cargas(j, no) <= 0) return aviso(`${C.nome}: ${C.esgotado || 'esgotado'}, volta em ${quantoFalta((this.comum(no) ? this.veiosComuns.get(no.id) : j.coletas[no.id]).volta - this.tempo)}`);
     if (vigorAgora(j.prog.vigor) < this.custoVigor(j, C)) return aviso('Sem vigor: ele volta sozinho com o tempo (cheio a cada 6 h)');
     if (!this.cabeColeta(j.prog, C)) return aviso('Mochila cheia: venda ou guarde algo no baú para coletar');
@@ -3793,7 +3401,7 @@ export class Simulacao {
   // o resto da conta (nível, progressão, material, vigor), sem olhar a estação: a página leve lista com isso (`leveReceitas`)
   motivoReceitaSem(j, R, npc = null) {
     const p = j.prog;
-    if (profNivel(p.prof[R.prof]) < R.nivel && !(!R.r && this.livreHistoria(j, R.faz))) return { motivo: `Precisa de ${PROFISSOES[R.prof].nome} Nv ${R.nivel}` };
+    if (profNivel(p.prof[R.prof]) < R.nivel) return { motivo: `Precisa de ${PROFISSOES[R.prof].nome} Nv ${R.nivel}` };
     { // progressão (André 2026-11-10): Ferreiro e Alfaiate depois da missão do Tomás; cada receita e cada evolução no seu nível
       const lib = (R.prof === 'fer' || R.prof === 'alf') && motivoLibera(p, 'forja') || (R.r ? motivoLibera(p, 'evoluir', R.r) : motivoLibera(p, 'receita', R.faz));
       if (lib) return { motivo: lib };
@@ -3840,11 +3448,11 @@ export class Simulacao {
   // Um leilão só para o mundo inteiro: o servidor põe o mesmo em todas as salas (this.leilao) e grava quando muda
   // (aoLeilao). Sem servidor (teste), cada simulação tem o seu. m = { acao: 'ver' | 'anunciar' | 'comprar' | 'cancelar' |
   // 'retirar', busca: { tipo, r, ordem, texto }, i (lugar na mochila), preco, horas, id (do anúncio) }
-  pertoDoLeiloeiro(j) { return (this.mapa.npcs || []).some((n) => n.funcao === 'leilao' && dist(n, j) < LEILAO.distancia); }
+  pertoDoLeiloeiro(j) { return (this.mapa.npcs || []).some((n) => n.funcao === 'leilao' && dist(n, j) < LEILAO.distancia) || !!this.oficioCidadePerto?.(j.x, j.z, 'leilao', LEILAO.distancia); } // e o da Casa do Comércio das cidades (André 2026-12-21)
   leilaoMsg(id, m, opc = {}) { // opc.robo: o robô de testes do servidor (sem taxa de anúncio e fora da inflação)
     const j = this.jogadores.get(id); if (!j || j.criando || !m || typeof m !== 'object') return;
     const L = (this.leilao ||= new Leilao()), p = j.prog, aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
-    if (!this.pertoDoLeiloeiro(j)) return aviso('O leilão é com o Otávio, na Casa do Comércio da Vila do Rio Claro');
+    if (!this.pertoDoLeiloeiro(j)) return aviso('O leilão é com o leiloeiro da Casa do Comércio de uma cidade');
     if (j.morto) return;
     let mudou = L.vencer();
     const busca = m.busca && typeof m.busca === 'object' ? { tipo: TIPOS_LEILAO[m.busca.tipo] ? m.busca.tipo : undefined, r: Number.isInteger(m.busca.r) && m.busca.r >= 0 && m.busca.r < RARIDADES.length ? m.busca.r : undefined,
@@ -3879,7 +3487,7 @@ export class Simulacao {
       aviso(`Comprou ${nomeItem(a.item)} por ${a.preco} de ouro${a.casa ? `. O próximo sai por ${L.achar(a.id, j.conta)?.preco ?? a.preco}` : ''}`);
       this.historia(j, 'leilao', { de: 'comprar' });
       const avisa = this.aoVendaLeilao || ((c, t) => { const v = this.porConta(c); if (v) this.evento({ t: 'aviso', para: v.id, texto: t }); }); // o servidor avisa em qualquer sala
-      if (!a.casa) avisa(a.conta, `Vendeu ${nomeItem(a.item)} no leilão: ${r.liquido} de ouro com o Otávio${r.taxa ? ` (taxa ${r.taxa})` : ''}`);
+      if (!a.casa) avisa(a.conta, `Vendeu ${nomeItem(a.item)} no leilão: ${r.liquido} de ouro com o leiloeiro${r.taxa ? ` (taxa ${r.taxa})` : ''}`);
     } else if (m.acao === 'cancelar' && typeof m.id === 'string') {
       const a = L.cancelar(m.id, j.conta); if (typeof a === 'string') return aviso(a);
       if (!guardar(p.mochila, a.item)) L.caixaDe(j.conta).itens.push(a.item); // mochila cheia: fica com o Otávio
@@ -3969,7 +3577,7 @@ export class Simulacao {
     const { x0, z0, x1, z1 } = L.def;
     return { lote: L.def.id, ret: [x0, z0, x1, z1], dono: L.dono ? L.nomeDono : null, pecas: L.pecas.map((p) => [p.id, p.k, p.x, p.z, p.r]),
       ...(nomesBaus(L) ? { bn: nomesBaus(L) } : {}), // nomes dos baús (André 2026-11-27): o app escreve em cima, só de perto
-      fogo: this.fornalhasLigadas(L, agora), horta: Object.entries(L.horta).map(([c, t]) => t.mf ? [c, t.c, r2(t.g), t.w, t.u, t.mi, t.mf] : [c, t.c, r2(t.g), t.w, t.u]), agora,
+      fogo: this.fornalhasLigadas(L, agora), horta: Object.entries(L.horta).map(([c, t]) => [c, t.c, r2(t.g), t.w, t.u]), agora,
       ...(this.areaBase?.(L) ? { area: this.areaBaseApp(L) } : {}) };
   }
   arrumarBausLote(L) { arrumarBaus(L); }
@@ -4035,7 +3643,11 @@ export class Simulacao {
       L.pecas = (Array.isArray(d.pecas) ? d.pecas : []).filter((p) => p && CONSTRUCOES[p.k] && Number.isFinite(p.x) && Number.isFinite(p.z))
         .map((p) => ({ id: String(p.id), k: p.k, x: p.x, z: p.z, r: (p.r | 0) & 3, lote: L.def.id }));
       L.horta = {};
-      for (const [c, t] of Object.entries(d.horta || {})) if (/^-?\d+,-?\d+$/.test(c) && t) L.horta[c] = { c: PLANTAS[t.c] ? t.c : '', g: +t.g || 0, w: +t.w || 0, u: +t.u || 0, ...(+t.mf > 0 && +t.mi > 0 ? { mi: +t.mi, mf: +t.mf } : {}) };
+      for (const [c, t] of Object.entries(d.horta || {})) if (/^-?\d+,-?\d+$/.test(c) && t) {
+        const c2 = PLANTAS[t.c] ? t.c : '';
+        // save velho: planta que a história (apagada em 2026-12-22) fazia crescer em segundos (mi/mf) volta já pronta
+        L.horta[c] = { c: c2, g: +t.mf > 0 && c2 ? Math.max(+t.g || 0, PLANTAS[c2].G) : +t.g || 0, w: +t.w || 0, u: +t.u || 0 };
+      }
       L.prox = Math.max(1, d.prox | 0, ...L.pecas.map((p) => (+String(p.id).slice(1) || 0) + 1));
       L.bauNv = Math.max(0, Math.min(BAU.niveis.length - 1, d.bauNv | 0)); // baú melhorado (André 2026-11-07): 0 = 40, 1 = 60, 2 = 80
       L.bau = Array.isArray(d.bau) ? Array.from({ length: bauLugares(L.bauNv) }, (_, i) => (d.bau[i] ? itemValido(d.bau[i]) || null : null)) : null;
@@ -4120,7 +3732,7 @@ export class Simulacao {
     for (const L of this.lotes.values()) { let F = null; for (const p of L.pecas) this.obstaculos.push(...solidosPeca(p, CONSTRUCOES[p.k].alto ? piso(F ||= L.pecas.filter((o) => tipoPeca(o.k) === 'fundacao'), p) : null)); }
     this.refazerTampos();
     // casa: piso, paredes e telhado viram chão e parede de verdade (anda em cima, escala, fica em pé no telhado)
-    T.porCasasDosJogadores([...[...this.lotes.values()].flatMap((L) => (L.dono ? pecasCasaSolidas(L, chao) : [])), ...(this.solidosBase || [])]); // + o salão, a torre e a paliçada das bases (shared/base.js)
+    T.porCasasDosJogadores([...[...this.lotes.values()].flatMap((L) => (L.dono ? pecasCasaSolidas(L, chao) : [])), ...(this.solidosBase || [])]); // + os sólidos das bases (os prédios da cidade, shared/base.js)
   }
   // m = { x0, z0, x1, z1 }: o terreno que o jogador marcou (toque num canto e arraste). Paga por bloco (precoTerreno).
   // Confere o tamanho, a borda das terras, a estrada, os terrenos dos outros e o ouro; o banco confere de novo (outras salas).
@@ -4305,7 +3917,8 @@ export class Simulacao {
     const S = CATALISADOR.sintese, p = j.prog, k = typeof m.k === 'string' ? m.k : '', D = ITENS[k];
     // a Mirela (S.npc) ou outra alquimista (a Selene, na Casa do Comércio de Aurora, 2026-12-08): a mais perto
     let npc = null; for (const n of this.mapa.npcs || []) if ((n.id === S.npc || n.funcao === 'alquimia') && (!npc || dist(n, j) < dist(npc, j))) npc = n;
-    if (!npc || dist(npc, j) > S.perto) { aviso('Quem sintetiza catalisador é a alquimista da vila'); return false; }
+    // ou a alquimista da Casa do Comércio de uma cidade (André 2026-12-21)
+    if ((!npc || dist(npc, j) > S.perto) && !this.oficioCidadePerto?.(j.x, j.z, 'alquimia', S.perto)) { aviso('Quem sintetiza catalisador é a alquimista da vila ou da Casa do Comércio'); return false; }
     if (!D || !D.catalisador) return false;
     const r = D.cr, C = S.custo[r];
     if (r > S.ate || !C) { aviso('Esse catalisador não se sintetiza'); return false; }
@@ -4627,7 +4240,7 @@ export class Simulacao {
     const p = j.prog, lugar = m.lugar;
     if (m.acao === 'por' && fogao && lugar === 'ent') {
       const R = C.receitas[m.r]; if (!R) return aviso('Esse prato não se faz no fogão');
-      if (profNivel(p.prof.coz) < R.nivel && !this.livreHistoria(j, R.faz)) return aviso(`Precisa de Cozinheiro Nv ${R.nivel}`);
+      if (profNivel(p.prof.coz) < R.nivel) return aviso(`Precisa de Cozinheiro Nv ${R.nivel}`);
       const atual = F.ent;
       if (atual && atual.k !== R.faz) return aviso('Tire o prato que já está na panela antes');
       const cabe = (ITENS[R.faz].pilha || 20) - (atual ? atual.n : 0);
@@ -4648,7 +4261,7 @@ export class Simulacao {
       if (lugar === 'ent2' && !Object.values(C.receitas).some((q) => q.ent2?.k === o.k)) return aviso('No 2º material vai o que a receita pede a mais: o aço leva 2 carvões');
       const R = lugar === 'ent' ? C.receitas[o.k] : null;
       if (lugar === 'ent' && !R) return aviso('A fornalha derrete minério de ferro ou de cobre, queima lenha em carvão e faz aço da barra de ferro (com carvão)');
-      if (R && profNivel(p.prof.fer) < R.nivel && !this.livreHistoria(j, R.faz)) return aviso(`Precisa de Ferreiro Nv ${R.nivel}`);
+      if (R && profNivel(p.prof.fer) < R.nivel) return aviso(`Precisa de Ferreiro Nv ${R.nivel}`);
       const atual = F[lugar];
       if (atual && atual.k !== o.k) return aviso('Tire o que já está lá antes');
       // m.n (André 2026-11-17): quantos da pilha vão (Tudo ou um número); sem n vai o que couber
@@ -4723,8 +4336,7 @@ export class Simulacao {
       if (contar(p.mochila, 'semente_' + m.s) < 1) return aviso(`Você não tem semente de ${P.nome.toLowerCase()} (a Rosa vende)`);
       if (!vigor()) return;
       tirar(p.mochila, 'semente_' + m.s, 1);
-      Object.assign(t, { c: m.s, g: 0, u: agora }); delete t.mi; delete t.mf;
-      if (this.acelerarPlanta(j, t)) aviso(`Missão: pronta em ${HORTA.missaoSeg} s`); // shared/kit.js: só a quantidade que a missão pede
+      Object.assign(t, { c: m.s, g: 0, u: agora });
       this.historia(j, 'plantar', { k: m.s });
     } else if (m.acao === 'regar') {
       if (!t) return aviso('Precisa arar a terra primeiro');
@@ -4739,7 +4351,6 @@ export class Simulacao {
     } else if (m.acao === 'colher') {
       if (!t || !t.c) return aviso('Não tem nada plantado aqui');
       const P = PLANTAS[t.c];
-      this.acelerarPlanta(j, t); // planta de antes que a missão usa: pronta agora (dentro da cota)
       if (fasePlanta(t.g / P.G) < 4) return aviso(`${P.nome} ainda não está madura` + (t.w && agora < t.w + HORTA.rega * 3600000 ? '' : ' (precisa de água!)'));
       const n = P.y[0] + Math.floor(Math.random() * (P.y[1] - P.y[0] + 1)) + (Math.random() < profBonus(p.prof.faz).extra ? 1 : 0);
       if (!guardar(p.mochila, { k: t.c, n })) return aviso('Mochila cheia');
@@ -4748,7 +4359,7 @@ export class Simulacao {
       this.evento({ t: 'colheu', para: id, c: m.c, nome: P.nome, n });
       if (p.nivel < NIVEL_MAX) this.ganharXP(j, 1);
       this.historia(j, 'colher', { k: t.c });
-      Object.assign(t, { c: '', g: 0, u: agora }); delete t.mi; delete t.mf;
+      Object.assign(t, { c: '', g: 0, u: agora });
     } else if (m.acao === 'tirar') {
       if (!t) return;
       if (t.c) return aviso('Colha a planta antes de desfazer a terra');
@@ -4769,7 +4380,7 @@ export class Simulacao {
     // moral do recruta (MORAL.nova, André 2026-11-26: "a mesma queda que tem na XP tem na carne e no couro... senão vira
     // dinheiro infinito"): o ouro e a chance de cada item do bicho valem a moral dele, igual à XP (j.moXp, shared/cla.js)
     const mo = j.moXp ?? 1; // moral 0: sem ouro nem drop (moral do dia, regra-bot.js)
-    const ouro = Math.round((d.ouro[0] + Math.floor(Math.random() * (d.ouro[1] - d.ouro[0] + 1))) * ECONOMIA.ouroMonstro * (1 + NIVEL_INIMIGO.ouro * Math.max(0, (c.nivel || 1) - 1)) * (1 + (bonusTitulo(p).ouro || 0) + this.bonusCla(j)) * mo);
+    const ouro = Math.round((d.ouro[0] + Math.floor(Math.random() * (d.ouro[1] - d.ouro[0] + 1))) * ECONOMIA.ouroMonstro * (1 + NIVEL_INIMIGO.ouro * Math.max(0, (c.nivel || 1) - 1)) * (1 + (bonusTitulo(p).ouro || 0)) * mo);
     if (ouro) { p.ouro += ouro; this.caixa(j, 'monstro', ouro); }
     // bicho muito abaixo do herói solta menos (DROP_NIVEL, André 2026-11-24): comum cai por degrau, valioso some
     const fc = fatorDropNivel(c.nivel, p.nivel, false, DROP_NIVEL) * mo, fv = fatorDropNivel(c.nivel, p.nivel, true, DROP_NIVEL) * mo;
@@ -4809,15 +4420,20 @@ export class Simulacao {
   falar(id, m) {
     const j = this.jogadores.get(id); if (!j || j.morto || j.criando) return;
     let npc = null, md = 3.2;
-    // NPC que só aparece depois de uma missão (o Kael em Aurora) ou some depois dela (a Elara muda para o Paço: ate)
-    const ve = (n) => (!n.depois || npcApareceu(j.prog, n.depois)) && (!n.ate || !npcApareceu(j.prog, n.ate));
-    for (const n of this.mapa.npcs || []) { const d = dist(n, j); if (d < md && ve(n)) { md = d; npc = n; } }
-    const quem = m && typeof m === 'object' && typeof m.npc === 'string' ? (this.mapa.npcs || []).find((n) => n.id === m.npc) : null;
+    for (const n of this.mapa.npcs || []) { const d = dist(n, j); if (d < md) { md = d; npc = n; } }
+    let quem = m && typeof m === 'object' && typeof m.npc === 'string' ? (this.mapa.npcs || []).find((n) => n.id === m.npc) : null;
+    // os NPCs da Casa do Comércio das cidades (André 2026-12-21) não estão no mapa: o app manda o id do ponto de conversa
+    // (ofi_<cidade>#o<n>:<funcao>) e vale o dessa função mais perto, de qualquer cidade, com a mesma conversa dos de antes
+    const fo = typeof m?.npc === 'string' && m.npc.startsWith('ofi_') ? m.npc.slice(m.npc.lastIndexOf(':') + 1) : '';
+    if (!quem && NPC_COMERCIO[fo]) {
+      const o = this.oficioCidadePerto?.(j.x, j.z, fo, FALAR_JANELA);
+      if (!o) return void this.evento({ t: 'aviso', para: j.id, texto: 'Chegue mais perto' });
+      quem = { ...NPC_COMERCIO[o.f], id: m.npc, x: o.x, z: o.z };
+    }
     // Botão da janela do NPC (o app diz quem): vale até FALAR_JANELA m. O app abre a janela a até 4 m (o Ir da missão,
     // missao_ativa.gd PERTO_NPC) e só fecha a 4,5 m; antes o servidor só ouvia a 3,2 m e o toque em "Missão" não fazia
     // nada, ou caía em outro NPC mais perto (robô das missões, André 2026-11-12: "às vezes tem que clicar 3 vezes").
     if (quem) {
-      if (!ve(quem)) return;
       if (dist(quem, j) >= FALAR_JANELA) return void this.evento({ t: 'aviso', para: j.id, texto: `Chegue mais perto de ${quem.nome.split(',')[0]}` });
       npc = quem;
     }
@@ -4825,7 +4441,6 @@ export class Simulacao {
     const diga = (texto, extra = {}) => this.evento({ t: 'fala', para: j.id, npc: npc.id, texto, ...extra });
     const proxima = () => npc.falas[(j.falas[npc.id] = (j.falas[npc.id] ?? -1) + 1) % npc.falas.length];
     if (m?.conversa) return diga(proxima());
-    if (this.falaHistoria(j, npc, diga, m?.missao === true)) return; // missão principal primeiro (André 2026-11-10; m.missao: tocou em "Missão")
     if (npc.funcao === 'cura') {
       if (j.vida >= j.vidaMax && j.mana >= j.manaMax) return diga('Você está inteiro. Volte quando precisar.');
       const n = j.vidaMax - j.vida; j.vida = j.vidaMax; j.mana = j.manaMax;
@@ -4999,7 +4614,6 @@ export class Simulacao {
   ferir(alvo, n, de, h = null) {
     if (alvo.morto || alvo.arrancada || alvo.criando || alvo.voando) return; // voando: boss no ar (skill 'voo' ou 'sumir')
     if (alvo.veicAlvo) return this.ferirVeiculo(alvo, n, de, h); // carrinho ou mercante mirado: dano no veículo (shared/transporte.js)
-    if (alvo.tipo === 'jogador' && alvo.cenaAte > this.tempo) return; // vendo uma cena da história (cena())
     if (this.entrando(alvo)) return; // ainda carregando o jogo (ENTRADA_SEGURA)
     // Arena PvP (André 2026-11-21, shared/arena.js): dentro da partida só os dois times se acertam (nada de guerra nem
     // duelo); quem está na arena e quem está fora não se ferem
@@ -5023,7 +4637,6 @@ export class Simulacao {
     const nvM = de && de.tipo !== 'jogador' && alvo.tipo === 'jogador' && de.nivel ? de.nivel : 0;
     if (nvM) n *= danoMonstroNivel(nvM, alvo.prog?.nivel, NIVEL_INIMIGO);
     if (de?.tipo === 'jogador' && alvo.tipo !== 'jogador' && !alvo.treino && alvo.nivel) n *= golpeHeroiNivel(alvo.nivel, de.prog?.nivel, NIVEL_INIMIGO);
-    if (alvo.sp?.missao) this.provocouMissao(alvo, de); // Escolta do Clã: o monstro que o líder acerta vai nele por um tempo
     if (alvo.st) n *= 1 - (nvM ? reducaoContra(alvo.st.defesa, nvM, NIVEL_INIMIGO) : alvo.st.reducao); // defesa do herói (contra monstro: cai com o nível dele)
     if (alvo.defesa > 0) n *= 1 - alvo.defesa;
     n = Math.max(1, Math.round(n));
@@ -5046,10 +4659,6 @@ export class Simulacao {
     alvo.vida = Math.max(0, alvo.vida - n);
     if (alvo.bot && de && de.tipo !== 'jogador') alvo.golpeDe = golpeDe(de); // NPC: quem bateu por último (aprender com a morte)
     if (de?.tipo === 'jogador' && !de.bot && alvo.tipo !== 'jogador') de.bateuEm = { id: alvo.id, t: this.tempo }; // o alvo dele: "foca no meu alvo" do NPC do time (shared/amiga.js alvoAmiga)
-    if (alvo.hc && CHEFES_HISTORIA[alvo.hc]?.foge && alvo.vida <= alvo.vidaMax * CHEFES_HISTORIA[alvo.hc].foge) { // duelo que para no meio
-      if (de?.tipo === 'jogador') (alvo.atacantes ||= new Set()).add(de.id);
-      return this.fugirChefe(alvo);
-    }
     if (alvo.tipo === 'jogador') { alvo.combateAte = this.tempo + ESTAMINA.combate; alvo.lutouT = this.tempo; if (alvo.coleta) this.pararColeta(alvo, 'Atacado! A coleta parou'); this.cancelarVila(alvo, 'Atacado! A volta para a vila parou'); }
     if (de?.tipo === 'jogador') { de.combateAte = this.tempo + ESTAMINA.combate; de.lutouT = this.tempo; } // lutouT: time só ganha XP de quem lutou nos últimos TIME.combate s
     this.evento(crit ? { t: 'dano', alvo: alvo.id, n, crit: true } : h?.dot ? { t: 'dano', alvo: alvo.id, n, dot: h.dot } : { t: 'dano', alvo: alvo.id, n });
@@ -5144,6 +4753,10 @@ export class Simulacao {
       // quedas seguidas do bot (BOT_MORTES, André 2026-12-01): a 5ª em sequência manda ele de volta (casinha primeiro, André 2026-12-09)
       if (c.bot) { const S = BOT_MORTES, M = (c.mortesSeg ||= { n: 0, t: -1e9 }); if (this.tempo - M.t > S.janela) M.n = 0; M.n++; M.t = this.tempo; M.r = this.tempo - (c.renasceuT ?? -1e9) < (S.rapida || 0) ? (M.r | 0) + 1 : 0; } // M.r: mortes logo depois de renascer
       const totemMorte = TOTENS.lista.filter(totemAberto).reduce((m, t) => (!m || Math.hypot(t.x - c.x, t.z - c.z) < Math.hypot(m.x - c.x, m.z - c.z) ? t : m), null); // onde caiu (André 2026-11-24)
+      // André 2026-12-22 ("morrer e renascer numa dessas... já tem que ir carregando"): o app fica sabendo já na queda onde
+      // vai levantar (o totem, a casa da raça ou o nascimento; o lado exato do totem é sorteado na hora, a menos de 5 m) e
+      // monta o lugar durante a tela de morte (godot destino_previo.gd). Na corrida da dungeon levanta lá dentro: nada
+      if (!naCorrida) { const casa = !totemMorte && RACAS[this.racaDe(c)]?.casa; const p = totemMorte || (casa ? { x: casa.x + 3, z: casa.z + 3 } : this.mapa.nascimento); if (p) this.evento({ t: 'renasce', para: c.id, x: r2(p.x), z: r2(p.z) }); }
       this.depois(HEROI.renascer, () => {
         // cama no terreno (como no Quimera): renasce do lado dela
         // totem de teleporte (André 2026-11-10): renasce no mais próximo de onde caiu (André 2026-11-24); o da vila deixa a cama valer
@@ -5202,14 +4815,14 @@ export class Simulacao {
         const g = grupo(j), n = g ? doTime.get(g) : 1;
         const xp = Math.round(xpDoInimigo(c.tipo, c.nivel, j.prog.nivel, NIVEL_INIMIGO) * (c.sp?.caverna ? this.dungeon?.def?.forte?.xp || 1 : 1) * (c.bm ? BOSSES_MUNDO[c.bm].xp : c.cr ? CORRIDA.forte.xp : 1));
         const nerf = n > 1 ? fatorXpTime(j.prog.nivel, maiorDoTime.get(g)) : 1; // muito abaixo do mais alto do time: menos XP (TIME_XP)
-        const xpT = 1 + (bonusTitulo(j.prog).xp || 0) + this.bonusCla(j); // título em uso e nível do clã: + XP dos monstros
+        const xpT = 1 + (bonusTitulo(j.prog).xp || 0) + (this.bonusCla(j)?.xp || 0); // título em uso e Bônus do clã: + XP dos monstros
         this.ganharXP(j, Math.round((n > 1 ? Math.round(xp * (1 + TIME.bonus * Math.min(TIME.bonusMax ?? Infinity, n - 1)) * nerf) : xp) * xpT)); this.soltarDrops(c, j);
-        this.titulosDaVitoria(j, c); // títulos (André 2026-11-12): conta o monstro, boss de mundo e chefe da história
-        this.contarHistoria(j, c); // missão principal (André 2026-11-10)
+        this.titulosDaVitoria(j, c); // títulos (André 2026-11-12): conta o monstro e o boss de mundo
+        this.contarHistoria(j, c); // diárias e contratos da Guilda
       }
-      for (const j of perto) if (!ganham.has(j)) { this.titulosDaVitoria(j, c); this.contarHistoria(j, c); } // perto sem bater: só história e títulos
+      for (const j of perto) if (!ganham.has(j)) { this.titulosDaVitoria(j, c); this.contarHistoria(j, c); } // perto sem bater: só diárias, Guilda e títulos
       c.atacantes = null; c.parado = 0; c.ef = null; c.lento = null; c.vuln = null;
-      if (c.sp.missao) this.mobMissaoMorreu(c); // Escolta do Clã: o corpo some e não volta (shared/missao-cla.js)
+      if (c.sp.missao) { /* emboscada das Missões de Reputação: não volta; some no fim da missão (shared/reputacao.js) */ }
       else if (c.cr) this.mobCorridaMorreu(c); // corrida da dungeon: sem respawn (shared/corrida.js)
       else if (c.sp.caverna) { // sala da caverna: o corpo some; a sala volta cheia depois (passoCaverna)
         const S = this.dungeon.salas.find((S) => S.def.id === c.sp.caverna), vg = S?.vagas.find((vg) => vg.e === c);
@@ -5589,11 +5202,10 @@ export class Simulacao {
         }
       }
     }
-    this.passoMissoesCla(); // Escolta do Clã (shared/missao-cla.js)
     this.passoPatente(); // Patente de Guerra (shared/patente.js): o mês virou?
     this.passoReputacao(); // ajuda de clã aliado: o bloco de 30 min acabou, ele sai do time (shared/reputacao.js)
     this.passoGuerra(); this.passoDuplasGuerra(); // Chama x Geada (shared/guerra.js): quem pode lutar agora e as falas de quem avistou alguém
-    if ((this.claT = (this.claT || 0) + dt) >= 60) { this.claT = 0; for (const j of [...this.jogadores.values()]) if (this.temCla(j)) this.cobrarCla(j); this.passoClasNpc(); this.passoObraCasas?.(60); this.passoRecrutasSemLider?.(); this.passoProdRecrutas?.(); this.passoCidades?.(); } // a semana do clã (shared/cla.js)
+    if ((this.claT = (this.claT || 0) + dt) >= 60) { this.claT = 0; for (const j of [...this.jogadores.values()]) if (this.temCla(j)) this.cobrarCla(j); this.passoClasNpc(); this.passoObraCasas?.(60); this.passoRecrutasSemLider?.(); this.passoProdRecrutas?.(); this.passoCidades?.(); this.bonusClaPasso?.(); } // a semana do clã (shared/cla.js)
     this.passoJantares(dt); // jantar do clã (shared/jantar.js)
     // enquanto os bots pensam e os jogadores andam nenhum monstro anda (cada um anda no passo dele, no laço dos monstros mais
     // abaixo): quem procura monstro perto ou esbarra neles lê o x e o z de uma cópia compacta (posInimigos), feita uma vez
@@ -5613,11 +5225,11 @@ export class Simulacao {
     this.passoArena(dt); // Arena PvP 3x3 Geada x Chama (André 2026-11-21)
     this.passoTimes(dt);
     // o monstro comum procura o jogador mais perto na cópia das posições (posJogadores): no passo dele nenhum jogador anda (ele
-    // só mexe nele mesmo, e o golpe acerta depois, num timer do próximo passo). O boss de mundo e o chefe da história empurram
-    // e puxam: com eles a cópia não vale e é refeita depois
+    // só mexe nele mesmo, e o golpe acerta depois, num timer do próximo passo). O boss de mundo empurra e puxa: com ele a
+    // cópia não vale e é refeita depois
     this._posJog = null;
     for (const e of this.inimigos) {
-      const comum = !e.bm && !e.hcSk;
+      const comum = !e.bm;
       this._janelaPos = comum;
       try { this.passoInimigo(e, dt); } finally { this._janelaPos = false; }
       if (!comum) this._posJog = null;
@@ -5626,7 +5238,6 @@ export class Simulacao {
     this.passoCacas(dt);
     this.passoCaixa(dt); // livro-caixa da economia (André 2026-11-16)
     this.passoBosses(dt); // bosses de mundo (André 2026-11-11)
-    this.passoHistoria(dt); // história com etapas (André 2026-11-11)
     this.passoGuilda(dt); // elite e Prova da Guilda aparecem para quem chega no campo da faixa
     this.passoCaverna(dt);
     this.passoCorridas(dt); // Dungeons de Aethra (shared/corrida.js)
@@ -5743,23 +5354,19 @@ export class Simulacao {
         for (const j of this.inimigosDe(b)) if (this.naArena(b, j, 20)) this.evento({ t: 'aviso', para: j.id, texto: `${b.nome} entrou em fúria!` });
       }
     }
-    if (b.hcSk) { // chefe da história com golpes: a vez da skill corre sempre e as fases mudam pela vida (a Vesper)
-      b.skillCd -= dt;
-      const F = CHEFES_HISTORIA[b.hc]?.fases?.[b.faseI];
-      if (F && b.vida <= b.vidaMax * F.vida) { b.faseI++; this.faseChefe(b, F); }
-    }
     if (b.trava > 0) return;
     const t = TIPOS_INIMIGO[b.tipo];
     const lento = b.lento && b.lento.ate > this.tempo ? 1 - b.lento.k : 1;
-    let alvo = this.maisPerto(b, b.bm ? b.arena.r * 2 : b.sp?.missao ? 45 : 14); // Escolta do Clã: a emboscada vem de longe para cima dos recrutas
+    let alvo = this.maisPerto(b, b.bm ? b.arena.r * 2 : b.sp?.missao ? 45 : 14); // emboscada das Missões de Reputação: vem de longe
     // monstro da dungeon (b.cr) não olha o mundo de cima (André 2026-12-08: "os bichinhos estão me olhando sem atacar"):
     // o salão debaixo de um totem ou de uma região fechada no mapa de cima deixava o monstro parado
     if (alvo && !b.cr && naAreaSegura(alvo.x, alvo.z)) alvo = null; // totem (André 2026-11-10): lá dentro monstro não persegue; volta para casa
     if (alvo && !b.cr && this.mobFechadoPara(b, alvo)) alvo = null; // região fechada para esse herói (André 2026-11-11): não sai atrás dele
-    if (alvo && alvo.cenaAte > this.tempo) alvo = null; // vendo uma cena da história (cena()): o monstro deixa ele em paz
     if (alvo && this.entrando(alvo)) alvo = null; // ainda carregando o jogo (ENTRADA_SEGURA)
+    // boss de mundo apanhando de bot (a raid diária dos bots, shared/regra-bot.js, André 2026-12-22): monstro não mira bot fora
+    // de time (ehAlvo), mas o boss briga com quem bate nele dentro da arena; senão ele "largado" voltava inteiro a cada 4 s
+    if (b.bm && !alvo && b.atacantes?.size) { let md = Infinity; for (const id of b.atacantes) { const o = this.jogadores.get(id); if (o?.bot && !o.morto && this.naArena(b, o, COMBATE_BOSS.solta) && dist(o, b) < md) { md = dist(o, b); alvo = o; } } }
     if (b.bm) { if (alvo && !this.naArena(b, alvo, COMBATE_BOSS.solta)) alvo = null; if (this.passoBoss(b, alvo, dt)) return; } // boss de mundo: só briga dentro da arena
-    if (b.hcSk && this.passoChefeSkills(b, alvo, dt)) return; // chefe da história com golpes e fases (CHEFES_HISTORIA.skills)
     if (t?.skills && !b.bm && !b.hc && this.passoTipoSkills(b, t, alvo, dt)) return; // monstro com golpe de longe (Golem de Magma líder)
     b.ataqueCd -= dt;
     const CI = COMBATE_INIMIGO;
@@ -5850,13 +5457,13 @@ export class Simulacao {
   // ela a cada passo, ~110 us por tiro, e quase nunca tem alguém a menos de 0,6 m dele). Q: os lugares (lugaresTiro).
   // Só pega quem está a menos da largura do tiro: a conta sem raiz com a folga do distAbaixo nunca descarta quem o
   // Math.hypot daria abaixo (sem número: fica, e o teste de sempre decide). Antes do primeiro golpe nada muda (a lista do
-  // jogador sem veículo mirado e fora da Escolta do Clã só lê), então o que não atravessa pega o primeiro da lista que ele
+  // jogador sem veículo mirado e fora de missão só lê), então o que não atravessa pega o primeiro da lista que ele
   // pega: o primeiro monstro perto que conta para o dono (ehAlvo), na ordem; sem monstro, o primeiro do fim da lista (a
   // outra raça na guerra; duelo e arena pela volta de antes, quando outro jogador está perto). O que atravessa pega todos
   // da lista do começo (um golpe pode mudar quem conta): com alguém perto, a volta de antes
   acertosTiro(p, Q) {
     const c = p.dono;
-    if (c?.tipo !== 'jogador' || c.alvoVeic || c.sp?.missao) return this.acertosTiroLista(p); // monstro atirando, veículo mirado (alvoVeiculo mexe) e Escolta do Clã: a lista inteira
+    if (c?.tipo !== 'jogador' || c.alvoVeic || c.sp?.missao) return this.acertosTiroLista(p); // monstro atirando, veículo mirado (alvoVeiculo mexe) e monstro de missão: a lista inteira
     const L = p.h.proj.largura || 0.6, lim = L * L * 1.000000001, px = p.x, pz = p.z, xz = Q.xz, n = Q.n, I = Q.I;
     if (p.h.proj.atravessa) {
       for (let k = 0; k < xz.length; k += 2) { const dx = xz[k] - px, dz = xz[k + 1] - pz; if (!(dx * dx + dz * dz > lim)) return this.acertosTiroLista(p); }
@@ -5997,16 +5604,16 @@ export class Simulacao {
     e.vida = e.vidaMax;
   }
   // ---------- títulos (André 2026-11-12, TITULOS em shared/dados.js) ----------
-  // vitória sobre um monstro: conta para os títulos de caça; boss de mundo e chefe da história dão o título na hora
+  // vitória sobre um monstro: conta para os títulos de caça; boss de mundo dá o título na hora
   titulosDaVitoria(j, c) {
     const p = j.prog; p.abates = (p.abates | 0) + 1;
-    for (const [id, t] of Object.entries(TITULOS)) if ((c.bm && t.cond.boss === c.bm) || (c.hc && t.cond.hc === c.hc)) this.ganharTitulo(j, id);
+    for (const [id, t] of Object.entries(TITULOS)) if (c.bm && t.cond.boss === c.bm) this.ganharTitulo(j, id);
     this.conferirTitulos(j);
     if (!j.bot && p.abates % 10 === 0) { j.progSujo = true; this.avisarProg(j); } // André 2026-12-08: o contador X / N dos títulos anda de 10 em 10
   }
-  // os títulos que o progresso já merece (caça, profissão, atos da história) entram na lista. quieto: sem faixa (ao entrar)
-  conferirTitulos(j, quieto = false, semAvisoHist = false) {
-    for (const id of titulosNovos(j.prog)) this.ganharTitulo(j, id, quieto || (semAvisoHist && !!TITULOS[id].cond.hist));
+  // os títulos que o progresso já merece (caça, profissão, Guilda, guerra, arena) entram na lista. quieto: sem faixa (ao entrar)
+  conferirTitulos(j, quieto = false) {
+    for (const id of titulosNovos(j.prog)) this.ganharTitulo(j, id, quieto);
   }
   ganharTitulo(j, id, quieto = false) {
     const p = j.prog, T = TITULOS[id];
@@ -6041,16 +5648,6 @@ export class Simulacao {
     this.lancarSkillBoss(b, sk, alvo);
     return true;
   }
-  // chefe da história com skills (CHEFES_HISTORIA: Arauto, Sentinela, Vesper): com alguém perto e a vez da skill
-  // chegou (o tempo corre no passoInimigo, mesmo batendo), solta a próxima. true = ocupado (o resto do passoInimigo não roda)
-  passoChefeSkills(b, alvo, dt) {
-    const C = CHEFES_HISTORIA[b.hc]; if (!C?.skills) return false;
-    if (!alvo || b.skillCd > 0 || b.trava > 0) return false;
-    const sk = C.skills[b.skillI++ % C.skills.length];
-    b.skillCd = sk.cd;
-    this.lancarSkillBoss(b, sk, alvo);
-    return true;
-  }
   // monstro comum com golpe especial (TIPOS_INIMIGO.skills; André 2026-12-14: o Golem de Magma líder "usasse um skill de
   // range" no lugar do Warrok): o tempo corre sempre; solta quando o herói está na faixa de distância (longe: [mín, máx] m)
   passoTipoSkills(b, t, alvo, dt) {
@@ -6062,28 +5659,6 @@ export class Simulacao {
     b.skillI++; b.skillCd = sk.cd;
     this.lancarSkillBoss(b, sk, alvo);
     return true;
-  }
-  // a fase nova (Vesper): 'esquecer' = a Névoa faz o time de quem luta parar (os amigos da IA e os jogadores do time
-  // ficam presos e o app apaga os nomes do time) e depois volta; 'fundir' = cresce, bate mais forte e chama o covil
-  faseChefe(b, F) {
-    const perto = [...this.jogadores.values()].filter((j) => !j.morto && dist(j, b) < 30);
-    if (F.fala) for (const j of perto) if (!j.bot) this.evento({ t: 'aviso', para: j.id, texto: F.fala });
-    if (F.k === 'esquecer') {
-      const ids = new Set();
-      for (const j of perto) for (const id of j.time?.membros || []) ids.add(id);
-      for (const j of perto) if (!j.bot) {
-        const outros = (j.time?.membros || []).filter((id) => id !== j.id);
-        this.evento({ t: 'esquecer', para: j.id, dur: F.dur, ids: outros });
-      }
-      for (const id of ids) {
-        const o = this.jogadores.get(id); if (!o || o.morto) continue;
-        if (o.bot) this.efeitoNoHeroi(o, { atordoa: F.dur }, b); // o amigo da IA para e esquece (não bate em ninguém)
-      }
-      if (F.volta) this.depois(F.dur, () => { for (const j of perto) if (!j.bot && this.jogadores.get(j.id) === j) this.evento({ t: 'aviso', para: j.id, texto: F.volta }); });
-    } else if (F.k === 'fundir') {
-      b.esc = +(b.esc * (F.esc || 1.5)).toFixed(2); b.dano = Math.round(b.dano * (F.dano || 1));
-      if (b.sp?.caca != null) this.invocarDoBoss(b);
-    }
   }
   // ponto dentro da arena (o boss não pula para fora)
   naArenaPonto(b, x, z, folga = 1) { const A = b.arena, d = Math.hypot(x - A.x, z - A.z), m = A.r - folga; return d <= m ? { x, z } : { x: A.x + (x - A.x) / d * m, z: A.z + (z - A.z) / d * m }; }
@@ -6182,20 +5757,26 @@ export class Simulacao {
   }
   dropBoss(c, j) {
     const B = BOSSES_MUNDO[c.bm], D = B.drop, p = j.prog, ganhou = [];
+    this.contarDiaria(j, 'boss'); // diária "Derrote um boss de mundo" (André 2026-12-22): quem o boss credita, jogador ou bot
     const por = (it) => { if (filtrado(p, it)) return; const q = guardarQueCabe(p.mochila, it); if (q) ganhou.push({ nome: nomeItem(it), r: it.r ?? -1, k: it.k, n: q }); if (q < (it.n || 1)) this.evento({ t: 'aviso', para: j.id, texto: `Mochila cheia! ${nomeItem(it)} ficou no chão` }); };
     const ouro = Math.round((c.nivel || 1) * (DROP_BOSS.ouro[0] + Math.random() * (DROP_BOSS.ouro[1] - DROP_BOSS.ouro[0])) * (ECONOMIA.ouroBoss ?? 1));
     if (ouro) { p.ouro += ouro; this.caixa(j, 'boss', ouro); }
     // mesma penalidade de nível do chefe de campo/história (DROP_NIVEL, André 2026-11-29): poção é comum; peça, catalisador,
     // Mítico e Tomo são valiosos (somem com 11+ níveis acima do boss). Ouro não muda.
-    const fc = fatorDropNivel(c.nivel, p.nivel, false, DROP_NIVEL), fv = fatorDropNivel(c.nivel, p.nivel, true, DROP_NIVEL);
+    const fc = fatorDropNivel(c.nivel, p.nivel, false, DROP_NIVEL_BOSS), fv = fatorDropNivel(c.nivel, p.nivel, true, DROP_NIVEL_BOSS); // mais leve: DROP_NIVEL_BOSS (André 2026-12-22)
     if (Math.random() < fc) por({ k: 'pocao', n: DROP_BOSS.pocao[0] + Math.floor(Math.random() * (DROP_BOSS.pocao[1] - DROP_BOSS.pocao[0] + 1)) });
     const pecas = Object.keys(ITENS).filter(ehEquip);
     if (Math.random() < fv) por({ k: pecas[Math.floor(Math.random() * pecas.length)], r: 1 }); // monstro só solta até Rara (André 2026-11-06)
     const cat = () => (Math.random() < 0.5 ? CATALISADOR.arma : CATALISADOR.armadura);
-    if (Math.random() < fv) por({ k: cat()[D.cat], n: 1 });
+    // pedra em cascata (André 2026-12-22, como no baú da dungeon): 1 só, Mítica > Lendária > Épica, senão Rara
+    const Pd = D.pedras, uP = Pd && Math.random() < fv ? Math.random() : null;
+    const pedra = uP == null ? -1 : uP < (Pd.mitica || 0) ? 3 : uP < (Pd.mitica || 0) + (Pd.lendaria || 0) ? 2 : uP < (Pd.mitica || 0) + (Pd.lendaria || 0) + (Pd.epica || 0) ? 1 : 0;
+    if (pedra >= 0) por({ k: cat()[pedra], n: 1 });
+    if (pedra === 3) this.anunciarTela('CATALISADOR MÍTICO', `${j.nome} ganhou um de ${B.nome}!`, 'mitico');
+    if (!Pd && Math.random() < fv) por({ k: cat()[D.cat], n: 1 });
     if (!j.bot && Math.random() < LORE.drop.boss * fv) this.loreDrop(j, por); // roupa de Lore (André 2026-12-16: 30%)
     if (!B.dg) por({ k: 'selo_partido', n: 2 + Math.floor(Math.random() * 2) }); // passes das grutas (Dungeons de Aethra, André 2026-12-03)
-    if (Math.random() < D.mitico * fv) {
+    if (!Pd && Math.random() < D.mitico * fv) {
       por({ k: cat()[3], n: 1 });
       this.anunciarTela('CATALISADOR MÍTICO', `${j.nome} ganhou um de ${B.nome}!`, 'mitico');
     }
@@ -6213,12 +5794,7 @@ export class Simulacao {
   // parte FIXO) manda de novo só nessa hora. fim 0 = enquanto durar (clã, mesa). O app desenha o ícone e a dica (buffs.gd).
   bfJogador(j) {
     const t = this.tempo, r = [], f1 = (x) => Math.round(x * 10) / 10;
-    if (!(j._bfT > t)) { j._bfT = t + 2; j._bfCla = this.nivelClaDe?.(j) || 0; } // o nível do clã muda raro: confere a cada 2 s
-    // o Bônus da cidade num ícone só (André 2026-12-20: "deixa tudo como bônus da cidade, sem ser 1 do clã e 1 da cidade"):
-    // [cid, 0, dano/defesa/vida, crítico, +XP do nível do clã, por que a moral está baixa]. O ícone 'cla' (nível e +XP/+ouro;
-    // o ouro dos monstros é 0 desde ECONOMIA.ouroMonstro) não vai mais: o +XP do clã entra aqui
-    { const xp = j._bfCla >= 2 ? Math.round((CLA.bonusPorNivel[Math.min(CLA.bonusPorNivel.length - 1, j._bfCla | 0)] || 0) * 1000) / 1000 : 0;
-      if (j.cidB || xp > 0) r.push(['cid', 0, j.cidB?.[0] || 0, j.cidB?.[1] || 0, xp, j.cidB?.[2] || '']); }
+    if (j.claB) r.push(['cla', 0, j.claB.dano, j.claB.xp]); // o Bônus do clã: todo corpo em clã, jogador ou bot (André 2026-12-20)
     if (j.mesa) r.push(['mesa', 0, j.mesa]); // recruta: despensa cheia (+) ou com fome (-), shared/cla.js
     const B = j.prog?.buff; if (B && ITENS[B.k]?.buff && B.ate > (this._bfMs ||= Date.now())) r.push(['co', B.ate, B.k]);
     if (j.prog?.banq?.ate > (this._bfMs ||= Date.now())) r.push(['banq', j.prog.banq.ate, JANTAR.buff.dano]);
@@ -6322,16 +5898,14 @@ Object.assign(Simulacao.prototype, Transporte);
 Object.assign(Simulacao.prototype, Amiga);
 Object.assign(Simulacao.prototype, Reputacao); // reputação e Favor com outros clãs (André 2026-12-04, shared/reputacao.js)
 Object.assign(Simulacao.prototype, Patente); // Patente de Guerra (André 2026-11-26, shared/patente.js)
-Object.assign(Simulacao.prototype, Kit);
 Object.assign(Simulacao.prototype, Plantio); // árvores plantadas (André 2026-11-16)
 Object.assign(Simulacao.prototype, Diarias); // missões diárias (André 2026-11-16)
 Object.assign(Simulacao.prototype, Revanche); // revanche do líder de clã bot (shared/revanche.js)
 Object.assign(Simulacao.prototype, Cla); // clã e recrutas (André 2026-11-22, shared/cla.js)
 Object.assign(Simulacao.prototype, Leve); // modo leve pelo painel do clã (André 2026-11-25, shared/leve.js)
-Object.assign(Simulacao.prototype, MissaoCla); // Missão do Clã em grupo (André 2026-11-23, shared/missao-cla.js)
 Object.assign(Simulacao.prototype, Corrida); // Dungeons de Aethra (André 2026-12-03, shared/corrida.js)
 Object.assign(Simulacao.prototype, Base); // base do clã (André 2026-11-22, shared/base.js)
-Object.assign(Simulacao.prototype, Cidade); // a base vira cidade: moradores, armazém, Era (André 2026-12-17, shared/cidade.js)
+Object.assign(Simulacao.prototype, Cidade); // a base é a cidade do clã: Era, prédios e farm (shared/cidade.js)
 Object.assign(Simulacao.prototype, Jantar); // jantar do clã (André 2026-11-25, shared/jantar.js)
 Object.assign(Simulacao.prototype, TimeClas); // time entre líderes de clã, um grupo por clã (André 2026-11-27, shared/time-clas.js)
 Object.assign(Simulacao.prototype, Guilda); // Guilda dos Aventureiros: contratos e ranks F a SS (André 2026-11-18)

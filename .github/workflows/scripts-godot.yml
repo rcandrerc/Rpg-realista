@@ -5,10 +5,10 @@ name: Scripts do Godot
 
 on:
   pull_request:
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', '.github/workflows/scripts-godot.yml']
   push:
     branches: [main]
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', '.github/workflows/scripts-godot.yml']
   workflow_dispatch:
 
 permissions:
@@ -65,6 +65,11 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/sair_dungeon.gd > /tmp/sair.log 2>&1 && ok=1 || ok=0
           grep -E "^(ok|FALHOU|SAIR_DUNGEON)" /tmp/sair.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/sair.log; exit 1; }
+      - name: Lore guardado no celular (do disco igual ao calculado)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/lore_ajuste_disco.gd > /tmp/lore.log 2>&1 && ok=1 || ok=0
+          grep -E "^(armadura_|FALHA|lore_ajuste_disco)" /tmp/lore.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/lore.log; exit 1; }
       - name: Chão de perto só perto da câmera (sem buraco andando nem no teleporte)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/chao_perto.gd > /tmp/chao.log 2>&1 && ok=1 || ok=0
@@ -75,6 +80,16 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/cenario_perto.gd > /tmp/cen.log 2>&1 && ok=1 || ok=0
           grep -E "^(CENARIO_PERTO|FALTA|SOBROU)" /tmp/cen.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/cen.log; exit 1; }
+      - name: Chão nivelado pela cidade (pedras, cenário, soltos e veios descem junto, nada fica no ar)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/chao_nivelado.gd > /tmp/nivel.log 2>&1 && ok=1 || ok=0
+          grep -E "^(CHAO_NIVELADO|ok|FALHOU|  peça)" /tmp/nivel.log | head -30
+          [ $ok = 1 ] || { tail -30 /tmp/nivel.log; exit 1; }
+      - name: Planador (abre no pulo duplo, sobe na corrente até o alto, desce devagar, fecha no pouso)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/planador.gd > /tmp/planador.log 2>&1 && ok=1 || ok=0
+          grep -E "^(PLANADOR|ok|FALHOU)" /tmp/planador.log | head -30
+          [ $ok = 1 ] || { tail -30 /tmp/planador.log; exit 1; }
       - name: Veios só perto da câmera (sem pedra faltando andando nem no teleporte; esgotado nasce esgotado)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/veios_perto.gd > /tmp/veios.log 2>&1 && ok=1 || ok=0
@@ -90,11 +105,21 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/mata_perto.gd > /tmp/mata.log 2>&1 && ok=1 || ok=0
           grep -E "^(MATA_PERTO|FALHOU|  FALTA)" /tmp/mata.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/mata.log; exit 1; }
+      - name: Teleporte monta o destino antes (destino_previo.gd)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/destino_previo.gd > /tmp/destino.log 2>&1 && ok=1 || ok=0
+          grep -E "^(ok|FALHOU|FIM)" /tmp/destino.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/destino.log; exit 1; }
       - name: Peças dos terrenos e bases só perto da câmera (nenhuma faltando; acordada igual à de antes; cópia = modelo)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/lotes_perto.gd > /tmp/lotes.log 2>&1 && ok=1 || ok=0
           grep -E "^(LOTES_PERTO|FALHOU|  )" /tmp/lotes.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/lotes.log; exit 1; }
+      - name: Cidades dos clãs só montam perto (nada no mapa todo; a longe que muda não monta; teleporte monta antes)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/bases_perto.gd > /tmp/bases_perto.log 2>&1 && ok=1 || ok=0
+          grep -E "^(BASES_PERTO|FALHOU|FIM)" /tmp/bases_perto.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/bases_perto.log; exit 1; }
       - name: Vila em blocos acha as árvores pela grade (a mesma resposta da conta antiga)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/arvore_perto.gd > /tmp/arvore.log 2>&1 && ok=1 || ok=0

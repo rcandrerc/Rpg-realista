@@ -23,7 +23,7 @@ s.cla('A', { acao: 'fundar', nome: 'Ruivas' });
 a.x = pc.x; a.z = pc.z;
 s.cla('A', { acao: 'base' });
 const B = s.baseDe(a), C = B.cidade;
-delete C.gov; C.mor = 10; C.pr = [];
+delete C.gov; C.pr = [];
 let av = ''; const ev0 = s.evento.bind(s); s.evento = (e) => { if (e?.t === 'aviso') av = e.texto; return ev0(e); };
 
 // só na Capital
@@ -81,9 +81,9 @@ g.x = TC[0].x + 2.8; g.z = TC[0].z;
 s.irTotem('G', 'clareira');
 ok(!g.vila && /outra raça/.test(av), 'nem sai pelo Totem da outra raça: ' + av);
 
-// virou ruína: deixa de ser destino
-p.v = 0;
-ok(!s.totensCidade().length, 'em ruína não é destino');
+// voltou a ser obra (mudando de lugar com custo): deixa de ser destino
+p.obra = 1;
+ok(!s.totensCidade().length, 'em obra não é destino');
 // todo recurso de custo de prédio tem o item que se entrega (André 2026-12-19: o metal do Totem sem ícone e sem como entregar)
 {
   const { CIDADE: C2, ITENS: I2 } = await import('../../shared/dados.js');

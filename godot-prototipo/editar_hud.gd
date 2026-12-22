@@ -86,7 +86,7 @@ func _ready() -> void:
 
 func _bt(t: String, fn: Callable, ativo: bool) -> Button:
 	var b := Button.new()
-	b.set_meta("pt", t) # o guia das missões acha o botão pelo texto em português
+	b.set_meta("pt", t) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b.text = Idioma.frase(str(b.get_meta("pt")))
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(104, 38)
@@ -301,7 +301,7 @@ func _padrao() -> void:
 		aplicar(id)
 
 func _atualizar_padrao() -> void:
-	bt_padrao.set_meta("pt", "Padrão (escolhidos)" if not sel.is_empty() else "Padrão (tudo)") # o guia das missões acha o botão pelo texto em português
+	bt_padrao.set_meta("pt", "Padrão (escolhidos)" if not sel.is_empty() else "Padrão (tudo)") # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	bt_padrao.text = Idioma.frase(str(bt_padrao.get_meta("pt")))
 
 # ---------- toque ----------

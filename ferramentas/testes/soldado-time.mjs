@@ -4,7 +4,7 @@
 // combinado valia, e o botão Time punha o Dario no time. E o recruta de clã bot quebrava ao recusar pelo chat (as falas
 // dele são só o nome de quem ele copia na guerra).
 // Uso: node ferramentas/testes/soldado-time.mjs
-import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, HISTORIA, NPC_SOLDADO, TIME } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, NPC_SOLDADO, TIME } from '../../shared/index.js';
 // André 2026-11-27 (time entre líderes de clã): a regra de antes fica atrás de TIME.liderBot = false; a nova está em
 // ferramentas/testes/time-lideres.mjs
 TIME.liderBot = false;
@@ -48,11 +48,6 @@ ok(!noTime(a) && !q.conviteTime && /líder do clã/.test(t4), `pescar junto tamb
 s.eventos = []; dario.conversaAmiga('Q', { acao: 'time', deLonge: true });
 const t5 = s.eventos.filter((e) => e.t === 'fala' && e.para === 'Q').map((e) => e.texto).join(' ');
 ok(!noTime(a) && /líder do clã Guarda da Chama/.test(t5), `opção "Entra no meu time?": "${t5}"`);
-// 6) na etapa de time da história ("Chame o Dario (ou um jogador) para o time") ele também não entra; o aviso diz o que fazer
-const iM = HISTORIA.findIndex((M) => M.id === 'c5'), eT = HISTORIA[iM].etapas.findIndex((E) => E.ev === 'time');
-q.prog.hist = { ...(q.prog.hist || {}), p: iM, e: eT, ac: true };
-const av6 = avisos(() => s.time('Q', { acao: 'convidar', com: a.id }));
-ok(!noTime(a) && av6.some((t) => t.endsWith('Para a missão, chame um recruta seu ou um amigo')), `etapa de time da história: ${av6.join(' | ')}`);
 Math.random = rnd;
 // 7) a ficha da IA: nunca entra, com o motivo de verdade (antes o combinado dizia "falta mandar o convite")
 const h = dario.contextoAmiga('Q').humor;

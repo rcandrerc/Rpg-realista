@@ -9,6 +9,8 @@ import { gradeDoMundo } from '../../shared/relevo.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const G = gradeDoMundo(), chao = (x, z) => alturaMundo(G, x, z), T = new Terreno(MAPA_CLAREIRA);
 const V = VILAS_MUNDO.find((v) => v.id === 'rio_claro');
+// o Rio Claro saiu com as cidades fixas (André 2026-12-21): o bloco dele só roda se ele existir; as carroças do Juncal continuam
+if (V) {
 // a loja da praça: a frente (+z da peça) aponta para o meio da praça
 const B = V.banca, P = V.cidade.praca, d = Math.hypot(P.x - B.x, P.z - B.z);
 const olha = (Math.sin(B.ry) * (P.x - B.x) + Math.cos(B.ry) * (P.z - B.z)) / d;
@@ -22,7 +24,9 @@ for (const [lx, lz, , , alto] of COMERCIO_GRANDE.soleira) {
   ok(MAPA_CLAREIRA.casasMundo.some((q) => q.piso && Math.abs(q.x - x) < 0.01 && Math.abs(q.z - z) < 0.01 && Math.abs(q.y1 - (C.y + alto)) < 0.02), `piso da soleira em z ${lz} (${y == null ? '' : 'chão ' + y.toFixed(2)})`);
 }
 { const [x, z] = naPeca(C, 0, 12.8); ok(C.y - 0.2 - chao(x, z) < 0.45, `degrau da frente até ${(C.y - 0.2 - chao(x, z)).toFixed(2)} m acima do chão`); }
-// as carroças de carga: as duas rodas e o cavalo no chão (folga de 12 cm), no Rio Claro e no Juncal
+}
+// as carroças de carga: as duas rodas e o cavalo no chão (folga de 12 cm), no Juncal
+ok(VILAS_MUNDO.some((W) => W.enfeites.some((q) => q.m === 'carroca_carga')), 'o Juncal tem carroça de carga');
 for (const W of VILAS_MUNDO) for (const e of W.enfeites.filter((q) => q.m === 'carroca_carga')) {
   const inc = e.inc || 0, ponto = ([lx, lz]) => e.y + Math.sin(inc) * (lz - CAVALO_CARROCA[1]);
   const rodas = RODAS_CARROCA.map((p) => ponto(p) - chao(...naPeca(e, ...p)));

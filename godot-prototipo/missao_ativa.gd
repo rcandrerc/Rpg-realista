@@ -3,17 +3,16 @@ const Idioma = preload("res://idioma.gd") # inglês (idioma.gd): texto montado t
 # Missão ativa na tela (André 2026-11-11: "a missão ativa tem que ficar aparecendo ali do lado esquerdo embaixo, onde fica
 # o negócio de time"; "eu clicando, quero um botão Ir para... ele faz o autopath até a região"). Fica à esquerda, logo
 # embaixo do painel do herói e das barras do time (amigos.gd). Do lado da descrição fica o botão "Ir" (André
-# 2026-11-11: um toque e vai; a lista toda mora no menu do topo, menu_topo.gd). "Ir" usa o mesmo autopath do mapa (rota.gd, pela estrada, montado
-# no lobo): até o NPC da missão (e já abre a conversa ao chegar), até o campo de caça dos monstros pedidos ou até o veio
-# do minério que falta entregar. O herói só anda: não ataca nem procura briga (se apanhar no caminho, apanha). O caminho
-# desvia das regiões ainda na névoa (rota.gd).
+# 2026-11-11: um toque e vai; a lista toda mora no menu do topo, menu_topo.gd). Mostra a missão fixada no atalho (Diária
+# ou Guilda) ou a Missão de Reputação em andamento; a história principal foi apagada (André 2026-12-22). "Ir" usa o mesmo
+# autopath do mapa (rota.gd, pela estrada): o herói só anda, não ataca nem procura briga. O caminho desvia das regiões
+# ainda na névoa (rota.gd). O "Ir para" de um NPC no mapa (minimapa.gd) abre a conversa ao chegar (_npc_alvo).
 
 const Menu = preload("res://menu.gd")
 const LARGURA := 240.0
 const BOTAO := 52.0 # largura do botão "Ir"
 const COR := Color(0.72, 0.62, 0.95) # lilás das missões (o mesmo da aba Missões e da névoa)
 const PERTO_NPC := 4.0 # m: já está do lado do NPC, abre a conversa sem andar (conversa.gd fecha a 4,5 m)
-const PARA_ANTES := 1.8 # m: para um pouco antes do NPC (não esbarra nele)
 
 var m # main.gd
 var cartao: PanelContainer
@@ -23,7 +22,7 @@ var ir_btn: Button
 var cons_btn: Button
 var barra_car: ProgressBar # Escolta dos aliados: a vida do carrinho (André 2026-12-05: "a barra de vida do carrinho pra gente ir acompanhando")
 var _t := 0.0
-var _npc_alvo := "" # id do NPC para onde o "Ir para" levou: ao chegar, abre a conversa
+var _npc_alvo := "" # id do NPC para onde o "Ir para" do mapa levou (minimapa.gd): ao chegar, abre a conversa
 # modo de editar a interface (editar_hud.gd id "missao", André 2026-11-14: a barra da missão ficava presa atrás das
 # barras do time e não dava para mexer). Sem lugar guardado ela segue a coluna da esquerda: painel do herói, time,
 # missão e pack, um embaixo do outro, sem encavalar. Com lugar guardado fica onde o jogador deixou (BASE_LIVRE + d).
@@ -33,8 +32,7 @@ var _s := 1.0
 var _livre := false
 
 # Missão fixada no atalho (André 2026-11-23: "qualquer missão, da guilda ou do clã, eu posso marcar para ficar
-# aparecendo no atalho"): {t: diaria|guilda|cla, id}. Vazia = a missão da história, como sempre. A Escolta do Clã em
-# andamento continua passando na frente (tem tempo contado). Guardada no aparelho (user://config.cfg, seção "missoes").
+# aparecendo no atalho"): {t: diaria|guilda, id}. Vazia = nada fixado. Guardada no aparelho (user://config.cfg, seção "missoes").
 const ARQ_CFG := "user://config.cfg"
 var fixa := {}
 
@@ -53,14 +51,9 @@ func _guardar_fixa() -> void:
 	cfg.save(ARQ_CFG)
 
 func esta_fixada(t: String, id: String) -> bool:
-	if t == "historia":
-		return fixa.is_empty()
 	return not fixa.is_empty() and str(fixa.t) == t and str(fixa.id) == id
 
 func fixar(t: String, id: String) -> void:
-	if t == "historia":
-		soltar()
-		return
 	fixa = {"t": t, "id": id}
 	_guardar_fixa()
 	_t = 0.0
@@ -73,7 +66,7 @@ func soltar() -> void:
 	_t = 0.0
 
 # {l1, l2, ir: Callable} da missão fixada, ou {} (nada fixado, ou os dados ainda não chegaram). Quando a missão já foi
-# recebida/sumiu do dia, solta sozinha e volta a história.
+# recebida/sumiu do dia, solta sozinha.
 func fixada() -> Dictionary:
 	if fixa.is_empty():
 		return {}
@@ -109,25 +102,14 @@ func fixada() -> Dictionary:
 					return {"l1": "Guilda: %s" % str(c.txt), "l2": "Pronto! Toque para receber", "ir": func(): m.rede("guilda", {"acao": "receber", "id": id})}
 				if e == "ativo":
 					return {"l1": "Guilda: %s" % str(c.txt), "l2": "%d/%d" % [int(c.n), int(c.t)], "ir": func(): m.rede("guilda", {"acao": "ir", "id": id})}
-				return {"l1": "Guilda: %s" % str(c.txt), "l2": "Pegue no mural do Rio Claro", "ir": func(): m.menu.abrir("guilda")}
+				return {"l1": "Guilda: %s" % str(c.txt), "l2": "Pegue no mural da Casa do Comércio", "ir": func(): m.menu.abrir("guilda")}
 			soltar()
 			return {}
-		"cla":
-			var B = m.P.cla.get("base")
-			var Mi = B.get("missao") if B is Dictionary else null
-			if not (Mi is Dictionary):
-				return {"l1": "Missão do clã: Escolta", "l2": "Funde a base do clã", "ir": func(): m.menu.abrir("cla_missoes")}
-			var l2: String
-			if int(Mi.get("espera", 0)) > 0:
-				l2 = "Próxima em %s" % m.menu._tempo_cla(int(Mi.espera))
-			else:
-				l2 = "Pronta: comece no Baú do Clã"
-			return {"l1": "Missão do clã: Escolta", "l2": l2, "ir": func(): m.menu.abrir("cla_missoes")}
 	soltar()
 	return {}
 
 # Missão do dia de clã aliado aceita (André 2026-12-05: "quando você ativa, já aparece no atalho de missões"): enquanto
-# dura, ela é a missão do cartão, como a Escolta do Clã. Os dados vêm do servidor a cada 3 s (evento 'aliados',
+# dura, ela é a missão do cartão. Os dados vêm do servidor a cada 3 s (evento 'aliados',
 # shared/reputacao.js passoMissaoRep; menu.gd aliados_do_servidor). {l1, l2, x, z} ou {}
 # o trajeto da caravana da Escolta dos aliados (líder -> onde faz os packs -> entrega), em Vector2 (x, z); [] sem escolta
 func rota_escolta() -> Array:
@@ -232,7 +214,7 @@ func _linha(tam: int, cor: Color) -> Label:
 
 func _botao(t: String, fn: Callable) -> Button:
 	var b := Button.new()
-	b.set_meta("pt", t) # o guia das missões acha o botão pelo texto em português
+	b.set_meta("pt", t) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b.text = Idioma.frase(str(b.get_meta("pt")))
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", 15)
@@ -254,22 +236,9 @@ func _toque_cartao(ev: InputEvent) -> void:
 	if not Rect2(Vector2.ZERO, cartao.size).grow(6).has_point(ev.position) or m.menu == null:
 		return
 	cartao.accept_event()
-	m.menu.abrir("missoes")
+	m.menu.abrir(m.menu.aba_missoes_inicial())
 	if m.sons:
 		m.sons.tocar("pano", -10.0)
-
-# a missão acabou de começar no NPC (conversa.gd): a barrinha pisca duas vezes, clareando e voltando. Só um tween curto.
-var _pisca: Tween
-func destacar() -> void:
-	if cartao == null:
-		return
-	if _pisca != null and _pisca.is_valid():
-		_pisca.kill()
-	cartao.modulate = Color.WHITE
-	_pisca = create_tween()
-	for i in 2:
-		_pisca.tween_property(cartao, "modulate", Color(1.6, 1.5, 1.9), 0.18)
-		_pisca.tween_property(cartao, "modulate", Color.WHITE, 0.3)
 
 func posicionar(d: Vector2, s: float, livre: bool) -> void:
 	_d = d
@@ -310,67 +279,6 @@ func _coluna(mostrar: bool) -> void:
 func cobre(p: Vector2) -> bool:
 	return cartao != null and cartao.visible and cartao.get_global_rect().grow(6).has_point(p)
 
-# ---------- o que mostrar ----------
-func _missao() -> Dictionary:
-	return m.nevoa.missao_atual() if m.nevoa != null else {}
-
-# a Escolta do Clã em andamento (online.gd escolta): enquanto dura, ela é a missão do cartão (André 2026-11-23)
-func escolta() -> Dictionary:
-	if m.online == null:
-		return {}
-	var E: Dictionary = m.online.escolta
-	if E.is_empty() or (E.has("ate") and Time.get_ticks_msec() > int(E.ate) + 15000): # passou do tempo e o fim não chegou
-		return {}
-	return E
-
-static func textos_escolta(E: Dictionary) -> Array:
-	var resto := ""
-	if E.has("ate"):
-		var s: int = maxi(0, int((int(E.ate) - Time.get_ticks_msec()) / 1000))
-		resto = " · %d:%02d" % [s / 60, s % 60]
-	var n := int(E.get("n", 0))
-	var mortos := mini(int(E.get("mortos", 0)), n)
-	var l2: String
-	if n <= 0:
-		l2 = "Leve os recrutas vivos" + resto
-	elif mortos < n:
-		l2 = "Onda %d/%d · Monstros %d/%d" % [int(E.get("emb", 0)), int(E.get("embs", 4)), mortos, n] + resto
-	else:
-		l2 = "Onda %d/%d vencida · Sigam" % [int(E.get("emb", 0)), int(E.get("embs", 4))] + resto
-	return ["Escolta do Clã → %s" % str(E.get("nome", "o totem")), l2]
-
-func _nome_npc(id: String) -> String:
-	for n in m.mundo.get("npcs", []):
-		if str(n.get("id", "")) == id:
-			return str(n.get("nome", id)).split(",")[0]
-	return id
-
-# a etapa da vez que o servidor mandou (história v2, André 2026-11-11: missão com etapas), se é desta missão
-func _info(M: Dictionary) -> Dictionary:
-	var hi: Dictionary = m.P.hist_info
-	return hi if not hi.is_empty() and str(hi.get("id", "")) == str(M.get("id", "")) else {}
-
-# [linha de cima, linha de baixo] (o que antes ficava embaixo do relógio do minimapa)
-func textos(M: Dictionary) -> Array:
-	var hi := _info(M)
-	if not hi.is_empty(): # o servidor já manda o texto da etapa com o andamento ("Derrube Puglins 3/6")
-		var tot: int = int(M.get("total", 1))
-		var e: int = int(hi.get("e", -1))
-		var cab := "Cap. %d · %s" % [int(M.get("cap", 0)), M.nome] if int(M.get("cap", 0)) > 0 else "Missão: %s" % M.nome
-		return [cab, ("Parte %d/%d · " % [e + 1, tot] if e >= 0 and tot > 1 else "") + str(hi.get("txt", ""))] # a parte da missão; a quantidade da etapa vem no texto "(0/1)"
-	var h: Dictionary = m.nevoa.hist()
-	var quem: String = _nome_npc(str(M.npc))
-	var l: String
-	if int(m.P.prog.nivel) < int(M.nv):
-		l = "Libera no Nv %d (%s)" % [int(M.nv), quem]
-	elif not h.get("ac", false):
-		l = "Fale com %s" % quem
-	elif int(h.get("n", 0)) >= int(M.total):
-		l = "Pronto! Volte e fale com %s" % quem
-	else:
-		l = "%d/%d · %s" % [int(h.get("n", 0)), int(M.total), quem]
-	return ["Missão: %s" % M.nome, l]
-
 func _process(dt: float) -> void:
 	var t0_parte := Time.get_ticks_usec()
 	_process_parte(dt)
@@ -384,14 +292,12 @@ func _process(dt: float) -> void:
 func _process_parte(dt: float) -> void:
 	if cartao == null or m.hud == null:
 		return
-	var M := _missao()
-	var E := escolta()
 	var editando: bool = m.hud.editando
-	var F := fixada() if E.is_empty() else {}
-	var Al := aliada() if E.is_empty() else {}
-	if not Al.is_empty(): # missão de clã aliado em andamento: no lugar da fixada e da história
+	var F := fixada()
+	var Al := aliada()
+	if not Al.is_empty(): # missão de clã aliado em andamento: no lugar da fixada
 		F = Al
-	var mostrar: bool = (not M.is_empty() or not E.is_empty() or not F.is_empty() or editando) and not m.hud.esconder_combate and not m.hud.modo_construcao and m.heroi != null
+	var mostrar: bool = (not F.is_empty() or editando) and not m.hud.esconder_combate and not m.hud.modo_construcao and m.heroi != null
 	if cartao.visible != mostrar:
 		cartao.visible = mostrar
 	_chegou_npc()
@@ -411,23 +317,7 @@ func _process_parte(dt: float) -> void:
 	_coluna(mostrar)
 	if not mostrar:
 		return
-	if not E.is_empty(): # Escolta do Clã: no lugar da missão da história enquanto dura
-		_t -= dt
-		if _t > 0.0:
-			return
-		_t = 0.25
-		var te := textos_escolta(E)
-		if l1.text != Idioma.frase(te[0]):
-			l1.text = Idioma.frase(te[0])
-		if l2.text != Idioma.frase(te[1]):
-			l2.text = Idioma.frase(te[1])
-			l2.add_theme_color_override("font_color", Color("ffb4a6"))
-		ir_btn.disabled = false
-		cartao.size = Vector2(LARGURA, 0)
-		if _marca:
-			_marca.visible = false
-		return
-	if not F.is_empty(): # missão fixada no atalho (menu.gd botao_fixar): no lugar da história
+	if not F.is_empty(): # missão fixada no atalho (menu.gd botao_fixar)
 		_t -= dt
 		if _t > 0.0:
 			return
@@ -439,88 +329,17 @@ func _process_parte(dt: float) -> void:
 			l2.add_theme_color_override("font_color", Color(1, 0.95, 0.85) if str(F.l2).begins_with("Pront") else Color(0.85, 0.82, 0.78))
 		ir_btn.disabled = false
 		cartao.size = Vector2(LARGURA, 0)
-		if _marca:
-			_marca.visible = false
 		return
-	if M.is_empty(): # modo de editar sem missão: aparece um modelo, para dar para mover
-		_t = 0.0
-		var ex := ["Missão da vez", "Aparece aqui quando tiver uma"]
-		if l1.text != Idioma.frase(ex[0]):
-			l1.text = Idioma.frase(ex[0])
-			l2.text = Idioma.frase(ex[1])
-		ir_btn.disabled = true
-		cartao.size = Vector2(LARGURA, 0)
-		return
-	_t -= dt
-	if _t > 0.0:
-		return
-	_t = 0.25
-	var tx := textos(M)
-	if l1.text != Idioma.frase(tx[0]):
-		l1.text = Idioma.frase(tx[0])
-	if l2.text != Idioma.frase(tx[1]):
-		l2.text = Idioma.frase(tx[1])
-		l2.add_theme_color_override("font_color", Color(1, 0.95, 0.85) if tx[1].begins_with("Pronto") or tx[1].contains("Volte") else Color(0.85, 0.82, 0.78))
-	ir_btn.disabled = int(m.P.prog.nivel) < int(M.nv)
-	cartao.size = Vector2(LARGURA, 0) # encolhe de novo quando o texto fica menor
-	_marca_atualizar(M)
+	# modo de editar sem missão: aparece um modelo, para dar para mover
+	_t = 0.0
+	var ex := ["Missão da vez", "Aparece aqui quando tiver uma"]
+	if l1.text != Idioma.frase(ex[0]):
+		l1.text = Idioma.frase(ex[0])
+		l2.text = Idioma.frase(ex[1])
+	ir_btn.disabled = true
+	cartao.size = Vector2(LARGURA, 0)
 
 # ---------- "Ir para" ----------
-# {pos: Vector2, nome, npc: id ou ""} do próximo passo da missão: falar com o NPC, ir caçar ou ir minerar
-func alvo() -> Dictionary:
-	var E := escolta()
-	if not E.is_empty(): # Escolta do Clã: o totem de destino
-		return {"pos": Vector2(float(E.get("x", 0)), float(E.get("z", 0))), "nome": str(E.get("nome", "o totem")), "npc": ""}
-	var M := _missao()
-	if M.is_empty():
-		return {}
-	var hi := _info(M)
-	if hi.get("alvo") is Dictionary: # história v2: o servidor diz para onde vai a etapa da vez (NPC, campo, veio, pista...)
-		var a: Dictionary = hi.alvo
-		return {"pos": Vector2(float(a.x), float(a.z)), "nome": str(a.get("nome", "a missão")), "npc": str(a.get("npc", ""))}
-	if hi.has("ev") and int(hi.get("e", -1)) >= 0: # etapa que se faz em qualquer lugar: nada de levar ao NPC da missão (barquinho ia ao Nico)
-		return {}
-	var h: Dictionary = m.nevoa.hist()
-	var npc := _npc(str(M.npc))
-	var hp := Vector2(m.heroi.position.x, m.heroi.position.z)
-	if h.get("ac", false) and int(h.get("n", 0)) < int(M.total):
-		if M.get("matar") is Dictionary: # o campo de caça pedido mais perto (fora da névoa)
-			var melhor := {}
-			var md := INF
-			for cid in M.matar.get("campos", []):
-				for cc in m.mundo.get("caca", []):
-					if str(cc.get("id", "")) != str(cid):
-						continue
-					var p := Vector2(float(cc.x), float(cc.z))
-					var d := hp.distance_to(p) + (100000.0 if m.nevoa.fechado(p.x, p.y) else 0.0)
-					if d < md:
-						md = d
-						melhor = {"pos": p, "nome": str(cc.get("nome", "o campo de caça")), "npc": ""}
-			if not melhor.is_empty():
-				return melhor
-		elif M.get("entregar") is Dictionary: # o veio do minério que ainda falta na mochila (o mais perto)
-			for k in M.entregar:
-				if m.P.contar(str(k)) >= int(M.entregar[k]):
-					continue
-				var tipo := str(k).trim_prefix("minerio_")
-				var melhor := {}
-				var md := INF
-				for mn in m.mundo.get("mina", []):
-					if str(mn.get("tipo", "")) != tipo:
-						continue
-					var p := Vector2(float(mn.x), float(mn.z))
-					var d := hp.distance_to(p) + (100000.0 if m.nevoa.fechado(p.x, p.y) else 0.0)
-					if m.trabalho and m.trabalho.zona_esgotada(str(mn.get("id", ""))):
-						d += 50000.0 # esgotado: aponta para outro com minério (se todos estiverem, ainda mostra o mais perto)
-					if d < md:
-						md = d
-						melhor = {"pos": p, "nome": str(mn.get("nome", "o veio")), "npc": ""}
-				if not melhor.is_empty():
-					return melhor
-	if npc.is_empty():
-		return {}
-	return {"pos": Vector2(float(npc.x), float(npc.z)), "nome": str(npc.get("nome", M.npc)).split(",")[0], "npc": str(M.npc)}
-
 func _npc(id: String) -> Dictionary:
 	for n in m.mundo.get("npcs", []):
 		if str(n.get("id", "")) == id:
@@ -533,39 +352,15 @@ func consertar_carrinho() -> void:
 func ir() -> void:
 	if m.rota == null or m.heroi == null:
 		return
-	if escolta().is_empty() and str(_info(_missao()).get("ev", "")) in ["diaria_vista", "diaria"]: # missão da Rosa: o Ir abre a aba Diárias
-		m.menu.abrir("diarias")
-		return
-	var Al := aliada() if escolta().is_empty() else {}
+	var Al := aliada()
 	if not Al.is_empty(): # missão de clã aliado: vai até o lugar dela (o líder, a clareira ou a dungeon)
 		m.menu.ir_diaria({"alvo": {"x": Al.x, "z": Al.z, "nome": "a missão"}})
 		return
-	var F := fixada() if escolta().is_empty() else {}
-	if not F.is_empty(): # missão fixada: o "Ir" dela (diária, guilda ou clã)
+	var F := fixada()
+	if not F.is_empty(): # missão fixada: o "Ir" dela (diária ou guilda)
 		F.ir.call()
-		return
-	var A := alvo()
-	if A.is_empty():
-		m.hud.aviso("Dá para fazer aqui mesmo" if not _info(_missao()).is_empty() else "Nenhum lugar para ir nesta missão")
-		return
-	var hp := Vector2(m.heroi.position.x, m.heroi.position.z)
-	var p: Vector2 = A.pos
-	if A.npc != "" and hp.distance_to(p) <= PERTO_NPC: # já está do lado: só conversa
-		_abrir_npc(str(A.npc))
-		return
-	var r: PackedVector2Array = m.rota.planejar(p)
-	if r.is_empty():
-		return
-	if A.npc != "": # para um pouco antes do NPC, vindo do lado de onde chega
-		var antes: Vector2 = r[r.size() - 2] if r.size() >= 2 else hp
-		if antes.distance_to(p) > PARA_ANTES:
-			r[r.size() - 1] = p + (antes - p).normalized() * PARA_ANTES
-	m.rota.ir(r, "Indo até %s" % A.nome, m.rota.OLHA, true) # viagem: vai no lobo, como o "Ir para" do mapa
-	_npc_alvo = str(A.npc) if m.rota.ativo else ""
-	if m.sons:
-		m.sons.tocar("pano", -10.0)
 
-# o "Ir para" do NPC terminou: perto dele, abre a conversa (pegar ou entregar a missão)
+# o "Ir para" do NPC terminou (minimapa.gd): perto dele, abre a conversa
 func _chegou_npc() -> void:
 	if _npc_alvo == "" or m.rota == null or m.rota.ativo:
 		return
@@ -582,54 +377,5 @@ func _abrir_npc(id: String) -> void:
 		return
 	for n in m.npcs:
 		if str(n.get("id", "")) == id:
-			m.conversa.abrir(n, false) # abriu sozinha (Ir): o primeiro toque em Missão já vale
+			m.conversa.abrir(n, false) # abriu sozinha (Ir)
 			return
-
-# ---------- marca no chão (história v2): coluna de luz lilás na pista, no fragmento ou no meio do lago ----------
-# Uma só, sem luz e sem sombra (André: FPS antes de enfeite); aparece a menos de MARCA_LONGE m.
-const MARCA_LONGE := 140.0
-const SH_MARCA := """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
-uniform vec4 cor = vec4(0.72, 0.62, 0.95, 1.0);
-void fragment() {
-	float h = 1.0 - UV.y;
-	float borda = pow(abs(dot(NORMAL, VIEW)), 1.4);
-	float pulso = 0.75 + 0.25 * sin(TIME * 2.4);
-	float risco = smoothstep(0.0, 0.25, fract(h * 3.0 - TIME * 0.6));
-	ALBEDO = mix(cor.rgb, vec3(1.0), (1.0 - h) * 0.5);
-	ALPHA = clamp(borda * (1.0 - h) * pulso * (0.35 + 0.35 * risco), 0.0, 1.0);
-}
-"""
-var _marca: MeshInstance3D
-
-func _marca_atualizar(M: Dictionary) -> void:
-	var hi := _info(M)
-	var mostrar: bool = hi.get("marca", false) == true and hi.get("alvo") is Dictionary and m.heroi != null
-	if mostrar:
-		var a: Dictionary = hi.alvo
-		var p := Vector3(float(a.x), 0.0, float(a.z))
-		mostrar = Vector2(p.x, p.z).distance_to(Vector2(m.heroi.position.x, m.heroi.position.z)) < MARCA_LONGE
-		if mostrar:
-			if _marca == null:
-				_marca = MeshInstance3D.new()
-				var c := CylinderMesh.new()
-				c.top_radius = 0.9
-				c.bottom_radius = 1.2
-				c.height = 9.0
-				c.radial_segments = 16
-				c.rings = 1
-				c.cap_top = false
-				c.cap_bottom = false
-				_marca.mesh = c
-				_marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				var mat := ShaderMaterial.new()
-				var sh := Shader.new()
-				sh.code = SH_MARCA
-				mat.shader = sh
-				_marca.material_override = mat
-				m.add_child(_marca)
-			p.y = m.chao_em(p.x, p.z) + 4.5
-			_marca.position = p
-	if _marca != null and _marca.visible != mostrar:
-		_marca.visible = mostrar

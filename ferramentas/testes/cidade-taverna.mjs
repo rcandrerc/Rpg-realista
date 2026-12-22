@@ -1,17 +1,12 @@
 // Cidade viva parte 4 (André 2026-12-18: "a taverna com um NPC que a cidade abastece", "na praça um brinquedo pra
-// sentar"): a taverna pronta é de entrar (mesas e barris lá dentro) e o taverneiro serve pratos feitos com a comida do
-// armazém da cidade: o clã dono come de graça, quem é de fora paga para o cofre da cidade, e a reserva dos moradores não
-// se vende. Na praça e nas mesas da taverna dá para sentar (kk_banco / kk_sentado); andar para longe levanta. Sem rede.
+// sentar"): a taverna pronta é de entrar (a Mesa do Clã e o balcão lá dentro; o taverneiro é enfeite desde 2026-12-20). Na praça e nas mesas da taverna dá para sentar (kk_banco / kk_sentado); andar para longe levanta. Sem rede.
 // Uso: node ferramentas/testes/cidade-taverna.mjs
-import { Simulacao, MAPA_CLAREIRA, CIDADE, ITENS } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CIDADE } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import { motivoPredio } from '../../shared/cidade.js';
-import { naPeca } from '../../shared/vilas.js';
-import { contar } from '../../shared/progresso.js';
 import { lugaresMesa } from '../../shared/jantar.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); return !!c; };
-const V = CIDADE.taverna;
 
 const s = new Simulacao(MAPA_CLAREIRA);
 s.carregarClasNpc(null); s.passoBasesNpc();
@@ -22,7 +17,7 @@ s.cla('A', { acao: 'fundar', nome: 'Ruivas' });
 a.x = pc.x; a.z = pc.z;
 s.cla('A', { acao: 'base' });
 const B = s.baseDe(a), C = B.cidade;
-B.nv = 3; delete C.gov; C.mor = 10; C.pr = []; Object.assign(C.arm, { madeira: 500, pedra: 500, peixe: 40, grao: 40, carne: 40 });
+B.nv = 3; delete C.gov; C.pr = [];
 let av = ''; const ev = []; const ev0 = s.evento.bind(s); s.evento = (e) => { if (e?.para === 'A') { ev.push(e); if (e.t === 'aviso') av = e.texto; } return ev0(e); };
 
 // a taverna e a praça prontas, cada uma num lugar livre
@@ -41,34 +36,6 @@ const tv = D.pecas.find((q) => q.m === Tt.m && Math.abs(q.x - (B.x + pt.lx)) < 0
 ok(tv, 'a taverna é a casa de entrar');
 ok(D.pecas.filter((q) => q.m === 'mesa_cla' && Math.hypot(q.x - tv.x, q.z - tv.z) < 4).length === 1, 'a Mesa do Clã lá dentro (André 2026-12-19: o jantar do clã é na Taverna)');
 ok(D.pecas.filter((q) => q.m === 'banco').length === CIDADE.predios.praca.bancos.length, 'os bancos da praça');
-
-// o taverneiro
-const [tx, tz] = naPeca({ x: tv.x, z: tv.z, ry: tv.ry }, ...Tt.dentro.taverneiro);
-const comer = (k) => s.pack('A', { acao: 'cidadeTaverna', r: k });
-a.x = tv.x + 20; a.z = tv.z;
-comer('peixe_assado');
-ok(/Chegue perto/.test(av) && !contar(a.prog.mochila, 'peixe_assado'), 'longe do taverneiro não serve');
-a.x = tx; a.z = tz + 1;
-const peixe0 = C.arm.peixe, ouro0 = a.prog.ouro;
-comer('peixe_assado');
-ok(contar(a.prog.mochila, 'peixe_assado') === 1 && C.arm.peixe === peixe0 - V.pratos.peixe_assado.peixe && a.prog.ouro === ouro0, `o clã dono come de graça; saiu ${V.pratos.peixe_assado.peixe} peixe do armazém`);
-comer('ensopado');
-ok(contar(a.prog.mochila, 'ensopado') === 1, 'ensopado (carne + grão)');
-const po0 = contar(a.prog.mochila, 'pocao');
-comer('pocao');
-ok(contar(a.prog.mochila, 'pocao') === po0, 'só os pratos da taverna');
-// a reserva dos moradores
-Object.assign(C.arm, { peixe: 3, grao: 2, carne: 2 });
-comer('peixe_assado');
-ok(/moradores/.test(av) && contar(a.prog.mochila, 'peixe_assado') === 1, 'não vende a comida da reserva dos moradores');
-Object.assign(C.arm, { peixe: 40, grao: 40, carne: 40 });
-// quem é de fora paga para o cofre da cidade
-const b = s.adicionarJogador('Bb', 'Bia', undefined, { conta: 2 });
-b.criando = false; b.ciente = true; b.prog.ouro = 1000; b.x = tx; b.z = tz + 1;
-const cofre0 = a.prog.cla.cofre | 0, preco = Math.ceil(ITENS.pao_milho.venda * V.paga);
-s.pack('Bb', { acao: 'cidadeTaverna', r: 'pao_milho' });
-ok(contar(b.prog.mochila, 'pao_milho') === 1 && b.prog.ouro === 1000 - preco && (a.prog.cla.cofre | 0) === cofre0 + preco, `quem é de fora paga ${preco} para o cofre da cidade`);
-b.x = 9999;
 
 // sentar
 const praca = D.pecas.find((q) => q.m === 'banco');
@@ -91,8 +58,3 @@ const bancoMesa = D.sol.some((o) => !o.piso && Math.abs((sx - o.x) * o.cos - (sz
 ok(!bancoMesa, 'o lugar da mesa não fica dentro de um sólido');
 s.pack('A', { acao: 'cidadeSentar', r: 'sai' });
 ok(!a.banco, 'levantar');
-// em obra: sem taverneiro
-pt.obra = 2; s.refazerBases();
-a.x = tx; a.z = tz + 1;
-comer('peixe_assado');
-ok(/Chegue perto/.test(av), 'taverna em obra não serve');

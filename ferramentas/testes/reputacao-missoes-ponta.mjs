@@ -8,7 +8,7 @@
 //   monstros que sobravam ficavam no mundo para sempre;
 // - Caçada no Nv 40 caía na arena da Mandíbula Velha (só tem o chefe); reinício do servidor tirava o líder do time.
 // Uso: node ferramentas/testes/reputacao-missoes-ponta.mjs
-import { Simulacao, MAPA_CLAREIRA, REPUTACAO, CLAS_NPC, CLA, CAVERNA, DUNGEON_MONTANHA, CACA } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, REPUTACAO, CLAS_NPC, CLA, CAVERNA, DUNGEON_MONTANHA, CACA, VOLTA_VILA } from '../../shared/index.js';
 import { DUNGEONS_GRADE, noDungeon } from '../../shared/dungeon.js';
 import { pontoDoTunel } from '../../shared/caverna.js';
 import { contar, progressoValido } from '../../shared/progresso.js';
@@ -22,6 +22,8 @@ s.carregarClasNpc(null);
 const novo = (id, nv, conta) => { const j = s.adicionarJogador(id, 'Herói ' + id, undefined, { conta }); j.criando = false; j.ciente = true; j.prog.nivel = nv; j.vida = j.vidaMax = 1e9; for (const x of s.amigosIa) x.amigaEntrar?.(id, false); return j; };
 novo('Z', 1, 699); // alguém no mundo: os bots nascem quando o primeiro jogador entra
 const C = CLAS_NPC.find((K) => K.id === 'chama'), ctxL = s.amigosIa.find((y) => y.AMIGA.id === C.lider), L = ctxL.amiga;
+// Caçada e Dungeon levam o time depois da contagem de VOLTA_VILA.canal s (André 2026-12-21, canalMissaoRep)
+const contagem = () => { for (let t = 0; t < 20 * VOLTA_VILA.canal + 4; t++) s.passo(0.05); };
 const L0 = { x: L.x, z: L.z }; // onde o Dario nasceu (a escolta da parte 4 sai daí)
 const avisos = [];
 const ev0 = s.evento.bind(s); s.evento = (e) => { if (e.t === 'aviso' && e.para) avisos.push(e.para + ': ' + e.texto); return ev0(e); };
@@ -46,7 +48,7 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
   REPUTACAO.tipos = ['cacada']; tirarDoTime();
   const j = novo('C', 50, 701); j.x = L.x + 2; j.z = L.z;
   const x00 = j.x, z00 = j.z;
-  s.aliados('C', { acao: 'aceitar', cla: 'chama' });
+  s.aliados('C', { acao: 'aceitar', cla: 'chama' }); contagem();
   // André 2026-12-07: aceitou, todos vão para a beira da área da missão (você, o time e o líder aliado)
   { const A = j.prog.repA, dj = Math.hypot(A.x - j.x, A.z - j.z), dl = Math.hypot(L.x - j.x, L.z - j.z);
     ok(A && dj <= (A.r || 10) + 20 && dl < 8 && viu('C', /levados para o começo/), `teleporte da Caçada: você a ${Math.round(dj)} m do centro da área e o líder a ${Math.round(dl)} m de você`); }
@@ -61,7 +63,7 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
   ok(!j.prog.repA && j.prog.repM.f.chama === 'ok' && s.repCom(j, 'chama').r === REPUTACAO.missao.cacada, `20 abates: cumpriu (+${s.repCom(j, 'chama').r})`);
   // depois de chegar, sair da clareira ainda falha (a regra do irmão fica)
   const k = novo('C2', 50, 702); k.x = L.x + 2; k.z = L.z; tirarDoTime();
-  s.aliados('C2', { acao: 'aceitar', cla: 'chama' }); const B = k.prog.repA;
+  s.aliados('C2', { acao: 'aceitar', cla: 'chama' }); contagem(); const B = k.prog.repA;
   Object.assign(k, { x: B.x, z: B.z }); for (let t = 0; t < 40; t++) s.passo(0.05);
   Object.assign(k, { x: B.x + B.r + REPUTACAO.longe + 30, z: B.z }); for (let t = 0; t < 20 * (REPUTACAO.longeS + 3) && k.prog.repA; t++) s.passo(0.05);
   ok(!k.prog.repA && k.prog.repM.f.chama === 'falhou' && viu('C2', /Volte para a clareira/), 'chegou e saiu da clareira por 60 s: falhou');
@@ -72,7 +74,7 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
 {
   REPUTACAO.tipos = ['dungeon']; tirarDoTime();
   const j = novo('D', 20, 703); j.x = L.x + 2; j.z = L.z;
-  s.aliados('D', { acao: 'aceitar', cla: 'chama' });
+  s.aliados('D', { acao: 'aceitar', cla: 'chama' }); contagem();
   const A = j.prog.repA, G = DUNGEON_MONTANHA, D = DUNGEONS_GRADE.find((g) => g.id === A?.dg);
   ok(A?.dg === 'montanha' && L.time === j.time && contar(j.prog.mochila, 'passe_caverna') === 0, `aceitou a Dungeon ${A?.lugar}: sem passe na mochila, o Dario no time`);
   // a viagem até a caverna não falha (o líder fica para trás)

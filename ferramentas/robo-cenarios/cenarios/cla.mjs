@@ -16,7 +16,7 @@ export async function cenarioCla(robo, rel, { conta, nomeCla }) {
   const t0 = Date.now();
 
   // 1. o nível e o ouro do cenário (atalho só da cópia)
-  robo.mandar('missaoTeste', { acao: { atalho: { nivel: 60, ouro: 400000, raridade: 2, reforco: 5, historia: true, totens: true, curar: true } } });
+  robo.mandar('atalhoTeste', { acao: { atalho: { nivel: 60, ouro: 400000, raridade: 2, reforco: 5, abrirTudo: true, totens: true, curar: true } } });
   const at = await robo.esperarEvento((e) => e.t === 'atalho', 8000);
   if (!P('atalho de teste: Nv 60, ouro, equipamento Épico', !!at, { culpa: 'robô', motivo: 'o servidor de teste não respondeu ao atalho' })) return null;
 
@@ -33,7 +33,7 @@ export async function cenarioCla(robo, rel, { conta, nomeCla }) {
     await robo.esperar(() => robo.prog?.cla, 5000);
     if (!P(`fundar o clã "${nomeCla}"`, !!robo.prog?.cla, { culpa: 'jogo', motivo: txt })) return null;
   }
-  robo.mandar('missaoTeste', { acao: { atalho: { claNv: 5, claCofre: 200000 } } });
+  robo.mandar('atalhoTeste', { acao: { atalho: { claNv: 5, claCofre: 200000 } } });
   await robo.esperarEvento((e) => e.t === 'atalho', 5000);
   await robo.esperar(() => (robo.prog?.cla?.nv | 0) >= 5, 4000);
 

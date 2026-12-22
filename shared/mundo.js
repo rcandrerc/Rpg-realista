@@ -177,6 +177,11 @@ export function montarMundo(mapaHoje) {
 // estritamente plano. Cada um é um disco de raio r aplainado na altura média dele, com uma rampa de "rampa" m em volta.
 // Vael (anel em volta do mapa de hoje): Nv 30-50 e o Porto de Vael (mini vila Nv 50) na costa leste. Ilha do Meio: Nv
 // 50-65 e um porto de cada lado. Aurora: Nv 60-100, o porto oeste e a vila grande Nv 100 no meio (bairros, Parte 7).
+// plano (André 2026-12-21: "onde você limpou a cidade ficou cratera... não quero que fique a impressão de que já existiu
+// uma cidade"): raio do disco aplainado quando ele não é o r. O Porto de Vael e Aurora não têm mais cidade, então o chão
+// fica como o relevo é (plano: 0; um disco menor ficava num buraco, porque a altura do lugar desce junto com o cais); o r
+// continua sendo a área do lugar (nome no mapa, mercador, estrada que passa).
+export const raioPlano = (L) => L.plano ?? L.r;
 export const LUGARES_MUNDO = [
   // Vael (o continente norte, em volta do mapa de hoje): Nv 32-50 e o Porto de Vael (mini vila Nv 50) na costa sul
   { id: 'c_v1', tipo: 'caca', terra: 'vael', nivel: 32, x: -232, z: -128, r: 14 },
@@ -188,7 +193,7 @@ export const LUGARES_MUNDO = [
   { id: 'c_v7', tipo: 'caca', terra: 'vael', nivel: 40, x: 135, z: -255, r: 14 },
   { id: 'c_v8', tipo: 'caca', terra: 'vael', nivel: 44, x: -360, z: -300, r: 14 },
   { id: 'c_v9', tipo: 'caca', terra: 'vael', nivel: 47, x: 690, z: -60, r: 14 },
-  { id: 'vila_vael', tipo: 'vila', terra: 'vael', nivel: 50, nome: 'Porto de Vael', x: 92, z: 318, r: 35 },
+  { id: 'vila_vael', tipo: 'vila', terra: 'vael', nivel: 50, nome: 'Costa de Vael', x: 92, z: 318, r: 35, plano: 0 },
   { id: 'porto_vael', tipo: 'porto', terra: 'vael', nome: 'Cais de Vael', x: 92, z: 372, r: 9 },
   // Ilha do Meio: um cais de frente para cada continente e os campos dos dois lados da estrada
   { id: 'porto_ilha_o', tipo: 'porto', terra: 'ilha', nome: 'Cais Norte da Ilha', x: 200, z: 559, r: 9 },
@@ -199,7 +204,7 @@ export const LUGARES_MUNDO = [
   { id: 'c_i4', tipo: 'caca', terra: 'ilha', nivel: 64, x: 105, z: 625, r: 11 },
   // Aurora (o continente sul): o cais na costa norte, a vila grande Nv 100 (bairros) e os campos Nv 66-100
   { id: 'porto_aurora', tipo: 'porto', terra: 'aurora', nome: 'Cais de Aurora', x: 200, z: 950, r: 9 },
-  { id: 'vila_aurora', tipo: 'vila', terra: 'aurora', nivel: 100, nome: 'Aurora', x: 200, z: 1085, r: 70 },
+  { id: 'vila_aurora', tipo: 'vila', terra: 'aurora', nivel: 100, nome: 'Aurora', x: 200, z: 1085, r: 70, plano: 0 },
   { id: 'c_a1', tipo: 'caca', terra: 'aurora', nivel: 66, x: -330, z: 1045, r: 14 },
   { id: 'c_a2', tipo: 'caca', terra: 'aurora', nivel: 70, x: -110, z: 1000, r: 14 },
   { id: 'c_a3', tipo: 'caca', terra: 'aurora', nivel: 74, x: -150, z: 1230, r: 14 },
@@ -384,8 +389,8 @@ function lugaresDeMina(G) {
 // mais baixo, sem paredão na estrada).
 function alturasDosLugares(G) {
   for (const L of LUGARES_MUNDO) {
-    let soma = 0, n = 0;
-    for (let a = 0; a < 6.28; a += 0.5) for (const f of [0, 0.5, 1]) { soma += alturaMundo(G, L.x + Math.cos(a) * L.r * f, L.z + Math.sin(a) * L.r * f); n++; }
+    let soma = 0, n = 0; const r = Math.max(8, raioPlano(L));
+    for (let a = 0; a < 6.28; a += 0.5) for (const f of [0, 0.5, 1]) { soma += alturaMundo(G, L.x + Math.cos(a) * r * f, L.z + Math.sin(a) * r * f); n++; }
     L.y = L.tipo === 'porto' ? 0.8 : Math.max(1.6, soma / n);
   }
   const ligados = [];
@@ -412,14 +417,16 @@ function aplainarLugares(G, dist) {
   const { nx, nz, h, passo } = G, RAMPA = 16;
   const alvo = new Map(); // quadrado -> [peso, altura] do lugar que mais manda nele
   for (const L of LUGARES_MUNDO) {
-    const R = L.r + RAMPA;
+    const rp = raioPlano(L); // a cidade que saiu fica só com um chãozinho plano (mercador), o resto é o relevo
+    if (!rp) continue;
+    const R = rp + RAMPA;
     for (let j = Math.max(0, Math.floor((L.z - R - G.z0) / passo)); j <= Math.min(nz - 1, Math.ceil((L.z + R - G.z0) / passo)); j++)
       for (let i = Math.max(0, Math.floor((L.x - R - G.x0) / passo)); i <= Math.min(nx - 1, Math.ceil((L.x + R - G.x0) / passo)); i++) {
         const k = j * nx + i, d = Math.hypot(G.x0 + i * passo - L.x, G.z0 + j * passo - L.z);
         if (d > R || dist[k] === 0) continue;
         if (L.tipo === 'porto' && h[k] < 0) continue; // o cais não aterra o mar
         const nucleo = L.tipo === 'mina' ? 6 : 3; // o veio pequeno ganha mais chão plano em volta (as pedras ficam inteiras no plano)
-        const t = Math.min(1, Math.max(0, (d - L.r - nucleo) / (RAMPA - nucleo))), w = 1 - t * t * (3 - 2 * t);
+        const t = Math.min(1, Math.max(0, (d - rp - nucleo) / (RAMPA - nucleo))), w = 1 - t * t * (3 - 2 * t);
         if (!alvo.has(k) || alvo.get(k)[0] < w) alvo.set(k, [w, L.y]);
       }
   }
@@ -471,17 +478,18 @@ function aplainarArenas(G, dist) {
 }
 // refaz o chão plano de um lugar na altura L.y (sem mexer no mapa de hoje nem nas estradas já abertas)
 function aplainarUm(G, dist, L) {
-  const { nx, nz, h, passo } = G, RAMPA = 16, R = L.r + RAMPA, nucleo = L.tipo === 'mina' ? 6 : 3;
+  const rp = raioPlano(L); if (!rp) return;
+  const { nx, nz, h, passo } = G, RAMPA = 16, R = rp + RAMPA, nucleo = L.tipo === 'mina' ? 6 : 3;
   for (let j = Math.max(0, Math.floor((L.z - R - G.z0) / passo)); j <= Math.min(nz - 1, Math.ceil((L.z + R - G.z0) / passo)); j++)
     for (let i = Math.max(0, Math.floor((L.x - R - G.x0) / passo)); i <= Math.min(nx - 1, Math.ceil((L.x + R - G.x0) / passo)); i++) {
       const k = j * nx + i, d = Math.hypot(G.x0 + i * passo - L.x, G.z0 + j * passo - L.z);
       if (d > R || dist[k] === 0 || G.estrada[k] >= 5) continue;
-      const t = Math.min(1, Math.max(0, (d - L.r - nucleo) / (RAMPA - nucleo))), w = 1 - t * t * (3 - 2 * t);
+      const t = Math.min(1, Math.max(0, (d - rp - nucleo) / (RAMPA - nucleo))), w = 1 - t * t * (3 - 2 * t);
       h[k] += (L.y - h[k]) * w;
     }
 }
 // (x, z) no miolo plano de algum lugar (até r + 3 m)
-const noLugar = (x, z, folga = 3) => LUGARES_MUNDO.find((l) => Math.hypot(x - l.x, z - l.z) <= l.r + folga);
+const noLugar = (x, z, folga = 3) => LUGARES_MUNDO.find((l) => raioPlano(l) > 0 && Math.hypot(x - l.x, z - l.z) <= raioPlano(l) + folga);
 
 // 2026-11-09 (André: "um pouco mais sinuosas, com mais curvas, respeitando que teremos que andar de carrinho"): a
 // estrada principal serpenteia entre os pontos (curvas abertas, raio de uns 50 m ou mais), reta só perto das pontas, dos

@@ -101,7 +101,8 @@ async function dragaoTripo(altura) {
   return paraB64(raiz, g.animations);
 }
 
-// { Tita: base64, Dragao: base64 }: o gerar-modelos.mjs grava tita.glb e dragao.glb
+// { Tita: base64 }: o gerar-modelos.mjs grava tita.glb. O dragão (dragao.glb) agora é o dragão humanoide do Bestiário
+// (MIXAMO.Dragao em exportar-bestiario-godot.html, André 2026-12-21); dragaoTripo() e dragao() continuam no arquivo.
 export async function modelosBosses() {
-  return { Tita: await tita(2.2), Dragao: await dragaoTripo(2.0) };
+  return { Tita: await tita(2.2) };
 }

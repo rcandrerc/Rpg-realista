@@ -30,12 +30,14 @@ const AFUNDA_MAX := 0.3
 const BASE_FAIXA := 0.12 # m (sem escala) acima do ponto mais baixo do modelo: o que encosta no chão
 var bases := {} # nome -> {"r": raio da base, "alto": altura do modelo, "y0": ponto mais baixo} (sem escala)
 var n_instancias := 0
+var _manchas_nos: Array = [] # MeshInstance3D da mancha no pé de cada marco
 var n_grupos := 0
 
 func _init(principal) -> void:
 	m = principal
 
 func _ready() -> void:
+	m.terreno.chao_mudou.connect(chao_mudou_areas)
 	var C: Dictionary = m.mundo.get("cenario", {})
 	var grupos := {} # Vector3i(pedaço x, pedaço z, índice do modelo) -> [itens]
 	var nomes: Array = []
@@ -76,11 +78,13 @@ const SOLTA := CRIA + 60.0
 const ORCAMENTO_US := 2000
 const OLHAR_CADA := 0.25
 const SALTO := 25.0
+const DP = preload("res://destino_previo.gd") # teleporte: o destino já marcado (casinha, totem, missão) monta antes
 var _nomes: Array = []
 var _grupos := {} # Vector3i(pedaço x, pedaço z, modelo) -> [itens]
 var _malhas_de := {} # nome -> [[Mesh, Transform3D], ...]
 var _celulas := {} # Vector2i(pedaço) -> [Vector3i]
 var _montadas := {} # Vector2i -> [nós]
+var _grupos_de := {} # Vector2i -> [[Vector3i (pedaço x, pedaço z, modelo), [MultiMesh de cada malha do modelo]]]
 var _fila: Array = []
 var _olhar_t := 0.0
 var _ult = null
@@ -113,7 +117,7 @@ func _process(dt: float) -> void:
 			var c: Vector2i = _fila.pop_front()
 			if _montadas.has(c):
 				continue
-			_obra = {"c": c, "ks": (_celulas[c] as Array).duplicate(), "nos": [], "j": 0, "ts": []}
+			_obra = _nova_obra(c)
 		_passo_obra()
 
 func _olhar() -> void:
@@ -123,15 +127,18 @@ func _olhar() -> void:
 	var p := Vector2(cp.x, cp.z)
 	var fila: Array = []
 	for c in _celulas:
-		var d := p.distance_to(_meio(c))
+		var mc := _meio(c)
+		var d := p.distance_to(mc)
+		var vai := DP.perto(mc.x, mc.y, JA) # teleporte a caminho (destino_previo.gd): vai estar na tela na chegada
 		if _montadas.has(c):
-			if d > SOLTA:
+			if d > SOLTA and not vai:
 				_soltar(c)
 		elif d < JA:
 			_montar(c) # já devia estar na tela: inteiro, agora
-		elif d < CRIA:
-			fila.append([d, c])
-	if not _obra.is_empty() and p.distance_to(_meio(_obra.c)) > SOLTA:
+		elif d < CRIA or vai:
+			fila.append([minf(d, DP.dist(mc.x, mc.y)), c]) # pela fila, com o orçamento de quando se anda
+	var om = null if _obra.is_empty() else _meio(_obra.c)
+	if om != null and p.distance_to(om) > SOLTA and not DP.perto(om.x, om.y, JA):
 		for g in _obra.nos: # a câmera foi embora no meio da obra
 			remove_child(g)
 			g.queue_free()
@@ -145,6 +152,7 @@ func _soltar(c: Vector2i) -> void:
 			remove_child(g)
 			g.queue_free()
 	_montadas.erase(c)
+	_grupos_de.erase(c)
 
 # o quadrado inteiro de uma vez (continua a obra dele, se já tinha começado)
 func _montar(c: Vector2i) -> void:
@@ -152,7 +160,7 @@ func _montar(c: Vector2i) -> void:
 		return
 	if _obra.is_empty() or _obra.c != c:
 		var guarda := _obra
-		_obra = {"c": c, "ks": (_celulas[c] as Array).duplicate(), "nos": [], "j": 0, "ts": []}
+		_obra = _nova_obra(c)
 		while not _obra.is_empty():
 			_passo_obra()
 		_obra = guarda
@@ -162,6 +170,9 @@ func _montar(c: Vector2i) -> void:
 
 # um passo da obra: o lugar de uma peça; fechou o grupo (quadrado x modelo), nascem as cópias; fechou o quadrado, pronto
 var _obra := {}
+func _nova_obra(c: Vector2i) -> Dictionary:
+	return {"c": c, "ks": (_celulas[c] as Array).duplicate(), "nos": [], "grupos": [], "j": 0, "ts": []}
+
 func _passo_obra() -> void:
 	var k: Vector3i = _obra.ks[0]
 	var nome: String = _nomes[k.z]
@@ -170,6 +181,7 @@ func _passo_obra() -> void:
 		_obra.ts.append(_lugar(itens[_obra.j], bases[nome]))
 		_obra.j += 1
 		return
+	var mms: Array = []
 	for par in _malhas_de[nome]:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -186,13 +198,16 @@ func _passo_obra() -> void:
 		g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		add_child(g)
 		_obra.nos.append(g)
+		mms.append(mm)
 		n_grupos += 1
+	_obra.grupos.append([k, mms])
 	n_instancias += itens.size()
 	_obra.ks.pop_front()
 	_obra.j = 0
 	_obra.ts = []
 	if _obra.ks.is_empty():
 		_montadas[_obra.c] = _obra.nos
+		_grupos_de[_obra.c] = _obra.grupos
 		n_celulas_feitas += 1
 		_obra = {}
 
@@ -215,6 +230,49 @@ func _manchas(marcos: Array) -> void:
 		mi.visibility_range_end_margin = 6.0
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		add_child(mi)
+		_manchas_nos.append(mi)
+
+# o chão mudou de altura (aviso terreno.chao_mudou: a cidade do clã nivelou o chão; André 2026-12-21: "tem várias pedras
+# flutuando... até árvore"): as peças já montadas e as manchas dessas áreas vão para o chão novo, pela mesma conta de
+# quando nascem. O que ainda não está montado já nasce no chão novo; o grupo em obra recomeça com ele.
+func chao_mudou_areas(areas: Array) -> void:
+	for c in _grupos_de:
+		if _toca(areas, Rect2(c.x * PEDACO, c.y * PEDACO, PEDACO, PEDACO).grow(1.0)):
+			_assentar(_grupos_de[c], areas)
+	if not _obra.is_empty():
+		_assentar(_obra.grupos, areas)
+		_obra.j = 0
+		_obra.ts = []
+	for mi: MeshInstance3D in _manchas_nos:
+		var p := mi.position
+		if _dentro(areas, Vector2(p.x, p.z)):
+			mi.position.y = m.terreno.relevo(p.x, p.z) + 0.03
+
+func _assentar(grupos: Array, areas: Array) -> void:
+	for g in grupos:
+		var k: Vector3i = g[0]
+		var nome: String = _nomes[k.z]
+		var pares: Array = _malhas_de[nome]
+		var itens: Array = _grupos[k]
+		for j in itens.size():
+			var p: Dictionary = itens[j]
+			if not _dentro(areas, Vector2(float(p.x), float(p.z))):
+				continue
+			var t := _lugar(p, bases[nome])
+			for i in pares.size():
+				g[1][i].set_instance_transform(j, t * pares[i][1])
+
+static func _toca(areas: Array, r: Rect2) -> bool:
+	for a: Rect2 in areas:
+		if a.intersects(r):
+			return true
+	return false
+
+static func _dentro(areas: Array, p: Vector2) -> bool:
+	for a: Rect2 in areas:
+		if a.has_point(p):
+			return true
+	return false
 
 # onde fica cada item: gira (ry), inclina (rx, rz: parede torta, carroça largada), escala e pousa no chão (y = enterrado)
 func _lugar(p: Dictionary, base: Dictionary) -> Transform3D:

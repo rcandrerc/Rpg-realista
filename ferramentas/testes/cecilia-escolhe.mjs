@@ -41,8 +41,8 @@ const novo = (quem = 'cecilia') => {
 // 3) "tá fazendo o quê?" -> o campo e o nível; "posso ir com você?" -> claro, convite, vai na frente
 {
   const { s, j, c, a } = novo();
-  a.prog.hist = { v: 2, p: 999, ac: false, e: 0, n: 0, m: 0 }; a.prog.nivel = 36; j.prog.nivel = 36;
-  j.prog.hist = { v: 2, p: 999, ac: false, e: 0, n: 0, m: 0 }; // ele já liberou tudo
+  a.prog.hist = { v: 3, p: 999 }; a.prog.nivel = 36; j.prog.nivel = 36;
+  j.prog.hist = { v: 3, p: 999 }; // ele já liberou tudo
   const v = c.sairCacarAmiga(a, j, 'imps');
   ok(v.ok, 'ela saiu para caçar sozinha');
   const ctx = c.contextoAmiga('andre');
@@ -78,8 +78,10 @@ const novo = (quem = 'cecilia') => {
 // 6) André 2026-11-17: "e se o lugar não tiver sido destravado por mim ele teria como avisar? pois já aconteceu comigo"
 {
   const { s, j, c, a } = novo();
-  a.prog.hist = { v: 2, p: 999, ac: false, e: 0, n: 0, m: 0 }; a.prog.nivel = 36; j.prog.nivel = 36;
-  j.prog.hist = { v: 2, p: 0, ac: false, e: 0, n: 0, m: 0 }; // ele ainda está na primeira missão
+  const { NEVOA_ABERTA } = await import('../../shared/dados.js'), ATE = NEVOA_ABERTA.ate;
+  NEVOA_ABERTA.ate = 0; // sem a faixa que começa aberta: a região dos Imps fecha para quem não tem o nível dela
+  a.prog.hist = { v: 3, p: 999 }; a.prog.nivel = 36;
+  j.prog.hist = { v: 3, p: 0 }; j.prog.nivel = 10; // ele ainda não tem o nível da região
   const v = c.sairCacarAmiga(a, j, 'imps');
   const { zonaFechadaEm } = await import('../../shared/historia.js');
   ok(v.ok && zonaFechadaEm(j.prog, v.c.x, v.c.z), `ela caça num campo que ele ainda não liberou (${v.c.nome})`);
@@ -93,6 +95,7 @@ const novo = (quem = 'cecilia') => {
   s.time('andre', { acao: 'aceitar', com: a.id });
   const L = a.ia.seguido?.c;
   ok(a.time === j.time && L && !zonaFechadaEm(j.prog, L.x, L.z) && !zonaFechadaEm(a.prog, L.x, L.z), `leva ele para um campo que os dois podem ir (${L?.nome})`);
+  NEVOA_ABERTA.ate = ATE;
 }
 // 7) André 2026-11-19: "eu quero que deixe igualzinho... vamos, eu te sigo. Aí ele escolhe o que ele quer fazer. E se ele me
 // chamar, bora caçar monstro, eu falar bora, ele entender e ele ir, e eu sigo ele e ele me leva. Não ficar 'bora, pra onde?'"

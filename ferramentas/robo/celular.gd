@@ -171,7 +171,7 @@ func _medir_menu(m) -> void:
 		"eu": {"nome": "Robô", "nv": 40, "hp": 500, "hpM": 600, "mp": 90, "mpM": 100, "vg": 70, "vgM": 100, "morto": 0},
 		"m": membros, "bauCla": {}, "plantas": [], "veic": {"carrinho": 0, "mercante": 0}, "funcoes": [], "recursos": [], "tiers": [],
 		"rec": {}, "log": [], "dep": [], "clas": [], "base": null, "baseNiveis": []}
-	for aba in ["status", "mochila", "habilidades", "criar", "missoes", "diarias", "guilda", "cla", "cla10", "cla_missoes", "titulos"]:
+	for aba in ["status", "mochila", "habilidades", "criar", "aliadas", "diarias", "guilda", "cla", "cla10", "titulos"]:
 		if aba == "cla10":
 			m.P.cla = cla10
 		var ds := PackedFloat32Array()

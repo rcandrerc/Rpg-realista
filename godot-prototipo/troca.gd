@@ -819,7 +819,7 @@ func linha_botoes(eu: Dictionary, ele: Dictionary, outro: String) -> Control:
 	var tranca := bool(eu.get("tranca", false))
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.set_meta("pt", "Trancada · toque para abrir" if tranca else "Trancar oferta") # o guia das missões acha o botão pelo texto em português
+	b.set_meta("pt", "Trancada · toque para abrir" if tranca else "Trancar oferta") # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b.text = Idioma.frase(str(b.get_meta("pt")))
 	b.add_theme_font_size_override("font_size", 15)
 	b.custom_minimum_size = Vector2(0, 44)

@@ -9,6 +9,7 @@ extends Node
 #   progresso (vilaAte, relógio do servidor), então sair e entrar não zera. Online quem decide é o servidor.
 
 const D = preload("res://dados.gd")
+const DestinoPrevio = preload("res://destino_previo.gd") # o destino monta durante a canalização (André 2026-12-21)
 const ARQUIVO := "user://lugar.cfg"
 const GUARDAR_CADA := 20.0 # s entre uma gravação do lugar e outra (fora do quadro, sem tranco)
 const ESPERA_SERVIDOR := 3.0 # s depois do fim da canalização esperando o servidor confirmar
@@ -85,6 +86,7 @@ func pedir() -> void:
 	m.rede("vila")
 	canal = {"t": 0.0, "dur": V.canal}
 	_congelou = false
+	DestinoPrevio.marcar(_destino_casa()) # online o servidor manda o lugar exato no "comeca" (online.gd)
 	# a mão sobe devagar (a mesma magia da Cura, em câmera lenta) e fica erguida enquanto o círculo carrega
 	m.heroi_anim.play("cura", 0.35, 0.5)
 	m.fx.volta_vila(m.heroi, V.canal)
@@ -111,6 +113,7 @@ func pedir_totem(t: Dictionary) -> void:
 	m.rede("totem", {"para": str(t.id)})
 	canal = {"t": 0.0, "dur": float(m.totem.T.canal), "totem": t}
 	_congelou = false
+	DestinoPrevio.marcar(Vector3(float(t.x), 0.0, float(t.z)))
 	m.heroi_anim.play("cura", 0.35, 0.5)
 	m.fx.volta_vila(m.heroi, float(m.totem.T.canal))
 
@@ -143,17 +146,56 @@ func pedir_guilda() -> void:
 	m.heroi_anim.play("cura", 0.35, 0.5)
 	m.fx.volta_vila(m.heroi, dur)
 
+# Missão de clã aliado (André 2026-12-21: "coloque um castime igual recall e teleporte pra dar esse tempo"): o servidor
+# (shared/reputacao.js canalMissaoRep) avisa que leva o time em dur s para p; aqui a mesma canalização da casinha, só
+# que sem cancelar (mexer, atacar ou apanhar não param: quem leva é o servidor), e o lugar de lá já vai montando
+func pedir_missao(dur: float, p: Vector3, nome := "") -> void:
+	if m.h.morto > 0.0:
+		return
+	if ativo():
+		cancelar("", true)
+	# André 2026-12-21 ("aceita a missão, fica lá esperando, nada, pluf, teleportado"): o menu dos Aliados (onde se aceita)
+	# cobria a tela e escondia a barra "Indo para a missão" e o círculo; fecha para a contagem aparecer
+	if m.menu and m.menu.aberto():
+		m.menu.fechar()
+	canal = {"t": 0.0, "dur": dur, "missao": true, "nome": nome} # nome: o lugar da missão (a barra diz "Viajando para ...")
+	_congelou = false
+	m.heroi_anim.play("cura", 0.35, 0.5)
+	m.fx.volta_vila(m.heroi, dur)
+	DestinoPrevio.marcar(p)
+
+# para onde a casinha leva, pelo que o aparelho sabe (online o servidor confirma no "comeca", Simulacao.destinoCasa)
+func _destino_casa() -> Vector3:
+	if tem_base():
+		var B: Dictionary = m.base_cla.minha()
+		if B.get("bau") is Dictionary:
+			return Vector3(float(B.bau.x), 0.0, float(B.bau.z) + 2.5)
+		if B.has("x") and B.has("z"):
+			return Vector3(float(B.x), 0.0, float(B.z))
+	return D.NASCIMENTO
+
+# o servidor disse para onde vai (evento "vila" com fase "comeca", online.gd)
+func destino_do_servidor(p: Vector3) -> void:
+	if ativo():
+		DestinoPrevio.marcar(p)
+
 # texto da barra do meio da tela
 func texto() -> String:
+	if ativo() and canal.has("missao"): # André 2026-12-22: igual à barra do totem ("Viajando para Aurora")
+		return "Viajando para %s" % canal.nome if str(canal.get("nome", "")) != "" else "Indo para a missão"
 	if ativo() and canal.has("guilda"):
 		return "Indo para a Guilda"
 	if ativo() and canal.has("totem"):
 		return "Viajando para %s" % canal.totem.nome
 	return "Voltando para a base" if tem_base() else "Voltando para a vila"
 
-func cancelar(motivo := "Volta para a vila cancelada") -> void:
+# forcar: a viagem da missão de clã aliado (pedir_missao) só para quando o servidor manda ("cancela") ou a conexão cai
+func cancelar(motivo := "Volta para a vila cancelada", forcar := false) -> void:
 	if not ativo():
 		return
+	if canal.has("missao") and not forcar:
+		return # o servidor leva todo mundo no fim da contagem, mexendo ou não
+	DestinoPrevio.limpar()
 	if canal.has("guilda"):
 		motivo = motivo.replace("Volta para a vila cancelada", "Voltar à Guilda cancelado").replace("volta para a vila", "volta à Guilda")
 	if canal.has("totem"): # totem: "viagem", não "volta para a vila"
@@ -175,6 +217,7 @@ func chegar(para: Vector3, totem_id := "", guilda := false, poco := false) -> vo
 	m.mov.por_em(para, poco) # poço da dungeon (D4): a altura que o servidor mandou (o salão fica debaixo da ilha)
 	m.heroi.position = m.mov.posicao()
 	m.cam.colocar(m.heroi.position)
+	DestinoPrevio.limpar() # a câmera já está lá: cada parte segue pela distância dela
 	m.fx.volta_vila_fim(m.heroi, true, de)
 	m.heroi_anim.play("parada" if m.h.modo == "Magia" else "espada_parada", 0.3)
 	if poco: # o aviso do poço vem do servidor; não é Voltar para a vila (nem recarga)
@@ -210,6 +253,10 @@ func passo(dt: float) -> void:
 	if not ativo():
 		return
 	canal.t += dt
+	if canal.has("missao"): # quem leva é o servidor ("chegou"); caiu ou ele não levou: para
+		if m.h.morto > 0.0 or canal.t > canal.dur + ESPERA_SERVIDOR:
+			cancelar("", true)
+		return
 	# braço no alto: a animação quase para ali (canalizando) até o fim
 	if not _congelou and canal.t > 1.1:
 		_congelou = true

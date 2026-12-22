@@ -1,5 +1,6 @@
-// Salário dos soldados (plano da cidade aprovado pelo André em 17/12): a fórmula de hoje x3, crescendo com o nível (Nv 20 =
-// 318, Nv 50 = 966, Nv 80 = 1.938, Nv 100 = 2.766 por semana), vai para a BOLSA do soldado; a taxa semanal da base acabou.
+// Salário dos soldados: a fórmula de antes (André 2026-12-20: "o salário volte ao que era antes mas continue indo pros
+// recrutas"; Nv 20 = 106, Nv 50 = 322, Nv 80 = 646, Nv 100 = 922 por semana), vai para a BOLSA do soldado; a taxa semanal
+// da base acabou.
 // Vale igual para o clã do jogador e o clã bot. Sem rede. Uso: node ferramentas/testes/cidade-salario.mjs
 import { Simulacao, MAPA_CLAREIRA, CLA, CLAS_NPC } from '../../shared/index.js';
 import { semanaDe } from '../../shared/cla.js';
@@ -7,7 +8,7 @@ import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
 const T = null; // a semana não depende do tipo (semanaDe ignora T)
-ok([[20, 318], [50, 966], [80, 1938], [100, 2766]].every(([n, v]) => semanaDe(T, n) === v), `a semana x3: ${[20, 50, 80, 100].map((n) => semanaDe(T, n)).join(', ')}`);
+ok([[20, 106], [50, 322], [80, 646], [100, 922]].every(([n, v]) => semanaDe(T, n) === v), `a semana de antes (sem o x3): ${[20, 50, 80, 100].map((n) => semanaDe(T, n)).join(', ')}`);
 
 // clã do jogador: o cofre paga, a bolsa do recruta recebe
 const s = new Simulacao(MAPA_CLAREIRA);

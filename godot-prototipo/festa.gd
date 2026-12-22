@@ -101,19 +101,6 @@ func do_aviso(t: String) -> bool:
 			nt = nt.substr(0, it)
 		_faixa({"tipo": "grande", "cab": "NOVO TÍTULO", "titulo": nt, "sub": sub_t, "cor": SISTEMA, "tit": Color("ffe7a8"), "dur": 3.0, "som": "festa_libera", "faiscas": 16})
 		return true
-	# Escolta do Clã (André 2026-11-23: "um aviso mais chamativo... que aparecesse e desaparecesse bem em frente"):
-	# emboscada é faixa grande vermelha no meio da tela, com som e tremida; falhar e cumprir também
-	if t.begins_with("Emboscada"):
-		var tit := t.get_slice("!", 0)
-		var chefe := t.contains("veio junto")
-		_faixa({"tipo": "grande", "cab": "ESCOLTA DO CLÃ", "titulo": ("EMBOSCADA FINAL!" if chefe else tit.to_upper() + "!"), "sub": t.substr(t.find("!") + 1).strip_edges(),
-			"cor": VERMELHO, "tit": Color("ffb3a6"), "dur": 3.0, "som": "festa_falha", "soco": 0.6})
-		return true
-	if t.begins_with("Escolta do Clã falhou"):
-		_faixa({"tipo": "grande", "cab": "ESCOLTA DO CLÃ", "titulo": "Falhou", "sub": t.substr(t.find(":") + 1).strip_edges() if t.contains(":") else "Pode tentar de novo agora", "cor": VERMELHO, "dur": 3.0, "som": "festa_falha"})
-		return true
-	if t.begins_with("Escolta do Clã cumprida"): # a tela de missão concluída já veio do evento missaoCla (online.gd)
-		return true
 	if t.begins_with("Liberado: "):
 		liberado(t.substr(10))
 		return true
@@ -196,20 +183,10 @@ func atalho(p: Vector2) -> bool:
 		m.menu.abrir("status")
 	return true
 
+# missão concluída (Diárias, Guilda, Missões de Reputação): a janela grande com o nome
 func missao(nome: String, sub := "", lista: Array = []) -> void:
 	_faixa({"tipo": "grande", "cab": "MISSÃO CONCLUÍDA", "titulo": nome, "sub": sub, "lista": lista, "cor": SISTEMA, "tit": Color("ffe7a8"), "dur": 3.2 + 0.6 * lista.size(),
 		"som": "festa_missao", "coluna": "9fe4ff", "faiscas": 30, "soco": 2.5})
-
-# História v2 (André 2026-11-11): cartão de capítulo. Abre: "CAPÍTULO 3" + nome + a frase de efeito. Fecha: "CAPÍTULO 3
-# CONCLUÍDO" + nome + o nível do próximo capítulo (o nome dele só aparece no Diário quando chegar no nível).
-func capitulo(fase: String, n: int, nome: String, frase: String, prox) -> void:
-	if fase == "abre":
-		_faixa({"tipo": "grande", "cab": "CAPÍTULO %d" % n, "titulo": nome, "sub": frase, "cor": SISTEMA, "tit": Color("e6dcff"), "dur": 4.2,
-			"som": "festa_missao", "coluna": "b9a4ff", "faiscas": 24, "soco": 2.0})
-	else:
-		var sub := ("Próximo capítulo no Nv %d" % int(prox.get("nv", 0))) if prox is Dictionary else "Fim do que já foi escrito. Continua..."
-		_faixa({"tipo": "grande", "cab": "CAPÍTULO %d CONCLUÍDO" % n, "titulo": nome, "sub": sub, "cor": SISTEMA, "tit": Color("ffe7a8"), "dur": 3.8,
-			"som": "festa_nivel", "faiscas": 30})
 
 func liberado(txt: String) -> void:
 	# várias coisas liberadas juntas (subiu 2 níveis, missão que abre zona) viram uma janela só
@@ -461,7 +438,7 @@ func _desenhar_faixa(tam: Vector2) -> void:
 	var grande: bool = f.tipo == "grande"
 	var cor: Color = f.cor
 	var W: float = min(tam.x * 0.9, 600.0 if grande else 470.0)
-	var lista: Array = f.get("lista", []) # linhas a mais embaixo (Escolta do Clã: cada recruta que subiu de nível)
+	var lista: Array = f.get("lista", []) # linhas a mais embaixo
 	var extra: float = 24.0 * lista.size() + (8.0 if not lista.is_empty() else 0.0)
 	# título comprido da janelinha (nomes de quem matou o boss, time grande): quebra em linhas em vez de sair da tela
 	var tit_linhas: Array = [str(f.titulo)]

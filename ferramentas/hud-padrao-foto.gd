@@ -25,11 +25,8 @@ func _initialize() -> void:
 		m.online.esconder_login()
 	if m.get("dia") != null:
 		m.dia.ajustar(10.0)
-	# missão ativa (como se viesse do servidor) e time de 2
+	# time de 2 (como se viesse do servidor)
 	m.online.ligado = true
-	m.P.prog["hist"] = {"p": 5, "ac": true, "e": 0, "n": 0}
-	var M: Dictionary = m.nevoa.missao_atual()
-	m.P.hist_info = {"id": str(M.get("id", "")), "cap": int(M.get("cap", 0)), "nome": str(M.get("nome", "")), "txt": "Confira sua barra de habilidades (Menu > Habilidades)", "e": 0, "ev": "barra"}
 	m.amigos.time = [{"id": "c1", "nome": "Cecília", "nivel": 12, "vida": 80, "vidaMax": 100, "mana": 40, "manaMax": 60},
 		{"id": "d1", "nome": "Dario", "nivel": 11, "vida": 55, "vidaMax": 100, "mana": 60, "manaMax": 60}]
 	m.amigos.lider = "c1"

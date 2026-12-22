@@ -41,9 +41,8 @@ var aberta := "" # "multi", "config" ou "creditos" ("" = fechada); a conta é um
 var aba_config := "ajustes" # Configurações: "ajustes" (som, câmera, gráficos...) ou "conta"
 var _atualizar_t := 0.0
 var _confirmar_apagar := false # Conta > Apagar personagem: segunda tela pedindo confirmação
-# missões desligadas (André 2026-11-27, MISSOES_LIGA em shared/dados.js, habilidades.json historia.liga): o ícone some
 var itens_vis: Array = ITENS
-var _confirmar_reset := "" # só a conta do André: "partida" ou "missoes" pedindo o segundo toque
+var _confirmar_reset := "" # só a conta do André: "partida" pedindo o segundo toque
 var _bug_ms := -100000 # o último Reportar bug (um a cada 20 s, como no servidor)
 var _apagando := false
 # configurações
@@ -67,7 +66,7 @@ func _ready() -> void:
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(raiz)
 	# o ícone Missões fica sempre (André 2026-12-07: "não colocou o botão para missões"): a aba Aliados não tem chave para
-	# desligar, e Diárias/Guilda/História aparecem conforme historia.liga* (menu.gd _aba_missao_ligada)
+	# desligar, e Diárias/Guilda aparecem conforme historia.ligaDiarias/ligaGuilda (menu.gd _aba_missao_ligada)
 	var n := itens_vis.size()
 	lugar = Control.new()
 	lugar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -87,7 +86,6 @@ func _ready() -> void:
 		var b := _icone(itens_vis[i][2], itens_vis[i][1])
 		b.position = Vector2(i * (TAM + ESPACO), 0)
 		var k: String = itens_vis[i][0]
-		b.set_meta("guia", "topo:" + k) # guia das missões (guia.gd): este ícone pisca quando é o próximo toque
 		if k == "vila":
 			b.pressed.connect(func(): m.volta.pedir())
 			_recarga_vila(b)
@@ -103,7 +101,7 @@ func _ready() -> void:
 			b.pressed.connect(func(): m.arena_pvp.abrir())
 		elif k == "cla": # André 2026-11-22: painel do clã (membros, cofre, semana, recrutas; menu.gd montar_cla)
 			b.pressed.connect(func(): m.menu.abrir("cla"))
-		elif k == "missoes": # a lista das missões (menu.gd montar_missoes), sozinha, sem as abas do personagem
+		elif k == "missoes": # as abas de Missões (Diárias, Guilda, Reputação), sem as abas do personagem
 			b.pressed.connect(func(): m.menu.abrir(m.menu.aba_missoes_inicial()))
 		elif k == "mochila": # André 2026-11-04: a bolsa (Mochila e Criar) sai do menu da barra de vida e ganha botão aqui
 			b.pressed.connect(func(): m.menu.abrir_bolsa())
@@ -111,7 +109,6 @@ func _ready() -> void:
 			b.pressed.connect(func(): abrir(k))
 		itens.add_child(b)
 	seta = _icone("topo_seta", "Recolher menu")
-	seta.set_meta("guia", "topo:seta") # menu recolhido: o guia pisca a seta para abrir
 	seta.anchor_left = 1.0
 	seta.anchor_right = 1.0
 	seta.offset_left = -(MARGEM.x + TAM)
@@ -351,18 +348,11 @@ func abrir(qual: String) -> void:
 	montar()
 
 func fechar() -> void:
-	var era := aberta
 	janela.visible = false
 	aberta = ""
-	# André 2026-11-16: a etapa "chame alguém para o time" ensina pela tela de amigos, mas não trava. Fechou sem time: segue sozinho
-	if era == "multi" and _etapa_time() and not (m.amigos and m.amigos.time.size() > 1):
-		m.rede("time", {"acao": "sozinho"})
 	_confirmar_apagar = false # "Voltar ao jogo" na confirmação vale como "Não, manter"
 	if not (m.menu and m.menu.aberto()) and not (m.chat and m.chat.aberto()):
 		m.hud.bloqueado = false
-
-func _etapa_time() -> bool:
-	return m.P != null and m.P.hist_info is Dictionary and str(m.P.hist_info.get("ev", "")) == "time"
 
 func aberto() -> bool:
 	return janela != null and janela.visible
@@ -425,7 +415,7 @@ func _texto(t: String, cor := Menu.TEXTO, tam := 16) -> Label:
 func _botao(t: String, fn: Callable, principal := true, perigo := false) -> Button:
 	var b := Button.new()
 	b.text = Idioma.frase(t)
-	b.set_meta("pt", t) # o guia das missões acha o botão pelo texto em português
+	b.set_meta("pt", t) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, 46)
 	b.add_theme_font_size_override("font_size", 17)
@@ -585,8 +575,6 @@ func montar_multi() -> void:
 	if o and o.ligado:
 		var ping := "" if o.rede.ping_ms < 0 else " · %d ms" % o.rede.ping_ms
 		_texto(tr("Online · %d %s%s") % [o.jogadores, tr("jogador") if o.jogadores == 1 else tr("jogadores"), ping], Menu.VERDE, 18)
-		if _etapa_time(): # missão de time: ensina a chamar, mas sozinho também dá (André 2026-11-16)
-			_texto("Sem ninguém? Feche e vá sozinho.", Menu.OURO_CLARO, 17)
 		if m.amigos: # amigos (até 20) e time (amigos.gd)
 			m.amigos.montar_janela(self)
 		_add(_botao("Jogar sozinho", func():
@@ -674,8 +662,8 @@ func montar_config() -> void:
 	_resets_teste() # na coluna da direita: embaixo da esquerda ficava cortado no celular (André 2026-11-24, versão 3156)
 	conteudo = principal
 
-# Só na conta do André (André 2026-11-24: "um reset da partida... e põe um reset de missões também, mas separado; coloca os
-# 2 botões na aba configurações"). O servidor confere a conta. Cada um pede um segundo toque antes de valer.
+# Só na conta do André (André 2026-11-24: "um reset da partida... coloca os botões na aba configurações"). O servidor
+# confere a conta. Pede um segundo toque antes de valer (o reset de missões saiu com a história, 2026-12-22).
 func _resets_teste() -> void:
 	if m.P == null or not m.P.teste_reset:
 		return
@@ -689,21 +677,9 @@ func _resets_teste() -> void:
 		_add(_botao("Não, manter", func():
 			_confirmar_reset = ""
 			montar()))
-	elif _confirmar_reset == "missoes":
-		_texto("Resetar as missões? A sua história volta para a primeira missão. Nível, itens e clã ficam.", Menu.TEXTO, 14)
-		_add(_botao("Sim, resetar as missões", func():
-			_confirmar_reset = ""
-			m.rede("missaoTeste", {"acao": "zerar"})
-			montar(), false, true))
-		_add(_botao("Não, manter", func():
-			_confirmar_reset = ""
-			montar()))
 	else:
 		_add(_botao("Resetar partida", func():
 			_confirmar_reset = "partida"
-			montar(), false, true))
-		_add(_botao("Resetar missões", func():
-			_confirmar_reset = "missoes"
 			montar(), false, true))
 
 # abas de Configurações (André 2026-11-16): Ajustes e Conta. A escolhida fica dourada, como no Idioma.
@@ -717,7 +693,6 @@ func _abas_config() -> void:
 				aba_config = k
 				_confirmar_apagar = false
 				montar(), aba_config == k)
-		b.set_meta("guia", "config:" + k)
 		b.custom_minimum_size = Vector2(150, 40)
 		linha.add_child(b)
 	conteudo.add_child(linha)

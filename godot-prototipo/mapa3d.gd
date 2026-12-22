@@ -1244,10 +1244,10 @@ func _nevoa(c: Control, tam: Vector2, longe: bool) -> void:
 				n += 1
 		if n == 0 or longe: # de longe só a mancha (os nomes embolam com os das vilas)
 			continue
-		var M: Dictionary = m.nevoa.H.missoes[int(m.nevoa.quem_libera[id])]
+		var M: Dictionary = m.nevoa.H.abre[int(m.nevoa.quem_libera[id])]
 		var centro := soma / n
 		mm._texto(c, centro, "Névoa: %s" % Z.nome, 14, Color("e6dcff"))
-		mm._texto(c, centro + Vector2(0, 16), "Missão Nv %d (%s)" % [int(M.nv), str(M.get("npcNome", M.npc))], 12, Color(0.85, 0.82, 0.78))
+		mm._texto(c, centro + Vector2(0, 16), "Libera no nível %d" % int(M.nv), 12, Color(0.85, 0.82, 0.78))
 
 # contorno de cada zona da névoa, simplificado (até ~90 pontos: de longe uma mancha não precisa de mais) e guardado
 var _pols_nevoa := {}
@@ -1575,23 +1575,6 @@ func _toque_totem(lp: Vector2) -> void:
 	mm.totem_alvo = melhor
 	if m.sons:
 		m.sons.tocar("pano", -14.0)
-
-# guia das missões (guia.gd): onde está, na tela, o totem de destino ou o botão "Teleportar" (Rect2() = não aparece)
-func guia_totem(k: String) -> Rect2:
-	var g := get_global_rect().position
-	if mm.totem_alvo != "" and (k == "" or mm.totem_alvo == k) and b_tp.has_area():
-		return Rect2(g + b_tp.position, b_tp.size)
-	if not pronto:
-		return Rect2()
-	for t in m.totem.T.lista:
-		var id := str(t.id)
-		if id == str(mm.totem_de.get("id", "")) or not m.totem.descoberto(id) or (k != "" and id != k):
-			continue
-		var q := _em(float(t.x), float(t.z), 8.0)
-		if not _na_tela_ok(q, size, 0.0):
-			continue
-		return Rect2(g + q - Vector2(20, 20), Vector2(40, 40))
-	return Rect2()
 
 func _fita2d(c: Control, centro: Vector2, txt: String, tam: int, l: Dictionary) -> void:
 	txt = Idioma.frase(txt)

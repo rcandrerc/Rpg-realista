@@ -4,6 +4,7 @@
 import { Simulacao, MAPA_CLAREIRA, ESTACOES_PUBLICAS, contar } from '../../shared/index.js';
 import './_tudo-aberto.mjs';
 import './_relogio-fixo.mjs'; // relógio fixo: no GitHub (máquina cheia) a lenha queimava entre duas linhas
+import { casaDoComercio } from './_casa-comercio.mjs';
 // cada baú com o seu estoque (2026-11-27): o primeiro baú do lote
 const bauDe = (L) => Object.values(L.baus || {})[0]?.it;
 const nvDe = (L) => Object.values(L.baus || {})[0]?.nv | 0;
@@ -48,8 +49,8 @@ s.forno('A', { acao: 'por', p: f.id, lugar: 'ent', i: 0 }); ev();
 ok(!a.prog.mochila[0] && F.ent?.k === 'minerio_cobre', 'forninho: sem n vai o resto (o forno já começou a fundir)');
 
 // leilão
-const O = MAPA_CLAREIRA.npcs.find((n) => n.id === 'v_otavio');
-a.x = O.x + 1; a.z = O.z + 1;
+const O = casaDoComercio(s).em('leilao'); // o leiloeiro da Casa do Comércio das cidades (2026-12-21)
+a.x = O.x; a.z = O.z;
 a.prog.mochila[2] = { k: 'barra_ferro', n: 10 };
 s.leilaoMsg('A', { acao: 'anunciar', i: 2, n: 4, preco: 80, horas: 24 }); e = ev();
 let Lt = e.filter((x) => x.t === 'leilao').pop();

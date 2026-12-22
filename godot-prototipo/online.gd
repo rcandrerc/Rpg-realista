@@ -93,6 +93,8 @@ var carregando: Label # "Conectando…" em cima da capa enquanto ainda não dá 
 # André (2026-11-03): ao abrir, o jogo não pode aparecer antes da tela de login / troca de conta / criador.
 # A capa já abre cobrindo tudo e só sai quando o jogador escolhe (login, jogar sozinho) ou quando a primeira foto
 # do servidor chega (aí o criador da conta nova já abriu por cima).
+const DestinoPrevio = preload("res://destino_previo.gd")
+var _renasce = null # Vector3: onde vou levantar (evento renasce), marcado no destino_previo até levantar
 var _cobrindo := false # capa na tela sem o painel: esperando o servidor
 var _cobrir_t := 0.0 # segurança: sem resposta em alguns segundos, libera o jogo
 const COBRIR_MAX := 12.0
@@ -250,7 +252,7 @@ func montar_tela() -> void:
 
 func _botao(texto: String, cor: Color, fn: Callable) -> Button:
 	var b := Button.new()
-	b.set_meta("pt", texto) # o guia das missões acha o botão pelo texto em português
+	b.set_meta("pt", texto) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b.text = Idioma.frase(str(b.get_meta("pt")))
 	b.custom_minimum_size = Vector2(300, 54)
 	b.add_theme_font_size_override("font_size", 20)
@@ -307,7 +309,7 @@ func mostrar_escolha(conta: Dictionary) -> void:
 	if _foi_trocado:
 		titulo.text = "Conta em outro aparelho"
 		sub.text = "Sua conta entrou em outro aparelho.\nEntre aqui para jogar neste (o outro sai)."
-	b_continuar.set_meta("pt", (tr("Entrar como %s") % nome) if nome != "" else "Entrar com a conta salva") # o guia das missões acha o botão pelo texto em português
+	b_continuar.set_meta("pt", (tr("Entrar como %s") % nome) if nome != "" else "Entrar com a conta salva") # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b_continuar.text = Idioma.frase(str(b_continuar.get_meta("pt")))
 	b_continuar.visible = true
 	b_trocar.visible = true
@@ -400,7 +402,7 @@ func ao_entrar(id: String, conta: Dictionary) -> void:
 	# entrou agora (vindo da capa): o herói vai para onde a conta guardou. Reconexão (já jogando): fica onde está, o caminho
 	# andado sem internet vale (o servidor confere: Simulacao.folgaDaQueda; André 2026-11-12)
 	_lugar_pendente = capa.visible
-	m.volta.cancelar("") # a volta para a vila começada sem internet não vale aqui
+	m.volta.cancelar("", true) # a volta para a vila começada sem internet não vale aqui
 	if capa.visible: # vindo da capa ou da tela de login: a capa sai quando a primeira foto do mundo chegar (aplicar_foto)
 		cobrir("Entrando…")
 	else: # já estava jogando (reconexão): nada de capa
@@ -657,9 +659,6 @@ func aplicar_foto(f: Dictionary) -> void:
 				var nome := _nome_recusado
 				m.criador.abrir_criacao(nome, m.aparencia, func(n, a, corpo):
 					rede.enviar("pronto", {"nome": n, "visual": corpo, "aparencia": a})
-					var hn = m.P.prog.get("hist")
-					if m.cinematica and (not (hn is Dictionary) or (int(hn.get("p", 0)) == 0 and not hn.get("ac", false))): # herói novo: a abertura vem já
-						m.cinematica.escurecer()
 					m.trocar_corpo(corpo, false)
 					m.definir_aparencia(a)
 					m.hud.nome = n,
@@ -682,6 +681,7 @@ func aplicar_foto(f: Dictionary) -> void:
 			var ob = outros.get(str(j.id))
 			if ob is Dictionary and j.has("bf"): # buffs e debuffs dele (buffs.gd: quadro do alvo e barras do time)
 				ob.bf = j.bf
+				_icone_cla(ob)
 	if aoi: # quem está na sala inteira (a foto só traz os de perto)
 		jogadores = int(f.get("total", jogadores))
 	for id in outros.keys():
@@ -783,7 +783,9 @@ func meu(j: Dictionary) -> void:
 	if j.has("sta"):
 		m.trabalho.do_servidor(float(j.sta))
 	if j.morto:
-		m.volta.cancelar("")
+		m.volta.cancelar("", true)
+		if _renasce != null and DestinoPrevio.ponto() != _renasce: # o cancelar da volta para a vila desmarcou: o renascer segue marcado
+			DestinoPrevio.marcar(_renasce)
 		if h.morto <= 0.0:
 			h.vida = 0.0
 			h.morto = 999.0 # espera o servidor levantar
@@ -803,6 +805,9 @@ func meu(j: Dictionary) -> void:
 		m.mov.por_em(rp, not m.terreno.dentro_caverna(rp.x, rp.z, rp.y + 0.3).is_empty())
 		m.heroi.position = m.mov.posicao()
 		m.cam.colocar(m.heroi.position) # pode ter renascido longe (totem de teleporte, cama)
+		if _renasce != null: # chegou: cada parte segue pela distância da câmera (destino_previo.gd)
+			_renasce = null
+			DestinoPrevio.limpar()
 		m.heroi_anim.play("parada", 0.2)
 	h.vida = float(j.vida)
 	# Escudo Arcano (o que sobra dele vem do servidor)
@@ -1080,14 +1085,14 @@ func inimigo(c: Dictionary) -> void:
 	if v < 0 or v >= m.inimigos.size():
 		return
 	var e: Dictionary = m.inimigos[v]
-	if e.get("missao_vaga", false) and (e.get("vazio", false) or str(e.tipo) != str(c.get("tipo", e.tipo)) or int(e.get("nivel", 0)) != int(c.get("nivel", e.get("nivel", 0))) \
-			or (c.has("bm") and str(e.get("bm_dg", "")) != str(c.bm))): # monstro da escolta do clã ou da corrida da dungeon (o chefe troca o corpo)
-		m.vestir_missao(v, c)
+	if e.get("vaga_dungeon", false) and (e.get("vazio", false) or str(e.tipo) != str(c.get("tipo", e.tipo)) or int(e.get("nivel", 0)) != int(c.get("nivel", e.get("nivel", 0))) \
+			or (c.has("bm") and str(e.get("bm_dg", "")) != str(c.bm))): # monstro da corrida da dungeon (o chefe troca o corpo)
+		m.vestir_vaga(v, c)
 	if e.get("vazio", false): # campo do mundo grande ainda sem modelo (main.gd criar_vaga): monta agora
 		m.materializar(e)
 		m.entrou_online(e)
 	corpos[str(c.id)] = e.no
-	_chefe_historia(e, c)
+	_chefe_com_nome(e, c)
 	e.alvo = Vector3(float(c.x), float(c.y), float(c.z))
 	if not e.get("_mexe", false): # chegou foto: volta a ser mexido já neste quadro (_lista_mexem)
 		e._mexe = true
@@ -1163,7 +1168,7 @@ func _inimigo_igual(c0: Dictionary, agora: Dictionary) -> int:
 	if v >= m.inimigos.size():
 		return -2
 	var e: Dictionary = m.inimigos[v]
-	if e.get("missao_vaga", false) or e.get("vazio", false) or str(e.get("hc", "")) != "" or not e.has("seq") \
+	if e.get("vaga_dungeon", false) or e.get("vazio", false) or str(e.get("hc", "")) != "" or not e.has("seq") \
 			or not e.has("uma_vez") or e.has("coleta") or e.has("pesca") or e.has("modo") or e.has("esq"):
 		return -2
 	# até onde o inimigo() iria, com o estado de agora: 0 = até o fim do animar; 1 = para depois da barra
@@ -1486,10 +1491,17 @@ func evento(ev: Dictionary) -> void:
 			var fase := str(ev.get("fase", ""))
 			if id == meu_id:
 				if fase == "cancela":
-					m.volta.cancelar("") # o aviso do porquê vem do servidor
+					m.volta.cancelar("", true) # o aviso do porquê vem do servidor
+				elif fase == "comeca" and ev.has("x") and ev.has("z"):
+					# o servidor diz para onde leva (André 2026-12-21: carregar a área antes do teleporte, destino_previo.gd)
+					var pd := Vector3(float(ev.x), 0.0, float(ev.z))
+					if int(ev.get("missao", 0)) == 1: # missão de clã aliado: a contagem começa aqui (shared/reputacao.js)
+						m.volta.pedir_missao(float(ev.get("dur", 8.0)), pd, str(ev.get("nome", "")))
+					else:
+						m.volta.destino_do_servidor(pd)
 				elif fase == "chegou":
 					m.volta.chegar(Vector3(float(ev.x), float(ev.y), float(ev.z)), str(ev.get("totem", "")), ev.get("guilda", false) == true, int(ev.get("poco", 0)) == 1) # totem: chegou num totem de teleporte; poco: o poço da dungeon (shared/corrida.js)
-				return # "comeca": aqui no celular já começou na hora do toque
+				return # "comeca" da casinha, do totem e da Guilda: aqui no celular já começou na hora do toque
 			var no = corpos.get(id)
 			if no == null:
 				return
@@ -1573,29 +1585,7 @@ func evento(ev: Dictionary) -> void:
 				fx.cura(corpos[str(ev.alvo)])
 				fx.numero(corpos[str(ev.alvo)].position, ev.n, Color("7dffa0"))
 			return
-		"capitulo": # história v2 (André 2026-11-11): cartão de abertura e de fim de capítulo na janela do sistema
-			if m.festa:
-				m.festa.capitulo(str(ev.get("fase", "")), int(ev.get("n", 0)), str(ev.get("nome", "")), str(ev.get("frase", "")), ev.get("prox"))
-			return
-		"rumor": # recado curto de um personagem ao subir de nível, entre um capítulo e outro
-			m.hud.aviso("%s: \"%s\"" % [str(ev.get("quem", "")), str(ev.get("texto", ""))])
-			if m.sons:
-				m.sons.tocar("pano", -6.0)
-			return
-		"esquecer": # luta da Vesper (história v2, final): a Névoa faz o time esquecer de você por uns segundos
-			if m.amigos:
-				m.amigos.esquecido_ate = m.tempo + float(ev.get("dur", 8))
-				m.amigos._barras.queue_redraw()
-			return
-		"cena": # cena da história (cinematica.gd): o herói já está no lugar ("corrigir" vem antes)
-			if m.cinematica:
-				m.cinematica.tocar(str(ev.get("id", "")))
-			return
-		"missaoCla": # Escolta do Clã: o contador da onda no alto da tela (shared/missao-cla.js placarMissao)
-			_escolta_guardar(ev)
-			_placar_escolta(ev)
-			return
-		"nevoa_some": # chefe da história que para a luta e some (Kael): névoa no lugar e o corpo some na hora
+		"nevoa_some": # monstro que some na névoa (emboscada das Missões de Reputação, dungeon que acabou): névoa no lugar e o corpo some na hora
 			var p := Vector3(float(ev.get("x", 0)), float(ev.get("y", 0)), float(ev.get("z", 0)))
 			if m.fx:
 				m.fx.fumaca_chao(p.x, p.z, 1.6, 26, "b8bccc", 1.4)
@@ -1604,11 +1594,6 @@ func evento(ev: Dictionary) -> void:
 					e.no.visible = false
 			if m.sons:
 				m.sons.tocar("pano", -4.0)
-			return
-		"etapa": # próxima etapa da missão: aviso curto e o som da janela
-			m.hud.aviso("Próximo passo: %s" % str(ev.get("txt", "")))
-			if m.sons:
-				m.sons.tocar("q_anel_1", -16.0)
 			return
 		"aviso":
 			m.hud.aviso(str(ev.texto))
@@ -1717,6 +1702,10 @@ func evento(ev: Dictionary) -> void:
 		"profNivel":
 			m.sons.tocar("nivel", -6.0)
 			return
+		"renasce": # caí: onde vou levantar (shared/simulacao.js morrer); o lugar monta durante a tela de morte (André 2026-12-22)
+			_renasce = Vector3(float(ev.get("x", 0.0)), 0.0, float(ev.get("z", 0.0)))
+			DestinoPrevio.marcar(_renasce)
+			return
 		"caverna": # o selo da Caverna da Montanha abriu (usei o passe) ou fechou (saí, morri)
 			if str(ev.get("id", "")) == meu_id:
 				m.mov.selo_aberto = ev.get("aberta", false) == true
@@ -1743,11 +1732,6 @@ func evento(ev: Dictionary) -> void:
 			_balao(str(ev.get("id", "")), str(ev.get("texto", "")), int(ev.get("npc", 0)) == 1, str(ev.get("lingua", "")) != "")
 			return
 		"fala":
-			if str(ev.get("missao", "")) != "" and m.missao_fala: # fala da missão: janela só dela (André 2026-11-18)
-				if m.conversa and m.conversa.aberto():
-					m.conversa.fechar()
-				m.missao_fala.mostrar(str(ev.get("npc", "")), str(ev.texto), str(ev.missao))
-				return
 			var fala_txt := Idioma.frase(str(ev.texto)) # inglês: a fala do NPC chega em português (a da IA já vem no idioma)
 			if not (m.conversa and m.conversa.fala(str(ev.get("npc", "")), fala_txt, ev)) and fala_txt != "": # janela do NPC aberta: a fala aparece nela
 				m.hud.aviso(fala_txt)
@@ -2186,6 +2170,39 @@ func _repor_reserva(dt: float) -> void:
 			return
 
 # saiu da visão: o corpo fica escondido e parado para ser reaproveitado (NPC e, desde 2026-11-13, jogador também)
+# o ícone do Bônus do clã ao lado da barra de vida em cima de quem está em clã (André 2026-12-20: "apareça do lado da barra
+# de HP de todos os personagens, tanto meu, quanto meus recrutas, quanto dos bots"): o servidor põe 'cla' no bf de todo
+# corpo em clã (shared/simulacao.js bfJogador); fora de clã some. Do tamanho fixo da barra (main.gd barra_vida), à esquerda.
+func _icone_cla(o: Dictionary) -> void:
+	var tem := false
+	for b in o.get("bf", []):
+		if b is Array and not b.is_empty() and str(b[0]) == "cla":
+			tem = true
+			break
+	var ic = o.get("icone_cla")
+	if not tem:
+		if ic is Sprite3D and is_instance_valid(ic):
+			ic.visible = false
+		return
+	if ic is Sprite3D and is_instance_valid(ic):
+		ic.visible = true
+		return
+	if not (o.get("no") is Node3D) or m.buffs == null:
+		return
+	var sp := Sprite3D.new()
+	sp.texture = m.buffs.textura_cla()
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.fixed_size = true
+	sp.no_depth_test = true
+	sp.pixel_size = 0.00036 # uns 14 px na tela, como a barra (0,1 = 60 px)
+	sp.offset = Vector2(-186, 0) # à esquerda da barra
+	sp.render_priority = 2
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sp.position = Vector3(0, 1.95, 0)
+	sp.visibility_range_end = 60.0 # como o nome em cima da barra
+	o.no.add_child(sp)
+	o.icone_cla = sp
+
 func _soltar_corpo(o: Dictionary) -> void:
 	_coleta_fim(o) # a ferramenta da coleta não fica no corpo guardado
 	_pesca_fim(o) # nem a vara, a linha e a boia
@@ -2355,8 +2372,11 @@ func _passo(dt: float) -> void:
 			a = "kk_banco" if int(m.jantar.sentado.get("banco", 0)) == 1 else "kk_sentado" # kk_banco: no banco da praça
 		if m.montaria != null: # montado: vai o passo do lobo (o site e os outros apps põem o lobo andando ou galopando)
 			a = "Run" if m.mov.velocidade() > 4.4 else ("Walk" if m.mov.velocidade() > 0.35 else "Idle")
-		# e: 1 = este app conhece a estamina (o servidor só deixa correr com fôlego)
-		rede.enviar("pos", {"x": snappedf(p.x, 0.001), "y": snappedf(p.y, 0.001), "z": snappedf(p.z, 0.001), "ry": snappedf(m.mov.ry, 0.001), "anim": a, "e": 1, "c": corr_seq})
+		# e: 1 = este app conhece a estamina (o servidor só deixa correr com fôlego); pl: 1 = planando (pode ficar alto descendo)
+		var pos := {"x": snappedf(p.x, 0.001), "y": snappedf(p.y, 0.001), "z": snappedf(p.z, 0.001), "ry": snappedf(m.mov.ry, 0.001), "anim": a, "e": 1, "c": corr_seq}
+		if m.mov.planando:
+			pos.pl = 1
+		rede.enviar("pos", pos)
 	# para onde o joystick aponta (o servidor usa no rolamento e no dash)
 	_ent_t -= dt
 	if _ent_t <= 0.0:
@@ -2438,19 +2458,17 @@ func _lista_mexem() -> void:
 		_mexem.append(lista[vm[j]])
 		j += 1
 
-# Chefe com nome da história (André 2026-11-11, CHEFES_HISTORIA): o servidor transforma um monstro do campo no chefe
-# (hc). Aqui o mesmo modelo cresce (esc), o nome vira o dele em dourado e a barra fica da cor do brilho; quando o corpo
-# volta a ser um monstro comum (outro id, sem hc), desfaz.
-func _chefe_historia(e: Dictionary, c: Dictionary) -> void:
+# Monstro com nome (o elite e a Prova da Guilda, shared/guilda.js): o servidor transforma um monstro do campo nele (hc).
+# Aqui o mesmo modelo cresce (esc), o nome vira o dele em dourado e a barra fica da cor do brilho; quando o corpo volta a
+# ser um monstro comum (outro id, sem hc), desfaz.
+func _chefe_com_nome(e: Dictionary, c: Dictionary) -> void:
 	var hc := str(c.get("hc", "")) if c.get("hc") != null else ""
 	if hc == str(e.get("hc", "")):
-		# o mesmo chefe mudou de tamanho (a Vesper se funde ao Coração na fase 3): só cresce, sem refazer o corpo
+		# o mesmo monstro mudou de tamanho: só cresce, sem refazer o corpo
 		if hc != "" and e.has("escala0") and is_instance_valid(e.get("no")) and absf(float(c.get("esc", 1.5)) - float(e.get("hc_esc", 0.0))) > 0.01:
 			e.hc_esc = float(c.get("esc", 1.5))
 			e.no.scale = e.escala0 * e.hc_esc
 		return
-	_corpo_humano(e, hc)
-	corpos[str(c.id)] = e.no
 	if not e.has("escala0"):
 		e.escala0 = e.no.scale
 	var nome_l: Label3D = null
@@ -2474,45 +2492,6 @@ func _chefe_historia(e: Dictionary, c: Dictionary) -> void:
 			nome_l.text = str(e.get("nome0", nome_l.text))
 			nome_l.modulate = e.get("cor_nome0", Color.WHITE)
 	e.hc = hc
-
-# chefe humano da história (Velados, Kael; CHEFES_HISTORIA.humano em shared/dados.js): o servidor segue usando o monstro
-# da vaga, mas na tela ele vira o corpo do herói (modelo de NPC) com a roupa da armadura e espada (CLAUDE.md: humanos
-# usam o corpo do herói). Quando o chefe sai (vencido, fugiu ou expirou), o monstro da vaga volta.
-const CAMPOS_CORPO := ["no", "anim", "barra", "alto", "escala0", "nome0", "cor_nome0"]
-func _corpo_humano(e: Dictionary, hc: String) -> void:
-	var H = null
-	if hc != "":
-		H = m.P.dados.get("historia", {}).get("chefes", {}).get(hc, {}).get("humano")
-	if e.has("monstro"): # volta o monstro
-		var no_h: Node3D = e.no
-		var mo: Dictionary = e.monstro
-		for k in CAMPOS_CORPO:
-			e.erase(k)
-			if mo.has(k):
-				e[k] = mo[k]
-		e.erase("monstro")
-		e.no.position = no_h.position
-		e.no.rotation = no_h.rotation
-		e.no.visible = true
-		no_h.queue_free()
-	if not (H is Dictionary) or not ResourceLoader.exists("res://modelos/%s.glb" % str(H.get("modelo", ""))):
-		return
-	var guarda := {}
-	for k in CAMPOS_CORPO:
-		if e.has(k):
-			guarda[k] = e[k]
-	var h: Dictionary = m.criar_inimigo(str(H.modelo), e.no.position, "Inimigo")
-	m.inimigos.pop_back() # o corpo novo fica no lugar do da vaga, não vira outro inimigo
-	h.no.rotation = e.no.rotation
-	m.Armadura.vestir(h.no, m.Armadura.de_texto(str(H.get("roupa", ""))))
-	preload("res://junta_pecas.gd").juntar(h.no)
-	e.no.visible = false
-	for k in CAMPOS_CORPO:
-		e.erase(k)
-	e.no = h.no
-	e.anim = h.anim
-	e.barra = h.barra
-	e.monstro = guarda
 
 # cor do nome de quem é jogador (André 2026-11-26: "isso já é assim no 4x4"): as mesmas cores da Arena (arena_pvp.gd
 # AZUL/VERMELHO), pela facção de quem olha. A sua (e você) = azul, a inimiga = vermelho. Hoje todo jogador é Chama, então
@@ -2910,68 +2889,3 @@ func alvo_guerra(pos: Vector3, max_d: float, filtro := Callable()):
 		md = d
 		melhor = _alvos_guerra[id]
 	return melhor
-
-# o placar da Escolta do Clã (André 2026-11-23: "apareceu um contador na tela... 0/12... só consigo ir pra segunda wave
-# quando ficar 12/12"): no alto, no meio, embaixo dos botões; some quando a escolta acaba
-var _placar: PanelContainer
-# a escolta em andamento (André 2026-11-23: "ela entra ali no shortcut que mostra a missão ativa" e na aba Missões):
-# {x, z, nome, emb, embs, mortos, n, ate (ms do relógio do app)}; vazio quando acaba (missao_ativa.gd, menu.gd)
-var escolta := {}
-func _escolta_guardar(ev: Dictionary) -> void:
-	if ev.has("fim"):
-		escolta = {}
-		if ev.has("ok") and m.festa: # a tela de missão concluída, igual às outras missões, com cada recruta pelo nome
-			var lista: Array = []
-			for s in ev.get("subiu", []):
-				var nv0 := int(s.get("de", 0))
-				var nv := int(s.get("nv", 0))
-				lista.append(Idioma.t("%s subiu para o Nv %d. Parabéns!") % [str(s.nome), nv] if nv > nv0 else Idioma.t("%s ganhou XP. Parabéns!") % str(s.nome))
-			var sub := Idioma.t("+%d de ouro no cofre do clã") % int(ev.get("ouro", 0))
-			if int(ev.get("alma", 0)) > 0:
-				sub += Idioma.t(" · +%d Fragmento de Alma") % int(ev.alma)
-			m.festa.missao(Idioma.t("Escolta do Clã"), sub, lista)
-		return
-	if escolta.is_empty() and not ev.has("n") and m.festa: # começou: a janela de missão nova, igual às outras
-		m.festa.do_aviso("Missão nova: Escolta do Clã → %s" % str(ev.get("nome", "o totem")))
-	for k in ["x", "z", "nome", "emb", "embs", "mortos", "n"]:
-		if ev.has(k):
-			escolta[k] = ev[k]
-	if not ev.has("n"): # começou agora: nenhuma emboscada ainda
-		escolta.mortos = 0
-		escolta.n = 0
-	if ev.has("falta"):
-		escolta.ate = Time.get_ticks_msec() + int(float(ev.falta) * 1000.0)
-var _placar_txt: Label
-func _placar_escolta(ev: Dictionary) -> void:
-	if ev.has("fim") or not ev.has("n"):
-		if _placar:
-			_placar.visible = false
-		return
-	if _placar == null:
-		_placar = PanelContainer.new()
-		var st := StyleBoxFlat.new()
-		st.bg_color = Color(0.08, 0.05, 0.04, 0.82)
-		st.border_color = Color(1.0, 0.36, 0.28)
-		st.set_border_width_all(2)
-		st.set_corner_radius_all(10)
-		st.content_margin_left = 18
-		st.content_margin_right = 18
-		st.content_margin_top = 6
-		st.content_margin_bottom = 6
-		_placar.add_theme_stylebox_override("panel", st)
-		_placar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_placar.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		_placar.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		_placar.offset_top = 132
-		_placar_txt = Label.new()
-		_placar_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_placar_txt.add_theme_font_size_override("font_size", 22)
-		_placar_txt.add_theme_color_override("font_color", Color("ffd9cf"))
-		_placar_txt.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-		_placar_txt.add_theme_constant_override("outline_size", 6)
-		_placar.add_child(_placar_txt)
-		m.hud.add_child(_placar)
-	var n := int(ev.n)
-	var mortos := mini(int(ev.mortos), n)
-	_placar_txt.text = Idioma.t("Emboscada %d de %d · %d/%d derrotados") % [int(ev.emb), int(ev.embs), mortos, n] if mortos < n else Idioma.t("Emboscada %d de %d vencida! Sigam para %s") % [int(ev.emb), int(ev.embs), str(ev.get("nome", "o totem"))]
-	_placar.visible = true

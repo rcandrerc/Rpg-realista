@@ -63,7 +63,7 @@
 //     só enquanto os bots pensam e os jogadores andam, quando nenhum monstro anda (antes, cada busca do bot que caça ou
 //     protege e cada esbarrão do herói que anda liam os ~540 monstros espalhados na memória: ~1,8 ms por passo na Oracle).
 //     Cada busca e cada esbarrão conferidos na hora contra o caminho de antes e a lista inteira, e a cópia contra a lista de
-//     agora; com monstro saindo da lista nessa hora (como o chefe que foge e a dungeon que acaba), nascendo no lugar de outro,
+//     agora; com monstro saindo da lista nessa hora (como a dungeon que acaba), nascendo no lugar de outro,
 //     morrendo e a lista trocada; empates, a borda do máximo, bandos colados e x e z sem número, infinitos e -0.
 // 20. a foto do mundo (simulacao.js foto, a cada passo para os ~580 corpos; ~1,9 ms por passo na Oracle): cada corpo sai
 //     direto num objeto só, sem o "...corpo(c)" e os "...(cond ? {...} : {})" de passagem. Conferida contra a foto de antes
@@ -191,7 +191,6 @@ T.porCasasDosJogadores([]);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // inimigosDe de antes (até 07/12, tarde): a lista com filter e a entrada protegida chamada (S.entrando); o resto igual
 const inimigosDeAntes = (S, c) => {
-  if (c.sp?.missao) { const M = S.missaoDoMob(c); if (M) return S.alvosMissao(M, c); }
   const jog = c.tipo === 'jogador', sub = jog ? S.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null;
   const l = (jog ? S.inimigos : [...S.jogadores.values()]).filter((o) => !o.morto && !o.criando && !S.entrando(o) && !(o.bot && !o.time)
     && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr));
@@ -675,10 +674,10 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   // um clã dando erro no meio: o que os de antes mudaram vai para o banco (antes também ia), com o estado de quando parou
   {
     const ultimo = C1[C1.length - 1], boom = new Error('teste: erro no clã');
-    s.missaoClaNpc = function (C, ...a) { if (C === ultimo) throw boom; return P.missaoClaNpc?.call(this, C, ...a); };
+    s.jantarNpc = function (C, ...a) { if (C === ultimo) throw boom; return P.jantarNpc?.call(this, C, ...a); }; // (era a escolta do clã, que saiu em 22/12)
     velho(C1[0]);
     let pegou = null; try { s.passoClasNpc(); } catch (e) { pegou = e; }
-    delete s.missaoClaNpc;
+    delete s.jantarNpc;
     if (pegou === boom && ultima.fim === null && conferir(ultima, 'erro no meio', ultima.depois)) Q.erro++;
     else if (pegou !== boom || ultima.fim !== null) { Q.ruins++; console.error('erro no meio: o erro não saiu do passoClasNpc', pegou?.message, ultima.fim === null); }
   }
@@ -1122,7 +1121,9 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
     const P = this._posJog, J = [...this.jogadores.values()];
     if (P !== copia) { L18.copias++; copia = P; }
     if (!P || P.l.length !== J.length || J.some((o, i) => P.l[i] !== o || !Object.is(P.xz[2 * i], Number(o.x)) || !Object.is(P.xz[2 * i + 1], Number(o.z)))) L18.velha++;
-    if (empate && c === empate.m) { L18.empates++; if (r === empate.a) L18.empateA++; else if (r === empate.b) L18.empateB++; }
+    // só vale como empate se os dois ainda estão a exatamente a mesma distância (um golpe ou esbarrão entre a colocação e a
+    // pergunta mexe um deles, e aí o mais perto ganha certo)
+    if (empate && c === empate.m && Math.hypot(c.x - empate.a.x, c.z - empate.a.z) === Math.hypot(c.x - empate.b.x, c.z - empate.b.z)) { L18.empates++; if (r === empate.a) L18.empateA++; else if (r === empate.b) L18.empateB++; }
     return r;
   };
   // antes do laço dos monstros (passoTimes é o último antes dele): os jogadores de teste colados em monstros comuns, um
@@ -1222,11 +1223,11 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   const Pr = Object.getPrototypeOf(s), inimigoPertoP = Pr.inimigoPerto, maisPertoP = Pr.maisPerto, colidirCorposP = Pr.colidirCorpos;
   const passoJantaresP = Pr.passoJantares, passoTrocasP = Pr.passoTrocas, passoJogadorP = Pr.passoJogador;
   const L19 = { passos: 0, perto: 0, pertoJ: 0, ruinsP: 0, achouP: 0, mais: 0, maisJ: 0, ruinsM: 0, achouM: 0, esbarra: 0, ruinsE: 0, mexeuE: 0, fora: 0,
-    copias: 0, velha: 0, movidos: 0, aberta: 0, tirados: 0, nascidos: 0, trocadas: 0, mortos: 0, fugiu: 0, depoisMexer: 0, erro: 0,
+    copias: 0, velha: 0, movidos: 0, aberta: 0, tirados: 0, nascidos: 0, trocadas: 0, mortos: 0, depoisMexer: 0, erro: 0,
     diretas: 0, ruinsD: 0, achouD: 0, empates: 0, empateA: 0, empateB: 0, esbarraD: 0, mexeuD: 0, borda: 0, bordaAchou: 0 };
   // quatro heróis de teste andando no meio dos monstros (o esbarrão), e os bots indo caçar (a busca do bot que caça ou protege)
   const H = ['h19a', 'h19b', 'h19c', 'h19d'].map((id, k) => { s.adicionarJogador(id, 'Teste ' + k, undefined, { conta: 1900 + k }); const j = s.jogadores.get(id); j.entrandoAte = 0; return j; });
-  SEM_NEVOA.add(H[1].prog); // o herói que mata e faz fugir bate em monstro de qualquer região (a névoa não protege)
+  SEM_NEVOA.add(H[1].prog); // o herói que mata bate em monstro de qualquer região (a névoa não protege)
   const comum = (e) => !e.morto && !e.criando && !e.bm && !e.hcSk && !e.hc && !e.treino && !e.sub && !e.cr && !e.sp?.missao;
   let copia = null;
   const conferirCopia = (S) => { // a cópia igual à lista de agora: os mesmos monstros, na mesma ordem, com o mesmo x e z
@@ -1275,10 +1276,10 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
     conferirCopia(this);
   };
   // o que o teste faz na janela, no passo do herói h19b (no meio da ordem do Map: os heróis depois dele ainda andam e esbarram
-  // com a cópia; ela já existe, feita pelas buscas de antes): tira um monstro da lista (como o chefe que foge e a corrida da
+  // com a cópia; ela já existe, feita pelas buscas de antes): tira um monstro da lista (como a corrida da
   // dungeon que acaba), tira um e faz nascer outro (o mesmo tamanho: só a criarInimigo avisa), troca a lista por outra com
-  // dois monstros trocados de lugar, mata um monstro perto dos heróis (a morte de verdade) e faz um monstro fugir como o Kael
-  // (fugirChefe de verdade: sai da lista na hora). Depois da janela, o que foi tirado ou trocado volta
+  // dois monstros trocados de lugar e mata um monstro perto dos heróis (a morte de verdade). Depois da janela, o que foi
+  // tirado ou trocado volta (o chefe da história que fugia, saindo da lista na hora, saiu do jogo em 2026-12-22)
   let desfazer = null;
   const mexerNaJanela = (S) => {
     const tipo = L19.passos % 6, M = S.inimigos.filter(comum);
@@ -1297,10 +1298,6 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
     } else if (tipo === 3) {
       const e = M.reduce((m, o) => (Math.hypot(o.x - H[2].x, o.z - H[2].z) < Math.hypot(m.x - H[2].x, m.z - H[2].z) ? o : m));
       S.ferir(e, 1e9, H[1]); if (e.morto) L19.mortos++;
-    } else if (tipo === 4) {
-      const e = M[(L19.passos * 11) % M.length];
-      e.hc = 'kael'; S.ferir(e, 1e9, H[1]);
-      if (S.inimigos.indexOf(e) < 0) L19.fugiu++; else delete e.hc;
     }
     L19.depoisMexer++;
   };
@@ -1422,8 +1419,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
     `bots e heróis procurando monstro na cópia das posições iguais ao caminho de antes e à lista inteira na janela: ${L19.pertoJ} buscas do bot (${L19.achouP} com alvo), ${L19.maisJ} do mais perto (${L19.achouM} com alvo) e ${L19.esbarra} esbarrões (${L19.mexeuE} empurrados); ${L19.copias} cópias, sempre iguais à lista de agora`);
   ok(L19.movidos === 0 && L19.aberta === 0 && L19.erro === 1,
     `na janela nenhum monstro andou (${L19.passos} passos, com os bots caçando e os heróis no meio dos bandos), e ela fecha e joga a cópia fora no fim, mesmo com erro no meio; fora dela (${L19.fora} buscas e esbarrões) vale o caminho de antes`);
-  ok(L19.tirados > 150 && L19.nascidos > 80 && L19.trocadas > 80 && L19.mortos > 50 && L19.fugiu > 50 && L19.depoisMexer > 400,
-    `monstro saindo da lista na janela (${L19.tirados}, como o chefe que foge e a corrida que acaba; ${L19.fugiu} fugas de verdade como o Kael), nascendo no lugar de outro (${L19.nascidos}, o mesmo tamanho), a lista trocada (${L19.trocadas}) e monstros mortos (${L19.mortos}): a cópia refeita e as buscas iguais às de antes`);
+  ok(L19.tirados > 150 && L19.nascidos > 80 && L19.trocadas > 80 && L19.mortos > 50 && L19.depoisMexer > 400,
+    `monstro saindo da lista na janela (${L19.tirados}, como a corrida da dungeon que acaba), nascendo no lugar de outro (${L19.nascidos}, o mesmo tamanho), a lista trocada (${L19.trocadas}) e monstros mortos (${L19.mortos}): a cópia refeita e as buscas iguais às de antes`);
   ok(L19.ruinsD === 0 && L19.diretas > 30000 && L19.achouD > 3000 && L19.esbarraD === 800 && L19.mexeuD > 300 && L19.empates > 30 && L19.empateB === 0 && L19.borda > 60 && L19.bordaAchou === L19.borda,
     `perguntas diretas com a cópia iguais às de antes em ${L19.diretas} buscas (${L19.achouD} com alvo; x e z sem número, infinitos, -0, 1e200, máximos 0, -1, sem número e infinito, filtros), ${L19.esbarraD} esbarrões em bandos (${L19.mexeuD} empurrados), ${L19.empates} empates (vale o primeiro da lista) e ${L19.borda} pontos da borda do máximo (todos achados)`);
 }
@@ -1626,7 +1623,6 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   const ehAlvoV = (S, o, jog, sub, cr, T) => !o.morto && !o.criando && !(o.tipo === 'jogador' && o.entrandoAte > T) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
     && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr);
   const inimigosDeV = (S, c) => {
-    if (c.sp?.missao) { const M = S.missaoDoMob(c); if (M) return S.alvosMissao(M, c); }
     const jog = c.tipo === 'jogador', sub = jog ? S.naCaverna(c) : !!c.sub;
     const cr = jog ? c.corrida || null : c.cr || null, T = S.tempo, l = [];
     for (const o of jog ? S.inimigos : S.jogadores.values()) if (ehAlvoV(S, o, jog, sub, cr, T)) l.push(o);

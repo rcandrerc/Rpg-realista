@@ -8,7 +8,7 @@ import { historiaParaApp } from '../../shared/historia.js';
 import { LAGOS, AGUA, BEIRA, GRADE_MONTANHA, INGREME, beiraDosLagos, gradeDoMundo } from '../../shared/relevo.js';
 import { CAVERNA, TUNEL } from '../../shared/caverna.js';
 import { DUNGEONS_GRADE, dungeonParaApp } from '../../shared/dungeon.js';
-import { CIDADE } from '../../shared/dados.js';
+import { CIDADE, PLANADOR } from '../../shared/dados.js';
 import { MODELOS_VILA as MODELOS_VILA_CID } from '../../shared/vilas.js';
 import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES, SELO_JANELA, LORE, ATRACA, CAIS_PENTE, dentesDoCais } from '../../shared/dados.js';
 import { CALCADA } from '../../shared/vilas.js';
@@ -95,9 +95,7 @@ const mundo = {
   // espantalhos de treino: o v vem depois das vagas dos campos de caça (igual ao servidor)
   treino: (MAPA_CLAREIRA.treino || []).map((t, k) => ({ ...t, nome: TIPOS_INIMIGO[t.tipo].nome, vida: TIPOS_INIMIGO[t.tipo].vida, volta: TREINO.volta,
     v: MAPA_CLAREIRA.inimigos.length + (MAPA_CLAREIRA.caca || []).reduce((s, c) => s + c.tipos.length, 0) + k })),
-  // Escolta do Clã: os lugares dos monstros das emboscadas (main.gd montar_vagas_missao), logo depois do espantalho
-  missao_vagas: { v: sim.vMissao, n: CLA.missao.vagas },
-  // Dungeons de Aethra (2026-12-03, shared/corrida.js): os lugares v dos monstros das corridas (main.gd monta com os da escolta)
+  // Dungeons de Aethra (2026-12-03, shared/corrida.js): os lugares v dos monstros das corridas, logo depois do espantalho (main.gd montar_vagas_dungeon)
   dungeon_vagas: { v: sim.vCorrida, n: CORRIDA.vagas },
   solidos, grades,
   // relevo (2026-11-05): lagos rasos e fundos e a grade de alturas da montanha (shared/relevo.js; terreno.gd repete a conta)
@@ -120,7 +118,7 @@ const mundo = {
   rochasInimigo: sim.obstaculosRocha.map((k) => ({ x: r4(k.x), z: r4(k.z), r: r4(k.r) })),
   escadas: sim.escadas.map((e) => ({ x: e.x, z: e.z, ry: e.ry, topo: e.topo, alt: r4(e.alt) })),
   escalada: Object.fromEntries(Object.entries(ESCALADA).map(([k, e]) => [k, { dur: r4(DURACAO[e.anim] / e.ts), traj: e.traj }])),
-  subida: SUBIDA, parado: PARADO_PAREDE, alturaHeroi: HEROI.altura, movimento: MOVIMENTO,
+  subida: SUBIDA, parado: PARADO_PAREDE, alturaHeroi: HEROI.altura, movimento: MOVIMENTO, planador: PLANADOR,
   // NPCs da vila no mesmo lugar do servidor (a loja só vende perto da Rosa)
   npcs: (MAPA_CLAREIRA.npcs || []).map((n) => ({ id: n.id, nome: n.nome, cargo: cargoNpc(n), icone: iconeNpc(n), x: n.x, z: n.z, ry: n.ry, funcao: n.funcao, tinta: n.tinta, escala: n.escala, roupa: n.roupa, arma: n.arma, anciao: n.anciao, veste: n.veste, esconder: n.esconder, limpar_rosto: n.limpar_rosto, friso: n.friso, visual: n.visual, vila: n.vila, oficio: n.oficio, depois: n.depois, ate: n.ate, acoes: n.acoes || [], merch: n.merch, missao: n.missao ? MISSOES[n.missao]?.nome : undefined, falas: n.falas })),
   // onde se coleta (Parte 3): veios (v0...) com o giro do desenho e as árvores (a0...), com os mesmos ids do servidor
@@ -155,6 +153,12 @@ function infoDoSelo(G) {
   bau.push({ k: 'pocao', n: CORRIDA.pocao });
   bau.push({ k: 'tomo', ch: CORRIDA.tomo });
   if (c.catEpico) bau.push({ k: CATALISADOR.arma[1], r: 2 });
+  if (c.pedras) { // 1 pedra em degraus: a chance de cada uma (a Rara é o que sobra)
+    const L = c.pedras.lendaria || 0, E = c.pedras.epica || 0, R = +(1 - L - E).toFixed(3);
+    if (R > 0) bau.push({ k: CATALISADOR.arma[0], r: 1, ch: R });
+    if (E) bau.push({ k: CATALISADOR.arma[1], r: 2, ch: E });
+    if (L) bau.push({ k: CATALISADOR.arma[2], r: 3, ch: L });
+  }
   if (c.mitico) bau.push({ k: CATALISADOR.arma[3], r: 4, ch: c.mitico });
   const REL = { epica: ['reliquia_epica', 2], lendaria: ['reliquia_lendaria', 3], mitica: ['reliquia_mitica', 4] };
   for (const [q, ch] of Object.entries(c.reliquias || {}).sort((a, b) => REL[b[0]][1] - REL[a[0]][1])) bau.push({ k: REL[q][0], r: REL[q][1], ch });
@@ -224,7 +228,7 @@ const habs = {
   // Vila dos Lotes: preço e regras do lote, peças que se constroem, plantas da horta (construcao.gd)
   lote: LOTE, construcoes: CONSTRUCOES, plantas: PLANTAS, horta: HORTA,
   // cidade do clã (André 2026-12-17): os prédios da construção livre, a terra da cidade por Era (construcao.gd aba Cidade)
-  cidade: { predios: Object.fromEntries(Object.entries(CIDADE.predios).map(([k, T]) => [k, { ...T, w: MODELOS_VILA_CID[T.m]?.lw || MODELOS_VILA_CID[T.m]?.w || 2 * (MODELOS_VILA_CID[T.m]?.r || 1), d: MODELOS_VILA_CID[T.m]?.ld || MODELOS_VILA_CID[T.m]?.d || 2 * (MODELOS_VILA_CID[T.m]?.r || 1) }])), raio: CIDADE.raio, chao: CIDADE.chao, desgaste: CIDADE.desgaste, conselheiros: CIDADE.conselheiros, recursos: CIDADE.recursos, especializacao: CIDADE.especializacao, comercio: CIDADE.comercio, inclina: CIDADE.inclina, itemDe: CIDADE.itemDe, mover: CIDADE.mover, dentro: CIDADE.dentro, taverna: CIDADE.taverna, sentar: CIDADE.sentar, satisfacao: CIDADE.satisfacao, dicas: CIDADE.dicas, governador: CIDADE.governador, fazenda: CIDADE.fazenda, estabulo: CIDADE.estabulo, mesaNaTaverna: !!CIDADE.mesaNaTaverna, eras: CIDADE.eras.map((E) => E?.nome || '') },
+  cidade: { predios: Object.fromEntries(Object.entries(CIDADE.predios).map(([k, T]) => [k, { ...T, w: MODELOS_VILA_CID[T.m]?.lw || MODELOS_VILA_CID[T.m]?.w || 2 * (MODELOS_VILA_CID[T.m]?.r || 1), d: MODELOS_VILA_CID[T.m]?.ld || MODELOS_VILA_CID[T.m]?.d || 2 * (MODELOS_VILA_CID[T.m]?.r || 1) }])), raio: CIDADE.raio, chao: CIDADE.chao, inclina: CIDADE.inclina, itemDe: CIDADE.itemDe, mover: CIDADE.mover, dentro: CIDADE.dentro, sentar: CIDADE.sentar, governador: CIDADE.governador, fazenda: CIDADE.fazenda, estabulo: CIDADE.estabulo, mesaNaTaverna: !!CIDADE.mesaNaTaverna, farm: CIDADE.farm, eras: CIDADE.eras.map((E) => E?.nome || '') },
   // casa do Quimera (2026-11-04): grade da casa, ferramentas da fazenda (enxada, regador) e o baú
   ferramentas: FERRAMENTAS_FAZENDA, casa: CASA, bau: BAU, organizar: ORGANIZAR, fornalha: FORNALHA, fogao: FOGAO, criarObra: CRIAR_OBRA,
   // penalidade de morte e durabilidade do equipamento (André 2026-11-05)
@@ -238,7 +242,7 @@ const habs = {
   dropsMat: Object.fromEntries(Object.entries(DROPS).map(([t, d]) => [t, Object.keys(d.mat || {})])),
   pesca: PESCA, // pescaria igual à do Quimera (André 2026-11-08): águas, peixes, tempos da boia e da briga
   packs: PACKS, packRegras: PACK_REGRAS, veiculos: VEICULOS, destravar: DESTRAVAR, palete: PALETE, // FASE 1: packs e transportes do Quimera (transporte.gd)
-  historia: historiaParaApp(), // progressão (André 2026-11-10): zonas da névoa, missões principais e níveis (nevoa.gd)
+  historia: historiaParaApp(), // progressão (André 2026-11-10): zonas da névoa e o nível que abre cada uma (nevoa.gd)
   // títulos com bônus (André 2026-11-12): a aba Títulos do menu e o título em cima da cabeça (titulos.gd)
   titulos: Object.fromEntries(Object.entries(TITULOS).filter(([id]) => tituloAtivo(id)).map(([id, t]) => [id, { nome: t.nome, r: t.r, como: t.como, txt: t.txt, b: t.b, cond: t.cond }])),
 };

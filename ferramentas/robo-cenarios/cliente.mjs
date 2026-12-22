@@ -44,7 +44,7 @@ export class Robo {
     this.servidor = servidor; this.olho = olho; this.sessao = sessao; this.nome = nome;
     this.log = log || ((...a) => console.log(new Date().toISOString().slice(11, 19), `[${nome}]`, ...a));
     this.eu = { x: 0, y: 0, z: 0, ry: 0, vida: 1, vidaMax: 1, mana: 0, manaMax: 0, morto: false, montado: null, pronto: false };
-    this.prog = null; this.hi = null; this.cl = null; this.inimigos = new Map(); this.outros = new Map();
+    this.prog = null; this.cl = null; this.inimigos = new Map(); this.outros = new Map();
     this.esperas = []; this.avisos = []; this.eventos = []; this.rota = null; this.destino = null; this.corrSeq = 0;
     this.sala = null; this.ultimaFoto = 0; this.saiu = false; this.golpeT = 0; this.curaT = 0; this.pocaoT = 0;
   }
@@ -92,7 +92,7 @@ export class Robo {
   lerEvento(e) {
     if (e.para && e.para !== this.sala?.sessionId) return;
     if (e.t === 'prog') {
-      this.prog = e.prog; this.hi = e.hi || null; if (e.cl !== undefined) this.cl = e.cl;
+      this.prog = e.prog; if (e.cl !== undefined) this.cl = e.cl;
       // pontos de atributo livres (o atalho sobe o nível): metade Força, metade Vitalidade, como o robô de sempre
       const n = this.prog?.pontos | 0;
       if (n > 0 && Date.now() - (this.pontosT || 0) > 3000) { this.pontosT = Date.now(); const f = Math.ceil(n / 2); this.mandar('atributos', { for: f, ...(n - f ? { vit: n - f } : {}) }); }

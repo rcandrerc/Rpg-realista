@@ -31,6 +31,7 @@ const Musica = preload("res://musica.gd")
 const Inclinar = preload("res://inclinar.gd")
 const Encostar = preload("res://encostar.gd") # escalando, corpo, mãos e pés encostam na pedra (André 2026-11-07)
 const AguaFx = preload("res://agua_fx.gd")
+const Planador = preload("res://planador.gd") # Asas de Brasa: a asa, o rastro e as correntes de vento (protótipo 2026-12-21)
 const Armadura = preload("res://armadura.gd")
 const Aparencia = preload("res://aparencia.gd")
 const VisualNpc = preload("res://visual_npc.gd")
@@ -51,7 +52,7 @@ var vilas_mundo # vilas_mundo.gd
 const MenuTopo = preload("res://menu_topo.gd")
 const Combate = preload("res://combate.gd")
 const Conversa = preload("res://conversa.gd")
-const MissaoFala = preload("res://missao_fala.gd") # a fala da missão numa janela só dela (André 2026-11-18)
+const MissaoFala = preload("res://missao_fala.gd") # a fala do NPC numa janela só dela (André 2026-11-18)
 const Troca = preload("res://troca.gd")
 const Duelo = preload("res://duelo.gd") # duelo (André 2026-11-17, shared/duelo.js)
 const ArenaPvp = preload("res://arena_pvp.gd") # Arena PvP 3x3 Geada x Chama (André 2026-11-21, shared/arena.js)
@@ -68,9 +69,8 @@ const Chat = preload("res://chat.gd")
 const Minimapa = preload("res://minimapa.gd")
 const VoltaVila = preload("res://volta_vila.gd")
 const Totem = preload("res://totem.gd") # totens de teleporte (André 2026-11-10)
+const DestinoPrevio = preload("res://destino_previo.gd") # teleporte: o destino monta durante a canalização (André 2026-12-21)
 const MissaoAtiva = preload("res://missao_ativa.gd") # missão ativa no canto esquerdo com "Ir para" (André 2026-11-11)
-const Guia = preload("res://guia.gd") # guia das missões: pisca o botão do próximo toque (André 2026-11-12)
-const Cinematica = preload("res://cinematica.gd") # cenas da história com a câmera do jogo (André 2026-11-11)
 const Nevoa = preload("res://nevoa.gd") # névoa das zonas ainda fechadas (progressão até o Nv 100, André 2026-11-10)
 const Rota = preload("res://rota.gd")
 const Seguir = preload("res://seguir.gd") # botão Seguir da Cecília (André 2026-11-17)
@@ -169,7 +169,7 @@ var recargas := {} # nome -> segundos que faltam
 var P # progresso.gd: nível, atributos, skills e os 6 botões
 var menu # menu.gd: menu do personagem (toque na barra de vida)
 var conversa # conversa.gd: botão Falar e janela do NPC (tocar no NPC vai até ele)
-var missao_fala # missao_fala.gd: o que o NPC conta da missão, fora da janela dele
+var missao_fala # missao_fala.gd: o que o NPC fala, fora da janela de opções dele
 var troca # troca.gd: troca entre jogadores com cadeado (tocar noutro jogador, só online)
 var duelo # duelo.gd: duelo entre jogadores e com a Cecília/Dario (botão no cartão da troca)
 var arena_pvp # arena_pvp.gd: Arena PvP 3x3 Geada x Chama (botão PvP do menu do topo)
@@ -191,8 +191,6 @@ var amigos # amigos.gd: lista de amigos (até 20) e time com barras de vida e ma
 var volta # volta_vila.gd: casinha do menu do topo (Voltar para a vila) e o lugar onde o herói estava ao sair
 var totem # totem.gd: totens de teleporte (descobrir, viajar pagando, área segura, renascer)
 var missao_ativa # missao_ativa.gd: a missão da vez à esquerda, embaixo do time; tocar dá "Ir para" (autopath)
-var guia # guia.gd: guia das missões, o botão do próximo toque pisca (André 2026-11-12)
-var cinematica # cinematica.gd: cena da história (faixas de cinema, câmera andando, legenda, Pular)
 var nevoa # nevoa.gd: zonas que a missão principal ainda não abriu (parede de névoa, o herói para na borda)
 var menu_topo # menu_topo.gd: Conta, Multijogador e Configurações no canto de cima, recolhe na seta (como o Quimera)
 var rota # rota.gd: "Ir para" do mapa, o herói vai sozinho pela estrada (o joystick cancela)
@@ -201,7 +199,7 @@ var espiar # espiar.gd: a câmera segue um recruta do clã (só olha)
 var minimapa # minimapa.gd: minimapa no canto de cima à direita; tocar abre o mapa completo
 var voz # voz.gd: comando de voz no celular (Configurações > Comando de voz; André 2026-11-14)
 var construcao # construcao.gd: Vila dos Lotes (comprar lote, modo construção e horta, como no Quimera)
-var base_cla # base_cla.gd: as bases dos clãs (salão, torre, paliçada, lotes)
+var base_cla # base_cla.gd: as bases dos clãs (a cidade de cada clã)
 var cidade_viva # cidade_viva.gd: moradores animados na rua da cidade mais perto (só enfeite do app)
 var jantar # jantar.gd: o jantar do clã (a janela, a comida na mesa e o herói sentado)
 var editar_hud # editar_hud.gd: segurar o painel de vida e mana abre o modo de editar a interface
@@ -235,6 +233,7 @@ var _encosta_giro := 0.0 # rad: o corpo fica de frente para a face da pedra
 var sons # sons.gd
 var musica # musica.gd: música de fundo em loop (volume em Configurações > Música)
 var montaria = null # montaria.gd: montado no lobo (botão do lobo); null = a pé
+var planador_fx # planador.gd: o visual do planador (quem plana é o andar.gd)
 # sensação do combate (ajuste aqui testando no celular)
 const FILA_TEMPO := 0.3 # s que um botão apertado na hora errada fica guardado esperando poder sair
 const FILA_PULO := 0.15 # o pulo apertado pouco antes de pousar sai no pouso
@@ -424,6 +423,8 @@ func _ready() -> void:
 	_passo("fx_boss")
 	agua_fx = AguaFx.new()
 	add_child(agua_fx)
+	planador_fx = Planador.new(self)
+	add_child(planador_fx)
 	combate = Combate.new(self)
 	criar_heroi()
 	_passo("heroi")
@@ -572,11 +573,7 @@ func _ready() -> void:
 		mov.nevoa = nevoa
 	missao_ativa = MissaoAtiva.new(self)
 	add_child(missao_ativa)
-	guia = Guia.new(self) # guia das missões (André 2026-11-12): o botão do próximo toque pisca
-	add_child(guia)
 	hud.missao = missao_ativa
-	cinematica = Cinematica.new(self)
-	add_child(cinematica)
 	_passo("paineis")
 	volta.carregar() # entra de volta onde estava (online, a primeira foto do servidor manda o lugar da conta)
 	construcao = Construcao.new(self)
@@ -1634,13 +1631,14 @@ func definir_aparencia(a, salvar := true) -> void:
 # e "mudarVisual" para o corpo)
 func abrir_aparencia() -> void:
 	criador.abrir_edicao(aparencia, func(a, corpo):
-		var trocou: bool = corpo != visual
-		trocar_corpo(corpo, false)
-		definir_aparencia(a)
+		# 21/12 (André: peça de Lore da moça recusada depois de trocar o sexo): o recado ao servidor sai ANTES de
+		# refazer o corpo (se algo falhasse lá no meio, o servidor ficava com o corpo antigo) e o corpo vai sempre, não só
+		# quando difere do daqui (o daqui pode já estar diferente do servidor); o servidor ignora o igual
 		if on():
 			rede("mudarAparencia", a)
-			if trocou:
-				rede("mudarVisual", corpo)
+			rede("mudarVisual", corpo)
+		trocar_corpo(corpo, false)
+		definir_aparencia(a)
 		hud.aviso("Aparência salva"), visual)
 
 # corpo que existe no jogo (lista do criador e modelo exportado); senão a Ruiva
@@ -1988,9 +1986,8 @@ func vestir_heroi() -> void:
 	if sem_lore != heroi.get_meta("sem_lore", false):
 		heroi.set_meta("sem_lore", sem_lore)
 		Aparencia.aplicar(heroi, aparencia)
-		if menu and menu.boneco and not menu._lore_previa: # na prévia do álbum o boneco fica com o conjunto montado
-			menu.boneco.set_meta("sem_lore", sem_lore)
-			Aparencia.aplicar(menu.boneco, aparencia)
+		if menu:
+			menu.vestir_lore_boneco() # o boneco do menu segue a mesma caixinha (e a roupa nova)
 	var eq: Dictionary = P.equip_visivel() # sem o capacete se o jogador escondeu (menu, tela de equipamento)
 	var k := ""
 	for l in Armadura.LUGARES:
@@ -2216,7 +2213,8 @@ const MIXAMO := {"warrok": {"alto": 2.55, "contorno": 0.02}, "maw": {"alto": 2.8
 	"lagarto": {"alto": 2.75, "contorno": 0.012, "olho": "ffa030"},
 	"golempedra": {"alto": 2.6, "contorno": 0.012, "olho": "ffc040"}, # contorno fino (André: o grosso parecia "desenho chapado")
 	# bosses de mundo com modelo próprio (André 2026-11-11): Titã do Quimera e dragão da Quaternius (client/exportar-godot/bosses-modelos.js)
-	"tita": {"alto": 2.4, "contorno": 0.02, "olho": "ffa31a", "brilho": 2.2}, "dragao": {"alto": 2.2, "contorno": 0.008, "olho": "ffd34a", "brilho": 1.6}} # dragão do Tripo (2026-12-14): o fogo do corpo acende pela textura de brilho; contorno fino (André: parecia "desenho chapado")
+	"tita": {"alto": 2.4, "contorno": 0.02, "olho": "ffa31a", "brilho": 2.2}, "dragao": {"alto": 2.9, "contorno": 0.008, "olho": "ffd34a", "brilho": 1.6}} # dragão humanoide do Tripo (2026-12-21, esqueleto Mixamo, ferramentas/dragao-humanoide): o fogo do peito acende pela textura de brilho; contorno fino (André: parecia "desenho chapado")
+const BalancoDragao = preload("res://balanco_dragao.gd")
 const ESCALA_TIPO := {"chefe": 1.15, "golem_lider": 1.3} # tamanho no campo de caça (TIPOS_INIMIGO.escala): o líder de magma é maior
 const CHEFES := ["chefe", "warrok", "tita", "dragao", "golem_lider"] # chefe: não voa longe, não é puxado, sofre metade do controle (TIPOS_INIMIGO.chefe)
 var _shader_monstro: Shader
@@ -2268,6 +2266,7 @@ func estilo_mixamo(no: Node3D, cfg: Dictionary) -> void:
 		p.mesh = esf
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		o.add_child(p)
+	BalancoDragao.ligar(no) # asas e rabo do dragão humanoide (só modelo com os ossos dragaoCauda*/dragaoAsa*)
 
 # contorno escuro de desenho nos monstros (como o MToon da Ruiva): casca um pouco maior, só o lado de trás
 var mat_contorno := {}
@@ -2469,12 +2468,10 @@ func perto_do_npc(funcao: String, metros: float) -> bool:
 	for n in npcs:
 		if n.funcao == funcao and Vector2(n.no.position.x - heroi.position.x, n.no.position.z - heroi.position.z).length() < metros:
 			return true
-	return false
+	return base_cla != null and base_cla.oficio_perto(funcao, heroi.position, metros) # a Casa do Comércio das cidades (André 2026-12-21)
 
 # preço do Mestre Ivo (RESET_BUILD de shared/dados.js, o mesmo de Simulacao.custoReset)
 func custo_reset() -> int:
-	if P.hist_info.get("resetGratis", false) == true: # história v2 (capítulo 10): a Mestra Iara reseta de graça uma vez
-		return 0
 	var R: Dictionary = mundo.get("resetBuild", {"minimo": 50, "porNivel": 10})
 	return max(int(R.minimo), int(R.porNivel) * int(P.prog.nivel))
 
@@ -3320,6 +3317,7 @@ func ponto_mao_esq() -> Vector3:
 	return heroi_esq.global_transform * heroi_esq.get_bone_global_pose(mao_esquerda).origin
 
 func comecar(nome: String, ts: float, hits: Array, ao_acertar: Callable, extra := {}) -> void:
+	mov.fechar_planador() # golpe ou skill no ar fecha as Asas de Brasa
 	var dur: float = heroi_anim.get_animation(nome).length / ts
 	heroi_anim.play(nome, extra.get("fade", 0.08), ts)
 	acao = {"nome": nome, "t": 0.0, "dur": dur, "hits": hits.duplicate(), "feitos": 0, "fn": ao_acertar}
@@ -3403,7 +3401,7 @@ func usar(qual: String) -> void:
 			acao = {} # golpe que já acertou: esquiva na hora
 	if _tentar(qual):
 		fila = null
-	elif not qual in ["troca", "menu", "coletar", "falar", "selo", "disparada", "montar", "construir", "lote", "bancada", "bau", "forno", "cama", "encher", "jantar", "sentar", "entregar", "trabalho"]:
+	elif not qual in ["troca", "menu", "coletar", "falar", "selo", "disparada", "montar", "construir", "lote", "bancada", "bau", "forno", "cama", "encher", "jantar", "sentar", "entregar", "farm"]:
 		fila = {"q": qual, "ate": tempo + (FILA_PULO if qual == "pular" else FILA_TEMPO)}
 
 # 3ª velocidade (André 2026-11-03): o botão liga a corrida que gasta estamina (andar.gd disparada).
@@ -3436,7 +3434,7 @@ func _tentar(qual: String) -> bool:
 				rota.a_pe = montaria != null
 			if montaria != null:
 				montar_lobo(false)
-			elif nevoa and not nevoa.liberado("lobo", true): # lobo ainda não amansado (missão do Bento): nem tenta
+			elif nevoa and not nevoa.liberado("lobo", true): # lobo ainda não liberado (nível): nem tenta
 				hud.negar("montar")
 			elif not tem_cavalo(): # o Estábulo (André 2026-12-19): o cavalo agora se compra (shared/cidade.js comprarCavalo)
 				hud.aviso("Você ainda não tem cavalo: compre um no Estábulo de uma cidade")
@@ -3486,6 +3484,10 @@ func _tentar(qual: String) -> bool:
 				return false
 			var folego: bool = trabalho.pode(float(trabalho.E.mortal))
 			var p: String = mov.pular(folego)
+			if p == "planador" or p == "fecha_planador": # no ar depois do pulo duplo: abre (ou fecha) as Asas de Brasa
+				acao = {}
+				sons.tocar("pano", -4.0 if p == "planador" else -10.0)
+				return true
 			if p == "":
 				if not folego and not mov.chao and mov.pulos == 1:
 					hud.aviso("Sem fôlego!")
@@ -3562,8 +3564,8 @@ func _tentar(qual: String) -> bool:
 			construcao.perguntar_compra()
 		"entregar": # perto de uma obra da minha cidade que espera material (construcao.gd _obra_perto)
 			construcao.tocar_entregar()
-		"trabalho": # perto de um prédio com vaga da minha cidade (construcao.gd _trabalho_perto): os lugares de trabalho
-			construcao.tocar_trabalho()
+		"farm": # perto de um prédio da minha cidade que farma (construcao.gd _farm_perto): o item e quanto por hora
+			construcao.tocar_farm()
 		"bau": # perto do meu baú (construcao.gd): abre o baú
 			construcao.tocar_estacao("bau") # 2026-11-07: longe ou do lado de fora da parede, anda até ele e abre
 		"encher": # perto do poço da vila ou na beira do lago (André 2026-11-07): enche o regador
@@ -4388,9 +4390,6 @@ func voltar_android() -> void:
 
 # fecha a janela que está por cima (a mesma ordem em que elas se cobrem); false = nenhuma aberta
 func _fechar_de_cima() -> bool:
-	if cinematica and cinematica.ativa:
-		cinematica.pular()
-		return true
 	if criador and criador.aberto():
 		return true # o criador tem os botões dele (conta nova não pode sair dele): o Voltar não faz nada
 	if reforco and reforco.aberta():
@@ -4512,8 +4511,6 @@ func _passo_main(dt: float) -> void:
 	if lupa != _lupa_zoom:
 		_lupa_zoom = lupa
 		hud.icone_botao("zoom", lupa)
-	if cinematica and cinematica.ativa:
-		cinematica.camera(min(dt_real, 0.1)) # a câmera da cena manda por cima da do jogo
 	folhagem_na_frente(dt_real)
 	tp = _parte("m:folhagem", tp)
 	# HUD
@@ -4644,9 +4641,6 @@ func passo_trava() -> void:
 
 func atualizar_heroi(dt: float) -> void:
 	passo_trava()
-	if cinematica and cinematica.ativa and h.morto <= 0.0: # cena da história: o herói fica parado (cinematica.gd)
-		cinematica.heroi(dt)
-		return
 	if h.morto > 0.0:
 		corpo_caido(dt)
 		if on():
@@ -4868,6 +4862,8 @@ func atualizar_heroi(dt: float) -> void:
 			a = mov.manobra.nome # freada e meia-volta: o corpo anda pelo caminho do quadril da animação (andar.gd)
 		elif mov.arrancada != null:
 			a = "corrida"
+		elif mov.planando:
+			a = "parede_balanca" # braços esticados acima da cabeça (Mixamo Hanging); deitada, viram as mãos na barra da frente (planador.gd)
 		elif mov.mortal > 0.0:
 			a = "mortal"
 		elif not mov.chao:
@@ -5006,6 +5002,8 @@ func corpo_vivo(dt: float, estava_no_chao: bool) -> void:
 	_passo_crawl(dt)
 	if agua_fx:
 		agua_fx.passo(dt, heroi, heroi_esq, _nadando and mov.mergulho < 0.4, float(terreno.agua.nivel), heroi_anim._nada, vel, mov.ry, heroi_anim.voltas_nado)
+	if planador_fx:
+		planador_fx.passo(dt)
 	# passos: um som a cada passada (mais longa correndo), só no chão (nadando não tem passo)
 	if mov.chao and mov.esc == null and vel > 0.5 and not _nadando and mov.veiculo.is_empty():
 		_passo_dist += vel * dt
@@ -5081,10 +5079,7 @@ func npcs_das_vilas(dt: float) -> void:
 	var criou := false
 	for info in npcs_vila:
 		var d := Vector2(float(info.x) - hp.x, float(info.z) - hp.z).length()
-		if info.get("depois") != null and nevoa != null and not nevoa.npc_apareceu(str(info.depois)):
-			d = INF # só aparece depois dessa missão (o Kael em Aurora, história v2)
-		if info.get("ate") != null and nevoa != null and nevoa.npc_apareceu(str(info.ate)):
-			d = INF # some depois dessa missão (a Elara muda para o Paço da Guardiã: Aurora viva)
+		d = minf(d, DestinoPrevio.dist(float(info.x), float(info.z))) # teleporte a caminho (destino_previo.gd): nasce antes
 		var id := str(info.id)
 		var n = null
 		for o in npcs:
@@ -5263,8 +5258,8 @@ func lod_inimigos() -> void:
 
 # FPS parte 45 (PC com o mapa de hoje: 641 lugares na lista dos monstros, e a volta por todos custava ~420 µs a cada 4
 # quadros, agora ~126; no Poco o m:lod_inimigos ficava em ~430 µs por quadro mesmo sem monstro perto): ~515 deles são
-# vagas vazias (campo do mundo grande ainda sem modelo, criar_vaga, e vagas da escolta e das dungeons,
-# montar_vagas_missao), paradas no mesmo lugar até ganharem corpo (materializar, vestir_missao). Agora a volta passa
+# vagas vazias (campo do mundo grande ainda sem modelo, criar_vaga, e vagas das dungeons,
+# montar_vagas_dungeon), paradas no mesmo lugar até ganharem corpo (materializar, vestir_vaga). Agora a volta passa
 # pelos que têm corpo, pelas vagas das casas da grade perto do centro da visão (INI_G m, com 1 m de folga além de
 # LONGE_INIMIGO) e pelas vagas que estão marcadas perto, na mesma ordem da lista. Mesmo resultado: a vaga fora dessas
 # casas está a mais de LONGE_INIMIGO + 1 m e já está marcada longe (as marcadas perto estão em _ini_vagas_perto), então
@@ -5336,7 +5331,7 @@ func _separar_vagas() -> void:
 		if not g.has(k):
 			g[k] = []
 		g[k].append(i)
-		if not e.get("longe", false): # (a vaga da escolta nasce sem "longe": entra na próxima volta, como antes)
+		if not e.get("longe", false): # (a vaga da dungeon nasce sem "longe": entra na próxima volta, como antes)
 			_ini_vagas_perto[i] = true
 	for k in g:
 		g[k] = PackedInt32Array(g[k])
@@ -5372,7 +5367,7 @@ func anim_monstros_longe(hp: Vector3) -> void:
 			continue
 		var d2: float = e.no.position.distance_squared_to(hp)
 		var esp: bool = d2 > MONSTRO_ANIM_PERTO * MONSTRO_ANIM_PERTO
-		if e.get("anim_esp") != (an if esp else null): # mudou de faixa (ou o corpo foi trocado: chefe da história)
+		if e.get("anim_esp") != (an if esp else null): # mudou de faixa (ou o corpo foi trocado: monstro da dungeon)
 			e.anim_esp = an if esp else null
 			anim_espacada(an, null, esp)
 			e.anim_acc = 0.0
@@ -5626,7 +5621,7 @@ func criar_vaga(k: Dictionary, ci: int, i: int) -> void:
 
 # monta o modelo de uma vaga vazia do mundo grande no mesmo lugar da lista (inimigos[v])
 func materializar(e: Dictionary) -> void:
-	if not e.get("vazio", false) or not e.has("_k"): # vaga da escolta: vestir_missao
+	if not e.get("vazio", false) or not e.has("_k"): # vaga da dungeon: vestir_vaga
 		return
 	var k: Dictionary = e._k
 	_criar_vaga(k, int(e.caca), int(e._i))
@@ -5645,6 +5640,9 @@ func materializar_perto(dt: float) -> void:
 	_mundo_t = 1.0
 	var cv: Vector3 = centro_visao()
 	var i := _vaga_perto(Vector2(cv.x, cv.z))
+	var dp = DestinoPrevio.ponto()
+	if i < 0 and dp != null: # teleporte a caminho (destino_previo.gd): os monstros de lá ganham corpo antes, no mesmo ritmo
+		i = _vaga_perto(Vector2(dp.x, dp.z))
 	if i >= 0:
 		materializar(inimigos[i])
 		# um corpo por vez, a cada 0,1 s (até 10 por segundo): montar um monstro (modelo, tinta, contorno, nome) leva
@@ -5870,38 +5868,32 @@ const ANIMS_TREINO := ["parada", "espada_parada", "andar", "corrida", "apanhar",
 func montar_treino() -> void:
 	for t in mundo.get("treino", []):
 		_a_criar.append(montar_um_treino.bind(t))
-	_a_criar.append(montar_vagas_missao)
+	_a_criar.append(montar_vagas_dungeon)
 
-# Escolta do Clã (shared/missao-cla.js): lugares vazios na lista, no v que o servidor reservou (depois do espantalho).
-# O corpo nasce quando o monstro da emboscada chega na foto (vestir_missao). Até 2026-11-23 eles não tinham v e
-# ficavam invisíveis no app (André: "os meus bots... começam a atacar. Porém eu não vejo nada").
-func montar_vagas_missao() -> void:
-	var mv: Dictionary = mundo.get("missao_vagas", {})
-	if mv.is_empty():
-		return
-	if inimigos.size() != int(mv.v):
-		push_warning("vagas da escolta fora do lugar na lista: %d != %d" % [inimigos.size(), int(mv.v)])
-	var n := int(mv.n)
-	# Dungeons de Aethra (2026-12-03): os monstros das corridas vêm logo depois, com o mesmo jeito de vestir
+# Dungeons de Aethra (shared/corrida.js): lugares vazios na lista, no v que o servidor reservou (depois do espantalho)
+# para os monstros das corridas. O corpo nasce quando o monstro chega na foto (vestir_vaga).
+func montar_vagas_dungeon() -> void:
 	var dv: Dictionary = mundo.get("dungeon_vagas", {})
-	if not dv.is_empty() and int(dv.v) == int(mv.v) + n:
-		n += int(dv.n)
+	if dv.is_empty():
+		return
+	if inimigos.size() != int(dv.v):
+		push_warning("vagas das dungeons fora do lugar na lista: %d != %d" % [inimigos.size(), int(dv.v)])
+	var n := int(dv.n)
 	for i in n:
 		var no := Node3D.new()
 		no.visible = false
 		add_child(no)
 		inimigos.append({"no": no, "anim": null, "barra": null, "estado": "morto", "vida": 0.0, "vida_max": 1.0, "tipo": "",
-			"vazio": true, "missao_vaga": true, "centro": no.position, "alvo": no.position, "morreu": -999.0})
+			"vazio": true, "vaga_dungeon": true, "centro": no.position, "alvo": no.position, "morreu": -999.0})
 
-# o monstro da emboscada chegou (ou trocou de bicho na mesma vaga): monta o corpo no lugar inimigos[v]
-func vestir_missao(v: int, c: Dictionary) -> void:
+# o monstro da corrida da dungeon chegou (ou trocou de bicho na mesma vaga): monta o corpo no lugar inimigos[v]
+func vestir_vaga(v: int, c: Dictionary) -> void:
 	var e: Dictionary = inimigos[v]
 	var tipo := str(c.get("tipo", "puglin"))
 	var nv := int(c.get("nivel", 1))
 	var dg := c.has("cr") # monstro da corrida de uma dungeon (shared/corrida.js): o Warrok é elite, o chefe vem com bm
-	var chefe := tipo == "warrok" and not dg # na escolta o Warrok é o chefe da última emboscada (CLA.missao.chefe no servidor)
-	var nome: String = ("Chefe da Emboscada" if chefe else NOME_TIPO.get(tipo, "Inimigo")) + "  Nv %d" % nv
-	var esc := 1.3 if chefe else 1.0
+	var nome: String = NOME_TIPO.get(tipo, "Inimigo") + "  Nv %d" % nv
+	var esc := 1.0
 	if dg and c.has("bm"): # chefe da dungeon (Gorrak): nome dele e tamanho de boss
 		nome = str(c.get("nome", "Chefe")) + "  Nv %d" % nv
 		esc = float(c.get("esc", 1.7))
@@ -5910,7 +5902,7 @@ func vestir_missao(v: int, c: Dictionary) -> void:
 	inimigos.pop_back()
 	novo.tipo = tipo
 	novo.nivel = nv
-	novo.missao_vaga = true
+	novo.vaga_dungeon = true
 	novo.bm_dg = str(c.get("bm", "")) if dg else ""
 	novo.centro = pos
 	novo.vida_max = float(c.get("vidaMax", c.get("vida", 1.0)))
@@ -6136,8 +6128,6 @@ func atualizar_inimigos(dt: float) -> void:
 		var d := ate.length()
 		if totem and totem.seguro(heroi.position): # área segura do totem: o monstro não persegue nem acerta
 			d = 999.0
-		if cinematica and cinematica.ativa: # vendo uma cena da história: o monstro deixa o herói em paz (como no servidor)
-			d = 999.0
 		var dy: float = abs(heroi.position.y - no.position.y)
 		if e.golpe >= 0.0: # corte em andamento: preparo devagar, depois acerta perto da metade (como no servidor)
 			e.golpe += dt
@@ -6223,8 +6213,6 @@ func atualizar_inimigos(dt: float) -> void:
 				e.anim.play("espada_parada", 0.2)
 
 func ferir_heroi(dmg: float, teto := 99.0) -> void:
-	if cinematica and cinematica.ativa: # vendo uma cena da história: ninguém bate (como no servidor, Simulacao.cena)
-		return
 	trabalho.combate()
 	if trabalho.coletando != null:
 		trabalho.parar(false)
@@ -6278,6 +6266,7 @@ func corpo_caido(dt: float) -> void:
 
 # o herói levou dano: tranco na câmera, som e vibração (offline e online)
 func apanhou() -> void:
+	mov.fechar_planador() # levou golpe planando: cai
 	volta.cancelar("Atacado! A volta para a vila parou")
 	cam.tremer(0.45)
 	hud.levou_dano()

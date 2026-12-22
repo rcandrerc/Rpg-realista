@@ -10,7 +10,7 @@
 // Quem decide se o bot topa é a regra única dos bots (shared/regra-bot.js, ajudaAliadaTime); aqui só a conta.
 import { territorioDe } from './base.js';
 import { noTunel, pontoDoTunel } from './caverna.js';
-import { CONTA_TESTE, REPUTACAO, CLAS_NPC, CACA, TIPOS_INIMIGO, DUNGEONS, CORRIDA, VEICULOS, ITENS } from './dados.js';
+import { CONTA_TESTE, REPUTACAO, CLAS_NPC, CACA, TIPOS_INIMIGO, DUNGEONS, CORRIDA, VEICULOS, ITENS, VOLTA_VILA } from './dados.js';
 import { tirar, contar, guardar } from './progresso.js';
 import { fundoAgua, devolverBarquinho, capacidadeCarrinho, custoPack } from './transporte.js';
 import { liderDoClaCtx, diaBrasilia } from './regra-bot.js';
@@ -259,8 +259,11 @@ export const Reputacao = {
     if (M.tipo !== 'escolta') this.largarCaravanaRep(C, a); // Caçada/Dungeon: ele larga a caravana de pack do clã antes de ir
     if (M.tipo === 'dungeon') this.recrutaAliadoRep(j, cid);
     j.progSujo = true;
-    this.teleMissaoRep(j, C, a);
-    this.evento({ t: 'aviso', para: j.id, texto: M.tipo === 'escolta' ? `Missão aceita. Você tem ${Math.round(REPUTACAO.escolta.chegar / 60)} min para chegar no líder de ${C.n}` : `Missão aceita. ${this.textoMissaoRep(M)}. Tempo: ${Math.round(M.dura / 60)} min` });
+    if (M.tipo === 'escolta') this.teleMissaoRep(j, C, a); // a caravana já saiu: todos vão na hora, na frente do mercador
+    else this.canalMissaoRep(j, C, a);
+    // Caçada/Dungeon (André 2026-12-22: "tem um aviso meia boca na tela"): o "Missão aceita" vem no fim da contagem
+    // (canalMissaoRep); na hora ele cobria a barra "Viajando para ..." do meio da tela
+    if (M.tipo === 'escolta') this.evento({ t: 'aviso', para: j.id, texto: `Missão aceita. Você tem ${Math.round(REPUTACAO.escolta.chegar / 60)} min para chegar no líder de ${C.n}` });
     return '';
   },
   // André 2026-12-07 ("teleporta todo mundo pra frente de onde vai começar a missão... os caras estão sem dinheiro, tem que
@@ -333,8 +336,26 @@ export const Reputacao = {
       this.time(T.lider, { acao: 'expulsar', com: k });
     }
   },
-  teleMissaoRep(j, C, L) {
-    const A = j.prog.repA; if (!A || j.morto || j.corrida || j.caverna) return;
+  // André 2026-12-21 ("tá travando muito quando aceito a missão pois o teleporte é quase instantâneo... coloque um castime
+  // igual recall"): aceitou, o time vai depois de VOLTA_VILA.canal s (a mesma contagem da casinha), e o aviso "comeca"
+  // já leva o lugar da chegada: o app monta a área de lá durante a contagem (godot-prototipo/destino_previo.gd). Mexer
+  // ou apanhar não cancela (quem leva é o servidor); a missão que acabou ou mudou no meio não leva ninguém. Caçada e
+  // Dungeon; a Escolta segue levando na hora (a caravana do líder sai no aceite e não pode esperar a contagem).
+  canalMissaoRep(j, C, L) {
+    const A = j.prog.repA, P = this.destinoMissaoRep(j); if (!A || !P) return;
+    const dur = VOLTA_VILA.canal, id = j.id;
+    // nome: a barra do app diz "Viajando para <lugar>", igual à do totem (André 2026-12-22)
+    this.evento({ t: 'vila', id, fase: 'comeca', dur, x: Math.round(P.x * 100) / 100, z: Math.round(P.z * 100) / 100, missao: 1, nome: A.lugar || REPUTACAO[A.tipo]?.nome || '' });
+    this.depois(dur, () => {
+      if (this.jogadores.get(id) !== j || j.prog?.repA !== A) return;
+      if (j.morto || j.corrida || j.caverna) { this.evento({ t: 'vila', id, fase: 'cancela' }); return; }
+      this.teleMissaoRep(j, C, L, P);
+      if (j.prog?.repA === A) this.evento({ t: 'aviso', para: id, texto: `${this.textoMissaoRep(A)}. Tempo: ${Math.round(A.dura / 60)} min` }); // chegou: o que fazer lá
+    });
+  },
+  // o chão livre (sem água, sem pedra/casa, sem névoa para você) na frente do começo da missão, ou null
+  destinoMissaoRep(j) {
+    const A = j.prog.repA; if (!A || j.morto || j.corrida || j.caverna) return null;
     let alvo = null;
     if (A.tipo === 'escolta') {
       const K = this.clasNpc?.[A.cid]?.car, m = K && this.mercadoresPack?.().find((o) => o.id === K.A); if (!m) return;
@@ -343,13 +364,19 @@ export const Reputacao = {
       const d = Math.hypot(j.x - A.x, j.z - A.z) || 1, r = (A.r || 10) + 5;
       alvo = { x: A.x + (j.x - A.x) / d * r, z: A.z + (j.z - A.z) / d * r };
     } else alvo = { x: A.x, z: A.z }; // dungeon: a boca da gruta (o líder leva o time ao selo lá dentro)
-    if (!alvo) return;
+    if (!alvo) return null;
     // um chão livre (sem água, sem pedra/casa, sem névoa para você) em volta do ponto
     let P = null;
     for (let r = 0; r <= 12 && !P; r += 3) for (let k = 0; k < (r ? 8 : 1) && !P; k++) {
       const x = alvo.x + Math.cos(k * Math.PI / 4) * r, z = alvo.z + Math.sin(k * Math.PI / 4) * r, q = { ...j, y: this.terreno.altura(x, z) };
       if (fundoAgua(x, z) <= 0.05 && this.livreParaHeroi(q, x, z)) P = { x, z };
     }
+    return P;
+  },
+  // P: o lugar já escolhido no começo da contagem (canalMissaoRep); sem ele, escolhe agora
+  teleMissaoRep(j, C, L, P = null) {
+    const A = j.prog.repA; if (!A || j.morto || j.corrida || j.caverna) return;
+    P ||= this.destinoMissaoRep(j);
     if (!P) return;
     // André 2026-12-07 ("foi só eu e o líder do outro, queria que fossem todos"): os seus recrutas que estão no mundo entram no
     // seu time (cabe o clã inteiro: TIME.max) e vão junto, mesmo os que não estavam no time

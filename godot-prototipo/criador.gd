@@ -104,9 +104,13 @@ var _arrasto_soma := 0.0
 var corpo := "ruiva" # corpo escolhido (CRIADOR.corpos)
 # André 2026-11-16: quadradinho "Ver equipado" na Aparência (marcado = prévia com a roupa e a armadura de agora;
 # desmarcado = sem equipamento, como antes). Só na Aparência; na conta nova não tem equipamento
+# André 2026-12-20: ao lado, "Mostrar Lore" (o mesmo prog.semLore da tela de equipamento). Lore marcado cobre o
+# equipamento; sem Lore, "Ver equipado" mostra a armadura; os dois desmarcados, só a roupa de baixo
 var ver_equip := false
-var linha_equip: Control
+var linha_ver_lore: Control # a linha com os dois quadradinhos
+var linha_equip: Control # "Ver equipado" (as fotos de ferramentas/ tocam nele)
 var q_equip: Control # Menu.Quadradinho
+var q_lore: Control # Menu.Quadradinho
 var _vestido_previa := ""
 var corpos_ui := {} # corpo -> botão com o rosto
 var penteados_fl: HFlowContainer # botões de penteado do corpo escolhido (CRIADOR.penteados, penteado.gd)
@@ -373,8 +377,12 @@ func montar_painel() -> Control:
 	sub = Menu.rotulo("", 13, APAGADO)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(sub)
+	linha_ver_lore = HBoxContainer.new()
+	linha_ver_lore.add_theme_constant_override("separation", 12)
 	linha_equip = linha_ver_equip()
-	col.add_child(linha_equip)
+	linha_ver_lore.add_child(linha_equip)
+	linha_ver_lore.add_child(linha_mostrar_lore())
+	col.add_child(linha_ver_lore)
 	rolagem = ScrollContainer.new()
 	rolagem.set_meta("arrasto_proprio", true) # rola pelo _input daqui (rolagem_toque.gd só dá a inércia)
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -584,12 +592,33 @@ func _calca_de(cor: int):
 			return cor
 	return null
 
-# linha inteira é um botão: toca para marcar ou desmarcar "Ver equipado"
+# toca para marcar ou desmarcar "Ver equipado"
 func linha_ver_equip() -> Control:
+	var b := botao_quadradinho("Ver equipado", ver_equip, func():
+		ver_equip = not ver_equip
+		q_equip.marcado = ver_equip
+		q_equip.queue_redraw()
+		vestir_previa())
+	q_equip = b.get_meta("q")
+	return b
+
+# toca para marcar ou desmarcar "Mostrar Lore": grava como na tela de equipamento (Menu.acao_item: na hora, e online
+# o servidor guarda na conta)
+func linha_mostrar_lore() -> Control:
+	var b := botao_quadradinho("Mostrar Lore", true, func():
+		m.menu.acao_item({"acao": "lore", "mostrar": m.P.prog.get("semLore", false) == true})
+		sem_lore_no_boneco()
+		Aparencia.aplicar(boneco, ap))
+	q_lore = b.get_meta("q")
+	return b
+
+# linha inteira é um botão: toca para marcar ou desmarcar o quadradinho (meta "q")
+func botao_quadradinho(texto: String, marcado: bool, ao_tocar: Callable) -> Button:
 	var b := Button.new()
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size.y = 36
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var vazio := StyleBoxEmpty.new()
 	for st in ["normal", "hover", "pressed", "focus"]:
 		b.add_theme_stylebox_override(st, vazio)
@@ -600,22 +629,27 @@ func linha_ver_equip() -> Control:
 	b.add_child(h)
 	var q := Menu.Quadradinho.new()
 	q.lado = 22
-	q.marcado = ver_equip
+	q.marcado = marcado
 	q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(q)
-	q_equip = q
-	var t := Menu.rotulo("Ver equipado", 15, TEXTO)
+	b.set_meta("q", q)
+	var t := Menu.rotulo(texto, 15, TEXTO)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(t)
 	b.pressed.connect(func():
-		if _arrastou:
-			return
-		ver_equip = not ver_equip
-		q_equip.marcado = ver_equip
-		q_equip.queue_redraw()
-		vestir_previa())
+		if not _arrastou:
+			ao_tocar.call())
 	return b
+
+# o boneco da prévia segue o "Mostrar Lore" da conta (meta "sem_lore", lido por Aparencia.aplicar); na criação não há Lore
+func sem_lore_no_boneco() -> void:
+	var sem: bool = not _criacao and m.P.prog.get("semLore", false) == true
+	if q_lore:
+		q_lore.marcado = not sem
+		q_lore.queue_redraw()
+	if boneco:
+		boneco.set_meta("sem_lore", sem)
 
 # veste a prévia com o equipamento de agora (capacete escondido também) ou sem nada. Refaz só quando muda
 # a roupa, a aparência, o corpo ou o quadradinho (vestir custa ~13 ms no celular)
@@ -863,7 +897,7 @@ func _foto_preta(img: Image) -> bool:
 
 func botao(t: String, ativo: bool, fn: Callable) -> Button:
 	var b := Button.new()
-	b.set_meta("pt", t) # o guia das missões acha o botão pelo texto em português
+	b.set_meta("pt", t) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b.text = Idioma.frase(str(b.get_meta("pt")))
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size.y = 44
@@ -942,10 +976,10 @@ func _abrir(inicial, ao_concluir: Callable, ao_mudar: Callable) -> void:
 	_nome_confirmar = false
 	_texto_b_nome()
 	b_cancelar.visible = not _criacao
-	linha_equip.visible = not _criacao
+	linha_ver_lore.visible = not _criacao
 	if linha_rar:
 		linha_rar.visible = not _criacao
-	b_pronto.set_meta("pt", "Pronto" if _criacao else "Salvar") # o guia das missões acha o botão pelo texto em português
+	b_pronto.set_meta("pt", "Pronto" if _criacao else "Salvar") # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b_pronto.text = Idioma.frase(str(b_pronto.get_meta("pt")))
 	titulo.text = Idioma.frase("CRIAR PERSONAGEM" if _criacao else "APARÊNCIA")
 	sub.text = Idioma.frase(("Escolha o nome, o corpo, as cores, a altura e o rosto. A aparência dá para mudar depois no menu do personagem; o nome fica travado (trocar custa %s de ouro)." % _ouro_txt(_preco_nome())) if _criacao \
@@ -975,6 +1009,7 @@ func _abrir(inicial, ao_concluir: Callable, ao_mudar: Callable) -> void:
 		vitrine.iniciar(anim, _masculino())
 		mostrar_armas("")
 	marcar()
+	sem_lore_no_boneco()
 	Aparencia.aplicar(boneco, ap)
 	vestir_previa()
 	_colocar_camera(1.0)
@@ -1025,10 +1060,10 @@ func _texto_b_nome() -> void:
 	var novo := valido(nome_edit.text)
 	var pode := novo != "" and novo != str(m.hud.nome)
 	if _nome_confirmar:
-		b_nome.set_meta("pt", "Confirmar: pagar %s de ouro" % _ouro_txt(_preco_nome())) # o guia das missões acha o botão pelo texto em português
+		b_nome.set_meta("pt", "Confirmar: pagar %s de ouro" % _ouro_txt(_preco_nome())) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 		b_nome.text = Idioma.frase(str(b_nome.get_meta("pt")))
 	else:
-		b_nome.set_meta("pt", "Trocar nome · %s de ouro" % _ouro_txt(_preco_nome())) # o guia das missões acha o botão pelo texto em português
+		b_nome.set_meta("pt", "Trocar nome · %s de ouro" % _ouro_txt(_preco_nome())) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 		b_nome.text = Idioma.frase(str(b_nome.get_meta("pt")))
 	Menu.estilo_botao(b_nome, pode)
 
@@ -1092,6 +1127,7 @@ func sortear() -> void:
 func mudou() -> void:
 	ap = Aparencia.valida(ap, criador)
 	marcar()
+	sem_lore_no_boneco()
 	Aparencia.aplicar(boneco, ap)
 	vestir_previa()
 	if _ao_mudar.is_valid():

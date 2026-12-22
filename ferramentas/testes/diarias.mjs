@@ -1,12 +1,11 @@
 // Missões diárias (André 2026-11-16): as 4 de hoje contam com a ação de verdade (plantar, derrubar monstro, pescar,
 // cortar/minerar), "Receber" paga ouro + XP uma vez só, as 4 dão o bônus, o dia vira à meia-noite de Brasília, a conta
-// guarda (progressoValido), o "Ir" de cada uma leva a um lugar, e a missão da Rosa "Tarefas do dia" ensina a aba.
+// guarda (progressoValido), o "Ir" de cada uma leva a um lugar.
 // Uso: node ferramentas/testes/diarias.mjs
 import './_missoes-ligadas.mjs'; // missões desligadas no jogo (André 2026-11-27): o motor delas segue testado ligado
-import { Simulacao, MAPA_CLAREIRA, DIARIAS, HISTORIA, PLANTIO, QUADRADOS_PLANTIO, lugarNoQuadrado, progressoValido, contar } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, DIARIAS, PLANTIO, QUADRADOS_PLANTIO, lugarNoQuadrado, progressoValido } from '../../shared/index.js';
 import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo; a batida numa árvore segue testada com elas
 import { diaDiarias, fimDoDia, premioDiaria } from '../../shared/diarias.js';
-import { histValida } from '../../shared/historia.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -15,7 +14,8 @@ let relogio = Date.UTC(2026, 10, 17, 2, 50);
 ok(diaDiarias(relogio) === '2026-11-16', `23:50 de Brasília ainda é dia 16 (${diaDiarias(relogio)})`);
 ok(fimDoDia(relogio) - relogio === 10 * 60000, 'faltam 10 min para virar');
 ok(diaDiarias(relogio + 10 * 60000) === '2026-11-17', 'meia-noite de Brasília vira o dia');
-ok(DIARIAS.lista.length === 4 && DIARIAS.lista.some((D) => D.ev === 'arvore'), '4 diárias, uma é plantar árvore');
+ok(DIARIAS.lista.filter((D) => !D.nivel).length === 4 && DIARIAS.lista.some((D) => D.ev === 'arvore'), '4 diárias, uma é plantar árvore');
+ok(DIARIAS.lista.some((D) => D.id === 'boss' && D.nivel === 28), 'do Nv 28: a do boss de mundo (André 2026-12-22)');
 
 const s = new Simulacao(MAPA_CLAREIRA); s.relogioMs = () => relogio;
 const j = s.adicionarJogador('A', 'Ana', undefined, { conta: 7 });
@@ -42,7 +42,7 @@ for (const [qi, qk] of livres) {
 ok(plantou === 4 && conta('arvores').n === 4, `plantou 4 árvores: diária ${conta('arvores').n}/4`);
 ok(s.eventos.some((e) => e.t === 'diaria' && e.id === 'arvores' && e.feita), 'aviso de diária feita');
 
-// 2) monstros: o funil da história (matar) conta, de 1 em 1
+// 2) monstros: o funil das ações (s.historia 'matar') conta, de 1 em 1
 for (let i = 0; i < 25; i++) s.historia(j, 'matar', { campo: 'caca1', tipo: 'puglin' });
 ok(conta('monstros').n === 20, 'derrubar monstro conta até 20 e para');
 // bots não contam
@@ -92,7 +92,7 @@ relogio += 11 * 60000;
 ok(info().l.every((d) => d.n === 0 && !d.r) && !info().b && p.diarias.d === '2026-11-17', 'meia-noite: as 4 zeram');
 
 // Ir de cada uma
-for (const D of DIARIAS.lista) {
+for (const D of DIARIAS.lista.filter((D) => !D.nivel)) {
   s.eventos = []; j.x = 0; j.z = 0; s.diaria('A', { acao: 'ir', id: D.id });
   const e = s.eventos.find((x) => x.t === 'diaria_ir');
   ok(e && Number.isFinite(e.alvo.x) && Number.isFinite(e.alvo.z) && e.alvo.nome, `Ir de "${D.txt}" leva a ${e?.alvo?.nome} (${e?.alvo?.x}, ${e?.alvo?.z})`);
@@ -100,33 +100,18 @@ for (const D of DIARIAS.lista) {
 { const e = (s.eventos = [], s.diaria('A', { acao: 'ir', id: 'arvores' }), s.eventos.find((x) => x.t === 'diaria_ir')); const [i, k] = [Math.floor(e.alvo.x / PLANTIO.quadrado), Math.floor(e.alvo.z / PLANTIO.quadrado)];
   ok(QUADRADOS_PLANTIO.has(i + ',' + k), 'o Ir do plantio cai dentro de uma área de plantio'); }
 
-// história: "Tarefas do dia" (Rosa) logo depois de "Mercadoria salva"
+
+// boss de mundo (André 2026-12-22): do Nv 28 entra na lista e no bônus; paga o dobro; conta pelo dropBoss
 {
-  const i = HISTORIA.findIndex((M) => M.id === 'd1');
-  ok(i > 0 && HISTORIA[i - 1].id === 'a14' && HISTORIA[i].npc === 'comerciante', 'missão da Rosa depois de "Mercadoria salva"');
-  // conta que estava no meio da a15 antes da d1 entrar (u = a14, sem at): começa a d1 do zero, sem herdar a etapa
-  const h = histValida({ v: 2, p: i, ac: true, e: 1, n: 1, m: 0, u: 'a14' }, 12);
-  ok(h.p === i && h.ac === false && h.e === 0, 'quem estava na a15 não herda a etapa na missão nova');
-  const ia = HISTORIA.findIndex((M) => M.id === 'a15'); // depois da d1 vem a k1 (Ato do Clã, 2026-11-24) e então a a15
-  const h2 = histValida({ v: 2, p: ia, ac: true, e: 1, n: 0, m: 0, u: HISTORIA[ia - 1].id, at: 'a15' }, 12);
-  ok(h2.ac && h2.e === 1 && h2.at === 'a15', 'missão aceita com at continua');
-  // joga: aceita com a Rosa, abre a aba, faz uma diária, volta
-  const t = new Simulacao(MAPA_CLAREIRA); t.relogioMs = () => relogio;
-  const r = t.adicionarJogador('R', 'Rui', undefined, { conta: 8 }); r.criando = false;
-  r.prog.nivel = 12; r.prog.hist = { v: 2, p: i, ac: false, e: 0, n: 0, m: 0, u: 'a14' };
-  const rosa = MAPA_CLAREIRA.npcs.find((n) => n.id === 'comerciante');
-  t.falaHistoria(r, rosa, () => {}, true);
-  ok(r.prog.hist.ac && r.prog.hist.at === 'd1' && contar(r.prog.mochila, 'semente_betula') === 4, 'aceitou e ganhou 4 sementes de bétula');
-  t.historia(r, 'matar', {}); ok(r.prog.hist.e === 0, 'matar não abre a aba');
-  t.diaria('R', { acao: 'ver' }); ok(r.prog.hist.e === 1, 'abrir a aba Diárias conta');
-  for (let k = 0; k < 4; k++) t.historia(r, 'arvore', {});
-  ok(r.prog.hist.e === 2, 'terminar 1 diária conta');
-  t.falaHistoria(r, rosa, () => {}, true);
-  ok(r.prog.hist.p === i + 1, 'entregou para a Rosa');
-  // já tinha feito uma diária hoje antes de aceitar: abrir a aba já passa as duas etapas
-  const r2 = t.adicionarJogador('R2', 'Lia', undefined, { conta: 9 }); r2.criando = false;
-  r2.prog.nivel = 12; r2.prog.hist = { v: 2, p: i, ac: false, e: 0, n: 0, m: 0, u: 'a14' };
-  for (let k = 0; k < 5; k++) t.historia(r2, 'pesca', { n: 1 });
-  t.falaHistoria(r2, rosa, () => {}, true); t.diaria('R2', { acao: 'ver' });
-  ok(r2.prog.hist.e === 2, 'diária feita antes de aceitar: a etapa já conta ao abrir a aba');
+  ok(!info().l.some((d) => d.id === 'boss'), 'Nv 12: sem a diária do boss');
+  p.nivel = 30; const l = info().l;
+  ok(l.length === 5 && l.find((d) => d.id === 'boss')?.o === premioDiaria(30).ouro * 2, `Nv 30: 5 diárias, a do boss paga ${l.find((d) => d.id === 'boss')?.o} (o dobro)`);
+  for (const D of DIARIAS.lista.filter((D) => !D.nivel)) { p.diarias.n[D.id] = D.n; s.diaria('A', { acao: 'receber', id: D.id }); }
+  ok(!info().b, 'as 4 de sempre recebidas no Nv 30: ainda sem bônus (falta o boss)');
+  s.dropBoss({ bm: 'brasaferro', nivel: 28, x: 0, z: 0 }, j);
+  ok(conta('boss').n === 1, 'derrotar o boss conta a diária');
+  const o0 = p.ouro; s.diaria('A', { acao: 'receber', id: 'boss' });
+  ok(p.ouro >= o0 + premioDiaria(30).ouro * 2 + DIARIAS.bonus && info().b, `recebeu a do boss + o bônus (+${p.ouro - o0})`);
+  s.eventos = []; s.diaria('A', { acao: 'ir', id: 'boss' });
+  ok(s.eventos.some((e) => (e.t === 'diaria_ir' && e.alvo.nome) || (e.t === 'aviso' && /boss/.test(e.texto))), 'Ir da do boss leva ao boss vivo ou avisa que não tem');
 }

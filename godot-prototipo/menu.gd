@@ -47,7 +47,7 @@ const MEDALHAO := 52.0
 # André 2026-11-12: aba Títulos (títulos com bônus; um em uso por vez)
 const ABAS_PERSONAGEM := ["status", "habilidades", "profissoes", "titulos", "lore", "aparencia"] # Lore: álbum (André 2026-12-16)
 # André 2026-11-11: Missões saiu do menu do personagem e ganhou ícone no menu do topo (abre só ela)
-const ABAS_MISSOES := ["missoes", "diarias", "guilda", "cla_missoes", "aliadas"] # História e Diárias (André 2026-11-16); Guilda (2026-11-18)
+const ABAS_MISSOES := ["diarias", "guilda", "aliadas"] # Diárias (André 2026-11-16); Guilda (2026-11-18); a História saiu (2026-12-22)
 const ABAS_CLA := ["cla", "aliados"] # Aliados: reputação com os clãs da Chama (André 2026-12-04); clã e recrutas (André 2026-11-22), janela própria
 const ABAS_BOLSA := ["mochila", "criar", "recipedia", "loja"] # Recipedia: todas as receitas para consultar (André 2026-11-21)
 # submenus da aba Criar
@@ -353,7 +353,6 @@ func _ready() -> void:
 	x.offset_right = -8
 	x.offset_bottom = 52
 	x.gui_input.connect(func(ev): if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed): fechar())
-	x.set_meta("guia", "fechar") # guia das missões (guia.gd): pisca quando o menu está no grupo errado
 	moldura.add_child(x)
 
 # ---------- peças de estilo ----------
@@ -502,7 +501,7 @@ static func rotulo(t: String, tam := 15, cor := TEXTO) -> Label:
 func botao(t: String, fn: Callable, tam := 15, ativo := false) -> Button:
 	var b := Button.new()
 	b.text = Idioma.frase(t)
-	b.set_meta("pt", t) # o guia das missões acha o botão pelo texto em português
+	b.set_meta("pt", t) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", legivel(tam))
 	estilo_botao(b, ativo)
@@ -919,6 +918,7 @@ func atualizar_slots() -> void:
 		if chave != _vestido:
 			_vestido = chave
 			Armadura.vestir(boneco, eq)
+		vestir_lore_boneco()
 	for id in slots_ui:
 		var u: Dictionary = slots_ui[id]
 		var it = P_menu.prog.equip.get(lugar_de(id))
@@ -1113,7 +1113,7 @@ func trocar_boneco() -> void:
 	boneco.rotation.y = ry
 	boneco_anim = boneco.find_child("AnimationPlayer", true, false)
 	boneco_modo = ""
-	m.Aparencia.aplicar(boneco, _aparencia_boneco())
+	vestir_lore_boneco()
 	armar_boneco()
 
 func armar_boneco() -> void:
@@ -1155,7 +1155,7 @@ func montar_direita() -> Control:
 	col.add_theme_constant_override("separation", 8)
 	var abas := HBoxContainer.new() # as abas rolam para o lado (André 2026-12-18: eram 17 e a fileira empurrava a lista para fora da tela)
 	abas.add_theme_constant_override("separation", 6)
-	for a in [["status", "Status"], ["habilidades", "Habilidades"], ["profissoes", "Profissões"], ["titulos", "Títulos"], ["lore", "Lore"], ["missoes", "História"], ["diarias", "Diárias"], ["guilda", "Guilda"], ["cla_missoes", "Missão do Clã"], ["aliadas", "Aliados"], ["cla", "Clã"], ["aliados", "Aliados"], ["aparencia", "Aparência"],
+	for a in [["status", "Status"], ["habilidades", "Habilidades"], ["profissoes", "Profissões"], ["titulos", "Títulos"], ["lore", "Lore"], ["diarias", "Missões Diárias"], ["guilda", "Missões de Guilda"], ["aliadas", "Missões de Reputação"], ["cla", "Clã"], ["aliados", "Aliados"], ["aparencia", "Aparência"],
 			["mochila", "Mochila"], ["criar", "Criar"], ["recipedia", "Recipedia"], ["loja", "Loja"]]:
 		var b := botao(a[1], func(): trocar_aba(a[0]), 16)
 		b.custom_minimum_size = Vector2(126, 40)
@@ -1224,8 +1224,6 @@ func _pedir_aba(qual: String) -> void:
 		return
 	if qual == "guilda": # o "perto do mural" e os contratos do dia vêm do servidor na hora
 		rede("guilda", {"acao": "ver"})
-	if qual == "cla_missoes": # a escolta e o tempo da próxima vêm do servidor na hora
-		rede("cla", {"acao": "ver"})
 	if qual == "aliados" or qual == "aliadas": # a reputação, o relógio da semana e a missão do dia vêm do servidor (shared/reputacao.js)
 		rede("aliados", {"acao": "ver"})
 	if qual == "cla" and not vendo_recruta(): # o "perto do Recrutador" e o cofre vêm do servidor na hora
@@ -1246,19 +1244,6 @@ func trocar_aba(a: String) -> void:
 	# não pedia nada ao servidor; a lista só vinha no relógio de 10 s da aba. Agora pede na hora, como o abrir
 	atualizar()
 	rolagem.scroll_vertical = 0
-	_viu_barra()
-	_viu_diarias()
-
-# missão "Confira sua barra de habilidades" (André 2026-11-14): abrir a aba Habilidades já conta; não precisa tirar
-# uma skill que já está no lugar e pôr de novo. Quem decide é o servidor (shared/historia.js, etapa com ver)
-func _viu_barra() -> void:
-	if aba == "habilidades" and str(P_menu.hist_info.get("ev", "")) == "barra":
-		rede("barra_vista")
-
-# missão "Tarefas do dia" (Rosa): abrir a aba Diárias conta. Quem decide é o servidor (shared/diarias.js, acao "ver")
-func _viu_diarias() -> void:
-	if aba == "diarias" and str(P_menu.hist_info.get("ev", "")) in ["diaria_vista", "diaria"]:
-		rede("diaria", {"acao": "ver"})
 
 func trocar_sub_prof(k: String) -> void:
 	sub_prof = k
@@ -1275,17 +1260,15 @@ func trocar_arvore(k: String) -> void:
 	atualizar()
 	rolagem.scroll_vertical = 0
 
-# missões desligadas (André 2026-11-27) e Diárias/Guilda religadas sem a história (2026-12-07): habilidades.json historia
+# missões desligadas (André 2026-11-27) e Diárias/Guilda religadas (2026-12-07): habilidades.json historia
 func _liga_hist(k: String) -> bool:
 	var hi = m.P.dados.get("historia") if m and m.P else null
 	return not (hi is Dictionary and hi.get(k, true) == false)
 
 func _aba_missao_ligada(k: String) -> bool:
 	match k:
-		"missoes": return _liga_hist("liga")
 		"diarias": return _liga_hist("ligaDiarias")
 		"guilda": return _liga_hist("ligaGuilda")
-		"cla_missoes": return _liga_hist("ligaEscolta")
 	return true
 
 # a 1ª aba ligada do grupo Missões (o ícone do topo abre nela)
@@ -1293,7 +1276,7 @@ func aba_missoes_inicial() -> String:
 	for k in ABAS_MISSOES:
 		if _aba_missao_ligada(k):
 			return k
-	return "missoes"
+	return ABAS_MISSOES[0]
 
 func abrir(qual := "", sub := "") -> void:
 	var t0 := Time.get_ticks_usec() # quanto a abertura leva no celular (lentidao.gd, tipo "menu")
@@ -1303,8 +1286,6 @@ func abrir(qual := "", sub := "") -> void:
 		sub_prof = sub
 	if qual != "":
 		aba = qual
-		if qual == "diarias":
-			_viu_diarias.call_deferred()
 		_pedir_aba(qual)
 		if qual == "criar" and m.on(): # André 2026-11-29: o que o Baú do Clã tem ao alcance da mesa (soma no "tenho/preciso")
 			rede("matcla", {})
@@ -1324,7 +1305,6 @@ func abrir(qual := "", sub := "") -> void:
 	vp.process_mode = Node.PROCESS_MODE_INHERIT
 	boneco_modo = ""
 	atualizar()
-	_viu_barra()
 	if m.lentidao:
 		# aberto por baixo da capa (aquecer_passo 0): "aq:" na frente, para o registro não parecer um toque do jogador
 		# (26/11: o "status 3,5 a 5 s" do Poco era isso, o aquecimento, e não a aba aberta na mão)
@@ -1570,7 +1550,7 @@ func atualizar() -> void:
 	for k in botoes_aba:
 		_estilo_se_mudou(botoes_aba[k], k == aba)
 		botoes_aba[k].visible = k in grupo and _aba_missao_ligada(k)
-		botoes_aba[k].custom_minimum_size.x = 0 if vr else (104 if grupo == ABAS_BOLSA else (170 if k == "cla_missoes" else 126))
+		botoes_aba[k].custom_minimum_size.x = 0 if vr else (104 if grupo == ABAS_BOLSA else 126)
 		# no menu do recruta são 7 abas + Sair: fonte menor e sem largura mínima, senão a coluna passa da tela e entorta a mochila
 		fonte_se_mudou(botoes_aba[k], legivel(13 if vr else 16)) # FPS parte 52: só quando muda (16 abas x ~17 µs no PC)
 	botoes_aba.loja.visible = aba in ABAS_BOLSA and m.perto_da_loja() and not vr
@@ -1628,15 +1608,10 @@ func atualizar() -> void:
 		montar_criar()
 	elif aba == "recipedia":
 		montar_recipedia()
-	elif aba == "missoes":
-		montar_missoes()
 	elif aba == "diarias":
 		montar_diarias()
 	elif aba == "guilda":
 		montar_guilda()
-	elif aba == "cla_missoes":
-		montar_cla_missoes()
-		_quebrar_linhas(conteudo)
 	elif aba == "aliados" or aba == "aliadas": # aliadas: as missões dos clãs aliados no ícone Missões (André 2026-12-07)
 		montar_aliados()
 		_quebrar_linhas(conteudo)
@@ -1790,6 +1765,7 @@ func montar_status() -> void:
 		acoes.add_child(ok)
 		conteudo.add_child(acoes)
 	separador("Herói")
+	P.st = P.calcular_status() # André 2026-12-21: P.st velho (equipamento/reforço mudou depois) fazia a prévia 'cair'; o painel e a prévia usam a mesma conta fresca
 	var st: Dictionary = P.st
 	var g := GridContainer.new()
 	g.columns = 2
@@ -1816,11 +1792,13 @@ func montar_status() -> void:
 			"Vida": "%d" % st2.vidaMax, "Mana": "%d" % st2.manaMax, "Defesa": "%d" % st2.defesa,
 			"Crítico": "%s%%" % P.num(st2.critico * 100, 1), "Dano físico": P.num(st2.danoFisico, 1),
 			"Dano mágico": P.num(st2.danoMagico, 1), "Recarga": "-%s%%" % P.num(st2.recarga * 100, 0),
+			"Regeneração": "%s vida/s · %s mana/s" % [P.num(st2.regenVida, 1), P.num(st2.regenMana, 1)], "Estamina": "%d" % int(st2.estaminaMax),
 		}
 		var ref := {
 			"Vida": "%d" % st.vidaMax, "Mana": "%d" % st.manaMax, "Defesa": "%d" % st.defesa,
 			"Crítico": "%s%%" % P.num(st.critico * 100, 1), "Dano físico": P.num(st.danoFisico, 1),
 			"Dano mágico": P.num(st.danoMagico, 1), "Recarga": "-%s%%" % P.num(st.recarga * 100, 0),
+			"Regeneração": "%s vida/s · %s mana/s" % [P.num(st.regenVida, 1), P.num(st.regenMana, 1)], "Estamina": "%d" % int(st.estaminaMax),
 		}
 		for nome in ref:
 			if ref[nome] == depois[nome]:
@@ -2341,13 +2319,8 @@ func linha_skill(id: String) -> Control:
 			bs.add_theme_constant_override("separation", 5)
 			bs.add_child(rotulo("Espada:" if barra == "espada" else "Cajado:", 13, APAGADO))
 			var lista: Array = P.prog.barras[barra]
-			var guia_i := -1 # guia.gd: skill fora da barra -> o primeiro botão vazio (ou o 1) pisca
-			if lista.find(id) < 0 and barra == P.barra_de(m.h.modo):
-				guia_i = maxi(0, lista.find(""))
 			for i in lista.size():
 				var nb := botao(str(i + 1), func(): por_no_botao(id, barra, i), 14, lista[i] == id)
-				if i == guia_i:
-					nb.set_meta("guia", "barra:livre")
 				nb.custom_minimum_size = Vector2(40, 34)
 				bs.add_child(nb)
 			txt.add_child(bs)
@@ -2500,6 +2473,7 @@ var _lore_previa := false # o boneco do menu mostra uma prévia (peça que falta
 # a roupa da prévia, um lugar por peça (André 2026-12-17: "clico na camisa 1 e na calça 1, a camisa some"): soma as
 # peças tocadas, mesmo as que ainda não tem, para ver o conjunto montado antes de ter
 var _previa_lo := {}
+var _previa_ap := {} # a aparência da prévia (com a roupa de _previa_lo) que vestir_lore_boneco põe no boneco
 
 func montar_album_lore() -> void:
 	var P = P_menu
@@ -2634,12 +2608,10 @@ func tocar_figura_lore(id: String, lugar: String, tem: bool, em_uso: bool) -> vo
 	else:
 		lo[lugar] = id
 	# o boneco ao lado já mostra (o herói veste quando o servidor confirma)
-	if boneco and is_instance_valid(boneco):
-		var ap: Dictionary = m.aparencia.duplicate()
-		ap.lore = P.lore_combo(str(_visual_boneco()), lo)
-		boneco.set_meta("sem_lore", false)
-		Aparencia.aplicar(boneco, ap)
+	_previa_ap = m.aparencia.duplicate()
+	_previa_ap.lore = P.lore_combo(str(_visual_boneco()), lo)
 	_lore_previa = true
+	vestir_lore_boneco()
 	if not tem:
 		m.hud.aviso("%s: ainda não tem. Cai de monstros, do baú da dungeon e do chefe do mundo" % Idioma.frase(str(P.dados.lore.pecas[id][0])))
 		return
@@ -2650,9 +2622,23 @@ func tocar_figura_lore(id: String, lugar: String, tem: bool, em_uso: bool) -> vo
 func lore_previa_fim() -> void:
 	_lore_previa = false
 	_previa_lo = {}
-	if boneco and is_instance_valid(boneco) and not vendo_recruta():
-		boneco.set_meta("sem_lore", P_menu.prog.get("semLore", false) == true)
-		Aparencia.aplicar(boneco, m.aparencia)
+	_previa_ap = {}
+	vestir_lore_boneco()
+
+# "Mostrar Lore" no boneco do menu (André 2026-12-20: "funcione em todas as interfaces"): marcado, a roupa de Lore cobre
+# a armadura; desmarcado, a armadura aparece. Segue o prog de quem está no menu (P_menu.prog.semLore), também na prévia
+# do álbum. Antes o boneco novo nascia sem o meta "sem_lore" (mostrava o Lore com a caixinha desmarcada) e a prévia
+# do álbum ignorava a caixinha. Aplica só quando muda (Aparencia.aplicar refaz rosto e cabelo)
+func vestir_lore_boneco() -> void:
+	if boneco == null or not is_instance_valid(boneco):
+		return
+	var ap: Dictionary = _previa_ap if _lore_previa else _aparencia_boneco()
+	var sem: bool = P_menu.prog.get("semLore", false) == true
+	var lore := str(ap.get("lore")) if ap.get("lore") != null and not sem else ""
+	if boneco.has_meta("sem_lore") and boneco.get_meta("sem_lore") == sem and str(boneco.get_meta("lore", "")) == lore:
+		return
+	boneco.set_meta("sem_lore", sem)
+	Aparencia.aplicar(boneco, ap)
 
 # progresso de um título de contagem (abates, vitórias na arena): "Conquistado" se já tem, senão "3.120 / 5.000"
 func progresso_titulo(T: Dictionary, ganho: bool) -> String:
@@ -2720,13 +2706,9 @@ func card_titulo(id: String, T: Dictionary, ganho: bool, em_uso: bool) -> Contro
 	l.add_child(b)
 	return cx
 
-# ---------- Missões (progressão até o Nv 100, André 2026-11-11: "um menu de missões") ----------
-# História v2 (André 2026-11-11, "Aethra: a Crônica da Névoa"): a aba vira o livro da história. Capítulos em ordem,
-# agrupados por ato. Capítulo feito: a página do Diário (o que aconteceu) e os rumores ouvidos. Capítulo da vez: as
-# missões dele, e na missão da vez cada etapa (feita, a da vez com o andamento, as próximas) e o "Ir para". Capítulo
-# que ainda não chegou: só o número e o nível (o nome aparece quando o herói chega no nível dele).
+# ---------- Missões (André 2026-11-11: "um menu de missões"; a História saiu em 2026-12-22) ----------
 # ---------- Diárias (André 2026-11-16) ----------
-# As 4 diárias de hoje (o servidor manda o resumo no progresso: shared/diarias.js diariasInfo). Cada uma: o que pede, o
+# As diárias de hoje (4; do Nv 28 também a do boss de mundo, André 2026-12-22) (o servidor manda o resumo no progresso: shared/diarias.js diariasInfo). Cada uma: o que pede, o
 # prêmio, a barra e o botão (Ir enquanto falta; Receber quando terminou). Embaixo, o bônus de fazer as 4. O dia vira à
 # meia-noite de Brasília: o relógio "Novas em" conta a partir de quando o resumo chegou.
 const VERDE_DIARIA := Color(0.6, 0.9, 0.55)
@@ -2798,7 +2780,7 @@ func montar_diarias() -> void:
 		if ok:
 			nome.text = "✓ " + nome.text
 		v.add_child(nome)
-		v.add_child(rotulo("Prêmio: %d ouro · %d XP" % [int(D.get("ouro", 0)), int(D.get("xp", 0))], 12, OURO))
+		v.add_child(rotulo("Prêmio: %d ouro · %d XP" % [int(d.get("o", D.get("ouro", 0))), int(d.get("x", D.get("xp", 0)))], 12, OURO)) # o/x: prêmio próprio (a do boss de mundo paga o dobro)
 		var linha := HBoxContainer.new()
 		linha.add_theme_constant_override("separation", 8)
 		var bp := barra_prog(clampf(float(d.n) / maxf(1.0, float(d.t)), 0.0, 1.0), VERDE_DIARIA if ok else LILAS, 10.0)
@@ -2826,7 +2808,7 @@ func montar_diarias() -> void:
 	pb.add_theme_stylebox_override("panel", caixa(Color(0.14, 0.115, 0.08, 1), VERDE_DIARIA if b_ok else OURO, 1, RAIO_JANELA))
 	var vb := VBoxContainer.new()
 	pb.add_child(vb)
-	var lb := rotulo("Faça as 4: bônus de %d ouro" % int(D.get("bonus", 0)), 15, VERDE_DIARIA if b_ok else OURO_CLARO)
+	var lb := rotulo("Faça as %d: bônus de %d ouro" % [D.l.size(), int(D.get("bonus", 0))], 15, VERDE_DIARIA if b_ok else OURO_CLARO)
 	if b_ok:
 		lb.text = "✓ " + lb.text
 	vb.add_child(lb)
@@ -2847,49 +2829,6 @@ func _escolher_base() -> void:
 	elif m.base_cla:
 		m.base_cla.comecar_escolha()
 
-# Escolta do Clã (André 2026-11-23, shared/missao-cla.js): levar os recrutas vivos até o totem mais perto (300 m ou
-# mais), com emboscadas no nível do líder que vão primeiro neles. Quem chega ganha 1 nível de XP.
-func _escolta_cla(vs: VBoxContainer, Mi) -> void:
-	if not (Mi is Dictionary):
-		return
-	vs.add_child(rotulo("Missão do clã: Escolta", 16, OURO_CLARO))
-	if int(Mi.get("ativa", 0)) == 1:
-		vs.add_child(rotulo("Levando %d recruta(s) até %s · emboscada %d de %d · faltam %s" % [int(Mi.rec), str(Mi.dest), int(Mi.emb), int(Mi.embs), _tempo_cla(int(Mi.falta) * 1000)], 13, TEXTO))
-		var dx := float(Mi.x)
-		var dz := float(Mi.z)
-		var nome := str(Mi.dest)
-		var bi := botao("Ir até %s" % nome, func():
-			fechar()
-			if m.rota:
-				m.rota.ir(m.rota.planejar(Vector2(dx, dz)), "Indo para " + nome), 14)
-		bi.custom_minimum_size = Vector2(0, 42)
-		vs.add_child(bi)
-	elif int(Mi.get("espera", 0)) > 0:
-		vs.add_child(rotulo("Próxima escolta em %s." % _tempo_cla(int(Mi.espera)), 12, APAGADO))
-	else:
-		vs.add_child(rotulo("Leve os recrutas vivos até o totem mais perto (300 m ou mais) em 10 min. No caminho vêm 4 emboscadas no seu nível, e os monstros vão primeiro nos recrutas: bata neles para segurar. Quem chegar ganha 1 nível de XP; o cofre ganha ouro e você, 1 Fragmento de Alma. Abra no Baú do Clã, com os recrutas perto. Cumprida, a próxima abre em 6 h; se falhar, pode tentar de novo na hora.", 12, APAGADO))
-		var be := botao("Começar a escolta", func(): rede("cla", {"acao": "missao"}), 15, true)
-		be.custom_minimum_size = Vector2(0, 44)
-		vs.add_child(be)
-
-# a escolta num cartão próprio, antes da base (André 2026-11-23: "não tô achando a missão do clã"). FPS parte 54: a escolta
-# e a base são blocos da aba Clã (_cla_por), cada um com a chave do que mostra
-func _cla_escolta(Mi: Dictionary) -> Control:
-	var ce := PanelContainer.new()
-	ce.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO, 2, 10))
-	var ve := VBoxContainer.new()
-	ve.add_theme_constant_override("separation", 3)
-	ce.add_child(ve)
-	_escolta_cla(ve, Mi)
-	return ce
-
-func _chave_escolta(Mi: Dictionary) -> Array:
-	if int(Mi.get("ativa", 0)) == 1:
-		return [1, int(Mi.rec), str(Mi.dest), int(Mi.emb), int(Mi.embs), _tempo_cla(int(Mi.falta) * 1000), float(Mi.x), float(Mi.z)]
-	if int(Mi.get("espera", 0)) > 0:
-		return [2, _tempo_cla(int(Mi.espera))]
-	return [0]
-
 # onde o herói está em relação à base (o fim da 2ª linha da base)
 func _base_onde(B: Dictionary) -> String:
 	var h: Vector3 = m.heroi.position if m.heroi != null else Vector3.ZERO
@@ -2904,9 +2843,6 @@ func _chave_base(C: Dictionary) -> Array:
 		ch.append_array([int(B.nv), str(B.tem), int(B.centro), int(B.raio), _base_onde(B), int(B.get("trava", 0)), int(B.get("devendo", 0)), int(B.get("atraso", 0)),
 			int(B.get("taxa", 0)), _tempo_cla(int(B.get("prox", 0))), B.get("lotes", []), int(B.get("mudar", 0)), int(B.get("livres", 0)),
 			_tempo_cla(int(B.get("mudarEm", 0))) if int(B.get("mudarEm", 0)) > 0 else ""])
-		var ci = B.get("cidade")
-		if ci is Dictionary:
-			ch.append_array([ci.get("esp", {}), int(ci.get("pontos", 0)), float(ci.get("bonus", 0)), int(ci.get("era", 1))])
 	return ch
 
 func _base_cla(C: Dictionary) -> Control:
@@ -2941,8 +2877,6 @@ func _base_cla(C: Dictionary) -> Control:
 					m.minimapa.abrir_base(true), 14)
 			bm.custom_minimum_size = Vector2(0, 42)
 			vs.add_child(bm)
-		if B.get("cidade") is Dictionary:
-			vs.add_child(_especializacao(B.cidade))
 		vs.add_child(rotulo("No centro fica a Casa do Governador. Construa a cidade em Construir > aba Cidade.", 12, APAGADO))
 	else:
 		vs.add_child(rotulo("Cidade do clã", 16, OURO_CLARO))
@@ -2959,53 +2893,6 @@ func _base_cla(C: Dictionary) -> Control:
 		vs.add_child(rotulo("\n".join(PackedStringArray(tab)), 11, APAGADO))
 	return cs
 
-# especialização da cidade (André 2026-12-17, aprovada 19:55): 5 ícones grandes com "+"; cada ponto +15% daquele
-# recurso (máximo 5). Os pontos vêm da Era; o servidor decide (shared/cidade.js especializarCidade, acao 'cidadeEsp').
-const ESP_ICONE := {"comida": "it_pao_milho", "madeira": "it_lenha", "pedra": "it_pedra", "metal": "it_barra_ferro", "tecido": "it_tecido"}
-func _especializacao(ci: Dictionary) -> Control:
-	var Es: Dictionary = P_menu.dados.get("cidade", {}).get("especializacao", {})
-	var por := float(Es.get("porPonto", 0.15))
-	var mx := int(Es.get("max", 5))
-	var livres := int(ci.get("pontos", 0))
-	var esp: Dictionary = ci.get("esp", {})
-	var vs := VBoxContainer.new()
-	vs.add_theme_constant_override("separation", 2)
-	var tit := Idioma.frase("Especialização")
-	if livres > 0:
-		tit += " · " + Idioma.t("%d pontos para usar" if livres > 1 else "%d ponto para usar") % livres
-	if float(ci.get("bonus", 0)) > 0.0:
-		tit += " · " + Idioma.t("zona +%d%%") % int(round(float(ci.bonus) * 100.0))
-	vs.add_child(rotulo(tit, 14, OURO_CLARO if livres > 0 else TEXTO))
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 6)
-	fila.alignment = BoxContainer.ALIGNMENT_CENTER
-	vs.add_child(fila)
-	for r in P_menu.dados.get("cidade", {}).get("recursos", ESP_ICONE.keys()):
-		var n := int(esp.get(r, 0))
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 1)
-		var ic := TextureRect.new()
-		ic.texture = icone_tex(str(ESP_ICONE.get(r, "")))
-		ic.custom_minimum_size = Vector2(52, 52)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.modulate = tinta(ic.texture, Color.WHITE if n > 0 or livres > 0 else Color(0.55, 0.55, 0.55))
-		col.add_child(ic)
-		var t := rotulo(("+%d%%" % int(round(n * por * 100.0))) if n > 0 else Idioma.frase(str(r).capitalize()), 12, OURO_CLARO if n >= mx else (TEXTO if n > 0 else APAGADO))
-		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(t)
-		var mais := botao("+", func(): rede("cla", {"acao": "cidadeEsp", "r": r}), 16, livres > 0 and n < mx)
-		mais.disabled = livres <= 0 or n >= mx
-		mais.custom_minimum_size = Vector2(52, 34)
-		col.add_child(mais)
-		fila.add_child(col)
-	if not esp.is_empty(): # trocar todos os pontos: ouro do cofre e espera (o servidor confere os dias)
-		var bt := botao("Trocar os pontos (%d de ouro do cofre)" % int(Es.get("trocaOuro", 5000)), func(): rede("cla", {"acao": "cidadeEsp", "zerar": true}), 12)
-		bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		vs.add_child(bt)
-	return vs
-
-# fila de símbolos que quebra a linha sozinha (materiais, estoque)
 func _fila_icones() -> HFlowContainer:
 	var f := HFlowContainer.new()
 	f.add_theme_constant_override("h_separation", 6)
@@ -3179,17 +3066,11 @@ func _tempo_prazo(ms: int) -> String:
 # a cada 30 s) deixa no lugar os blocos com a mesma chave e só faz de novo os que mudaram; os números que andam sozinhos
 # (HP, mana, vigor, "Agora:", moral, mochila, cobrança) são pintados no fim (_cla_pintar_vivo), como na volta de 3 s.
 # Quem fizer um bloco mostrar algo novo PRECISA pôr o que ele lê na chave dele.
-# ---------- painel da cidade (André 2026-12-18 18:45: "o painel da cidade está nojento... painel clã / cidade...
-# aparecesse o consumo de comida, a população, tudo"). Grande e por símbolos (regra do André: nada de lista): quatro
-# quadros (moradores, comida, lenha, satisfação), os avisos, a próxima Era, o armazém, os prédios, a especialização e os
-# conselheiros. Os números vêm do servidor (shared/cidade.js cidadeInfo, no bloco "base" da aba Clã).
+# ---------- painel da cidade (André 2026-12-20: sem simulação de cidade, sem moradores): a próxima Era (os prédios que
+# ela pede e o que o clã paga), o farm dos prédios, o bônus e mudar de lugar. Os números vêm do servidor (shared/cidade.js
+# cidadeInfo, no bloco "base" da aba Clã).
 var _cla_sub := "cla" # a aba de dentro do Clã: "cla" ou "cidade"
-const CID_ARM_ICONE := {"peixe": "it_garoupa", "grao": "it_milho", "carne": "it_carne", "lenha": "it_lenha", "madeira": "pf_len",
-	"pedra": "it_pedra", "metal": "it_barra_ferro", "tecido": "it_tecido"}
-const CID_ARM_NOME := {"peixe": "Peixe", "grao": "Grão", "carne": "Carne", "lenha": "Lenha", "madeira": "Madeira", "pedra": "Pedra",
-	"metal": "Metal", "tecido": "Tecido"}
 const CID_VERMELHO := Color(1.0, 0.5, 0.42)
-const CID_AMARELO := Color(1.0, 0.82, 0.45)
 
 func _cla_abas() -> Control:
 	var h := HBoxContainer.new()
@@ -3209,22 +3090,9 @@ func _cla_abas() -> Control:
 func _painel_cidade(C: Dictionary) -> void:
 	var B: Dictionary = C.base
 	var ci: Dictionary = B.cidade
-	_cla_por(["cid_cab", int(B.nv), int(ci.get("raio", 0)), _base_onde(B), str(ci.get("zona", "")), float(ci.get("bonus", 0))], _cid_cab.bind(B, ci))
-	_cla_por(["cid_num", int(ci.get("mor", 0)), int(ci.get("abrigo", 0)), int(ci.get("teto", 0)), int(ci.get("ale", 0)), ci.get("arm", {}),
-		float(ci.get("comeDia", 0)), float(ci.get("lenhaDia", 0)), ci.get("emp", {}), int(ci.get("alvo", 0)), ci.get("bn", [])], _cid_numeros.bind(ci))
-	if ci.has("sp"):
-		_cla_por(["cid_sat", ci.get("sp")], _cid_satisfacao.bind(ci))
-	var av := _cid_avisos(ci)
-	if not av.is_empty():
-		_cla_por(["cid_av", av], _cid_avisos_no.bind(av))
+	_cla_por(["cid_cab", int(B.nv), int(ci.get("raio", 0)), _base_onde(B), str(ci.get("zona", ""))], _cid_cab.bind(B, ci))
 	_cla_por(["cid_era", int(B.nv), str(ci.get("falta", "")), ci.get("req"), C.get("sobe"), int(C.get("cofre", 0)), int(P_menu.prog.get("nivel", 1))], _cid_era.bind(B, ci, C))
-	_cla_por(["cid_arm", ci.get("arm", {}), int(ci.get("cap", 0)), ci.get("hora", {})], _cid_armazem.bind(ci))
-	if ci.get("gd") is Dictionary and not (ci.gd.get("g", []) as Array).is_empty():
-		_cla_por(["cid_gd", ci.gd], _cid_caixa.bind(cid_gastos.bind(ci.gd)))
-	_cla_por(["cid_vg", ci.get("pr", []), ci.get("emp", {})], _cid_caixa.bind(_cid_vagas.bind(ci)))
-	_cla_por(["cid_pr", ci.get("pr", []), ci.get("prio", [])], _cid_predios.bind(ci))
-	_cla_por(["cid_esp", ci.get("esp", {}), int(ci.get("pontos", 0)), float(ci.get("bonus", 0)), int(ci.get("era", 1))], _cid_caixa.bind(_especializacao.bind(ci)))
-	_cla_por(["cid_cons", ci.get("cons", [])], _cid_conselheiros.bind(ci))
+	_cla_por(["cid_fm", ci.get("fm", [])], _cid_caixa.bind(_cid_farm.bind(ci)))
 	_cla_por(["cid_mudar", int(B.get("mudar", 0)), int(B.get("livres", 0)), _tempo_cla(int(B.get("mudarEm", 0))) if int(B.get("mudarEm", 0)) > 0 else ""], _cid_mudar.bind(B))
 
 # caixa padrão de um bloco do painel
@@ -3246,179 +3114,49 @@ func _cid_cab(B: Dictionary, ci: Dictionary) -> Control:
 	var linha := Idioma.t("Era %d · terra de %d m · %s") % [era, int(ci.get("raio", 0)), Idioma.frase(_base_onde(B))]
 	if zona != "":
 		linha += " · " + Idioma.frase(zona)
-	if float(ci.get("bonus", 0)) > 0.0:
-		linha += " · " + Idioma.t("produz +%d%%") % int(round(float(ci.bonus) * 100.0))
 	var l := rotulo(linha, 13, TEXTO)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
 	return v
 
-# um quadro grande: símbolo, número e uma linha pequena embaixo
-func _cid_quadro(ic: String, grande: String, peq: String, cor: Color) -> Control:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", caixa(FUNDO2, cor.darkened(0.25), 2, 12))
-	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# o farm da cidade (André 2026-12-20: "farm AFK... 24 horas por dia"): o que cada prédio põe no Baú do Clã por hora.
+# Para de entrar quando o Baú enche. Na pedreira e na fazenda o jogador escolhe o item (no prédio: tocar nele).
+func _cid_farm(ci: Dictionary) -> Control:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	p.add_child(v)
-	var tr := TextureRect.new()
-	tr.texture = icone_tex(ic)
-	tr.custom_minimum_size = Vector2(48, 48)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.modulate = tinta(tr.texture, cor)
-	v.add_child(tr)
-	var g := rotulo(grande, 24, cor)
-	g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(g)
-	var s := rotulo(peq, 12, APAGADO)
-	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(s)
-	return p
-
-static func _cid_comida(arm: Dictionary) -> float:
-	var n := 0.0
-	for k in ["peixe", "grao", "carne"]:
-		n += float(arm.get(k, 0))
-	return n
-
-# dias que o estoque dura (99: não gasta)
-static func _cid_dias(tem: float, por_dia: float) -> float:
-	return 99.0 if por_dia <= 0.0 else tem / por_dia
-
-func _cid_txt_dias(d: float) -> String:
-	if d >= 99.0:
-		return "—"
-	if d < 1.0:
-		return Idioma.t("%d h") % int(d * 24.0)
-	return Idioma.t("%d dias") % int(d) if int(d) != 1 else Idioma.frase("1 dia")
-
-func _cid_cor_dias(d: float) -> Color:
-	return CID_VERMELHO if d < 1.5 else (CID_AMARELO if d < 3.0 else VERDE)
-
-func _cid_numeros(ci: Dictionary) -> Control:
-	var g := GridContainer.new()
-	g.columns = 2
-	g.add_theme_constant_override("h_separation", 8)
-	g.add_theme_constant_override("v_separation", 8)
-	var mor := int(ci.get("mor", 0))
-	var abrigo := int(ci.get("abrigo", 0))
-	var sem := mor - abrigo
-	# moradores: quantos moram, quantos cabem nas casas e o máximo da Era
-	var pm := Idioma.t("casas para %d · máx. %d") % [abrigo, int(ci.get("teto", 0))]
-	if sem > 0:
-		pm = Idioma.t("%d sem casa: vão embora") % sem
-	elif mor >= abrigo:
-		pm = Idioma.t("casas cheias: construa mais (máx. %d)") % int(ci.get("teto", 0))
-	g.add_child(_cid_quadro("cid_casa", str(mor), pm, CID_VERMELHO if sem > 0 else (CID_AMARELO if mor >= abrigo else VERDE)))
-	# empregos (André 2026-12-19): quantos trabalham com vaga e quantos estão sem; vermelho com mais de 25% sem vaga
-	var emp: Dictionary = ci.get("emp", {})
-	if not emp.is_empty():
-		var ec := int(emp.get("com", 0))
-		var es := int(emp.get("sem", 0))
-		var et := maxi(1, int(emp.get("trab", 0)))
-		var pe := Idioma.t("com emprego · %d sem: construa lenhador, pedreira ou pescador") % es if es > 0 else Idioma.t("com emprego · ninguém sem vaga")
-		g.add_child(_cid_quadro("pf_len", Idioma.t("%d de %d") % [ec, ec + es], pe, CID_VERMELHO if float(es) / et > 0.25 else (CID_AMARELO if es > 0 else VERDE)))
-	var arm: Dictionary = ci.get("arm", {})
-	var come := float(ci.get("comeDia", 0))
-	var dc := _cid_dias(_cid_comida(arm), come)
-	g.add_child(_cid_quadro("it_pao_milho", _cid_txt_dias(dc), Idioma.t("de comida · comem %s por dia") % _cid_num(come), _cid_cor_dias(dc)))
-	var ld := float(ci.get("lenhaDia", 0))
-	var dl := _cid_dias(float(arm.get("lenha", 0)), ld)
-	g.add_child(_cid_quadro("it_lenha", _cid_txt_dias(dl), Idioma.t("de lenha · queimam %s por dia") % _cid_num(ld), _cid_cor_dias(dl)))
-	# Satisfação (André 2026-12-19): o número com a setinha (subindo / caindo) e o que ela faz com a população agora
-	var ale := int(ci.get("ale", 0))
-	var alvo := int(ci.get("alvo", ale))
-	var seta := " ▲" if alvo > ale else (" ▼" if alvo < ale else "")
-	var cabe := mini(int(ci.get("teto", 0)), abrigo)
-	var pop := "população cai rápido" if ale < 40 else ("população cai devagar" if ale < 50 else ("população parada" if ale < 70 else ("sem casa para mais gente" if mor >= cabe else ("população sobe muito rápido" if ale >= 100 else ("população sobe" if ale >= 80 else "população sobe devagar")))))
-	g.add_child(_cid_quadro("cid_praca", "%d%%%s" % [ale, seta], Idioma.t("satisfação: %s") % Idioma.frase(pop), VERDE if ale >= 70 else (TEXTO if ale >= 50 else (CID_AMARELO if ale >= 40 else CID_VERMELHO))))
-	# o Bônus da cidade (André 2026-12-20, CIDADE.bonus): a força do clã pela Era e pela Satisfação; negativo = moral baixa
-	var bn: Array = ci.get("bn", [])
-	if bn.size() >= 4 and float(bn[2]) > 0.0:
-		var k := float(bn[0])
-		var cr := int(round(absf(float(bn[1])) * 100.0))
-		var grande := ("+%d%%" % int(round(k * 100.0))) if k > 0.0 else (("-%d%%" % int(round(-k * 100.0))) if k < 0.0 else "0%")
-		var peq := Idioma.t("força do clã · %s de crítico · máx. +%d%%") % [("+%d" % cr) if k > 0.0 else (("-%d" % cr) if k < 0.0 else "0"), int(round(float(bn[2]) * 100.0))]
-		if k < 0.0:
-			peq = Idioma.t("moral baixa: o clã luta mais fraco · %s de crítico") % ("-%d" % cr)
-		g.add_child(_cid_quadro("it_espada", grande, peq, VERDE if k > 0.0 else (CID_VERMELHO if k < 0.0 else TEXTO)))
-	return g
-
-# as 4 partes da Satisfação (comida, moradia, emprego, diversão), cada uma com quanto tem do máximo: verde cheia,
-# amarela pela metade, vermelha vazia
-func _cid_satisfacao(ci: Dictionary) -> Control:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	var sp: Array = ci.get("sp", [])
-	var S: Dictionary = P_menu.dados.get("cidade", {}).get("satisfacao", {})
-	var mx := [int(S.get("comida", {}).get("comeu", 10)) + int(S.get("comida", {}).get("guardada", 10)) + int(S.get("comida", {}).get("variedade", 10)),
-		int(S.get("moradia", {}).get("casa", 15)) + int(S.get("moradia", {}).get("lenha", 5)), 20, int(S.get("diversaoMax", 30))]
-	if S.has("emprego") and not (S.emprego as Array).is_empty():
-		mx[2] = int(S.emprego[0][1])
-	var ics := ["it_pao_milho", "cid_casa", "pf_len", "cid_praca"]
-	var nomes := ["Comida", "Moradia", "Emprego", "Diversão"]
-	for i in 4:
-		var n := int(sp[i]) if i < sp.size() else 0
-		var cor: Color = VERDE if n >= mx[i] else (CID_AMARELO if n > 0 else CID_VERMELHO)
-		var p := PanelContainer.new()
-		p.add_theme_stylebox_override("panel", caixa(FUNDO2, cor.darkened(0.3), 2, 10))
-		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 0)
-		p.add_child(v)
-		var tr := TextureRect.new()
-		tr.texture = icone_tex(ics[i])
-		tr.custom_minimum_size = Vector2(32, 32)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.modulate = tinta(tr.texture, cor)
-		v.add_child(tr)
-		var a := rotulo("%d/%d" % [n, mx[i]], 16, cor)
-		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(a)
-		var b := rotulo(Idioma.frase(nomes[i]), 11, APAGADO)
-		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(b)
-		h.add_child(p)
-	return h
-
-static func _cid_num(v: float) -> String:
-	return str(int(round(v))) if absf(v - round(v)) < 0.05 or v >= 10.0 else ("%.1f" % v)
-
-# os avisos da cidade em ordem: fome, o aviso do conselheiro e o pedido do povo
-func _cid_avisos(ci: Dictionary) -> Array:
-	var a := []
-	if int(ci.get("fome", 0)) == 1:
-		a.append(["O povo está com fome!", 0])
-	var al := str(ci.get("al", ""))
-	if al != "" and not (int(ci.get("fome", 0)) == 1 and al.contains("fome")):
-		a.append([al, 0 if al.contains("fome") or al.contains("ruína") else 1])
-	var sem := int(ci.get("mor", 0)) - int(ci.get("abrigo", 0))
-	if sem > 0:
-		a.append([(Idioma.t("%d moradores sem casa: a satisfação cai e um vai embora por hora. Construa casas (aba Cidade do martelo).") % sem) if sem > 1 else Idioma.frase("1 morador sem casa: a satisfação cai e ele vai embora. Construa casas (aba Cidade do martelo)."), 0])
-	var dica := str(ci.get("dica", "")) # o conselheiro dá uma dica indireta (shared/cidade.js dicaCidade)
-	if dica != "" and al == "" and not (sem > 0 and dica.contains(str(P_menu.dados.get("cidade", {}).get("dicas", {}).get("casa", "~")))):
-		a.append([Idioma.frase(dica), 1])
-	if str(ci.get("ped", "")) != "":
-		a.append([Idioma.t("O povo pede: %s") % Idioma.frase(str(ci.ped)), 1])
-	elif int(ci.get("agrado", 0)) == 1:
-		a.append(["O povo está agradecido pelo pedido atendido.", 2])
-	return a
-
-func _cid_avisos_no(av: Array) -> Control:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	for x in av:
-		var cor: Color = [CID_VERMELHO, CID_AMARELO, VERDE][int(x[1])]
-		var p := PanelContainer.new()
-		p.add_theme_stylebox_override("panel", caixa(FUNDO2, cor.darkened(0.2), 2, 8))
-		var l := rotulo(str(x[0]), 14, cor)
+	v.add_theme_constant_override("separation", 5)
+	v.add_child(rotulo("Farm da cidade (guarda no prédio)", 17, OURO_CLARO))
+	var fm: Array = ci.get("fm", [])
+	if fm.is_empty():
+		var l := rotulo("Nenhum prédio farmando. Lenhador, pedreira, pescador, celeiro e fazenda juntam um pouco de material por hora no próprio prédio.", 13, APAGADO)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		p.add_child(l)
-		v.add_child(p)
+		v.add_child(l)
+		return v
+	var Pd: Dictionary = P_menu.dados.get("cidade", {}).get("predios", {})
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", 10)
+	f.add_theme_constant_override("v_separation", 8)
+	for x in fm:
+		var k := str(x[1])
+		if not P_menu.dados.itens.has(k):
+			continue
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 0)
+		col.add_child(icone_material(k, 1, 1, {}, "", true))
+		var n := rotulo(Idioma.t("+%d/h") % int(x[2]), 14, VERDE)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(n)
+		var ac := int(x[3]) if x.size() > 3 else 0
+		var g := rotulo("%d/%d" % [ac, int(ci.get("teto", 50))], 13, OURO_CLARO if ac >= int(ci.get("teto", 50)) else TEXTO)
+		g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(g)
+		var sub := rotulo(Idioma.frase(str(Pd.get(str(x[0]), {}).get("nome", x[0]))), 11, APAGADO)
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(sub)
+		f.add_child(col)
+	v.add_child(f)
+	var l2 := rotulo("Farma 24 horas por dia e junta no prédio até %d. Cheio: para e espera, nada se perde. Vá até o prédio e toque no botão para colher." % int(ci.get("teto", 50)), 12, APAGADO)
+	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l2)
 	return v
 
 func _cid_era(B: Dictionary, ci: Dictionary, C := {}) -> Control:
@@ -3490,320 +3228,6 @@ func _cid_req_linha(t: String, ok: bool) -> Control:
 	h.add_child(l)
 	return h
 
-func _cid_armazem(ci: Dictionary) -> Control:
-	var cs := PanelContainer.new()
-	cs.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO.darkened(0.35), 1, 10))
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	cs.add_child(v)
-	v.add_child(rotulo(Idioma.t("Armazém · cabe %d de cada") % int(ci.get("cap", 0)), 15, OURO_CLARO))
-	var f := _fila_icones()
-	f.alignment = FlowContainer.ALIGNMENT_CENTER
-	var arm: Dictionary = ci.get("arm", {})
-	var cap := float(ci.get("cap", 0))
-	for k in CID_ARM_ICONE:
-		var n := float(arm.get(k, 0))
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 0)
-		col.custom_minimum_size = Vector2(58, 0)
-		var tr := TextureRect.new()
-		tr.texture = icone_tex(str(CID_ARM_ICONE[k]))
-		tr.custom_minimum_size = Vector2(40, 40)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.modulate = tinta(tr.texture, Color.WHITE if n >= 1.0 else Color(0.5, 0.5, 0.5))
-		col.add_child(tr)
-		var q := rotulo(str(int(n)), 15, OURO_CLARO if cap > 0 and n >= cap else (TEXTO if n >= 1.0 else APAGADO))
-		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(q)
-		var nm := rotulo(str(CID_ARM_NOME[k]), 10, APAGADO)
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(nm)
-		# por hora (André 2026-12-19: "pedra, 50 por hora... e o consumo por hora"): verde o que entra, vermelho o que sai.
-		# A comida vem junta do servidor e se divide nos 3 tipos (o pescador e o povo usam os 3 por igual)
-		var hk := "comida" if k in ["peixe", "grao", "carne"] else str(k)
-		var hr: Array = (ci.get("hora", {}) as Dictionary).get(hk, [])
-		if hr.size() >= 2:
-			var div := 3.0 if hk == "comida" else 1.0
-			var ent := float(hr[0]) / div
-			var sai := float(hr[1]) / div
-			if ent >= 0.005:
-				var e := rotulo("+%s/h" % _cid_num_h(ent), 11, VERDE)
-				e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				col.add_child(e)
-			if sai >= 0.005:
-				var sl := rotulo("-%s/h" % _cid_num_h(sai), 11, CID_VERMELHO)
-				sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				col.add_child(sl)
-		f.add_child(col)
-	v.add_child(f)
-	v.add_child(rotulo("Por hora: verde = o que os trabalhadores trazem, vermelho = o que o povo gasta.", 11, APAGADO))
-	return cs
-
-# os GASTOS da cidade por dia (André 2026-12-20: "o prédio de reparo e o painel da Cidade dizem quanto de cada recurso a
-# cidade gasta por dia e com o quê... ícones e pouco texto, sem listas"; shared/cidade.js gastoApp, gd): uma fileira por
-# recurso: o ícone e o total do dia, e depois o ícone de quem gasta (o povo, cada tipo de prédio no conserto, os
-# soldados) com quanto. Faltando (gd.fl), o recurso fica vermelho com a consequência numa palavra (fome, frio, estragando,
-# sem barra de ferro; o "metal" do armazém é a barra de ferro, CIDADE.itemDe). Também na janelinha do Armazém (construcao.gd), de onde sai o material do conserto
-const CID_GASTO_DE := {"povo": "povo_1", "soldado": "it_espada"}
-const CID_GASTO_FALTA := {"comida": "fome", "lenha": "frio", "madeira": "estragando", "pedra": "estragando", "metal": "sem barra de ferro", "tecido": "estragando"}
-func cid_gastos(gd: Dictionary) -> Control:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	v.add_child(rotulo("Gasto por dia", 15, OURO_CLARO))
-	var falta: Array = gd.get("fl", [])
-	var nomes: Dictionary = P_menu.dados.get("cidade", {}).get("predios", {}) if P_menu != null and P_menu.dados is Dictionary else {}
-	for e in gd.get("g", []):
-		if not (e is Array) or e.size() < 3:
-			continue
-		var k := str(e[0])
-		var ruim: bool = falta.has(k)
-		var fila := HBoxContainer.new()
-		fila.add_theme_constant_override("separation", 6)
-		var ic := TextureRect.new()
-		ic.texture = icone_tex(str(CID_ARM_ICONE.get("grao" if k == "comida" else k, "")))
-		ic.custom_minimum_size = Vector2(38, 38)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.tooltip_text = Idioma.frase("Comida") if k == "comida" else (Idioma.frase("Barra de ferro") if k == "metal" else Idioma.frase(str(CID_ARM_NOME.get(k, k))))
-		fila.add_child(ic)
-		var tot := rotulo("-" + _cid_num(float(e[1])), 18, CID_VERMELHO if ruim else OURO_CLARO)
-		tot.custom_minimum_size = Vector2(48, 0)
-		fila.add_child(tot)
-		fila.add_child(rotulo("=", 14, APAGADO))
-		var de := _fila_icones()
-		de.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for d in e[2]:
-			if not (d is Array) or d.size() < 2:
-				continue
-			var q := str(d[0])
-			var par := HBoxContainer.new()
-			par.add_theme_constant_override("separation", 2)
-			var di := TextureRect.new()
-			di.texture = icone_tex(str(CID_GASTO_DE.get(q, "cid_" + q)))
-			di.custom_minimum_size = Vector2(30, 30)
-			di.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			di.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			var n := int(d[2]) if d.size() > 2 else 0
-			di.tooltip_text = (Idioma.t("%d moradores") % n) if q == "povo" else ((Idioma.t("%d soldados") % n) if q == "soldado" else "%s ×%d" % [str(nomes.get(q, {}).get("nome", q)), n])
-			par.add_child(di)
-			par.add_child(rotulo(_cid_num(float(d[1])), 13, TEXTO))
-			de.add_child(par)
-		fila.add_child(de)
-		if ruim:
-			fila.add_child(rotulo("⚠ " + Idioma.frase(str(CID_GASTO_FALTA.get(k, ""))), 13, CID_VERMELHO))
-		v.add_child(fila)
-	return v
-
-static func _cid_num_h(v: float) -> String:
-	return str(int(round(v))) if v >= 10.0 else (("%.1f" % v) if v >= 1.0 else ("%.2f" % v)).replace(".", ",")
-
-# os prédios por tipo: o símbolo, quantos, quantos em obra e o mais gasto
-# as vagas de emprego da cidade (André 2026-12-19: "mostrar quantas vagas de emprego tem e onde estão as livres... do menu
-# lá, eu identificar onde é que tem as vagas, para não ter que olhar prédio por prédio"): os números grandes e um ícone por
-# prédio com vaga livre (+N) ou fechada por você (cadeado); tocar no ícone fecha o menu e leva o herói até o prédio
-func _cid_vagas(ci: Dictionary) -> Control:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	var pr: Array = ci.get("pr", [])
-	var nomes: Dictionary = P_menu.dados.get("cidade", {}).get("predios", {})
-	var vagas := 0
-	var ocup := 0
-	var fech := 0
-	var livres: Array = [] # [prédio, quantas]
-	var fechados: Array = []
-	for p in pr:
-		var vg := int(p.get("vg", 0))
-		if vg <= 0 or float(p.get("obra", 0)) > 0.0:
-			continue
-		var ab := int(p.get("ab", vg))
-		var tb := int(p.get("tb", 0))
-		vagas += ab
-		ocup += tb
-		fech += vg - ab
-		if ab > tb:
-			livres.append([p, ab - tb])
-		if vg > ab:
-			fechados.append([p, vg - ab])
-	v.add_child(rotulo("Vagas de emprego", 15, OURO_CLARO))
-	if vagas + fech <= 0:
-		v.add_child(rotulo("Nenhum prédio com vaga ainda. Construa lenhador, pedreira ou pescador.", 13, APAGADO))
-		return v
-	var emp: Dictionary = ci.get("emp", {})
-	var sem := int(emp.get("sem", 0))
-	var g := GridContainer.new()
-	g.columns = 4
-	g.add_theme_constant_override("h_separation", 6)
-	g.add_theme_constant_override("v_separation", 6)
-	for q in [[str(vagas), "vagas abertas", TEXTO], [str(ocup), "ocupadas", VERDE], [str(vagas - ocup), "livres", CID_AMARELO if vagas > ocup else APAGADO], [str(sem), "sem emprego", CID_VERMELHO if sem > 0 else APAGADO]]:
-		var col := VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 0)
-		var n := rotulo(str(q[0]), 24, q[2])
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(n)
-		var l := rotulo(Idioma.frase(str(q[1])), 11, APAGADO)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(l)
-		g.add_child(col)
-	v.add_child(g)
-	if not livres.is_empty():
-		v.add_child(rotulo("Onde tem vaga livre (toque para ir até lá)", 12, APAGADO))
-		v.add_child(_cid_vagas_fila(livres, nomes, "+%d", CID_AMARELO))
-	elif sem > 0:
-		v.add_child(rotulo("Nenhuma vaga livre: construa mais prédios de trabalho ou abra vagas fechadas", 12, CID_AMARELO))
-	if not fechados.is_empty():
-		v.add_child(rotulo("Vagas fechadas por você (%d)" % fech, 12, APAGADO))
-		v.add_child(_cid_vagas_fila(fechados, nomes, "%d fechadas", APAGADO))
-	return v
-
-func _cid_vagas_fila(l: Array, nomes: Dictionary, fmt: String, cor: Color) -> Control:
-	var f := _fila_icones()
-	f.alignment = FlowContainer.ALIGNMENT_CENTER
-	for e in l:
-		var p: Dictionary = e[0]
-		var t := str(p.get("t", ""))
-		var nome := str(nomes.get(t, {}).get("nome", t))
-		var x := float(p.get("x", 0))
-		var z := float(p.get("z", 0))
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.flat = true
-		b.custom_minimum_size = Vector2(66, 0)
-		b.tooltip_text = nome
-		var col := VBoxContainer.new()
-		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_theme_constant_override("separation", 0)
-		col.set_anchors_preset(Control.PRESET_FULL_RECT)
-		var tr := TextureRect.new()
-		tr.texture = icone_tex("cid_" + t)
-		tr.custom_minimum_size = Vector2(46, 46)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(tr)
-		var q := rotulo(fmt % int(e[1]), 14, cor)
-		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(q)
-		var nm := rotulo(nome, 10, APAGADO)
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(nm)
-		b.add_child(col)
-		b.custom_minimum_size = Vector2(66, 84)
-		b.pressed.connect(func():
-			fechar()
-			if m.rota:
-				m.rota.ir(m.rota.planejar(Vector2(x, z)), Idioma.t("Indo para %s") % nome))
-		f.add_child(b)
-	return f
-
-func _cid_predios(ci: Dictionary) -> Control:
-	var cs := PanelContainer.new()
-	cs.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO.darkened(0.35), 1, 10))
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	cs.add_child(v)
-	var pr: Array = ci.get("pr", [])
-	v.add_child(rotulo(Idioma.t("Prédios · %d") % pr.size(), 15, OURO_CLARO))
-	if pr.is_empty():
-		v.add_child(rotulo("Nenhum ainda. Abra o martelo (Construir), aba Cidade, e comece por casas e um pescador.", 13, APAGADO))
-		return cs
-	var por := {} # tipo -> [prontos, em obra, menor vida, gente trabalhando, vagas]
-	for p in pr:
-		var t := str(p.get("t", ""))
-		if not por.has(t):
-			por[t] = [0, 0, 100, 0, 0]
-		if float(p.get("obra", 0)) > 0.0:
-			por[t][1] += 1
-		else:
-			por[t][0] += 1
-			por[t][2] = mini(int(por[t][2]), int(p.get("v", 100)))
-			por[t][3] += int(p.get("tb", 0))
-			por[t][4] += int(p.get("vg", 0))
-	var prio: Array = ci.get("prio", [])
-	var nomes: Dictionary = P_menu.dados.get("cidade", {}).get("predios", {})
-	var f := _fila_icones()
-	f.alignment = FlowContainer.ALIGNMENT_CENTER
-	for t in por:
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 0)
-		col.custom_minimum_size = Vector2(66, 0)
-		var tr := TextureRect.new()
-		tr.texture = icone_tex("cid_" + t)
-		tr.custom_minimum_size = Vector2(46, 46)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		col.add_child(tr)
-		var n: Array = por[t]
-		var q := rotulo("x%d" % int(n[0]) + ((" +%d" % int(n[1])) if int(n[1]) > 0 else ""), 14, TEXTO)
-		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(q)
-		if int(n[0]) > 0:
-			var vida := int(n[2])
-			var vl := rotulo("%d%%" % vida, 11, VERDE if vida >= 60 else (CID_AMARELO if vida >= 30 else CID_VERMELHO))
-			vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			col.add_child(vl)
-		# empregos (parte 2): os bonequinhos (gente / vagas) e a estrela de prioridade, que o Intendente enche primeiro
-		if int(n[4]) > 0:
-			var gl := rotulo(Idioma.t("%d de %d trabalhando") % [int(n[3]), int(n[4])], 11, VERDE if int(n[3]) >= int(n[4]) else (CID_AMARELO if int(n[3]) > 0 else CID_VERMELHO))
-			gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			col.add_child(gl)
-			var tem_est := prio.has(t)
-			var tt: String = str(t)
-			var est := botao("★" if tem_est else "☆", func(): rede("cla", {"acao": "cidadePrio", "t": tt}), 18, tem_est)
-			col.add_child(est)
-		var nm := rotulo(str(nomes.get(t, {}).get("nome", t)), 10, APAGADO)
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		col.add_child(nm)
-		f.add_child(col)
-	v.add_child(f)
-	v.add_child(rotulo("+N = em obra · % = o mais gasto (os moradores consertam; ou toque Consertar na aba Cidade do martelo)", 11, APAGADO))
-	v.add_child(rotulo("☆ = toque para dar prioridade: o Intendente põe gente lá primeiro (até %d)" % int(ci.get("estrelas", 3)), 11, APAGADO))
-	return cs
-
-func _cid_conselheiros(ci: Dictionary) -> Control:
-	var cs := PanelContainer.new()
-	cs.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO.darkened(0.35), 1, 10))
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	cs.add_child(v)
-	v.add_child(rotulo("Conselheiros", 15, OURO_CLARO))
-	var Cs: Dictionary = P_menu.dados.get("cidade", {}).get("conselheiros", {})
-	var tem: Array = ci.get("cons", [])
-	var eras: Array = P_menu.dados.get("cidade", {}).get("eras", [])
-	var f := _fila_icones()
-	f.alignment = FlowContainer.ALIGNMENT_CENTER
-	for k in Cs:
-		var K: Dictionary = Cs[k]
-		var ok := tem.has(k)
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 0)
-		col.custom_minimum_size = Vector2(80, 0)
-		var tr := TextureRect.new()
-		tr.texture = icone_tex(str(K.get("icone", "")))
-		tr.custom_minimum_size = Vector2(44, 44)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.modulate = tinta(tr.texture, Color.WHITE if ok else Color(0.4, 0.4, 0.4))
-		col.add_child(tr)
-		var nm := rotulo(str(K.get("nome", k)), 12, OURO_CLARO if ok else APAGADO)
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		col.add_child(nm)
-		var e := int(K.get("era", 1))
-		var sub := rotulo(str(K.get("faz", "")) if ok else (Idioma.t("chega na %s") % (str(eras[e]) if e < eras.size() else "")), 10, APAGADO)
-		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		col.add_child(sub)
-		f.add_child(col)
-	v.add_child(f)
-	return cs
-
 # mudar a cidade de lugar (o mesmo de antes, que ficava no bloco da base)
 func _cid_mudar(B: Dictionary) -> Control:
 	var v := VBoxContainer.new()
@@ -3866,8 +3290,7 @@ func _montar_cla() -> void:
 	var cab := _cla_por(["cab", str(C.get("n", "")), int(C.get("nv", 1)), ms.size(), int(C.get("max", 6)), cofre, semana, C.has("fundo"), int(C.get("fundo", 0))],
 		_cla_cab.bind(C, falta, cofre, semana))
 	_cla_vivos["_cobranca"] = cab.get_meta("cla_cob")
-	# painel da cidade (André 2026-12-18: "painel clã / cidade... aparecesse o consumo de comida, a população, tudo"):
-	# com a cidade fundada, a aba Clã ganha duas abas grandes, Clã e Cidade
+	# painel da cidade: com a cidade fundada, a aba Clã ganha duas abas grandes, Clã e Cidade
 	var Bc = C.get("base")
 	var tem_cidade: bool = P_menu.dados.get("cidade", {}).has("governador") and Bc is Dictionary and Bc.get("cidade") is Dictionary
 	if tem_cidade:
@@ -3884,9 +3307,6 @@ func _montar_cla() -> void:
 	# nível do clã (André 2026-11-22: "fosse uma coisa progressiva"): o que o próximo pede e o que já tem
 	if C.get("sobe") is Dictionary:
 		_cla_por(["sobe", C.sobe, int(P_menu.prog.get("nivel", 1)), int(C.get("fundoSobe", C.get("cofre", 0))), C.has("fundoSobe")], _cla_sobe.bind(C))
-	var B = C.get("base")
-	if B is Dictionary and B.get("missao") is Dictionary:
-		_cla_por(["escolta", _chave_escolta(B.missao)], _cla_escolta.bind(B.missao))
 	if not tem_cidade: # a cidade (e o "mudar de lugar") fica na aba Cidade
 		_cla_por(["base", _chave_base(C)], _base_cla.bind(C))
 	if C.get("dsp") is Dictionary:
@@ -4572,7 +3992,7 @@ var _tudo_chave := ""
 var _tudo_t := 0
 func _chave_tudo() -> String:
 	var P = P_menu
-	return JSON.stringify([_chave_cla(), P.prog, P.st, P.hist_info, P.diarias, P.guilda, P.teste, aba, vendo_recruta(), m.perto_da_loja()])
+	return JSON.stringify([_chave_cla(), P.prog, P.st, P.diarias, P.guilda, P.teste, aba, vendo_recruta(), m.perto_da_loja()])
 
 func _cla_pintar_vivo() -> void:
 	var C: Dictionary = P_menu.cla
@@ -4637,7 +4057,7 @@ func _cla_vivo() -> void:
 	_cla_timer = true
 	get_tree().create_timer(3.0).timeout.connect(func():
 		_cla_timer = false
-		if aberto() and (aba == "cla" or aba == "cla_missoes") and m.on():
+		if aberto() and aba == "cla" and m.on():
 			rede("cla", {"acao": "ver"}))
 
 # Aliados (André 2026-12-04, regras em shared/reputacao.js): a reputação com cada clã da Chama, o tempo de time da
@@ -4842,7 +4262,7 @@ func _aliados_clas() -> void:
 		conteudo.add_child(cx)
 
 # Fixar no atalho (André 2026-11-23: "qualquer missão, da guilda ou do clã, eu posso marcar para ficar aparecendo no
-# atalho de missões"): o botão de cada missão. Fixada, o cartão da tela (missao_ativa.gd) mostra ela no lugar da história.
+# atalho de missões"): o botão de cada missão. Fixada, o cartão da tela (missao_ativa.gd) mostra ela.
 func botao_fixar(tipo: String, id: String) -> Button:
 	var ma = m.missao_ativa
 	var fixa: bool = ma != null and ma.esta_fixada(tipo, id)
@@ -4857,34 +4277,6 @@ func botao_fixar(tipo: String, id: String) -> Button:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	return b
 
-# aba Missão do Clã (André 2026-11-23: "a missão do clã também aparece na aba de missões"): hoje a Escolta do Clã
-func montar_cla_missoes() -> void:
-	var C: Dictionary = P_menu.cla
-	if not m.on():
-		conteudo.add_child(rotulo("As missões do clã só funcionam online.", 14, APAGADO))
-		return
-	if C.is_empty():
-		conteudo.add_child(rotulo("Carregando o clã...", 14, APAGADO))
-		return
-	if int(C.get("sem", 0)) == 1:
-		conteudo.add_child(rotulo("Você ainda não tem clã. Funde o seu na aba Clã para ter missões do clã.", 14, APAGADO))
-		return
-	conteudo.add_child(rotulo("Clã %s" % str(C.get("n", "")), 18, OURO_CLARO))
-	var B = C.get("base")
-	var Mi = B.get("missao") if B is Dictionary else null
-	var ce := PanelContainer.new()
-	ce.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO, 2, 10))
-	var ve := VBoxContainer.new()
-	ve.add_theme_constant_override("separation", 3)
-	ce.add_child(ve)
-	if Mi is Dictionary:
-		_escolta_cla(ve, Mi)
-		ve.add_child(botao_fixar("cla", "escolta"))
-	else:
-		ve.add_child(rotulo("Missão do clã: Escolta", 16, OURO_CLARO))
-		ve.add_child(rotulo("A Escolta abre depois de fundar a base do clã (aba Clã).", 12, APAGADO))
-	conteudo.add_child(ce)
-
 # Guilda dos Aventureiros (André 2026-11-18; regras em shared/guilda.js): o rank (F a SS), os pontos, a Prova e os
 # contratos do dia. Pega no mural ou com a Brenda (Rio Claro); "Ir" e "Receber" valem em qualquer lugar.
 const COR_RANK := {"F": Color(0.62, 0.62, 0.62), "E": Color(0.5, 0.72, 0.38), "D": Color(0.35, 0.66, 0.78), "C": Color(0.3, 0.45, 0.85),
@@ -4892,7 +4284,7 @@ const COR_RANK := {"F": Color(0.62, 0.62, 0.62), "E": Color(0.5, 0.72, 0.38), "D
 func montar_guilda() -> void:
 	var G: Dictionary = P_menu.guilda
 	if G.is_empty() or not G.has("l"):
-		conteudo.add_child(rotulo("A Guilda abre no Nv 30, no Rio Claro.", 14, APAGADO))
+		conteudo.add_child(rotulo("A Guilda abre no Nv 30, na Casa do Comércio das cidades.", 14, APAGADO))
 		return
 	var rk := str(G.get("rank", "F"))
 	var cab := PanelContainer.new()
@@ -4942,7 +4334,7 @@ func montar_guilda() -> void:
 	conteudo.add_child(rotulo("Cada um: %d ouro · %d XP · %d pontos" % [int(G.get("ouro", 0)), int(G.get("xp", 0)), int(G.get("pgGanha", 0))], 13, OURO))
 	if G.get("cat", false) == true:
 		conteudo.add_child(rotulo("Chance de runa ou selo", 12, OURO))
-	conteudo.add_child(rotulo(("Pegue até %d no mural." % int(G.get("ativos", 3))) if perto else "Pegue contratos no mural do Rio Claro.", 13, VERDE_DIARIA if perto else APAGADO))
+	conteudo.add_child(rotulo(("Pegue até %d no mural." % int(G.get("ativos", 3))) if perto else "Pegue contratos no mural da Casa do Comércio.", 13, VERDE_DIARIA if perto else APAGADO))
 	conteudo.add_child(rotulo("Novos em %d h %d min" % [int(falta / 3600000.0), int(fmod(falta, 3600000.0) / 60000.0)], 12, APAGADO))
 	var troca: int = int(G.v.get("troca", -1)) if G.get("v") is Dictionary else -1
 	for c in G.l:
@@ -5053,154 +4445,6 @@ func ir_diaria(ev: Dictionary) -> void:
 	m.rota.ir(r, "Indo até %s" % str(a.get("nome", "")), m.rota.OLHA, true)
 
 const LILAS := Color(0.72, 0.62, 0.95)
-func montar_missoes() -> void:
-	_card_escolta()
-	var nv = m.nevoa
-	if nv == null or nv.H.is_empty():
-		conteudo.add_child(rotulo("Sem missões por enquanto.", 14, APAGADO))
-		return
-	var ms: Array = nv.H.get("missoes", [])
-	var caps: Array = nv.H.get("capitulos", [])
-	var feitas: int = nv.feitas()
-	var h: Dictionary = nv.hist()
-	if P_menu.teste_missoes: # só na conta do André, temporário (2026-11-14): refazer missões sem apagar o personagem
-		var tm := HBoxContainer.new()
-		tm.add_theme_constant_override("separation", 8)
-		tm.add_child(rotulo("Teste:", 14, APAGADO))
-		tm.add_child(botao("Voltar 1 missão", func(): rede("missaoTeste", {"acao": "voltar"}), 14))
-		tm.add_child(botao("Zerar missões", func(): rede("missaoTeste", {"acao": "zerar"}), 14))
-		conteudo.add_child(tm)
-	var titulo := str(P_menu.hist_info.get("titulo", "")) if P_menu.hist_info.get("titulo") != null else ""
-	if titulo != "": # título do ato (Ato II: Sentinela da Ordem), vem do servidor (histInfo)
-		conteudo.add_child(rotulo("Título: %s" % titulo, 15, Color("f3d27a")))
-	var d := rotulo("A história principal abre o mapa: cada capítulo tira a névoa de uma região ou abre um recurso. O nível sobe caçando; a história chama quando você chega no nível do próximo capítulo.", 12, APAGADO)
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	conteudo.add_child(d)
-	if caps.is_empty(): # dados antigos: lista simples
-		for i in ms.size():
-			conteudo.add_child(_card_missao(ms[i], i, feitas, h))
-		return
-	var ato := ""
-	for C in caps:
-		var idx: Array = [] # índices das missões do capítulo
-		for i in ms.size():
-			if int(ms[i].get("cap", 0)) == int(C.n):
-				idx.append(i)
-		if idx.is_empty():
-			continue
-		if str(C.get("ato", "")) != ato:
-			ato = str(C.get("ato", ""))
-			separador(ato)
-		var feito: bool = feitas > int(idx[-1])
-		var atual: bool = not feito and feitas >= int(idx[0])
-		conteudo.add_child(_card_capitulo(C, idx, ms, feitas, h, feito, atual))
-
-# a Escolta do Clã em andamento, no alto da aba (André 2026-11-23: "coloca essa missão do clã também na aba de missões")
-func _card_escolta() -> void:
-	if m.missao_ativa == null:
-		return
-	var E: Dictionary = m.missao_ativa.escolta()
-	if E.is_empty():
-		return
-	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", caixa(Color(0.14, 0.07, 0.06, 1), Color(1.0, 0.36, 0.28), 2, RAIO_JANELA))
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	pc.add_child(v)
-	var te: Array = m.missao_ativa.textos_escolta(E)
-	v.add_child(rotulo("Missão do clã: " + str(te[0]), 16, OURO_CLARO))
-	v.add_child(rotulo(str(te[1]), 14, Color("ffb4a6")))
-	var d := rotulo("Leve os recrutas vivos até o totem. Nas emboscadas, derrube todos os monstros da onda antes de seguir.", 12, APAGADO)
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(d)
-	v.add_child(botao_fixar("cla", "escolta"))
-	v.add_child(botao("Ir até %s" % str(E.get("nome", "o totem")), func():
-		fechar()
-		m.missao_ativa.ir(), 14, true))
-	conteudo.add_child(pc)
-
-func _card_capitulo(C: Dictionary, idx: Array, ms: Array, feitas: int, h: Dictionary, feito: bool, atual: bool) -> Control:
-	var nivel := int(P_menu.prog.nivel)
-	var cedo: bool = nivel < int(C.nv) and not feito and not atual
-	var pc := PanelContainer.new()
-	var borda := Color(0.45, 0.75, 0.4) if feito else (LILAS if atual else Color(0.3, 0.26, 0.2))
-	pc.add_theme_stylebox_override("panel", caixa(Color(0.12, 0.1, 0.16, 1) if atual else Color(0.09, 0.075, 0.06, 1), borda, 2 if atual else 1, RAIO_JANELA))
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	pc.add_child(v)
-	var nome := "???" if cedo else str(C.nome)
-	var topo := rotulo("%sCapítulo %d · %s   ·   Nv %d" % ["✓ " if feito else "", int(C.n), nome, int(C.nv)], 16, Color(0.6, 0.9, 0.55) if feito else (Color("e6dcff") if atual else APAGADO))
-	topo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(topo)
-	if cedo:
-		v.add_child(rotulo("Chega no nível %d para a história continuar." % int(C.nv), 12, APAGADO))
-		return pc
-	if atual and str(C.get("frase", "")) != "":
-		v.add_child(rotulo(str(C.frase), 12, Color(0.8, 0.76, 0.95)))
-	if feito: # a página do Diário e os rumores que já chegaram
-		if str(C.get("diario", "")) != "":
-			var dd := rotulo(str(C.diario), 12, TEXTO)
-			dd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(dd)
-		for R in C.get("rumores", []):
-			if int(R.nv) <= nivel:
-				var r := rotulo("Rumor (Nv %d) · %s: \"%s\"" % [int(R.nv), str(R.quem), str(R.texto)], 11, APAGADO)
-				r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				v.add_child(r)
-		return pc
-	for i in idx:
-		v.add_child(_card_missao(ms[i], i, feitas, h))
-	return pc
-
-func _card_missao(M: Dictionary, i: int, feitas: int, h: Dictionary) -> Control:
-	var feita := i < feitas
-	var atual := i == feitas
-	var cedo: bool = int(P_menu.prog.nivel) < int(M.nv)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 2)
-	var topo := rotulo("%s%s   ·   Nv %d" % ["✓ " if feita else ("▸ " if atual else "○ "), M.nome, int(M.nv)], 14, Color(0.6, 0.9, 0.55) if feita else (Color("e6dcff") if atual else (APAGADO if cedo else TEXTO)))
-	v.add_child(topo)
-	if not atual:
-		return v
-	var quem: String = str(M.get("npcNome", M.npc))
-	var abre: Array = []
-	for k in M.get("libera", []):
-		var Z: Dictionary = m.nevoa.zona(str(k))
-		abre.append(Z.nome if not Z.is_empty() else str(m.nevoa.H.get("recursos", {}).get(k, k)))
-	var linha := "Com %s" % quem + ("  ·  abre: %s" % ", ".join(abre) if not abre.is_empty() else "")
-	if cedo:
-		linha += "\nLibera no nível %d" % int(M.nv)
-	elif not h.get("ac", false):
-		linha += "\nFale com %s para começar" % quem
-	var l := rotulo(linha, 12, TEXTO)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(l)
-	if h.get("ac", false): # as etapas: feitas, a da vez (com o texto do servidor) e as próximas
-		var e := int(h.get("e", 0))
-		var hi: Dictionary = P_menu.hist_info
-		var etapas: Array = M.get("etapas", [])
-		for k in etapas.size():
-			var txt: String = str(etapas[k])
-			if k == e and str(hi.get("id", "")) == str(M.id):
-				txt = str(hi.get("txt", txt))
-			var et := rotulo("%s %s" % ["✓" if k < e else ("▸" if k == e else "·"), txt], 12, Color(0.6, 0.9, 0.55) if k < e else (Color(1, 0.95, 0.85) if k == e else APAGADO))
-			et.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(et)
-		if etapas.size() > 1:
-			v.add_child(barra_prog(float(e) / float(etapas.size()), LILAS))
-	if not cedo and m.missao_ativa != null: # fixar no atalho: a da história volta a aparecer quando se solta a outra
-		v.add_child(botao_fixar("historia", str(M.get("id", ""))))
-	if not cedo and m.missao_ativa != null: # André 2026-11-11: "Ir para" leva sozinho até o NPC ou o lugar
-		var ir := botao("Ir para", _ir_missao, 14, true)
-		ir.custom_minimum_size = Vector2(130, 34)
-		ir.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		v.add_child(ir)
-	return v
-
-func _ir_missao() -> void:
-	fechar()
-	m.missao_ativa.ir()
-
 func linha_prof_card(k: String) -> Control:
 	var P = P_menu
 	var pf: Dictionary = P.dados.profissoes[k]
@@ -5927,7 +5171,6 @@ func cabeca_grupo(k: String, nome: String, prontas: int, total: int) -> Control:
 	var aberto: bool = grupos_abertos.get(k, false) or busca_criar.strip_edges() != ""
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.set_meta("guia", "grupo:" + k) # guia.gd: abrir o grupo onde está o que a missão pede
 	b.custom_minimum_size = Vector2(0, 54)
 	var st := caixa(Color(0.16, 0.135, 0.11, 1) if aberto else Color(0.12, 0.103, 0.085, 1), Color(0.34, 0.28, 0.2), 1, 12)
 	for e in ["normal", "hover", "pressed"]:
@@ -6069,8 +5312,6 @@ func linha_criavel_rar(e: Dictionary, fixa := -1) -> Control:
 	b.custom_minimum_size = Vector2(96, 40)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.disabled = not pode
-	if rar == 0: # guia.gd: o Criar que a missão pede (longe da estação: o guia manda fechar e ir até lá)
-		b.set_meta("guia", ("criar:" if aqui else "criar_longe:") + str(e.k))
 	avisar_travado(b, func():
 		if rar > 0 and P.peca_para_evoluir(faz_s, rar) < 0:
 			return "Precisa de %s na mochila (evolui a de baixo)" % P.nome_item({"k": faz_s, "r": rar - 1})
@@ -6463,12 +5704,10 @@ func linha_criavel(e: Dictionary) -> Control:
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		pv.add_child(nl)
 		pl.add_child(pv)
-		pl.set_meta("guia", "criar_longe:" + str(e.k)) # guia.gd: longe da estação, o guia manda fechar e ir até lá
 		l.add_child(pl)
 		return cx
 	var pode: bool = nv_ok and tem and P.vigor() >= custo and motivo == ""
 	var b := botao("Criar", func(): criar_item(e), 14, pode)
-	b.set_meta("guia", "criar:" + str(e.k)) # guia das missões (guia.gd)
 	b.custom_minimum_size = Vector2(96, 40)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.disabled = not pode
@@ -6644,7 +5883,6 @@ func cabeca_grupo_rec(k: String, nome: String, prontas: int, total: int) -> Cont
 	var b: Button = cabeca_grupo(k, nome, prontas, total)
 	grupos_abertos = antes
 	busca_criar = antes_busca
-	b.set_meta("guia", "rec:" + k)
 	for c in b.pressed.get_connections():
 		b.pressed.disconnect(c.callable)
 	b.pressed.connect(func():
@@ -7057,7 +6295,6 @@ func montar_mochila() -> void:
 		for n in (0 if filtrando() else total_pag): # filtrando: tudo que aparece numa grade só, sem página
 			var t := str(n + 1) if n < tem else "%d · %d" % [n + 1, int(P.dados.paginaPreco[n])]
 			var b := botao(t, func(): trocar_pagina(n), 16, n == pag_mochila)
-			b.set_meta("guia", "pag:%d" % n) # guia.gd: a peça pedida está noutra página
 			b.custom_minimum_size = Vector2(48, 38)
 			if n >= tem:
 				b.add_theme_color_override("font_color", APAGADO)
@@ -7093,7 +6330,6 @@ func montar_mochila() -> void:
 		var vis: Array = ids_visiveis(P.prog.mochila, true)
 		for i in vis:
 			var cel := celula_mochila(i, compra)
-			cel.set_meta("guia_i", i)
 			gf.add_child(cel)
 		if vis.is_empty():
 			conteudo.add_child(rotulo("Nada aparecendo: toque nos botões de equipamento e recurso para escolher.", 14, APAGADO))
@@ -7122,7 +6358,6 @@ func montar_mochila() -> void:
 			if pos < _chaves_mochila.size() and pos < g.get_child_count() and _chaves_mochila[pos] == chave:
 				continue # a célula que está lá é a mesma que seria feita agora
 			var cel := celula_mochila(i, compra)
-			cel.set_meta("guia_i", i) # guia das missões (guia.gd): qual lugar da mochila é esta célula
 			if pos < g.get_child_count():
 				var velha := g.get_child(pos)
 				g.remove_child(velha)
@@ -7152,7 +6387,6 @@ func montar_mochila() -> void:
 			g2.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			for i in range(tem * por_pag, P.prog.mochila.size()):
 				var cel := celula_mochila(i, compra)
-				cel.set_meta("guia_i", i)
 				g2.add_child(cel)
 			conteudo.add_child(g2)
 	var dica := ""
@@ -7649,7 +6883,6 @@ func detalhe(it, i: int, lugar: String, compacto := false) -> Control:
 	var fx := botao("✕", fechar_item, 16 if compacto else 20)
 	fx.custom_minimum_size = Vector2(34, 34) if compacto else Vector2(44, 44)
 	fx.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	fx.add_to_group("guia_saida") # a trava do guia (guia.gd) sempre deixa o X passar
 	var info: VBoxContainer = cab if compacto else txt # onde entram descrição, comparação e avisos
 	var bs: Container
 	if compacto:
@@ -9025,7 +8258,6 @@ func montar_loja() -> void:
 		var preco: int = P.preco_compra(o)
 		var pode: bool = int(P.prog.ouro) >= preco
 		var b := botao("Comprar · %d" % preco, func(): escolher_quantidade(i), 14, pode) # André 2026-11-07: escolhe quantos
-		b.set_meta("guia", "loja:" + str(o.k)) # guia.gd: o item que a missão pede
 		b.custom_minimum_size = Vector2(140, 40)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.disabled = not pode
@@ -9070,10 +8302,6 @@ func escolher_quantidade(i: int) -> void:
 		m.hud.aviso("Mochila cheia" if cabe <= 0 else "Ouro insuficiente")
 		return
 	_qtd = 1
-	# missão pede comprar N (André 2026-11-16: "não fala a quantidade, então eu compro um"): já abre com o que falta
-	var hi_q: Dictionary = P_menu.hist_info
-	if not equip and str(hi_q.get("ev", "")) == "comprar" and str(hi_q.get("k", "")) == str(o.k):
-		_qtd = clampi(int(hi_q.get("qtd", 1)), 1, _qtd_max)
 	fechar_confirma()
 	_confirma = Control.new()
 	_confirma.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -9250,7 +8478,7 @@ func pedir_qtd(it: Dictionary, maximo: int, verbo: String, feito: Callable, prec
 	var tudo := botao("Tudo (%d)" % maximo, func():
 		fechar_confirma()
 		feito.call(maximo), 16)
-	tudo.set_meta("pt", "Tudo (%d)" % maximo) # o guia das missões pisca o Tudo
+	tudo.set_meta("pt", "Tudo (%d)" % maximo) # o texto em português (o Idioma traduz)
 	tudo.text = tr("Tudo (%d)") % maximo
 	tudo.custom_minimum_size = Vector2(0, 48)
 	tudo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -9341,7 +8569,7 @@ func pedir_ouro(verbo: String, maximo: int, legenda: String, feito: Callable) ->
 # − / + que repetem enquanto o dedo segura (começa de 1 em 1, depois de 5 em 5 e de 10 em 10)
 func botao_repete(t: String, sinal: int) -> Button:
 	var b := Button.new()
-	b.set_meta("pt", t) # o guia das missões acha o botão pelo texto em português
+	b.set_meta("pt", t) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b.text = Idioma.frase(str(b.get_meta("pt")))
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", 28)
@@ -9468,6 +8696,18 @@ func acao_item(msg: Dictionary) -> void:
 	if msg.acao in ["destruir", "evoluir"] and not m.on():
 		m.hud.aviso("Destruir e evoluir peça só funcionam online")
 		return
+	# "Mostrar capacete/Lore/capa": o quadradinho responde na hora; online o servidor grava o mesmo (antes esperava a
+	# volta dele, e um segundo toque nesse meio mandava o mesmo valor e parecia não pegar)
+	match msg.acao:
+		"capacete":
+			P.prog.semCapacete = msg.mostrar == false
+			P.mudou = true
+		"lore":
+			P.prog.semLore = msg.mostrar == false
+			P.mudou = true
+		"capa":
+			P.prog.semCapa = msg.mostrar == false
+			P.mudou = true
 	if msg.acao == "filtro": # o quadradinho responde na hora; online o servidor devolve o mesmo
 		if msg.r.is_empty() and msg.k.is_empty():
 			P.prog.erase("filtro")
@@ -9475,6 +8715,8 @@ func acao_item(msg: Dictionary) -> void:
 			P.prog.filtro = {"r": msg.r.duplicate(), "k": msg.k.duplicate()}
 		P.mudou = true
 	if m.on():
+		if msg.acao == "lore_usar": # o servidor confere o corpo na peça de Lore: reafirma o corpo daqui (idempotente)
+			rede("mudarVisual", str(m.visual))
 		rede("item", msg)
 		if msg.acao == "filtro":
 			atualizar()
@@ -9484,12 +8726,6 @@ func acao_item(msg: Dictionary) -> void:
 			var tt = P.prog.get("tit")
 			if tt is Dictionary and (msg.id == "" or msg.id in tt.get("tem", [])):
 				tt.uso = msg.id
-		"capacete":
-			P.prog.semCapacete = msg.mostrar == false
-		"lore":
-			P.prog.semLore = msg.mostrar == false
-		"capa":
-			P.prog.semCapa = msg.mostrar == false
 		"equipar":
 			if i >= 0 and P.eh_equip(P.prog.mochila[i]) and not P.reforco_ok(P.prog.mochila[i]):
 				m.hud.aviso(P.texto_reforco_precisa(P.prog.mochila[i]))
@@ -9654,7 +8890,6 @@ class Fechar extends Control:
 	func _ready() -> void:
 		custom_minimum_size = Vector2(48, 48) # conselho 2026-11-13: era 40 (X de cerca de 5 mm); o centro fica no mesmo lugar
 		mouse_filter = Control.MOUSE_FILTER_STOP
-		add_to_group("guia_saida") # a trava do guia (guia.gd) sempre deixa o X passar
 	func _draw() -> void:
 		var c := size * 0.5
 		draw_circle(c, 21, Color(0.12, 0.105, 0.088))

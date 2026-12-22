@@ -186,6 +186,29 @@ export const buildValida = (b) => Array.isArray(b) && b.length === ESPACOS_BUILD
 export const HEROI = { vida: 120, mana: 100, manaPorSeg: 7, andar: 1.8, correr: 5.4, rolarCd: 1.2, renascer: 3.5, altura: 1.7 }; // altura: até a cabeça (teto da ferraria)
 // Pulo (no ar, de novo: mortal), dash (arrancada curta; nenhum golpe pega) e rolamento no chão. Velocidades em m/s.
 export const MOVIMENTO = { pulo: 6.2, gravidade: 17, dashVel: 11, dashTempo: 0.28, dashCd: 0.9 };
+// Planador "Asas de Brasa" (protótipo, André 2026-12-21; projeto do pós-nível 100, pilar 2). No ar, depois do pulo
+// duplo (o mortal), o botão de pulo abre; de novo fecha. Não gasta estamina (André: "ele não voa, ele flutua"): anda
+// `vel` m/s para a frente, vira até `giro` rad/s pelo joystick, puxar o joystick para trás freia até `freio` m/s, e
+// desce `desce` m/s até o chão. Fecha ao pousar, escalar, nadar, dar dash, usar golpe ou skill e ao levar golpe.
+// Corrente de vento (nova, aprovada pelo André 21/12): coluna de raio `r` em pontos fixos; dentro dela o vento segura o
+// planador (anda só `vel` m/s) e ele sobe `sobe` m/s até `alto` m acima do chão do centro. Sem corrente o planador
+// funciona igual, só não ganha altura.
+// liberado: true = todos têm (teste). Depois vira prêmio do Dragão de Cinzas (decisão do André).
+// O servidor (Simulacao.posicaoCliente) confere: planando pode ficar alto, mas só descendo, menos dentro da corrente.
+export const PLANADOR = {
+  liberado: true, vel: 8, freio: 4, desce: 1.6, giro: 2.2, aceleraV: 10,
+  // física do joystick (André 21/12): para o lado o planador inclina e vira devagar (giro em rad/s com o joystick todo de
+  // lado); para a frente o bico abaixa, desce mais e anda mais rápido (mergulho); para trás o bico sobe, perde
+  // velocidade e cai mais devagar (lento). acelera = m/s² para chegar na velocidade nova.
+  // joystick pela tela, como manche; manche = quanto por segundo o comando chega no joystick (André 21/12: "muito
+  // responsivo", e para trás dava a volta inteira)
+  curva: 0.6, manche: 1.2, mergulho: { vel: 14, desce: 4 }, lento: { vel: 4, desce: 0.8 }, acelera: 3,
+  corrente: { sobe: 10, vel: 1, freia: 12, folga: 1.5 },
+  // teste: perto da Clareira (partida da Chama), num campo aberto e plano
+  correntes: [{ id: 'clareira', x: -22, z: 22, r: 5, alto: 24 }],
+};
+// corrente de vento que pega (x, z), ou null; alto = metros acima do chão do centro (relevo)
+export const correnteEm = (x, z) => PLANADOR.correntes.find((c) => Math.hypot(x - c.x, z - c.z) <= c.r) || null;
 // Conferência da posição que o celular manda (Simulacao.posicaoCliente): metros guardados para dash/rolamento/avanço
 // e altura máxima acima do chão (pulo duplo, escalada de casa e pedra).
 // silencio (André 2026-11-12, rollback com a internet engasgando): depois de X s sem notícia do celular, as posições que
@@ -255,19 +278,17 @@ export const COMBATE_INIMIGO = {
   contraDur: 1.5, contraK: 1.5, voaMorte: 1.4,
 };
 
-// Chave das missões (André 2026-11-27: "vou remover todas as missões... vou ter que refazer essas missões todas com
-// uma pegada diferente"; depois voltam opcionais, com XP e prêmio, e os bots também fazem). false = desligada: nada é
-// apagado (HISTORIA, DIARIAS, GUILDA, Escolta e o Aldo continuam aqui e o progresso salvo de cada conta fica). Com a
-// história desligada a névoa abre cada região e recurso (pesca, lobo, forja...) no nível da missão que abria
-// (historia.js liberado); quem já tinha feito a missão continua com tudo aberto. Os bots não procuram missão
-// (missaoAtual = null) e o tempo livre volta para o grind. Para religar: troque para true.
-// Névoa aberta (André 2026-12-03: "a área até o nível 30 já devia começar toda desbloqueada"): com as missões desligadas,
-// toda região que abria até o Nv `ate` já começa aberta para todos (jogador e bot, Chama e Geada). 0 volta como era.
+// Chave das missões (André 2026-11-27: "vou remover todas as missões..."). false = desligada: DIARIAS, GUILDA e o Aldo
+// continuam aqui. A história principal foi APAGADA (André 2026-12-22, remoção aprovada): a névoa abre cada região e
+// recurso (pesca, lobo, forja...) só pelo nível (HISTORIA, shared/historia.js liberado); quem já tinha feito a missão
+// continua com tudo aberto. Os bots não procuram missão (missaoAtual = null) e o tempo livre vai para o grind.
+// Névoa aberta (André 2026-12-03: "a área até o nível 30 já devia começar toda desbloqueada"): toda região que abre até
+// o Nv `ate` já começa aberta para todos (jogador e bot, Chama e Geada). 0 volta como era.
 // André 2026-12-17: "essa área central... do 1 ao 50... não vai ter névoa nenhuma ali": até o Nv 48 (Vael inteiro: Oeste,
 // Norte, Leste e Sul/Porto). A Ilha (Nv 50) e Aurora continuam com névoa.
 export const NEVOA_ABERTA = { ate: 48 };
-// André 2026-12-07 ("se não tiver história, vou reativá-las"): Diárias e Guilda voltam; não dependem da história (só do nível)
-export const MISSOES_LIGA = { historia: false, diarias: true, guilda: true, escolta: false, aldo: false };
+// André 2026-12-07 ("se não tiver história, vou reativá-las"): Diárias e Guilda voltam; só dependem do nível
+export const MISSOES_LIGA = { diarias: true, guilda: true, aldo: false };
 
 // Missões que os NPCs dão. horda = qual bando conta (TIPOS_INIMIGO[..].horda). {faltam} vira o número.
 export const MISSOES = {
@@ -1020,8 +1041,7 @@ export const FORNALHA = {
 // Plantas da horta (números do Quimera: G = horas de rega para ficar madura, y = quantos saem na colheita,
 // a terra regada fica molhada por "rega" horas; sem água a planta não cresce)
 // agua (André 2026-11-07): o regador cheio dá 20 regas; enche no poço da praça (poco) ou na beira de um lago, ou nadando
-export const HORTA = { rega: 24, vigor: 1, agua: 20, poco: { x: PRACA.x, z: PRACA.z, r: 3.2 }, beira: 2.5,
-  missaoSeg: 8 }; // missaoSeg: planta da missão cresce nesses segundos, com a barrinha andando (André 2026-11-17: "5 ou 10 segundos... n ficar pronto imediato")
+export const HORTA = { rega: 24, vigor: 1, agua: 20, poco: { x: PRACA.x, z: PRACA.z, r: 3.2 }, beira: 2.5 };
 export const PLANTAS = {
   rabanete: { nome: 'Rabanete', G: 0.5, y: [2, 3], semente: 2, venda: 2, cura: 0.05, cor: '#e8486a', folha: '#5fae4a' },
   cenoura: { nome: 'Cenoura', G: 2, y: [2, 4], semente: 4, venda: 3, cura: 0.08, cor: '#ff8a2a', folha: '#4f9a44' },
@@ -1575,8 +1595,6 @@ export const PAGINA_PRECO = [0, 1000, 5000, 15000]; // André 2026-11-16 (estudo
 // nivel = botões −10/−1/+1/+10 e "Zerar pontos" no Status (Simulacao.nivelTeste); paginas = as 4 páginas da mochila de graça.
 // devolver: com paginas desligado, a conta de teste volta a ter só as páginas que precisa UMA vez (marca prog.devPag).
 // Nada some: itens das páginas 2-4 vão para os lugares vazios da página 1; se não couberem, fica a página que precisar.
-// missoes: botões "Voltar 1 missão" e "Zerar missões" na aba Missões, só na conta do André (André 2026-11-14: "só pra mim
-// e temporário"). Para tirar: missoes: false (o servidor recusa e o app esconde os botões).
 // Combate de teste (André 2026-11-27): só na conta do robô de testes (servidor: publica -> combateTeste), por uma semana;
 // ninguém mais muda até novo OK:
 // ideia do Old School RuneScape, onde o equipamento MULTIPLICA o dano (golpe máximo x (bônus + 64) / 64). Aqui:
@@ -1631,7 +1649,8 @@ export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1,
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
 // André 2026-12-03 ("quero jogar agora como se fosse um jogador normal, sem esses botões"; remoção aprovada): nivel e missoes
 // desligados (Teste de nível, Skills −1/+1, Zerar skills, Voltar/Zerar missões somem e o servidor recusa). O código fica.
-export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolver: '2026-11-11', missoes: false, verClas: true, cidadeJa: true }; // cidadeJa: a cidade do André constrói na hora (André 2026-12-19: "liga Instant Construction pra mim... quando eu quiser jogar normal eu desfaço"), só com o material entregue; false = tempo normal (shared/cidade.js obrasJa). verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
+export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolver: '2026-11-11', verClas: true, cidadeJa: true, arrumarCidade: '2026-12-21' }; // cidadeJa: a cidade do André constrói na hora (André 2026-12-19: "liga Instant Construction pra mim... quando eu quiser jogar normal eu desfaço"), só com o material entregue; false = tempo normal (shared/cidade.js obrasJa). verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
+// arrumarCidade: a cidade do André é arrumada uma vez por marca (André 2026-12-21: "arrume minha cidade... mais linda possível e funcional", shared/cidade.js arrumarCidade); null = desligado
 // Devolução do bug da fornalha (André 2026-11-30, PR #1073: tirar mais de 50 da fornalha virava 1): só a conta dele (Yukmei),
 // uma vez por marca `v`. Vai para a mochila; o que não couber fica guardado e entra na próxima vez que ele entrar no jogo.
 // André 2026-12-03 ("não é pra acontecer isso de novo, caso eu resete"): desligada (v null). A marca ficava no progresso e o
@@ -1942,7 +1961,7 @@ export const DROP_NIVEL = { livre: 5, degrau: 5, chances: [1, 0.7, 0.4, 0.25], v
 // acho q pode até deixar garantido"): o chefe e o Warrok que nascem a toda hora no campo de caça (e no covil) dão a peça
 // Rara em 25% das vezes, e Comum no resto (raridadeCampo; antes 100% Rara). No robô, 63 das 65 Raras do teste 2 vieram
 // deles. Seguem com a Rara garantida (raridade) os que nascem pouco: chefe da história e elite da Guilda (hc), sala da
-// caverna e emboscada da Escolta do Clã. O boss de mundo (4 a 6 h) tem o drop dele (dropBoss) e também segue garantido.
+// caverna e emboscada das Missões de Reputação. O boss de mundo (4 a 6 h) tem o drop dele (dropBoss) e também segue garantido.
 const DROP_COMUM = { ouro: [3, 7], pocao: 0.12, mana: 0.1, equip: 0.1, tomo: 0.01, raridade: [0.98, 0.02, 0, 0, 0] };
 export const DROPS = {
   // fragmento: material do passe da caverna (2026-11-06), cai de todos os monstros de caça
@@ -1973,6 +1992,8 @@ export const DROPS = {
 //   poder ser atingido e cai no alvo, r). dano = vezes o dano do boss; cd = s entre usos (fúria: x COMBATE_BOSS.furiaCd).
 //   ef (no herói): atordoa / congela / derruba (s parado, sem agir) · lento { k, dur } · dot { k: 'sangra' | 'veneno' |
 //   'queima', dps (fração da vida máxima do herói por s), dur, max (quantas vezes acumula) }.
+// drop.pedras (André 2026-12-22, "cascatinha, degrau nos world bosses também"): 1 pedra só por boss, sorteada de cima para
+// baixo (mitica > lendaria > epica, senão Rara), vezes a penalidade DROP_NIVEL_BOSS; com pedras, cat e mitico ficam sem uso.
 export const COMBATE_BOSS = { solta: 4, aggro: 14, reset: 4, furia: 0.5, furiaCd: 0.65, furiaDano: 1.15, furiaIntervalo: 0.8, alcance: 2.6, raio: 1.4, primeiraSkill: 4, vidaExtra: 1.2 };
 export const BOSSES_MUNDO = {
   brasaferro: { nome: 'Brasaferro', titulo: 'o Golem Ancião', tipo: 'golem', nivel: 28, regiao: 'Terras dos Golens', vida: 15, dano: 1.4, esc: 2.3, cor: 0xff6a1a, volta: [4, 4.5], xp: 25,
@@ -1980,25 +2001,25 @@ export const BOSSES_MUNDO = {
       { k: 'salto', nome: 'Salto esmagador', cd: 10, aviso: 1.3, r: 6, dano: 2.0, ef: { atordoa: 1.5 } },
       { k: 'pocas', nome: 'Chão de lava', cd: 15, aviso: 1.1, n: 3, r: 3, fica: 5, dano: 0.6, ef: { dot: { k: 'queima', dps: 0.05, dur: 5, max: 1 } } },
     ],
-    drop: { cat: 1, mitico: 0.05 } },
+    drop: { cat: 1, mitico: 0.05, pedras: { mitica: 0.05, epica: 0.6 } } },
   uivo_rei: { nome: 'Uivo-Rei', titulo: 'o Lobo Cinzento', tipo: 'lobo', nivel: 36, regiao: 'Oeste de Vael', vida: 15, dano: 1.4, esc: 2.4, cor: 0xc8d8f0, volta: [4, 4.5], xp: 25, invoca: ['lobo', 'lobo', 'lobo'],
     skills: [
       { k: 'cone', nome: 'Mordida dilacerante', cd: 7, aviso: 0.9, alcance: 4, ang: 1.3, dano: 1.6, ef: { dot: { k: 'sangra', dps: 0.025, dur: 6, max: 3 } } },
       { k: 'uivo', nome: 'Uivo', cd: 20, aviso: 1.2, r: 12, dano: 0, ef: { lento: { k: 0.3, dur: 5 } } },
     ],
-    drop: { cat: 1, mitico: 0.08 } },
+    drop: { cat: 1, mitico: 0.08, pedras: { mitica: 0.08, epica: 0.7 } } },
   mandibula: { nome: 'Mandíbula Velha', titulo: 'o Devorador', tipo: 'maw', nivel: 42, regiao: 'Norte de Vael', vida: 18, dano: 1.45, esc: 2.0, cor: 0x5a7a3a, volta: [4.5, 5.5], xp: 28,
     skills: [
       { k: 'investida', nome: 'Investida', cd: 11, aviso: 1.2, comp: 14, larg: 3, dano: 1.8, ef: { derruba: 1.2 } },
       { k: 'cone', nome: 'Vômito ácido', cd: 13, aviso: 1.0, alcance: 8, ang: 1.05, dano: 0.8, ef: { dot: { k: 'veneno', dps: 0.04, dur: 6, max: 1 } } },
     ],
-    drop: { cat: 2, mitico: 0.10 } },
+    drop: { cat: 2, mitico: 0.10, pedras: { mitica: 0.10, lendaria: 0.4, epica: 0.5 } } },
   chifre_ferro: { nome: 'Chifre-de-Ferro', titulo: 'o Warrok Couraçado', tipo: 'warrok', nivel: 48, regiao: 'Leste de Vael', vida: 10, dano: 1.45, esc: 1.8, cor: 0x8a929c, volta: [4.5, 5.5], xp: 30,
     skills: [
       { k: 'area', nome: 'Giro do machado', cd: 9, aviso: 1.0, r: 5, dano: 1.6, ef: { dot: { k: 'sangra', dps: 0.025, dur: 6, max: 3 } } },
       { k: 'salto', nome: 'Salto de guerra', cd: 13, aviso: 1.3, r: 7, dano: 2.0, ef: { atordoa: 2 } },
     ],
-    drop: { cat: 2, mitico: 0.12 } },
+    drop: { cat: 2, mitico: 0.12, pedras: { mitica: 0.12, lendaria: 0.5, epica: 0.38 } } },
   // Chefe da Fenda do Warrok (dungeon da Montanha, André 2026-12-03). dg = é de dungeon: não aparece no mundo, não volta
   // pela hora (cada corrida tem o seu) e o prêmio é o baú (shared/corrida.js), não o drop de boss de mundo.
   gorrak: { nome: 'Gorrak', titulo: 'o Warrok do Trono', tipo: 'warrok', nivel: 22, regiao: 'Fenda do Warrok', vida: 7, dano: 1.3, esc: 1.7, cor: 0x7a5038, volta: [0, 0], xp: 12, dg: 'montanha', invoca: ['golem', 'golem'],
@@ -2062,25 +2083,29 @@ export const BOSSES_MUNDO = {
       { k: 'pocas', nome: 'Nuvem venenosa', cd: 12, aviso: 1.0, n: 3, r: 3.2, fica: 6, dano: 0.5, ef: { dot: { k: 'veneno', dps: 0.04, dur: 6, max: 1 } } },
       { k: 'sumir', nome: 'Passo das sombras', cd: 11, aviso: 0.8, r: 4, dano: 1.8, ef: { lento: { k: 0.35, dur: 3 } } },
     ],
-    drop: { cat: 2, mitico: 0.15 } },
+    drop: { cat: 2, mitico: 0.15, pedras: { mitica: 0.15, lendaria: 0.6, epica: 0.25 } } },
   colosso_gelido: { nome: 'Colosso Gélido', titulo: 'o Titã da Serra', tipo: 'tita', nivel: 76, regiao: 'Oeste de Aurora', vida: 22, dano: 1.5, esc: 2.2, cor: 0x9ad8ff, tinta: 0, volta: [5.5, 6], xp: 35,
     skills: [
       { k: 'cone', nome: 'Sopro gelado', cd: 11, aviso: 1.1, alcance: 9, ang: 1.2, dano: 1.2, ef: { congela: 1.5 } },
       { k: 'pedra', nome: 'Pedra arremessada', cd: 9, aviso: 1.4, r: 4, dano: 2.0, ef: { atordoa: 1.2 } },
     ],
-    drop: { cat: 2, mitico: 0.20 } },
+    drop: { cat: 2, mitico: 0.20, pedras: { mitica: 0.20, lendaria: 0.65, epica: 0.15 } } },
   dragao_cinzas: { nome: 'Dragão de Cinzas', titulo: 'o Último Dragão', tipo: 'dragao', nivel: 92, regiao: 'Leste de Aurora', vida: 25, dano: 1.55, esc: 2.6, cor: 0xff4a2a, tinta: 0.25, volta: [5.5, 6], xp: 40,
     skills: [
       { k: 'cone', nome: 'Sopro de fogo', cd: 10, aviso: 1.1, alcance: 11, ang: 1.0, dano: 1.2, ef: { dot: { k: 'queima', dps: 0.05, dur: 6, max: 1 } } },
       { k: 'voo', nome: 'Voo e queda', cd: 18, aviso: 2.2, r: 8, dano: 2.2, ef: { atordoa: 1.5 } },
     ],
-    drop: { cat: 2, mitico: 0.25 } },
+    drop: { cat: 2, mitico: 0.25, pedras: { mitica: 0.25, lendaria: 0.7, epica: 0.05 } } },
 };
 // drop de boss: cada herói que ganhou (mesma regra do XP) tira a sua sorte. ouro = [mín, máx] vezes o nível; 1 peça
 // Rara (monstro só solta até Rara: Épico+ só craftando); tomo = chance; cat = raridade do catalisador garantido
 // (1 Épico, 2 Lendário, na lista CATALISADOR: runa ou selo, sorteado); mitico = chance de um catalisador Mítico (runa
 // ou selo). Hoje o Mítico não sai da Mirela: é a fonte nova (André 2026-11-11).
 export const DROP_BOSS = { ouro: [8, 12], tomo: 0.35, pocao: [2, 4] };
+// penalidade de nível do boss de mundo, mais leve que a do bicho (André 2026-12-22: "se não no nível 100 todas as dungeons e
+// world bosses ficam inúteis"): até `livre` níveis acima, cheio; depois cai a cada `degrau` níveis até o piso de 35%, e o
+// valioso (pedra, peça, Mítico, Tomo) nunca zera (antes: 11+ níveis acima do boss não caía mais nada valioso)
+export const DROP_NIVEL_BOSS = { livre: 10, degrau: 10, chances: [1, 0.8, 0.65, 0.5, 0.35], valiosoAte: Infinity, valiosos: [] };
 
 // ---------- Dungeon: Caverna da Montanha (pedido do André 2026-11-06) ----------
 // O túnel (forma, chão, teto, porta) fica em shared/caverna.js. Aqui o conteúdo:
@@ -2170,7 +2195,8 @@ DUNGEON_MONTANHA.corrida = {
   // relíquias em camadas (André 2026-12-03, como no Quimera): no máximo 1 por vitória, a mais alta que sair
   reliquias: { epica: 0.05 },
   mitico: 0.01, // catalisador Mítico no baú
-  catEpico: false, // catalisador Épico garantido só da D3 para cima
+  catEpico: false,
+  pedras: { epica: 0.3 }, // 1 pedra por baú em degraus (André 2026-12-22: "degrau, mas quando ganha uma deixa de ganhar outra"): chance de vir Lendária, de vir Épica; senão Rara (runa ou selo, sorteado) // catalisador Épico garantido só da D3 para cima
 };
 // Janela do selo (André 2026-12-14: "aparece o menu com o nome da dungeon, nível recomendado e passe, e até o drop do
 // baú"): antes de entrar, o app mostra nome, nível (corrida.nv), a desc de cada dungeon, os ÍCONES do que o baú pode dar
@@ -2616,13 +2642,6 @@ export const PACKS = {
   // vigor como a lenha do Joca, sem o cristal que só sai no PvP. Remoção aprovada: o Abel deixa de fazer o Doce de Abóbora
   // e o Pedrão a Pedra Lapidada; as duas receitas ficam aqui para os packs que já existem continuarem valendo na entrega.
   carne: { nome: 'Pack de Carne Defumada', custo: { carne: 6, couro: 3 }, base: 130, cor: '#9a3a2a' },
-  // Carga da cidade (André 2026-12-17, comércio entre cidades): feita na Casa do Governador com CIDADE.comercio.carga do
-  // armazém (sem custo na mochila); só vende na Casa do Governador de outra cidade (shared/cidade.js), nunca em mercador
-  cid_comida: { nome: 'Carga de Comida', custo: {}, base: 0, cor: '#d9a441', cidade: 'comida' },
-  cid_madeira: { nome: 'Carga de Madeira', custo: {}, base: 0, cor: '#8a5a2b', cidade: 'madeira' },
-  cid_pedra: { nome: 'Carga de Pedra', custo: {}, base: 0, cor: '#9c968c', cidade: 'pedra' },
-  cid_metal: { nome: 'Carga de Metal', custo: {}, base: 0, cor: '#7d8790', cidade: 'metal' },
-  cid_tecido: { nome: 'Carga de Tecido', custo: {}, base: 0, cor: '#8b5fb8', cidade: 'tecido' },
   cobre: { nome: 'Pack de Cobre Bruto', custo: { minerio_cobre: 12 }, base: 60, cor: '#b87333' },
 };
 // Conta do preço (Quimera UK/VK): preco = base x dist x 1,4 x Mercador x área x 1,2 x mercado cheio.
@@ -2756,6 +2775,8 @@ FERRAMENTAS_FAZENDA.navio = { custo: { lenha: 400, barra_ferro: 40, barra_cobre:
 // em estrada que já existia (o mapa não muda) e longe dos campos (nivelArea 1: caravana de qualquer nível usa). O Nico
 // deixa de ser mercador (semPack, remoção aprovada): fica no mesmo lugar como pescador. A Dona Marta fica no cais.
 // antes: o lugar de cada um antes da mudança (o sorteio das árvores do mundo usa ele, para nenhuma árvore mudar de índice)
+// Dona Marta (Porto de Vael) e Ônix (Aurora) mudaram uns passos (André 2026-12-21): sem o chão plano da cidade que saiu,
+// o lugar de antes ficou em ladeira; agora ficam num chão plano perto da estrada.
 export const MERCADORES_PACK = [
   { id: 'm_lenha', nome: 'Seu Joca', merch: 'lenha', x: 20, z: 10, ry: -1.6, visual: 'cabelo_m', veste: { tunica: 0x6b4a2e, faixa: 0x3a2616 }, tinta: { cabelo: 0x5a3a22, roupa: 0x6b4a2e, calca: 0x3a3028 } },
   { id: 'm_pedra', nome: 'Mestre Pedrão', merch: 'cobre', x: 560, z: 74, ry: 3.14, antes: [-40, -30], mundo: true, visual: 'cabelo_m', escala: 1.1, veste: { tunica: 0x8a8580, faixa: 0x4a4640 }, tinta: { cabelo: 0x3a3a3a, roupa: 0x7a756e, calca: 0x3a3630 } },
@@ -2864,6 +2885,7 @@ export const DUNGEON_VELADOS = dungeonDoMundo({
     reliquias: { epica: 0.08 },
     mitico: 0.015,
     catEpico: false,
+    pedras: { epica: 0.6 },
   },
 }, 'cav_serra_norte');
 // D3 Rio Subterrâneo (Gruta dos Juncos, Nv 50): v2 maior (André 2026-12-03: "só 9 ondas, é muito pequena" e quer parkour
@@ -2926,6 +2948,7 @@ export const DUNGEON_RIO = dungeonDoMundo({
     reliquias: { epica: 0.20, lendaria: 0.07 },
     mitico: 0.02,
     catEpico: false,
+    pedras: { lendaria: 0.05, epica: 0.7 },
   },
 }, 'cav_juncos');
 // D4 Coração de Cristal (Gruta da Ilha, Nv 62): a ilha é pequena, então a dungeon fica funda, debaixo do mar (a caverna
@@ -2988,6 +3011,7 @@ export const DUNGEON_CRISTAL = dungeonDoMundo({
     reliquias: { epica: 0.25, lendaria: 0.09 },
     mitico: 0.025,
     catEpico: false,
+    pedras: { lendaria: 0.1, epica: 0.8 },
   },
 }, 'cav_ilha');
 
@@ -3055,6 +3079,7 @@ export const DUNGEON_FORJA = dungeonDoMundo({
     reliquias: { epica: 0.30, lendaria: 0.12 },
     mitico: 0.05,
     catEpico: false,
+    pedras: { lendaria: 0.2, epica: 0.8 },
   },
 }, 'cav_aurora');
 
@@ -3117,6 +3142,7 @@ export const DUNGEON_VESPER = dungeonDoMundo({
     reliquias: { epica: 0.35, lendaria: 0.15 },
     mitico: 0.08,
     catEpico: false,
+    pedras: { lendaria: 0.3, epica: 0.7 },
   },
 }, 'cav_nevoa');
 
@@ -3479,11 +3505,11 @@ export const MERCADORES_MUNDO = [
   // cais (André 2026-11-28: "o npc que faz/entrega o pack na beira mais próxima... um deles em cada cais"): quem tem
   // cais fica em terra, do lado da raiz do cais (caisDoPorto/beiraDoCais), olhando para ele. A Dona Marta saiu da Vila de
   // Vael para o Cais de Vael; o Bartolo é novo, no Cais Sul da Ilha (o único cais sem mercador).
-  { id: 'm_conserva', nome: 'Dona Marta', merch: 'conserva', lugar: 'vila_vael', cais: 'porto_vael', dx: -6, dz: 8, ry: 2.4, visual: 'vivi', veste: { tunica: 0x8a3a2e, saia: 0x8a3a2e, ate: 'canela', faixa: 0xe0c070 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a3a2e, calca: 0x4a3c2c } },
+  { id: 'm_conserva', nome: 'Dona Marta', merch: 'conserva', lugar: 'vila_vael', cais: 'porto_vael', dx: 8, dz: -6, ry: 2.4, visual: 'vivi', veste: { tunica: 0x8a3a2e, saia: 0x8a3a2e, ate: 'canela', faixa: 0xe0c070 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a3a2e, calca: 0x4a3c2c } },
   { id: 'm_abobora', nome: 'Seu Abel', merch: 'carne', lugar: 'posto_oeste', dx: 3, dz: 5, ry: 3.6, visual: 'cabelo_m', veste: { tunica: 0xc0702a, faixa: 0x5a3a1a }, tinta: { cabelo: 0x6a4a2a, roupa: 0xc0702a, calca: 0x3a3028 } },
   { id: 'm_perola', nome: 'Maré', merch: 'perola', lugar: 'porto_ilha_o', cais: 'porto_ilha_o', dx: 2, dz: 6, ry: -1.6, visual: 'vivi', veste: { tunica: 0x3a7a9a, saia: 0x3a7a9a, ate: 'joelho', faixa: 0xe8e4f4 }, tinta: { cabelo: 0x1a2a3a, roupa: 0x3a7a9a, calca: 0x2f4a6a } },
   { id: 'm_ervas', nome: 'Velho Sálvio', merch: 'ervas', lugar: 'porto_aurora', cais: 'porto_aurora', dx: 3, dz: 5, ry: -1.6, visual: 'cabelo_m', escala: 0.98, veste: { tunica: 0x4a7a3a, faixa: 0x2a3a1a }, tinta: { cabelo: 0xd9d2c6, roupa: 0x4a7a3a, calca: 0x3a3028 } },
-  { id: 'm_obsid', nome: 'Ônix', merch: 'obsid', lugar: 'vila_aurora', dx: 10, dz: -10, ry: 0.8, visual: 'cabelo_m', escala: 1.08, veste: { tunica: 0x3a3040, faixa: 0x8a6ad0 }, tinta: { cabelo: 0x1a1a1a, roupa: 0x3a3040, calca: 0x2a2a2a } },
+  { id: 'm_obsid', nome: 'Ônix', merch: 'obsid', lugar: 'vila_aurora', dx: -15, dz: -18, ry: 0.8, visual: 'cabelo_m', escala: 1.08, veste: { tunica: 0x3a3040, faixa: 0x8a6ad0 }, tinta: { cabelo: 0x1a1a1a, roupa: 0x3a3040, calca: 0x2a2a2a } },
   { id: 'm_brasa', nome: 'Fagulha', merch: 'brasa', lugar: 'posto_leste', dx: -3, dz: 5, ry: 3.4, visual: 'vivi', veste: { tunica: 0xb8401e, saia: 0xb8401e, ate: 'joelho', faixa: 0xffb040 }, tinta: { cabelo: 0xb83a1a, roupa: 0xb8401e, calca: 0x3a2a20 } },
   { id: 'm_sal', nome: 'Bartolo', merch: 'sal', lugar: 'porto_ilha_l', cais: 'porto_ilha_l', dx: 0, dz: 0, ry: 0, visual: 'cabelo_m', escala: 1.04, veste: { tunica: 0x2e5a6a, faixa: 0xc8a050 }, tinta: { cabelo: 0x3a2a1a, roupa: 0x2e5a6a, calca: 0x2a3440 } },
 ];
@@ -3584,19 +3610,21 @@ for (const n of MERCADORES_MUNDO) {
 // partida: o ponto de partida de cada raça (Clareira da Chama, Juncal da Geada) custa sempre a taxa mínima (André
 // 2026-12-09: "o Juncal é o ponto de partida da Geada, tem que custar a mesma coisa da Clareira, que é o ponto de partida
 // da Chama, não pode ser diferente"; vale para todos, jogador e bot). Antes o Juncal custava 450 (10 x nível 45)
+// Nome de lugar, não de cidade (André 2026-12-21, "sim troca"): os totens onde eram as cidades fixas viraram Rio Claro,
+// Costa de Vael, Maré, Vale do Véu, Pé da Serra e Pé da Névoa (Aurora fica). O id não muda: quem já descobriu continua.
 export const TOTENS = { toque: 8, usar: 4, canal: 5, ouroPorMetro: 0.8, taxaMin: 50, seguro: 15, regen: 2, raio: 1.75, lista: [
   { id: 'clareira', nome: 'Vila da Clareira', nivel: 1, faixa: 'Nv 1-30', x: -6, z: 1, partida: true },
   // história v2, Entrega 3 (André 2026-11-11: "um totem em cada vila"; totem perto de uma vila nova muda para dentro
   // dela, com o mesmo id, e quem já tinha descoberto continua com ele). Antes: Ponte do Rio Claro (-261, 11), Ponte dos
   // Juncos (564, 45), Ilha do Meio (173, 663) e Posto do Leste (640, 1075). Esboço aprovado: historia/mini-vilas-v2.jpg
-  { id: 'rio_claro', nome: 'Vila do Rio Claro', nivel: 35, faixa: 'Nv 32-44', x: -234, z: 85 },
+  { id: 'rio_claro', nome: 'Rio Claro', nivel: 35, faixa: 'Nv 32-44', x: -234, z: 85 },
   { id: 'juncos', nome: 'Juncal', nivel: 1, faixa: 'Nv 1-30', x: 546, z: 43, partida: true }, // partida da Geada: Nv 1 como a Clareira (André 2026-12-17)
-  { id: 'porto_vael', nome: 'Porto de Vael', nivel: 50, faixa: 'Nv 50', x: 104, z: 310 },
-  { id: 'ilha', nome: 'Vila da Maré', nivel: 60, faixa: 'Nv 50-65', x: 241, z: 624 },
+  { id: 'porto_vael', nome: 'Costa de Vael', nivel: 50, faixa: 'Nv 50', x: 104, z: 310 },
+  { id: 'ilha', nome: 'Maré', nivel: 60, faixa: 'Nv 50-65', x: 241, z: 624 },
   { id: 'aurora', nome: 'Aurora', nivel: 100, faixa: 'Nv 60-100', x: 186, z: 1068 },
-  { id: 'posto_leste', nome: 'Vila do Véu', nivel: 88, faixa: 'Nv 82-95', x: 652, z: 1095 },
-  { id: 'pouso_serra', nome: 'Pouso da Serra', nivel: 38, faixa: 'Nv 38-42', x: 4, z: -271 }, // totens novos (Entrega 3)
-  { id: 'ultimo_pouso', nome: 'Último Pouso', nivel: 95, faixa: 'Nv 95-100', x: 222, z: 1328 },
+  { id: 'posto_leste', nome: 'Vale do Véu', nivel: 88, faixa: 'Nv 82-95', x: 652, z: 1095 },
+  { id: 'pouso_serra', nome: 'Pé da Serra', nivel: 38, faixa: 'Nv 38-42', x: 4, z: -271 }, // totens novos (Entrega 3)
+  { id: 'ultimo_pouso', nome: 'Pé da Névoa', nivel: 95, faixa: 'Nv 95-100', x: 222, z: 1328 },
 ] };
 // ouro para ir até o totem t
 // Bots e recrutas usam os totens como um jogador (André 2026-11-24: "ele se aproxima de um totem, teleporta para outro
@@ -3652,134 +3680,11 @@ export const naAreaSegura = (x, z) => TOTENS.lista.some((t) => Math.abs(t.x - x)
 const ROUPA_OFICIO = 'peitoral0,calca0,botas0';
 const ferreiroDe = (id, nome, visual, tinta, veste, falas, extra = {}) => ({ id, nome, visual, onde: 'forja', roupa: ROUPA_OFICIO, tinta, veste, oficio: visual === 'cabelo_m',
   funcao: 'ferreiro', acoes: ['vender', 'consertar'], falas, ...extra });
-// vendedor de enfeite da Rua do Mercado (Rio Claro): atrás da banca b, virado para a rua, só conversa
-const vendedor = (id, nome, cargo, visual, b, tinta, veste, fala) => ({ id, nome, cargo, visual, onde: `peca:${b}:0:-1.1:0`, escala: 1.0, roupa: 'peitoral0,botas0', tinta, veste,
-  funcao: 'dica', acoes: [], falas: [fala] });
 const lojaDe = (id, nome, visual, tinta, veste, falas) => ({ id, nome, visual, onde: 'banca', roupa: 'peitoral0,botas0', tinta, veste, funcao: 'loja', acoes: ['comprar', 'vender'], falas });
+// André 2026-12-21 ("acabe com as cidades do jogo todas... no local antigo deixe o mais natural possível"; "remoção
+// aprovada"): saíram Rio Claro, Pouso da Serra, Porto de Vael, Vila da Maré, Aurora, Vila do Véu e Último Pouso. Os totens
+// ficam de pé no lugar (viagem e renascer); a Casa do Comércio (leilão, Guilda, reset, alquimia) virou prédio da cidade do clã.
 export const VILAS_MUNDO = [
-  { id: 'rio_claro', nome: 'Vila do Rio Claro', nivel: 30, totem: 'rio_claro', jeito: 'O centro comercial de Aethra: a Casa do Comércio grande, a praça de pedra e a Rua do Mercado',
-    // André 2026-11-16 ("a casa de leilão tinha que ser uma casa grande que a gente pudesse entrar... não uma vila tipo
-    // acampamento, o centro comercial de Aethra"; esboço: /mnt/project-files/vila-comercio/). Tudo no lugar fixo (x, z do
-    // mundo; ry = para onde a porta olha): a Casa do Comércio grande (o Otávio atrás do balcão, a Mestra Iara e a Mirela
-    // nos corredores), a praça de pedra com o totem, a Rua do Mercado com sobrados e bancas (vendedores de enfeite), o
-    // Pátio das Caravanas com carroças e cavalos. A ferraria, as quatro casas, a banca da Dália e os enfeites de antes
-    // continuam (só mudaram de lugar). A casinha antiga do comércio (6 x 10) deu lugar à grande, como o André pediu.
-    itens: [], banca: true,
-    enfeites: [['estandarte', 'praca'], ['mesa', 'praca'], ['banco', 'praca'], ['estandarte', 'praca']],
-    cidade: {
-      fixa: true, chao: 'rio_chao', largura: 6,
-      praca: { x: -234, z: 85, r: 13 }, // Praça do Comércio (a estrada passa no lado oeste dela)
-      ruas: [[[-221.5, 85], [-166, 85]], [[-226, 96], [-226, 99.6]]], // Rua do Mercado e a entrada da Casa do Comércio
-      banca: { x: -225, z: 78, ry: -0.9098 }, // a banca da Dália: de frente para o meio da praça (André 2026-12-08: estava de costas, virada para a grama)
-      pecas: [
-        { n: 'comercio', m: 'comercio_grande', x: -226, z: 109, ry: Math.PI },
-        { m: 'forja', x: -240, z: 69, ry: 0 },
-        { m: 'casa_4x6', x: -231, z: 67, ry: 0 },
-        { m: 'casa_4x4', x: -223, z: 68, ry: 0 },
-        { m: 'casa_6x6', x: -256, z: 81, ry: Math.PI / 2 },
-        { m: 'casa_4x4', x: -255, z: 92, ry: Math.PI / 2 },
-        { m: 'sobrado_4x6', x: -213, z: 74, ry: 0 },
-        { m: 'sobrado_6x6', x: -205, z: 74, ry: 0 },
-        { m: 'sobrado_4x4', x: -197, z: 75, ry: 0 },
-        { m: 'sobrado_4x6', x: -190, z: 74, ry: 0 },
-        { m: 'sobrado_4x6', x: -207, z: 96, ry: Math.PI },
-        { m: 'sobrado_6x6', x: -199, z: 96, ry: Math.PI },
-        { m: 'sobrado_4x4', x: -191, z: 95, ry: Math.PI },
-        { m: 'sobrado_4x6', x: -184, z: 96, ry: Math.PI },
-      ],
-      enfeites: [
-        { n: 'b1', m: 'banca_frutas', x: -214, z: 80.5, ry: 0 },
-        { n: 'b2', m: 'banca_tecidos', x: -206, z: 89.5, ry: Math.PI },
-        { n: 'b3', m: 'banca_peixe', x: -200, z: 80.5, ry: 0 },
-        { n: 'b4', m: 'banca_ceramica', x: -192, z: 89.5, ry: Math.PI },
-        { n: 'b5', m: 'banca_temperos', x: -187, z: 80.5, ry: 0 },
-        { m: 'carroca_carga', x: -173, z: 79, ry: 0.2 },
-        { m: 'carroca_carga', x: -170, z: 86, ry: -0.1 },
-        { m: 'carroca_carga', x: -174, z: 92, ry: 0.4 },
-        { m: 'carroca_carga', x: -237, z: 94.5, ry: -0.6 },
-        { m: 'carga', x: -168, z: 76, ry: 0 },
-        { m: 'barris', x: -219.5, z: 68, ry: 0.3 },
-        { m: 'caixotes', x: -235.5, z: 67.5, ry: 0 },
-        { m: 'carroca', x: -248, z: 65, ry: 1.2 },
-        // lampiões de ferro com duas lanternas que acendem de noite (André 2026-11-17, no lugar dos postes de madeira)
-        { m: 'lampiao', x: -218, z: 81.6, ry: 0 },
-        { m: 'lampiao', x: -210, z: 88.4, ry: 0 },
-        { m: 'lampiao', x: -202, z: 81.6, ry: 0 },
-        { m: 'lampiao', x: -194, z: 88.4, ry: 0 },
-        { m: 'lampiao', x: -186, z: 81.6, ry: 0 },
-        { m: 'lampiao', x: -244, z: 75, ry: 0 },
-        { m: 'lampiao', x: -220, z: 75, ry: 0 },
-        { m: 'lampiao', x: -244, z: 96, ry: 0 },
-        { m: 'lampiao', x: -229.3, z: 97.5, ry: 0 }, { m: 'lampiao', x: -222.7, z: 97.5, ry: 0 }, // na entrada da Casa do Comércio
-        { m: 'lampiao', x: -178, z: 81.6, ry: 0 }, { m: 'lampiao', x: -176, z: 88.4, ry: 0 }, // no fim da rua, perto das carroças
-        { m: 'cerca', x: -164, z: 75.0, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 77.5, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 80.0, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 82.5, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 85.0, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 87.5, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 90.0, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 92.5, ry: Math.PI / 2 },
-        { m: 'cerca', x: -164, z: 95.0, ry: Math.PI / 2 },
-      ],
-    },
-    npcs: [
-      { id: 'v_heitor', nome: 'Capitão Heitor, o chefe do Rio Claro', visual: 'cabelo_m', onde: 'totem', escala: 1.06, roupa: 'peitoral2,calca2,botas2,capa2', arma: 'espada',
-        tinta: { cabelo: 0x3a2a1e, roupa: 0x2e4a6a, calca: 0x2a2a30 }, funcao: 'dica', acoes: [], falas: [
-          'Faz anos que ninguém chega do leste. Seja bem-vindo à cidade da ponte.',
-          'Tudo que é raro passa por esta estrada. E a Névoa também.',
-          'Tem manhã em que o rio amanhece cinza. Os velhos dizem que é mau sinal.'] },
-      { id: 'v_otavio', nome: 'Otávio, o leiloeiro', visual: 'cabelo_m', onde: 'peca:comercio:0:-7:0', escala: 1.0, roupa: ROUPA_OFICIO, veste: { tunica: 0x2f5a3a, faixa: 0xd4a84a },
-        tinta: { cabelo: 0x1e1a18, roupa: 0x2f5a3a, calca: 0x2a2620 }, funcao: 'leilao', acoes: ['leilao'], falas: [
-          'Aqui o mundo inteiro vende e compra. Quem sabe negociar não precisa caçar tudo.',
-          'Ponha à venda, escolha o preço e o prazo. Quando vender, o ouro fica comigo até você vir buscar.',
-          'A casa fica com cinco por cento de cada venda. Justo, não acha?'] },
-      { id: 'v_iara', nome: 'Mestra Iara, a instrutora', visual: 'shino', onde: 'peca:comercio:-6.4:-4:1.5708', escala: 1.0, roupa: 'peitoral3,calca3,botas3,capa3', arma: 'espada', friso: true,
-        tinta: { cabelo: 0x1a1a22, roupa: 0x5a2a3a, calca: 0x2b2a30 }, funcao: 'resetar', acoes: ['resetar'], falas: [
-          'Quer lutar de outro jeito? Eu devolvo seus pontos de atributo. As skills ficam, porque sobem usando.'] },
-      // Guilda dos Aventureiros (André 2026-11-18; regras em shared/guilda.js, GUILDA aqui embaixo): a Brenda atrás do
-      // balcão em L do corredor da frente e o mural de contratos na parede atrás dela. O mural não tem corpo (o quadro é
-      // da Casa do Comércio, @quadro): é um "NPC objeto" só para o botão de ação aparecer perto (André: tudo com botão)
-      { id: 'v_brenda', nome: 'Brenda, mestra da guilda', visual: 'vita', onde: 'peca:comercio:-6.4:3.4:1.5708', escala: 1.0, roupa: 'peitoral1,calca1,botas1,capa1', arma: 'espada',
-        tinta: { cabelo: 0x7a3a1e, roupa: 0x5a4028, calca: 0x2e2a26 }, funcao: 'guilda', acoes: ['guilda'], falas: [
-          'Contrato novo no mural. Escolha o seu.', 'Do F ao SS. Cada contrato conta.', 'Subir de rank pede pontos, nível e a Prova.'] },
-      { id: 'v_mural_guilda', nome: 'Mural de contratos', cargo: 'Guilda dos Aventureiros', funcao: 'mural', objeto: true, onde: 'peca:comercio:-7.4:5:1.5708',
-        acoes: [], falas: ['Contratos do dia. Pegue até 3.'] },
-      ferreiroDe('v_galdino', 'Galdino, o ferreiro', 'cabelo_m', { cabelo: 0x2a1a10, roupa: 0x5a3a22, calca: 0x2f2a24 }, { tunica: 0x8a6a4a }, [
-        'A bigorna, o forninho e a bancada são de todos. Use à vontade, eu só conserto e compro.',
-        'Peça batida? Eu deixo nova por um punhado de ouro.'], { escala: 1.1 }),
-      lojaDe('v_dalia', 'Dália, a comerciante', 'vivi', { cabelo: 0xc8a060, roupa: 0x6a8a3a, calca: 0x3c3a52 }, { tunica: 0x6a8a3a, corpete: 0x4a6a2a, saia: 0x5a4030, ate: 'joelho', avental: 0xe8dfc8 }, [
-        'Poção, lenha, pedra... o que a estrada pede, eu tenho.',
-        'A bancada aqui do lado é de todos, se quiser costurar.']),
-      // os vendedores da Rua do Mercado (André 2026-11-16: "uns vendedores ambulantes que não fazem nada"): de enfeite,
-      // atrás das bancas, só conversam
-      vendedor('v_rosalina', 'Rosalina, a fruteira', 'Vendedora de frutas', 'shino', 'b1', { cabelo: 0x6a2a1a, roupa: 0xa85a3a, calca: 0x4a3a2a }, { tunica: 0xa85a3a, saia: 0x6a4a2a, ate: 'canela', avental: 0xf0e8d0 },
-        'Maçã do vale, fresquinha. Leva duas, que a estrada é longa.'),
-      vendedor('v_benedito', 'Benedito, o tecelão', 'Vendedor de tecidos', 'cabelo_m', 'b2', { cabelo: 0x3a3a3a, roupa: 0x5a3a7a, calca: 0x2a2a38 }, { tunica: 0x5a3a7a, faixa: 0xd4a84a },
-        'Linho, lã e seda do leste. Toque, pode tocar.'),
-      vendedor('v_marisa', 'Marisa, a peixeira', 'Vendedora de peixe', 'vivi', 'b3', { cabelo: 0x1a1a1a, roupa: 0x3a6a8a, calca: 0x2a3040 }, { tunica: 0x3a6a8a, saia: 0x2a4a5a, ate: 'joelho', avental: 0xe8e8e0 },
-        'Peixe do Rio Claro, pescado hoje cedo. Juro pela minha avó.'),
-      vendedor('v_anibal', 'Aníbal, o oleiro', 'Vendedor de cerâmica', 'fumiriya', 'b4', { cabelo: 0x5a4a3a, roupa: 0x8a6a4a, calca: 0x3a3028 }, { tunica: 0x8a6a4a, faixa: 0xc8b070 },
-        'Pote de barro do Rio Claro não racha nem no inverno.'),
-      vendedor('v_jurema', 'Jurema, a dos temperos', 'Vendedora de temperos', 'shibu', 'b5', { cabelo: 0x2a1a10, roupa: 0x9a7a2a, calca: 0x3a3020 }, { tunica: 0x9a7a2a, saia: 0x6a5020, ate: 'canela', faixa: 0x8a2a1a },
-        'Pimenta, cravo e erva-doce. Comida sem tempero é castigo.'),
-    ] },
-  { id: 'pouso_serra', nome: 'Pouso da Serra', nivel: 38, totem: 'pouso_serra', jeito: 'Pedra, peles e fogueira grande, ao pé da serra',
-    itens: ['forja', 'pedra_6x6', 'pedra_4x6', 'pedra_4x6'], banca: true,
-    enfeites: [['fogueira', 'praca'], ['barris', 'casa'], ['caixotes', 'casa'], ['estandarte', 'praca'], ['banco', 'praca'], ['armas', 'casa']],
-    npcs: [
-      { id: 'v_ursula', nome: 'Úrsula, a caçadora', visual: 'shino', onde: 'totem', escala: 1.04, roupa: 'peitoral1,calca1,botas1,capa1', arma: 'espada',
-        tinta: { cabelo: 0x6a3a1e, roupa: 0x5a4a32, calca: 0x3a3028 }, funcao: 'dica', acoes: [], falas: [
-          'Que bom que chegou ao Pouso da Serra. Aqui a gente vive do que a serra deixa caçar.',
-          'Tem uma gruta lá em cima que canta. Quem entra ouvindo aquele canto sai sem lembrar o caminho.',
-          'A fogueira da praça é de todo mundo. Senta, esquenta e conta uma história.'] },
-      ferreiroDe('v_bruno', 'Bruno Martelo, o ferreiro', 'cabelo_m', { cabelo: 0x1a1410, roupa: 0x4a3a2a, calca: 0x2a2620 }, { tunica: 0x6a5040 }, [
-        'Ferro da serra é duro de trabalhar. E duro de quebrar.',
-        'A bigorna é de todos. Eu só conserto e compro.'], { escala: 1.12 }),
-      lojaDe('v_cida', 'Cida, a comerciante', 'vivi', { cabelo: 0x3a2214, roupa: 0x8a5a3a, calca: 0x3a3028 }, { tunica: 0x8a5a3a, saia: 0x5a3a2a, ate: 'canela', faixa: 0xd8c8a0 }, [
-        'Pele, lenha e poção. Na serra não precisa de mais nada.',
-        'O frio aqui pega de noite. Leve comida quente.']),
-    ] },
   { id: 'juncal', nome: 'Juncal', nivel: 1, totem: 'juncos', jeito: 'A vila-forte da Geada na beira do Rio dos Juncos: praça e ruas de pedra, o Salão da Geada e as torres de vigia',
     itens: ['forja', 'casa_4x6', 'casa_4x4', 'casa_6x6'], banca: true,
     enfeites: [['barris', 'casa'], ['caixotes', 'casa'], ['estandarte', 'praca'], ['mesa', 'praca'], ['banco', 'praca']],
@@ -3841,290 +3746,7 @@ export const VILAS_MUNDO = [
         'Isca, linha, poção. E o peixe mais fresco de Vael.',
         'Vende pra mim o que pescar. Eu pago justo.']),
     ] },
-  { id: 'porto', nome: 'Porto de Vael', nivel: 48, totem: 'porto_vael', semCasas: true, jeito: 'Cais, armazéns e barcos (os terrenos continuam)',
-    itens: ['forja'], banca: true, enfeites: [['barris', 'praca'], ['caixotes', 'praca'], ['estandarte', 'praca']],
-    npcs: [
-      { id: 'v_odete', nome: 'Capitã Odete, a chefe do Porto', visual: 'vivi', onde: 'totem', escala: 1.04, roupa: 'peitoral2,calca2,botas2,capa2', arma: 'espada',
-        tinta: { cabelo: 0x2a1a14, roupa: 0x1e3a5a, calca: 0x2a2a30 }, funcao: 'dica', acoes: [], falas: [
-          'O barquinho leva dois. Navio de verdade, só com quarenta mil de ouro e muita madeira.',
-          'O mar esquece quem não respeita ele.',
-          'Antes da névoa, dava pra ver a Ilha do Meio daqui.'] },
-      ferreiroDe('v_ruy', 'Ruy, o ferreiro', 'cabelo_m', { cabelo: 0x4a3a2a, roupa: 0x4a4038, calca: 0x2e2a26 }, { tunica: 0x7a6a5a }, [
-        'Âncora, corrente, prego de casco. E espada, se pedir com jeito.',
-        'A bigorna é de todos. Eu conserto e compro.']),
-      lojaDe('v_graca', 'Graça, a comerciante', 'shibu', { cabelo: 0x3a2a1a, roupa: 0x8a6a3a, calca: 0x3a3028 }, { tunica: 0x8a6a3a, saia: 0x5a4030, ate: 'canela', avental: 0xe8dfc8 }, [
-        'Tudo que chega pelo mar passa pela minha banca.',
-        'Corda e poção nunca sobram num porto.']),
-    ] },
-  { id: 'vila_mare', nome: 'Vila da Maré', nivel: 50, totem: 'ilha', jeito: 'Redes de pesca e barcos virados no meio da Ilha do Meio',
-    itens: ['forja', 'casa_4x6', 'casa_4x4', 'casa_6x6'], banca: true,
-    enfeites: [['barris', 'casa'], ['caixotes', 'casa'], ['mesa', 'praca'], ['estandarte', 'praca'], ['banco', 'praca']],
-    npcs: [
-      { id: 'v_coral', nome: 'Avó Coral, a chefe da Maré', visual: 'shino', onde: 'totem', escala: 0.95, roupa: 'peitoral0,botas0,capa1',
-        veste: { tunica: 0x3a6a8a, saia: 0x3a6a8a, ate: 'canela', faixa: 0xe8e4f4 }, tinta: { cabelo: 0xe8e4dc, roupa: 0x3a6a8a, calca: 0x2f4a6a }, funcao: 'dica', acoes: [], falas: [
-          'Na Maré todo mundo pesca, até as crianças.',
-          'Barco que não navega mais vira telhado. Aqui nada se perde.',
-          'Toda noite a luz roxa passa por cima da ilha, indo para o sul.'] },
-      ferreiroDe('v_teodoro', 'Teodoro, o ferreiro', 'cabelo_m', { cabelo: 0x6a5a4a, roupa: 0x4a5a5a, calca: 0x2e2a26 }, { tunica: 0x6a7a7a }, [
-        'Sal come o ferro. Eu como o sal: venho consertando há quarenta anos.',
-        'A bigorna é de todos. Eu conserto e compro.'], { escala: 1.04 }),
-      lojaDe('v_perola', 'Pérola, a comerciante', 'vivi', { cabelo: 0x1a2a3a, roupa: 0x5a8aaa, calca: 0x2f4a6a }, { tunica: 0x5a8aaa, saia: 0x3a6a8a, ate: 'joelho', faixa: 0xf0e8d8 }, [
-        'Concha, pérola, peixe seco. E poção, que ninguém vive só de peixe.',
-        'Do continente quase ninguém vem. Que bom que você veio.']),
-    ] },
-  { id: 'aurora', nome: 'Aurora', nivel: 64, totem: 'aurora', semCasas: true, jeito: 'Pedra branca e torres apagadas; só a praça tem gente (os bairros são dos terrenos)',
-    itens: ['forja'], banca: true, enfeites: [['estandarte', 'praca'], ['estandarte', 'praca'], ['barris', 'praca'], ['mesa', 'praca']],
-    // Aurora viva (André 2026-11-12, esboço aprovado: /mnt/project-files/historia/aurora-viva-v1.jpg): a cidade de pedra
-    // branca (2026-11-29: casas do Rio Claro, prédios grandes na cor do Rio Claro no app) nos corredores entre os 4 bairros dos terrenos (nada em cima deles). Peças no lugar do esboço (x, z do mundo;
-    // ry = para onde a porta olha). Escura e vazia até a Vesper cair (acende: a missão que acende as janelas e as torres).
-    cidade: {
-      acende: 'f3',
-      praca: { x: 200, z: 1085, r: 10 }, // Praça das Luzes (calçada branca); a estrada passa no meio dela
-      // a banca da Lume (André 2026-12-08: "uma vendinha que em vez de tá virada pra rua, tá virada pro mato"): no lugar
-      // fixo, de frente para a estrada do mar (a conta das mini vilas virava a banca para o totem, que fica na grama)
-      banca: { x: 185.4, z: 1063.6, ry: 1.4 },
-      // ruas de pedra branca: em cima das estradas que já existem (do Portão do Mar à praça, para o leste até o Templo,
-      // para o oeste até a Pousada) e a nova, da praça ao Paço
-      ruas: [['e_aurora', (x, z) => z >= 1024.5 && z < 1084.6 && x > 185 && x < 215], [[192.13, 1048.7], [188.62, 1047.88]], // a estrada até a praça e o caminho da estrada até a porta da Casa do Comércio
-        ['e_aurora', (x, z) => z > 1084.6 && z < 1105 && x > 199 && x <= 258],
-        ['e_aurora_n', (x, z) => x >= 136 && x <= 201 && z > 1080 && z < 1100], [[200, 1093], [200, 1146.6]],
-        [[254, 1097.4], [255.8, 1088.6]], [[130.6, 1094.2], [129.4, 1086.8]], // e os caminhos até a porta do Templo e da Pousada
-        // as estradas de entrada viram rua no bairro novo (André 2026-11-29): a do oeste até x 100 e a do leste até x 300
-        ['e_aurora_n', (x, z) => x >= 100 && x < 137], ['e_aurora', (x, z) => x >= 257 && x <= 300 && z > 1090]],
-      pecas: [
-        { n: 'portao', m: 'aurora_portao', x: 198.3, z: 1023, ry: -0.184 }, // Portão do Mar, na estrada do cais
-        // Casa do Comércio de Aurora (André 2026-12-08: "uma casa do comércio em Aurora, no mesmo esquema... outros NPCs"):
-        // a mesma Casa do Comércio grande do Rio Claro (leilão, reset, alquimia e Guilda), de entrar a pé. Primeiro ficou
-        // fora da cidade, do lado do Portão do Mar (216, 1013); André 2026-12-08: "ficou fora da cidade, do lado esquerdo.
-        // Logo entrando na cidade, à direita tem uma área gigante vazia. Transfere pra lá": entrando pelo Portão do Mar, à
-        // direita da estrada, no canto da rua do Bairro do Noroeste (os terrenos ficam no resto do bairro: a Casa entra como
-        // praça, terreno nenhum em cima dela), a porta virada para a estrada (leste), de frente para a Rua do Mercado
-        { n: 'comercio', m: 'comercio_grande', x: 178.5, z: 1045.5, ry: 1.34 },
-        { n: 'fonte', m: 'aurora_fonte', x: 204.5, z: 1079.5, ry: 0 }, // a fonte e a Chama de Aethra, no canto da praça sem estrada
-        // Rua do Mercado, do lado leste da estrada do mar (a estrada encosta no bairro do noroeste)
-        { n: 'padaria', m: 'sobrado_4x4', x: 203.5, z: 1034, ry: -Math.PI / 2 },
-        { n: 'velas', m: 'sobrado_4x4', x: 203.5, z: 1041, ry: -Math.PI / 2 },
-        { n: 'tecidos', m: 'sobrado_4x4', x: 203.5, z: 1048, ry: -Math.PI / 2 },
-        { n: 'cristais', m: 'sobrado_4x4', x: 203.5, z: 1055, ry: -Math.PI / 2 },
-        { n: 'comida', m: 'sobrado_4x4', x: 203.5, z: 1062, ry: -Math.PI / 2 },
-        // rua do oeste: a casa da avó da Cecília, a do Kael e a Pousada da Lanterna na entrada da cidade
-        { n: 'avo', m: 'casa_4x6', x: 155, z: 1080, ry: 0 },
-        { n: 'kael', m: 'casa_4x6', x: 174, z: 1080, ry: 0 },
-        { n: 'pousada', m: 'aurora_pousada', x: 130, z: 1080, ry: 0 },
-        // rua do leste: duas casas de moradores e o Templo da Luz no fim da rua, olhando para a praça
-        { n: 'casa_leste1', m: 'casa_4x6', x: 226, z: 1085, ry: 0 },
-        { n: 'casa_leste2', m: 'casa_4x6', x: 246, z: 1086, ry: 0 },
-        { n: 'templo', m: 'aurora_templo', x: 264, z: 1088, ry: -Math.PI / 2 },
-        // rua do sul: o Paço da Guardiã, olhando para a praça, com uma torre de cada lado
-        { n: 'paco', m: 'aurora_paco', x: 200, z: 1154, ry: Math.PI },
-        { n: 'torre_paco_o', m: 'aurora_torre', x: 190, z: 1150, ry: Math.PI },
-        { n: 'torre_paco_l', m: 'aurora_torre', x: 210, z: 1150, ry: Math.PI },
-        // as 4 torres de cristal, nos cantos da cidade (as de oeste e a de sudeste no alto do morro)
-        { n: 'torre_no', m: 'aurora_torre', x: 124, z: 1030, olha: true },
-        { n: 'torre_ne', m: 'aurora_torre', x: 266, z: 1019, olha: true },
-        { n: 'torre_so', m: 'aurora_torre', x: 130, z: 1148, olha: true },
-        { n: 'torre_se', m: 'aurora_torre', x: 270, z: 1146, olha: true },
-        // André 2026-11-29 ("as casas de Aurora no estilo das do Rio Claro e preencher mais a cidade, parece um deserto
-        // espaçado"): casas do Rio Claro dos dois lados das ruas e das estradas de entrada (oeste e leste), em duas
-        // fileiras, fora dos 4 bairros dos terrenos, das árvores e das estradas. Gerado uma vez (posição fixa).
-        { m: 'casa_4x4', x: 196.1, z: 1059.5, ry: -1.666 },
-        { m: 'casa_4x6', x: 190.4, z: 1028.7, ry: 1.335 },
-        { m: 'sobrado_4x4', x: 216.1, z: 1086.1, ry: -0.284 },
-        { m: 'sobrado_4x6', x: 139.1, z: 1100.3, ry: -3.015 },
-        { m: 'casa_4x4', x: 180.5, z: 1082.2, ry: 0.157 },
-        { m: 'sobrado_4x4', x: 167.7, z: 1084.1, ry: 0.146 },
-        { m: 'casa_4x6', x: 161.9, z: 1084, ry: 0.145 },
-        { m: 'casa_4x4', x: 150.5, z: 1086.7, ry: 0.146 },
-        { m: 'casa_4x6', x: 144, z: 1086.6, ry: 0.139 },
-        { m: 'sobrado_4x4', x: 205.5, z: 1100, ry: -1.571 },
-        { m: 'sobrado_4x6', x: 206.5, z: 1136.7, ry: -1.571 },
-        { m: 'pedra_4x6', x: 206.5, z: 1142.6, ry: -1.571 },
-        { m: 'casa_4x4', x: 194.5, z: 1100, ry: 1.571 },
-        { m: 'sobrado_4x4', x: 194.5, z: 1105.9, ry: 1.571 },
-        { m: 'casa_4x6', x: 193.5, z: 1136.7, ry: 1.571 },
-        { m: 'sobrado_4x6', x: 193.5, z: 1142.6, ry: 1.571 },
-        { m: 'casa_4x4', x: 124.4, z: 1090.4, ry: 1.732 },
-        { m: 'casa_4x6', x: 133.1, z: 1100.9, ry: -3.063 },
-        { m: 'sobrado_4x4', x: 126.6, z: 1100.9, ry: -2.857 },
-        { m: 'sobrado_4x6', x: 273.8, z: 1092.4, ry: -0.116 },
-        { m: 'casa_4x4', x: 262.3, z: 1103.9, ry: 3.077 },
-        { m: 'sobrado_4x4', x: 268.1, z: 1104.1, ry: 3.115 },
-        { m: 'casa_4x6', x: 205.7, z: 1067.8, ry: -1.409 },
-        { m: 'sobrado_4x6', x: 183.3, z: 1021.5, ry: 1.346 },
-        { m: 'casa_4x4', x: 214.4, z: 1076.7, ry: -0.328 },
-        { m: 'sobrado_4x4', x: 237, z: 1081.9, ry: -0.147 },
-        { m: 'sobrado_4x6', x: 252.2, z: 1082.6, ry: -0.089 },
-        { m: 'casa_4x4', x: 148.5, z: 1078.4, ry: 0.141 },
-        { m: 'casa_4x6', x: 142.8, z: 1078.2, ry: 0.139 },
-        { m: 'casa_4x4', x: 214, z: 1143.6, ry: -1.571 },
-        { m: 'sobrado_4x4', x: 186, z: 1143.6, ry: 1.571 },
-        { m: 'sobrado_4x6', x: 135.6, z: 1109.2, ry: -3.068 },
-        { m: 'casa_4x4', x: 129.7, z: 1108.8, ry: -2.943 },
-        { m: 'sobrado_4x4', x: 121.1, z: 1082.1, ry: 0.285 },
-        { m: 'casa_4x6', x: 114.7, z: 1083.4, ry: 0.391 },
-        { m: 'sobrado_4x6', x: 105.8, z: 1086.3, ry: 0.101 },
-        { m: 'casa_4x4', x: 264.8, z: 1112.5, ry: 3.094 },
-        { m: 'casa_4x6', x: 278.3, z: 1117.1, ry: 2.698 },
-      ],
-      // lampiões dos dois lados das ruas e barris, caixotes, bancos e carroças encostados nas casas (sólidos)
-      enfeites: [
-        { m: 'lampiao', x: 189.87, z: 1044.78, ry: 1.34 }, { m: 'lampiao', x: 188.36, z: 1051.21, ry: 1.34 }, // na entrada da Casa do Comércio (como no Rio Claro)
-        { m: 'lampiao', x: 197.8, z: 1038, ry: -0.255 },
-        { m: 'lampiao', x: 195.4, z: 1048.1, ry: -0.213 },
-        { m: 'lampiao', x: 193.4, z: 1062.5, ry: -0.023 },
-        { m: 'lampiao', x: 194.2, z: 1071.3, ry: 0.242 },
-        { m: 'lampiao', x: 193, z: 1032.7, ry: -0.248 },
-        { m: 'lampiao', x: 187.9, z: 1070.7, ry: 0.162 },
-        { m: 'lampiao', x: 218.3, z: 1089.4, ry: 1.306 },
-        { m: 'lampiao', x: 249.9, z: 1094.5, ry: 1.481 },
-        { m: 'lampiao', x: 211.8, z: 1093.7, ry: 1.27 },
-        { m: 'lampiao', x: 182.3, z: 1090.5, ry: -1.414 },
-        { m: 'lampiao', x: 148.5, z: 1095.5, ry: -1.43 },
-        { m: 'lampiao', x: 185.8, z: 1083.9, ry: -1.419 },
-        { m: 'lampiao', x: 172.9, z: 1085.9, ry: -1.426 },
-        { m: 'lampiao', x: 159.2, z: 1087.9, ry: -1.422 },
-        { m: 'lampiao', x: 147.7, z: 1089.6, ry: -1.43 },
-        { m: 'lampiao', x: 137.4, z: 1091, ry: -1.444 },
-        { m: 'lampiao', x: 203, z: 1105.4, ry: 0 },
-        { m: 'lampiao', x: 203, z: 1116.3, ry: 0 },
-        { m: 'lampiao', x: 203, z: 1127.3, ry: 0 },
-        { m: 'lampiao', x: 197, z: 1109.4, ry: 0 },
-        { m: 'lampiao', x: 197, z: 1120.3, ry: 0 },
-        { m: 'lampiao', x: 197, z: 1131.2, ry: 0 },
-        { m: 'lampiao', x: 257.9, z: 1093.5, ry: 2.94 },
-        { m: 'lampiao', x: 132.8, z: 1089, ry: -2.981 },
-        { m: 'lampiao', x: 122.9, z: 1099.5, ry: -1.18 },
-        { m: 'lampiao', x: 113.2, z: 1102.9, ry: -1.306 },
-        { m: 'lampiao', x: 101.6, z: 1104.2, ry: -1.713 },
-        { m: 'lampiao', x: 121.7, z: 1093.6, ry: -1.216 },
-        { m: 'lampiao', x: 112.6, z: 1096.9, ry: -1.301 },
-        { m: 'lampiao', x: 103.4, z: 1098.4, ry: -1.713 },
-        { m: 'lampiao', x: 266.9, z: 1095.6, ry: 1.549 },
-        { m: 'lampiao', x: 278.2, z: 1097, ry: 1.253 },
-        { m: 'lampiao', x: 287, z: 1101.2, ry: 1.191 },
-        { m: 'lampiao', x: 295.6, z: 1104.2, ry: 1.309 },
-        { m: 'lampiao', x: 271.5, z: 1101.8, ry: 1.518 },
-        { m: 'lampiao', x: 279.7, z: 1104.3, ry: 1.09 },
-        { m: 'lampiao', x: 288.9, z: 1108.4, ry: 1.223 },
-      ] },
-    npcs: [
-      // ate: depois do fim da história ela muda para o Paço da Guardiã (v_elara_paco, Aurora viva)
-      { id: 'v_elara', nome: 'Guardiã Elara, a chefe de Aurora', visual: 'shibu', onde: 'totem', ate: 'f3', escala: 1.03, roupa: 'peitoral3,calca3,botas3,capa3', arma: 'espada', friso: true,
-        tinta: { cabelo: 0xd8d8e8, roupa: 0xe8e4d8, calca: 0x5a5a6a }, funcao: 'dica', acoes: [], falas: [
-          'Só a praça ainda tem gente. As casas vazias acendem as janelas sozinhas à noite.',
-          'Aurora esqueceu de si mesma. A gente só lembra porque não sai de perto da praça.'] },
-      ferreiroDe('v_icaro', 'Ícaro, o ferreiro', 'cabelo_m', { cabelo: 0xb8a888, roupa: 0x5a5a6a, calca: 0x2e2a30 }, { tunica: 0x8a8a9a }, [
-        'O cristal daqui corta melhor que aço. Pena que quase ninguém lembra como forjar.',
-        'A bigorna é de todos. Eu conserto e compro.']),
-      lojaDe('v_lume', 'Lume, a comerciante', 'shino', { cabelo: 0xe8c860, roupa: 0xc8b890, calca: 0x4a4a5a }, { tunica: 0xc8b890, saia: 0x8a7a5a, ate: 'canela', faixa: 0x8a6ad0 }, [
-        'Velas, poções e pão. O resto, a Névoa levou.',
-        'Você não é daqui... mas parece que eu te conheço.']),
-      // o Kael passa a morar em Aurora depois da missão "Kael" (depois: o app só mostra para quem já fez; Entrega 5)
-      { id: 'v_kael', nome: 'Kael, a Lâmina Cinzenta', visual: 'cabelo_m', onde: 'cidade:kael', depois: 'h14', escala: 1.04, roupa: 'peitoral2,calca2,botas2,capa2', arma: 'espada',
-        tinta: { cabelo: 0x9a9aa4, roupa: 0x6a6e78, calca: 0x2e2e34 }, funcao: 'dica', acoes: [], falas: [
-          'Aurora é terra livre. Aqui eu não levanto a espada. Lá fora, é outra conversa.',
-          'O Dario escolheu a Chama. Pior para ele.',
-          'A Geada não esquece. Nem eu.'] },
-      // Aurora viva (André 2026-11-12, esboço aprovado): depois da Vesper (depois: 'f3', a última missão) a cidade tem
-      // gente de novo. A Elara muda para o Paço; o mercado abre; moradores na porta de casa.
-      { id: 'v_elara_paco', nome: 'Guardiã Elara, a chefe de Aurora', visual: 'shibu', onde: 'cidade:paco', depois: 'f3', escala: 1.03, roupa: 'peitoral3,calca3,botas3,capa3', arma: 'espada', friso: true,
-        tinta: { cabelo: 0xd8d8e8, roupa: 0xe8e4d8, calca: 0x5a5a6a }, funcao: 'dica', acoes: [], falas: [
-          'As janelas acendem sozinhas de novo. Mas agora tem alguém atrás de cada uma.',
-          'Aurora lembrou o próprio nome. E o seu, Estrela de Aethra.'] },
-      { ...lojaDe('v_iris', 'Íris, a tecelã', 'vivi', { cabelo: 0x6a3a5a, roupa: 0x8a5aa0, calca: 0x3a3048 }, { tunica: 0x8a5aa0, saia: 0x5a3a6a, ate: 'canela', faixa: 0xe8d8a0 }, [
-        'Linho branco de Aurora, tingido de azul da manhã. Faz trezentos anos que eu não tecia.',
-        'O tear lembrou antes de mim. As mãos foram sozinhas.']), onde: 'cidade:tecidos', depois: 'f3' },
-      { ...lojaDe('v_caio', 'Caio, o cristaleiro', 'cabelo_m', { cabelo: 0x3a4a5a, roupa: 0x4a6a8a, calca: 0x2a2e38 }, { tunica: 0x4a6a8a, faixa: 0x9ad0f0 }, [
-        'Cristal de Aurora canta quando está bem lapidado. Escute.',
-        'As torres acenderam e eu chorei. Não conte para a Íris.']), onde: 'cidade:cristais', depois: 'f3' },
-      { ...lojaDe('v_nina', 'Nina, a quitandeira', 'shino', { cabelo: 0x8a4a2a, roupa: 0xb88a4a, calca: 0x4a3a2a }, { tunica: 0xb88a4a, saia: 0x6a4a2a, ate: 'joelho', avental: 0xf0e8d0 }, [
-        'Fruta do pomar do Paço, pão do Olavo, mel da serra. Aurora come bem de novo.',
-        'Leva uma maçã. Por conta da casa, Estrela.']), onde: 'cidade:comida', depois: 'f3' },
-      { id: 'v_olavo', nome: 'Olavo, o padeiro', visual: 'cabelo_m', onde: 'cidade:padaria', depois: 'f3', escala: 1.02, roupa: 'peitoral0,botas0',
-        tinta: { cabelo: 0x5a4a3a, roupa: 0xe8e0d0, calca: 0x4a4038 }, veste: { tunica: 0xe8e0d0, avental: 0xf4efe4 }, funcao: 'dica', acoes: [], falas: [
-          'O forno ficou trezentos anos frio. Hoje o pão saiu dourado na primeira fornada.',
-          'Cheiro de pão é o jeito mais rápido de uma cidade lembrar que está viva.'] },
-      { id: 'v_zelia', nome: 'Dona Zélia, a das velas', cargo: 'Vendedora de velas', visual: 'shino', onde: 'cidade:velas', depois: 'f3', escala: 0.95, roupa: 'peitoral0,botas0,capa1',
-        tinta: { cabelo: 0xe0dcd4, roupa: 0x7a5a8a, calca: 0x3a3040 }, veste: { tunica: 0x7a5a8a, saia: 0x5a4068, ate: 'canela', faixa: 0xf0e0a0 }, funcao: 'dica', acoes: [], falas: [
-          'Eu acendia vela para ninguém, toda noite. Agora acendo para todo mundo.',
-          'Vela de Aurora não apaga com vento. Só com esquecimento.'] },
-      { id: 'v_anselmo', nome: 'Irmão Anselmo, do Templo da Luz', cargo: 'Sacerdote do Templo', visual: 'cabelo_m', onde: 'cidade:templo', depois: 'f3', escala: 1.0, roupa: 'peitoral0,botas0,capa1', arma: 'cajado',
-        tinta: { cabelo: 0x8a8a8a, roupa: 0xe8e4d8, calca: 0x6a6a7a }, veste: { tunica: 0xe8e4d8, saia: 0xe8e4d8, ate: 'canela', faixa: 0x9ad0f0 }, funcao: 'dica', acoes: [], falas: [
-          'O Templo guardava a luz da estrela. Você devolveu o resto.',
-          'Reze se quiser. Ou só sente um pouco. A luz não cobra nada.'] },
-      { id: 'v_lia', nome: 'Lia, a dona da Pousada da Lanterna', visual: 'vivi', onde: 'cidade:pousada', depois: 'f3', escala: 1.0, roupa: 'peitoral0,botas0',
-        tinta: { cabelo: 0xc87a3a, roupa: 0x5a7a4a, calca: 0x3a3028 }, veste: { tunica: 0x5a7a4a, saia: 0x3a4a30, ate: 'canela', avental: 0xf0e8d8 }, funcao: 'dica', acoes: [], falas: [
-          'Pousada cheia! Gente que nem sabia que era de Aurora voltando para casa.',
-          'A lanterna da porta acendeu sozinha. Por isso o nome.'] },
-      { id: 'v_hugo', nome: 'Hugo, o guarda do Portão do Mar', visual: 'fumiriya', onde: 'cidade:portao', depois: 'f3', escala: 1.05, roupa: 'peitoral2,calca2,botas2,capa2', arma: 'espada',
-        tinta: { cabelo: 0x2a2018, roupa: 0x2e4a7a, calca: 0x2a2a30 }, funcao: 'dica', acoes: [], falas: [
-          'Navio chegando todo dia. Eu tinha esquecido como é bom ter trabalho.',
-          'Bem-vinda a Aurora. É a primeira vez que eu digo isso em trezentos anos.'] },
-      { id: 'v_teo', nome: 'Teo, o menino da praça', visual: 'cabelo_m', onde: 'cidade:fonte', depois: 'f3', escala: 0.82, roupa: 'peitoral0,botas0',
-        tinta: { cabelo: 0x6a4a2a, roupa: 0x4a7aa0, calca: 0x3a3a48 }, veste: { tunica: 0x4a7aa0 }, funcao: 'dica', acoes: [], falas: [
-          'Você é a Estrela! A minha avó disse. Ela lembra de tudo agora!',
-          'Quando eu crescer vou ter uma espada igual a sua.'] },
-      // Casa do Comércio de Aurora (André 2026-12-08: "que tenha tudo que tem na casa do comércio... mas vão ser outros
-      // NPCs"): os mesmos lugares da do Rio Claro (o leiloeiro atrás do balcão, o instrutor e a alquimista nos corredores,
-      // a mestra da guilda e o mural no corredor da frente), gente nova. O leilão é um só para o mundo todo (o mesmo do
-      // Otávio); a Guilda é a mesma (rank, contratos e o "Voltar à Guilda", que leva ao mural do Rio Claro). Sempre
-      // abertos (não esperam o fim da história, como o resto de Aurora viva)
-      { id: 'v_aurelio', nome: 'Aurélio, o leiloeiro', visual: 'fumiriya', onde: 'peca:comercio:0:-7:0', escala: 1.0, roupa: ROUPA_OFICIO, veste: { tunica: 0x2a3e6a, faixa: 0xc8ccd8 },
-        tinta: { cabelo: 0x8a8a94, roupa: 0x2a3e6a, calca: 0x2a2a34 }, funcao: 'leilao', acoes: ['leilao'], falas: [
-          'O leilão daqui e o do Rio Claro são o mesmo livro. O que se vende lá, se compra aqui.',
-          'Ponha à venda, escolha o preço e o prazo. Quando vender, o ouro espera por você no meu balcão.',
-          'Navio no cais, mercadoria no balcão. Aurora voltou a negociar.'] },
-      { id: 'v_caetano', nome: 'Mestre Caetano, o instrutor', visual: 'cabelo_m', onde: 'peca:comercio:-6.4:-4:1.5708', escala: 1.04, roupa: 'peitoral3,calca3,botas3,capa3', arma: 'espada', friso: true,
-        tinta: { cabelo: 0x2a2620, roupa: 0x2e4a6a, calca: 0x2a2a30 }, funcao: 'resetar', acoes: ['resetar'], falas: [
-          'Errou a mão nos atributos? Eu devolvo os pontos. As skills ficam, porque sobem usando.',
-          'A Iara, do Rio Claro, aprendeu comigo. Ou fui eu que aprendi com ela. Já nem lembro.'] },
-      { id: 'v_selene', nome: 'Selene, a alquimista', visual: 'vivi', onde: 'peca:comercio:6.4:-4:-1.5708', escala: 0.98, roupa: 'peitoral0,botas0,capa2',
-        veste: { tunica: 0x2a4a5a, saia: 0x2a4a5a, ate: 'canela', faixa: 0x9ad0f0, avental: 0x3a3a44 }, tinta: { cabelo: 0xd8dce8, roupa: 0x2a4a5a, calca: 0x2a2e38 },
-        funcao: 'alquimia', acoes: ['alquimia'], falas: [
-          'Dez selos fracos viram um forte, se o ouro ajudar. A Mirela ensina igual, mas o meu caldeirão é de cristal.',
-          'Até o Mítico eu chego. Mas o Mítico quase sempre desanda, até aqui em Aurora.',
-          'Runa com runa, selo com selo. Misturar os dois só dá fumaça azul.'] },
-      { id: 'v_valquiria', nome: 'Valquíria, mestra da guilda', visual: 'shino', onde: 'peca:comercio:-6.4:3.4:1.5708', escala: 1.02, roupa: 'peitoral2,calca2,botas2,capa2', arma: 'espada',
-        tinta: { cabelo: 0x1a1a22, roupa: 0x3a4a5a, calca: 0x2a2a30 }, funcao: 'guilda', acoes: ['guilda'], falas: [
-          'Os mesmos contratos do mural do Rio Claro. A Guilda é uma só.', 'Do F ao SS. Em Aurora só chega quem já subiu.', 'Subir de rank pede pontos, nível e a Prova.'] },
-      { id: 'v_mural_guilda_aurora', nome: 'Mural de contratos', cargo: 'Guilda dos Aventureiros', funcao: 'mural', objeto: true, onde: 'peca:comercio:-7.4:5:1.5708',
-        acoes: [], falas: ['Contratos do dia. Pegue até 3.'] },
-    ] },
-  { id: 'vila_veu', nome: 'Vila do Véu', nivel: 80, totem: 'posto_leste', jeito: 'Forjas de brasa e pedra escura em volta do Posto do Leste',
-    itens: ['forja', 'pedra_6x6', 'pedra_4x6', 'pedra_4x6'], banca: true,
-    enfeites: [['barris', 'casa'], ['caixotes', 'casa'], ['bigorna_enfeite', 'casa'], ['estandarte', 'praca'], ['armas', 'casa']],
-    npcs: [
-      { id: 'v_bras', nome: 'Brás, o vigia', visual: 'fumiriya', onde: 'totem', escala: 1.05, roupa: 'peitoral2,calca2,botas2,capa2', arma: 'espada',
-        tinta: { cabelo: 0x1a1410, roupa: 0x3a2a2a, calca: 0x2a2020 }, funcao: 'dica', acoes: [], falas: [
-          'Daqui se vê o Morro do Véu. Ninguém sobe lá faz trezentos anos.',
-          'As forjas de brasa nunca apagam. Nem de noite.'] },
-      ferreiroDe('v_nadia', 'Nádia, a ferreira', 'vivi', { cabelo: 0x1a1a1a, roupa: 0x5a2a1e, calca: 0x2a2020 }, { tunica: 0x6a3a2a, saia: 0x3a2a20, ate: 'joelho', avental: 0x2a1e18 }, [
-        'Brasa viva derrete até cristal. Cuidado com os dedos.',
-        'A bigorna é de todos. Eu conserto e compro.']),
-      lojaDe('v_otto', 'Otto, o comerciante', 'cabelo_m', { cabelo: 0x5a3a2a, roupa: 0x5a4a3a, calca: 0x2e2a26 }, { tunica: 0x5a4a3a, faixa: 0xb8401e }, [
-        'Carvão, poção, couro grosso. No leste a gente se vira com pouco.',
-        'Vende pra mim o que achar no morro. Eu pago bem.']),
-    ] },
-  { id: 'ultimo_pouso', nome: 'Último Pouso', nivel: 95, totem: 'ultimo_pouso', jeito: 'Acampamento da Ordem, de estandartes azuis, ao pé do Pico da Névoa',
-    itens: ['pedra_4x6', 'pedra_4x6'], banca: true,
-    enfeites: [['fogueira', 'praca'], ['estandarte', 'praca'], ['estandarte', 'praca'], ['estandarte', 'praca'], ['estandarte', 'praca'], ['mesa', 'praca'], ['armas', 'casa'], ['caixotes', 'casa']],
-    npcs: [
-      { id: 'v_rui', nome: 'Sentinela Rui, da Ordem', cargo: 'Sentinela da Ordem', visual: 'cabelo_m', onde: 'totem', escala: 1.06, roupa: 'peitoral3,calca3,botas3,capa3', arma: 'espada', friso: true,
-        tinta: { cabelo: 0x2a2622, roupa: 0x2e4a7a, calca: 0x2b2a30 }, funcao: 'dica', acoes: [], falas: [
-          'O acampamento da Ordem esperou trezentos anos por alguém como você.',
-          'Daqui pra frente é o Pico da Névoa. Quem sobe não volta pela estrada.'] },
-      { id: 'v_celeste', nome: 'Irmã Celeste, a curandeira', visual: 'shino', onde: 'casa:0', escala: 1.0, roupa: 'peitoral0,botas0,capa1', arma: 'cajado',
-        veste: { tunica: 0x2e4a7a, saia: 0x2e4a7a, ate: 'canela', faixa: 0xe4dccb }, tinta: { cabelo: 0xe8e4dc, roupa: 0xe8e1cf, calca: 0x6d7f8c }, funcao: 'cura', acoes: ['cura'], falas: [
-          'Ferido? Venha cá. A Ordem cuida dos seus.',
-          'Toda arma que sobe o Pico passa pela minha bênção.'] },
-      lojaDe('v_dimas', 'Dimas, o intendente', 'cabelo_m', { cabelo: 0x3a3632, roupa: 0x2e4a7a, calca: 0x2a2a30 }, { tunica: 0x2e4a7a, faixa: 0xd8c070 }, [
-        'Poções, comida, lenha. No pé do Pico ninguém cobra caro.',
-        'A Ordem paga o que você trouxer. Tudo serve na subida.']),
-    ] },
 ];
-// Mirela, a alquimista, muda para o Rio Claro (André 2026-11-11, plano aprovado: "a alquimia passa a ser lá"; a casa
-// dela na Clareira continua de pé, como o laboratório antigo). Fica na porta da casa grande, perto da Casa do Comércio.
-const MUDA_PARA_VILA = { alquimista: { vila: 'rio_claro', onde: 'peca:comercio:6.4:-4:-1.5708' } }; // 2026-11-16: dentro da Casa do Comércio grande
 {
   const G = gradeDoMundo(), mar = -0.05;
   const totem = (id) => TOTENS.lista.find((t) => t.id === id);
@@ -4233,10 +3855,6 @@ const MUDA_PARA_VILA = { alquimista: { vila: 'rio_claro', onde: 'peca:comercio:6
       const [x, z, ry] = lugar(n.onde);
       npcs.push({ ...n, x, z, ry: +ry.toFixed(3), vila: V.id, mundo: true });
     }
-    for (const [id, D] of Object.entries(MUDA_PARA_VILA)) if (D.vila === V.id) {
-      const n = npcs.find((o) => o.id === id), [x, z, ry] = lugar(D.onde);
-      Object.assign(n, { x, z, ry: +ry.toFixed(3), vila: V.id, mundo: true });
-    }
   }
   // as árvores do mundo que caíam dentro de uma vila vão para fora da borda dela, na mesma direção (não somem; o "a" de
   // cada uma continua o mesmo). Se cair numa estrada ou em outra vila, anda mais um pouco.
@@ -4273,23 +3891,82 @@ const MUDA_PARA_VILA = { alquimista: { vila: 'rio_claro', onde: 'peca:comercio:6
 // a pedra do totem bloqueia a passagem (servidor e app, que lê mundo.json)
 for (const t of TOTENS.lista) MAPA_CLAREIRA.obstaculos.push({ x: t.x, z: t.z, r: TOTENS.raio, totem: t.id });
 
-// FASE 3, Parte 7b (André 2026-11-08: vilas pequenas de no máximo 5 terrenos; a grande do Nv 100 em bairros de ~5
-// terrenos a 60-80 m um do outro, 20-25 terrenos). Cada vila é uma área onde se compra terreno, com as mesmas regras
-// das Terras da Estrada (LOTE). A primeira é a de hoje, igual (a área e as estradas são as mesmas objetos); as do mundo
-// grande ficam nos platôs das vilas (shared/mundo.js) e não podem pegar as estradas do mundo. max: terrenos com dono.
-const curvaRua = (id) => ({ largura: 4, pontos: ESTRADAS_MUNDO.find((e) => e.id === id).curva });
-const VAEL = LUGARES_MUNDO.find((l) => l.id === 'vila_vael'), AURORA = LUGARES_MUNDO.find((l) => l.id === 'vila_aurora');
+// Onde eram as cidades fixas (André 2026-12-21: "onde você limpou a cidade ficou cratera, quero ornamentações, ruínas,
+// árvores caídas, coisas que suavizem mais o buraco... não quero que fique a impressão de que já existiu uma cidade"):
+// o chão do Porto de Vael e de Aurora voltou a ser o relevo (shared/mundo.js plano: 0) e cada lugar ganha mata solta
+// como a do resto do mapa: rochedos, troncos caídos, árvore morta e, em alguns, uma ruína velha coberta de hera (dessas
+// que já existem pela mata, nada de casa). Mais pedras, tocos, arbustos, samambaias e cogumelos soltos em volta.
+// Sorteio fixo (servidor e app veem igual); nada na estrada, no totem, perto de NPC, de estação, de veio, na água ou em
+// ladeira. Os sólidos (pedra grande, pilar, tronco) entram na grade da mata como os outros marcos do mundo.
+export const CIDADES_QUE_SAIRAM = [
+  { id: 'rio_claro', x: -234, z: 85, r: 46, ruina: 'ruina' }, { id: 'pouso_serra', x: 4, z: -271, r: 40 },
+  { id: 'porto_vael', x: 98, z: 316, r: 44, ruina: 'arco' }, { id: 'vila_mare', x: 241, z: 624, r: 38 },
+  { id: 'aurora', x: 195, z: 1078, r: 62, ruina: 'ruina' }, { id: 'vila_veu', x: 652, z: 1095, r: 40, ruina: 'arco' },
+  { id: 'ultimo_pouso', x: 222, z: 1328, r: 40 },
+];
+{
+  const C = MAPA_CLAREIRA.cenario, G = gradeDoMundo();
+  let sem = 20261221; const rnd = (a, b) => { sem = (sem * 16807) % 2147483647; return a + (sem / 2147483647) * (b - a); };
+  const h = (x, z) => alturaMundo(G, x, z);
+  const ladeira = (x, z, r) => { let m = 0; for (const e of [Math.max(1, r * 0.5), Math.max(1.5, r)]) m = Math.max(m, Math.hypot(h(x + e, z) - h(x - e, z), h(x, z + e) - h(x, z - e)) / (2 * e)); return m; };
+  const rotas = ESTRADAS_MUNDO.filter((E) => E.curva).map((E) => ({ c: E.curva, m: (E.larg || 4) / 2 + 3 }));
+  const longeDaEstrada = (x, z, r) => rotas.every(({ c, m }) => c.every((q) => Math.hypot(q[0] - x, q[1] - z) > m + r));
+  const coisas = [...TOTENS.lista.map((t) => ({ x: t.x, z: t.z, r: 9 })), ...MAPA_CLAREIRA.npcs.filter((n) => n.mundo || Math.hypot(n.x, n.z) > 150).map((n) => ({ x: n.x, z: n.z, r: 5 })),
+    ...(MAPA_CLAREIRA.estacoes || []).map((e) => ({ x: e.x, z: e.z, r: 5 })), ...(MAPA_CLAREIRA.veios || []).map((v) => ({ x: v.x, z: v.z, r: 6 })),
+    ...LUGARES_MUNDO.filter((l) => l.tipo !== 'vila').map((l) => ({ x: l.x, z: l.z, r: l.r + 5 })), ...VILAS_MUNDO.map((V) => ({ x: V.x, z: V.z, r: (V.raio || 30) + 12 })),
+    ...(MAPA_CLAREIRA.cais || []).map((c) => ({ x: c.x, z: c.z, r: (c.d || 6) / 2 + 4 })), ...C.marcos.map((o) => ({ x: o.x, z: o.z, r: o.r + 2 }))];
+  const livre = (x, z, r, inclina) => h(x, z) > 1.8 && !pertoDaAgua(x, z, r + 2) && ladeira(x, z, r) < inclina && longeDaEstrada(x, z, r)
+    && coisas.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r);
+  const peca = (m, x, z, ry, s, dy = 0, rx = 0, rz = 0) => {
+    C.pecas.push({ m, x: +x.toFixed(2), z: +z.toFixed(2), y: +dy.toFixed(2), ry: +ry.toFixed(3), s: +s.toFixed(2), ...(rx ? { rx } : {}), ...(rz ? { rz } : {}) });
+    const alto = +(h(x, z) + Math.max(0.2, (rx ? 0.45 : (ALTO_CENARIO[m] || 0) * s) + dy)).toFixed(2); // topo no mundo
+    if (SOLIDO_CENARIO[m]) C.solidos.push({ x: +x.toFixed(2), z: +z.toFixed(2), r: +(SOLIDO_CENARIO[m] * s).toFixed(2), alto });
+    for (const [lx, r] of FILA_CENARIO[m] || []) C.solidos.push({ x: +(x + lx * s * Math.cos(ry)).toFixed(2), z: +(z - lx * s * Math.sin(ry)).toFixed(2), r: +(r * s).toFixed(2), alto });
+  };
+  // o lugar ganha moitas (cada uma um meio e um espalhamento) em vez de um anel em volta do totem, para não desenhar
+  // a forma da cidade que saiu: tudo nasce em volta de uma moita, mais junto no meio dela e rareando para fora
+  const naMoita = (M) => { const a = rnd(0, 6.283), d = M.e * Math.sqrt(-2 * Math.log(rnd(0.02, 1))) * 0.8; return [M.x + Math.cos(a) * d, M.z + Math.sin(a) * d]; };
+  // um conjunto (os mesmos da mata: CONJUNTOS) num lugar livre perto de uma moita
+  const conjunto = (moitas, tipo) => {
+    const K = CONJUNTOS[tipo];
+    for (let t = 0; t < 120; t++) {
+      const [x, z] = naMoita(moitas[Math.floor(rnd(0, moitas.length))]);
+      if (!livre(x, z, K.r, 0.22)) continue;
+      const ry = rnd(0, 6.283), cs = Math.cos(ry), sn = Math.sin(ry);
+      C.marcos.push({ tipo, x: +x.toFixed(2), z: +z.toFixed(2), r: K.r, ry: +ry.toFixed(3) });
+      coisas.push({ x, z, r: K.r + 3 });
+      for (const [m, dx, dz, dy, r2, s, rx = 0, rz = 0] of K.pecas) peca(m, x + dx * cs + dz * sn, z - dx * sn + dz * cs, ry + r2, s, dy, rx, rz);
+      return true;
+    }
+    return false;
+  };
+  // soltos: [modelo, escala mín, máx, quantos, raio que ocupa]
+  const SOLTOS = [['rocha1', 0.35, 0.9, 6, 1.2], ['rocha2', 0.3, 0.8, 6, 1.1], ['rocha3', 0.35, 0.85, 5, 1.2], ['tronco_caido', 0.7, 1.1, 6, 2],
+    ['toco2', 0.7, 1.05, 6, 0.8], ['arbusto', 0.7, 1.1, 14, 0.9], ['arbusto_flor', 0.7, 1.0, 9, 0.9], ['samambaia', 0.6, 1.0, 14, 0.7],
+    ['planta', 0.8, 1.3, 8, 0.7], ['cogumelo', 0.6, 0.9, 8, 0.4]];
+  for (const L of CIDADES_QUE_SAIRAM) {
+    const moitas = [];
+    for (let k = 0; k < 6; k++) { const a = rnd(0, 6.283), d = Math.sqrt(rnd(0.05, 1)) * L.r * 1.15; moitas.push({ x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, e: rnd(6, 12) }); }
+    const ordem = ['rochedo', 'tronco', 'arvore_morta', 'tronco', 'rochedo', 'tronco', 'rochedo', 'arvore_morta'];
+    if (L.ruina) conjunto(moitas, L.ruina);
+    for (const tipo of ordem) conjunto(moitas, tipo);
+    for (const [m, s0, s1, n, r] of SOLTOS) for (let k = 0; k < n; k++) for (let t = 0; t < 30; t++) {
+      const [x, z] = naMoita(moitas[Math.floor(rnd(0, moitas.length))]), s = rnd(s0, s1);
+      if (!livre(x, z, r * s + 0.5, 0.35)) continue;
+      coisas.push({ x, z, r: r * s + 0.6 });
+      peca(m, x, z, rnd(0, 6.283), s, m.startsWith('rocha') ? -0.25 * s : 0);
+      break;
+    }
+  }
+}
+
+// FASE 3, Parte 7b (André 2026-11-08): cada vila é uma área onde se compra terreno, com as mesmas regras das Terras da
+// Estrada (LOTE). Sobrou só a de hoje (André 2026-12-21: "acabe com as cidades do jogo todas": os terrenos do Porto de
+// Vael e os 4 bairros de Aurora saíram junto com as cidades fixas). max: terrenos com dono.
 // a praça da vila (onde fica o mercador) entra como "estrada": terreno nenhum em cima dela
 const praca = (x, z, r) => ({ largura: 2 * r, pontos: [[x - 0.05, z], [x + 0.05, z]] });
 export const VILAS_TERRENO = [
   { id: 'terras', nome: VILA_LOTES.nome, area: VILA_LOTES.area, estradas: [{ largura: 2.4, pontos: VILA_LOTES.estrada }, ...VILA_LOTES.ruas], max: 5 },
-  { id: 'vila_vael', nome: 'Porto de Vael', nivel: 50, mundo: true, area: { x: VAEL.x, z: VAEL.z, rx: VAEL.r - 3, rz: VAEL.r - 3 },
-    estradas: [curvaRua('e_leste'), curvaRua('e_norte'), praca(MERCADORES_MUNDO[0].x, MERCADORES_MUNDO[0].z, 4)], max: 5 },
-  // Aurora: a praça no meio (mercador, encontro de todo mundo) e 4 bairros nas diagonais, a 48 m do centro (68 m entre
-  // os vizinhos); cada bairro é uma área de 5 terrenos
-  ...[['no', 'Bairro do Noroeste', -1, -1], ['ne', 'Bairro do Nordeste', 1, -1], ['so', 'Bairro do Sudoeste', -1, 1], ['se', 'Bairro do Sudeste', 1, 1]].map(([s, nome, dx, dz]) => ({
-    id: `aurora_${s}`, nome: `Aurora, ${nome}`, nivel: 100, mundo: true, bairro: true,
-    area: { x: AURORA.x + dx * 34, z: AURORA.z + dz * 34, rx: 24, rz: 24 }, estradas: [curvaRua('e_aurora')], max: 5 })),
 ];
 // bloqueio: só tira o lote dali; não é rua (o "Ir" do rota.gd e o mapa pulam). Sem isso as faixas da Casa do Comércio
 // de Aurora viravam estradas atravessando as paredes e o herói parava a 7 m do Aurélio (2026-12-08)
@@ -4866,182 +4543,106 @@ export const AVENTUREIROS = AV.filter(([id]) => !AV_PROMOVIDOS.includes(id)).map
 export const AMIGOS_VIRTUAIS = [AMIGA, DARIO, ...AVENTUREIROS];
 
 // ---------- Cidade do clã (André 2026-12-17, /mnt/project-files/endgame-vila/proposta-final-cidade.md) ----------
-// A base do clã vira uma cidade (estilo Banished): moradores que comem, se aquecem, trabalham e enchem o armazém.
-// Uma progressão só: a Era da cidade é o nível do clã (CLA.niveis); para subir, além do custo de hoje, a cidade precisa
-// ficar cheia e estável por dias (eras[n].subir). Na zona segura ela para na Aldeia (seguraAteEra): para crescer, muda para
-// uma zona de risco, que rende mais (zonas). Regras em shared/cidade.js; vale igual para clã de jogador e de bot.
-// Depois (partes seguintes): construção livre, durabilidade, conselheiros, prédios públicos (ferreiro, loja, mercado que
-// qualquer um usa, até o inimigo, com lucro para o dono), trocas entre cidades.
+// A base do clã é a cidade do clã, sem simulação (sem moradores desde 2026-12-20). Uma progressão só: a Era da cidade é o
+// nível do clã (CLA.niveis); para subir, além do custo do clã, a cidade precisa dos prédios prontos de eras[n].subir. Na zona
+// segura ela para na Aldeia (seguraAteEra). Regras em shared/cidade.js; vale igual para clã de jogador e de bot.
 export const CIDADE = {
+  // a cidade do clã sem simulação (André 2026-12-20: "acabar com tudo que é de simulação da cidade... não quero mais habitante...
+  // administração, satisfação de população, salário, empregados, tudo isso acabou"): sem moradores, comida, lenha, empregos,
+  // desgaste, pedidos e comércio. A Era sobe com prédios PRONTOS (subir: casas = qualquer casa, grandes = casas grandes,
+  // predios = um de cada tipo), além do que o clã paga para subir de nível (CLA.niveis). Alguns prédios dão um farm AFK
+  // pequeno por hora direto no Baú do Clã (predios[].farm, CIDADE.farm)
   eras: [
     null,
-    // subir: o botão Evoluir acende quando a população chega no teto da Era (André 2026-12-19: "chegou na população do
-    // próximo nível, aí a gente pode apertar o botão upgrade"; sem dias seguidos nem alegria mínima: a população só sobe
-    // com a Satisfação alta, CIDADE.satisfacao). A cidade nunca volta de Era
-    { nome: 'Acampamento', teto: 20, subir: { moradores: 20 } },
-    // predios (André 2026-12-19: "um ferreiro e um vendedor de sementes... pré-requisitos para evoluir", porque as cidades
-    // NPC vão sumir): a Ferraria e a Vendinha prontas e com gente, da Aldeia para a Vila em diante
-    { nome: 'Aldeia', teto: 40, subir: { moradores: 40, comidas: 3, predios: ['ferraria', 'venda'] } },
-    { nome: 'Vila', teto: 70, subir: { moradores: 70, comidas: 3, predios: ['ferraria', 'venda'] } },
-    { nome: 'Cidade', teto: 110, subir: { moradores: 110, comidas: 3, predios: ['ferraria', 'venda'] } },
-    { nome: 'Capital', teto: 160 },
+    { nome: 'Acampamento', subir: { casas: 2, predios: ['lenhador', 'pedreira'] } },
+    { nome: 'Aldeia', subir: { casas: 4, predios: ['pescador', 'poco', 'ferraria', 'venda'] } },
+    { nome: 'Vila', subir: { casas: 6, predios: ['celeiro', 'taverna', 'fazenda'] } }, // André 2026-12-20: "do nível 3 para o 4 tem que ter um celeiro"
+    { nome: 'Cidade', subir: { casas: 8, grandes: 2, predios: ['capela', 'estabulo', 'praca'] } },
+    { nome: 'Capital' },
   ],
-  inicio: 5, // moradores de uma cidade nova (a migrada começa com o teto da Era anterior: ninguém perde o nível)
   seguraAteEra: 2, // na zona segura do começo a cidade só chega até a Aldeia (André 2026-12-17 19:49)
-  comida: 0.5, // ração por morador por dia
-  lenha: 0.05, // lenha por morador por dia (0,2 por casa de 4)
-  // os GASTOS da cidade (André 2026-12-20: "cada gasto precisa vir de algo concreto que dá para medir no jogo"): todo gasto
-  // sai da quantidade de moradores, prédios e soldados, nunca do nível. Povo: comida (CIDADE.comida) e lenha (CIDADE.lenha)
-  // por morador por dia; a Geada mora no frio e queima lenhaRaca x a lenha (o aquecimento). Prédios: o desgaste e o conserto
-  // que já existem (CIDADE.desgaste: dura `dias`, os moradores consertam abaixo de `conserta` %, consertar 100% custa
-  // `custo` x a obra), ou seja, custo x obra / dias por dia de cada prédio pronto. Exército: cada soldado (recruta do clã
-  // dono) gasta soldado.ferro barras de ferro por dia (armas e armaduras gastas no treino e na patrulha) da Era soldado.era
-  // (Capital) em diante; a barra de ferro é o que o armazém da cidade guarda na chave `metal` (CIDADE.itemDe.metal, a
-  // pedreira), a barra de aço não entra no armazém. Faltou: fome (comida), frio (lenha), prédio velho/ruína (material do
-  // conserto), o Capitão avisa (barra de ferro)
-  gastos: { lenhaRaca: { geada: 2 }, soldado: { ferro: 2, era: 5 } },
-  // o Bônus da cidade (André 2026-12-20: "se você largar a cidade, praticamente ficasse sofrido jogar... tipo 10 a 15% positivo
-  // e moral baixa, 10 a 15% negativo"; "vale para todos, o líder bot é um jogador normal"; "bônus em crítico faria bem"): o
-  // líder e os recrutas do clã dono da cidade, de jogador ou de bot, ganham ou perdem teto[era] de dano, defesa e vida e
-  // critico[era] de chance de crítico, vezes a faixa da Satisfação (C.ale): [a partir de, vezes]; abaixo da última, baixa
-  // (moral baixa). Fome trava a Satisfação em 30 e frio em 40 (satisfacao.fomeMax/frioMax): cidade largada cai na moral baixa.
-  // Acampamento 0 (o clã acabou de nascer). Quem não tem cidade fica em 0
-  bonus: { teto: [0, 0, 0.1, 0.1, 0.12, 0.15], critico: [0, 0, 0.02, 0.02, 0.02, 0.03], faixas: [[80, 1], [60, 0.5], [40, 0]], baixa: -1 },
-  // Satisfação (André 2026-12-19: "nível de satisfação do governo com alimentação, diversão, emprego... tudo em ordem, a
-  // satisfação aumenta e a população aumenta"; números aprovados "perfeito, bora deixar assim"). Soma de 4 partes
-  // (máx. 100): comida (comeu hoje, guardadaDias guardados, os 3 tipos), moradia (todos com casa, lenha), emprego (parte
-  // sem vaga até d: pontos) e diversão (prédios de alegria + pedido do povo atendido, até diversaoMax). Com fome não passa
-  // de fomeMax, sem lenha de frioMax. Ela anda passoH pontos por hora ("a satisfação pode mudar mais rápido... o que
-  // deveria demorar é a população"). População por hora: cresce [mínimo, moradores/h] (100%: 1 a cada 30 min), perde
-  // [abaixo de, moradores/h]; entre 50 e 69 fica parada; nunca abaixo de minimo
-  satisfacao: { comida: { comeu: 10, guardada: 10, variedade: 10 }, guardadaDias: 2, moradia: { casa: 15, lenha: 5 },
-    emprego: [[0.1, 20], [0.25, 15], [0.5, 5]], diversaoMax: 30, fomeMax: 30, frioMax: 40, passoH: 15,
-    cresce: [[100, 2], [80, 1], [70, 0.5]], perde: [[40, 1], [50, 1 / 3]], minimo: 5 },
-  trabalho: 3, // unidades por trabalhador por dia (antes dos bônus)
-  comeco: { peixe: 10, grao: 10, carne: 10, lenha: 10, madeira: 60, pedra: 25 }, // o armazém de uma cidade nova (as primeiras casas)
-  trabalha: 0.8, // parte dos moradores que trabalha (o resto: crianças e velhos)
-  // empregos (André 2026-12-19, "pode fazer igualzinho como você sugeriu"): cada prédio tem vagas (predios[].vagas) e só
-  // quem tem vaga rende o trabalho cheio, no recurso do prédio (prod): pescador comida, lenhador lenha e madeira, pedreira
-  // pedra e metal (pesos pedra/metal + 2 por ponto de especialização), celeiro tecido. Armazém sem gente = obras na
-  // metade; taverna sem gente não serve; capela sem gente não dá alegria; Totem sem gente fechado. O Intendente põe
-  // gente primeiro na comida e na lenha (só o que precisa), depois no Armazém e no resto em `ordem`. Sem vaga, o morador
-  // cata comida e lenha a `cata` por dia. O desemprego pesa na Satisfação (satisfacao.emprego); acima de muito[0] o líder
-  // bot procura uma oficina com vaga
-  empregos: { cata: 1, estrelas: 3, obraSem: 0.5, obraCheio: 2, obraMais: 0.25, pedra: 2, metal: 1, muito: [0.25],
-    ordem: ['ferraria', 'venda', 'estabulo', 'lenhador', 'pedreira', 'taverna', 'capela', 'totem', 'celeiro', 'fazenda', 'pescador'] },
-  folgaDias: 3, // o Intendente põe gente na comida e na lenha até ter esses dias guardados
-  offlineH: 48, // sem o líder entrar, a cidade roda 48 h e depois "dorme"
-  armazem: 150, // lugar no armazém por recurso, vezes a Era
-  // tipos de comida no celeiro (variedade); o Intendente reparte a comida entre eles
-  comidas: ['peixe', 'grao', 'carne'],
-  recursos: ['comida', 'madeira', 'pedra', 'metal', 'tecido'],
-  // alegria = a Satisfação (o nome ficou no código): começa em base; abaixo de ruim o trabalho rende prodRuim, acima de boa
-  // rende prodBoa a mais
-  alegria: { base: 50, ruim: 40, boa: 70, prodRuim: -0.25, prodBoa: 0.1 },
-  // especialização (André 2026-12-17 19:55): pontos por Era (1/1/2/2/2 = 8), +15% por ponto, máximo 5 num recurso
-  // ("Mestre"); trocar tudo custa ouro do cofre e só a cada 7 dias
-  especializacao: { pontos: [0, 1, 1, 2, 2, 2], porPonto: 0.15, max: 5, trocaOuro: 5000, trocaDias: 7 },
-  // comércio entre cidades (parte 9, plano 17/12 seção 8): cada cidade tem preço próprio por recurso, caro quando falta
-  // (caro x) e barato quando sobra (barato x); cheio = o estoque (dias de comida para a comida, unidades para o resto) a
-  // partir do qual o preço é o mais baixo. A Carga da cidade (um pack: costas, carrinho, navio; cai se morrer) leva
-  // carga unidades do armazém; entregue na Casa do Governador de OUTRA cidade (até perto m), o cofre dela paga o preço
-  // dela ao cofre da cidade de origem e o recurso entra no armazém dela. Geada e Chama não comerciam.
-  comercio: { carga: 40, preco: { comida: 3, madeira: 2, pedra: 3, metal: 12, tecido: 6 }, caro: 2, barato: 0.5, cheio: { comida: 10, outros: 200 }, perto: 10,
-    // a caravana do líder leva a Carga (André 2026-12-19): porta = m da frente da Casa do Governador onde ele faz e entrega;
-    // guarda no armazém comidaDias de comida do povo e outros de cada recurso; só vende para quem paga fator x o preço normal ou
-    // mais (está precisando); fazerS = s para fazer cada Carga
-    caravana: { porta: 7.5, comidaDias: 3, outros: 60, fator: 1, fazerS: 6 } },
-  zonas: { segura: 0, pvp: 0.25, ilha: 0.4 }, // bônus de produção pela zona (Vael fora da zona segura / Ilha e Aurora)
-  // construção livre (parte 2): a terra da cidade cresce com a Era (raio em m do centro); prédio pronto, posto onde o líder
-  // quiser (grade de 1 m, girando de 90 em 90 graus), pago do armazém; os moradores constroem (obraH horas, uma obra por vez)
+  // o farm AFK dos prédios (André 2026-12-20: "dá um bônus de algum material por hora, bem pequeno... como se fosse um farm
+  // AFK"): de hora em hora cada TIPO de prédio pronto com farm junta o item NELE MESMO (só o primeiro de cada tipo produz),
+  // 24 h por dia, com o dono no jogo ou não, até teto; aí para e espera (não perde). O dono vai até o prédio e colhe para a
+  // mochila (André 2026-12-20: "até 50, aí você tem que ir lá e colher... senão a pessoa fica um ano sem logar e quando volta
+  // o baú tá cheio"). O líder bot colhe sozinho para o baú do clã. Pedreira e Fazenda: o dono escolhe o item (p.mat); sem
+  // escolha, o primeiro do farm. maxH: um save muito velho (servidor parado) anda no máximo isso de horas de uma vez
+  farm: { teto: 50, perto: 4, maxH: 720 }, // perto: m da beira do prédio de onde dá para colher
   raio: [0, 30, 38, 46, 53, 60], // terra da cidade por Era (André 2026-12-18: a Capital com 60 m, o tamanho de Aurora)
   // m: o modelo (André 2026-12-18: os prédios do fontes, cidade_cla/predios_cidade.glb; em obra = m + '_obra')
   predios: {
-    casa: { nome: 'Casa de madeira', m: 'cid_casa_madeira', abriga: 4, custo: { madeira: 20 }, obraH: 2, dias: 60 },
-    casa_grande: { nome: 'Casa grande de madeira', m: 'cid_casa_grande_madeira', abriga: 8, custo: { madeira: 30, pedra: 15 }, obraH: 4, era: 2, dias: 75 },
+    casa: { nome: 'Casa de madeira', m: 'cid_casa_madeira', custo: { madeira: 20 }, obraH: 2 },
+    casa_grande: { nome: 'Casa grande de madeira', m: 'cid_casa_grande_madeira', custo: { madeira: 30, pedra: 15 }, obraH: 4, era: 2 },
     // casas de pedra (André 2026-12-18: "só quero poder escolher casas de pedra"): o mesmo abrigo, mais pedra e menos madeira
-    casa_pedra: { nome: 'Casa de pedra', m: 'cid_casa_pedra', abriga: 4, custo: { madeira: 5, pedra: 20 }, obraH: 3, dias: 120 },
-    casa_grande_pedra: { nome: 'Casa grande de pedra', m: 'cid_casa_grande_pedra', abriga: 8, custo: { madeira: 10, pedra: 40 }, obraH: 5, era: 2, dias: 150 },
-    lenhador: { nome: 'Lenhador', m: 'cid_lenhador', prod: { madeira: 1 }, vagas: 8, custo: { madeira: 20, pedra: 10 }, obraH: 3, dias: 60, dentro: { moveis: [['barril', 0.45, -1.9, 0], ['barril', 0.45, -1.15, 0]] } },
-    pedreira: { nome: 'Pedreira', m: 'cid_pedreira', prod: { pedra: 1 }, vagas: 8, custo: { madeira: 20, pedra: 10 }, obraH: 3, dias: 90, dentro: { moveis: [['caixotes', -0.2, -1.7, 0]] } },
-    pescador: { nome: 'Pescador', m: 'cid_pescador', prod: { comida: 1 }, vagas: 8, custo: { madeira: 15 }, obraH: 2, dias: 45, dentro: { moveis: [['mesa', -1.4, -1.0, 0], ['barris', -2.6, 0.5, 0]] } },
-    celeiro: { nome: 'Celeiro', m: 'cid_celeiro', armazem: 1, prod: { tecido: 1 }, vagas: 6, custo: { madeira: 30, pedra: 30 }, obraH: 6, dias: 90, dentro: { moveis: [['caixotes', -2.3, -3.8, 0], ['caixotes', 2.3, -3.8, 0], ['barris', -2.5, 0.5, 0], ['barris', 2.5, 1.5, 0]] } },
-    poco: { nome: 'Poço', m: 'cid_poco', alegria: 5, custo: { pedra: 20 }, obraH: 2, dias: 150 },
-    // alegria (parte 5, proposta aprovada 17/12: "poço, praça, taverna, capela"); cada tipo conta uma vez só. Modelos de
-    // Aurora por enquanto (o irmão do André faz os da cidade em cidade_cla; trocar o m quando chegarem)
+    casa_pedra: { nome: 'Casa de pedra', m: 'cid_casa_pedra', custo: { madeira: 5, pedra: 20 }, obraH: 3 },
+    casa_grande_pedra: { nome: 'Casa grande de pedra', m: 'cid_casa_grande_pedra', custo: { madeira: 10, pedra: 40 }, obraH: 5, era: 2 },
+    // farm (CIDADE.farm, André 2026-12-20): o item por hora; escolhe = o dono escolhe um dos itens (a pedreira: "eu escolho
+    // qual material lá se eu quero ferro ou pedra ou bronze"; a fazenda: o cultivo)
+    lenhador: { nome: 'Lenhador', m: 'cid_lenhador', farm: { lenha: 5 }, custo: { madeira: 20, pedra: 10 }, obraH: 3, dentro: { moveis: [['barril', 0.45, -1.9, 0], ['barril', 0.45, -1.15, 0]] } },
+    pedreira: { nome: 'Pedreira', m: 'cid_pedreira', farm: { pedra: 5, minerio_ferro: 2, minerio_cobre: 2 }, escolhe: 1, custo: { madeira: 20, pedra: 10 }, obraH: 3, dentro: { moveis: [['caixotes', -0.2, -1.7, 0]] } },
+    pescador: { nome: 'Pescador', m: 'cid_pescador', farm: { lambari: 3 }, custo: { madeira: 15 }, obraH: 2, dentro: { moveis: [['mesa', -1.4, -1.0, 0], ['barris', -2.6, 0.5, 0]] } },
+    celeiro: { nome: 'Celeiro', m: 'cid_celeiro', farm: { tecido: 1 }, custo: { madeira: 30, pedra: 30 }, obraH: 6, dentro: { moveis: [['caixotes', -2.3, -3.8, 0], ['caixotes', 2.3, -3.8, 0], ['barris', -2.5, 0.5, 0], ['barris', 2.5, 1.5, 0]] } },
+    poco: { nome: 'Poço', m: 'cid_poco', custo: { pedra: 20 }, obraH: 2 },
+    // poço, praça, taverna e capela: sem função, pedidos para subir de Era. Modelos de Aurora por enquanto (o irmão do André faz os da cidade em cidade_cla; trocar o m quando chegarem)
     // bancos (cidade viva parte 4, André 2026-12-18 "na praça um brinquedo pra sentar"): [modelo, x, z, ry] no espaço da praça;
     // quem senta olha para ry (de frente para a fonte)
-    praca: { nome: 'Praça', m: 'aurora_fonte', alegria: 5, custo: { pedra: 30 }, obraH: 4, dias: 150,
+    praca: { nome: 'Praça', m: 'aurora_fonte', custo: { pedra: 30 }, obraH: 4,
       bancos: [['banco', 0, 3.9, Math.PI], ['banco', 0, -3.9, 0], ['banco', 3.9, 0, -Math.PI / 2], ['banco', -3.9, 0, Math.PI / 2]],
       // cara de praça (André 2026-12-19: "pensei que ia ter uma praça meio que pré-pronta", via só a fonte): lampiões nos quatro
       // cantos e chão de pedrinha em volta (raio chao m, pintado no CIDADE.chao quando a praça vai para o chão)
       enfeites: [['lampiao', 3.4, 3.4, 0], ['lampiao', -3.4, 3.4, 0], ['lampiao', 3.4, -3.4, 0], ['lampiao', -3.4, -3.4, 0]], chao: 5.5 },
-    // de entrar (cidade viva parte 4, André 2026-12-18 "a taverna com um NPC que a cidade abastece"): as mesas, o balcão e o
-    // taverneiro lá dentro (dentro.moveis/taverneiro no espaço da casa, frente +z). O prédio era a casa grande de pedra; André
+    // de entrar (cidade viva parte 4, André 2026-12-18): as mesas, o balcão e o taverneiro (enfeite) lá dentro (dentro.moveis/taverneiro no espaço da casa, frente +z). O prédio era a casa grande de pedra; André
     // 2026-12-19 ("o prédio da taverna é igual a uma casa grande, tinha que ser diferente"): o sobrado da taverna, cid_taverna
     // (ferramentas/vilas/pecas.mjs: térreo de pedra, andar de enxaimel com sacada, chaminé, tabuleta com a caneca)
-    taverna: { nome: 'Taverna', m: 'cid_taverna', alegria: 8, alegriaMais: 3, vagas: 3, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90,
+    taverna: { nome: 'Taverna', m: 'cid_taverna', custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2,
       // (André 2026-12-19: o balcão com as bebidas e o taverneiro atrás dele: o resto vem de INTERIORES.dentro_taverna, abaixo)
       // a Mesa do Clã mora aqui (André 2026-12-19: "tirar a mesa de jantar do clã... as reuniões do clã vão ser na taverna"):
       // a mesa de 8 lugares no lugar das duas mesinhas; quem é de fora também senta nela (shared/cidade.js bancosCidade)
       dentro: { moveis: [['mesa_cla', 0, 0.9, 0]], taverneiro: [0, -3.05], fora: [['lampiao', 1.9, 4.7, 0], ['barril', -2.5, 4.5, 0], ['barril', -2.0, 4.8, 0.7]] } },
     // a Ferraria e a Vendinha (André 2026-12-19: "um ferreiro e um vendedor de sementes... uma vendinha para eu colocar na
-    // cidade... com um NPC do lado e a bigorna", porque as cidades NPC vão sumir): com gente, o NPC (npc [x, z] no espaço
+    // cidade... com um NPC do lado e a bigorna", porque as cidades NPC vão sumir): pronto, o NPC (npc [x, z] no espaço
     // do prédio, frente +z) faz o que o Tomás e a Rosa fazem, para qualquer um: funcao 'ferreiro' compra itens e conserta,
     // 'loja' vende a LOJA (poções, sementes, equipamento Comum) e compra. Exigidas para a Vila (eras[].subir.predios)
-    ferraria: { nome: 'Ferraria', m: 'cid_ferraria', vagas: 1, funcao: 'ferreiro', npc: [1.2, 0.2], custo: { madeira: 30, pedra: 40, metal: 5 }, obraH: 6, era: 2, dias: 120 },
-    venda: { nome: 'Vendinha', m: 'cid_venda', vagas: 1, funcao: 'loja', npc: [0, 0.15], custo: { madeira: 35, pedra: 15 }, obraH: 4, era: 2, dias: 90 },
-    // a Fazenda e o Estábulo (André 2026-12-19, plano aprovado: "a lógica tá perfeita... pode mandar brasa"). Fazenda: 6 canteiros
-    // prontos (CIDADE.fazenda), o cultivo escolhido na janela das vagas, a semente vem do Baú do Clã (no Armazém) e a colheita vira
-    // grão no armazém da cidade. Estábulo: o tratador vende o cavalo (CIDADE.estabulo) a quem é da raça da cidade
-    fazenda: { nome: 'Fazenda', m: 'cid_fazenda', prod: { comida: 1 }, cultivo: 1, vagas: 6, custo: { madeira: 30, pedra: 5 }, obraH: 3, dias: 90 },
-    estabulo: { nome: 'Estábulo', m: 'cid_estabulo', vagas: 1, funcao: 'cavalo', npc: [0, 3.4], custo: { madeira: 50, pedra: 20 }, obraH: 5, dias: 120 },
-    capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, vagas: 1, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
+    ferraria: { nome: 'Ferraria', m: 'cid_ferraria', funcao: 'ferreiro', npc: [1.2, 0.2], custo: { madeira: 30, pedra: 40, metal: 5 }, obraH: 6, era: 2 },
+    venda: { nome: 'Vendinha', m: 'cid_venda', funcao: 'loja', npc: [0, 0.15], custo: { madeira: 35, pedra: 15 }, obraH: 4, era: 2 },
+    // a Casa do Comércio (André 2026-12-21: "acabe com as cidades do jogo todas... o problema é a casa do comércio... uma versão
+    // menor dessa casa... em cada clã"): a do Rio Claro em ponto menor, de entrar. npcs = [funcao, x, z, giro] no espaço do
+    // prédio (frente +z): o leiloeiro atrás do balcão do fundo (leilão), o instrutor à esquerda (resetar build), a alquimista
+    // à direita (alquimia) e o quadro de contratos da Guilda do lado da porta (mural: abre a aba Guilda). Pronto, vale para
+    // qualquer um, de qualquer clã (shared/cidade.js oficioCidadePerto)
+    comercio: { nome: 'Casa do Comércio', m: 'cid_comercio', npcs: [['leilao', 0, -4.2, 0], ['resetar', -2.9, -0.6, Math.PI / 2], ['alquimia', 2.9, -0.6, -Math.PI / 2], ['mural', -3.2, 3.6, Math.PI / 2]],
+      custo: { madeira: 40, pedra: 50 }, obraH: 8, era: 2 },
+    // a Fazenda e o Estábulo (André 2026-12-19). Fazenda: 6 canteiros (CIDADE.fazenda), o cultivo escolhido na janelinha vira o
+    // farm da hora. Estábulo: o tratador vende o cavalo (CIDADE.estabulo) a quem é da raça da cidade
+    fazenda: { nome: 'Fazenda', m: 'cid_fazenda', farm: { milho: 3, abobora: 3, batata: 3, tomate: 3, cenoura: 3, rabanete: 3 }, escolhe: 1, custo: { madeira: 30, pedra: 5 }, obraH: 3 },
+    estabulo: { nome: 'Estábulo', m: 'cid_estabulo', funcao: 'cavalo', npc: [0, 3.4], custo: { madeira: 50, pedra: 20 }, obraH: 5 },
+    capela: { nome: 'Capela', m: 'aurora_templo', custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3 },
     // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
     // destino de teleporte para toda a raça (Simulacao.irTotem: o preço dos totens pela distância, para o cofre do dono); o app desenha a pedra com o obelisco (totem.gd), o servidor só o sólido
-    totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, vagas: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5, dias: 150 },
+    totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5 },
     // o Armazém (André 2026-12-19: "em vez de ser baú, um prédio chamado armazém... com cara de armazém... entrável... bastante
     // caixa dentro e do lado de fora... o NPC fica entrando e saindo com os packs nas costas... movível na cidade... o baú do
     // clã morreu"): toda cidade já nasce com ele (fixo: não se constrói, não se derruba, não gasta; só Mover). É o Baú do Clã
     // de sempre (os mesmos lugares e a mesma melhoria), aberto lá dentro em bau [x, z] (espaço do prédio, frente +z). O desenho
     // é o Galpão do Clã dos Móveis, 8 x 10 m (godot-prototipo/construcao.gd _modelo_hall); caixas e barris dentro e fora
-    armazem: { nome: 'Armazém', m: 'cid_armazem', fixo: 1, unico: 1, vagas: 4, custo: {}, obraH: 0, dias: 0, bau: [0, -1.6],
+    armazem: { nome: 'Armazém', m: 'cid_armazem', fixo: 1, unico: 1, custo: {}, obraH: 0, bau: [0, -1.6],
       dentro: { moveis: [['caixotes', -2.4, -3.5, 0], ['caixotes', 0, -3.6, 0.2], ['caixotes', 2.4, -3.5, -0.15], ['barris', -2.7, -0.9, 0], ['caixotes', 2.6, -0.7, 0.35],
         ['caixotes', -2.6, 1.6, 1.2], ['barris', 2.7, 1.9, 0], ['barril', -2.9, 3.7, 0], ['barril', 2.9, 3.7, 0]],
         fora: [['caixotes', -3.3, 6.4, 0.3], ['caixotes', 3.4, 6.5, -0.2], ['barril', -1.95, 6.1, 0], ['barris', 5.1, 3.4, 0], ['carga', -5.1, 2.2, 0.5], ['caixotes', 5.1, -1.6, 1.2], ['barril', -5.0, -2.9, 0]] } },
   },
-  // desgaste (proposta aprovada 17/12: "cada prédio dura de 45 a 150 dias sem reparo, fica com cara de velho abaixo de
-  // 50% e vira ruína em 0%"): dias = quanto o prédio pronto dura sem conserto (madeira menos, pedra mais). Abaixo de
-  // conserta %, os moradores consertam sozinhos porHora % por hora, pagando do armazém; consertar 100% custa custo x o
-  // preço da obra. Ruína não abriga nem produz. O martelo (aba Cidade, Consertar) conserta na hora, pelo mesmo preço
-  desgaste: { velho: 50, conserta: 60, porHora: 5, custo: 0.3 },
-  // pedidos do povo (proposta aprovada 17/12: "1 por dia... dão alegria"): o povo pede um prédio, comida guardada ou o
-  // conserto dos prédios velhos; atendido, +agrado de alegria por agradoH horas. Um pedido dura um dia; o próximo vem no
-  // dia seguinte. alegriaMax: a soma dos prédios de alegria (cada tipo uma vez)
-  pedidos: { agrado: 10, agradoH: 48, horas: 24, comidaDias: 3 },
-  // a taverna (cidade viva parte 4): o taverneiro serve pratos feitos com a comida do armazém da cidade. O clã dono come de
-  // graça; quem é de fora paga venda x paga de ouro para o cofre da cidade. Não vende o que deixaria a cidade com menos de
-  // reserva dias de comida dos moradores. perto: m do taverneiro
-  // banco da cidade: m para sentar no mais perto; mais longe que solta levanta; os 4 lugares da mesa [x, z, giro] (o glb 'mesa' tem
-  // os bancos dos dois lados, a 0,8 m do meio)
   sentar: { perto: 1.6, solta: 2.2, mesa: [[-0.65, 0.82, Math.PI], [0.65, 0.82, Math.PI], [-0.65, -0.82, 0], [0.65, -0.82, 0]] },
-  taverna: { perto: 3.5, paga: 2, reserva: 1.5, pratos: { peixe_assado: { peixe: 2 }, carne_assada: { carne: 2 }, pao_milho: { grao: 2 }, ensopado: { carne: 3, grao: 1 }, hidromel: { grao: 2 } } },
-  // o jantar do clã é na Taverna (André 2026-12-19): sem Mesa do Clã na frente da Casa do Governador
   mesaNaTaverna: true,
-  // a Fazenda (CIDADE.predios.fazenda; André 2026-12-19): cada um que trabalha nela rende `rende` vezes o de um pescador
-  // (CIDADE.trabalho), tudo em grão; cada semente do cultivo dá a média da colheita da horta (PLANTAS[k].y) vezes `colhe` de
-  // grão. Os fazendeiros pegam no Baú do Clã as sementes de `pega` horas de trabalho por vez. O bloco (no espaço do prédio,
+  // a Fazenda (CIDADE.predios.fazenda; André 2026-12-19): os cultivos (a ordem do farm). O bloco (no espaço do prédio,
   // frente +z, metros): a casinha (cid_casa_madeira) no fundo à esquerda, 6 canteiros de 3 x 2 m [x0, z0, x1, z1], a cerca
   // em volta (meia largura, meio fundo) com a porteira na frente [x0, x1]
-  fazenda: { cultivos: ['milho', 'abobora', 'batata', 'tomate', 'cenoura', 'rabanete'], padrao: 'milho', rende: 2, colhe: 2, pega: 2,
+  fazenda: { cultivos: ['milho', 'abobora', 'batata', 'tomate', 'cenoura', 'rabanete'], padrao: 'milho',
     casa: [-4.2, -2.3], cerca: [7, 5], porteira: [2, 4],
     canteiros: [[-0.5, -4, 2.5, -2], [3.5, -4, 6.5, -2], [-0.5, -1, 2.5, 1], [3.5, -1, 6.5, 1], [-0.5, 2, 2.5, 4], [3.5, 2, 6.5, 4]] },
   // o Estábulo (CIDADE.predios.estabulo; André 2026-12-19: "vamos comprar cavalo e não mais ganhar do nada quando pega level"):
   // o cavalo custa `preco` de ouro, que vai para o cofre do clã dono da cidade. Quem já montava antes (Nv da montaria) segue
   // com o cavalo dele (prog.cavalo, shared/simulacao.js adicionarJogador). As baias [x, z] (os cavalos parados, frente +z)
   estabulo: { preco: 1000, baias: [[-2.65, -0.9], [0, -0.9], [2.65, -0.9]] },
-  alegriaMax: 30,
   semTaxa: true,
   // a base antiga saiu (André 2026-12-18 09:34: "pode apagar tudo... só queria que mantivesse o baú do clã com as coisas
   // dentro"): no centro só a Casa do Governador, com o Baú do Clã na frente, a Mesa do Clã do lado e a forja (Nv 4+) à
@@ -5059,7 +4660,7 @@ export const CIDADE = {
   pecasDono: 300,
   // a Casa do Governador nasce em OBRA (André 2026-12-18 12:23: "aparecia lá casa do governador, quais os materiais que
   // precisa. A gente tinha que colher"): o líder entrega o material (mochila, depois Baú do Clã); com tudo entregue, horas h
-  // de obra e chegam os primeiros moradores. Clã bot entrega do baú dele; o que faltar depois de botCompraH h ele compra
+  // de obra. Clã bot entrega do baú dele; o que faltar depois de botCompraH h ele compra
   // (ouro por unidade, do cofre). Placa em cima da obra no estilo Age of Empires: ícone, 20/60
   obraGov: { custo: { lenha: 60, pedra: 40 }, horas: 6, perto: 15, botCompraH: 24, ouro: 4 },
   // os prédios de entrar (cidade viva, André 2026-12-18): no espaço do modelo (frente +z), onde o glb é cortado em térreo e
@@ -5074,6 +4675,10 @@ export const CIDADE = {
     cid_casa_grande_pedra: { corte: 3.2, porta: [-0.65, 0.65], z: 3.95, folhas: [[-0.65, 1], [0.65, -1]], piso: 0.2, meio: [2.85, 3.85] },
     // a Taverna (sobrado de 6 x 8 m do kit, sem folha na porta): o térreo vai até o assoalho do andar de cima (3 m)
     cid_taverna: { corte: 3.0, porta: [-0.6, 0.6], z: 4, folhas: [], piso: 0.2, meio: [2.75, 3.75] },
+    // a Casa do Comércio (salão de 8 x 12 m no meio, as duas portas em arco abertas na frente): sol = as torres, o pilar entre
+    // as portas, o balcão do leiloeiro, o caldeirão, a bancada e o boneco de treino
+    cid_comercio: { corte: 3.0, porta: [-1.75, 1.75], z: 6, folhas: [], piso: 0.04, meio: [3.8, 5.8], caixa: [0, 0, 4, 6],
+      sol: [[-6, 4, 2, 2, 9], [6, 4, 2, 2, 9], [0, 5.9, 0.3, 0.2, 3], [0, -3.3, 2.25, 0.5, 1.1], [2.9, 1.3, 0.5, 0.5, 0.9], [3.3, -2.1, 0.45, 0.8, 0.9], [-3.0, 1.4, 0.35, 0.35, 1.8]] },
     // as oficinas e o celeiro (André 2026-12-19 "e as outras áreas, estão entráveis?"): a casa do modelo não fica no meio dele
     // (a varanda, o monte de lenha, o tripé e o varal de peixe ficam do lado): caixa = [x, z, meia largura, meio fundo] das
     // paredes; sol = o que fica fora e continua sólido [x, z, meia largura, meio fundo, alto]; alto = a altura do vão da
@@ -5081,7 +4686,7 @@ export const CIDADE = {
     // fica e o monte em que bate [x, z, mx, mz]); anda = o carregador do celeiro vai e volta entre os 2 pontos
     cid_lenhador: { corte: 2.6, porta: [-1.5, -0.5], z: 2.45, folhas: [[-1.5, 1]], piso: 0.25, meio: [1.8, 2.3], caixa: [-1, 0, 2, 2.5], sol: [[2.35, 0, 1.25, 2.6, 2.6]], oficio: [-2.0, -1.4, -2.0, -0.3] },
     cid_pedreira: { corte: 2.4, porta: [-1.8, -0.8], z: 1.35, folhas: [[-1.8, 1]], piso: 0.2, meio: [1.7, 1.7], caixa: [-1.3, -0.6, 2, 2], sol: [[2.3, 0, 1.6, 2.4, 2.2]], oficio: [-2.4, -1.6, -2.4, -0.5] },
-    cid_pescador: { corte: 2.6, porta: [-1.9, -0.9], z: 1.45, folhas: [[-1.9, 1]], piso: 0.25, meio: [1.8, 1.8], caixa: [-1.4, -0.5, 2, 2], sol: [[2.3, -0.4, 1.6, 1.8, 2.2]], npc: [-1.4, -2.0] },
+    cid_pescador: { corte: 2.6, porta: [-1.9, -0.9], z: 1.45, folhas: [[-1.9, 1]], piso: 0.25, meio: [1.8, 1.8], caixa: [-1.4, -0.5, 2, 2], sol: [[2.3, -0.4, 1.6, 1.8, 2.2], [5.6, -0.5, 1.45, 2.0, 1.4]], npc: [-1.4, -2.0] }, // o 2º sólido: os tanques novos (André 2026-12-20)
     // o Armazém (o Galpão do Clã, 8 x 10 m, vão de 3,2 m sem porta): o carregador entra e sai com a Carga nas costas (anda)
     cid_armazem: { corte: 3.6, porta: [-1.6, 1.6], z: 5, folhas: [], piso: 0.04, meio: [3.6, 4.6], npc: [0, -1.0], anda: [[0, -1.0], [0, 7.4]] },
     cid_celeiro: { corte: 3.8, porta: [-1.6, 1.6], z: 5.05, alto: 3.6, folhas: [[-1.6, 1], [1.6, -1]], piso: 0.3, meio: [3.3, 4.8], caixa: [0, 0, 3.5, 5], npc: [0, -3.3], anda: [[0, -3.3], [0, 2.8]] },
@@ -5095,36 +4700,14 @@ export const CIDADE = {
       moveis: [['mesa', 3.4, -0.9, 0], ['barris', 5.3, -2.9, 0], ['caixotes', -5.2, -2.6, 0], ['armas', -1.8, -3.1, 0], ['barril', 5.6, -0.8, 0]], intendente: [3.4, -2.6],
       // decorar (André 2026-12-18 "a casa do governador decorável, com baú pessoal"): o dono põe móveis da aba Móveis (baú,
       // cama, fogão...) no salão de baixo: ret = o chão livre de parede a parede; fora = a passagem da porta e o canto do Intendente
-      decorar: { ret: [-6.1, -3.55, 6.1, 3.55], fora: [[-1.2, 1.3, 1.2, 3.6], [2.4, -3.6, 4.4, -1.8]] } } }, // a taxa semanal da base acabou (plano da cidade, André 17/12): a cidade se paga com os moradores
-  // os conselheiros (parte 6, plano 17/12): moram no Paço, não lutam; cada Era traz um. O Intendente cuida da comida e da
-  // lenha (reparte os trabalhadores e avisa avisoDias antes de faltar); o Mestre de obras cuida dos prédios (conserto
-  // conserto x mais rápido e avisa o prédio caindo abaixo de caindo %); o Tesoureiro (comércio) e o Capitão (defesa)
-  // chegam agora e ganham as tarefas nas partes de comércio e de guardas
-  conselheiros: {
-    intendente: { nome: 'Intendente', era: 1, icone: 'pf_faz', faz: 'Cuida da comida e da lenha' },
-    mestre: { nome: 'Mestre de obras', era: 2, icone: 'pf_fer', faz: 'Cuida das obras e conserta mais rápido' },
-    tesoureiro: { nome: 'Tesoureiro', era: 3, icone: 'pf_mer', faz: 'Cuida do dinheiro e do comércio' },
-    capitao: { nome: 'Capitão', era: 4, icone: 'it_espada', faz: 'Cuida da defesa da cidade' },
-  },
-  intendente: { avisoDias: 1.5 },
-  // as dicas dos conselheiros no painel da cidade (André 2026-12-19): indiretas, uma por vez. cresce = Satisfação a partir
-  // da qual o povo cresce (falta casa vira dica); minimo = quanto a parte precisa estar longe do máximo para virar dica
-  dicas: { cresce: 70, minimo: 5,
-    casa: 'Não tem mais casa para gente nova.',
-    fome: 'O povo anda de barriga vazia.',
-    guardar: 'O povo tem medo de faltar comida amanhã.',
-    variar: 'O povo enjoou de comer sempre a mesma coisa.',
-    frio: 'O povo passa frio à noite.',
-    emprego: 'Tem gente à toa na rua procurando trabalho.',
-    diversao: 'O povo anda entediado, não tem onde se distrair.' },
-  mestre: { conserto: 1.25, caindo: 30 },
+      decorar: { ret: [-6.1, -3.55, 6.1, 3.55], fora: [[-1.2, 1.3, 1.2, 3.6], [2.4, -3.6, 4.4, -1.8]] } } }, // a taxa semanal da base acabou (plano da cidade, André 17/12)
   predioMax: 60, // prédios por cidade (o desenho da base vai inteiro para o app)
   // pintar o chão da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura): quadrados de 2 m,
   // de graça, dentro da terra da cidade. t: 1 = terra, 2 = pedrinha (0 apaga)
   // pincel (André 2026-12-19): pontos de 1 m (t 3 terra, 4 pedrinha, 5 grama na acao), cada um uma mancha redonda de raio
   // r m no app com a borda em degradê
   chao: { grade: 2, max: 1500, porVez: 400, tipos: ['', 'terra', 'pedra'], pincel: { grade: 1, max: 2500, tipos: ['', 'terra', 'pedra', 'grama'], r: 1.4 } },
-  devolve: 0.5, // derrubar devolve metade do custo ao armazém
+  devolve: 0.5, // derrubar devolve metade do custo (em itens) ao Baú do Clã
   // mover prédio pronto (André 2026-12-18 "remodelar a cidade"; 2026-12-19 modo 2D: "clicar e mover o que eu quisesse para
   // onde eu quisesse... sem cobrança"): parte 0 e horas 0 = de graça e na hora (com parte/horas > 0 vira obra curta paga)
   mover: { parte: 0, horas: 0 },
@@ -5161,9 +4744,6 @@ for (const t of ['casa', 'casa_grande', 'casa_pedra', 'casa_grande_pedra']) {
 // claNv 1 em todos (André 2026-12-03: "desde o começo eu posso contratar qualquer um... só o que vai mudar é o preço"): os
 // três tiers abrem no clã Nv 1, para jogador e líder bot (regraRecrutar); era veterano no clã Nv 3 e elite no Nv 5.
 export const CLA = {
-  // salário dos soldados (plano da cidade aprovado pelo André em 17/12: "salário = fórmula de hoje x3, crescendo com o nível,
-  // vai para o bolso do soldado"): a semana do recruta (semanaDe em shared/cla.js) vezes isto, paga na bolsa dele
-  salarioX: 3,
   // vigor no modo livre (André 2026-11-26: "sempre reservam 80% do vigor deles para o clã. 20% eles gastam quando estão no
   // modo livre"): membro de clã (recruta de jogador ou de clã bot, membro fixo) sem ordem só gasta vigor acima disto (fração
   // do máximo). Ordem do líder (Farmar recurso, encomenda) usa tudo. retoma: sem o líder no jogo, quem caiu no Livre por
@@ -5183,17 +4763,6 @@ export const CLA = {
   // (vagasCla). Quem já tinha mais fica com todos (ninguém é demitido); só não contrata até ficar abaixo do limite.
   // Vale para jogador e todo clã bot (regraRecrutar, vagasClaNpc).
   recrutas: 4,
-  // Missão do Clã: Escolta (André 2026-11-23, shared/missao-cla.js): levar os recrutas vivos até o totem mais perto a
-  // pelo menos destMin m da base. entre: ms até abrir de novo; dura: s; abrir: m do Baú do Clã; perto: m do líder para
-  // o recruta entrar; fugiu: m longe do líder e o recruta sai; chegou: m do totem; longe: m à frente onde a emboscada
-  // nasce; em: fração da viagem; nível dos monstros = o do líder; vida/dano: força a mais; provoca: s que o monstro
-  // acertado pelo líder vai nele; xp: fração do XP do nível do recruta que chegou; cofre: ouro por recruta que chegou
-  // (x nível do líder / 10); alma: Fragmentos de Alma para o líder.
-  // vagas: índices v fixos (depois do espantalho) para os monstros das emboscadas aparecerem no app (André 2026-11-23: "não tô vendo os mobs")
-  missao: { vagas: 24, entre: 6 * 3600e3, dura: 600, abrir: 12, perto: 40, fugiu: 60, chegou: 18, maxRec: 6, longe: 16, destMin: 300,
-    vida: 1.2, dano: 1, provoca: 4, xp: 1, cofre: 40, alma: 1, botVista: 150, botChega: 0.8, // clã bot: perto de jogador a escolta é de verdade; longe, cada recruta chega com essa chance
-    emboscadas: [{ em: 0.15, tipos: ['puglin', 'lobo'], n: 3 }, { em: 0.4, tipos: ['imp', 'lobo'], n: 4 }, { em: 0.65, tipos: ['golem', 'maw'], n: 4 }, { em: 0.85, tipos: ['imp', 'maw', 'golem'], n: 4 }],
-    chefe: { tipo: 'warrok', nome: 'Chefe da Emboscada', nv: 2, vida: 4, dano: 1.3, escala: 1.3 } },
   semana: 7 * 86400000, // ms
   calote: 7 * 86400000, // sem pagamento por 7 dias: o recruta vai embora
   extra: { de: 3, por: 0.10 }, // cada recruta depois do 3º: +10% na semana toda
@@ -5212,7 +4781,7 @@ export const CLA = {
     null,
     { nv: 1 },
     // André 2026-11-23: "2 e 3 n precisaria de alma geada mas recursos sim aí do 4 ao 10 a qtd de fragmento de alma
-    // de geada vai aumentando" (era alma 5 e 15). Do 7 ao 10: +1 vaga cada; a base para no Castelo (CLA.base.niveis).
+    // de geada vai aumentando" (era alma 5 e 15). Os níveis 6 a 10 saíram (CLA.max = 5, abaixo).
     // Reajuste (André 2026-12-01: "o Nv 5 equiparável ao Nv 10, e cada passo mais difícil que o anterior"): o Nv 5 custa o que
     // custava o Nv 10 (250 mil de ouro, 160 aço, 130 cristal, 100 couro, 900 almas); antes era 500 / 1.500 / 4.000 / 10.000 de
     // ouro e líder Nv 10 / 20 / 35 / 50.
@@ -5221,7 +4790,7 @@ export const CLA = {
     { nv: 4, lider: 60, ouro: 50000, mat: { barra_aco: 80, cristal: 30, couro: 50 }, alma: 250 },
     { nv: 5, lider: 90, ouro: 250000, mat: { barra_aco: 160, cristal: 130, couro: 100 }, alma: 900 },
     // André 2026-12-01: o clã para no Nv 5 (CLA.max). Os níveis 6 a 10 (25 mil a 250 mil de ouro, Nv do líder 70 a 100) saíram
-    // com o limite; o Castelo da base e as 4 melhorias do Baú do Clã foram redistribuídos para caber até o Nv 5.
+    // com o limite; as 4 melhorias do Baú do Clã foram redistribuídas para caber até o Nv 5.
   ],
   // o que aparece como recurso do clã (somado das bolsas dos recrutas)
   recursos: ['minerio_ferro', 'minerio_cobre', 'cristal', 'pedra', 'lenha', 'peixe'],
@@ -5262,10 +4831,12 @@ export const CLA = {
     { id: 'recurso', nome: 'Farmar recurso' }, { id: 'proteger', nome: 'Proteger' }, { id: 'fazenda', nome: 'Fazenda' }, { id: 'arvores', nome: 'Plantar árvores' }, // André 2026-11-25
   ],
   bauCla: 60, // lugares do Baú do Clã
-  bonusNivel: 0.02, // (antes: por nível acima do 1; agora vale a tabela bonusPorNivel)
-  // + XP e + ouro dos monstros para o líder e todos os membros (André 2026-11-22). 2026-12-01: o salto cresce a cada nível e o
-  // Nv 5 dá o que o antigo Nv 10 dava (+18%). Índice = nível do clã.
-  bonusPorNivel: [0, 0, 0.02, 0.05, 0.10, 0.18],
+  // o Bônus do clã (André 2026-12-20: "só esse bônus basiquinho... 5% de dano e 5% de XP"; "o max é 5% mas ele aumenta de
+  // acordo com o nível do clã"): dano e XP por nível do clã, até CLA.max (Nv 1 = 1%, Nv 5 = 5%), para todo corpo que está
+  // num clã (líder, recruta, membro, líder bot; jogador ou bot). O ícone 'cla' aparece ao lado da barra de vida de todos
+  // eles (shared/simulacao.js bfJogador). Quem não está em clã não tem. Substituiu a tabela de +XP por nível do clã e o
+  // Bônus da cidade pela Era (André: "esse bônus está muito OP")
+  bonus: { dano: 0.01, xp: 0.01 }, // por nível do clã
   // Fazenda (André 2026-11-22: "solicitar plante tal coisa"): cuida dos canteiros arados do terreno do líder (base do
   // clã). Colhe o que está maduro, rega o que está seco e planta a semente escolhida no painel. A semente sai do Baú do
   // Clã; sem ela, compra na Rosa com o cofre do clã. A colheita vai para o Baú do Clã (sem baú, fica na bolsa dele).
@@ -5308,16 +4879,17 @@ export const CLA = {
     // André 2026-11-22 ("Totem 20 metros, outra base 100 metros, vila 10 metros, NPC e missão 20 metros, masmorra, arena, etc. 10 metros, estrada e rio 6 metros"; depois: "Estrada 3 m rio 6 m"); desnível 8/5 m
     taxaTrava: 2, bauPerto: 2.6, forjaPerto: 3.4,
     lugares: [[26, 0], [-26, 0], [0, -26], [0, 26], [26, -26], [-26, 26]],
-    // nível do clã (1 a 5) -> linha de `niveis`: o Nv 5 já é o Castelo (André 2026-12-01); a linha 5 (Salão grande) fica de passagem
+    // nível do clã (1 a 5) -> linha de `niveis` (André 2026-12-01: o Nv 5 usa a linha 6; a linha 5 fica de passagem). A base antiga
+    // (salão, torre, paliçada, castelo) saiu em 2026-12-18: de cada linha valem centro, lotes, raio e taxa (taxa desligada: CIDADE.semTaxa)
     mapa: [1, 2, 3, 4, 6],
     niveis: [
       null,
-      { centro: 14, lotes: 1, raio: 32, taxa: 300, tem: 'Salão pequeno e Baú do Clã' },
-      { centro: 18, lotes: 2, raio: 36, taxa: 900, tem: 'Torre de vigia' },
-      { centro: 22, lotes: 3, raio: 40, taxa: 2200, tem: 'Paliçada de madeira' },
-      { centro: 26, lotes: 4, raio: 47, taxa: 4800, tem: 'Forja do clã' },
-      { centro: 30, lotes: 5, raio: 55, taxa: 5000, tem: 'Salão grande' },
-      { centro: 34, lotes: 6, raio: 65, taxa: 9000, tem: 'Castelo' }, // Nv 5 do clã = a taxa do antigo Nv 10 (André 2026-12-01)
+      { centro: 14, lotes: 1, raio: 32, taxa: 300 },
+      { centro: 18, lotes: 2, raio: 36, taxa: 900 },
+      { centro: 22, lotes: 3, raio: 40, taxa: 2200 },
+      { centro: 26, lotes: 4, raio: 47, taxa: 4800 },
+      { centro: 30, lotes: 5, raio: 55, taxa: 5000 },
+      { centro: 34, lotes: 6, raio: 65, taxa: 9000 }, // Nv 5 do clã = a taxa do antigo Nv 10 (André 2026-12-01)
     ],
   },
 };
@@ -5325,14 +4897,14 @@ export const CLA = {
 // tivesse que farmar com os bots para manter o clã"; aprovou A + B, para ele e para os bots). Soma ao ouro da semana
 // (nada some). shared/cla.js passoDespensa.
 // - Comida: a comida do Baú do Clã é a despensa. Cada morador (líder + recrutas; clã bot: líder + fixos + recrutas) come
-//   porDia rações por dia, um pouco por hora; a partir do (extra.de + 1)º morador cada um come extra.por a mais.
+//   porDia rações por dia, um pouco por hora; a partir do (extra.de + 1)º membro do clã cada um come extra.por a mais.
 // - racao: quanto cada comida vale. Cozinhar rende mais (o fogão tem função). Come primeiro o mais simples (peixe cru,
 //   horta) e guarda os pratos. Fora da lista (dourado e o resto) nunca é comido.
 // - Despensa vazia: castigo leve, ninguém vai embora por fome. fome[]: a partir de 'h' horas sem comida, os recrutas
 //   ficam com 'nome' (dano e XP x (1 + mult); vigor: fração da volta do vigor). Chegou comida, volta na hora.
 // - bem: despensa com 'dias' de estoque e 'tipos' comidas diferentes: os recrutas ficam Bem alimentados (+mult).
-// - lenha: a base gasta lenha do Baú do Clã por semana (índice = nível da base). Sem lenha a base fica fria: deixa de ser
-//   área segura (torre e paliçada sem fogo não defendem). O Baú continua abrindo. Chegou lenha, volta na hora.
+// - lenha: a cidade do clã gasta lenha do Baú do Clã por semana (índice = nível do clã), como um pagamento de proteção.
+//   Sem lenha ela fica fria e deixa de ser área segura. O Baú continua abrindo. Chegou lenha, volta na hora.
 // - bots: o líder bot manda buscar comida e lenha quando o estoque baixa de 'dias'; 'esquece' é a chance de esquecer na
 //   rodada de ordens (nunca com fome/frio). Com fome ou frio há mais de 'compraH' horas, ele compra com o ouro dele
 //   (preço: venda x 'compraK') para o clã nunca travar.
@@ -6521,8 +6093,8 @@ export const PACK_TIME = {
 export const NPC_VIDA = {
   moradia: [
     { nivel: 1, nome: 'a vila', x: -3.5, z: -7, r: 9 },
-    { nivel: 50, nome: 'Porto de Vael', x: 92, z: 318, r: 16 },
-    { nivel: 100, nome: 'Aurora', x: 200, z: 1085, r: 30 },
+    // o Porto de Vael (Nv 50) e Aurora (Nv 100) saíram do mapa (André 2026-12-21, CIDADES_QUE_SAIRAM): quem é de clã mora na
+    // cidade do clã (regra-bot.js CASA_BOT); o aventureiro sem clã fica na vila inicial
   ],
   aventura: { chance: 0.6, cacar: [150, 420], viagemMax: 900, campoAcima: 1, mobAcima: 3, raio: 16, mochilaLivre: 3, descanso: [40, 160] }, // cacar conta da chegada ao campo; viagemMax: s de ida até desistir (2026-11-26)
   offline: { horasPorDia: 1.5, porHora: 0.6, meio: 20, maxDias: 14 },
@@ -6743,11 +6315,10 @@ export const CEREBRO = {
 
 // ---------- Progressão até o Nv 100 (André 2026-11-10: "o mapa vai começar não todo liberado... skills, craft, tudo
 // com uma sequência de desbloqueio de acordo com o nível") ----------
-// Plano aprovado: /mnt/project-files/progressao/plano-progressao-v1.md. Uma Névoa encantada cobre o mundo; cada missão
-// principal (HISTORIA, em ordem) limpa um pedaço (ZONAS). Zona fechada = névoa visível no mundo e no mapa; quem tenta
-// entrar recebe o aviso da missão e fica na borda (André escolheu "Névoa visível + aviso"; nada de parede invisível).
-// Nada muda de lugar nem some: as zonas só ficam fechadas até a missão. Personagem que já existia (sem prog.hist) ganha
-// as missões até o nível que já tem (shared/historia.js histPorNivel).
+// Plano aprovado: /mnt/project-files/progressao/plano-progressao-v1.md. Uma Névoa encantada cobre o mundo; cada pedaço
+// (ZONAS) abre no nível da tabela HISTORIA (desde 22/12 só nível abre, a história foi apagada). Zona fechada = névoa
+// visível no mundo e no mapa; quem tenta entrar recebe o aviso do nível e fica na borda (André escolheu "Névoa visível +
+// aviso"; nada de parede invisível). Nada muda de lugar nem some: as zonas só ficam fechadas até o nível.
 // ZONAS (André 2026-11-11: "tinham que ser regiões, não áreas tão pequenas e isoladas"; esboço aprovado:
 // /mnt/project-files/progressao/regioes-v2.png): cada zona é uma REGIÃO inteira do mapa. O que não está em região
 // nenhuma (a Vila da Clareira, R0) começa aberto. regiao = o contorno vem de shared/regioes.js, gerado por
@@ -6767,1005 +6338,37 @@ export const ZONAS = [
   { id: 'B4', nome: 'Sul de Vael e o Porto', regiao: true },
   { id: 'C', nome: 'Ilha do Meio', terra: 'ilha', mar: 25 },
   // a área da Mina Abandonada da Ilha (André 2026-12-05: "desbloqueada depois de 60"): um círculo de 23 m em volta dela (pega a entrada e o morro)
-  // (MINAS_PVP.grandes mina_ferro_ilha), aberto pela missão c15 (Nv 60). Os bots não têm névoa (NPC_SEM_NEVOA).
+  // (MINAS_PVP.grandes mina_ferro_ilha), aberto no Nv 60. Os bots não têm névoa (NPC_SEM_NEVOA).
   { id: 'C2', nome: 'Mina da Ilha', poligono: Array.from({ length: 40 }, (_, i) => [+(98 + Math.cos(i * Math.PI / 20) * 23).toFixed(1), +(584 + Math.sin(i * Math.PI / 20) * 23).toFixed(1)]) },
   { id: 'D1', nome: 'Aurora (oeste e a vila)', regiao: true },
   { id: 'D2', nome: 'Leste de Aurora', regiao: true },
   { id: 'D3', nome: 'Pico da Névoa', regiao: true },
 ];
-// História principal v2 (André 2026-11-11: "Aethra: a Crônica da Névoa", plano aprovado, doc
-// https://claude.ai/artifact/QT4yDTx9qNLTbL37XeZXJQ). A história vira capítulos (CAPITULOS) de missões com etapas
-// (HISTORIA). A névoa, as regiões e os níveis em que elas abrem ficam iguais; cada região continua abrindo numa missão.
-// Entrega 1: o Ato I inteiro (capítulos 1 a 5, Nv 1 a 12). Os capítulos 6 a 15 ainda são a missão de uma etapa de antes
-// (h6 a h15) e viram capítulos completos nas próximas entregas. As missões h1 a h5 de antes viraram o Ato I (pedido do
-// André: "elabore mais ainda... super atraente... todas as missões"), por isso saíram (remoção aprovada no plano).
-//
-// CAPITULOS: n, nome, nv (nível da primeira missão), ato, frase (cartão de abertura), diario (página do Diário na aba
-// Missões, aparece depois do capítulo), rumores (recado de um personagem ao subir para o nível nv, depois do capítulo).
-export const CAPITULOS = [
-  { n: 1, nome: 'A manhã de névoa', nv: 1, ato: 'Ato I · Desperto na Névoa', frase: 'Ninguém lembra de onde você veio. Nem você.',
-    diario: 'O Aldo me achou dormindo ao lado do poço, sem memória e com uma marca de estrela na mão. Uma parede de névoa lilás cerca a vila. Quem entra nela esquece tudo. No campo do leste, o Puglin Rei largou um fragmento rúnico que brilhou junto com a minha marca e sussurrou: "a estrela acordou".',
-    rumores: [{ nv: 2, quem: 'Tomás', texto: 'A minha bigorna rachou sozinha esta noite. Passa aqui na forja quando chegar no Nv 3.' }] },
-  { n: 2, nome: 'A bigorna rachada', nv: 3, ato: 'Ato I · Desperto na Névoa', frase: 'O ferro também guarda segredos.',
-    diario: 'Remendei a bigorna do Tomás com cobre. Dentro da rachadura tinha uma lasca de cristal azul que "veio do sul, de muito longe". Aprendi a forja, a banca da Rosa e a montar o meu jeito de lutar. A carroça de mercadoria da Rosa está atrasada há três semanas.',
-    rumores: [{ nv: 4, quem: 'Bento', texto: 'Os lobos uivaram a noite inteira. Nunca uivam assim. No Nv 5 a gente conversa.' }] },
-  { n: 3, nome: 'Presa-de-Prata', nv: 5, ato: 'Ato I · Desperto na Névoa', frase: 'Na noite da Névoa, até os lobos têm dono.',
-    diario: 'Com o Bento, fiz uma coleira de ferro e couro e cansei o lobo alfa numa noite de lua. Presa-de-Prata me aceitou. No pescoço dele havia uma coleira de runas pretas, quebrada: alguém tentou prender o lobo com magia da Névoa.',
-    rumores: [{ nv: 6, quem: 'Irmã Lúcia', texto: 'Mais dois aldeões acordaram sem lembrar o próprio nome. Vou precisar de você no Nv 8.' },
-      { nv: 7, quem: 'Aldo', texto: 'Tem terra boa nas Terras da Estrada. Quando chegar a hora, conversamos.' }] },
-  { n: 4, nome: 'Os que esquecem', nv: 8, ato: 'Ato I · Desperto na Névoa', frase: 'A Névoa não mata. Ela apaga.',
-    diario: 'Abri a estrada do sul vencendo Brasa, a Mãe-Imp. O Nico me ensinou a pescar no Lago Grande, comprei meu terreno ao lado da Cecília e do Dario e assei peixe para o remédio da Lúcia. O aldeão curado lembrou de encapuzados de olhos cinzentos levando a carroça da Rosa para o leste.',
-    rumores: [{ nv: 9, quem: 'Nico', texto: 'Tem água borbulhando diferente no meio do Lago Grande. Só dá pra chegar de barco.' },
-      { nv: 10, quem: 'Mestre Ivo', texto: 'Você já pode evoluir peças para Rara. Pergunte ao Tomás.' },
-      { nv: 11, quem: 'Rosa', texto: 'Se achar a minha carroça, a casa te paga. Fale comigo no Nv 12.' }] },
-  { n: 5, nome: 'A caravana perdida', nv: 12, ato: 'Ato I · Desperto na Névoa', frase: 'Encapuzados de olhos cinzentos. Quem são eles?',
-    diario: 'Segui as rodas da carroça da Rosa pelo Bosque do Sul até Sombra, um lobo da Névoa que a guardava. Salvei a lenha num pack, aprendi a destruir, evoluir e reforçar, e de barquinho achei no meio do lago o diário do condutor: "Eles abriram caminho até a montanha. O selo de lá vai ser o primeiro a cair."',
-    rumores: [{ nv: 14, quem: 'Gaspar', texto: 'A pedra do selo, aqui na montanha, está quente. Nunca esteve.' },
-      { nv: 15, quem: 'Bráulio', texto: 'Pago bem por couro no sudeste, mas a pé ninguém chega.' },
-      { nv: 16, quem: 'Cecília', texto: 'Bora testar a sua espada nos Puglins do Nv 15?' },
-      { nv: 17, quem: 'Mestre Ivo', texto: 'Aquela lasca de cristal do Tomás... preciso falar com você. Venha quando chegar no Nv 18.' }] },
-  { n: 6, nome: 'Debaixo da montanha', nv: 15, ato: 'Ato II · O primeiro selo', frase: 'O primeiro selo está cedendo.',
-    diario: 'Levantei uma casa de verdade no meu terreno e dormi debaixo do meu próprio teto. Com a Dona Sálvia fiz horta e sopa para quem ia descer na montanha. Com o passe do Gaspar e alguém do time, desci na Caverna da Montanha: no Trono do Warrok o trono estava vazio e um encapuzado de máscara guardava o selo rachado. Quando toquei o selo, vi uma mulher de cabelo prateado segurando uma luz pequena. Ela chorava: "Me perdoa."',
-    rumores: [{ nv: 20, quem: 'Malaquias', texto: 'Metal parado não dá dinheiro. Preciso de alguém com rodas. Passa aqui.' },
-      { nv: 21, quem: 'Tomás', texto: 'A sua lasca de cristal está quente de novo. Igual àquela pedra do selo.' },
-      { nv: 22, quem: 'Bráulio', texto: 'Uns encapuzados passaram pelo sudeste. Não pagaram nada e levaram couro.' },
-      { nv: 23, quem: 'Dario', texto: 'Máscara cinza? Já vi uma dessas. Faz muito tempo. Deixa pra lá.' }] },
-  { n: 7, nome: 'Rodas para o sudeste', nv: 20, ato: 'Ato II · O primeiro selo', frase: 'Além do leste, os golens acordaram.',
-    diario: 'Montei o carrinho e levei metal do Malaquias até o Nico. Os batedores do Aldo foram atacados no sudeste por um Velado de capuz e espada: agora eles têm nome. Com lenha para o Bráulio, aprendi a cuidar das rodas, e derrubei Brasa-Antiga, um golem do tamanho de uma casa. Do alto do morro, alguém de capa cinza assistia.',
-    rumores: [{ nv: 28, quem: 'Gaspar', texto: 'Um homem de capa cinza passou pela boca da caverna e perguntou por você. Pelo nome.' },
-      { nv: 29, quem: 'Cecília', texto: 'Se esse tal de capa cinza aparecer, eu vou junto. Nem discute.' }] },
-  { n: 8, nome: 'A Lâmina Cinzenta', nv: 28, ato: 'Ato II · O primeiro selo', frase: 'Quem segura a névoa do oeste?',
-    diario: 'Fiz uma peça Épica com reforço, o meu Colar de Estrela e ensopado para a caçada. Com o time, derrubei o Warrok e o oeste abriu. Depois veio ele: Kael, a Lâmina Cinzenta. Lutou comigo até a metade e parou: "Você não lembra mesmo de mim... Ela vai gostar de saber." Na Chave do Oeste vi um salão de cristal onde vozes cantavam um nome: Aethra. O Mestre Ivo me chamou de Sentinela da Ordem.',
-    rumores: [{ nv: 32, quem: 'Abel', texto: 'No Posto do Oeste todo mundo fala de você. E de um homem de capa cinza.' },
-      { nv: 34, quem: 'Bento', texto: 'Andei pelo oeste. O rio está cinza de manhã. Nunca foi.' },
-      { nv: 35, quem: 'Tomás', texto: 'Aprendiz da Ordem? O Ivo nunca contou isso pra ninguém.' },
-      { nv: 36, quem: 'Dario', texto: 'Kael... Esse nome eu conheço. Me deixa pensar.' }] },
-  { n: 9, nome: 'A trilha da serra', nv: 33, ato: 'Ato III · As estradas de Vael', frase: 'O norte guarda o caminho das grutas.',
-    diario: 'Montei na Presa-de-Prata e segui a estrada do oeste até a Vila do Rio Claro. O totem acendeu sob a minha marca, o Capitão Heitor me recebeu e a Mirela agora vive lá. Na Casa do Comércio o Otávio me ensinou a vender e comprar. Levei Doce de Abóbora do Abel até o Pedrão, pesquei uma máscara de Velado no rio cinza e venci a Velada Tecelã. Pedra-Viva caiu e a trilha do norte abriu: lá do alto, uma luz roxa pisca dentro da serra, e alguém canta.',
-    rumores: [{ nv: 39, quem: 'Dario', texto: 'Aquele canto da serra... o meu irmão ouvia igual. Me leva lá. Por favor.' }] },
-  { n: 10, nome: 'O selo que caiu', nv: 40, ato: 'Ato III · As estradas de Vael', frase: 'Um selo caiu. Outros vão cair.',
-    diario: 'No Pouso da Serra, a Úrsula me falou da gruta que canta. Achei um pingente quebrado: era do irmão do Dario. Dentro da gruta, o Kael quebrou o selo na minha frente. Nos pedaços vi muitas mãos de capa azul numa porta de pedra: "Dorme. Quando os selos caírem, você acorda." A Mestra Iara refez o meu jeito de lutar, o Malaquias reforçou a Ponte dos Juncos e a Mirela fez a tinta das runas. O Dario, na beira do rio: "Meu irmão não sabe quem eu sou."',
-    rumores: [{ nv: 43, quem: 'Mirela', texto: 'Se a Névoa come memória, talvez dê para devolver. Preciso de tempo, e de coisas raras.' },
-      { nv: 45, quem: 'Bento', texto: 'Na Ponte dos Juncos tem outra pedra que brilha. Igual à do Rio Claro.' },
-      { nv: 46, quem: 'Aldo', texto: 'Preciso que uma carta chegue ao Porto de Vael. Ninguém volta de lá faz anos. Fale comigo no Nv 47.' }] },
-  { n: 11, nome: 'A carta para o Porto', nv: 45, ato: 'Ato III · As estradas de Vael', frase: 'O mar espera do outro lado.',
-    diario: 'No Juncal toquei o terceiro totem. Levei a carta do Aldo pela estrada, passei pela emboscada dos Velados e venci Maíra, a Velada da Maré. No Porto de Vael, a Capitã Odete e a Dona Marta tinham esquecido que o continente existia. Levei conservas do Porto até o Abel. Agora me chamam de Voz das Estradas. Toda noite, uma luz roxa sai da Gruta dos Juncos e vai para o mar.',
-    rumores: [{ nv: 49, quem: 'Nico', texto: 'Barquinho no mar? Só louco. Eu iria.' },
-      { nv: 50, quem: 'Tomás', texto: 'Mítico. Nunca forjei um Mítico na vida. Me traz um?' }] },
-  { n: 12, nome: 'A luz roxa', nv: 50, ato: 'Ato IV · O mar esquecido', frase: 'No meio do mar, uma luz roxa.',
-    diario: 'Entrei na Gruta dos Juncos de noite e derrubei Bocarra, o Maw da Gruta. Desta vez cheguei antes dos Velados: segurei o selo do mar com a marca até ele fechar. Vi uma moça de cabelo prateado ensinando uma luz pequena a acender uma vela: "Viu? Luz não precisa ter medo." A Ilha do Meio voltou ao horizonte. Atravessei de barquinho e a Maré, quando viu a minha mão, contou de um rapaz de capa cinza que passou de barco carregando alguém dormindo. Alguém com uma estrela na mão.',
-    rumores: [{ nv: 54, quem: 'Cecília', texto: 'Sonhei com uma cidade de luz. Nunca vi uma cidade assim... mas eu sabia o caminho.' },
-      { nv: 57, quem: 'Capitã Odete', texto: 'Navio de verdade, só com 40 mil de ouro. Vai juntando.' }] },
-  { n: 13, nome: 'O cais de Aurora', nv: 54, ato: 'Ato IV · O mar esquecido', frase: 'Uma cidade inteira esquecida.',
-    diario: 'Fiz o Pack de Pérolas com a Maré e o navio da Ordem com a Capitã Odete. Na Gruta da Ilha, o Kael quis a minha estrela. O Dario entrou na frente: "Kael, sou eu." O Kael fugiu e deixou cair uma insígnia de aprendiz da Ordem. No selo vi um rapaz de capa cinza me carregando por uma estrada de névoa: "Aguenta. Tem uma vila logo ali." O Mestre Ivo: "Kael foi meu aprendiz. O melhor que eu tive." Venci o Abissal e levei pérolas no porão até o Cais de Aurora. A Cecília conhece essa cidade sem nunca ter vindo.',
-    rumores: [{ nv: 66, quem: 'Sálvio', texto: 'Só a praça de Aurora tem gente. Mas à noite as janelas das casas vazias acendem sozinhas.' }] },
-  { n: 14, nome: 'As janelas acesas', nv: 68, ato: 'Ato V · Aurora', frase: 'Alguém acendeu as janelas de Aurora.',
-    diario: 'Em Aurora, de noite, achei três ecos: um brinquedo, uma coroa partida e uma carta da Vesper: "Se eu acender o Coração mais uma vez, todos voltam." A Cecília achou a casa da avó dela, consertamos juntos e ela me deu o Colar de Estrela. A Mirela fez o Catalisador da Memória. Na Gruta da Serra de Aurora, o Dario chamou o irmão e o catalisador fez o resto. O Kael caiu de joelhos: "Dario?" Foi ele que me deixou no poço. Lembrou de tudo e mesmo assim escolheu a Geada. Fugiu, e eu e o time seguramos o selo. Na memória do selo, a Vesper jovem embalava uma luz pequena: "Vou te chamar de Aethra. Como a estrela."',
-    rumores: [{ nv: 81, quem: 'Fagulha', texto: 'Quem anda acendendo as pedras do leste? Toda noite uma acende sozinha.' },
-      { nv: 83, quem: 'Kael', texto: 'O último selo fica no Morro do Véu. A Geada chega lá antes da Chama.' }] },
-  { n: 15, nome: 'O último selo', nv: 84, ato: 'Ato V · Aurora', frase: 'O Pico da Névoa chama.',
-    diario: 'Levei Brasa Viva da Vila do Véu até a Clareira e o Tomás gravou a estrela na minha lâmina. No Morro do Véu, depois do Arauto, a Vesper apareceu: congelou todo mundo com um gesto e quebrou o último selo. O Mestre Ivo se pôs na minha frente e saiu ferido. A última memória contou a verdade: uma estrela caiu, uma lasca dela virou uma criança de luz, e a Vesper a achou. Eu sou o último fragmento vivo de Aethra. Com o elixir da Lúcia, o Mestre Ivo ficou de pé e abriu o caminho do Pico.',
-    rumores: [{ nv: 96, quem: 'Cecília', texto: 'Se ela fizer todo mundo esquecer de você, eu vou lembrar. Prometo.' },
-      { nv: 97, quem: 'Dario', texto: 'O Kael mandou recado pela Kira: na guerra, não vai me poupar. Nem eu a ele.' },
-      { nv: 98, quem: 'Aldo', texto: 'Te achei no poço. Volta pra cá depois, tá? Fale comigo.' }] },
-  { n: 16, nome: 'O Coração de Cristal', nv: 98, ato: 'Final · Estrela de Aethra', frase: 'A Névoa acaba onde começou.',
-    diario: 'Me despedi de todos e subi com o time até o Último Pouso. O Kael e a Geada subiram antes, atrás do Coração. Na Gruta da Névoa derrubamos o Sentinela de Cristal e, no Coração, a Vesper: fogo, gelo e raio, depois a Névoa fazendo meus amigos esquecerem de mim. A Cecília lembrou primeiro, como prometeu. Caída, a Vesper me olhou: "Aethra... você cresceu." Encostei a marca no Coração e a rachadura fechou com a minha luz. A névoa sumiu do céu. Mas o Mestre Ivo olhou além da cordilheira: a estrela não caiu sozinha. Continua...',
-    rumores: [] },
-];
-// Cenas da história (André 2026-11-11: "acrescenta cinemáticas em algumas missões"). Não é vídeo gravado: roda dentro
-// do jogo, com a câmera andando em volta do herói de verdade (a cara, a roupa e a arma de agora) e dos NPCs, com faixas
-// de cinema, legenda e o botão Pular (godot-prototipo/cinematica.gd). O servidor manda { t: 'cena', id } na hora certa.
-// heroi: onde o herói fica (pos [x, z] no mundo, ry em radianos, deitado = começa caído e levanta na tomada 'levantar').
-// npcs: quem vira para o herói. Tomadas: d = segundos; de/para = câmera { p: [x, y, z], o: [x, y, z] } (o = para onde
-// olha; y conta da altura do herói; com rel: true, x e z contam a partir do herói); fala = [quem, texto] (quem vazio =
-// narração; {nome} = o nome do herói); preto = a tomada começa saindo do preto; acao = 'levantar'.
-const POCO_H = [-4.2, -15.6]; // ao lado do poço da praça, de frente para o Aldo
-export const CENAS = {
-  acordar: { nome: 'Acordar', heroi: { pos: POCO_H, ry: -2.6, deitado: true }, npcs: ['lider'], tomadas: [
-    { d: 4.6, preto: 1.4, de: { p: [24, 24, 14], o: [-6, 0.5, -14] }, para: { p: [9, 10, -2], o: [-5.5, 0.4, -14.8] }, fala: ['', 'Ninguém lembra de onde você veio.'] },
-    { d: 3.2, de: { p: [-2.5, 0.65, -14.6], o: [-4.2, 0.2, -15.6] }, para: { p: [-2.9, 0.55, -14.9], o: [-4.2, 0.2, -15.6] }, fala: ['', 'Nem você.'] },
-    { d: 4.4, acao: 'levantar', de: { p: [-1.7, 1.0, -14.5], o: [-4.2, 0.8, -15.6] }, para: { p: [-1.9, 1.5, -14.4], o: [-4.2, 1.35, -15.6] } },
-    { d: 4.0, de: { p: [-2.9, 1.75, -14.4], o: [-6, 1.45, -18.6] }, para: { p: [-3.15, 1.7, -14.65], o: [-6, 1.45, -18.6] }, fala: ['Aldo', 'Te achei aqui ao amanhecer, dormindo do lado do poço.'] },
-    { d: 2.4, de: { p: [-6.0, 1.7, -17.55], o: [-4.2, 1.45, -15.6] }, para: { p: [-5.9, 1.68, -17.4], o: [-4.2, 1.45, -15.6] }, fala: ['Aldo', 'Lembra do seu nome?'] },
-    { d: 2.2, de: { p: [-5.9, 1.68, -17.4], o: [-4.2, 1.45, -15.6] }, para: { p: [-5.8, 1.66, -17.25], o: [-4.2, 1.45, -15.6] }, fala: ['{nome}', '...{nome}.'] },
-    { d: 3.6, de: { p: [-1.2, 1.6, -19.4], o: [-5.1, 1.2, -17.1] }, para: { p: [-0.9, 1.9, -18.5], o: [-5.1, 1.2, -17.1] }, fala: ['Aldo', 'Pelo menos isso. Venha, fale comigo: tem muita coisa que você precisa saber.'] },
-  ] },
-  // As outras cenas (André 2026-11-11: "faz as outras, depois eu vou corrigindo"): tocam no fim de uma etapa, onde o herói
-  // estiver. rel: 'heroi' = câmera em volta do herói, girada com ele (z para a frente dele); branco: memória (a tela some
-  // no branco e a legenda conta); fx: brilho na mão do herói.
-  fragmento: { nome: 'O fragmento', tomadas: [
-    { d: 3.0, rel: 'heroi', fx: 'brilho', de: { p: [0.9, 1.3, 1.8], o: [0, 0.9, 0] }, para: { p: [0.6, 1.45, 1.4], o: [0, 1.0, 0] }, fala: ['', 'O fragmento brilha junto com a marca da sua mão.'] },
-    { d: 3.4, rel: 'heroi', de: { p: [0.18, 1.66, 0.95], o: [0, 1.6, 0] }, para: { p: [0.12, 1.66, 0.78], o: [0, 1.6, 0] }, fala: ['Uma voz', '"...a estrela acordou."'] },
-    { d: 3.2, rel: 'heroi', de: { p: [-1.5, 2.0, 2.5], o: [0, 1.0, 0] }, para: { p: [-3, 6.5, 5], o: [0, 0.6, 0] }, fala: ['', 'Depois, apaga.'] },
-  ] },
-  presa: { nome: 'Presa-de-Prata', tomadas: [
-    { d: 3.6, rel: 'heroi', de: { p: [2.2, 0.5, 1.6], o: [0, 0.6, 0] }, para: { p: [1.6, 0.6, 2.2], o: [0, 0.7, 0] }, fala: ['', 'Presa-de-Prata deita na grama, ofegante.'] },
-    { d: 3.4, rel: 'heroi', de: { p: [0.4, 1.66, 1.3], o: [0, 1.6, 0] }, para: { p: [0.3, 1.66, 1.1], o: [0, 1.6, 0] }, fala: ['{nome}', 'Calma... ninguém vai te machucar.'] },
-    { d: 3.4, rel: 'heroi', de: { p: [-3, 2.2, 3], o: [0, 0.8, 0] }, para: { p: [-4, 3, 0.5], o: [0, 0.8, 0] }, fala: ['', 'Ele deixa você pôr a coleira.'] },
-  ] },
-  diario: { nome: 'O diário do condutor', tomadas: [
-    { d: 3.8, rel: 'heroi', de: { p: [6, 4, 6], o: [0, 0.8, 0] }, para: { p: [4, 3, 7], o: [0, 0.8, 0] }, fala: ['', 'Junto com o peixe, sobe uma caixa da carroça da Rosa.'] },
-    { d: 3.4, rel: 'heroi', de: { p: [0.6, 1.3, 1.3], o: [0, 1.0, 0] }, para: { p: [0.5, 1.25, 1.1], o: [0, 1.0, 0] }, fala: ['', 'Dentro, um caderno encharcado: o diário do condutor.'] },
-    { d: 4.8, rel: 'heroi', de: { p: [0.5, 1.55, 1.5], o: [0, 1.3, 0] }, para: { p: [0.4, 1.55, 1.3], o: [0, 1.3, 0] }, fala: ['{nome}', '"Eles abriram caminho até a montanha. O selo de lá vai ser o primeiro a cair."'] },
-    { d: 3.0, rel: 'heroi', de: { p: [-2, 3, 4], o: [0, 0.6, 0] }, para: { p: [-3, 5, 6], o: [0, 0.5, 0] }, fala: ['{nome}', 'Selo...?'] },
-  ] },
-  memoria1: { nome: 'Memória: a mulher de cabelo prateado', tomadas: [
-    { d: 2.6, rel: 'heroi', fx: 'brilho', de: { p: [0.7, 1.4, 1.0], o: [0, 1.1, 0] }, para: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'O selo racha debaixo da sua mão.'] },
-    { d: 4.4, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'Uma mulher de cabelo prateado segura uma luz pequena... e chora.'] },
-    { d: 3.0, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['Mulher', '"Me perdoa."'] },
-    { d: 2.8, rel: 'heroi', de: { p: [0.2, 1.66, 0.85], o: [0, 1.6, 0] }, para: { p: [0.16, 1.66, 0.75], o: [0, 1.6, 0] }, fala: ['{nome}', '...Quem é você?'] },
-  ] },
-  kael: { nome: 'Kael', tomadas: [
-    { d: 3.4, rel: 'heroi', de: { p: [-0.5, 1.7, -1.4], o: [0, 1.3, 6] }, para: { p: [-0.6, 1.75, -1.8], o: [0, 1.3, 6] }, fala: ['', 'Onde ele estava, só sobrou a névoa.'] },
-    { d: 3.6, rel: 'heroi', de: { p: [0.3, 1.66, 1.1], o: [0, 1.6, 0] }, para: { p: [0.22, 1.66, 0.95], o: [0, 1.6, 0] }, fala: ['Kael', '"Você não lembra mesmo de mim..."'] },
-    { d: 3.2, rel: 'heroi', de: { p: [3, 2.5, 4], o: [0, 1.0, 0] }, para: { p: [2, 2.2, 5], o: [0, 1.0, 0] }, fala: ['Kael', '"Ela vai gostar de saber."'] },
-    { d: 2.6, rel: 'heroi', de: { p: [0.22, 1.66, 0.9], o: [0, 1.6, 0] }, para: { p: [0.18, 1.66, 0.8], o: [0, 1.6, 0] }, fala: ['{nome}', 'Ela... quem?'] },
-  ] },
-  memoria2: { nome: 'Memória: Aethra', tomadas: [
-    { d: 2.6, rel: 'heroi', fx: 'brilho', de: { p: [0.7, 1.4, 1.0], o: [0, 1.1, 0] }, para: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'A Chave do Oeste acende na sua mão.'] },
-    { d: 4.0, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'Um salão de cristal. Vozes cantando um nome.'] },
-    { d: 3.0, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['Vozes', '"Aethra."'] },
-    { d: 2.6, rel: 'heroi', de: { p: [0.2, 1.66, 0.85], o: [0, 1.6, 0] }, para: { p: [0.16, 1.66, 0.75], o: [0, 1.6, 0] }, fala: ['{nome}', 'Aethra...'] },
-  ] },
-  // Atos III e IV (Entrega 4)
-  kael2: { nome: 'O selo da serra', tomadas: [
-    { d: 3.2, rel: 'heroi', de: { p: [-0.5, 1.7, -1.4], o: [0, 1.2, 6] }, para: { p: [-0.6, 1.75, -1.8], o: [0, 1.2, 6] }, fala: ['Dario', '"KAEL!"'] },
-    { d: 3.4, rel: 'heroi', de: { p: [3, 2.2, 4], o: [0, 1.0, 0] }, para: { p: [2.4, 2.0, 4.6], o: [0, 1.0, 0] }, fala: ['', 'Ele para por um segundo. Só um.'] },
-    { d: 3.2, rel: 'heroi', de: { p: [0.6, 1.3, 1.3], o: [0, 0.6, 0] }, para: { p: [0.5, 1.1, 1.1], o: [0, 0.5, 0] }, fala: ['', 'E quebra o selo assim mesmo.'] },
-    { d: 2.8, rel: 'heroi', de: { p: [0.22, 1.66, 0.9], o: [0, 1.6, 0] }, para: { p: [0.18, 1.66, 0.8], o: [0, 1.6, 0] }, fala: ['Dario', 'Ele nem olhou pra mim...'] },
-  ] },
-  memoria3: { nome: 'Memória: a porta de pedra', tomadas: [
-    { d: 2.6, rel: 'heroi', fx: 'brilho', de: { p: [0.7, 1.4, 1.0], o: [0, 1.1, 0] }, para: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'Os pedaços do selo ainda estão quentes.'] },
-    { d: 4.2, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'Muitas mãos de capa azul encostam numa porta de pedra.'] },
-    { d: 3.6, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['Vozes', '"Dorme. Quando os selos caírem, você acorda."'] },
-    { d: 2.6, rel: 'heroi', de: { p: [0.2, 1.66, 0.85], o: [0, 1.6, 0] }, para: { p: [0.16, 1.66, 0.75], o: [0, 1.6, 0] }, fala: ['{nome}', 'Eu... dormia?'] },
-  ] },
-  memoria4: { nome: 'Memória: a vela', tomadas: [
-    { d: 2.6, rel: 'heroi', fx: 'brilho', de: { p: [0.7, 1.4, 1.0], o: [0, 1.1, 0] }, para: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'O selo do mar fecha debaixo da sua mão.'] },
-    { d: 4.2, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'Uma moça de cabelo prateado ensina uma luz pequena a acender uma vela.'] },
-    { d: 3.4, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['Moça', '"Viu? Luz não precisa ter medo."'] },
-    { d: 3.4, rel: 'heroi', de: { p: [-2, 3, 4], o: [0, 0.8, 0] }, para: { p: [-3, 5.5, 6], o: [0, 0.6, 0] }, fala: ['', 'Lá fora, a névoa do mar recua. A Ilha do Meio aparece no horizonte.'] },
-  ] },
-  kael3: { nome: 'Kael, sou eu', tomadas: [
-    { d: 3.2, rel: 'heroi', de: { p: [0.3, 1.66, 1.1], o: [0, 1.6, 0] }, para: { p: [0.22, 1.66, 0.95], o: [0, 1.6, 0] }, fala: ['Kael', '"Me dá a estrela e ninguém mais se machuca."'] },
-    { d: 3.2, rel: 'heroi', de: { p: [-0.5, 1.7, -1.4], o: [0, 1.2, 6] }, para: { p: [-0.6, 1.75, -1.8], o: [0, 1.2, 6] }, fala: ['Dario', '"Kael, sou eu. O Dario."'] },
-    { d: 3.4, rel: 'heroi', de: { p: [3, 2.5, 4], o: [0, 1.0, 0] }, para: { p: [2, 2.2, 5], o: [0, 1.0, 0] }, fala: ['', 'Ele leva a mão à cabeça e some na névoa.'] },
-    { d: 3.0, rel: 'heroi', de: { p: [0.6, 1.0, 1.2], o: [0, 0.2, 0] }, para: { p: [0.5, 0.8, 1.0], o: [0, 0.1, 0] }, fala: ['', 'No chão ficou uma insígnia de aprendiz da Ordem.'] },
-  ] },
-  memoria5: { nome: 'Memória: quem te carregou', tomadas: [
-    { d: 2.6, rel: 'heroi', fx: 'brilho', de: { p: [0.7, 1.4, 1.0], o: [0, 1.1, 0] }, para: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'O selo da ilha fica de pé.'] },
-    { d: 4.4, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'Um rapaz de capa cinza, ferido, carrega você por uma estrada de névoa.'] },
-    { d: 3.4, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['Rapaz', '"Aguenta. Tem uma vila logo ali."'] },
-    { d: 2.6, rel: 'heroi', de: { p: [0.2, 1.66, 0.85], o: [0, 1.6, 0] }, para: { p: [0.16, 1.66, 0.75], o: [0, 1.6, 0] }, fala: ['{nome}', 'Kael...?'] },
-  ] },
-  // Ato V e o final (Entrega 5)
-  kael4: { nome: 'Dario?', tomadas: [
-    { d: 3.0, rel: 'heroi', fx: 'brilho', de: { p: [0.7, 1.3, 1.2], o: [0, 1.0, 0] }, para: { p: [0.55, 1.3, 1.0], o: [0, 1.0, 0] }, fala: ['', 'Você encosta o Catalisador da Memória no peito dele.'] },
-    { d: 3.2, rel: 'heroi', de: { p: [3, 1.4, 4], o: [0, 0.6, 0] }, para: { p: [2.4, 1.2, 4.4], o: [0, 0.5, 0] }, fala: ['', 'O Kael cai de joelhos.'] },
-    { d: 2.6, rel: 'heroi', de: { p: [0.3, 1.66, 1.1], o: [0, 1.6, 0] }, para: { p: [0.22, 1.66, 0.95], o: [0, 1.6, 0] }, fala: ['Kael', '"...Dario?"'] },
-    { d: 3.8, rel: 'heroi', de: { p: [0.3, 1.66, 1.1], o: [0, 1.6, 0] }, para: { p: [0.22, 1.66, 0.95], o: [0, 1.6, 0] }, fala: ['Kael', '"Fui eu que te deixei no poço. Ela queria você."'] },
-    { d: 3.4, rel: 'heroi', de: { p: [0.3, 1.66, 1.1], o: [0, 1.6, 0] }, para: { p: [0.22, 1.66, 0.95], o: [0, 1.6, 0] }, fala: ['Kael', '"Lembrar não muda nada. Eu sou a Geada."'] },
-  ] },
-  memoria6: { nome: 'Memória: Aethra', tomadas: [
-    { d: 2.6, rel: 'heroi', fx: 'brilho', de: { p: [0.7, 1.4, 1.0], o: [0, 1.1, 0] }, para: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'O Kael some na névoa. Você e o time seguram o selo.'] },
-    { d: 4.4, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'A Vesper, jovem, embala uma luz pequena no colo.'] },
-    { d: 3.6, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['Vesper', '"Vou te chamar de Aethra. Como a estrela."'] },
-    { d: 2.6, rel: 'heroi', de: { p: [0.2, 1.66, 0.85], o: [0, 1.6, 0] }, para: { p: [0.16, 1.66, 0.75], o: [0, 1.6, 0] }, fala: ['{nome}', 'Aethra... sou eu.'] },
-  ] },
-  vesper_veu: { nome: 'Vesper', tomadas: [
-    { d: 3.6, rel: 'heroi', de: { p: [-0.5, 1.7, -1.4], o: [0, 1.6, 6] }, para: { p: [-0.7, 1.9, -2.0], o: [0, 1.8, 6] }, fala: ['', 'No alto do morro, uma mulher de cabelo prateado espera.'] },
-    { d: 3.2, rel: 'heroi', de: { p: [0.3, 1.66, 1.1], o: [0, 1.6, 0] }, para: { p: [0.22, 1.66, 0.95], o: [0, 1.6, 0] }, fala: ['Vesper', '"Você cresceu."'] },
-    { d: 3.4, rel: 'heroi', de: { p: [3, 2.5, 4], o: [0, 1.0, 0] }, para: { p: [4, 3.2, 5], o: [0, 1.0, 0] }, fala: ['', 'Um gesto, e todo mundo congela. O último selo se parte.'] },
-    { d: 3.4, rel: 'heroi', de: { p: [-2, 2.0, 2.5], o: [0, 1.0, 0] }, para: { p: [-1.6, 1.8, 2.0], o: [0, 1.0, 0] }, fala: ['Mestre Ivo', '"Não. Ela não."'] },
-    { d: 3.4, rel: 'heroi', de: { p: [-3, 3, 5], o: [0, 0.8, 0] }, para: { p: [-4, 5, 7], o: [0, 0.6, 0] }, fala: ['', 'O Mestre Ivo se põe na sua frente e cai ferido. A Vesper some na névoa.'] },
-  ] },
-  memoria7: { nome: 'Memória: a estrela que caiu', tomadas: [
-    { d: 2.6, rel: 'heroi', fx: 'brilho', de: { p: [0.7, 1.4, 1.0], o: [0, 1.1, 0] }, para: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'Os pedaços do último selo brilham sob a sua mão.'] },
-    { d: 4.0, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'Uma estrela cai do céu sobre Aurora.'] },
-    { d: 4.0, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'Uma lasca dela vira uma criança de luz. A Vesper a acha.'] },
-    { d: 4.0, rel: 'heroi', branco: 0.7, de: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'Você é o último fragmento vivo de Aethra.'] },
-  ] },
-  final: { nome: 'O Coração de Cristal', tomadas: [
-    { d: 3.4, rel: 'heroi', de: { p: [0.3, 1.66, 1.1], o: [0, 1.6, 0] }, para: { p: [0.22, 1.66, 0.95], o: [0, 1.6, 0] }, fala: ['Vesper', '"Aethra... você cresceu."'] },
-    { d: 3.4, rel: 'heroi', fx: 'brilho', de: { p: [0.7, 1.4, 1.0], o: [0, 1.1, 0] }, para: { p: [0.55, 1.4, 0.85], o: [0, 1.1, 0] }, fala: ['', 'Você encosta a marca no Coração. A rachadura fecha com a sua luz.'] },
-    { d: 4.2, rel: 'heroi', branco: 0.5, de: { p: [-3, 4, 6], o: [0, 1.0, 0] }, para: { p: [-6, 12, 12], o: [0, 1.5, 0] }, fala: ['', 'A névoa some do céu no mundo inteiro. As janelas de Aurora acendem de verdade.'] },
-    { d: 3.8, rel: 'heroi', de: { p: [-0.5, 1.7, -1.4], o: [0, 1.6, 6] }, para: { p: [-0.6, 1.8, -1.8], o: [0, 1.7, 6] }, fala: ['', 'A Vesper fica no Pico, como espírito, guardando o Coração.'] },
-    { d: 3.6, rel: 'heroi', de: { p: [0.2, 1.66, 0.85], o: [0, 1.6, 0] }, para: { p: [0.16, 1.66, 0.75], o: [0, 1.6, 0] }, fala: ['{nome}', 'Acabou.'] },
-  ] },
-};
-// Chefes com nome da história: um monstro do campo vira o chefe quando o herói da etapa chega perto (o mesmo modelo,
-// maior e com outro brilho; sem modelo novo). vida e dano: vezes o do campo. noite: só aparece à noite (19h às 5h).
-export const CHEFES_HISTORIA = {
-  gorduncho: { nome: 'Gorduncho, o Puglin Rei', tipo: 'puglin', campo: 'caca1', vida: 6, dano: 1.4, escala: 1.7, cor: 0xb04dff },
-  presa: { nome: 'Presa-de-Prata, o alfa', tipo: 'lobo', campo: 'caca3', vida: 6, dano: 1.4, escala: 1.45, cor: 0xe8f2ff, noite: true },
-  brasa: { nome: 'Brasa, a Mãe-Imp', tipo: 'imp', campo: 'caca2', vida: 6, dano: 1.5, escala: 1.6, cor: 0xff5a1a },
-  sombra: { nome: 'Sombra, o lobo da Névoa', tipo: 'lobo', campo: 'caca6', vida: 7, dano: 1.5, escala: 1.55, cor: 0x7a5ad8 },
-  // Ato II. humano: o app troca o corpo do monstro pelo corpo do herói (modelo de NPC) com a roupa da armadura
-  // (CLAUDE.md: humanos usam o corpo do herói); sala: monstro da sala da caverna em vez do campo; foge: com essa fração
-  // da vida ele para a luta e some na névoa (conta como vencido na missão); fala: o que ele diz ao sumir.
-  velado_montanha: { nome: 'Velado da Montanha', tipo: 'warrok', sala: 'sala3', vida: 1.2, dano: 1.1, escala: 1, cor: 0x8e96a8,
-    humano: { modelo: 'shibu_sombrio', roupa: 'chapeu2,peitoral1,calca1,botas1,capa1' } },
-  cacador: { nome: 'Velado Caçador', tipo: 'imp', campo: 'caca10', vida: 7, dano: 1.5, escala: 1, cor: 0x8e96a8,
-    humano: { modelo: 'shibu_sombrio', roupa: 'chapeu1,peitoral1,calca1,botas1,capa1' } },
-  brasa_antiga: { nome: 'Brasa-Antiga', tipo: 'golem_pedra', campo: 'caca11', vida: 8, dano: 1.6, escala: 2, cor: 0xff7a2a },
-  kael: { nome: 'Kael, a Lâmina Cinzenta', tipo: 'golem_pedra', campo: 'caca11', vida: 9, dano: 1.7, escala: 1, cor: 0xb8c0cc, foge: 0.5,
-    fala: 'Kael: "Você não lembra mesmo de mim... Ela vai gostar de saber." E some na névoa.',
-    humano: { modelo: 'cabelo_m', roupa: 'peitoral2,calca2,botas2,capa2' } },
-  // Atos III e IV (Entrega 4): os Velados com nome usam o corpo do herói; o Kael volta duas vezes e foge de novo.
-  tecela: { nome: 'Velada Tecelã', tipo: 'lobo', campo: 'c_v2', vida: 7, dano: 1.5, escala: 1, cor: 0x9a8ec0,
-    humano: { modelo: 'shibu_sombrio', roupa: 'chapeu2,peitoral1,calca1,botas1,capa1' } },
-  pedra_viva: { nome: 'Pedra-Viva, o Golem da Serra', tipo: 'golem', campo: 'c_v3', vida: 8, dano: 1.6, escala: 2.1, cor: 0x9aa4b0 },
-  kael2: { nome: 'Kael, a Lâmina Cinzenta', tipo: 'golem', campo: 'cav_serra_norte', vida: 9, dano: 1.7, escala: 1, cor: 0xb8c0cc, foge: 0.4,
-    fala: 'Kael para por um segundo quando ouve o próprio nome... e quebra o selo assim mesmo. Some na névoa.',
-    humano: { modelo: 'cabelo_m', roupa: 'peitoral2,calca2,botas2,capa2' } },
-  maira: { nome: 'Maíra, a Velada da Maré', tipo: 'lobo', campo: 'c_v6', vida: 8, dano: 1.6, escala: 1, cor: 0x7ab8d8,
-    humano: { modelo: 'shibu_sombrio', roupa: 'chapeu1,peitoral1,calca1,botas1,capa1' } },
-  bocarra: { nome: 'Bocarra, o Maw da Gruta', tipo: 'maw', campo: 'cav_juncos', vida: 8, dano: 1.6, escala: 1.9, cor: 0x9a4dff, noite: true },
-  kael3: { nome: 'Kael, a Lâmina Cinzenta', tipo: 'golem', campo: 'cav_ilha', vida: 9, dano: 1.7, escala: 1, cor: 0xb8c0cc, foge: 0.35,
-    fala: 'Dario: "Kael, sou eu. O Dario." O Kael leva a mão à cabeça, foge e deixa cair uma insígnia de aprendiz da Ordem.',
-    humano: { modelo: 'cabelo_m', roupa: 'peitoral2,calca2,botas2,capa2' } },
-  abissal: { nome: 'Abissal, o Maw das Marés', tipo: 'maw', campo: 'c_i3', vida: 9, dano: 1.7, escala: 2.1, cor: 0x2a8ad8 },
-  // Ato V e o final (Entrega 5). skills: golpes com aviso no chão, do mesmo jeito dos bosses de mundo (COMBATE_BOSS e
-  // Simulacao.lancarSkillBoss); fases: com essa fração da vida o chefe muda (Simulacao.faseChefe): 'esquecer' = a Névoa
-  // faz o time parar e esquecer do herói por uns segundos; 'fundir' = cresce (esc), bate mais forte e chama o covil.
-  kael4: { nome: 'Kael, a Lâmina Cinzenta', tipo: 'golem', campo: 'cav_aurora', vida: 10, dano: 1.7, escala: 1, cor: 0xb8c0cc, foge: 0.25,
-    fala: 'O Catalisador da Memória brilha no peito do Kael. Ele cai de joelhos: "...Dario?" Depois levanta: "Lembrar não muda nada. Eu sou a Geada." E some na névoa.',
-    humano: { modelo: 'cabelo_m', roupa: 'peitoral2,calca2,botas2,capa2' } },
-  arauto: { nome: 'Arauto do Véu', tipo: 'warrok', campo: 'c_a7', vida: 10, dano: 1.7, escala: 2.4, cor: 0x9ad8ff,
-    skills: [{ k: 'salto', nome: 'Queda de cristal', cd: 11, aviso: 1.3, r: 6, dano: 1.8, ef: { atordoa: 1.2 } },
-      { k: 'area', nome: 'Estilhaços', cd: 9, aviso: 1.0, r: 5, dano: 1.4, ef: { dot: { k: 'sangra', dps: 0.025, dur: 6, max: 3 } } }] },
-  sentinela: { nome: 'Sentinela de Cristal', tipo: 'golem', campo: 'cav_nevoa', vida: 11, dano: 1.7, escala: 2.3, cor: 0xb89aff,
-    skills: [{ k: 'area', nome: 'Pulso de cristal', cd: 9, aviso: 1.1, r: 5.5, dano: 1.5, ef: { atordoa: 1 } },
-      { k: 'pedra', nome: 'Lança de cristal', cd: 7, aviso: 0.9, r: 2.6, dano: 1.6 }] },
-  vesper: { nome: 'Vesper, a Rainha das Luzes', tipo: 'warrok', campo: 'cav_nevoa', vida: 14, dano: 1.8, escala: 1, cor: 0xc8b8ff,
-    humano: { modelo: 'vivi', roupa: 'chapeu2,peitoral3,calca3,botas3,capa3' },
-    skills: [{ k: 'pocas', nome: 'Chuva de fogo', cd: 12, aviso: 1.1, n: 3, r: 3, fica: 5, dano: 0.7, ef: { dot: { k: 'queima', dps: 0.05, dur: 5, max: 1 } } },
-      { k: 'area', nome: 'Inverno', cd: 11, aviso: 1.2, r: 6, dano: 1.2, ef: { congela: 1.5 } },
-      { k: 'pedra', nome: 'Raio', cd: 6, aviso: 0.8, r: 2.4, dano: 1.6, ef: { atordoa: 0.8 } }],
-    fases: [{ vida: 0.6, k: 'esquecer', dur: 8, fala: 'Vesper: "Esqueçam." A Névoa toma o seu time: eles param e não lembram mais de você.',
-      volta: 'Cecília: "Eu prometi que ia lembrar!" O time volta para o seu lado.' },
-    { vida: 0.25, k: 'fundir', esc: 1.7, dano: 1.25, fala: 'A Vesper se funde ao Coração, cresce e chama os Maws e Golens da gruta!' }] },
-};
-// Missões principais, nesta ordem (uma de cada vez). nv = nível para o NPC dar a missão; npc = quem dá (id em
-// MAPA_CLAREIRA.npcs); cap = capítulo; libera = zona (ZONAS) ou recurso ('forja', 'lobo', 'pesca'); liberaNaEtapa = o
-// recurso já abre nessa etapa (para usar na própria missão: fundir na forja, montar no lobo, pescar).
-// pedido = o que o NPC diz ao dar; pronto = o que diz na entrega (quem fala é o NPC da última etapa); recebe = itens ao
-// aceitar; presente = itens na entrega. Depois da última etapa o herói volta ao NPC da missão, a não ser que a última
-// etapa já seja falar com alguém (shared/historia.js etapasDe). Prêmio de XP e ouro: HISTORIA_PREMIO.
-// Etapas (shared/historia.js casaEtapa; o servidor chama Simulacao.historia(j, ev, dados) em cada ação):
-//   ev: 'falar' (npc; fala = o que ele diz; entregar = itens que ele pega) · 'treino' (golpe no espantalho; skill) ·
-//   'item' (k, de: 'solto' | 'coleta' | 'pesca' | 'drop') · 'ter' (itens na mochila) · 'criar' (k: receita, ferramenta ou
-//   obra) · 'construir' (k) · 'terreno' · 'vender' · 'comprar' (k) · 'barra' · 'atributo' · 'montar' · 'matar' (campos,
-//   tipos, hc = chefe de CHEFES_HISTORIA) · 'destruir' · 'evoluir' (min = raridade) · 'reforcar' · 'pack_fez' (k) ·
-//   'pack' (npc que recebe) · 'pesca' (k, barco) · 'pos' (pos: [x, z, raio, altura mínima], barco) · 'pistas' (pontos) ·
-//   'noite'. kit: o NPC dá o que falta para fazer a etapa uma vez (só nas que ensinam; gratis = a ação não cobra) e
-//   criar/construir/pack mostram o material que falta e o Ir leva à fonte (shared/kit.js). n = quantas vezes; txt = o que aparece no quadrinho; diz = recado ao terminar a etapa; ja = já vale se
-//   ('lote', 'peca', 'tem', 'atributos'); alvo = para onde o "Ir" leva ('npc:id', 'caca:id', 'veio:tipo', 'pos', 'lote',
-//   'spot', 'treino' ou { item: alvo } para cada item que falta).
-const lobo = (n) => ({ ev: 'matar', campos: ['caca3'], tipos: ['lobo'], n, txt: 'Derrube lobos na Clareira dos Lobos' });
+// O que abre por nível (André 2026-12-22: "Missão história não trava mais nada, é só nível que trava"; a história
+// principal foi apagada, remoção aprovada: "Não quero que fique resquício nada delas"). Cada linha é uma região (ZONAS)
+// ou um recurso (RECURSOS_HISTORIA) e o nível em que abre; nome e id são os da missão que abria antes (o cérebro dos bots,
+// shared/amiga.js, travado, ainda diz "falta a missão ..." e lê HISTORIA.length, HISTORIA[i].nv e HISTORIA[i].nome).
+// Conta de antes guarda p.hist: quantas linhas já tinham aberto pelas missões feitas (shared/historia.js histValida).
 export const HISTORIA = [
-  // ---------- Capítulo 1 · A manhã de névoa (Nv 1) ----------
-  { id: 'a1', cap: 1, nv: 1, npc: 'lider', nome: 'Acordar', libera: [],
-    pedido: 'Te achei ao amanhecer, dormindo do lado do poço, com essa marca de estrela na mão. Ninguém aqui sabe de onde você veio. Vá ao Mestre Ivo, perto da praça: ele vai ver se você sabe se defender.',
-    lembra: 'Gente que chega do nada, com marca de estrela, deixa a vila com medo. Mostre ao Ivo e ao Bento quem você é.',
-    etapas: [
-      { ev: 'falar', npc: 'reset', txt: 'Fale com o Mestre Ivo', fala: 'Então é você que dormia no poço. Mostre o que essas mãos sabem: dez golpes no espantalho e, depois, uma habilidade.' },
-      { ev: 'treino', n: 10, txt: 'Dê 10 golpes no espantalho de treino', alvo: 'treino' },
-      { ev: 'treino', skill: true, txt: 'Use uma habilidade no espantalho', alvo: 'treino', diz: 'Mestre Ivo: Hm. O seu corpo lembra do que a cabeça esqueceu. Interessante...' },
-      { ev: 'falar', npc: 'andarilho', txt: 'Fale com o Bento, o andarilho', fala: 'O Aldo me contou de você. Quer ver o tamanho do problema? Suba na rocha grande, aqui do lado, e olhe em volta. Escalando, que é mais bonito.' },
-      { ev: 'pos', pos: [-12.6, 12.6, 6, 2.2], txt: 'Suba na rocha grande e olhe a Névoa', alvo: 'pos', diz: 'Lá de cima dá para ver: uma parede de névoa lilás em volta da vila inteira. Ela não se mexe com o vento.' },
-    ],
-    pronto: 'Viu a Névoa, né? Faz três luas que ela chegou, e ninguém que entrou nela voltou lembrando de nada. Fique com a gente. Mas antes, você vai precisar de ferramentas.' },
-  { id: 'a2', cap: 1, nv: 1, npc: 'lider', nome: 'Ferramentas de pedra', libera: [],
-    pedido: 'Desde que a Névoa chegou, a cerca da vila range a noite inteira, e eu já não tenho braço para tudo. Faça um machado e uma picareta com galhos e pedrinhas do chão. Depois me traga 5 lenhas e 3 pedras, por favor.',
-    lembra: 'A cerca não aguenta outra noite daquelas. Preciso da lenha e da pedra.',
-    etapas: [
-      { ev: 'item', de: 'solto', n: 4, txt: 'Pegue galhos ou pedrinhas soltos no chão', alvo: 'solto' },
-      { ev: 'criar', k: 'machado', ja: 'tem', txt: 'Crie o machado (Mochila > Criar > Ferramentas)' },
-      { ev: 'criar', k: 'picareta', ja: 'tem', txt: 'Crie a picareta (Mochila > Criar > Ferramentas)' },
-      { ev: 'item', k: 'lenha', de: 'coleta', n: 5, txt: 'Corte lenha nas árvores', alvo: 'veio:arvore' },
-      { ev: 'item', k: 'pedra', de: 'coleta', n: 3, txt: 'Minere pedra nas rochas', alvo: 'veio:pedra' },
-      { ev: 'falar', npc: 'lider', entregar: { lenha: 5, pedra: 3 }, txt: 'Leve 5 lenhas e 3 pedras para o Aldo' },
-    ],
-    pronto: 'Madeira boa, vai virar cerca. ...Escuta. Ontem à noite os Puglins saíram da Névoa e chegaram até o campo do leste. Isso nunca aconteceu.' },
-  { id: 'a3', cap: 1, nv: 1, npc: 'lider', nome: 'O que veio com a Névoa', libera: ['1b'],
-    pedido: 'Os Puglins da clareira do leste estão com os olhos acesos de roxo, e já chegaram às nossas plantações. Derrube seis antes que entrem na vila. E dizem que anda um grandão com eles...',
-    lembra: 'Ouvi os Puglins de novo, perto das plantações. Aqueles olhos roxos não saem da minha cabeça.',
-    etapas: [
-      { ev: 'matar', campos: ['caca1'], tipos: ['puglin'], n: 6, txt: 'Derrube Puglins na Clareira dos Puglins' },
-      { ev: 'matar', hc: 'gorduncho', txt: 'Derrote Gorduncho, o Puglin Rei', diz: 'Gorduncho caiu e deixou para trás uma pedra rúnica que brilha.' },
-      { ev: 'pos', pos: [77, -8, 7], txt: 'Toque no fragmento rúnico que brilha na clareira', alvo: 'pos', marca: true, cena: 'fragmento',
-        diz: 'O fragmento brilha junto com a marca da sua mão e sussurra: "...a estrela acordou." Depois apaga.' },
-    ],
-    pronto: 'Uma pedra que fala? Nunca vi isso em sessenta anos. ...Olha: a névoa do leste baixou, os Campos do Leste estão abertos. E o Mestre Ivo mandou isto para você.',
-    presente: { pocao: 3, pocao_mana: 2 } },
-  // ---------- Capítulo 2 · A bigorna rachada (Nv 3) ----------
-  { id: 'a4', cap: 2, nv: 3, npc: 'ferreiro', nome: 'Cobre para a bigorna', libera: ['forja'], liberaNaEtapa: 1,
-    pedido: 'Poxa, que bom que você passou! A minha bigorna rachou sozinha esta noite, e sem ela a vila fica sem ferramenta. Preciso de 6 minérios de cobre, do veio a leste da praça, para fundir e remendar.',
-    lembra: 'Sem bigorna eu não faço nem um prego. E essa rachadura... ela brilha à noite.',
-    etapas: [
-      { ev: 'item', k: 'minerio_cobre', de: 'coleta', n: 6, txt: 'Minere minério de cobre', alvo: 'veio:cobre' },
-      { ev: 'criar', k: 'barra_cobre', n: 2, txt: 'Funda 2 barras de cobre no forninho da ferraria do Tomás', alvo: 'estacao:pub_fornalha' },
-      { ev: 'falar', npc: 'ferreiro', entregar: { barra_cobre: 2 }, txt: 'Entregue as 2 barras de cobre ao Tomás' },
-    ],
-    pronto: 'Remendada! E olha o que tinha dentro da rachadura: uma lasca de cristal azul. Isso não é daqui. Veio do sul, de muito longe... A bigorna e o forninho aqui da ferraria são seus também, e a bancada da Rosa.' },
-  { id: 'a5', cap: 2, nv: 3, npc: 'comerciante', nome: 'A banca da Rosa', libera: [],
-    // André 2026-11-11: "quando você fala com a Rosa na missão ela te dá o material, aí você crafta na mesa"
-    pedido: 'O Tomás disse que você tem mão boa. A minha carroça de mercadoria anda atrasada e a banca está quase vazia. Tome 2 couros e 1 tecido: costure um short na bancada aqui do lado, e vamos fazer freguesia.',
-    lembra: 'Banca vazia não paga as contas. Enquanto a carroça não chega, cada venda conta.',
-    recebe: { couro: 2, tecido: 1 },
-    etapas: [
-      { ev: 'criar', k: 'short', txt: 'Costure um short na bancada ao lado da Rosa (Alfaiate)', alvo: 'estacao:pub_bancada' },
-      { ev: 'vender', txt: 'Venda qualquer coisa para a Rosa', alvo: 'npc:comerciante' },
-      { ev: 'comprar', k: 'pocao', n: 3, kit: true, txt: 'Compre 3 poções da Rosa', alvo: 'npc:comerciante' },
-    ],
-    pronto: 'Freguesia boa! Quem sabe vender anda com ouro no bolso. ...Minha carroça de mercadoria já devia ter chegado, sabe? Três semanas de atraso.' },
-  { id: 'a6', cap: 2, nv: 3, npc: 'ferreiro', nome: 'Sua própria luta', libera: [],
-    pedido: 'Aquela lasca de cristal que saiu da bigorna não me deixa dormir. Se vem coisa ruim por aí, quero você lutando do seu jeito. Monte a sua barra de habilidades e gaste os seus pontos de atributo.',
-    lembra: 'Tenho uma espada quase pronta para você. Só falta você achar o seu jeito de lutar.',
-    etapas: [
-      // André 2026-11-14: quem já tem as skills na barra não precisa tirar uma e pôr de novo. ver: abrir a aba
-      // Habilidades já conta (o app manda "barra_vista"); trocar uma skill também conta, como antes
-      { ev: 'barra', ver: true, txt: 'Confira sua barra de habilidades (Menu > Habilidades)', alvo: 'npc:ferreiro' },
-      { ev: 'atributo', ja: 'atributos', txt: 'Gaste seus pontos de atributo (Menu > Status)' },
-    ],
-    pronto: 'Agora sim. Toma: forjei pensando em você, uma espada Rara, do melhor ferro que eu tinha. ...Aquela lasca de cristal o Mestre Ivo pediu para ver. Ficou branco quando olhou.',
-    presente: { espada: { r: 1 } } },
-  // ---------- Capítulo 3 · Presa-de-Prata (Nv 5) ----------
-  { id: 'a7', cap: 3, nv: 5, npc: 'andarilho', nome: 'Uivos na clareira', libera: [],
-    pedido: 'Ouviu os lobos ontem? Uivaram a noite inteira, de um jeito que eu nunca ouvi. Tem alguma coisa deixando eles bravos. Derrube seis na Clareira dos Lobos e me traga 4 couros: tive uma ideia.',
-    lembra: 'Se os lobos continuarem assim, ninguém mais anda na estrada. Preciso daqueles couros.',
-    etapas: [
-      lobo(6),
-      { ev: 'ter', itens: { couro: 4 }, txt: 'Junte 4 couros', alvo: { couro: 'caca:caca3' } },
-    ],
-    pronto: 'Bom couro. Se a gente fizer uma coleira de verdade, talvez dê para amansar um deles. Um lobo na estrada vale mais que dez cavalos.' },
-  { id: 'a8', cap: 3, nv: 5, npc: 'andarilho', nome: 'A coleira', libera: [],
-    // ferro e cristal só na zona PvP (André 2026-12-03, MINAS_PVP; a zona abre no Nv 30): no Nv 5 a coleira leva cobre
-    pedido: 'A ideia é uma coleira: com ela, talvez dê para amansar um lobo. Mas couro sozinho não segura bicho bravo. Funda uma barra de cobre no forninho do Tomás (3 minérios) e traga com os couros.',
-    lembra: 'Sem metal a coleira arrebenta no primeiro puxão. Estou contando com você.',
-    etapas: [
-      { ev: 'item', k: 'minerio_cobre', de: 'coleta', n: 3, txt: 'Minere minério de cobre', alvo: 'veio:cobre' },
-      { ev: 'criar', k: 'barra_cobre', ja: 'tem', txt: 'Funda 1 barra de cobre no forninho da ferraria', alvo: 'estacao:pub_fornalha' },
-      { ev: 'falar', npc: 'andarilho', entregar: { barra_cobre: 1, couro: 4 }, txt: 'Leve a barra de cobre e 4 couros ao Bento' },
-    ],
-    pronto: 'Coleira pronta. Agora vem a parte difícil: o alfa da matilha. Ele só sai à noite.' },
-  { id: 'a9', cap: 3, nv: 5, npc: 'andarilho', nome: 'O alfa da noite', libera: ['lobo'], liberaNaEtapa: 2,
-    pedido: 'O alfa só aparece quando escurece, na Clareira dos Lobos. Não é para matar: é para cansar. Quando ele deitar, a coleira entra.',
-    lembra: 'O alfa só aparece de noite. E tem alguma coisa estranha no pescoço dele, eu vi de longe.',
-    etapas: [
-      { ev: 'noite', txt: 'Espere a noite (das 19h às 5h)', alvo: 'caca:caca3' },
-      { ev: 'matar', hc: 'presa', txt: 'Canse Presa-de-Prata, o lobo alfa', cena: 'presa', diz: 'Presa-de-Prata deita na grama, ofegante, e deixa você pôr a coleira.' },
-      { ev: 'montar', txt: 'Monte no lobo (botão de montar)' },
-      { ev: 'falar', npc: 'andarilho', txt: 'Corra montado até o Bento' },
-    ],
-    pronto: 'Olha só, ele te escolheu! Presa-de-Prata, que nome bom. Mas veja isto: no pescoço dele tinha uma coleira de runas pretas, já quebrada. Alguém tentou prender esse lobo com magia da Névoa. Não foi bicho.' },
-  // ---------- Capítulo 4 · Os que esquecem (Nv 8) ----------
-  { id: 'a10', cap: 4, nv: 8, npc: 'curandeira', nome: 'O caminho do lago', libera: ['1c'],
-    pedido: 'Mais dois aldeões acordaram sem lembrar o próprio nome. O remédio vem do Lago Grande, mas os Imps fecharam a estrada do sul. Por favor, abra caminho: derrube oito Imps e a mãe deles, a Brasa.',
-    lembra: 'Os dois ainda não lembram o próprio nome. Cada dia sem o remédio é pior.',
-    etapas: [
-      { ev: 'matar', campos: ['caca2'], tipos: ['imp'], n: 8, txt: 'Derrube Imps na Clareira dos Imps' },
-      { ev: 'matar', hc: 'brasa', txt: 'Derrote Brasa, a Mãe-Imp' },
-    ],
-    pronto: 'A névoa do sul baixou! O Bosque do Sul e o Lago Grande estão abertos. O Nico, o pescador, mora na beira do lago. Peixe de lá é parte do remédio.' },
-  { id: 'a11', cap: 4, nv: 8, npc: 'm_peixe', nome: 'A primeira vara', libera: ['pesca'], liberaNaEtapa: 0,
-    pedido: 'A Irmã Lúcia mandou você? Peixe do lago é parte do remédio dela, e eu sozinho não dou conta. Faça uma vara com 3 lenhas e 1 couro e pesque 4 lambaris na água borbulhando.',
-    lembra: 'Os aldeões esperam o caldo da Lúcia. Sem lambari não tem caldo.',
-    etapas: [
-      { ev: 'criar', k: 'vara', ja: 'tem', kit: true, txt: 'Crie a vara de pescar (Mochila > Criar > Ferramentas)' },
-      { ev: 'pesca', k: 'lambari', n: 4, txt: 'Pesque lambaris num spot do Lago Grande', alvo: 'spot' },
-    ],
-    pronto: 'Tem jeito para a coisa! Guarde os lambaris: assados, a Irmã Lúcia faz o caldo do remédio.' },
-  // André 2026-11-23 ("as missões da casa vai ter que mudar... pode ser pra escolher sua base do clã e construir, mas casa
-  // não faz sentido"): no lugar de comprar terreno, fundar o clã e a base (o lote 1 é do líder). Quem já tem terreno
-  // (ja: 'lote', vila ou base) passa direto. Mesmas 5 etapas de antes, para quem está no meio não pular nem travar.
-  { id: 'a12', cap: 4, nv: 8, npc: 'lider', nome: 'A base do clã', libera: [],
-    pedido: 'Você não pode morar no poço para sempre, e a Lúcia precisa dos peixes assados para o caldo. Aqui a Chama vive em clã: funde o seu, escolha um chão firme e erga a base. O lote 1 é seu. Monte bancada e fogão nele e asse dois peixes para ela.',
-    lembra: 'A Lúcia espera os peixes assados. E clã sem base não aguenta a Geada.',
-    etapas: [
-      { ev: 'base', ja: 'lote', txt: 'Funde o seu clã e a base (ícone Clã > Escolher o lugar da base)' },
-      { ev: 'construir', k: 'bancada', ja: 'peca', txt: 'Crie e coloque uma bancada no seu lote da base (martelo)', alvo: 'lote' },
-      { ev: 'construir', k: 'fogao', ja: 'peca', txt: 'Crie e coloque um fogão (pede 1 barra de ferro)', alvo: 'lote' },
-      { ev: 'criar', k: 'peixe_assado', n: 2, txt: 'Asse 2 peixes no fogão (2 lambaris cada)', alvo: 'lote' },
-      { ev: 'falar', npc: 'curandeira', entregar: { peixe_assado: 2 }, txt: 'Leve 2 peixes assados para a Irmã Lúcia' },
-    ],
-    pronto: 'O caldo ficou pronto... e funcionou! O aldeão lembrou de uma coisa só: encapuzados de olhos cinzentos levaram a carroça da Rosa para o leste. Ah, a Cecília deixou sementes de cenoura para você: "base sem horta é triste".',
-    presente: { pocao_mana: 2, semente_cenoura: 4 } },
-  // ---------- Capítulo 5 · A caravana perdida (Nv 12) ----------
-  { id: 'a13', cap: 5, nv: 12, npc: 'comerciante', nome: 'Rastros no bosque', libera: [],
-    pedido: 'Encapuzados levaram a minha carroça? Tudo que eu tinha estava nela! Por favor, siga as marcas de roda pelo Bosque do Sul e me conte o que achar.',
-    lembra: 'Não consigo pensar em outra coisa. Quem leva uma carroça inteira, e para quê?',
-    etapas: [
-      { ev: 'pistas', pontos: [[34, 79, 'a roda quebrada'], [41, 107, 'as caixas abertas'], [62, 112, 'as pegadas']], txt: 'Examine as pistas no Bosque do Sul',
-        diz: 'As pegadas são de botas, muitas, e terminam na carroça tombada. Tem um lobo escuro em volta dela.' },
-      { ev: 'matar', hc: 'sombra', txt: 'Derrote Sombra, o lobo da Névoa, perto da carroça' },
-    ],
-    pronto: 'A carroça tombada... e um lobo guardando? Lobo não guarda nada. Alguém mandou. Pelo menos a lenha da carga deu para salvar: o Seu Joca sabe o que fazer com ela.' },
-  { id: 'a14', cap: 5, nv: 12, npc: 'm_lenha', nome: 'Mercadoria salva', libera: [],
-    pedido: 'A Rosa me contou da carroça. A lenha da carga ainda dá para salvar: faça um pack aqui comigo e leve nas costas até a Ms. Sálvia, no bosque. É o dinheiro que a Rosa vai ter este mês.',
-    lembra: 'A Rosa precisa desse dinheiro. Leve o pack com cuidado até a Sálvia.',
-    etapas: [
-      { ev: 'pack_fez', k: 'lenha', kit: true, txt: 'Faça um Pack de Lenha com o Seu Joca', alvo: 'npc:m_lenha' },
-      { ev: 'pack', npc: 'm_horta', txt: 'Leve o pack nas costas até a Dona Sálvia', alvo: 'npc:m_horta' },
-      { ev: 'falar', npc: 'comerciante', txt: 'Conte para a Rosa que a carga foi salva' },
-    ],
-    pronto: 'Você fez isso por mim? ...Fique com o ouro do pack, você mereceu. Quando eu tiver carroça de novo, a casa te paga.' },
-  // Diárias (André 2026-11-16): a Rosa apresenta a aba Diárias; quem já passou daqui vê a aba do mesmo jeito (Nv 8)
-  { id: 'd1', cap: 5, nv: 12, npc: 'comerciante', nome: 'Tarefas do dia', libera: [],
-    pedido: 'A vila está se reerguendo, e todo dia falta mão em algum canto. Veja as Diárias no menu de Missões e termine uma. Tome estas sementes: plantar árvore também conta.',
-    lembra: 'Tem tarefa nova no menu de Missões, aba Diárias. Ajuda que chega todo dia faz diferença.',
-    recebe: { semente_betula: 4 },
-    etapas: [
-      { ev: 'diaria_vista', txt: 'Abra Missões > Diárias' },
-      { ev: 'diaria', txt: 'Termine 1 diária' },
-    ],
-    pronto: 'Viu? Todo dia tem trabalho e prêmio. Volte amanhã: as Diárias se renovam à meia-noite.' },
-  // ---------- Ato do Clã (André 2026-11-23: "Quero"): uma missão de clã em cada capítulo do Nv 12 ao 30, no meio da
-  // história (nenhuma sai). Ensinam: contratar recruta, a Escolta do Clã, subir o clã e, no Nv 30, o fim da Trégua
-  // (a guerra Chama x Geada). ja: quem já fez passa direto. Quem já passou do lugar delas (hist.u) não volta atrás.
-  { id: 'k1', cap: 5, nv: 12, npc: 'recrutador', nome: 'Soldados da Chama', libera: [],
-    pedido: 'Clã sem soldado é só um nome. Tenho gente boa querendo servir à Chama. Contrate um recruta, chame para o seu time e cacem juntos. E lembre: todo soldado cobra o soldo da semana no cofre.',
-    lembra: 'O seu clã precisa de pelo menos um soldado. Os candidatos estão comigo.',
-    etapas: [
-      { ev: 'recrutar', ja: 'recrutas', txt: 'Contrate um recruta com o Sargento Bruno (Recrutar soldados)', alvo: 'npc:recrutador' },
-      { ev: 'time', txt: 'Chame o recruta para o time' },
-      { ev: 'matar', campos: ['caca5', 'caca6'], n: 8, txt: 'Derrube 8 monstros nas clareiras Nv 10 com o recruta no time' },
-    ],
-    pronto: 'Isso é um soldado da Chama! Ele obedece você e mais ninguém. Cuide do cofre: soldado sem soldo vai embora.',
-    presente: { pocao: 3 } },
-  { id: 'a15', cap: 5, nv: 12, npc: 'ferreiro', nome: 'Melhor que novo', libera: [],
-    pedido: 'Depois do que fizeram com a carroça, quero as suas peças à altura do que vem por aí. Peça velha não se joga fora: se destrói, e sai catalisador para evoluir outra. Tome um Selo Raro e me mostre um reforço.',
-    lembra: 'Os encapuzados não vão esperar você se equipar. Destrua, evolua e reforce.',
-    recebe: { selo_raro: 1 },
-    etapas: [
-      { ev: 'destruir', kit: true, txt: 'Destrua uma peça velha (Mochila > peça > Destruir)' },
-      { ev: 'evoluir', min: 1, kit: true, txt: 'Evolua uma peça para Rara na bigorna da ferraria (Criar > Evoluir)', alvo: 'estacao:pub_bigorna' },
-      { ev: 'reforcar', n: 2, kit: true, gratis: true, txt: 'Reforce uma peça com sucesso (Mochila > peça > Reforçar)' },
-    ],
-    pronto: 'Agora sim, você aguenta o que vem por aí. Toma outro Selo Raro, de reserva.',
-    presente: { selo_raro: 1 } },
-  { id: 'a16', cap: 5, nv: 12, npc: 'm_peixe', nome: 'O barquinho do Nico', libera: ['1d'],
-    pedido: 'No meio do lago tem uma água que borbulha diferente, e ontem vi caixas boiando lá. Caixas da carroça da Rosa, eu juro! A pé não chega: faça um barquinho perto de uma bancada e vá ver.',
-    lembra: 'As caixas ainda estão boiando no meio do lago. Se afundarem, a gente nunca vai saber.',
-    etapas: [
-      { ev: 'criar', k: 'barquinho', ja: 'tem', txt: 'Crie o barquinho perto de uma bancada (30 lenhas e 4 couros)' },
-      { ev: 'pos', pos: [-3, 198, 14], barco: true, txt: 'Reme de barquinho até o meio do Lago Grande', alvo: 'pos', marca: true },
-      { ev: 'pesca', barco: true, pos: [-3, 198, 14], txt: 'Pesque um peixe de dentro do barquinho', alvo: 'pos', cena: 'diario',
-        diz: 'Junto com o peixe sobe uma caixa da carroça da Rosa. Dentro, o diário do condutor.' },
-    ],
-    pronto: 'O diário do condutor? Deixa eu ler... "Eles abriram caminho até a montanha. Disseram que o selo de lá vai ser o primeiro a cair." Selo? Que selo?! ...A névoa do Fundo do Leste baixou. Leve o meu radar de pesca, você mereceu.',
-    presente: { radar_pesca: 1 } },
-  // ---------- Ato II · O primeiro selo (Nv 15 a 30) ----------
-  // A última missão de cada capítulo herda o id da missão de uma etapa que abria a mesma zona (h6, h7, h8): quem já tinha
-  // entregue a de antes não faz o capítulo de novo (shared/historia.js histValida).
-  // ---------- Capítulo 6 · Debaixo da montanha (Nv 15) ----------
-  // André 2026-11-23 ("casa não faz sentido"): firmar a base do clã no lugar da casa. 8 etapas como antes (quem está no
-  // meio não trava); cofre: a taxa da semana do clã Nv 1 (base com taxa atrasada trava, CLA.base.taxaTrava).
-  { id: 'b1', cap: 6, nv: 15, npc: 'lider', nome: 'Uma base que aguenta', libera: [],
-    pedido: 'A Névoa engrossa à noite, e a Geada não dorme. Base sem defesa cai na primeira noite. Cerque o seu lote, acenda tochas, monte baú, cama, fornalha e bigorna. E deixe a taxa da semana no cofre do clã: base com taxa atrasada trava.',
-    lembra: 'Cada noite com a base aberta é um risco. Termine antes que a Geada ache você.',
-    etapas: [
-      { ev: 'construir', k: 'cerca', n: 4, ja: 'peca', txt: 'Ponha 4 cercas no seu lote da base', alvo: 'lote' },
-      { ev: 'construir', k: 'tocha', n: 2, ja: 'peca', txt: 'Acenda 2 tochas no lote', alvo: 'lote' },
-      { ev: 'construir', k: 'bau', ja: 'peca', txt: 'Coloque um baú', alvo: 'lote' },
-      { ev: 'construir', k: 'cama', ja: 'peca', txt: 'Coloque uma cama', alvo: 'lote' },
-      { ev: 'construir', k: 'fornalha', ja: 'peca', txt: 'Monte uma fornalha', alvo: 'lote' },
-      { ev: 'construir', k: 'bigorna', ja: 'peca', txt: 'Monte uma bigorna', alvo: 'lote' },
-      { ev: 'cofre', min: CLA.base.niveis[1].taxa, ja: 'cofre', txt: `Deixe ${CLA.base.niveis[1].taxa} de ouro no cofre do clã (ícone Clã)` },
-      { ev: 'dormir', txt: 'Durma uma noite na base (só à noite)', alvo: 'lote', diz: 'Você dormiu dentro da sua base. Acordou lembrando de tudo.' },
-    ],
-    pronto: 'Agora sim, isso é uma base! ...Escuta: o Gaspar mandou recado da montanha. A pedra do selo de lá está quente. A Dona Sálvia vai mandar comida para quem descer.' },
-  { id: 'b2', cap: 6, nv: 15, npc: 'm_horta', nome: 'Provisões', libera: [],
-    pedido: 'O Gaspar pediu comida para quem vai descer na montanha, e lá embaixo não tem horta. Faça a enxada e o regador, plante, colha e cozinhe 3 sopas. Leve com uma barra de aço para ele. Tome umas sementes.',
-    lembra: 'Ninguém desce na montanha de barriga vazia. O Gaspar espera as sopas e o aço.',
-    recebe: { semente_cenoura: 2, semente_batata: 2, semente_rabanete: 2 },
-    etapas: [
-      { ev: 'criar', k: 'enxada', ja: 'tem', txt: 'Crie a enxada (bancada, aba Fazenda)' },
-      { ev: 'criar', k: 'regador', ja: 'tem', txt: 'Crie o regador (bancada, aba Fazenda)' },
-      { ev: 'plantar', n: 6, txt: 'Plante 6 sementes na horta do terreno', alvo: 'lote' },
-      { ev: 'regar', n: 3, txt: 'Regue a horta', alvo: 'lote' },
-      { ev: 'colher', n: 6, txt: 'Colha o que plantou', alvo: 'lote' },
-      { ev: 'criar', k: 'sopa_legumes', n: 3, txt: 'Cozinhe 3 Sopas de legumes no fogão', alvo: 'lote' },
-      { ev: 'criar', k: 'barra_aco', ja: 'tem', txt: 'Funda 1 barra de aço na fornalha', alvo: 'lote' },
-      { ev: 'falar', npc: 'guardiao', entregar: { sopa_legumes: 3, barra_aco: 1 }, txt: 'Leve as 3 sopas e a barra de aço ao Gaspar, na montanha' },
-    ],
-    pronto: 'Sopa da Sálvia e aço bom. Agora dá para pensar em descer. Fique, que eu explico o resto.' },
-  { id: 'b3', cap: 6, nv: 18, npc: 'guardiao', nome: 'O passe', libera: [],
-    pedido: 'Sou o último guardião desta caverna, e o selo lá no fundo está rachando. Eu, velho, não desço mais. Faça um passe comigo, com fragmentos dos monstros, e chame alguém para o time: lá embaixo ninguém vai sem companhia.',
-    lembra: 'O selo racha mais a cada dia. Preciso do passe pronto e de alguém do seu lado.',
-    etapas: [
-      { ev: 'passe', k: 'fazer', ja: 'passe', txt: 'Faça o Passe da Caverna com o Gaspar (fragmentos, couro e tecido)', alvo: 'npc:guardiao' },
-      { ev: 'time', txt: 'Chame alguém para o time (Cecília, Dario ou um amigo)' },
-      { ev: 'falar', npc: 'guardiao', txt: 'Volte ao Gaspar com o time' },
-    ],
-    pronto: 'Bom. Lá embaixo tem a Galeria dos Golens, o Poço dos Maws e o Trono do Warrok. O selo fica atrás do trono. Quando estiver pronto, fale comigo de novo.' },
-  { id: 'k2', cap: 6, nv: 18, npc: 'recrutador', nome: 'A primeira escolta', libera: [],
-    pedido: 'Recruta novo não aprende caçando atrás de quem já é forte. Leve os seus numa escolta: do Baú do Clã até um totem longe da base, todos vivos. As emboscadas vão primeiro neles. Segure os monstros em você.',
-    lembra: 'A escolta sai do Baú do Clã. Leve os recrutas vivos até o totem.',
-    etapas: [
-      { ev: 'escolta', ja: 'escolta', txt: 'Faça a Escolta do Clã (Baú do Clã > Começar a escolta)' },
-    ],
-    pronto: 'Chegaram todos de pé. Agora eles conhecem a estrada, e você sabe o peso de liderar. A Geada também treina os dela assim.',
-    presente: { pocao: 3, pocao_mana: 2 } },
-  { id: 'h6', cap: 6, nv: 20, npc: 'guardiao', nome: 'O Trono vazio', libera: ['1e'], liberaNaEtapa: 0,
-    pedido: 'Vá. Use o passe no selo da boca e desça. Se o Warrok ainda estiver no trono, derrube. Se não estiver... aí é pior.',
-    lembra: 'Lá embaixo o selo está rachando. Desça e me conte o que viu.',
-    etapas: [
-      { ev: 'passe', k: 'usar', txt: 'Use o passe no selo da boca da caverna', alvo: 'npc:guardiao' },
-      { ev: 'matar', salas: ['sala1'], n: 4, txt: 'Atravesse a Galeria dos Golens', alvo: 'pos', pos: [171, -42.4] },
-      { ev: 'matar', salas: ['sala2'], n: 3, txt: 'Atravesse o Poço dos Maws', alvo: 'pos', pos: [183.9, -56.4] },
-      { ev: 'matar', hc: 'velado_montanha', txt: 'Derrote o Velado da Montanha no Trono', alvo: 'pos', pos: [198.5, -74.6],
-        diz: 'O trono do Warrok está vazio. O mascarado cai, e atrás dele o selo está rachado.' },
-      { ev: 'pos', pos: [200.8, -79.6, 2.5], caverna: true, txt: 'Toque no selo rachado atrás do trono', alvo: 'pos', marca: true, cena: 'memoria1',
-        diz: 'Memória: uma mulher de cabelo prateado segura uma luz pequena e chora. "Me perdoa."' },
-      { ev: 'falar', npc: 'guardiao', txt: 'Conte ao Gaspar o que viu' },
-    ],
-    pronto: 'Mascarados... Velados, é como os antigos chamavam. Gente que deixou a Névoa levar a memória e passou a servir quem a controla. Se o selo daqui rachou, os outros também vão. O caminho da caverna é seu agora.',
-    presente: { pocao: 4, selo_raro: 1 } },
-  // ---------- Capítulo 7 · Rodas para o sudeste (Nv 20) ----------
-  { id: 'b5', cap: 7, nv: 20, npc: 'm_metal', nome: 'O carrinho', libera: [],
-    pedido: 'Metal parado não dá dinheiro, e o Nico está sem ferro para os anzóis desde que a estrada fechou. Monte um carrinho de carga, abasteça e leve dois packs meus até ele. Depois, melhore o carrinho.',
-    lembra: 'O Nico está sem ferro lá no lago. Os meus packs precisam rodar.',
-    etapas: [
-      { ev: 'criar', k: 'carrinho', ja: 'tem', txt: 'Crie o carrinho de carga (bancada)' },
-      { ev: 'criar', k: 'galao', n: 4, txt: 'Crie 4 galões de combustível (bancada)' },
-      { ev: 'veiculo', k: 'abastecer', txt: 'Abasteça o carrinho (perto dele, na janela do carrinho)' },
-      { ev: 'pack_fez', k: 'metal', n: 2, txt: 'Faça 2 Packs de Metal com o Malaquias', alvo: 'npc:m_metal' },
-      { ev: 'pack', k: 'metal', npc: 'm_peixe', de: 'carrinho', n: 2, txt: 'Leve os 2 packs de carrinho até o Nico, no Lago Grande', alvo: 'npc:m_peixe' },
-      { ev: 'veiculo', k: 'melhorar', min: 2, ja: 'carrinho', txt: 'Melhore o carrinho para o Nv 2 (perto de uma bancada)', alvo: 'lote' },
-    ],
-    pronto: 'Rodando e ganhando! ...Ah, o Aldo mandou chamar: os batedores dele sumiram no sudeste.' },
-  { id: 'b6', cap: 7, nv: 25, npc: 'lider', nome: 'Os batedores', libera: [],
-    pedido: 'Mandei três batedores olhar o sudeste, depois da clareira dos Imps de lá. Já faz dois dias e nenhum voltou. Por favor, ache os três.',
-    lembra: 'Dois dias sem notícia dos batedores. Não consigo dormir.',
-    etapas: [
-      { ev: 'pistas', pontos: [[198, 124, 'o batedor ferido'], [214, 142, 'a lança quebrada'], [222, 122, 'o batedor escondido no mato']], txt: 'Procure os batedores no sudeste',
-        diz: 'O batedor escondido sussurra: "Capuz cinza, espada... chamam ele de Velado. E os Imps obedecem."' },
-      { ev: 'matar', campos: ['caca10'], tipos: ['imp'], n: 8, txt: 'Derrube 8 Imps na clareira do sudeste' },
-      { ev: 'matar', hc: 'cacador', txt: 'Derrote o Velado Caçador' },
-    ],
-    pronto: 'Os três vivos, graças a você. Capuz, olhos cinzentos... são os mesmos que levaram a carroça da Rosa. Velados. E os batedores viram mais uma coisa: um brilho no Ninho dos Golens, ao sul.' },
-  { id: 'k3', cap: 7, nv: 25, npc: 'lider', nome: 'Um clã que cresce', libera: [],
-    pedido: 'Uma vaga é pouco para o que vem por aí. Os batedores viram estandartes da Geada perto da divisa. Suba o seu clã de nível e contrate o segundo soldado.',
-    lembra: 'O clã cresce no ícone Clã, com ouro do cofre e material. Depois, mais um soldado.',
-    etapas: [
-      { ev: 'cla_nivel', min: 2, ja: 'cla_nv', txt: 'Suba o clã para o Nv 2 (ícone Clã > Melhorar clã)' },
-      { ev: 'recrutar', min: 2, ja: 'recrutas', txt: 'Contrate o segundo recruta', alvo: 'npc:recrutador' },
-    ],
-    pronto: 'Dois soldados e um clã de verdade. Quando você chegar ao Nv 30, a Trégua acaba. Venha falar comigo antes.' },
-  { id: 'h7', cap: 7, nv: 27, npc: 'lider', nome: 'Brasa-Antiga', libera: ['1f'], liberaNaEtapa: 0,
-    pedido: 'Um golem com brasa no peito, do tamanho de uma casa, no Ninho dos Golens. Dizem que é ele que segura a névoa do sul. Derrube Brasa-Antiga e depois veja se o Bráulio, que mora por lá, está bem.',
-    lembra: 'Faz semanas que ninguém tem notícia do Bráulio. Enquanto a Brasa-Antiga estiver de pé, ninguém passa.',
-    etapas: [
-      { ev: 'matar', hc: 'brasa_antiga', txt: 'Derrote Brasa-Antiga na Clareira dos Golens',
-        diz: 'Brasa-Antiga desmorona. No alto do morro, uma figura de capa cinza assiste. Quando você olha de novo, não tem ninguém.' },
-      { ev: 'falar', npc: 'm_couro', txt: 'Procure o Bráulio, nas terras que abriram' },
-    ],
-    pronto: 'Você derrubou aquilo?! Faz semanas que ninguém passava. Leve esses galões, vai precisar de rodas por aqui. ...E quem era o de capa cinza no morro?',
-    presente: { galao: 6 } },
-  // ---------- Capítulo 8 · A Lâmina Cinzenta (Nv 28) ----------
-  { id: 'b7', cap: 8, nv: 28, npc: 'm_couro', nome: 'Couro em troca de rodas', libera: [],
-    pedido: 'Os Velados quebraram o meu carrinho, e sem lenha o curtume está parado. Me traga dois packs de lenha, de carrinho, que eu te ensino a cuidar das rodas.',
-    lembra: 'O curtume está frio há dias. Preciso daquela lenha.',
-    etapas: [
-      { ev: 'pack_fez', k: 'lenha', n: 2, txt: 'Faça 2 Packs de Lenha com o Seu Joca', alvo: 'npc:m_lenha' },
-      { ev: 'pack', k: 'lenha', npc: 'm_couro', de: 'carrinho', n: 2, txt: 'Leve os 2 packs de carrinho até o Bráulio', alvo: 'npc:m_couro' },
-      { ev: 'veiculo', k: 'consertar', ja: 'carro_ok', txt: 'Deixe o carrinho inteiro (conserte se estiver batido)' },
-    ],
-    pronto: 'Roda boa e lenha boa. Escuta: o de capa cinza voltou ontem, rondando o Ninho. Perguntou de você pelo nome. Tome cuidado.' },
-  { id: 'b9', cap: 8, nv: 28, npc: 'ferreiro', nome: 'Prontos para a caçada', libera: [],
-    pedido: 'O Warrok desceu das Terras dos Golens, e com peça Rara ninguém volta de lá. Evolua uma peça para Épica, reforce até +3 e forje um Colar de Estrela. E leve três ensopados: caçada longa dá fome. Tome dois Selos Épicos.',
-    lembra: 'O Aldo está montando a caçada ao Warrok. Você não vai lá de peça fraca.',
-    recebe: { selo_epico: 2 }, // auditoria 2026-11-13: no Nv28 não havia de onde tirar catalisador Épico (evoluir falha 15%: vão dois)
-    etapas: [
-      // auditoria 2026-11-13: +6 pedia 60 de Força ou Inteligência (o máximo no Nv28 é 57); +3 pede 30, que dá com metade
-      // dos pontos num atributo
-      { ev: 'evoluir', min: 2, txt: 'Evolua uma peça para Épica na bigorna da ferraria (Criar > Evoluir)', alvo: 'estacao:pub_bigorna' },
-      { ev: 'reforcar', min: 3, txt: 'Reforce uma peça até +3 (Mochila > peça > Reforçar)' },
-      { ev: 'criar', k: 'colar', ja: 'tem', txt: 'Forje um Colar de Estrela na bigorna da ferraria', alvo: 'estacao:pub_bigorna' },
-      { ev: 'ter', itens: { ensopado: 3 }, txt: 'Leve 3 Ensopados de carne na mochila (fogão)', alvo: 'lote' },
-    ],
-    pronto: 'Agora sim, isso é equipamento de caçada. O Aldo está montando a caçada ao Warrok. Vá com ele.' },
-  { id: 'h8', cap: 8, nv: 30, npc: 'lider', nome: 'Warrok, o Carcereiro', libera: ['B1'],
-    pedido: 'O Warrok segura a estrada do oeste como um carcereiro segura a chave. Do outro lado tem cidades que a gente nem lembra mais. Monte um time, limpe os Golens e os Maws dele e derrube o bicho.',
-    lembra: 'Enquanto o Warrok estiver lá, a estrada do oeste fica presa. Monte o time.',
-    etapas: [
-      { ev: 'time', txt: 'Monte um time (Cecília, Dario ou um amigo)' },
-      { ev: 'matar', campos: ['caca11', 'caca12'], tipos: ['golem', 'golem_pedra', 'maw'], n: 6, txt: 'Derrube 6 Golens ou Maws nas clareiras do Warrok' },
-      { ev: 'matar', campos: ['caca11', 'caca12'], tipos: ['warrok', 'golem_lider'], txt: 'Derrube o Warrok' },
-    ],
-    pronto: 'O Carcereiro caiu! A estrada do oeste está livre até a Ponte do Rio Claro. ...O Mestre Ivo pediu para você passar lá. Disse que é urgente.' },
-  { id: 'b11', cap: 8, nv: 30, npc: 'reset', nome: 'Você não lembra de mim', libera: [], titulo: 'Sentinela da Ordem',
-    pedido: 'Um homem de capa cinza anda pelo Ninho dos Golens perguntando por alguém com uma marca de estrela. Se ele te achar antes de você achar ele... Vá. E volte.',
-    lembra: 'O homem de capa cinza ainda procura você. Melhor ir até ele do que esperar.',
-    etapas: [
-      { ev: 'matar', hc: 'kael', txt: 'Enfrente o homem de capa cinza na Clareira dos Golens', cena: 'kael' },
-      { ev: 'pos', pos: [196, 202, 5], txt: 'Toque na Chave do Oeste, a pedra que brilha perto dos Maws', alvo: 'pos', marca: true, cena: 'memoria2',
-        diz: 'Memória: um salão de cristal, e vozes cantando um nome. "Aethra."' },
-      { ev: 'falar', npc: 'reset', txt: 'Conte tudo ao Mestre Ivo' },
-    ],
-    pronto: 'Kael. A Lâmina Cinzenta... Então ele está vivo. Escute: eu e o Gaspar somos os últimos Guardiões da Ordem, que fechou a Névoa com sete selos. Essa marca na sua mão é da Ordem. Ou de algo mais velho que ela. A partir de hoje você é uma Sentinela da Ordem.',
-    presente: { peitoral: { r: 1, e: 5 } } },
-  { id: 'k4', cap: 8, nv: 30, npc: 'lider', nome: 'O fim da Trégua', libera: [],
-    pedido: 'Nv 30: a Trégua acabou. Fora da vila, do totem e dos campos fracos, a Geada pode te atacar, e você a ela. O Kael, dos Lâminas Cinzentas, já sabe o seu nome. Quem cai da Geada deixa um Fragmento de Alma: com ele o clã sobe.',
-    lembra: 'Fora da zona segura, derrube alguém da Geada e guarde o Fragmento de Alma.',
-    etapas: [
-      { ev: 'guerra', ja: 'guerra', txt: 'Saia da zona segura (fora de vila, totem e campos até Nv 30)' },
-      { ev: 'guerra_matar', txt: 'Derrube alguém da Geada' }, // o Fragmento de Alma cai sozinho na mochila (fragmentoGuerra)
-    ],
-    pronto: 'Agora é guerra de verdade. Cada Fragmento de Alma da Geada sobe o seu clã. Leve os seus soldados junto: sozinho, ninguém aguenta a Geada.',
-    presente: { pocao: 5, pocao_mana: 3 } },
-  // ---------- Capítulo 9 · A trilha da serra (Nv 33 a 38; história v2, Entrega 4) ----------
-  { id: 'c1', cap: 9, nv: 33, npc: 'andarilho', nome: 'A cidade da ponte', libera: [],
-    pedido: 'Com o Warrok caído, a estrada do oeste abriu até o Rio Claro, uma cidade de madeira do lado da ponte. Ninguém de lá aparece faz anos, e eu quero saber por quê. Monte no Presa-de-Prata e vá ver o totem da praça.',
-    lembra: 'Rio Claro, depois da ponte. Quero notícia de lá, e daquele totem.',
-    etapas: [
-      { ev: 'montar', txt: 'Monte no Presa-de-Prata (botão do lobo)' },
-      { ev: 'totem', k: 'rio_claro', ja: 'totem', txt: 'Siga a estrada do oeste e toque o totem da Vila do Rio Claro', alvo: 'totem:rio_claro',
-        diz: 'A pedra acende sob a sua marca. Bento, pelo cristal do totem: "Pra mim ele nunca brilhou assim."' },
-      { ev: 'falar', npc: 'v_heitor', txt: 'Fale com o Capitão Heitor, o chefe do Rio Claro',
-        fala: 'Faz anos que ninguém chega do leste. Então a estrada abriu mesmo... Esse totem leva você a qualquer outro que já tenha tocado. Experimente: vá até a Clareira e volte.' },
-      { ev: 'viajar', k: 'clareira', txt: 'Use o totem para ir à Vila da Clareira', alvo: 'totem:rio_claro' },
-      { ev: 'viajar', k: 'rio_claro', txt: 'E volte pelo totem para o Rio Claro', alvo: 'totem:clareira' },
-      { ev: 'falar', npc: 'alquimista', txt: 'Na praça, uma cara conhecida: fale com a Mirela',
-        fala: 'Surpresa! Mudei o caldeirão para cá. Tudo que é raro passa por esta ponte. E a Névoa também.' },
-    ],
-    pronto: 'Aqui eu acho tudo que preciso. E você também vai: o Otávio, da Casa do Comércio, quer te conhecer. Vá lá, do lado da minha porta.' },
-  { id: 'c2', cap: 9, nv: 33, npc: 'v_otavio', nome: 'A Casa do Comércio', libera: [],
-    pedido: 'Boas-vindas à Casa do Comércio! Desde a Névoa, é o leilão que mantém esta ponte viva. Venda algo seu e compre algo de outro: as suas três primeiras vendas não pagam taxa.',
-    lembra: 'O leilão é de todos, até de quem está do outro lado do mar. Faça o seu primeiro negócio.',
-    etapas: [
-      { ev: 'leilao', de: 'anunciar', txt: 'Ponha um item seu à venda no leilão (Otávio > Leilão > Vender)', alvo: 'npc:v_otavio' },
-      { ev: 'leilao', de: 'comprar', txt: 'Compre um item no leilão (de outro jogador ou da casa)', alvo: 'npc:v_otavio' },
-      { ev: 'leilao', de: 'retirar', kit: true, txt: 'Quando vender (ou vencer o prazo), retire com o Otávio', alvo: 'npc:v_otavio' },
-    ],
-    pronto: 'Negócio fechado! Volte sempre: o leilão é de todos, até de quem está do outro lado do mar.', presente: { pocao: 5 } },
-  // c3 está desligada (MISSOES_LIGA, André 2026-11-27). Desde 2026-12-09 o Abel faz Pack de Carne Defumada: se as missões
-  // voltarem, a etapa pack_fez de abóbora daqui precisa virar a carne dele (ou outro mercador de doce)
-  { id: 'c3', cap: 9, nv: 35, npc: 'm_abobora', nome: 'Doce para o norte', libera: [],
-    pedido: 'Meu doce de abóbora vende até no norte, mas a serra está fechada e o Pedrão, lá na Clareira, paga bem. Plante, asse e faça o pack comigo. Depois leve de carrinho até ele. Tome as sementes.',
-    lembra: 'Sem doce viajando, a minha conta não fecha. O Pedrão espera os packs.',
-    recebe: { semente_abobora: 2, semente_milho: 2, semente_rabanete: 6 },
-    etapas: [
-      { ev: 'plantar', k: 'abobora', n: 4, txt: 'Plante 4 sementes de abóbora', alvo: 'lote' },
-      { ev: 'plantar', k: 'milho', n: 4, txt: 'Plante 4 sementes de milho', alvo: 'lote' },
-      { ev: 'plantar', k: 'rabanete', n: 6, txt: 'Plante 6 sementes de rabanete', alvo: 'lote' },
-      { ev: 'criar', k: 'pao_milho', n: 2, txt: 'Asse 2 Pães de milho no fogão', alvo: 'lote' },
-      { ev: 'pack_fez', k: 'abobora', n: 2, txt: 'Faça 2 Packs de Doce de Abóbora com o Seu Abel', alvo: 'npc:m_abobora' },
-      { ev: 'veiculo', k: 'melhorar', min: 3, ja: 'carrinho', txt: 'Melhore o carrinho para o Nv 3 (perto de uma bancada)', alvo: 'lote' },
-      { ev: 'pack', k: 'abobora', npc: 'm_pedra', de: 'carrinho', n: 2, txt: 'Leve os 2 packs de carrinho até o Mestre Pedrão, na Clareira', alvo: 'npc:m_pedra' },
-    ],
-    pronto: 'O Pedrão pagou bem, né? Eu disse. Agora, se a serra abrisse...' },
-  { id: 'c4', cap: 9, nv: 36, npc: 'v_heitor', nome: 'O rio que esqueceu', libera: [],
-    pedido: 'O Rio Claro amanheceu cinza hoje. Cinza! Os peixes sobem de barriga para cima, e a cidade vive deste rio. Pesque três tilápias e me diga o que tem lá embaixo.',
-    lembra: 'O rio continua cinza. Se os peixes morrerem, o Rio Claro morre junto.',
-    etapas: [
-      { ev: 'pesca', k: 'tilapia', n: 3, txt: 'Pesque 3 tilápias no rio', alvo: 'spot',
-        diz: 'Na terceira tilápia, presa no anzol, sobe uma máscara cinza. Máscara de Velado.' },
-      { ev: 'matar', hc: 'tecela', txt: 'Derrote a Velada Tecelã no campo Nv 35',
-        diz: 'A Tecelã cai, e as paredes de névoa dela se desfazem com o vento.' },
-    ],
-    pronto: 'Uma Velada tecendo névoa no nosso rio... Obrigado. O Seu Abel está pedindo ajuda com a serra. Fale com ele.' },
-  { id: 'h9', cap: 9, nv: 38, npc: 'm_abobora', nome: 'A serra fechada', libera: ['B2'],
-    pedido: 'A trilha do norte está fechada desde que a Névoa chegou, e os meus doces estragam no barracão. Um golem de pedra viva dorme no meio dela. Limpe o campo e derrube o bicho.',
-    lembra: 'Cada dia de trilha fechada é doce jogado fora. E aquele golem não dorme para sempre.',
-    etapas: [
-      { ev: 'matar', campos: ['c_v3'], n: 8, txt: 'Derrube 8 monstros no campo Nv 38' },
-      { ev: 'matar', hc: 'pedra_viva', txt: 'Derrote Pedra-Viva, o Golem da Serra',
-        diz: 'Pedra-Viva desmorona. Do alto da trilha, uma luz roxa pisca dentro da Serra do Norte, e se ouve um canto.' },
-    ],
-    pronto: 'A trilha do norte abriu! Tome uns doces e essa runa. ...Ouviu o canto lá na serra? Os velhos dizem que quem segue aquele canto não volta.',
-    presente: { torta_abobora: 4, runa_rara: 1 } },
-  // ---------- Capítulo 10 · O selo que caiu (Nv 40 a 42) ----------
-  { id: 'c5', cap: 10, nv: 40, npc: 'v_ursula', nome: 'A canção da serra', libera: [],
-    pedido: 'Você ouviu o canto, não ouviu? Vem da gruta da serra, e quem entra ouvindo sai sem lembrar o caminho. Limpe antes os monstros do campo do norte, e leve o Dario: ele pediu para vir.',
-    lembra: 'O canto ficou mais alto ontem. O Dario está estranho desde que ouviu.',
-    etapas: [
-      { ev: 'totem', k: 'pouso_serra', ja: 'totem', txt: 'Toque o totem do Pouso da Serra', alvo: 'totem:pouso_serra' },
-      { ev: 'time', txt: 'Chame o Dario (ou um jogador) para o time' },
-      { ev: 'matar', campos: ['c_v7'], n: 8, txt: 'Derrube 8 monstros no campo Nv 40' },
-      { ev: 'pistas', pontos: [[128, -246, 'um pingente quebrado no chão']], txt: 'Procure o que brilha no campo Nv 40',
-        diz: 'O Dario pega o pingente, baixinho: "É do meu irmão."' },
-    ],
-    pronto: 'Do irmão dele? Então o que canta na gruta é gente. Prepare o time: a entrada fica a oeste daqui.' },
-  { id: 'c6', cap: 10, nv: 42, npc: 'v_ursula', nome: 'A gruta que canta', libera: [],
-    pedido: 'A Gruta da Serra do Norte. Entre com o time e não pare de andar. Se ouvir o seu nome lá dentro, não responda.',
-    lembra: 'O Dario quer saber quem canta lá dentro. Eu também.',
-    etapas: [
-      { ev: 'time', txt: 'Monte o time (o Dario, a Cecília ou um amigo)' },
-      { ev: 'matar', campos: ['cav_serra_norte'], n: 4, txt: 'Entre na Gruta da Serra do Norte e abra caminho' },
-      { ev: 'matar', hc: 'kael2', txt: 'Enfrente o homem que quebra o selo', cena: 'kael2' },
-      { ev: 'pos', pos: [-182.4, -353.9, 4], ate: 22, txt: 'Toque nos pedaços do selo, no fundo da gruta', alvo: 'pos', marca: true, cena: 'memoria3',
-        diz: 'Memória: muitas mãos de capa azul encostam numa porta de pedra. "Dorme. Quando os selos caírem, você acorda."' },
-    ],
-    pronto: 'O Kael... o irmão do Dario. E quebrou o selo assim mesmo. Vá ao Rio Claro: a Mestra Iara viu tudo de longe e quer falar com você.' },
-  { id: 'c7', cap: 10, nv: 42, npc: 'v_iara', nome: 'Lutar diferente', libera: [],
-    pedido: 'Eu vi o duelo do alto da torre. O Kael leu cada golpe seu, como se já tivesse visto antes. Vamos mudar isso. Desta vez eu reseto a sua build de graça.',
-    lembra: 'Da próxima vez que vocês se cruzarem, o Kael não pode reconhecer o seu jeito de lutar.',
-    etapas: [
-      { ev: 'resetar', gratis: true, txt: 'Resete a build com a Mestra Iara (de graça desta vez)', alvo: 'npc:v_iara' },
-      { ev: 'atributo', txt: 'Distribua os pontos de atributo de novo (menu do personagem)' },
-      { ev: 'barra', txt: 'Troque pelo menos 1 skill da barra' },
-      { ev: 'matar', campos: ['c_v7', 'c_v8'], n: 6, txt: 'Derrube 6 monstros com a build nova' },
-    ],
-    pronto: 'Melhor. Bem melhor. Da próxima vez eu cobro. Ouro de verdade.' },
-  { id: 'h10', cap: 10, nv: 42, npc: 'm_metal', nome: 'A ponte dos Juncos', libera: ['B3'],
-    pedido: 'Com o selo quebrado, os Velados descem para o Rio dos Juncos, e a ponte de lá não aguenta um empurrão. Preciso reforçar antes deles: 40 lenhas, 6 barras de ferro e 2 de aço.',
-    lembra: 'Os Velados estão chegando ao rio. Se a ponte cair, o leste fica isolado.',
-    etapas: [
-      { ev: 'falar', npc: 'm_metal', entregar: { lenha: 40, barra_ferro: 6, barra_aco: 2 }, txt: 'Entregue 40 lenhas, 6 barras de ferro e 2 barras de aço ao Malaquias',
-        fala: 'Isso aí. Com isso a ponte aguenta até um Warrok.' },
-    ],
-    pronto: 'A ponte dos Juncos está de pé, e o leste de Vael abriu! Tome galões para o carrinho. ...O Dario está sentado na beira do rio. Disse que o irmão olhou para ele e não reconheceu.',
-    presente: { galao: 4, runa_rara: 1 } },
-  { id: 'c8', cap: 10, nv: 43, npc: 'alquimista', nome: 'A tinta das runas', libera: [],
-    pedido: 'A ponte nova precisa de runas, e runa precisa de tinta boa. Faça uma síntese de catalisador comigo e eu tiro a tinta do caldeirão. Se a Névoa come memória... talvez dê para devolver. Preciso de coisas raras.',
-    lembra: 'Sem tinta, as runas da ponte não seguram Velado nenhum.',
-    etapas: [
-      { ev: 'sintetizar', txt: 'Faça 1 síntese de catalisador com a Mirela', alvo: 'npc:alquimista' },
-    ],
-    pronto: 'Pronto, a tinta das runas da ponte. E a sobra é sua: guarde, que catalisador bom não dá em árvore.', presente: { runa_epica: 1 } },
-  // ---------- Capítulo 11 · A carta para o Porto (Nv 45 a 49) ----------
-  { id: 'c9', cap: 11, nv: 45, npc: 'v_tiao', nome: 'Três pedras', libera: [],
-    pedido: 'Boas-vindas ao Juncal, casa em cima d\'água! A pedra que brilha aqui leva longe: toque nela, vá a outra e volte. E já que está aqui, pesque duas traíras, que a despensa está vazia.',
-    lembra: 'A janta não sai sem traíra! E aproveite a pedra para conhecer o caminho.',
-    etapas: [
-      { ev: 'totem', k: 'juncos', ja: 'totem', txt: 'Toque o totem do Juncal', alvo: 'totem:juncos' },
-      { ev: 'viajar', n: 2, txt: 'Viaje de totem: vá a outro e volte ao Juncal', alvo: 'totem:juncos' },
-      { ev: 'pesca', k: 'traira', n: 2, txt: 'Pesque 2 traíras', alvo: 'spot' },
-    ],
-    pronto: 'Traíra frita e três pedras acesas! O Aldo mandou recado: precisa de alguém que leve uma carta para o Porto de Vael.' },
-  { id: 'c10', cap: 11, nv: 47, npc: 'lider', nome: 'A carta pela estrada', libera: [],
-    pedido: 'Preciso que esta carta chegue ao Porto de Vael. Ninguém volta de lá faz anos, e eu preciso saber se ainda tem gente viva. Vá pela estrada, não pela pedra. E cuidado: os Velados vigiam o leste.',
-    lembra: 'A carta é a única chance de saber do Porto. Cuidado com a emboscada no leste.',
-    etapas: [
-      { ev: 'matar', campos: ['c_v9', 'c_v6'], n: 6, txt: 'Emboscada no caminho: derrube 6 monstros nos campos Nv 47 e 48' },
-    ],
-    pronto: 'Você passou pela emboscada. Agora a última parte: a estrada do sul, até o Porto. Fale comigo quando estiver pronto.' },
-  { id: 'h11', cap: 11, nv: 48, npc: 'lider', nome: 'O Porto esquecido', libera: ['B4'], liberaNaEtapa: 1,
-    pedido: 'Uma Velada guarda a estrada do sul: a Maíra, a Velada da Maré. Derrube ela e leve a minha carta à Capitã Odete, no Porto de Vael.',
-    lembra: 'A carta ainda está com você? O Porto precisa saber que não está esquecido.',
-    etapas: [
-      { ev: 'matar', hc: 'maira', txt: 'Derrote Maíra, a Velada da Maré, no campo Nv 48',
-        diz: 'Maíra cai. A névoa da estrada do sul se abre até o mar.' },
-      { ev: 'falar', npc: 'v_odete', txt: 'Entregue a carta à Capitã Odete, no Porto de Vael',
-        fala: 'Uma carta? Da terra? Achei que o continente tinha acabado...' },
-    ],
-    pronto: 'A gente tinha esquecido o resto do mundo. Todo mundo aqui. Obrigada por vir pela estrada.', presente: { pocao: 6 } },
-  { id: 'c11', cap: 11, nv: 49, npc: 'm_conserva', nome: 'Conservas para longe', libera: [], titulo: 'Voz das Estradas',
-    pedido: 'Carta da terra! Agora que a estrada abriu, a minha conserva pode viajar de novo, e o Old Abel está sem comida no oeste. Plante batata e milho, faça 4 packs comigo e leve de carrinho até ele.',
-    lembra: 'O Abel conta com as conservas. Lá no oeste a despensa já acabou.',
-    recebe: { semente_batata: 3, semente_milho: 3 },
-    etapas: [
-      { ev: 'plantar', k: 'batata', n: 7, txt: 'Plante 7 sementes de batata', alvo: 'lote' },
-      { ev: 'plantar', k: 'milho', n: 8, txt: 'Plante 8 sementes de milho', alvo: 'lote' },
-      { ev: 'pack_fez', k: 'conserva', n: 4, txt: 'Faça 4 Packs de Conservas com a Dona Marta', alvo: 'npc:m_conserva' },
-      { ev: 'pack', k: 'conserva', npc: 'm_abobora', de: 'carrinho', n: 4, txt: 'Leve os 4 packs de carrinho até o Seu Abel', alvo: 'npc:m_abobora' },
-    ],
-    pronto: 'Antes da névoa dava para ver a Ilha do Meio daqui. Agora, toda noite, uma luz roxa sai da Gruta dos Juncos e vai para o mar. Tome, você é a Voz das Estradas.',
-    presente: { selo_epico: 1 } },
-  // ---------- Capítulo 12 · A luz roxa (Nv 50 a 52) ----------
-  { id: 'c12', cap: 12, nv: 50, npc: 'm_conserva', nome: 'A gruta dos Juncos', libera: [],
-    pedido: 'Toda noite uma luz roxa sai da Gruta dos Juncos e vai para o mar. Vá lá à noite e veja o que é. Mas leve gente com você.',
-    lembra: 'A luz roxa saiu de novo ontem. Ninguém aqui dorme direito.',
-    etapas: [
-      { ev: 'noite', txt: 'Espere a noite (19h às 5h)' },
-      { ev: 'matar', campos: ['cav_juncos'], n: 8, txt: 'Derrube 8 monstros do covil da Gruta dos Juncos' },
-      { ev: 'matar', hc: 'bocarra', txt: 'Derrote Bocarra, o Maw da Gruta',
-        diz: 'No fundo da gruta, Velados cantam em volta de uma pedra rachada: o selo do mar.' },
-    ],
-    pronto: 'Um selo no fundo da gruta? Isso é coisa da Ordem. Corra ao Mestre Ivo.' },
-  { id: 'h12', cap: 12, nv: 50, npc: 'reset', nome: 'Segurar o selo', libera: ['C'],
-    pedido: 'O selo do mar. Desta vez você chega antes do Kael. Encoste a marca no selo e segure: ele vai se fechar, mas os Velados vão vir em ondas. Leve o time.',
-    lembra: 'Se o selo do mar cair, a Névoa toma a costa. Segure firme.',
-    etapas: [
-      { ev: 'pos', pos: [665.3, -264, 5], ate: 32, txt: 'Vá ao selo, no fundo da Gruta dos Juncos', alvo: 'pos' },
-      { ev: 'matar', campos: ['cav_juncos'], n: 10, txt: 'Segure o selo: aguente as ondas de Velados' },
-      { ev: 'pos', pos: [665.3, -264, 3], ate: 32, txt: 'Encoste a marca no selo', alvo: 'pos', marca: true, cena: 'memoria4',
-        diz: 'Memória: uma moça de cabelo prateado ensina uma luz pequena a acender uma vela. "Viu? Luz não precisa ter medo."' },
-    ],
-    pronto: 'O selo do mar está de pé. O primeiro que a gente salva! A névoa do mar voltou para dentro dele: olhe o horizonte, a Ilha do Meio apareceu.' },
-  { id: 'c13', cap: 12, nv: 52, npc: 'v_odete', nome: 'A travessia', libera: [],
-    pedido: 'A ilha apareceu! Faz anos que ninguém atravessa, e eu preciso saber se ainda tem gente lá. Ponha o seu barquinho no Cais de Vael e reme até o Cais Norte da Ilha. A Maré vai te receber.',
-    lembra: 'A ilha está ali, depois de tantos anos. Reme até o Cais Norte.',
-    etapas: [
-      { ev: 'pos', pos: [101.3, 454, 12], barco: true, txt: 'Ponha o barquinho na água no Cais de Vael', alvo: 'pos' },
-      { ev: 'pesca', k: 'sardinha', n: 2, txt: 'Pesque 2 sardinhas num spot do mar', alvo: 'spot' },
-      { ev: 'pos', pos: [205.5, 549.9, 14], barco: true, txt: 'Reme até o Cais Norte da Ilha', alvo: 'pos' },
-      { ev: 'falar', npc: 'm_perola', txt: 'Fale com a Maré, no cais da ilha',
-        fala: 'Gente do continente! ...Me deixa ver a sua mão. Faz poucos meses, um rapaz de capa cinza passou por aqui de barco. Carregava alguém dormindo nos braços. Alguém com uma estrela na mão.' },
-    ],
-    pronto: 'Era você. Era você nos braços dele. Fique na Vila da Maré e descanse: a Avó Coral quer falar com você.', presente: { runa_epica: 2 } },
-  // ---------- Capítulo 13 · O cais de Aurora (Nv 54 a 64) ----------
-  { id: 'c14', cap: 13, nv: 54, npc: 'v_coral', nome: 'Pérolas da Maré', libera: [],
-    pedido: 'A ilha vive da pérola, mas pérola boa precisa de cristal daqui e de peixe de água doce, que só tem no continente. Sem pérola, a vila passa fome. Volte pelo totem, que eu espero.',
-    lembra: 'A vila espera essa pérola. Cristal daqui, traíra de lá.',
-    etapas: [
-      { ev: 'totem', k: 'ilha', ja: 'totem', txt: 'Toque o totem da Vila da Maré', alvo: 'totem:ilha' },
-      { ev: 'item', k: 'cristal', n: 2, de: 'coleta', txt: 'Minere 2 cristais', alvo: 'veio:cristal' },
-      { ev: 'pesca', k: 'traira', n: 3, txt: 'Pesque 3 traíras na água doce do continente', alvo: 'spot' },
-      { ev: 'pack_fez', k: 'perola', txt: 'Faça 1 Pack de Pérolas com a Maré', alvo: 'npc:m_perola' },
-    ],
-    pronto: 'Pérola das boas. Essa vai longe... A Capitã Odete mandou dizer que o barquinho não basta para o que vem. Fale com ela.' },
-  { id: 'c15', cap: 13, nv: 60, npc: 'v_odete', nome: 'O navio da Ordem', libera: ['C2'], // C2: a área da Mina Abandonada da Ilha (2026-12-05)
-    pedido: 'Barquinho é para o lago. Para cruzar até Aurora você precisa de um navio de verdade, com porão. Custa caro, mas é seu para sempre. Construa, ponha na água e ancore na ilha.',
-    lembra: 'Aurora fica longe demais para barquinho. Um navio da Ordem, é disso que precisamos.',
-    etapas: [
-      { ev: 'criar', k: 'navio', ja: 'tem', txt: 'Crie o navio mercante na bancada (Nv 60)', alvo: 'lote' },
-      { ev: 'pos', pos: [101.3, 454, 14], navio: true, txt: 'Ponha o navio na água no Cais de Vael', alvo: 'pos' },
-      { ev: 'pos', pos: [205.5, 549.9, 16], navio: true, txt: 'Navegue e ancore no Cais Norte da Ilha', alvo: 'pos' },
-    ],
-    pronto: 'Um navio da Ordem de novo no mar! Faz trezentos anos que este porto não vê isso.' },
-  { id: 'c16', cap: 13, nv: 62, npc: 'm_perola', nome: 'Quem te carregou', libera: [],
-    pedido: 'O rapaz de capa cinza saiu da Gruta da Ilha naquela noite, com você nos braços. Se ele voltou, está lá. Leve gente com você.',
-    lembra: 'Você não quer saber por que ele te carregou? A resposta está na gruta.',
-    etapas: [
-      { ev: 'time', txt: 'Monte o time (o Dario, a Cecília ou um amigo)' },
-      { ev: 'matar', campos: ['cav_ilha'], n: 4, txt: 'Entre na Gruta da Ilha e abra caminho' },
-      { ev: 'matar', hc: 'kael3', txt: 'Enfrente o Kael no selo da ilha', cena: 'kael3' },
-      { ev: 'pos', pos: [48.3, 642.7, 4], ate: 16, txt: 'Toque no selo da ilha', alvo: 'pos', marca: true, cena: 'memoria5',
-        diz: 'Memória: um rapaz de capa cinza, ferido, carrega você por uma estrada de névoa. "Aguenta. Tem uma vila logo ali."' },
-      { ev: 'falar', npc: 'reset', txt: 'Mostre a insígnia que o Kael deixou cair ao Mestre Ivo',
-        fala: 'Essa insígnia... é de aprendiz da Ordem. Kael foi meu aprendiz. O melhor que eu tive. Foi ele que te deixou no poço, então. Te salvando.' },
-    ],
-    pronto: 'Volte para a Maré. O que a Ordem começou, você vai ter que terminar do outro lado do mar.' },
-  { id: 'h13', cap: 13, nv: 64, npc: 'm_perola', nome: 'A outra margem', libera: ['D1'], liberaNaEtapa: 2, titulo: 'Vento do Mar',
-    pedido: 'Aurora fica do outro lado, e a costa está fechada pela névoa e por um Maw do tamanho de um barco. Abra caminho e leve as minhas pérolas no porão do navio até o Velho Sálvio, no Cais de Aurora.',
-    lembra: 'Aurora está logo ali. Só falta abrir o caminho e as pérolas chegarem.',
-    etapas: [
-      { ev: 'matar', campos: ['c_i3', 'c_i4'], n: 10, txt: 'Derrube 10 monstros nos campos Nv 60 e 64' },
-      { ev: 'matar', hc: 'abissal', txt: 'Derrote Abissal, o Maw das Marés',
-        diz: 'Abissal afunda. A névoa da costa de Aurora se abre.' },
-      { ev: 'pack_fez', k: 'perola', n: 2, txt: 'Faça 2 Packs de Pérolas com a Maré', alvo: 'npc:m_perola' },
-      { ev: 'pack', k: 'perola', npc: 'm_ervas', de: 'porao', n: 2, txt: 'Leve os 2 packs no porão do navio até o Velho Sálvio, no Cais de Aurora', alvo: 'npc:m_ervas' },
-      { ev: 'falar', npc: 'm_ervas', txt: 'Fale com o Velho Sálvio',
-        fala: 'Gente do mar! ...E essa moça de olhos vermelhos com você? Olhos de Aurora. Faz trezentos anos que não vejo esses olhos.' },
-    ],
-    pronto: 'Boas-vindas a Aurora. Só a praça ainda tem gente. Mas à noite as janelas das casas vazias acendem sozinhas. Você é o Vento do Mar que a gente esperava.',
-    presente: { selo_lendario: 1 } },
-  // ---------- Capítulo 14 · As janelas acesas (Nv 68 a 80; história v2, Entrega 5) ----------
-  { id: 'e1', cap: 14, nv: 68, npc: 'm_ervas', nome: 'A cidade que esqueceu', libera: [],
-    pedido: 'Aurora fica logo ali, na pedra branca. Só a praça ainda tem gente. Toque o totem e entre de noite: é quando as janelas acendem. Você vai ver coisas que ninguém mais vê.',
-    lembra: 'Volte à cidade de noite. As janelas acendem sozinhas, e alguém deixou recados nas ruas.',
-    etapas: [
-      { ev: 'totem', k: 'aurora', ja: 'totem', txt: 'Toque o totem de Aurora', alvo: 'totem:aurora' },
-      { ev: 'noite', txt: 'Espere a noite em Aurora (19h às 5h)' },
-      { ev: 'pistas', pontos: [[176, 1056, 'um brinquedo de madeira'], [199, 1062, 'uma coroa partida'], [192, 1084, 'uma carta, com a letra da Vesper']], txt: 'Examine os 3 ecos que brilham nas ruas de Aurora',
-        diz: 'A carta diz: "Se eu acender o Coração mais uma vez, todos voltam." Assinado: Vesper.' },
-      { ev: 'falar', npc: 'v_elara', txt: 'Fale com a Guardiã Elara, na praça',
-        fala: 'Você leu a carta dela. Vesper foi a rainha das luzes daqui. Quando o Coração de Cristal rachou, a cidade inteira esqueceu. Ela não. Ela nunca esqueceu.' },
-      { ev: 'falar', npc: 'm_obsid', txt: 'Conheça o Ônix, que corta obsidiana na costa',
-        fala: 'Gente nova em Aurora? Faz tempo. Se precisar de pedra preta, é comigo. Obsidiana não esquece nada: guarda até o calor do dia em que nasceu.' },
-    ],
-    pronto: 'A Guardiã já sabe de você. E a moça de olhos vermelhos que veio com você... ela anda pelos bairros como se conhecesse cada pedra.' },
-  { id: 'e2', cap: 14, nv: 72, npc: 'v_elara', nome: 'A casa da avó', libera: [],
-    pedido: 'A sua amiga Cecília achou uma casa na rua do oeste e jura que era da avó dela. Uma parede caiu e a janela quebrou. Faça 3 paredes e 1 janela na bancada e traga para mim.',
-    lembra: 'A Cecília não sai da porta daquela casa. Vamos consertar para ela.',
-    etapas: [
-      { ev: 'pos', pos: [156, 1084.5, 5], txt: 'Ache a casa da avó da Cecília, na rua do oeste de Aurora', alvo: 'pos', // Aurora viva: a casa de pedra branca dela
-        diz: 'Cecília, parada na porta: "Eu conheço essa casa. Eu conheço até o cheiro dela."' },
-      { ev: 'criar', k: 'obra_parede', n: 3, txt: 'Crie 3 paredes na bancada', alvo: 'lote' },
-      { ev: 'criar', k: 'obra_janela', txt: 'Crie 1 janela na bancada', alvo: 'lote' },
-      { ev: 'falar', npc: 'v_elara', entregar: { obra_parede: 3, obra_janela: 1 }, txt: 'Leve as 3 paredes e a janela à Guardiã Elara',
-        fala: 'A Cecília consertou rindo: "Ficou torta. Ficou perfeita." No baú da casa tinha um colar de estrela. Ela pôs no seu pescoço: "Sangue de Aurora lembra através da Névoa. Por isso eu sonhava. Agora é seu."' },
-    ],
-    pronto: 'O colar da avó dela. Guarde bem: quem usa a estrela de Aurora lembra mais do que devia.', presente: { colar: { r: 2 } } },
-  { id: 'e3', cap: 14, nv: 76, npc: 'alquimista', nome: 'O Catalisador da Memória', libera: [],
-    pedido: 'Achei um jeito de devolver a memória a quem a Névoa comeu! Preciso de obsidiana do Ônix e de ervas do pântano do Sálvio: traga de navio e carrinho até o Abel, no Posto do Oeste. Depois, 6 cristais e 2 barras de aço para mim.',
-    lembra: 'Se der certo, o Kael pode voltar a ser quem era. Sem esses ingredientes eu não faço nada.',
-    etapas: [
-      { ev: 'pack_fez', k: 'obsid', txt: 'Faça 1 Pack de Obsidiana com o Ônix', alvo: 'npc:m_obsid' },
-      { ev: 'pack_fez', k: 'ervas', txt: 'Faça 1 Pack de Ervas do Pântano com o Velho Sálvio', alvo: 'npc:m_ervas' },
-      { ev: 'pack', k: 'obsid', npc: 'm_abobora', de: 'carrinho', txt: 'Leve o Pack de Obsidiana (navio e carrinho) até o Seu Abel', alvo: 'npc:m_abobora' },
-      { ev: 'pack', k: 'ervas', npc: 'm_abobora', de: 'carrinho', txt: 'Leve o Pack de Ervas (navio e carrinho) até o Seu Abel', alvo: 'npc:m_abobora' },
-      { ev: 'falar', npc: 'alquimista', entregar: { cristal: 6, barra_aco: 2 }, txt: 'Leve 6 cristais e 2 barras de aço à Mirela para a síntese',
-        fala: 'Obsidiana para segurar, erva para soltar, cristal para lembrar... Pronto. O Catalisador da Memória. Só dá para usar uma vez. Use bem.' },
-    ],
-    pronto: 'Quando o Kael estiver fraco, encoste isso nele. Se ainda sobrar alguém lá dentro, ele volta.', presente: { catalisador_memoria: 1 } },
-  { id: 'h14', cap: 14, nv: 80, npc: 'v_elara', nome: 'Kael', libera: ['D2'], liberaNaEtapa: 4,
-    pedido: 'A Lâmina Cinzenta entrou na Gruta da Serra de Aurora para quebrar o último selo do oeste. Leve o Dario. E leve o que a Mirela fez.',
-    lembra: 'É agora ou nunca: o Kael está quebrando o selo. O Dario não pode perder o irmão de novo.',
-    etapas: [
-      { ev: 'ter', itens: { catalisador_memoria: 1 }, kit: true, txt: 'Leve o Catalisador da Memória na mochila' },
-      { ev: 'time', txt: 'Chame o Dario (ou um jogador) para o time' },
-      { ev: 'matar', campos: ['cav_aurora'], n: 4, txt: 'Entre na Gruta da Serra de Aurora e abra caminho' },
-      { ev: 'matar', hc: 'kael4', txt: 'O último duelo com o Kael: com pouca vida, use o Catalisador', cena: 'kael4' },
-      { ev: 'pos', pos: [-383.8, 1299.7, 4], ate: 18, txt: 'O Kael fugiu: segure o selo do oeste com o seu time', alvo: 'pos', marca: true, cena: 'memoria6',
-        diz: 'Memória: a Vesper, jovem, embala a luz pequena no colo. "Vou te chamar de Aethra. Como a estrela."' },
-      { ev: 'falar', npc: 'v_kael', entregar: { catalisador_memoria: 1 }, txt: 'Encare o Kael na praça de Aurora',
-        fala: 'Guarde a mão longe da espada: Aurora é terra livre, aqui ninguém luta. Lembro de tudo agora. Do Dario. De você. Fui eu que te deixei no poço: ela queria você. E lembrar não muda nada. Eu sou a Geada. Você é a Chama.' },
-    ],
-    pronto: 'O caminho do leste está aberto, e a Geada vai chegar lá primeiro. Fique com a minha espada velha: quero te vencer sabendo que você estava armado.',
-    presente: { espada: { r: 1, e: 10 }, runa_lendaria: 1 } },
-  // ---------- Capítulo 15 · O último selo (Nv 84 a 95) ----------
-  { id: 'e4', cap: 15, nv: 84, npc: 'm_brasa', nome: 'Brasa viva', libera: [],
-    pedido: 'Brasa viva é a pedra que não apaga. O Tomás, lá no continente, vai precisar dela para o que vem. Fale com o Brás, toque o totem e leve dois packs até o Mestre Pedrão, na Clareira.',
-    lembra: 'Brasa viva não espera esfriar. O Pedrão leva até o Tomás.',
-    etapas: [
-      { ev: 'falar', npc: 'v_bras', txt: 'Fale com o Brás, o vigia da Vila do Véu',
-        fala: 'Alguém anda acendendo as pedras do leste. Toda noite uma acende sozinha, mais perto do Morro do Véu. Fique de olho.' },
-      { ev: 'totem', k: 'posto_leste', ja: 'totem', txt: 'Toque o totem da Vila do Véu', alvo: 'totem:posto_leste' },
-      { ev: 'pack_fez', k: 'brasa', n: 2, txt: 'Faça 2 Packs de Brasa Viva com a Fagulha', alvo: 'npc:m_brasa' },
-      { ev: 'pack', k: 'brasa', npc: 'm_pedra', de: 'carrinho', n: 2, txt: 'Leve os 2 packs (navio e carrinho) até o Mestre Pedrão, na Clareira', alvo: 'npc:m_pedra' },
-    ],
-    pronto: 'O Pedrão mandou a brasa direto para a forja do Tomás. Ele disse que quer te ver. Com a sua melhor arma.' },
-  { id: 'e5', cap: 15, nv: 88, npc: 'ferreiro', nome: 'A estrela na lâmina', libera: [], gravar: true,
-    pedido: 'Brasa de Aurora! Com ela eu gravo a sua estrela numa lâmina. Mas tem que ser uma lâmina à altura: Lendária ou melhor, equipada. E me traga 10 barras de aço e 10 cristais.',
-    lembra: 'A forja está quente e a brasa esperando. Falta a lâmina e o material.',
-    etapas: [
-      { ev: 'arma', min: 3, ja: 'arma', txt: 'Equipe uma arma Lendária (ou melhor)' },
-      { ev: 'falar', npc: 'ferreiro', entregar: { barra_aco: 10, cristal: 10 }, txt: 'Leve 10 barras de aço e 10 cristais ao Tomás',
-        fala: 'Segura firme. ...Pronto. Olha a estrela brilhando no metal. Igual à da sua mão.' },
-    ],
-    pronto: 'A estrela está na lâmina, e ganhou um reforço de graça. Agora ela é sua de verdade: da Aurora.' },
-  { id: 'e6', cap: 15, nv: 92, npc: 'v_elara', nome: 'O Véu', libera: [],
-    pedido: 'O Kael passou rindo pela praça: diz que a Geada sobe o Morro do Véu antes da Chama. O último selo está lá, e a Vesper também vai estar. Um Warrok coberto de cristal guarda a subida: o Arauto do Véu. Limpe o campo e suba antes deles.',
-    lembra: 'Se a Vesper chegar antes ao último selo, tudo que a gente fez foi à toa.',
-    etapas: [
-      { ev: 'matar', campos: ['c_a7'], n: 10, txt: 'Derrube 10 monstros no campo Nv 90' },
-      { ev: 'matar', hc: 'arauto', txt: 'Derrote o Arauto do Véu' },
-      { ev: 'pos', pos: [620, 1360, 12, 45], txt: 'Suba ao alto do Morro do Véu', alvo: 'pos', cena: 'vesper_veu',
-        diz: 'A Vesper congela todo mundo com um gesto e quebra o último selo. O Mestre Ivo chega pelo totem e se põe na sua frente. Sai ferido.' },
-      { ev: 'pos', pos: [620, 1360, 12, 45], txt: 'Encoste a marca nos pedaços do último selo', alvo: 'pos', marca: true, cena: 'memoria7',
-        diz: 'Memória: uma estrela cai, uma lasca dela vira uma criança de luz, e a Vesper a acha. Você é o último fragmento vivo de Aethra.' },
-      { ev: 'falar', npc: 'v_elara', txt: 'Volte à Elara, em Aurora',
-        fala: 'Então é isso. Você é a estrela. Por isso ela te quer. E é por isso que o Kael também te quer: a Geada quer a estrela para ela.' },
-    ],
-    pronto: 'O Mestre Ivo foi levado para a Vila do Véu. Vá vê-lo. Ele quer falar com você antes de tudo.' },
-  { id: 'h15', cap: 15, nv: 95, npc: 'reset', nome: 'A bênção da Ordem', libera: ['D3'], titulo: 'Luz de Aurora',
-    pedido: 'Estou bem. Mais ou menos. A Lúcia quer me fazer um elixir com garoupa e atum, dos spots raros: use o radar. E limpe o campo do Nv 95, que o caminho do Pico tem que estar livre.',
-    lembra: 'Sem o elixir eu não aguento a subida. E o caminho do Pico precisa estar limpo.',
-    etapas: [
-      { ev: 'pesca', k: 'garoupa', txt: 'Pesque 1 Garoupa num spot raro (use o radar)', alvo: 'spot' },
-      { ev: 'pesca', k: 'atum', txt: 'Pesque 1 Atum num spot raro', alvo: 'spot' },
-      { ev: 'falar', npc: 'curandeira', entregar: { garoupa: 1, atum: 1 }, txt: 'Leve a garoupa e o atum à Irmã Lúcia',
-        fala: 'Peixe do mar fundo, para quem segurou a Névoa com o corpo. Leve o elixir ao Mestre Ivo. E diga que ele é teimoso.' },
-      { ev: 'matar', campos: ['c_a8'], n: 12, txt: 'Derrube 12 monstros no campo Nv 95' },
-    ],
-    pronto: 'De pé de novo. A Ordem esperou trezentos anos por você. O caminho do Pico está aberto. Vai. ...Ouviu? É a voz dela, lá de cima: "Venha. Traga seus amigos, se quiser. Eles vão esquecer você de qualquer jeito."',
-    presente: { runa_lendaria: 1 } },
-  // ---------- Final · O Coração de Cristal (Nv 98 a 100) ----------
-  { id: 'f1', cap: 16, nv: 98, npc: 'lider', nome: 'Todos juntos', libera: [],
-    pedido: 'Te achei dormindo do lado do poço. Lembra? Antes de subir aquele Pico, passe em quem te ajudou. Ninguém vai deixar você ir sem uma lembrança.',
-    lembra: 'Antes do Pico, passe em quem te ajudou. Ninguém vai deixar você ir sem uma lembrança.',
-    etapas: [
-      { ev: 'falar', npc: 'ferreiro', txt: 'Despeça-se do Tomás', fala: 'A bigorna rachada, lembra? Agora vai, e volta com saúde. A forja fica acesa.' },
-      { ev: 'falar', npc: 'curandeira', txt: 'Despeça-se da Irmã Lúcia', fala: 'Leve as minhas poções. Todas. Não discuta.' },
-      { ev: 'falar', npc: 'andarilho', txt: 'Despeça-se do Bento', fala: 'Do poço até o Pico. Quem diria. Cuida do Presa-de-Prata.' },
-      { ev: 'falar', npc: 'comerciante', txt: 'Despeça-se da Rosa', fala: 'A carroça que você achou pagou a minha casa. Essa aqui é por conta da casa.' },
-      { ev: 'falar', npc: 'guardiao', txt: 'Despeça-se do Gaspar', fala: 'Passe da caverna você não precisa mais. Precisa de coragem. Isso você tem.' },
-      { ev: 'falar', npc: 'alquimista', txt: 'Despeça-se da Mirela', fala: 'Um catalisador dos bons. O melhor que já saiu do meu caldeirão.' },
-      { ev: 'time', txt: 'Monte o time para a subida' },
-      { ev: 'totem', k: 'ultimo_pouso', ja: 'totem', txt: 'Encontre todos no Último Pouso, ao pé do Pico', alvo: 'totem:ultimo_pouso' },
-      { ev: 'falar', npc: 'v_celeste', txt: 'Peça a bênção da Irmã Celeste', fala: 'Que a luz que te trouxe até aqui te leve até o fim. As suas armas estão abençoadas.' },
-    ],
-    pronto: 'Está todo mundo aqui. O Kael e a Geada subiram antes: querem o Coração para eles. O caminho da Gruta da Névoa está aberto.',
-    presente: { pocao: 10, pocao_mana: 10, selo_lendario: 1, runa_lendaria: 1 } },
-  { id: 'f2', cap: 16, nv: 100, npc: 'v_rui', nome: 'A Gruta da Névoa', libera: [],
-    pedido: 'A Gruta da Névoa leva à câmara do Coração. Quem a guarda é o Sentinela de Cristal, um golem do tamanho de uma torre. O Kael e a Geada entraram antes. Não deixe eles chegarem primeiro.',
-    lembra: 'O Sentinela guarda a câmara do Coração. A Geada do Kael já está na gruta.',
-    etapas: [
-      { ev: 'matar', campos: ['cav_nevoa'], n: 6, txt: 'Atravesse a Gruta da Névoa' },
-      { ev: 'matar', hc: 'sentinela', txt: 'Derrote o Sentinela de Cristal',
-        diz: 'O Sentinela desmorona em mil pedaços de cristal. Atrás dele, a câmara do Coração pulsa, roxa.' },
-    ],
-    pronto: 'O caminho está livre. Ela está lá dentro. Fale comigo quando estiver pronto: não tem volta.' },
-  { id: 'f3', cap: 16, nv: 100, npc: 'v_rui', nome: 'Vesper', libera: ['fim'], grande: true, titulo: 'Estrela de Aethra',
-    pedido: 'A Vesper espera no Coração. Ela vai usar fogo, gelo e raio. Depois a Névoa, para seus amigos esquecerem de você. No fim, vai se fundir ao Coração. Não solte a sua luz.',
-    lembra: 'Ela espera no Coração. Não solte a sua luz.',
-    etapas: [
-      { ev: 'matar', hc: 'vesper', txt: 'Vença a Vesper no Coração de Cristal' },
-      { ev: 'pos', pos: [155.5, 1399.5, 5], ate: 18, txt: 'Encoste a marca no Coração de Cristal', alvo: 'pos', marca: true, cena: 'final',
-        diz: 'A rachadura do Coração fecha com a sua luz. A névoa some do céu no mundo inteiro.' },
-      { ev: 'falar', npc: 'reset', txt: 'Volte ao Mestre Ivo, na Clareira',
-        fala: 'A Névoa acabou. Aurora tem gente de novo, e a Vesper guarda o Coração como espírito. ...Mas olhe além da cordilheira. A estrela não caiu sozinha. Tinha outras.' },
-    ],
-    pronto: 'Você é a Estrela de Aethra. Tome: a Ordem guardou isso trezentos anos para este dia. Continua...',
-    presente: { runa_mitica: 1, selo_mitico: 1 } },
+  { id: 'a3', nome: 'O que veio com a Névoa', nv: 1, libera: ['1b'] },
+  { id: 'a4', nome: 'Cobre para a bigorna', nv: 3, libera: ['forja'] },
+  { id: 'a9', nome: 'O alfa da noite', nv: 5, libera: ['lobo'] },
+  { id: 'a10', nome: 'O caminho do lago', nv: 8, libera: ['1c'] },
+  { id: 'a11', nome: 'A primeira vara', nv: 8, libera: ['pesca'] },
+  { id: 'a16', nome: 'O barquinho do Nico', nv: 12, libera: ['1d'] },
+  { id: 'h6', nome: 'O Trono vazio', nv: 20, libera: ['1e'] },
+  { id: 'h7', nome: 'Brasa-Antiga', nv: 27, libera: ['1f'] },
+  { id: 'h8', nome: 'Warrok, o Carcereiro', nv: 30, libera: ['B1'] },
+  { id: 'h9', nome: 'A serra fechada', nv: 38, libera: ['B2'] },
+  { id: 'h10', nome: 'A ponte dos Juncos', nv: 42, libera: ['B3'] },
+  { id: 'h11', nome: 'O Porto esquecido', nv: 48, libera: ['B4'] },
+  { id: 'h12', nome: 'Segurar o selo', nv: 50, libera: ['C'] },
+  { id: 'c15', nome: 'O navio da Ordem', nv: 60, libera: ['C2'] },
+  { id: 'h13', nome: 'A outra margem', nv: 64, libera: ['D1'] },
+  { id: 'h14', nome: 'Kael', nv: 80, libera: ['D2'] },
+  { id: 'h15', nome: 'A bênção da Ordem', nv: 95, libera: ['D3'] },
+  { id: 'f3', nome: 'Vesper', nv: 100, libera: ['fim'] },
 ];
-// Prêmio de cada missão: a que abre região ou recurso (libera) vale xp do XP do nível nv e ouro x nv; as outras, xpEtapa e ouroEtapa
-export const HISTORIA_PREMIO = { xp: 0.3, ouro: 25, xpEtapa: 0.12, ouroEtapa: 10 };
 // Desbloqueio por nível do herói (além do nível de cada profissão, que continua igual). As skills já abrem por nível
 // (HABS[k].libera em shared/progresso.js, regra do Quimera) e não mudam aqui.
 // receita: RECEITAS (aba Criar); obra: CONSTRUCOES e FERRAMENTAS_FAZENDA (o navio já pede Nv 60 no FERRAMENTAS_FAZENDA);
@@ -7779,15 +6382,14 @@ export const LIBERA_NIVEL = {
   carrinho: [0, 0, 20, 30, 40],
   terreno: 8, pack: 12, reforcar: 12, alquimia: 40,
 };
-// o que é recurso de missão (libera de HISTORIA que não é zona): o que bloqueia e a frase do aviso
-export const RECURSOS_HISTORIA = { forja: 'a forja e a banca', lobo: 'a montaria', pesca: 'a pescaria', fim: 'o céu sem Névoa' }; // fim: a última missão (o app limpa o céu)
+// o que abre por nível e não é zona (libera de HISTORIA): o que bloqueia e a frase do aviso
+export const RECURSOS_HISTORIA = { forja: 'a forja e a banca', lobo: 'a montaria', pesca: 'a pescaria', fim: 'o céu sem Névoa' }; // fim: Nv 100 (o app limpa o céu)
 
 // ---------- Títulos (André 2026-11-12: "títulos com funções" que dão bônus) ----------
 // Cada título sai de um feito. Só um fica em uso por vez (troca a hora que quiser, no menu do personagem, aba Títulos)
 // e o bônus só vale enquanto ele está em uso. O título em uso aparece em cima da cabeça, acima do nome e do nível.
 // r = brilho (0 Comum ... 4 Mítico, as cores de RARIDADES): quanto mais difícil, mais bonito na cabeça.
-// cond: { abates: n } monstros derrubados · { boss: id } venceu o boss de mundo · { hc: id } venceu o chefe da história ·
-//   { hist: id } entregou a missão da história · { prof: k, nv } profissão k no nível nv.
+// cond: { abates: n } monstros derrubados · { boss: id } venceu o boss de mundo · { prof: k, nv } profissão k no nível nv.
 // b (bônus): critico (+ chance) · dano, vida, defesa, xp (dos monstros), ouro (dos monstros): + fração ·
 //   extra (coleta, pesca e colheita da profissão do título: chance de +1) · raridade (criar na profissão do título:
 //   + chance de subir a raridade) · venda (Mercador: a Rosa e o Tomás pagam mais).
@@ -7935,29 +6537,6 @@ export const NATIVAS_CIDADES = '-196,126.45,0.84,1.45,2;-225.64,31.16,1.3,4.38,0
   }
 }
 
-// Casa do Comércio de Aurora (André 2026-12-08): os bosquezinhos da cidade (NATIVAS_CIDADES) entram depois da conta das
-// cidades lá de cima, então as árvores que caíam na Casa (com 3,5 m de folga: a copa não encosta na parede), na rua de pedra ou nos lampiões vão para o
-// lado mais perto que estiver livre (não somem: guardam o número n, o id m<n> é o mesmo)
-{
-  const G = gradeDoMundo(), V = VILAS_MUNDO.find((v) => v.id === 'aurora'), K = V.casas.find((c) => c.n === 'comercio');
-  const M = MODELOS_VILA[K.m];
-  const ocupado = (x, z) => distRet({ x: K.x, z: K.z, ry: K.ry, w: M.w + 7, d: M.d + 7 }, x, z) === 0
-    || V.casas.some((c) => c !== K && MODELOS_VILA[c.m].w != null && distRet({ x: c.x, z: c.z, ry: c.ry, w: MODELOS_VILA[c.m].w + 3, d: MODELOS_VILA[c.m].d + 3 }, x, z) === 0)
-    || V.enfeites.some((e) => Math.hypot(x - e.x, z - e.z) < (MODELOS_VILA[e.m].r || 0.5) + 1.2)
-    || distRuas(V.ruas, x, z) < CALCADA.largura / 2 + 1.5 || !terraEm(G, x, z) || alturaMundo(G, x, z) < 0.5
-    || VILAS_TERRENO.some((b) => b.bairro && Math.hypot(x - b.area.x, z - b.area.z) < b.area.rx + 1);
-  for (const t of MAPA_CLAREIRA.mata) {
-    if (Math.abs(t.x - K.x) > 20 || Math.abs(t.z - K.z) > 20 || !ocupado(t.x, t.z)) continue;
-    busca: for (let r = 2; r <= 40; r += 1.5) for (let a = 0; a < 12; a++) {
-      const x = t.x + Math.sin(a * Math.PI / 6) * r, z = t.z + Math.cos(a * Math.PI / 6) * r;
-      if (ocupado(x, z) || MAPA_CLAREIRA.mata.some((o) => o !== t && Math.hypot(o.x - x, o.z - z) < 2.5)
-        || ESTRADAS_MUNDO.some((e) => e.curva.some(([a2, b2]) => Math.abs(a2 - x) < 5 && Math.abs(b2 - z) < 5 && Math.hypot(a2 - x, b2 - z) < 4))) continue;
-      t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
-      break busca;
-    }
-  }
-}
-
 // Sem árvore permanente (André 2026-12-19: "tirar as árvores permanentes todas... Eu não quero árvore mais crescendo
 // sozinha, não. Cortou, ou você planta ou se arrombou"; "remoção aprovada" no PR): saem todas as nativas da mata (as que
 // renasciam em 24 h, NATIVAS, NATIVAS_NOVAS e NATIVAS_CIDADES) e as árvores da Vila da Clareira (a0, a1...). Árvore no mundo
@@ -7991,6 +6570,11 @@ export const DIARIAS = { nivel: 11, fuso: -3, ouro: 30, ouroNv: 3, xp: 0.08, bon
   { id: 'monstros', ev: 'matar', n: 20, txt: 'Derrube 20 monstros', ir: 'caca' },
   { id: 'peixes', ev: 'pesca', n: 5, txt: 'Pesque 5 peixes', ir: 'pesca' },
   { id: 'coleta', ev: 'coleta', n: 15, tipos: ['arvore', 'pedra', 'cobre', 'ferro', 'cristal'], txt: 'Corte ou minere 15 vezes', ir: 'coleta' },
+  // boss de mundo (André 2026-12-22: "pra conseguir o bônus tem q matar pelo menos um world boss"; "até pra mim também...
+  // sozinho, ou com o meu clã, ou com a tropa"): do Nv 28 (o Brasaferro) em diante entra na lista e no bônus; paga
+  // premio x o de uma diária comum. Conta para quem o boss credita (quem bateu e o time perto: dropBoss). Os bots fazem
+  // a raid do lado deles uma vez por dia (RAID_BOSS, shared/regra-bot.js)
+  { id: 'boss', ev: 'boss', n: 1, nivel: 28, premio: 2, txt: 'Derrote um boss de mundo', ir: 'boss' },
 ] };
 // Guilda dos Aventureiros (André 2026-11-18: "contratos de caça... npc de guilda dos aventureiros... ranks de F a SS,
 // missões fáceis subindo e melhorando o reward"; esboço aprovado: /mnt/project-files/guilda/). Regras em shared/guilda.js.
@@ -8057,7 +6641,7 @@ export const PLANTIO_LIVRE = { n: 10, arvores: ['carvalho', 'pinheiro', 'betula'
 // de qualquer construção, 1 m da beira de estrada, fora de vila, cidade, campo de caça, mina, arena, água e ladeira).
 // maxMundo 6000 -> 9000 (André 2026-12-19: "se não for pesar, aumentar para 8, 9 mil"; sem as nativas, o total do
 // mundo fica no mesmo tamanho de antes: 2.841 nativas + 6.000 plantadas).
-export const PLANTIO = { quadrado: 4, solto: 0.8, perto: 4, folga: 1.6, mudasMax: 10, maxMundo: 9000, xp: 3, len: 3, vigor: 1, fases: [0.4, 1], mapa: PLANTIO_MAPA };
+export const PLANTIO = { quadrado: 4, solto: 0.8, perto: 4, folga: 1.6, mudasMax: 10, maxMundo: 12000, xp: 3, len: 3, vigor: 1, fases: [0.4, 1], mapa: PLANTIO_MAPA };
 ITENS.maca = { nome: 'Maçã', pilha: 50, usar: { vida: 0.06 }, venda: 2, cor: '#d8352a', desc: 'Da macieira. Recupera 6% da vida ou vende para a Rosa.' };
 ITENS.resina = { nome: 'Resina', mat: true, pilha: 50, venda: 3, cor: '#d89a2a', desc: 'Do pinheiro. Vende para a Rosa.' };
 for (const [k, T] of Object.entries(ARVORES_PLANTIO)) {
@@ -8076,7 +6660,7 @@ for (const [k, T] of Object.entries(ARVORES_PLANTIO)) {
 //   - tem letra que não é dos alfabetos comuns (latino, grego, cirílico, chinês, japonês, coreano) ou mistura a nossa com
 //     outro alfabeto: o truque de copiar o nome com letras parecidas (Lisu, Cherokee...). Esse caso volta 'parecido'.
 // Título do NPC (Mestre, Dona, Irmã...) não conta. Chefe entra pelo nome inteiro (Maíra, Gorduncho, Presa-de-Prata).
-export const NOMES_RESERVADOS = { extra: ['Vesper', 'Aethra', 'Servidor', 'Sistema', 'Admin', 'Moderador', 'Suporte'], titulos: ['mestre', 'mestra', 'dona', 'seu', 'irma', 'irmao', 'velho', 'avo', 'capitao', 'capita', 'guardia', 'sentinela', 'pescador'], grudadoMin: 6, semSugestao: ['Kael'] }; // semSugestao: personagem da história sem BrunoSilva no aviso
+export const NOMES_RESERVADOS = { extra: ['Vesper', 'Aethra', 'Servidor', 'Sistema', 'Admin', 'Moderador', 'Suporte'], titulos: ['mestre', 'mestra', 'dona', 'seu', 'irma', 'irmao', 'velho', 'avo', 'capitao', 'capita', 'guardia', 'sentinela', 'pescador'], grudadoMin: 6, semSugestao: ['Kael'] }; // semSugestao: personagem sem BrunoSilva no aviso
 const PARECIDAS = {
   а: 'a', в: 'b', е: 'e', ѕ: 's', і: 'i', ј: 'j', к: 'k', ҡ: 'k', м: 'm', н: 'h', һ: 'h', о: 'o', р: 'p', с: 'c', т: 't', у: 'y', х: 'x', ԁ: 'd', ѵ: 'v', ԛ: 'q', ԝ: 'w', г: 'r', п: 'n', и: 'u', ь: 'b', з: '3', д: 'a', л: 'n',
   α: 'a', β: 'b', ε: 'e', η: 'n', ι: 'i', κ: 'k', ν: 'v', ο: 'o', ρ: 'p', τ: 't', υ: 'u', χ: 'x', γ: 'y', ω: 'w', μ: 'u', ς: 's', σ: 'o',
@@ -8128,8 +6712,8 @@ function listaReservados() {
     if (i < 0) continue;
     for (const f of formas(ps[i])) por(palavraEsq(f.normalize('NFD').replace(/\p{M}/gu, '')), nome, [...ps[i]].length);
   }
-  // chefes e bosses de mundo: o nome inteiro, junto (Presa-de-Prata, Dragão de Cinzas)
-  for (const c of [...Object.values(CHEFES_HISTORIA), ...Object.values(BOSSES_MUNDO)]) {
+  // bosses de mundo: o nome inteiro, junto (Dragão de Cinzas)
+  for (const c of Object.values(BOSSES_MUNDO)) {
     const n = String(c?.nome || '').split(',')[0].trim(); if (!n) continue;
     for (const f of formas(n)) por(esqueleto(f).palavras.map((v) => v[0]).join(''), n, [...n].filter((x) => /\p{L}/u.test(x)).length);
   }
@@ -8149,9 +6733,9 @@ export function sugerirNome(nome) {
 // texto do aviso quando o nome cai na regra (mesmo texto na criação e na troca de nome)
 export function avisoNomeReservado(nome, r) {
   if (r === 'parecido') return 'Use só letras comuns no nome.';
-  // Cecília, Dário, Kira, Rufo, Lis, Kael, o vilão e os chefes são os nomes que mais enganam: para eles nada de BrunoSilva, só "escolha outro"
+  // Cecília, Dário, Kira, Rufo, Lis, Kael, o vilão e os bosses são os nomes que mais enganam: para eles nada de BrunoSilva, só "escolha outro"
   const destaque = [...AMIGOS_VIRTUAIS, ...RIVAIS].some((d) => d.nome === r) || NOMES_RESERVADOS.extra.includes(r) || NOMES_RESERVADOS.semSugestao.includes(r)
-    || [...Object.values(CHEFES_HISTORIA), ...Object.values(BOSSES_MUNDO)].some((c) => String(c?.nome || '').split(',')[0].trim() === r);
+    || Object.values(BOSSES_MUNDO).some((c) => String(c?.nome || '').split(',')[0].trim() === r);
   const [a, b] = destaque ? [] : sugerirNome(nome);
   if (a && b) return `${nome} é nome de personagem do jogo. Que tal ${a} ou ${b}?`;
   if (a) return `${nome} é nome de personagem do jogo. Que tal ${a}?`;

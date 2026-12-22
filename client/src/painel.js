@@ -1493,7 +1493,7 @@ const metros = (o) => { const d = Math.round(dEu(o)); return d >= 1000 ? `${(d /
 const bt = (txt, fazer, cinza) => { const b = el('button', 'acao' + (cinza ? ' cinza' : ''), txt); b.onclick = () => { b.disabled = true; setTimeout(() => { b.disabled = false; }, 800); fazer(); }; return b; };
 const temMo = (k) => (leve.mo?.it || []).reduce((s, o) => s + (o[1] === k ? o[2] : 0), 0);
 // a janela do NPC como a do jogo (conversa.gd): o nome, o que ele falou por último e um botão para cada ação dele (ACOES),
-// "Missão: …" quando a história quer falar com ele, Conversar e Até logo. Cada botão faz o mesmo que no jogo.
+// Conversar e Até logo. Cada botão faz o mesmo que no jogo.
 const ACOES_NPC = { comprar: '🛒 Comprar', vender: '💰 Vender itens', consertar: '🔨 Consertar', habilidades: '⚔️ Habilidades', missao: '📜 Missão', cura: '💚 Curar', resetar: '↩️ Resetar build',
   passe: '🎫 Fazer passe da caverna', pack: '📦 Packs (fazer e entregar)', alquimia: '⚗️ Sintetizar catalisador', leilao: '⚖️ Leilão (comprar e vender)', guilda: '📋 Contratos da Guilda', recrutar: '🪖 Recrutar soldados' };
 const npcFala = {}; // id -> o que ele disse por último (a fala aparece dentro da janela, como no jogo)
@@ -1509,9 +1509,7 @@ function cartaoNpc(npc) {
   if (V === 'alquimia') return cartaoAlquimia(c, npc, ver);
   if (npcFala[npc.id]) c.append(el('div', 'dica', npcFala[npc.id]));
   const g = el('div', 'atalhos'), op = (t, f) => { const b = el('button', null, t); b.onclick = f; g.append(b); };
-  if (leve.f?.hn === npc.id) op(`📜 Missão: ${leve.f.hm || ''}`, () => mandar('falar', { npc: npc.id, missao: true }));
   for (const a of npc.a || []) {
-    if (a === 'missao' && leve.f?.hn === npc.id) continue;
     const ct = leve.mo?.ct;
     const t = a === 'consertar' ? (ct != null ? `🔨 Consertar · ${num(ct)} ouro` : '🔨 Consertar (tudo inteiro)') : ACOES_NPC[a];
     op(t, () => {
@@ -1881,7 +1879,7 @@ function desenharObjeto(g, a, b, tipo, m, W) {
   g.restore();
 }
 // a festa do jogo (festa.gd, André 2026-11-11 "gerar endorfina"): a "janela do sistema" azul no meio da tela para missão
-// cumprida, coisa liberada, missão nova, habilidade e profissão subindo, título novo e a emboscada da Escolta; uma depois
+// cumprida, coisa liberada, missão nova, habilidade e profissão subindo, e título novo; uma depois
 // da outra (fila), a borda da tela acende e o celular vibra. Subir de nível é a janelinha pequena lá em cima com o atalho
 // "+N PONTOS" (abre o Personagem). Tudo HTML e CSS, nada desenhado por quadro (celular fraco)
 const FESTA = { fila: [], atual: null, canto: null };
@@ -1891,9 +1889,6 @@ function festaAviso(t) {
   if ((m = /^Nível (\d+)!(.*)$/.exec(t))) { festaNivel(+m[1], +(/\+(\d+) ponto/.exec(m[2])?.[1] || 0)); return true; }
   if (t.startsWith('Missão cumprida: ')) { const n = t.slice(17), i = n.lastIndexOf(' (+'); festaFaixa({ tipo: 'grande', cab: 'MISSÃO CONCLUÍDA', titulo: i > 0 ? n.slice(0, i) : n, sub: i > 0 ? n.slice(i + 2, -1) : '', dur: 3.2, tit: '#ffe7a8' }); return true; }
   if (t.startsWith('Título novo: ')) { const n = t.slice(13), i = n.lastIndexOf(' (+'); festaFaixa({ tipo: 'grande', cab: 'NOVO TÍTULO', titulo: i > 0 ? n.slice(0, i) : n, sub: i > 0 ? `${n.slice(i + 2, -1)}  ·  aba Títulos` : 'Use na aba Títulos do personagem', dur: 3, tit: '#ffe7a8' }); return true; }
-  if (t.startsWith('Emboscada')) { const k = t.indexOf('!'); festaFaixa({ tipo: 'grande', cab: 'ESCOLTA DO CLÃ', titulo: t.includes('veio junto') ? 'EMBOSCADA FINAL!' : `${(k > 0 ? t.slice(0, k) : t).toUpperCase()}!`, sub: k > 0 ? t.slice(k + 1).trim() : '', cor: VERM, tit: '#ffb3a6', dur: 3 }); return true; }
-  if (t.startsWith('Escolta do Clã falhou')) { festaFaixa({ tipo: 'grande', cab: 'ESCOLTA DO CLÃ', titulo: 'Falhou', sub: t.includes(':') ? t.slice(t.indexOf(':') + 1).trim() : 'Pode tentar de novo agora', cor: VERM, dur: 3 }); return true; }
-  if (t.startsWith('Escolta do Clã cumprida')) return true;
   if (t.startsWith('Liberado: ')) { const f = FESTA.fila.find((o) => o.tipo === 'libera'); if (f) f.titulo += ', ' + t.slice(10); else festaFaixa({ tipo: 'libera', cab: 'NOVO RECURSO LIBERADO', titulo: t.slice(10), dur: 2.8 }); return true; }
   if (t.startsWith('Missão nova')) { festaFaixa({ tipo: 'pequena', cab: 'NOVA MISSÃO', titulo: t.replace(/^Missão nova:? ?/, ''), dur: 2.4 }); return true; }
   if ((m = /^(.+) subiu para o Nv (\d+)/.exec(t))) { festaFaixa({ tipo: 'pequena', cab: 'PROFISSÃO MELHOROU', titulo: `${m[1]}  Nv ${m[2]}`, dur: 2.4 }); return true; }
@@ -2285,14 +2280,6 @@ function desenharJogar() {
   for (const [l, alvo] of [[leve.f.bf, 0], [leve.f.ba, 1]]) if (l?.length) st.append(linhaBuffs(l, alvo)); // buffs e debuffs, como o buffs.gd do jogo
   const extras = [pack && '📦 pack nas costas', montado && '🐺 no lobo', leve.pk?.car?.onde === 2 && '🛒 no carrinho'].filter(Boolean);
   if (extras.length) st.append(el('div', 'faz', extras.join(' · ')));
-  // a missão da vez embaixo do quadro do herói (missao_ativa.gd): tocar abre Missões; o Ir leva até onde se faz
-  const mv = leve.f.mv;
-  if (mv) {
-    const d = el('div', 'missaoLeve'), tx = el('div', 'tx'); tx.append(el('b', null, mv[0]), el('small', mv[2] ? 'pronto' : null, mv[1]));
-    d.append(tx); d.onclick = (e) => { e.stopPropagation(); irAba('missoes'); };
-    if (mv[3] != null) { const ir = el('button', null, 'Ir'); ir.onclick = (e) => { e.stopPropagation(); irLeve({ x: mv[3], z: mv[4] + (mv[5] && mv[5] !== 'a missão' ? 1.5 : 0), nome: mv[5] }); }; d.append(ir); }
-    st.append(d);
-  }
   const P = pertoAgora();
   cartaoAcao(raiz, P, morto, mn);
   requestAnimationFrame(() => { const ab = $('jogarAba'); if (!ab || !st.isConnected) return; const y = Math.round(st.getBoundingClientRect().bottom - ab.getBoundingClientRect().top + 4); if (y > 60 && ab._hudFim !== y) { ab._hudFim = y; ab.style.setProperty('--hudFim', y + 'px'); } }); // o cartão e o alvo logo abaixo do quadro do herói (que cresce com missão, buffs, pack)
@@ -2921,8 +2908,8 @@ function desenharMochila() {
 }
 addEventListener('scroll', () => { if (aba === 'mochila') mochilaRolou = scrollY; }, { passive: true });
 
-// ---------- aba Missões (etapa 3, André 2026-11-26): História, Diárias, Guilda e Escolta do Clã, cada uma com o botão para
-// ir até onde se faz. Mesmas mensagens do jogo ('falar' com missão, 'diaria', 'guilda', 'cla' missao); o servidor confere.
+// ---------- aba Missões (etapa 3, André 2026-11-26): Diárias e Guilda, cada uma com o botão para ir até onde se faz.
+// Mesmas mensagens do jogo ('diaria', 'guilda'); o servidor confere. A História saiu (2026-12-22).
 function falaLeve(e) {
   if (e.id) { npcFala[e.id] = e.texto || ''; leve.sujo = true; }
   if (e.abrir === 'resetar') { // o instrutor diz o preço e pergunta (como o jogo: confirmar = msg 'resetar')
@@ -3311,7 +3298,7 @@ function desenharPersonagem() {
   }
   // títulos
   { const c = card('🏅 Títulos');
-    if (!P.tits.length) c.append(el('div', 'faz', 'Nenhum ainda. Títulos vêm de caçar, profissões, história e guerra.'));
+    if (!P.tits.length) c.append(el('div', 'faz', 'Nenhum ainda. Títulos vêm de caçar, profissões, Guilda, arena e guerra.'));
     for (const [k, n, txt] of P.tits) {
       const r = el('div', 'recLeve'), x = el('div', 'n'); x.append(el('b', null, n), el('small', null, txt));
       const u = el('button', P.tit === k ? 'on' : null, P.tit === k ? 'Em uso ✓' : 'Usar'); u.onclick = () => mandar('item', { acao: 'titulo', id: P.tit === k ? '' : k });
@@ -3326,19 +3313,6 @@ function desenharMissoes() {
   const S = leve.ms; if (!S) { raiz.append(el('div', 'vazio', 'Abrindo…')); return; }
   const card = (tit) => { const c = el('div', 'card'); c.append(el('div', 'nome', tit)); raiz.append(c); return c; };
   const linhaBts = (c, ...b) => { const d = el('div', 'bts'); d.append(...b); c.append(d); };
-  // História
-  { const c = card('📖 História'), H = S.hi;
-    if (!H) c.append(el('div', 'faz', leve.mapa?.ml && !leve.mapa.ml.historia ? 'A história está desligada por enquanto.' : 'Você terminou a história. 🎉'));
-    else {
-      c.append(el('div', null, H.nome), el('div', 'faz', H.ac ? H.txt : H.nn ? `Missão nova: fale com ${H.nn} para aceitar.` : `Abre no Nv ${H.nv}. Até lá: diárias, caça e coleta.`));
-      const b = [];
-      if (H.npc && H.np) b.push(bt(`💬 Falar com ${H.nn}`, () => mandar('falar', { npc: H.npc, missao: true })));
-      else if (H.npc) b.push(bt(`🧭 Ir até ${H.nn} · ${metros({ x: H.nx, z: H.nz })}`, () => irLeve({ x: H.nx, z: H.nz + 1.5, nome: H.nn })));
-      if (H.ax != null && !(H.npc && H.nx === H.ax && H.nz === H.az)) b.push(bt(`🧭 Ir: ${H.an || 'onde se faz'} · ${metros({ x: H.ax, z: H.az })}`, () => irLeve({ x: H.ax, z: H.az, nome: H.an })));
-      if (b.length) linhaBts(c, ...b);
-      if (H.tit) c.append(el('div', 'faz', `Título: ${H.tit}`));
-    }
-  }
   // Diárias
   { const c = card('📅 Diárias'), D = S.di;
     if (!D) c.append(el('div', 'faz', 'As diárias abrem mais à frente no nível.'));
@@ -3370,20 +3344,6 @@ function desenharMissoes() {
         if (o.e === 'feito') b('Receber', { acao: 'receber' }, true);
         c.append(r);
       }
-    }
-  }
-  // Escolta do Clã
-  { const c = card('🐎 Escolta do Clã'), M = S.mc;
-    if (!M) c.append(el('div', 'faz', 'Precisa de clã com base (funde a base pelo jogo).'));
-    else if (M.ativa) {
-      c.append(el('div', null, `Levando a carga até ${M.dest}`), el('div', 'faz', `Emboscadas: ${M.emb}/${M.embs} · ${M.rec} recrutas junto · falta ${Math.ceil(M.falta / 60)} min`));
-      linhaBts(c, bt(`🧭 Ir ao destino · ${metros({ x: M.x, z: M.z })}`, () => irLeve({ x: M.x, z: M.z, nome: M.dest })));
-    } else if (M.espera > 0) c.append(el('div', 'faz', `Próxima escolta em ${Math.ceil(M.espera / 60000)} min.`));
-    else {
-      c.append(el('div', 'faz', 'Pronta. Começa no Baú do Clã: 4 emboscadas no caminho; quem sobrevive ganha +1 nível.'));
-      const b = [bt('▶️ Começar escolta', () => mandar('cla', { acao: 'missao' }))];
-      const bau = (leve.mapa?.baus || []).find((o) => o.cla); if (bau) b.unshift(bt(`🧭 Ir ao Baú do Clã · ${metros(bau)}`, () => irLeve({ x: bau.x, z: bau.z + 1.5, nome: 'Baú do Clã' }), true));
-      linhaBts(c, ...b);
     }
   }
 }

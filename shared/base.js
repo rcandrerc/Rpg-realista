@@ -1,8 +1,8 @@
 // Base do clã (André 2026-11-22: "já pode implantar o lance da base aí o aluguel n vai existir e sim as taxas do clã").
 // Cada clã (jogador ou bot, Geada ou Chama: as mesmas regras) tem uma base no mapa. O líder funda onde está (painel do
-// Clã). No meio, o centro: o salão do clã com o Baú do Clã na porta; cresce com o nível do clã (torre de vigia, paliçada,
-// forja, salão grande, castelo). Em volta, os lotes de 10 x 10 m (CLA.base.lugares): o 1 é do líder. Sem aluguel: a taxa
-// do clã sai do cofre toda semana; atrasada CLA.base.taxaTrava semanas, os lotes e o Baú do Clã travam até pagar.
+// Clã). Desde 2026-12-18 a base é a cidade do clã (shared/cidade.js): no centro a Casa do Governador, com o Baú do Clã e a
+// Mesa do Clã; a terra da cidade cresce com a Era (= nível do clã). A base antiga (salão, torre, paliçada, castelo e os
+// lotes) saiu; limparBaseAntiga só migra o save velho. A taxa semanal do clã está desligada (CIDADE.semTaxa).
 // Onde não pode (motivoBase): perto de totem, vila, estrada, rio, cais, campo de caça, veio, arena, NPC, na água, em
 // barranco, fora do território da raça (nas terras do começo) e perto de outra base (CLA.base.distMin, contando a base
 // já no Nv 6).
@@ -11,7 +11,7 @@
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
 import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
 import { guardar } from './progresso.js';
-import { lerCidade, retPredio, ruina, velho, raioCidade } from './cidade.js';
+import { lerCidade, retPredio, raioCidade } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
@@ -125,7 +125,10 @@ export function acharLugarBase(x0, z0, raca, outras, ate = 700, ok = null) {
     const n = Math.max(8, Math.round(2 * Math.PI * r / 14));
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 2 * Math.PI, x = Math.round(x0 + Math.cos(a) * r), z = Math.round(z0 + Math.sin(a) * r);
-      if (!motivoBase(x, z, raca, outras) && (!ok || ok(x, z))) return { x, z };
+      // ok antes (2026-12-22): as duas contas não mexem em nada, a resposta é a mesma; ok (zona, veio) é barato e descarta
+      // a maior parte dos pontos. A cidade bot na zona segura procurando a zona de risco (shared/cidade.js passoCidadesNpc)
+      // levava 0,4 a 1,1 s por cidade, e o servidor parava 1,5 a 3 s de 6 em 6 horas (monstros pulando, André 22/12)
+      if ((!ok || ok(x, z)) && !motivoBase(x, z, raca, outras)) return { x, z };
     }
   }
   return null;
@@ -174,10 +177,9 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
   }
   // casa de entrar (cidade viva parte 3, CIDADE.dentro): o desenho do prédio, o piso do térreo e as quatro paredes com o vão da porta
   // T: o de dentro do tipo de prédio (CIDADE.predios[t].dentro: os móveis lá dentro e os enfeites da frente, a taverna)
-  const entrar = (m, lx, lz, ry, gasto, T) => {
+  const entrar = (m, lx, lz, ry, T) => {
     // as paredes: no meio do modelo (casas) ou na caixa da casa (D.caixa: as oficinas têm varanda e monte do lado)
     const D = CIDADE.dentro[m], M = MODELOS_VILA[m], c = casa(m, lx, lz, ry, 1, false), [ox, oz, hw, hd] = D.caixa || [0, 0, M.w / 2, M.d / 2], t = 0.25, a = c.y + M.alto, [p0, p1] = D.porta;
-    if (gasto) c.m = m + '_velho';
     const parte = (qx, qz, w2, d2, y1, piso = false) => { const [x, z] = naPeca(c, qx, qz); caixa(x, z, ry, w2, d2, y1, 0, piso); };
     parte(ox, oz, hw - t, hd - t, c.y + D.piso, true);
     parte(ox, oz - hd + t / 2, hw, t / 2, a); parte(ox - hw + t / 2, oz, t / 2, hd, a); parte(ox + hw - t / 2, oz, t / 2, hd, a);
@@ -205,11 +207,7 @@ function predios(B, casa, enfeite, entrar) {
   for (const p of B.cidade?.pr || []) {
     const T = CIDADE.predios[p.t]; if (!T) continue;
     if (p.obra > 0 && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2); continue; } // em obra: meia parede e andaime (o modelo da obra)
-    // desgaste (shared/cidade.js): ruína = a meia parede da obra, escurecida; velho = o modelo escurecido (o app tem as
-    // duas cores: peça "_velho"). O sólido é o mesmo do prédio
-    if (ruina(p) && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2).m = T.m + '_obra_velho'; continue; }
-    if (entrar && CIDADE.dentro?.[T.m] && !(p.obra > 0)) { entrar(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2, velho(p), T.dentro); continue; } // de entrar (cidade viva)
-    if (velho(p) && T.m.startsWith('cid_') && MODELOS_VILA[T.m]?.w) { casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2).m = T.m + '_velho'; continue; }
+    if (entrar && CIDADE.dentro?.[T.m] && !(p.obra > 0)) { entrar(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2, T.dentro); continue; } // de entrar (cidade viva)
     if (p.obra > 0) { enfeite('caixotes', p.lx - 0.8, p.lz, 0); enfeite('carga', p.lx + 1, p.lz + 0.4, 0.4); continue; }
     const M = MODELOS_VILA[T.m]; if (!M) continue;
     if (M.w) casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2); else enfeite(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2);
@@ -458,11 +456,21 @@ export const Base = {
     return { ret: [A.x0, A.z0, A.x1, A.z1], livre: A.livre, sol: A.sol.map((o) => [o.x, o.z, r(o.cos), r(o.sen), r(o.hw), r(o.hd)]), ...(A.raio ? { c: [A.cx, A.cz], raio: A.raio } : {}) };
   },
   avisarBases() {
+    if (this._basesAdiadas) { this._basesAdiadas.n++; return; } // dentro de juntarAvisosBases: um aviso só no fim
     this.refazerBases();
     this.refazerSolidosLotes();
     for (const L of this.lotes.values()) if (L.def.baseK && /_1$/.test(L.def.id)) this.avisarLote(L); // a área da base muda com o nível e o lugar
     this.enviarBasesMudadas();
     this.salvarBases();
+  },
+  // junta os avisos de bases de um bloco num só (André 2026-12-22, boss: passo de 783 ms no servidor e 1,6 s no app; na
+  // virada da hora cada cidade com farm chamava avisarBases, e cada chamada refazia e gravava TODAS as bases e mandava o
+  // aviso para todo app). O que muda é só quando: o mesmo aviso, uma vez, no fim do bloco
+  juntarAvisosBases(fn) {
+    if (this._basesAdiadas) return fn();
+    this._basesAdiadas = { n: 0 };
+    let n = 0;
+    try { return fn(); } finally { n = this._basesAdiadas.n; this._basesAdiadas = null; if (n) this.avisarBases(); }
   },
   // ---------- taxa ----------
   taxaBaseNpc(B) { return CIDADE.semTaxa ? 0 : nivelBase(B.nv).taxa | 0; }, // a taxa da semana (contas do cofre do clã bot, shared/cla.js)
@@ -614,9 +622,9 @@ export const Base = {
   baseInfoDe(B, nomeLider) {
     if (!B) return null;
     const N = nivelBase(B.nv), D = this.basesDesenho?.[B.k], sem = this.semanasBase(B);
-    return { x: B.x, z: B.z, nv: B.nv, tem: N.tem, taxa: CIDADE.semTaxa ? 0 : N.taxa, atraso: sem, devendo: sem * N.taxa, trava: this.baseTravada(B) ? 1 : 0,
+    return { x: B.x, z: B.z, nv: B.nv, taxa: CIDADE.semTaxa ? 0 : N.taxa, atraso: sem, devendo: sem * N.taxa, trava: this.baseTravada(B) ? 1 : 0,
       prox: Math.max(0, B.taxa + CLA.semana - Date.now()), centro: N.centro, raio: N.raio, mudar: (B.mudou | 0) && !(B.livres > 0) ? B_().mudar.ouro : 0, livres: B.livres | 0, mudarEm: (B.mudou | 0) && !(B.livres > 0) && B.mudouEm ? Math.max(0, B.mudouEm + B_().mudar.dias * 86400000 - Date.now()) : 0,
-      lotes: (D?.lotes || []).map((l) => ({ i: l.i, dono: l.i === 1 ? nomeLider : B.donos?.[l.i]?.nome || '' })), missao: this.missaoInfo?.(B) || null, cidade: this.cidadeInfo?.(B) || null };
+      lotes: (D?.lotes || []).map((l) => ({ i: l.i, dono: l.i === 1 ? nomeLider : B.donos?.[l.i]?.nome || '' })), cidade: this.cidadeInfo?.(B) || null };
   },
   // ---------- o Baú do Clã do salão e a forja ----------
   pertoBauBase(j) {

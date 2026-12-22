@@ -1,40 +1,13 @@
 extends Node
-# Cidade viva, parte 1 (André 2026-12-18: "eu tô perto lá do plantio, aparece um maluquinho trabalhando... madeireiro
-# carregando madeira... não quero uma cidade de mentira... ver uma cidade fantasma, aí eu desisto do projeto").
-# Moradores animados na rua da cidade mais perto do herói, qualquer cidade (a dele, a de outro jogador, a de um bot):
-# - só com o herói a menos de PERTO m do centro (somem depois de SAI m) e fora de dungeon;
-# - no máximo MAX corpos; quantos aparecem segue os moradores da cidade (um a cada POR_CORPO);
-# - quem trabalha numa oficina pronta (Lenhador, Pedreira, Pescador) leva a Carga dela nas costas da porta da oficina
-#   até a porta da Casa do Governador (o armazém) e volta de mãos vazias; o resto vai de uma casa até o poço, a praça,
-#   a taverna ou a Casa do Governador, fica um pouco e volta.
-# Só enfeite do app (o servidor não sabe deles; não falam nem bloqueiam ninguém). Os corpos são os dos NPCs das vilas
-# (mesmo modelo e a mesma roupa de ofício: o app já aquece esses na entrada, então montar um custa pouco) e ficam
-# guardados escondidos para a próxima cidade, nunca apagados e refeitos. Um corpo novo por vez (CRIA_S), para não
-# dar tranco. Andam pela grade da cidade (_rota), desviando dos prédios.
+# Cidade viva (André 2026-12-18; sem moradores desde 2026-12-20, "não quero mais habitante"): a gente dos prédios
+# funcionais da cidade mais perto do herói, qualquer cidade (a dele, a de outro jogador, a de um bot): o Intendente na
+# Casa do Governador, o taverneiro, o ferreiro e o vendedor, quem trabalha no lenhador, na pedreira, no celeiro e na
+# fazenda, e os cavalos do Estábulo. Só enfeite do app (o servidor não sabe deles; não bloqueiam ninguém). Só com o herói
+# a menos de PERTO m do centro (somem depois de SAI m) e fora de dungeon.
 const PERTO := 75.0
 const SAI := 95.0
-const MAX := 6
-const POR_CORPO := 4 # moradores por corpo na rua
-const CRIA_S := 0.6 # s entre um corpo novo e outro
 const OLHA_S := 1.0 # s entre uma olhada nas cidades e outra
-const VEL := 1.25 # m/s
 const PASSO_ANDAR := 1.9 # m/s que a animação "andar" anda (online.gd PASSO_HUMANO)
-const PORTA_GOV := 8.0 # m na frente (+z) do centro: o pé da escada da Casa do Governador
-const GOV_LADO := 3.0 # m para o lado (+x) do Baú do Clã (que fica bem na frente da escada)
-const PASSEIO := 0.55 # dos pontos de passeio até o centro, x o raio da cidade
-const PASSEIO_N := 5
-const OFICINA := {"lenhador": "cid_madeira", "pedreira": "cid_pedra", "pescador": "cid_comida"}
-const LAZER := ["poco", "praca", "taverna", "capela"]
-# as roupas dos NPCs das vilas (shared/dados.js m_lenha, m_peixe, m_horta, comerciante): mesmo corte, outras cores
-const ROUPAS := [
-	["cabelo_m", {"veste": {"tunica": 0x6b4a2e, "faixa": 0x3a2616}, "tinta": {"cabelo": 0x5a3a22, "roupa": 0x6b4a2e, "calca": 0x3a3028}}],
-	["vivi", {"veste": {"tunica": 0x5f8f3a, "saia": 0x5f8f3a, "ate": "canela", "faixa": 0xe8742a}, "tinta": {"cabelo": 0x6a4a2a, "roupa": 0x6f9a44, "calca": 0x4a3c2c}}],
-	["cabelo_m", {"veste": {"tunica": 0x3a5a7a, "faixa": 0xd9d2c6}, "tinta": {"cabelo": 0x2a2018, "roupa": 0x3a5a7a, "calca": 0x2f4a6a}}],
-	["vivi", {"roupa": "peitoral0,botas0", "veste": {"tunica": 0xc47a3a, "corpete": 0xa9622c, "saia": 0x6b4a2e, "ate": "joelho", "avental": 0xe8dfc8}, "tinta": {"cabelo": 0x5a1e24, "roupa": 0xa0563c, "calca": 0x3c3a52}}],
-	["cabelo_m", {"veste": {"tunica": 0x8a6a3a, "faixa": 0x4a3020}, "tinta": {"cabelo": 0x8a6a4a, "roupa": 0x8a6a3a, "calca": 0x3a3028}}],
-	["vivi", {"veste": {"tunica": 0x7a4a6a, "saia": 0x5a3a4a, "ate": "canela", "faixa": 0xd9c9a0}, "tinta": {"cabelo": 0x2a1a12, "roupa": 0x7a4a6a, "calca": 0x3a2a30}}],
-]
-
 const Aparencia = preload("res://aparencia.gd")
 const VisualNpc = preload("res://visual_npc.gd")
 const Idioma = preload("res://idioma.gd")
@@ -42,11 +15,7 @@ const Idioma = preload("res://idioma.gd")
 var m # main.gd
 var _k := "" # a cidade viva agora (chave da base), "" nenhuma
 var _B: Dictionary = {}
-var _gente: Array = [] # {no, an, esq, id, rota: Array[Vector3], i, espera, carga, volta, papel}
-var _guardados: Array = [] # corpos escondidos para a próxima vez: [no, i da roupa]
 var _olha := 0.0
-var _cria := 0.0
-var _papeis: Array = [] # o que cada corpo faz nesta cidade: [tipo ("oficina"/"lazer"), de, para, carga]
 
 func _init(principal) -> void:
 	m = principal
@@ -66,23 +35,13 @@ func _process(dt: float) -> void:
 	_olha_casa -= dt
 	if _olha_casa <= 0.0:
 		_olha_casa = 0.3
-		_morador_da_casa()
 		_por_taverneiro()
 		_por_oficios()
 		_botao_sentar()
 		_escolher_oficinas()
 	for o in _oficiais.values():
 		_trabalhar(o, dt)
-	_andar_celeiro(dt)
 	_andar_taverneiro(dt)
-	if _k == "":
-		return
-	_cria -= dt
-	if _gente.size() < _papeis.size() and _cria <= 0.0:
-		_cria = CRIA_S
-		_novo(_gente.size())
-	for g in _gente:
-		_passo(g, dt)
 
 # a cidade mais perto do herói (centro a menos de PERTO m; a de agora segue até SAI m)
 func _escolher_cidade() -> void:
@@ -100,325 +59,19 @@ func _escolher_cidade() -> void:
 				md = d
 				melhor = B
 	var k := str(melhor.get("k", "")) if not melhor.is_empty() else ""
-	var papeis := _papeis_de(melhor) if k != "" else []
 	_por_intendente(melhor if k != "" else {})
-	# a grade de andar muda com os prédios e com as ruas pintadas (só quando mudam; o caminho guardado vai junto)
-	var sig := hash([melhor.cid.get("pr", []), melhor.cid.get("chao", []), melhor.cid.get("pin", [])]) if k != "" else 0
-	if k == _k and papeis == _papeis:
-		_B = melhor
-		if k != "" and sig != _sig:
-			_sig = sig
-			_fazer_grade(melhor)
-		return
-	_sig = sig
-	# outra cidade (ou a mesma com outro povo/prédios): guarda quem sobrou e recomeça os papéis
-	if k != _k:
-		while not _gente.is_empty():
-			_guardar(_gente.pop_back())
 	_k = k
 	_B = melhor
-	_papeis = papeis
-	_grade = null
-	if k != "":
-		_fazer_grade(melhor)
-	while _gente.size() > _papeis.size():
-		_guardar(_gente.pop_back())
-	for i in _gente.size(): # quem já está na rua segue com o papel novo dele na próxima volta
-		_gente[i].papel = i
-
-# os papéis desta cidade: um por corpo, oficinas prontas primeiro (cada oficina pronta pode ter um), o resto de lazer
-func _papeis_de(B: Dictionary) -> Array:
-	var ci: Dictionary = B.cid
-	var mor := int(ci.get("mor", 0))
-	var n := clampi(int(ceil(float(mor) / POR_CORPO)), 0, MAX)
-	if n == 0 or B.get("cid", {}).get("gov") is Dictionary: # Casa do Governador em obra: ainda não tem armazém
-		return []
-	# o ponto da Casa do Governador: o pé da escada, do lado do Baú do Clã (André 2026-12-19: "os npcs estão todos presos
-	# ali em frente ao baú": todos paravam no meio da escada, um em cima do baú)
-	var gov := Vector3(float(B.x) + GOV_LADO, 0.0, float(B.z) + PORTA_GOV)
-	# o Armazém (André 2026-12-19: "os NPC que estão carregando, em vez de ir pro baú, vão pra esse armazém"): a Carga vai até a porta dele
-	var arm := gov
-	for pa in ci.get("pr", []):
-		if pa is Array and pa.size() >= 6 and str(pa[0]) == "armazem" and float(pa[4]) <= 0.0:
-			arm = _porta(pa)
-	var of := []
-	var casas := []
-	var lazer := []
-	for p in ci.get("pr", []):
-		if not (p is Array) or p.size() < 6 or float(p[4]) > 0.0 or int(p[5]) <= 0: # em obra ou ruína: ninguém lá
-			continue
-		var t := str(p[0])
-		var porta := _porta(p)
-		if OFICINA.has(t):
-			of.append(["oficina", porta, arm, OFICINA[t]])
-		elif t.begins_with("casa"):
-			casas.append(porta)
-		elif t in LAZER:
-			lazer.append(porta)
-	# cidade nova (só a Casa do Governador, ou pouco lazer): passeiam pela terra da cidade, nunca todos no mesmo lugar
-	if lazer.size() < 2:
-		var raio := float(ci.get("raio", 30)) * PASSEIO
-		for a in PASSEIO_N:
-			var an := (float(a) + 0.5) * TAU / float(PASSEIO_N) + float(absi(str(B.get("k", "")).hash()) % 100) * 0.01
-			lazer.append(Vector3(float(B.x) + sin(an) * raio, 0.0, float(B.z) + cos(an) * raio))
-		lazer.append(gov)
-	var r := []
-	for o in of:
-		if r.size() < n:
-			r.append(o)
-	var i := 0
-	while r.size() < n:
-		var de: Vector3 = casas[i % casas.size()] if not casas.is_empty() else gov
-		r.append(["lazer", de, lazer[i % lazer.size()], ""])
-		i += 1
-	return r
-
-# a porta do prédio p ([t, x, z, r, obra, vida]): na frente (+z do modelo, girado r x 90°), um passo para fora
-func _porta(p: Array) -> Vector3:
-	var Pd: Dictionary = m.P.dados.get("cidade", {}).get("predios", {}).get(str(p[0]), {})
-	var fundo := float(Pd.get("d", 4.0)) / 2.0 + 1.8
-	var ry := float(int(p[3]) & 3) * PI / 2.0
-	return Vector3(float(p[1]) + sin(ry) * fundo, 0.0, float(p[2]) + cos(ry) * fundo)
-
-# a grade de andar da cidade (AStarGrid2D, do Godot: o caminho sai em C++, sem tranco): quadrados de GRADE m; os
-# prédios prontos e em obra, a Casa do Governador e a forja (com FOLGA m em volta) são parede. Feita quando a cidade
-# ou os prédios mudam
-const GRADE := 1.0
-const FOLGA := 0.3
-var _grade: AStarGrid2D = null
-var _g0 := Vector2.ZERO
-var sem_caminho := 0 # para os testes: rotas que não acharam caminho
-# as ruas pintadas (André 2026-12-19: "os NPCs andarem pelas ruas que eu pinto... recalcular no máximo de hora em hora,
-# não quero que sobrecarregue"): fora da rua o passo custa FORA_RUA vezes mais, então o caminho prefere a rua quando ela
-# existe; sem rua pintada, tudo igual a antes. O caminho de um ponto a outro fica guardado por ROTA_VALE ms (a grade
-# nova, quando a cidade muda, limpa tudo)
-const FORA_RUA := 3.0
-const ROTA_VALE := 3600000
-const ROTAS_MAX := 300
-var _rotas: Dictionary = {}
-var ruas := 0 # para os testes: células de rua na grade
-var _sig := 0
-
-func _fazer_grade(B: Dictionary) -> void:
-	var ci: Dictionary = B.cid
-	var raio := float(ci.get("raio", 30)) + 8.0
-	var n := int(ceil(raio * 2.0 / GRADE))
-	_g0 = Vector2(float(B.x) - raio, float(B.z) - raio)
-	_grade = AStarGrid2D.new()
-	_grade.region = Rect2i(0, 0, n, n)
-	_grade.cell_size = Vector2(GRADE, GRADE)
-	_grade.offset = _g0 + Vector2(GRADE, GRADE) * 0.5
-	_grade.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_grade.update()
-	var G: Dictionary = m.P.dados.get("cidade", {}).get("governador", {})
-	# a casa (14,5 x 13 m no centro; shared/vilas.js cid_governador lw/ld) até antes da escada da frente; o resto do
-	# "centro" (G.centro, onde não se constrói) é quintal e varanda, onde dá para andar
-	_parede(float(B.x) - 7.25, float(B.z) - 6.5, float(B.x) + 7.25, float(B.z) + 5.0)
-	# o Baú do Clã e a Mesa do Clã, na frente da casa (ninguém passa por cima)
-	var bau: Array = G.get("bau", [0, 8.2])
-	_parede(float(B.x) + float(bau[0]) - 0.7, float(B.z) + float(bau[1]) - 0.45, float(B.x) + float(bau[0]) + 0.7, float(B.z) + float(bau[1]) + 0.45)
-	var me: Array = G.get("mesa", [-5.2, 10.6])
-	if not m.P.dados.get("cidade", {}).get("mesaNaTaverna", false): # a Mesa do Clã foi para a Taverna (André 2026-12-19)
-		_parede(float(B.x) + float(me[0]) - 2.7, float(B.z) + float(me[1]) - 1.4, float(B.x) + float(me[0]) + 2.7, float(B.z) + float(me[1]) + 1.4)
-	var f: Array = G.get("forja", [-11.8, -1])
-	_parede(float(B.x) + float(f[0]) - 1.5, float(B.z) + float(f[1]) - 1.5, float(B.x) + float(f[0]) + 1.5, float(B.z) + float(f[1]) + 1.5)
-	_rotas.clear()
-	_pintar_ruas(B)
-	var Pd: Dictionary = m.P.dados.get("cidade", {}).get("predios", {})
-	for p in ci.get("pr", []):
-		if not (p is Array) or p.size() < 4:
-			continue
-		var T: Dictionary = Pd.get(str(p[0]), {})
-		var w := float(T.get("w", 4.0)) / 2.0
-		var d := float(T.get("d", 4.0)) / 2.0
-		if int(p[3]) & 1:
-			var t := w
-			w = d
-			d = t
-		_parede(float(p[1]) - w, float(p[2]) - d, float(p[1]) + w, float(p[2]) + d)
-
-func _pintar_ruas(B: Dictionary) -> void:
-	ruas = 0
-	var ci: Dictionary = B.cid
-	var ch: Array = ci.get("chao", [])
-	var pin: Array = ci.get("pin", [])
-	if ch.is_empty() and pin.is_empty():
-		return
-	var G: Dictionary = m.P.dados.get("cidade", {}).get("chao", {})
-	var g := float(G.get("grade", 2.0))
-	var P: Dictionary = G.get("pincel", {})
-	var gp := float(P.get("grade", 1.0))
-	var rp := float(P.get("r", 1.4))
-	var grama := (P.get("tipos", []) as Array).find("grama") # grama pintada não é rua
-	_grade.fill_weight_scale_region(_grade.region, FORA_RUA)
-	var rua := func(x0: float, z0: float, x1: float, z1: float, cx: float, cz: float, r: float) -> void:
-		var a := _cel(Vector2(x0, z0))
-		var b := _cel(Vector2(x1, z1))
-		for i in range(a.x, b.x + 1):
-			for j in range(a.y, b.y + 1):
-				var c := Vector2i(i, j)
-				if not _grade.is_in_boundsv(c):
-					continue
-				if r > 0.0 and (_g0 + (Vector2(c) + Vector2(0.5, 0.5)) * GRADE).distance_to(Vector2(cx, cz)) > r:
-					continue
-				if _grade.get_point_weight_scale(c) > 1.0:
-					_grade.set_point_weight_scale(c, 1.0)
-					ruas += 1
-	for k in range(0, ch.size() - 2, 3):
-		if int(ch[k + 2]) <= 0:
-			continue
-		var x := float(B.x) + float(ch[k]) * g
-		var z := float(B.z) + float(ch[k + 1]) * g
-		rua.call(x - g / 2.0 + 0.01, z - g / 2.0 + 0.01, x + g / 2.0 - 0.01, z + g / 2.0 - 0.01, x, z, 0.0)
-	for k in range(0, pin.size() - 2, 3):
-		if int(pin[k + 2]) <= 0 or int(pin[k + 2]) == grama:
-			continue
-		var x := float(B.x) + float(pin[k]) * gp
-		var z := float(B.z) + float(pin[k + 1]) * gp
-		rua.call(x - rp, z - rp, x + rp, z + rp, x, z, rp)
-
-func _parede(x0: float, z0: float, x1: float, z1: float) -> void:
-	var a := _cel(Vector2(x0 - FOLGA, z0 - FOLGA))
-	var b := _cel(Vector2(x1 + FOLGA, z1 + FOLGA))
-	for i in range(a.x, b.x + 1):
-		for j in range(a.y, b.y + 1):
-			if _grade.is_in_boundsv(Vector2i(i, j)):
-				_grade.set_point_solid(Vector2i(i, j), true)
-
-func _cel(p: Vector2) -> Vector2i:
-	return Vector2i(int(floor((p.x - _g0.x) / GRADE)), int(floor((p.y - _g0.y) / GRADE)))
-
-# a célula livre mais perto (a porta fica a 1 m da parede: com a folga, pode cair numa célula de parede)
-func _livre(c: Vector2i) -> Vector2i:
-	if not _grade.is_in_boundsv(c) or not _grade.is_point_solid(c):
-		return c
-	for r in range(1, 7):
-		for i in range(-r, r + 1):
-			for j in range(-r, r + 1):
-				var q := c + Vector2i(i, j)
-				if _grade.is_in_boundsv(q) and not _grade.is_point_solid(q):
-					return q
-	return c
-
-func _fora_da_parede(p: Vector3) -> Vector3:
-	var c := _cel(Vector2(p.x, p.z))
-	if not _grade.is_in_boundsv(c) or not _grade.is_point_solid(c):
-		return p
-	var q: Vector2 = _g0 + (Vector2(_livre(c)) + Vector2(0.5, 0.5)) * GRADE
-	return Vector3(q.x, 0.0, q.y)
-
-# caminho de a até b pela grade, desviando dos prédios; sem caminho, reto
-func _rota(a: Vector3, b: Vector3) -> Array:
-	if _grade != null: # porta colada em outro prédio (a folga cobre ela): começa e termina na célula livre mais perto
-		a = _fora_da_parede(a)
-		b = _fora_da_parede(b)
-	var r: Array = [a]
-	if _grade != null:
-		var ca := _livre(_cel(Vector2(a.x, a.z)))
-		var cb := _livre(_cel(Vector2(b.x, b.z)))
-		if _grade.is_in_boundsv(ca) and _grade.is_in_boundsv(cb):
-			var pts: PackedVector2Array = _caminho(ca, cb)
-			# só os cantos (onde o rumo muda): menos pontos, o mesmo caminho
-			for i in pts.size():
-				if i > 0 and i < pts.size() - 1 and (pts[i] - pts[i - 1]).normalized().is_equal_approx((pts[i + 1] - pts[i]).normalized()):
-					continue
-				r.append(Vector3(pts[i].x, 0.0, pts[i].y))
-			# sem caminho até o fim (porta fechada por outros prédios: a grade devolve até o ponto mais perto): para ali,
-			# nunca atravessa parede
-			if pts.is_empty() or pts[pts.size() - 1].distance_to(Vector2(b.x, b.z)) > GRADE * 2.5:
-				sem_caminho += 1
-				return r
-	r.append(b)
-	return r
-
-# o caminho guardado (no máximo de hora em hora de novo, pedido do André); a grade nova limpa tudo
-func _caminho(ca: Vector2i, cb: Vector2i) -> PackedVector2Array:
-	var k := Vector4i(ca.x, ca.y, cb.x, cb.y)
-	var agora := Time.get_ticks_msec()
-	var o = _rotas.get(k)
-	if o != null and agora - int(o[0]) < ROTA_VALE:
-		return o[1]
-	var pts: PackedVector2Array = _grade.get_point_path(ca, cb, true)
-	if _rotas.size() >= ROTAS_MAX:
-		_rotas.clear()
-	_rotas[k] = [agora, pts]
-	return pts
-
-func _novo(i: int) -> void:
-	var qual := i % ROUPAS.size()
-	var no := _corpo(qual)
-	var g := {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no), "id": "viva_%d" % i,
-		"papel": i, "i": 0, "espera": randf_range(0.0, 3.0), "volta": false, "rota": []}
-	_comecar_volta(g)
-	# nasce já no meio do caminho (ninguém sai do nada na frente do herói: o caminho começa numa porta)
-	var de: Vector3 = g.rota[0]
-	no.position = Vector3(de.x, _chao(de.x, de.z, _piso(de)), de.z) # o chão nivelado da cidade (nunca o telhado)
-	_gente.append(g)
-
-# um corpo com a roupa qual: um dos guardados (escondidos) ou um novo
-func _corpo(qual: int) -> Node3D:
-	var no: Node3D = null
-	for j in _guardados.size():
-		if int(_guardados[j][1]) == qual and is_instance_valid(_guardados[j][0]):
-			no = _guardados[j][0]
-			_guardados.remove_at(j)
-			break
-	if no == null:
-		var R: Array = ROUPAS[qual]
-		no = m.modelo(str(R[0]))
-		var info: Dictionary = R[1]
-		var t: Dictionary = info.tinta
-		Aparencia.aplicar(no, {"cabelo": t.cabelo, "roupa": t.roupa, "calca": t.calca, "altura": 1.0})
-		VisualNpc.vestir(no, "", info)
-		no.set_meta("roupa_viva", qual)
-	no.visible = true
-	no.process_mode = Node.PROCESS_MODE_INHERIT
-	return no
-
-# uma ida (da porta de partida até o destino) ou uma volta
-func _comecar_volta(g: Dictionary) -> void:
-	if int(g.papel) >= _papeis.size():
-		return
-	var P: Array = _papeis[int(g.papel)]
-	var a: Vector3 = P[1]
-	var b: Vector3 = P[2]
-	# cada um para num lugar um pouco diferente na porta (ninguém em cima do outro)
-	var j := Vector3(randf_range(-1.4, 1.4), 0.0, randf_range(-1.4, 1.4))
-	# começa de onde ele está (parou antes da porta quando não havia caminho até ela: nunca atravessa parede)
-	var ini: Vector3 = g.no.position if g.get("andou", false) else (b if g.volta else a)
-	g.andou = true
-	g.rota = _rota(ini, a) if g.volta else _rota(ini, b + j)
-	g.i = 1
-	g.carga = str(P[3]) if (str(P[0]) == "oficina" and not g.volta) else ""
-
-func _guardar(g: Dictionary) -> void:
-	var no: Node3D = g.no
-	g.carga = ""
-	_carga(g)
-	if not is_instance_valid(no):
-		return
-	var ps := no.find_child("SentaMorador", true, false) # o morador sentado à mesa levanta antes de ir para a gaveta
-	if ps != null:
-		ps.get_parent().remove_child(ps)
-		ps.queue_free()
-	no.visible = false
-	no.process_mode = Node.PROCESS_MODE_DISABLED
-	_guardados.append([no, int(no.get_meta("roupa_viva", 0))])
-	while _guardados.size() > MAX:
-		var v = _guardados.pop_front()
-		if is_instance_valid(v[0]):
-			v[0].queue_free()
 
 # a altura de onde procurar o chão: o chão nivelado da cidade (o Baú do Clã), nunca a de agora: a altura de agora
-# subia degrau por degrau pela parede da Casa do Governador (ela "sobe" 11 m) e o morador ia parar no telhado
+# subia degrau por degrau pela parede da Casa do Governador (ela "sobe" 11 m) e o corpo ia parar no telhado
 func _piso(p: Vector3) -> float:
 	if _B.get("bau") is Dictionary:
 		return float(_B.bau.get("y", 0.0)) + 0.5
 	return (m.terreno.altura_mundo(p.x, p.z) if m.terreno else 0.0) + 0.5
 
-# o chão embaixo (com a altura de agora: nunca o telhado de um prédio)
-# a Carga nas costas: o caixote do pack (transporte.gd modelo_pack, o mesmo do herói) preso no corpo, atrás do peito
-# (o corpo olha para +z). Um por corpo, trocado só quando muda
+# o caixote nas costas de quem trabalha (transporte.gd modelo_pack, o mesmo do herói) preso no corpo, atrás do peito
+# (o corpo olha para +z). carga: a cor da faixa ("lenha", "pedra", "comida"; "" = mãos vazias)
 const COSTAS := Vector3(0.0, 0.92, -0.3)
 func _carga(g: Dictionary) -> void:
 	var no: Node3D = g.no
@@ -430,7 +83,7 @@ func _carga(g: Dictionary) -> void:
 		cx.queue_free()
 		cx.name = "CargaVelha"
 		cx = null
-	if k == "" or cx != null or m.transporte == null or not m.transporte.PK.has(k):
+	if k == "" or cx != null or m.transporte == null:
 		return
 	cx = m.transporte.modelo_pack(k)
 	cx.name = "CargaViva"
@@ -441,37 +94,6 @@ func _carga(g: Dictionary) -> void:
 
 func _chao(x: float, z: float, y := INF) -> float:
 	return m.terreno.altura(x, z, y + 0.6 if y != INF else INF) if m.terreno else 0.0
-
-func _passo(g: Dictionary, dt: float) -> void:
-	var no: Node3D = g.no
-	if not is_instance_valid(no):
-		return
-	_carga(g)
-	if float(g.espera) > 0.0: # parado na porta (deixando a carga, tirando água do poço, conversando na praça)
-		g.espera = float(g.espera) - dt
-		_anim(g, "parada")
-		if float(g.espera) <= 0.0:
-			g.volta = not bool(g.volta)
-			_comecar_volta(g)
-		return
-	var rota: Array = g.rota
-	if int(g.i) >= rota.size():
-		g.espera = randf_range(3.0, 7.0)
-		return
-	var alvo: Vector3 = rota[int(g.i)]
-	var d := Vector2(alvo.x - no.position.x, alvo.z - no.position.z)
-	var l := d.length()
-	var passo := VEL * dt
-	if l <= passo:
-		no.position = Vector3(alvo.x, _chao(alvo.x, alvo.z, _piso(alvo)), alvo.z)
-		g.i = int(g.i) + 1
-		return
-	var u := d / l
-	var nx := no.position.x + u.x * passo
-	var nz := no.position.z + u.y * passo
-	no.position = Vector3(nx, _chao(nx, nz, _piso(Vector3(nx, 0, nz))), nz)
-	no.rotation.y = lerp_angle(no.rotation.y, atan2(u.x, u.y), minf(1.0, dt * 6.0))
-	_anim(g, "andar", VEL / PASSO_ANDAR)
 
 func _anim(g: Dictionary, nome: String, vel := 1.0) -> void:
 	var an: AnimationPlayer = g.an
@@ -506,162 +128,13 @@ func _por_intendente(B: Dictionary) -> void:
 	intendente.no.process_mode = Node.PROCESS_MODE_INHERIT
 	_anim(intendente, "parada")
 
-# o morador da casa (cidade viva parte 3, André 2026-12-18: "o morador fala bom dia"): o herói chega a menos de CASA_PERTO m de
-# uma casa pronta da cidade e um morador está lá dentro, em pé no fundo, olhando a porta; quando o herói entra, ele se vira
-# e cumprimenta (balão de fala, como o chat Local), uma vez por visita. Um corpo só (o da casa mais perto), dos guardados
-const CASA_PERTO := 9.0
+# o cumprimento (cidade viva parte 3, André 2026-12-18): o cuidador do celeiro diz bom dia quando o herói entra
 const OI := {
 	"dia": ["Bom dia! Entre, a casa é sua.", "Bom dia, chefe! Que bom te ver."],
 	"tarde": ["Boa tarde! Entre, a casa é sua.", "Boa tarde, chefe! Que bom te ver."],
 	"noite": ["Boa noite! Entre, a casa é sua.", "Boa noite, chefe! Que bom te ver."],
 }
-var morador: Dictionary = {} # {no, an, esq, qual}
-var _casa_k := ""
-var _casa: Dictionary = {} # {t: Transform3D da casa, w, d (meias medidas de dentro)}
-var _saudou := false
 var _olha_casa := 0.0
-func _morador_da_casa() -> void:
-	var achou: Dictionary = {}
-	var achou_i := 0 # a ordem da casa na cidade: cada casa um morador de roupa diferente
-	var n_casa := 0
-	var md := CASA_PERTO
-	var h: Vector3 = m.heroi.position
-	var dentro_d: Dictionary = m.P.dados.get("cidade", {}).get("dentro", {}) if m.P != null else {}
-	if _k != "" and not dentro_d.is_empty():
-		var tav: Array = _tavernas()
-		for p in _B.get("pecas", []):
-			var base := str(p.m).trim_suffix("_velho")
-			if base == "cid_governador" or not dentro_d.has(base) or dentro_d[base].has("oficio") or base == "cid_celeiro":
-				continue # o lenhador, o pedreiro e o cuidador do celeiro têm o circuito deles (_escolher_oficinas)
-			var e_taverna := false # a taverna tem o taverneiro, não morador
-			for tv in tav:
-				if absf(float(tv.x) - float(p.x)) < 0.05 and absf(float(tv.z) - float(p.z)) < 0.05:
-					e_taverna = true
-			if e_taverna:
-				continue
-			n_casa += 1
-			var d := Vector2(float(p.x) - h.x, float(p.z) - h.z).length()
-			if d < md:
-				md = d
-				achou = p
-				achou_i = n_casa - 1
-	if achou.is_empty():
-		_casa_k = ""
-		if not morador.is_empty() and is_instance_valid(morador.no) and morador.no.visible:
-			_guardar({"no": morador.no})
-			morador = {}
-		return
-	var D: Dictionary = dentro_d[str(achou.m).trim_suffix("_velho")]
-	var k := "%d,%d" % [int(round(float(achou.x) * 10.0)), int(round(float(achou.z) * 10.0))]
-	var t := Transform3D(Basis(Vector3.UP, float(achou.ry)), Vector3(float(achou.x), float(achou.y), float(achou.z)))
-	if k != _casa_k:
-		_casa_k = k
-		_saudou = false
-		var me: Array = D.get("meio", [1.8, 1.8])
-		var cx: Array = D.get("caixa", [0.0, 0.0]) # a casa fora do meio do modelo (as oficinas e o celeiro)
-		_casa = {"t": t, "w": float(me[0]), "d": float(me[1]), "c": Vector3(float(cx[0]), 0.0, float(cx[1])), "y": float(achou.y) + float(D.get("piso", 0.2))}
-		# André 2026-12-20 ("pelo menos a aparência do personagem ser diferente"): pela ordem da casa na cidade, não pelo
-		# sorteio do lugar (dava a mesma roupa em casas diferentes); seis roupas, a sétima casa volta à primeira
-		var qual := achou_i % ROUPAS.size()
-		if morador.is_empty() or not is_instance_valid(morador.no) or int(morador.qual) != qual:
-			if not morador.is_empty() and is_instance_valid(morador.no):
-				_guardar({"no": morador.no})
-			var no := _corpo(qual)
-			morador = {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no), "qual": qual}
-		var np: Array = D.get("npc", [cx[0], -float(me[1]) * 0.45]) # no fundo, no meio (ou o lugar dele: atrás da mesa do pescador)
-		var senta = D.get("senta") # a casa de morar (André 2026-12-19: "uma pessoa em pé me esperando"): sentado à mesa da sala
-		if senta is Array:
-			np = senta
-		var q: Vector3 = t * Vector3(float(np[0]), 0.0, float(np[1]))
-		morador.no.position = Vector3(q.x, _chao(q.x, q.z, float(_casa.y)), q.z)
-		morador.no.rotation.y = float(achou.ry) + (float(senta[2]) if senta is Array else 0.0) # olhando a porta
-		morador.carga = ""
-		_carga(morador)
-		_anim(morador, "parada")
-		_casa.sentado = senta is Array
-		if senta is Array:
-			_sentar_morador(morador)
-		elif morador.get("esq") is Skeleton3D and is_instance_valid(morador.esq):
-			var ps = morador.esq.find_child("SentaMorador", false, false)
-			if ps != null:
-				morador.esq.remove_child(ps)
-				ps.queue_free()
-		if D.has("anda"): # o carregador do celeiro: vai e volta com a carga nas costas
-			var an: Array = D.anda
-			_casa.anda = [t * Vector3(float(an[0][0]), 0.0, float(an[0][1])), t * Vector3(float(an[1][0]), 0.0, float(an[1][1]))]
-			_casa.i = 1
-			_casa.para = 0.0
-	# o herói entrou: o morador se vira para ele e cumprimenta (uma vez por visita)
-	var l: Vector3 = t.affine_inverse() * h - _casa.c
-	if not _saudou and absf(l.x) < float(_casa.w) and absf(l.z) < float(_casa.d) and l.y > -1.0 and l.y < 3.0:
-		_saudou = true
-		var no2: Node3D = morador.no
-		if not _casa.get("sentado", false): # sentado à mesa ele só cumprimenta, sem levantar
-			no2.rotation.y = atan2(h.x - no2.position.x, h.z - no2.position.z)
-		_dizer(no2, _oi())
-		if _casa.has("anda"):
-			_casa.para = 2.5 # para um pouco para cumprimentar
-
-# o morador na cadeira da sala (sentar.gd, a mesma pose do jantar do clã): o quadril no assento, os pés embaixo da mesa e
-# as mãos no tampo
-const Sentar = preload("res://sentar.gd")
-const CADEIRA := 0.5 # altura do assento da cadeira (Chair_1 do Fantasy Props)
-const TAMPO_CASA := 0.81 # o tampo da mesa da sala (Table_Large)
-func _sentar_morador(g: Dictionary) -> void:
-	var esq = g.get("esq")
-	if not (esq is Skeleton3D) or not is_instance_valid(esq):
-		return
-	var pose = esq.find_child("SentaMorador", false, false)
-	if pose == null:
-		pose = Sentar.new()
-		pose.name = "SentaMorador"
-		esq.add_child(pose)
-		var antes: int = esq.get_child_count() - 1 # antes das molas do cabelo e da saia (como o jantar.gd)
-		for i in esq.get_child_count():
-			if esq.get_child(i) is SpringBoneSimulator3D:
-				antes = i
-				break
-		esq.move_child(pose, antes)
-		pose.preparar(esq)
-	var no: Node3D = g.no
-	var ry: float = no.rotation.y
-	var fr := Vector3(sin(ry), 0.0, cos(ry))
-	var lat := Vector3(cos(ry), 0.0, -sin(ry))
-	var b: Vector3 = no.position
-	pose.frente_lobo = fr
-	pose.lado_lobo = lat
-	pose.cima_lobo = Vector3.UP
-	pose.sela = b + Vector3(0, CADEIRA + 0.1, 0) - fr * 0.04
-	pose.deita = 0.12
-	pose.torce = 0.0
-	for i in 2:
-		var sx: float = 1.0 if i == 0 else -1.0
-		pose.pe[i] = b + fr * 0.4 + lat * sx * 0.13 + Vector3(0, 0.07, 0)
-		pose.pegada[i] = b + fr * 0.42 + lat * sx * 0.2 + Vector3(0, TAMPO_CASA + 0.05, 0)
-
-# o carregador do celeiro: anda devagar de um ponto ao outro com a Carga nas costas na ida e de mãos vazias na volta
-const CARREGA_VEL := 1.1
-func _andar_celeiro(dt: float) -> void:
-	if _casa.is_empty() or not _casa.has("anda") or morador.is_empty() or not is_instance_valid(morador.no):
-		return
-	var no: Node3D = morador.no
-	if float(_casa.para) > 0.0:
-		_casa.para = float(_casa.para) - dt
-		_anim(morador, "parada")
-		return
-	var alvo: Vector3 = _casa.anda[int(_casa.i)]
-	var d := Vector2(alvo.x - no.position.x, alvo.z - no.position.z)
-	if d.length() < 0.15:
-		_casa.i = 1 - int(_casa.i)
-		_casa.para = 1.2 # pega ou larga a carga
-		morador.carga = "cid_comida" if int(_casa.i) == 1 else ""
-		_carga(morador)
-		return
-	var v := d.normalized() * minf(CARREGA_VEL * dt, d.length())
-	no.position = Vector3(no.position.x + v.x, _chao(no.position.x + v.x, no.position.z + v.y, float(_casa.y)), no.position.z + v.y)
-	no.rotation.y = atan2(d.x, d.y)
-	_anim(morador, "andar", CARREGA_VEL / PASSO_ANDAR)
-
 func _oi() -> String:
 	var hr: float = m.dia.hora_agora() if m.get("dia") != null and m.dia.has_method("hora_agora") else 10.0
 	var l: Array = OI.dia if hr >= 5.0 and hr < 12.0 else (OI.tarde if hr >= 12.0 and hr < 18.0 else OI.noite)
@@ -676,13 +149,6 @@ func _dizer(no: Node3D, texto: String) -> void:
 		o.baloes = preload("res://baloes.gd").new(m)
 		o.add_child(o.baloes)
 	o.baloes.falar(no, Idioma.frase(texto))
-
-# para os testes e as fotos: quantos estão na rua e onde
-func na_rua() -> Array:
-	var r := []
-	for g in _gente:
-		r.append({"pos": g.no.position, "carga": str(g.get("carga", "")), "papel": int(g.papel)})
-	return r
 
 # ---------- a taverna e os bancos (cidade viva parte 4, André 2026-12-18) ----------
 # o taverneiro: um corpo na taverna pronta mais perto do herói (na cidade viva agora), em pé no fundo, olhando a porta;
@@ -747,7 +213,7 @@ func _por_oficios() -> void:
 			if d < TAVERNA_PERTO and d < float(md.get(of.funcao, INF)):
 				md[of.funcao] = d
 				achou[of.funcao] = of
-	for f in ["ferreiro", "loja", "cavalo"]:
+	for f in ["ferreiro", "loja", "cavalo", "leilao", "resetar", "alquimia"]: # e a gente da Casa do Comércio (o mural não tem corpo)
 		var o: Dictionary = oficios_vivos.get(f, {})
 		if not achou.has(f):
 			if not o.is_empty() and is_instance_valid(o.no) and o.no.visible:
@@ -870,18 +336,18 @@ const OVELHA := "res://animais3d/ovelha.glb" # Sheep do Lowpoly Animated Animals
 const BALDE := "res://animais3d/Bucket_Wooden_1.gltf" # o balde de madeira do Fantasy Props MegaKit (Quaternius, CC0)
 # Os circuitos, no espaço do prédio (frente +z, como CIDADE.dentro): cada etapa anda pelos pontos de "ida" (o último é onde
 # ele para) e faz o trabalho dela olhando para "olha": "bate" = golpes com a ferramenta (quantos em "golpes"), "parada" = fica
-# s segundos (arrumando, empilhando, dando comida). "carga" = a Carga nas costas enquanto anda; "anim" = a pose parado.
+# s segundos (arrumando, empilhando, dando comida). "carga" = o caixote nas costas enquanto anda; "anim" = a pose parado.
 # Lenhador: racha lenha no toco da frente da casa (o toco é do modelo), leva a lenha para dentro e empilha no canto do fundo.
 # Pedreira: quebra pedra nas pedras do lado da frente (as pedras grandes do modelo e outras meio enterradas), leva para dentro
 # e arruma no forno. Celeiro: enche o balde nos barris da porta e dá comida às ovelhas dos dois cercados, um de cada vez.
 const CIRCUITO := {
 	"lenhador": [
 		{"ida": [[-1.0, 1.7], [-1.0, 3.05], [1.0, 3.05], [1.15, 3.6]], "olha": [0.4, 3.6], "faz": "bate", "golpes": 4},
-		{"ida": [[1.0, 3.05], [-1.0, 3.05], [-1.0, 1.7], [-2.05, -0.75]], "olha": [-2.05, -1.9], "faz": "parada", "s": 3.0, "carga": "cid_madeira"},
+		{"ida": [[1.0, 3.05], [-1.0, 3.05], [-1.0, 1.7], [-2.05, -0.75]], "olha": [-2.05, -1.9], "faz": "parada", "s": 3.0, "carga": "lenha"},
 	],
 	"pedreira": [
 		{"ida": [[-1.3, 0.8], [-1.3, 2.3], [-0.6, 3.55], [1.4, 3.6], [3.2, 3.1]], "olha": [3.25, 2.0], "faz": "bate", "golpes": 5},
-		{"ida": [[1.4, 3.6], [-0.6, 3.55], [-1.3, 2.3], [-1.3, 0.8], [-2.35, -0.45]], "olha": [-2.35, -1.75], "faz": "parada", "s": 3.5, "carga": "cid_pedra"},
+		{"ida": [[1.4, 3.6], [-0.6, 3.55], [-1.3, 2.3], [-1.3, 0.8], [-2.35, -0.45]], "olha": [-2.35, -1.75], "faz": "parada", "s": 3.5, "carga": "pedra"},
 	],
 	"celeiro": [
 		{"ida": [[1.5, 2.25]], "olha": [2.5, 1.5], "faz": "parada", "s": 2.0, "anim": "parada_maleta"},
@@ -894,7 +360,7 @@ const CIRCUITO := {
 # pilha: a lenha empilhada lá dentro; pedras: as pedras meio enterradas em volta das grandes do modelo; forno: a fornalha do
 # jogo (construcao.gd), acesa
 const TORA := [0.4, 3.6, 0.5, 0.15, 0.2] # a tora em cima do toco do modelo [x, z, alto do toco, raio, altura]
-const PILHA_LENHA := [[-2.3, -1.95, 0.0, 0.0], [-1.75, -1.95, 0.0, 0.1], [-2.05, -1.95, 0.5, -0.05]] # as Cargas de Madeira lá dentro [x, z, alto, giro]
+const PILHA_LENHA := [[-2.3, -1.95, 0.0, 0.0], [-1.75, -1.95, 0.0, 0.1], [-2.05, -1.95, 0.5, -0.05]] # os caixotes de lenha lá dentro [x, z, alto, giro]
 const PEDRAS := [[3.85, 2.45, 0.22, 0.7], [2.7, 2.1, 0.18, 2.1], [3.75, 1.55, 0.15, 4.0], [2.95, 2.62, 0.09, 1.3], [2.5, 2.7, 0.07, 5.1]] # [x, z, escala, giro]
 const FORNO := [-2.35, -1.75] # a fornalha (a boca para a frente, +z)
 # os cercados do celeiro (as ovelhas): [x0, z0, x1, z1]; ovelhas: [cercado, x, z, giro]
@@ -912,9 +378,7 @@ func _escolher_oficinas() -> void:
 		var Pd: Dictionary = m.P.dados.get("cidade", {}).get("predios", {})
 		var l := []
 		for p in _B.get("cid", {}).get("pr", []):
-			if not (p is Array) or p.size() < 4 or not OFICIO.has(str(p[0])) or (p.size() > 4 and float(p[4]) > 0.0) or (p.size() > 5 and float(p[5]) <= 0.0):
-				continue
-			if str(p[0]) == "fazenda" and _fazenda_parada(p): # sem semente no Baú do Clã: ninguém trabalha nela
+			if not (p is Array) or p.size() < 4 or not OFICIO.has(str(p[0])) or (p.size() > 4 and float(p[4]) > 0.0):
 				continue
 			var d := Vector2(float(p[1]) - h.x, float(p[2]) - h.z).length()
 			if d <= OFICINA_PERTO:
@@ -948,7 +412,7 @@ func _novo_oficial(p: Array, _w: float, _d: float) -> Dictionary:
 	var Dd: Dictionary = m.P.dados.get("cidade", {}).get("dentro", {}).get(str(Pd.get("m", "")), {}) if m.P != null else {}
 	var y0: float = _piso(t.origin) - 0.5
 	for pc in _B.get("pecas", []):
-		if pc is Dictionary and str(pc.get("m", "")).trim_suffix("_velho") == str(Pd.get("m", "")) and absf(float(pc.x) - t.origin.x) < 0.05 and absf(float(pc.z) - t.origin.z) < 0.05:
+		if pc is Dictionary and str(pc.get("m", "")) == str(Pd.get("m", "")) and absf(float(pc.x) - t.origin.x) < 0.05 and absf(float(pc.z) - t.origin.z) < 0.05:
 			y0 = float(pc.get("y", y0))
 	var sonda: float = y0 + float(Dd.get("piso", 0.25))
 	# as etapas no mundo (os pontos de ida já girados com o prédio)
@@ -1023,10 +487,10 @@ func _montar_lugar(o: Dictionary, tipo: String, t: Transform3D, y0: float, sonda
 		n.position = Vector3(x, _chao(w.x, w.z, sonda if dentro else y0 + 0.2) - t.origin.y, z)
 	var C = m.get("construcao")
 	if tipo == "lenhador":
-		# a lenha empilhada lá dentro: as Cargas de Madeira do jogo (transporte.gd modelo_pack), uma em cima da outra
+		# a lenha empilhada lá dentro: caixotes (transporte.gd modelo_pack), um em cima do outro
 		if m.transporte != null and m.transporte.has_method("modelo_pack"):
 			for i in PILHA_LENHA.size():
-				var q: Node3D = m.transporte.modelo_pack("cid_madeira")
+				var q: Node3D = m.transporte.modelo_pack("lenha")
 				raiz.add_child(q)
 				no_chao.call(q, float(PILHA_LENHA[i][0]), float(PILHA_LENHA[i][1]), true)
 				q.position.y += float(PILHA_LENHA[i][2])
@@ -1144,7 +608,7 @@ func _trabalhar(o: Dictionary, dt: float) -> void:
 		return
 	var no: Node3D = o.no
 	var E: Dictionary = o.et[int(o.e)]
-	# o cuidador do celeiro cumprimenta quem entra, como o morador de antes (uma vez por visita)
+	# o cuidador do celeiro cumprimenta quem entra (uma vez por visita)
 	if str(o.oficio) == "celeiro":
 		var l: Vector3 = (o.pt as Transform3D).affine_inverse() * m.heroi.position
 		var dentro: bool = absf(l.x) < 3.3 and absf(l.z) < 4.8
@@ -1237,23 +701,6 @@ func _ovelhas(o: Dictionary, dt: float, cercado: int) -> void:
 		q.rotation.y = lerp_angle(q.rotation.y, float(S.ry), minf(1.0, dt * 1.2))
 
 # o ponto não cai em prédio nenhum (a grade de andar da cidade; sem grade, livre)
-func _livre_em(p: Vector3) -> bool:
-	if _grade == null:
-		return true
-	var c := _cel(Vector2(p.x, p.z))
-	return _grade.is_in_boundsv(c) and not _grade.is_point_solid(c)
-
-# o chão em volta dos pontos é plano (nada em cima: a Mesa do Clã, o Baú, uma cerca ou peça do dono subiriam o chão)
-func _plano(l: Array) -> bool:
-	var lo := INF
-	var hi := -INF
-	for p in l:
-		for q in [Vector2.ZERO, Vector2(0.45, 0), Vector2(-0.45, 0), Vector2(0, 0.45), Vector2(0, -0.45)]:
-			var y := _chao(p.x + q.x, p.z + q.y)
-			lo = minf(lo, y)
-			hi = maxf(hi, y)
-	return hi - lo < 0.3
-
 func _golpe(o: Dictionary, dt: float) -> void:
 	if not is_instance_valid(o.no) or o.get("du") == null or not is_instance_valid(o.du) or o.get("f") == null or not is_instance_valid(o.f):
 		return
@@ -1277,11 +724,11 @@ func _tirar_oficial(o: Dictionary) -> void:
 		o.no.queue_free()
 
 # ---------- a Fazenda (André 2026-12-19, plano aprovado; shared/dados.js CIDADE.fazenda) ----------
-# Os 6 canteiros com o cultivo da fazenda (o que o servidor manda em cid.fz) em fases diferentes, e o fazendeiro num circuito:
+# Os 6 canteiros com o cultivo da fazenda (o item que ela farma, cid.esc) em fases diferentes, e o fazendeiro num circuito:
 # vai ao canteiro maduro e colhe (agachado), leva a colheita nas costas para a casinha e volta com a semente, ara com a enxada,
 # planta (agachado) e rega com o regador; a cada canteiro feito os outros crescem um pouco. As mesmas plantas, a mesma enxada,
 # o mesmo regador e os mesmos movimentos da horta do herói (construcao.gd _desenhar_planta, fazenda_plano.gd). A terra arada
-# é do desenho da cidade (base_cla.gd _terra_fazenda). Sem semente no Baú do Clã a fazenda para: as plantas ficam como estão.
+# é do desenho da cidade (base_cla.gd _terra_fazenda).
 const LAVOURA_PERTO := 60.0 # m: as plantas da fazenda (como as da horta, construcao.gd PLANTA_LONGE)
 const FAZ_FAZENDA := ["arar", "plantar", "regar", "colher"]
 const FAZ_S := {"arar": 1.6, "plantar": 1.2, "regar": 1.4, "colher": 1.2} # s de cada tarefa (fazenda_plano.gd DUR)
@@ -1291,17 +738,14 @@ const CORREDOR_FAZENDA := 3.0 # x do corredor do meio, entre as duas colunas de 
 const TRAVESSA_FAZENDA := 1.5 # z da travessa que leva do corredor à casinha
 var _lavouras := {} # "x,z" da fazenda -> {raiz, t, cul, fases, nos}
 
-# a fazenda p (o prédio como vem em cid.pr) está parada sem semente? (shared/cidade.js cidadeDesenho fz: [i, cultivo, parada, n])
-func _info_fazenda(p: Array) -> Array:
+# o cultivo da fazenda p (o prédio como vem em cid.pr): o item que o dono escolheu para ela farmar (shared/cidade.js
+# cidadeDesenho esc: [i, item]), ou o padrão
+func _cultivo_fazenda(p: Array) -> String:
 	var prs: Array = _B.get("cid", {}).get("pr", [])
-	for f in _B.get("cid", {}).get("fz", []):
-		if f is Array and f.size() >= 3 and int(f[0]) < prs.size() and prs[int(f[0])] == p:
-			return f
-	return []
-
-func _fazenda_parada(p: Array) -> bool:
-	var f := _info_fazenda(p)
-	return not f.is_empty() and int(f[2]) == 1
+	for e in _B.get("cid", {}).get("esc", []):
+		if e is Array and e.size() >= 2 and int(e[0]) < prs.size() and prs[int(e[0])] == p:
+			return str(e[1])
+	return str(_dados_fazenda().get("padrao", "milho"))
 
 func _dados_fazenda() -> Dictionary:
 	return m.P.dados.get("cidade", {}).get("fazenda", {}) if m.P != null else {}
@@ -1311,11 +755,10 @@ func _escolher_lavouras() -> void:
 	if _k != "" and m.get("construcao") != null and m.construcao.has_method("_desenhar_planta"):
 		var h: Vector3 = m.heroi.position
 		for p in _B.get("cid", {}).get("pr", []):
-			if not (p is Array) or p.size() < 4 or str(p[0]) != "fazenda" or (p.size() > 4 and float(p[4]) > 0.0) or (p.size() > 5 and float(p[5]) <= 0.0):
+			if not (p is Array) or p.size() < 4 or str(p[0]) != "fazenda" or (p.size() > 4 and float(p[4]) > 0.0):
 				continue
 			if Vector2(float(p[1]) - h.x, float(p[2]) - h.z).length() <= LAVOURA_PERTO:
-				var f := _info_fazenda(p)
-				quer["%d,%d" % [int(round(float(p[1]) * 10.0)), int(round(float(p[2]) * 10.0))]] = [p, str(f[1]) if f.size() > 1 else str(_dados_fazenda().get("padrao", "milho"))]
+				quer["%d,%d" % [int(round(float(p[1]) * 10.0)), int(round(float(p[2]) * 10.0))]] = [p, _cultivo_fazenda(p)]
 	for k in _lavouras.keys():
 		if not quer.has(k):
 			if is_instance_valid(_lavouras[k].raiz):
@@ -1375,7 +818,7 @@ func _novo_fazendeiro(p: Array) -> Dictionary:
 	var t: Transform3D = L.t
 	var y0: float = _piso(t.origin) - 0.5
 	for pc in _B.get("pecas", []):
-		if pc is Dictionary and str(pc.get("m", "")).trim_suffix("_velho") == "cid_fazenda" and absf(float(pc.x) - t.origin.x) < 0.05 and absf(float(pc.z) - t.origin.z) < 0.05:
+		if pc is Dictionary and str(pc.get("m", "")) == "cid_fazenda" and absf(float(pc.x) - t.origin.x) < 0.05 and absf(float(pc.z) - t.origin.z) < 0.05:
 			y0 = float(pc.get("y", y0))
 	var no: Node3D = m.modelo(str(ROUPA_OFICIO[0]))
 	if no == null:
@@ -1427,7 +870,7 @@ func _etapas_fazenda(o: Dictionary) -> Array:
 	var ida_porta := [W.call(Vector2(-1.0, TRAVESSA_FAZENDA)), W.call(Vector2(CORREDOR_FAZENDA, TRAVESSA_FAZENDA)), W.call(Vector2(CORREDOR_FAZENDA, zc)), W.call(lugar)]
 	if not L.is_empty() and int(L.fases[int(o.alvo)]) >= 4:
 		et.append(nova.merged({"ida": ida, "faz": "colher", "s": FAZ_S.colher}, true))
-		et.append(nova.merged({"ida": volta, "olha": W.call(Vector2(float(PORTA_FAZENDA[1][0]), float(PORTA_FAZENDA[1][1]))), "faz": "parada", "s": 2.5, "carga": "cid_comida"}, true))
+		et.append(nova.merged({"ida": volta, "olha": W.call(Vector2(float(PORTA_FAZENDA[1][0]), float(PORTA_FAZENDA[1][1]))), "faz": "parada", "s": 2.5, "carga": "comida"}, true))
 		ida = ida_porta # da casinha de volta ao canteiro
 	et.append(nova.merged({"ida": ida, "faz": "arar", "s": FAZ_S.arar}, true))
 	et.append(nova.merged({"ida": [W.call(lugar)], "faz": "plantar", "s": FAZ_S.plantar}, true))
@@ -1562,7 +1005,7 @@ func _escolher_estabulos() -> void:
 	if _k != "":
 		var h: Vector3 = m.heroi.position
 		for p in _B.get("cid", {}).get("pr", []):
-			if not (p is Array) or p.size() < 4 or str(p[0]) != "estabulo" or (p.size() > 4 and float(p[4]) > 0.0) or (p.size() > 5 and float(p[5]) <= 0.0):
+			if not (p is Array) or p.size() < 4 or str(p[0]) != "estabulo" or (p.size() > 4 and float(p[4]) > 0.0):
 				continue
 			if Vector2(float(p[1]) - h.x, float(p[2]) - h.z).length() <= LAVOURA_PERTO:
 				quer["%d,%d" % [int(round(float(p[1]) * 10.0)), int(round(float(p[2]) * 10.0))]] = p
@@ -1584,7 +1027,7 @@ func _escolher_estabulos() -> void:
 		var t := Transform3D(Basis(Vector3.UP, float(int(p[3]) & 3) * PI / 2.0), Vector3(float(p[1]), 0.0, float(p[2])))
 		var y0: float = _piso(t.origin) - 0.5
 		for pc in _B.get("pecas", []):
-			if pc is Dictionary and str(pc.get("m", "")).trim_suffix("_velho") == "cid_estabulo" and absf(float(pc.x) - t.origin.x) < 0.05 and absf(float(pc.z) - t.origin.z) < 0.05:
+			if pc is Dictionary and str(pc.get("m", "")) == "cid_estabulo" and absf(float(pc.x) - t.origin.x) < 0.05 and absf(float(pc.z) - t.origin.z) < 0.05:
 				y0 = float(pc.get("y", y0))
 		var l := []
 		var baias: Array = m.P.dados.get("cidade", {}).get("estabulo", {}).get("baias", [])

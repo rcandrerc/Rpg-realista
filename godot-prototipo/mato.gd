@@ -107,6 +107,7 @@ func _init(jogo) -> void:
 	name = "Mato"
 
 func _ready() -> void:
+	T.chao_mudou.connect(chao_mudou_areas)
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://mato.gdshader")
 	_mat.set_shader_parameter("grama_tex", load("res://modelos/forrest_ground_01.jpg"))
@@ -438,7 +439,7 @@ func _chao_de_grama(x: float, z: float, sorte: float) -> float:
 		return NAN
 	if m.base_cla != null and m.base_cla.na_estrada(x, z, sorte): # a estrada da base do clã (terra batida)
 		return NAN
-	if m.base_cla != null and m.base_cla.sem_mato(x, z): # o chão do salão/castelo e da forja do clã (piso de tábuas: sem grama por cima)
+	if m.base_cla != null and m.base_cla.sem_mato(x, z): # rua e praça pintadas da cidade do clã (base_cla.gd _marcar_sem_chao: sem grama por cima)
 		return NAN
 	var base: float = T.chao_relevo(x, z)
 	var h: float = T.altura(x, z)
@@ -707,8 +708,12 @@ func _tirar_em(x0: float, z0: float, x1: float, z1: float, L: int) -> void:
 				if mexeu:
 					mm.buffer = buf
 
-# o chão mudou de altura (base do clã nivelada, base_cla.gd): o mato desses quadrados é sorteado de novo (o velho fica
-# até o novo ficar pronto)
+# o chão mudou de altura (aviso terreno.chao_mudou): o mato dessas áreas é sorteado de novo
+func chao_mudou_areas(areas: Array) -> void:
+	for r: Rect2 in areas:
+		refazer_area(r.position.x, r.position.y, r.end.x, r.end.y)
+
+# o mato desses quadrados é sorteado de novo (o velho fica até o novo ficar pronto)
 func refazer_area(x0: float, z0: float, x1: float, z1: float) -> void:
 	for L in 2:
 		var cel: float = CELS[L]

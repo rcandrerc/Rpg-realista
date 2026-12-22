@@ -11,7 +11,7 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
-import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot, materialEvoluirClaBot, EVOLUIR_BOT } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, VILAS_MUNDO, LIA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla, CIDADE } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
@@ -22,7 +22,7 @@ import { lugarNoQuadrado, areaPlantio } from './plantio.js'; // Fazenda > árvor
 import { crescerPlanta } from './simulacao.js'; // só usadas em tempo de jogo (progresso.js também importa daqui)
 import { evitaSalvaNpc } from './revanche.js'; // a desistência do campo (E.evita) volta do save
 // lugares ocupados/total de uma mochila ou baú (André 2026-11-24: "40/60 lá no site")
-const PLANTA_CIDADE = new Set(['cidadePor', 'cidadeMover', 'cidadeTirar', 'cidadeForja', 'cidadeChao']); // o que a planta da cidade (botão Salvar) junta
+const PLANTA_CIDADE = new Set(['cidadePor', 'cidadeMover', 'cidadeTirar', 'cidadeGuardar', 'cidadeForja', 'cidadeChao']); // o que a planta da cidade (botão Salvar) junta
 const lugares = (l) => [l.filter(Boolean).length, l.length];
 
 // o que dá para mandar farmar (painel "Farmar recurso"): os da encomenda e o couro (caça e tira o couro). André
@@ -100,7 +100,7 @@ export function despensaValida(d) {
   if (ms(d.frio)) o.frio = ms(d.frio);
   return o;
 }
-// rações por dia de um clã com n moradores (DESPENSA.porDia, +extra.por cada um depois do extra.de)
+// rações por dia de um clã com n membros (DESPENSA.porDia, +extra.por cada um depois do extra.de)
 export const racoesDia = (n) => n * DESPENSA.porDia * (1 + Math.max(0, n - DESPENSA.extra.de) * DESPENSA.extra.por);
 // o que a despensa (o Baú do Clã) tem de comida: { racoes, tipos, k: { item: n } }
 export function estoqueDespensa(itens) {
@@ -210,7 +210,8 @@ export function nivelTier(T, nv) { return T.nivel === 'igual' ? Math.max(1, nv |
 export const precoTier = (T, nvR) => T.preco + T.porNivel * nvR;
 // Salário semanal pelo NÍVEL do recruta, igual para recruta, veterano e elite (André 2026-12-01: "veterano é só um recruta que
 // já vem upado"): 22 + 3 por nível + 0,06 por nível ao quadrado (Nv 10 = 58, Nv 50 = 322, Nv 100 = 922). O tipo só muda o preço de contratar.
-export const semanaDe = (T, nvR) => Math.round((22 + 3 * nvR + 0.06 * nvR * nvR) * (CLA.salarioX || 1));
+// Vai para a bolsa do recruta (pagarSoldado), não some (André 2026-12-20: "o salário volte ao que era antes mas continue indo pros recrutas").
+export const semanaDe = (T, nvR) => Math.round(22 + 3 * nvR + 0.06 * nvR * nvR);
 const tierDe = (id) => CLA.tiers.find((T) => T.id === id) || CLA.tiers[0];
 // a semana do clã inteiro: a soma de cada um, +10% por recruta depois do 3º
 export function semanaCla(c) {
@@ -338,7 +339,7 @@ export const Cla = {
       dsp: this.despensaInfo(c.dsp, this.bauDoCla({ conta: j.conta })?.itens || null, 1 + c.m.length, Bs), // Despensa e lenha (DESPENSA)
       gu: this.guerraInfo?.(j, c.m.map((m) => vivos.get(m.id) || { nome: m.nome, prog: this.npcSalvos?.get(m.id)?.prog || null })) || null, // Patente de Guerra: aba Guerra (shared/patente.js)
       rec, log: c.log.slice(-10).reverse(), dep: CLA.deposito, clas: this.clasNpcInfo(j), base: this.baseInfo?.(j) || null, jantar: this.jantarResumo?.(j) || null,
-      baseNiveis: CLA.base.mapa.map((bl, i) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: CIDADE.semTaxa ? 0 : N.taxa, tem: N.tem })) };
+      baseNiveis: CLA.base.mapa.map((bl, i) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: CIDADE.semTaxa ? 0 : N.taxa })) };
   },
   // pedido do app: { acao: 'fundar' | 'recrutar' | 'dispensar' | 'depositar' | 'sacar' | 'ver' | 'funcao', nome, tier, id, ouro, fn }
   cla(id, m) {
@@ -474,29 +475,30 @@ export const Cla = {
       this.logCla(c, `Clã subiu para o Nv ${c.nv}`, -r.N.ouro);
       { const v = vagasCla(c.nv); aviso(v === 1 ? `Clã ${c.n} agora é Nv ${c.nv}: ${v} vaga!` : `Clã ${c.n} agora é Nv ${c.nv}: ${v} vagas!`); } // vagas = nível - 1 (André 2026-12-03)
       this.baseDoClaMudou(j); // a base cresce junto (shared/base.js)
-      this.eraSubiu?.(this.baseDe?.(j)); // a cidade passa para a Era nova (shared/cidade.js)
       this.historia?.(j, 'cla_nivel', { v: c.nv }); // Ato do Clã: "Um clã que cresce"
       return this.avisarProg(j);
     }
-    if (m.acao === 'cidadeCultivo') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.cultivoFazenda(B, m.i, String(m.k || ''), aviso); } // o cultivo da Fazenda (shared/cidade.js)
-    if (m.acao === 'cidadeVagas') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.vagasPredio(B, m.i, m.t, aviso); } // quantas vagas abertas no prédio (shared/cidade.js)
-    if (m.acao === 'cidadePrio') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.prioridadeCidade(B, m.t, aviso); } // estrela de prioridade de emprego (shared/cidade.js)
-    if (m.acao === 'cidadeEsp') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); this.especializarCidade(B, m, { pagar: (n) => (c.cofre | 0) >= n && ((c.cofre -= n), (j.progSujo = true)) }, aviso); return this.avisarProg(j); } // pontos de especialização da cidade (shared/cidade.js)
+    if (m.acao === 'cidadeColher') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.colherFarm(j, B, m.i, aviso); } // colher o farm guardado no prédio (shared/cidade.js)
+    if (m.acao === 'cidadeFarm') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); return this.escolherFarm(B, m.i, String(m.k || ''), aviso); } // o item do farm da Pedreira e da Fazenda (shared/cidade.js)
     if (m.acao === 'cidadeGov') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); this.entregarGov(B && j, B, aviso); this.obrasJa?.(B); return; } // entrega na obra da Casa do Governador (shared/cidade.js)
     if (m.acao === 'cidadeLote') { // a planta da cidade (André 2026-12-19: "faço todas as modificações... quando eu apertar o botão salvar... todas as mudanças são carregadas"): tudo de uma vez, o desenho da cidade é refeito UMA vez no fim
       const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade');
       if (Math.hypot(j.x - B.x, j.z - B.z) > 120) return aviso('Vá até a cidade para construir');
       const l = Array.isArray(m.l) ? m.l.filter((o) => o && PLANTA_CIDADE.has(o.acao)) : [];
       if (!l.length) return;
-      const ordem = [...l.filter((o) => o.acao !== 'cidadeTirar'), ...l.filter((o) => o.acao === 'cidadeTirar').sort((a, b) => (b.i | 0) - (a.i | 0))]; // derrubar por último e do fim para o começo: o índice dos outros não muda
+      // o índice de cada prédio é o da cidade de antes do Salvar: cada um vira o próprio prédio, e o índice é procurado na hora
+      const C = this.cidadeDe(B), ref = new Map(l.filter((o) => Number.isInteger(o.i)).map((o) => [o, C.pr[o.i]])), aqui = (o) => (ref.has(o) ? { ...o, i: C.pr.indexOf(ref.get(o)) } : o);
+      // guardar primeiro (pôr um prédio desse tipo na mesma planta volta o guardado); derrubar por último
+      const ordem = [...l.filter((o) => o.acao === 'cidadeGuardar'), ...l.filter((o) => o.acao !== 'cidadeGuardar' && o.acao !== 'cidadeTirar'), ...l.filter((o) => o.acao === 'cidadeTirar')];
       const fns = ['avisarBases', 'refazerBases', 'refazerSolidosLotes'], proprias = fns.map((k) => (Object.prototype.hasOwnProperty.call(this, k) ? this[k] : undefined));
       let sujo = false, ok = 0, ultimo = '';
       const falhas = new Set(), av = (t) => { if (typeof t === 'string') ultimo = t; };
       for (const k of fns) this[k] = () => { sujo = true; };
       try {
-        for (const o of ordem) {
+        for (const o0 of ordem) {
           ultimo = '';
-          const feito = o.acao === 'cidadePor' ? this.porPredio(B, { ...o, j }, av) : o.acao === 'cidadeMover' ? this.moverPredio(B, { ...o, j }, av) : o.acao === 'cidadeForja' ? this.moverForjaCidade(j, B, o, av) : o.acao === 'cidadeChao' ? this.pintarChaoCidade(B, o, av) : this.tirarPredio(B, o.i, av);
+          const o = aqui(o0);
+          const feito = o.i < 0 ? false : o.acao === 'cidadePor' ? this.porPredio(B, { ...o, j }, av) : o.acao === 'cidadeMover' ? this.moverPredio(B, { ...o, j }, av) : o.acao === 'cidadeGuardar' ? this.guardarPredio(B, o.i, av) : o.acao === 'cidadeForja' ? this.moverForjaCidade(j, B, o, av) : o.acao === 'cidadeChao' ? this.pintarChaoCidade(B, o, av) : this.tirarPredio(B, o.i, av);
           if (feito) ok++; else if (ultimo) falhas.add(ultimo);
         }
       } finally { fns.forEach((k, i) => { if (proprias[i] === undefined) delete this[k]; else this[k] = proprias[i]; }); } // devolve as funções de verdade
@@ -506,22 +508,21 @@ export const Cla = {
       aviso(ruim ? `Cidade salva: ${ok} de ${ordem.length} mudanças. ${ruim}` : `Cidade salva: ${ok} mudanças`);
       return this.avisarProg(j);
     }
-    if (m.acao === 'cidadePor' || m.acao === 'cidadeTirar' || m.acao === 'cidadeChao' || m.acao === 'cidadeConsertar' || m.acao === 'cidadeEntregar' || m.acao === 'cidadeMover' || m.acao === 'cidadeForja') { // construção livre da cidade (shared/cidade.js)
+    if (m.acao === 'cidadePor' || m.acao === 'cidadeTirar' || m.acao === 'cidadeGuardar' || m.acao === 'cidadeResetar' || m.acao === 'cidadeChao' || m.acao === 'cidadeEntregar' || m.acao === 'cidadeMover' || m.acao === 'cidadeForja') { // construção livre da cidade (shared/cidade.js)
       const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade');
       if (Math.hypot(j.x - B.x, j.z - B.z) > 120) return aviso('Vá até a cidade para construir');
-      if (m.acao === 'cidadePor') this.porPredio(B, { ...m, j }, aviso); else if (m.acao === 'cidadeEntregar') this.entregarObra(j, B, m.i, aviso); else if (m.acao === 'cidadeMover') this.moverPredio(B, { ...m, j }, aviso); else if (m.acao === 'cidadeForja') this.moverForjaCidade(j, B, m, aviso); else if (m.acao === 'cidadeChao') return this.pintarChaoCidade(B, m, aviso); else if (m.acao === 'cidadeConsertar') this.consertarPredio(B, m.i, aviso); else this.tirarPredio(B, m.i, aviso);
+      if (m.acao === 'cidadePor') this.porPredio(B, { ...m, j }, aviso); else if (m.acao === 'cidadeEntregar') this.entregarObra(j, B, m.i, aviso); else if (m.acao === 'cidadeMover') this.moverPredio(B, { ...m, j }, aviso); else if (m.acao === 'cidadeGuardar') this.guardarPredio(B, m.i, aviso); else if (m.acao === 'cidadeResetar') this.resetarCidade(B, aviso); else if (m.acao === 'cidadeForja') this.moverForjaCidade(j, B, m, aviso); else if (m.acao === 'cidadeChao') return this.pintarChaoCidade(B, m, aviso); else this.tirarPredio(B, m.i, aviso);
       this.obrasJa?.(B); // a conta de teste do André constrói na hora (CONTA_TESTE.cidadeJa)
       return this.avisarProg(j);
     }
     if (m.acao === 'base') return this.fundarBase(j, aviso, m.x != null ? { x: m.x, z: m.z } : null); // funda a base do clã onde o líder está (shared/base.js)
     if (m.acao === 'mudarBase') return this.moverBase(j, aviso, m.x != null ? { x: m.x, z: m.z } : null); // realocar (shared/base.js)
     if (m.acao === 'baseVer') return this.verLugarBase(j, m.x != null ? { x: m.x, z: m.z, mudar: !!m.mudar } : null); // a prévia da base (André 2026-11-22: "pode escolher exatamente onde")
-    if (m.acao === 'missao') { const r = this.iniciarMissaoCla(j, aviso, this.baseDe?.(j), this.recrutasNoMundo(j)); if (r) this.avisarProg(j); return; } // Escolta do Clã (shared/missao-cla.js)
     if (m.acao === 'jantar') return this.jantarAcao(j, m, aviso); // jantar do clã na Mesa do Clã (shared/jantar.js)
     if (m.acao === 'ver') return this.avisarProg(j);
   },
   // ---------- nível do clã (André 2026-11-22) ----------
-  // o bônus do nível do clã para quem está nele (líder, recruta, fixo ou líder de clã bot): +2% por nível acima do 1
+  // o nível do clã de quem está nele (líder, recruta, fixo ou líder de clã bot); 0 = fora de clã (bonusCla)
   nivelClaDe(j) {
     if (!j) return 0;
     if (!j.bot) return j.prog?.cla?.nv || 0;
@@ -530,9 +531,25 @@ export const Cla = {
     const C = x.AMIGA.clanpc ? CLAS_NPC.find((o) => o.id === x.AMIGA.clanpc) : CLAS_NPC.find((o) => o.membros.includes(x.AMIGA.id));
     return (C && this.clasNpc?.[C.id]?.nv) || 0;
   },
-  bonusCla(j) { return CLA.bonusPorNivel[Math.max(0, Math.min(CLA.bonusPorNivel.length - 1, this.nivelClaDe(j) | 0))] || 0; },
+  // o Bônus do clã (CLA.bonus por nível, até CLA.max): { dano, xp }; null fora de clã
+  bonusCla(j) {
+    const n = Math.min(CLA.max, this.nivelClaDe(j) | 0); if (n < 1) return null;
+    return { dano: Math.round(CLA.bonus.dano * n * 1e4) / 1e4, xp: Math.round(CLA.bonus.xp * n * 1e4) / 1e4 };
+  },
+  // de minuto em minuto, igual para jogador e bot: quem entrou, saiu ou subiu de nível de clã ganha, perde ou muda o Bônus
+  // do clã (j.claB: o dano em aplicarStatus, o ícone 'cla' em bfJogador). Mudou: troca só o dano (sem refazer a vida e o
+  // resto do status) e avisa o jogador
+  bonusClaPasso() {
+    for (const j of [...(this.jogadores?.values?.() || [])]) {
+      const b = this.bonusCla(j), d0 = j.claB?.dano || 0, d1 = b?.dano || 0;
+      if (d1 === d0 && (b?.xp || 0) === (j.claB?.xp || 0)) continue;
+      if (b) j.claB = b; else delete j.claB;
+      if (j.st && d1 !== d0) { const f = (1 + d1) / (1 + d0); j.st.danoFisico *= f; j.st.danoMagico *= f; }
+      if (!j.bot) this.avisarProg?.(j);
+    }
+  },
   // confere o próximo nível: { N, falta: texto | null, tirar(): tira os materiais e as almas das fontes }
-  // base: a cidade do clã (shared/cidade.js), que precisa estar cheia e estável para a próxima Era (André 2026-12-17)
+  // base: a cidade do clã (shared/cidade.js), que precisa ter os prédios que a próxima Era pede (André 2026-12-20)
   subirCla({ nv, nvLider, raca, ouro, fontes, base }) {
     const N = CLA.niveis[nv + 1]; if (!N) return { falta: 'O clã já está no nível máximo' };
     { const f = base && this.faltaEraCidade?.(base); if (f) return { N, falta: f }; }
@@ -1111,13 +1128,13 @@ export const Cla = {
       const P = PLANTAS[t.c], n = P.y[0] + Math.floor(Math.random() * (P.y[1] - P.y[0] + 1)), B = this.bauDoCla(K);
       const q = guardarQueCabe(B ? B.itens : p.mochila, { k: t.c, n }); if (!q) return B ? 'O Baú do Clã está cheio' : 'Bolsa cheia';
       if (B) this.mexeuBau(B);
-      Object.assign(t, { c: '', g: 0, u: agora }); delete t.mi; delete t.mf;
+      Object.assign(t, { c: '', g: 0, u: agora });
       gasta(); this.ganharXP(j, 1); txt = `Colheu ${q} ${P.nome.toLowerCase()}`;
     } else if (t.c) { t.w = agora; t.u = agora; gasta(); txt = 'Regando'; }
     else {
       const P = PLANTAS[s]; if (!P) return null;
       const sem = this.sementeFazenda(K, p, s, P); if (sem) return sem;
-      Object.assign(t, { c: s, g: 0, u: agora, w: agora }); delete t.mi; delete t.mf;
+      Object.assign(t, { c: s, g: 0, u: agora, w: agora });
       gasta(); txt = `Plantou ${P.nome.toLowerCase()}`;
     }
     this.avisarLote(L); this.lotesMudados.add(L.def.id); x.guardarAmiga?.();
@@ -1703,12 +1720,12 @@ export const Cla = {
   // como se fosse um reset da partida"; no cartão: "Zera tudo"). Só a conta do André (j.testador, LIDERES_CLA.reset). Ele e
   // os líderes (Dario, Gael, Kael) voltam a um personagem novo (nível 1, ouro e itens do começo); os clãs dele e dos bots
   // voltam ao nível 1, sem recruta nenhum, com o cofre e o Baú do Clã vazios; as bases e os lotes deles somem (o líder bot
-  // funda de novo, passoBasesNpc). As missões ficam (o reset delas é outro botão: missaoTeste 'zerar'). Os membros fixos
+  // funda de novo, passoBasesNpc). O que a conta já tinha aberto (hist) fica. Os membros fixos
   // (Kira, Rufo, Lis, Cecília, Lia) e os outros jogadores não mudam.
   // André 2026-11-24 (2º pedido: "eu e os bots, os líderes, todo mundo é resetado... pro zero mesmo... o nível do clã dos
   // inimigos... e também dos neutros não tá resetando, é pra resetar tudo"): os membros fixos também voltam a um personagem
   // novo (seguem no clã, nível 1); o nível salvo do clã bot vale ao religar o servidor (carregarClasNpc não sobe mais para
-  // o número de fixos); as funções dos fixos (E.fx) e a Escolta do Clã em andamento acabam; o save de cada recruta que saiu
+  // o número de fixos); as funções dos fixos (E.fx) acabam; o save de cada recruta que saiu
   // ('npc:' + id na tabela mundo) é apagado (npcsApagados; o servidor também limpa os órfãos: limparRecrutasOrfaos).
   // Os outros jogadores (gente de verdade) continuam sem mudar.
   resetPartida(id) {
@@ -1758,7 +1775,6 @@ export const Cla = {
       this.lotes.delete(lid); this.lotesMudados?.delete(lid); this.lotesSoltos?.add(lid);
       this.evento({ t: 'lote', lote: lid, dono: null });
     }
-    for (const M of [...(this.missoesCla?.values() || [])]) if (bases.has(M.k)) this.fimMissaoCla?.(M, false, 'partida resetada');
     if (this.basesCla) for (const k of bases) { delete this.basesCla[k]; if (this.basesDesenho) delete this.basesDesenho[k]; }
     this.evento({ t: 'meuLote', para: j.id, lote: '' });
     this.refazerSolidosLotes?.(); this.avisarBases?.();
@@ -1824,7 +1840,7 @@ export const Cla = {
     return comeu;
   },
   // a cada minuto (cobrarCla, passoClasNpc): conta as horas que passaram, come, marca a fome e cobra a lenha da semana.
-  // D: o estado (c.dsp, E.dsp); itens: o Baú do Clã (null = sem baú: sem despensa); n: moradores; B: a base (ou null).
+  // D: o estado (c.dsp, E.dsp); itens: o Baú do Clã (null = sem baú: sem despensa); n: membros do clã; B: a base (ou null).
   passoDespensa(D, itens, n, B, agora = Date.now()) {
     const r = { mudou: false, comeu: false }; if (!DESPENSA.ligado || !D) return r;
     const H = 3600e3, dia = racoesDia(n);
@@ -2270,7 +2286,6 @@ export const Cla = {
       for (const x of ctxs) { const m = doM(x); if (m?.fn && !m.dev) this.aplicarFuncao(L, x, m, trocou.has(m.id)); } // devendo não trabalha
       // o líder também: a ordem que ele se deu (E.eu, ordensLiderNpc), pelo mesmo caminho dos recrutas (regra única, André 2026-12-03)
       { const xL = this.amigosIa.find((o) => o.AMIGA.id === C.lider && o.amiga); if (xL && E.eu?.fn) this.aplicarFuncao(L, xL, E.eu, trocou.has(E.eu.id)); }
-      this.missaoClaNpc?.(C, L, ctxs); // Escolta do Clã: o clã bot faz a dele também (shared/missao-cla.js)
       this.jantarNpc?.(C, E, ctxs); // jantar do clã, uma vez por dia (shared/jantar.js)
       for (const x of this.amigosIa) { const m = x.AMIGA.clanpc === C.id && x.amiga && E.m.find((o) => o.id === x.AMIGA.id); if (m && m.nv !== (x.amiga.prog.nivel | 0)) { m.nv = x.amiga.prog.nivel | 0; mudou = true; } }
       // a semana: sai do cofre do clã (e da bolsa do líder se faltar). Sem ouro, o recruta fica devendo e não trabalha; 7 dias
@@ -2309,7 +2324,7 @@ export const Cla = {
         // o ouro da subida: o fundo do clã (metade do ouro novo do líder, repartirOuroLider) e o que o cofre tem acima da reserva
         const sobraCofre = Math.max(0, (E.cofre | 0) - this.alvoCofreNpc(C, E));
         const r = this.subirCla({ nv: E.nv || 1, nvLider: L.prog.nivel | 0, raca: C.raca, ouro: (E.fundo | 0) + sobraCofre, fontes: [E.bau || [], L.prog.mochila], base: this.baseDoClaNpc?.(C) }); // e a mochila do líder, como no clã do jogador (André 2026-11-23)
-        if (!r.falta) { const doFundo = Math.min(E.fundo | 0, r.N.ouro); E.fundo = (E.fundo | 0) - doFundo; E.cofre = (E.cofre | 0) - (r.N.ouro - doFundo); r.tirar(); E.nv = r.N.nv; mudou = true; this.eraSubiu?.(this.baseDoClaNpc?.(C));
+        if (!r.falta) { const doFundo = Math.min(E.fundo | 0, r.N.ouro); E.fundo = (E.fundo | 0) - doFundo; E.cofre = (E.cofre | 0) - (r.N.ouro - doFundo); r.tirar(); E.nv = r.N.nv; mudou = true;
           for (const o of this.jogadores.values()) if (!o.bot) this.evento({ t: 'aviso', para: o.id, texto: `${C.n} subiu para o Nv ${E.nv}` }); }
       }
       // Baú do Clã quase cheio: melhora com o mesmo custo do jogador (BAU_CLA, André 2026-11-27)
@@ -2497,6 +2512,21 @@ export const Cla = {
       const fr = Math.max(0, 1 - t / q); if (fr > 0) f[r] = Math.max(f[r] || 0, fr);
     }
     if (N.alma) { const fr = Math.max(0, 1 - tem(almaDe(C.raca)) / N.alma); if (fr > 0) f.alma = fr; }
+    // a cidade do clã primeiro (André 2026-12-21: "pra evoluir a do clã tem pré-requisitos"): o clã só sobe com a Era completa
+    // (subirCla), então o material da obra da vez (cidade.js materialCidadeNpc) entra como o que mais falta. Antes ninguém
+    // juntava: a obra esperava obraGov.botCompraH h para o líder comprar, uma por vez (simulação 21/12: 1 dia, 2 prédios)
+    for (const [k, q] of Object.entries(this.materialCidadeNpc?.(this.baseDoClaNpc?.(C)) || {})) {
+      const r = CLAS_NPC_ORDENS.mat[k]; if (!r || !RECURSOS_CLA[r] || contar(E.bau || [], k) >= q) continue;
+      f[r] = 1;
+    }
+    // e o material da evolução do equipamento de quem já tem o catalisador (André 2026-12-21: "ensine eles a fazerem upgrade de
+    // equipamento"), abaixo da obra (regra-bot.js EVOLUIR_BOT.pedir); a barra também vale em minério no baú (3 para 1)
+    { const ids = new Set([C.lider, ...(E.m || []).map((m) => m.id)]);
+      for (const [k, q] of Object.entries(materialEvoluirClaBot(this.amigosIa.filter((x) => x.amiga && ids.has(x.AMIGA.id))))) {
+        const r = EVOLUIR_BOT.recurso[k], Fu = EVOLUIR_BOT.fundir[k]; if (!r || !RECURSOS_CLA[r]) continue;
+        const t = contar(E.bau || [], k) + (Fu ? Math.floor(contar(E.bau || [], Fu.min) / Fu.n) : 0), fr = Math.max(0, 1 - t / q) * EVOLUIR_BOT.pedir;
+        if (fr > 0) f[r] = Math.max(f[r] || 0, fr);
+      } }
     return f;
   },
   // inimigo da outra raça perto da base do clã (ou do líder, sem base)
@@ -2705,7 +2735,7 @@ export const Cla = {
     return { n: C.n, cofre: E.cofre | 0, fundo: E.fundo | 0, fundoSobe, semana, prox: Math.max(0, (E.sem || 0) - agora), max: E.nv || 1, nv: E.nv || 1, sobe, perto: false,
       eu: { id: C.lider, nome: nomeL, nv: lp?.nivel | 0, ...(L ? st(L, L.prog) : {}), ...(L ? { x: Math.round(L.x), z: Math.round(L.z) } : {}), ...(() => { try { return L?.ia ? this.fzRecruta(L, {}) : {}; } catch { return {}; } })(), /* o que o líder está fazendo agora, a mesma linha dos recrutas (André 2026-12-02) */ /* onde o líder está: Ver no mapa e Ver na tela do clã (André 2026-12-02) */ ...(() => { try { return L && moralDoDiaLigada() ? this.moralInfo({ id: C.lider, fn: { k: 'livre' }, mo: moralDoDia(L, agora), md: diaBrasilia(agora) }, null, eM, L, L) : {}; } catch { return {}; } })() }, m: todos.map(linha), /* o líder também tem a moral do dia (André 2026-12-02) */ bauCla: bau, plantas: [], arvores: [], veic: { carrinho: 0, mercante: 0 },
       funcoes: CLA.funcoes, recursos: Object.entries(RECURSOS_CLA).map(([k, R]) => ({ k, nome: R.nome })), tiers: [], rec: {}, log: [], dep: CLA.deposito, clas: [], base: (() => { try { return this.baseInfoDe?.(this.baseDoClaNpc?.(C), nomeL) || null; } catch { return null; } })(), jantar: null,
-      baseNiveis: CLA.base.mapa.map((bl) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: CIDADE.semTaxa ? 0 : N.taxa, tem: N.tem })), bot: 1 };
+      baseNiveis: CLA.base.mapa.map((bl) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: CIDADE.semTaxa ? 0 : N.taxa })), bot: 1 };
   },
   // os clãs bot que o app mostra no painel (o inimigo e o aliado)
   clasNpcInfo(j) {

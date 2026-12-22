@@ -80,6 +80,7 @@ const CRIA := PERTO + 170.0 # m do centro do pedaço até a câmera: o pedaço d
 const SOLTA := CRIA + 90.0 # m: sai da cena
 const JA := PERTO + 20.0 + 10.0 # m: já devia estar na tela (aparece até PERTO + 20 m do centro): monta na hora
 const OLHAR_CADA := 0.2 # s entre uma conferência e outra
+const DP = preload("res://destino_previo.gd") # teleporte: o destino já marcado (casinha, totem, missão) monta antes
 const SALTO := 25.0 # m num quadro só: foi teleporte, confere na hora
 var _ult_cam = null
 var _centros := {} # Vector2i -> centro da caixa (_centro)
@@ -157,14 +158,16 @@ func _olhar(_tudo: bool) -> void:
 	for pj in range(0, int(g.nz) - 1, PEDACO):
 		for pi in range(0, int(g.nx) - 1, PEDACO):
 			var k := Vector2i(pi, pj)
-			var d: float = (cp as Vector3).distance_to(_centro(k))
+			var ck := _centro(k)
+			var d: float = (cp as Vector3).distance_to(ck)
+			var vai := DP.perto(ck.x, ck.z, JA) # teleporte a caminho (destino_previo.gd): vai estar na tela na chegada
 			if _perto.has(k):
-				if d > SOLTA:
+				if d > SOLTA and not vai:
 					_soltar_perto(k)
 			elif d < JA:
 				agora.append(k) # já devia estar na tela
-			elif d < CRIA and not _pedidos.has(k):
-				fila.append([d, k])
+			elif (d < CRIA or vai) and not _pedidos.has(k):
+				fila.append([minf(d, DP.dist(ck.x, ck.z)), k]) # pela fila (linha de fundo), um por quadro
 	fila.sort_custom(func(x, y): return x[0] < y[0])
 	_fila = fila.map(func(e): return e[1])
 	if not agora.is_empty():
@@ -216,7 +219,8 @@ func _colher(n: int, so: Array = []) -> void:
 		_pedidos.erase(k)
 		if int(p[2]) != int(_ver.get(k, 0)) or _perto.has(k):
 			continue # saiu ou o chão mudou enquanto contava: o resultado não vale
-		if cp != null and (cp as Vector3).distance_to(_centro(k)) > SOLTA:
+		var ck := _centro(k)
+		if cp != null and (cp as Vector3).distance_to(ck) > SOLTA and not DP.perto(ck.x, ck.z, JA):
 			continue # a câmera foi para longe (teleporte) enquanto contava
 		var r: Array = p[1][0] if p[1][0] is Array else []
 		_perto[k] = null
@@ -438,13 +442,15 @@ func _olhar_longe(cp: Vector3) -> void:
 	for nome in _longe:
 		var e: Array = _longe[nome]
 		var d := cp.distance_to(e[5])
+		var c5: Vector3 = e[5]
+		var vai := DP.perto(c5.x, c5.z, JA_L) # teleporte a caminho (destino_previo.gd)
 		if e[6] != null:
-			if d > SOLTA_L:
+			if d > SOLTA_L and not vai:
 				_soltar_longe(nome)
 		elif d < JA_L:
 			_ligar_longe(nome) # já devia estar na tela
-		elif d < CRIA_L:
-			fila.append([d, nome])
+		elif d < CRIA_L or vai:
+			fila.append([minf(d, DP.dist(c5.x, c5.z)), nome])
 	fila.sort_custom(func(x, y): return x[0] < y[0])
 	_fila_longe = fila.map(func(x): return x[1])
 

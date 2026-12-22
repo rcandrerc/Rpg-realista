@@ -1403,9 +1403,7 @@ func _atualizar_painel() -> void:
 	var p: Dictionary = m.P.prog
 	var t := ""
 	var pk = p.get("pack")
-	if pk is Dictionary and PK.has(str(pk.get("k", ""))) and PK[pk.k].has("cidade"): # Carga da cidade: vende na Casa do Governador de outra cidade
-		t += ("[b][color=#ffe7a8]%s[/color][/b]\n[color=#cbbfa8]" + Idioma.frase("Venda na Casa do Governador de outra cidade") + "[/color]") % Idioma.frase(str(PK[pk.k].nome))
-	elif pk is Dictionary and PK.has(str(pk.get("k", ""))):
+	if pk is Dictionary and PK.has(str(pk.get("k", ""))):
 		t += ("[b][color=#ffe7a8]%s[/color][/b]\n[color=#cbbfa8]" + Idioma.t("Feito em: %s · leve pra longe") + "[/color]") % [Idioma.frase(str(PK[pk.k].nome)), Idioma.frase(str(_onde(pk)))]
 	var c = p.get("carrinho")
 	if c is Dictionary and m.mov.veiculo.get("k", "") == "carrinho":
@@ -1696,7 +1694,6 @@ func abrir_carrinho() -> void:
 	x.custom_minimum_size = Vector2(44, 44)
 	x.add_theme_font_size_override("font_size", 20)
 	x.pressed.connect(_fechar_janela)
-	x.add_to_group("guia_saida") # a trava do guia (guia.gd) sempre deixa o X passar
 	topo.add_child(x)
 	# meio: combustível (1 lugar) | carga (lugares por nível)
 	var meio := HBoxContainer.new()
@@ -1720,7 +1717,6 @@ func abrir_carrinho() -> void:
 	encher.custom_minimum_size = Vector2(96, 36)
 	encher.disabled = comb >= max_comb - 1.0 or na_mochila <= 0
 	encher.pressed.connect(func(): _abastecer(int(C.tanque), comb, max_comb, na_mochila))
-	encher.set_meta("guia", "veiculo:encher") # guia.gd: abastecer o carrinho
 	vc.add_child(encher)
 	vc.add_child(_rotulo("Na mochila: %d" % na_mochila, 12, Color("#a89a80")))
 	var vg := VBoxContainer.new()
@@ -1743,8 +1739,6 @@ func abrir_carrinho() -> void:
 			grade.add_child(sl)
 		elif i < cap:
 			var vz := _slot(Vector2(72, 72), null, "vazio", Color(0.5, 0.42, 0.3), func(): _por_pack())
-			if i == cp.size():
-				vz.set_meta("guia", "veiculo:por_pack") # guia das missões: o pack das costas vai aqui
 			grade.add_child(vz)
 		else:
 			var nv_abre: int = i / int(C.capacidade) + 1
@@ -1938,7 +1932,6 @@ func _slot(tam: Vector2, tex: Texture2D, texto: String, cor: Color, fn: Callable
 # botão de ação com ícone grande e o nome embaixo
 func _acao(nome: String, ic: String, fn: Callable) -> Button:
 	var b := _slot(Vector2(84, 74), m.hud.icone(ic), nome, Color(0.85, 0.7, 0.4), fn)
-	b.set_meta("guia", "veiculo:" + nome.to_lower()) # guia das missões (guia.gd): Consertar, Melhorar...
 	return b
 
 # janela do navio (André 2026-11-21: "acrescentar o menu igual dos carrinhos... não vai ter gasolina, claro, mas vai
@@ -2003,7 +1996,6 @@ func abrir_navio() -> void:
 	x.custom_minimum_size = Vector2(44, 44)
 	x.add_theme_font_size_override("font_size", 20)
 	x.pressed.connect(_fechar_janela)
-	x.add_to_group("guia_saida")
 	topo.add_child(x)
 	# meio: o porão (8 por fileira, 2 fileiras)
 	var grade := GridContainer.new()
@@ -2020,8 +2012,6 @@ func abrir_navio() -> void:
 			grade.add_child(sl)
 		else:
 			var vz := _slot(Vector2(66, 66), null, "vazio", Color(0.5, 0.42, 0.3), func(): _por_porao())
-			if i == pp.size():
-				vz.set_meta("guia", "veiculo:por_porao")
 			grade.add_child(vz)
 	# André 2026-11-30: o porão só a bordo (pela prancha do cais ou pela escada)
 	if no_leme or a_bordo_meu():
@@ -2267,7 +2257,6 @@ func abrir_palete(id: String) -> void:
 	x.custom_minimum_size = Vector2(44, 44)
 	x.add_theme_font_size_override("font_size", 20)
 	x.pressed.connect(_fechar_janela)
-	x.add_to_group("guia_saida")
 	topo.add_child(x)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

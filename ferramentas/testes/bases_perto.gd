@@ -1,0 +1,117 @@
+extends SceneTree
+# Nada longe monta (André 2026-12-22: "só ia carregar o que estivesse próximo de mim... cidades que não tivesse na minha
+# vista nem afetaria meu jogo"): o desenho das cidades dos clãs (base_cla.gd: baú, forja, mesa, nomes, estacas, placas,
+# terra das fazendas, chão pintado) só existe perto da câmera ou do destino do teleporte já marcado. Monta 12 cidades
+# espalhadas e confere:
+# (1) na entrada só as de perto ganham desenho (TRAVA: nada no mapa todo), e o desenho é o mesmo do jeito antigo;
+# (2) a cidade longe que muda (a virada da hora mexe nas fazendas de todas) não monta nada, só guarda o dado;
+# (3) andando, a que chega perto monta (uma por vez, já com o dado novo) e a que fica longe sai;
+# (4) teleporte: o destino marcado (destino_previo.gd) monta antes de chegar e sai quando desmarca.
+# Rodar: godot --headless --path godot-prototipo -s ../ferramentas/testes/bases_perto.gd   (CI: scripts-godot.yml)
+const DP = preload("res://destino_previo.gd")
+var falhas := 0
+
+func ok(c: bool, msg: String) -> void:
+	if c:
+		print("ok ", msg)
+	else:
+		falhas += 1
+		print("FALHOU ", msg)
+
+func base(i: int, nv: int) -> Dictionary:
+	var x := float(i) * 200.0
+	return {"k": "b%d" % i, "n": "C%d" % i, "nv": nv, "x": x, "z": 0.0, "centro": 14, "raca": "geada" if i % 2 else "chama",
+		"lotes": [[1, x - 20.0, 10.0, x - 10.0, 20.0, "Dono %d" % i], [2, x + 10.0, 10.0, x + 20.0, 20.0, ""]], "pecas": []}
+
+func lista(nv8 := 3) -> Array:
+	var l: Array = []
+	for i in 12:
+		l.append(base(i, nv8 if i == 8 else 3))
+	return l
+
+func montadas(BC) -> Array:
+	var ks: Array = BC._montadas.keys()
+	ks.sort()
+	return ks
+
+func passar(BC, n: int) -> void:
+	for i in n:
+		BC._montar_perto(1.0)
+
+# o desenho de uma base em texto (nós, lugares e textos), para comparar o jeito novo com o antigo
+func desenho(no: Node) -> String:
+	var t := no.get_class() + str(no.position if no is Node3D else "")
+	if no is Label3D:
+		t += no.text
+	for f in no.get_children():
+		t += "[" + desenho(f) + "]"
+	return t
+
+func novo_mundo(so_perto: bool) -> Array:
+	var M = load("res://main.gd").new()
+	M.mundo = {}
+	M.heroi = Node3D.new()
+	M.add_child(M.heroi)
+	var BC = load("res://base_cla.gd").new(M)
+	BC.so_perto = so_perto
+	M.add_child(BC)
+	return [M, BC]
+
+func _initialize() -> void:
+	DP.limpar()
+	# (1) entrada, herói na cidade 0
+	var A: Array = novo_mundo(true)
+	var M = A[0]
+	var BC = A[1]
+	var t0 := Time.get_ticks_usec()
+	BC.do_servidor({"lista": lista(), "meu": "", "amigas": []})
+	var us_perto := Time.get_ticks_usec() - t0
+	ok(montadas(BC) == ["b0", "b1"], "entrada: só as cidades a menos de %d m montam: %s (de 12)" % [BC.PERTO, montadas(BC)])
+	var V: Array = novo_mundo(false)
+	t0 = Time.get_ticks_usec()
+	V[1].do_servidor({"lista": lista(), "meu": "", "amigas": []})
+	var us_todas := Time.get_ticks_usec() - t0
+	ok(V[1]._montadas.size() == 12, "jeito antigo (so_perto = false): as 12 montam")
+	ok(desenho(BC._montadas.b0.raiz) == desenho(V[1]._montadas.b0.raiz) and desenho(BC._montadas.b1.raiz) == desenho(V[1]._montadas.b1.raiz),
+		"o desenho da cidade de perto é o mesmo do jeito antigo")
+	print("BASES_PERTO entrada: %d µs só perto, %d µs todas" % [us_perto, us_todas])
+	# (2) a cidade 8 (1,6 km) muda: nada monta, o dado fica
+	var r0: Node = BC._montadas.b0.raiz
+	var filhos: int = BC.get_child_count()
+	BC.do_servidor({"delta": 1, "so": lista().map(func(B): return B.k), "lista": [base(8, 5)], "meu": "", "amigas": []})
+	ok(BC.get_child_count() == filhos and BC._montadas.b0.raiz == r0 and montadas(BC) == ["b0", "b1"], "cidade longe mudou: nenhum nó novo")
+	ok(int(BC.bases[8].nv) == 5, "o dado da cidade longe ficou guardado (Nv 5)")
+	# a virada da hora: todas mudam juntas; só as de perto remontam
+	var l2: Array = lista(5)
+	for B in l2:
+		B.pecas = [{"m": "cid_x", "x": float(B.x), "z": 0.0}]
+	BC.do_servidor({"lista": l2, "meu": "", "amigas": []})
+	ok(montadas(BC) == ["b0", "b1"], "virada da hora (as 12 mudaram): só as 2 de perto remontam")
+	# (3) andando até a cidade 8
+	M.heroi.position = Vector3(1600.0, 0.0, 0.0)
+	BC._montar_perto(1.0)
+	ok(montadas(BC) == ["b8"], "chegou perto da cidade 8: ela monta primeiro, a 0 e a 1 saem: %s" % [montadas(BC)])
+	var nome := ""
+	for f in BC._montadas.b8.raiz.get_children():
+		if f is Label3D and f.text.begins_with("Clã"):
+			nome = f.text
+	ok(nome.ends_with("Nv 5"), "montou com o dado novo (%s)" % nome)
+	passar(BC, 1)
+	ok(montadas(BC).size() == 2, "uma por vez: %s" % [montadas(BC)])
+	passar(BC, 3)
+	ok(montadas(BC) == ["b7", "b8", "b9"], "depois as vizinhas: %s" % [montadas(BC)])
+	# (4) teleporte para a cidade 2
+	DP.marcar(Vector3(400.0, 0.0, 0.0))
+	passar(BC, 1)
+	ok(BC._montadas.has("b2"), "destino do teleporte marcado: a cidade de lá monta antes (%s)" % [montadas(BC)])
+	DP.limpar()
+	passar(BC, 1)
+	ok(not BC._montadas.has("b2"), "desmarcou: a cidade de lá sai")
+	DP.limpar()
+	if falhas == 0:
+		print("FIM ok")
+	else:
+		print("FIM com %d falhas" % falhas)
+	M.free()
+	V[0].free()
+	quit(1 if falhas else 0)

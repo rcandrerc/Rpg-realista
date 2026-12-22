@@ -125,15 +125,14 @@ ok(true, 'simulação roda com o líder comandando');
   for (const [k, n] of Object.entries(N.mat)) pilhas(k, n);
   pilhas(almaDe('geada'), N.alma);
   const nvC = E4.nv; E4.prox = Date.now() + 9e9;
-  // a cidade do clã (André 2026-12-17, shared/cidade.js): sem a cidade cheia e firme a Era não sobe, nem com o material
+  // a cidade do clã (shared/cidade.js): sem os prédios que a próxima Era pede (André 2026-12-20) a Era não sobe, nem com o material
   const B4 = s4.baseDoClaNpc(G);
   if (B4) {
     const { CIDADE } = await import('../../shared/dados.js');
-    const Cd = s4.cidadeDe(B4); Cd.mor = 1; s4.passoClasNpc();
+    const Cd = s4.cidadeDe(B4); Cd.pr = []; s4.obraBotCidade = () => false; s4.passoClasNpc();
     ok(E4.nv === nvC, `cidade vazia: o clã bot não sobe (${s4.faltaEraCidade(B4)})`);
-    const S = CIDADE.eras[Math.min(5, E4.nv)].subir; Cd.mor = S.moradores; Cd.ale = 100; Cd.firme = Date.now() - 30 * 86400e3;
-    for (const k of CIDADE.comidas) Cd.arm[k] = 50;
-    for (const t of S.predios || []) if (!Cd.pr.some((p) => p.t === t)) Cd.pr.push({ t, lx: t === 'venda' ? -24 : 24, lz: 24, r: 0 }); // Ferraria e Vendinha (André 2026-12-19)
+    const S = CIDADE.eras[Math.min(5, E4.nv)].subir;
+    [...(S.predios || []), ...Array(S.casas || 0).fill('casa'), ...Array(S.grandes || 0).fill('casa_grande')].forEach((t, i) => Cd.pr.push({ t, lx: -40 + i * 8, lz: 40, r: 0 })); // os prédios da próxima Era prontos
     if (/zona segura/.test(s4.faltaEraCidade(B4) || '')) { B4.x = 760; B4.z = 100; }
   }
   s4.passoClasNpc();
