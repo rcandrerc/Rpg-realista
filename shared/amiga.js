@@ -22,7 +22,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { BOT_COMPRA_POCAO, passoRaidBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -825,6 +825,7 @@ export const Amiga = {
     if (ia.caravana?.lider && this.caravanaAmiga(j, dt)) return; // líder do clã bot na caravana de pack: dirige, faz o pack e espera (shared/caravana.js)
     if (this.guerraAmiga(j, dt)) return; // Chama x Geada (shared/guerra.js): atacar, ajudar, fugir ou poupar a outra raça
     if (ia.caravana && this.caravanaAmiga(j, dt)) return; // recruta na caravana do líder: carrega, escolta e entrega (shared/caravana.js)
+    if (passoDungeonClaBot(this, j, dt)) return; // dungeon do clã bot, uma vez por dia, líder + 4 (shared/regra-bot.js, André 2026-12-22)
     if (passoRaidBot(this, j, dt)) return; // raid diária do boss de mundo, com o lado todo (shared/regra-bot.js, André 2026-12-22)
     if (this.protegerAmiga(j, dt)) return; // função "Proteger" do painel do clã (shared/cla.js)
     if (this.almaAmiga(j, dt)) return; // função "Farmar recurso: Fragmento de Alma": caça a outra raça
@@ -4016,6 +4017,7 @@ export const Amiga = {
     const fica = semCarro ? semCarro : semBarco ? { ...CB } : {}; // quanto ainda guarda de cada um (o que passa vai para a loja como antes)
     if (!semCarro && this.melhoraEquipAmiga(j)) for (const [k, n] of Object.entries(this.guardaEvoluirAmiga(j))) fica[k] = Math.max(fica[k] || 0, n); // material da próxima evolução
     if (!semCarro) for (const [k, n] of Object.entries(guardaLiderPack(this, j) || {})) fica[k] = Math.max(fica[k] || 0, n); // líder com carrinho: o material de pack que ele mesmo caçou (regra-bot.js)
+    for (const [k, n] of Object.entries(guardaPasseBot(this, this, j))) fica[k] = Math.max(fica[k] || 0, n); // material dos passes das dungeons do nível dele (clã bot, André 2026-12-22: "tudo que é para passe eles vão guardar")
     // Tecido dos Imps para reforçar a armadura (1 a 4 por tentativa): não vende enquanto tiver peça de armadura para subir (André 2026-12-01: "equipamento todo +1")
     if (!semCarro && this.melhoraEquipAmiga(j)) { const mr = LUGARES.map((l) => p.equip[l]).filter((it) => it && ehEquip(it.k) && (it.e | 0) < Math.min(reforcoMax(it), NPC_VIDA.reforco.max)).map(materialReforco).filter(Boolean); for (const m of mr) fica[m.k] = Math.max(fica[m.k] || 0, m.n * NPC_VIDA.reforco.guardaTecido); }
     // pedidos do dono (couro, lenha...): guarda só a quantidade pedida; o que passa disso vende (André 2026-11-29: couro eterno)

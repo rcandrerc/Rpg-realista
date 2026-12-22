@@ -11,7 +11,7 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
-import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot, materialEvoluirClaBot, EVOLUIR_BOT } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot, materialEvoluirClaBot, EVOLUIR_BOT, materialPasseClaBot, DUNGEON_CLA } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, VILAS_MUNDO, LIA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla, CIDADE } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
@@ -2409,6 +2409,7 @@ export const Cla = {
     if (DESPENSA.ligado) { for (const k of Object.keys(DESPENSA.racao)) fica[k] = Infinity; const Bb = this.baseDoClaNpc?.(C); if (Bb) max('lenha', lenhaSemana(Bb.nv) * 2 + (E.dsp?.lf | 0)); } // comida nunca vende; lenha de 2 semanas da base
     max('carvao', 30); // combustível e 2º material da fornalha do líder (fundirBauNpc): nunca vende o carvão
     for (const [k, q] of Object.entries(this.guardaPackNpc?.(C, E, L) || {})) max(k, q); // material dos packs do líder (shared/caravana.js): o resto vende
+    for (const [k, q] of Object.entries(materialPasseClaBot(this, C, L))) { max(k, q); if (k === 'barra_aco') { max('barra_ferro', 30 + q); max('minerio_ferro', (30 + q) * 3); max('carvao', q * 3 + 10); } } // material dos passes das dungeons (regra-bot.js DUNGEON_CLA): nunca vende
     for (let n = nv + 1; n <= nv + X.niveis; n++) {
       const N = CLA.niveis[n]; if (!N) break;
       for (const [k, q] of Object.entries(N.mat || {})) {
@@ -2489,8 +2490,17 @@ export const Cla = {
   grindSobraBot(x, a) { if (moralDoDiaLigada()) return grindQueSobra(a); x.grindHojeAmiga?.(a); return MORAL.ligado && MORAL.nova ? Infinity : Math.max(0, CLAS_NPC_ORDENS.horasDia * 3600 - x.grindHojeAmiga(a)); }, // moral nova: quem freia é a moral
   // o que falta para o próximo nível do clã: { recurso: fração que falta (0..1) }, alma inclusive
   faltaClaNpc(C, E, L) {
-    const N = CLA.niveis[(E.nv || 1) + 1], f = {}; if (!N) return f;
+    const N = CLA.niveis[(E.nv || 1) + 1], f = {};
     const tem = (k) => contar(E.bau || [], k) + contar(L?.prog?.mochila || [], k);
+    // o material do passe da dungeon do clã (regra-bot.js DUNGEON_CLA, André 2026-12-22): cristal, ferro para o aço e couro
+    // viram ordem de farmar (o fragmento e o Selo partido vêm da caça e do boss de mundo); a fornalha do líder faz o aço.
+    // Vale também no clã no nível máximo
+    for (const [k, q] of Object.entries(materialPasseClaBot(this, C, L))) {
+      const r = CLAS_NPC_ORDENS.mat[k] || EVOLUIR_BOT.recurso[k]; if (!r || !RECURSOS_CLA[r]) continue;
+      let t = tem(k); if (k === 'barra_aco') t += Math.max(0, tem('barra_ferro') + tem('minerio_ferro') / 3 - (this.ferroGuardaNpc?.(C, E) || 0));
+      const fr = Math.max(0, 1 - t / q) * DUNGEON_CLA.pedir; if (fr > 0) f[r] = Math.max(f[r] || 0, fr);
+    }
+    if (!N) return f;
     for (const [k, q] of Object.entries(N.mat || {})) {
       const r = CLAS_NPC_ORDENS.mat[k]; if (!r || !RECURSOS_CLA[r]) continue;
       let t = tem(k); if (k === 'barra_ferro') t += tem('minerio_ferro') / 3;

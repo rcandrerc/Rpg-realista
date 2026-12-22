@@ -63,9 +63,10 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const distAbaixo = (a, b, md) => { const dx = a.x - b.x, dz = a.z - b.z; return dx * dx + dz * dz > md * md * 1.000000001 ? Infinity : Math.hypot(dx, dz); };
 // o corpo o é alvo de quem procura? jog: quem procura é jogador (os alvos são monstros; senão, jogadores); sub: quem procura
 // está na caverna; cr: a corrida da dungeon dele; T: o relógio da sala (this.tempo). Só lê: inimigosDe, maisPerto,
-// primeiroInimigo e inimigoPerto usam esta mesma regra. A entrada protegida (entrando) vem escrita aqui, sem chamar: no bot o
+// primeiroInimigo e inimigoPerto usam esta mesma regra. Bot fora de time não é alvo, menos na corrida da dungeon (a do clã bot,
+// sem time: shared/regra-bot.js DUNGEON_CLA, André 2026-12-22). A entrada protegida (entrando) vem escrita aqui, sem chamar: no bot o
 // this é a janela dele (amiga.js contextoDeAmigo) e cada chamada passava por ela, uma por monstro (2026-12-07, desempenho)
-const ehAlvo = (S, o, jog, sub, cr, T) => !o.morto && !o.criando && !(o.tipo === 'jogador' && o.entrandoAte > T) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
+const ehAlvo = (S, o, jog, sub, cr, T) => !o.morto && !o.criando && !(o.tipo === 'jogador' && o.entrandoAte > T) && !(o.bot && !o.time && !o.corrida) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
   && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr);
 // a gente da Casa do Comércio das cidades (shared/dados.js CIDADE.predios.comercio.npcs): o que diz quando se fala com ela
 const NPC_COMERCIO = {

@@ -2204,12 +2204,13 @@ DUNGEON_MONTANHA.corrida = {
 // antes (usar_passe -> entrarNaDungeon).
 export const SELO_JANELA = { ligada: true, peca: 'peitoral' };
 // Regras comuns das corridas (shared/corrida.js). André 2026-12-03: time de até 4 (recruta conta 1 vaga), só o líder paga
+// (22/12, André: "aumenta para 5 pessoas... cada clã pode ir completo para dungeon": líder + 4 recrutas, para todos)
 // o passe, baú em toda vitória, sem trava diária (o freio é o passe).
 export const CORRIDA = {
-  grupoMax: 4,
+  grupoMax: 5,
   vagas: 80, // lugares v para os monstros das corridas (o app só mostra monstro com v conhecido); 80 desde a fase 2 (6 dungeons, vários times ao mesmo tempo)
-  mult: [0.75, 1, 1.35, 1.7], // monstros por onda com 1, 2, 3 e 4 no time
-  vidaChefe: [0.6, 1, 1.45, 1.9], // vida do chefe com 1..4 no time
+  mult: [0.75, 1, 1.35, 1.7, 2.05], // monstros por onda com 1, 2, 3, 4 e 5 no time
+  vidaChefe: [0.6, 1, 1.45, 1.9, 2.35], // vida do chefe com 1..5 no time
   forte: { vida: 2.2, dano: 1.4, xp: 2 },
   chega: 4, // m além da borda do salão: a onda nasce
   vidas: 4, // renascimentos de cada um na fogueira por corrida (André 2026-12-07)

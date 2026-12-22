@@ -26,10 +26,10 @@ ok(err === '' && j.prog.repA?.tipo === 'dungeon', `com o time cheio a missão n�
 const def = DUNGEONS.find((o) => o.id === j.prog.repA?.dg), g = s.grupoMissaoRep(j, def) || [];
 const forte = j.time.membros.map((id) => s.jogadores.get(id)).filter((b) => b?.bot && b !== L && b.id !== j.prog.repA?.ra).sort((a, b) => (b.prog.nivel | 0) - (a.prog.nivel | 0))[0];
 ok(g.length <= CORRIDA.grupoMax && g.includes(j.id) && g.includes(L.id) && g.includes(forte?.id), `grupo da dungeon: você, o líder aliado e o seu recruta mais forte (${g.length} de ${j.time.membros.length} no time)`);
-ok(forteAliado && j.prog.repA?.ra === forteAliado.id && forteAliado.time === j.time && g.includes(forteAliado.id) && g.length === CORRIDA.grupoMax, `o líder trouxe o recruta mais forte dele (Nv ${forteAliado?.prog.nivel}) e o grupo fecha em ${g.length}`);
+ok(forteAliado && j.prog.repA?.ra === forteAliado.id && forteAliado.time === j.time && g.includes(forteAliado.id) && g.length === 4, `o líder trouxe o recruta mais forte dele (Nv ${forteAliado?.prog.nivel}) e o grupo fecha em ${g.length}`);
 ok(s.motivoCorrida(j) === '', 'o selo abre com o time maior que 4 (a missão leva só o grupo padrão)');
 const Cr = s.abrirCorrida(j, def);
 ok(Cr && [...Cr.membros].every((id) => g.includes(id)) && Cr.membros.size === g.length, `a corrida só tem o grupo padrão (${Cr?.membros.size})`);
-ok(!s.grupoMissaoRep({ prog: {} }, def), 'fora da missão a regra de sempre vale (time de no máximo 4)');
+ok(!s.grupoMissaoRep({ prog: {} }, def), 'fora da missão a regra de sempre vale (time de no máximo 5)');
 s.fimMissaoRep(j, false, 'teste');
 ok(!(forteAliado.time && forteAliado.time === j.time) && !(L.time && L.time === j.time), 'acabou: o líder aliado e o recruta dele saem do seu time');
