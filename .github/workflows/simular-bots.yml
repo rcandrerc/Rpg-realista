@@ -34,7 +34,9 @@ concurrency:
 jobs:
   grupo:
     name: simulado (${{ matrix.grupo }})
-    runs-on: ubuntu-latest
+    # público: máquinas do GitHub (de graça). Privado: a Oracle, como todo workflow (trava de 26/11, teste
+    # sem-maquina-github.mjs); lá os 4 grupos vão um por vez se só houver uma máquina, então rode com menos dias
+    runs-on: ${{ github.event.repository.private && (vars.RUNNER_SIM || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
     timeout-minutes: 358
     strategy:
       fail-fast: false

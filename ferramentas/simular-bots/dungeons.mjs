@@ -30,7 +30,7 @@ for (const C of clas) {
   const E = s.clasNpc[C.id], L = s.jogadores.get(C.lider); if (!L) continue;
   for (let i = 0; doCla(C).length < 1 + CLA.recrutas && i < 8; i++) { const m = sortearRecruta(Math.random, CLA.tiers[1] || CLA.tiers[0], L.prog.nivel | 0, Date.now()); E.m.push(m); s.criarRecrutaNpc(C, m, true); }
   const iC = clas.indexOf(C), NV = process.env.NIVEL?.split(',').map(Number);
-  if (NV) for (const x of doCla(C)) x.amiga.prog.nivel = NV[iC % NV.length];
+  if (NV) for (const x of doCla(C)) { const P = x.amiga.prog, n = NV[iC % NV.length]; if (n > (P.nivel | 0)) P.pontos = (P.pontos | 0) + (n - (P.nivel | 0)) * 2; P.nivel = n; x.pontosAmiga?.(x.amiga); } // os pontos de atributo do nível, como quem subiu jogando (PONTOS_POR_NIVEL)
   if (process.env.EPICO) for (const x of doCla(C)) for (const it of Object.values(x.amiga.prog.equip || {})) if (it && typeof it === 'object' && it.r != null) it.r = 2;
   for (const x of doCla(C)) { s.aplicarStatus?.(x.amiga); x.amiga.vida = x.amiga.vidaMax; }
   E.bau ||= Array(CLA.bauCla || 60).fill(null);

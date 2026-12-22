@@ -46,6 +46,23 @@ for (const C of CLAS_NPC) if (!ATIVOS.includes(C.lider)) s.clasNpc[C.id].prox = 
 const dungeons = [], diarioDgRaid = [], raidDia = {};
 const claDoLider = (id) => CLAS_NPC.find((C) => C.lider === id);
 s.aoCorrida = (j, r) => { const C = claDoLider(j?.id); if (C) dungeons.push({ dia: diaAgora(), hora: new Date(relogio.agora() - BRT).toISOString().slice(11, 16), cla: C.id, n: C.n, ...r, grupo: (s.dgCla?.clas?.[C.id]?.grupo || []).length || null, nvs: (s.dgCla?.clas?.[C.id]?.grupo || []).map((id) => s.jogadores.get(id)?.prog?.nivel | 0) }); };
+// diagnóstico (2026-12-22, bot entrando e saindo da Fenda milhares de vezes por dia): os primeiros DIAG_SAIU casos de cada
+// motivo de teleporte 'dungeon: ...' com o estado do bot, da corrida e do líder na hora
+const diagSaiu = [], DIAG_N = Number(process.env.DIAG_SAIU || 40), diagConta = {};
+const tele0 = Object.getPrototypeOf(s).teleRegAmiga;
+if (tele0) Object.getPrototypeOf(s).teleRegAmiga = function (j, para, motivo) {
+  if (/^dungeon/.test(motivo) && j) { const k = motivo + '|' + (this.AMIGA?.id || j.id); diagConta[k] = (diagConta[k] | 0) + 1;
+    if (diagConta[k] <= 3 || diagConta[k] % 200 === 0) if (diagSaiu.length < DIAG_N * 10) {
+      const Cr = j.corrida && s.corridas?.get(j.corrida), CT = s.corridaDoTime?.(j), K = CLAS_NPC.find((C) => C.id === this.AMIGA?.clanpc || C.lider === this.AMIGA?.id), L = K && s.jogadores.get(K.lider), ia = j.ia || {};
+      const cr = (C) => C ? { id: C.id, dg: C.dg, acabou: !!C.acabou, cla: C.cla || null, tFim: C.tFim ?? null, membros: [...(C.membros || [])].map((id) => { const o = s.jogadores.get(id); return o ? `${o.nome || id}${o.corrida === C.id ? '@dentro' : ''}${o.morto ? '+morto' : ''}` : id; }) } : null;
+      diagSaiu.push({ dia: diaAgora(), hora: new Date(relogio.agora() - BRT).toISOString().slice(11, 19), n: diagConta[k], motivo, bot: j.nome, de: [Math.round(j.x), Math.round(j.z), Math.round(j.y || 0)], para: [Math.round(para.x), Math.round(para.z)],
+        corrida: cr(Cr), corridaTime: CT && CT !== Cr ? cr(CT) : null, time: j.time || null, caverna: j.caverna || null, fase: ia.fase, av: ia.av ? { fase: ia.av.fase, k: ia.av.k, c: ia.av.c?.id } : null, dgCla: ia.dgCla || null, segue: ia.segue || ia.seguir || null,
+        viagem: ia.viagem ? { x: Math.round(ia.viagem.x ?? ia.viagem.dx ?? 0), z: Math.round(ia.viagem.z ?? ia.viagem.dz ?? 0) } : null, fn: K && s.clasNpc[K.id]?.m.find((m) => m.id === this.AMIGA?.id)?.fn || null,
+        lider: L ? { nome: L.nome, x: Math.round(L.x), z: Math.round(L.z), y: Math.round(L.y || 0), corrida: L.corrida || null, caverna: L.caverna || null } : null, dgClaHoje: K ? s.dgCla?.clas?.[K.id] || null : null });
+      if (diagSaiu.length <= 12) console.log('  [diag]', JSON.stringify(diagSaiu.at(-1)));
+    } }
+  return tele0.call(this, j, para, motivo);
+};
 // contadores do que cada bot e cada clã fez (só olham, não mudam nada)
 const conta = {}; // conta[idBot][coisa] = n
 const somar = (id, k, n = 1) => { const c = (conta[id] ||= {}); c[k] = (c[k] | 0) + n; };
@@ -177,9 +194,9 @@ for (let i = 1; i <= passos; i++) {
       for (const x of diarioDgRaid.filter((x) => x.dia === d && /sem material|não tem|nenhuma/i.test(x.txt))) console.log(`  [${x.hora}] ${x.id}: ${x.txt}`);
       for (const [lado, r] of Object.entries(raidDia[d] || {})) console.log(`  raid ${lado}: ${r.alvos.join(' > ') || 'sem boss'}, até ${r.membrosMax} bots querendo, ${r.chegaramMax} no encontro, ${r.feita ? 'BOSS CAIU' : r.atacou ? 'atacou, boss não caiu' : 'não atacou'}`);
       proxDia += (Number(process.env.RETRATO_H) || 24) * 3600e3;
-      if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, NIVEL, dungeons, diarioDgRaid, raidDia, tele: relatorioTeleportes(), porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
+      if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, NIVEL, diagSaiu, dungeons, diarioDgRaid, raidDia, tele: relatorioTeleportes(), porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
     }
   }
 }
-if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, NIVEL, dungeons, diarioDgRaid, raidDia, tele: relatorioTeleportes(), porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
+if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, NIVEL, diagSaiu, dungeons, diarioDgRaid, raidDia, tele: relatorioTeleportes(), porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
 console.log('fim em', ((performance.now() - t0) / 60000).toFixed(1), 'min');
