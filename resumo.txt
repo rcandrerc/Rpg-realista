@@ -1,0 +1,234 @@
+dia 1 feito em 17.7 min reais
+  teleportes (destrava) até agora: 819 {"destrava 15 s":365,"destrava: degrau":158,"parede":288,"dungeon: alcançar o dono":7,"dungeon: saiu sozinho":1} {"Gustavo":85,"Denise":90,"Sérgio":81,"Sandra":38,"Tereza":53,"Tomás":47,"Bruno":46,"Dario":51,"Mário":50,"Cristiano":73,"Ingrid":40,"Moana":16,"Jéssica":100,"Joana":43,"Renata":6}
+  Guarda da Chama: clã Nv 5, cofre 2345, Dario Nv 57, Tomás Nv 60, Tereza Nv 63, Bruno Nv 64, Mário Nv 63
+  Brasas Rubras: clã Nv 5, cofre 3009, Renata Nv 70, Gustavo Nv 73, Denise Nv 74, Cristiano Nv 74, Sérgio Nv 74
+  Guardiões do Braseiro: clã Nv 5, cofre 2946, Moana Nv 70, Jéssica Nv 73, Sandra Nv 73, Joana Nv 72, Ingrid Nv 73
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: montanha VENCEU em 4 min às 16:52 (grupo 5: Nv 70/71/71/71/70) · baú reliquia_epica, espada, pocao x4, runa_rara, tomo
+  dungeon Guardiões do Braseiro: montanha perdeu em 48 min às 17:42 (grupo 5: Nv 69/70/70/70/70)
+  dungeon Guarda da Chama: montanha VENCEU em 4 min às 18:00 (grupo 5: Nv 57/64/63/63/60) · baú reliquia_epica, calca, pocao x4, selo_raro
+  raid chama: Garra do Abismo Nv 62, até 15 bots querendo, 10 no encontro, BOSS CAIU
+dia 2 feito em 34.6 min reais
+  teleportes (destrava) até agora: 1512 {"destrava 15 s":783,"destrava: degrau":371,"parede":337,"dungeon: alcançar o dono":13,"dungeon: saiu sozinho":8} {"Gustavo":136,"Denise":146,"Sérgio":138,"Sandra":82,"Tereza":102,"Tomás":88,"Bruno":98,"Dario":100,"Mário":99,"Cristiano":121,"Ingrid":95,"Moana":32,"Jéssica":147,"Joana":87,"Renata":41}
+  Guarda da Chama: clã Nv 5, cofre 4259, Dario Nv 71, Tomás Nv 75, Tereza Nv 77, Bruno Nv 77, Mário Nv 77
+  Brasas Rubras: clã Nv 5, cofre 3810, Renata Nv 78, Gustavo Nv 80, Denise Nv 81, Cristiano Nv 81, Sérgio Nv 81
+  Guardiões do Braseiro: clã Nv 5, cofre 3546, Moana Nv 77, Jéssica Nv 81, Sandra Nv 81, Joana Nv 80, Ingrid Nv 81
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: montanha VENCEU em 4 min às 16:52 (grupo 5: Nv 76/80/79/79/78) · baú reliquia_epica, short, pocao x3, selo_raro, tomo
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:54 (grupo 5: Nv 77/80/79/79/79) · baú peitoral, pocao x4, runa_rara
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:04 (grupo 5: Nv 70/75/75/75/73) · baú calca, pocao x4, runa_rara
+  raid chama: Colosso Gélido Nv 76, até 15 bots querendo, 10 no encontro, BOSS CAIU
+dia 3 feito em 51.6 min reais
+  teleportes (destrava) até agora: 1488 {"destrava 15 s":948,"destrava: degrau":342,"parede":85,"dungeon: saiu sozinho":102,"dungeon: alcançar o dono":11} {"Denise":106,"Renata":41,"Gustavo":111,"Tomás":89,"Mário":94,"Dario":86,"Bruno":92,"Tereza":109,"Sérgio":112,"Cristiano":91,"Joana":129,"Jéssica":128,"Ingrid":138,"Moana":65,"Sandra":97}
+  Guarda da Chama: clã Nv 5, cofre 3562, Dario Nv 77, Tomás Nv 80, Tereza Nv 84, Bruno Nv 82, Mário Nv 83
+  Brasas Rubras: clã Nv 5, cofre 4598, Renata Nv 84, Gustavo Nv 86, Denise Nv 88, Cristiano Nv 86, Sérgio Nv 87
+  Guardiões do Braseiro: clã Nv 5, cofre 16631, Moana Nv 83, Jéssica Nv 87, Sandra Nv 87, Joana Nv 87, Ingrid Nv 87
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: forja perdeu em 45 min às 17:35 (grupo 4: Nv 82/85/85/84)
+  dungeon Brasas Rubras: forja perdeu em 45 min às 17:36 (grupo 5: Nv 83/86/85/85/85)
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:05 (grupo 5: Nv 77/83/82/82/80) · baú espada, pocao x2, selo_raro
+  raid chama: Colosso Gélido Nv 76, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 4 feito em 68.7 min reais
+  teleportes (destrava) até agora: 1510 {"destrava: degrau":224,"destrava 15 s":972,"dungeon: saiu sozinho":213,"parede":63,"dungeon: alcançar o dono":38} {"Cristiano":84,"Renata":8,"Sandra":133,"Gustavo":92,"Sérgio":93,"Denise":89,"Dario":61,"Tereza":119,"Tomás":114,"Mário":116,"Jéssica":145,"Ingrid":148,"Joana":143,"Bruno":106,"Moana":59}
+  Guarda da Chama: clã Nv 5, cofre 3910, Dario Nv 82, Tomás Nv 84, Tereza Nv 89, Bruno Nv 87, Mário Nv 89
+  Brasas Rubras: clã Nv 5, cofre 4220, Renata Nv 89, Gustavo Nv 91, Denise Nv 92, Cristiano Nv 91, Sérgio Nv 92
+  Guardiões do Braseiro: clã Nv 5, cofre 14885, Moana Nv 89, Jéssica Nv 92, Sandra Nv 92, Joana Nv 92, Ingrid Nv 92
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:56 (grupo 5: Nv 88/92/91/91/90) · baú espada, pocao x3, selo_raro
+  dungeon Guardiões do Braseiro: forja perdeu em 45 min às 17:36 (grupo 5: Nv 88/91/91/91/90)
+  dungeon Guarda da Chama: forja perdeu em 45 min às 18:46 (grupo 5: Nv 82/88/88/87/84)
+  raid chama: Colosso Gélido Nv 76, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 5 feito em 85.9 min reais
+  teleportes (destrava) até agora: 1483 {"destrava: degrau":320,"dungeon: saiu sozinho":334,"destrava 15 s":726,"parede":64,"dungeon: alcançar o dono":39} {"Mário":109,"Joana":129,"Tereza":96,"Cristiano":85,"Sérgio":84,"Bruno":101,"Denise":90,"Sandra":216,"Tomás":98,"Moana":18,"Dario":69,"Gustavo":78,"Jéssica":196,"Ingrid":112,"Renata":2}
+  Guarda da Chama: clã Nv 5, cofre 4202, Dario Nv 86, Tomás Nv 88, Tereza Nv 93, Bruno Nv 91, Mário Nv 93
+  Brasas Rubras: clã Nv 5, cofre 4520, Renata Nv 92, Gustavo Nv 95, Denise Nv 96, Cristiano Nv 95, Sérgio Nv 96
+  Guardiões do Braseiro: clã Nv 5, cofre 13825, Moana Nv 92, Jéssica Nv 95, Sandra Nv 96, Joana Nv 95, Ingrid Nv 96
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:52 (grupo 5: Nv 92/95/95/94/94) · baú calca, pocao x2, selo_epico
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:54 (grupo 5: Nv 91/95/95/94/94) · baú peitoral, pocao x2, selo_raro, tomo
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 17:59 (grupo 5: Nv 86/92/92/90/88) · baú short, pocao x4, runa_rara
+  raid chama: Colosso Gélido Nv 76, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 6 feito em 102.5 min reais
+  teleportes (destrava) até agora: 2173 {"destrava 15 s":601,"dungeon: saiu sozinho":942,"destrava: degrau":546,"parede":71,"dungeon: alcançar o dono":13} {"Mário":98,"Tomás":83,"Dario":89,"Bruno":89,"Joana":365,"Tereza":96,"Cristiano":101,"Gustavo":101,"Sandra":386,"Ingrid":137,"Jéssica":399,"Denise":91,"Sérgio":91,"Moana":25,"Renata":22}
+  Guarda da Chama: clã Nv 5, cofre 4443, Dario Nv 90, Tomás Nv 92, Tereza Nv 96, Bruno Nv 94, Mário Nv 96
+  Brasas Rubras: clã Nv 5, cofre 4750, Renata Nv 96, Gustavo Nv 98, Denise Nv 99, Cristiano Nv 98, Sérgio Nv 99
+  Guardiões do Braseiro: clã Nv 5, cofre 4750, Moana Nv 95, Jéssica Nv 98, Sandra Nv 99, Joana Nv 98, Ingrid Nv 99
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:52 (grupo 5: Nv 94/99/98/98/98) · baú espada, pocao x3, runa_rara, tomo
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:55 (grupo 5: Nv 95/98/98/98/97) · baú capa, pocao x4, selo_raro
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 17:59 (grupo 3: Nv 90/94/91) · baú botas, pocao x3, runa_rara, tomo
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 8 no encontro, BOSS CAIU
+dia 7 feito em 119.5 min reais
+  teleportes (destrava) até agora: 3519 {"destrava: degrau":581,"parede":68,"dungeon: saiu sozinho":2118,"destrava 15 s":737,"dungeon: alcançar o dono":15} {"Gustavo":102,"Cristiano":103,"Denise":91,"Joana":369,"Sérgio":91,"Mário":131,"Tomás":116,"Dario":81,"Jéssica":1013,"Sandra":705,"Tereza":183,"Bruno":170,"Moana":96,"Renata":55,"Ingrid":213}
+  Guarda da Chama: clã Nv 5, cofre 4604, Dario Nv 93, Tomás Nv 94, Tereza Nv 99, Bruno Nv 98, Mário Nv 99
+  Brasas Rubras: clã Nv 5, cofre 1892, Renata Nv 98, Gustavo Nv 101, Denise Nv 102, Cristiano Nv 101, Sérgio Nv 102
+  Guardiões do Braseiro: clã Nv 5, cofre 1840, Moana Nv 98, Jéssica Nv 101, Sandra Nv 101, Joana Nv 101, Ingrid Nv 102
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: vesper perdeu em 45 min às 17:36 (grupo 5: Nv 98/102/101/101/100)
+  dungeon Guardiões do Braseiro: vesper perdeu em 45 min às 17:41 (grupo 5: Nv 98/102/101/100/100)
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:00 (grupo 5: Nv 93/98/98/97/94) · baú botas, pocao x3, selo_raro, tomo
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 8 no encontro, BOSS CAIU
+dia 8 feito em 136.2 min reais
+  teleportes (destrava) até agora: 4342 {"destrava 15 s":816,"destrava: degrau":504,"dungeon: saiu sozinho":2932,"parede":62,"dungeon: alcançar o dono":28} {"Sérgio":85,"Denise":100,"Gustavo":107,"Joana":137,"Tereza":199,"Mário":134,"Moana":147,"Jéssica":1694,"Dario":98,"Renata":42,"Cristiano":68,"Tomás":158,"Bruno":229,"Sandra":972,"Ingrid":172}
+  Guarda da Chama: clã Nv 5, cofre 4869, Dario Nv 95, Tomás Nv 98, Tereza Nv 101, Bruno Nv 100, Mário Nv 101
+  Brasas Rubras: clã Nv 5, cofre 5192, Renata Nv 101, Gustavo Nv 104, Denise Nv 105, Cristiano Nv 103, Sérgio Nv 104
+  Guardiões do Braseiro: clã Nv 5, cofre 5151, Moana Nv 100, Jéssica Nv 103, Sandra Nv 103, Joana Nv 104, Ingrid Nv 104
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: forja perdeu em 18 min às 17:11 (grupo 1: Nv 100)
+  dungeon Guardiões do Braseiro: forja perdeu em 42 min às 17:36 (grupo 5: Nv 100/104/104/103/101)
+  dungeon Guarda da Chama: forja perdeu em 45 min às 18:46 (grupo 5: Nv 95/101/101/99/97)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 6 no encontro, BOSS CAIU
+dia 9 feito em 152.4 min reais
+  teleportes (destrava) até agora: 4986 {"destrava: degrau":417,"dungeon: saiu sozinho":3773,"destrava 15 s":681,"parede":92,"dungeon: alcançar o dono":23} {"Ingrid":144,"Sandra":806,"Bruno":157,"Renata":63,"Jéssica":2508,"Joana":232,"Moana":187,"Tomás":158,"Mário":123,"Tereza":123,"Gustavo":87,"Sérgio":74,"Denise":76,"Cristiano":60,"Dario":188}
+  Guarda da Chama: clã Nv 5, cofre 5030, Dario Nv 98, Tomás Nv 100, Tereza Nv 103, Bruno Nv 102, Mário Nv 103
+  Brasas Rubras: clã Nv 5, cofre 5295, Renata Nv 103, Gustavo Nv 105, Denise Nv 106, Cristiano Nv 105, Sérgio Nv 105
+  Guardiões do Braseiro: clã Nv 5, cofre 5273, Moana Nv 103, Jéssica Nv 104, Sandra Nv 105, Joana Nv 105, Ingrid Nv 106
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:56 (grupo 5: Nv 102/105/105/105/105) · baú espada, pocao x3, runa_epica
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:58 (grupo 3: Nv 102/105/103) · baú colar, pocao x4, runa_rara
+  dungeon Guarda da Chama: vesper perdeu em 45 min às 18:46 (grupo 5: Nv 98/103/103/102/99)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 10 no encontro, BOSS CAIU
+dia 10 feito em 168.5 min reais
+  teleportes (destrava) até agora: 6560 {"destrava 15 s":628,"parede":121,"destrava: degrau":319,"dungeon: saiu sozinho":5482,"dungeon: alcançar o dono":10} {"Sandra":448,"Joana":260,"Renata":69,"Cristiano":86,"Tomás":121,"Dario":180,"Jéssica":4182,"Tereza":115,"Mário":117,"Ingrid":196,"Bruno":89,"Gustavo":74,"Moana":469,"Sérgio":82,"Denise":72}
+  Guarda da Chama: clã Nv 5, cofre 5213, Dario Nv 100, Tomás Nv 103, Tereza Nv 105, Bruno Nv 104, Mário Nv 105
+  Brasas Rubras: clã Nv 5, cofre 5352, Renata Nv 104, Gustavo Nv 106, Denise Nv 106, Cristiano Nv 106, Sérgio Nv 106
+  Guardiões do Braseiro: clã Nv 5, cofre 5333, Moana Nv 104, Jéssica Nv 105, Sandra Nv 106, Joana Nv 106, Ingrid Nv 106
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:55 (grupo 5: Nv 104/106/106/106/106) · baú reliquia_epica, peitoral, pocao x4, selo_epico
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:56 (grupo 5: Nv 104/106/106/106/104) · baú colar, pocao x4, runa_rara
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:06 (grupo 5: Nv 100/105/105/104/102) · baú calca, pocao x4, runa_epica, runa_mitica
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 10 no encontro, BOSS CAIU
+dia 11 feito em 185.0 min reais
+  teleportes (destrava) até agora: 6633 {"dungeon: saiu sozinho":5634,"destrava: degrau":264,"destrava 15 s":595,"parede":123,"dungeon: alcançar o dono":17} {"Sandra":515,"Dario":101,"Denise":109,"Ingrid":699,"Moana":404,"Renata":105,"Sérgio":81,"Gustavo":88,"Cristiano":82,"Joana":438,"Mário":94,"Tereza":112,"Tomás":89,"Bruno":90,"Jéssica":3626}
+  Guarda da Chama: clã Nv 5, cofre 13094, Dario Nv 103, Tomás Nv 105, Tereza Nv 106, Bruno Nv 106, Mário Nv 106
+  Brasas Rubras: clã Nv 5, cofre 5396, Renata Nv 105, Gustavo Nv 106, Denise Nv 107, Cristiano Nv 106, Sérgio Nv 107
+  Guardiões do Braseiro: clã Nv 5, cofre 5417, Moana Nv 105, Jéssica Nv 106, Sandra Nv 107, Joana Nv 107, Ingrid Nv 107
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: vesper perdeu em 31 min às 17:21 (grupo 3: Nv 105/107/107)
+  dungeon Guardiões do Braseiro: vesper perdeu em 37 min às 17:28 (grupo 4: Nv 105/107/107/106)
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:01 (grupo 5: Nv 102/106/106/106/104) · baú calca, pocao x3, selo_raro, tomo
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 10 no encontro, BOSS CAIU
+dia 12 feito em 201.8 min reais
+  teleportes (destrava) até agora: 5877 {"dungeon: saiu sozinho":5055,"destrava: degrau":210,"parede":109,"destrava 15 s":485,"dungeon: alcançar o dono":18} {"Jéssica":2408,"Mário":74,"Denise":102,"Ingrid":624,"Sandra":1095,"Renata":133,"Dario":149,"Bruno":74,"Tereza":86,"Moana":113,"Joana":655,"Tomás":65,"Gustavo":152,"Sérgio":63,"Cristiano":84}
+  Guarda da Chama: clã Nv 5, cofre 16605, Dario Nv 104, Tomás Nv 106, Tereza Nv 106, Bruno Nv 106, Mário Nv 107
+  Brasas Rubras: clã Nv 5, cofre 5439, Renata Nv 106, Gustavo Nv 107, Denise Nv 107, Cristiano Nv 107, Sérgio Nv 107
+  Guardiões do Braseiro: clã Nv 5, cofre 5439, Moana Nv 106, Jéssica Nv 106, Sandra Nv 107, Joana Nv 107, Ingrid Nv 108
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: forja VENCEU em 16 min às 17:10 (grupo 5: Nv 106/107/107/107/107) · baú reliquia_epica, espada, pocao x2, selo_lendario
+  dungeon Guardiões do Braseiro: forja perdeu em 19 min às 17:11 (grupo 1: Nv 106)
+  dungeon Guarda da Chama: forja VENCEU em 23 min às 18:24 (grupo 5: Nv 104/106/106/106/106) · baú reliquia_epica, cajado, pocao x4, selo_epico
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 9 no encontro, BOSS CAIU
+dia 13 feito em 218.2 min reais
+  teleportes (destrava) até agora: 7378 {"destrava 15 s":546,"dungeon: saiu sozinho":6529,"destrava: degrau":195,"parede":92,"dungeon: alcançar o dono":16} {"Sérgio":68,"Gustavo":157,"Jéssica":4685,"Tereza":77,"Dario":175,"Denise":74,"Cristiano":87,"Mário":74,"Tomás":78,"Bruno":122,"Sandra":923,"Joana":330,"Moana":402,"Ingrid":82,"Renata":44}
+  Guarda da Chama: clã Nv 5, cofre 15102, Dario Nv 105, Tomás Nv 106, Tereza Nv 107, Bruno Nv 107, Mário Nv 107
+  Brasas Rubras: clã Nv 5, cofre 5460, Renata Nv 106, Gustavo Nv 107, Denise Nv 108, Cristiano Nv 107, Sérgio Nv 107
+  Guardiões do Braseiro: clã Nv 5, cofre 5504, Moana Nv 106, Jéssica Nv 107, Sandra Nv 108, Joana Nv 108, Ingrid Nv 108
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:52 (grupo 4: Nv 106/108/108/106) · baú calca, pocao x2, selo_epico
+  dungeon Brasas Rubras: forja VENCEU em 23 min às 17:13 (grupo 5: Nv 106/107/107/107/107) · baú reliquia_lendaria, colar, pocao x3, runa_epica, tomo
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 6 no encontro, BOSS CAIU
+dia 14 feito em 234.2 min reais
+  teleportes (destrava) até agora: 9367 {"dungeon: saiu sozinho":8460,"destrava 15 s":639,"destrava: degrau":170,"parede":86,"dungeon: alcançar o dono":12} {"Moana":875,"Jéssica":6929,"Sandra":257,"Ingrid":131,"Joana":179,"Gustavo":81,"Sérgio":61,"Cristiano":72,"Denise":116,"Bruno":142,"Dario":109,"Mário":71,"Tomás":82,"Tereza":99,"Renata":163}
+  Guarda da Chama: clã Nv 5, cofre 9116, Dario Nv 106, Tomás Nv 107, Tereza Nv 107, Bruno Nv 107, Mário Nv 107
+  Brasas Rubras: clã Nv 5, cofre 3404, Renata Nv 107, Gustavo Nv 108, Denise Nv 108, Cristiano Nv 108, Sérgio Nv 108
+  Guardiões do Braseiro: clã Nv 5, cofre 3311, Moana Nv 107, Jéssica Nv 107, Sandra Nv 108, Joana Nv 108, Ingrid Nv 108
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:54 (grupo 5: Nv 107/108/108/108/107) · baú calca, pocao x2, runa_rara
+  dungeon Brasas Rubras: forja VENCEU em 16 min às 17:04 (grupo 5: Nv 107/108/108/108/107) · baú short, pocao x4, selo_lendario
+  dungeon Guarda da Chama: vesper VENCEU em 32 min às 18:28 (grupo 5: Nv 106/107/107/107/107) · baú reliquia_lendaria, calca, pocao x3, runa_epica
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 15 feito em 250.1 min reais
+  teleportes (destrava) até agora: 7775 {"dungeon: saiu sozinho":6936,"parede":90,"destrava 15 s":589,"destrava: degrau":151,"dungeon: alcançar o dono":9} {"Jéssica":5155,"Ingrid":316,"Sandra":253,"Joana":576,"Renata":162,"Dario":64,"Tomás":76,"Bruno":94,"Tereza":108,"Moana":570,"Mário":91,"Denise":118,"Gustavo":84,"Cristiano":56,"Sérgio":52}
+  Guarda da Chama: clã Nv 5, cofre 8814, Dario Nv 106, Tomás Nv 107, Tereza Nv 108, Bruno Nv 108, Mário Nv 108
+  Brasas Rubras: clã Nv 5, cofre 5525, Renata Nv 107, Gustavo Nv 108, Denise Nv 108, Cristiano Nv 108, Sérgio Nv 108
+  Guardiões do Braseiro: clã Nv 5, cofre 5544, Moana Nv 107, Jéssica Nv 107, Sandra Nv 109, Joana Nv 108, Ingrid Nv 109
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: vesper VENCEU em 21 min às 17:09 (grupo 5: Nv 107/108/108/108/108) · baú reliquia_lendaria, colar, pocao x3, runa_lendaria, tomo
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 16 feito em 265.6 min reais
+  teleportes (destrava) até agora: 6055 {"destrava: degrau":201,"destrava 15 s":545,"dungeon: saiu sozinho":5203,"parede":100,"dungeon: alcançar o dono":6} {"Tomás":90,"Joana":489,"Jéssica":3909,"Mário":100,"Sandra":223,"Ingrid":281,"Dario":110,"Tereza":94,"Gustavo":94,"Denise":58,"Bruno":89,"Cristiano":105,"Sérgio":94,"Moana":305,"Renata":14}
+  Guarda da Chama: clã Nv 5, cofre 11084, Dario Nv 107, Tomás Nv 108, Tereza Nv 108, Bruno Nv 109, Mário Nv 109
+  Brasas Rubras: clã Nv 5, cofre 5546, Renata Nv 108, Gustavo Nv 108, Denise Nv 109, Cristiano Nv 108, Sérgio Nv 108
+  Guardiões do Braseiro: clã Nv 5, cofre 5565, Moana Nv 108, Jéssica Nv 107, Sandra Nv 109, Joana Nv 109, Ingrid Nv 109
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: vesper VENCEU em 21 min às 17:14 (grupo 5: Nv 108/109/108/108/108) · baú reliquia_epica, calca, pocao x4, selo_epico, selo_mitico, tomo
+  dungeon Guarda da Chama: vesper VENCEU em 30 min às 18:32 (grupo 5: Nv 107/108/108/108/108) · baú calca, pocao x3, runa_lendaria
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 17 feito em 281.4 min reais
+  teleportes (destrava) até agora: 6263 {"destrava 15 s":599,"dungeon: saiu sozinho":5337,"destrava: degrau":210,"parede":110,"dungeon: alcançar o dono":7} {"Ingrid":65,"Dario":131,"Renata":28,"Jéssica":4645,"Moana":495,"Mário":77,"Tereza":81,"Joana":92,"Gustavo":84,"Cristiano":124,"Bruno":93,"Sandra":73,"Sérgio":102,"Tomás":125,"Denise":48}
+  Guarda da Chama: clã Nv 5, cofre 13336, Dario Nv 107, Tomás Nv 108, Tereza Nv 109, Bruno Nv 109, Mário Nv 109
+  Brasas Rubras: clã Nv 5, cofre 5586, Renata Nv 108, Gustavo Nv 109, Denise Nv 109, Cristiano Nv 108, Sérgio Nv 109
+  Guardiões do Braseiro: clã Nv 5, cofre 5608, Moana Nv 108, Jéssica Nv 108, Sandra Nv 109, Joana Nv 109, Ingrid Nv 110
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: vesper VENCEU em 21 min às 17:11 (grupo 5: Nv 108/109/109/109/108) · baú colar, pocao x4, selo_lendario, tomo
+  dungeon Guardiões do Braseiro: vesper perdeu em 45 min às 17:36 (grupo 5: Nv 108/109/109/109/108)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 18 feito em 297.1 min reais
+  teleportes (destrava) até agora: 5533 {"destrava 15 s":757,"destrava: degrau":211,"dungeon: saiu sozinho":4290,"parede":259,"dungeon: alcançar o dono":16} {"Jéssica":3634,"Tereza":71,"Joana":93,"Dario":101,"Moana":369,"Gustavo":144,"Sérgio":80,"Cristiano":87,"Ingrid":94,"Tomás":104,"Mário":73,"Sandra":252,"Renata":259,"Denise":85,"Bruno":87}
+  Guarda da Chama: clã Nv 5, cofre 11635, Dario Nv 108, Tomás Nv 109, Tereza Nv 109, Bruno Nv 109, Mário Nv 109
+  Brasas Rubras: clã Nv 5, cofre 9123, Renata Nv 109, Gustavo Nv 109, Denise Nv 110, Cristiano Nv 109, Sérgio Nv 109
+  Guardiões do Braseiro: clã Nv 5, cofre 5651, Moana Nv 108, Jéssica Nv 108, Sandra Nv 110, Joana Nv 110, Ingrid Nv 110
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: vesper perdeu em 45 min às 17:38 (grupo 1: Nv 109)
+  dungeon Guarda da Chama: vesper VENCEU em 31 min às 18:27 (grupo 5: Nv 108/109/109/109/109) · baú reliquia_lendaria, cajado, pocao x3, runa_epica
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 19 feito em 312.5 min reais
+  teleportes (destrava) até agora: 4573 {"dungeon: saiu sozinho":3341,"destrava 15 s":756,"parede":250,"destrava: degrau":209,"dungeon: alcançar o dono":17} {"Jéssica":2553,"Bruno":118,"Tomás":60,"Tereza":73,"Mário":123,"Dario":81,"Denise":86,"Cristiano":105,"Moana":146,"Joana":101,"Sandra":556,"Ingrid":97,"Sérgio":78,"Gustavo":151,"Renata":245}
+  Guarda da Chama: clã Nv 5, cofre 13185, Dario Nv 108, Tomás Nv 109, Tereza Nv 109, Bruno Nv 110, Mário Nv 110
+  Brasas Rubras: clã Nv 5, cofre 12658, Renata Nv 109, Gustavo Nv 110, Denise Nv 110, Cristiano Nv 109, Sérgio Nv 110
+  Guardiões do Braseiro: clã Nv 5, cofre 5651, Moana Nv 109, Jéssica Nv 108, Sandra Nv 110, Joana Nv 110, Ingrid Nv 110
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Brasas Rubras: forja VENCEU em 17 min às 17:11 (grupo 4: Nv 109/110/110/109) · baú reliquia_epica, botas, pocao x2, selo_epico, selo_mitico, tomo
+  dungeon Guardiões do Braseiro: forja perdeu em 45 min às 17:36 (grupo 5: Nv 109/110/110/110/108)
+  dungeon Guarda da Chama: vesper VENCEU em 33 min às 18:29 (grupo 5: Nv 108/110/110/109/109) · baú chapeu, pocao x2, runa_lendaria
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 20 feito em 328.5 min reais
+  teleportes (destrava) até agora: 4466 {"parede":113,"dungeon: saiu sozinho":3570,"destrava 15 s":588,"destrava: degrau":180,"dungeon: alcançar o dono":15} {"Sandra":381,"Jéssica":2715,"Dario":49,"Joana":140,"Sérgio":111,"Tomás":86,"Tereza":85,"Mário":156,"Ingrid":86,"Gustavo":86,"Cristiano":124,"Denise":64,"Bruno":130,"Moana":216,"Renata":37}
+  Guarda da Chama: clã Nv 5, cofre 19772, Dario Nv 109, Tomás Nv 109, Tereza Nv 110, Bruno Nv 110, Mário Nv 110
+  Brasas Rubras: clã Nv 5, cofre 12898, Renata Nv 110, Gustavo Nv 110, Denise Nv 111, Cristiano Nv 110, Sérgio Nv 110
+  Guardiões do Braseiro: clã Nv 5, cofre 5651, Moana Nv 109, Jéssica Nv 108, Sandra Nv 110, Joana Nv 110, Ingrid Nv 110
+  cidade Guarda da Chama: Era 5, 1 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 1 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 1 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:53 (grupo 4: Nv 109/110/110/108) · baú reliquia_epica, peitoral, pocao x3, runa_epica, tomo
+  dungeon Brasas Rubras: forja VENCEU em 27 min às 17:15 (grupo 5: Nv 110/111/110/110/110) · baú reliquia_epica, botas, pocao x3, selo_epico, tomo
+  dungeon Guarda da Chama: vesper perdeu em 45 min às 18:42 (grupo 5: Nv 109/110/110/110/109)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
