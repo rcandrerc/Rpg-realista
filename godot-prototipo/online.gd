@@ -93,6 +93,8 @@ var carregando: Label # "Conectando…" em cima da capa enquanto ainda não dá 
 # André (2026-11-03): ao abrir, o jogo não pode aparecer antes da tela de login / troca de conta / criador.
 # A capa já abre cobrindo tudo e só sai quando o jogador escolhe (login, jogar sozinho) ou quando a primeira foto
 # do servidor chega (aí o criador da conta nova já abriu por cima).
+const DestinoPrevio = preload("res://destino_previo.gd")
+var _renasce = null # Vector3: onde vou levantar (evento renasce), marcado no destino_previo até levantar
 var _cobrindo := false # capa na tela sem o painel: esperando o servidor
 var _cobrir_t := 0.0 # segurança: sem resposta em alguns segundos, libera o jogo
 const COBRIR_MAX := 12.0
@@ -785,6 +787,8 @@ func meu(j: Dictionary) -> void:
 		m.trabalho.do_servidor(float(j.sta))
 	if j.morto:
 		m.volta.cancelar("", true)
+		if _renasce != null and DestinoPrevio.ponto() != _renasce: # o cancelar da volta para a vila desmarcou: o renascer segue marcado
+			DestinoPrevio.marcar(_renasce)
 		if h.morto <= 0.0:
 			h.vida = 0.0
 			h.morto = 999.0 # espera o servidor levantar
@@ -804,6 +808,9 @@ func meu(j: Dictionary) -> void:
 		m.mov.por_em(rp, not m.terreno.dentro_caverna(rp.x, rp.z, rp.y + 0.3).is_empty())
 		m.heroi.position = m.mov.posicao()
 		m.cam.colocar(m.heroi.position) # pode ter renascido longe (totem de teleporte, cama)
+		if _renasce != null: # chegou: cada parte segue pela distância da câmera (destino_previo.gd)
+			_renasce = null
+			DestinoPrevio.limpar()
 		m.heroi_anim.play("parada", 0.2)
 	h.vida = float(j.vida)
 	# Escudo Arcano (o que sobra dele vem do servidor)
@@ -1724,6 +1731,10 @@ func evento(ev: Dictionary) -> void:
 			return
 		"profNivel":
 			m.sons.tocar("nivel", -6.0)
+			return
+		"renasce": # caí: onde vou levantar (shared/simulacao.js morrer); o lugar monta durante a tela de morte (André 2026-12-22)
+			_renasce = Vector3(float(ev.get("x", 0.0)), 0.0, float(ev.get("z", 0.0)))
+			DestinoPrevio.marcar(_renasce)
 			return
 		"caverna": # o selo da Caverna da Montanha abriu (usei o passe) ou fechou (saí, morri)
 			if str(ev.get("id", "")) == meu_id:
