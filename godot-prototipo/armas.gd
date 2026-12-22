@@ -283,13 +283,20 @@ static func faiscas(mg, arma: Node3D, dt: float) -> void:
 	var va: Vector3 = (g.origin - antes) / maxf(dt, 0.001) if dt > 0.0 else Vector3.ZERO
 	if va.length() > 20.0: # teleporte ou troca de corpo
 		va = Vector3.ZERO
+	# André 22/12 ("um raio estranho aparece quando caminho"): a velocidade de um quadro só pula com o balanço da mão;
+	# suavizada, as chamas não são jogadas de um lado para o outro
+	va = (arma.get_meta("faisca_va", Vector3.ZERO) as Vector3).lerp(va, clampf(dt * 8.0, 0.0, 1.0))
+	arma.set_meta("faisca_va", va)
 	var anda: float = clampf(Vector2(va.x, va.z).length() / 3.0, 0.0, 1.0)
+	# a língua de fogo alonga na direção do voo (estica): com a velocidade do passo somada ela virava um risco de luz
+	# de meio metro ou mais na frente do cajado. Andando, ela fica redonda; parada, alonga como sempre
+	var estica: float = 0.12 * clampf(1.0 - va.length() / 0.5, 0.0, 1.0)
 	while acum >= 1.0:
 		acum -= 1.0
 		var pos: Vector3 = g * Vector3(randf_range(-0.02, 0.02), randf_range(forma[2], forma[3]), randf_range(-0.02, 0.02))
 		var vel: Vector3 = cima * randf_range(0.25, 0.45) + Vector3(randf_range(-0.18, 0.18), 0, randf_range(-0.18, 0.18))
 		mg.p(mg.LUZ, pos, vel + va, randf_range(0.25, 0.4), randf_range(0.05, 0.08) + 0.06 * k, 0.0, f[2], f[1], 1.0,
-			mg.C_FUMACA2 if randf() < 0.5 else mg.C_FUMACA, 0.0, 0.3, randf_range(-0.8, 0.8), 0.12, false, 0.0, -1.0, mg.TOON)
+			mg.C_FUMACA2 if randf() < 0.5 else mg.C_FUMACA, 0.0, 0.3, randf_range(-0.8, 0.8), estica, false, 0.0, -1.0, mg.TOON)
 		if e >= 20 and randf() < 0.12:
 			mg.p(mg.LUZ, pos, cima * randf_range(0.6, 1.0) + Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.25, 0.25)),
 				randf_range(0.4, 0.6), 0.022, 0.006, "ffffff", f[1], 1.0, mg.C_TRACO, 0.5, 1.0, 0.0, 0.02)
