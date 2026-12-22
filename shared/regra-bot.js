@@ -211,7 +211,22 @@ export function casaCidadeBot(ctx) {
 // bau: em casa, pega do Baú do Clã o material da evolução que falta (amiga.js materialEvoluirDoBauAmiga); perto: m do Baú;
 // semLeilao: a poupança da meta do leilão não segura a síntese (líderes Nv 73-88 juntavam para um "Cajado Épico" no leilão e
 // nunca tinham os 8 mil livres; a síntese já faz o Épico)
-export const EVOLUIR_BOT = { bau: true, perto: 25, semLeilao: true };
+// fundir: a barra que falta para evoluir sai do minério do Baú do Clã (3 minérios e 1 do fogo por barra, o da FORNALHA)
+// pedir: o líder põe o material da evolução de cada um (com o catalisador já na mochila) nas ordens de farmar do clã, abaixo da
+// obra da cidade (cla.js faltaClaNpc); recurso de cada item
+export const EVOLUIR_BOT = { bau: true, perto: 25, semLeilao: true, pedir: 0.9,
+  fundir: { barra_cobre: { min: 'minerio_cobre', n: 3, fogo: 'lenha' }, barra_ferro: { min: 'minerio_ferro', n: 3, fogo: 'carvao' } },
+  recurso: { couro: 'couro', tecido: 'tecido', barra_cobre: 'cobre', barra_ferro: 'ferro', cristal: 'cristal', lenha: 'lenha' } };
+// o material da evolução que falta a cada bot do clã que já tem o catalisador: { item: quantos } (ctxs: os contextos deles)
+export function materialEvoluirClaBot(ctxs) {
+  const o = {};
+  for (const x of ctxs) {
+    const a = x.amiga, P = a && x.pecaEvoluirAmiga?.(a); if (!P) continue;
+    const kc = Object.keys(P.R.usa).find((k) => ITENS[k]?.catalisador); if (kc && contar(a.prog.mochila, kc) < 1) continue;
+    for (const [k, n] of Object.entries(P.R.usa)) if (k !== kc && EVOLUIR_BOT.recurso[k]) { const f = n - contar(a.prog.mochila, k); if (f > 0) o[k] = (o[k] | 0) + f; }
+  }
+  return o;
+}
 const _sinCusto = () => CATALISADOR.sintese.custo;
 // quantos do catalisador k ele tem ou consegue fazer na alquimista, juntando em cadeia os de baixo (10 Raros = 1 Épico...)
 export function catalisadorAlcancavelBot(mochila, k) {

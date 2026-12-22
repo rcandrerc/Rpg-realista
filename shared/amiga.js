@@ -1742,9 +1742,13 @@ export const Amiga = {
     let pegou = false;
     for (const [k, n] of Object.entries(P.R.usa)) {
       if (k === kc) continue;
-      const q = Math.min(n - contar(j.prog.mochila, k), contar(B.itens, k)); if (q <= 0) continue;
+      let q = Math.min(n - contar(j.prog.mochila, k), contar(B.itens, k));
+      if (q > 0) { if (!guardar(j.prog.mochila, { k, n: q })) break; tirar(B.itens, k, q); pegou = true; }
+      // a barra que falta sai do minério do Baú do Clã, como na fornalha do Armazém (EVOLUIR_BOT.fundir: 3 minérios + o fogo)
+      const F = EVOLUIR_BOT.fundir[k]; q = n - contar(j.prog.mochila, k); if (!F || q <= 0) continue;
+      q = Math.min(q, Math.floor(contar(B.itens, F.min) / F.n), contar(B.itens, F.fogo)); if (q <= 0) continue;
       if (!guardar(j.prog.mochila, { k, n: q })) break;
-      tirar(B.itens, k, q); pegou = true;
+      tirar(B.itens, F.min, q * F.n); tirar(B.itens, F.fogo, q); pegou = true;
     }
     if (pegou) { this.mexeuBau?.(B); j.progSujo = true; }
     return pegou;

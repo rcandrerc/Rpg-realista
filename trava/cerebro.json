@@ -2,10 +2,10 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "Bots evoluem o equipamento (André 22/12 00:30 UTC, card: Sim, assine para o equipamento)",
+  "nota": "Bots evoluem o equipamento, parte 2 (André 22/12 01:47 UTC, card: Sim, assine a 2a parte)",
   "arquivos": {
-    "shared/regra-bot.js": "5e623290ea5b64934309984817f3dd2bd7d19b7d2d91968ad6324009d0fbaa17",
-    "shared/amiga.js": "8016bfe339e6b3c979a328dc889a09e31fdd1a4bb1325d929a819f6f39ad57f9",
+    "shared/regra-bot.js": "93bbe621cd17b0b0a079b72abd4b66cd7358c353fe5d9756cc34db0a308e8c04",
+    "shared/amiga.js": "3a41ce4720c79ce7d72c0ffd15cf4225c78d0d33dea21c9acec1d39a788d9c26",
     "shared/cerebro.js": "a7e0a9945bcaaf7f2026e945f1d93d34b254a931221aba36a2d50122527ee0b0",
     "shared/leilao-bots.js": "db0a6b2ebcaa6e0cf0bdbac44d626a91dc11271d2e486362eda9f91ce51def06",
     "shared/revanche.js": "07c28188f84d8f137300acf2cc1e6d6cafc995690bf4b16c40049cf2f3746686",
@@ -127,6 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "OTPC/gJTtbrFeX5AFfB/573bHmS29DkqA7/wpsFjHnqJza7RxIya+FJgL9eFktVNxMLgJdIxvnXu8wEH39laCQ==",
-  "assinaturaFuncoes": "ITTx+bm8Hlec7KtMZq8CB3u433Us6Wzm/Kcz+myrRhzK+C7nItw1G5paOlc1mHN+yIrcgWRnSNirZxLVZynODQ=="
+  "assinatura": "QdvXn0v5gtMrkgq/iNka+FclApdUI03RQP5Jlhvev12Edb3iihf011vEaUbSLqNsXezAS0XoWpwOMmGz6XanAw==",
+  "assinaturaFuncoes": "nVHgkfX+rqBV/L6+E2EVddf7DmJTIJPN6VwMSmi224cYWVupgs0ou+6lh0G1uTQHg/bpGsJYbmnNQhpa/nEgBA=="
 }

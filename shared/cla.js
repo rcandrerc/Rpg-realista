@@ -11,7 +11,7 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
-import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot, materialEvoluirClaBot, EVOLUIR_BOT } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, VILAS_MUNDO, LIA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla, CIDADE } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
@@ -2522,6 +2522,14 @@ export const Cla = {
       const r = CLAS_NPC_ORDENS.mat[k]; if (!r || !RECURSOS_CLA[r] || contar(E.bau || [], k) >= q) continue;
       f[r] = 1;
     }
+    // e o material da evolução do equipamento de quem já tem o catalisador (André 2026-12-21: "ensine eles a fazerem upgrade de
+    // equipamento"), abaixo da obra (regra-bot.js EVOLUIR_BOT.pedir); a barra também vale em minério no baú (3 para 1)
+    { const ids = new Set([C.lider, ...(E.m || []).map((m) => m.id)]);
+      for (const [k, q] of Object.entries(materialEvoluirClaBot(this.amigosIa.filter((x) => x.amiga && ids.has(x.AMIGA.id))))) {
+        const r = EVOLUIR_BOT.recurso[k], Fu = EVOLUIR_BOT.fundir[k]; if (!r || !RECURSOS_CLA[r]) continue;
+        const t = contar(E.bau || [], k) + (Fu ? Math.floor(contar(E.bau || [], Fu.min) / Fu.n) : 0), fr = Math.max(0, 1 - t / q) * EVOLUIR_BOT.pedir;
+        if (fr > 0) f[r] = Math.max(f[r] || 0, fr);
+      } }
     return f;
   },
   // inimigo da outra raça perto da base do clã (ou do líder, sem base)

@@ -37,9 +37,12 @@ ok(degrauSinteseBot([{ k: CAT.armadura[1], n: 10 }], 'armadura', 3) === 3, 'com 
 a.prog.mochila.fill(null); a.prog.mochila[0] = { k: CAT.armadura[1], n: 1 };
 const R = s.receitaEvoluir(a.prog.equip.corpo), K = { bot: true, C, E: s.clasNpc[C.id] }, B = s.bauDoCla(K), casa = s.lugarBauCla(K);
 if (casa) {
-  for (const [k, n] of Object.entries(R.usa)) if (!CAT.armadura.includes(k)) B.itens[B.itens.indexOf(null)] = { k, n: n + 5 };
+  for (const [k, n] of Object.entries(R.usa)) if (!CAT.armadura.includes(k)) B.itens[B.itens.indexOf(null)] = k === 'barra_ferro' ? { k: 'minerio_ferro', n: n * 3 } : { k, n: n + 5 }; // a barra de ferro só em minério
+  B.itens[B.itens.indexOf(null)] = { k: 'carvao', n: 10 };
+  { const B0 = JSON.stringify(B.itens); const n0 = s.faltaClaNpc(C, K.E, a); B.itens.fill(null); const f = s.faltaClaNpc(C, K.E, a);
+    ok(f.couro > 0 && f.tecido > 0 && f.ferro > 0, `baú vazio: o líder pede o material da evolução (${JSON.stringify(f)})`); B.itens.splice(0, B.itens.length, ...JSON.parse(B0)); }
   a.x = casa.x + 1; a.z = casa.z;
-  ok(x.materialEvoluirDoBauAmiga(a), 'em casa pegou do Baú do Clã o material da evolução');
+  ok(x.materialEvoluirDoBauAmiga(a), 'em casa pegou do Baú do Clã o material da evolução (a barra de ferro fundida do minério)');
   for (const [k, n] of Object.entries(R.usa)) ok(a.prog.mochila.some((o) => o?.k === k && o.n >= n), `tem ${n} ${k}`);
   ok(x.evoluirQualAmiga(a)?.l === 'corpo', 'e vai evoluir o peitoral');
   a.x = casa.x + 200; a.prog.mochila.fill(null); a.prog.mochila[0] = { k: CAT.armadura[1], n: 1 };
