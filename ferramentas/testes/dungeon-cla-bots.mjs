@@ -42,6 +42,7 @@ for (const [k, n] of Object.entries(G0.passe.usa)) guardar(E.bau, { k, n });
 ok(Object.keys(guardaPasseBot(s, ctxs[0], ctxs[0].amiga)).includes('fragmento'), 'bot do clã guarda o material dos passes (não vende)');
 // o líder já perto da boca da gruta (a viagem pelo mapa é a de sempre)
 const b = G0.T.amostras[0]; Object.assign(L, { x: b.x + 8, z: b.z + 3, y: s.terreno.altura(b.x + 8, b.z + 3) });
+L.ia.dgClaT = 0; // no começo (Nv 1, sem material) ele já olhou: olha de novo agora
 let Cr = null;
 seg(s, 300, () => (Cr = L.corrida ? s.corridas.get(L.corrida) : null));
 ok(!!Cr && Cr.dg === 'montanha' && Cr.cla === C.id, `o líder abriu a ${Cr?.def?.nome || '?'} para o clã`);

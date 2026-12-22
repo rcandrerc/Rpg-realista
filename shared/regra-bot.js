@@ -552,12 +552,13 @@ const hashTexto = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c
 //   selo: o grupo inteiro aparece no salão 1, de onde estiver (o mundo separado de sempre, shared/corrida.js).
 // - LÁ DENTRO: o líder limpa as ondas na ordem do caminho (da entrada para o fundo) e depois o chefe; os membros lutam
 //   perto dele e o seguem. Caiu o líder (sem renascimento), o mais forte de pé guia. DUNGEON_CLA.dentro s no máximo.
-//   O baú dos bots sai na hora (vitoriaCorrida). Vale igual para todo clã bot; o líder só soma "cuidar do clã".
+//   O baú dos bots sai na hora (vitoriaCorrida). Perdeu: por DUNGEON_CLA.perdeuDias dias vai numa mais fraca (E.dgPerdeu).
+//   Vale igual para todo clã bot; o líder só soma "cuidar do clã".
 // ligado: os testes do GitHub (testes.yml) rodam com DUNGEON_CLA=desligada, para a hora da dungeon não mexer nos outros testes
 // pedir: peso da ordem de farmar o que falta do passe (cristal; ferro para o aço; couro), abaixo da obra da cidade (1) e da
 // evolução do equipamento (EVOLUIR_BOT.pedir 0,9). André 2026-12-22: "ele tem que saber que ele pode solicitar que os bots
 // farmem o cristal... e o aço... senão o aço nunca vai chegar e o cristal também não"
-export const DUNGEON_CLA = { ligado: !(typeof process !== 'undefined' && process.env?.DUNGEON_CLA === 'desligada'), hora: [9, 20], acima: 2, viagem: 1500, dentro: 2700, luta: 26, perto: 5, rotaS: 6, pedir: 0.8, epica: 0.6 };
+export const DUNGEON_CLA = { ligado: !(typeof process !== 'undefined' && process.env?.DUNGEON_CLA === 'desligada'), hora: [9, 20], acima: 2, viagem: 1500, dentro: 2700, luta: 26, perto: 5, rotaS: 6, pedir: 0.8, epica: 0.6, semPasse: 1800, perdeuDias: 3 };
 const horaMin = (ms) => { const d = new Date(ms - 3 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 const corpoDe = (sim, id) => sim.jogadores?.get(id) || null;
 // os bots do clã bot C (líder, recrutas e membros fixos), cada um com o corpo
@@ -608,7 +609,9 @@ function decidirDungeonCla(sim, C, L) {
   if (m < ini || m >= R.hora[1] * 60 || !livreDungeonCla(sim, L)) return null;
   const grupo = ctxsDoClaBot(sim, C).map((x) => x.amiga).filter((o) => o !== L && livreDungeonCla(sim, o)).sort((a, b) => (b.prog.nivel | 0) - (a.prog.nivel | 0)).slice(0, CORRIDA.grupoMax - 1);
   const nv = Math.min(L.prog.nivel | 0, ...grupo.map((o) => o.prog.nivel | 0)), ls = bolsasDoCla(sim, C, L);
-  const podem = dungeonsDoNivel(nv).filter((G) => temPasseCla(ls, G)); // da mais forte para a mais fraca
+  // perdeu nessa dungeon nos últimos DUNGEON_CLA.perdeuDias dias: tenta uma mais fraca (se tiver outra que dá para pagar)
+  const E = sim.clasNpc?.[C.id], perdeu = (G) => E?.dgPerdeu?.[G.id] && sim.agoraMs() - E.dgPerdeu[G.id] < DUNGEON_CLA.perdeuDias * 864e5;
+  const pagam = dungeonsDoNivel(nv).filter((G) => temPasseCla(ls, G)), podem = pagam.filter((G) => !perdeu(G)).length ? pagam.filter((G) => !perdeu(G)) : pagam; // da mais forte para a mais fraca
   const quer = pedraQueClaPrecisa(sim, C, [L, ...grupo]);
   return { D: escolherDungeonPedra(podem, quer), grupo, nv, quer };
 }
@@ -687,7 +690,8 @@ export function passoDungeonClaBot(ctx, j, dt) {
   if (!G && ctx.AMIGA.id === C.lider && ctx.tempo >= (ia.dgClaT || 0)) {
     ia.dgClaT = ctx.tempo + 30;
     const d = decidirDungeonCla(ctx, C, j);
-    if (d && !d.D) { S[C.id] = { fase: 'feita', sem: true }; ctx.evolucaoAmiga?.(j, 'dungeon', `dungeon do clã: hoje não deu (sem passe nem material para o nível ${d.nv})`); return false; }
+    // sem passe nem material: olha de novo em DUNGEON_CLA.semPasse s (o clã segue farmando; avisa uma vez por dia)
+    if (d && !d.D) { ia.dgClaT = ctx.tempo + DUNGEON_CLA.semPasse; if (ia.dgClaSem !== ctx.dgCla.dia) { ia.dgClaSem = ctx.dgCla.dia; ctx.evolucaoAmiga?.(j, 'dungeon', `dungeon do clã: ainda sem passe nem material para o nível ${d.nv}`); } return false; }
     if (d) {
       G = S[C.id] = { fase: 'ir', dg: d.D.id, grupo: [j.id, ...d.grupo.map((o) => o.id)], t0: ctx.tempo };
       if (j.coleta) ctx.pararColeta(j, null); if (j.pesca) ctx.pararPesca(j, null);
@@ -724,10 +728,14 @@ export function passoDungeonClaBot(ctx, j, dt) {
   }
   // lá dentro
   const Cr = ctx.corridas?.get(G.cr);
-  if (!Cr || Cr.acabou) { G.fase = 'feita'; ia.dgCla = null; ia.dgRota = null; return false; }
+  if (!Cr || Cr.acabou) {
+    if (G.fase !== 'feita' && !G.venceu) { const E = ctx.clasNpc?.[C.id]; if (E) (E.dgPerdeu ||= {})[G.dg] = ctx.agoraMs(); ctx.evolucaoAmiga?.(L || j, 'dungeon', `dungeon do clã: perdemos na ${def?.nome || G.dg}; nos próximos dias, uma mais fraca`); }
+    G.fase = 'feita'; ia.dgCla = null; ia.dgRota = null; return false;
+  }
+  if (Cr.tFim != null) G.venceu = true;
   if (j.corrida !== Cr.id) return false; // saiu (gastou os renascimentos): segue a vida
   ia.dgCla = G.dg; ia.viagem = null;
-  if (ctx.tempo - G.t1 > DUNGEON_CLA.dentro && Cr.tFim == null) { ctx.fimCorrida(Cr, 'O tempo da dungeon acabou'); G.fase = 'feita'; return true; }
+  if (ctx.tempo - G.t1 > DUNGEON_CLA.dentro && Cr.tFim == null) { ctx.fimCorrida(Cr, 'O tempo da dungeon acabou'); return true; } // o próximo passo vê a corrida acabada e anota a derrota
   // o guia: o líder, ou (caído de vez / fora) o mais forte de pé lá dentro
   const vivos = G.grupo.map((id) => corpoDe(ctx, id)).filter((o) => o && !o.morto && o.corrida === Cr.id);
   const guia = L && L.corrida === Cr.id && !L.morto ? L : vivos.sort((a, b) => (b.prog.nivel | 0) - (a.prog.nivel | 0))[0];
