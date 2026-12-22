@@ -6,6 +6,7 @@ import { dentroDoMapa, limitarAoMapa, raioNaDirecao } from './mapa.js';
 import { HABS, ATRIBUTOS, XP_INIMIGO, NIVEL_MAX, PONTOS_POR_NIVEL, BARRAS, barraValida, xpProximo, calcularStatus, habNoNivel, progressoValido, passivasDe, usosParaSubir, SKILL_MAX, NIVEL_SEM_TOMO, guardar, guardarQueCabe, moverQtd, pilhasIguais, nomeItem, precoVenda, ehEquip, profNivel, profBonus, mercador, chanceRaridade, vigorAgora, vigorMax, gastarVigor, ganharVigor, horaDoJogo, ehNoite, camaVigorEm, contar, tirar, xpDoInimigo, liberarPaginas, devolverPaginas, danoMonstroNivel, tetoMonstroNivel, golpeHeroiNivel, reducaoContra, itemValido, penalidadeMorte, consertarTudo, consertarPecas, reforcar, reforcoOk, textoReforcoPrecisa, organizar, filtroValido, filtrado, bonusTitulo, bonusTituloProf, titulosNovos, fatorDropNivel, desgasteGolpe } from './progresso.js';
 import { CLA, LUGARES, ORCAMENTO, A, DURACAO, ARMA, BASICO, BASICO_MAGIA, CURA, curaDe, ESCALADA, PARADO_PAREDE, SUBIDA, HABILIDADES, BUILD_PADRAO, buildValida, HEROI, MOVIMENTO, MISSOES, MONTARIAS, aparenciaValida, visualValido, nomeValido, TIPOS_INIMIGO, COMBATE_INIMIGO, PERSONAGENS, PERSONAGEM_PADRAO, ITENS, LOJA, LOJA_DISTANCIA, LOJA_PVP_REGRAS, LOJA_MAX, DROPS, ROMANO, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, ESTAMINA, PROFISSOES, MERCADOR, COLETA, COLETA_DISTANCIA, VEIO_RAIO, TAMANHO_VEIO, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, RESET_BUILD, TREINO, NIVEL_INIMIGO, statusInimigo, LOTE, CONSTRUCOES, PLANTAS, HORTA, fasePlanta, VOLTA_VILA, RECEITA_ESTACAO, REGEN, VILA_LOTES, VILAS_TERRENO, vilaEm, chaoDaVila, LOTES_ANTIGOS, precoTerreno, maxPecasTerreno, PECAS_AREA_BASE, TROCA, CASA, FERRAMENTAS_FAZENDA, BAU, FORNALHA, CRIAR_OBRA, tempoCriar, AMIGOS, TIME, TIME_XP, fatorXpTime, CHAT, CAVERNA, POCAO_RECARGA, DIA, CAMA, REFORCO, VIGOR, CATALISADOR, RARIDADES, PROF_MAX, FOGAO, bauLugares, tamanhoBauCla, PESCA, NOME, TOTENS, taxaTotem, totemPerto, totemMaisPerto, naAreaSegura, TITULOS, nomeReservado, avisoNomeReservado, patenteDe, pontosGuerra } from './dados.js';
 import { TUNEL, TUNEIS, noTunel, dentroDaCaverna, dentroDosTuneis } from './caverna.js';
+const TUNEL_BOCA_BOT = 1.5; // m de túnel que o bot sem corrida pode entrar (a boca da gruta da Fenda)
 import { noLago, relevo, AGUA, MERGULHO_MAX, LAGOS, marNadavel, gradeDoMundo, MAR_BORDA, chaoAplicado } from './relevo.js';
 // fora da grade do mundo (longe da borda dela, como o marNadavel): mar sem fim, só para o jogador (André 2026-11-28, Bento)
 const foraDaGrade = (x, z) => { const G = gradeDoMundo(); if (!G) return false; const fx = (x - G.x0) / G.passo, fz = (z - G.z0) / G.passo, b = MAR_BORDA / G.passo; return fx < b || fz < b || fx > G.nx - 1 - b || fz > G.nz - 1 - b; };
@@ -1868,6 +1869,7 @@ export class Simulacao {
   livreParaHeroi(j, x, z) {
     if (!dentroDoMapa(this.mapa, x, z, 2.2)) return false;
     if (j.prog && zonaFechadaEm(j.prog, x, z)) return false; // Salto Arcano não atravessa a névoa
+    if (!j.caverna && !j.corrida && this.alemDoSelo?.(x, z, j.y)) return false; // destrava não pula o selo da gruta (2026-12-22)
     if (this.terreno.altura(x, z, j.y) > j.y + SUBIDA.degrau) return false;
     for (const k of [...this.obstaculos, ...this.pertoNaMata(x, z)]) {
       if (k.alto != null && (j.y || 0) > k.alto - 0.05) continue; // por cima (em pé no tampo da mesa)
@@ -5002,6 +5004,14 @@ export class Simulacao {
       // empurrão (colidir: outro barco, pedra) deixava o bot meio metro fora e dali ele remava para onde quisesse. Agora
       // fora da beirada o bot não dá passo nenhum (o passoJogador já traz de volta quem estiver lá: voltarParaGrade)
       if (j.bot && foraDoMundo(x, z, j.y)) return false;
+      // selo da gruta (2026-12-22, simulado de 10 dias: bot indo para o outro lado do morro da Fenda entrava no túnel, era
+      // tirado e voltava, até 3.700 vezes por dia): do selo para dentro só com o passe usado (caverna) ou na corrida, a
+      // mesma regra do passo que o celular manda (posicaoCliente). Vale para todo herói que o servidor anda
+      if (!j.caverna && !j.corrida && this.alemDoSelo(x, z, j.y)) return false;
+      // e o bot sem corrida não entra no túnel além da boca (lá dentro só tem o selo, sem saída): para ele o morro é parede
+      // e o desvio de parede dá a volta, como em qualquer morro. A boca fica aberta (é onde o líder abre o selo, regra-bot.js
+      // passoDungeonClaBot), e quem já estiver lá dentro pode sair
+      if (j.bot && !j.caverna && !j.corrida) { const c1 = dentroDaCaverna(TUNEL, x, z, j.y + 0.3); if (c1 && c1.s > TUNEL_BOCA_BOT && c1.s > (dentroDaCaverna(TUNEL, j.x, j.z, j.y + 0.3)?.s ?? 0)) return false; }
       j.x = x; j.z = z;
       if (j.chao && j.vy <= 0) { if (h >= j.y - 0.4) j.y = h; else j.chao = false; } // desce a pedra andando ou cai da beirada
       return true;
