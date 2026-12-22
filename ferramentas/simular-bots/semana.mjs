@@ -25,6 +25,13 @@ for (const k of Object.keys(D)) { const A = D[k]; if (A && typeof A === 'object'
 // DIAS_PREDIO=0.1: os prédios da cidade gastam 10x mais rápido (para ver desgaste e conserto numa rodada curta)
 if (process.env.DIAS_PREDIO) for (const T of Object.values(D.CIDADE.predios)) if (T.dias) T.dias *= Number(process.env.DIAS_PREDIO);
 const s = new Simulacao(MAPA_CLAREIRA);
+// quantas vezes cada bot reforçou, evoluiu, sintetizou e destruiu (para ver onde o equipamento para)
+const evo = {}, evoProto = new Set();
+function contarEvo(ctx) { // a primeira vez que vê a classe do bot, embrulha o evolucaoAmiga dela
+  const P = Object.getPrototypeOf(ctx); if (evoProto.has(P) || typeof P.evolucaoAmiga !== 'function') return; evoProto.add(P);
+  const f = P.evolucaoAmiga; P.evolucaoAmiga = function (j, o, txt) { if (['reforco', 'evoluir', 'sintese', 'destruir'].includes(o)) { const e = (evo[this.AMIGA?.nome] ||= {}); const k = o + (String(txt).startsWith('não deu') ? '✗' : ''); e[k] = (e[k] | 0) + 1; } return f.apply(this, arguments); };
+}
+const cats = (p) => ['arma', 'armadura'].map((t) => D.CATALISADOR[t].map((k) => (p?.mochila || []).reduce((n, o) => n + (o?.k === k ? o.n || 1 : 0), 0)).join('/')).join(' ');
 s.carregarClasNpc(null);
 const ID = D.MUNDO_SEMPRE.id;
 s.paineis.set(ID, '');
@@ -102,6 +109,7 @@ let mortoAntes = {};
 
 function olhar(t) {
   for (const ctx of s.amigosIa) {
+    contarEvo(ctx);
     const a = ctx.amiga; if (!a) continue;
     const id = ctx.AMIGA.id, e = (est[id] ||= { nome: ctx.AMIGA.nome, cla: ctx.AMIGA.clanpc || CLAS_NPC.find((C) => C.lider === id)?.id, lider: LIDERES.includes(id), mortes: 0, mortesClareira: 0, clareiraS: 0, grind: {}, campos: {}, desde: t });
     const dC = Math.hypot(a.x - CLR.x, a.z - CLR.z), fz = (a.morto ? 'morto' : (a.ia?.fase || '-') + '/' + (a.ia?.av?.fase || '-'));
@@ -153,7 +161,7 @@ for (let i = 1; i <= passos; i++) {
       for (const K of R.filter((K) => K.membros.length)) console.log(`  ${K.nome}: clã Nv ${K.nv}, cofre ${K.cofre}, ${K.membros.map((m) => `${m.nome} Nv ${m.nv}`).join(', ')}`);
       for (const K of R.filter((K) => K.membros.length)) { // o equipamento de cada um: quantas peças de cada raridade (0 Comum .. 4 Mítico) e o reforço mais alto
         const eq = K.membros.map((m) => { const p = s.amigosIa.find((x) => x.AMIGA.id === m.id)?.amiga?.prog; const v = Object.values(p?.equip || {}).filter(Boolean);
-          return `${m.nome} ${[0, 1, 2, 3, 4].map((r) => v.filter((it) => (it.r | 0) === r).length).join('/')} +${Math.max(0, ...v.map((it) => it.e | 0))} ${p?.ouro | 0}g`; });
+          return `${m.nome} ${[0, 1, 2, 3, 4].map((r) => v.filter((it) => (it.r | 0) === r).length).join('/')} +${Math.max(0, ...v.map((it) => it.e | 0))} ${p?.ouro | 0}g runas/selos ${cats(p)} ${JSON.stringify(evo[m.nome] || {})}`; });
         console.log(`  equip ${K.nome} (peças Comum/Raro/Épico/Lendário/Mítico, reforço, ouro): ${eq.join(' · ')}`); }
       for (const K of R.filter((K) => K.cidade)) { const Ci = K.cidade, pr = Ci.pr.filter((p) => !p.obra); console.log(`  cidade ${K.nome}: Era ${Ci.era}, ${pr.length} prédios (${Ci.pr.length - pr.length} em obra)${Ci.falta ? ' · ' + Ci.falta : ''}`); }
       proxDia += (Number(process.env.RETRATO_H) || 24) * 3600e3;

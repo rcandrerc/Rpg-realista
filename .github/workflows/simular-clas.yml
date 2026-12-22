@@ -22,12 +22,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        grupo: ['geada,geada2,chama,chama2', 'geada', 'geada2', 'chama', 'chama2']
-        semente: [1, 2]
-        dias: ['60']
-        include: # o retrato do dia 10 sai antes (os de 60 dias só entregam no fim)
-          - { grupo: 'geada,geada2,chama,chama2', semente: 3, dias: '10' }
-          - { grupo: 'geada,geada2,chama,chama2', semente: 4, dias: '10' }
+        # 2ª rodada (22/12): os 4 clãs juntos por 20 dias, agora com as runas/selos e as evoluções de cada bot no retrato
+        grupo: ['geada,geada2,chama,chama2']
+        semente: [5, 6]
+        dias: ['20']
     steps:
       - uses: actions/checkout@v4
         with:
