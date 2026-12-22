@@ -5446,5 +5446,9 @@
 "Guardado com o leiloeiro": "Held by the auctioneer",
 "A Guilda abre no Nv 30, na Casa do Comércio das cidades.": "The Guild opens at Lv 30, at the cities' Trade Houses.",
 "Pegue contratos no mural da Casa do Comércio.": "Take contracts at the Trade House board.",
-"Pegue no mural da Casa do Comércio": "Take it at the Trade House board"
+"Pegue no mural da Casa do Comércio": "Take it at the Trade House board",
+"Faça as %d: bônus de %d ouro": "Do all %d: %d gold bonus",
+"Derrote um boss de mundo": "Defeat a world boss",
+"Nenhum boss de mundo vivo agora: eles voltam umas horas depois de derrotados": "No world boss alive now: they come back a few hours after being defeated",
+"bônus de todas: +{1} ouro": "all-dailies bonus: +{1} gold"
 }

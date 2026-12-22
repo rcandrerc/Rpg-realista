@@ -7,7 +7,7 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES, CATALISADOR, ITENS } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES, CATALISADOR, ITENS, DIARIAS, BOSSES_MUNDO } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
@@ -466,3 +466,74 @@ export function segurarLugarNaMorte(sim, c) {
   }
   return n;
 }
+
+// ---------- RAID DIÁRIA DO BOSS DE MUNDO (André 2026-12-22) ----------
+// "missão diária... onde todos os bots de cada lado se reúnem para fazer o world boss"; "isso vai entrar na diária,
+// porque eu não quero esse bicho farmando boss o dia inteiro... senão nunca vai sobrar boss para jogador".
+// Uma raid por lado (raça) por dia, entre RAID_BOSS.hora[0] e [1] h de Brasília. Vai todo bot daquele lado que já tem a
+// diária do boss (DIARIAS 'boss', do Nv 28), ainda não fez hoje e não está no time de um jogador real (aí ele segue o
+// jogador). Alvo: o boss de mundo vivo mais forte até RAID_BOSS.acima níveis acima do mais fraco do grupo (se der, outro
+// que o do lado de lá). Todos andam até o ponto de encontro, fora da arena do boss, e esperam: o ataque começa quando
+// chegou RAID_BOSS.junta do grupo, ou RAID_BOSS.espera s depois do primeiro. Derrotou: a diária conta (dropBoss) e cada um
+// volta para a rotina; aquele lado não faz outra raid no dia. Fora da raid nenhum bot caça boss de mundo (alvoSozinhoAmiga).
+// Vale igual para todo bot: recruta do jogador, recruta de clã bot, membro antigo e líder.
+// ligado: os testes do GitHub (testes.yml) rodam com RAID_BOSS=desligada, para a hora da raid não mexer nos outros testes
+export const RAID_BOSS = { ligado: !(typeof process !== 'undefined' && process.env?.RAID_BOSS === 'desligada'), hora: [20, 22], acima: 5, fora: 10, junta: 0.7, espera: 300, chegou: 4, pensa: 2 };
+export const horaBrasilia = (ms) => new Date(ms - 3 * 3600e3).getUTCHours();
+const diariaBoss = () => DIARIAS.lista.find((D) => D.id === 'boss');
+// j quer a raid agora: na hora, com a diária do boss por fazer, fora do time de jogador real, de arena, duelo e dungeon
+export function querRaidBot(sim, j) {
+  const R = RAID_BOSS, D = diariaBoss();
+  if (!R.ligado || !D || !j || j.morto || j.pvp || j.duelo || j.corrida || (j.prog?.nivel | 0) < D.nivel || !sim.temDiarias?.(j)) return false;
+  const h = horaBrasilia(sim.agoraMs()); if (h < R.hora[0] || h >= R.hora[1]) return false;
+  if (timeComJogadorReal(sim, j)) return false;
+  return (sim.diariasDe(j).n[D.id] || 0) < D.n;
+}
+// a raid do lado hoje: { alvo (o boss), ponto, membros, chegaram, ataca, feita }; recalcula a cada RAID_BOSS.pensa s
+export function raidDoLado(sim, lado) {
+  const R = RAID_BOSS, dia = diaBrasilia(sim.agoraMs());
+  if (sim.raidBoss?.dia !== dia) sim.raidBoss = { dia, lados: {} };
+  const S = sim.raidBoss, L = (S.lados[lado] ||= { t: -Infinity, alvo: null, chegaram: new Set(), feita: false });
+  if (sim.tempo < L.t) return L;
+  L.t = sim.tempo + R.pensa;
+  const membros = (sim.amigosIa || []).map((x) => x.amiga).filter((o) => o && (sim.racaDe?.(o) || 'chama') === lado && querRaidBot(sim, o));
+  L.membros = new Set(membros.map((o) => o.id));
+  if (L.alvo && (L.alvo.morto || !L.alvo.bm)) { if (L.ataca) L.feita = true; L.alvo = null; } // caiu na raid: a do dia está feita
+  if (L.feita || !membros.length) { L.alvo = null; L.ataca = false; return L; }
+  if (!L.alvo) {
+    const min = Math.min(...membros.map((o) => o.prog.nivel | 0)), doOutro = Object.entries(S.lados).filter(([k]) => k !== lado).map(([, o]) => o.alvo);
+    const ok = (sim.inimigos || []).filter((e) => e.bm && !e.morto && BOSSES_MUNDO[e.bm] && !BOSSES_MUNDO[e.bm].dg && (e.nivel || 1) <= min + R.acima).sort((a, b) => (b.nivel || 1) - (a.nivel || 1));
+    L.alvo = ok.find((e) => !doOutro.includes(e)) || ok[0] || null;
+    L.chegaram = new Set(); L.ini = null; L.ataca = false;
+    if (!L.alvo) return L;
+    // ponto de encontro: fora da arena, do lado de onde o grupo vem
+    const A = L.alvo.arena || { x: L.alvo.x, z: L.alvo.z, r: 12 }, mx = membros.reduce((a, o) => a + o.x, 0) / membros.length, mz = membros.reduce((a, o) => a + o.z, 0) / membros.length;
+    const d = Math.hypot(mx - A.x, mz - A.z) || 1, r = (A.r || 12) + R.fora;
+    L.ponto = { x: A.x + (mx - A.x) / d * r, z: A.z + (mz - A.z) / d * r };
+  }
+  for (const id of L.chegaram) if (!L.membros.has(id)) L.chegaram.delete(id);
+  if (!L.ataca && L.chegaram.size && (L.chegaram.size >= Math.ceil(L.membros.size * R.junta) || sim.tempo - L.ini >= R.espera)) L.ataca = true;
+  return L;
+}
+// o passo do bot na raid; true = cuidou do passo
+export function passoRaidBot(ctx, j, dt) {
+  const ia = j.ia;
+  if (!querRaidBot(ctx, j)) { if (ia.raid) { ia.raid = null; ia.viagem = null; ctx.diariasAmiga?.(j); } return false; }
+  const L = raidDoLado(ctx, ctx.racaDe?.(j) || 'chama');
+  if (!L.alvo) { if (ia.raid) { ia.raid = null; ia.viagem = null; } return false; }
+  if (ia.raid?.bm !== L.alvo.bm) {
+    ia.raid = { bm: L.alvo.bm }; ia.viagem = null;
+    if (j.coleta) ctx.pararColeta(j, null); if (j.pesca) ctx.pararPesca(j, null);
+    ctx.evolucaoAmiga?.(j, 'raid', `raid do dia: ${L.alvo.nome} (Nv ${L.alvo.nivel || 1}), com o meu lado`);
+  }
+  if (!L.ataca) { // vai ao ponto de encontro (cada um num lugar perto) e espera o grupo
+    const a = (hashTexto(j.id) % 628) / 100, px = L.ponto.x + Math.cos(a) * 3, pz = L.ponto.z + Math.sin(a) * 3;
+    if (Math.hypot(px - j.x, pz - j.z) <= RAID_BOSS.chegou || ctx.irLongeAmiga(j, px, pz, dt)) { ctx.pararAmiga(j); j.montado = null; if (!L.chegaram.has(j.id)) { L.chegaram.add(j.id); L.ini ??= ctx.tempo; } }
+    return true;
+  }
+  j.montado = null;
+  if (ctx.cerebroAmiga(j, j, L.alvo)) return true;
+  if (ia.cer?.faca === 'fugir') { ctx.irLongeAmiga(j, L.ponto.x, L.ponto.z, dt); return true; } // quase caindo: sai da arena e volta depois
+  ctx.irDireto(j, L.alvo.x, L.alvo.z, true); return true;
+}
+const hashTexto = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
