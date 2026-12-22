@@ -10,3 +10,4 @@
 - Diária "Derrote um boss de mundo" (22/12, André): Nv 28+, entra no bônus, prêmio x2 (`DIARIAS.lista` boss). Bots: raid por lado 20h-22h de Brasília, 1 por dia, boss mais forte até o mais fraco do grupo +5, espera 70% do grupo ou 5 min (`RAID_BOSS`). O boss briga com bot que bate nele na arena (passoInimigo). Fora da raid bot não caça boss.
 - Texto do jogo em português do Brasil.
 - Bots: um cérebro só para todos (ver CLAUDE.md). Reputação só com o líder de outro clã (recruta é servo). Sistema novo de bot vai em `shared/regra-bot.js`, sem `if` por tipo/nome; nunca afrouxar `regra-unica-bots.mjs`/`trava-cerebro-unico.mjs` sem OK do André.
+- Dungeon do clã bot (22/12, André): 1 por dia, líder + 4, só do próprio clã (`DUNGEON_CLA`); escolhe pela pedra que falta (Rara: Fenda; Épica: a mais barata com 60%+; Lendária: a mais forte); passe com material guardado do clã, sem Leilão. Time de dungeon = 5 para todos.

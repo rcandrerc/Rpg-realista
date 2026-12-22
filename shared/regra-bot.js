@@ -562,9 +562,10 @@ const horaMin = (ms) => { const d = new Date(ms - 3 * 3600e3); return d.getUTCHo
 const corpoDe = (sim, id) => sim.jogadores?.get(id) || null;
 // os bots do clã bot C (líder, recrutas e membros fixos), cada um com o corpo
 function ctxsDoClaBot(sim, C) { return (sim.amigosIa || []).filter((x) => x.amiga && (x.AMIGA.id === C.lider || x.AMIGA.clanpc === C.id || (C.membros || []).includes(x.AMIGA.id))); }
-// as dungeons que o nível nv abre (DUNGEON_CLA.acima), da raça r (território dela ou livre), da mais forte para a mais fraca
-function dungeonsDoNivel(nv, r) {
-  return DUNGEONS.filter((D) => D.corrida && D.passe?.k && D.passe.usa && D.T?.amostras?.length && (D.corrida.nivel || 1) <= nv + DUNGEON_CLA.acima && (!r || [r, 'livre', null].includes(territorioDe(D.T.amostras[0].x, D.T.amostras[0].z))))
+// as dungeons que o nível nv abre (DUNGEON_CLA.acima), da mais forte para a mais fraca. Qualquer lado do mapa (André
+// 2026-12-02: bot farma em qualquer lado; teste regra-unica-bots.mjs)
+function dungeonsDoNivel(nv) {
+  return DUNGEONS.filter((D) => D.corrida && D.passe?.k && D.passe.usa && D.T?.amostras?.length && (D.corrida.nivel || 1) <= nv + DUNGEON_CLA.acima)
     .sort((a, b) => (b.corrida.nivel || 1) - (a.corrida.nivel || 1));
 }
 // o material dos passes que o bot guarda (não vende): o maior de cada receita das dungeons do nível dele. Só bot de clã bot
@@ -572,7 +573,7 @@ export function guardaPasseBot(sim, x, j) {
   if (!DUNGEON_CLA.ligado || !j?.prog) return {};
   const K = claDoBot(sim, x); if (!K?.bot) return {};
   const o = {};
-  for (const D of dungeonsDoNivel(j.prog.nivel | 0, null)) for (const [k, n] of Object.entries(D.passe.usa)) o[k] = Math.max(o[k] || 0, n);
+  for (const D of dungeonsDoNivel(j.prog.nivel | 0)) for (const [k, n] of Object.entries(D.passe.usa)) o[k] = Math.max(o[k] || 0, n);
   return o;
 }
 // o material dos passes que o clã bot C guarda no Baú do Clã e manda farmar (cla.js exigirRecursosNpc e faltaClaNpc): o
@@ -580,7 +581,7 @@ export function guardaPasseBot(sim, x, j) {
 export function materialPasseClaBot(sim, C, L) {
   if (!DUNGEON_CLA.ligado || !L?.prog) return {};
   const o = {};
-  for (const D of dungeonsDoNivel(L.prog.nivel | 0, C.raca || null)) for (const [k, n] of Object.entries(D.passe.usa)) o[k] = Math.max(o[k] || 0, n);
+  for (const D of dungeonsDoNivel(L.prog.nivel | 0)) for (const [k, n] of Object.entries(D.passe.usa)) o[k] = Math.max(o[k] || 0, n);
   return o;
 }
 // o material do clã: mochila do líder, dos membros e o Baú do Clã
@@ -607,7 +608,7 @@ function decidirDungeonCla(sim, C, L) {
   if (m < ini || m >= R.hora[1] * 60 || !livreDungeonCla(sim, L)) return null;
   const grupo = ctxsDoClaBot(sim, C).map((x) => x.amiga).filter((o) => o !== L && livreDungeonCla(sim, o)).sort((a, b) => (b.prog.nivel | 0) - (a.prog.nivel | 0)).slice(0, CORRIDA.grupoMax - 1);
   const nv = Math.min(L.prog.nivel | 0, ...grupo.map((o) => o.prog.nivel | 0)), ls = bolsasDoCla(sim, C, L);
-  const podem = dungeonsDoNivel(nv, C.raca || sim.racaDe?.(L) || null).filter((G) => temPasseCla(ls, G)); // da mais forte para a mais fraca
+  const podem = dungeonsDoNivel(nv).filter((G) => temPasseCla(ls, G)); // da mais forte para a mais fraca
   const quer = pedraQueClaPrecisa(sim, C, [L, ...grupo]);
   return { D: escolherDungeonPedra(podem, quer), grupo, nv, quer };
 }
