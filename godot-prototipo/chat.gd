@@ -519,7 +519,7 @@ func _refazer_abas() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(96 if k == "geral" else 80, 34)
 		b.add_theme_font_size_override("font_size", 15)
-		b.set_meta("pt", it[1] if n == 0 or (k == "geral" and geral_mudo) else "%s (%d)" % [it[1], n]) # o guia das missões acha o botão pelo texto em português
+		b.set_meta("pt", it[1] if n == 0 or (k == "geral" and geral_mudo) else "%s (%d)" % [it[1], n]) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 		b.text = Idioma.frase(str(b.get_meta("pt")))
 		Menu.estilo_botao(b, k == aba)
 		if k != "geral":

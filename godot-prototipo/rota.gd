@@ -1212,7 +1212,7 @@ func _pode_montar() -> bool:
 		return false
 	if not m.acao.is_empty() or m._nadando or m._saindo_agua > 0.0 or m.h.morto > 0.0 or m.mov.na_agua() < 1.0:
 		return false
-	if m.nevoa and not m.nevoa.liberado("lobo", true): # lobo ainda não amansado (missão): o "Ir para" vai a pé
+	if m.nevoa and not m.nevoa.liberado("lobo", true): # lobo ainda não liberado (nível): o "Ir para" vai a pé
 		return false
 	if m.has_method("tem_cavalo") and not m.tem_cavalo(): # sem cavalo (o Estábulo vende): o "Ir para" vai a pé
 		return false

@@ -7,11 +7,9 @@ extends Node
 # vai para a página /robo e para o log do Android ("CELULAR fim {...}").
 # Sem o arquivo (todo celular de jogador) nada disto liga.
 #
-# Missões (André 2026-11-17: "queria q fizessem missoes combates e tudo mais pra verificar tudo, como primeiro robo"):
-# no modo "missoes" (o normal) ele joga como uma pessoa: segue o brilho do guia das missões (guia.gd) e toca na tela
-# naquele ponto (toque de verdade, o mesmo caminho do dedo), aperta o "Ir", fala com os NPCs, cria, coleta; sem nada
-# piscando ele luta com o monstro mais perto (golpe, habilidades e poção). Etapa parada TRAVA_S s vira "travou": anota e
-# pula (missaoTeste, só a conta de robô). O modo "passeio" é o de antes: volta na vila, estrada e luta na Clareira.
+# Modo "missoes" (o normal; André 2026-11-17: "queria q fizessem missoes combates e tudo mais pra verificar tudo"): ele
+# joga como uma pessoa e luta com o monstro mais perto (golpe, habilidades e poção). Seguia o guia da história, que foi
+# apagada em 2026-12-22. O modo "passeio" é o de antes: volta na vila, estrada e luta na Clareira.
 #
 # robo.cfg (ConfigFile): [robo] sessao="...", duracao=240, turno="tl-...", modo="missoes"|"passeio", sair=true (fecha o jogo no fim)
 # No PC dá para testar com a variável RPG_ROBO_CFG=/caminho/robo.cfg.
@@ -24,7 +22,6 @@ const AQUECE := 20.0 # s depois de entrar (shaders, NPCs chegando) antes de medi
 const ESPERA_MAX := 420.0 # s até entrar no servidor (o celular novo baixa o jogo inteiro antes)
 const VEL := 5.0 # m/s, correndo
 const RELATORIO := "https://163-176-80-126.sslip.io/robo/relatorio"
-const TRAVA_S := 300.0 # s na mesma etapa = travou (anota e pula)
 const PASSO_JOGO := 0.4 # s entre uma decisão e outra
 const LUTA_LONGE := 40.0 # m: monstro mais longe que isto não é procurado
 # Bancada de gráficos (André 2026-12-08, "passar para gráficos"): nos últimos BANCO_S s do passeio o robô volta para a
@@ -109,12 +106,6 @@ var alvo_e = null # monstro que ele está caçando
 var hab_t := 0.0
 var hab_i := 0
 var pocao_t := 0.0
-var etapa_k := ""
-var etapa_desde := 0.0
-var hist_p := -1
-var pulou := false
-var feitas := 0
-var puladas := 0
 var nivel_de := -1
 var problemas: Array = []
 var morto_t := 0.0
@@ -500,7 +491,8 @@ func _jogar(dt: float) -> void:
 	if jogar_t > 0.0:
 		return
 	jogar_t = PASSO_JOGO
-	_etapa_da_vez()
+	if nivel_de < 0 and m.P.prog.has("nivel"):
+		nivel_de = int(m.P.prog.nivel)
 	if m.h.morto > 0.0:
 		morto_t += PASSO_JOGO
 		alvo_e = null
@@ -510,19 +502,6 @@ func _jogar(dt: float) -> void:
 	if m.h.vida < vmax * 0.4 and pocao_t <= 0.0:
 		pocao_t = 4.0
 		m.usar("pocao")
-	# o que o guia pisca: toca ali
-	var G = m.guia
-	if G != null and soltar_t < 0.0 and G._tem():
-		var c := Vector2(-1, -1)
-		var r: Rect2 = G._ret_alvo()
-		if r.has_area():
-			c = r.get_center()
-		elif G._circ.z > 0.0:
-			c = Vector2(G._circ.x, G._circ.y)
-		if c.x >= 0.0:
-			alvo_e = null
-			_tocar(c)
-			return
 	if m.rota != null and m.rota.ativo:
 		alvo_e = null # indo sozinho pelo "Ir": só espera
 		return
@@ -569,37 +548,6 @@ func _dedo(apertou: bool) -> void:
 	ev.position = toque_pos
 	ev.pressed = apertou
 	Input.parse_input_event(ev)
-
-# a etapa da vez: conta as missões feitas e pula a que travou
-func _etapa_da_vez() -> void:
-	var prog: Dictionary = m.P.prog
-	if nivel_de < 0 and prog.has("nivel"):
-		nivel_de = int(prog.nivel)
-	var h = prog.get("hist", {})
-	var p: int = int(h.get("p", -1)) if h is Dictionary else -1
-	if hist_p >= 0 and p > hist_p:
-		if not pulou:
-			feitas += 1
-			print("CELULAR missão feita (%d) t=%.0f s" % [feitas, t - entrou_t])
-		pulou = false
-	hist_p = p
-	var hi: Dictionary = m.P.hist_info
-	var k := "%d|%s|%s|%s" % [p, str(hi.get("id", "")), str(hi.get("ev", "")), str(hi.get("texto", ""))]
-	if k != etapa_k:
-		etapa_k = k
-		etapa_desde = t
-		print("CELULAR etapa: %s (%s)" % [str(hi.get("texto", "")), str(hi.get("ev", ""))])
-		return
-	if t - etapa_desde > TRAVA_S and not hi.is_empty():
-		var txt := "Travou %d s na etapa \"%s\" (%s, missão %s)" % [roundi(TRAVA_S), str(hi.get("texto", "")), str(hi.get("ev", "")), str(hi.get("id", ""))]
-		print("CELULAR ", txt)
-		if problemas.size() < 30:
-			problemas.append(txt)
-		puladas += 1
-		pulou = true
-		etapa_desde = t
-		alvo_e = null
-		m.rede("missaoTeste", {"acao": "pular"})
 
 func _medir(dt: float) -> void:
 	var nome: String = passeio[etapa][0] if modo == "passeio" else ("vila" if Vector2(m.heroi.position.x, m.heroi.position.z).length() < 30.0 else "fora da vila")
@@ -726,8 +674,7 @@ func _terminar(erro: String) -> void:
 			"escala": snappedf(float(gr.P.get("escala", 1.0)), 0.01), "sombra": snappedf(float(gr.P.get("sombra_dist", 0.0)), 0.1) if gr.P.get("sombra", true) else 0.0,
 			"fps": int(Engine.max_fps), "por_dentro": _auto_por_dentro()}
 	if modo != "passeio":
-		var hi: Dictionary = m.P.hist_info if m.P else {}
-		r["missoes"] = {"feitas": feitas, "puladas": puladas, "toques": n_toque, "agora": str(hi.get("texto", "")),
+		r["missoes"] = {"toques": n_toque,
 			"nivel_de": nivel_de, "nivel_ate": int(m.P.prog.get("nivel", 0)) if m.P else null, "morto_s": roundi(morto_t)}
 	# o Android corta a linha do log em ~1.000 letras e a do fim passa disso (a lista das travadas vem antes): os números
 	# de cada trecho e a qualidade saem também numa linha curta cada, que a rodada do Test Lab lê inteira

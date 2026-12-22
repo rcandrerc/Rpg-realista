@@ -175,19 +175,9 @@ func npc_perto(metros := PERTO):
 func _dist(n: Dictionary) -> float: # folga: o totem é largo (conta da beira da pedra)
 	return Vector2(n.no.position.x - m.heroi.position.x, n.no.position.z - m.heroi.position.z).length() - float(n.get("folga", 0.0))
 
-# quem o Falar da HUD abre: o NPC da missão, se ele está no alcance; senão o mais perto (André 2026-11-15: com dois NPCs
-# juntos, o Falar abria o vizinho e o balão piscava no NPC errado)
+# quem o Falar da HUD abre: o NPC mais perto (a preferência pelo NPC da missão saiu com a história, 2026-12-22)
 func npc_falar():
-	var achou = npc_perto()
-	if achou == null or m.guia == null:
-		return achou
-	var id: String = m.guia.npc_da_etapa(m.P.hist_info)
-	if id == "" or str(achou.get("id", "")) == id:
-		return achou
-	for n in _com_amiga():
-		if str(n.get("id", "")) == id and _dist(n) < PERTO and abs(n.no.position.y - m.heroi.position.y) < 2.0:
-			return n
-	return achou
+	return npc_perto()
 
 # botão Falar da HUD
 func tocar_botao() -> void:
@@ -312,9 +302,6 @@ func _process_parte(dt: float) -> void:
 			else:
 				indo.d = d
 				indo.t = m.tempo
-	_reabrir()
-	if npc != null and not is_same(m.P.hist_info, _hi_visto): # chegou progresso novo com a janela aberta
-		_botao_missao()
 	if npc != null and npc.get("longe", false): # conversa de longe pelo painel do time: fecha se ele sair do time
 		if m.h.morto > 0.0 or not (m.amigos and m.amigos.no_meu_time(str(npc.id))):
 			fechar()
@@ -415,14 +402,11 @@ func _abrir(n: Dictionary, toque: bool) -> void:
 	for c in (opcoes.get_children() if not n.get("amiga", false) else []):
 		opcoes.remove_child(c)
 		c.queue_free()
-	# história v2 (André 2026-11-11): o NPC com quem a missão principal quer falar agora ganha o botão da missão, primeiro
-	_btn_missao = null
-	_botao_missao()
 	for a in (n.get("acoes", []) if not n.get("amiga", false) else []):
 		if not ACOES.has(a):
 			continue
 		var t: String = ACOES[a][0]
-		if (a == "missao" and not _liga("liga")) or (a == "guilda" and not _liga("ligaGuilda")):
+		if (a == "missao" and not _liga("ligaAldo")) or (a == "guilda" and not _liga("ligaGuilda")):
 			continue # missões desligadas (André 2026-11-27, MISSOES_LIGA em shared/dados.js)
 		if a == "missao" and str(n.get("missao", "")) != "":
 			t = "Missão: %s" % n.missao
@@ -447,66 +431,6 @@ func _abrir(n: Dictionary, toque: bool) -> void:
 	m.cam.olhar_conversa(m.heroi.position, n.no.position)
 	m.sons.tocar("pano", -10.0)
 
-# O botão "Missão: ..." (história v2) acompanha o servidor com a janela aberta: o progresso que chega um instante
-# depois de abrir (subiu de nível, terminou a etapa lá fora, rede lenta) faz o botão aparecer ou sumir na hora. Antes
-# ele só mudava fechando e abrindo a janela de novo (robô das missões, André 2026-11-12).
-var _btn_missao: Button = null
-var _hi_visto = null # o hist_info que o botão já mostra (progresso.gd troca o dicionário a cada pacote)
-func _quer_missao() -> String:
-	if npc == null or npc.get("amiga", false) or npc.funcao == "totem" or not m.on():
-		return ""
-	var hi: Dictionary = m.P.hist_info
-	return "Missão: %s" % str(hi.get("nome", "")) if str(hi.get("npc", "")) == str(npc.id) else ""
-
-func _botao_missao() -> void:
-	_hi_visto = m.P.hist_info
-	var t := _quer_missao()
-	if _btn_missao != null and (not is_instance_valid(_btn_missao) or _btn_missao.is_queued_for_deletion() or _btn_missao.get_parent() != opcoes):
-		_btn_missao = null
-	if t == "":
-		if _btn_missao != null:
-			opcoes.remove_child(_btn_missao)
-			_btn_missao.queue_free()
-			_btn_missao = null
-		return
-	if _btn_missao == null:
-		_btn_missao = _opcao(t, "it_tomo", func(): escolher("historia"))
-		opcoes.add_child(_btn_missao)
-		opcoes.move_child(_btn_missao, 0)
-	elif _btn_missao.text != t:
-		_btn_missao.set_meta("pt", t) # o guia das missões acha o botão pelo texto em português
-		_btn_missao.text = Idioma.frase(str(_btn_missao.get_meta("pt")))
-
-# Depois do toque em "Missão" a janela fecha (André 2026-11-12). Se a resposta do servidor deixa a próxima conversa com
-# o mesmo NPC (entregou e ele já tem a próxima missão; aceitou e a etapa é entregar a ele), a janela volta sozinha com o
-# botão, em vez de pedir Ir e Missão de novo. Só se o progresso mudou (o "Ainda falta" fica só no aviso).
-var _depois: Dictionary = {}
-var _depois_fala := {} # npc -> o que ele respondeu com a janela fechada (aparece quando ela reabre)
-const REABRE := 2.5 # s esperando a resposta
-
-func _reabrir() -> void:
-	if _depois.is_empty():
-		return
-	var n: Dictionary = _depois.n
-	if m.tempo > float(_depois.ate) or aberto() or m.h.morto > 0.0 or not is_instance_valid(n.get("no")):
-		_depois = {}
-		return
-	if m.menu.aberto() or (m.cinematica and m.cinematica.ativa):
-		return # espera a cena ou o menu (até REABRE)
-	if m.missao_fala and m.missao_fala.aberto(): # o jogador está lendo a fala da missão: reabre depois do Ok
-		_depois.ate = m.tempo + REABRE
-		return
-	var hi: Dictionary = m.P.hist_info
-	if JSON.stringify(hi) == str(_depois.hi):
-		return # a resposta ainda não chegou
-	_depois = {}
-	var t := str(_depois_fala.get(str(n.id), ""))
-	_depois_fala.clear()
-	if str(hi.get("npc", "")) == str(n.id) and _dist(n) <= 4.0:
-		abrir(n, false)
-		if t != "":
-			fala_ui.text = Idioma.frase(t)
-
 # a fala do NPC (fala_ui, escondido) aparece fora da janela de opções, em cima dela (missao_fala.gd fala_npc)
 var _fala_vista := ""
 func _fala_fora() -> void:
@@ -514,8 +438,6 @@ func _fala_fora() -> void:
 		return
 	if fala_ui.text == _fala_vista:
 		return
-	if m.missao_fala.aberto() and not m.missao_fala._da_janela:
-		return # a fala da missão está aberta: ela tem a vez
 	if caixa_ui.size.y < 40.0:
 		return # a janela ainda não tem tamanho (o primeiro quadro depois de abrir)
 	_fala_vista = fala_ui.text
@@ -572,7 +494,7 @@ func atualizar_pack() -> void:
 
 func _opcao(t: String, ic: String, fn: Callable) -> Button:
 	var b := Button.new()
-	b.set_meta("pt", t) # o guia das missões acha o botão pelo texto em português
+	b.set_meta("pt", t) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b.text = Idioma.frase(str(b.get_meta("pt")))
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -620,8 +542,6 @@ func escolher(a: String) -> void:
 			for c in opcoes.get_children():
 				opcoes.remove_child(c)
 				c.queue_free()
-			_btn_missao = null
-			_botao_missao()
 			_botoes_pack(n)
 			opcoes.add_child(_opcao("Conversar", "falar", func(): escolher("conversar")))
 			opcoes.add_child(_opcao("Até logo", "sair", fechar))
@@ -655,17 +575,10 @@ func escolher(a: String) -> void:
 				m.rede("falar", {"npc": n.id}) # ele responde com o preço e a janela de confirmar abre (online.gd "fala")
 			else:
 				m.menu.perguntar_reset(m.custo_reset())
-		"historia": # missão principal: aceitar, cumprir a etapa de falar ou entregar (o servidor responde em fala())
-			m.rede("falar", {"npc": n.id, "missao": true})
-			m.sons.tocar("q_anel_1", -14.0)
-			_missao_iniciada()
 		"missao", "cura":
 			if m.on():
 				m.rede("falar", {"npc": n.id}) # a resposta chega em fala()
-				if a == "missao":
-					_missao_iniciada()
-				else:
-					fechar() # cura: escolheu, fecha (a resposta vira aviso)
+				fechar() # escolheu, fecha (a resposta vira aviso)
 			elif a == "cura":
 				m.h.vida = m.P.st.vidaMax
 				m.h.mana = m.P.st.manaMax
@@ -689,17 +602,6 @@ func escolher(a: String) -> void:
 					var i: int = (int(_falas.get(n.id, 0)) + 1) % falas.size()
 					_falas[n.id] = i
 					fala_ui.text = Idioma.frase(str(falas[i]))
-
-# André 2026-11-12: "iniciar a missão, fecha, já aparece a barrinha lá". Tocou na missão: a janela do NPC fecha na hora
-# (antes ficava aberta e tocar de novo travava), a resposta do NPC vira aviso na tela (online.gd "fala") e a barrinha da
-# missão ativa (missao_ativa.gd) pisca para mostrar onde está o "Ir".
-func _missao_iniciada() -> void:
-	if npc != null:
-		_depois = {"n": npc, "hi": JSON.stringify(m.P.hist_info), "ate": m.tempo + REABRE}
-		_depois_fala.clear()
-	fechar()
-	if m.missao_ativa != null:
-		m.missao_ativa.destacar()
 
 # Totem de teleporte (André 2026-11-10, totem.gd): os outros totens, cada um com a taxa; o que ainda não foi visitado
 # a pé aparece trancado. Tocar num destino fecha a janela e começa a viagem (volta_vila.gd pedir_totem).
@@ -767,7 +669,7 @@ func _atualizar_consertar() -> void:
 	for b in opcoes.get_children():
 		if b is Button and str(b.text).begins_with("Consertar"):
 			var custo: int = m.P.custo_conserto_tudo()
-			b.set_meta("pt", ("Consertar · %d ouro" % custo) if custo > 0 else "Consertar (tudo inteiro)") # o guia das missões acha o botão pelo texto em português
+			b.set_meta("pt", ("Consertar · %d ouro" % custo) if custo > 0 else "Consertar (tudo inteiro)") # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 			b.text = Idioma.frase(str(b.get_meta("pt")))
 
 # o servidor respondeu ("fala"): se a janela desse NPC está aberta, a fala aparece nela. true = mostrou aqui
@@ -803,7 +705,6 @@ func abrir_amiga(aid: String) -> void:
 	papel_ui.text = Idioma.frase((papel.substr(0, 1).to_upper() + papel.substr(1)) if papel != "" else "")
 	fala_ui.text = "..."
 	_itens_passe(false)
-	_btn_missao = null
 	_amiga_menu = "inicio"
 	for c in opcoes.get_children():
 		opcoes.remove_child(c)
@@ -860,8 +761,6 @@ func _icone_opcao(k: String) -> String:
 	return str(ICONE_OPCAO.get(k, "falar"))
 
 func fala(npc_id: String, texto: String, ev := {}) -> bool:
-	if not _depois.is_empty() and str(_depois.n.id) == npc_id:
-		_depois_fala[npc_id] = texto
 	if npc != null and npc.get("amiga", false) and str(ev.get("quem", "")) == str(npc.id) and ev.has("opcoes"):
 		_fala_opcoes(texto, ev) # conversa por opções (André 2026-11-19)
 		return true
@@ -894,7 +793,7 @@ func _arquivo_retrato(n: Dictionary) -> String:
 	var visual := str([n.get("modelo", "vivi"), n.get("aparencia", {}), n.get("info", {})]).hash()
 	return "%s/%s_r%d_%d.png" % [RETRATOS, str(n.id).validate_filename(), RETRATO_VERSAO, visual]
 
-# o rosto do NPC para a janela da missão (missao_fala.gd): a foto pronta ou o que a janela dele mostrou por último
+# o rosto do NPC para a janela da fala (missao_fala.gd): a foto pronta ou o que a janela dele mostrou por último
 func retrato_de(n: Dictionary) -> Texture2D:
 	if _retratos.has(n.id):
 		return _retratos[n.id]
@@ -1163,8 +1062,6 @@ func _lista_alquimia(n: Dictionary, falar := true) -> void:
 				if pf > 0.0:
 					t += " · %d%% de dar certo" % roundi((1.0 - pf) * 100.0)
 				var b := _opcao(t, "it_" + k, func(): _sintetizar(n, k, da))
-				if da >= 1:
-					b.set_meta("guia", "alq") # guia das missões (guia.gd): a síntese que dá para fazer agora
 				b.custom_minimum_size = Vector2(250, 52)
 				b.add_theme_font_size_override("font_size", 13)
 				b.add_theme_constant_override("icon_max_width", 30)
@@ -1189,7 +1086,7 @@ func _sintetizar(n: Dictionary, k: String, da: int) -> void:
 	fechar() # André 2026-11-21: sintetizou, fecha; fala a resposta do servidor em aviso
 
 
-# missões desligadas (André 2026-11-27): habilidades.json historia.liga / ligaGuilda (shared/historia.js historiaParaApp)
+# missões desligadas (André 2026-11-27): habilidades.json historia.ligaAldo / ligaGuilda (shared/historia.js historiaParaApp)
 func _liga(k: String) -> bool:
 	var hi = m.P.dados.get("historia")
 	return not (hi is Dictionary and hi.get(k, true) == false)

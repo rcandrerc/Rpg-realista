@@ -15,7 +15,6 @@ var xp_prox := 16
 var teste := false # conta de teste do André: o menu mostra os botões de mudar o nível (o servidor confere)
 var teste_reset := false # só a conta do André: botão "Resetar líderes" no painel do clã (LIDERES_CLA.reset)
 var ver_clas := false # só a conta do André: "Ver clãs" no menu do Clã (CONTA_TESTE.verClas)
-var teste_missoes := false # só a conta do André: "Voltar 1 missão" e "Zerar missões" na aba Missões (CONTA_TESTE.missoes)
 var mudou := false # o menu redesenha quando muda
 var diarias: Dictionary = {} # missões diárias (André 2026-11-16): o resumo do servidor (shared/diarias.js diariasInfo)
 var diarias_t := 0 # Time.get_ticks_msec() de quando chegou (o relógio "Novas em" conta daí)
@@ -23,7 +22,6 @@ var guilda: Dictionary = {} # Guilda dos Aventureiros (André 2026-11-18): o res
 var guilda_t := 0
 var cla: Dictionary = {} # clã e recrutas (André 2026-11-22): o resumo do servidor (shared/cla.js claInfo); {sem: 1} = sem clã
 var cla_t := 0
-var hist_info: Dictionary = {} # história v2 (André 2026-11-11): a etapa da vez que o servidor manda (texto, NPC, alvo do Ir)
 var relogio := 0.0 # ms: relógio do servidor - relógio do celular (o vigor enche pelo relógio do servidor)
 
 # ícone (icones/*.svg) e cores dos efeitos (efeitos.gd FXCOR) de cada skill
@@ -162,8 +160,6 @@ func do_servidor(ev: Dictionary) -> void:
 	if ev.has("agora"):
 		relogio = float(ev.agora) - Time.get_unix_time_from_system() * 1000.0
 	definir(ev.prog)
-	if ev.has("hi"):
-		hist_info = ev.hi if ev.hi is Dictionary else {}
 	if ev.has("di"):
 		diarias = ev.di if ev.di is Dictionary else {}
 		diarias_t = Time.get_ticks_msec()
@@ -175,7 +171,6 @@ func do_servidor(ev: Dictionary) -> void:
 		cla_t = Time.get_ticks_msec()
 	carrinho_no_mundo()
 	teste = bool(ev.get("teste", false))
-	teste_missoes = bool(ev.get("testeMissoes", false))
 	teste_reset = bool(ev.get("testeReset", false))
 	ver_clas = bool(ev.get("verClas", false)) # "Ver clãs": só a conta do André (menu.gd _secao_ver_clas)
 	if ev.has("st"):
@@ -322,12 +317,9 @@ static func prof_nivel_pts(pts: float, maxn: int) -> int:
 func prof_nivel(k: String) -> int:
 	return prof_nivel_pts(float(prog.prof.get(k, 0.0)), int(dados.profMax))
 
-# nível da profissão basta, ou a missão da vez pede essa receita (hi.livre: a missão nunca trava, André 2026-11-12)
-func prof_ok(k: String, nivel: int, faz: String) -> bool:
-	if prof_nivel(k) >= nivel:
-		return true
-	var l = hist_info.get("livre", [])
-	return l is Array and faz in l
+# o nível da profissão basta (a missão da história que liberava a receita foi apagada em 2026-12-22)
+func prof_ok(k: String, nivel: int, _faz: String) -> bool:
+	return prof_nivel(k) >= nivel
 
 static func prof_pontos(nv: int) -> float:
 	return 8.0 * (nv - 1) * (nv - 1)
@@ -492,21 +484,13 @@ func chance_reforco(e: int) -> int:
 	var ch: Array = reforco_dados().chance
 	return int(ch[min(e, ch.size() - 1)])
 
-# a etapa da história que ensina essa ação não cobra (servidor manda gratis em hist_info; shared/kit.js)
-func etapa_gratis(ev: String) -> bool:
-	return str(hist_info.get("ev", "")) == ev and bool(hist_info.get("gratis", false))
-
 func custo_reforco(it) -> int:
-	if etapa_gratis("reforcar"):
-		return 0
 	var C: Dictionary = reforco_dados().custo
 	return int(round((float(C.base) + float(C.porRaridade) * int(it.r)) * pow(float(C.sobe), int(it.get("e", 0)))))
 
 # Tecido que a tentativa gasta (André 2026-11-09, igual a materialReforco em shared/progresso.js): arma não gasta;
 # armadura 1 até +10, 2 até +20... Devolve {"k", "n"} ou {} (não gasta)
 func material_reforco(it) -> Dictionary:
-	if etapa_gratis("reforcar"):
-		return {}
 	var M = reforco_dados().get("material", {"k": "tecido", "porFaixa": 10})
 	var l: String = str(dados.itens[it.k].get("lugar", ""))
 	if M == null or l == "espada" or l == "cajado":

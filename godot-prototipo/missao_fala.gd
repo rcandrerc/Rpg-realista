@@ -1,11 +1,8 @@
 extends CanvasLayer
-# Fala da missão numa janela só dela (André 2026-11-18: "os chats das missões devem aparecer em outra aba... ficou muita
-# informação nessa aba"). A janela do NPC fica só com as opções; o que o NPC conta da missão (o pedido, o lembrete com o
-# porquê e o que falta, a entrega) aparece aqui, com o rosto e o nome dele e o nome da missão. Não trava o jogo: fecha no
-# Ok, quando chega a próxima fala ou quando o herói se afasta do NPC. O texto vem do servidor (shared/dados.js HISTORIA:
-# pedido, lembra, pronto; a linha de baixo é o que falta, separada da história).
-# Depois (André 2026-11-18, foto da janela do Tomás: "só a primeira que tá dentro do menu ainda"): a fala de todo NPC
-# sai da janela de opções e aparece aqui também, em cima dela (fala_npc), sem o Ok; some quando a janela do NPC fecha.
+# Fala do NPC numa janela só dela (André 2026-11-18, foto da janela do Tomás: "só a primeira que tá dentro do menu
+# ainda"): a fala de todo NPC sai da janela de opções e aparece aqui, em cima dela (fala_npc), com o rosto e o nome
+# dele; some quando a janela do NPC fecha ou quando o herói se afasta. (Nasceu como a fala da missão da história, que
+# foi apagada em 2026-12-22.)
 const Menu = preload("res://menu.gd")
 const Idioma = preload("res://idioma.gd")
 const LONGE := 9.0 # m do NPC: andou para longe, a janela some
@@ -13,13 +10,9 @@ var m
 var raiz: Control
 var retrato_ui: TextureRect
 var nome_ui: Label
-var missao_ui: Label
 var fala_ui: Label
-var falta_ui: Label
 var _npc = null
 var caixa: PanelContainer
-var ok_btn: Button
-var _da_janela := false # true: fala comum do NPC, em cima da janela de opções (conversa.gd)
 
 func _init(principal) -> void:
 	m = principal
@@ -77,11 +70,6 @@ func _ready() -> void:
 	col.add_child(topo)
 	nome_ui = Menu.rotulo("", 20, Menu.OURO_CLARO)
 	topo.add_child(nome_ui)
-	missao_ui = Menu.rotulo("", 13, Menu.LILAS)
-	missao_ui.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	missao_ui.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	missao_ui.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	topo.add_child(missao_ui)
 	var linha := ColorRect.new()
 	linha.color = Menu.BORDA
 	linha.custom_minimum_size = Vector2(0, 1)
@@ -90,77 +78,30 @@ func _ready() -> void:
 	fala_ui.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fala_ui.custom_minimum_size = Vector2(380, 0)
 	col.add_child(fala_ui)
-	var baixo := HBoxContainer.new()
-	baixo.add_theme_constant_override("separation", 10)
-	col.add_child(baixo)
-	falta_ui = Menu.rotulo("", 13, Menu.OURO_CLARO)
-	falta_ui.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	falta_ui.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	falta_ui.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	baixo.add_child(falta_ui)
-	ok_btn = Button.new()
-	ok_btn.set_meta("pt", "Ok")
-	ok_btn.text = Idioma.frase("Ok")
-	ok_btn.focus_mode = Control.FOCUS_NONE
-	ok_btn.custom_minimum_size = Vector2(96, 34)
-	ok_btn.add_theme_font_size_override("font_size", 15)
-	Menu.estilo_botao(ok_btn, true)
-	ok_btn.pressed.connect(fechar)
-	baixo.add_child(ok_btn)
 
 func aberto() -> bool:
 	return raiz != null and raiz.visible
 
-# npc_id: quem fala; texto: a fala (a linha depois do primeiro \n é o que falta); missao: id da missão (HISTORIA)
-func mostrar(npc_id: String, texto: String, missao: String) -> void:
-	_npc = null
-	_por_baixo(true)
-	for n in m.npcs:
-		if str(n.id) == npc_id:
-			_npc = n
-	var partes := texto.split("\n", true, 1)
-	fala_ui.text = Idioma.frase(partes[0])
-	falta_ui.text = ("▸ " + Idioma.frase(partes[1])) if partes.size() > 1 else ""
-	nome_ui.text = Idioma.frase(str(_npc.get("nome", "")).get_slice(",", 0)) if _npc != null else ""
-	var nome_m := ""
-	for M in m.nevoa.H.get("missoes", []) if m.nevoa and m.nevoa.get("H") is Dictionary else []:
-		if str(M.get("id", "")) == missao:
-			nome_m = str(M.get("nome", ""))
-	missao_ui.text = Idioma.frase("Missão: %s" % nome_m) if nome_m != "" else Idioma.frase("Missão")
-	retrato_ui.texture = m.conversa.retrato_de(_npc) if _npc != null else null
-	raiz.visible = true
-
-# fala comum do NPC (o que a janela de opções dizia): aqui, em cima da janela dele, sem Ok nem nome de missão
+# fala comum do NPC (o que a janela de opções dizia): aqui, em cima da janela dele (alto_janela = altura dela)
 func fala_npc(n: Dictionary, texto: String, alto_janela: float) -> void:
 	if texto == "" or texto == "...":
 		fechar_npc()
 		return
 	_npc = n
-	_por_baixo(false, alto_janela)
+	caixa.offset_bottom = -(18.0 + alto_janela + 8.0)
+	caixa.offset_top = caixa.offset_bottom # cresce para cima a partir daqui (grow_vertical BEGIN)
 	fala_ui.text = texto
-	falta_ui.text = ""
 	nome_ui.text = Idioma.frase(str(n.get("nome", "")).get_slice(",", 0))
-	missao_ui.text = ""
 	retrato_ui.texture = m.conversa.retrato_de(n)
 	raiz.visible = true
 
 func fechar_npc() -> void:
-	if _da_janela:
-		fechar()
-
-# a fala da missão fica embaixo, com Ok; a fala comum fica em cima da janela de opções (alto = altura dela)
-func _por_baixo(missao: bool, alto := 0.0) -> void:
-	_da_janela = not missao
-	ok_btn.visible = missao
-	falta_ui.get_parent().visible = missao
-	caixa.offset_bottom = -18.0 if missao else -(18.0 + alto + 8.0)
-	caixa.offset_top = caixa.offset_bottom # cresce para cima a partir daqui (grow_vertical BEGIN)
+	fechar()
 
 func fechar() -> void:
 	if raiz != null:
 		raiz.visible = false
 	_npc = null
-	_da_janela = false
 
 func _process(_dt: float) -> void:
 	if not aberto() or _npc == null or m.heroi == null or not is_instance_valid(_npc.get("no")):

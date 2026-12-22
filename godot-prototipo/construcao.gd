@@ -1317,9 +1317,6 @@ func do_servidor_lote(ev: Dictionary) -> void:
 		h.g = float(t[2]) if t[2] != null else 0.0
 		h.w = float(t[3]) if t[3] != null else 0.0 # terra recém-arada ainda não foi regada (null)
 		h.u = float(t[4]) if t[4] != null else 0.0
-		# planta da missão (André 2026-11-17): cresce de mi a mf (ms, relógio do servidor) em poucos segundos
-		h.mi = float(t[5]) if t.size() > 6 and t[5] != null else 0.0
-		h.mf = float(t[6]) if t.size() > 6 and t[6] != null else 0.0
 		# só o canteiro que mudou de verdade (plantou, colheu, regou) é desenhado de novo na marra; o crescimento
 		# (g) muda a cada aviso e o desenho normal (_desenhar_canteiro sem forçar) já troca a fase quando precisa
 		if antes_c != h.c or antes_w != h.w:
@@ -2467,8 +2464,6 @@ func _crescida(h: Dictionary) -> float:
 	if fim > ini:
 		g += (fim - ini) / 3600000.0
 	var G := float(D.plantas[h.c].G)
-	if h.get("mf", 0.0) > 0.0: # planta da missão: anda de 0 a 100% em poucos segundos
-		g = maxf(g, G if ag >= h.mf else G * maxf(0.0, ag - h.mi) / maxf(1.0, h.mf - h.mi))
 	return g / G
 
 static func fase(f: float) -> int:
@@ -2675,10 +2670,6 @@ func _info_planta(h: Dictionary, perto: bool) -> void:
 		cor_barra = Color(0.45, 0.9, 0.35)
 		linha2 = "Pronta!"
 		txt.modulate = Color(0.6, 1.0, 0.5)
-	elif h.get("mf", 0.0) > 0.0: # planta da missão: "Missão · 6 s"
-		cor_barra = Color(1.0, 0.82, 0.3)
-		linha2 = Idioma.t("Missão") + " · %d s" % maxi(1, int(ceil((h.mf - agora_ms()) / 1000.0)))
-		txt.modulate = Color(1.0, 0.92, 0.6)
 	elif not mo:
 		cor_barra = Color(0.85, 0.7, 0.3)
 		linha2 = "Precisa regar"
@@ -3428,7 +3419,7 @@ func _mostrar_qtd() -> void:
 	txt_qtd_custo.text = Idioma.frase("Cada uma: %s · %s s\nTotal: %s · %s s (dá para %d)" % [cada, str(snappedf(t, 0.1)).replace(".", ","),
 		tudo, str(snappedf(t * qtd, 0.1)).replace(".", ","), mx])
 	txt_qtd_n.text = str(qtd)
-	b_qtd_ok.set_meta("pt", "Criar %d" % qtd) # o guia das missões acha o botão pelo texto em português
+	b_qtd_ok.set_meta("pt", "Criar %d" % qtd) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b_qtd_ok.text = Idioma.frase(str(b_qtd_ok.get_meta("pt")))
 
 func _mudar_qtd(d: int) -> void:
@@ -3853,7 +3844,6 @@ func _process_parte(dt: float) -> void:
 		# bases: ~3 ms no PC a cada 2 s). A hora sai uma vez por passada; o canteiro a mais de 60 m no chão (só x e z, com
 		# folga) também está a mais de 60 m com a altura, então não entra na fila nem tem placa perto, sem a conta inteira;
 		# e _info_planta só é chamada para mostrar ou esconder uma placa que existe (sem placa e longe, ela não faz nada)
-		var lim_mf := agora_ms() - 2000.0
 		for id in lotes:
 			for h: Dictionary in lotes[id].horta.values():
 				var dx: float = float(h.i) + 0.5 - hp.x
@@ -3866,8 +3856,6 @@ func _process_parte(dt: float) -> void:
 					if d2 < 3600.0:
 						_enfileirar_canteiro(h)
 					_info_planta(h, _placa_perto(d2))
-				if h.get("mf", 0.0) > lim_mf:
-					_t_horta = 0.5 # planta da missão crescendo: a barrinha e os segundos andam de meio em meio segundo
 
 func _carregar_recolhidas() -> void:
 	var cfg := ConfigFile.new()
@@ -5240,7 +5228,7 @@ func motivo_fazenda(L: Dictionary, acao: String, i: int, j: int, s: String) -> S
 			if h == null or h.c == "":
 				mot = "Não tem nada plantado aqui"
 			elif fase(_crescida(h)) < 4:
-				mot = "%s: %d%% crescida%s" % [D.plantas[h.c].nome, int(_crescida(h) * 100), "" if _molhada(h) or h.get("mf", 0.0) > 0.0 else " (precisa de água!)"]
+				mot = "%s: %d%% crescida%s" % [D.plantas[h.c].nome, int(_crescida(h) * 100), "" if _molhada(h) else " (precisa de água!)"]
 		"tirar":
 			if h == null:
 				mot = "Aqui não tem terra arada"
@@ -5802,11 +5790,11 @@ func _atualizar_compra() -> void:
 	if chave == _chave_compra:
 		return # nada mudou: não repinta (antes era todo quadro)
 	_chave_compra = chave
-	b_recomecar.set_meta("pt", "Marcar de novo") # o guia das missões acha o botão pelo texto em português
+	b_recomecar.set_meta("pt", "Marcar de novo") # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b_recomecar.text = Idioma.frase(str(b_recomecar.get_meta("pt")))
 	b_recomecar.disabled = _ret.is_empty()
 	txt_compra_tit.text = Idioma.frase("Comprar terreno")
-	b_comprar.set_meta("pt", "Comprar") # o guia das missões acha o botão pelo texto em português
+	b_comprar.set_meta("pt", "Comprar") # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b_comprar.text = Idioma.frase(str(b_comprar.get_meta("pt")))
 	if _ret.is_empty():
 		_mostrar_alcas(false)
@@ -6027,7 +6015,7 @@ func botao_em(p: Vector2) -> bool:
 
 func _botao(t: String, fn: Callable, ativo_ := false, tam := 15) -> Button:
 	var b := Button.new()
-	b.set_meta("pt", t) # o guia das missões acha o botão pelo texto em português
+	b.set_meta("pt", t) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b.text = Idioma.frase(str(b.get_meta("pt")))
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", tam)
@@ -7199,7 +7187,6 @@ func _lugar_forno(titulo: String, lugar: String, barra, marcado: bool) -> VBoxCo
 		elif forno.get(lugar) != null:
 			_tirar_forno(forno.get(lugar), lugar)
 	var cel: Button = m.menu.celula(it, marcado, fn, 64)
-	cel.set_meta("guia", "forno:lugar:" + lugar) # guia.gd: combustível, material ou o pronto
 	v.add_child(cel)
 	if barra != null:
 		if barra.get_parent():
@@ -7290,7 +7277,6 @@ func _montar_forno() -> void:
 				_por_forno(it, lugar, i)
 		lista.append([["forno", i, lugar] + m.menu.chave_da_peca(it), func():
 			var cel: Button = m.menu.celula(it, false, fn, 56)
-			cel.set_meta("guia_i", i) # guia.gd: o lugar da mochila (lenha, minério...)
 			return cel])
 	_celulas_bau_cla(func(k: String) -> Array: # Baú do Clã ao alcance (André 2026-11-29)
 		var onde: Array = []
@@ -7562,7 +7548,6 @@ func _slot(k: String, ico: String, numero: String, escolhido: bool, tem: bool, c
 	if k == "regar" and m.P.contar("regador") > 0:
 		Menu.barra_agua(b, m.P.agua_frac())
 	b.pressed.connect(func(): escolher(k))
-	b.set_meta("guia", "cons:" + k) # guia das missões (guia.gd): a peça ou a ação que a missão pede
 	return b
 
 # nome curto embaixo do quadrado
@@ -7737,7 +7722,7 @@ func _montar_itens() -> void:
 		Menu.estilo_botao(_botoes_andar[a], a == andar)
 	if linha_andares:
 		linha_andares.visible = aba == "casa" or aba == "moveis"
-	b_ok.set_meta("pt", {"desmontar": "Desmontar", "arar": "Arar", "plantar": "Plantar", "arvore": "Plantar", "regar": "Regar", "colher": "Colher", "tirar": "Desfazer"}.get(sel, "Colocar")) # o guia das missões acha o botão pelo texto em português
+	b_ok.set_meta("pt", {"desmontar": "Desmontar", "arar": "Arar", "plantar": "Plantar", "arvore": "Plantar", "regar": "Regar", "colher": "Colher", "tirar": "Desfazer"}.get(sel, "Colocar")) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b_ok.text = Idioma.frase(str(b_ok.get_meta("pt")))
 	Menu.estilo_botao(b_ok, true)
 	var n_plano: int = plano.quantos() if plano else 0
@@ -7755,7 +7740,7 @@ func _montar_itens() -> void:
 		Menu.estilo_botao(b_area, _area_ok())
 	if b_salvar:
 		b_salvar.visible = aba == "fazenda" and n_plano > 0
-		b_salvar.set_meta("pt", "Salvar (%d)" % n_plano) # o guia das missões acha o botão pelo texto em português
+		b_salvar.set_meta("pt", "Salvar (%d)" % n_plano) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 		b_salvar.text = Idioma.frase(str(b_salvar.get_meta("pt")))
 		b_limpar.visible = b_salvar.visible
 	if aba == "fazenda" and n_plano > 0:

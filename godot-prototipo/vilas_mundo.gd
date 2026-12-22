@@ -17,8 +17,7 @@ const ARQUIVO := "res://vilas3d/vilas.glb"
 const Triplanar = preload("res://triplanar.gd") # material triplanar que compila na PowerVR (como o construcao.gd)
 const ARQUIVO_CIDADE := "res://vilas3d/predios_cidade.glb" # os prédios da cidade do clã (fontes cidade_cla; nós cid_*)
 # Aurora viva (André 2026-11-12, esboço aprovado): a cidade de pedra branca. As torres e os prédios grandes aparecem de
-# mais longe; o vidro das janelas e lanternas, os cristais e a água da fonte acendem depois da Vesper (mundo.json
-# vilasMundo[].cidade.acende, a mesma conta do servidor para a gente nova: nevoa.npc_apareceu). Praça e ruas de calçada
+# mais longe; o vidro das janelas e lanternas, os cristais e a água da fonte ficam apagados (_acender). Praça e ruas de calçada
 # branca são uma malha só, feita aqui com o material do calçamento (modelo aurora_chao).
 const VE_LONGE := 320.0
 # lojas no lugar das barraquinhas (André 2026-11-27, ferramentas/vilas/pecas.mjs LOJAS): mesmo lugar, outro modelo; o
@@ -1542,15 +1541,12 @@ func _trilhas(no: Node3D, C: Dictionary, V: Dictionary) -> Array:
 	no.add_child(mi)
 	return bocas
 
-# depois da Vesper (a missão "acende" da cidade): janelas, lanternas, cristais e a água da fonte com luz própria
+# janelas, lanternas, cristais e a água da fonte: acendiam depois da Vesper (missão da história, apagada em 2026-12-22);
+# hoje ficam apagados (o mesmo de quando nenhuma cidade tinha "acende")
 func _acender() -> void:
 	if mats_aurora.is_empty() or m.nevoa == null:
 		return
-	var acende := ""
-	for V in vilas:
-		if V.get("cidade") is Dictionary and V.cidade.get("acende") != null: # só Aurora acende (Rio Claro não)
-			acende = str(V.cidade.acende)
-	var agora := 1 if acende != "" and m.nevoa.tem_conta() and not m.nevoa.H.is_empty() and m.nevoa.npc_apareceu(acende) else 0
+	var agora := 0
 	if agora == aceso:
 		return
 	aceso = agora
