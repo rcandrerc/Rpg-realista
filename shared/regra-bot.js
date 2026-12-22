@@ -193,6 +193,19 @@ export function casaDaVoltaBot(ctx) {
   const K = claDoBot(ctx, ctx);
   return K ? ctx.lugarBauCla?.(K) || null : null;
 }
+// a CASA de todo bot (André 2026-12-21: "acabei com as cidades e as casas de recrutas, precisamos reajustar a rotina tanto
+// dos recrutas quanto dos líderes"): as vilas fixas por nível saíram (o Porto de Vael do Nv 50 e Aurora do Nv 100 viraram
+// mato) e bot não tem mais lote nem casa. Quem é de clã mora na CIDADE DO CLÃ, em volta do Armazém (o Baú do Clã): volta para
+// lá depois de caçar, descansa lá, coleta e planta perto dela. Sem clã (ou sem cidade no mapa), a casa da raça de antes
+// (NPC_VIDA.moradia; a Geada no Juncal). Vale igual para recruta do jogador, recruta de clã bot, membro antigo e líder.
+export const CASA_BOT = { raio: 12, cache: 10 }; // raio: o canto dele em volta do Armazém (m); cache: s de jogo entre buscas
+export function casaCidadeBot(ctx) {
+  const t = ctx.tempo || 0, c = ctx._casaCidade;
+  if (c && t - c.t < CASA_BOT.cache && t >= c.t) return c.p;
+  const b = casaDaVoltaBot(ctx), p = b ? { nivel: 0, nome: 'a cidade do clã', x: b.x, z: b.z, r: CASA_BOT.raio } : null;
+  ctx._casaCidade = { t, p };
+  return p;
+}
 // o totem da volta sem casinha: o de casa da raça dele (BOT_MORTES.base), ou null
 // O Totem da cidade do próprio clã vem antes (André 2026-12-19: os bots usam os totens da cidade): é em casa e de graça.
 export function totemDaVoltaBot(ctx, j) {
