@@ -8,3 +8,4 @@
 - Chave repetida em objetos JS some calada: procure após conflito.
 - Bots: um cérebro só para todos (ver CLAUDE.md). Reputação só com o líder de outro clã (recruta é servo). Sistema novo de bot vai em `shared/regra-bot.js`, sem `if` por tipo/nome; nunca afrouxar `regra-unica-bots.mjs`/`trava-cerebro-unico.mjs` sem OK do André.
 - Mundo por pedaços (montar só perto da câmera): toda parte nova também olha o destino do teleporte (`destino_previo.gd`: põe na fila o que estará a menos de JA de lá e não solta), senão a chegada trava.
+- Lore no corpo (`lore.gd` `_ajuste`): o encaixe da roupa na pele fica guardado em `user://lore_ajuste/` (21/12: 200-670 ms por bot no Poco). Mudou `_por_fora`, FOLGA/camadas ou o corpo por baixo: suba `AJUSTE_VERSAO`. Nunca ler malha de volta da placa (`surface_get_arrays` de malha já subida): guarde as listas.
