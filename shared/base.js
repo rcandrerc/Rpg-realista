@@ -453,11 +453,21 @@ export const Base = {
     return { ret: [A.x0, A.z0, A.x1, A.z1], livre: A.livre, sol: A.sol.map((o) => [o.x, o.z, r(o.cos), r(o.sen), r(o.hw), r(o.hd)]), ...(A.raio ? { c: [A.cx, A.cz], raio: A.raio } : {}) };
   },
   avisarBases() {
+    if (this._basesAdiadas) { this._basesAdiadas.n++; return; } // dentro de juntarAvisosBases: um aviso só no fim
     this.refazerBases();
     this.refazerSolidosLotes();
     for (const L of this.lotes.values()) if (L.def.baseK && /_1$/.test(L.def.id)) this.avisarLote(L); // a área da base muda com o nível e o lugar
     this.enviarBasesMudadas();
     this.salvarBases();
+  },
+  // junta os avisos de bases de um bloco num só (André 2026-12-22, boss: passo de 783 ms no servidor e 1,6 s no app; na
+  // virada da hora cada cidade com farm chamava avisarBases, e cada chamada refazia e gravava TODAS as bases e mandava o
+  // aviso para todo app). O que muda é só quando: o mesmo aviso, uma vez, no fim do bloco
+  juntarAvisosBases(fn) {
+    if (this._basesAdiadas) return fn();
+    this._basesAdiadas = { n: 0 };
+    let n = 0;
+    try { return fn(); } finally { n = this._basesAdiadas.n; this._basesAdiadas = null; if (n) this.avisarBases(); }
   },
   // ---------- taxa ----------
   taxaBaseNpc(B) { return CIDADE.semTaxa ? 0 : nivelBase(B.nv).taxa | 0; }, // a taxa da semana (contas do cofre do clã bot, shared/cla.js)

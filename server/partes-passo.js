@@ -30,7 +30,7 @@ import { performance, PerformanceObserver } from 'node:perf_hooks';
 export const PARTES_PASSO = {
   ligado: process.env.PARTES_PASSO !== '0',
   // funções da Simulacao medidas (as que o passo chama, mais a foto do mundo). Nome que não existir é pulado
-  nomes: ['passoAmiga', 'passoJogador', 'passoLeve', 'leveAndouVeiculo', 'passoInimigo', 'passoCampos', 'passoCacas', 'passoProjeteis', 'passoGuerra', 'passoDuplasGuerra', 'passoTimes', 'passoArena', 'passoDuelos', 'passoTrocas', 'passoBosses', 'passoHistoria', 'passoGuilda', 'passoCaverna', 'passoCorridas', 'passoCaixa', 'passoJantares', 'passoMissoesCla', 'passoPatente', 'passoReputacao', 'cobrarCla', 'passoClasNpc', 'passoObraCasas', 'passoRecrutasSemLider', 'passoProdRecrutas', 'passoSpots', 'passoPacks', 'passoVeiculos', 'foto'],
+  nomes: ['passoAmiga', 'passoJogador', 'passoLeve', 'leveAndouVeiculo', 'passoInimigo', 'passoCampos', 'passoCacas', 'passoProjeteis', 'passoGuerra', 'passoDuplasGuerra', 'passoTimes', 'passoArena', 'passoDuelos', 'passoTrocas', 'passoBosses', 'passoHistoria', 'passoGuilda', 'passoCaverna', 'passoCorridas', 'passoCaixa', 'passoJantares', 'passoMissoesCla', 'passoPatente', 'passoReputacao', 'cobrarCla', 'passoClasNpc', 'passoObraCasas', 'passoRecrutasSemLider', 'passoProdRecrutas', 'passoCidades', 'bonusClaPasso', 'passoSpots', 'passoPacks', 'passoVeiculos', 'foto'],
   mostrar: 12, // partes listadas em /saude
   guardar: 10, // partes guardadas em cada amostra de 10 min (as mais caras, mais as que foram culpadas de passo acima)
   // por dentro das partes: funções da Simulacao, do terreno dela e da área de interesse (server/visao.js). Nome que não existir é pulado
@@ -45,7 +45,7 @@ export const PARTES_PASSO = {
   cadaDentro: 5, // mede por dentro 1 passo a cada 5
   mostrarDentro: 30, // contas por dentro listadas (as mais caras por passo)
   // raras: funções da Simulacao medidas em toda chamada (rodam pouco; o que importa é a chamada mais longa)
-  raras: ['quadradoPlantioAmiga', 'plantarSozinhoAmiga', 'longeAmiga', 'lugarRecursoAmiga', 'pontosAmiga', 'passoBasesNpc', 'avisarBases', 'refazerBases', 'refazerChaoBases', 'refazerSolidosLotes', 'arrumarPecasBase', 'loteDaAmiga', 'casaFora', 'colocarPeca', 'ordensLiderNpc', 'nascerNaCaca', 'salvarClasNpc', 'aplicarFuncao', 'encomendaAmiga'],
+  raras: ['quadradoPlantioAmiga', 'plantarSozinhoAmiga', 'longeAmiga', 'lugarRecursoAmiga', 'pontosAmiga', 'passoBasesNpc', 'avisarBases', 'refazerBases', 'refazerChaoBases', 'refazerSolidosLotes', 'arrumarPecasBase', 'loteDaAmiga', 'casaFora', 'colocarPeca', 'ordensLiderNpc', 'nascerNaCaca', 'salvarClasNpc', 'aplicarFuncao', 'encomendaAmiga', 'passoCidadesNpc', 'obraBotCidade', 'enviarBasesMudadas', 'salvarBases'],
   mostrarRaras: 12, // raras listadas (as de chamada mais longa)
 };
 
