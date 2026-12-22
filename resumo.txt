@@ -1,0 +1,155 @@
+  [diag] {"dia":1,"hora":"16:51:54","n":1,"motivo":"dungeon: alcançar o dono","bot":"Bento","de":[397,67,-18],"para":[377,86],"corrida":{"id":"cr2","dg":"montanha","acabou":false,"cla":"chama2","tFim":null,"membros":["Leandro@dentro","Maia@dentro","Bento@dentro","Fabiana@dentro","Osvaldo@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":60575.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"livre"},"lider":{"nome":"Leandro","x":376,"z":88,"y":-18,"corrida":"cr2","caverna":{"desde":60575.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["leandro","rcol1sxtxdpe","rcmx1lkwa3wq","rcrbpzbbyz80","rcm7u0pj70sp"],"t0":60360.25,"cr":"cr2","t1":60575.75}}
+  [diag] {"dia":1,"hora":"16:51:57","n":1,"motivo":"dungeon: alcançar o dono","bot":"Fabiana","de":[375,89,-18],"para":[367,102],"corrida":{"id":"cr2","dg":"montanha","acabou":false,"cla":"chama2","tFim":null,"membros":["Leandro@dentro","Maia@dentro","Bento@dentro","Fabiana@dentro","Osvaldo@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":60575.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"livre"},"lider":{"nome":"Leandro","x":366,"z":104,"y":-19,"corrida":"cr2","caverna":{"desde":60575.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["leandro","rcol1sxtxdpe","rcmx1lkwa3wq","rcrbpzbbyz80","rcm7u0pj70sp"],"t0":60360.25,"cr":"cr2","t1":60575.75}}
+  [diag] {"dia":1,"hora":"16:56:08","n":1,"motivo":"dungeon: alcançar o dono","bot":"Cíntia","de":[398,53,-18],"para":[379,84],"corrida":{"id":"cr3","dg":"montanha","acabou":false,"cla":"chama6","tFim":null,"membros":["Caetano@dentro","Matheus@dentro","Cíntia@dentro","Rosana@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":60828.5},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Caetano","x":378,"z":86,"y":-18,"corrida":"cr3","caverna":{"desde":60828.5}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["caetano","rcgdpsvhk11a","rcmt7dq2gx5n","rcd0aee17c7o"],"t0":60600.25,"cr":"cr3","t1":60828.5}}
+  [diag] {"dia":1,"hora":"16:56:08","n":1,"motivo":"dungeon: alcançar o dono","bot":"Matheus","de":[397,67,-18],"para":[377,86],"corrida":{"id":"cr3","dg":"montanha","acabou":false,"cla":"chama6","tFim":null,"membros":["Caetano@dentro","Matheus@dentro","Cíntia@dentro","Rosana@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":60828.5},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Caetano","x":376,"z":88,"y":-18,"corrida":"cr3","caverna":{"desde":60828.5}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["caetano","rcgdpsvhk11a","rcmt7dq2gx5n","rcd0aee17c7o"],"t0":60600.25,"cr":"cr3","t1":60828.5}}
+dia 1 feito em 11.3 min reais
+  teleportes (destrava) até agora: 515 {"destrava 15 s":235,"parede":57,"destrava: degrau":219,"dungeon: alcançar o dono":4} {"Fabiana":32,"Matheus":31,"Pedro":40,"Rosana":27,"Cíntia":33,"Rômulo":21,"Dalva":42,"Ney":44,"Nina":52,"Tito":39,"Bento":29,"Maia":44,"Leandro":38,"Caetano":15,"Osvaldo":28}
+  Filhos da Forja: clã Nv 5, cofre 2486, Leandro Nv 66, Fabiana Nv 64, Osvaldo Nv 65, Maia Nv 66, Bento Nv 65
+  Asas da Fênix: clã Nv 5, cofre 3248, Rômulo Nv 79, Tito Nv 75, Nina Nv 78, Ney Nv 78, Dalva Nv 79
+  Tochas do Vale: clã Nv 5, cofre 2962, Caetano Nv 73, Matheus Nv 74, Pedro Nv 71, Cíntia Nv 74, Rosana Nv 73
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Asas da Fênix: montanha VENCEU em 4 min às 16:52 (grupo 1: Nv 78) · baú reliquia_epica, botas, pocao x4, runa_epica
+  dungeon Filhos da Forja: montanha VENCEU em 4 min às 16:53 (grupo 5: Nv 64/65/65/64/64) · baú reliquia_epica, calca, pocao x4, selo_raro
+  dungeon Tochas do Vale: montanha VENCEU em 4 min às 16:57 (grupo 4: Nv 71/73/73/72) · baú reliquia_epica, colar, pocao x2, selo_epico
+  raid chama: Garra do Abismo Nv 62, até 15 bots querendo, 11 no encontro, atacou, boss não caiu
+  [diag] {"dia":2,"hora":"16:52:47","n":2,"motivo":"dungeon: alcançar o dono","bot":"Fabiana","de":[278,32,-18],"para":[301,17],"corrida":{"id":"cr5","dg":"montanha","acabou":false,"cla":"chama2","tFim":null,"membros":["Leandro@dentro","Maia@dentro","Osvaldo@dentro","Bento@dentro","Fabiana@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":147107},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Leandro","x":303,"z":15,"y":-18,"corrida":"cr5","caverna":{"desde":147107}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["leandro","rcol1sxtxdpe","rcm7u0pj70sp","rcmx1lkwa3wq","rcrbpzbbyz80"],"t0":146760,"cr":"cr5","t1":147107}}
+  [diag] {"dia":2,"hora":"16:52:47","n":1,"motivo":"dungeon: alcançar o dono","bot":"Maia","de":[287,27,-18],"para":[301,17],"corrida":{"id":"cr5","dg":"montanha","acabou":false,"cla":"chama2","tFim":null,"membros":["Leandro@dentro","Maia@dentro","Osvaldo@dentro","Bento@dentro","Fabiana@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":147107},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Leandro","x":303,"z":15,"y":-18,"corrida":"cr5","caverna":{"desde":147107}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["leandro","rcol1sxtxdpe","rcm7u0pj70sp","rcmx1lkwa3wq","rcrbpzbbyz80"],"t0":146760,"cr":"cr5","t1":147107}}
+  [diag] {"dia":2,"hora":"16:53:03","n":2,"motivo":"dungeon: alcançar o dono","bot":"Matheus","de":[397,67,-18],"para":[377,86],"corrida":{"id":"cr4","dg":"montanha","acabou":false,"cla":"chama6","tFim":null,"membros":["Caetano@dentro","Matheus@dentro","Cíntia@dentro","Rosana@dentro","Pedro@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":147053.5},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Caetano","x":376,"z":88,"y":-18,"corrida":"cr4","caverna":{"desde":147053.5}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["caetano","rcgdpsvhk11a","rcmt7dq2gx5n","rcd0aee17c7o","rcs3sjlfvg3j"],"t0":147000,"cr":"cr4","t1":147053.5}}
+  [diag] {"dia":2,"hora":"16:53:03","n":2,"motivo":"dungeon: alcançar o dono","bot":"Cíntia","de":[397,67,-18],"para":[377,86],"corrida":{"id":"cr4","dg":"montanha","acabou":false,"cla":"chama6","tFim":null,"membros":["Caetano@dentro","Matheus@dentro","Cíntia@dentro","Rosana@dentro","Pedro@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":147053.5},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Caetano","x":376,"z":88,"y":-18,"corrida":"cr4","caverna":{"desde":147053.5}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["caetano","rcgdpsvhk11a","rcmt7dq2gx5n","rcd0aee17c7o","rcs3sjlfvg3j"],"t0":147000,"cr":"cr4","t1":147053.5}}
+  [diag] {"dia":2,"hora":"16:53:07","n":1,"motivo":"dungeon: alcançar o dono","bot":"Pedro","de":[385,79,-18],"para":[368,101],"corrida":{"id":"cr4","dg":"montanha","acabou":false,"cla":"chama6","tFim":null,"membros":["Caetano@dentro","Matheus@dentro","Cíntia@dentro","Rosana@dentro","Pedro@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":147053.5},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Caetano","x":366,"z":103,"y":-19,"corrida":"cr4","caverna":{"desde":147053.5}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["caetano","rcgdpsvhk11a","rcmt7dq2gx5n","rcd0aee17c7o","rcs3sjlfvg3j"],"t0":147000,"cr":"cr4","t1":147053.5}}
+  [diag] {"dia":2,"hora":"16:53:53","n":2,"motivo":"dungeon: alcançar o dono","bot":"Bento","de":[393,71,-18],"para":[374,91],"corrida":{"id":"cr5","dg":"montanha","acabou":false,"cla":"chama2","tFim":null,"membros":["Leandro@dentro","Maia@dentro","Osvaldo@dentro","Bento@dentro","Fabiana@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":147107},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Leandro","x":373,"z":93,"y":-18,"corrida":"cr5","caverna":{"desde":147107}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["leandro","rcol1sxtxdpe","rcm7u0pj70sp","rcmx1lkwa3wq","rcrbpzbbyz80"],"t0":146760,"cr":"cr5","t1":147107}}
+  [diag] {"dia":2,"hora":"16:53:55","n":3,"motivo":"dungeon: alcançar o dono","bot":"Fabiana","de":[395,74,-18],"para":[368,100],"corrida":{"id":"cr5","dg":"montanha","acabou":false,"cla":"chama2","tFim":null,"membros":["Leandro@dentro","Maia@dentro","Osvaldo@dentro","Bento@dentro","Fabiana@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":147107},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Leandro","x":367,"z":102,"y":-19,"corrida":"cr5","caverna":{"desde":147107}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["leandro","rcol1sxtxdpe","rcm7u0pj70sp","rcmx1lkwa3wq","rcrbpzbbyz80"],"t0":146760,"cr":"cr5","t1":147107}}
+  [diag] {"dia":2,"hora":"16:56:22","n":1,"motivo":"dungeon: alcançar o dono","bot":"Tito","de":[386,78,-18],"para":[368,100],"corrida":{"id":"cr6","dg":"montanha","acabou":false,"cla":"chama4","tFim":null,"membros":["Rômulo@dentro","Nina@dentro","Ney@dentro","Dalva@dentro","Tito@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":147253.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Rômulo","x":367,"z":102,"y":-19,"corrida":"cr6","caverna":{"desde":147253.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["romulo","rcx43tcpef20","rcqjwaybpdc1","rceppt5rp4a2","rca6u20969ko"],"t0":146880,"cr":"cr6","t1":147253.75}}
+dia 2 feito em 22.8 min reais
+  teleportes (destrava) até agora: 1096 {"destrava 15 s":546,"parede":99,"destrava: degrau":434,"dungeon: alcançar o dono":13,"dungeon: saiu sozinho":4} {"Fabiana":60,"Matheus":106,"Pedro":82,"Rosana":72,"Cíntia":85,"Rômulo":40,"Dalva":90,"Ney":89,"Nina":92,"Tito":74,"Bento":76,"Maia":75,"Leandro":71,"Caetano":26,"Osvaldo":58}
+  Filhos da Forja: clã Nv 5, cofre 6017, Leandro Nv 73, Fabiana Nv 72, Osvaldo Nv 73, Maia Nv 75, Bento Nv 74
+  Asas da Fênix: clã Nv 5, cofre 3668, Rômulo Nv 82, Tito Nv 81, Nina Nv 84, Ney Nv 85, Dalva Nv 85
+  Tochas do Vale: clã Nv 5, cofre 3461, Caetano Nv 78, Matheus Nv 82, Pedro Nv 78, Cíntia Nv 82, Rosana Nv 81
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:54 (grupo 5: Nv 77/82/81/81/78) · baú chapeu, pocao x4, selo_epico, tomo
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:55 (grupo 5: Nv 71/74/73/73/72) · baú chapeu, pocao x4, runa_rara, tomo
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:57 (grupo 5: Nv 81/84/84/84/81) · baú reliquia_epica, colar, pocao x2, selo_epico, tomo
+  raid chama: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 3 feito em 34.5 min reais
+  teleportes (destrava) até agora: 1209 {"destrava 15 s":648,"destrava: degrau":429,"parede":100,"dungeon: alcançar o dono":20,"dungeon: saiu sozinho":12} {"Fabiana":59,"Cíntia":123,"Matheus":123,"Pedro":89,"Rosana":82,"Maia":70,"Dalva":102,"Leandro":70,"Bento":83,"Nina":89,"Rômulo":33,"Tito":93,"Ney":100,"Caetano":26,"Osvaldo":67}
+  Filhos da Forja: clã Nv 5, cofre 4139, Leandro Nv 79, Fabiana Nv 79, Osvaldo Nv 81, Maia Nv 82, Bento Nv 81
+  Asas da Fênix: clã Nv 5, cofre 4091, Rômulo Nv 87, Tito Nv 88, Nina Nv 91, Ney Nv 90, Dalva Nv 90
+  Tochas do Vale: clã Nv 5, cofre 35437, Caetano Nv 84, Matheus Nv 88, Pedro Nv 85, Cíntia Nv 87, Rosana Nv 87
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Asas da Fênix: forja perdeu em 42 min às 17:37 (grupo 3: Nv 86/89/86)
+  dungeon Filhos da Forja: forja perdeu em 45 min às 17:39 (grupo 5: Nv 78/81/80/80/79)
+  dungeon Tochas do Vale: forja perdeu em 45 min às 17:42 (grupo 5: Nv 83/86/86/85/83)
+  raid chama: Colosso Gélido Nv 76, até 15 bots querendo, 9 no encontro, BOSS CAIU
+dia 4 feito em 46.1 min reais
+  teleportes (destrava) até agora: 1438 {"destrava 15 s":765,"dungeon: saiu sozinho":91,"destrava: degrau":418,"parede":147,"dungeon: alcançar o dono":17} {"Cíntia":113,"Dalva":112,"Leandro":80,"Tito":105,"Matheus":105,"Nina":115,"Rosana":86,"Ney":114,"Pedro":109,"Rômulo":26,"Fabiana":83,"Osvaldo":166,"Caetano":19,"Maia":110,"Bento":95}
+  Filhos da Forja: clã Nv 5, cofre 3770, Leandro Nv 83, Fabiana Nv 83, Osvaldo Nv 85, Maia Nv 87, Bento Nv 86
+  Asas da Fênix: clã Nv 5, cofre 4427, Rômulo Nv 91, Tito Nv 92, Nina Nv 95, Ney Nv 95, Dalva Nv 95
+  Tochas do Vale: clã Nv 5, cofre 32945, Caetano Nv 89, Matheus Nv 93, Pedro Nv 90, Cíntia Nv 92, Rosana Nv 92
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:48 (grupo 2: Nv 82/83) · baú cajado, pocao x3, runa_epica
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:58 (grupo 3: Nv 90/94/92) · baú botas, pocao x4, runa_rara
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 17:00 (grupo 4: Nv 88/92/91/91) · baú calca, pocao x4, selo_raro
+  raid chama: Colosso Gélido Nv 76, até 15 bots querendo, 8 no encontro, BOSS CAIU
+dia 5 feito em 57.9 min reais
+  teleportes (destrava) até agora: 1721 {"destrava 15 s":690,"destrava: degrau":525,"parede":164,"dungeon: saiu sozinho":329,"dungeon: alcançar o dono":13} {"Bento":152,"Maia":127,"Fabiana":138,"Matheus":141,"Pedro":114,"Osvaldo":180,"Tito":117,"Nina":128,"Dalva":137,"Rômulo":28,"Leandro":69,"Cíntia":125,"Ney":136,"Rosana":122,"Caetano":7}
+  Filhos da Forja: clã Nv 5, cofre 5375, Leandro Nv 87, Fabiana Nv 86, Osvaldo Nv 89, Maia Nv 91, Bento Nv 90
+  Asas da Fênix: clã Nv 5, cofre 4732, Rômulo Nv 94, Tito Nv 96, Nina Nv 99, Ney Nv 99, Dalva Nv 99
+  Tochas do Vale: clã Nv 5, cofre 34110, Caetano Nv 92, Matheus Nv 96, Pedro Nv 94, Cíntia Nv 96, Rosana Nv 96
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:53 (grupo 5: Nv 91/95/95/95/93) · baú calca, pocao x2, runa_epica
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:56 (grupo 3: Nv 86/88/86) · baú calca, pocao x4, runa_rara
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:58 (grupo 5: Nv 93/98/98/97/95) · baú peitoral, pocao x4, runa_epica
+  raid chama: Colosso Gélido Nv 76, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 6 feito em 70.1 min reais
+  teleportes (destrava) até agora: 1923 {"destrava 15 s":512,"dungeon: saiu sozinho":658,"destrava: degrau":619,"parede":119,"dungeon: alcançar o dono":15} {"Pedro":112,"Rosana":125,"Matheus":143,"Tito":142,"Rômulo":44,"Leandro":44,"Nina":109,"Osvaldo":97,"Ney":120,"Dalva":171,"Fabiana":222,"Maia":226,"Cíntia":144,"Bento":181,"Caetano":43}
+  Filhos da Forja: clã Nv 5, cofre 10783, Leandro Nv 90, Fabiana Nv 89, Osvaldo Nv 92, Maia Nv 94, Bento Nv 93
+  Asas da Fênix: clã Nv 5, cofre 4929, Rômulo Nv 96, Tito Nv 99, Nina Nv 102, Ney Nv 101, Dalva Nv 101
+  Tochas do Vale: clã Nv 5, cofre 31463, Caetano Nv 95, Matheus Nv 100, Pedro Nv 97, Cíntia Nv 99, Rosana Nv 100
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:49 (grupo 4: Nv 89/94/93/89) · baú short, pocao x4, selo_epico
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:54 (grupo 5: Nv 95/101/101/101/99) · baú chapeu, pocao x4, runa_rara, tomo
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:58 (grupo 5: Nv 94/99/99/98/97) · baú short, pocao x3, runa_rara, tomo
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 7 feito em 82.3 min reais
+  teleportes (destrava) até agora: 2530 {"dungeon: saiu sozinho":1308,"destrava 15 s":600,"destrava: degrau":527,"parede":73,"dungeon: alcançar o dono":22} {"Bento":391,"Nina":89,"Osvaldo":239,"Cíntia":87,"Ney":91,"Dalva":175,"Caetano":85,"Rosana":88,"Matheus":129,"Tito":122,"Leandro":32,"Fabiana":487,"Maia":328,"Pedro":120,"Rômulo":67}
+  Filhos da Forja: clã Nv 5, cofre 5744, Leandro Nv 92, Fabiana Nv 91, Osvaldo Nv 94, Maia Nv 97, Bento Nv 96
+  Asas da Fênix: clã Nv 5, cofre 1538, Rômulo Nv 99, Tito Nv 102, Nina Nv 104, Ney Nv 104, Dalva Nv 104
+  Tochas do Vale: clã Nv 5, cofre 24619, Caetano Nv 98, Matheus Nv 103, Pedro Nv 100, Cíntia Nv 103, Rosana Nv 103
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Tochas do Vale: vesper perdeu em 45 min às 17:36 (grupo 5: Nv 98/102/102/103/100)
+  dungeon Asas da Fênix: vesper perdeu em 45 min às 17:38 (grupo 5: Nv 98/104/104/104/101)
+  dungeon Filhos da Forja: forja perdeu em 45 min às 17:39 (grupo 5: Nv 92/97/96/94/91)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 8 feito em 94.5 min reais
+  teleportes (destrava) até agora: 3589 {"destrava: degrau":409,"dungeon: saiu sozinho":2311,"destrava 15 s":773,"parede":66,"dungeon: alcançar o dono":30} {"Rômulo":185,"Dalva":157,"Leandro":31,"Fabiana":702,"Pedro":101,"Tito":156,"Rosana":71,"Matheus":95,"Cíntia":103,"Nina":122,"Ney":126,"Caetano":79,"Bento":441,"Osvaldo":276,"Maia":944}
+  Filhos da Forja: clã Nv 5, cofre 4656, Leandro Nv 94, Fabiana Nv 93, Osvaldo Nv 97, Maia Nv 100, Bento Nv 99
+  Asas da Fênix: clã Nv 5, cofre 5292, Rômulo Nv 101, Tito Nv 104, Nina Nv 106, Ney Nv 106, Dalva Nv 105
+  Tochas do Vale: clã Nv 5, cofre 22734, Caetano Nv 100, Matheus Nv 105, Pedro Nv 103, Cíntia Nv 104, Rosana Nv 105
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:54 (grupo 5: Nv 94/100/99/97/93) · baú cajado, pocao x4, selo_raro, tomo
+  dungeon Asas da Fênix: forja perdeu em 45 min às 17:36 (grupo 3: Nv 100/105/104)
+  dungeon Tochas do Vale: forja perdeu em 45 min às 17:41 (grupo 5: Nv 100/105/104/104/103)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 9 feito em 106.5 min reais
+  teleportes (destrava) até agora: 6262 {"dungeon: saiu sozinho":5084,"destrava 15 s":777,"parede":71,"destrava: degrau":308,"dungeon: alcançar o dono":22} {"Fabiana":979,"Nina":229,"Dalva":167,"Matheus":111,"Cíntia":166,"Maia":1776,"Pedro":91,"Osvaldo":1173,"Leandro":33,"Rosana":65,"Bento":641,"Rômulo":341,"Ney":195,"Tito":212,"Caetano":83}
+  Filhos da Forja: clã Nv 5, cofre 4853, Leandro Nv 97, Fabiana Nv 95, Osvaldo Nv 99, Maia Nv 103, Bento Nv 102
+  Asas da Fênix: clã Nv 5, cofre 5333, Rômulo Nv 103, Tito Nv 105, Nina Nv 106, Ney Nv 106, Dalva Nv 106
+  Tochas do Vale: clã Nv 5, cofre 20882, Caetano Nv 102, Matheus Nv 106, Pedro Nv 104, Cíntia Nv 106, Rosana Nv 106
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:54 (grupo 4: Nv 101/106/106/104) · baú cajado, pocao x4, runa_rara
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:55 (grupo 4: Nv 96/102/99/95) · baú cajado, pocao x3, selo_raro, tomo
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:56 (grupo 5: Nv 102/106/106/106/105) · baú peitoral, pocao x3, runa_rara, tomo
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 7 no encontro, BOSS CAIU
+dia 10 feito em 118.5 min reais
+  teleportes (destrava) até agora: 10041 {"dungeon: saiu sozinho":8943,"destrava 15 s":769,"parede":63,"destrava: degrau":255,"dungeon: alcançar o dono":11} {"Dalva":187,"Rômulo":384,"Tito":166,"Nina":259,"Caetano":115,"Ney":238,"Matheus":148,"Fabiana":2734,"Osvaldo":2499,"Maia":1870,"Bento":1103,"Cíntia":148,"Rosana":66,"Pedro":86,"Leandro":38}
+  Filhos da Forja: clã Nv 5, cofre 5010, Leandro Nv 99, Fabiana Nv 97, Osvaldo Nv 102, Maia Nv 104, Bento Nv 104
+  Asas da Fênix: clã Nv 5, cofre 5417, Rômulo Nv 104, Tito Nv 106, Nina Nv 107, Ney Nv 107, Dalva Nv 107
+  Tochas do Vale: clã Nv 5, cofre 19382, Caetano Nv 103, Matheus Nv 106, Pedro Nv 106, Cíntia Nv 106, Rosana Nv 106
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:49 (grupo 3: Nv 99/104/101) · baú calca, pocao x4, runa_epica, tomo
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:57 (grupo 5: Nv 103/106/106/106/105) · baú colar, pocao x3, runa_rara, tomo
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 5 no encontro, BOSS CAIU
+dia 11 feito em 130.7 min reais
+  teleportes (destrava) até agora: 11233 {"dungeon: saiu sozinho":10117,"destrava: degrau":250,"destrava 15 s":736,"parede":118,"dungeon: alcançar o dono":12} {"Fabiana":4220,"Leandro":51,"Dalva":144,"Nina":172,"Pedro":81,"Tito":164,"Ney":165,"Osvaldo":2450,"Rosana":86,"Cíntia":96,"Matheus":110,"Rômulo":362,"Caetano":152,"Bento":1026,"Maia":1954}
+  Filhos da Forja: clã Nv 5, cofre 5133, Leandro Nv 101, Fabiana Nv 99, Osvaldo Nv 104, Maia Nv 105, Bento Nv 105
+  Asas da Fênix: clã Nv 5, cofre 5417, Rômulo Nv 105, Tito Nv 106, Nina Nv 107, Ney Nv 107, Dalva Nv 107
+  Tochas do Vale: clã Nv 5, cofre 27380, Caetano Nv 105, Matheus Nv 107, Pedro Nv 106, Cíntia Nv 107, Rosana Nv 107
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Asas da Fênix: vesper VENCEU em 27 min às 17:16 (grupo 5: Nv 105/107/107/107/106) · baú reliquia_epica, espada, pocao x4, runa_lendaria
+  dungeon Tochas do Vale: vesper VENCEU em 28 min às 17:22 (grupo 5: Nv 104/107/107/107/106) · baú reliquia_epica, short, pocao x3, runa_lendaria
+  dungeon Filhos da Forja: vesper perdeu em 45 min às 17:31 (grupo 5: Nv 100/105/105/103/98)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 12 feito em 142.7 min reais
+  teleportes (destrava) até agora: 10766 {"dungeon: saiu sozinho":9693,"destrava 15 s":656,"parede":144,"destrava: degrau":260,"dungeon: alcançar o dono":13} {"Rômulo":275,"Pedro":82,"Rosana":81,"Bento":493,"Fabiana":4088,"Caetano":93,"Cíntia":86,"Ney":126,"Osvaldo":3564,"Matheus":110,"Tito":161,"Dalva":161,"Nina":110,"Leandro":61,"Maia":1275}
+  Filhos da Forja: clã Nv 5, cofre 5212, Leandro Nv 103, Fabiana Nv 100, Osvaldo Nv 105, Maia Nv 106, Bento Nv 106
+  Asas da Fênix: clã Nv 5, cofre 5504, Rômulo Nv 106, Tito Nv 107, Nina Nv 108, Ney Nv 108, Dalva Nv 108
+  Tochas do Vale: clã Nv 5, cofre 29460, Caetano Nv 106, Matheus Nv 107, Pedro Nv 107, Cíntia Nv 107, Rosana Nv 107
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Asas da Fênix: vesper VENCEU em 25 min às 17:13 (grupo 5: Nv 106/108/108/108/107) · baú botas, pocao x3, runa_epica
+  dungeon Filhos da Forja: forja VENCEU em 28 min às 17:15 (grupo 4: Nv 102/106/106/105) · baú reliquia_lendaria, short, pocao x3, runa_epica
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+fim em 142.7 min
