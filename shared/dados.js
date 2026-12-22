@@ -2194,7 +2194,7 @@ DUNGEON_MONTANHA.corrida = {
   reliquias: { epica: 0.05 },
   mitico: 0.01, // catalisador Mítico no baú
   catEpico: false,
-  pedras: [{ c: 0, n: 1 }, { c: 1, n: 1, ch: 0.3 }], // pedras no baú (André 2026-12-22): c = 0 Rara, 1 Épica, 2 Lendária (runa ou selo, sorteado a cada uma); ch = chance (sem ch = sempre) // catalisador Épico garantido só da D3 para cima
+  pedras: { epica: 0.3 }, // 1 pedra por baú em degraus (André 2026-12-22: "degrau, mas quando ganha uma deixa de ganhar outra"): chance de vir Lendária, de vir Épica; senão Rara (runa ou selo, sorteado) // catalisador Épico garantido só da D3 para cima
 };
 // Janela do selo (André 2026-12-14: "aparece o menu com o nome da dungeon, nível recomendado e passe, e até o drop do
 // baú"): antes de entrar, o app mostra nome, nível (corrida.nv), a desc de cada dungeon, os ÍCONES do que o baú pode dar
@@ -2883,7 +2883,7 @@ export const DUNGEON_VELADOS = dungeonDoMundo({
     reliquias: { epica: 0.08 },
     mitico: 0.015,
     catEpico: false,
-    pedras: [{ c: 0, n: 1 }, { c: 1, n: 1, ch: 0.6 }],
+    pedras: { epica: 0.6 },
   },
 }, 'cav_serra_norte');
 // D3 Rio Subterrâneo (Gruta dos Juncos, Nv 50): v2 maior (André 2026-12-03: "só 9 ondas, é muito pequena" e quer parkour
@@ -2946,7 +2946,7 @@ export const DUNGEON_RIO = dungeonDoMundo({
     reliquias: { epica: 0.20, lendaria: 0.07 },
     mitico: 0.02,
     catEpico: false,
-    pedras: [{ c: 0, n: 1 }, { c: 1, n: 1 }, { c: 2, n: 1, ch: 0.05 }],
+    pedras: { lendaria: 0.05, epica: 0.7 },
   },
 }, 'cav_juncos');
 // D4 Coração de Cristal (Gruta da Ilha, Nv 62): a ilha é pequena, então a dungeon fica funda, debaixo do mar (a caverna
@@ -3009,7 +3009,7 @@ export const DUNGEON_CRISTAL = dungeonDoMundo({
     reliquias: { epica: 0.25, lendaria: 0.09 },
     mitico: 0.025,
     catEpico: false,
-    pedras: [{ c: 0, n: 2 }, { c: 1, n: 1 }, { c: 2, n: 1, ch: 0.1 }],
+    pedras: { lendaria: 0.1, epica: 0.8 },
   },
 }, 'cav_ilha');
 
@@ -3077,7 +3077,7 @@ export const DUNGEON_FORJA = dungeonDoMundo({
     reliquias: { epica: 0.30, lendaria: 0.12 },
     mitico: 0.05,
     catEpico: false,
-    pedras: [{ c: 0, n: 2 }, { c: 1, n: 1 }, { c: 2, n: 1, ch: 0.2 }],
+    pedras: { lendaria: 0.2, epica: 0.8 },
   },
 }, 'cav_aurora');
 
@@ -3140,7 +3140,7 @@ export const DUNGEON_VESPER = dungeonDoMundo({
     reliquias: { epica: 0.35, lendaria: 0.15 },
     mitico: 0.08,
     catEpico: false,
-    pedras: [{ c: 0, n: 2 }, { c: 1, n: 2 }, { c: 2, n: 1, ch: 0.3 }],
+    pedras: { lendaria: 0.3, epica: 0.7 },
   },
 }, 'cav_nevoa');
 
