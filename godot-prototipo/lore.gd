@@ -49,7 +49,7 @@ static func _ajuste(chave: String, raiz: Node3D, esq: Skeleton3D, arq: String, T
 		if WorkerThreadPool.is_task_completed(t):
 			WorkerThreadPool.wait_for_task_completion(t)
 			_gravando.erase(t)
-	_gravando.append(WorkerThreadPool.add_task(_gravar.bind(no_disco, sup), false, "Lore no disco")) # grava fora do quadro
+	_gravando.append(WorkerThreadPool.add_task(_gravar.bind(no_disco, sup))) # grava fora do quadro
 	return sup
 
 static func _gravar(no_disco: String, sup: Array) -> void:
