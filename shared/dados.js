@@ -3603,19 +3603,21 @@ for (const n of MERCADORES_MUNDO) {
 // partida: o ponto de partida de cada raça (Clareira da Chama, Juncal da Geada) custa sempre a taxa mínima (André
 // 2026-12-09: "o Juncal é o ponto de partida da Geada, tem que custar a mesma coisa da Clareira, que é o ponto de partida
 // da Chama, não pode ser diferente"; vale para todos, jogador e bot). Antes o Juncal custava 450 (10 x nível 45)
+// Nome de lugar, não de cidade (André 2026-12-21, "sim troca"): os totens onde eram as cidades fixas viraram Rio Claro,
+// Costa de Vael, Maré, Vale do Véu, Pé da Serra e Pé da Névoa (Aurora fica). O id não muda: quem já descobriu continua.
 export const TOTENS = { toque: 8, usar: 4, canal: 5, ouroPorMetro: 0.8, taxaMin: 50, seguro: 15, regen: 2, raio: 1.75, lista: [
   { id: 'clareira', nome: 'Vila da Clareira', nivel: 1, faixa: 'Nv 1-30', x: -6, z: 1, partida: true },
   // história v2, Entrega 3 (André 2026-11-11: "um totem em cada vila"; totem perto de uma vila nova muda para dentro
   // dela, com o mesmo id, e quem já tinha descoberto continua com ele). Antes: Ponte do Rio Claro (-261, 11), Ponte dos
   // Juncos (564, 45), Ilha do Meio (173, 663) e Posto do Leste (640, 1075). Esboço aprovado: historia/mini-vilas-v2.jpg
-  { id: 'rio_claro', nome: 'Vila do Rio Claro', nivel: 35, faixa: 'Nv 32-44', x: -234, z: 85 },
+  { id: 'rio_claro', nome: 'Rio Claro', nivel: 35, faixa: 'Nv 32-44', x: -234, z: 85 },
   { id: 'juncos', nome: 'Juncal', nivel: 1, faixa: 'Nv 1-30', x: 546, z: 43, partida: true }, // partida da Geada: Nv 1 como a Clareira (André 2026-12-17)
-  { id: 'porto_vael', nome: 'Porto de Vael', nivel: 50, faixa: 'Nv 50', x: 104, z: 310 },
-  { id: 'ilha', nome: 'Vila da Maré', nivel: 60, faixa: 'Nv 50-65', x: 241, z: 624 },
+  { id: 'porto_vael', nome: 'Costa de Vael', nivel: 50, faixa: 'Nv 50', x: 104, z: 310 },
+  { id: 'ilha', nome: 'Maré', nivel: 60, faixa: 'Nv 50-65', x: 241, z: 624 },
   { id: 'aurora', nome: 'Aurora', nivel: 100, faixa: 'Nv 60-100', x: 186, z: 1068 },
-  { id: 'posto_leste', nome: 'Vila do Véu', nivel: 88, faixa: 'Nv 82-95', x: 652, z: 1095 },
-  { id: 'pouso_serra', nome: 'Pouso da Serra', nivel: 38, faixa: 'Nv 38-42', x: 4, z: -271 }, // totens novos (Entrega 3)
-  { id: 'ultimo_pouso', nome: 'Último Pouso', nivel: 95, faixa: 'Nv 95-100', x: 222, z: 1328 },
+  { id: 'posto_leste', nome: 'Vale do Véu', nivel: 88, faixa: 'Nv 82-95', x: 652, z: 1095 },
+  { id: 'pouso_serra', nome: 'Pé da Serra', nivel: 38, faixa: 'Nv 38-42', x: 4, z: -271 }, // totens novos (Entrega 3)
+  { id: 'ultimo_pouso', nome: 'Pé da Névoa', nivel: 95, faixa: 'Nv 95-100', x: 222, z: 1328 },
 ] };
 // ouro para ir até o totem t
 // Bots e recrutas usam os totens como um jogador (André 2026-11-24: "ele se aproxima de um totem, teleporta para outro
@@ -6095,8 +6097,8 @@ export const PACK_TIME = {
 export const NPC_VIDA = {
   moradia: [
     { nivel: 1, nome: 'a vila', x: -3.5, z: -7, r: 9 },
-    { nivel: 50, nome: 'Porto de Vael', x: 92, z: 318, r: 16 },
-    { nivel: 100, nome: 'Aurora', x: 200, z: 1085, r: 30 },
+    // o Porto de Vael (Nv 50) e Aurora (Nv 100) saíram do mapa (André 2026-12-21, CIDADES_QUE_SAIRAM): quem é de clã mora na
+    // cidade do clã (regra-bot.js CASA_BOT); o aventureiro sem clã fica na vila inicial
   ],
   aventura: { chance: 0.6, cacar: [150, 420], viagemMax: 900, campoAcima: 1, mobAcima: 3, raio: 16, mochilaLivre: 3, descanso: [40, 160] }, // cacar conta da chegada ao campo; viagemMax: s de ida até desistir (2026-11-26)
   offline: { horasPorDia: 1.5, porHora: 0.6, meio: 20, maxDias: 14 },

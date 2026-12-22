@@ -784,6 +784,20 @@ export const Cidade = {
     this.avisarBases?.();
     return true;
   },
+  // o material que a cidade do clã pede AGORA, em itens { lenha: n, pedra: n }: a Casa do Governador, a obra parada sem material
+  // ou o próximo prédio que a Era pede (o mesmo de obraBotCidade). O líder bot manda farmar isto antes do material do nível do
+  // clã (cla.js faltaClaNpc): o clã só sobe com a Era completa (subirCla), e antes ninguém juntava o material das obras, que
+  // esperavam obraGov.botCompraH h para o líder comprar (André 2026-12-21: "pra evoluir a do clã tem pré-requisitos, preciso
+  // que você ensine eles a evoluir"). Vale igual para a cidade de qualquer clã: só o líder bot usa
+  materialCidadeNpc(B) {
+    const C = B?.cidade; if (!C) return {};
+    const itens = (o) => { const r = {}; for (const [m, n] of Object.entries(o || {})) { const k = CIDADE.itemDe[m] || m; if (n > 0) r[k] = (r[k] | 0) + Math.ceil(n); } return r; };
+    if (C.gov) return C.gov.fim ? {} : Object.fromEntries(this.govFalta(C));
+    const ob = (C.pr || []).find((p) => p.obra > 0);
+    if (ob) return faltaObra(ob) ? itens(ob.f) : {};
+    const t = faltaPredioEra(B);
+    return t ? itens(CIDADE.predios[t].custo) : {};
+  },
   // o líder bot constrói (parte do "cuidar do clã"): uma obra por vez, o próximo prédio que a Era pede, no primeiro lugar livre.
   // Entrega do baú do clã; o que faltar depois de obraGov.botCompraH h ele compra com o cofre (obraGov.ouro por unidade)
   obraBotCidade(B, E, CN, agora = Date.now()) {

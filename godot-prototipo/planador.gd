@@ -1,5 +1,6 @@
 extends Node3D
-# Planador "Asas de Brasa" (protótipo, André 2026-12-21; PLANADOR em shared/dados.js): a asa preta de morcego com
+# Planador "Asas de Brasa" (protótipo, André 2026-12-21; PLANADOR em shared/dados.js; desde 21/12 o modelo do André,
+# montarias3d/planador.glb, feito no Tripo): a asa preta de morcego com
 # dedos e borda dourados, com a heroína DEITADA EM CIMA dela, de bruços, os braços para baixo nas alças (André
 # 21/12: "em vez de ficar embaixo que nem uma asa delta, voar em cima deitado", como no ArcheAge). Sem rastro de
 # brasas atrás (André 21/12: "parece coisa de Minecraft", tirado). As correntes de vento (coluna de brasas e folhas subindo em espiral, visível de longe). Quem anda é o andar.gd
@@ -166,11 +167,11 @@ class Deitar extends SkeletonModifier3D:
 		# cabeça erguida olhando para onde voa (deitada de bruços, o rosto ficaria para baixo)
 		_girar(s, _pescoco, -ERGUE_CABECA * 0.45 * peso)
 		_girar(s, _cabeca, -ERGUE_CABECA * 0.55 * peso)
-		# braços para baixo (André 21/12), um pouco abertos, as mãos nas alças debaixo dos ombros, cotovelo meio dobrado
+		# braços para baixo e para a frente, abertos, as mãos nas alças da borda da frente das asas (modelo do André 21/12)
 		for b in _bracos:
 			var fora: Vector3 = b[3]
-			_apontar(s, b[0], b[1], (-_cima * 0.9 + fora * 0.3 + _frente * 0.1).normalized())
-			_apontar(s, b[1], b[2], (-_cima * 0.85 + _frente * 0.4 + fora * 0.05).normalized())
+			_apontar(s, b[0], b[1], (-_cima * 0.5 + fora * 0.5 + _frente * 0.5).normalized())
+			_apontar(s, b[1], b[2], (-_cima * 0.5 + _frente * 0.8 + fora * 0.1).normalized())
 
 	# gira o osso para ele (do osso até o filho) apontar para "alvo" (direção no espaço do corpo deitado: o giro do
 	# quadril vem junto, então "para baixo" é para baixo de verdade)
@@ -193,9 +194,21 @@ class Deitar extends SkeletonModifier3D:
 		s.set_bone_pose_rotation(o, Quaternion(eixo, ang) * s.get_bone_pose_rotation(o))
 
 # ---------- a asa ----------
+# Modelo do André (21/12, Tripo: "o outro é o glider aí pra você substituir"): asa de morcego preta e dourada. No modelo a
+# frente já é +z (como aqui; André 21/12: estava ao contrário) e a envergadura vai de -0,47 a 0,47; cresce até ENVERGADURA e o corpinho do meio
+# fica logo abaixo da barriga da heroína. Sem o arquivo, vale a asa feita aqui (a de antes).
+const MODELO := "res://montarias3d/planador.glb"
+const MODELO_MEIA := 0.4717 # meia envergadura no arquivo
+const MODELO_TOPO := 0.124 # alto do corpinho do meio no arquivo (onde ela deita)
+const MODELO_FRENTE := 0.4 # m: o modelo vai tanto para a frente
+const BARRIGA_MODELO := -0.12 # m: o topo do corpinho fica tanto abaixo do quadril (encostado na barriga dela)
+
 func _montar_asa() -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = "AsasDeBrasa"
+	var malha := _malha_do_modelo()
+	if malha != null:
+		return _montar_asa_modelo(raiz, malha)
 	var pano := MeshInstance3D.new()
 	pano.mesh = _malha_pano()
 	pano.material_override = _material_pano()
@@ -237,7 +250,99 @@ func _montar_asa() -> Node3D:
 	raiz.add_child(joia)
 	return raiz
 
-const ALCA := Vector3(0.24, -0.34, 0.5) # onde a mão direita segura (espaço da asa; a esquerda é o espelho)
+# a asa do modelo: malha do arquivo com o pano mexendo no vento (as pontas firmes) e as duas alças das mãos
+func _malha_do_modelo() -> Mesh:
+	if not ResourceLoader.exists(MODELO):
+		return null
+	var cena: PackedScene = load(MODELO)
+	if cena == null:
+		return null
+	var n := cena.instantiate()
+	var achou: MeshInstance3D = n if n is MeshInstance3D else null
+	if achou == null:
+		var lista := n.find_children("*", "MeshInstance3D", true, false)
+		if not lista.is_empty():
+			achou = lista[0]
+	var m: Mesh = achou.mesh if achou != null else null
+	n.free()
+	return m
+
+func _montar_asa_modelo(raiz: Node3D, malha: Mesh) -> Node3D:
+	var k := ENVERGADURA / MODELO_MEIA
+	var mi := MeshInstance3D.new()
+	mi.mesh = malha
+	var tex: Texture2D = null
+	var mat0 = malha.surface_get_material(0)
+	if mat0 is BaseMaterial3D:
+		tex = mat0.albedo_texture
+	mi.material_override = _material_modelo(tex)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# vira para a frente (+z), cresce e põe o topo do corpinho logo abaixo da barriga
+	var t := Transform3D(Basis().scaled(Vector3(k, k, k)), Vector3(0, BARRIGA_MODELO - MODELO_TOPO * k, MODELO_FRENTE)) # a cabeça do bicho sai na frente dela, as mãos na borda da frente das asas
+	mi.transform = t
+	raiz.add_child(mi)
+	# as alças: um punho de madeira em cada lado onde as mãos chegam, preso por um pé dourado até o pano
+	var ouro := StandardMaterial3D.new()
+	ouro.albedo_color = OURO
+	ouro.metallic = 0.8
+	ouro.roughness = 0.35
+	var madeira := StandardMaterial3D.new()
+	madeira.albedo_color = Color("4a2c1a")
+	madeira.roughness = 0.7
+	var pts := _pontos_do_modelo(malha, t)
+	for lado in [-1.0, 1.0]:
+		var c := Vector3(ALCA.x * lado, ALCA.y, ALCA.z)
+		raiz.add_child(_vara(c + Vector3(0, 0, -0.09), c + Vector3(0, 0, 0.09), 0.02, madeira))
+		raiz.add_child(_vara(c, Vector3(c.x, _topo_em(pts, c.x, c.z, c.y), c.z), 0.014, ouro))
+	return raiz
+
+# vértices da malha já no espaço da asa (para achar onde o pano está debaixo de cada alça)
+func _pontos_do_modelo(malha: Mesh, t: Transform3D) -> PackedVector3Array:
+	var saida := PackedVector3Array()
+	for si in malha.get_surface_count():
+		var arr := malha.surface_get_arrays(si)
+		for v in arr[Mesh.ARRAY_VERTEX]:
+			saida.append(t * v)
+	return saida
+
+# o alto do pano debaixo de (x, z): o vértice mais alto num palmo em volta que fique abaixo de "ate"
+func _topo_em(pts: PackedVector3Array, x: float, z: float, ate: float) -> float:
+	var melhor := ate - 0.25
+	for v in pts:
+		if absf(v.x - x) < 0.12 and absf(v.z - z) < 0.12 and v.y < ate and v.y > melhor:
+			melhor = v.y
+	return melhor
+
+func _material_modelo(tex: Texture2D) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D cor : source_color, filter_linear_mipmap;
+void vertex() {
+	// pano solto entre o corpo e as pontas: barriga leve para cima (vento por baixo) e tremula; pontas e meio firmes
+	float x = abs(VERTEX.x);
+	float solto = smoothstep(0.06, 0.2, x) * (1.0 - smoothstep(0.36, 0.47, x));
+	// o esqueleto claro (as costelas, como ferro) não mexe: só o pano escuro entre elas (André 21/12)
+	vec3 c = textureLod(cor, UV, 1.0).rgb;
+	float claro = dot(c, vec3(0.3, 0.55, 0.15));
+	solto *= 1.0 - smoothstep(0.22, 0.4, claro);
+	VERTEX.y += solto * (0.008 + 0.0045 * sin(TIME * 9.0 + x * 40.0 + VERTEX.z * 60.0));
+}
+void fragment() {
+	vec4 c = texture(cor, UV);
+	ALBEDO = c.rgb;
+	ROUGHNESS = 0.55;
+	METALLIC = 0.15;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	if tex != null:
+		mat.set_shader_parameter("cor", tex)
+	return mat
+
+const ALCA := Vector3(0.247, -0.17, 0.67) # onde a mão direita segura (espaço da asa; a esquerda é o espelho), medido nos ossos depois do Deitar (André 21/12: falhas na pegada)
 
 # altura do pano em (x, z) sem o bojo: asa em V
 func _y(x: float) -> float:

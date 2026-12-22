@@ -7,7 +7,7 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES, CATALISADOR, ITENS } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
@@ -192,6 +192,55 @@ export function regiaoDesistidaBot(ctx, j, x, z) {
 export function casaDaVoltaBot(ctx) {
   const K = claDoBot(ctx, ctx);
   return K ? ctx.lugarBauCla?.(K) || null : null;
+}
+// a CASA de todo bot (André 2026-12-21: "acabei com as cidades e as casas de recrutas, precisamos reajustar a rotina tanto
+// dos recrutas quanto dos líderes"): as vilas fixas por nível saíram (o Porto de Vael do Nv 50 e Aurora do Nv 100 viraram
+// mato) e bot não tem mais lote nem casa. Quem é de clã mora na CIDADE DO CLÃ, em volta do Armazém (o Baú do Clã): volta para
+// lá depois de caçar, descansa lá, coleta e planta perto dela. Sem clã (ou sem cidade no mapa), a casa da raça de antes
+// (NPC_VIDA.moradia; a Geada no Juncal). Vale igual para recruta do jogador, recruta de clã bot, membro antigo e líder.
+export const CASA_BOT = { raio: 12, cache: 10 }; // raio: o canto dele em volta do Armazém (m); cache: s de jogo entre buscas
+export function casaCidadeBot(ctx) {
+  const t = ctx.tempo || 0, c = ctx._casaCidade;
+  if (c && t - c.t < CASA_BOT.cache && t >= c.t) return c.p;
+  const b = casaDaVoltaBot(ctx), p = b ? { nivel: 0, nome: 'a cidade do clã', x: b.x, z: b.z, r: CASA_BOT.raio } : null;
+  ctx._casaCidade = { t, p };
+  return p;
+}
+// ---------- EVOLUIR O EQUIPAMENTO (André 2026-12-21: "eles só estão fazendo reforço, mas eles não evoluem o equipamento...
+// as pedras que eles ganham para fazer upgrade, não vi ninguém usando até hoje") ----------
+// bau: em casa, pega do Baú do Clã o material da evolução que falta (amiga.js materialEvoluirDoBauAmiga); perto: m do Baú;
+// semLeilao: a poupança da meta do leilão não segura a síntese (líderes Nv 73-88 juntavam para um "Cajado Épico" no leilão e
+// nunca tinham os 8 mil livres; a síntese já faz o Épico)
+// fundir: a barra que falta para evoluir sai do minério do Baú do Clã (3 minérios e 1 do fogo por barra, o da FORNALHA)
+// pedir: o líder põe o material da evolução de cada um (com o catalisador já na mochila) nas ordens de farmar do clã, abaixo da
+// obra da cidade (cla.js faltaClaNpc); recurso de cada item
+export const EVOLUIR_BOT = { bau: true, perto: 25, semLeilao: true, pedir: 0.9,
+  fundir: { barra_cobre: { min: 'minerio_cobre', n: 3, fogo: 'lenha' }, barra_ferro: { min: 'minerio_ferro', n: 3, fogo: 'carvao' } },
+  recurso: { couro: 'couro', tecido: 'tecido', barra_cobre: 'cobre', barra_ferro: 'ferro', cristal: 'cristal', lenha: 'lenha' } };
+// o material da evolução que falta a cada bot do clã que já tem o catalisador: { item: quantos } (ctxs: os contextos deles)
+export function materialEvoluirClaBot(ctxs) {
+  const o = {};
+  for (const x of ctxs) {
+    const a = x.amiga, P = a && x.pecaEvoluirAmiga?.(a); if (!P) continue;
+    const kc = Object.keys(P.R.usa).find((k) => ITENS[k]?.catalisador); if (kc && contar(a.prog.mochila, kc) < 1) continue;
+    for (const [k, n] of Object.entries(P.R.usa)) if (k !== kc && EVOLUIR_BOT.recurso[k]) { const f = n - contar(a.prog.mochila, k); if (f > 0) o[k] = (o[k] | 0) + f; }
+  }
+  return o;
+}
+const _sinCusto = () => CATALISADOR.sintese.custo;
+// quantos do catalisador k ele tem ou consegue fazer na alquimista, juntando em cadeia os de baixo (10 Raros = 1 Épico...)
+export function catalisadorAlcancavelBot(mochila, k) {
+  const I = ITENS[k]; if (!I?.catalisador) return 0;
+  const L = CATALISADOR[I.catalisador]; let n = 0;
+  for (let cr = 1; cr <= I.cr; cr++) { const c = _sinCusto()[cr]; n = contar(mochila, L[cr - 1]) + (cr > 1 && c && cr <= CATALISADOR.sintese.ate ? Math.floor(n / c.n) : 0); }
+  return n;
+}
+// qual catalisador sintetizar agora para chegar ao cr pedido: desce enquanto faltar o de baixo (o Lendário pede 10 Épicos;
+// sem eles, faz um Épico primeiro)
+export function degrauSinteseBot(mochila, tipo, cr) {
+  const L = CATALISADOR[tipo];
+  while (cr > 2 && contar(mochila, L[cr - 2]) < (_sinCusto()[cr]?.n || Infinity)) cr--;
+  return cr;
 }
 // o totem da volta sem casinha: o de casa da raça dele (BOT_MORTES.base), ou null
 // O Totem da cidade do próprio clã vem antes (André 2026-12-19: os bots usam os totens da cidade): é em casa e de graça.

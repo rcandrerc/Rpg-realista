@@ -193,7 +193,7 @@ export const LUGARES_MUNDO = [
   { id: 'c_v7', tipo: 'caca', terra: 'vael', nivel: 40, x: 135, z: -255, r: 14 },
   { id: 'c_v8', tipo: 'caca', terra: 'vael', nivel: 44, x: -360, z: -300, r: 14 },
   { id: 'c_v9', tipo: 'caca', terra: 'vael', nivel: 47, x: 690, z: -60, r: 14 },
-  { id: 'vila_vael', tipo: 'vila', terra: 'vael', nivel: 50, nome: 'Porto de Vael', x: 92, z: 318, r: 35, plano: 0 },
+  { id: 'vila_vael', tipo: 'vila', terra: 'vael', nivel: 50, nome: 'Costa de Vael', x: 92, z: 318, r: 35, plano: 0 },
   { id: 'porto_vael', tipo: 'porto', terra: 'vael', nome: 'Cais de Vael', x: 92, z: 372, r: 9 },
   // Ilha do Meio: um cais de frente para cada continente e os campos dos dois lados da estrada
   { id: 'porto_ilha_o', tipo: 'porto', terra: 'ilha', nome: 'Cais Norte da Ilha', x: 200, z: 559, r: 9 },

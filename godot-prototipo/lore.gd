@@ -21,6 +21,53 @@ static var _dados := {} # id -> dados.json
 static var _origens := {} # malha recortada -> superfícies da malha ajustada que ficaram nela (na ordem)
 static var _ajustadas := {} # "id|modelo|giro" -> ArrayMesh empurrada para fora da pele daquele corpo
 static var _materiais := {} # "id|peça" -> material
+static var _sup_ajustadas := {} # mesma chave de _ajustadas -> [[nome, arrays], ...] (as listas que subiram para a placa)
+static var _md5_malha := {} # arq -> md5 do malha.res (a chave do disco muda quando a roupa muda numa atualização)
+
+# Ajuste guardado no celular (André 2026-12-21, "picos de travada"): empurrar a roupa para fora da pele (_por_fora) custava
+# 200-670 ms num quadro no Poco cada vez que um bot com Lore (todos, com a Armadura Arcana) aparecia. O resultado vai para
+# user://lore_ajuste/ e, da próxima vez (outra sessão também), sai do disco em poucos ms. Mudou o _por_fora, a FOLGA,
+# as camadas ou o corpo por baixo? Suba AJUSTE_VERSAO (o disco velho deixa de valer).
+const AJUSTE_VERSAO := 1
+const PASTA_AJUSTE := "user://lore_ajuste/"
+static var _gravando := [] # tarefas de _gravar ainda não recolhidas
+
+static func _ajuste(chave: String, raiz: Node3D, esq: Skeleton3D, arq: String, T: Array, giro: Basis, canela: PackedFloat32Array) -> Array:
+	var res := "res://lore/%s/malha.res" % arq
+	if not _md5_malha.has(arq):
+		_md5_malha[arq] = FileAccess.get_md5(res)
+	var nome := ("%d|%s|%s|%s|%s" % [AJUSTE_VERSAO, chave, _md5_malha[arq], var_to_str(T).md5_text(), var_to_str(canela).md5_text()]).md5_text()
+	var no_disco := PASTA_AJUSTE + nome + ".bin"
+	if FileAccess.file_exists(no_disco):
+		var f := FileAccess.open(no_disco, FileAccess.READ)
+		if f:
+			var v = f.get_var()
+			if v is Array and not (v as Array).is_empty():
+				return v
+	var sup := _por_fora(raiz, esq, load(res), T, giro, canela)
+	for t in _gravando.duplicate():
+		if WorkerThreadPool.is_task_completed(t):
+			WorkerThreadPool.wait_for_task_completion(t)
+			_gravando.erase(t)
+	_gravando.append(WorkerThreadPool.add_task(_gravar.bind(no_disco, sup))) # grava fora do quadro
+	return sup
+
+static func _gravar(no_disco: String, sup: Array) -> void:
+	DirAccess.make_dir_recursive_absolute(PASTA_AJUSTE)
+	var tmp := no_disco + ".tmp"
+	var g := FileAccess.open(tmp, FileAccess.WRITE)
+	if g == null:
+		return
+	g.store_var(sup)
+	g.close()
+	DirAccess.rename_absolute(tmp, no_disco) # meio arquivo (app fechado no meio) nunca é lido
+
+static func _malha_de(sup: Array) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	for par in sup:
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, par[1])
+		m.surface_set_name(m.get_surface_count() - 1, par[0])
+	return m
 
 # "molde": roupa pintada por nós (ferramentas/aparencia/lore-cetim.py) com a malha, os ossos e as molas de outra
 static func dados(id: String) -> Dictionary:
@@ -205,7 +252,9 @@ static func _vestir_um(raiz: Node3D, esq: Skeleton3D, id: String, k: int, tira: 
 			canela.append(1.0 if ("LowerLeg" in str(b.nome) or "Foot" in str(b.nome) or "Toe" in str(b.nome)) else 0.0)
 	var chave := "%s|%s|%s|%s|%s" % [arq, modelo, str(giro.x.x), str(aperta), str(fechado)]
 	if not _ajustadas.has(chave):
-		_ajustadas[chave] = _por_fora(raiz, esq, load("res://lore/%s/malha.res" % arq), T, giro, canela)
+		var sup := _ajuste(chave, raiz, esq, arq, T, giro, canela)
+		_sup_ajustadas[chave] = sup
+		_ajustadas[chave] = _malha_de(sup)
 	var malha: ArrayMesh = _ajustadas[chave]
 	var parte := str(d.get("parte", ""))
 	var origem := [] # superfície da malha vestida -> peça de dados.pecas
@@ -240,7 +289,7 @@ static func _vestir_um(raiz: Node3D, esq: Skeleton3D, id: String, k: int, tira: 
 			var m2 := ArrayMesh.new()
 			var ficou := []
 			for s in origem:
-				var arr := malha.surface_get_arrays(s)
+				var arr: Array = _sup_ajustadas[chave][s][1] # os dados de antes de subir (ler de volta da placa trava o celular)
 				if cortar.has(s):
 					arr = _metade(arr, d, cortar[s])
 				# metade vazia (a peça toda ficou do outro lado da cintura) não vira superfície: antes ela sumia calada
@@ -438,7 +487,7 @@ static func _tirar_pe(orig: ArrayMesh, skin: Skin) -> ArrayMesh:
 
 # Cada ponto da roupa que ficou por dentro (ou colado) da pele do herói é empurrado para fora pela normal da pele mais
 # perto: o corpo do doador é outro (busto, cintura, ombro).
-static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array, giro: Basis, canela := PackedFloat32Array()) -> ArrayMesh:
+static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array, giro: Basis, canela := PackedFloat32Array()) -> Array:
 	var pos := PackedVector3Array()
 	var nor := PackedVector3Array()
 	# a pele e tudo que veste o corpo por baixo (blusa, tronco com o biquíni pintado, short da Roupa_base): o top da
@@ -483,7 +532,7 @@ static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array,
 		if not grade.has(k):
 			grade[k] = PackedInt32Array()
 		grade[k].append(i)
-	var nova := ArrayMesh.new()
+	var nova := [] # [[nome, arrays], ...] (_malha_de monta)
 	var volta := giro.inverse()
 	for s in malha.get_surface_count():
 		var a := malha.surface_get_arrays(s)
@@ -532,8 +581,7 @@ static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array,
 			if (fora < ESTICA or na_canela > 0.5) and absf(alvo - fora) > 0.0001:
 				v[i] += volta * (nor[melhor] * (alvo - fora))
 		a[Mesh.ARRAY_VERTEX] = v
-		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		nova.surface_set_name(s, malha.surface_get_name(s))
+		nova.append([malha.surface_get_name(s), a])
 	return nova
 
 # pano com luz suave e trama em relevo, com a textura da peça; buraco na textura (renda) vira recorte

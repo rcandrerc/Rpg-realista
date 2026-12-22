@@ -1639,13 +1639,14 @@ func definir_aparencia(a, salvar := true) -> void:
 # e "mudarVisual" para o corpo)
 func abrir_aparencia() -> void:
 	criador.abrir_edicao(aparencia, func(a, corpo):
-		var trocou: bool = corpo != visual
-		trocar_corpo(corpo, false)
-		definir_aparencia(a)
+		# 21/12 (André: peça de Lore da moça recusada depois de trocar o sexo): o recado ao servidor sai ANTES de
+		# refazer o corpo (se algo falhasse lá no meio, o servidor ficava com o corpo antigo) e o corpo vai sempre, não só
+		# quando difere do daqui (o daqui pode já estar diferente do servidor); o servidor ignora o igual
 		if on():
 			rede("mudarAparencia", a)
-			if trocou:
-				rede("mudarVisual", corpo)
+			rede("mudarVisual", corpo)
+		trocar_corpo(corpo, false)
+		definir_aparencia(a)
 		hud.aviso("Aparência salva"), visual)
 
 # corpo que existe no jogo (lista do criador e modelo exportado); senão a Ruiva
