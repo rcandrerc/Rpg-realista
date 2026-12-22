@@ -6571,6 +6571,11 @@ export const DIARIAS = { nivel: 11, fuso: -3, ouro: 30, ouroNv: 3, xp: 0.08, bon
   { id: 'monstros', ev: 'matar', n: 20, txt: 'Derrube 20 monstros', ir: 'caca' },
   { id: 'peixes', ev: 'pesca', n: 5, txt: 'Pesque 5 peixes', ir: 'pesca' },
   { id: 'coleta', ev: 'coleta', n: 15, tipos: ['arvore', 'pedra', 'cobre', 'ferro', 'cristal'], txt: 'Corte ou minere 15 vezes', ir: 'coleta' },
+  // boss de mundo (André 2026-12-22: "pra conseguir o bônus tem q matar pelo menos um world boss"; "até pra mim também...
+  // sozinho, ou com o meu clã, ou com a tropa"): do Nv 28 (o Brasaferro) em diante entra na lista e no bônus; paga
+  // premio x o de uma diária comum. Conta para quem o boss credita (quem bateu e o time perto: dropBoss). Os bots fazem
+  // a raid do lado deles uma vez por dia (RAID_BOSS, shared/regra-bot.js)
+  { id: 'boss', ev: 'boss', n: 1, nivel: 28, premio: 2, txt: 'Derrote um boss de mundo', ir: 'boss' },
 ] };
 // Guilda dos Aventureiros (André 2026-11-18: "contratos de caça... npc de guilda dos aventureiros... ranks de F a SS,
 // missões fáceis subindo e melhorando o reward"; esboço aprovado: /mnt/project-files/guilda/). Regras em shared/guilda.js.

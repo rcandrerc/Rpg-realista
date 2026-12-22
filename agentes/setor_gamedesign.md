@@ -7,5 +7,6 @@
 - História apagada (22/12, só o nível libera); economia/lojas abortadas até o André pedir; missões diárias e da Guilda estão ligadas (`MISSOES_LIGA`).
 - Todo valor novo entra em `shared/dados.js` com número e motivo.
 - Pedras de evolução (22/12, André): monstro comum não solta; baú de dungeon e boss de mundo dão 1 pedra em cascata (`corrida.pedras`, `BOSSES_MUNDO[].drop.pedras`). Baú de dungeon sem penalidade de nível (o freio é o passe); boss de mundo usa `DROP_NIVEL_BOSS` (piso 35%).
+- Diária "Derrote um boss de mundo" (22/12, André): Nv 28+, entra no bônus, prêmio x2 (`DIARIAS.lista` boss). Bots: raid por lado 20h-22h de Brasília, 1 por dia, boss mais forte até o mais fraco do grupo +5, espera 70% do grupo ou 5 min (`RAID_BOSS`). O boss briga com bot que bate nele na arena (passoInimigo). Fora da raid bot não caça boss.
 - Texto do jogo em português do Brasil.
 - Bots: um cérebro só para todos (ver CLAUDE.md). Reputação só com o líder de outro clã (recruta é servo). Sistema novo de bot vai em `shared/regra-bot.js`, sem `if` por tipo/nome; nunca afrouxar `regra-unica-bots.mjs`/`trava-cerebro-unico.mjs` sem OK do André.

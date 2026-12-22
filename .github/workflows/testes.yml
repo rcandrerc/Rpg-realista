@@ -37,6 +37,7 @@ jobs:
     env:
       TOTAL: ${{ github.event.repository.private && 1 || 6 }}
       DUNGEON_CLA: desligada # a dungeon diária dos clãs bot (9h-20h de Brasília) não roda nos outros testes; dungeon-cla-bots.mjs liga
+      RAID_BOSS: desligada # a raid diária dos bots (20h-22h de Brasília) não roda nos outros testes; raid-boss-bots.mjs liga
     steps:
       - uses: actions/checkout@v4
         with:

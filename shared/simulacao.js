@@ -5364,6 +5364,9 @@ export class Simulacao {
     if (alvo && !b.cr && naAreaSegura(alvo.x, alvo.z)) alvo = null; // totem (André 2026-11-10): lá dentro monstro não persegue; volta para casa
     if (alvo && !b.cr && this.mobFechadoPara(b, alvo)) alvo = null; // região fechada para esse herói (André 2026-11-11): não sai atrás dele
     if (alvo && this.entrando(alvo)) alvo = null; // ainda carregando o jogo (ENTRADA_SEGURA)
+    // boss de mundo apanhando de bot (a raid diária dos bots, shared/regra-bot.js, André 2026-12-22): monstro não mira bot fora
+    // de time (ehAlvo), mas o boss briga com quem bate nele dentro da arena; senão ele "largado" voltava inteiro a cada 4 s
+    if (b.bm && !alvo && b.atacantes?.size) { let md = Infinity; for (const id of b.atacantes) { const o = this.jogadores.get(id); if (o?.bot && !o.morto && this.naArena(b, o, COMBATE_BOSS.solta) && dist(o, b) < md) { md = dist(o, b); alvo = o; } } }
     if (b.bm) { if (alvo && !this.naArena(b, alvo, COMBATE_BOSS.solta)) alvo = null; if (this.passoBoss(b, alvo, dt)) return; } // boss de mundo: só briga dentro da arena
     if (t?.skills && !b.bm && !b.hc && this.passoTipoSkills(b, t, alvo, dt)) return; // monstro com golpe de longe (Golem de Magma líder)
     b.ataqueCd -= dt;
@@ -5755,6 +5758,7 @@ export class Simulacao {
   }
   dropBoss(c, j) {
     const B = BOSSES_MUNDO[c.bm], D = B.drop, p = j.prog, ganhou = [];
+    this.contarDiaria(j, 'boss'); // diária "Derrote um boss de mundo" (André 2026-12-22): quem o boss credita, jogador ou bot
     const por = (it) => { if (filtrado(p, it)) return; const q = guardarQueCabe(p.mochila, it); if (q) ganhou.push({ nome: nomeItem(it), r: it.r ?? -1, k: it.k, n: q }); if (q < (it.n || 1)) this.evento({ t: 'aviso', para: j.id, texto: `Mochila cheia! ${nomeItem(it)} ficou no chão` }); };
     const ouro = Math.round((c.nivel || 1) * (DROP_BOSS.ouro[0] + Math.random() * (DROP_BOSS.ouro[1] - DROP_BOSS.ouro[0])) * (ECONOMIA.ouroBoss ?? 1));
     if (ouro) { p.ouro += ouro; this.caixa(j, 'boss', ouro); }
