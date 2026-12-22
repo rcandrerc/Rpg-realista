@@ -358,6 +358,9 @@ export const Cidade = {
   // de minuto em minuto (o passo do clã em simulacao.js): as horas que passaram, com o dono no jogo ou não (André 2026-12-20: "esse
   // farm é 24 horas por dia")
   passoCidades(agora = Date.now()) {
+    return this.juntarAvisosBases ? this.juntarAvisosBases(() => this.passoCidadesJunto(agora)) : this.passoCidadesJunto(agora);
+  },
+  passoCidadesJunto(agora) {
     let salvar = false;
     for (const B of Object.values(this.basesCla || {})) {
       const C = this.cidadeDe(B);

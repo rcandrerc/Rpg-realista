@@ -1,5 +1,5 @@
 # MEMORIA (só o que vale hoje, máx 30 linhas; o histórico fica nos PRs)
-Repo público: nunca pôr senha, chave ou endereço de servidor aqui. App Godot = jogo principal; navegador (client/) = versão alternativa.
+Repo público: nunca pôr senha, chave ou endereço de servidor aqui. App Godot = jogo principal; navegador (client/) = versão alternativa. **Merge bloqueado ou verificação com falha = avisar o André NA HORA** (o que travou e o que está sendo feito; André 22/12); acompanhe as verificações de todo PR até o fim, nunca deixe PR verde parado.
 ## Jogo
 - Age of Embers, mundo Aethra, vilão Vesper. APK Android 10+ 64-bit. Herói VRoid "Ruiva". Sem classe (estilo pela arma), uma linha de armadura, sem mithril.
 - Armadura padrão = Arcana (19/12): casaco de mago do VRoid como Lore base `armadura_{f,m}_r0..r4` (lore.gd `da_armadura`, por raridade de cada peça corpo/pernas/pés; Lore do jogador cobre por cima). Cor do set FIXA por raridade (sem escolha de cor nem de Traje). Pintura: `ferramentas/aparencia/armadura-pinta.py`. Rosto/tiara: depois, à mão.
@@ -22,8 +22,8 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui. App Godot 
 ## Regras do André
 - Gameplay/equilíbrio novo: OK do André ANTES de codar. Bug e desempenho: pode fazer e dar merge direto.
 - Visual novo: foto no jogo e OK antes; animação: vídeo antes. Mapa: carta branca (08/12).
-- Nada some: remoção só com pedido dele e etiqueta "remoção aprovada" (ver `CLAUDE.md`).
-- O irmão do André também mexe no repo: mudança dele é intencional, não "consertar" sem OK.
+- Nada some: remoção só com pedido dele e etiqueta "remoção aprovada" (ver `CLAUDE.md`). O irmão do André também mexe no repo: mudança dele é intencional, não "consertar" sem OK.
+- NADA LONGE MONTA (André 22/12): no celular só monta o que está perto do herói (cidades, bases, lotes, corpos); a única exceção é o destino do teleporte/renascer, que monta durante a canalização (`destino_previo.gd`). Como fazer: `agentes/setor_codigo.md`.
 - Avisar atualização pela versão do app ("app 5001"), não só pelo PR. Sempre "merge", nunca "mesclar". Asset só livre para uso comercial, do repo de fontes; nunca VRoid AvatarSample A/B/C.
 ## Fluxo
 - Agentes por cargo: `agentes/` (líder, código, game design, arte, cidade) + regra no topo do `CLAUDE.md`. Antes de mexer num setor, leia o agente dele.
