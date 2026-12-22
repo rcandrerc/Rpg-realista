@@ -1,0 +1,360 @@
+dia 1 feito em 11.0 min reais
+  teleportes (destrava) até agora: 453 {"destrava: degrau":237,"destrava 15 s":189,"dungeon: saiu sozinho":5,"parede":15,"dungeon: alcançar o dono":7} {"Otávio":52,"Jorge":29,"Mariana":31,"Míriam":57,"Bruna":42,"Márcia":33,"Samuel":43,"Thorvald":6,"Pietra":28,"Lúcia":32,"Flora":30,"Vera":31,"Ulric":11,"Kael":7,"Simone":21}
+  Lâminas Cinzentas: clã Nv 5, cofre 4706, Kael Nv 68, Jorge Nv 73, Márcia Nv 73, Pietra Nv 70, Lúcia Nv 73
+  Presas do Inverno: clã Nv 5, cofre 3090, Ulric Nv 75, Mariana Nv 75, Simone Nv 74, Flora Nv 75, Vera Nv 76
+  Martelos do Norte: clã Nv 5, cofre 2583, Thorvald Nv 65, Otávio Nv 66, Bruna Nv 67, Míriam Nv 67, Samuel Nv 67
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 4 min às 16:43 (grupo 5: Nv 67/69/69/69/68) · baú reliquia_epica, capa, pocao x2, selo_raro
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:48 (grupo 5: Nv 74/74/74/73/73) · baú reliquia_epica, capa, pocao x2, runa_rara
+  dungeon Martelos do Norte: montanha VENCEU em 4 min às 16:50 (grupo 5: Nv 64/66/65/65/65) · baú reliquia_epica, colar, pocao x2, runa_epica, tomo
+  raid geada: Garra do Abismo Nv 62, até 15 bots querendo, 11 no encontro, atacou, boss não caiu
+dia 2 feito em 21.9 min reais
+  teleportes (destrava) até agora: 817 {"destrava: degrau":386,"destrava 15 s":382,"dungeon: saiu sozinho":5,"parede":32,"dungeon: alcançar o dono":12} {"Otávio":84,"Jorge":53,"Mariana":74,"Míriam":72,"Bruna":67,"Márcia":46,"Samuel":56,"Thorvald":7,"Pietra":53,"Lúcia":55,"Flora":69,"Vera":70,"Ulric":17,"Kael":19,"Simone":75}
+  Lâminas Cinzentas: clã Nv 5, cofre 3446, Kael Nv 76, Jorge Nv 81, Márcia Nv 81, Pietra Nv 79, Lúcia Nv 81
+  Presas do Inverno: clã Nv 5, cofre 3480, Ulric Nv 80, Mariana Nv 81, Simone Nv 81, Flora Nv 81, Vera Nv 81
+  Martelos do Norte: clã Nv 5, cofre 3216, Thorvald Nv 74, Otávio Nv 75, Bruna Nv 78, Míriam Nv 77, Samuel Nv 78
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 16:45 (grupo 5: Nv 75/79/79/78/77) · baú botas, pocao x2, selo_raro
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:49 (grupo 5: Nv 79/80/80/80/80) · baú botas, pocao x3, runa_rara
+  dungeon Martelos do Norte: montanha VENCEU em 4 min às 16:51 (grupo 5: Nv 73/77/77/76/74) · baú reliquia_epica, peitoral, pocao x4, selo_raro
+  raid geada: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 3 feito em 33.7 min reais
+  teleportes (destrava) até agora: 734 {"destrava 15 s":451,"destrava: degrau":245,"parede":24,"dungeon: alcançar o dono":14} {"Míriam":37,"Bruna":55,"Otávio":55,"Samuel":50,"Jorge":53,"Ulric":12,"Flora":68,"Márcia":37,"Simone":89,"Vera":76,"Mariana":74,"Lúcia":50,"Pietra":52,"Kael":17,"Thorvald":9}
+  Lâminas Cinzentas: clã Nv 5, cofre 3786, Kael Nv 82, Jorge Nv 86, Márcia Nv 87, Pietra Nv 83, Lúcia Nv 86
+  Presas do Inverno: clã Nv 5, cofre 3893, Ulric Nv 85, Mariana Nv 87, Simone Nv 88, Flora Nv 86, Vera Nv 87
+  Martelos do Norte: clã Nv 5, cofre 3597, Thorvald Nv 80, Otávio Nv 80, Bruna Nv 84, Míriam Nv 83, Samuel Nv 84
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Presas do Inverno: forja perdeu em 7 min às 16:54 (grupo 1: Nv 84)
+  dungeon Lâminas Cinzentas: forja perdeu em 45 min às 17:24 (grupo 5: Nv 81/86/86/86/83)
+  dungeon Martelos do Norte: forja perdeu em 45 min às 17:28 (grupo 5: Nv 79/83/83/82/79)
+  raid geada: Colosso Gélido Nv 76, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 4 feito em 45.1 min reais
+  teleportes (destrava) até agora: 846 {"destrava 15 s":589,"destrava: degrau":231,"parede":12,"dungeon: alcançar o dono":14} {"Simone":63,"Mariana":69,"Márcia":69,"Flora":59,"Vera":85,"Ulric":24,"Jorge":67,"Kael":5,"Pietra":72,"Thorvald":9,"Míriam":44,"Samuel":66,"Otávio":48,"Bruna":48,"Lúcia":118}
+  Lâminas Cinzentas: clã Nv 5, cofre 4127, Kael Nv 86, Jorge Nv 91, Márcia Nv 91, Pietra Nv 88, Lúcia Nv 91
+  Presas do Inverno: clã Nv 5, cofre 5599, Ulric Nv 90, Mariana Nv 92, Simone Nv 93, Flora Nv 91, Vera Nv 92
+  Martelos do Norte: clã Nv 5, cofre 3928, Thorvald Nv 85, Otávio Nv 84, Bruna Nv 89, Míriam Nv 88, Samuel Nv 89
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 16:44 (grupo 5: Nv 85/90/90/90/87) · baú cajado, pocao x3, selo_raro
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:50 (grupo 5: Nv 89/91/91/91/90) · baú cajado, pocao x2, runa_epica
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:50 (grupo 5: Nv 84/88/88/87/83) · baú peitoral, pocao x2, selo_raro, tomo
+  raid geada: Colosso Gélido Nv 76, até 15 bots querendo, 12 no encontro, BOSS CAIU
+dia 5 feito em 56.9 min reais
+  teleportes (destrava) até agora: 1058 {"destrava: degrau":348,"destrava 15 s":684,"parede":13,"dungeon: alcançar o dono":12,"dungeon: saiu sozinho":1} {"Lúcia":123,"Simone":88,"Pietra":79,"Thorvald":4,"Mariana":89,"Vera":100,"Otávio":59,"Míriam":64,"Márcia":84,"Jorge":92,"Bruna":61,"Flora":87,"Samuel":69,"Ulric":57,"Kael":2}
+  Lâminas Cinzentas: clã Nv 5, cofre 15651, Kael Nv 90, Jorge Nv 94, Márcia Nv 95, Pietra Nv 92, Lúcia Nv 94
+  Presas do Inverno: clã Nv 5, cofre 10043, Ulric Nv 93, Mariana Nv 96, Simone Nv 96, Flora Nv 94, Vera Nv 96
+  Martelos do Norte: clã Nv 5, cofre 4167, Thorvald Nv 88, Otávio Nv 87, Bruna Nv 92, Míriam Nv 92, Samuel Nv 92
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 16:46 (grupo 5: Nv 89/94/93/93/90) · baú capa, pocao x3, selo_raro
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:50 (grupo 5: Nv 92/95/95/95/94) · baú peitoral, pocao x2, selo_epico, tomo
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:51 (grupo 5: Nv 87/92/91/91/86) · baú peitoral, pocao x4, selo_raro
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 12 no encontro, BOSS CAIU
+dia 6 feito em 72.3 min reais
+  teleportes (destrava) até agora: 1223 {"destrava: degrau":489,"destrava 15 s":708,"parede":13,"dungeon: saiu sozinho":1,"dungeon: alcançar o dono":12} {"Lúcia":78,"Mariana":93,"Bruna":111,"Thorvald":13,"Samuel":110,"Simone":104,"Vera":112,"Flora":109,"Pietra":75,"Márcia":91,"Míriam":81,"Otávio":86,"Ulric":64,"Jorge":90,"Kael":6}
+  Lâminas Cinzentas: clã Nv 5, cofre 4632, Kael Nv 93, Jorge Nv 98, Márcia Nv 98, Pietra Nv 94, Lúcia Nv 98
+  Presas do Inverno: clã Nv 5, cofre 14029, Ulric Nv 96, Mariana Nv 99, Simone Nv 99, Flora Nv 98, Vera Nv 99
+  Martelos do Norte: clã Nv 5, cofre 5940, Thorvald Nv 91, Otávio Nv 90, Bruna Nv 95, Míriam Nv 94, Samuel Nv 95
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:47 (grupo 5: Nv 95/99/99/98/98) · baú capa, pocao x2, selo_epico
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:47 (grupo 5: Nv 91/95/94/94/90) · baú calca, pocao x2, runa_epica
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 16:48 (grupo 5: Nv 92/98/97/97/94) · baú capa, pocao x2, selo_raro
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 8 no encontro, BOSS CAIU
+dia 7 feito em 87.3 min reais
+  teleportes (destrava) até agora: 1344 {"destrava: degrau":524,"parede":29,"destrava 15 s":755,"dungeon: alcançar o dono":36} {"Samuel":119,"Ulric":34,"Vera":107,"Simone":125,"Míriam":102,"Bruna":115,"Pietra":92,"Flora":101,"Otávio":106,"Márcia":109,"Jorge":84,"Mariana":96,"Lúcia":109,"Thorvald":34,"Kael":11}
+  Lâminas Cinzentas: clã Nv 5, cofre 1226, Kael Nv 95, Jorge Nv 101, Márcia Nv 101, Pietra Nv 97, Lúcia Nv 101
+  Presas do Inverno: clã Nv 5, cofre 14729, Ulric Nv 99, Mariana Nv 101, Simone Nv 102, Flora Nv 101, Vera Nv 102
+  Martelos do Norte: clã Nv 5, cofre 3612, Thorvald Nv 94, Otávio Nv 93, Bruna Nv 98, Míriam Nv 98, Samuel Nv 99
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: forja perdeu em 45 min às 17:25 (grupo 5: Nv 95/100/100/100/96)
+  dungeon Martelos do Norte: forja perdeu em 45 min às 17:29 (grupo 5: Nv 94/98/98/97/93)
+  dungeon Presas do Inverno: vesper perdeu em 45 min às 17:30 (grupo 5: Nv 98/101/102/102/100)
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 8 feito em 98.9 min reais
+  teleportes (destrava) até agora: 1282 {"destrava 15 s":762,"destrava: degrau":444,"parede":31,"dungeon: alcançar o dono":37,"dungeon: saiu sozinho":8} {"Pietra":95,"Thorvald":34,"Bruna":102,"Ulric":15,"Otávio":121,"Simone":107,"Samuel":94,"Míriam":105,"Jorge":101,"Mariana":86,"Lúcia":109,"Márcia":95,"Flora":129,"Vera":78,"Kael":11}
+  Lâminas Cinzentas: clã Nv 5, cofre 5032, Kael Nv 98, Jorge Nv 103, Márcia Nv 103, Pietra Nv 99, Lúcia Nv 103
+  Presas do Inverno: clã Nv 5, cofre 11971, Ulric Nv 101, Mariana Nv 104, Simone Nv 105, Flora Nv 103, Vera Nv 105
+  Martelos do Norte: clã Nv 5, cofre 10544, Thorvald Nv 96, Otávio Nv 96, Bruna Nv 101, Míriam Nv 101, Samuel Nv 102
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:49 (grupo 5: Nv 96/100/100/100/95) · baú calca, pocao x2, selo_raro, tomo
+  dungeon Presas do Inverno: forja perdeu em 16 min às 17:01 (grupo 1: Nv 101)
+  dungeon Lâminas Cinzentas: vesper perdeu em 45 min às 17:29 (grupo 5: Nv 98/103/103/103/99)
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 9 feito em 110.5 min reais
+  teleportes (destrava) até agora: 1175 {"destrava 15 s":736,"destrava: degrau":408,"parede":13,"dungeon: alcançar o dono":10,"dungeon: saiu sozinho":8} {"Jorge":91,"Vera":66,"Samuel":133,"Bruna":111,"Otávio":122,"Ulric":22,"Pietra":94,"Simone":58,"Mariana":76,"Flora":108,"Lúcia":87,"Míriam":92,"Márcia":81,"Thorvald":28,"Kael":6}
+  Lâminas Cinzentas: clã Nv 5, cofre 5213, Kael Nv 100, Jorge Nv 105, Márcia Nv 105, Pietra Nv 102, Lúcia Nv 105
+  Presas do Inverno: clã Nv 5, cofre 9675, Ulric Nv 103, Mariana Nv 105, Simone Nv 106, Flora Nv 105, Vera Nv 106
+  Martelos do Norte: clã Nv 5, cofre 7987, Thorvald Nv 99, Otávio Nv 99, Bruna Nv 103, Míriam Nv 103, Samuel Nv 104
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 16:42 (grupo 5: Nv 100/105/105/105/101) · baú short, pocao x3, selo_raro
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:48 (grupo 5: Nv 103/106/106/105/105) · baú calca, pocao x2, runa_epica
+  dungeon Martelos do Norte: vesper perdeu em 45 min às 17:31 (grupo 5: Nv 99/103/103/103/98)
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 9 no encontro, BOSS CAIU
+dia 10 feito em 121.4 min reais
+  teleportes (destrava) até agora: 1227 {"destrava 15 s":876,"destrava: degrau":330,"parede":12,"dungeon: alcançar o dono":9} {"Lúcia":126,"Samuel":121,"Kael":40,"Pietra":117,"Mariana":86,"Vera":70,"Simone":72,"Jorge":92,"Otávio":91,"Bruna":97,"Míriam":86,"Thorvald":26,"Flora":76,"Ulric":23,"Márcia":104}
+  Lâminas Cinzentas: clã Nv 5, cofre 5312, Kael Nv 102, Jorge Nv 106, Márcia Nv 106, Pietra Nv 104, Lúcia Nv 106
+  Presas do Inverno: clã Nv 5, cofre 8483, Ulric Nv 105, Mariana Nv 106, Simone Nv 106, Flora Nv 106, Vera Nv 107
+  Martelos do Norte: clã Nv 5, cofre 5806, Thorvald Nv 102, Otávio Nv 102, Bruna Nv 105, Míriam Nv 105, Samuel Nv 105
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 16:42 (grupo 5: Nv 102/106/106/106/103) · baú peitoral, pocao x4, runa_rara
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:45 (grupo 5: Nv 105/106/106/106/106) · baú short, pocao x4, selo_raro, selo_mitico, tomo
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:48 (grupo 5: Nv 101/105/105/105/101) · baú peitoral, pocao x4, runa_rara
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 8 no encontro, BOSS CAIU
+dia 11 feito em 132.5 min reais
+  teleportes (destrava) até agora: 1112 {"destrava 15 s":868,"destrava: degrau":207,"parede":12,"dungeon: alcançar o dono":25} {"Bruna":71,"Flora":76,"Míriam":67,"Samuel":72,"Otávio":78,"Kael":38,"Simone":84,"Ulric":11,"Lúcia":125,"Jorge":105,"Márcia":106,"Pietra":119,"Thorvald":9,"Vera":75,"Mariana":76}
+  Lâminas Cinzentas: clã Nv 5, cofre 5376, Kael Nv 104, Jorge Nv 107, Márcia Nv 107, Pietra Nv 105, Lúcia Nv 106
+  Presas do Inverno: clã Nv 5, cofre 6762, Ulric Nv 106, Mariana Nv 107, Simone Nv 107, Flora Nv 106, Vera Nv 107
+  Martelos do Norte: clã Nv 5, cofre 5312, Thorvald Nv 103, Otávio Nv 104, Bruna Nv 106, Míriam Nv 106, Samuel Nv 106
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: forja VENCEU em 30 min às 17:09 (grupo 5: Nv 104/106/106/106/105) · baú reliquia_epica, colar, pocao x3, runa_epica
+  dungeon Presas do Inverno: vesper VENCEU em 30 min às 17:16 (grupo 5: Nv 106/107/107/106/106) · baú reliquia_epica, short, pocao x2, runa_epica
+  dungeon Martelos do Norte: forja VENCEU em 37 min às 17:22 (grupo 5: Nv 103/106/106/106/104) · baú reliquia_epica, colar, pocao x2, runa_epica
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 12 feito em 142.8 min reais
+  teleportes (destrava) até agora: 1028 {"destrava 15 s":773,"destrava: degrau":209,"parede":13,"dungeon: alcançar o dono":33} {"Márcia":89,"Samuel":79,"Mariana":83,"Lúcia":90,"Simone":91,"Bruna":59,"Flora":72,"Míriam":76,"Jorge":99,"Vera":82,"Pietra":104,"Ulric":17,"Otávio":82,"Thorvald":2,"Kael":3}
+  Lâminas Cinzentas: clã Nv 5, cofre 5417, Kael Nv 105, Jorge Nv 107, Márcia Nv 107, Pietra Nv 106, Lúcia Nv 107
+  Presas do Inverno: clã Nv 5, cofre 14825, Ulric Nv 106, Mariana Nv 107, Simone Nv 108, Flora Nv 107, Vera Nv 108
+  Martelos do Norte: clã Nv 5, cofre 12296, Thorvald Nv 105, Otávio Nv 105, Bruna Nv 106, Míriam Nv 106, Samuel Nv 107
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Presas do Inverno: vesper VENCEU em 26 min às 17:10 (grupo 5: Nv 106/108/107/107/107) · baú espada, pocao x2, runa_lendaria, tomo
+  dungeon Lâminas Cinzentas: vesper perdeu em 45 min às 17:28 (grupo 5: Nv 105/107/107/107/106)
+  dungeon Martelos do Norte: forja perdeu em 45 min às 17:29 (grupo 5: Nv 105/107/106/106/105)
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 13 feito em 152.8 min reais
+  teleportes (destrava) até agora: 1072 {"destrava 15 s":790,"destrava: degrau":239,"parede":25,"dungeon: alcançar o dono":18} {"Jorge":102,"Míriam":81,"Lúcia":109,"Kael":3,"Pietra":105,"Márcia":86,"Flora":79,"Mariana":90,"Simone":86,"Vera":77,"Bruna":79,"Samuel":67,"Otávio":82,"Ulric":24,"Thorvald":2}
+  Lâminas Cinzentas: clã Nv 5, cofre 5482, Kael Nv 106, Jorge Nv 108, Márcia Nv 108, Pietra Nv 107, Lúcia Nv 107
+  Presas do Inverno: clã Nv 5, cofre 14302, Ulric Nv 107, Mariana Nv 108, Simone Nv 108, Flora Nv 107, Vera Nv 108
+  Martelos do Norte: clã Nv 5, cofre 14536, Thorvald Nv 106, Otávio Nv 106, Bruna Nv 107, Míriam Nv 107, Samuel Nv 107
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Presas do Inverno: vesper perdeu em 15 min às 16:54 (grupo 1: Nv 107)
+  dungeon Martelos do Norte: vesper perdeu em 24 min às 17:13 (grupo 3: Nv 106/107/106)
+  dungeon Lâminas Cinzentas: forja VENCEU em 28 min às 17:15 (grupo 4: Nv 106/107/107/106) · baú calca, pocao x4, selo_epico
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 14 feito em 163.0 min reais
+  teleportes (destrava) até agora: 1062 {"destrava 15 s":763,"destrava: degrau":251,"parede":31,"dungeon: alcançar o dono":17} {"Ulric":26,"Jorge":104,"Lúcia":104,"Pietra":101,"Vera":66,"Míriam":68,"Mariana":90,"Bruna":83,"Samuel":71,"Flora":90,"Simone":75,"Márcia":98,"Otávio":83,"Thorvald":2,"Kael":1}
+  Lâminas Cinzentas: clã Nv 5, cofre 5504, Kael Nv 106, Jorge Nv 108, Márcia Nv 108, Pietra Nv 107, Lúcia Nv 108
+  Presas do Inverno: clã Nv 5, cofre 8939, Ulric Nv 107, Mariana Nv 108, Simone Nv 109, Flora Nv 108, Vera Nv 109
+  Martelos do Norte: clã Nv 5, cofre 9968, Thorvald Nv 106, Otávio Nv 107, Bruna Nv 107, Míriam Nv 108, Samuel Nv 108
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:52 (grupo 4: Nv 106/108/107/107) · baú capa, pocao x3, selo_raro
+  dungeon Presas do Inverno: forja VENCEU em 21 min às 17:02 (grupo 5: Nv 107/108/108/108/108) · baú reliquia_epica, botas, pocao x4, selo_epico
+  dungeon Lâminas Cinzentas: forja VENCEU em 25 min às 17:05 (grupo 5: Nv 106/108/108/108/107) · baú peitoral, pocao x3, runa_epica
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 15 feito em 173.5 min reais
+  teleportes (destrava) até agora: 1103 {"destrava 15 s":813,"destrava: degrau":249,"parede":20,"dungeon: alcançar o dono":18,"dungeon: saiu sozinho":3} {"Lúcia":103,"Jorge":98,"Pietra":106,"Ulric":20,"Flora":99,"Vera":64,"Bruna":74,"Mariana":96,"Samuel":78,"Márcia":107,"Míriam":66,"Simone":73,"Kael":43,"Otávio":72,"Thorvald":4}
+  Lâminas Cinzentas: clã Nv 5, cofre 5565, Kael Nv 107, Jorge Nv 109, Márcia Nv 109, Pietra Nv 107, Lúcia Nv 109
+  Presas do Inverno: clã Nv 5, cofre 6960, Ulric Nv 108, Mariana Nv 108, Simone Nv 109, Flora Nv 108, Vera Nv 109
+  Martelos do Norte: clã Nv 5, cofre 9786, Thorvald Nv 107, Otávio Nv 107, Bruna Nv 108, Míriam Nv 108, Samuel Nv 108
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:51 (grupo 4: Nv 107/108/108/107) · baú chapeu, pocao x2, runa_rara
+  dungeon Presas do Inverno: forja perdeu em 19 min às 17:05 (grupo 1: Nv 108)
+  dungeon Lâminas Cinzentas: forja VENCEU em 29 min às 17:08 (grupo 5: Nv 107/108/108/108/107) · baú espada, pocao x2, selo_epico
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 16 feito em 184.2 min reais
+  teleportes (destrava) até agora: 1113 {"destrava 15 s":871,"destrava: degrau":208,"parede":16,"dungeon: alcançar o dono":15,"dungeon: saiu sozinho":3} {"Mariana":97,"Márcia":106,"Pietra":111,"Kael":42,"Lúcia":110,"Vera":74,"Jorge":96,"Flora":90,"Simone":76,"Otávio":62,"Míriam":69,"Bruna":85,"Samuel":79,"Ulric":11,"Thorvald":5}
+  Lâminas Cinzentas: clã Nv 5, cofre 5586, Kael Nv 107, Jorge Nv 109, Márcia Nv 109, Pietra Nv 108, Lúcia Nv 109
+  Presas do Inverno: clã Nv 5, cofre 6401, Ulric Nv 108, Mariana Nv 109, Simone Nv 110, Flora Nv 109, Vera Nv 109
+  Martelos do Norte: clã Nv 5, cofre 9786, Thorvald Nv 107, Otávio Nv 108, Bruna Nv 108, Míriam Nv 108, Samuel Nv 109
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:46 (grupo 5: Nv 108/109/109/109/108) · baú peitoral, pocao x4, runa_epica
+  dungeon Lâminas Cinzentas: vesper VENCEU em 27 min às 17:05 (grupo 5: Nv 107/109/109/109/108) · baú reliquia_lendaria, chapeu, pocao x3, selo_lendario
+  dungeon Martelos do Norte: forja perdeu em 38 min às 17:25 (grupo 5: Nv 107/109/108/108/108)
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 17 feito em 194.7 min reais
+  teleportes (destrava) até agora: 1024 {"destrava 15 s":793,"destrava: degrau":198,"parede":17,"dungeon: alcançar o dono":16} {"Míriam":66,"Samuel":85,"Bruna":80,"Vera":83,"Simone":81,"Mariana":81,"Thorvald":2,"Márcia":88,"Pietra":99,"Flora":79,"Otávio":63,"Lúcia":95,"Jorge":95,"Ulric":12,"Kael":15}
+  Lâminas Cinzentas: clã Nv 5, cofre 5586, Kael Nv 108, Jorge Nv 109, Márcia Nv 109, Pietra Nv 108, Lúcia Nv 109
+  Presas do Inverno: clã Nv 5, cofre 5650, Ulric Nv 109, Mariana Nv 109, Simone Nv 110, Flora Nv 109, Vera Nv 110
+  Martelos do Norte: clã Nv 5, cofre 11345, Thorvald Nv 108, Otávio Nv 108, Bruna Nv 109, Míriam Nv 109, Samuel Nv 109
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Presas do Inverno: vesper VENCEU em 23 min às 17:12 (grupo 5: Nv 109/110/110/109/109) · baú short, pocao x2, selo_epico
+  dungeon Martelos do Norte: vesper VENCEU em 32 min às 17:19 (grupo 5: Nv 108/109/109/108/109) · baú reliquia_epica, chapeu, pocao x4, selo_lendario, tomo
+  dungeon Lâminas Cinzentas: vesper perdeu em 45 min às 17:31 (grupo 3: Nv 108/109/109)
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 18 feito em 205.1 min reais
+  teleportes (destrava) até agora: 980 {"destrava 15 s":731,"destrava: degrau":210,"parede":25,"dungeon: alcançar o dono":14} {"Mariana":69,"Samuel":73,"Kael":16,"Jorge":83,"Míriam":66,"Márcia":75,"Vera":90,"Lúcia":87,"Pietra":112,"Simone":84,"Flora":77,"Bruna":67,"Otávio":65,"Ulric":15,"Thorvald":1}
+  Lâminas Cinzentas: clã Nv 5, cofre 5672, Kael Nv 108, Jorge Nv 110, Márcia Nv 110, Pietra Nv 109, Lúcia Nv 110
+  Presas do Inverno: clã Nv 5, cofre 11175, Ulric Nv 109, Mariana Nv 109, Simone Nv 110, Flora Nv 109, Vera Nv 110
+  Martelos do Norte: clã Nv 5, cofre 11345, Thorvald Nv 108, Otávio Nv 109, Bruna Nv 109, Míriam Nv 109, Samuel Nv 110
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Martelos do Norte: vesper perdeu em 25 min às 17:07 (grupo 2: Nv 108/109)
+  dungeon Lâminas Cinzentas: forja VENCEU em 28 min às 17:07 (grupo 5: Nv 108/110/110/109/108) · baú reliquia_epica, short, pocao x3, selo_epico
+  dungeon Presas do Inverno: vesper perdeu em 38 min às 17:27 (grupo 2: Nv 109/110)
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 19 feito em 215.9 min reais
+  teleportes (destrava) até agora: 985 {"destrava 15 s":739,"destrava: degrau":201,"parede":22,"dungeon: alcançar o dono":23} {"Simone":76,"Vera":93,"Otávio":55,"Bruna":60,"Míriam":56,"Pietra":123,"Jorge":82,"Márcia":95,"Samuel":71,"Lúcia":85,"Flora":89,"Mariana":82,"Ulric":14,"Kael":1,"Thorvald":3}
+  Lâminas Cinzentas: clã Nv 5, cofre 5672, Kael Nv 109, Jorge Nv 110, Márcia Nv 110, Pietra Nv 109, Lúcia Nv 110
+  Presas do Inverno: clã Nv 5, cofre 10655, Ulric Nv 110, Mariana Nv 110, Simone Nv 110, Flora Nv 110, Vera Nv 110
+  Martelos do Norte: clã Nv 5, cofre 16141, Thorvald Nv 109, Otávio Nv 109, Bruna Nv 110, Míriam Nv 110, Samuel Nv 110
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:50 (grupo 3: Nv 109/110/109) · baú colar, pocao x4, selo_raro
+  dungeon Presas do Inverno: forja VENCEU em 22 min às 17:03 (grupo 5: Nv 109/110/110/110/110) · baú reliquia_lendaria, colar, pocao x3, runa_epica, tomo
+  dungeon Lâminas Cinzentas: forja VENCEU em 31 min às 17:11 (grupo 5: Nv 109/110/110/110/109) · baú reliquia_lendaria, botas, pocao x3, runa_epica
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 20 feito em 226.6 min reais
+  teleportes (destrava) até agora: 1028 {"destrava 15 s":782,"destrava: degrau":208,"parede":13,"dungeon: alcançar o dono":23,"dungeon: saiu sozinho":2} {"Lúcia":114,"Ulric":62,"Bruna":67,"Samuel":86,"Pietra":90,"Márcia":98,"Mariana":76,"Míriam":65,"Flora":69,"Jorge":88,"Simone":74,"Vera":75,"Otávio":61,"Thorvald":2,"Kael":1}
+  Lâminas Cinzentas: clã Nv 5, cofre 5733, Kael Nv 109, Jorge Nv 111, Márcia Nv 111, Pietra Nv 109, Lúcia Nv 111
+  Presas do Inverno: clã Nv 5, cofre 10283, Ulric Nv 110, Mariana Nv 110, Simone Nv 111, Flora Nv 110, Vera Nv 111
+  Martelos do Norte: clã Nv 5, cofre 5693, Thorvald Nv 109, Otávio Nv 110, Bruna Nv 110, Míriam Nv 110, Samuel Nv 110
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Presas do Inverno: forja perdeu em 45 min às 17:26 (grupo 1: Nv 110)
+  dungeon Lâminas Cinzentas: forja perdeu em 45 min às 17:28 (grupo 3: Nv 109/110/110)
+  dungeon Martelos do Norte: forja perdeu em 45 min às 17:28 (grupo 5: Nv 109/110/110/110/110)
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 21 feito em 237.4 min reais
+  teleportes (destrava) até agora: 996 {"destrava: degrau":190,"destrava 15 s":771,"parede":17,"dungeon: alcançar o dono":16,"dungeon: saiu sozinho":2} {"Flora":60,"Samuel":81,"Mariana":62,"Lúcia":111,"Bruna":70,"Míriam":73,"Vera":73,"Pietra":86,"Márcia":102,"Otávio":67,"Jorge":72,"Simone":70,"Ulric":68,"Kael":1}
+  Lâminas Cinzentas: clã Nv 5, cofre 3990, Kael Nv 109, Jorge Nv 111, Márcia Nv 111, Pietra Nv 110, Lúcia Nv 111
+  Presas do Inverno: clã Nv 5, cofre 5734, Ulric Nv 110, Mariana Nv 110, Simone Nv 111, Flora Nv 110, Vera Nv 111
+  Martelos do Norte: clã Nv 5, cofre 4507, Thorvald Nv 110, Otávio Nv 110, Bruna Nv 110, Míriam Nv 110, Samuel Nv 111
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:47 (grupo 5: Nv 110/111/111/110/110) · baú capa, pocao x2, selo_raro
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:48 (grupo 4: Nv 109/111/110/110) · baú colar, pocao x4, selo_epico
+  dungeon Lâminas Cinzentas: vesper VENCEU em 30 min às 17:07 (grupo 5: Nv 109/111/111/111/109) · baú reliquia_epica, chapeu, pocao x2, selo_epico
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 22 feito em 248.1 min reais
+  teleportes (destrava) até agora: 983 {"destrava 15 s":756,"destrava: degrau":194,"parede":18,"dungeon: alcançar o dono":15} {"Márcia":125,"Mariana":64,"Ulric":12,"Lúcia":87,"Bruna":76,"Vera":78,"Samuel":90,"Pietra":107,"Jorge":74,"Flora":82,"Míriam":62,"Simone":63,"Otávio":60,"Thorvald":3}
+  Lâminas Cinzentas: clã Nv 5, cofre 5754, Kael Nv 110, Jorge Nv 111, Márcia Nv 111, Pietra Nv 110, Lúcia Nv 111
+  Presas do Inverno: clã Nv 5, cofre 21196, Ulric Nv 111, Mariana Nv 111, Simone Nv 112, Flora Nv 110, Vera Nv 111
+  Martelos do Norte: clã Nv 5, cofre 5775, Thorvald Nv 110, Otávio Nv 111, Bruna Nv 111, Míriam Nv 111, Samuel Nv 111
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: vesper VENCEU em 27 min às 17:05 (grupo 5: Nv 110/111/111/111/110) · baú reliquia_epica, calca, pocao x2, runa_epica, tomo
+  dungeon Presas do Inverno: vesper VENCEU em 20 min às 17:06 (grupo 5: Nv 111/111/111/111/110) · baú reliquia_epica, botas, pocao x4, runa_epica, tomo
+  dungeon Martelos do Norte: vesper VENCEU em 27 min às 17:10 (grupo 5: Nv 110/111/111/111/111) · baú capa, pocao x3, runa_lendaria
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 23 feito em 258.3 min reais
+  teleportes (destrava) até agora: 1008 {"destrava 15 s":775,"destrava: degrau":207,"parede":17,"dungeon: alcançar o dono":9} {"Vera":89,"Lúcia":87,"Mariana":80,"Flora":89,"Simone":62,"Otávio":59,"Samuel":96,"Bruna":72,"Pietra":99,"Míriam":65,"Jorge":86,"Márcia":112,"Thorvald":4,"Ulric":7,"Kael":1}
+  Lâminas Cinzentas: clã Nv 5, cofre 5800, Kael Nv 110, Jorge Nv 111, Márcia Nv 112, Pietra Nv 110, Lúcia Nv 112
+  Presas do Inverno: clã Nv 5, cofre 31223, Ulric Nv 111, Mariana Nv 111, Simone Nv 112, Flora Nv 111, Vera Nv 112
+  Martelos do Norte: clã Nv 5, cofre 5775, Thorvald Nv 110, Otávio Nv 111, Bruna Nv 111, Míriam Nv 111, Samuel Nv 111
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Presas do Inverno: vesper perdeu em 13 min às 16:54 (grupo 1: Nv 111)
+  dungeon Martelos do Norte: vesper VENCEU em 27 min às 17:11 (grupo 5: Nv 110/111/111/111/111) · baú reliquia_epica, chapeu, pocao x4, runa_epica
+  dungeon Lâminas Cinzentas: vesper VENCEU em 26 min às 17:12 (grupo 5: Nv 110/112/111/111/110) · baú chapeu, pocao x4, selo_epico, tomo
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 24 feito em 269.1 min reais
+  teleportes (destrava) até agora: 964 {"destrava 15 s":720,"destrava: degrau":206,"parede":27,"dungeon: alcançar o dono":11} {"Flora":87,"Simone":63,"Mariana":75,"Vera":90,"Márcia":88,"Jorge":82,"Míriam":73,"Bruna":55,"Samuel":74,"Lúcia":83,"Pietra":96,"Ulric":13,"Otávio":81,"Thorvald":3,"Kael":1}
+  Lâminas Cinzentas: clã Nv 5, cofre 14210, Kael Nv 110, Jorge Nv 112, Márcia Nv 112, Pietra Nv 111, Lúcia Nv 112
+  Presas do Inverno: clã Nv 5, cofre 30998, Ulric Nv 112, Mariana Nv 111, Simone Nv 112, Flora Nv 111, Vera Nv 112
+  Martelos do Norte: clã Nv 5, cofre 5843, Thorvald Nv 111, Otávio Nv 112, Bruna Nv 112, Míriam Nv 111, Samuel Nv 112
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: vesper perdeu em 6 min às 16:46 (grupo 1: Nv 110)
+  dungeon Presas do Inverno: forja VENCEU em 24 min às 17:07 (grupo 5: Nv 112/112/112/111/111) · baú botas, pocao x3, selo_lendario
+  dungeon Martelos do Norte: vesper VENCEU em 34 min às 17:24 (grupo 4: Nv 111/112/112/111) · baú reliquia_lendaria, chapeu, pocao x2, runa_epica
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 25 feito em 279.8 min reais
+  teleportes (destrava) até agora: 995 {"destrava: degrau":234,"destrava 15 s":700,"parede":26,"dungeon: alcançar o dono":35} {"Mariana":59,"Vera":79,"Lúcia":78,"Jorge":97,"Simone":86,"Pietra":117,"Flora":92,"Márcia":84,"Otávio":77,"Samuel":74,"Ulric":16,"Míriam":76,"Bruna":58,"Thorvald":2}
+  Lâminas Cinzentas: clã Nv 5, cofre 13274, Kael Nv 111, Jorge Nv 112, Márcia Nv 112, Pietra Nv 111, Lúcia Nv 113
+  Presas do Inverno: clã Nv 5, cofre 30854, Ulric Nv 112, Mariana Nv 111, Simone Nv 112, Flora Nv 111, Vera Nv 112
+  Martelos do Norte: clã Nv 5, cofre 5866, Thorvald Nv 111, Otávio Nv 112, Bruna Nv 112, Míriam Nv 112, Samuel Nv 112
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Martelos do Norte: vesper VENCEU em 26 min às 17:15 (grupo 5: Nv 111/112/112/112/112) · baú botas, pocao x4, runa_epica
+  dungeon Lâminas Cinzentas: forja VENCEU em 32 min às 17:16 (grupo 4: Nv 111/112/112/111) · baú chapeu, pocao x4, selo_epico
+  dungeon Presas do Inverno: forja perdeu em 45 min às 17:26 (grupo 4: Nv 112/112/112/111)
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 26 feito em 290.4 min reais
+  teleportes (destrava) até agora: 1012 {"destrava 15 s":732,"destrava: degrau":226,"parede":13,"dungeon: alcançar o dono":40,"dungeon: saiu sozinho":1} {"Mariana":63,"Flora":80,"Otávio":60,"Jorge":113,"Míriam":57,"Vera":85,"Simone":96,"Lúcia":84,"Samuel":73,"Pietra":118,"Márcia":86,"Bruna":72,"Ulric":23,"Thorvald":2}
+  Lâminas Cinzentas: clã Nv 5, cofre 12794, Kael Nv 111, Jorge Nv 113, Márcia Nv 113, Pietra Nv 111, Lúcia Nv 113
+  Presas do Inverno: clã Nv 5, cofre 30700, Ulric Nv 112, Mariana Nv 112, Simone Nv 113, Flora Nv 111, Vera Nv 112
+  Martelos do Norte: clã Nv 5, cofre 5888, Thorvald Nv 112, Otávio Nv 113, Bruna Nv 112, Míriam Nv 112, Samuel Nv 112
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:46 (grupo 5: Nv 112/112/112/112/111) · baú espada, pocao x2, selo_raro
+  dungeon Martelos do Norte: vesper VENCEU em 25 min às 17:08 (grupo 5: Nv 112/112/112/112/112) · baú calca, pocao x4, runa_epica
+  dungeon Lâminas Cinzentas: forja VENCEU em 30 min às 17:15 (grupo 5: Nv 111/113/113/112/111) · baú reliquia_epica, chapeu, pocao x3, runa_epica, tomo
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 27 feito em 300.7 min reais
+  teleportes (destrava) até agora: 1001 {"destrava: degrau":192,"destrava 15 s":762,"parede":21,"dungeon: alcançar o dono":25,"dungeon: saiu sozinho":1} {"Otávio":70,"Vera":78,"Simone":79,"Flora":72,"Bruna":80,"Pietra":109,"Mariana":68,"Lúcia":94,"Márcia":111,"Jorge":100,"Samuel":65,"Míriam":50,"Ulric":23,"Thorvald":2}
+  Lâminas Cinzentas: clã Nv 5, cofre 11683, Kael Nv 111, Jorge Nv 113, Márcia Nv 113, Pietra Nv 111, Lúcia Nv 113
+  Presas do Inverno: clã Nv 5, cofre 30687, Ulric Nv 113, Mariana Nv 112, Simone Nv 113, Flora Nv 111, Vera Nv 113
+  Martelos do Norte: clã Nv 5, cofre 5888, Thorvald Nv 112, Otávio Nv 113, Bruna Nv 112, Míriam Nv 112, Samuel Nv 112
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Presas do Inverno: vesper perdeu em 7 min às 16:49 (grupo 1: Nv 113)
+  dungeon Martelos do Norte: vesper VENCEU em 24 min às 17:12 (grupo 5: Nv 112/113/112/112/112) · baú reliquia_epica, chapeu, pocao x3, runa_epica
+  dungeon Lâminas Cinzentas: forja VENCEU em 29 min às 17:12 (grupo 5: Nv 111/113/113/113/111) · baú espada, pocao x3, runa_lendaria
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 28 feito em 311.8 min reais
+  teleportes (destrava) até agora: 1083 {"destrava 15 s":816,"destrava: degrau":215,"parede":22,"dungeon: alcançar o dono":15,"dungeon: saiu sozinho":15} {"Jorge":116,"Márcia":115,"Lúcia":93,"Pietra":121,"Simone":74,"Bruna":70,"Otávio":53,"Flora":89,"Samuel":66,"Mariana":83,"Vera":73,"Míriam":99,"Ulric":25,"Thorvald":5,"Kael":1}
+  Lâminas Cinzentas: clã Nv 5, cofre 7087, Kael Nv 112, Jorge Nv 113, Márcia Nv 113, Pietra Nv 112, Lúcia Nv 114
+  Presas do Inverno: clã Nv 5, cofre 31408, Ulric Nv 113, Mariana Nv 112, Simone Nv 113, Flora Nv 112, Vera Nv 113
+  Martelos do Norte: clã Nv 5, cofre 5931, Thorvald Nv 113, Otávio Nv 113, Bruna Nv 113, Míriam Nv 112, Samuel Nv 113
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: vesper perdeu em 5 min às 16:43 (grupo 1: Nv 112)
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:49 (grupo 5: Nv 113/113/113/112/112) · baú colar, pocao x2, runa_rara
+  dungeon Martelos do Norte: vesper VENCEU em 25 min às 17:10 (grupo 5: Nv 113/113/113/112/112) · baú short, pocao x4, selo_epico
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 29 feito em 322.2 min reais
+  teleportes (destrava) até agora: 1200 {"destrava 15 s":821,"destrava: degrau":234,"parede":16,"dungeon: alcançar o dono":14,"dungeon: saiu sozinho":115} {"Mariana":70,"Lúcia":134,"Márcia":102,"Pietra":137,"Jorge":185,"Simone":69,"Míriam":100,"Samuel":102,"Bruna":83,"Thorvald":5,"Otávio":45,"Flora":67,"Vera":72,"Ulric":28,"Kael":1}
+  Lâminas Cinzentas: clã Nv 5, cofre 6142, Kael Nv 112, Jorge Nv 114, Márcia Nv 114, Pietra Nv 112, Lúcia Nv 114
+  Presas do Inverno: clã Nv 5, cofre 31208, Ulric Nv 114, Mariana Nv 112, Simone Nv 114, Flora Nv 112, Vera Nv 113
+  Martelos do Norte: clã Nv 5, cofre 5974, Thorvald Nv 113, Otávio Nv 114, Bruna Nv 113, Míriam Nv 113, Samuel Nv 113
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:45 (grupo 4: Nv 113/113/113/112) · baú short, pocao x4, selo_raro
+  dungeon Lâminas Cinzentas: forja VENCEU em 24 min às 17:09 (grupo 5: Nv 112/114/113/113/112) · baú espada, pocao x3, runa_epica, tomo
+  dungeon Martelos do Norte: vesper VENCEU em 31 min às 17:13 (grupo 4: Nv 113/113/113/113) · baú colar, pocao x4, runa_epica
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 30 feito em 332.2 min reais
+  teleportes (destrava) até agora: 1276 {"destrava 15 s":730,"destrava: degrau":194,"dungeon: saiu sozinho":323,"parede":15,"dungeon: alcançar o dono":14} {"Lúcia":145,"Otávio":61,"Ulric":15,"Márcia":117,"Míriam":71,"Simone":59,"Jorge":319,"Pietra":136,"Bruna":81,"Samuel":90,"Vera":72,"Flora":53,"Mariana":57}
+  Lâminas Cinzentas: clã Nv 5, cofre 5996, Kael Nv 112, Jorge Nv 114, Márcia Nv 114, Pietra Nv 112, Lúcia Nv 114
+  Presas do Inverno: clã Nv 5, cofre 38245, Ulric Nv 114, Mariana Nv 113, Simone Nv 114, Flora Nv 112, Vera Nv 113
+  Martelos do Norte: clã Nv 5, cofre 5974, Thorvald Nv 114, Otávio Nv 114, Bruna Nv 113, Míriam Nv 113, Samuel Nv 113
+  cidade Lâminas Cinzentas: Era 5, 1 prédios (0 em obra)
+  cidade Presas do Inverno: Era 5, 1 prédios (0 em obra)
+  cidade Martelos do Norte: Era 5, 1 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 16:42 (grupo 5: Nv 112/114/114/114/112) · baú peitoral, pocao x4, selo_raro, tomo
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:50 (grupo 5: Nv 113/114/113/113/113) · baú cajado, pocao x3, selo_raro
+  raid geada: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+fim em 332.2 min
