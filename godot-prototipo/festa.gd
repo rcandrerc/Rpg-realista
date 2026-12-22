@@ -183,6 +183,11 @@ func atalho(p: Vector2) -> bool:
 		m.menu.abrir("status")
 	return true
 
+# missão concluída (Diárias, Guilda, Missões de Reputação): a janela grande com o nome
+func missao(nome: String, sub := "", lista: Array = []) -> void:
+	_faixa({"tipo": "grande", "cab": "MISSÃO CONCLUÍDA", "titulo": nome, "sub": sub, "lista": lista, "cor": SISTEMA, "tit": Color("ffe7a8"), "dur": 3.2 + 0.6 * lista.size(),
+		"som": "festa_missao", "coluna": "9fe4ff", "faiscas": 30, "soco": 2.5})
+
 func liberado(txt: String) -> void:
 	# várias coisas liberadas juntas (subiu 2 níveis, missão que abre zona) viram uma janela só
 	for f in _fila:
