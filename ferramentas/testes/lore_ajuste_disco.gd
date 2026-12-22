@@ -82,6 +82,17 @@ func _rodar() -> void:
 		if DirAccess.get_files_at(Lore.PASTA_AJUSTE).size() != antes + 1:
 			print("FALHA %s: chave nova não gerou arquivo novo" % arq)
 			falhas += 1
+		# recorte (vestido cortado na cintura): do disco igual ao calculado
+		Lore._sup_ajustadas[chave] = a
+		var origem := range(a.size())
+		var r1: Array = Lore._recorte(chave, chave + "|sem[]|cima", origem, {0: true}, d)
+		for t in Lore._gravando:
+			WorkerThreadPool.wait_for_task_completion(t)
+		Lore._gravando.clear()
+		var r2: Array = Lore._recorte(chave, chave + "|sem[]|cima", origem, {0: true}, d)
+		if var_to_bytes(r1) != var_to_bytes(r2) or (r1[1] as Array).is_empty():
+			print("FALHA %s: recorte do disco diferente" % arq)
+			falhas += 1
 		var m: ArrayMesh = Lore._malha_de(b)
 		if m.get_surface_count() != b.size():
 			print("FALHA %s: malha montada com %d superfícies" % [arq, m.get_surface_count()])

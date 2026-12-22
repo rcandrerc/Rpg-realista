@@ -63,20 +63,37 @@ func do_servidor(ev: Dictionary) -> void:
 		var k := str(B.k)
 		if antes.has(k) and antes[k] == B:
 			iguais[k] = true
+	# medidores por etapa (André 2026-12-22: 1,6 s num aviso de bases no boss; aparecem no registro de lentidão)
+	var tp := Time.get_ticks_usec()
 	var chao := _chao_das_bases() # antes de tudo: as peças e as estacas ficam no chão novo
+	tp = _parte("b:chao", tp)
 	_estradas_do_raio()
+	tp = _parte("b:estradas", tp)
 	_por_solidos(iguais)
+	tp = _parte("b:solidos", tp)
 	_por_vilas(iguais)
+	tp = _parte("b:vilas", tp)
 	_por_enfeites(chao) # só as bases que mudaram e as que ficam onde a altura do chão mudou (as estacas e os nomes ficam no chão)
+	tp = _parte("b:enfeites", tp)
 	_por_forja()
 	_por_chaos()
+	tp = _parte("b:forja_chaos", tp)
 	_tirar_arvores()
+	tp = _parte("b:arvores", tp)
 	if m.get("totem") != null: # os Totens das cidades prontos viram destinos de teleporte (totem.gd); depois do chão das bases (a pedra fica no platô)
 		m.totem.cidades_mudaram(bases, meu, amigas)
+	tp = _parte("b:totem", tp)
 	# a batida dos móveis dos lotes da base usa o chão da base (construcao.gd _chao: base_em); se os lotes chegaram antes
 	# das bases, ela ficou no chão 0 e o herói passava por cima (André 2026-11-23: "os móveis ficaram não sólidos")
 	if m.construcao != null and m.construcao.has_method("_refazer_solidos"):
 		m.construcao._refazer_solidos(true) # (true, FPS parte 28: o chão, os sólidos e as vilas das bases mudaram; todos os terrenos refazem)
+	_parte("b:refazer_solidos", tp)
+
+static func _parte(nome: String, t0: int) -> int:
+	var agora := Time.get_ticks_usec()
+	if agora - t0 >= 1000 and Engine.has_meta("lentidao"):
+		Engine.get_meta("lentidao").ev(nome, t0)
+	return agora
 
 # ---------- o chão pintado da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura) ----------
 # O servidor manda cid.chao = [i, j, t, ...]: quadrados de D.cidade.chao.grade m em volta do centro da base, t 1 terra,
