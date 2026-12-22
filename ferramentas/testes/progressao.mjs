@@ -1,10 +1,12 @@
-// Teste da progressão até o Nv 100 (André 2026-11-10): missões principais em ordem, zonas fechadas pela névoa, o que
-// abre por nível e conta antiga ganhando as missões até o nível dela. Uso: node ferramentas/testes/progressao.mjs
-import './_missoes-ligadas.mjs'; // missões desligadas no jogo (André 2026-11-27): o motor delas segue testado ligado
-import { Simulacao, MAPA_CLAREIRA, HISTORIA, ZONAS, LIBERA_NIVEL, CACA, TOTENS, xpProximo } from '../../shared/index.js';
+// Teste da progressão até o Nv 100 (André 2026-11-10): zonas fechadas pela névoa e o que abre por nível (a história, que
+// também abria, saiu em 2026-12-22: só o nível abre, pela tabela HISTORIA de shared/dados.js) e conta antiga com o que já
+// tinha aberto. Uso: node ferramentas/testes/progressao.mjs
+import { NEVOA_ABERTA } from '../../shared/dados.js';
+import { Simulacao, MAPA_CLAREIRA, HISTORIA, ZONAS, CACA, TOTENS, xpProximo } from '../../shared/index.js';
 import { progressoValido } from '../../shared/progresso.js';
-import { ZONAS_GEO, zonaFechadaEm, liberado, histPorNivel, motivoLibera, naZona } from '../../shared/historia.js';
-import { missaoDeCidade } from './_cidades-removidas.mjs'; // as cidades fixas saíram (André 2026-12-21)
+import { ZONAS_GEO, zonaFechadaEm, liberado, motivoLibera, naZona } from '../../shared/historia.js';
+// o motor da névoa testado sem a faixa que já começa aberta (no jogo, NEVOA_ABERTA.ate abre as regiões até o Nv 48)
+const ATE = NEVOA_ABERTA.ate; NEVOA_ABERTA.ate = 0;
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
 const j = s.adicionarJogador('A', 'Ana');
@@ -13,68 +15,41 @@ const avisos = (ev) => ev.filter((e) => e.t === 'aviso' && e.para === 'A').map((
 const npc = (id) => s.mapa.npcs.find((n) => n.id === id);
 const ir = (x, z) => Object.assign(j, { x, z, y: s.terreno.altura(x, z), cliente: null, orcT: null });
 
-// dados: toda missão aponta para NPC, campo e zona que existem; cada zona é liberada por uma missão
-for (const M of HISTORIA) {
-  if (missaoDeCidade(M)) continue; // a missão fala com um NPC de uma cidade fixa que saiu (história desligada)
-  ok(!!npc(M.npc), `${M.id}: NPC ${M.npc} existe`);
-  for (const c of M.matar?.campos || []) ok(CACA.some((k) => k.id === c), `${M.id}: campo ${c} existe`);
-  // o NPC da missão fica fora das zonas que ainda estão fechadas quando ele dá a missão
-  const p = { nivel: M.nv, hist: { p: HISTORIA.indexOf(M), ac: false, n: 0 } };
-  // André 2026-12-02: história desligada e abandonada; Malaquias e Bráulio foram para o lado Juncal (Geada) a pedido dele
-  // 2026-12-03 (packs na área de combate, André): Pedrão, Malaquias e Sálvia mudaram de lugar (N.antes); vale o mesmo
-  const N = npc(M.npc); if (N.raca !== 'geada' && !N.antes) ok(!zonaFechadaEm(p, N.x, N.z), `${M.id}: ${N.nome} está fora da névoa na hora da missão`);
-  // e os campos da missão já estão liberados
-  for (const c of M.matar?.campos || []) { const k = CACA.find((o) => o.id === c); ok(!zonaFechadaEm(p, k.x, k.z), `${M.id}: campo ${c} já aberto`); }
-}
-for (const Z of ZONAS) ok(HISTORIA.some((M) => M.libera.includes(Z.id)), `zona ${Z.id} tem missão`);
-ok(HISTORIA.every((M, i) => !i || M.nv >= HISTORIA[i - 1].nv), 'missões em ordem de nível');
+// dados: cada zona abre numa linha da tabela, e a tabela está em ordem de nível
+for (const Z of ZONAS) ok(HISTORIA.some((M) => M.libera.includes(Z.id)), `zona ${Z.id} abre num nível`);
+ok(HISTORIA.every((M, i) => !i || M.nv >= HISTORIA[i - 1].nv), 'tabela em ordem de nível');
 
-// regiões (André 2026-11-11): a Vila (R0) começa aberta com o campo Nv 1 e o Nv 3; o resto do mapa de hoje fechado
-const novo = { nivel: 1, hist: { p: 0, ac: false, n: 0 } };
+// regiões (André 2026-11-11): a Vila (R0) começa aberta com o campo Nv 1 e o Nv 3; o que é de nível mais alto, fechado
+const novo = { nivel: 1, hist: { v: 3, p: 0 } };
 const campo = (id) => CACA.find((k) => k.id === id);
 ok(!zonaFechadaEm(novo, campo('caca1').x, campo('caca1').z) && !zonaFechadaEm(novo, campo('caca2').x, campo('caca2').z), 'campos Nv 1 e Nv 3 abertos no começo');
-for (const id of ['caca3', 'caca5', 'caca6', 'caca9', 'caca11']) ok(!!zonaFechadaEm(novo, campo(id).x, campo(id).z), `${id} fechado no começo`);
+for (const id of ['caca6', 'caca7', 'caca8', 'caca11']) ok(!!zonaFechadaEm(novo, campo(id).x, campo(id).z), `${id} fechado no começo`);
 for (const n of ['lider', 'ferreiro', 'curandeira', 'andarilho', 'comerciante', 'reset']) ok(!zonaFechadaEm(novo, npc(n).x, npc(n).z), `${n} fora da névoa no começo`);
-// história v2, Entrega 3 (plano aprovado pelo André 2026-11-11): a Mirela, a alquimista, tinha mudado para a Vila do Rio Claro;
-// com as cidades fixas fora do mapa (André 2026-12-21) ela fica na casa dela, na Clareira
+// a Mirela, a alquimista, tinha mudado para a Vila do Rio Claro; com as cidades fixas fora do mapa (André 2026-12-21) ela
+// fica na casa dela, na Clareira
 ok(!npc('alquimista').vila && !zonaFechadaEm(novo, npc('alquimista').x, npc('alquimista').z) && liberado(progressoValido({ nivel: 31, mochila: [] }), 'B1'), 'alquimista na Clareira, aberto com o Oeste de Vael');
 // toda região cobre um pedaço de terra de verdade e todo campo de caça fora da Vila cai em alguma região
 for (const k of CACA) { const Z = ZONAS_GEO.find((z) => naZona(z, k.x, k.z)); ok(['caca1', 'caca2'].includes(k.id) ? !Z : !!Z, `campo ${k.id} na região ${Z?.id || 'Vila'}`); }
 for (const t of TOTENS.lista) { const Z = ZONAS_GEO.find((z) => naZona(z, t.x, t.z)); ok(t.id === 'clareira' ? !Z : !!Z, `totem ${t.id} na zona ${Z?.id || '-'}`); }
 
-// conta antiga: as missões até o nível dela contam como feitas
+// conta antiga sem hist: o que o nível dela abre conta como aberto
 ok(progressoValido({ nivel: 31, mochila: [] }).hist.p === HISTORIA.filter((M) => M.nv <= 31).length && liberado(progressoValido({ nivel: 31, mochila: [] }), 'B1'), 'conta antiga Nv 31 abre até o Oeste de Vael');
 ok(progressoValido({ nivel: 100, mochila: [] }).hist.p === HISTORIA.length, 'conta antiga Nv 100 abre tudo');
-ok(j.prog.hist.p === 0, 'personagem novo começa na missão 1');
+ok(j.prog.hist.p === 0, 'personagem novo não tem nada aberto além do nível');
 
-// névoa: entrar no campo dos lobos (fechado) não deixa e avisa
-ir(104, 52); correr(0.1);
-let ok1 = s.posicaoCliente('A', { x: 104, y: s.terreno.altura(104, 40), z: 40, ry: 0 });
-ok(!ok1, 'não entra nos Campos do Leste fechados');
+// névoa: entrar no campo do lago (1c, Nv 8) no Nv 1 não deixa
+const lago = campo('caca6'), Zl = zonaFechadaEm(j.prog, lago.x, lago.z);
+let fora = null; for (let d = 1; d < 200 && !fora; d++) { const x = lago.x - d, z = lago.z - d; if (!zonaFechadaEm(j.prog, x, z)) fora = { x, z }; }
+ok(Zl?.id === '1c' && !!fora, `o campo do lago está na região 1c, fechada no Nv 1 (borda em ${fora?.x}, ${fora?.z})`);
+ir(fora.x, fora.z); correr(0.1);
+const dentro = { x: fora.x + 1, z: fora.z + 1 }; // o último ponto fechado do caminho até a borda
+ok(!!zonaFechadaEm(j.prog, dentro.x, dentro.z) && !s.posicaoCliente('A', { x: dentro.x, y: s.terreno.altura(dentro.x, dentro.z), z: dentro.z, ry: 0 }), 'não entra no campo do lago fechado');
 let ev = correr(0.1); ok(true, 'aviso: ' + avisos(ev));
+j.prog.nivel = 8; ok(!zonaFechadaEm(j.prog, lago.x, lago.z), 'no Nv 8 o caminho do lago abre');
+j.prog.nivel = 1;
 
-// capítulo 1 (história v2): o Aldo dá "Acordar"; a missão que abre os Campos do Leste é a 3ª (a3). O teste inteiro do
-// Ato I fica em ferramentas/testes/historia.mjs; aqui só o essencial da névoa.
-const L = npc('lider'); ir(L.x + 1, L.z); s.falar('A'); ev = correr(0.1);
-ok(j.prog.hist.ac && j.prog.hist.p === 0, 'Aldo deu a missão 1: ' + avisos(ev));
-const i3 = HISTORIA.findIndex((M) => M.id === 'a3');
-Object.assign(j.prog.hist, { p: i3, ac: true, e: 0, n: 0 });
-const ci = s.cacas.findIndex((c) => c.def.id === 'caca1');
-for (let k = 0; k < 6; k++) s.contarHistoria(j, { tipo: 'puglin', sp: { caca: ci } });
-ok(j.prog.hist.e === 1, 'contou 6 Puglins: agora o Gorduncho');
-s.contarHistoria(j, { tipo: 'puglin', sp: { caca: ci }, hc: 'gorduncho' });
-ir(77, -8); correr(0.6);
-ok(j.prog.hist.e === 3, 'tocou no fragmento: volta ao Aldo');
-const ouro0 = j.prog.ouro; ir(L.x + 1, L.z); s.falar('A'); ev = correr(0.1);
-ok(j.prog.hist.p === i3 + 1 && liberado(j.prog, '1b') && j.prog.ouro > ouro0, 'entregou: Campos do Leste liberados | ' + avisos(ev));
-ok(s.posicaoCliente('A', { x: j.x, y: j.y, z: j.z, ry: 0 }) !== false, 'segue andando');
-
-// forja: antes da missão do Tomás, não cria; na etapa de fundir, libera
-ok(/Tomás|forja/.test(motivoLibera(j.prog, 'forja')), 'forja fechada antes da missão do cobre: ' + motivoLibera(j.prog, 'forja'));
-j.prog.nivel = 3; const T = npc('ferreiro'); ir(T.x + 1, T.z); s.falar('A'); correr(0.1);
-ok(j.prog.hist.ac && HISTORIA[j.prog.hist.p].id === 'a4', 'Tomás deu a missão do cobre');
-s.historia(j, 'item', { k: 'minerio_cobre', n: 6, de: 'coleta' });
-ok(liberado(j.prog, 'forja'), 'minerou o cobre: a forja abre para fundir');
+// forja: abre no nível dela
+ok(motivoLibera({ nivel: 2 }, 'forja') !== '' && motivoLibera({ nivel: 3 }, 'forja') === '', 'forja fechada antes do Nv 3: ' + motivoLibera({ nivel: 2 }, 'forja'));
 
 // níveis
 ok(motivoLibera({ nivel: 4 }, 'receita', 'peitoral') === 'Libera no nível 8', 'peitoral no Nv 8');
@@ -82,30 +57,35 @@ ok(motivoLibera({ nivel: 9 }, 'evoluir', 2) === 'Libera no nível 20' && motivoL
 ok(motivoLibera({ nivel: 14 }, 'obra', 'carrinho') === 'Libera no nível 15', 'carrinho no Nv 15');
 ok(motivoLibera({ nivel: 11 }, 'pack') !== '' && motivoLibera({ nivel: 12 }, 'pack') === '', 'packs no Nv 12');
 
-// lobo: sem a missão do Bento não monta
-j.montado = null; s.montar('A'); ev = correr(0.1); ok(!j.montado, 'sem a missão 3 não monta: ' + avisos(ev));
-// subir de nível avisa o que abriu (e a missão do Bento, a próxima depois do capítulo 2)
-Object.assign(j.prog.hist, { p: HISTORIA.findIndex((M) => M.id === 'a7'), ac: false, e: 0, n: 0 });
+// lobo: antes do nível dele não monta (o resto em lobo-nivel.mjs)
+j.montado = null; s.montar('A'); ev = correr(0.1); ok(!j.montado, 'no Nv 1 não monta o lobo: ' + avisos(ev));
+// subir de nível avisa o que abriu
+j.prog.nivel = 3; j.prog.xp = 0;
 s.ganharXP(j, xpProximo(3) + xpProximo(4) + 1); ev = correr(0.1);
-ok(/Liberado: .*Capacete|Liberado: .*Fornalha/.test(avisos(ev)) && /Missão nova: fale com Bento/.test(avisos(ev)), 'Nv 5 avisa o que abriu e a missão nova | ' + avisos(ev));
+ok(/Liberado: .*Capacete|Liberado: .*Fornalha/.test(avisos(ev)) && !/Missão nova/.test(avisos(ev)), 'Nv 5 avisa o que abriu (e nada de missão nova) | ' + avisos(ev));
 
 // totem numa zona fechada: não viaja
-j.prog.totens = ['clareira', 'rio_claro']; j.prog.ouro = 5000; const C = TOTENS.lista[0]; ir(C.x + 3, C.z); correr(0.1);
-s.irTotem('A', 'rio_claro'); ev = correr(0.2); ok(/Região fechada: .*Conclua a missão/.test(avisos(ev)), 'totem dentro da névoa não leva: ' + avisos(ev));
+j.prog.totens = ['clareira', 'ilha']; j.prog.ouro = 5000; const C = TOTENS.lista[0]; ir(C.x + 3, C.z); correr(0.1);
+s.irTotem('A', 'ilha'); ev = correr(0.2); ok(/Região fechada: .*nível/.test(avisos(ev)), 'totem dentro da névoa não leva: ' + avisos(ev));
 // ilha e Aurora: a terra inteira (e um pouco de mar) fecham
 ok(zonaFechadaEm(j.prog, 200, 662)?.id === 'C' && zonaFechadaEm(j.prog, 200, 1085)?.id === 'D1' && !zonaFechadaEm(j.prog, 200, 520), 'ilha e Aurora fechadas, o mar do meio aberto');
 
 // monstro de região fechada não persegue nem apanha de quem está fora (André 2026-11-11: puxou mob pela névoa)
 { const s2 = new Simulacao(MAPA_CLAREIRA); const k = s2.adicionarJogador('K', 'Kai');
-  const ci3 = s2.cacas.findIndex((c) => c.def.id === 'caca3'); const b = s2.inimigos.find((e) => e.sp?.caca === ci3 && !e.morto) || s2.criarInimigo({ tipo: 'lobo', x: 104, z: 30, caca: ci3, nivel: 5 });
-  ok(s2.mobFechadoPara(b, k), 'lobo do campo fechado conta como fechado para o herói Nv 1');
+  const ci6 = s2.cacas.findIndex((c) => c.def.id === 'caca6'); const b = s2.inimigos.find((e) => e.sp?.caca === ci6 && !e.morto) || s2.criarInimigo({ tipo: campo('caca6').tipos?.[0] || 'lobo', x: lago.x, z: lago.z, caca: ci6, nivel: 8 });
+  ok(s2.mobFechadoPara(b, k), 'bicho do campo fechado conta como fechado para o herói Nv 1');
   const v0 = b.vida; s2.ferir(b, 50, k); ok(b.vida === v0, 'golpe do herói de fora não tira vida dele');
-  k.prog.hist.p = HISTORIA.findIndex((M) => M.id === 'a3') + 1; ok(!s2.mobFechadoPara(b, k), 'depois da missão dos Puglins vale de novo'); }
+  k.prog.nivel = 8; ok(!s2.mobFechadoPara(b, k), 'no Nv 8 vale de novo'); }
 
 // André 2026-11-11: "consegui passar pela névoa andando esquisito". O celular insiste em andar para dentro; o servidor
 // recusa, anda o herói pelo joystick e antes ele escalava a borda da névoa como parede. Agora tem que ficar fora.
-{ const s3 = new Simulacao(MAPA_CLAREIRA); const k = s3.adicionarJogador('K', 'Kai'); k.prog.nivel = 10; k.prog.hist = { p: 0, ac: false, n: 0 };
-  for (const mont of [null, 'lobo']) for (const [x0, z0, dx, dz] of [[80, 0, 1, 0], [0, 60, 0, 1], [-50, 0, -1, 0], [0, -60, 0, -1]]) {
+{ const s3 = new Simulacao(MAPA_CLAREIRA); const k = s3.adicionarJogador('K', 'Kai'); k.prog.nivel = 1; k.prog.hist = { v: 3, p: 0 };
+  // de 4 pontos fora da névoa, insiste andando na direção de 4 campos fechados (1c, 1d, 1f)
+  const alvos = ['caca6', 'caca8', 'caca7', 'caca11'].map(campo);
+  for (const mont of [null, 'lobo']) for (const a of alvos) {
+    let x0 = a.x, z0 = a.z; const ang = Math.atan2(a.z, a.x), dx = Math.cos(ang), dz = Math.sin(ang);
+    while (zonaFechadaEm(k.prog, x0, z0) && Math.hypot(x0, z0) > 5) { x0 -= dx; z0 -= dz; }
+    x0 -= dx * 4; z0 -= dz * 4;
     Object.assign(k, { x: x0, z: z0, y: s3.terreno.altura(x0, z0), cliente: null, orcT: null, montado: mont, esc: null });
     let cx = x0, cz = z0;
     for (let t = 0; t < 600; t++) {
@@ -113,8 +93,9 @@ ok(zonaFechadaEm(j.prog, 200, 662)?.id === 'C' && zonaFechadaEm(j.prog, 200, 108
       const c = s3.passo(0.05).find((e) => e.t === 'corrigir' && e.para === 'K'); if (c) { cx = c.x; cz = c.z; }
       cx += dx * 0.4; cz += dz * 0.4; s3.posicaoCliente('K', { x: cx, y: s3.terreno.altura(cx, cz), z: cz, ry: 0 });
     }
-    ok(!zonaFechadaEm(k.prog, k.x, k.z), `insistindo para ${dx > 0 ? 'leste' : dx < 0 ? 'oeste' : dz > 0 ? 'sul' : 'norte'}${mont ? ' de lobo' : ''} não entra na névoa (parou em ${k.x.toFixed(0)}, ${k.z.toFixed(0)})`);
+    ok(!zonaFechadaEm(k.prog, k.x, k.z), `insistindo para ${a.id}${mont ? ' de lobo' : ''} não entra na névoa (parou em ${k.x.toFixed(0)}, ${k.z.toFixed(0)})`);
   } }
+NEVOA_ABERTA.ate = ATE;
 
 // regiões redondas (André 2026-11-11, desenho regioes-v3-arredondadas.png): cada campo, vila e totem na região certa
 { const { LUGARES_MUNDO } = await import('../../shared/mundo.js');

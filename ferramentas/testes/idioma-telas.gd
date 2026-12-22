@@ -91,7 +91,7 @@ func _tentar(alvo, metodo: String, args := []) -> void:
 func rodada() -> void:
 	await varrer("jogo")
 	# menu do personagem e da bolsa, aba por aba
-	for aba in ["status", "habilidades", "profissoes", "titulos", "aparencia", "missoes", "mochila", "criar", "loja"]:
+	for aba in ["status", "habilidades", "profissoes", "titulos", "aparencia", "diarias", "mochila", "criar", "loja"]:
 		_tentar(m.menu, "abrir", [aba])
 		await varrer("menu-" + aba)
 	if m.menu:
@@ -159,15 +159,11 @@ func rodada() -> void:
 			_tentar(m.conversa, "abrir", [n])
 			await varrer("npc-" + str(n.get("id", "")))
 			_tentar(m.conversa, "fechar")
-	# missão ativa no canto (cartão da missão) e time de 2 (como o servidor manda)
-	if m.nevoa and m.P:
-		m.P.prog["hist"] = {"p": 5, "ac": true, "e": 0, "n": 0}
-		var M: Dictionary = m.nevoa.missao_atual()
-		m.P.hist_info = {"id": str(M.get("id", "")), "cap": int(M.get("cap", 0)), "nome": str(M.get("nome", "")), "txt": "Confira sua barra de habilidades (Menu > Habilidades)", "e": 0, "ev": "barra"}
+	# time de 2 (como o servidor manda)
 	if m.amigos:
 		m.amigos.time = [{"id": "c1", "nome": "Cecília", "nivel": 12, "vida": 80, "vidaMax": 100, "mana": 40, "manaMax": 60, "morto": true}]
 		m.amigos.lider = "c1"
-	await varrer("jogo-missao")
+	await varrer("jogo-time")
 	# janelinha de quantos criar
 	if m.construcao:
 		for k in m.P.dados.itens.keys().slice(0, 3):

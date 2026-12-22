@@ -39,6 +39,7 @@ IDS.forEach((id, i) => saves.push([`entregou ${id}, no meio da seguinte`, { v: 2
 Object.keys(V1).concat(['h6', 'h9', 'h15']).forEach((id) => { const n = +id.slice(1); saves.push([`conta da 1ª história em ${id}`, { p: n }, IDS.indexOf(V1[id] || id) + 1]); });
 for (let p = 1; p <= 26; p++) if (p !== HISTORIA.length) saves.push([`Entrega 1 (sem u) em ${p}`, { v: 2, p, ac: false, e: 0, n: 0, m: 0 }, IDS.indexOf(ENTREGA1[p - 1]) + 1]);
 saves.push(['bot salvo antes de 22/12 (p 63, sem u)', { v: 2, p: 63, ac: false, e: 0, n: 0, m: 0 }, IDS.indexOf('h15') + 1]);
+saves.push(['u de missão que já tinha saído da lista (b8)', { v: 2, p: 40, ac: false, e: 0, n: 0, m: 0, u: 'b8' }, 40]);
 
 let n = 0, ruins = [];
 for (const [nome, h, feitas] of saves) for (let nivel = 1; nivel <= 100; nivel++) {

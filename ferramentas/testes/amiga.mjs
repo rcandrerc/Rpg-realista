@@ -6,8 +6,8 @@ import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo (só plantad
 IA_CONVERSA.ligada = true; // testa o sistema de IA guardado (desligado no jogo desde 2026-11-18)
 import { contar, guardar } from '../../shared/progresso.js';
 import { PESCA, HISTORIA } from '../../shared/dados.js';
-// estes testes são de pesca, estrada e time; a história dela (que agora começa do zero, André 2026-11-17) fica aberta aqui
-const historiaFeita = (c) => { c.prog.hist = { v: 2, p: HISTORIA.length, ac: false, e: 0, n: 0, m: 0 }; };
+// estes testes são de pesca, estrada e time: o mapa dela fica todo aberto aqui (as linhas da tabela de liberar por nível)
+const mapaAberto = (c) => { c.prog.hist = { v: 3, p: HISTORIA.length }; };
 import { noLago } from '../../shared/relevo.js';
 import './_relogio-fixo.mjs'; // relógio e sorte fixos: o mesmo resultado em máquina rápida ou lenta (CI)
 import './_amizade-antiga.mjs';
@@ -240,7 +240,7 @@ ok(falas.length === 1 && falas[0].c === AMIGA.conta && falas[0].alvo === d.conta
   s6.adicionarJogador('andre', 'André', 'ruiva', {});
   s6.amigaEntrar('andre');
   const c = s6.amiga, d = s6.jogadores.get('andre'), esp = (t) => { for (let i = 0; i < t * 20; i++) s6.passo(0.05); };
-  historiaFeita(c);
+  mapaAberto(c);
   const chat = (texto) => { s6.ouvirAmiga('andre', texto); s6.respostaAmiga('andre', { assunto: s6.assuntoAmiga(texto) }); };
   c.ia.combinado = s6.tempo + 999;
   let sp = null; for (let i = 0; i < 400 && !sp; i++) { s6.passoSpots(); s6.tempo += 1; sp = s6.spots.find((v) => v.ativo && v.lago); } // spot de lago (o do mar é só de barco, 2026-11-13)
@@ -385,7 +385,7 @@ function guardarItem(j, k, n) { guardar(j.prog.mochila, { k, n }); }
     const s12 = new Simulacao(MAPA_CLAREIRA);
     s12.adicionarJogador('andre', 'André', 'ruiva', {}); s12.amigaEntrar('andre');
     const c = s12.amiga, d = s12.jogadores.get('andre'), L = LUGARES_MUNDO.find((l) => l.id === lugar);
-    historiaFeita(c);
+    mapaAberto(c);
     for (let i = 0; i < 40; i++) s12.passo(0.05);
     const ditos = []; const dz0 = s12.dizerAmiga.bind(s12); s12.dizerAmiga = (t, ...r) => { ditos.push(t); dz0(t, ...r); };
     const aqui = () => Object.assign(d, { x: L.x, z: L.z, y: s12.terreno.altura(L.x, L.z), vila: null, vida: d.vidaMax });
@@ -423,29 +423,17 @@ function guardarItem(j, k, n) { guardar(j.prog.mochila, { k, n }); }
   ok(s9.amiga.prog.nivel === 3 && L9.amiga.antes?.prog?.nivel === 44, 'depois do recomeço ela guarda o que joga de novo');
 }
 
-// ---------- missão que pede time: ela não nega (André 2026-11-14, "só na missão ela não nega") ----------
+// ---------- convite para o time: ela pode recusar (a etapa de história que a fazia aceitar sempre saiu em 2026-12-22) ----------
 {
-  const { HISTORIA } = await import('../../shared/index.js');
-  const { etapasDe } = await import('../../shared/historia.js');
-  const i = HISTORIA.findIndex((M) => etapasDe(M).some((E) => E.ev === 'time')), e = etapasDe(HISTORIA[i]).findIndex((E) => E.ev === 'time');
   const s5 = new Simulacao(MAPA_CLAREIRA);
-  const d = s5.adicionarJogador('andre', 'André', 'ruiva', {}), sem = s5.adicionarJogador('semchave', 'Sem', 'ruiva', {});
+  s5.adicionarJogador('andre', 'André', 'ruiva', {}); s5.adicionarJogador('semchave', 'Sem', 'ruiva', {});
   s5.iaPorChave = true; s5.amigaEntrar('andre'); s5.amigaEntrar('semchave', false);
   const c = s5.amiga, rnd = Math.random;
   Math.random = () => 0.999; // o sorteio sempre diria não
   s5.time('andre', { acao: 'convidar', com: AMIGA.id });
-  ok(!c.time, 'fora da missão: ela ainda pode recusar');
-  d.prog.hist = { v: 2, p: i, ac: true, e, n: 0, m: 0 };
-  s5.time('andre', { acao: 'convidar', com: AMIGA.id });
-  ok(c.time && c.time === d.time, 'na etapa "chame alguém para o time": ela aceita mesmo depois de ter recusado');
-  s5.time('andre', { acao: 'expulsar', com: AMIGA.id });
+  ok(!c.time, 'ela pode recusar o convite');
   s5.time('semchave', { acao: 'convidar', com: AMIGA.id });
-  ok(!c.time && s5.eventos.some((ev) => ev.para === 'semchave' && /recusou/.test(ev.texto || '')), 'sem chave e fora da missão: chama, mas ela pode recusar');
-  sem.prog.hist = { v: 2, p: i, ac: true, e, n: 0, m: 0 };
-  s5.time('semchave', { acao: 'convidar', com: AMIGA.id });
-  ok(c.time && c.time === sem.time, 'sem chave de IA, na missão: ela entra no time');
-  s5.checarEtapa(sem);
-  ok((sem.prog.hist.e || 0) > e, 'a etapa do time passou');
+  ok(!c.time && s5.eventos.some((ev) => ev.para === 'semchave' && /recusou/.test(ev.texto || '')), 'sem chave: chama, mas ela pode recusar');
   ok(s5.podeAmiga('semchave') && s5.iaAmiga('semchave') && s5.iaAmiga('andre'), 'sem chave: interage com ela e tem a IA do servidor (André 2026-11-19)');
   Math.random = rnd;
 }

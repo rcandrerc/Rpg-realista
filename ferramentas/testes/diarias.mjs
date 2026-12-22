@@ -1,12 +1,11 @@
 // Missões diárias (André 2026-11-16): as 4 de hoje contam com a ação de verdade (plantar, derrubar monstro, pescar,
 // cortar/minerar), "Receber" paga ouro + XP uma vez só, as 4 dão o bônus, o dia vira à meia-noite de Brasília, a conta
-// guarda (progressoValido), o "Ir" de cada uma leva a um lugar, e a missão da Rosa "Tarefas do dia" ensina a aba.
+// guarda (progressoValido), o "Ir" de cada uma leva a um lugar.
 // Uso: node ferramentas/testes/diarias.mjs
 import './_missoes-ligadas.mjs'; // missões desligadas no jogo (André 2026-11-27): o motor delas segue testado ligado
-import { Simulacao, MAPA_CLAREIRA, DIARIAS, HISTORIA, PLANTIO, QUADRADOS_PLANTIO, lugarNoQuadrado, progressoValido, contar } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, DIARIAS, PLANTIO, QUADRADOS_PLANTIO, lugarNoQuadrado, progressoValido } from '../../shared/index.js';
 import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo; a batida numa árvore segue testada com elas
 import { diaDiarias, fimDoDia, premioDiaria } from '../../shared/diarias.js';
-import { histValida } from '../../shared/historia.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -42,7 +41,7 @@ for (const [qi, qk] of livres) {
 ok(plantou === 4 && conta('arvores').n === 4, `plantou 4 árvores: diária ${conta('arvores').n}/4`);
 ok(s.eventos.some((e) => e.t === 'diaria' && e.id === 'arvores' && e.feita), 'aviso de diária feita');
 
-// 2) monstros: o funil da história (matar) conta, de 1 em 1
+// 2) monstros: o funil das ações (s.historia 'matar') conta, de 1 em 1
 for (let i = 0; i < 25; i++) s.historia(j, 'matar', { campo: 'caca1', tipo: 'puglin' });
 ok(conta('monstros').n === 20, 'derrubar monstro conta até 20 e para');
 // bots não contam
@@ -100,33 +99,3 @@ for (const D of DIARIAS.lista) {
 { const e = (s.eventos = [], s.diaria('A', { acao: 'ir', id: 'arvores' }), s.eventos.find((x) => x.t === 'diaria_ir')); const [i, k] = [Math.floor(e.alvo.x / PLANTIO.quadrado), Math.floor(e.alvo.z / PLANTIO.quadrado)];
   ok(QUADRADOS_PLANTIO.has(i + ',' + k), 'o Ir do plantio cai dentro de uma área de plantio'); }
 
-// história: "Tarefas do dia" (Rosa) logo depois de "Mercadoria salva"
-{
-  const i = HISTORIA.findIndex((M) => M.id === 'd1');
-  ok(i > 0 && HISTORIA[i - 1].id === 'a14' && HISTORIA[i].npc === 'comerciante', 'missão da Rosa depois de "Mercadoria salva"');
-  // conta que estava no meio da a15 antes da d1 entrar (u = a14, sem at): começa a d1 do zero, sem herdar a etapa
-  const h = histValida({ v: 2, p: i, ac: true, e: 1, n: 1, m: 0, u: 'a14' }, 12);
-  ok(h.p === i && h.ac === false && h.e === 0, 'quem estava na a15 não herda a etapa na missão nova');
-  const ia = HISTORIA.findIndex((M) => M.id === 'a15'); // depois da d1 vem a k1 (Ato do Clã, 2026-11-24) e então a a15
-  const h2 = histValida({ v: 2, p: ia, ac: true, e: 1, n: 0, m: 0, u: HISTORIA[ia - 1].id, at: 'a15' }, 12);
-  ok(h2.ac && h2.e === 1 && h2.at === 'a15', 'missão aceita com at continua');
-  // joga: aceita com a Rosa, abre a aba, faz uma diária, volta
-  const t = new Simulacao(MAPA_CLAREIRA); t.relogioMs = () => relogio;
-  const r = t.adicionarJogador('R', 'Rui', undefined, { conta: 8 }); r.criando = false;
-  r.prog.nivel = 12; r.prog.hist = { v: 2, p: i, ac: false, e: 0, n: 0, m: 0, u: 'a14' };
-  const rosa = MAPA_CLAREIRA.npcs.find((n) => n.id === 'comerciante');
-  t.falaHistoria(r, rosa, () => {}, true);
-  ok(r.prog.hist.ac && r.prog.hist.at === 'd1' && contar(r.prog.mochila, 'semente_betula') === 4, 'aceitou e ganhou 4 sementes de bétula');
-  t.historia(r, 'matar', {}); ok(r.prog.hist.e === 0, 'matar não abre a aba');
-  t.diaria('R', { acao: 'ver' }); ok(r.prog.hist.e === 1, 'abrir a aba Diárias conta');
-  for (let k = 0; k < 4; k++) t.historia(r, 'arvore', {});
-  ok(r.prog.hist.e === 2, 'terminar 1 diária conta');
-  t.falaHistoria(r, rosa, () => {}, true);
-  ok(r.prog.hist.p === i + 1, 'entregou para a Rosa');
-  // já tinha feito uma diária hoje antes de aceitar: abrir a aba já passa as duas etapas
-  const r2 = t.adicionarJogador('R2', 'Lia', undefined, { conta: 9 }); r2.criando = false;
-  r2.prog.nivel = 12; r2.prog.hist = { v: 2, p: i, ac: false, e: 0, n: 0, m: 0, u: 'a14' };
-  for (let k = 0; k < 5; k++) t.historia(r2, 'pesca', { n: 1 });
-  t.falaHistoria(r2, rosa, () => {}, true); t.diaria('R2', { acao: 'ver' });
-  ok(r2.prog.hist.e === 2, 'diária feita antes de aceitar: a etapa já conta ao abrir a aba');
-}

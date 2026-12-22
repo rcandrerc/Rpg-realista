@@ -64,14 +64,6 @@ export function campoPerigoso(mortes, campo, agora, janela = 10 * 60e3) {
   return mortes.filter((m) => m.campo === campo && agora - m.t < janela).length >= MORTES_TROCA;
 }
 
-// Ronda 2026-11-24: o merge do Ato do Clã pôs 4 missões (k1-k4) no meio da lista com o turno do robô andando. O servidor
-// achou a conta pela última entregue (hist.u) e a e3 passou da posição 51 para a 55; o robô, com a lista velha do turno,
-// leu a 55 como e6, contou "missão feita" e foi caçar para o Nv 92. Lista do robô diferente da do servidor: a última
-// entregue (u) não é a que vem antes da missão da vez. H = HISTORIA do robô, h = prog.hist do servidor.
-export function listaMudou(H, h) {
-  return !!h && (h.p | 0) > 0 && typeof h.u === 'string' && H[h.p - 1]?.id !== h.u;
-}
-
 // Ronda 2026-11-25: o robô 1 passou o dia no Nv 74. Ele só caçava na terra em que estava (Vael, campo máximo Nv 48: o mar
 // separa Vael, a Ilha do Meio e a Aurora, e a pé a rota não atravessa), e a curva do #891 pede 135 mil XP para o Nv 75
 // com bicho Nv 47-48 dando 3 a 5 de XP. A Aurora (Nv 66-100) já estava aberta para ele. Agora, sem campo do nível na

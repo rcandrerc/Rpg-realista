@@ -1,8 +1,8 @@
 // Robô de testes (André 2026-11-14: "quero que ele entre dentro do servidor mesmo e teste real... faça as missões,
 // jogue, teste a latência, ping"). Entra no servidor de verdade (a Oracle) como o app entra: mesma sala, mesmo
-// formato (JSON com área de interesse), posição 20 vezes por segundo, botões pelas mesmas mensagens. Segue o guia das
-// missões (o "hi" que o app recebe), anda pela estrada, monta no lobo, luta, coleta, cria e compra. A etapa que ele
-// ainda não sabe fazer (terreno, horta, barco, fornalha...) ele pula e anota; a que ele sabe e não anda vira "travou".
+// formato (JSON com área de interesse), posição 20 vezes por segundo, botões pelas mesmas mensagens. Caça no campo do
+// nível (anda pela estrada, viaja de totem, luta, veste, vende, conserta) e recebe as diárias. A história, que ele
+// seguia pelo guia, foi apagada em 2026-12-22.
 // Mede ping, quedas, fotos atrasadas, correções de posição, tempo de resposta das ações e o passo do servidor (/saude),
 // e manda o relatório do turno para o servidor a cada 10 min (página /robo).
 //
@@ -14,11 +14,10 @@ import fs from 'node:fs';
 import { Client } from 'colyseus.js';
 // shared/index.js PRIMEIRO: os módulos do shared se importam em círculo (cla.js -> amiga.js -> simulacao.js); entrando
 // por progresso.js o robô caía em 9 s com "Cannot access 'Amiga' before initialization" (desde 2026-11-22)
-import { Simulacao, MAPA_CLAREIRA, HISTORIA, CACA, BOSSES_MUNDO, LOJA, RECEITAS, FERRAMENTAS_FAZENDA, MONTARIAS, HEROI, CURA, COLETA_DISTANCIA, HABS, TIPOS_INIMIGO, ITENS, ehEquip, TOTENS, LEILAO, POCAO_RECARGA } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CACA, BOSSES_MUNDO, FERRAMENTAS_FAZENDA, MONTARIAS, HEROI, CURA, HABS, TIPOS_INIMIGO, ITENS, ehEquip, TOTENS, LEILAO, POCAO_RECARGA } from '../../shared/index.js';
 import { xpProximo, reforcoOk, reforcoMax, reforcoPrecisa, atributoDoReforco, custoReforco, materialReforco, contar, consertoGratis } from '../../shared/progresso.js';
-import { noLago } from '../../shared/relevo.js';
 import { planejarRota } from '../../shared/rota.js';
-import { listaVenda as listaVendaDe, POCOES, campoPerigoso, listaMudou, querPocaoMana, lugarPocao, magiaServe, ALCANCE_MAGO } from './robo-escolhas.mjs';
+import { listaVenda as listaVendaDe, POCOES, campoPerigoso, querPocaoMana, lugarPocao, magiaServe, ALCANCE_MAGO } from './robo-escolhas.mjs';
 import { KITE, rumoKite, kiteDesde } from './robo-escolhas.mjs'; // kite do mago (André 2026-11-30)
 import { terraDoCampo, terraEm, totemDaTerra, outraTerraParaCacar } from './robo-escolhas.mjs'; // viajar de terra (ronda 2026-11-25)
 import { pecasParaConsertar } from './robo-escolhas.mjs'; // consertar o equipamento (ronda 2026-11-26)
@@ -45,7 +44,7 @@ const TURNO = arg('turno', (MAGO ? 'mago-' : process.argv.includes('--combate') 
 const ARQ = arg('relatorio', 'robo-relatorio.json');
 const FIM = Date.now() + MINUTOS * 60e3;
 const TICK = 50; // ms: 20 posições por segundo, como o app
-// --cacar (André 2026-11-17: "velocidade e dificuldade"): só caça no campo do nível, sem missão; mede XP por minuto
+// --cacar (André 2026-11-17: "velocidade e dificuldade"): mede XP por minuto da caça (não recebe o prêmio das diárias)
 const SO_CACAR = process.argv.includes('--cacar');
 // --combate (André 2026-11-27): o robô de testes zerado (Nv 1 ao 100) no combate de teste (COMBATE_TESTE em shared/dados.js:
 // arma multiplica o dano, armadura x2, golpe de monstro gasta o equipamento; o servidor liga só na conta dele). Reforça
@@ -56,7 +55,6 @@ const COMBATE = process.argv.includes('--combate');
 // o upgrade manual entra pelo servidor (COMBATE_TESTE.upgrade). O robô só avisa (R.combate.alerta).
 const UPGRADE = COMBATE && process.argv.includes('--upgrade');
 const CAMPO = arg('campo', '') ? (([x, z]) => ({ x: Number(x), z: Number(z), nome: 'campo fixo' }))(arg('campo', '').split(',')) : null; // --campo x,z: caça só ali
-const TRAVA_MIN = Number(arg('trava', 15)); // min na mesma etapa (sem andar nada) = travou
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 // ---------- o mundo de referência (só geometria: chão, NPCs, veios, estradas; quem manda é o servidor) ----------
@@ -71,7 +69,7 @@ const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // ---------- relatório ----------
 const R = {
   turno: TURNO, servidor: SERVIDOR, inicio: Date.now(), ultimo: Date.now(), ativo: true, arma: ARMA,
-  nivel: { de: null, ate: null }, missoes: { feitas: 0, puladas: 0, agora: '', lista: [] },
+  nivel: { de: null, ate: null },
   ping: {}, quedas: 0, reinicios: 0, entradas: 0, correcoes: 0, mortes: 0, abates: 0, coletas: 0, criados: 0,
   // represadas/rajada (ronda de 2026-12-05): depois de um soluço de rede de mais de 1 s, as fotos que ficaram na fila chegam
   // juntas (menos de 15 ms uma da outra; o servidor manda uma a cada 50 ms): é jogo velho que o celular passa de uma vez
@@ -231,8 +229,8 @@ async function entrarConta() {
 
 // ---------- o que o app sabe ----------
 const eu = { x: 0, y: 0, z: 0, ry: 0, vida: 1, vidaMax: 1, mana: 0, manaMax: 0, morto: false, montado: null, pronto: false };
-let di = null, diariaIr = null, diariaT = 0, sementesAntes = -1; // missões diárias (André 2026-11-16): o resumo do servidor e o Ir da diária de plantar
-let prog = null, hi = null, corrSeq = 0, ultimaFoto = 0, sala = null, reinicioT = 0;
+let di = null, diariaT = 0; // missões diárias (André 2026-11-16): o resumo do servidor
+let prog = null, corrSeq = 0, ultimaFoto = 0, sala = null, reinicioT = 0;
 let rajadaN = -1; // fotos represadas na leva de agora (-1 = fora de uma leva; ver R.fotos)
 // foto grande no meio do jogo (R.fotos.jogoB/grandes/grandeDe): a da entrada traz o mundo inteiro e fica de fora
 const FOTO_ENTRADA_MS = 30000, FOTO_GRANDE = 50 * 1024, FOTO_ENORME = 200 * 1024;
@@ -298,9 +296,8 @@ function lerEvento(e) {
   if (e.para && e.para !== sala?.sessionId) return;
   if (e.para && esperaResposta && ['fala', 'aviso', 'prog', 'coletou', 'fabricando', 'compra'].includes(e.t)) { const ms = performance.now() - esperaResposta; if (ms < 5000) respostas.push(ms); if (respostas.length > 5000) respostas.shift(); esperaResposta = 0; }
   if (e.t === 'prog') {
-    const antes = prog?.hist;
     if (prog && e.prog) { let g = 0; for (let n = prog.nivel; n < e.prog.nivel; n++) g += xpProximo(n); g += (e.prog.xp | 0) - (prog.xp | 0); if (g > 0) { R.luta.xp += g; cur.xp += g; } }
-    prog = e.prog; hi = e.hi || null; if ('di' in e) di = e.di || null;
+    prog = e.prog; if ('di' in e) di = e.di || null;
     // ronda 2026-11-27: o merge do #992 reiniciou o servidor e zerou a conta no meio do turno (Nv 78 -> 1). O robô seguiu
     // indo para o campo Nv 78 da Aurora, pelado, morreu 6 vezes no caminho e caiu na Ilha com 20 de ouro. Morte nunca tira
     // nível (penalidadeMorte): nível menor = conta zerada
@@ -315,14 +312,6 @@ function lerEvento(e) {
       cur = { mobs: {}, xp: 0, abates: 0, t: tNovo(), campos: {}, drops: {} };
     }
     R.nivel.ate = prog.nivel;
-    const h = prog.hist;
-    // ronda 2026-11-24: lista de missões do servidor diferente da do robô (merge no meio do turno; robo-escolhas.mjs
-    // listaMudou): não conta missão feita, não usa o nome errado e só caça até as listas baterem de novo
-    const mudou = listaMudou(HISTORIA, h);
-    if (mudou && !listaAvisada) { listaAvisada = true; log('a lista de missões do servidor mudou no meio do turno (merge): só caça; última entregue', h.u); }
-    if (antes && h && h.p > antes.p && !puladaAgora && !mudou && !listaMudou(HISTORIA, antes)) { R.missoes.feitas++; R.missoes.lista.push(HISTORIA[antes.p]?.id); if (R.missoes.lista.length > 80) R.missoes.lista.shift(); log('missão feita:', HISTORIA[antes.p]?.nome); }
-    puladaAgora = false;
-    R.missoes.agora = mudou ? `lista de missões do servidor mudou no meio do turno (merge), só caça; última entregue ${h.u}` : HISTORIA[h?.p] ? `${HISTORIA[h.p].id} ${HISTORIA[h.p].nome}${h.ac ? ` · etapa ${h.e + 1}` : ''}` : 'todas feitas';
   } else if (e.t === 'corrigir') {
     if (process.env.ROBO_DEPURAR && R.correcoes % 50 === 0) log('corrigido de', eu.x.toFixed(1), eu.z.toFixed(1), eu.y.toFixed(1), 'para', e.x, e.z, e.y, 'rota', JSON.stringify(rota?.slice(0, 2)));
     eu.x = e.x; eu.y = e.y; eu.z = e.z; corrSeq = e.c; R.correcoes++; correcoesSeguidas++;
@@ -348,30 +337,15 @@ function lerEvento(e) {
     if (e.fase === 'chegou') { eu.x = e.x; eu.y = e.y; eu.z = e.z; parar(); viajandoAte = 0; casinhaDesde = 0; correcoesSeguidas = 0; R.viagens = (R.viagens || 0) + 1; } // lugar novo: as correções de antes (na névoa) não contam
     else if (e.fase === 'cancela') viajandoAte = 0;
   } else if (e.t === 'leilao') leilaoInfo = e;
-  else if (e.t === 'pesca') { pescaT = Date.now(); pescaSt = e.st === 'fim' || e.st === 'pegou' ? '' : e.st; if (e.st === 'pegou') { R.peixes = (R.peixes || 0) + 1; falarT = Date.now(); } if (e.st === 'fim') falarT = Date.now(); }
   else if (e.t === 'reinicio') reinicioT = Date.now();
-  else if (e.t === 'diaria_ir') diariaIr = e.alvo || null;
   else if (e.t === 'diaria') { R.diarias ||= { feitas: 0, recebidas: 0 }; if (e.feita) R.diarias.feitas++; if (e.recebeu) R.diarias.recebidas++; }
 }
 // ---------- diárias (André 2026-11-16) ----------
-// Recebe toda diária pronta (o botão Receber da aba). A de monstros anda sozinha com a caça; na missão da Rosa
-// ("Tarefas do dia") ele abre a aba e planta as 4 sementes que ela dá numa área de plantio (o Ir da diária).
-const qtd = (k) => (prog?.mochila || []).reduce((n, o) => n + (o && o.k === k ? o.n : 0), 0);
+// Recebe toda diária pronta (o botão Receber da aba). A de monstros anda sozinha com a caça.
 function receberDiarias(agora) {
   if (SO_CACAR) return false; // medindo XP da caça: o prêmio da diária não entra na conta
   const D = di?.l?.find((d) => d.n >= d.t && !d.r); if (!D || agora - diariaT < 3000) return false;
   diariaT = agora; acao('diaria', { acao: 'receber', id: D.id }); return true;
-}
-function plantarDiaria(agora) {
-  if (!diariaIr) { if (agora - diariaT > 4000) { diariaT = agora; acao('diaria', { acao: 'ir', id: 'arvores' }); } return; }
-  if (!irPara(diariaIr.x, diariaIr.z, 1)) return;
-  parar();
-  if (agora - diariaT < 3000) return;
-  const n = qtd('semente_betula');
-  // a última tentativa não plantou (quadrado ocupado, árvore perto): anda 4 m pela área e tenta de novo
-  if (sementesAntes === n) diariaIr = { ...diariaIr, x: diariaIr.x + 4 };
-  sementesAntes = n; diariaT = agora;
-  acao('plantarArvore', { s: 'betula', x: +eu.x.toFixed(2), z: +eu.z.toFixed(2) });
 }
 
 // ---------- andar ----------
@@ -512,7 +486,6 @@ function totemAqui() { // o totem aberto mais perto na terra em que ele está (p
 // tudo volta para a névoa: o servidor recusa todo passo dele, nem até o totem. Como o jogador, usa a casinha (volta para a
 // vila: VOLTA_VILA.canal s parado, recarga de VOLTA_VILA.cd s). true = está voltando.
 let casinhaT = 0, casinhaDesde = 0, casinhaPausa = 0;
-function presoNaNevoa() { return !!(prog && zonaFechadaEm(prog, eu.x, eu.z)); }
 function casinha(agora, motivo) {
   if ((prog?.vilaAte || 0) > Date.now() || agora < casinhaPausa) return false; // recarga (ou não deu há pouco)
   if (agora < viajandoAte) return true; // canalizando
@@ -828,7 +801,7 @@ function protegido(o) {
   if (!o || o.cad) return true;
   if (UPGRADE && (ehEquip(o.k) || ITENS[o.k]?.catalisador || MATS_EVO.has(o.k))) return true; // combate de teste: peça vira catalisador, material fica para evoluir
   if (FERRAMENTAS_FAZENDA[o.k] || ITENS[o.k]?.usar?.veiculo) return true;
-  return !!hi?.k && o.k === hi.k;
+  return false;
 }
 const listaVenda = (m) => listaVendaDe(m, protegido);
 function vendedorPerto() {
@@ -1006,176 +979,8 @@ function consertar(agora) {
   return true;
 }
 
-// ---------- pesca: fica na beira seca, a uns 4 m do spot, lança no meio dele, puxa quando fisga ----------
-let pescaSt = '', pescaT = 0, beira = null, puxarT = 0;
-function acharBeira(sx, sz) {
-  let b = null, md = Infinity;
-  for (const r of [3.4, 4, 4.6]) for (let k = 0; k < 24; k++) {
-    const a = (k / 24) * Math.PI * 2, x = sx + Math.cos(a) * r, z = sz + Math.sin(a) * r;
-    if ((noLago(x, z)?.fundo || 0) > 0.05) continue;
-    const d = Math.hypot(x - eu.x, z - eu.z); if (d < md) { md = d; b = { x, z, sx, sz }; }
-  }
-  return b;
-}
-function passoPesca(agora) { // a cada tick: o peixe fisgado tem menos de 1 s de janela
-  if (pescaSt && agora - pescaT > 30e3) { pescaSt = ''; beira = null; } // o servidor recusou o lançamento (aviso) ou a linha sumiu
-  if (pescaSt === 'fisgou') { pescaSt = 'puxou'; mandar('pescar', { acao: 'puxar' }); }
-  else if (pescaSt === 'briga' && agora - puxarT > 95) { puxarT = agora; mandar('pescar', { acao: 'puxar' }); }
-}
-
-// ---------- leilão (Casa do Comércio): o robô não mexe na economia de ninguém. Anuncia pelo preço máximo e cancela
-// logo em seguida (ninguém compra), compra só dos anúncios da casa e retira o ouro que o Otávio deixa na caixa ----------
-let leilaoInfo = null;
-function leilao(agora) {
-  const a = hi?.alvo;
-  if (a && !irPara(a.x, a.z, 2.5)) return;
-  parar();
-  if (agora - falarT < 3500) return;
-  falarT = agora;
-  const meu = leilaoInfo?.meus?.[0];
-  if (meu) { acao('leilao', { acao: 'cancelar', id: meu.id }); return; }
-  if (hi.de === 'anunciar') {
-    const m = prog.mochila || [];
-    const anuncia = (o) => o && !protegido(o) && !POCOES.includes(o.k); // poção não vai ao leilão (como antes)
-    let i = m.findIndex((o) => anuncia(o) && !ehEquip(o.k)); if (i < 0) i = m.findIndex(anuncia);
-    if (i < 0) return pular('nada na mochila para anunciar no leilão');
-    acao('leilao', { acao: 'anunciar', i, preco: LEILAO.precoMax, horas: LEILAO.horas[0] }); return;
-  }
-  if (hi.de === 'comprar') {
-    if (!leilaoInfo) { acao('leilao', { acao: 'ver' }); return; }
-    const l = (leilaoInfo.lista || []).filter((x) => x.casa && x.preco <= (prog.ouro || 0)).sort((x, y) => x.preco - y.preco);
-    if (!l.length) { leilaoInfo = null; return pular(`sem ouro para comprar da casa no leilão (${prog.ouro || 0} de ouro)`); }
-    acao('leilao', { acao: 'comprar', id: l[0].id }); leilaoInfo = null; return;
-  }
-  acao('leilao', { acao: 'retirar' });
-}
-
-// ---------- missões ----------
-let xpGrind = -2, etapaK = '', etapaDesde = 0, falarT = 0, puladaAgora = false, listaAvisada = false, naoSabeT = 0, viajandoAte = 0;
-const NAO_SABE = new Set(['dormir', 'plantar', 'regar', 'colher', 'construir', 'terreno', 'pack', 'pack_fez', 'veiculo', 'sintetizar', 'destruir', 'evoluir', 'reforcar', 'passe', 'resetar', 'arma', 'ter', 'lote']);
-function pular(motivo) {
-  if (!prog?.hist) return;
-  const M = HISTORIA[prog.hist.p];
-  puladaAgora = true; R.missoes.puladas++;
-  log('pulou', M?.id, motivo);
-  if (M) problema(`Pulou ${M.id} "${M.nome}" etapa ${prog.hist.e + 1}: ${motivo}`);
-  mandar('missaoTeste', { acao: 'pular' });
-  etapaK = ''; parar();
-}
-function receitaDe(k) { if (RECEITAS[k]) return k; return Object.keys(RECEITAS).find((r) => RECEITAS[r].faz === k) || null; }
-function missao(agora) {
-  const h = prog?.hist; if (!h) return cacar(agora, true);
-  if (listaMudou(HISTORIA, h)) return cacar(agora, true); // lista do servidor mudou no meio do turno: nem missão errada nem zerar
-  if (h.p >= HISTORIA.length) { log('fez a história toda: começa de novo'); mandar('missaoTeste', { acao: 'zerar' }); return; }
-  // travou: a mesma etapa, o mesmo andamento e o mesmo texto há TRAVA_MIN minutos
-  const k = `${h.p}:${h.ac}:${h.e}:${h.n}:${h.m}:${hi?.txt}`;
-  if (k !== etapaK) { etapaK = k; etapaDesde = agora; correcoesSeguidas = 0; bloqueio = ''; reto = false; coletando = 0; }
-  const M = HISTORIA[h.p];
-  if (presoNaNevoa() && casinha(agora, `dentro da névoa, missão ${M.id}`)) return; // ronda 2026-11-25: depois do "zerar"
-  if (!h.ac && (prog.nivel || 1) < M.nv) { // ainda não tem o nível: caça até chegar
-    if (agora - etapaDesde > 3 * TRAVA_MIN * 60e3 && (prog.xp ?? -1) === xpGrind) { etapaDesde = agora; problema(`Caçando há ${3 * TRAVA_MIN} min sem ganhar XP para chegar ao Nv ${M.nv} (${M.id})`); campoCaca = null; }
-    if ((prog.xp ?? -1) !== xpGrind) { xpGrind = prog.xp ?? -1; etapaDesde = agora; }
-    return cacar(agora, true); // subindo de nível: pode ir de totem para a terra que tem campo do nível
-  }
-  if (agora - etapaDesde > TRAVA_MIN * 60e3) return pular(`ficou ${TRAVA_MIN} min sem andar ("${hi?.txt || ''}"${ultimoAviso ? `, último aviso: ${ultimoAviso}` : ''})`);
-  if (correcoesSeguidas > 20 && destino && !reto) { reto = true; rota = [{ x: destino.x, z: destino.z }]; } // a estrada passa na névoa: tenta reto
-  if (correcoesSeguidas > 40) { correcoesSeguidas = 0; problema(`Posição recusada sem parar indo para ${hi?.alvo?.nome || '?'} (${M.id})${bloqueio ? `, caminho com ${bloqueio}` : ''}`); }
-  const a = hi?.alvo;
-  // ronda 2026-11-25: caçando ele pode ter ido de totem para outra terra; a etapa (ou o NPC dela) do outro lado do mar:
-  // volta de totem antes de andar (a pé a rota não atravessa e a etapa travava em 15 min)
-  { const lugar = hi?.npc ? (a?.npc === hi.npc ? a : npcDe(hi.npc)) : a;
-    if (lugar && viajarParaTerra(terraEm(CACA, lugar.x, lugar.z), agora, `missão ${M.id}`, lugar)) return; }
-  if (hi?.npc) { // botão Missão no NPC
-    const n = a?.npc === hi.npc ? a : npcDe(hi.npc); if (!n) return pular(`NPC ${hi.npc} não existe no mapa`); // o Ir diz onde o NPC está agora
-    if (!irPara(n.x, n.z, 2.5)) return;
-    parar();
-    if (agora - falarT > 2500) { falarT = agora; acao('falar', { npc: hi.npc, missao: true }); }
-    return;
-  }
-  const ev = hi?.ev || '';
-  if (NAO_SABE.has(ev)) { if (!naoSabeT) naoSabeT = agora; if (agora - naoSabeT > 8000) { naoSabeT = 0; pular(`o robô ainda não sabe fazer "${ev}"`); } return; }
-  naoSabeT = 0;
-  // etapa "chame alguém para o time" (André 2026-11-16): o robô não tem amigo; faz como o jogador sem ninguém, fecha a tela e vai sozinho
-  if (ev === 'time') { if (agora - falarT > 2500) { falarT = agora; acao('time', { acao: 'sozinho' }); } return; }
-  if (ev === 'diaria_vista') { if (agora - diariaT > 3000) { diariaT = agora; acao('diaria', { acao: 'ver' }); } return; }
-  if (ev === 'diaria') { if (qtd('semente_betula') > 0 && !(di?.l?.find((d) => d.id === 'arvores')?.n >= 4)) return plantarDiaria(agora); return cacar(agora); }
-  if (ev === 'atributo' || prog.pontos > 0) { const n = prog.pontos | 0; if (n > 0) { const f = Math.ceil(n / 2); acao('atributos', { for: f, ...(n - f ? { vit: n - f } : {}) }); prog.pontos = 0; } if (ev === 'atributo') return; }
-  if (ev === 'viajar' && a) { // "use o totem para ir a...": chega perto do totem e pede a viagem (canaliza parado)
-    // sem destino ("vá a outro e volte ao Juncal", 2026-11-16 travou 15 min): do totem da etapa vai ao aberto mais
-    // perto; de outro totem, volta ao da etapa
-    let para = hi.k, ir = a;
-    if (!para) {
-      const casa = TOTENS.lista.find((t) => Math.hypot(t.x - a.x, t.z - a.z) < 1);
-      const aqui = TOTENS.lista.map((t) => [t, Math.hypot(t.x - eu.x, t.z - eu.z)]).sort((x, y) => x[1] - y[1])[0];
-      if (aqui && aqui[1] < 8 && casa && aqui[0].id !== casa.id) { para = casa.id; ir = aqui[0]; }
-      else para = (prog.totens || []).map((id) => TOTENS.lista.find((t) => t.id === id)).filter((t) => t && t.id !== casa?.id && !zonaFechadaEm(prog, t.x, t.z)).sort((x, y) => d2(a, x) - d2(a, y))[0]?.id;
-      if (!para) return pular('nenhum outro totem aberto para a viagem');
-    }
-    if (!irPara(ir.x, ir.z, 3)) return;
-    parar();
-    if (agora < viajandoAte || agora - falarT < 3000) return;
-    falarT = agora; viajandoAte = agora + (TOTENS.canal + 3) * 1000;
-    acao('totem', { para }); return;
-  }
-  if (ev === 'leilao') return leilao(agora);
-  if (ev === 'pesca') {
-    if (!tem('vara')) { if (agora - falarT > 5000) { falarT = agora; acao('fabricar', { k: 'vara', n: 1 }); } return; }
-    if (!a) return cacar(agora); // spot do mar sem radar: o servidor ainda não diz onde
-    if (pescaSt) return; // linha na água
-    if (!beira || beira.sx !== a.x || beira.sz !== a.z) beira = acharBeira(a.x, a.z);
-    if (!beira) return pular('não achou beira seca perto do spot de pesca');
-    if (!irPara(beira.x, beira.z, 0.5)) return;
-    parar();
-    if (agora - falarT < 2500) return;
-    falarT = agora; pescaSt = 'lancou'; pescaT = agora;
-    acao('pescar', { acao: 'lancar', x: a.x, z: a.z }); return;
-  }
-  if (ev === 'montar') { if (!eu.montado && agora - falarT > 3000) { falarT = agora; acao('montar'); } return; }
-  if (ev === 'barra') { if (agora - falarT > 3000) { falarT = agora; acao('barra', { barra: 'espada', lista: prog.barras?.espada || [] }); } return; }
-  if (ev === 'item' && a) { // coletar: o veio, a árvore ou a pedrinha mais perto do Ir
-    const bicho = alvoPerto(6); // 2026-11-16: "Atacado! A coleta parou" 75 vezes e a etapa travou: luta antes de coletar
-    if (bicho) { coletando = 0; return lutar(bicho, agora); }
-    if (coletando && agora - coletando < 25000) return;
-    if (!irPara(a.x, a.z, 1.6)) return;
-    parar();
-    let no = null, md = 4; for (const c of geo.coletaveis.values()) { const d = Math.hypot(c.x - a.x, c.z - a.z); if (d < md) { md = d; no = c; } }
-    if (!no) return pular(`não achou o que coletar perto de ${a.nome}`);
-    if (d2(eu, no) - no.r > COLETA_DISTANCIA - 0.3) { irPara(no.x, no.z, no.r + 1.2); return; }
-    coletando = agora; acao('coletar', { no: no.id }); return;
-  }
-  if (ev === 'criar') {
-    if (a && !irPara(a.x, a.z, 2.2)) return;
-    parar();
-    if (agora - falarT < 4000) return; falarT = agora;
-    if (FERRAMENTAS_FAZENDA[hi.k]) { acao('fabricar', { k: hi.k, n: 1 }); R.criados++; return; }
-    const r = receitaDe(hi.k); if (!r) return pular(`não achou a receita de ${hi.k}`);
-    acao('criar', { r }); R.criados++; return;
-  }
-  if (ev === 'comprar') {
-    if (a && !irPara(a.x, a.z, 2.5)) return;
-    parar();
-    if (agora - falarT < 4000) return; falarT = agora;
-    const i = LOJA.findIndex((o) => o.k === hi.k); if (i < 0) return pular(`a Rosa não vende ${hi.k}`);
-    acao('item', { acao: 'comprar', i, n: 1 }); return;
-  }
-  if (ev === 'vender') { // "venda qualquer coisa": a pilha maior da mochila (material comum), uma unidade
-    if (a && !irPara(a.x, a.z, 2.5)) return;
-    parar();
-    if (agora - falarT < 4000) return; falarT = agora;
-    let i = -1, n = 0; (prog.mochila || []).forEach((o, k) => { if (o && (o.n || 1) > n) { n = o.n || 1; i = k; } });
-    if (i < 0) return pular('mochila vazia, nada para vender');
-    acao('item', { acao: 'vender', i, n: 1 }); return;
-  }
-  if (ev === 'matar' || ev === 'treino') {
-    const e = alvoPerto(a ? 35 : 25, ev === 'treino');
-    if (e && (!a || d2(e, a) < 45)) return lutar(e, agora);
-    if (a && !irPara(a.x, a.z, 3)) return;
-    return cacar(agora);
-  }
-  if (a) { if (irPara(a.x, a.z, 1.2)) { parar(); const e = alvoPerto(8); if (e) lutar(e, agora); } return; } // pos, pistas, totem, viajar, noite...
-  // sem lugar e sem saber o que fazer: caça (noite e outras de esperar andam sozinhas)
-  return cacar(agora);
-}
+let leilaoInfo = null; // o que o leilão respondeu (busca do catalisador, evoluirEquip)
+let falarT = 0, viajandoAte = 0;
 
 // ---------- entrar, cair, voltar ----------
 const cliente = new Client(SERVIDOR);
@@ -1240,7 +1045,7 @@ async function main() {
     if (!sala || !eu.pronto) { contarEstado('fora'); continue; }
     if (agora - pingT > 2000) { pingT = agora; mandar('ping', Math.round(performance.now())); } // número pequeno, como o app (Date.now() vira inteiro de 64 bits)
     let estado = eu.morto ? 'morto' : 'para';
-    try { if (!eu.morto) { passoPesca(agora); if (!pescaSt && !vestir(agora) && !vender(agora) && !consertar(agora) && !pontosLivres(agora) && !evoluirEquip(agora) && !reforcarEquip(agora) && !receberDiarias(agora)) { if (SO_CACAR) cacar(agora, true); else missao(agora); estado = COMBATE && descansando && campoCaca ? 'desc' : campoCaca && !cacaViagem && d2(eu, campoCaca) < 40 && (COMBATE || eu.vida > eu.vidaMax * 0.5) ? 'caca' : 'anda'; } } } catch (e) { R.erros++; problema(`Erro no robô: ${e.message}`); }
+    try { if (!eu.morto) { if (!vestir(agora) && !vender(agora) && !consertar(agora) && !pontosLivres(agora) && !evoluirEquip(agora) && !reforcarEquip(agora) && !receberDiarias(agora)) { cacar(agora, true); estado = COMBATE && descansando && campoCaca ? 'desc' : campoCaca && !cacaViagem && d2(eu, campoCaca) < 40 && (COMBATE || eu.vida > eu.vidaMax * 0.5) ? 'caca' : 'anda'; } } } catch (e) { R.erros++; problema(`Erro no robô: ${e.message}`); }
     contarEstado(estado, campoCaca ? `${campoCaca.nome} Nv ${campoCaca.nivel || 1}` : '');
     const andou = andar(dt);
     presoNoCaminho(agora, andou);
@@ -1253,12 +1058,12 @@ async function main() {
   await mandarRelatorio();
   fecharNumeros();
   resumoNoGithub();
-  log('fim do turno', JSON.stringify({ nivel: R.nivel, missoes: R.missoes.feitas, puladas: R.missoes.puladas, ping: R.ping, quedas: R.quedas, problemas: R.problemas.length }));
+  log('fim do turno', JSON.stringify({ nivel: R.nivel, ping: R.ping, quedas: R.quedas, problemas: R.problemas.length }));
   process.exit(0);
 }
 function resumoNoGithub() {
   const f = process.env.GITHUB_STEP_SUMMARY; if (!f) return;
-  const l = [`## Robô de testes · turno ${TURNO}`, '', `- Nível ${R.nivel.de} → ${R.nivel.ate}; missões feitas ${R.missoes.feitas}, puladas ${R.missoes.puladas}; agora: ${R.missoes.agora}`, `- Diárias feitas ${R.diarias?.feitas || 0}, recebidas ${R.diarias?.recebidas || 0}`,
+  const l = [`## Robô de testes · turno ${TURNO}`, '', `- Nível ${R.nivel.de} → ${R.nivel.ate}`, `- Diárias feitas ${R.diarias?.feitas || 0}, recebidas ${R.diarias?.recebidas || 0}`,
     `- Ping médio ${R.ping.p50} ms, pior 5% ${R.ping.p95} ms, pior ${R.ping.max} ms`, `- Quedas ${R.quedas}, reinícios do servidor ${R.reinicios}${R.reinicioHoras?.length ? ` (${R.reinicioHoras.map((r) => `${r.h} UTC, fora ${r.s} s`).join('; ')})` : ''}, correções de posição ${R.correcoes}`,
     `- Fotos atrasadas ${R.fotos.atrasadas} (pior ${R.fotos.pior} ms), represadas depois de um soluço ${R.fotos.represadas} (maior leva ${R.fotos.rajada}); passo do servidor ${R.servidor.tickMs} ms (pico ${R.servidor.tickPicoMs} ms)`,
     ...(R.fotos.recebidas ? [`- Foto do mundo: média ${(R.fotos.bytes / R.fotos.recebidas / 1024).toFixed(1)} kB, a maior ${(R.fotos.maiorB / 1024).toFixed(1)} kB (~${Math.round(R.fotos.bytes / 1024 / (R.fotos.recebidas / 20))} kB/s a 20 fotos por segundo)`,

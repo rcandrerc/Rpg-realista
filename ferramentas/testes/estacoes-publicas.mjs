@@ -1,7 +1,6 @@
 // Estações públicas da vila (André 2026-11-11: "não criar no próprio NPC"): o Tomás e a Rosa não criam mais pelo
 // jogador; ele cria na bigorna e no forninho da ferraria e na bancada ao lado da Rosa. Uso: node ferramentas/testes/estacoes-publicas.mjs
-import './_missoes-ligadas.mjs'; // missões desligadas no jogo (André 2026-11-27): o motor delas segue testado ligado
-import { Simulacao, MAPA_CLAREIRA, ESTACOES_PUBLICAS, HISTORIA, contar, guardar, progressoValido } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, ESTACOES_PUBLICAS, contar, progressoValido } from '../../shared/index.js';
 import { avancarForno } from '../../shared/simulacao.js';
 import './_tudo-aberto.mjs';
 const s = new Simulacao(MAPA_CLAREIRA);
@@ -61,22 +60,10 @@ ok(e.some((x) => x.t === 'forno' && x.para === 'B' && !x.sai && !x.ent), 'a Bia 
 // a carga fica salva na conta
 const salvo = progressoValido(JSON.parse(JSON.stringify(a.prog)));
 ok(salvo.fornosPub?.[f.id]?.sai?.n === 2, 'a carga do forninho fica salva na conta');
-// história: a missão do Tomás conta as barras tiradas do forninho
-const i4 = HISTORIA.findIndex((M) => M.id === 'a4');
-a.prog.hist = { v: 2, p: i4, ac: true, e: 1, n: 0, m: 0, u: HISTORIA[i4 - 1].id };
 F.t = Date.now();
 const fer = a.prog.prof.fer || 0;
 s.forno('A', { acao: 'tirar', p: f.id, lugar: 'sai' }); e = ev();
 ok(contar(a.prog.mochila, 'barra_cobre') === 12 && (a.prog.prof.fer || 0) > fer, 'tirou 2 barras e ganhou Ferreiro ' + avisos(e));
-ok(a.prog.hist.e === 2, 'a etapa "Funda 2 barras" da missão do Tomás andou');
-// o "Ir" da etapa leva até a estação, não até o NPC
-a.prog.hist.e = 1;
-guardar(a.prog.mochila, { k: 'minerio_cobre', n: 6 }); guardar(a.prog.mochila, { k: 'lenha', n: 2 }); // com o material (sem ele o Ir leva ao veio: shared/kit.js)
-const alvo = s.alvoHistoria(a);
-ok(alvo && Math.abs(alvo.x - f.x) < 0.01 && alvo.npc === '', 'o Ir da missão leva ao forninho ' + JSON.stringify(alvo));
 // longe não mexe
 a.x = 0; a.z = 20;
 s.forno('A', { acao: 'abrir', p: f.id }); ok(avisos(ev()).includes('Chegue perto'), 'de longe não abre');
-// nenhuma etapa de criar ou evoluir manda para o NPC
-const ruins = HISTORIA.flatMap((M) => (M.etapas || []).filter((x) => (x.ev === 'criar' || x.ev === 'evoluir') && String(x.alvo || '').startsWith('npc:')).map((x) => `${M.id}: ${x.txt}`));
-ok(ruins.length === 0, 'nenhuma missão manda o NPC criar ' + ruins.join(' | '));
