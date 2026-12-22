@@ -1044,7 +1044,9 @@ func _desenhar_topo() -> void:
 	_tela_topo.draw_set_transform(Vector2.ZERO)
 	if canal >= 0.0 and canal_vila: # Voltar para a vila: barra própria no meio da tela, acima dos botões (direção de arte)
 		var tam := Vector2(280, 10)
-		var pc := Vector2((_tela.size.x - tam.x) * 0.5, _tela.size.y * 0.3) # acima da cabeça (nos pés ela some no brilho do círculo)
+		# acima da cabeça (nos pés ela some no brilho do círculo). André 2026-12-22 ("tem um aviso meia boca na tela"): nunca
+		# por baixo do aviso do meio da tela (_desenhar_avisos: fundo de 124 a 160 numa linha); o fundo da barra começa em 172
+		var pc := Vector2((_tela.size.x - tam.x) * 0.5, maxf(_tela.size.y * 0.3, 196.0))
 		_tela_topo.draw_rect(Rect2(pc - Vector2(4, 24), tam + Vector2(8, 28)), Color(0.03, 0.025, 0.02, 0.6)) # fundo escuro: lê contra qualquer luz
 		_tela_topo.draw_rect(Rect2(pc, tam), Color(0.05, 0.04, 0.03, 0.7))
 		_tela_topo.draw_rect(Rect2(pc, Vector2(tam.x * clamp(canal, 0.0, 1.0), tam.y)), Color(1.0, 0.78, 0.38))
