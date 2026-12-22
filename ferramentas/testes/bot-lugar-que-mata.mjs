@@ -11,7 +11,7 @@ const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 
 const s = new Simulacao(MAPA_CLAREIRA);
 let relogio = Date.now(); s.relogioMs = () => relogio;
 const p = s.adicionarJogador('P', 'Pedro', undefined, { conta: 11 }); p.criando = false; p.x = -900; p.z = -900;
-s.carregarClasNpc(null);
+s.carregarClasNpc(null); s.passoBasesNpc(); // as cidades dos clãs já no mapa: a casa dos bots (regra-bot.js CASA_BOT) não muda no meio do teste
 for (const ctx of s.amigosIa) ctx.amigaEntrar('P', false);
 const d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const ctxDe = (j) => s.amigosIa.find((x) => x.amiga === j);
