@@ -2708,7 +2708,7 @@ func card_titulo(id: String, T: Dictionary, ganho: bool, em_uso: bool) -> Contro
 
 # ---------- Missões (André 2026-11-11: "um menu de missões"; a História saiu em 2026-12-22) ----------
 # ---------- Diárias (André 2026-11-16) ----------
-# As 4 diárias de hoje (o servidor manda o resumo no progresso: shared/diarias.js diariasInfo). Cada uma: o que pede, o
+# As diárias de hoje (4; do Nv 28 também a do boss de mundo, André 2026-12-22) (o servidor manda o resumo no progresso: shared/diarias.js diariasInfo). Cada uma: o que pede, o
 # prêmio, a barra e o botão (Ir enquanto falta; Receber quando terminou). Embaixo, o bônus de fazer as 4. O dia vira à
 # meia-noite de Brasília: o relógio "Novas em" conta a partir de quando o resumo chegou.
 const VERDE_DIARIA := Color(0.6, 0.9, 0.55)
@@ -2780,7 +2780,7 @@ func montar_diarias() -> void:
 		if ok:
 			nome.text = "✓ " + nome.text
 		v.add_child(nome)
-		v.add_child(rotulo("Prêmio: %d ouro · %d XP" % [int(D.get("ouro", 0)), int(D.get("xp", 0))], 12, OURO))
+		v.add_child(rotulo("Prêmio: %d ouro · %d XP" % [int(d.get("o", D.get("ouro", 0))), int(d.get("x", D.get("xp", 0)))], 12, OURO)) # o/x: prêmio próprio (a do boss de mundo paga o dobro)
 		var linha := HBoxContainer.new()
 		linha.add_theme_constant_override("separation", 8)
 		var bp := barra_prog(clampf(float(d.n) / maxf(1.0, float(d.t)), 0.0, 1.0), VERDE_DIARIA if ok else LILAS, 10.0)
@@ -2808,7 +2808,7 @@ func montar_diarias() -> void:
 	pb.add_theme_stylebox_override("panel", caixa(Color(0.14, 0.115, 0.08, 1), VERDE_DIARIA if b_ok else OURO, 1, RAIO_JANELA))
 	var vb := VBoxContainer.new()
 	pb.add_child(vb)
-	var lb := rotulo("Faça as 4: bônus de %d ouro" % int(D.get("bonus", 0)), 15, VERDE_DIARIA if b_ok else OURO_CLARO)
+	var lb := rotulo("Faça as %d: bônus de %d ouro" % [D.l.size(), int(D.get("bonus", 0))], 15, VERDE_DIARIA if b_ok else OURO_CLARO)
 	if b_ok:
 		lb.text = "✓ " + lb.text
 	vb.add_child(lb)
