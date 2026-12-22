@@ -1,0 +1,256 @@
+dia 1 feito em 14.5 min reais
+  teleportes (destrava) até agora: 515 {"destrava 15 s":235,"parede":57,"destrava: degrau":219,"dungeon: alcançar o dono":4} {"Fabiana":32,"Matheus":31,"Pedro":40,"Rosana":27,"Cíntia":33,"Rômulo":21,"Dalva":42,"Ney":44,"Nina":52,"Tito":39,"Bento":29,"Maia":44,"Leandro":38,"Caetano":15,"Osvaldo":28}
+  Filhos da Forja: clã Nv 5, cofre 2486, Leandro Nv 66, Fabiana Nv 64, Osvaldo Nv 65, Maia Nv 66, Bento Nv 65
+  Asas da Fênix: clã Nv 5, cofre 3248, Rômulo Nv 79, Tito Nv 75, Nina Nv 78, Ney Nv 78, Dalva Nv 79
+  Tochas do Vale: clã Nv 5, cofre 2962, Caetano Nv 73, Matheus Nv 74, Pedro Nv 71, Cíntia Nv 74, Rosana Nv 73
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Asas da Fênix: montanha VENCEU em 4 min às 16:52 (grupo 1: Nv 78) · baú reliquia_epica, botas, pocao x4, runa_epica
+  dungeon Filhos da Forja: montanha VENCEU em 4 min às 16:53 (grupo 5: Nv 64/65/65/64/64) · baú reliquia_epica, calca, pocao x4, selo_raro
+  dungeon Tochas do Vale: montanha VENCEU em 4 min às 16:57 (grupo 4: Nv 71/73/73/72) · baú reliquia_epica, colar, pocao x2, selo_epico
+  raid chama: Garra do Abismo Nv 62, até 15 bots querendo, 11 no encontro, atacou, boss não caiu
+dia 2 feito em 29.2 min reais
+  teleportes (destrava) até agora: 1096 {"destrava 15 s":546,"parede":99,"destrava: degrau":434,"dungeon: alcançar o dono":13,"dungeon: saiu sozinho":4} {"Fabiana":60,"Matheus":106,"Pedro":82,"Rosana":72,"Cíntia":85,"Rômulo":40,"Dalva":90,"Ney":89,"Nina":92,"Tito":74,"Bento":76,"Maia":75,"Leandro":71,"Caetano":26,"Osvaldo":58}
+  Filhos da Forja: clã Nv 5, cofre 6017, Leandro Nv 73, Fabiana Nv 72, Osvaldo Nv 73, Maia Nv 75, Bento Nv 74
+  Asas da Fênix: clã Nv 5, cofre 3668, Rômulo Nv 82, Tito Nv 81, Nina Nv 84, Ney Nv 85, Dalva Nv 85
+  Tochas do Vale: clã Nv 5, cofre 3461, Caetano Nv 78, Matheus Nv 82, Pedro Nv 78, Cíntia Nv 82, Rosana Nv 81
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:54 (grupo 5: Nv 77/82/81/81/78) · baú chapeu, pocao x4, selo_epico, tomo
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:55 (grupo 5: Nv 71/74/73/73/72) · baú chapeu, pocao x4, runa_rara, tomo
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:57 (grupo 5: Nv 81/84/84/84/81) · baú reliquia_epica, colar, pocao x2, selo_epico, tomo
+  raid chama: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 3 feito em 44.3 min reais
+  teleportes (destrava) até agora: 1209 {"destrava 15 s":648,"destrava: degrau":429,"parede":100,"dungeon: alcançar o dono":20,"dungeon: saiu sozinho":12} {"Fabiana":59,"Cíntia":123,"Matheus":123,"Pedro":89,"Rosana":82,"Maia":70,"Dalva":102,"Leandro":70,"Bento":83,"Nina":89,"Rômulo":33,"Tito":93,"Ney":100,"Caetano":26,"Osvaldo":67}
+  Filhos da Forja: clã Nv 5, cofre 4139, Leandro Nv 79, Fabiana Nv 79, Osvaldo Nv 81, Maia Nv 82, Bento Nv 81
+  Asas da Fênix: clã Nv 5, cofre 4091, Rômulo Nv 87, Tito Nv 88, Nina Nv 91, Ney Nv 90, Dalva Nv 90
+  Tochas do Vale: clã Nv 5, cofre 35437, Caetano Nv 84, Matheus Nv 88, Pedro Nv 85, Cíntia Nv 87, Rosana Nv 87
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Asas da Fênix: forja perdeu em 42 min às 17:37 (grupo 3: Nv 86/89/86)
+  dungeon Filhos da Forja: forja perdeu em 45 min às 17:39 (grupo 5: Nv 78/81/80/80/79)
+  dungeon Tochas do Vale: forja perdeu em 45 min às 17:42 (grupo 5: Nv 83/86/86/85/83)
+  raid chama: Colosso Gélido Nv 76, até 15 bots querendo, 9 no encontro, BOSS CAIU
+dia 4 feito em 59.3 min reais
+  teleportes (destrava) até agora: 1438 {"destrava 15 s":765,"dungeon: saiu sozinho":91,"destrava: degrau":418,"parede":147,"dungeon: alcançar o dono":17} {"Cíntia":113,"Dalva":112,"Leandro":80,"Tito":105,"Matheus":105,"Nina":115,"Rosana":86,"Ney":114,"Pedro":109,"Rômulo":26,"Fabiana":83,"Osvaldo":166,"Caetano":19,"Maia":110,"Bento":95}
+  Filhos da Forja: clã Nv 5, cofre 3770, Leandro Nv 83, Fabiana Nv 83, Osvaldo Nv 85, Maia Nv 87, Bento Nv 86
+  Asas da Fênix: clã Nv 5, cofre 4427, Rômulo Nv 91, Tito Nv 92, Nina Nv 95, Ney Nv 95, Dalva Nv 95
+  Tochas do Vale: clã Nv 5, cofre 32945, Caetano Nv 89, Matheus Nv 93, Pedro Nv 90, Cíntia Nv 92, Rosana Nv 92
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:48 (grupo 2: Nv 82/83) · baú cajado, pocao x3, runa_epica
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:58 (grupo 3: Nv 90/94/92) · baú botas, pocao x4, runa_rara
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 17:00 (grupo 4: Nv 88/92/91/91) · baú calca, pocao x4, selo_raro
+  raid chama: Colosso Gélido Nv 76, até 15 bots querendo, 8 no encontro, BOSS CAIU
+dia 5 feito em 74.4 min reais
+  teleportes (destrava) até agora: 1721 {"destrava 15 s":690,"destrava: degrau":525,"parede":164,"dungeon: saiu sozinho":329,"dungeon: alcançar o dono":13} {"Bento":152,"Maia":127,"Fabiana":138,"Matheus":141,"Pedro":114,"Osvaldo":180,"Tito":117,"Nina":128,"Dalva":137,"Rômulo":28,"Leandro":69,"Cíntia":125,"Ney":136,"Rosana":122,"Caetano":7}
+  Filhos da Forja: clã Nv 5, cofre 5375, Leandro Nv 87, Fabiana Nv 86, Osvaldo Nv 89, Maia Nv 91, Bento Nv 90
+  Asas da Fênix: clã Nv 5, cofre 4732, Rômulo Nv 94, Tito Nv 96, Nina Nv 99, Ney Nv 99, Dalva Nv 99
+  Tochas do Vale: clã Nv 5, cofre 34110, Caetano Nv 92, Matheus Nv 96, Pedro Nv 94, Cíntia Nv 96, Rosana Nv 96
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:53 (grupo 5: Nv 91/95/95/95/93) · baú calca, pocao x2, runa_epica
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:56 (grupo 3: Nv 86/88/86) · baú calca, pocao x4, runa_rara
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:58 (grupo 5: Nv 93/98/98/97/95) · baú peitoral, pocao x4, runa_epica
+  raid chama: Colosso Gélido Nv 76, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 6 feito em 90.0 min reais
+  teleportes (destrava) até agora: 1923 {"destrava 15 s":512,"dungeon: saiu sozinho":658,"destrava: degrau":619,"parede":119,"dungeon: alcançar o dono":15} {"Pedro":112,"Rosana":125,"Matheus":143,"Tito":142,"Rômulo":44,"Leandro":44,"Nina":109,"Osvaldo":97,"Ney":120,"Dalva":171,"Fabiana":222,"Maia":226,"Cíntia":144,"Bento":181,"Caetano":43}
+  Filhos da Forja: clã Nv 5, cofre 10783, Leandro Nv 90, Fabiana Nv 89, Osvaldo Nv 92, Maia Nv 94, Bento Nv 93
+  Asas da Fênix: clã Nv 5, cofre 4929, Rômulo Nv 96, Tito Nv 99, Nina Nv 102, Ney Nv 101, Dalva Nv 101
+  Tochas do Vale: clã Nv 5, cofre 31463, Caetano Nv 95, Matheus Nv 100, Pedro Nv 97, Cíntia Nv 99, Rosana Nv 100
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:49 (grupo 4: Nv 89/94/93/89) · baú short, pocao x4, selo_epico
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:54 (grupo 5: Nv 95/101/101/101/99) · baú chapeu, pocao x4, runa_rara, tomo
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:58 (grupo 5: Nv 94/99/99/98/97) · baú short, pocao x3, runa_rara, tomo
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 7 feito em 105.6 min reais
+  teleportes (destrava) até agora: 2530 {"dungeon: saiu sozinho":1308,"destrava 15 s":600,"destrava: degrau":527,"parede":73,"dungeon: alcançar o dono":22} {"Bento":391,"Nina":89,"Osvaldo":239,"Cíntia":87,"Ney":91,"Dalva":175,"Caetano":85,"Rosana":88,"Matheus":129,"Tito":122,"Leandro":32,"Fabiana":487,"Maia":328,"Pedro":120,"Rômulo":67}
+  Filhos da Forja: clã Nv 5, cofre 5744, Leandro Nv 92, Fabiana Nv 91, Osvaldo Nv 94, Maia Nv 97, Bento Nv 96
+  Asas da Fênix: clã Nv 5, cofre 1538, Rômulo Nv 99, Tito Nv 102, Nina Nv 104, Ney Nv 104, Dalva Nv 104
+  Tochas do Vale: clã Nv 5, cofre 24619, Caetano Nv 98, Matheus Nv 103, Pedro Nv 100, Cíntia Nv 103, Rosana Nv 103
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Tochas do Vale: vesper perdeu em 45 min às 17:36 (grupo 5: Nv 98/102/102/103/100)
+  dungeon Asas da Fênix: vesper perdeu em 45 min às 17:38 (grupo 5: Nv 98/104/104/104/101)
+  dungeon Filhos da Forja: forja perdeu em 45 min às 17:39 (grupo 5: Nv 92/97/96/94/91)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 8 feito em 121.1 min reais
+  teleportes (destrava) até agora: 3589 {"destrava: degrau":409,"dungeon: saiu sozinho":2311,"destrava 15 s":773,"parede":66,"dungeon: alcançar o dono":30} {"Rômulo":185,"Dalva":157,"Leandro":31,"Fabiana":702,"Pedro":101,"Tito":156,"Rosana":71,"Matheus":95,"Cíntia":103,"Nina":122,"Ney":126,"Caetano":79,"Bento":441,"Osvaldo":276,"Maia":944}
+  Filhos da Forja: clã Nv 5, cofre 4656, Leandro Nv 94, Fabiana Nv 93, Osvaldo Nv 97, Maia Nv 100, Bento Nv 99
+  Asas da Fênix: clã Nv 5, cofre 5292, Rômulo Nv 101, Tito Nv 104, Nina Nv 106, Ney Nv 106, Dalva Nv 105
+  Tochas do Vale: clã Nv 5, cofre 22734, Caetano Nv 100, Matheus Nv 105, Pedro Nv 103, Cíntia Nv 104, Rosana Nv 105
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:54 (grupo 5: Nv 94/100/99/97/93) · baú cajado, pocao x4, selo_raro, tomo
+  dungeon Asas da Fênix: forja perdeu em 45 min às 17:36 (grupo 3: Nv 100/105/104)
+  dungeon Tochas do Vale: forja perdeu em 45 min às 17:41 (grupo 5: Nv 100/105/104/104/103)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 9 feito em 136.4 min reais
+  teleportes (destrava) até agora: 6262 {"dungeon: saiu sozinho":5084,"destrava 15 s":777,"parede":71,"destrava: degrau":308,"dungeon: alcançar o dono":22} {"Fabiana":979,"Nina":229,"Dalva":167,"Matheus":111,"Cíntia":166,"Maia":1776,"Pedro":91,"Osvaldo":1173,"Leandro":33,"Rosana":65,"Bento":641,"Rômulo":341,"Ney":195,"Tito":212,"Caetano":83}
+  Filhos da Forja: clã Nv 5, cofre 4853, Leandro Nv 97, Fabiana Nv 95, Osvaldo Nv 99, Maia Nv 103, Bento Nv 102
+  Asas da Fênix: clã Nv 5, cofre 5333, Rômulo Nv 103, Tito Nv 105, Nina Nv 106, Ney Nv 106, Dalva Nv 106
+  Tochas do Vale: clã Nv 5, cofre 20882, Caetano Nv 102, Matheus Nv 106, Pedro Nv 104, Cíntia Nv 106, Rosana Nv 106
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:54 (grupo 4: Nv 101/106/106/104) · baú cajado, pocao x4, runa_rara
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:55 (grupo 4: Nv 96/102/99/95) · baú cajado, pocao x3, selo_raro, tomo
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:56 (grupo 5: Nv 102/106/106/106/105) · baú peitoral, pocao x3, runa_rara, tomo
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 7 no encontro, BOSS CAIU
+dia 10 feito em 151.8 min reais
+  teleportes (destrava) até agora: 10041 {"dungeon: saiu sozinho":8943,"destrava 15 s":769,"parede":63,"destrava: degrau":255,"dungeon: alcançar o dono":11} {"Dalva":187,"Rômulo":384,"Tito":166,"Nina":259,"Caetano":115,"Ney":238,"Matheus":148,"Fabiana":2734,"Osvaldo":2499,"Maia":1870,"Bento":1103,"Cíntia":148,"Rosana":66,"Pedro":86,"Leandro":38}
+  Filhos da Forja: clã Nv 5, cofre 5010, Leandro Nv 99, Fabiana Nv 97, Osvaldo Nv 102, Maia Nv 104, Bento Nv 104
+  Asas da Fênix: clã Nv 5, cofre 5417, Rômulo Nv 104, Tito Nv 106, Nina Nv 107, Ney Nv 107, Dalva Nv 107
+  Tochas do Vale: clã Nv 5, cofre 19382, Caetano Nv 103, Matheus Nv 106, Pedro Nv 106, Cíntia Nv 106, Rosana Nv 106
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:49 (grupo 3: Nv 99/104/101) · baú calca, pocao x4, runa_epica, tomo
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:57 (grupo 5: Nv 103/106/106/106/105) · baú colar, pocao x3, runa_rara, tomo
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 5 no encontro, BOSS CAIU
+dia 11 feito em 167.2 min reais
+  teleportes (destrava) até agora: 11233 {"dungeon: saiu sozinho":10117,"destrava: degrau":250,"destrava 15 s":736,"parede":118,"dungeon: alcançar o dono":12} {"Fabiana":4220,"Leandro":51,"Dalva":144,"Nina":172,"Pedro":81,"Tito":164,"Ney":165,"Osvaldo":2450,"Rosana":86,"Cíntia":96,"Matheus":110,"Rômulo":362,"Caetano":152,"Bento":1026,"Maia":1954}
+  Filhos da Forja: clã Nv 5, cofre 5133, Leandro Nv 101, Fabiana Nv 99, Osvaldo Nv 104, Maia Nv 105, Bento Nv 105
+  Asas da Fênix: clã Nv 5, cofre 5417, Rômulo Nv 105, Tito Nv 106, Nina Nv 107, Ney Nv 107, Dalva Nv 107
+  Tochas do Vale: clã Nv 5, cofre 27380, Caetano Nv 105, Matheus Nv 107, Pedro Nv 106, Cíntia Nv 107, Rosana Nv 107
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Asas da Fênix: vesper VENCEU em 27 min às 17:16 (grupo 5: Nv 105/107/107/107/106) · baú reliquia_epica, espada, pocao x4, runa_lendaria
+  dungeon Tochas do Vale: vesper VENCEU em 28 min às 17:22 (grupo 5: Nv 104/107/107/107/106) · baú reliquia_epica, short, pocao x3, runa_lendaria
+  dungeon Filhos da Forja: vesper perdeu em 45 min às 17:31 (grupo 5: Nv 100/105/105/103/98)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 12 feito em 182.4 min reais
+  teleportes (destrava) até agora: 10766 {"dungeon: saiu sozinho":9693,"destrava 15 s":656,"parede":144,"destrava: degrau":260,"dungeon: alcançar o dono":13} {"Rômulo":275,"Pedro":82,"Rosana":81,"Bento":493,"Fabiana":4088,"Caetano":93,"Cíntia":86,"Ney":126,"Osvaldo":3564,"Matheus":110,"Tito":161,"Dalva":161,"Nina":110,"Leandro":61,"Maia":1275}
+  Filhos da Forja: clã Nv 5, cofre 5212, Leandro Nv 103, Fabiana Nv 100, Osvaldo Nv 105, Maia Nv 106, Bento Nv 106
+  Asas da Fênix: clã Nv 5, cofre 5504, Rômulo Nv 106, Tito Nv 107, Nina Nv 108, Ney Nv 108, Dalva Nv 108
+  Tochas do Vale: clã Nv 5, cofre 29460, Caetano Nv 106, Matheus Nv 107, Pedro Nv 107, Cíntia Nv 107, Rosana Nv 107
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Asas da Fênix: vesper VENCEU em 25 min às 17:13 (grupo 5: Nv 106/108/108/108/107) · baú botas, pocao x3, runa_epica
+  dungeon Filhos da Forja: forja VENCEU em 28 min às 17:15 (grupo 4: Nv 102/106/106/105) · baú reliquia_lendaria, short, pocao x3, runa_epica
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 13 feito em 197.2 min reais
+  teleportes (destrava) até agora: 10751 {"dungeon: saiu sozinho":9743,"destrava 15 s":663,"destrava: degrau":237,"parede":97,"dungeon: alcançar o dono":11} {"Fabiana":4419,"Tito":120,"Ney":161,"Dalva":186,"Bento":457,"Osvaldo":3192,"Matheus":148,"Pedro":67,"Nina":118,"Cíntia":85,"Leandro":56,"Rosana":60,"Rômulo":267,"Maia":1390,"Caetano":25}
+  Filhos da Forja: clã Nv 5, cofre 5271, Leandro Nv 104, Fabiana Nv 102, Osvaldo Nv 106, Maia Nv 106, Bento Nv 106
+  Asas da Fênix: clã Nv 5, cofre 5504, Rômulo Nv 106, Tito Nv 107, Nina Nv 108, Ney Nv 108, Dalva Nv 108
+  Tochas do Vale: clã Nv 5, cofre 27788, Caetano Nv 106, Matheus Nv 108, Pedro Nv 107, Cíntia Nv 108, Rosana Nv 108
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Filhos da Forja: forja VENCEU em 23 min às 17:16 (grupo 4: Nv 104/106/106/102) · baú reliquia_epica, espada, pocao x3, selo_epico, runa_mitica
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 14 feito em 212.1 min reais
+  teleportes (destrava) até agora: 10985 {"destrava 15 s":701,"parede":89,"destrava: degrau":218,"dungeon: saiu sozinho":9956,"dungeon: alcançar o dono":21} {"Maia":1490,"Osvaldo":2540,"Rosana":71,"Dalva":188,"Cíntia":97,"Rômulo":247,"Bento":712,"Matheus":156,"Fabiana":4774,"Tito":181,"Leandro":47,"Caetano":78,"Ney":181,"Nina":141,"Pedro":82}
+  Filhos da Forja: clã Nv 5, cofre 2012, Leandro Nv 105, Fabiana Nv 104, Osvaldo Nv 106, Maia Nv 107, Bento Nv 107
+  Asas da Fênix: clã Nv 5, cofre 3137, Rômulo Nv 107, Tito Nv 107, Nina Nv 108, Ney Nv 109, Dalva Nv 108
+  Tochas do Vale: clã Nv 5, cofre 21635, Caetano Nv 107, Matheus Nv 108, Pedro Nv 107, Cíntia Nv 108, Rosana Nv 108
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Tochas do Vale: vesper VENCEU em 24 min às 17:19 (grupo 5: Nv 107/108/108/108/107) · baú reliquia_lendaria, calca, pocao x3, selo_epico
+  dungeon Filhos da Forja: forja perdeu em 41 min às 17:28 (grupo 5: Nv 105/107/107/106/104)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 11 no encontro, BOSS CAIU
+dia 15 feito em 227.4 min reais
+  teleportes (destrava) até agora: 10910 {"dungeon: saiu sozinho":9893,"destrava 15 s":703,"destrava: degrau":188,"parede":96,"dungeon: alcançar o dono":30} {"Fabiana":3727,"Dalva":214,"Leandro":41,"Osvaldo":3223,"Bento":1452,"Maia":1052,"Rômulo":180,"Matheus":105,"Tito":195,"Nina":169,"Ney":166,"Cíntia":91,"Pedro":117,"Rosana":90,"Caetano":88}
+  Filhos da Forja: clã Nv 5, cofre 5376, Leandro Nv 105, Fabiana Nv 105, Osvaldo Nv 106, Maia Nv 107, Bento Nv 107
+  Asas da Fênix: clã Nv 5, cofre 5586, Rômulo Nv 107, Tito Nv 108, Nina Nv 109, Ney Nv 109, Dalva Nv 109
+  Tochas do Vale: clã Nv 5, cofre 28648, Caetano Nv 107, Matheus Nv 108, Pedro Nv 107, Cíntia Nv 108, Rosana Nv 108
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Asas da Fênix: vesper VENCEU em 31 min às 17:20 (grupo 5: Nv 107/109/109/109/108) · baú botas, pocao x2, selo_epico, selo_mitico
+  dungeon Filhos da Forja: vesper perdeu em 45 min às 17:38 (grupo 5: Nv 105/107/107/106/105)
+  dungeon Tochas do Vale: vesper perdeu em 45 min às 17:41 (grupo 5: Nv 107/108/108/108/107)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 8 no encontro, BOSS CAIU
+dia 16 feito em 242.7 min reais
+  teleportes (destrava) até agora: 11286 {"destrava 15 s":628,"destrava: degrau":169,"dungeon: saiu sozinho":10369,"parede":95,"dungeon: alcançar o dono":25} {"Rosana":140,"Cíntia":131,"Pedro":91,"Matheus":115,"Osvaldo":1678,"Ney":122,"Nina":174,"Dalva":157,"Tito":157,"Leandro":42,"Rômulo":197,"Caetano":47,"Maia":840,"Fabiana":6192,"Bento":1203}
+  Filhos da Forja: clã Nv 5, cofre 5398, Leandro Nv 106, Fabiana Nv 105, Osvaldo Nv 107, Maia Nv 107, Bento Nv 107
+  Asas da Fênix: clã Nv 5, cofre 9972, Rômulo Nv 107, Tito Nv 108, Nina Nv 109, Ney Nv 109, Dalva Nv 109
+  Tochas do Vale: clã Nv 5, cofre 27154, Caetano Nv 107, Matheus Nv 109, Pedro Nv 108, Cíntia Nv 109, Rosana Nv 109
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:51 (grupo 4: Nv 106/107/107/105) · baú capa, pocao x2, selo_raro
+  dungeon Asas da Fênix: vesper VENCEU em 30 min às 17:19 (grupo 5: Nv 107/109/109/109/108) · baú reliquia_epica, espada, pocao x2, selo_epico, tomo
+  dungeon Tochas do Vale: forja VENCEU em 32 min às 17:26 (grupo 5: Nv 107/109/109/109/108) · baú reliquia_epica, chapeu, pocao x4, selo_epico
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 8 no encontro, BOSS CAIU
+dia 17 feito em 258.2 min reais
+  teleportes (destrava) até agora: 12615 {"dungeon: saiu sozinho":11712,"destrava 15 s":586,"destrava: degrau":206,"parede":89,"dungeon: alcançar o dono":22} {"Osvaldo":1442,"Rômulo":211,"Dalva":141,"Tito":169,"Maia":192,"Leandro":43,"Bento":596,"Nina":122,"Ney":134,"Fabiana":8762,"Matheus":368,"Rosana":121,"Cíntia":191,"Pedro":96,"Caetano":27}
+  Filhos da Forja: clã Nv 5, cofre 5460, Leandro Nv 106, Fabiana Nv 106, Osvaldo Nv 107, Maia Nv 108, Bento Nv 108
+  Asas da Fênix: clã Nv 5, cofre 16097, Rômulo Nv 108, Tito Nv 108, Nina Nv 110, Ney Nv 110, Dalva Nv 109
+  Tochas do Vale: clã Nv 5, cofre 25366, Caetano Nv 108, Matheus Nv 109, Pedro Nv 108, Cíntia Nv 109, Rosana Nv 109
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:50 (grupo 5: Nv 106/108/108/107/106) · baú capa, pocao x2, selo_raro
+  dungeon Tochas do Vale: forja VENCEU em 21 min às 17:15 (grupo 5: Nv 108/109/109/109/108) · baú botas, pocao x4, runa_epica, tomo
+  dungeon Asas da Fênix: vesper VENCEU em 23 min às 17:15 (grupo 5: Nv 108/110/110/109/108) · baú calca, pocao x3, runa_epica, tomo
+  raid chama: Dragão de Cinzas Nv 92, até 13 bots querendo, 10 no encontro, BOSS CAIU
+dia 18 feito em 273.9 min reais
+  teleportes (destrava) até agora: 13466 {"dungeon: saiu sozinho":12497,"destrava: degrau":213,"destrava 15 s":634,"parede":88,"dungeon: alcançar o dono":34} {"Cíntia":224,"Matheus":357,"Tito":170,"Ney":203,"Nina":102,"Rômulo":217,"Leandro":44,"Osvaldo":2992,"Bento":1162,"Rosana":88,"Pedro":125,"Maia":271,"Fabiana":7304,"Dalva":142,"Caetano":65}
+  Filhos da Forja: clã Nv 5, cofre 5460, Leandro Nv 107, Fabiana Nv 106, Osvaldo Nv 107, Maia Nv 108, Bento Nv 108
+  Asas da Fênix: clã Nv 5, cofre 19659, Rômulo Nv 108, Tito Nv 109, Nina Nv 110, Ney Nv 110, Dalva Nv 110
+  Tochas do Vale: clã Nv 5, cofre 23787, Caetano Nv 108, Matheus Nv 109, Pedro Nv 108, Cíntia Nv 109, Rosana Nv 109
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Asas da Fênix: vesper VENCEU em 21 min às 17:12 (grupo 5: Nv 108/110/110/110/109) · baú reliquia_epica, cajado, pocao x3, runa_lendaria, tomo
+  dungeon Filhos da Forja: forja perdeu em 45 min às 17:32 (grupo 5: Nv 107/108/108/107/106)
+  dungeon Tochas do Vale: forja perdeu em 45 min às 17:43 (grupo 5: Nv 108/109/109/109/108)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 10 no encontro, BOSS CAIU
+dia 19 feito em 289.6 min reais
+  teleportes (destrava) até agora: 12530 {"dungeon: saiu sozinho":11444,"destrava: degrau":225,"parede":100,"destrava 15 s":731,"dungeon: alcançar o dono":30} {"Fabiana":6249,"Matheus":128,"Tito":143,"Dalva":95,"Pedro":127,"Nina":160,"Ney":173,"Caetano":73,"Cíntia":223,"Leandro":54,"Bento":1121,"Rômulo":266,"Rosana":104,"Maia":885,"Osvaldo":2729}
+  Filhos da Forja: clã Nv 5, cofre 5460, Leandro Nv 107, Fabiana Nv 106, Osvaldo Nv 107, Maia Nv 108, Bento Nv 108
+  Asas da Fênix: clã Nv 5, cofre 26788, Rômulo Nv 109, Tito Nv 109, Nina Nv 110, Ney Nv 110, Dalva Nv 110
+  Tochas do Vale: clã Nv 5, cofre 22831, Caetano Nv 108, Matheus Nv 110, Pedro Nv 108, Cíntia Nv 109, Rosana Nv 109
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Asas da Fênix: vesper VENCEU em 31 min às 17:22 (grupo 4: Nv 109/110/110/109) · baú reliquia_lendaria, capa, pocao x3, selo_epico
+  dungeon Filhos da Forja: vesper perdeu em 45 min às 17:31 (grupo 5: Nv 107/108/108/107/106)
+  dungeon Tochas do Vale: vesper perdeu em 45 min às 17:35 (grupo 5: Nv 108/110/109/109/108)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 9 no encontro, BOSS CAIU
+dia 20 feito em 304.9 min reais
+  teleportes (destrava) até agora: 10964 {"dungeon: saiu sozinho":9701,"destrava 15 s":897,"destrava: degrau":231,"parede":122,"dungeon: alcançar o dono":13} {"Fabiana":5866,"Rômulo":284,"Ney":134,"Dalva":96,"Matheus":178,"Cíntia":150,"Tito":184,"Leandro":65,"Nina":188,"Bento":509,"Pedro":135,"Maia":775,"Rosana":80,"Osvaldo":2153,"Caetano":167}
+  Filhos da Forja: clã Nv 5, cofre 11448, Leandro Nv 108, Fabiana Nv 107, Osvaldo Nv 108, Maia Nv 109, Bento Nv 109
+  Asas da Fênix: clã Nv 5, cofre 28608, Rômulo Nv 109, Tito Nv 109, Nina Nv 111, Ney Nv 111, Dalva Nv 111
+  Tochas do Vale: clã Nv 5, cofre 21271, Caetano Nv 109, Matheus Nv 110, Pedro Nv 108, Cíntia Nv 110, Rosana Nv 110
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:49 (grupo 5: Nv 108/109/108/108/107) · baú botas, pocao x3, runa_epica
+  dungeon Asas da Fênix: vesper VENCEU em 29 min às 17:20 (grupo 5: Nv 109/111/111/111/109) · baú capa, pocao x3, runa_epica
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 9 no encontro, BOSS CAIU
+dia 21 feito em 319.9 min reais
+  teleportes (destrava) até agora: 12299 {"destrava: degrau":242,"parede":117,"dungeon: saiu sozinho":11108,"destrava 15 s":823,"dungeon: alcançar o dono":9} {"Matheus":175,"Fabiana":5409,"Leandro":62,"Ney":234,"Nina":219,"Tito":240,"Dalva":191,"Bento":452,"Maia":794,"Rosana":68,"Pedro":105,"Caetano":171,"Osvaldo":3836,"Cíntia":127,"Rômulo":216}
+  Filhos da Forja: clã Nv 5, cofre 6305, Leandro Nv 108, Fabiana Nv 107, Osvaldo Nv 108, Maia Nv 109, Bento Nv 109
+  Asas da Fênix: clã Nv 5, cofre 22331, Rômulo Nv 109, Tito Nv 110, Nina Nv 111, Ney Nv 111, Dalva Nv 111
+  Tochas do Vale: clã Nv 5, cofre 15069, Caetano Nv 109, Matheus Nv 110, Pedro Nv 109, Cíntia Nv 110, Rosana Nv 110
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:49 (grupo 5: Nv 108/109/109/108/107) · baú espada, pocao x4, runa_rara, tomo
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 9 no encontro, BOSS CAIU
+dia 22 feito em 335.5 min reais
+  teleportes (destrava) até agora: 13225 {"dungeon: saiu sozinho":12026,"destrava 15 s":842,"destrava: degrau":232,"parede":107,"dungeon: alcançar o dono":18} {"Ney":235,"Tito":185,"Nina":269,"Dalva":223,"Rômulo":194,"Matheus":130,"Cíntia":113,"Rosana":77,"Bento":658,"Leandro":48,"Pedro":94,"Osvaldo":4653,"Fabiana":5474,"Caetano":43,"Maia":829}
+  Filhos da Forja: clã Nv 5, cofre 5544, Leandro Nv 108, Fabiana Nv 107, Osvaldo Nv 108, Maia Nv 109, Bento Nv 109
+  Asas da Fênix: clã Nv 5, cofre 20891, Rômulo Nv 110, Tito Nv 110, Nina Nv 111, Ney Nv 111, Dalva Nv 111
+  Tochas do Vale: clã Nv 5, cofre 13639, Caetano Nv 109, Matheus Nv 111, Pedro Nv 109, Cíntia Nv 110, Rosana Nv 110
+  cidade Filhos da Forja: Era 5, 1 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 1 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 1 prédios (0 em obra)
+  dungeon Asas da Fênix: vesper VENCEU em 26 min às 17:14 (grupo 5: Nv 109/111/111/111/110) · baú peitoral, pocao x3, selo_epico
+  dungeon Filhos da Forja: forja perdeu em 45 min às 17:35 (grupo 5: Nv 108/109/109/108/107)
+  dungeon Tochas do Vale: forja perdeu em 45 min às 17:38 (grupo 5: Nv 109/111/110/110/109)
+  raid chama: Dragão de Cinzas Nv 92, até 15 bots querendo, 6 no encontro, BOSS CAIU
