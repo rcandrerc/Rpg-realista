@@ -11,6 +11,7 @@ import wsTransport from '@colyseus/ws-transport';
 import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME, relatorioTeleportes, teleportesParaSalvar, carregarTeleportes, CLA } from '@rpg/shared';
 import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from './contas.js';
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
+import { DiarioBots, DIARIO_BOTS } from './diario-bots.js'; // as 24 h dos bots para o relatório das 9h (André 2026-12-22)
 import { Alarmes, ALARMES, BUG_OK } from './alarmes.js'; // alarmes "travou sem avisar" e o Reportar bug (André 2026-12-09)
 import { Visao } from './visao.js';
 import { Push } from './push.js'; // avisos no celular do painel do clã (André 2026-11-24)
@@ -48,6 +49,7 @@ setInterval(() => { try { medidor.passo([...salas].map((s) => s.sim)); } catch (
 // corrida e caravana sem andar, e o Reportar bug das Configurações (server/alarmes.js). Só lê o mundo a cada 5 s; os números
 // saem só com o crachá, no /npcs.json (alarmes, bugs), para o relatório das 9h
 const alarmes = new Alarmes();
+const diarioBots = new DiarioBots(); // só lê: eventos, dungeons, raids e fotos de hora em hora dos bots, 48 h (server/diario-bots.js)
 setInterval(() => { try { alarmes.passo([...salas].map((s) => s.sim)); } catch (e) { console.error('Alarmes: o passo falhou', e.message); } }, ALARMES.passoS * 1000).unref?.();
 // a conta já está jogando (ligada agora) em alguma sala, por outro aparelho (outra sessão de login: cada aparelho tem a
 // sua). O próprio aparelho com um socket velho que o servidor ainda não viu cair não conta: esse sai como sempre saiu
@@ -107,8 +109,12 @@ function salvarAlarmes(forcar = false) {
   if (!contas) return;
   try { const est = alarmes.paraSalvar(Date.now(), forcar); if (est) contas.gravarMundo('alarmes_dia', est); } catch (e) { console.error('alarmes_dia', e.message); }
   try { if (alarmes.bugsMudou) contas.gravarMundo('bugs_relatados', alarmes.bugsParaSalvar()); } catch (e) { console.error('bugs_relatados', e.message); }
+  if (forcar) try { const est = diarioBots.paraSalvar(Date.now(), true); if (est) contas.gravarMundo('diario_bots', est); } catch (e) { console.error('diario_bots', e.message); } // reinício: o diário das 24 h vai junto
 }
 if (contas) { alarmes.carregar(contas.lerMundo('alarmes_dia'), contas.lerMundo('bugs_relatados')); setInterval(() => salvarAlarmes(), 60e3).unref?.(); }
+// diário das 24 h dos bots (relatório das 9h, André 2026-12-22): lê a cada minuto e grava o que mudou; sobrevive ao reinício
+if (contas) diarioBots.carregar(contas.lerMundo('diario_bots'));
+setInterval(() => { try { diarioBots.ler([...salas].map((s2) => s2.sim).filter(Boolean), alarmes); const est = contas && diarioBots.paraSalvar(); if (est) contas.gravarMundo('diario_bots', est); } catch (e) { console.error('diario_bots', e.message); } }, DIARIO_BOTS.lerS * 1000).unref?.();
 if (contas) { carregarTeleportes(contas.lerMundo('teleportes_bot')); setInterval(() => { try { const est = teleportesParaSalvar(); if (est) contas.gravarMundo('teleportes_bot', est); } catch (e) { console.error('teleportes_bot', e.message); } }, 60e3).unref?.(); }
 // avisos do painel do clã no celular (Web Push): a chave nasce sozinha e fica na tabela mundo
 const push = contas ? new Push({ ler: (k) => contas.lerMundo(k), gravar: (k, v) => contas.gravarMundo(k, v) }) : null;
@@ -207,7 +213,7 @@ class SalaClareira extends Room {
     this.sim.aoCaixa = (l) => { lancarCaixa(livroCaixa, l); caixaSujo = true; medidor.caixa(l); }; // livro-caixa: todas as salas no mesmo livro (e os abates e reforços no medidor)
     // medidor (André 2026-12-03, materiais dos passes das dungeons): o que cada jogador de gente coletou e criou, e as corridas
     this.sim.aoHistoria = (j, ev, d) => medidor.historia(j, ev, d);
-    this.sim.aoCorrida = (j, c) => medidor.corrida(j, c);
+    this.sim.aoCorrida = (j, c) => { if (j?.bot) { try { diarioBots.corrida(this.sim, j, c); } catch (e) { console.error('diario_bots corrida', e.message); } } else medidor.corrida(j, c); };
     this.visao = new Visao((id) => this.sim.coletaveis.get(id), () => this.sim.coletaveis); // veios e árvores: só os de perto (onde está cada um; o lugar guardado enquanto os coletáveis não mudam); cada app Godot novo recebe só o que está perto do herói dele (server/visao.js)
     partes.instrumentarDentro(this.sim, this.visao); // e por dentro das partes (teto, parede à frente, alvo, envio...): 1 passo a cada 5, só mede
     partes.instrumentarRaras(this.sim); // e as contas raras que podem segurar um passo inteiro (bot procurando onde plantar, bases...): toda chamada, só mede
@@ -1467,7 +1473,8 @@ app.get('/npcs.json', async (req, res) => {
   // hoje e ontem, por bot, por motivo e os pontos que mais travam (shared/regra-bot.js). Só com o crachá (tem posição)
   // alarmes "travou sem avisar" e os bugs reportados no jogo (André 2026-12-09, server/alarmes.js): só com o crachá
   let alarmesDia, bugs; if (cracha) { try { alarmesDia = alarmes.relatorio(); } catch (e) { alarmesDia = { erro: e.message }; } try { bugs = alarmes.bugsRelatorio(); } catch (e) { bugs = { erro: e.message }; } }
-  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes(), alarmes: alarmesDia, bugs } : {}) });
+  let diario24h; if (cracha) try { diario24h = diarioBots.relatorio(); } catch (e) { diario24h = { erro: e.message }; }
+  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes(), diario24h, alarmes: alarmesDia, bugs } : {}) });
 });
 // Cópia cifrada das contas para fora da máquina (plano v3, frente 2; desenho aprovado pelo Presidente 19/11). Só o
 // workflow contas-copia.yml da main deste repositório (crachá OIDC do GitHub: repositório, ramo main e nome do workflow
