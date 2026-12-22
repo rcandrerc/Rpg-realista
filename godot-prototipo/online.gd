@@ -1492,7 +1492,7 @@ func evento(ev: Dictionary) -> void:
 					# o servidor diz para onde leva (André 2026-12-21: carregar a área antes do teleporte, destino_previo.gd)
 					var pd := Vector3(float(ev.x), 0.0, float(ev.z))
 					if int(ev.get("missao", 0)) == 1: # missão de clã aliado: a contagem começa aqui (shared/reputacao.js)
-						m.volta.pedir_missao(float(ev.get("dur", 8.0)), pd)
+						m.volta.pedir_missao(float(ev.get("dur", 8.0)), pd, str(ev.get("nome", "")))
 					else:
 						m.volta.destino_do_servidor(pd)
 				elif fase == "chegou":

@@ -261,7 +261,9 @@ export const Reputacao = {
     j.progSujo = true;
     if (M.tipo === 'escolta') this.teleMissaoRep(j, C, a); // a caravana já saiu: todos vão na hora, na frente do mercador
     else this.canalMissaoRep(j, C, a);
-    this.evento({ t: 'aviso', para: j.id, texto: M.tipo === 'escolta' ? `Missão aceita. Você tem ${Math.round(REPUTACAO.escolta.chegar / 60)} min para chegar no líder de ${C.n}` : `Missão aceita. ${this.textoMissaoRep(M)}. Tempo: ${Math.round(M.dura / 60)} min` });
+    // Caçada/Dungeon (André 2026-12-22: "tem um aviso meia boca na tela"): o "Missão aceita" vem no fim da contagem
+    // (canalMissaoRep); na hora ele cobria a barra "Viajando para ..." do meio da tela
+    if (M.tipo === 'escolta') this.evento({ t: 'aviso', para: j.id, texto: `Missão aceita. Você tem ${Math.round(REPUTACAO.escolta.chegar / 60)} min para chegar no líder de ${C.n}` });
     return '';
   },
   // André 2026-12-07 ("teleporta todo mundo pra frente de onde vai começar a missão... os caras estão sem dinheiro, tem que
@@ -342,11 +344,13 @@ export const Reputacao = {
   canalMissaoRep(j, C, L) {
     const A = j.prog.repA, P = this.destinoMissaoRep(j); if (!A || !P) return;
     const dur = VOLTA_VILA.canal, id = j.id;
-    this.evento({ t: 'vila', id, fase: 'comeca', dur, x: Math.round(P.x * 100) / 100, z: Math.round(P.z * 100) / 100, missao: 1 });
+    // nome: a barra do app diz "Viajando para <lugar>", igual à do totem (André 2026-12-22)
+    this.evento({ t: 'vila', id, fase: 'comeca', dur, x: Math.round(P.x * 100) / 100, z: Math.round(P.z * 100) / 100, missao: 1, nome: A.lugar || REPUTACAO[A.tipo]?.nome || '' });
     this.depois(dur, () => {
       if (this.jogadores.get(id) !== j || j.prog?.repA !== A) return;
       if (j.morto || j.corrida || j.caverna) { this.evento({ t: 'vila', id, fase: 'cancela' }); return; }
       this.teleMissaoRep(j, C, L, P);
+      if (j.prog?.repA === A) this.evento({ t: 'aviso', para: id, texto: `${this.textoMissaoRep(A)}. Tempo: ${Math.round(A.dura / 60)} min` }); // chegou: o que fazer lá
     });
   },
   // o chão livre (sem água, sem pedra/casa, sem névoa para você) na frente do começo da missão, ou null
