@@ -191,7 +191,6 @@ T.porCasasDosJogadores([]);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // inimigosDe de antes (até 07/12, tarde): a lista com filter e a entrada protegida chamada (S.entrando); o resto igual
 const inimigosDeAntes = (S, c) => {
-  if (c.sp?.missao) { const M = S.missaoDoMob(c); if (M) return S.alvosMissao(M, c); }
   const jog = c.tipo === 'jogador', sub = jog ? S.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null;
   const l = (jog ? S.inimigos : [...S.jogadores.values()]).filter((o) => !o.morto && !o.criando && !S.entrando(o) && !(o.bot && !o.time)
     && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr));
@@ -675,10 +674,10 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   // um clã dando erro no meio: o que os de antes mudaram vai para o banco (antes também ia), com o estado de quando parou
   {
     const ultimo = C1[C1.length - 1], boom = new Error('teste: erro no clã');
-    s.missaoClaNpc = function (C, ...a) { if (C === ultimo) throw boom; return P.missaoClaNpc?.call(this, C, ...a); };
+    s.jantarNpc = function (C, ...a) { if (C === ultimo) throw boom; return P.jantarNpc?.call(this, C, ...a); }; // (era a escolta do clã, que saiu em 22/12)
     velho(C1[0]);
     let pegou = null; try { s.passoClasNpc(); } catch (e) { pegou = e; }
-    delete s.missaoClaNpc;
+    delete s.jantarNpc;
     if (pegou === boom && ultima.fim === null && conferir(ultima, 'erro no meio', ultima.depois)) Q.erro++;
     else if (pegou !== boom || ultima.fim !== null) { Q.ruins++; console.error('erro no meio: o erro não saiu do passoClasNpc', pegou?.message, ultima.fim === null); }
   }
@@ -1628,7 +1627,6 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   const ehAlvoV = (S, o, jog, sub, cr, T) => !o.morto && !o.criando && !(o.tipo === 'jogador' && o.entrandoAte > T) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
     && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr);
   const inimigosDeV = (S, c) => {
-    if (c.sp?.missao) { const M = S.missaoDoMob(c); if (M) return S.alvosMissao(M, c); }
     const jog = c.tipo === 'jogador', sub = jog ? S.naCaverna(c) : !!c.sub;
     const cr = jog ? c.corrida || null : c.cr || null, T = S.tempo, l = [];
     for (const o of jog ? S.inimigos : S.jogadores.values()) if (ehAlvoV(S, o, jog, sub, cr, T)) l.push(o);

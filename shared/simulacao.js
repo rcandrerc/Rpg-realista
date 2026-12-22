@@ -43,7 +43,6 @@ import { Cla } from './cla.js'; // clã e recrutas (André 2026-11-22)
 import { Base } from './base.js'; // base do clã (André 2026-11-22)
 import { Jantar } from './jantar.js'; // jantar do clã na Mesa do Clã (André 2026-11-25)
 import { TimeClas } from './time-clas.js'; // time entre líderes de clã (André 2026-11-27)
-import { MissaoCla } from './missao-cla.js'; // Missão do Clã em grupo (André 2026-11-23)
 import { Corrida } from './corrida.js'; // Dungeons de Aethra: a corrida do time (André 2026-12-03)
 import { CORRIDA, DUNGEON_MONTANHA, DUNGEONS } from './dados.js';
 import { dentroDeDungeon, noDungeon, pertoDaDungeon } from './dungeon.js';
@@ -526,9 +525,6 @@ export class Simulacao {
     // espantalhos de treino (TREINO): o v deles vem depois das vagas dos campos de caça
     (mapa.treino || []).forEach((sp, k) => this.criarInimigo({ ...sp, v: v + k }));
     v += (mapa.treino || []).length;
-    // Escolta do Clã (shared/missao-cla.js): CLA.missao.vagas lugares fixos para os monstros das emboscadas (o app só
-    // mostra monstro com v conhecido; antes da dungeon, que nasce aos poucos no app)
-    this.vMissao = v; v += CLA.missao.vagas;
     // Dungeons de Aethra (shared/corrida.js): lugares v dos monstros das corridas (cada time vê só os da corrida dele)
     this.vCorrida = v; v += CORRIDA.vagas;
     // dungeon da montanha (2026-11-06): cada monstro das salas tem um v fixo depois do espantalho, mas o corpo só existe
@@ -842,7 +838,6 @@ export class Simulacao {
   }
   todos() { return [...this.jogadores.values(), ...this.inimigos]; }
   inimigosDe(c) {
-    if (c.sp?.missao) { const M = this.missaoDoMob(c); if (M) return this.alvosMissao(M, c); } // Escolta do Clã: os recrutas primeiro (o líder só se segurou o monstro)
     // caverna da montanha: quem está lá dentro só enxerga quem também está (nada atravessa a rocha do teto)
     const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub;
     // corrida da dungeon (shared/corrida.js): cada time só enxerga os monstros da corrida dele (e eles só enxergam o time)
@@ -891,7 +886,7 @@ export class Simulacao {
   // a distância vem antes da regra (que só lê), e o repetido no fim da lista nunca ganha (mesma distância)
   maisPerto(c, max = 22) {
     let melhor = null, md = max;
-    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; } // Escolta do Clã: alvosMissao
+    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; } // monstro de missão (emboscada das Missões de Reputação): a lista inteira
     const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
     if (!jog && this._janelaPos) { // no laço dos monstros comuns (passo): os jogadores da cópia compacta, na mesma ordem (posJogadores)
       const P = this.posJogadores(), l = P.l, xz = P.xz, cx = c.x, cz = c.z;
@@ -957,7 +952,7 @@ export class Simulacao {
   // do servidor: o bot coletando pergunta "quem está me batendo?" todo passo, e cada lista passava pelos ~540 monstros).
   // f(o) só lê e vem antes da regra; o repetido no fim da lista nunca é o primeiro
   primeiroInimigo(c, f) {
-    if (c.sp?.missao) return this.inimigosDe(c).find(f); // Escolta do Clã: alvosMissao
+    if (c.sp?.missao) return this.inimigosDe(c).find(f); // monstro de missão (emboscada das Missões de Reputação): a lista inteira
     const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
     for (const o of jog ? this.inimigos : this.jogadores.values()) if (f(o) && ehAlvo(this, o, jog, sub, cr, T)) return o;
     if (!jog) return undefined;
@@ -974,7 +969,7 @@ export class Simulacao {
   // todos os jogadores pela regra a cada busca, ~43 us por busca na Oracle)
   inimigoPerto(c, P, max = Infinity, f = null) {
     let melhor = null, md = max;
-    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } return melhor; } // Escolta do Clã: alvosMissao
+    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } return melhor; } // monstro de missão (emboscada das Missões de Reputação): a lista inteira
     const jog = c.tipo === 'jogador', cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
     let sub = jog ? undefined : !!c.sub; // jog: naCaverna(c) só quando precisa (na primeira comparação)
     if (jog && this._janelaInim) { // bots pensando e jogadores andando (passo): os monstros da cópia compacta, na mesma ordem (posInimigos)
@@ -1605,7 +1600,6 @@ export class Simulacao {
     else if (E.ja === 'arma') feito = Math.max(p.equip?.espada?.r ?? -1, p.equip?.cajado?.r ?? -1) >= (E.min || 0); // arma equipada dessa raridade
     else if (E.ja === 'recrutas') feito = (p.cla?.m?.length || 0) >= (E.min || 1); // Ato do Clã: já tem os recrutas pedidos
     else if (E.ja === 'cla_nv') feito = !!p.cla && (p.cla.nv || 1) >= (E.min || 1); // o clã já está no nível pedido
-    else if (E.ja === 'escolta') feito = !!this.baseDe?.(j)?.missaoOk; // já cumpriu uma Escolta do Clã
     else if (E.ja === 'guerra') feito = j.guerra === true; // fora da zona segura, acima da Trégua (shared/guerra.js)
     else if (E.ja === 'cofre') feito = (p.cla?.cofre || 0) >= (E.min || 1); // o cofre do clã já tem o que a etapa pede
     else if (E.ja === 'carro_ok') feito = !!p.carrinho && !p.carrinho.quebrado && p.carrinho.vida >= VEICULOS.carrinho.vida; // inteiro
@@ -5049,7 +5043,6 @@ export class Simulacao {
     const nvM = de && de.tipo !== 'jogador' && alvo.tipo === 'jogador' && de.nivel ? de.nivel : 0;
     if (nvM) n *= danoMonstroNivel(nvM, alvo.prog?.nivel, NIVEL_INIMIGO);
     if (de?.tipo === 'jogador' && alvo.tipo !== 'jogador' && !alvo.treino && alvo.nivel) n *= golpeHeroiNivel(alvo.nivel, de.prog?.nivel, NIVEL_INIMIGO);
-    if (alvo.sp?.missao) this.provocouMissao(alvo, de); // Escolta do Clã: o monstro que o líder acerta vai nele por um tempo
     if (alvo.st) n *= 1 - (nvM ? reducaoContra(alvo.st.defesa, nvM, NIVEL_INIMIGO) : alvo.st.reducao); // defesa do herói (contra monstro: cai com o nível dele)
     if (alvo.defesa > 0) n *= 1 - alvo.defesa;
     n = Math.max(1, Math.round(n));
@@ -5239,7 +5232,7 @@ export class Simulacao {
       }
       for (const j of perto) if (!ganham.has(j)) { this.titulosDaVitoria(j, c); this.contarHistoria(j, c); } // perto sem bater: só história e títulos
       c.atacantes = null; c.parado = 0; c.ef = null; c.lento = null; c.vuln = null;
-      if (c.sp.missao) this.mobMissaoMorreu(c); // Escolta do Clã: o corpo some e não volta (shared/missao-cla.js)
+      if (c.sp.missao) { /* emboscada das Missões de Reputação: não volta; some no fim da missão (shared/reputacao.js) */ }
       else if (c.cr) this.mobCorridaMorreu(c); // corrida da dungeon: sem respawn (shared/corrida.js)
       else if (c.sp.caverna) { // sala da caverna: o corpo some; a sala volta cheia depois (passoCaverna)
         const S = this.dungeon.salas.find((S) => S.def.id === c.sp.caverna), vg = S?.vagas.find((vg) => vg.e === c);
@@ -5619,7 +5612,6 @@ export class Simulacao {
         }
       }
     }
-    this.passoMissoesCla(); // Escolta do Clã (shared/missao-cla.js)
     this.passoPatente(); // Patente de Guerra (shared/patente.js): o mês virou?
     this.passoReputacao(); // ajuda de clã aliado: o bloco de 30 min acabou, ele sai do time (shared/reputacao.js)
     this.passoGuerra(); this.passoDuplasGuerra(); // Chama x Geada (shared/guerra.js): quem pode lutar agora e as falas de quem avistou alguém
@@ -5781,7 +5773,7 @@ export class Simulacao {
     if (b.trava > 0) return;
     const t = TIPOS_INIMIGO[b.tipo];
     const lento = b.lento && b.lento.ate > this.tempo ? 1 - b.lento.k : 1;
-    let alvo = this.maisPerto(b, b.bm ? b.arena.r * 2 : b.sp?.missao ? 45 : 14); // Escolta do Clã: a emboscada vem de longe para cima dos recrutas
+    let alvo = this.maisPerto(b, b.bm ? b.arena.r * 2 : b.sp?.missao ? 45 : 14); // emboscada das Missões de Reputação: vem de longe
     // monstro da dungeon (b.cr) não olha o mundo de cima (André 2026-12-08: "os bichinhos estão me olhando sem atacar"):
     // o salão debaixo de um totem ou de uma região fechada no mapa de cima deixava o monstro parado
     if (alvo && !b.cr && naAreaSegura(alvo.x, alvo.z)) alvo = null; // totem (André 2026-11-10): lá dentro monstro não persegue; volta para casa
@@ -5880,13 +5872,13 @@ export class Simulacao {
   // ela a cada passo, ~110 us por tiro, e quase nunca tem alguém a menos de 0,6 m dele). Q: os lugares (lugaresTiro).
   // Só pega quem está a menos da largura do tiro: a conta sem raiz com a folga do distAbaixo nunca descarta quem o
   // Math.hypot daria abaixo (sem número: fica, e o teste de sempre decide). Antes do primeiro golpe nada muda (a lista do
-  // jogador sem veículo mirado e fora da Escolta do Clã só lê), então o que não atravessa pega o primeiro da lista que ele
+  // jogador sem veículo mirado e fora de missão só lê), então o que não atravessa pega o primeiro da lista que ele
   // pega: o primeiro monstro perto que conta para o dono (ehAlvo), na ordem; sem monstro, o primeiro do fim da lista (a
   // outra raça na guerra; duelo e arena pela volta de antes, quando outro jogador está perto). O que atravessa pega todos
   // da lista do começo (um golpe pode mudar quem conta): com alguém perto, a volta de antes
   acertosTiro(p, Q) {
     const c = p.dono;
-    if (c?.tipo !== 'jogador' || c.alvoVeic || c.sp?.missao) return this.acertosTiroLista(p); // monstro atirando, veículo mirado (alvoVeiculo mexe) e Escolta do Clã: a lista inteira
+    if (c?.tipo !== 'jogador' || c.alvoVeic || c.sp?.missao) return this.acertosTiroLista(p); // monstro atirando, veículo mirado (alvoVeiculo mexe) e monstro de missão: a lista inteira
     const L = p.h.proj.largura || 0.6, lim = L * L * 1.000000001, px = p.x, pz = p.z, xz = Q.xz, n = Q.n, I = Q.I;
     if (p.h.proj.atravessa) {
       for (let k = 0; k < xz.length; k += 2) { const dx = xz[k] - px, dz = xz[k + 1] - pz; if (!(dx * dx + dz * dz > lim)) return this.acertosTiroLista(p); }
@@ -6353,7 +6345,6 @@ Object.assign(Simulacao.prototype, Diarias); // missões diárias (André 2026-1
 Object.assign(Simulacao.prototype, Revanche); // revanche do líder de clã bot (shared/revanche.js)
 Object.assign(Simulacao.prototype, Cla); // clã e recrutas (André 2026-11-22, shared/cla.js)
 Object.assign(Simulacao.prototype, Leve); // modo leve pelo painel do clã (André 2026-11-25, shared/leve.js)
-Object.assign(Simulacao.prototype, MissaoCla); // Missão do Clã em grupo (André 2026-11-23, shared/missao-cla.js)
 Object.assign(Simulacao.prototype, Corrida); // Dungeons de Aethra (André 2026-12-03, shared/corrida.js)
 Object.assign(Simulacao.prototype, Base); // base do clã (André 2026-11-22, shared/base.js)
 Object.assign(Simulacao.prototype, Cidade); // a base é a cidade do clã: Era, prédios e farm (shared/cidade.js)

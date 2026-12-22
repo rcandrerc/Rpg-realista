@@ -95,9 +95,7 @@ const mundo = {
   // espantalhos de treino: o v vem depois das vagas dos campos de caça (igual ao servidor)
   treino: (MAPA_CLAREIRA.treino || []).map((t, k) => ({ ...t, nome: TIPOS_INIMIGO[t.tipo].nome, vida: TIPOS_INIMIGO[t.tipo].vida, volta: TREINO.volta,
     v: MAPA_CLAREIRA.inimigos.length + (MAPA_CLAREIRA.caca || []).reduce((s, c) => s + c.tipos.length, 0) + k })),
-  // Escolta do Clã: os lugares dos monstros das emboscadas (main.gd montar_vagas_missao), logo depois do espantalho
-  missao_vagas: { v: sim.vMissao, n: CLA.missao.vagas },
-  // Dungeons de Aethra (2026-12-03, shared/corrida.js): os lugares v dos monstros das corridas (main.gd monta com os da escolta)
+  // Dungeons de Aethra (2026-12-03, shared/corrida.js): os lugares v dos monstros das corridas, logo depois do espantalho (main.gd montar_vagas_dungeon)
   dungeon_vagas: { v: sim.vCorrida, n: CORRIDA.vagas },
   solidos, grades,
   // relevo (2026-11-05): lagos rasos e fundos e a grade de alturas da montanha (shared/relevo.js; terreno.gd repete a conta)

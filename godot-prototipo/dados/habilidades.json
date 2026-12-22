@@ -26759,21 +26759,6 @@
     ]
    },
    {
-    "id": "k2",
-    "cap": 6,
-    "nv": 18,
-    "npc": "recrutador",
-    "npcNome": "Sargento Bruno",
-    "nome": "A primeira escolta",
-    "libera": [],
-    "liberaNaEtapa": -1,
-    "total": 2,
-    "etapas": [
-     "Faça a Escolta do Clã (Baú do Clã > Começar a escolta)",
-     "Volte e fale com Sargento Bruno"
-    ]
-   },
-   {
     "id": "h6",
     "cap": 6,
     "nv": 20,
@@ -27922,7 +27907,6 @@
   "abertaAte": 48,
   "ligaDiarias": true,
   "ligaGuilda": true,
-  "ligaEscolta": false,
   "cenas": {
    "acordar": {
     "nome": "Acordar",

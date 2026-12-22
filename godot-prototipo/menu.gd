@@ -47,7 +47,7 @@ const MEDALHAO := 52.0
 # André 2026-11-12: aba Títulos (títulos com bônus; um em uso por vez)
 const ABAS_PERSONAGEM := ["status", "habilidades", "profissoes", "titulos", "lore", "aparencia"] # Lore: álbum (André 2026-12-16)
 # André 2026-11-11: Missões saiu do menu do personagem e ganhou ícone no menu do topo (abre só ela)
-const ABAS_MISSOES := ["missoes", "diarias", "guilda", "cla_missoes", "aliadas"] # História e Diárias (André 2026-11-16); Guilda (2026-11-18)
+const ABAS_MISSOES := ["missoes", "diarias", "guilda", "aliadas"] # História e Diárias (André 2026-11-16); Guilda (2026-11-18)
 const ABAS_CLA := ["cla", "aliados"] # Aliados: reputação com os clãs da Chama (André 2026-12-04); clã e recrutas (André 2026-11-22), janela própria
 const ABAS_BOLSA := ["mochila", "criar", "recipedia", "loja"] # Recipedia: todas as receitas para consultar (André 2026-11-21)
 # submenus da aba Criar
@@ -1156,7 +1156,7 @@ func montar_direita() -> Control:
 	col.add_theme_constant_override("separation", 8)
 	var abas := HBoxContainer.new() # as abas rolam para o lado (André 2026-12-18: eram 17 e a fileira empurrava a lista para fora da tela)
 	abas.add_theme_constant_override("separation", 6)
-	for a in [["status", "Status"], ["habilidades", "Habilidades"], ["profissoes", "Profissões"], ["titulos", "Títulos"], ["lore", "Lore"], ["missoes", "História"], ["diarias", "Missões Diárias"], ["guilda", "Missões de Guilda"], ["cla_missoes", "Missão do Clã"], ["aliadas", "Missões de Reputação"], ["cla", "Clã"], ["aliados", "Aliados"], ["aparencia", "Aparência"],
+	for a in [["status", "Status"], ["habilidades", "Habilidades"], ["profissoes", "Profissões"], ["titulos", "Títulos"], ["lore", "Lore"], ["missoes", "História"], ["diarias", "Missões Diárias"], ["guilda", "Missões de Guilda"], ["aliadas", "Missões de Reputação"], ["cla", "Clã"], ["aliados", "Aliados"], ["aparencia", "Aparência"],
 			["mochila", "Mochila"], ["criar", "Criar"], ["recipedia", "Recipedia"], ["loja", "Loja"]]:
 		var b := botao(a[1], func(): trocar_aba(a[0]), 16)
 		b.custom_minimum_size = Vector2(126, 40)
@@ -1225,8 +1225,6 @@ func _pedir_aba(qual: String) -> void:
 		return
 	if qual == "guilda": # o "perto do mural" e os contratos do dia vêm do servidor na hora
 		rede("guilda", {"acao": "ver"})
-	if qual == "cla_missoes": # a escolta e o tempo da próxima vêm do servidor na hora
-		rede("cla", {"acao": "ver"})
 	if qual == "aliados" or qual == "aliadas": # a reputação, o relógio da semana e a missão do dia vêm do servidor (shared/reputacao.js)
 		rede("aliados", {"acao": "ver"})
 	if qual == "cla" and not vendo_recruta(): # o "perto do Recrutador" e o cofre vêm do servidor na hora
@@ -1286,7 +1284,6 @@ func _aba_missao_ligada(k: String) -> bool:
 		"missoes": return _liga_hist("liga")
 		"diarias": return _liga_hist("ligaDiarias")
 		"guilda": return _liga_hist("ligaGuilda")
-		"cla_missoes": return _liga_hist("ligaEscolta")
 	return true
 
 # a 1ª aba ligada do grupo Missões (o ícone do topo abre nela)
@@ -1571,7 +1568,7 @@ func atualizar() -> void:
 	for k in botoes_aba:
 		_estilo_se_mudou(botoes_aba[k], k == aba)
 		botoes_aba[k].visible = k in grupo and _aba_missao_ligada(k)
-		botoes_aba[k].custom_minimum_size.x = 0 if vr else (104 if grupo == ABAS_BOLSA else (170 if k == "cla_missoes" else 126))
+		botoes_aba[k].custom_minimum_size.x = 0 if vr else (104 if grupo == ABAS_BOLSA else 126)
 		# no menu do recruta são 7 abas + Sair: fonte menor e sem largura mínima, senão a coluna passa da tela e entorta a mochila
 		fonte_se_mudou(botoes_aba[k], legivel(13 if vr else 16)) # FPS parte 52: só quando muda (16 abas x ~17 µs no PC)
 	botoes_aba.loja.visible = aba in ABAS_BOLSA and m.perto_da_loja() and not vr
@@ -1635,9 +1632,6 @@ func atualizar() -> void:
 		montar_diarias()
 	elif aba == "guilda":
 		montar_guilda()
-	elif aba == "cla_missoes":
-		montar_cla_missoes()
-		_quebrar_linhas(conteudo)
 	elif aba == "aliados" or aba == "aliadas": # aliadas: as missões dos clãs aliados no ícone Missões (André 2026-12-07)
 		montar_aliados()
 		_quebrar_linhas(conteudo)
@@ -2864,49 +2858,6 @@ func _escolher_base() -> void:
 	elif m.base_cla:
 		m.base_cla.comecar_escolha()
 
-# Escolta do Clã (André 2026-11-23, shared/missao-cla.js): levar os recrutas vivos até o totem mais perto (300 m ou
-# mais), com emboscadas no nível do líder que vão primeiro neles. Quem chega ganha 1 nível de XP.
-func _escolta_cla(vs: VBoxContainer, Mi) -> void:
-	if not (Mi is Dictionary):
-		return
-	vs.add_child(rotulo("Missão do clã: Escolta", 16, OURO_CLARO))
-	if int(Mi.get("ativa", 0)) == 1:
-		vs.add_child(rotulo("Levando %d recruta(s) até %s · emboscada %d de %d · faltam %s" % [int(Mi.rec), str(Mi.dest), int(Mi.emb), int(Mi.embs), _tempo_cla(int(Mi.falta) * 1000)], 13, TEXTO))
-		var dx := float(Mi.x)
-		var dz := float(Mi.z)
-		var nome := str(Mi.dest)
-		var bi := botao("Ir até %s" % nome, func():
-			fechar()
-			if m.rota:
-				m.rota.ir(m.rota.planejar(Vector2(dx, dz)), "Indo para " + nome), 14)
-		bi.custom_minimum_size = Vector2(0, 42)
-		vs.add_child(bi)
-	elif int(Mi.get("espera", 0)) > 0:
-		vs.add_child(rotulo("Próxima escolta em %s." % _tempo_cla(int(Mi.espera)), 12, APAGADO))
-	else:
-		vs.add_child(rotulo("Leve os recrutas vivos até o totem mais perto (300 m ou mais) em 10 min. No caminho vêm 4 emboscadas no seu nível, e os monstros vão primeiro nos recrutas: bata neles para segurar. Quem chegar ganha 1 nível de XP; o cofre ganha ouro e você, 1 Fragmento de Alma. Abra no Baú do Clã, com os recrutas perto. Cumprida, a próxima abre em 6 h; se falhar, pode tentar de novo na hora.", 12, APAGADO))
-		var be := botao("Começar a escolta", func(): rede("cla", {"acao": "missao"}), 15, true)
-		be.custom_minimum_size = Vector2(0, 44)
-		vs.add_child(be)
-
-# a escolta num cartão próprio, antes da base (André 2026-11-23: "não tô achando a missão do clã"). FPS parte 54: a escolta
-# e a base são blocos da aba Clã (_cla_por), cada um com a chave do que mostra
-func _cla_escolta(Mi: Dictionary) -> Control:
-	var ce := PanelContainer.new()
-	ce.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO, 2, 10))
-	var ve := VBoxContainer.new()
-	ve.add_theme_constant_override("separation", 3)
-	ce.add_child(ve)
-	_escolta_cla(ve, Mi)
-	return ce
-
-func _chave_escolta(Mi: Dictionary) -> Array:
-	if int(Mi.get("ativa", 0)) == 1:
-		return [1, int(Mi.rec), str(Mi.dest), int(Mi.emb), int(Mi.embs), _tempo_cla(int(Mi.falta) * 1000), float(Mi.x), float(Mi.z)]
-	if int(Mi.get("espera", 0)) > 0:
-		return [2, _tempo_cla(int(Mi.espera))]
-	return [0]
-
 # onde o herói está em relação à base (o fim da 2ª linha da base)
 func _base_onde(B: Dictionary) -> String:
 	var h: Vector3 = m.heroi.position if m.heroi != null else Vector3.ZERO
@@ -3385,9 +3336,6 @@ func _montar_cla() -> void:
 	# nível do clã (André 2026-11-22: "fosse uma coisa progressiva"): o que o próximo pede e o que já tem
 	if C.get("sobe") is Dictionary:
 		_cla_por(["sobe", C.sobe, int(P_menu.prog.get("nivel", 1)), int(C.get("fundoSobe", C.get("cofre", 0))), C.has("fundoSobe")], _cla_sobe.bind(C))
-	var B = C.get("base")
-	if B is Dictionary and B.get("missao") is Dictionary:
-		_cla_por(["escolta", _chave_escolta(B.missao)], _cla_escolta.bind(B.missao))
 	if not tem_cidade: # a cidade (e o "mudar de lugar") fica na aba Cidade
 		_cla_por(["base", _chave_base(C)], _base_cla.bind(C))
 	if C.get("dsp") is Dictionary:
@@ -4138,7 +4086,7 @@ func _cla_vivo() -> void:
 	_cla_timer = true
 	get_tree().create_timer(3.0).timeout.connect(func():
 		_cla_timer = false
-		if aberto() and (aba == "cla" or aba == "cla_missoes") and m.on():
+		if aberto() and aba == "cla" and m.on():
 			rede("cla", {"acao": "ver"}))
 
 # Aliados (André 2026-12-04, regras em shared/reputacao.js): a reputação com cada clã da Chama, o tempo de time da
@@ -4358,34 +4306,6 @@ func botao_fixar(tipo: String, id: String) -> Button:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	return b
 
-# aba Missão do Clã (André 2026-11-23: "a missão do clã também aparece na aba de missões"): hoje a Escolta do Clã
-func montar_cla_missoes() -> void:
-	var C: Dictionary = P_menu.cla
-	if not m.on():
-		conteudo.add_child(rotulo("As missões do clã só funcionam online.", 14, APAGADO))
-		return
-	if C.is_empty():
-		conteudo.add_child(rotulo("Carregando o clã...", 14, APAGADO))
-		return
-	if int(C.get("sem", 0)) == 1:
-		conteudo.add_child(rotulo("Você ainda não tem clã. Funde o seu na aba Clã para ter missões do clã.", 14, APAGADO))
-		return
-	conteudo.add_child(rotulo("Clã %s" % str(C.get("n", "")), 18, OURO_CLARO))
-	var B = C.get("base")
-	var Mi = B.get("missao") if B is Dictionary else null
-	var ce := PanelContainer.new()
-	ce.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO, 2, 10))
-	var ve := VBoxContainer.new()
-	ve.add_theme_constant_override("separation", 3)
-	ce.add_child(ve)
-	if Mi is Dictionary:
-		_escolta_cla(ve, Mi)
-		ve.add_child(botao_fixar("cla", "escolta"))
-	else:
-		ve.add_child(rotulo("Missão do clã: Escolta", 16, OURO_CLARO))
-		ve.add_child(rotulo("A Escolta abre depois de fundar a base do clã (aba Clã).", 12, APAGADO))
-	conteudo.add_child(ce)
-
 # Guilda dos Aventureiros (André 2026-11-18; regras em shared/guilda.js): o rank (F a SS), os pontos, a Prova e os
 # contratos do dia. Pega no mural ou com a Brenda (Rio Claro); "Ir" e "Receber" valem em qualquer lugar.
 const COR_RANK := {"F": Color(0.62, 0.62, 0.62), "E": Color(0.5, 0.72, 0.38), "D": Color(0.35, 0.66, 0.78), "C": Color(0.3, 0.45, 0.85),
@@ -4555,7 +4475,6 @@ func ir_diaria(ev: Dictionary) -> void:
 
 const LILAS := Color(0.72, 0.62, 0.95)
 func montar_missoes() -> void:
-	_card_escolta()
 	var nv = m.nevoa
 	if nv == null or nv.H.is_empty():
 		conteudo.add_child(rotulo("Sem missões por enquanto.", 14, APAGADO))
@@ -4595,30 +4514,6 @@ func montar_missoes() -> void:
 		var feito: bool = feitas > int(idx[-1])
 		var atual: bool = not feito and feitas >= int(idx[0])
 		conteudo.add_child(_card_capitulo(C, idx, ms, feitas, h, feito, atual))
-
-# a Escolta do Clã em andamento, no alto da aba (André 2026-11-23: "coloca essa missão do clã também na aba de missões")
-func _card_escolta() -> void:
-	if m.missao_ativa == null:
-		return
-	var E: Dictionary = m.missao_ativa.escolta()
-	if E.is_empty():
-		return
-	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", caixa(Color(0.14, 0.07, 0.06, 1), Color(1.0, 0.36, 0.28), 2, RAIO_JANELA))
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	pc.add_child(v)
-	var te: Array = m.missao_ativa.textos_escolta(E)
-	v.add_child(rotulo("Missão do clã: " + str(te[0]), 16, OURO_CLARO))
-	v.add_child(rotulo(str(te[1]), 14, Color("ffb4a6")))
-	var d := rotulo("Leve os recrutas vivos até o totem. Nas emboscadas, derrube todos os monstros da onda antes de seguir.", 12, APAGADO)
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(d)
-	v.add_child(botao_fixar("cla", "escolta"))
-	v.add_child(botao("Ir até %s" % str(E.get("nome", "o totem")), func():
-		fechar()
-		m.missao_ativa.ir(), 14, true))
-	conteudo.add_child(pc)
 
 func _card_capitulo(C: Dictionary, idx: Array, ms: Array, feitas: int, h: Dictionary, feito: bool, atual: bool) -> Control:
 	var nivel := int(P_menu.prog.nivel)

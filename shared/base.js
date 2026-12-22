@@ -621,7 +621,7 @@ export const Base = {
     const N = nivelBase(B.nv), D = this.basesDesenho?.[B.k], sem = this.semanasBase(B);
     return { x: B.x, z: B.z, nv: B.nv, taxa: CIDADE.semTaxa ? 0 : N.taxa, atraso: sem, devendo: sem * N.taxa, trava: this.baseTravada(B) ? 1 : 0,
       prox: Math.max(0, B.taxa + CLA.semana - Date.now()), centro: N.centro, raio: N.raio, mudar: (B.mudou | 0) && !(B.livres > 0) ? B_().mudar.ouro : 0, livres: B.livres | 0, mudarEm: (B.mudou | 0) && !(B.livres > 0) && B.mudouEm ? Math.max(0, B.mudouEm + B_().mudar.dias * 86400000 - Date.now()) : 0,
-      lotes: (D?.lotes || []).map((l) => ({ i: l.i, dono: l.i === 1 ? nomeLider : B.donos?.[l.i]?.nome || '' })), missao: this.missaoInfo?.(B) || null, cidade: this.cidadeInfo?.(B) || null };
+      lotes: (D?.lotes || []).map((l) => ({ i: l.i, dono: l.i === 1 ? nomeLider : B.donos?.[l.i]?.nome || '' })), cidade: this.cidadeInfo?.(B) || null };
   },
   // ---------- o Baú do Clã do salão e a forja ----------
   pertoBauBase(j) {

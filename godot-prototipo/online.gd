@@ -1088,9 +1088,9 @@ func inimigo(c: Dictionary) -> void:
 	if v < 0 or v >= m.inimigos.size():
 		return
 	var e: Dictionary = m.inimigos[v]
-	if e.get("missao_vaga", false) and (e.get("vazio", false) or str(e.tipo) != str(c.get("tipo", e.tipo)) or int(e.get("nivel", 0)) != int(c.get("nivel", e.get("nivel", 0))) \
-			or (c.has("bm") and str(e.get("bm_dg", "")) != str(c.bm))): # monstro da escolta do clã ou da corrida da dungeon (o chefe troca o corpo)
-		m.vestir_missao(v, c)
+	if e.get("vaga_dungeon", false) and (e.get("vazio", false) or str(e.tipo) != str(c.get("tipo", e.tipo)) or int(e.get("nivel", 0)) != int(c.get("nivel", e.get("nivel", 0))) \
+			or (c.has("bm") and str(e.get("bm_dg", "")) != str(c.bm))): # monstro da corrida da dungeon (o chefe troca o corpo)
+		m.vestir_vaga(v, c)
 	if e.get("vazio", false): # campo do mundo grande ainda sem modelo (main.gd criar_vaga): monta agora
 		m.materializar(e)
 		m.entrou_online(e)
@@ -1171,7 +1171,7 @@ func _inimigo_igual(c0: Dictionary, agora: Dictionary) -> int:
 	if v >= m.inimigos.size():
 		return -2
 	var e: Dictionary = m.inimigos[v]
-	if e.get("missao_vaga", false) or e.get("vazio", false) or str(e.get("hc", "")) != "" or not e.has("seq") \
+	if e.get("vaga_dungeon", false) or e.get("vazio", false) or str(e.get("hc", "")) != "" or not e.has("seq") \
 			or not e.has("uma_vez") or e.has("coleta") or e.has("pesca") or e.has("modo") or e.has("esq"):
 		return -2
 	# até onde o inimigo() iria, com o estado de agora: 0 = até o fim do animar; 1 = para depois da barra
@@ -1605,10 +1605,6 @@ func evento(ev: Dictionary) -> void:
 		"cena": # cena da história (cinematica.gd): o herói já está no lugar ("corrigir" vem antes)
 			if m.cinematica:
 				m.cinematica.tocar(str(ev.get("id", "")))
-			return
-		"missaoCla": # Escolta do Clã: o contador da onda no alto da tela (shared/missao-cla.js placarMissao)
-			_escolta_guardar(ev)
-			_placar_escolta(ev)
 			return
 		"nevoa_some": # chefe da história que para a luta e some (Kael): névoa no lugar e o corpo some na hora
 			var p := Vector3(float(ev.get("x", 0)), float(ev.get("y", 0)), float(ev.get("z", 0)))
@@ -2965,68 +2961,3 @@ func alvo_guerra(pos: Vector3, max_d: float, filtro := Callable()):
 		md = d
 		melhor = _alvos_guerra[id]
 	return melhor
-
-# o placar da Escolta do Clã (André 2026-11-23: "apareceu um contador na tela... 0/12... só consigo ir pra segunda wave
-# quando ficar 12/12"): no alto, no meio, embaixo dos botões; some quando a escolta acaba
-var _placar: PanelContainer
-# a escolta em andamento (André 2026-11-23: "ela entra ali no shortcut que mostra a missão ativa" e na aba Missões):
-# {x, z, nome, emb, embs, mortos, n, ate (ms do relógio do app)}; vazio quando acaba (missao_ativa.gd, menu.gd)
-var escolta := {}
-func _escolta_guardar(ev: Dictionary) -> void:
-	if ev.has("fim"):
-		escolta = {}
-		if ev.has("ok") and m.festa: # a tela de missão concluída, igual às outras missões, com cada recruta pelo nome
-			var lista: Array = []
-			for s in ev.get("subiu", []):
-				var nv0 := int(s.get("de", 0))
-				var nv := int(s.get("nv", 0))
-				lista.append(Idioma.t("%s subiu para o Nv %d. Parabéns!") % [str(s.nome), nv] if nv > nv0 else Idioma.t("%s ganhou XP. Parabéns!") % str(s.nome))
-			var sub := Idioma.t("+%d de ouro no cofre do clã") % int(ev.get("ouro", 0))
-			if int(ev.get("alma", 0)) > 0:
-				sub += Idioma.t(" · +%d Fragmento de Alma") % int(ev.alma)
-			m.festa.missao(Idioma.t("Escolta do Clã"), sub, lista)
-		return
-	if escolta.is_empty() and not ev.has("n") and m.festa: # começou: a janela de missão nova, igual às outras
-		m.festa.do_aviso("Missão nova: Escolta do Clã → %s" % str(ev.get("nome", "o totem")))
-	for k in ["x", "z", "nome", "emb", "embs", "mortos", "n"]:
-		if ev.has(k):
-			escolta[k] = ev[k]
-	if not ev.has("n"): # começou agora: nenhuma emboscada ainda
-		escolta.mortos = 0
-		escolta.n = 0
-	if ev.has("falta"):
-		escolta.ate = Time.get_ticks_msec() + int(float(ev.falta) * 1000.0)
-var _placar_txt: Label
-func _placar_escolta(ev: Dictionary) -> void:
-	if ev.has("fim") or not ev.has("n"):
-		if _placar:
-			_placar.visible = false
-		return
-	if _placar == null:
-		_placar = PanelContainer.new()
-		var st := StyleBoxFlat.new()
-		st.bg_color = Color(0.08, 0.05, 0.04, 0.82)
-		st.border_color = Color(1.0, 0.36, 0.28)
-		st.set_border_width_all(2)
-		st.set_corner_radius_all(10)
-		st.content_margin_left = 18
-		st.content_margin_right = 18
-		st.content_margin_top = 6
-		st.content_margin_bottom = 6
-		_placar.add_theme_stylebox_override("panel", st)
-		_placar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_placar.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		_placar.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		_placar.offset_top = 132
-		_placar_txt = Label.new()
-		_placar_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_placar_txt.add_theme_font_size_override("font_size", 22)
-		_placar_txt.add_theme_color_override("font_color", Color("ffd9cf"))
-		_placar_txt.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-		_placar_txt.add_theme_constant_override("outline_size", 6)
-		_placar.add_child(_placar_txt)
-		m.hud.add_child(_placar)
-	var n := int(ev.n)
-	var mortos := mini(int(ev.mortos), n)
-	_placar_txt.text = Idioma.t("Emboscada %d de %d · %d/%d derrotados") % [int(ev.emb), int(ev.embs), mortos, n] if mortos < n else Idioma.t("Emboscada %d de %d vencida! Sigam para %s") % [int(ev.emb), int(ev.embs), str(ev.get("nome", "o totem"))]
-	_placar.visible = true
