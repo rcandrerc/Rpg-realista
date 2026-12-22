@@ -125,7 +125,10 @@ export function acharLugarBase(x0, z0, raca, outras, ate = 700, ok = null) {
     const n = Math.max(8, Math.round(2 * Math.PI * r / 14));
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 2 * Math.PI, x = Math.round(x0 + Math.cos(a) * r), z = Math.round(z0 + Math.sin(a) * r);
-      if (!motivoBase(x, z, raca, outras) && (!ok || ok(x, z))) return { x, z };
+      // ok antes (2026-12-22): as duas contas não mexem em nada, a resposta é a mesma; ok (zona, veio) é barato e descarta
+      // a maior parte dos pontos. A cidade bot na zona segura procurando a zona de risco (shared/cidade.js passoCidadesNpc)
+      // levava 0,4 a 1,1 s por cidade, e o servidor parava 1,5 a 3 s de 6 em 6 horas (monstros pulando, André 22/12)
+      if ((!ok || ok(x, z)) && !motivoBase(x, z, raca, outras)) return { x, z };
     }
   }
   return null;

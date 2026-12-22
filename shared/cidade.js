@@ -407,8 +407,14 @@ export const Cidade = {
       if (!R || era < CIDADE.seguraAteEra || zonaCidade(B.x, B.z) !== 'segura' || R.slice(0, -1).some((q) => !q[1])) continue;
       if ((B.mudou | 0) && B.mudouEm && agora - B.mudouEm < M.dias * DIA) continue;
       if ((B.tentouRisco | 0) > agora) continue; // não achou lugar: tenta de novo mais tarde
-      const p = acharLugarBase(B.x, B.z, B.raca, Object.values(this.basesCla).filter((o) => o.k !== B.k), 900, (x, z) => zonaCidade(x, z) !== 'segura' && semVeio(x, z));
-      if (!p) { B.tentouRisco = agora + 6 * HORA; continue; }
+      const outras = Object.values(this.basesCla).filter((o) => o.k !== B.k);
+      // não achou da outra vez com o mesmo lugar e as mesmas cidades em volta: a resposta seria a mesma (só conta de novo
+      // quando algo muda; 2026-12-22, a busca parava o servidor de 6 em 6 horas)
+      const chave = `${B.x},${B.z},${B.raca}|` + outras.map((o) => `${o.x},${o.z}`).sort().join(';');
+      const sem = (this._semLugarRisco ||= {});
+      const p = sem[B.k] === chave ? null : acharLugarBase(B.x, B.z, B.raca, outras, 900, (x, z) => zonaCidade(x, z) !== 'segura' && semVeio(x, z));
+      if (!p) { sem[B.k] = chave; B.tentouRisco = agora + 6 * HORA; continue; }
+      delete sem[B.k];
       const custo = (B.mudou | 0) ? M.ouro : 0, L = this.liderNpc?.(C);
       if (custo && !this.pagarCofreNpc?.(E, L, custo)) continue;
       delete B.tentouRisco;
