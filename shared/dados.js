@@ -6767,7 +6767,7 @@ export const HISTORIA = [
     ],
     pronto: 'Viu? Todo dia tem trabalho e prêmio. Volte amanhã: as Diárias se renovam à meia-noite.' },
   // ---------- Ato do Clã (André 2026-11-23: "Quero"): uma missão de clã em cada capítulo do Nv 12 ao 30, no meio da
-  // história (nenhuma sai). Ensinam: contratar recruta, a Escolta do Clã, subir o clã e, no Nv 30, o fim da Trégua
+  // história (nenhuma sai). Ensinam: contratar recruta, subir o clã e, no Nv 30, o fim da Trégua
   // (a guerra Chama x Geada). ja: quem já fez passa direto. Quem já passou do lugar delas (hist.u) não volta atrás.
   { id: 'k1', cap: 5, nv: 12, npc: 'recrutador', nome: 'Soldados da Chama', libera: [],
     pedido: 'Clã sem soldado é só um nome. Tenho gente boa querendo servir à Chama. Contrate um recruta, chame para o seu time e cacem juntos. E lembre: todo soldado cobra o soldo da semana no cofre.',
@@ -6845,14 +6845,6 @@ export const HISTORIA = [
       { ev: 'falar', npc: 'guardiao', txt: 'Volte ao Gaspar com o time' },
     ],
     pronto: 'Bom. Lá embaixo tem a Galeria dos Golens, o Poço dos Maws e o Trono do Warrok. O selo fica atrás do trono. Quando estiver pronto, fale comigo de novo.' },
-  { id: 'k2', cap: 6, nv: 18, npc: 'recrutador', nome: 'A primeira escolta', libera: [],
-    pedido: 'Recruta novo não aprende caçando atrás de quem já é forte. Leve os seus numa escolta: do Baú do Clã até um totem longe da base, todos vivos. As emboscadas vão primeiro neles. Segure os monstros em você.',
-    lembra: 'A escolta sai do Baú do Clã. Leve os recrutas vivos até o totem.',
-    etapas: [
-      { ev: 'escolta', ja: 'escolta', txt: 'Faça a Escolta do Clã (Baú do Clã > Começar a escolta)' },
-    ],
-    pronto: 'Chegaram todos de pé. Agora eles conhecem a estrada, e você sabe o peso de liderar. A Geada também treina os dela assim.',
-    presente: { pocao: 3, pocao_mana: 2 } },
   { id: 'h6', cap: 6, nv: 20, npc: 'guardiao', nome: 'O Trono vazio', libera: ['1e'], liberaNaEtapa: 0,
     pedido: 'Vá. Use o passe no selo da boca e desça. Se o Warrok ainda estiver no trono, derrube. Se não estiver... aí é pior.',
     lembra: 'Lá embaixo o selo está rachando. Desça e me conte o que viu.',

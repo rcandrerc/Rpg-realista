@@ -80,7 +80,7 @@ const verCliente = (lista) => {
   for (const e of lista) if (e.t === 'prog' && e.para === 'A') { cli.hi = e.hi; veio = true; }
   const a = cli.hi?.alvo, M = HISTORIA[h()?.p];
   // etapa que acontece num lugar sem o Ir: o jogador não sabe para onde ir
-  const E = veio && h()?.ac ? etapa() : null, semLugar = ['montar', 'criar', 'destruir', 'reforcar', 'barra', 'atributo', 'pesca', 'noite', 'time', 'arma', 'evoluir', 'resetar', 'leilao', 'sintetizar', 'diaria_vista', 'diaria', 'base', 'cofre', 'escolta', 'cla_nivel', 'guerra', 'guerra_matar'];
+  const E = veio && h()?.ac ? etapa() : null, semLugar = ['montar', 'criar', 'destruir', 'reforcar', 'barra', 'atributo', 'pesca', 'noite', 'time', 'arma', 'evoluir', 'resetar', 'leilao', 'sintetizar', 'diaria_vista', 'diaria', 'base', 'cofre', 'cla_nivel', 'guerra', 'guerra_matar'];
   const naMochila = semLugar.includes(cli.hi?.ev) || cli.hi?.ev === 'veiculo' || /^(.*: )?junte ouro/.test(cli.hi?.txt || ''); // o que falta se faz na mochila (destruir, criar ferramenta, radar...)
   if (E && !a && !(semLugar.includes(E.ev) && !E.alvo) && !naMochila) bug(`semIr:${M.id}:${h().e}`, `${M.id} etapa ${h().e + 1} (${E.ev}): o botão Ir não tem para onde levar`);
   // André 2026-12-02: a história está desligada e abandonada ("esquece essa história... Nem trabalho na história"); o Malaquias
@@ -279,8 +279,6 @@ subir(18); falar('guardiao'); ok(missao() === 'b3', 'Gaspar deu o passe');
 dar('passe_caverna', 1); correr(0.6); ok(etapa().ev === 'time', 'já tinha o passe: falta o time');
 const B = s.adicionarJogador('B', 'Bia'); B.time = j.time = { lider: 'A', membros: ['A', 'B'] }; correr(0.6); ok(etapa().ev === 'falar', 'com alguém no time');
 falar('guardiao'); fim('b3');
-falar('recrutador'); ok(missao() === 'k2' && h().ac, 'Bruno: a primeira escolta');
-s.historia(j, 'escolta'); ok(etapa().ev === 'falar', 'escolta cumprida'); falar('recrutador'); fim('k2');
 subir(20); ok(!liberado(p, '1e'), 'a caverna ainda fechada');
 falar('guardiao'); ok(missao() === 'h6' && liberado(p, '1e'), 'O Trono vazio: a caverna abre ao aceitar');
 s.historia(j, 'passe', { k: 'usar' }); ok(h().e === 1, 'usou o passe');
