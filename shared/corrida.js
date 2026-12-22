@@ -345,6 +345,7 @@ export const Corrida = {
     por({ k: 'pocao', n: CORRIDA.pocao[0] + Math.floor(Math.random() * (CORRIDA.pocao[1] - CORRIDA.pocao[0] + 1)) });
     const cat = () => (Math.random() < 0.5 ? CATALISADOR.arma : CATALISADOR.armadura);
     if (cfg.catEpico) por({ k: cat()[1], n: 1 });
+    for (const P of cfg.pedras || []) if (Math.random() < (P.ch ?? 1)) for (let i = 0; i < (P.n || 1); i++) por({ k: cat()[P.c], n: 1 }); // pedras em degraus por dungeon (André 2026-12-22)
     if (!j.bot && Math.random() < LORE.drop.dungeon) this.loreDrop?.(j, por); // roupa de Lore (André 2026-12-16: 20%)
     if (Math.random() < (cfg.mitico || 0)) { por({ k: cat()[3], n: 1 }); this.anunciarTela('CATALISADOR MÍTICO', `${j.nome} ganhou um no baú de ${C.def.nome}!`, 'mitico'); }
     if (Math.random() < CORRIDA.tomo) {

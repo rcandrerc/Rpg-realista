@@ -153,6 +153,7 @@ function infoDoSelo(G) {
   bau.push({ k: 'pocao', n: CORRIDA.pocao });
   bau.push({ k: 'tomo', ch: CORRIDA.tomo });
   if (c.catEpico) bau.push({ k: CATALISADOR.arma[1], r: 2 });
+  for (const P of c.pedras || []) for (let i = 0; i < (P.n || 1); i++) bau.push({ k: CATALISADOR.arma[P.c], r: P.c + 1, ...(P.ch != null ? { ch: P.ch } : {}) }); // pedras em degraus: um ícone por pedra
   if (c.mitico) bau.push({ k: CATALISADOR.arma[3], r: 4, ch: c.mitico });
   const REL = { epica: ['reliquia_epica', 2], lendaria: ['reliquia_lendaria', 3], mitica: ['reliquia_mitica', 4] };
   for (const [q, ch] of Object.entries(c.reliquias || {}).sort((a, b) => REL[b[0]][1] - REL[a[0]][1])) bau.push({ k: REL[q][0], r: REL[q][1], ch });

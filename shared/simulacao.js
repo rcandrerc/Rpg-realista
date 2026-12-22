@@ -28,7 +28,7 @@ import { CEREBRO, fichaInfo, estiloDe, fichaJogadorValida, fichaJogadorInfo } fr
 import { AVISO_EVOLUIR, MESA_PASSES } from './dados.js'; // aviso de ir à bigorna/bancada ao evoluir (André 2026-11-21)
 import { JANTAR } from './dados.js'; // jantar do clã: o buff Banquete (André 2026-11-25)
 import { MINAS_PVP, naZonaInicial } from './dados.js'; // ferro e cristal só na zona PvP (André 2026-12-03)
-import { DROP_NIVEL } from './dados.js'; // drop menor em bicho muito abaixo do herói (André 2026-11-24)
+import { DROP_NIVEL, DROP_NIVEL_BOSS } from './dados.js'; // drop menor em bicho muito abaixo do herói (André 2026-11-24)
 import { AREAS_BASE } from './dados.js'; // o chão das bases dos clãs (refazerSolidosLotes guarda o chão por ponto)
 import { CIDADE } from './dados.js'; // a terra da cidade: limite de peças do dono (construir)
 import { Economia } from './economia.js';
@@ -5759,7 +5759,7 @@ export class Simulacao {
     if (ouro) { p.ouro += ouro; this.caixa(j, 'boss', ouro); }
     // mesma penalidade de nível do chefe de campo/história (DROP_NIVEL, André 2026-11-29): poção é comum; peça, catalisador,
     // Mítico e Tomo são valiosos (somem com 11+ níveis acima do boss). Ouro não muda.
-    const fc = fatorDropNivel(c.nivel, p.nivel, false, DROP_NIVEL), fv = fatorDropNivel(c.nivel, p.nivel, true, DROP_NIVEL);
+    const fc = fatorDropNivel(c.nivel, p.nivel, false, DROP_NIVEL_BOSS), fv = fatorDropNivel(c.nivel, p.nivel, true, DROP_NIVEL_BOSS); // mais leve: DROP_NIVEL_BOSS (André 2026-12-22)
     if (Math.random() < fc) por({ k: 'pocao', n: DROP_BOSS.pocao[0] + Math.floor(Math.random() * (DROP_BOSS.pocao[1] - DROP_BOSS.pocao[0] + 1)) });
     const pecas = Object.keys(ITENS).filter(ehEquip);
     if (Math.random() < fv) por({ k: pecas[Math.floor(Math.random() * pecas.length)], r: 1 }); // monstro só solta até Rara (André 2026-11-06)

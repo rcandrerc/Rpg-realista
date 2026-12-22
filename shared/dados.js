@@ -2100,6 +2100,10 @@ export const BOSSES_MUNDO = {
 // (1 Épico, 2 Lendário, na lista CATALISADOR: runa ou selo, sorteado); mitico = chance de um catalisador Mítico (runa
 // ou selo). Hoje o Mítico não sai da Mirela: é a fonte nova (André 2026-11-11).
 export const DROP_BOSS = { ouro: [8, 12], tomo: 0.35, pocao: [2, 4] };
+// penalidade de nível do boss de mundo, mais leve que a do bicho (André 2026-12-22: "se não no nível 100 todas as dungeons e
+// world bosses ficam inúteis"): até `livre` níveis acima, cheio; depois cai a cada `degrau` níveis até o piso de 35%, e o
+// valioso (pedra, peça, Mítico, Tomo) nunca zera (antes: 11+ níveis acima do boss não caía mais nada valioso)
+export const DROP_NIVEL_BOSS = { livre: 10, degrau: 10, chances: [1, 0.8, 0.65, 0.5, 0.35], valiosoAte: Infinity, valiosos: [] };
 
 // ---------- Dungeon: Caverna da Montanha (pedido do André 2026-11-06) ----------
 // O túnel (forma, chão, teto, porta) fica em shared/caverna.js. Aqui o conteúdo:
@@ -2189,7 +2193,8 @@ DUNGEON_MONTANHA.corrida = {
   // relíquias em camadas (André 2026-12-03, como no Quimera): no máximo 1 por vitória, a mais alta que sair
   reliquias: { epica: 0.05 },
   mitico: 0.01, // catalisador Mítico no baú
-  catEpico: false, // catalisador Épico garantido só da D3 para cima
+  catEpico: false,
+  pedras: [{ c: 0, n: 1 }, { c: 1, n: 1, ch: 0.3 }], // pedras no baú (André 2026-12-22): c = 0 Rara, 1 Épica, 2 Lendária (runa ou selo, sorteado a cada uma); ch = chance (sem ch = sempre) // catalisador Épico garantido só da D3 para cima
 };
 // Janela do selo (André 2026-12-14: "aparece o menu com o nome da dungeon, nível recomendado e passe, e até o drop do
 // baú"): antes de entrar, o app mostra nome, nível (corrida.nv), a desc de cada dungeon, os ÍCONES do que o baú pode dar
@@ -2878,6 +2883,7 @@ export const DUNGEON_VELADOS = dungeonDoMundo({
     reliquias: { epica: 0.08 },
     mitico: 0.015,
     catEpico: false,
+    pedras: [{ c: 0, n: 1 }, { c: 1, n: 1, ch: 0.6 }],
   },
 }, 'cav_serra_norte');
 // D3 Rio Subterrâneo (Gruta dos Juncos, Nv 50): v2 maior (André 2026-12-03: "só 9 ondas, é muito pequena" e quer parkour
@@ -2940,6 +2946,7 @@ export const DUNGEON_RIO = dungeonDoMundo({
     reliquias: { epica: 0.20, lendaria: 0.07 },
     mitico: 0.02,
     catEpico: false,
+    pedras: [{ c: 0, n: 1 }, { c: 1, n: 1 }, { c: 2, n: 1, ch: 0.05 }],
   },
 }, 'cav_juncos');
 // D4 Coração de Cristal (Gruta da Ilha, Nv 62): a ilha é pequena, então a dungeon fica funda, debaixo do mar (a caverna
@@ -3002,6 +3009,7 @@ export const DUNGEON_CRISTAL = dungeonDoMundo({
     reliquias: { epica: 0.25, lendaria: 0.09 },
     mitico: 0.025,
     catEpico: false,
+    pedras: [{ c: 0, n: 2 }, { c: 1, n: 1 }, { c: 2, n: 1, ch: 0.1 }],
   },
 }, 'cav_ilha');
 
@@ -3069,6 +3077,7 @@ export const DUNGEON_FORJA = dungeonDoMundo({
     reliquias: { epica: 0.30, lendaria: 0.12 },
     mitico: 0.05,
     catEpico: false,
+    pedras: [{ c: 0, n: 2 }, { c: 1, n: 1 }, { c: 2, n: 1, ch: 0.2 }],
   },
 }, 'cav_aurora');
 
@@ -3131,6 +3140,7 @@ export const DUNGEON_VESPER = dungeonDoMundo({
     reliquias: { epica: 0.35, lendaria: 0.15 },
     mitico: 0.08,
     catEpico: false,
+    pedras: [{ c: 0, n: 2 }, { c: 1, n: 2 }, { c: 2, n: 1, ch: 0.3 }],
   },
 }, 'cav_nevoa');
 
