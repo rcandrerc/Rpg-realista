@@ -5,7 +5,7 @@ extends Node3D
 # Uso (boss_mundo.gd): SoproDragao.soltar(corpo, dur) -> nada se o modelo não tiver o osso da cabeça do dragão do Tripo.
 # Mesmo fogo da pracinha (ferramentas/teste-tripo/dragao_boss.gd), com o tamanho pela escala do corpo.
 
-const OSSO_CABECA := ["tripo__Head_1", "tripo::Head_1", "tripo_Head_1"]
+const OSSO_CABECA := ["tripo__Head_1", "tripo::Head_1", "tripo_Head_1", "mixamorigHead"] # mixamorigHead: dragão humanoide (2026-12-21)
 const BOCA_MALHA := Vector3(0.0009, 0.372, 0.463) # ponta do focinho na malha em descanso (dragao_boss.glb)
 
 var corpo: Node3D

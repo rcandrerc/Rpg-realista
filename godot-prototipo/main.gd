@@ -2220,7 +2220,8 @@ const MIXAMO := {"warrok": {"alto": 2.55, "contorno": 0.02}, "maw": {"alto": 2.8
 	"lagarto": {"alto": 2.75, "contorno": 0.012, "olho": "ffa030"},
 	"golempedra": {"alto": 2.6, "contorno": 0.012, "olho": "ffc040"}, # contorno fino (André: o grosso parecia "desenho chapado")
 	# bosses de mundo com modelo próprio (André 2026-11-11): Titã do Quimera e dragão da Quaternius (client/exportar-godot/bosses-modelos.js)
-	"tita": {"alto": 2.4, "contorno": 0.02, "olho": "ffa31a", "brilho": 2.2}, "dragao": {"alto": 2.2, "contorno": 0.008, "olho": "ffd34a", "brilho": 1.6}} # dragão do Tripo (2026-12-14): o fogo do corpo acende pela textura de brilho; contorno fino (André: parecia "desenho chapado")
+	"tita": {"alto": 2.4, "contorno": 0.02, "olho": "ffa31a", "brilho": 2.2}, "dragao": {"alto": 2.9, "contorno": 0.008, "olho": "ffd34a", "brilho": 1.6}} # dragão humanoide do Tripo (2026-12-21, esqueleto Mixamo, ferramentas/dragao-humanoide): o fogo do peito acende pela textura de brilho; contorno fino (André: parecia "desenho chapado")
+const BalancoDragao = preload("res://balanco_dragao.gd")
 const ESCALA_TIPO := {"chefe": 1.15, "golem_lider": 1.3} # tamanho no campo de caça (TIPOS_INIMIGO.escala): o líder de magma é maior
 const CHEFES := ["chefe", "warrok", "tita", "dragao", "golem_lider"] # chefe: não voa longe, não é puxado, sofre metade do controle (TIPOS_INIMIGO.chefe)
 var _shader_monstro: Shader
@@ -2272,6 +2273,7 @@ func estilo_mixamo(no: Node3D, cfg: Dictionary) -> void:
 		p.mesh = esf
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		o.add_child(p)
+	BalancoDragao.ligar(no) # asas e rabo do dragão humanoide (só modelo com os ossos dragaoCauda*/dragaoAsa*)
 
 # contorno escuro de desenho nos monstros (como o MToon da Ruiva): casca um pouco maior, só o lado de trás
 var mat_contorno := {}
