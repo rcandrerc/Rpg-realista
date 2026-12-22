@@ -3,7 +3,8 @@
 // 1. com Selos e sem Runas, a peça da vez é uma armadura (antes esperava as Runas da arma para sempre);
 // 2. a síntese em cadeia: para o Lendário sem 10 Épicos, faz primeiro o Épico com os Raros;
 // 3. a meta do leilão não segura o ouro da síntese;
-// 4. em casa, o material da evolução que falta sai do Baú do Clã.
+// 4. em casa, o material da evolução que falta sai do Baú do Clã;
+// 5. com as pedras da síntese na mochila, o reforço guarda o ouro dela.
 // Uso: node ferramentas/testes/bot-evoluir-equip.mjs
 import { Simulacao, MAPA_CLAREIRA, HISTORIA, CATALISADOR as CAT, CLAS_NPC } from '../../shared/index.js';
 import { catalisadorAlcancavelBot, degrauSinteseBot } from '../../shared/regra-bot.js';
@@ -29,6 +30,12 @@ ok(sn?.k === CAT.armadura[1], 'vai sintetizar o Selo Épico');
 a.leilaoBot = { poupado: 50000, meta: { preco: 40000 } };
 ok(x.sinteseQualAmiga(a)?.k === CAT.armadura[1], 'a meta do leilão (40 mil) não segura os 8 mil da síntese');
 a.leilaoBot = null;
+// 5 (simulação 2026-12-22): com as pedras para a síntese, o reforço deixa guardado o ouro dela
+{ const tent = (ouro) => { a.prog.ouro = ouro; a.prog.equip.corpo.e = 0; a.prog.equip.espada.e = 0; x.reforcoAmiga(a); return a.prog.ouro; };
+  ok(tent(8600) >= 8000, 'com 30 Selos Raros e 8.600 de ouro: o reforço não gasta os 8 mil da síntese');
+  a.prog.mochila[0] = { k: CAT.armadura[0], n: 3 };
+  ok(tent(8600) < 8600, 'com só 3 Selos (sem síntese à vista): reforça com o ouro');
+  a.prog.mochila[0] = { k: CAT.armadura[0], n: 30 }; a.prog.ouro = 20000; a.prog.equip.corpo.e = 0; a.prog.equip.espada.e = 0; }
 // 2
 ok(catalisadorAlcancavelBot([{ k: CAT.armadura[0], n: 100 }], CAT.armadura[2]) === 1, '100 Selos Raros alcançam 1 Selo Lendário');
 ok(degrauSinteseBot([{ k: CAT.armadura[0], n: 100 }], 'armadura', 3) === 2, 'para o Lendário sem Épicos: faz o Épico primeiro');

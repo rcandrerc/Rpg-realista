@@ -22,7 +22,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { BOT_COMPRA_POCAO, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, ouroSinteseBot, EVOLUIR_BOT } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -1593,6 +1593,8 @@ export const Amiga = {
     const p = j.prog, C = NPC_VIDA.reforco;
     if (!this.melhoraEquipAmiga(j) || motivoLibera(p, 'reforcar')) return 0;
     let n = 0, mudou = false;
+    // a síntese da vez vem antes do reforço: com as pedras na mochila, o ouro dela fica guardado (regra-bot.js ouroSinteseBot)
+    const Cs = this.catalisadorDaVezAmiga(j), guarda = Cs ? ouroSinteseBot(p.mochila, Cs.tipo, Cs.cr) : 0;
     while (n < C.tentativas) {
       const Eh = p.hist?.ac ? etapaAtual(p) : null, gratis = !!(Eh?.ev === 'reforcar' && Eh.gratis);
       const pode = LUGARES.map((l) => p.equip[l]).filter((it) => {
@@ -1600,7 +1602,7 @@ export const Amiga = {
         const pr = reforcoPrecisa(it, (it.e | 0) + 1); if (atributoDoReforco(p.atr, pr.k) < pr.n) return false;
         if (gratis) return true;
         const m = materialReforco(it);
-        return (p.ouro || 0) - custoReforco(it) >= this.reservaAmiga(j) && (!m || contar(p.mochila, m.k) >= m.n);
+        return (p.ouro || 0) - custoReforco(it) >= this.reservaAmiga(j) + guarda && (!m || contar(p.mochila, m.k) >= m.n);
       }).sort((a, b) => (a.e | 0) - (b.e | 0));
       if (!pode.length) break;
       const r = reforcar(p, pode[0], Math.random(), gratis); n++;

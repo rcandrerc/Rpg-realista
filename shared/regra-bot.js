@@ -214,7 +214,7 @@ export function casaCidadeBot(ctx) {
 // fundir: a barra que falta para evoluir sai do minério do Baú do Clã (3 minérios e 1 do fogo por barra, o da FORNALHA)
 // pedir: o líder põe o material da evolução de cada um (com o catalisador já na mochila) nas ordens de farmar do clã, abaixo da
 // obra da cidade (cla.js faltaClaNpc); recurso de cada item
-export const EVOLUIR_BOT = { bau: true, perto: 25, semLeilao: true, pedir: 0.9,
+export const EVOLUIR_BOT = { bau: true, perto: 25, semLeilao: true, pedir: 0.9, guardaSintese: true,
   fundir: { barra_cobre: { min: 'minerio_cobre', n: 3, fogo: 'lenha' }, barra_ferro: { min: 'minerio_ferro', n: 3, fogo: 'carvao' } },
   recurso: { couro: 'couro', tecido: 'tecido', barra_cobre: 'cobre', barra_ferro: 'ferro', cristal: 'cristal', lenha: 'lenha' } };
 // o material da evolução que falta a cada bot do clã que já tem o catalisador: { item: quantos } (ctxs: os contextos deles)
@@ -234,6 +234,15 @@ export function catalisadorAlcancavelBot(mochila, k) {
   const L = CATALISADOR[I.catalisador]; let n = 0;
   for (let cr = 1; cr <= I.cr; cr++) { const c = _sinCusto()[cr]; n = contar(mochila, L[cr - 1]) + (cr > 1 && c && cr <= CATALISADOR.sintese.ate ? Math.floor(n / c.n) : 0); }
   return n;
+}
+// o ouro da síntese que o bot já guarda (simulação 2026-12-22, 4 clãs 10 dias: os líderes desmontaram 64-103 peças Raras e
+// nunca sintetizaram: o reforço levava todo ouro da bolsa e ela nunca chegava nos 8 mil). Com as pedras de baixo já na
+// mochila para a síntese da vez, o reforço deixa guardado o ouro dela. 0 = nada a guardar
+export function ouroSinteseBot(mochila, tipo, cr) {
+  if (!EVOLUIR_BOT.guardaSintese || !tipo) return 0;
+  const c = degrauSinteseBot(mochila, tipo, cr), cu = _sinCusto()[c];
+  if (!cu || c > CATALISADOR.sintese.ate || contar(mochila, CATALISADOR[tipo][c - 1]) > 0) return 0;
+  return contar(mochila, CATALISADOR[tipo][c - 2]) >= cu.n ? cu.ouro | 0 : 0;
 }
 // qual catalisador sintetizar agora para chegar ao cr pedido: desce enquanto faltar o de baixo (o Lendário pede 10 Épicos;
 // sem eles, faz um Épico primeiro)
