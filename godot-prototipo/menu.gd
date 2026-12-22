@@ -1156,7 +1156,7 @@ func montar_direita() -> Control:
 	col.add_theme_constant_override("separation", 8)
 	var abas := HBoxContainer.new() # as abas rolam para o lado (André 2026-12-18: eram 17 e a fileira empurrava a lista para fora da tela)
 	abas.add_theme_constant_override("separation", 6)
-	for a in [["status", "Status"], ["habilidades", "Habilidades"], ["profissoes", "Profissões"], ["titulos", "Títulos"], ["lore", "Lore"], ["missoes", "História"], ["diarias", "Diárias"], ["guilda", "Guilda"], ["cla_missoes", "Missão do Clã"], ["aliadas", "Aliados"], ["cla", "Clã"], ["aliados", "Aliados"], ["aparencia", "Aparência"],
+	for a in [["status", "Status"], ["habilidades", "Habilidades"], ["profissoes", "Profissões"], ["titulos", "Títulos"], ["lore", "Lore"], ["missoes", "História"], ["diarias", "Diárias"], ["guilda", "Guilda"], ["cla_missoes", "Missão do Clã"], ["aliadas", "Missões de Aliados"], ["cla", "Clã"], ["aliados", "Aliados"], ["aparencia", "Aparência"],
 			["mochila", "Mochila"], ["criar", "Criar"], ["recipedia", "Recipedia"], ["loja", "Loja"]]:
 		var b := botao(a[1], func(): trocar_aba(a[0]), 16)
 		b.custom_minimum_size = Vector2(126, 40)
