@@ -1,7 +1,7 @@
 # MEMORIA (só o que vale hoje, máx 30 linhas; o histórico fica nos PRs)
 Repo público: nunca pôr senha, chave ou endereço de servidor aqui. App Godot = jogo principal; navegador (client/) = versão alternativa. **Merge bloqueado ou verificação com falha = avisar o André NA HORA** (o que travou e o que está sendo feito; André 22/12); acompanhe as verificações de todo PR até o fim, nunca deixe PR verde parado.
 ## Jogo
-- Age of Embers, mundo Aethra, vilão Vesper. APK Android 10+ 64-bit. Herói VRoid "Ruiva". Sem classe (estilo pela arma), uma linha de armadura, sem mithril.
+- Age of Embers, mundo Aethra, vilão Vesper. APK Android 10+ 64-bit. Herói VRoid "Ruiva". Sem classe (estilo pela arma), uma linha de armadura, sem mithril. Pedra de evolução: 1 por baú de dungeon e por boss de mundo, em cascata (`pedras` em `shared/dados.js`, 22/12); boss com penalidade de nível própria (`DROP_NIVEL_BOSS`).
 - Armadura padrão = Arcana (19/12): casaco de mago do VRoid como Lore base `armadura_{f,m}_r0..r4` (lore.gd `da_armadura`, por raridade de cada peça corpo/pernas/pés; Lore do jogador cobre por cima). Cor do set FIXA por raridade (sem escolha de cor nem de Traje). Pintura: `ferramentas/aparencia/armadura-pinta.py`. Rosto/tiara: depois, à mão.
 - Servidor decide o combate (`shared/simulacao.js`); conteúdo em `shared/dados.js`; regra de bot em `shared/regra-bot.js`.
 - Jogo = guerra de clãs (desde 20/11, nunca voltar ao de antes). Jogadores nascem Chama; líderes bot da Geada (Gael, Kael, Varek, Ulric, Sigrun, Thorvald) e da Chama (Dário, Leandro, Renata, Rômulo, Moana, Caetano); líderes fixos nunca saem.
