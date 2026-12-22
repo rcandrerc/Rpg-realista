@@ -142,10 +142,12 @@ var _joy_tinha := false
 # novo no joystick, ou o dedo que já segurava arrastar mais de TRAVA_SOLTA px, destrava na hora. Soltar não destrava.
 # André 2026-12-08 (2): "botão demais aí embaixo": o cadeado não fica na fileira; aparece em cima do joystick enquanto
 # ele é usado e trava arrastando o dedo para cima até ele (TRAVA_ALTO raios do centro). Travado, fica aceso ali.
-const TRAVA_ALTO := 1.9 # raios do joystick do centro até o cadeado
+# André 2026-12-22 ("estou travando controle com frequência sem querer"): o cadeado subiu de 1,9 para 2,5 raios e só
+# pega a partir de 2,2 (era 1,6): correr empurrando para a frente leva o dedo até ~1,6 raio sem querer.
+const TRAVA_ALTO := 2.5 # raios do joystick do centro até o cadeado
 const TRAVA_SEGURAR := 1.5 # André 2026-12-09: travava rápido sem querer; o dedo precisa ficar no cadeado por 1,5 s (anel enche)
 var _trava_seg := 0.0 # quanto tempo o dedo está no cadeado
-const TRAVA_PEGA := 1.6 # raios para cima: o dedo chegou no cadeado
+const TRAVA_PEGA := 2.2 # raios para cima: o dedo chegou no cadeado
 var trava := false
 var _trava_dedo := -1 # dedo que segurava o joystick quando travou (soltar ele não destrava)
 var _trava_ponto := Vector2.ZERO
