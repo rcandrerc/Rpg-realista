@@ -32,6 +32,8 @@ ok(r === '', `aceitou (${r || 'ok'})`);
 const ev = log.find((e) => e.t === 'vila' && e.id === P.id && e.fase === 'comeca');
 ok(ev && ev.missao === 1 && ev.dur === VOLTA_VILA.canal && Number.isFinite(ev.x) && Number.isFinite(ev.z), `aviso da contagem com o lugar (${JSON.stringify(ev)})`);
 ok(!log.some((e) => e.t === 'vila' && e.fase === 'chegou'), 'ninguém foi levado na hora');
+ok(typeof ev?.nome === 'string' && ev.nome !== '', `a barra do app tem o nome do lugar (${ev?.nome})`); // "Viajando para <lugar>" (André 2026-12-22)
+ok(!log.some((e) => e.t === 'aviso' && e.para === P.id && /^Missão aceita/.test(e.texto)), 'sem o aviso grande por cima da barra na hora do aceite');
 ok(P.x === x0 && P.z === z0, 'o herói ficou onde estava');
 anda(VOLTA_VILA.canal / 2);
 P.x += 2; // mexeu durante a contagem: não cancela

@@ -149,7 +149,7 @@ func pedir_guilda() -> void:
 # Missão de clã aliado (André 2026-12-21: "coloque um castime igual recall e teleporte pra dar esse tempo"): o servidor
 # (shared/reputacao.js canalMissaoRep) avisa que leva o time em dur s para p; aqui a mesma canalização da casinha, só
 # que sem cancelar (mexer, atacar ou apanhar não param: quem leva é o servidor), e o lugar de lá já vai montando
-func pedir_missao(dur: float, p: Vector3) -> void:
+func pedir_missao(dur: float, p: Vector3, nome := "") -> void:
 	if m.h.morto > 0.0:
 		return
 	if ativo():
@@ -158,7 +158,7 @@ func pedir_missao(dur: float, p: Vector3) -> void:
 	# cobria a tela e escondia a barra "Indo para a missão" e o círculo; fecha para a contagem aparecer
 	if m.menu and m.menu.aberto():
 		m.menu.fechar()
-	canal = {"t": 0.0, "dur": dur, "missao": true}
+	canal = {"t": 0.0, "dur": dur, "missao": true, "nome": nome} # nome: o lugar da missão (a barra diz "Viajando para ...")
 	_congelou = false
 	m.heroi_anim.play("cura", 0.35, 0.5)
 	m.fx.volta_vila(m.heroi, dur)
@@ -181,8 +181,8 @@ func destino_do_servidor(p: Vector3) -> void:
 
 # texto da barra do meio da tela
 func texto() -> String:
-	if ativo() and canal.has("missao"):
-		return "Indo para a missão"
+	if ativo() and canal.has("missao"): # André 2026-12-22: igual à barra do totem ("Viajando para Aurora")
+		return "Viajando para %s" % canal.nome if str(canal.get("nome", "")) != "" else "Indo para a missão"
 	if ativo() and canal.has("guilda"):
 		return "Indo para a Guilda"
 	if ativo() and canal.has("totem"):

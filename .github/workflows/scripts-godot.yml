@@ -65,6 +65,11 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/sair_dungeon.gd > /tmp/sair.log 2>&1 && ok=1 || ok=0
           grep -E "^(ok|FALHOU|SAIR_DUNGEON)" /tmp/sair.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/sair.log; exit 1; }
+      - name: Lore guardado no celular (do disco igual ao calculado)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/lore_ajuste_disco.gd > /tmp/lore.log 2>&1 && ok=1 || ok=0
+          grep -E "^(armadura_|FALHA|lore_ajuste_disco)" /tmp/lore.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/lore.log; exit 1; }
       - name: Chão de perto só perto da câmera (sem buraco andando nem no teleporte)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/chao_perto.gd > /tmp/chao.log 2>&1 && ok=1 || ok=0
