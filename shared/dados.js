@@ -6097,8 +6097,8 @@ export const PACK_TIME = {
 export const NPC_VIDA = {
   moradia: [
     { nivel: 1, nome: 'a vila', x: -3.5, z: -7, r: 9 },
-    { nivel: 50, nome: 'Porto de Vael', x: 92, z: 318, r: 16 },
-    { nivel: 100, nome: 'Aurora', x: 200, z: 1085, r: 30 },
+    // o Porto de Vael (Nv 50) e Aurora (Nv 100) saíram do mapa (André 2026-12-21, CIDADES_QUE_SAIRAM): quem é de clã mora na
+    // cidade do clã (regra-bot.js CASA_BOT); o aventureiro sem clã fica na vila inicial
   ],
   aventura: { chance: 0.6, cacar: [150, 420], viagemMax: 900, campoAcima: 1, mobAcima: 3, raio: 16, mochilaLivre: 3, descanso: [40, 160] }, // cacar conta da chegada ao campo; viagemMax: s de ida até desistir (2026-11-26)
   offline: { horasPorDia: 1.5, porHora: 0.6, meio: 20, maxDias: 14 },
