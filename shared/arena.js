@@ -56,7 +56,7 @@ const embaralhar = (l) => { for (let i = l.length - 1; i > 0; i--) { const k = M
 export const Arena = {
   // ---------- regras de quem pode entrar ----------
   motivoSemPvp(j) {
-    if (!j || j.morto || j.criando || j.cenaAte > this.tempo) return 'Você não pode entrar na arena agora';
+    if (!j || j.morto || j.criando) return 'Você não pode entrar na arena agora';
     if (j.pvp) return 'Você já está numa partida';
     if (j.duelo) return 'Você está num duelo';
     if (j.troca) return 'Você está numa troca';

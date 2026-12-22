@@ -61,7 +61,6 @@ export const Diarias = {
     if (st.n[D.id] >= D.n) {
       this.evento({ t: 'aviso', para: j.id, texto: `Diária feita: ${D.txt}! Receba em Missões > Diárias` });
       this.evento({ t: 'diaria', para: j.id, id: D.id, feita: true });
-      this.historia(j, 'diaria'); // história: "Termine 1 diária"
     }
     this.avisarProgUmaVez(j);
   },
@@ -76,15 +75,11 @@ export const Diarias = {
     return { fim: fimDoDia(agora) - agora, ouro: pr.ouro, xp: pr.xp, bonus: DIARIAS.bonus, b: st.b === 1,
       l: DIARIAS.lista.map((D) => ({ id: D.id, txt: D.txt, n: Math.min(D.n, st.n[D.id] || 0), t: D.n, r: st.r.includes(D.id) })) };
   },
-  // mensagem do app: { acao: 'receber', id } | { acao: 'ir', id } | { acao: 'ver' } (abriu a aba)
+  // mensagem do app: { acao: 'receber', id } | { acao: 'ir', id } | { acao: 'ver' } (abriu a aba; app antigo: nada a fazer)
   diaria(id, m) {
     const j = this.jogadores.get(id); if (!j || (j.bot && !j.semTeto && !j.tarefas) || !m) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
-    if (m.acao === 'ver') {
-      this.historia(j, 'diaria_vista');
-      if (this.temDiarias(j)) { const st = this.diariasDe(j); if (DIARIAS.lista.some((D) => (st.n[D.id] || 0) >= D.n)) this.historia(j, 'diaria'); } // já fez uma hoje
-      return;
-    }
+    if (m.acao === 'ver') return; // abrir a aba contava para a história (apagada em 2026-12-22)
     if (!this.temDiarias(j)) return aviso(`Diárias abrem no Nv ${DIARIAS.nivel}`);
     const D = DEF[m.id]; if (!D) return;
     const st = this.diariasDe(j);
@@ -104,7 +99,6 @@ export const Diarias = {
     if (pr.xp) this.ganharXP(j, pr.xp);
     aviso(`Diária recebida: ${txt}${pr.xp ? ` · +${pr.xp} XP` : ''}`);
     this.evento({ t: 'diaria', para: id, id: D.id, recebeu: true });
-    this.historia(j, 'diaria');
     this.avisarProg(j);
   },
   // para onde o "Ir" da diária leva: { x, z, nome } (o lugar aberto mais perto), ou null

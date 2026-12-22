@@ -76,14 +76,14 @@ const DURAVEIS = Object.keys(ITENS).filter((k) => ITENS[k]?.ferramenta);
 
 // comandos que nunca entram no anel: o movimento e o ping (muitos por segundo), a conversa (chat, IA: texto de gente), a
 // chave de IA e o que é só do aparelho (idioma, aparência, desempenho)
-const NAO_ANOTA = new Set(['entrada', 'pos', 'ping', 'lentidao', 'barra_vista', 'leveMover', 'leveMapa', 'painel', 'idioma', 'chat', 'amiga', 'falar', 'chaveIa', 'trocarNome', 'ficha', 'aparencia', 'visual', 'mudarAparencia', 'mudarVisual', 'criando', 'pronto', 'build', 'barra', 'entrei', 'bug', 'leveFazenda', 'leveMissoes', 'leveReceitas', 'leveCla']);
+const NAO_ANOTA = new Set(['entrada', 'pos', 'ping', 'lentidao', 'leveMover', 'leveMapa', 'painel', 'idioma', 'chat', 'amiga', 'falar', 'chaveIa', 'trocarNome', 'ficha', 'aparencia', 'visual', 'mudarAparencia', 'mudarVisual', 'criando', 'pronto', 'build', 'barra', 'entrei', 'bug', 'leveFazenda', 'leveMissoes', 'leveReceitas', 'leveCla']);
 // comandos que guardam um detalhe curto (a ação, o item, a receita, a peça): só letras, números e _
-const DETALHE = new Set(['item', 'bau', 'forno', 'pack', 'veiculo', 'cla', 'time', 'aliados', 'leilao', 'troca', 'diaria', 'guilda', 'pvp', 'duelo', 'amigo', 'pescar', 'criar', 'construir', 'desmontar', 'fabricar', 'comando', 'packTime', 'montar', 'vila', 'totem', 'sair_dg', 'plantarArvore', 'horta', 'habQ', 'matcla', 'missaoTeste', 'modo']);
+const DETALHE = new Set(['item', 'bau', 'forno', 'pack', 'veiculo', 'cla', 'time', 'aliados', 'leilao', 'troca', 'diaria', 'guilda', 'pvp', 'duelo', 'amigo', 'pescar', 'criar', 'construir', 'desmontar', 'fabricar', 'comando', 'packTime', 'montar', 'vila', 'totem', 'sair_dg', 'plantarArvore', 'horta', 'habQ', 'matcla', 'modo']);
 const limpo = (v) => (typeof v === 'string' && /^[A-Za-z0-9_]{1,24}$/.test(v) ? v : '');
 // o que explica um item que sumiu: vendeu, jogou fora, destruiu, sintetizou ou evoluiu (comando item), guardou no baú,
 // trocou, leiloou, deu ao clã, ou um reset de teste
 const ITEM_SAI = new Set(['vender', 'vender_varios', 'apagar', 'destruir', 'sintetizar', 'evoluir', 'fazer_passe']);
-const EXPLICA = new Set(['bau', 'troca', 'leilao', 'matcla', 'resetar', 'resetPartida', 'nivelTeste', 'skillTeste', 'missaoTeste']);
+const EXPLICA = new Set(['bau', 'troca', 'leilao', 'matcla', 'resetar', 'resetPartida', 'nivelTeste', 'skillTeste']);
 // (o comando item leva o item do lugar tocado: 'vender:vara' explica a vara, não a picareta)
 const explica = ([, tipo, a], k) => { if (EXPLICA.has(tipo)) return true; if (tipo !== 'item') return false; const [acao, item] = String(a).split(':'); return ITEM_SAI.has(acao) && (!item || item === k); };
 

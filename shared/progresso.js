@@ -1,7 +1,7 @@
 // Progressão do herói (ideia do Quimera): nível e XP, atributos, habilidades que sobem de nível com o uso e 6 botões
 // escolhidos no menu do personagem. Quem guarda e decide é o servidor (Simulacao + conta); o app só mostra.
 import { fichaJogadorValida, JANTAR, LOJA_PVP_REGRAS } from './dados.js';
-import { LORE, lorePartes, A, HORTA, ITENS, RARIDADES, LUGARES, MOCHILA, MOCHILA_PAGINAS, CONJUNTO, CONJUNTO_CRITICO, VENDA_EQUIP, VENDA_TOMO, ROMANO, ESTAMINA, VIGOR, PROFISSOES, PROF_MAX, MERCADOR, RARIDADE_CRIAR, VOLTA_VILA, REGEN, MORTE, DIA, CAMA, REFORCO, DANO_ARMA, ORGANIZAR, TOTENS, ESTACOES_PUBLICAS, TITULOS, HISTORIA, PATENTE, COMBATE_TESTE } from './dados.js';
+import { LORE, lorePartes, A, HORTA, ITENS, RARIDADES, LUGARES, MOCHILA, MOCHILA_PAGINAS, CONJUNTO, CONJUNTO_CRITICO, VENDA_EQUIP, VENDA_TOMO, ROMANO, ESTAMINA, VIGOR, PROFISSOES, PROF_MAX, MERCADOR, RARIDADE_CRIAR, VOLTA_VILA, REGEN, MORTE, DIA, CAMA, REFORCO, DANO_ARMA, ORGANIZAR, TOTENS, ESTACOES_PUBLICAS, TITULOS, PATENTE, COMBATE_TESTE } from './dados.js';
 import { packValido, carrinhoValido, navioValido } from './transporte.js';
 import { histNova, histValida } from './historia.js';
 import { diariasValidas } from './diarias.js'; // missões diárias (André 2026-11-16)
@@ -132,12 +132,11 @@ export function bonusTitulo(p) {
 export const bonusTituloProf = (p, k, campo) => { const t = TITULOS[p?.tit?.uso]; return t && t.cond.prof === k && p.tit.tem.includes(p.tit.uso) ? t.b[campo] || 0 : 0; };
 // títulos que o progresso já merece e ainda não estão na lista (os de boss e chefe entram na hora da vitória)
 export function titulosNovos(p) {
-  const tem = new Set(p.tit?.tem || []), h = p.hist?.p | 0, r = [];
+  const tem = new Set(p.tit?.tem || []), r = [];
   for (const [id, t] of Object.entries(TITULOS)) {
     if (tem.has(id)) continue;
     const c = t.cond;
     if ((c.abates && (p.abates | 0) >= c.abates) || (c.prof && profNivel(p.prof?.[c.prof]) >= c.nv)
-      || (c.hist && h > HISTORIA.findIndex((M) => M.id === c.hist) && HISTORIA.some((M) => M.id === c.hist))
       || (c.pat && (p.gu?.x | 0) >= c.pat) // Patente de Guerra (shared/patente.js): a maior que já pegou
       || (c.pvpV && (p.pvp?.v | 0) >= c.pvpV)) r.push(id); // Arena PvP (André 2026-11-21): vitórias na arena
   }
@@ -476,8 +475,8 @@ export const textoReforcoPrecisa = (it, atr, e = it.e | 0) => { const pr = refor
 export const atributoDoReforco = (atr, k) => (k === 'maior' ? Math.max(atr?.for | 0, atr?.int | 0) : atr?.[k] | 0);
 export const nomeAtributoReforco = (k) => (k === 'for' ? 'Força' : k === 'int' ? 'Inteligência' : 'Força ou Inteligência');
 // Uma tentativa (o servidor sorteia). Devolve { ok, de, e, custo } ou { erro: texto }
-// gratis: a etapa da história que ensina a reforçar (shared/kit.js, André 2026-11-12: "o primeiro reforço dessa missão
-// pode até sair grátis") não cobra ouro nem tecido
+// gratis: não cobra ouro nem tecido (era da etapa da história que ensinava a reforçar, apagada em 2026-12-22; o cérebro
+// dos bots, shared/amiga.js, travado, ainda passa o valor)
 // protege (André 2026-11-30, Loja da Arena): com o Pergaminho de proteção na mochila, a falha que faria a peça voltar um +
 // gasta 1 pergaminho e a peça fica onde estava (salvo). Falha que não perde nada (no +5, +10...) não gasta.
 export function reforcar(p, it, sorte = Math.random(), gratis = false, protege = false) {
@@ -735,7 +734,7 @@ export function progressoValido(p) {
   // totens de teleporte (André 2026-11-10): os já descobertos a pé e o último tocado (onde renasce)
   if (Array.isArray(p.totens)) n.totens = [...new Set(p.totens.filter((id) => TOTENS.lista.some((t) => t.id === id)))];
   if (TOTENS.lista.some((t) => t.id === p.totem)) n.totem = p.totem;
-  // missões principais (André 2026-11-10, shared/historia.js): conta de antes da progressão ganha as missões até o nível dela
+  // o que a conta já abriu (shared/historia.js histValida; a história de antes vira quantas linhas da tabela já abriram)
   n.hist = histValida(p.hist, n.nivel);
   { const d = diariasValidas(p.diarias); if (d) n.diarias = d; } // missões diárias de hoje (shared/diarias.js)
   { const c = claValido(p.cla); if (c) n.cla = c; } // clã: nome, cofre, recrutas e gastos (shared/cla.js)

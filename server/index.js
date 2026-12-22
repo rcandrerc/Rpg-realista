@@ -283,7 +283,6 @@ class SalaClareira extends Room {
     });
     this.ouvir('cancelar', (c) => this.sim.cancelarCanal(c.sessionId)); // andou no meio da magia concentrada
     this.ouvir('barra', (c, b) => this.sim.definirBarra(c.sessionId, b)); // barra da espada ou do cajado
-    this.ouvir('barra_vista', (c) => this.sim.verBarra(c.sessionId)); // abriu a aba Habilidades (missão "Confira sua barra")
     this.ouvir('diaria', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 12 && (m.id == null || (typeof m.id === 'string' && m.id.length < 16))) this.sim.diaria(c.sessionId, { acao: m.acao, id: m.id }); }); // missões diárias (aba Diárias)
     this.ouvir('guilda', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 12 && (m.id == null || (typeof m.id === 'string' && m.id.length < 8))) this.sim.guilda(c.sessionId, { acao: m.acao, id: m.id }); }); // Guilda dos Aventureiros (mural e aba Guilda)
     // clã e recrutas (André 2026-11-22, shared/cla.js): fundar, recrutar, dispensar, cofre
@@ -430,7 +429,7 @@ class SalaClareira extends Room {
       try { this.salvarProgressos(); const n = contas.limparRecrutasOrfaos(new Set([...salas].flatMap((o) => [...o.sim.recrutasVivos()]))); console.log(`Resetar partida: ${n} saves de recruta apagados`); } catch (e) { console.error('Resetar partida: limpar falhou', e); }
     }); // só a conta do André (o sim confere j.testador; LIDERES_CLA.reset)
     this.ouvir('resetLideres', (c) => this.sim.resetLideres(c.sessionId)); // só a conta do André (o sim confere j.testador; LIDERES_CLA.reset)
-    this.ouvir('missaoTeste', (c, m) => this.sim.missaoTeste(c.sessionId, m?.acao)); // só a conta do André (o sim confere; CONTA_TESTE.missoes)
+    this.ouvir('atalhoTeste', (c, m) => this.sim.atalhoTeste?.(c.sessionId, m?.acao)); // só o servidor de teste dos robôs de cenário põe o atalho (ferramentas/robo-cenarios/servidor-copia.mjs); no jogo não faz nada
     this.ouvir('nivelTeste', (c, m) => this.sim.nivelTeste(c.sessionId, m?.nv, m?.zerar === true)); // só a conta de teste do André (o sim confere)
     this.ouvir('skillTeste', (c, m) => this.sim.skillTeste(c.sessionId, m?.acao)); // skills −1 / zerar: só a conta do André (o sim confere)
     this.ouvir('resetar', (c) => this.sim.resetarBuild(c.sessionId)); // Mestre Ivo: atributos de volta (paga em ouro)
@@ -534,7 +533,7 @@ class SalaClareira extends Room {
       if (temChavePerigosa(m)) return; // '__proto__' e companhia nunca são dado de jogo (auditoria 2026-11-13)
       if (c.userData.substituido) return; // a conta entrou por outro aparelho: o antigo não mexe em mais nada (revisão 2026-11-19)
       if (!!c.userData.painel !== (tipo === 'painel')) return; // painel do clã só manda 'painel'; o jogo nunca manda 'painel'
-      if (c.auth?.robo && ROBO_NAO.has(tipo) && !(tipo === 'time' && m?.acao === 'sozinho')) return; // robô de testes: não mexe na economia nem fala com ninguém (seguir sozinho na etapa de time pode)
+      if (c.auth?.robo && ROBO_NAO.has(tipo)) return; // robô de testes: não mexe na economia nem fala com ninguém
       if (SOLTAM_ENTRADA.has(tipo)) this.sim.soltarEntrada(c.sessionId);
       try { alarmes.comando(c, tipo, m, this.sim); } catch { /* o anel das últimas ações (server/alarmes.js) nunca segura a mensagem */ }
       // mensagem que dá erro não derruba a sala nem desconecta ninguém (André 2026-11-07: "Usar" na bancada desconectava)
@@ -1428,8 +1427,8 @@ app.get('/npcs.json', async (req, res) => {
     let d = v?.a;
     if (!d && contas) try { d = contas.lerMundo('npc:' + D.id) || (D.terreno ? contas.loteDoDono(D.conta)?.dados?.amiga : null); } catch { d = null; } // save na tabela mundo desde 22/11; terreno de reserva
     if (!d) { l.push({ nome: D.nome, id: D.id, salvo: false }); continue; }
-    const p = d.prog || {}, h = p.hist || {};
-    l.push({ nome: D.nome, id: D.id, ...(D.raca ? { raca: D.raca } : {}), noMundo: !!v, nivel: p.nivel | 0, ouro: p.ouro | 0, ...(cracha ? { missao: h.p ?? null, etapa: h.e ?? null } : {}),
+    const p = d.prog || {};
+    l.push({ nome: D.nome, id: D.id, ...(D.raca ? { raca: D.raca } : {}), noMundo: !!v, nivel: p.nivel | 0, ouro: p.ouro | 0,
       cacaMinHoje: d.grind?.dia === dia ? Math.round((d.grind.seg || 0) / 60) : 0, missaoMinHoje: d.missaoDia?.dia === dia ? Math.round((d.missaoDia.seg || 0) / 60) : 0,
       salvoHa: d.t ? Math.round((Date.now() - d.t) / 60000) : null,
       // leilão (André 2026-11-21: "se eu pedir um relatório, vou conseguir saber de cada personagem"): jeito, meta e poupança
@@ -1562,7 +1561,7 @@ function paginaRobo(lista) {
   const celular = (r) => { // robô 2: o app de verdade como no Poco X7 (ferramentas/robo/celular.gd)
     const probs = (r.problemas || []).slice(0, 15).map((x) => `<li>${esc(x)}</li>`).join('');
     const modos = Object.entries(r.modos || {}).map(([nome, M]) => `<h3>${esc(nome)} · ${esc(M.placa)}</h3>
-${M.missoes ? `<p><b>Missões</b> ${n(M.missoes.feitas)} feitas, ${n(M.missoes.puladas)} puladas (travou) · nível ${n(M.missoes.nivel_de)} → ${n(M.missoes.nivel_ate)} · ${n(M.missoes.toques)} toques na tela · agora: ${esc(M.missoes.agora)}</p>` : ''}
+${M.missoes ? `<p><b>Jogo</b> nível ${n(M.missoes.nivel_de)} → ${n(M.missoes.nivel_ate)} · ${n(M.missoes.toques)} toques na tela</p>` : ''}
 <p><b>FPS</b> ${n(M.fps)} · <b>Travadas</b> ${n(M.travadas?.acima100)} acima de 100 ms, ${n(M.travadas?.acima250)} acima de 250 ms, ${n(M.travadas?.acima1000)} acima de 1 s · <b>Memória</b> ${n(M.mem_max, ' MB')}</p>
 <ul>${Object.entries(M.trechos || {}).map(([t, T]) => `<li><b>${esc(t)}</b>: ${n(T.fps)} FPS, quadro ${n(T.p50, ' ms')} (5% piores ${n(T.p95, ' ms')}, pior ${n(T.pior, ' ms')}), scripts ${n(T.proc, ' ms')}, ${n(T.cham)} chamadas, ${n(T.tri)} mil triângulos</li>`).join('')}</ul>`).join('');
     const real = r.real ? `<p><b>Celulares de verdade (Alta, últimos minutos)</b>: ${n(r.real.fps)} FPS, scripts ${n(r.real.proc, ' ms')}, placa ${n(r.real.gpu, ' ms')}, pior quadro ${n(r.real.pior, ' ms')}</p>` : '';
@@ -1572,10 +1571,10 @@ ${probs ? `<h3>Achados</h3><ul>${probs}</ul>` : '<p>Nenhum problema achado.</p>'
   };
   const cartao = (r) => {
     if (r.tipo === 'celular') return celular(r);
-    const p = r.ping || {}, s = r.servidor || {}, m = r.missoes || {};
+    const p = r.ping || {}, s = r.servidor || {};
     const probs = (r.problemas || []).slice(0, 15).map((x) => `<li>${esc(x)}</li>`).join('');
     return `<section><h2>${r.ativo ? '🟢 Jogando' : '⚪ Terminou'} · ${hora(r.inicio)} até ${hora(r.ultimo)}</h2>
-<p><b>Nível</b> ${n(r.nivel?.de)} → ${n(r.nivel?.ate)} · <b>Missões</b> ${n(m.feitas, '')} feitas, ${n(m.puladas, '')} puladas, agora ${esc(m.agora || '-')}</p>
+<p><b>Nível</b> ${n(r.nivel?.de)} → ${n(r.nivel?.ate)}</p>
 <p><b>Ping</b> médio ${n(p.p50, ' ms')} · pior 5% ${n(p.p95, ' ms')} · pior ${n(p.max, ' ms')} · <b>Quedas</b> ${n(r.quedas)} (reinícios do servidor ${n(r.reinicios)})</p>
 <p><b>Servidor</b> passo ${n(s.tickMs, ' ms')}, pico ${n(s.tickPicoMs, ' ms')}, memória ${n(s.memMb, ' MB')} · <b>Fotos atrasadas</b> ${n(r.fotos?.atrasadas)} (pior ${n(r.fotos?.pior, ' ms')}) · <b>Correções de posição</b> ${n(r.correcoes)}</p>
 <p><b>Mortes</b> ${n(r.mortes)} · <b>Monstros</b> ${n(r.abates)} · <b>Coletas</b> ${n(r.coletas)} · <b>Resposta das ações</b> ${n(r.resposta?.p50, ' ms')} (pior ${n(r.resposta?.max, ' ms')})</p>
