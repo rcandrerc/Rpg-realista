@@ -36,6 +36,7 @@ jobs:
         fatia: ${{ fromJSON(github.event.repository.private && '[1]' || '[1,2,3,4,5,6]') }}
     env:
       TOTAL: ${{ github.event.repository.private && 1 || 6 }}
+      DUNGEON_CLA: desligada # a dungeon diária dos clãs bot (9h-20h de Brasília) não roda nos outros testes; dungeon-cla-bots.mjs liga
     steps:
       - uses: actions/checkout@v4
         with:
