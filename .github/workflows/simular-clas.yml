@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   simular:
-    name: sim ${{ matrix.grupo }} sorte ${{ matrix.semente }}
+    name: sim ${{ matrix.grupo }} sorte ${{ matrix.semente }} ${{ matrix.dias }} dias
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
@@ -24,6 +24,10 @@ jobs:
       matrix:
         grupo: ['geada,geada2,chama,chama2', 'geada', 'geada2', 'chama', 'chama2']
         semente: [1, 2]
+        dias: ['60']
+        include: # o retrato do dia 10 sai antes (os de 60 dias só entregam no fim)
+          - { grupo: 'geada,geada2,chama,chama2', semente: 3, dias: '10' }
+          - { grupo: 'geada,geada2,chama,chama2', semente: 4, dias: '10' }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,7 +44,7 @@ jobs:
           SAIDA: sim.json
           RETRATO_H: '24'
         run: |
-          timeout 335m node ferramentas/simular-bots/semana.mjs ${{ github.event.inputs.dias || '60' }} 0.25 2>&1 | tee sim.log || true
+          timeout 335m node ferramentas/simular-bots/semana.mjs ${{ github.event.inputs.dias || matrix.dias }} 0.25 2>&1 | tee sim.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
