@@ -56,9 +56,14 @@ import { guardar } from '../../shared/progresso.js';
   ok(sn && sn.k === CAT.arma[1], `com 10 Runas Raras e ouro: vai sintetizar ${IT[sn?.k]?.nome}`);
   const ouro0 = a.prog.ouro;
   a.ia.av = { fase: 'sintese', sin: sn, ate: s.tempo + 900 }; a.morto = false;
+  // 22/12: no mesmo passo em que sai da Mirela o cérebro dela já pode reforçar a espada com o ouro que sobrou (~1 em 60
+  // no CI). O que se confere aqui é o que a síntese cobrou, medido na hora da síntese
+  const sint0 = s.sintetizar; let pago = null;
+  s.sintetizar = function (...r) { const o = a.prog.ouro, v = sint0.apply(this, r); if (pago === null && o !== a.prog.ouro) pago = o - a.prog.ouro; return v; };
   let t = 0; for (; t < 20 * 900 && a.ia.av.fase === 'sintese'; t++) { x.passoSozinhoAmiga(a, 0.05); s.passo(0.05); }
+  s.sintetizar = sint0;
   ok(a.prog.mochila.some((o) => o?.k === CAT.arma[1]), `a Mirela fez a Runa Épica (${(t * 0.05).toFixed(0)} s)`);
-  ok(a.prog.ouro === ouro0 - CAT.sintese.custo[2].ouro, 'pagou o preço da síntese');
+  ok(pago === CAT.sintese.custo[2].ouro && a.prog.ouro <= ouro0 - pago, `pagou o preço da síntese (${pago})`);
   a.prog.mochila[11] = { k: 'barra_ferro', n: 4 }; a.prog.mochila[12] = { k: 'lenha', n: 12 };
   const rr = Math.random; Math.random = () => 0.5; x.arrumarMochilaAmiga(a); Math.random = rr;
   ok(a.prog.mochila.some((o) => o?.k === CAT.arma[1]) && a.prog.mochila.some((o) => o?.k === 'barra_ferro'), 'não vendeu a runa nem o material da evolução');
