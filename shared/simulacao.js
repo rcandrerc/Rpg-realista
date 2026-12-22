@@ -5764,10 +5764,15 @@ export class Simulacao {
     const pecas = Object.keys(ITENS).filter(ehEquip);
     if (Math.random() < fv) por({ k: pecas[Math.floor(Math.random() * pecas.length)], r: 1 }); // monstro só solta até Rara (André 2026-11-06)
     const cat = () => (Math.random() < 0.5 ? CATALISADOR.arma : CATALISADOR.armadura);
-    if (Math.random() < fv) por({ k: cat()[D.cat], n: 1 });
+    // pedra em cascata (André 2026-12-22, como no baú da dungeon): 1 só, Mítica > Lendária > Épica, senão Rara
+    const Pd = D.pedras, uP = Pd && Math.random() < fv ? Math.random() : null;
+    const pedra = uP == null ? -1 : uP < (Pd.mitica || 0) ? 3 : uP < (Pd.mitica || 0) + (Pd.lendaria || 0) ? 2 : uP < (Pd.mitica || 0) + (Pd.lendaria || 0) + (Pd.epica || 0) ? 1 : 0;
+    if (pedra >= 0) por({ k: cat()[pedra], n: 1 });
+    if (pedra === 3) this.anunciarTela('CATALISADOR MÍTICO', `${j.nome} ganhou um de ${B.nome}!`, 'mitico');
+    if (!Pd && Math.random() < fv) por({ k: cat()[D.cat], n: 1 });
     if (!j.bot && Math.random() < LORE.drop.boss * fv) this.loreDrop(j, por); // roupa de Lore (André 2026-12-16: 30%)
     if (!B.dg) por({ k: 'selo_partido', n: 2 + Math.floor(Math.random() * 2) }); // passes das grutas (Dungeons de Aethra, André 2026-12-03)
-    if (Math.random() < D.mitico * fv) {
+    if (!Pd && Math.random() < D.mitico * fv) {
       por({ k: cat()[3], n: 1 });
       this.anunciarTela('CATALISADOR MÍTICO', `${j.nome} ganhou um de ${B.nome}!`, 'mitico');
     }

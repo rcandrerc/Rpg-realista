@@ -1992,6 +1992,8 @@ export const DROPS = {
 //   poder ser atingido e cai no alvo, r). dano = vezes o dano do boss; cd = s entre usos (fúria: x COMBATE_BOSS.furiaCd).
 //   ef (no herói): atordoa / congela / derruba (s parado, sem agir) · lento { k, dur } · dot { k: 'sangra' | 'veneno' |
 //   'queima', dps (fração da vida máxima do herói por s), dur, max (quantas vezes acumula) }.
+// drop.pedras (André 2026-12-22, "cascatinha, degrau nos world bosses também"): 1 pedra só por boss, sorteada de cima para
+// baixo (mitica > lendaria > epica, senão Rara), vezes a penalidade DROP_NIVEL_BOSS; com pedras, cat e mitico ficam sem uso.
 export const COMBATE_BOSS = { solta: 4, aggro: 14, reset: 4, furia: 0.5, furiaCd: 0.65, furiaDano: 1.15, furiaIntervalo: 0.8, alcance: 2.6, raio: 1.4, primeiraSkill: 4, vidaExtra: 1.2 };
 export const BOSSES_MUNDO = {
   brasaferro: { nome: 'Brasaferro', titulo: 'o Golem Ancião', tipo: 'golem', nivel: 28, regiao: 'Terras dos Golens', vida: 15, dano: 1.4, esc: 2.3, cor: 0xff6a1a, volta: [4, 4.5], xp: 25,
@@ -1999,25 +2001,25 @@ export const BOSSES_MUNDO = {
       { k: 'salto', nome: 'Salto esmagador', cd: 10, aviso: 1.3, r: 6, dano: 2.0, ef: { atordoa: 1.5 } },
       { k: 'pocas', nome: 'Chão de lava', cd: 15, aviso: 1.1, n: 3, r: 3, fica: 5, dano: 0.6, ef: { dot: { k: 'queima', dps: 0.05, dur: 5, max: 1 } } },
     ],
-    drop: { cat: 1, mitico: 0.05 } },
+    drop: { cat: 1, mitico: 0.05, pedras: { mitica: 0.05, epica: 0.6 } } },
   uivo_rei: { nome: 'Uivo-Rei', titulo: 'o Lobo Cinzento', tipo: 'lobo', nivel: 36, regiao: 'Oeste de Vael', vida: 15, dano: 1.4, esc: 2.4, cor: 0xc8d8f0, volta: [4, 4.5], xp: 25, invoca: ['lobo', 'lobo', 'lobo'],
     skills: [
       { k: 'cone', nome: 'Mordida dilacerante', cd: 7, aviso: 0.9, alcance: 4, ang: 1.3, dano: 1.6, ef: { dot: { k: 'sangra', dps: 0.025, dur: 6, max: 3 } } },
       { k: 'uivo', nome: 'Uivo', cd: 20, aviso: 1.2, r: 12, dano: 0, ef: { lento: { k: 0.3, dur: 5 } } },
     ],
-    drop: { cat: 1, mitico: 0.08 } },
+    drop: { cat: 1, mitico: 0.08, pedras: { mitica: 0.08, epica: 0.7 } } },
   mandibula: { nome: 'Mandíbula Velha', titulo: 'o Devorador', tipo: 'maw', nivel: 42, regiao: 'Norte de Vael', vida: 18, dano: 1.45, esc: 2.0, cor: 0x5a7a3a, volta: [4.5, 5.5], xp: 28,
     skills: [
       { k: 'investida', nome: 'Investida', cd: 11, aviso: 1.2, comp: 14, larg: 3, dano: 1.8, ef: { derruba: 1.2 } },
       { k: 'cone', nome: 'Vômito ácido', cd: 13, aviso: 1.0, alcance: 8, ang: 1.05, dano: 0.8, ef: { dot: { k: 'veneno', dps: 0.04, dur: 6, max: 1 } } },
     ],
-    drop: { cat: 2, mitico: 0.10 } },
+    drop: { cat: 2, mitico: 0.10, pedras: { mitica: 0.10, lendaria: 0.4, epica: 0.5 } } },
   chifre_ferro: { nome: 'Chifre-de-Ferro', titulo: 'o Warrok Couraçado', tipo: 'warrok', nivel: 48, regiao: 'Leste de Vael', vida: 10, dano: 1.45, esc: 1.8, cor: 0x8a929c, volta: [4.5, 5.5], xp: 30,
     skills: [
       { k: 'area', nome: 'Giro do machado', cd: 9, aviso: 1.0, r: 5, dano: 1.6, ef: { dot: { k: 'sangra', dps: 0.025, dur: 6, max: 3 } } },
       { k: 'salto', nome: 'Salto de guerra', cd: 13, aviso: 1.3, r: 7, dano: 2.0, ef: { atordoa: 2 } },
     ],
-    drop: { cat: 2, mitico: 0.12 } },
+    drop: { cat: 2, mitico: 0.12, pedras: { mitica: 0.12, lendaria: 0.5, epica: 0.38 } } },
   // Chefe da Fenda do Warrok (dungeon da Montanha, André 2026-12-03). dg = é de dungeon: não aparece no mundo, não volta
   // pela hora (cada corrida tem o seu) e o prêmio é o baú (shared/corrida.js), não o drop de boss de mundo.
   gorrak: { nome: 'Gorrak', titulo: 'o Warrok do Trono', tipo: 'warrok', nivel: 22, regiao: 'Fenda do Warrok', vida: 7, dano: 1.3, esc: 1.7, cor: 0x7a5038, volta: [0, 0], xp: 12, dg: 'montanha', invoca: ['golem', 'golem'],
@@ -2081,19 +2083,19 @@ export const BOSSES_MUNDO = {
       { k: 'pocas', nome: 'Nuvem venenosa', cd: 12, aviso: 1.0, n: 3, r: 3.2, fica: 6, dano: 0.5, ef: { dot: { k: 'veneno', dps: 0.04, dur: 6, max: 1 } } },
       { k: 'sumir', nome: 'Passo das sombras', cd: 11, aviso: 0.8, r: 4, dano: 1.8, ef: { lento: { k: 0.35, dur: 3 } } },
     ],
-    drop: { cat: 2, mitico: 0.15 } },
+    drop: { cat: 2, mitico: 0.15, pedras: { mitica: 0.15, lendaria: 0.6, epica: 0.25 } } },
   colosso_gelido: { nome: 'Colosso Gélido', titulo: 'o Titã da Serra', tipo: 'tita', nivel: 76, regiao: 'Oeste de Aurora', vida: 22, dano: 1.5, esc: 2.2, cor: 0x9ad8ff, tinta: 0, volta: [5.5, 6], xp: 35,
     skills: [
       { k: 'cone', nome: 'Sopro gelado', cd: 11, aviso: 1.1, alcance: 9, ang: 1.2, dano: 1.2, ef: { congela: 1.5 } },
       { k: 'pedra', nome: 'Pedra arremessada', cd: 9, aviso: 1.4, r: 4, dano: 2.0, ef: { atordoa: 1.2 } },
     ],
-    drop: { cat: 2, mitico: 0.20 } },
+    drop: { cat: 2, mitico: 0.20, pedras: { mitica: 0.20, lendaria: 0.65, epica: 0.15 } } },
   dragao_cinzas: { nome: 'Dragão de Cinzas', titulo: 'o Último Dragão', tipo: 'dragao', nivel: 92, regiao: 'Leste de Aurora', vida: 25, dano: 1.55, esc: 2.6, cor: 0xff4a2a, tinta: 0.25, volta: [5.5, 6], xp: 40,
     skills: [
       { k: 'cone', nome: 'Sopro de fogo', cd: 10, aviso: 1.1, alcance: 11, ang: 1.0, dano: 1.2, ef: { dot: { k: 'queima', dps: 0.05, dur: 6, max: 1 } } },
       { k: 'voo', nome: 'Voo e queda', cd: 18, aviso: 2.2, r: 8, dano: 2.2, ef: { atordoa: 1.5 } },
     ],
-    drop: { cat: 2, mitico: 0.25 } },
+    drop: { cat: 2, mitico: 0.25, pedras: { mitica: 0.25, lendaria: 0.7, epica: 0.05 } } },
 };
 // drop de boss: cada herói que ganhou (mesma regra do XP) tira a sua sorte. ouro = [mín, máx] vezes o nível; 1 peça
 // Rara (monstro só solta até Rara: Épico+ só craftando); tomo = chance; cat = raridade do catalisador garantido
