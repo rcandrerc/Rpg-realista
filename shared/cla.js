@@ -2515,6 +2515,13 @@ export const Cla = {
       const fr = Math.max(0, 1 - t / q); if (fr > 0) f[r] = Math.max(f[r] || 0, fr);
     }
     if (N.alma) { const fr = Math.max(0, 1 - tem(almaDe(C.raca)) / N.alma); if (fr > 0) f.alma = fr; }
+    // a cidade do clã primeiro (André 2026-12-21: "pra evoluir a do clã tem pré-requisitos"): o clã só sobe com a Era completa
+    // (subirCla), então o material da obra da vez (cidade.js materialCidadeNpc) entra como o que mais falta. Antes ninguém
+    // juntava: a obra esperava obraGov.botCompraH h para o líder comprar, uma por vez (simulação 21/12: 1 dia, 2 prédios)
+    for (const [k, q] of Object.entries(this.materialCidadeNpc?.(this.baseDoClaNpc?.(C)) || {})) {
+      const r = CLAS_NPC_ORDENS.mat[k]; if (!r || !RECURSOS_CLA[r] || contar(E.bau || [], k) >= q) continue;
+      f[r] = 1;
+    }
     return f;
   },
   // inimigo da outra raça perto da base do clã (ou do líder, sem base)
