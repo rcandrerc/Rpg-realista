@@ -1,8 +1,7 @@
 // Consertos do conselho de auditoria (André 2026-11-13): brecha do "tirar", navio e barquinho que sumiam na gravação,
 // compra da Rosa que cobrava sem entregar, briga da pesca sem o cronômetro do servidor e a missão b9 impossível no Nv28.
 import { Simulacao, MAPA_CLAREIRA, progressoValido } from '../../shared/index.js';
-import { HISTORIA, LOJA } from '../../shared/dados.js';
-import { reforcoPrecisa } from '../../shared/progresso.js';
+import { LOJA } from '../../shared/dados.js';
 const ok = (c, t) => { if (!c) { console.error('FALHOU', t); process.exit(1); } console.log('ok', t); };
 
 { // '__proto__' no "tirar" não mexe no Object.prototype nem no item de outro jogador
@@ -60,10 +59,4 @@ const ok = (c, t) => { if (!c) { console.error('FALHOU', t); process.exit(1); } 
   ok(pocoes === 2 && p.ouro === 1000 - 2 * s.precoCompra(A, LOJA[0]), 'com lugar: entrega 2 e cobra 2');
 }
 
-{ // b9 dá para fazer no Nv28
-  const b9 = HISTORIA.find((m) => m.id === 'b9'), ref = b9.etapas.find((e) => e.ev === 'reforcar'), ev = b9.etapas.find((e) => e.ev === 'evoluir');
-  const maxNv28 = 3 + 27 * 2; // 54 pontos num atributo só
-  ok(reforcoPrecisa({ k: 'espada' }, ref.min).n <= maxNv28 / 2 + 3, 'o reforço da b9 dá com metade dos pontos num atributo');
-  ok(ev && (b9.recebe?.selo_epico | 0) >= 2, 'o Tomás dá dois Selos Épicos ao aceitar a b9');
-}
 console.log('auditoria: tudo certo');

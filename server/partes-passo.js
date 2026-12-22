@@ -30,7 +30,7 @@ import { performance, PerformanceObserver } from 'node:perf_hooks';
 export const PARTES_PASSO = {
   ligado: process.env.PARTES_PASSO !== '0',
   // funções da Simulacao medidas (as que o passo chama, mais a foto do mundo). Nome que não existir é pulado
-  nomes: ['passoAmiga', 'passoJogador', 'passoLeve', 'leveAndouVeiculo', 'passoInimigo', 'passoCampos', 'passoCacas', 'passoProjeteis', 'passoGuerra', 'passoDuplasGuerra', 'passoTimes', 'passoArena', 'passoDuelos', 'passoTrocas', 'passoBosses', 'passoHistoria', 'passoGuilda', 'passoCaverna', 'passoCorridas', 'passoCaixa', 'passoJantares', 'passoPatente', 'passoReputacao', 'cobrarCla', 'passoClasNpc', 'passoObraCasas', 'passoRecrutasSemLider', 'passoProdRecrutas', 'passoCidades', 'bonusClaPasso', 'passoSpots', 'passoPacks', 'passoVeiculos', 'foto'],
+  nomes: ['passoAmiga', 'passoJogador', 'passoLeve', 'leveAndouVeiculo', 'passoInimigo', 'passoCampos', 'passoCacas', 'passoProjeteis', 'passoGuerra', 'passoDuplasGuerra', 'passoTimes', 'passoArena', 'passoDuelos', 'passoTrocas', 'passoBosses', 'passoGuilda', 'passoCaverna', 'passoCorridas', 'passoCaixa', 'passoJantares', 'passoPatente', 'passoReputacao', 'cobrarCla', 'passoClasNpc', 'passoObraCasas', 'passoRecrutasSemLider', 'passoProdRecrutas', 'passoCidades', 'bonusClaPasso', 'passoSpots', 'passoPacks', 'passoVeiculos', 'foto'],
   mostrar: 12, // partes listadas em /saude
   guardar: 10, // partes guardadas em cada amostra de 10 min (as mais caras, mais as que foram culpadas de passo acima)
   // por dentro das partes: funções da Simulacao, do terreno dela e da área de interesse (server/visao.js). Nome que não existir é pulado

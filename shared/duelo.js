@@ -22,7 +22,7 @@ export const Duelo = {
   motivoSemDuelo(j, eu = false) {
     const f = (voce, ele) => (eu ? voce : ele);
     const n = j?.nome;
-    if (!j || j.morto || j.criando || j.cenaAte > this.tempo) return f('Você não pode duelar agora', `${n} não pode duelar agora`);
+    if (!j || j.morto || j.criando) return f('Você não pode duelar agora', `${n} não pode duelar agora`);
     if (j.duelo) return f('Você já está num duelo', `${n} já está num duelo`);
     if (j.troca) return f('Você está numa troca', `${n} está numa troca`);
     if (j.veiculo === 'barquinho' || j.veiculo === 'navio') return f('Você está no barco', `${n} está no barco`);

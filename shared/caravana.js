@@ -111,7 +111,7 @@ export const Caravana = {
   // melhora o carrinho como o jogador (VEICULOS.carrinho.melhorar): material do Baú do Clã e ouro do líder acima da reserva
   melhorarCarrinhoNpc(E, L, reserva, C = null) {
     const c = L.prog.carrinho; if (!c || c.quebrado) return false;
-    const lv = (c.lv | 0) || 1, custo = VEICULOS.carrinho.melhorar[lv + 1]; if (!custo) return false; // carrinho novo é Nv 1 (como o do jogador, kit.js); antes lia melhorar[1] = nada e nunca melhorava
+    const lv = (c.lv | 0) || 1, custo = VEICULOS.carrinho.melhorar[lv + 1]; if (!custo) return false; // carrinho novo é Nv 1 (como o do jogador); antes lia melhorar[1] = nada e nunca melhorava
     const b = E.bau || []; this.fundirCobreNpc(E, custo.barra_cobre || 0);
     if (contar(b, 'barra_ferro') < (custo.barra_ferro || 0)) this.fundirBauNpc?.(E, C);
     // o ouro: a bolsa do líder (menos a reserva) e o que o cofre tem acima da reserva do clã (2026-12-02, simulação: 300k no

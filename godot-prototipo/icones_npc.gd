@@ -29,7 +29,7 @@ var botao_legenda := Rect2() # na janela do mapa (local): tocar abre e fecha a l
 func _init(principal) -> void:
 	m = principal
 
-# NPCs que aparecem no mapa: sem os que ainda não chegaram (depois) ou já saíram (ate) e sem os que estão na névoa
+# NPCs que aparecem no mapa: sem os que estão na névoa
 func lista() -> Array:
 	var t: float = Time.get_ticks_msec() / 1000.0
 	if t - _lista_t < 1.0:
@@ -45,10 +45,6 @@ func lista() -> Array:
 	for n in m.mundo.get("npcs", []):
 		if not n.has("x"):
 			continue
-		if nv != null and n.get("depois") != null and not nv.npc_apareceu(str(n.depois)):
-			continue
-		if nv != null and n.get("ate") != null and nv.npc_apareceu(str(n.ate)):
-			continue
 		var x := float(n.x)
 		var z := float(n.z)
 		if nv != null and nv.fechado(x, z):
@@ -61,8 +57,8 @@ func lista() -> Array:
 	return _lista
 
 # o que a lista olha (FPS parte 43): a lista de NPCs do mundo (mundo.json, não muda depois de carregar; a mesma lista e o
-# mesmo tamanho), a névoa e o que decide o npc_apareceu e o fechado dela: a conexão, o progresso da história (hist: p, ac,
-# e), o nível (zonas que abrem no nível, nevoa.gd liberado) e a Arena PvP (lá dentro a névoa não vale, nevoa.gd
+# mesmo tamanho), a névoa e o que decide o fechado dela: a conexão, o que a conta já abriu (hist: p), o nível (zonas
+# que abrem no nível, nevoa.gd liberado) e a Arena PvP (lá dentro a névoa não vale, nevoa.gd
 # fechada_em). As mesmas peças da chave das zonas fechadas (nevoa.gd _zonas_fechadas)
 var _lc_npcs = null
 var _lc_nv = null
@@ -75,8 +71,7 @@ func _mesma_lista() -> bool:
 	var ar = m.get("arena_pvp")
 	var h = m.P.prog.get("hist")
 	var d: bool = h is Dictionary
-	var ch: Array = [npcs.size(), m.online and m.online.ligado, d, h.get("p") if d else null, h.get("ac") if d else null,
-		h.get("e") if d else null, m.P.prog.get("nivel", 1)]
+	var ch: Array = [npcs.size(), m.online and m.online.ligado, d, h.get("p") if d else null, m.P.prog.get("nivel", 1)]
 	if ar != null:
 		ch.append_array([ar.fase, ar.arena.get("x"), ar.arena.get("z"), ar.arena.get("r")])
 	var nv_h = nv.H if nv != null else null

@@ -47,7 +47,7 @@ const MEDALHAO := 52.0
 # André 2026-11-12: aba Títulos (títulos com bônus; um em uso por vez)
 const ABAS_PERSONAGEM := ["status", "habilidades", "profissoes", "titulos", "lore", "aparencia"] # Lore: álbum (André 2026-12-16)
 # André 2026-11-11: Missões saiu do menu do personagem e ganhou ícone no menu do topo (abre só ela)
-const ABAS_MISSOES := ["missoes", "diarias", "guilda", "aliadas"] # História e Diárias (André 2026-11-16); Guilda (2026-11-18)
+const ABAS_MISSOES := ["diarias", "guilda", "aliadas"] # Diárias (André 2026-11-16); Guilda (2026-11-18); a História saiu (2026-12-22)
 const ABAS_CLA := ["cla", "aliados"] # Aliados: reputação com os clãs da Chama (André 2026-12-04); clã e recrutas (André 2026-11-22), janela própria
 const ABAS_BOLSA := ["mochila", "criar", "recipedia", "loja"] # Recipedia: todas as receitas para consultar (André 2026-11-21)
 # submenus da aba Criar
@@ -353,7 +353,6 @@ func _ready() -> void:
 	x.offset_right = -8
 	x.offset_bottom = 52
 	x.gui_input.connect(func(ev): if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed): fechar())
-	x.set_meta("guia", "fechar") # guia das missões (guia.gd): pisca quando o menu está no grupo errado
 	moldura.add_child(x)
 
 # ---------- peças de estilo ----------
@@ -502,7 +501,7 @@ static func rotulo(t: String, tam := 15, cor := TEXTO) -> Label:
 func botao(t: String, fn: Callable, tam := 15, ativo := false) -> Button:
 	var b := Button.new()
 	b.text = Idioma.frase(t)
-	b.set_meta("pt", t) # o guia das missões acha o botão pelo texto em português
+	b.set_meta("pt", t) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", legivel(tam))
 	estilo_botao(b, ativo)
@@ -1156,7 +1155,7 @@ func montar_direita() -> Control:
 	col.add_theme_constant_override("separation", 8)
 	var abas := HBoxContainer.new() # as abas rolam para o lado (André 2026-12-18: eram 17 e a fileira empurrava a lista para fora da tela)
 	abas.add_theme_constant_override("separation", 6)
-	for a in [["status", "Status"], ["habilidades", "Habilidades"], ["profissoes", "Profissões"], ["titulos", "Títulos"], ["lore", "Lore"], ["missoes", "História"], ["diarias", "Missões Diárias"], ["guilda", "Missões de Guilda"], ["aliadas", "Missões de Reputação"], ["cla", "Clã"], ["aliados", "Aliados"], ["aparencia", "Aparência"],
+	for a in [["status", "Status"], ["habilidades", "Habilidades"], ["profissoes", "Profissões"], ["titulos", "Títulos"], ["lore", "Lore"], ["diarias", "Missões Diárias"], ["guilda", "Missões de Guilda"], ["aliadas", "Missões de Reputação"], ["cla", "Clã"], ["aliados", "Aliados"], ["aparencia", "Aparência"],
 			["mochila", "Mochila"], ["criar", "Criar"], ["recipedia", "Recipedia"], ["loja", "Loja"]]:
 		var b := botao(a[1], func(): trocar_aba(a[0]), 16)
 		b.custom_minimum_size = Vector2(126, 40)
@@ -1245,19 +1244,6 @@ func trocar_aba(a: String) -> void:
 	# não pedia nada ao servidor; a lista só vinha no relógio de 10 s da aba. Agora pede na hora, como o abrir
 	atualizar()
 	rolagem.scroll_vertical = 0
-	_viu_barra()
-	_viu_diarias()
-
-# missão "Confira sua barra de habilidades" (André 2026-11-14): abrir a aba Habilidades já conta; não precisa tirar
-# uma skill que já está no lugar e pôr de novo. Quem decide é o servidor (shared/historia.js, etapa com ver)
-func _viu_barra() -> void:
-	if aba == "habilidades" and str(P_menu.hist_info.get("ev", "")) == "barra":
-		rede("barra_vista")
-
-# missão "Tarefas do dia" (Rosa): abrir a aba Diárias conta. Quem decide é o servidor (shared/diarias.js, acao "ver")
-func _viu_diarias() -> void:
-	if aba == "diarias" and str(P_menu.hist_info.get("ev", "")) in ["diaria_vista", "diaria"]:
-		rede("diaria", {"acao": "ver"})
 
 func trocar_sub_prof(k: String) -> void:
 	sub_prof = k
@@ -1274,14 +1260,13 @@ func trocar_arvore(k: String) -> void:
 	atualizar()
 	rolagem.scroll_vertical = 0
 
-# missões desligadas (André 2026-11-27) e Diárias/Guilda religadas sem a história (2026-12-07): habilidades.json historia
+# missões desligadas (André 2026-11-27) e Diárias/Guilda religadas (2026-12-07): habilidades.json historia
 func _liga_hist(k: String) -> bool:
 	var hi = m.P.dados.get("historia") if m and m.P else null
 	return not (hi is Dictionary and hi.get(k, true) == false)
 
 func _aba_missao_ligada(k: String) -> bool:
 	match k:
-		"missoes": return _liga_hist("liga")
 		"diarias": return _liga_hist("ligaDiarias")
 		"guilda": return _liga_hist("ligaGuilda")
 	return true
@@ -1291,7 +1276,7 @@ func aba_missoes_inicial() -> String:
 	for k in ABAS_MISSOES:
 		if _aba_missao_ligada(k):
 			return k
-	return "missoes"
+	return ABAS_MISSOES[0]
 
 func abrir(qual := "", sub := "") -> void:
 	var t0 := Time.get_ticks_usec() # quanto a abertura leva no celular (lentidao.gd, tipo "menu")
@@ -1301,8 +1286,6 @@ func abrir(qual := "", sub := "") -> void:
 		sub_prof = sub
 	if qual != "":
 		aba = qual
-		if qual == "diarias":
-			_viu_diarias.call_deferred()
 		_pedir_aba(qual)
 		if qual == "criar" and m.on(): # André 2026-11-29: o que o Baú do Clã tem ao alcance da mesa (soma no "tenho/preciso")
 			rede("matcla", {})
@@ -1322,7 +1305,6 @@ func abrir(qual := "", sub := "") -> void:
 	vp.process_mode = Node.PROCESS_MODE_INHERIT
 	boneco_modo = ""
 	atualizar()
-	_viu_barra()
 	if m.lentidao:
 		# aberto por baixo da capa (aquecer_passo 0): "aq:" na frente, para o registro não parecer um toque do jogador
 		# (26/11: o "status 3,5 a 5 s" do Poco era isso, o aquecimento, e não a aba aberta na mão)
@@ -1626,8 +1608,6 @@ func atualizar() -> void:
 		montar_criar()
 	elif aba == "recipedia":
 		montar_recipedia()
-	elif aba == "missoes":
-		montar_missoes()
 	elif aba == "diarias":
 		montar_diarias()
 	elif aba == "guilda":
@@ -2339,13 +2319,8 @@ func linha_skill(id: String) -> Control:
 			bs.add_theme_constant_override("separation", 5)
 			bs.add_child(rotulo("Espada:" if barra == "espada" else "Cajado:", 13, APAGADO))
 			var lista: Array = P.prog.barras[barra]
-			var guia_i := -1 # guia.gd: skill fora da barra -> o primeiro botão vazio (ou o 1) pisca
-			if lista.find(id) < 0 and barra == P.barra_de(m.h.modo):
-				guia_i = maxi(0, lista.find(""))
 			for i in lista.size():
 				var nb := botao(str(i + 1), func(): por_no_botao(id, barra, i), 14, lista[i] == id)
-				if i == guia_i:
-					nb.set_meta("guia", "barra:livre")
 				nb.custom_minimum_size = Vector2(40, 34)
 				bs.add_child(nb)
 			txt.add_child(bs)
@@ -2731,11 +2706,7 @@ func card_titulo(id: String, T: Dictionary, ganho: bool, em_uso: bool) -> Contro
 	l.add_child(b)
 	return cx
 
-# ---------- Missões (progressão até o Nv 100, André 2026-11-11: "um menu de missões") ----------
-# História v2 (André 2026-11-11, "Aethra: a Crônica da Névoa"): a aba vira o livro da história. Capítulos em ordem,
-# agrupados por ato. Capítulo feito: a página do Diário (o que aconteceu) e os rumores ouvidos. Capítulo da vez: as
-# missões dele, e na missão da vez cada etapa (feita, a da vez com o andamento, as próximas) e o "Ir para". Capítulo
-# que ainda não chegou: só o número e o nível (o nome aparece quando o herói chega no nível dele).
+# ---------- Missões (André 2026-11-11: "um menu de missões"; a História saiu em 2026-12-22) ----------
 # ---------- Diárias (André 2026-11-16) ----------
 # As 4 diárias de hoje (o servidor manda o resumo no progresso: shared/diarias.js diariasInfo). Cada uma: o que pede, o
 # prêmio, a barra e o botão (Ir enquanto falta; Receber quando terminou). Embaixo, o bônus de fazer as 4. O dia vira à
@@ -4021,7 +3992,7 @@ var _tudo_chave := ""
 var _tudo_t := 0
 func _chave_tudo() -> String:
 	var P = P_menu
-	return JSON.stringify([_chave_cla(), P.prog, P.st, P.hist_info, P.diarias, P.guilda, P.teste, aba, vendo_recruta(), m.perto_da_loja()])
+	return JSON.stringify([_chave_cla(), P.prog, P.st, P.diarias, P.guilda, P.teste, aba, vendo_recruta(), m.perto_da_loja()])
 
 func _cla_pintar_vivo() -> void:
 	var C: Dictionary = P_menu.cla
@@ -4291,7 +4262,7 @@ func _aliados_clas() -> void:
 		conteudo.add_child(cx)
 
 # Fixar no atalho (André 2026-11-23: "qualquer missão, da guilda ou do clã, eu posso marcar para ficar aparecendo no
-# atalho de missões"): o botão de cada missão. Fixada, o cartão da tela (missao_ativa.gd) mostra ela no lugar da história.
+# atalho de missões"): o botão de cada missão. Fixada, o cartão da tela (missao_ativa.gd) mostra ela.
 func botao_fixar(tipo: String, id: String) -> Button:
 	var ma = m.missao_ativa
 	var fixa: bool = ma != null and ma.esta_fixada(tipo, id)
@@ -4474,129 +4445,6 @@ func ir_diaria(ev: Dictionary) -> void:
 	m.rota.ir(r, "Indo até %s" % str(a.get("nome", "")), m.rota.OLHA, true)
 
 const LILAS := Color(0.72, 0.62, 0.95)
-func montar_missoes() -> void:
-	var nv = m.nevoa
-	if nv == null or nv.H.is_empty():
-		conteudo.add_child(rotulo("Sem missões por enquanto.", 14, APAGADO))
-		return
-	var ms: Array = nv.H.get("missoes", [])
-	var caps: Array = nv.H.get("capitulos", [])
-	var feitas: int = nv.feitas()
-	var h: Dictionary = nv.hist()
-	if P_menu.teste_missoes: # só na conta do André, temporário (2026-11-14): refazer missões sem apagar o personagem
-		var tm := HBoxContainer.new()
-		tm.add_theme_constant_override("separation", 8)
-		tm.add_child(rotulo("Teste:", 14, APAGADO))
-		tm.add_child(botao("Voltar 1 missão", func(): rede("missaoTeste", {"acao": "voltar"}), 14))
-		tm.add_child(botao("Zerar missões", func(): rede("missaoTeste", {"acao": "zerar"}), 14))
-		conteudo.add_child(tm)
-	var titulo := str(P_menu.hist_info.get("titulo", "")) if P_menu.hist_info.get("titulo") != null else ""
-	if titulo != "": # título do ato (Ato II: Sentinela da Ordem), vem do servidor (histInfo)
-		conteudo.add_child(rotulo("Título: %s" % titulo, 15, Color("f3d27a")))
-	var d := rotulo("A história principal abre o mapa: cada capítulo tira a névoa de uma região ou abre um recurso. O nível sobe caçando; a história chama quando você chega no nível do próximo capítulo.", 12, APAGADO)
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	conteudo.add_child(d)
-	if caps.is_empty(): # dados antigos: lista simples
-		for i in ms.size():
-			conteudo.add_child(_card_missao(ms[i], i, feitas, h))
-		return
-	var ato := ""
-	for C in caps:
-		var idx: Array = [] # índices das missões do capítulo
-		for i in ms.size():
-			if int(ms[i].get("cap", 0)) == int(C.n):
-				idx.append(i)
-		if idx.is_empty():
-			continue
-		if str(C.get("ato", "")) != ato:
-			ato = str(C.get("ato", ""))
-			separador(ato)
-		var feito: bool = feitas > int(idx[-1])
-		var atual: bool = not feito and feitas >= int(idx[0])
-		conteudo.add_child(_card_capitulo(C, idx, ms, feitas, h, feito, atual))
-
-func _card_capitulo(C: Dictionary, idx: Array, ms: Array, feitas: int, h: Dictionary, feito: bool, atual: bool) -> Control:
-	var nivel := int(P_menu.prog.nivel)
-	var cedo: bool = nivel < int(C.nv) and not feito and not atual
-	var pc := PanelContainer.new()
-	var borda := Color(0.45, 0.75, 0.4) if feito else (LILAS if atual else Color(0.3, 0.26, 0.2))
-	pc.add_theme_stylebox_override("panel", caixa(Color(0.12, 0.1, 0.16, 1) if atual else Color(0.09, 0.075, 0.06, 1), borda, 2 if atual else 1, RAIO_JANELA))
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	pc.add_child(v)
-	var nome := "???" if cedo else str(C.nome)
-	var topo := rotulo("%sCapítulo %d · %s   ·   Nv %d" % ["✓ " if feito else "", int(C.n), nome, int(C.nv)], 16, Color(0.6, 0.9, 0.55) if feito else (Color("e6dcff") if atual else APAGADO))
-	topo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(topo)
-	if cedo:
-		v.add_child(rotulo("Chega no nível %d para a história continuar." % int(C.nv), 12, APAGADO))
-		return pc
-	if atual and str(C.get("frase", "")) != "":
-		v.add_child(rotulo(str(C.frase), 12, Color(0.8, 0.76, 0.95)))
-	if feito: # a página do Diário e os rumores que já chegaram
-		if str(C.get("diario", "")) != "":
-			var dd := rotulo(str(C.diario), 12, TEXTO)
-			dd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(dd)
-		for R in C.get("rumores", []):
-			if int(R.nv) <= nivel:
-				var r := rotulo("Rumor (Nv %d) · %s: \"%s\"" % [int(R.nv), str(R.quem), str(R.texto)], 11, APAGADO)
-				r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				v.add_child(r)
-		return pc
-	for i in idx:
-		v.add_child(_card_missao(ms[i], i, feitas, h))
-	return pc
-
-func _card_missao(M: Dictionary, i: int, feitas: int, h: Dictionary) -> Control:
-	var feita := i < feitas
-	var atual := i == feitas
-	var cedo: bool = int(P_menu.prog.nivel) < int(M.nv)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 2)
-	var topo := rotulo("%s%s   ·   Nv %d" % ["✓ " if feita else ("▸ " if atual else "○ "), M.nome, int(M.nv)], 14, Color(0.6, 0.9, 0.55) if feita else (Color("e6dcff") if atual else (APAGADO if cedo else TEXTO)))
-	v.add_child(topo)
-	if not atual:
-		return v
-	var quem: String = str(M.get("npcNome", M.npc))
-	var abre: Array = []
-	for k in M.get("libera", []):
-		var Z: Dictionary = m.nevoa.zona(str(k))
-		abre.append(Z.nome if not Z.is_empty() else str(m.nevoa.H.get("recursos", {}).get(k, k)))
-	var linha := "Com %s" % quem + ("  ·  abre: %s" % ", ".join(abre) if not abre.is_empty() else "")
-	if cedo:
-		linha += "\nLibera no nível %d" % int(M.nv)
-	elif not h.get("ac", false):
-		linha += "\nFale com %s para começar" % quem
-	var l := rotulo(linha, 12, TEXTO)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(l)
-	if h.get("ac", false): # as etapas: feitas, a da vez (com o texto do servidor) e as próximas
-		var e := int(h.get("e", 0))
-		var hi: Dictionary = P_menu.hist_info
-		var etapas: Array = M.get("etapas", [])
-		for k in etapas.size():
-			var txt: String = str(etapas[k])
-			if k == e and str(hi.get("id", "")) == str(M.id):
-				txt = str(hi.get("txt", txt))
-			var et := rotulo("%s %s" % ["✓" if k < e else ("▸" if k == e else "·"), txt], 12, Color(0.6, 0.9, 0.55) if k < e else (Color(1, 0.95, 0.85) if k == e else APAGADO))
-			et.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(et)
-		if etapas.size() > 1:
-			v.add_child(barra_prog(float(e) / float(etapas.size()), LILAS))
-	if not cedo and m.missao_ativa != null: # fixar no atalho: a da história volta a aparecer quando se solta a outra
-		v.add_child(botao_fixar("historia", str(M.get("id", ""))))
-	if not cedo and m.missao_ativa != null: # André 2026-11-11: "Ir para" leva sozinho até o NPC ou o lugar
-		var ir := botao("Ir para", _ir_missao, 14, true)
-		ir.custom_minimum_size = Vector2(130, 34)
-		ir.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		v.add_child(ir)
-	return v
-
-func _ir_missao() -> void:
-	fechar()
-	m.missao_ativa.ir()
-
 func linha_prof_card(k: String) -> Control:
 	var P = P_menu
 	var pf: Dictionary = P.dados.profissoes[k]
@@ -5323,7 +5171,6 @@ func cabeca_grupo(k: String, nome: String, prontas: int, total: int) -> Control:
 	var aberto: bool = grupos_abertos.get(k, false) or busca_criar.strip_edges() != ""
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.set_meta("guia", "grupo:" + k) # guia.gd: abrir o grupo onde está o que a missão pede
 	b.custom_minimum_size = Vector2(0, 54)
 	var st := caixa(Color(0.16, 0.135, 0.11, 1) if aberto else Color(0.12, 0.103, 0.085, 1), Color(0.34, 0.28, 0.2), 1, 12)
 	for e in ["normal", "hover", "pressed"]:
@@ -5465,8 +5312,6 @@ func linha_criavel_rar(e: Dictionary, fixa := -1) -> Control:
 	b.custom_minimum_size = Vector2(96, 40)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.disabled = not pode
-	if rar == 0: # guia.gd: o Criar que a missão pede (longe da estação: o guia manda fechar e ir até lá)
-		b.set_meta("guia", ("criar:" if aqui else "criar_longe:") + str(e.k))
 	avisar_travado(b, func():
 		if rar > 0 and P.peca_para_evoluir(faz_s, rar) < 0:
 			return "Precisa de %s na mochila (evolui a de baixo)" % P.nome_item({"k": faz_s, "r": rar - 1})
@@ -5859,12 +5704,10 @@ func linha_criavel(e: Dictionary) -> Control:
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		pv.add_child(nl)
 		pl.add_child(pv)
-		pl.set_meta("guia", "criar_longe:" + str(e.k)) # guia.gd: longe da estação, o guia manda fechar e ir até lá
 		l.add_child(pl)
 		return cx
 	var pode: bool = nv_ok and tem and P.vigor() >= custo and motivo == ""
 	var b := botao("Criar", func(): criar_item(e), 14, pode)
-	b.set_meta("guia", "criar:" + str(e.k)) # guia das missões (guia.gd)
 	b.custom_minimum_size = Vector2(96, 40)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.disabled = not pode
@@ -6040,7 +5883,6 @@ func cabeca_grupo_rec(k: String, nome: String, prontas: int, total: int) -> Cont
 	var b: Button = cabeca_grupo(k, nome, prontas, total)
 	grupos_abertos = antes
 	busca_criar = antes_busca
-	b.set_meta("guia", "rec:" + k)
 	for c in b.pressed.get_connections():
 		b.pressed.disconnect(c.callable)
 	b.pressed.connect(func():
@@ -6453,7 +6295,6 @@ func montar_mochila() -> void:
 		for n in (0 if filtrando() else total_pag): # filtrando: tudo que aparece numa grade só, sem página
 			var t := str(n + 1) if n < tem else "%d · %d" % [n + 1, int(P.dados.paginaPreco[n])]
 			var b := botao(t, func(): trocar_pagina(n), 16, n == pag_mochila)
-			b.set_meta("guia", "pag:%d" % n) # guia.gd: a peça pedida está noutra página
 			b.custom_minimum_size = Vector2(48, 38)
 			if n >= tem:
 				b.add_theme_color_override("font_color", APAGADO)
@@ -6489,7 +6330,6 @@ func montar_mochila() -> void:
 		var vis: Array = ids_visiveis(P.prog.mochila, true)
 		for i in vis:
 			var cel := celula_mochila(i, compra)
-			cel.set_meta("guia_i", i)
 			gf.add_child(cel)
 		if vis.is_empty():
 			conteudo.add_child(rotulo("Nada aparecendo: toque nos botões de equipamento e recurso para escolher.", 14, APAGADO))
@@ -6518,7 +6358,6 @@ func montar_mochila() -> void:
 			if pos < _chaves_mochila.size() and pos < g.get_child_count() and _chaves_mochila[pos] == chave:
 				continue # a célula que está lá é a mesma que seria feita agora
 			var cel := celula_mochila(i, compra)
-			cel.set_meta("guia_i", i) # guia das missões (guia.gd): qual lugar da mochila é esta célula
 			if pos < g.get_child_count():
 				var velha := g.get_child(pos)
 				g.remove_child(velha)
@@ -6548,7 +6387,6 @@ func montar_mochila() -> void:
 			g2.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			for i in range(tem * por_pag, P.prog.mochila.size()):
 				var cel := celula_mochila(i, compra)
-				cel.set_meta("guia_i", i)
 				g2.add_child(cel)
 			conteudo.add_child(g2)
 	var dica := ""
@@ -7045,7 +6883,6 @@ func detalhe(it, i: int, lugar: String, compacto := false) -> Control:
 	var fx := botao("✕", fechar_item, 16 if compacto else 20)
 	fx.custom_minimum_size = Vector2(34, 34) if compacto else Vector2(44, 44)
 	fx.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	fx.add_to_group("guia_saida") # a trava do guia (guia.gd) sempre deixa o X passar
 	var info: VBoxContainer = cab if compacto else txt # onde entram descrição, comparação e avisos
 	var bs: Container
 	if compacto:
@@ -8421,7 +8258,6 @@ func montar_loja() -> void:
 		var preco: int = P.preco_compra(o)
 		var pode: bool = int(P.prog.ouro) >= preco
 		var b := botao("Comprar · %d" % preco, func(): escolher_quantidade(i), 14, pode) # André 2026-11-07: escolhe quantos
-		b.set_meta("guia", "loja:" + str(o.k)) # guia.gd: o item que a missão pede
 		b.custom_minimum_size = Vector2(140, 40)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.disabled = not pode
@@ -8466,10 +8302,6 @@ func escolher_quantidade(i: int) -> void:
 		m.hud.aviso("Mochila cheia" if cabe <= 0 else "Ouro insuficiente")
 		return
 	_qtd = 1
-	# missão pede comprar N (André 2026-11-16: "não fala a quantidade, então eu compro um"): já abre com o que falta
-	var hi_q: Dictionary = P_menu.hist_info
-	if not equip and str(hi_q.get("ev", "")) == "comprar" and str(hi_q.get("k", "")) == str(o.k):
-		_qtd = clampi(int(hi_q.get("qtd", 1)), 1, _qtd_max)
 	fechar_confirma()
 	_confirma = Control.new()
 	_confirma.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -8646,7 +8478,7 @@ func pedir_qtd(it: Dictionary, maximo: int, verbo: String, feito: Callable, prec
 	var tudo := botao("Tudo (%d)" % maximo, func():
 		fechar_confirma()
 		feito.call(maximo), 16)
-	tudo.set_meta("pt", "Tudo (%d)" % maximo) # o guia das missões pisca o Tudo
+	tudo.set_meta("pt", "Tudo (%d)" % maximo) # o texto em português (o Idioma traduz)
 	tudo.text = tr("Tudo (%d)") % maximo
 	tudo.custom_minimum_size = Vector2(0, 48)
 	tudo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -8737,7 +8569,7 @@ func pedir_ouro(verbo: String, maximo: int, legenda: String, feito: Callable) ->
 # − / + que repetem enquanto o dedo segura (começa de 1 em 1, depois de 5 em 5 e de 10 em 10)
 func botao_repete(t: String, sinal: int) -> Button:
 	var b := Button.new()
-	b.set_meta("pt", t) # o guia das missões acha o botão pelo texto em português
+	b.set_meta("pt", t) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b.text = Idioma.frase(str(b.get_meta("pt")))
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", 28)
@@ -9058,7 +8890,6 @@ class Fechar extends Control:
 	func _ready() -> void:
 		custom_minimum_size = Vector2(48, 48) # conselho 2026-11-13: era 40 (X de cerca de 5 mm); o centro fica no mesmo lugar
 		mouse_filter = Control.MOUSE_FILTER_STOP
-		add_to_group("guia_saida") # a trava do guia (guia.gd) sempre deixa o X passar
 	func _draw() -> void:
 		var c := size * 0.5
 		draw_circle(c, 21, Color(0.12, 0.105, 0.088))

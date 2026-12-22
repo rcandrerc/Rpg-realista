@@ -1,8 +1,8 @@
 // Servidor de TESTE dos robôs de cenário (nunca na Oracle): o servidor de sempre (server/index.js da main), ligado na
 // cópia do mundo de hoje (DADOS=pasta com o contas.db de /teste/copia-mundo), com duas coisas a mais, só aqui:
 // 1. ATALHO de teste para as contas dos robôs (CENARIO_CONTAS): o cenário põe o nível, o ouro, o equipamento, os itens
-//    (passes de dungeon), a história toda feita e o nível do clã de que precisa. Vem pela mensagem missaoTeste do app
-//    ({ acao: { atalho: {...} } }); outra conta segue com a missaoTeste de sempre.
+//    (passes de dungeon), o mapa todo aberto e o nível do clã de que precisa. Vem pela mensagem atalhoTeste
+//    ({ acao: { atalho: {...} } }); no servidor de sempre ela não faz nada.
 // 2. OLHO no servidor (127.0.0.1, porta PORT+1, só a máquina do teste): o estado de cada bot (fase, alvo, ordem, time,
 //    dungeon) e os erros que o servidor escreveu. É assim que o relatório diz se quem travou foi o robô ou um bot.
 // Uso: DADOS=... PORT=2567 ROBO_TESTE=x CENARIO_CONTAS=5,6 node ferramentas/robo-cenarios/servidor-copia.mjs
@@ -45,7 +45,7 @@ export function atalho(sim, j, a) {
     feito.push(`equipamento ${'CREÉLM'[a.raridade]}${a.reforco ? `+${a.reforco}` : ''}`);
   }
   for (const it of Array.isArray(a.itens) ? a.itens : []) { const n = guardarQueCabe(p.mochila, { k: it.k, n: it.n || 1 }); feito.push(`${n}x ${it.k}`); }
-  if (a.historia && p.hist) { p.hist = { ...p.hist, p: HISTORIA.length, u: HISTORIA[HISTORIA.length - 1].id }; delete p.hist.ac; feito.push('história feita'); }
+  if (a.abrirTudo) { p.hist = { v: 3, p: HISTORIA.length }; feito.push('mapa todo aberto'); } // as linhas da tabela de liberar por nível (shared/historia.js)
   if (a.totens) { p.totens = TOTENS.lista.map((t) => t.id); feito.push('totens'); }
   if (Number.isInteger(a.claNv) && p.cla && a.claNv > (p.cla.nv | 0)) { p.cla.nv = a.claNv; feito.push(`clã Nv ${a.claNv}`); sim.baseDoClaMudou?.(j); }
   if (Number.isInteger(a.claCofre) && p.cla && a.claCofre > (p.cla.cofre | 0)) { p.cla.cofre = a.claCofre; feito.push(`cofre ${a.claCofre}`); }
@@ -84,11 +84,9 @@ export function atalho(sim, j, a) {
   sim.avisarProg(j);
   sim.evento({ t: 'atalho', para: j.id, feito });
 }
-const mtOrig = Simulacao.prototype.missaoTeste;
-Simulacao.prototype.missaoTeste = function (id, acao) {
+Simulacao.prototype.atalhoTeste = function (id, acao) {
   const j = this.jogadores.get(id);
-  if (j && !j.bot && CONTAS.has(j.conta) && acao && typeof acao === 'object' && acao.atalho && typeof acao.atalho === 'object') return atalho(this, j, acao.atalho);
-  return mtOrig.call(this, id, acao);
+  if (j && !j.bot && CONTAS.has(j.conta) && acao && typeof acao === 'object' && acao.atalho && typeof acao.atalho === 'object') atalho(this, j, acao.atalho);
 };
 
 // ---------- olho: guarda a sala (a Simulacao do passo) ----------

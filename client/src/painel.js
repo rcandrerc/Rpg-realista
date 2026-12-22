@@ -1493,7 +1493,7 @@ const metros = (o) => { const d = Math.round(dEu(o)); return d >= 1000 ? `${(d /
 const bt = (txt, fazer, cinza) => { const b = el('button', 'acao' + (cinza ? ' cinza' : ''), txt); b.onclick = () => { b.disabled = true; setTimeout(() => { b.disabled = false; }, 800); fazer(); }; return b; };
 const temMo = (k) => (leve.mo?.it || []).reduce((s, o) => s + (o[1] === k ? o[2] : 0), 0);
 // a janela do NPC como a do jogo (conversa.gd): o nome, o que ele falou por último e um botão para cada ação dele (ACOES),
-// "Missão: …" quando a história quer falar com ele, Conversar e Até logo. Cada botão faz o mesmo que no jogo.
+// Conversar e Até logo. Cada botão faz o mesmo que no jogo.
 const ACOES_NPC = { comprar: '🛒 Comprar', vender: '💰 Vender itens', consertar: '🔨 Consertar', habilidades: '⚔️ Habilidades', missao: '📜 Missão', cura: '💚 Curar', resetar: '↩️ Resetar build',
   passe: '🎫 Fazer passe da caverna', pack: '📦 Packs (fazer e entregar)', alquimia: '⚗️ Sintetizar catalisador', leilao: '⚖️ Leilão (comprar e vender)', guilda: '📋 Contratos da Guilda', recrutar: '🪖 Recrutar soldados' };
 const npcFala = {}; // id -> o que ele disse por último (a fala aparece dentro da janela, como no jogo)
@@ -1509,9 +1509,7 @@ function cartaoNpc(npc) {
   if (V === 'alquimia') return cartaoAlquimia(c, npc, ver);
   if (npcFala[npc.id]) c.append(el('div', 'dica', npcFala[npc.id]));
   const g = el('div', 'atalhos'), op = (t, f) => { const b = el('button', null, t); b.onclick = f; g.append(b); };
-  if (leve.f?.hn === npc.id) op(`📜 Missão: ${leve.f.hm || ''}`, () => mandar('falar', { npc: npc.id, missao: true }));
   for (const a of npc.a || []) {
-    if (a === 'missao' && leve.f?.hn === npc.id) continue;
     const ct = leve.mo?.ct;
     const t = a === 'consertar' ? (ct != null ? `🔨 Consertar · ${num(ct)} ouro` : '🔨 Consertar (tudo inteiro)') : ACOES_NPC[a];
     op(t, () => {
@@ -2282,14 +2280,6 @@ function desenharJogar() {
   for (const [l, alvo] of [[leve.f.bf, 0], [leve.f.ba, 1]]) if (l?.length) st.append(linhaBuffs(l, alvo)); // buffs e debuffs, como o buffs.gd do jogo
   const extras = [pack && '📦 pack nas costas', montado && '🐺 no lobo', leve.pk?.car?.onde === 2 && '🛒 no carrinho'].filter(Boolean);
   if (extras.length) st.append(el('div', 'faz', extras.join(' · ')));
-  // a missão da vez embaixo do quadro do herói (missao_ativa.gd): tocar abre Missões; o Ir leva até onde se faz
-  const mv = leve.f.mv;
-  if (mv) {
-    const d = el('div', 'missaoLeve'), tx = el('div', 'tx'); tx.append(el('b', null, mv[0]), el('small', mv[2] ? 'pronto' : null, mv[1]));
-    d.append(tx); d.onclick = (e) => { e.stopPropagation(); irAba('missoes'); };
-    if (mv[3] != null) { const ir = el('button', null, 'Ir'); ir.onclick = (e) => { e.stopPropagation(); irLeve({ x: mv[3], z: mv[4] + (mv[5] && mv[5] !== 'a missão' ? 1.5 : 0), nome: mv[5] }); }; d.append(ir); }
-    st.append(d);
-  }
   const P = pertoAgora();
   cartaoAcao(raiz, P, morto, mn);
   requestAnimationFrame(() => { const ab = $('jogarAba'); if (!ab || !st.isConnected) return; const y = Math.round(st.getBoundingClientRect().bottom - ab.getBoundingClientRect().top + 4); if (y > 60 && ab._hudFim !== y) { ab._hudFim = y; ab.style.setProperty('--hudFim', y + 'px'); } }); // o cartão e o alvo logo abaixo do quadro do herói (que cresce com missão, buffs, pack)
@@ -2918,8 +2908,8 @@ function desenharMochila() {
 }
 addEventListener('scroll', () => { if (aba === 'mochila') mochilaRolou = scrollY; }, { passive: true });
 
-// ---------- aba Missões (etapa 3, André 2026-11-26): História, Diárias e Guilda, cada uma com o botão para
-// ir até onde se faz. Mesmas mensagens do jogo ('falar' com missão, 'diaria', 'guilda'); o servidor confere.
+// ---------- aba Missões (etapa 3, André 2026-11-26): Diárias e Guilda, cada uma com o botão para ir até onde se faz.
+// Mesmas mensagens do jogo ('diaria', 'guilda'); o servidor confere. A História saiu (2026-12-22).
 function falaLeve(e) {
   if (e.id) { npcFala[e.id] = e.texto || ''; leve.sujo = true; }
   if (e.abrir === 'resetar') { // o instrutor diz o preço e pergunta (como o jogo: confirmar = msg 'resetar')
@@ -3308,7 +3298,7 @@ function desenharPersonagem() {
   }
   // títulos
   { const c = card('🏅 Títulos');
-    if (!P.tits.length) c.append(el('div', 'faz', 'Nenhum ainda. Títulos vêm de caçar, profissões, história e guerra.'));
+    if (!P.tits.length) c.append(el('div', 'faz', 'Nenhum ainda. Títulos vêm de caçar, profissões, Guilda, arena e guerra.'));
     for (const [k, n, txt] of P.tits) {
       const r = el('div', 'recLeve'), x = el('div', 'n'); x.append(el('b', null, n), el('small', null, txt));
       const u = el('button', P.tit === k ? 'on' : null, P.tit === k ? 'Em uso ✓' : 'Usar'); u.onclick = () => mandar('item', { acao: 'titulo', id: P.tit === k ? '' : k });
@@ -3323,19 +3313,6 @@ function desenharMissoes() {
   const S = leve.ms; if (!S) { raiz.append(el('div', 'vazio', 'Abrindo…')); return; }
   const card = (tit) => { const c = el('div', 'card'); c.append(el('div', 'nome', tit)); raiz.append(c); return c; };
   const linhaBts = (c, ...b) => { const d = el('div', 'bts'); d.append(...b); c.append(d); };
-  // História
-  { const c = card('📖 História'), H = S.hi;
-    if (!H) c.append(el('div', 'faz', leve.mapa?.ml && !leve.mapa.ml.historia ? 'A história está desligada por enquanto.' : 'Você terminou a história. 🎉'));
-    else {
-      c.append(el('div', null, H.nome), el('div', 'faz', H.ac ? H.txt : H.nn ? `Missão nova: fale com ${H.nn} para aceitar.` : `Abre no Nv ${H.nv}. Até lá: diárias, caça e coleta.`));
-      const b = [];
-      if (H.npc && H.np) b.push(bt(`💬 Falar com ${H.nn}`, () => mandar('falar', { npc: H.npc, missao: true })));
-      else if (H.npc) b.push(bt(`🧭 Ir até ${H.nn} · ${metros({ x: H.nx, z: H.nz })}`, () => irLeve({ x: H.nx, z: H.nz + 1.5, nome: H.nn })));
-      if (H.ax != null && !(H.npc && H.nx === H.ax && H.nz === H.az)) b.push(bt(`🧭 Ir: ${H.an || 'onde se faz'} · ${metros({ x: H.ax, z: H.az })}`, () => irLeve({ x: H.ax, z: H.az, nome: H.an })));
-      if (b.length) linhaBts(c, ...b);
-      if (H.tit) c.append(el('div', 'faz', `Título: ${H.tit}`));
-    }
-  }
   // Diárias
   { const c = card('📅 Diárias'), D = S.di;
     if (!D) c.append(el('div', 'faz', 'As diárias abrem mais à frente no nível.'));

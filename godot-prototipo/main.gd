@@ -52,7 +52,7 @@ var vilas_mundo # vilas_mundo.gd
 const MenuTopo = preload("res://menu_topo.gd")
 const Combate = preload("res://combate.gd")
 const Conversa = preload("res://conversa.gd")
-const MissaoFala = preload("res://missao_fala.gd") # a fala da missão numa janela só dela (André 2026-11-18)
+const MissaoFala = preload("res://missao_fala.gd") # a fala do NPC numa janela só dela (André 2026-11-18)
 const Troca = preload("res://troca.gd")
 const Duelo = preload("res://duelo.gd") # duelo (André 2026-11-17, shared/duelo.js)
 const ArenaPvp = preload("res://arena_pvp.gd") # Arena PvP 3x3 Geada x Chama (André 2026-11-21, shared/arena.js)
@@ -71,8 +71,6 @@ const VoltaVila = preload("res://volta_vila.gd")
 const Totem = preload("res://totem.gd") # totens de teleporte (André 2026-11-10)
 const DestinoPrevio = preload("res://destino_previo.gd") # teleporte: o destino monta durante a canalização (André 2026-12-21)
 const MissaoAtiva = preload("res://missao_ativa.gd") # missão ativa no canto esquerdo com "Ir para" (André 2026-11-11)
-const Guia = preload("res://guia.gd") # guia das missões: pisca o botão do próximo toque (André 2026-11-12)
-const Cinematica = preload("res://cinematica.gd") # cenas da história com a câmera do jogo (André 2026-11-11)
 const Nevoa = preload("res://nevoa.gd") # névoa das zonas ainda fechadas (progressão até o Nv 100, André 2026-11-10)
 const Rota = preload("res://rota.gd")
 const Seguir = preload("res://seguir.gd") # botão Seguir da Cecília (André 2026-11-17)
@@ -171,7 +169,7 @@ var recargas := {} # nome -> segundos que faltam
 var P # progresso.gd: nível, atributos, skills e os 6 botões
 var menu # menu.gd: menu do personagem (toque na barra de vida)
 var conversa # conversa.gd: botão Falar e janela do NPC (tocar no NPC vai até ele)
-var missao_fala # missao_fala.gd: o que o NPC conta da missão, fora da janela dele
+var missao_fala # missao_fala.gd: o que o NPC fala, fora da janela de opções dele
 var troca # troca.gd: troca entre jogadores com cadeado (tocar noutro jogador, só online)
 var duelo # duelo.gd: duelo entre jogadores e com a Cecília/Dario (botão no cartão da troca)
 var arena_pvp # arena_pvp.gd: Arena PvP 3x3 Geada x Chama (botão PvP do menu do topo)
@@ -193,8 +191,6 @@ var amigos # amigos.gd: lista de amigos (até 20) e time com barras de vida e ma
 var volta # volta_vila.gd: casinha do menu do topo (Voltar para a vila) e o lugar onde o herói estava ao sair
 var totem # totem.gd: totens de teleporte (descobrir, viajar pagando, área segura, renascer)
 var missao_ativa # missao_ativa.gd: a missão da vez à esquerda, embaixo do time; tocar dá "Ir para" (autopath)
-var guia # guia.gd: guia das missões, o botão do próximo toque pisca (André 2026-11-12)
-var cinematica # cinematica.gd: cena da história (faixas de cinema, câmera andando, legenda, Pular)
 var nevoa # nevoa.gd: zonas que a missão principal ainda não abriu (parede de névoa, o herói para na borda)
 var menu_topo # menu_topo.gd: Conta, Multijogador e Configurações no canto de cima, recolhe na seta (como o Quimera)
 var rota # rota.gd: "Ir para" do mapa, o herói vai sozinho pela estrada (o joystick cancela)
@@ -577,11 +573,7 @@ func _ready() -> void:
 		mov.nevoa = nevoa
 	missao_ativa = MissaoAtiva.new(self)
 	add_child(missao_ativa)
-	guia = Guia.new(self) # guia das missões (André 2026-11-12): o botão do próximo toque pisca
-	add_child(guia)
 	hud.missao = missao_ativa
-	cinematica = Cinematica.new(self)
-	add_child(cinematica)
 	_passo("paineis")
 	volta.carregar() # entra de volta onde estava (online, a primeira foto do servidor manda o lugar da conta)
 	construcao = Construcao.new(self)
@@ -2480,8 +2472,6 @@ func perto_do_npc(funcao: String, metros: float) -> bool:
 
 # preço do Mestre Ivo (RESET_BUILD de shared/dados.js, o mesmo de Simulacao.custoReset)
 func custo_reset() -> int:
-	if P.hist_info.get("resetGratis", false) == true: # história v2 (capítulo 10): a Mestra Iara reseta de graça uma vez
-		return 0
 	var R: Dictionary = mundo.get("resetBuild", {"minimo": 50, "porNivel": 10})
 	return max(int(R.minimo), int(R.porNivel) * int(P.prog.nivel))
 
@@ -3444,7 +3434,7 @@ func _tentar(qual: String) -> bool:
 				rota.a_pe = montaria != null
 			if montaria != null:
 				montar_lobo(false)
-			elif nevoa and not nevoa.liberado("lobo", true): # lobo ainda não amansado (missão do Bento): nem tenta
+			elif nevoa and not nevoa.liberado("lobo", true): # lobo ainda não liberado (nível): nem tenta
 				hud.negar("montar")
 			elif not tem_cavalo(): # o Estábulo (André 2026-12-19): o cavalo agora se compra (shared/cidade.js comprarCavalo)
 				hud.aviso("Você ainda não tem cavalo: compre um no Estábulo de uma cidade")
@@ -4400,9 +4390,6 @@ func voltar_android() -> void:
 
 # fecha a janela que está por cima (a mesma ordem em que elas se cobrem); false = nenhuma aberta
 func _fechar_de_cima() -> bool:
-	if cinematica and cinematica.ativa:
-		cinematica.pular()
-		return true
 	if criador and criador.aberto():
 		return true # o criador tem os botões dele (conta nova não pode sair dele): o Voltar não faz nada
 	if reforco and reforco.aberta():
@@ -4524,8 +4511,6 @@ func _passo_main(dt: float) -> void:
 	if lupa != _lupa_zoom:
 		_lupa_zoom = lupa
 		hud.icone_botao("zoom", lupa)
-	if cinematica and cinematica.ativa:
-		cinematica.camera(min(dt_real, 0.1)) # a câmera da cena manda por cima da do jogo
 	folhagem_na_frente(dt_real)
 	tp = _parte("m:folhagem", tp)
 	# HUD
@@ -4656,9 +4641,6 @@ func passo_trava() -> void:
 
 func atualizar_heroi(dt: float) -> void:
 	passo_trava()
-	if cinematica and cinematica.ativa and h.morto <= 0.0: # cena da história: o herói fica parado (cinematica.gd)
-		cinematica.heroi(dt)
-		return
 	if h.morto > 0.0:
 		corpo_caido(dt)
 		if on():
@@ -5098,10 +5080,6 @@ func npcs_das_vilas(dt: float) -> void:
 	for info in npcs_vila:
 		var d := Vector2(float(info.x) - hp.x, float(info.z) - hp.z).length()
 		d = minf(d, DestinoPrevio.dist(float(info.x), float(info.z))) # teleporte a caminho (destino_previo.gd): nasce antes
-		if info.get("depois") != null and nevoa != null and not nevoa.npc_apareceu(str(info.depois)):
-			d = INF # só aparece depois dessa missão (o Kael em Aurora, história v2)
-		if info.get("ate") != null and nevoa != null and nevoa.npc_apareceu(str(info.ate)):
-			d = INF # some depois dessa missão (a Elara muda para o Paço da Guardiã: Aurora viva)
 		var id := str(info.id)
 		var n = null
 		for o in npcs:
@@ -5389,7 +5367,7 @@ func anim_monstros_longe(hp: Vector3) -> void:
 			continue
 		var d2: float = e.no.position.distance_squared_to(hp)
 		var esp: bool = d2 > MONSTRO_ANIM_PERTO * MONSTRO_ANIM_PERTO
-		if e.get("anim_esp") != (an if esp else null): # mudou de faixa (ou o corpo foi trocado: chefe da história)
+		if e.get("anim_esp") != (an if esp else null): # mudou de faixa (ou o corpo foi trocado: monstro da dungeon)
 			e.anim_esp = an if esp else null
 			anim_espacada(an, null, esp)
 			e.anim_acc = 0.0
@@ -6150,8 +6128,6 @@ func atualizar_inimigos(dt: float) -> void:
 		var d := ate.length()
 		if totem and totem.seguro(heroi.position): # área segura do totem: o monstro não persegue nem acerta
 			d = 999.0
-		if cinematica and cinematica.ativa: # vendo uma cena da história: o monstro deixa o herói em paz (como no servidor)
-			d = 999.0
 		var dy: float = abs(heroi.position.y - no.position.y)
 		if e.golpe >= 0.0: # corte em andamento: preparo devagar, depois acerta perto da metade (como no servidor)
 			e.golpe += dt
@@ -6237,8 +6213,6 @@ func atualizar_inimigos(dt: float) -> void:
 				e.anim.play("espada_parada", 0.2)
 
 func ferir_heroi(dmg: float, teto := 99.0) -> void:
-	if cinematica and cinematica.ativa: # vendo uma cena da história: ninguém bate (como no servidor, Simulacao.cena)
-		return
 	trabalho.combate()
 	if trabalho.coletando != null:
 		trabalho.parar(false)

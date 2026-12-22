@@ -1400,26 +1400,6 @@ func _toque_totem(lp: Vector2, dentro: bool) -> void:
 	if m.sons:
 		m.sons.tocar("pano", -14.0)
 
-# guia das missões (guia.gd, André 2026-11-12): onde está, na tela, o totem de destino da etapa (k vazio = qualquer
-# outro já visitado); se ele já foi escolhido, o botão "Teleportar". Rect2() = não aparece agora.
-func guia_totem(k: String) -> Rect2:
-	if not aberto or totem_de.is_empty() or janela == null:
-		return Rect2()
-	if _em_3d():
-		return mapa3d.guia_totem(k)
-	var xf: Transform2D = janela.get_global_transform_with_canvas()
-	if totem_alvo != "" and (k == "" or totem_alvo == k) and botao_tp.has_area():
-		return Rect2(xf * botao_tp.position, botao_tp.size * xf.get_scale())
-	for t in m.totem.T.lista:
-		var id := str(t.id)
-		if id == str(totem_de.id) or not m.totem.descoberto(id) or (k != "" and id != k):
-			continue
-		var p: Vector2 = _na_janela(float(t.x), float(t.z))
-		if not Rect2(Vector2.ZERO, janela.size).has_point(p):
-			continue
-		return Rect2(xf * (p - Vector2(20, 20)), Vector2(40, 40) * xf.get_scale())
-	return Rect2()
-
 func _teleportar() -> void:
 	var para: Dictionary = m.totem.dados(totem_alvo)
 	if para.is_empty():
@@ -1920,42 +1900,6 @@ func _zona_perto(p: Vector3) -> PackedVector2Array:
 
 # ---------- progressão (André 2026-11-10, nevoa.gd) ----------
 const COR_NEVOA := Color(0.78, 0.74, 0.92, 0.55)
-# a missão principal da vez, embaixo do relógio (alinhada pela direita do minimapa): nome, quanto falta e com quem falar.
-# Desde 2026-11-11 não é mais chamada: a missão fica à esquerda, embaixo do time (missao_ativa.gd); fica de reserva.
-func _missao(c: Control, dir: Vector2) -> void:
-	if m.nevoa == null:
-		return
-	var M: Dictionary = m.nevoa.missao_atual()
-	if M.is_empty():
-		return
-	var h: Dictionary = m.nevoa.hist()
-	var quem: String = _nome_npc(str(M.npc))
-	var l1 := "Missão: %s" % M.nome
-	var l2: String
-	if int(m.P.prog.nivel) < int(M.nv):
-		l2 = "Libera no Nv %d (%s)" % [int(M.nv), quem]
-	elif not h.get("ac", false):
-		l2 = "Fale com %s" % quem
-	elif int(h.get("n", 0)) >= int(M.total):
-		l2 = "Pronto! Volte e fale com %s" % quem
-	else:
-		l2 = "%d/%d · %s" % [int(h.get("n", 0)), int(M.total), quem]
-	var w: float = maxf(fonte.get_string_size(l1, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, fonte.get_string_size(l2, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 18.0
-	var r := Rect2(dir - Vector2(w, 0), Vector2(w, 38))
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.05, 0.04, 0.85)
-	sb.border_color = Color(0.72, 0.62, 0.95, 0.9)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(10)
-	sb.draw(c.get_canvas_item(), r)
-	_texto(c, r.position + Vector2(9, 12), l1, 13, Color("e6dcff"), false, 3)
-	_texto(c, r.position + Vector2(9, 28), l2, 12, Color(1, 0.95, 0.85) if l2.begins_with("Pronto") else Color(0.85, 0.82, 0.78), false, 3)
-
-func _nome_npc(id: String) -> String:
-	for n in m.mundo.get("npcs", []):
-		if str(n.get("id", "")) == id:
-			return str(n.get("nome", id)).split(",")[0]
-	return id
 
 # a névoa no minimapa: as regiões fechadas (André 2026-11-11), cortadas no círculo do minimapa
 var _nevoa_borda := PackedVector2Array()
@@ -2004,7 +1948,7 @@ func _nevoa_mapa(c: Control, em: Callable) -> void:
 		var id := str(Z.id)
 		if Z.get("selo", false) or m.nevoa.liberado(id):
 			continue
-		var M: Dictionary = m.nevoa.H.missoes[int(m.nevoa.quem_libera[id])]
+		var M: Dictionary = m.nevoa.H.abre[int(m.nevoa.quem_libera[id])]
 		var soma := Vector2.ZERO
 		var n := 0
 		for pc in Geometry2D.intersect_polygons(_contorno(Z, em), tela):
@@ -2016,7 +1960,7 @@ func _nevoa_mapa(c: Control, em: Callable) -> void:
 			continue
 		var centro := soma / n # o meio do pedaço que aparece na tela
 		_texto(c, centro, "Névoa: %s" % Z.nome, 14, Color("e6dcff"))
-		_texto(c, centro + Vector2(0, 16), "Missão Nv %d (%s)" % [int(M.nv), str(M.get("npcNome", M.npc))], 12, Color(0.85, 0.82, 0.78))
+		_texto(c, centro + Vector2(0, 16), "Libera no nível %d" % int(M.nv), 12, Color(0.85, 0.82, 0.78))
 
 # hora do jogo (dia e noite do Quimera, André 2026-11-07): plaquinha na borda de baixo do minimapa com o sol ou a lua
 func _relogio(c: Control, pos: Vector2) -> void:

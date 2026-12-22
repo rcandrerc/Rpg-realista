@@ -1,9 +1,7 @@
-// Robô de testes (ferramentas/robo, André 2026-11-14): a conta dele, o pular/zerar só para ele e o nível dele fora do
-// teto dos NPCs. Uso: node ferramentas/testes/robo-conta.mjs
+// Robô de testes (ferramentas/robo, André 2026-11-14): a conta dele e o nível dele fora do teto dos NPCs. Uso: node ferramentas/testes/robo-conta.mjs
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Simulacao, MAPA_CLAREIRA, HISTORIA } from '../../shared/index.js';
 import { Contas, roboCel, ROBO_MAGO } from '../../server/contas.js';
 let falhas = 0;
 const ok = (c, m) => { if (!c) { falhas++; console.error('FALHOU', m); } else console.log('ok', m); };
@@ -22,15 +20,6 @@ contas.salvarProgresso(b.conta.id, { nivel: 40 });
 contas.salvarProgresso(p.conta.id, { nivel: 7 });
 ok(contas.nivelMaisAlto() === 7, 'nível do robô não puxa o teto dos NPCs');
 
-const s = new Simulacao(MAPA_CLAREIRA);
-const r = s.adicionarJogador('R', 'Robô de teste', 'cabelo_m', { conta: b.conta.id, robo: true });
-const g = s.adicionarJogador('G', 'Gente', 'ruiva', { conta: p.conta.id });
-s.missaoTeste('R', 'pular');
-ok(r.prog.hist.p === 1 && r.prog.hist.u === HISTORIA[0].id, 'robô pula a missão da vez');
-s.missaoTeste('R', 'zerar');
-ok(r.prog.hist.p === 0, 'robô zera a história');
-s.missaoTeste('G', 'pular');
-ok(!g.prog.hist?.p, 'jogador comum não pula missão');
 // celulares de verdade (Firebase Test Lab): uma conta por celular, sem derrubar o robô 1 nem um ao outro
 const r1 = contas.entrarRobo(), c1 = contas.entrarRobo(roboCel(1)), c2 = contas.entrarRobo(roboCel(2));
 ok(c1.conta.robo && c2.conta.robo && c1.conta.id !== c2.conta.id && c1.conta.id !== r1.conta.id, 'celulares têm conta de robô própria');

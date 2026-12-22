@@ -1,6 +1,6 @@
 // Comandos novos da IA dos amigos (André 2026-11-16: "eles estão muito limitados... dá mais comandos para eles").
 // A IA pode mandar a Cecília/Dario caçar sozinhos num campo, voltar para a vila, e a ficha leva o jogo de verdade
-// (campos, chefes, loja, missão dele) para ela não inventar. Sem chave: testa o jogo, não a IA.
+// (campos, chefes, loja) para ela não inventar. Sem chave: testa o jogo, não a IA.
 // Uso: node ferramentas/testes/amigo-comandos.mjs
 import './_missoes-ligadas.mjs'; // missões desligadas no jogo (André 2026-11-27): o motor delas segue testado ligado
 import { Simulacao, MAPA_CLAREIRA, DARIO, LOJA, precoLoja } from '../../shared/index.js';
@@ -21,7 +21,7 @@ const ctx = dario.contextoAmiga('andre');
 ok(ctx.mapa.includes('Clareira dos Lobos') && ctx.mapa.includes('Dragão de Cinzas'), 'ficha: campos e chefes do mundo');
 const pPocao = precoLoja(LOJA.find((o) => o.k === 'pocao'), d.prog.nivel);
 ok(new RegExp(`poção de vida ${pPocao} `).test(ctx.loja), `ficha: preço certo da poção para o nível dele (${pPocao})`);
-ok(ctx.missaoDele && ctx.sozinha?.ok === true, `ficha: missão dele (${ctx.missaoDele}) e pode sair caçar de dia`);
+ok(ctx.missaoDele == null && ctx.sozinha?.ok === true, 'ficha: sem missão da história (saiu em 2026-12-22) e pode sair caçar de dia');
 const msgs = mensagensConversa(ctx, 'onde upar?');
 ok(/Jogo de verdade/.test(msgs[0].content) && /"cacar"/.test(msgs[0].content) && /nunca invente/.test(msgs[0].content), 'prompt: manual do jogo, ação cacar e não inventar');
 // "vai caçar sozinho na Clareira dos Lobos": a IA manda cacar + lugar

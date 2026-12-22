@@ -1,9 +1,9 @@
 extends Node
 # Névoa encantada (progressão até o Nv 100, André 2026-11-10; dados em habilidades.json, chave "historia", feitos por
 # shared/historia.js). O mapa começa fechado: cada zona (campos, grutas, vilas do mundo grande, a Ilha do Meio e
-# Aurora) fica coberta por uma parede de névoa lilás até a missão principal que a abre. O André escolheu "Névoa
-# visível + aviso": nada de parede invisível. O herói para na borda (andar.gd pergunta fechado()) e o servidor
-# confere (Simulacao.naNevoa) e manda o aviso de qual missão abre.
+# Aurora) fica coberta por uma parede de névoa lilás até o nível que a abre (a história foi apagada em 2026-12-22: só o
+# nível abre). O André escolheu "Névoa visível + aviso": nada de parede invisível. O herói para na borda (andar.gd
+# pergunta fechado()) e o servidor confere (Simulacao.naNevoa) e manda o aviso do nível.
 # Desempenho (André prefere FPS a enfeite): uma malha por região fechada, um material só para todas; sem sombra, sem luz.
 
 const ALTURA := 16.0 # m da parede de névoa na borda das regiões
@@ -12,10 +12,10 @@ const COR := Color(0.86, 0.82, 0.97)
 
 var m # main.gd
 var H: Dictionary = {} # historia
-var quem_libera: Dictionary = {} # zona ou recurso -> índice da missão
+var quem_libera: Dictionary = {} # zona ou recurso -> linha da tabela H.abre (o nível em que abre)
 var _mat: ShaderMaterial
 var _malhas: Dictionary = {} # id da zona -> MeshInstance3D
-var _feito_p := -1 # hist.p da última montagem
+var _feito_p := -1 # _chave() da última montagem
 var _t := 0.0
 
 func _init(principal) -> void:
@@ -23,17 +23,18 @@ func _init(principal) -> void:
 	var d = m.P.dados.get("historia")
 	if d is Dictionary:
 		H = d
-	var ms: Array = H.get("missoes", [])
+	var ms: Array = H.get("abre", [])
 	for i in ms.size():
 		for k in ms[i].get("libera", []):
 			quem_libera[str(k)] = i
 
 # ---------- regras (as mesmas de shared/historia.js) ----------
-# sem internet (reserva) não tem como fazer missão: tudo aberto, como antes
+# o que a conta já tinha aberto antes (prog.hist.p: quantas linhas de H.abre; shared/historia.js histValida).
+# Sem internet (reserva): tudo aberto, como antes
 func hist() -> Dictionary:
 	var h = m.P.prog.get("hist")
 	if not (m.online and m.online.ligado) or not (h is Dictionary):
-		return {"p": H.get("missoes", []).size(), "ac": false, "n": 0}
+		return {"p": H.get("abre", []).size()}
 	return h
 
 # estrito (lobo, André 2026-11-11 de novo: "até eu fazer a missão, vou a pé"): com conta, vale o progresso da conta
@@ -45,7 +46,7 @@ func hist_conta() -> Dictionary:
 	if h is Dictionary:
 		return h
 	if tem_conta():
-		return {"p": 0, "ac": false, "n": 0}
+		return {"p": 0}
 	return hist()
 
 func tem_conta() -> bool:
@@ -53,15 +54,6 @@ func tem_conta() -> bool:
 
 func feitas() -> int:
 	return int(hist().get("p", 0))
-
-# NPC que só aparece a partir da última etapa da missão id (shared/historia.js npcApareceu: o Kael em Aurora)
-func npc_apareceu(id: String) -> bool:
-	var ms: Array = H.get("missoes", [])
-	var h := hist()
-	for i in ms.size():
-		if str(ms[i].get("id", "")) == id:
-			return int(h.get("p", 0)) > i or (int(h.get("p", 0)) == i and h.get("ac", false) == true and int(h.get("e", 0)) >= int(ms[i].get("total", 1)) - 1)
-	return true
 
 # a região (não recurso como pesca/lobo/forja) da lista de zonas: só ela abre por NEVOA_ABERTA (André 2026-12-03)
 # FPS parte 37: os ids das zonas ficam num dicionário montado uma vez (a lista não muda depois do _init); antes, cada
@@ -85,19 +77,9 @@ func liberado(k: String, estrito := false) -> bool:
 	var h: Dictionary = hist_conta() if estrito else hist()
 	if int(h.get("p", 0)) > i:
 		return true
-	# história v2 (shared/historia.js liberado): o recurso abre no meio da própria missão (fundir, montar, pescar)
-	var M: Dictionary = H.get("missoes", [])[i]
-	if H.get("liga", true) == false: # missões desligadas (André 2026-11-27): abre no nível da missão que abria
-		# André 2026-12-03: até o Nv de H.abertaAte (30) a região já começa aberta (shared/historia.js NEVOA_ABERTA)
-		return int(m.P.prog.get("nivel", 1)) >= int(M.get("nv", 1)) or (_eh_zona(k) and int(M.get("nv", 1)) <= int(H.get("abertaAte", 0)))
-	return int(h.get("p", 0)) == i and h.get("ac", false) == true and int(M.get("liberaNaEtapa", -1)) >= 0 and int(h.get("e", 0)) >= int(M.liberaNaEtapa)
-
-func missao_atual() -> Dictionary:
-	if H.get("liga", true) == false: # missões desligadas (André 2026-11-27)
-		return {}
-	var ms: Array = H.get("missoes", [])
-	var p := feitas()
-	return ms[p] if p < ms.size() else {}
+	# abre no nível (shared/historia.js liberado); André 2026-12-03: até o Nv de H.abertaAte a região já começa aberta
+	var M: Dictionary = H.get("abre", [])[i]
+	return int(m.P.prog.get("nivel", 1)) >= int(M.get("nv", 1)) or (_eh_zona(k) and int(M.get("nv", 1)) <= int(H.get("abertaAte", 0)))
 
 func zona(id: String) -> Dictionary:
 	for z in H.get("zonas", []):
@@ -152,7 +134,7 @@ func fechada_em(x: float, z: float) -> Dictionary:
 
 # FPS (Poco do André, 08/12): andando, o andar.gd pergunta fechado() umas 13 vezes por quadro, e cada pergunta passava
 # pelas 14 zonas conferindo a missão de cada uma (liberado: progresso, nível, ~20 contas por zona, ~170 por quadro).
-# Quais zonas ainda estão fechadas só muda quando muda o que o liberado() olha (conexão, progresso da história e nível):
+# Quais zonas ainda estão fechadas só muda quando muda o que o liberado() olha (conexão, o que a conta já abriu e nível):
 # com essa chave guardada, a pergunta passa só pelas fechadas, na mesma ordem de H.zonas (a mesma resposta de antes)
 var _fech_chave: Array = []
 var _fech: Array = [] # zonas ainda na névoa (sem selo), na ordem de H.zonas
@@ -162,8 +144,7 @@ func _zonas_fechadas() -> Array:
 	var h = m.P.prog.get("hist")
 	var d: bool = h is Dictionary
 	var ligado: bool = m.online and m.online.ligado # (o mesmo teste do hist())
-	var ch: Array = [ligado, d, h.get("p") if d else null, h.get("ac") if d else null, h.get("e") if d else null,
-		m.P.prog.get("nivel", 1)]
+	var ch: Array = [ligado, d, h.get("p") if d else null, m.P.prog.get("nivel", 1)]
 	if ch != _fech_chave:
 		_fech_chave = ch
 		_fech = []
@@ -179,29 +160,25 @@ func _zonas_fechadas() -> Array:
 func fechado(x: float, z: float) -> bool:
 	return not fechada_em(x, z).is_empty()
 
-# a missão que abre a zona ou o recurso k (André 2026-11-11: "falar concluir tal missão para desbloquear")
+# o nível que abre a zona ou o recurso k (André 2026-11-28: "chegue no nível 80 pra liberar")
 func texto(k: String) -> String:
 	if not quem_libera.has(k):
 		return ""
-	var M: Dictionary = H.missoes[int(quem_libera[k])]
+	var M: Dictionary = H.abre[int(quem_libera[k])]
 	var Z := zona(k)
-	if H.get("liga", true) == false: # missões desligadas (André 2026-11-28: "chegue no nível 80 pra liberar")
-		return "%s: %s. Chegue no nível %d para liberar" % ["Região fechada" if not Z.is_empty() else "Ainda fechado", Z.nome if not Z.is_empty() else str(H.get("recursos", {}).get(k, k)), int(M.nv)]
-	return "%s: %s. Conclua a missão \"%s\" (fale com %s, Nv %d) para desbloquear" % ["Região fechada" if not Z.is_empty() else "Ainda fechado", Z.nome if not Z.is_empty() else str(H.get("recursos", {}).get(k, k)), M.nome, str(M.get("npcNome", M.npc)), int(M.nv)]
+	return "%s: %s. Chegue no nível %d para liberar" % ["Região fechada" if not Z.is_empty() else "Ainda fechado", Z.nome if not Z.is_empty() else str(H.get("recursos", {}).get(k, k)), int(M.nv)]
 
-# o que muda as paredes: a missão entregue e, com as missões desligadas (André 2026-11-28), o nível (a região abre
-# no nível: a parede some quando chega nele, sem precisar entrar de novo)
+# o que muda as paredes: o que a conta já abriu e o nível (a região abre no nível: a parede some quando chega nele, sem
+# precisar entrar de novo)
 func _chave() -> int:
-	if H.get("liga", true) == false:
-		return feitas() * 1000 + int(m.P.prog.get("nivel", 1))
-	return feitas()
+	return feitas() * 1000 + int(m.P.prog.get("nivel", 1))
 
-# André 2026-11-28 ("quando chegar perto de uma barra de névoa, falar qual nível que precisa"): com as missões
-# desligadas, chegou a 12 m de uma região fechada = o aviso do nível dela (a mesma região no máximo a cada 20 s)
+# André 2026-11-28 ("quando chegar perto de uma barra de névoa, falar qual nível que precisa"): chegou a 12 m de uma
+# região fechada = o aviso do nível dela (a mesma região no máximo a cada 20 s)
 const PERTO := 12.0
 var _perto_t: Dictionary = {} # id da zona -> quando pode avisar de novo (ms)
 func _perto() -> void:
-	if H.get("liga", true) != false or m.heroi == null:
+	if m.heroi == null:
 		return
 	var p: Vector3 = m.heroi.position
 	if fechado(p.x, p.z):
@@ -220,7 +197,7 @@ func _perto() -> void:
 		m.hud.aviso(texto(id))
 		return
 
-# andar.gd: o herói bateu na névoa em (x, z). Avisa qual missão abre (no máximo a cada 4 s)
+# andar.gd: o herói bateu na névoa em (x, z). Avisa o nível que abre (no máximo a cada 4 s)
 var _aviso_t := 0.0
 func bateu(x: float, z: float) -> void:
 	var Z := fechada_em(x, z)
@@ -294,7 +271,7 @@ func _montar(Z: Dictionary) -> MeshInstance3D:
 	mi.name = "Nevoa_%s" % Z.id
 	return mi
 
-# ainda tem parede para montar ou tirar (a história da conta chegou e mudou o que está fechado): a capa da entrada
+# ainda tem parede para montar ou tirar (o progresso da conta chegou e mudou o que está fechado): a capa da entrada
 # espera (main.gd montando). André 2026-11-15: a parede montava logo depois da capa sair e dava um tranco de 150 a
 # 340 ms no Poco X7 em toda entrada no jogo.
 func pendente() -> bool:
@@ -339,8 +316,8 @@ func _process_parte(dt: float) -> void:
 	_perto()
 	if _feito_p == _chave():
 		return
-	_feito_p = _chave() # missão entregue (ou o progresso chegou): a névoa da região liberada some, a das fechadas aparece
-	if m.relevo != null: # o fim da história (Entrega 5): a névoa some do céu, o ar fica mais limpo no mundo inteiro
+	_feito_p = _chave() # subiu de nível (ou o progresso chegou): a névoa da região liberada some, a das fechadas aparece
+	if m.relevo != null: # Nv 100 ("fim"): a névoa some do céu, o ar fica mais limpo no mundo inteiro
 		m.relevo.ceu_limpo = 0.6 if tem_conta() and quem_libera.has("fim") and liberado("fim", true) else 1.0
 	for id in _malhas.keys():
 		if liberado(id):

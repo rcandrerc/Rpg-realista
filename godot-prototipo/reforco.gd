@@ -272,7 +272,7 @@ func _info(it) -> void:
 	if e >= P.reforco_max(it):
 		info_ui.text = Idioma.frase("+%d · no máximo da peça" % e)
 		return
-	var custo_txt: String = "grátis (missão)" if P.etapa_gratis("reforcar") else "%d de ouro" % P.custo_reforco(it) # shared/kit.js
+	var custo_txt: String = "%d de ouro" % P.custo_reforco(it)
 	info_ui.text = Idioma.frase("+%d → +%d · chance %d%% · %s" % [e, e + 1, P.chance_reforco(e), custo_txt])
 	var mat: Dictionary = P.material_reforco(it)
 	if not mat.is_empty():

@@ -897,7 +897,7 @@ func _foto_preta(img: Image) -> bool:
 
 func botao(t: String, ativo: bool, fn: Callable) -> Button:
 	var b := Button.new()
-	b.set_meta("pt", t) # o guia das missões acha o botão pelo texto em português
+	b.set_meta("pt", t) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b.text = Idioma.frase(str(b.get_meta("pt")))
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size.y = 44
@@ -979,7 +979,7 @@ func _abrir(inicial, ao_concluir: Callable, ao_mudar: Callable) -> void:
 	linha_ver_lore.visible = not _criacao
 	if linha_rar:
 		linha_rar.visible = not _criacao
-	b_pronto.set_meta("pt", "Pronto" if _criacao else "Salvar") # o guia das missões acha o botão pelo texto em português
+	b_pronto.set_meta("pt", "Pronto" if _criacao else "Salvar") # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b_pronto.text = Idioma.frase(str(b_pronto.get_meta("pt")))
 	titulo.text = Idioma.frase("CRIAR PERSONAGEM" if _criacao else "APARÊNCIA")
 	sub.text = Idioma.frase(("Escolha o nome, o corpo, as cores, a altura e o rosto. A aparência dá para mudar depois no menu do personagem; o nome fica travado (trocar custa %s de ouro)." % _ouro_txt(_preco_nome())) if _criacao \
@@ -1060,10 +1060,10 @@ func _texto_b_nome() -> void:
 	var novo := valido(nome_edit.text)
 	var pode := novo != "" and novo != str(m.hud.nome)
 	if _nome_confirmar:
-		b_nome.set_meta("pt", "Confirmar: pagar %s de ouro" % _ouro_txt(_preco_nome())) # o guia das missões acha o botão pelo texto em português
+		b_nome.set_meta("pt", "Confirmar: pagar %s de ouro" % _ouro_txt(_preco_nome())) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 		b_nome.text = Idioma.frase(str(b_nome.get_meta("pt")))
 	else:
-		b_nome.set_meta("pt", "Trocar nome · %s de ouro" % _ouro_txt(_preco_nome())) # o guia das missões acha o botão pelo texto em português
+		b_nome.set_meta("pt", "Trocar nome · %s de ouro" % _ouro_txt(_preco_nome())) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 		b_nome.text = Idioma.frase(str(b_nome.get_meta("pt")))
 	Menu.estilo_botao(b_nome, pode)
 

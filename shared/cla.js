@@ -1128,13 +1128,13 @@ export const Cla = {
       const P = PLANTAS[t.c], n = P.y[0] + Math.floor(Math.random() * (P.y[1] - P.y[0] + 1)), B = this.bauDoCla(K);
       const q = guardarQueCabe(B ? B.itens : p.mochila, { k: t.c, n }); if (!q) return B ? 'O Baú do Clã está cheio' : 'Bolsa cheia';
       if (B) this.mexeuBau(B);
-      Object.assign(t, { c: '', g: 0, u: agora }); delete t.mi; delete t.mf;
+      Object.assign(t, { c: '', g: 0, u: agora });
       gasta(); this.ganharXP(j, 1); txt = `Colheu ${q} ${P.nome.toLowerCase()}`;
     } else if (t.c) { t.w = agora; t.u = agora; gasta(); txt = 'Regando'; }
     else {
       const P = PLANTAS[s]; if (!P) return null;
       const sem = this.sementeFazenda(K, p, s, P); if (sem) return sem;
-      Object.assign(t, { c: s, g: 0, u: agora, w: agora }); delete t.mi; delete t.mf;
+      Object.assign(t, { c: s, g: 0, u: agora, w: agora });
       gasta(); txt = `Plantou ${P.nome.toLowerCase()}`;
     }
     this.avisarLote(L); this.lotesMudados.add(L.def.id); x.guardarAmiga?.();
@@ -1720,7 +1720,7 @@ export const Cla = {
   // como se fosse um reset da partida"; no cartão: "Zera tudo"). Só a conta do André (j.testador, LIDERES_CLA.reset). Ele e
   // os líderes (Dario, Gael, Kael) voltam a um personagem novo (nível 1, ouro e itens do começo); os clãs dele e dos bots
   // voltam ao nível 1, sem recruta nenhum, com o cofre e o Baú do Clã vazios; as bases e os lotes deles somem (o líder bot
-  // funda de novo, passoBasesNpc). As missões ficam (o reset delas é outro botão: missaoTeste 'zerar'). Os membros fixos
+  // funda de novo, passoBasesNpc). O que a conta já tinha aberto (hist) fica. Os membros fixos
   // (Kira, Rufo, Lis, Cecília, Lia) e os outros jogadores não mudam.
   // André 2026-11-24 (2º pedido: "eu e os bots, os líderes, todo mundo é resetado... pro zero mesmo... o nível do clã dos
   // inimigos... e também dos neutros não tá resetando, é pra resetar tudo"): os membros fixos também voltam a um personagem

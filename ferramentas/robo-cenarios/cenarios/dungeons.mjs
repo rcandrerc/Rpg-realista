@@ -45,7 +45,7 @@ async function umaDungeon(robo, P, G, meus) {
   // o robô joga pior que gente (sem esquiva nem posição): vai 10 níveis acima, Lendário e com os pontos de atributo gastos, porque o teste aqui é se a
   // dungeon FUNCIONA (entrar, salas, chefe, baú, sair, o time junto), não o equilíbrio
   const nvR = nv + 10;
-  robo.mandar('missaoTeste', { acao: { atalho: { nivel: nvR, raridade: 3, reforco: 5, recrutasNivel: nvR, itens: [{ k: G.passe.k, n: 1 }, { k: 'pocao', n: 40 }], curar: true, historia: true, totens: true } } });
+  robo.mandar('atalhoTeste', { acao: { atalho: { nivel: nvR, raridade: 3, reforco: 5, recrutasNivel: nvR, itens: [{ k: G.passe.k, n: 1 }, { k: 'pocao', n: 40 }], curar: true, abrirTudo: true, totens: true } } });
   if (!await robo.esperarEvento((e) => e.t === 'atalho', 8000)) return { ok: P(`${nome}: atalho de teste`, false, { culpa: 'robô' }) };
 
   // 2. o time: o líder + até grupoMax-1 recrutas (os de nível mais alto); os outros saem do time
@@ -65,7 +65,7 @@ async function umaDungeon(robo, P, G, meus) {
   const dB = Math.hypot(boca.x - eu.x, boca.z - eu.z);
   if (dB > 300) {
     const t1 = { x: boca.x - boca.dx * 25, z: boca.z - boca.dz * 25 }; // 25 m para fora da boca, na direção do túnel
-    robo.mandar('missaoTeste', { acao: { atalho: { levar: { x: t1.x, z: t1.z } } } });
+    robo.mandar('atalhoTeste', { acao: { atalho: { levar: { x: t1.x, z: t1.z } } } });
     const ev = await robo.esperarEvento((e) => e.t === 'atalho', 8000);
     await dormir(1500);
     const st1 = await robo.olhar(); const e1 = st1?.jogadores.find((o) => o.id === robo.sala.sessionId);

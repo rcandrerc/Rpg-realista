@@ -15,7 +15,7 @@ import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo
 import { noLago, AGUA, chaoDoRelevo } from './relevo.js';
 import { dentroDoMapa } from './mapa.js';
 import { foraDaGrade } from './simulacao.js'; // o navio destravado não sai da grade do mundo (o mar fica fora do mapa andável)
-import { motivoLibera, missaoAtual, etapasDe, zonaFechadaEm } from './historia.js'; // progressão (André 2026-11-10)
+import { motivoLibera, zonaFechadaEm } from './historia.js'; // progressão (André 2026-11-10)
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const PIER_SEM_CARRINHO = 'Carrinho não entra no cais: deixe ele em terra, antes dos frades, e vá a pé até o navio.';
@@ -319,17 +319,8 @@ export const Transporte = {
     j.progSujo = true; this.avisarProg(j);
     return '';
   },
-  // o pack do tipo k é da missão (uma etapa daqui pra frente leva esse pack a outro NPC) e entregar em npcId deixaria a
-  // missão sem ele? Devolve o NPC da missão, ou ''. André 2026-11-17: ficou só com o carrinho na etapa do Pedrão.
-  packDaMissao(j, k, npcId) {
-    const p = j.prog, h = p.hist; if (!h?.ac || j.bot) return '';
-    const M = missaoAtual(p); if (!M) return '';
-    const E = etapasDe(M).slice(h.e || 0).find((o) => o.ev === 'pack' && o.k === k);
-    if (!E || E.npc === npcId) return '';
-    const ok = (o) => o?.k === k, tem = (ok(p.pack) ? 1 : 0) + (p.carrinho?.packs || []).filter(ok).length + (p.navio?.porao || []).filter(ok).length;
-    const precisa = (E.n || 1) - (etapasDe(M)[h.e || 0] === E ? h.n || 0 : 0);
-    return tem <= precisa ? E.npc : '';
-  },
+  // o pack era de uma etapa da história (apagada em 2026-12-22): o cérebro dos bots (shared/amiga.js, travado) ainda pergunta
+  packDaMissao() { return ''; },
   // m = { acao, npc, de, i, g }
   pack(id, m) {
     const j = this.jogadores.get(id); if (!j || j.morto || j.criando || !m) return;
@@ -366,7 +357,6 @@ export const Transporte = {
       else return;
       const pk = lista ? lista[i] : p.pack; if (!pk) return;
       if (Math.hypot(n.x - pk.ox, n.z - pk.oz) < PR.perto) return aviso('Esse pack foi feito aqui. Leve pra outro mercador: quanto mais longe, mais paga!');
-      { const dono = this.packDaMissao(j, pk.k, n.id); if (dono) return aviso(`Esse pack é da missão: leve até ${this.nomeNpc ? this.nomeNpc(dono) : dono}`); }
       const k = mercadoKPack(p, n, pk, agora), preco = Math.max(1, Math.round(precoPack(pk, n, p.prof.mer, bonusTitulo(p).venda || 0) * k * (1 + (this.vantagensDe?.(j).pack || 0)) * (pk.rb ? 1 + GUERRA.roubado : 1))); // vantagem S da Guilda: +5%; roubado: +25%
       if (lista) lista.splice(i, 1); else p.pack = null;
       mercadoContaPack(p, n, pk, agora);

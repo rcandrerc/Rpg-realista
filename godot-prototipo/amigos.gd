@@ -45,7 +45,6 @@ var busca_res: Array = [] # do servidor: [{c, nome, on, amigo, env, rec}]
 var busca_feita := false
 var _res_box: VBoxContainer
 var _mt # menu_topo.gd (para refazer a janela)
-var esquecido_ate := 0.0 # história v2 (luta da Vesper, fase 2): a Névoa faz o time esquecer de você e os nomes somem
 
 func _init(principal) -> void:
 	m = principal
@@ -547,8 +546,6 @@ func _desenhar_barras() -> void:
 		_caixa(Rect2(p, tam), 10, Color(0.08, 0.07, 0.06, 0.72))
 		_caixa(Rect2(p, tam), 10, Color(COR_TIME, 0.5) if not morto else Color(0.5, 0.3, 0.3, 0.6), 1)
 		var nome := str(t.get("nome", ""))
-		if m.tempo < esquecido_ate:
-			nome = "· · ·"
 		var cab := ("%s%s  " + Idioma.t("Nv %d")) % ["★ " if str(t.id) == lider else "", nome, int(t.get("nivel", 1))]
 		_barras.draw_string_outline(f, p + Vector2(8, 13), cab, HORIZONTAL_ALIGNMENT_LEFT, tam.x - 14, 13, 3, Color(0, 0, 0, 0.7))
 		_barras.draw_string(f, p + Vector2(8, 13), cab, HORIZONTAL_ALIGNMENT_LEFT, tam.x - 14, 13, COR_TIME if not morto else Color(0.75, 0.6, 0.6))
@@ -576,8 +573,6 @@ func _cabecalho(L: Dictionary) -> void:
 	var tri: PackedVector2Array = [c + Vector2(-4, -3), c + Vector2(4, -3), c + Vector2(0, 3)] if L.aberto else [c + Vector2(-3, -4), c + Vector2(3, 0), c + Vector2(-3, 4)]
 	_barras.draw_colored_polygon(tri, cor)
 	var nome: String = Idioma.t("Meu clã") if L.eu and str(L.cla) == "" else str(L.nome)
-	if m.tempo < esquecido_ate:
-		nome = "· · ·"
 	var tx := ("[%s] %s" % [str(L.cla), nome]) if str(L.cla) != "" else nome
 	var qt := "%d" % int(L.n)
 	var wq := f.get_string_size(qt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x

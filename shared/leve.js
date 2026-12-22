@@ -14,7 +14,7 @@ import { PROF_MAX, PROFISSOES, RANKS, MERCADOR, ROMANO, CRIADOR, NOME, ATRACA } 
 import { SKILL_MAX, NIVEL_SEM_TOMO, usosParaSubir, habNoNivel } from './progresso.js';
 import { profBonus, profPontos, chanceRaridade } from './progresso.js';
 import { precoPack, mercadoK, mercadoKPack, custoPack, capacidadeCarrinho, acharPonto, fundoAgua, distCasco, cascoEmNavios } from './transporte.js';
-import { liberado, missaoAtual, totalMissao, motivoLibera, etapaAtual } from './historia.js';
+import { liberado, motivoLibera } from './historia.js';
 import { noLago, relevo, AGUA } from './relevo.js';
 import { ESTRADAS_MUNDO } from './mundo.js';
 import { VILAS_MUNDO } from './dados.js';
@@ -22,7 +22,6 @@ import { aguaRegador, pertoDeAgua, distRet, crescerPlanta, retPeca, semParede } 
 import { PESCA, PLANTAS, HORTA, LOTE, fasePlanta, CLA, vagasCla } from './dados.js';
 import { nivelTier, precoTier, semanaDe } from './cla.js'; // aba Clã do leve: os mesmos preços do Recrutador
 import { horaDoJogo, ehNoite, HABS, BARRAS, cabeNaBarra, ANDAR_ATIRANDO, calcularStatus, reforcoK, reforcoMax, chanceReforco, custoReforco, materialReforco, reforcoPrecisa, atributoDoReforco, nomeAtributoReforco, durab, custoConserto, pecasGastas, comDesconto, consertoGratis } from './progresso.js';
-import { npcApareceu } from './historia.js';
 import { CATALISADOR, iconeNpc, cargoNpc } from './dados.js';
 import { MORTE, CAVERNA_DUNGEON, JANTAR, FORNALHA, FOGAO, MISSOES_LIGA, FERRAMENTAS_FAZENDA } from './dados.js';
 import { comidaJantar } from './jantar.js';
@@ -135,12 +134,12 @@ function beiraDoSpot(j, sp) {
   }
   return b;
 }
-// o reforço da peça para a janela do leve (reforco.gd _info e P.reforco_erro): [e, máx, chance %, custo (0 = grátis da
-// missão), material "N de X" ou '', o que impede agora ('' = pode), pergaminhos de proteção]. O servidor sorteia e cobra
+// o reforço da peça para a janela do leve (reforco.gd _info e P.reforco_erro): [e, máx, chance %, custo, material "N de X"
+// ou '', o que impede agora ('' = pode), pergaminhos de proteção]. O servidor sorteia e cobra
 function reforcoLeve(p, it) {
   const max = reforcoMax(it), e = it.e | 0; if (!max) return [e, 0, 0, 0, '', 'Peça Comum não dá pra reforçar', 0];
-  const Eh = p.hist?.ac ? etapaAtual(p) : null, gratis = !!(Eh?.ev === 'reforcar' && Eh.gratis), custo = gratis ? 0 : custoReforco(it);
-  const mat = gratis ? null : materialReforco(it), temMat = mat ? contar(p.mochila || [], mat.k) : 0;
+  const custo = custoReforco(it);
+  const mat = materialReforco(it), temMat = mat ? contar(p.mochila || [], mat.k) : 0;
   const pr = reforcoPrecisa(it, e + 1), tem = atributoDoReforco(p.atr, pr.k), lib = motivoLibera(p, 'reforcar');
   const erro = lib ? `Reforçar: ${lib.toLowerCase()}` : e >= max ? 'Reforço no máximo!' : tem < pr.n ? `Você não pode reforçar mais: não tem atributo suficiente (precisa ${pr.n} de ${nomeAtributoReforco(pr.k)}, você tem ${tem})`
     : (p.ouro || 0) < custo ? `Ouro insuficiente (${p.ouro || 0}/${custo})` : mat && temMat < mat.n ? `${ITENS[mat.k].nome} insuficiente (${temMat}/${mat.n})` : '';
@@ -479,9 +478,8 @@ export const Leve = {
     const p = j.prog, dsc = new Set(p.totens || []);
     // todos os NPCs, como no jogo (André 2026-11-27: "quero tudo idêntico"): id e as ações da janela dele (conversa.gd
     // ACOES). Os que antes não tinham janela no leve (dica, cura, missão, passe, instrutor, recrutador, guilda) vêm com
-    // x: 1 (o mapa não desenha o quadradinho deles, para não encher). Quem só aparece depois de uma missão segue a regra do falar
-    const ve = (n) => (!n.depois || npcApareceu(p, n.depois)) && (!n.ate || !npcApareceu(p, n.ate));
-    const npcs = (this.mapa.npcs || []).filter(ve) // ic/cg: o símbolo e o título do NPC no mapa (icones_npc.gd, 2026-12-01)
+    // x: 1 (o mapa não desenha o quadradinho deles, para não encher)
+    const npcs = (this.mapa.npcs || []) // ic/cg: o símbolo e o título do NPC no mapa (icones_npc.gd, 2026-12-01)
       .map((n) => ({ n: n.nome, id: n.id, ic: iconeNpc(n), cg: cargoNpc(n), a: (n.acoes || []).filter((a) => ACOES_NPC.has(a)), f: FUNCOES.has(n.funcao) ? n.funcao : (n.acoes || []).includes('vender') ? 'compra' : n.funcao || 'dica', ...(FUNCOES.has(n.funcao) || (n.acoes || []).includes('vender') ? {} : { x0: 1 }), x: r1(n.x), z: r1(n.z), ...((n.acoes || []).includes('vender') ? { v: 1 } : {}),
         ...(n.funcao === 'passe' && this.dungeon?.def?.passe ? { ps: Object.entries(this.dungeon.def.passe).map(([k, q]) => [k, ITENS[k]?.nome || k, q]) } : {}), // Gaspar: o material do passe (tem/precisa na página)
         ...(n.id === CATALISADOR.sintese.npc ? { al: sintesesLeve() } : {}), // Mirela: o que ela sintetiza
@@ -752,19 +750,10 @@ export const Leve = {
     };
   },
   // Missões (etapa 3, André 2026-11-26): a aba Missões da página. Só vai com a aba aberta (leveMissoes ver) e só quando muda.
-  // hi = a história como no jogo (histInfo) com o NPC dela; di = diárias; gu = guilda. Os botões
-  // usam as mesmas mensagens do jogo ('falar' com missao, 'diaria', 'guilda'); o servidor confere tudo.
+  // di = diárias; gu = guilda. Os botões usam as mesmas mensagens do jogo ('diaria', 'guilda'); o servidor confere tudo.
   leveMissoes(j) {
-    const H = this.histInfo(j), npcDe = (id) => (this.mapa.npcs || []).find((n) => n.id === id);
-    let hi = null;
-    if (H) {
-      const N = H.npc ? npcDe(H.npc) : null, a = H.alvo;
-      hi = { nome: H.nome, txt: H.txt, ac: H.e >= 0 ? 1 : 0, nv: missaoAtual(j.prog)?.nv | 0, ...(H.titulo ? { tit: H.titulo } : {}),
-        ...(N ? { npc: N.id, nn: N.nome.split(',')[0], nx: r1(N.x), nz: r1(N.z), np: Math.hypot(N.x - j.x, N.z - j.z) <= 4 ? 1 : 0 } : {}), // np: perto para falar (FALAR_JANELA); a distância a página calcula
-        ...(a && Number.isFinite(a.x) ? { ax: r1(a.x), az: r1(a.z), an: a.nome || '' } : {}) };
-    }
     const G = this.guildaInfo(j);
-    return { hi, di: this.diariasInfo(j), gu: G && { rank: G.rank, pg: G.pg, pgMax: G.pgMax, prova: G.prova ? 1 : 0, pv: G.pv ? 1 : 0, perto: G.perto ? 1 : 0, ativos: G.ativos, l: G.l },
+    return { di: this.diariasInfo(j), gu: G && { rank: G.rank, pg: G.pg, pgMax: G.pgMax, prova: G.prova ? 1 : 0, pv: G.pv ? 1 : 0, perto: G.perto ? 1 : 0, ativos: G.ativos, l: G.l },
       pe: this.personagemLeve(j) };
   },
   // Personagem (etapa 4, André 2026-11-26): status, atributos (+ e Confirmar = msg 'atributos'), golpes (as barras do
@@ -811,15 +800,6 @@ export const Leve = {
     const b = beiraDoSpot(j, sp); if (!b) return aviso('Não achei beira para esse spot');
     this.leveIr(id, { x: b.x, z: b.z, nome: 'Spot de pesca' });
     if (j.leveRota) j.leveRota.spot = sp.id;
-  },
-  // a barra da missão da vez (missao_ativa.gd textos/alvo): [linha de cima, linha de baixo, pronto, x, z, nome do lugar]
-  missaoVezLeve(j) {
-    const H = this.histInfo(j), M = missaoAtual(j.prog); if (!H || !M) return null;
-    const quem = (this.mapa.npcs || []).find((n) => n.id === M.npc)?.nome?.split(',')[0] || M.npc, tot = totalMissao(M);
-    const l1 = M.cap > 0 ? `Cap. ${M.cap} · ${M.nome}` : `Missão: ${M.nome}`;
-    const l2 = H.e >= 0 ? `${tot > 1 ? `Parte ${H.e + 1}/${tot} · ` : ''}${H.txt || ''}` : (j.prog.nivel | 0) < (M.nv | 0) ? `Libera no Nv ${M.nv} (${quem})` : `Fale com ${quem}`;
-    const a = H.alvo, ok = (j.prog.nivel | 0) >= (M.nv | 0) && a && Number.isFinite(a.x);
-    return [l1, l2, /Pront|Volte/.test(l2) ? 1 : 0, ...(ok ? [r1(a.x), r1(a.z), a.nome || 'a missão'] : [])];
   },
   // os botões de lugar do jogo (construcao.gd _botoes_estacao, caverna.gd _botao_do_selo, jantar.gd), com as mesmas
   // contas de perto que o servidor usa para aceitar: e = mesa de criar (bancada/bigorna, abre o Criar); f = fornalha ou fogão
@@ -944,7 +924,6 @@ export const Leve = {
       ...(j.pesca ? { pe: [j.pesca.st, j.pesca.st === 'briga' ? Math.round(j.pesca.prog * 100) : 0] } : {}), // pescando (etapa 6): o estado e a barra da briga
       ...((() => { const l = this.spotsLeve(j); return l.length ? { sp: Math.round(l[0][1]), ss: l.slice(0, 12).map(([v]) => [r1(v.x), r1(v.z), PESCA.spots[v.tipo]?.cor || '#7fd0ff', PESCA.spots[v.tipo]?.nome || 'Spot']) } : {}; })()), // metros até o spot de pesca à vista; ss: os spots no mapa (à vista ou com o Radar, como no jogo)
       ...((() => { const a = this.alvoLeve(j) || this.maisPerto(j); return a && a.id && m.some((o) => o[4] === a.id) ? { al: a.id } : {}; })()),
-      ...((() => { const H = this.histInfo(j); return H?.npc ? { hn: H.npc, hm: H.nome } : {}; })()),
       ...(j.leveDisp ? { ds: 1 } : {}), ...(j.sta < j.staMax ? { sa: [Math.floor(j.sta), Math.round(j.staMax), j.semFolego ? 1 : 0] } : {}), // Disparada ligada; estamina (só quando gastou), como a barrinha do jogo // o NPC da missão principal agora: a janela dele ganha o botão "Missão: …" (conversa.gd _quer_missao) // al: o monstro que o próximo golpe pega (André 2026-11-27: círculo vermelho nele)
       ...((() => { const b = this.bfLeve(this.bfJogador(j)), a = this.alvoLeve(j), ba = a && !a.morto && this.bfInimigo ? this.bfLeve(this.bfInimigo(a)) : []; return { ...(b.length ? { bf: b } : {}), ...(ba.length ? { ba } : {}) }; })()), // buffs e debuffs (André 2026-11-27: "ícones de buff" iguais ao jogo, buffs.gd): os meus e os do alvo
       // perto da água (André 2026-11-27: "aparecer opção de pescar e usar o barquinho se eu tiver na bag"), as mesmas contas do
@@ -953,7 +932,6 @@ export const Leve = {
       ...((() => { for (const C of TUNEIS) if (dentroDaCaverna(C, j.x, j.z, (j.y || 0) + 0.3)) return { cv: C.id }; return {}; })()), // dentro de uma caverna: o leve desenha o túnel escuro (painel-tuneis.json)
       ...this.navioLeve(j), // o navio mercante (transporte.gd _estado_botao "navio" e abrir_navio)
       ...(j.veiculo === 'navio' ? { vc: 'n' } : j.veiculo === 'barquinho' ? { vc: 'b' } : (() => { const o = {}; if (!j.pesca && !j.veiculo && contar(j.prog.mochila, 'vara') > 0 && acharPonto(j, (a, b) => fundoAgua(a, b) > 0.05, 4.4)) o.ag = 1; if (!j.veiculo && contar(j.prog.mochila, 'barquinho') > 0 && acharPonto(j, (a, b) => fundoAgua(a, b) >= VEICULOS.barquinho.fundo, 4)) o.bq = 1; return o; })()),
-      ...((() => { const x = this.missaoVezLeve(j); return x ? { mv: x } : {}; })()), // a barra da missão da vez com o Ir (missao_ativa.gd)
       ...((() => { const x = this.pertoLeve(j); return x ? { ex: x } : {}; })()), // os botões de lugar do jogo (pertoLeve)
       ...(this.emCombate(j) ? { lu: 1, as: j.acaoSeq | 0 } : {}), // as: conta os golpes do herói (a página desenha o corte quando muda) // em luta (bateu ou apanhou nos últimos ESTAMINA.combate s): o cartão de baixo vira "Em luta" (André 2026-11-26)
     };
