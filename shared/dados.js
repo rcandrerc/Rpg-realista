@@ -4567,7 +4567,7 @@ export const CIDADE = {
   eras: [
     null,
     { nome: 'Acampamento', subir: { casas: 2, predios: ['lenhador', 'pedreira'] } },
-    { nome: 'Aldeia', subir: { casas: 4, predios: ['pescador', 'poco', 'ferraria', 'venda'] } },
+    { nome: 'Aldeia', subir: { casas: 4, predios: ['pescador', 'poco', 'ferraria', 'venda', 'comercio'] } }, // + a Casa do Comércio (André 2026-12-23: "tem que ser pré-requisito pra algum nível, senão ninguém põe")
     { nome: 'Vila', subir: { casas: 6, predios: ['celeiro', 'taverna', 'fazenda'] } }, // André 2026-12-20: "do nível 3 para o 4 tem que ter um celeiro"
     { nome: 'Cidade', subir: { casas: 8, grandes: 2, predios: ['capela', 'estabulo', 'praca'] } },
     { nome: 'Capital' },
@@ -4622,8 +4622,9 @@ export const CIDADE = {
     // menor dessa casa... em cada clã"): a do Rio Claro em ponto menor, de entrar. npcs = [funcao, x, z, giro] no espaço do
     // prédio (frente +z): o leiloeiro atrás do balcão do fundo (leilão), o instrutor à esquerda (resetar build), a alquimista
     // à direita (alquimia) e o quadro de contratos da Guilda do lado da porta (mural: abre a aba Guilda). Pronto, vale para
-    // qualquer um, de qualquer clã (shared/cidade.js oficioCidadePerto)
-    comercio: { nome: 'Casa do Comércio', m: 'cid_comercio', npcs: [['leilao', 0, -4.2, 0], ['resetar', -2.9, -0.6, Math.PI / 2], ['alquimia', 2.9, -0.6, -Math.PI / 2], ['mural', -3.2, 3.6, Math.PI / 2]],
+    // qualquer um, de qualquer clã (shared/cidade.js oficioCidadePerto). A mestra da Guilda (guilda) do lado do quadro (André
+    // 2026-12-23: "só tá faltando o npc da guilda"): falar com ela abre a aba Guilda, como o quadro
+    comercio: { nome: 'Casa do Comércio', m: 'cid_comercio', npcs: [['leilao', 0, -4.2, 0], ['resetar', -2.9, -0.6, Math.PI / 2], ['alquimia', 2.9, -0.6, -Math.PI / 2], ['mural', -3.2, 3.6, Math.PI / 2], ['guilda', -2.6, 2.6, Math.PI / 2]],
       custo: { madeira: 40, pedra: 50 }, obraH: 8, era: 2 },
     // a Fazenda e o Estábulo (André 2026-12-19). Fazenda: 6 canteiros (CIDADE.fazenda), o cultivo escolhido na janelinha vira o
     // farm da hora. Estábulo: o tratador vende o cavalo (CIDADE.estabulo) a quem é da raça da cidade

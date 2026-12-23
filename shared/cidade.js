@@ -104,6 +104,15 @@ function faltaPredioEra(B) {
   return null;
 }
 
+// o próximo prédio que o líder bot faz: o que a Era pede e, com a cidade já na Era do prédio, a Casa do Comércio (André
+// 2026-12-23: ela virou pré-requisito da Aldeia para a Vila; quem já tinha passado dela ficava sem, e sem ela não há leilão
+// nem Guilda no mundo). Vale para a cidade de qualquer clã bot
+function proximoPredioBot(B) {
+  const t = faltaPredioEra(B); if (t) return t;
+  const T = CIDADE.predios.comercio;
+  return T && eraCidade(B) >= (T.era || 1) && !(B.cidade.pr || []).some((p) => p.t === 'comercio') ? 'comercio' : null;
+}
+
 // o giro (0 a 3) que vira a porta (+z do modelo) para o centro da cidade (André 2026-12-18: "as portas estão contra")
 export const portaParaCentro = (lx, lz) => ((Math.round(Math.atan2(-lx, -lz) / (Math.PI / 2)) % 4) + 4) % 4;
 // o retângulo (x0, z0, x1, z1) do prédio p da cidade de centro (x, z); null se o tipo não existe
@@ -794,7 +803,7 @@ export const Cidade = {
     return true;
   },
   // o material que a cidade do clã pede AGORA, em itens { lenha: n, pedra: n }: a Casa do Governador, a obra parada sem material
-  // ou o próximo prédio que a Era pede (o mesmo de obraBotCidade). O líder bot manda farmar isto antes do material do nível do
+  // ou o próximo prédio que a Era pede (o mesmo de obraBotCidade, proximoPredioBot). O líder bot manda farmar isto antes do material do nível do
   // clã (cla.js faltaClaNpc): o clã só sobe com a Era completa (subirCla), e antes ninguém juntava o material das obras, que
   // esperavam obraGov.botCompraH h para o líder comprar (André 2026-12-21: "pra evoluir a do clã tem pré-requisitos, preciso
   // que você ensine eles a evoluir"). Vale igual para a cidade de qualquer clã: só o líder bot usa
@@ -804,7 +813,7 @@ export const Cidade = {
     if (C.gov) return C.gov.fim ? {} : Object.fromEntries(this.govFalta(C));
     const ob = (C.pr || []).find((p) => p.obra > 0);
     if (ob) return faltaObra(ob) ? itens(ob.f) : {};
-    const t = faltaPredioEra(B);
+    const t = proximoPredioBot(B);
     return t ? itens(CIDADE.predios[t].custo) : {};
   },
   // o líder bot constrói (parte do "cuidar do clã"): uma obra por vez, o próximo prédio que a Era pede, no primeiro lugar livre.
@@ -820,7 +829,7 @@ export const Cidade = {
       if (mudou) this.avisarBases?.();
       return mudou;
     }
-    const t = faltaPredioEra(B); if (!t) return false;
+    const t = proximoPredioBot(B); if (!t) return false;
     const raio = raioCidade(B);
     for (let d = 8; d <= raio; d += 2) {
       const n = Math.max(8, Math.round(2 * Math.PI * d / 4));
