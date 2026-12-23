@@ -84,21 +84,24 @@ export function lerCidade(c) {
 const ehCasa = (t) => t.startsWith('casa');
 const ehGrande = (t) => t.startsWith('casa_grande');
 const prontos = (C, f) => (C?.pr || []).filter((p) => !(p.obra > 0) && f(p.t)).length;
+// os prédios que a Era pede: os dela e os das Eras de antes que a cidade ainda não tem (André 2026-12-23: um pedido que entrou
+// depois, como a Casa do Comércio na Aldeia, vale também para quem já tinha passado daquela Era)
+export const prediosDaEra = (era) => [...new Set(CIDADE.eras.slice(1, era + 1).flatMap((E) => E?.subir?.predios || []))];
 // cada pedido da próxima Era: [texto, feito 1/0]. null = última Era
 export function requisitosEra(B) {
   const C = B?.cidade, era = eraCidade(B), S = CIDADE.eras[era]?.subir; if (!S || !C) return null;
   const l = [];
   if (S.casas) { const n = prontos(C, ehCasa); l.push([`Casas ${Math.min(n, S.casas)}/${S.casas}`, n >= S.casas ? 1 : 0]); }
   if (S.grandes) { const n = prontos(C, ehGrande); l.push([`Casas grandes ${Math.min(n, S.grandes)}/${S.grandes}`, n >= S.grandes ? 1 : 0]); }
-  for (const t of S.predios || []) l.push([CIDADE.predios[t].nome, prontos(C, (q) => q === t) ? 1 : 0]);
+  for (const t of prediosDaEra(era)) l.push([CIDADE.predios[t].nome, prontos(C, (q) => q === t) ? 1 : 0]);
   if (era >= CIDADE.seguraAteEra) l.push(['Fora da zona segura do começo', zonaCidade(B.x, B.z) === 'segura' ? 0 : 1]);
   return l;
 }
 // o próximo prédio que falta para a Era (o líder bot constrói este): tipo ou null
 function faltaPredioEra(B) {
-  const C = B.cidade, S = CIDADE.eras[eraCidade(B)]?.subir; if (!S) return null;
+  const C = B.cidade, era = eraCidade(B), S = CIDADE.eras[era]?.subir; if (!S) return null;
   const tem = (f) => (C.pr || []).filter((p) => f(p.t)).length; // em obra também conta: já vai ficar pronto
-  for (const t of S.predios || []) if (!tem((q) => q === t)) return t;
+  for (const t of prediosDaEra(era)) if (!tem((q) => q === t)) return t;
   if (S.grandes && tem(ehGrande) < S.grandes) return 'casa_grande';
   if (S.casas && tem(ehCasa) < S.casas) return 'casa';
   return null;

@@ -7,6 +7,7 @@
 import { Simulacao, MAPA_CLAREIRA, CIDADE, VILAS_MUNDO, VILAS_TERRENO, TOTENS, CATALISADOR, ITENS } from '../../shared/index.js';
 import { montarBase } from '../../shared/base.js';
 import { naPeca, MODELOS_VILA } from '../../shared/vilas.js';
+import { prediosDaEra } from '../../shared/cidade.js';
 import { readFileSync } from 'node:fs';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -93,7 +94,7 @@ ok(CIDADE.eras[2].subir.predios.includes('comercio'), 'a Aldeia pede a Casa do C
   const CN = CLAS_NPC.find((C) => s2.baseDoClaNpc(C)), B2 = s2.baseDoClaNpc?.(CN), E2 = s2.clasNpc?.[CN.id];
   if (B2 && E2) {
     B2.nv = 3; const Cd = s2.cidadeDe(B2); delete Cd.gov;
-    const quer = [...CIDADE.eras[3].subir.predios, ...Array(CIDADE.eras[3].subir.casas).fill('casa')];
+    const quer = [...prediosDaEra(3).filter((t) => t !== 'comercio'), ...Array(CIDADE.eras[3].subir.casas).fill('casa')];
     Cd.pr = quer.map((t, i) => ({ t, lx: -40 + i * 9, lz: 40, r: 0 }));
     ok(Object.keys(s2.materialCidadeNpc(B2)).length > 0, 'líder bot na Vila sem a Casa do Comércio junta o material dela');
     s2.obraBotCidade(B2, E2, CN);
@@ -111,4 +112,22 @@ ok(CIDADE.eras[2].subir.predios.includes('comercio'), 'a Aldeia pede a Casa do C
   const gd = readFileSync(new URL('../../godot-prototipo/base_cla.gd', import.meta.url), 'utf8'), cv = readFileSync(new URL('../../godot-prototipo/cidade_viva.gd', import.meta.url), 'utf8');
   ok(gd.includes('"guilda": ["guilda"]') && gd.includes('"guilda": "Mestra da Guilda"') && /"guilda": \["shino"/.test(gd), 'app: a mestra da Guilda tem roupa, nome e o botão da Guilda');
   ok(/"alquimia", "guilda"\]/.test(cv), 'app: a mestra da Guilda tem corpo (cidade_viva.gd)');
+}
+
+// quem já passou da Aldeia sem ela (André 2026-12-23: "a maioria dos clãs já está no nível 4, pra ir pro 5 obriga quem não
+// tem"): toda Era depois da Aldeia também pede a Casa do Comércio
+{
+  B.nv = 4; const Cd = s.cidadeDe(B), S4 = CIDADE.eras[4].subir;
+  Cd.pr = [...prediosDaEra(4).filter((t) => t !== 'comercio'), ...Array(S4.casas - S4.grandes).fill('casa'), ...Array(S4.grandes).fill('casa_grande')].map((t, i) => ({ t, lx: -40 + (i % 6) * 9, lz: 30 + Math.floor(i / 6) * 9, r: 0 }));
+  const R4 = s.requisitosEraCidade(B);
+  ok(R4.some((q) => q[0] === 'Casa do Comércio' && !q[1]), 'na Cidade sem a Casa do Comércio: o quadro da Era pede ela');
+  ok(/casa do comércio/.test(s.faltaEraCidade(B) || ''), `não sobe para a Capital sem ela (${s.faltaEraCidade(B)})`);
+  Cd.pr.push({ t: 'comercio', lx: 20, lz: -20, r: 0 });
+  ok(!s.requisitosEraCidade(B).some((q) => q[0] === 'Casa do Comércio' && !q[1]), 'com ela pronta, o pedido fica verde');
+  ok(!CIDADE.eras[3].subir.predios.includes('comercio') && s.requisitosEraCidade({ ...B, nv: 3 }).some((q) => q[0] === 'Casa do Comércio'), 'a Vila também pede (sem repetir na lista dela)');
+  // vale para qualquer prédio das Eras de antes (André 2026-12-23: "qualquer prédio... obriga os prédios antigos")
+  Cd.pr = Cd.pr.filter((p) => p.t !== 'celeiro');
+  ok(s.requisitosEraCidade(B).some((q) => q[0] === 'Celeiro' && !q[1]), 'na Cidade sem o Celeiro (da Vila): o quadro pede ele');
+  ok(new Set(s.requisitosEraCidade(B).map((q) => q[0])).size === s.requisitosEraCidade(B).length, 'nenhum pedido repetido');
+  B.nv = 2;
 }

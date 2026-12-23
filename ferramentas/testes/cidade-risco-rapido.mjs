@@ -6,7 +6,7 @@
 // Uso: node ferramentas/testes/cidade-risco-rapido.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CIDADE, CLA } from '../../shared/index.js';
 import { acharLugarBase, motivoBase } from '../../shared/base.js';
-import { zonaCidade } from '../../shared/cidade.js';
+import { zonaCidade, prediosDaEra } from '../../shared/cidade.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const semVeio = (x, z, r = CLA.base.pegada) => !(MAPA_CLAREIRA.veios || []).some((v) => Math.abs(v.x - x) < r && Math.abs(v.z - z) < r);
 const fora = (x, z) => zonaCidade(x, z) !== 'segura' && semVeio(x, z);
@@ -34,7 +34,7 @@ s.carregarClasNpc(null); s.passoBasesNpc();
 const seg = CLAS_NPC.map((C) => ({ C, B: s.baseDoClaNpc(C), E: s.clasNpc[C.id] })).find((o) => o.B && o.E && zonaCidade(o.B.x, o.B.z) === 'segura');
 ok(!!seg, `clã bot na zona segura (${seg?.C.id})`);
 seg.E.nv = 2; seg.B.nv = 2; const Cd = s.cidadeDe(seg.B); delete Cd.gov;
-Cd.pr = [...CIDADE.eras[2].subir.predios, ...Array(CIDADE.eras[2].subir.casas).fill('casa')].map((t, i) => ({ t, lx: -40 + i * 9, lz: 40, r: 0 }));
+Cd.pr = [...prediosDaEra(2), ...Array(CIDADE.eras[2].subir.casas).fill('casa')].map((t, i) => ({ t, lx: -40 + i * 9, lz: 40, r: 0 }));
 const raio = CLA.base.distMin; // nenhum lugar: cidades de mentira em volta de tudo (só para o teste)
 const x0 = seg.B.x, z0 = seg.B.z, falsas = {};
 for (let dx = -1000; dx <= 1000; dx += raio * 0.9) for (let dz = -1000; dz <= 1000; dz += raio * 0.9) if (Math.hypot(dx, dz) > 50) { const k = `f${Object.keys(falsas).length}`; falsas[k] = { k, x: x0 + dx, z: z0 + dz }; }

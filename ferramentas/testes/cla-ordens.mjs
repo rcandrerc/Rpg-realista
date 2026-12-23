@@ -4,6 +4,7 @@
 // Uso: node ferramentas/testes/cla-ordens.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLAS_NPC_ORDENS, NPC_VIDA, CLA, AMIGOS_VIRTUAIS, RIVAIS } from '../../shared/index.js';
 import { sortearRecruta, RECURSOS_CLA } from '../../shared/cla.js';
+import { prediosDaEra } from '../../shared/cidade.js';
 import './_tudo-aberto.mjs';
 import { MORAL as MORAL_REGRA } from '../../shared/dados.js'; MORAL_REGRA.nova = false; MORAL_REGRA.dia.ligado = false; // a regra antiga da moral (faixas, Livre, cota de horas) continua atrás de MORAL.nova; a nova: moral-nova.mjs
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -132,7 +133,7 @@ ok(true, 'simulação roda com o líder comandando');
     const Cd = s4.cidadeDe(B4); Cd.pr = []; s4.obraBotCidade = () => false; s4.passoClasNpc();
     ok(E4.nv === nvC, `cidade vazia: o clã bot não sobe (${s4.faltaEraCidade(B4)})`);
     const S = CIDADE.eras[Math.min(5, E4.nv)].subir;
-    [...(S.predios || []), ...Array(S.casas || 0).fill('casa'), ...Array(S.grandes || 0).fill('casa_grande')].forEach((t, i) => Cd.pr.push({ t, lx: -40 + i * 8, lz: 40, r: 0 })); // os prédios da próxima Era prontos
+    [...prediosDaEra(Math.min(5, E4.nv)), ...Array(S.casas || 0).fill('casa'), ...Array(S.grandes || 0).fill('casa_grande')].forEach((t, i) => Cd.pr.push({ t, lx: -40 + i * 8, lz: 40, r: 0 })); // os prédios da próxima Era prontos
     if (/zona segura/.test(s4.faltaEraCidade(B4) || '')) { B4.x = 760; B4.z = 100; }
   }
   s4.passoClasNpc();

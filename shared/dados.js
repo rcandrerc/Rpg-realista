@@ -4563,7 +4563,9 @@ export const CIDADE = {
   // administração, satisfação de população, salário, empregados, tudo isso acabou"): sem moradores, comida, lenha, empregos,
   // desgaste, pedidos e comércio. A Era sobe com prédios PRONTOS (subir: casas = qualquer casa, grandes = casas grandes,
   // predios = um de cada tipo), além do que o clã paga para subir de nível (CLA.niveis). Alguns prédios dão um farm AFK
-  // pequeno por hora direto no Baú do Clã (predios[].farm, CIDADE.farm)
+  // pequeno por hora direto no Baú do Clã (predios[].farm, CIDADE.farm). Os prédios somam: cada Era pede também os das Eras
+  // de antes que a cidade não tem (André 2026-12-23: "qualquer prédio pra evoluir pro próximo obriga os prédios antigos que não
+  // estavam prontos, porque a mudança ocorreu depois"; shared/cidade.js prediosDaEra)
   eras: [
     null,
     { nome: 'Acampamento', subir: { casas: 2, predios: ['lenhador', 'pedreira'] } },
