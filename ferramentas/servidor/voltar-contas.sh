@@ -133,7 +133,7 @@ fi
 cp "$ARQ" "$PASTA/contas.db.novo" && mv "$PASTA/contas.db.novo" "$PASTA/contas.db"
 [ -n "$DONO" ] && chown "$DONO:$DONO" "$PASTA/contas.db" "$COPIAS" 2>/dev/null || true
 echo "Banco de antes guardado em $guardado (para desfazer: voltar-contas.sh $guardado)"
-[[ "$ORIGEM" == *.tar ]] && echo "Atenção: a cópia de fora da máquina vem sem sessões e sem as chaves de IA: todos entram de novo com o Google e põem a chave de IA de novo."
+[[ "$ORIGEM" == *.tar ]] && echo "Atenção: a cópia de fora da máquina vem sem sessões (e sem a coluna antiga de chave de IA, que nem se usa mais): todos entram de novo com o Google."
 
 if [ -n "$SERVICO" ]; then
   systemctl start "$SERVICO"

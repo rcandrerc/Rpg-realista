@@ -18,7 +18,7 @@ ok(!('aviso' in Z), 'texto do aviso "amizade +n" removido dos dados');
 
 s.eventos = [];
 for (let i = 0; i < Z.conversa + 2; i++) s.ouvirAmiga('andre', 'oi tudo bem? ' + i);
-s.tempo += AMIGA.memoria.pausa + 1; s.diarioAmiga();
+s.tempo += AMIGA.memoria.pausa + 1;
 ok(s.amizadeAmiga(d) === 0, 'conversa longa não sobe amizade');
 
 const time = { membros: ['andre', c.id] }; d.time = time; c.time = time;

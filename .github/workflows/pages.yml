@@ -119,8 +119,6 @@ jobs:
           ABRIR_SERVIDOR: ${{ inputs.abrir_servidor && '1' || '0' }}
           URGENTE: ${{ inputs.servidor_agora && '1' || '' }} # servidor_agora: pacote urgente (instala na hora, menos no bloqueio do lançamento)
           CRIAR_CHAVE_ASSINATURA: ${{ inputs.criar_chave_assinatura && '1' || '0' }}
-          GEMINI_CHAVE: ${{ secrets.GEMINI_CHAVE }} # IA da Cecília: os segredos vão só dentro do pacote trancado (nunca no site aberto)
-          GROQ_CHAVE: ${{ secrets.GROQ_CHAVE }} # IA da Cecília (Groq, preferida quando existe)
       - name: Atualização do app Godot em /atualizacao (gerada pelo apk.yml no release "atualizacao")
         env:
           GH_TOKEN: ${{ github.token }}

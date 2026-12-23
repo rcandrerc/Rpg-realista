@@ -35,7 +35,6 @@ export const ARQUIVOS = [
   'shared/cerebro.js',        // motor de regras dos NPCs
   'shared/leilao-bots.js',    // leilão dos bots
   'shared/revanche.js',       // revanche do líder
-  'server/ia-amiga.js',       // conversa por IA
   'ferramentas/testes/regra-unica-bots.mjs',
   'ferramentas/testes/trava-cerebro-unico.mjs',
   // a própria trava
@@ -46,7 +45,7 @@ export const ARQUIVOS = [
 export const DADOS = [
   'AMIGA', 'mesclarAmigo', 'rivalGeada', 'DARIO', 'AV_PROMOVIDOS', 'AVENTUREIROS', 'AMIGOS_VIRTUAIS', 'MORAL',
   'FICHA_RECRUTA', 'SEGUE_VEICULO', 'CARAVANA', 'CLAS_NPC_REGRAS', 'CLAS_NPC_ORDENS', 'CLAS_NPC', 'LIDERES_CLA',
-  'NPC_SOLDADO', 'DESCULPAS_SAIR', 'IA_CONVERSA', 'REPERTORIO', 'DIALOGO', 'REACOES', 'NPC_VIDA', 'LEILAO_BOT',
+  'NPC_SOLDADO', 'REPERTORIO', 'DIALOGO', 'REACOES', 'NPC_VIDA', 'LEILAO_BOT',
   'CEREBRO', 'PACK_BOT', 'TOTEM_BOT', 'BOT_MORTES', 'FALAS_GUERRA', 'ASSUNTOS_GUERRA', 'DUPLAS_GUERRA',
   'NPC_CASA_BASE', 'KIRA', 'RUFO', 'LIS', 'GAEL', 'KAEL', 'VAREK', 'ULRIC', 'SIGRUN', 'THORVALD', 'LEANDRO',
   'RENATA', 'ROMULO', 'MOANA', 'CAETANO', 'LIDERES_NOVOS_6X6', 'RIVAIS', 'LIA',

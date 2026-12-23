@@ -2,8 +2,7 @@
 // do nível, voltam para a vila, vendem, consertam, compram poção, de noite ficam na vila), sem casa, save na tabela mundo,
 // nunca passam do jogador mais alto do servidor, e ganham XP devagar no tempo em que ninguém jogou.
 // Uso: node ferramentas/testes/aventureiros.mjs
-import { Simulacao, MAPA_CLAREIRA, AVENTUREIROS, AMIGOS_VIRTUAIS, CEREBRO, NPC_VIDA, CRIADOR, aparenciaValida, IA_CONVERSA } from '../../shared/index.js';
-IA_CONVERSA.ligada = true; // testa o sistema de IA guardado (desligado no jogo desde 2026-11-18)
+import { Simulacao, MAPA_CLAREIRA, AVENTUREIROS, AMIGOS_VIRTUAIS, CEREBRO, NPC_VIDA, CRIADOR, aparenciaValida } from '../../shared/index.js';
 import { NPCS_NO_MUNDO, AV_PROMOVIDOS, CLAS_NPC } from '../../shared/dados.js'; NPCS_NO_MUNDO.aventureiros = null; // aqui o teste usa os 20 (no jogo andam só os de NPCS_NO_MUNDO)
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -70,14 +69,6 @@ for (const x of s2.amigosIa) x.amigaEntrar('andre', false);
 const lune = s2.amigosIa.find((x) => x.AMIGA.id === 'lune').amiga, lune0 = salvos.find((n) => n.id === 'lune').dados.prog;
 ok(lune.prog.nivel * 1e6 + lune.prog.xp > lune0.nivel * 1e6 + lune0.xp && lune.prog.nivel >= lune0.nivel, `2 dias fora: Lune subiu devagar (Nv ${lune0.nivel} -> ${lune.prog.nivel})`);
 ok(s2.amigosIa.every((x) => !x.amiga || x.amiga.semTeto), 'offline também sem teto, para todos');
-// com chave: conversa, e o aventureiro acompanha quem tem a chave
-const s3 = new Simulacao(MAPA_CLAREIRA); s3.iaPorChave = true;
-s3.adicionarJogador('sem', 'Sem', 'ruiva', {}); s3.adicionarJogador('com', 'Com', 'ruiva', {});
-for (const x of s3.amigosIa) { x.amigaEntrar('sem', false); x.amigaEntrar('com', true); }
-const bia = s3.amigosIa.find((x) => x.AMIGA.id === 'bia');
-ok(!bia.iaAmiga('com') && !bia.iaAmiga('sem') && bia.podeAmiga('sem') && bia.amigaDono === 'com', 'aventureiro sem IA (André 2026-11-19: IA só na Cecília e no Dario); conversa com respostas prontas e acompanha quem entrou com conversa');
-bia.amigaSair('com'); s3.removerJogador('com');
-ok(bia.amiga && bia.amigaDono == null, 'quem tinha a chave saiu: ela continua vivendo no mundo');
 // no celular: no máximo VISAO.maxBots corpos de NPC (os mais perto), o resto fica só no mapa
 {
   const { Visao, VISAO } = await import('../../server/visao.js');

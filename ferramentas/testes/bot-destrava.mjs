@@ -85,6 +85,29 @@ zerarTeleportes();
   ok(sobre > 0 && chegou != null && (s.teleportes | 0) === 0, `estrada por baixo da casa (${sobre} pontos em cima dela): deu a volta e seguiu em ${chegou?.toFixed(1)} s, ${s.teleportes | 0} teleporte(s), ${x.contornos} contorno(s) ${JSON.stringify(relatorioTeleportes()[0]?.motivos || {})}`);
   j.ia.viagem = null;
 }
+// 7) parede FINA (André 2026-12-23: "uma pancada de gente presa dentro de um galpão de armazém de uma vila"): o bot no
+//    fundo do Armazém (paredes de 0,25 m, a porta na frente, caixotes lá dentro) com o alvo atrás da parede do fundo. A grade
+//    do contorno anda de 1 m em 1 m e a parede caía entre dois pontos: o caminho passava por dentro dela e ele empurrava a
+//    parede até o teleporte. Agora sai pela porta e dá a volta andando, sem teleporte
+{
+  Object.assign(x, { paredeAmiga: orig.paredeAmiga, contornoAmiga: orig.contornoAmiga });
+  s.garantirArmazem(B); s.passo(0.05);
+  const A = B.cidade.pr.find((p) => p.t === 'armazem'), ry = (A.r | 0) * Math.PI / 2, c = Math.cos(ry), sn = Math.sin(ry);
+  const W = (qx, qz) => ({ x: B.x + A.lx + qx * c + qz * sn, z: B.z + A.lz - qx * sn + qz * c }); // espaço do prédio (porta em +z)
+  const de = W(1.5, -2.5), alvo = W(0, -14), y0 = s.terreno.altura(de.x, de.z, s.terreno.altura(de.x, de.z) + 1);
+  ok(s.terreno.altura(W(0, -4.9).x, W(0, -4.9).z, y0 + 9) > y0 + 3, 'parede do fundo do Armazém sólida entre ele e o alvo');
+  Object.assign(j, { x: de.x, z: de.z, y: y0, montado: null, time: null });
+  Object.assign(j.ia, { portao: null, viagem: null, destrava: null, desvioParede: null, contorno: null, contornoDe: null, tentaParede: 0, parede: 0, avanco: null });
+  x.cabecaAmiga = function () { j.ia.fase = 'x'; j.ia.mira = alvo; const dx = alvo.x - j.x, dz = alvo.z - j.z, d = Math.hypot(dx, dz) || 1; j.entrada = d < 1 ? { mx: 0, mz: 0 } : { mx: dx / d, mz: dz / d, correr: false }; };
+  s.teleportes = 0; zerarTeleportes(); x.contornos = 0;
+  let t = 0, pulou = false, chegou = null, porta = false;
+  for (let i = 0; i < 90 / 0.05 && !chegou; i++) {
+    const an = { x: j.x, z: j.z }; s.passo(0.05); t += 0.05; if (Math.hypot(j.x - an.x, j.z - an.z) > 1.5) pulou = true;
+    const dx = j.x - B.x - A.lx, dz = j.z - B.z - A.lz; if (dx * sn + dz * c > 5.2) porta = true; // passou pela frente (a porta)
+    if (Math.hypot(alvo.x - j.x, alvo.z - j.z) < 1.2) chegou = t;
+  }
+  ok(chegou != null && porta && !pulou && (s.teleportes | 0) === 0, `sai do Armazém pela porta e dá a volta: chegou em ${chegou?.toFixed(1)} s, porta ${porta}, ${s.teleportes | 0} teleporte(s), ${x.contornos} contorno(s) ${JSON.stringify(relatorioTeleportes()[0]?.motivos || {})}`);
+}
 // 3) o ponto livre: tenta o lado do destino primeiro e nunca passa de BOT_DESTRAVA.pulo; sem lugar livre, fica
 {
   const p = pontoDestrava((px, pz) => px > 3, 0, 0, 1, 0);

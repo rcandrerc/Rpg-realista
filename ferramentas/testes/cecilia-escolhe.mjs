@@ -107,7 +107,6 @@ for (const quem of ['cecilia', 'dario']) {
     for (const t of ['vamos, eu te sigo', 'pô, vamos, eu te sigo', 'vai na frente que eu vou', 'me leva', 'escolhe você, eu vou atrás de você'])
       ok(c.assuntoAmiga(t) === 'liderar', `${N}: "${t}" é ela/ele escolher e ir na frente`);
     ok(c.assuntoAmiga('não te sigo não') !== 'liderar', `${N}: "não te sigo" não é`);
-    ok(c.regraValeSobreIaAmiga('andre', 'liderar', 'vamos, eu te sigo', 'conversa'), `${N}: "te sigo" vale sobre a IA (que podia perguntar "pra onde?")`);
   }
   // o "escolhe aí" -> proposta -> "bora" do caso 1, agora com os dois
   {

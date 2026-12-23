@@ -147,7 +147,7 @@ func tocou_tela(pos: Vector2) -> void:
 	var dist: float = Vector2(outros[achou].no.position.x - m.heroi.position.x, outros[achou].no.position.z - m.heroi.position.z).length()
 	var ver := [["Equipamento", pedir_equip.bind(achou)]] # André 2026-11-10: ver o que qualquer jogador veste (de perto)
 	var bot: bool = outros[achou].get("bot", false)
-	# André 2026-11-15: com ou sem a chave de IA, todo mundo troca, chama pro time e manda mensagem (lista de Amigos virtuais)
+	# André 2026-11-15: todo mundo troca, chama pro time e manda mensagem (sem IA desde 2026-12-23)
 	# André 2026-11-17: "Troca, seguir, conversar, duelo, tudo é igualzinho para um jogador e para ela": o mesmo cartão
 	# (cartao_acoes) para outro jogador e para a Cecília/Dario
 	if not bot or achou in m.online.amiga_ids or (m.amigos and m.amigos.conta_virtual(achou) != ""):
@@ -192,7 +192,7 @@ func cartao_acoes(achou: String, nome: String, longe: bool, bot: bool) -> Array:
 	var conta: String = (A.conta_virtual(achou) if bot else A.conta_amigo(achou)) if A else ""
 	if conta != "" and m.chat:
 		bts.append(["Mensagem", func(): esconder_cartao(); m.chat.abrir_pm(conta, nome)])
-	elif conta == "" and (bot or (m.on() and A and not A.eh_amigo_id(achou))): # ainda não é amigo (André 2026-11-16): pede e o outro decide
+	elif conta == "" and not bot and m.on() and A and not A.eh_amigo_id(achou): # ainda não é amigo (André 2026-11-16): pede e o outro decide; bot não vira amigo (André 2026-12-23)
 		bts.append(["Adicionar amigo", func(): esconder_cartao(); m.rede("amigo", {"acao": "pedir", "com": achou})])
 	if not longe:
 		bts += seguir_bt(achou, bot) + duelo_bt(achou) + [["Equipamento", pedir_equip.bind(achou)]]

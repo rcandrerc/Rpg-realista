@@ -101,11 +101,6 @@ a.dueloPedidoT = -99;
 sorte(0, () => s.duelo('a', { acao: 'pedir', com: cec.id }));
 ok(!cec.duelo, 'logo depois de recusar, mantém o não (humor)');
 cec.ia.dueloHumor = null; a.dueloPedidoT = -99;
-s.semIaAmiga = () => true; // a IA do dia acabou
-sorte(0, () => s.duelo('a', { acao: 'pedir', com: cec.id }));
-delete s.semIaAmiga;
-ok(!cec.duelo, 'IA do dia acabou: recusa');
-cec.ia.dueloHumor = null; a.dueloPedidoT = -99;
 const d0 = fila(dar);
 sorte(0, () => s.duelo('a', { acao: 'pedir', com: dar.id }));
 ok(dar.duelo && dar.duelo === a.duelo && fila(dar) === d0, 'Dario com vontade: aceita, sem fala pronta');

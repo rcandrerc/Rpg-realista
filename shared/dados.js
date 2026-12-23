@@ -1903,9 +1903,35 @@ export const LOJA_PVP = [
 // sorteio para todo mundo no dia de Brasília (shared/arena.js tomosDoDia). n tomos (skill e nível VI a X sorteados), preço
 // porNivel x nível do Tomo, dia = quantos de cada a conta compra no dia. xp2Max: teto do tempo somado da Poção de XP (s).
 export const LOJA_PVP_REGRAS = { tomos: 3, porNivel: 35, tomoDia: 1, fuso: -3, xp2Max: 24 * 3600 };
+// KEINGEAM, o amigo bot de verdade (André 2026-12-23: "um bot só, esse vai ser meu... o mais realista possível na questão
+// de ser amigo"; "falei pra tu decidir tudo"). Cérebro próprio em shared/keingeam.js (exceção ao cérebro único, só para ele),
+// falas em shared/keingeam-falas.js, sem IA. O apreço por cada jogador é um número escondido (-100 a 100), nunca aparece no
+// jogo (André: "não quero que seja igual um jogo"); o André pergunta ao Claude. Os números abaixo dizem como ele sobe e desce.
+export const KEINGEAM = {
+  conta: 'npc:keingeam', nome: 'Keingeam', id: 'keingeam', raca: 'chama', sexo: 'm', arma: 'espada', nivel: 1,
+  // jeito dele (0 a 1): brincalhão e competitivo, orgulhoso (xingamento dói mais, demora a perdoar), leal a quem fica
+  jeito: { brincalhao: 0.8, competitivo: 0.75, orgulhoso: 0.7, leal: 0.65, paciencia: 0.4, falante: 0.6 },
+  // apreço: ganho de bem sobe devagar perto do teto (x (1 - apreço/teto)); mal pesa 1,5x e deixa mágoa, que corta pela
+  // metade o bem enquanto durar e some 25% por dia; ganhoDia = no máximo isso de bem por dia (amizade não se compra num dia)
+  apreco: { teto: 120, malPesa: 1.5, ganhoDia: 9, magoaDia: 0.25, esfria: 0.4, esfriaDepois: 3 }, // esfria: perde por dia sumido depois de esfriaDepois dias
+  // o que cada coisa vale (apreço, humor de -1 a 1, mágoa 0 a 1)
+  eventos: {
+    conversa: { a: 0.4 }, risada: { a: 0.3, h: 0.04 }, elogio: { a: 1, h: 0.08 }, obrigado: { a: 0.5, h: 0.03 },
+    lutaramJuntos: { a: 1.5, h: 0.05 }, ajudou: { a: 3, h: 0.1 }, salvou: { a: 6, h: 0.15 }, presente: { a: 4, h: 0.12 },
+    desculpa: { a: 1, h: 0.03, perdoa: 0.35 },
+    ignorou: { a: -1, h: -0.05, m: 0.05 }, roubouKill: { a: -2, h: -0.08, m: 0.08 }, xingou: { a: -5, h: -0.2, m: 0.3 },
+    deixouMorrer: { a: -4, h: -0.12, m: 0.2 }, abandonou: { a: -6, h: -0.15, m: 0.3 }, recusouSempre: { a: -0.5, h: -0.03 },
+    removeu: { a: -20, h: -0.3, m: 0.6 },
+  },
+  amizade: { aceita: 12, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 10 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
+  humor: { volta: 0.15, sorteio: 0.35, ontem: 0.3 }, // volta: quanto por hora o humor volta ao do dia; sorteio: quanto o dia muda sozinho
+  conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18 }, // letras por s, s, s, falas, s
+  dia: { acorda: [7, 10], sessoes: [2, 4], sessao: [40, 150], ultimaAte: 25 }, // h, sessões no dia, min, hora (25 = 1h da manhã)
+};
+
 // Amigos e time (André 2026-11-05): até 20 amigos na conta; o time junta até 5 amigos da mesma sala.
 // XP e drop dos monstros valem para quem do time está a até 'perto' metros do monstro que caiu e lutou há pouco.
-export const AMIGOS = { soLideres: true, max: 20, pedido: 30, entrePedidos: 3, buscaMin: 2, buscaMax: 8, entreBuscas: 1, pedidoDias: 14 }; // amigos, s, s; busca por nome (André 2026-11-15): letras, resultados, s; pedido a distância guardado (dias)
+export const AMIGOS = { bots: false, soLideres: true, max: 20, pedido: 30, entrePedidos: 3, buscaMin: 2, buscaMax: 8, entreBuscas: 1, pedidoDias: 14 }; // amigos, s, s; busca por nome (André 2026-11-15): letras, resultados, s; pedido a distância guardado (dias). bots: false (André 2026-12-23: "não vou ter mais amizade com bot"): bot não entra na lista de amigos, na busca nem aceita pedido; time com eles pela reputação; os recrutas seguem no painel do clã
 // soLideres (André 2026-11-23: "tira os recrutas da minha lista... só posso adicionar líderes de clã, do lado da Chama"):
 // dos bots, só o líder de clã bot da mesma raça aparece na lista e na busca e aceita pedido (para aliança). Os recrutas
 // continuam obedecendo e no painel do clã; false volta como era.
@@ -4170,7 +4196,6 @@ export { RIOS_MUNDO, PONTES_MUNDO };
 export const RECOMECO = { data: '2026-11-11' };
 export const AMIGA = {
   id: 'cecilia', nome: 'Cecília', conta: 'a:cecilia', papel: 'a guerreira',
-  puxaAssunto: true,
   // André 2026-11-17: "se eu não responder ela não manda mais mensagem até eu falar com ela ou relogar" (só a Cecília)
   naoInsiste: true,
   // André 2026-11-17: botão Seguir no cartão dela; ela escolhe para onde vai e o herói segue. No time ela vai na frente
@@ -4263,14 +4288,11 @@ export const AMIGA = {
     // aceitou com ele bem mais fraco (André 2026-11-16: "vou te ajudar porque você é meu amigo... mas não tão grosseira")
     nivelBaixo: ['Vou sim, você é meu amigo! Mas tá {n} níveis abaixo de mim, hein... bora upar você um pouco.', 'Bora! Só não some do meu lado, que com {n} níveis de diferença os mobs te pegam fácil kkk.', 'Tô dentro! Mas cê tá {n} níveis atrás, vou ter que segurar o aggro pra você.'],
     jaNoTime: ['Ué, eu já tô no seu time! Bora caçar!'],
-    // André 2026-11-17: quando a IA dela acaba no dia ("vai descansar, já jogou demais"); depois, só "tô ocupada"
     apeloSim: ['Tá bom, tá bom... se é tão importante assim, eu vou. Manda o convite!', 'Ai, assim você me pega... beleza, eu vou. Manda o time!', 'Falando desse jeito não tem como dizer não. Bora, manda o convite!'],
     apeloNao: ['Poxa, desculpa mesmo... hoje não dá. Amanhã eu compenso, prometo.', 'Sei que é importante, mas agora não consigo mesmo. Me perdoa?'],
-    cansouIa: ['Ufa, joguei demais hoje... vou dar uma descansada. Depois a gente se fala!', 'Chega por hoje, tô exausta de tanto jogar. Vou descansar um pouco, mais tarde a gente conversa!'],
-    ocupadaIa: ['Tô meio ocupada agora, depois a gente conversa!', 'Agora não dá, tô no meu canto. Mais tarde?', 'Tô de boa aqui no meu ritmo agora. Depois a gente fala!'],
     recusa: {
       fraco: 'Hoje não, vai... você tá bem abaixo do meu nível e eu queria upar no meu ritmo. Outra hora a gente vai junto!', // André 2026-11-16
-      ocupada: 'Tô meio ocupada agora... outra hora a gente vai, tá?', // a IA dela acabou por hoje (André 2026-11-17)
+      ocupada: 'Tô meio ocupada agora... outra hora a gente vai, tá?',
       cansada: 'Ai, tô moída... deixa eu descansar um pouco antes, tá?',
       horta: 'Agora não, minha horta tá precisando de mim. Me chama daqui a pouco!',
       noite: 'De noite? Prefiro ficar em casa. Amanhã cedo a gente vai!',
@@ -4309,8 +4331,7 @@ export const AMIGA = {
   // venda). No time, "bora pescar/minerar/lenha": ela faz a própria ferramenta (pega pedra e galho soltos se faltar),
   // coleta como um jogador (vigor, profissão, mesma velocidade) perto do André e, a cada 'dividir' itens e no fim,
   // dá 'presente' (+ 'porAmizade' por ponto, até 'presenteMax') do que pegou; o resto ela oferece pelo preço de amiga.
-  // memória (André 2026-11-10: "ir aprendendo com o dia a dia"): ao fim de cada conversa a IA escreve o diário dela sobre a pessoa
-  // (até 'max' anotações curtas, as velhas resumidas) e as dicas que viram regra no jogo. pausa = s sem mensagem para fechar a conversa.
+  // memória (André 2026-11-10): as anotações guardadas de cada pessoa; quem escrevia era a IA, que saiu em 2026-12-23 (só o que já está guardado fica)
   // equipamento (André 2026-11-10): ela liga para as peças dela, pede a mais fraca e veste na hora a melhor que ganhar
   equipInteresse: { pedir: 0.4, rarMax: 3 }, // chance do "precisa de ajuda?" virar a peça mais fraca; não pede acima de Lendário
   falasEquip: {
@@ -4321,7 +4342,7 @@ export const AMIGA = {
     vestiu: 'Vesti {item}! Ficou bom em mim? Valeu demais!',
   },
   // fatos (André 2026-11-17: "se eu falar que meu pai morreu, que trabalho no restaurante... ela guarda?"): lista à parte que
-  // só cresce (a IA não reescreve), salva no banco e vai em toda conversa
+  // só cresce, salva no banco (sem IA desde 2026-12-23: nada novo entra)
   fatos: { max: 80, tamanho: 140 },
   memoria: { max: 30, tamanho: 140, pausa: 180, minimo: 2, cheia: 10, gostoMin: 3, gostoChance: 0.5,
     regras: { // dica que ele ensinou -> o que muda nela (no time de quem ensinou)
@@ -4369,19 +4390,10 @@ export const AMIGA = {
   // Chat de longe (André 2026-11-09: "falar com ela no chat como uma pessoa normal", "ter ela na lista de amigos",
   // "amigos reais e amigos virtuais, como eu fiz no Quimera", "de longe eu trocar ideia com ela e chamar ela, ou até ela
   // me chamar"). Ela fica em "Amigos virtuais" na lista do Multijogador e conversa pela mensagem privada do chat.
-  // Quem responde: a IA grátis (Gemini, só se o servidor tiver a chave GEMINI_CHAVE, até 'iaPorDia' respostas por dia)
-  // e, sem IA, as regras abaixo (palavras -> assunto -> fala + o que ela faz). A IA também só escolhe entre as mesmas ações.
+  // Quem responde: as regras abaixo (palavras -> assunto -> fala + o que ela faz). Sem IA (André 2026-12-23: "eu não quero mais que bot use IA").
   chat: {
     digitando: [1.2, 3], // segundos até a resposta (parece gente digitando)
-    pedidoCurto: 7, // palavras: até aqui "vamos"/"missão" é pedido de time mesmo com a IA achando que é conversa; mais longo, vale a IA (André 2026-11-12)
-    iaPorJogador: 300, iaPorMinuto: 8, // por conta (revisão de segurança 2026-11-19): um jogador sozinho não gasta a IA de todo mundo; passou, só ele recebe as falas prontas
-    iaPorDia: 800, // respostas por dia nas chaves do servidor (só as que a IA deu): Gemini (500) + Groq (3 modelos, cada um com seu limite) (André 2026-11-19)
-    // André 2026-11-17 ("armazenar mais do que poucas linhas"; "ela mesmo reclamar... perguntar coisas pessoais"; "não quero
-    // que ela fique me pentelhando"): a conversa guardada (e salva no banco) por pessoa; quanto ela pensa; e ela puxa
-    // assunto pela IA de vez em quando: quieto s sem ninguém falar, entre [min, max] s entre uma e outra, evento [min, max] s
-    // depois de ele subir de nível ou cair (respeitando eventoMin s desde a última)
-    historico: 40, esforco: 'high', semIa: 3 * 3600, // semIa: s (de verdade) que ela fica "ocupada" depois que a IA acaba
-    puxar: { quieto: 240, entre: [900, 1800], evento: [30, 90], eventoMin: 300 },
+    historico: 40, // a conversa guardada (e salva no banco) por pessoa (André 2026-11-17: "armazenar mais do que poucas linhas")
     chamar: { primeiro: [240, 480], entre: [600, 1200], longe: 30, espera: 150 }, combinado: 300, // ela chama o André: s até a 1ª, s entre uma e outra, m de distância, s esperando resposta
     // assunto: palavras que contam (sem acento, minúsculas)
     assuntos: {
@@ -4442,7 +4454,6 @@ export const AMIGA = {
       piada: ['Sabe por que o lobo não joga cartas? Porque sempre tem um lobo na manga... tá, essa foi ruim.', 'Minha cenoura falou que me ama. Ela é bem raiz!', 'Por que o esqueleto não briga? Porque ele não tem estômago pra isso!'],
       naoEntendi: ['Hmm, não entendi direito. Fala de outro jeito?', 'Hã? Tô aqui regando a horta, me explica melhor!', 'Hehe, você tá falando enigma? Me explica!', 'Haha, sério? Conta mais!', 'Hmm, faz sentido... acho. Mas me chama pra caçar que eu entendo na hora!', 'Kkk não peguei essa. Quer caçar, pescar ou só bater papo?', 'Tô meio distraída com a horta, repete pra mim?'],
       tchau: ['Tchau! Me chama quando quiser.', 'Até mais! Cuidado por aí.', 'Falou! Vou voltar pra minha horta.', 'Vai lá! Não morre pra lobo, hein?', 'Beijo! Amanhã tem mais.'],
-      semIa: 'Tô meio cansada de conversar hoje, mas me chama pra caçar que eu topo!',
       // ela chama o André (sozinha, de vez em quando, quando ele está longe e fora do time)
       // convite pelo que vocês mais fazem juntos (memória: gostos)
       chamaGosto: { time: 'Bora caçar de novo? Tô com saudade das nossas caçadas!', pescar: 'Bora pescar? Sei que você curte!', minerar: 'Bora minerar juntos de novo? Tô precisando de minério!', lenha: 'Bora cortar lenha? Igual da outra vez!' },
@@ -4475,8 +4486,7 @@ export const AMIGA = {
 // ---------- Dario, o amigo (André 2026-11-11) ----------
 // "Mais um NPC estilo Cecília, só que homem e guerreiro também." Idêntico a ela em tudo (shared/amiga.js): mochila de 4
 // páginas, ouro, terreno com casa e horta (vizinho ao dela, começa do zero), amizade, diário e gostos, tudo só dele.
-// Rotina e decisões próprias: os dois podem estar no time do André ao mesmo tempo (TIME.max 5). A IA usa a chave de
-// quem conversa, a mesma da Cecília. Aqui só o que muda; o resto vem da AMIGA (mesclarAmigo).
+// Rotina e decisões próprias: os dois podem estar no time do André ao mesmo tempo (TIME.max 5). Aqui só o que muda; o resto vem da AMIGA (mesclarAmigo).
 function mesclarAmigo(base, muda) {
   if (!muda || typeof muda !== 'object' || Array.isArray(muda)) return muda === undefined ? base : muda;
   const r = { ...base };
@@ -4512,8 +4522,6 @@ export const DARIO = mesclarAmigo(AMIGA, {
     jaNoTime: ['Já tô no seu time, parceiro. Bora caçar!'],
     apeloSim: ['Tá, tá... se é importante assim, eu vou. Manda o convite.', 'Desse jeito não tem como negar. Bora, manda o time.'],
     apeloNao: ['Foi mal, parceiro... hoje não dá mesmo. Amanhã eu compenso.', 'Sei que é importante, mas agora não consigo. Desculpa.'],
-    cansouIa: ['Joguei demais hoje. Vou dar uma pausa, depois a gente se fala.', 'Chega por hoje, tô moído. Mais tarde a gente conversa.'],
-    ocupadaIa: ['Tô ocupado agora. Depois a gente fala.', 'Agora não, parceiro. Mais tarde.', 'Tô no meu ritmo aqui. Depois a gente troca ideia.'],
     recusa: {
       fraco: 'Hoje não. Cê tá bem abaixo do meu nível e eu queria upar no meu ritmo. Outra hora a gente vai.',
       ocupada: 'Tô meio ocupado agora. Outra hora a gente vai.',
@@ -4578,7 +4586,6 @@ export const DARIO = mesclarAmigo(AMIGA, {
       piada: ['Sabe por que o lobo perdeu o duelo? Faltou dente pra tanta coragem... tá, essa foi fraca.', 'Minha batata me desafiou. Descasquei ela na hora.', 'Por que o esqueleto não luta? Porque não tem estômago pra isso.'],
       naoEntendi: ['Hmm, não entendi. Fala de outro jeito?', 'Hã? Tava concentrado na horta, me explica melhor.', 'Isso foi charada? Explica aí.', 'Haha, entendi nada, mas tô contigo.', 'Hmm, saquei mais ou menos. Bora caçar que eu entendo melhor!', 'Repete aí, tava amolando a espada.'],
       tchau: ['Falou! Me chama quando quiser.', 'Até mais! Cuidado por aí.', 'Tchau! Vou voltar pra minha horta.', 'Vai firme! Qualquer coisa me chama.', 'Falou, parceiro. Até a próxima caçada.'],
-      semIa: 'Tô cansado de conversar hoje, mas me chama pra caçar que eu topo!',
       chamaGosto: { time: 'Bora caçar de novo? Tô com a espada coçando.', pescar: 'Bora pescar? Sei que você curte.', minerar: 'Bora minerar? Tô precisando de minério.', lenha: 'Bora cortar lenha? Igual da outra vez.' },
       chama: [
         { texto: 'Ei! Bora caçar uns lobos? Tô parado demais aqui.', quer: 'time' },
@@ -4625,7 +4632,7 @@ export const AVENTUREIROS = AV.filter(([id]) => !AV_PROMOVIDOS.includes(id)).map
   id, nome, conta: 'a:' + id, papel: g === 'm' ? 'o aventureiro' : 'a aventureira', genero: g,
   persona: `${g === 'm' ? 'um aventureiro' : 'uma aventureira'} de anime num RPG medieval de fantasia: ${jeito}`,
   visual: g === 'm' ? 'cabelo_m' : 'ruiva', aparencia: { cabelo, olhos, pele, roupa, calca, altura, penteado }, // penteado null = o cabelo do próprio corpo
-  terreno: null, nivelInicial: nivel, gosto, puxaAssunto: false, naoInsiste: false, seguivel: false, convida: false, recomecoJogo: null, // o recomeço de 2026-11-17 é só da Cecília e do Dario
+  terreno: null, nivelInicial: nivel, gosto, naoInsiste: false, seguivel: false, convida: false, recomecoJogo: null, // o recomeço de 2026-11-17 é só da Cecília e do Dario
 }));
 // os amigos virtuais do jogo, na ordem (a Cecília é a própria Simulacao; os outros vêm em shared/amiga.js contextoDeAmigo)
 export const AMIGOS_VIRTUAIS = [AMIGA, DARIO, ...AVENTUREIROS];
@@ -5174,7 +5181,7 @@ export function defRecruta(m, lider, nomeCla, raca) {
     id: m.id, nome: m.nome, conta: 'r:' + m.id, papel: f ? 'a recruta' : 'o recruta', genero: f ? 'f' : 'm',
     persona: `${f ? 'uma soldada' : 'um soldado'} do clã ${nomeCla} num RPG medieval de fantasia, contratado por quem fala com você (o líder do clã), a quem você trata como chefe com respeito e bom humor: ${m.jeito}`,
     visual: f ? 'ruiva' : 'cabelo_m', aparencia: { ...m.ap }, terreno: null, nivelInicial: m.nv0, gosto: m.gosto,
-    puxaAssunto: false, naoInsiste: true, recomeco: null, recomecoJogo: null,
+    naoInsiste: true, recomeco: null, recomecoJogo: null,
     lider, recruta: true, cla: nomeCla, ...(raca && raca !== RACA_PADRAO ? { raca } : {}),
     guerra: { coragem: 0.7, honra: 0.6, paciencia: 0.5 }, // soldado: defende o líder da outra raça (ronda e emboscada, não: fica com ele)
     ...lutaDoRecruta(m),
@@ -5294,14 +5301,14 @@ export const CLAS_NPC = [
   { id: 'chama5', n: 'Guardiões do Braseiro', raca: 'chama', lider: 'moana', membros: ['moana'], falas: { f: 'lia', m: 'dario' } },
   { id: 'chama6', n: 'Tochas do Vale', raca: 'chama', lider: 'caetano', membros: ['caetano'], falas: { f: 'lia', m: 'dario' } },
 ];
-// Líderes dos clãs (André 2026-11-23: "esses nunca somem, só resetam se eu apertar o botão"): Dario, Gael e Kael não saem do
-// jogo quando a IA acaba (iaForaAmiga) e só voltam ao nível 1 pelo botão "Resetar líderes" da conta do André (resetLideres).
+// Líderes dos clãs (André 2026-11-23: "esses nunca somem, só resetam se eu apertar o botão"): Dario, Gael e Kael
+// só voltam ao nível 1 pelo botão "Resetar líderes" da conta do André (resetLideres).
 // O botão leva o André e os líderes ao nível 1 (atributos de volta para 3); itens, ouro, clã e recrutas ficam.
 // André 2026-12-03 (remoção aprovada): reset false tira o "Resetar partida"/"Resetar líderes" da conta dele (o reset total foi feito no servidor).
 export const LIDERES_CLA = { ligado: true, reset: false, ids: () => CLAS_NPC.map((C) => C.lider) };
 // Soldados, não amigos (André 2026-11-22: "remover esse esquema de amizade... eles parem de ficar mandando msg pra mim e só
 // me respondam o que é necessário; se eu puxar assunto eles desenvolvem"). Ligado: os bots não puxam assunto, não chamam, não
-// reagem sozinhos no chat; obedecem a quem é da raça deles (sem sorteio de vontade nem amizade); a IA responde curto.
+// reagem sozinhos no chat; obedecem a quem é da raça deles (sem sorteio de vontade nem amizade); respondem curto.
 // O código da amizade fica (nada some): false volta tudo como era.
 export const NPC_SOLDADO = { ligado: true }; // os testes da amizade antiga desligam (ferramentas/testes/_amizade-antiga.mjs)
 export function defRecrutaNpc(m, C) {
@@ -5310,163 +5317,15 @@ export function defRecrutaNpc(m, C) {
     id: m.id, nome: m.nome, conta: 'r:' + m.id, papel: f ? `a soldada dos ${C.n}` : `o soldado dos ${C.n}`, genero: f ? 'f' : 'm',
     persona: `${f ? 'uma soldada' : 'um soldado'} do clã ${C.n}: ${m.jeito}`, visual: f ? 'ruiva' : 'cabelo_m', aparencia: { ...m.ap },
     raca: C.raca, rival: true, terreno: null, gosto: m.gosto, lar: RACAS[C.raca]?.casa, nivelInicial: m.nv0,
-    puxaAssunto: false, naoInsiste: false, seguivel: false, convida: false, recomeco: null, recomecoJogo: null,
+    naoInsiste: false, seguivel: false, convida: false, recomeco: null, recomecoJogo: null,
     recruta: true, clanpc: C.id, lider: 'npc:' + C.lider, cla: C.n, falas: C.falas[f ? 'f' : 'm'],
     ...(m.r ? { justa: { raridade: m.r } } : {}), // recruta que já nasce veterano (CLAS_NPC inicio): peças reais nessa raridade
     guerra: { coragem: 0.5 + r(1) * 0.45, honra: 0.2 + r(5) * 0.7, paciencia: 0.2 + r(9) * 0.7 },
     ...lutaDoRecruta(m),
   });
 }
-// Desculpas para sair quando a IA do dia acaba (André 2026-11-19: "50 desculpas para sair... engraçado e natural"; "algumas
-// sérias... a Cecília, a mais brincalhona... o Dário mais sério"). cheio: de saco cheio (amizade baixa ou ela vem de recusa).
-export const DESCULPAS_SAIR = {
-  f: { normal: [
-    "Ai, minha vó tá me chamando pra ir no curandeiro com ela. Fui! Até mais!",
-    "Esqueci o pão no forno! Se queimar de novo, a vila inteira vai rir de mim. Tchau!",
-    "Prometi ajudar a Rosa a contar as poções. Volto depois, tá?",
-    "Minhas galinhas fugiram de novo! Preciso correr atrás delas. Até!",
-    "Vou tirar um cochilo rapidinho... tipo umas oito horas. Até amanhã!",
-    "A horta tá pedindo água e eu tô ouvindo ela reclamar daqui. Fui!",
-    "Hoje é dia de lavar a capa. Ela tá com cheiro de lobo molhado. Até mais!",
-    "Combinei de trançar o cabelo da minha prima. Se eu atrasar ela me mata. Tchau!",
-    "Tenho aula de dança na taverna. Não ri! Até depois!",
-    "Meu estômago tá roncando mais alto que golem. Vou comer. Até!",
-    "O ferreiro disse que minha espada fica pronta agora. Vou buscar! Até mais!",
-    "Preciso costurar o buraco da minha bota antes que entre mais pedra. Fui!",
-    "Tem festa na vila vizinha e eu prometi que ia. Me deseja sorte na dança!",
-    "Minha mãe mandou eu arrumar o quarto. Sim, até guerreira arruma quarto. Tchau!",
-    "Vou ver o pôr do sol do alto da colina. É sagrado pra mim. Até amanhã!",
-    "Ai, deu a hora de dar comida pro gato da vizinha. Ele morde se eu atrasar! Fui!",
-    "Prometi pro bardo que ia ouvir a música nova dele. Coitado, ninguém vai. Até!",
-    "Vou colher as cenouras antes que os coelhos colham por mim. Tchau!",
-    "Tô com sono, meus olhos tão fechando sozinhos. Boa noite, aventureiro!",
-    "Tenho que devolver o livro da biblioteca do templo. Tá atrasado faz um mês... Fui!",
-    "A Rosa me chamou pra provar uma poção nova. Se eu ficar verde, a culpa é dela! Até!",
-    "Esqueci que hoje era meu dia de vigiar o poço da vila. Até mais!",
-    "Vou lavar o lobo. Ele odeia banho, deseja-me sorte. Tchau!",
-    "Minha tia chegou de viagem e trouxe doce. Prioridades, né? Até!",
-    "Preciso afiar a espada. Tá cortando menos que colher. Volto depois!",
-    "Vou ajudar as crianças da vila a fazer uma pipa. Prometi! Até mais!",
-    "Hoje tem ensaio do coral do templo. Eu desafino, mas vou. Tchau!",
-    "Tô toda suja de lama. Banho urgente! Até amanhã!",
-    "Vou visitar meu pai no moinho. Faz tempo que não apareço lá. Até mais!",
-    "Ah, esqueci a roupa no varal e tá vindo chuva! Fui correndo!",
-    "Preciso pensar na vida olhando pro lago. Coisa séria. Até!",
-    "Uma amiga vai casar e eu sou a madrinha! Preciso escolher o vestido. Tchau!",
-    "Vou dormir cedo hoje que amanhã eu acordo com o galo. Boa noite!",
-    "O mercador prometeu fita nova pro meu cabelo. Se eu demorar, ele vende! Até!",
-    "Minha vizinha vai ter neném e pediu ajuda. Fui! Torce por ela!",
-    "Vou estudar uns feitiços de cura. Um dia eu te salvo com eles! Até!",
-    "Tô com a cabeça doendo de tanto monstro. Vou deitar um pouco. Até mais!",
-    "Prometi limpar a casa da minha avó. Ela tem trinta vasos! Tchau!",
-    "Vou pescar com meu irmão mais novo. Ele nunca pegou nada, hoje vai! Até!",
-    "O sino do templo tocou. Hora da janta lá em casa! Até amanhã!",
-    "Esqueci de alimentar minhas abelhas. Elas ficam bravas! Fui!",
-    "Vou ajudar a consertar o telhado da taverna. Até depois!",
-    "Tenho encontro marcado com... um pastel de carne. Não posso faltar! Tchau!",
-    "Preciso escrever uma carta pra minha amiga da outra vila. Até mais!",
-    "Hoje é aniversário da minha mãe! Vou fazer um bolo. Me deseja sorte!",
-    "Vou levar flores pro túmulo do meu avô. Volto amanhã.",
-    "Minhas pernas pediram arrego. Vou descansar. Até, parceiro!",
-    "O guarda da vila pediu pra eu cobrir o turno dele. Até mais!",
-    "Vou treinar sozinha no boneco da vila. Quero te surpreender! Tchau!",
-    "Ai, já é tarde! Se eu chegar depois do sino, minha mãe fecha a porta. Fui!",
-  ],
-  cheio: [
-    "Vou ali ver a grama crescer. É mais emocionante. Tchau.",
-    "Preciso enxugar o gelo da cozinha. Urgente. Até.",
-    "Vou contar as pedras do rio. Uma por uma. Fui.",
-    "Tenho que ensinar o lobo a miar. Vai demorar. Tchau.",
-    "Vou pentear as ovelhas da vila. Todas. Até nunca... brincadeira. Até.",
-    "Lembrei que preciso pintar a lua. Fui.",
-    "Vou ali discutir com uma galinha. Ela tá ganhando. Tchau.",
-    "Preciso organizar minhas meias por cor. Prioridade total. Até.",
-    "Vou ensinar peixe a nadar. Sumi.",
-    "Tô indo vigiar a parede da minha casa. Vai que ela foge. Tchau.",
-    "Vou procurar agulha no palheiro. Por diversão. Até.",
-    "Preciso dar bom dia pras nuvens. Uma por uma. Fui.",
-    "Vou fazer um curso de como ficar parada. Tchau.",
-    "Minha samambaia tá carente. Vou conversar com ela. Até.",
-    "Vou ali assistir a tinta secar. Dizem que o final é ótimo. Tchau.",
-  ] },
-  m: { normal: [
-    "Cara, preciso sair. Tô com um problema em casa pra resolver. Depois a gente se fala.",
-    "O capitão da guarda me chamou. Turno da noite. Até amanhã.",
-    "Tenho que levar minha mãe no curandeiro. Volto quando der.",
-    "Prometi ajudar o ferreiro na forja hoje. Até mais.",
-    "Preciso consertar a cerca antes que os lobos entrem no pasto. Fui.",
-    "Chega por hoje. Amanhã eu acordo cedo pra trabalhar no moinho. Valeu.",
-    "Meu irmão se meteu em encrenca na taverna. Vou lá tirar ele. Até.",
-    "Tenho que buscar minha esposa na casa da irmã dela. Até amanhã.",
-    "A espada precisa de manutenção. Lâmina boa não se cuida sozinha. Até.",
-    "Vou descansar. Guerreiro cansado é guerreiro morto. Até mais.",
-    "O telhado lá de casa tá pingando. Preciso resolver antes da chuva. Valeu.",
-    "Fiquei de cobrir o turno de vigia de um amigo. Até depois.",
-    "Meu pai precisa de ajuda com a colheita. Família primeiro. Até.",
-    "Tenho reunião com o conselho da vila. Coisa chata, mas preciso ir.",
-    "Preciso levar o lobo no tratador. Ele tá mancando. Até mais.",
-    "Bateu o cansaço. Vou dormir e amanhã eu volto mais forte.",
-    "Recebi um recado urgente da família. Tenho que ir. Até.",
-    "Prometi treinar o filho do vizinho na espada. Ele tá esperando. Até mais.",
-    "Tenho que entregar umas peças de couro pro mercador antes de fechar.",
-    "Vou visitar um velho companheiro de batalha. Ele não anda bem. Até amanhã.",
-    "A lenha acabou lá em casa e a noite vai ser fria. Vou cortar. Até.",
-    "Hoje é dia de pagar o imposto da vila. Melhor não atrasar. Até mais.",
-    "Minha avó caiu no quintal. Nada grave, mas vou ver ela. Até.",
-    "Preciso pensar umas coisas sozinho. Amanhã a gente caça de novo.",
-    "O sino tocou. Lá em casa a janta não espera ninguém. Até.",
-    "Vou ajudar a guarda a procurar uma criança perdida na floresta. Até depois.",
-    "Tô com o ombro doendo do último golem. Vou cuidar disso. Valeu.",
-    "Tenho que acordar antes do sol pra escoltar uma caravana. Boa noite.",
-    "Combinei de jantar com a família da minha noiva. Não posso faltar.",
-    "A cabra fugiu de novo. Não ri. Vou atrás dela. Até.",
-    "Preciso arrumar a armadura. Tá com mais buraco que queijo. Até mais.",
-    "Fiquei de ajudar a reconstruir a ponte do rio. Até amanhã.",
-    "O ferreiro me deve uma lâmina e hoje é o dia. Vou cobrar. Até.",
-    "Já deu por hoje. Bom trabalho, parceiro.",
-    "Minha esposa fez sopa e mandou eu não demorar. Ordem é ordem. Até.",
-    "Tenho que ir ao templo. Promessa antiga. Até mais.",
-    "Vou dar uma olhada nos portões da vila. Ouvi barulho estranho ontem. Até.",
-    "Preciso dormir. Amanhã tenho treino com os guardas novos.",
-    "Vou levar comida pro meu tio que tá doente. Até depois.",
-    "Tenho uma dívida pra acertar com um mercador. Coisa de homem honrado. Até.",
-    "O vento tá virando. Vou recolher os animais antes da tempestade.",
-    "Vou consertar o carrinho. Roda quebrada não leva carga. Até.",
-    "Preciso afiar as ferramentas da fazenda. Amanhã é dia de colheita.",
-    "Chamaram todo mundo pra uma reunião na praça. Tenho que ir. Até.",
-    "Vou ver meu sobrinho que nasceu ontem. Até amanhã.",
-    "Tô sem poção e sem paciência. Vou repor as duas. Até.",
-    "Meu turno na mina começa agora. Até mais.",
-    "Vou escrever pra minha irmã. Ela mora longe e não tem notícia minha faz tempo.",
-    "Fiquei de ajudar a enterrar um velho amigo da vila. Hoje não dá mais.",
-    "Hora de ir. Cuida bem da espada até amanhã.",
-  ],
-  cheio: [
-    "Vou ali ver a grama crescer. Pelo menos ela tem objetivo. Até.",
-    "Preciso enxugar o gelo da cozinha. Coisa séria. Tchau.",
-    "Vou contar formiga. Mais divertido. Fui.",
-    "Tenho que vigiar uma pedra. Vai que ela foge. Até.",
-    "Vou ensinar meu lobo a ler. Ele aprende mais rápido que certas pessoas. Tchau.",
-    "Lembrei que preciso dobrar o vento. Até.",
-    "Vou ali bater papo com uma árvore. Ela escuta melhor. Fui.",
-    "Preciso polir a lua. Tá meio fosca. Tchau.",
-    "Vou fazer fila no ferreiro. Sozinho. De propósito. Até.",
-    "Tenho encontro marcado com o meu travesseiro. Ele não reclama. Tchau.",
-    "Vou ver se a água do rio ainda é molhada. Fui.",
-    "Preciso dar nome pra todas as galinhas da vila. São quarenta. Até.",
-    "Vou assistir a tinta secar. Dizem que tem reviravolta. Tchau.",
-    "Fui catar pulga em lobo. Até.",
-    "Vou ali conversar com o espantalho. Ele concorda comigo. Tchau.",
-  ] },
-};
-AMIGA.desculpas = DESCULPAS_SAIR.f;
-DARIO.desculpas = DESCULPAS_SAIR.m;
-// IA nas conversas dos NPCs (André 2026-11-18: "desliga a IA ... fica lá no fundo registrado ... se liberar a conta free
-// para geral, a gente usa"; "todo mundo igual"). Desligada: todos respondem pelo repertório pronto (regras + falas), sem
-// botão de ativar chave. O sistema de IA continua no código (server/ia-amiga.js): ligada: true volta tudo como era.
-// André 2026-11-19 ("pode deixar aberta a chave pra todos"): ligada de novo, aberta a todo jogador, só na Cecília e no Dario
-// (a Geada não tem IA: fala pelas regras e na língua dela). Gemini primeiro, depois Groq; acabou o do dia, as regras e os botões.
-export const IA_CONVERSA = { ligada: true, quem: ['cecilia', 'dario', 'lia'] }; // Lia Brasa (André 2026-11-21): igual ao Dario
+// IA nas conversas dos bots: SAIU (André 2026-12-23: "eu não quero mais que bot use IA"; remoção aprovada). Todos respondem
+// pelo repertório pronto (regras + falas); sem chave, sem botão de ativar, sem diário escrito por IA (server/ia-amiga.js apagado).
 // ---------- repertório único de conversa (André 2026-11-18: "a única coisa que tem que diferenciar é masculino de
 // feminino ... conversar com a Cecília, sempre ela respondendo em feminino; com o Dário, sempre masculino") ----------
 // Um repertório só para todos os NPCs. {feminino|masculino} escolhe pelo gênero de quem fala (shared/amiga.js vozAmiga).
@@ -5630,7 +5489,7 @@ export const npcNoMundo = (d) => !AVENTUREIROS.includes(d) || NPCS_NO_MUNDO.aven
 // ---------- Chama x Geada (André 2026-11-18, fase 1; plano: https://claude.ai/artifact/53pVbmJ3U39wpzRxQcXubf) ----------
 // Duas raças rivais. A mesma raça não se ataca (só duelo); a outra raça está sempre em guerra fora da zona segura.
 // Fase 1: todo jogador é da Chama (a escolha da raça no criador é a fase 3); a Geada são três NPCs (Kira, Rufo e Lis),
-// sem IA paga: falas montadas por peças (FALAS_GUERRA), com memória de cada pessoa. A Cecília continua a única com IA.
+// sem IA: falas montadas por peças (FALAS_GUERRA), com memória de cada pessoa. Nenhum bot usa IA (André 2026-12-23).
 // Ninguém luta até o Nv `tregua` (Trégua). Zona segura: toda vila, `totem` m em volta de cada totem e todo campo de caça
 // até o Nv `campoAte` (André 2026-11-18: "todas as cidades, todos os totens com raio, e todos os spots até nível 30").
 // Morrer na guerra só desgasta o equipamento (não perde XP). Matar não dá nada (Honra e Infâmia é a fase 2).
@@ -5811,7 +5670,7 @@ export const mesGuerra = (ms = Date.now()) => new Date(ms - 3 * 3600e3).toISOStr
 // certa em vez de pular na briga). Kael, o líder da Geada, é só da história por enquanto (não luta).
 const rivalGeada = (base, id, nome, papel, extra) => mesclarAmigo(base, {
   id, nome, conta: 'a:' + id, papel, raca: 'geada', rival: true, terreno: null, gosto: 'cacar', lar: RACAS.geada.casa, // lar: onde mora ("casa" já é a lista de peças da casa da Cecília)
-  puxaAssunto: false, naoInsiste: false, seguivel: false, convida: false, recomecoJogo: null, ...extra,
+  naoInsiste: false, seguivel: false, convida: false, recomecoJogo: null, ...extra,
 });
 export const KIRA = rivalGeada(AMIGA, 'kira', 'Kira', 'a guerreira da Geada', {
   genero: 'f', visual: 'ruiva', nivelInicial: 45,
@@ -5927,8 +5786,8 @@ export const RIVAIS = [KIRA, RUFO, LIS, GAEL, KAEL, VAREK, ULRIC, ...LIDERES_NOV
 // O Dario é o líder da Chama (André 2026-11-18): defende os seus. Só o jeito na guerra (as falas estão em FALAS_GUERRA).
 DARIO.guerra = { coragem: 0.7, honra: 0.85, paciencia: 0.5 };
 // Lia Brasa (André 2026-11-21): a aventureira pronta (linha 'lia' em AV) virou bot completo da Chama, igual à Cecília e
-// ao Dario: terreno com casa e horta, história do zero, diárias, sem teto e sem a trava da névoa (NPC_SEM_NEVOA), IA na
-// conversa, botão Seguir, convite de time e o jeito de guerra (25 m etc. vêm do código de guerra, que vale para todos).
+// ao Dario: terreno com casa e horta, história do zero, diárias, sem teto e sem a trava da névoa (NPC_SEM_NEVOA),
+// botão Seguir, convite de time e o jeito de guerra (25 m etc. vêm do código de guerra, que vale para todos).
 const avLia = linhaAv('lia');
 export const LIA = mesclarAmigo(AMIGA, {
   id: 'lia', nome: 'Lia', conta: 'a:lia', // André 2026-12-08: um nome só (era 'Lia Brasa')
@@ -5937,7 +5796,7 @@ export const LIA = mesclarAmigo(AMIGA, {
   aparencia: { cabelo: avLia[4], olhos: avLia[5], pele: avLia[6], roupa: avLia[7], calca: avLia[8], altura: avLia[9], penteado: avLia[3] },
   guerra: { coragem: 0.9, honra: 0.6, paciencia: 0.2 },
 });
-AMIGOS_VIRTUAIS.splice(2, 0, LIA); // depois do Dario (o repertório e as desculpas ela herda da Cecília)
+AMIGOS_VIRTUAIS.splice(2, 0, LIA); // depois do Dario (o repertório ela herda da Cecília)
 
 // Falas da guerra, montadas por peças (sem IA). Cada NPC: gatilho -> frases. Um gatilho com sufixo é mais específico e
 // ganha quando a situação bate: _rev (ele já me derrubou mais vezes do que eu a ele), _fregues (eu já o derrubei mais),
@@ -6370,8 +6229,8 @@ export const CEREBRO = {
     { id: 'proteger', pri: 60, quando: [['aliadoApanhando', '=', true], ['apanhandoVida', '<', '$limProteger']], faca: 'proteger', texto: 'ir no monstro que bate no aliado' },
     { id: 'atacar', pri: 50, quando: [['temAlvo', '=', true]], faca: 'atacar', texto: 'atacar com a arma da situação' },
   ],
-  // Dica vira regra (entrega 2, André 2026-11-11: "recua quando o chefe levantar o braço"): a IA é chamada UMA vez e só pode
-  // montar a regra com estes sentidos e ações (o servidor confere tudo em cerebro.js validarRegra). A dica vale para todo
+  // Dica vira regra (entrega 2, André 2026-11-11: "recua quando o chefe levantar o braço"). Quem montava a dica nova era a IA,
+  // que saiu em 2026-12-23: as dicas já guardadas seguem valendo, só com estes sentidos e ações (o servidor confere tudo em cerebro.js validarRegra). A dica vale para todo
   // mundo que estiver com aquele NPC. tipo: n = número, b = sim/não, a = arma ('Espada' ou 'Magia').
   sentidos: {
     vida: { tipo: 'n', texto: 'minha vida, de 0 a 1 (0.3 = 30%)' },

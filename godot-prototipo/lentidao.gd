@@ -162,6 +162,41 @@ func _entrada_retomada(e: Dictionary) -> void:
 # mais comum no celular e não aparece na conta do jogo. pip = quantos pipelines a placa montou desde o registro
 # anterior (lido só junto de um registro: a leitura espera a linha do desenho).
 var _pip_total := -1
+
+# FPS 2026-12-23 (Galaxy A15, app 5644: o próprio registro, "registro", levava 80 a 90 ms no quadro; no Poco, 3 a 4): ler
+# da placa as chamadas, triângulos, objetos, pipelines, memória de vídeo e tempo de GPU no quadro principal espera a
+# linha do desenho terminar (thread_model 2), e com a GPU lenta isso é quase um quadro inteiro. Agora a leitura é feita
+# na própria linha do desenho (call_on_render_thread), uma vez por segundo, e o registro usa a última leitura pronta
+# (de até 1 s antes). Nada mais espera.
+var _placa_lida := {}
+func _pedir_placa() -> void:
+	var vp := get_viewport()
+	if vp == null:
+		return
+	RenderingServer.call_on_render_thread(_ler_placa.bind(vp.get_viewport_rid()))
+
+func _ler_placa(rid: RID) -> void:
+	var p := {}
+	p.cham = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	p.tri = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	p.obj = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
+	p.vmem = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)
+	var t := 0
+	for k in [RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH,
+			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW,
+			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION]:
+		t += RenderingServer.get_rendering_info(k)
+	p.pip = t
+	p.gpu = RenderingServer.viewport_get_measured_render_time_gpu(rid)
+	p.cpu = RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	_placa_lida = p # troca o dicionário inteiro de uma vez: o quadro principal lê o anterior ou este, nunca pela metade
+
+func _da_placa(e: Dictionary) -> void:
+	if _placa_lida.has("cham"):
+		e.cham = int(_placa_lida.cham)
+		e.tri = roundi(float(_placa_lida.tri) / 1000.0)
+		e.obj = int(_placa_lida.obj)
+
 func pipelines_total() -> int: # desde que o app abriu
 	var t := 0
 	for k in [RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH,
@@ -359,13 +394,14 @@ func _comum(e: Dictionary) -> void:
 	var mem := Performance.get_monitor(Performance.MEMORY_STATIC)
 	if mem > 0.0:
 		e.mem = roundi(mem / 1048576.0)
-	e.vmem = roundi(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)
+	if _placa_lida.has("vmem"):
+		e.vmem = roundi(float(_placa_lida.vmem) / 1048576.0)
 	var livre := int(OS.get_memory_info().get("available", -1))
 	if livre > 0:
 		e.livre = roundi(livre / 1048576.0)
-	var rid := get_viewport().get_viewport_rid()
-	e.gpu = snappedf(RenderingServer.viewport_get_measured_render_time_gpu(rid), 0.1)
-	e.cpu = snappedf(RenderingServer.viewport_get_measured_render_time_cpu(rid), 0.1)
+	if _placa_lida.has("gpu"):
+		e.gpu = snappedf(float(_placa_lida.gpu), 0.1)
+		e.cpu = snappedf(float(_placa_lida.cpu), 0.1)
 	if term >= 0:
 		e.term = term
 	if folga >= 0.0:
@@ -611,9 +647,7 @@ func _resumo(real: float) -> void:
 		var vc: Vector2i = m.transporte.contagem()
 		e.veic = vc.x
 		e.veic_dir = vc.y
-	e.cham = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-	e.tri = roundi(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)
-	e.obj = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
+	_da_placa(e)
 	# quantos personagens estão sendo desenhados (Luísa, 2026-11-27: cada um custa ~40 chamadas de desenho):
 	# [NPCs da vila à vista, corpos de outros (jogadores, bots, recrutas) à vista, monstros perto, degrau "corpos"]
 	var nv := 0
@@ -777,6 +811,7 @@ func _process(dt: float) -> void:
 	var real: float = (agora - _t0) / 1000000.0
 	if real < JANELA:
 		return
+	_pedir_placa() # a leitura da placa para o próximo registro, feita na linha do desenho
 	var rd_s = _rede()
 	if rd_s:
 		_r_rx_max = maxi(_r_rx_max, int(rd_s.rx_bytes) - _rx0)
@@ -812,10 +847,11 @@ func _anotar(real: float, relogio: float) -> void:
 	# placa desenhava (chamadas, mil triângulos, objetos) e para onde a câmera olhava (rumo, graus). Lido só no segundo
 	# ruim: com o desenho em paralelo, a leitura da placa espera a outra linha, então nunca por quadro.
 	e.proc = roundi(_proc)
-	e.cham = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-	e.tri = roundi(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)
-	e.obj = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
-	e.pip = pipelines_novos()
+	_da_placa(e)
+	if _placa_lida.has("pip"): # os pipelines também da leitura feita na linha do desenho (sem esperar por ela)
+		var pt := int(_placa_lida.pip)
+		e.pip = pt - _pip_total if _pip_total >= 0 else 0
+		_pip_total = pt
 	var cam: Camera3D = m.get_viewport().get_camera_3d()
 	if cam:
 		e.rumo = roundi(fposmod(rad_to_deg(cam.global_rotation.y), 360.0))
