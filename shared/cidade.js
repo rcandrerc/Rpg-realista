@@ -97,6 +97,21 @@ export function requisitosEra(B) {
   if (era >= CIDADE.seguraAteEra) l.push(['Fora da zona segura do começo', zonaCidade(B.x, B.z) === 'segura' ? 0 : 1]);
   return l;
 }
+// o nível do Bônus do clã que a cidade sustenta (André 2026-12-23: "para ter o bônus do nível ele tem que estar com todos os
+// prédios exigidos pelo nível... senão a pessoa constrói, remove tudo e dá no mesmo"): o maior nível até o do clã cujos pedidos
+// de cada Era de antes (casas, casas grandes e prédios, CIDADE.eras[].subir) estão PRONTOS na cidade agora. Tirar, guardar ou
+// resetar prédio faz o bônus cair; sem cidade, vale o nível do clã (Infinity)
+export function nivelBonusCidade(B) {
+  const C = B?.cidade, nv = eraCidade(B); if (!C) return Infinity; // sem cidade não há o que conferir
+  let n = 1;
+  for (let e = 1; e < nv; e++) {
+    const S = CIDADE.eras[e]?.subir; if (!S) break;
+    if ((S.casas && prontos(C, ehCasa) < S.casas) || (S.grandes && prontos(C, ehGrande) < S.grandes)) break;
+    if (prediosDaEra(e).some((t) => !prontos(C, (q) => q === t))) break;
+    n = e + 1;
+  }
+  return n;
+}
 // o próximo prédio que falta para a Era (o líder bot constrói este): tipo ou null
 function faltaPredioEra(B) {
   const C = B.cidade, era = eraCidade(B), S = CIDADE.eras[era]?.subir; if (!S) return null;

@@ -811,3 +811,14 @@ export function passoDungeonClaBot(ctx, j, dt) {
   if (Math.hypot(px - j.x, pz - j.z) > 2) andarNaDungeonBot(ctx, j, Cr, px, pz); else ctx.pararAmiga(j);
   return true;
 }
+
+// a base (cidade) do clã de quem está nele, igual para todo corpo (jogador, recruta do jogador, recruta, membro e líder de clã bot):
+// o Bônus do clã só vale o nível que os prédios da cidade sustentam (shared/cidade.js nivelBonusCidade; André 2026-12-23). null sem base
+export function baseDoClaDe(sim, j) {
+  if (!j) return null;
+  if (!j.bot) return sim.baseDe(j);
+  const x = sim.amigoIaDe?.(j); if (!x) return null;
+  if (x.AMIGA.recruta && !x.AMIGA.clanpc) return sim.basesCla?.['j' + String(x.AMIGA.lider).replace(/[^\w]/g, '').slice(0, 30)] || null;
+  const C = x.AMIGA.clanpc ? CLAS_NPC.find((o) => o.id === x.AMIGA.clanpc) : CLAS_NPC.find((o) => o.membros.includes(x.AMIGA.id));
+  return C ? sim.baseDoClaNpc(C) : null;
+}
