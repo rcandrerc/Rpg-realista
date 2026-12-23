@@ -42,14 +42,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Geada e Chama juntas em cada máquina (2026-12-23, simulado do zero: o clã Nv 4 pede 250 fragmentos de alma da raça
+          # inimiga, que só caem de quem é do outro lado; com uma raça só por máquina os 12 clãs travaram no Nv 3)
           - grupo: a
-            clas: geada,geada3,geada5
+            clas: geada,chama,geada3
           - grupo: b
-            clas: geada2,geada4,geada6
+            clas: chama2,geada2,chama3
           - grupo: c
-            clas: chama,chama3,chama5
+            clas: geada4,chama4,geada5
           - grupo: d
-            clas: chama2,chama4,chama6
+            clas: chama5,geada6,chama6
     steps:
       - uses: actions/checkout@v4
         with:
