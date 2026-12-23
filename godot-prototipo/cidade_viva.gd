@@ -213,7 +213,7 @@ func _por_oficios() -> void:
 			if d < TAVERNA_PERTO and d < float(md.get(of.funcao, INF)):
 				md[of.funcao] = d
 				achou[of.funcao] = of
-	for f in ["ferreiro", "loja", "cavalo", "leilao", "resetar", "alquimia"]: # e a gente da Casa do Comércio (o mural não tem corpo)
+	for f in ["ferreiro", "loja", "cavalo", "leilao", "resetar", "alquimia", "guilda"]: # e a gente da Casa do Comércio (o mural não tem corpo)
 		var o: Dictionary = oficios_vivos.get(f, {})
 		if not achou.has(f):
 			if not o.is_empty() and is_instance_valid(o.no) and o.no.visible:

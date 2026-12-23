@@ -17,7 +17,7 @@ const xr = risco.B.x, zr = risco.B.z;
 s.passoCidadesNpc();
 ok(zonaCidade(seg.B.x, seg.B.z) !== 'segura', `a cidade da zona segura mudou para a zona de risco (${antes.x},${antes.z} -> ${seg.B.x},${seg.B.z}, ${zonaCidade(seg.B.x, seg.B.z)})`);
 ok(!MAPA_CLAREIRA.veios.some((v) => Math.abs(v.x - seg.B.x) < CLA.base.pegada && Math.abs(v.z - seg.B.z) < CLA.base.pegada), 'não caiu em cima de veio');
-ok(seg.B.mudou === 1 && seg.B.cidade.pr.length === 8, 'levou os prédios (a 1ª mudança é grátis)');
+ok(seg.B.mudou === 1 && seg.B.cidade.pr.length === CIDADE.eras[2].subir.predios.length + CIDADE.eras[2].subir.casas, 'levou os prédios (a 1ª mudança é grátis)');
 const lotesDepois = [...s.lotes.values()].filter((L) => L.def.baseK === seg.B.k).map((L) => [L.def.x0 - seg.B.x, L.def.z0 - seg.B.z]);
 ok(JSON.stringify(lotesDepois) === JSON.stringify(lotesAntes), `os lotes foram junto (${lotesDepois.length})`);
 ok(risco.B.x === xr && risco.B.z === zr, 'a cidade que já está no risco fica onde está');

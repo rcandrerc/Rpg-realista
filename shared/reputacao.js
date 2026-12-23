@@ -161,7 +161,7 @@ export const Reputacao = {
       // nunca na terra da outra raça (Juncal e o lado leste de Vael são da Geada: base.js territorioDe); nunca na arena de um
       // chefe do mundo (2026-12-05: no Nv 40 caía "matar 20 maws na Mandíbula Velha", onde só tem o chefe) nem no covil de gruta
       const M = CACA.filter((c) => !c.boss && !c.tunel && (!c.raca || c.raca === r) && [r, 'livre', null].includes(territorioDe(c.x, c.z))), L = M.filter((c) => (c.nivel || 1) <= nv + 2), c = L.length ? L.reduce((a, b) => ((b.nivel || 1) > (a.nivel || 1) ? b : a)) : M.reduce((a, b) => ((b.nivel || 1) < (a.nivel || 1) ? b : a));
-      return { tipo, c: c.id, b: c.bicho, x: c.x, z: c.z, r: c.r || 20, meta: REPUTACAO.cacada.n, dura: REPUTACAO.cacada.dura, lugar: c.nome };
+      return { tipo, c: c.id, b: c.bicho, x: c.x, z: c.z, r: c.area || c.r || 20, meta: REPUTACAO.cacada.n, dura: REPUTACAO.cacada.dura, lugar: c.nome };
     }
     return null;
   },

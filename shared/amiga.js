@@ -1029,9 +1029,9 @@ export const Amiga = {
     // quem serve está a até (c.r || 12) + A.raio do centro do campo; então está a menos disso + a distância dele ao centro + 1 m
     // dele, e a busca não precisa olhar mais longe (2026-12-07, desempenho do servidor: na caçada a busca era sem limite e
     // passava o filtro em ~400 dos ~540 monstros a cada passo de cada bot caçando). O 1 m cobre o arredondamento: o mesmo achado
-    const teto = c ? (c.r || 12) + A.raio + Math.hypot(c.x - j.x, c.z - j.z) + 1 : Infinity;
+    const teto = c ? (c.area || c.r || 12) + A.raio + Math.hypot(c.x - j.x, c.z - j.z) + 1 : Infinity;
     return this.inimigoPerto(j, j, teto < max ? teto : max, (e) => !(e.tipo === 'jogador' || e.treino || e.bm || e.hc || e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) // a outra raça: quem decide é o cérebro de guerra (shared/guerra.js)
-      && !((e.nivel || 1) > (j.prog.nivel | 0) + A.mobAcima - (j.licoes?.acima || 0) || Math.hypot(e.x - c.x, e.z - c.z) > (c.r || 12) + A.raio));
+      && !((e.nivel || 1) > (j.prog.nivel | 0) + A.mobAcima - (j.licoes?.acima || 0) || Math.hypot(e.x - c.x, e.z - c.z) > (c.area || c.r || 12) + A.raio)); // area: grupos espalhados (GRUPOS_CACA)
   },
   // vai até o ponto (estrada e lobo de longe, como quando vem até o dono); true = chegou
   // dentro ou a até 6 m de fora do muro de uma base de clã murada
