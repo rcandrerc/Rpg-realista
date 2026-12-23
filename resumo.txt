@@ -1,0 +1,299 @@
+dia 1 feito em 8.8 min reais
+  teleportes (destrava) até agora: 33 {"parede":17,"destrava 15 s":14,"destrava: degrau":2} {"Ulric":25,"Sigrun":6,"Rômulo":2}
+  Presas do Inverno: clã Nv 1, cofre 0, Ulric Nv 49 [1 Comum 7 Raro +2.9]
+  Garras da Nevasca: clã Nv 1, cofre 0, Sigrun Nv 53 [8 Raro +3.1]
+  Asas da Fênix: clã Nv 1, cofre 0, Rômulo Nv 51 [4 Comum 4 Raro +1]
+  cidade Presas do Inverno: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  cidade Garras da Nevasca: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  cidade Asas da Fênix: Era 1, 1 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  raid geada: Chifre-de-Ferro Nv 48, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+  raid chama: Mandíbula Velha Nv 42, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+dia 2 feito em 19.1 min reais
+  teleportes (destrava) até agora: 48 {"parede":19,"destrava 15 s":25,"destrava: degrau":4} {"Ulric":34,"Sigrun":11,"Rômulo":3}
+  Presas do Inverno: clã Nv 1, cofre 4685, Ulric Nv 59 [1 Comum 7 Raro +3.5]
+  Garras da Nevasca: clã Nv 1, cofre 9024, Sigrun Nv 63 [8 Raro +4.6]
+  Asas da Fênix: clã Nv 1, cofre 7146, Rômulo Nv 58 [4 Comum 4 Raro +1.8]
+  cidade Presas do Inverno: Era 1, 4 prédios (1 em obra) · Para a Era Aldeia falta: casas 1/2
+  cidade Garras da Nevasca: Era 1, 5 prédios (0 em obra)
+  cidade Asas da Fênix: Era 1, 5 prédios (0 em obra)
+  raid geada: Chifre-de-Ferro Nv 48 > Garra do Abismo Nv 62, até 2 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid chama: Mandíbula Velha Nv 42 > Chifre-de-Ferro Nv 48, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+  [diag] {"dia":3,"hora":"19:56:23","n":1,"motivo":"dungeon: saiu sozinho","bot":"Sigrun","de":[41,634,9],"para":[67,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Sigrun","x":41,"z":634,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"montanha","grupo":["sigrun"],"t0":232860,"cr":"cr1","t1":233103,"venceu":true}}
+dia 3 feito em 29.9 min reais
+  teleportes (destrava) até agora: 34 {"destrava 15 s":17,"parede":10,"destrava: degrau":6,"dungeon: saiu sozinho":1} {"Ulric":22,"Sigrun":9,"Rômulo":3}
+  Presas do Inverno: clã Nv 1, cofre 18267, Ulric Nv 64 [8 Raro +3.5]
+  Garras da Nevasca: clã Nv 1, cofre 30737, Sigrun Nv 67 [8 Raro +4]
+  Asas da Fênix: clã Nv 1, cofre 22271, Rômulo Nv 63 [1 Comum 7 Raro +4]
+  cidade Presas do Inverno: Era 1, 5 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 1, 5 prédios (0 em obra)
+  cidade Asas da Fênix: Era 1, 5 prédios (0 em obra)
+  dungeon Garras da Nevasca: montanha VENCEU em 4 min às 16:49 (grupo 1: Nv 66) · baú reliquia_epica, capa, pocao x2, selo_raro, tomo
+  dungeon Asas da Fênix: montanha VENCEU em 4 min às 18:08 (grupo 1: Nv 63) · baú reliquia_epica, espada, pocao x4, runa_rara
+  dungeon Presas do Inverno: montanha VENCEU em 4 min às 18:40 (grupo 1: Nv 63) · baú reliquia_epica, cajado, pocao x4, selo_epico
+  raid geada: Garra do Abismo Nv 62, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+  raid chama: Chifre-de-Ferro Nv 48, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+dia 4 feito em 41.1 min reais
+  teleportes (destrava) até agora: 76 {"parede":14,"destrava 15 s":49,"destrava: degrau":12,"dungeon: saiu sozinho":1} {"Ulric":25,"Rômulo":10,"Sigrun":41}
+  Presas do Inverno: clã Nv 1, cofre 38752, Ulric Nv 68 [7 Raro 1 Épico +4.6]
+  Garras da Nevasca: clã Nv 1, cofre 68480, Sigrun Nv 70 [6 Raro 2 Épico +3.8]
+  Asas da Fênix: clã Nv 1, cofre 60403, Rômulo Nv 68 [8 Raro +4.6]
+  cidade Presas do Inverno: Era 1, 5 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 1, 5 prédios (0 em obra)
+  cidade Asas da Fênix: Era 1, 5 prédios (0 em obra)
+  dungeon Garras da Nevasca: montanha VENCEU em 4 min às 16:48 (grupo 1: Nv 70) · baú espada, pocao x2, runa_epica, tomo
+  dungeon Asas da Fênix: velados perdeu em 16 min às 17:05 (grupo 1: Nv 67)
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 17:46 (grupo 1: Nv 68) · baú capa, pocao x4, selo_raro
+  raid geada: Garra do Abismo Nv 62, até 2 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid chama: Chifre-de-Ferro Nv 48, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+  [diag] {"dia":5,"hora":"05:21:45","n":1,"motivo":"dungeon: saiu sozinho","bot":"Ulric","de":[41,633,9],"para":[69,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Ulric","x":41,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":5,"hora":"06:20:53","n":2,"motivo":"dungeon: saiu sozinho","bot":"Ulric","de":[41,634,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"ir","c":"p272"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Ulric","x":41,"z":634,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":5,"hora":"06:21:47","n":3,"motivo":"dungeon: saiu sozinho","bot":"Ulric","de":[41,634,9],"para":[69,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"ir","c":"p272"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Ulric","x":41,"z":634,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+dia 5 feito em 52.4 min reais
+  teleportes (destrava) até agora: 154 {"destrava 15 s":122,"parede":10,"destrava: degrau":16,"dungeon: saiu sozinho":6} {"Ulric":29,"Sigrun":39,"Rômulo":84,"Reinaldo":2}
+  Presas do Inverno: clã Nv 2, cofre 63180, Ulric Nv 71 [6 Raro 2 Épico +4]
+  Garras da Nevasca: clã Nv 1, cofre 115264, Sigrun Nv 74 [6 Raro 2 Épico +4.6]
+  Asas da Fênix: clã Nv 2, cofre 89787, Rômulo Nv 70 [7 Raro 1 Épico +4.6], Reinaldo Nv 50 [7 Comum 1 Raro +0.3]
+  cidade Presas do Inverno: Era 2, 6 prédios (1 em obra) · Para a Era Vila falta: casas 2/4, poço, ferraria, vendinha
+  cidade Garras da Nevasca: Era 1, 5 prédios (0 em obra)
+  cidade Asas da Fênix: Era 2, 6 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:47 (grupo 1: Nv 70) · baú capa, pocao x3, runa_rara
+  dungeon Asas da Fênix: montanha VENCEU em 4 min às 20:01 (grupo 1: Nv 70) · baú espada, pocao x3, selo_epico
+  raid geada: Garra do Abismo Nv 62, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+  raid chama: Chifre-de-Ferro Nv 48, até 1 bots querendo, 1 no encontro, BOSS CAIU
+dia 6 feito em 65.7 min reais
+  teleportes (destrava) até agora: 154 {"destrava 15 s":110,"dungeon: saiu sozinho":6,"parede":9,"destrava: degrau":29} {"Ulric":22,"Rômulo":91,"Sigrun":12,"Reinaldo":21,"Íris":4,"Gabriel":4}
+  Presas do Inverno: clã Nv 2, cofre 77555, Ulric Nv 74 [6 Raro 2 Épico +4.5], Íris Nv 56 [4 Comum 4 Raro +1.4]
+  Garras da Nevasca: clã Nv 2, cofre 134521, Sigrun Nv 76 [6 Raro 2 Épico +5.5], Gabriel Nv 56 [5 Comum 3 Raro +1]
+  Asas da Fênix: clã Nv 2, cofre 131876, Rômulo Nv 74 [6 Raro 2 Épico +4.6], Reinaldo Nv 63 [2 Comum 6 Raro +3.1]
+  cidade Presas do Inverno: Era 2, 11 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 2, 8 prédios (1 em obra) · Para a Era Vila falta: casas 2/4, vendinha
+  cidade Asas da Fênix: Era 2, 11 prédios (0 em obra)
+  dungeon Garras da Nevasca: montanha VENCEU em 3 min às 16:45 (grupo 1: Nv 76) · baú colar, pocao x4, runa_rara, tomo
+  dungeon Asas da Fênix: montanha VENCEU em 4 min às 17:01 (grupo 2: Nv 73/63) · baú calca, pocao x4, runa_rara, tomo
+  raid geada: Garra do Abismo Nv 62 > Chifre-de-Ferro Nv 48, até 4 bots querendo, 2 no encontro, BOSS CAIU
+  raid chama: Garra do Abismo Nv 62, até 2 bots querendo, 1 no encontro, BOSS CAIU
+  [diag] {"dia":7,"hora":"16:49:10","n":1,"motivo":"dungeon: alcançar o dono","bot":"Gabriel","de":[396,68,-18],"para":[376,88],"corrida":{"id":"cr11","dg":"montanha","acabou":false,"cla":"geada5","tFim":null,"membros":["Sigrun@dentro","Gabriel@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":578842},"fase":"pensar","av":{"fase":"ir","c":"p454"},"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"recurso","r":"lenha"},"lider":{"nome":"Sigrun","x":375,"z":90,"y":-18,"corrida":"cr11","caverna":{"desde":578842}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["sigrun","rc4y8mn2y4v1"],"t0":578460,"cr":"cr11","t1":578842}}
+dia 7 feito em 78.9 min reais
+  teleportes (destrava) até agora: 1028 {"destrava 15 s":814,"destrava: degrau":192,"parede":21,"dungeon: alcançar o dono":1} {"Reinaldo":239,"Sigrun":107,"Ulric":30,"Rômulo":564,"Íris":37,"Gabriel":43,"Tânia":8}
+  Presas do Inverno: clã Nv 3, cofre 76631, Ulric Nv 76 [6 Raro 2 Épico +5.5], Íris Nv 67 [1 Comum 7 Raro +1.4], Tânia Nv 48 [6 Comum 2 Raro +0.5]
+  Garras da Nevasca: clã Nv 2, cofre 163324, Sigrun Nv 79 [6 Raro 2 Épico +5.5], Gabriel Nv 68 [6 Raro 2 Épico +3.8]
+  Asas da Fênix: clã Nv 2, cofre 167372, Rômulo Nv 75 [6 Raro 2 Épico +4.8], Reinaldo Nv 70 [1 Comum 7 Raro +3.1]
+  cidade Presas do Inverno: Era 3, 11 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, celeiro, taverna, fazenda
+  cidade Garras da Nevasca: Era 2, 11 prédios (0 em obra)
+  cidade Asas da Fênix: Era 2, 11 prédios (0 em obra)
+  dungeon Garras da Nevasca: montanha VENCEU em 3 min às 16:50 (grupo 2: Nv 78/67) · baú espada, pocao x2, runa_rara
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:59 (grupo 2: Nv 76/66) · baú peitoral, pocao x4, runa_rara
+  dungeon Asas da Fênix: cristal perdeu em 17 min às 17:09 (grupo 1: Nv 75)
+  raid geada: Garra do Abismo Nv 62, até 4 bots querendo, 3 no encontro, BOSS CAIU
+  raid chama: Garra do Abismo Nv 62 > Chifre-de-Ferro Nv 48, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+  [diag] {"dia":8,"hora":"16:46:50","n":2,"motivo":"dungeon: alcançar o dono","bot":"Gabriel","de":[390,75,-18],"para":[369,99],"corrida":{"id":"cr15","dg":"montanha","acabou":false,"cla":"geada5","tFim":null,"membros":["Sigrun@dentro","Gabriel@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":665105.25},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Sigrun","x":368,"z":101,"y":-19,"corrida":"cr15","caverna":{"desde":665105.25}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["sigrun","rc4y8mn2y4v1"],"t0":664879.25,"cr":"cr15","t1":665105.25}}
+  [diag] {"dia":8,"hora":"16:56:33","n":1,"motivo":"dungeon: alcançar o dono","bot":"Reinaldo","de":[-181,-215,-6],"para":[-163,-194],"corrida":{"id":"cr16","dg":"velados","acabou":false,"cla":"chama4","tFim":null,"membros":["Rômulo@dentro","Reinaldo@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":665727.5},"fase":"pensar","av":null,"dgCla":"velados","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Rômulo","x":-161,"z":-193,"y":-8,"corrida":"cr16","caverna":{"desde":665727.5}},"dgClaHoje":{"fase":"dentro","dg":"velados","grupo":["romulo","rcwxrb9w7yok"],"t0":665298.75,"cr":"cr16","t1":665727.5}}
+dia 8 feito em 92.3 min reais
+  teleportes (destrava) até agora: 1845 {"destrava: degrau":400,"destrava 15 s":1401,"parede":41,"dungeon: alcançar o dono":3} {"Ulric":80,"Reinaldo":387,"Rômulo":900,"Gabriel":129,"Íris":75,"Sigrun":219,"Tânia":54,"César":1}
+  Presas do Inverno: clã Nv 3, cofre 85889, Ulric Nv 79 [5 Raro 3 Épico +5.5], Íris Nv 75 [8 Raro +1.4], Tânia Nv 64 [8 Raro +3.9]
+  Garras da Nevasca: clã Nv 3, cofre 179913, Sigrun Nv 81 [6 Raro 2 Épico +5.5], Gabriel Nv 73 [6 Raro 2 Épico +3.8], César Nv 81 [8 Comum]
+  Asas da Fênix: clã Nv 2, cofre 209929, Rômulo Nv 77 [5 Raro 3 Épico +3], Reinaldo Nv 72 [8 Raro +3.1]
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 3, 11 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, celeiro, taverna, fazenda
+  cidade Asas da Fênix: Era 2, 11 prédios (0 em obra)
+  dungeon Garras da Nevasca: montanha VENCEU em 3 min às 16:47 (grupo 2: Nv 81/71) · baú espada, pocao x4, selo_raro, tomo
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:47 (grupo 2: Nv 78/64) · baú peitoral, pocao x4, selo_raro
+  dungeon Asas da Fênix: velados VENCEU em 13 min às 17:08 (grupo 2: Nv 76/72) · baú reliquia_epica, capa, pocao x2, selo_raro
+  raid geada: Garra do Abismo Nv 62, até 5 bots querendo, 3 no encontro, BOSS CAIU
+  raid chama: Chifre-de-Ferro Nv 48 > Colosso Gélido Nv 76, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+  [diag] {"dia":9,"hora":"16:43:45","n":1,"motivo":"dungeon: alcançar o dono","bot":"César","de":[284,29,-18],"para":[302,17],"corrida":{"id":"cr17","dg":"montanha","acabou":false,"cla":"geada5","tFim":null,"membros":["Sigrun@dentro","César@dentro","Gabriel@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":751378.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"recurso","r":"alma"},"lider":{"nome":"Sigrun","x":302,"z":14,"y":-17,"corrida":"cr17","caverna":{"desde":751378.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["sigrun","rcz3omlbg3qz","rc4y8mn2y4v1"],"t0":751261.25,"cr":"cr17","t1":751378.75}}
+  [diag] {"dia":9,"hora":"16:44:41","n":3,"motivo":"dungeon: alcançar o dono","bot":"Gabriel","de":[396,69,-18],"para":[376,88],"corrida":{"id":"cr17","dg":"montanha","acabou":false,"cla":"geada5","tFim":null,"membros":["Sigrun@dentro","César@dentro","Gabriel@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":751378.75},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Sigrun","x":374,"z":91,"y":-18,"corrida":"cr17","caverna":{"desde":751378.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["sigrun","rcz3omlbg3qz","rc4y8mn2y4v1"],"t0":751261.25,"cr":"cr17","t1":751378.75}}
+  [diag] {"dia":9,"hora":"16:44:44","n":2,"motivo":"dungeon: alcançar o dono","bot":"César","de":[377,86,-18],"para":[368,101],"corrida":{"id":"cr17","dg":"montanha","acabou":false,"cla":"geada5","tFim":null,"membros":["Sigrun@dentro","César@dentro","Gabriel@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":751378.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"recurso","r":"alma"},"lider":{"nome":"Sigrun","x":366,"z":103,"y":-19,"corrida":"cr17","caverna":{"desde":751378.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["sigrun","rcz3omlbg3qz","rc4y8mn2y4v1"],"t0":751261.25,"cr":"cr17","t1":751378.75}}
+  [diag] {"dia":9,"hora":"16:45:52","n":1,"motivo":"dungeon: alcançar o dono","bot":"Tânia","de":[-183,-218,-6],"para":[-163,-194],"corrida":{"id":"cr18","dg":"velados","acabou":false,"cla":"geada4","tFim":null,"membros":["Ulric@dentro","Íris@dentro","Tânia@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":751489.25},"fase":"pensar","av":null,"dgCla":"velados","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Ulric","x":-161,"z":-193,"y":-7,"corrida":"cr18","caverna":{"desde":751489.25}},"dgClaHoje":{"fase":"dentro","dg":"velados","grupo":["ulric","rcst3mkk5os4","rc77k8v1zuw9"],"t0":751217,"cr":"cr18","t1":751489.25}}
+dia 9 feito em 107.0 min reais
+  teleportes (destrava) até agora: 1922 {"destrava 15 s":1395,"destrava: degrau":465,"parede":56,"dungeon: alcançar o dono":6} {"Íris":99,"Ulric":65,"Tânia":76,"Rômulo":888,"Reinaldo":410,"Sigrun":139,"Gabriel":137,"César":58,"Hugo":50}
+  Presas do Inverno: clã Nv 3, cofre 97564, Ulric Nv 82 [5 Raro 3 Épico +5.5], Íris Nv 80 [6 Raro 2 Épico +2.4], Tânia Nv 73 [8 Raro +3.9]
+  Garras da Nevasca: clã Nv 3, cofre 158263, Sigrun Nv 84 [4 Raro 4 Épico +4.9], Gabriel Nv 79 [6 Raro 2 Épico +3.8], César Nv 83 [2 Comum 6 Raro +2.3]
+  Asas da Fênix: clã Nv 3, cofre 220666, Rômulo Nv 79 [5 Raro 3 Épico +3], Reinaldo Nv 75 [8 Raro +3.1], Hugo Nv 60 [1 Comum 7 Raro +3.4]
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 3, 16 prédios (0 em obra)
+  cidade Asas da Fênix: Era 3, 16 prédios (0 em obra)
+  dungeon Garras da Nevasca: montanha VENCEU em 3 min às 16:45 (grupo 3: Nv 83/82/77) · baú reliquia_epica, chapeu, pocao x2, selo_epico, tomo
+  dungeon Presas do Inverno: velados VENCEU em 5 min às 16:49 (grupo 3: Nv 81/79/72) · baú reliquia_epica, calca, pocao x2, runa_rara, tomo
+  dungeon Asas da Fênix: rio perdeu em 45 min às 17:45 (grupo 3: Nv 78/75/60)
+  raid geada: Colosso Gélido Nv 76, até 6 bots querendo, 4 no encontro, BOSS CAIU
+  raid chama: Colosso Gélido Nv 76 > Garra do Abismo Nv 62, até 3 bots querendo, 1 no encontro, atacou, boss não caiu
+  [diag] {"dia":10,"hora":"13:39:43","n":1,"motivo":"dungeon: saiu sozinho","bot":"Hugo","de":[42,634,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Rômulo","x":-78,"z":-66,"y":12,"corrida":null,"caverna":null},"dgClaHoje":null}
+dia 10 feito em 121.5 min reais
+  teleportes (destrava) até agora: 1990 {"destrava: degrau":543,"destrava 15 s":1358,"parede":78,"dungeon: alcançar o dono":10,"dungeon: saiu sozinho":1} {"Gabriel":144,"Tânia":93,"Rômulo":789,"Íris":125,"César":104,"Reinaldo":530,"Sigrun":52,"Hugo":89,"Ulric":64}
+  Presas do Inverno: clã Nv 3, cofre 140610, Ulric Nv 85 [5 Raro 3 Épico +5.6], Íris Nv 83 [6 Raro 2 Épico +2.4], Tânia Nv 80 [8 Raro +4.4]
+  Garras da Nevasca: clã Nv 3, cofre 187704, Sigrun Nv 86 [4 Raro 4 Épico +6.5], Gabriel Nv 83 [6 Raro 2 Épico +3.8], César Nv 86 [8 Raro +2.3]
+  Asas da Fênix: clã Nv 3, cofre 242653, Rômulo Nv 81 [5 Raro 3 Épico +5.3], Reinaldo Nv 78 [8 Raro +3.1], Hugo Nv 69 [6 Raro 2 Épico +5.1]
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 3, 16 prédios (0 em obra)
+  cidade Asas da Fênix: Era 3, 16 prédios (0 em obra)
+  dungeon Asas da Fênix: velados VENCEU em 5 min às 16:55 (grupo 2: Nv 80/69) · baú peitoral, pocao x3, selo_raro
+  dungeon Presas do Inverno: forja perdeu em 45 min às 17:29 (grupo 3: Nv 85/83/79)
+  raid geada: Colosso Gélido Nv 76, até 6 bots querendo, 4 no encontro, BOSS CAIU
+  raid chama: Garra do Abismo Nv 62, até 3 bots querendo, 2 no encontro, BOSS CAIU
+dia 11 feito em 135.8 min reais
+  teleportes (destrava) até agora: 1815 {"parede":80,"destrava 15 s":1127,"destrava: degrau":600,"dungeon: saiu sozinho":1,"dungeon: alcançar o dono":7} {"Hugo":129,"César":109,"Reinaldo":398,"Ulric":104,"Tânia":110,"Rômulo":603,"Gabriel":150,"Íris":159,"Sigrun":53}
+  Presas do Inverno: clã Nv 3, cofre 193239, Ulric Nv 87 [5 Raro 3 Épico +6.5], Íris Nv 86 [6 Raro 2 Épico +2.4], Tânia Nv 84 [8 Raro +4.4]
+  Garras da Nevasca: clã Nv 3, cofre 226366, Sigrun Nv 89 [4 Raro 4 Épico +6.5], Gabriel Nv 86 [6 Raro 2 Épico +3.8], César Nv 89 [8 Raro +2.3]
+  Asas da Fênix: clã Nv 3, cofre 271018, Rômulo Nv 83 [5 Raro 3 Épico +5.5], Reinaldo Nv 82 [8 Raro +3.1], Hugo Nv 78 [6 Raro 2 Épico +5.6]
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 3, 16 prédios (0 em obra)
+  cidade Asas da Fênix: Era 3, 16 prédios (0 em obra)
+  dungeon Presas do Inverno: cristal perdeu em 8 min às 17:01 (grupo 1: Nv 87)
+  dungeon Asas da Fênix: cristal perdeu em 9 min às 17:01 (grupo 3: Nv 82/80/75)
+  dungeon Garras da Nevasca: forja perdeu em 19 min às 17:07 (grupo 2: Nv 88/88)
+  raid chama: Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, BOSS CAIU
+  raid geada: Colosso Gélido Nv 76, até 6 bots querendo, 3 no encontro, BOSS CAIU
+dia 12 feito em 150.6 min reais
+  teleportes (destrava) até agora: 1717 {"destrava 15 s":1058,"destrava: degrau":559,"parede":99,"dungeon: alcançar o dono":1} {"Reinaldo":222,"César":122,"Gabriel":105,"Hugo":261,"Ulric":71,"Rômulo":544,"Tânia":98,"Íris":149,"Sigrun":62,"Estela":83}
+  Presas do Inverno: clã Nv 3, cofre 237294, Ulric Nv 90 [4 Raro 4 Épico +6.5], Íris Nv 90 [6 Raro 2 Épico +2.4], Tânia Nv 88 [8 Raro +4.4]
+  Garras da Nevasca: clã Nv 3, cofre 279391, Sigrun Nv 91 [4 Raro 4 Épico +6.5], Gabriel Nv 90 [6 Raro 2 Épico +3.8], César Nv 91 [8 Raro +2.3]
+  Asas da Fênix: clã Nv 4, cofre 281506, Rômulo Nv 85 [5 Raro 3 Épico +5.6], Reinaldo Nv 84 [8 Raro +3.1], Hugo Nv 82 [6 Raro 2 Épico +5.6], Estela Nv 65 [5 Comum 3 Raro +0.5]
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 3, 16 prédios (0 em obra)
+  cidade Asas da Fênix: Era 4, 17 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2, estábulo, praça
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:59 (grupo 2: Nv 85/60) · baú capa, pocao x4, selo_epico
+  dungeon Presas do Inverno: rio VENCEU em 16 min às 17:05 (grupo 1: Nv 89) · baú reliquia_epica, peitoral, pocao x3, runa_epica, tomo
+  dungeon Garras da Nevasca: cristal perdeu em 15 min às 17:25 (grupo 1: Nv 90)
+  raid geada: Dragão de Cinzas Nv 92, até 6 bots querendo, 5 no encontro, BOSS CAIU
+  raid chama: Garra do Abismo Nv 62, até 4 bots querendo, 4 no encontro, atacou, boss não caiu
+dia 13 feito em 165.0 min reais
+  teleportes (destrava) até agora: 1943 {"destrava 15 s":912,"destrava: degrau":925,"parede":106} {"Gabriel":127,"Tânia":112,"César":111,"Sigrun":79,"Hugo":288,"Íris":145,"Rômulo":446,"Reinaldo":273,"Ulric":51,"Estela":311}
+  Presas do Inverno: clã Nv 3, cofre 281085, Ulric Nv 93 [3 Raro 5 Épico +6.5], Íris Nv 93 [6 Raro 2 Épico +2.4], Tânia Nv 92 [8 Raro +4.4]
+  Garras da Nevasca: clã Nv 3, cofre 331052, Sigrun Nv 93 [4 Raro 4 Épico +6.5], Gabriel Nv 93 [6 Raro 2 Épico +3.8], César Nv 94 [8 Raro +2.3]
+  Asas da Fênix: clã Nv 4, cofre 257867, Rômulo Nv 88 [1 Raro 7 Épico +6.5], Reinaldo Nv 87 [6 Raro 1 Épico 1 Lendário +3.4], Hugo Nv 86 [5 Raro 3 Épico +6], Estela Nv 69 [7 Raro 1 Épico +4.1]
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 3, 16 prédios (0 em obra)
+  cidade Asas da Fênix: Era 4, 21 prédios (0 em obra)
+  dungeon Garras da Nevasca: rio perdeu em 4 min às 16:48 (grupo 3: Nv 93/94/92)
+  dungeon Presas do Inverno: rio VENCEU em 5 min às 16:49 (grupo 3: Nv 92/92/90) · baú reliquia_lendaria, peitoral, pocao x4, selo_epico, tomo
+  dungeon Asas da Fênix: rio VENCEU em 5 min às 16:57 (grupo 4: Nv 88/87/86/69) · baú reliquia_epica, peitoral, pocao x4, runa_epica, tomo
+  raid geada: Dragão de Cinzas Nv 92, até 6 bots querendo, 5 no encontro, atacou, boss não caiu
+  raid chama: Garra do Abismo Nv 62, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 14 feito em 179.7 min reais
+  teleportes (destrava) até agora: 1431 {"destrava: degrau":777,"destrava 15 s":596,"parede":55,"dungeon: alcançar o dono":2,"dungeon: saiu sozinho":1} {"César":69,"Gabriel":97,"Ulric":47,"Reinaldo":202,"Estela":269,"Sigrun":45,"Íris":148,"Hugo":166,"Tânia":99,"Rômulo":280,"Pietra":9}
+  Presas do Inverno: clã Nv 3, cofre 306183, Ulric Nv 95 [1 Raro 7 Épico +6.5], Íris Nv 96 [6 Raro 2 Épico +2.4], Tânia Nv 95 [8 Raro +4.4]
+  Garras da Nevasca: clã Nv 4, cofre 332029, Sigrun Nv 96 [3 Raro 5 Épico +3.9], Gabriel Nv 96 [5 Raro 3 Épico +4.4], César Nv 98 [8 Raro +2.3], Pietra Nv 41 [8 Comum]
+  Asas da Fênix: clã Nv 4, cofre 287724, Rômulo Nv 90 [1 Raro 6 Épico 1 Lendário +5.6], Reinaldo Nv 90 [3 Raro 4 Épico 1 Lendário +3.5], Hugo Nv 90 [4 Raro 4 Épico +5.6], Estela Nv 78 [7 Raro 1 Épico +4.1]
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 4, 16 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2, capela, estábulo, praça
+  cidade Asas da Fênix: Era 4, 21 prédios (0 em obra)
+  dungeon Presas do Inverno: forja perdeu em 15 min às 17:01 (grupo 3: Nv 94/95/94)
+  dungeon Asas da Fênix: rio perdeu em 10 min às 17:01 (grupo 1: Nv 90)
+  dungeon Garras da Nevasca: velados VENCEU em 6 min às 17:06 (grupo 3: Nv 95/96/95) · baú reliquia_epica, colar, pocao x3, selo_raro, tomo
+  raid geada: Dragão de Cinzas Nv 92, até 6 bots querendo, 5 no encontro, atacou, boss não caiu
+  raid chama: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 15 feito em 196.1 min reais
+  teleportes (destrava) até agora: 1474 {"destrava 15 s":668,"destrava: degrau":657,"parede":145,"dungeon: alcançar o dono":3,"dungeon: saiu sozinho":1} {"Estela":283,"Ulric":69,"César":52,"Gabriel":43,"Reinaldo":412,"Íris":131,"Hugo":132,"Tânia":86,"Sigrun":63,"Rômulo":96,"Pietra":107}
+  Presas do Inverno: clã Nv 3, cofre 317661, Ulric Nv 98 [1 Raro 7 Épico +6.5], Íris Nv 99 [5 Raro 3 Épico +2.8], Tânia Nv 98 [7 Raro 1 Épico +4]
+  Garras da Nevasca: clã Nv 4, cofre 332455, Sigrun Nv 99 [1 Raro 5 Épico 2 Lendário +5.3], Gabriel Nv 99 [1 Raro 7 Épico +5.8], César Nv 100 [6 Raro 1 Épico 1 Lendário +2.8], Pietra Nv 63 [8 Raro +5.5]
+  Asas da Fênix: clã Nv 4, cofre 308635, Rômulo Nv 93 [6 Épico 2 Lendário +5.1], Reinaldo Nv 92 [3 Raro 4 Épico 1 Lendário +3.5], Hugo Nv 93 [3 Raro 5 Épico +5.8], Estela Nv 81 [7 Raro 1 Épico +3.6]
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 4, 20 prédios (1 em obra) · Para a Era Capital falta: casas 7/8, casas grandes 1/2
+  cidade Asas da Fênix: Era 4, 21 prédios (0 em obra)
+  dungeon Garras da Nevasca: montanha VENCEU em 3 min às 16:47 (grupo 3: Nv 98/98/63) · baú espada, pocao x3, runa_rara, tomo
+  dungeon Presas do Inverno: cristal VENCEU em 13 min às 16:58 (grupo 3: Nv 97/98/97) · baú reliquia_epica, calca, pocao x3, runa_epica
+  raid geada: Dragão de Cinzas Nv 92 > Garra do Abismo Nv 62, até 7 bots querendo, 5 no encontro, atacou, boss não caiu
+  raid chama: Colosso Gélido Nv 76, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 16 feito em 212.1 min reais
+  teleportes (destrava) até agora: 2471 {"destrava 15 s":959,"destrava: degrau":1255,"parede":250,"dungeon: alcançar o dono":7} {"Hugo":195,"Ulric":92,"Reinaldo":916,"Íris":103,"Rômulo":104,"Estela":452,"Sigrun":73,"Gabriel":113,"César":141,"Tânia":97,"Pietra":185}
+  Presas do Inverno: clã Nv 3, cofre 329069, Ulric Nv 99 [1 Raro 7 Épico +6.4], Íris Nv 100 [5 Raro 3 Épico +2.8], Tânia Nv 100 [7 Raro 1 Épico +4]
+  Garras da Nevasca: clã Nv 4, cofre 334082, Sigrun Nv 100 [1 Raro 5 Épico 2 Lendário +7.4], Gabriel Nv 100 [6 Épico 2 Lendário +5.3], César Nv 101 [5 Raro 2 Épico 1 Lendário +2.5], Pietra Nv 70 [4 Raro 4 Épico +5.3]
+  Asas da Fênix: clã Nv 4, cofre 341746, Rômulo Nv 94 [4 Épico 4 Lendário +6], Reinaldo Nv 94 [3 Raro 4 Épico 1 Lendário +3.5], Hugo Nv 95 [2 Raro 6 Épico +5.4], Estela Nv 84 [7 Raro 1 Épico +1.9]
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 4, 21 prédios (0 em obra)
+  cidade Asas da Fênix: Era 4, 21 prédios (0 em obra)
+  dungeon Garras da Nevasca: cristal VENCEU em 8 min às 16:52 (grupo 3: Nv 100/100/70) · baú reliquia_epica, capa, pocao x3, runa_epica, tomo
+  dungeon Asas da Fênix: forja perdeu em 13 min às 17:07 (grupo 2: Nv 94/83)
+  dungeon Presas do Inverno: vesper perdeu em 38 min às 17:37 (grupo 3: Nv 99/100/99)
+  raid geada: Garra do Abismo Nv 62, até 7 bots querendo, 5 no encontro, BOSS CAIU
+  raid chama: Colosso Gélido Nv 76, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 17 feito em 228.0 min reais
+  teleportes (destrava) até agora: 1927 {"destrava 15 s":793,"destrava: degrau":933,"parede":194,"dungeon: alcançar o dono":7} {"Estela":264,"Hugo":164,"Reinaldo":626,"César":202,"Rômulo":65,"Tânia":99,"Íris":78,"Gabriel":178,"Pietra":162,"Sigrun":34,"Ulric":55}
+  Presas do Inverno: clã Nv 3, cofre 339845, Ulric Nv 101 [6 Épico 2 Lendário +5.3], Íris Nv 102 [5 Raro 3 Épico +2.8], Tânia Nv 102 [7 Raro 1 Épico +4]
+  Garras da Nevasca: clã Nv 4, cofre 365087, Sigrun Nv 102 [1 Raro 5 Épico 2 Lendário +7.4], Gabriel Nv 102 [4 Épico 4 Lendário +6], César Nv 102 [4 Raro 3 Épico 1 Lendário +2.6], Pietra Nv 76 [3 Raro 5 Épico +6.1]
+  Asas da Fênix: clã Nv 4, cofre 383308, Rômulo Nv 97 [4 Épico 4 Lendário +6.3], Reinaldo Nv 97 [3 Raro 4 Épico 1 Lendário +3.5], Hugo Nv 98 [8 Épico +4.9], Estela Nv 89 [7 Raro 1 Épico +1.9]
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 4, 21 prédios (0 em obra)
+  cidade Asas da Fênix: Era 4, 21 prédios (0 em obra)
+  dungeon Presas do Inverno: cristal VENCEU em 8 min às 16:52 (grupo 3: Nv 101/102/101) · baú espada, pocao x3, selo_epico
+  dungeon Asas da Fênix: cristal VENCEU em 7 min às 16:57 (grupo 4: Nv 96/97/96/88) · baú reliquia_epica, cajado, pocao x3, runa_epica
+  raid geada: Colosso Gélido Nv 76, até 7 bots querendo, 4 no encontro, BOSS CAIU
+  raid chama: Colosso Gélido Nv 76 > Dragão de Cinzas Nv 92, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 18 feito em 244.7 min reais
+  teleportes (destrava) até agora: 1115 {"parede":102,"destrava 15 s":589,"destrava: degrau":418,"dungeon: alcançar o dono":6} {"Reinaldo":143,"Gabriel":138,"César":139,"Tânia":89,"Ulric":51,"Estela":101,"Hugo":135,"Rômulo":56,"Íris":97,"Pietra":131,"Sigrun":21,"Flora":14}
+  Presas do Inverno: clã Nv 4, cofre 308050, Ulric Nv 103 [3 Épico 5 Lendário +4.5], Íris Nv 104 [4 Raro 4 Épico +2.9], Tânia Nv 104 [7 Raro 1 Épico +4], Flora Nv 64 [6 Comum 2 Raro]
+  Garras da Nevasca: clã Nv 4, cofre 432665, Sigrun Nv 103 [1 Raro 5 Épico 2 Lendário +7.4], Gabriel Nv 103 [4 Épico 4 Lendário +6], César Nv 104 [4 Raro 3 Épico 1 Lendário +2.6], Pietra Nv 84 [3 Raro 5 Épico +6.4]
+  Asas da Fênix: clã Nv 4, cofre 423766, Rômulo Nv 99 [3 Épico 5 Lendário +5.8], Reinaldo Nv 99 [7 Épico 1 Lendário +4], Hugo Nv 100 [8 Épico +4.9], Estela Nv 94 [7 Raro 1 Épico +1.9]
+  cidade Presas do Inverno: Era 4, 16 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2, capela, estábulo, praça
+  cidade Garras da Nevasca: Era 4, 21 prédios (0 em obra)
+  cidade Asas da Fênix: Era 4, 21 prédios (0 em obra)
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:48 (grupo 4: Nv 103/104/103/60) · baú calca, pocao x4, selo_raro
+  dungeon Asas da Fênix: cristal VENCEU em 8 min às 16:57 (grupo 2: Nv 99/99) · baú colar, pocao x3, selo_raro
+  dungeon Garras da Nevasca: forja perdeu em 30 min às 17:12 (grupo 3: Nv 103/103/83)
+  raid geada: Garra do Abismo Nv 62, até 8 bots querendo, 6 no encontro, BOSS CAIU
+  raid chama: Dragão de Cinzas Nv 92, até 4 bots querendo, 4 no encontro, atacou, boss não caiu
+dia 19 feito em 261.8 min reais
+  teleportes (destrava) até agora: 1768 {"destrava 15 s":876,"destrava: degrau":661,"parede":225,"dungeon: alcançar o dono":6} {"Gabriel":98,"Rômulo":305,"Estela":127,"Hugo":188,"Íris":126,"Ulric":109,"Tânia":222,"Reinaldo":195,"Pietra":109,"César":110,"Sigrun":33,"Flora":71,"Glória":75}
+  Presas do Inverno: clã Nv 4, cofre 306268, Ulric Nv 104 [3 Épico 5 Lendário +6.4], Íris Nv 105 [4 Raro 4 Épico +2.9], Tânia Nv 105 [7 Raro 1 Épico +4.3], Flora Nv 68 [5 Raro 3 Épico +3.1]
+  Garras da Nevasca: clã Nv 4, cofre 481563, Sigrun Nv 104 [1 Raro 5 Épico 2 Lendário +7.4], Gabriel Nv 104 [4 Épico 4 Lendário +6], César Nv 104 [4 Raro 3 Épico 1 Lendário +2.6], Pietra Nv 90 [3 Raro 5 Épico +6.4]
+  Asas da Fênix: clã Nv 5, cofre 224372, Rômulo Nv 100 [3 Épico 5 Lendário +7.4], Reinaldo Nv 101 [6 Épico 2 Lendário +3.8], Hugo Nv 102 [8 Épico +4.9], Estela Nv 96 [7 Raro 1 Épico +1.9], Glória Nv 64 [1 Comum 7 Raro +2.6]
+  cidade Presas do Inverno: Era 4, 21 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 4, 21 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 21 prédios (0 em obra)
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:56 (grupo 5: Nv 100/101/101/96/64) · baú botas, pocao x2, runa_rara
+  dungeon Garras da Nevasca: cristal perdeu em 50 min às 17:35 (grupo 2: Nv 104/88)
+  raid geada: Garra do Abismo Nv 62, até 8 bots querendo, 6 no encontro, BOSS CAIU
+  raid chama: Dragão de Cinzas Nv 92 > Chifre-de-Ferro Nv 48, até 5 bots querendo, 4 no encontro, BOSS CAIU
+dia 20 feito em 279.3 min reais
+  teleportes (destrava) até agora: 2885 {"destrava 15 s":1668,"destrava: degrau":941,"parede":270,"dungeon: alcançar o dono":2,"dungeon: saiu sozinho":4} {"Gabriel":98,"Rômulo":650,"César":183,"Pietra":96,"Íris":111,"Reinaldo":360,"Estela":206,"Tânia":253,"Sigrun":49,"Flora":86,"Ulric":103,"Hugo":283,"Glória":407}
+  Presas do Inverno: clã Nv 4, cofre 308388, Ulric Nv 105 [3 Épico 5 Lendário +7.4], Íris Nv 106 [3 Raro 5 Épico +2.8], Tânia Nv 105 [7 Raro 1 Épico +4.3], Flora Nv 71 [5 Raro 3 Épico +4.4]
+  Garras da Nevasca: clã Nv 4, cofre 515305, Sigrun Nv 105 [1 Raro 5 Épico 2 Lendário +7.4], Gabriel Nv 104 [4 Épico 4 Lendário +6], César Nv 105 [4 Raro 3 Épico 1 Lendário +2.6], Pietra Nv 94 [3 Raro 5 Épico +6.4]
+  Asas da Fênix: clã Nv 5, cofre 223262, Rômulo Nv 102 [3 Épico 5 Lendário +7.4], Reinaldo Nv 102 [6 Épico 2 Lendário +3.8], Hugo Nv 103 [8 Épico +5.5], Estela Nv 99 [6 Raro 2 Épico +2.6], Glória Nv 70 [6 Raro 2 Épico +4.4]
+  cidade Presas do Inverno: Era 4, 21 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 4, 21 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 21 prédios (0 em obra)
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 17:00 (grupo 5: Nv 101/102/101/98/69) · baú chapeu, pocao x2, selo_raro, tomo
+  dungeon Presas do Inverno: velados VENCEU em 3 min às 17:00 (grupo 4: Nv 105/106/105/71) · baú reliquia_epica, colar, pocao x3, selo_epico
+  dungeon Garras da Nevasca: rio perdeu em 28 min às 17:12 (grupo 2: Nv 105/105)
+  raid geada: Colosso Gélido Nv 76, até 8 bots querendo, 3 no encontro, BOSS CAIU
+  raid chama: Garra do Abismo Nv 62, até 5 bots querendo, 4 no encontro, BOSS CAIU
+dia 21 feito em 296.9 min reais
+  teleportes (destrava) até agora: 3010 {"destrava 15 s":2028,"destrava: degrau":863,"parede":112,"dungeon: saiu sozinho":4,"dungeon: alcançar o dono":3} {"Glória":500,"Ulric":111,"Sigrun":61,"Reinaldo":396,"Íris":129,"Estela":246,"Gabriel":111,"Rômulo":654,"Hugo":303,"Flora":56,"Pietra":110,"Tânia":137,"César":194,"Clara":2}
+  Presas do Inverno: clã Nv 4, cofre 309761, Ulric Nv 106 [3 Épico 5 Lendário +7.4], Íris Nv 106 [3 Raro 5 Épico +2.8], Tânia Nv 106 [7 Raro 1 Épico +4.3], Flora Nv 76 [5 Raro 3 Épico +4.1]
+  Garras da Nevasca: clã Nv 5, cofre 295096, Sigrun Nv 106 [3 Épico 5 Lendário +5], Gabriel Nv 105 [4 Épico 4 Lendário +6], César Nv 105 [4 Raro 3 Épico 1 Lendário +2.6], Pietra Nv 97 [3 Raro 5 Épico +6.4], Clara Nv 32 [5 Comum 3 Raro +0.5]
+  Asas da Fênix: clã Nv 5, cofre 226109, Rômulo Nv 103 [3 Épico 5 Lendário +7.4], Reinaldo Nv 103 [6 Épico 2 Lendário +3.8], Hugo Nv 104 [7 Épico 1 Lendário +4.6], Estela Nv 101 [6 Raro 2 Épico +2.6], Glória Nv 76 [6 Raro 2 Épico +4.4]
+  cidade Presas do Inverno: Era 4, 21 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 21 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 21 prédios (0 em obra)
+  dungeon Garras da Nevasca: velados VENCEU em 3 min às 16:46 (grupo 4: Nv 105/105/105/97) · baú peitoral, pocao x2, runa_epica
+  dungeon Presas do Inverno: cristal perdeu em 12 min às 16:56 (grupo 2: Nv 106/76)
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:58 (grupo 2: Nv 103/75) · baú reliquia_epica, espada, pocao x4, selo_raro
+  raid geada: Garra do Abismo Nv 62, até 8 bots querendo, 3 no encontro, BOSS CAIU
+  raid chama: Colosso Gélido Nv 76, até 5 bots querendo, 5 no encontro, BOSS CAIU
+dia 22 feito em 315.7 min reais
+  teleportes (destrava) até agora: 2364 {"destrava 15 s":1558,"parede":144,"destrava: degrau":647,"dungeon: alcançar o dono":15} {"Reinaldo":250,"Estela":199,"Rômulo":489,"César":123,"Pietra":115,"Glória":319,"Hugo":202,"Tânia":126,"Íris":146,"Flora":69,"Gabriel":108,"Sigrun":45,"Ulric":114,"Clara":59}
+  Presas do Inverno: clã Nv 4, cofre 312640, Ulric Nv 106 [2 Épico 6 Lendário +6.9], Íris Nv 107 [3 Raro 5 Épico +2.8], Tânia Nv 106 [7 Raro 1 Épico +4.3], Flora Nv 81 [3 Raro 5 Épico +2.9]
+  Garras da Nevasca: clã Nv 5, cofre 293617, Sigrun Nv 106 [2 Épico 6 Lendário +6.4], Gabriel Nv 106 [4 Épico 4 Lendário +6], César Nv 106 [4 Raro 3 Épico 1 Lendário +2.9], Pietra Nv 101 [2 Raro 6 Épico +6], Clara Nv 64 [8 Raro +4.3]
+  Asas da Fênix: clã Nv 5, cofre 224207, Rômulo Nv 103 [3 Épico 5 Lendário +7.4], Reinaldo Nv 104 [4 Épico 4 Lendário +3.9], Hugo Nv 104 [7 Épico 1 Lendário +5.4], Estela Nv 101 [6 Raro 1 Épico 1 Lendário +2], Glória Nv 79 [6 Raro 2 Épico +5.5]
+  cidade Presas do Inverno: Era 4, 21 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 21 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 21 prédios (0 em obra)
+  dungeon Garras da Nevasca: montanha VENCEU em 3 min às 16:51 (grupo 5: Nv 106/106/106/100/63) · baú chapeu, pocao x2, selo_epico
+  dungeon Presas do Inverno: forja VENCEU em 15 min às 16:57 (grupo 4: Nv 106/106/106/81) · baú reliquia_epica, cajado, pocao x3, selo_lendario, tomo
+  dungeon Asas da Fênix: forja perdeu em 45 min às 17:38 (grupo 3: Nv 103/104/79)
+  raid chama: Colosso Gélido Nv 76 > Dragão de Cinzas Nv 92, até 5 bots querendo, 5 no encontro, atacou, boss não caiu
+  raid geada: Garra do Abismo Nv 62, até 9 bots querendo, 7 no encontro, BOSS CAIU
+dia 23 feito em 333.9 min reais
+  teleportes (destrava) até agora: 2033 {"destrava: degrau":611,"destrava 15 s":1223,"parede":185,"dungeon: alcançar o dono":14} {"César":79,"Gabriel":83,"Rômulo":472,"Glória":330,"Íris":114,"Estela":174,"Tânia":99,"Ulric":46,"Flora":71,"Hugo":156,"Reinaldo":208,"Pietra":91,"Sigrun":15,"Clara":95}
+  Presas do Inverno: clã Nv 4, cofre 326859, Ulric Nv 107 [2 Épico 6 Lendário +7], Íris Nv 107 [3 Raro 5 Épico +2.8], Tânia Nv 107 [7 Raro 1 Épico +4.3], Flora Nv 85 [3 Raro 5 Épico +2.9]
+  Garras da Nevasca: clã Nv 5, cofre 290847, Sigrun Nv 107 [2 Épico 6 Lendário +7.4], Gabriel Nv 106 [2 Épico 6 Lendário +5], César Nv 107 [4 Raro 3 Épico 1 Lendário +2.9], Pietra Nv 103 [2 Raro 6 Épico +6.5], Clara Nv 71 [6 Raro 2 Épico +6]
+  Asas da Fênix: clã Nv 5, cofre 222197, Rômulo Nv 104 [3 Épico 5 Lendário +7.4], Reinaldo Nv 104 [4 Épico 4 Lendário +3.9], Hugo Nv 105 [6 Épico 2 Lendário +5.9], Estela Nv 102 [6 Raro 1 Épico 1 Lendário +2], Glória Nv 81 [6 Raro 2 Épico +6.4]
+  cidade Presas do Inverno: Era 4, 21 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 5, 21 prédios (0 em obra)
+  cidade Asas da Fênix: Era 5, 21 prédios (0 em obra)
+  dungeon Garras da Nevasca: montanha VENCEU em 3 min às 16:49 (grupo 3: Nv 107/103/70) · baú botas, pocao x3, selo_raro, tomo
+  dungeon Asas da Fênix: montanha VENCEU em 3 min às 16:51 (grupo 5: Nv 104/105/104/102/81) · baú chapeu, pocao x4, runa_rara, tomo
+  dungeon Presas do Inverno: forja perdeu em 12 min às 17:07 (grupo 1: Nv 107)
+  raid geada: Colosso Gélido Nv 76, até 9 bots querendo, 7 no encontro, BOSS CAIU
+  raid chama: Dragão de Cinzas Nv 92 > Garra do Abismo Nv 62, até 5 bots querendo, 5 no encontro, atacou, boss não caiu
