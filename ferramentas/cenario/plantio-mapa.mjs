@@ -3,7 +3,7 @@
 // construção e 1 metro de qualquer estrada, de terra ou de concreto"; "não quero que fique plantando dentro de cidade").
 // Cada quadrado de 4 m da grade do plantio (PLANTIO.quadrado) é um bit: 1 = pode plantar. Fica de fora: água, praia e
 // leito de rio, ladeira forte, fora do mapa andável, vila e cidade inteiras (com o bairro dos terrenos e o porto),
-// campo de caça, mina, arena, boca de caverna, e tudo a menos de PLANTIO_FOLGA.obra m de construção (casa, totem,
+// campo de caça (o círculo do campo e o de cada grupo), mina, arena, boca de caverna, e tudo a menos de PLANTIO_FOLGA.obra m de construção (casa, totem,
 // NPC, mercador, estação, ruína, cais) ou PLANTIO_FOLGA.estrada m da beira de estrada, trilha ou rua. A cidade do clã
 // muda com o jogo: essa o servidor confere na hora (naBaseCla). Pedra e árvore também (pertoNaMata).
 // Uso: node ferramentas/cenario/plantio-mapa.mjs [--png saida.png]   (sem --png, grava shared/plantio-mapa.js)
@@ -51,6 +51,10 @@ circulo(0, 0, 34, OBRA); // a Vila da Clareira
 for (const V of VILAS_MUNDO) circulo(V.x, V.z, V.raio || 30, OBRA);
 for (const L of LUGARES_MUNDO) circulo(L.x, L.z, L.r, OBRA);
 for (const c of M.caca || []) circulo(c.x, c.z, c.r, OBRA);
+// os grupos de cada campo de caça (André 2026-12-23: "a área de caçada... 2 metros desse raio"): os grupos espalhados
+// (GRUPOS_CACA) ficam fora do círculo do campo; cada um é um círculo de rg m (onde os monstros nascem) e nenhuma árvore
+// nova nasce a menos de 2 m da borda dele (7 m do meio). As que já estão lá ficam até alguém cortar
+for (const c of M.caca || []) for (const [x, z] of c.centros || []) circulo(x, z, c.rg, OBRA);
 for (const c of CAMPOS_GEADA) circulo(c.x, c.z, CAMPO_GEADA_R, OBRA);
 for (const m of [...(M.mina || []), ...MINAS_PVP.grandes]) circulo(m.x, m.z, m.r, OBRA);
 for (const A of [...ARENAS_BOSS, ARENA_PVP, ARENA_X1]) circulo(A.x, A.z, A.r, OBRA);
