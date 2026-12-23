@@ -3,7 +3,7 @@
 // custando 50 como a Clareira (ponto de partida da Chama), para todos. Agora: renasceu no totem de casa = já está em casa;
 // casinha pronta = de graça até o Baú do Clã; sem ela, o totem de casa da raça (Geada: Juncal; Chama: Clareira), pagando 50;
 // sem ouro = vai andando para casa.
-// Caso real: o Thorvald (Geada Nv 81) morrendo na saída leste de Aurora (285, 1100), a 100 m do totem de Aurora.
+// Caso real: o Thorvald (Geada Nv 81) morrendo na saída leste de Aurora (hoje 2017, 850 no mapa novo), a 100 m do totem de Aurora.
 // Uso: node ferramentas/testes/bot-volta-casinha.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, HEROI } from '../../shared/index.js';
 import { TOTENS, taxaTotem, VOLTA_VILA, CLA } from '../../shared/dados.js';
@@ -12,7 +12,7 @@ import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const tot = (id) => TOTENS.lista.find((t) => t.id === id);
-const SAIDA = { x: 285, z: 1100 }; // onde o Thorvald morreu em 09/12
+const SAIDA = { x: 2017, z: 850 }; // onde o Thorvald morreu em 09/12 (mapa novo 2026-12-23: saída leste de Aurora, 100 m do totem)
 
 const s = new Simulacao(MAPA_CLAREIRA);
 s.passeioNpc = () => false; // o passeio do clã depende da hora do relógio
@@ -90,7 +90,7 @@ ok(d(T, JU) < d4 - 60, `andou para o Juncal (${Math.round(d4)} -> ${Math.round(d
 T.ia.voltaBase = null; T.ia.viagem = null;
 
 // 5. renasceu longe da área de risco (o totem da Vila do Véu fica a 238 m de onde caiu): volta para casa do mesmo jeito
-const LONGE = { x: 420, z: 1150 };
+const LONGE = { x: 2890, z: 1230 }; // mapa novo (2026-12-23)
 const V5 = tot('posto_leste');
 T.prog.vilaAte = Date.now() + 600e3; T.prog.ouro = 5000;
 ateVoltar(T, LONGE.x, LONGE.z);

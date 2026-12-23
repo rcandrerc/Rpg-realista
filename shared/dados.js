@@ -2901,7 +2901,7 @@ export const DUNGEON_VELADOS = dungeonDoMundo({
 // natural): ~760 m de caminho, escalada, degraus, buraco e pulo entre pedras a cada 2 salões, 15 ondas, 3 fogueiras.
 // Mapa: ferramentas/dungeons/mapas.py semente 37 + gerar-mundo.mjs (flip 1, giro 120°: 6 m de rocha por cima, nada no mar)
 export const DUNGEON_RIO = dungeonDoMundo({
-  id: 'rio', nome: 'Rio Subterrâneo', desc: 'Embaixo do Rio dos Juncos corre um rio escondido. As maws fazem ninho nas margens e a Mãe-Maw, rainha do rio, espera no último salão.', semente: 37, semParkour: true, mar: true, // mapa novo (2026-12-23): o fundo passa por baixo do mar do norte (dungeon é mundo à parte)
+  id: 'rio', nome: 'Rio Subterrâneo', desc: 'Embaixo do Rio dos Juncos corre um rio escondido. As maws fazem ninho nas margens e a Mãe-Maw, rainha do rio, espera no último salão.', semente: 37, semParkour: true, mar: true, gira: 30, // mapa novo (2026-12-23): o fundo passa por baixo do mar do norte (dungeon é mundo à parte)
   // André 2026-12-09: sem parkour, como a Coração de Cristal
   base: -34,
   nos: [
@@ -3965,6 +3965,7 @@ export const CIDADES_QUE_SAIRAM = [
   const C = MAPA_CLAREIRA.cenario, G = gradeDoMundo();
   let sem = 20261221; const rnd = (a, b) => { sem = (sem * 16807) % 2147483647; return a + (sem / 2147483647) * (b - a); };
   const h = (x, z) => alturaMundo(G, x, z);
+  const desnivel = (x, z, r) => { let lo = Infinity, hi = -Infinity; for (let k = 0; k < 9; k++) { const a = k * 0.785, e = k === 8 ? 0 : r, y = h(x + Math.cos(a) * e, z + Math.sin(a) * e); if (y < lo) lo = y; if (y > hi) hi = y; } return hi - lo; };
   const ladeira = (x, z, r) => { let m = 0; for (const e of [Math.max(1, r * 0.5), Math.max(1.5, r)]) m = Math.max(m, Math.hypot(h(x + e, z) - h(x - e, z), h(x, z + e) - h(x, z - e)) / (2 * e)); return m; };
   const rotas = ESTRADAS_MUNDO.filter((E) => E.curva).map((E) => ({ c: E.curva, m: (E.larg || 4) / 2 + 3 }));
   // mapa novo (2026-12-23): cada lugar só olha as estradas e as coisas de perto dele (perto), mesma resposta, bem mais rápido
@@ -3993,6 +3994,9 @@ export const CIDADES_QUE_SAIRAM = [
       const [x, z] = naMoita(moitas[Math.floor(rnd(0, moitas.length))]);
       if (!livre(x, z, K.r, 0.22)) continue;
       const ry = rnd(0, 6.283), cs = Math.cos(ry), sn = Math.sin(ry);
+      // relevo do mapa novo (2026-12-23) tem calombos: cada pedra/toco do conjunto precisa de chão quase plano embaixo
+      // (senão um lado da base fica no ar, ferramentas/testes/pedras-no-chao.mjs)
+      if (K.pecas.some(([m, dx, dz, , , s]) => (SOLIDO_CENARIO[m] || FILA_CENARIO[m]) && desnivel(x + dx * cs + dz * sn, z - dx * sn + dz * cs, Math.max(1, s * (FILA_CENARIO[m] ? 2.2 : 1.4))) > 0.18)) continue;
       C.marcos.push({ tipo, x: +x.toFixed(2), z: +z.toFixed(2), r: K.r, ry: +ry.toFixed(3) });
       guardar({ x, z, r: K.r + 3 });
       for (const [m, dx, dz, dy, r2, s, rx = 0, rz = 0] of K.pecas) peca(m, x + dx * cs + dz * sn, z - dx * sn + dz * cs, ry + r2, s, dy, rx, rz);
@@ -4015,7 +4019,7 @@ export const CIDADES_QUE_SAIRAM = [
     for (const tipo of ordem) conjunto(moitas, tipo);
     for (const [m, s0, s1, n, r] of SOLTOS) for (let k = 0; k < n; k++) for (let t = 0; t < 30; t++) {
       const [x, z] = naMoita(moitas[Math.floor(rnd(0, moitas.length))]), s = rnd(s0, s1);
-      if (!livre(x, z, r * s + 0.5, 0.35)) continue;
+      if (!livre(x, z, r * s + 0.5, 0.35) || ((SOLIDO_CENARIO[m] || FILA_CENARIO[m]) && desnivel(x, z, Math.max(1, s * (FILA_CENARIO[m] ? 2.2 : 1.4))) > 0.18)) continue;
       guardar({ x, z, r: r * s + 0.6 });
       peca(m, x, z, rnd(0, 6.283), s, m.startsWith('rocha') ? -0.25 * s : 0);
       break;
@@ -4964,7 +4968,8 @@ export const CLA = {
   // Atrasou trava semanas: não constrói nem abre o Baú do Clã até pagar (nada some).
   // distMin: m entre os centros de duas bases quaisquer (mesma raça e bots também; conta a base no Nv 6: raio 65 + 40 de
   // folga). pegada: m do centro até o fim do lote mais longe (as regras de "não pode" contam a base inteira).
-  // divisa: no Continente de Vael (terras do começo), x menor = Chama (Clareira), maior = Geada (Juncal). Ilha do Meio
+  // divisa: só sem a grade do mundo (x menor = Chama, maior = Geada); com ela (mapa novo 2026-12-23), no Continente de Vael
+  // vale a vila mais perto (Clareira = Chama, Juncal = Geada; base.js territorioDe). Ilha do Meio
   // e Aurora (o continente novo): as duas raças (André 2026-11-22: "só o território da própria raça... lá poderia").
   // lugares: centro dos lotes (x, z a partir do centro da base), na ordem em que abrem. desnivel: m de diferença máxima
   // do chão dentro do centro (cada prédio tem o alicerce dele) e de cada lote.

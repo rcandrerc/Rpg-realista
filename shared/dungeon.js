@@ -76,7 +76,10 @@ export function rampaDaBoca(def, grau = 25) {
 // parkour (degrau, paredão, abismo, queda viram rampa suave) e sem beco (ramo/laço); poço e rampa da boca saíram
 // (remoção aprovada pelo André na mesma mensagem). O número dos nós não muda (ondas e fogueiras apontam para eles)
 export function montarDungeon(def) {
-  const O = def.origem, fx = O.dx, fz = O.dz, lx = -fz, lz = fx; // frente e lado (esquerda) no mundo
+  // def.gira (graus, mapa novo 2026-12-23): gira o labirinto em volta da boca, para as salas não ficarem embaixo do mar
+  // (os bots usam a água da superfície para decidir onde pisar)
+  const O = def.origem, ga = Math.atan2(O.dz, O.dx) + (def.gira || 0) * Math.PI / 180;
+  const fx = def.gira ? Math.cos(ga) : O.dx, fz = def.gira ? Math.sin(ga) : O.dz, lx = -fz, lz = fx; // frente e lado (esquerda) no mundo
   const W = (px, py) => [O.x + fx * py + lx * px, O.z + fz * py + lz * px];
   const nos = def.nos.map((n, i) => {
     const [x, z] = W(n.x, n.y);

@@ -35,7 +35,7 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
 // 1) nada de lugar proibido: a Dungeon nunca na terra da Geada; a Caçada nunca na arena de chefe nem no covil de gruta
 {
   REPUTACAO.tipos = ['dungeon']; const j = novo('T', 50, 700);
-  const tiposDg = []; for (const nv of [20, 30, 46, 50, 55, 62, 80, 100, 120]) { j.prog.nivel = nv; const M = s.missaoRep(j, 'chama'); tiposDg.push(`${nv}:${M.dg || M.tipo}`); ok(M.tipo !== 'dungeon' || M.dg !== 'rio', `Nv ${nv}: Dungeon fora da Geada (${M.lugar})`); }
+  const tiposDg = []; for (const nv of [20, 30, 46, 50, 55, 62, 80, 100, 120]) { j.prog.nivel = nv; const M = s.missaoRep(j, 'chama'); tiposDg.push(`${nv}:${M.dg || M.tipo}`); ok(M.tipo !== 'dungeon' || territorioDe(M.x, M.z) !== 'geada', `Nv ${nv}: Dungeon fora da Geada (${M.lugar})`); }
   ok(!s.missaoRep(j, 'chama').pk, 'a Dungeon não dá passe de item');
   REPUTACAO.tipos = ['cacada'];
   for (let nv = 1; nv <= 120; nv += 3) { j.prog.nivel = nv; const M = s.missaoRep(j, 'chama'), c = CACA.find((o) => o.id === M.c); if (!c || c.boss || c.tunel || territorioDe(c.x, c.z) === 'geada') ok(false, `Nv ${nv}: Caçada em ${M.lugar}`); }
@@ -65,7 +65,7 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
   const k = novo('C2', 50, 702); k.x = L.x + 2; k.z = L.z; tirarDoTime();
   s.aliados('C2', { acao: 'aceitar', cla: 'chama' }); contagem(); const B = k.prog.repA;
   Object.assign(k, { x: B.x, z: B.z }); for (let t = 0; t < 40; t++) s.passo(0.05);
-  Object.assign(k, { x: B.x + B.r + REPUTACAO.longe + 30, z: B.z }); for (let t = 0; t < 20 * (REPUTACAO.longeS + 3) && k.prog.repA; t++) s.passo(0.05);
+  Object.assign(k, { x: B.x + B.r + REPUTACAO.longe + 30, z: B.z }); for (let t = 0; t < 20 * (REPUTACAO.longeS + 3) && k.prog.repA; t++) { k.vida = k.vidaMax; s.passo(0.05); } // (mapa novo: os golens da ilha matavam ele lá fora)
   ok(!k.prog.repA && k.prog.repM.f.chama === 'falhou' && viu('C2', /Volte para a clareira/), 'chegou e saiu da clareira por 60 s: falhou');
   for (const id of ['C', 'C2']) s.jogadores.delete(id);
 }
