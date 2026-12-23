@@ -80,5 +80,12 @@ h.x += 2000; for (let i = 0; i < 25; i++) aplicar();
 ok(app.size === 0, `longe de tudo: o app soltou todas (${app.size})`);
 h.x = x0; h.z = z0; for (let i = 0; i < 25; i++) aplicar();
 ok(alguma && app.has(alguma), 'de volta: as de perto vêm de novo');
+// posição estranha (sem número, infinita, 1e200): não trava e não manda nada novo
+for (const [x, z] of [[NaN, 0], [Infinity, 0], [0, -Infinity], [1e200, 5], [-1e200, -1e200]]) {
+  h.x = x; h.z = z;
+  const t0 = Date.now();
+  for (let i = 0; i < 12; i++) aplicar();
+  ok(Date.now() - t0 < 2000 && ![...app.values()].some((p) => !Number.isFinite(p.x)), `posição ${x},${z}: não trava`);
+}
 console.warn = warn;
 ok(t60 < Math.max(t12 * 2, t12 + 30), `servidor não cresce com o total (12 mil ${t12.toFixed(1)} µs x 60 mil ${t60.toFixed(1)} µs por jogador e foto)`);

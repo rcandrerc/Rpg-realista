@@ -294,7 +294,8 @@ export class Visao {
       const r2p = VISAO.veio * VISAO.veio, r2s = VISAO.plantaSai * VISAO.plantaSai;
       for (const [k, p] of pv) if ((p.x - px) ** 2 + (p.z - pz) ** 2 > r2s) { pv.delete(k); ps.push(JSON.stringify([k, 0])); } // longe: o app solta
       const casas = this.gradePlantas(ctx.plantas), G = VISAO.plantaCasa, R = VISAO.veio;
-      for (let i = Math.floor((px - R) / G), i1 = Math.floor((px + R) / G); i <= i1; i++) {
+      // posição sem número, infinita ou absurda (1e200): nenhuma casa (o i++ não andaria) e nada perto, como antes
+      if (Number.isFinite(px) && Number.isFinite(pz) && Math.abs(px) < 1e7 && Math.abs(pz) < 1e7) for (let i = Math.floor((px - R) / G), i1 = Math.floor((px + R) / G); i <= i1; i++) {
         for (let k = Math.floor((pz - R) / G), k1 = Math.floor((pz + R) / G); k <= k1; k++) {
           const l = casas.get(i + ',' + k); if (!l) continue;
           for (const p of l) {
