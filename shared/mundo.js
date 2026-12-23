@@ -141,7 +141,7 @@ export function morrosDoComeco(hoje) {
   const plano = (x, z, rx, rz, giro, fade) => planos.push({ x, z, rx, rz, c: Math.cos(giro || 0), s: Math.sin(giro || 0), fade });
   const linha = (pts, meia, fade) => { for (let i = 1; i < (pts || []).length; i++) linhas.push({ a: pts[i - 1], b: pts[i], meia, fade }); };
   // o que pede chão plano: a vila, o campo de fora e as Terras da Estrada, os lagos, a montanha (chão e caverna
-  // próprios) e cada coisa assentada a 0 m no mapa de hoje (rochas, escada, caixotes, NPCs, estações, espantalho,
+  // próprios) e cada coisa assentada a 0 m no mapa de hoje (rochas, escada, caixotes, NPCs, estações, espantalho, veios,
   // galhos, ruínas e marcos do cenário). A estrada velha e os caminhos da vila correm num vale plano entre os morros (a
   // pintura deles só existe no chão plano)
   for (const a of hoje.areas || []) if (!a.mata) plano(a.x, a.z, (a.r || a.rx) + 4, (a.r || a.rz) + 4, 0, 30);
@@ -151,6 +151,7 @@ export function morrosDoComeco(hoje) {
   for (const o of hoje.rochas || []) coisa(o, 1.6 * (o.s || 1) + 1, 10);
   for (const o of [...(hoje.escadas || []), ...(hoje.props || []), ...(hoje.npcs || []), ...(hoje.estacoes || []), ...(hoje.treino || []), ...(hoje.soltos || [])]) coisa(o, 2, 8);
   for (const o of hoje.cenario?.marcos || []) coisa(o, (o.r || 3) + 1, 12);
+  for (const m of hoje.mina || []) coisa(m, (m.r || 3) + 6, 14); // veio pequeno em chão plano (André 2026-11-08; teste veios.mjs)
   linha(hoje.estrada, 3.5, 22);
   for (const c of hoje.vila?.caminhos || []) linha(c.pontos || c, (c.largura || 2.5) / 2 + 1, 14);
   const capsula = (x, z, L) => {
