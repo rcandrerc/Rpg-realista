@@ -128,6 +128,70 @@ function reliefDoDesenho(x, z, ruidoA, ruidoB) {
   return v;
 }
 
+// Etapa 2 do mapa novo (André 2026-12-23: "É para refazer a parte inicial... Eu quero a parte inicial mais natural
+// possível"): o chão do mapa de hoje deixa de ser plano. Morros baixos e compridos (subida de carrinho, até ~8%) com
+// calombos pequenos por cima. Fica exatamente plano (0) onde tem coisa assentada no chão de antes: a vila, o campo de
+// fora, as Terras da Estrada, os lagos (a água fica no nível 0), os campos de caça, as minas e a montanha (que tem chão
+// e caverna próprios); em volta deles o morro nasce devagar. Onde vale 0 o app segue com o chão plano de antes
+// (mascara_mundo.mjs B); no resto desenha o chão do mundo.
+export const MORROS_HOJE = { alto: 13, onda: 220, calombo: 0.9, ondaCalombo: 70, rampa: 0.14 };
+export function morrosDoComeco(hoje) {
+  if (!hoje) return () => 0;
+  const A = ruido(31337), B = ruido(27183), planos = [], linhas = [];
+  const plano = (x, z, rx, rz, giro, fade) => planos.push({ x, z, rx, rz, c: Math.cos(giro || 0), s: Math.sin(giro || 0), fade });
+  const linha = (pts, meia, fade) => { for (let i = 1; i < (pts || []).length; i++) linhas.push({ a: pts[i - 1], b: pts[i], meia, fade }); };
+  // o que pede chão plano: a vila, o campo de fora e as Terras da Estrada, os lagos, a montanha (chão e caverna
+  // próprios) e cada coisa assentada a 0 m no mapa de hoje (rochas, escada, caixotes, NPCs, estações, espantalho, veios,
+  // galhos, ruínas e marcos do cenário). A estrada velha e os caminhos da vila correm num vale plano entre os morros (a
+  // pintura deles só existe no chão plano)
+  for (const a of hoje.areas || []) if (!a.mata) plano(a.x, a.z, (a.r || a.rx) + 4, (a.r || a.rz) + 4, 0, 30);
+  for (const L of hoje.lagos || []) plano(L.x, L.z, L.rx * 1.3 + 4, L.rz * 1.3 + 4, L.giro, 26);
+  const Mt = hoje.montanha; if (Mt) plano(Mt.x, Mt.z, Mt.tam * 0.45, Mt.tam * 0.45, 0, 30);
+  const coisa = (o, r, fade) => { if (o && Number.isFinite(o.x) && Number.isFinite(o.z)) plano(o.x, o.z, r, r, 0, fade); };
+  for (const o of hoje.rochas || []) coisa(o, 1.6 * (o.s || 1) + 1, 10);
+  for (const o of [...(hoje.escadas || []), ...(hoje.props || []), ...(hoje.npcs || []), ...(hoje.estacoes || []), ...(hoje.treino || []), ...(hoje.soltos || [])]) coisa(o, 2, 8);
+  for (const o of hoje.cenario?.marcos || []) coisa(o, (o.r || 3) + 1, 12);
+  for (const m of hoje.mina || []) coisa(m, (m.r || 3) + 6, 14); // veio pequeno em chão plano (André 2026-11-08; teste veios.mjs)
+  linha(hoje.estrada, 3.5, 22);
+  for (const c of hoje.vila?.caminhos || []) linha(c.pontos || c, (c.largura || 2.5) / 2 + 1, 14);
+  const capsula = (x, z, L) => {
+    const [ax, az] = L.a, [bx, bz] = L.b, vx = bx - ax, vz = bz - az, q = vx * vx + vz * vz || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / q));
+    return Math.hypot(x - ax - vx * t, z - az - vz * t) - L.meia;
+  };
+  return (x, z) => {
+    let mk = 1;
+    const perto = (d, fade) => { if (d <= 0) return true; if (d < fade) { const t = d / fade; mk = Math.min(mk, t * t * (3 - 2 * t)); } return false; };
+    for (const P of planos) {
+      const dx = x - P.x, dz = z - P.z; if (Math.abs(dx) > P.rx + P.rz + P.fade || Math.abs(dz) > P.rx + P.rz + P.fade) continue;
+      const u = dx * P.c + dz * P.s, w = -dx * P.s + dz * P.c, e = Math.hypot(u / P.rx, w / P.rz);
+      if (perto((e - 1) * (P.rx + P.rz) / 2, P.fade)) return 0; // m depois da borda
+    }
+    for (const L of linhas) if (perto(capsula(x, z, L), L.fade)) return 0;
+    const M = MORROS_HOJE, n = A(x / M.onda, z / M.onda, 2), t = Math.min(1, Math.max(0, (n - 0.34) / 0.4));
+    const v = M.alto * t * t * (3 - 2 * t) + M.calombo * B(x / M.ondaCalombo, z / M.ondaCalombo, 1) * (0.3 + 0.7 * t);
+    const r = +(v * mk).toFixed(3);
+    return r < 0.02 ? 0 : r;
+  };
+}
+
+// os morros do mapa de hoje nunca sobem mais que `rampa` por metro: perto do que ficou plano o morro abaixa (o pé fica
+// comprido) em vez de virar barranco. Só baixa (os morros, antes de somar o relevo do mundo na volta do mapa de hoje)
+function limitarRampa(h, nx, nz, passo, rampa) {
+  const a = rampa * passo, b = rampa * passo * Math.SQRT2;
+  for (let volta = 0; volta < 2; volta++) {
+    for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const k = j * nx + i; if (h[k] <= 0) continue;
+      h[k] = Math.min(h[k], h[k - 1] + a, h[k - nx] + a, h[k - nx - 1] + b, h[k - nx + 1] + b);
+    }
+    for (let j = nz - 2; j >= 1; j--) for (let i = nx - 2; i >= 1; i--) {
+      const k = j * nx + i; if (h[k] <= 0) continue;
+      h[k] = Math.min(h[k], h[k + 1] + a, h[k + nx] + a, h[k + nx + 1] + b, h[k + nx - 1] + b);
+    }
+  }
+  for (let k = 0; k < h.length; k++) if (h[k] < 0.02) h[k] = 0;
+}
+
 // Monta a grade. mapaHoje = o MAPA_CLAREIRA (áreas e corredores andáveis de hoje): ali a grade fica 0.
 export function montarMundo(mapaHoje) {
   const M = MUNDO, nx = Math.round(M.w / M.passo) + 1, nz = Math.round(M.h / M.passo) + 1;
@@ -157,7 +221,23 @@ export function montarMundo(mapaHoje) {
     dist[k] = v;
   }
   serpentear();
-  const perto = pertoDeQuem();
+  const perto = pertoDeQuem(), morroHoje = morrosDoComeco(hoje && mapaHoje), m0 = new Float32Array(nx * nz);
+  if (hoje) {
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (dist[k] < M.transicao) m0[k] = morroHoje(M.x0 + i * M.passo, M.z0 + j * M.passo); }
+    // a rampa limitada vira cone (aresta reta no topo e no pé): duas passadas de média 3x3 arredondam, e o que tinha que
+    // ser plano volta a 0 antes de limitar de novo
+    const plano0 = m0.map((v) => (v === 0 ? 1 : 0)), tmp = new Float32Array(nx * nz);
+    for (let volta = 0; volta < 3; volta++) {
+      limitarRampa(m0, nx, nz, M.passo, MORROS_HOJE.rampa);
+      if (volta === 2) break;
+      tmp.set(m0);
+      for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) {
+        const k = j * nx + i; if (plano0[k] || dist[k] >= M.transicao) continue;
+        let t = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) t += tmp[k + b * nx + a];
+        m0[k] = t / 9;
+      }
+    }
+  }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = M.x0 + i * M.passo, z = M.z0 + j * M.passo;
     // quanto para dentro da terra mais perto (com a costa um pouco irregular)
@@ -179,9 +259,10 @@ export function montarMundo(mapaHoje) {
     v += (montanhaEm(x, z, fbm2, perto) + reliefDoDesenho(x, z, fbm, fbm2)) * Math.min(1, s / 12);
     // perto do mapa de hoje o chão novo desce até 0 (fica no mesmo plano da mata que já existe)
     const tr = Math.min(1, dist[k] / M.transicao), sm = tr * tr * (3 - 2 * tr);
-    h[k] = dist[k] === 0 ? 0 : v * sm;
+    h[k] = dist[k] === 0 ? m0[k] : m0[k] * (1 - sm) + v * sm;
   }
   const G = { x0: M.x0, z0: M.z0, passo: M.passo, nx, nz, h, terra, estrada: new Uint8Array(nx * nz) };
+  Object.defineProperty(G, 'distHoje', { enumerable: false, value: dist }); // 0 = mapa de hoje (testes, mascara)
   cavernasNasMontanhas(G, dist);
   caisNaCosta(G);
   lugaresDeMina(G);
