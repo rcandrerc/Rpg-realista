@@ -73,9 +73,18 @@ func _rodar() -> void:
 	V.set_process(false) # a obra anda pelo process_frame da árvore; o _process (olhar o herói) não entra no teste
 	V._pedido = true
 	ResourceLoader.load_threaded_request(V.ARQUIVO)
-	while ResourceLoader.load_threaded_get_status(V.ARQUIVO) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	ResourceLoader.load_threaded_request(V.FOGUEIRA)
+	while ResourceLoader.load_threaded_get_status(V.ARQUIVO) == ResourceLoader.THREAD_LOAD_IN_PROGRESS or ResourceLoader.load_threaded_get_status(V.FOGUEIRA) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		OS.delay_msec(5)
-	ok(V._carregado(), "modelo das vilas carregado")
+	# (4) FPS 23/12: a carga anda uma etapa por quadro (vilas, prédios da cidade, fogueira) e "malhas" só enche no fim
+	var etapas := 0
+	var mesmo_quadro: bool = V._carregado() or V._carregado() # a segunda chamada no mesmo quadro não anda
+	ok(not mesmo_quadro and V._carga == 1 and V.malhas.is_empty(), "carga: uma etapa no primeiro quadro, malhas ainda vazia")
+	while not V._carregado() and etapas < 10:
+		etapas += 1
+		await process_frame
+	ok(etapas == 2, "carga em 3 quadros (%d)" % (etapas + 1))
+	ok(V.malhas.has("fogueira") and V.malhas.has("portao_madeira") and V.malhas.size() > 20, "modelo das vilas carregado (%d peças)" % V.malhas.size())
 	var cidades := 0
 	for Vi in V.vilas:
 		var id := str(Vi.id)
