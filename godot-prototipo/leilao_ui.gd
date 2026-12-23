@@ -120,6 +120,7 @@ func abrir() -> void:
 func fechar() -> void:
 	if not aberto():
 		return
+	_fechar_janela()
 	raiz.visible = false
 	m.hud.esconder_combate = false
 	if not m.menu.aberto() and not m.conversa.aberto():
@@ -276,15 +277,21 @@ func _linha(a: Dictionary, botao: String, fn: Callable) -> Control:
 	h.add_theme_constant_override("separation", 10)
 	p.add_child(h)
 	var it: Dictionary = a.item
-	h.add_child(m.menu.celula(it, false, m.hud.aviso.bind(P.nome_item(it)), CEL))
+	h.add_child(m.menu.celula(it, false, _ver_item.bind(a, botao == "Comprar"), CEL)) # a ficha igual à da bolsa (André 2026-12-23)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(Menu.rotulo(P.nome_item(it) + ((" ×%d" % int(it.n)) if int(it.get("n", 1)) > 1 else ""), 15, P.cor_item(it)))
 	col.add_child(Menu.rotulo("%s · %s" % [str(a.get("vendedor", "")), _resta(a)], 12, Menu.APAGADO))
 	h.add_child(col)
-	var pr := Menu.rotulo("%d de ouro" % int(a.preco), 15, Color("ffd36a"))
-	pr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(pr)
+	var pc := VBoxContainer.new()
+	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pc.add_theme_constant_override("separation", 0)
+	pc.add_child(Menu.rotulo("%d de ouro" % int(a.preco), 15, Color("ffd36a")))
+	if _qtd_de(a) > 1: # pilha: quanto sai cada um
+		var cada := Menu.rotulo("%d cada" % _preco_de(a, 1), 12, Menu.APAGADO)
+		cada.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		pc.add_child(cada)
+	h.add_child(pc)
 	var b: Button = m.menu.botao(botao, fn, 14, true)
 	b.custom_minimum_size = Vector2(110, 36)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -363,11 +370,206 @@ func _rar(r: int) -> void:
 	montar()
 
 func _comprar_um(a: Dictionary) -> void:
-	if int(m.P.prog.ouro) < int(a.preco):
-		m.hud.aviso("Faltam %d de ouro" % (int(a.preco) - int(m.P.prog.ouro)))
+	_abrir_compra(a)
+
+# ---------- a ficha do item e a janela da compra (André 2026-12-23) ----------
+# "Clico nos itens quero que apareça informação sobre eles igualzinho acontece na bag": a ficha da bolsa (menu.gd
+# detalhe, só a informação). "Ao clicar em comprar abre menu pra eu escrever a qtd de 1 ao max disponível e depois um
+# botão de confirmar": pilha escolhe de 1 até o que está à venda; peça e Tomo só confirmam. Quem decide é o servidor
+# (shared/leilao.js comprar: parte da pilha paga a proporção, para cima; a pilha inteira paga o anunciado).
+var _janela: Control
+var _compra := {} # o anúncio da janela de compra
+var _qtd := 1
+var _qtd_ui: LineEdit
+var _total_ui: Label
+var _ok_ui: Button
+var _menos_ui: Button
+var _mais_ui: Button
+
+static func _qtd_de(a: Dictionary) -> int:
+	var it: Dictionary = a.get("item", {})
+	return maxi(1, int(it.get("n", 1))) if it.has("n") else 1
+
+# igual a Leilao.precoDe (shared/leilao.js)
+static func _preco_de(a: Dictionary, n: int) -> int:
+	var tot := _qtd_de(a)
+	if n >= tot:
+		return int(a.preco)
+	return maxi(1, int(ceil(float(a.preco) * float(n) / float(tot))))
+
+func _fechar_janela() -> void:
+	if _janela != null and is_instance_valid(_janela):
+		_janela.queue_free()
+	_janela = null
+	_compra = {}
+
+# o fundo escuro (tocar fora fecha) e a caixa no meio; devolve a coluna de dentro
+func _nova_janela(largura: float) -> VBoxContainer:
+	_fechar_janela()
+	_janela = Control.new()
+	_janela.set_anchors_preset(Control.PRESET_FULL_RECT)
+	raiz.add_child(_janela)
+	var escuro := ColorRect.new()
+	escuro.color = Color(0, 0, 0, 0.5)
+	escuro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	escuro.gui_input.connect(func(ev): if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed): _fechar_janela())
+	_janela.add_child(escuro)
+	var centro := CenterContainer.new()
+	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_janela.add_child(centro)
+	var cx := PanelContainer.new()
+	cx.add_theme_stylebox_override("panel", Menu.caixa(Menu.FUNDO, Menu.OURO.darkened(0.25), 2, 10, 16))
+	cx.custom_minimum_size = Vector2(largura, 0)
+	centro.add_child(cx)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	cx.add_child(col)
+	return col
+
+# tocar no item: a mesma ficha da bolsa (nome, tipo, atributos, durabilidade, conjunto, reforço e a comparação com a
+# peça vestida), sem os botões da bolsa; embaixo Fechar e, na aba Comprar, Comprar
+func _ver_item(a: Dictionary, pode_comprar: bool) -> void:
+	var col := _nova_janela(560)
+	var it: Dictionary = a.item
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(0, mini(520, int(raiz.size.y) - 170))
+	col.add_child(sc)
+	var ficha: Control = m.menu.detalhe(it, -1, "", false, true)
+	ficha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(ficha)
+	var preco := "%d de ouro" % int(a.preco)
+	col.add_child(Menu.rotulo("%s · %s" % [str(a.get("vendedor", "")), _resta(a)], 13, Menu.APAGADO))
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 10)
+	col.add_child(linha)
+	var pr := Menu.rotulo(preco, 17, Color("ffd36a"))
+	pr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	linha.add_child(pr)
+	var f: Button = m.menu.botao("Fechar", _fechar_janela, 15)
+	f.custom_minimum_size = Vector2(120, 44)
+	linha.add_child(f)
+	if pode_comprar:
+		var b: Button = m.menu.botao("Comprar", _abrir_compra.bind(a), 15, true)
+		b.custom_minimum_size = Vector2(140, 44)
+		linha.add_child(b)
+
+# Comprar: quantos (1 até o que está à venda, digita ou − +; Máx põe tudo) e Confirmar compra
+func _abrir_compra(a: Dictionary) -> void:
+	var col := _nova_janela(460)
+	_compra = a
+	var tot := _qtd_de(a)
+	_qtd = tot if tot <= 1 else 1
+	var it: Dictionary = a.item
+	var topo := HBoxContainer.new()
+	topo.add_theme_constant_override("separation", 12)
+	topo.add_child(m.menu.celula(it, false, func(): pass, 56))
+	var nomes := VBoxContainer.new()
+	nomes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nomes.alignment = BoxContainer.ALIGNMENT_CENTER
+	nomes.add_child(Menu.rotulo(m.P.nome_item(it), 18, m.P.cor_item(it)))
+	if tot > 1:
+		nomes.add_child(Menu.rotulo("À venda: %d" % tot, 13, Menu.APAGADO))
+		nomes.add_child(Menu.rotulo("%d cada" % _preco_de(a, 1), 13, Menu.APAGADO))
+	topo.add_child(nomes)
+	col.add_child(topo)
+	if tot > 1:
+		col.add_child(Menu.rotulo("Comprar quantos?", 15, Menu.OURO_CLARO))
+		var lq := HBoxContainer.new()
+		lq.alignment = BoxContainer.ALIGNMENT_CENTER
+		lq.add_theme_constant_override("separation", 10)
+		col.add_child(lq)
+		_menos_ui = m.menu.botao("−", _somar.bind(-1), 24)
+		_menos_ui.custom_minimum_size = Vector2(56, 56)
+		lq.add_child(_menos_ui)
+		_qtd_ui = LineEdit.new()
+		_qtd_ui.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_qtd_ui.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+		_qtd_ui.select_all_on_focus = true
+		_qtd_ui.max_length = 6
+		_qtd_ui.custom_minimum_size = Vector2(130, 56)
+		_qtd_ui.add_theme_font_size_override("font_size", 28)
+		_qtd_ui.add_theme_color_override("font_color", Menu.OURO_CLARO)
+		_qtd_ui.add_theme_stylebox_override("normal", Menu.caixa(Color(0.04, 0.035, 0.03, 1), Menu.OURO, 1, 8, 6))
+		_qtd_ui.add_theme_stylebox_override("focus", Menu.caixa(Color(0.04, 0.035, 0.03, 1), Menu.OURO_CLARO, 2, 8, 6))
+		_qtd_ui.text = str(_qtd)
+		_qtd_ui.text_changed.connect(_digitou_qtd)
+		lq.add_child(_qtd_ui)
+		_mais_ui = m.menu.botao("+", _somar.bind(1), 24)
+		_mais_ui.custom_minimum_size = Vector2(56, 56)
+		lq.add_child(_mais_ui)
+		var mx: Button = m.menu.botao("Máx", _por_qtd.bind(tot), 15)
+		mx.custom_minimum_size = Vector2(80, 56)
+		lq.add_child(mx)
+	else:
+		_qtd_ui = null
+		_menos_ui = null
+		_mais_ui = null
+	_total_ui = Menu.rotulo("", 17, Color("ffd36a"))
+	_total_ui.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_total_ui)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 10)
+	col.add_child(linha)
+	var nao: Button = m.menu.botao("Cancelar", _fechar_janela, 15)
+	nao.custom_minimum_size = Vector2(120, 48)
+	linha.add_child(nao)
+	_ok_ui = m.menu.botao("Confirmar compra", _confirmar_compra, 16, true)
+	_ok_ui.custom_minimum_size = Vector2(0, 48)
+	_ok_ui.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	linha.add_child(_ok_ui)
+	if _qtd_ui != null:
+		_qtd_ui.text_submitted.connect(func(_t): _confirmar_compra())
+	_mostrar_qtd()
+
+func _somar(d: int) -> void:
+	_por_qtd(_qtd + d)
+
+func _por_qtd(n: int) -> void:
+	_qtd = clampi(n, 1, _qtd_de(_compra))
+	_mostrar_qtd()
+
+func _digitou_qtd(t: String) -> void:
+	if t.strip_edges().is_valid_int():
+		_qtd = clampi(int(t.strip_edges()), 1, _qtd_de(_compra))
+		_mostrar_qtd()
+
+func _mostrar_qtd() -> void:
+	if _compra.is_empty():
 		return
+	if _qtd_ui != null:
+		var t := _qtd_ui.text.strip_edges()
+		if not (t.is_valid_int() and int(t) == _qtd) and not (t == "" and _qtd_ui.has_focus()):
+			_qtd_ui.text = str(_qtd)
+			_qtd_ui.caret_column = _qtd_ui.text.length()
+		_menos_ui.disabled = _qtd <= 1
+		_mais_ui.disabled = _qtd >= _qtd_de(_compra)
+	var custa := _preco_de(_compra, _qtd)
+	var falta := custa - int(m.P.prog.ouro)
+	_total_ui.text = Idioma.frase("Total: %d de ouro" % custa)
+	if falta > 0:
+		_total_ui.text += " · " + Idioma.frase("Faltam %d de ouro" % falta)
+		_total_ui.add_theme_color_override("font_color", Menu.PIOR)
+	else:
+		_total_ui.add_theme_color_override("font_color", Color("ffd36a"))
+	_ok_ui.disabled = falta > 0
+
+func _confirmar_compra() -> void:
+	if _compra.is_empty():
+		return
+	var a := _compra
+	var custa := _preco_de(a, _qtd)
+	if int(m.P.prog.ouro) < custa:
+		m.hud.aviso("Faltam %d de ouro" % (custa - int(m.P.prog.ouro)))
+		return
+	var msg := {"acao": "comprar", "id": str(a.id)}
+	if _qtd_de(a) > 1:
+		msg.n = _qtd
+	_fechar_janela()
 	m.sons.tocar("moedas", -8.0)
-	pedir({"acao": "comprar", "id": str(a.id)})
+	pedir(msg)
 
 # ---------- vender ----------
 func _vender() -> void:
