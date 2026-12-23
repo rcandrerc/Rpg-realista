@@ -3,7 +3,7 @@
 import './_tudo-aberto.mjs';
 import { Simulacao, MAPA_CLAREIRA, LAGOS, AGUA } from '../../shared/index.js';
 import { dentroDoMapa, VOLTA_FOLGA } from '../../shared/mapa.js';
-import { noLago, chaoDoRelevo, MERGULHO_MAX, alturaMontanha, GRADE_MONTANHA, INGREME, BOCA_CAVERNA } from '../../shared/relevo.js';
+import { noLago, chaoDoRelevo, MERGULHO_MAX, alturaMontanha, soMontanha, GRADE_MONTANHA, INGREME, BOCA_CAVERNA } from '../../shared/relevo.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const M = MAPA_CLAREIRA, s = new Simulacao(M), T = s.terreno, F = 2.2;
 
@@ -76,7 +76,7 @@ for (const L of LAGOS) {
   }
   let topo = 0; for (let k = 0; k < n * n; k++) if (visto[k]) topo = Math.max(topo, h[k]);
   ok(topo > alto - 1, `dá para subir andando até ${topo.toFixed(1)} m (topo ${alto.toFixed(1)} m)`);
-  ok(!M.caca.filter((c) => !c.mundo).some((c) => alturaMontanha(c.x, c.z) > 0 || alturaMontanha(c.x + c.r, c.z) > 0), 'campo de caça nenhum em cima da montanha (os do mundo grande ficam em platôs: teste mundo.mjs)');
+  ok(!M.caca.filter((c) => !c.mundo).some((c) => soMontanha(c.x, c.z) > 0 || soMontanha(c.x + c.r, c.z) > 0), 'campo de caça nenhum em cima da montanha (os morros da área inicial não contam; os do mundo grande ficam em platôs: teste mundo.mjs)');
 }
 
 // 2026-11-07 (André: "não quero nenhuma barreira invisível nesse mapa"): do terreno nas Terras da Estrada dá para
