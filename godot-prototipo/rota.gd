@@ -563,6 +563,24 @@ var _h_ult := NAN # _livre: chão no ponto quando tem sólido perto (NAN = só o
 # só olha as casas das grades de perto (andar.gd obst e mata, terreno.gd solidos_em), sem criar lista nova
 const _VOLTA5 := [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]
 func _livre(p: Vector2, r: float) -> bool:
+	return _livre_fixo(p, r) and not _movel_bate(p, r)
+
+# carrinho parado no meio (André 2026-12-23: "se estiver em autopath e tem carrinho quebrado na estrada o jogador trava
+# em vez de desviar"): os carrinhos do mundo (terreno.gd moveis, o meu que eu dirijo fica fora) são sólidos para o
+# andar.gd, mas a rota não os via e seguia reto por dentro. Muda a cada quadro, então fica fora do _cache
+func _movel_bate(p: Vector2, r: float) -> bool:
+	var T = m.terreno
+	if T.moveis.is_empty():
+		return false
+	for d in _VOLTA5:
+		var x: float = p.x + d.x * r
+		var z: float = p.y + d.y * r
+		var h: float = T.movel_em(x, z)
+		if h > -INF and h > T.chao_relevo(x, z) + _degrau:
+			return true
+	return false
+
+func _livre_fixo(p: Vector2, r: float) -> bool:
 	var mv = m.mov
 	var T = m.terreno
 	if not _dentro_do_mapa(p):
@@ -638,10 +656,10 @@ func _livre_cache(p: Vector2, r: float) -> bool:
 	var v = _cache.get(k)
 	if v != null:
 		_h_ult = NAN if is_inf(v) else v
-		return not is_inf(v)
-	var ok := _livre(p, r)
+		return not is_inf(v) and not _movel_bate(p, r)
+	var ok := _livre_fixo(p, r)
 	_cache[k] = _h_ult if ok else INF
-	return ok
+	return ok and not _movel_bate(p, r)
 
 # borda do mapa numa grade de 1 m (andar.gd dentro_do_mapa com a folga de 2,2 m custa bastante e não muda)
 var _dentro := {}
@@ -1150,6 +1168,14 @@ func _process_parte(dt: float) -> void:
 		parar("Chegou")
 		return
 	_t += dt
+	# carrinho logo à frente (parou na estrada depois da rota feita): desvia já, sem esperar o CONFERE travado
+	_frente_t += dt
+	if _frente_t >= FRENTE_S:
+		_frente_t = 0.0
+		if _movel_a_frente(p) and _retentar(p):
+			_t = 0.0
+			_p0 = p
+			return
 	if _t >= CONFERE:
 		if p.distance_to(_p0) < 0.6: # parado no mesmo lugar: algo no meio
 			if _retentar(p):
@@ -1160,6 +1186,24 @@ func _process_parte(dt: float) -> void:
 			return
 		_t = 0.0
 		_p0 = p
+
+const FRENTE_S := 0.25 # s entre as olhadas à frente
+const FRENTE_M := 3.0 # m à frente na rota
+var _frente_t := 0.0
+func _movel_a_frente(p: Vector2) -> bool:
+	if m.terreno == null or m.terreno.moveis.is_empty() or i >= caminho.size():
+		return false
+	_degrau = float(m.mundo.get("subida", {}).get("degrau", 0.45))
+	var d: Vector2 = caminho[i] - p
+	if d.length() < 0.1:
+		return false
+	var f: Vector2 = d.normalized()
+	var s := 0.4
+	while s <= FRENTE_M:
+		if _movel_bate(p + f * s, DESVIO_FOLGA_PE * 0.9):
+			return true
+		s += 0.4
+	return false
 
 # travou (cerca, casa, quina que a rota não viu): antes de desistir, faz o desvio dali até o próximo ponto a 4 m ou mais
 # (no máximo 2 vezes no mesmo ponto da rota). Se dali dá reto, o que bate a rota não enxerga: desiste como antes
@@ -1175,7 +1219,9 @@ func _retentar(p: Vector2) -> bool:
 	_retentou += 1
 	var ultimo := caminho.size() - 1
 	var j := mini(i, ultimo)
-	while j < ultimo and caminho[j].distance_to(p) < 4.0:
+	_degrau = float(m.mundo.get("subida", {}).get("degrau", 0.45))
+	# o ponto de chegada do desvio fica depois do carrinho parado (não dentro dele)
+	while j < ultimo and (caminho[j].distance_to(p) < 4.0 or _movel_bate(caminho[j], DESVIO_FOLGA_PE)):
 		j += 1
 	if not _pend.is_empty(): # não passa por cima de um desvio que ainda está na conta
 		j = mini(j, int(_pend[0].de) - 1)

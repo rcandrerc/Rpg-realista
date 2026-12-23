@@ -12,6 +12,8 @@
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
 import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot, materialEvoluirClaBot, EVOLUIR_BOT, materialPasseClaBot, DUNGEON_CLA } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { nivelBonusCidade } from './cidade.js';
+import { baseDoClaDe } from './regra-bot.js'; // o Bônus do clã só vale o nível que a cidade sustenta
 import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, VILAS_MUNDO, LIA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla, CIDADE } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
@@ -533,7 +535,9 @@ export const Cla = {
   },
   // o Bônus do clã (CLA.bonus por nível, até CLA.max): { dano, xp }; null fora de clã
   bonusCla(j) {
-    const n = Math.min(CLA.max, this.nivelClaDe(j) | 0); if (n < 1) return null;
+    const nv = Math.min(CLA.max, this.nivelClaDe(j) | 0); if (nv < 1) return null;
+    const n = Math.min(nv, nivelBonusCidade(baseDoClaDe(this, j))); // só vale o nível que a cidade sustenta com os prédios pedidos
+    if (n < 1) return null;
     return { dano: Math.round(CLA.bonus.dano * n * 1e4) / 1e4, xp: Math.round(CLA.bonus.xp * n * 1e4) / 1e4 };
   },
   // de minuto em minuto, igual para jogador e bot: quem entrou, saiu ou subiu de nível de clã ganha, perde ou muda o Bônus

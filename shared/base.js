@@ -11,7 +11,7 @@
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
 import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
 import { guardar } from './progresso.js';
-import { lerCidade, retPredio, raioCidade } from './cidade.js';
+import { lerCidade, retPredio, raioCidade, migrarForja } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
@@ -152,6 +152,7 @@ export function arvoresDaBase(x, z, pr = []) {
 // a forja (Nv 4+) e os prédios da cidade; nenhum lote com área (o do líder só guarda o Baú do Clã)
 function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N }) {
   const G = CIDADE.governador, x0 = B.x, z0 = B.z;
+  migrarForja(B); // a forja de antes vira o prédio dela, pronto (uma vez)
   if (B.cidade?.gov || !G.dentro) casa(G.m + (B.cidade?.gov ? '_obra' : ''), 0, 0, 0); // em obra: a meia parede (CIDADE.obraGov)
   else { // pronta: de entrar (o piso, as paredes com o vão da porta e os móveis lá dentro; CIDADE.governador.dentro)
     const c = casa(G.m, 0, 0, 0, 1, false), D = G.dentro;
@@ -164,18 +165,10 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
   // o Armazém pronto (CIDADE.predios.armazem, André 2026-12-19 "o baú do clã morreu"): o Baú do Clã abre lá dentro (arm: 1, o
   // app não desenha o baú); sem Armazém (cidade cheia), o baú de sempre na frente da casa
   const A = (B.cidade?.pr || []).find((p) => p.t === 'armazem' && !(p.obra > 0)), TA = CIDADE.predios.armazem;
-  let bau = B.bauSolto ? null : { ...frente, arm: 1 }; // arm: 1 também sem Armazém pronto: o baú nunca é desenhado (André 2026-12-19: nem aparecer e sumir)
+  let bau = B.bauSolto ? null : { ...frente, arm: (B.cidade?.pr || []).some((p) => p.t === 'armazem') ? 1 : 0 }; // arm: 1 também sem Armazém pronto: o baú nunca é desenhado (André 2026-12-19: nem aparecer e sumir)
   if (A && TA?.bau) { const [bx, bz] = naPeca({ x: x0 + A.lx, z: z0 + A.lz, ry: (A.r | 0) * Math.PI / 2 }, TA.bau[0], TA.bau[1]); bau = { x: r2(bx), z: r2(bz), y: r2(chao(x0 + A.lx, z0 + A.lz) + CIDADE.dentro[TA.m].piso), arm: 1 }; }
   const mesa = B.mesaSolta || CIDADE.mesaNaTaverna ? null : { x: r2(x0 + G.mesa[0]), z: r2(z0 + G.mesa[1]), ry: 0, y: baixo(G.mesa[0], G.mesa[1], 2.4) };
   if (mesa) caixa(mesa.x, mesa.z, 0, 1.8, 0.55, mesa.y + 0.78);
-  let forja = null;
-  if (nv >= 4 && !B.forjaFora) {
-    const [fl, fz] = Array.isArray(B.forjaP) ? B.forjaP : G.forja, c = casa('forja', fl, fz, 0, 1.4);
-    forja = { x: r2(c.x - 1.6), z: r2(c.z + 0.3), fx: c.x, fz: r2(c.z - 1.4), bx: r2(c.x + 1.2), bz: r2(c.z + 0.5), ...(B.fogoForja > Date.now() ? { fogo: B.fogoForja } : {}) };
-    caixa(forja.x, forja.z, 0, 0.45, 0.3, chao(forja.x, forja.z) + 0.8);
-    caixa(forja.fx, forja.fz, 0, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6);
-    caixa(forja.bx, forja.bz, 0, 1.0, 0.5, chao(forja.bx, forja.bz) + 0.89);
-  }
   // casa de entrar (cidade viva parte 3, CIDADE.dentro): o desenho do prédio, o piso do térreo e as quatro paredes com o vão da porta
   // T: o de dentro do tipo de prédio (CIDADE.predios[t].dentro: os móveis lá dentro e os enfeites da frente, a taverna)
   const entrar = (m, lx, lz, ry, T) => {
@@ -199,7 +192,16 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
     for (const [mm, qx, qz, qry] of T?.fora || []) movel(mm, qx, qz, qry);
     return c;
   };
-  predios(B, casa, enfeite, entrar);
+  // a forja do clã (prédio da cidade, André 2026-12-23): pronta, vale a bigorna (na frente), a fornalha (no fundo do telheiro) e a
+  // bancada (do lado); o telheiro não gira (CIDADE.predios.forja.semGiro). Em obra, só a obra
+  const { forjaC: c } = predios(B, casa, enfeite, entrar);
+  let forja = null;
+  if (c) {
+    forja = { x: r2(c.x - 1.6), z: r2(c.z + 0.3), fx: c.x, fz: r2(c.z - 1.4), bx: r2(c.x + 1.2), bz: r2(c.z + 0.5), ...(B.fogoForja > Date.now() ? { fogo: B.fogoForja } : {}) };
+    caixa(forja.x, forja.z, 0, 0.45, 0.3, chao(forja.x, forja.z) + 0.8);
+    caixa(forja.fx, forja.fz, 0, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6);
+    caixa(forja.bx, forja.bz, 0, 1.0, 0.5, chao(forja.bx, forja.bz) + 0.89);
+  }
   // André 2026-12-18 ("não vai existir mais lote de ninguém, só existe o lote da cidade"): sem quintal. O lote 1 do líder
   // (jogador) fica sem área nenhuma, no centro: só guarda o Baú do Clã (L.bauCla) e não aparece no app (cofre)
   const lotes = B.k[0] === 'n' ? [] : [{ i: 1, x0, z0, x1: x0, z1: z0, cofre: 1 }];
@@ -207,23 +209,23 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
 }
 // os prédios da cidade (construção livre, shared/cidade.js): pronto = o modelo; em obra = a meia parede (ou caixotes)
 function predios(B, casa, enfeite, entrar) {
+  let forjaC = null; // o desenho da forja pronta (a primeira): de onde saem a bigorna, a fornalha e a bancada
   for (const p of B.cidade?.pr || []) {
     const T = CIDADE.predios[p.t]; if (!T) continue;
     if (p.obra > 0 && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2); continue; } // em obra: meia parede e andaime (o modelo da obra)
     if (entrar && CIDADE.dentro?.[T.m] && !(p.obra > 0)) { entrar(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2, T.dentro); continue; } // de entrar (cidade viva)
     if (p.obra > 0) { enfeite('caixotes', p.lx - 0.8, p.lz, 0); enfeite('carga', p.lx + 1, p.lz + 0.4, 0.4); continue; }
     const M = MODELOS_VILA[T.m]; if (!M) continue;
-    if (M.w) casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2); else enfeite(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2);
+    if (M.w) { const c = casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2, T.esc || 1); if (p.t === 'forja' && !forjaC) forjaC = c; } else enfeite(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2);
     const R = (p.r | 0) * Math.PI / 2;
     for (const [mm, qx, qz, qry] of [...(T.bancos || []), ...(T.enfeites || [])]) { const [x, z] = naPeca({ x: p.lx, z: p.lz, ry: R }, qx, qz); enfeite(mm, x, z, R + qry); } // os bancos e os lampiões da praça
   }
+  return { forjaC };
 }
 // R menos o miolo M (M dentro de R): as até 4 faixas em volta (esquerda, direita, fundo e frente)
 const retsMenos = (R, M) => [{ x0: R.x0, z0: R.z0, x1: M.x0, z1: R.z1 }, { x0: M.x1, z0: R.z0, x1: R.x1, z1: R.z1 }, { x0: M.x0, z0: R.z0, x1: M.x1, z1: M.z0 }, { x0: M.x0, z0: M.z1, x1: M.x1, z1: R.z1 }].filter((q) => q.x1 - q.x0 > 0.01 && q.z1 - q.z0 > 0.01);
 // o retângulo da Casa do Governador: onde a cidade não constrói
 export const retGovernador = (x, z) => { const [a, b, c, d] = CIDADE.governador.centro; return { x0: x + a, z0: z + b, x1: x + c, z1: z + d, centro: true }; };
-// a forja do clã (Nv 4+, montada) também ocupa o chão da cidade
-export const retForjaCidade = (B) => { if (nvBase(B.nv) < 4 || B.forjaFora) return null; const [fl, fz] = Array.isArray(B.forjaP) ? B.forjaP : CIDADE.governador.forja; return { x0: B.x + fl - 3.5, z0: B.z + fz - 3.5, x1: B.x + fl + 3.5, z1: B.z + fz + 3.5 }; };
 export function montarBase(B) {
   const nv = nvBase(B.nv), N = B_().niveis[nv], x0 = B.x, z0 = B.z;
   const pecas = [], sol = [];
@@ -444,9 +446,9 @@ export const Base = {
     const D = this.basesDesenho?.[B.k]; if (!D) return null;
     // a base virou cidade (André 2026-12-18: "a cidade é meu lote... posso fazer o que eu quiser na cidade"): o dono
     // constrói casa, móveis, horta, cerca e torre em qualquer ponto da terra da cidade (o círculo do raio da Era), menos em
-    // cima da Casa do Governador, da forja, do Baú e da Mesa do Clã e dos prédios da cidade (prontos ou em obra)
+    // cima da Casa do Governador, do Baú e da Mesa do Clã e dos prédios da cidade (prontos ou em obra)
     const raio = raioCidade(B), caixaRet = (R, f = 0.3) => ({ x: (R.x0 + R.x1) / 2, z: (R.z0 + R.z1) / 2, cos: 1, sen: 0, hw: (R.x1 - R.x0) / 2 + f, hd: (R.z1 - R.z0) / 2 + f });
-    const F = retForjaCidade(B), pr = (B.cidade?.pr || []).map((p) => retPredio(B.x, B.z, p)).filter(Boolean);
+    const F = null, pr = (B.cidade?.pr || []).map((p) => retPredio(B.x, B.z, p)).filter(Boolean);
     // a Casa do Governador pronta (de entrar) tem o salão de baixo livre para decorar (CIDADE.governador.dentro.decorar):
     // bloqueia só o resto do retângulo dela (as 4 faixas em volta do salão), a porta e o canto do Intendente; o piso de
     // tábuas (sol piso) não bloqueia, e as paredes e os móveis da casa já estão em D.sol
