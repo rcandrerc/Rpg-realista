@@ -6501,7 +6501,7 @@ export const NATIVAS = { pertoVila: 55, umEmPerto: 40, umEmLonge: 12 };
   NATIVAS.orelhasFora = antes - C.enfeites.length;
 }
 // Nativas novas (André 2026-11-17: "em volta de lagos, ruínas... coloca umas árvores permanentes", "poucas árvores nas
-// áreas de plantio", "nos bosques pode dar uma caprichada"; total do mundo no máximo 8-9 mil contando as plantadas, ver
+// áreas de plantio", "nos bosques pode dar uma caprichada"; o limite de plantadas hoje é outro, ver
 // PLANTIO.maxMundo). Esboço 18-20-nativas-*.png aprovado ("Prós 2"). Renascem em 24 h como as outras. "x,z,s,ry,v;..."
 // (escala, giro, modelo); o chão (y) sai do relevo do mundo grande, igual à mata de antes; o número (n) continua depois
 // das 14.794 de antes, então o id m<n> de nenhuma árvore muda.
@@ -6647,8 +6647,8 @@ export const ARVORES_PLANTIO = {
   antiga: { nome: 'Árvore antiga', h: 24, semente: 20, lenha: 16, raro: { cristal: 0.3 }, v: 0, copa: '#4c7a33', s: 1.7, grande: true, desc: 'Torta e enorme. Ocupa 2 x 2 quadrados. Pode dar cristal.' },
 };
 // quadrado: lado da grade fixa do mundo (m); solto: quanto o tronco sai do meio (m); perto: até onde a mira vale (m);
-// maxMundo: árvores plantadas nas áreas de plantio no mundo inteiro (André 2026-11-17: no máximo 8-9 mil árvores no
-// total, nativas + plantadas; cheio, só planta quando alguém cortar uma; o terreno fica fora da conta).
+// maxMundo: árvores plantadas fora dos terrenos no mundo inteiro (hoje 12.000, #1686 em 2026-12-21; as nativas não entram
+// na conta); cheio, só planta quando alguém cortar uma; o terreno (lote) fica fora da conta.
 // folga: distância mínima do tronco até uma árvore nativa ou pedra (m); mudasMax: mudas crescendo ao mesmo tempo nas
 // áreas de plantio (no terreno não tem limite além dos quadrados); xp e len: o que plantar paga na hora; fases: fração
 // do tempo em que a muda vira jovem e a jovem vira adulta. areas: o mapa v6 (19 faixas na beira das estradas e os
@@ -6666,8 +6666,8 @@ export const PLANTIO_LIVRE = { n: 10, arvores: ['carvalho', 'pinheiro', 'betula'
 // obras e estradas"; "remoção aprovada" no PR): as 141 áreas do mapa v6 (areas) saíram; mapa: onde dá para plantar no
 // mundo todo, um bit por quadrado de 4 m (shared/plantio-mapa.js, gerado por ferramentas/cenario/plantio-mapa.mjs: 2 m
 // de qualquer construção, 1 m da beira de estrada, fora de vila, cidade, campo de caça, mina, arena, água e ladeira).
-// maxMundo 6000 -> 9000 (André 2026-12-19: "se não for pesar, aumentar para 8, 9 mil"; sem as nativas, o total do
-// mundo fica no mesmo tamanho de antes: 2.841 nativas + 6.000 plantadas).
+// Histórico do maxMundo: 6000 -> 9000 (André 2026-12-19: "se não for pesar, aumentar para 8, 9 mil") -> 12000 (#1686,
+// 2026-12-21). Valor atual: o número abaixo.
 export const PLANTIO = { quadrado: 4, solto: 0.8, perto: 4, folga: 1.6, mudasMax: 10, maxMundo: 12000, xp: 3, len: 3, vigor: 1, fases: [0.4, 1], mapa: PLANTIO_MAPA };
 ITENS.maca = { nome: 'Maçã', pilha: 50, usar: { vida: 0.06 }, venda: 2, cor: '#d8352a', desc: 'Da macieira. Recupera 6% da vida ou vende para a Rosa.' };
 ITENS.resina = { nome: 'Resina', mat: true, pilha: 50, venda: 3, cor: '#d89a2a', desc: 'Do pinheiro. Vende para a Rosa.' };

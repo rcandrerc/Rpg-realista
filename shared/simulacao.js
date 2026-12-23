@@ -3483,16 +3483,19 @@ export class Simulacao {
       this.historia(j, 'leilao', { de: 'anunciar' });
     } else if (m.acao === 'comprar' && typeof m.id === 'string') {
       const a = L.achar(m.id, j.conta); if (!a) return aviso('Esse anúncio já saiu'); // o da casa vem com o preço dele (sobe a cada compra)
-      if (p.ouro < a.preco) return aviso(`Faltam ${a.preco - p.ouro} de ouro`);
+      // quantos da pilha (André 2026-12-23: de 1 até o que está à venda); sem n, tudo
+      const tot = Leilao.qtdDe(a), q = Number.isInteger(m.n) && m.n > 0 ? Math.min(m.n, tot) : tot, custa = Leilao.precoDe(a, q);
+      const leva = a.item.n ? { ...a.item, n: q } : { ...a.item };
+      if (p.ouro < custa) return aviso(`Faltam ${custa - p.ouro} de ouro`);
       const prova = p.mochila.map((o) => (o ? { ...o } : null)); // cabe na mochila?
-      if (!guardar(prova, { ...a.item })) return aviso('Mochila cheia');
-      const r = L.comprar(m.id, j.conta);
+      if (!guardar(prova, { ...leva })) return aviso('Mochila cheia');
+      const r = L.comprar(m.id, j.conta, q);
       if (typeof r === 'string') return aviso(r);
-      p.ouro -= a.preco; guardar(p.mochila, { ...a.item }); mudou = mudou || !a.casa; this.caixa(j, a.casa ? 'leilaoCasa' : 'leilaoCompra', -a.preco);
-      aviso(`Comprou ${nomeItem(a.item)} por ${a.preco} de ouro${a.casa ? `. O próximo sai por ${L.achar(a.id, j.conta)?.preco ?? a.preco}` : ''}`);
+      p.ouro -= r.pago; guardar(p.mochila, { ...r.item }); mudou = mudou || !a.casa; this.caixa(j, a.casa ? 'leilaoCasa' : 'leilaoCompra', -r.pago);
+      aviso(`Comprou ${nomeItem(r.item)}${r.item.n > 1 ? ` ×${r.item.n}` : ''} por ${r.pago} de ouro${a.casa ? `. O próximo sai por ${L.achar(a.id, j.conta)?.preco ?? a.preco}` : ''}`);
       this.historia(j, 'leilao', { de: 'comprar' });
       const avisa = this.aoVendaLeilao || ((c, t) => { const v = this.porConta(c); if (v) this.evento({ t: 'aviso', para: v.id, texto: t }); }); // o servidor avisa em qualquer sala
-      if (!a.casa) avisa(a.conta, `Vendeu ${nomeItem(a.item)} no leilão: ${r.liquido} de ouro com o leiloeiro${r.taxa ? ` (taxa ${r.taxa})` : ''}`);
+      if (!a.casa) avisa(a.conta, `Vendeu ${nomeItem(r.item)}${r.item.n > 1 ? ` ×${r.item.n}` : ''} no leilão: ${r.liquido} de ouro com o leiloeiro${r.taxa ? ` (taxa ${r.taxa})` : ''}`);
     } else if (m.acao === 'cancelar' && typeof m.id === 'string') {
       const a = L.cancelar(m.id, j.conta); if (typeof a === 'string') return aviso(a);
       if (!guardar(p.mochila, a.item)) L.caixaDe(j.conta).itens.push(a.item); // mochila cheia: fica com o Otávio
