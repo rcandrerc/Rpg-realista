@@ -11,8 +11,14 @@ const area = terra * G.passo * G.passo;
 ok(area > 8000000 && area < 15000000, // mapa novo do André (2026-12-23): 5,5 x 3,7 km
    `terra do mundo: ${Math.round(area / 1000)} mil m² (o mapa de hoje tem uns 100 mil)`);
 ok(TERRAS.every((T) => G.terra.includes(TERRAS.indexOf(T) + 1)), 'Vael, a Ilha do Meio e Aurora existem');
-const pontos = [[0, 0], ...M.npcs.filter((n) => !n.mundo).map((n) => [n.x, n.z]), ...M.caca.filter((c) => !c.mundo).map((c) => [c.x, c.z]), ...M.mina.filter((c) => !c.mundo).map((c) => [c.x, c.z])];
-ok(pontos.every(([x, z]) => Math.abs(alturaMundo(G, x, z)) < 1e-6 && terraEm(G, x, z)?.id === 'vael'), 'o mapa de hoje fica no plano (grade 0) e em Vael');
+// etapa 2 do mapa novo (André 2026-12-23: "a parte inicial mais natural possível"): o mapa de hoje ganhou morros; a vila,
+// os NPCs, as estações e a estrada velha continuam no plano (grade 0); os campos de caça e as minas ficam em Vael, no relevo
+const planos = [[0, 0], ...M.npcs.filter((n) => !n.mundo).map((n) => [n.x, n.z]), ...(M.estacoes || []).filter((e) => Math.hypot(e.x, e.z) < 150).map((e) => [e.x, e.z]), ...M.estrada];
+const pontos = [...planos, ...M.caca.filter((c) => !c.mundo).map((c) => [c.x, c.z]), ...M.mina.filter((c) => !c.mundo).map((c) => [c.x, c.z])];
+ok(planos.every(([x, z]) => Math.abs(alturaMundo(G, x, z)) < 1e-6), 'a vila, os NPCs e a estrada velha ficam no plano (grade 0)');
+ok(pontos.every(([x, z]) => terraEm(G, x, z)?.id === 'vael'), 'o mapa de hoje fica em Vael');
+let morro = 0; for (let x = -40; x <= 240; x += 8) for (let z = -120; z <= 230; z += 8) if (alturaMundo(G, x, z) > 1.5) morro++;
+ok(morro > 60, 'a área inicial tem morros: ' + morro + ' pontos acima de 1,5 m');
 // do litoral leste de Vael até Aurora passando pela ilha: tem mar fundo para o navio dos dois lados da ilha
 // 2026-11-09: continente norte (Vael), a ilha no meio e o continente sul (Aurora), com mar fundo entre eles
 const fundo = (a, b) => { let m = 0; for (let z = a; z <= b; z += 2) m = Math.min(m, alturaMundo(G, 1823, z)); return m; };
