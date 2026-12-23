@@ -3199,6 +3199,8 @@ func _mexeu(v: Dictionary, no: Node3D) -> void:
 # veículo chega).
 const VEIC_RAIO := {"c": 10.0, "b": 5.0, "n": 25.0} # m do nó até a ponta mais longe (carreta, remo, mastro, gurupés)
 const VEIC_FOLGA := 10.0 # some só VEIC_FOLGA m além da divisa e aparece na divisa: na beirada não fica piscando
+const FRUSTO_DE := 50.0 # m da câmera: mais perto, só a distância esconde (sombras e o que o herói pisa)
+const FRUSTO_FOLGA := 30.0 # m a mais em volta do que a câmera vê (a câmera girando rápido já acha o veículo pronto)
 const PULA_N := 4 # FPS parte 34: o carrinho dirigido escondido faz a conta inteira 1 quadro em cada PULA_N (_process_parte)
 
 # o rastro do barco está aparecendo? (FPS parte 38: só o barco sem nada na tela pula quadros)
@@ -3209,7 +3211,23 @@ func _fita_na_tela(v: Dictionary) -> bool:
 var _veic_fora: Array = [] # os escondidos neste quadro (conferidos de novo antes do desenho)
 func _fora_alcance(v: Dictionary, p: Vector3, folga := 0.0) -> bool:
 	_alcance_camera()
-	return _cam_lim >= 0.0 and _cam_pos.distance_to(p) - float(VEIC_RAIO.get(v.tipo, 25.0)) - folga > _cam_lim
+	if _cam_lim < 0.0:
+		return false
+	var r: float = float(VEIC_RAIO.get(v.tipo, 25.0))
+	var d: float = _cam_pos.distance_to(p)
+	if d - r - folga > _cam_lim:
+		return true
+	# FPS 2026-12-23 (Poco do André, app 5593: 9 veículos por quadro faziam a conta inteira, todos longe do herói, e o
+	# "transporte" pesava 1,1 a 1,5 ms por quadro): o alcance acima é uma esfera em volta da câmera, então quem estava atrás
+	# ou do lado dela (sem chance de aparecer) também fazia a conta toda. Agora, além de FRUSTO_DE m da câmera (bem além da
+	# sombra, ~20 m, e de qualquer sombra comprida que entre na tela), quem está fora do que a câmera vê, com FRUSTO_FOLGA m
+	# a mais para cada lado, também fica escondido. Logo antes do desenho (_rever_fitas) a mesma conta é feita com a câmera
+	# como vai ser desenhada: virou a câmera, aparece já, como acontece com quem chega pela distância
+	if d - r > FRUSTO_DE:
+		for pl in _cam_lados:
+			if (pl as Plane).distance_to(p) > r + FRUSTO_FOLGA + folga:
+				return true
+	return false
 
 func _mostrar_corpo(no: Node3D, sim: bool) -> void:
 	for nome in ["corpo", "rodas", "carreta", "espuma_casco"]:
@@ -3890,6 +3908,7 @@ func _rever_fitas() -> void:
 const CAM_FOLGA := 20.0
 var _cam_quadro := -1
 var _cam_pos := Vector3.ZERO
+var _cam_lados: Array = [] # os lados do que a câmera vê (_alcance_camera)
 var _cam_lim := -1.0 # < 0: sem câmera em perspectiva (mostra tudo)
 func _alcance_camera() -> void:
 	var q := Engine.get_process_frames()
@@ -3907,6 +3926,12 @@ func _alcance_camera() -> void:
 	var th: float = t * asp if cam.keep_aspect == Camera3D.KEEP_HEIGHT else t
 	_cam_lim = cam.far * sqrt(1.0 + tv * tv + th * th) + absf(cam.h_offset) + absf(cam.v_offset) + CAM_FOLGA
 	_cam_pos = cam.global_position
+	# os 4 lados do que a câmera vê (sem o perto e o longe: o longe já é o _cam_lim), normais para fora (_fora_alcance)
+	_cam_lados.clear()
+	var fr := cam.get_frustum()
+	for i in fr.size():
+		if i >= 2: # get_frustum: perto, longe, esquerda, cima, direita, baixo
+			_cam_lados.append(fr[i])
 
 # a fita inteira (todos os pontos a até r da popa, mais a meia largura) fica além do alcance da câmera?
 func _fora_da_camera(popa: Vector3, pts: Array, larga: float, raio := -1.0) -> bool:
