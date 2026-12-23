@@ -618,7 +618,40 @@ export const Amiga = {
       return h;
     };
     const sobe = (ha, hb) => hb - ha <= SUBIDA.degrau && ha - hb <= 3;
-    const pts = contornoBot({ x: j.x, z: j.z, y: j.y }, alvo, livre, sobe);
+    // parede FINA (André 2026-12-23: bots presos no Armazém de uma cidade inimiga): as paredes dos prédios de entrar têm
+    // 0,25 m e a grade do contorno anda de 1 m em 1 m, então a parede caía entre dois pontos e o caminho passava por dentro
+    // dela (o bot empurrava a parede até o teleporte). Cada passo confere se cruza a caixa de alguma parede (conta exata,
+    // no espaço da caixa) e o ponto colado numa parede custa mais (o caminho passa pelo meio da porta). Vale para toda
+    // construção (prédio de entrar, casa, muro, peça de casa), seja qual for o tipo
+    const cx = [];
+    for (const r of T.solidos) {
+      if (!r.casa || r.cel || r.piso || !(r.hw > 0) || Math.abs(r.x - j.x) > raio + r.R || Math.abs(r.z - j.z) > raio + r.R) continue;
+      if (r.y1 + (r.sobe || 0) <= y0 + SUBIDA.degrau || r.base > y0 + 2) continue; // baixa (passa por cima) ou suspensa (passa por baixo)
+      cx.push(r);
+    }
+    const finas = cx.filter((r) => Math.min(r.hw, r.hd) < R.passo); // só parede mais fina que o passo cabe entre dois pontos da grade
+    const local = (r, x, z) => { const dx = x - r.x, dz = z - r.z; return [dx * r.cos - dz * r.sen, dx * r.sen + dz * r.cos]; };
+    const parede = (xa, za, ha, xb, zb) => { // o segmento a-b cruza a caixa (Liang-Barsky no espaço dela)
+      for (const r of finas) {
+        if (r.y1 + (r.sobe || 0) - ha <= SUBIDA.degrau) continue;
+        const [ax, az] = local(r, xa, za), [bx, bz] = local(r, xb, zb), dx = bx - ax, dz = bz - az;
+        let t0 = 0, t1 = 1, fora = false;
+        for (const [p, q] of [[-dx, ax + r.hw], [dx, r.hw - ax], [-dz, az + r.hd], [dz, r.hd - az]]) {
+          if (p === 0) { if (q < 0) { fora = true; break; } continue; }
+          const t = q / p; if (p < 0) { if (t > t1) { fora = true; break; } if (t > t0) t0 = t; } else { if (t < t0) { fora = true; break; } if (t < t1) t1 = t; }
+        }
+        if (!fora && t0 <= t1) return true;
+      }
+      return false;
+    };
+    const rente = (x, z, h) => {
+      for (const r of cx) {
+        if (r.y1 + (r.sobe || 0) - h <= SUBIDA.degrau) continue;
+        const [lx, lz] = local(r, x, z); if (Math.abs(lx) < r.hw + R.folga && Math.abs(lz) < r.hd + R.folga) return true;
+      }
+      return false;
+    };
+    const pts = contornoBot({ x: j.x, z: j.z, y: j.y }, alvo, livre, sobe, R, parede, rente);
     if (!pts) return false;
     j.montado = null; // a pé: passo curto, cabe na volta da quina
     ia.contorno = { pts, i: 0, ate: this.tempo + pts.length * R.porPonto * 3 + 3, ax: alvo.x, az: alvo.z };
