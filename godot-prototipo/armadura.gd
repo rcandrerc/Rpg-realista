@@ -315,6 +315,24 @@ static func _parte(nome: String, t0: int) -> int:
 		Engine.get_meta("lentidao").ev(nome, t0)
 	return agora
 
+# A roupa de Lore que vestir(raiz, equip) vai pôr já está na memória? Se não, pede (arquivos do ajuste e texturas numa
+# linha de fundo, Lore.preparar) e devolve false: quem chama (online.gd) veste numa foto seguinte. lore_u = o Lore
+# escolhido que vai valer (Aparencia.aplicar troca antes de vestir); null = o que o corpo já tem
+static func lore_pronto(raiz: Node3D, equip, lore_u = null) -> bool:
+	var esq: Skeleton3D = _esqueleto(raiz)
+	if esq == null:
+		return true
+	var u := str(lore_u) if lore_u != null else (str(raiz.get_meta("lore", "")) if raiz.has_meta("lore") else "")
+	var lugares := {} # o mesmo de vestir
+	var eq = visual(raiz, equip)
+	if eq is Dictionary:
+		for l in ["corpo", "pernas", "pes"]:
+			var it_a = eq.get(l)
+			if it_a is Dictionary and PECAS.get(str(it_a.get("k", ""))) == l:
+				lugares[l] = int(it_a.get("r", 0))
+	var a := Lore.da_armadura_de(u, esq, lugares)
+	return Lore.preparar(raiz, esq, u if a == "" else (a if u == "" else u + "+" + a))
+
 static func vestir(raiz: Node3D, equip) -> void:
 	var tp := Time.get_ticks_usec()
 	var esq: Skeleton3D = _esqueleto(raiz)
