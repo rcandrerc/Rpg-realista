@@ -45,13 +45,13 @@ const BRUTO = {
     'r ap|{nivel}. Nem me fala de XP hoje.', 'n p|{nivel}. Bora upar junto que vai mais rápido.',
   ],
   quem: [
-    '* e|Keingeam. Sou da Chama.', 'n e|Keingeam. Comecei aqui faz pouco.', 'b e|Keingeam! Espada na mão e coragem sobrando.',
+    '* e|Keingeam. Sou da Chama.', 'n e|Keingeam. Comecei aqui faz pouco.', 'b e|Keingeam! Arma na mão e coragem sobrando.',
     'n ca|Já falei, Keingeam kk. Esqueceu?', 'b ap|Sou o cara que vai te passar de nível kk', 'n p|Seu parceiro de caça, ué.',
   ],
   gosta: [
-    '* *|Espada. Nada de cajado, isso é pra quem tem medo de chegar perto.', 'n *|Caçar, duelar e ganhar. Nessa ordem.',
+    '* *|{armaGosto}', 'n *|Caçar, duelar e ganhar. Nessa ordem.',
     'b *|Gosto de luta difícil. Se for fácil não tem graça.', 'r *|Gosto de ficar quieto quando tô assim. Hoje é um desses dias.',
-    'n ap|De ganhar de você no duelo kk', 'b p|De caçar com você, sendo sincero. Sozinho é chato.', 'n *|Pescar até que é bom pra pensar. Mas prefiro espada.',
+    'n ap|De ganhar de você no duelo kk', 'b p|De caçar com você, sendo sincero. Sozinho é chato.', 'n *|Pescar até que é bom pra pensar. Mas prefiro {arma}.',
   ],
   humorQ: [
     'b *|Tô de boa, por quê? kk', 'n *|Normal, ué.', 'r e|Não é da sua conta.', 'r c|Tô meio de cara. Coisa minha.',

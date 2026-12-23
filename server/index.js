@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import colyseus from 'colyseus';
 import wsTransport from '@colyseus/ws-transport';
-import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME, relatorioTeleportes, teleportesParaSalvar, carregarTeleportes, CLA } from '@rpg/shared';
+import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, KEINGEAM, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME, relatorioTeleportes, teleportesParaSalvar, carregarTeleportes, CLA } from '@rpg/shared';
 import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from './contas.js';
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
 import { DiarioBots, DIARIO_BOTS } from './diario-bots.js'; // as 24 h dos bots para o relatório das 9h (André 2026-12-22)
@@ -39,6 +39,9 @@ const carga = { ms: 0, pico: 0, silencioMs: 0, engasgos: 0, picoPing: 0, picoPin
 const partes = new PartesPasso({ orcamentoMs: TICK * 1000 }); // o passo por parte (server/partes-passo.js): /saude e as amostras de /saude/dia
 partes.ligarGc(); partes.ligarMaquina(); // e, por janela, a coleta de lixo do Node e a máquina (o servidor, os outros programas, o roubo da nuvem)
 const salas = new Set(); // salas abertas (para tirar da sala quem apagou a conta)
+// Keingeam (André 2026-12-23, shared/keingeam-jogo.js): joga numa sala só (a do mundo sempre ligado; sem ela, a primeira que abrir)
+let keinSala = null;
+const KEIN_SAVE = 'keingeam'; // a cabeça e o progresso dele, na tabela mundo
 // medidor de grind dos jogadores (André 2026-11-28: "mapeie aí o tempo que eu vou gastar de grind em cada nível"; "Quero que
 // meça Yukimei e quero que meça Luísa"): só lê, a cada segundo, o estado do herói de cada conta de gente e soma o tempo por
 // nível (server/medidor.js). Nada muda no jogo. Os números saem só com o crachá, no /npcs.json (jogadores).
@@ -196,6 +199,7 @@ class SalaClareira extends Room {
     // reiniciar); nasceu, caiu ou soltou Mítico: aviso no chat geral de todo mundo online
     if (contas) this.sim.nivelTetoNpc = contas.nivelMaisAlto(); // NPCs nunca passam do jogador mais alto (André 2026-11-11)
     if (contas && salas.size === 1) this.npcsForaDoMundo(true); // primeira sala aberta: os aventureiros fora do mundo evoluem pelo tempo vazio
+    if (KEINGEAM.jogo.ligado && !keinSala && (opcoes?.mundoSempre === true || !(MUNDO_SEMPRE.ligado && contas))) { keinSala = this; this.sim.ligarKeingeam(contas ? contas.lerMundo(KEIN_SAVE) : null); }
     if (contas) { this.sim.carregarBosses(contas.lerMundo('bosses')); this.sim.aoBosses = (est) => contas.gravarMundo('bosses', est); }
     if (contas) { this.sim.carregarGuerraMes(contas.lerMundo('guerra_mes')); this.sim.aoGuerraMes = (est) => contas.gravarMundo('guerra_mes', est); } // Patente de Guerra: o placar do mês (shared/patente.js)
     if (contas) this.sim.nomesContas = () => contas.nomesEmUso(); // nome único dos recrutas (André 2026-12-08): heróis e recrutas de todas as contas
@@ -317,10 +321,11 @@ class SalaClareira extends Room {
       if (!msg) return;
       // Local (André 2026-11-18, Chama x Geada): só quem está perto nesta sala; não fica no histórico. Os NPCs de guerra da
       // outra raça que estão perto respondem com as falas prontas (shared/guerra.js ouvirLocal)
-      if (msg.canal === 'local') { this.sim.receberChat(msg); this.sim.ouvirLocal(c.sessionId, msg.texto); return; }
+      if (msg.canal === 'local') { this.sim.receberChat(msg); this.sim.ouvirLocal(c.sessionId, msg.texto); if (keinSala === this) this.sim.ouvirKeingeam(msg); return; }
       const h = historicoChat[msg.canal];
       h.push(msg); if (h.length > (msg.canal === 'pm' ? CHAT.historicoPm : CHAT.historico)) h.shift();
       for (const s of salas) s.sim.receberChat(msg);
+      keinSala?.sim.ouvirKeingeam(msg); // privado ou time com o Keingeam: a cabeça dele responde (shared/keingeam-jogo.js)
       // mensagem para um bot: ele responde pelas regras (shared/amiga.js)
       const amg = msg.canal === 'pm' ? this.sim.amigoIaDe(msg.alvo) : null; // Cecília ou Dario (André 2026-11-11), cada um com a sua cabeça
       if (amg && amg.amiga) this.falarComAmigo(c, amg, msg, false);
@@ -441,9 +446,15 @@ class SalaClareira extends Room {
     this.clock.setInterval(() => this.salvarProgressos(), 15000);
   }
 
+  // Keingeam: a cabeça (humor, apreço, memória) e o progresso do herói dele, na tabela mundo
+  salvarKeingeam(forcar = false) {
+    if (keinSala !== this || !contas) return;
+    try { const d = this.sim.keingeamParaSalvar(forcar); if (d) contas.gravarMundo(KEIN_SAVE, d); } catch (e) { console.error('keingeam: save deu erro:', e); }
+  }
   // Grava na conta o progresso de quem mudou desde a última vez
   salvarProgressos() {
     if (!contas) return;
+    this.salvarKeingeam();
     for (const ctx of this.sim.amigosIa) ctx.guardarAmiga(); // Cecília e Dario: bolsa, ouro e amizade vão junto com o terreno de cada um
     const porSessao = new Map(this.clients.map((c) => [c.sessionId, c.auth]));
     for (const { id, prog } of this.sim.progressosParaSalvar()) {
@@ -675,7 +686,7 @@ class SalaClareira extends Room {
     console.log(`Mundo sempre ligado: ${[...this.sim.jogadores.values()].filter((j) => j.bot).length} bots no mundo`);
   }
 
-  onDispose() { this.salvarProgressos(); salas.delete(this); if (contas && !salas.size) this.npcsForaDoMundo(false); }
+  onDispose() { this.salvarProgressos(); if (keinSala === this) { this.salvarKeingeam(true); keinSala = null; } salas.delete(this); if (contas && !salas.size) this.npcsForaDoMundo(false); }
   // Aventureiros fora do mundo (NPCS_NO_MUNDO, André 2026-11-12): sem corpo com gente jogando; só evoluem com a sala
   // vazia. Abrindo a primeira sala: ganha o XP do tempo vazio (xpOfflineNpc) e marca a hora. Fechando a última: só marca
   // a hora (o tempo com gente jogando não conta). Save sem progresso ainda: só a hora (ao entrar no mundo, começa no nível
