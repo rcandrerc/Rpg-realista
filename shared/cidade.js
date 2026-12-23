@@ -6,7 +6,7 @@
 // olha o tipo de dono.
 import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, CONTA_TESTE, PACKS, naZonaInicial, taxaTotem, LOJA_DISTANCIA } from './dados.js';
 import { liberado, motivoLibera } from './historia.js';
-import { acharLugarBase, retGovernador, territorioDe, nvBase } from './base.js';
+import { acharLugarBase, retGovernador, territorioDe, nvBase, estradaNoRet } from './base.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { contar, tirar, guardar } from './progresso.js';
 import { lugaresMesa, banquinhosBar } from './jantar.js';
@@ -182,6 +182,7 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1, auto = false, guarda
   for (const [i, o] of (C?.pr || []).entries()) if (i !== sem && cruza(R, retPredio(B.x, B.z, o), 1)) return 'Em cima de outro prédio';
   for (const v of MAPA_CLAREIRA.veios || []) if (v.x > R.x0 - 1.5 && v.x < R.x1 + 1.5 && v.z > R.z0 - 1.5 && v.z < R.z1 + 1.5) return 'Em cima de um veio de minério';
   for (const o of MAPA_CLAREIRA.rochas || []) if (o.x > R.x0 - 2 && o.x < R.x1 + 2 && o.z > R.z0 - 2 && o.z < R.z1 + 2) return 'Tem pedra grande no meio';
+  if (estradaNoRet(R)) return 'Em cima da estrada: a estrada fica livre para todo mundo passar'; // André 2026-12-23 (base.js estradaNoRet)
   const alt = [];
   for (const [px, pz] of [[R.x0, R.z0], [R.x1, R.z0], [R.x0, R.z1], [R.x1, R.z1], [(R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2]]) {
     if (!territorioDe(px, pz)) return 'Aqui é água';
@@ -338,6 +339,33 @@ export const Cidade = {
     }
     return false;
   },
+  // prédio que ficou em cima da estrada antes da regra (motivoPredio, André 2026-12-23: "Mudar de lugar sozinho"): vai de graça
+  // e na hora para o lugar livre mais perto dele na mesma cidade (do mesmo jeito para cidade de jogador e de bot); sem lugar,
+  // vai para os guardados (C.gd, volta pelo martelo: nada se perde). Uma vez por cidade a cada início do servidor; quantos mudou
+  tirarDaEstrada(B) {
+    const C = B?.cidade; if (!C?.pr?.length) return 0;
+    const vistas = (this.semEstradaVistas ||= new Set()); if (vistas.has(B.k)) return 0; vistas.add(B.k);
+    const raio = raioCidade(B); let n = 0;
+    for (let i = C.pr.length - 1; i >= 0; i--) {
+      const p = C.pr[i], T = CIDADE.predios[p.t]; if (!T || !estradaNoRet(retPredio(B.x, B.z, p))) continue;
+      const lugares = [];
+      for (let lx = -raio; lx <= raio; lx++) for (let lz = -raio; lz <= raio; lz++) if (Math.hypot(lx, lz) <= raio - 2) lugares.push([lx, lz, (lx - p.lx) ** 2 + (lz - p.lz) ** 2]);
+      lugares.sort((a, b) => a[2] - b[2]);
+      let novo = null;
+      for (const [lx, lz] of lugares) {
+        for (const r of T.semGiro ? [0] : [p.r | 0, portaParaCentro(lx, lz)]) {
+          if (!motivoPredio(B, p.t, lx, lz, r, i, true, true) && !this.predioNasPecas?.(B, retPredio(B.x, B.z, { t: p.t, lx, lz, r }))) { novo = { lx, lz, r }; break; }
+        }
+        if (novo) break;
+      }
+      if (novo) { Object.assign(p, novo); if (T.chao) this.calcadaPredio(B, novo.lx, novo.lz, T.chao); }
+      else (C.gd ||= []).push(semLugar(C.pr.splice(i, 1)[0]));
+      console.log(`[cidade] ${B.n || B.k}: ${T.nome} saiu de cima da estrada ${novo ? `para ${B.x + novo.lx},${B.z + novo.lz}` : '(guardado: sem lugar livre)'}`);
+      n++;
+    }
+    if (n) { this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.avisarBases?.(); }
+    return n;
+  },
   obrasJa(B) {
     if (!CONTA_TESTE.cidadeJa || B.k[0] === 'n' || !B.cidade) return false;
     if (![...(this.jogadores?.values?.() || [])].some((j) => !j.bot && j.testador && j.conta === B.dono)) return false;
@@ -390,6 +418,7 @@ export const Cidade = {
     for (const B of Object.values(this.basesCla || {})) {
       const C = this.cidadeDe(B);
       if (this.garantirArmazem(B)) salvar = true;
+      if (this.tirarDaEstrada(B)) salvar = true;
       this.arrumarUmaVez(B);
       this.limparPracasUmaVez(B);
       this.obrasJa(B);

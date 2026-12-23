@@ -4880,6 +4880,32 @@ func na_minha_cidade(x: float, z: float) -> bool:
 		return false
 	return Vector2(x - float(B.x), z - float(B.z)).length() <= float(B.cid.raio) + 2.0
 
+# a estrada passa a menos da largura + folga das bases do prédio R (shared/base.js estradaNoRet: estradas do mundo grande
+# 2 + 3 m, a estrada da Clareira 1,5 + 3 m). Os prédios da cidade nunca tapam a estrada (André 2026-12-23)
+func _estrada_no_ret(R: Rect2) -> bool:
+	var linhas: Array = []
+	for e in m.terreno.mundo_g.get("estradas", []):
+		linhas.append([e.get("curva", e.get("pontos", [])), 5.0])
+	linhas.append([m.mundo.get("estrada", []), 4.5])
+	var c := R.get_center()
+	var meia := R.size.length() / 2.0
+	for L in linhas:
+		var pts: Array = L[0]
+		var r: float = L[1]
+		for i in range(1, pts.size()):
+			var a := Vector2(float(pts[i - 1][0]), float(pts[i - 1][1]))
+			var b := Vector2(float(pts[i][0]), float(pts[i][1]))
+			if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) >= r + meia:
+				continue
+			var n: int = maxi(1, ceili(a.distance_to(b)))
+			for k in n + 1:
+				var q := a.lerp(b, float(k) / n)
+				var dx := maxf(maxf(R.position.x - q.x, 0.0), q.x - R.end.x)
+				var dz := maxf(maxf(R.position.y - q.y, 0.0), q.y - R.end.y)
+				if Vector2(dx, dz).length() < r:
+					return true
+	return false
+
 func _ret_cidade(k: String, x: float, z: float, r: int) -> Rect2:
 	var T: Dictionary = D.cidade.predios[k]
 	var w := float(T.w)
@@ -4927,6 +4953,8 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int, sem := 
 		var o: Array = Ci.pr[io]
 		if io != sem and R.intersects(_ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(1.0)):
 			return "Em cima de outro prédio"
+	if _estrada_no_ret(R): # André 2026-12-23: a mesma conta do servidor (shared/base.js estradaNoRet)
+		return "Em cima da estrada: a estrada fica livre para todo mundo passar"
 	if _area_cidade(): # a casa, os móveis e a horta do dono na terra da cidade (shared/cidade.js predioNasPecas)
 		var Lm: Dictionary = lotes[meu]
 		for p in Lm.pecas:

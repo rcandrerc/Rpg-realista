@@ -66,6 +66,26 @@ const distSeg = (x, z, [ax, az], [bx, bz]) => {
   return Math.hypot(x - ax - t * dx, z - az - t * dz);
 };
 
+// a estrada que passa a menos de L.r (a largura dela + a folga das bases) do retângulo R { x0, z0, x1, z1 }, ou ''
+// (André 2026-12-23: "a gente não tinha colocado nenhuma restrição em construir clã em estrada?... daqui a pouco vão ter mil
+// clãs cobrindo estrada"). A base olhava só o quadrado do Nv 6 (31 m do centro), e a cidade cresce até 60 m (CIDADE.raio):
+// os prédios iam para cima da estrada (a Guarda da Chama em -300,40, e os bots presos em cima dela). Vale para todo prédio
+// da cidade, do jogador e do líder bot (shared/cidade.js motivoPredio)
+export function estradaNoRet(R) {
+  const ate = (px, pz) => Math.hypot(Math.max(R.x0 - px, 0, px - R.x1), Math.max(R.z0 - pz, 0, pz - R.z1));
+  const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, meia = Math.hypot(R.x1 - R.x0, R.z1 - R.z0) / 2;
+  for (const L of proibido().linhas) {
+    if (L.nome !== 'a estrada') continue;
+    for (let i = 1; i < L.l.length; i++) {
+      const a = L.l[i - 1], b = L.l[i];
+      if (distSeg(cx, cz, a, b) >= L.r + meia) continue;
+      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1));
+      for (let k = 0; k <= n; k++) if (ate(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) < L.r) return L.nome;
+    }
+  }
+  return '';
+}
+
 // os retângulos da base inteira (o centro no Nv 6 e os 6 lotes), a partir do centro
 export function retangulosBase(x, z) { // a área de fundar e de chão nivelado da cidade
   const P = B_(), hc = P.niveis[P.niveis.length - 1].centro / 2, h = P.lote / 2;
