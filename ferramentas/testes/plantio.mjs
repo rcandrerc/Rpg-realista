@@ -109,7 +109,7 @@ ok(f.some((x) => x.length === 1 && x[0] === P.id), 'quem tinha recebido recebe [
   for (const [i, k] of qs) { if (plantou > PLANTIO.mudasMax + 2) break; const l = lugarNoQuadrado(i, k); const n0 = s.plantadas.size; ir(c, l.x, l.z); s.plantarArvore('C', { s: 'carvalho', x: l.x, z: l.z }); if (s.plantadas.size > n0) plantou++; else if (avisos(s.eventos, 'C').some((t) => /mudas crescendo/.test(t))) break; }
   ok(plantou > PLANTIO.mudasMax, `sem limite de mudas crescendo (André 2026-12-01: "se eu quiser plantar 100 árvores num dia, eu posso"): plantou ${plantou}`);
 }
-// limite do mundo (André 2026-11-17: no máximo 8-9 mil árvores no total): cheio, ninguém planta nas áreas
+// limite do mundo (PLANTIO.maxMundo, hoje 12 mil plantadas): cheio, ninguém planta nas áreas
 {
   const e = s.adicionarJogador('E', 'Eva'); e.ciente = true; e.prog.vigor = { v: 999, t: Date.now() }; dar(e, 'semente_betula', 3);
   const max = PLANTIO.maxMundo; PLANTIO.maxMundo = s.plantadasNasAreas();
