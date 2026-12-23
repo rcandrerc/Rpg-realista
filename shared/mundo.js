@@ -263,22 +263,22 @@ export const ESTRADAS_MUNDO = [
 // fina deles sair na mesma rotina das da Chama, ramificar). Coordenadas e níveis iguais.
 export const CAMPO_GEADA_R = 12; // = CLAREIRA_R de dados.js
 export const CAMPOS_GEADA = [
-  { id: 'gcaca1', tipo: 'puglin', nivel: 1, x: 536, z: -36, porta: [550, 54] },
-  { id: 'gcaca2', tipo: 'imp', nivel: 3, x: 556, z: 124, porta: [550, 54] },
-  { id: 'gcaca3', tipo: 'lobo', nivel: 5, x: 472, z: -56, porta: [550, 54] },
-  { id: 'gcaca4', tipo: 'puglin', nivel: 5, x: 376, z: 220, porta: [380, 140] },
-  { id: 'gcaca5', tipo: 'imp', nivel: 10, x: 424, z: -4, porta: [477, 64] },
-  { id: 'gcaca6', tipo: 'lobo', nivel: 10, x: 384, z: 100, porta: [414, 94] },
-  { id: 'gcaca7', tipo: 'puglin', nivel: 15, x: 384, z: -104, porta: [529, 61] },
-  { id: 'gcaca8', tipo: 'imp', nivel: 15, x: 328, z: 144, porta: [367, 150] },
-  { id: 'gcaca9', tipo: 'lobo', nivel: 20, x: 348, z: -20, porta: [456, 65] },
-  { id: 'gcaca10', tipo: 'imp', nivel: 25, x: 332, z: 92, porta: [420, 86] },
-  { id: 'gcaca11', tipo: 'golem_pedra', nivel: 28, x: 332, z: -88, chefe: 'golem_lider', porta: [467, 64] }, // golens de pedra + líder de magma (André 2026-12-14)
-  { id: 'gcaca12', tipo: 'maw', nivel: 30, x: 300, z: 40, chefe: 'warrok', porta: [433, 73] },
+  { id: 'gcaca1', tipo: 'puglin', nivel: 1, x: 83, z: 480, porta: [69, 570] },
+  { id: 'gcaca2', tipo: 'imp', nivel: 3, x: 63, z: 640, porta: [69, 570] },
+  { id: 'gcaca3', tipo: 'lobo', nivel: 5, x: 147, z: 460, porta: [69, 570] },
+  { id: 'gcaca4', tipo: 'puglin', nivel: 5, x: 243, z: 736, porta: [239, 656] },
+  { id: 'gcaca5', tipo: 'imp', nivel: 10, x: 195, z: 512, porta: [142, 580] },
+  { id: 'gcaca6', tipo: 'lobo', nivel: 10, x: 235, z: 616, porta: [205, 610] },
+  { id: 'gcaca7', tipo: 'puglin', nivel: 15, x: 235, z: 412, porta: [90, 577] },
+  { id: 'gcaca8', tipo: 'imp', nivel: 15, x: 291, z: 660, porta: [252, 666] },
+  { id: 'gcaca9', tipo: 'lobo', nivel: 20, x: 271, z: 496, porta: [163, 581] },
+  { id: 'gcaca10', tipo: 'imp', nivel: 25, x: 287, z: 608, porta: [199, 602] },
+  { id: 'gcaca11', tipo: 'golem_pedra', nivel: 28, x: 287, z: 428, chefe: 'golem_lider', porta: [152, 580] }, // golens de pedra + líder de magma (André 2026-12-14)
+  { id: 'gcaca12', tipo: 'maw', nivel: 30, x: 319, z: 556, chefe: 'warrok', porta: [186, 589] },
 ];
 export const VEIOS_GEADA = [
-  ['pedra', 324, 74, 'gcaca6'], ['pedra', 380, -60, 'gcaca5'], ['pedra', 520, -78, 'gcaca1'], ['pedra', 546, 80, 'gcaca2'], ['pedra', 304, 218, 'gcaca4'],
-  ['cobre', 354, 88, 'gcaca6'], ['cobre', 408, -46, 'gcaca3'], ['cobre', 532, -10, 'gcaca1'], ['cobre', 340, -58, 'gcaca11'],
+  ['pedra', 295, 590, 'gcaca6'], ['pedra', 239, 456, 'gcaca5'], ['pedra', 99, 438, 'gcaca1'], ['pedra', 73, 596, 'gcaca2'], ['pedra', 258, 726, 'gcaca4'],
+  ['cobre', 265, 604, 'gcaca6'], ['cobre', 211, 470, 'gcaca3'], ['cobre', 87, 506, 'gcaca1'], ['cobre', 279, 458, 'gcaca11'],
 ];
 const PRINCIPAIS = ESTRADAS_MUNDO.length;
 // trilhas (2,6 m): da rede (estradas e trilhas já feitas) até cada campo de caça e cada veio, a mais perto primeiro,

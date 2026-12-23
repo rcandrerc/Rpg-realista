@@ -3630,7 +3630,7 @@ export const TOTENS = { toque: 8, usar: 4, canal: 5, ouroPorMetro: 0.8, taxaMin:
   // dela, com o mesmo id, e quem já tinha descoberto continua com ele). Antes: Ponte do Rio Claro (-261, 11), Ponte dos
   // Juncos (564, 45), Ilha do Meio (173, 663) e Posto do Leste (640, 1075). Esboço aprovado: historia/mini-vilas-v2.jpg
   { id: 'rio_claro', nome: 'Rio Claro', nivel: 35, faixa: 'Nv 32-44', x: -234, z: 85 },
-  { id: 'juncos', nome: 'Juncal', nivel: 1, faixa: 'Nv 1-30', x: 546, z: 43, partida: true }, // partida da Geada: Nv 1 como a Clareira (André 2026-12-17)
+  { id: 'juncos', nome: 'Juncal', nivel: 1, faixa: 'Nv 1-30', x: 73, z: 559, partida: true }, // partida da Geada: Nv 1 como a Clareira (André 2026-12-17)
   { id: 'porto_vael', nome: 'Costa de Vael', nivel: 50, faixa: 'Nv 50', x: 104, z: 310 },
   { id: 'ilha', nome: 'Maré', nivel: 60, faixa: 'Nv 50-65', x: 241, z: 624 },
   { id: 'aurora', nome: 'Aurora', nivel: 100, faixa: 'Nv 60-100', x: 186, z: 1068 },
@@ -3708,38 +3708,38 @@ export const VILAS_MUNDO = [
     // pátio das carroças do outro lado da estrada e lampiões. Fica longe das bases dos clãs da Geada (Lobos em 479, 22).
     cidade: {
       fixa: true, chao: 'rio_chao', largura: 5, mataDepois: true, // árvores: ver "Juncal maior" depois das nativas
-      praca: { x: 546, z: 43, r: 8.5 }, // Praça do Juncal (o totem no meio; as casas de antes em volta)
-      ruas: [['e_leste', (x) => x > 516 && x < 578], ['t_gcaca1', (x, z) => z > -1 && z < 53], [[547.5, 34.6], [547.2, 21.5]], [[546.4, 51.4], [546.9, 55.2]]],
+      praca: { x: 73, z: 559, r: 8.5 }, // Praça do Juncal (o totem no meio; as casas de antes em volta)
+      ruas: [['e_leste', (x) => x > 43 && x < 105], ['t_gcaca1', (x, z) => z > 515 && z < 569], [[74.5, 550.6], [74.2, 537.5]], [[73.4, 567.4], [73.9, 571.2]]],
       pecas: [
         // bairro do norte: o Salão da Geada no fim da rua do norte, dois sobrados e as torres de vigia
-        { n: 'salao', m: 'aurora_pousada', x: 547, z: 13.5, ry: 0 },
-        { m: 'sobrado_6x6', x: 535, z: 17, ry: Math.PI / 2 },
-        { m: 'sobrado_4x6', x: 557, z: 18, ry: -Math.PI / 2 },
-        { n: 'torre_o', m: 'aurora_torre', x: 530, z: 6, ry: 0 },
-        { n: 'torre_l', m: 'aurora_torre', x: 556, z: 4, ry: 0 },
+        { n: 'salao', m: 'aurora_pousada', x: 74, z: 529.5, ry: 0 },
+        { m: 'sobrado_6x6', x: 62, z: 533, ry: Math.PI / 2 },
+        { m: 'sobrado_4x6', x: 84, z: 534, ry: -Math.PI / 2 },
+        { n: 'torre_o', m: 'aurora_torre', x: 57, z: 522, ry: 0 },
+        { n: 'torre_l', m: 'aurora_torre', x: 83, z: 520, ry: 0 },
         // bairro do oeste: casas de pedra viradas para a praça
-        { m: 'pedra_6x6', x: 524, z: 35, ry: Math.PI / 2 },
-        { m: 'pedra_4x6', x: 525, z: 47, ry: Math.PI / 2 },
-        { m: 'sobrado_4x4', x: 524, z: 25, ry: Math.PI / 2 },
+        { m: 'pedra_6x6', x: 51, z: 551, ry: Math.PI / 2 },
+        { m: 'pedra_4x6', x: 52, z: 563, ry: Math.PI / 2 },
+        { m: 'sobrado_4x4', x: 51, z: 541, ry: Math.PI / 2 },
         // bairro do rio: entre a estrada do norte e o Rio dos Juncos
-        { m: 'pedra_4x6', x: 572, z: 40, ry: -Math.PI / 2 },
-        { m: 'sobrado_4x4', x: 572, z: 31, ry: -Math.PI / 2 },
+        { m: 'pedra_4x6', x: 99, z: 556, ry: -Math.PI / 2 },
+        { m: 'sobrado_4x4', x: 99, z: 547, ry: -Math.PI / 2 },
         // do outro lado da estrada do leste, viradas para ela
-        { m: 'pedra_6x6', x: 532, z: 70, ry: Math.PI },
-        { m: 'sobrado_6x6', x: 561, z: 63, ry: Math.PI },
+        { m: 'pedra_6x6', x: 59, z: 586, ry: Math.PI },
+        { m: 'sobrado_6x6', x: 88, z: 579, ry: Math.PI },
       ],
       enfeites: [
-        { m: 'lampiao', x: 551.5, z: 27, ry: 0 }, { m: 'lampiao', x: 543.6, z: 23, ry: 0 },
-        { m: 'lampiao', x: 530, z: 57.5, ry: 0 }, { m: 'lampiao', x: 540, z: 61, ry: 0 }, { m: 'lampiao', x: 553, z: 57.5, ry: 0 }, { m: 'lampiao', x: 566, z: 54.5, ry: 0 },
-        { m: 'lampiao', x: 573.5, z: 46, ry: 0 }, { m: 'lampiao', x: 558, z: 42, ry: 0 }, { m: 'lampiao', x: 568.5, z: 22, ry: 0 },
-        { m: 'estandarte', x: 543, z: 21.2, ry: 0 }, { m: 'estandarte', x: 551, z: 21.2, ry: 0 },
-        { m: 'estandarte', x: 529.5, z: 9, ry: 0 }, { m: 'estandarte', x: 556.5, z: 7.5, ry: 0 },
-        { m: 'armas', x: 534, z: 6.5, ry: Math.PI / 2 }, { m: 'armas', x: 552, z: 5, ry: -Math.PI / 2 },
-        { m: 'fogueira', x: 531.5, z: 29.5, ry: 0 }, { m: 'banco', x: 529.5, z: 29.5, ry: Math.PI / 2 }, { m: 'banco', x: 531.5, z: 27.3, ry: 0 },
-        { m: 'mesa', x: 539, z: 24.5, ry: 0 }, { m: 'banco', x: 539, z: 22.3, ry: 0 }, { m: 'banco', x: 539, z: 26.7, ry: Math.PI },
-        { m: 'barris', x: 528, z: 51.5, ry: 0.4 }, { m: 'caixotes', x: 569, z: 44.5, ry: 0 }, { m: 'barril', x: 568.5, z: 35.5, ry: 0 },
-        { m: 'carroca_carga', x: 545, z: 69, ry: 1.3 }, { m: 'carroca_carga', x: 551, z: 70.5, ry: 1.5 }, { m: 'carga', x: 540.5, z: 67, ry: 0.3 },
-        { m: 'caixotes', x: 555.5, z: 66.5, ry: 0.2 }, { m: 'barris', x: 537.5, z: 74, ry: 0 },
+        { m: 'lampiao', x: 78.5, z: 543, ry: 0 }, { m: 'lampiao', x: 70.6, z: 539, ry: 0 },
+        { m: 'lampiao', x: 57, z: 573.5, ry: 0 }, { m: 'lampiao', x: 67, z: 577, ry: 0 }, { m: 'lampiao', x: 80, z: 573.5, ry: 0 }, { m: 'lampiao', x: 93, z: 570.5, ry: 0 },
+        { m: 'lampiao', x: 100.5, z: 562, ry: 0 }, { m: 'lampiao', x: 85, z: 558, ry: 0 }, { m: 'lampiao', x: 95.5, z: 538, ry: 0 },
+        { m: 'estandarte', x: 70, z: 537.2, ry: 0 }, { m: 'estandarte', x: 78, z: 537.2, ry: 0 },
+        { m: 'estandarte', x: 56.5, z: 525, ry: 0 }, { m: 'estandarte', x: 83.5, z: 523.5, ry: 0 },
+        { m: 'armas', x: 61, z: 522.5, ry: Math.PI / 2 }, { m: 'armas', x: 79, z: 521, ry: -Math.PI / 2 },
+        { m: 'fogueira', x: 58.5, z: 545.5, ry: 0 }, { m: 'banco', x: 56.5, z: 545.5, ry: Math.PI / 2 }, { m: 'banco', x: 58.5, z: 543.3, ry: 0 },
+        { m: 'mesa', x: 66, z: 540.5, ry: 0 }, { m: 'banco', x: 66, z: 538.3, ry: 0 }, { m: 'banco', x: 66, z: 542.7, ry: Math.PI },
+        { m: 'barris', x: 55, z: 567.5, ry: 0.4 }, { m: 'caixotes', x: 96, z: 560.5, ry: 0 }, { m: 'barril', x: 95.5, z: 551.5, ry: 0 },
+        { m: 'carroca_carga', x: 72, z: 585, ry: 1.3 }, { m: 'carroca_carga', x: 78, z: 586.5, ry: 1.5 }, { m: 'carga', x: 67.5, z: 583, ry: 0.3 },
+        { m: 'caixotes', x: 82.5, z: 582.5, ry: 0.2 }, { m: 'barris', x: 64.5, z: 590, ry: 0 },
       ],
     },
     npcs: [
@@ -5564,7 +5564,7 @@ export const RACAS = {
   chama: { nome: 'Chama', cor: 'ff9a3c', capa: { fora: 'b8321e', dentro: '5a140c', friso: 'f0a030' },
     lingua: ['ka', 'ra', 'sha', 'zul', 'ash', 'ir', 'tah', 'mar', 'khe', 'an', 'dur', 'sol', 'ru', 'hai', 'or', 'ves'] },
   // capa (André 2026-11-18: a azul-clara "parecia asa de anjo"): azul-marinho quase preto com borda azul-gelo
-  geada: { nome: 'Geada', cor: '8fd0ff', capa: { fora: '1c2a4a', dentro: '0e1424', friso: '6fa8d8' }, casa: { nome: 'Juncal', x: 546, z: 43, r: 12 },
+  geada: { nome: 'Geada', cor: '8fd0ff', capa: { fora: '1c2a4a', dentro: '0e1424', friso: '6fa8d8' }, casa: { nome: 'Juncal', x: 73, z: 559, r: 12 },
     lingua: ['skä', 'vyr', 'nö', 'fjel', 'kar', 'eld', 'rün', 'hel', 'vi', 'sar', 'ith', 'kja', 'ul', 'ys', 'dra', 'ost'] },
 };
 export const RACA_PADRAO = 'chama';
