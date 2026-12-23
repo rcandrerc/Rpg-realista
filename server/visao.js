@@ -21,7 +21,9 @@ export const VISAO = {
   // maxBots mais perto ficam com corpo na tela (cada corpo VRoid pesa); o resto continua no mapa e no minimapa
   // 2026-11-11 (André: a vila travava com os 20 aventureiros juntos, FPS 18-40): 55/65 m e no máximo 8 corpos; no app
   // só os 4 mais perto ficam com sombra, contorno e cabelo com mola (online.gd _detalhe_outros)
-  botEntra: 55, botSai: 65, maxBots: 8,
+  // André 2026-12-23 (escolheu 75 m): os bots chegam ao celular antes de entrar na vista (o app desenha até 45 m,
+  // online.gd SOME_LONGE) e a fila veste o Lore deles nesse meio tempo, o mais perto primeiro
+  botEntra: 75, botSai: 85, maxBots: 8,
   meiaVelocidade: 40, // m: corpo mais longe que isso atualiza 10 vezes por segundo em vez de 20 (o app desliza entre as fotos)
   evento: 100, // efeito, número de dano e magia mais longe que isso não vão (ninguém veria)
   mapaCada: 10, // a cada 10 fotos (0,5 s) vai a lista leve de onde está todo mundo (mapa grande e minimapa)
