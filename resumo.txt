@@ -1,0 +1,337 @@
+dia 1 feito em 8.2 min reais
+  teleportes (destrava) até agora: 8 {"destrava: degrau":8} {"Leandro":7,"Renata":1}
+  Lâminas Cinzentas: clã Nv 1, cofre 0, Kael Nv 50 [2 Comum 6 Raro +2.3]
+  Filhos da Forja: clã Nv 1, cofre 0, Leandro Nv 49 [2 Comum 6 Raro +2.6]
+  Brasas Rubras: clã Nv 1, cofre 0, Renata Nv 51 [3 Comum 5 Raro +2.3]
+  cidade Lâminas Cinzentas: Era 1, 1 prédios (0 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Filhos da Forja: Era 1, 1 prédios (0 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Brasas Rubras: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  raid chama: Chifre-de-Ferro Nv 48, até 2 bots querendo, 1 no encontro, atacou, boss não caiu
+dia 2 feito em 16.8 min reais
+  teleportes (destrava) até agora: 12 {"destrava: degrau":12} {"Leandro":11,"Renata":1}
+  Lâminas Cinzentas: clã Nv 1, cofre 0, Kael Nv 56 [1 Comum 7 Raro +3]
+  Filhos da Forja: clã Nv 1, cofre 0, Leandro Nv 53 [2 Comum 6 Raro +2.8]
+  Brasas Rubras: clã Nv 1, cofre 10745, Renata Nv 59 [1 Comum 7 Raro +2.3]
+  cidade Lâminas Cinzentas: Era 1, 1 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Filhos da Forja: Era 1, 1 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Brasas Rubras: Era 1, 5 prédios (0 em obra)
+  dungeon Brasas Rubras: montanha VENCEU em 5 min às 18:22 (grupo 1: Nv 59) · baú reliquia_epica, espada, pocao x2, selo_raro, tomo
+  raid chama: Chifre-de-Ferro Nv 48, até 2 bots querendo, 1 no encontro, atacou, boss não caiu
+dia 3 feito em 26.7 min reais
+  teleportes (destrava) até agora: 12 {"destrava: degrau":9,"destrava 15 s":2,"parede":1} {"Leandro":6,"Kael":2,"Renata":4}
+  Lâminas Cinzentas: clã Nv 1, cofre 0, Kael Nv 58 [1 Comum 7 Raro +3.3]
+  Filhos da Forja: clã Nv 1, cofre 1500, Leandro Nv 57 [1 Comum 7 Raro +3.3]
+  Brasas Rubras: clã Nv 1, cofre 25176, Renata Nv 64 [8 Raro +2.5]
+  cidade Lâminas Cinzentas: Era 1, 3 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2
+  cidade Filhos da Forja: Era 1, 5 prédios (0 em obra)
+  cidade Brasas Rubras: Era 1, 5 prédios (0 em obra)
+  dungeon Brasas Rubras: velados perdeu em 14 min às 17:36 (grupo 1: Nv 64)
+  raid chama: Chifre-de-Ferro Nv 48, até 2 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid geada: Garra do Abismo Nv 62, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+dia 4 feito em 37.7 min reais
+  teleportes (destrava) até agora: 56 {"destrava: degrau":27,"destrava 15 s":20,"parede":9} {"Kael":3,"Leandro":18,"Renata":11,"César":24}
+  Lâminas Cinzentas: clã Nv 1, cofre 9105, Kael Nv 60 [8 Raro +3.8]
+  Filhos da Forja: clã Nv 2, cofre 8086, Leandro Nv 63 [6 Raro 2 Épico +4], César Nv 60 [2 Comum 6 Raro +1.3]
+  Brasas Rubras: clã Nv 1, cofre 61905, Renata Nv 68 [8 Raro +1.8]
+  cidade Lâminas Cinzentas: Era 1, 5 prédios (0 em obra)
+  cidade Filhos da Forja: Era 2, 7 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Brasas Rubras: Era 1, 5 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 4 min às 16:52 (grupo 2: Nv 58/40) · baú reliquia_epica, calca, pocao x4, runa_rara, tomo
+  dungeon Brasas Rubras: velados perdeu em 16 min às 17:07 (grupo 1: Nv 67)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 6 min às 17:46 (grupo 1: Nv 59) · baú reliquia_epica, calca, pocao x4, selo_raro
+  raid chama: Chifre-de-Ferro Nv 48, até 3 bots querendo, 2 no encontro, atacou, boss não caiu
+  raid geada: Garra do Abismo Nv 62, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+dia 5 feito em 47.7 min reais
+  teleportes (destrava) até agora: 795 {"destrava 15 s":560,"destrava: degrau":146,"parede":89} {"Kael":88,"Renata":52,"Leandro":578,"César":77}
+  Lâminas Cinzentas: clã Nv 1, cofre 21195, Kael Nv 64 [8 Raro +3.3]
+  Filhos da Forja: clã Nv 2, cofre 27923, Leandro Nv 69 [6 Raro 2 Épico +3.4], César Nv 70 [8 Raro +2]
+  Brasas Rubras: clã Nv 1, cofre 108849, Renata Nv 71 [8 Raro +1.9]
+  cidade Lâminas Cinzentas: Era 1, 5 prédios (0 em obra)
+  cidade Filhos da Forja: Era 2, 11 prédios (0 em obra)
+  cidade Brasas Rubras: Era 1, 5 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: velados perdeu em 26 min às 17:07 (grupo 1: Nv 64)
+  dungeon Brasas Rubras: montanha VENCEU em 4 min às 17:23 (grupo 1: Nv 70) · baú cajado, pocao x3, selo_raro, tomo
+  dungeon Filhos da Forja: rio perdeu em 45 min às 17:33 (grupo 2: Nv 68/70)
+  raid geada: Garra do Abismo Nv 62, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid chama: Chifre-de-Ferro Nv 48, até 3 bots querendo, 2 no encontro, atacou, boss não caiu
+  [diag] {"dia":6,"hora":"09:21:32","n":1,"motivo":"dungeon: saiu sozinho","bot":"César","de":[41,634,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Leandro","x":49,"z":634,"y":7,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":6,"hora":"09:21:58","n":2,"motivo":"dungeon: saiu sozinho","bot":"César","de":[42,634,9],"para":[69,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Leandro","x":52,"z":637,"y":8,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":6,"hora":"16:48:09","n":1,"motivo":"dungeon: alcançar o dono","bot":"César","de":[286,28,-18],"para":[302,16],"corrida":{"id":"cr10","dg":"montanha","acabou":false,"cla":"chama2","tFim":null,"membros":["Leandro@dentro","César@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":492436},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Leandro","x":302,"z":16,"y":-18,"corrida":"cr10","caverna":{"desde":492436}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["leandro","rc3qvnbe8e3q"],"t0":492360,"cr":"cr10","t1":492436}}
+  [diag] {"dia":6,"hora":"16:52:59","n":1,"motivo":"dungeon: alcançar o dono","bot":"Felipe","de":[389,75,-18],"para":[369,99],"corrida":{"id":"cr11","dg":"montanha","acabou":false,"cla":"chama3","tFim":null,"membros":["Renata@dentro","Felipe@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":492663},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Renata","x":368,"z":101,"y":-19,"corrida":"cr11","caverna":{"desde":492663}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["renata","rcb5knolqfq3"],"t0":492420,"cr":"cr11","t1":492663}}
+dia 6 feito em 58.3 min reais
+  teleportes (destrava) até agora: 1637 {"parede":93,"destrava 15 s":1263,"destrava: degrau":277,"dungeon: saiu sozinho":2,"dungeon: alcançar o dono":2} {"César":236,"Leandro":1086,"Renata":67,"Kael":237,"Felipe":11}
+  Lâminas Cinzentas: clã Nv 1, cofre 46090, Kael Nv 67 [8 Raro +3.3]
+  Filhos da Forja: clã Nv 2, cofre 64149, Leandro Nv 73 [5 Raro 3 Épico +4.6], César Nv 76 [8 Raro +2]
+  Brasas Rubras: clã Nv 2, cofre 143221, Renata Nv 75 [8 Raro +4.8], Felipe Nv 59 [1 Comum 7 Raro +1.3]
+  cidade Lâminas Cinzentas: Era 1, 5 prédios (0 em obra)
+  cidade Filhos da Forja: Era 2, 11 prédios (0 em obra)
+  cidade Brasas Rubras: Era 2, 7 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  dungeon Lâminas Cinzentas: velados perdeu em 5 min às 16:45 (grupo 1: Nv 67)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:50 (grupo 2: Nv 72/74) · baú capa, pocao x2, selo_raro
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:54 (grupo 2: Nv 74/40) · baú peitoral, pocao x2, runa_rara
+  raid geada: Garra do Abismo Nv 62, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid chama: Chifre-de-Ferro Nv 48, até 4 bots querendo, 3 no encontro, BOSS CAIU
+  [diag] {"dia":7,"hora":"16:49:13","n":1,"motivo":"dungeon: alcançar o dono","bot":"Silvio","de":[392,72,-18],"para":[369,100],"corrida":{"id":"cr12","dg":"montanha","acabou":false,"cla":"geada2","tFim":null,"membros":["Kael@dentro","Silvio@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":578611.75},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Kael","x":367,"z":102,"y":-19,"corrida":"cr12","caverna":{"desde":578611.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["kael","rcxwqob7o9h5"],"t0":578280,"cr":"cr12","t1":578611.75}}
+  [diag] {"dia":7,"hora":"16:49:51","n":2,"motivo":"dungeon: alcançar o dono","bot":"Felipe","de":[397,67,-18],"para":[376,87],"corrida":{"id":"cr13","dg":"montanha","acabou":false,"cla":"chama3","tFim":null,"membros":["Renata@dentro","Felipe@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":578865.5},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Renata","x":375,"z":90,"y":-18,"corrida":"cr13","caverna":{"desde":578865.5}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["renata","rcb5knolqfq3"],"t0":578820,"cr":"cr13","t1":578865.5}}
+  [diag] {"dia":7,"hora":"16:50:47","n":2,"motivo":"dungeon: alcançar o dono","bot":"Silvio","de":[380,83,-18],"para":[282,104],"corrida":{"id":"cr12","dg":"montanha","acabou":false,"cla":"geada2","tFim":579041.25,"membros":["Kael@dentro","Silvio@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":578611.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Kael","x":282,"z":104,"y":-20,"corrida":"cr12","caverna":{"desde":578611.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["kael","rcxwqob7o9h5"],"t0":578280,"cr":"cr12","t1":578611.75,"venceu":true}}
+  [diag] {"dia":7,"hora":"19:23:32","n":1,"motivo":"dungeon: saiu sozinho","bot":"Kael","de":[41,633,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Kael","x":41,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"montanha","grupo":["kael","rcxwqob7o9h5"],"t0":578280,"cr":"cr12","t1":578611.75,"venceu":true}}
+  [diag] {"dia":7,"hora":"19:26:35","n":2,"motivo":"dungeon: saiu sozinho","bot":"Kael","de":[42,634,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Kael","x":42,"z":634,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"montanha","grupo":["kael","rcxwqob7o9h5"],"t0":578280,"cr":"cr12","t1":578611.75,"venceu":true}}
+  [diag] {"dia":7,"hora":"19:31:34","n":3,"motivo":"dungeon: saiu sozinho","bot":"Kael","de":[41,634,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Kael","x":41,"z":634,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"montanha","grupo":["kael","rcxwqob7o9h5"],"t0":578280,"cr":"cr12","t1":578611.75,"venceu":true}}
+  [diag] {"dia":7,"hora":"21:41:13","n":1,"motivo":"dungeon: saiu sozinho","bot":"Silvio","de":[41,634,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Kael","x":-237,"z":83,"y":15,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"montanha","grupo":["kael","rcxwqob7o9h5"],"t0":578280,"cr":"cr12","t1":578611.75,"venceu":true}}
+  [diag] {"dia":7,"hora":"21:41:52","n":2,"motivo":"dungeon: saiu sozinho","bot":"Silvio","de":[41,633,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Kael","x":-237,"z":83,"y":15,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"montanha","grupo":["kael","rcxwqob7o9h5"],"t0":578280,"cr":"cr12","t1":578611.75,"venceu":true}}
+dia 7 feito em 69.1 min reais
+  teleportes (destrava) até agora: 1624 {"destrava 15 s":1208,"parede":23,"destrava: degrau":373,"dungeon: saiu sozinho":15,"dungeon: alcançar o dono":5} {"Leandro":961,"César":275,"Renata":132,"Kael":159,"Felipe":63,"Silvio":34}
+  Lâminas Cinzentas: clã Nv 2, cofre 72975, Kael Nv 70 [8 Raro +3], Silvio Nv 51 [5 Comum 3 Raro +0.8]
+  Filhos da Forja: clã Nv 2, cofre 133052, Leandro Nv 77 [5 Raro 3 Épico +5.5], César Nv 79 [8 Raro +2]
+  Brasas Rubras: clã Nv 2, cofre 182085, Renata Nv 78 [6 Raro 2 Épico +5.1], Felipe Nv 72 [7 Raro 1 Épico +2.4]
+  cidade Lâminas Cinzentas: Era 2, 7 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Filhos da Forja: Era 2, 11 prédios (0 em obra)
+  cidade Brasas Rubras: Era 2, 11 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 7 min às 16:50 (grupo 2: Nv 70/25) · baú peitoral, pocao x3, runa_rara
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:50 (grupo 2: Nv 77/70) · baú espada, pocao x4, runa_epica
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:55 (grupo 2: Nv 76/78) · baú botas, pocao x3, runa_rara
+  raid geada: Garra do Abismo Nv 62 > Chifre-de-Ferro Nv 48, até 2 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid chama: Colosso Gélido Nv 76, até 4 bots querendo, 3 no encontro, BOSS CAIU
+dia 8 feito em 80.9 min reais
+  teleportes (destrava) até agora: 1454 {"destrava: degrau":409,"destrava 15 s":980,"parede":40,"dungeon: alcançar o dono":4,"dungeon: saiu sozinho":21} {"Leandro":807,"César":236,"Felipe":116,"Renata":213,"Kael":24,"Silvio":38,"Eva":20}
+  Lâminas Cinzentas: clã Nv 2, cofre 71992, Kael Nv 72 [6 Raro 2 Épico +3.4], Silvio Nv 59 [3 Comum 5 Raro +1.3]
+  Filhos da Forja: clã Nv 3, cofre 158423, Leandro Nv 79 [4 Raro 4 Épico +4.8], César Nv 82 [7 Raro 1 Épico +2.3], Eva Nv 61 [3 Comum 5 Raro]
+  Brasas Rubras: clã Nv 2, cofre 195306, Renata Nv 81 [6 Raro 2 Épico +5.5], Felipe Nv 74 [7 Raro 1 Épico +2.4]
+  cidade Lâminas Cinzentas: Era 2, 11 prédios (0 em obra)
+  cidade Filhos da Forja: Era 3, 14 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6
+  cidade Brasas Rubras: Era 2, 11 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 16:48 (grupo 2: Nv 71/53) · baú short, pocao x4, runa_epica, tomo
+  dungeon Filhos da Forja: velados VENCEU em 6 min às 16:53 (grupo 3: Nv 78/81/59) · baú reliquia_epica, colar, pocao x4, selo_raro, tomo
+  dungeon Brasas Rubras: cristal perdeu em 49 min às 17:40 (grupo 2: Nv 80/73)
+  raid geada: Chifre-de-Ferro Nv 48, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+  raid chama: Colosso Gélido Nv 76 > Garra do Abismo Nv 62, até 5 bots querendo, 1 no encontro, BOSS CAIU
+dia 9 feito em 93.7 min reais
+  teleportes (destrava) até agora: 1390 {"destrava: degrau":566,"destrava 15 s":766,"parede":42,"dungeon: saiu sozinho":10,"dungeon: alcançar o dono":6} {"Leandro":542,"César":337,"Felipe":185,"Kael":43,"Silvio":47,"Renata":158,"Eva":75,"Sofia":3}
+  Lâminas Cinzentas: clã Nv 3, cofre 91122, Kael Nv 75 [6 Raro 2 Épico +5.5], Silvio Nv 68 [2 Comum 6 Raro +1.3], Sofia Nv 45 [8 Comum]
+  Filhos da Forja: clã Nv 3, cofre 133423, Leandro Nv 82 [3 Raro 5 Épico +5.5], César Nv 84 [4 Raro 4 Épico +3], Eva Nv 67 [5 Raro 3 Épico +2.4]
+  Brasas Rubras: clã Nv 2, cofre 213365, Renata Nv 84 [6 Raro 2 Épico +4.8], Felipe Nv 81 [7 Raro 1 Épico +2.4]
+  cidade Lâminas Cinzentas: Era 3, 11 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, celeiro, taverna, fazenda
+  cidade Filhos da Forja: Era 3, 16 prédios (0 em obra)
+  cidade Brasas Rubras: Era 2, 11 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 16:53 (grupo 2: Nv 74/66) · baú reliquia_epica, calca, pocao x3, selo_epico, tomo
+  dungeon Brasas Rubras: forja perdeu em 14 min às 17:21 (grupo 1: Nv 83)
+  dungeon Filhos da Forja: cristal perdeu em 45 min às 17:35 (grupo 3: Nv 81/83/67)
+  raid geada: Chifre-de-Ferro Nv 48, até 2 bots querendo, 2 no encontro, BOSS CAIU
+  raid chama: Garra do Abismo Nv 62, até 5 bots querendo, 2 no encontro, BOSS CAIU
+dia 10 feito em 106.7 min reais
+  teleportes (destrava) até agora: 1027 {"destrava 15 s":401,"destrava: degrau":572,"parede":44,"dungeon: saiu sozinho":2,"dungeon: alcançar o dono":8} {"Felipe":186,"Eva":95,"Kael":50,"César":225,"Renata":81,"Silvio":78,"Leandro":191,"Sofia":91,"Carlos":30}
+  Lâminas Cinzentas: clã Nv 3, cofre 92705, Kael Nv 78 [4 Raro 4 Épico +5.5], Silvio Nv 74 [1 Comum 7 Raro +1.3], Sofia Nv 60 [3 Comum 5 Raro +1.9]
+  Filhos da Forja: clã Nv 3, cofre 162133, Leandro Nv 86 [2 Raro 6 Épico +5.6], César Nv 88 [4 Raro 4 Épico +3.5], Eva Nv 80 [5 Raro 3 Épico +2.4]
+  Brasas Rubras: clã Nv 3, cofre 249426, Renata Nv 86 [6 Raro 2 Épico +5.6], Felipe Nv 86 [7 Raro 1 Épico +3.6], Carlos Nv 59 [6 Comum 2 Raro]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Filhos da Forja: Era 3, 16 prédios (0 em obra)
+  cidade Brasas Rubras: Era 3, 13 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, fazenda
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 16:43 (grupo 3: Nv 77/73/60) · baú short, pocao x4, runa_rara
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 17:05 (grupo 3: Nv 86/85/41) · baú colar, pocao x2, runa_epica
+  dungeon Filhos da Forja: rio VENCEU em 11 min às 17:20 (grupo 3: Nv 85/87/77) · baú reliquia_epica, botas, pocao x4, selo_epico, tomo
+  raid chama: Chifre-de-Ferro Nv 48, até 6 bots querendo, 4 no encontro, BOSS CAIU
+  raid geada: Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, BOSS CAIU
+dia 11 feito em 120.3 min reais
+  teleportes (destrava) até agora: 751 {"destrava 15 s":282,"destrava: degrau":385,"parede":79,"dungeon: alcançar o dono":5} {"Leandro":28,"Sofia":135,"Silvio":79,"Felipe":115,"César":69,"Eva":97,"Renata":48,"Kael":48,"Carlos":132}
+  Lâminas Cinzentas: clã Nv 3, cofre 112910, Kael Nv 80 [4 Raro 4 Épico +5.5], Silvio Nv 78 [8 Raro +1.3], Sofia Nv 68 [1 Comum 7 Raro +3.5]
+  Filhos da Forja: clã Nv 3, cofre 230839, Leandro Nv 89 [1 Raro 7 Épico +6.3], César Nv 91 [4 Raro 4 Épico +3.5], Eva Nv 86 [5 Raro 3 Épico +2.4]
+  Brasas Rubras: clã Nv 3, cofre 255676, Renata Nv 89 [6 Raro 2 Épico +6.5], Felipe Nv 90 [7 Raro 1 Épico +4.1], Carlos Nv 67 [6 Raro 2 Épico +5.5]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Filhos da Forja: Era 3, 16 prédios (0 em obra)
+  cidade Brasas Rubras: Era 3, 16 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 16:44 (grupo 3: Nv 80/77/68) · baú calca, pocao x2, runa_epica
+  dungeon Filhos da Forja: velados VENCEU em 9 min às 16:56 (grupo 3: Nv 88/90/85) · baú peitoral, pocao x4, runa_epica, tomo
+  dungeon Brasas Rubras: velados VENCEU em 4 min às 16:56 (grupo 3: Nv 89/89/66) · baú reliquia_epica, botas, pocao x4, runa_rara
+  raid geada: Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Chifre-de-Ferro Nv 48, até 6 bots querendo, 5 no encontro, BOSS CAIU
+dia 12 feito em 132.7 min reais
+  teleportes (destrava) até agora: 963 {"destrava: degrau":419,"destrava 15 s":413,"parede":118,"dungeon: alcançar o dono":2,"dungeon: saiu sozinho":11} {"Carlos":151,"Sofia":97,"Kael":99,"Felipe":135,"Silvio":116,"Eva":124,"César":180,"Renata":41,"Leandro":20}
+  Lâminas Cinzentas: clã Nv 3, cofre 152679, Kael Nv 83 [4 Raro 4 Épico +5.5], Silvio Nv 82 [8 Raro +1.3], Sofia Nv 77 [8 Raro +3.5]
+  Filhos da Forja: clã Nv 3, cofre 271522, Leandro Nv 91 [1 Raro 7 Épico +6.5], César Nv 93 [4 Raro 4 Épico +3.5], Eva Nv 90 [4 Raro 4 Épico +2.6]
+  Brasas Rubras: clã Nv 3, cofre 307357, Renata Nv 92 [6 Raro 2 Épico +6.5], Felipe Nv 93 [7 Raro 1 Épico +4.1], Carlos Nv 75 [6 Raro 2 Épico +5.5]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Filhos da Forja: Era 3, 16 prédios (0 em obra)
+  cidade Brasas Rubras: Era 3, 16 prédios (0 em obra)
+  dungeon Brasas Rubras: cristal perdeu em 16 min às 17:07 (grupo 2: Nv 91/92)
+  raid geada: Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, BOSS CAIU
+  raid chama: Colosso Gélido Nv 76, até 6 bots querendo, 5 no encontro, BOSS CAIU
+dia 13 feito em 145.3 min reais
+  teleportes (destrava) até agora: 1089 {"destrava 15 s":460,"destrava: degrau":473,"parede":127,"dungeon: saiu sozinho":26,"dungeon: alcançar o dono":3} {"Carlos":120,"Silvio":116,"Sofia":94,"Felipe":220,"Leandro":24,"Eva":125,"César":203,"Renata":89,"Kael":94,"Wagner":4}
+  Lâminas Cinzentas: clã Nv 3, cofre 195022, Kael Nv 86 [4 Raro 4 Épico +5.6], Silvio Nv 86 [8 Raro +1.3], Sofia Nv 83 [7 Raro 1 Épico +3.8]
+  Filhos da Forja: clã Nv 3, cofre 298719, Leandro Nv 93 [1 Raro 7 Épico +6.5], César Nv 95 [4 Raro 4 Épico +3.5], Eva Nv 93 [4 Raro 4 Épico +2.6]
+  Brasas Rubras: clã Nv 4, cofre 314710, Renata Nv 93 [5 Raro 3 Épico +5.6], Felipe Nv 94 [6 Raro 2 Épico +4], Carlos Nv 80 [4 Raro 4 Épico +3.8], Wagner Nv 53 [8 Comum]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Filhos da Forja: Era 3, 16 prédios (0 em obra)
+  cidade Brasas Rubras: Era 4, 16 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2, capela, estábulo, praça
+  dungeon Lâminas Cinzentas: forja perdeu em 16 min às 17:02 (grupo 2: Nv 85/84)
+  dungeon Filhos da Forja: forja perdeu em 45 min às 17:49 (grupo 3: Nv 93/94/92)
+  raid chama: Colosso Gélido Nv 76 > Garra do Abismo Nv 62, até 6 bots querendo, 5 no encontro, atacou, boss não caiu
+  raid geada: Colosso Gélido Nv 76, até 3 bots querendo, 3 no encontro, BOSS CAIU
+dia 14 feito em 159.3 min reais
+  teleportes (destrava) até agora: 1113 {"destrava 15 s":483,"parede":73,"destrava: degrau":538,"dungeon: alcançar o dono":4,"dungeon: saiu sozinho":15} {"Felipe":211,"Carlos":110,"Eva":115,"Leandro":83,"César":113,"Silvio":83,"Sofia":73,"Renata":100,"Kael":40,"Wagner":185}
+  Lâminas Cinzentas: clã Nv 3, cofre 261602, Kael Nv 88 [4 Raro 4 Épico +6.5], Silvio Nv 89 [8 Raro +1.3], Sofia Nv 88 [7 Raro 1 Épico +3.8]
+  Filhos da Forja: clã Nv 3, cofre 312955, Leandro Nv 95 [1 Raro 7 Épico +6.5], César Nv 98 [4 Raro 4 Épico +3.5], Eva Nv 96 [4 Raro 4 Épico +2.6]
+  Brasas Rubras: clã Nv 4, cofre 315272, Renata Nv 96 [4 Raro 2 Épico 2 Lendário +6.1], Felipe Nv 97 [5 Raro 3 Épico +4], Carlos Nv 84 [4 Raro 4 Épico +5.8], Wagner Nv 66 [5 Raro 3 Épico +2.9]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Filhos da Forja: Era 3, 16 prédios (0 em obra)
+  cidade Brasas Rubras: Era 4, 19 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:52 (grupo 3: Nv 95/84/66) · baú botas, pocao x4, selo_raro
+  dungeon Lâminas Cinzentas: cristal perdeu em 14 min às 16:55 (grupo 2: Nv 88/87)
+  dungeon Filhos da Forja: cristal perdeu em 9 min às 16:57 (grupo 3: Nv 95/97/95)
+  raid geada: Colosso Gélido Nv 76 > Dragão de Cinzas Nv 92, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Garra do Abismo Nv 62, até 7 bots querendo, 5 no encontro, BOSS CAIU
+dia 15 feito em 174.1 min reais
+  teleportes (destrava) até agora: 1299 {"destrava: degrau":550,"destrava 15 s":719,"parede":28,"dungeon: alcançar o dono":1,"dungeon: saiu sozinho":1} {"Wagner":390,"César":130,"Eva":97,"Felipe":134,"Sofia":63,"Silvio":86,"Leandro":113,"Carlos":89,"Renata":68,"Kael":35,"Alexandre":94}
+  Lâminas Cinzentas: clã Nv 3, cofre 292514, Kael Nv 90 [3 Raro 5 Épico +5.6], Silvio Nv 91 [8 Raro +1.3], Sofia Nv 91 [7 Raro 1 Épico +3.8]
+  Filhos da Forja: clã Nv 4, cofre 291895, Leandro Nv 98 [1 Raro 7 Épico +6.5], César Nv 100 [3 Raro 5 Épico +4.5], Eva Nv 99 [2 Raro 6 Épico +3.9], Alexandre Nv 67 [5 Raro 3 Épico +4.3]
+  Brasas Rubras: clã Nv 4, cofre 322079, Renata Nv 98 [4 Raro 2 Épico 2 Lendário +6.5], Felipe Nv 100 [5 Raro 3 Épico +4], Carlos Nv 92 [4 Raro 4 Épico +5.8], Wagner Nv 75 [5 Raro 3 Épico +3.9]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Filhos da Forja: Era 4, 18 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2, praça
+  cidade Brasas Rubras: Era 4, 21 prédios (0 em obra)
+  dungeon Brasas Rubras: rio VENCEU em 7 min às 16:57 (grupo 4: Nv 98/99/90/74) · baú reliquia_epica, capa, pocao x4, selo_raro
+  dungeon Lâminas Cinzentas: rio VENCEU em 6 min às 16:57 (grupo 3: Nv 90/91/90) · baú reliquia_epica, colar, pocao x4, selo_epico
+  dungeon Filhos da Forja: velados VENCEU em 4 min às 16:59 (grupo 4: Nv 98/99/98/66) · baú reliquia_epica, espada, pocao x4, selo_epico
+  raid geada: Dragão de Cinzas Nv 92, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Garra do Abismo Nv 62, até 8 bots querendo, 6 no encontro, BOSS CAIU
+dia 16 feito em 189.5 min reais
+  teleportes (destrava) até agora: 1918 {"destrava: degrau":594,"destrava 15 s":1276,"parede":35,"dungeon: saiu sozinho":10,"dungeon: alcançar o dono":3} {"Carlos":116,"Leandro":77,"Felipe":126,"Kael":42,"César":127,"Eva":113,"Sofia":65,"Silvio":160,"Wagner":609,"Alexandre":398,"Renata":85}
+  Lâminas Cinzentas: clã Nv 3, cofre 320272, Kael Nv 91 [2 Raro 6 Épico +5.8], Silvio Nv 93 [8 Raro +1.3], Sofia Nv 93 [7 Raro 1 Épico +3.8]
+  Filhos da Forja: clã Nv 4, cofre 289412, Leandro Nv 100 [1 Raro 7 Épico +7.4], César Nv 102 [1 Raro 7 Épico +4.9], Eva Nv 101 [1 Raro 6 Épico 1 Lendário +4.3], Alexandre Nv 73 [3 Raro 5 Épico +4.3]
+  Brasas Rubras: clã Nv 4, cofre 359102, Renata Nv 100 [4 Raro 2 Épico 2 Lendário +7.4], Felipe Nv 101 [5 Raro 3 Épico +4.3], Carlos Nv 96 [4 Raro 3 Épico 1 Lendário +6], Wagner Nv 80 [5 Raro 3 Épico +4.4]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Filhos da Forja: Era 4, 21 prédios (0 em obra)
+  cidade Brasas Rubras: Era 4, 21 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: rio perdeu em 12 min às 16:50 (grupo 1: Nv 91)
+  dungeon Filhos da Forja: velados VENCEU em 4 min às 16:58 (grupo 4: Nv 99/101/100/72) · baú colar, pocao x3, selo_epico, tomo
+  dungeon Brasas Rubras: forja perdeu em 13 min às 17:06 (grupo 4: Nv 100/101/95/79)
+  raid geada: Dragão de Cinzas Nv 92, até 3 bots querendo, 2 no encontro, atacou, boss não caiu
+  raid chama: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 8 bots querendo, 6 no encontro, BOSS CAIU
+dia 17 feito em 204.1 min reais
+  teleportes (destrava) até agora: 1838 {"destrava: degrau":618,"destrava 15 s":1154,"parede":42,"dungeon: saiu sozinho":18,"dungeon: alcançar o dono":6} {"Wagner":450,"Renata":68,"Sofia":76,"César":81,"Felipe":161,"Carlos":133,"Eva":153,"Silvio":160,"Leandro":51,"Kael":57,"Alexandre":448}
+  Lâminas Cinzentas: clã Nv 3, cofre 350782, Kael Nv 92 [2 Raro 6 Épico +6.3], Silvio Nv 95 [8 Raro +1.3], Sofia Nv 95 [7 Raro 1 Épico +3.8]
+  Filhos da Forja: clã Nv 4, cofre 287841, Leandro Nv 102 [7 Épico 1 Lendário +6.4], César Nv 104 [6 Épico 2 Lendário +5.6], Eva Nv 103 [1 Raro 6 Épico 1 Lendário +5], Alexandre Nv 77 [3 Raro 5 Épico +6]
+  Brasas Rubras: clã Nv 4, cofre 445019, Renata Nv 102 [3 Raro 3 Épico 2 Lendário +6.9], Felipe Nv 103 [5 Raro 3 Épico +4.3], Carlos Nv 99 [3 Raro 4 Épico 1 Lendário +5.6], Wagner Nv 86 [5 Raro 3 Épico +4.4]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Filhos da Forja: Era 4, 21 prédios (0 em obra)
+  cidade Brasas Rubras: Era 4, 21 prédios (0 em obra)
+  dungeon Filhos da Forja: rio VENCEU em 6 min às 16:57 (grupo 4: Nv 102/103/103/77) · baú reliquia_epica, botas, pocao x3, runa_epica
+  dungeon Lâminas Cinzentas: forja perdeu em 20 min às 17:01 (grupo 3: Nv 92/94/94)
+  dungeon Brasas Rubras: cristal VENCEU em 17 min às 17:06 (grupo 2: Nv 102/84) · baú reliquia_epica, cajado, pocao x4, selo_epico, tomo
+  raid chama: Colosso Gélido Nv 76, até 8 bots querendo, 5 no encontro, BOSS CAIU
+  raid geada: Dragão de Cinzas Nv 92, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 18 feito em 218.3 min reais
+  teleportes (destrava) até agora: 1189 {"destrava: degrau":479,"destrava 15 s":636,"parede":59,"dungeon: alcançar o dono":6,"dungeon: saiu sozinho":9} {"Alexandre":240,"Carlos":143,"Silvio":69,"Wagner":153,"Felipe":148,"Leandro":30,"Sofia":89,"Renata":56,"César":76,"Kael":56,"Eva":129}
+  Lâminas Cinzentas: clã Nv 3, cofre 363858, Kael Nv 94 [2 Raro 6 Épico +6.5], Silvio Nv 96 [8 Raro +1.3], Sofia Nv 97 [7 Raro 1 Épico +3.8]
+  Filhos da Forja: clã Nv 4, cofre 310771, Leandro Nv 104 [6 Épico 2 Lendário +6.8], César Nv 105 [6 Épico 2 Lendário +6.1], Eva Nv 105 [7 Épico 1 Lendário +4.9], Alexandre Nv 84 [3 Raro 5 Épico +6.4]
+  Brasas Rubras: clã Nv 4, cofre 507130, Renata Nv 104 [1 Raro 5 Épico 2 Lendário +7.4], Felipe Nv 104 [5 Raro 3 Épico +4.3], Carlos Nv 101 [3 Raro 4 Épico 1 Lendário +5.6], Wagner Nv 90 [5 Raro 3 Épico +4.4]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Filhos da Forja: Era 4, 21 prédios (0 em obra)
+  cidade Brasas Rubras: Era 4, 21 prédios (0 em obra)
+  dungeon Filhos da Forja: forja VENCEU em 13 min às 17:04 (grupo 4: Nv 103/105/104/84) · baú reliquia_epica, chapeu, pocao x3, selo_lendario
+  dungeon Lâminas Cinzentas: cristal perdeu em 18 min às 17:09 (grupo 1: Nv 94)
+  dungeon Brasas Rubras: cristal perdeu em 49 min às 17:37 (grupo 4: Nv 103/104/100/89)
+  raid geada: Dragão de Cinzas Nv 92, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Colosso Gélido Nv 76, até 8 bots querendo, 5 no encontro, BOSS CAIU
+dia 19 feito em 233.6 min reais
+  teleportes (destrava) até agora: 1337 {"destrava: degrau":614,"destrava 15 s":595,"parede":96,"dungeon: alcançar o dono":3,"dungeon: saiu sozinho":29} {"Wagner":151,"César":110,"Eva":115,"Felipe":197,"Carlos":199,"Alexandre":139,"Kael":89,"Sofia":94,"Renata":118,"Leandro":57,"Silvio":40,"Isabel":28}
+  Lâminas Cinzentas: clã Nv 4, cofre 321216, Kael Nv 96 [7 Épico 1 Lendário +4.4], Silvio Nv 99 [8 Raro +1.3], Sofia Nv 99 [7 Raro 1 Lendário +4.1], Isabel Nv 60 [8 Raro +4.4]
+  Filhos da Forja: clã Nv 4, cofre 327818, Leandro Nv 105 [6 Épico 2 Lendário +6.9], César Nv 106 [6 Épico 2 Lendário +6.1], Eva Nv 106 [5 Épico 3 Lendário +4.9], Alexandre Nv 89 [3 Raro 5 Épico +6.4]
+  Brasas Rubras: clã Nv 4, cofre 532581, Renata Nv 105 [1 Raro 5 Épico 2 Lendário +7.4], Felipe Nv 105 [5 Raro 3 Épico +4.3], Carlos Nv 102 [3 Raro 4 Épico 1 Lendário +5.6], Wagner Nv 93 [5 Raro 3 Épico +4.4]
+  cidade Lâminas Cinzentas: Era 4, 18 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2, praça
+  cidade Filhos da Forja: Era 4, 21 prédios (0 em obra)
+  cidade Brasas Rubras: Era 4, 21 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: velados VENCEU em 4 min às 16:50 (grupo 3: Nv 96/99/98) · baú reliquia_epica, calca, pocao x2, runa_epica, tomo
+  dungeon Filhos da Forja: forja VENCEU em 14 min às 17:02 (grupo 4: Nv 105/106/106/89) · baú espada, pocao x4, selo_epico
+  raid geada: Dragão de Cinzas Nv 92 > Garra do Abismo Nv 62, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Dragão de Cinzas Nv 92, até 6 bots querendo, 2 no encontro, BOSS CAIU
+dia 20 feito em 248.5 min reais
+  teleportes (destrava) até agora: 1616 {"destrava: degrau":708,"destrava 15 s":633,"parede":203,"dungeon: saiu sozinho":72} {"Felipe":194,"Silvio":72,"Sofia":195,"Kael":142,"César":107,"Carlos":194,"Renata":126,"Wagner":92,"Leandro":145,"Eva":124,"Alexandre":126,"Isabel":99}
+  Lâminas Cinzentas: clã Nv 4, cofre 319615, Kael Nv 98 [4 Épico 4 Lendário +6.5], Silvio Nv 100 [7 Raro 1 Lendário +2.3], Sofia Nv 100 [6 Raro 1 Épico 1 Lendário +3.9], Isabel Nv 69 [7 Raro 1 Épico +6.4]
+  Filhos da Forja: clã Nv 4, cofre 341449, Leandro Nv 106 [5 Épico 3 Lendário +6.4], César Nv 106 [6 Épico 2 Lendário +6.1], Eva Nv 106 [5 Épico 3 Lendário +4.9], Alexandre Nv 93 [2 Raro 6 Épico +5.5]
+  Brasas Rubras: clã Nv 4, cofre 549502, Renata Nv 105 [1 Raro 5 Épico 2 Lendário +7.4], Felipe Nv 106 [5 Raro 3 Épico +4.3], Carlos Nv 104 [3 Raro 4 Épico 1 Lendário +5.6], Wagner Nv 96 [5 Raro 3 Épico +4.4]
+  cidade Lâminas Cinzentas: Era 4, 21 prédios (0 em obra)
+  cidade Filhos da Forja: Era 4, 21 prédios (0 em obra)
+  cidade Brasas Rubras: Era 4, 21 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: velados VENCEU em 3 min às 16:46 (grupo 4: Nv 98/100/100/69) · baú chapeu, pocao x2, runa_epica, tomo
+  dungeon Filhos da Forja: forja perdeu em 11 min às 17:02 (grupo 4: Nv 106/106/106/92)
+  dungeon Brasas Rubras: forja perdeu em 16 min às 17:09 (grupo 1: Nv 105)
+  raid geada: Garra do Abismo Nv 62, até 4 bots querendo, 3 no encontro, BOSS CAIU
+  raid chama: Dragão de Cinzas Nv 92, até 5 bots querendo, 2 no encontro, BOSS CAIU
+dia 21 feito em 263.6 min reais
+  teleportes (destrava) até agora: 1412 {"destrava: degrau":482,"destrava 15 s":648,"parede":179,"dungeon: saiu sozinho":101,"dungeon: alcançar o dono":2} {"Sofia":183,"Alexandre":134,"César":89,"Wagner":103,"Carlos":179,"Felipe":118,"Silvio":78,"Eva":109,"Kael":98,"Isabel":110,"Renata":54,"Leandro":157}
+  Lâminas Cinzentas: clã Nv 4, cofre 317472, Kael Nv 100 [4 Épico 4 Lendário +7.4], Silvio Nv 101 [7 Raro 1 Lendário +2.3], Sofia Nv 102 [4 Raro 3 Épico 1 Lendário +4.4], Isabel Nv 76 [5 Raro 2 Épico 1 Lendário +6.4]
+  Filhos da Forja: clã Nv 4, cofre 343787, Leandro Nv 106 [5 Épico 3 Lendário +6.4], César Nv 107 [6 Épico 2 Lendário +6.1], Eva Nv 107 [5 Épico 3 Lendário +4.9], Alexandre Nv 95 [2 Raro 6 Épico +7.3]
+  Brasas Rubras: clã Nv 4, cofre 560196, Renata Nv 106 [1 Raro 5 Épico 2 Lendário +7.4], Felipe Nv 106 [4 Raro 4 Épico +4.4], Carlos Nv 105 [3 Raro 4 Épico 1 Lendário +6.1], Wagner Nv 100 [5 Raro 3 Épico +4.6]
+  cidade Lâminas Cinzentas: Era 4, 21 prédios (0 em obra)
+  cidade Filhos da Forja: Era 4, 21 prédios (0 em obra)
+  cidade Brasas Rubras: Era 4, 21 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: velados VENCEU em 4 min às 16:50 (grupo 2: Nv 100/76) · baú calca, pocao x4, selo_epico, tomo
+  dungeon Filhos da Forja: cristal VENCEU em 10 min às 16:57 (grupo 2: Nv 106/107) · baú reliquia_epica, colar, pocao x3, selo_epico, tomo
+  dungeon Brasas Rubras: vesper perdeu em 31 min às 17:20 (grupo 3: Nv 106/105/99)
+  raid chama: Colosso Gélido Nv 76, até 7 bots querendo, 4 no encontro, BOSS CAIU
+  raid geada: Dragão de Cinzas Nv 92, até 3 bots querendo, 3 no encontro, BOSS CAIU
+dia 22 feito em 277.6 min reais
+  teleportes (destrava) até agora: 1138 {"destrava 15 s":592,"destrava: degrau":418,"parede":65,"dungeon: saiu sozinho":58,"dungeon: alcançar o dono":5} {"Silvio":49,"Renata":23,"Leandro":82,"Wagner":112,"Eva":107,"Felipe":108,"Carlos":141,"César":103,"Sofia":58,"Isabel":73,"Kael":34,"Alexandre":248}
+  Lâminas Cinzentas: clã Nv 4, cofre 341244, Kael Nv 102 [4 Épico 4 Lendário +7.4], Silvio Nv 103 [7 Raro 1 Lendário +2.3], Sofia Nv 103 [3 Raro 4 Épico 1 Lendário +4.6], Isabel Nv 84 [5 Raro 2 Épico 1 Lendário +6.4]
+  Filhos da Forja: clã Nv 4, cofre 359314, Leandro Nv 107 [5 Épico 3 Lendário +6.5], César Nv 108 [6 Épico 2 Lendário +6.1], Eva Nv 108 [5 Épico 3 Lendário +4.9], Alexandre Nv 99 [1 Raro 7 Épico +6.8]
+  Brasas Rubras: clã Nv 4, cofre 570565, Renata Nv 106 [1 Raro 4 Épico 3 Lendário +7.1], Felipe Nv 106 [4 Raro 4 Épico +4.4], Carlos Nv 106 [3 Raro 4 Épico 1 Lendário +6.1], Wagner Nv 102 [5 Raro 3 Épico +4.6]
+  cidade Lâminas Cinzentas: Era 4, 21 prédios (0 em obra)
+  cidade Filhos da Forja: Era 4, 21 prédios (0 em obra)
+  cidade Brasas Rubras: Era 4, 21 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: forja VENCEU em 17 min às 17:02 (grupo 4: Nv 101/103/103/82) · baú reliquia_epica, espada, pocao x2, runa_epica, tomo
+  dungeon Brasas Rubras: cristal perdeu em 15 min às 17:22 (grupo 2: Nv 106/106)
+  dungeon Filhos da Forja: vesper perdeu em 49 min às 17:44 (grupo 3: Nv 107/107/98)
+  raid geada: Dragão de Cinzas Nv 92 > Colosso Gélido Nv 76, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Dragão de Cinzas Nv 92, até 5 bots querendo, 4 no encontro, BOSS CAIU
+dia 23 feito em 291.8 min reais
+  teleportes (destrava) até agora: 1110 {"destrava: degrau":440,"destrava 15 s":613,"parede":49,"dungeon: alcançar o dono":8} {"Isabel":57,"Felipe":95,"Leandro":51,"Renata":24,"Eva":102,"César":123,"Wagner":102,"Silvio":65,"Alexandre":264,"Sofia":45,"Kael":116,"Carlos":66}
+  Lâminas Cinzentas: clã Nv 4, cofre 349211, Kael Nv 102 [4 Épico 4 Lendário +7.4], Silvio Nv 104 [7 Raro 1 Lendário +2.5], Sofia Nv 104 [3 Raro 4 Épico 1 Lendário +4.6], Isabel Nv 89 [5 Raro 2 Épico 1 Lendário +6.4]
+  Filhos da Forja: clã Nv 4, cofre 369953, Leandro Nv 107 [5 Épico 3 Lendário +7.4], César Nv 108 [6 Épico 2 Lendário +6.1], Eva Nv 108 [5 Épico 3 Lendário +4.9], Alexandre Nv 101 [1 Raro 7 Épico +6.8]
+  Brasas Rubras: clã Nv 4, cofre 589458, Renata Nv 107 [1 Raro 4 Épico 3 Lendário +7.1], Felipe Nv 107 [4 Raro 4 Épico +4.4], Carlos Nv 106 [3 Raro 4 Épico 1 Lendário +6.1], Wagner Nv 104 [5 Raro 3 Épico +4.6]
+  cidade Lâminas Cinzentas: Era 4, 21 prédios (0 em obra)
+  cidade Filhos da Forja: Era 4, 21 prédios (0 em obra)
+  cidade Brasas Rubras: Era 4, 21 prédios (0 em obra)
+  dungeon Filhos da Forja: cristal VENCEU em 11 min às 17:00 (grupo 2: Nv 107/100) · baú peitoral, pocao x4, selo_epico
+  dungeon Brasas Rubras: rio VENCEU em 5 min às 17:11 (grupo 1: Nv 107) · baú capa, pocao x4, runa_epica, tomo
+  dungeon Lâminas Cinzentas: forja perdeu em 45 min às 17:25 (grupo 3: Nv 102/104/88)
+  raid geada: Colosso Gélido Nv 76 > Dragão de Cinzas Nv 92, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Dragão de Cinzas Nv 92 > Colosso Gélido Nv 76, até 8 bots querendo, 6 no encontro, BOSS CAIU
+dia 24 feito em 308.5 min reais
+  teleportes (destrava) até agora: 1179 {"destrava 15 s":642,"destrava: degrau":459,"parede":68,"dungeon: alcançar o dono":8,"dungeon: saiu sozinho":2} {"Alexandre":101,"Isabel":101,"Eva":102,"Sofia":60,"Silvio":68,"Kael":124,"Wagner":145,"César":113,"Renata":44,"Felipe":147,"Carlos":103,"Leandro":36,"Rita":35}
+  Lâminas Cinzentas: clã Nv 4, cofre 363753, Kael Nv 103 [4 Épico 4 Lendário +7.4], Silvio Nv 105 [7 Raro 1 Lendário +2.5], Sofia Nv 105 [3 Raro 4 Épico 1 Lendário +4.6], Isabel Nv 93 [4 Raro 3 Épico 1 Lendário +6.1]
+  Filhos da Forja: clã Nv 5, cofre 157070, Leandro Nv 108 [4 Épico 4 Lendário +6.4], César Nv 109 [6 Épico 2 Lendário +6.4], Eva Nv 109 [4 Épico 4 Lendário +5], Alexandre Nv 104 [6 Épico 2 Lendário +5.3], Rita Nv 67 [1 Comum 7 Raro +4]
+  Brasas Rubras: clã Nv 4, cofre 599147, Renata Nv 107 [4 Épico 4 Lendário +5.1], Felipe Nv 108 [4 Raro 4 Épico +4.4], Carlos Nv 107 [3 Raro 4 Épico 1 Lendário +6.1], Wagner Nv 105 [5 Raro 3 Épico +5.4]
+  cidade Lâminas Cinzentas: Era 4, 21 prédios (0 em obra)
+  cidade Filhos da Forja: Era 5, 21 prédios (0 em obra)
+  cidade Brasas Rubras: Era 4, 21 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: cristal VENCEU em 9 min às 16:50 (grupo 4: Nv 103/104/104/92) · baú reliquia_epica, cajado, pocao x2, selo_lendario, tomo
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:56 (grupo 3: Nv 108/109/67) · baú peitoral, pocao x3, runa_rara
+  dungeon Brasas Rubras: forja VENCEU em 19 min às 17:10 (grupo 4: Nv 107/107/107/105) · baú reliquia_epica, espada, pocao x2, selo_epico, tomo
+  raid geada: Dragão de Cinzas Nv 92, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Garra do Abismo Nv 62, até 9 bots querendo, 7 no encontro, BOSS CAIU
+dia 25 feito em 325.4 min reais
+  teleportes (destrava) até agora: 1245 {"destrava 15 s":588,"destrava: degrau":506,"parede":104,"dungeon: alcançar o dono":6,"dungeon: saiu sozinho":41} {"Carlos":129,"Felipe":134,"Isabel":115,"Silvio":56,"César":131,"Rita":63,"Wagner":142,"Alexandre":108,"Renata":57,"Sofia":73,"Kael":33,"Eva":98,"Leandro":83,"Sandra":23}
+  Lâminas Cinzentas: clã Nv 4, cofre 376643, Kael Nv 104 [3 Épico 5 Lendário +7.4], Silvio Nv 105 [5 Raro 2 Épico 1 Lendário +4.3], Sofia Nv 105 [3 Raro 4 Épico 1 Lendário +4.6], Isabel Nv 97 [4 Raro 3 Épico 1 Lendário +6.1]
+  Filhos da Forja: clã Nv 5, cofre 154658, Leandro Nv 108 [4 Épico 4 Lendário +7.1], César Nv 109 [6 Épico 2 Lendário +6.4], Eva Nv 109 [3 Épico 5 Lendário +5], Alexandre Nv 105 [3 Épico 5 Lendário +5.6], Rita Nv 73 [7 Raro 1 Épico +5.3]
+  Brasas Rubras: clã Nv 5, cofre 391758, Renata Nv 108 [3 Épico 5 Lendário +5.8], Felipe Nv 108 [3 Raro 5 Épico +3.8], Carlos Nv 108 [3 Raro 4 Épico 1 Lendário +6.1], Wagner Nv 106 [5 Raro 3 Épico +5.9], Sandra Nv 69 [8 Raro]
+  cidade Lâminas Cinzentas: Era 4, 21 prédios (0 em obra)
+  cidade Filhos da Forja: Era 5, 21 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 21 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: cristal perdeu em 5 min às 16:45 (grupo 4: Nv 104/105/105/96)
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:53 (grupo 5: Nv 108/109/109/105/73) · baú chapeu, pocao x2, runa_rara, tomo
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:56 (grupo 5: Nv 108/108/107/106/65) · baú cajado, pocao x2, selo_raro, tomo
+  raid geada: Dragão de Cinzas Nv 92, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Garra do Abismo Nv 62, até 10 bots querendo, 7 no encontro, BOSS CAIU
+dia 26 feito em 343.2 min reais
+  teleportes (destrava) até agora: 1525 {"destrava 15 s":847,"destrava: degrau":523,"parede":108,"dungeon: saiu sozinho":39,"dungeon: alcançar o dono":8} {"César":188,"Sofia":87,"Isabel":98,"Felipe":78,"Leandro":141,"Silvio":76,"Carlos":94,"Wagner":199,"Alexandre":127,"Rita":217,"Eva":75,"Renata":39,"Kael":32,"Sandra":74}
+  Lâminas Cinzentas: clã Nv 4, cofre 392400, Kael Nv 104 [2 Épico 5 Lendário 1 Mítico +5.4], Silvio Nv 106 [4 Raro 3 Épico 1 Lendário +3.9], Sofia Nv 106 [2 Raro 5 Épico 1 Lendário +5.9], Isabel Nv 100 [4 Raro 3 Épico 1 Lendário +6.1]
+  Filhos da Forja: clã Nv 5, cofre 152285, Leandro Nv 109 [3 Épico 5 Lendário +6.5], César Nv 110 [5 Épico 3 Lendário +6.1], Eva Nv 110 [3 Épico 5 Lendário +5], Alexandre Nv 106 [2 Épico 6 Lendário +5.5], Rita Nv 78 [6 Raro 2 Épico +5.5]
+  Brasas Rubras: clã Nv 5, cofre 390423, Renata Nv 109 [3 Épico 5 Lendário +5.8], Felipe Nv 109 [3 Raro 5 Épico +3.8], Carlos Nv 108 [2 Raro 5 Épico 1 Lendário +5.8], Wagner Nv 107 [5 Raro 3 Épico +5.9], Sandra Nv 73 [6 Raro 1 Épico 1 Lendário +2.5]
+  cidade Lâminas Cinzentas: Era 4, 21 prédios (0 em obra)
+  cidade Filhos da Forja: Era 5, 21 prédios (0 em obra)
+  cidade Brasas Rubras: Era 5, 21 prédios (0 em obra)
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:51 (grupo 4: Nv 108/108/108/73) · baú colar, pocao x2, runa_rara
+  dungeon Filhos da Forja: forja VENCEU em 14 min às 17:01 (grupo 5: Nv 109/110/109/106/78) · baú reliquia_epica, capa, pocao x3, runa_lendaria, tomo
+  dungeon Lâminas Cinzentas: vesper perdeu em 31 min às 17:11 (grupo 2: Nv 104/106)
+  raid chama: Colosso Gélido Nv 76, até 10 bots querendo, 7 no encontro, BOSS CAIU
+  raid geada: Dragão de Cinzas Nv 92, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
