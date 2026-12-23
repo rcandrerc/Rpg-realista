@@ -2211,7 +2211,10 @@ export const CORRIDA = {
   vagas: 80, // lugares v para os monstros das corridas (o app só mostra monstro com v conhecido); 80 desde a fase 2 (6 dungeons, vários times ao mesmo tempo)
   mult: [0.75, 1, 1.35, 1.7, 2.05], // monstros por onda com 1, 2, 3, 4 e 5 no time
   vidaChefe: [0.6, 1, 1.45, 1.9, 2.35], // vida do chefe com 1..5 no time
-  forte: { vida: 2.2, dano: 1.4, xp: 2 },
+  // André 2026-12-22 ("tem que dar uma nerfada... todas as dungeons"; escolheu o monstro normal): era vida 2.2 e dano 1.4.
+  // Simulado na Forja com clãs Nv 82 Épico: com 2.2/1.4 nenhum vencia em 45 min; com 1/1 metade vence em ~23 min.
+  // O chefe não usa isto: ele tem a vida e o dano dele (BOSSES_MUNDO) e segue o desafio da dungeon
+  forte: { vida: 1, dano: 1, xp: 2 },
   chega: 4, // m além da borda do salão: a onda nasce
   vidas: 4, // renascimentos de cada um na fogueira por corrida (André 2026-12-07)
   areaMob: 30, longeMob: 7, reforco: 2, // espaço: m² do salão para cada monstro de uma vez; m longe do time ao nascer; quantos vêm por reforço (André 2026-12-07)
@@ -2932,7 +2935,7 @@ export const DUNGEON_RIO = dungeonDoMundo({
   corrida: {
     nivel: 50, nv: [48, 53],
     fogueiras: [3, 7, 12],
-    vida: 1.5, // monstros com 50% a mais de vida que na D1/D2 (corrida mais longa, ~15 min para 4)
+    vida: 1, // era 1.5 (André 2026-12-22: todas as dungeons com o monstro normal; CORRIDA.forte)
     ondas: [
       { no: 1, m: [['maw', 4]] },
       { no: 2, m: [['maw', 3], ['imp', 3]] },
@@ -2995,7 +2998,7 @@ export const DUNGEON_CRISTAL = dungeonDoMundo({
   corrida: {
     nivel: 62, nv: [60, 65],
     fogueiras: [1, 5, 10, 14],
-    vida: 1.6,
+    vida: 1, // era 1.6 (André 2026-12-22: todas as dungeons com o monstro normal; CORRIDA.forte)
     ondas: [
       { no: 2, m: [['imp', 5]] },
       { no: 3, m: [['golem', 3], ['imp', 3]] },
@@ -3061,7 +3064,7 @@ export const DUNGEON_FORJA = dungeonDoMundo({
   corrida: {
     nivel: 80, nv: [78, 84],
     fogueiras: [5, 10, 12],
-    vida: 1.7,
+    vida: 1, // era 1.7 (André 2026-12-22: todas as dungeons com o monstro normal; CORRIDA.forte)
     ondas: [
       // golens de pedra e de magma misturados e o Golem de Magma líder (bola de fogo) no lugar do Warrok (André 2026-12-14:
       // "a dungeon misturar... golems de pedra e os golems de magma também"; card: Forja e Clareira dos Golens)
@@ -3127,7 +3130,7 @@ export const DUNGEON_VESPER = dungeonDoMundo({
   corrida: {
     nivel: 100, nv: [96, 104],
     fogueiras: [4, 7, 10, 12],
-    vida: 1.8,
+    vida: 1, // era 1.8 (André 2026-12-22: todas as dungeons com o monstro normal; CORRIDA.forte)
     ondas: [
       { no: 1, m: [['lobo', 6], ['golem', 1]] },
       { no: 2, m: [['warrok', 4], ['lobo', 3]] },
