@@ -1927,6 +1927,20 @@ export const KEINGEAM = {
   humor: { volta: 0.15, sorteio: 0.35, ontem: 0.3 }, // volta: quanto por hora o humor volta ao do dia; sorteio: quanto o dia muda sozinho
   conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18 }, // letras por s, s, s, falas, s
   dia: { acorda: [7, 10], sessoes: [2, 4], sessao: [40, 150], ultimaAte: 25 }, // h, sessões no dia, min, hora (25 = 1h da manhã)
+  // parte 2 (no mundo, shared/keingeam-jogo.js): joga como um jogador do modo leve, pelos mesmos comandos (anda pela estrada,
+  // bate com o botão, distribui os pontos). A única ajuda que jogador não tem é o pulo quando trava (André 2026-12-23: "o
+  // teleporte caso fique travado"). ligado: o servidor põe ele no mundo; false = só a cabeça (simulado)
+  jogo: {
+    ligado: true, pensa: 0.25, // s entre duas decisões de luta
+    visual: 'cabelo_m', aparencia: { cabelo: 1841695, ponta: 14708794, olhos: 12593706, pele: 14855560, penteado: 'vc3', altura: 1.03 },
+    foge: 0.4, volta: 0.85, // vida: abaixo de foge ele recua e só volta a bater com volta
+    distancia: { magia: 7, perto: 3.2 }, // o cajado bate de longe: fica a uns 7 m; mais perto que 3,2 m ele recua
+    campoLonge: 260, campoAcima: 0, presaAcima: 1, // campo até campoLonge m e até campoAcima nível acima do dele; monstro até presaAcima acima
+    testaArma: { troca: 6, min: 12 }, // no começo alterna espada e cajado a cada troca min de jogo; com min min de cada, fica com a que rendeu mais (abates/min, mortes pesam)
+    trava: { seg: 15, raio: 1.5, pulo: 5, desiste: 3 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
+    lutaJunto: { raio: 15, entre: 15 * 60 }, // lutou perto de alguém da mesma raça: conta como luta junto (no máximo 1 vez a cada entre s)
+    salvar: 30, // s entre os saves
+  },
 };
 
 // Amigos e time (André 2026-11-05): até 20 amigos na conta; o time junta até 5 amigos da mesma sala.

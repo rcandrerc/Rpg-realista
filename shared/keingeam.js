@@ -136,10 +136,18 @@ export class Keingeam {
     return saida;
   }
   subirDeNivel(t, dt, saida) {
+    if (this.s.mundo) return; // no mundo o nível é o do jogo de verdade (shared/keingeam-jogo.js chama subiuNivel)
     if (this.s.atividade !== 'cacar' && this.s.atividade !== 'duelo') return;
     this.s.xp += dt / H * (1 + this.sorte() * 0.5);
     const precisa = 1 + this.s.nivel * 0.3; // horas de caça por nível (devagar, como gente)
     if (this.s.xp >= precisa) { this.s.xp -= precisa; this.s.nivel++; this.s.dia.saldo += 0.15; this.s.humor = lim(this.s.humor + 0.2, -1, 1); this.anotar(t, 'nivel', `subiu para o Nv ${this.s.nivel}`); this.s.dia.contou.nivel = false; saida.push({ tipo: 'nivel', nivel: this.s.nivel }); }
+  }
+
+  // subiu de nível jogando de verdade: fica contente e vai contar para os amigos
+  subiuNivel(n, t) {
+    this.acordar(t);
+    this.s.nivel = n; this.s.dia.saldo += 0.15; this.s.humor = lim(this.s.humor + 0.2, -1, 1); this.s.dia.contou.nivel = false;
+    this.anotar(t, 'nivel', `subiu para o Nv ${n}`);
   }
 
   // ---------------- apreço (escondido) ----------------
@@ -320,6 +328,7 @@ export class Keingeam {
     const roupa = LORE.pecas[this.s.dia?.roupa]?.[0]?.toLowerCase() || 'roupa nova';
     return txt.replace(/\{nome\}/g, P?.nome || 'você').replace(/\{atividade\}/g, ATIVIDADES[this.s.atividade] || 'andando por aí')
       .replace(/\{lugar\}/g, m?.lugar || this.s.lugar || 'Clareira').replace(/\{nivel\}/g, String(this.s.nivel)).replace(/\{roupa\}/g, roupa)
-      .replace(/\{arma\}/g, 'espada');
+      .replace(/\{arma\}/g, this.s.arma === 'Magia' ? 'cajado' : this.s.arma === 'Espada' ? 'espada' : 'caçar')
+      .replace(/\{armaGosto\}/g, this.s.arma === 'Magia' ? 'Cajado. Bater de perto é pra quem não sabe mirar kk' : this.s.arma === 'Espada' ? 'Espada. Nada de cajado, isso é pra quem tem medo de chegar perto.' : 'Ainda tô testando espada e cajado. O que render mais eu fico.');
   }
 }
