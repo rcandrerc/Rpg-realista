@@ -633,6 +633,19 @@ const PESADOS_POR_FOTO := 1
 # antes). Corpo que chega fica escondido até estar vestido (nunca aparece sem o Lore), no máximo SEM_ROUPA_MAX_MS
 const ESPERA_LORE_MS := 1500
 const SEM_ROUPA_MAX_MS := 4000
+# Fila de quem chega (André 2026-12-23, ligação: "se a pessoa já tá se aproximando já começa a carregar"; "isso pode ser
+# muito perigoso pro PvP"): o servidor manda os corpos antes de eles entrarem na vista (SOME_LONGE); o mais perto se
+# veste primeiro (_prioridade, um passo pesado por foto) e quem já entrou na vista espera no máximo NA_VISTA_MAX_MS
+const NA_VISTA_MAX_MS := 500
+var _prioridade := "" # id do corpo ainda se vestindo mais perto da câmera (_detalhe_outros)
+# é a vez dele de um passo pesado? O mais perto ainda se vestindo vai primeiro; se ele está só esperando o Lore chegar
+# do disco (ou já foi embora), os outros não ficam parados
+func _na_vez(id: String) -> bool:
+	if _prioridade == "" or _prioridade == id or not outros.has(_prioridade):
+		return true
+	var p: Dictionary = outros[_prioridade]
+	return not p.has("sem_roupa") or p.has("espera_lore")
+
 func _lore_pronto(o: Dictionary, roupa, j) -> bool:
 	var equip = m.Armadura.de_texto(roupa) if roupa != null else o.no.get_meta("equip_v5", null)
 	var u = null
@@ -917,7 +930,7 @@ func outro(j: Dictionary) -> void:
 		o.ap_txt = ap_txt
 	if j.get("semLore", false) == true: # roupa de Lore escondida pelo dono (lore.gd): veste de novo quando muda
 		ap_txt += "|semLore"
-	if ap_txt != o.ap and not recem and _pesados_foto < PESADOS_POR_FOTO and _lore_pronto(o, null, j): # cores, altura e rosto que o jogador escolheu no criador
+	if ap_txt != o.ap and not recem and _pesados_foto < PESADOS_POR_FOTO and _na_vez(id) and _lore_pronto(o, null, j): # cores, altura e rosto que o jogador escolheu no criador
 		_pesados_foto += 1
 		o.ap = ap_txt
 		# sem esperar o penteado de outro modelo carregar (era a travada de ~1 s da Cecília, 2026-11-13): _detalhe_outros põe
@@ -980,7 +993,7 @@ func outro(j: Dictionary) -> void:
 		roupa = ",".join(PackedStringArray(Array(roupa.split(",", false)).filter(func(p): return not str(p).begins_with("chapeu"))))
 	if j.get("semCapa", false) == true: # o dono escondeu a capa (André 2026-12-18)
 		roupa = ",".join(PackedStringArray(Array(roupa.split(",", false)).filter(func(p): return not str(p).begins_with("capa"))))
-	if roupa != o.get("roupa", "-") and not recem and _pesados_foto < PESADOS_POR_FOTO and _lore_pronto(o, roupa, null):
+	if roupa != o.get("roupa", "-") and not recem and _pesados_foto < PESADOS_POR_FOTO and _na_vez(id) and _lore_pronto(o, roupa, null):
 		_pesados_foto += 1
 		o.roupa = roupa
 		var tv := Time.get_ticks_usec()
@@ -2043,6 +2056,7 @@ func _detalhe_outros(dt: float) -> void:
 			break
 	td = _marca("on:penteado", td)
 	var lista := []
+	_prioridade = ""
 	for id in outros:
 		lista.append([outros[id].no.position.distance_squared_to(hp), id])
 	lista.sort_custom(func(a, b): return a[0] < b[0])
@@ -2070,6 +2084,15 @@ func _detalhe_outros(dt: float) -> void:
 		var sumiu: bool = d2 > some_l * some_l or k >= vis_max
 		if not sumiu and m.mundo_dg != null and m.mundo_dg.esconder_fora(o.no.position): # herói na dungeon, este lá em cima
 			sumiu = true
+		if o.has("sem_roupa"): # ainda se vestindo (fila de quem chega, _lore_pronto)
+			if _prioridade == "":
+				_prioridade = lista[k][1] # o mais perto se veste primeiro
+			if not sumiu: # já na vista (PvP: ninguém some): espera no máximo NA_VISTA_MAX_MS e aparece como estiver
+				if not o.has("na_vista"):
+					o.na_vista = Time.get_ticks_msec()
+				elif Time.get_ticks_msec() - int(o.na_vista) > NA_VISTA_MAX_MS:
+					o.erase("sem_roupa")
+					o.no.visible = true
 		if sumiu != o.get("sumiu", false):
 			o.sumiu = sumiu
 			o.no.visible = not sumiu and not o.has("sem_roupa") # (ainda se vestindo: aparece quando ficar pronto)
