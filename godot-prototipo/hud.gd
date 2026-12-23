@@ -907,7 +907,12 @@ func _desenhar_combate() -> void:
 func desenhar_joystick(c: CanvasItem, centro: Vector2, dir: Vector2) -> void:
 	c.draw_circle(centro, 96 * joy_s, Color(1, 1, 1, 0.12))
 	c.draw_circle(centro, 96 * joy_s, Color(1, 1, 1, 0.25), false, 2.0)
-	c.draw_circle(centro + dir * JOY_RAIO * joy_s, 40 * joy_s, Color(1, 1, 1, 0.55))
+	# Auto run (main.gd corrida_auto): o anel de dentro marca a zona de andar; fora dele o dedo corre e a bolinha fica laranja
+	var auto: bool = m != null and m.has_method("corrida_auto") and m.corrida_auto()
+	var correndo: bool = auto and m.mov != null and m.mov.disparada and dir.length() >= m.AUTO_CORRE
+	if auto:
+		c.draw_circle(centro, m.AUTO_CORRE * JOY_RAIO * joy_s, Color(1, 1, 1, 0.35), false, 2.0)
+	c.draw_circle(centro + dir * JOY_RAIO * joy_s, 40 * joy_s, Color(1, 0.62, 0.25, 0.7) if correndo else Color(1, 1, 1, 0.55))
 
 func _barra(pos: Vector2, tam: Vector2, frac: float, cor: Color, texto: String) -> void:
 	_tela.draw_rect(Rect2(pos, tam), Color(0, 0, 0, 0.45))

@@ -3421,6 +3421,21 @@ func ligar_disparada(v: bool) -> void:
 	mov.disparada = v
 	hud.ligar_botao("disparada", v)
 
+# Correr pelo joystick (André 2026-12-23, Configurações > Correr > "Auto run"; o padrão segue o Botão): correr é o
+# normal. Empurrou o joystick além de AUTO_CORRE, corre; só a inclinação bem leve, de dentro do anel (hud.gd desenha), anda.
+# Acabou a estamina, segue sem correr até o fôlego voltar (trabalho.gd sem_folego) e volta a correr sozinho. Com pack nas
+# costas, montado ou no veículo nada muda. O botão de correr some nesse modo (passo do hud).
+const AUTO_CORRE := 0.35
+func corrida_auto() -> bool:
+	return menu_topo != null and menu_topo.corrida_modo == "auto"
+
+func passo_corrida_auto(forca: float) -> void:
+	if not corrida_auto() or montaria != null or not mov.veiculo.is_empty():
+		return
+	var quer: bool = forca >= AUTO_CORRE and not trabalho.sem_folego and not (P.prog.get("pack") is Dictionary)
+	if quer != mov.disparada:
+		mov.disparada = quer
+
 func passo_disparada(_dt: float, _forca: float) -> void:
 	hud.ligar_botao("disparada", mov.disparada) # o botão acompanha quando a disparada desliga sozinha (sem fôlego)
 
@@ -4586,6 +4601,8 @@ func _passo_main(dt: float) -> void:
 		hud.mostrar_botao("montar", false)
 	for bt in ["pular", "dash", "rolar", "disparada"]:
 		hud.mostrar_botao(bt, a_pe)
+	if corrida_auto(): # Auto run: corre pelo joystick, o botão de correr some
+		hud.mostrar_botao("disparada", false)
 	tp = _parte("m:hud", tp)
 	if P.mudou:
 		P.mudou = false
@@ -4769,6 +4786,7 @@ func atualizar_heroi(dt: float) -> void:
 	h.vel_k = move_toward(h.vel_k, k_alvo, dt * 4.0)
 	if boss_mundo.preso(): # atordoado, congelado ou derrubado por skill de boss: não anda
 		livre = false
+	passo_corrida_auto(forca)
 	th = _parte("h:acao", th)
 	mov.passo(dt, dir.x, dir.z, forca >= 0.85, livre and h.lunge == null, h.vel_k * boss_mundo.lento())
 	# encostou na água montado (André 2026-11-27): desce do lobo sozinho e segue a pé/nadando, devagar como na água
