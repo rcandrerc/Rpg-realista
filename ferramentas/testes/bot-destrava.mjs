@@ -20,6 +20,7 @@ const B = s.baseDe(a); // a Casa do Governador em obra: um bloco fechado (pronta
 const x = s.amigosIa.find((y) => y.AMIGA.terreno) || s.amigosIa[0];
 x.amigaEntrar('A', false);
 const j = x.amiga;
+const orig = { muroBaseAmiga: x.muroBaseAmiga, paredeAmiga: x.paredeAmiga, contornoAmiga: x.contornoAmiga, cabecaAmiga: x.cabecaAmiga };
 zerarTeleportes();
 // 2) a regra geral: empurrando uma parede (a da Casa do Governador em obra) sem ir a lugar nenhum
 {
@@ -28,6 +29,7 @@ zerarTeleportes();
   Object.assign(j, { x: de.x, z: de.z, y: s.terreno.altura(de.x, de.z), montado: null, time: null });
   Object.assign(j.ia, { portao: null, viagem: null, destrava: null, desvioParede: null });
   x.muroBaseAmiga = () => {}; x.paredeAmiga = () => {}; // só a rede de segurança agindo
+  x.contornoAmiga = () => false; // sem caminho a pé (BOT_CONTORNO, parte 5): o pulo de antes
   x.cabecaAmiga = function () { j.ia.fase = 'x'; j.ia.mira = null; j.entrada = { mx: 1, mz: 0, correr: false }; };
   s.teleportes = 0; zerarTeleportes();
   let t = 0, pulo = null, antes = null;
@@ -42,6 +44,27 @@ zerarTeleportes();
   x.cabecaAmiga = function () { j.ia.fase = 'x'; j.entrada = { mx: 0, mz: 0, correr: false }; };
   const p0 = { x: j.x, z: j.z }; for (let i = 0; i < 40 / 0.05; i++) s.passo(0.05);
   ok(Math.hypot(j.x - p0.x, j.z - p0.z) < 0.5, 'parado de propósito (conversando, plantando): não teleporta');
+}
+// 5) CONTORNO (André 2026-12-23: "se existir algum obstáculo, o bot vai detectar e contornar o prédio... amanhã eu posso
+//    estar com outro layout da cidade"): o alvo do outro lado da Casa do Governador (que acabou de ser posta ali, nada
+//    mapeado antes): o bot dá a volta andando, sem teleporte, e chega
+{
+  Object.assign(x, { paredeAmiga: orig.paredeAmiga, contornoAmiga: orig.contornoAmiga }); // o desvio de parede e o contorno de volta (o portão da base fica de fora: só a casa no caminho)
+  const gx0 = CIDADE.governador.centro[0], de = { x: B.x + gx0 - 1.0, z: B.z + 1 };
+  // o ponto do outro lado da casa: anda para o leste a partir do meio até sair dela
+  const y0 = s.terreno.altura(de.x, de.z); const solto = (px) => s.livreParaHeroi({ ...j, y: y0 }, px, B.z + 1); let fx = de.x; while (solto(fx) && fx < de.x + 40) fx += 0.5; while (!solto(fx) && fx < de.x + 60) fx += 0.5; // passa a parede da casa e sai do outro lado
+  const alvo = { x: fx + 6, z: B.z + 1 };
+  Object.assign(j, { x: de.x, z: de.z, y: s.terreno.altura(de.x, de.z), montado: null, time: null });
+  Object.assign(j.ia, { portao: null, viagem: null, destrava: null, desvioParede: null, contorno: null, contornoDe: null, tentaParede: 0, parede: 0 });
+  x.cabecaAmiga = function () { j.ia.fase = 'x'; j.ia.mira = alvo; const dx = alvo.x - j.x, dz = alvo.z - j.z, d = Math.hypot(dx, dz) || 1; j.entrada = d < 1 ? { mx: 0, mz: 0 } : { mx: dx / d, mz: dz / d, correr: false }; };
+  s.teleportes = 0; zerarTeleportes(); x.contornos = 0;
+  let t = 0, pulou = false, chegou = null;
+  for (let i = 0; i < 60 / 0.05 && !chegou; i++) { const an = { x: j.x, z: j.z }; s.passo(0.05); t += 0.05; if (Math.hypot(j.x - an.x, j.z - an.z) > 1.5) pulou = true; if (Math.hypot(alvo.x - j.x, alvo.z - j.z) < 1.2) chegou = t; }
+  ok(chegou != null && !pulou && (s.teleportes | 0) === 0, `contorna a casa andando: chegou do outro lado em ${chegou?.toFixed(1)} s, sem teleporte (${s.teleportes | 0}), ${x.contornos} contorno(s)`);
+  // e o caminho é achado em pouco tempo (é só quando ele trava)
+  const t0 = performance.now(); for (let i = 0; i < 20; i++) { j.ia.contornoDe = null; Object.assign(j, { x: de.x, z: de.z }); x.contornoAmiga(j, alvo); }
+  const ms = (performance.now() - t0) / 20;
+  ok(ms < 8, `achar o contorno custa ${ms.toFixed(2)} ms`);
 }
 // 3) o ponto livre: tenta o lado do destino primeiro e nunca passa de BOT_DESTRAVA.pulo; sem lugar livre, fica
 {

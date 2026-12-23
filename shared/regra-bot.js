@@ -388,6 +388,56 @@ export function sozinhoNaDungeonBot(sim, j, dt) {
   if (j.ia) { j.ia.viagem = null; j.ia.destrava = { x: j.x, z: j.z, t: sim.tempo }; }
   return true;
 }
+// ---------- CONTORNO (André 2026-12-23) ----------
+// "se existir algum obstáculo, o bot vai detectar e contornar o prédio. Porque amanhã eu posso estar com outro layout da
+// cidade... ou mudar a base completa de lugar": nada de mapa fixo de cidade. Preso (paredeAmiga) ou antes do destrava de
+// 15 s, o bot olha o chão de verdade em volta dele AGORA (relevo, prédios, muros, cercas, árvores, pedras, água: o mesmo que
+// segura o passo dele no servidor) numa grade de `passo` m até `raio` m e acha o caminho mais curto até o alvo; com o alvo
+// longe, até o ponto da grade mais perto dele, se esse ponto ficar pelo menos `ganho` m mais perto que onde ele está. Anda
+// por esses pontos; sem caminho, cai no desvio e no destrava de antes. Vale igual para todo bot (regra única)
+export const BOT_CONTORNO = { raio: 20, passo: 1, ganho: 3, espera: 2, porPonto: 1.2, chega: 0.7 };
+// de, alvo: {x, z}; livre(x, z) -> altura do chão ali ou null (não dá para ficar); sobe(ha, hb) -> dá o passo de a para b.
+// Devolve a lista de pontos (sem o de saída) ou null
+export function contornoBot(de, alvo, livre, sobe, R = BOT_CONTORNO) {
+  const n = Math.round(R.raio / R.passo), L = 2 * n + 1, ox = de.x, oz = de.z;
+  const X = (i) => ox + (i - n) * R.passo, Z = (k) => oz + (k - n) * R.passo;
+  const alt = new Float64Array(L * L).fill(NaN), visto = new Uint8Array(L * L);
+  const h = (c) => { if (Number.isNaN(alt[c])) { const v = livre(X(c % L), Z((c / L) | 0)); alt[c] = v == null ? -Infinity : v; } return alt[c]; };
+  const resta = (c) => Math.hypot(X(c % L) - alvo.x, Z((c / L) | 0) - alvo.z);
+  const ini = n * L + n; alt[ini] = livre(ox, oz) ?? de.y ?? 0; // onde ele está conta como chão (pode estar encostado na parede)
+  const g = new Float64Array(L * L).fill(Infinity), pai = new Int32Array(L * L).fill(-1);
+  const fila = [[resta(ini), ini]]; g[ini] = 0;
+  const por = (a, b) => { // fila de prioridade simples (heap)
+    fila.push([a, b]); let i = fila.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (fila[p][0] <= fila[i][0]) break; [fila[p], fila[i]] = [fila[i], fila[p]]; i = p; }
+  };
+  const tira = () => {
+    const t = fila[0], u = fila.pop(); if (fila.length) { fila[0] = u; let i = 0; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i; if (a < fila.length && fila[a][0] < fila[m][0]) m = a; if (b < fila.length && fila[b][0] < fila[m][0]) m = b; if (m === i) break; [fila[m], fila[i]] = [fila[i], fila[m]]; i = m; } }
+    return t;
+  };
+  let melhor = ini, dMelhor = resta(ini), fim = -1;
+  const d0 = dMelhor;
+  while (fila.length) {
+    const [, c] = tira(); if (visto[c]) continue; visto[c] = 1;
+    const dc = resta(c); if (dc < dMelhor) { dMelhor = dc; melhor = c; }
+    if (dc <= R.passo) { fim = c; break; }
+    const ci = c % L, ck = (c / L) | 0, hc = h(c);
+    for (let di = -1; di <= 1; di++) for (let dk = -1; dk <= 1; dk++) {
+      if (!di && !dk) continue; const i = ci + di, k = ck + dk; if (i < 0 || k < 0 || i >= L || k >= L) continue;
+      const b = k * L + i; if (visto[b]) continue;
+      const hb = h(b); if (hb === -Infinity || !sobe(hc, hb)) continue;
+      if (di && dk) { const s1 = ck * L + i, s2 = k * L + ci; if (h(s1) === -Infinity || h(s2) === -Infinity || !sobe(hc, h(s1)) || !sobe(hc, h(s2))) continue; } // sem cortar a quina
+      const ng = g[c] + (di && dk ? Math.SQRT2 : 1); if (ng >= g[b]) continue;
+      g[b] = ng; pai[b] = c; por(ng + resta(b), b);
+    }
+  }
+  if (fim < 0) { if (d0 - dMelhor < R.ganho) return null; fim = melhor; }
+  const l = []; for (let c = fim; c !== ini && c >= 0; c = pai[c]) l.push({ x: X(c % L), z: Z((c / L) | 0) });
+  l.reverse();
+  // tira os pontos do meio de uma reta (anda direto de quina em quina)
+  const r = []; for (let i = 0; i < l.length; i++) { const a = r[r.length - 1] || de, b = l[i], c = l[i + 1]; if (c && Math.abs((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x)) < 1e-6) continue; r.push(b); }
+  return r.length ? r : null;
+}
 export const BOT_DESTRAVA = { seg: 15, raio: 2.5, passo: 4, pulo: 5, luta: 15, degrau: 60, degrauFalhas: 20, degrauAlto: 2, semAvanco: 90, avanco: 3 }; // semAvanco/avanco: numa viagem, 90 s sem chegar 3 m mais perto do fim também é estar preso (destravaAmiga) // degrauAlto: ponto do meio da rota mais de 2 m acima dele = barranco (sobe em vez de pular o ponto)
 // o ponto livre: tenta `passo`, `pulo` e 3 m, começando pela direção do destino e abrindo 30° de cada lado até a volta inteira
 export function pontoDestrava(livre, x, z, dirX, dirZ) {
