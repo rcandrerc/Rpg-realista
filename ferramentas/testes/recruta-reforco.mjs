@@ -54,11 +54,13 @@ import { guardar } from '../../shared/progresso.js';
   a.prog.mochila[10] = { k: CAT.arma[0], n: 10 };
   const sn = x.sinteseQualAmiga(a);
   ok(sn && sn.k === CAT.arma[1], `com 10 Runas Raras e ouro: vai sintetizar ${IT[sn?.k]?.nome}`);
-  const ouro0 = a.prog.ouro;
+  const ouro0 = a.prog.ouro, antes = new Set(a.evolucao);
   a.ia.av = { fase: 'sintese', sin: sn, ate: s.tempo + 900 }; a.morto = false;
   let t = 0; for (; t < 20 * 900 && a.ia.av.fase === 'sintese'; t++) { x.passoSozinhoAmiga(a, 0.05); s.passo(0.05); }
   ok(a.prog.mochila.some((o) => o?.k === CAT.arma[1]), `a Mirela fez a Runa Épica (${(t * 0.05).toFixed(0)} s)`);
-  ok(a.prog.ouro === ouro0 - CAT.sintese.custo[2].ouro, 'pagou o preço da síntese');
+  // no caminho até a Mirela ele pode reforçar a espada com o ouro dele (o diário anota "N de ouro"): esse ouro não é da síntese
+  const reforco = a.evolucao.filter((e) => !antes.has(e) && e.o === 'reforco').reduce((t, e) => t + (Number(/(\d+) de ouro/.exec(e.txt)?.[1]) || 0), 0);
+  ok(a.prog.ouro === ouro0 - CAT.sintese.custo[2].ouro - reforco, `pagou o preço da síntese (${ouro0 - a.prog.ouro} de ouro, ${reforco} no reforço do caminho)`);
   a.prog.mochila[11] = { k: 'barra_ferro', n: 4 }; a.prog.mochila[12] = { k: 'lenha', n: 12 };
   const rr = Math.random; Math.random = () => 0.5; x.arrumarMochilaAmiga(a); Math.random = rr;
   ok(a.prog.mochila.some((o) => o?.k === CAT.arma[1]) && a.prog.mochila.some((o) => o?.k === 'barra_ferro'), 'não vendeu a runa nem o material da evolução');
