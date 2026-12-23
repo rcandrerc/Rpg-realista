@@ -59,7 +59,8 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
   let maxL = 0; andar(j, A.x, A.z, 9, () => { maxL = Math.max(maxL, Math.hypot(j.x - L.x, j.z - L.z)); });
   ok(j.prog.repA && !viu('C', /afastou demais|Volte/) && maxL > REPUTACAO.longe, `chegou na clareira com o líder ${Math.round(maxL)} m para trás e a missão segue`);
   ok(viu('C', /Você chegou na/) && j.prog.repA.chegou > 0, 'avisou a chegada');
-  for (let t = 0; t < 20 * 600 && j.prog.repA; t++) { if (t % 10 === 0) for (const e of s.inimigos) if (!e.morto && e.tipo === A.b && Math.hypot(e.x - j.x, e.z - j.z) < 16) s.ferir(e, 1e9, j); s.passo(0.05); }
+  // abate o que está no campo (raio do campo + 8 m), como quem anda por ele; só 16 m em volta deixava 3 golens parados na beira
+  for (let t = 0; t < 20 * 600 && j.prog.repA; t++) { if (t % 10 === 0) for (const e of s.inimigos) if (!e.morto && e.tipo === A.b && Math.hypot(e.x - j.x, e.z - j.z) < Math.max(16, (A.r || 0) + 8)) s.ferir(e, 1e9, j); s.passo(0.05); }
   ok(!j.prog.repA && j.prog.repM.f.chama === 'ok' && s.repCom(j, 'chama').r === REPUTACAO.missao.cacada, `20 abates: cumpriu (+${s.repCom(j, 'chama').r})`);
   // depois de chegar, sair da clareira ainda falha (a regra do irmão fica)
   const k = novo('C2', 50, 702); k.x = L.x + 2; k.z = L.z; tirarDoTime();
