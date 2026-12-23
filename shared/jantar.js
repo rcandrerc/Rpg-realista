@@ -24,6 +24,11 @@ export const comidaJantar = (k) => !!k && k !== 'dourado' && !!(DESPENSA.racao[k
 // os lugares da mesa no mundo: { i, x, z, ry } (ry: virado para a mesa). M = { x, z, ry }
 export function lugaresMesa(M) {
   const c = Math.cos(M.ry || 0), s = Math.sin(M.ry || 0);
+  // as mesinhas de bar da Taverna (M.bar, JANTAR.bar): cada um no banquinho dele, virado para a mesinha
+  if (M.bar) return JANTAR.bar.lugares.map(([m, lado], i) => {
+    const [mx, mz] = JANTAR.bar.mesas[m], lx = mx, lz = mz + lado * JANTAR.bar.sitBar, fz = -lado;
+    return { i, x: r2(M.x + lx * c + lz * s), z: r2(M.z - lx * s + lz * c), ry: r2(Math.atan2(fz * s, fz * c)) };
+  });
   return JANTAR.lugares.map(([lx, lz], i) => {
     const fx = Math.abs(lz) < 0.01 ? -Math.sign(lx) : 0, fz = Math.abs(lz) < 0.01 ? 0 : -Math.sign(lz);
     return { i, x: r2(M.x + lx * c + lz * s), z: r2(M.z - lx * s + lz * c), ry: r2(Math.atan2(fx * c + fz * s, -fx * s + fz * c)) };
@@ -114,7 +119,7 @@ export const Jantar = {
     }
   },
   novoJantar(B, M, lider) {
-    const J = { k: B.k, mesa: { x: M.x, z: M.z, ry: M.ry || 0, y: M.y || 0 }, lugares: lugaresMesa(M), conv: new Map(), comida: [], fase: 'chamando', t0: this.tempo, ate: 0, falaT: 0,
+    const J = { k: B.k, mesa: { x: M.x, z: M.z, ry: M.ry || 0, y: M.y || 0, ...(M.bar ? { bar: 1 } : {}) }, lugares: lugaresMesa(M), conv: new Map(), comida: [], fase: 'chamando', t0: this.tempo, ate: 0, falaT: 0,
       ausente: 0, liderSentou: false, ultimo: null, ...lider };
     this.jantares.set(B.k, J);
     return J;
@@ -132,7 +137,7 @@ export const Jantar = {
     J.fase = 'comendo'; J.ate = this.tempo + JANTAR.comer; J.falaT = this.tempo + 2;
     this.avisarJantar(J);
     const L = J.bot ? null : this.jogadores.get(J.id);
-    if (L) this.evento({ t: 'aviso', para: L.id, texto: `Jantar servido! Sente na cabeceira e fique perto da mesa até o fim (${Math.round(JANTAR.comer / 60)} min)` });
+    if (L) this.evento({ t: 'aviso', para: L.id, texto: `Jantar servido! Sente ${J.mesa.bar ? 'no seu banquinho' : 'na cabeceira'} e fique perto da mesa até o fim (${Math.round(JANTAR.comer / 60)} min)` });
   },
   soltarConvidado(x) {
     const a = x?.amiga; if (!a) return;
@@ -244,12 +249,12 @@ export const Jantar = {
   },
   // o desenho da mesa para quem está no mundo: a comida em cima e se está servido (godot-prototipo/jantar.gd)
   avisarJantar(J, fim = false) {
-    const e = { t: 'jantar', k: J.k, x: J.mesa.x, z: J.mesa.z, y: J.mesa.y, ry: J.mesa.ry, comida: fim ? [] : J.comida.map((o) => o.k), fase: fim ? '' : J.fase, lugares: this.lugaresJantar(J) };
+    const e = { t: 'jantar', k: J.k, x: J.mesa.x, z: J.mesa.z, y: J.mesa.y, ry: J.mesa.ry, ...(J.mesa.bar ? { bar: 1 } : {}), comida: fim ? [] : J.comida.map((o) => o.k), fase: fim ? '' : J.fase, lugares: this.lugaresJantar(J) };
     for (const o of this.jogadores.values()) if (!o.bot) this.evento({ ...e, para: o.id });
   },
   // quem entra no jogo vê os jantares que estão acontecendo
   enviarJantares(id) {
-    for (const J of this.jantares?.values() || []) this.evento({ t: 'jantar', para: id, k: J.k, x: J.mesa.x, z: J.mesa.z, y: J.mesa.y, ry: J.mesa.ry, comida: J.comida.map((o) => o.k), fase: J.fase, lugares: this.lugaresJantar(J) });
+    for (const J of this.jantares?.values() || []) this.evento({ t: 'jantar', para: id, k: J.k, x: J.mesa.x, z: J.mesa.z, y: J.mesa.y, ry: J.mesa.ry, ...(J.mesa.bar ? { bar: 1 } : {}), comida: J.comida.map((o) => o.k), fase: J.fase, lugares: this.lugaresJantar(J) });
   },
   // os lugares com gente (o 0 é a cabeceira do líder, sempre posta)
   lugaresJantar(J) {

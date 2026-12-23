@@ -40,7 +40,9 @@ ok(M?.tav && Math.hypot(M.x - tv.x, M.z - tv.z) < 2, `a Mesa do Clã fica dentro
 const D0 = s.basesDesenho[B.k];
 const piso = s.basesDesenho[B.k].pecas.find((q) => q.m === CIDADE.predios.taverna.m);
 ok(M && M.y > (piso?.y ?? 0), 'a mesa fica no assoalho da Taverna');
-ok(D0.sol.some((o) => o.casa && Math.abs(o.x - M.x) < 0.01 && Math.abs(o.z - M.z) < 0.01 && o.hw === 1.8), 'o tampo é sólido');
+// as mesinhas de bar (André 2026-12-21: no lugar da mesa de palácio): 4 tampos sólidos, 8 banquinhos
+ok(M?.bar && D0.sol.filter((o) => o.casa && Math.abs(o.hw - 0.378) < 0.01 && Math.hypot(o.x - M.x, o.z - M.z) < 2.2).length === 4, 'as 4 mesinhas de bar têm tampo sólido');
+ok(!D0.pecas.some((q) => q.m === 'mesa_cla'), 'a mesa de palácio saiu da Taverna');
 // cada lugar da mesa fica dentro da Taverna e fora de qualquer sólido
 const D = s.basesDesenho[B.k];
 const preso = (x, z) => D.sol.some((o) => !o.piso && Math.abs((x - o.x) * o.cos - (z - o.z) * o.sen) <= o.hw && Math.abs((x - o.x) * o.sen + (z - o.z) * o.cos) <= o.hd);

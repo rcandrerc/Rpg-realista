@@ -190,7 +190,9 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
       // a casa por dentro (INTERIORES: parede de tábuas, cama, mesa, balcão...): as caixas dela, no espaço da casa (o enfeite fica no meio)
       if (INTERIORES[mm]) { for (const [ix, iz, w2, d2, al] of INTERIORES[mm].sol) { const [x2, z2] = naPeca(c, qx + ix, qz + iz); caixa(x2, z2, ry, w2, d2, e.y + al); } return; }
       // banco sem sólido e mesa só o tampo (os bancos dela também): senta-se neles (cidadeSentar)
-      if (mm === 'mesa') caixa(e.x, e.z, e.ry, 1.42, 0.55, e.y + M2.alto); else if (mm === 'mesa_cla') caixa(e.x, e.z, e.ry, 1.8, 0.55, e.y + 0.78); else if (mm !== 'banco') caixa(e.x, e.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), e.y + (M2.alto || 2.2));
+      if (mm === 'mesa') caixa(e.x, e.z, e.ry, 1.42, 0.55, e.y + M2.alto); else if (mm === 'mesa_cla') caixa(e.x, e.z, e.ry, 1.8, 0.55, e.y + 0.78);
+      else if (mm === 'mesas_bar') for (const [bx, bz] of JANTAR.bar.mesas) { const [x2, z2] = naPeca(c, qx + bx, qz + bz); caixa(x2, z2, ry, JANTAR.bar.raio * 0.9, JANTAR.bar.raio * 0.9, e.y + 0.78); } // as mesinhas de bar: só os tampos (os banquinhos ficam livres para sentar)
+      else if (mm !== 'banco') caixa(e.x, e.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), e.y + (M2.alto || 2.2));
     };
     for (const [mm, qx, qz, qry] of T?.moveis || []) movel(mm, qx, qz, qry, c.y + D.piso);
     for (const [mm, qx, qz, qry] of T?.fora || []) movel(mm, qx, qz, qry);
@@ -643,7 +645,7 @@ export const Base = {
     const D = B && this.basesDesenho?.[B.k]; if (!D) return null;
     if (D.mesa) return D.mesa;
     // na cidade, a mesa da Taverna pronta (CIDADE.mesaNaTaverna; a peça mesa_cla de CIDADE.predios.taverna.dentro, y = o piso)
-    if (B.cidade && CIDADE.mesaNaTaverna) { const t = D.pecas?.find((o) => o.m === 'mesa_cla'); return t ? { x: t.x, z: t.z, ry: t.ry, y: t.y, tav: 1 } : null; }
+    if (B.cidade && CIDADE.mesaNaTaverna) { const t = D.pecas?.find((o) => o.m === 'mesas_bar' || o.m === 'mesa_cla'); return t ? { x: t.x, z: t.z, ry: t.ry, y: t.y, tav: 1, ...(t.m === 'mesas_bar' ? { bar: 1 } : {}) } : null; }
     const p = this.lotes?.get('q' + B.k.slice(0, 20) + '_1')?.pecas.find((o) => o.k === 'mesa_cla');
     if (!p) return null;
     // y: o chão onde a mesa está, com a fundação embaixo (André 2026-11-25: "vou poder pôr a fundação por baixo da mesa"):

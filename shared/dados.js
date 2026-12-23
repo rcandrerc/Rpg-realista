@@ -4601,8 +4601,9 @@ export const CIDADE = {
     taverna: { nome: 'Taverna', m: 'cid_taverna', custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2,
       // (André 2026-12-19: o balcão com as bebidas e o taverneiro atrás dele: o resto vem de INTERIORES.dentro_taverna, abaixo)
       // a Mesa do Clã mora aqui (André 2026-12-19: "tirar a mesa de jantar do clã... as reuniões do clã vão ser na taverna"):
-      // a mesa de 8 lugares no lugar das duas mesinhas; quem é de fora também senta nela (shared/cidade.js bancosCidade)
-      dentro: { moveis: [['mesa_cla', 0, 0.9, 0]], taverneiro: [0, -3.05], fora: [['lampiao', 1.9, 4.7, 0], ['barril', -2.5, 4.5, 0], ['barril', -2.0, 4.8, 0.7]] } },
+      // as 4 mesinhas de bar com 2 banquinhos cada (André 2026-12-21: no lugar da mesa de palácio, JANTAR.bar); quem é de
+      // fora também senta nelas (shared/cidade.js bancosCidade)
+      dentro: { moveis: [['mesas_bar', 0, 0.9, 0]], taverneiro: [0, -3.05], fora: [['lampiao', 1.9, 4.7, 0], ['barril', -2.5, 4.5, 0], ['barril', -2.0, 4.8, 0.7]] } },
     // a Ferraria e a Vendinha (André 2026-12-19: "um ferreiro e um vendedor de sementes... uma vendinha para eu colocar na
     // cidade... com um NPC do lado e a bigorna", porque as cidades NPC vão sumir): pronto, o NPC (npc [x, z] no espaço
     // do prédio, frente +z) faz o que o Tomás e a Rosa fazem, para qualquer um: funcao 'ferreiro' compra itens e conserta,
@@ -4936,6 +4937,12 @@ export const DESPENSA = {
 export const JANTAR = {
   ligado: true,
   lugares: [[2.35, 0], [-2.35, 0], [-1.2, 1.0], [0, 1.0], [1.2, 1.0], [-1.2, -1.0], [0, -1.0], [1.2, -1.0]],
+  // as mesinhas de bar da Taverna (André 2026-12-21: "várias mesinhas pequenas de bar no lugar da mesa de palácio... o
+  // bônus do jantar continua"): a peça mesas_bar (CIDADE.predios.taverna.dentro) = 4 mesinhas redondas [x, z] com 2
+  // banquinhos cada, um de cada lado em z (a sitBar m do meio da mesinha). lugares: [mesinha, lado]; o 0 é o do líder.
+  // O jantar é o mesmo (8 lugares, 8 de comida, moral, Banquete); só muda onde cada um senta e onde vai a comida.
+  bar: { mesas: [[1.55, 1.0], [-1.55, 1.0], [1.55, -1.5], [-1.55, -1.5]], raio: 0.42, sitBar: 0.85,
+    lugares: [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1], [3, 1], [3, -1]] },
   convidados: 7, slots: 8, perto: 4, presenca: 14, ausente: 30, comer: 240, chamar: 600,
   moral: 35, buff: { nome: 'Banquete do clã', dano: 0.1, xp: 0.1, dur: 3 * 3600 }, // André 2026-12-02: 3 h, para o líder e os recrutas que comeram (era 1 h, só o líder); o jantar não dá mais moral
   fala: [4, 8], resposta: [2.2, 3.6],

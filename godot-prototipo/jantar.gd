@@ -17,6 +17,18 @@ const ASSENTO := 0.46 # altura do assento (construcao.gd MESA_ASSENTO)
 const TAMPO := 0.78 # altura do tampo (construcao.gd MESA_TAMPO)
 # lugares da mesa (JANTAR.lugares em shared/dados.js): o 0 é a cabeceira do líder
 const LUGARES := [Vector2(2.35, 0), Vector2(-2.35, 0), Vector2(-1.2, 1.0), Vector2(0, 1.0), Vector2(1.2, 1.0), Vector2(-1.2, -1.0), Vector2(0, -1.0), Vector2(1.2, -1.0)]
+# as mesinhas de bar da Taverna (André 2026-12-21; JANTAR.bar.lugares, construcao.gd MESAS_BAR): [mesinha, lado em z]
+const Construcao = preload("res://construcao.gd")
+const LUGARES_BAR := [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(2, 1), Vector2i(2, -1), Vector2i(3, 1), Vector2i(3, -1)]
+# os 8 lugares no espaço da mesa: o banquinho (x, z) de cada um; bar = as mesinhas da Taverna
+static func lugares(bar: bool) -> Array:
+	if not bar:
+		return LUGARES
+	var l: Array = []
+	for q: Vector2i in LUGARES_BAR:
+		var c: Vector2 = Construcao.MESAS_BAR[q.x]
+		l.append(Vector2(c.x, c.y + q.y * Construcao.BAR_SIT))
+	return l
 
 var m
 var tela: CanvasLayer
@@ -208,7 +220,7 @@ func _montar() -> void:
 		bs.disabled = sent == 0 or not perto
 		la.add_child(bs)
 	if fase != "" and perto:
-		la.add_child(_botao("Levantar" if not sentado.is_empty() else "Sentar na cabeceira", _sentar, false, 16))
+		la.add_child(_botao("Levantar" if not sentado.is_empty() else ("Sentar no banquinho" if mesa().get("bar", 0) else "Sentar na cabeceira"), _sentar, false, 16))
 	var B: Dictionary = m.base_cla.minha() if m.base_cla != null else {}
 	if fase == "" and perto and B.get("mesa") is Dictionary and not B.mesa.has("peca"):
 		la.add_child(_botao("Mudar de lugar", func(): _rede("recolher"); fechar(), false, 15))
@@ -428,8 +440,20 @@ func _mesa_comida(ev: Dictionary) -> void:
 	var y: float = float(ev.y) if ev.get("y") != null else (m.base_cla._chao(x, z) if m.base_cla != null else 0.0)
 	raiz.position = Vector3(x, y + TAMPO, z)
 	raiz.rotation.y = float(ev.get("ry", 0.0))
-	# travessas no meio da mesa: uma por lugar de comida (o slot), em fila em cima do caminho de mesa
 	var n := com.size()
+	if ev.get("bar", 0): # as mesinhas de bar: as travessas repartidas nas 4 mesinhas e o prato na frente de cada banquinho
+		for i in n:
+			var c: Vector2 = Construcao.MESAS_BAR[i % 4]
+			var lado := -1.0 if i < 4 else 1.0
+			_travessa(raiz, str(com[i]), Vector3(c.x - 0.1, 0.0, c.y + lado * 0.05 + (0.0 if n <= 4 else lado * 0.07)))
+		if fase == "comendo":
+			for s in ev.get("lugares", [0, 1, 2, 3, 4, 5, 6, 7]):
+				var q: Vector2i = LUGARES_BAR[int(s)]
+				var c2: Vector2 = Construcao.MESAS_BAR[q.x]
+				_prato(raiz, str(com[int(s) % maxi(1, n)]) if n > 0 else "", Vector3(c2.x + 0.08, 0.0, c2.y + q.y * 0.26), false)
+		mesas[k] = {"no": raiz, "comida": com, "fase": fase}
+		return
+	# travessas no meio da mesa: uma por lugar de comida (o slot), em fila em cima do caminho de mesa
 	for i in n:
 		var px := (float(i) - (n - 1) / 2.0) * 0.42
 		_travessa(raiz, str(com[i]), Vector3(px, 0.0, 0.0 if n <= 4 else (0.09 if i % 2 == 0 else -0.09)))
