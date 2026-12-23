@@ -47,6 +47,9 @@ var pousou := 0.0 # força do pouso que acabou de acontecer (0 a 1); o main.gd l
 # Planador "Asas de Brasa" (PLANADOR em shared/dados.js, mundo.json "planador"; protótipo 2026-12-21): abre no ar depois do
 # mortal, flutua descendo sem gastar estamina; corrente de vento leva para cima. O servidor confere (posicaoCliente, pl: 1)
 var planando := false
+# o planador fechou no ar (golpe, pulo, skill): cai do alto até o chão. Vai pl: 1 ao servidor até pousar, senão ele
+# recusa a altura (ORCAMENTO.altura) e a correção punha o herói no chão (André 2026-12-23: "fui teleportado pro chão")
+var caindo_do_planador := false
 var na_corrente = null # corrente de vento que leva agora (planador.gd mostra o vento mais forte)
 var arfagem := 0.0 # -1 (joystick para trás: bico sobe) a 1 (para a frente: bico abaixa), suave; planador.gd inclina a asa
 var _desce_plano := 0.0 # m/s que o planador desce agora (muda com o bico)
@@ -107,7 +110,9 @@ func refazer_tampos() -> void:
 # (_obst_extras) e dos tampos são refeitas, com a mesma conta, na mesma ordem: o mesmo resultado do set + refazer_tampos
 # (que passavam pelos ~7 mil círculos e pelos obstáculos do mundo a cada peça que um bot põe).
 var _tampos_fixos = null # os tampos dos obstáculos e do cenário do mundo (não mudam), na grade de 6 m
+var extras_ver := 0 # muda a cada troca das peças construídas (rota.gd _cache refaz)
 func trocar_extras(l: Array, casas: Dictionary, perto: Array) -> void:
+	extras_ver += 1
 	_so_lista = true
 	extras = l
 	_so_lista = false
@@ -215,6 +220,7 @@ func posicao() -> Vector3:
 func por_em(p: Vector3, usar_y := false) -> void:
 	x = p.x
 	_fora_nevoa = null # teleporte ou "corrigir": o lugar novo vale
+	caindo_do_planador = false
 	y = T.altura(p.x, p.z, p.y + 0.3) if usar_y else T.altura(p.x, p.z)
 	mergulho = 0.0
 	z = p.z
@@ -554,6 +560,8 @@ func abrir_planador() -> bool:
 	return true
 
 func fechar_planador() -> void:
+	if planando and not chao:
+		caindo_do_planador = true
 	planando = false
 	arfagem = 0.0
 	_desce_plano = 0.0
@@ -676,6 +684,7 @@ func passo_vertical(dt: float) -> void:
 			mortal = 0.0
 			arrancada_no_ar = false
 			fechar_planador() # pousou: fecha sozinho
+		caindo_do_planador = false
 		y = c
 		vy = 0.0
 		chao = true

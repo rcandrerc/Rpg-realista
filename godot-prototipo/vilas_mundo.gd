@@ -176,6 +176,13 @@ func _carregado() -> bool:
 	var raiz: Node3D = cena.instantiate()
 	add_child(raiz) # pintar precisa dele na cena
 	m.pintar(raiz, false)
+	var chafariz := raiz.get_node_or_null("cid_chafariz") # a água do chafariz da Praça mexe
+	for mi in (chafariz.find_children("*", "MeshInstance3D", true, false) if chafariz else []):
+		if mi.mesh != null:
+			for i in mi.mesh.get_surface_count():
+				var mc: Material = material_chafariz(mi.mesh.surface_get_material(i))
+				if mc != null:
+					mi.mesh.surface_set_material(i, mc)
 	for modelo in raiz.get_children():
 		var l: Array = []
 		for mi in modelo.find_children("*", "MeshInstance3D", true, false):
@@ -1566,6 +1573,25 @@ func _acender() -> void:
 		mt.emission_enabled = luz
 		mt.emission = Color(0.2, 0.5, 0.72)
 		mt.emission_energy_multiplier = 0.6
+
+# chafariz da Praça da cidade do clã (André 2026-12-21: "o chafariz da praça está feio"; ferramentas/vilas/montar.mjs
+# chafariz): os três materiais de água do vilas.glb viram os shaders dela (parada, caindo, espuma). null = não é dele
+static func material_chafariz(mt: Material) -> Material:
+	if mt == null:
+		return null
+	var nome := mt.resource_name
+	if nome == "Agua_Chafariz":
+		var a := ShaderMaterial.new()
+		a.shader = load("res://chafariz_agua.gdshader")
+		a.resource_name = nome
+		return a
+	if nome == "Queda_Chafariz" or nome == "Espuma_Chafariz":
+		var q := ShaderMaterial.new()
+		q.shader = load("res://chafariz_queda.gdshader")
+		q.set_shader_parameter("modo", 0 if nome == "Queda_Chafariz" else 1)
+		q.resource_name = nome
+		return q
+	return null
 
 func _loja(nome: String) -> String:
 	var novo: String = TROCA_LOJA.get(nome, "")

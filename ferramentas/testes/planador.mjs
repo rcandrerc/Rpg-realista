@@ -3,7 +3,7 @@
 // até o alto dela e não passa; sem pl o teto de altura é o de sempre (ORCAMENTO.altura); a velocidade do planador passa;
 // montado não plana.
 import './_relogio-fixo.mjs';
-import { Simulacao, MAPA_CLAREIRA, ORCAMENTO, PLANADOR, correnteEm } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, ORCAMENTO, PLANADOR, MOVIMENTO, correnteEm } from '../../shared/index.js';
 import { relevo } from '../../shared/relevo.js';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -35,6 +35,17 @@ ok(correnteEm(PLANADOR.correntes[0].x + PLANADOR.correntes[0].r + 1, PLANADOR.co
   ok(mandar(s, j, pts) === pts.length, `planando a ${ORCAMENTO.altura + 12} m do chão, descendo a ${PLANADOR.vel} m/s: tudo aceito`);
   const r = novo(); r.j.x = x0; r.j.z = z0; r.j.y = alto + 0.1; r.s.tempo += 1;
   ok(mandar(r.s, r.j, [{ x: x0, y: alto, z: z0 }]) === 0, 'a mesma altura sem planar: recusada (teto de sempre)');
+}
+// 1c) golpe no ar fecha o planador (André 2026-12-23: "fui teleportado pro chão"): o app segue mandando pl: 1 enquanto
+// cai em queda livre até o chão; o servidor aceita a queda toda (só descendo), sem correção
+{
+  const c = PLANADOR.correntes[0], x0 = c.x + 30, z0 = c.z;
+  const { s, j } = novo();
+  const alto = chao(s, x0, z0) + ORCAMENTO.altura + 30;
+  j.x = x0; j.z = z0; j.y = alto + 0.1; s.tempo += 1;
+  const pts = []; let y = alto, vy = 0;
+  for (let i = 0; i < 60 && y > chao(s, x0 + i * PLANADOR.vel * 0.05, z0) + ORCAMENTO.altura; i++) { pts.push({ x: x0 + i * PLANADOR.vel * 0.05, y, z: z0, pl: 1 }); vy -= MOVIMENTO.gravidade * 0.05; y += vy * 0.05; }
+  ok(pts.length > 5 && mandar(s, j, pts) === pts.length, `planador fechado no alto: a queda livre (${pts.length} posições) é aceita`);
 }
 // 1b) mergulho (joystick para a frente, André 21/12): mais rápido e descendo mais, por 6 s: tudo aceito
 {

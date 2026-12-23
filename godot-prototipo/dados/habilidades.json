@@ -7274,7 +7274,7 @@
    },
    "praca": {
     "nome": "Praça",
-    "m": "aurora_fonte",
+    "m": "cid_chafariz",
     "custo": {
      "pedra": 30
     },
@@ -7332,8 +7332,8 @@
      ]
     ],
     "chao": 5.5,
-    "w": 5.2,
-    "d": 5.2
+    "w": 5.24,
+    "d": 5.24
    },
    "taverna": {
     "nome": "Taverna",

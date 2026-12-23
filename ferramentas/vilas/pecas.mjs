@@ -261,6 +261,7 @@ export const CIDADE_PREDIOS = {
   cid_taverna: [...tavernaTerreo(), ...tavernaCima()], cid_taverna_terreo: tavernaTerreo(), cid_taverna_cima: tavernaCima(), cid_taverna_obra: tavernaObra(),
   cid_ferraria: ferraria(), cid_ferraria_obra: ferrariaObra(),
   ...comercioCidade(), cid_comercio_obra: comercioObra(),
+  cid_chafariz: [['@chafariz', [0, 0, 0], 0]], // o chafariz da Praça (André 2026-12-21: "o chafariz da praça está feio"; montar.mjs chafariz)
 };
 // torre de cristal: 4 x 4, três andares de pedra branca, telhado de torre e o cristal flutuando em cima
 const torre = () => [
