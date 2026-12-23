@@ -2360,13 +2360,16 @@ func colorir_niveis() -> void: # quando o herói sobe de nível, os nomes dos mo
 				l.modulate = cor_nivel(int(e.nivel))
 				break
 
-func criar_npc(id: String, pos: Vector3, nome: String, info := {}) -> void:
+func criar_npc(id: String, pos: Vector3, nome: String, info := {}, aos_poucos := false) -> void:
 	var t0 := Time.get_ticks_usec()
-	_criar_npc(id, pos, nome, info)
+	_criar_npc(id, pos, nome, info, aos_poucos)
 	if lentidao:
 		lentidao.ev("npc:" + id, t0)
 
-func _criar_npc(id: String, pos: Vector3, nome: String, info := {}) -> void:
+# FPS 2026-12-23 (Poco do André, app 5637, chegando no Juncal: npc:shibu 100 ms num quadro): o NPC das vilas que nasce
+# perto (npcs_das_vilas) monta em dois quadros: no primeiro só o corpo (modelo, escondido); no seguinte o nome, a cor, a
+# roupa e a arma, e aí aparece. O resultado é o mesmo; na entrada e no resto continua tudo de uma vez
+func _criar_npc(id: String, pos: Vector3, nome: String, info := {}, aos_poucos := false) -> void:
 	if str(info.get("funcao", "")) == "mural": # mural da Guilda (André 2026-11-18): sem corpo (o quadro é da Casa do
 		# Comércio); só o nome em cima e o botão de ação perto, como um NPC (André: tudo com botão de ação)
 		var mu := Node3D.new()
@@ -2388,6 +2391,20 @@ func _criar_npc(id: String, pos: Vector3, nome: String, info := {}) -> void:
 	no.position = pos
 	no.position.y = terreno.altura(pos.x, pos.z) if terreno else 0.0
 	no.rotation.y = float(info.get("ry", randf() * TAU))
+	if aos_poucos:
+		no.visible = false
+		await get_tree().process_frame
+		if not is_instance_valid(no) or no.is_queued_for_deletion():
+			return
+		no.visible = true
+		var t2 := Time.get_ticks_usec()
+		_vestir_npc(no, id, nome, info)
+		if lentidao:
+			lentidao.ev("npc2:" + id, t2)
+		return
+	_vestir_npc(no, id, nome, info)
+
+func _vestir_npc(no: Node3D, id: String, nome: String, info: Dictionary) -> void:
 	barra_vida(no, nome, Color(0, 0, 0, 0))
 	# nome do NPC com 14 px na Alegreya (direção de arte: estava pequeno e borrado)
 	for l in no.get_children():
@@ -5115,7 +5132,7 @@ func npcs_das_vilas(dt: float) -> void:
 				n.no.process_mode = Node.PROCESS_MODE_DISABLED if lg else Node.PROCESS_MODE_INHERIT
 				npcs.append(n)
 		elif n == null and d < NPC_VILA_NASCE and not criou:
-			criar_npc(MODELO_NPC.get(id, str(info.get("visual", "vivi"))), Vector3(float(info.x), 0, float(info.z)), str(info.nome).get_slice(",", 0), info)
+			criar_npc(MODELO_NPC.get(id, str(info.get("visual", "vivi"))), Vector3(float(info.x), 0, float(info.z)), str(info.nome).get_slice(",", 0), info, not (online != null and online._cobrindo))
 			criou = true
 		elif n != null and d > NPC_VILA_SAI and (conversa == null or conversa.npc != n):
 			npcs.erase(n)
