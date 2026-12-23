@@ -4590,7 +4590,8 @@ export const CIDADE = {
     // poço, praça, taverna e capela: sem função, pedidos para subir de Era. Modelos de Aurora por enquanto (o irmão do André faz os da cidade em cidade_cla; trocar o m quando chegarem)
     // bancos (cidade viva parte 4, André 2026-12-18 "na praça um brinquedo pra sentar"): [modelo, x, z, ry] no espaço da praça;
     // quem senta olha para ry (de frente para a fonte)
-    praca: { nome: 'Praça', m: 'aurora_fonte', custo: { pedra: 30 }, obraH: 4,
+    // o chafariz (André 2026-12-21: "o chafariz da praça está feio"): cid_chafariz no lugar da fonte de Aurora (aurora_fonte fica no vilas.glb)
+    praca: { nome: 'Praça', m: 'cid_chafariz', custo: { pedra: 30 }, obraH: 4,
       bancos: [['banco', 0, 3.9, Math.PI], ['banco', 0, -3.9, 0], ['banco', 3.9, 0, -Math.PI / 2], ['banco', -3.9, 0, Math.PI / 2]],
       // cara de praça (André 2026-12-19: "pensei que ia ter uma praça meio que pré-pronta", via só a fonte): lampiões nos quatro
       // cantos e chão de pedrinha em volta (raio chao m, pintado no CIDADE.chao quando a praça vai para o chão)

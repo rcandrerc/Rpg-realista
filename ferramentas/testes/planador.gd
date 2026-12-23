@@ -104,6 +104,17 @@ func _rodar() -> void:
 	var virou: float = absf(wrapf(mov.ry - ry0, -PI, PI))
 	ok(virou > 0.25 and virou < float(P.curva) * 1.05 and absf(mov.arfagem) < 0.05, "para o lado: vira devagar (%.2f rad em 1 s, bico %.2f)" % [virou, mov.arfagem])
 
+	# 2b) golpe no ar (André 23/12): o planador fecha, o herói cai do alto e o app avisa o servidor (pl) até pousar
+	mov.y += 20.0
+	mov.fechar_planador()
+	ok(not mov.planando and mov.caindo_do_planador, "golpe no ar: fecha e marca a queda")
+	t = 0.0
+	while not mov.chao and t < 10.0:
+		mov.passo(DT, 0.0, 0.0, false, true)
+		t += DT
+	ok(mov.chao and not mov.caindo_do_planador and t > 1.0, "cai até o chão e a marca some ao pousar (%.1f s)" % t)
+	abrir(mov, Vector3(float(c.x) + 15.0, 0.0, float(c.z)))
+	mov.y += 20.0
 	# 3) pulo fecha, dash fecha, montado não abre
 	ok(mov.pular() == "fecha_planador" and not mov.planando, "pulo de novo fecha")
 	abrir(mov, Vector3(float(c.x) + 15.0, 0.0, float(c.z)))
