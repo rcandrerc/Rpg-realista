@@ -667,13 +667,14 @@ const ROUPA_OFICIO := {
 	"leilao": ["cabelo_m", {"veste": {"tunica": 0x2f5a3a, "faixa": 0xd4a84a}, "tinta": {"cabelo": 0x1e1a18, "roupa": 0x2f5a3a, "calca": 0x2a2620}}],
 	"resetar": ["cabelo_m", {"roupa": "peitoral3,calca3,botas3,capa3", "arma": "espada", "tinta": {"cabelo": 0x2a2622, "roupa": 0x3c4a5e, "calca": 0x2b2a30}}],
 	"alquimia": ["vivi", {"veste": {"tunica": 0x3e2a5c, "saia": 0x3e2a5c, "ate": "canela", "faixa": 0xc9a23a, "avental": 0x4a3626}, "tinta": {"cabelo": 0x6a3a8a, "roupa": 0x3e2a5c, "calca": 0x2e2a30}}],
+	"guilda": ["shino", {"roupa": "peitoral1,calca1,botas1,capa1", "arma": "espada", "tinta": {"cabelo": 0x7a3a1e, "roupa": 0x5a4028, "calca": 0x2e2a26}}], # a mestra da Guilda (André 2026-12-23)
 }
 const OFICIO_FALA := {"ferreiro": "Conserto o que estiver gasto e compro o que você não quer mais.", "loja": "Dá uma olhada no que eu tenho. E se quiser vender algo, eu compro.", "cavalo": "Cavalo bom, bem tratado e ferrado. Quer levar um?",
 	"leilao": "Bem-vindo à Casa do Comércio. Quer vender ou comprar? O leilão vale para o mundo todo.", "resetar": "Quer refazer os seus pontos de atributo? Eu devolvo tudo e você distribui de novo.",
-	"alquimia": "Traga catalisadores fracos e ouro, que eu faço um mais forte.", "mural": "Contratos da Guilda dos Aventureiros."}
-const OFICIO_NOME := {"ferreiro": "Ferreiro", "cavalo": "Tratador", "loja": "Vendedor", "leilao": "Leiloeiro", "resetar": "Instrutor", "alquimia": "Alquimista", "mural": "Mural de contratos"}
+	"alquimia": "Traga catalisadores fracos e ouro, que eu faço um mais forte.", "mural": "Contratos da Guilda dos Aventureiros.", "guilda": "Contrato novo todo dia. Escolha o seu."}
+const OFICIO_NOME := {"ferreiro": "Ferreiro", "cavalo": "Tratador", "loja": "Vendedor", "leilao": "Leiloeiro", "resetar": "Instrutor", "alquimia": "Alquimista", "mural": "Mural de contratos", "guilda": "Mestra da Guilda"}
 # o que cada um oferece (conversa.gd ACOES); o mural abre direto a aba Guilda (conversa.gd)
-const OFICIO_ACOES := {"ferreiro": ["vender", "consertar"], "cavalo": [], "loja": ["comprar", "vender"], "leilao": ["leilao"], "resetar": ["resetar"], "alquimia": ["alquimia"], "mural": []}
+const OFICIO_ACOES := {"ferreiro": ["vender", "consertar"], "cavalo": [], "loja": ["comprar", "vender"], "leilao": ["leilao"], "resetar": ["resetar"], "alquimia": ["alquimia"], "mural": [], "guilda": ["guilda"]}
 func roupa_oficio(f: String) -> Array:
 	return ROUPA_OFICIO.get(f, ROUPA_OFICIO.loja)
 func oficios_em(B: Dictionary) -> Array:

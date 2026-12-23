@@ -71,7 +71,9 @@ ok(novos.length >= 20 && Math.min(...novos.map((c) => c.nivel)) > 30 && Math.max
 const sim = new Simulacao(M);
 for (const c of [...novos, ...M.caca.filter((o) => o.raca)]) {
   const ci = M.caca.indexOf(c), vivos = sim.cacas[ci].vagas.filter((vg) => vg.e && vg.e.vida > 0);
-  const chao = vivos.every((vg) => Math.abs(vg.e.y ?? 0) < 30 && Math.hypot(vg.e.x - c.x, vg.e.z - c.z) <= c.r + 0.5);
+  // grupos espalhados (GRUPOS_CACA, 23/12): cada bicho fica no chão do seu grupo, em volta do campo
+  const noLugar = (vg) => (c.espalhado ? Math.hypot(vg.e.x - c.centros[vg.g][0], vg.e.z - c.centros[vg.g][1]) <= c.rg + 0.5 : Math.hypot(vg.e.x - c.x, vg.e.z - c.z) <= c.r + 0.5);
+  const chao = vivos.every((vg) => Math.abs(vg.e.y ?? 0) < 30 && noLugar(vg));
   ok(vivos.length === c.n * (c.grupos || 1) && chao, `${c.id} Nv ${c.nivel}: ${vivos.length} monstros dentro do campo`);
 }
 

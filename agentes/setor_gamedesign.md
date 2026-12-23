@@ -3,6 +3,7 @@
 - Sem classe; uma linha de armadura; sem mithril.
 - Clãs: líder + 4 recrutas (`CLA.recrutas`); a base do clã virou a cidade do clã (`agentes/setor_cidade.md`); arena PvP 5x5 e X1 (15/12).
 - Dano de monstro +32% por nível, base 1.8x; não mexer nas habilidades.
+- Campos de caça (23/12, André): 3 grupos de 11 espalhados ~30 m para puxar e juntar (`GRUPOS_CACA`), bicho de campo vê a 9 m, nasce sempre (sem folga do jogador). Vida dos monstros só sobe se o André testar e achar rápido.
 - Aldeias pequenas: máximo 5 terrenos.
 - História apagada (22/12, só o nível libera); economia/lojas abortadas até o André pedir; missões diárias e da Guilda estão ligadas (`MISSOES_LIGA`).
 - Todo valor novo entra em `shared/dados.js` com número e motivo.
