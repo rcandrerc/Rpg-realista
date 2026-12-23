@@ -253,7 +253,11 @@ export const Caravana = {
       // jogador ali consertando. Escolta da missão com o jogador ainda nela: espera o conserto (reputacao.js dá o aviso e o prazo)
       const qbMissao = K.missao && L.prog.carrinho?.quebrado && !L.morto && this.escoltaVivaRep?.(K);
       if (K.missao && !L.morto && (qbMissao || ((L.prog.carrinho?.packs || []).length && this.escoltaVivaRep?.(K))) && K.fase === 'fim' && K.ok !== false && !(K.entregues | 0)) { K.fase = 'entregar'; K.ok = undefined; }
-      const fim = K.fase === 'fim' || t > K.ate || L.morto || (!qbMissao && L.prog.carrinho?.quebrado && !(L.prog.carrinho.packs || []).length && K.fase !== 'fazer' && K.fase !== 'ir' && K.fase !== 'carro');
+      // o líder caiu durante a caravana (fora da missão de escolta, que tem a regra dela): termina. Ele levanta em 3,5 s
+      // (HEROI.renascer) e este passo roda a cada 60 s, então L.morto quase nunca era visto (André 2026-12-23: o Varek ia
+      // de carrinho vazio até o Posto do Oeste, caía, levantava no totem e voltava para o mesmo carrinho, 4 quedas em 2 min)
+      if (!K.missao && (L.renasceuT ?? -1e9) > (K.t0 ?? 0)) K.caiu = true;
+      const fim = K.fase === 'fim' || t > K.ate || L.morto || K.caiu || (!qbMissao && L.prog.carrinho?.quebrado && !(L.prog.carrinho.packs || []).length && K.fase !== 'fazer' && K.fase !== 'ir' && K.fase !== 'carro');
       if (fim) this.fimCaravanaNpc(C, E, L, K.fase === 'fim' && K.ok !== false);
       return false; // fimCaravanaNpc já salva
     }
@@ -396,7 +400,7 @@ export const Caravana = {
     const c0 = L?.prog.carrinho, perdeu = !K.empacou && K.feitos > 0 && !(ok && K.entregues >= K.feitos);
     this.contaRota(E, chave, { feitos: K.feitos, ent: K.entregues, ouro: K.ouro, seg: Math.max(0, this.tempo - (K.t0 || this.tempo)), emp: K.empacou ? 1 : 0, rou: perdeu ? 1 : 0, qb: c0?.quebrado ? 1 : 0, mortes: L?.morto ? 1 : 0 });
     if (K.empacou) R.quente = Date.now() + CARAVANA.quenteH * 3600e3; // o carrinho empacou no caminho: evita essa rota por um tempo (antes tentava a mesma de novo)
-    else if (K.feitos > 0) { // só conta a viagem que levou pack (sem pack feito não houve risco)
+    else if (K.feitos > 0 || K.caiu) { // conta a viagem que levou pack ou em que o líder caiu (antes, caindo a caminho de fazer os packs, a rota nunca esquentava e ele voltava sempre para a mesma)
       R.r.push(ok && K.entregues >= K.feitos ? 1 : 0); if (R.r.length > CARAVANA.lembra) R.r.shift();
       if (R.r.filter((v) => !v).length >= CARAVANA.quente) { R.quente = Date.now() + CARAVANA.quenteH * 3600e3; R.r = []; }
     }
@@ -413,7 +417,7 @@ export const Caravana = {
       }
       L.progSujo = true;
     }
-    this.logCar(E, K.empacou ? `Caravana empacou no caminho (${K.entregues}/${K.feitos} entregues)` : ok ? `Caravana voltou: ${K.entregues} pack(s), +${K.ouro} de ouro no cofre` : `Caravana perdida (${K.entregues}/${K.feitos} entregues)`, K.ouro || 0);
+    this.logCar(E, K.empacou ? `Caravana empacou no caminho (${K.entregues}/${K.feitos} entregues)` : K.caiu ? `Caravana perdida: o líder caiu (${K.entregues}/${K.feitos} entregues)` : ok ? `Caravana voltou: ${K.entregues} pack(s), +${K.ouro} de ouro no cofre` : `Caravana perdida (${K.entregues}/${K.feitos} entregues)`, K.ouro || 0);
     this.salvarClasNpc?.();
   },
   // André 2026-12-09 (opção 1, só medir): contador por rota (E.rs[A>B]) de viagens, packs, roubos, empacadas, carrinho quebrado, mortes
