@@ -5,10 +5,10 @@ name: Scripts do Godot
 
 on:
   pull_request:
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/lore_preparar.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', '.github/workflows/scripts-godot.yml']
   push:
     branches: [main]
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/lore_preparar.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', '.github/workflows/scripts-godot.yml']
   workflow_dispatch:
 
 permissions:
@@ -75,6 +75,11 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/lore_preparar.gd > /tmp/lore_preparar.log 2>&1 && ok=1 || ok=0
           grep -E "^(armadura_|FALHA|lore_preparar)" /tmp/lore_preparar.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/lore_preparar.log; exit 1; }
+      - name: Encaixe prévio do Lore (o que a fila grava = o que o vestir gravaria)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/lore_previo.gd > /tmp/lore_previo.log 2>&1 && ok=1 || ok=0
+          grep -E "^(trajes|prévio|  vestir|FALHA|lore_previo)" /tmp/lore_previo.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/lore_previo.log; exit 1; }
       - name: Chão de perto só perto da câmera (sem buraco andando nem no teleporte)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/chao_perto.gd > /tmp/chao.log 2>&1 && ok=1 || ok=0

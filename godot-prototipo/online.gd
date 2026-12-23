@@ -94,6 +94,7 @@ var carregando: Label # "Conectando…" em cima da capa enquanto ainda não dá 
 # A capa já abre cobrindo tudo e só sai quando o jogador escolhe (login, jogar sozinho) ou quando a primeira foto
 # do servidor chega (aí o criador da conta nova já abriu por cima).
 const DestinoPrevio = preload("res://destino_previo.gd")
+const Lore = preload("res://lore.gd")
 var _renasce = null # Vector3: onde vou levantar (evento renasce), marcado no destino_previo até levantar
 var _cobrindo := false # capa na tela sem o painel: esperando o servidor
 var _cobrir_t := 0.0 # segurança: sem resposta em alguns segundos, libera o jogo
@@ -2184,7 +2185,11 @@ func reservar_corpo(vis: String) -> void:
 		_vestido_quente[vis] = true
 		var tv := Time.get_ticks_usec()
 		m.Armadura.vestir(o.no, m.Armadura.de_texto(VESTIR_QUENTE))
-		_marca("o:vestir_quente", tv)
+		tv = _marca("o:vestir_quente", tv)
+		# encaixe prévio (André 2026-12-23): a fila dos trajes de bot neste corpo; a pele dele é lida aqui, atrás da capa
+		if vis in m.P.dados.get("criador", {}).get("corpos", []):
+			Lore.previo_corpo(o.no, o.esq, m.P.dados.get("lore", {}))
+		_marca("o:lore_previo", tv)
 	_soltar_corpo(o)
 
 const VESTIR_QUENTE := "chapeu0,peitoral0,calca0,botas0,capa0"
@@ -2299,6 +2304,9 @@ func _process_parte(dt: float) -> void:
 	_passo(dt)
 	_passo_perigo(dt)
 	_repor_reserva(dt)
+	var tl := Time.get_ticks_usec()
+	Lore.previo_passo(dt, dt < 0.045) # encaixe prévio do Lore (lore.gd): uma malha lida da placa só com o quadro folgado
+	_marca("on:lore_previo", tl)
 	ms = lerp(ms, (Time.get_ticks_usec() - t0) / 1000.0, 0.05)
 
 func _passo(dt: float) -> void:
