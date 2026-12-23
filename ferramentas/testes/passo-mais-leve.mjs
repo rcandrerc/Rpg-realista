@@ -1732,7 +1732,7 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   s.adicionarJogador('h22', 'Outra raça', undefined, { conta: 2200 }); const h22 = s.jogadores.get('h22'); h22.entrandoAte = 0; h22.prog.nivel = 50;
   const racas = new Set(janelas.map((S) => s.racaDe(S.amiga)));
   h22.prog.raca = [...Object.keys(RACAS)].find((r) => racas.has(r) && r !== RACA_PADRAO) || RACA_PADRAO;
-  const noCampo = () => { for (const S of janelas) { const j = S.amiga, ia = j?.ia; if (!j || j.morto || !ia || ia.av?.fase === 'cacar') continue; const c = S.campoAmiga(j); if (!c) continue; const [cx, cz] = c.centros ? c.centros[Math.floor(rnd() * c.centros.length)] : [c.x, c.z]; j.x = cx + (rnd() - 0.5) * 6; j.z = cz + (rnd() - 0.5) * 6; // 23/12: no meio de um grupo (GRUPOS_CACA espalhados) j.y = s.terreno.altura(j.x, j.z, 999); ia.av = { fase: 'cacar', c, coleta: null, ate: s.tempo + 400, dur: 400 }; ia.viagem = null; } };
+  const noCampo = () => { for (const S of janelas) { const j = S.amiga, ia = j?.ia; if (!j || j.morto || !ia || ia.av?.fase === 'cacar') continue; const c = S.campoAmiga(j); if (!c) continue; const [cx, cz] = c.centros ? c.centros[Math.floor(rnd() * c.centros.length)] : [c.x, c.z]; j.x = cx + (rnd() - 0.5) * 6; j.z = cz + (rnd() - 0.5) * 6; /* 23/12: no meio de um grupo (GRUPOS_CACA espalhados) */ j.y = s.terreno.altura(j.x, j.z, 999); ia.av = { fase: 'cacar', c, coleta: null, ate: s.tempo + 400, dur: 400 }; ia.viagem = null; } };
   const warn22 = console.warn; console.warn = () => {};
   for (let i = 0; i < 500; i++) {
     if (i % 100 === 0) {
