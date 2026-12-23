@@ -29,7 +29,7 @@ export function classeEm(x, z) {
 const SEMENTES = [['vael', 32, 114], ['ilha', 181, 137], ['aurora', 150, 225], ['leste', 380, 150]];
 // Vael e Aurora são o MESMO chão no desenho (a ponta do oeste, onde ficam as vilas, liga as duas). A costa é a do
 // pedaço inteiro; só o nome muda: do desenho (110, 147) para baixo e para a direita é Aurora.
-const AURORA_DE = (i, j) => i >= 110 && j >= 147;
+const AURORA_DE = (i, j) => (i >= 110 && j >= 147) || (i >= 128 && j >= 135); // do 128 para a direita o mar já separa (a costa norte de Aurora fica abaixo da linha 135)
 function separar() {
   const id = new Int16Array(NX * NZ).fill(-1), fila = new Int32Array(NX * NZ);
   let n = 0;

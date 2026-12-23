@@ -300,7 +300,7 @@ export const CAMPOS_GEADA = [
   { id: 'gcaca12', tipo: 'maw', nivel: 30, x: 319, z: 556, chefe: 'warrok', porta: [186, 589] },
 ];
 export const VEIOS_GEADA = [
-  ['pedra', 295, 590, 'gcaca6'], ['pedra', 239, 456, 'gcaca5'], ['pedra', 99, 438, 'gcaca1'], ['pedra', 73, 596, 'gcaca2'], ['pedra', 258, 726, 'gcaca4'],
+  ['pedra', 295, 590, 'gcaca6'], ['pedra', 239, 456, 'gcaca5'], ['pedra', 99, 438, 'gcaca1'], ['pedra', 73, 596, 'gcaca2'], ['pedra', 268, 714, 'gcaca4'],
   ['cobre', 262, 632, 'gcaca6'], ['cobre', 211, 470, 'gcaca3'], ['cobre', 87, 506, 'gcaca1'], ['cobre', 279, 458, 'gcaca11'],
   // mapa novo (2026-12-23): todo campo com cobre a menos de 75 m
   ['cobre', 30, 660, 'gcaca2'], ['cobre', 215, 700, 'gcaca4'], ['cobre', 335, 600, 'gcaca12'],
@@ -351,20 +351,30 @@ function ramificar(G, dist) {
       }
     }
     if (!melhor) { if (rodada2) break; alvos.forEach((l) => feitos.add(l.id)); continue; }
-    const { L } = melhor, p = [melhor.p[0], melhor.p[1]]; feitos.add(L.id);
-    const dx = L.x - p[0], dz = L.z - p[1], d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d;
-    const fim = [L.x - ux * L.r * 0.4, L.z - uz * L.r * 0.4]; // entra na clareira
+    const { L } = melhor; feitos.add(L.id);
     const passaLonge = (C) => C.every(([x, z]) => !hoje(x, z) && longeDoRio(x, z) && !porCimaDeCaverna(x, z) && todos.every((o) => o === L || o.tipo === 'porto' || o.tipo === 'vila' || o.tipo === 'posto' || Math.hypot(x - o.x, z - o.z) > o.r + 8));
-    let escolha = null;
-    // a curva para um lado ou para o outro (cada vez mais aberta) até passar longe de tudo; sem nenhuma que passe, a
-    // que esbarra em menos pontos
-    const sg = L.id.length % 2 ? 1 : -1;
-    let menos = Infinity;
-    for (const lado of [0.2, -0.2, 0.08, -0.08, 0, 0.35, -0.35, 0.5, -0.5].map((v) => v * sg)) {
-      const meio = [(p[0] + fim[0]) / 2 - uz * d * lado, (p[1] + fim[1]) / 2 + ux * d * lado];
-      const pts = [p, meio, fim], C = curva(pts), ruins = C.filter((q) => !passaLonge([q])).length;
-      if (ruins < menos) { menos = ruins; escolha = pts; }
-      if (!ruins) break;
+    // de onde sai: o ponto da rede mais perto; se toda curva dali esbarra em alguma coisa (mapa novo, 2026-12-23: a trilha
+    // de um campo da Geada cortava o meio de outro), tenta os próximos pontos da rede, do mais perto para o mais longe
+    const T = terraEm(G, L.x, L.z), cands = [melhor.p];
+    if (rodada2) {
+      const outros = rede.filter((q) => q !== melhor.p && terraEm(G, q[0], q[1]) === T).map((q) => [Math.hypot(q[0] - L.x, q[1] - L.z) * q[2] * (cruzaRio(q, L) ? 4 : 1), q]);
+      outros.sort((a, b) => a[0] - b[0]); for (const [, q] of outros.slice(0, 60)) if (cands.every((c) => Math.hypot(c[0] - q[0], c[1] - q[1]) > 6)) cands.push(q);
+    }
+    let escolha = null, menos = Infinity;
+    for (const c of cands.slice(0, 12)) {
+      const p = [c[0], c[1]];
+      const dx = L.x - p[0], dz = L.z - p[1], d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d;
+      const fim = [L.x - ux * L.r * 0.4, L.z - uz * L.r * 0.4]; // entra na clareira
+      // a curva para um lado ou para o outro (cada vez mais aberta) até passar longe de tudo; sem nenhuma que passe, a
+      // que esbarra em menos pontos
+      const sg = L.id.length % 2 ? 1 : -1;
+      for (const lado of [0.2, -0.2, 0.08, -0.08, 0, 0.35, -0.35, 0.5, -0.5].map((v) => v * sg)) {
+        const meio = [(p[0] + fim[0]) / 2 - uz * d * lado, (p[1] + fim[1]) / 2 + ux * d * lado];
+        const pts = [p, meio, fim], C = curva(pts), ruins = C.filter((q) => !passaLonge([q])).length;
+        if (ruins < menos) { menos = ruins; escolha = pts; }
+        if (!ruins) break;
+      }
+      if (!menos) break;
     }
     ESTRADAS_MUNDO.push({ id: `t_${L.id}`, nome: 'Trilha', trilha: true, larg: 2.6, ...(rodada2 ? { geada: true } : {}), pontos: escolha.map(([x, z]) => [+x.toFixed(1), +z.toFixed(1)]) });
     // a trilha nova também vira rede, menos o pedaço perto do campo (trilha não sai de dentro de clareira: nada de
@@ -385,7 +395,10 @@ const LARG_ESTRADA = 4, OMBRO = 7;
 // Aurora virava Vael, a primeira da lista, e a rota dizia "outra terra")
 function terraPerto(x, z) {
   const t = terraNoPonto(x, z); if (t) return t;
-  for (const r of [12, 24, 36]) for (let a = 0; a < 8; a++) { const u = terraNoPonto(x + Math.cos(a * Math.PI / 4) * r, z + Math.sin(a * Math.PI / 4) * r); if (u) return u; }
+  for (const r of [12, 24, 36]) { // a que mais aparece na volta (na ponta de duas terras, a do lado certo)
+    const conta = {}; for (let a = 0; a < 8; a++) { const u = terraNoPonto(x + Math.cos(a * Math.PI / 4) * r, z + Math.sin(a * Math.PI / 4) * r); if (u) conta[u] = (conta[u] || 0) + 1; }
+    const melhor = Object.keys(conta).sort((p, q) => conta[q] - conta[p])[0]; if (melhor) return melhor;
+  }
   return null;
 }
 const CAIS_FEITOS = { ok: false };

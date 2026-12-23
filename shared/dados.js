@@ -2899,7 +2899,8 @@ export const DUNGEON_VELADOS = dungeonDoMundo({
 // natural): ~760 m de caminho, escalada, degraus, buraco e pulo entre pedras a cada 2 salões, 15 ondas, 3 fogueiras.
 // Mapa: ferramentas/dungeons/mapas.py semente 37 + gerar-mundo.mjs (flip 1, giro 120°: 6 m de rocha por cima, nada no mar)
 export const DUNGEON_RIO = dungeonDoMundo({
-  id: 'rio', nome: 'Rio Subterrâneo', desc: 'Embaixo do Rio dos Juncos corre um rio escondido. As maws fazem ninho nas margens e a Mãe-Maw, rainha do rio, espera no último salão.', semente: 37, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
+  id: 'rio', nome: 'Rio Subterrâneo', desc: 'Embaixo do Rio dos Juncos corre um rio escondido. As maws fazem ninho nas margens e a Mãe-Maw, rainha do rio, espera no último salão.', semente: 37, semParkour: true, mar: true, // mapa novo (2026-12-23): o fundo passa por baixo do mar do norte (dungeon é mundo à parte)
+  // André 2026-12-09: sem parkour, como a Coração de Cristal
   base: -34,
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
@@ -3027,7 +3028,7 @@ export const DUNGEON_CRISTAL = dungeonDoMundo({
 // Mapa: mapas.py semente 53 (v2) + gerar-mundo.mjs (flip -1, giro 0°, 6 m de rocha)
 export const DUNGEON_FORJA = dungeonDoMundo({
   id: 'forja', nome: 'Forja Afundada', desc: 'Uma forja antiga engolida pela Serra de Aurora. Golens de pedra, o Golem de Magma com a bola de fogo e, no fundo, Cinzaréu, o Dragão da Forja.', semente: 53, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
-  base: -8.5,
+  base: -22, // mapa novo (2026-12-23): mais funda, a serra de Aurora é mais baixa em volta
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
     { x: 38.34, y: 12.8, r: 11.09, h: 0, tipo: 'sala' },
@@ -3095,7 +3096,7 @@ export const DUNGEON_FORJA = dungeonDoMundo({
 // Mapa: mapas.py semente 67 (v2) + gerar-mundo.mjs (flip 1, giro -150°, 6,5 m de rocha; o giro -105° caía por cima da Forja)
 export const DUNGEON_VESPER = dungeonDoMundo({
   id: 'vesper', nome: 'Santuário de Vesper', desc: 'No fundo da Névoa fica o santuário de Vesper. Imps, lobos e Warroks servem o Arauto de Vesper, a Voz da Névoa. A dungeon mais difícil de Aethra.', semente: 67, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
-  base: -10,
+  base: -16, // mapa novo (2026-12-23): mais funda
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
     { x: 46.74, y: -9.28, r: 8.37, h: 0, tipo: 'sala' },
@@ -3524,7 +3525,8 @@ export const MERCADORES_MUNDO = [
   { id: 'm_perola', nome: 'Maré', merch: 'perola', lugar: 'porto_ilha_o', cais: 'porto_ilha_o', dx: 2, dz: 6, ry: -1.6, visual: 'vivi', veste: { tunica: 0x3a7a9a, saia: 0x3a7a9a, ate: 'joelho', faixa: 0xe8e4f4 }, tinta: { cabelo: 0x1a2a3a, roupa: 0x3a7a9a, calca: 0x2f4a6a } },
   { id: 'm_ervas', nome: 'Velho Sálvio', merch: 'ervas', lugar: 'porto_aurora', cais: 'porto_aurora', dx: 3, dz: 5, ry: -1.6, visual: 'cabelo_m', escala: 0.98, veste: { tunica: 0x4a7a3a, faixa: 0x2a3a1a }, tinta: { cabelo: 0xd9d2c6, roupa: 0x4a7a3a, calca: 0x3a3028 } },
   { id: 'm_obsid', nome: 'Ônix', merch: 'obsid', lugar: 'vila_aurora', dx: -15, dz: -18, ry: 0.8, visual: 'cabelo_m', escala: 1.08, veste: { tunica: 0x3a3040, faixa: 0x8a6ad0 }, tinta: { cabelo: 0x1a1a1a, roupa: 0x3a3040, calca: 0x2a2a2a } },
-  { id: 'm_brasa', nome: 'Fagulha', merch: 'brasa', lugar: 'posto_leste', dx: -3, dz: 5, ry: 3.4, visual: 'vivi', veste: { tunica: 0xb8401e, saia: 0xb8401e, ate: 'joelho', faixa: 0xffb040 }, tinta: { cabelo: 0xb83a1a, roupa: 0xb8401e, calca: 0x3a2a20 } },
+  { id: 'm_brasa', nome: 'Fagulha', merch: 'brasa', lugar: 'porto_leste', cais: 'porto_leste', dx: 3, dz: 5, ry: -1.6, // mapa novo (2026-12-23): no Cais Leste
+  visual: 'vivi', veste: { tunica: 0xb8401e, saia: 0xb8401e, ate: 'joelho', faixa: 0xffb040 }, tinta: { cabelo: 0xb83a1a, roupa: 0xb8401e, calca: 0x3a2a20 } },
   { id: 'm_sal', nome: 'Bartolo', merch: 'sal', lugar: 'porto_ilha_l', cais: 'porto_ilha_l', dx: 0, dz: 0, ry: 0, visual: 'cabelo_m', escala: 1.04, veste: { tunica: 0x2e5a6a, faixa: 0xc8a050 }, tinta: { cabelo: 0x3a2a1a, roupa: 0x2e5a6a, calca: 0x2a3440 } },
 ];
 for (const n of MERCADORES_MUNDO) {
