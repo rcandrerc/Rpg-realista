@@ -57,6 +57,6 @@ ok(db.lerProgresso(a)?.nivel === 3, 'não repete: o que ele joga depois fica');
   let n = 0, nj = 0;
   for (let x = -600; x <= 600; x += 40) for (let z = -600; z <= 600; z += 40) if (!motivoBase(x, z, 'chama', []) && !zonaFechadaEm(j.prog, x, z)) { n++; if (!s.motivoLugarBase(j, x, z, 'chama', [])) nj++; }
   ok(BASE_NEVOA.trava && n > 20 && nj === n, `Nv 1: muitos lugares de base fora da névoa (${nj}/${n})`);
-  ok(!!s.motivoLugarBase(j, 546, 43, 'chama', []), 'na névoa (Leste de Vael) o jogador não funda');
+  ok(!!s.motivoLugarBase(j, 1100, -100, 'chama', []), 'na névoa (Costa de Vael, mapa novo) o jogador não funda');
 }
 process.exit(process.exitCode || 0);

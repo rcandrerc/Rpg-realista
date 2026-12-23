@@ -9,8 +9,10 @@ const j = s.adicionarJogador('A', 'Ana');
 const T = (id) => TOTENS.lista.find((t) => t.id === id);
 const correr = (seg) => { const ev = []; for (let t = 0; t < seg / 0.05; t++) ev.push(...s.passo(0.05)); return ev; };
 const avisos = (ev) => ev.filter((e) => e.t === 'aviso' && e.para === 'A').map((e) => e.texto).join(' | ');
-ok(TOTENS.lista.length === 9, '9 totens (Entrega 3: Pouso da Serra e Último Pouso)');
-ok(taxaTotem(T('clareira'), T('clareira')) === 50 && taxaTotem(T('clareira'), T('rio_claro')) === 195 && taxaTotem(T('clareira'), T('aurora')) === 865, 'taxas por distância');
+ok(TOTENS.lista.length === 14, '14 totens (mapa novo 2026-12-23: Costa Leste, Norte da Ilha Leste e um em cada gelo)');
+// preço pela distância (0,8 ouro/m de 5 em 5, mín. 50): mapa novo (2026-12-23), as contas saem da distância de hoje
+const TX = taxaTotem(T('clareira'), T('rio_claro')), TJ = taxaTotem(T('rio_claro'), T('juncos'));
+ok(taxaTotem(T('clareira'), T('clareira')) === 50 && TX > 50 && taxaTotem(T('clareira'), T('aurora')) > TX && TX % 5 === 0, `taxas por distância (Rio Claro ${TX}, Aurora ${taxaTotem(T('clareira'), T('aurora'))})`);
 // pontos de partida (André 2026-12-09): o Juncal (Geada) custa o mesmo que a Clareira (Chama), para todos
 ok(taxaTotem(T('juncos'), T('clareira')) === taxaTotem(T('clareira'), T('juncos')) && taxaTotem(T('clareira'), T('juncos')) > 50, `preço por distância é igual nos dois sentidos (${taxaTotem(T('clareira'), T('juncos'))})`);
 ok(TOTENS.lista.filter((t) => t.partida).map((t) => t.id).join() === 'clareira,juncos', 'só a Clareira e o Juncal são pontos de partida');
@@ -32,23 +34,23 @@ ok(/ainda não visitou/.test(avisos(ev)), 'não descoberto não vai');
 // descoberto, sem ouro: não vai
 j.prog.totens.push('rio_claro'); j.prog.ouro = 100;
 s.irTotem('A', 'rio_claro'); ev = correr(0.1);
-ok(/Faltam 95 de ouro/.test(avisos(ev)), 'sem ouro não vai');
+ok(new RegExp(`Faltam ${TX - 100} de ouro`).test(avisos(ev)), 'sem ouro não vai');
 // com ouro: canaliza e chega, paga 195
-j.prog.ouro = 1000;
+const OURO = TX + TJ + 300; j.prog.ouro = OURO;
 s.irTotem('A', 'rio_claro'); ev = correr(TOTENS.canal + 0.3);
 const R = T('rio_claro');
-ok(Math.hypot(j.x - R.x, j.z - R.z) < 5 && j.prog.ouro === 805 && j.prog.totem === 'rio_claro', `chegou no Rio Claro e pagou: ${j.prog.ouro} | ` + avisos(ev));
+ok(Math.hypot(j.x - R.x, j.z - R.z) < 5 && j.prog.ouro === OURO - TX && j.prog.totem === 'rio_claro', `chegou no Rio Claro e pagou: ${j.prog.ouro} | ` + avisos(ev));
 ok(ev.some((e) => e.t === 'vila' && e.fase === 'chegou' && e.totem === 'rio_claro'), 'evento de chegada para o app');
 // andar cancela
 Object.assign(j, { x: R.x + 3, z: R.z });
 s.irTotem('A', 'clareira'); correr(1); j.x += 2; ev = correr(TOTENS.canal);
-ok(Math.hypot(j.x - R.x, j.z - R.z) < 6 && j.prog.ouro === 805, 'andou: cancelou sem cobrar | ' + avisos(ev));
+ok(Math.hypot(j.x - R.x, j.z - R.z) < 6 && j.prog.ouro === OURO - TX, 'andou: cancelou sem cobrar | ' + avisos(ev));
 // jogador indo ao Juncal paga pela distância (André 2026-12-19); depois volta para o Rio Claro
 Object.assign(j, { x: R.x + 3, z: R.z, y: s.terreno.altura(R.x + 3, R.z) }); j.prog.totens.push('juncos');
 s.irTotem('A', 'juncos'); ev = correr(TOTENS.canal + 0.3);
 const JU = T('juncos');
-ok(Math.hypot(j.x - JU.x, j.z - JU.z) < 5 && j.prog.ouro === 180, `chegou no Juncal pagando 625 (distância): ${j.prog.ouro} | ` + avisos(ev));
-j.prog.ouro = 805;
+ok(Math.hypot(j.x - JU.x, j.z - JU.z) < 5 && j.prog.ouro === OURO - TX - TJ, `chegou no Juncal pagando ${TJ} (distância): ${j.prog.ouro} | ` + avisos(ev));
+j.prog.ouro = OURO - TX;
 // área segura: monstro do lado não bate
 const b = s.inimigos.find((e) => !e.morto);
 Object.assign(j, { x: R.x + 3, z: R.z, y: s.terreno.altura(R.x + 2, R.z), vida: j.vidaMax });

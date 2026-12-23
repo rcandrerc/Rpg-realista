@@ -52,7 +52,7 @@ const local = (q) => { const dx = q.x - B.x, dz = q.z - B.z, sn = Math.sin(B.ry)
 const rodada = (nome, atras) => {
   const pk = () => ({ k: A.merch, ox: Math.round(A.x), oz: Math.round(A.z), mo: A.id, ra: 'geada' }), N = atras ? membros.length : 6;
   const c = carrinhoNovo(); c.comb = 999; c.lv = 3; c.packs = atras ? [] : Array.from({ length: 6 }, pk);
-  const ini = atras ? { x: B.x + Math.sin(B.ry + Math.PI) * 6, z: B.z + Math.cos(B.ry + Math.PI) * 6 } : { x: 214, z: 980 }; // em terra, a nordeste
+  const ini = atras ? { x: B.x + Math.sin(B.ry + Math.PI) * 6, z: B.z + Math.cos(B.ry + Math.PI) * 6 } : { x: 2350, z: 540 }; // em terra, na Estrada de Aurora (mapa novo 2026-12-23)
   if (atras) c.chao = { x: B.x + Math.sin(B.ry + Math.PI) * 5, z: B.z + Math.cos(B.ry + Math.PI) * 5, ry: 0 }; // a vaga antiga, atrás do armazém
   // (atrás: cada recruta já sai com um pack nas costas; a volta até um carrinho atrás do armazém não é deste teste)
   Object.assign(L, { x: ini.x, z: ini.z, morto: false, veiculo: atras ? null : 'carrinho' }); L.prog.carrinho = c; L.prog.pack = null; L.prog.nivel = 60; L.ia.av = null;

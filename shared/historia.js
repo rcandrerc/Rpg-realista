@@ -52,7 +52,8 @@ const V1 = { h1: 'a3', h2: 'a4', h3: 'a9', h4: 'a11', h5: 'a16' };
 const ENTREGA1 = 'a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15'.split(' ');
 const POS = new Map(HISTORIA.map((M) => [M, ANTIGAS.indexOf(M.id)]));
 // quantas linhas abriram com as feitas primeiras missões de antes entregues
-const abertas = (feitas) => HISTORIA.filter((M) => POS.get(M) < feitas).length;
+// (as linhas do mapa novo, 2026-12-23, não tinham missão: nunca contam como feitas)
+const abertas = (feitas) => HISTORIA.filter((M) => POS.get(M) >= 0 && POS.get(M) < feitas).length;
 export function histValida(h, nivel) {
   if (!h || typeof h !== 'object') return { v: 3, p: porNivel(nivel) };
   const p = Number.isInteger(h.p) ? Math.max(0, h.p) : 0;

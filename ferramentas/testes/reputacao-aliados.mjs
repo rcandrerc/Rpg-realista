@@ -111,7 +111,7 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
 }
 
 // 10) missão do dia: Dungeon. O líder abre o selo (sem passe na mochila, 2026-12-05); vitória com ele lá dentro cumpre.
-// A Rio Subterrâneo (Nv 50) fica na terra da Geada: no Nv 50 a missão é a Toca dos Velados
+// Mapa novo (2026-12-23): no Nv 50 a missão da Chama é o Rio Subterrâneo (na terra da Chama, mais perto da Clareira que do Juncal)
 {
   const { REPUTACAO, ITENS } = await import('../../shared/dados.js');
   const { contar } = await import('../../shared/progresso.js');
@@ -120,11 +120,11 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   s.cla('G', { acao: 'fundar', nome: 'Rio' });
   for (const k of ['P', 'Q']) { const o = s.jogadores.get(k); if (o?.time && d.time === o.time) s.time(k, { acao: 'expulsar', com: d.id }); }
   const M = s.missaoRep(G, 'chama');
-  ok(M?.tipo === 'dungeon' && M.dg === 'velados' && !M.pk && ITENS.passe_velados, `Nv 50: Dungeon ${M?.lugar}, sem passe de item`);
+  ok(M?.tipo === 'dungeon' && M.dg === 'rio' && !M.pk && ITENS.passe_rio, `Nv 50: Dungeon ${M?.lugar}, sem passe de item`);
   const av = avisos(() => s.aliados('G', { acao: 'aceitar', cla: 'chama' }));
-  ok(G.prog.repA?.tipo === 'dungeon' && contar(G.prog.mochila, 'passe_velados') === 0 && d.time === G.time, `aceitou: nada na mochila e o Dario no time (${av.join(' | ')})`);
+  ok(G.prog.repA?.tipo === 'dungeon' && contar(G.prog.mochila, 'passe_rio') === 0 && d.time === G.time, `aceitou: nada na mochila e o Dario no time (${av.join(' | ')})`);
   const r0 = s.repCom(G, 'chama').r;
-  d.corrida = 'crx'; s.vitoriaMissaoRep({ id: 'crx', dg: 'velados', membros: new Set(['G', d.id]), dano: new Map() }); d.corrida = null;
+  d.corrida = 'crx'; s.vitoriaMissaoRep({ id: 'crx', dg: 'rio', membros: new Set(['G', d.id]), dano: new Map() }); d.corrida = null;
   ok(!G.prog.repA && s.repCom(G, 'chama').r === r0 + REPUTACAO.missao.dungeon && !d.time, 'venceu com o líder lá dentro: +reputação');
   // nível baixo: sem dungeon, vira Caçada
   const N = s.adicionarJogador('N', 'Novo', undefined, { conta: 605 }); N.criando = false; N.prog.nivel = 5;
@@ -132,9 +132,9 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   // desistiu: nada fica (não há passe para guardar, vender ou trocar)
   const H = s.adicionarJogador('H', 'Ferro', undefined, { conta: 606 }); H.criando = false; H.ciente = true; H.prog.nivel = 50;
   s.cla('H', { acao: 'fundar', nome: 'Mar' });
-  ok(s.aceitarMissaoRep(H, 'chama') === '' && contar(H.prog.mochila, 'passe_velados') === 0, 'outro aceita');
+  ok(s.aceitarMissaoRep(H, 'chama') === '' && contar(H.prog.mochila, 'passe_rio') === 0, 'outro aceita');
   s.aliados('H', { acao: 'desistir' });
-  ok(!H.prog.repA && contar(H.prog.mochila, 'passe_velados') === 0 && H.prog.repM.f.chama === 'falhou', 'desistiu: nada fica');
+  ok(!H.prog.repA && contar(H.prog.mochila, 'passe_rio') === 0 && H.prog.repM.f.chama === 'falhou', 'desistiu: nada fica');
   REPUTACAO.tipos = ['cacada', 'dungeon'];
 }
 

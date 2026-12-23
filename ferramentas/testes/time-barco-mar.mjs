@@ -20,9 +20,9 @@ ok(b.time && b.time === d.time, 'Dario no time');
 const por = (o, x, z) => { o.x = x; o.z = z; o.y = fundoAgua(x, z) > 0.05 ? AGUA.nivel : s.terreno.altura(x, z); o.vy = 0; o.chao = true; o.montado = null; o.veiculo = null; o.bordo = null; };
 const dist = () => Math.hypot(b.x - d.x, b.z - d.z);
 // 1) o dono já na Ilha do Meio; o Dario nadando no mar entre Vael e a ilha, com o barquinho na mochila
-por(d, 241, 624);
+por(d, 1520, 252); // mapa novo (2026-12-23): a Ilha do Meio e o mar até a Costa de Vael
 let mar = null;
-for (let t = 0.3; t < 0.8 && !mar; t += 0.02) { const x = 101 + (241 - 101) * t, z = 454 + (624 - 454) * t; if (terraId(x, z) === 0 && fundoAgua(x, z) > 2) mar = { x, z }; }
+for (let t = 0.3; t < 0.8 && !mar; t += 0.02) { const x = 1290 + (1520 - 1290) * t, z = 100 + (252 - 100) * t; if (terraId(x, z) === 0 && fundoAgua(x, z) > 2) mar = { x, z }; }
 ok(!!mar, 'achou mar fundo no caminho');
 por(b, mar.x, mar.z);
 b.prog.mochila[b.prog.mochila.indexOf(null)] = { k: 'barquinho', n: 1 };

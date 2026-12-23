@@ -46,7 +46,7 @@ ok(ruins === 0, `1000 viagens sorteadas: ${ruins} atravessam rio pela água`);
 ok(ms / n < 5, `conta da rota: ${(ms / n).toFixed(2)} ms em média`);
 
 // 4. mar e outra terra como antes
-ok(planejarRota(M, { x: 0, z: 0 }, { x: 0, z: 1200 }).bloqueio === 'terra', 'outro continente: bloqueio (barco/navio), como antes');
+ok(planejarRota(M, { x: 0, z: 0 }, { x: 1917, z: 863 }).bloqueio === 'terra', 'outro continente: bloqueio (barco/navio), como antes');
 
 // 5. os bots (mesmo cérebro: recruta, membro, líder) e o app usam a mesma regra
 const amiga = readFileSync(new URL('../../shared/amiga.js', import.meta.url), 'utf8');

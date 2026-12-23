@@ -8,6 +8,7 @@
 // Alturas em metros; o nível do mar é o mesmo da água dos lagos (AGUA.nivel, quase 0). Dentro do mapa de hoje a grade
 // vale 0 (o relevo de lá continua vindo de shared/relevo.js, somado por cima).
 import { dentroDoMapa } from './mapa.js';
+import { DESENHO, NOMES_TERRA, CLASSE, campoDaTerra, campoDaClasse, amostrar, terraNoPonto } from './terra-nova.js';
 
 // 2026-11-09 (André, com o mapa do Quimera de exemplo: "um continente norte, um continente sul, bem grande, e uma ilha no
 // meio... um mar um pouco maior... os continentes maiores, mais como continente"): o norte (Vael, Nv 1-50, com o mapa de
@@ -15,13 +16,18 @@ import { dentroDoMapa } from './mapa.js';
 // uma linha ondulada (baías e pontas) e, nas bordas do mundo, cordilheiras altas fecham a terra (expansão: aumentar a
 // grade e abrir uma passagem na cordilheira). No meio do mar, a Ilha do Meio (Nv 50-65), elipse de borda ondulada.
 // forma 'norte': terra onde z < costa(x); 'sul': terra onde z > costa(x); costa = base + soma de ondas [período, amplitude, fase].
+// 2026-12-23 (André): as terras agora vêm do desenho dele (shared/terra-nova.js). O que ficou das costas onduladas de
+// antes (forma/costa/ondas/lobos) não vale mais. niveis = faixa principal da terra (as faixas finas vêm das regiões).
 export const TERRAS = [
-  { id: 'vael', nome: 'Continente de Vael', forma: 'norte', costa: 372, ondas: [[260, 62, 0.9], [110, 34, 2.1], [47, 11, 0.3]], niveis: [1, 50] },
-  { id: 'ilha', nome: 'Ilha do Meio', x: 200, z: 662, rx: 168, rz: 106, lobos: [[3, 0.08, 1.7], [7, 0.04, 0.3]], niveis: [50, 65] },
-  { id: 'aurora', nome: 'Continente de Aurora', forma: 'sul', costa: 950, ondas: [[240, 64, 2.6], [97, 32, 0.4], [43, 11, 2.5]], niveis: [60, 100] },
+  // x, z (rz 0): onde o nome vai no mapa do app (minimapa.gd e mapa3d.gd escrevem em z - rz * 0,97)
+  { id: 'vael', nome: 'Continente de Vael', desenho: true, niveis: [1, 50], x: 1150, z: -330, rz: 0 },
+  { id: 'ilha', nome: 'Ilha do Meio', desenho: true, niveis: [50, 60], x: 1823, z: 273, rx: 440, rz: 80 }, // x, z, rx, rz: também o miolo da névoa (historia.js contornoTerra)
+  { id: 'aurora', nome: 'Continente de Aurora', desenho: true, niveis: [60, 100], x: 2100, z: 1300, rz: 0 },
+  { id: 'leste', nome: 'Ilha Leste', desenho: true, niveis: [100, 150], x: 4100, z: 330, rz: 0 },
+  { id: 'ilhotas', nome: '', desenho: true, niveis: [], x: 0, z: 0, rz: 0 },
 ];
 // a grade cobre o mundo todo; nas bordas (oeste, leste, o norte de Vael e o sul de Aurora) a cordilheira
-export const MUNDO = { x0: -560, z0: -540, w: 1520, h: 2040, passo: 4, mar: -0.05, fundoMar: -7, praia: 26, morros: 21, transicao: 40, cordilheira: { largura: 150, alt: 78 } };
+export const MUNDO = { x0: Math.round(DESENHO.x0), z0: Math.round(DESENHO.z0), w: Math.floor(DESENHO.w / 4) * 4, h: Math.floor(DESENHO.h / 4) * 4, passo: 4, mar: -0.05, fundoMar: -7, praia: 26, morros: 21, transicao: 40, cordilheira: { largura: 150, alt: 78 } };
 const costaEm = (T, x) => T.costa + T.ondas.reduce((s, [p, a, f]) => s + a * Math.sin(x / p + f), 0);
 // distância (m) até a borda do mundo
 const ateBorda = (x, z) => Math.min(x - MUNDO.x0, MUNDO.x0 + MUNDO.w - x, z - MUNDO.z0, MUNDO.z0 + MUNDO.h - z);
@@ -40,6 +46,7 @@ function ruido(semente) {
 
 // quanto (x, z) está para dentro da terra T, em metros (negativo = no mar), contando a borda ondulada
 export function dentroDaTerra(T, x, z) {
+  if (T.desenho) return amostrar(campoDaTerra(T.id), x, z);
   // continente: até a costa, e o mar fechando nos últimos metros da borda do mundo (atrás da cordilheira)
   if (T.forma) return Math.min(T.forma === 'norte' ? costaEm(T, x) - z : z - costaEm(T, x), ateBorda(x, z) + 60);
   const dx = x - T.x, dz = z - T.z, ang = Math.atan2(dz, dx);
@@ -52,17 +59,20 @@ export function dentroDaTerra(T, x, z) {
 // estradas principais, dos campos e das vilas. Cada uma é um maciço (x, z, raio, altura, giro, achatamento) com cristas
 // (ruído "ridged") e encosta íngreme; perto de estrada ou de lugar ela abaixa (vira passagem), nunca em cima deles.
 export const MONTANHAS = [
-  { id: 'serra_norte', nome: 'Serra do Norte', terra: 'vael', x: -170, z: -350, r: 85, alt: 64, giro: 0.4, ach: 0.6 },
-  { id: 'pico_oeste_vael', nome: 'Pico do Oeste', terra: 'vael', x: -440, z: -120, r: 70, alt: 56, giro: 1.3, ach: 0.7 },
-  { id: 'pico_juncos', nome: 'Pico dos Juncos', terra: 'vael', x: 660, z: -280, r: 85, alt: 70, giro: 1.1, ach: 0.7 },
-  { id: 'morro_sul', nome: 'Morro do Sul', terra: 'vael', x: 470, z: 330, r: 55, alt: 44, giro: 0.2, ach: 0.7 },
-  { id: 'morro_leste', nome: 'Morro do Leste', terra: 'vael', x: 300, z: -140, r: 55, alt: 46, giro: 0.7, ach: 0.75 },
-  { id: 'pico_ilha', nome: 'Pico da Ilha', terra: 'ilha', x: 55, z: 662, r: 50, alt: 46, giro: 0, ach: 0.75 },
-  { id: 'serra_aurora', nome: 'Serra de Aurora', terra: 'aurora', x: -380, z: 1300, r: 90, alt: 72, giro: 0.1, ach: 0.6 },
-  { id: 'pico_aurora_oeste', nome: 'Pico da Névoa', terra: 'aurora', x: 150, z: 1400, r: 70, alt: 62, giro: 0.9, ach: 0.8 },
-  { id: 'morro_veu', nome: 'Morro do Véu', terra: 'aurora', x: 620, z: 1360, r: 60, alt: 55, giro: 0.6, ach: 0.75 },
-  { id: 'morro_sudoeste', nome: 'Morro das Pedras', terra: 'aurora', x: 30, z: 1020, r: 45, alt: 40, giro: 0.4, ach: 0.8 },
-  { id: 'pico_leste', nome: 'Pico do Leste', terra: 'aurora', x: 860, z: 1330, r: 60, alt: 60, giro: 1.4, ach: 0.8 },
+  // Mapa novo (André 2026-12-23, ferramentas/mapa-novo/posicionar.mjs): mesmas montanhas, cada uma na sua região nova
+  { id: 'serra_norte', nome: 'Serra do Norte', terra: 'vael', x: 1250, z: -330, r: 85, alt: 64, giro: 0.4, ach: 0.6 },
+  { id: 'pico_oeste_vael', nome: 'Pico do Oeste', terra: 'vael', x: 620, z: -6, r: 55, alt: 50, giro: 1.3, ach: 0.7 },
+  { id: 'pico_juncos', nome: 'Pico dos Juncos', terra: 'vael', x: 2011, z: -97, r: 70, alt: 62, giro: 1.1, ach: 0.7 },
+  { id: 'morro_sul', nome: 'Morro do Sul', terra: 'vael', x: 790, z: 401, r: 55, alt: 44, giro: 0.2, ach: 0.7 },
+  { id: 'morro_leste', nome: 'Morro do Leste', terra: 'vael', x: 2291, z: 18, r: 55, alt: 46, giro: 0.7, ach: 0.75 },
+  { id: 'pico_ilha', nome: 'Pico da Ilha', terra: 'ilha', x: 1823, z: 270, r: 62, alt: 52, giro: 0, ach: 0.6 }, // no meio, comprido como a ilha
+  { id: 'serra_aurora', nome: 'Serra de Aurora', terra: 'aurora', x: 1465, z: 1088, r: 80, alt: 70, giro: 0.1, ach: 0.6 },
+  { id: 'pico_aurora_oeste', nome: 'Pico da Névoa', terra: 'aurora', x: 3263, z: 1793, r: 70, alt: 62, giro: 0.9, ach: 0.8 },
+  { id: 'morro_veu', nome: 'Morro do Véu', terra: 'aurora', x: 2552, z: 1252, r: 60, alt: 55, giro: 0.6, ach: 0.75 },
+  { id: 'morro_sudoeste', nome: 'Morro das Pedras', terra: 'aurora', x: 2443, z: 1957, r: 60, alt: 48, giro: 0.4, ach: 0.8 },
+  { id: 'pico_leste', nome: 'Pico do Leste', terra: 'aurora', x: 1519, z: 1975, r: 60, alt: 60, giro: 1.4, ach: 0.8 },
+  { id: 'serra_ilha_leste', nome: 'Serra da Ilha Leste', terra: 'leste', x: 3859, z: 43, r: 60, alt: 58, giro: 0.8, ach: 0.7 },
+  { id: 'pico_ilha_leste', nome: 'Pico da Ilha Leste', terra: 'leste', x: 4558, z: 182, r: 60, alt: 60, giro: 0.3, ach: 0.75 },
 ];
 // o que segura a montanha baixa: os pontos das estradas principais e os lugares (sem os veios, que vêm depois)
 function pertoDeQuem() {
@@ -82,7 +92,10 @@ function cordilheiraEm(x, z, ruidoA, ruidoB) {
 function montanhaEm(x, z, ruidoM, perto) {
   let v = 0;
   for (const m of MONTANHAS) {
-    const dx = x - m.x, dz = z - m.z, c = Math.cos(m.giro), s = Math.sin(m.giro);
+    const dx = x - m.x, dz = z - m.z;
+    // longe demais para o ruído trazer para dentro (d >= |(u, w)| x 0,75 e |(u, w)| >= distância / r): pula sem conta
+    if (dx * dx + dz * dz >= (1.34 * m.r) ** 2) continue;
+    const c = Math.cos(m.giro), s = Math.sin(m.giro);
     const u = (dx * c + dz * s) / m.r, w = (-dx * s + dz * c) / (m.r * m.ach);
     const d = Math.hypot(u, w) * (1 + (ruidoM(x / 31 + 7, z / 31 + 3, 3) - 0.5) * 0.5);
     if (d >= 1) continue;
@@ -98,6 +111,21 @@ function montanhaEm(x, z, ruidoM, perto) {
     if (d < 32) { const t = Math.max(0, d) / 32; baixa = Math.min(baixa, t * t * (3 - 2 * t)); }
   }
   return v * baixa;
+}
+
+// relevo pelo desenho (2026-12-23): serras onde o André pintou pedra, gelo bem alto, deserto quase plano com dunas
+const CAMPO_MONTANHA = () => campoDaClasse(CLASSE.montanha), CAMPO_GELO = () => campoDaClasse(CLASSE.gelo), CAMPO_DESERTO = () => campoDaClasse(CLASSE.deserto);
+function reliefDoDesenho(x, z, ruidoA, ruidoB) {
+  const crista = 1 - Math.abs(ruidoB(x / 27 + 2, z / 27 + 9, 4) * 2 - 1);
+  const dm = amostrar(CAMPO_MONTANHA(), x, z) + (ruidoA(x / 45, z / 45, 3) - 0.5) * 24;
+  const dg = amostrar(CAMPO_GELO(), x, z) + (ruidoA(x / 60 + 4, z / 60, 3) - 0.5) * 30;
+  let v = 0;
+  if (dm > -30) { const t = Math.min(1, (dm + 30) / 90); v = Math.max(v, 46 * t * t * (3 - 2 * t) * (0.6 + 0.5 * crista)); }
+  if (dg > -40) { const t = Math.min(1, (dg + 40) / 160); v = Math.max(v, 30 + 70 * t * t * (3 - 2 * t) * (0.6 + 0.5 * crista)); }
+  if (dg > -40 && dg < 0) v *= (dg + 40) / 40;
+  const dd = amostrar(CAMPO_DESERTO(), x, z);
+  if (dd > 0) v -= Math.min(1, dd / 60) * 3 * (1 - ruidoB(x / 35, z / 35, 2));
+  return v;
 }
 
 // Monta a grade. mapaHoje = o MAPA_CLAREIRA (áreas e corredores andáveis de hoje): ali a grade fica 0.
@@ -137,6 +165,7 @@ export function montarMundo(mapaHoje) {
     TERRAS.forEach((T, t) => { const v = dentroDaTerra(T, x, z) + (costa(x / 38, z / 38, 3) - 0.5) * 18; if (v > s) { s = v; qual = t + 1; } });
     if (dist[k] < M.transicao) s = Math.max(s, M.praia * 2); // o mapa de hoje e a volta dele nunca viram mar
     if (s <= 0) { h[k] = Math.max(M.fundoMar, M.mar - 1 + s * 0.2); continue; }
+    if (TERRAS[qual - 1].desenho) { const nome = terraPerto(x, z), q = TERRAS.findIndex((T) => T.id === nome); if (q >= 0) qual = q + 1; }
     terra[k] = qual;
     const praia = Math.min(1, s / M.praia); // de 0 na água a 1 depois da praia
     // morros: ruído suave; onde o "montanhoso" é alto, viram serras (Parte 4 abre as estradas com subida suave)
@@ -147,7 +176,7 @@ export function montarMundo(mapaHoje) {
     // o continente sobe devagar para dentro (até ~10 m a 350 m da costa): os rios descem da serra até o mar sem chegar
     // no nível do mar no meio do caminho
     v += Math.min(s, 350) * 0.028 * Math.min(1, s / 60);
-    v += (montanhaEm(x, z, fbm2, perto) + cordilheiraEm(x, z, fbm, fbm2)) * Math.min(1, s / 12);
+    v += (montanhaEm(x, z, fbm2, perto) + reliefDoDesenho(x, z, fbm, fbm2)) * Math.min(1, s / 12);
     // perto do mapa de hoje o chão novo desce até 0 (fica no mesmo plano da mata que já existe)
     const tr = Math.min(1, dist[k] / M.transicao), sm = tr * tr * (3 - 2 * tr);
     h[k] = dist[k] === 0 ? 0 : v * sm;
@@ -165,6 +194,7 @@ export function montarMundo(mapaHoje) {
   G.hAntesArenas = Float32Array.from(h);
   morroNasBocas(G, dist);
   aplainarArenas(G, dist);
+  aplainarSoltos(G, dist);
   // trilhas dos campos da Geada (André 2026-11-30): aplainadas (rampa de 10%) por ÚLTIMO, depois de todo o resto. O chão de
   // antes fica guardado (G.hSemGeada): as árvores sorteiam nele, então nenhuma árvore muda de índice nem de id
   G.hSemGeada = Float32Array.from(h);
@@ -183,40 +213,52 @@ export function montarMundo(mapaHoje) {
 // continua sendo a área do lugar (nome no mapa, mercador, estrada que passa).
 export const raioPlano = (L) => L.plano ?? L.r;
 export const LUGARES_MUNDO = [
-  // Vael (o continente norte, em volta do mapa de hoje): Nv 32-50 e o Porto de Vael (mini vila Nv 50) na costa sul
-  { id: 'c_v1', tipo: 'caca', terra: 'vael', nivel: 32, x: -232, z: -128, r: 14 },
-  { id: 'c_v2', tipo: 'caca', terra: 'vael', nivel: 35, x: -250, z: 190, r: 14 },
-  { id: 'c_v3', tipo: 'caca', terra: 'vael', nivel: 38, x: -150, z: 305, r: 14 },
-  { id: 'c_v4', tipo: 'caca', terra: 'vael', nivel: 42, x: 330, z: 300, r: 14 },
-  { id: 'c_v5', tipo: 'caca', terra: 'vael', nivel: 45, x: 505, z: 175, r: 14 },
-  { id: 'c_v6', tipo: 'caca', terra: 'vael', nivel: 48, x: 440, z: -215, r: 14 },
-  { id: 'c_v7', tipo: 'caca', terra: 'vael', nivel: 40, x: 135, z: -255, r: 14 },
-  { id: 'c_v8', tipo: 'caca', terra: 'vael', nivel: 44, x: -360, z: -300, r: 14 },
-  { id: 'c_v9', tipo: 'caca', terra: 'vael', nivel: 47, x: 690, z: -60, r: 14 },
-  { id: 'vila_vael', tipo: 'vila', terra: 'vael', nivel: 50, nome: 'Costa de Vael', x: 92, z: 318, r: 35, plano: 0 },
-  { id: 'porto_vael', tipo: 'porto', terra: 'vael', nome: 'Cais de Vael', x: 92, z: 372, r: 9 },
-  // Ilha do Meio: um cais de frente para cada continente e os campos dos dois lados da estrada
-  { id: 'porto_ilha_o', tipo: 'porto', terra: 'ilha', nome: 'Cais Norte da Ilha', x: 200, z: 559, r: 9 },
-  { id: 'porto_ilha_l', tipo: 'porto', terra: 'ilha', nome: 'Cais Sul da Ilha', x: 200, z: 765, r: 9 },
-  { id: 'c_i1', tipo: 'caca', terra: 'ilha', nivel: 52, x: 285, z: 620, r: 11 },
-  { id: 'c_i2', tipo: 'caca', terra: 'ilha', nivel: 56, x: 120, z: 700, r: 11 },
-  { id: 'c_i3', tipo: 'caca', terra: 'ilha', nivel: 60, x: 300, z: 705, r: 11 },
-  { id: 'c_i4', tipo: 'caca', terra: 'ilha', nivel: 64, x: 105, z: 625, r: 11 },
-  // Aurora (o continente sul): o cais na costa norte, a vila grande Nv 100 (bairros) e os campos Nv 66-100
-  { id: 'porto_aurora', tipo: 'porto', terra: 'aurora', nome: 'Cais de Aurora', x: 200, z: 950, r: 9 },
-  { id: 'vila_aurora', tipo: 'vila', terra: 'aurora', nivel: 100, nome: 'Aurora', x: 200, z: 1085, r: 70, plano: 0 },
-  { id: 'c_a1', tipo: 'caca', terra: 'aurora', nivel: 66, x: -330, z: 1045, r: 14 },
-  { id: 'c_a2', tipo: 'caca', terra: 'aurora', nivel: 70, x: -110, z: 1000, r: 14 },
-  { id: 'c_a3', tipo: 'caca', terra: 'aurora', nivel: 74, x: -150, z: 1230, r: 14 },
-  { id: 'c_a4', tipo: 'caca', terra: 'aurora', nivel: 78, x: 40, z: 1290, r: 14 },
-  { id: 'c_a5', tipo: 'caca', terra: 'aurora', nivel: 82, x: 395, z: 1000, r: 14 },
-  { id: 'c_a6', tipo: 'caca', terra: 'aurora', nivel: 86, x: 500, z: 1250, r: 14 },
-  { id: 'c_a7', tipo: 'caca', terra: 'aurora', nivel: 90, x: 740, z: 1260, r: 14 },
-  { id: 'c_a8', tipo: 'caca', terra: 'aurora', nivel: 95, x: 790, z: 1010, r: 14 },
-  { id: 'c_a9', tipo: 'caca', terra: 'aurora', nivel: 100, x: 280, z: 1360, r: 15 },
-  // postos de troca na beira da estrada (Parte 6: mercador de pack longe da vila)
-  { id: 'posto_oeste', tipo: 'posto', terra: 'vael', nome: 'Posto do Oeste', x: -405, z: 62, r: 8 },
-  { id: 'posto_leste', tipo: 'posto', terra: 'aurora', nome: 'Posto do Leste', x: 640, z: 1082, r: 8 },
+  // Mapa novo (André 2026-12-23, proposta-v5): os campos de caça de cada faixa de nível foram sorteados (fixo) dentro da
+  // faixa por ferramentas/mapa-novo/posicionar.mjs, longe da costa, da montanha e do gelo. O nível sobe para longe das vilas.
+  // Costa de Vael (PvP Nv 30-50): a faixa ao norte do Mar de Aethra, entre o gelo e o mar; o Porto de Vael no meio da costa
+  { id: 'c_v1', tipo: 'caca', terra: 'vael', nivel: 32, x: 991, z: -176, r: 14 },
+  { id: 'c_v2', tipo: 'caca', terra: 'vael', nivel: 35, x: 1050, z: -15, r: 14 },
+  { id: 'c_v3', tipo: 'caca', terra: 'vael', nivel: 38, x: 1179, z: -36, r: 14 },
+  { id: 'c_v4', tipo: 'caca', terra: 'vael', nivel: 42, x: 1574, z: -67, r: 14 },
+  { id: 'c_v5', tipo: 'caca', terra: 'vael', nivel: 45, x: 1932, z: -170, r: 14 },
+  { id: 'c_v6', tipo: 'caca', terra: 'vael', nivel: 48, x: 2188, z: -55, r: 14 },
+  { id: 'c_v7', tipo: 'caca', terra: 'vael', nivel: 40, x: 1379, z: -103, r: 14 },
+  { id: 'c_v8', tipo: 'caca', terra: 'vael', nivel: 44, x: 1714, z: -158, r: 14 },
+  { id: 'c_v9', tipo: 'caca', terra: 'vael', nivel: 47, x: 1957, z: 0, r: 14 },
+  { id: 'vila_vael', tipo: 'vila', terra: 'vael', nivel: 50, nome: 'Costa de Vael', x: 1290, z: 15, r: 35, plano: 0 },
+  // o cais grande pede mar aberto na frente: aqui o mar vai uns 200 m até a outra margem (a ilha começa mais a leste)
+  { id: 'porto_vael', tipo: 'porto', terra: 'vael', nome: 'Cais de Vael', x: 1290, z: 70, r: 9, dir: 1 },
+  // Ilha do Meio (Nv 50-60): comprida de oeste a leste; um cais em cada ponta (os estreitos dos lados são estreitos
+  // demais para o cais grande), a estrada de ponta a ponta
+  { id: 'porto_ilha_o', tipo: 'porto', terra: 'ilha', nome: 'Cais Oeste da Ilha', x: 1440, z: 273, r: 9, ang: -Math.PI / 2 },
+  { id: 'porto_ilha_l', tipo: 'porto', terra: 'ilha', nome: 'Cais Leste da Ilha', x: 2200, z: 273, r: 9, ang: Math.PI / 2 },
+  { id: 'c_i1', tipo: 'caca', terra: 'ilha', nivel: 52, x: 1520, z: 252, r: 11 },
+  { id: 'c_i2', tipo: 'caca', terra: 'ilha', nivel: 56, x: 1690, z: 250, r: 11 },
+  { id: 'c_i3', tipo: 'caca', terra: 'ilha', nivel: 60, x: 2050, z: 252, r: 11 },
+  { id: 'c_i4', tipo: 'caca', terra: 'ilha', nivel: 64, x: 2140, z: 262, r: 11 },
+  // Aurora: o cais na costa norte, de frente para a ilha; Aurora Norte Nv 60-80 e Aurora Sul + deserto Nv 80-100
+  { id: 'porto_aurora', tipo: 'porto', terra: 'aurora', nome: 'Cais de Aurora', x: 2350, z: 470, r: 9, dir: -1 },
+  { id: 'vila_aurora', tipo: 'vila', terra: 'aurora', nivel: 100, nome: 'Aurora', x: 2350, z: 590, r: 70, plano: 0 },
+  { id: 'c_a1', tipo: 'caca', terra: 'aurora', nivel: 66, x: 2115, z: 839, r: 14 },
+  { id: 'c_a2', tipo: 'caca', terra: 'aurora', nivel: 70, x: 1337, z: 814, r: 14 },
+  { id: 'c_a3', tipo: 'caca', terra: 'aurora', nivel: 74, x: 2145, z: 1392, r: 14 },
+  { id: 'c_a4', tipo: 'caca', terra: 'aurora', nivel: 78, x: 1465, z: 1404, r: 14 },
+  { id: 'c_a5', tipo: 'caca', terra: 'aurora', nivel: 82, x: 2800, z: 1180, r: 14 },
+  { id: 'c_a6', tipo: 'caca', terra: 'aurora', nivel: 86, x: 2054, z: 1951, r: 14 },
+  { id: 'c_a7', tipo: 'caca', terra: 'aurora', nivel: 90, x: 1367, z: 1951, r: 14 },
+  { id: 'c_a8', tipo: 'caca', terra: 'aurora', nivel: 95, x: 2710, z: 1963, r: 14 },
+  { id: 'c_a9', tipo: 'caca', terra: 'aurora', nivel: 100, x: 3348, z: 1732, r: 15 },
+  // Ilha Leste: o cais na costa sudoeste; Sul Nv 100-120 e Norte Nv 120-150 (monstros mais fortes chegam aos poucos)
+  { id: 'porto_leste', tipo: 'porto', terra: 'leste', nome: 'Cais Leste', x: 3500, z: 780, r: 9, dir: 1 },
+  { id: 'c_l1', tipo: 'caca', terra: 'leste', nivel: 105, x: 3689, z: 553, r: 15 },
+  { id: 'c_l2', tipo: 'caca', terra: 'leste', nivel: 110, x: 4053, z: 559, r: 15 },
+  { id: 'c_l3', tipo: 'caca', terra: 'leste', nivel: 115, x: 4381, z: 431, r: 15 },
+  { id: 'c_l4', tipo: 'caca', terra: 'leste', nivel: 125, x: 3664, z: 44, r: 15 },
+  { id: 'c_l5', tipo: 'caca', terra: 'leste', nivel: 135, x: 4035, z: 6, r: 15 },
+  { id: 'c_l6', tipo: 'caca', terra: 'leste', nivel: 145, x: 4594, z: 85, r: 15 },
+  // postos de troca na beira da estrada (mercador de pack longe da vila): um na Costa de Vael e um na Ilha Leste
+  { id: 'posto_oeste', tipo: 'posto', terra: 'vael', nome: 'Posto da Costa', x: 2297, z: -97, r: 8 },
+  { id: 'posto_leste', tipo: 'posto', terra: 'leste', nome: 'Posto do Leste', x: 3907, z: 650, r: 8 },
 ];
 // Estradas (largura 4 m, rampa máxima de 10%: o carrinho carregado sobe sem bugar). Em Vael saem do mapa de hoje
 // (das trilhas que já existem) e dão a volta pelo anel até o Porto de Vael; na ilha e em Aurora ligam o cais aos campos
@@ -225,39 +267,43 @@ export const LUGARES_MUNDO = [
 // caça e de mineração"; "remoção aprovada" do anel em volta das ilhas): as estradas principais (4 m) não passam por campo
 // nenhum e não fecham anel; delas saem as trilhas (ramificar), que levam a cada campo de caça e a cada veio.
 export const ESTRADAS_MUNDO = [
-  // Vael: saem das trilhas do mapa de hoje. A do Porto (oeste do mapa de hoje até o Porto de Vael), a do Oeste (até o
-  // posto), a do Norte (sai da do Oeste e sobe para as terras altas) e a do Leste (para as terras do leste)
-  { id: 'e_sul', nome: 'Estrada do Porto', pontos: [[-16, 175], [-22, 228], [0, 270], [48, 300], [92, 318], [92, 372]] },
-  { id: 'e_oeste', nome: 'Estrada do Oeste', pontos: [[8, -40], [-58, -70], [-140, -58], [-235, -2], [-330, 46], [-405, 62]] },
-  { id: 'e_norte', nome: 'Estrada do Norte', pontos: [[-58, -70], [-62, -150], [-20, -240], [60, -320], [200, -350], [330, -330]] },
-  { id: 'e_leste', nome: 'Estrada do Leste', pontos: [[214, 140], [290, 175], [380, 140], [470, 70], [580, 40], [700, 70]] },
-  // Ilha do Meio: de um cais ao outro, pelo meio
-  { id: 'e_ilha', nome: 'Estrada da Ilha', pontos: [[200, 559], [206, 605], [194, 662], [206, 720], [200, 765]] },
-  // Aurora: do cais à vila e dela ao Posto do Leste; para o oeste e para o sul saem as outras duas
-  { id: 'e_aurora', nome: 'Estrada de Aurora', pontos: [[200, 950], [200, 1010], [200, 1085], [330, 1100], [480, 1088], [640, 1082], [760, 1080], [880, 1092]] },
-  { id: 'e_aurora_n', nome: 'Estrada do Oeste de Aurora', pontos: [[200, 1085], [80, 1098], [-40, 1080], [-180, 1062], [-290, 1110]] },
-  { id: 'e_aurora_s', nome: 'Estrada da Serra', pontos: [[330, 1100], [380, 1170], [390, 1260], [420, 1340]] },
+  // Mapa novo (André 2026-12-23: "as estradas pode refazer do zero, com lógica e ligação"). Vael: da Clareira para o
+  // leste, pela ponte do Rio Claro, até o Porto de Vael; da Clareira para o sul até o Juncal; do Porto de Vael pela costa
+  // até o Posto da Costa
+  { id: 'e_leste', nome: 'Estrada da Costa', pontos: [[214, 140], [420, 160], [640, 190], [860, 120], [1100, 40], [1290, 15], [1290, 70]] },
+  { id: 'e_sul', nome: 'Estrada do Juncal', pontos: [[-16, 175], [-22, 228], [10, 330], [45, 440], [73, 540]] },
+  { id: 'e_oeste', nome: 'Estrada do Posto', pontos: [[1290, 15], [1550, 30], [1800, 50], [1950, 55], [2150, 30], [2297, -80]] },
+  // Ilha do Meio: de um cais ao outro
+  { id: 'e_ilha', nome: 'Estrada da Ilha', pontos: [[1440, 273], [1530, 318], [1650, 326], [1823, 335], [2000, 326], [2120, 312], [2200, 273]] },
+  // Aurora: do cais à vila e ao Vale do Véu e ao sul; para o oeste e para o deserto saem as outras duas
+  { id: 'e_aurora', nome: 'Estrada de Aurora', pontos: [[2350, 470], [2350, 590], [2250, 740], [2300, 1050], [2646, 1228], [3000, 1500], [3008, 1780]] },
+  { id: 'e_aurora_n', nome: 'Estrada do Oeste de Aurora', pontos: [[2250, 740], [1917, 863], [1600, 880], [1300, 899]] },
+  { id: 'e_aurora_s', nome: 'Estrada do Deserto', pontos: [[1917, 863], [1820, 1150], [1700, 1500], [1613, 1774]] },
+  // Ilha Leste: do cais ao posto e para o norte
+  { id: 'e_leste_ilha', nome: 'Estrada da Ilha Leste', pontos: [[3500, 780], [3600, 700], [3804, 741], [3907, 650], [4000, 500], [4300, 180], [4469, -49]] },
 ];
 // Campos de caça da Geada Nv 1-30 e os veios deles (André 2026-11-27; movidos de shared/dados.js em 2026-11-30 para a trilha
 // fina deles sair na mesma rotina das da Chama, ramificar). Coordenadas e níveis iguais.
 export const CAMPO_GEADA_R = 12; // = CLAREIRA_R de dados.js
 export const CAMPOS_GEADA = [
-  { id: 'gcaca1', tipo: 'puglin', nivel: 1, x: 536, z: -36, porta: [550, 54] },
-  { id: 'gcaca2', tipo: 'imp', nivel: 3, x: 556, z: 124, porta: [550, 54] },
-  { id: 'gcaca3', tipo: 'lobo', nivel: 5, x: 472, z: -56, porta: [550, 54] },
-  { id: 'gcaca4', tipo: 'puglin', nivel: 5, x: 376, z: 220, porta: [380, 140] },
-  { id: 'gcaca5', tipo: 'imp', nivel: 10, x: 424, z: -4, porta: [477, 64] },
-  { id: 'gcaca6', tipo: 'lobo', nivel: 10, x: 384, z: 100, porta: [414, 94] },
-  { id: 'gcaca7', tipo: 'puglin', nivel: 15, x: 384, z: -104, porta: [529, 61] },
-  { id: 'gcaca8', tipo: 'imp', nivel: 15, x: 328, z: 144, porta: [367, 150] },
-  { id: 'gcaca9', tipo: 'lobo', nivel: 20, x: 348, z: -20, porta: [456, 65] },
-  { id: 'gcaca10', tipo: 'imp', nivel: 25, x: 332, z: 92, porta: [420, 86] },
-  { id: 'gcaca11', tipo: 'golem_pedra', nivel: 28, x: 332, z: -88, chefe: 'golem_lider', porta: [467, 64] }, // golens de pedra + líder de magma (André 2026-12-14)
-  { id: 'gcaca12', tipo: 'maw', nivel: 30, x: 300, z: 40, chefe: 'warrok', porta: [433, 73] },
+  { id: 'gcaca1', tipo: 'puglin', nivel: 1, x: 83, z: 480, porta: [69, 570] },
+  { id: 'gcaca2', tipo: 'imp', nivel: 3, x: 63, z: 640, porta: [69, 570] },
+  { id: 'gcaca3', tipo: 'lobo', nivel: 5, x: 147, z: 460, porta: [69, 570] },
+  { id: 'gcaca4', tipo: 'puglin', nivel: 5, x: 243, z: 736, porta: [239, 656] },
+  { id: 'gcaca5', tipo: 'imp', nivel: 10, x: 195, z: 512, porta: [142, 580] },
+  { id: 'gcaca6', tipo: 'lobo', nivel: 10, x: 235, z: 616, porta: [205, 610] },
+  { id: 'gcaca7', tipo: 'puglin', nivel: 15, x: 235, z: 412, porta: [90, 577] },
+  { id: 'gcaca8', tipo: 'imp', nivel: 15, x: 291, z: 660, porta: [252, 666] },
+  { id: 'gcaca9', tipo: 'lobo', nivel: 20, x: 271, z: 496, porta: [163, 581] },
+  { id: 'gcaca10', tipo: 'imp', nivel: 25, x: 287, z: 608, porta: [199, 602] },
+  { id: 'gcaca11', tipo: 'golem_pedra', nivel: 28, x: 287, z: 428, chefe: 'golem_lider', porta: [152, 580] }, // golens de pedra + líder de magma (André 2026-12-14)
+  { id: 'gcaca12', tipo: 'maw', nivel: 30, x: 319, z: 556, chefe: 'warrok', porta: [186, 589] },
 ];
 export const VEIOS_GEADA = [
-  ['pedra', 324, 74, 'gcaca6'], ['pedra', 380, -60, 'gcaca5'], ['pedra', 520, -78, 'gcaca1'], ['pedra', 546, 80, 'gcaca2'], ['pedra', 304, 218, 'gcaca4'],
-  ['cobre', 354, 88, 'gcaca6'], ['cobre', 408, -46, 'gcaca3'], ['cobre', 532, -10, 'gcaca1'], ['cobre', 340, -58, 'gcaca11'],
+  ['pedra', 295, 590, 'gcaca6'], ['pedra', 239, 456, 'gcaca5'], ['pedra', 99, 438, 'gcaca1'], ['pedra', 73, 596, 'gcaca2'], ['pedra', 268, 714, 'gcaca4'],
+  ['cobre', 262, 632, 'gcaca6'], ['cobre', 211, 470, 'gcaca3'], ['cobre', 87, 506, 'gcaca1'], ['cobre', 279, 458, 'gcaca11'],
+  // mapa novo (2026-12-23): todo campo com cobre a menos de 75 m
+  ['cobre', 30, 660, 'gcaca2'], ['cobre', 215, 700, 'gcaca4'], ['cobre', 335, 600, 'gcaca12'],
 ];
 const PRINCIPAIS = ESTRADAS_MUNDO.length;
 // trilhas (2,6 m): da rede (estradas e trilhas já feitas) até cada campo de caça e cada veio, a mais perto primeiro,
@@ -305,20 +351,30 @@ function ramificar(G, dist) {
       }
     }
     if (!melhor) { if (rodada2) break; alvos.forEach((l) => feitos.add(l.id)); continue; }
-    const { L } = melhor, p = [melhor.p[0], melhor.p[1]]; feitos.add(L.id);
-    const dx = L.x - p[0], dz = L.z - p[1], d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d;
-    const fim = [L.x - ux * L.r * 0.4, L.z - uz * L.r * 0.4]; // entra na clareira
+    const { L } = melhor; feitos.add(L.id);
     const passaLonge = (C) => C.every(([x, z]) => !hoje(x, z) && longeDoRio(x, z) && !porCimaDeCaverna(x, z) && todos.every((o) => o === L || o.tipo === 'porto' || o.tipo === 'vila' || o.tipo === 'posto' || Math.hypot(x - o.x, z - o.z) > o.r + 8));
-    let escolha = null;
-    // a curva para um lado ou para o outro (cada vez mais aberta) até passar longe de tudo; sem nenhuma que passe, a
-    // que esbarra em menos pontos
-    const sg = L.id.length % 2 ? 1 : -1;
-    let menos = Infinity;
-    for (const lado of [0.2, -0.2, 0.08, -0.08, 0, 0.35, -0.35, 0.5, -0.5].map((v) => v * sg)) {
-      const meio = [(p[0] + fim[0]) / 2 - uz * d * lado, (p[1] + fim[1]) / 2 + ux * d * lado];
-      const pts = [p, meio, fim], C = curva(pts), ruins = C.filter((q) => !passaLonge([q])).length;
-      if (ruins < menos) { menos = ruins; escolha = pts; }
-      if (!ruins) break;
+    // de onde sai: o ponto da rede mais perto; se toda curva dali esbarra em alguma coisa (mapa novo, 2026-12-23: a trilha
+    // de um campo da Geada cortava o meio de outro), tenta os próximos pontos da rede, do mais perto para o mais longe
+    const T = terraEm(G, L.x, L.z), cands = [melhor.p];
+    if (rodada2) {
+      const outros = rede.filter((q) => q !== melhor.p && terraEm(G, q[0], q[1]) === T).map((q) => [Math.hypot(q[0] - L.x, q[1] - L.z) * q[2] * (cruzaRio(q, L) ? 4 : 1), q]);
+      outros.sort((a, b) => a[0] - b[0]); for (const [, q] of outros.slice(0, 60)) if (cands.every((c) => Math.hypot(c[0] - q[0], c[1] - q[1]) > 6)) cands.push(q);
+    }
+    let escolha = null, menos = Infinity;
+    for (const c of cands.slice(0, 12)) {
+      const p = [c[0], c[1]];
+      const dx = L.x - p[0], dz = L.z - p[1], d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d;
+      const fim = [L.x - ux * L.r * 0.4, L.z - uz * L.r * 0.4]; // entra na clareira
+      // a curva para um lado ou para o outro (cada vez mais aberta) até passar longe de tudo; sem nenhuma que passe, a
+      // que esbarra em menos pontos
+      const sg = L.id.length % 2 ? 1 : -1;
+      for (const lado of [0.2, -0.2, 0.08, -0.08, 0, 0.35, -0.35, 0.5, -0.5].map((v) => v * sg)) {
+        const meio = [(p[0] + fim[0]) / 2 - uz * d * lado, (p[1] + fim[1]) / 2 + ux * d * lado];
+        const pts = [p, meio, fim], C = curva(pts), ruins = C.filter((q) => !passaLonge([q])).length;
+        if (ruins < menos) { menos = ruins; escolha = pts; }
+        if (!ruins) break;
+      }
+      if (!menos) break;
     }
     ESTRADAS_MUNDO.push({ id: `t_${L.id}`, nome: 'Trilha', trilha: true, larg: 2.6, ...(rodada2 ? { geada: true } : {}), pontos: escolha.map(([x, z]) => [+x.toFixed(1), +z.toFixed(1)]) });
     // a trilha nova também vira rede, menos o pedaço perto do campo (trilha não sai de dentro de clareira: nada de
@@ -335,22 +391,35 @@ const LARG_ESTRADA = 4, OMBRO = 7;
 // em terra firme, longe do mar, das estradas e dos outros lugares. Sorteio fixo pela ordem dos campos.
 // cada cais vai para a beira da água de verdade (a costa é ondulada): anda da terra para o mar até a água e para ali;
 // a estrada que chegava no cais vai junto
+// a praia passa um pouco do quadrado de terra do desenho (12 m): ali vale a terra do quadrado vizinho (sem isso a beira de
+// Aurora virava Vael, a primeira da lista, e a rota dizia "outra terra")
+function terraPerto(x, z) {
+  const t = terraNoPonto(x, z); if (t) return t;
+  for (const r of [12, 24, 36]) { // a que mais aparece na volta (na ponta de duas terras, a do lado certo)
+    const conta = {}; for (let a = 0; a < 8; a++) { const u = terraNoPonto(x + Math.cos(a * Math.PI / 4) * r, z + Math.sin(a * Math.PI / 4) * r); if (u) conta[u] = (conta[u] || 0) + 1; }
+    const melhor = Object.keys(conta).sort((p, q) => conta[q] - conta[p])[0]; if (melhor) return melhor;
+  }
+  return null;
+}
 const CAIS_FEITOS = { ok: false };
 function caisNaCosta(G) {
   if (CAIS_FEITOS.ok) return;
   CAIS_FEITOS.ok = true;
   for (const L of LUGARES_MUNDO.filter((l) => l.tipo === 'porto')) {
-    const T = TERRAS.find((t) => t.id === L.terra), dir = T.forma === 'norte' ? 1 : T.forma === 'sul' ? -1 : L.z < T.z ? -1 : 1;
-    let z = L.z - dir * 80;
-    while (Math.abs(z - L.z) < 200 && alturaMundo(G, L.x, z) > 0.4) z += dir;
-    const nz = +(z - dir * 2).toFixed(1);
+    // ang (mapa novo): para onde o cais aponta (dx = sen, dz = cos); sem ang, para o sul (dir 1) ou para o norte (-1)
+    const T = TERRAS.find((t) => t.id === L.terra), dir = L.dir || (T.forma === 'norte' ? 1 : T.forma === 'sul' ? -1 : L.z < T.z ? -1 : 1);
+    const ang = L.ang ?? (dir === 1 ? 0 : Math.PI), dx = +Math.sin(ang).toFixed(6), dz = +Math.cos(ang).toFixed(6);
+    let t = -80;
+    while (t < 120 && alturaMundo(G, L.x + dx * t, L.z + dz * t) > 0.4) t += 1;
+    const nx = +(L.x + dx * (t - 2)).toFixed(1), nz = +(L.z + dz * (t - 2)).toFixed(1);
     for (const E of ESTRADAS_MUNDO) {
       if (!E.pontos.some((p) => p[0] === L.x && p[1] === L.z)) continue;
-      for (const p of E.pontos) if (p[0] === L.x && p[1] === L.z) p[1] = nz;
+      for (const p of E.pontos) if (p[0] === L.x && p[1] === L.z) { p[0] = nx; p[1] = nz; }
       // os pontos da estrada que ficaram entre o cais novo e o mar (ou rente a ele) saem: nada de vai e volta
-      E.pontos = E.pontos.filter((p) => (p[0] === L.x && p[1] === nz) || (Math.hypot(p[0] - L.x, p[1] - nz) > 12 && (p[1] - nz) * dir < 0));
+      // (só os de perto: a estrada pode vir de longe pelo lado do mar, como a da Costa até o Porto de Vael no mapa novo)
+      E.pontos = E.pontos.filter((p) => { const d = Math.hypot(p[0] - nx, p[1] - nz); return (p[0] === nx && p[1] === nz) || (d > 12 && ((p[0] - nx) * dx + (p[1] - nz) * dz < 0 || d > 60)); });
     }
-    L.z = nz;
+    L.x = nx; L.z = nz;
   }
 }
 const MINAS_FEITAS = { ok: false };
@@ -437,17 +506,15 @@ function aplainarLugares(G, dist) {
 // com rampa suave. Ficam FORA de LUGARES_MUNDO de propósito: assim trilhas, veios e o resto do mundo não mudam de lugar.
 // O conteúdo (boss, skills, drop) fica em shared/dados.js BOSSES_MUNDO. Esboço aprovado: /mnt/project-files/bosses-mundo/esboco-bosses-v1.jpg
 export const ARENAS_BOSS = [
-  { id: 'brasaferro', x: 212, z: 292, r: 16 },
-  { id: 'uivo_rei', x: -374, z: 108, r: 16 },
-  { id: 'mandibula', x: -206, z: -294, r: 16 },
-  { id: 'chifre_ferro', x: 508, z: -126, r: 16 },
-  // a Garra do Abismo (Nv 62) ficava aqui, mas é o Leste de Aurora (abre no Nv 80): foi para a Ilha do Meio (André
-  // 2026-11-30, "entre o 48 e o 76 tem um gap muito grande"). O chão plano daqui fica como está (nada muda em Aurora).
-  { id: 'clareira_aurora', x: 286, z: 976, r: 15, vazia: true },
-  // Ilha do Meio (abre no Nv 50): ponta leste da ilha, longe da Vila da Maré e das minas (a rampa não pode entortar o chão delas); sem árvore, pedra nem veio
-  { id: 'garra_abismo', x: 360, z: 656, r: 14 },
-  { id: 'colosso_gelido', x: -270, z: 1240, r: 17 },
-  { id: 'dragao_cinzas', x: 680, z: 1228, r: 18 },
+  // Mapa novo (André 2026-12-23): cada arena na região do nível do boss (ferramentas/mapa-novo/posicionar.mjs)
+  { id: 'brasaferro', x: 699, z: 298, r: 16 },
+  { id: 'uivo_rei', x: 1063, z: -115, r: 16 },
+  { id: 'mandibula', x: 1507, z: -103, r: 16 },
+  { id: 'chifre_ferro', x: 1902, z: -91, r: 16 },
+  { id: 'clareira_aurora', x: 1562, z: 1039, r: 15, vazia: true },
+  { id: 'garra_abismo', x: 1605, z: 255, r: 14 },
+  { id: 'colosso_gelido', x: 2440, z: 1300, r: 17 },
+  { id: 'dragao_cinzas', x: 2400, z: 2103, r: 18 },
 ];
 // Arena PvP 3x3 Geada x Chama (André 2026-11-21: "no mapa aberto é muito grande... se quiser só isolamos uma área pra
 // testar"): um disco plano no alto da cordilheira do nordeste, longe de vila, estrada e campo, dentro da névoa (ninguém
@@ -455,11 +522,11 @@ export const ARENAS_BOSS = [
 // (trilhas e veios não mudam de lugar). As regras e a loja ficam em shared/dados.js (PVP, LOJA_PVP).
 // André 2026-11-30 ("tá muito apertado... aumentar 3 vezes o mapa", "não esqueça de colocar os obstáculos sólidos"):
 // raio 20 -> 60 (3x a largura), com mais ruínas para dar estratégia (shared/dados.js, enfeite da Arena PvP).
-export const ARENA_PVP = { id: 'arena_pvp', x: 800, z: -420, r: 60 };
+export const ARENA_PVP = { id: 'arena_pvp', x: 1450, z: -1100, r: 60 }; // mapa novo: no gelo dos Picos
 // Arena do X1 (André 2026-12-15: "tipo duelo... um espaço sem obstáculos, mas um espaço razoável para poder se movimentar"):
 // disco plano e limpo no alto da serra, a leste da Arena PvP (sem vila, campo, veio nem estrada; ninguém chega andando).
 // Separada da arena 5x5: as duas partidas rolam ao mesmo tempo. Regras em shared/dados.js PVP.modos.x1.
-export const ARENA_X1 = { id: 'arena_x1', x: 920, z: -420, r: 22 };
+export const ARENA_X1 = { id: 'arena_x1', x: 1560, z: -1105, r: 22 };
 function aplainarArenas(G, dist) {
   const { nx, nz, h, passo } = G, RAMPA = 16;
   for (const A of [...ARENAS_BOSS, ARENA_PVP, ARENA_X1]) {
@@ -473,6 +540,25 @@ function aplainarArenas(G, dist) {
         if (d > R || dist[k] === 0 || G.terra[k] === 0 || G.estrada[k] >= 5 || (G.rio && G.rio[k] > 0)) continue; // estrada e rio ficam como estão
         const t = Math.min(1, Math.max(0, (d - A.r - 3) / (RAMPA - 3))), w = 1 - t * t * (3 - 2 * t);
         h[k] += (A.y - h[k]) * w;
+      }
+  }
+}
+// mapa novo (2026-12-23): os veios e campos da Geada e os veios avulsos da zona PvP caíram no relevo do mundo (no mapa
+// velho ficavam no plano): cada um ganha um chão plano do tamanho dele, com rampa curta em volta
+export const AVULSOS_PVP = [['cristal4', 'cristal', 1100, -250], ['ferro5', 'ferro', 1180, -150], ['ferro6', 'ferro', 1820, -90], ['ferro7', 'ferro', 2100, -190]];
+function aplainarSoltos(G, dist) {
+  const { nx, nz, h, passo } = G, RAMPA = 10;
+  const soltos = [...CAMPOS_GEADA.map((c) => ({ x: c.x, z: c.z, r: CAMPO_GEADA_R + 2 })), ...VEIOS_GEADA.map(([, x, z]) => ({ x, z, r: 7 })), ...AVULSOS_PVP.map(([, , x, z]) => ({ x, z, r: 6 }))];
+  for (const A of soltos) {
+    let soma = 0, n = 0;
+    for (let a = 0; a < 6.28; a += 0.5) for (const f of [0, 0.5, 1]) { soma += alturaMundo(G, A.x + Math.cos(a) * A.r * f, A.z + Math.sin(a) * A.r * f); n++; }
+    const y = Math.max(1.6, soma / n), R = A.r + RAMPA;
+    for (let j = Math.max(0, Math.floor((A.z - R - G.z0) / passo)); j <= Math.min(nz - 1, Math.ceil((A.z + R - G.z0) / passo)); j++)
+      for (let i = Math.max(0, Math.floor((A.x - R - G.x0) / passo)); i <= Math.min(nx - 1, Math.ceil((A.x + R - G.x0) / passo)); i++) {
+        const k = j * nx + i, d = Math.hypot(G.x0 + i * passo - A.x, G.z0 + j * passo - A.z);
+        if (d > R || dist[k] === 0 || G.terra[k] === 0 || G.estrada[k] >= 5 || (G.rio && G.rio[k] > 0)) continue;
+        const t = Math.min(1, Math.max(0, (d - A.r) / RAMPA)), w = 1 - t * t * (3 - 2 * t);
+        h[k] += (y - h[k]) * w;
       }
   }
 }
@@ -604,15 +690,15 @@ function abrirEstradas(G, dist, soGeada = false) {
 // segue num cânion que vai se abrindo até o mar. Onde cruza uma estrada fica uma ponte de madeira (PONTES_MUNDO, o
 // tablado é chão de verdade: o carrinho passa por cima). G.rio marca o leito (0-9) para o chão (pedra) e a mata.
 export const RIOS_MUNDO = [
-  // Vael: os dois descem da cordilheira do norte e cortam o continente até a costa sul
-  { id: 'rio_claro', nome: 'Rio Claro', pontos: [[-330, -470], [-300, -380], [-318, -240], [-300, -110], [-292, 40], [-318, 170], [-330, 300], [-322, 420]], cai: 0.1, altura: 6 },
-  { id: 'rio_juncos', nome: 'Rio dos Juncos', pontos: [[560, -470], [540, -380], [520, -250], [560, -120], [600, 20], [610, 160], [640, 290], [650, 420]], cai: 0.12, altura: 6 },
-  // Aurora: descem da cordilheira do sul até a costa norte
-  { id: 'rio_aurora', nome: 'Rio da Aurora', pontos: [[-220, 1480], [-235, 1330], [-215, 1200], [-225, 1100], [-232, 1000], [-240, 900]], cai: 0.15, altura: 6 },
-  { id: 'rio_veu', nome: 'Rio do Véu', pontos: [[560, 1480], [590, 1330], [580, 1200], [590, 1110], [585, 1020], [600, 940], [610, 880]], cai: 0.14, altura: 7 },
+  // Mapa novo (André 2026-12-23): o Rio Claro desce do gelo e corta o meio de Vael entre as vilas e a costa de PvP; o
+  // dos Juncos desce da serra até o Mar de Aethra; em Aurora descem das serras até a costa norte
+  { id: 'rio_claro', nome: 'Rio Claro', pontos: [[530, -300], [500, -200], [470, 0], [520, 200], [640, 420], [760, 650], [800, 790]], cai: 0.1, altura: 6 },
+  { id: 'rio_juncos', nome: 'Rio dos Juncos', pontos: [[1405, -320], [1420, -250], [1440, -50], [1430, 80], [1420, 150]], cai: 0.12, altura: 6 },
+  { id: 'rio_aurora', nome: 'Rio da Aurora', pontos: [[1465, 1000], [1500, 800], [1530, 600], [1550, 450], [1560, 385]], cai: 0.15, altura: 6 },
+  { id: 'rio_veu', nome: 'Rio do Véu', pontos: [[2552, 1180], [2580, 1000], [2600, 900], [2615, 850], [2625, 815]], cai: 0.14, altura: 7 },
 ];
 export const PONTES_MUNDO = [];
-const LARG_RIO = 7, BARRANCO = 5, FUNDO_RIO = 0.8;
+const LARG_RIO = 7, BARRANCO = 5, FUNDO_RIO = 0.8, VALE_RIO = 30;
 
 // o rio não corre reto: serpenteia uns 25 m para cada lado entre os pontos
 function meandro(C) {
@@ -623,6 +709,12 @@ function meandro(C) {
     const k = Math.min(1, S / 60) * (Math.sin(S / 75) * 24 + Math.sin(S / 29 + 1) * 7);
     return [p[0] - (b[1] - a[1]) / l * k, p[1] + (b[0] - a[0]) / l * k];
   });
+}
+// algum quadrado de estrada a até n quadrados de k (o vale do rio não come a beira da estrada)
+function pertoDeEstrada(G, k, n) {
+  const i0 = k % G.nx, j0 = (k - i0) / G.nx;
+  for (let j = Math.max(0, j0 - n); j <= Math.min(G.nz - 1, j0 + n); j++) for (let i = Math.max(0, i0 - n); i <= Math.min(G.nx - 1, i0 + n); i++) if (G.estrada[j * G.nx + i]) return true;
+  return false;
 }
 function abrirRios(G, dist) {
   const { nx, nz, h, passo } = G;
@@ -667,7 +759,8 @@ function abrirRios(G, dist) {
       PONTES_MUNDO.push({ id: `ponte_${R.id}_${E.id}`, nome: `Ponte do ${R.nome}`, rio: R.id, x: melhor.q[0], z: melhor.q[1], ry: +ry.toFixed(4), w: 5, d: +vao.toFixed(2), y1: +(melhor.q[2] + 0.1).toFixed(2), ya: +(yEm(-vao / 2) + 0.1).toFixed(2), yb: +(yEm(vao / 2) + 0.1).toFixed(2), nivel: +nivel[melhor.i].toFixed(2) });
     }
     // leito: cada quadrado perto do rio desce até o fundo do ponto mais perto, com o barranco liso em volta
-    const RR = LARG_RIO / 2 + BARRANCO, melhor = new Map();
+    // mapa novo (2026-12-23): rio que corta um planalto abre um vale (barranco largo, até VALE_RIO m), não um corte de paredão
+    const RR = LARG_RIO / 2 + VALE_RIO, melhor = new Map();
     C.forEach(([x, z], c) => {
       for (let j = Math.max(0, Math.floor((z - RR - G.z0) / passo)); j <= Math.min(nz - 1, Math.ceil((z + RR - G.z0) / passo)); j++)
         for (let i = Math.max(0, Math.floor((x - RR - G.x0) / passo)); i <= Math.min(nx - 1, Math.ceil((x + RR - G.x0) / passo)); i++) {
@@ -677,7 +770,10 @@ function abrirRios(G, dist) {
     });
     for (const [k, [d, fundo]] of melhor) {
       if (dist[k] === 0 || h[k] < MUNDO.mar) continue;
-      const t = Math.min(1, Math.max(0, (d - LARG_RIO / 2) / BARRANCO)), w = 1 - t * t * (3 - 2 * t);
+      let bw = Math.min(VALE_RIO, Math.max(BARRANCO, (h[k] - fundo) * 1.4));
+      if (bw > BARRANCO && pertoDeEstrada(G, k, 2)) bw = BARRANCO; // a estrada passa por cima (aterro até a ponte)
+      if (d > LARG_RIO / 2 + bw) continue;
+      const t = Math.min(1, Math.max(0, (d - LARG_RIO / 2) / bw)), w = 1 - t * t * (3 - 2 * t);
       h[k] = Math.min(h[k], fundo + (h[k] - fundo) * (1 - w));
       G.rio[k] = Math.max(G.rio[k], Math.round(9 * w));
     }
@@ -693,10 +789,12 @@ function abrirRios(G, dist) {
 // logo atrás dela, com rocha bastante por cima do túnel inteiro e perto do campo "perto". Depois das estradas e dos
 // rios, cobrirCavernas levanta a rocha por cima do túnel (a boca vira um paredão, sem cano de túnel para fora).
 export const CAVERNAS_MUNDO = [
-  { id: 'cav_serra_norte', nome: 'Gruta da Serra do Norte', montanha: 'serra_norte', terra: 'vael', perto: 'c_v8', nivel: 46 },
+  // Mapa novo (André 2026-12-23: "as dungeons, distribui do jeito que você achar melhor"): cada gruta (e a dungeon dela)
+  // na montanha da região do seu nível
+  { id: 'cav_serra_norte', nome: 'Gruta da Serra do Norte', montanha: 'serra_norte', terra: 'vael', perto: 'c_v7', nivel: 46 },
   { id: 'cav_juncos', nome: 'Gruta dos Juncos', montanha: 'pico_juncos', terra: 'vael', perto: 'c_v9', nivel: 50 },
-  { id: 'cav_ilha', nome: 'Gruta da Ilha', montanha: 'pico_ilha', terra: 'ilha', perto: 'c_i4', nivel: 62 },
-  { id: 'cav_aurora', nome: 'Gruta da Serra de Aurora', montanha: 'serra_aurora', terra: 'aurora', perto: 'c_a1', nivel: 80 },
+  { id: 'cav_ilha', nome: 'Gruta da Ilha', montanha: 'pico_ilha', terra: 'ilha', perto: 'c_i2', nivel: 62 },
+  { id: 'cav_aurora', nome: 'Gruta da Serra de Aurora', montanha: 'serra_aurora', terra: 'aurora', perto: 'c_a4', nivel: 80 },
   { id: 'cav_nevoa', nome: 'Gruta da Névoa', montanha: 'pico_aurora_oeste', terra: 'aurora', perto: 'c_a9', nivel: 100 },
 ];
 export const CAVERNA_MUNDO_FORMA = { comprimento: 58, frente: 7, desce: 2, cobre: 4,

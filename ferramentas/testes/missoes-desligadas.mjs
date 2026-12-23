@@ -19,7 +19,7 @@ ok(missaoAtual(P) === null && typeof s.histInfo !== 'function', 'o jogador não 
 ok(!liberado(P, 'pesca') && !liberado(P, 'lobo'), 'Nv 1: pesca e lobo ainda fechados');
 ok(/Chegue no nível 8 para liberar/.test(textoNevoa(P, 'pesca')), `o aviso fala do nível, não de missão ("${textoNevoa(P, 'pesca')}")`);
 P.nivel = 8; ok(liberado(P, 'pesca') && liberado(P, 'lobo') && liberado(P, 'forja'), 'Nv 8: pesca, lobo e forja abertos pelo nível');
-P.nivel = 100; ok(ZONAS_GEO.filter((Z) => !Z.selo).every((Z) => liberado(P, Z.id)), 'Nv 100: todas as regiões abertas');
+P.nivel = 300; ok(ZONAS_GEO.filter((Z) => !Z.selo).every((Z) => liberado(P, Z.id)), 'Nv 300: todas as regiões abertas (mapa novo, 2026-12-23: o gelo vai até o 300)');
 const Q = { nivel: 1, hist: { v: 3, p: HISTORIA.length } };
 ok(ZONAS_GEO.every((Z) => liberado(Q, Z.id)), 'quem já tinha feito as missões não perde nada que abriu');
 P.nivel = 1;
@@ -37,7 +37,7 @@ P.nivel = 40; ok(s.guildaInfo(p) !== null, 'Nv 40: Guilda aberta sem a história
   ok(!evs.some((e) => e.t === 'rumor'), `nenhum recado de missão ao subir (${evs.filter((e) => e.t === 'rumor').map((e) => e.texto).join(' | ')})`);
   ok(!evs.some((e) => e.t === 'aviso' && /Missão nova|fale com/.test(e.texto)), 'nenhum aviso de missão ao subir');
   const lib = evs.filter((e) => e.t === 'aviso' && /^Liberado:/.test(e.texto)).map((e) => e.texto).join(' | ');
-  ok(/Leste de Vael/.test(lib) && !/Norte de Vael/.test(lib), `o aviso diz a região que abriu no nível ("${lib.slice(0, 160)}")`);
+  ok(/Leste da Costa de Vael/.test(lib) && !/Meio da Costa de Vael/.test(lib), `o aviso diz a região que abriu no nível ("${lib.slice(0, 160)}")`);
   s.evento = ev1; P.nivel = 40; P.hist = { v: 3, p: 0 }; }
 
 // os bots: 10 min de jogo sem ninguém entrar em missão; seguem a rotina (caçar, coletar, plantar, guerra)

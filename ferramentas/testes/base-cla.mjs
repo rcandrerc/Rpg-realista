@@ -234,7 +234,7 @@ ok(!Object.values(bg.donos).length, 'os membros do clã bot não ganham lote (ci
   const s9 = new Simulacao(MAPA_CLAREIRA);
   const g = s9.adicionarJogador('G', 'Gabi', undefined, { conta: 9 }); g.criando = false; g.ciente = true; g.prog.nivel = 40;
   s9.cla('G', { acao: 'fundar', nome: 'Plano' });
-  const p = acharLugarBase(-420, -330, 'chama', []); // nas terras do mundo grande (o mapa de hoje não nivela)
+  const p = acharLugarBase(1000, -150, 'chama', []); // nas terras do mundo grande (o mapa de hoje não nivela); mapa novo 2026-12-23: Costa de Vael
   const antes = alturaMontanha(p.x + 20, p.z - 20);
   s9.cla('G', { acao: 'base', x: p.x, z: p.z });
   const C = s9.chaoBases[s9.baseDe(g).k];
@@ -279,7 +279,7 @@ ok(!Object.values(bg.donos).length, 'os membros do clã bot não ganham lote (ci
 // beira não cancela mais o nivelamento nem a estrada
 {
   const { nivelDaBase: nv, caminhoDaBase: cm, chaoDasBases: cb } = await import('../../shared/terrapleno.js');
-  const Bp = { k: 'praia', x: -344, z: 16 }, n = nv(Bp, []);
+  const Bp = { k: 'praia', x: 400, z: -230 }, n = nv(Bp, []); // mapa novo (2026-12-23): na costa norte do oeste de Vael
   ok(n && n.y > 0, 'base perto da praia também fica nivelada');
   if (n) { cb([{ ...Bp, ...n, estrada: null }]); ok(cm(Bp, n.y, []).length > 3, 'e ganha a estrada até a estrada do mundo'); cb([]); }
 }

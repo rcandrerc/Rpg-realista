@@ -30,7 +30,9 @@ const r2 = (v) => +v.toFixed(2);
 export function territorioDe(x, z) {
   const G = gradeDoMundo(), T = G ? terraEm(G, x, z) : null;
   if (!T) return G ? null : (x < B_().divisa ? 'chama' : 'geada');
-  if (T.id === 'vael') return x < B_().divisa ? 'chama' : 'geada';
+  // mapa novo (2026-12-23): a Clareira (Chama) fica no alto do lobo oeste e o Juncal (Geada) embaixo; no Continente de
+  // Vael o chão é da raça da vila mais perto (a linha do meio entre os dois totens)
+  if (T.id === 'vael') { const c = TOTENS.lista.find((t) => t.id === 'clareira'), g = TOTENS.lista.find((t) => t.id === 'juncos'); return Math.hypot(x - c.x, z - c.z) <= Math.hypot(x - g.x, z - g.z) ? 'chama' : 'geada'; }
   return 'livre';
 }
 
@@ -811,7 +813,7 @@ export const Base = {
       const k = 'n' + C.id, E = this.clasNpc?.[C.id]; if (!E) continue;
       let B = this.basesCla[k];
       if (!B) {
-        const casa = RACAS[C.raca]?.casa || (C.raca === 'chama' ? { x: -6, z: 1 } : { x: 546, z: 43 });
+        const casa = RACAS[C.raca]?.casa || (C.raca === 'chama' ? { x: -6, z: 1 } : { x: 73, z: 559 });
         const p = acharLugarBase(casa.x, casa.z, C.raca, Object.values(this.basesCla)); if (!p) continue;
         const nomeL = this.amigosIa?.find((x) => x.AMIGA.id === C.lider)?.AMIGA.nome || C.lider;
         B = this.basesCla[k] = { k, x: p.x, z: p.z, raca: C.raca, n: C.n, dono: 'npc:' + C.lider, nomeDono: nomeL, nv: E.nv || 1, taxa: Date.now(), c: Date.now(), donos: {} };

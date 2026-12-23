@@ -28,6 +28,7 @@ function lugaresDeBase() {
   return { passo, ok };
 }
 import { gerarMascaraMundo } from './mascara_mundo.mjs';
+import { gerarMapaMundo } from './mapa_mundo_png.mjs';
 import { RAIZ } from '@rpg/shared';
 import { montarMundo, MUNDO, TERRAS, LUGARES_MUNDO, ESTRADAS_MUNDO, RIOS_MUNDO, PONTES_MUNDO, CAVERNAS_MUNDO } from '../../shared/mundo.js';
 
@@ -195,6 +196,10 @@ fs.writeFileSync(new URL('../../godot-prototipo/relevo/longe.png', import.meta.u
   const mk = gerarMascaraMundo(G, ESTRADAS_MUNDO, MAPA_CLAREIRA, CAVERNAS_MUNDO);
   fs.writeFileSync(new URL('../../godot-prototipo/relevo/mundo_mascara.png', import.meta.url), mk.png);
   console.log('mundo_mascara.png:', mk.w + 1, 'x', mk.h + 1);
+  // o desenho de cima do mundo (minimapa e mapa completo), pronto: o app só carrega (godot-prototipo/mapa_mundo.gd)
+  const mm = gerarMapaMundo(G, MATA_DO_MAPA, ESTRADAS_MUNDO, LUGARES_MUNDO);
+  fs.writeFileSync(new URL('../../godot-prototipo/relevo/mapa_mundo.png', import.meta.url), mm.png);
+  console.log('mapa_mundo.png:', mm.w, 'x', mm.h);
 }
 console.log('mundo.json:', solidos.length, 'sólidos,', mundo.obstaculos.length, 'obstáculos,', grades.length, 'grades');
 

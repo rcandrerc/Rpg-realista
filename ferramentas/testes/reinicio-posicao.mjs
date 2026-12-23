@@ -30,15 +30,19 @@ const por = (o, x, z) => { o.x = x; o.z = z; o.y = fundoAgua(x, z) > 0.05 ? AGUA
   const e = entrar(reiniciar(s, L));
   ok(Math.hypot(e.L.x - L.x, e.L.z - L.z) < 1, `a pé: volta no lugar (${Math.hypot(e.L.x - L.x, e.L.z - L.z).toFixed(1)} m)`);
 }
+// mapa novo (2026-12-23): o navio dá voltas no mar entre Vael e Aurora, saindo do fim do Cais de Vael (o mar aberto
+// a sudeste do cais de antes não existe mais)
+const MAR_VOLTA = { x: 1290, z: 240, r: 90 };
+const navegar = (L, v = 0.45) => { if (Math.hypot(L.x - MAR_VOLTA.x, L.z - MAR_VOLTA.z) > MAR_VOLTA.r + 1) { L.z += v; return; } const a = Math.atan2(L.x - MAR_VOLTA.x, -(L.z - MAR_VOLTA.z)) + v / MAR_VOLTA.r; L.x = MAR_VOLTA.x + Math.sin(a) * MAR_VOLTA.r; L.z = MAR_VOLTA.z - Math.cos(a) * MAR_VOLTA.r; };
 // 2) no leme do mercante no mar, com pack nas costas; 3) no convés (não no leme)
 for (const leme of [true, false]) {
   const s = new Simulacao(MAPA_CLAREIRA);
   const L = s.adicionarJogador('L', 'Chefe', undefined, { conta: 51 }); L.criando = false; L.ciente = true; L.prog.nivel = 40;
-  L.s = s; por(L, 101.3, 454); L.y = 0.6;
+  L.s = s; por(L, 1290.0, 100.5); L.y = 0.6; // o fim do Cais de Vael
   L.prog.mochila[L.prog.mochila.indexOf(null)] = { k: 'navio', n: 1 };
   s.veiculo('L', { acao: 'colocar', k: 'navio' }); s.veiculo('L', { acao: 'subir', k: 'navio' });
   ok(L.veiculo === 'navio', 'no leme');
-  for (let i = 0; i < 20 * 40; i++) { L.x += 0.4; L.z += 0.25; s.passo(0.05); }
+  for (let i = 0; i < 20 * 40; i++) { navegar(L); s.passo(0.05); }
   ok(fundoAgua(L.x, L.z) > 0.5, `no mar (${L.x.toFixed(0)}, ${L.z.toFixed(0)})`);
   L.prog.pack = { k: PK, ox: 0, oz: 0 };
   if (!leme) { s.veiculo('L', { acao: 'largar', k: 'navio' }); s.passo(0.05); }
@@ -53,9 +57,9 @@ for (const leme of [true, false]) {
 {
   const s = new Simulacao(MAPA_CLAREIRA);
   const L = s.adicionarJogador('L', 'Chefe', undefined, { conta: 51 }); L.criando = false; L.ciente = true;
-  L.s = s; por(L, 428, 650);
+  L.s = s; por(L, 1290, 300); // mapa novo: no mar entre Vael e Aurora
   const e = entrar(reiniciar(s, L));
-  ok(Math.hypot(e.L.x - 428, e.L.z - 650) < 1, `nadando: volta ali (${Math.hypot(e.L.x - 428, e.L.z - 650).toFixed(1)} m)`);
+  ok(Math.hypot(e.L.x - 1290, e.L.z - 300) < 1, `nadando: volta ali (${Math.hypot(e.L.x - 1290, e.L.z - 300).toFixed(1)} m)`);
 }
 // 5) em pé no cais
 {
@@ -75,11 +79,11 @@ for (const leme of [true, false]) {
   for (const m of L.prog.cla.m) s.cla('L', { acao: 'funcao', id: m.id, fn: { k: 'seguir' } });
   const as = s.recrutasNoMundo(L).map((x) => x.amiga); as.forEach((a) => { a.s = s; });
   for (let i = 0; i < 20; i++) s.passo(0.05);
-  L.s = s; por(L, 101.3, 454); L.y = 0.6; as.forEach((a, i) => por(a, 101.3 - 4 - i, 450));
+  L.s = s; por(L, 1290.0, 100.5); L.y = 0.6; as.forEach((a, i) => por(a, 1290.0 - 4 - i, 96.5));
   L.prog.mochila[L.prog.mochila.indexOf(null)] = { k: 'navio', n: 1 };
   s.veiculo('L', { acao: 'colocar', k: 'navio' }); s.veiculo('L', { acao: 'subir', k: 'navio' });
   for (let i = 0; i < 20 * 20 && !as.every((a) => a.bordo); i++) s.passo(0.05);
-  for (let i = 0; i < 20 * 40; i++) { L.x += 0.4; L.z += 0.25; s.passo(0.05); }
+  for (let i = 0; i < 20 * 40; i++) { navegar(L); s.passo(0.05); }
   ok(as.every((a) => a.bordo), 'recrutas a bordo antes do reinício');
   const npcs = new Map(); s.salvarAmigas?.();
   for (const ctx of s.amigosIa) ctx.guardarAmiga?.();

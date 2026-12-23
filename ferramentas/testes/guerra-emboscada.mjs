@@ -144,7 +144,7 @@ passos(8);
 // ---------- emboscada no navio ----------
 // um ponto de mar fundo em guerra
 let mar = null;
-for (let x = 300; x < 700 && !mar; x += 10) for (let z = 420; z < 520 && !mar; z += 10) if (fundoAgua(x, z) >= VEICULOS.navio.fundo && !s.zonaSeguraGuerra(x, z)) mar = { x, z };
+for (let x = 1250; x < 1500 && !mar; x += 10) for (let z = 180; z < 330 && !mar; z += 10) if (fundoAgua(x, z) >= VEICULOS.navio.fundo && !s.zonaSeguraGuerra(x, z)) mar = { x, z };
 ok(mar, 'achou mar aberto (guerra)');
 for (const b of geada) { if (b.morto) passos(8); longe(b); b.ia.guerra = null; b.protGuerraAte = 0; b.vida = b.vidaMax; }
 d.prog.pack = null; d.prog.navio = { ...navioValido({}), porao: [{ k: 'couro', ox: 0, oz: 0, ra: 'chama' }, { k: 'couro', ox: 0, oz: 0, ra: 'chama' }, { k: 'couro', ox: 0, oz: 0, ra: 'chama' }], chao: null };

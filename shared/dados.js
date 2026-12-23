@@ -4,7 +4,7 @@
 import { PLANTIO_MAPA } from './plantio-mapa.js'; // onde dá para plantar árvore (2026-12-19)
 import { raioNaDirecao, dentroDoMapa } from './mapa.js';
 import { alturaMontanha, pertoDaAgua, beiraDosLagos, LAGOS, AGUA, MONTANHA, INGREME, usarMundo, gradeDoMundo } from './relevo.js';
-import { montarMundo, alturaMundo, terraEm, dentroDaGrade, ARENAS_BOSS, ARENA_PVP, ARENA_X1, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
+import { montarMundo, alturaMundo, terraEm, dentroDaGrade, ARENAS_BOSS, ARENA_PVP, ARENA_X1, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, AVULSOS_PVP, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
 import { montarDungeon, registrarDungeon } from './dungeon.js';
 import { CAVERNA, TUNEL, TUNEL_ANTIGO, noTunel, noTuneis, pontoDoTunel, montarCaverna, registrarTunel } from './caverna.js';
 import { arrumarVila, lugarNaVila, naPeca, MODELOS_VILA, arrumarCidade, distRuas, distRet, CALCADA, COMERCIO_GRANDE, CAVALO_CARROCA, CACAMBA_CARROCA, LOJA_SOLIDOS, interiorCasa, interiorTaverna } from './vilas.js';
@@ -2808,13 +2808,17 @@ FERRAMENTAS_FAZENDA.navio = { custo: { lenha: 400, barra_ferro: 40, barra_cobre:
 // antes: o lugar de cada um antes da mudança (o sorteio das árvores do mundo usa ele, para nenhuma árvore mudar de índice)
 // Dona Marta (Porto de Vael) e Ônix (Aurora) mudaram uns passos (André 2026-12-21): sem o chão plano da cidade que saiu,
 // o lugar de antes ficou em ladeira; agora ficam num chão plano perto da estrada.
+// Mapa novo (André 2026-12-23: "menos opções e mais espalhados"): o Pedrão foi junto com o Juncal; os dois da Geada
+// ficam em Vael, longe um do outro (a caravana do clã só faz pack na terra dela): o Bráulio no meio da Estrada da Costa e
+// o Malaquias na Costa de Vael (PvP), na Estrada do Posto; a Dona Sálvia foi para o deserto de Aurora (fim de estrada) e
+// a Fagulha para o Cais Leste.
 export const MERCADORES_PACK = [
   { id: 'm_lenha', nome: 'Seu Joca', merch: 'lenha', x: 20, z: 10, ry: -1.6, visual: 'cabelo_m', veste: { tunica: 0x6b4a2e, faixa: 0x3a2616 }, tinta: { cabelo: 0x5a3a22, roupa: 0x6b4a2e, calca: 0x3a3028 } },
-  { id: 'm_pedra', nome: 'Mestre Pedrão', merch: 'cobre', x: 560, z: 74, ry: 3.14, antes: [-40, -30], mundo: true, visual: 'cabelo_m', escala: 1.1, veste: { tunica: 0x8a8580, faixa: 0x4a4640 }, tinta: { cabelo: 0x3a3a3a, roupa: 0x7a756e, calca: 0x3a3630 } },
-  { id: 'm_metal', nome: 'Malaquias', merch: 'metal', x: 660, z: -146, ry: 1.6, antes: [560, 74], raca: 'geada', mundo: true, visual: 'cabelo_m', veste: { tunica: 0x5a6068, faixa: 0x2a2a2a }, tinta: { cabelo: 0x2a2420, roupa: 0x5a6068, calca: 0x2f2a24 } },
-  { id: 'm_horta', nome: 'Dona Sálvia', merch: 'horta', x: -404, z: -220, ry: -1.6, antes: [56, 126], mundo: true, visual: 'vivi', veste: { tunica: 0x5f8f3a, saia: 0x5f8f3a, ate: 'canela', faixa: 0xe8742a }, tinta: { cabelo: 0x6a4a2a, roupa: 0x6f9a44, calca: 0x4a3c2c } },
+  { id: 'm_pedra', nome: 'Mestre Pedrão', merch: 'cobre', x: 59, z: 590, ry: 3.14, antes: [-40, -30], mundo: true, visual: 'cabelo_m', escala: 1.1, veste: { tunica: 0x8a8580, faixa: 0x4a4640 }, tinta: { cabelo: 0x3a3a3a, roupa: 0x7a756e, calca: 0x3a3630 } },
+  { id: 'm_metal', nome: 'Malaquias', merch: 'metal', x: 1803.4, z: 58, ry: 1.6, antes: [560, 74], raca: 'geada', mundo: true, visual: 'cabelo_m', veste: { tunica: 0x5a6068, faixa: 0x2a2a2a }, tinta: { cabelo: 0x2a2420, roupa: 0x5a6068, calca: 0x2f2a24 } },
+  { id: 'm_horta', nome: 'Dona Sálvia', merch: 'horta', x: 3010, z: 1795, ry: -1.6, antes: [56, 126], mundo: true, visual: 'vivi', veste: { tunica: 0x5f8f3a, saia: 0x5f8f3a, ate: 'canela', faixa: 0xe8742a }, tinta: { cabelo: 0x6a4a2a, roupa: 0x6f9a44, calca: 0x4a3c2c } },
   { id: 'm_peixe', nome: 'Pescador Nico', merch: 'peixe', x: -14, z: 172, ry: 2.8, semPack: true, visual: 'cabelo_m', veste: { tunica: 0x3a5a7a, faixa: 0xd9d2c6 }, tinta: { cabelo: 0xd9d2c6, roupa: 0x3a5a7a, calca: 0x2f4a6a } },
-  { id: 'm_couro', nome: 'Bráulio Curtidor', merch: 'couro', x: 703, z: 64, ry: -0.46, raca: 'geada', mundo: true, visual: 'cabelo_m', escala: 1.05, veste: { tunica: 0x8a5a34, faixa: 0x3a2616 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a5a34, calca: 0x3a2a20 } },
+  { id: 'm_couro', nome: 'Bráulio Curtidor', merch: 'couro', x: 985.3, z: 80.5, ry: 3.1, raca: 'geada', mundo: true, visual: 'cabelo_m', escala: 1.05, veste: { tunica: 0x8a5a34, faixa: 0x3a2616 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a5a34, calca: 0x3a2a20 } },
 ];
 // os mercadores de pack entram na lista de NPCs do mapa (depois do sorteio das árvores e dos soltos, para nada mudar de
 // lugar; as posições acima foram conferidas longe de árvore, pedra, veio e solto)
@@ -2923,7 +2927,8 @@ export const DUNGEON_VELADOS = dungeonDoMundo({
 // natural): ~760 m de caminho, escalada, degraus, buraco e pulo entre pedras a cada 2 salões, 15 ondas, 3 fogueiras.
 // Mapa: ferramentas/dungeons/mapas.py semente 37 + gerar-mundo.mjs (flip 1, giro 120°: 6 m de rocha por cima, nada no mar)
 export const DUNGEON_RIO = dungeonDoMundo({
-  id: 'rio', nome: 'Rio Subterrâneo', desc: 'Embaixo do Rio dos Juncos corre um rio escondido. As maws fazem ninho nas margens e a Mãe-Maw, rainha do rio, espera no último salão.', semente: 37, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
+  id: 'rio', nome: 'Rio Subterrâneo', desc: 'Embaixo do Rio dos Juncos corre um rio escondido. As maws fazem ninho nas margens e a Mãe-Maw, rainha do rio, espera no último salão.', semente: 37, semParkour: true, mar: true, gira: 30, // mapa novo (2026-12-23): o fundo passa por baixo do mar do norte (dungeon é mundo à parte)
+  // André 2026-12-09: sem parkour, como a Coração de Cristal
   base: -34,
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
@@ -3051,7 +3056,7 @@ export const DUNGEON_CRISTAL = dungeonDoMundo({
 // Mapa: mapas.py semente 53 (v2) + gerar-mundo.mjs (flip -1, giro 0°, 6 m de rocha)
 export const DUNGEON_FORJA = dungeonDoMundo({
   id: 'forja', nome: 'Forja Afundada', desc: 'Uma forja antiga engolida pela Serra de Aurora. Golens de pedra, o Golem de Magma com a bola de fogo e, no fundo, Cinzaréu, o Dragão da Forja.', semente: 53, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
-  base: -8.5,
+  base: -22, // mapa novo (2026-12-23): mais funda, a serra de Aurora é mais baixa em volta
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
     { x: 38.34, y: 12.8, r: 11.09, h: 0, tipo: 'sala' },
@@ -3119,7 +3124,7 @@ export const DUNGEON_FORJA = dungeonDoMundo({
 // Mapa: mapas.py semente 67 (v2) + gerar-mundo.mjs (flip 1, giro -150°, 6,5 m de rocha; o giro -105° caía por cima da Forja)
 export const DUNGEON_VESPER = dungeonDoMundo({
   id: 'vesper', nome: 'Santuário de Vesper', desc: 'No fundo da Névoa fica o santuário de Vesper. Imps, lobos e Warroks servem o Arauto de Vesper, a Voz da Névoa. A dungeon mais difícil de Aethra.', semente: 67, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
-  base: -10,
+  base: -16, // mapa novo (2026-12-23): mais funda
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
     { x: 46.74, y: -9.28, r: 8.37, h: 0, tipo: 'sala' },
@@ -3182,8 +3187,8 @@ export const DUNGEON_VESPER = dungeonDoMundo({
 // Os bichos são os que já temos, mais fortes pelo nível (statusInimigo); em Vael misturam dois tipos por campo, na ilha
 // e em Aurora também, e o chefe é sempre o Warrok. mundo: true = o app só monta os modelos quando o herói chega perto.
 {
-  const PAR = { vael: [['lobo', 'golem'], ['maw', 'lobo'], ['golem', 'imp'], ['maw', 'golem']], ilha: [['maw', 'lobo'], ['golem', 'maw']], aurora: [['golem', 'maw'], ['lobo', 'maw'], ['maw', 'golem']] };
-  const REGIAO = { vael: 'Vael', ilha: 'Ilha do Meio', aurora: 'Aurora' };
+  const PAR = { vael: [['lobo', 'golem'], ['maw', 'lobo'], ['golem', 'imp'], ['maw', 'golem']], ilha: [['maw', 'lobo'], ['golem', 'maw']], aurora: [['golem', 'maw'], ['lobo', 'maw'], ['maw', 'golem']], leste: [['golem', 'maw'], ['maw', 'lobo']] };
+  const REGIAO = { vael: 'Vael', ilha: 'Ilha do Meio', aurora: 'Aurora', leste: 'Ilha Leste' };
   const NOME = { lobo: 'Lobos', golem: 'Golens', maw: 'Maws', imp: 'Imps', puglin: 'Puglins' };
   // os veios pequenos de cada campo (shared/mundo.js lugaresDeMina) entram nas zonas de mineração, depois das de hoje
   // NOME_VEIO e o lugar de cada spot (LUGAR_DO_VEIO) ficam junto de MINA, lá em cima
@@ -3284,17 +3289,17 @@ export const MINAS_PVP = {
   // endgame, tem as minas abandonadas lá". As duas minas grandes saíram de Vael (-340,32 e 672,28) e foram para a Aurora,
   // na região que abre no Nv 80, perto da estrada: ferro farto só lá; em Vael só os pontinhos lentos.
   grandes: [
-    { id: 'mina_ferro_oeste', nome: 'Mina Abandonada de Ferro de Aurora', tipo: 'ferro', x: 400, z: 1194, r: 13, veios: 24, volta: 420, boca: 1.86 },
-    { id: 'mina_cristal_leste', nome: 'Mina Abandonada de Cristal de Aurora', tipo: 'cristal', x: 766, z: 1116, r: 11, veios: 14, volta: 480, boca: -0.49 },
+    { id: 'mina_ferro_oeste', nome: 'Mina Abandonada de Ferro de Aurora', tipo: 'ferro', x: 1513, z: 997, r: 13, veios: 24, volta: 420, boca: 1.86 },
+    { id: 'mina_cristal_leste', nome: 'Mina Abandonada de Cristal de Aurora', tipo: 'cristal', x: 2443, z: 1215, r: 11, veios: 14, volta: 480, boca: -0.49 },
     // André 2026-12-05 ("uma mina abandonada também na ilha... 60 e 65... desbloqueada depois de 60"): ferro de qualidade no
     // meio do jogo. Na Ilha do Meio, numa área que abre no Nv 60 (zona C2, missão c15); parecida com a da Aurora, mas
     // espelhada e com o sarilho do poço e um carrinho tombado (espelho: o app e as colisões viram o conjunto de lado).
-    { id: 'mina_ferro_ilha', nome: 'Mina Abandonada da Ilha', tipo: 'ferro', x: 98, z: 584, r: 11, veios: 18, volta: 420, boca: -1.69, espelho: true },
+    { id: 'mina_ferro_ilha', nome: 'Mina Abandonada da Ilha', tipo: 'ferro', x: 1960, z: 255, r: 11, veios: 18, volta: 420, boca: -1.69, espelho: true },
   ],
   // avulsos novos (pequenos, lentos): o oeste ganha um de cristal; ferro: 2 de cada lado da zona de combate de Vael
   // (ferro5-7 e o do campo Nv 47, m_c_v9_ferro) e a Gruta dos Juncos (André 14:13: "3 ou 4 na zona de combate dos lados
   // ali, e acabou... o respawn time ser longuinho")
-  avulsos: [['cristal4', 'cristal', -432, -284], ['ferro5', 'ferro', -364, 36], ['ferro6', 'ferro', -420, -332], ['ferro7', 'ferro', 700, -128]],
+  avulsos: AVULSOS_PVP, // mapa novo (2026-12-23): na Costa de Vael, com chão plano (shared/mundo.js)
   voltaAvulso: 1800, // s: o spot pequeno de cristal fora da área inicial (antes 480)
   voltaFerro: 3600, // s: todo ferro de Vael (pontinhos e Gruta dos Juncos) volta em 1 h (antes 420 e 1800)
   raroSoPvp: ['cristal'], // o bônus da batida (COLETA.raro) e o drop de monstro (DROPS.mat) que não saem na área inicial (drop: André 2026-12-03 02:42)
@@ -3548,7 +3553,8 @@ export const MERCADORES_MUNDO = [
   { id: 'm_perola', nome: 'Maré', merch: 'perola', lugar: 'porto_ilha_o', cais: 'porto_ilha_o', dx: 2, dz: 6, ry: -1.6, visual: 'vivi', veste: { tunica: 0x3a7a9a, saia: 0x3a7a9a, ate: 'joelho', faixa: 0xe8e4f4 }, tinta: { cabelo: 0x1a2a3a, roupa: 0x3a7a9a, calca: 0x2f4a6a } },
   { id: 'm_ervas', nome: 'Velho Sálvio', merch: 'ervas', lugar: 'porto_aurora', cais: 'porto_aurora', dx: 3, dz: 5, ry: -1.6, visual: 'cabelo_m', escala: 0.98, veste: { tunica: 0x4a7a3a, faixa: 0x2a3a1a }, tinta: { cabelo: 0xd9d2c6, roupa: 0x4a7a3a, calca: 0x3a3028 } },
   { id: 'm_obsid', nome: 'Ônix', merch: 'obsid', lugar: 'vila_aurora', dx: -15, dz: -18, ry: 0.8, visual: 'cabelo_m', escala: 1.08, veste: { tunica: 0x3a3040, faixa: 0x8a6ad0 }, tinta: { cabelo: 0x1a1a1a, roupa: 0x3a3040, calca: 0x2a2a2a } },
-  { id: 'm_brasa', nome: 'Fagulha', merch: 'brasa', lugar: 'posto_leste', dx: -3, dz: 5, ry: 3.4, visual: 'vivi', veste: { tunica: 0xb8401e, saia: 0xb8401e, ate: 'joelho', faixa: 0xffb040 }, tinta: { cabelo: 0xb83a1a, roupa: 0xb8401e, calca: 0x3a2a20 } },
+  { id: 'm_brasa', nome: 'Fagulha', merch: 'brasa', lugar: 'porto_leste', cais: 'porto_leste', dx: 3, dz: 5, ry: -1.6, // mapa novo (2026-12-23): no Cais Leste
+  visual: 'vivi', veste: { tunica: 0xb8401e, saia: 0xb8401e, ate: 'joelho', faixa: 0xffb040 }, tinta: { cabelo: 0xb83a1a, roupa: 0xb8401e, calca: 0x3a2a20 } },
   { id: 'm_sal', nome: 'Bartolo', merch: 'sal', lugar: 'porto_ilha_l', cais: 'porto_ilha_l', dx: 0, dz: 0, ry: 0, visual: 'cabelo_m', escala: 1.04, veste: { tunica: 0x2e5a6a, faixa: 0xc8a050 }, tinta: { cabelo: 0x3a2a1a, roupa: 0x2e5a6a, calca: 0x2a3440 } },
 ];
 for (const n of MERCADORES_MUNDO) {
@@ -3565,6 +3571,28 @@ for (const n of MERCADORES_MUNDO) {
 // mais ralas que a mata de hoje (campo aberto entre os bosques), longe da praia, das estradas, dos lugares planos e das
 // encostas fortes. Entram no fim de mata (as árvores de hoje não mudam de índice: o "a" de cada uma continua igual) e
 // todas dão lenha, como as outras. y = altura do chão do mundo grande.
+// (x, z) está a menos de r m de algum ponto das curvas? Grade de 1 m feita uma vez (as curvas têm ponto a cada ~1 m)
+function mascaraDePerto(curvas, r) {
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const C of curvas) for (const [x, z] of C) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+  if (x0 === Infinity) return () => false;
+  x0 = Math.floor(x0 - r - 2); z0 = Math.floor(z0 - r - 2);
+  const nx = Math.ceil(x1 + r + 2) - x0 + 1, nz = Math.ceil(z1 + r + 2) - z0 + 1, M = new Uint8Array(nx * nz), R = Math.ceil(r);
+  for (const C of curvas) for (const [px, pz] of C) {
+    const ci = Math.round(px - x0), cj = Math.round(pz - z0);
+    for (let dj = -R - 1; dj <= R + 1; dj++) for (let di = -R - 1; di <= R + 1; di++) {
+      const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= nx || j >= nz || M[j * nx + i]) continue;
+      // a célula é marcada se o canto mais longe dela ainda fica a menos de r (conta exata feita na hora para as da borda)
+      if (Math.hypot(x0 + i - px, z0 + j - pz) < r - 0.75) M[j * nx + i] = 1;
+      else if (Math.hypot(x0 + i - px, z0 + j - pz) < r + 0.75) M[j * nx + i] = M[j * nx + i] || 2;
+    }
+  }
+  return (x, z) => {
+    const i = Math.round(x - x0), j = Math.round(z - z0); if (i < 0 || j < 0 || i >= nx || j >= nz) return false;
+    const m = M[j * nx + i]; if (m !== 2) return m === 1;
+    return curvas.some((C) => C.some(([px, pz]) => Math.abs(px - x) < r + 1 && Math.abs(pz - z) < r + 1 && Math.hypot(px - x, pz - z) < r));
+  };
+}
 {
   // arenas dos bosses (BOSSES_MUNDO): o sorteio usa o chão de antes delas (assim nenhuma árvore muda de índice nem de tamanho)
   const G = gradeDoMundo().hAntesArenas ? { ...gradeDoMundo(), h: gradeDoMundo().hAntesArenas } : gradeDoMundo();
@@ -3578,7 +3606,9 @@ for (const n of MERCADORES_MUNDO) {
   // sequência e todas as árvores depois); a árvore que caiu em cima deles só sai para o lado, logo abaixo
   const MUDARAM_JUNCAL = ['m_metal', 'm_couro']; // 2026-12-03: Pedrão, Malaquias e Sálvia mudaram de novo; o sorteio usa n.antes (abaixo)
   const rotas = ESTRADAS_MUNDO.filter((E) => !E.geada).map((E) => E.curva);
-  const pertoDaEstrada = (x, z) => rotas.some((C) => C.some(([px, pz]) => Math.abs(px - x) < 7 && Math.abs(pz - z) < 7 && Math.hypot(px - x, pz - z) < 6.5));
+  // mapa novo (2026-12-23): o mundo ficou 4x maior e olhar ponto a ponto das curvas custava segundos; agora uma grade de
+  // 1 m marca o que fica a menos de 6,5 m de estrada e 7,5 m de rio (mesma conta, uma vez só)
+  const pertoDaEstrada = mascaraDePerto(rotas, 6.5), noLeito = mascaraDePerto(RIOS_MUNDO.map((R) => R.curva), 7.5);
   const novas = [], PASSO = 6.5;
   for (let z = G.z0 + 4; z < G.z0 + (G.nz - 1) * G.passo - 4; z += PASSO) for (let x = G.x0 + 4; x < G.x0 + (G.nx - 1) * G.passo - 4; x += PASSO) {
     const bosque = val(x / 48, z / 48) * 0.7 + val(x / 13, z / 13) * 0.3; // manchas de bosque
@@ -3592,7 +3622,7 @@ for (const n of MERCADORES_MUNDO) {
     if (inc > 0.55 || y > 42) continue; // paredão e cume de montanha: pedra pelada
     if (LUGARES_MUNDO.some((l) => Math.hypot(l.x - ax, l.z - az) < l.r + 7) || pertoDaEstrada(ax, az)) continue;
     if (MERCADORES_PACK.some((n) => !MUDARAM_JUNCAL.includes(n.id) && Math.hypot((n.antes ? n.antes[0] : n.x) - ax, (n.antes ? n.antes[1] : n.z) - az) < 5)) continue;
-    if (RIOS_MUNDO.some((R) => R.curva.some(([px, pz]) => Math.abs(px - ax) < 8 && Math.abs(pz - az) < 8 && Math.hypot(px - ax, pz - az) < 7.5))) continue; // o leito do rio (Parte 4b)
+    if (noLeito(ax, az)) continue; // o leito do rio (Parte 4b)
     novas.push({ x: +ax.toFixed(2), z: +az.toFixed(2), s: +(0.75 + rnd() * 0.6).toFixed(2), ry: +(rnd() * 6.28).toFixed(2), v: Math.floor(rnd() * 3), y: +y.toFixed(2), mundo: true });
   }
   { // árvore em cima da trilha de um campo da Geada: sai para o lado (6,5 m da trilha, nunca para dentro de um campo); não some
@@ -3655,14 +3685,21 @@ export const TOTENS = { toque: 8, usar: 4, canal: 5, ouroPorMetro: 0.8, taxaMin:
   // história v2, Entrega 3 (André 2026-11-11: "um totem em cada vila"; totem perto de uma vila nova muda para dentro
   // dela, com o mesmo id, e quem já tinha descoberto continua com ele). Antes: Ponte do Rio Claro (-261, 11), Ponte dos
   // Juncos (564, 45), Ilha do Meio (173, 663) e Posto do Leste (640, 1075). Esboço aprovado: historia/mini-vilas-v2.jpg
-  { id: 'rio_claro', nome: 'Rio Claro', nivel: 35, faixa: 'Nv 32-44', x: -234, z: 85 },
-  { id: 'juncos', nome: 'Juncal', nivel: 1, faixa: 'Nv 1-30', x: 546, z: 43, partida: true }, // partida da Geada: Nv 1 como a Clareira (André 2026-12-17)
-  { id: 'porto_vael', nome: 'Costa de Vael', nivel: 50, faixa: 'Nv 50', x: 104, z: 310 },
-  { id: 'ilha', nome: 'Maré', nivel: 60, faixa: 'Nv 50-65', x: 241, z: 624 },
-  { id: 'aurora', nome: 'Aurora', nivel: 100, faixa: 'Nv 60-100', x: 186, z: 1068 },
-  { id: 'posto_leste', nome: 'Vale do Véu', nivel: 88, faixa: 'Nv 82-95', x: 652, z: 1095 },
-  { id: 'pouso_serra', nome: 'Pé da Serra', nivel: 38, faixa: 'Nv 38-42', x: 4, z: -271 }, // totens novos (Entrega 3)
-  { id: 'ultimo_pouso', nome: 'Pé da Névoa', nivel: 95, faixa: 'Nv 95-100', x: 222, z: 1328 },
+  // Mapa novo (André 2026-12-23, proposta-v5: "totens espalhados", um fixo em cada zona de gelo). Ids iguais: quem já
+  // descobriu continua com ele.
+  { id: 'rio_claro', nome: 'Rio Claro', nivel: 32, faixa: 'Nv 30-50', x: 1313, z: -122 },
+  { id: 'juncos', nome: 'Juncal', nivel: 1, faixa: 'Nv 1-30', x: 73, z: 559, partida: true }, // partida da Geada: Nv 1 como a Clareira (André 2026-12-17)
+  { id: 'porto_vael', nome: 'Costa de Vael', nivel: 50, faixa: 'Nv 50', x: 1300, z: 5 },
+  { id: 'ilha', nome: 'Maré', nivel: 50, faixa: 'Nv 50-60', x: 1740, z: 250 },
+  { id: 'aurora', nome: 'Aurora', nivel: 60, faixa: 'Nv 60-80', x: 1917, z: 863 },
+  { id: 'posto_leste', nome: 'Vale do Véu', nivel: 70, faixa: 'Nv 70-80', x: 2646, z: 1228 },
+  { id: 'pouso_serra', nome: 'Pé da Serra', nivel: 15, faixa: 'Nv 15-30', x: 520, z: 300 },
+  { id: 'ultimo_pouso', nome: 'Pé da Névoa', nivel: 80, faixa: 'Nv 80-100', x: 1613, z: 1774 },
+  { id: 'costa_leste', nome: 'Costa Leste', nivel: 100, faixa: 'Nv 100-120', x: 3804, z: 741 },
+  { id: 'norte_leste', nome: 'Norte da Ilha Leste', nivel: 120, faixa: 'Nv 120-150', x: 4469, z: -49 },
+  { id: 'gelo_leste', nome: 'Gelo do Leste', nivel: 150, faixa: 'Nv 150-200', x: 4347, z: -847 },
+  { id: 'picos_gelo', nome: 'Picos de Gelo', nivel: 200, faixa: 'Nv 200-250', x: 2406, z: -899 },
+  { id: 'gelo_oeste', nome: 'Gelo do Oeste', nivel: 250, faixa: 'Nv 250-300', x: 519, z: -778 },
 ] };
 // ouro para ir até o totem t
 // Bots e recrutas usam os totens como um jogador (André 2026-11-24: "ele se aproxima de um totem, teleporta para outro
@@ -3734,38 +3771,39 @@ export const VILAS_MUNDO = [
     // pátio das carroças do outro lado da estrada e lampiões. Fica longe das bases dos clãs da Geada (Lobos em 479, 22).
     cidade: {
       fixa: true, chao: 'rio_chao', largura: 5, mataDepois: true, // árvores: ver "Juncal maior" depois das nativas
-      praca: { x: 546, z: 43, r: 8.5 }, // Praça do Juncal (o totem no meio; as casas de antes em volta)
-      ruas: [['e_leste', (x) => x > 516 && x < 578], ['t_gcaca1', (x, z) => z > -1 && z < 53], [[547.5, 34.6], [547.2, 21.5]], [[546.4, 51.4], [546.9, 55.2]]],
+      praca: { x: 73, z: 559, r: 8.5 }, // Praça do Juncal (o totem no meio; as casas de antes em volta)
+      // mapa novo (2026-12-23): a Estrada do Juncal chega do norte
+      ruas: [['e_sul', (x, z) => z > 500], ['t_gcaca1', (x, z) => z > 515 && z < 569], [[74.5, 550.6], [74.2, 537.5]], [[73.4, 567.4], [73.9, 571.2]]],
       pecas: [
         // bairro do norte: o Salão da Geada no fim da rua do norte, dois sobrados e as torres de vigia
-        { n: 'salao', m: 'aurora_pousada', x: 547, z: 13.5, ry: 0 },
-        { m: 'sobrado_6x6', x: 535, z: 17, ry: Math.PI / 2 },
-        { m: 'sobrado_4x6', x: 557, z: 18, ry: -Math.PI / 2 },
-        { n: 'torre_o', m: 'aurora_torre', x: 530, z: 6, ry: 0 },
-        { n: 'torre_l', m: 'aurora_torre', x: 556, z: 4, ry: 0 },
+        { n: 'salao', m: 'aurora_pousada', x: 74, z: 529.5, ry: 0 },
+        { m: 'sobrado_6x6', x: 62, z: 533, ry: Math.PI / 2 },
+        { m: 'sobrado_4x6', x: 84, z: 534, ry: -Math.PI / 2 },
+        { n: 'torre_o', m: 'aurora_torre', x: 57, z: 522, ry: 0 },
+        { n: 'torre_l', m: 'aurora_torre', x: 83, z: 520, ry: 0 },
         // bairro do oeste: casas de pedra viradas para a praça
-        { m: 'pedra_6x6', x: 524, z: 35, ry: Math.PI / 2 },
-        { m: 'pedra_4x6', x: 525, z: 47, ry: Math.PI / 2 },
-        { m: 'sobrado_4x4', x: 524, z: 25, ry: Math.PI / 2 },
+        { m: 'pedra_6x6', x: 51, z: 551, ry: Math.PI / 2 },
+        { m: 'pedra_4x6', x: 52, z: 563, ry: Math.PI / 2 },
+        { m: 'sobrado_4x4', x: 51, z: 541, ry: Math.PI / 2 },
         // bairro do rio: entre a estrada do norte e o Rio dos Juncos
-        { m: 'pedra_4x6', x: 572, z: 40, ry: -Math.PI / 2 },
-        { m: 'sobrado_4x4', x: 572, z: 31, ry: -Math.PI / 2 },
+        { m: 'pedra_4x6', x: 99, z: 556, ry: -Math.PI / 2 },
+        { m: 'sobrado_4x4', x: 99, z: 547, ry: -Math.PI / 2 },
         // do outro lado da estrada do leste, viradas para ela
-        { m: 'pedra_6x6', x: 532, z: 70, ry: Math.PI },
-        { m: 'sobrado_6x6', x: 561, z: 63, ry: Math.PI },
+        { m: 'pedra_6x6', x: 59, z: 586, ry: Math.PI },
+        { m: 'sobrado_6x6', x: 88, z: 579, ry: Math.PI },
       ],
       enfeites: [
-        { m: 'lampiao', x: 551.5, z: 27, ry: 0 }, { m: 'lampiao', x: 543.6, z: 23, ry: 0 },
-        { m: 'lampiao', x: 530, z: 57.5, ry: 0 }, { m: 'lampiao', x: 540, z: 61, ry: 0 }, { m: 'lampiao', x: 553, z: 57.5, ry: 0 }, { m: 'lampiao', x: 566, z: 54.5, ry: 0 },
-        { m: 'lampiao', x: 573.5, z: 46, ry: 0 }, { m: 'lampiao', x: 558, z: 42, ry: 0 }, { m: 'lampiao', x: 568.5, z: 22, ry: 0 },
-        { m: 'estandarte', x: 543, z: 21.2, ry: 0 }, { m: 'estandarte', x: 551, z: 21.2, ry: 0 },
-        { m: 'estandarte', x: 529.5, z: 9, ry: 0 }, { m: 'estandarte', x: 556.5, z: 7.5, ry: 0 },
-        { m: 'armas', x: 534, z: 6.5, ry: Math.PI / 2 }, { m: 'armas', x: 552, z: 5, ry: -Math.PI / 2 },
-        { m: 'fogueira', x: 531.5, z: 29.5, ry: 0 }, { m: 'banco', x: 529.5, z: 29.5, ry: Math.PI / 2 }, { m: 'banco', x: 531.5, z: 27.3, ry: 0 },
-        { m: 'mesa', x: 539, z: 24.5, ry: 0 }, { m: 'banco', x: 539, z: 22.3, ry: 0 }, { m: 'banco', x: 539, z: 26.7, ry: Math.PI },
-        { m: 'barris', x: 528, z: 51.5, ry: 0.4 }, { m: 'caixotes', x: 569, z: 44.5, ry: 0 }, { m: 'barril', x: 568.5, z: 35.5, ry: 0 },
-        { m: 'carroca_carga', x: 545, z: 69, ry: 1.3 }, { m: 'carroca_carga', x: 551, z: 70.5, ry: 1.5 }, { m: 'carga', x: 540.5, z: 67, ry: 0.3 },
-        { m: 'caixotes', x: 555.5, z: 66.5, ry: 0.2 }, { m: 'barris', x: 537.5, z: 74, ry: 0 },
+        { m: 'lampiao', x: 78.5, z: 543, ry: 0 }, { m: 'lampiao', x: 70.6, z: 539, ry: 0 },
+        { m: 'lampiao', x: 57, z: 573.5, ry: 0 }, { m: 'lampiao', x: 67, z: 577, ry: 0 }, { m: 'lampiao', x: 80, z: 573.5, ry: 0 }, { m: 'lampiao', x: 93, z: 570.5, ry: 0 },
+        { m: 'lampiao', x: 100.5, z: 562, ry: 0 }, { m: 'lampiao', x: 85, z: 558, ry: 0 }, { m: 'lampiao', x: 95.5, z: 538, ry: 0 },
+        { m: 'estandarte', x: 70, z: 537.2, ry: 0 }, { m: 'estandarte', x: 78, z: 537.2, ry: 0 },
+        { m: 'estandarte', x: 56.5, z: 525, ry: 0 }, { m: 'estandarte', x: 83.5, z: 523.5, ry: 0 },
+        { m: 'armas', x: 61, z: 522.5, ry: Math.PI / 2 }, { m: 'armas', x: 79, z: 521, ry: -Math.PI / 2 },
+        { m: 'fogueira', x: 58.5, z: 545.5, ry: 0 }, { m: 'banco', x: 56.5, z: 545.5, ry: Math.PI / 2 }, { m: 'banco', x: 58.5, z: 543.3, ry: 0 },
+        { m: 'mesa', x: 66, z: 540.5, ry: 0 }, { m: 'banco', x: 66, z: 538.3, ry: 0 }, { m: 'banco', x: 66, z: 542.7, ry: Math.PI },
+        { m: 'barris', x: 55, z: 567.5, ry: 0.4 }, { m: 'caixotes', x: 96, z: 560.5, ry: 0 }, { m: 'barril', x: 95.5, z: 551.5, ry: 0 },
+        { m: 'carroca_carga', x: 72, z: 585, ry: 1.3 }, { m: 'carroca_carga', x: 78, z: 586.5, ry: 1.5 }, { m: 'carga', x: 67.5, z: 583, ry: 0.3 },
+        { m: 'caixotes', x: 82.5, z: 582.5, ry: 0.2 }, { m: 'barris', x: 64.5, z: 590, ry: 0 },
       ],
     },
     npcs: [
@@ -3874,7 +3912,7 @@ export const VILAS_MUNDO = [
     const lugar = (onde) => {
       if (onde === 'totem') { const a = Math.atan2(estrada[0] - V.x, estrada[1] - V.z); return [...lugarNaVila(A, V.x + Math.sin(a) * 3.6, V.z + Math.cos(a) * 3.6, 0.6), a]; }
       if (onde === 'forja' && F) return [...perto(-1.15, 0.85, F), F.ry];
-      if (onde === 'banca' && A.banca) return [...naPeca(A.banca, 0, -1.15), A.banca.ry];
+      if (onde === 'banca' && A.banca) return [...perto(0, -1.15, A.banca), A.banca.ry]; // perto: no mapa novo a banca do Juncal encosta na escada do totem
       if (onde.startsWith('peca:')) { // no lugar exato dentro de uma peça (n) da vila: x, z e giro no espaço dela (Rio Claro)
         const [, n, lx, lz, lry] = onde.split(':'), P = A.casas.find((c) => c.n === n) || A.enfeites.find((c) => c.n === n);
         return [...naPeca(P, +lx, +lz), P.ry + Number(lry)];
@@ -3936,25 +3974,36 @@ for (const t of TOTENS.lista) MAPA_CLAREIRA.obstaculos.push({ x: t.x, z: t.z, r:
 // que já existem pela mata, nada de casa). Mais pedras, tocos, arbustos, samambaias e cogumelos soltos em volta.
 // Sorteio fixo (servidor e app veem igual); nada na estrada, no totem, perto de NPC, de estação, de veio, na água ou em
 // ladeira. Os sólidos (pedra grande, pilar, tronco) entram na grade da mata como os outros marcos do mundo.
+// Mapa novo (André 2026-12-23: "pedras, árvores caídas, aquele monte de ruínas... em tudo"): os mesmos lugares de ruína
+// espalhados pelo mapa novo, mais outros nas terras novas (cada um com rochedos, troncos caídos e mata solta).
 export const CIDADES_QUE_SAIRAM = [
-  { id: 'rio_claro', x: -234, z: 85, r: 46, ruina: 'ruina' }, { id: 'pouso_serra', x: 4, z: -271, r: 40 },
-  { id: 'porto_vael', x: 98, z: 316, r: 44, ruina: 'arco' }, { id: 'vila_mare', x: 241, z: 624, r: 38 },
-  { id: 'aurora', x: 195, z: 1078, r: 62, ruina: 'ruina' }, { id: 'vila_veu', x: 652, z: 1095, r: 40, ruina: 'arco' },
-  { id: 'ultimo_pouso', x: 222, z: 1328, r: 40 },
+  { id: 'rio_claro', x: 1250, z: -170, r: 40, ruina: 'ruina' }, { id: 'pouso_serra', x: 560, z: 330, r: 36 },
+  { id: 'porto_vael', x: 1700, z: 40, r: 36, ruina: 'arco' }, { id: 'vila_mare', x: 1990, z: 300, r: 18 },
+  { id: 'aurora', x: 1950, z: 600, r: 50, ruina: 'ruina' }, { id: 'vila_veu', x: 2560, z: 1110, r: 40, ruina: 'arco' },
+  { id: 'ultimo_pouso', x: 1800, z: 1700, r: 40 },
+  { id: 'ruina_meio', x: 760, z: 160, r: 34, ruina: 'ruina' }, { id: 'ruina_costa', x: 2250, z: -210, r: 30, ruina: 'arco' },
+  { id: 'ruina_aurora_o', x: 1240, z: 1150, r: 38, ruina: 'ruina' }, { id: 'ruina_aurora_l', x: 2950, z: 1300, r: 38 },
+  { id: 'ruina_deserto', x: 2250, z: 1700, r: 42, ruina: 'arco' }, { id: 'ruina_deserto2', x: 3050, z: 2050, r: 40, ruina: 'ruina' },
+  { id: 'ruina_leste_s', x: 4250, z: 620, r: 36, ruina: 'ruina' }, { id: 'ruina_leste_n', x: 4300, z: -150, r: 36, ruina: 'arco' },
+  { id: 'ruina_oeste', x: -120, z: 420, r: 30 }, { id: 'ruina_juncal', x: 330, z: 640, r: 30, ruina: 'ruina' },
 ];
 {
   const C = MAPA_CLAREIRA.cenario, G = gradeDoMundo();
   let sem = 20261221; const rnd = (a, b) => { sem = (sem * 16807) % 2147483647; return a + (sem / 2147483647) * (b - a); };
   const h = (x, z) => alturaMundo(G, x, z);
+  const desnivel = (x, z, r) => { let lo = Infinity, hi = -Infinity; for (let k = 0; k < 9; k++) { const a = k * 0.785, e = k === 8 ? 0 : r, y = h(x + Math.cos(a) * e, z + Math.sin(a) * e); if (y < lo) lo = y; if (y > hi) hi = y; } return hi - lo; };
   const ladeira = (x, z, r) => { let m = 0; for (const e of [Math.max(1, r * 0.5), Math.max(1.5, r)]) m = Math.max(m, Math.hypot(h(x + e, z) - h(x - e, z), h(x, z + e) - h(x, z - e)) / (2 * e)); return m; };
   const rotas = ESTRADAS_MUNDO.filter((E) => E.curva).map((E) => ({ c: E.curva, m: (E.larg || 4) / 2 + 3 }));
-  const longeDaEstrada = (x, z, r) => rotas.every(({ c, m }) => c.every((q) => Math.hypot(q[0] - x, q[1] - z) > m + r));
+  // mapa novo (2026-12-23): cada lugar só olha as estradas e as coisas de perto dele (perto), mesma resposta, bem mais rápido
+  let perto = { rotas, coisas: null };
+  const longeDaEstrada = (x, z, r) => perto.rotas.every(({ c, m }) => c.every((q) => Math.hypot(q[0] - x, q[1] - z) > m + r));
   const coisas = [...TOTENS.lista.map((t) => ({ x: t.x, z: t.z, r: 9 })), ...MAPA_CLAREIRA.npcs.filter((n) => n.mundo || Math.hypot(n.x, n.z) > 150).map((n) => ({ x: n.x, z: n.z, r: 5 })),
     ...(MAPA_CLAREIRA.estacoes || []).map((e) => ({ x: e.x, z: e.z, r: 5 })), ...(MAPA_CLAREIRA.veios || []).map((v) => ({ x: v.x, z: v.z, r: 6 })),
     ...LUGARES_MUNDO.filter((l) => l.tipo !== 'vila').map((l) => ({ x: l.x, z: l.z, r: l.r + 5 })), ...VILAS_MUNDO.map((V) => ({ x: V.x, z: V.z, r: (V.raio || 30) + 12 })),
     ...(MAPA_CLAREIRA.cais || []).map((c) => ({ x: c.x, z: c.z, r: (c.d || 6) / 2 + 4 })), ...C.marcos.map((o) => ({ x: o.x, z: o.z, r: o.r + 2 }))];
   const livre = (x, z, r, inclina) => h(x, z) > 1.8 && !pertoDaAgua(x, z, r + 2) && ladeira(x, z, r) < inclina && longeDaEstrada(x, z, r)
-    && coisas.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r);
+    && (perto.coisas || coisas).every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r);
+  const guardar = (o) => { coisas.push(o); perto.coisas?.push(o); };
   const peca = (m, x, z, ry, s, dy = 0, rx = 0, rz = 0) => {
     C.pecas.push({ m, x: +x.toFixed(2), z: +z.toFixed(2), y: +dy.toFixed(2), ry: +ry.toFixed(3), s: +s.toFixed(2), ...(rx ? { rx } : {}), ...(rz ? { rz } : {}) });
     const alto = +(h(x, z) + Math.max(0.2, (rx ? 0.45 : (ALTO_CENARIO[m] || 0) * s) + dy)).toFixed(2); // topo no mundo
@@ -3971,8 +4020,11 @@ export const CIDADES_QUE_SAIRAM = [
       const [x, z] = naMoita(moitas[Math.floor(rnd(0, moitas.length))]);
       if (!livre(x, z, K.r, 0.22)) continue;
       const ry = rnd(0, 6.283), cs = Math.cos(ry), sn = Math.sin(ry);
+      // relevo do mapa novo (2026-12-23) tem calombos: cada pedra/toco do conjunto precisa de chão quase plano embaixo
+      // (senão um lado da base fica no ar, ferramentas/testes/pedras-no-chao.mjs)
+      if (K.pecas.some(([m, dx, dz, , , s]) => (SOLIDO_CENARIO[m] || FILA_CENARIO[m]) && desnivel(x + dx * cs + dz * sn, z - dx * sn + dz * cs, Math.max(1, s * (FILA_CENARIO[m] ? 2.2 : 1.4))) > 0.18)) continue;
       C.marcos.push({ tipo, x: +x.toFixed(2), z: +z.toFixed(2), r: K.r, ry: +ry.toFixed(3) });
-      coisas.push({ x, z, r: K.r + 3 });
+      guardar({ x, z, r: K.r + 3 });
       for (const [m, dx, dz, dy, r2, s, rx = 0, rz = 0] of K.pecas) peca(m, x + dx * cs + dz * sn, z - dx * sn + dz * cs, ry + r2, s, dy, rx, rz);
       return true;
     }
@@ -3983,6 +4035,9 @@ export const CIDADES_QUE_SAIRAM = [
     ['toco2', 0.7, 1.05, 6, 0.8], ['arbusto', 0.7, 1.1, 14, 0.9], ['arbusto_flor', 0.7, 1.0, 9, 0.9], ['samambaia', 0.6, 1.0, 14, 0.7],
     ['planta', 0.8, 1.3, 8, 0.7], ['cogumelo', 0.6, 0.9, 8, 0.4]];
   for (const L of CIDADES_QUE_SAIRAM) {
+    // nada nasce a mais de ~2,6 r do meio (moita a 1,15 r e espalhamento gaussiano): sobra folga de 40 m
+    const R = L.r * 2.6 + 70, dentro = (x, z) => Math.abs(x - L.x) < R && Math.abs(z - L.z) < R;
+    perto = { rotas: rotas.map(({ c, m }) => ({ c: c.filter((q) => dentro(q[0], q[1])), m })).filter((o) => o.c.length), coisas: coisas.filter((o) => dentro(o.x, o.z) || o.r > 40) };
     const moitas = [];
     for (let k = 0; k < 6; k++) { const a = rnd(0, 6.283), d = Math.sqrt(rnd(0.05, 1)) * L.r * 1.15; moitas.push({ x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, e: rnd(6, 12) }); }
     const ordem = ['rochedo', 'tronco', 'arvore_morta', 'tronco', 'rochedo', 'tronco', 'rochedo', 'arvore_morta'];
@@ -3990,8 +4045,8 @@ export const CIDADES_QUE_SAIRAM = [
     for (const tipo of ordem) conjunto(moitas, tipo);
     for (const [m, s0, s1, n, r] of SOLTOS) for (let k = 0; k < n; k++) for (let t = 0; t < 30; t++) {
       const [x, z] = naMoita(moitas[Math.floor(rnd(0, moitas.length))]), s = rnd(s0, s1);
-      if (!livre(x, z, r * s + 0.5, 0.35)) continue;
-      coisas.push({ x, z, r: r * s + 0.6 });
+      if (!livre(x, z, r * s + 0.5, 0.35) || ((SOLIDO_CENARIO[m] || FILA_CENARIO[m]) && desnivel(x, z, Math.max(1, s * (FILA_CENARIO[m] ? 2.2 : 1.4))) > 0.18)) continue;
+      guardar({ x, z, r: r * s + 0.6 });
       peca(m, x, z, rnd(0, 6.283), s, m.startsWith('rocha') ? -0.25 * s : 0);
       break;
     }
@@ -4051,6 +4106,9 @@ export const chaoDaVila = (x, z) => (vilaEm(x, z)?.mundo || naBaseCla(x, z) ? Ma
 {
   const G = gradeDoMundo();
   MAPA_CLAREIRA.cais = LUGARES_MUNDO.filter((l) => l.tipo === 'porto').map((L) => { const c = caisDoPorto(L, G); return { ...c, loja: beiraDoCais(c) }; }); // loja: o mercador (o armazém fica atrás dele)
+  // mapa novo (2026-12-23): na costa torta, a ponta do pente batia em terra (vaga sem água funda para o navio). Em volta das
+  // 5 vagas o fundo é dragado (porto de verdade): o mar fica com pelo menos 3,5 m, com a beira em rampa (dragarCais)
+  if (G && ATRACA.pente) for (const c of MAPA_CLAREIRA.cais) dragarCais(G, c);
   // o cais em T (CAIS_PENTE): as partes novas entram como cais a mais, depois dos cais dos portos (com de = o cais)
   if (ATRACA.pente) MAPA_CLAREIRA.cais.push(...MAPA_CLAREIRA.cais.flatMap((c) => partesDoPente(c)));
   // o armazém do mercador de cada cais: paredes de fundo e dos lados e o balcão viram círculos sólidos
@@ -4068,9 +4126,27 @@ export const chaoDaVila = (x, z) => (vilaEm(x, z)?.mundo || naBaseCla(x, z) ? Ma
     linha(ARMAZEM_CAIS.balcao, 0.38, ARMAZEM_CAIS.alto);
   }
 }
+
+function dragarCais(G, c) {
+  const DRAGA = { fundo: 3.5, rampa: 8 };
+  const B = CAIS_PENTE.barra, D = CAIS_PENTE.dente, ponta = B.u + B.larg + D.comp, kx = Math.sin(c.ry), kz = Math.cos(c.ry);
+  const u0 = B.u + 1, u1 = ponta + 18, v1 = B.meia + 12, R = DRAGA.rampa, alvo = AGUA.nivel - DRAGA.fundo;
+  const ext = Math.hypot(u1 + R, v1 + R);
+  const i0 = Math.max(0, Math.floor((c.x - ext - G.x0) / G.passo)), i1 = Math.min(G.nx - 1, Math.ceil((c.x + ext - G.x0) / G.passo));
+  const j0 = Math.max(0, Math.floor((c.z - ext - G.z0) / G.passo)), j1 = Math.min(G.nz - 1, Math.ceil((c.z + ext - G.z0) / G.passo));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const x = G.x0 + i * G.passo - c.x, z = G.z0 + j * G.passo - c.z, u = x * kx + z * kz, v = x * kz - z * kx;
+    // distância até o retângulo das vagas (u0..u1, -v1..v1): 0 dentro
+    const du = Math.max(u0 - u, 0, u - u1), dv = Math.max(Math.abs(v) - v1, 0), d = Math.hypot(du, dv);
+    if (d >= R || u < u0 - R * 0.25) continue; // para o lado da terra, nada muda (o armazém e a estrada ficam)
+    const k = j * G.nx + i, t = d / R, y = alvo + (G.h[k] - alvo) * t * t * (3 - 2 * t);
+    if (y < G.h[k]) { G.h[k] = y; if (G.h[k] < AGUA.nivel - 0.3) G.terra[k] = 0; }
+  }
+}
 function caisDoPorto(L, G = gradeDoMundo()) {
   let melhor = 0, hMin = Infinity;
   for (let k = 0; k < 48; k++) { const a = k / 48 * 2 * Math.PI, h = alturaMundo(G, L.x + Math.sin(a) * 22, L.z + Math.cos(a) * 22); if (h < hMin) { hMin = h; melhor = a; } }
+  if (L.ang != null) melhor = L.ang; else if (L.dir) melhor = L.dir === 1 ? 0 : Math.PI; // mapa novo: o cais aponta para o mar aberto
   const dx = Math.sin(melhor), dz = Math.cos(melhor);
   let t0 = 0; while (t0 < 40 && alturaMundo(G, L.x + dx * t0, L.z + dz * t0) > 0.25) t0 += 0.5;
   const ini = t0 - 3, fim = t0 + 15;
@@ -4899,7 +4975,8 @@ export const CLA = {
   // Atrasou trava semanas: não constrói nem abre o Baú do Clã até pagar (nada some).
   // distMin: m entre os centros de duas bases quaisquer (mesma raça e bots também; conta a base no Nv 6: raio 65 + 40 de
   // folga). pegada: m do centro até o fim do lote mais longe (as regras de "não pode" contam a base inteira).
-  // divisa: no Continente de Vael (terras do começo), x menor = Chama (Clareira), maior = Geada (Juncal). Ilha do Meio
+  // divisa: só sem a grade do mundo (x menor = Chama, maior = Geada); com ela (mapa novo 2026-12-23), no Continente de Vael
+  // vale a vila mais perto (Clareira = Chama, Juncal = Geada; base.js territorioDe). Ilha do Meio
   // e Aurora (o continente novo): as duas raças (André 2026-11-22: "só o território da própria raça... lá poderia").
   // lugares: centro dos lotes (x, z a partir do centro da base), na ordem em que abrem. desnivel: m de diferença máxima
   // do chão dentro do centro (cada prédio tem o alicerce dele) e de cada lote.
@@ -5423,7 +5500,7 @@ export const RACAS = {
   chama: { nome: 'Chama', cor: 'ff9a3c', capa: { fora: 'b8321e', dentro: '5a140c', friso: 'f0a030' },
     lingua: ['ka', 'ra', 'sha', 'zul', 'ash', 'ir', 'tah', 'mar', 'khe', 'an', 'dur', 'sol', 'ru', 'hai', 'or', 'ves'] },
   // capa (André 2026-11-18: a azul-clara "parecia asa de anjo"): azul-marinho quase preto com borda azul-gelo
-  geada: { nome: 'Geada', cor: '8fd0ff', capa: { fora: '1c2a4a', dentro: '0e1424', friso: '6fa8d8' }, casa: { nome: 'Juncal', x: 546, z: 43, r: 12 },
+  geada: { nome: 'Geada', cor: '8fd0ff', capa: { fora: '1c2a4a', dentro: '0e1424', friso: '6fa8d8' }, casa: { nome: 'Juncal', x: 73, z: 559, r: 12 },
     lingua: ['skä', 'vyr', 'nö', 'fjel', 'kar', 'eld', 'rün', 'hel', 'vi', 'sar', 'ith', 'kja', 'ul', 'ys', 'dra', 'ost'] },
 };
 export const RACA_PADRAO = 'chama';
@@ -5478,8 +5555,8 @@ export const GUERRA = { radar: { mostra: 300, recarga: 1800, presente: 3 }, // P
   // a farmarem"): nenhum grupo sai em ronda. As rotas ficam (a função "Farmar recurso: Fragmento de Alma" anda por elas).
   ronda: { ligada: false, entre: [1800, 3600], quantos: 3, parada: 45, dura: 1500,
     rotas: {
-      geada: [[546, 43], [505, 175], [330, 300], [212, 292], [206, 134], [104, -30], [135, -255], [440, -215], [508, -126], [546, 43]],
-      chama: [[-6, 1], [104, -30], [206, 134], [330, 300], [505, 175], [690, -60], [440, -215], [135, -255], [-6, 1]],
+      geada: [[73, 559], [640, 420], [1021, 91], [1379, -103], [1714, -158], [1574, -67], [1179, -36], [640, 190], [73, 559]],
+      chama: [[-6, 1], [640, 190], [1021, 91], [1379, -103], [1957, 0], [1714, -158], [991, -176], [640, 190], [-6, 1]],
     } } };
 // Zona segura da área inicial (André 2026-12-02: "toda essa área dentro do retângulo vai ser safe... no rio já é zona de
 // combate, no rio do lado esquerdo e no rio do lado direito. E o mar também já começa o combate"): o miolo do Continente
@@ -5488,7 +5565,10 @@ export const GUERRA = { radar: { mostra: 300, recarga: 1800, presente: 3 }, // P
 // líder bot, todos iguais (GUERRA via zonaSeguraGuerra). O rio (margem m do meio do leito para cada lado) e o mar (fora
 // da terra do continente) são combate. ligada false: volta como era (só totem, terreno, mercador e cais).
 // borda: a linha do mapa (minimapa.gd) sai de zonaInicialBorda(), passo m por ponto.
-export const ZONA_INICIAL = { ligada: true, nome: 'Área inicial', rios: ['rio_claro', 'rio_juncos'], margem: 9, terra: 'vael', passo: 8 };
+export const ZONA_INICIAL = { ligada: true, nome: 'Área inicial', rios: ['rio_claro', 'rio_juncos'], margem: 9, terra: 'vael', passo: 8,
+  // Mapa novo (André 2026-12-23, proposta-v5): Nv 1-15 em volta de cada vila e o meio Nv 15-30, tudo seguro; a borda
+  // é o polígono ([x, z] em metros); fora dele (e no mar) é combate. Sem polígono volta a regra dos dois rios.
+  poligono: [[-288, -231], [482, -251], [786, -251], [907, -49], [948, 235], [928, 559], [847, 1106], [583, 1106], [97, 1167], [-288, 762]] };
 // x do rio em cada z (de 1 em 1 m): o oeste guarda o ponto mais a leste da curva; o leste, o mais a oeste
 let zonaIniTab = null;
 function tabelaZonaInicial() {
@@ -5515,6 +5595,14 @@ function tabelaZonaInicial() {
 // (x, z) está na zona segura da área inicial?
 export function naZonaInicial(x, z) {
   if (!ZONA_INICIAL.ligada) return false;
+  if (ZONA_INICIAL.poligono) {
+    const P = ZONA_INICIAL.poligono; let d = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) d = !d;
+    if (!d) return false;
+    // mapa novo (2026-12-23): vale a altura, não o rótulo da terra (a praia da Estrada do Juncal ficava sem terra e virava combate)
+    const G = gradeDoMundo();
+    return !!G && alturaMundo(G, x, z) > MUNDO_MAR_ZONA;
+  }
   const T = tabelaZonaInicial(); if (!T.oeste || !T.leste) return false;
   const m = ZONA_INICIAL.margem;
   if (x <= T.oeste.em(z) + m || x >= T.leste.em(z) - m) return false;
@@ -5525,6 +5613,7 @@ const MUNDO_MAR_ZONA = -0.9; // abaixo disso já é água do mar (mesmo corte do
 // a borda da zona para desenhar no mapa: lista de [x, z] (lado oeste descendo, costa, lado leste subindo)
 export function zonaInicialBorda() {
   if (!ZONA_INICIAL.ligada) return [];
+  if (ZONA_INICIAL.poligono) return ZONA_INICIAL.poligono.map((p) => [...p]);
   const T = tabelaZonaInicial(); if (!T.oeste || !T.leste) return [];
   const P = ZONA_INICIAL.passo, m = ZONA_INICIAL.margem, G = gradeDoMundo(), z0 = Math.max(T.oeste.z0, T.leste.z0);
   const oe = [], le = [];
@@ -6225,17 +6314,27 @@ export const ZONAS = [
   { id: '1d', nome: 'Fundo do Leste', regiao: true },
   { id: '1e', nome: 'Caverna da Montanha', selo: true },
   { id: '1f', nome: 'Terras dos Golens', regiao: true },
-  { id: 'B1', nome: 'Oeste de Vael', regiao: true },
-  { id: 'B2', nome: 'Norte de Vael', regiao: true },
-  { id: 'B3', nome: 'Leste de Vael', regiao: true },
-  { id: 'B4', nome: 'Sul de Vael e o Porto', regiao: true },
+  // Mapa novo (André 2026-12-23, proposta-v5): a Costa de Vael (PvP Nv 30-50) em quatro fatias de oeste a leste,
+  // Aurora Norte e Sul, a Ilha Leste e as três zonas de gelo (polígonos tirados da proposta, [x, z] em metros)
+  { id: 'B1', nome: 'Oeste da Costa de Vael', poligono: [[786, -292], [1191, -292], [1191, 113], [786, 235]] },
+  { id: 'B2', nome: 'Meio da Costa de Vael', poligono: [[1191, -292], [1596, -292], [1596, 113], [1191, 113]] },
+  { id: 'B3', nome: 'Leste da Costa de Vael', poligono: [[1596, -292], [2001, -292], [2001, 113], [1596, 113]] },
+  { id: 'B4', nome: 'Porto de Vael', poligono: [[2001, -292], [2447, -292], [2447, 113], [2001, 113]] },
+  // o sul do oeste (os campos do Juncal, Nv 1-30) e as terras do meio até o rio (Nv 15-30, seguro): fora da Clareira de
+  // antes (as regiões 1b a 1f), abre no Nv 1 como a 1b
+  { id: 'G', nome: 'Campos do Juncal e Terras do Meio', poligono: [[290, -251], [786, -251], [907, -49], [948, 235], [928, 559], [847, 1106], [583, 1106], [97, 1167], [-288, 762], [-288, 270], [290, 270]] },
   { id: 'C', nome: 'Ilha do Meio', terra: 'ilha', mar: 25 },
   // a área da Mina Abandonada da Ilha (André 2026-12-05: "desbloqueada depois de 60"): um círculo de 23 m em volta dela (pega a entrada e o morro)
   // (MINAS_PVP.grandes mina_ferro_ilha), aberto no Nv 60. Os bots não têm névoa (NPC_SEM_NEVOA).
-  { id: 'C2', nome: 'Mina da Ilha', poligono: Array.from({ length: 40 }, (_, i) => [+(98 + Math.cos(i * Math.PI / 20) * 23).toFixed(1), +(584 + Math.sin(i * Math.PI / 20) * 23).toFixed(1)]) },
-  { id: 'D1', nome: 'Aurora (oeste e a vila)', regiao: true },
-  { id: 'D2', nome: 'Leste de Aurora', regiao: true },
-  { id: 'D3', nome: 'Pico da Névoa', regiao: true },
+  { id: 'C2', nome: 'Mina da Ilha', poligono: Array.from({ length: 40 }, (_, i) => [+(1960 + Math.cos(i * Math.PI / 20) * 23).toFixed(1), +(255 + Math.sin(i * Math.PI / 20) * 23).toFixed(1)]) },
+  { id: 'D1', nome: 'Aurora Norte', poligono: [[948, 559], [1900, 420], [2568, 400], [3257, 1086], [2852, 1633], [1070, 1633], [867, 1045]] },
+  { id: 'D2', nome: 'Aurora Sul', poligono: [[1070, 1633], [2852, 1633], [3257, 1106], [4229, 1228], [4189, 1774], [989, 1855]] },
+  { id: 'D3', nome: 'Deserto e Pico da Névoa', poligono: [[989, 1855], [4189, 1774], [4148, 2261], [826, 2261]] },
+  { id: 'E1', nome: 'Ilha Leste Sul', poligono: [[3399, 316], [5105, 316], [5105, 1288], [3500, 1288]] },
+  { id: 'E2', nome: 'Ilha Leste Norte', poligono: [[3399, -413], [5105, -454], [5105, 316], [3399, 316]] },
+  { id: 'F1', nome: 'Gelo do Leste', poligono: [[3622, -1386], [5105, -1386], [5105, -454], [3399, -413], [3622, -515]] },
+  { id: 'F2', nome: 'Picos de Gelo', poligono: [[1434, -1386], [3622, -1386], [3622, -515], [3399, -413], [2447, -292], [1454, -616]] },
+  { id: 'F3', nome: 'Gelo do Oeste', poligono: [[-389, -1386], [1434, -1386], [1454, -616], [786, -271], [-288, -251], [-389, -575]] },
 ];
 // O que abre por nível (André 2026-12-22: "Missão história não trava mais nada, é só nível que trava"; a história
 // principal foi apagada, remoção aprovada: "Não quero que fique resquício nada delas"). Cada linha é uma região (ZONAS)
@@ -6243,7 +6342,7 @@ export const ZONAS = [
 // shared/amiga.js, travado, ainda diz "falta a missão ..." e lê HISTORIA.length, HISTORIA[i].nv e HISTORIA[i].nome).
 // Conta de antes guarda p.hist: quantas linhas já tinham aberto pelas missões feitas (shared/historia.js histValida).
 export const HISTORIA = [
-  { id: 'a3', nome: 'O que veio com a Névoa', nv: 1, libera: ['1b'] },
+  { id: 'a3', nome: 'O que veio com a Névoa', nv: 1, libera: ['1b', 'G'] },
   { id: 'a4', nome: 'Cobre para a bigorna', nv: 3, libera: ['forja'] },
   { id: 'a9', nome: 'O alfa da noite', nv: 5, libera: ['lobo'] },
   { id: 'a10', nome: 'O caminho do lago', nv: 8, libera: ['1c'] },
@@ -6257,10 +6356,16 @@ export const HISTORIA = [
   { id: 'h11', nome: 'O Porto esquecido', nv: 48, libera: ['B4'] },
   { id: 'h12', nome: 'Segurar o selo', nv: 50, libera: ['C'] },
   { id: 'c15', nome: 'O navio da Ordem', nv: 60, libera: ['C2'] },
-  { id: 'h13', nome: 'A outra margem', nv: 64, libera: ['D1'] },
+  { id: 'h13', nome: 'A outra margem', nv: 60, libera: ['D1'] },
   { id: 'h14', nome: 'Kael', nv: 80, libera: ['D2'] },
   { id: 'h15', nome: 'A bênção da Ordem', nv: 95, libera: ['D3'] },
   { id: 'f3', nome: 'Vesper', nv: 100, libera: ['fim'] },
+  // mapa novo (André 2026-12-23): Ilha Leste e o gelo, até o Nv 300
+  { id: 'm1', nome: 'A Ilha Leste', nv: 100, libera: ['E1'] },
+  { id: 'm2', nome: 'O norte da Ilha Leste', nv: 120, libera: ['E2'] },
+  { id: 'm3', nome: 'O Gelo do Leste', nv: 150, libera: ['F1'] },
+  { id: 'm4', nome: 'Os Picos de Gelo', nv: 200, libera: ['F2'] },
+  { id: 'm5', nome: 'O Gelo do Oeste', nv: 250, libera: ['F3'] },
 ];
 // Desbloqueio por nível do herói (além do nível de cada profissão, que continua igual). As skills já abrem por nível
 // (HABS[k].libera em shared/progresso.js, regra do Quimera) e não mudam aqui.

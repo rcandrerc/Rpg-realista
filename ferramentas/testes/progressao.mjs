@@ -34,7 +34,7 @@ for (const t of TOTENS.lista) { const Z = ZONAS_GEO.find((z) => naZona(z, t.x, t
 
 // conta antiga sem hist: o que o nível dela abre conta como aberto
 ok(progressoValido({ nivel: 31, mochila: [] }).hist.p === HISTORIA.filter((M) => M.nv <= 31).length && liberado(progressoValido({ nivel: 31, mochila: [] }), 'B1'), 'conta antiga Nv 31 abre até o Oeste de Vael');
-ok(progressoValido({ nivel: 100, mochila: [] }).hist.p === HISTORIA.length, 'conta antiga Nv 100 abre tudo');
+ok(progressoValido({ nivel: 300, mochila: [] }).hist.p === HISTORIA.length, 'conta antiga Nv 300 abre tudo (mapa novo: o gelo vai até o 300)');
 ok(j.prog.hist.p === 0, 'personagem novo não tem nada aberto além do nível');
 
 // névoa: entrar no campo do lago (1c, Nv 8) no Nv 1 não deixa
@@ -68,7 +68,7 @@ ok(/Liberado: .*Capacete|Liberado: .*Fornalha/.test(avisos(ev)) && !/Missão nov
 j.prog.totens = ['clareira', 'ilha']; j.prog.ouro = 5000; const C = TOTENS.lista[0]; ir(C.x + 3, C.z); correr(0.1);
 s.irTotem('A', 'ilha'); ev = correr(0.2); ok(/Região fechada: .*nível/.test(avisos(ev)), 'totem dentro da névoa não leva: ' + avisos(ev));
 // ilha e Aurora: a terra inteira (e um pouco de mar) fecham
-ok(zonaFechadaEm(j.prog, 200, 662)?.id === 'C' && zonaFechadaEm(j.prog, 200, 1085)?.id === 'D1' && !zonaFechadaEm(j.prog, 200, 520), 'ilha e Aurora fechadas, o mar do meio aberto');
+ok(zonaFechadaEm(j.prog, 1520, 252)?.id === 'C' && zonaFechadaEm(j.prog, 1823, 700)?.id === 'D1' && !zonaFechadaEm(j.prog, 1823, 415), 'ilha e Aurora fechadas, o mar do meio aberto');
 
 // monstro de região fechada não persegue nem apanha de quem está fora (André 2026-11-11: puxou mob pela névoa)
 { const s2 = new Simulacao(MAPA_CLAREIRA); const k = s2.adicionarJogador('K', 'Kai');
@@ -101,10 +101,9 @@ NEVOA_ABERTA.ate = ATE;
 { const { LUGARES_MUNDO } = await import('../../shared/mundo.js');
   const onde = (x, z) => ZONAS_GEO.find((Z) => !Z.selo && naZona(Z, x, z))?.id || 'Vila';
   const pos = {}; for (const c of CACA) pos[c.id] = c; for (const l of LUGARES_MUNDO) pos[l.id] ??= l; for (const t of TOTENS.lista) pos['t_' + t.id] = t; for (const n of MAPA_CLAREIRA.npcs) pos['n_' + n.id] ??= n;
-  // 2026-12-03: o Pedrão foi para o Juncal (B3) e a Sálvia para o noroeste (B1)
-  const esp = { Vila: 'caca1 caca2 t_clareira n_lider n_ferreiro n_m_lenha', '1b': 'caca3 caca4 caca5 n_guardiao', '1c': 'caca6 caca8 n_m_peixe',
-    '1d': 'caca7 caca9 caca10', '1f': 'caca11 caca12', B1: 'c_v1 c_v2 c_v3 t_rio_claro posto_oeste n_m_horta', B2: 'c_v7 c_v8 cav_serra_norte', B3: 'c_v5 c_v6 c_v9 cav_juncos t_juncos n_m_metal n_m_pedra',
-    B4: 'c_v4 vila_vael t_porto_vael', C: 'c_i1 c_i2 c_i3 c_i4 cav_ilha t_ilha', D1: 'c_a1 c_a2 c_a3 c_a4 cav_aurora vila_aurora t_aurora', D2: 'c_a5 c_a6 c_a7 c_a8 t_posto_leste', D3: 'c_a9 cav_nevoa' };
+  // mapa novo do André (2026-12-23): a Clareira de antes (1b a 1f) igual; o resto pelas regiões novas (ZONAS)
+  // mapa novo (2026-12-23): menos mercadores de pack, espalhados; o do metal e o do couro ficam na costa de Vael
+  const esp = { Vila: 'caca1 caca2 t_clareira n_lider n_ferreiro n_curandeira n_andarilho n_comerciante n_reset n_recrutador n_alquimista n_m_lenha', '1b': 'caca3 caca4 caca5 n_guardiao', '1c': 'caca6 caca8 n_m_peixe', '1d': 'caca7 caca9 caca10', '1f': 'caca11 caca12', B1: 'c_v1 c_v2 c_v3 boss_uivo_rei n_m_couro', B2: 'c_v4 c_v7 cav_serra_norte boss_mandibula vila_vael porto_vael t_rio_claro t_porto_vael n_m_conserva', B3: 'c_v5 c_v8 c_v9 cav_juncos boss_chifre_ferro n_m_metal', B4: 'c_v6 posto_oeste n_m_abobora', C: 'c_i1 c_i2 c_i3 c_i4 cav_ilha boss_garra_abismo porto_ilha_o porto_ilha_l t_ilha n_m_perola n_m_sal', D1: 'c_a1 c_a2 c_a3 c_a4 c_a5 cav_aurora boss_colosso_gelido porto_aurora vila_aurora t_aurora t_posto_leste n_m_ervas n_m_obsid', D3: 'c_a6 c_a7 c_a8 boss_dragao_cinzas', D2: 'c_a9 cav_nevoa t_ultimo_pouso n_m_horta', E1: 'c_l1 c_l2 c_l3 porto_leste posto_leste t_costa_leste n_m_brasa', E2: 'c_l4 c_l5 c_l6 t_norte_leste', G: 'boss_brasaferro gcaca1 gcaca2 gcaca3 gcaca4 gcaca5 gcaca6 gcaca7 gcaca8 gcaca9 gcaca10 gcaca11 gcaca12 t_juncos t_pouso_serra n_m_pedra n_v_tiao n_v_recrutador_geada n_v_lia n_v_zeca', F1: 't_gelo_leste', F2: 't_picos_gelo', F3: 't_gelo_oeste' };
   for (const [Z, lista] of Object.entries(esp)) for (const id of lista.split(' ')) ok(onde(pos[id].x, pos[id].z) === Z, `${id} na região ${Z} (está em ${onde(pos[id].x, pos[id].z)})`);
   // as minas de cada campo do mundo ficam na região do campo
   for (const l of LUGARES_MUNDO.filter((q) => q.tipo === 'mina')) { const c = pos[l.id.split('_').slice(1, 3).join('_')]; if (c) ok(onde(l.x, l.z) === onde(c.x, c.z), `mina ${l.id} na região do campo`); }

@@ -16,7 +16,7 @@ const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 
 const s = new Simulacao(MAPA_CLAREIRA);
 const g = s.adicionarJogador('G', 'Gabi', undefined, { conta: 9 }); g.criando = false; g.ciente = true; g.prog.nivel = 40;
 s.cla('G', { acao: 'fundar', nome: 'Plano' });
-const p = acharLugarBase(-420, -330, 'chama', []);
+const p = acharLugarBase(1500, -150, 'chama', []); // mapa novo (2026-12-23): Costa de Vael
 s.cla('G', { acao: 'base', x: p.x, z: p.z });
 const B = s.baseDe(g), C = s.chaoBases[B.k];
 ok(C?.y != null, 'a cidade do jogador fica nivelada');
