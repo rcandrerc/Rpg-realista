@@ -2404,7 +2404,7 @@ func _passo(dt: float) -> void:
 			a = "Run" if m.mov.velocidade() > 4.4 else ("Walk" if m.mov.velocidade() > 0.35 else "Idle")
 		# e: 1 = este app conhece a estamina (o servidor só deixa correr com fôlego); pl: 1 = planando (pode ficar alto descendo)
 		var pos := {"x": snappedf(p.x, 0.001), "y": snappedf(p.y, 0.001), "z": snappedf(p.z, 0.001), "ry": snappedf(m.mov.ry, 0.001), "anim": a, "e": 1, "c": corr_seq}
-		if m.mov.planando:
+		if m.mov.planando or (m.mov.caindo_do_planador and not m.mov.chao): # caindo do planador fechado: o servidor deixa descer do alto
 			pos.pl = 1
 		rede.enviar("pos", pos)
 	# para onde o joystick aponta (o servidor usa no rolamento e no dash)

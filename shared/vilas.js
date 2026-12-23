@@ -18,6 +18,7 @@ export const MODELOS_VILA = {
   aurora_templo: { w: 8, d: 12, alto: 6, sobe: 6, porta: 0 }, aurora_paco: { w: 8, d: 14, alto: 6, sobe: 6, porta: 0 },
   aurora_torre: { w: 4, d: 4, alto: 9, sobe: 0, porta: -1, longe: true }, aurora_portao: { w: 10, d: 2, portao: true, porta: 0 },
   aurora_fonte: { r: 2.6, alto: 0.85 },
+  cid_chafariz: { r: 2.62, alto: 0.72 }, // o chafariz da Praça da cidade do clã (2026-12-21): a borda da bacia (dá para subir e sentar)
   // Vila do Rio Claro, o centro comercial (André 2026-11-16; ferramentas/vilas/pecas.mjs RIO_CLARO). A Casa do Comércio
   // grande (com as torres: 24 x 20) não é um bloco: entra-se nela a pé (shared/dados.js faz as paredes, o piso e o balcão
   // com COMERCIO_GRANDE). Os sobrados são casas fechadas de dois andares.
