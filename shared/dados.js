@@ -3265,12 +3265,12 @@ export const MINAS_PVP = {
     // André 2026-12-05 ("uma mina abandonada também na ilha... 60 e 65... desbloqueada depois de 60"): ferro de qualidade no
     // meio do jogo. Na Ilha do Meio, numa área que abre no Nv 60 (zona C2, missão c15); parecida com a da Aurora, mas
     // espelhada e com o sarilho do poço e um carrinho tombado (espelho: o app e as colisões viram o conjunto de lado).
-    { id: 'mina_ferro_ilha', nome: 'Mina Abandonada da Ilha', tipo: 'ferro', x: 1795, z: 300, r: 11, veios: 18, volta: 420, boca: -1.69, espelho: true },
+    { id: 'mina_ferro_ilha', nome: 'Mina Abandonada da Ilha', tipo: 'ferro', x: 1960, z: 262, r: 11, veios: 18, volta: 420, boca: -1.69, espelho: true },
   ],
   // avulsos novos (pequenos, lentos): o oeste ganha um de cristal; ferro: 2 de cada lado da zona de combate de Vael
   // (ferro5-7 e o do campo Nv 47, m_c_v9_ferro) e a Gruta dos Juncos (André 14:13: "3 ou 4 na zona de combate dos lados
   // ali, e acabou... o respawn time ser longuinho")
-  avulsos: [['cristal4', 'cristal', -432, -284], ['ferro5', 'ferro', -364, 36], ['ferro6', 'ferro', -420, -332], ['ferro7', 'ferro', 700, -128]],
+  avulsos: [['cristal4', 'cristal', 1100, -250], ['ferro5', 'ferro', 1280, -200], ['ferro6', 'ferro', 1820, -90], ['ferro7', 'ferro', 2100, -190]], // mapa novo (2026-12-23): na Costa de Vael
   voltaAvulso: 1800, // s: o spot pequeno de cristal fora da área inicial (antes 480)
   voltaFerro: 3600, // s: todo ferro de Vael (pontinhos e Gruta dos Juncos) volta em 1 h (antes 420 e 1800)
   raroSoPvp: ['cristal'], // o bônus da batida (COLETA.raro) e o drop de monstro (DROPS.mat) que não saem na área inicial (drop: André 2026-12-03 02:42)
@@ -3660,7 +3660,7 @@ export const TOTENS = { toque: 8, usar: 4, canal: 5, ouroPorMetro: 0.8, taxaMin:
   { id: 'rio_claro', nome: 'Rio Claro', nivel: 32, faixa: 'Nv 30-50', x: 1313, z: -122 },
   { id: 'juncos', nome: 'Juncal', nivel: 1, faixa: 'Nv 1-30', x: 73, z: 559, partida: true }, // partida da Geada: Nv 1 como a Clareira (André 2026-12-17)
   { id: 'porto_vael', nome: 'Costa de Vael', nivel: 50, faixa: 'Nv 50', x: 1300, z: 5 },
-  { id: 'ilha', nome: 'Maré', nivel: 50, faixa: 'Nv 50-60', x: 1800, z: 250 },
+  { id: 'ilha', nome: 'Maré', nivel: 50, faixa: 'Nv 50-60', x: 1740, z: 250 },
   { id: 'aurora', nome: 'Aurora', nivel: 60, faixa: 'Nv 60-80', x: 1917, z: 863 },
   { id: 'posto_leste', nome: 'Vale do Véu', nivel: 70, faixa: 'Nv 70-80', x: 2646, z: 1228 },
   { id: 'pouso_serra', nome: 'Pé da Serra', nivel: 15, faixa: 'Nv 15-30', x: 520, z: 300 },
@@ -3742,7 +3742,8 @@ export const VILAS_MUNDO = [
     cidade: {
       fixa: true, chao: 'rio_chao', largura: 5, mataDepois: true, // árvores: ver "Juncal maior" depois das nativas
       praca: { x: 73, z: 559, r: 8.5 }, // Praça do Juncal (o totem no meio; as casas de antes em volta)
-      ruas: [['e_leste', (x) => x > 43 && x < 105], ['t_gcaca1', (x, z) => z > 515 && z < 569], [[74.5, 550.6], [74.2, 537.5]], [[73.4, 567.4], [73.9, 571.2]]],
+      // mapa novo (2026-12-23): a Estrada do Juncal chega do norte
+      ruas: [['e_sul', (x, z) => z > 500], ['t_gcaca1', (x, z) => z > 515 && z < 569], [[74.5, 550.6], [74.2, 537.5]], [[73.4, 567.4], [73.9, 571.2]]],
       pecas: [
         // bairro do norte: o Salão da Geada no fim da rua do norte, dois sobrados e as torres de vigia
         { n: 'salao', m: 'aurora_pousada', x: 74, z: 529.5, ry: 0 },
@@ -3947,10 +3948,10 @@ for (const t of TOTENS.lista) MAPA_CLAREIRA.obstaculos.push({ x: t.x, z: t.z, r:
 // espalhados pelo mapa novo, mais outros nas terras novas (cada um com rochedos, troncos caídos e mata solta).
 export const CIDADES_QUE_SAIRAM = [
   { id: 'rio_claro', x: 1250, z: -170, r: 40, ruina: 'ruina' }, { id: 'pouso_serra', x: 560, z: 330, r: 36 },
-  { id: 'porto_vael', x: 1700, z: 40, r: 36, ruina: 'arco' }, { id: 'vila_mare', x: 1900, z: 250, r: 22 },
+  { id: 'porto_vael', x: 1700, z: 40, r: 36, ruina: 'arco' }, { id: 'vila_mare', x: 1595, z: 240, r: 20 },
   { id: 'aurora', x: 1950, z: 600, r: 50, ruina: 'ruina' }, { id: 'vila_veu', x: 2560, z: 1110, r: 40, ruina: 'arco' },
   { id: 'ultimo_pouso', x: 1800, z: 1700, r: 40 },
-  { id: 'ruina_meio', x: 760, z: 160, r: 34, ruina: 'ruina' }, { id: 'ruina_costa', x: 2100, z: -160, r: 34, ruina: 'arco' },
+  { id: 'ruina_meio', x: 760, z: 160, r: 34, ruina: 'ruina' }, { id: 'ruina_costa', x: 2250, z: -210, r: 30, ruina: 'arco' },
   { id: 'ruina_aurora_o', x: 1240, z: 1150, r: 38, ruina: 'ruina' }, { id: 'ruina_aurora_l', x: 2950, z: 1300, r: 38 },
   { id: 'ruina_deserto', x: 2250, z: 1700, r: 42, ruina: 'arco' }, { id: 'ruina_deserto2', x: 3050, z: 2050, r: 40, ruina: 'ruina' },
   { id: 'ruina_leste_s', x: 4250, z: 620, r: 36, ruina: 'ruina' }, { id: 'ruina_leste_n', x: 4300, z: -150, r: 36, ruina: 'arco' },
@@ -6433,7 +6434,7 @@ export const ZONAS = [
   { id: 'C', nome: 'Ilha do Meio', terra: 'ilha', mar: 25 },
   // a área da Mina Abandonada da Ilha (André 2026-12-05: "desbloqueada depois de 60"): um círculo de 23 m em volta dela (pega a entrada e o morro)
   // (MINAS_PVP.grandes mina_ferro_ilha), aberto no Nv 60. Os bots não têm névoa (NPC_SEM_NEVOA).
-  { id: 'C2', nome: 'Mina da Ilha', poligono: Array.from({ length: 40 }, (_, i) => [+(1795 + Math.cos(i * Math.PI / 20) * 23).toFixed(1), +(300 + Math.sin(i * Math.PI / 20) * 23).toFixed(1)]) },
+  { id: 'C2', nome: 'Mina da Ilha', poligono: Array.from({ length: 40 }, (_, i) => [+(1960 + Math.cos(i * Math.PI / 20) * 23).toFixed(1), +(262 + Math.sin(i * Math.PI / 20) * 23).toFixed(1)]) },
   { id: 'D1', nome: 'Aurora Norte', poligono: [[948, 559], [2568, 539], [3257, 1086], [2852, 1633], [1070, 1633], [867, 1045]] },
   { id: 'D2', nome: 'Aurora Sul', poligono: [[1070, 1633], [2852, 1633], [3257, 1106], [4229, 1228], [4189, 1774], [989, 1855]] },
   { id: 'D3', nome: 'Deserto e Pico da Névoa', poligono: [[989, 1855], [4189, 1774], [4148, 2261], [826, 2261]] },

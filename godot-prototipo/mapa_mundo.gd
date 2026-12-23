@@ -8,6 +8,16 @@ extends RefCounted
 const PX := 3 # px por ponto da grade (a grade tem 4 m: 1,33 m por px, uns 1083 x 558 px, 2,4 MB)
 
 static func imagem(g: Dictionary, mata: Array) -> Image:
+	# mapa novo (2026-12-23): o desenho sai pronto da exportação (client/exportar-godot/mapa_mundo_png.mjs, a mesma
+	# conta daqui); a grade ficou 6,5 vezes maior e fazer ponto a ponto na entrada levaria segundos no celular
+	if ResourceLoader.exists("res://relevo/mapa_mundo.png"):
+		var t: Texture2D = load("res://relevo/mapa_mundo.png")
+		var pronta: Image = t.get_image() if t != null else null
+		if pronta != null:
+			if pronta.is_compressed():
+				pronta.decompress()
+			pronta.convert(Image.FORMAT_RGB8)
+			return pronta
 	var nx: int = g.nx
 	var nz: int = g.nz
 	var passo: float = g.passo

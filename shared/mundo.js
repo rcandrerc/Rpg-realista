@@ -19,11 +19,12 @@ import { DESENHO, NOMES_TERRA, CLASSE, campoDaTerra, campoDaClasse, amostrar, te
 // 2026-12-23 (André): as terras agora vêm do desenho dele (shared/terra-nova.js). O que ficou das costas onduladas de
 // antes (forma/costa/ondas/lobos) não vale mais. niveis = faixa principal da terra (as faixas finas vêm das regiões).
 export const TERRAS = [
-  { id: 'vael', nome: 'Continente de Vael', desenho: true, niveis: [1, 50] },
-  { id: 'ilha', nome: 'Ilha do Meio', desenho: true, niveis: [50, 60] },
-  { id: 'aurora', nome: 'Continente de Aurora', desenho: true, niveis: [60, 100] },
-  { id: 'leste', nome: 'Ilha Leste', desenho: true, niveis: [100, 150] },
-  { id: 'ilhotas', nome: 'Ilhotas', desenho: true, niveis: [30, 150] },
+  // x, z (rz 0): onde o nome vai no mapa do app (minimapa.gd e mapa3d.gd escrevem em z - rz * 0,97)
+  { id: 'vael', nome: 'Continente de Vael', desenho: true, niveis: [1, 50], x: 1150, z: -330, rz: 0 },
+  { id: 'ilha', nome: 'Ilha do Meio', desenho: true, niveis: [50, 60], x: 1823, z: 273, rx: 440, rz: 80 }, // x, z, rx, rz: também o miolo da névoa (historia.js contornoTerra)
+  { id: 'aurora', nome: 'Continente de Aurora', desenho: true, niveis: [60, 100], x: 2100, z: 1300, rz: 0 },
+  { id: 'leste', nome: 'Ilha Leste', desenho: true, niveis: [100, 150], x: 4100, z: 330, rz: 0 },
+  { id: 'ilhotas', nome: '', desenho: true, niveis: [], x: 0, z: 0, rz: 0 },
 ];
 // a grade cobre o mundo todo; nas bordas (oeste, leste, o norte de Vael e o sul de Aurora) a cordilheira
 export const MUNDO = { x0: Math.round(DESENHO.x0), z0: Math.round(DESENHO.z0), w: Math.floor(DESENHO.w / 4) * 4, h: Math.floor(DESENHO.h / 4) * 4, passo: 4, mar: -0.05, fundoMar: -7, praia: 26, morros: 21, transicao: 40, cordilheira: { largura: 150, alt: 78 } };
@@ -64,7 +65,7 @@ export const MONTANHAS = [
   { id: 'pico_juncos', nome: 'Pico dos Juncos', terra: 'vael', x: 2011, z: -97, r: 70, alt: 62, giro: 1.1, ach: 0.7 },
   { id: 'morro_sul', nome: 'Morro do Sul', terra: 'vael', x: 790, z: 401, r: 55, alt: 44, giro: 0.2, ach: 0.7 },
   { id: 'morro_leste', nome: 'Morro do Leste', terra: 'vael', x: 2291, z: 18, r: 55, alt: 46, giro: 0.7, ach: 0.75 },
-  { id: 'pico_ilha', nome: 'Pico da Ilha', terra: 'ilha', x: 2105, z: 285, r: 40, alt: 40, giro: 0, ach: 0.75 },
+  { id: 'pico_ilha', nome: 'Pico da Ilha', terra: 'ilha', x: 1823, z: 270, r: 62, alt: 52, giro: 0, ach: 0.6 }, // no meio, comprido como a ilha
   { id: 'serra_aurora', nome: 'Serra de Aurora', terra: 'aurora', x: 1465, z: 1088, r: 80, alt: 70, giro: 0.1, ach: 0.6 },
   { id: 'pico_aurora_oeste', nome: 'Pico da Névoa', terra: 'aurora', x: 3263, z: 1793, r: 70, alt: 62, giro: 0.9, ach: 0.8 },
   { id: 'morro_veu', nome: 'Morro do Véu', terra: 'aurora', x: 2552, z: 1252, r: 60, alt: 55, giro: 0.6, ach: 0.75 },
@@ -230,10 +231,10 @@ export const LUGARES_MUNDO = [
   // demais para o cais grande), a estrada de ponta a ponta
   { id: 'porto_ilha_o', tipo: 'porto', terra: 'ilha', nome: 'Cais Oeste da Ilha', x: 1440, z: 273, r: 9, ang: -Math.PI / 2 },
   { id: 'porto_ilha_l', tipo: 'porto', terra: 'ilha', nome: 'Cais Leste da Ilha', x: 2200, z: 273, r: 9, ang: Math.PI / 2 },
-  { id: 'c_i1', tipo: 'caca', terra: 'ilha', nivel: 52, x: 1520, z: 280, r: 11 },
-  { id: 'c_i2', tipo: 'caca', terra: 'ilha', nivel: 56, x: 1700, z: 285, r: 11 },
-  { id: 'c_i3', tipo: 'caca', terra: 'ilha', nivel: 60, x: 1890, z: 285, r: 11 },
-  { id: 'c_i4', tipo: 'caca', terra: 'ilha', nivel: 64, x: 1985, z: 280, r: 11 },
+  { id: 'c_i1', tipo: 'caca', terra: 'ilha', nivel: 52, x: 1515, z: 280, r: 11 },
+  { id: 'c_i2', tipo: 'caca', terra: 'ilha', nivel: 56, x: 1680, z: 280, r: 11 },
+  { id: 'c_i3', tipo: 'caca', terra: 'ilha', nivel: 60, x: 2050, z: 280, r: 11 },
+  { id: 'c_i4', tipo: 'caca', terra: 'ilha', nivel: 64, x: 2135, z: 276, r: 11 },
   // Aurora: o cais na costa norte, de frente para a ilha; Aurora Norte Nv 60-80 e Aurora Sul + deserto Nv 80-100
   { id: 'porto_aurora', tipo: 'porto', terra: 'aurora', nome: 'Cais de Aurora', x: 2350, z: 470, r: 9, dir: -1 },
   { id: 'vila_aurora', tipo: 'vila', terra: 'aurora', nivel: 100, nome: 'Aurora', x: 2350, z: 590, r: 70, plano: 0 },
@@ -272,7 +273,7 @@ export const ESTRADAS_MUNDO = [
   { id: 'e_sul', nome: 'Estrada do Juncal', pontos: [[-16, 175], [-22, 228], [10, 330], [45, 440], [73, 540]] },
   { id: 'e_oeste', nome: 'Estrada do Posto', pontos: [[1290, 15], [1550, 30], [1800, 50], [1950, 55], [2150, 30], [2297, -80]] },
   // Ilha do Meio: de um cais ao outro
-  { id: 'e_ilha', nome: 'Estrada da Ilha', pontos: [[1440, 273], [1600, 262], [1790, 262], [1940, 262], [2060, 268], [2200, 273]] },
+  { id: 'e_ilha', nome: 'Estrada da Ilha', pontos: [[1440, 273], [1600, 258], [1730, 300], [1823, 330], [1920, 300], [2060, 255], [2200, 273]] },
   // Aurora: do cais à vila e ao Vale do Véu e ao sul; para o oeste e para o deserto saem as outras duas
   { id: 'e_aurora', nome: 'Estrada de Aurora', pontos: [[2350, 470], [2350, 590], [2250, 740], [2300, 1050], [2646, 1228], [3000, 1500], [3008, 1780]] },
   { id: 'e_aurora_n', nome: 'Estrada do Oeste de Aurora', pontos: [[2250, 740], [1917, 863], [1600, 880], [1300, 899]] },
@@ -392,7 +393,8 @@ function caisNaCosta(G) {
       if (!E.pontos.some((p) => p[0] === L.x && p[1] === L.z)) continue;
       for (const p of E.pontos) if (p[0] === L.x && p[1] === L.z) { p[0] = nx; p[1] = nz; }
       // os pontos da estrada que ficaram entre o cais novo e o mar (ou rente a ele) saem: nada de vai e volta
-      E.pontos = E.pontos.filter((p) => (p[0] === nx && p[1] === nz) || (Math.hypot(p[0] - nx, p[1] - nz) > 12 && (p[0] - nx) * dx + (p[1] - nz) * dz < 0));
+      // (só os de perto: a estrada pode vir de longe pelo lado do mar, como a da Costa até o Porto de Vael no mapa novo)
+      E.pontos = E.pontos.filter((p) => { const d = Math.hypot(p[0] - nx, p[1] - nz); return (p[0] === nx && p[1] === nz) || (d > 12 && ((p[0] - nx) * dx + (p[1] - nz) * dz < 0 || d > 60)); });
     }
     L.x = nx; L.z = nz;
   }
@@ -487,7 +489,7 @@ export const ARENAS_BOSS = [
   { id: 'mandibula', x: 1507, z: -103, r: 16 },
   { id: 'chifre_ferro', x: 1902, z: -91, r: 16 },
   { id: 'clareira_aurora', x: 1562, z: 1039, r: 15, vazia: true },
-  { id: 'garra_abismo', x: 1610, z: 290, r: 14 },
+  { id: 'garra_abismo', x: 1598, z: 292, r: 14 },
   { id: 'colosso_gelido', x: 2473, z: 1173, r: 17 },
   { id: 'dragao_cinzas', x: 2400, z: 2103, r: 18 },
 ];
@@ -739,7 +741,7 @@ export const CAVERNAS_MUNDO = [
   // na montanha da região do seu nível
   { id: 'cav_serra_norte', nome: 'Gruta da Serra do Norte', montanha: 'serra_norte', terra: 'vael', perto: 'c_v7', nivel: 46 },
   { id: 'cav_juncos', nome: 'Gruta dos Juncos', montanha: 'pico_juncos', terra: 'vael', perto: 'c_v9', nivel: 50 },
-  { id: 'cav_ilha', nome: 'Gruta da Ilha', montanha: 'pico_ilha', terra: 'ilha', perto: 'c_i4', nivel: 62 },
+  { id: 'cav_ilha', nome: 'Gruta da Ilha', montanha: 'pico_ilha', terra: 'ilha', perto: 'c_i2', nivel: 62 },
   { id: 'cav_aurora', nome: 'Gruta da Serra de Aurora', montanha: 'serra_aurora', terra: 'aurora', perto: 'c_a4', nivel: 80 },
   { id: 'cav_nevoa', nome: 'Gruta da Névoa', montanha: 'pico_aurora_oeste', terra: 'aurora', perto: 'c_a9', nivel: 100 },
 ];

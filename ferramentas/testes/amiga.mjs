@@ -390,9 +390,9 @@ function guardarItem(j, k, n) { guardar(j.prog.mochila, { k, n }); }
     const ditos = []; const dz0 = s12.dizerAmiga.bind(s12); s12.dizerAmiga = (t, ...r) => { ditos.push(t); dz0(t, ...r); };
     const aqui = () => Object.assign(d, { x: L.x, z: L.z, y: s12.terreno.altura(L.x, L.z), vila: null, vida: d.vidaMax });
     aqui();
-    if (modo === 'time') s12.entrarTimeAmiga(c, d); else c.ia.vir = { ate: s12.tempo + 120, longe: s12.tempo + 4 };
+    if (modo === 'time') s12.entrarTimeAmiga(c, d); else c.ia.vir = { ate: s12.tempo + 400, longe: s12.tempo + 4 }; // mapa novo (2026-12-23): o Posto da Costa fica a 2,3 km
     let pulo = 0, montada = 0, px = c.x, pz = c.z, perto = 1e9; const d0 = Math.hypot(c.x - d.x, c.z - d.z);
-    for (let i = 0; i < 20 * 240 && perto > 4; i++) {
+    for (let i = 0; i < 20 * 400 && perto > 4; i++) {
       aqui(); if (lugar === 'c_i1') c.vida = c.vidaMax; // o campo c_i1 tem monstro: aqui só a viagem conta (morrer no caminho a leva para a vila)
       s12.passo(0.05);
       pulo = Math.max(pulo, Math.hypot(c.x - px, c.z - pz)); px = c.x; pz = c.z;
