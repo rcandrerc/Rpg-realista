@@ -1,0 +1,184 @@
+dia 1 feito em 5.2 min reais
+  teleportes (destrava) até agora: 17 {"parede":9,"destrava 15 s":3,"destrava: degrau":5} {"Ulric":14,"Thorvald":3}
+  Lâminas Cinzentas: clã Nv 1, cofre 0, Kael Nv 55 [1 Comum 7 Raro +3.3]
+  Presas do Inverno: clã Nv 1, cofre 0, Ulric Nv 55 [8 Raro +3.8]
+  Martelos do Norte: clã Nv 1, cofre 0, Thorvald Nv 52 [2 Comum 6 Raro +2.8]
+  cidade Lâminas Cinzentas: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  cidade Presas do Inverno: Era 1, 1 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Martelos do Norte: Era 1, 1 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  raid geada: Chifre-de-Ferro Nv 48, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 2 feito em 11.1 min reais
+  teleportes (destrava) até agora: 37 {"parede":12,"destrava 15 s":9,"destrava: degrau":16} {"Ulric":21,"Thorvald":9,"Kael":7}
+  Lâminas Cinzentas: clã Nv 1, cofre 11093, Kael Nv 65 [8 Raro +4.6]
+  Presas do Inverno: clã Nv 1, cofre 14635, Ulric Nv 65 [8 Raro +4.6]
+  Martelos do Norte: clã Nv 1, cofre 9743, Thorvald Nv 64 [2 Comum 6 Raro +3.4]
+  cidade Lâminas Cinzentas: Era 1, 5 prédios (0 em obra)
+  cidade Presas do Inverno: Era 1, 5 prédios (0 em obra)
+  cidade Martelos do Norte: Era 1, 5 prédios (0 em obra)
+  dungeon Presas do Inverno: montanha VENCEU em 4 min às 18:48 (grupo 1: Nv 65) · baú reliquia_epica, espada, pocao x3, selo_raro, runa_mitica
+  raid geada: Chifre-de-Ferro Nv 48 > Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 3 feito em 17.2 min reais
+  teleportes (destrava) até agora: 40 {"destrava: degrau":22,"destrava 15 s":13,"parede":5} {"Ulric":13,"Thorvald":11,"Kael":16}
+  Lâminas Cinzentas: clã Nv 1, cofre 43903, Kael Nv 70 [7 Raro 1 Épico +4.6]
+  Presas do Inverno: clã Nv 1, cofre 41704, Ulric Nv 70 [8 Raro +4.6]
+  Martelos do Norte: clã Nv 1, cofre 38586, Thorvald Nv 69 [5 Raro 3 Épico +4.6]
+  cidade Lâminas Cinzentas: Era 1, 5 prédios (0 em obra)
+  cidade Presas do Inverno: Era 1, 5 prédios (0 em obra)
+  cidade Martelos do Norte: Era 1, 5 prédios (0 em obra)
+  dungeon Presas do Inverno: montanha VENCEU em 4 min às 18:19 (grupo 1: Nv 69) · baú capa, pocao x3, runa_rara
+  dungeon Martelos do Norte: montanha VENCEU em 4 min às 18:47 (grupo 1: Nv 68) · baú reliquia_epica, cajado, pocao x4, runa_epica
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 19:48 (grupo 1: Nv 69) · baú reliquia_epica, peitoral, pocao x3, selo_epico
+  raid geada: Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 4 feito em 23.1 min reais
+  teleportes (destrava) até agora: 257 {"parede":2,"destrava 15 s":226,"destrava: degrau":29} {"Ulric":14,"Kael":236,"Thorvald":7}
+  Lâminas Cinzentas: clã Nv 1, cofre 84913, Kael Nv 73 [7 Raro 1 Épico +4.6]
+  Presas do Inverno: clã Nv 1, cofre 72812, Ulric Nv 74 [6 Raro 2 Épico +5.1]
+  Martelos do Norte: clã Nv 1, cofre 64062, Thorvald Nv 72 [5 Raro 3 Épico +4.6]
+  cidade Lâminas Cinzentas: Era 1, 5 prédios (0 em obra)
+  cidade Presas do Inverno: Era 1, 5 prédios (0 em obra)
+  cidade Martelos do Norte: Era 1, 5 prédios (0 em obra)
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 17:17 (grupo 1: Nv 71) · baú capa, pocao x3, selo_raro, tomo
+  dungeon Lâminas Cinzentas: velados perdeu em 53 min às 17:33 (grupo 1: Nv 73)
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 18:14 (grupo 1: Nv 73) · baú botas, pocao x2, selo_raro
+  raid geada: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 5 feito em 29.2 min reais
+  teleportes (destrava) até agora: 288 {"destrava: degrau":49,"destrava 15 s":236,"parede":3} {"Ulric":34,"Kael":242,"Thorvald":12}
+  Lâminas Cinzentas: clã Nv 2, cofre 123205, Kael Nv 76 [6 Raro 2 Épico +4]
+  Presas do Inverno: clã Nv 2, cofre 80187, Ulric Nv 76 [5 Raro 3 Épico +4.4]
+  Martelos do Norte: clã Nv 2, cofre 71030, Thorvald Nv 74 [5 Raro 3 Épico +4.6]
+  cidade Lâminas Cinzentas: Era 2, 5 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Presas do Inverno: Era 2, 8 prédios (1 em obra) · Para a Era Vila falta: casas 2/4, vendinha
+  cidade Martelos do Norte: Era 2, 7 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  dungeon Presas do Inverno: montanha VENCEU em 4 min às 16:45 (grupo 1: Nv 76) · baú short, pocao x3, selo_raro, tomo
+  dungeon Martelos do Norte: montanha VENCEU em 4 min às 16:47 (grupo 1: Nv 74) · baú botas, pocao x4, selo_raro, tomo
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 19:42 (grupo 1: Nv 76) · baú chapeu, pocao x2, selo_raro, tomo
+  raid geada: Colosso Gélido Nv 76, até 3 bots querendo, 1 no encontro, atacou, boss não caiu
+dia 6 feito em 36.9 min reais
+  teleportes (destrava) até agora: 165 {"destrava: degrau":89,"destrava 15 s":73,"parede":3} {"Kael":56,"Ulric":40,"Thorvald":26,"Simone":16,"Enzo":27}
+  Lâminas Cinzentas: clã Nv 2, cofre 133939, Kael Nv 78 [6 Raro 2 Épico +4]
+  Presas do Inverno: clã Nv 2, cofre 78437, Ulric Nv 79 [5 Raro 3 Épico +4.4], Enzo Nv 57 [1 Comum 7 Raro +3.6]
+  Martelos do Norte: clã Nv 2, cofre 76322, Thorvald Nv 76 [5 Raro 3 Épico +4.6], Simone Nv 60 [3 Comum 5 Raro +2.3]
+  cidade Lâminas Cinzentas: Era 2, 9 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Presas do Inverno: Era 2, 11 prédios (0 em obra)
+  cidade Martelos do Norte: Era 2, 11 prédios (0 em obra)
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:46 (grupo 2: Nv 78/57) · baú colar, pocao x4, selo_raro
+  raid geada: Colosso Gélido Nv 76 > Garra do Abismo Nv 62, até 5 bots querendo, 4 no encontro, atacou, boss não caiu
+  [diag] {"dia":7,"hora":"16:41:47","n":1,"motivo":"dungeon: alcançar o dono","bot":"Priscila","de":[278,33,-18],"para":[300,17],"corrida":{"id":"cr12","dg":"montanha","acabou":false,"cla":"geada2","tFim":null,"membros":["Kael@dentro","Priscila@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":578444.25},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Kael","x":302,"z":15,"y":-18,"corrida":"cr12","caverna":{"desde":578444.25}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["kael","rc0wbgyvj96u"],"t0":578280,"cr":"cr12","t1":578444.25}}
+  [diag] {"dia":7,"hora":"16:42:56","n":2,"motivo":"dungeon: alcançar o dono","bot":"Priscila","de":[391,74,-18],"para":[367,101],"corrida":{"id":"cr12","dg":"montanha","acabou":false,"cla":"geada2","tFim":null,"membros":["Kael@dentro","Priscila@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":578444.25},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Kael","x":366,"z":103,"y":-19,"corrida":"cr12","caverna":{"desde":578444.25}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["kael","rc0wbgyvj96u"],"t0":578280,"cr":"cr12","t1":578444.25}}
+  [diag] {"dia":7,"hora":"16:44:17","n":1,"motivo":"dungeon: alcançar o dono","bot":"Pedro","de":[376,88,-18],"para":[367,102],"corrida":{"id":"cr13","dg":"montanha","acabou":false,"cla":"geada4","tFim":null,"membros":["Ulric@dentro","Enzo@dentro","Pedro@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":578544.25},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Ulric","x":366,"z":104,"y":-19,"corrida":"cr13","caverna":{"desde":578544.25}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["ulric","rcslteufkq3j","rcndprkvsgk8"],"t0":578400,"cr":"cr13","t1":578544.25}}
+  [diag] {"dia":7,"hora":"16:51:30","n":1,"motivo":"dungeon: alcançar o dono","bot":"Simone","de":[280,32,-18],"para":[300,18],"corrida":{"id":"cr14","dg":"montanha","acabou":false,"cla":"geada6","tFim":null,"membros":["Thorvald@dentro","Simone@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":578806},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Thorvald","x":302,"z":16,"y":-18,"corrida":"cr14","caverna":{"desde":578806}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["thorvald","rchzkxu7b44i"],"t0":578520,"cr":"cr14","t1":578806}}
+dia 7 feito em 45.7 min reais
+  teleportes (destrava) até agora: 586 {"destrava: degrau":224,"destrava 15 s":346,"parede":12,"dungeon: alcançar o dono":4} {"Thorvald":92,"Simone":68,"Enzo":94,"Ulric":147,"Kael":113,"Priscila":33,"Pedro":32,"Douglas":7}
+  Lâminas Cinzentas: clã Nv 3, cofre 143742, Kael Nv 81 [6 Raro 2 Épico +5.5], Priscila Nv 56 [1 Comum 7 Raro +3.3], Douglas Nv 48 [7 Comum 1 Raro +0.5]
+  Presas do Inverno: clã Nv 3, cofre 130934, Ulric Nv 81 [5 Raro 3 Épico +5.5], Enzo Nv 69 [4 Raro 4 Épico +4.4], Pedro Nv 61 [4 Comum 4 Raro +1.1]
+  Martelos do Norte: clã Nv 2, cofre 93336, Thorvald Nv 79 [5 Raro 3 Épico +5.5], Simone Nv 73 [1 Comum 7 Raro +2.3]
+  cidade Lâminas Cinzentas: Era 3, 11 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, celeiro, taverna, fazenda
+  cidade Presas do Inverno: Era 3, 14 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6
+  cidade Martelos do Norte: Era 2, 11 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 16:43 (grupo 2: Nv 80/56) · baú botas, pocao x2, selo_raro
+  dungeon Presas do Inverno: montanha VENCEU em 3 min às 16:45 (grupo 3: Nv 81/68/57) · baú chapeu, pocao x4, runa_epica, tomo
+  dungeon Martelos do Norte: montanha VENCEU em 7 min às 16:53 (grupo 2: Nv 78/71) · baú botas, pocao x3, selo_raro
+  raid geada: Garra do Abismo Nv 62 > Mandíbula Velha Nv 42, até 8 bots querendo, 4 no encontro, BOSS CAIU
+  [diag] {"dia":8,"hora":"16:43:55","n":3,"motivo":"dungeon: alcançar o dono","bot":"Priscila","de":[280,32,-18],"para":[301,18],"corrida":{"id":"cr15","dg":"montanha","acabou":false,"cla":"geada2","tFim":null,"membros":["Kael@dentro","Priscila@dentro","Douglas@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":664987.5},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"recurso","r":"alma"},"lider":{"nome":"Kael","x":303,"z":16,"y":-18,"corrida":"cr15","caverna":{"desde":664987.5}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["kael","rc0wbgyvj96u","rc3zrhrlhiot"],"t0":664680,"cr":"cr15","t1":664987.5}}
+  [diag] {"dia":8,"hora":"16:48:31","n":2,"motivo":"dungeon: alcançar o dono","bot":"Simone","de":[285,28,-19],"para":[301,16],"corrida":{"id":"cr16","dg":"montanha","acabou":false,"cla":"geada6","tFim":null,"membros":["Thorvald@dentro","Simone@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":665022.5},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Thorvald","x":303,"z":14,"y":-17,"corrida":"cr16","caverna":{"desde":665022.5}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["thorvald","rchzkxu7b44i"],"t0":664920,"cr":"cr16","t1":665022.5}}
+dia 8 feito em 55.3 min reais
+  teleportes (destrava) até agora: 807 {"destrava: degrau":344,"destrava 15 s":433,"parede":23,"dungeon: alcançar o dono":7} {"Thorvald":158,"Ulric":157,"Simone":107,"Kael":88,"Enzo":129,"Priscila":61,"Pedro":78,"Douglas":29}
+  Lâminas Cinzentas: clã Nv 3, cofre 148436, Kael Nv 83 [6 Raro 2 Épico +5.5], Priscila Nv 65 [6 Raro 2 Épico +4.6], Douglas Nv 64 [6 Raro 2 Épico +5.5]
+  Presas do Inverno: clã Nv 3, cofre 126028, Ulric Nv 84 [5 Raro 3 Épico +5.5], Enzo Nv 75 [4 Raro 4 Épico +5.5], Pedro Nv 67 [6 Raro 2 Épico +6.4]
+  Martelos do Norte: clã Nv 2, cofre 158242, Thorvald Nv 82 [5 Raro 3 Épico +5.5], Simone Nv 80 [6 Raro 2 Épico +2.5]
+  cidade Lâminas Cinzentas: Era 3, 15 prédios (1 em obra) · Para a Era Cidade falta: casas 5/6
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Martelos do Norte: Era 2, 11 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: montanha VENCEU em 3 min às 16:46 (grupo 3: Nv 83/65/64) · baú chapeu, pocao x4, runa_rara
+  dungeon Martelos do Norte: montanha VENCEU em 7 min às 16:51 (grupo 2: Nv 81/78) · baú peitoral, pocao x3, runa_rara
+  dungeon Presas do Inverno: velados VENCEU em 8 min às 16:53 (grupo 2: Nv 83/73) · baú reliquia_epica, chapeu, pocao x2, runa_epica
+  raid geada: Garra do Abismo Nv 62, até 8 bots querendo, 6 no encontro, BOSS CAIU
+  [diag] {"dia":9,"hora":"16:48:07","n":2,"motivo":"dungeon: alcançar o dono","bot":"Pedro","de":[-180,-214,-6],"para":[-163,-194],"corrida":{"id":"cr20","dg":"velados","acabou":false,"cla":"geada4","tFim":null,"membros":["Ulric@dentro","Enzo@dentro","Pedro@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":751622},"fase":"pensar","av":null,"dgCla":"velados","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Ulric","x":-161,"z":-193,"y":-7,"corrida":"cr20","caverna":{"desde":751622}},"dgClaHoje":{"fase":"dentro","dg":"velados","grupo":["ulric","rcslteufkq3j","rcndprkvsgk8"],"t0":751200,"cr":"cr20","t1":751622}}
+dia 9 feito em 65.5 min reais
+  teleportes (destrava) até agora: 658 {"destrava: degrau":362,"destrava 15 s":265,"parede":27,"dungeon: alcançar o dono":4} {"Simone":114,"Pedro":86,"Priscila":60,"Ulric":40,"Enzo":128,"Douglas":75,"Kael":26,"Thorvald":84,"Bárbara":45}
+  Lâminas Cinzentas: clã Nv 3, cofre 179967, Kael Nv 86 [6 Raro 1 Épico 1 Lendário +6.5], Priscila Nv 75 [5 Raro 3 Épico +5.5], Douglas Nv 75 [4 Raro 4 Épico +5.8]
+  Presas do Inverno: clã Nv 3, cofre 150941, Ulric Nv 86 [5 Raro 3 Épico +6.5], Enzo Nv 81 [4 Raro 3 Épico 1 Lendário +5.6], Pedro Nv 73 [5 Raro 2 Épico 1 Lendário +6.4]
+  Martelos do Norte: clã Nv 3, cofre 200864, Thorvald Nv 86 [4 Raro 4 Épico +5.8], Simone Nv 85 [6 Raro 2 Épico +3], Bárbara Nv 63 [6 Raro 2 Épico +3.9]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Martelos do Norte: Era 3, 12 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, taverna, fazenda
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:48 (grupo 3: Nv 85/84/61) · baú espada, pocao x3, runa_rara
+  dungeon Lâminas Cinzentas: velados VENCEU em 4 min às 16:49 (grupo 2: Nv 86/74) · baú reliquia_epica, colar, pocao x4, selo_raro
+  dungeon Presas do Inverno: velados VENCEU em 4 min às 16:51 (grupo 3: Nv 86/80/73) · baú short, pocao x2, selo_raro
+  raid geada: Garra do Abismo Nv 62, até 9 bots querendo, 6 no encontro, BOSS CAIU
+  [diag] {"dia":10,"hora":"16:50:47","n":3,"motivo":"dungeon: alcançar o dono","bot":"Simone","de":[-30,254,-21],"para":[-48,263],"corrida":{"id":"cr22","dg":"cristal","acabou":false,"cla":"geada6","tFim":null,"membros":["Thorvald@dentro","Simone@dentro","Bárbara@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":837999.25},"fase":"pensar","av":null,"dgCla":"cristal","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Thorvald","x":-50,"z":265,"y":-21,"corrida":"cr22","caverna":{"desde":837999.25}},"dgClaHoje":{"fase":"dentro","dg":"cristal","grupo":["thorvald","rchzkxu7b44i","rctowyo48uqs"],"t0":837720,"cr":"cr22","t1":837999.25}}
+dia 10 feito em 75.8 min reais
+  teleportes (destrava) até agora: 817 {"parede":57,"destrava 15 s":371,"destrava: degrau":387,"dungeon: alcançar o dono":2} {"Ulric":33,"Simone":133,"Pedro":99,"Thorvald":45,"Douglas":124,"Enzo":150,"Priscila":136,"Bárbara":80,"Kael":17}
+  Lâminas Cinzentas: clã Nv 3, cofre 223189, Kael Nv 89 [4 Raro 3 Épico 1 Lendário +6.5], Priscila Nv 83 [5 Raro 3 Épico +5.5], Douglas Nv 84 [2 Raro 5 Épico 1 Lendário +4.9]
+  Presas do Inverno: clã Nv 3, cofre 180116, Ulric Nv 89 [5 Raro 3 Épico +6.5], Enzo Nv 86 [4 Raro 3 Épico 1 Lendário +5.9], Pedro Nv 81 [5 Raro 2 Épico 1 Lendário +6.4]
+  Martelos do Norte: clã Nv 3, cofre 213970, Thorvald Nv 89 [3 Raro 5 Épico +6.5], Simone Nv 89 [3 Raro 5 Épico +3.6], Bárbara Nv 77 [4 Raro 4 Épico +3.6]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: velados VENCEU em 8 min às 16:50 (grupo 1: Nv 89) · baú calca, pocao x3, runa_epica, tomo
+  dungeon Martelos do Norte: cristal VENCEU em 14 min às 17:01 (grupo 3: Nv 89/89/76) · baú reliquia_lendaria, chapeu, pocao x4, runa_lendaria, tomo
+  dungeon Presas do Inverno: forja perdeu em 15 min às 17:06 (grupo 1: Nv 89)
+  raid geada: Colosso Gélido Nv 76, até 9 bots querendo, 6 no encontro, BOSS CAIU
+  [diag] {"dia":11,"hora":"16:45:39","n":1,"motivo":"dungeon: alcançar o dono","bot":"Enzo","de":[170,331,-15],"para":[151,319],"corrida":{"id":"cr24","dg":"cristal","acabou":false,"cla":"geada4","tFim":null,"membros":["Ulric@dentro","Enzo@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":924242.25},"fase":"pensar","av":null,"dgCla":"cristal","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Ulric","x":149,"z":319,"y":-16,"corrida":"cr24","caverna":{"desde":924242.25}},"dgClaHoje":{"fase":"dentro","dg":"cristal","grupo":["ulric","rcslteufkq3j"],"t0":924000,"cr":"cr24","t1":924242.25}}
+  [diag] {"dia":11,"hora":"16:54:03","n":1,"motivo":"dungeon: alcançar o dono","bot":"Douglas","de":[-390,1438,-1],"para":[-369,1433],"corrida":{"id":"cr26","dg":"forja","acabou":false,"cla":"geada2","tFim":null,"membros":["Kael@dentro","Douglas@dentro","Priscila@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":924567.5},"fase":"pensar","av":null,"dgCla":"forja","segue":null,"viagem":null,"fn":{"k":"recurso","r":"alma"},"lider":{"nome":"Kael","x":-366,"z":1433,"y":-1,"corrida":"cr26","caverna":{"desde":924567.5}},"dgClaHoje":{"fase":"dentro","dg":"forja","grupo":["kael","rc3zrhrlhiot","rc0wbgyvj96u"],"t0":923880,"cr":"cr26","t1":924567.5}}
+  [diag] {"dia":11,"hora":"17:00:21","n":2,"motivo":"dungeon: alcançar o dono","bot":"Douglas","de":[-245,1327,-11],"para":[-216,1338],"corrida":{"id":"cr26","dg":"forja","acabou":false,"cla":"geada2","tFim":null,"membros":["Kael@dentro","Douglas@dentro","Priscila@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":924567.5},"fase":"pensar","av":null,"dgCla":"forja","segue":null,"viagem":null,"fn":{"k":"recurso","r":"alma"},"lider":{"nome":"Kael","x":-214,"z":1339,"y":-13,"corrida":"cr26","caverna":{"desde":924567.5}},"dgClaHoje":{"fase":"dentro","dg":"forja","grupo":["kael","rc3zrhrlhiot","rc0wbgyvj96u"],"t0":923880,"cr":"cr26","t1":924567.5}}
+  [diag] {"dia":11,"hora":"17:05:06","n":3,"motivo":"dungeon: alcançar o dono","bot":"Douglas","de":[-229,1329,-13],"para":[-206,1345],"corrida":{"id":"cr26","dg":"forja","acabou":false,"cla":"geada2","tFim":null,"membros":["Kael@dentro","Douglas@dentro","Priscila@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":924567.5},"fase":"pensar","av":null,"dgCla":"forja","segue":null,"viagem":null,"fn":{"k":"recurso","r":"alma"},"lider":{"nome":"Kael","x":-205,"z":1347,"y":-13,"corrida":"cr26","caverna":{"desde":924567.5}},"dgClaHoje":{"fase":"dentro","dg":"forja","grupo":["kael","rc3zrhrlhiot","rc0wbgyvj96u"],"t0":923880,"cr":"cr26","t1":924567.5}}
+dia 11 feito em 85.9 min reais
+  teleportes (destrava) até agora: 842 {"destrava 15 s":436,"destrava: degrau":343,"parede":55,"dungeon: alcançar o dono":8} {"Simone":118,"Kael":13,"Bárbara":77,"Enzo":134,"Ulric":46,"Priscila":164,"Douglas":129,"Pedro":92,"Thorvald":69}
+  Lâminas Cinzentas: clã Nv 3, cofre 253661, Kael Nv 92 [3 Raro 4 Épico 1 Lendário +6.5], Priscila Nv 89 [4 Raro 4 Épico +5], Douglas Nv 90 [2 Raro 5 Épico 1 Lendário +5.4]
+  Presas do Inverno: clã Nv 3, cofre 217328, Ulric Nv 93 [4 Raro 4 Épico +6.5], Enzo Nv 91 [1 Raro 6 Épico 1 Lendário +5.6], Pedro Nv 87 [5 Raro 2 Épico 1 Lendário +6.4]
+  Martelos do Norte: clã Nv 3, cofre 255246, Thorvald Nv 92 [2 Raro 6 Épico +6.5], Simone Nv 93 [8 Épico +4.9], Bárbara Nv 87 [4 Raro 4 Épico +4.4]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  dungeon Presas do Inverno: cristal VENCEU em 14 min às 16:58 (grupo 2: Nv 92/89) · baú reliquia_epica, capa, pocao x4, selo_epico
+  dungeon Martelos do Norte: forja perdeu em 15 min às 17:03 (grupo 1: Nv 91)
+  dungeon Lâminas Cinzentas: forja perdeu em 45 min às 17:34 (grupo 3: Nv 91/88/87)
+  raid geada: Colosso Gélido Nv 76, até 9 bots querendo, 6 no encontro, BOSS CAIU
+dia 12 feito em 95.7 min reais
+  teleportes (destrava) até agora: 673 {"destrava 15 s":343,"destrava: degrau":282,"parede":41,"dungeon: alcançar o dono":7} {"Douglas":108,"Priscila":145,"Kael":18,"Simone":70,"Bárbara":74,"Enzo":83,"Ulric":46,"Pedro":72,"Thorvald":57}
+  Lâminas Cinzentas: clã Nv 3, cofre 310045, Kael Nv 94 [3 Raro 4 Épico 1 Lendário +6.5], Priscila Nv 93 [2 Raro 6 Épico +4.5], Douglas Nv 94 [7 Épico 1 Lendário +4.9]
+  Presas do Inverno: clã Nv 3, cofre 274203, Ulric Nv 96 [6 Épico 2 Lendário +6.5], Enzo Nv 96 [6 Épico 2 Lendário +7.3], Pedro Nv 93 [2 Raro 5 Épico 1 Lendário +5.8]
+  Martelos do Norte: clã Nv 3, cofre 278824, Thorvald Nv 95 [1 Raro 6 Épico 1 Lendário +6.5], Simone Nv 97 [7 Épico 1 Lendário +6.9], Bárbara Nv 93 [2 Raro 6 Épico +5.5]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  dungeon Presas do Inverno: cristal VENCEU em 10 min às 16:55 (grupo 2: Nv 95/92) · baú chapeu, pocao x3, selo_epico
+  dungeon Martelos do Norte: cristal VENCEU em 18 min às 17:06 (grupo 3: Nv 94/96/91) · baú peitoral, pocao x3, selo_raro
+  raid geada: Dragão de Cinzas Nv 92, até 9 bots querendo, 6 no encontro, BOSS CAIU
+dia 13 feito em 105.5 min reais
+  teleportes (destrava) até agora: 501 {"destrava 15 s":233,"destrava: degrau":230,"parede":37,"dungeon: alcançar o dono":1} {"Douglas":76,"Priscila":108,"Thorvald":41,"Bárbara":50,"Pedro":63,"Enzo":60,"Simone":48,"Ulric":33,"Kael":22}
+  Lâminas Cinzentas: clã Nv 3, cofre 357774, Kael Nv 98 [2 Raro 5 Épico 1 Lendário +6.5], Priscila Nv 97 [8 Épico +5.5], Douglas Nv 98 [5 Épico 3 Lendário +7.3]
+  Presas do Inverno: clã Nv 3, cofre 330221, Ulric Nv 99 [2 Épico 6 Lendário +4.9], Enzo Nv 100 [6 Épico 2 Lendário +7.3], Pedro Nv 98 [7 Épico 1 Lendário +5.8]
+  Martelos do Norte: clã Nv 3, cofre 327273, Thorvald Nv 98 [1 Raro 6 Épico 1 Lendário +6.5], Simone Nv 100 [5 Épico 3 Lendário +7.4], Bárbara Nv 98 [7 Épico 1 Lendário +5.8]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: velados VENCEU em 4 min às 16:47 (grupo 1: Nv 97) · baú capa, pocao x3, runa_epica
+  dungeon Martelos do Norte: cristal VENCEU em 10 min às 16:57 (grupo 2: Nv 98/99) · baú reliquia_epica, espada, pocao x2, runa_epica
+  dungeon Presas do Inverno: cristal VENCEU em 12 min às 16:58 (grupo 2: Nv 98/99) · baú reliquia_epica, espada, pocao x2, runa_epica, tomo
+  raid geada: Dragão de Cinzas Nv 92, até 9 bots querendo, 7 no encontro, atacou, boss não caiu
+dia 14 feito em 115.4 min reais
+  teleportes (destrava) até agora: 499 {"destrava: degrau":263,"destrava 15 s":208,"parede":23,"dungeon: alcançar o dono":5} {"Pedro":96,"Simone":71,"Bárbara":69,"Douglas":57,"Kael":19,"Priscila":51,"Thorvald":14,"Enzo":88,"Ulric":34}
+  Lâminas Cinzentas: clã Nv 3, cofre 387098, Kael Nv 100 [1 Raro 6 Épico 1 Lendário +7.4], Priscila Nv 100 [6 Épico 2 Lendário +6], Douglas Nv 101 [5 Épico 3 Lendário +8.1]
+  Presas do Inverno: clã Nv 3, cofre 399255, Ulric Nv 101 [2 Épico 6 Lendário +5.6], Enzo Nv 102 [5 Épico 3 Lendário +6.8], Pedro Nv 100 [5 Épico 3 Lendário +5.6]
+  Martelos do Norte: clã Nv 3, cofre 357836, Thorvald Nv 101 [1 Raro 6 Épico 1 Lendário +7.4], Simone Nv 103 [4 Épico 4 Lendário +7.1], Bárbara Nv 101 [5 Épico 3 Lendário +5.9]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  dungeon Lâminas Cinzentas: vesper perdeu em 26 min às 17:10 (grupo 2: Nv 100/100)
+  dungeon Presas do Inverno: vesper perdeu em 26 min às 17:12 (grupo 3: Nv 100/101/100)
+  dungeon Martelos do Norte: vesper perdeu em 42 min às 17:24 (grupo 3: Nv 100/102/100)
+  raid geada: Dragão de Cinzas Nv 92, até 9 bots querendo, 7 no encontro, BOSS CAIU
+dia 15 feito em 125.1 min reais
+  teleportes (destrava) até agora: 870 {"destrava 15 s":391,"destrava: degrau":446,"parede":21,"dungeon: alcançar o dono":12} {"Pedro":174,"Enzo":154,"Bárbara":122,"Douglas":115,"Kael":9,"Simone":114,"Thorvald":8,"Priscila":114,"Ulric":60}
+  Lâminas Cinzentas: clã Nv 3, cofre 408929, Kael Nv 102 [1 Raro 6 Épico 1 Lendário +7.4], Priscila Nv 102 [6 Épico 2 Lendário +6.5], Douglas Nv 103 [4 Épico 3 Lendário 1 Mítico +7.3]
+  Presas do Inverno: clã Nv 3, cofre 425305, Ulric Nv 103 [2 Épico 6 Lendário +7.4], Enzo Nv 104 [5 Épico 3 Lendário +7.3], Pedro Nv 103 [5 Épico 3 Lendário +6.9]
+  Martelos do Norte: clã Nv 3, cofre 369144, Thorvald Nv 103 [1 Raro 6 Épico 1 Lendário +7.4], Simone Nv 105 [3 Épico 5 Lendário +6.5], Bárbara Nv 104 [5 Épico 3 Lendário +5.9]
+  cidade Lâminas Cinzentas: Era 3, 16 prédios (0 em obra)
+  cidade Presas do Inverno: Era 3, 16 prédios (0 em obra)
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  dungeon Presas do Inverno: forja VENCEU em 8 min às 17:06 (grupo 3: Nv 103/104/102) · baú reliquia_epica, calca, pocao x3, selo_lendario
+  dungeon Martelos do Norte: forja perdeu em 24 min às 17:08 (grupo 2: Nv 103/103)
+  dungeon Lâminas Cinzentas: forja perdeu em 21 min às 17:08 (grupo 2: Nv 102/102)
+  raid geada: Dragão de Cinzas Nv 92, até 9 bots querendo, 7 no encontro, BOSS CAIU
