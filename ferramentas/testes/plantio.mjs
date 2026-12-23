@@ -159,3 +159,18 @@ ok(PLANTIO.maxMundo + MAPA_CLAREIRA.mata.length <= 12000, `nativas (${MAPA_CLARE
   s.plantarArvore('E', { s: 'betula', x: cx, z: cz, q: 1 });
   ok(s.plantadas.size === n0 && avisos(s.eventos, 'E').some((t) => /Já tem árvore/.test(t)), 'quadrado tocado ocupado: não planta no vizinho');
 }
+
+// grupos de caça (André 2026-12-23: "a área de caçada... 2 metros desse raio"): nenhum quadrado de plantar a menos de
+// rg + 2 m do meio de algum grupo (o quadrado inteiro, 4 m, contado pelo canto mais perto)
+{
+  let grupos = 0, dentro = 0;
+  for (const c of MAPA_CLAREIRA.caca) for (const [x, z] of c.centros || []) {
+    grupos++;
+    const R = c.rg + PLANTIO_FOLGA.obra;
+    for (let i = Math.floor((x - R) / 4); i <= Math.floor((x + R) / 4); i++) for (let k = Math.floor((z - R) / 4); k <= Math.floor((z + R) / 4); k++) {
+      const px = Math.max(i * 4, Math.min(x, i * 4 + 4)), pz = Math.max(k * 4, Math.min(z, k * 4 + 4));
+      if (Math.hypot(px - x, pz - z) < R - 0.5 && QUADRADOS_PLANTIO.has(i + ',' + k)) dentro++;
+    }
+  }
+  ok(grupos > 100 && dentro === 0, `nenhum quadrado de plantar dentro dos ${grupos} grupos de caça + 2 m (${dentro})`);
+}
