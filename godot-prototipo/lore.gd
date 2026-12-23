@@ -39,6 +39,9 @@ static func _ajuste(chave: String, raiz: Node3D, esq: Skeleton3D, arq: String, T
 		_md5_malha[arq] = FileAccess.get_md5(res)
 	var nome := ("%d|%s|%s|%s|%s" % [AJUSTE_VERSAO, chave, _md5_malha[arq], var_to_str(T).md5_text(), var_to_str(canela).md5_text()]).md5_text()
 	_nome_disco[chave] = nome
+	if str(_indice.get(chave, "")) != nome: # a pré-leitura (preparar) acha o arquivo pela chave da próxima vez
+		_indice[chave] = nome
+		_gravando.append(WorkerThreadPool.add_task(_gravar_indice.bind(_indice.duplicate())))
 	var v = _ler(nome)
 	if v is Array and not (v as Array).is_empty():
 		return v
@@ -47,6 +50,16 @@ static func _ajuste(chave: String, raiz: Node3D, esq: Skeleton3D, arq: String, T
 	return sup
 
 static func _ler(nome: String):
+	_pre_mutex.lock()
+	var lido := _pre.has(nome)
+	var v0 = _pre.get(nome)
+	_pre.erase(nome)
+	_pre_mutex.unlock()
+	if lido:
+		return v0
+	return _ler_arquivo(nome)
+
+static func _ler_arquivo(nome: String):
 	var no_disco := PASTA_AJUSTE + nome + ".bin"
 	if not FileAccess.file_exists(no_disco):
 		return null
@@ -84,6 +97,117 @@ static func _recorte(chave: String, ch2: String, origem: Array, cortar: Dictiona
 	var r := [ficou, sup2]
 	_guardar(nome, r)
 	return r
+
+# Pré-leitura (André 2026-12-23, travada ao entrar no app 5554: 0,9 s num quadro, rx:jogadores 630 ms, dos quais
+# ar:lore 359 = lo:ajuste 180 (ler 4 ajustes do disco) + lo:material 101 (3 texturas carregando no quadro)). Antes de
+# vestir, online.gd chama preparar com o traje que vai vestir: os arquivos do disco e as texturas vêm numa linha de
+# fundo e a roupa só troca quando tudo está na memória (até lá o corpo fica com a roupa de antes ou escondido, nunca
+# sem Lore). Combinação nunca vista (sem arquivo) continua ajustando no quadro, como antes.
+const INDICE := PASTA_AJUSTE + "indice.txt" # chave de _ajustadas -> nome do arquivo (o nome leva o corpo por baixo)
+static var _indice := {}
+static var _indice_lido := false
+static var _pre := {} # nome -> o que _ler_arquivo devolveu (null = não tem no disco)
+static var _pre_mutex := Mutex.new()
+static var _lendo := {} # nome -> tarefa da linha de fundo
+static var _indice_mutex := Mutex.new()
+static var _texturas := {} # caminho -> false (pedida) / true (pronta ou falhou)
+static var _tex_ref := {} # caminho -> textura lida no fundo (segura no cache até o material ficar com ela)
+
+static func preparar(raiz: Node3D, esq: Skeleton3D, combo: String) -> bool:
+	var ids := pecas_do(combo)
+	if ids.is_empty():
+		return true
+	if not _indice_lido:
+		_indice_lido = true
+		var f := FileAccess.open(INDICE, FileAccess.READ)
+		if f:
+			for linha in f.get_as_text().split("\n", false):
+				var par := linha.split("\t")
+				if par.size() == 2:
+					_indice[par[0]] = par[1]
+	var calcado := false
+	var fechado := false
+	for id in ids: # o mesmo de vestir
+		var pt := str(dados(id).get("parte", ""))
+		if pt == "pe" or (pt == "" and (str(id).ends_with("_pe") or not str(id).begins_with("p_"))):
+			calcado = true
+			fechado = fechado or bool(dados(id).get("pe_fechado", false))
+	var tira := []
+	for id in ids:
+		for tp in TIPO_SUPERFICIE:
+			if str(id).begins_with("p_") and str(id).ends_with("_" + tp):
+				tira.append(TIPO_SUPERFICIE[tp])
+	var modelo := str(raiz.scene_file_path) + "|" + str(_masc(esq))
+	var pronto := true
+	for id in ids:
+		var d := dados(id)
+		var tira_k := tira.duplicate()
+		for tp in TIPO_SUPERFICIE:
+			if str(id).begins_with("p_") and str(id).ends_with("_" + tp):
+				tira_k.erase(TIPO_SUPERFICIE[tp])
+		var chave := "%s|%s|%s|%s|%s" % [str(d.get("malha", id)), modelo, str(_giro(esq, d).x.x), str(calcado), str(fechado)]
+		var nome := str(_nome_disco.get(chave, _indice.get(chave, "")))
+		if nome != "":
+			if not _sup_ajustadas.has(chave):
+				pronto = _pedir(nome) and pronto
+			var ch2 := chave + "|sem" + str(tira_k) + "|" + str(d.get("parte", ""))
+			if not _ajustadas.has(ch2): # (roupa inteira, sem recorte: não tem arquivo e a leitura volta vazia logo)
+				pronto = _pedir(("%s|%s" % [nome, ch2]).md5_text()) and pronto
+		var pasta := "res://lore/%s/" % str(d.get("pasta", id))
+		for s in (d.get("pecas", []) as Array).size():
+			if _materiais.has("%s|%d" % [id, s]):
+				continue
+			var p: Dictionary = d.pecas[s]
+			var tx := str(p.get("textura", "t0.png"))
+			pronto = _textura("res://lore/" + tx if "/" in tx else pasta + tx) and pronto
+			for campo in ["relevo", "metal", "brilho"]:
+				if p.has(campo):
+					pronto = _textura(pasta + str(p[campo])) and pronto
+	return pronto
+
+static func _pedir(nome: String) -> bool:
+	_pre_mutex.lock()
+	var tem := _pre.has(nome)
+	_pre_mutex.unlock()
+	if tem:
+		return true
+	if not _lendo.has(nome):
+		_lendo[nome] = WorkerThreadPool.add_task(_ler_fundo.bind(nome))
+		return false
+	if not WorkerThreadPool.is_task_completed(_lendo[nome]):
+		return false
+	WorkerThreadPool.wait_for_task_completion(_lendo[nome])
+	_lendo.erase(nome)
+	return true # (já foi usado por outro corpo neste meio tempo, ou não tem no disco)
+
+static func _ler_fundo(nome: String) -> void:
+	var v = _ler_arquivo(nome)
+	_pre_mutex.lock()
+	_pre[nome] = v
+	_pre_mutex.unlock()
+
+static func _textura(caminho: String) -> bool:
+	if _texturas.get(caminho, false) or ResourceLoader.has_cached(caminho):
+		return true
+	if not _texturas.has(caminho):
+		_texturas[caminho] = ResourceLoader.load_threaded_request(caminho) != OK # falhou: vestir carrega no quadro, como antes
+		return _texturas[caminho]
+	if ResourceLoader.load_threaded_get_status(caminho) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return false
+	_tex_ref[caminho] = ResourceLoader.load_threaded_get(caminho) # segura no cache: o load() de _material acha pronta
+	_texturas[caminho] = true
+	return true
+
+static func _gravar_indice(indice: Dictionary) -> void:
+	_indice_mutex.lock()
+	DirAccess.make_dir_recursive_absolute(PASTA_AJUSTE)
+	var g := FileAccess.open(INDICE + ".tmp", FileAccess.WRITE)
+	if g:
+		for k in indice:
+			g.store_string("%s\t%s\n" % [k, indice[k]])
+		g.close()
+		DirAccess.rename_absolute(INDICE + ".tmp", INDICE)
+	_indice_mutex.unlock()
 
 static func _gravar(no_disco: String, sup: Array) -> void:
 	DirAccess.make_dir_recursive_absolute(PASTA_AJUSTE)
@@ -158,7 +282,9 @@ static func do_corpo(raiz: Node3D) -> String:
 # lugares: {"corpo": raridade, "pernas": raridade, "pes": raridade} dos itens vestidos (Armadura.vestir)
 const ARMADURA_PARTE := {"corpo": "", "pernas": "__baixo", "pes": "__pe"}
 static func da_armadura(raiz: Node3D, esq: Skeleton3D, lugares: Dictionary) -> String:
-	var u := str(raiz.get_meta("lore", "")) if raiz.has_meta("lore") else ""
+	return da_armadura_de(str(raiz.get_meta("lore", "")) if raiz.has_meta("lore") else "", esq, lugares)
+
+static func da_armadura_de(u: String, esq: Skeleton3D, lugares: Dictionary) -> String:
 	var cobre := esconde_de(u)
 	var sexo := "m" if _masc(esq) else "f"
 	var r := []
