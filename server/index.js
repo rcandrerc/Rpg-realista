@@ -13,7 +13,7 @@ import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from '
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
 import { DiarioBots, DIARIO_BOTS } from './diario-bots.js'; // as 24 h dos bots para o relatório das 9h (André 2026-12-22)
 import { Alarmes, ALARMES, BUG_OK } from './alarmes.js'; // alarmes "travou sem avisar" e o Reportar bug (André 2026-12-09)
-import { Visao } from './visao.js';
+import { Visao, mundoZ } from './visao.js';
 import { Push } from './push.js'; // avisos no celular do painel do clã (André 2026-11-24)
 import { gerarCopia, limparSobrasCopia, chaveAssinaturaCopia, CHAVE_COPIA } from './copia-contas.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
@@ -576,7 +576,12 @@ class SalaClareira extends Room {
       if (c.userData?.leve) { try { this.enviarLeve(c, eventos); } catch (e) { console.error('modo leve: foto deu erro:', e); } continue; } // modo leve: foto pequena a cada LEVE.envio s (shared/leve.js)
       if (c.userData?.aoi) {
         perto ??= this.visao.preparar(foto, eventos);
-        c.send('mundoJ', this.visao.paraJogador(perto, c.sessionId));
+        const txt = this.visao.paraJogador(perto, c.sessionId);
+        // o app que sabe abrir (opção z) recebe a foto comprimida (deflate): ~1/3 a 1/10 dos bytes. André 2026-12-23: ping de
+        // 600 a 7.000 ms na rede fraca; o app recebia 60-90 KB/s parado, 140-280 com uma tropa de bots perto e rajadas de
+        // 400-540 com o desenho das bases. O ping vai pela mesma fila (o pong espera os dados da frente), então menos bytes = menos fila
+        const z = c.userData.z ? mundoZ(txt) : null;
+        if (z) c.send('mundoZ', z); else c.send('mundoJ', txt);
         continue;
       }
       // avisos pessoais vão só para quem precisa
@@ -605,6 +610,7 @@ class SalaClareira extends Room {
     if (opcoes?.json === true) (client.userData ||= {}).json = true;
     if (typeof opcoes?.sessao === 'string') (client.userData ||= {}).sessao = opcoes.sessao; // de qual aparelho (contaLigadaEmOutro)
     if (opcoes?.json === true && opcoes?.aoi === true) client.userData.aoi = true; // só o que está perto (server/visao.js)
+    if (client.userData?.aoi && opcoes?.z === true) client.userData.z = true; // a foto comprimida (mundoZ)
     if (opcoes?.leve === true) (client.userData ||= {}).leve = true; // modo leve: a aba Jogar do painel do clã (shared/leve.js)
     const conta = contas ? client.auth : null;
     const velhos = [], fantasmas = []; // sessões antigas da mesma conta: o herói novo fica com o time e os amigos delas (trocarSessao)
