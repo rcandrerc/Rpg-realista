@@ -156,7 +156,7 @@ func _modelo(s: String) -> Array:
 				p.t = ajuste * p.t
 			_modelos[s + "_caixa"] = Vector3(max(caixa.size.x, caixa.size.z) * k, caixa.size.y * k, 0)
 	_modelos[s] = l
-	if m.get("trabalho") != null and m.trabalho.get("queda") != null: # as contas do toco desta espécie já saem no fundo
+	if m.get("trabalho") != null and m.trabalho.get("queda") != null and m.trabalho.queda.has_method("prever"): # as contas do toco desta espécie já saem no fundo
 		m.trabalho.queda.prever(l.map(func(p): return p.mesh))
 	return l
 
