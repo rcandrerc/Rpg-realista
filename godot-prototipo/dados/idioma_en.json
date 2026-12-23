@@ -1,4 +1,6 @@
 {
+"Construir mais um?": "Build another one?",
+"Você não tem mais nenhum %s guardado. Quer construir um novo? Custa %s.": "You have no %s stored. Do you want to build a new one? It costs %s.",
 "Pôr guardado": "Place stored",
 "Construir obra nova": "Build new",
 "Os %d prédios saem da cidade e ficam guardados aqui no martelo, como estão, para você pôr de novo sem custo. Fica só a Casa do Governador (o Armazém e a forja também voltam ao martelo e as ruas pintadas são apagadas). Só dá para resetar de 10 em 10 minutos.": "The %d buildings leave the city and stay stored here under the hammer, as they are, for you to place again for free. Only the Governor's House stays (the Warehouse and the forge also go back under the hammer and painted streets are erased). You can only reset every 10 minutes.",

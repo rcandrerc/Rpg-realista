@@ -5434,6 +5434,12 @@ func colocar() -> void:
 		return
 	if m.montaria != null: # montado no lobo: desce sozinho e faz (André 2026-11-13; o servidor também desce)
 		m.montar_lobo(false)
+	if str(alvo.tipo) == "cla" and str(alvo.dados.get("acao", "")) == "cidadePor" and _guardados(str(alvo.dados.t)) <= 0 and _ja_tem_tipo(str(alvo.dados.t)):
+		# André 2026-12-23: sem nenhum guardado deste tipo e a cidade já tem um, pergunta antes de gastar material numa obra nova
+		var T: Dictionary = D.cidade.predios[str(alvo.dados.t)]
+		var dados_novo: Dictionary = alvo.dados.duplicate(true)
+		m.menu.confirmar(Idioma.frase("Construir mais um?"), Idioma.t("Você não tem mais nenhum %s guardado. Quer construir um novo? Custa %s.") % [Idioma.frase(str(T.nome)).to_lower(), custo_cidade_txt(T.custo)], Idioma.frase("Construir"), func(): _planejar(dados_novo))
+		return
 	if str(alvo.tipo) == "cla" and str(alvo.dados.get("acao", "")) in PLANTA:
 		_planejar(alvo.dados.duplicate(true))
 		if str(alvo.dados.get("acao", "")) in ["cidadeMover", "cidadeForja"]:
@@ -5538,6 +5544,16 @@ func _choca_planta(k: String, x: float, z: float, r: int, sem := -1) -> String:
 	return ""
 
 # quantos prédios do tipo k estão guardados (cid.gd do servidor), contando a planta: guardar soma, pôr desse tipo gasta um
+# a cidade (ou a planta ainda sem Salvar) já tem um prédio deste tipo?
+func _ja_tem_tipo(k: String) -> bool:
+	for o in _cidade_minha().get("pr", []):
+		if str(o[0]) == k:
+			return true
+	for o in plano_cid:
+		if str(o.acao) == "cidadePor" and str(o.get("t", "")) == k:
+			return true
+	return false
+
 func _guardados(k: String) -> int:
 	var Ci := _cidade_minha()
 	var gd = Ci.get("gd", {})
