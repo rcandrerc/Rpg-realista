@@ -154,16 +154,31 @@ func _olhar_perto(uma_nova: bool) -> bool:
 	return true
 
 # a câmera andou (ou o teleporte marcou o destino): monta a cidade que chegou perto e solta a que ficou longe
+# FPS 2026-12-23 (Poco do André, apps 5583 e 5593: a cidade que chegava perto parava o quadro 470 a 490 ms, tudo em
+# b:perto): o desenho (_por_enfeites) e o chão pintado com o mato de volta (_por_chaos) agora saem em quadros seguidos,
+# cada um com a sua marca (b:enfeites, b:chao), a 260 m da câmera. Com a capa da entrada (ou no teste) seguem juntos
+var _chao_falta := false
 func _montar_perto(dt: float) -> void:
+	if _chao_falta: # o chão da cidade que montou no quadro passado
+		_chao_falta = false
+		var tc := Time.get_ticks_usec()
+		_por_chaos()
+		_parte("b:chao", tc)
+		_parte("b:perto", tc)
 	_perto_t -= dt
 	if _perto_t > 0.0 or not _montou:
 		return
-	_perto_t = 0.1 if m.get("online") != null and m.online._cobrindo else PERTO_PASSO
+	var cobrindo: bool = m.get("online") != null and m.online._cobrindo
+	_perto_t = 0.1 if cobrindo else PERTO_PASSO
 	var t0 := Time.get_ticks_usec()
 	if not _olhar_perto(true):
 		return
 	_por_enfeites({})
-	_por_chaos()
+	_parte("b:enfeites", t0)
+	if cobrindo or dt >= PERTO_PASSO: # embaixo da capa (ou passo grande do teste): tudo no mesmo quadro, como antes
+		_por_chaos()
+	else:
+		_chao_falta = true
 	_parte("b:perto", t0)
 
 # ---------- o chão pintado da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura) ----------

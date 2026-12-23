@@ -108,6 +108,27 @@ func _initialize() -> void:
 	passar(BC, 1)
 	ok(not BC._montadas.has("b2"), "desmarcou: a cidade de lá sai")
 	DP.limpar()
+	# (5) no jogo (passo curto, sem capa) o chão pintado sai no quadro seguinte ao desenho (FPS 2026-12-23: 470-490 ms
+	# num quadro só no Poco), e sai igual
+	# (a malha do chão pede o relevo e os números do jogo: aqui um nó vazio no lugar, só a ordem dos quadros importa)
+	var Sub := GDScript.new()
+	Sub.source_code = "extends \"res://base_cla.gd\"\nfunc _malha_chao(_B: Dictionary, _l: Array, _p: Array, _c: Dictionary) -> Node3D:\n\tvar n := Node3D.new()\n\tadd_child(n)\n\treturn n\n"
+	Sub.reload()
+	BC.queue_free()
+	BC = Sub.new(M)
+	M.add_child(BC)
+	BC._montou = true
+	var l5: Array = lista()
+	l5[3]["cid"] = {"chao": [0, 0, 1, 1, 0, 2, 0, 1, 1]}
+	BC.do_servidor({"lista": l5, "meu": "", "amigas": []})
+	M.heroi.position = Vector3(600.0, 0.0, 0.0)
+	for i in 6:
+		BC._montar_perto(0.1)
+		if BC._montadas.has("b3"):
+			break
+	ok(BC._montadas.has("b3") and not BC._chaos.has("b3") and BC._chao_falta, "passo curto: a cidade 3 monta o desenho primeiro e o chão fica para o quadro seguinte")
+	BC._montar_perto(0.01)
+	ok(BC._chaos.has("b3") and not BC._chao_falta, "no quadro seguinte o chão pintado dela sai")
 	if falhas == 0:
 		print("FIM ok")
 	else:
