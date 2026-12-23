@@ -361,7 +361,7 @@ export const Cidade = {
     for (; q > 0; q--) { const f = L.map((o) => (o ? { ...o } : null)); if (guardar(f, { k, n: q })) { L.splice(0, L.length, ...f); break; } }
     if (!q) return aviso('Mochila cheia');
     p.ac -= q; if (!p.ac) delete p.ac;
-    j.progSujo = true; this.avisarProg?.(j); this.salvarBases?.(); this.avisarBases?.();
+    j.progSujo = true; this.avisarProg?.(j); if (this.avisarBasesDado) this.avisarBasesDado(); else { this.salvarBases?.(); this.avisarBases?.(); } // só o número do farm muda (avisarBasesDado)
     aviso(`Colheu ${q} ${ITENS[k]?.nome?.toLowerCase() || k}` + (p.ac ? ` (ficaram ${p.ac}: mochila cheia)` : ''));
     return true;
   },
@@ -394,7 +394,8 @@ export const Cidade = {
       let n = Math.floor((ate - C.t) / HORA), pronta = false;
       if (n > CIDADE.farm.maxH) { C.t = ate - CIDADE.farm.maxH * HORA; n = CIDADE.farm.maxH; } // save muito velho: só as últimas maxH horas
       for (let i = 0; i < n; i++) { if (this.horaCidade(B)) pronta = true; C.t += HORA; }
-      if (pronta || farmCidade(C).length) this.avisarBases?.(); // obra pronta ou farm juntou: o desenho da base muda
+      if (pronta) this.avisarBases?.(); // obra pronta: o desenho da base muda
+      else if (farmCidade(C).length) (this.avisarBasesDado || this.avisarBases)?.call(this); // o farm juntou: só o número (avisarBasesDado)
       salvar = true;
     }
     if (this.passoCidadesNpc(agora)) salvar = true;

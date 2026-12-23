@@ -3874,6 +3874,8 @@ func _process_parte(dt: float) -> void:
 	if m.heroi == null or m.hud == null:
 		return
 	_pede_aos_poucos(dt)
+	if not _celulas_falta.is_empty():
+		_celulas_aos_poucos()
 	passo_lotes(_pos_olhar(), dt)
 	_fogo_t -= dt
 	if _fogo_t <= 0.0:
@@ -6700,7 +6702,14 @@ func organizar_mochila_bau() -> void:
 # fornalha isso pesa mais: a estrelinha ★ das células do Baú do Clã não existe na fonte do jogo e o Godot procura outra
 # fonte no sistema toda vez que ela entra na tela (~2 ms por célula no PC).
 var _chaves_grade := {} # GridContainer -> as chaves das células que estão nela, na ordem
+# André 2026-12-23 ("a fornalha ainda dá lagg"): com o Baú do Clã cheio a grade inteira era feita num quadro só. Agora cada
+# chamada faz células novas só até CELULAS_MS (no mínimo CELULAS_MIN); as que faltam entram nos quadros seguintes
+# (_celulas_aos_poucos), na ordem da tela. As que já estavam ficam como antes
+const CELULAS_MS := 6.0
+const CELULAS_MIN := 8
+var _celulas_falta := {} # GridContainer -> a lista que ainda tem célula por fazer
 func _celulas(g: GridContainer, lista: Array) -> void: # lista: [[chave, fazer: Callable que devolve a célula], ...] na ordem da tela
+	var t0 := Time.get_ticks_usec()
 	var antes: Array = _chaves_grade.get(g, [])
 	var velhas := {} # chave -> a célula que está na grade com ela
 	var filhos := g.get_children()
@@ -6708,22 +6717,43 @@ func _celulas(g: GridContainer, lista: Array) -> void: # lista: [[chave, fazer: 
 		for j in filhos.size():
 			velhas[antes[j]] = filhos[j]
 	var ficam := {}
-	var chaves := []
+	var chave_de := {} # célula -> chave
+	var feitas := 0
+	var falta := false
 	for p in lista.size():
 		var ch: Array = lista[p][0]
 		var c = velhas.get(ch)
 		if c == null or ficam.has(c):
+			if feitas >= CELULAS_MIN and Time.get_ticks_usec() - t0 >= CELULAS_MS * 1000.0:
+				falta = true # fica para o próximo quadro
+				continue
 			c = lista[p][1].call()
 			g.add_child(c)
+			feitas += 1
+		var idx := ficam.size()
 		ficam[c] = true
-		if c.get_index() != p:
-			g.move_child(c, p)
-		chaves.append(ch)
+		chave_de[c] = ch
+		if c.get_index() != idx:
+			g.move_child(c, idx)
 	for c in filhos:
 		if not ficam.has(c):
 			g.remove_child(c)
 			c.queue_free()
+	var chaves := []
+	for c in g.get_children():
+		chaves.append(chave_de.get(c, []))
 	_chaves_grade[g] = chaves
+	if falta:
+		_celulas_falta[g] = lista
+	else:
+		_celulas_falta.erase(g)
+
+func _celulas_aos_poucos() -> void:
+	for g in _celulas_falta.keys():
+		if is_instance_valid(g):
+			_celulas(g, _celulas_falta[g])
+		else:
+			_celulas_falta.erase(g)
 
 var _bau_moch: Array = [] # a mochila da última montagem do baú (o toque numa célula da mochila conta as pilhas nela)
 func _montar_bau() -> void:
@@ -7400,12 +7430,26 @@ func _celulas_bau_cla(onde_serve: Callable, lista: Array) -> void:
 		lista.append([["cla", ci, lugar] + m.menu.chave_da_peca(it), func():
 			var cel: Button = m.menu.celula(it, false, fn, 56)
 			cel.tooltip_text = "Baú do Clã"
-			var estrela := Menu.rotulo("★", 14, Menu.OURO)
-			estrela.set_anchors_preset(Control.PRESET_TOP_LEFT)
-			estrela.position = Vector2(3, 0)
-			estrela.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cel.add_child(estrela)
+			cel.add_child(_estrela_cla())
 			return cel])
+
+# a estrelinha de ouro no canto da célula do Baú do Clã, desenhada (André 2026-12-23: "a fornalha ainda dá lagg": a ★ em
+# texto não existe na fonte do jogo e o Godot procurava outra fonte no sistema a cada célula; Poco: 808 ms para abrir a
+# fornalha da cidade com o Baú do Clã cheio). Mesmo lugar, tamanho e cor da ★ de antes
+const ESTRELA_PONTOS := 5
+static var _estrela_pts := PackedVector2Array()
+static func _estrela_cla() -> Control:
+	if _estrela_pts.is_empty():
+		for i in ESTRELA_PONTOS * 2:
+			var a := -PI / 2.0 + i * PI / ESTRELA_PONTOS
+			var r := 6.0 if i % 2 == 0 else 2.6
+			_estrela_pts.append(Vector2(9.0, 9.5) + Vector2(cos(a), sin(a)) * r)
+	var e := Control.new()
+	e.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	e.size = Vector2(18, 18)
+	e.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	e.draw.connect(func(): e.draw_colored_polygon(_estrela_pts, Menu.OURO))
+	return e
 
 # pôr na fornalha ou no fogão (André 2026-11-17 e 2026-12-01: "mesmo padrão dos outros: toco e escolho quanto vai, 50, 200, setinha"):
 # pilha abre a janelinha do menu.gd (pedir_qtd) com o máximo que cabe no lugar; cheio ou um só vai direto (o servidor avisa se não couber)

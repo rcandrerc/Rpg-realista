@@ -471,9 +471,17 @@ export const Base = {
   // aviso para todo app). O que muda é só quando: o mesmo aviso, uma vez, no fim do bloco
   juntarAvisosBases(fn) {
     if (this._basesAdiadas) return fn();
-    this._basesAdiadas = { n: 0 };
-    let n = 0;
-    try { return fn(); } finally { n = this._basesAdiadas.n; this._basesAdiadas = null; if (n) this.avisarBases(); }
+    this._basesAdiadas = { n: 0, d: 0 };
+    let n = 0, d = 0;
+    try { return fn(); } finally { ({ n, d } = this._basesAdiadas); this._basesAdiadas = null; if (n) this.avisarBases(); else if (d) this.avisarBasesDado(); }
+  },
+  // só um número do desenho mudou (o farm guardado num prédio da cidade, cid.fm): manda as bases que mudaram e grava, sem
+  // refazer o desenho, os sólidos e os lotes de todas as bases nem avisar o lote 1 de cada uma (André 2026-12-23: "coletar os
+  // itens da Farm pedreira e madeireira da vila tá dando uma lagg absurdo"; o Poco remontava a cidade a cada colheita)
+  avisarBasesDado() {
+    if (this._basesAdiadas) { this._basesAdiadas.d++; return; }
+    this.enviarBasesMudadas();
+    this.salvarBases();
   },
   // ---------- taxa ----------
   taxaBaseNpc(B) { return CIDADE.semTaxa ? 0 : nivelBase(B.nv).taxa | 0; }, // a taxa da semana (contas do cofre do clã bot, shared/cla.js)
