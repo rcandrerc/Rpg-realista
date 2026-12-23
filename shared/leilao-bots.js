@@ -253,7 +253,7 @@ export const LeilaoBots = {
     }
     return n;
   },
-  // para a ficha do chat (server/ia-amiga.js): só o que ele fez de verdade
+  // para a ficha do bot (contextoAmiga): só o que ele fez de verdade
   fichaLeilaoAmiga(a) {
     const lb = a?.leilaoBot; if (!lb) return null;
     const ult = (lb.log || []).slice(-4).map((x) => `${x.o} ${x.txt}`).join('; ');

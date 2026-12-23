@@ -19,7 +19,7 @@ const foraDoMundo = (x, z, y) => foraDaGrade(x, z) && !pertoDaDungeon(x, z, (y |
 import { Caravana } from './caravana.js';
 import { Revanche } from './revanche.js'; // revanche do líder de clã bot (André 2026-12-02) // caravana de pack do clã bot (André 2026-12-01)
 import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo, fundoAgua, noConves } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
-import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, PRESENTE_PASSES, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
+import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, PRESENTE_PASSES, npcNoMundo, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
 import { HISTORIA, LIBERA_NIVEL, VEICULOS, PLANADOR, correnteEm } from './dados.js';
 import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, liberaNoNivel, histNova } from './historia.js'; // progressão por nível (André 2026-11-10; só nível desde 2026-12-22)
 import { BOSSES_MUNDO, COMBATE_BOSS, DROP_BOSS, VISAO } from './dados.js'; // bosses de mundo (André 2026-11-11)
@@ -2523,7 +2523,7 @@ export class Simulacao {
     const ctxPm = canal === 'pm' ? this.amigosIa.find((x) => x.AMIGA.conta === para) : null; // Cecília ou Dario
     if (canal === 'pm' && ctxPm?.amiga && this.outraRaca(j, ctxPm.amiga)) return aviso(`${ctxPm.AMIGA.nome} é da ${this.nomeRaca(ctxPm.amiga)}: aqui é guerra`); // Chama x Geada
     if (canal === 'pm' && ctxPm && !ctxPm.ehAmigoAmiga(j)) return aviso(`Adicione ${ctxPm.AMIGA.nome} como amigo para mandar mensagem`); // André 2026-11-16: amizade conquistada
-    if (canal === 'pm' && !j.amigos.has(para) && !(ctxPm && ctxPm.podeAmiga(id))) return aviso(ctxPm ? `Ative a conversa com IA para falar com ${ctxPm.AMIGA.nome}` : 'Só dá para mandar mensagem privada para amigo'); // a Cecília: quem tem a chave Groq (shared/amiga.js)
+    if (canal === 'pm' && !j.amigos.has(para) && !(ctxPm && ctxPm.podeAmiga(id))) return aviso('Só dá para mandar mensagem privada para amigo'); // recruta de outro líder (podeAmiga)
     if ((j.chatT ?? -99) > this.tempo - CHAT.entre) return aviso('Calma, espere um pouquinho para mandar outra');
     j.chatT = this.tempo;
     const msg = { canal, c: j.conta, nome: j.nome, texto, hora: Date.now() };
@@ -2604,10 +2604,11 @@ export class Simulacao {
       const o = this.porConta(c);
       return { c, nome: o?.nome || nome, id: o ? o.id : null, nivel: o ? o.prog.nivel : null, on: o ? 1 : this.onlineFora?.(c) ? 2 : 0, time: !!(o && j.time && o.time === j.time) };
     }).sort((a, b) => (b.on === 1) - (a.on === 1) || (b.on > 0) - (a.on > 0) || a.nome.localeCompare(b.nome));
+    // sem amizade com bot (André 2026-12-23, AMIGOS.bots false): só os recrutas dele, que vão ao painel do clã
     // amigos virtuais (André 2026-11-09, como no Quimera): a Cecília aparece só para o dono, numa parte separada da lista
     // André 2026-11-16: só quem ela aceitou como amigo (pedido tocando nela ou pela busca); o ♥ e o selo de NPC ficam
     const meu = (x) => !!(x.AMIGA.recruta && !x.AMIGA.clanpc && x.AMIGA.lider === j.conta); // os recrutas dele: fora da lista, mas com Msg e Time no painel do clã (recrutas, abaixo)
-    const virtuais = this.amigosIa.flatMap((x) => { const a = x.amiga, D = x.AMIGA; if (!this.amigoBotOk(x, j) && !meu(x)) return []; if (a ? !x.ehAmigoAmiga(j) : !this.amigoIaSalvo?.(D, j.conta)) return []; return a ? [{ c: D.conta, nome: D.nome, id: a.id, nivel: a.prog.nivel, on: 1, time: !!(j.time && a.time === j.time), amizade: x.amizadeAmiga(j), ia: !IA_CONVERSA.ligada || x.iaAmiga(j.id), ...(x.semTimeAmiga?.() ? { semTime: 1 } : {}) }] : this.iaPorChave ? [{ c: D.conta, nome: D.nome, id: null, on: 0, amizade: 0, ia: true }] : []; }); // IA desligada: sem o botão de ativar chave (André 2026-11-18) // todos veem; sem chave, o botão de ativar (André 2026-11-10)
+    const virtuais = this.amigosIa.flatMap((x) => { const a = x.amiga, D = x.AMIGA; if (!this.amigoBotOk(x, j) && !meu(x)) return []; if (!AMIGOS.bots && !meu(x)) return []; if (a ? !x.ehAmigoAmiga(j) : !this.amigoIaSalvo?.(D, j.conta)) return []; return a ? [{ c: D.conta, nome: D.nome, id: a.id, nivel: a.prog.nivel, on: 1, time: !!(j.time && a.time === j.time), amizade: x.amizadeAmiga(j), ...(x.semTimeAmiga?.() ? { semTime: 1 } : {}) }] : []; });
     // André 2026-11-23 (#828 tirou o chat e o time dos recrutas da lista): os recrutas dele vão à parte (recrutas), o app usa
     // no painel do clã e no toque no mundo; a lista de amigos mostra só virtuais
     const contasMeus = new Set(this.amigosIa.filter((x) => meu(x) && !this.amigoBotOk(x, j)).map((x) => x.AMIGA.conta));
@@ -2637,7 +2638,7 @@ export class Simulacao {
     }
     { // os amigos virtuais (Cecília, Dario) aparecem na busca pelo nome, com o selo de NPC (André 2026-11-16)
       const tira = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR'), k = tira(termo);
-      for (const x of this.amigosIa) if (x.amiga && !this.outraRaca(j, x.amiga) && this.amigoBotOk(x, j) && tira(x.AMIGA.nome).includes(k) && !achou.some((a) => a.c === x.AMIGA.conta)) achou.unshift({ c: x.AMIGA.conta, nome: x.AMIGA.nome, npc: 1 });
+      if (AMIGOS.bots) for (const x of this.amigosIa) if (x.amiga && !this.outraRaca(j, x.amiga) && this.amigoBotOk(x, j) && tira(x.AMIGA.nome).includes(k) && !achou.some((a) => a.c === x.AMIGA.conta)) achou.unshift({ c: x.AMIGA.conta, nome: x.AMIGA.nome, npc: 1 });
     }
     achou = achou.filter((a) => a.c !== j.conta).slice(0, AMIGOS.buscaMax);
     j.busca = new Map(achou.map((a) => [a.c, a.nome])); // só dá para pedir quem apareceu na busca
@@ -2650,7 +2651,7 @@ export class Simulacao {
     const aviso = (texto, para = j.id) => this.evento({ t: 'aviso', para, texto });
     const npc = this.amigosIa.find((x) => x.amiga && x.AMIGA.conta === c);
     if (npc && this.recusaGuerra(j, npc.amiga)) return; // Chama x Geada: a outra raça não vira amigo
-    if (npc) return j.busca?.has(c) ? npc.pedidoAmizadeAmiga(j.id) : undefined; // Cecília/Dario respondem na hora (André 2026-11-16)
+    if (npc) return AMIGOS.bots && j.busca?.has(c) ? npc.pedidoAmizadeAmiga(j.id) : undefined; // Cecília/Dario respondem na hora (André 2026-11-16)
     if (j.pedidosRec.has(c)) return this.amigoAceitarConta(j, c); // a outra pessoa já tinha pedido: viram amigos
     const nome = j.busca?.get(c); if (!nome || c === j.conta) return;
     if (j.amigos.has(c)) return aviso(`${nome} já é seu amigo`);
@@ -2722,7 +2723,7 @@ export class Simulacao {
     }
     const o = this.jogadores.get(String(m.com || ''));
     if (o?.bot) { // Cecília/Dario: pedido de amizade tocando neles, e eles decidem (André 2026-11-16)
-      const npc = this.amigoIaDe(o); if (npc && m.acao === 'pedir') npc.pedidoAmizadeAmiga(id);
+      const npc = this.amigoIaDe(o); if (npc && m.acao === 'pedir' && AMIGOS.bots) npc.pedidoAmizadeAmiga(id); // sem amizade com bot (André 2026-12-23)
       return;
     }
     if (m.acao === 'recusar') {

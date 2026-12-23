@@ -20,7 +20,5 @@ out.chat = msgs.map((m) => ({ ...m, membros: undefined }));
 // o irmão (jogador de verdade) manda um comando para a Ruiva: o que aparece na tela dela
 ev.length = 0; s.tempo += 5; s.comandoTime('irmao', { c: 'recua', para: j.id }); out.comando = ev.find((x) => x.t === 'comando');
 out.chat2 = msgs.slice(-1).map((m) => ({ ...m, membros: undefined }));
-// acabou a IA: os dois se despedem e saem
-msgs.length = 0; s.iaAcabouAte = Date.now() + 3600e3; esp(80);
-out.tchau = msgs.map((m) => ({ ...m, membros: undefined }));
+out.tchau = []; // a saída quando a IA acabava saiu junto com a IA (2026-12-23)
 console.log(JSON.stringify(out));

@@ -14,7 +14,7 @@ ok(c.ultimaFalaAmiga(j) === '' || typeof c.ultimaFalaAmiga(j) === 'string', 'ult
   let repetiu = 0;
   for (let k = 0; k < 40; k++) {
     a.ia.ultimaChama = null; a.ia.espera = {}; a.ia.chamaEm = 0; a.ia.chamado = null; a.time = null; a.morto = false;
-    c.gostoTopoAmiga = () => 'time'; c.ehAmigoAmiga = () => true; c.puxarAssuntoAmiga = () => false;
+    c.gostoTopoAmiga = () => 'time'; c.ehAmigoAmiga = () => true;
     j.x = a.x + 300; j.z = a.z; s.tempo += 1;
     const antes = c.chatDeAmiga(j).length;
     c.passoChatAmiga(a);

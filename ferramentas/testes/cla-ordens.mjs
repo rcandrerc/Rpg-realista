@@ -6,7 +6,7 @@ import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLAS_NPC_ORDENS, NPC_VIDA, CLA, AMI
 import { sortearRecruta, RECURSOS_CLA } from '../../shared/cla.js';
 import { prediosDaEra } from '../../shared/cidade.js';
 import './_tudo-aberto.mjs';
-import { MORAL as MORAL_REGRA } from '../../shared/dados.js'; MORAL_REGRA.nova = false; MORAL_REGRA.dia.ligado = false; // a regra antiga da moral (faixas, Livre, cota de horas) continua atrás de MORAL.nova; a nova: moral-nova.mjs
+import { MORAL as MORAL_REGRA, AMIGOS } from '../../shared/dados.js'; MORAL_REGRA.nova = false; MORAL_REGRA.dia.ligado = false; // a regra antiga da moral (faixas, Livre, cota de horas) continua atrás de MORAL.nova; a nova: moral-nova.mjs
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
 const s = new Simulacao(MAPA_CLAREIRA);
@@ -143,8 +143,19 @@ ok(true, 'simulação roda com o líder comandando');
     ok(E4.m.length === Math.min(1, v), `${v ? 'abriu vaga e o Gael contratou' : 'Kira, Rufo e Lis ocupam as vagas do Nv ' + E4.nv + ': ninguém novo'} (${E4.m.map((m) => m.nome)})`); }
 }
 
-// 9) lista de amigos: dos bots, só o líder de clã do lado do jogador (André 2026-11-23)
+// 9) lista de amigos: dos bots, só o líder de clã do lado do jogador (André 2026-11-23). Sem amizade com bot no jogo
+// (AMIGOS.bots, André 2026-12-23): a lista vem vazia; o jeito antigo fica conferido com AMIGOS.bots ligado só aqui.
 {
+  const s0 = new Simulacao(MAPA_CLAREIRA);
+  const a0 = s0.adicionarJogador('A', 'Ana', undefined, { conta: 21 }); a0.criando = false; a0.ciente = true;
+  s0.carregarClasNpc(null);
+  for (const ctx of s0.amigosIa) ctx.amigaEntrar('A', false);
+  s0.eventos = []; s0.enviarAmigos(a0);
+  const v0 = s0.eventos.filter((e) => e.t === 'amigos' && e.para === 'A').at(-1)?.virtuais || [];
+  ok(v0.length === 0, `sem amizade com bot: nenhum bot na lista de amigos (${v0.map((o) => o.nome)})`);
+}
+{
+  AMIGOS.bots = true;
   const s5 = new Simulacao(MAPA_CLAREIRA);
   const a = s5.adicionarJogador('A', 'Ana', undefined, { conta: 21 }); a.criando = false; a.ciente = true;
   s5.carregarClasNpc(null);
@@ -156,6 +167,7 @@ ok(true, 'simulação roda com o líder comandando');
   const lia = s5.amigosIa.find((x) => x.AMIGA.id === 'lia');
   s5.eventos = []; lia.pedidoAmizadeAmiga('A');
   ok(s5.eventos.some((e) => e.t === 'aviso' && /líder de clã/.test(e.texto)), 'pedir amizade para recruta: só líder de clã');
+  AMIGOS.bots = false;
 }
 
 // 10) os recrutas do jogador saíram da lista de amigos, mas a Mensagem e o Time continuam (painel do clã, André 2026-11-23)

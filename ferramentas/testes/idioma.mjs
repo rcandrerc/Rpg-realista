@@ -1,10 +1,9 @@
 // Idioma / Language (André 2026-11-14: jogo em inglês para divulgar em sites gringos; só Português e English, com
 // bandeirinha). Trava: o dicionário abre, não tem chave repetida (em JSON a última ganha calada), o inglês tem os
-// mesmos números que o português, a linha das Configurações existe com as duas bandeiras e a IA da Cecília e do Dario
-// responde em inglês quando o jogador escolhe English. Uso: node ferramentas/testes/idioma.mjs
+// mesmos números que o português, a linha das Configurações existe com as duas bandeiras (a IA dos bots saiu em 2026-12-23). Uso: node ferramentas/testes/idioma.mjs
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { mensagensConversa } from '../../server/ia-amiga.js';
+import '../../shared/index.js'; // carrega o jogo na ordem certa (dados.js sozinho dá ciclo de import)
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const raiz = new URL('../../', import.meta.url).pathname;
 const gd = (f) => readFileSync(raiz + 'godot-prototipo/' + f, 'utf8');
@@ -186,13 +185,8 @@ ok(id.includes('OS.get_locale_language() == "en"'), 'celular em inglês abre em 
 ok(gd('main.gd').includes('Idioma.iniciar()'), 'main.gd carrega o idioma antes dos textos');
 ok(gd('hud.gd').includes('aviso_txt = Idioma.frase(t)'), 'avisos (do jogo e do servidor) passam pelo inglês');
 
-// ---------- IA dos NPCs amigos ----------
-const ctx = { nome: 'Cecília', amigo: 'Ana', genero: 'f', fazendo: 'caçando', distancia: 3, nivel: 5, nivelAmigo: 5, amizade: 1, conversa: [] };
-ok(!mensagensConversa(ctx, 'oi')[0].content.includes('plays the game in English'), 'jogo em português: IA em português');
-ok(mensagensConversa({ ...ctx, idioma: 'en' }, 'hi')[0].content.includes('plays the game in English'), 'jogo em English: IA responde em inglês');
-const idx = readFileSync(raiz + 'server/index.js', 'utf8');
-ok(idx.includes("this.ouvir('idioma'") && idx.includes("ctx.idioma = c.userData?.idioma"), 'servidor guarda o idioma de quem joga e passa para a IA');
-ok(gd('online.gd').includes('rede.enviar("idioma"'), 'app avisa o servidor do idioma ao entrar');
+// ---------- sem IA (André 2026-12-23): nada de chave nem idioma da IA ----------
+{ const idx = readFileSync(raiz + 'server/index.js', 'utf8'); ok(!idx.includes("ouvir('chaveIa'") && !existsSync(raiz + 'server/ia-amiga.js'), 'servidor sem a IA dos bots'); ok(!gd('menu_topo.gd').includes('_chave_ia') && !gd('amigos.gd').includes('Ativar conversa com IA'), 'app sem o botão da chave de IA'); }
 
 // ---------- motor no Godot (opcional): frases montadas e várias linhas ----------
 const godot = process.env.GODOT || '';

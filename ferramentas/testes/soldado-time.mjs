@@ -4,12 +4,11 @@
 // combinado valia, e o botão Time punha o Dario no time. E o recruta de clã bot quebrava ao recusar pelo chat (as falas
 // dele são só o nome de quem ele copia na guerra).
 // Uso: node ferramentas/testes/soldado-time.mjs
-import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, NPC_SOLDADO, TIME } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, NPC_SOLDADO, TIME, AMIGOS } from '../../shared/index.js';
 // André 2026-11-27 (time entre líderes de clã): a regra de antes fica atrás de TIME.liderBot = false; a nova está em
 // ferramentas/testes/time-lideres.mjs
 TIME.liderBot = false;
 import { sortearRecruta } from '../../shared/cla.js';
-import { humorTime } from '../../server/ia-amiga.js';
 import './_relogio-fixo.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -49,11 +48,9 @@ s.eventos = []; dario.conversaAmiga('Q', { acao: 'time', deLonge: true });
 const t5 = s.eventos.filter((e) => e.t === 'fala' && e.para === 'Q').map((e) => e.texto).join(' ');
 ok(!noTime(a) && /líder do clã Guarda da Chama/.test(t5), `opção "Entra no meu time?": "${t5}"`);
 Math.random = rnd;
-// 7) a ficha da IA: nunca entra, com o motivo de verdade (antes o combinado dizia "falta mandar o convite")
+// 7) a ficha: nunca entra, com o motivo de verdade (antes o combinado dizia "falta mandar o convite")
 const h = dario.contextoAmiga('Q').humor;
 ok(h && h.aceita === false && h.sempre && h.motivo === 'lider' && h.cla === 'Guarda da Chama', `ficha da IA: ${JSON.stringify(h)}`);
-const tIa = humorTime({ humor: h, amigo: 'Quim', genero: 'm' });
-ok(/NUNCA entra no time de Quim/.test(tIa) && /líder do clã Guarda da Chama/.test(tIa) && !/motivo diferente/.test(tIa), 'a IA recusa com esse motivo, sem inventar outro');
 
 // 8) membro fixo do clã (Lia) e recruta do clã bot: motivo "cla", sem quebrar
 const lia = ctxDe('lia');
@@ -107,6 +104,6 @@ const evA = s.eventos.find((e) => e.t === 'amiga' && e.id === 'dario');
 ok(!evA || evA.semTime === true, `o app recebe semTime do Dario (${evA ? 'evento amiga' : 'sem evento novo'})`);
 s.eventos = []; s.enviarAmigos(q);
 const vD = s.eventos.find((e) => e.t === 'amigos' && e.para === 'Q')?.virtuais?.find((v) => v.nome === 'Dario');
-ok(vD && vD.semTime === 1, `lista de Amigos virtuais: Dario com semTime (${JSON.stringify(vD)})`);
+ok(AMIGOS.bots ? vD && vD.semTime === 1 : !vD, `lista de amigos: sem bot (André 2026-12-23), com bot o Dario vem com semTime (${JSON.stringify(vD)})`);
 const opD = dario.opcoesAmiga('Q', 'comandos').map((o) => o.id), opC = s.amiga ? s.opcoesAmiga('Q', 'comandos').map((o) => o.id) : ['time'];
 ok(!opD.includes('time') && opD.length > 0 && opC.includes('time'), `"Entra no meu time?" sai só do Dario (${opD.join(',')})`);

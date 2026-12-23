@@ -387,9 +387,6 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: bash ferramentas/servidor/empacotar.sh # o servidor sai junto; a máquina da Oracle se atualiza a partir daqui
-        env:
-          GEMINI_CHAVE: ${{ secrets.GEMINI_CHAVE }}
-          GROQ_CHAVE: ${{ secrets.GROQ_CHAVE }}
       - name: Espera o pacote do jogo sair (job pacote desta execução)
         env:
           GH_TOKEN: ${{ github.token }}
