@@ -44,14 +44,11 @@ ok(Cd.pr.length === n0 - 1 && !Cd.pr.includes(len), 'o lenhador saiu da cidade')
 ok(Cd.gd?.length === 1 && Cd.gd[0].t === 'lenhador' && Cd.gd[0].ac === 17 && !('lx' in Cd.gd[0]), 'ficou guardado, com o farm de dentro e sem o lugar');
 ok(avisos.some((t) => /guardado/.test(t)), 'avisa que guardou: ' + avisos.at(-1));
 ok(s.cidadeDesenho(B).gd?.lenhador === 1, 'o app recebe os guardados por tipo (cid.gd)');
-// o Armazém não se guarda
-avisos = [];
-s.cla('A', { acao: 'cidadeGuardar', i: iArm });
-ok(Cd.pr.some((p) => p.t === 'armazem') && avisos.some((t) => /não se guarda/.test(t)), 'o Armazém não se guarda');
+// o Armazém também se guarda (André 2026-12-23), mas aqui só confere que o pedido passa: o teste dele é cidade-armazem.mjs
 // salvo e lido de novo, o guardado continua
 const lido = lerCidade(JSON.parse(JSON.stringify(Cd)));
 ok(lido.gd?.length === 1 && lido.gd[0].t === 'lenhador' && lido.gd[0].ac === 17, 'o guardado fica no save');
-ok(!lerCidade({ pr: [], gd: [{ t: 'armazem' }, { t: 'nada' }] }).gd, 'save com Armazém ou prédio que não existe nos guardados: some');
+ok(lerCidade({ pr: [], gd: [{ t: 'armazem' }, { t: 'nada' }] }).gd?.length === 1, 'save com prédio que não existe nos guardados: some');
 
 // ---------- pôr de novo: volta o guardado, sem custo ----------
 const bau = s.bauDaCidade(B), itens = JSON.stringify(bau?.itens || []), mochila = JSON.stringify(a.prog.mochila);
@@ -64,16 +61,21 @@ ok(JSON.stringify(bau?.itens || []) === itens && JSON.stringify(a.prog.mochila) 
 ok(avisos.some((t) => /voltou/.test(t)), 'avisa que voltou: ' + avisos.at(-1));
 
 // ---------- resetar ----------
-const antes = Cd.pr.filter((p) => !CIDADE.predios[p.t].fixo).map((p) => p.t).sort();
+const antes = Cd.pr.map((p) => p.t).sort();
 const era0 = B.nv;
 avisos = [];
 s.cla('A', { acao: 'cidadeResetar' });
-ok(Cd.pr.length === 1 && Cd.pr[0].t === 'armazem', 'só o Armazém ficou na cidade');
+ok(Cd.pr.length === 0, 'a cidade ficou sem prédio nenhum (o Armazém e a forja também saem)');
+ok(!Cd.chao && !Cd.pin, 'as ruas pintadas saíram');
 ok(JSON.stringify(Cd.gd.map((g) => g.t).sort()) === JSON.stringify(antes), `tudo foi para os guardados (${antes.join(', ')})`);
 const go = Cd.gd.find((g) => g.obra > 0);
 ok(go && JSON.stringify(go.f) === JSON.stringify(faltaObra), 'a obra guardada lembra o material que já foi entregue');
 ok(B.nv === era0, 'a Era da cidade não muda');
 ok(avisos.some((t) => /resetada/.test(t)), 'avisa: ' + avisos.at(-1));
+const rs1 = Cd.rs;
+avisos = []; s.cla('A', { acao: 'cidadeResetar' });
+ok(Cd.rs === rs1 && avisos.some((t) => /só daqui a/.test(t)), 'resetar de novo logo: espera de 10 min (' + avisos.at(-1) + ')');
+Cd.rs = 0; // o teste segue
 ok((requisitosEra(B) || []).every((q) => !/^Casas/.test(q[0]) || q[1] === 0), 'guardado não conta para a próxima Era (só o que está na cidade)');
 // a obra volta como obra, esperando só o que faltava
 s.cla('A', { acao: 'cidadePor', t: 'casa', x: B.x + livres[4][0], z: B.z + livres[4][1], r: 0 });

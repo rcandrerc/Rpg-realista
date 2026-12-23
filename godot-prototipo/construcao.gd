@@ -4539,11 +4539,7 @@ func _rets_sem_cidade(B: Dictionary) -> Array:
 	var c := Vector2(float(B.x), float(B.z))
 	var gc: Array = Gv.centro
 	out.append(Rect2(c.x + float(gc[0]), c.y + float(gc[1]), float(gc[2]) - float(gc[0]), float(gc[3]) - float(gc[1])))
-	var F = B.get("forja")
-	if F is Dictionary and F.has("fx"):
-		var fc := Vector2(float(F.fx), float(F.fz) + 1.4)
-		out.append(Rect2(fc.x - 3.5, fc.y - 3.5, 7.0, 7.0))
-	return out
+	return out # a forja do clã virou prédio da cidade (André 2026-12-23): vem em Ci.pr, como os outros
 
 # hora local (HH:MM) de um instante do servidor em ms (a obra da Casa do Governador: "fica pronta às 17:40")
 func _hora_local(ms: float) -> String:
@@ -5118,24 +5114,25 @@ func _mira_mover(B: Dictionary, Ci: Dictionary, p: Vector3) -> void:
 	var T: Dictionary = D.cidade.predios[k]
 	var x := roundf(p.x)
 	var z := roundf(p.z)
-	var mot := motivo_cidade(B, k, x, z, giro, _movendo)
+	var gi := 0 if bool(T.get("semGiro", false)) else giro # a forja não gira
+	var mot := motivo_cidade(B, k, x, z, gi, _movendo)
 	if mot == "":
-		mot = _choca_planta(k, x, z, giro, _movendo)
+		mot = _choca_planta(k, x, z, gi, _movendo)
 	var custo := {}
 	for r in T.custo:
 		custo[r] = ceili(float(T.custo[r]) * float(D.cidade.get("mover", {}).get("parte", 0.25)))
 	b_ok.text = Idioma.frase("Mover aqui")
 	var preco: String = Idioma.t("Mudar %s para cá: %s") % [Idioma.frase(str(T.nome)), custo_cidade_txt(custo)] if _mover_custa() else Idioma.t("Mudar %s para cá (de graça)") % Idioma.frase(str(T.nome))
-	alvo = {"ok": mot == "", "motivo": mot if mot != "" else preco, "tipo": "cla", "dados": {"acao": "cidadeMover", "i": _movendo, "x": x, "z": z, "r": giro}}
+	alvo = {"ok": mot == "", "motivo": mot if mot != "" else preco, "tipo": "cla", "dados": {"acao": "cidadeMover", "i": _movendo, "x": x, "z": z, "r": gi}}
 	_destaque_em(null)
 	if _modelo_cidade(k):
 		_mostrar_fantasma("cid:" + k)
 		fantasma.position = Vector3(x, _chao_cidade(x, z), z)
-		fantasma.rotation.y = giro * PI / 2.0
+		fantasma.rotation.y = gi * PI / 2.0
 		_pintar_fantasma(alvo.ok)
 	else:
 		_mostrar_fantasma("")
-		var R := _ret_cidade(k, x, z, giro)
+		var R := _ret_cidade(k, x, z, gi)
 		_destaque_em(Vector3(x, _chao_cidade(x, z), z), Vector3(R.size.x, 3.0, R.size.y), Color(0.43, 1.0, 0.54, 0.35) if alvo.ok else Color(1, 0.35, 0.29, 0.35))
 
 # mudar prédio de lugar custa? (CIDADE.mover; de graça desde 2026-12-19)
@@ -5228,7 +5225,7 @@ func _mira_cidade(p: Vector3) -> void:
 	var k := sel.substr(4)
 	if not D.cidade.predios.has(k):
 		return
-	var r := giro
+	var r := 0 if bool(D.cidade.predios[k].get("semGiro", false)) else giro # a forja não gira (as peças dela ficam de frente)
 	var x := roundf(p.x)
 	var z := roundf(p.z)
 	var mot := motivo_cidade(B, k, x, z, r)
@@ -5564,7 +5561,7 @@ func perguntar_resetar() -> void:
 	if n == 0:
 		m.hud.aviso(Idioma.frase("A cidade não tem prédio para guardar"))
 		return
-	m.menu.confirmar(Idioma.frase("Resetar a cidade"), Idioma.t("Os %d prédios saem da cidade e ficam guardados aqui no martelo, como estão, para você pôr de novo sem custo. Ficam a Casa do Governador, o Armazém, a forja e as ruas.") % n, Idioma.frase("Resetar"), _resetar_ja, true)
+	m.menu.confirmar(Idioma.frase("Resetar a cidade"), Idioma.t("Os %d prédios saem da cidade e ficam guardados aqui no martelo, como estão, para você pôr de novo sem custo. Fica só a Casa do Governador (o Armazém e a forja também voltam ao martelo e as ruas pintadas são apagadas). Só dá para resetar de 10 em 10 minutos.") % n, Idioma.frase("Resetar"), _resetar_ja, true)
 
 func _resetar_ja() -> void:
 	if not plano_cid.is_empty():

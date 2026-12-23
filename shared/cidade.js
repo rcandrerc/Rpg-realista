@@ -6,7 +6,7 @@
 // olha o tipo de dono.
 import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, CONTA_TESTE, PACKS, naZonaInicial, taxaTotem, LOJA_DISTANCIA } from './dados.js';
 import { liberado, motivoLibera } from './historia.js';
-import { acharLugarBase, retGovernador, retForjaCidade, territorioDe, nivelBase } from './base.js';
+import { acharLugarBase, retGovernador, territorioDe, nvBase } from './base.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { contar, tirar, guardar } from './progresso.js';
 import { lugaresMesa, banquinhosBar } from './jantar.js';
@@ -49,7 +49,7 @@ const DEVOLVE_ARM = { madeira: 'lenha', lenha: 'lenha', pedra: 'pedra', metal: '
 function predioLido(o, lugar) {
   const T = o && CIDADE.predios[o.t]; if (!T || (lugar && (!Number.isFinite(+o.lx) || !Number.isFinite(+o.lz)))) return null;
   const mat = T.farm?.[o.mat] ? o.mat : T.farm?.[o.cul] ? o.cul : null; // cul: o cultivo da fazenda antiga
-  return { t: o.t, ...(lugar ? { lx: Math.round(num(o.lx, -80, 80)), lz: Math.round(num(o.lz, -80, 80)), r: (o.r | 0) & 3 } : {}), ...(o.obra > 0 ? { obra: r2(num(o.obra, 0, 999)), ...(+o.c > 0 ? { c: num(o.c, 0, 9e15) } : {}) } : {}), ...(o.f && typeof o.f === 'object' ? faltaLida(o.f) : {}), ...(lugar && o.mv && o.obra > 0 ? { mv: 1 } : {}), ...(mat && mat !== Object.keys(T.farm)[0] ? { mat } : {}), ...(T.farm && +o.ac > 0 ? { ac: Math.floor(num(o.ac, 0, CIDADE.farm.teto)) } : {}) };
+  return { t: o.t, ...(lugar ? { lx: Math.round(num(o.lx, -80, 80)), lz: Math.round(num(o.lz, -80, 80)), r: T.semGiro ? 0 : (o.r | 0) & 3 } : {}), ...(o.obra > 0 ? { obra: r2(num(o.obra, 0, 999)), ...(+o.c > 0 ? { c: num(o.c, 0, 9e15) } : {}) } : {}), ...(o.f && typeof o.f === 'object' ? faltaLida(o.f) : {}), ...(lugar && o.mv && o.obra > 0 ? { mv: 1 } : {}), ...(mat && mat !== Object.keys(T.farm)[0] ? { mat } : {}), ...(T.farm && +o.ac > 0 ? { ac: Math.floor(num(o.ac, 0, CIDADE.farm.teto)) } : {}) };
 }
 export function lerCidade(c) {
   if (!c || typeof c !== 'object') return null;
@@ -77,7 +77,7 @@ export function lerCidade(c) {
   for (const [k, n] of Object.entries(c.dev || c.arm || {})) { const it = c.dev ? k : DEVOLVE_ARM[k], v = Math.floor(num(n, 0, 1e6)); if (it && ITENS[it] && v > 0) dev[it] = (dev[it] || 0) + v; }
   return { pr, ...(gd.length ? { gd } : {}), ...(chao.length ? { chao } : {}), ...(pin.length ? { pin } : {}), t: num(c.t, 0, 9e15, Date.now()),
     ...(c.gov && typeof c.gov === 'object' ? { gov: { m: Object.fromEntries(Object.keys(CIDADE.obraGov.custo).map((k) => [k, num(c.gov.m?.[k], 0, CIDADE.obraGov.custo[k]) | 0])), fim: num(c.gov.fim, 0, 9e15), c: num(c.gov.c, 0, 9e15, Date.now()) } } : {}),
-    ...(+c.ouro > 0 ? { ouro: num(c.ouro, 0, 1e9) | 0 } : {}), ...(Object.keys(dev).length ? { dev } : {}), ...(typeof c.arr === 'string' && c.arr.length < 20 ? { arr: c.arr } : {}) };
+    ...(c.fj ? { fj: 1 } : {}), ...(c.am ? { am: 1 } : {}), ...(+c.rs > 0 ? { rs: num(c.rs, 0, 9e15) } : {}), ...(+c.ouro > 0 ? { ouro: num(c.ouro, 0, 1e9) | 0 } : {}), ...(Object.keys(dev).length ? { dev } : {}), ...(typeof c.arr === 'string' && c.arr.length < 20 ? { arr: c.arr } : {}) };
 }
 
 // ---------- os prédios que a próxima Era pede (CIDADE.eras[].subir) ----------
@@ -112,8 +112,12 @@ function faltaPredioEra(B) {
 // nem Guilda no mundo). Vale para a cidade de qualquer clã bot
 function proximoPredioBot(B) {
   const t = faltaPredioEra(B); if (t) return t;
-  const T = CIDADE.predios.comercio;
-  return T && eraCidade(B) >= (T.era || 1) && !(B.cidade.pr || []).some((p) => p.t === 'comercio') ? 'comercio' : null;
+  // e a Forja do Clã (André 2026-12-23: ela se constrói como os outros prédios; antes vinha pronta no Nv 4)
+  for (const k of ['comercio', 'forja']) {
+    const T = CIDADE.predios[k];
+    if (T && eraCidade(B) >= (T.era || 1) && !(B.cidade.pr || []).some((p) => p.t === k)) return k;
+  }
+  return null;
 }
 
 // o giro (0 a 3) que vira a porta (+z do modelo) para o centro da cidade (André 2026-12-18: "as portas estão contra")
@@ -121,7 +125,7 @@ export const portaParaCentro = (lx, lz) => ((Math.round(Math.atan2(-lx, -lz) / (
 // o retângulo (x0, z0, x1, z1) do prédio p da cidade de centro (x, z); null se o tipo não existe
 export function retPredio(x, z, p) {
   const T = CIDADE.predios[p?.t], M = T && MODELOS_VILA[T.m]; if (!M) return null;
-  const w = M.lw || M.w || 2 * (M.r || 1), d = M.ld || M.d || 2 * (M.r || 1), vira = (p.r | 0) & 1, hw = (vira ? d : w) / 2, hd = (vira ? w : d) / 2;
+  const e = T.esc || 1, w = (M.lw || M.w || 2 * (M.r || 1)) * e, d = (M.ld || M.d || 2 * (M.r || 1)) * e, vira = (p.r | 0) & 1, hw = (vira ? d : w) / 2, hd = (vira ? w : d) / 2;
   return { x0: x + p.lx - hw, z0: z + p.lz - hd, x1: x + p.lx + hw, z1: z + p.lz + hd };
 }
 // o material que ainda falta numa obra (p.f { madeira: n, pedra: n }); obra com falta não anda (André 2026-12-18)
@@ -160,7 +164,6 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1, auto = false, guarda
   for (const [px, pz] of [[R.x0, R.z0], [R.x1, R.z0], [R.x0, R.z1], [R.x1, R.z1]]) if (Math.hypot(px - B.x, pz - B.z) > raio) return `Fora da terra da cidade (${raio} m do centro)`;
   const cruza = (A, o, f = 0) => A.x0 < o.x1 + f && A.x1 > o.x0 - f && A.z0 < o.z1 + f && A.z1 > o.z0 - f;
   if (cruza(R, retGovernador(B.x, B.z))) return 'Em cima da Casa do Governador';
-  { const F = retForjaCidade(B); if (F && cruza(R, F)) return 'Em cima da forja do clã'; }
   for (const [i, o] of (C?.pr || []).entries()) if (i !== sem && cruza(R, retPredio(B.x, B.z, o), 1)) return 'Em cima de outro prédio';
   for (const v of MAPA_CLAREIRA.veios || []) if (v.x > R.x0 - 1.5 && v.x < R.x1 + 1.5 && v.z > R.z0 - 1.5 && v.z < R.z1 + 1.5) return 'Em cima de um veio de minério';
   for (const o of MAPA_CLAREIRA.rochas || []) if (o.x > R.x0 - 2 && o.x < R.x1 + 2 && o.z > R.z0 - 2 && o.z < R.z1 + 2) return 'Tem pedra grande no meio';
@@ -172,37 +175,28 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1, auto = false, guarda
   if (Math.max(...alt) - Math.min(...alt) > CIDADE.inclina) return 'O chão é torto demais aqui';
   return '';
 }
-// por que a forja do clã não pode ficar em (lx, lz) (André 2026-12-19: "deveria poder colocar em qualquer lugar da cidade"):
-// as mesmas contas do prédio (terra da cidade, Casa do Governador, outros prédios, veio, pedra grande, água, chão torto), com o
-// telheiro de 7 x 7 m (retForjaCidade). O Baú e a Mesa do Clã no lugar de sempre também contam
-export function motivoForjaCidade(B, lx, lz) {
-  const R = { x0: B.x + lx - 3.5, z0: B.z + lz - 3.5, x1: B.x + lx + 3.5, z1: B.z + lz + 3.5 }, raio = raioCidade(B), G = CIDADE.governador;
-  for (const [px, pz] of [[R.x0, R.z0], [R.x1, R.z0], [R.x0, R.z1], [R.x1, R.z1]]) if (Math.hypot(px - B.x, pz - B.z) > raio) return `Fora da terra da cidade (${raio} m do centro)`;
-  const cruza = (A, o, f = 0) => A.x0 < o.x1 + f && A.x1 > o.x0 - f && A.z0 < o.z1 + f && A.z1 > o.z0 - f;
-  if (cruza(R, retGovernador(B.x, B.z))) return 'Em cima da Casa do Governador';
-  for (const o of (B.cidade?.pr || [])) if (cruza(R, retPredio(B.x, B.z, o), 1)) return 'Em cima de um prédio da cidade';
-  const ponto = (q, w, d) => ({ x0: B.x + q[0] - w, z0: B.z + q[1] - d, x1: B.x + q[0] + w, z1: B.z + q[1] + d });
-  if (!B.bauSolto && cruza(R, ponto(G.bau, 1, 0.7), 0.5)) return 'Em cima do Baú do Clã';
-  if (!B.mesaSolta && !CIDADE.mesaNaTaverna && cruza(R, ponto(G.mesa, 1.9, 0.7), 0.5)) return 'Em cima da Mesa do Clã';
-  for (const v of MAPA_CLAREIRA.veios || []) if (v.x > R.x0 - 1.5 && v.x < R.x1 + 1.5 && v.z > R.z0 - 1.5 && v.z < R.z1 + 1.5) return 'Em cima de um veio de minério';
-  for (const o of MAPA_CLAREIRA.rochas || []) if (o.x > R.x0 - 2 && o.x < R.x1 + 2 && o.z > R.z0 - 2 && o.z < R.z1 + 2) return 'Tem pedra grande no meio';
-  const alt = [];
-  for (const [px, pz] of [[R.x0, R.z0], [R.x1, R.z0], [R.x0, R.z1], [R.x1, R.z1], [(R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2]]) {
-    if (!territorioDe(px, pz)) return 'Aqui é água';
-    alt.push(chaoEm(px, pz));
-  }
-  if (Math.max(...alt) - Math.min(...alt) > CIDADE.inclina) return 'O chão é torto demais aqui';
-  return '';
+// a forja que o clã tinha pronta no Nv 4 (B.forjaP, só mudava de lugar) vira o prédio 'forja' da cidade, pronto, no mesmo lugar
+// (André 2026-12-23: a forja agora se constrói como os outros prédios; quem já tinha segue com a dele). Uma vez por cidade (C.fj).
+// Clã abaixo do Nv 4 ou com a forja a mais já tirada: nada. true = pôs agora
+export function migrarForja(B) {
+  const C = B?.cidade; if (!C || C.fj) return false;
+  C.fj = 1;
+  const tinha = nvBase(B.nv) >= 4 && !B.forjaFora, [fl, fz] = Array.isArray(B.forjaP) ? B.forjaP : CIDADE.governador.forja;
+  delete B.forjaP; delete B.forjaFora;
+  if (!tinha || C.pr.some((p) => p.t === 'forja') || (C.gd || []).some((p) => p.t === 'forja')) return !!tinha;
+  C.pr.push({ t: 'forja', lx: Math.round(fl), lz: Math.round(fz), r: 0 });
+  return true;
 }
 
 // o prédio p sem o lugar (lx, lz, giro; mv é da mudança de lugar): como ele fica guardado (C.gd)
 const semLugar = ({ lx, lz, r, mv, ...g }) => g;
-// guarda todo prédio da cidade C que não é fixo, na ordem da cidade (o primeiro de cada tipo segue o primeiro: é o que farma);
+// guarda todo prédio da cidade C, na ordem da cidade (o primeiro de cada tipo segue o primeiro: é o que farma);
 // devolve quantos
-function guardarTodos(C) {
-  const sai = C.pr.filter((p) => !CIDADE.predios[p.t]?.fixo);
+// ficam: os tipos de `ficam` (o arrumar mantém o Armazém e a forja no lugar e arruma o resto; o Resetar guarda tudo)
+function guardarTodos(C, ficam = []) {
+  const sai = C.pr.filter((p) => !ficam.includes(p.t));
   if (!sai.length) return 0;
-  C.pr.splice(0, C.pr.length, ...C.pr.filter((p) => CIDADE.predios[p.t]?.fixo));
+  C.pr.splice(0, C.pr.length, ...C.pr.filter((p) => ficam.includes(p.t)));
   (C.gd ||= []).push(...sai.map(semLugar));
   return sai.length;
 }
@@ -304,6 +298,7 @@ export const Cidade = {
   cidadeDe(B) {
     if (!B) return null;
     if (!B.cidade) B.cidade = lerCidade({});
+    migrarForja(B);
     return B.cidade;
   },
   // construção na hora da conta de teste do André (CONTA_TESTE.cidadeJa, André 2026-12-19: "tudo que for da cidade deixa
@@ -312,14 +307,16 @@ export const Cidade = {
   // toda cidade tem o Armazém (CIDADE.predios.armazem, André 2026-12-19): a que ainda não tem ganha um no primeiro lugar livre em
   // volta da Casa do Governador (do lado, de frente para o centro). Pronto na hora e de graça; true = pôs agora
   garantirArmazem(B) {
-    const C = B?.cidade; if (!C || !CIDADE.predios.armazem || C.pr.some((p) => p.t === 'armazem')) return false;
+    const C = B?.cidade; if (!C || !CIDADE.predios.armazem) return false;
+    if (C.pr.some((p) => p.t === 'armazem') || (C.gd || []).some((p) => p.t === 'armazem')) { if (!C.am) C.am = 1; return false; } // já tem (ou está guardado no martelo)
+    if (C.am) return false; // a cidade já recebeu o dela uma vez: se não tem, é porque o dono tirou (Resetar); volta pelo martelo
     const raio = raioCidade(B), sem = (lx, lz, r) => !motivoPredio(B, 'armazem', lx, lz, r, -1, true) && !this.predioNasPecas?.(B, retPredio(B.x, B.z, { t: 'armazem', lx, lz, r }));
     for (let d = 20; d <= raio; d += 2) { // a 20 m: sobra uma rua entre a Casa do Governador e as caixas da frente
       const n = Math.max(12, Math.round(2 * Math.PI * d / 3));
       for (let i = 0; i < n; i++) {
         const a = (i / n) * 2 * Math.PI, lx = Math.round(Math.cos(a) * d), lz = Math.round(Math.sin(a) * d), r = portaParaCentro(lx, lz);
         if (!sem(lx, lz, r)) continue;
-        C.pr.push({ t: 'armazem', lx, lz, r });
+        C.pr.push({ t: 'armazem', lx, lz, r }); C.am = 1;
         this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.avisarBases?.();
         return true;
       }
@@ -501,7 +498,7 @@ export const Cidade = {
   // jogador entrega da mochila ou do Baú do Clã (acao 'cidadeEntregar'); a obra só anda com tudo entregue
   porPredio(B, m, aviso = () => {}) {
     const C = this.cidadeDe(B), T = CIDADE.predios[m?.t]; if (!C || !T) return false;
-    const lx = Math.round(+m.x - B.x), lz = Math.round(+m.z - B.z), r = (m.r | 0) & 3;
+    const lx = Math.round(+m.x - B.x), lz = Math.round(+m.z - B.z), r = T.semGiro ? 0 : (m.r | 0) & 3;
     if (!Number.isFinite(lx) || !Number.isFinite(lz)) return false;
     const gi = (C.gd || []).findIndex((g) => g.t === m.t); // tem um desse tipo guardado: volta ele, como estava, sem custo
     const motivo = motivoPredio(B, m.t, lx, lz, r, -1, false, gi >= 0) || this.predioNasPecas(B, retPredio(B.x, B.z, { t: m.t, lx, lz, r })); if (motivo) { aviso(motivo); return false; }
@@ -525,7 +522,7 @@ export const Cidade = {
   // Em itens, no Baú do Clã (o que não cabe se perde)
   tirarPredio(B, i, aviso = () => {}) {
     const C = this.cidadeDe(B), p = C?.pr?.[i | 0], T = p && CIDADE.predios[p.t]; if (!T) return false;
-    if (T.fixo) { aviso(`${T.nome} não se derruba: mude de lugar com Mover`); return false; }
+    if (T.semDerrubar) { aviso(`${T.nome} não se derruba: use Guardar (ele volta do martelo de graça)`); return false; }
     C.pr.splice(i | 0, 1);
     const bau = this.bauDaCidade(B);
     if (bau) {
@@ -542,7 +539,7 @@ export const Cidade = {
   moverPredio(B, m, aviso = () => {}) {
     const C = this.cidadeDe(B), i = m?.i | 0, p = C?.pr?.[i], T = p && CIDADE.predios[p.t]; if (!T) return false;
     if (p.obra > 0) { aviso(`${T.nome} ainda está em obra: mova depois de pronto`); return false; }
-    const lx = Math.round(+m.x - B.x), lz = Math.round(+m.z - B.z), r = (m.r | 0) & 3;
+    const lx = Math.round(+m.x - B.x), lz = Math.round(+m.z - B.z), r = T.semGiro ? 0 : (m.r | 0) & 3;
     if (!Number.isFinite(lx) || !Number.isFinite(lz)) return false;
     if (lx === p.lx && lz === p.lz && r === (p.r | 0)) { aviso('Escolha outro lugar'); return false; }
     const motivo = motivoPredio(B, p.t, lx, lz, r, i) || this.predioNasPecas(B, retPredio(B.x, B.z, { t: p.t, lx, lz, r })); if (motivo) { aviso(motivo); return false; }
@@ -567,20 +564,23 @@ export const Cidade = {
   // prédio desse tipo (porPredio) volta o guardado, sem custo. O Armazém (fixo, com o Baú do Clã) não se guarda
   guardarPredio(B, i, aviso = () => {}) {
     const C = this.cidadeDe(B), p = C?.pr?.[i | 0], T = p && CIDADE.predios[p.t]; if (!T) return false;
-    if (T.fixo) { aviso(`${T.nome} não se guarda: mude de lugar com Mover`); return false; }
     (C.gd ||= []).push(semLugar(C.pr.splice(i | 0, 1)[0]));
     this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.salvarBases?.(); this.avisarBases?.();
     aviso(`${T.nome} guardado: está no martelo, aba Cidade`);
     return true;
   },
   // resetar a cidade (acao 'cidadeResetar', André 2026-12-21: "tudo que está na minha cidade vai para o meu inventário... não
-  // perco nada"): todo prédio vai para os guardados (guardarPredio). Ficam a Casa do Governador, o Armazém, a forja e as ruas
+  // perco nada"): todo prédio vai para os guardados (guardarPredio). Fica só a Casa do Governador (o Armazém, a forja e as ruas também saem, André 2026-12-23)
   resetarCidade(B, aviso = () => {}) {
     const C = this.cidadeDe(B); if (!C) return false;
-    const n = guardarTodos(C);
-    if (!n) { aviso('A cidade não tem prédio para guardar'); return false; }
+    const agora = Date.now(), falta = (C.rs || 0) + CIDADE.resetar.espera - agora;
+    if (falta > 0) { aviso(`Resetar a cidade de novo só daqui a ${Math.ceil(falta / 60000)} min`); return false; }
+    const n = guardarTodos(C), ruas = (C.chao?.length || 0) + (C.pin?.length || 0);
+    delete C.chao; delete C.pin; // as ruas pintadas também saem (André 2026-12-23)
+    if (!n && !ruas) { aviso('A cidade não tem prédio para guardar'); return false; }
+    C.rs = agora;
     this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.salvarBases?.(); this.avisarBases?.();
-    aviso(`Cidade resetada: ${n} prédios guardados no martelo, aba Cidade`);
+    aviso(`Cidade resetada: ${n} prédios guardados no martelo, aba Cidade${ruas ? ' · ruas apagadas' : ''}`);
     return true;
   },
   // a cidade do André arrumada uma vez (CONTA_TESTE.arrumarCidade, a marca fica em C.arr), com ele no jogo
@@ -604,13 +604,13 @@ export const Cidade = {
   // guardado. Nada é criado nem gasto: { ok, guardados }
   arrumarCidade(B) {
     const C = this.cidadeDe(B); if (!C || C.gov) return { ok: 0, guardados: 0 };
-    guardarTodos(C);
+    guardarTodos(C, ['armazem', 'forja']);
     delete C.chao; delete C.pin;
     const raio = raioCidade(B), FOLGA = 2, FRENTE = 3;
     const cruza = (A, o, f = 0) => A.x0 < o.x1 + f && A.x1 > o.x0 - f && A.z0 < o.z1 + f && A.z1 > o.z0 - f;
     const loc = (R) => ({ x0: R.x0 - B.x, z0: R.z0 - B.z, x1: R.x1 - B.x, z1: R.z1 - B.z });
     // o que já ocupa o chão (local): prédios, a frente das portas (fica livre para entrar), a avenida e o pátio
-    const G = loc(retGovernador(B.x, B.z)), F = retForjaCidade(B), ocupa = [G, ...(F ? [loc(F)] : [])], livre = [];
+    const G = loc(retGovernador(B.x, B.z)), F = C.pr.find((p) => p.t === 'forja'), ocupa = [G, ...(F ? [loc(retPredio(B.x, B.z, F))] : [])], livre = [];
     const ret = (t, lx, lz, r) => loc(retPredio(B.x, B.z, { t, lx, lz, r }));
     const frente = (t, lx, lz, r) => { // a faixa de FRENTE m na frente da porta (+z do modelo, girado)
       const R = ret(t, lx, lz, r), d = [[0, 1], [1, 0], [0, -1], [-1, 0]][r & 3];
@@ -695,20 +695,11 @@ export const Cidade = {
     this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.salvarBases?.(); this.avisarBases?.();
     return { ok, guardados: C.gd?.length || 0 };
   },
-  // a forja do clã muda de lugar (acao 'cidadeForja' { x, z }, o Mover da aba Cidade): de graça, como um móvel; a carga da
-  // fornalha de cada um fica (id base_fornalha). Uma por cidade: ela pesa mais que bigorna, bancada e fornalha soltas
+  // a forja do clã muda de lugar (acao 'cidadeForja' { x, z }, de antes de ela virar prédio): vale o Mover do prédio dela
   moverForjaCidade(j, B, m, aviso = () => {}) {
-    if (nivelBase(B.nv) < 4 || B.forjaFora) { aviso('A cidade ainda não tem forja (chega no Nv 4 do clã)'); return false; }
-    const lx = Math.round((+m.x - B.x) * 2) / 2, lz = Math.round((+m.z - B.z) * 2) / 2;
-    if (!Number.isFinite(lx) || !Number.isFinite(lz)) return false;
-    const [ax, az] = Array.isArray(B.forjaP) ? B.forjaP : CIDADE.governador.forja;
-    if (lx === ax && lz === az) { aviso('Escolha outro lugar'); return false; }
-    const R = { x0: B.x + lx - 3.5, z0: B.z + lz - 3.5, x1: B.x + lx + 3.5, z1: B.z + lz + 3.5 };
-    const motivo = motivoForjaCidade(B, lx, lz) || this.predioNasPecas(B, R); if (motivo) { aviso(motivo); return false; }
-    B.forjaP = [lx, lz];
-    this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.salvarBases?.(); this.avisarBases?.();
-    aviso('Forja do clã no lugar novo');
-    return true;
+    const i = (B?.cidade?.pr || []).findIndex((p) => p.t === 'forja');
+    if (i < 0) { aviso('A cidade ainda não tem forja: construa na aba Cidade (Era Cidade)'); return false; }
+    return this.moverPredio(B, { ...m, i, j }, aviso);
   },
   // as peças da base antiga (André 2026-12-19: "apagar essa aba Clã... e esses itens"): torre, cerca, arco e salão não têm
   // mais lugar na cidade, e a forja é uma só (muda de lugar pelo Mover). Na entrada, cada uma que está na mochila ou no Baú do
@@ -724,7 +715,6 @@ export const Cidade = {
     for (const [k, P] of Object.entries(CIDADE.pecasVelhas)) {
       for (const L of fontes) {
         while (contar(L, 'obra_' + k) > 0) {
-          if (k === 'forja_cla' && B?.forjaFora) { tirar(L, 'obra_forja_cla', 1); delete B.forjaFora; this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.salvarBases?.(); this.avisarBases?.(); n++; continue; }
           const volta = Object.entries(P.custo).map(([i, q]) => ({ k: i, n: q }));
           const copia = new Map(fontes.map((D) => [D, D.map((o) => (o ? { ...o } : null))]));
           tirar(copia.get(L), 'obra_' + k, 1);
@@ -848,7 +838,7 @@ export const Cidade = {
   // ---------- a obra da Casa do Governador (CIDADE.obraGov) ----------
   // cidade nova: a Casa do Governador em obra
   novaCidadeObra(B, agora = Date.now()) {
-    B.cidade = lerCidade({ gov: { m: {}, fim: 0, c: agora }, t: agora });
+    B.cidade = lerCidade({ gov: { m: {}, fim: 0, c: agora }, t: agora, fj: 1 });
     return B.cidade;
   },
   govFalta(C) { return Object.entries(CIDADE.obraGov.custo).map(([k, n]) => [k, Math.max(0, n - (C.gov.m[k] | 0))]).filter(([, f]) => f > 0); },
