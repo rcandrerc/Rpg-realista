@@ -698,7 +698,7 @@ export const RIOS_MUNDO = [
   { id: 'rio_veu', nome: 'Rio do Véu', pontos: [[2552, 1180], [2580, 1000], [2600, 900], [2615, 850], [2625, 815]], cai: 0.14, altura: 7 },
 ];
 export const PONTES_MUNDO = [];
-const LARG_RIO = 7, BARRANCO = 5, FUNDO_RIO = 0.8;
+const LARG_RIO = 7, BARRANCO = 5, FUNDO_RIO = 0.8, VALE_RIO = 30;
 
 // o rio não corre reto: serpenteia uns 25 m para cada lado entre os pontos
 function meandro(C) {
@@ -709,6 +709,12 @@ function meandro(C) {
     const k = Math.min(1, S / 60) * (Math.sin(S / 75) * 24 + Math.sin(S / 29 + 1) * 7);
     return [p[0] - (b[1] - a[1]) / l * k, p[1] + (b[0] - a[0]) / l * k];
   });
+}
+// algum quadrado de estrada a até n quadrados de k (o vale do rio não come a beira da estrada)
+function pertoDeEstrada(G, k, n) {
+  const i0 = k % G.nx, j0 = (k - i0) / G.nx;
+  for (let j = Math.max(0, j0 - n); j <= Math.min(G.nz - 1, j0 + n); j++) for (let i = Math.max(0, i0 - n); i <= Math.min(G.nx - 1, i0 + n); i++) if (G.estrada[j * G.nx + i]) return true;
+  return false;
 }
 function abrirRios(G, dist) {
   const { nx, nz, h, passo } = G;
@@ -753,7 +759,8 @@ function abrirRios(G, dist) {
       PONTES_MUNDO.push({ id: `ponte_${R.id}_${E.id}`, nome: `Ponte do ${R.nome}`, rio: R.id, x: melhor.q[0], z: melhor.q[1], ry: +ry.toFixed(4), w: 5, d: +vao.toFixed(2), y1: +(melhor.q[2] + 0.1).toFixed(2), ya: +(yEm(-vao / 2) + 0.1).toFixed(2), yb: +(yEm(vao / 2) + 0.1).toFixed(2), nivel: +nivel[melhor.i].toFixed(2) });
     }
     // leito: cada quadrado perto do rio desce até o fundo do ponto mais perto, com o barranco liso em volta
-    const RR = LARG_RIO / 2 + BARRANCO, melhor = new Map();
+    // mapa novo (2026-12-23): rio que corta um planalto abre um vale (barranco largo, até VALE_RIO m), não um corte de paredão
+    const RR = LARG_RIO / 2 + VALE_RIO, melhor = new Map();
     C.forEach(([x, z], c) => {
       for (let j = Math.max(0, Math.floor((z - RR - G.z0) / passo)); j <= Math.min(nz - 1, Math.ceil((z + RR - G.z0) / passo)); j++)
         for (let i = Math.max(0, Math.floor((x - RR - G.x0) / passo)); i <= Math.min(nx - 1, Math.ceil((x + RR - G.x0) / passo)); i++) {
@@ -763,7 +770,10 @@ function abrirRios(G, dist) {
     });
     for (const [k, [d, fundo]] of melhor) {
       if (dist[k] === 0 || h[k] < MUNDO.mar) continue;
-      const t = Math.min(1, Math.max(0, (d - LARG_RIO / 2) / BARRANCO)), w = 1 - t * t * (3 - 2 * t);
+      let bw = Math.min(VALE_RIO, Math.max(BARRANCO, (h[k] - fundo) * 1.4));
+      if (bw > BARRANCO && pertoDeEstrada(G, k, 2)) bw = BARRANCO; // a estrada passa por cima (aterro até a ponte)
+      if (d > LARG_RIO / 2 + bw) continue;
+      const t = Math.min(1, Math.max(0, (d - LARG_RIO / 2) / bw)), w = 1 - t * t * (3 - 2 * t);
       h[k] = Math.min(h[k], fundo + (h[k] - fundo) * (1 - w));
       G.rio[k] = Math.max(G.rio[k], Math.round(9 * w));
     }

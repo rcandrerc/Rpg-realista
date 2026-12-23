@@ -2,10 +2,11 @@
 // Regra única: em TODOS os totens, jogador e bot renascem dentro da área segura (TOTENS.seguro), a cama não vale.
 // Uso: node ferramentas/testes/renascer-area-segura.mjs
 import { Simulacao, MAPA_CLAREIRA, HEROI, TOTENS, naAreaSegura } from '../../shared/index.js';
+import './_tudo-aberto.mjs'; // mapa novo (2026-12-23): totens no gelo e na Ilha Leste só abrem com a história toda
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
 const j = s.adicionarJogador('A', 'Ana');
-j.prog.nivel = 100;
+j.prog.nivel = 300; // mapa novo (2026-12-23): o gelo abre até o Nv 300
 // cama de um terreno longe do totem da Clareira (fora da área segura)
 const L = { pecas: [{ k: 'cama', x: 60, z: 40, r: 0 }] };
 s.loteDe = (c) => (c === j ? L : null);
