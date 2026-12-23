@@ -1366,19 +1366,26 @@ func _so_fogo_mudou(lista: Array, meu_novo: String, amigas_novas) -> bool:
 	bases = lista
 	return true
 
-# a base nova é a velha com outro fogo na forja (shared/simulacao.js fogoForjaBase)?
+# a base nova é a velha com outro fogo na forja (shared/simulacao.js fogoForjaBase) ou outro número no farm guardado dos
+# prédios da cidade (cid.fm, shared/cidade.js: a virada da hora e o Colher)? Nada do desenho muda: o dado troca e pronto.
+# André 2026-12-23: "coletar os itens da Farm pedreira e madeireira da vila tá dando uma lagg absurdo" (Poco: ev:bases
+# 240-405 ms por colheita, b:enfeites 170-314 ms, a cidade inteira montada de novo por causa de um número)
 static func _so_o_fogo(a: Dictionary, b: Dictionary) -> bool:
-	if not (a.get("forja") is Dictionary and b.get("forja") is Dictionary):
-		return false
-	var a2 := a.duplicate()
-	var b2 := b.duplicate()
-	a2.forja = (a.forja as Dictionary).duplicate()
-	b2.forja = (b.forja as Dictionary).duplicate()
-	a2.forja.erase("fogo")
-	b2.forja.erase("fogo")
-	return a2 == b2
+	return _sem_numeros(a) == _sem_numeros(b)
+
+static func _sem_numeros(B: Dictionary) -> Dictionary:
+	var r := B.duplicate()
+	if B.get("forja") is Dictionary:
+		r.forja = (B.forja as Dictionary).duplicate()
+		r.forja.erase("fogo")
+	if B.get("cid") is Dictionary:
+		r.cid = (B.cid as Dictionary).duplicate()
+		r.cid.erase("fm") # só o botão do farm (construcao.gd _farm_de) lê
+	return r
 
 func _acender_forja(raiz: Node, B: Dictionary) -> void:
+	if not (B.get("forja") is Dictionary):
+		return
 	var fim := float(B.forja.get("fogo", 0.0))
 	for f in _fogos_forja:
 		if is_instance_valid(f) and raiz.is_ancestor_of(f):
