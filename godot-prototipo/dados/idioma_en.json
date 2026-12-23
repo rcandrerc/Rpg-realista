@@ -1,4 +1,10 @@
 {
+"Os %d prédios saem da cidade e ficam guardados aqui no martelo, como estão, para você pôr de novo sem custo. Fica só a Casa do Governador (o Armazém e a forja também voltam ao martelo e as ruas pintadas são apagadas). Só dá para resetar de 10 em 10 minutos.": "The %d buildings leave the city and stay stored here under the hammer, as they are, for you to place again for free. Only the Governor's House stays (the Warehouse and the forge also go back under the hammer and painted streets are erased). You can only reset every 10 minutes.",
+"{1} não se derruba: use Guardar (ele volta do martelo de graça)": "The {1} can't be torn down: use Store (it comes back from the hammer for free)",
+"Resetar a cidade de novo só daqui a {1} min": "You can reset the city again in {1} min",
+"Cidade resetada: {1} prédios guardados no martelo, aba Cidade{2}": "City reset: {1} buildings stored under the hammer, City tab{2}",
+"A cidade ainda não tem forja: construa na aba Cidade (Era Cidade)": "The city has no forge yet: build it in the City tab (City Era)",
+" · ruas apagadas": " · streets erased",
 "{1}: já vem com a cidade (mude de lugar com Mover)": "{1}: comes with the city (move it with Move)",
 "{1} não se derruba: mude de lugar com Mover": "The {1} can't be torn down: move it with Move",
 "O Baú do Clã virou o Armazém da cidade: guarde as coisas lá dentro": "The Clan Chest became the city Warehouse: store things inside it",
