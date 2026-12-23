@@ -1650,7 +1650,7 @@ export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1,
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
 // André 2026-12-03 ("quero jogar agora como se fosse um jogador normal, sem esses botões"; remoção aprovada): nivel e missoes
 // desligados (Teste de nível, Skills −1/+1, Zerar skills, Voltar/Zerar missões somem e o servidor recusa). O código fica.
-export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolver: '2026-11-11', verClas: true, cidadeJa: true, arrumarCidade: '2026-12-21' }; // cidadeJa: a cidade do André constrói na hora (André 2026-12-19: "liga Instant Construction pra mim... quando eu quiser jogar normal eu desfaço"), só com o material entregue; false = tempo normal (shared/cidade.js obrasJa). verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
+export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolver: '2026-11-11', verClas: true, cidadeJa: true, arrumarCidade: '2026-12-21', limparPracas: '2026-12-23' }; // cidadeJa: a cidade do André constrói na hora (André 2026-12-19: "liga Instant Construction pra mim... quando eu quiser jogar normal eu desfaço"), só com o material entregue; false = tempo normal (shared/cidade.js obrasJa). verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
 // arrumarCidade: a cidade do André é arrumada uma vez por marca (André 2026-12-21: "arrume minha cidade... mais linda possível e funcional", shared/cidade.js arrumarCidade); null = desligado
 // Devolução do bug da fornalha (André 2026-11-30, PR #1073: tirar mais de 50 da fornalha virava 1): só a conta dele (Yukmei),
 // uma vez por marca `v`. Vai para a mochila; o que não couber fica guardado e entra na próxima vez que ele entrar no jogo.
@@ -4581,6 +4581,8 @@ export const CIDADE = {
   // mochila (André 2026-12-20: "até 50, aí você tem que ir lá e colher... senão a pessoa fica um ano sem logar e quando volta
   // o baú tá cheio"). O líder bot colhe sozinho para o baú do clã. Pedreira e Fazenda: o dono escolhe o item (p.mat); sem
   // escolha, o primeiro do farm. maxH: um save muito velho (servidor parado) anda no máximo isso de horas de uma vez
+  // Resetar a cidade só de 10 em 10 minutos (André 2026-12-23: "pra ninguém ficar usando ele toda hora e travar tudo no jogo")
+  resetar: { espera: 10 * 60 * 1000 },
   farm: { teto: 50, perto: 4, maxH: 720 }, // perto: m da beira do prédio de onde dá para colher
   raio: [0, 30, 38, 46, 53, 60], // terra da cidade por Era (André 2026-12-18: a Capital com 60 m, o tamanho de Aurora)
   // m: o modelo (André 2026-12-18: os prédios do fontes, cidade_cla/predios_cidade.glb; em obra = m + '_obra')
@@ -4633,6 +4635,11 @@ export const CIDADE = {
     // farm da hora. Estábulo: o tratador vende o cavalo (CIDADE.estabulo) a quem é da raça da cidade
     fazenda: { nome: 'Fazenda', m: 'cid_fazenda', farm: { milho: 3, abobora: 3, batata: 3, tomate: 3, cenoura: 3, rabanete: 3 }, escolhe: 1, custo: { madeira: 30, pedra: 5 }, obraH: 3 },
     estabulo: { nome: 'Estábulo', m: 'cid_estabulo', funcao: 'cavalo', npc: [0, 3.4], custo: { madeira: 50, pedra: 20 }, obraH: 5 },
+    // a Forja do Clã (André 2026-12-23: "construída igual os outros prédios, com tempo de obra e podendo por os recursos"; antes
+    // vinha pronta no Nv 4 e só mudava de lugar): prédio da aba Cidade, um por cidade, a partir da Era Cidade (Nv 4 do clã).
+    // Pronta, vale a bigorna, a fornalha e a bancada do clã (shared/base.js montarCentroCidade). esc: o telheiro 1,4x; semGiro:
+    // as peças dela (bigorna, fornalha, bancada) não giram. Quem já tinha a forja no Nv 4 segue com ela pronta (migrarForja)
+    forja: { nome: 'Forja do Clã', m: 'forja', esc: 1.4, semGiro: 1, unico: 1, custo: { madeira: 40, pedra: 80, metal: 10 }, obraH: 6, era: 4 },
     capela: { nome: 'Capela', m: 'aurora_templo', custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3 },
     // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
@@ -4640,10 +4647,10 @@ export const CIDADE = {
     totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5 },
     // o Armazém (André 2026-12-19: "em vez de ser baú, um prédio chamado armazém... com cara de armazém... entrável... bastante
     // caixa dentro e do lado de fora... o NPC fica entrando e saindo com os packs nas costas... movível na cidade... o baú do
-    // clã morreu"): toda cidade já nasce com ele (fixo: não se constrói, não se derruba, não gasta; só Mover). É o Baú do Clã
+    // clã morreu"): toda cidade já nasce com ele (de graça e pronto na hora; André 2026-12-23: o Resetar também o guarda no martelo, aba Cidade, e ele volta de graça). É o Baú do Clã
     // de sempre (os mesmos lugares e a mesma melhoria), aberto lá dentro em bau [x, z] (espaço do prédio, frente +z). O desenho
     // é o Galpão do Clã dos Móveis, 8 x 10 m (godot-prototipo/construcao.gd _modelo_hall); caixas e barris dentro e fora
-    armazem: { nome: 'Armazém', m: 'cid_armazem', fixo: 1, unico: 1, custo: {}, obraH: 0, bau: [0, -1.6],
+    armazem: { nome: 'Armazém', m: 'cid_armazem', unico: 1, semDerrubar: 1, custo: {}, obraH: 0, bau: [0, -1.6],
       dentro: { moveis: [['caixotes', -2.4, -3.5, 0], ['caixotes', 0, -3.6, 0.2], ['caixotes', 2.4, -3.5, -0.15], ['barris', -2.7, -0.9, 0], ['caixotes', 2.6, -0.7, 0.35],
         ['caixotes', -2.6, 1.6, 1.2], ['barris', 2.7, 1.9, 0], ['barril', -2.9, 3.7, 0], ['barril', 2.9, 3.7, 0]],
         fora: [['caixotes', -3.3, 6.4, 0.3], ['caixotes', 3.4, 6.5, -0.2], ['barril', -1.95, 6.1, 0], ['barris', 5.1, 3.4, 0], ['carga', -5.1, 2.2, 0.5], ['caixotes', 5.1, -1.6, 1.2], ['barril', -5.0, -2.9, 0]] } },
@@ -6501,7 +6508,7 @@ export const NATIVAS = { pertoVila: 55, umEmPerto: 40, umEmLonge: 12 };
   NATIVAS.orelhasFora = antes - C.enfeites.length;
 }
 // Nativas novas (André 2026-11-17: "em volta de lagos, ruínas... coloca umas árvores permanentes", "poucas árvores nas
-// áreas de plantio", "nos bosques pode dar uma caprichada"; total do mundo no máximo 8-9 mil contando as plantadas, ver
+// áreas de plantio", "nos bosques pode dar uma caprichada"; o limite de plantadas hoje é outro, ver
 // PLANTIO.maxMundo). Esboço 18-20-nativas-*.png aprovado ("Prós 2"). Renascem em 24 h como as outras. "x,z,s,ry,v;..."
 // (escala, giro, modelo); o chão (y) sai do relevo do mundo grande, igual à mata de antes; o número (n) continua depois
 // das 14.794 de antes, então o id m<n> de nenhuma árvore muda.
@@ -6647,8 +6654,8 @@ export const ARVORES_PLANTIO = {
   antiga: { nome: 'Árvore antiga', h: 24, semente: 20, lenha: 16, raro: { cristal: 0.3 }, v: 0, copa: '#4c7a33', s: 1.7, grande: true, desc: 'Torta e enorme. Ocupa 2 x 2 quadrados. Pode dar cristal.' },
 };
 // quadrado: lado da grade fixa do mundo (m); solto: quanto o tronco sai do meio (m); perto: até onde a mira vale (m);
-// maxMundo: árvores plantadas nas áreas de plantio no mundo inteiro (André 2026-11-17: no máximo 8-9 mil árvores no
-// total, nativas + plantadas; cheio, só planta quando alguém cortar uma; o terreno fica fora da conta).
+// maxMundo: árvores plantadas fora dos terrenos no mundo inteiro (hoje 12.000, #1686 em 2026-12-21; as nativas não entram
+// na conta); cheio, só planta quando alguém cortar uma; o terreno (lote) fica fora da conta.
 // folga: distância mínima do tronco até uma árvore nativa ou pedra (m); mudasMax: mudas crescendo ao mesmo tempo nas
 // áreas de plantio (no terreno não tem limite além dos quadrados); xp e len: o que plantar paga na hora; fases: fração
 // do tempo em que a muda vira jovem e a jovem vira adulta. areas: o mapa v6 (19 faixas na beira das estradas e os
@@ -6666,8 +6673,8 @@ export const PLANTIO_LIVRE = { n: 10, arvores: ['carvalho', 'pinheiro', 'betula'
 // obras e estradas"; "remoção aprovada" no PR): as 141 áreas do mapa v6 (areas) saíram; mapa: onde dá para plantar no
 // mundo todo, um bit por quadrado de 4 m (shared/plantio-mapa.js, gerado por ferramentas/cenario/plantio-mapa.mjs: 2 m
 // de qualquer construção, 1 m da beira de estrada, fora de vila, cidade, campo de caça, mina, arena, água e ladeira).
-// maxMundo 6000 -> 9000 (André 2026-12-19: "se não for pesar, aumentar para 8, 9 mil"; sem as nativas, o total do
-// mundo fica no mesmo tamanho de antes: 2.841 nativas + 6.000 plantadas).
+// Histórico do maxMundo: 6000 -> 9000 (André 2026-12-19: "se não for pesar, aumentar para 8, 9 mil") -> 12000 (#1686,
+// 2026-12-21). Valor atual: o número abaixo.
 export const PLANTIO = { quadrado: 4, solto: 0.8, perto: 4, folga: 1.6, mudasMax: 10, maxMundo: 12000, xp: 3, len: 3, vigor: 1, fases: [0.4, 1], mapa: PLANTIO_MAPA };
 ITENS.maca = { nome: 'Maçã', pilha: 50, usar: { vida: 0.06 }, venda: 2, cor: '#d8352a', desc: 'Da macieira. Recupera 6% da vida ou vende para a Rosa.' };
 ITENS.resina = { nome: 'Resina', mat: true, pilha: 50, venda: 3, cor: '#d89a2a', desc: 'Do pinheiro. Vende para a Rosa.' };

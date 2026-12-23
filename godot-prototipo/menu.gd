@@ -6855,7 +6855,8 @@ func _marca_durabilidade(b: Control, it, tam: int) -> void:
 	nu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(nu)
 
-func detalhe(it, i: int, lugar: String, compacto := false) -> Control:
+# so_info (André 2026-12-23, leilão): a mesma ficha da bolsa, só a informação, sem botões (quem chama põe os dele)
+func detalhe(it, i: int, lugar: String, compacto := false, so_info := false) -> Control:
 	var P = P_menu
 	# compacto (André 2026-11-12, segunda versão): a ficha deitada embaixo da grade, sem cobrir o personagem:
 	# ícone, textos no meio e os botões numa grade de 3 colunas à direita. Tudo igual, só arrumado para caber.
@@ -6959,6 +6960,8 @@ func detalhe(it, i: int, lugar: String, compacto := false) -> Control:
 		var nc := rotulo(("Vestida: %s" % P.nome_item(atual)) if atual != null else "Lugar vazio no corpo", 13 if compacto else 15, APAGADO)
 		nc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.add_child(nc)
+	if so_info:
+		return cx
 	if lugar != "":
 		bs.add_child(botao_acao("Tirar", {"acao": "tirar", "lugar": lugar}))
 	elif P.eh_equip(it):
