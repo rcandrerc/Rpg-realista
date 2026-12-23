@@ -230,7 +230,7 @@ export function alturaMontanha(x, z) {
   const w = MUNDO_G ? Math.max(0, mundoEm(x, z)) : 0;
   return w + soMontanha(x, z);
 }
-function soMontanha(x, z) {
+export function soMontanha(x, z) { // só a montanha (sem o relevo da grade: testes)
   const G = GRADE_MONTANHA, fx = (x - G.x0) / G.passo, fz = (z - G.z0) / G.passo;
   if (fx < 0 || fz < 0 || fx >= G.n - 1 || fz >= G.n - 1) return 0;
   const ix = Math.floor(fx), iz = Math.floor(fz), ax = fx - ix, az = fz - iz, k = iz * G.n + ix, h = G.h;

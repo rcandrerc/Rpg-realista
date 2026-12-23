@@ -3976,6 +3976,8 @@ for (const t of TOTENS.lista) MAPA_CLAREIRA.obstaculos.push({ x: t.x, z: t.z, r:
 // ladeira. Os sólidos (pedra grande, pilar, tronco) entram na grade da mata como os outros marcos do mundo.
 // Mapa novo (André 2026-12-23: "pedras, árvores caídas, aquele monte de ruínas... em tudo"): os mesmos lugares de ruína
 // espalhados pelo mapa novo, mais outros nas terras novas (cada um com rochedos, troncos caídos e mata solta).
+// a mata seca dos morros da área inicial (etapa 2 do mapa novo): quantas moitas, onde procurar e o vão mínimo entre elas
+export const MATA_SECA_COMECO = { moitas: 34, x0: -70, x1: 270, z0: -150, z1: 250, vao: 10 };
 export const CIDADES_QUE_SAIRAM = [
   { id: 'rio_claro', x: 1250, z: -170, r: 40, ruina: 'ruina' }, { id: 'pouso_serra', x: 560, z: 330, r: 36 },
   { id: 'porto_vael', x: 1700, z: 40, r: 36, ruina: 'arco' }, { id: 'vila_mare', x: 1990, z: 300, r: 18 },
@@ -4001,7 +4003,8 @@ export const CIDADES_QUE_SAIRAM = [
     ...(MAPA_CLAREIRA.estacoes || []).map((e) => ({ x: e.x, z: e.z, r: 5 })), ...(MAPA_CLAREIRA.veios || []).map((v) => ({ x: v.x, z: v.z, r: 6 })),
     ...LUGARES_MUNDO.filter((l) => l.tipo !== 'vila').map((l) => ({ x: l.x, z: l.z, r: l.r + 5 })), ...VILAS_MUNDO.map((V) => ({ x: V.x, z: V.z, r: (V.raio || 30) + 12 })),
     ...(MAPA_CLAREIRA.cais || []).map((c) => ({ x: c.x, z: c.z, r: (c.d || 6) / 2 + 4 })), ...C.marcos.map((o) => ({ x: o.x, z: o.z, r: o.r + 2 }))];
-  const livre = (x, z, r, inclina) => h(x, z) > 1.8 && !pertoDaAgua(x, z, r + 2) && ladeira(x, z, r) < inclina && longeDaEstrada(x, z, r)
+  let chaoMin = 1.8; // o morro da área inicial (etapa 2) começa em 0: lá basta sair do plano
+  const livre = (x, z, r, inclina) => h(x, z) > chaoMin && !pertoDaAgua(x, z, r + 2) && ladeira(x, z, r) < inclina && longeDaEstrada(x, z, r)
     && (perto.coisas || coisas).every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r);
   const guardar = (o) => { coisas.push(o); perto.coisas?.push(o); };
   const peca = (m, x, z, ry, s, dy = 0, rx = 0, rz = 0) => {
@@ -4014,7 +4017,14 @@ export const CIDADES_QUE_SAIRAM = [
   // a forma da cidade que saiu: tudo nasce em volta de uma moita, mais junto no meio dela e rareando para fora
   const naMoita = (M) => { const a = rnd(0, 6.283), d = M.e * Math.sqrt(-2 * Math.log(rnd(0.02, 1))) * 0.8; return [M.x + Math.cos(a) * d, M.z + Math.sin(a) * d]; };
   // um conjunto (os mesmos da mata: CONJUNTOS) num lugar livre perto de uma moita
-  const conjunto = (moitas, tipo) => {
+  // morro (etapa 2 do mapa novo, área inicial): o chão é rampa de até 14%; em vez de pedir chão plano, cada peça desce até o
+  // ponto mais baixo em volta dela (o lado de cima fica enterrado, como pedra e tronco de verdade na encosta), até 45% da
+  // altura da peça (mais que isso some no chão: escolhe outro lugar)
+  const descida = (x, z, r) => { const m0 = h(x, z); let lo = m0; for (let k = 0; k < 8; k++) lo = Math.min(lo, h(x + Math.cos(k * 0.785) * r, z + Math.sin(k * 0.785) * r)); return m0 - lo; };
+  const raioPeca = (m, s) => Math.max(1, s * (FILA_CENARIO[m] ? 2.2 : 1.4));
+  const cabe = (m, s, d) => !ALTO_CENARIO[m] || d <= 0.45 * ALTO_CENARIO[m] * s;
+  const desce = (m, x, z, s) => (ALTO_CENARIO[m] ? descida(x, z, raioPeca(m, s)) : 0); // mato e planta seguem o chão
+  const conjunto = (moitas, tipo, morro = false) => {
     const K = CONJUNTOS[tipo];
     for (let t = 0; t < 120; t++) {
       const [x, z] = naMoita(moitas[Math.floor(rnd(0, moitas.length))]);
@@ -4022,10 +4032,14 @@ export const CIDADES_QUE_SAIRAM = [
       const ry = rnd(0, 6.283), cs = Math.cos(ry), sn = Math.sin(ry);
       // relevo do mapa novo (2026-12-23) tem calombos: cada pedra/toco do conjunto precisa de chão quase plano embaixo
       // (senão um lado da base fica no ar, ferramentas/testes/pedras-no-chao.mjs)
-      if (K.pecas.some(([m, dx, dz, , , s]) => (SOLIDO_CENARIO[m] || FILA_CENARIO[m]) && desnivel(x + dx * cs + dz * sn, z - dx * sn + dz * cs, Math.max(1, s * (FILA_CENARIO[m] ? 2.2 : 1.4))) > 0.18)) continue;
+      if (K.pecas.some(([m, dx, dz, , , s]) => (morro || SOLIDO_CENARIO[m] || FILA_CENARIO[m]) && (morro ? !cabe(m, s, desce(m, x + dx * cs + dz * sn, z - dx * sn + dz * cs, s))
+        : desnivel(x + dx * cs + dz * sn, z - dx * sn + dz * cs, raioPeca(m, s)) > 0.18))) continue;
       C.marcos.push({ tipo, x: +x.toFixed(2), z: +z.toFixed(2), r: K.r, ry: +ry.toFixed(3) });
       guardar({ x, z, r: K.r + 3 });
-      for (const [m, dx, dz, dy, r2, s, rx = 0, rz = 0] of K.pecas) peca(m, x + dx * cs + dz * sn, z - dx * sn + dz * cs, ry + r2, s, dy, rx, rz);
+      for (const [m, dx, dz, dy, r2, s, rx = 0, rz = 0] of K.pecas) {
+        const px = x + dx * cs + dz * sn, pz = z - dx * sn + dz * cs;
+        peca(m, px, pz, ry + r2, s, dy - (morro ? desce(m, px, pz, s) : 0), rx, rz);
+      }
       return true;
     }
     return false;
@@ -4051,6 +4065,35 @@ export const CIDADES_QUE_SAIRAM = [
       break;
     }
   }
+  // Etapa 2 do mapa novo (André 2026-12-23: "Eu quero a parte inicial mais natural possível"; ele adorou as árvores
+  // secas, as pedras no chão e os troncos caídos): os morros novos da área inicial (shared/mundo.js, morrosDoComeco)
+  // ganham moitas soltas de árvore seca, rochedo e tronco caído com pedras, tocos e mato em volta. Só no morro (livre pede
+  // chão acima de 1,8 m: a vila, os lagos, as Terras da Estrada e a estrada velha ficam no plano), longe dos campos de
+  // caça (o bicho precisa de campo aberto) e das coisas de sempre. Sorteio próprio: as ruínas de cima não mudam.
+  sem = 20261223; chaoMin = 0.4;
+  const campos = (MAPA_CLAREIRA.caca || []).map((c) => ({ x: c.x, z: c.z, r: c.r + 6 }));
+  perto = { rotas, coisas: [...coisas.filter((o) => o.x < 400 && o.z < 400 && o.x > -200 && o.z > -250), ...campos] };
+  const SECOS = [['arvore_morta1', 0.55, 0.85, 1, 1.2], ['rocha1', 0.35, 0.9, 2, 1.2], ['rocha2', 0.3, 0.8, 2, 1.1], ['tronco_caido', 0.7, 1.1, 1, 2],
+    ['toco2', 0.7, 1.05, 2, 0.8], ['arbusto', 0.7, 1.1, 3, 0.9], ['samambaia', 0.6, 1.0, 3, 0.7], ['planta', 0.8, 1.3, 2, 0.7]];
+  const tipos = ['arvore_morta', 'tronco', 'rochedo', 'arvore_morta', 'tronco'];
+  let feitas = 0;
+  for (let t = 0; t < 4000 && feitas < MATA_SECA_COMECO.moitas; t++) {
+    const x = rnd(MATA_SECA_COMECO.x0, MATA_SECA_COMECO.x1), z = rnd(MATA_SECA_COMECO.z0, MATA_SECA_COMECO.z1);
+    if (G.distHoje && !(G.distHoje[Math.round((z - G.z0) / G.passo) * G.nx + Math.round((x - G.x0) / G.passo)] === 0)) continue;
+    if (h(x, z) < 0.8 || !perto.coisas.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + MATA_SECA_COMECO.vao)) continue;
+    const moitas = [{ x, z, e: rnd(5, 9) }];
+    if (!conjunto(moitas, tipos[feitas % tipos.length], true)) continue;
+    feitas++;
+    for (const [m, s0, s1, n, r] of SECOS) for (let k = 0; k < n; k++) for (let u = 0; u < 20; u++) {
+      const [px, pz] = naMoita(moitas[0]), sc = rnd(s0, s1);
+      const d = desce(m, px, pz, sc);
+      if (!livre(px, pz, r * sc + 0.5, 0.35) || !cabe(m, sc, d)) continue;
+      guardar({ x: px, z: pz, r: r * sc + 0.6 });
+      peca(m, px, pz, rnd(0, 6.283), sc, (m.startsWith('rocha') ? -0.25 * sc : 0) - d);
+      break;
+    }
+  }
+  MATA_SECA_COMECO.feitas = feitas;
 }
 
 // FASE 3, Parte 7b (André 2026-11-08): cada vila é uma área onde se compra terreno, com as mesmas regras das Terras da
