@@ -132,9 +132,10 @@ export class Leilao {
       return { ...a, preco: Math.round(a.preco * this.fatorCasa(conta, a.id, agora)), base: a.preco, volta: Math.round(c * LEILAO.casaSobe.desceHoras * HORA) };
     });
   }
-  comprouCasa(conta, id, agora = Date.now()) {
+  // parte: quanto do lote levou (André 2026-12-23: comprar só parte da pilha); 1/4 do lote = 1/4 de uma compra
+  comprouCasa(conta, id, agora = Date.now(), parte = 1) {
     const cc = (this.casaCompras[conta] ||= {});
-    cc[id] = { c: +(this.comprasCasa(conta, id, agora) + 1).toFixed(4), t: agora };
+    cc[id] = { c: +(this.comprasCasa(conta, id, agora) + Math.min(1, Math.max(0, parte))).toFixed(4), t: agora };
     // limpa quem já voltou ao normal (o save não cresce)
     for (const [c, l] of Object.entries(this.casaCompras)) { for (const i of Object.keys(l)) if (this.comprasCasa(c, i, agora) <= 0) delete l[i]; if (!Object.keys(l).length) delete this.casaCompras[c]; }
   }
@@ -169,17 +170,26 @@ export class Leilao {
     if (/^casa/.test(id)) { this.precoCasa(); return (conta != null ? this.casaPara(conta) : this.casa).find((a) => a.id === id) || null; }
     return this.anuncios.find((a) => a.id === id) || null;
   }
-  // compra: tira o anúncio (os da casa ficam) e põe o ouro na caixa do vendedor, menos a taxa. { anuncio, liquido, taxa }
-  comprar(id, conta) {
+  // quantos do anúncio dá para levar (pilha: 1 até o que está à venda; peça e Tomo: 1) e quanto custa levar n
+  // (André 2026-12-23: "abre menu pra eu escrever a qtd de 1 ao max disponível"). Parte da pilha paga a proporção,
+  // arredondada para cima (comprar de 1 em 1 nunca sai mais barato que o lote); a pilha inteira paga o preço anunciado.
+  static qtdDe(a) { return a?.item?.n > 0 ? a.item.n | 0 : 1; }
+  static precoDe(a, n) { const tot = Leilao.qtdDe(a); return n >= tot ? a.preco : Math.max(1, Math.ceil(a.preco * n / tot)); }
+  // compra: tira o anúncio (os da casa ficam) e põe o ouro na caixa do vendedor, menos a taxa. n: quantos da pilha
+  // (sem n, tudo). Comprou parte: o anúncio fica com o resto e o preço do resto. { anuncio, item, pago, liquido, taxa }
+  comprar(id, conta, n) {
     const a = this.achar(id, conta); if (!a) return 'Esse anúncio já saiu';
     if (a.conta === conta) return 'Esse anúncio é seu. Para tirar, use Cancelar';
-    if (a.casa) { this.comprouCasa(conta, a.id); return { anuncio: a, liquido: 0, taxa: 0 }; }
-    const livre = this.semTaxaDe(a.conta) > 0, taxa = livre ? 0 : Math.ceil(a.preco * LEILAO.taxa), liquido = a.preco - taxa;
-    this.anuncios.splice(this.anuncios.indexOf(a), 1);
+    const tot = Leilao.qtdDe(a), q = Number.isInteger(n) && n > 0 ? Math.min(n, tot) : tot;
+    const pago = Leilao.precoDe(a, q), item = a.item.n ? { ...a.item, n: q } : { ...a.item };
+    if (a.casa) { this.comprouCasa(conta, a.id, Date.now(), q / tot); return { anuncio: a, item, pago, liquido: 0, taxa: 0 }; }
+    const livre = this.semTaxaDe(a.conta) > 0, taxa = livre ? 0 : Math.ceil(pago * LEILAO.taxa), liquido = pago - taxa;
+    if (q < tot) { a.item = { ...a.item, n: tot - q }; a.preco -= pago; } // o resto continua à venda
+    else this.anuncios.splice(this.anuncios.indexOf(a), 1);
     this.caixaDe(a.conta).ouro += liquido;
     this.vendas[a.conta] = (this.vendas[a.conta] || 0) + 1;
-    this.vendeuMercado(a);
-    return { anuncio: a, liquido, taxa };
+    this.vendeuMercado({ ...a, item, preco: pago });
+    return { anuncio: a, item, pago, liquido, taxa };
   }
   // tira o anúncio (o item vai para a caixa do dono, ou direto para a mochila: quem chama decide)
   cancelar(id, conta) {
