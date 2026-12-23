@@ -1,0 +1,184 @@
+dia 1 feito em 5.6 min reais
+  teleportes (destrava) até agora: 30 {"destrava: degrau":30} {"Leandro":16,"Rômulo":12,"Caetano":2}
+  Filhos da Forja: clã Nv 1, cofre 0, Leandro Nv 55 [1 Comum 7 Raro +3.5]
+  Asas da Fênix: clã Nv 1, cofre 0, Rômulo Nv 51 [1 Comum 7 Raro +2.3]
+  Tochas do Vale: clã Nv 1, cofre 0, Caetano Nv 55 [1 Comum 7 Raro +3.5]
+  cidade Filhos da Forja: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  cidade Asas da Fênix: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  cidade Tochas do Vale: Era 1, 4 prédios (1 em obra) · Para a Era Aldeia falta: casas 1/2
+  dungeon Filhos da Forja: montanha VENCEU em 5 min às 19:21 (grupo 1: Nv 54) · baú reliquia_epica, calca, pocao x4, runa_rara, tomo
+  raid chama: Chifre-de-Ferro Nv 48, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 2 feito em 12.1 min reais
+  teleportes (destrava) até agora: 63 {"destrava: degrau":58,"destrava 15 s":4,"parede":1} {"Leandro":38,"Rômulo":14,"Caetano":11}
+  Filhos da Forja: clã Nv 1, cofre 16712, Leandro Nv 64 [8 Raro +4.6]
+  Asas da Fênix: clã Nv 1, cofre 11342, Rômulo Nv 62 [1 Comum 7 Raro +4]
+  Tochas do Vale: clã Nv 1, cofre 7413, Caetano Nv 65 [7 Raro 1 Épico +4.6]
+  cidade Filhos da Forja: Era 1, 5 prédios (0 em obra)
+  cidade Asas da Fênix: Era 1, 5 prédios (0 em obra)
+  cidade Tochas do Vale: Era 1, 5 prédios (0 em obra)
+  dungeon Tochas do Vale: montanha VENCEU em 4 min às 17:54 (grupo 1: Nv 64) · baú reliquia_epica, peitoral, pocao x4, runa_rara
+  dungeon Filhos da Forja: montanha VENCEU em 5 min às 19:23 (grupo 1: Nv 63) · baú capa, pocao x2, selo_raro, tomo
+  raid chama: Chifre-de-Ferro Nv 48 > Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 3 feito em 19.1 min reais
+  teleportes (destrava) até agora: 111 {"destrava: degrau":103,"destrava 15 s":7,"parede":1} {"Leandro":71,"Caetano":22,"Rômulo":18}
+  Filhos da Forja: clã Nv 1, cofre 51593, Leandro Nv 69 [7 Raro 1 Épico +4.6]
+  Asas da Fênix: clã Nv 1, cofre 38397, Rômulo Nv 66 [8 Raro +4.6]
+  Tochas do Vale: clã Nv 1, cofre 19570, Caetano Nv 70 [6 Raro 2 Épico +4.6]
+  cidade Filhos da Forja: Era 1, 5 prédios (0 em obra)
+  cidade Asas da Fênix: Era 1, 5 prédios (0 em obra)
+  cidade Tochas do Vale: Era 1, 5 prédios (0 em obra)
+  dungeon Filhos da Forja: montanha VENCEU em 4 min às 16:56 (grupo 1: Nv 69) · baú peitoral, pocao x4, runa_rara, tomo
+  dungeon Tochas do Vale: montanha VENCEU em 4 min às 16:58 (grupo 1: Nv 69) · baú calca, pocao x3, runa_rara
+  raid chama: Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 4 feito em 25.6 min reais
+  teleportes (destrava) até agora: 142 {"destrava: degrau":133,"destrava 15 s":6,"parede":3} {"Leandro":84,"Rômulo":34,"Caetano":24}
+  Filhos da Forja: clã Nv 1, cofre 91920, Leandro Nv 73 [7 Raro 1 Épico +4.6]
+  Asas da Fênix: clã Nv 1, cofre 78004, Rômulo Nv 68 [8 Raro +4.6]
+  Tochas do Vale: clã Nv 2, cofre 45798, Caetano Nv 74 [5 Raro 3 Épico +5.1], Mauro Nv 38 [7 Comum 1 Raro]
+  cidade Filhos da Forja: Era 1, 5 prédios (0 em obra)
+  cidade Asas da Fênix: Era 1, 5 prédios (0 em obra)
+  cidade Tochas do Vale: Era 2, 5 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  dungeon Filhos da Forja: montanha VENCEU em 4 min às 16:50 (grupo 1: Nv 73) · baú espada, pocao x3, selo_raro, tomo
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:56 (grupo 1: Nv 73) · baú capa, pocao x4, selo_raro
+  dungeon Asas da Fênix: velados perdeu em 15 min às 17:04 (grupo 1: Nv 68)
+  raid chama: Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, BOSS CAIU
+dia 5 feito em 32.4 min reais
+  teleportes (destrava) até agora: 378 {"destrava: degrau":153,"destrava 15 s":222,"parede":3} {"Leandro":60,"Rômulo":33,"Caetano":246,"Mauro":39}
+  Filhos da Forja: clã Nv 1, cofre 134925, Leandro Nv 76 [7 Raro 1 Épico +5.5]
+  Asas da Fênix: clã Nv 2, cofre 116932, Rômulo Nv 70 [7 Raro 1 Épico +3.8]
+  Tochas do Vale: clã Nv 2, cofre 60782, Caetano Nv 77 [5 Raro 3 Épico +5.5], Mauro Nv 63 [3 Comum 5 Raro +3.8]
+  cidade Filhos da Forja: Era 1, 5 prédios (0 em obra)
+  cidade Asas da Fênix: Era 2, 5 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Tochas do Vale: Era 2, 11 prédios (0 em obra)
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:58 (grupo 2: Nv 76/63) · baú botas, pocao x2, selo_raro
+  dungeon Asas da Fênix: velados perdeu em 14 min às 17:09 (grupo 1: Nv 70)
+  raid chama: Garra do Abismo Nv 62, até 4 bots querendo, 3 no encontro, BOSS CAIU
+dia 6 feito em 40.1 min reais
+  teleportes (destrava) até agora: 747 {"destrava: degrau":221,"destrava 15 s":524,"parede":2} {"Mauro":248,"Leandro":56,"Caetano":379,"Rômulo":27,"Raul":22,"Larissa":15}
+  Filhos da Forja: clã Nv 2, cofre 167300, Leandro Nv 78 [6 Raro 2 Épico +5.5], Larissa Nv 78 [8 Comum]
+  Asas da Fênix: clã Nv 2, cofre 145911, Rômulo Nv 73 [6 Raro 2 Épico +3.6], Raul Nv 43 [3 Comum 5 Raro +1.9]
+  Tochas do Vale: clã Nv 2, cofre 85460, Caetano Nv 79 [5 Raro 3 Épico +5.5], Mauro Nv 72 [1 Comum 7 Raro +3.8]
+  cidade Filhos da Forja: Era 2, 7 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Asas da Fênix: Era 2, 11 prédios (0 em obra)
+  cidade Tochas do Vale: Era 2, 11 prédios (0 em obra)
+  dungeon Asas da Fênix: montanha VENCEU em 4 min às 16:54 (grupo 2: Nv 72/41) · baú reliquia_epica, calca, pocao x3, runa_rara, tomo
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:59 (grupo 2: Nv 78/70) · baú colar, pocao x4, runa_rara, tomo
+  raid chama: Garra do Abismo Nv 62 > Mandíbula Velha Nv 42, até 6 bots querendo, 5 no encontro, BOSS CAIU
+dia 7 feito em 48.8 min reais
+  teleportes (destrava) até agora: 1010 {"destrava: degrau":287,"destrava 15 s":716,"parede":7} {"Rômulo":74,"Caetano":238,"Leandro":80,"Mauro":474,"Raul":71,"Larissa":59,"José":14}
+  Filhos da Forja: clã Nv 2, cofre 206512, Leandro Nv 82 [5 Raro 3 Épico +5.3], Larissa Nv 83 [8 Raro]
+  Asas da Fênix: clã Nv 3, cofre 159876, Rômulo Nv 75 [5 Raro 3 Épico +3.8], Raul Nv 63 [1 Comum 7 Raro +3.5], José Nv 60 [2 Comum 6 Raro +2.4]
+  Tochas do Vale: clã Nv 2, cofre 126867, Caetano Nv 83 [5 Raro 3 Épico +5.5], Mauro Nv 80 [1 Comum 7 Raro +4.5]
+  cidade Filhos da Forja: Era 2, 11 prédios (0 em obra)
+  cidade Asas da Fênix: Era 3, 12 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, taverna, fazenda
+  cidade Tochas do Vale: Era 2, 11 prédios (0 em obra)
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:55 (grupo 2: Nv 82/78) · baú chapeu, pocao x2, runa_rara
+  dungeon Asas da Fênix: montanha VENCEU em 4 min às 16:58 (grupo 3: Nv 74/62/59) · baú calca, pocao x2, runa_epica
+  dungeon Filhos da Forja: forja perdeu em 23 min às 17:18 (grupo 2: Nv 81/82)
+  raid chama: Garra do Abismo Nv 62, até 7 bots querendo, 5 no encontro, BOSS CAIU
+dia 8 feito em 57.8 min reais
+  teleportes (destrava) até agora: 1257 {"destrava: degrau":375,"destrava 15 s":865,"parede":17} {"Leandro":61,"Larissa":88,"Mauro":388,"Raul":178,"Rômulo":215,"Caetano":112,"José":180,"Glória":35}
+  Filhos da Forja: clã Nv 2, cofre 250113, Leandro Nv 85 [5 Raro 3 Épico +5.6], Larissa Nv 86 [7 Raro 1 Épico +0.8]
+  Asas da Fênix: clã Nv 3, cofre 162118, Rômulo Nv 77 [5 Raro 3 Épico +5], Raul Nv 73 [5 Raro 3 Épico +4], José Nv 72 [5 Raro 3 Épico +3.9]
+  Tochas do Vale: clã Nv 3, cofre 173816, Caetano Nv 86 [5 Raro 2 Épico 1 Lendário +6.5], Mauro Nv 85 [7 Raro 1 Épico +4.3], Glória Nv 69 [6 Raro 2 Épico +2.6]
+  cidade Filhos da Forja: Era 2, 11 prédios (0 em obra)
+  cidade Asas da Fênix: Era 3, 16 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 13 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, fazenda
+  dungeon Filhos da Forja: montanha VENCEU em 3 min às 16:50 (grupo 2: Nv 84/85) · baú short, pocao x3, runa_rara, tomo
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:53 (grupo 3: Nv 85/84/65) · baú botas, pocao x2, runa_rara, tomo
+  dungeon Asas da Fênix: montanha VENCEU em 4 min às 16:54 (grupo 2: Nv 77/70) · baú botas, pocao x2, runa_rara
+  raid chama: Garra do Abismo Nv 62, até 8 bots querendo, 6 no encontro, BOSS CAIU
+dia 9 feito em 66.6 min reais
+  teleportes (destrava) até agora: 1523 {"destrava 15 s":1133,"destrava: degrau":371,"parede":19} {"Mauro":179,"José":209,"Raul":275,"Larissa":98,"Rômulo":266,"Caetano":44,"Leandro":16,"Glória":436}
+  Filhos da Forja: clã Nv 2, cofre 264595, Leandro Nv 87 [5 Raro 3 Épico +6.5], Larissa Nv 89 [7 Raro 1 Épico +0.8]
+  Asas da Fênix: clã Nv 3, cofre 175695, Rômulo Nv 80 [5 Raro 2 Épico 1 Lendário +5.5], Raul Nv 79 [4 Raro 3 Épico 1 Lendário +4.8], José Nv 78 [3 Raro 5 Épico +4.8]
+  Tochas do Vale: clã Nv 3, cofre 189746, Caetano Nv 89 [3 Raro 4 Épico 1 Lendário +5.6], Mauro Nv 89 [6 Raro 1 Épico 1 Mítico +5.1], Glória Nv 74 [5 Raro 3 Épico +6.4]
+  cidade Filhos da Forja: Era 2, 11 prédios (0 em obra)
+  cidade Asas da Fênix: Era 3, 16 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Asas da Fênix: velados VENCEU em 5 min às 17:01 (grupo 2: Nv 80/77) · baú reliquia_epica, cajado, pocao x4, selo_epico
+  dungeon Filhos da Forja: montanha perdeu em 11 min às 17:04 (grupo 2: Nv 87/89)
+  dungeon Tochas do Vale: velados perdeu em 45 min às 17:43 (grupo 3: Nv 89/88/74)
+  raid chama: Colosso Gélido Nv 76, até 8 bots querendo, 6 no encontro, BOSS CAIU
+dia 10 feito em 75.9 min reais
+  teleportes (destrava) até agora: 1444 {"destrava 15 s":1105,"destrava: degrau":296,"parede":43} {"Mauro":135,"Larissa":115,"Glória":677,"Rômulo":156,"Raul":194,"José":81,"Caetano":41,"Leandro":9,"Carlos":36}
+  Filhos da Forja: clã Nv 3, cofre 266750, Leandro Nv 90 [5 Raro 3 Épico +6.5], Larissa Nv 92 [5 Raro 3 Épico +2], Carlos Nv 60 [8 Raro +4.6]
+  Asas da Fênix: clã Nv 3, cofre 222530, Rômulo Nv 84 [4 Raro 3 Épico 1 Lendário +5.5], Raul Nv 84 [4 Raro 3 Épico 1 Lendário +4.8], José Nv 84 [3 Raro 5 Épico +4.8]
+  Tochas do Vale: clã Nv 3, cofre 235073, Caetano Nv 92 [2 Raro 5 Épico 1 Lendário +6.4], Mauro Nv 93 [6 Raro 1 Épico 1 Mítico +6], Glória Nv 81 [2 Raro 6 Épico +4.5]
+  cidade Filhos da Forja: Era 3, 14 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6
+  cidade Asas da Fênix: Era 3, 16 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Asas da Fênix: velados VENCEU em 4 min às 16:56 (grupo 3: Nv 83/83/83) · baú botas, pocao x3, selo_raro, tomo
+  dungeon Filhos da Forja: rio perdeu em 5 min às 16:57 (grupo 3: Nv 89/91/59)
+  dungeon Tochas do Vale: rio VENCEU em 6 min às 16:59 (grupo 3: Nv 91/91/80) · baú reliquia_epica, peitoral, pocao x4, selo_epico
+  raid chama: Garra do Abismo Nv 62, até 9 bots querendo, 6 no encontro, BOSS CAIU
+  [diag] {"dia":11,"hora":"16:57:59","n":1,"motivo":"dungeon: alcançar o dono","bot":"Raul","de":[-479,1436,-4],"para":[-456,1443],"corrida":{"id":"cr27","dg":"forja","acabou":false,"cla":"chama4","tFim":null,"membros":["Rômulo@dentro","Raul@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":924848.25},"fase":"pensar","av":{"fase":"ir","c":"p1133"},"dgCla":"forja","segue":null,"viagem":null,"fn":{"k":"recurso","r":"lenha"},"lider":{"nome":"Rômulo","x":-454,"z":1443,"y":-2,"corrida":"cr27","caverna":{"desde":924848.25}},"dgClaHoje":{"fase":"dentro","dg":"forja","grupo":["romulo","rcejfnfeq1yl"],"t0":924505.75,"cr":"cr27","t1":924848.25}}
+  [diag] {"dia":11,"hora":"17:01:19","n":2,"motivo":"dungeon: alcançar o dono","bot":"Raul","de":[-275,1347,-6],"para":[-255,1332],"corrida":{"id":"cr27","dg":"forja","acabou":false,"cla":"chama4","tFim":null,"membros":["Rômulo@dentro","Raul@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":924848.25},"fase":"pensar","av":{"fase":"ir","c":"v258"},"dgCla":"forja","segue":null,"viagem":null,"fn":{"k":"recurso","r":"cristal"},"lider":{"nome":"Rômulo","x":-253,"z":1331,"y":-7,"corrida":"cr27","caverna":{"desde":924848.25}},"dgClaHoje":{"fase":"dentro","dg":"forja","grupo":["romulo","rcejfnfeq1yl"],"t0":924505.75,"cr":"cr27","t1":924848.25}}
+  [diag] {"dia":11,"hora":"17:04:33","n":3,"motivo":"dungeon: alcançar o dono","bot":"Raul","de":[-261,1341,-6],"para":[-196,1357],"corrida":{"id":"cr27","dg":"forja","acabou":false,"cla":"chama4","tFim":null,"membros":["Rômulo@dentro","Raul@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":924848.25},"fase":"pensar","av":null,"dgCla":"forja","segue":null,"viagem":null,"fn":{"k":"recurso","r":"cristal"},"lider":{"nome":"Rômulo","x":-195,"z":1359,"y":-13,"corrida":"cr27","caverna":{"desde":924848.25}},"dgClaHoje":{"fase":"dentro","dg":"forja","grupo":["romulo","rcejfnfeq1yl"],"t0":924505.75,"cr":"cr27","t1":924848.25}}
+dia 11 feito em 85.6 min reais
+  teleportes (destrava) até agora: 1406 {"destrava 15 s":866,"destrava: degrau":454,"parede":83,"dungeon: alcançar o dono":3} {"Glória":414,"Larissa":160,"José":76,"Raul":121,"Mauro":201,"Carlos":283,"Caetano":30,"Rômulo":93,"Leandro":28}
+  Filhos da Forja: clã Nv 3, cofre 272554, Leandro Nv 92 [5 Raro 3 Épico +6.5], Larissa Nv 94 [1 Raro 6 Épico 1 Lendário +2.8], Carlos Nv 68 [8 Raro +4.6]
+  Asas da Fênix: clã Nv 3, cofre 276647, Rômulo Nv 87 [4 Raro 3 Épico 1 Lendário +6.5], Raul Nv 88 [4 Raro 3 Épico 1 Lendário +4.8], José Nv 88 [2 Raro 6 Épico +4.8]
+  Tochas do Vale: clã Nv 3, cofre 285168, Caetano Nv 94 [1 Raro 6 Épico 1 Lendário +6.5], Mauro Nv 95 [6 Raro 1 Épico 1 Mítico +6], Glória Nv 89 [2 Raro 6 Épico +5]
+  cidade Filhos da Forja: Era 3, 16 prédios (0 em obra)
+  cidade Asas da Fênix: Era 3, 16 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Tochas do Vale: rio VENCEU em 6 min às 16:57 (grupo 2: Nv 94/87) · baú chapeu, pocao x2, runa_epica
+  dungeon Filhos da Forja: cristal perdeu em 17 min às 17:06 (grupo 3: Nv 92/94/68)
+  dungeon Asas da Fênix: forja perdeu em 22 min às 17:16 (grupo 2: Nv 86/86)
+  raid chama: Garra do Abismo Nv 62, até 9 bots querendo, 6 no encontro, BOSS CAIU
+  [diag] {"dia":12,"hora":"01:04:05","n":1,"motivo":"dungeon: saiu sozinho","bot":"José","de":[41,633,9],"para":[69,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Rômulo","x":-114,"z":384,"y":7,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":12,"hora":"01:05:16","n":2,"motivo":"dungeon: saiu sozinho","bot":"José","de":[42,633,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Rômulo","x":-6,"z":-52,"y":0,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":12,"hora":"01:06:37","n":3,"motivo":"dungeon: saiu sozinho","bot":"José","de":[41,633,9],"para":[69,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Rômulo","x":-360,"z":72,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":12,"hora":"05:12:38","n":1,"motivo":"dungeon: saiu sozinho","bot":"Raul","de":[42,634,9],"para":[69,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"ir","c":"p1303"},"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"recurso","r":"lenha"},"lider":{"nome":"Rômulo","x":-348,"z":218,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":12,"hora":"05:13:02","n":2,"motivo":"dungeon: saiu sozinho","bot":"Raul","de":[41,633,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Rômulo","x":-352,"z":221,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":12,"hora":"08:51:22","n":3,"motivo":"dungeon: saiu sozinho","bot":"Raul","de":[41,634,9],"para":[69,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"ir","c":"p1326"},"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"recurso","r":"lenha"},"lider":{"nome":"Rômulo","x":-55,"z":501,"y":0,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":12,"hora":"16:52:47","n":1,"motivo":"dungeon: alcançar o dono","bot":"José","de":[172,333,-15],"para":[151,319],"corrida":{"id":"cr28","dg":"cristal","acabou":false,"cla":"chama4","tFim":null,"membros":["Rômulo@dentro","Raul@dentro","José@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":1011078},"fase":"pensar","av":null,"dgCla":"cristal","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Rômulo","x":149,"z":319,"y":-16,"corrida":"cr28","caverna":{"desde":1011078}},"dgClaHoje":{"fase":"dentro","dg":"cristal","grupo":["romulo","rcejfnfeq1yl","rcnxroqueik9"],"t0":1010880,"cr":"cr28","t1":1011078}}
+  [diag] {"dia":12,"hora":"17:07:55","n":1,"motivo":"dungeon: saiu sozinho","bot":"Rômulo","de":[40,634,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"plantarDia"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Rômulo","x":40,"z":634,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"cristal","grupo":["romulo","rcejfnfeq1yl","rcnxroqueik9"],"t0":1010880,"cr":"cr28","t1":1011078,"venceu":true}}
+  [diag] {"dia":12,"hora":"17:08:26","n":2,"motivo":"dungeon: saiu sozinho","bot":"Rômulo","de":[40,634,9],"para":[67,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"plantarDia"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Rômulo","x":40,"z":634,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"cristal","grupo":["romulo","rcejfnfeq1yl","rcnxroqueik9"],"t0":1010880,"cr":"cr28","t1":1011078,"venceu":true}}
+dia 12 feito em 95.1 min reais
+  teleportes (destrava) até agora: 1496 {"destrava: degrau":557,"destrava 15 s":785,"parede":89,"dungeon: alcançar o dono":4,"dungeon: saiu sozinho":61} {"Raul":135,"Larissa":228,"Glória":206,"Mauro":215,"Leandro":33,"José":149,"Carlos":379,"Rômulo":65,"Caetano":86}
+  Filhos da Forja: clã Nv 3, cofre 282836, Leandro Nv 94 [4 Raro 4 Épico +6.5], Larissa Nv 96 [1 Raro 6 Épico 1 Lendário +3.3], Carlos Nv 73 [8 Raro +5.3]
+  Asas da Fênix: clã Nv 3, cofre 317162, Rômulo Nv 90 [1 Raro 6 Épico 1 Lendário +5.5], Raul Nv 91 [2 Raro 5 Épico 1 Lendário +4.9], José Nv 91 [6 Épico 2 Lendário +3.6]
+  Tochas do Vale: clã Nv 3, cofre 325602, Caetano Nv 96 [1 Raro 6 Épico 1 Lendário +6.5], Mauro Nv 98 [2 Raro 5 Épico 1 Mítico +4.9], Glória Nv 94 [2 Raro 5 Épico 1 Lendário +4.5]
+  cidade Filhos da Forja: Era 3, 16 prédios (0 em obra)
+  cidade Asas da Fênix: Era 3, 16 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Filhos da Forja: velados VENCEU em 4 min às 16:57 (grupo 2: Nv 94/73) · baú reliquia_epica, peitoral, pocao x2, runa_epica, tomo
+  dungeon Asas da Fênix: cristal VENCEU em 16 min às 17:07 (grupo 3: Nv 89/90/90) · baú reliquia_epica, chapeu, pocao x2, runa_epica
+  dungeon Tochas do Vale: rio perdeu em 14 min às 17:11 (grupo 3: Nv 96/97/93)
+  raid chama: Colosso Gélido Nv 76, até 9 bots querendo, 5 no encontro, BOSS CAIU
+dia 13 feito em 104.5 min reais
+  teleportes (destrava) até agora: 1200 {"destrava: degrau":539,"parede":74,"destrava 15 s":520,"dungeon: saiu sozinho":63,"dungeon: alcançar o dono":4} {"Caetano":141,"Rômulo":34,"Glória":142,"Carlos":153,"Larissa":227,"Mauro":169,"Raul":117,"José":165,"Leandro":52}
+  Filhos da Forja: clã Nv 3, cofre 298107, Leandro Nv 96 [4 Raro 4 Épico +6.5], Larissa Nv 98 [1 Raro 6 Épico 1 Lendário +3.3], Carlos Nv 79 [8 Raro +5.3]
+  Asas da Fênix: clã Nv 3, cofre 330997, Rômulo Nv 93 [1 Raro 6 Épico 1 Lendário +6.5], Raul Nv 94 [1 Raro 6 Épico 1 Lendário +4.9], José Nv 94 [6 Épico 2 Lendário +4.4]
+  Tochas do Vale: clã Nv 3, cofre 343536, Caetano Nv 98 [1 Raro 6 Épico 1 Lendário +6.5], Mauro Nv 100 [2 Raro 5 Épico 1 Mítico +4.9], Glória Nv 98 [2 Raro 5 Épico 1 Lendário +4.5]
+  cidade Filhos da Forja: Era 3, 16 prédios (0 em obra)
+  cidade Asas da Fênix: Era 3, 16 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Asas da Fênix: cristal VENCEU em 8 min às 16:58 (grupo 3: Nv 92/93/93) · baú reliquia_lendaria, botas, pocao x3, runa_epica
+  dungeon Filhos da Forja: forja perdeu em 45 min às 17:36 (grupo 2: Nv 96/98)
+  raid chama: Colosso Gélido Nv 76, até 9 bots querendo, 4 no encontro, BOSS CAIU
+dia 14 feito em 113.9 min reais
+  teleportes (destrava) até agora: 1003 {"parede":47,"destrava 15 s":434,"destrava: degrau":515,"dungeon: alcançar o dono":5,"dungeon: saiu sozinho":2} {"José":112,"Raul":108,"Leandro":83,"Rômulo":36,"Mauro":123,"Larissa":208,"Caetano":82,"Glória":121,"Carlos":130}
+  Filhos da Forja: clã Nv 3, cofre 308636, Leandro Nv 98 [4 Raro 4 Épico +6.5], Larissa Nv 100 [1 Raro 6 Épico 1 Lendário +3.3], Carlos Nv 83 [8 Raro +5.8]
+  Asas da Fênix: clã Nv 3, cofre 356299, Rômulo Nv 95 [5 Épico 3 Lendário +4.6], Raul Nv 97 [1 Raro 6 Épico 1 Lendário +5.6], José Nv 97 [6 Épico 2 Lendário +4.9]
+  Tochas do Vale: clã Nv 3, cofre 356018, Caetano Nv 100 [1 Raro 6 Épico 1 Lendário +7.3], Mauro Nv 102 [2 Raro 5 Épico 1 Mítico +4.9], Glória Nv 100 [2 Raro 5 Épico 1 Lendário +4.5]
+  cidade Filhos da Forja: Era 3, 16 prédios (0 em obra)
+  cidade Asas da Fênix: Era 3, 16 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Filhos da Forja: rio perdeu em 10 min às 16:59 (grupo 3: Nv 98/100/82)
+  dungeon Asas da Fênix: cristal VENCEU em 10 min às 17:29 (grupo 3: Nv 94/96/96) · baú peitoral, pocao x2, selo_epico
+  raid chama: Colosso Gélido Nv 76, até 9 bots querendo, 6 no encontro, BOSS CAIU
+dia 15 feito em 123.3 min reais
+  teleportes (destrava) até agora: 958 {"destrava 15 s":494,"destrava: degrau":437,"parede":25,"dungeon: alcançar o dono":2} {"José":109,"Caetano":57,"Raul":101,"Glória":146,"Leandro":62,"Mauro":109,"Larissa":182,"Carlos":152,"Rômulo":40}
+  Filhos da Forja: clã Nv 3, cofre 323576, Leandro Nv 100 [4 Raro 4 Épico +6.5], Larissa Nv 102 [1 Raro 6 Épico 1 Lendário +3.3], Carlos Nv 87 [8 Raro +6.4]
+  Asas da Fênix: clã Nv 3, cofre 372329, Rômulo Nv 98 [1 Épico 7 Lendário +2.5], Raul Nv 100 [6 Épico 2 Lendário +5.8], José Nv 100 [6 Épico 2 Lendário +5.5]
+  Tochas do Vale: clã Nv 3, cofre 370863, Caetano Nv 102 [1 Raro 6 Épico 1 Lendário +7.4], Mauro Nv 104 [7 Épico 1 Mítico +4.4], Glória Nv 103 [7 Épico 1 Lendário +5.6]
+  cidade Filhos da Forja: Era 3, 16 prédios (0 em obra)
+  cidade Asas da Fênix: Era 3, 16 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Filhos da Forja: cristal perdeu em 15 min às 17:02 (grupo 2: Nv 100/101)
+  dungeon Tochas do Vale: vesper perdeu em 17 min às 17:12 (grupo 1: Nv 102)
+  dungeon Asas da Fênix: forja perdeu em 15 min às 17:15 (grupo 1: Nv 97)
+  raid chama: Colosso Gélido Nv 76, até 9 bots querendo, 8 no encontro, BOSS CAIU
