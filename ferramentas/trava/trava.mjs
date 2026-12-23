@@ -1,4 +1,6 @@
 // TRAVA DO CÉREBRO DOS BOTS (André 2026-12-08: "travado de um jeito que só mexe com a minha senha ou autorização").
+// DESLIGADA em 2026-12-22 a pedido do André, com a frase-código (ver conferir): o cérebro dos bots pode mudar sem a
+// senha; o que mudou vai no relatório das 9h. O resto deste arquivo fica guardado caso ele queira religar.
 // trava/cerebro.json guarda a impressão digital (sha256) de cada arquivo e de cada bloco de shared/dados.js do cérebro
 // dos bots, assinada com uma chave que sai da FRASE-CÓDIGO do André (scrypt -> Ed25519). A frase nunca fica no repositório:
 // só a chave pública. Mudou um byte travado sem assinatura nova = a verificação "Trava do cérebro" fica vermelha e a
@@ -24,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 
 const AQUI = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MANIFESTO = 'trava/cerebro.json';
+const DESLIGADA = 'TRAVA DESLIGADA';
 
 // O QUE ESTÁ TRAVADO
 export const ARQUIVOS = [
@@ -169,6 +172,12 @@ function conferir(pasta, referencia = AQUI) {
   const confiavel = lerManifesto(referencia); // a chave vem SEMPRE daqui (no CI, a main), nunca do PR
   const m = lerManifesto(pasta);
   if (!confiavel) { console.error('FALHOU: sem trava/cerebro.json de referência'); return 1; }
+  // DESLIGADA (André 2026-12-22, remoção aprovada: "tira a trava dos bots... pode fazer alteração sem me avisar", com a
+  // frase-código): a última assinatura da main traz a nota DESLIGADA; daí em diante a verificação só passa. A regra do
+  // cérebro único (regra-unica-bots.mjs) continua valendo à parte.
+  if (assinado(confiavel, confiavel.chavePublica) && String(confiavel.nota || '').startsWith(DESLIGADA)) {
+    console.log(`ok: trava do cérebro desligada pelo André (${confiavel.nota.slice(DESLIGADA.length).trim() || '22/12'})`); return 0;
+  }
   if (!m) { console.error('FALHOU: o ramo apagou trava/cerebro.json'); return 1; }
   let erro = 0;
   // assinatura da chave de referência; ou troca de senha: a chave de referência autorizou e a nova assinou
