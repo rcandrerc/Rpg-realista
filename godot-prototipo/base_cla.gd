@@ -944,6 +944,16 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 		me.position = Vector3(float(B.mesa.x), ym, float(B.mesa.z))
 		me.rotation.y = float(B.mesa.get("ry", 0.0))
 		raiz.add_child(me)
+		if mod_mesa == "mesas_bar" and m.get("jantar") != null: # os banquinhos altos do balcão: o jantar.gd põe quem senta mais alto
+			var tb := Transform3D(Basis(Vector3.UP, me.rotation.y), me.position)
+			for kx in C.BALCAO_X:
+				var q: Vector3 = tb * Vector3(float(kx), 0.0, C.BALCAO_Z)
+				var ja := false
+				for o: Vector3 in m.jantar.balcao:
+					if o.distance_to(q) < 0.05:
+						ja = true
+				if not ja:
+					m.jantar.balcao.append(q)
 	for q in B.get("pecas", []): # o chão da forja: sem grama em cima nem colada
 		if str(q.m) == "forja":
 			sem.append(Rect2(float(q.x) - 4.0, float(q.z) - 4.0, 8.0, 8.0))

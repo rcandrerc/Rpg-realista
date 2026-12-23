@@ -21,14 +21,19 @@ export const diaJantar = (ms = Date.now()) => new Date(ms - 3 * 3600e3).toISOStr
 const horaBR = (ms = Date.now()) => new Date(ms - 3 * 3600e3).getUTCHours();
 // o que pode ir para a mesa: comida (as rações da despensa e os pratos), nunca o Peixe-Dourado
 export const comidaJantar = (k) => !!k && k !== 'dourado' && !!(DESPENSA.racao[k] || ITENS[k]?.comida);
-// os lugares da mesa no mundo: { i, x, z, ry } (ry: virado para a mesa). M = { x, z, ry }
+// um banquinho da Taverna (JANTAR.bar) no mundo: [mesinha, lado]; mesinha -1 = o balcão (lado = qual banquinho). ry:
+// virado para a mesinha (ou para o balcão); balcao: 1 = banquinho alto
+export function banquinhoBar(M, [m, lado]) {
+  const c = Math.cos(M.ry || 0), s = Math.sin(M.ry || 0), b = JANTAR.bar;
+  const [lx, lz, fx, fz] = m < 0 ? [b.balcao.x[lado], b.balcao.z, 0, -1] : [b.mesas[m][0] + lado * b.sitBar, b.mesas[m][1], -lado, 0];
+  return { x: r2(M.x + lx * c + lz * s), z: r2(M.z - lx * s + lz * c), ry: r2(Math.atan2(fx * c + fz * s, -fx * s + fz * c)), ...(m < 0 ? { balcao: 1 } : {}) };
+}
+// todos os banquinhos da Taverna (o balcão e as mesinhas): para qualquer um sentar
+export const banquinhosBar = (M) => [...JANTAR.bar.balcao.x.map((_, k) => banquinhoBar(M, [-1, k])), ...JANTAR.bar.mesas.flatMap((_, m) => [banquinhoBar(M, [m, 1]), banquinhoBar(M, [m, -1])])];
+// os lugares da mesa no mundo: { i, x, z, ry } (ry: virado para a mesa). M = { x, z, ry }; M.bar = a Taverna
 export function lugaresMesa(M) {
   const c = Math.cos(M.ry || 0), s = Math.sin(M.ry || 0);
-  // as mesinhas de bar da Taverna (M.bar, JANTAR.bar): cada um no banquinho dele, virado para a mesinha
-  if (M.bar) return JANTAR.bar.lugares.map(([m, lado], i) => {
-    const [mx, mz] = JANTAR.bar.mesas[m], lx = mx, lz = mz + lado * JANTAR.bar.sitBar, fz = -lado;
-    return { i, x: r2(M.x + lx * c + lz * s), z: r2(M.z - lx * s + lz * c), ry: r2(Math.atan2(fz * s, fz * c)) };
-  });
+  if (M.bar) return JANTAR.bar.lugares.map((q, i) => ({ i, ...banquinhoBar(M, q) }));
   return JANTAR.lugares.map(([lx, lz], i) => {
     const fx = Math.abs(lz) < 0.01 ? -Math.sign(lx) : 0, fz = Math.abs(lz) < 0.01 ? 0 : -Math.sign(lz);
     return { i, x: r2(M.x + lx * c + lz * s), z: r2(M.z - lx * s + lz * c), ry: r2(Math.atan2(fx * c + fz * s, -fx * s + fz * c)) };

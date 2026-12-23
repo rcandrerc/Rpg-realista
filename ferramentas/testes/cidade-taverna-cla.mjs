@@ -47,7 +47,7 @@ ok(!D0.pecas.some((q) => q.m === 'mesa_cla'), 'a mesa de palácio saiu da Tavern
 const D = s.basesDesenho[B.k];
 const preso = (x, z) => D.sol.some((o) => !o.piso && Math.abs((x - o.x) * o.cos - (z - o.z) * o.sen) <= o.hw && Math.abs((x - o.x) * o.sen + (z - o.z) * o.cos) <= o.hd);
 const L = s.bancosCidade(B).filter((q) => q.mesa);
-ok(L.length === 8 && L.every((q) => !preso(q.x, q.z) && Math.hypot(q.x - tv.x, q.z - tv.z) < 3.6), 'os 8 lugares ficam dentro da Taverna, livres');
+ok(L.length === 14 && L.every((q) => !preso(q.x, q.z) && Math.hypot(q.x - tv.x, q.z - tv.z) < 3.6), 'os 14 banquinhos (6 no balcão, 8 nas mesinhas) ficam dentro da Taverna, livres');
 
 // o jantar do clã na Taverna
 const ctxs = s.recrutasNoMundo(a);
@@ -57,6 +57,8 @@ s.cla('A', { acao: 'jantar', sub: 'chamar', ids: ctxs.map((x) => x.AMIGA.id) });
 ok(/estão vindo/.test(avisos(ev())), 'chamou os recrutas para a Taverna');
 for (let i = 0; i < 2000 && !ctxs.every((x) => x.amiga.mesaSent); i++) s.passo(0.1);
 ok(ctxs.every((x) => x.amiga.mesaSent && Math.hypot(x.amiga.x - M.x, x.amiga.z - M.z) < 3), `os ${ctxs.length} entraram e sentaram à mesa`);
+// André 2026-12-23: "a gente sentasse todo mundo junto... no balcão da taverna": o clã inteiro janta lado a lado no balcão
+ok(s.jantares.get(B.k).lugares.slice(0, 5).every((q) => q.balcao) && ctxs.every((x) => s.jantares.get(B.k).lugares.some((q) => q.balcao && Math.hypot(q.x - x.amiga.x, q.z - x.amiga.z) < 0.3)), 'o clã inteiro (líder + 4) senta junto nos banquinhos do balcão');
 p.mochila.fill(null); p.mochila[0] = { k: 'hidromel', n: 4 };
 s.cla('A', { acao: 'jantar', sub: 'comida', i: 0 });
 ok(s.jantares.get(B.k).comida[0]?.k === 'hidromel', 'o hidromel vai para a mesa');

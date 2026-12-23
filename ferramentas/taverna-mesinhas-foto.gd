@@ -1,7 +1,8 @@
 extends SceneTree
 const Idioma = preload("res://idioma.gd")
 # Fotos das mesinhas de bar da Taverna (André 2026-12-21: "várias mesinhas pequenas de bar no lugar da mesa de palácio"):
-# a Taverna vazia por dentro, o jantar do clã servido nas mesinhas (recrutas nos banquinhos, o herói no dele) e de perto.
+# 2026-12-23 "coloca uns banquinhos no balcão... todo mundo junto": a Taverna vazia por dentro, o jantar do clã servido
+# no balcão (recrutas e o herói lado a lado nos banquinhos altos) e de perto.
 # Os dados vêm do servidor de verdade (sem rede): node ferramentas/taverna-mesinhas-dados.mjs /tmp/taverna.json.
 # Uso: JANTAR_JSON=/x/taverna.json FOTO_SAIDA=/pasta xvfb-run -a godot --fixed-fps 30 --render-thread safe --path godot-prototipo --rendering-driver opengl3 -s ../ferramentas/taverna-mesinhas-foto.gd
 var m
@@ -80,6 +81,7 @@ func _initialize() -> void:
 		await process_frame
 	print("MESA ", M, " minha_mesa ", m.base_cla.minha_mesa())
 	var yaw0 := ry # a câmera atrás do herói, olhando para o fundo (o balcão)
+	var L: Dictionary = D.sentar
 	# 1: a Taverna por dentro com as mesinhas vazias
 	await camera(Vector3(mx, y + 0.8, mz), yaw0, 0.55, 5.2)
 	await esperar(30)
@@ -94,13 +96,16 @@ func _initialize() -> void:
 	await esperar(60)
 	await camera(Vector3(mx, y + 0.8, mz), yaw0 + 0.4, 0.55, 5.0)
 	await esperar(30)
-	await foto("3-jantar-nas-mesinhas")
+	await foto("3-jantar-no-balcao")
 	await camera(Vector3(mx, y + 0.5, mz), yaw0 - 0.55, 0.62, 4.6)
 	await esperar(20)
 	await foto("4-jantar-de-lado")
-	# 5: de perto, numa mesinha
-	var L: Dictionary = D.sentar
-	await camera(Vector3(float(L.x), y + 0.7, float(L.z)) - fr * 0.4, yaw0 + 1.2, 0.25, 2.6)
+	# 5: de perto, o balcão de lado
+	var lt := Vector3(float(L.x), y + 1.0, float(L.z))
+	await camera(lt, yaw0 + 1.25, 0.22, 3.0)
 	await esperar(20)
-	await foto("5-de-perto")
+	await foto("5-balcao-de-perto")
+	await camera(lt, yaw0 - 1.25, 0.22, 3.0)
+	await esperar(20)
+	await foto("6-balcao-outro-lado")
 	quit()

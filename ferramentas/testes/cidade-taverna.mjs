@@ -48,7 +48,7 @@ a.x += 3; s.passoBanco(a);
 ok(!a.banco && ev.some((e) => e.t === 'jantarSentar' && e.sai === 1), 'andou para longe: levantou');
 const m0 = D.pecas.find((q) => q.m === 'mesas_bar' && Math.hypot(q.x - tv.x, q.z - tv.z) < 4); // as mesinhas de bar (André 2026-12-21)
 const { x: sx, z: sz } = lugaresMesa({ ...m0, bar: 1 })[3];
-ok(s.bancosCidade(B).filter((q) => q.mesa).length === 8, 'os 8 banquinhos das mesinhas de bar para sentar');
+ok(s.bancosCidade(B).filter((q) => q.mesa).length === 14, 'os 14 banquinhos da Taverna para sentar (6 no balcão, 8 nas mesinhas)');
 a.x = sx; a.z = sz;
 s.pack('A', { acao: 'cidadeSentar' });
 ok(a.banco?.mesa && Math.hypot(a.banco.x - sx, a.banco.z - sz) < 0.05, 'senta à mesa da taverna');
