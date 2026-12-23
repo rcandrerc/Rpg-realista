@@ -1575,11 +1575,13 @@ func _chao_das_bases() -> Dictionary:
 			h[k] = _orig[k]
 	# a conta de sempre, só nas casas marcadas: a rampa de todas as bases e depois as estradas, na ordem da chave
 	var ed := {}
+	var feitos: Array = [] # os platôs das bases de antes na conta: a casa dentro de um deles não muda (shared/terrapleno.js aplainar antes)
 	for k in ks:
 		var b: Dictionary = novos[k]
 		var R: float = float(b.m) + float(b.wmax)
 		if _toca(caixas, Rect2(float(b.x) - R, float(b.z) - R, 2.0 * R, 2.0 * R)):
-			_aplainar(g, h, ed, float(b.x), float(b.z), float(b.y), float(b.wmax), marca, float(b.m))
+			_aplainar(g, h, ed, float(b.x), float(b.z), float(b.y), float(b.wmax), marca, float(b.m), feitos)
+		feitos.append(Vector3(float(b.x), float(b.z), float(b.m)))
 	var centros: Array = ks.map(func(k): return Vector3(float(novos[k].x), float(novos[k].z), float(novos[k].m))) # z: o meio-lado do platô
 	for k in ks:
 		var pts: Array = _ruas[k]
@@ -1698,7 +1700,8 @@ func _altura_orig(x: float, z: float) -> float:
 	return maxf(0.0, hm) + T._so_montanha(x, z)
 
 # meio: o meio-lado do platô (shared/terrapleno.js meioDoPlato: cobre a terra da cidade)
-func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float, marca := PackedByteArray(), meio: float = TP.meio) -> void:
+# antes: Vector3(x, z, meio) dos platôs das bases que vieram antes (André 2026-12-23: nenhuma cidade mexe no chão de outra)
+func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float, marca := PackedByteArray(), meio: float = TP.meio, antes: Array = []) -> void:
 	var todas := marca.is_empty()
 	var R: float = meio + wmax
 	var passo: float = g.passo
@@ -1717,6 +1720,13 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 				continue
 			var px: float = float(g.x0) + i * passo
 			var pz: float = float(g.z0) + j * passo
+			var noutro := false
+			for a: Vector3 in antes:
+				if absf(px - a.x) <= a.z and absf(pz - a.y) <= a.z:
+					noutro = true
+					break
+			if noutro:
+				continue # o platô de outra cidade fica como está
 			var dx := absf(px - x)
 			var dz := absf(pz - z)
 			var d := Vector2(maxf(dx - meio, 0.0), maxf(dz - meio, 0.0)).length()
