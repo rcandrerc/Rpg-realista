@@ -17,7 +17,7 @@ import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { LUGARES_MUNDO, ESTRADAS_MUNDO, RIOS_MUNDO, ARENAS_BOSS, ARENA_PVP, ARENA_X1, terraEm } from './mundo.js';
 import { alturaMontanha, alturaMontanhaOrig, gradeOrigEm, noLago, gradeDoMundo, AGUA } from './relevo.js';
-import { nivelDaBase, caminhoDaBase, chaoDasBases, meioDoPlato, TERRAPLENO } from './terrapleno.js';
+import { nivelDaBase, caminhoDaBase, chaoDasBases, meioDoPlato, rampaAteVizinhas, TERRAPLENO } from './terrapleno.js';
 
 const B_ = () => CLA.base;
 // o nível do clã escolhe o nível da base pela tabela CLA.base.mapa (Era da cidade, a forja no Nv 4+)
@@ -366,9 +366,12 @@ export const Base = {
       const m = B.k[0] === 'n' ? TERRAPLENO.meio : meioDoPlato(raioCidade(B));
       const c = C[B.k]; if (c && c.x === B.x && c.z === B.z && c.m === m) continue;
       const n = nivelDaBase(B, proibido().circ, m);
-      C[B.k] = { k: B.k, x: B.x, z: B.z, m, y: n ? n.y : null, wmax: n ? n.wmax : 0, estrada: null };
+      C[B.k] = { k: B.k, x: B.x, z: B.z, m, y: n ? n.y : null, wp: n ? n.wmax : 0, wmax: n ? n.wmax : 0, estrada: null };
     }
     const todos = Object.values(C);
+    // nenhuma cidade mexe no chão de outra (André 2026-12-23): a rampa para na metade do vão até a vizinha (refeito a
+    // cada vez: uma cidade nova ou mudada perto encurta a rampa das que já estavam)
+    for (const c of todos) c.wmax = c.y == null ? 0 : +Math.max(0, Math.min(c.wp ?? c.wmax, rampaAteVizinhas(c, todos))).toFixed(1);
     chaoDasBases(todos);
     let novo = false;
     for (const c of todos) if (c.estrada === null) { c.estrada = c.y == null ? [] : caminhoDaBase(c, c.y, todos.filter((o) => o.k !== c.k)); novo = true; }
