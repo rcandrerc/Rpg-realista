@@ -1,5 +1,5 @@
 # Setor de código
-- Programação, scripts, sistemas de combate, IA dos bots e integração no motor.
+- Programação, scripts, sistemas de combate, cérebro dos bots (regras em código; nenhum bot usa IA de conversa desde 23/12, André) e integração no motor.
 - Regra de combate vai em `shared/simulacao.js` (servidor decide), conteúdo em `shared/dados.js`.
 - Nunca religar câmera lenta/congelada do golpe.
 - Mudança de `shared/` publica no servidor ao dar merge: teste antes.

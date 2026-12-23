@@ -48,12 +48,11 @@ const livre = () => z.prog.mochila.findIndex((o) => !o);
 // ---------- 2) O ANEL DE COMANDOS (sem texto de gente) ----------
 {
   al.comando(cZ, 'chat', { canal: 'geral', texto: 'minha senha é 123' }, s, T);
-  al.comando(cZ, 'chaveIa', { chave: 'gsk_segredo' }, s, T);
   al.comando(cZ, 'amiga', { texto: 'oi' }, s, T);
   al.comando(cZ, 'pack', { acao: 'pegar<script>' }, s, T);
   for (let k = 0; k < 5; k++) al.comando(cZ, 'habilidade', 2, s, T + k * 1000);
   const R = al.contas.get('c699'), txt = JSON.stringify(R.cmds);
-  ok(!/senha|gsk_|oi"|chat|chaveIa|amiga/.test(txt), 'chat, chave de IA e conversa com bot nunca entram no anel');
+  ok(!/senha|oi"|chat|amiga/.test(txt), 'chat e conversa com bot nunca entram no anel');
   ok(R.cmds.some((c) => c[1] === 'pack' && c[2] === ''), 'detalhe com caractere estranho sai vazio (só letras, números e _)');
   const h = R.cmds.filter((c) => c[1] === 'habilidade');
   ok(h.length === 1 && h[0][3] === 5 && h[0][2] === '2', 'golpes seguidos viram uma linha com a conta (5x habilidade 2)');

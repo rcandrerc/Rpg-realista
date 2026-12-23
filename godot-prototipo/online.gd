@@ -411,7 +411,6 @@ func ao_entrar(id: String, conta: Dictionary) -> void:
 	m.hud.nome = str(conta.get("nome", m.hud.nome))
 	m.hud.aviso("Online!")
 	_modo_ok = false # a arma da conta (prog.modo) chega no primeiro "prog" e vale; o cliente não manda a dele antes (André 2026-11-24)
-	rede.enviar("idioma", {"codigo": Idioma.atual}) # Cecília e Dario (IA) respondem em inglês se o jogo está em English
 	for e in m.inimigos:
 		e.estado = "vivo"
 		e.seq = -1

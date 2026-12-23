@@ -40,11 +40,6 @@ ok(varek?.AMIGA.raca === 'geada' && CLAS_NPC.find((C) => C.lider === 'varek').me
 const kira = s.amigosIa.find((x) => x.AMIGA.id === 'kira');
 ok(!kira.amiga || kira.amiga.prog.nivel > 1, 'Kira (não é líder) não muda');
 
-// líder não sai quando a IA acaba; a Cecília sai como antes
-dario.iaAcabouAte = Date.now() + 3600e3;
-ok(!dario.iaForaAmiga(), 'Dario não sai do jogo quando a IA acaba');
-const cec = s.amigosIa.find((x) => x.AMIGA.id === 'cecilia'); cec.iaAcabouAte = Date.now() + 3600e3;
-ok(cec.iaForaAmiga(), 'Cecília continua saindo quando a IA acaba');
 
 // ---------- Resetar partida (André 2026-11-24: "começar tudo do zero... clã volta pro nível 1 sem recruta nenhum"; "Zera tudo") ----------
 {

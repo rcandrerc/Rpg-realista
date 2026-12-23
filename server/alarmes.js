@@ -76,7 +76,7 @@ const DURAVEIS = Object.keys(ITENS).filter((k) => ITENS[k]?.ferramenta);
 
 // comandos que nunca entram no anel: o movimento e o ping (muitos por segundo), a conversa (chat, IA: texto de gente), a
 // chave de IA e o que é só do aparelho (idioma, aparência, desempenho)
-const NAO_ANOTA = new Set(['entrada', 'pos', 'ping', 'lentidao', 'leveMover', 'leveMapa', 'painel', 'idioma', 'chat', 'amiga', 'falar', 'chaveIa', 'trocarNome', 'ficha', 'aparencia', 'visual', 'mudarAparencia', 'mudarVisual', 'criando', 'pronto', 'build', 'barra', 'entrei', 'bug', 'leveFazenda', 'leveMissoes', 'leveReceitas', 'leveCla']);
+const NAO_ANOTA = new Set(['entrada', 'pos', 'ping', 'lentidao', 'leveMover', 'leveMapa', 'painel', 'idioma', 'chat', 'amiga', 'falar', 'trocarNome', 'ficha', 'aparencia', 'visual', 'mudarAparencia', 'mudarVisual', 'criando', 'pronto', 'build', 'barra', 'entrei', 'bug', 'leveFazenda', 'leveMissoes', 'leveReceitas', 'leveCla']);
 // comandos que guardam um detalhe curto (a ação, o item, a receita, a peça): só letras, números e _
 const DETALHE = new Set(['item', 'bau', 'forno', 'pack', 'veiculo', 'cla', 'time', 'aliados', 'leilao', 'troca', 'diaria', 'guilda', 'pvp', 'duelo', 'amigo', 'pescar', 'criar', 'construir', 'desmontar', 'fabricar', 'comando', 'packTime', 'montar', 'vila', 'totem', 'sair_dg', 'plantarArvore', 'horta', 'habQ', 'matcla', 'modo']);
 const limpo = (v) => (typeof v === 'string' && /^[A-Za-z0-9_]{1,24}$/.test(v) ? v : '');

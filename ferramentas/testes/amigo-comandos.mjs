@@ -6,7 +6,6 @@ import './_missoes-ligadas.mjs'; // missões desligadas no jogo (André 2026-11-
 import { Simulacao, MAPA_CLAREIRA, DARIO, LOJA, precoLoja } from '../../shared/index.js';
 import { register } from 'node:module';
 register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) { return s === '@rpg/shared' ? { url: ${JSON.stringify(new URL('../../shared/index.js', import.meta.url).href)}, shortCircuit: true } : n(s, c); }`));
-const { mensagensConversa } = await import('../../server/ia-amiga.js');
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
 const d = s.adicionarJogador('andre', 'André', 'ruiva', {});
@@ -22,8 +21,6 @@ ok(ctx.mapa.includes('Clareira dos Lobos') && ctx.mapa.includes('Dragão de Cinz
 const pPocao = precoLoja(LOJA.find((o) => o.k === 'pocao'), d.prog.nivel);
 ok(new RegExp(`poção de vida ${pPocao} `).test(ctx.loja), `ficha: preço certo da poção para o nível dele (${pPocao})`);
 ok(ctx.missaoDele == null && ctx.sozinha?.ok === true, 'ficha: sem missão da história (saiu em 2026-12-22) e pode sair caçar de dia');
-const msgs = mensagensConversa(ctx, 'onde upar?');
-ok(/Jogo de verdade/.test(msgs[0].content) && /"cacar"/.test(msgs[0].content) && /nunca invente/.test(msgs[0].content), 'prompt: manual do jogo, ação cacar e não inventar');
 // "vai caçar sozinho na Clareira dos Lobos": a IA manda cacar + lugar
 Object.assign(d, { x: b.x + 2, z: b.z });
 dario.respostaAmiga('andre', { assunto: 'cacar', iaAssunto: 'cacar', lugar: 'Clareira dos Lobos', fala: 'Partiu lobos!' });
@@ -46,8 +43,6 @@ b.ia.av = null; noite();
 dario.respostaAmiga('andre', { assunto: 'cacar', iaAssunto: 'cacar', fala: 'Partiu!' });
 ok(["escolher", "ir", "cacar"].includes(b.ia.av?.fase), `de noite sai para caçar, como todo bot (${JSON.stringify(b.ia.av)} ${ultima()})`);
 ok(dario.contextoAmiga('andre').sozinha?.ok !== false, 'a ficha não diz mais que de noite não dá');
-// "vai caçar sozinho" tem "caçar" (regra = time), mas vale a IA (cacar)
-ok(dario.regraValeSobreIaAmiga('andre', 'time', 'vai caçar sozinho', 'cacar') === false, 'regra "time" não passa por cima de "cacar" da IA');
 // chat básico (sem chave de IA): perguntas com resposta de verdade, antes de "upar"/"missão" virarem convite de time
 for (const [t, k, re] of [['onde da pra upar?', 'ondeUpar', /Clareira/], ['qual seu nível?', 'nivel', /nível \d+/], ['qual a minha missão?', 'missao', /missão/i]]) {
   const a = dario.assuntoAmiga(t); dario.respostaAmiga('andre', { assunto: a });
