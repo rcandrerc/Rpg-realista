@@ -94,6 +94,7 @@ var carregando: Label # "Conectando…" em cima da capa enquanto ainda não dá 
 # A capa já abre cobrindo tudo e só sai quando o jogador escolhe (login, jogar sozinho) ou quando a primeira foto
 # do servidor chega (aí o criador da conta nova já abriu por cima).
 const DestinoPrevio = preload("res://destino_previo.gd")
+const Lore = preload("res://lore.gd")
 var _renasce = null # Vector3: onde vou levantar (evento renasce), marcado no destino_previo até levantar
 var _cobrindo := false # capa na tela sem o painel: esperando o servidor
 var _cobrir_t := 0.0 # segurança: sem resposta em alguns segundos, libera o jogo
@@ -626,6 +627,41 @@ var _novos_foto := 0 # corpos novos montados nesta foto (outro)
 # personagens mais leves (2026-11-24, registros do Poco X7: o:aparencia ~50 ms + o:vestir ~20 + o:juntar ~22 no mesmo
 # quadro): no máximo PESADOS_POR_FOTO trocas de cor/rosto ou de roupa por foto; as outras ficam para a foto seguinte (0,05 s)
 const PESADOS_POR_FOTO := 1
+
+# Roupa de Lore pronta antes de vestir (André 2026-12-23, app 5554: 0,9 s num quadro ao entrar, 359 ms dele lendo do
+# disco os ajustes e carregando as texturas do Lore de quem chegou). Lore.preparar traz tudo numa linha de fundo; a
+# cor (aparência) ou a roupa só trocam quando está pronto, no máximo ESPERA_LORE_MS depois (aí veste no quadro, como
+# antes). Corpo que chega fica escondido até estar vestido (nunca aparece sem o Lore), no máximo SEM_ROUPA_MAX_MS
+const ESPERA_LORE_MS := 1500
+const SEM_ROUPA_MAX_MS := 4000
+# Fila de quem chega (André 2026-12-23, ligação: "se a pessoa já tá se aproximando já começa a carregar"; "isso pode ser
+# muito perigoso pro PvP"): o servidor manda os corpos antes de eles entrarem na vista (SOME_LONGE); o mais perto se
+# veste primeiro (_prioridade, um passo pesado por foto) e quem já entrou na vista espera no máximo NA_VISTA_MAX_MS
+const NA_VISTA_MAX_MS := 500
+var _prioridade := "" # id do corpo ainda se vestindo mais perto da câmera (_detalhe_outros)
+# é a vez dele de um passo pesado? O mais perto ainda se vestindo vai primeiro; se ele está só esperando o Lore chegar
+# do disco (ou já foi embora), os outros não ficam parados
+func _na_vez(id: String) -> bool:
+	if _prioridade == "" or _prioridade == id or not outros.has(_prioridade):
+		return true
+	var p: Dictionary = outros[_prioridade]
+	return not p.has("sem_roupa") or p.has("espera_lore")
+
+func _lore_pronto(o: Dictionary, roupa, j) -> bool:
+	var equip = m.Armadura.de_texto(roupa) if roupa != null else o.no.get_meta("equip_v5", null)
+	var u = null
+	if j != null: # a aparência nova troca o Lore escolhido (Aparencia.aplicar) e veste de novo se o corpo já está vestido
+		if not o.no.has_meta("equip_v5"):
+			return true
+		var ap = j.get("aparencia")
+		u = str(ap.get("lore")) if ap is Dictionary and ap.get("lore") != null and j.get("semLore", false) != true else ""
+	var agora := Time.get_ticks_msec()
+	if not o.has("espera_lore"):
+		o.espera_lore = agora
+	if m.Armadura.lore_pronto(o.no, equip, u) or agora - int(o.espera_lore) > ESPERA_LORE_MS:
+		o.erase("espera_lore")
+		return true
+	return false
 var _pesados_foto := 0
 var _quadro_foto := -1 # quadro em que os limites acima foram zerados
 var foto_ms := 0 # quando chegou a última foto (lentidao.gd mede o maior tempo sem foto)
@@ -856,7 +892,10 @@ func outro(j: Dictionary) -> void:
 				"tit": g.get("tit", ""), # o título que o corpo ainda mostra: o de quem chega troca ou some (titulos.gd)
 				"raca": g.get("raca", "")} # Chama x Geada: nome e capa ainda com a cor da raça de antes (abaixo troca)
 			g.no.position = o.alvo
-			g.no.visible = true
+			# só aparece vestido (André 2026-12-23, travada ao entrar): com a roupa de quem saiu, ou sem a de quem chega, fica
+			# escondido até a cor e a roupa ficarem certas (fim desta função)
+			g.no.visible = false
+			o.sem_roupa = Time.get_ticks_msec()
 			g.no.process_mode = Node.PROCESS_MODE_INHERIT
 			outros[id] = o
 			_detalhe_t = 0.0 # acerta o detalhe dele já no próximo quadro
@@ -869,6 +908,8 @@ func outro(j: Dictionary) -> void:
 			var tc := Time.get_ticks_usec()
 			o = _montar_corpo(vis, Vector3(float(j.x), float(j.y), float(j.z)), float(j.ry), str(j.get("nome", "")))
 			o.nasceu = Engine.get_process_frames()
+			o.no.visible = false # nasce escondido: aparece já vestido, com o Lore (fim desta função)
+			o.sem_roupa = Time.get_ticks_msec()
 			outros[id] = o
 			_marca("o:corpo", tc)
 	# corpo novo neste quadro: a roupa e as cores ficam para a próxima foto (0,05 s depois). Juntos davam 280 ms num
@@ -890,7 +931,7 @@ func outro(j: Dictionary) -> void:
 		o.ap_txt = ap_txt
 	if j.get("semLore", false) == true: # roupa de Lore escondida pelo dono (lore.gd): veste de novo quando muda
 		ap_txt += "|semLore"
-	if ap_txt != o.ap and not recem and _pesados_foto < PESADOS_POR_FOTO: # cores, altura e rosto que o jogador escolheu no criador
+	if ap_txt != o.ap and not recem and _pesados_foto < PESADOS_POR_FOTO and _na_vez(id) and _lore_pronto(o, null, j): # cores, altura e rosto que o jogador escolheu no criador
 		_pesados_foto += 1
 		o.ap = ap_txt
 		# sem esperar o penteado de outro modelo carregar (era a travada de ~1 s da Cecília, 2026-11-13): _detalhe_outros põe
@@ -953,7 +994,7 @@ func outro(j: Dictionary) -> void:
 		roupa = ",".join(PackedStringArray(Array(roupa.split(",", false)).filter(func(p): return not str(p).begins_with("chapeu"))))
 	if j.get("semCapa", false) == true: # o dono escondeu a capa (André 2026-12-18)
 		roupa = ",".join(PackedStringArray(Array(roupa.split(",", false)).filter(func(p): return not str(p).begins_with("capa"))))
-	if roupa != o.get("roupa", "-") and not recem and _pesados_foto < PESADOS_POR_FOTO:
+	if roupa != o.get("roupa", "-") and not recem and _pesados_foto < PESADOS_POR_FOTO and _na_vez(id) and _lore_pronto(o, roupa, null):
 		_pesados_foto += 1
 		o.roupa = roupa
 		var tv := Time.get_ticks_usec()
@@ -966,6 +1007,9 @@ func outro(j: Dictionary) -> void:
 	if raca != "" and str(o.get("capa_raca", "")) != raca + roupa and not recem and o.get("roupa", "-") == roupa: # (roupa ainda na fila: pinta depois dela)
 		o.capa_raca = raca + roupa
 		_pintar_capa(o.no, _raca(raca).get("capa", {}))
+	if o.has("sem_roupa") and ((o.ap == ap_txt and o.get("roupa", "-") == roupa) or Time.get_ticks_msec() - int(o.sem_roupa) > SEM_ROUPA_MAX_MS):
+		o.erase("sem_roupa")
+		o.no.visible = not o.get("sumiu", false)
 	var mexeu: bool = j.get("_mexeu", true) # área de interesse: sem posição nova, nada de amostra (senão ele tranca)
 	if roupa.contains("capa") and mexeu:
 		m.Armadura.vento(o.no, Vector2(o.alvo.x - antes.x, o.alvo.z - antes.z).length() * 20.0, 0.05)
@@ -2013,6 +2057,7 @@ func _detalhe_outros(dt: float) -> void:
 			break
 	td = _marca("on:penteado", td)
 	var lista := []
+	_prioridade = ""
 	for id in outros:
 		lista.append([outros[id].no.position.distance_squared_to(hp), id])
 	lista.sort_custom(func(a, b): return a[0] < b[0])
@@ -2040,9 +2085,18 @@ func _detalhe_outros(dt: float) -> void:
 		var sumiu: bool = d2 > some_l * some_l or k >= vis_max
 		if not sumiu and m.mundo_dg != null and m.mundo_dg.esconder_fora(o.no.position): # herói na dungeon, este lá em cima
 			sumiu = true
+		if o.has("sem_roupa"): # ainda se vestindo (fila de quem chega, _lore_pronto)
+			if _prioridade == "":
+				_prioridade = lista[k][1] # o mais perto se veste primeiro
+			if not sumiu: # já na vista (PvP: ninguém some): espera no máximo NA_VISTA_MAX_MS e aparece como estiver
+				if not o.has("na_vista"):
+					o.na_vista = Time.get_ticks_msec()
+				elif Time.get_ticks_msec() - int(o.na_vista) > NA_VISTA_MAX_MS:
+					o.erase("sem_roupa")
+					o.no.visible = true
 		if sumiu != o.get("sumiu", false):
 			o.sumiu = sumiu
-			o.no.visible = not sumiu
+			o.no.visible = not sumiu and not o.has("sem_roupa") # (ainda se vestindo: aparece quando ficar pronto)
 			if o.get("montaria") != null and is_instance_valid(o.montaria.no):
 				o.montaria.no.visible = not sumiu
 	_marca("on:detalhe", td)
@@ -2131,7 +2185,11 @@ func reservar_corpo(vis: String) -> void:
 		_vestido_quente[vis] = true
 		var tv := Time.get_ticks_usec()
 		m.Armadura.vestir(o.no, m.Armadura.de_texto(VESTIR_QUENTE))
-		_marca("o:vestir_quente", tv)
+		tv = _marca("o:vestir_quente", tv)
+		# encaixe prévio (André 2026-12-23): a fila dos trajes de bot neste corpo; a pele dele é lida aqui, atrás da capa
+		if vis in m.P.dados.get("criador", {}).get("corpos", []):
+			Lore.previo_corpo(o.no, o.esq, m.P.dados.get("lore", {}))
+		_marca("o:lore_previo", tv)
 	_soltar_corpo(o)
 
 const VESTIR_QUENTE := "chapeu0,peitoral0,calca0,botas0,capa0"
@@ -2246,6 +2304,9 @@ func _process_parte(dt: float) -> void:
 	_passo(dt)
 	_passo_perigo(dt)
 	_repor_reserva(dt)
+	var tl := Time.get_ticks_usec()
+	Lore.previo_passo(dt, dt < 0.045) # encaixe prévio do Lore (lore.gd): uma malha lida da placa só com o quadro folgado
+	_marca("on:lore_previo", tl)
 	ms = lerp(ms, (Time.get_ticks_usec() - t0) / 1000.0, 0.05)
 
 func _passo(dt: float) -> void:

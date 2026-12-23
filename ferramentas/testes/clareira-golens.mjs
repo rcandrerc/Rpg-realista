@@ -38,7 +38,8 @@ const por = (d) => Object.assign(j, { x: L.x + d, z: L.z, y: s.terreno.altura(L.
 for (const e of s.inimigos) if (e !== L && !e.morto) { e.x += 60; e.z += 60; } // os de pedra longe, só o líder
 ev = [];
 let bola = null;
-for (let t = 0; t < 400 && !bola; t++) { por(9); L.x = L.casa?.x ?? L.x; const e = s.passo(0.05); agora += 50; ev.push(...e); bola = e.find((x) => x.t === 'bossSkill' && x.id === L.id); if (j.vida < j.vidaMax * 0.5) j.vida = j.vidaMax; }
+// 23/12: bicho de campo vê a 9 m (GRUPOS_CACA.ve); o herói fica a 7 m (a bola sai de 4 a 18 m)
+for (let t = 0; t < 400 && !bola; t++) { por(7); L.x = L.casa?.x ?? L.x; const e = s.passo(0.05); agora += 50; ev.push(...e); bola = e.find((x) => x.t === 'bossSkill' && x.id === L.id); if (j.vida < j.vidaMax * 0.5) j.vida = j.vidaMax; }
 ok(!!bola && bola.bola === 1 && bola.k === 'pedra' && bola.dur >= 1, `bola de fogo avisada antes (${bola?.nome}, ${bola?.dur} s)`);
 if (bola) {
   const f = bola.formas[0];

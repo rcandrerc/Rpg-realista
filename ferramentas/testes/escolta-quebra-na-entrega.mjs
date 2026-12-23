@@ -12,7 +12,7 @@ const sim = fileURLToPath(new URL('../simular-missoes/rodar.mjs', import.meta.ur
 const rodar = (n, sem) => execFileSync(process.execPath, [sim, String(n), String(sem), 'escolta'], { env: { ...process.env, PVP: '1', MAL: 'quebra' }, encoding: 'utf8', maxBuffer: 1 << 26 });
 // 2026-12-19: o mapa todo virou área de plantio e os bots plantam em outros quadrados, o sorteio de cada semente mudou; a
 // rodada do carrinho quebrado na entrega (antes a 502) agora é a 503. As outras 4 andaram uma (504 em diante)
-const SEM = 507; // 20/12: 3 grupos por campo mudaram o sorteio; a rodada do carrinho quebrado na entrega agora é a 507 (era 503)
+const SEM = 520; // 23/12: grupos espalhados (GRUPOS_CACA) mudaram o sorteio; a rodada do carrinho quebrado na entrega agora é a 520 (era 507; antes 503)
 const a = rodar(1, SEM), l = a.split('\n').find((x) => new RegExp('sem=' + SEM).test(x)) || '';
 ok(/quebrou 1x em entregar/.test(l), `o carrinho quebrou do lado do mercador de entrega (semente ${SEM})`);
 ok(/-> cumpriu/.test(l) && /consertou/.test(l), `consertado, descarregou e cumpriu (${l.split('->')[1]?.trim().slice(0, 60)})`);
