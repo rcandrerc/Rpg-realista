@@ -88,6 +88,8 @@ var sub: Label
 var b_continuar: Button
 var b_trocar: Button
 var b_google: Button
+var linha_giro: HBoxContainer # círculo girando + aviso enquanto entra (login)
+var giro: Control
 var capa: TextureRect # arte do Aethra atrás da tela de login (pedido do André: login com arte, não com o jogo já aparecendo)
 var carregando: Label # "Conectando…" em cima da capa enquanto ainda não dá para mostrar o jogo
 # André (2026-11-03): ao abrir, o jogo não pode aparecer antes da tela de login / troca de conta / criador.
@@ -171,6 +173,17 @@ func montar_tela() -> void:
 	carregando.anchor_top = 0.82
 	carregando.anchor_bottom = 0.92
 	carregando.visible = false
+	# André 2026-12-23: círculo girando ao lado do "Entrando…/Conectando…" da capa (fica junto do texto, à esquerda)
+	carregando.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	carregando.anchor_left = 0.62
+	var giro_capa := LoginIcones.Giro.new(30.0)
+	giro_capa.anchor_top = 0.5
+	giro_capa.anchor_bottom = 0.5
+	giro_capa.offset_left = -42
+	giro_capa.offset_right = -12
+	giro_capa.offset_top = -15
+	giro_capa.offset_bottom = 15
+	carregando.add_child(giro_capa)
 	tela.add_child(carregando)
 	status = Button.new()
 	status.flat = true
@@ -228,6 +241,7 @@ func montar_tela() -> void:
 	sub.add_theme_color_override("font_color", Color(0.9, 0.87, 0.82))
 	col.add_child(sub)
 	b_continuar = _botao("Entrar", Color(0.93, 0.62, 0.25), func():
+		_ocupar("Entrando no jogo…")
 		if m.lentidao:
 			m.lentidao.marcar("toque")
 			m.lentidao.somar("toques")
@@ -235,14 +249,34 @@ func montar_tela() -> void:
 		rede.continuar())
 	col.add_child(b_continuar)
 	b_trocar = _botao("Trocar de conta", Color(0.42, 0.36, 0.5), func():
-		aviso_login.text = "Abrindo o Google…" # André 2026-11-13: o toque precisa mostrar que algo aconteceu
+		_ocupar("Abrindo o Google…") # André 2026-11-13: o toque precisa mostrar que algo aconteceu
 		rede.trocar_conta())
 	col.add_child(b_trocar)
-	b_google = _botao("Entrar com Google", Color(0.93, 0.62, 0.25), func():
-		aviso_login.text = "Abrindo o Google…"
+	b_google = _botao("Entrar com Google", Color(0.97, 0.97, 0.97), func():
+		_ocupar("Entrando com o Google…")
 		rede.entrar_com_google())
+	for est in ["normal", "hover", "pressed", "focus", "disabled"]: # botão branco como o do Google, com o G colorido
+		var sg := StyleBoxFlat.new()
+		sg.bg_color = Color(0.82, 0.82, 0.82) if est == "pressed" else (Color(0.8, 0.8, 0.8) if est == "disabled" else Color(0.97, 0.97, 0.97))
+		sg.set_corner_radius_all(27)
+		sg.content_margin_left = 54
+		b_google.add_theme_stylebox_override(est, sg)
+	for cc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
+		b_google.add_theme_color_override(cc, Color(0.2, 0.2, 0.22))
+	var g_ico := LoginIcones.GoogleG.new(28.0)
+	g_ico.position = Vector2(20, 13)
+	b_google.add_child(g_ico)
 	col.add_child(b_google)
 	col.add_child(_botao("Jogar sozinho", Color(0.3, 0.3, 0.36), func(): esconder_login()))
+	# André 2026-12-23: tocou em entrar = botões travam e aparece um círculo girando com "Entrando…" (antes só tocava o
+	# som e ele ficava sem saber se estava carregando; apertava de novo sem parar)
+	linha_giro = HBoxContainer.new()
+	linha_giro.alignment = BoxContainer.ALIGNMENT_CENTER
+	linha_giro.add_theme_constant_override("separation", 10)
+	giro = LoginIcones.Giro.new(30.0)
+	linha_giro.add_child(giro)
+	linha_giro.visible = false
+	col.add_child(linha_giro)
 	aviso_login = Label.new()
 	aviso_login.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	aviso_login.add_theme_font_size_override("font_size", 15)
@@ -273,6 +307,19 @@ func _botao(texto: String, cor: Color, fn: Callable) -> Button:
 	b.pressed.connect(fn)
 	return b
 
+# tocou em entrar/Google: trava os botões (sem toque repetido) e mostra o círculo girando com o aviso
+func _ocupar(texto: String) -> void:
+	for b in [b_continuar, b_trocar, b_google]:
+		b.disabled = true
+	aviso_login.text = Idioma.frase(texto)
+	linha_giro.visible = true
+
+# volta os botões (login cancelado, erro, tela inicial de novo)
+func _livrar() -> void:
+	for b in [b_continuar, b_trocar, b_google]:
+		b.disabled = false
+	linha_giro.visible = false
+
 func _apertar(b: Button, baixo: bool) -> void:
 	b.pivot_offset = b.size / 2.0
 	var tw := b.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -280,6 +327,7 @@ func _apertar(b: Button, baixo: bool) -> void:
 	tw.parallel().tween_property(b, "modulate", Color(1.25, 1.2, 1.1) if baixo else Color.WHITE, 0.06 if baixo else 0.12)
 
 func mostrar_login() -> void:
+	_livrar()
 	_cobrindo = false
 	carregando.visible = false
 	titulo.text = "Jogar online"
@@ -295,6 +343,7 @@ func mostrar_login() -> void:
 
 # abriu o jogo com conta salva: entra com ela ou troca de conta (pedido do André: perguntar toda vez)
 func mostrar_escolha(conta: Dictionary) -> void:
+	_livrar()
 	if m.lentidao: # linha do tempo da entrada (lentidao.gd)
 		m.lentidao.marcar("escolha")
 	_cobrindo = false
