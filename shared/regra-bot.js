@@ -708,6 +708,11 @@ export function passoDungeonClaBot(ctx, j, dt) {
     const b = def.T.amostras[0];
     if (Math.hypot(b.x - j.x, b.z - j.z) > DUNGEON_CLA.perto && !ctx.irLongeAmiga(j, b.x, b.z, dt)) return true;
     // na boca da gruta: faz o passe com o material do clã (ou usa o que já tem) e abre o selo para o grupo
+    // grupo de verdade (simulado do zero, 2026-12-23: líder entrava sozinho na Forja porque os recrutas se ocuparam no caminho
+    // e gastava o passe para perder): sem pelo menos a metade do grupo planejado livre (e 2 de 2+), espera na boca; se não
+    // vierem até DUNGEON_CLA.viagem, desiste sem gastar o passe (o teste do tempo lá em cima)
+    { const livres = G.grupo.filter((id) => { const o = corpoDe(ctx, id); return o && o !== j && !o.morto && livreDungeonCla(ctx, o); }).length + 1;
+      if (livres < Math.min(G.grupo.length, Math.max(2, Math.ceil(G.grupo.length / 2)))) { if (!G.esperaBoca) { G.esperaBoca = true; ctx.evolucaoAmiga?.(j, 'dungeon', `dungeon do clã: esperando o grupo na boca (${livres} de ${G.grupo.length} livres)`); } return true; } }
     const ls = bolsasDoCla(ctx, C, j);
     if (!temPasseCla(ls, def)) { G.fase = 'feita'; ctx.evolucaoAmiga?.(j, 'dungeon', 'dungeon do clã: o material do passe acabou'); return false; }
     if (contarNas(ls, def.passe.k) > 0) gastarNas(ls, def.passe.k, 1); else for (const [k, n] of Object.entries(def.passe.usa)) gastarNas(ls, k, n);
