@@ -37,6 +37,16 @@ s.carregarClasNpc(null);
 const ID = D.MUNDO_SEMPRE.id;
 s.paineis.set(ID, '');
 const CLAS_ATIVOS = CLAS_NPC.filter((C) => ATIVOS.includes(C.lider)).map((C) => C.id);
+// equipamento vestido por raridade (André 2026-12-23: "simulado do zero... já com dungeons e boss": quem sai do Épico):
+// [Comum, Raro, Épico, Lendário, Mítico] contando as peças, e o reforço médio
+const RARS = ['Comum', 'Raro', 'Épico', 'Lendário', 'Mítico'];
+function equipDe(id) {
+  const P = s.jogadores.get(id)?.prog; if (!P) return null;
+  const c = [0, 0, 0, 0, 0]; let e = 0, n = 0;
+  for (const it of Object.values(P.equip || {})) if (it && typeof it === 'object' && it.r != null) { c[Math.max(0, Math.min(4, it.r | 0))]++; e += it.e | 0; n++; }
+  return { r: c, reforco: n ? Math.round(e / n * 10) / 10 : 0 };
+}
+const eqTxt = (q) => q ? q.r.map((v, i) => v ? `${v} ${RARS[i]}` : '').filter(Boolean).join(' ') + (q.reforco ? ` +${q.reforco}` : '') : '?';
 for (const ctx of s.amigosIa) if (ATIVOS.includes(ctx.AMIGA.id) || CLAS_ATIVOS.includes(ctx.AMIGA.clanpc)) ctx.amigaEntrar(ID, false); // o líder e os recrutas com que o clã nasce (NIVEL)
 // clã fora desta rodada: nunca contrata (o recruta entraria no mundo)
 for (const C of CLAS_NPC) if (!ATIVOS.includes(C.lider)) s.clasNpc[C.id].prox = Infinity;
@@ -174,7 +184,7 @@ function retrato(t) {
     const bau = {}; for (const o of E.bau || []) if (o?.k) bau[o.k] = (bau[o.k] | 0) + (o.n || 1);
     const B = s.baseDoClaNpc?.(C), cidade = B ? { x: B.x, z: B.z, ...s.cidadeInfo(B) } : null; // a cidade do clã (shared/cidade.js)
     return { subir: sub.falta || 'pode subir', bau, cidade, carrinho: L.prog.carrinho?.lv || (L.prog.mochila.some((o) => o?.k === 'carrinho') ? 1 : 0) }; };
-  return r.map((K) => ({ ...K, ...extra(K.id), membros: K.membros.filter((m) => m.noMundo !== false).map((m) => ({ id: m.id, nome: m.nome, papel: m.papel, nv: m.nv, ouro: m.ouro, vigor: m.vigor, fn: m.fn?.k || null, r: m.fn?.r || null, status: m.status, fase: m.fase, av: m.av, vigorAgora: m.vigor, levar: m.levar, coleta: m.coleta })) }));
+  return r.map((K) => ({ ...K, ...extra(K.id), membros: K.membros.filter((m) => m.noMundo !== false).map((m) => ({ id: m.id, nome: m.nome, papel: m.papel, nv: m.nv, ouro: m.ouro, vigor: m.vigor, fn: m.fn?.k || null, r: m.fn?.r || null, status: m.status, fase: m.fase, av: m.av, vigorAgora: m.vigor, levar: m.levar, coleta: m.coleta, eq: equipDe(m.id) })) }));
 }
 
 const passos = Math.round(DIAS * 86400 / DT), porAmostra = Math.round(AMOSTRA / DT);
@@ -188,7 +198,7 @@ for (let i = 1; i <= passos; i++) {
       const ms = performance.now() - t0;
       console.log(`dia ${d} feito em ${(ms / 60000).toFixed(1)} min reais`);
       { const T = relatorioTeleportes(), tot = T.reduce((a, r) => a + (r.total | 0), 0); const por = {}; for (const r of T) for (const [b, n] of Object.entries(r.bots || {})) por[b] = (por[b] | 0) + n; const mot = {}; for (const r of T) for (const [m, n] of Object.entries(r.motivos || {})) mot[m] = (mot[m] | 0) + n; console.log(`  teleportes (destrava) até agora: ${tot} ${JSON.stringify(mot)} ${JSON.stringify(por)}`); } // André 2026-12-03: anotar cada destrava
-      for (const K of R.filter((K) => K.membros.length)) console.log(`  ${K.nome}: clã Nv ${K.nv}, cofre ${K.cofre}, ${K.membros.map((m) => `${m.nome} Nv ${m.nv}`).join(', ')}`);
+      for (const K of R.filter((K) => K.membros.length)) console.log(`  ${K.nome}: clã Nv ${K.nv}, cofre ${K.cofre}, ${K.membros.map((m) => `${m.nome} Nv ${m.nv} [${eqTxt(m.eq)}]`).join(', ')}`);
       for (const K of R.filter((K) => K.cidade)) { const Ci = K.cidade, pr = Ci.pr.filter((p) => !p.obra); console.log(`  cidade ${K.nome}: Era ${Ci.era}, ${pr.length} prédios (${Ci.pr.length - pr.length} em obra)${Ci.falta ? ' · ' + Ci.falta : ''}`); }
       for (const g of dungeons.filter((g) => g.dia === d)) console.log(`  dungeon ${g.n}: ${g.dg} ${g.ok ? 'VENCEU' : 'perdeu'} em ${Math.round(g.seg / 60)} min às ${g.hora} (grupo ${g.grupo ?? '?'}: Nv ${g.nvs.join('/')})${g.itens.length ? ' · baú ' + g.itens.map((i) => i.k + (i.n > 1 ? ' x' + i.n : '')).join(', ') : ''}`);
       for (const x of diarioDgRaid.filter((x) => x.dia === d && /sem material|não tem|nenhuma/i.test(x.txt))) console.log(`  [${x.hora}] ${x.id}: ${x.txt}`);
