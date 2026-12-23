@@ -149,16 +149,23 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 			muda = true
 	if muda:
 		load("res://armadura.gd").tingir_v5(no)
+	var tp := Time.get_ticks_usec()
+	# FPS 2026-12-23 (Poco, PvP perto do Juncal, app 5644): o:aparencia de 100 a 145 ms num quadro e só ~30 disso era o
+	# Lore (ar:lore). As partes abaixo vão para o registro das travadas ("ap:...", 1 ms ou mais) para achar o resto.
 	var alt = a.get("altura")
 	no.scale = Vector3.ONE * (float(alt) if alt != null else 1.0)
 	# antes das cores e do penteado: o rosto de outro modelo (rosto.gd) pega as cores e o cabelo se encaixa nele
 	preload("res://rosto.gd").aplicar(no, a.get("rosto"))
+	tp = _marca_ap("ap:rosto", tp)
 	# formato do olho (os olhos de outro rosto no rosto da cabeça; André 2026-12-16)
 	preload("res://rosto.gd").aplicar_olho(no, a.get("olho"))
+	tp = _marca_ap("ap:olho", tp)
 	# formato do rosto (queixo, mandíbula, bochechas; rosto_formas.gd, André 2026-12-15), no rosto que estiver na cabeça
 	preload("res://rosto_formas.gd").aplicar(no, a.get("forma"))
+	tp = _marca_ap("ap:forma", tp)
 	# íris, nariz e boca soltos do VRoid (rosto_pecas.gd, André 2026-12-15), no rosto que estiver na cabeça
 	preload("res://rosto_pecas.gd").aplicar(no, a)
+	tp = _marca_ap("ap:pecas", tp)
 	# antes das cores: o cabelo trocado também pega a cor de cabelo escolhida
 	if esperar:
 		preload("res://penteado.gd").aplicar(no, a.get("penteado"))
@@ -167,6 +174,7 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 	if CABELO_NOVO:
 		preload("res://cabelo.gd").preparar(no) # o cabelo do próprio corpo ganha a cor das pontas
 		preload("res://cabelo.gd").balancar(no) # e as pontas balançam quando a cabeça mexe
+	tp = _marca_ap("ap:cabelo", tp)
 	for mi in no.find_children("*", "MeshInstance3D", true, false):
 		var malha: Mesh = mi.mesh
 		if malha == null or mi.has_meta("lore"):
@@ -204,6 +212,7 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 			if idx >= 0:
 				var v = a.get(k)
 				mi.set_blend_shape_value(idx, (float(v) if v != null else 1.0) - 1.0)
+	tp = _marca_ap("ap:cores", tp)
 	# touca do rapaz (penteado.gd touca: a careca entre as mechas) na cor do cabelo à mostra
 	if no.find_child("ToucaCabelo", true, false) != null:
 		var cor_t = _cor(int(a.cabelo)) if a.get("cabelo") != null else null
@@ -221,8 +230,17 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 		no.set_meta("pele_cor", Color(l, l, l).lerp(c, 0.85) * Color(1.0, 0.9, 0.84))
 	elif no.has_meta("pele_cor"):
 		no.remove_meta("pele_cor")
+	tp = _marca_ap("ap:touca", tp)
 	load("res://armadura.gd").atualizar_pele(no)
+	tp = _marca_ap("ap:pele", tp)
 	preload("res://realista.gd").aplicar(no)
+	_marca_ap("ap:realista", tp)
+
+static func _marca_ap(nome: String, t0: int) -> int: # o mesmo de armadura.gd _parte (registro das travadas)
+	var agora := Time.get_ticks_usec()
+	if agora - t0 >= 1000 and Engine.has_meta("lentidao"):
+		Engine.get_meta("lentidao").ev(nome, t0)
+	return agora
 
 # Conselho 2026-11-14 (registros do celular: o primeiro corpo de outro jogador custava 150 a 300 ms num quadro): a média
 # da textura lê a imagem da placa (get_image espera o desenho) e descomprime. aquecer.gd chama isto atrás da capa
