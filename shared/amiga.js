@@ -18,11 +18,12 @@ import { MISSOES_LIGA, DIARIAS, DUELO, PVP, IA_CONVERSA, DIALOGO, REACOES, COMAN
 import { CLAS_NPC, AMIGA as CECILIA_DEF, DARIO as DARIO_DEF } from './dados.js'; // recusa do soldado com o clã (André 2026-11-25)
 import { CEREBRO, NPC_VIDA, NPC_SEM_NEVOA, NPC_CASA_BASE, HEROI, HABILIDADES, CURA, CONSTRUCOES, PLANTAS, HORTA, VILA_LOTES, CASA, ITENS, TIME, MONTARIAS, fasePlanta, COLETA, PESCA, FERRAMENTAS_FAZENDA, TIPOS_INIMIGO, VEICULOS, DROPS, SUBIDA } from './dados.js';
 import { noLago, AGUA } from './relevo.js';
+import { dentroDoMapa } from './mapa.js';
 import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -507,6 +508,7 @@ export const Amiga = {
     if (!ia.portao) this.portaCasaAmiga(j); // dentro da casa dele, indo para fora: pela porta
     if (!ia.portao) this.muroBaseAmiga(j);
     if (ia.portao && this.portaoBaseAmiga(j)) return; // saindo ou entrando na base do clã pelo portão (muroBaseAmiga)
+    if (ia.contorno && e && Math.hypot(e.mx, e.mz) > 0.15 && this.seguirContornoAmiga(j)) return; // contornando o obstáculo (BOT_CONTORNO)
     if (dv && this.tempo < dv.ate && e && Math.hypot(e.mx, e.mz) > 0.15) { // desviando: anda de lado (um pouco para a frente)
       let mx = e.mx * 0.3 + e.mz * dv.lado, mz = e.mz * 0.3 - e.mx * dv.lado; const n = Math.hypot(mx, mz) || 1;
       j.entrada = { mx: mx / n, mz: mz / n, correr: e.correr };
@@ -549,6 +551,7 @@ export const Amiga = {
     const lado = (x, z) => bases.map((b) => Math.abs(x - b.x) < b.h && Math.abs(z - b.z) < b.h ? 1 : 0).join('');
     const ladoJ = lado(j.x, j.z);
     const livre = (x, z) => this.livreParaHeroi(j, x, z) && (naAgua || fundoAgua(x, z) < AGUA.peito - 0.3) && this.terreno.altura(x, z, j.y) > j.y - 3 && lado(x, z) === ladoJ;
+    if (this.contornoAmiga(j, alvo || { x: j.x + dx / (Math.hypot(dx, dz) || 1) * 15, z: j.z + dz / (Math.hypot(dx, dz) || 1) * 15 })) return; // antes de pular: dá a volta andando (BOT_CONTORNO)
     const p = pontoDestrava(livre, j.x, j.z, dx, dz); if (!p) return;
     this.teleRegAmiga(j, p, 'destrava 15 s'); this.teleportes = (this.teleportes | 0) + 1; this.destravas = (this.destravas | 0) + 1;
     j.montado = null; // desce do lobo: montado ele não pula a cerca nem sobe o degrau
@@ -587,6 +590,51 @@ export const Amiga = {
     ia.barcoTerra = 0; j.veiculo = null; devolverBarquinho(j.prog); j.progSujo = true;
     Object.assign(j, { y: this.terreno.altura(j.x, j.z, j.y + 3), vy: 0, chao: true });
   },
+  // CONTORNO (regra única, shared/regra-bot.js BOT_CONTORNO; André 2026-12-23): olha o chão de agora em volta dele e acha
+  // o caminho andando até o alvo. Não repete do mesmo lugar (2,5 m) em `espera`x10 s: aí vale o desvio e o destrava de antes
+  contornoAmiga(j, alvo) {
+    const ia = j.ia, R = BOT_CONTORNO, Q = BOT_DESTRAVA;
+    if (!alvo || !Number.isFinite(alvo.x) || j.morto || j.veiculo || j.esc) return false;
+    if (Math.hypot(alvo.x - j.x, alvo.z - j.z) < 1) return false;
+    const U = ia.contornoDe; if (U && this.tempo - U.t < R.espera * 10 && Math.hypot(U.x - j.x, U.z - j.z) < Q.raio) return false;
+    ia.contornoDe = { x: j.x, z: j.z, t: this.tempo };
+    // o que tem de sólido em volta (círculos: paredes de peça, árvores, pedras, totens; o resto é chão alto no terreno)
+    const raio = R.raio + 2, perto = new Set();
+    for (const k of this.obstaculos) if (Math.abs(k.x - j.x) < raio && Math.abs(k.z - j.z) < raio) perto.add(k);
+    for (let x = -raio; x <= raio; x += 12) for (let z = -raio; z <= raio; z += 12) for (const k of this.pertoNaMata(j.x + x, j.z + z)) perto.add(k);
+    const sol = [...perto].filter((k) => !k.gente && !(k.veio && this.veioVazio(k.veio, j)));
+    const naAgua = fundoAgua(j.x, j.z) > AGUA.peito - 0.3, T = this.terreno, y0 = j.y;
+    const livre = (x, z) => {
+      if (!dentroDoMapa(this.mapa, x, z, 2.2)) return null;
+      if (j.prog && zonaFechadaEm(j.prog, x, z)) return null;
+      if (!j.caverna && !j.corrida && this.alemDoSelo?.(x, z, y0)) return null;
+      if (!naAgua && fundoAgua(x, z) > AGUA.peito - 0.3) return null;
+      const h = T.altura(x, z, y0 + SUBIDA.degrau);
+      for (const k of sol) if ((k.alto == null || h < k.alto - 0.05) && Math.hypot(x - k.x, z - k.z) < k.r + 0.4) return null;
+      return h;
+    };
+    const sobe = (ha, hb) => hb - ha <= SUBIDA.degrau && ha - hb <= 3;
+    const pts = contornoBot({ x: j.x, z: j.z, y: j.y }, alvo, livre, sobe);
+    if (!pts) return false;
+    j.montado = null; // a pé: passo curto, cabe na volta da quina
+    ia.contorno = { pts, i: 0, ate: this.tempo + pts.length * R.porPonto * 3 + 3, ax: alvo.x, az: alvo.z };
+    this.contornos = (this.contornos | 0) + 1;
+    return true;
+  },
+  // anda pelos pontos do contorno (por cima da direção que a cabeça escolheu); acabou, venceu o tempo ou o alvo mudou: larga
+  seguirContornoAmiga(j) {
+    const ia = j.ia, C = ia.contorno, e = j.entrada;
+    if (this.tempo > C.ate || j.morto || j.veiculo) { ia.contorno = null; return false; }
+    let p = C.pts[C.i];
+    while (p && Math.hypot(p.x - j.x, p.z - j.z) < BOT_CONTORNO.chega) p = C.pts[++C.i];
+    if (!p) { ia.contorno = null; return false; }
+    // a cabeça mudou de ideia (outro alvo, bem para outro lado): larga o contorno
+    const n = Math.hypot(e.mx, e.mz) || 1, ax = C.ax - j.x, az = C.az - j.z, an = Math.hypot(ax, az) || 1;
+    if ((e.mx * ax + e.mz * az) / n / an < -0.2) { ia.contorno = null; return false; }
+    const dx = p.x - j.x, dz = p.z - j.z, d = Math.hypot(dx, dz) || 1;
+    j.entrada = { mx: dx / d, mz: dz / d, correr: e.correr };
+    return true;
+  },
   // registra o teleporte (relatório das 9h, regra-bot.js registrarTeleporte): quem, de onde, para onde, por quê e o que travou
   teleRegAmiga(j, para, motivo) {
     try { registrarTeleporte({ bot: this.AMIGA.nome || this.AMIGA.id, x: j.x, z: j.z, para, motivo, obst: this.obstaculoAmiga(j, para) }); } catch { /* o registro nunca para o bot */ }
@@ -622,6 +670,8 @@ export const Amiga = {
     const av = ia.av;
     if (av?.passeio) { av.passeio = null; this.pararAmiga(j); return; } // passeio à toa: fica parado e depois escolhe outro canto
     const alvo = ia.fase === 'andar' && !av && !ia.noTime ? ia.rota?.[0] : ia.mira;
+    { const v = ia.viagem, vw = v?.rota?.[v.i], a = ia.portao?.[0] || alvo || (vw && Number.isFinite(vw.x) ? vw : null), n = Math.hypot(e.mx, e.mz) || 1;
+      if (!j.veiculo && this.contornoAmiga(j, a || { x: j.x + e.mx / n * 15, z: j.z + e.mz / n * 15 })) { ia.desvioParede = null; return; } } // dá a volta no que tapa (prédio, muro, cerca, pedra), seja onde for
     if ((ia.tentaParede = (ia.tentaParede || 0) + 1) > P.desvios && !j.time && alvo && Math.hypot(alvo.x - j.x, alvo.z - j.z) < P.salto && !j.montado) {
       this.teleRegAmiga(j, alvo, 'parede'); this.teleportes = (this.teleportes | 0) + 1; ia.tentaParede = 0; ia.desvioParede = null;
       Object.assign(j, { x: alvo.x, z: alvo.z, y: this.terreno.altura(alvo.x, alvo.z) });
