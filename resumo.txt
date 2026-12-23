@@ -1,0 +1,133 @@
+dia 1 feito em 7.8 min reais
+  teleportes (destrava) até agora: 10 {"destrava 15 s":8,"destrava: degrau":2} {"Gael":8,"Sigrun":1,"Varek":1}
+  Lobos da Geada: clã Nv 1, cofre 0, Gael Nv 53 [1 Comum 7 Raro +4]
+  Corvos do Gelo: clã Nv 1, cofre 906, Varek Nv 51 [4 Comum 4 Raro +2]
+  Garras da Nevasca: clã Nv 1, cofre 1500, Sigrun Nv 53 [1 Comum 7 Raro +3.3]
+  cidade Lobos da Geada: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  cidade Corvos do Gelo: Era 1, 1 prédios (0 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Garras da Nevasca: Era 1, 1 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  raid geada: Chifre-de-Ferro Nv 48, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 2 feito em 17.2 min reais
+  teleportes (destrava) até agora: 31 {"destrava 15 s":12,"destrava: degrau":19} {"Gael":12,"Sigrun":8,"Varek":11}
+  Lobos da Geada: clã Nv 1, cofre 12472, Gael Nv 63 [8 Raro +4.6]
+  Corvos do Gelo: clã Nv 1, cofre 12697, Varek Nv 63 [2 Comum 6 Raro +3.4]
+  Garras da Nevasca: clã Nv 1, cofre 12882, Sigrun Nv 64 [1 Comum 7 Raro +4]
+  cidade Lobos da Geada: Era 1, 5 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 1, 5 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 1, 5 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 5 min às 12:55 (grupo 1: Nv 63) · baú reliquia_epica, espada, pocao x3, selo_raro
+  dungeon Garras da Nevasca: montanha VENCEU em 5 min às 17:18 (grupo 1: Nv 64) · baú reliquia_epica, chapeu, pocao x3, selo_epico
+  raid geada: Chifre-de-Ferro Nv 48 > Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 3 feito em 27.6 min reais
+  teleportes (destrava) até agora: 66 {"destrava: degrau":50,"destrava 15 s":16} {"Varek":13,"Sigrun":26,"Gael":27}
+  Lobos da Geada: clã Nv 1, cofre 27910, Gael Nv 68 [6 Raro 2 Épico +5.5]
+  Corvos do Gelo: clã Nv 1, cofre 26339, Varek Nv 69 [8 Raro +4.6]
+  Garras da Nevasca: clã Nv 1, cofre 33251, Sigrun Nv 69 [8 Raro +4.6]
+  cidade Lobos da Geada: Era 1, 5 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 1, 5 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 1, 5 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 4 min às 13:26 (grupo 1: Nv 67) · baú botas, pocao x4, runa_epica
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 17:13 (grupo 1: Nv 68) · baú reliquia_epica, chapeu, pocao x3, runa_rara, tomo
+  dungeon Garras da Nevasca: montanha VENCEU em 4 min às 18:47 (grupo 1: Nv 69) · baú chapeu, pocao x2, selo_raro, tomo
+  raid geada: Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  [diag] {"dia":4,"hora":"16:39:32","n":1,"motivo":"dungeon: saiu sozinho","bot":"Varek","de":[41,633,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":"velados","segue":null,"viagem":null,"fn":null,"lider":{"nome":"Varek","x":41,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"ir","dg":"velados","grupo":["varek"],"t0":319140}}
+  [diag] {"dia":4,"hora":"16:40:33","n":2,"motivo":"dungeon: saiu sozinho","bot":"Varek","de":[41,634,9],"para":[69,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":"velados","segue":null,"viagem":null,"fn":null,"lider":{"nome":"Varek","x":41,"z":634,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"ir","dg":"velados","grupo":["varek"],"t0":319140}}
+  [diag] {"dia":4,"hora":"16:41:34","n":3,"motivo":"dungeon: saiu sozinho","bot":"Varek","de":[42,633,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":"velados","segue":null,"viagem":null,"fn":null,"lider":{"nome":"Varek","x":42,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"ir","dg":"velados","grupo":["varek"],"t0":319140}}
+dia 4 feito em 38.0 min reais
+  teleportes (destrava) até agora: 373 {"destrava 15 s":301,"destrava: degrau":55,"dungeon: saiu sozinho":16,"parede":1} {"Sigrun":152,"Varek":181,"Gael":40}
+  Lobos da Geada: clã Nv 1, cofre 55744, Gael Nv 71 [6 Raro 2 Épico +5.5]
+  Corvos do Gelo: clã Nv 1, cofre 53362, Varek Nv 72 [8 Raro +4.6]
+  Garras da Nevasca: clã Nv 1, cofre 59352, Sigrun Nv 73 [8 Raro +4.6]
+  cidade Lobos da Geada: Era 1, 5 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 1, 5 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 1, 5 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 4 min às 11:53 (grupo 1: Nv 70) · baú peitoral, pocao x2, selo_raro
+  dungeon Garras da Nevasca: velados perdeu em 7 min às 16:51 (grupo 1: Nv 73)
+  dungeon Corvos do Gelo: velados perdeu em 8 min às 17:07 (grupo 1: Nv 72)
+  raid geada: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 5 feito em 49.0 min reais
+  teleportes (destrava) até agora: 453 {"destrava: degrau":68,"destrava 15 s":365,"dungeon: saiu sozinho":16,"parede":4} {"Gael":20,"Sigrun":141,"Varek":241,"Gabriel":51}
+  Lobos da Geada: clã Nv 2, cofre 95923, Gael Nv 74 [4 Raro 4 Épico +4.5], Gabriel Nv 58 [2 Comum 6 Raro +1.5]
+  Corvos do Gelo: clã Nv 1, cofre 81487, Varek Nv 74 [8 Raro +4.6]
+  Garras da Nevasca: clã Nv 1, cofre 109828, Sigrun Nv 75 [7 Raro 1 Épico +4]
+  cidade Lobos da Geada: Era 2, 9 prédios (1 em obra) · Para a Era Vila falta: casas 2/4
+  cidade Corvos do Gelo: Era 1, 5 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 1, 5 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 5 min às 11:58 (grupo 2: Nv 73/24) · baú botas, pocao x3, runa_rara
+  raid geada: Colosso Gélido Nv 76 > Chifre-de-Ferro Nv 48, até 4 bots querendo, 2 no encontro, BOSS CAIU
+dia 6 feito em 59.4 min reais
+  teleportes (destrava) até agora: 357 {"destrava: degrau":81,"destrava 15 s":272,"parede":4} {"Sigrun":132,"Varek":115,"Gabriel":105,"Gael":4,"Laura":1}
+  Lobos da Geada: clã Nv 2, cofre 121359, Gael Nv 76 [4 Raro 4 Épico +5.8], Gabriel Nv 71 [8 Raro +1.8]
+  Corvos do Gelo: clã Nv 2, cofre 90864, Varek Nv 76 [8 Raro +4.6], Laura Nv 34 [6 Comum 2 Raro +0.3]
+  Garras da Nevasca: clã Nv 1, cofre 149548, Sigrun Nv 78 [6 Raro 2 Épico +5.5]
+  cidade Lobos da Geada: Era 2, 11 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 2, 6 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Garras da Nevasca: Era 1, 5 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 3 min às 11:56 (grupo 2: Nv 75/67) · baú cajado, pocao x4, runa_rara
+  dungeon Garras da Nevasca: montanha VENCEU em 3 min às 16:49 (grupo 1: Nv 77) · baú cajado, pocao x4, selo_raro
+  raid geada: Garra do Abismo Nv 62, até 4 bots querendo, 3 no encontro, BOSS CAIU
+dia 7 feito em 70.2 min reais
+  teleportes (destrava) até agora: 457 {"destrava: degrau":116,"destrava 15 s":330,"parede":11} {"Sigrun":135,"Gabriel":121,"Gael":72,"Varek":53,"Laura":53,"Roberto":23}
+  Lobos da Geada: clã Nv 3, cofre 156223, Gael Nv 80 [4 Raro 4 Épico +6.4], Gabriel Nv 78 [7 Raro 1 Épico +1.9], Roberto Nv 58 [5 Comum 3 Raro +1.5]
+  Corvos do Gelo: clã Nv 2, cofre 137776, Varek Nv 78 [8 Raro +5.5], Laura Nv 64 [8 Raro +4.3]
+  Garras da Nevasca: clã Nv 1, cofre 189870, Sigrun Nv 81 [6 Raro 2 Épico +5.5]
+  cidade Lobos da Geada: Era 3, 12 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, taverna, fazenda
+  cidade Corvos do Gelo: Era 2, 11 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 1, 5 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 3 min às 11:57 (grupo 2: Nv 79/75) · baú capa, pocao x2, selo_raro
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:43 (grupo 2: Nv 78/63) · baú capa, pocao x4, selo_raro
+  dungeon Garras da Nevasca: cristal perdeu em 14 min às 16:56 (grupo 1: Nv 80)
+  raid geada: Garra do Abismo Nv 62 > Chifre-de-Ferro Nv 48, até 6 bots querendo, 6 no encontro, BOSS CAIU
+dia 8 feito em 80.9 min reais
+  teleportes (destrava) até agora: 543 {"destrava 15 s":377,"destrava: degrau":152,"parede":14} {"Gabriel":99,"Laura":105,"Gael":78,"Sigrun":105,"Varek":116,"Roberto":40}
+  Lobos da Geada: clã Nv 3, cofre 166270, Gael Nv 83 [4 Raro 4 Épico +6.4], Gabriel Nv 84 [3 Raro 5 Épico +4.8], Roberto Nv 68 [7 Raro 1 Épico +5.5]
+  Corvos do Gelo: clã Nv 2, cofre 198148, Varek Nv 81 [7 Raro 1 Épico +5.4], Laura Nv 72 [8 Raro +4.3]
+  Garras da Nevasca: clã Nv 1, cofre 241951, Sigrun Nv 83 [6 Raro 2 Épico +5.5]
+  cidade Lobos da Geada: Era 3, 16 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 2, 11 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 1, 5 prédios (0 em obra)
+  dungeon Lobos da Geada: velados VENCEU em 5 min às 11:58 (grupo 2: Nv 82/81) · baú reliquia_epica, espada, pocao x4, runa_epica
+  dungeon Garras da Nevasca: montanha VENCEU em 3 min às 16:50 (grupo 1: Nv 83) · baú colar, pocao x2, selo_epico, tomo
+  dungeon Corvos do Gelo: rio perdeu em 18 min às 17:04 (grupo 2: Nv 80/70)
+  raid geada: Garra do Abismo Nv 62, até 6 bots querendo, 6 no encontro, BOSS CAIU
+dia 9 feito em 93.0 min reais
+  teleportes (destrava) até agora: 776 {"destrava: degrau":211,"destrava 15 s":555,"parede":10} {"Roberto":69,"Gabriel":109,"Laura":126,"Varek":290,"Sigrun":145,"Gael":9,"Bárbara":16,"Luís":12}
+  Lobos da Geada: clã Nv 3, cofre 211334, Gael Nv 86 [3 Raro 5 Épico +6.4], Gabriel Nv 87 [1 Raro 7 Épico +4.5], Roberto Nv 79 [7 Raro 1 Épico +5.8]
+  Corvos do Gelo: clã Nv 3, cofre 214091, Varek Nv 83 [7 Raro 1 Épico +5.5], Laura Nv 78 [7 Raro 1 Épico +3.9], Luís Nv 55 [7 Comum 1 Raro +0.4]
+  Garras da Nevasca: clã Nv 2, cofre 261222, Sigrun Nv 86 [5 Raro 3 Épico +6], Bárbara Nv 58 [2 Comum 6 Raro +0.8]
+  cidade Lobos da Geada: Era 3, 16 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 3, 12 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, taverna, fazenda
+  cidade Garras da Nevasca: Era 2, 8 prédios (1 em obra) · Para a Era Vila falta: casas 2/4, vendinha
+  dungeon Lobos da Geada: cristal VENCEU em 12 min às 12:03 (grupo 3: Nv 85/86/75) · baú reliquia_epica, colar, pocao x4, selo_epico
+  dungeon Garras da Nevasca: montanha VENCEU em 8 min às 16:51 (grupo 2: Nv 85/55) · baú espada, pocao x4, runa_rara, tomo
+  raid geada: Chifre-de-Ferro Nv 48, até 8 bots querendo, 5 no encontro, BOSS CAIU
+dia 10 feito em 105.3 min reais
+  teleportes (destrava) até agora: 873 {"destrava: degrau":263,"destrava 15 s":603,"parede":7} {"Gael":62,"Roberto":111,"Gabriel":156,"Laura":118,"Varek":234,"Sigrun":98,"Bárbara":61,"Luís":27,"Fernanda":6}
+  Lobos da Geada: clã Nv 3, cofre 258009, Gael Nv 89 [3 Raro 5 Épico +7.3], Gabriel Nv 90 [6 Épico 2 Lendário +4.9], Roberto Nv 85 [7 Raro 1 Épico +5.8]
+  Corvos do Gelo: clã Nv 3, cofre 217852, Varek Nv 85 [7 Raro 1 Épico +5.6], Laura Nv 82 [4 Raro 4 Épico +3.3], Luís Nv 67 [7 Raro 1 Épico +3.9]
+  Garras da Nevasca: clã Nv 3, cofre 279509, Sigrun Nv 88 [4 Raro 3 Épico 1 Lendário +6.3], Bárbara Nv 72 [1 Comum 7 Raro +2.5], Fernanda Nv 54 [7 Comum 1 Raro +0.5]
+  cidade Lobos da Geada: Era 3, 16 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 3, 16 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 3, 11 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, celeiro, taverna, fazenda
+  dungeon Corvos do Gelo: velados VENCEU em 5 min às 16:48 (grupo 2: Nv 85/67) · baú reliquia_epica, short, pocao x3, selo_epico, tomo
+  dungeon Garras da Nevasca: montanha VENCEU em 3 min às 16:50 (grupo 2: Nv 88/71) · baú peitoral, pocao x2, selo_epico, tomo
+  raid geada: Chifre-de-Ferro Nv 48, até 9 bots querendo, 6 no encontro, BOSS CAIU
+  [diag] {"dia":11,"hora":"11:54:54","n":1,"motivo":"dungeon: alcançar o dono","bot":"Gabriel","de":[-397,1439,-1],"para":[-369,1433],"corrida":{"id":"cr22","dg":"forja","acabou":false,"cla":"geada","tFim":null,"membros":["Gael@dentro","Gabriel@dentro","Roberto@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":906648},"fase":"pensar","av":null,"dgCla":"forja","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":-367,"z":1433,"y":-1,"corrida":"cr22","caverna":{"desde":906648}},"dgClaHoje":{"fase":"dentro","dg":"forja","grupo":["gael","rcmanbdqbcdv","rc9l155jg976"],"t0":906480,"cr":"cr22","t1":906648}}
+  [diag] {"dia":11,"hora":"11:55:00","n":2,"motivo":"dungeon: alcançar o dono","bot":"Gabriel","de":[-373,1434,-1],"para":[-347,1431],"corrida":{"id":"cr22","dg":"forja","acabou":false,"cla":"geada","tFim":null,"membros":["Gael@dentro","Gabriel@dentro","Roberto@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":906648},"fase":"pensar","av":null,"dgCla":"forja","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":-345,"z":1431,"y":-1,"corrida":"cr22","caverna":{"desde":906648}},"dgClaHoje":{"fase":"dentro","dg":"forja","grupo":["gael","rcmanbdqbcdv","rc9l155jg976"],"t0":906480,"cr":"cr22","t1":906648}}
+  [diag] {"dia":11,"hora":"11:58:57","n":1,"motivo":"dungeon: alcançar o dono","bot":"Roberto","de":[-261,1341,-6],"para":[-195,1358],"corrida":{"id":"cr22","dg":"forja","acabou":false,"cla":"geada","tFim":null,"membros":["Gael@dentro","Gabriel@dentro","Roberto@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":906648},"fase":"pensar","av":null,"dgCla":"forja","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":-197,"z":1356,"y":-13,"corrida":"cr22","caverna":{"desde":906648}},"dgClaHoje":{"fase":"dentro","dg":"forja","grupo":["gael","rcmanbdqbcdv","rc9l155jg976"],"t0":906480,"cr":"cr22","t1":906648}}
+  [diag] {"dia":11,"hora":"12:04:37","n":3,"motivo":"dungeon: alcançar o dono","bot":"Gabriel","de":[-216,1337,-13],"para":[-204,1348],"corrida":{"id":"cr22","dg":"forja","acabou":false,"cla":"geada","tFim":null,"membros":["Gael@dentro","Gabriel@dentro","Roberto@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":906648},"fase":"pensar","av":null,"dgCla":"forja","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":-202,"z":1350,"y":-13,"corrida":"cr22","caverna":{"desde":906648}},"dgClaHoje":{"fase":"dentro","dg":"forja","grupo":["gael","rcmanbdqbcdv","rc9l155jg976"],"t0":906480,"cr":"cr22","t1":906648}}
+  [diag] {"dia":11,"hora":"12:06:58","n":2,"motivo":"dungeon: alcançar o dono","bot":"Roberto","de":[-200,1360,-13],"para":[-263,1332],"corrida":{"id":"cr22","dg":"forja","acabou":false,"cla":"geada","tFim":null,"membros":["Gael@dentro","Gabriel@dentro","Roberto@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":906648},"fase":"pensar","av":null,"dgCla":"forja","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":-260,"z":1331,"y":-6,"corrida":"cr22","caverna":{"desde":906648}},"dgClaHoje":{"fase":"dentro","dg":"forja","grupo":["gael","rcmanbdqbcdv","rc9l155jg976"],"t0":906480,"cr":"cr22","t1":906648}}
+  [diag] {"dia":11,"hora":"16:51:57","n":1,"motivo":"dungeon: alcançar o dono","bot":"Fernanda","de":[18,345,-25],"para":[29,328],"corrida":{"id":"cr24","dg":"cristal","acabou":false,"cla":"geada5","tFim":null,"membros":["Sigrun@dentro","Bárbara@dentro","Fernanda@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":924295.25},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"cristal","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Sigrun","x":29,"z":325,"y":-26,"corrida":"cr24","caverna":{"desde":924295.25}},"dgClaHoje":{"fase":"dentro","dg":"cristal","grupo":["sigrun","rcuavtvbo2wh","rc8cuv6vez5t"],"t0":924060,"cr":"cr24","t1":924295.25}}
+dia 11 feito em 118.3 min reais
+  teleportes (destrava) até agora: 996 {"destrava 15 s":704,"destrava: degrau":267,"parede":17,"dungeon: alcançar o dono":8} {"Bárbara":84,"Roberto":137,"Gabriel":151,"Luís":37,"Laura":120,"Gael":142,"Sigrun":91,"Varek":190,"Fernanda":44}
+  Lobos da Geada: clã Nv 3, cofre 285670, Gael Nv 91 [5 Épico 3 Lendário +4.5], Gabriel Nv 93 [6 Épico 2 Lendário +5], Roberto Nv 89 [7 Raro 1 Épico +5.8]
+  Corvos do Gelo: clã Nv 3, cofre 233840, Varek Nv 87 [6 Raro 2 Épico +6.5], Laura Nv 84 [4 Raro 4 Épico +4.3], Luís Nv 72 [5 Raro 3 Épico +3.9]
+  Garras da Nevasca: clã Nv 3, cofre 305626, Sigrun Nv 91 [4 Raro 3 Épico 1 Lendário +6.5], Bárbara Nv 79 [7 Raro 1 Épico +5.5], Fernanda Nv 68 [8 Raro +2]
+  cidade Lobos da Geada: Era 3, 16 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 3, 16 prédios (0 em obra)
+  cidade Garras da Nevasca: Era 3, 16 prédios (0 em obra)
+  dungeon Lobos da Geada: forja perdeu em 45 min às 12:35 (grupo 3: Nv 90/91/87)
+  dungeon Corvos do Gelo: velados VENCEU em 5 min às 16:49 (grupo 3: Nv 87/83/71) · baú colar, pocao x2, runa_epica
+  dungeon Garras da Nevasca: cristal VENCEU em 13 min às 16:57 (grupo 3: Nv 90/77/67) · baú reliquia_lendaria, espada, pocao x2, runa_epica, tomo
+  raid geada: Garra do Abismo Nv 62, até 9 bots querendo, 6 no encontro, BOSS CAIU
+  [diag] {"dia":12,"hora":"16:41:00","n":1,"motivo":"dungeon: alcançar o dono","bot":"Laura","de":[-180,-214,-6],"para":[-164,-195],"corrida":{"id":"cr26","dg":"velados","acabou":false,"cla":"geada3","tFim":null,"membros":["Varek@dentro","Laura@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":1010407.5},"fase":"pensar","av":null,"dgCla":"velados","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Varek","x":-162,"z":-194,"y":-7,"corrida":"cr26","caverna":{"desde":1010407.5}},"dgClaHoje":{"fase":"dentro","dg":"velados","grupo":["varek","rcyguddbmbv2"],"t0":1010340,"cr":"cr26","t1":1010407.5}}
