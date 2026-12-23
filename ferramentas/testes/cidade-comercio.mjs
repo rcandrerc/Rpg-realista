@@ -100,3 +100,15 @@ ok(CIDADE.eras[2].subir.predios.includes('comercio'), 'a Aldeia pede a Casa do C
     ok(Cd.pr.some((p) => p.t === 'comercio'), 'líder bot na Vila sem a Casa do Comércio começa a obra dela');
   } else ok(false, 'clã bot com cidade para o teste');
 }
+
+// a mestra da Guilda (André 2026-12-23: "só tá faltando o npc da guilda"): de corpo, do lado do quadro; perto dela a Guilda
+// vale e a conversa responde
+{
+  const q = T.npcs.find((o) => o[0] === 'guilda');
+  ok(q && Math.hypot(q[1] - -3.2, q[2] - 3.6) < 2.5, 'a mestra da Guilda do lado do quadro');
+  const [gx, gz] = naPeca(R, q[1] + 1.2, q[2]);
+  ok(s.pertoDaGuilda({ x: gx, z: gz }), 'perto da mestra da Guilda a Guilda vale');
+  const gd = readFileSync(new URL('../../godot-prototipo/base_cla.gd', import.meta.url), 'utf8'), cv = readFileSync(new URL('../../godot-prototipo/cidade_viva.gd', import.meta.url), 'utf8');
+  ok(gd.includes('"guilda": ["guilda"]') && gd.includes('"guilda": "Mestra da Guilda"') && /"guilda": \["shino"/.test(gd), 'app: a mestra da Guilda tem roupa, nome e o botão da Guilda');
+  ok(/"alquimia", "guilda"\]/.test(cv), 'app: a mestra da Guilda tem corpo (cidade_viva.gd)');
+}

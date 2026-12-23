@@ -95,7 +95,7 @@ export const Guilda = {
     return g;
   },
   vantagensDe(j) { const g = j?.prog?.guilda; return vantagensGuilda(g && this.temGuilda(j) ? g.r : -1, diaDiarias(this.agoraMs())); },
-  pertoDaGuilda(j) { return (this.mapa.npcs || []).some((n) => (n.funcao === 'guilda' || n.funcao === 'mural') && Math.hypot(n.x - j.x, n.z - j.z) < GUILDA.perto) || !!this.oficioCidadePerto?.(j.x, j.z, 'mural', GUILDA.perto); }, // e o quadro da Casa do Comércio das cidades (André 2026-12-21)
+  pertoDaGuilda(j) { return (this.mapa.npcs || []).some((n) => (n.funcao === 'guilda' || n.funcao === 'mural') && Math.hypot(n.x - j.x, n.z - j.z) < GUILDA.perto) || !!this.oficioCidadePerto?.(j.x, j.z, ['mural', 'guilda'], GUILDA.perto); }, // e o quadro da Casa do Comércio das cidades (André 2026-12-21)
   // pode fazer a Prova: pontos cheios e nível do próximo rank
   podeProva(j) { const g = j.prog.guilda; return !!g && g.r < ULTIMO && g.pg >= RANKS[g.r].pg && j.prog.nivel >= RANKS[g.r + 1].nv; },
   // algo aconteceu (o mesmo ev/d da história): conta nos contratos pegos que casam e na Prova
