@@ -67,6 +67,24 @@ zerarTeleportes();
   for (let k = 0; k < 3; k++) { const t0 = performance.now(); for (let i = 0; i < 20; i++) { j.ia.contornoDe = null; Object.assign(j, { x: de.x, z: de.z }); x.contornoAmiga(j, alvo); } ms = Math.min(ms, (performance.now() - t0) / 20); }
   ok(ms < 8, `achar o contorno custa ${ms.toFixed(2)} ms`);
 }
+// 6) a ESTRADA por baixo de um prédio (relatório das 9h de 23/12: a cidade da Guarda da Chama construída em cima da estrada,
+//    -300,40 e -310,0, com o "destrava: degrau" pulando o bot de telhado em telhado): a rota da viagem atravessa a Casa do
+//    Governador; o bot dá a volta andando até o ponto da rota do outro lado e segue, sem teleporte
+{
+  const gx0 = CIDADE.governador.centro[0], de = { x: B.x + gx0 - 4, z: B.z + 1 }, y0 = s.terreno.altura(de.x, de.z);
+  const rota = []; for (let k = 0; k <= 24; k++) rota.push({ x: de.x + k * 2, z: de.z });
+  const fim = rota[rota.length - 1], dono = { x: fim.x, z: fim.z, solo: true };
+  const sobre = rota.filter((w) => s.terreno.altura(w.x, w.z, y0 + 30) > y0 + 1).length;
+  Object.assign(j, { x: de.x, z: de.z, y: y0, montado: null, time: null });
+  Object.assign(j.ia, { portao: null, destrava: null, desvioParede: null, contorno: null, contornoDe: null, tentaParede: 0, parede: 0, avanco: null });
+  j.ia.viagem = { rota, i: 0, fx: fim.x, fz: fim.z, novaEm: 1e12, seco: 0, t: 0, x0: j.x, z0: j.z, desvio: 0, lado: 1, falhas: 0, iFalha: -1 };
+  x.cabecaAmiga = function () { j.ia.fase = 'ir'; j.ia.mira = null; if (!x.longeAmiga(j, dono, Math.hypot(dono.x - j.x, dono.z - j.z), 0.05)) j.entrada = { mx: 0, mz: 0 }; };
+  s.teleportes = 0; zerarTeleportes(); x.contornos = 0;
+  let t = 0, chegou = null;
+  for (let i = 0; i < 90 / 0.05 && !chegou; i++) { s.passo(0.05); t += 0.05; if (Math.hypot(fim.x - j.x, fim.z - j.z) < 11) chegou = t; }
+  ok(sobre > 0 && chegou != null && (s.teleportes | 0) === 0, `estrada por baixo da casa (${sobre} pontos em cima dela): deu a volta e seguiu em ${chegou?.toFixed(1)} s, ${s.teleportes | 0} teleporte(s), ${x.contornos} contorno(s) ${JSON.stringify(relatorioTeleportes()[0]?.motivos || {})}`);
+  j.ia.viagem = null;
+}
 // 3) o ponto livre: tenta o lado do destino primeiro e nunca passa de BOT_DESTRAVA.pulo; sem lugar livre, fica
 {
   const p = pontoDestrava((px, pz) => px > 3, 0, 0, 1, 0);

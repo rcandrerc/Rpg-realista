@@ -17,7 +17,7 @@
 import { MISSOES_LIGA, DIARIAS, DUELO, PVP, IA_CONVERSA, DIALOGO, REACOES, COMANDOS_TIME, NPC_SOLDADO, CLA, CLAS_NPC_ORDENS, LIDERES_CLA, MORAL } from './dados.js';
 import { CLAS_NPC, AMIGA as CECILIA_DEF, DARIO as DARIO_DEF } from './dados.js'; // recusa do soldado com o clã (André 2026-11-25)
 import { CEREBRO, NPC_VIDA, NPC_SEM_NEVOA, NPC_CASA_BASE, HEROI, HABILIDADES, CURA, CONSTRUCOES, PLANTAS, HORTA, VILA_LOTES, CASA, ITENS, TIME, MONTARIAS, fasePlanta, COLETA, PESCA, FERRAMENTAS_FAZENDA, TIPOS_INIMIGO, VEICULOS, DROPS, SUBIDA } from './dados.js';
-import { noLago, AGUA } from './relevo.js';
+import { noLago, AGUA, chaoDoRelevo } from './relevo.js';
 import { dentroDoMapa } from './mapa.js';
 import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
@@ -538,7 +538,11 @@ export const Amiga = {
     // alta): sobe com o degrauAmiga, que olha o lugar na altura de lá
     // debaixo da terra (gruta, dungeon) não tem barranco para subir: o chão "30 m acima" é a superfície, e o pulo jogava o bot
     // lá em cima (2026-12-05, simulação: o Dario na Toca dos Velados com a missão de Dungeon saiu da corrida pela rocha)
-    { const w = vv?.rota?.[vv.i]; if (w && !this.naCaverna?.(j) && this.terreno.altura(w.x, w.z, j.y + 30) - j.y > Q.degrauAlto && this.degrauAmiga(j, w)) { ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; } }
+    { const w = vv?.rota?.[vv.i]; if (w && !this.naCaverna?.(j) && this.terreno.altura(w.x, w.z, j.y + 30) - j.y > Q.degrauAlto) {
+      // o "barranco" é um prédio em cima da estrada: dá a volta andando até o ponto da rota no chão; morro de verdade: sobe
+      const q = this.pontoNoChaoViagemAmiga(j, vv);
+      if (q && this.contornoAmiga(j, q.w)) { vv.i = q.k; ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; }
+      if (this.degrauAmiga(j, w)) { ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; } } }
     // para o lado do destino: o ponto do portão, da rota, da mira, da viagem; sem nenhum, para onde ele está tentando andar
     const v = ia.viagem, vw = v?.rota?.[v.i];
     const alvo = ia.portao?.[0] || (ia.fase === 'andar' && !v && !ia.av && ia.rota?.[0]) || ia.mira || (vw && Number.isFinite(vw.x) ? vw : null); // "andar" pela estrada: o ponto da viagem (muroBaseAmiga)
@@ -620,6 +624,17 @@ export const Amiga = {
     ia.contorno = { pts, i: 0, ate: this.tempo + pts.length * R.porPonto * 3 + 3, ax: alvo.x, az: alvo.z };
     this.contornos = (this.contornos | 0) + 1;
     return true;
+  },
+  // o primeiro ponto da rota (a partir do da vez) a 3 m ou mais dele, ainda dentro da grade do contorno, que fica no chão:
+  // nem em cima de prédio, muro, peça ou pedra (o chão ali é o relevo). null: nenhum (morro de verdade ou longe demais)
+  pontoNoChaoViagemAmiga(j, v) {
+    const P = v?.rota, T = this.terreno; if (!P) return null;
+    for (let k = v.i; k < P.length; k++) {
+      const w = P[k]; if (!w || !Number.isFinite(w.x)) return null;
+      const d = Math.hypot(w.x - j.x, w.z - j.z); if (d > BOT_CONTORNO.raio - 2) return null;
+      if (d >= 3 && T.altura(w.x, w.z, j.y + 30) - chaoDoRelevo(w.x, w.z) <= SUBIDA.degrau) return { k, w };
+    }
+    return null;
   },
   // anda pelos pontos do contorno (por cima da direção que a cabeça escolheu); acabou, venceu o tempo ou o alvo mudou: larga
   seguirContornoAmiga(j) {
@@ -2722,7 +2737,11 @@ export const Amiga = {
     v.t += dt;
     if (v.desvio > 0) v.desvio -= dt;
     else if (v.t >= V.preso) {
-      if (Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8) {
+      // a estrada passa por baixo de um prédio, muro ou peça (cidade construída por cima dela; relatório das 9h de 23/12:
+      // -300,40 e -310,0, a cidade da Guarda da Chama): dá a volta andando até o primeiro ponto da rota no chão (BOT_CONTORNO)
+      const q = Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8 && !this.naCaverna?.(j) ? this.pontoNoChaoViagemAmiga(j, v) : null;
+      if (q && this.contornoAmiga(j, q.w)) { v.i = q.k; v.falhas = 0; v.iFalha = -1; v.desvio = 0; }
+      else if (Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8) {
         v.desvio = V.desvio; v.lado = -v.lado;
         if (v.iFalha === v.i) {
           if (++v.falhas >= 3 && v.i < ult) {
