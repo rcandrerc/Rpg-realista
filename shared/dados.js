@@ -4559,7 +4559,7 @@ export const CIDADE = {
   eras: [
     null,
     { nome: 'Acampamento', subir: { casas: 2, predios: ['lenhador', 'pedreira'] } },
-    { nome: 'Aldeia', subir: { casas: 4, predios: ['pescador', 'poco', 'ferraria', 'venda'] } },
+    { nome: 'Aldeia', subir: { casas: 4, predios: ['pescador', 'poco', 'ferraria', 'venda', 'comercio'] } }, // + a Casa do Comércio (André 2026-12-23: "tem que ser pré-requisito pra algum nível, senão ninguém põe")
     { nome: 'Vila', subir: { casas: 6, predios: ['celeiro', 'taverna', 'fazenda'] } }, // André 2026-12-20: "do nível 3 para o 4 tem que ter um celeiro"
     { nome: 'Cidade', subir: { casas: 8, grandes: 2, predios: ['capela', 'estabulo', 'praca'] } },
     { nome: 'Capital' },

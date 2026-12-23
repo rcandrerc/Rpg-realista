@@ -83,3 +83,20 @@ ok(!solido(-1, 6) && !solido(1, 6), 'as portas em arco abertas');
 ok(solido(-3, 5.88) && solido(0, -5.88) && solido(3.88, 0), 'as paredes do salão');
 ok(solido(-6, 4) && solido(6, 4), 'as torres');
 ok(!solido(0, 1), 'o meio do salão livre');
+
+// pré-requisito (André 2026-12-23: "a casa do comércio tem que ser pré-requisito pra algum nível, senão ninguém põe"): a Aldeia
+// só vira Vila com ela; e o líder bot constrói a dele mesmo se a cidade já passou da Aldeia
+ok(CIDADE.eras[2].subir.predios.includes('comercio'), 'a Aldeia pede a Casa do Comércio para virar Vila');
+{
+  const { CLAS_NPC } = await import('../../shared/index.js');
+  const s2 = new Simulacao(MAPA_CLAREIRA); s2.carregarClasNpc(null); s2.passoBasesNpc();
+  const CN = CLAS_NPC.find((C) => s2.baseDoClaNpc(C)), B2 = s2.baseDoClaNpc?.(CN), E2 = s2.clasNpc?.[CN.id];
+  if (B2 && E2) {
+    B2.nv = 3; const Cd = s2.cidadeDe(B2); delete Cd.gov;
+    const quer = [...CIDADE.eras[3].subir.predios, ...Array(CIDADE.eras[3].subir.casas).fill('casa')];
+    Cd.pr = quer.map((t, i) => ({ t, lx: -40 + i * 9, lz: 40, r: 0 }));
+    ok(Object.keys(s2.materialCidadeNpc(B2)).length > 0, 'líder bot na Vila sem a Casa do Comércio junta o material dela');
+    s2.obraBotCidade(B2, E2, CN);
+    ok(Cd.pr.some((p) => p.t === 'comercio'), 'líder bot na Vila sem a Casa do Comércio começa a obra dela');
+  } else ok(false, 'clã bot com cidade para o teste');
+}
