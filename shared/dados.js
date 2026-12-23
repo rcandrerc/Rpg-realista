@@ -6828,6 +6828,7 @@ export function espalharGruposCaca() {
     }
     if (!achou) continue; // fica dentro do campo, como antes
     c.centros = achou.cs; c.rg = rg; c.espalhado = achou.D;
+    c.area = +(Math.max(...achou.cs.map(([x, z]) => Math.hypot(x - c.x, z - c.z))) + rg + 1).toFixed(2); // até onde vão os grupos (missão, bots, pack)
     for (const [x, z] of achou.cs) por(x, z, 2 * rg + GC.ve, 'g_' + c.id); // os grupos dos próximos campos não encostam
     feito[c.id] = achou.D;
   }
