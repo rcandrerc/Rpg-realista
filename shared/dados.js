@@ -3886,7 +3886,7 @@ export const VILAS_MUNDO = [
     const lugar = (onde) => {
       if (onde === 'totem') { const a = Math.atan2(estrada[0] - V.x, estrada[1] - V.z); return [...lugarNaVila(A, V.x + Math.sin(a) * 3.6, V.z + Math.cos(a) * 3.6, 0.6), a]; }
       if (onde === 'forja' && F) return [...perto(-1.15, 0.85, F), F.ry];
-      if (onde === 'banca' && A.banca) return [...naPeca(A.banca, 0, -1.15), A.banca.ry];
+      if (onde === 'banca' && A.banca) return [...perto(0, -1.15, A.banca), A.banca.ry]; // perto: no mapa novo a banca do Juncal encosta na escada do totem
       if (onde.startsWith('peca:')) { // no lugar exato dentro de uma peça (n) da vila: x, z e giro no espaço dela (Rio Claro)
         const [, n, lx, lz, lry] = onde.split(':'), P = A.casas.find((c) => c.n === n) || A.enfeites.find((c) => c.n === n);
         return [...naPeca(P, +lx, +lz), P.ry + Number(lry)];
