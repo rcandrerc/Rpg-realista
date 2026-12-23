@@ -393,7 +393,7 @@ func entrar_na_sala(automatico := false) -> void:
 		caiu.emit("trocado")
 		return
 	# volta: entrada automática (queda). O servidor recusa se a conta já está jogando em outro aparelho (último login vale)
-	var r := await pedir("POST", "/matchmake/joinOrCreate/clareira", {"sessao": sessao, "nome": conta.get("nome", "Andarilho"), "json": true, "aoi": true, "basesD": true, "volta": automatico}) # basesD: só as bases que mudaram (base_cla.gd do_servidor); aoi: só o que está perto (server/visao.js)
+	var r := await pedir("POST", "/matchmake/joinOrCreate/clareira", {"sessao": sessao, "nome": conta.get("nome", "Andarilho"), "json": true, "aoi": true, "basesD": true, "z": true, "volta": automatico}) # basesD: só as bases que mudaram (base_cla.gd do_servidor); aoi: só o que está perto (server/visao.js)
 	if r.codigo != 200 or not r.dados.has("room"):
 		if Engine.has_meta("lentidao"):
 			Engine.get_meta("lentidao").anotar("sala_erro", r.codigo)
@@ -709,6 +709,13 @@ func _receber(p: PackedByteArray) -> void:
 		ROOM_DATA:
 			var tipo = MP.ler(b)
 			var dados = MP.ler(b) if b.get_position() < p.size() else null
+			# o mundo comprimido (deflate; pedido com "z" na entrada): o mesmo texto do mundoJ em ~1/3 a 1/10 dos bytes
+			# (André 2026-12-23: ping alto na rede fraca; server/index.js mundoZ)
+			if str(tipo) == "mundoZ" and dados is PackedByteArray:
+				var t_z := Time.get_ticks_usec()
+				dados = (dados as PackedByteArray).decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE).get_string_from_utf8()
+				_json_us += Time.get_ticks_usec() - t_z
+				tipo = "mundoJ"
 			if str(tipo) == "mundoJ" and dados is String: # o mundo em JSON (mais rápido de ler aqui)
 				var t_json := Time.get_ticks_usec()
 				var d = JSON.parse_string(dados)

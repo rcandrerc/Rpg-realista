@@ -11,6 +11,8 @@
 // Quem sai do raio some no celular (o app esconde o monstro que não veio na foto) e volta quando chega perto de novo.
 // Entrar e sair usam raios diferentes (histerese) para nada ficar piscando na borda.
 
+import zlib from 'node:zlib';
+
 export const VISAO = {
   inimigoEntra: 80, // m: o app esconde o corpo do monstro a 70 m (LONGE_INIMIGO no main.gd), então chega antes
   inimigoSai: 92,
@@ -86,6 +88,13 @@ class MonstrosDaFoto {
   }
 }
 const r1 = (n) => Math.round(n * 10) / 10;
+
+// a foto comprimida (mensagem mundoZ, só para o app que pede com "z" na entrada; godot-prototipo/rede.gd abre com
+// decompress_dynamic DEFLATE): o mesmo texto do mundoJ em deflate com cabeçalho zlib. André 2026-12-23 (ping de 600 a
+// 7.000 ms na rede fraca): ~1/3 dos bytes na foto de todo passo e bem menos no desenho das bases. Nível 1: ~0,1 ms por
+// foto. Foto pequena (menos de Z_MIN) vai como texto: null
+export const Z_MIN = 256;
+export function mundoZ(txt) { return txt.length >= Z_MIN ? zlib.deflateSync(txt, { level: 1 }) : null; }
 
 export class Visao {
   // onde(id) -> {x, z} do veio ou da árvore (Simulacao.coletaveis). Sem ele, a lista inteira vai para todos (como antes).
