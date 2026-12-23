@@ -8,6 +8,7 @@
 // Alturas em metros; o nível do mar é o mesmo da água dos lagos (AGUA.nivel, quase 0). Dentro do mapa de hoje a grade
 // vale 0 (o relevo de lá continua vindo de shared/relevo.js, somado por cima).
 import { dentroDoMapa } from './mapa.js';
+import { DESENHO, NOMES_TERRA, CLASSE, campoDaTerra, campoDaClasse, amostrar } from './terra-nova.js';
 
 // 2026-11-09 (André, com o mapa do Quimera de exemplo: "um continente norte, um continente sul, bem grande, e uma ilha no
 // meio... um mar um pouco maior... os continentes maiores, mais como continente"): o norte (Vael, Nv 1-50, com o mapa de
@@ -15,13 +16,17 @@ import { dentroDoMapa } from './mapa.js';
 // uma linha ondulada (baías e pontas) e, nas bordas do mundo, cordilheiras altas fecham a terra (expansão: aumentar a
 // grade e abrir uma passagem na cordilheira). No meio do mar, a Ilha do Meio (Nv 50-65), elipse de borda ondulada.
 // forma 'norte': terra onde z < costa(x); 'sul': terra onde z > costa(x); costa = base + soma de ondas [período, amplitude, fase].
+// 2026-12-23 (André): as terras agora vêm do desenho dele (shared/terra-nova.js). O que ficou das costas onduladas de
+// antes (forma/costa/ondas/lobos) não vale mais. niveis = faixa principal da terra (as faixas finas vêm das regiões).
 export const TERRAS = [
-  { id: 'vael', nome: 'Continente de Vael', forma: 'norte', costa: 372, ondas: [[260, 62, 0.9], [110, 34, 2.1], [47, 11, 0.3]], niveis: [1, 50] },
-  { id: 'ilha', nome: 'Ilha do Meio', x: 200, z: 662, rx: 168, rz: 106, lobos: [[3, 0.08, 1.7], [7, 0.04, 0.3]], niveis: [50, 65] },
-  { id: 'aurora', nome: 'Continente de Aurora', forma: 'sul', costa: 950, ondas: [[240, 64, 2.6], [97, 32, 0.4], [43, 11, 2.5]], niveis: [60, 100] },
+  { id: 'vael', nome: 'Continente de Vael', desenho: true, niveis: [1, 50] },
+  { id: 'ilha', nome: 'Ilha do Meio', desenho: true, niveis: [50, 60] },
+  { id: 'aurora', nome: 'Continente de Aurora', desenho: true, niveis: [60, 100] },
+  { id: 'leste', nome: 'Ilha Leste', desenho: true, niveis: [100, 150] },
+  { id: 'ilhotas', nome: 'Ilhotas', desenho: true, niveis: [30, 150] },
 ];
 // a grade cobre o mundo todo; nas bordas (oeste, leste, o norte de Vael e o sul de Aurora) a cordilheira
-export const MUNDO = { x0: -560, z0: -540, w: 1520, h: 2040, passo: 4, mar: -0.05, fundoMar: -7, praia: 26, morros: 21, transicao: 40, cordilheira: { largura: 150, alt: 78 } };
+export const MUNDO = { x0: Math.round(DESENHO.x0), z0: Math.round(DESENHO.z0), w: Math.floor(DESENHO.w / 4) * 4, h: Math.floor(DESENHO.h / 4) * 4, passo: 4, mar: -0.05, fundoMar: -7, praia: 26, morros: 21, transicao: 40, cordilheira: { largura: 150, alt: 78 } };
 const costaEm = (T, x) => T.costa + T.ondas.reduce((s, [p, a, f]) => s + a * Math.sin(x / p + f), 0);
 // distância (m) até a borda do mundo
 const ateBorda = (x, z) => Math.min(x - MUNDO.x0, MUNDO.x0 + MUNDO.w - x, z - MUNDO.z0, MUNDO.z0 + MUNDO.h - z);
@@ -40,6 +45,7 @@ function ruido(semente) {
 
 // quanto (x, z) está para dentro da terra T, em metros (negativo = no mar), contando a borda ondulada
 export function dentroDaTerra(T, x, z) {
+  if (T.desenho) return amostrar(campoDaTerra(T.id), x, z);
   // continente: até a costa, e o mar fechando nos últimos metros da borda do mundo (atrás da cordilheira)
   if (T.forma) return Math.min(T.forma === 'norte' ? costaEm(T, x) - z : z - costaEm(T, x), ateBorda(x, z) + 60);
   const dx = x - T.x, dz = z - T.z, ang = Math.atan2(dz, dx);
@@ -100,6 +106,21 @@ function montanhaEm(x, z, ruidoM, perto) {
   return v * baixa;
 }
 
+// relevo pelo desenho (2026-12-23): serras onde o André pintou pedra, gelo bem alto, deserto quase plano com dunas
+const CAMPO_MONTANHA = () => campoDaClasse(CLASSE.montanha), CAMPO_GELO = () => campoDaClasse(CLASSE.gelo), CAMPO_DESERTO = () => campoDaClasse(CLASSE.deserto);
+function reliefDoDesenho(x, z, ruidoA, ruidoB) {
+  const crista = 1 - Math.abs(ruidoB(x / 27 + 2, z / 27 + 9, 4) * 2 - 1);
+  const dm = amostrar(CAMPO_MONTANHA(), x, z) + (ruidoA(x / 45, z / 45, 3) - 0.5) * 24;
+  const dg = amostrar(CAMPO_GELO(), x, z) + (ruidoA(x / 60 + 4, z / 60, 3) - 0.5) * 30;
+  let v = 0;
+  if (dm > -30) { const t = Math.min(1, (dm + 30) / 90); v = Math.max(v, 46 * t * t * (3 - 2 * t) * (0.6 + 0.5 * crista)); }
+  if (dg > -40) { const t = Math.min(1, (dg + 40) / 160); v = Math.max(v, 30 + 70 * t * t * (3 - 2 * t) * (0.6 + 0.5 * crista)); }
+  if (dg > -40 && dg < 0) v *= (dg + 40) / 40;
+  const dd = amostrar(CAMPO_DESERTO(), x, z);
+  if (dd > 0) v -= Math.min(1, dd / 60) * 3 * (1 - ruidoB(x / 35, z / 35, 2));
+  return v;
+}
+
 // Monta a grade. mapaHoje = o MAPA_CLAREIRA (áreas e corredores andáveis de hoje): ali a grade fica 0.
 export function montarMundo(mapaHoje) {
   const M = MUNDO, nx = Math.round(M.w / M.passo) + 1, nz = Math.round(M.h / M.passo) + 1;
@@ -147,7 +168,7 @@ export function montarMundo(mapaHoje) {
     // o continente sobe devagar para dentro (até ~10 m a 350 m da costa): os rios descem da serra até o mar sem chegar
     // no nível do mar no meio do caminho
     v += Math.min(s, 350) * 0.028 * Math.min(1, s / 60);
-    v += (montanhaEm(x, z, fbm2, perto) + cordilheiraEm(x, z, fbm, fbm2)) * Math.min(1, s / 12);
+    v += (montanhaEm(x, z, fbm2, perto) + reliefDoDesenho(x, z, fbm, fbm2)) * Math.min(1, s / 12);
     // perto do mapa de hoje o chão novo desce até 0 (fica no mesmo plano da mata que já existe)
     const tr = Math.min(1, dist[k] / M.transicao), sm = tr * tr * (3 - 2 * tr);
     h[k] = dist[k] === 0 ? 0 : v * sm;
