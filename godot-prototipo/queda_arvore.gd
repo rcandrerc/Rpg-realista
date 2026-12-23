@@ -431,7 +431,8 @@ func _fatia(p: Dictionary, cima: bool) -> Dictionary:
 		cache[mesh] = cache[forma]
 		return cache[mesh]
 	var t0 := Time.get_ticks_usec()
-	var r := _cortar(mesh, cima)
+	var pr = _previa(mesh, cima)
+	var r := _montar(mesh, pr) if pr != null else _cortar(mesh, cima)
 	cache[mesh] = r
 	if forma != null:
 		cache[forma] = r
@@ -456,14 +457,66 @@ func _forma(mesh: Mesh):
 	return k
 
 func _cortar(mesh: Mesh, cima: bool) -> Dictionary:
+	return _montar(mesh, _calc(_ler(mesh), cima))
+
+# as superfícies de triângulos da malha: [superfície, arrays] (lidas no quadro principal)
+static func _ler(mesh: Mesh) -> Array:
+	var l: Array = []
+	for s in mesh.get_surface_count():
+		if mesh.surface_get_primitive_type(s) == Mesh.PRIMITIVE_TRIANGLES:
+			l.append([s, mesh.surface_get_arrays(s)])
+	return l
+
+# a malha cortada a partir das contas (_calc): cada superfície com o material da original; -1 = o corte, madeira clara
+func _montar(mesh: Mesh, saida: Array) -> Dictionary:
+	if saida.is_empty():
+		return {"mesh": null, "mapa": []}
 	var am := ArrayMesh.new()
 	var mapa := []
+	for e in saida:
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, e[0])
+		am.surface_set_material(am.get_surface_count() - 1, _mat_corte if int(e[1]) < 0 else mesh.surface_get_material(int(e[1])))
+		mapa.append(int(e[1]))
+	return {"mesh": am, "mapa": mapa}
+
+# FPS 2026-12-23 (Poco do André, app 5637, perto do Juncal: toco_malha 118 ms no quadro da primeira árvore de cada espécie
+# cortada): as contas do corte (o laço dos triângulos, o grosso do tempo) saem numa linha de fundo assim que o modelo da
+# espécie é carregado (plantio.gd _modelo). Na hora do corte, se a conta já acabou, só monta a malha; se não, espera por
+# ela (nunca mais que antes). O resultado é o mesmo do corte no quadro (teste ferramentas/testes/toco_previo.gd)
+var _previas := {} # Mesh -> {"id": tarefa, "r": [cima, baixo]}
+func prever(meshes: Array) -> void:
+	for mesh in meshes:
+		if not (mesh is Mesh) or _previas.has(mesh) or _fatias_cima.has(mesh):
+			continue
+		var ab: AABB = (mesh as Mesh).get_aabb()
+		if not (ab.position.y < CORTE_Y and ab.end.y > CORTE_Y):
+			continue
+		var lidas := _ler(mesh)
+		var r: Array = [null, null]
+		var id := WorkerThreadPool.add_task(_conta.bind(lidas, r), false, "toco_previo")
+		_previas[mesh] = {"id": id, "r": r}
+
+static func _conta(lidas: Array, r: Array) -> void:
+	r[0] = _calc(lidas, true)
+	r[1] = _calc(lidas, false)
+
+# a conta feita na linha de fundo (esperando por ela se ainda não acabou), ou null
+func _previa(mesh: Mesh, cima: bool):
+	var pv = _previas.get(mesh)
+	if pv == null:
+		return null
+	if pv.has("id"):
+		WorkerThreadPool.wait_for_task_completion(pv.id)
+		pv.erase("id")
+	return pv.r[0 if cima else 1]
+
+static func _calc(lidas: Array, cima: bool) -> Array:
+	var saida: Array = [] # [arrays, superfície original (-1 = o corte)]
 	var bordas := PackedVector3Array() # pares de pontos no plano do corte
 	var sinal := 1.0 if cima else -1.0
-	for s in mesh.get_surface_count():
-		if mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
-			continue
-		var a := mesh.surface_get_arrays(s)
+	for ls in lidas:
+		var s: int = ls[0]
+		var a: Array = ls[1]
 		var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var ns = a[Mesh.ARRAY_NORMAL]
 		var tg = a[Mesh.ARRAY_TANGENT]
@@ -485,9 +538,7 @@ func _cortar(mesh: Mesh, cima: bool) -> Dictionary:
 			inteira.resize(Mesh.ARRAY_MAX)
 			for q in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_INDEX]:
 				inteira[q] = a[q]
-			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, inteira)
-			am.surface_set_material(am.get_surface_count() - 1, mesh.surface_get_material(s))
-			mapa.append(s)
+			saida.append([inteira, s])
 			continue
 		var ov := PackedVector3Array()
 		var on := PackedVector3Array()
@@ -554,9 +605,7 @@ func _cortar(mesh: Mesh, cima: bool) -> Dictionary:
 			arr[Mesh.ARRAY_TEX_UV] = ouv
 		if uv2 != null:
 			arr[Mesh.ARRAY_TEX_UV2] = ouv2
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		am.surface_set_material(am.get_surface_count() - 1, mesh.surface_get_material(s))
-		mapa.append(s)
+		saida.append([arr, s])
 	# o corte: um leque do meio do tronco até cada pedaço da borda (para cima no toco, para baixo no que cai)
 	if bordas.size() >= 6:
 		var centro := Vector3.ZERO
@@ -582,9 +631,5 @@ func _cortar(mesh: Mesh, cima: bool) -> Dictionary:
 		ta.resize(Mesh.ARRAY_MAX)
 		ta[Mesh.ARRAY_VERTEX] = tv
 		ta[Mesh.ARRAY_NORMAL] = tn
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ta)
-		am.surface_set_material(am.get_surface_count() - 1, _mat_corte)
-		mapa.append(-1)
-	if am.get_surface_count() == 0:
-		return {"mesh": null, "mapa": []}
-	return {"mesh": am, "mapa": mapa}
+		saida.append([ta, -1])
+	return saida
