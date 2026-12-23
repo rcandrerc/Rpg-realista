@@ -5450,5 +5450,9 @@
 "Faça as %d: bônus de %d ouro": "Do all %d: %d gold bonus",
 "Derrote um boss de mundo": "Defeat a world boss",
 "Nenhum boss de mundo vivo agora: eles voltam umas horas depois de derrotados": "No world boss alive now: they come back a few hours after being defeated",
-"bônus de todas: +{1} ouro": "all-dailies bonus: +{1} gold"
+"bônus de todas: +{1} ouro": "all-dailies bonus: +{1} gold",
+"Correr": "Run",
+"Botão": "Button",
+"Auto run": "Auto run",
+"Empurre o joystick e corre. Só dentro do anel do meio anda.": "Push the joystick to run. Only inside the middle ring you walk."
 }
