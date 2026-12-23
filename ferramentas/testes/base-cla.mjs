@@ -61,6 +61,7 @@ s.soBaseCla = false;
 
 // clã sobe: a cidade acompanha; recruta novo continua sem lote
 c.nv = 4; s.baseDoClaMudou(a);
+s.cidadeDe(B).pr.push({ t: 'forja', lx: -12, lz: -1, r: 0 }); s.refazerBases(); // a forja agora é prédio da cidade (23/12): aqui, uma pronta
 a.x = r.x + 1; a.z = r.z;
 s.cla('A', { acao: 'recrutar', tier: 'recruta' });
 ok(B.nv === 4 && !Object.keys(B.donos).length, 'Nv 4: recruta novo sem lote');
@@ -100,7 +101,7 @@ a.x = D.forja.x; a.z = D.forja.z;
 ok(s.forjaBasePerto(a)?.k === 'bigorna', 'a forja da base serve de bigorna');
 
 // Nv 6: a cidade é a Casa do Governador e a forja, sem castelo, torre, portão nem lote
-const D6 = montarBase({ k: 'jteste', x: B.x, z: B.z, nv: 6 });
+const D6 = montarBase({ k: 'jteste', x: B.x, z: B.z, nv: 6, cidade: B.cidade });
 ok(D6.pecas.some((o) => /^cid_governador/.test(o.m)) && D6.pecas.some((o) => o.m === 'forja') && !D6.pecas.some((o) => /salao_|aurora_torre|aurora_portao|cerca|muro/.test(o.m)), 'Nv 6: Casa do Governador e forja, sem nada da base antiga');
 
 // salvar e carregar
@@ -251,7 +252,7 @@ ok(!Object.values(bg.donos).length, 'os membros do clã bot não ganham lote (ci
   ok(s9.baseDe(g).x === q.x && s9.baseDe(g).livres === 5, 'mudança grátis dada à mão: sem custo e sem espera');
   ok(Math.abs(alturaMontanha(p.x + 20, p.z - 20) - antes) < 0.01 && Math.abs(alturaMontanhaOrig(p.x, p.z) - alturaMontanha(p.x, p.z)) < 0.01, 'a base saiu: o chão velho voltou como era');
   // a fornalha da forja (Nv 4+)
-  s9.baseDe(g).nv = 4; s9.refazerBases(); const D = s9.basesDesenho[s9.baseDe(g).k];
+  s9.baseDe(g).nv = 4; s9.cidadeDe(s9.baseDe(g)).pr.push({ t: 'forja', lx: -12, lz: -1, r: 0 }); s9.refazerBases(); const D = s9.basesDesenho[s9.baseDe(g).k];
   g.x = D.forja.fx; g.z = D.forja.fz + 1; s9.eventos = []; s9.forno('G', { acao: 'abrir', p: 'base_fornalha' });
   ok(s9.eventos.some((e) => e.t === 'forno' && e.p === 'base_fornalha'), 'a fornalha da forja do clã abre');
   ok(Math.abs(D.forja.x - D.forja.fx) < 2.6 && D.forja.z - D.forja.fz > 1 && D.forja.z - D.forja.fz < 2.6 && D.forja.bz - D.forja.fz < 2.6 && D.forja.bx - D.forja.fx < 2, 'a bigorna e a bancada ficam dentro do telheiro, junto da fornalha');
