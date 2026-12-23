@@ -443,10 +443,11 @@ const FORA = { x: 66, z: -3, rx: 30, rz: 23, lobos: [[3, 0.13, 2.1], [2, 0.07, -
 // nível ou spot): um monstro a cada 10 s (normal), 5 s com menos da metade (rapido). afasta = m mínimos entre os que
 // nascem ("eles ficam sempre muito juntos": é para puxar e juntar). Antes: 0,3 s / 1,5 s (covis 0,4 s / 2 s), sem distância
 export const CACA_RITMO = { passo: 0.35, rapido: 5, normal: 10, afasta: 5 };
+const CACA_LONGE = 0; // m de folga do jogador para nascer: nenhuma (André 2026-12-23: "acabar com essa restrição", como nos MMOs de grind; antes 6 e, sem lugar, não nascia)
 const NOME_CLAREIRA = { puglin: 'Clareira dos Puglins', imp: 'Clareira dos Imps', lobo: 'Clareira dos Lobos', golem: 'Clareira dos Golens', golem_pedra: 'Clareira dos Golens', maw: 'Clareira dos Maws' };
 export const CACA = [
   ...CLAREIRAS.map((c) => ({ id: c.id, nome: NOME_CLAREIRA[c.tipo], nivel: c.nivel, bicho: c.tipo, x: c.x, z: c.z, r: CLAREIRA_R,
-    n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), ...CACA_RITMO, longe: 6, corpo: 2.2, ate: 0.85 })),
+    n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), ...CACA_RITMO, longe: CACA_LONGE, corpo: 2.2, ate: 0.85 })),
 ];
 // Nível dos monstros: cada nível acima do 1 soma uma fração da vida, do dano, do XP e do ouro de base (TIPOS_INIMIGO,
 // XP_INIMIGO e DROPS). A curva acompanha o herói (dano +8%/nível mais os pontos e o equipamento); XP cai quando o herói
@@ -3169,7 +3170,7 @@ export const DUNGEON_VESPER = dungeonDoMundo({
   for (const L of LUGARES_MUNDO.filter((l) => l.tipo === 'caca')) {
     const [a, b] = PAR[L.terra][n++ % PAR[L.terra].length];
     CACA.push({ id: L.id, nome: `Campo dos ${NOME[a]} e ${NOME[b]} (${REGIAO[L.terra]})`, nivel: L.nivel, bicho: a, x: L.x, z: L.z, r: L.r - 2, mundo: true,
-      n: 11, tipos: [...Array(5).fill(a), ...Array(5).fill(b), 'warrok'], ...CACA_RITMO, longe: 6, corpo: 2.2, ate: 0.85 });
+      n: 11, tipos: [...Array(5).fill(a), ...Array(5).fill(b), 'warrok'], ...CACA_RITMO, longe: CACA_LONGE, corpo: 2.2, ate: 0.85 });
   }
   // Parte 8 (André 2026-11-09): dentro de cada caverna do mundo grande, a primeira sala é um covil (monstros de pedra
   // e de sombra do nível da região, um pouco acima do campo de fora, e um Warrok) e a segunda tem o minério bom da
@@ -3179,7 +3180,7 @@ export const DUNGEON_VESPER = dungeonDoMundo({
   for (const C of TUNEIS_MUNDO) {
     const L = LUGARES_MUNDO.find((l) => l.id === C.id), [s1, s2] = FORMA.salas, p1 = pontoDoTunel(s1.s, 0, C), p2 = pontoDoTunel(s2.s, 0, C);
     CACA.push({ id: C.id, nome: `Covil da ${L.nome} (${REGIAO[L.terra]})`, nivel: L.nivel, bicho: 'golem', x: +p1.x.toFixed(2), z: +p1.z.toFixed(2), r: 6, tunel: C.id, mundo: true,
-      n: 6, tipos: ['golem', 'golem', 'maw', 'maw', 'golem', 'warrok'], ...CACA_RITMO, longe: 5, corpo: 2.2, ate: 1 });
+      n: 6, tipos: ['golem', 'golem', 'maw', 'maw', 'golem', 'warrok'], ...CACA_RITMO, longe: CACA_LONGE, corpo: 2.2, ate: 1 });
     const tipo = L.terra === 'vael' ? 'ferro' : 'cristal';
     const z = { id: `m_${C.id}`, nome: `${NOME_VEIO[tipo]} da ${L.nome}`, tipo, x: +p2.x.toFixed(2), z: +p2.z.toFixed(2), r: 4.6, veios: 4, volta: VOLTA_VEIO[tipo], pequeno: true, mundo: true, tunel: C.id };
     MINA.push(z);
@@ -3212,14 +3213,21 @@ for (const [tipo, x, z, perto] of VEIOS_GEADA) {
   MINA.push(m); VEIOS.push(...veiosDaZona(m));
 }
 for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tipo]} (Juncal)`, nivel: c.nivel, bicho: c.tipo, x: c.x, z: c.z, r: CLAREIRA_R, mundo: true, raca: 'geada',
-  n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), ...CACA_RITMO, longe: 6, corpo: 2.2, ate: 0.85 });
+  n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), ...CACA_RITMO, longe: CACA_LONGE, corpo: 2.2, ate: 0.85 });
 // Vários grupos por campo (André 2026-12-20: "3 grupos de 11 mobs nessa área, um pouco afastados... a mesma regra em todos
 // os spots"; "dentro das grutas mantém, é apertado"): todo campo a céu aberto (clareiras, campos do mundo, Juncal) vira
 // GRUPOS_CACA grupos de n monstros, cada um com seu centro (def.centros, a 120° um do outro) e o seu próprio relógio de
 // nascer (10 s / 5 s com menos da metade DO GRUPO). Só o grupo 1 leva o chefe/Warrok; os outros são só do bicho comum.
 // Covil de gruta e boss de mundo ficam como eram. O app lê def.grupos, def.centros e def.rg (mundo.mjs copia o def).
+// Grupos espalhados (André 2026-12-23: "a gente mata os bichos tão rápido e não precisa agrar ninguém... queria ter que
+// puxar um grupo dali, outro dali, juntar tudo e mandar o meteoro"; aprovado na ligação das 00:27): os 3 grupos ficam a
+// `distancia` m um do outro (centro a centro), cada um com `rg` m de raio, no chão em volta do campo (fora de água, estrada,
+// totem, vila, veio e dos outros campos; espalharGruposCaca, no fim deste arquivo). Sem lugar, a distância cai de 1 em 1 m
+// até `minimo`; nem assim, fica o jeito antigo (desloca/raio, frações do raio do campo). `ve`: m em que o bicho de campo
+// a céu aberto enxerga o herói (antes 14 para todos; gruta, dungeon e boss seguem 14). Nasce sempre, mesmo com jogador em
+// cima (CACA_LONGE 0; André: "devia nascer sempre... quanto mais gente tiver, menos bicho nasce, devia ser o contrário").
 const TAU_CACA = Math.PI * 2;
-export const GRUPOS_CACA = { grupos: 3, desloca: 0.45, raio: 0.33, afasta: 2.5 };
+export const GRUPOS_CACA = { grupos: 3, desloca: 0.45, raio: 0.33, afasta: 2.5, distancia: 30, minimo: 18, rg: 5, ve: 9 };
 for (const c of CACA) {
   if (c.tunel || c.boss) continue;
   const G = GRUPOS_CACA, base = c.tipos, cont = {};
@@ -6759,3 +6767,70 @@ export function nomeReservado(nome) {
   }
   return null;
 }
+
+// Grupos espalhados dos campos de caça (GRUPOS_CACA, André 2026-12-23): para cada campo a céu aberto, procura 3 centros a
+// `distancia` m um do outro (triângulo em volta do meio do campo, girando de 10° em 10°), com o chão de cada grupo (raio rg)
+// seco, sem rio, sem morro, longe de estrada, totem, vila, veio, arena, outro lugar do mapa e dos grupos dos outros campos.
+// Sem lugar, tenta 1 m mais perto até `minimo`; nem assim, fica o jeito antigo (dentro do campo). Fica em def.centros/def.rg
+// (o servidor e o app leem dali). Roda uma vez ao carregar.
+export function espalharGruposCaca() {
+  const G = gradeDoMundo(), GC = GRUPOS_CACA, rg = GC.rg, cel = 10, balde = new Map();
+  const por = (x, z, r, tipo) => { // círculo proibido na grade de 10 m
+    for (let i = Math.floor((x - r) / cel); i <= Math.floor((x + r) / cel); i++) for (let k = Math.floor((z - r) / cel); k <= Math.floor((z + r) / cel); k++) {
+      const key = i * 100003 + k; if (!balde.has(key)) balde.set(key, []); balde.get(key).push([x, z, r, tipo]);
+    }
+  };
+  const bate = (x, z, eu) => { const L = balde.get(Math.floor(x / cel) * 100003 + Math.floor(z / cel)); return !!L && L.some(([a, b, r, t]) => t !== eu && Math.hypot(a - x, b - z) < r); };
+  const folgaRua = rg + 3;
+  for (const E of ESTRADAS_MUNDO) if (!E.trilha) for (const p of E.curva || E.pontos) por(p[0], p[1], folgaRua, 'rua'); // trilha fina pode passar entre os grupos
+  for (const p of MAPA_CLAREIRA.estrada || []) por(p[0], p[1], folgaRua, 'rua');
+  for (const t of TOTENS.lista) por(t.x, t.z, TOTENS.seguro + rg + GC.ve, 'totem');
+  for (const l of LUGARES_MUNDO) if (l.tipo !== 'caca') por(l.x, l.z, l.r + rg + (l.tipo === 'mina' ? 3 : GC.ve), 'lugar');
+  const praca = MAPA_CLAREIRA.vila?.praca; if (praca) por(praca.x, praca.z, 45 + rg + 4, 'vila');
+  for (const V of VILAS_TERRENO) por(V.area.x, V.area.z, Math.max(V.area.rx, V.area.rz) + rg + 4, 'vila');
+  for (const v of VEIOS) por(v.x, v.z, rg + 2, 'veio');
+  for (const a of [...ARENAS_BOSS, ARENA_PVP, ARENA_X1]) por(a.x, a.z, a.r + rg + GC.ve, 'arena');
+  const campos = CACA.filter((c) => c.grupos > 1);
+  for (const c of campos) por(c.x, c.z, c.r * 0.8 + rg + 4, c.id); // o miolo dos outros campos (se ficarem do jeito antigo); o dele não conta
+  const rio = (x, z) => { if (!G?.rio) return false; const i = Math.round((x - G.x0) / G.passo), j = Math.round((z - G.z0) / G.passo); return i >= 0 && j >= 0 && i < G.nx && j < G.nz && G.rio[j * G.nx + i] >= 8; };
+  const chao = (x, z) => dentroDoMapa(MAPA_CLAREIRA, x, z, 1) && !pertoDaAgua(x, z, 1.5) && !rio(x, z) && alturaMundo(G, x, z) > -0.3;
+  const serve = (x, z, eu) => {
+    let lo = Infinity, hi = -Infinity;
+    for (let s = 0; s <= 12; s++) {
+      const a = s * TAU_CACA / 12, d = s ? rg + 1.5 : 0, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+      if (!chao(px, pz) || bate(px, pz, eu)) return false;
+      const h = alturaMundo(G, px, pz); lo = Math.min(lo, h); hi = Math.max(hi, h);
+    }
+    return hi - lo < 2.5; // sem barranco nem morro dentro do grupo
+  };
+  const feito = {}, vizinhos = (c) => campos.filter((o) => o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 90).length;
+  for (const c of [...campos].sort((a, b) => vizinhos(b) - vizinhos(a))) { // os mais apertados escolhem primeiro
+    let achou = null;
+    for (let D = GC.distancia; D >= GC.minimo && !achou; D--) {
+      const R = D / Math.sqrt(3);
+      for (let g = 0; g < 36 && !achou; g++) {
+        const cs = Array.from({ length: c.grupos }, (_, k) => { const a = g * TAU_CACA / 36 + k * TAU_CACA / c.grupos; return [+(c.x + Math.cos(a) * R).toFixed(2), +(c.z + Math.sin(a) * R).toFixed(2)]; });
+        if (cs.every(([x, z]) => serve(x, z, c.id))) achou = { cs, D };
+      }
+    }
+    if (!achou) { // campo apertado (área inicial): qualquer 3 pontos bons em volta, o mais afastados possível entre si
+      const pts = [];
+      for (let R = 8; R <= 26; R += 2) for (let g = 0; g < 36; g++) { const a = g * TAU_CACA / 36, x = +(c.x + Math.cos(a) * R).toFixed(2), z = +(c.z + Math.sin(a) * R).toFixed(2); if (serve(x, z, c.id)) pts.push([x, z]); }
+      let melhor = 0;
+      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+        const dij = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]); if (dij <= melhor) continue;
+        for (let k = j + 1; k < pts.length; k++) {
+          const m = Math.min(dij, Math.hypot(pts[i][0] - pts[k][0], pts[i][1] - pts[k][1]), Math.hypot(pts[j][0] - pts[k][0], pts[j][1] - pts[k][1]));
+          if (m > melhor && m <= GC.distancia + 4) { melhor = m; achou = { cs: [pts[i], pts[j], pts[k]], D: Math.round(m) }; }
+        }
+      }
+      if (achou && achou.D < GC.minimo) achou = null;
+    }
+    if (!achou) continue; // fica dentro do campo, como antes
+    c.centros = achou.cs; c.rg = rg; c.espalhado = achou.D;
+    for (const [x, z] of achou.cs) por(x, z, 2 * rg + GC.ve, 'g_' + c.id); // os grupos dos próximos campos não encostam
+    feito[c.id] = achou.D;
+  }
+  return feito;
+}
+export const GRUPOS_ESPALHADOS = espalharGruposCaca();
