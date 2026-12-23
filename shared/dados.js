@@ -1903,6 +1903,32 @@ export const LOJA_PVP = [
 // sorteio para todo mundo no dia de Brasília (shared/arena.js tomosDoDia). n tomos (skill e nível VI a X sorteados), preço
 // porNivel x nível do Tomo, dia = quantos de cada a conta compra no dia. xp2Max: teto do tempo somado da Poção de XP (s).
 export const LOJA_PVP_REGRAS = { tomos: 3, porNivel: 35, tomoDia: 1, fuso: -3, xp2Max: 24 * 3600 };
+// KEINGEAM, o amigo bot de verdade (André 2026-12-23: "um bot só, esse vai ser meu... o mais realista possível na questão
+// de ser amigo"; "falei pra tu decidir tudo"). Cérebro próprio em shared/keingeam.js (exceção ao cérebro único, só para ele),
+// falas em shared/keingeam-falas.js, sem IA. O apreço por cada jogador é um número escondido (-100 a 100), nunca aparece no
+// jogo (André: "não quero que seja igual um jogo"); o André pergunta ao Claude. Os números abaixo dizem como ele sobe e desce.
+export const KEINGEAM = {
+  conta: 'npc:keingeam', nome: 'Keingeam', id: 'keingeam', raca: 'chama', sexo: 'm', arma: 'espada', nivel: 1,
+  // jeito dele (0 a 1): brincalhão e competitivo, orgulhoso (xingamento dói mais, demora a perdoar), leal a quem fica
+  jeito: { brincalhao: 0.8, competitivo: 0.75, orgulhoso: 0.7, leal: 0.65, paciencia: 0.4, falante: 0.6 },
+  // apreço: ganho de bem sobe devagar perto do teto (x (1 - apreço/teto)); mal pesa 1,5x e deixa mágoa, que corta pela
+  // metade o bem enquanto durar e some 25% por dia; ganhoDia = no máximo isso de bem por dia (amizade não se compra num dia)
+  apreco: { teto: 120, malPesa: 1.5, ganhoDia: 9, magoaDia: 0.25, esfria: 0.4, esfriaDepois: 3 }, // esfria: perde por dia sumido depois de esfriaDepois dias
+  // o que cada coisa vale (apreço, humor de -1 a 1, mágoa 0 a 1)
+  eventos: {
+    conversa: { a: 0.4 }, risada: { a: 0.3, h: 0.04 }, elogio: { a: 1, h: 0.08 }, obrigado: { a: 0.5, h: 0.03 },
+    lutaramJuntos: { a: 1.5, h: 0.05 }, ajudou: { a: 3, h: 0.1 }, salvou: { a: 6, h: 0.15 }, presente: { a: 4, h: 0.12 },
+    desculpa: { a: 1, h: 0.03, perdoa: 0.35 },
+    ignorou: { a: -1, h: -0.05, m: 0.05 }, roubouKill: { a: -2, h: -0.08, m: 0.08 }, xingou: { a: -5, h: -0.2, m: 0.3 },
+    deixouMorrer: { a: -4, h: -0.12, m: 0.2 }, abandonou: { a: -6, h: -0.15, m: 0.3 }, recusouSempre: { a: -0.5, h: -0.03 },
+    removeu: { a: -20, h: -0.3, m: 0.6 },
+  },
+  amizade: { aceita: 12, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 10 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
+  humor: { volta: 0.15, sorteio: 0.35, ontem: 0.3 }, // volta: quanto por hora o humor volta ao do dia; sorteio: quanto o dia muda sozinho
+  conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18 }, // letras por s, s, s, falas, s
+  dia: { acorda: [7, 10], sessoes: [2, 4], sessao: [40, 150], ultimaAte: 25 }, // h, sessões no dia, min, hora (25 = 1h da manhã)
+};
+
 // Amigos e time (André 2026-11-05): até 20 amigos na conta; o time junta até 5 amigos da mesma sala.
 // XP e drop dos monstros valem para quem do time está a até 'perto' metros do monstro que caiu e lutou há pouco.
 export const AMIGOS = { bots: false, soLideres: true, max: 20, pedido: 30, entrePedidos: 3, buscaMin: 2, buscaMax: 8, entreBuscas: 1, pedidoDias: 14 }; // amigos, s, s; busca por nome (André 2026-11-15): letras, resultados, s; pedido a distância guardado (dias). bots: false (André 2026-12-23: "não vou ter mais amizade com bot"): bot não entra na lista de amigos, na busca nem aceita pedido; time com eles pela reputação; os recrutas seguem no painel do clã
