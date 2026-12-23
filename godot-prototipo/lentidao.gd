@@ -628,6 +628,7 @@ func _resumo(real: float) -> void:
 				ov += 1
 	e.pers = [nv, ov, m.inimigos_perto.size(), g.corpos() if g else 0]
 	_comum(e)
+	_guardar_recente(e)
 	var on = m.online
 	if _resumos < RESUMO_MAX and on and on.rede and on.rede.conectado:
 		_resumos += 1
@@ -672,7 +673,43 @@ func _rede():
 	var on = m.online if m else null
 	return on.rede if on != null and on.rede != null else null
 
+# Queda da linha (André 23/12, app 5606: ping de 500 a 5000 logo depois de entrar e a conexão caiu): os segundos ruins
+# e os resumos daquela hora iam pela linha que estava morrendo e se perdiam, e não dava para ver se o app travou ou se
+# foi a internet. Agora os últimos REENVIO_MAX (até REENVIO_S de idade) ficam guardados e, quando a sala volta, vão de
+# novo com reenvio = 1 e idade = segundos desde que foram feitos (o mesmo registro pode chegar duas vezes: o "quando"
+# separa). Só o registro; o jogo não muda.
+const REENVIO_S := 300
+const REENVIO_MAX := 40
+var _recentes: Array = [] # [ms em que foi feito, registro]
+var _ligada := false # a sala estava ligada no quadro anterior
+var _caiu := false # a sala caiu depois de ligada: reenviar quando voltar
+
+func _guardar_recente(e: Dictionary) -> void:
+	_recentes.append([Time.get_ticks_msec(), e.duplicate(true)])
+	while _recentes.size() > REENVIO_MAX:
+		_recentes.pop_front()
+
+func _seguir_linha() -> void:
+	var on = m.online
+	var c: bool = on != null and on.rede != null and on.rede.conectado
+	if _ligada and not c:
+		_caiu = true
+	elif c and not _ligada and _caiu:
+		_caiu = false
+		var agora := Time.get_ticks_msec()
+		for par in _recentes:
+			var idade := (agora - int(par[0])) / 1000
+			if idade <= REENVIO_S:
+				var e: Dictionary = par[1]
+				e.reenvio = 1
+				e.idade = idade
+				_aparelho(e)
+				on.rede.enviar("lentidao", e)
+		_recentes.clear()
+	_ligada = c
+
 func _process(dt: float) -> void:
+	_seguir_linha()
 	if not _entrada_mandada:
 		_seguir_entrada()
 	if not _menu.is_empty():
@@ -815,4 +852,5 @@ func _anotar(real: float, relogio: float) -> void:
 	if _mandadas < MANDA_MAX:
 		_mandadas += 1
 		_aparelho(e)
+		_guardar_recente(e)
 		m.online.rede.enviar("lentidao", e)
