@@ -2739,7 +2739,8 @@ export const Amiga = {
     else if (v.t >= V.preso) {
       // a estrada passa por baixo de um prédio, muro ou peça (cidade construída por cima dela; relatório das 9h de 23/12:
       // -300,40 e -310,0, a cidade da Guarda da Chama): dá a volta andando até o primeiro ponto da rota no chão (BOT_CONTORNO)
-      const q = Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8 && !this.naCaverna?.(j) ? this.pontoNoChaoViagemAmiga(j, v) : null;
+      const emCima = this.terreno.altura(alvo.x, alvo.z, j.y + 30) - chaoDoRelevo(alvo.x, alvo.z) > SUBIDA.degrau; // o ponto da vez está em cima de um prédio/peça
+      const q = emCima && Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8 && !this.naCaverna?.(j) ? this.pontoNoChaoViagemAmiga(j, v) : null;
       if (q && this.contornoAmiga(j, q.w)) { v.i = q.k; v.falhas = 0; v.iFalha = -1; v.desvio = 0; }
       else if (Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8) {
         v.desvio = V.desvio; v.lado = -v.lado;
