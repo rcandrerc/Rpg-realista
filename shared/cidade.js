@@ -9,7 +9,7 @@ import { liberado, motivoLibera } from './historia.js';
 import { acharLugarBase, retGovernador, retForjaCidade, territorioDe, nivelBase } from './base.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { contar, tirar, guardar } from './progresso.js';
-import { lugaresMesa } from './jantar.js';
+import { lugaresMesa, banquinhosBar } from './jantar.js';
 import { alturaMontanha, gradeDoMundo } from './relevo.js';
 import { terraEm } from './mundo.js';
 
@@ -272,6 +272,7 @@ export const Cidade = {
       for (const [mm, qx, qz, qry] of [...(T.bancos || []), ...(T.dentro?.moveis || [])]) {
         if (mm === 'banco') { const [x, z] = naPeca(P, qx, qz); l.push({ x, z, ry: P.ry + qry }); }
         if (mm === 'mesa') { const [mx, mz] = naPeca(P, qx, qz), M = { x: mx, z: mz, ry: P.ry + qry }; for (const [a, b, f] of CIDADE.sentar.mesa) { const [x, z] = naPeca(M, a, b); l.push({ x, z, ry: M.ry + f, mesa: 1 }); } } // os bancos da mesa, de frente para o tampo
+        if (mm === 'mesas_bar') { const [mx, mz] = naPeca(P, qx, qz); for (const L of banquinhosBar({ x: mx, z: mz, ry: P.ry + qry })) l.push({ x: L.x, z: L.z, ry: L.ry, mesa: 1 }); } // a Taverna: os banquinhos do balcão e das mesinhas
         if (mm === 'mesa_cla') { const [mx, mz] = naPeca(P, qx, qz); for (const L of lugaresMesa({ x: mx, z: mz, ry: P.ry + qry })) l.push({ x: L.x, z: L.z, ry: L.ry, mesa: 1 }); } // a Mesa do Clã na Taverna: os 8 lugares do jantar
       }
     }
