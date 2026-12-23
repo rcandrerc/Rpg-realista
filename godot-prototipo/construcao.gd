@@ -263,6 +263,7 @@ func _carregar_modelos() -> void:
 	_modelos["tocha"] = _modelo_tocha()
 	_modelos["palete"] = _modelo_palete() # palete de packs (André 2026-11-23): os packs ficam em cima e não somem
 	_modelos["mesa_cla"] = _modelo_mesa_cla() # Mesa do Clã (André 2026-11-25): 8 lugares para o jantar do clã (jantar.gd)
+	_modelos["mesas_bar"] = _modelo_mesas_bar() # as mesinhas de bar da Taverna (André 2026-12-21): os mesmos 8 lugares do jantar
 	_modelos["galpao"] = _modelo_galpao() # Galpão do Clã (André 2026-11-30): oco, com baús dentro; o telhado some quando o herói entra
 	for k in _modelos:
 		juntar_malhas(_modelos[k]) # FPS (2026-11-07): a peça vira 1 ou 2 malhas, com o mesmo visual
@@ -660,6 +661,97 @@ func _modelo_mesa_cla() -> Node3D:
 		ch.name = "chama"
 		r.add_child(ch)
 	return r
+
+# A Taverna (André 2026-12-21: "várias mesinhas pequenas de bar no lugar da mesa de palácio"; 2026-12-23: "coloca uns
+# banquinhos no balcão... a gente sentasse todo mundo junto"): 4 mesinhas redondas de tábua num pé só, com 2 banquinhos
+# redondos cada (um de cada lado em x), e 6 banquinhos altos na frente do balcão (o clã inteiro janta junto ali). As
+# posições batem com JANTAR.bar (shared/dados.js; o jantar.gd lê daqui); mesinha e banquinho nas alturas da Mesa do Clã
+# (MESA_TAMPO, MESA_ASSENTO), banquinho do balcão em BALCAO_ASSENTO (o balcão tem BALCAO_TAMPO de altura).
+const BAR_RAIO := 0.42
+const MESAS_BAR := [Vector2(1.55, 1.3), Vector2(-1.55, 1.3), Vector2(1.55, -0.9), Vector2(-1.55, -0.9)] # JANTAR.bar.mesas
+const BAR_SIT := 0.8 # JANTAR.bar.sitBar: do meio da mesinha ao banquinho (em x)
+const BALCAO_Z := -2.45 # JANTAR.bar.balcao.z
+const BALCAO_X := [-1.35, -0.65, 0.05, 0.75, 1.45, 2.15] # JANTAR.bar.balcao.x
+const BALCAO_ASSENTO := 0.74
+const BALCAO_TAMPO := 1.1 # o balcão do dentro_taverna (shared/vilas.js interiorTaverna)
+func _modelo_mesas_bar() -> Node3D:
+	var r := Node3D.new()
+	var madeira := _mat_tex("medieval_wood", Color("8a6446"), 1.0)
+	var escura := _mat_tex("medieval_wood", Color("5a3f2b"), 1.0)
+	var ferro := _mat_cor(Color(0.16, 0.15, 0.14))
+	var vela := _mat_cor(Color(0.95, 0.92, 0.82))
+	var fogo := _mat_cor(Color(1.0, 0.72, 0.3), 3.0)
+	var n := 0
+	for c in MESAS_BAR:
+		var m := Vector3(c.x, 0.0, c.y)
+		var giro := 0.35 * float(n % 3 - 1) # cada mesinha um pouco girada: não fica com cara de fila
+		n += 1
+		# tampo redondo com aro de ferro, pé central grosso e cruz de pés no chão
+		_cil(r, BAR_RAIO, 0.06, m + Vector3(0, MESA_TAMPO - 0.03, 0), madeira, 14)
+		_cil(r, BAR_RAIO + 0.012, 0.025, m + Vector3(0, MESA_TAMPO - 0.045, 0), ferro, 14)
+		_cil(r, 0.06, MESA_TAMPO - 0.06, m + Vector3(0, (MESA_TAMPO - 0.06) / 2.0, 0), escura, 8)
+		for k in 2:
+			_caixa(r, Vector3(0.62, 0.06, 0.08), m + Vector3(0, 0.03, 0), escura, Vector3(0, giro + k * PI / 2.0, 0))
+		# no meio, uma vela num pires de ferro (a chama brilha; sem luz, pelo FPS)
+		var pv := m + Vector3(-0.05, 0, 0.1)
+		_cil(r, 0.05, 0.015, pv + Vector3(0, MESA_TAMPO + 0.008, 0), ferro, 8)
+		_cil(r, 0.022, 0.1, pv + Vector3(0, MESA_TAMPO + 0.065, 0), vela, 6)
+		_chama_vela(r, pv + Vector3(0, MESA_TAMPO + 0.14, 0), fogo)
+		# os 2 banquinhos: assento redondo e 3 pés abertos
+		for lado in [-1.0, 1.0]:
+			_banquinho(r, m + Vector3(lado * BAR_SIT, 0, 0), MESA_ASSENTO, 0.19, giro, madeira, escura)
+	# os banquinhos altos do balcão: assento redondo, 4 pés e o aro de descansar os pés
+	for x in BALCAO_X:
+		_banquinho(r, Vector3(x, 0, BALCAO_Z), BALCAO_ASSENTO, 0.17, 0.3 * float(int(x * 10.0) % 3), madeira, escura, ferro)
+	return r
+
+func _banquinho(r: Node3D, b: Vector3, alto: float, raio: float, giro: float, madeira: Material, escura: Material, aro: Material = null) -> void:
+	_cil(r, raio, 0.05, b + Vector3(0, alto - 0.025, 0), madeira, 10)
+	var pes := 4 if aro != null else 3
+	var abre := 0.1 if aro != null else 0.12
+	for i in pes:
+		var a := giro + i * TAU / float(pes)
+		_caixa(r, Vector3(0.045, alto - 0.04, 0.045), b + Vector3(cos(a) * abre, (alto - 0.04) / 2.0, sin(a) * abre), escura, Vector3(sin(a) * 0.1, 0, -cos(a) * 0.1))
+	if aro != null:
+		var anel := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = abre + 0.005
+		tm.outer_radius = abre + 0.03
+		tm.rings = 10
+		tm.ring_segments = 4
+		anel.mesh = tm
+		anel.material_override = aro
+		anel.position = b + Vector3(0, 0.28, 0)
+		r.add_child(anel)
+
+func _chama_vela(r: Node3D, pos: Vector3, fogo: Material) -> void:
+	var ch := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.02
+	sm.height = 0.06
+	sm.radial_segments = 6
+	sm.rings = 3
+	ch.mesh = sm
+	ch.material_override = fogo
+	ch.position = pos
+	ch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ch.name = "chama"
+	r.add_child(ch)
+
+func _cil(pai: Node3D, raio: float, alto: float, pos: Vector3, mat: Material, lados := 10) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = raio
+	cm.bottom_radius = raio
+	cm.height = alto
+	cm.radial_segments = lados
+	cm.rings = 1
+	mi.mesh = cm
+	mi.material_override = mat
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	pai.add_child(mi)
+	return mi
 
 func _modelo_tocha() -> Node3D:
 	var r := Node3D.new()

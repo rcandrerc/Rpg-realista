@@ -752,7 +752,7 @@ func minha_mesa() -> Dictionary:
 		return {}
 	if B.get("mesa") is Dictionary:
 		var M: Dictionary = B.mesa
-		return {"x": float(M.x), "z": float(M.z), "ry": float(M.get("ry", 0.0)), "y": float(M.y) if M.has("tav") else _chao(float(M.x), float(M.z))}
+		return {"x": float(M.x), "z": float(M.z), "ry": float(M.get("ry", 0.0)), "y": float(M.y) if M.has("tav") else _chao(float(M.x), float(M.z)), "bar": int(M.get("bar", 0))}
 	return {}
 
 func dist_bau() -> float:
@@ -816,7 +816,7 @@ func _por_vilas(iguais := {}) -> void:
 		for p in B.get("pecas", []):
 			if str(p.m) in ["pedra_6x6", "sobrado_6x6", "aurora_pousada", "aurora_paco", "aurora_torre", "forja", "aurora_portao"]:
 				casas.append(p)
-			elif str(p.m) == "mesa_cla": # a Mesa do Clã da Taverna: desenhada com o modelo dela (_enfeites_da_base, B.mesa)
+			elif str(p.m) in ["mesa_cla", "mesas_bar"]: # a Mesa do Clã / as mesinhas de bar da Taverna: desenhadas com o modelo delas (_enfeites_da_base, B.mesa)
 				continue
 			else:
 				enfeites.append(p)
@@ -936,13 +936,25 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 		raiz.add_child(bc)
 	# a Mesa do Clã na frente do salão (André 2026-11-25, shared/base.js montarBase); recolhida, ela é peça do lote 1
 	# (construcao.gd desenha) e aqui não vem. A comida e o jantar ficam com o jantar.gd
-	if C != null and B.get("mesa") is Dictionary and C._modelos.has("mesa_cla") and not B.mesa.has("peca"):
-		var me: Node3D = C._copia("mesa_cla")
+	# as mesinhas de bar da Taverna (André 2026-12-21, B.mesa.bar): no lugar da mesa de palácio, os mesmos 8 lugares
+	var mod_mesa := "mesas_bar" if B.get("mesa") is Dictionary and int(B.mesa.get("bar", 0)) == 1 else "mesa_cla"
+	if C != null and B.get("mesa") is Dictionary and C._modelos.has(mod_mesa) and not B.mesa.has("peca"):
+		var me: Node3D = C._copia(mod_mesa)
 		# na Taverna (André 2026-12-19: "as reuniões do clã vão ser na taverna"): no assoalho dela (B.mesa.y, shared/base.js mesaBase)
 		var ym: float = float(B.mesa.y) if B.mesa.has("tav") else _chao(float(B.mesa.x), float(B.mesa.z))
 		me.position = Vector3(float(B.mesa.x), ym, float(B.mesa.z))
 		me.rotation.y = float(B.mesa.get("ry", 0.0))
 		raiz.add_child(me)
+		if mod_mesa == "mesas_bar" and m.get("jantar") != null: # os banquinhos altos do balcão: o jantar.gd põe quem senta mais alto
+			var tb := Transform3D(Basis(Vector3.UP, me.rotation.y), me.position)
+			for kx in C.BALCAO_X:
+				var q: Vector3 = tb * Vector3(float(kx), 0.0, C.BALCAO_Z)
+				var ja := false
+				for o: Vector3 in m.jantar.balcao:
+					if o.distance_to(q) < 0.05:
+						ja = true
+				if not ja:
+					m.jantar.balcao.append(q)
 	for q in B.get("pecas", []): # o chão da forja: sem grama em cima nem colada
 		if str(q.m) == "forja":
 			sem.append(Rect2(float(q.x) - 4.0, float(q.z) - 4.0, 8.0, 8.0))
