@@ -1,0 +1,150 @@
+dia 1 feito em 6.2 min reais
+  teleportes (destrava) até agora: 81 {"destrava: degrau":79,"parede":2} {"Dario":55,"Moana":21,"Renata":5}
+  Guarda da Chama: clã Nv 1, cofre 0, Dario Nv 52 [2 Comum 6 Raro +2.5]
+  Brasas Rubras: clã Nv 1, cofre 0, Renata Nv 50 [1 Comum 7 Raro +2.6]
+  Guardiões do Braseiro: clã Nv 1, cofre 0, Moana Nv 49 [4 Comum 4 Raro +2]
+  cidade Guarda da Chama: Era 1, 1 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Brasas Rubras: Era 1, 1 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Guardiões do Braseiro: Era 1, 1 prédios (0 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  raid chama: Chifre-de-Ferro Nv 48, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 2 feito em 13.8 min reais
+  teleportes (destrava) até agora: 152 {"destrava: degrau":150,"parede":2} {"Dario":107,"Moana":40,"Renata":5}
+  Guarda da Chama: clã Nv 1, cofre 7743, Dario Nv 62 [2 Comum 6 Raro +2.8]
+  Brasas Rubras: clã Nv 1, cofre 6385, Renata Nv 60 [8 Raro +3.8]
+  Guardiões do Braseiro: clã Nv 1, cofre 2771, Moana Nv 60 [2 Comum 6 Raro +3]
+  cidade Guarda da Chama: Era 1, 5 prédios (0 em obra)
+  cidade Brasas Rubras: Era 1, 5 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 1, 5 prédios (0 em obra)
+  dungeon Brasas Rubras: montanha VENCEU em 4 min às 18:53 (grupo 1: Nv 56) · baú reliquia_epica, chapeu, pocao x3, selo_raro
+  raid chama: Chifre-de-Ferro Nv 48 > Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 3 feito em 21.4 min reais
+  teleportes (destrava) até agora: 123 {"destrava: degrau":123} {"Dario":93,"Moana":29,"Renata":1}
+  Guarda da Chama: clã Nv 1, cofre 30781, Dario Nv 68 [8 Raro +4.6]
+  Brasas Rubras: clã Nv 1, cofre 28083, Renata Nv 68 [6 Raro 2 Épico +4.6]
+  Guardiões do Braseiro: clã Nv 1, cofre 30635, Moana Nv 67 [8 Raro +4.6]
+  cidade Guarda da Chama: Era 1, 5 prédios (0 em obra)
+  cidade Brasas Rubras: Era 1, 5 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 1, 5 prédios (0 em obra)
+  dungeon Brasas Rubras: montanha VENCEU em 4 min às 16:57 (grupo 1: Nv 67) · baú short, pocao x3, selo_raro
+  dungeon Guardiões do Braseiro: montanha VENCEU em 4 min às 17:01 (grupo 1: Nv 66) · baú reliquia_epica, calca, pocao x3, runa_rara, tomo
+  dungeon Guarda da Chama: montanha VENCEU em 4 min às 18:34 (grupo 1: Nv 68) · baú reliquia_epica, espada, pocao x4, runa_rara
+  raid chama: Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 4 feito em 29.1 min reais
+  teleportes (destrava) até agora: 109 {"destrava: degrau":105,"destrava 15 s":4} {"Dario":70,"Moana":24,"Renata":15}
+  Guarda da Chama: clã Nv 1, cofre 61842, Dario Nv 73 [8 Raro +4.8]
+  Brasas Rubras: clã Nv 1, cofre 66095, Renata Nv 73 [6 Raro 2 Épico +4.6]
+  Guardiões do Braseiro: clã Nv 1, cofre 69385, Moana Nv 70 [8 Raro +4.6]
+  cidade Guarda da Chama: Era 1, 5 prédios (0 em obra)
+  cidade Brasas Rubras: Era 1, 5 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 1, 5 prédios (0 em obra)
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:55 (grupo 1: Nv 72) · baú espada, pocao x2, selo_epico
+  dungeon Guarda da Chama: montanha VENCEU em 7 min às 18:36 (grupo 1: Nv 72) · baú espada, pocao x4, selo_epico, tomo
+  raid chama: Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  [diag] {"dia":5,"hora":"18:00:48","n":1,"motivo":"dungeon: alcançar o dono","bot":"Estela","de":[396,68,-18],"para":[374,91],"corrida":{"id":"cr9","dg":"montanha","acabou":false,"cla":"chama","tFim":null,"membros":["Dario@dentro","Estela@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":410327},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Dario","x":373,"z":93,"y":-18,"corrida":"cr9","caverna":{"desde":410327}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["dario","rcoj24b9m50r"],"t0":410160,"cr":"cr9","t1":410327}}
+dia 5 feito em 37.9 min reais
+  teleportes (destrava) até agora: 220 {"destrava: degrau":121,"destrava 15 s":98,"dungeon: alcançar o dono":1} {"Dario":59,"Moana":27,"Renata":88,"Vera":17,"Estela":29}
+  Guarda da Chama: clã Nv 2, cofre 104326, Dario Nv 77 [8 Raro +4.8], Estela Nv 77 [4 Comum 4 Raro]
+  Brasas Rubras: clã Nv 1, cofre 110390, Renata Nv 77 [6 Raro 2 Épico +5.5]
+  Guardiões do Braseiro: clã Nv 2, cofre 120579, Moana Nv 73 [5 Raro 3 Épico +3.1], Vera Nv 61 [3 Comum 5 Raro +0.5]
+  cidade Guarda da Chama: Era 2, 7 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Brasas Rubras: Era 1, 5 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 2, 8 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:54 (grupo 1: Nv 73) · baú espada, pocao x2, selo_epico
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:01 (grupo 2: Nv 76/76) · baú chapeu, pocao x4, selo_epico
+  dungeon Brasas Rubras: montanha perdeu em 47 min às 18:36 (grupo 1: Nv 76)
+  raid chama: Garra do Abismo Nv 62, até 5 bots querendo, 4 no encontro, BOSS CAIU
+  [diag] {"dia":6,"hora":"16:52:48","n":1,"motivo":"dungeon: alcançar o dono","bot":"Vera","de":[286,28,-18],"para":[302,16],"corrida":{"id":"cr11","dg":"montanha","acabou":false,"cla":"chama5","tFim":null,"membros":["Moana@dentro","Vera@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":492711.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Moana","x":303,"z":15,"y":-17,"corrida":"cr11","caverna":{"desde":492711.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["moana","rcbpgnhbr7zg"],"t0":492540,"cr":"cr11","t1":492711.75}}
+  [diag] {"dia":6,"hora":"16:53:58","n":2,"motivo":"dungeon: alcançar o dono","bot":"Vera","de":[392,73,-18],"para":[369,99],"corrida":{"id":"cr11","dg":"montanha","acabou":false,"cla":"chama5","tFim":null,"membros":["Moana@dentro","Vera@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":492711.75},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Moana","x":367,"z":102,"y":-19,"corrida":"cr11","caverna":{"desde":492711.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["moana","rcbpgnhbr7zg"],"t0":492540,"cr":"cr11","t1":492711.75}}
+dia 6 feito em 48.0 min reais
+  teleportes (destrava) até agora: 1192 {"destrava 15 s":753,"destrava: degrau":428,"dungeon: alcançar o dono":3,"parede":8} {"Renata":161,"Moana":530,"Dario":172,"Vera":109,"Estela":138,"Matheus":82}
+  Guarda da Chama: clã Nv 2, cofre 144596, Dario Nv 81 [7 Raro 1 Épico +5.6], Estela Nv 81 [3 Comum 5 Raro]
+  Brasas Rubras: clã Nv 2, cofre 167427, Renata Nv 80 [4 Raro 4 Épico +5.4], Matheus Nv 80 [2 Comum 6 Raro]
+  Guardiões do Braseiro: clã Nv 2, cofre 170340, Moana Nv 76 [5 Raro 3 Épico +5], Vera Nv 71 [1 Comum 7 Raro +1.3]
+  cidade Guarda da Chama: Era 2, 11 prédios (0 em obra)
+  cidade Brasas Rubras: Era 2, 9 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Guardiões do Braseiro: Era 2, 11 prédios (0 em obra)
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:50 (grupo 2: Nv 79/79) · baú capa, pocao x3, runa_epica, tomo
+  dungeon Guardiões do Braseiro: montanha VENCEU em 4 min às 16:55 (grupo 2: Nv 76/69) · baú colar, pocao x2, selo_raro, tomo
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:01 (grupo 2: Nv 80/80) · baú botas, pocao x4, selo_raro, tomo
+  raid chama: Garra do Abismo Nv 62, até 6 bots querendo, 5 no encontro, BOSS CAIU
+  [diag] {"dia":7,"hora":"16:55:40","n":3,"motivo":"dungeon: alcançar o dono","bot":"Vera","de":[283,30,-18],"para":[301,16],"corrida":{"id":"cr14","dg":"montanha","acabou":false,"cla":"chama5","tFim":null,"membros":["Moana@dentro","Vera@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":579284.25},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Moana","x":303,"z":14,"y":-17,"corrida":"cr14","caverna":{"desde":579284.25}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["moana","rcbpgnhbr7zg"],"t0":578940,"cr":"cr14","t1":579284.25}}
+  [diag] {"dia":7,"hora":"18:02:25","n":2,"motivo":"dungeon: alcançar o dono","bot":"Estela","de":[382,83,-18],"para":[368,101],"corrida":{"id":"cr15","dg":"montanha","acabou":false,"cla":"chama","tFim":null,"membros":["Dario@dentro","Estela@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":582991.25},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"recurso","r":"tecido"},"lider":{"nome":"Dario","x":366,"z":103,"y":-19,"corrida":"cr15","caverna":{"desde":582991.25}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["dario","rcoj24b9m50r"],"t0":582960,"cr":"cr15","t1":582991.25}}
+dia 7 feito em 58.1 min reais
+  teleportes (destrava) até agora: 1752 {"destrava 15 s":1048,"destrava: degrau":679,"parede":20,"dungeon: alcançar o dono":5} {"Estela":181,"Dario":149,"Vera":166,"Moana":788,"Renata":292,"Matheus":176}
+  Guarda da Chama: clã Nv 2, cofre 157889, Dario Nv 84 [7 Raro 1 Épico +5.6], Estela Nv 85 [8 Raro]
+  Brasas Rubras: clã Nv 2, cofre 208434, Renata Nv 84 [3 Raro 5 Épico +5.5], Matheus Nv 84 [8 Raro]
+  Guardiões do Braseiro: clã Nv 2, cofre 214725, Moana Nv 79 [5 Raro 3 Épico +5.5], Vera Nv 76 [1 Comum 7 Raro +1.3]
+  cidade Guarda da Chama: Era 2, 11 prédios (0 em obra)
+  cidade Brasas Rubras: Era 2, 11 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 2, 11 prédios (0 em obra)
+  dungeon Brasas Rubras: montanha VENCEU em 3 min às 16:52 (grupo 2: Nv 83/82) · baú espada, pocao x4, runa_rara
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:57 (grupo 2: Nv 78/75) · baú short, pocao x4, runa_rara
+  dungeon Guarda da Chama: montanha VENCEU em 7 min às 18:03 (grupo 2: Nv 83/84) · baú short, pocao x3, selo_raro
+  raid chama: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 6 bots querendo, 5 no encontro, atacou, boss não caiu
+  [diag] {"dia":8,"hora":"16:58:48","n":1,"motivo":"dungeon: alcançar o dono","bot":"Matheus","de":[-481,1434,-4],"para":[-458,1443],"corrida":{"id":"cr17","dg":"forja","acabou":false,"cla":"chama3","tFim":null,"membros":["Renata@dentro","Matheus@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":665648.5},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"forja","segue":null,"viagem":null,"fn":{"k":"recurso","r":"couro"},"lider":{"nome":"Renata","x":-455,"z":1443,"y":-2,"corrida":"cr17","caverna":{"desde":665648.5}},"dgClaHoje":{"fase":"dentro","dg":"forja","grupo":["renata","rc9vwqfbpjrq"],"t0":665220,"cr":"cr17","t1":665648.5}}
+  [diag] {"dia":8,"hora":"18:02:48","n":3,"motivo":"dungeon: alcançar o dono","bot":"Estela","de":[383,82,-18],"para":[368,100],"corrida":{"id":"cr18","dg":"montanha","acabou":false,"cla":"chama","tFim":null,"membros":["Dario@dentro","Estela@dentro","Amauri@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":669656.25},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Dario","x":367,"z":102,"y":-19,"corrida":"cr18","caverna":{"desde":669656.25}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["dario","rcoj24b9m50r","rcq8w8dnl2ru"],"t0":669360,"cr":"cr18","t1":669656.25}}
+  [diag] {"dia":8,"hora":"18:07:07","n":1,"motivo":"dungeon: alcançar o dono","bot":"Amauri","de":[393,76,-18],"para":[332,143],"corrida":{"id":"cr18","dg":"montanha","acabou":false,"cla":"chama","tFim":null,"membros":["Dario@dentro","Estela@dentro","Amauri@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":669656.25},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Dario","x":332,"z":143,"y":-19,"corrida":"cr18","caverna":{"desde":669656.25}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["dario","rcoj24b9m50r","rcq8w8dnl2ru"],"t0":669360,"cr":"cr18","t1":669656.25}}
+dia 8 feito em 68.2 min reais
+  teleportes (destrava) até agora: 1325 {"destrava: degrau":581,"destrava 15 s":713,"parede":24,"dungeon: alcançar o dono":7} {"Matheus":170,"Renata":223,"Moana":553,"Estela":154,"Vera":199,"Dario":17,"Amauri":9}
+  Guarda da Chama: clã Nv 3, cofre 177231, Dario Nv 87 [7 Raro 1 Épico +5.6], Estela Nv 89 [7 Raro 1 Épico +2.3], Amauri Nv 59 [3 Comum 5 Raro +3]
+  Brasas Rubras: clã Nv 2, cofre 219722, Renata Nv 87 [2 Raro 6 Épico +5.6], Matheus Nv 88 [8 Raro]
+  Guardiões do Braseiro: clã Nv 2, cofre 207569, Moana Nv 82 [5 Raro 3 Épico +5.3], Vera Nv 81 [1 Comum 7 Raro +1.3]
+  cidade Guarda da Chama: Era 3, 11 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, celeiro, taverna, fazenda
+  cidade Brasas Rubras: Era 2, 11 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 2, 11 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: cristal perdeu em 19 min às 17:08 (grupo 1: Nv 81)
+  dungeon Brasas Rubras: forja perdeu em 45 min às 17:39 (grupo 2: Nv 86/87)
+  dungeon Guarda da Chama: montanha VENCEU em 7 min às 18:07 (grupo 3: Nv 87/88/46) · baú peitoral, pocao x2, selo_raro, runa_mitica
+  raid chama: Colosso Gélido Nv 76 > Chifre-de-Ferro Nv 48, até 7 bots querendo, 5 no encontro, BOSS CAIU
+  [diag] {"dia":9,"hora":"07:45:23","n":1,"motivo":"dungeon: saiu sozinho","bot":"Matheus","de":[41,634,9],"para":[69,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Renata","x":-150,"z":348,"y":8,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":9,"hora":"07:45:53","n":2,"motivo":"dungeon: saiu sozinho","bot":"Matheus","de":[41,633,9],"para":[69,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Renata","x":-36,"z":235,"y":0,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":9,"hora":"07:47:22","n":3,"motivo":"dungeon: saiu sozinho","bot":"Matheus","de":[41,634,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Renata","x":-401,"z":38,"y":10,"corrida":null,"caverna":null},"dgClaHoje":null}
+dia 9 feito em 79.9 min reais
+  teleportes (destrava) até agora: 880 {"parede":25,"destrava: degrau":344,"destrava 15 s":498,"dungeon: alcançar o dono":5,"dungeon: saiu sozinho":8} {"Estela":147,"Matheus":143,"Renata":25,"Vera":195,"Moana":297,"Dario":16,"Amauri":44,"Eva":13}
+  Guarda da Chama: clã Nv 3, cofre 177231, Dario Nv 90 [5 Raro 2 Épico 1 Lendário +5], Estela Nv 92 [8 Épico +3.6], Amauri Nv 65 [7 Raro 1 Épico +6.4]
+  Brasas Rubras: clã Nv 2, cofre 235369, Renata Nv 89 [2 Raro 6 Épico +5.3], Matheus Nv 91 [8 Raro]
+  Guardiões do Braseiro: clã Nv 3, cofre 207670, Moana Nv 85 [5 Raro 3 Épico +5.5], Vera Nv 85 [8 Raro +3], Eva Nv 61 [4 Comum 4 Raro +2.1]
+  cidade Guarda da Chama: Era 3, 16 prédios (0 em obra)
+  cidade Brasas Rubras: Era 2, 11 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 3, 12 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, taverna, fazenda
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:53 (grupo 3: Nv 84/84/52) · baú colar, pocao x4, runa_rara, tomo
+  dungeon Brasas Rubras: cristal VENCEU em 15 min às 17:05 (grupo 2: Nv 89/90) · baú reliquia_epica, botas, pocao x2, runa_epica, tomo
+  dungeon Guarda da Chama: velados VENCEU em 4 min às 18:06 (grupo 3: Nv 90/91/65) · baú reliquia_epica, espada, pocao x4, runa_epica, tomo
+  raid chama: Chifre-de-Ferro Nv 48, até 8 bots querendo, 7 no encontro, BOSS CAIU
+  [diag] {"dia":10,"hora":"17:00:17","n":1,"motivo":"dungeon: alcançar o dono","bot":"Silvia","de":[398,53,-18],"para":[377,86],"corrida":{"id":"cr23","dg":"montanha","acabou":false,"cla":"chama3","tFim":null,"membros":["Renata@dentro","Matheus@dentro","Silvia@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":838449},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Renata","x":376,"z":88,"y":-18,"corrida":"cr23","caverna":{"desde":838449}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["renata","rc9vwqfbpjrq","rc20sbew1n4l"],"t0":838020,"cr":"cr23","t1":838449}}
+dia 10 feito em 92.7 min reais
+  teleportes (destrava) até agora: 1732 {"destrava: degrau":359,"destrava 15 s":1333,"parede":28,"dungeon: saiu sozinho":8,"dungeon: alcançar o dono":4} {"Estela":163,"Matheus":139,"Amauri":1072,"Dario":10,"Vera":135,"Renata":9,"Moana":23,"Eva":146,"Silvia":35}
+  Guarda da Chama: clã Nv 3, cofre 195419, Dario Nv 93 [5 Raro 1 Épico 2 Lendário +5.9], Estela Nv 95 [7 Épico 1 Lendário +4], Amauri Nv 73 [5 Raro 3 Épico +6.4]
+  Brasas Rubras: clã Nv 3, cofre 243450, Renata Nv 92 [2 Raro 6 Épico +6.5], Matheus Nv 94 [6 Raro 2 Épico +1.9], Silvia Nv 63 [3 Comum 5 Raro +2.5]
+  Guardiões do Braseiro: clã Nv 3, cofre 210014, Moana Nv 87 [5 Raro 3 Épico +6.5], Vera Nv 89 [5 Raro 2 Épico 1 Lendário +3.6], Eva Nv 67 [6 Raro 2 Épico +4.6]
+  cidade Guarda da Chama: Era 3, 16 prédios (0 em obra)
+  cidade Brasas Rubras: Era 3, 12 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, taverna, fazenda
+  cidade Guardiões do Braseiro: Era 3, 16 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:53 (grupo 3: Nv 87/88/67) · baú calca, pocao x3, selo_raro
+  dungeon Brasas Rubras: montanha VENCEU em 7 min às 17:01 (grupo 3: Nv 91/93/58) · baú colar, pocao x4, selo_raro
+  dungeon Guarda da Chama: cristal perdeu em 23 min às 18:21 (grupo 2: Nv 93/94)
+  raid chama: Garra do Abismo Nv 62, até 9 bots querendo, 7 no encontro, BOSS CAIU
+dia 11 feito em 105.4 min reais
+  teleportes (destrava) até agora: 2443 {"destrava 15 s":1854,"destrava: degrau":544,"parede":33,"dungeon: alcançar o dono":3,"dungeon: saiu sozinho":9} {"Amauri":1408,"Estela":189,"Matheus":150,"Moana":17,"Vera":135,"Dario":31,"Eva":404,"Renata":7,"Silvia":102}
+  Guarda da Chama: clã Nv 3, cofre 252791, Dario Nv 95 [5 Raro 1 Épico 2 Lendário +6.5], Estela Nv 97 [7 Épico 1 Lendário +4.5], Amauri Nv 78 [4 Raro 4 Épico +6.8]
+  Brasas Rubras: clã Nv 3, cofre 245075, Renata Nv 94 [2 Raro 6 Épico +6.5], Matheus Nv 96 [4 Raro 4 Épico +3.3], Silvia Nv 70 [4 Raro 4 Épico +3.9]
+  Guardiões do Braseiro: clã Nv 3, cofre 218907, Moana Nv 90 [3 Raro 5 Épico +6.1], Vera Nv 91 [1 Raro 6 Épico 1 Lendário +4.6], Eva Nv 75 [4 Raro 4 Épico +5.5]
+  cidade Guarda da Chama: Era 3, 16 prédios (0 em obra)
+  cidade Brasas Rubras: Era 3, 16 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 3, 16 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: velados VENCEU em 4 min às 16:55 (grupo 3: Nv 89/91/74) · baú reliquia_epica, chapeu, pocao x3, runa_epica, tomo
+  dungeon Brasas Rubras: velados VENCEU em 5 min às 16:58 (grupo 2: Nv 94/70) · baú reliquia_epica, short, pocao x2, runa_rara
+  dungeon Guarda da Chama: rio VENCEU em 5 min às 18:03 (grupo 3: Nv 95/97/77) · baú reliquia_epica, colar, pocao x4, runa_rara
+  raid chama: Garra do Abismo Nv 62, até 9 bots querendo, 5 no encontro, BOSS CAIU
+dia 12 feito em 118.5 min reais
+  teleportes (destrava) até agora: 1753 {"destrava: degrau":547,"destrava 15 s":1134,"parede":43,"dungeon: saiu sozinho":24,"dungeon: alcançar o dono":5} {"Estela":176,"Eva":332,"Amauri":480,"Vera":199,"Matheus":142,"Silvia":313,"Moana":15,"Dario":62,"Renata":34}
+  Guarda da Chama: clã Nv 3, cofre 310768, Dario Nv 97 [5 Raro 1 Épico 2 Lendário +6.5], Estela Nv 100 [6 Épico 2 Lendário +4.1], Amauri Nv 84 [3 Raro 5 Épico +7]
+  Brasas Rubras: clã Nv 3, cofre 246791, Renata Nv 96 [4 Épico 4 Lendário +3], Matheus Nv 98 [7 Épico 1 Lendário +3.9], Silvia Nv 77 [4 Raro 3 Épico 1 Lendário +4.9]
+  Guardiões do Braseiro: clã Nv 3, cofre 241195, Moana Nv 92 [3 Raro 5 Épico +6.5], Vera Nv 94 [1 Raro 6 Épico 1 Lendário +5.3], Eva Nv 83 [3 Raro 5 Épico +5.4]
+  cidade Guarda da Chama: Era 3, 16 prédios (0 em obra)
+  cidade Brasas Rubras: Era 3, 16 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 3, 16 prédios (0 em obra)
+  dungeon Brasas Rubras: velados VENCEU em 4 min às 16:59 (grupo 3: Nv 96/98/77) · baú peitoral, pocao x2, selo_epico
+  dungeon Guardiões do Braseiro: forja perdeu em 7 min às 17:01 (grupo 3: Nv 92/93/81)
+  dungeon Guarda da Chama: forja perdeu em 14 min às 18:16 (grupo 2: Nv 97/83)
+  raid chama: Colosso Gélido Nv 76, até 9 bots querendo, 7 no encontro, BOSS CAIU
