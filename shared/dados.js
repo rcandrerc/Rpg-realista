@@ -2782,15 +2782,17 @@ FERRAMENTAS_FAZENDA.navio = { custo: { lenha: 400, barra_ferro: 40, barra_cobre:
 // antes: o lugar de cada um antes da mudança (o sorteio das árvores do mundo usa ele, para nenhuma árvore mudar de índice)
 // Dona Marta (Porto de Vael) e Ônix (Aurora) mudaram uns passos (André 2026-12-21): sem o chão plano da cidade que saiu,
 // o lugar de antes ficou em ladeira; agora ficam num chão plano perto da estrada.
-// Mapa novo (André 2026-12-23: "menos opções e mais espalhados"): o Pedrão foi junto com o Juncal; o Malaquias para o
-// oeste de Aurora, a Dona Sálvia para o deserto e o Bráulio para a Ilha Leste, cada um no fim de uma estrada.
+// Mapa novo (André 2026-12-23: "menos opções e mais espalhados"): o Pedrão foi junto com o Juncal; os dois da Geada
+// ficam em Vael, longe um do outro (a caravana do clã só faz pack na terra dela): o Bráulio no meio da Estrada da Costa e
+// o Malaquias na Costa de Vael (PvP), na Estrada do Posto; a Dona Sálvia foi para o deserto de Aurora (fim de estrada) e
+// a Fagulha para o Cais Leste.
 export const MERCADORES_PACK = [
   { id: 'm_lenha', nome: 'Seu Joca', merch: 'lenha', x: 20, z: 10, ry: -1.6, visual: 'cabelo_m', veste: { tunica: 0x6b4a2e, faixa: 0x3a2616 }, tinta: { cabelo: 0x5a3a22, roupa: 0x6b4a2e, calca: 0x3a3028 } },
   { id: 'm_pedra', nome: 'Mestre Pedrão', merch: 'cobre', x: 59, z: 590, ry: 3.14, antes: [-40, -30], mundo: true, visual: 'cabelo_m', escala: 1.1, veste: { tunica: 0x8a8580, faixa: 0x4a4640 }, tinta: { cabelo: 0x3a3a3a, roupa: 0x7a756e, calca: 0x3a3630 } },
-  { id: 'm_metal', nome: 'Malaquias', merch: 'metal', x: 1288, z: 914, ry: 1.6, antes: [560, 74], raca: 'geada', mundo: true, visual: 'cabelo_m', veste: { tunica: 0x5a6068, faixa: 0x2a2a2a }, tinta: { cabelo: 0x2a2420, roupa: 0x5a6068, calca: 0x2f2a24 } },
+  { id: 'm_metal', nome: 'Malaquias', merch: 'metal', x: 1803.4, z: 58, ry: 1.6, antes: [560, 74], raca: 'geada', mundo: true, visual: 'cabelo_m', veste: { tunica: 0x5a6068, faixa: 0x2a2a2a }, tinta: { cabelo: 0x2a2420, roupa: 0x5a6068, calca: 0x2f2a24 } },
   { id: 'm_horta', nome: 'Dona Sálvia', merch: 'horta', x: 3010, z: 1795, ry: -1.6, antes: [56, 126], mundo: true, visual: 'vivi', veste: { tunica: 0x5f8f3a, saia: 0x5f8f3a, ate: 'canela', faixa: 0xe8742a }, tinta: { cabelo: 0x6a4a2a, roupa: 0x6f9a44, calca: 0x4a3c2c } },
   { id: 'm_peixe', nome: 'Pescador Nico', merch: 'peixe', x: -14, z: 172, ry: 2.8, semPack: true, visual: 'cabelo_m', veste: { tunica: 0x3a5a7a, faixa: 0xd9d2c6 }, tinta: { cabelo: 0xd9d2c6, roupa: 0x3a5a7a, calca: 0x2f4a6a } },
-  { id: 'm_couro', nome: 'Bráulio Curtidor', merch: 'couro', x: 4315, z: 200, ry: -0.46, raca: 'geada', mundo: true, visual: 'cabelo_m', escala: 1.05, veste: { tunica: 0x8a5a34, faixa: 0x3a2616 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a5a34, calca: 0x3a2a20 } },
+  { id: 'm_couro', nome: 'Bráulio Curtidor', merch: 'couro', x: 884.9, z: 107.1, ry: -0.46, raca: 'geada', mundo: true, visual: 'cabelo_m', escala: 1.05, veste: { tunica: 0x8a5a34, faixa: 0x3a2616 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a5a34, calca: 0x3a2a20 } },
 ];
 // os mercadores de pack entram na lista de NPCs do mapa (depois do sorteio das árvores e dos soltos, para nada mudar de
 // lugar; as posições acima foram conferidas longe de árvore, pedra, veio e solto)
@@ -5713,8 +5715,9 @@ export function naZonaInicial(x, z) {
     const P = ZONA_INICIAL.poligono; let d = false;
     for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) d = !d;
     if (!d) return false;
-    const G = gradeDoMundo(), t = G ? terraEm(G, x, z) : null;
-    return !!t && alturaMundo(G, x, z) > MUNDO_MAR_ZONA;
+    // mapa novo (2026-12-23): vale a altura, não o rótulo da terra (a praia da Estrada do Juncal ficava sem terra e virava combate)
+    const G = gradeDoMundo();
+    return !!G && alturaMundo(G, x, z) > MUNDO_MAR_ZONA;
   }
   const T = tabelaZonaInicial(); if (!T.oeste || !T.leste) return false;
   const m = ZONA_INICIAL.margem;

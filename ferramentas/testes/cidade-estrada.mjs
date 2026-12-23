@@ -9,10 +9,10 @@ import { estradaNoRet } from '../../shared/base.js';
 import { ESTRADAS_MUNDO } from '../../shared/mundo.js';
 import { CIDADE } from '../../shared/dados.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
-// um ponto da estrada do oeste, perto da cidade da Guarda da Chama
-const E = ESTRADAS_MUNDO.find((e) => e.id === 'e_oeste'), L = E.curva || E.pontos;
-let p = L[0]; for (const q of L) if (Math.hypot(q[0] + 300, q[1] - 40) < Math.hypot(p[0] + 300, p[1] - 40)) p = q;
-ok(Math.hypot(p[0] + 300, p[1] - 40) < 3, `estrada do oeste passa em -300,40 (${p.map(Math.round)})`);
+// um ponto de uma estrada que corre de norte a sul (mapa novo, 2026-12-23: a estrada do sul de Aurora)
+const E = ESTRADAS_MUNDO.find((e) => e.id === 'e_aurora_s'), L = E.curva || E.pontos;
+let p = L[0]; for (const q of L) if (Math.hypot(q[0] - 1850, q[1] - 1000) < Math.hypot(p[0] - 1850, p[1] - 1000)) p = q;
+ok(Math.hypot(p[0] - 1850, p[1] - 1000) < 30, `a estrada do sul de Aurora passa perto de 1850,1000 (${p.map(Math.round)})`);
 // a cidade na Era 4, com o centro a 40 m da estrada (o que a base de antes deixava)
 const B = { x: p[0] - 40, z: p[1], nv: 4, cidade: { pr: [], gd: [] } };
 const em = motivoPredio(B, 'casa', p[0] - B.x, p[1] - B.z, 0);
