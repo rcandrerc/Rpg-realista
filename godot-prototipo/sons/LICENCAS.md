@@ -110,3 +110,12 @@ Os sons antigos (golpe_*, corte_*, acerto_*) continuam na pasta e voltam se `SOM
 
 Páginas: opengameart.org/content/20-sword-sound-effects-attacks-and-clashes, /cave-in, /swishes-sound-pack, /rpg-sound-pack,
 /80-cc0-rpg-sfx, /75-cc0-breaking-falling-hit-sfx, /earthquake-and-open-sesame. Kenney: kenney.nl (Impact Sounds, RPG Audio).
+
+# Casco de coco do cavalo (coco_*.ogg, 2026-12-23)
+
+Pedido do André: o casco realista (casco_*) não agradou; ele quis o "pocotó" de desenho que escolheu para o Quimera (opção C do galope, Quimera v5.56). O cavalo agora toca coco_* no galope e coco_andar_* no passo; os casco_* ficam guardados.
+
+| Arquivo | O que é | Origem e licença |
+|---|---|---|
+| coco_1 a coco_3 | uma passada de galope, 3 batidas de coco (po-co-tó) | Freesound 843303, "Coconut Horse Walking Sound Effects" de BorzSounds, CC0; recortes C0-C2 do Quimera (tools/sons/galope/c/), montados por ferramentas/sons/coco.py; originais no New-Game-Anime-fontes (sons/quimera/galope-coco/) |
+| coco_andar_1, coco_andar_2 | uma passada de passo, 2 batidas fracas | mesma gravação e mesma ferramenta |
