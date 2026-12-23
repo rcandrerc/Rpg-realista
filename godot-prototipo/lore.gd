@@ -255,7 +255,7 @@ static func previo_passo(dt: float, leve: bool) -> void:
 		if mudou:
 			_gravando.append(WorkerThreadPool.add_task(_gravar_indice.bind(_indice.duplicate())))
 	if not _previo_planejar.is_empty():
-		_previo_tarefa = WorkerThreadPool.add_task(_previo_planos.bind(_previo_planejar.pop_front()), false, "Lore: planejar encaixes")
+		_previo_tarefa = WorkerThreadPool.add_task(_previo_planos.bind(_previo_planejar.pop_front()))
 		return
 	if _previo_fila.is_empty():
 		return
@@ -265,7 +265,7 @@ static func previo_passo(dt: float, leve: bool) -> void:
 		return
 	if pl.tem: # o encaixe já está no disco: só faltam recortes (nada da placa)
 		_previo_fila.pop_front()
-		_previo_tarefa = WorkerThreadPool.add_task(_previo_fazer.bind(pl, null, null, ""), false, "Lore: recortes prévios")
+		_previo_tarefa = WorkerThreadPool.add_task(_previo_fazer.bind(pl, null, null, ""))
 		return
 	if not _previo_pele.has(pl.modelo): # da placa, uma vez por corpo por sessão (só se falta algum encaixe)
 		var c = _previo_corpos.get(pl.modelo)
@@ -286,7 +286,7 @@ static func previo_passo(dt: float, leve: bool) -> void:
 		_previo_malha[pl.arq] = sups
 		_gravando.append(WorkerThreadPool.add_task(_gravar.bind(arq_malha, sups)))
 	_previo_fila.pop_front()
-	_previo_tarefa = WorkerThreadPool.add_task(_previo_fazer.bind(pl, _previo_pele[pl.modelo], _previo_malha.get(pl.arq), arq_malha), false, "Lore: encaixe prévio")
+	_previo_tarefa = WorkerThreadPool.add_task(_previo_fazer.bind(pl, _previo_pele[pl.modelo], _previo_malha.get(pl.arq), arq_malha))
 
 static func previo_falta() -> int:
 	return _previo_planejar.size() + _previo_fila.size() + (1 if _previo_tarefa >= 0 else 0)
