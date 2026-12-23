@@ -5221,10 +5221,12 @@ func _mira_cidade(p: Vector3) -> void:
 		_destaque_em(Vector3(Ra.get_center().x, _chao_cidade(Ra.get_center().x, Ra.get_center().y), Ra.get_center().y), Vector3(Ra.size.x + 0.2, 3.5, Ra.size.y + 0.2), Color(1.0, 0.85, 0.35, 0.35))
 		b_ok.text = Idioma.frase("Entregar")
 		return
-	b_ok.text = Idioma.frase("Colocar")
 	var k := sel.substr(4)
 	if not D.cidade.predios.has(k):
+		b_ok.text = Idioma.frase("Colocar")
 		return
+	# o que está guardado no martelo volta de graça; sem guardado, é obra NOVA (André 2026-12-23: pôs 4 praças achando que era a mesma)
+	b_ok.text = Idioma.frase("Pôr guardado") if _guardados(k) > 0 else Idioma.frase("Construir obra nova")
 	var r := 0 if bool(D.cidade.predios[k].get("semGiro", false)) else giro # a forja não gira (as peças dela ficam de frente)
 	var x := roundf(p.x)
 	var z := roundf(p.z)

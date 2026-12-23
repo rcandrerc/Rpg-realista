@@ -77,7 +77,7 @@ export function lerCidade(c) {
   for (const [k, n] of Object.entries(c.dev || c.arm || {})) { const it = c.dev ? k : DEVOLVE_ARM[k], v = Math.floor(num(n, 0, 1e6)); if (it && ITENS[it] && v > 0) dev[it] = (dev[it] || 0) + v; }
   return { pr, ...(gd.length ? { gd } : {}), ...(chao.length ? { chao } : {}), ...(pin.length ? { pin } : {}), t: num(c.t, 0, 9e15, Date.now()),
     ...(c.gov && typeof c.gov === 'object' ? { gov: { m: Object.fromEntries(Object.keys(CIDADE.obraGov.custo).map((k) => [k, num(c.gov.m?.[k], 0, CIDADE.obraGov.custo[k]) | 0])), fim: num(c.gov.fim, 0, 9e15), c: num(c.gov.c, 0, 9e15, Date.now()) } } : {}),
-    ...(c.fj ? { fj: 1 } : {}), ...(c.am ? { am: 1 } : {}), ...(+c.rs > 0 ? { rs: num(c.rs, 0, 9e15) } : {}), ...(+c.ouro > 0 ? { ouro: num(c.ouro, 0, 1e9) | 0 } : {}), ...(Object.keys(dev).length ? { dev } : {}), ...(typeof c.arr === 'string' && c.arr.length < 20 ? { arr: c.arr } : {}) };
+    ...(c.fj ? { fj: 1 } : {}), ...(c.am ? { am: 1 } : {}), ...(+c.rs > 0 ? { rs: num(c.rs, 0, 9e15) } : {}), ...(+c.ouro > 0 ? { ouro: num(c.ouro, 0, 1e9) | 0 } : {}), ...(Object.keys(dev).length ? { dev } : {}), ...(typeof c.arr === 'string' && c.arr.length < 20 ? { arr: c.arr } : {}), ...(typeof c.pc === 'string' && c.pc.length < 20 ? { pc: c.pc } : {}) };
 }
 
 // ---------- os prédios que a próxima Era pede (CIDADE.eras[].subir) ----------
@@ -391,6 +391,7 @@ export const Cidade = {
       const C = this.cidadeDe(B);
       if (this.garantirArmazem(B)) salvar = true;
       this.arrumarUmaVez(B);
+      this.limparPracasUmaVez(B);
       this.obrasJa(B);
       if (C.ouro > 0) { const cf = this.cofreDaCidade(B); if (cf) { cf.receber(C.ouro); delete C.ouro; salvar = true; } } // os cavalos vendidos com o dono fora
       const bau = this.bauDaCidade(B);
@@ -597,6 +598,23 @@ export const Cidade = {
     this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.salvarBases?.(); this.avisarBases?.();
     aviso(`Cidade resetada: ${n} prédios guardados no martelo, aba Cidade${ruas ? ' · ruas apagadas' : ''}`);
     return true;
+  },
+  // as praças a mais da cidade do André, uma vez (CONTA_TESTE.limparPracas, marca C.pc; André 2026-12-23: depois do Resetar, pôr a praça
+  // guardada e depois novas obras deu 4 praças): fica a primeira e as outras saem com o material de volta (pelo C.dev, que vai ao Baú do Clã)
+  limparPracasUmaVez(B) {
+    const v = CONTA_TESTE.limparPracas, C = B?.cidade;
+    if (!v || !C || C.pc === v || B.k[0] === 'n') return false;
+    if (![...(this.jogadores?.values?.() || [])].some((o) => !o.bot && o.testador && o.conta === B.dono)) return false;
+    C.pc = v;
+    const T = CIDADE.predios.praca; let n = 0;
+    for (let i = C.pr.length - 1; i > 0; i--) {
+      const p = C.pr[i]; if (p.t !== 'praca' || !C.pr.slice(0, i).some((q) => q.t === 'praca')) continue;
+      C.pr.splice(i, 1); n++;
+      C.dev ||= {};
+      for (const [k, q] of Object.entries(T.custo)) { const volta = p.obra > 0 ? q - (p.f?.[k] || 0) : q, it = CIDADE.itemDe[k]; if (volta > 0) C.dev[it] = (C.dev[it] || 0) + volta; }
+    }
+    this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.salvarBases?.(); this.avisarBases?.();
+    return n > 0;
   },
   // a cidade do André arrumada uma vez (CONTA_TESTE.arrumarCidade, a marca fica em C.arr), com ele no jogo
   arrumarUmaVez(B) {

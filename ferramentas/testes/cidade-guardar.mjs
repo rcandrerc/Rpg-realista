@@ -168,3 +168,14 @@ ok(avisos.some((t) => /Vá até a cidade/.test(t)), 'longe da cidade: não reset
   const B3 = s3.baseDe(u); delete s3.cidadeDe(B3).gov; s3.passoCidades();
   ok(!B3.cidade.arr, 'a cidade de outra conta não é mexida');
 }
+
+// ---------- as praças a mais da cidade do André (CONTA_TESTE.limparPracas, 23/12) ----------
+{
+  const { CONTA_TESTE } = await import('../../shared/index.js');
+  const C9 = s.cidadeDe(B); delete C9.pc;
+  for (let q = 0; q < 4; q++) C9.pr.push({ t: 'praca', lx: 30 + q, lz: 30, r: 0 });
+  a.testador = true; B.dono = a.conta;
+  ok(s.limparPracasUmaVez(B) && C9.pr.filter((p) => p.t === 'praca').length === 1, 'sobra uma praça só');
+  const dev = C9.dev?.pedra || 0; ok(dev === 3 * CIDADE.predios.praca.custo.pedra, `o material das 3 voltou (${dev} pedra)`);
+  ok(!s.limparPracasUmaVez(B), 'só uma vez');
+}

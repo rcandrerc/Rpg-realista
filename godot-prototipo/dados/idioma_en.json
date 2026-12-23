@@ -1,4 +1,6 @@
 {
+"Pôr guardado": "Place stored",
+"Construir obra nova": "Build new",
 "Os %d prédios saem da cidade e ficam guardados aqui no martelo, como estão, para você pôr de novo sem custo. Fica só a Casa do Governador (o Armazém e a forja também voltam ao martelo e as ruas pintadas são apagadas). Só dá para resetar de 10 em 10 minutos.": "The %d buildings leave the city and stay stored here under the hammer, as they are, for you to place again for free. Only the Governor's House stays (the Warehouse and the forge also go back under the hammer and painted streets are erased). You can only reset every 10 minutes.",
 "{1} não se derruba: use Guardar (ele volta do martelo de graça)": "The {1} can't be torn down: use Store (it comes back from the hammer for free)",
 "Resetar a cidade de novo só daqui a {1} min": "You can reset the city again in {1} min",
