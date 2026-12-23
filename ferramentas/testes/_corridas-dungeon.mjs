@@ -77,7 +77,10 @@ export function corridasDaDungeon(ID) {
         const vida0 = [j, ...time()].reduce((a, b) => a + b.vida, 0), dano0 = time().reduce((a, b) => a + (C.dano.get(b.id) || 0), 0);
         seg(s, 20);
         const levou = vida0 - [j, ...time()].reduce((a, b) => a + b.vida, 0), deu = time().reduce((a, b) => a + (C.dano.get(b.id) || 0), 0) - dano0;
-        if (levou <= 0) st.mobsParados.push(k); if (deu <= 0) st.botsParados.push(k);
+        // parado = ninguém apanhou e ainda tem monstro vivo (23/12: o time às vezes limpa a sala antes do primeiro golpe deles;
+        // aí os monstros não ficaram parados, só morreram antes; o sorteio mudou com os grupos espalhados dos campos)
+        const sobrou = [...C.mobs].some((e) => !e.morto && e !== C.chefe);
+        if (levou <= 0 && sobrou) st.mobsParados.push(k); if (deu <= 0) st.botsParados.push(k);
         st.salas++;
         // a sala fica limpa de verdade: o reforço da fila (CORRIDA.reforco) também morre, senão nasce depois na sala vazia e
         // pega quem passa de volta por ela (corrida 2 anda de volta do meio ao salão 1)
