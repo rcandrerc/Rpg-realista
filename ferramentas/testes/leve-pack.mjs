@@ -25,7 +25,7 @@ const mochila = Array(40).fill(null); mochila[0] = { k: 'carrinho', n: 1 }; moch
 // Juncal, a uns 60 m dele, como se tivesse vindo da Clareira (a pé seriam 540 m)
 import { alturaMundo } from '../../shared/mundo.js';
 import { gradeDoMundo } from '../../shared/relevo.js';
-const POS0 = { x: 500, z: 66 }; POS0.y = +alturaMundo(gradeDoMundo(), POS0.x, POS0.z).toFixed(2);
+const POS0 = { x: 110, z: 545 }; POS0.y = +alturaMundo(gradeDoMundo(), POS0.x, POS0.z).toFixed(2); // mapa novo (2026-12-23): o Pedrão fica no Juncal (59, 590)
 contas.salvarProgresso(a.conta.id, { nivel: 20, ouro: 100, mochila, pack: { k: 'lenha', ox: 20, oz: 10, mo: 'm_lenha' }, pos: { ...POS0, ry: 0 } });
 const sessao = a.sessao;
 contas.db.close();
