@@ -20,7 +20,7 @@ ok(dentro.length === 0, `nenhum veio de ferro ou cristal na área inicial (${den
 ok(nos.filter((n) => n.tipo === 'pedra' && naZonaInicial(n.x, n.z)).length > 30 && nos.filter((n) => n.tipo === 'cobre' && naZonaInicial(n.x, n.z)).length > 30, 'pedra e cobre continuam na área inicial');
 for (const [id, tipo] of Object.entries(MINAS_PVP.trocar)) {
   const m = MINA.find((z) => z.id === id);
-  ok(m && m.tipo === tipo && naZonaInicial(m.x, m.z) && nos.filter((n) => n.mina === id).every((n) => n.tipo === tipo) && m.nome.includes(tipo), `${id}: virou ${tipo} no mesmo lugar (${m?.nome})`);
+  ok(m && m.tipo === tipo && (naZonaInicial(m.x, m.z) || terraEm(gradeDoMundo(), m.x, m.z)?.id === 'vael') && nos.filter((n) => n.mina === id).every((n) => n.tipo === tipo) && m.nome.includes(tipo), `${id}: virou ${tipo} no mesmo lugar (${m?.nome})`);
 }
 // 2. as minas grandes (André 2026-12-03 14:11): na Aurora, o continente do fim do jogo; cheias de pedras, chão livre, fora da
 //    caça, perto da estrada, com rota desde as vilas da Aurora
@@ -38,7 +38,7 @@ for (const g of MINAS_PVP.grandes) {
   ok(m && !naZonaInicial(m.x, m.z) && meus.length === g.veios && meus.every((n) => n.tipo === g.tipo && !naZonaInicial(n.x, n.z)), `${g.nome}: ${meus.length} pedras de ${g.tipo} na zona PvP`);
   ok(!M.mata.some((a) => Math.hypot(a.x - m.x, a.z - m.z) < m.r + 1.5) && !M.obstaculos.some((o) => !nos.some((n) => n.x === o.x && n.z === o.z) && Math.hypot(o.x - m.x, o.z - m.z) < m.r + 1), `${g.nome}: sem árvore nem pedra dentro`);
   ok(!M.caca.some((c) => Math.hypot(c.x - m.x, c.z - m.z) < (c.r || 12) + m.r + 20), `${g.nome}: longe dos campos de caça`);
-  for (const [nome, x, z] of (ilha ? [['Vila da Maré', 241, 624], ['Cais Norte da Ilha', 200, 570]] : [['Aurora', 200, 1085], ['Cais de Aurora', 200, 968]])) {
+  for (const [nome, x, z] of (ilha ? [['Vila da Maré', 1990, 300], ['Cais Leste da Ilha', 2200, 273]] : [['Aurora', 1917, 863], ['Cais de Aurora', 2350, 470]])) {
     const r = planejarRota(M, { x, z }, { x: m.x, z: m.z }), fim = r.pontos?.at(-1);
     ok(!r.bloqueio && fim && Math.hypot(fim.x - m.x, fim.z - m.z) < 1 && r.metros < Math.hypot(m.x - x, m.z - z) * 2 + 80, `${g.nome}: rota pela estrada desde ${nome} (${Math.round(r.metros)} m)`);
   }
@@ -54,7 +54,7 @@ ok(avulsos.length > 0 && avulsos.every((z) => z.volta === (z.tipo === 'ferro' ? 
   const soltos = vael.filter((z) => !z.tunel);
   ok(soltos.length >= 3 && soltos.length <= 4 && soltos.every((z) => z.veios <= 3), `Vael: ${soltos.length} pontinhos de ferro (${soltos.map((z) => z.id).join(', ')}), nenhuma mina grande`);
   ok(vael.every((z) => z.volta === MINAS_PVP.voltaFerro), 'todo ferro de Vael volta em 1 h (a gruta também)');
-  ok(soltos.some((z) => z.x < 0) && soltos.some((z) => z.x > 300), 'pontinhos de ferro dos dois lados da zona de combate');
+  ok(soltos.some((z) => z.x < 1290) && soltos.some((z) => z.x > 1700), 'pontinhos de ferro dos dois lados da zona de combate (mapa novo: a oeste e a leste do Porto de Vael)');
 }
 // 4. bot (regra única): pede ferro/cristal e vai à zona PvP, de qualquer lado
 const a = s.adicionarJogador('B', 'Bot', undefined, { conta: 1 });
@@ -111,7 +111,7 @@ for (const [nome, x, z] of [['Clareira', -6, 1], ['Juncal', 546, 43]]) for (cons
 {
   const G = gradeDoMundo(), r = s.adicionarJogador('F', 'Rita', undefined, { conta: 5 });
   r.criando = false; r.ciente = true; r.prog.nivel = 80; r.ia ||= {};
-  Object.assign(r, { x: -419, z: 156 }); // onde os recrutas do André estavam (09/12)
+  Object.assign(r, { x: 300, z: 300 }); // no meio de Vael (mapa novo 2026-12-23; antes -419,156, onde os recrutas do André estavam em 09/12)
   for (const no of nos) s.veiosComuns.delete(no.id);
   const vael = nos.filter((n) => n.tipo === 'ferro' && terraEm(G, n.x, n.z)?.id === 'vael');
   const c0 = s.lugarRecursoAmiga(r, RECURSOS_CLA.ferro);

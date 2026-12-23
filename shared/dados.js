@@ -4076,6 +4076,9 @@ export const chaoDaVila = (x, z) => (vilaEm(x, z)?.mundo || naBaseCla(x, z) ? Ma
 {
   const G = gradeDoMundo();
   MAPA_CLAREIRA.cais = LUGARES_MUNDO.filter((l) => l.tipo === 'porto').map((L) => { const c = caisDoPorto(L, G); return { ...c, loja: beiraDoCais(c) }; }); // loja: o mercador (o armazém fica atrás dele)
+  // mapa novo (2026-12-23): na costa torta, a ponta do pente batia em terra (vaga sem água funda para o navio). Em volta das
+  // 5 vagas o fundo é dragado (porto de verdade): o mar fica com pelo menos 3,5 m, com a beira em rampa (dragarCais)
+  if (G && ATRACA.pente) for (const c of MAPA_CLAREIRA.cais) dragarCais(G, c);
   // o cais em T (CAIS_PENTE): as partes novas entram como cais a mais, depois dos cais dos portos (com de = o cais)
   if (ATRACA.pente) MAPA_CLAREIRA.cais.push(...MAPA_CLAREIRA.cais.flatMap((c) => partesDoPente(c)));
   // o armazém do mercador de cada cais: paredes de fundo e dos lados e o balcão viram círculos sólidos
@@ -4091,6 +4094,23 @@ export const chaoDaVila = (x, z) => (vilaEm(x, z)?.mundo || naBaseCla(x, z) ? Ma
     };
     for (const P of ARMAZEM_CAIS.paredes) linha(P, 0.38);
     linha(ARMAZEM_CAIS.balcao, 0.38, ARMAZEM_CAIS.alto);
+  }
+}
+
+function dragarCais(G, c) {
+  const DRAGA = { fundo: 3.5, rampa: 8 };
+  const B = CAIS_PENTE.barra, D = CAIS_PENTE.dente, ponta = B.u + B.larg + D.comp, kx = Math.sin(c.ry), kz = Math.cos(c.ry);
+  const u0 = B.u + 1, u1 = ponta + 18, v1 = B.meia + 12, R = DRAGA.rampa, alvo = AGUA.nivel - DRAGA.fundo;
+  const ext = Math.hypot(u1 + R, v1 + R);
+  const i0 = Math.max(0, Math.floor((c.x - ext - G.x0) / G.passo)), i1 = Math.min(G.nx - 1, Math.ceil((c.x + ext - G.x0) / G.passo));
+  const j0 = Math.max(0, Math.floor((c.z - ext - G.z0) / G.passo)), j1 = Math.min(G.nz - 1, Math.ceil((c.z + ext - G.z0) / G.passo));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const x = G.x0 + i * G.passo - c.x, z = G.z0 + j * G.passo - c.z, u = x * kx + z * kz, v = x * kz - z * kx;
+    // distância até o retângulo das vagas (u0..u1, -v1..v1): 0 dentro
+    const du = Math.max(u0 - u, 0, u - u1), dv = Math.max(Math.abs(v) - v1, 0), d = Math.hypot(du, dv);
+    if (d >= R || u < u0 - R * 0.25) continue; // para o lado da terra, nada muda (o armazém e a estrada ficam)
+    const k = j * G.nx + i, t = d / R, y = alvo + (G.h[k] - alvo) * t * t * (3 - 2 * t);
+    if (y < G.h[k]) { G.h[k] = y; if (G.h[k] < AGUA.nivel - 0.3) G.terra[k] = 0; }
   }
 }
 function caisDoPorto(L, G = gradeDoMundo()) {
