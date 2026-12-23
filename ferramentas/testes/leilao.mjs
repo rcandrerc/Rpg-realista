@@ -102,3 +102,22 @@ ok(e.some((x) => x.t === 'fala' && x.abrir === 'leilao') && ultimo(e, 'A'), 'fal
   ok(!L3.casaEscondida(k, t0 + 25 * H), '24 h sem anúncio: a casa volta');
   ok(L3.anunciosDe('minerio_ferro') === 0, 'conta os anúncios do item');
 }
+// comprar parte da pilha (André 2026-12-23: "abre menu pra eu escrever a qtd de 1 ao max disponível")
+{
+  const s2 = new Simulacao(MAPA_CLAREIRA), C2 = casaDoComercio(s2), O2 = C2.em('leilao');
+  const V = s2.adicionarJogador('V', 'Vera', undefined, { conta: 7 }), Cp = s2.adicionarJogador('C', 'Caio', undefined, { conta: 8 });
+  for (const j of [V, Cp]) { j.criando = false; j.prog.ouro = 1000; j.x = O2.x + 1; j.z = O2.z + 1; }
+  V.prog.mochila[0] = { k: 'barra_ferro', n: 100 };
+  s2.leilaoMsg('V', { acao: 'anunciar', i: 0, preco: 250, horas: 24 });
+  const an = s2.leilao.meus('c7')[0]; s2.eventos = [];
+  s2.leilaoMsg('C', { acao: 'comprar', id: an.id, n: 3 });
+  ok(contar(Cp.prog.mochila, 'barra_ferro') === 3 && Cp.prog.ouro === 1000 - 8, 'comprou 3 de 100 por 8 (250 x 3/100, para cima)');
+  ok(an.item.n === 97 && an.preco === 242 && s2.leilao.anuncios.includes(an), 'o resto (97) continua à venda pelo resto do preço');
+  ok(s2.leilao.caixa.c7.ouro === 8, 'a vendedora recebe o que pagaram pela parte');
+  s2.leilaoMsg('C', { acao: 'comprar', id: an.id, n: 500 });
+  ok(contar(Cp.prog.mochila, 'barra_ferro') === 100 && Cp.prog.ouro === 1000 - 250 && !s2.leilao.anuncios.includes(an), 'pedir mais que o resto leva o resto; no total pagou os 250 anunciados');
+  Cp.prog.ouro = 100000; const cobre = contar(Cp.prog.mochila, 'minerio_cobre'), p0 = s2.leilao.achar('casa0', 'c8').preco;
+  s2.leilaoMsg('C', { acao: 'comprar', id: 'casa0', n: 5 });
+  ok(contar(Cp.prog.mochila, 'minerio_cobre') === cobre + 5 && Cp.prog.ouro === 100000 - Math.ceil(p0 * 5 / 20), 'casa: 5 de um lote de 20 pagam 1/4');
+  ok(Math.abs(s2.leilao.comprasCasa('c8', 'casa0') - 0.25) < 0.01, 'casa: 1/4 do lote conta 1/4 de compra no preço que sobe');
+}
