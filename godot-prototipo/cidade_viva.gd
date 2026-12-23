@@ -298,9 +298,9 @@ func assentos() -> Array:
 			var t := Transform3D(Basis(Vector3.UP, float(p.ry)), Vector3(float(p.x), 0.0, float(p.z)))
 			for q in Sd.get("mesa", []):
 				l.append(t * Vector3(float(q[0]), 0.0, float(q[1])))
-		elif str(p.m) == "mesa_cla": # a Mesa do Clã na Taverna: os 8 lugares do jantar (jantar.gd LUGARES)
+		elif str(p.m) in ["mesa_cla", "mesas_bar"]: # a Mesa do Clã / as mesinhas de bar na Taverna: os 8 lugares do jantar (jantar.gd lugares)
 			var t2 := Transform3D(Basis(Vector3.UP, float(p.ry)), Vector3(float(p.x), 0.0, float(p.z)))
-			for q: Vector2 in m.jantar.LUGARES:
+			for q: Vector2 in (m.jantar.banquinhos_bar() if str(p.m) == "mesas_bar" else m.jantar.LUGARES):
 				l.append(t2 * Vector3(q.x, 0.0, q.y))
 	return l
 
