@@ -32,6 +32,8 @@ func atualizar(lista: Array) -> void:
 		var id := str(v[0])
 		if v.size() == 1:
 			tirar(id)
+		elif v.size() == 2: # longe (server/visao.js plantaSai): sai do app sem cair; na volta o servidor manda de novo
+			soltar(id)
 		elif v.size() >= 7 and not arvores.has(id):
 			botar(id, str(v[1]), float(v[2]), float(v[3]), float(v[4]), float(v[5]), float(v[6]))
 
@@ -261,10 +263,26 @@ func tirar(id: String) -> void:
 	a.o.volta_ate = m.tempo + 1e9
 	get_tree().create_timer(TOCO_FICA).timeout.connect(_sumir.bind(a))
 
+# a árvore ficou longe (André 2026-12-23: "tirar o limite mas sem afetar performance"; regra: nada longe fica montado no
+# celular): some na hora, sem cair nem deixar toco, e sai da lista de cortar. O servidor esqueceu que mandou (visao.js):
+# se o herói voltar, ela vem de novo, com o tempo que falta para ficar adulta
+func soltar(id: String) -> void:
+	var a = arvores.get(id)
+	if a == null:
+		return
+	arvores.erase(id)
+	if mostrando:
+		_refazer_marcas.call_deferred()
+	_sumir(a)
+
 func _sumir(a: Dictionary) -> void:
+	if a.get("sumiu", false): # já saiu (soltar antes do fim do toco): não mexe na que voltou com o mesmo id
+		return
+	a.sumiu = true
 	m.trabalho.esquecer(a.o)
 	m.trabalho.queda.tirar(a.o.id, a.o.pos.x, a.o.pos.z, a.partes)
-	a.no.queue_free()
+	if is_instance_valid(a.no):
+		a.no.queue_free()
 
 # muda vira jovem e jovem vira adulta: confere de 2 em 2 s (a ida até a área ou o quadrado, a cada quadro)
 func _process(dt: float) -> void:

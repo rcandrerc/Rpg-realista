@@ -34,6 +34,11 @@ export const VISAO = {
   // menos de veio m do herói, e cada um só uma vez (de novo só se mudar). O app já faz a árvore voltar sozinho
   // no tempo certo (trabalho.gd), então quem sai da lista não precisa de aviso.
   veio: 140,
+  // árvores plantadas (André 2026-12-23: "quero tirar o limite mas sem afetar performance"): chegam ao app a menos de
+  // veio m e, a mais de plantaSai m, o app recebe [id, 0] e solta a árvore (plantio.gd soltar); na volta ela vem de novo.
+  // O servidor olha só as casas de plantaCasa m perto do herói, de plantaCada em plantaCada fotos (0,5 s) por jogador:
+  // o custo deixa de crescer com o total de árvores do mundo
+  plantaSai: 170, plantaCasa: 64, plantaCada: 10,
 };
 
 // o que muda quase toda foto
@@ -102,7 +107,9 @@ export class Visao {
   // guardado de um passo para o outro enquanto o Map não muda (lugaresVeios)
   constructor(onde = null, coletaveis = null) {
     this.vendo = new Map(); // sessionId -> Map(id do corpo -> { m: parte que muda, f: parte fixa }) do que ele já recebeu
-    this.plantasVistas = new Map(); // sessionId -> Set(ids das árvores plantadas que ele já recebeu)
+    this.plantasVistas = new Map(); // sessionId -> Map(id da árvore plantada que ele tem -> {x, z}) (só as de perto)
+    this.plantasOlhou = new Map(); // sessionId -> passo em que as árvores perto dele foram olhadas pela última vez
+    this.plantasGrade = null; // { lista, casas: Map("i,k" -> [árvore da foto]) } refeita só quando a lista muda
     this.veiosVistos = new Map(); // sessionId -> Map(id do veio -> chave "cargas@hora de voltar") do que ele já recebeu
     this.onde = onde;
     this.coletaveis = coletaveis;
@@ -110,7 +117,25 @@ export class Visao {
     this.passos = 0;
   }
 
-  esquecer(id) { this.vendo.delete(id); this.veiosVistos.delete(id); this.plantasVistas.delete(id); }
+  esquecer(id) { this.vendo.delete(id); this.veiosVistos.delete(id); this.plantasVistas.delete(id); this.plantasOlhou.delete(id); }
+
+  // as árvores plantadas da foto em casas de VISAO.plantaCasa m (a lista só muda quando alguém planta ou corta)
+  gradePlantas(lista) {
+    if (this.plantasGrade?.lista === lista) return this.plantasGrade.casas;
+    const casas = new Map(), G = VISAO.plantaCasa;
+    for (const p of lista) {
+      const k = Math.floor(p.x / G) + ',' + Math.floor(p.z / G);
+      let l = casas.get(k); if (!l) casas.set(k, (l = [])); l.push(p);
+    }
+    this.plantasGrade = { lista, casas, ids: null };
+    return casas;
+  }
+  // os ids da lista (para ver quem foi cortada), feitos uma vez por lista
+  idsPlantas(lista) {
+    this.gradePlantas(lista);
+    const g = this.plantasGrade;
+    return g.ids || (g.ids = new Set(lista.map((p) => p.id)));
+  }
 
   // uma vez por passo: cada corpo e cada evento viram texto JSON uma vez só (depois cada jogador só junta os dele)
   preparar(foto, eventos) {
@@ -152,7 +177,7 @@ export class Visao {
     let veiosIds = null;
     if (veiosL && this.passos % 20 === 0) { veiosIds = new Set(); const { F, tem } = veiosL; for (let i = 0; i < F.length; i++) if (tem[i]) veiosIds.add(F[i][0]); }
     // árvores plantadas (shared/plantio.js): cada uma vai uma vez para quem chega perto; a que some vai como [id]
-    const plantas = foto.plantadas || [], plantasIds = this.passos % 20 === 0 ? new Set(plantas.map((p) => p.id)) : null;
+    const plantas = foto.plantadas || [], plantasIds = this.passos % 20 === 0 ? this.idsPlantas(plantas) : null;
     return { plantas, plantasIds, agoraMs: foto.agoraMs || Date.now(), veiosIds, foto, lugar, jogadores, mob, evs, total, mapa, veios, veiosL, spots: JSON.stringify(foto.spots || []), carga: JSON.stringify(foto.carga || { packs: [], veic: [] }) };
   }
 
@@ -261,14 +286,26 @@ export class Visao {
       veios = '[' + vs.join(',') + ']';
     }
     let pv = this.plantasVistas.get(id);
-    if (!pv) this.plantasVistas.set(id, (pv = new Set()));
-    const ps = [], r2p = VISAO.veio * VISAO.veio;
-    for (const p of ctx.plantas) {
-      if (pv.has(p.id) || (p.x - px) ** 2 + (p.z - pz) ** 2 > r2p) continue;
-      pv.add(p.id);
-      ps.push(JSON.stringify([...p.a, Math.max(0, Math.round((p.ate - ctx.agoraMs) / 1000))])); // + s até ficar adulta
+    if (!pv) this.plantasVistas.set(id, (pv = new Map()));
+    const ps = [];
+    const olhou = this.plantasOlhou.get(id);
+    if (olhou === undefined || this.passos - olhou >= VISAO.plantaCada) { // de 0,5 em 0,5 s (e logo na entrada)
+      this.plantasOlhou.set(id, this.passos);
+      const r2p = VISAO.veio * VISAO.veio, r2s = VISAO.plantaSai * VISAO.plantaSai;
+      for (const [k, p] of pv) if ((p.x - px) ** 2 + (p.z - pz) ** 2 > r2s) { pv.delete(k); ps.push(JSON.stringify([k, 0])); } // longe: o app solta
+      const casas = this.gradePlantas(ctx.plantas), G = VISAO.plantaCasa, R = VISAO.veio;
+      for (let i = Math.floor((px - R) / G), i1 = Math.floor((px + R) / G); i <= i1; i++) {
+        for (let k = Math.floor((pz - R) / G), k1 = Math.floor((pz + R) / G); k <= k1; k++) {
+          const l = casas.get(i + ',' + k); if (!l) continue;
+          for (const p of l) {
+            if (pv.has(p.id) || (p.x - px) ** 2 + (p.z - pz) ** 2 > r2p) continue;
+            pv.set(p.id, { x: p.x, z: p.z });
+            ps.push(JSON.stringify([...p.a, Math.max(0, Math.round((p.ate - ctx.agoraMs) / 1000))])); // + s até ficar adulta
+          }
+        }
+      }
     }
-    if (ctx.plantasIds) for (const k of pv) if (!ctx.plantasIds.has(k)) { pv.delete(k); ps.push(JSON.stringify([k])); } // cortada: some
+    if (ctx.plantasIds) for (const k of pv.keys()) if (!ctx.plantasIds.has(k)) { pv.delete(k); ps.push(JSON.stringify([k])); } // cortada: some
     return `{"foto":{"tempo":${ctx.foto.tempo},"aoi":1,"total":${ctx.total},"jogadores":[${js.join(',')}],"inimigos":[${is.join(',')}],"veios":${veios},"plantadas":[${ps.join(',')}],"spots":${ctx.spots},"carga":${ctx.carga}${ctx.mapa ? `,"mapa":${ctx.mapa}` : ''}},"eventos":[${es.join(',')}]}`;
   }
 }

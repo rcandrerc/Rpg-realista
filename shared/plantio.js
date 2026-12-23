@@ -103,20 +103,25 @@ export const Plantio = {
     return ok;
   },
   // árvores plantadas fora dos terrenos (as que contam no PLANTIO.maxMundo)
-  plantadasNasAreas() { let n = 0; for (const P of this.plantadas.values()) if (!P.lote) n++; return n; },
+  // contada uma vez e guardada até alguém plantar ou cortar (2026-12-23: com o mundo cheio de árvores, cada conta passava
+  // por todas)
+  plantadasNasAreas() {
+    if (this.plantioNasAreas == null) { let n = 0; for (const P of this.plantadas.values()) if (!P.lote) n++; this.plantioNasAreas = n; }
+    return this.plantioNasAreas;
+  },
   botarPlantada(P) {
     const T = AP[P.s], [i, k] = quadradoDoTronco(P.x, P.z, !!T.grande);
     this.plantadas.set(P.id, P);
     for (const [a, b] of quadradosDe(i, k, !!T.grande)) this.plantioQ.set(a + ',' + b, P.id);
     this.coletaveis.set(P.id, { id: P.id, tipo: 'arvore', x: P.x, z: P.z, r: r2(0.32 * P.sc), plantada: true });
-    this.plantioMudou = true; this.plantioLista = null;
+    this.plantioMudou = true; this.plantioLista = null; this.plantioNasAreas = null;
   },
   tirarPlantada(id) {
     const P = this.plantadas.get(id); if (!P) return;
     const T = AP[P.s], [i, k] = quadradoDoTronco(P.x, P.z, !!T?.grande);
     for (const [a, b] of quadradosDe(i, k, !!T?.grande)) if (this.plantioQ.get(a + ',' + b) === id) this.plantioQ.delete(a + ',' + b);
     this.plantadas.delete(id); this.coletaveis.delete(id); this.veiosComuns.delete(id);
-    this.plantioMudou = true; this.plantioLista = null;
+    this.plantioMudou = true; this.plantioLista = null; this.plantioNasAreas = null;
   },
   // dá para cortar? '' = dá. Muda e jovem ninguém corta; no terreno, só o dono
   motivoCortarPlantada(j, no) {
