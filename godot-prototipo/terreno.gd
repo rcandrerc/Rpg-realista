@@ -545,7 +545,11 @@ var _so_obra := false
 var _so_obra_n := -1
 var _so_obra_cn := -1
 
+# muda a cada troca de sólido (prédio novo, cidade ou base mudada de lugar): quem guarda conta do chão (rota.gd _cache) refaz
+var solidos_ver := 0
+
 func solidos_mudaram() -> void:
+	solidos_ver += 1
 	_sol_sujo = true
 	_so_obra = false
 
@@ -633,6 +637,7 @@ func solidos_em_fora_obra(x: float, z: float) -> Array:
 	return solidos_em(x, z)
 
 func _refazer_grade_sol() -> void:
+	solidos_ver += 1 # a lista mudou de tamanho (peça entrou ou saiu)
 	_sol_sujo = false
 	_so_obra = false
 	_sol_n = solidos.size()

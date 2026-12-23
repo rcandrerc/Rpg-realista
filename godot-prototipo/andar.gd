@@ -107,7 +107,9 @@ func refazer_tampos() -> void:
 # (_obst_extras) e dos tampos são refeitas, com a mesma conta, na mesma ordem: o mesmo resultado do set + refazer_tampos
 # (que passavam pelos ~7 mil círculos e pelos obstáculos do mundo a cada peça que um bot põe).
 var _tampos_fixos = null # os tampos dos obstáculos e do cenário do mundo (não mudam), na grade de 6 m
+var extras_ver := 0 # muda a cada troca das peças construídas (rota.gd _cache refaz)
 func trocar_extras(l: Array, casas: Dictionary, perto: Array) -> void:
+	extras_ver += 1
 	_so_lista = true
 	extras = l
 	_so_lista = false

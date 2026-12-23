@@ -624,11 +624,13 @@ func _livre(p: Vector2, r: float) -> bool:
 	_h_ult = h0
 	return true
 
-# _livre guardado por ponto da grade (o mundo parado: refaz quando a névoa abre ou um veio esgota/volta)
+# _livre guardado por ponto da grade (refaz quando a névoa abre, um veio esgota/volta ou um sólido muda: prédio, peça, base)
 var _cache := {} # Vector3(x, z, folga) -> chão (NAN = só relevo) ou INF (não passa)
 var _cache_ver := ""
 func _livre_cache(p: Vector2, r: float) -> bool:
-	var ver := "%d|%d|%s" % [m.nevoa.feitas() if m.nevoa else 0, m.mov.vazios.size(), _carrinho]
+	# o chão de AGORA (André 2026-12-23: "a cidade pode aparecer em qualquer lugar... se muda de lugar a cidade, o bot não
+	# reconhece"): prédio novo, cidade ou base mudada de lugar e peça construída também refazem a conta guardada
+	var ver := "%d|%d|%s|%d|%d" % [m.nevoa.feitas() if m.nevoa else 0, m.mov.vazios.size(), _carrinho, m.terreno.solidos_ver, m.mov.extras_ver]
 	if ver != _cache_ver or _cache.size() > 150000:
 		_cache = {}
 		_cache_ver = ver
