@@ -957,7 +957,7 @@ const LENTIDAO_ARQ = path.resolve(process.env.DADOS || 'dados', 'lentidao.jsonl'
 const COMUM_CAMPOS = ['min', 'mem', 'vmem', 'livre', 'gpu', 'cpu', 'term', 'folga', 'bat', 'nos', 'auto', 'alto', 'hz'];
 const LENTIDAO_CAMPOS = ['quando', 'fps', 'pior', 'relogio', 'escala', 'pedido', 'andou', 'andou_lobo', 'mov', 'bloq', 'corr', 'corr_m', 'foto_ms', 'ping', 'x', 'z', 'grafico', 'limite', 'paralelo', 'proc', 'cham', 'tri', 'obj', 'rumo', 'pip', ...COMUM_CAMPOS, 'dnos', 'dres', 'qms', 'q70', 'lenta',
   'rx', 'tx', // rx/tx (2026-12-09): KB que o app recebeu e mandou no segundo ruim
-  'pausa']; // pausa (2026-12-09, FPS parte 22): 1 = um quadro desse segundo atravessou o app parado pelo Android (não é travada)
+  'pausa', 'reenvio', 'idade']; // reenvio/idade (23/12): registro que voltou a ser mandado depois de a linha cair (lentidao.gd _seguir_linha), idade em s; pausa (2026-12-09, FPS parte 22): 1 = um quadro desse segundo atravessou o app parado pelo Android (não é travada)
 const lentidoes = [];
 let lentidaoLinhas = 0; // linhas no arquivo desde a última reescrita (passou de 2x o máximo: reescreve só as últimas)
 try { for (const l of fs.readFileSync(LENTIDAO_ARQ, 'utf8').trim().split('\n').slice(-LENTIDAO_MAX)) if (l) lentidoes.push(JSON.parse(l)); } catch { /* ainda não tem */ }
@@ -969,6 +969,7 @@ const RESUMO_CAMPOS = ['fps', 'pior', 'proc', 'lentas', 'q50', 'q70', 'lenta', '
   // rede do minuto (2026-12-09, picos de ping): KB/s recebidos e mandados, KB no segundo que mais chegou, ping (mediana,
   // pior, voltas) e o pior atraso a mais na subida e na descida (lentidao.gd _rede_resumo)
   'rx', 'tx', 'rx_max', 'ping_med', 'ping_max', 'ping_n', 'sub_max', 'des_max',
+  'reenvio', 'idade', // 23/12: resumo mandado de novo depois de a linha cair (lentidao.gd _seguir_linha), idade em s
   // o quadro inteiro por pedaço (2026-12-09, FPS do Poco): µs médios por quadro da física, do _process dos nós, das
   // chamadas adiadas, do resto até o pedido de desenho e dali até o quadro seguinte; pt_tot = os scripts medidos por parte
   'sg_fis', 'sg_nos', 'sg_fila', 'sg_pos', 'sg_fim', 'pt_tot',
