@@ -4,7 +4,7 @@
 import { PLANTIO_MAPA } from './plantio-mapa.js'; // onde dá para plantar árvore (2026-12-19)
 import { raioNaDirecao, dentroDoMapa } from './mapa.js';
 import { alturaMontanha, pertoDaAgua, beiraDosLagos, LAGOS, AGUA, MONTANHA, INGREME, usarMundo, gradeDoMundo } from './relevo.js';
-import { montarMundo, alturaMundo, terraEm, dentroDaGrade, ARENAS_BOSS, ARENA_PVP, ARENA_X1, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
+import { montarMundo, alturaMundo, terraEm, dentroDaGrade, ARENAS_BOSS, ARENA_PVP, ARENA_X1, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, AVULSOS_PVP, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
 import { montarDungeon, registrarDungeon } from './dungeon.js';
 import { CAVERNA, TUNEL, TUNEL_ANTIGO, noTunel, noTuneis, pontoDoTunel, montarCaverna, registrarTunel } from './caverna.js';
 import { arrumarVila, lugarNaVila, naPeca, MODELOS_VILA, arrumarCidade, distRuas, distRet, CALCADA, COMERCIO_GRANDE, CAVALO_CARROCA, CACAMBA_CARROCA, LOJA_SOLIDOS, interiorCasa, interiorTaverna } from './vilas.js';
@@ -3265,12 +3265,12 @@ export const MINAS_PVP = {
     // André 2026-12-05 ("uma mina abandonada também na ilha... 60 e 65... desbloqueada depois de 60"): ferro de qualidade no
     // meio do jogo. Na Ilha do Meio, numa área que abre no Nv 60 (zona C2, missão c15); parecida com a da Aurora, mas
     // espelhada e com o sarilho do poço e um carrinho tombado (espelho: o app e as colisões viram o conjunto de lado).
-    { id: 'mina_ferro_ilha', nome: 'Mina Abandonada da Ilha', tipo: 'ferro', x: 1960, z: 262, r: 11, veios: 18, volta: 420, boca: -1.69, espelho: true },
+    { id: 'mina_ferro_ilha', nome: 'Mina Abandonada da Ilha', tipo: 'ferro', x: 1960, z: 255, r: 11, veios: 18, volta: 420, boca: -1.69, espelho: true },
   ],
   // avulsos novos (pequenos, lentos): o oeste ganha um de cristal; ferro: 2 de cada lado da zona de combate de Vael
   // (ferro5-7 e o do campo Nv 47, m_c_v9_ferro) e a Gruta dos Juncos (André 14:13: "3 ou 4 na zona de combate dos lados
   // ali, e acabou... o respawn time ser longuinho")
-  avulsos: [['cristal4', 'cristal', 1100, -250], ['ferro5', 'ferro', 1280, -200], ['ferro6', 'ferro', 1820, -90], ['ferro7', 'ferro', 2100, -190]], // mapa novo (2026-12-23): na Costa de Vael
+  avulsos: AVULSOS_PVP, // mapa novo (2026-12-23): na Costa de Vael, com chão plano (shared/mundo.js)
   voltaAvulso: 1800, // s: o spot pequeno de cristal fora da área inicial (antes 480)
   voltaFerro: 3600, // s: todo ferro de Vael (pontinhos e Gruta dos Juncos) volta em 1 h (antes 420 e 1800)
   raroSoPvp: ['cristal'], // o bônus da batida (COLETA.raro) e o drop de monstro (DROPS.mat) que não saem na área inicial (drop: André 2026-12-03 02:42)
@@ -3948,7 +3948,7 @@ for (const t of TOTENS.lista) MAPA_CLAREIRA.obstaculos.push({ x: t.x, z: t.z, r:
 // espalhados pelo mapa novo, mais outros nas terras novas (cada um com rochedos, troncos caídos e mata solta).
 export const CIDADES_QUE_SAIRAM = [
   { id: 'rio_claro', x: 1250, z: -170, r: 40, ruina: 'ruina' }, { id: 'pouso_serra', x: 560, z: 330, r: 36 },
-  { id: 'porto_vael', x: 1700, z: 40, r: 36, ruina: 'arco' }, { id: 'vila_mare', x: 1595, z: 240, r: 20 },
+  { id: 'porto_vael', x: 1700, z: 40, r: 36, ruina: 'arco' }, { id: 'vila_mare', x: 1990, z: 300, r: 18 },
   { id: 'aurora', x: 1950, z: 600, r: 50, ruina: 'ruina' }, { id: 'vila_veu', x: 2560, z: 1110, r: 40, ruina: 'arco' },
   { id: 'ultimo_pouso', x: 1800, z: 1700, r: 40 },
   { id: 'ruina_meio', x: 760, z: 160, r: 34, ruina: 'ruina' }, { id: 'ruina_costa', x: 2250, z: -210, r: 30, ruina: 'arco' },
@@ -6431,11 +6431,14 @@ export const ZONAS = [
   { id: 'B2', nome: 'Meio da Costa de Vael', poligono: [[1191, -292], [1596, -292], [1596, 113], [1191, 113]] },
   { id: 'B3', nome: 'Leste da Costa de Vael', poligono: [[1596, -292], [2001, -292], [2001, 113], [1596, 113]] },
   { id: 'B4', nome: 'Porto de Vael', poligono: [[2001, -292], [2447, -292], [2447, 113], [2001, 113]] },
+  // o sul do oeste (os campos do Juncal, Nv 1-30) e as terras do meio até o rio (Nv 15-30, seguro): fora da Clareira de
+  // antes (as regiões 1b a 1f), abre no Nv 1 como a 1b
+  { id: 'G', nome: 'Campos do Juncal e Terras do Meio', poligono: [[290, -251], [786, -251], [907, -49], [948, 235], [928, 559], [847, 1106], [583, 1106], [97, 1167], [-288, 762], [-288, 270], [290, 270]] },
   { id: 'C', nome: 'Ilha do Meio', terra: 'ilha', mar: 25 },
   // a área da Mina Abandonada da Ilha (André 2026-12-05: "desbloqueada depois de 60"): um círculo de 23 m em volta dela (pega a entrada e o morro)
   // (MINAS_PVP.grandes mina_ferro_ilha), aberto no Nv 60. Os bots não têm névoa (NPC_SEM_NEVOA).
-  { id: 'C2', nome: 'Mina da Ilha', poligono: Array.from({ length: 40 }, (_, i) => [+(1960 + Math.cos(i * Math.PI / 20) * 23).toFixed(1), +(262 + Math.sin(i * Math.PI / 20) * 23).toFixed(1)]) },
-  { id: 'D1', nome: 'Aurora Norte', poligono: [[948, 559], [2568, 539], [3257, 1086], [2852, 1633], [1070, 1633], [867, 1045]] },
+  { id: 'C2', nome: 'Mina da Ilha', poligono: Array.from({ length: 40 }, (_, i) => [+(1960 + Math.cos(i * Math.PI / 20) * 23).toFixed(1), +(255 + Math.sin(i * Math.PI / 20) * 23).toFixed(1)]) },
+  { id: 'D1', nome: 'Aurora Norte', poligono: [[948, 559], [1900, 420], [2568, 400], [3257, 1086], [2852, 1633], [1070, 1633], [867, 1045]] },
   { id: 'D2', nome: 'Aurora Sul', poligono: [[1070, 1633], [2852, 1633], [3257, 1106], [4229, 1228], [4189, 1774], [989, 1855]] },
   { id: 'D3', nome: 'Deserto e Pico da Névoa', poligono: [[989, 1855], [4189, 1774], [4148, 2261], [826, 2261]] },
   { id: 'E1', nome: 'Ilha Leste Sul', poligono: [[3399, 316], [5105, 316], [5105, 1288], [3500, 1288]] },
@@ -6450,7 +6453,7 @@ export const ZONAS = [
 // shared/amiga.js, travado, ainda diz "falta a missão ..." e lê HISTORIA.length, HISTORIA[i].nv e HISTORIA[i].nome).
 // Conta de antes guarda p.hist: quantas linhas já tinham aberto pelas missões feitas (shared/historia.js histValida).
 export const HISTORIA = [
-  { id: 'a3', nome: 'O que veio com a Névoa', nv: 1, libera: ['1b'] },
+  { id: 'a3', nome: 'O que veio com a Névoa', nv: 1, libera: ['1b', 'G'] },
   { id: 'a4', nome: 'Cobre para a bigorna', nv: 3, libera: ['forja'] },
   { id: 'a9', nome: 'O alfa da noite', nv: 5, libera: ['lobo'] },
   { id: 'a10', nome: 'O caminho do lago', nv: 8, libera: ['1c'] },

@@ -165,7 +165,7 @@ export function montarMundo(mapaHoje) {
     TERRAS.forEach((T, t) => { const v = dentroDaTerra(T, x, z) + (costa(x / 38, z / 38, 3) - 0.5) * 18; if (v > s) { s = v; qual = t + 1; } });
     if (dist[k] < M.transicao) s = Math.max(s, M.praia * 2); // o mapa de hoje e a volta dele nunca viram mar
     if (s <= 0) { h[k] = Math.max(M.fundoMar, M.mar - 1 + s * 0.2); continue; }
-    if (TERRAS[qual - 1].desenho) { const nome = terraNoPonto(x, z), q = TERRAS.findIndex((T) => T.id === nome); if (q >= 0) qual = q + 1; }
+    if (TERRAS[qual - 1].desenho) { const nome = terraPerto(x, z), q = TERRAS.findIndex((T) => T.id === nome); if (q >= 0) qual = q + 1; }
     terra[k] = qual;
     const praia = Math.min(1, s / M.praia); // de 0 na água a 1 depois da praia
     // morros: ruído suave; onde o "montanhoso" é alto, viram serras (Parte 4 abre as estradas com subida suave)
@@ -194,6 +194,7 @@ export function montarMundo(mapaHoje) {
   G.hAntesArenas = Float32Array.from(h);
   morroNasBocas(G, dist);
   aplainarArenas(G, dist);
+  aplainarSoltos(G, dist);
   // trilhas dos campos da Geada (André 2026-11-30): aplainadas (rampa de 10%) por ÚLTIMO, depois de todo o resto. O chão de
   // antes fica guardado (G.hSemGeada): as árvores sorteiam nele, então nenhuma árvore muda de índice nem de id
   G.hSemGeada = Float32Array.from(h);
@@ -216,7 +217,7 @@ export const LUGARES_MUNDO = [
   // faixa por ferramentas/mapa-novo/posicionar.mjs, longe da costa, da montanha e do gelo. O nível sobe para longe das vilas.
   // Costa de Vael (PvP Nv 30-50): a faixa ao norte do Mar de Aethra, entre o gelo e o mar; o Porto de Vael no meio da costa
   { id: 'c_v1', tipo: 'caca', terra: 'vael', nivel: 32, x: 991, z: -176, r: 14 },
-  { id: 'c_v2', tipo: 'caca', terra: 'vael', nivel: 35, x: 1021, z: 91, r: 14 },
+  { id: 'c_v2', tipo: 'caca', terra: 'vael', nivel: 35, x: 1050, z: -15, r: 14 },
   { id: 'c_v3', tipo: 'caca', terra: 'vael', nivel: 38, x: 1179, z: -36, r: 14 },
   { id: 'c_v4', tipo: 'caca', terra: 'vael', nivel: 42, x: 1574, z: -67, r: 14 },
   { id: 'c_v5', tipo: 'caca', terra: 'vael', nivel: 45, x: 1932, z: -170, r: 14 },
@@ -231,10 +232,10 @@ export const LUGARES_MUNDO = [
   // demais para o cais grande), a estrada de ponta a ponta
   { id: 'porto_ilha_o', tipo: 'porto', terra: 'ilha', nome: 'Cais Oeste da Ilha', x: 1440, z: 273, r: 9, ang: -Math.PI / 2 },
   { id: 'porto_ilha_l', tipo: 'porto', terra: 'ilha', nome: 'Cais Leste da Ilha', x: 2200, z: 273, r: 9, ang: Math.PI / 2 },
-  { id: 'c_i1', tipo: 'caca', terra: 'ilha', nivel: 52, x: 1515, z: 280, r: 11 },
-  { id: 'c_i2', tipo: 'caca', terra: 'ilha', nivel: 56, x: 1680, z: 280, r: 11 },
-  { id: 'c_i3', tipo: 'caca', terra: 'ilha', nivel: 60, x: 2050, z: 280, r: 11 },
-  { id: 'c_i4', tipo: 'caca', terra: 'ilha', nivel: 64, x: 2135, z: 276, r: 11 },
+  { id: 'c_i1', tipo: 'caca', terra: 'ilha', nivel: 52, x: 1520, z: 252, r: 11 },
+  { id: 'c_i2', tipo: 'caca', terra: 'ilha', nivel: 56, x: 1690, z: 250, r: 11 },
+  { id: 'c_i3', tipo: 'caca', terra: 'ilha', nivel: 60, x: 2050, z: 252, r: 11 },
+  { id: 'c_i4', tipo: 'caca', terra: 'ilha', nivel: 64, x: 2140, z: 262, r: 11 },
   // Aurora: o cais na costa norte, de frente para a ilha; Aurora Norte Nv 60-80 e Aurora Sul + deserto Nv 80-100
   { id: 'porto_aurora', tipo: 'porto', terra: 'aurora', nome: 'Cais de Aurora', x: 2350, z: 470, r: 9, dir: -1 },
   { id: 'vila_aurora', tipo: 'vila', terra: 'aurora', nivel: 100, nome: 'Aurora', x: 2350, z: 590, r: 70, plano: 0 },
@@ -242,7 +243,7 @@ export const LUGARES_MUNDO = [
   { id: 'c_a2', tipo: 'caca', terra: 'aurora', nivel: 70, x: 1337, z: 814, r: 14 },
   { id: 'c_a3', tipo: 'caca', terra: 'aurora', nivel: 74, x: 2145, z: 1392, r: 14 },
   { id: 'c_a4', tipo: 'caca', terra: 'aurora', nivel: 78, x: 1465, z: 1404, r: 14 },
-  { id: 'c_a5', tipo: 'caca', terra: 'aurora', nivel: 82, x: 2748, z: 1258, r: 14 },
+  { id: 'c_a5', tipo: 'caca', terra: 'aurora', nivel: 82, x: 2800, z: 1180, r: 14 },
   { id: 'c_a6', tipo: 'caca', terra: 'aurora', nivel: 86, x: 2054, z: 1951, r: 14 },
   { id: 'c_a7', tipo: 'caca', terra: 'aurora', nivel: 90, x: 1367, z: 1951, r: 14 },
   { id: 'c_a8', tipo: 'caca', terra: 'aurora', nivel: 95, x: 2710, z: 1963, r: 14 },
@@ -273,7 +274,7 @@ export const ESTRADAS_MUNDO = [
   { id: 'e_sul', nome: 'Estrada do Juncal', pontos: [[-16, 175], [-22, 228], [10, 330], [45, 440], [73, 540]] },
   { id: 'e_oeste', nome: 'Estrada do Posto', pontos: [[1290, 15], [1550, 30], [1800, 50], [1950, 55], [2150, 30], [2297, -80]] },
   // Ilha do Meio: de um cais ao outro
-  { id: 'e_ilha', nome: 'Estrada da Ilha', pontos: [[1440, 273], [1600, 258], [1730, 300], [1823, 330], [1920, 300], [2060, 255], [2200, 273]] },
+  { id: 'e_ilha', nome: 'Estrada da Ilha', pontos: [[1440, 273], [1530, 318], [1650, 326], [1823, 335], [2000, 326], [2120, 312], [2200, 273]] },
   // Aurora: do cais à vila e ao Vale do Véu e ao sul; para o oeste e para o deserto saem as outras duas
   { id: 'e_aurora', nome: 'Estrada de Aurora', pontos: [[2350, 470], [2350, 590], [2250, 740], [2300, 1050], [2646, 1228], [3000, 1500], [3008, 1780]] },
   { id: 'e_aurora_n', nome: 'Estrada do Oeste de Aurora', pontos: [[2250, 740], [1917, 863], [1600, 880], [1300, 899]] },
@@ -300,7 +301,9 @@ export const CAMPOS_GEADA = [
 ];
 export const VEIOS_GEADA = [
   ['pedra', 295, 590, 'gcaca6'], ['pedra', 239, 456, 'gcaca5'], ['pedra', 99, 438, 'gcaca1'], ['pedra', 73, 596, 'gcaca2'], ['pedra', 258, 726, 'gcaca4'],
-  ['cobre', 265, 604, 'gcaca6'], ['cobre', 211, 470, 'gcaca3'], ['cobre', 87, 506, 'gcaca1'], ['cobre', 279, 458, 'gcaca11'],
+  ['cobre', 262, 632, 'gcaca6'], ['cobre', 211, 470, 'gcaca3'], ['cobre', 87, 506, 'gcaca1'], ['cobre', 279, 458, 'gcaca11'],
+  // mapa novo (2026-12-23): todo campo com cobre a menos de 75 m
+  ['cobre', 30, 660, 'gcaca2'], ['cobre', 215, 700, 'gcaca4'], ['cobre', 335, 600, 'gcaca12'],
 ];
 const PRINCIPAIS = ESTRADAS_MUNDO.length;
 // trilhas (2,6 m): da rede (estradas e trilhas já feitas) até cada campo de caça e cada veio, a mais perto primeiro,
@@ -378,6 +381,13 @@ const LARG_ESTRADA = 4, OMBRO = 7;
 // em terra firme, longe do mar, das estradas e dos outros lugares. Sorteio fixo pela ordem dos campos.
 // cada cais vai para a beira da água de verdade (a costa é ondulada): anda da terra para o mar até a água e para ali;
 // a estrada que chegava no cais vai junto
+// a praia passa um pouco do quadrado de terra do desenho (12 m): ali vale a terra do quadrado vizinho (sem isso a beira de
+// Aurora virava Vael, a primeira da lista, e a rota dizia "outra terra")
+function terraPerto(x, z) {
+  const t = terraNoPonto(x, z); if (t) return t;
+  for (const r of [12, 24, 36]) for (let a = 0; a < 8; a++) { const u = terraNoPonto(x + Math.cos(a * Math.PI / 4) * r, z + Math.sin(a * Math.PI / 4) * r); if (u) return u; }
+  return null;
+}
 const CAIS_FEITOS = { ok: false };
 function caisNaCosta(G) {
   if (CAIS_FEITOS.ok) return;
@@ -489,8 +499,8 @@ export const ARENAS_BOSS = [
   { id: 'mandibula', x: 1507, z: -103, r: 16 },
   { id: 'chifre_ferro', x: 1902, z: -91, r: 16 },
   { id: 'clareira_aurora', x: 1562, z: 1039, r: 15, vazia: true },
-  { id: 'garra_abismo', x: 1598, z: 292, r: 14 },
-  { id: 'colosso_gelido', x: 2473, z: 1173, r: 17 },
+  { id: 'garra_abismo', x: 1605, z: 255, r: 14 },
+  { id: 'colosso_gelido', x: 2440, z: 1300, r: 17 },
   { id: 'dragao_cinzas', x: 2400, z: 2103, r: 18 },
 ];
 // Arena PvP 3x3 Geada x Chama (André 2026-11-21: "no mapa aberto é muito grande... se quiser só isolamos uma área pra
@@ -517,6 +527,25 @@ function aplainarArenas(G, dist) {
         if (d > R || dist[k] === 0 || G.terra[k] === 0 || G.estrada[k] >= 5 || (G.rio && G.rio[k] > 0)) continue; // estrada e rio ficam como estão
         const t = Math.min(1, Math.max(0, (d - A.r - 3) / (RAMPA - 3))), w = 1 - t * t * (3 - 2 * t);
         h[k] += (A.y - h[k]) * w;
+      }
+  }
+}
+// mapa novo (2026-12-23): os veios e campos da Geada e os veios avulsos da zona PvP caíram no relevo do mundo (no mapa
+// velho ficavam no plano): cada um ganha um chão plano do tamanho dele, com rampa curta em volta
+export const AVULSOS_PVP = [['cristal4', 'cristal', 1100, -250], ['ferro5', 'ferro', 1180, -150], ['ferro6', 'ferro', 1820, -90], ['ferro7', 'ferro', 2100, -190]];
+function aplainarSoltos(G, dist) {
+  const { nx, nz, h, passo } = G, RAMPA = 10;
+  const soltos = [...CAMPOS_GEADA.map((c) => ({ x: c.x, z: c.z, r: CAMPO_GEADA_R + 2 })), ...VEIOS_GEADA.map(([, x, z]) => ({ x, z, r: 7 })), ...AVULSOS_PVP.map(([, , x, z]) => ({ x, z, r: 6 }))];
+  for (const A of soltos) {
+    let soma = 0, n = 0;
+    for (let a = 0; a < 6.28; a += 0.5) for (const f of [0, 0.5, 1]) { soma += alturaMundo(G, A.x + Math.cos(a) * A.r * f, A.z + Math.sin(a) * A.r * f); n++; }
+    const y = Math.max(1.6, soma / n), R = A.r + RAMPA;
+    for (let j = Math.max(0, Math.floor((A.z - R - G.z0) / passo)); j <= Math.min(nz - 1, Math.ceil((A.z + R - G.z0) / passo)); j++)
+      for (let i = Math.max(0, Math.floor((A.x - R - G.x0) / passo)); i <= Math.min(nx - 1, Math.ceil((A.x + R - G.x0) / passo)); i++) {
+        const k = j * nx + i, d = Math.hypot(G.x0 + i * passo - A.x, G.z0 + j * passo - A.z);
+        if (d > R || dist[k] === 0 || G.terra[k] === 0 || G.estrada[k] >= 5 || (G.rio && G.rio[k] > 0)) continue;
+        const t = Math.min(1, Math.max(0, (d - A.r) / RAMPA)), w = 1 - t * t * (3 - 2 * t);
+        h[k] += (y - h[k]) * w;
       }
   }
 }
@@ -650,8 +679,8 @@ function abrirEstradas(G, dist, soGeada = false) {
 export const RIOS_MUNDO = [
   // Mapa novo (André 2026-12-23): o Rio Claro desce do gelo e corta o meio de Vael entre as vilas e a costa de PvP; o
   // dos Juncos desce da serra até o Mar de Aethra; em Aurora descem das serras até a costa norte
-  { id: 'rio_claro', nome: 'Rio Claro', pontos: [[560, -380], [500, -200], [470, 0], [520, 200], [640, 420], [760, 650], [800, 790]], cai: 0.1, altura: 6 },
-  { id: 'rio_juncos', nome: 'Rio dos Juncos', pontos: [[1400, -430], [1420, -250], [1440, -50], [1430, 80], [1420, 150]], cai: 0.12, altura: 6 },
+  { id: 'rio_claro', nome: 'Rio Claro', pontos: [[530, -300], [500, -200], [470, 0], [520, 200], [640, 420], [760, 650], [800, 790]], cai: 0.1, altura: 6 },
+  { id: 'rio_juncos', nome: 'Rio dos Juncos', pontos: [[1405, -320], [1420, -250], [1440, -50], [1430, 80], [1420, 150]], cai: 0.12, altura: 6 },
   { id: 'rio_aurora', nome: 'Rio da Aurora', pontos: [[1465, 1000], [1500, 800], [1530, 600], [1550, 450], [1560, 385]], cai: 0.15, altura: 6 },
   { id: 'rio_veu', nome: 'Rio do Véu', pontos: [[2552, 1180], [2580, 1000], [2600, 900], [2615, 850], [2625, 815]], cai: 0.14, altura: 7 },
 ];
