@@ -277,8 +277,8 @@ func _carga_fogueira() -> void:
 		r2.queue_free()
 
 # Mundo por pedaços, parte 10 (2026-12-17): chegar numa cidade travava um quadro inteiro montando o calçamento, as
-# trilhas e o meio-fio (PC: Aurora 52 ms, Juncal 39, Rio Claro ~30; no Poco ~5x, 0,2-0,3 s). As casas continuam nascendo
-# de uma vez; o chão da praça e das ruas é montado aos poucos, VILA_QUADRO_US por quadro, e entra na cena pronto, como
+# trilhas e o meio-fio (PC: Aurora 52 ms, Juncal 39, Rio Claro ~30; no Poco ~5x, 0,2-0,3 s). As casas também (2026-12-23,
+# Poco app 5625: 147 ms na cidade do clã da Clareira); o chão da praça e das ruas é montado aos poucos, VILA_QUADRO_US por quadro, e entra na cena pronto, como
 # antes. A vila começa a 260 m e o calçamento só aparece a 170 m (VE_CASA): dá tempo de sobra. Atrás da capa da entrada
 # continua tudo de uma vez. Uma vila por vez; se a vila sair (herói longe) no meio, a obra para.
 const VILA_QUADRO_US := 3000
@@ -314,6 +314,10 @@ func _montar_obra(V: Dictionary) -> void:
 	var salao_ts: Array = []
 	var lampioes: Array = []
 	for c in V.get("casas", []):
+		if _pausa(): # FPS 2026-12-23 (Poco, app 5625: a cidade do clã na Clareira parou 147 ms num quadro): as casas também em pedaços
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		var cm := str(c.m)
 		if cm == "aurora_portao" and V.get("cidade") is Dictionary:
 			cm = "portao_madeira" # André 2026-11-28: a entrada da cidade de madeira rústica (a da base do clã continua)
@@ -336,6 +340,10 @@ func _montar_obra(V: Dictionary) -> void:
 		_por(grupos, lj, V.banca)
 		casa[lj] = true
 	for e in V.get("enfeites", []):
+		if _pausa(): # FPS 2026-12-23 (Poco, app 5625: a cidade do clã na Clareira parou 147 ms num quadro): as casas também em pedaços
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		if _de_entrar(grupos, casa, e, salao_ts):
 			continue
 		var em := _loja(str(e.m))
@@ -356,6 +364,10 @@ func _montar_obra(V: Dictionary) -> void:
 	# Os móveis de dentro ganham um MultiMesh por casa (por_casa[nome][j]); o resto continua num só por modelo.
 	var por_casa := {}
 	for nome in grupos:
+		if _pausa(): # FPS 2026-12-23 (Poco, app 5625: a cidade do clã na Clareira parou 147 ms num quadro): as casas também em pedaços
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		var ts_todas: Array = grupos[nome]
 		var separa: bool = nome.begins_with("dentro_")
 		var levas: Array = [ts_todas]
@@ -418,6 +430,10 @@ func _montar_obra(V: Dictionary) -> void:
 	# (revisão do mapa 2026-12-08) o capim alto engolia os pés do banco, da mesa e da fogueira: de longe o banco
 	# parecia uma tábua solta no mato. Um pouco de chão limpo em volta dos móveis da praça.
 	for e in V.get("enfeites", []):
+		if _pausa(): # FPS 2026-12-23 (Poco, app 5625: a cidade do clã na Clareira parou 147 ms num quadro): as casas também em pedaços
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		var rm: float = SEM_MATO_MOVEL.get(str(e.m), 0.0)
 		if rm > 0.0:
 			_sem_mato(Vector2(float(e.x), float(e.z)), rm)

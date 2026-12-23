@@ -1190,29 +1190,37 @@ static func _toca(rets: Array, r: Rect2) -> bool:
 	return false
 
 var _mat_estaca: StandardMaterial3D
+# FPS 2026-12-23 (Poco do André, app 5625, Vila da Clareira com várias cidades de clã juntas: b:enfeites 137 ms num quadro):
+# cada estaca criava o seu cilindro, a sua caixa e o material do pano (120 estacas = 15 ms no PC, quase tudo o desenho da
+# cidade). Agora as estacas dividem a mesma malha e o mesmo material: mesmo tamanho, cor e lugar (teste
+# ferramentas/testes/bases_perto.gd)
+static var _cil_estaca: CylinderMesh
+static var _pano_estaca: BoxMesh
+static var _mat_pano: StandardMaterial3D
 func _estaca(p: Vector3) -> Node3D:
 	if _mat_estaca == null:
 		_mat_estaca = StandardMaterial3D.new()
 		_mat_estaca.albedo_color = Color(0.45, 0.3, 0.18)
 		_mat_estaca.roughness = 0.9
+	if _cil_estaca == null:
+		_cil_estaca = CylinderMesh.new()
+		_cil_estaca.top_radius = 0.06
+		_cil_estaca.bottom_radius = 0.08
+		_cil_estaca.height = 1.1
+		_pano_estaca = BoxMesh.new()
+		_pano_estaca.size = Vector3(0.02, 0.22, 0.32)
+		_mat_pano = StandardMaterial3D.new()
+		_mat_pano.albedo_color = Color(0.62, 0.12, 0.1)
 	var mi := MeshInstance3D.new()
-	var cil := CylinderMesh.new()
-	cil.top_radius = 0.06
-	cil.bottom_radius = 0.08
-	cil.height = 1.1
-	mi.mesh = cil
+	mi.mesh = _cil_estaca
 	mi.material_override = _mat_estaca
 	mi.position = p + Vector3(0, 0.5, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = VE_NOME
 	# o pano vermelho do clã no alto da estaca
 	var pano := MeshInstance3D.new()
-	var bx := BoxMesh.new()
-	bx.size = Vector3(0.02, 0.22, 0.32)
-	pano.mesh = bx
-	var mt := StandardMaterial3D.new()
-	mt.albedo_color = Color(0.62, 0.12, 0.1)
-	pano.material_override = mt
+	pano.mesh = _pano_estaca
+	pano.material_override = _mat_pano
 	pano.position = Vector3(0, 0.4, 0.16)
 	mi.add_child(pano)
 	return mi

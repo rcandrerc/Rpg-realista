@@ -23,7 +23,7 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui. App Godot 
 - Gameplay/equilíbrio novo: OK do André ANTES de codar. Bug e desempenho: pode fazer e dar merge direto.
 - Visual novo: foto no jogo e OK antes; animação: vídeo antes. Mapa: carta branca (08/12).
 - Nada some: remoção só com pedido dele e etiqueta "remoção aprovada" (ver `CLAUDE.md`). O irmão do André também mexe no repo: mudança dele é intencional, não "consertar" sem OK.
-- NADA LONGE MONTA (André 22/12): no celular só monta o que está perto do herói (cidades, bases, lotes, corpos); a única exceção é o destino do teleporte/renascer, que monta durante a canalização (`destino_previo.gd`). Cidades dos clãs e renascer já seguem (22/12). Como fazer: `agentes/setor_codigo.md`.
+- NADA LONGE MONTA (André 22/12): no celular só monta o que está perto do herói (cidades, bases, lotes, corpos); a única exceção é o destino do teleporte/renascer, que monta durante a canalização (`destino_previo.gd`). Cidades dos clãs e renascer já seguem (22/12). Como fazer: `agentes/setor_codigo.md`. Árvore plantada longe (>170 m) sai do celular (23/12); casas e estacas das cidades de clã montam em pedaços (23/12).
 - Avisar atualização pela versão do app ("app 5001"), não só pelo PR. Sempre "merge", nunca "mesclar". Asset só livre para uso comercial, do repo de fontes; nunca VRoid AvatarSample A/B/C.
 ## Fluxo
 - Agentes por cargo: `agentes/` (líder, código, game design, arte, cidade) + regra no topo do `CLAUDE.md`. Antes de mexer num setor, leia o agente dele.
