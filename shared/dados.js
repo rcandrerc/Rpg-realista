@@ -3541,6 +3541,28 @@ for (const n of MERCADORES_MUNDO) {
 // mais ralas que a mata de hoje (campo aberto entre os bosques), longe da praia, das estradas, dos lugares planos e das
 // encostas fortes. Entram no fim de mata (as árvores de hoje não mudam de índice: o "a" de cada uma continua igual) e
 // todas dão lenha, como as outras. y = altura do chão do mundo grande.
+// (x, z) está a menos de r m de algum ponto das curvas? Grade de 1 m feita uma vez (as curvas têm ponto a cada ~1 m)
+function mascaraDePerto(curvas, r) {
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const C of curvas) for (const [x, z] of C) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+  if (x0 === Infinity) return () => false;
+  x0 = Math.floor(x0 - r - 2); z0 = Math.floor(z0 - r - 2);
+  const nx = Math.ceil(x1 + r + 2) - x0 + 1, nz = Math.ceil(z1 + r + 2) - z0 + 1, M = new Uint8Array(nx * nz), R = Math.ceil(r);
+  for (const C of curvas) for (const [px, pz] of C) {
+    const ci = Math.round(px - x0), cj = Math.round(pz - z0);
+    for (let dj = -R - 1; dj <= R + 1; dj++) for (let di = -R - 1; di <= R + 1; di++) {
+      const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= nx || j >= nz || M[j * nx + i]) continue;
+      // a célula é marcada se o canto mais longe dela ainda fica a menos de r (conta exata feita na hora para as da borda)
+      if (Math.hypot(x0 + i - px, z0 + j - pz) < r - 0.75) M[j * nx + i] = 1;
+      else if (Math.hypot(x0 + i - px, z0 + j - pz) < r + 0.75) M[j * nx + i] = M[j * nx + i] || 2;
+    }
+  }
+  return (x, z) => {
+    const i = Math.round(x - x0), j = Math.round(z - z0); if (i < 0 || j < 0 || i >= nx || j >= nz) return false;
+    const m = M[j * nx + i]; if (m !== 2) return m === 1;
+    return curvas.some((C) => C.some(([px, pz]) => Math.abs(px - x) < r + 1 && Math.abs(pz - z) < r + 1 && Math.hypot(px - x, pz - z) < r));
+  };
+}
 {
   // arenas dos bosses (BOSSES_MUNDO): o sorteio usa o chão de antes delas (assim nenhuma árvore muda de índice nem de tamanho)
   const G = gradeDoMundo().hAntesArenas ? { ...gradeDoMundo(), h: gradeDoMundo().hAntesArenas } : gradeDoMundo();
@@ -3554,7 +3576,9 @@ for (const n of MERCADORES_MUNDO) {
   // sequência e todas as árvores depois); a árvore que caiu em cima deles só sai para o lado, logo abaixo
   const MUDARAM_JUNCAL = ['m_metal', 'm_couro']; // 2026-12-03: Pedrão, Malaquias e Sálvia mudaram de novo; o sorteio usa n.antes (abaixo)
   const rotas = ESTRADAS_MUNDO.filter((E) => !E.geada).map((E) => E.curva);
-  const pertoDaEstrada = (x, z) => rotas.some((C) => C.some(([px, pz]) => Math.abs(px - x) < 7 && Math.abs(pz - z) < 7 && Math.hypot(px - x, pz - z) < 6.5));
+  // mapa novo (2026-12-23): o mundo ficou 4x maior e olhar ponto a ponto das curvas custava segundos; agora uma grade de
+  // 1 m marca o que fica a menos de 6,5 m de estrada e 7,5 m de rio (mesma conta, uma vez só)
+  const pertoDaEstrada = mascaraDePerto(rotas, 6.5), noLeito = mascaraDePerto(RIOS_MUNDO.map((R) => R.curva), 7.5);
   const novas = [], PASSO = 6.5;
   for (let z = G.z0 + 4; z < G.z0 + (G.nz - 1) * G.passo - 4; z += PASSO) for (let x = G.x0 + 4; x < G.x0 + (G.nx - 1) * G.passo - 4; x += PASSO) {
     const bosque = val(x / 48, z / 48) * 0.7 + val(x / 13, z / 13) * 0.3; // manchas de bosque
@@ -3568,7 +3592,7 @@ for (const n of MERCADORES_MUNDO) {
     if (inc > 0.55 || y > 42) continue; // paredão e cume de montanha: pedra pelada
     if (LUGARES_MUNDO.some((l) => Math.hypot(l.x - ax, l.z - az) < l.r + 7) || pertoDaEstrada(ax, az)) continue;
     if (MERCADORES_PACK.some((n) => !MUDARAM_JUNCAL.includes(n.id) && Math.hypot((n.antes ? n.antes[0] : n.x) - ax, (n.antes ? n.antes[1] : n.z) - az) < 5)) continue;
-    if (RIOS_MUNDO.some((R) => R.curva.some(([px, pz]) => Math.abs(px - ax) < 8 && Math.abs(pz - az) < 8 && Math.hypot(px - ax, pz - az) < 7.5))) continue; // o leito do rio (Parte 4b)
+    if (noLeito(ax, az)) continue; // o leito do rio (Parte 4b)
     novas.push({ x: +ax.toFixed(2), z: +az.toFixed(2), s: +(0.75 + rnd() * 0.6).toFixed(2), ry: +(rnd() * 6.28).toFixed(2), v: Math.floor(rnd() * 3), y: +y.toFixed(2), mundo: true });
   }
   { // árvore em cima da trilha de um campo da Geada: sai para o lado (6,5 m da trilha, nunca para dentro de um campo); não some
@@ -3938,13 +3962,16 @@ export const CIDADES_QUE_SAIRAM = [
   const h = (x, z) => alturaMundo(G, x, z);
   const ladeira = (x, z, r) => { let m = 0; for (const e of [Math.max(1, r * 0.5), Math.max(1.5, r)]) m = Math.max(m, Math.hypot(h(x + e, z) - h(x - e, z), h(x, z + e) - h(x, z - e)) / (2 * e)); return m; };
   const rotas = ESTRADAS_MUNDO.filter((E) => E.curva).map((E) => ({ c: E.curva, m: (E.larg || 4) / 2 + 3 }));
-  const longeDaEstrada = (x, z, r) => rotas.every(({ c, m }) => c.every((q) => Math.hypot(q[0] - x, q[1] - z) > m + r));
+  // mapa novo (2026-12-23): cada lugar só olha as estradas e as coisas de perto dele (perto), mesma resposta, bem mais rápido
+  let perto = { rotas, coisas: null };
+  const longeDaEstrada = (x, z, r) => perto.rotas.every(({ c, m }) => c.every((q) => Math.hypot(q[0] - x, q[1] - z) > m + r));
   const coisas = [...TOTENS.lista.map((t) => ({ x: t.x, z: t.z, r: 9 })), ...MAPA_CLAREIRA.npcs.filter((n) => n.mundo || Math.hypot(n.x, n.z) > 150).map((n) => ({ x: n.x, z: n.z, r: 5 })),
     ...(MAPA_CLAREIRA.estacoes || []).map((e) => ({ x: e.x, z: e.z, r: 5 })), ...(MAPA_CLAREIRA.veios || []).map((v) => ({ x: v.x, z: v.z, r: 6 })),
     ...LUGARES_MUNDO.filter((l) => l.tipo !== 'vila').map((l) => ({ x: l.x, z: l.z, r: l.r + 5 })), ...VILAS_MUNDO.map((V) => ({ x: V.x, z: V.z, r: (V.raio || 30) + 12 })),
     ...(MAPA_CLAREIRA.cais || []).map((c) => ({ x: c.x, z: c.z, r: (c.d || 6) / 2 + 4 })), ...C.marcos.map((o) => ({ x: o.x, z: o.z, r: o.r + 2 }))];
   const livre = (x, z, r, inclina) => h(x, z) > 1.8 && !pertoDaAgua(x, z, r + 2) && ladeira(x, z, r) < inclina && longeDaEstrada(x, z, r)
-    && coisas.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r);
+    && (perto.coisas || coisas).every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r);
+  const guardar = (o) => { coisas.push(o); perto.coisas?.push(o); };
   const peca = (m, x, z, ry, s, dy = 0, rx = 0, rz = 0) => {
     C.pecas.push({ m, x: +x.toFixed(2), z: +z.toFixed(2), y: +dy.toFixed(2), ry: +ry.toFixed(3), s: +s.toFixed(2), ...(rx ? { rx } : {}), ...(rz ? { rz } : {}) });
     const alto = +(h(x, z) + Math.max(0.2, (rx ? 0.45 : (ALTO_CENARIO[m] || 0) * s) + dy)).toFixed(2); // topo no mundo
@@ -3962,7 +3989,7 @@ export const CIDADES_QUE_SAIRAM = [
       if (!livre(x, z, K.r, 0.22)) continue;
       const ry = rnd(0, 6.283), cs = Math.cos(ry), sn = Math.sin(ry);
       C.marcos.push({ tipo, x: +x.toFixed(2), z: +z.toFixed(2), r: K.r, ry: +ry.toFixed(3) });
-      coisas.push({ x, z, r: K.r + 3 });
+      guardar({ x, z, r: K.r + 3 });
       for (const [m, dx, dz, dy, r2, s, rx = 0, rz = 0] of K.pecas) peca(m, x + dx * cs + dz * sn, z - dx * sn + dz * cs, ry + r2, s, dy, rx, rz);
       return true;
     }
@@ -3973,6 +4000,9 @@ export const CIDADES_QUE_SAIRAM = [
     ['toco2', 0.7, 1.05, 6, 0.8], ['arbusto', 0.7, 1.1, 14, 0.9], ['arbusto_flor', 0.7, 1.0, 9, 0.9], ['samambaia', 0.6, 1.0, 14, 0.7],
     ['planta', 0.8, 1.3, 8, 0.7], ['cogumelo', 0.6, 0.9, 8, 0.4]];
   for (const L of CIDADES_QUE_SAIRAM) {
+    // nada nasce a mais de ~2,6 r do meio (moita a 1,15 r e espalhamento gaussiano): sobra folga de 40 m
+    const R = L.r * 2.6 + 70, dentro = (x, z) => Math.abs(x - L.x) < R && Math.abs(z - L.z) < R;
+    perto = { rotas: rotas.map(({ c, m }) => ({ c: c.filter((q) => dentro(q[0], q[1])), m })).filter((o) => o.c.length), coisas: coisas.filter((o) => dentro(o.x, o.z) || o.r > 40) };
     const moitas = [];
     for (let k = 0; k < 6; k++) { const a = rnd(0, 6.283), d = Math.sqrt(rnd(0.05, 1)) * L.r * 1.15; moitas.push({ x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, e: rnd(6, 12) }); }
     const ordem = ['rochedo', 'tronco', 'arvore_morta', 'tronco', 'rochedo', 'tronco', 'rochedo', 'arvore_morta'];
@@ -3981,7 +4011,7 @@ export const CIDADES_QUE_SAIRAM = [
     for (const [m, s0, s1, n, r] of SOLTOS) for (let k = 0; k < n; k++) for (let t = 0; t < 30; t++) {
       const [x, z] = naMoita(moitas[Math.floor(rnd(0, moitas.length))]), s = rnd(s0, s1);
       if (!livre(x, z, r * s + 0.5, 0.35)) continue;
-      coisas.push({ x, z, r: r * s + 0.6 });
+      guardar({ x, z, r: r * s + 0.6 });
       peca(m, x, z, rnd(0, 6.283), s, m.startsWith('rocha') ? -0.25 * s : 0);
       break;
     }

@@ -91,7 +91,10 @@ function cordilheiraEm(x, z, ruidoA, ruidoB) {
 function montanhaEm(x, z, ruidoM, perto) {
   let v = 0;
   for (const m of MONTANHAS) {
-    const dx = x - m.x, dz = z - m.z, c = Math.cos(m.giro), s = Math.sin(m.giro);
+    const dx = x - m.x, dz = z - m.z;
+    // longe demais para o ruído trazer para dentro (d >= |(u, w)| x 0,75 e |(u, w)| >= distância / r): pula sem conta
+    if (dx * dx + dz * dz >= (1.34 * m.r) ** 2) continue;
+    const c = Math.cos(m.giro), s = Math.sin(m.giro);
     const u = (dx * c + dz * s) / m.r, w = (-dx * s + dz * c) / (m.r * m.ach);
     const d = Math.hypot(u, w) * (1 + (ruidoM(x / 31 + 7, z / 31 + 3, 3) - 0.5) * 0.5);
     if (d >= 1) continue;
