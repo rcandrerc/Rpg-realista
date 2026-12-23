@@ -4944,6 +4944,10 @@ export class Simulacao {
       const ez = c.z - o.z; if (ez > M || ez < -M) return;
       if (o === c || o.morto || o.criando || Math.abs((o.y || 0) - (c.y || 0)) > 1) return;
       if (o.cr && c.tipo !== 'jogador' && o.cr !== c.cr) return; // monstros de corridas diferentes não se esbarram
+      // gente da mesma corrida não se esbarra (2026-12-23, simulado do zero: na Forja dois recrutas parados a 0,7 m do líder,
+      // um de cada lado da frente dele, empurravam o líder de volta a cada passo; o clã ficou 30 min no salão 7 até o tempo
+      // acabar). Lá embaixo o time anda junto pelos corredores e passa um pelo outro
+      if (c.corrida && o.corrida === c.corrida && c.tipo === 'jogador' && o.tipo === 'jogador') return;
       const m = (c.tipo !== 'jogador' && o.tipo !== 'jogador' ? 1.2 : 0.7) + (c.bm || o.bm ? COMBATE_BOSS.raio - 0.35 : 0); // monstro com monstro: ~0,6 m de raio cada; boss de mundo é largo
       const d = distAbaixo(c, o, m); // Math.hypot(c.x - o.x, c.z - o.z), ou Infinity se passa de m
       if (d < m && d > 0) { const dx = c.x - o.x, dz = c.z - o.z; c.x = o.x + dx / d * m; c.z = o.z + dz / d * m; }
