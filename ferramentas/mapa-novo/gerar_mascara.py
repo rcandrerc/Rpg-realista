@@ -40,6 +40,11 @@ def moda(c):
             for k in range(6): cont[k] += (s == k)
     best = cont.argmax(0); muda = cont.max(0) >= 6; out[muda] = best[muda]; return out
 cls = moda(moda(cls))
+# Ilha do Meio maior (o desenho tinha uns 300 x 180 m; André 2026-12-23: "se ficar um pouquinho diferente não tem
+# problema"): elipse de grama de ~870 x 160 m no lugar da ilhota, com estreito dos dois lados
+yy, xx = np.mgrid[0:h, 0:w]
+ilha = ((xx - 182) / 36.0) ** 2 + ((yy - 136.5) / 6.6) ** 2 < 1
+cls[ilha & (cls == 0)] = 1
 PASSO = 12.1537; AX, AY = 32, 114
 linhas = []
 for y in range(h):

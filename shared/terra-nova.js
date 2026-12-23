@@ -26,7 +26,10 @@ export function classeEm(x, z) {
 
 // terras: cada pedaço de chão ligado (8 vizinhos). As grandes pelo ponto do desenho que cai nelas; o resto = ilhotas.
 // Os pontos são (coluna, linha) no desenho aparado.
-const SEMENTES = [['vael', 32, 114], ['ilha', 181, 137], ['aurora', 190, 200], ['leste', 380, 150]];
+const SEMENTES = [['vael', 32, 114], ['ilha', 181, 137], ['aurora', 150, 225], ['leste', 380, 150]];
+// Vael e Aurora são o MESMO chão no desenho (a ponta do oeste, onde ficam as vilas, liga as duas). A costa é a do
+// pedaço inteiro; só o nome muda: do desenho (110, 147) para baixo e para a direita é Aurora.
+const AURORA_DE = (i, j) => i >= 110 && j >= 147;
 function separar() {
   const id = new Int16Array(NX * NZ).fill(-1), fila = new Int32Array(NX * NZ);
   let n = 0;
@@ -47,8 +50,12 @@ function separar() {
   SEMENTES.forEach(([, i, j], t) => { const c = id[j * NX + i]; if (c >= 0 && deQual[c] === SEMENTES.length) deQual[c] = t; });
   const terra = new Int8Array(NX * NZ).fill(-1);
   for (let k = 0; k < NX * NZ; k++) if (id[k] >= 0) terra[k] = deQual[id[k]];
+  const vael = SEMENTES.findIndex((s) => s[0] === 'vael'), aurora = SEMENTES.findIndex((s) => s[0] === 'aurora');
+  for (let k = 0; k < NX * NZ; k++) if (terra[k] === vael && AURORA_DE(k % NX, (k / NX) | 0)) terra[k] = aurora;
+  PEDACO = id;
   return terra;
 }
+let PEDACO = null;
 export const NOMES_TERRA = [...SEMENTES.map((s) => s[0]), 'ilhotas'];
 export const TERRA_DO_QUADRADO = separar();
 
@@ -79,8 +86,10 @@ function distancia(dentro) {
 const CAMPOS = new Map();
 export function campoDaTerra(nome) {
   if (!CAMPOS.has(nome)) {
-    const t = NOMES_TERRA.indexOf(nome);
-    CAMPOS.set(nome, distancia((k) => TERRA_DO_QUADRADO[k] === t));
+    // o pedaço de chão inteiro em que a terra está (Vael e Aurora dividem a costa)
+    const t = NOMES_TERRA.indexOf(nome), pedacos = new Set();
+    for (let k = 0; k < NX * NZ; k++) if (TERRA_DO_QUADRADO[k] === t) pedacos.add(PEDACO[k]);
+    CAMPOS.set(nome, distancia((k) => (t === NOMES_TERRA.length - 1 ? TERRA_DO_QUADRADO[k] === t : pedacos.has(PEDACO[k]))));
   }
   return CAMPOS.get(nome);
 }
@@ -98,3 +107,10 @@ export function amostrar(campo, x, z) {
   return v - Math.hypot(fx - cx, fz - cz) * P;
 }
 export const DESENHO = { x0: M.x0, z0: M.z0, w: NX * P, h: NZ * P };
+
+// nome da terra no ponto (x, z) do mundo, ou null no mar
+export function terraNoPonto(x, z) {
+  const i = Math.floor((x - M.x0) / P), j = Math.floor((z - M.z0) / P);
+  if (i < 0 || j < 0 || i >= NX || j >= NZ) return null;
+  const t = TERRA_DO_QUADRADO[j * NX + i]; return t >= 0 ? NOMES_TERRA[t] : null;
+}
