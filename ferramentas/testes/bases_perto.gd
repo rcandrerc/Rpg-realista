@@ -129,6 +129,22 @@ func _initialize() -> void:
 	ok(BC._montadas.has("b3") and not BC._chaos.has("b3") and BC._chao_falta, "passo curto: a cidade 3 monta o desenho primeiro e o chão fica para o quadro seguinte")
 	BC._montar_perto(0.01)
 	ok(BC._chaos.has("b3") and not BC._chao_falta, "no quadro seguinte o chão pintado dela sai")
+	# (6) as estacas dos lotes dividem a mesma malha e o mesmo material (FPS 2026-12-23: b:enfeites 137 ms no Poco), com o
+	# mesmo tamanho, cor e lugar de antes
+	var e1: MeshInstance3D = BC._estaca(Vector3(1, 2, 3))
+	var e2: MeshInstance3D = BC._estaca(Vector3(4, 5, 6))
+	var p1: MeshInstance3D = e1.get_child(0)
+	var c: CylinderMesh = e1.mesh
+	var bx: BoxMesh = p1.mesh
+	ok(e1.mesh == e2.mesh and p1.mesh == e2.get_child(0).mesh and p1.material_override == e2.get_child(0).material_override,
+		"estacas dividem malha e material")
+	ok(is_equal_approx(c.top_radius, 0.06) and is_equal_approx(c.bottom_radius, 0.08) and is_equal_approx(c.height, 1.1)
+		and bx.size.is_equal_approx(Vector3(0.02, 0.22, 0.32)) and p1.material_override.albedo_color.is_equal_approx(Color(0.62, 0.12, 0.1))
+		and e1.material_override.albedo_color.is_equal_approx(Color(0.45, 0.3, 0.18)) and e1.position.is_equal_approx(Vector3(1, 2.5, 3))
+		and p1.position.is_equal_approx(Vector3(0, 0.4, 0.16)) and e1.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and p1.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "estaca com o mesmo tamanho, cor e lugar de antes")
+	e1.free()
+	e2.free()
 	if falhas == 0:
 		print("FIM ok")
 	else:
