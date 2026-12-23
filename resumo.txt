@@ -1,0 +1,387 @@
+dia 1 feito em 5.8 min reais
+  teleportes (destrava) até agora: 18 {"destrava: degrau":9,"destrava 15 s":9} {"Caetano":4,"Thorvald":9,"Moana":5}
+  Martelos do Norte: clã Nv 1, cofre 0, Thorvald Nv 50 [8 Raro +3.3]
+  Guardiões do Braseiro: clã Nv 1, cofre 0, Moana Nv 51 [8 Raro +3.3]
+  Tochas do Vale: clã Nv 1, cofre 0, Caetano Nv 51 [8 Raro +3.8]
+  cidade Martelos do Norte: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  cidade Guardiões do Braseiro: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  cidade Tochas do Vale: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  raid geada: Chifre-de-Ferro Nv 48, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid chama: Mandíbula Velha Nv 42, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+dia 2 feito em 12.9 min reais
+  teleportes (destrava) até agora: 29 {"destrava: degrau":17,"destrava 15 s":12} {"Caetano":10,"Thorvald":10,"Moana":9}
+  Martelos do Norte: clã Nv 1, cofre 7306, Thorvald Nv 58 [8 Raro +3.3]
+  Guardiões do Braseiro: clã Nv 1, cofre 3388, Moana Nv 63 [8 Raro +3.6]
+  Tochas do Vale: clã Nv 1, cofre 17095, Caetano Nv 63 [8 Raro +4.5]
+  cidade Martelos do Norte: Era 1, 5 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 1, 5 prédios (0 em obra)
+  cidade Tochas do Vale: Era 1, 5 prédios (0 em obra)
+  raid geada: Chifre-de-Ferro Nv 48 > Garra do Abismo Nv 62, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid chama: Mandíbula Velha Nv 42 > Chifre-de-Ferro Nv 48, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+  [diag] {"dia":3,"hora":"12:16:25","n":1,"motivo":"dungeon: saiu sozinho","bot":"Caetano","de":[41,633,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Caetano","x":41,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":3,"hora":"12:19:02","n":2,"motivo":"dungeon: saiu sozinho","bot":"Caetano","de":[42,634,9],"para":[67,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Caetano","x":42,"z":634,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":3,"hora":"12:19:55","n":3,"motivo":"dungeon: saiu sozinho","bot":"Caetano","de":[41,634,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Caetano","x":41,"z":634,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+dia 3 feito em 20.2 min reais
+  teleportes (destrava) até agora: 49 {"destrava: degrau":21,"destrava 15 s":14,"dungeon: saiu sozinho":14} {"Moana":8,"Caetano":39,"Thorvald":2}
+  Martelos do Norte: clã Nv 1, cofre 20927, Thorvald Nv 64 [8 Raro +3.4]
+  Guardiões do Braseiro: clã Nv 1, cofre 25540, Moana Nv 68 [8 Raro +4.6]
+  Tochas do Vale: clã Nv 1, cofre 56886, Caetano Nv 68 [8 Raro +4.6]
+  cidade Martelos do Norte: Era 1, 5 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 1, 5 prédios (0 em obra)
+  cidade Tochas do Vale: Era 1, 5 prédios (0 em obra)
+  dungeon Tochas do Vale: montanha VENCEU em 4 min às 16:54 (grupo 1: Nv 67) · baú reliquia_epica, espada, pocao x2, runa_rara
+  dungeon Guardiões do Braseiro: montanha VENCEU em 4 min às 17:00 (grupo 1: Nv 67) · baú reliquia_epica, espada, pocao x4, selo_raro, tomo
+  raid geada: Garra do Abismo Nv 62, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid chama: Chifre-de-Ferro Nv 48, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+  [diag] {"dia":4,"hora":"10:22:22","n":1,"motivo":"dungeon: saiu sozinho","bot":"Moana","de":[41,633,9],"para":[69,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Moana","x":41,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":4,"hora":"10:23:50","n":2,"motivo":"dungeon: saiu sozinho","bot":"Moana","de":[42,633,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Moana","x":42,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":4,"hora":"10:24:43","n":3,"motivo":"dungeon: saiu sozinho","bot":"Moana","de":[42,633,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Moana","x":42,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+dia 4 feito em 27.5 min reais
+  teleportes (destrava) até agora: 105 {"destrava: degrau":22,"destrava 15 s":54,"dungeon: saiu sozinho":28,"parede":1} {"Caetano":39,"Moana":60,"Thorvald":6}
+  Martelos do Norte: clã Nv 1, cofre 56566, Thorvald Nv 67 [8 Raro +3.6]
+  Guardiões do Braseiro: clã Nv 1, cofre 59176, Moana Nv 71 [8 Raro +4.6]
+  Tochas do Vale: clã Nv 1, cofre 101181, Caetano Nv 71 [8 Raro +4.6]
+  cidade Martelos do Norte: Era 1, 5 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 1, 5 prédios (0 em obra)
+  cidade Tochas do Vale: Era 1, 5 prédios (0 em obra)
+  dungeon Martelos do Norte: montanha VENCEU em 4 min às 16:49 (grupo 1: Nv 67) · baú reliquia_epica, espada, pocao x2, selo_raro
+  dungeon Tochas do Vale: montanha VENCEU em 4 min às 18:31 (grupo 1: Nv 71) · baú colar, pocao x4, selo_raro
+  dungeon Guardiões do Braseiro: montanha VENCEU em 4 min às 19:53 (grupo 1: Nv 71) · baú cajado, pocao x2, runa_rara, tomo
+  raid geada: Garra do Abismo Nv 62, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid chama: Chifre-de-Ferro Nv 48 > Colosso Gélido Nv 76, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+  [diag] {"dia":5,"hora":"02:01:24","n":1,"motivo":"dungeon: saiu sozinho","bot":"Thorvald","de":[42,633,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Thorvald","x":42,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":5,"hora":"07:28:25","n":2,"motivo":"dungeon: saiu sozinho","bot":"Thorvald","de":[41,634,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Thorvald","x":41,"z":634,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":5,"hora":"14:15:04","n":3,"motivo":"dungeon: saiu sozinho","bot":"Thorvald","de":[41,633,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"ir","c":"p165"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Thorvald","x":41,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+dia 5 feito em 35.3 min reais
+  teleportes (destrava) até agora: 96 {"destrava: degrau":24,"destrava 15 s":52,"dungeon: saiu sozinho":18,"parede":2} {"Moana":59,"Caetano":17,"Thorvald":20}
+  Martelos do Norte: clã Nv 2, cofre 99651, Thorvald Nv 69 [8 Raro +3.6]
+  Guardiões do Braseiro: clã Nv 1, cofre 91785, Moana Nv 73 [8 Raro +4.6]
+  Tochas do Vale: clã Nv 1, cofre 118795, Caetano Nv 73 [8 Raro +4.6]
+  cidade Martelos do Norte: Era 2, 6 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Guardiões do Braseiro: Era 1, 5 prédios (0 em obra)
+  cidade Tochas do Vale: Era 1, 5 prédios (0 em obra)
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:50 (grupo 1: Nv 68) · baú cajado, pocao x4, runa_rara, tomo
+  raid geada: Garra do Abismo Nv 62, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid chama: Colosso Gélido Nv 76, até 2 bots querendo, 1 no encontro, atacou, boss não caiu
+  [diag] {"dia":6,"hora":"17:00:28","n":1,"motivo":"dungeon: alcançar o dono","bot":"Marta","de":[395,70,-18],"para":[376,89],"corrida":{"id":"cr9","dg":"montanha","acabou":false,"cla":"chama6","tFim":null,"membros":["Caetano@dentro","Marta@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":493104.75},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Caetano","x":374,"z":91,"y":-18,"corrida":"cr9","caverna":{"desde":493104.75}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["caetano","rcmpbkltt9vc"],"t0":492615,"cr":"cr9","t1":493104.75}}
+dia 6 feito em 44.8 min reais
+  teleportes (destrava) até agora: 92 {"destrava: degrau":39,"destrava 15 s":38,"dungeon: saiu sozinho":9,"parede":5,"dungeon: alcançar o dono":1} {"Caetano":33,"Thorvald":27,"Moana":8,"Otávio":10,"Marta":10,"César":4}
+  Martelos do Norte: clã Nv 2, cofre 131252, Thorvald Nv 72 [8 Raro +3.6], Otávio Nv 59 [3 Comum 5 Raro +1.8]
+  Guardiões do Braseiro: clã Nv 2, cofre 113511, Moana Nv 76 [6 Raro 2 Épico +3.8], César Nv 59 [1 Comum 7 Raro +1]
+  Tochas do Vale: clã Nv 2, cofre 136497, Caetano Nv 75 [8 Raro +4.6], Marta Nv 57 [4 Comum 4 Raro +0.8]
+  cidade Martelos do Norte: Era 2, 11 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 2, 9 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Tochas do Vale: Era 2, 8 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  dungeon Martelos do Norte: montanha VENCEU em 4 min às 16:48 (grupo 2: Nv 71/53) · baú reliquia_epica, short, pocao x2, selo_raro
+  dungeon Tochas do Vale: montanha VENCEU em 4 min às 17:01 (grupo 2: Nv 74/46) · baú botas, pocao x2, runa_rara
+  dungeon Guardiões do Braseiro: montanha VENCEU em 8 min às 17:06 (grupo 2: Nv 75/48) · baú cajado, pocao x3, selo_epico, tomo
+  raid geada: Garra do Abismo Nv 62 > Mandíbula Velha Nv 42, até 2 bots querendo, 1 no encontro, BOSS CAIU
+  raid chama: Colosso Gélido Nv 76 > Chifre-de-Ferro Nv 48, até 4 bots querendo, 3 no encontro, BOSS CAIU
+  [diag] {"dia":7,"hora":"16:50:00","n":1,"motivo":"dungeon: alcançar o dono","bot":"Otávio","de":[377,86,-18],"para":[368,100],"corrida":{"id":"cr10","dg":"montanha","acabou":false,"cla":"geada6","tFim":null,"membros":["Thorvald@dentro","Otávio@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":578871.25},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Thorvald","x":367,"z":102,"y":-19,"corrida":"cr10","caverna":{"desde":578871.25}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["thorvald","rc63jcuulujq"],"t0":578523,"cr":"cr10","t1":578871.25}}
+dia 7 feito em 54.5 min reais
+  teleportes (destrava) até agora: 689 {"destrava: degrau":157,"destrava 15 s":464,"parede":32,"dungeon: saiu sozinho":34,"dungeon: alcançar o dono":2} {"Caetano":296,"Otávio":28,"Thorvald":35,"Moana":39,"Marta":103,"César":187,"Hélio":1}
+  Martelos do Norte: clã Nv 3, cofre 144580, Thorvald Nv 74 [8 Raro +3.8], Otávio Nv 68 [8 Raro +1.8], Hélio Nv 39 [5 Comum 3 Raro]
+  Guardiões do Braseiro: clã Nv 2, cofre 159427, Moana Nv 78 [3 Raro 5 Épico +4], César Nv 70 [8 Raro +1.5]
+  Tochas do Vale: clã Nv 2, cofre 186867, Caetano Nv 77 [7 Raro 1 Épico +4], Marta Nv 67 [8 Raro +2]
+  cidade Martelos do Norte: Era 3, 11 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, celeiro, taverna, fazenda
+  cidade Guardiões do Braseiro: Era 2, 11 prédios (0 em obra)
+  cidade Tochas do Vale: Era 2, 11 prédios (0 em obra)
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:51 (grupo 2: Nv 73/68) · baú reliquia_epica, colar, pocao x4, selo_epico, tomo
+  dungeon Tochas do Vale: montanha VENCEU em 5 min às 16:56 (grupo 1: Nv 77) · baú colar, pocao x2, runa_epica, tomo
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:57 (grupo 2: Nv 78/69) · baú peitoral, pocao x4, selo_epico
+  raid chama: Chifre-de-Ferro Nv 48, até 4 bots querendo, 3 no encontro, BOSS CAIU
+  raid geada: Garra do Abismo Nv 62, até 2 bots querendo, 2 no encontro, BOSS CAIU
+  [diag] {"dia":8,"hora":"16:47:55","n":1,"motivo":"dungeon: alcançar o dono","bot":"Hélio","de":[397,67,-18],"para":[378,85],"corrida":{"id":"cr13","dg":"montanha","acabou":false,"cla":"geada6","tFim":null,"membros":["Thorvald@dentro","Otávio@dentro","Hélio@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":665165.5},"fase":"pensar","av":null,"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"recurso","r":"alma"},"lider":{"nome":"Thorvald","x":377,"z":87,"y":-18,"corrida":"cr13","caverna":{"desde":665165.5}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["thorvald","rc63jcuulujq","rcvvmw8eioaa"],"t0":664928.5,"cr":"cr13","t1":665165.5}}
+dia 8 feito em 64.4 min reais
+  teleportes (destrava) até agora: 1434 {"destrava: degrau":445,"destrava 15 s":875,"dungeon: saiu sozinho":29,"parede":80,"dungeon: alcançar o dono":5} {"Marta":256,"Otávio":70,"Caetano":522,"César":321,"Moana":60,"Thorvald":65,"Hélio":81,"Glória":59}
+  Martelos do Norte: clã Nv 3, cofre 138134, Thorvald Nv 76 [8 Raro +5.5], Otávio Nv 72 [8 Raro +1.8], Hélio Nv 61 [1 Comum 7 Raro +4.6]
+  Guardiões do Braseiro: clã Nv 2, cofre 180289, Moana Nv 81 [3 Raro 5 Épico +5.5], César Nv 79 [8 Raro +1.5]
+  Tochas do Vale: clã Nv 3, cofre 218308, Caetano Nv 79 [6 Raro 2 Épico +4], Marta Nv 73 [8 Raro +2.5], Glória Nv 62 [2 Comum 6 Raro +3.4]
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 2, 11 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 12 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, taverna, fazenda
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:48 (grupo 3: Nv 76/72/61) · baú peitoral, pocao x2, runa_rara, tomo
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:53 (grupo 2: Nv 81/77) · baú peitoral, pocao x4, runa_rara
+  dungeon Tochas do Vale: montanha VENCEU em 10 min às 17:02 (grupo 3: Nv 79/72/59) · baú peitoral, pocao x3, runa_epica
+  raid geada: Garra do Abismo Nv 62, até 3 bots querendo, 2 no encontro, atacou, boss não caiu
+  raid chama: Chifre-de-Ferro Nv 48, até 5 bots querendo, 4 no encontro, BOSS CAIU
+dia 9 feito em 74.5 min reais
+  teleportes (destrava) até agora: 1880 {"destrava 15 s":1027,"destrava: degrau":728,"parede":119,"dungeon: alcançar o dono":6} {"César":188,"Caetano":477,"Marta":492,"Otávio":121,"Hélio":229,"Glória":157,"Moana":69,"Thorvald":147}
+  Martelos do Norte: clã Nv 3, cofre 157509, Thorvald Nv 78 [8 Raro +5.5], Otávio Nv 76 [8 Raro +1.8], Hélio Nv 66 [6 Raro 2 Épico +5.5]
+  Guardiões do Braseiro: clã Nv 2, cofre 226191, Moana Nv 84 [3 Raro 5 Épico +4.8], César Nv 84 [7 Raro 1 Épico +1.8]
+  Tochas do Vale: clã Nv 3, cofre 230653, Caetano Nv 82 [6 Raro 2 Épico +4], Marta Nv 78 [8 Raro +2.5], Glória Nv 70 [7 Raro 1 Épico +5.5]
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 2, 11 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Tochas do Vale: cristal perdeu em 23 min às 17:16 (grupo 2: Nv 81/70)
+  dungeon Guardiões do Braseiro: forja perdeu em 22 min às 17:19 (grupo 2: Nv 84/83)
+  raid geada: Garra do Abismo Nv 62 > Chifre-de-Ferro Nv 48, até 3 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid chama: Garra do Abismo Nv 62, até 5 bots querendo, 5 no encontro, BOSS CAIU
+dia 10 feito em 85.4 min reais
+  teleportes (destrava) até agora: 1996 {"destrava 15 s":732,"destrava: degrau":1178,"parede":79,"dungeon: alcançar o dono":7} {"Marta":593,"Otávio":95,"Glória":170,"Thorvald":121,"César":107,"Caetano":662,"Hélio":180,"Moana":49,"Otto":19}
+  Martelos do Norte: clã Nv 3, cofre 152251, Thorvald Nv 81 [4 Raro 4 Épico +5.5], Otávio Nv 79 [8 Raro +1.8], Hélio Nv 75 [6 Raro 2 Épico +5.5]
+  Guardiões do Braseiro: clã Nv 3, cofre 252331, Moana Nv 87 [3 Raro 5 Épico +5.1], César Nv 88 [6 Raro 2 Épico +2.8], Otto Nv 64 [2 Comum 6 Raro +2.3]
+  Tochas do Vale: clã Nv 3, cofre 258741, Caetano Nv 84 [6 Raro 2 Épico +4], Marta Nv 82 [8 Raro +2.5], Glória Nv 80 [7 Raro 1 Épico +5.5]
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 3, 15 prédios (1 em obra) · Para a Era Cidade falta: casas 5/6
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:59 (grupo 3: Nv 87/86/61) · baú cajado, pocao x3, runa_epica
+  dungeon Martelos do Norte: cristal perdeu em 23 min às 17:12 (grupo 2: Nv 80/78)
+  dungeon Tochas do Vale: forja perdeu em 19 min às 17:14 (grupo 3: Nv 84/82/78)
+  raid chama: Garra do Abismo Nv 62, até 6 bots querendo, 5 no encontro, BOSS CAIU
+  raid geada: Chifre-de-Ferro Nv 48 > Colosso Gélido Nv 76, até 3 bots querendo, 2 no encontro, atacou, boss não caiu
+dia 11 feito em 96.1 min reais
+  teleportes (destrava) até agora: 1661 {"destrava: degrau":1221,"destrava 15 s":384,"parede":42,"dungeon: alcançar o dono":5,"dungeon: saiu sozinho":9} {"César":187,"Marta":304,"Thorvald":25,"Hélio":85,"Moana":158,"Glória":132,"Caetano":453,"Otávio":121,"Otto":196}
+  Martelos do Norte: clã Nv 3, cofre 202090, Thorvald Nv 84 [4 Raro 4 Épico +4.8], Otávio Nv 83 [8 Raro +1.8], Hélio Nv 81 [6 Raro 2 Épico +5.5]
+  Guardiões do Braseiro: clã Nv 3, cofre 262317, Moana Nv 89 [3 Raro 5 Épico +6.5], César Nv 90 [6 Raro 2 Épico +2.8], Otto Nv 72 [6 Raro 2 Épico +3.5]
+  Tochas do Vale: clã Nv 3, cofre 319370, Caetano Nv 87 [6 Raro 2 Épico +5], Marta Nv 86 [8 Raro +2.5], Glória Nv 85 [7 Raro 1 Épico +5.5]
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 3, 16 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Tochas do Vale: rio VENCEU em 7 min às 17:05 (grupo 3: Nv 86/85/84) · baú reliquia_epica, chapeu, pocao x2, runa_epica, tomo
+  dungeon Martelos do Norte: forja perdeu em 12 min às 17:11 (grupo 1: Nv 83)
+  dungeon Guardiões do Braseiro: cristal perdeu em 45 min às 17:39 (grupo 3: Nv 89/90/72)
+  raid geada: Colosso Gélido Nv 76 > Garra do Abismo Nv 62, até 3 bots querendo, 2 no encontro, BOSS CAIU
+  raid chama: Colosso Gélido Nv 76, até 6 bots querendo, 4 no encontro, BOSS CAIU
+dia 12 feito em 106.3 min reais
+  teleportes (destrava) até agora: 1363 {"destrava 15 s":456,"destrava: degrau":826,"parede":72,"dungeon: saiu sozinho":9} {"Thorvald":30,"Hélio":86,"Otávio":148,"César":218,"Caetano":56,"Moana":160,"Otto":230,"Marta":178,"Glória":257}
+  Martelos do Norte: clã Nv 3, cofre 258241, Thorvald Nv 87 [4 Raro 4 Épico +6.5], Otávio Nv 87 [8 Raro +1.8], Hélio Nv 86 [6 Raro 2 Épico +5.5]
+  Guardiões do Braseiro: clã Nv 3, cofre 277517, Moana Nv 92 [3 Raro 5 Épico +6.5], César Nv 93 [6 Raro 2 Épico +2.8], Otto Nv 78 [5 Raro 3 Épico +4]
+  Tochas do Vale: clã Nv 3, cofre 364710, Caetano Nv 90 [6 Raro 2 Épico +6.5], Marta Nv 90 [8 Raro +2.5], Glória Nv 89 [7 Raro 1 Épico +5.5]
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 3, 16 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: velados VENCEU em 8 min às 17:00 (grupo 3: Nv 91/92/78) · baú reliquia_epica, chapeu, pocao x2, runa_rara
+  raid chama: Garra do Abismo Nv 62, até 6 bots querendo, 5 no encontro, BOSS CAIU
+  raid geada: Colosso Gélido Nv 76, até 3 bots querendo, 3 no encontro, BOSS CAIU
+dia 13 feito em 116.6 min reais
+  teleportes (destrava) até agora: 1261 {"parede":101,"destrava: degrau":543,"destrava 15 s":609,"dungeon: saiu sozinho":7,"dungeon: alcançar o dono":1} {"César":202,"Otto":176,"Glória":288,"Otávio":140,"Hélio":102,"Moana":42,"Marta":190,"Thorvald":69,"Caetano":52}
+  Martelos do Norte: clã Nv 3, cofre 299892, Thorvald Nv 89 [4 Raro 4 Épico +6.5], Otávio Nv 90 [8 Raro +1.8], Hélio Nv 89 [6 Raro 2 Épico +5.5]
+  Guardiões do Braseiro: clã Nv 3, cofre 290411, Moana Nv 94 [3 Raro 5 Épico +6.5], César Nv 95 [6 Raro 2 Épico +2.8], Otto Nv 82 [5 Raro 3 Épico +4]
+  Tochas do Vale: clã Nv 3, cofre 368541, Caetano Nv 93 [6 Raro 2 Épico +6.5], Marta Nv 94 [8 Raro +2.5], Glória Nv 93 [7 Raro 1 Épico +5.5]
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 3, 16 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Martelos do Norte: rio perdeu em 4 min às 16:52 (grupo 3: Nv 89/89/88)
+  dungeon Tochas do Vale: cristal perdeu em 13 min às 17:03 (grupo 1: Nv 92)
+  dungeon Guardiões do Braseiro: forja perdeu em 45 min às 17:50 (grupo 2: Nv 93/82)
+  raid geada: Colosso Gélido Nv 76 > Dragão de Cinzas Nv 92, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 6 bots querendo, 5 no encontro, BOSS CAIU
+dia 14 feito em 126.6 min reais
+  teleportes (destrava) até agora: 1195 {"destrava 15 s":717,"destrava: degrau":357,"parede":102,"dungeon: saiu sozinho":17,"dungeon: alcançar o dono":2} {"César":164,"Otávio":147,"Hélio":331,"Marta":93,"Thorvald":68,"Caetano":39,"Glória":125,"Otto":166,"Moana":62}
+  Martelos do Norte: clã Nv 3, cofre 354702, Thorvald Nv 91 [4 Raro 4 Épico +6.5], Otávio Nv 92 [7 Raro 1 Épico +1.8], Hélio Nv 91 [6 Raro 2 Épico +5.5]
+  Guardiões do Braseiro: clã Nv 3, cofre 296698, Moana Nv 96 [7 Épico 1 Lendário +4.6], César Nv 97 [6 Raro 2 Épico +2.8], Otto Nv 89 [5 Raro 3 Épico +4]
+  Tochas do Vale: clã Nv 3, cofre 386601, Caetano Nv 95 [6 Raro 2 Épico +6.5], Marta Nv 96 [8 Raro +2.5], Glória Nv 96 [7 Raro 1 Épico +5.5]
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 3, 16 prédios (0 em obra)
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: rio VENCEU em 5 min às 17:01 (grupo 3: Nv 95/96/87) · baú reliquia_epica, colar, pocao x3, selo_epico
+  dungeon Martelos do Norte: cristal VENCEU em 13 min às 17:03 (grupo 3: Nv 91/91/91) · baú reliquia_epica, short, pocao x4, selo_lendario
+  dungeon Tochas do Vale: forja perdeu em 20 min às 17:12 (grupo 2: Nv 94/95)
+  raid geada: Dragão de Cinzas Nv 92, até 3 bots querendo, 2 no encontro, atacou, boss não caiu
+  raid chama: Colosso Gélido Nv 76, até 6 bots querendo, 5 no encontro, BOSS CAIU
+dia 15 feito em 137.2 min reais
+  teleportes (destrava) até agora: 1135 {"destrava 15 s":502,"destrava: degrau":567,"parede":53,"dungeon: alcançar o dono":3,"dungeon: saiu sozinho":10} {"Hélio":359,"Otto":69,"Otávio":152,"César":97,"Moana":59,"Glória":83,"Marta":93,"Caetano":55,"Thorvald":89,"Igor":79}
+  Martelos do Norte: clã Nv 3, cofre 381318, Thorvald Nv 92 [4 Raro 3 Épico 1 Lendário +5.6], Otávio Nv 93 [7 Raro 1 Épico +1.8], Hélio Nv 93 [6 Raro 2 Épico +5.5]
+  Guardiões do Braseiro: clã Nv 4, cofre 248991, Moana Nv 99 [6 Épico 2 Lendário +6.5], César Nv 99 [6 Raro 2 Épico +3.5], Otto Nv 94 [4 Raro 4 Épico +4], Igor Nv 62 [3 Comum 5 Raro +3.1]
+  Tochas do Vale: clã Nv 3, cofre 398280, Caetano Nv 97 [6 Raro 2 Épico +6.5], Marta Nv 99 [8 Raro +2.5], Glória Nv 98 [7 Raro 1 Épico +5.5]
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 4, 19 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2
+  cidade Tochas do Vale: Era 3, 16 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:57 (grupo 4: Nv 98/99/92/62) · baú short, pocao x2, selo_epico
+  dungeon Tochas do Vale: rio VENCEU em 5 min às 17:01 (grupo 3: Nv 97/98/98) · baú short, pocao x2, runa_rara, tomo
+  dungeon Martelos do Norte: forja VENCEU em 14 min às 17:10 (grupo 3: Nv 92/93/92) · baú reliquia_epica, peitoral, pocao x3, selo_lendario
+  raid geada: Dragão de Cinzas Nv 92, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Colosso Gélido Nv 76 > Garra do Abismo Nv 62, até 7 bots querendo, 4 no encontro, BOSS CAIU
+dia 16 feito em 148.0 min reais
+  teleportes (destrava) até agora: 1559 {"destrava: degrau":758,"parede":77,"destrava 15 s":698,"dungeon: alcançar o dono":8,"dungeon: saiu sozinho":18} {"Otávio":151,"Hélio":167,"Caetano":201,"César":151,"Marta":183,"Glória":134,"Thorvald":149,"Otto":109,"Moana":73,"Igor":204,"Nelson":37}
+  Martelos do Norte: clã Nv 3, cofre 407715, Thorvald Nv 94 [4 Raro 3 Épico 1 Lendário +6.5], Otávio Nv 94 [7 Raro 1 Épico +1.8], Hélio Nv 94 [6 Raro 2 Épico +5.5]
+  Guardiões do Braseiro: clã Nv 4, cofre 252109, Moana Nv 100 [6 Épico 2 Lendário +6.8], César Nv 101 [3 Raro 5 Épico +4.6], Otto Nv 97 [4 Raro 4 Épico +4], Igor Nv 71 [8 Raro +5.5]
+  Tochas do Vale: clã Nv 4, cofre 357308, Caetano Nv 99 [6 Raro 2 Épico +6.5], Marta Nv 100 [7 Raro 1 Épico +2.6], Glória Nv 100 [7 Raro 1 Épico +5.5], Nelson Nv 60 [6 Comum 2 Raro +0.4]
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 4, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 4, 16 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2, capela, estábulo, praça
+  dungeon Guardiões do Braseiro: velados VENCEU em 4 min às 16:58 (grupo 3: Nv 100/101/71) · baú reliquia_epica, espada, pocao x4, selo_epico
+  dungeon Tochas do Vale: montanha perdeu em 49 min às 17:41 (grupo 2: Nv 99/49)
+  dungeon Martelos do Norte: forja perdeu em 19 min às 17:44 (grupo 2: Nv 94/94)
+  raid chama: Chifre-de-Ferro Nv 48, até 8 bots querendo, 5 no encontro, BOSS CAIU
+  raid geada: Dragão de Cinzas Nv 92, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 17 feito em 159.8 min reais
+  teleportes (destrava) até agora: 1664 {"destrava 15 s":819,"destrava: degrau":711,"parede":83,"dungeon: alcançar o dono":9,"dungeon: saiu sozinho":42} {"Otto":164,"Otávio":87,"Marta":198,"Hélio":99,"Glória":148,"Caetano":183,"Thorvald":99,"César":195,"Moana":70,"Igor":201,"Nelson":220}
+  Martelos do Norte: clã Nv 3, cofre 431405, Thorvald Nv 96 [4 Raro 3 Épico 1 Lendário +6.5], Otávio Nv 97 [7 Raro 1 Épico +1.8], Hélio Nv 96 [6 Raro 2 Épico +5.5]
+  Guardiões do Braseiro: clã Nv 4, cofre 254071, Moana Nv 102 [6 Épico 2 Lendário +7], César Nv 103 [2 Raro 5 Épico 1 Lendário +4.3], Otto Nv 99 [2 Raro 6 Épico +4.5], Igor Nv 76 [5 Raro 3 Épico +4.5]
+  Tochas do Vale: clã Nv 4, cofre 355700, Caetano Nv 101 [4 Raro 4 Épico +5.4], Marta Nv 102 [6 Raro 2 Épico +3.3], Glória Nv 103 [6 Raro 2 Lendário +5.4], Nelson Nv 67 [6 Raro 2 Épico +3.1]
+  cidade Martelos do Norte: Era 3, 16 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 4, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 4, 20 prédios (1 em obra) · Para a Era Capital falta: casas 7/8, casas grandes 1/2
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:56 (grupo 4: Nv 100/102/102/67) · baú short, pocao x2, selo_raro
+  dungeon Martelos do Norte: cristal VENCEU em 11 min às 16:59 (grupo 3: Nv 95/96/95) · baú reliquia_epica, capa, pocao x4, selo_epico, selo_mitico
+  raid geada: Dragão de Cinzas Nv 92, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Garra do Abismo Nv 62, até 8 bots querendo, 5 no encontro, BOSS CAIU
+dia 18 feito em 171.3 min reais
+  teleportes (destrava) até agora: 1673 {"destrava: degrau":733,"destrava 15 s":791,"parede":45,"dungeon: saiu sozinho":96,"dungeon: alcançar o dono":8} {"Glória":158,"Nelson":398,"Marta":165,"Thorvald":71,"Otávio":53,"César":193,"Hélio":72,"Igor":232,"Otto":166,"Caetano":46,"Moana":119}
+  Martelos do Norte: clã Nv 4, cofre 390449, Thorvald Nv 98 [4 Raro 3 Épico 1 Lendário +6.5], Otávio Nv 99 [7 Raro 1 Épico +1.8], Hélio Nv 99 [6 Raro 2 Épico +5.5], Heitor Nv 21 [8 Comum]
+  Guardiões do Braseiro: clã Nv 4, cofre 269167, Moana Nv 104 [6 Épico 2 Lendário +7.4], César Nv 104 [1 Raro 6 Épico 1 Lendário +5.4], Otto Nv 101 [2 Raro 6 Épico +5], Igor Nv 81 [5 Raro 3 Épico +3.5]
+  Tochas do Vale: clã Nv 4, cofre 355623, Caetano Nv 103 [2 Raro 6 Épico +6.3], Marta Nv 104 [2 Raro 5 Épico 1 Lendário +4.6], Glória Nv 104 [4 Raro 2 Épico 2 Lendário +5.5], Nelson Nv 71 [6 Raro 2 Épico +3.9]
+  cidade Martelos do Norte: Era 4, 16 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2, capela, estábulo, praça
+  cidade Guardiões do Braseiro: Era 4, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 4, 21 prédios (0 em obra)
+  dungeon Tochas do Vale: velados VENCEU em 3 min às 16:55 (grupo 4: Nv 102/104/103/71) · baú reliquia_epica, botas, pocao x2, runa_rara
+  dungeon Martelos do Norte: cristal VENCEU em 11 min às 16:57 (grupo 3: Nv 97/98/98) · baú chapeu, pocao x3, selo_epico
+  dungeon Guardiões do Braseiro: forja perdeu em 19 min às 17:13 (grupo 2: Nv 104/80)
+  raid geada: Dragão de Cinzas Nv 92, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Colosso Gélido Nv 76, até 8 bots querendo, 6 no encontro, BOSS CAIU
+dia 19 feito em 184.0 min reais
+  teleportes (destrava) até agora: 1702 {"destrava: degrau":631,"destrava 15 s":931,"parede":58,"dungeon: saiu sozinho":75,"dungeon: alcançar o dono":7} {"Marta":156,"César":242,"Moana":158,"Glória":182,"Hélio":57,"Caetano":101,"Igor":202,"Otto":174,"Thorvald":86,"Otávio":47,"Nelson":283,"Heitor":14}
+  Martelos do Norte: clã Nv 4, cofre 388770, Thorvald Nv 99 [3 Raro 4 Épico 1 Lendário +7.4], Otávio Nv 100 [7 Raro 1 Épico +1.8], Hélio Nv 100 [6 Raro 2 Épico +5.5], Heitor Nv 59 [8 Raro +3.4]
+  Guardiões do Braseiro: clã Nv 4, cofre 285939, Moana Nv 105 [6 Épico 2 Lendário +7.4], César Nv 105 [1 Raro 6 Épico 1 Lendário +5.5], Otto Nv 103 [2 Raro 6 Épico +5], Igor Nv 86 [5 Raro 3 Épico +2]
+  Tochas do Vale: clã Nv 4, cofre 364753, Caetano Nv 104 [1 Raro 7 Épico +7.3], Marta Nv 105 [1 Raro 6 Épico 1 Lendário +4.5], Glória Nv 105 [3 Raro 3 Épico 2 Lendário +5.3], Nelson Nv 79 [6 Raro 2 Épico +3.9]
+  cidade Martelos do Norte: Era 4, 20 prédios (1 em obra) · Para a Era Capital falta: casas 7/8, casas grandes 1/2
+  cidade Guardiões do Braseiro: Era 4, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 4, 21 prédios (0 em obra)
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:51 (grupo 4: Nv 99/100/99/58) · baú capa, pocao x2, selo_raro, tomo
+  dungeon Tochas do Vale: cristal VENCEU em 8 min às 17:03 (grupo 2: Nv 104/105) · baú reliquia_epica, espada, pocao x4, runa_epica
+  dungeon Guardiões do Braseiro: cristal VENCEU em 7 min às 17:23 (grupo 4: Nv 105/105/102/85) · baú reliquia_epica, peitoral, pocao x2, selo_raro
+  raid geada: Dragão de Cinzas Nv 92 > Garra do Abismo Nv 62, até 4 bots querendo, 3 no encontro, BOSS CAIU
+  raid chama: Colosso Gélido Nv 76, até 8 bots querendo, 6 no encontro, BOSS CAIU
+dia 20 feito em 196.8 min reais
+  teleportes (destrava) até agora: 1336 {"destrava 15 s":808,"destrava: degrau":471,"parede":42,"dungeon: saiu sozinho":11,"dungeon: alcançar o dono":4} {"Marta":152,"Thorvald":54,"Moana":93,"Otto":156,"César":199,"Igor":95,"Glória":145,"Otávio":41,"Hélio":40,"Heitor":48,"Nelson":188,"Caetano":125}
+  Martelos do Norte: clã Nv 4, cofre 392625, Thorvald Nv 100 [2 Raro 5 Épico 1 Lendário +7.4], Otávio Nv 101 [6 Raro 2 Épico +1.8], Hélio Nv 101 [6 Raro 2 Épico +5.6], Heitor Nv 66 [8 Raro +5.5]
+  Guardiões do Braseiro: clã Nv 4, cofre 297131, Moana Nv 106 [6 Épico 2 Lendário +7.4], César Nv 106 [1 Raro 6 Épico 1 Lendário +5.5], Otto Nv 104 [2 Raro 6 Épico +5], Igor Nv 90 [5 Raro 3 Épico +2]
+  Tochas do Vale: clã Nv 4, cofre 370853, Caetano Nv 105 [4 Épico 3 Lendário 1 Mítico +3.4], Marta Nv 106 [1 Raro 6 Épico 1 Lendário +4.5], Glória Nv 106 [3 Raro 3 Épico 2 Lendário +4.5], Nelson Nv 83 [5 Raro 3 Épico +4.8]
+  cidade Martelos do Norte: Era 4, 21 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 4, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 4, 21 prédios (0 em obra)
+  dungeon Guardiões do Braseiro: cristal VENCEU em 8 min às 16:56 (grupo 3: Nv 106/106/89) · baú reliquia_lendaria, chapeu, pocao x4, selo_epico
+  dungeon Tochas do Vale: forja perdeu em 22 min às 17:17 (grupo 3: Nv 105/106/106)
+  raid geada: Garra do Abismo Nv 62, até 4 bots querendo, 2 no encontro, BOSS CAIU
+  raid chama: Colosso Gélido Nv 76, até 8 bots querendo, 6 no encontro, BOSS CAIU
+dia 21 feito em 209.1 min reais
+  teleportes (destrava) até agora: 1201 {"destrava 15 s":688,"destrava: degrau":424,"parede":77,"dungeon: alcançar o dono":3,"dungeon: saiu sozinho":9} {"Caetano":80,"Nelson":174,"Igor":86,"Otto":158,"Hélio":68,"Otávio":46,"Moana":82,"Glória":125,"Marta":162,"Thorvald":41,"César":106,"Heitor":73}
+  Martelos do Norte: clã Nv 4, cofre 403662, Thorvald Nv 101 [5 Épico 3 Lendário +6], Otávio Nv 102 [6 Raro 2 Épico +1.8], Hélio Nv 102 [5 Raro 3 Épico +5.3], Heitor Nv 74 [8 Raro +5.5]
+  Guardiões do Braseiro: clã Nv 4, cofre 311297, Moana Nv 106 [6 Épico 2 Lendário +7.4], César Nv 107 [1 Raro 6 Épico 1 Lendário +5.5], Otto Nv 105 [2 Raro 6 Épico +5], Igor Nv 93 [5 Raro 3 Épico +2]
+  Tochas do Vale: clã Nv 4, cofre 379377, Caetano Nv 106 [4 Épico 3 Lendário 1 Mítico +3.4], Marta Nv 106 [1 Raro 6 Épico 1 Lendário +4.5], Glória Nv 106 [3 Raro 3 Épico 2 Lendário +4.5], Nelson Nv 88 [5 Raro 3 Épico +4.8]
+  cidade Martelos do Norte: Era 4, 21 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 4, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 4, 21 prédios (0 em obra)
+  dungeon Martelos do Norte: velados VENCEU em 3 min às 16:50 (grupo 3: Nv 101/102/101) · baú reliquia_epica, short, pocao x3, runa_epica, tomo
+  dungeon Guardiões do Braseiro: cristal VENCEU em 13 min às 17:04 (grupo 2: Nv 106/92) · baú espada, pocao x2, selo_epico
+  raid chama: Dragão de Cinzas Nv 92, até 8 bots querendo, 4 no encontro, BOSS CAIU
+  raid geada: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 22 feito em 221.2 min reais
+  teleportes (destrava) até agora: 1201 {"destrava 15 s":594,"destrava: degrau":397,"parede":97,"dungeon: saiu sozinho":109,"dungeon: alcançar o dono":4} {"Caetano":138,"Glória":118,"Heitor":66,"Otávio":75,"Otto":146,"César":106,"Thorvald":40,"Nelson":91,"Marta":130,"Moana":102,"Igor":104,"Hélio":85}
+  Martelos do Norte: clã Nv 4, cofre 420897, Thorvald Nv 102 [3 Épico 5 Lendário +7.4], Otávio Nv 103 [6 Raro 2 Épico +1.8], Hélio Nv 103 [5 Raro 3 Épico +5.3], Heitor Nv 80 [8 Raro +5.5]
+  Guardiões do Braseiro: clã Nv 4, cofre 322276, Moana Nv 107 [6 Épico 2 Lendário +7.4], César Nv 107 [1 Raro 6 Épico 1 Lendário +5.5], Otto Nv 106 [2 Raro 6 Épico +5], Igor Nv 96 [5 Raro 3 Épico +2]
+  Tochas do Vale: clã Nv 4, cofre 395966, Caetano Nv 106 [4 Épico 3 Lendário 1 Mítico +4.4], Marta Nv 106 [7 Épico 1 Lendário +4.6], Glória Nv 107 [3 Raro 3 Épico 2 Lendário +5], Nelson Nv 91 [2 Raro 6 Épico +5.5]
+  cidade Martelos do Norte: Era 4, 21 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 4, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 4, 21 prédios (0 em obra)
+  dungeon Martelos do Norte: forja VENCEU em 9 min às 16:53 (grupo 3: Nv 102/103/102) · baú reliquia_epica, peitoral, pocao x2, selo_epico
+  dungeon Tochas do Vale: cristal VENCEU em 8 min às 17:01 (grupo 4: Nv 106/107/106/91) · baú espada, pocao x2, runa_epica, tomo
+  dungeon Guardiões do Braseiro: forja perdeu em 18 min às 17:11 (grupo 1: Nv 107)
+  raid chama: Dragão de Cinzas Nv 92, até 8 bots querendo, 3 no encontro, BOSS CAIU
+  raid geada: Colosso Gélido Nv 76, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 23 feito em 233.7 min reais
+  teleportes (destrava) até agora: 1274 {"destrava: degrau":529,"parede":55,"destrava 15 s":562,"dungeon: saiu sozinho":121,"dungeon: alcançar o dono":7} {"Marta":128,"Thorvald":44,"Otávio":81,"Hélio":73,"Igor":140,"Heitor":50,"Otto":110,"Glória":114,"César":93,"Nelson":85,"Caetano":210,"Moana":146}
+  Martelos do Norte: clã Nv 4, cofre 427056, Thorvald Nv 103 [2 Épico 6 Lendário +7.4], Otávio Nv 104 [6 Raro 2 Épico +1.8], Hélio Nv 104 [4 Raro 4 Épico +5.4], Heitor Nv 85 [8 Raro +5.5]
+  Guardiões do Braseiro: clã Nv 4, cofre 340068, Moana Nv 107 [5 Épico 3 Lendário +6.4], César Nv 108 [1 Raro 6 Épico 1 Lendário +5.5], Otto Nv 107 [2 Raro 6 Épico +5], Igor Nv 99 [5 Raro 3 Épico +2]
+  Tochas do Vale: clã Nv 4, cofre 405695, Caetano Nv 107 [4 Épico 3 Lendário 1 Mítico +4.4], Marta Nv 107 [6 Épico 2 Lendário +4.4], Glória Nv 108 [2 Raro 4 Épico 2 Lendário +4.5], Nelson Nv 93 [1 Raro 7 Épico +4.9]
+  cidade Martelos do Norte: Era 4, 21 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 4, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 4, 21 prédios (0 em obra)
+  dungeon Tochas do Vale: cristal perdeu em 8 min às 17:01 (grupo 4: Nv 107/107/107/93)
+  dungeon Martelos do Norte: forja VENCEU em 20 min às 17:10 (grupo 4: Nv 103/104/103/84) · baú reliquia_lendaria, colar, pocao x4, selo_epico
+  raid geada: Colosso Gélido Nv 76, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Dragão de Cinzas Nv 92, até 8 bots querendo, 6 no encontro, BOSS CAIU
+dia 24 feito em 245.7 min reais
+  teleportes (destrava) até agora: 1192 {"destrava 15 s":547,"destrava: degrau":559,"parede":54,"dungeon: saiu sozinho":13,"dungeon: alcançar o dono":19} {"Glória":112,"Marta":107,"Igor":130,"César":81,"Otto":94,"Otávio":84,"Caetano":108,"Moana":120,"Heitor":83,"Thorvald":93,"Nelson":100,"Hélio":80}
+  Martelos do Norte: clã Nv 4, cofre 443317, Thorvald Nv 104 [2 Épico 6 Lendário +7.4], Otávio Nv 104 [6 Raro 2 Épico +1.8], Hélio Nv 105 [4 Raro 4 Épico +5.4], Heitor Nv 90 [8 Raro +5.5]
+  Guardiões do Braseiro: clã Nv 4, cofre 354501, Moana Nv 108 [4 Épico 4 Lendário +6.5], César Nv 109 [7 Épico 1 Lendário +4.8], Otto Nv 108 [2 Raro 6 Épico +5], Igor Nv 102 [4 Raro 4 Épico +2]
+  Tochas do Vale: clã Nv 4, cofre 416430, Caetano Nv 107 [4 Épico 3 Lendário 1 Mítico +4.9], Marta Nv 107 [6 Épico 2 Lendário +4.4], Glória Nv 108 [2 Raro 4 Épico 2 Lendário +4.5], Nelson Nv 97 [1 Raro 7 Épico +5.4]
+  cidade Martelos do Norte: Era 4, 21 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 4, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 4, 21 prédios (0 em obra)
+  dungeon Martelos do Norte: forja perdeu em 19 min às 17:05 (grupo 4: Nv 104/105/104/88)
+  dungeon Guardiões do Braseiro: vesper VENCEU em 14 min às 17:09 (grupo 4: Nv 108/108/107/101) · baú reliquia_lendaria, espada, pocao x3, runa_lendaria
+  dungeon Tochas do Vale: forja perdeu em 45 min às 17:42 (grupo 3: Nv 107/108/107)
+  raid chama: Dragão de Cinzas Nv 92 > Colosso Gélido Nv 76, até 8 bots querendo, 6 no encontro, atacou, boss não caiu
+  raid geada: Colosso Gélido Nv 76 > Dragão de Cinzas Nv 92, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 25 feito em 257.9 min reais
+  teleportes (destrava) até agora: 980 {"destrava 15 s":460,"destrava: degrau":436,"parede":65,"dungeon: alcançar o dono":19} {"Thorvald":122,"Igor":97,"Hélio":72,"Otávio":82,"Heitor":92,"Marta":92,"César":91,"Otto":71,"Nelson":104,"Glória":103,"Caetano":23,"Moana":31}
+  Martelos do Norte: clã Nv 4, cofre 459640, Thorvald Nv 105 [2 Épico 6 Lendário +7.4], Otávio Nv 105 [5 Raro 3 Épico +1.9], Hélio Nv 106 [4 Raro 4 Épico +5.4], Heitor Nv 93 [8 Raro +5.5]
+  Guardiões do Braseiro: clã Nv 4, cofre 366049, Moana Nv 109 [4 Épico 3 Lendário 1 Mítico +6.9], César Nv 109 [6 Épico 2 Lendário +5.6], Otto Nv 108 [8 Épico +5.8], Igor Nv 104 [4 Raro 4 Épico +2]
+  Tochas do Vale: clã Nv 4, cofre 432654, Caetano Nv 108 [4 Épico 3 Lendário 1 Mítico +6], Marta Nv 108 [6 Épico 2 Lendário +4.4], Glória Nv 109 [2 Raro 4 Épico 2 Lendário +4.5], Nelson Nv 101 [8 Épico +5.3]
+  cidade Martelos do Norte: Era 4, 21 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 4, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 4, 21 prédios (0 em obra)
+  dungeon Martelos do Norte: cristal perdeu em 14 min às 16:59 (grupo 3: Nv 105/105/92)
+  dungeon Guardiões do Braseiro: vesper VENCEU em 15 min às 17:08 (grupo 4: Nv 108/109/108/104) · baú reliquia_lendaria, espada, pocao x4, selo_epico
+  dungeon Tochas do Vale: vesper VENCEU em 14 min às 17:10 (grupo 4: Nv 108/108/109/100) · baú reliquia_epica, short, pocao x4, selo_epico, tomo
+  raid geada: Dragão de Cinzas Nv 92 > Colosso Gélido Nv 76, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid chama: Colosso Gélido Nv 76 > Dragão de Cinzas Nv 92, até 8 bots querendo, 6 no encontro, atacou, boss não caiu
+dia 26 feito em 271.4 min reais
+  teleportes (destrava) até agora: 1171 {"destrava: degrau":435,"destrava 15 s":677,"parede":52,"dungeon: alcançar o dono":7} {"Glória":127,"Marta":140,"Nelson":98,"Thorvald":77,"Heitor":72,"César":131,"Moana":18,"Caetano":69,"Otto":126,"Igor":133,"Otávio":59,"Hélio":49,"Amauri":21,"Gilberto":51}
+  Martelos do Norte: clã Nv 4, cofre 478195, Thorvald Nv 105 [2 Épico 6 Lendário +7.4], Otávio Nv 106 [5 Raro 3 Épico +1.9], Hélio Nv 106 [4 Raro 4 Épico +5.4], Heitor Nv 95 [8 Raro +5.5]
+  Guardiões do Braseiro: clã Nv 5, cofre 164889, Moana Nv 109 [4 Épico 3 Lendário 1 Mítico +7], César Nv 110 [5 Épico 3 Lendário +5.4], Otto Nv 109 [8 Épico +5.8], Igor Nv 106 [3 Raro 5 Épico +2.4], Amauri Nv 63 [2 Comum 6 Raro +3.1]
+  Tochas do Vale: clã Nv 5, cofre 215588, Caetano Nv 108 [4 Épico 3 Lendário 1 Mítico +6.5], Marta Nv 109 [6 Épico 2 Lendário +4.4], Glória Nv 109 [2 Raro 4 Épico 2 Lendário +4.5], Nelson Nv 104 [7 Épico 1 Lendário +4.8], Gilberto Nv 66 [2 Comum 6 Raro]
+  cidade Martelos do Norte: Era 4, 21 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 21 prédios (0 em obra)
+  dungeon Martelos do Norte: rio VENCEU em 5 min às 16:51 (grupo 4: Nv 105/106/105/94) · baú reliquia_epica, calca, pocao x3, selo_raro
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:55 (grupo 5: Nv 109/109/108/105/63) · baú capa, pocao x4, selo_raro, tomo
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:57 (grupo 4: Nv 108/109/108/103) · baú cajado, pocao x2, runa_epica
+  raid chama: Dragão de Cinzas Nv 92 > Garra do Abismo Nv 62, até 10 bots querendo, 7 no encontro, BOSS CAIU
+  raid geada: Colosso Gélido Nv 76 > Dragão de Cinzas Nv 92, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 27 feito em 285.3 min reais
+  teleportes (destrava) até agora: 1668 {"destrava: degrau":532,"destrava 15 s":1062,"parede":62,"dungeon: alcançar o dono":8,"dungeon: saiu sozinho":4} {"Otto":130,"Thorvald":59,"Glória":186,"Hélio":68,"Marta":167,"Heitor":88,"Nelson":120,"Caetano":73,"Otávio":63,"Igor":141,"Moana":12,"César":161,"Amauri":121,"Gilberto":275,"Sandra":4}
+  Martelos do Norte: clã Nv 5, cofre 253529, Thorvald Nv 106 [5 Lendário 3 Mítico +3.8], Otávio Nv 106 [5 Raro 3 Épico +1.9], Hélio Nv 107 [4 Raro 4 Épico +5.4], Heitor Nv 98 [7 Raro 1 Épico +5.5], Sandra Nv 60 [8 Comum]
+  Guardiões do Braseiro: clã Nv 5, cofre 162826, Moana Nv 110 [4 Épico 3 Lendário 1 Mítico +7.4], César Nv 110 [5 Épico 3 Lendário +5.4], Otto Nv 109 [8 Épico +5.8], Igor Nv 106 [3 Raro 5 Épico +2.4], Amauri Nv 68 [5 Raro 3 Épico +3.6]
+  Tochas do Vale: clã Nv 5, cofre 213065, Caetano Nv 109 [4 Épico 3 Lendário 1 Mítico +6.5], Marta Nv 109 [6 Épico 2 Lendário +4.4], Glória Nv 110 [2 Raro 4 Épico 2 Lendário +4.5], Nelson Nv 105 [4 Épico 4 Lendário +3.8], Gilberto Nv 70 [8 Raro +3.6]
+  cidade Martelos do Norte: Era 5, 21 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 21 prédios (0 em obra)
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:51 (grupo 4: Nv 105/106/106/98) · baú espada, pocao x4, selo_epico
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:59 (grupo 4: Nv 109/109/106/68) · baú peitoral, pocao x4, selo_epico, tomo
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 17:00 (grupo 5: Nv 109/109/109/105/70) · baú short, pocao x4, selo_raro, tomo
+  raid geada: Dragão de Cinzas Nv 92, até 4 bots querendo, 4 no encontro, BOSS CAIU
+  raid chama: Garra do Abismo Nv 62, até 10 bots querendo, 7 no encontro, BOSS CAIU
+dia 28 feito em 300.0 min reais
+  teleportes (destrava) até agora: 1940 {"destrava: degrau":621,"parede":104,"destrava 15 s":1195,"dungeon: saiu sozinho":11,"dungeon: alcançar o dono":9} {"Caetano":31,"Amauri":339,"Heitor":83,"Hélio":75,"Otávio":57,"Nelson":155,"Thorvald":75,"Moana":17,"Gilberto":485,"Igor":100,"César":109,"Otto":73,"Glória":170,"Marta":142,"Sandra":29}
+  Martelos do Norte: clã Nv 5, cofre 249414, Thorvald Nv 106 [5 Lendário 3 Mítico +4.1], Otávio Nv 107 [5 Raro 3 Épico +1.9], Hélio Nv 107 [4 Raro 4 Épico +5.4], Heitor Nv 100 [6 Raro 2 Épico +6.3], Sandra Nv 70 [7 Raro 1 Épico +2.9]
+  Guardiões do Braseiro: clã Nv 5, cofre 157248, Moana Nv 110 [4 Épico 3 Lendário 1 Mítico +7.4], César Nv 111 [5 Épico 3 Lendário +5.4], Otto Nv 110 [7 Épico 1 Lendário +5.5], Igor Nv 107 [3 Raro 5 Épico +2.4], Amauri Nv 72 [5 Raro 3 Épico +4.9]
+  Tochas do Vale: clã Nv 5, cofre 206394, Caetano Nv 109 [4 Épico 3 Lendário 1 Mítico +7.4], Marta Nv 110 [4 Épico 4 Lendário +4.6], Glória Nv 110 [5 Épico 3 Lendário +5.6], Nelson Nv 106 [4 Épico 4 Lendário +4.3], Gilberto Nv 73 [8 Raro +4.1]
+  cidade Martelos do Norte: Era 5, 21 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 21 prédios (0 em obra)
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:49 (grupo 4: Nv 106/106/100/69) · baú peitoral, pocao x4, runa_rara
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:53 (grupo 5: Nv 110/111/110/107/72) · baú capa, pocao x2, selo_epico
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:54 (grupo 5: Nv 109/110/109/106/73) · baú botas, pocao x3, runa_rara, tomo
+  raid chama: Colosso Gélido Nv 76, até 10 bots querendo, 8 no encontro, BOSS CAIU
+  raid geada: Garra do Abismo Nv 62, até 5 bots querendo, 4 no encontro, BOSS CAIU
+dia 29 feito em 314.3 min reais
+  teleportes (destrava) até agora: 1994 {"destrava 15 s":1174,"destrava: degrau":693,"parede":111,"dungeon: saiu sozinho":7,"dungeon: alcançar o dono":9} {"César":106,"Igor":185,"Gilberto":462,"Thorvald":73,"Otto":99,"Otávio":52,"Heitor":66,"Marta":161,"Hélio":64,"Amauri":286,"Nelson":158,"Glória":155,"Caetano":52,"Moana":22,"Sandra":53}
+  Martelos do Norte: clã Nv 5, cofre 247927, Thorvald Nv 107 [5 Lendário 3 Mítico +6.3], Otávio Nv 107 [5 Raro 3 Épico +1.9], Hélio Nv 108 [4 Raro 4 Épico +5.4], Heitor Nv 101 [4 Raro 4 Épico +5.4], Sandra Nv 77 [6 Raro 2 Épico +4.6]
+  Guardiões do Braseiro: clã Nv 5, cofre 155494, Moana Nv 111 [4 Épico 3 Lendário 1 Mítico +7.4], César Nv 111 [5 Épico 3 Lendário +5.4], Otto Nv 110 [7 Épico 1 Lendário +5.5], Igor Nv 108 [3 Raro 5 Épico +2.4], Amauri Nv 76 [4 Raro 3 Épico 1 Lendário +5.5]
+  Tochas do Vale: clã Nv 5, cofre 203446, Caetano Nv 110 [4 Épico 3 Lendário 1 Mítico +7.4], Marta Nv 110 [4 Épico 4 Lendário +5.1], Glória Nv 111 [5 Épico 3 Lendário +6], Nelson Nv 107 [4 Épico 4 Lendário +4.3], Gilberto Nv 78 [7 Raro 1 Lendário +3.8]
+  cidade Martelos do Norte: Era 5, 21 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 21 prédios (0 em obra)
+  dungeon Martelos do Norte: montanha VENCEU em 3 min às 16:49 (grupo 5: Nv 106/107/107/101/77) · baú short, pocao x3, selo_epico, tomo
+  dungeon Guardiões do Braseiro: montanha VENCEU em 3 min às 16:53 (grupo 5: Nv 110/111/110/107/76) · baú espada, pocao x3, selo_raro
+  dungeon Tochas do Vale: montanha VENCEU em 3 min às 16:58 (grupo 5: Nv 110/111/110/106/77) · baú reliquia_epica, calca, pocao x2, selo_epico, tomo
+  raid geada: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 5 bots querendo, 4 no encontro, atacou, boss não caiu
+  raid chama: Garra do Abismo Nv 62, até 10 bots querendo, 8 no encontro, BOSS CAIU
+dia 30 feito em 328.6 min reais
+  teleportes (destrava) até agora: 2055 {"destrava 15 s":1131,"destrava: degrau":694,"parede":94,"dungeon: alcançar o dono":19,"dungeon: saiu sozinho":117} {"Sandra":57,"Gilberto":592,"Thorvald":63,"Igor":173,"Hélio":65,"Marta":182,"Heitor":63,"Caetano":75,"Nelson":138,"Glória":141,"César":99,"Otto":113,"Amauri":90,"Otávio":64,"Moana":140}
+  Martelos do Norte: clã Nv 5, cofre 247188, Thorvald Nv 107 [5 Lendário 3 Mítico +6.3], Otávio Nv 108 [5 Raro 3 Épico +1.9], Hélio Nv 108 [4 Raro 4 Épico +5.4], Heitor Nv 102 [4 Raro 4 Épico +5.4], Sandra Nv 83 [3 Raro 5 Épico +3.9]
+  Guardiões do Braseiro: clã Nv 5, cofre 153833, Moana Nv 111 [2 Épico 5 Lendário 1 Mítico +5.4], César Nv 111 [5 Épico 3 Lendário +5.4], Otto Nv 111 [6 Épico 2 Lendário +5.3], Igor Nv 108 [3 Raro 5 Épico +2.4], Amauri Nv 80 [3 Raro 4 Épico 1 Lendário +6.4]
+  Tochas do Vale: clã Nv 5, cofre 201519, Caetano Nv 110 [3 Épico 4 Lendário 1 Mítico +6.4], Marta Nv 111 [4 Épico 4 Lendário +5.8], Glória Nv 111 [5 Épico 3 Lendário +6], Nelson Nv 107 [3 Épico 5 Lendário +4.3], Gilberto Nv 81 [7 Raro 1 Lendário +5.5]
+  cidade Martelos do Norte: Era 5, 21 prédios (0 em obra)
+  cidade Guardiões do Braseiro: Era 5, 21 prédios (0 em obra)
+  cidade Tochas do Vale: Era 5, 21 prédios (0 em obra)
+  dungeon Tochas do Vale: forja VENCEU em 13 min às 17:05 (grupo 5: Nv 110/111/110/107/81) · baú reliquia_epica, espada, pocao x4, runa_epica
+  dungeon Martelos do Norte: forja VENCEU em 16 min às 17:05 (grupo 5: Nv 107/108/107/102/83) · baú reliquia_epica, calca, pocao x2, selo_epico, tomo
+  dungeon Guardiões do Braseiro: forja VENCEU em 15 min às 17:07 (grupo 5: Nv 111/111/111/108/80) · baú reliquia_epica, peitoral, pocao x4, runa_lendaria
+  raid geada: Colosso Gélido Nv 76, até 5 bots querendo, 4 no encontro, atacou, boss não caiu
+  raid chama: Garra do Abismo Nv 62, até 10 bots querendo, 7 no encontro, BOSS CAIU
+fim em 328.6 min
