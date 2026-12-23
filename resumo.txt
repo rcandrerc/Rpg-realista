@@ -1,0 +1,340 @@
+dia 1 feito em 7.5 min reais
+  teleportes (destrava) até agora: 79 {"destrava: degrau":78,"parede":1} {"Dario":55,"Varek":22,"Gael":2}
+  Lobos da Geada: clã Nv 1, cofre 0, Gael Nv 53 [8 Raro +4]
+  Guarda da Chama: clã Nv 1, cofre 0, Dario Nv 52 [8 Raro +2.8]
+  Corvos do Gelo: clã Nv 1, cofre 0, Varek Nv 52 [2 Comum 6 Raro +3]
+  cidade Lobos da Geada: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  cidade Guarda da Chama: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  cidade Corvos do Gelo: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  raid chama: Chifre-de-Ferro Nv 48, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid geada: Mandíbula Velha Nv 42, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+dia 2 feito em 16.7 min reais
+  teleportes (destrava) até agora: 139 {"destrava: degrau":135,"parede":1,"destrava 15 s":3} {"Dario":93,"Varek":41,"Gael":5}
+  Lobos da Geada: clã Nv 1, cofre 12769, Gael Nv 63 [8 Raro +4.6]
+  Guarda da Chama: clã Nv 1, cofre 1794, Dario Nv 58 [8 Raro +2.8]
+  Corvos do Gelo: clã Nv 1, cofre 7914, Varek Nv 62 [1 Comum 7 Raro +3.1]
+  cidade Lobos da Geada: Era 1, 5 prédios (0 em obra)
+  cidade Guarda da Chama: Era 1, 5 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 1, 5 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 5 min às 13:56 (grupo 1: Nv 63) · baú reliquia_epica, botas, pocao x3, selo_raro, tomo
+  dungeon Guarda da Chama: montanha VENCEU em 6 min às 18:03 (grupo 1: Nv 58) · baú reliquia_epica, peitoral, pocao x3, runa_rara
+  raid chama: Chifre-de-Ferro Nv 48 > Garra do Abismo Nv 62, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid geada: Mandíbula Velha Nv 42 > Chifre-de-Ferro Nv 48, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+dia 3 feito em 25.8 min reais
+  teleportes (destrava) até agora: 121 {"destrava: degrau":115,"destrava 15 s":6} {"Varek":33,"Dario":73,"Gael":15}
+  Lobos da Geada: clã Nv 1, cofre 42741, Gael Nv 68 [8 Raro +5.5]
+  Guarda da Chama: clã Nv 1, cofre 15199, Dario Nv 61 [8 Raro +2.6]
+  Corvos do Gelo: clã Nv 1, cofre 23261, Varek Nv 68 [7 Raro 1 Épico +4.6]
+  cidade Lobos da Geada: Era 1, 5 prédios (0 em obra)
+  cidade Guarda da Chama: Era 1, 5 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 1, 5 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 3 min às 12:40 (grupo 1: Nv 67) · baú peitoral, pocao x2, selo_epico, tomo
+  dungeon Corvos do Gelo: montanha VENCEU em 4 min às 16:49 (grupo 1: Nv 67) · baú reliquia_epica, espada, pocao x2, runa_rara
+  raid chama: Garra do Abismo Nv 62, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid geada: Chifre-de-Ferro Nv 48, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+dia 4 feito em 35.2 min reais
+  teleportes (destrava) até agora: 111 {"destrava: degrau":106,"destrava 15 s":5} {"Dario":74,"Gael":18,"Varek":19}
+  Lobos da Geada: clã Nv 1, cofre 74576, Gael Nv 71 [6 Raro 2 Épico +5.5]
+  Guarda da Chama: clã Nv 2, cofre 33116, Dario Nv 66 [8 Raro +3.1]
+  Corvos do Gelo: clã Nv 1, cofre 53737, Varek Nv 71 [5 Raro 3 Épico +4.6]
+  cidade Lobos da Geada: Era 1, 5 prédios (0 em obra)
+  cidade Guarda da Chama: Era 2, 6 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Corvos do Gelo: Era 1, 5 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 4 min às 12:18 (grupo 1: Nv 70) · baú short, pocao x3, runa_epica
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:46 (grupo 1: Nv 71) · baú capa, pocao x4, runa_rara
+  dungeon Guarda da Chama: montanha VENCEU em 4 min às 18:02 (grupo 1: Nv 66) · baú cajado, pocao x4, selo_raro, tomo
+  raid chama: Garra do Abismo Nv 62, até 1 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid geada: Chifre-de-Ferro Nv 48 > Colosso Gélido Nv 76, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+  [diag] {"dia":5,"hora":"18:48:20","n":1,"motivo":"dungeon: saiu sozinho","bot":"Gael","de":[42,633,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Gael","x":42,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"montanha","grupo":["gael"],"t0":410336.5,"cr":"cr10","t1":410531.75,"venceu":true}}
+  [diag] {"dia":5,"hora":"18:52:16","n":2,"motivo":"dungeon: saiu sozinho","bot":"Gael","de":[42,634,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Gael","x":42,"z":634,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"montanha","grupo":["gael"],"t0":410336.5,"cr":"cr10","t1":410531.75,"venceu":true}}
+dia 5 feito em 45.1 min reais
+  teleportes (destrava) até agora: 134 {"destrava: degrau":107,"destrava 15 s":23,"parede":2,"dungeon: saiu sozinho":2} {"Dario":69,"Varek":16,"Gael":15,"Larissa":34}
+  Lobos da Geada: clã Nv 1, cofre 106876, Gael Nv 73 [5 Raro 3 Épico +5.3]
+  Guarda da Chama: clã Nv 2, cofre 44553, Dario Nv 70 [8 Raro +3.1], Larissa Nv 54 [2 Comum 6 Raro +2.3]
+  Corvos do Gelo: clã Nv 2, cofre 63830, Varek Nv 74 [5 Raro 3 Épico +4.6]
+  cidade Lobos da Geada: Era 1, 5 prédios (0 em obra)
+  cidade Guarda da Chama: Era 2, 10 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Corvos do Gelo: Era 2, 8 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:43 (grupo 1: Nv 73) · baú cajado, pocao x2, runa_epica
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:02 (grupo 2: Nv 69/52) · baú colar, pocao x2, selo_raro
+  dungeon Lobos da Geada: montanha VENCEU em 4 min às 18:06 (grupo 1: Nv 73) · baú chapeu, pocao x3, runa_epica, tomo
+  raid chama: Garra do Abismo Nv 62 > Chifre-de-Ferro Nv 48, até 2 bots querendo, 1 no encontro, atacou, boss não caiu
+  raid geada: Colosso Gélido Nv 76, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+dia 6 feito em 55.7 min reais
+  teleportes (destrava) até agora: 1810 {"destrava: degrau":550,"destrava 15 s":1227,"parede":31,"dungeon: saiu sozinho":2} {"Varek":20,"Dario":1377,"Larissa":277,"Gael":130,"Nilo":6}
+  Lobos da Geada: clã Nv 2, cofre 128751, Gael Nv 76 [3 Raro 5 Épico +3.8]
+  Guarda da Chama: clã Nv 2, cofre 65587, Dario Nv 73 [7 Raro 1 Épico +4.4], Larissa Nv 67 [8 Raro +2.6]
+  Corvos do Gelo: clã Nv 2, cofre 93391, Varek Nv 76 [4 Raro 4 Épico +4], Nilo Nv 55 [1 Comum 7 Raro +3]
+  cidade Lobos da Geada: Era 2, 10 prédios (1 em obra) · Para a Era Vila falta: casas 3/4
+  cidade Guarda da Chama: Era 2, 11 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 2, 11 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha perdeu em 49 min às 13:00 (grupo 1: Nv 75)
+  dungeon Corvos do Gelo: montanha VENCEU em 4 min às 16:43 (grupo 2: Nv 75/48) · baú colar, pocao x4, selo_epico
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:00 (grupo 2: Nv 72/65) · baú espada, pocao x2, runa_epica, tomo
+  raid chama: Chifre-de-Ferro Nv 48 > Garra do Abismo Nv 62, até 2 bots querendo, 2 no encontro, atacou, boss não caiu
+  raid geada: Colosso Gélido Nv 76 > Chifre-de-Ferro Nv 48, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  [diag] {"dia":7,"hora":"08:26:39","n":1,"motivo":"dungeon: saiu sozinho","bot":"Dario","de":[41,633,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Dario","x":41,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":7,"hora":"11:53:20","n":1,"motivo":"dungeon: alcançar o dono","bot":"Tereza","de":[373,92,-18],"para":[365,106],"corrida":{"id":"cr14","dg":"montanha","acabou":false,"cla":"geada","tFim":null,"membros":["Gael@dentro","Vítor@dentro","Tereza@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":561062.25},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Gael","x":364,"z":108,"y":-19,"corrida":"cr14","caverna":{"desde":561062.25}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["gael","rcr3tm4oip9s","rcp5przgbffa"],"t0":560880,"cr":"cr14","t1":561062.25}}
+  [diag] {"dia":7,"hora":"16:25:30","n":1,"motivo":"dungeon: saiu sozinho","bot":"Varek","de":[42,633,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Varek","x":42,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":7,"hora":"16:26:16","n":2,"motivo":"dungeon: saiu sozinho","bot":"Varek","de":[41,633,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Varek","x":41,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":7,"hora":"16:26:54","n":3,"motivo":"dungeon: saiu sozinho","bot":"Varek","de":[41,633,9],"para":[67,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Varek","x":41,"z":633,"y":9,"corrida":null,"caverna":null},"dgClaHoje":null}
+  [diag] {"dia":7,"hora":"18:09:22","n":1,"motivo":"dungeon: alcançar o dono","bot":"Leonardo","de":[398,53,-18],"para":[377,86],"corrida":{"id":"cr15","dg":"montanha","acabou":false,"cla":"chama","tFim":null,"membros":["Dario@dentro","Larissa@dentro","Leonardo@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":583654},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"montanha","segue":null,"viagem":null,"fn":{"k":"recurso","r":"tecido"},"lider":{"nome":"Dario","x":376,"z":88,"y":-18,"corrida":"cr15","caverna":{"desde":583654}},"dgClaHoje":{"fase":"dentro","dg":"montanha","grupo":["dario","rcl8wfyjbnsd","rci5t8xh06vd"],"t0":583560,"cr":"cr15","t1":583654}}
+  [diag] {"dia":7,"hora":"22:37:37","n":1,"motivo":"dungeon: saiu sozinho","bot":"Tereza","de":[41,634,9],"para":[68,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":-35,"z":237,"y":0,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"montanha","grupo":["gael","rcr3tm4oip9s","rcp5przgbffa"],"t0":560880,"cr":"cr14","t1":561062.25,"venceu":true}}
+  [diag] {"dia":7,"hora":"22:39:50","n":2,"motivo":"dungeon: saiu sozinho","bot":"Tereza","de":[42,633,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":-71,"z":-70,"y":8,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"montanha","grupo":["gael","rcr3tm4oip9s","rcp5przgbffa"],"t0":560880,"cr":"cr14","t1":561062.25,"venceu":true}}
+  [diag] {"dia":7,"hora":"22:41:06","n":3,"motivo":"dungeon: saiu sozinho","bot":"Tereza","de":[42,633,9],"para":[68,687],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":-63,"z":-71,"y":3,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"montanha","grupo":["gael","rcr3tm4oip9s","rcp5przgbffa"],"t0":560880,"cr":"cr14","t1":561062.25,"venceu":true}}
+dia 7 feito em 68.3 min reais
+  teleportes (destrava) até agora: 3172 {"destrava 15 s":2074,"destrava: degrau":937,"parede":120,"dungeon: saiu sozinho":39,"dungeon: alcançar o dono":2} {"Dario":2025,"Gael":215,"Larissa":541,"Varek":157,"Nilo":52,"Vítor":48,"Tereza":79,"Leonardo":55}
+  Lobos da Geada: clã Nv 3, cofre 156549, Gael Nv 78 [3 Raro 5 Épico +3.8], Vítor Nv 62 [6 Raro 2 Épico +4.1], Tereza Nv 61 [2 Comum 6 Raro +0.5]
+  Guarda da Chama: clã Nv 3, cofre 90609, Dario Nv 76 [5 Raro 3 Épico +4.1], Larissa Nv 73 [8 Raro +2.6], Leonardo Nv 61 [5 Comum 3 Raro]
+  Corvos do Gelo: clã Nv 2, cofre 130062, Varek Nv 79 [4 Raro 4 Épico +5.5], Nilo Nv 70 [8 Raro +3.5]
+  cidade Lobos da Geada: Era 3, 11 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, celeiro, taverna, fazenda
+  cidade Guarda da Chama: Era 3, 12 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, taverna, fazenda
+  cidade Corvos do Gelo: Era 2, 11 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 4 min às 11:54 (grupo 3: Nv 77/59/43) · baú espada, pocao x4, selo_raro
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:10 (grupo 3: Nv 75/71/57) · baú colar, pocao x4, runa_epica
+  raid chama: Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid geada: Chifre-de-Ferro Nv 48, até 5 bots querendo, 3 no encontro, BOSS CAIU
+  [diag] {"dia":8,"hora":"18:14:12","n":2,"motivo":"dungeon: saiu sozinho","bot":"Dario","de":[41,634,9],"para":[69,686],"corrida":null,"corridaTime":null,"time":null,"caverna":null,"fase":"pensar","av":{"fase":"voltar"},"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Dario","x":41,"z":634,"y":9,"corrida":null,"caverna":null},"dgClaHoje":{"fase":"feita","dg":"cristal","grupo":["dario","rcl8wfyjbnsd","rci5t8xh06vd"],"t0":669360.5,"cr":"cr18","t1":669572.75,"venceu":true}}
+dia 8 feito em 80.6 min reais
+  teleportes (destrava) até agora: 3190 {"destrava: degrau":1110,"destrava 15 s":1843,"parede":179,"dungeon: saiu sozinho":56,"dungeon: alcançar o dono":2} {"Nilo":157,"Vítor":103,"Dario":1482,"Larissa":522,"Gael":203,"Varek":267,"Tereza":124,"Leonardo":315,"Roberto":17}
+  Lobos da Geada: clã Nv 3, cofre 181680, Gael Nv 81 [1 Raro 7 Épico +6.4], Vítor Nv 76 [5 Raro 3 Épico +4.1], Tereza Nv 74 [1 Comum 7 Raro +1]
+  Guarda da Chama: clã Nv 3, cofre 98470, Dario Nv 79 [5 Raro 3 Épico +5.1], Larissa Nv 77 [8 Raro +2.6], Leonardo Nv 72 [8 Raro]
+  Corvos do Gelo: clã Nv 3, cofre 178383, Varek Nv 81 [4 Raro 4 Épico +4.8], Nilo Nv 76 [8 Raro +3.8], Roberto Nv 61 [1 Comum 7 Raro +1.4]
+  cidade Lobos da Geada: Era 3, 15 prédios (1 em obra) · Para a Era Cidade falta: casas 5/6
+  cidade Guarda da Chama: Era 3, 16 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 3, 11 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, celeiro, taverna, fazenda
+  dungeon Lobos da Geada: velados VENCEU em 5 min às 11:54 (grupo 3: Nv 80/72/71) · baú reliquia_epica, botas, pocao x3, selo_epico, tomo
+  dungeon Corvos do Gelo: cristal perdeu em 26 min às 17:11 (grupo 2: Nv 81/74)
+  dungeon Guarda da Chama: cristal VENCEU em 14 min às 18:13 (grupo 3: Nv 78/75/70) · baú reliquia_epica, short, pocao x3, runa_epica, tomo
+  raid chama: Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid geada: Chifre-de-Ferro Nv 48, até 6 bots querendo, 3 no encontro, BOSS CAIU
+dia 9 feito em 93.1 min reais
+  teleportes (destrava) até agora: 2415 {"destrava 15 s":1361,"destrava: degrau":924,"parede":109,"dungeon: saiu sozinho":17,"dungeon: alcançar o dono":4} {"Dario":918,"Nilo":180,"Tereza":78,"Gael":120,"Vítor":129,"Varek":128,"Leonardo":441,"Larissa":362,"Roberto":59}
+  Lobos da Geada: clã Nv 3, cofre 195055, Gael Nv 85 [1 Raro 7 Épico +6.4], Vítor Nv 83 [3 Raro 5 Épico +4.5], Tereza Nv 82 [7 Raro 1 Épico +1.8]
+  Guarda da Chama: clã Nv 3, cofre 135408, Dario Nv 82 [3 Raro 5 Épico +5.6], Larissa Nv 81 [8 Raro +2.6], Leonardo Nv 79 [8 Raro]
+  Corvos do Gelo: clã Nv 3, cofre 153383, Varek Nv 85 [4 Raro 3 Épico 1 Lendário +5.4], Nilo Nv 82 [7 Raro 1 Épico +5.6], Roberto Nv 69 [6 Raro 2 Épico +6]
+  cidade Lobos da Geada: Era 3, 16 prédios (0 em obra)
+  cidade Guarda da Chama: Era 3, 16 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 3, 16 prédios (0 em obra)
+  dungeon Lobos da Geada: forja perdeu em 19 min às 12:11 (grupo 2: Nv 84/80)
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:43 (grupo 3: Nv 84/81/69) · baú short, pocao x2, selo_epico, tomo
+  dungeon Guarda da Chama: cristal VENCEU em 13 min às 18:08 (grupo 3: Nv 81/79/77) · baú botas, pocao x2, selo_epico, tomo
+  raid chama: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid geada: Garra do Abismo Nv 62, até 6 bots querendo, 5 no encontro, BOSS CAIU
+dia 10 feito em 104.7 min reais
+  teleportes (destrava) até agora: 1265 {"destrava: degrau":492,"parede":52,"destrava 15 s":715,"dungeon: alcançar o dono":6} {"Leonardo":253,"Vítor":140,"Tereza":99,"Dario":161,"Larissa":171,"Varek":89,"Nilo":166,"Gael":105,"Roberto":81}
+  Lobos da Geada: clã Nv 3, cofre 263525, Gael Nv 88 [1 Raro 7 Épico +6.5], Vítor Nv 89 [3 Raro 5 Épico +5.1], Tereza Nv 88 [7 Raro 1 Épico +1.8]
+  Guarda da Chama: clã Nv 3, cofre 175626, Dario Nv 85 [3 Raro 5 Épico +5.6], Larissa Nv 83 [8 Raro +2.6], Leonardo Nv 82 [8 Raro]
+  Corvos do Gelo: clã Nv 3, cofre 180891, Varek Nv 87 [3 Raro 4 Épico 1 Lendário +6.5], Nilo Nv 86 [7 Raro 1 Épico +5.9], Roberto Nv 74 [4 Raro 4 Épico +7.3]
+  cidade Lobos da Geada: Era 3, 16 prédios (0 em obra)
+  cidade Guarda da Chama: Era 3, 16 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 3, 16 prédios (0 em obra)
+  dungeon Lobos da Geada: cristal perdeu em 13 min às 12:12 (grupo 1: Nv 87)
+  dungeon Corvos do Gelo: rio VENCEU em 6 min às 16:48 (grupo 2: Nv 87/74) · baú reliquia_epica, botas, pocao x4, runa_rara
+  dungeon Guarda da Chama: forja perdeu em 32 min às 18:33 (grupo 3: Nv 84/82/81)
+  raid chama: Colosso Gélido Nv 76, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid geada: Garra do Abismo Nv 62, até 6 bots querendo, 5 no encontro, BOSS CAIU
+dia 11 feito em 116.3 min reais
+  teleportes (destrava) até agora: 1339 {"destrava 15 s":771,"destrava: degrau":456,"parede":97,"dungeon: alcançar o dono":6,"dungeon: saiu sozinho":9} {"Nilo":247,"Tereza":131,"Vítor":174,"Dario":70,"Leonardo":109,"Larissa":106,"Gael":160,"Roberto":95,"Varek":244,"Bento":3}
+  Lobos da Geada: clã Nv 3, cofre 313626, Gael Nv 91 [1 Raro 7 Épico +6.9], Vítor Nv 92 [3 Raro 5 Épico +6.4], Tereza Nv 92 [5 Raro 3 Épico +2.5]
+  Guarda da Chama: clã Nv 4, cofre 158246, Dario Nv 86 [3 Raro 4 Épico 1 Lendário +4.9], Larissa Nv 85 [8 Raro +2.6], Leonardo Nv 85 [8 Raro], Bento Nv 17 [6 Comum 2 Raro]
+  Corvos do Gelo: clã Nv 3, cofre 193913, Varek Nv 90 [3 Raro 2 Épico 3 Lendário +5.6], Nilo Nv 90 [7 Raro 1 Épico +6], Roberto Nv 80 [3 Raro 4 Épico 1 Lendário +6.3]
+  cidade Lobos da Geada: Era 3, 16 prédios (0 em obra)
+  cidade Guarda da Chama: Era 4, 16 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2, capela, estábulo, praça
+  cidade Corvos do Gelo: Era 3, 16 prédios (0 em obra)
+  dungeon Lobos da Geada: rio VENCEU em 7 min às 12:02 (grupo 3: Nv 90/91/90) · baú reliquia_lendaria, short, pocao x3, runa_rara
+  dungeon Corvos do Gelo: forja perdeu em 45 min às 17:29 (grupo 3: Nv 90/89/80)
+  dungeon Guarda da Chama: cristal perdeu em 45 min às 18:41 (grupo 3: Nv 85/84/83)
+  raid chama: Colosso Gélido Nv 76, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid geada: Garra do Abismo Nv 62, até 6 bots querendo, 4 no encontro, BOSS CAIU
+dia 12 feito em 131.0 min reais
+  teleportes (destrava) até agora: 1684 {"destrava 15 s":765,"destrava: degrau":663,"parede":243,"dungeon: alcançar o dono":4,"dungeon: saiu sozinho":9} {"Varek":235,"Vítor":181,"Nilo":206,"Larissa":135,"Gael":107,"Roberto":121,"Leonardo":110,"Dario":61,"Tereza":197,"Bento":102,"Hilda":90,"Gil":139}
+  Lobos da Geada: clã Nv 4, cofre 304886, Gael Nv 94 [1 Raro 7 Épico +7.3], Vítor Nv 95 [1 Raro 7 Épico +5.9], Tereza Nv 94 [4 Raro 4 Épico +3.9], Hilda Nv 66 [2 Comum 6 Raro +2.9]
+  Guarda da Chama: clã Nv 4, cofre 156452, Dario Nv 89 [3 Raro 4 Épico 1 Lendário +5.6], Larissa Nv 89 [8 Raro +2.6], Leonardo Nv 88 [8 Raro], Bento Nv 61 [7 Raro 1 Épico +3.9]
+  Corvos do Gelo: clã Nv 4, cofre 165113, Varek Nv 93 [1 Raro 4 Épico 3 Lendário +5.6], Nilo Nv 92 [7 Raro 1 Épico +6.3], Roberto Nv 86 [3 Raro 4 Épico 1 Lendário +6.3], Gil Nv 58 [8 Raro +3.3]
+  cidade Lobos da Geada: Era 4, 19 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2
+  cidade Guarda da Chama: Era 4, 19 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2
+  cidade Corvos do Gelo: Era 4, 19 prédios (1 em obra) · Para a Era Capital falta: casas 6/8, casas grandes 0/2
+  dungeon Corvos do Gelo: rio VENCEU em 5 min às 16:45 (grupo 4: Nv 92/91/85/57) · baú peitoral, pocao x3, runa_epica, tomo
+  dungeon Guarda da Chama: velados VENCEU em 4 min às 18:03 (grupo 4: Nv 89/88/87/61) · baú reliquia_epica, chapeu, pocao x3, runa_rara, tomo
+  raid chama: Colosso Gélido Nv 76 > Garra do Abismo Nv 62, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid geada: Chifre-de-Ferro Nv 48, até 8 bots querendo, 6 no encontro, BOSS CAIU
+dia 13 feito em 145.7 min reais
+  teleportes (destrava) até agora: 1638 {"destrava 15 s":648,"destrava: degrau":788,"parede":202} {"Varek":123,"Vítor":180,"Bento":173,"Roberto":131,"Nilo":134,"Leonardo":118,"Hilda":117,"Gael":80,"Larissa":132,"Dario":68,"Tereza":193,"Gil":189}
+  Lobos da Geada: clã Nv 4, cofre 309136, Gael Nv 96 [6 Épico 2 Lendário +6], Vítor Nv 98 [7 Épico 1 Lendário +6.4], Tereza Nv 98 [4 Raro 4 Épico +5.5], Hilda Nv 73 [5 Raro 3 Épico +2.3]
+  Guarda da Chama: clã Nv 4, cofre 175701, Dario Nv 91 [3 Raro 4 Épico 1 Lendário +5.6], Larissa Nv 91 [8 Raro +2.6], Leonardo Nv 91 [7 Raro 1 Épico +0.8], Bento Nv 75 [7 Raro 1 Épico +3.9]
+  Corvos do Gelo: clã Nv 4, cofre 180489, Varek Nv 94 [1 Raro 4 Épico 3 Lendário +6.5], Nilo Nv 94 [7 Raro 1 Épico +6.3], Roberto Nv 90 [3 Raro 4 Épico 1 Lendário +6.3], Gil Nv 66 [6 Raro 2 Épico +4.6]
+  cidade Lobos da Geada: Era 4, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 4, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 4, 21 prédios (0 em obra)
+  dungeon Lobos da Geada: rio VENCEU em 6 min às 12:00 (grupo 2: Nv 95/73) · baú chapeu, pocao x4, selo_epico
+  dungeon Corvos do Gelo: cristal VENCEU em 9 min às 16:52 (grupo 3: Nv 94/94/90) · baú reliquia_epica, short, pocao x3, runa_epica
+  dungeon Guarda da Chama: rio VENCEU em 5 min às 18:04 (grupo 3: Nv 91/90/90) · baú reliquia_epica, peitoral, pocao x4, runa_epica
+  raid chama: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid geada: Garra do Abismo Nv 62, até 8 bots querendo, 6 no encontro, BOSS CAIU
+dia 14 feito em 160.5 min reais
+  teleportes (destrava) até agora: 1655 {"destrava 15 s":682,"destrava: degrau":862,"parede":111} {"Nilo":182,"Vítor":170,"Roberto":169,"Leonardo":103,"Tereza":138,"Bento":181,"Gael":117,"Hilda":102,"Larissa":152,"Dario":53,"Gil":132,"Varek":156}
+  Lobos da Geada: clã Nv 4, cofre 313358, Gael Nv 99 [6 Épico 2 Lendário +7.9], Vítor Nv 100 [6 Épico 2 Lendário +6.6], Tereza Nv 100 [1 Raro 7 Épico +4.8], Hilda Nv 79 [5 Raro 3 Épico +2.3]
+  Guarda da Chama: clã Nv 4, cofre 180710, Dario Nv 93 [3 Raro 4 Épico 1 Lendário +5.6], Larissa Nv 93 [6 Raro 2 Épico +2.9], Leonardo Nv 93 [6 Raro 2 Épico +1.1], Bento Nv 81 [7 Raro 1 Épico +4.9]
+  Corvos do Gelo: clã Nv 4, cofre 213740, Varek Nv 97 [1 Raro 4 Épico 3 Lendário +6.5], Nilo Nv 97 [6 Raro 2 Épico +7], Roberto Nv 94 [3 Raro 4 Épico 1 Lendário +6.3], Gil Nv 74 [6 Raro 2 Épico +4.6]
+  cidade Lobos da Geada: Era 4, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 4, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 4, 21 prédios (0 em obra)
+  dungeon Corvos do Gelo: cristal perdeu em 11 min às 16:52 (grupo 2: Nv 97/96)
+  dungeon Guarda da Chama: forja perdeu em 15 min às 18:16 (grupo 1: Nv 93)
+  raid geada: Garra do Abismo Nv 62, até 8 bots querendo, 5 no encontro, BOSS CAIU
+  raid chama: Colosso Gélido Nv 76, até 4 bots querendo, 3 no encontro, BOSS CAIU
+dia 15 feito em 175.2 min reais
+  teleportes (destrava) até agora: 1910 {"destrava: degrau":844,"destrava 15 s":900,"parede":138,"dungeon: alcançar o dono":9,"dungeon: saiu sozinho":19} {"Tereza":130,"Larissa":213,"Nilo":185,"Roberto":206,"Gael":147,"Bento":230,"Gil":133,"Leonardo":121,"Dario":149,"Vítor":110,"Varek":163,"Hilda":123}
+  Lobos da Geada: clã Nv 4, cofre 331881, Gael Nv 100 [6 Épico 2 Lendário +7.9], Vítor Nv 102 [5 Épico 3 Lendário +6.6], Tereza Nv 102 [8 Épico +4.3], Hilda Nv 85 [2 Raro 6 Épico +3.1]
+  Guarda da Chama: clã Nv 4, cofre 224970, Dario Nv 96 [3 Raro 4 Épico 1 Lendário +6.5], Larissa Nv 96 [5 Raro 3 Épico +3], Leonardo Nv 96 [5 Raro 3 Épico +1.5], Bento Nv 89 [6 Raro 2 Épico +4.5]
+  Corvos do Gelo: clã Nv 4, cofre 282151, Varek Nv 99 [1 Raro 4 Épico 3 Lendário +6.8], Nilo Nv 98 [6 Raro 2 Épico +7.1], Roberto Nv 96 [3 Raro 4 Épico 1 Lendário +6.3], Gil Nv 80 [6 Raro 2 Épico +3.6]
+  cidade Lobos da Geada: Era 4, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 4, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 4, 21 prédios (0 em obra)
+  dungeon Lobos da Geada: forja VENCEU em 20 min às 12:09 (grupo 4: Nv 100/101/101/83) · baú reliquia_epica, peitoral, pocao x4, runa_lendaria
+  dungeon Corvos do Gelo: forja perdeu em 14 min às 17:02 (grupo 3: Nv 99/98/79)
+  dungeon Guarda da Chama: cristal perdeu em 49 min às 18:50 (grupo 4: Nv 95/96/96/88)
+  raid chama: Dragão de Cinzas Nv 92, até 4 bots querendo, 4 no encontro, BOSS CAIU
+  raid geada: Colosso Gélido Nv 76, até 8 bots querendo, 5 no encontro, BOSS CAIU
+dia 16 feito em 188.9 min reais
+  teleportes (destrava) até agora: 2122 {"destrava 15 s":1040,"destrava: degrau":859,"parede":184,"dungeon: alcançar o dono":9,"dungeon: saiu sozinho":30} {"Nilo":156,"Tereza":188,"Hilda":122,"Roberto":160,"Gil":168,"Bento":201,"Vítor":203,"Leonardo":137,"Larissa":174,"Varek":84,"Gael":337,"Dario":192}
+  Lobos da Geada: clã Nv 4, cofre 368547, Gael Nv 102 [6 Épico 2 Lendário +8], Vítor Nv 104 [5 Épico 3 Lendário +6.6], Tereza Nv 104 [8 Épico +4.3], Hilda Nv 88 [1 Raro 7 Épico +4.4]
+  Guarda da Chama: clã Nv 4, cofre 278071, Dario Nv 98 [3 Raro 4 Épico 1 Lendário +6.5], Larissa Nv 99 [5 Raro 3 Épico +3], Leonardo Nv 99 [5 Raro 3 Épico +1.5], Bento Nv 93 [6 Raro 2 Épico +4.5]
+  Corvos do Gelo: clã Nv 4, cofre 340129, Varek Nv 101 [1 Raro 4 Épico 3 Lendário +7.4], Nilo Nv 100 [6 Raro 2 Épico +7.1], Roberto Nv 99 [3 Raro 4 Épico 1 Lendário +6.3], Gil Nv 85 [6 Raro 2 Épico +3.6]
+  cidade Lobos da Geada: Era 4, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 4, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 4, 21 prédios (0 em obra)
+  dungeon Lobos da Geada: forja perdeu em 16 min às 12:09 (grupo 1: Nv 102)
+  dungeon Corvos do Gelo: rio VENCEU em 6 min às 16:54 (grupo 2: Nv 100/84) · baú cajado, pocao x3, runa_lendaria
+  dungeon Guarda da Chama: rio perdeu em 15 min às 18:18 (grupo 4: Nv 97/98/98/92)
+  raid geada: Colosso Gélido Nv 76, até 8 bots querendo, 4 no encontro, BOSS CAIU
+  raid chama: Dragão de Cinzas Nv 92, até 4 bots querendo, 4 no encontro, atacou, boss não caiu
+dia 17 feito em 203.0 min reais
+  teleportes (destrava) até agora: 2051 {"destrava 15 s":942,"destrava: degrau":918,"parede":176,"dungeon: saiu sozinho":15} {"Dario":88,"Hilda":110,"Gael":395,"Leonardo":134,"Gil":278,"Tereza":185,"Roberto":151,"Vítor":210,"Bento":163,"Nilo":164,"Varek":40,"Larissa":133}
+  Lobos da Geada: clã Nv 4, cofre 400592, Gael Nv 104 [6 Épico 2 Lendário +8.1], Vítor Nv 105 [5 Épico 3 Lendário +6.6], Tereza Nv 105 [8 Épico +4.5], Hilda Nv 94 [1 Raro 7 Épico +4.4]
+  Guarda da Chama: clã Nv 4, cofre 303663, Dario Nv 100 [2 Raro 5 Épico 1 Lendário +6.4], Larissa Nv 100 [4 Raro 4 Épico +2.9], Leonardo Nv 100 [4 Raro 4 Épico +1.8], Bento Nv 97 [6 Raro 2 Épico +4.5]
+  Corvos do Gelo: clã Nv 4, cofre 359801, Varek Nv 102 [1 Raro 4 Épico 3 Lendário +7.4], Nilo Nv 102 [6 Raro 2 Épico +7.4], Roberto Nv 101 [3 Raro 4 Épico 1 Lendário +6.3], Gil Nv 89 [6 Raro 2 Épico +3.6]
+  cidade Lobos da Geada: Era 4, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 4, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 4, 21 prédios (0 em obra)
+  dungeon Lobos da Geada: velados VENCEU em 7 min às 11:59 (grupo 4: Nv 103/105/105/92) · baú cajado, pocao x4, runa_epica
+  dungeon Corvos do Gelo: rio perdeu em 9 min às 16:52 (grupo 3: Nv 102/101/88)
+  dungeon Guarda da Chama: velados VENCEU em 3 min às 18:04 (grupo 4: Nv 99/100/100/96) · baú botas, pocao x2, selo_raro
+  raid geada: Colosso Gélido Nv 76, até 8 bots querendo, 4 no encontro, BOSS CAIU
+  raid chama: Dragão de Cinzas Nv 92, até 4 bots querendo, 4 no encontro, atacou, boss não caiu
+dia 18 feito em 216.9 min reais
+  teleportes (destrava) até agora: 1844 {"destrava: degrau":819,"destrava 15 s":915,"parede":97,"dungeon: saiu sozinho":10,"dungeon: alcançar o dono":3} {"Tereza":137,"Varek":41,"Nilo":162,"Hilda":113,"Bento":188,"Leonardo":119,"Vítor":109,"Gael":269,"Roberto":197,"Dario":79,"Gil":255,"Larissa":175}
+  Lobos da Geada: clã Nv 4, cofre 399218, Gael Nv 105 [5 Épico 3 Lendário +7.5], Vítor Nv 106 [5 Épico 3 Lendário +6.6], Tereza Nv 106 [7 Épico 1 Lendário +4.8], Hilda Nv 98 [1 Raro 7 Épico +4.4]
+  Guarda da Chama: clã Nv 4, cofre 314872, Dario Nv 101 [3 Épico 5 Lendário +3.4], Larissa Nv 102 [4 Raro 4 Épico +2.9], Leonardo Nv 102 [4 Raro 4 Épico +1.8], Bento Nv 100 [6 Raro 2 Épico +4.5]
+  Corvos do Gelo: clã Nv 4, cofre 373796, Varek Nv 104 [3 Épico 5 Lendário +5], Nilo Nv 103 [6 Raro 2 Épico +7.4], Roberto Nv 103 [3 Raro 4 Épico 1 Lendário +6.3], Gil Nv 92 [6 Raro 2 Épico +3.6]
+  cidade Lobos da Geada: Era 4, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 4, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 4, 21 prédios (0 em obra)
+  dungeon Lobos da Geada: vesper VENCEU em 28 min às 12:22 (grupo 2: Nv 105/106) · baú reliquia_epica, short, pocao x3, runa_lendaria, tomo
+  dungeon Corvos do Gelo: cristal VENCEU em 9 min às 17:10 (grupo 4: Nv 103/102/102/91) · baú reliquia_epica, botas, pocao x3, selo_epico
+  dungeon Guarda da Chama: vesper perdeu em 31 min às 18:35 (grupo 3: Nv 101/101/99)
+  raid chama: Dragão de Cinzas Nv 92, até 4 bots querendo, 4 no encontro, atacou, boss não caiu
+  raid geada: Colosso Gélido Nv 76, até 8 bots querendo, 3 no encontro, BOSS CAIU
+dia 19 feito em 230.8 min reais
+  teleportes (destrava) até agora: 1909 {"destrava 15 s":968,"destrava: degrau":785,"parede":131,"dungeon: saiu sozinho":10,"dungeon: alcançar o dono":15} {"Hilda":150,"Vítor":105,"Gil":217,"Dario":141,"Larissa":153,"Leonardo":146,"Bento":160,"Nilo":163,"Tereza":162,"Roberto":186,"Varek":142,"Gael":184}
+  Lobos da Geada: clã Nv 4, cofre 420679, Gael Nv 106 [5 Épico 3 Lendário +8.1], Vítor Nv 107 [5 Épico 3 Lendário +6.6], Tereza Nv 107 [7 Épico 1 Lendário +5], Hilda Nv 101 [1 Raro 7 Épico +4.4]
+  Guarda da Chama: clã Nv 4, cofre 325773, Dario Nv 102 [2 Épico 6 Lendário +3.8], Larissa Nv 102 [4 Raro 4 Épico +2.9], Leonardo Nv 102 [3 Raro 5 Épico +1.8], Bento Nv 101 [6 Raro 2 Épico +4.5]
+  Corvos do Gelo: clã Nv 5, cofre 164322, Varek Nv 105 [2 Épico 6 Lendário +5.9], Nilo Nv 104 [5 Raro 3 Épico +6.5], Roberto Nv 104 [1 Raro 6 Épico 1 Lendário +5.3], Gil Nv 95 [6 Raro 2 Épico +3.6], Henrique Nv 52 [8 Comum]
+  cidade Lobos da Geada: Era 4, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 4, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 21 prédios (0 em obra)
+  dungeon Corvos do Gelo: forja VENCEU em 12 min às 16:53 (grupo 3: Nv 104/104/94) · baú reliquia_epica, peitoral, pocao x4, selo_epico
+  dungeon Guarda da Chama: forja VENCEU em 16 min às 18:28 (grupo 4: Nv 102/102/102/101) · baú reliquia_epica, colar, pocao x2, runa_epica, tomo
+  raid chama: Dragão de Cinzas Nv 92 > Colosso Gélido Nv 76, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid geada: Dragão de Cinzas Nv 92, até 8 bots querendo, 5 no encontro, BOSS CAIU
+dia 20 feito em 245.9 min reais
+  teleportes (destrava) até agora: 2166 {"destrava 15 s":1073,"destrava: degrau":843,"parede":199,"dungeon: saiu sozinho":31,"dungeon: alcançar o dono":20} {"Roberto":198,"Bento":151,"Vítor":146,"Hilda":169,"Gil":188,"Nilo":322,"Dario":125,"Leonardo":157,"Varek":137,"Larissa":175,"Tereza":173,"Gael":151,"Henrique":74}
+  Lobos da Geada: clã Nv 4, cofre 435740, Gael Nv 106 [5 Épico 3 Lendário +8.1], Vítor Nv 107 [5 Épico 3 Lendário +6.6], Tereza Nv 108 [7 Épico 1 Lendário +5], Hilda Nv 103 [8 Épico +4.1]
+  Guarda da Chama: clã Nv 4, cofre 340464, Dario Nv 103 [2 Épico 6 Lendário +5], Larissa Nv 103 [3 Raro 5 Épico +3], Leonardo Nv 103 [3 Raro 5 Épico +1.8], Bento Nv 102 [6 Raro 2 Épico +4.5]
+  Corvos do Gelo: clã Nv 5, cofre 163895, Varek Nv 106 [2 Épico 6 Lendário +7.4], Nilo Nv 105 [5 Raro 3 Épico +6.5], Roberto Nv 105 [7 Épico 1 Lendário +4.3], Gil Nv 98 [6 Raro 2 Épico +3.6], Henrique Nv 64 [4 Comum 3 Raro 1 Épico +1.9]
+  cidade Lobos da Geada: Era 4, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 4, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 21 prédios (0 em obra)
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:49 (grupo 5: Nv 106/105/105/97/64) · baú cajado, pocao x4, runa_epica
+  dungeon Guarda da Chama: forja VENCEU em 16 min às 18:15 (grupo 4: Nv 103/103/103/102) · baú reliquia_epica, peitoral, pocao x4, selo_epico, tomo
+  raid geada: Garra do Abismo Nv 62, até 9 bots querendo, 5 no encontro, BOSS CAIU
+  raid chama: Colosso Gélido Nv 76 > Dragão de Cinzas Nv 92, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 21 feito em 260.0 min reais
+  teleportes (destrava) até agora: 2260 {"destrava 15 s":1157,"destrava: degrau":878,"parede":158,"dungeon: alcançar o dono":13,"dungeon: saiu sozinho":54} {"Nilo":375,"Bento":221,"Dario":64,"Larissa":177,"Leonardo":127,"Varek":82,"Vítor":151,"Gil":131,"Tereza":187,"Gael":272,"Roberto":169,"Henrique":128,"Hilda":176}
+  Lobos da Geada: clã Nv 4, cofre 445877, Gael Nv 107 [5 Épico 3 Lendário +8.1], Vítor Nv 108 [5 Épico 3 Lendário +6.6], Tereza Nv 108 [7 Épico 1 Lendário +5.6], Hilda Nv 105 [7 Épico 1 Lendário +3.5]
+  Guarda da Chama: clã Nv 4, cofre 350235, Dario Nv 104 [1 Épico 7 Lendário +5.8], Larissa Nv 104 [3 Raro 5 Épico +3], Leonardo Nv 104 [2 Raro 6 Épico +3], Bento Nv 103 [6 Raro 2 Épico +4.5]
+  Corvos do Gelo: clã Nv 5, cofre 163575, Varek Nv 106 [1 Épico 7 Lendário +6.4], Nilo Nv 105 [5 Raro 3 Épico +6.5], Roberto Nv 106 [7 Épico 1 Lendário +5], Gil Nv 100 [6 Raro 2 Épico +3.6], Henrique Nv 70 [7 Raro 1 Épico +3.9]
+  cidade Lobos da Geada: Era 4, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 4, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 21 prédios (0 em obra)
+  dungeon Lobos da Geada: vesper VENCEU em 13 min às 12:05 (grupo 4: Nv 107/108/107/104) · baú colar, pocao x4, runa_epica
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:45 (grupo 4: Nv 106/106/105/70) · baú colar, pocao x2, selo_raro
+  dungeon Guarda da Chama: forja perdeu em 38 min às 18:42 (grupo 3: Nv 104/104/103)
+  raid geada: Garra do Abismo Nv 62, até 9 bots querendo, 5 no encontro, BOSS CAIU
+  raid chama: Dragão de Cinzas Nv 92, até 4 bots querendo, 3 no encontro, atacou, boss não caiu
+dia 22 feito em 274.9 min reais
+  teleportes (destrava) até agora: 2045 {"destrava 15 s":1169,"destrava: degrau":725,"parede":86,"dungeon: saiu sozinho":56,"dungeon: alcançar o dono":9} {"Dario":61,"Bento":186,"Larissa":131,"Gil":183,"Nilo":347,"Hilda":141,"Leonardo":138,"Tereza":132,"Roberto":163,"Vítor":126,"Gael":190,"Varek":117,"Henrique":103,"Paula":27}
+  Lobos da Geada: clã Nv 4, cofre 459975, Gael Nv 107 [5 Épico 3 Lendário +8.1], Vítor Nv 108 [4 Épico 4 Lendário +6.1], Tereza Nv 108 [5 Épico 3 Lendário +5.4], Hilda Nv 106 [6 Épico 2 Lendário +3.6]
+  Guarda da Chama: clã Nv 5, cofre 131904, Dario Nv 105 [1 Épico 7 Lendário +6.6], Larissa Nv 105 [3 Raro 5 Épico +3], Leonardo Nv 105 [2 Raro 6 Épico +3], Bento Nv 104 [6 Raro 2 Épico +4.5], Paula Nv 68 [3 Comum 5 Raro +0.5]
+  Corvos do Gelo: clã Nv 5, cofre 177427, Varek Nv 107 [8 Lendário +6.1], Nilo Nv 106 [5 Raro 3 Épico +6.5], Roberto Nv 107 [7 Épico 1 Lendário +5], Gil Nv 103 [6 Raro 2 Épico +3.6], Henrique Nv 75 [6 Raro 2 Épico +4]
+  cidade Lobos da Geada: Era 4, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 5, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 21 prédios (0 em obra)
+  dungeon Lobos da Geada: vesper perdeu em 3 min às 11:53 (grupo 4: Nv 107/108/108/105)
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:43 (grupo 5: Nv 107/106/106/102/75) · baú capa, pocao x4, runa_rara, tomo
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:00 (grupo 3: Nv 105/105/61) · baú peitoral, pocao x3, selo_raro
+  raid geada: Colosso Gélido Nv 76, até 9 bots querendo, 6 no encontro, BOSS CAIU
+  raid chama: Dragão de Cinzas Nv 92 > Garra do Abismo Nv 62, até 5 bots querendo, 4 no encontro, BOSS CAIU
+dia 23 feito em 291.9 min reais
+  teleportes (destrava) até agora: 2660 {"destrava 15 s":1581,"destrava: degrau":905,"parede":136,"dungeon: saiu sozinho":30,"dungeon: alcançar o dono":8} {"Gael":157,"Nilo":349,"Gil":268,"Dario":119,"Vítor":115,"Varek":176,"Hilda":141,"Tereza":92,"Larissa":161,"Roberto":200,"Leonardo":190,"Henrique":85,"Bento":169,"Paula":409,"Tânia":29}
+  Lobos da Geada: clã Nv 5, cofre 249094, Gael Nv 108 [5 Épico 3 Lendário +8.1], Vítor Nv 109 [4 Épico 4 Lendário +6.1], Tereza Nv 109 [5 Épico 3 Lendário +5.4], Hilda Nv 107 [6 Épico 2 Lendário +4.1], Tânia Nv 59 [1 Comum 7 Raro +3.1]
+  Guarda da Chama: clã Nv 5, cofre 131108, Dario Nv 106 [1 Épico 7 Lendário +6.6], Larissa Nv 106 [3 Raro 5 Épico +3], Leonardo Nv 106 [2 Raro 6 Épico +3.3], Bento Nv 105 [5 Raro 3 Épico +3.9], Paula Nv 76 [7 Raro 1 Épico +3.8]
+  Corvos do Gelo: clã Nv 5, cofre 177163, Varek Nv 107 [8 Lendário +7.1], Nilo Nv 106 [5 Raro 3 Épico +6.5], Roberto Nv 107 [7 Épico 1 Lendário +5], Gil Nv 105 [6 Raro 2 Épico +3.6], Henrique Nv 79 [5 Raro 3 Épico +3.5]
+  cidade Lobos da Geada: Era 5, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 5, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 21 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 7 min às 11:57 (grupo 5: Nv 107/109/108/106/48) · baú espada, pocao x3, runa_epica, tomo
+  dungeon Corvos do Gelo: forja perdeu em 12 min às 17:01 (grupo 3: Nv 107/106/79)
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:04 (grupo 5: Nv 105/106/106/105/76) · baú colar, pocao x4, runa_rara
+  raid chama: Colosso Gélido Nv 76, até 5 bots querendo, 4 no encontro, BOSS CAIU
+  raid geada: Garra do Abismo Nv 62, até 10 bots querendo, 7 no encontro, BOSS CAIU
+dia 24 feito em 309.9 min reais
+  teleportes (destrava) até agora: 2909 {"destrava 15 s":1735,"destrava: degrau":986,"parede":145,"dungeon: alcançar o dono":11,"dungeon: saiu sozinho":32} {"Henrique":91,"Bento":180,"Leonardo":178,"Vítor":97,"Tereza":111,"Hilda":142,"Larissa":202,"Nilo":423,"Varek":142,"Dario":142,"Paula":425,"Gil":210,"Roberto":177,"Gael":313,"Tânia":76}
+  Lobos da Geada: clã Nv 5, cofre 250617, Gael Nv 108 [5 Épico 3 Lendário +8.1], Vítor Nv 109 [3 Épico 5 Lendário +6.3], Tereza Nv 110 [5 Épico 3 Lendário +6], Hilda Nv 107 [5 Épico 3 Lendário +4], Tânia Nv 69 [6 Raro 2 Épico +3.9]
+  Guarda da Chama: clã Nv 5, cofre 131610, Dario Nv 106 [1 Épico 7 Lendário +6.6], Larissa Nv 106 [3 Raro 5 Épico +3], Leonardo Nv 106 [2 Raro 6 Épico +3.3], Bento Nv 106 [5 Raro 3 Épico +3.9], Paula Nv 81 [6 Raro 2 Épico +5]
+  Corvos do Gelo: clã Nv 5, cofre 177163, Varek Nv 108 [8 Lendário +7.4], Nilo Nv 107 [5 Raro 3 Épico +6.5], Roberto Nv 108 [7 Épico 1 Lendário +5], Gil Nv 106 [6 Raro 2 Épico +3.6], Henrique Nv 82 [4 Raro 4 Épico +3]
+  cidade Lobos da Geada: Era 5, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 5, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 21 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 3 min às 12:00 (grupo 5: Nv 108/109/109/107/68) · baú cajado, pocao x2, selo_raro
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:43 (grupo 4: Nv 108/107/105/82) · baú chapeu, pocao x2, runa_rara
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:11 (grupo 4: Nv 106/106/105/81) · baú espada, pocao x2, runa_epica
+  raid geada: Garra do Abismo Nv 62, até 10 bots querendo, 7 no encontro, BOSS CAIU
+  raid chama: Colosso Gélido Nv 76, até 5 bots querendo, 4 no encontro, BOSS CAIU
+dia 25 feito em 327.0 min reais
+  teleportes (destrava) até agora: 3093 {"destrava: degrau":811,"destrava 15 s":2119,"parede":120,"dungeon: saiu sozinho":31,"dungeon: alcançar o dono":12} {"Roberto":198,"Bento":138,"Varek":120,"Gil":166,"Dario":174,"Henrique":174,"Larissa":164,"Nilo":752,"Hilda":192,"Tereza":151,"Vítor":162,"Gael":341,"Tânia":79,"Leonardo":133,"Paula":149}
+  Lobos da Geada: clã Nv 5, cofre 248413, Gael Nv 109 [5 Épico 3 Lendário +8.1], Vítor Nv 110 [3 Épico 5 Lendário +6.3], Tereza Nv 110 [5 Épico 3 Lendário +6], Hilda Nv 108 [5 Épico 3 Lendário +4.8], Tânia Nv 74 [4 Raro 4 Épico +2.9]
+  Guarda da Chama: clã Nv 5, cofre 132915, Dario Nv 106 [1 Épico 7 Lendário +6.6], Larissa Nv 107 [3 Raro 5 Épico +3], Leonardo Nv 107 [2 Raro 6 Épico +3.3], Bento Nv 106 [5 Raro 3 Épico +3.9], Paula Nv 85 [6 Raro 2 Épico +5]
+  Corvos do Gelo: clã Nv 5, cofre 176930, Varek Nv 109 [8 Lendário +7.4], Nilo Nv 107 [4 Raro 4 Épico +5.9], Roberto Nv 108 [7 Épico 1 Lendário +5], Gil Nv 107 [6 Raro 2 Épico +3.6], Henrique Nv 85 [3 Raro 5 Épico +4.5]
+  cidade Lobos da Geada: Era 5, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 5, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 21 prédios (0 em obra)
+  dungeon Lobos da Geada: montanha VENCEU em 3 min às 11:52 (grupo 5: Nv 109/110/110/108/74) · baú botas, pocao x4, runa_rara
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:43 (grupo 5: Nv 108/108/107/106/85) · baú capa, pocao x2, runa_rara, tomo
+  dungeon Guarda da Chama: forja perdeu em 45 min às 18:49 (grupo 2: Nv 106/85)
+  raid chama: Colosso Gélido Nv 76, até 5 bots querendo, 4 no encontro, atacou, boss não caiu
+  raid geada: Garra do Abismo Nv 62, até 10 bots querendo, 7 no encontro, BOSS CAIU
+dia 26 feito em 343.6 min reais
+  teleportes (destrava) até agora: 3719 {"destrava 15 s":2831,"destrava: degrau":768,"parede":108,"dungeon: alcançar o dono":8,"dungeon: saiu sozinho":4} {"Tânia":89,"Gil":159,"Henrique":341,"Larissa":197,"Bento":105,"Leonardo":128,"Hilda":227,"Varek":124,"Nilo":1104,"Gael":282,"Dario":207,"Vítor":210,"Tereza":215,"Paula":151,"Roberto":180}
+  Lobos da Geada: clã Nv 5, cofre 246381, Gael Nv 109 [5 Épico 3 Lendário +8.9], Vítor Nv 111 [3 Épico 5 Lendário +6.3], Tereza Nv 111 [5 Épico 3 Lendário +6], Hilda Nv 109 [5 Épico 3 Lendário +5.4], Tânia Nv 78 [4 Raro 4 Épico +4.3]
+  Guarda da Chama: clã Nv 5, cofre 134554, Dario Nv 107 [1 Épico 7 Lendário +6.6], Larissa Nv 107 [3 Raro 5 Épico +3], Leonardo Nv 107 [2 Raro 6 Épico +3.3], Bento Nv 107 [5 Raro 3 Épico +3.9], Paula Nv 89 [5 Raro 3 Épico +4.4]
+  Corvos do Gelo: clã Nv 5, cofre 176917, Varek Nv 109 [8 Lendário +7.4], Nilo Nv 107 [4 Raro 4 Épico +5.9], Roberto Nv 109 [7 Épico 1 Lendário +5], Gil Nv 107 [6 Raro 2 Épico +3.6], Henrique Nv 88 [2 Raro 6 Épico +4.9]
+  cidade Lobos da Geada: Era 5, 21 prédios (0 em obra)
+  cidade Guarda da Chama: Era 5, 21 prédios (0 em obra)
+  cidade Corvos do Gelo: Era 5, 21 prédios (0 em obra)
+  dungeon Lobos da Geada: forja VENCEU em 11 min às 12:02 (grupo 5: Nv 109/111/110/108/78) · baú colar, pocao x3, selo_lendario
+  dungeon Corvos do Gelo: montanha VENCEU em 3 min às 16:45 (grupo 3: Nv 109/107/88) · baú chapeu, pocao x4, runa_rara
+  dungeon Guarda da Chama: montanha VENCEU em 3 min às 18:03 (grupo 5: Nv 107/107/107/106/89) · baú espada, pocao x2, selo_epico
+  raid chama: Colosso Gélido Nv 76 > Dragão de Cinzas Nv 92, até 5 bots querendo, 4 no encontro, BOSS CAIU
+  raid geada: Garra do Abismo Nv 62 > Colosso Gélido Nv 76, até 10 bots querendo, 7 no encontro, BOSS CAIU
