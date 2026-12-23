@@ -5,10 +5,10 @@ name: Scripts do Godot
 
 on:
   pull_request:
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', '.github/workflows/scripts-godot.yml']
   push:
     branches: [main]
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', '.github/workflows/scripts-godot.yml']
   workflow_dispatch:
 
 permissions:
@@ -188,6 +188,18 @@ jobs:
           grep -E "^(VILAS_AOS_POUCOS|FALHOU|SCRIPT ERROR)" /tmp/vilas.log | head -20
           ! grep -q "SCRIPT ERROR" /tmp/vilas.log || ok=0
           [ $ok = 1 ] || { tail -30 /tmp/vilas.log; exit 1; }
+      - name: Veículo longe e fora da câmera fica escondido (perto da câmera e na beirada segue aparecendo)
+        run: |
+          timeout 120 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/veic_frusto.gd > /tmp/frusto.log 2>&1 && ok=1 || ok=0
+          grep -E "^(VEIC_FRUSTO|FALHOU|SCRIPT ERROR)" /tmp/frusto.log | head -20
+          ! grep -q "SCRIPT ERROR" /tmp/frusto.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/frusto.log; exit 1; }
+      - name: Foto comprimida do servidor (mundoZ) abre no app igual ao texto
+        run: |
+          timeout 120 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/mundo_z.gd > /tmp/mundoz.log 2>&1 && ok=1 || ok=0
+          grep -E "^(MUNDO_Z|FALHOU|SCRIPT ERROR)" /tmp/mundoz.log | head -20
+          ! grep -q "SCRIPT ERROR" /tmp/mundoz.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/mundoz.log; exit 1; }
       - name: Guardas de malha prontas (versão confere com o desenho; cais, armazéns e minas da guarda iguais aos montados)
         run: |
           node ferramentas/testes/guarda-chao.mjs
