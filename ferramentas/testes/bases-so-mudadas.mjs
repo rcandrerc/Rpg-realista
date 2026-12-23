@@ -21,6 +21,7 @@ ok(v1 && v1.lista.length === total && !v1.delta, 'app antigo: tudo, como antes')
 ok(!n1, 'o app novo já tem tudo desde que entrou: nada vai');
 evs = []; s.avisarBases();
 ok(!evs.some((e) => e.para === 'N'), 'nada mudou: o app novo não recebe nada');
+const B0 = Object.values(s.basesCla)[0]; s.cidadeDe(B0).pr.push({ t: 'forja', lx: -12, lz: -1, r: 0 }); s.refazerBases(); // a forja agora é prédio da cidade (23/12)
 const B = Object.values(s.basesCla).find((b) => s.basesDesenho[b.k]?.forja);
 ok(B, 'uma cidade com forja');
 B.fogoForja = Date.now() + 60000;

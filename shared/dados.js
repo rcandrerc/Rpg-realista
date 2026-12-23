@@ -1650,7 +1650,7 @@ export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1,
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
 // André 2026-12-03 ("quero jogar agora como se fosse um jogador normal, sem esses botões"; remoção aprovada): nivel e missoes
 // desligados (Teste de nível, Skills −1/+1, Zerar skills, Voltar/Zerar missões somem e o servidor recusa). O código fica.
-export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolver: '2026-11-11', verClas: true, cidadeJa: true, arrumarCidade: '2026-12-21' }; // cidadeJa: a cidade do André constrói na hora (André 2026-12-19: "liga Instant Construction pra mim... quando eu quiser jogar normal eu desfaço"), só com o material entregue; false = tempo normal (shared/cidade.js obrasJa). verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
+export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolver: '2026-11-11', verClas: true, cidadeJa: true, arrumarCidade: '2026-12-21', limparPracas: '2026-12-23' }; // cidadeJa: a cidade do André constrói na hora (André 2026-12-19: "liga Instant Construction pra mim... quando eu quiser jogar normal eu desfaço"), só com o material entregue; false = tempo normal (shared/cidade.js obrasJa). verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
 // arrumarCidade: a cidade do André é arrumada uma vez por marca (André 2026-12-21: "arrume minha cidade... mais linda possível e funcional", shared/cidade.js arrumarCidade); null = desligado
 // Devolução do bug da fornalha (André 2026-11-30, PR #1073: tirar mais de 50 da fornalha virava 1): só a conta dele (Yukmei),
 // uma vez por marca `v`. Vai para a mochila; o que não couber fica guardado e entra na próxima vez que ele entrar no jogo.
@@ -4581,6 +4581,8 @@ export const CIDADE = {
   // mochila (André 2026-12-20: "até 50, aí você tem que ir lá e colher... senão a pessoa fica um ano sem logar e quando volta
   // o baú tá cheio"). O líder bot colhe sozinho para o baú do clã. Pedreira e Fazenda: o dono escolhe o item (p.mat); sem
   // escolha, o primeiro do farm. maxH: um save muito velho (servidor parado) anda no máximo isso de horas de uma vez
+  // Resetar a cidade só de 10 em 10 minutos (André 2026-12-23: "pra ninguém ficar usando ele toda hora e travar tudo no jogo")
+  resetar: { espera: 10 * 60 * 1000 },
   farm: { teto: 50, perto: 4, maxH: 720 }, // perto: m da beira do prédio de onde dá para colher
   raio: [0, 30, 38, 46, 53, 60], // terra da cidade por Era (André 2026-12-18: a Capital com 60 m, o tamanho de Aurora)
   // m: o modelo (André 2026-12-18: os prédios do fontes, cidade_cla/predios_cidade.glb; em obra = m + '_obra')
@@ -4633,6 +4635,11 @@ export const CIDADE = {
     // farm da hora. Estábulo: o tratador vende o cavalo (CIDADE.estabulo) a quem é da raça da cidade
     fazenda: { nome: 'Fazenda', m: 'cid_fazenda', farm: { milho: 3, abobora: 3, batata: 3, tomate: 3, cenoura: 3, rabanete: 3 }, escolhe: 1, custo: { madeira: 30, pedra: 5 }, obraH: 3 },
     estabulo: { nome: 'Estábulo', m: 'cid_estabulo', funcao: 'cavalo', npc: [0, 3.4], custo: { madeira: 50, pedra: 20 }, obraH: 5 },
+    // a Forja do Clã (André 2026-12-23: "construída igual os outros prédios, com tempo de obra e podendo por os recursos"; antes
+    // vinha pronta no Nv 4 e só mudava de lugar): prédio da aba Cidade, um por cidade, a partir da Era Cidade (Nv 4 do clã).
+    // Pronta, vale a bigorna, a fornalha e a bancada do clã (shared/base.js montarCentroCidade). esc: o telheiro 1,4x; semGiro:
+    // as peças dela (bigorna, fornalha, bancada) não giram. Quem já tinha a forja no Nv 4 segue com ela pronta (migrarForja)
+    forja: { nome: 'Forja do Clã', m: 'forja', esc: 1.4, semGiro: 1, unico: 1, custo: { madeira: 40, pedra: 80, metal: 10 }, obraH: 6, era: 4 },
     capela: { nome: 'Capela', m: 'aurora_templo', custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3 },
     // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
@@ -4640,10 +4647,10 @@ export const CIDADE = {
     totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5 },
     // o Armazém (André 2026-12-19: "em vez de ser baú, um prédio chamado armazém... com cara de armazém... entrável... bastante
     // caixa dentro e do lado de fora... o NPC fica entrando e saindo com os packs nas costas... movível na cidade... o baú do
-    // clã morreu"): toda cidade já nasce com ele (fixo: não se constrói, não se derruba, não gasta; só Mover). É o Baú do Clã
+    // clã morreu"): toda cidade já nasce com ele (de graça e pronto na hora; André 2026-12-23: o Resetar também o guarda no martelo, aba Cidade, e ele volta de graça). É o Baú do Clã
     // de sempre (os mesmos lugares e a mesma melhoria), aberto lá dentro em bau [x, z] (espaço do prédio, frente +z). O desenho
     // é o Galpão do Clã dos Móveis, 8 x 10 m (godot-prototipo/construcao.gd _modelo_hall); caixas e barris dentro e fora
-    armazem: { nome: 'Armazém', m: 'cid_armazem', fixo: 1, unico: 1, custo: {}, obraH: 0, bau: [0, -1.6],
+    armazem: { nome: 'Armazém', m: 'cid_armazem', unico: 1, semDerrubar: 1, custo: {}, obraH: 0, bau: [0, -1.6],
       dentro: { moveis: [['caixotes', -2.4, -3.5, 0], ['caixotes', 0, -3.6, 0.2], ['caixotes', 2.4, -3.5, -0.15], ['barris', -2.7, -0.9, 0], ['caixotes', 2.6, -0.7, 0.35],
         ['caixotes', -2.6, 1.6, 1.2], ['barris', 2.7, 1.9, 0], ['barril', -2.9, 3.7, 0], ['barril', 2.9, 3.7, 0]],
         fora: [['caixotes', -3.3, 6.4, 0.3], ['caixotes', 3.4, 6.5, -0.2], ['barril', -1.95, 6.1, 0], ['barris', 5.1, 3.4, 0], ['carga', -5.1, 2.2, 0.5], ['caixotes', 5.1, -1.6, 1.2], ['barril', -5.0, -2.9, 0]] } },
