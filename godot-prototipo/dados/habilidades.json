@@ -3299,6 +3299,7 @@
   "entrePedidos": 3
  },
  "amigos": {
+  "bots": false,
   "soLideres": true,
   "max": 20,
   "pedido": 30,
