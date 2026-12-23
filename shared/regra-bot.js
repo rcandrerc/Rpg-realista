@@ -397,13 +397,15 @@ export function sozinhoNaDungeonBot(sim, j, dt) {
 // segura o passo dele no servidor) numa grade de `passo` m até `raio` m e acha o caminho mais curto até o alvo; com o alvo
 // longe, até o ponto da grade mais perto dele, se esse ponto ficar pelo menos `ganho` m mais perto que onde ele está. Anda
 // por esses pontos; sem caminho, cai no desvio e no destrava de antes. Vale igual para todo bot (regra única)
-export const BOT_CONTORNO = { raio: 20, passo: 1, ganho: 3, espera: 2, porPonto: 1.2, chega: 0.7 };
-// de, alvo: {x, z}; livre(x, z) -> altura do chão ali ou null (não dá para ficar); sobe(ha, hb) -> dá o passo de a para b.
+export const BOT_CONTORNO = { raio: 20, passo: 1, ganho: 3, espera: 2, porPonto: 1.2, chega: 0.7, rente: 4, folga: 0.45 }; // rente/folga: ponto a menos de 0,45 m de uma parede custa 4 passos a mais (amiga.js contornoAmiga: e nenhum passo cruza parede, nem a fina de 0,25 m)
+// de, alvo: {x, z}; livre(x, z) -> altura do chão ali ou null (não dá para ficar); sobe(ha, hb) -> dá o passo de a para b;
+// parede(xa, za, ha, xb, zb) -> true: tem parede fina no meio do passo (opcional); rente(x, z, h) -> true: o ponto fica colado
+// numa parede (opcional: vale, mas custa R.rente a mais, então o caminho passa pelo meio da porta e longe da quina).
 // Devolve a lista de pontos (sem o de saída) ou null
-export function contornoBot(de, alvo, livre, sobe, R = BOT_CONTORNO) {
+export function contornoBot(de, alvo, livre, sobe, R = BOT_CONTORNO, parede = null, rente = null) {
   const n = Math.round(R.raio / R.passo), L = 2 * n + 1, ox = de.x, oz = de.z;
   const X = (i) => ox + (i - n) * R.passo, Z = (k) => oz + (k - n) * R.passo;
-  const alt = new Float64Array(L * L).fill(NaN), visto = new Uint8Array(L * L);
+  const alt = new Float64Array(L * L).fill(NaN), visto = new Uint8Array(L * L), cola = new Uint8Array(L * L); // cola: 0 = não visto, 1 = longe de parede, 2 = rente
   const h = (c) => { if (Number.isNaN(alt[c])) { const v = livre(X(c % L), Z((c / L) | 0)); alt[c] = v == null ? -Infinity : v; } return alt[c]; };
   const resta = (c) => Math.hypot(X(c % L) - alvo.x, Z((c / L) | 0) - alvo.z);
   const ini = n * L + n; alt[ini] = livre(ox, oz) ?? de.y ?? 0; // onde ele está conta como chão (pode estar encostado na parede)
@@ -428,8 +430,9 @@ export function contornoBot(de, alvo, livre, sobe, R = BOT_CONTORNO) {
       if (!di && !dk) continue; const i = ci + di, k = ck + dk; if (i < 0 || k < 0 || i >= L || k >= L) continue;
       const b = k * L + i; if (visto[b]) continue;
       const hb = h(b); if (hb === -Infinity || !sobe(hc, hb)) continue;
+      if (parede && parede(X(ci), Z(ck), hc, X(i), Z(k))) continue; // parede fina entre os dois pontos (cai entre os pontos da grade)
       if (di && dk) { const s1 = ck * L + i, s2 = k * L + ci; if (h(s1) === -Infinity || h(s2) === -Infinity || !sobe(hc, h(s1)) || !sobe(hc, h(s2))) continue; } // sem cortar a quina
-      const ng = g[c] + (di && dk ? Math.SQRT2 : 1); if (ng >= g[b]) continue;
+      const ng = g[c] + (di && dk ? Math.SQRT2 : 1) + (rente && (cola[b] ||= rente(X(i), Z(k), hb) ? 2 : 1) === 2 ? R.rente : 0); if (ng >= g[b]) continue;
       g[b] = ng; pai[b] = c; por(ng + resta(b), b);
     }
   }
