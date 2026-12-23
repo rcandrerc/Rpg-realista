@@ -40,6 +40,8 @@ export function pisoVigorOrdem(vMax) { return CARAVANA.vigorPiso * vMax; }
 // ---------- MORAL DO DIA (MORAL.dia) ----------
 // o dia de Brasília (vira à meia-noite): o mesmo do contador de grind (a.grind)
 export const diaBrasilia = (t = Date.now()) => new Date(t - 3 * 3600e3).toISOString().slice(0, 10);
+// dias entre duas datas 'AAAA-MM-DD' (b - a)
+const diasEntre = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
 export const moralDoDiaLigada = () => !!(MORAL.ligado && MORAL.dia?.ligado);
 // horas da curva 'cai' de 100 a 0 (~3,56 h); a do dia é esticada para MORAL.dia.horas
 const horasCurva = () => { let v = 100, h = 0; for (const [de, r] of MORAL.cai) if (v > de) { h += (v - de) / r; v = de; } return h; };
@@ -528,7 +530,9 @@ export function segurarLugarNaMorte(sim, c) {
 // volta para a rotina; aquele lado não faz outra raid no dia. Fora da raid nenhum bot caça boss de mundo (alvoSozinhoAmiga).
 // Vale igual para todo bot: recruta do jogador, recruta de clã bot, membro antigo e líder.
 // ligado: os testes do GitHub (testes.yml) rodam com RAID_BOSS=desligada, para a hora da raid não mexer nos outros testes
-export const RAID_BOSS = { ligado: !(typeof process !== 'undefined' && process.env?.RAID_BOSS === 'desligada'), hora: [20, 22], acima: 5, fora: 10, junta: 0.7, espera: 300, chegou: 4, pensa: 2 };
+export const RAID_BOSS = { ligado: !(typeof process !== 'undefined' && process.env?.RAID_BOSS === 'desligada'), hora: [20, 22], acima: 5, fora: 10, junta: 0.7, espera: 300, chegou: 4, pensa: 2, perdeuDias: 3 };
+// perdeuDias (2026-12-23, simulado do zero: a Geada escolhia o Dragão de Cinzas todo dia e perdia todo dia): o boss que o lado
+// atacou e não derrubou na janela fica de fora por tantos dias; o lado vai no mais forte seguinte (igual à dungeon, E.dgPerdeu)
 export const horaBrasilia = (ms) => new Date(ms - 3 * 3600e3).getUTCHours();
 const diariaBoss = () => DIARIAS.lista.find((D) => D.id === 'boss');
 // j quer a raid agora: na hora, com a diária do boss por fazer, fora do time de jogador real, de arena, duelo e dungeon
@@ -542,7 +546,11 @@ export function querRaidBot(sim, j) {
 // a raid do lado hoje: { alvo (o boss), ponto, membros, chegaram, ataca, feita }; recalcula a cada RAID_BOSS.pensa s
 export function raidDoLado(sim, lado) {
   const R = RAID_BOSS, dia = diaBrasilia(sim.agoraMs());
-  if (sim.raidBoss?.dia !== dia) sim.raidBoss = { dia, lados: {} };
+  if (sim.raidBoss?.dia !== dia) {
+    // o dia virou: o boss que um lado atacou e não derrubou fica anotado (sim.raidPerdeu[lado][bm] = dia)
+    for (const [l, o] of Object.entries(sim.raidBoss?.lados || {})) if (o.ataca && !o.feita && o.alvo?.bm) ((sim.raidPerdeu ||= {})[l] ||= {})[o.alvo.bm] = sim.raidBoss.dia;
+    sim.raidBoss = { dia, lados: {} };
+  }
   const S = sim.raidBoss, L = (S.lados[lado] ||= { t: -Infinity, alvo: null, chegaram: new Set(), feita: false });
   if (sim.tempo < L.t) return L;
   L.t = sim.tempo + R.pensa;
@@ -552,7 +560,8 @@ export function raidDoLado(sim, lado) {
   if (L.feita || !membros.length) { L.alvo = null; L.ataca = false; return L; }
   if (!L.alvo) {
     const min = Math.min(...membros.map((o) => o.prog.nivel | 0)), doOutro = Object.entries(S.lados).filter(([k]) => k !== lado).map(([, o]) => o.alvo);
-    const ok = (sim.inimigos || []).filter((e) => e.bm && !e.morto && BOSSES_MUNDO[e.bm] && !BOSSES_MUNDO[e.bm].dg && (e.nivel || 1) <= min + R.acima).sort((a, b) => (b.nivel || 1) - (a.nivel || 1));
+    const perdeu = sim.raidPerdeu?.[lado] || {}, longe = (bm) => perdeu[bm] == null || diasEntre(perdeu[bm], dia) >= R.perdeuDias;
+    const ok = (sim.inimigos || []).filter((e) => e.bm && !e.morto && BOSSES_MUNDO[e.bm] && !BOSSES_MUNDO[e.bm].dg && (e.nivel || 1) <= min + R.acima && longe(e.bm)).sort((a, b) => (b.nivel || 1) - (a.nivel || 1));
     L.alvo = ok.find((e) => !doOutro.includes(e)) || ok[0] || null;
     L.chegaram = new Set(); L.ini = null; L.ataca = false;
     if (!L.alvo) return L;
