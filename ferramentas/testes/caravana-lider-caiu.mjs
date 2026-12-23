@@ -1,6 +1,6 @@
 // Líder bot que cai no meio da caravana (André 2026-12-23: o Varek ia de carrinho vazio até o Posto do Oeste, caía, levantava
 // no totem em 3,5 s e voltava para o mesmo carrinho; o passo dos clãs roda a cada 60 s e nunca o via morto). Agora a caravana
-// acaba quando ele levanta, a queda conta contra a rota mesmo sem pack feito e, com CARAVANA.quente quedas, a rota esfria.
+// acaba quando ele levanta, ele vai a pé até o mercador (o carrinho só sai da mochila lá), a queda conta contra a rota mesmo sem pack feito e, com CARAVANA.quente quedas, a rota esfria.
 // Uso: node ferramentas/testes/caravana-lider-caiu.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, CARAVANA, FERRAMENTAS_FAZENDA } from '../../shared/index.js';
 import { guardar } from '../../shared/progresso.js';
@@ -25,6 +25,7 @@ for (let i = 0; i < CARAVANA.quente; i++) {
   const K = E.car; rotas.add(K.A + '>' + K.B);
   for (let n = 0; n < 20 * 5; n++) s.passo(1 / 20); // a caminho de fazer os packs (carrinho vazio)
   ok(K.fase === 'carro' && K.feitos === 0, `ainda indo fazer os packs (${K.fase}, ${K.feitos})`);
+  ok(L.veiculo !== 'carrinho' && !L.prog.carrinho?.chao, 'vai a pé, com o carrinho na mochila (André 2026-12-23: só põe o carrinho no mercador)');
   s.morrer(L, null);
   for (let n = 0; n < 20 * 5; n++) s.passo(1 / 20); // levanta em 3,5 s
   ok(!L.morto, 'o líder já levantou antes do passo dos clãs');

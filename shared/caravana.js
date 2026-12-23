@@ -76,13 +76,13 @@ export const Caravana = {
         const chave = A.id + '>' + B.id, R = E.rotas?.[chave]; if (R?.quente > agora) continue;
         const pk = { k: A.merch, ox: A.x, oz: A.z };
         const v = precoPack(pk, B, dp.prof?.mer, bonusTitulo(dp).venda || 0) * mercadoKPack(dp, B, pk, agora) * n * chanceRota(E, chave);
-        const cabe = alcance >= Math.min(maxM, (dist(L, A) + dist(A, B)) * 1.4);
+        const cabe = alcance >= Math.min(maxM, dist(A, B) * 1.4);
         if (cabe ? !best || v > best.valor : !longe || v > longe.valor) (cabe ? (best = { A, B, k: A.merch, n, valor: v }) : (longe = { A, B, k: A.merch, n, valor: v }));
       }
     }
     if (best || todos) return best || longe;
     const t = this.rotaCaravana(C, E, L, nvGrupo, cap, true, alcance);
-    return (t && alcance >= Math.min(maxM, (dist(L, t.A) + dist(t.A, t.B)) * 1.4) ? t : null) || longe || t;
+    return (t && alcance >= Math.min(maxM, dist(t.A, t.B) * 1.4) ? t : null) || longe || t;
   },
   // o carrinho do líder: já tem (mochila ou no mundo) ou faz agora com o material do Baú do Clã (a mesma receita do jogador)
   carrinhoLiderNpc(E, L, C = null) {
@@ -291,7 +291,7 @@ export const Caravana = {
       const R0 = this.rotaCaravana(C, E, L, L.prog.nivel | 0, c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade, false, this.alcanceCarroNpc(E, L)); if (!R0) return nao('sem rota/material de pack');
       // sem combustível não chama ninguém (2026-12-02, simulação: chamava, todos chegavam, faltava galão e os recrutas
       // ficavam o dia inteiro em "Proteger o líder" do lado dele esperando uma caravana que não saía)
-      if (!this.galoesNpc(E, L, (dist(L, R0.A) + dist(R0.A, R0.B)) * 1.4)) return nao('sem combustível');
+      if (!this.galoesNpc(E, L, dist(R0.A, R0.B) * 1.4)) return nao('sem combustível');
       if (podem.length < minGrupo) return nao(`só ${podem.length} recruta(s) livre(s)`);
       if (!(E.carChama > t)) { E.ordensT = 0; E.carChama = t + (CARAVANA.chamaS || 600); } // as ordens saem já (passoClasNpc), não no próximo ciclo
       E.carT = t + 30; // confere de novo logo, quando eles chegarem
@@ -306,7 +306,7 @@ export const Caravana = {
     // André 2026-12-02 (o Kael saiu com 1 pack num carrinho de 2): enche o carrinho e as costas do PRÓPRIO líder (dirige com o
     // pack nas costas, como o jogador); os recrutas vão sem pack, livres para proteger o carrinho
     const R = this.rotaCaravana(C, E, L, nvGrupo, Math.min(cap + 1, vigor), false, this.alcanceCarroNpc(E, L)); if (!R) return nao('sem rota/material de pack');
-    if (!this.galoesNpc(E, L, (dist(L, R.A) + dist(R.A, R.B)) * 1.4)) return nao('sem combustível');
+    if (!this.galoesNpc(E, L, dist(R.A, R.B) * 1.4)) return nao('sem combustível');
     E.carNao = null;
     // o material de R.n packs vai do Baú do Clã para a mochila do líder (ele leva para o mercador)
     for (const [k, q] of Object.entries(custoPack(R.k, L.prog.prof?.mer))) {
@@ -499,9 +499,11 @@ export const Caravana = {
     // o do cais (n.cais) tem o armazém atrás e dos lados (ARMAZEM_CAIS): a vaga é na frente, de viés, fora do caminho do cais
     // (2026-12-05: atrás dele o carrinho parava colado na parede do fundo e os recrutas batiam nela, 195 teleportes em Aurora)
     const vaga = (n) => { for (const a of n.cais ? [Math.PI / 3, -Math.PI / 3, 0, Math.PI / 2, -Math.PI / 2] : [Math.PI, 0, Math.PI / 2, -Math.PI / 2]) { const x = n.x + Math.sin((n.ry || 0) + a) * 5, z = n.z + Math.cos((n.ry || 0) + a) * 5; if (fundoAgua(x, z) <= 0.05 && !this.caisEm?.(x, z, 2.4)) return { x, z }; } return n; }; // fora do cais (André 2026-12-16: carrinho não entra no píer)
-    // missão de escolta (André 2026-12-05: "não faz sentido ele gastar gasolina para ir até onde vai fazer os packs"): vai a pé,
-    // com o carrinho na mochila, e põe o carrinho no chão do lado do mercador
-    if (K.fase === 'carro' && K.missao && j.veiculo !== 'carrinho') {
+    // até onde faz os packs ele vai a pé, com o carrinho na mochila, e põe o carrinho no chão do lado do mercador (André
+    // 2026-12-05 na escolta: "não faz sentido ele gastar gasolina para ir até onde vai fazer os packs"; 2026-12-23 para toda
+    // caravana: o Varek atravessava o PvP da Chama dirigindo o carrinho vazio, "só corria o risco ao sair")
+    // (o carrinho já no chão longe do mercador, a menos de 60 m dele quando a caravana saiu: vai dirigindo, como antes)
+    if (K.fase === 'carro' && j.veiculo !== 'carrinho' && !(c?.chao && dist(c.chao, vaga(A)) > 15)) {
       const v = vaga(A), d = dist(v, j);
       if (d > 2.5) { if (d > 30) this.irLongeAmiga(j, v.x, v.z, dt); else this.irDireto(j, v.x, v.z, false); return true; }
       this.pararAmiga(j);
