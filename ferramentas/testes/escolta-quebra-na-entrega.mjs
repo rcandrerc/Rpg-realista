@@ -12,10 +12,11 @@ const sim = fileURLToPath(new URL('../simular-missoes/rodar.mjs', import.meta.ur
 const rodar = (n, sem) => execFileSync(process.execPath, [sim, String(n), String(sem), 'escolta'], { env: { ...process.env, PVP: '1', MAL: 'quebra' }, encoding: 'utf8', maxBuffer: 1 << 26 });
 // 2026-12-19: o mapa todo virou área de plantio e os bots plantam em outros quadrados, o sorteio de cada semente mudou; a
 // rodada do carrinho quebrado na entrega (antes a 502) agora é a 503. As outras 4 andaram uma (504 em diante)
-const SEM = 520; // 23/12: grupos espalhados (GRUPOS_CACA) mudaram o sorteio; a rodada do carrinho quebrado na entrega agora é a 520 (era 507; antes 503)
-const a = rodar(1, SEM), l = a.split('\n').find((x) => new RegExp('sem=' + SEM).test(x)) || '';
-ok(/quebrou 1x em entregar/.test(l), `o carrinho quebrou do lado do mercador de entrega (semente ${SEM})`);
-ok(/-> cumpriu/.test(l) && /consertou/.test(l), `consertado, descarregou e cumpriu (${l.split('->')[1]?.trim().slice(0, 60)})`);
-const b = rodar(4, SEM + 1);
-ok(/FIM 4 rodadas, 0 com furo/.test(b), 'mais 4 rodadas com o carrinho quebrando: nenhuma parada calada nem sem aviso');
-for (const x of b.split('\n').filter((y) => /sem=/.test(y))) console.log('   ', x.replace(/\s+caravana\s*$/, '').slice(0, 160));
+// mapa novo (2026-12-23): o sorteio muda a cada mapa; em vez de caçar a semente certa, roda 12 rodadas seguidas: alguma tem o
+// carrinho quebrado uma vez a caminho da entrega, consertado e cumprido, e nenhuma fica parada calada
+const SEM = 541, N = 12;
+const a = rodar(N, SEM), L = a.split('\n').filter((x) => /sem=/.test(x));
+const l = L.find((x) => /quebrou 1x em (entregar|ir)/.test(x) && /-> cumpriu/.test(x) && /consertou/.test(x)) || '';
+ok(!!l, `o carrinho quebrou a caminho do mercador de entrega, foi consertado e a missão cumpriu (${l.match(/sem=\d+/)?.[0] || 'nenhuma'})`);
+ok(new RegExp(`FIM ${N} rodadas, 0 com furo`).test(a), `${N} rodadas com o carrinho quebrando: nenhuma parada calada nem sem aviso`);
+for (const x of L) console.log('   ', x.replace(/\s+caravana\s*$/, '').slice(0, 160));

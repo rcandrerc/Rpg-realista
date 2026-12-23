@@ -2792,7 +2792,7 @@ export const MERCADORES_PACK = [
   { id: 'm_metal', nome: 'Malaquias', merch: 'metal', x: 1803.4, z: 58, ry: 1.6, antes: [560, 74], raca: 'geada', mundo: true, visual: 'cabelo_m', veste: { tunica: 0x5a6068, faixa: 0x2a2a2a }, tinta: { cabelo: 0x2a2420, roupa: 0x5a6068, calca: 0x2f2a24 } },
   { id: 'm_horta', nome: 'Dona Sálvia', merch: 'horta', x: 3010, z: 1795, ry: -1.6, antes: [56, 126], mundo: true, visual: 'vivi', veste: { tunica: 0x5f8f3a, saia: 0x5f8f3a, ate: 'canela', faixa: 0xe8742a }, tinta: { cabelo: 0x6a4a2a, roupa: 0x6f9a44, calca: 0x4a3c2c } },
   { id: 'm_peixe', nome: 'Pescador Nico', merch: 'peixe', x: -14, z: 172, ry: 2.8, semPack: true, visual: 'cabelo_m', veste: { tunica: 0x3a5a7a, faixa: 0xd9d2c6 }, tinta: { cabelo: 0xd9d2c6, roupa: 0x3a5a7a, calca: 0x2f4a6a } },
-  { id: 'm_couro', nome: 'Bráulio Curtidor', merch: 'couro', x: 884.9, z: 107.1, ry: -0.46, raca: 'geada', mundo: true, visual: 'cabelo_m', escala: 1.05, veste: { tunica: 0x8a5a34, faixa: 0x3a2616 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a5a34, calca: 0x3a2a20 } },
+  { id: 'm_couro', nome: 'Bráulio Curtidor', merch: 'couro', x: 985.3, z: 80.5, ry: 3.1, raca: 'geada', mundo: true, visual: 'cabelo_m', escala: 1.05, veste: { tunica: 0x8a5a34, faixa: 0x3a2616 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a5a34, calca: 0x3a2a20 } },
 ];
 // os mercadores de pack entram na lista de NPCs do mapa (depois do sorteio das árvores e dos soltos, para nada mudar de
 // lugar; as posições acima foram conferidas longe de árvore, pedra, veio e solto)

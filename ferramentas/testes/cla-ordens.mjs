@@ -134,7 +134,7 @@ ok(true, 'simulação roda com o líder comandando');
     ok(E4.nv === nvC, `cidade vazia: o clã bot não sobe (${s4.faltaEraCidade(B4)})`);
     const S = CIDADE.eras[Math.min(5, E4.nv)].subir;
     [...prediosDaEra(Math.min(5, E4.nv)), ...Array(S.casas || 0).fill('casa'), ...Array(S.grandes || 0).fill('casa_grande')].forEach((t, i) => Cd.pr.push({ t, lx: -40 + i * 8, lz: 40, r: 0 })); // os prédios da próxima Era prontos
-    if (/zona segura/.test(s4.faltaEraCidade(B4) || '')) { B4.x = 760; B4.z = 100; }
+    if (/zona segura/.test(s4.faltaEraCidade(B4) || '')) { B4.x = 1000; B4.z = -150; } // mapa novo (2026-12-23): Costa de Vael (PvP)
   }
   s4.passoClasNpc();
   ok(E4.nv === nvC + 1, `com o material na mochila do líder o clã sobe (Nv ${nvC} -> ${E4.nv})`);

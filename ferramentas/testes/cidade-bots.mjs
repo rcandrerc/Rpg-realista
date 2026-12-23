@@ -9,7 +9,9 @@ const s = new Simulacao(MAPA_CLAREIRA);
 s.carregarClasNpc(null); s.passoBasesNpc();
 const bases = CLAS_NPC.map((C) => ({ C, B: s.baseDoClaNpc(C), E: s.clasNpc[C.id] })).filter((o) => o.B && o.E);
 ok(bases.length >= 2, `clãs bot com base (${bases.length})`);
-const seg = bases.find((o) => zonaCidade(o.B.x, o.B.z) === 'segura'), risco = bases.find((o) => zonaCidade(o.B.x, o.B.z) !== 'segura');
+const seg = bases.find((o) => zonaCidade(o.B.x, o.B.z) === 'segura'); let risco = bases.find((o) => zonaCidade(o.B.x, o.B.z) !== 'segura');
+// mapa novo (2026-12-23): todos os clãs bot nascem na zona segura (as duas vilas na ponta do oeste); um vai para a Costa de Vael
+if (!risco && seg) { risco = bases.find((o) => o !== seg); if (risco) Object.assign(risco.B, { x: 1000, z: -150 }); }
 ok(seg && risco, `um na zona segura (${seg?.C.id} ${seg?.B.x},${seg?.B.z}) e um fora (${risco?.C.id})`);
 for (const o of [seg, risco]) { o.E.nv = 2; o.B.nv = 2; const Cd = s.cidadeDe(o.B); delete Cd.gov; Cd.pr = [...prediosDaEra(2), ...Array(CIDADE.eras[2].subir.casas).fill('casa')].map((t, i) => ({ t, lx: -40 + i * 9, lz: 40, r: 0 })); } // os prédios da Vila prontos
 const antes = { x: seg.B.x, z: seg.B.z }, lotesAntes = [...s.lotes.values()].filter((L) => L.def.baseK === seg.B.k).map((L) => [L.def.x0 - seg.B.x, L.def.z0 - seg.B.z]);

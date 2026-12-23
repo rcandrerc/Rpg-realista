@@ -31,7 +31,7 @@ j.criando = false; j.ciente = true; j.prog.nivel = 40;
 s.cla('A', { acao: 'fundar', nome: 'Vila' });
 const c = j.prog.cla; c.nv = 2; c.cofre = 1e6;
 const K = s.chaveBase(j);
-s.basesCla[K] = { k: K, x: 760, z: 100, raca: 'chama', n: c.n, dono: j.conta, nomeDono: 'Ana', nv: 2, taxa: Date.now(), c: Date.now(), donos: {} };
+s.basesCla[K] = { k: K, x: 1000, z: -150, /* mapa novo (2026-12-23): na Costa de Vael (PvP) */ raca: 'chama', n: c.n, dono: j.conta, nomeDono: 'Ana', nv: 2, taxa: Date.now(), c: Date.now(), donos: {} };
 const B = s.basesCla[K], C = s.cidadeDe(B);
 delete C.gov;
 C.pr = [{ t: 'armazem', lx: 0, lz: -14, r: 0 }, { t: 'comercio', lx: 18, lz: 4, r: 1 }];
