@@ -191,3 +191,19 @@ ok(!('maxMundo' in PLANTIO), 'sem o limite de 12 mil no mundo (André 2026-12-23
   }
   ok(grupos > 100 && dentro === 0, `nenhum quadrado de plantar dentro dos ${grupos} grupos de caça + 2 m (${dentro})`);
 }
+
+// terra da cidade do próprio clã (André 2026-12-24: "quero plantar árvores no meu terreno... agora só existe terreno do clã")
+{
+  const f = s.adicionarJogador('F', 'Fábio'); f.ciente = true; f.prog.vigor = { v: 999, t: Date.now() }; dar(f, 'semente_carvalho', 5);
+  const B = { k: 'jF', x: 1504, z: 304, nv: 1, cidade: { pr: [] } };
+  const baseDe0 = s.baseDe; s.baseDe = (j) => (j.id === 'F' ? B : baseDe0.call(s, j));
+  const x = B.x + 10, z = B.z + 10, n0 = s.plantadas.size;
+  ir(f, x, z); s.plantarArvore('F', { s: 'carvalho', x, z });
+  const P = [...s.plantadas.values()].find((o) => o.dono === (f.conta || f.id) && o.lote === 'cid:jF');
+  ok(s.plantadas.size === n0 + 1 && !!P, 'planta na terra da própria cidade, fora das fazendas: ' + avisos(s.eventos, 'F').join(' | '));
+  ir(f, B.x + 400, B.z); s.plantarArvore('F', { s: 'carvalho', x: B.x + 400, z: B.z });
+  ok(s.plantadas.size === n0 + 1, 'fora da cidade e das fazendas: não planta');
+  const s3 = new Simulacao(MAPA_CLAREIRA); s3.carregarPlantio(s.plantioParaSalvar() || [...s.plantadas.values()].map((o) => [+o.id.slice(1), o.s, o.x, o.z, o.ry, o.sc, o.dono, o.quando, o.lote || null]));
+  ok(s3.plantadas.has(P.id), 'a da cidade volta depois do reinício');
+  s.baseDe = baseDe0;
+}

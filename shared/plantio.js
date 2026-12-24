@@ -8,6 +8,8 @@
 import { ARVORES_PLANTIO as AP, PLANTIO, ITENS, naBaseCla } from './dados.js';
 import { contar, tirar, gastarVigor, NIVEL_MAX } from './progresso.js';
 import { chaoDePlantar, quadradosDePlantar } from './plantio-mapa.js';
+import { raioCidade, retPredio } from './cidade.js';
+import { retGovernador, estradaNoRet } from './base.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const Q = PLANTIO.quadrado;
@@ -81,9 +83,18 @@ export const Plantio = {
       if (qs.some(([i, k]) => this.plantioQ.has(i + ',' + k))) return por('Já tem árvore nesse quadrado');
       // terreno do jogador: só o dono planta (o quadrado inteiro dentro do terreno, sem peça nem horta em cima)
       const noLote = L && qs.every(([i, k]) => i * Q >= L.def.x0 && (i + 1) * Q <= L.def.x1 && k * Q >= L.def.z0 && (k + 1) * Q <= L.def.z1);
+      // terra da cidade do próprio clã (André 2026-12-24: "eu quero ser capaz de plantar árvores no meu terreno... agora só
+      // existe terreno do clã"): planta fora das fazendas, longe de prédio, da Casa do Governador e da estrada
+      const naCidade = !noLote && this.cidadeParaPlantar(j, c.i * Q, c.k * Q, c.i * Q + Q * (grande ? 2 : 1), c.k * Q + Q * (grande ? 2 : 1));
+      if (naCidade && typeof naCidade === 'string') return por(naCidade);
+      if (naCidade) {
+        if (this.pertoNaMata(c.l.x, c.l.z).some((o) => Math.hypot(o.x - c.l.x, o.z - c.l.z) < o.r + PLANTIO.folga)) return por('Perto demais de outra árvore ou pedra');
+        c.lote = 'cid:' + naCidade.k;
+        return true;
+      }
       const areas = qs.map(([i, k]) => areaPlantio(i, k));
-      if (!noLote && qs.some(([i, k]) => naBaseCla((i + 0.5) * Q, (k + 0.5) * Q))) return por('Aqui é a base de um clã: só dá para plantar no seu lote'); // André 2026-11-22: base pode ficar em área de plantio
-      if (!noLote && !areas.every((a) => a && a === areas[0])) return por(grande ? 'A árvore antiga precisa de 2 x 2 quadrados livres' : 'Aqui não dá para plantar. Plante longe de construção, estrada, vila e água, ou no seu terreno');
+      if (!noLote && qs.some(([i, k]) => naBaseCla((i + 0.5) * Q, (k + 0.5) * Q))) return por('Aqui é a cidade de outro clã: plante na terra da sua cidade ou nas fazendas'); // André 2026-11-22: base pode ficar em área de plantio
+      if (!noLote && !areas.every((a) => a && a === areas[0])) return por(grande ? 'A árvore antiga precisa de 2 x 2 quadrados livres' : 'Aqui não dá para plantar. Plante nas fazendas da Clareira e do Juncal ou na terra da sua cidade');
       if (noLote) {
         const x0 = c.i * Q, z0 = c.k * Q, x1 = x0 + Q * (grande ? 2 : 1), z1 = z0 + Q * (grande ? 2 : 1);
         if (L.pecas.some((pc) => pc.x > x0 - 0.8 && pc.x < x1 + 0.8 && pc.z > z0 - 0.8 && pc.z < z1 + 0.8)) return por('Tem construção nesse quadrado');
@@ -95,13 +106,25 @@ export const Plantio = {
     };
     const ok = cand.find(serve);
     if (!ok) { aviso(motivo || 'Não dá para plantar aqui'); return null; }
-    if (ok.lote && this.loteTravado(this.lotes.get(ok.lote), aviso)) return null;
+    if (ok.lote && this.lotes?.has(ok.lote) && this.loteTravado(this.lotes.get(ok.lote), aviso)) return null;
     // o limite do mundo (12 mil, PLANTIO.maxMundo) saiu em 2026-12-24 (André, "remoção aprovada"): planta-se só nas fazendas
     // (FAZENDAS_PLANTIO) e o tamanho delas é o limite. Cheias, só quando alguém cortar uma de lá
     if (!ok.lote && this.fazendasCheias()) { aviso('As fazendas de plantio estão cheias. Corte uma árvore adulta lá para abrir espaço'); return null; }
     // sem limite de mudas crescendo (André 2026-12-01: "não existe mais limite. Se eu quiser plantar 100 árvores num dia, eu
     // posso"); antes parava em PLANTIO.mudasMax. Remoção aprovada por ele.
     return ok;
+  },
+  // a cidade do clã de j onde cabe o retângulo (x0, z0)-(x1, z1): a base (B), um motivo (texto) quando é a terra dela mas
+  // não dá, ou null quando não é a terra da cidade dele
+  cidadeParaPlantar(j, x0, z0, x1, z1) {
+    const B = this.baseDe?.(j); if (!B) return null;
+    const raio = raioCidade(B); if (!(raio > 0)) return null;
+    if ([[x0, z0], [x1, z0], [x0, z1], [x1, z1]].some(([x, z]) => Math.hypot(x - B.x, z - B.z) > raio - 0.5)) return null;
+    const R = { x0, z0, x1, z1 }, cruza = (o, f) => o && R.x0 < o.x1 + f && R.x1 > o.x0 - f && R.z0 < o.z1 + f && R.z1 > o.z0 - f;
+    if (cruza(retGovernador(B.x, B.z), 1)) return 'Perto demais da Casa do Governador';
+    if ((B.cidade?.pr || []).some((p) => cruza(retPredio(B.x, B.z, p), 1))) return 'Perto demais de um prédio da cidade';
+    if (estradaNoRet(R)) return 'Em cima da estrada';
+    return B;
   },
   // fazendas cheias: as plantadas dentro delas (fora de terreno) já tomam todos os quadrados de plantar
   fazendasCheias() {
