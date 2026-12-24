@@ -9,7 +9,7 @@
 // Estado (tabela mundo 'bases_cla'): { [k]: { k, x, z, raca, n (nome do clã), dono (conta do líder ou 'npc:' + id),
 // nomeDono, nv, taxa (ms: semanas pagas até aqui), c (ms) } }. k = 'j' + conta (jogador) ou 'n' + id (clã bot).
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
-import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, BOSSES_MUNDO, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
+import { FAZENDAS_PLANTIO, BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, BOSSES_MUNDO, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
 import { guardar } from './progresso.js';
 import { lerCidade, retPredio, raioCidade, migrarForja, limparChaoDePredios } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
@@ -99,6 +99,20 @@ export function retangulosBase(x, z) { // a área de fundar e de chão nivelado 
 // A conta é pela cidade no tamanho máximo (a Capital, 60 m), para ela nunca crescer para cima da arena: centro a pelo
 // menos arena + CLA.base.boss (50 m de vão) + 60 m. Vale para fundar e mudar, jogador e líder bot (motivoBase), e as que
 // já estavam perto mudam sozinhas uma vez (shared/cidade.js tirarDoBoss). '' = longe de todo boss
+// a terra de uma cidade em (x, z) entraria numa fazenda de plantio? (André 2026-12-24: "a borda de qualquer cidade não pode
+// ficar dentro da área de plantação... a árvore pode ser plantada até 2 metros de estabelecimento... deixa 2 metros").
+// A terra é o quadrado de AREAS_BASE (meia largura max(pegada, raio da Era) + 2, onde ninguém planta), já no tamanho da
+// última Era (a cidade cresce no lugar), e fica FAZENDA_FOLGA m fora do círculo da fazenda. As que já estavam em cima
+// mudam sozinhas uma vez (shared/cidade.js tirarDaFazenda). '' = longe das fazendas
+export const FAZENDA_FOLGA = 2;
+export function fazendaPerto(x, z) {
+  const R = Math.max(B_().pegada, ...CIDADE.raio) + 2;
+  for (const f of FAZENDAS_PLANTIO) {
+    const d = Math.hypot(Math.max(Math.abs(x - f.x) - R, 0), Math.max(Math.abs(z - f.z) - R, 0));
+    if (d < f.r + FAZENDA_FOLGA) return `Muito perto da ${f.nome}: a terra da cidade não pode entrar na fazenda`;
+  }
+  return '';
+}
 export function bossPerto(x, z) {
   const rMax = Math.max(...CIDADE.raio);
   for (const A of ARENAS_BOSS) {
@@ -130,6 +144,8 @@ export function motivoBase(x, z, raca, outras = []) {
       for (let k = 0; k <= n; k++) if (ateRet(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) < L.r) return `Muito perto ${deLugar(L.nome)}`;
     }
   }
+  // a fazenda depois de totem, vila e estrada (o aviso mais perto do jogador vem antes)
+  const faz = fazendaPerto(x, z); if (faz) return faz;
   // nada em cima: pedra grande, ruína ou área de plantio. As árvores nativas de dentro saem enquanto a base existir
   // (arvoresDaBase): a base é a clareira do clã
   const dentro = (px, pz, f) => rets.some((R) => px > R.x0 - f && px < R.x1 + f && pz > R.z0 - f && pz < R.z1 + f);
