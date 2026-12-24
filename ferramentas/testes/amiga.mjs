@@ -174,6 +174,7 @@ ok(falas.length === 1 && falas[0].c === AMIGA.conta && falas[0].alvo === d.conta
   ok(!c.troca && !d.troca && contar(d.prog.mochila, 'cenoura') === 3 && contar(cp.mochila, 'cenoura') === 2 && d.prog.ouro === 1000 - preco, 'troca feita: 3 cenouras pra ele, ouro pra ela');
   // ele vende pra ela: ela paga em ouro
   d.prog.mochila[5] = { k: 'barra_ferro', n: 2 }; cp.ouro = 500;
+  Object.assign(d, { x: c.x + 1.5, z: c.z, y: c.y }); // ela anda pela vila nova (bloco de 2026-12-24) entre uma troca e outra
   s4.troca('andre', { acao: 'pedir', com: AMIGA.id }); s4.troca('andre', { acao: 'por', i: 5, n: 2 }); esp(2);
   ok(c.troca.of[c.id].ouro > 0 && c.troca.of[c.id].tranca, `ele põe 2 barras e ela oferece ${c.troca.of[c.id].ouro} de ouro`);
   // vira presente: ela tira o ouro e agradece no fim (amizade +1)
