@@ -117,7 +117,8 @@ jobs:
           : > modelos-novos/mudaram.txt
           for f in godot-prototipo/modelos/*; do
             n=$(basename "$f")
-            cmp -s "$f" "/tmp/modelos-velhos/$n" || { cp "$f" modelos-novos/; echo "$n" >> modelos-novos/mudaram.txt; }
+            # .glb igual em outra ordem conta como igual (2026-12-24: 10 corpos por build iam à toa na atualização, 70-90 MB)
+            node ferramentas/apk/glb-ordem.mjs mesmo "$f" "/tmp/modelos-velhos/$n" || { cp "$f" modelos-novos/; echo "$n" >> modelos-novos/mudaram.txt; }
           done
           echo "Modelos que mudaram: $(wc -l < modelos-novos/mudaram.txt)"; cat modelos-novos/mudaram.txt
       - uses: actions/upload-artifact@v4
@@ -222,8 +223,13 @@ jobs:
         run: |
           # o .glb novo entra por cima; a lista vai para o passo "Modelos novos reimportam"
           mkdir -p godot-prototipo/modelos
-          cp /tmp/modelos-novos/mudaram.txt /tmp/modelos-mudaram.txt
-          while read -r n; do cp "/tmp/modelos-novos/$n" "godot-prototipo/modelos/$n"; done < /tmp/modelos-mudaram.txt
+          # confere de novo com a pasta DAQUI: o job "modelos" pode ter comparado com um cache mais velho (o build de antes
+          # ainda não tinha guardado o dele); o que já está igual aqui fica, senão reimporta e vai repetido na atualização
+          : > /tmp/modelos-mudaram.txt
+          while read -r n; do
+            node ferramentas/apk/glb-ordem.mjs mesmo "/tmp/modelos-novos/$n" "godot-prototipo/modelos/$n" && continue
+            cp "/tmp/modelos-novos/$n" "godot-prototipo/modelos/$n"; echo "$n" >> /tmp/modelos-mudaram.txt
+          done < /tmp/modelos-novos/mudaram.txt
           echo "Modelos que mudaram: $(wc -l < /tmp/modelos-mudaram.txt)"; cat /tmp/modelos-mudaram.txt
       # Importação do Godot (~5 min): guarda .godot e os .import; o Godot só reimporta o que mudou (confere o md5 de cada arquivo).
       - &passo8

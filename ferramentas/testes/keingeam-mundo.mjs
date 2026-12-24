@@ -189,7 +189,7 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
 
 {
   const ler = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
-  const meu = ler('shared/keingeam-jogo.js') + ler('shared/keingeam-cidade.js') + ler('shared/keingeam-bolsa.js');
+  const meu = ler('shared/keingeam-jogo.js') + ler('shared/keingeam-cidade.js') + ler('shared/keingeam-bolsa.js') + ler('shared/keingeam-forja.js') + ler('shared/keingeam-missoes.js') + ler('shared/keingeam-dungeon.js');
   ok(!/from '\.\/(amiga|regra-bot|cla|revanche)\.js'/.test(meu), 'o jogo dele não importa o cérebro dos bots');
   ok(!/keingeam|KEINGEAM/i.test(ler('shared/amiga.js') + ler('shared/regra-bot.js')), 'o cérebro dos bots não sabe dele');
 }

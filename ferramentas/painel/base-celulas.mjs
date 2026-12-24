@@ -5,6 +5,6 @@
 // Uso: node ferramentas/painel/base-celulas.mjs
 import fs from 'node:fs';
 const m = JSON.parse(fs.readFileSync(new URL('../../godot-prototipo/dados/mundo.json', import.meta.url), 'utf8'));
-const { passo, ok, distMin, pegada, centroMax, lote, lugares } = m.claBase;
-fs.writeFileSync(new URL('../../client/public/painel-base.json', import.meta.url), JSON.stringify({ passo, ok, distMin, pegada, centroMax, lote, lugares }));
+const { passo, ok, distMin, pegada, centroMax, lote, lugares, raioMax } = m.claBase;
+fs.writeFileSync(new URL('../../client/public/painel-base.json', import.meta.url), JSON.stringify({ passo, ok, distMin, pegada, centroMax, lote, lugares, raioMax }));
 console.log(`painel-base.json: ${ok.length / 3} lugares`);
