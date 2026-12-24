@@ -7,7 +7,7 @@
 import { KEINGEAM, COLETA, COLETA_DISTANCIA, CIDADE, CLA, FERRAMENTAS_FAZENDA, FORNALHA, LOTE, PAGINA_PRECO, vagasCla } from './dados.js';
 import { terraId } from './rota.js';
 import { contar, profNivel } from './progresso.js';
-import { faltaObra, motivoPredio, retPredio, raioCidade, portaParaCentro } from './cidade.js';
+import { faltaObra, motivoPredio, retPredio, raioCidade, portaParaCentro, eraCidade, zonaCidade } from './cidade.js';
 import { naPeca } from './vilas.js';
 
 const K = KEINGEAM, O = () => K.jogo.cidade;
@@ -57,7 +57,7 @@ export const KeingeamCidade = {
     const N = CLA.niveis[(p.cla.nv || 1) + 1], bau = this.bauDoCla?.({ conta: j.conta });
     const gente = this.recrutarKeingeam(j, B) || this.ordensKeingeam(j, N, bau); if (gente) return gente;
     // 5) a próxima Era (parte B): os prédios que o quadro da Era pede, um de cada vez, pela planta (cidadePor) e Entregar
-    const era = !C.gov && this.eraKeingeam(j, B, C); if (era) return era; // com a Casa do Governador em obra o jogo não deixa pôr prédio
+    const era = !C.gov && (this.eraKeingeam(j, B, C) || this.mudarCidadeKeingeam(j, B, t)); if (era) return era; // com a Casa do Governador em obra o jogo não deixa pôr prédio
     // 6) o ouro do cofre do próximo nível do clã: só no Baú do Clã da base (o botão Depositar)
     // (mais o salário de `semanas` semanas dos recrutas, o que o painel do clã mostra: sem ele a base trava)
     const alvo = (N?.ouro | 0) + this.semanaKeingeam(p.cla) * O().semanas;
@@ -81,7 +81,47 @@ export const KeingeamCidade = {
       const r = this.subirCla({ nv: p.cla.nv || 1, nvLider: p.nivel | 0, raca: this.racaDe(j), ouro: p.cla.cofre, fontes: [bau?.itens, p.mochila].filter(Boolean), base: B });
       if (!r.falta) { const nv = p.cla.nv || 1; this.cla(K.id, { acao: 'melhorar' }); if ((p.cla.nv || 1) > nv) return { o: 'nivel' + p.cla.nv, texto: `subiu o clã para o Nv ${p.cla.nv}` }; }
     }
-    return null; // o resto (mudar para a zona de risco, Eras 3 a 5) vem nas próximas partes
+    return this.colherKeingeam(j, B, C);
+  },
+  // Eras 3 a 5 (parte 4): na zona segura a cidade para na Aldeia. Com todos os prédios da Era prontos e só isso faltando, ele
+  // escolhe o lugar mais perto fora dela e muda a cidade pelo botão do jogador (a primeira mudança é grátis; vai tudo junto)
+  mudarCidadeKeingeam(j, B, t) {
+    const k = this.kein, R = this.requisitosEraCidade?.(B), S = O().mudar;
+    if (!R || zonaCidade(B.x, B.z) !== 'segura' || eraCidade(B) < CIDADE.seguraAteEra) return null;
+    if (R.some((q) => q[2] && !q[1]) || t < (k.mudarT || 0)) return null; // ainda falta prédio
+    k.mudarT = t + S.cada * 3600e3; // não deu (sem lugar, sem ouro): tenta de novo depois
+    const L = this.lugarRiscoKeingeam(j, B); if (!L) return null;
+    const de = `${B.x}, ${B.z}`; this.cla(K.id, { acao: 'mudarBase', x: L.x, z: L.z });
+    if (B.x !== L.x || B.z !== L.z) return null;
+    k.noAlvo = null; k.bauPorta = 0;
+    return { o: 'mudou', texto: `mudou a cidade de ${de} para ${L.x}, ${L.z}, fora da zona segura` };
+  },
+  lugarRiscoKeingeam(j, B) {
+    const outras = Object.values(this.basesCla || {}).filter((o) => o.k !== B.k), terra = terraId(B.x, B.z);
+    for (let r = 60; r <= O().mudar.raio; r += 40) for (let a = 0; a < 24; a++) {
+      const x = Math.round(B.x + Math.cos(a / 24 * Math.PI * 2) * r), z = Math.round(B.z + Math.sin(a / 24 * Math.PI * 2) * r);
+      if (terraId(x, z) !== terra || zonaCidade(x, z) === 'segura' || this.motivoLugarBase(j, x, z, B.raca, outras)) continue;
+      return { x, z };
+    }
+    return null;
+  },
+  // anda até a frente do prédio (a porta, fora da parede: o meio dele é sólido e o caminho até lá dava a volta no mapa).
+  // true = ainda andando
+  irPredioKeingeam(j, B, P, nome) {
+    const R = retPredio(B.x, B.z, P), perto = CIDADE.farm.perto - 1.2;
+    if (j.x > R.x0 - perto && j.x < R.x1 + perto && j.z > R.z0 - perto && j.z < R.z1 + perto) { if (j.leveRota) this.leveParar(K.id, null); return false; }
+    const fundo = ((P.r | 0) % 2 ? R.x1 - R.x0 : R.z1 - R.z0) / 2, [x, z] = naPeca({ x: B.x + P.lx, z: B.z + P.lz, ry: (P.r | 0) * Math.PI / 2 }, 0, fundo + 1.2);
+    if (!j.leveRota || this.kein.noAlvo !== nome) { this.kein.noAlvo = nome; this.leveIrKein(j, { x, z }); }
+    return true;
+  },
+  // colhe o que os prédios da cidade farmaram (o botão Colher), quando juntou bastante; o útil vai depois para o Baú do Clã
+  colherKeingeam(j, B, C) {
+    const i = C.pr.findIndex((o) => !(o.obra > 0) && (o.ac | 0) >= O().colheMuito); if (i < 0) return null;
+    if (j.prog.mochila.filter((o) => !o).length < 3) return null;
+    const P = C.pr[i], nome = CIDADE.predios[P.t].nome;
+    if (this.irPredioKeingeam(j, B, P, 'colhe' + i)) return { o: 'irColher' + i, texto: `vai colher (${nome})` };
+    const antes = P.ac | 0; this.cla(K.id, { acao: 'cidadeColher', i });
+    return (P.ac | 0) < antes ? { o: 'colheu' + i, texto: `colheu ${antes} (${nome})` } : null;
   },
   // guarda no Baú do Clã tudo o que tem desse item na mochila
   guardarKeingeam(j, B, mat) {
@@ -95,6 +135,7 @@ export const KeingeamCidade = {
   // ferro). null = não sabe ou não dá agora (ele caça enquanto isso)
   obterKeingeam(j, B, mat, n, texto) {
     if (mat === 'barra_ferro') return this.ferroKeingeam(j, B, n);
+    if (mat === 'barra_aco') return this.acoKeingeam(j, B, n);
     if (Object.values(COLETA).some((c) => c.da?.[mat])) return this.juntarKeingeam(j, mat, n, `junta ${mat} ${texto}`);
     return null;
   },
@@ -113,8 +154,7 @@ export const KeingeamCidade = {
       const P = this.cidadeDe(B).pr[pedreira];
       if (P.mat !== 'minerio_ferro') this.cla(K.id, { acao: 'cidadeFarm', i: pedreira, k: 'minerio_ferro' });
       if (minerio > 0 && (P.ac | 0) >= O().colhe) { // com o minério na mochila vai direto ao forninho
-        const R = retPredio(B.x, B.z, P), c = { x: (R.x0 + R.x1) / 2, z: (R.z0 + R.z1) / 2 };
-        if (dist(c, j) > Math.max(R.x1 - R.x0, R.z1 - R.z0) / 2 + CIDADE.farm.perto - 1) { if (!j.leveRota || this.kein.noAlvo !== 'pedreira') { this.kein.noAlvo = 'pedreira'; this.leveIrKein(j, c); } return { o: 'irPedreira', texto: 'vai colher o minério da Pedreira' }; }
+        if (this.irPredioKeingeam(j, B, P, 'pedreira')) return { o: 'irPedreira', texto: 'vai colher o minério da Pedreira' };
         this.cla(K.id, { acao: 'cidadeColher', i: pedreira });
         return { o: 'colheu', texto: 'colheu o minério de ferro da Pedreira' };
       }
@@ -125,6 +165,40 @@ export const KeingeamCidade = {
       return this.juntarKeingeam(j, 'pedra', mo('pedra') + 1, `quebra pedra para poder minerar ferro (Minerador Nv ${profNivel(p.prof?.[COLETA.ferro.prof])}/${COLETA.ferro.nivel})`);
     }
     return this.fundirKeingeam(j, E, Math.max(0, barras), naFornalha);
+  },
+  // o aço do Nv 4 em diante: barra de ferro + 2 carvões no forninho (Ferreiro Nv 5, que sobe fundindo ferro), de `loteAco` em
+  // `loteAco`: primeiro as barras de ferro na mochila, depois o carvão, depois o aço
+  acoKeingeam(j, B, n) {
+    const p = j.prog, A = FORNALHA.receitas.barra_ferro, mo = (k) => contar(p.mochila, k), E = this.fornoKeingeam(j); if (!E) return null;
+    const Fo = p.fornosPub?.[E.id], aco = Fo?.ent?.k === 'barra_ferro' || Fo?.sai?.k === 'barra_aco';
+    const falta = Math.min(n - mo('barra_aco'), O().loteAco); if (falta <= 0 && !aco) return null;
+    if (profNivel(p.prof?.fer) < A.nivel) { // sobe o Ferreiro fundindo ferro; as barras servem para o aço depois
+      if (mo('barra_ferro') >= O().lote) return this.guardarKeingeam(j, B, 'barra_ferro');
+      return this.ferroKeingeam(j, B, mo('barra_ferro') + O().loteAco);
+    }
+    if (!aco && mo('barra_ferro') < falta) return this.ferroKeingeam(j, B, falta);
+    const carvao = falta * A.ent2.n + Math.ceil(falta * A.dur / FORNALHA.combustivel.carvao) + 1;
+    if (!aco && mo('carvao') < carvao) return this.fundirKeingeam(j, E, 0, 0, carvao);
+    if (dist(E, j) > LOTE.estacaoDist + 0.4) { if (!j.leveRota || this.kein.noAlvo !== 'forno') { this.kein.noAlvo = 'forno'; this.leveIrKein(j, E); } return { o: 'irForno', texto: 'vai ao forninho da ferraria' }; }
+    if (j.leveRota) this.leveParar(K.id, null);
+    const forno = (m) => this.forno(K.id, { p: E.id, ...m }), slot = (k) => p.mochila.findIndex((o) => o?.k === k);
+    const poe = (lugar, k, q) => { for (let antes; q > 0 && slot(k) >= 0; q -= antes - mo(k)) { antes = mo(k); forno({ acao: 'por', lugar, i: slot(k), n: q }); if (mo(k) >= antes) return; } };
+    forno({ acao: 'abrir' });
+    const F = p.fornosPub[E.id];
+    if (F.ent?.k === 'barra_ferro') {
+      if (F.ent2?.n >= A.ent2.n && (F.fogo > 0 || F.comb?.k === 'carvao')) return { o: 'fundindo:aco', texto: 'espera o forninho (aço)' };
+      const pe2 = F.ent.n * A.ent2.n - (F.ent2?.n | 0); // faltou carvão: completa, ou tira tudo e junta de novo
+      if (mo('carvao') < pe2 + 1) { for (const l of ['ent', 'ent2', 'comb']) if (F[l]) forno({ acao: 'tirar', lugar: l }); return { o: 'semCarvao', texto: 'faltou carvão para o aço' }; }
+      poe('ent2', 'carvao', pe2); if (!p.fornosPub[E.id].comb) poe('comb', 'carvao', Math.ceil(F.ent.n * A.dur / FORNALHA.combustivel.carvao));
+      return { o: 'fogo:aco', texto: 'põe carvão para o aço' };
+    }
+    if (F.sai) { const s = F.sai.k; forno({ acao: 'tirar', lugar: 'sai' }); return { o: 'tirou:' + s, texto: `tirou ${s} do forninho` }; }
+    if (F.ent) return { o: 'fundindo:' + F.ent.k, texto: `espera o forninho (${F.ent.k})` };
+    for (const l of ['ent2', 'comb']) if (F[l] && F[l].k !== 'carvao') forno({ acao: 'tirar', lugar: l });
+    poe('comb', 'carvao', Math.ceil(falta * A.dur / FORNALHA.combustivel.carvao) - (p.fornosPub[E.id].comb?.n | 0));
+    poe('ent2', 'carvao', falta * A.ent2.n - (p.fornosPub[E.id].ent2?.n | 0));
+    poe('ent', 'barra_ferro', falta);
+    return { o: 'aco', texto: `põe ${falta} barras de ferro no forninho para fazer aço` };
   },
   // o forninho público da ferraria mais perto (cada jogador tem a carga dele)
   fornoKeingeam(j) {
@@ -137,11 +211,11 @@ export const KeingeamCidade = {
     return (Fo?.sai?.k === 'carvao' ? Fo.sai.n : 0) + (Fo?.comb?.k === 'carvao' ? Fo.comb.n : 0) + (Fo?.ent?.k === 'lenha' ? Math.floor(Fo.ent.n / FORNALHA.receitas.lenha.usa) : 0);
   },
   // no forninho: tira o que saiu, faz o carvão que o fogo do ferro pede e põe o minério, como o jogador nos botões
-  fundirKeingeam(j, E, barras, naFornalha) {
+  fundirKeingeam(j, E, barras, naFornalha, quer = 0) { // quer: só carvão (para o aço)
     if (!E) return null;
     const p = j.prog, F = FORNALHA.receitas.minerio_ferro, mo = (k) => contar(p.mochila, k), slot = (k) => p.mochila.findIndex((o) => o?.k === k);
-    const carvao = Math.ceil(barras * F.dur / FORNALHA.combustivel.carvao) + 1, nC = Math.max(0, carvao - mo('carvao') - this.carvaoNoForno(p.fornosPub?.[E.id])), lenha = nC * FORNALHA.receitas.lenha.usa + Math.ceil(nC * FORNALHA.receitas.lenha.dur / FORNALHA.combustivel.lenha) + 1;
-    if (barras > 0 && nC > 0 && mo('lenha') < lenha) return this.juntarKeingeam(j, 'lenha', lenha, `junta lenha para o carvão (${mo('lenha')}/${lenha})`);
+    const carvao = quer || Math.ceil(barras * F.dur / FORNALHA.combustivel.carvao) + 1, nC = Math.max(0, carvao - mo('carvao') - this.carvaoNoForno(p.fornosPub?.[E.id])), lenha = nC * FORNALHA.receitas.lenha.usa + Math.ceil(nC * FORNALHA.receitas.lenha.dur / FORNALHA.combustivel.lenha) + 1;
+    if ((barras > 0 || quer) && nC > 0 && mo('lenha') < lenha) return this.juntarKeingeam(j, 'lenha', lenha, `junta lenha para o carvão (${mo('lenha')}/${lenha})`);
     if (dist(E, j) > LOTE.estacaoDist + 0.4) { /* o forninho é sólido: vale a distância que o jogo aceita */ if (!j.leveRota || this.kein.noAlvo !== 'forno') { this.kein.noAlvo = 'forno'; this.leveIrKein(j, E); } return { o: 'irForno', texto: 'vai ao forninho da ferraria' }; }
     if (j.leveRota) this.leveParar(K.id, null);
     const forno = (m) => this.forno(K.id, { p: E.id, ...m });
@@ -160,7 +234,7 @@ export const KeingeamCidade = {
       return { o: 'fundindo:' + Fo.ent.k, texto: `espera o forninho (${Fo.ent.k})` };
     }
     if (Fo.sai) { forno({ acao: 'tirar', lugar: 'sai' }); return { o: 'tirou:' + Fo.sai.k, texto: `tirou ${Fo.sai.k} do forninho` }; }
-    if (barras <= 0) return naFornalha ? { o: 'fundindo', texto: 'espera o forninho' } : null;
+    if (barras <= 0 && !quer) return naFornalha ? { o: 'fundindo', texto: 'espera o forninho' } : null;
     if (nC > 0) { // a lenha vira carvão (o fogo de lenha serve)
       if (Fo.comb && Fo.comb.k !== 'lenha') forno({ acao: 'tirar', lugar: 'comb' });
       const L = FORNALHA.receitas.lenha;
@@ -168,7 +242,8 @@ export const KeingeamCidade = {
       if (slot('lenha') >= 0) forno({ acao: 'por', lugar: 'ent', i: slot('lenha'), n: nC * L.usa });
       return { o: 'carvao', texto: 'queima lenha para fazer carvão' };
     }
-    if (Fo.comb && Fo.comb.k !== 'carvao') forno({ acao: 'tirar', lugar: 'comb' });
+    if (Fo.comb && (quer || Fo.comb.k !== 'carvao')) forno({ acao: 'tirar', lugar: 'comb' });
+    if (quer) return { o: 'carvaoPronto', texto: 'pegou o carvão' };
     if (!p.fornosPub[E.id].comb) forno({ acao: 'por', lugar: 'comb', i: slot('carvao'), n: carvao });
     for (let q = barras * F.usa; q > 0 && slot('minerio_ferro') >= 0;) { // o minério pode estar em mais de uma pilha
       const antes = mo('minerio_ferro'); forno({ acao: 'por', lugar: 'ent', i: slot('minerio_ferro'), n: q });
@@ -219,7 +294,7 @@ export const KeingeamCidade = {
   eraKeingeam(j, B, C) {
     const p = j.prog;
     for (const q of this.requisitosEraCidade?.(B) || []) {
-      const t = q[2]; if (q[1] || !t || !CIDADE.predios[t]) continue; // 'Fora da zona segura': mudar a cidade é outra parte
+      const t = q[2]; if (q[1] || !t || !CIDADE.predios[t]) continue; // 'Fora da zona segura': mudarCidadeKeingeam
       const igual = (x) => (t === 'casa' ? x.startsWith('casa') : x === t);
       const meus = C.pr.map((o, i) => [o, i]).filter(([o]) => igual(o.t));
       const obra = meus.find(([o]) => faltaObra(o));
