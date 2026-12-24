@@ -24,7 +24,8 @@ export const KeingeamBolsa = {
   bolsaKeingeam(j, t) {
     const k = this.kein, S = O(); if (!S?.ligado || this.emCombate(j)) return false;
     if (t - (k.bolsaT || -1e12) >= S.cada * 1000) { k.bolsaT = t; this.tomosKeingeam(j, t); this.equiparKeingeam(j, t); this.paginaKeingeam(j, t); }
-    const v = this.leilaoKeingeam(j, t) || this.vilaKeingeam(j, t) || this.guardarUtilKeingeam(j, t);
+    this.depoisDeEvoluirKeingeam(j, t);
+    const v = this.forjaKeingeam(j, t) || this.leilaoKeingeam(j, t) || this.vilaKeingeam(j, t) || this.guardarUtilKeingeam(j, t);
     if (!v) { k.vila = null; return false; }
     if (k.vila !== v.o) { k.vila = v.o; k.cab.anotar(t, 'bolsa', v.texto); }
     return true;

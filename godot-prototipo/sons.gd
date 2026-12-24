@@ -13,6 +13,7 @@ var _i := 0
 var ouvinte: Node3D # o herói
 var terreno # terreno.gd: na caverna ou dungeon só se ouve o que acontece lá dentro (e vice-versa)
 var volume_geral := 0.0 # dB
+var mudo := false # tela de carregamento na frente (online.gd _segurar_mundo): nenhum som novo do mundo
 
 func _ready() -> void:
 	var nomes := {}
@@ -46,7 +47,7 @@ func tocar(nome: String, vol := 0.0, tom := 0.08, pos = null, tom_base := 1.0) -
 # igual a tocar, mas devolve a voz que está tocando (null se não tocou), para parar depois (carga das magias do Quimera)
 func tocar_voz(nome: String, vol := 0.0, tom := 0.08, pos = null, tom_base := 1.0) -> AudioStreamPlayer:
 	var lista = _sons.get(nome)
-	if lista == null:
+	if lista == null or mudo:
 		return null
 	if pos is Vector3 and ouvinte:
 		var d: float = (pos as Vector3).distance_to(ouvinte.global_position)

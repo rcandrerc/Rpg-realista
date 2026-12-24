@@ -143,7 +143,7 @@ func _abertura_fim() -> void:
 
 func montar_tela() -> void:
 	tela = CanvasLayer.new()
-	tela.layer = 5
+	tela.layer = CAMADA_LOGIN
 	add_child(tela)
 	capa = TextureRect.new()
 	# André 2026-11-14: capa nova com o símbolo AOE e "Age of Embers" (a capa_aethra fica de reserva)
@@ -370,6 +370,7 @@ func _apertar(b: Button, baixo: bool) -> void:
 func mostrar_login() -> void:
 	_livrar()
 	_cobrindo = false
+	_segurar_mundo(false)
 	carregando.visible = false
 	titulo.text = "Jogar online"
 	sub.text = "Entre com a sua conta Google.\nA janela do Google abre aqui mesmo no jogo."
@@ -388,6 +389,7 @@ func mostrar_escolha(conta: Dictionary) -> void:
 	if m.lentidao: # linha do tempo da entrada (lentidao.gd)
 		m.lentidao.marcar("escolha")
 	_cobrindo = false
+	_segurar_mundo(false)
 	carregando.visible = false
 	titulo.text = "Bem-vindo de volta"
 	var nome := str(conta.get("nome", ""))
@@ -411,9 +413,27 @@ func mostrar_escolha(conta: Dictionary) -> void:
 	m.hud.set_process_input(false)
 	atualizar_status("")
 
+# André 2026-12-24 ("o jogo tá rolando por trás enquanto eu tô carregando... às vezes aparece até o nome do mapinha"):
+# enquanto carrega (_cobrindo) a capa fica por cima de tudo da tela (os avisos da HUD são a camada 30) e o mundo fica
+# mudo: nem efeito, nem motor de carrinho, nem música (musica.gd calar). Tudo volta quando a capa sai. Na tela inicial,
+# com os botões, a música toca como sempre. Monstros sem servidor e nome da zona: main.gd coberto().
+const CAMADA_LOGIN := 5
+const CAMADA_CARREGANDO := 45 # acima dos avisos (30) e do sono (40), abaixo do número da versão (50)
+func _segurar_mundo(sim: bool) -> void:
+	if m.sons:
+		m.sons.mudo = sim
+	if m.musica:
+		m.musica.calar(sim)
+	var c := CAMADA_CARREGANDO if sim else CAMADA_LOGIN
+	if tela.layer != c:
+		tela.layer = c
+		if m.tela_unica:
+			m.tela_unica.mudou_camada()
+
 # só a capa, sem o painel: o jogo ainda não aparece (abrindo o app, entrando na sala)
 func cobrir(texto: String) -> void:
 	_cobrindo = true
+	_segurar_mundo(true)
 	if m.aquecer: # atrás da capa: cada efeito e monstro aparece uma vez (sem travada no primeiro uso; aquecer.gd)
 		m.aquecer.comecar()
 	_cobrir_t = COBRIR_MAX
@@ -430,6 +450,7 @@ func esconder_login() -> void:
 	if ligado and (_cobrindo or capa.visible): # a tela abriu: o servidor tira a proteção da entrada (ENTRADA_SEGURA, André 2026-12-05)
 		rede.enviar("entrei")
 	_cobrindo = false
+	_segurar_mundo(false)
 	carregando.visible = false
 	painel.visible = false
 	capa.visible = false
@@ -498,6 +519,7 @@ func ao_entrar(id: String, conta: Dictionary) -> void:
 		cobrir("Entrando…")
 	else: # já estava jogando (reconexão): nada de capa
 		esconder_login()
+		rede.enviar("entrei") # sem tela de carregamento: o herói volta ao mundo na hora (ENTRADA_SEGURA)
 	m.hud.nome = str(conta.get("nome", m.hud.nome))
 	m.hud.aviso("Online!")
 	_modo_ok = false # a arma da conta (prog.modo) chega no primeiro "prog" e vale; o cliente não manda a dele antes (André 2026-11-24)
@@ -1394,7 +1416,7 @@ func previsto(e: Dictionary, n: float, crit: bool, chave := "golpe") -> void:
 	e.combate = m.tempo + 5.0
 	e.comigo = m.tempo # lutou comigo: segura a música de combate (main.luta_perto)
 	m.fx.numero(e.no.position, n, Color(1, 0.72, 0.25) if crit else Color(1, 0.95, 0.6), crit)
-	m.trabalho.combate()
+	m.trabalho.combate(e.get("treino", false) == true)
 	_barra_prevista(e)
 	if float(e.get("vida", 1.0)) - _soma_prev(e) <= 0.0 and e.estado != "morto": # zerou: cai na hora
 		e.estado = "morto"
@@ -1684,7 +1706,8 @@ func evento(ev: Dictionary) -> void:
 			if no:
 				var eu: bool = str(ev.alvo) == meu_id
 				if eu or meu:
-					m.trabalho.combate()
+					var alvo = null if eu else _inimigo_do_no(no)
+					m.trabalho.combate(alvo != null and alvo.get("treino", false) == true)
 				if meu and not eu: # bati nele (boss também, que não passa pelo previsto): segura a música (main.luta_perto)
 					var ea = _inimigo_do_no(no)
 					if ea != null:
@@ -2517,7 +2540,9 @@ func _passo(dt: float) -> void:
 	_marca("on:inimigos", tp)
 	# minha posição (o servidor confere velocidade e altura)
 	_pos_t -= dt
-	if _pos_t <= 0.0 and m.h.morto <= 0.0:
+	# _lugar_pendente: o herói ainda não foi para o lugar da conta. Mandar o lugar velho parecia que ele tinha andado e
+	# tirava a proteção da entrada (ENTRADA_SEGURA) com a tela ainda carregando (André 2026-12-24)
+	if _pos_t <= 0.0 and m.h.morto <= 0.0 and not _lugar_pendente:
 		_pos_t = 0.05
 		var p: Vector3 = m.heroi.position - m.desliza # o lugar de verdade (sem o deslize da correção na tela)
 		var a: String = para_servidor.get(m.heroi_anim.current_animation, {"freada": "Walk", "meia_volta": "Run"}.get(m.heroi_anim.current_animation, "Idle"))

@@ -507,6 +507,8 @@ func montar_conta() -> void:
 		_texto("Conta Google: %s" % str(o.rede.conta.get("nome", "sem nome")))
 		_texto("Seu progresso (nível, itens, ouro) fica salvo no servidor.", Menu.APAGADO, 14)
 		_add(_botao("Trocar de conta", func():
+			if m.trabalho.preso_na_luta():
+				return
 			fechar()
 			o.desligar()
 			o.rede.trocar_conta(), false))
@@ -542,7 +544,7 @@ func montar_apagar(o) -> void:
 		montar()))
 
 func _apagar(o) -> void:
-	if _apagando:
+	if _apagando or m.trabalho.preso_na_luta():
 		return
 	_apagando = true
 	montar()
@@ -559,6 +561,8 @@ func _apagar(o) -> void:
 	_recarregar(o, "Personagem apagado")
 
 func _sair(o) -> void:
+	if m.trabalho.preso_na_luta(): # em combate não sai (André 2026-12-24)
+		return
 	fechar()
 	o.desligar()
 	o.cobrir("Saindo da conta…")
@@ -579,6 +583,8 @@ func montar_multi() -> void:
 		if m.amigos: # amigos (até 20) e time (amigos.gd)
 			m.amigos.montar_janela(self)
 		_add(_botao("Jogar sozinho", func():
+			if m.trabalho.preso_na_luta():
+				return
 			fechar()
 			o.desligar()
 			o.rede.fechar()
