@@ -147,6 +147,9 @@ export function corridasDaDungeon(ID) {
   // 2) atravessou a parede no meio; vitória e espera
   rodada('2 (parede + vitória + espera)', 812, (R, st) => {
     const { s, j, D, C, time } = R;
+    // 24/12 (verificação do GitHub em 5 min): o selo espera sairBau com o baú fechado (600 s no jogo); aqui 60 s, o mesmo
+    // caminho (espera mais que sair e leva todos em sairBau), sem simular 9 min de dungeon parada (12 mil passos)
+    const sairBau0 = CORRIDA.sairBau; CORRIDA.sairBau = Math.max(CORRIDA.sair + 30, 60);
     const meio = Math.max(2, Math.floor(tudo(D) / 2));
     andar(R, meio, st);
     const x0 = j.x, z0 = j.z, cima = s.terreno.altura(x0 + 1, z0 + 1, 200);
@@ -162,6 +165,7 @@ export function corridasDaDungeon(ID) {
     seg(s, (CORRIDA.sairBau ?? 600) - CORRIDA.sair);
     ok(fora(s, j) && time().every((b) => botFora(s, b)) && !s.corridas.has(C.id), `2: em ${CORRIDA.sairBau} s o selo levou todos para fora`);
     ok(j.prog.dg[C.dg].v === v0 + 1, '2: saiu sem abrir o baú: o drop veio do mesmo jeito');
+    CORRIDA.sairBau = sairBau0;
   });
   // 3) queda, sair no meio, voltar de graça e terminar
   rodada('3 (queda + sair no meio + voltar)', 813, (R, st) => {
