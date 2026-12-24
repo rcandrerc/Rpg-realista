@@ -1212,7 +1212,6 @@ export class Simulacao {
     const num = (v) => typeof v === 'number' && Number.isFinite(v);
     if (!p || !num(p.x) || !num(p.y) || !num(p.z) || !num(p.ry)) return false;
     if (p.e === 1) j.ciente = true; // app que conhece a estamina (o Godot): sem fôlego não corre
-    if (j.entrandoAte && j.entradaLugar && Math.hypot(p.x - j.entradaLugar.x, p.z - j.entradaLugar.z) > ENTRADA_SEGURA.longe) this.soltarEntrada(id); // saiu andando ("Ir para" também)
     j.vivoT = this.tempo; // o celular está mandando (guiado: o servidor não anda o herói sozinho enquanto ele manda)
     // c: quantos "corrigir" o celular já aplicou. Posição que saiu antes da correção mais nova chega atrasada: ignora sem
     // corrigir de novo (antes cada pacote atrasado ganhava o seu "corrigir" e o herói voltava várias vezes; André 2026-11-12)
@@ -1271,6 +1270,7 @@ export class Simulacao {
       j.cliente = null;
       return false;
     }
+    if (j.entrandoAte && j.entradaLugar && Math.hypot(p.x - j.entradaLugar.x, p.z - j.entradaLugar.z) > ENTRADA_SEGURA.longe) this.soltarEntrada(id); // saiu andando ("Ir para" também); só posição aceita conta: a que o app manda antes de saber o lugar da conta não solta (2026-12-24)
     { const gasto = tele && d > 1 ? Math.max(0, d - tele) : d; if (tele && d > 1) j.tele = null;
       if (gasto > j.orc && j.extraQ) {
         // passou da folga normal: usou o caminho andado sem internet. Por GUERRA.semPontoQueda s não fere nem mira a outra
@@ -2329,7 +2329,7 @@ export class Simulacao {
   // ver o equipamento de outro jogador (André 2026-11-10): de perto, como a troca; vale também para a Cecília
   verEquip(id, m) {
     const j = this.jogadores.get(id), o = this.jogadores.get(m?.com);
-    if (!j || !o || o === j || o.criando) return;
+    if (!j || !o || o === j || o.criando || this.entrando(o)) return;
     if (Math.hypot(o.x - j.x, o.z - j.z) > TROCA.perto + 2) return this.evento({ t: 'aviso', para: id, texto: `Chegue mais perto de ${o.nome}` });
     const equip = {};
     for (const l of LUGARES) { const it = o.prog.equip?.[l]; if (it) equip[l] = { k: it.k, r: it.r | 0, ...(it.e ? { e: it.e | 0 } : {}) }; }
@@ -4958,7 +4958,7 @@ export class Simulacao {
     const um = (o) => {
       const ex = c.x - o.x; if (ex > M || ex < -M) return;
       const ez = c.z - o.z; if (ez > M || ez < -M) return;
-      if (o === c || o.morto || o.criando || Math.abs((o.y || 0) - (c.y || 0)) > 1) return;
+      if (o === c || o.morto || o.criando || o.entrandoAte > this.tempo || Math.abs((o.y || 0) - (c.y || 0)) > 1) return;
       if (o.cr && c.tipo !== 'jogador' && o.cr !== c.cr) return; // monstros de corridas diferentes não se esbarram
       // gente da mesma corrida não se esbarra (2026-12-23, simulado do zero: na Forja dois recrutas parados a 0,7 m do líder,
       // um de cada lado da frente dele, empurravam o líder de volta a cada passo; o clã ficou 30 min no salão 7 até o tempo
@@ -5874,6 +5874,7 @@ export class Simulacao {
           semCapacete: !!j.prog.semCapacete, // capacete escondido pelo dono: os outros também não veem
           semLore: !!j.prog.semLore, // roupa de Lore escondida pelo dono (godot lore.gd)
           semCapa: !!j.prog.semCapa }; // capa escondida pelo dono (André 2026-12-18)
+        if (j.entrandoAte > this.tempo) o.entrando = true; // carregando o jogo: ninguém mais recebe este corpo (server/visao.js)
         if (j.roupaFixa) o.roupa = roupa(j.roupaFixa); // a Cecília: aparência fixa do look B (as peças de verdade são outras)
         if (j.espia && this.jogadores.get(j.espia)) o.espia = j.espia; // "Ver" o recruta (shared/cla.js): a visão do servidor fica em volta dele
         o.tit = j.prog.tit?.uso || null; // título em uso (aparece em cima da cabeça para todos)

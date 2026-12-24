@@ -225,7 +225,7 @@ const conferirAlvos = (rot) => {
 // 6: o esbarrão de antes (até 07/12, tarde): todos() e Math.hypot de cada um
 const colidirCorposAntes = (S, c) => {
   for (const o of S.todos()) {
-    if (o === c || o.morto || o.criando || Math.abs((o.y || 0) - (c.y || 0)) > 1) continue;
+    if (o === c || o.morto || o.criando || o.entrandoAte > S.tempo || Math.abs((o.y || 0) - (c.y || 0)) > 1) continue;
     if (o.cr && c.tipo !== 'jogador' && o.cr !== c.cr) continue;
     const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz);
     const m = (c.tipo !== 'jogador' && o.tipo !== 'jogador' ? 1.2 : 0.7) + (c.bm || o.bm ? COMBATE_BOSS.raio - 0.35 : 0);

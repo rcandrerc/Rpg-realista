@@ -103,6 +103,26 @@ func parar() -> void:
 	_tw.tween_property(_p, "volume_db", -60.0, 1.5)
 	_tw.tween_callback(_p.stop)
 
+# tela de carregamento (André 2026-12-24: "fica ouvindo a música... o jogo tá rolando por trás"): a música some e só entra
+# quando a capa sai. A faixa segue escolhida (tocar pode ser chamado com ela calada).
+var calada := false
+func calar(sim: bool) -> void:
+	if sim == calada:
+		return
+	calada = sim
+	if sim:
+		if lutando:
+			lutando = false
+			faixa_luta = ""
+			_twc = _fade(_pc, _twc, -60.0, 0.4)
+			_twc.tween_callback(_pc.stop)
+		_tw = _fade(_p, _tw, -60.0, 0.4)
+		_tw.tween_callback(func(): _p.stream_paused = true)
+	else:
+		_p.stream_paused = false
+		if faixa != "":
+			_aplicar(ENTRADA)
+
 func definir_volume(v: float) -> void:
 	volume = clampf(v, 0.0, 100.0)
 	if lutando:
@@ -114,6 +134,8 @@ func definir_volume(v: float) -> void:
 # chamado todo quadro pelo main.gd com trabalho.em_combate(): entra na hora, sai só depois de ESPERA_SAIR.
 # chefe = luta com chefe (Imp Chefe, Warrok): toca musica/combate/chefe.ogg se existir; senão a faixa comum (luta.ogg)
 func combate(em_luta: bool, dt: float, chefe := false) -> void:
+	if calada:
+		return
 	if em_luta:
 		_fora_t = 0.0
 		var nome := faixa_combate(chefe)
@@ -195,6 +217,8 @@ func _alvo_db() -> float:
 	return BASE_DB + linear_to_db(volume / 100.0)
 
 func _aplicar(tempo: float) -> void:
+	if calada: # entra quando a capa sair (calar)
+		return
 	if _tw:
 		_tw.kill()
 	_tw = create_tween()

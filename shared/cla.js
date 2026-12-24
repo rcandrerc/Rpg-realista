@@ -2546,7 +2546,7 @@ export const Cla = {
   // inimigo da outra raça perto da base do clã (ou do líder, sem base)
   ameacaClaNpc(C, L) {
     const B = this.baseDoClaNpc?.(C) || L; if (!B) return false;
-    for (const o of this.jogadores.values()) if (!o.morto && !o.criando && this.racaDe(o) && this.racaDe(o) !== C.raca && Math.hypot(o.x - B.x, o.z - B.z) < CLAS_NPC_ORDENS.raioBase) return true;
+    for (const o of this.jogadores.values()) if (!o.morto && !o.criando && !this.entrando(o) && this.racaDe(o) && this.racaDe(o) !== C.raca && Math.hypot(o.x - B.x, o.z - B.z) < CLAS_NPC_ORDENS.raioBase) return true;
     return false;
   },
   // reparte as ordens: para cada recruta, a função de maior peso (necessidade x personalidade x sorte). Devolve os ids

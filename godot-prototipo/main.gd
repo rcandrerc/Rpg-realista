@@ -4647,7 +4647,7 @@ func _passo_main(dt: float) -> void:
 	tp = _parte("m:heroi", tp)
 	lod_inimigos()
 	tp = _parte("m:lod_inimigos", tp)
-	if not on():
+	if not on() and not coberto(): # sem servidor e com a capa na tela ninguém está jogando: monstro não ataca atrás dela
 		atualizar_inimigos(dt)
 	tp = _parte("m:inimigos", tp)
 	barras_perto()
@@ -6196,8 +6196,15 @@ func passo_treino(e: Dictionary) -> void:
 
 # entrou no campo de caça ou na zona de mineração: aviso com o nome (como o Quimera: "Zona de caça: ...")
 var _zona_atual := ""
+# a capa (carregando ou tela inicial) está na frente: o jogador ainda não está no mundo (André 2026-12-24)
+func coberto() -> bool:
+	return online != null and online.capa != null and online.capa.visible
+
 func avisar_zona() -> void:
 	var z := ""
+	if coberto(): # o nome do lugar aparece quando a capa sair
+		_zona_atual = ""
+		return
 	# na caverna ou dungeon (André 2026-12-08): é outro mundo, os avisos do mapa de cima não aparecem
 	if not terreno.dentro_caverna(heroi.position.x, heroi.position.z, heroi.position.y + 0.3).is_empty():
 		_zona_atual = ""
