@@ -6,7 +6,7 @@
 // olha o tipo de dono.
 import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, CONTA_TESTE, PACKS, RACAS, naZonaInicial, taxaTotem, LOJA_DISTANCIA } from './dados.js';
 import { liberado, motivoLibera } from './historia.js';
-import { acharLugarBase, retGovernador, nvBase, estradaNoRet, aguaNoRet, cidadeNaAgua, bossPerto, fazendaPerto } from './base.js';
+import { acharLugarBase, retGovernador, nvBase, estradaNoRet, aguaNoRet, cidadeNaAgua, bossPerto, fazendaPerto, territorioDe } from './base.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { contar, tirar, guardar } from './progresso.js';
 import { lugaresMesa, banquinhosBar } from './jantar.js';
@@ -323,6 +323,32 @@ export const Cidade = {
       }
     }
     return melhor;
+  },
+  // todos os NPCs de ofício que atendem a raça `raca` (André 2026-12-24: "em vez de ir para a minha vila vender, eu vendo na do
+  // lado... tem que ser do meu lado, Chama"): os prédios prontos das cidades de clã dessa raça e os NPCs das vilas do começo
+  // que ficam na terra dela. funcoes: 'ferreiro' (compra e conserta), 'loja', 'leilao', 'alquimia', 'mural'.
+  // [{ f, x, z (onde ficar, na frente do NPC), porta ({ x, z } na frente do prédio de entrar, ou null), k (cidade), nome }]
+  oficiosDaRaca(raca, funcoes) {
+    const l = [];
+    for (const n of this.mapa.npcs || []) {
+      const f = funcoes.find((q) => (q === 'ferreiro' ? (n.acoes || []).includes('consertar') : n.funcao === q)); if (!f) continue;
+      const T = territorioDe(n.x, n.z); if (T && T !== 'livre' && T !== raca) continue;
+      l.push({ f, x: n.x, z: n.z, porta: null, k: null, nome: n.nome });
+    }
+    for (const B of Object.values(this.basesCla || {})) {
+      if ((B.raca || 'chama') !== raca || !B.cidade || B.cidade.gov) continue;
+      for (const p of B.cidade.pr || []) {
+        const T = CIDADE.predios[p.t]; if (!T || p.obra > 0) continue;
+        const P = { x: B.x + p.lx, z: B.z + p.lz, ry: (p.r | 0) * Math.PI / 2 }, D = CIDADE.dentro?.[T.m];
+        for (const [f, nx, nz, giro] of oficiosDoPredio(T)) {
+          if (!funcoes.includes(f)) continue;
+          const d = D ? 1.6 : 2.6, [x, z] = naPeca(P, nx + Math.sin(giro || 0) * d, nz + Math.cos(giro || 0) * d); // na frente dele (o balcão da Vendinha fica no meio)
+          const q = D && naPeca(P, 0, D.z + 1.5);
+          l.push({ f, x, z, porta: q ? { x: q[0], z: q[1] } : null, k: B.k, nome: `${T.nome} da cidade ${B.n || ''}`.trim() });
+        }
+      }
+    }
+    return l;
   },
   // os bancos da cidade (praça e taverna prontas, cidade viva parte 4): [{ x, z, ry }] no mundo; quem senta olha para ry
   bancosCidade(B) {

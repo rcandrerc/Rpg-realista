@@ -7,7 +7,6 @@
 import { KEINGEAM, DUNGEONS, DIARIAS, GUILDA, CLAS_NPC, REPUTACAO, PESCA, LOJA, ITENS, FERRAMENTAS_FAZENDA, PLANTIO, precoLoja } from './dados.js';
 import { contar, vigorAgora } from './progresso.js';
 import { noLago } from './relevo.js';
-import { terraId } from './rota.js';
 
 const K = KEINGEAM, O = () => K.jogo.missoes;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -40,7 +39,8 @@ export const KeingeamMissoes = {
     const of = j.prog.guilda.of, sabe = (id) => SABE.includes(of.find((o) => o.id === id)?.k);
     const ativos = I.l.filter((c) => c.e === 'ativo' || c.e === 'feito').length, quer = I.l.filter((c) => c.e === 'livre' && sabe(c.id)).slice(0, Math.max(0, I.ativos - ativos));
     if (!(quer.length && !ativos) && !(I.prova && !I.pv)) return null; // vai ao mural quando não tem nenhum, ou para a Prova
-    const M = this.muralGuilda(j); if (!M || terraId(M.x, M.z) !== terraId(j.x, j.z) || dist(M, j) > O().longe) { k.muralT = t + 3600e3; return null; }
+    const M = this.oficioKeingeam(j, ['mural'], O().muralLonge); if (!M) { // o quadro da Casa do Comércio da raça dele mais perto, de qualquer clã (André 24/12: "ele pode usar a minha guilda")
+      k.muralT = t + 3600e3; return null; }
     if (!this.pertoDaGuilda(j)) {
       if (!k.muralDesde) k.muralDesde = t;
       if (t - k.muralDesde > O().desiste * 60e3) { k.muralT = t + 3600e3; k.muralDesde = 0; return null; } // não achou o caminho: mais tarde
@@ -106,9 +106,7 @@ export const KeingeamMissoes = {
     return contar(p.mochila, tem.k) < antes || antes < 1 ? { o: 'plantou' + antes, texto: 'plantou uma árvore' } : null;
   },
   pertoFuncaoKeingeam(j, funcao) {
-    let m = null, md = O().longe; const tj = terraId(j.x, j.z);
-    for (const n of this.mapa.npcs || []) if (n.funcao === funcao && terraId(n.x, n.z) === tj && dist(n, j) < md) { md = dist(n, j); m = n; }
-    return m;
+    return this.oficioKeingeam(j, [funcao], O().longe); // a Rosa ou a Vendinha de uma cidade da raça dele
   },
   // pesca: vara (3 lenha e 1 couro), o spot borbulhando mais perto e a boia; puxa quando o peixe fisga
   pescarKeingeam(j) {
