@@ -38,7 +38,7 @@ s.cla('A', { acao: 'cidadeLote', l: [
   { acao: 'cidadeTirar', i: i0 },
   { acao: 'cidadePor', t: 'casa', x: B.x + m1[0], z: B.z + m1[1], r: 1 },
   { acao: 'cidadeMover', i: i1, x: B.x + m2[0], z: B.z + m2[1], r: 0 },
-  { acao: 'cidadeChao', t: 1, c: [[3, 3], [3, 4], [4, 4]] },
+  { acao: 'cidadeChao', t: 1, c: [[3, -8], [3, -9], [4, -9]] },
   { acao: 'cidadePor', t: 'casa', x: B.x + raio + 30, z: B.z, r: 0 }, // fora da terra: falha sem parar o resto
   { acao: 'roubar' }, // ação que não é da planta: some
 ] });
