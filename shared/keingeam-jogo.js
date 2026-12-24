@@ -22,6 +22,7 @@ export const KeingeamMundo = {
   ligarKeingeam(salvo = null, relogio = () => Date.now()) {
     const cab = new Keingeam(salvo?.cabeca || null, salvo?.cabeca ? 7 : (Date.now() & 0x7fffffff));
     cab.s.mundo = true; // o nível vem do jogo de verdade, não da conta de horas da cabeça
+    cab.s.online = false; // o corpo ainda não está no mundo: se a sessão continua, o próximo passo faz ele entrar de novo (antes, depois de reiniciar o servidor o save dizia online e ele nunca voltava)
     this.kein = { cab, prog: salvo?.prog || null, j: null, relogio, acc: 0, luta: 0, fila: [], sujo: true, salvoT: 0, juntos: {}, trava: null, pulos: 0 };
     return this.kein;
   },

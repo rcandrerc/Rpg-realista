@@ -132,6 +132,14 @@ const salvo = JSON.parse(JSON.stringify(w.s.keingeamParaSalvar(true)));
 ok(salvo.prog?.nivel === j.prog.nivel && salvo.cabeca?.pessoas?.[a.conta], 'o save leva o progresso e a cabeça');
 const w2 = mundo(salvo);
 ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) && w2.k.prog.nivel === salvo.prog.nivel, 'o save volta igual');
+// 9b) o servidor reinicia no meio da sessão (save com ele online): volta para o mundo sozinho
+{
+  const w3 = mundo(null, 23); w3.entrar();
+  ok(!!w3.k.j, 'entrou antes do reinício');
+  const meio = JSON.parse(JSON.stringify(w3.s.keingeamParaSalvar(true)));
+  const w4 = mundo(meio); w4.base = w3.base + w3.s.tempo * 1000 - w4.s.tempo * 1000; w4.segundos(3);
+  ok(!!w4.k.j && w4.s.jogadores.has(K.id), 'depois de reiniciar o servidor ele volta para o mundo');
+}
 
 // 10) separado dos outros bots: nada do cérebro único conhece ele, e ele não usa o cérebro único
 {
