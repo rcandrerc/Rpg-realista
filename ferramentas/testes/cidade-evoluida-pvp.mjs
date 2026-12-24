@@ -14,6 +14,7 @@ import { zonaFechadaEm } from '../../shared/historia.js';
 import { zonaCidade, prediosDaEra, motivoZonaCidade, retPredio } from '../../shared/cidade.js';
 import * as BANCO from '../../server/contas.js';
 import { recolherCidades, CHAVE } from '../../server/recolher-cidades.js';
+import { conferirRecolher } from '../robo-cenarios/recolher.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'cidades-')), contas = new BANCO.Contas({ pasta, verificar: async () => null });
 const predios = (n) => [...prediosDaEra(n - 1), ...Array(CIDADE.eras[n - 1].subir.casas).fill('casa')].map((t, i) => ({ t, lx: -36 + (i % 7) * 12, lz: i < 7 ? 24 : -24, r: 0 }));
@@ -42,6 +43,7 @@ const fundar = (id, conta, nv, filtro) => {
 const seg = (x, z) => zonaCidade(x, z) === 'segura', pvpAberto = (x, z) => zonaCidade(x, z) === 'pvp' && !zonaFechadaEm({ nivel: 40, raca: 'chama', hist: {} }, x, z);
 const A = fundar('Ana', 'c1', 4, seg), N = fundar('Novato', 'c2', 2, seg), P = fundar('Pedro', 'c3', 3, pvpAberto);
 A.B.cidade.chao = [[6, 18, 1], [7, 18, 2]]; A.B.cidade.pin = [[10, 10, 3]]; A.B.cidade.pr.find((p) => p.t === 'lenhador').ac = 7;
+P.B.nomeDono = 'Yukmei'; // o herói do André: a conferência confere a cidade dele pelo nome
 s0.refazerBases();
 { const L = s0.loteDaConta('c1'); ok(!!L, 'a Ana tem o lote do líder na cidade');
   L.pecas = [{ id: 'p1', k: 'palete', x: A.B.x + 5, z: A.B.z + 40, r: 0, lote: L.def.id }]; L.bauCla = Array(CLA.bauCla).fill(null); L.bauCla[0] = { k: 'lenha', n: 33 }; s0.lotesMudados.add(L.def.id);
@@ -51,8 +53,11 @@ const antes = Object.fromEntries(Object.values(s0.basesCla).map((B) => [B.k, { f
 const recolhe = Object.values(s0.basesCla).filter((B) => motivoZonaCidade(B.nv, B.x, B.z)).map((B) => B.k);
 ok(recolhe.length === 12 && recolhe.includes('jc1'), `na zona segura e evoluídas: 11 de bot e a da Ana (${recolhe.length})`);
 
+// a conferência que roda na cópia do save de verdade (robôs de cenário), neste banco
+conferirRecolher(pasta, (bom, texto) => ok(bom, 'conferência: ' + texto));
+
 // ---------- (1) a atualização
-const s = subir(); const t0 = performance.now(), n = recolherCidades(contas, s); console.log(`   levou ${Math.round(performance.now() - t0)} ms`);
+const s = subir(); const t0 = performance.now(), n = recolherCidades(contas, s, true); console.log(`   levou ${Math.round(performance.now() - t0)} ms`);
 ok(n === 12, `recolheu as 12 (${n})`);
 ok(fs.existsSync(path.join(pasta, 'copias', `antes-${CHAVE}.db`)) && contas.lerMundo('bases_cla_antes_recolher')?.jc1?.x === antes.jc1.x, 'cópia inteira do banco e o estado das bases de antes guardados');
 for (const [k, q] of [['jc2', 'Nv 2 do jogador na zona segura'], ['jc3', 'Nv 3 do jogador no PvP'], [bots[11].k, 'Nv 2 do clã bot']]) ok(s.basesCla[k] && s.basesCla[k].x === antes[k].x && s.basesCla[k].z === antes[k].z, `${q}: ficou onde estava`);
@@ -66,7 +71,7 @@ for (const o of bots.slice(0, 11)) {
 ok(Object.values(s.basesCla).every((B) => (B.cidade?.pr || []).every((p) => !estradaNoRet(retPredio(B.x, B.z, p)))), 'nenhum prédio em cima da estrada');
 gravar(s);
 // ---------- (3) reinício
-const s2 = subir(); ok(recolherCidades(contas, s2) === 0, 'reiniciou: não recolhe de novo');
+const s2 = subir(); ok(recolherCidades(contas, s2, true) === 0, 'reiniciou: não recolhe de novo');
 const claAna = A.j.prog.cla, a = entrar(s2, 'Ana', 'c1', claAna);
 s2.carregarLotes([contas.lotes().find((l) => l.dono === 'c1')]); s2.eventos = []; s2.enviarLotes('Ana');
 ok(!s2.baseDe(a) && s2.basesGuardadas.jc1 && ![...s2.lotes.values()].some((L) => L.dono === 'c1'), 'guardada depois do reinício e da entrada do dono, sem lote solto no mundo');
