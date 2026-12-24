@@ -195,6 +195,23 @@ const BRUTO = {
     '* *|Lá vem tu com {coisa} de novo kk', 'b *|Tu e {coisa}, hein kk', 'n ap|{coisa} de novo? Já virou tua marca.', 'b p|Kkk {nome}, sabia que ia falar de {coisa}.',
     'r *|De novo {coisa}...',
   ],
+  // pedir favor (só quando precisa): {coisa} = onde está morrendo, a dungeon do passe ou a peça que falta
+  pedeAjuda: [
+    '* *|Tô morrendo direto aqui em {coisa}. Cola aqui?', 'b *|Ô {nome}, me dá uma força aqui em {coisa}? Tá pesado kk', 'n *|Tá foda aqui em {coisa}. Pode vir ajudar?',
+    'r *|Morri de novo em {coisa}. Vem cá, por favor.', 'b p|{nome}, salva teu parceiro aqui em {coisa} kk',
+  ],
+  pedeDungeon: [
+    '* *|Tenho passe da {coisa}. Bora fazer junto?', 'b *|Peguei um passe da {coisa}! Topa entrar comigo?', 'n *|Tô com passe da {coisa} parado. Vamos?',
+    'b p|{nome}, bora na {coisa}? Passe é meu kk', 'r *|Tenho passe da {coisa}. Se quiser ir, fala.',
+  ],
+  pedeEquip: [
+    '* *|Tô sem {coisa} ainda. Tu tem algum sobrando?', 'n *|Tem algum {coisa} pra me arrumar? Tô sem.', 'b *|Ô {nome}, sobrou algum {coisa} aí? Tô pelado nisso kk',
+    'r *|Se tiver {coisa} sobrando, me arruma.', 'b p|{nome}, quebra essa: tô sem {coisa}.',
+  ],
+  favorSim: ['* *|Valeu! Te chamo pro time.', 'b *|Boa! Te mandei o time.', 'n *|Valeu mesmo. Entra no time aí.', 'b p|É por isso que tu é meu parceiro kk Entra no time.'],
+  favorEquipSim: ['* *|Valeu demais! Manda na troca que eu aceito.', 'b *|Show! Abre a troca aí.', 'n *|Valeu. Pode mandar na troca.'],
+  favorNao: ['* *|Tranquilo, me viro.', 'n *|De boa, dou um jeito.', 'r *|Beleza. Sozinho mesmo.', 'b *|Sem problema, depois a gente vê.'],
+  assuntoFavor: ['* *|Tô pedindo uma força com {coisa}. Pode ou não?', 'n *|Então, e {coisa}? Dá ou não?', 'b p|Foco, {nome} kk me ajuda com {coisa}?'],
   inglesAntes: ['* *|Kkk inglês agora?', '* *|Hã, inglês? Tá.', '* *|Entendi só um pouco kk', '* *|Tá chique, falando inglês kk'],
   outro: [
     '* e|Hm?', '* e|Ok.', 'n c|Ah, entendi.', 'b c|Kkk tá certo.', 'r c|Uhum.', 'n c|Sei.',
