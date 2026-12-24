@@ -10,6 +10,8 @@ class_name AberturaSimbolo
 # Toque pula para o fim. Toca uma vez por abertura do app (depois a capa já mostra o fim).
 
 signal terminou
+signal na_tela # já desenhou os primeiros quadros: quem manda no jogo pode segurar o resto (online.gd _segurar_jogo)
+signal comecou # a animação saiu do preto
 
 const REF := Vector2(1280, 720)
 const C := Vector2(640, 300) # centro do O
@@ -39,14 +41,24 @@ const SONS := [[0.15, "faisca_lanca", -4.5], [0.95, "q_bola_lanca_1", -2.0], [1.
 var t := 0.0
 var acabou := false
 # André 2026-12-24: "quando vai começar tá dando uma travada": o app ainda está montando o jogo atrás da capa nos primeiros
-# quadros. A animação só começa depois de ESTAVEL quadros seguidos lisos (ou ESPERA_MAX s), no preto, e nesse tempo
-# cada textura é desenhada uma vez quase invisível (sobe para a placa antes da batida)
+# quadros. No preto: (1) espera o que pesa mais (esperar, até ESPERA_MAX s) e avisa na_tela (o jogo para); (2) espera
+# ESTAVEL quadros seguidos lisos (ou LISO_MAX s), e nesse tempo cada textura é desenhada uma vez quase invisível (sobe
+# para a placa antes da batida); aí começa
 const ESTAVEL := 8
 const QUADRO_LISO := 0.045
 const ESPERA_MAX := 3.0
+const LISO_MAX := 1.0
+var esperar := Callable() # devolve true enquanto ainda tem peça pesada para montar antes da animação (online.gd)
+var _avisou := false
 var _lisos := 0
 var _esperou := 0.0
 var _comecou := false
+const QUADROS_ANTES := 3 # o jogo ainda roda nestes primeiros quadros (o registro da entrada marca o 1º quadro)
+var _vistos := 0
+# como a animação rodou neste aparelho, de verdade (vai no registro da entrada, lentidao.gd): quadros, quantos passaram de
+# 33 ms e o pior, em ms
+var medida := {"ab_quadros": 0, "ab_33": 0, "ab_pior": 0}
+var _ult_us := 0
 var _som := {}
 var volume_db := 0.0
 var _som_i := 0
@@ -63,6 +75,7 @@ var _brilho: Sprite2D # faixa de luz e clarão só em cima do símbolo (shader)
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	process_mode = Node.PROCESS_MODE_ALWAYS # segue com o jogo parado (online.gd _segurar_jogo)
 	for k in ["A", "E", "R", "logo", "brasa"]:
 		_tex[k] = load("res://ui/abertura/%s.png" % k)
 	_tex.chama = load("res://ui/abertura/chama.jpg")
@@ -117,16 +130,47 @@ func pular() -> void:
 	if t < FIM:
 		t = FIM
 		_som_i = SONS.size()
-	_comecou = true
+	_comecar()
+
+func _avisar() -> void:
+	if not _avisou:
+		_avisou = true
+		na_tela.emit()
+
+func _comecar() -> void:
+	_avisar()
+	if not _comecou:
+		_comecou = true
+		comecou.emit()
+
+func _medir() -> void:
+	var agora := Time.get_ticks_usec()
+	if _ult_us > 0:
+		var q := int((agora - _ult_us) / 1000.0)
+		medida.ab_quadros += 1
+		if q > 33:
+			medida.ab_33 += 1
+		medida.ab_pior = maxi(medida.ab_pior, q)
+	_ult_us = agora
 
 func _process(dt: float) -> void:
 	if not is_visible_in_tree():
+		_ult_us = 0
 		return
+	if not _avisou:
+		_vistos += 1
+		if _vistos > QUADROS_ANTES: # o 1º quadro traz o tempo todo da montagem: não conta como espera
+			_esperou += dt
+		if _vistos < QUADROS_ANTES or (_esperou < ESPERA_MAX and esperar.is_valid() and esperar.call()):
+			_atualiza()
+			return
+		_avisar()
+		_esperou = 0.0
 	if not _comecou:
 		_esperou += dt
 		_lisos = _lisos + 1 if dt < QUADRO_LISO else 0
-		if _lisos >= ESTAVEL or _esperou >= ESPERA_MAX:
-			_comecou = true
+		if _lisos >= ESTAVEL or _esperou >= LISO_MAX:
+			_comecar()
 		else:
 			_atualiza()
 			return
@@ -135,6 +179,7 @@ func _process(dt: float) -> void:
 			t += dt # a chama e as brasas seguem vivas
 		_atualiza()
 		return
+	_medir()
 	t += minf(dt, 0.05) # quadro travado (abrindo o app) não pula a batida
 	while _som_i < SONS.size() and t >= SONS[_som_i][0]:
 		_tocar(SONS[_som_i][1], SONS[_som_i][2])

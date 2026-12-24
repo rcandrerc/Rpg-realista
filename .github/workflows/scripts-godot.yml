@@ -5,10 +5,10 @@ name: Scripts do Godot
 
 on:
   pull_request:
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/juntar_atualizacoes.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/estradinha_cidade.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/testes/chao_cidade_blocos.gd', 'ferramentas/testes/vilas_aquecer.gd', 'ferramentas/rota/carrinho-parado.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/juntar_atualizacoes.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/estradinha_cidade.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/testes/chao_cidade_blocos.gd', 'ferramentas/testes/vilas_aquecer.gd', 'ferramentas/testes/abertura_lisa.gd', 'ferramentas/rota/carrinho-parado.gd', '.github/workflows/scripts-godot.yml']
   push:
     branches: [main]
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/juntar_atualizacoes.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/estradinha_cidade.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/testes/chao_cidade_blocos.gd', 'ferramentas/testes/vilas_aquecer.gd', 'ferramentas/rota/carrinho-parado.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/juntar_atualizacoes.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/estradinha_cidade.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/testes/chao_cidade_blocos.gd', 'ferramentas/testes/vilas_aquecer.gd', 'ferramentas/testes/abertura_lisa.gd', 'ferramentas/rota/carrinho-parado.gd', '.github/workflows/scripts-godot.yml']
   workflow_dispatch:
 
 permissions:
@@ -155,6 +155,11 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/vilas_aquecer.gd > /tmp/vilas_aquecer.log 2>&1 && ok=1 || ok=0
           grep -E "^(VILAS_AQUECER|FALHOU|ok )" /tmp/vilas_aquecer.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/vilas_aquecer.log; exit 1; }
+      - name: Abertura lisa (nada monta nem desenha por trás da animação; o jogo nunca fica preso parado)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/abertura_lisa.gd > /tmp/abertura_lisa.log 2>&1 || true
+          grep -E "^(ABERTURA_LISA|FALHOU|ok )" /tmp/abertura_lisa.log | head -30
+          grep -q "^ABERTURA_LISA ok" /tmp/abertura_lisa.log || { tail -30 /tmp/abertura_lisa.log; exit 1; }
       - name: Toco sem travada (contas do corte no fundo, iguais às do quadro)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/toco_previo.gd > /tmp/toco_previo.log 2>&1 && ok=1 || ok=0

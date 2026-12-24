@@ -120,7 +120,8 @@ func _seguir_entrada() -> void:
 			e.tipo = "entrada"
 			e.grafico = int(m.grafico.nivel) if m.grafico else -1
 			e.versao = str(load("res://versao.gd").NUMERO)
-			e.partes = m.t_partes.duplicate()
+			e.partes = on.abertura.medida.duplicate() if on.abertura else {} # como a animação da abertura rodou (vem antes: o servidor guarda 40)
+			e.partes.merge(m.t_partes)
 			_entrada_retomada(e)
 			_aparelho(e)
 			on.rede.enviar("lentidao", e)

@@ -138,16 +138,46 @@ func _ready() -> void:
 func _abertura_fim() -> void:
 	if is_instance_valid(_trava_abertura):
 		_trava_abertura.queue_free()
-	var tw := create_tween()
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS) # o jogo ainda está parado enquanto o painel aparece
 	tw.tween_property(painel, "modulate:a", 1.0, 0.6)
+	tw.tween_callback(_segurar_jogo.bind(false))
+
+# André 2026-12-24 ("tá bem bonita, mas tá dando umas travadinhas ainda"): atrás da abertura o jogo inteiro seguia
+# rodando e montando ~2100 peças da entrada (main.gd criar_aos_poucos), e a placa desenhava o mundo escondido. Do começo
+# da animação até o painel aparecer o jogo fica parado (get_tree().paused) e o mundo não é desenhado; só a abertura, o
+# painel, a conexão (rede) e a música andam. Quem solta: o fim do painel aparecendo, o toque em Entrar (cobrir), a capa
+# saindo ou esta tela saindo da árvore; nunca fica preso.
+var _jogo_parado := false
+func _segurar_jogo(sim: bool) -> void:
+	if sim == _jogo_parado or not is_inside_tree():
+		return
+	if sim and (not capa.visible or abertura.acabou):
+		return
+	_jogo_parado = sim
+	get_tree().paused = sim
+	if sim:
+		m.npcs_por_ultimo()
+	else:
+		get_viewport().disable_3d = false
+		if m.lentidao:
+			m.lentidao._ult = 0 # o tempo parado não é um quadro lento
+
+# os primeiros quadros (no preto) ainda desenham o mundo: a placa prepara os materiais antes da animação
+func _abertura_comecou() -> void:
+	if _jogo_parado:
+		get_viewport().disable_3d = true
+
+func _exit_tree() -> void:
+	if _jogo_parado: # a árvore pausada passaria para a próxima cena
+		_jogo_parado = false
+		get_tree().paused = false
+		get_viewport().disable_3d = false
 
 func montar_tela() -> void:
 	tela = CanvasLayer.new()
 	tela.layer = CAMADA_LOGIN
 	add_child(tela)
 	capa = TextureRect.new()
-	# André 2026-11-14: capa nova com o símbolo AOE e "Age of Embers" (a capa_aethra fica de reserva)
-	capa.texture = load("res://ui/capa_age_of_embers.jpg") if ResourceLoader.exists("res://ui/capa_age_of_embers.jpg") else load("res://ui/capa_aethra.jpg")
 	capa.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	capa.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	capa.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -160,6 +190,10 @@ func montar_tela() -> void:
 	abertura = AberturaSimbolo.new()
 	capa.add_child(abertura)
 	abertura.terminou.connect(_abertura_fim)
+	abertura.esperar = m.npc_na_fila # os moradores da vila pesam até 1 s cada: nascem no preto, antes da animação
+	abertura.na_tela.connect(_segurar_jogo.bind(true))
+	abertura.comecou.connect(_abertura_comecou)
+	rede.process_mode = Node.PROCESS_MODE_ALWAYS # a conta é conferida enquanto a abertura toca
 	# direitos autorais (André 2026-11-14: "all rights reserved, para garantir"): linha pequena embaixo, some com a capa
 	var direitos := Label.new()
 	direitos.text = "© 2026 André Coutinho. Todos os direitos reservados."
@@ -300,9 +334,11 @@ func montar_tela() -> void:
 	# o painel de login só aparece no fim da abertura (o símbolo vai para a esquerda e abre lugar); até lá um toque
 	# em qualquer lugar pula a animação, sem apertar botão escondido
 	painel.modulate.a = 0.0
+	painel.process_mode = Node.PROCESS_MODE_ALWAYS # os botões já respondem enquanto ele aparece
 	_trava_abertura = Control.new()
 	_trava_abertura.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_trava_abertura.mouse_filter = Control.MOUSE_FILTER_STOP
+	_trava_abertura.process_mode = Node.PROCESS_MODE_ALWAYS
 	_trava_abertura.gui_input.connect(func(ev: InputEvent):
 		if (ev is InputEventScreenTouch or ev is InputEventMouseButton) and ev.pressed:
 			abertura.pular())
@@ -310,7 +346,9 @@ func montar_tela() -> void:
 	_trava_abertura.visible = false
 	capa.visibility_changed.connect(func():
 		if is_instance_valid(_trava_abertura):
-			_trava_abertura.visible = capa.visible)
+			_trava_abertura.visible = capa.visible
+		if not capa.visible:
+			_segurar_jogo(false))
 
 # botão branco como o do Google, com o G colorido à esquerda
 func _estilo_google(b: Button) -> void:
@@ -432,6 +470,8 @@ func _segurar_mundo(sim: bool) -> void:
 
 # só a capa, sem o painel: o jogo ainda não aparece (abrindo o app, entrando na sala)
 func cobrir(texto: String) -> void:
+	if abertura.acabou: # tocou em Entrar com o painel ainda aparecendo: o jogo volta a montar já
+		_segurar_jogo(false)
 	_cobrindo = true
 	_segurar_mundo(true)
 	if m.aquecer: # atrás da capa: cada efeito e monstro aparece uma vez (sem travada no primeiro uso; aquecer.gd)
