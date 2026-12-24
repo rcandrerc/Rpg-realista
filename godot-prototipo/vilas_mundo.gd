@@ -282,12 +282,13 @@ func _carga_fogueira() -> void:
 # antes. A vila começa a 260 m e o calçamento só aparece a 170 m (VE_CASA): dá tempo de sobra. Atrás da capa da entrada
 # continua tudo de uma vez. Uma vila por vez; se a vila sair (herói longe) no meio, a obra para.
 const VILA_QUADRO_US := 3000
+var quadro_us := VILA_QUADRO_US # o teste põe 0 para a obra pausar em todo ponto (o mesmo número de quadros em toda máquina)
 const DestinoPrevio = preload("res://destino_previo.gd")
 var _fatiar := false # montando em pedaços (fora da capa da entrada)
 var _q0 := 0 # começo do quadro da obra
 var _obra := false # uma vila está montando
 func _pausa() -> bool:
-	return _fatiar and Time.get_ticks_usec() - _q0 > VILA_QUADRO_US
+	return _fatiar and Time.get_ticks_usec() - _q0 > quadro_us
 func _proximo_quadro() -> void:
 	await get_tree().process_frame
 	_q0 = Time.get_ticks_usec()
