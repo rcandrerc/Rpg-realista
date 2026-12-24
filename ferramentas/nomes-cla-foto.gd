@@ -14,13 +14,13 @@ func foto(nome: String) -> void:
 	root.get_texture().get_image().save_png(saida + "/" + nome + ".png")
 const KIRA := {"id": "kira", "ry": 3.14, "vida": 406, "vidaMax": 406, "morto": false, "anim": "Idle", "nome": "Kira", "nivel": 45, "roupa": "peitoral3,calca3,botas3,capa3",
 	"visual": "ruiva", "aparencia": {"cabelo": 15328472, "olhos": 12593706, "roupa": 8038096, "calca": 2767450, "altura": 1.04, "olhosT": 1, "narizT": 1, "bocaT": 1, "penteado": "shibu_sombrio"},
-	"modo": "Espada", "bot": 1, "raca": "geada", "pt": 5, "cn": "Lobos da Geada"}
+	"modo": "Espada", "bot": 1, "raca": "geada", "pt": 5, "cn": "Frost Wolves"}
 const RUFO := {"id": "rufo", "ry": 3.14, "vida": 388, "vidaMax": 388, "morto": false, "anim": "Idle", "nome": "Rufo", "nivel": 42, "roupa": "peitoral2,calca2,botas2,capa2",
 	"visual": "cabelo_m", "aparencia": {"cabelo": 11026460, "olhos": 14725168, "roupa": 2372700, "calca": 3947090, "altura": 1.0, "olhosT": 1, "narizT": 1, "bocaT": 1, "penteado": "fumiriya"},
-	"modo": "Espada", "bot": 1, "raca": "geada", "pt": 2, "cn": "Lâminas Cinzentas"}
+	"modo": "Espada", "bot": 1, "raca": "geada", "pt": 2, "cn": "Gray Blades"}
 const DARIO := {"id": "dario", "ry": 3.14, "vida": 420, "vidaMax": 420, "morto": false, "anim": "Idle", "nome": "Dário", "nivel": 44, "roupa": "peitoral3,calca3,botas3,capa3",
 	"visual": "cabelo_m", "aparencia": {"cabelo": 3355443, "olhos": 6710886, "roupa": 9055202, "calca": 3947090, "altura": 1.05, "olhosT": 1, "narizT": 1, "bocaT": 1, "penteado": "fumiriya"},
-	"modo": "Espada", "bot": 1, "pt": 3, "cn": "Guarda da Chama"}
+	"modo": "Espada", "bot": 1, "pt": 3, "cn": "Flame Guard"}
 func por(j: Dictionary, p: Vector3, ry: float) -> void:
 	var x := j.duplicate(true)
 	x.x = p.x

@@ -52,7 +52,9 @@ export function nivelDaBase(B, protegidos = [], meio = TERRAPLENO.meio) {
 
 const AREIA = 0.1; // m: grade acima disso é terra (a areia da praia fica entre 0,1 e 0,6)
 // o platô de uma base nas alturas de trabalho (ed: Map k -> h)
-export function aplainar(G, ed, x, z, y, wmax, meio = TERRAPLENO.meio) {
+// antes: [[x, z, meio], ...] os platôs das bases que vieram antes na conta: a casa da grade dentro de um deles não muda
+// (André 2026-12-23: o auto plan da cidade vizinha "deformou toda minha Villa": nenhuma cidade mexe no chão de outra)
+export function aplainar(G, ed, x, z, y, wmax, meio = TERRAPLENO.meio, antes = []) {
   const T = TERRAPLENO, R = meio + wmax;
   const i0 = Math.max(0, Math.ceil((x - R - G.x0) / G.passo)), i1 = Math.min(G.nx - 1, Math.floor((x + R - G.x0) / G.passo));
   const j0 = Math.max(0, Math.ceil((z - R - G.z0) / G.passo)), j1 = Math.min(G.nz - 1, Math.floor((z + R - G.z0) / G.passo));
@@ -60,6 +62,7 @@ export function aplainar(G, ed, x, z, y, wmax, meio = TERRAPLENO.meio) {
     const k = j * G.nx + i, o = alturaOrigGrade(k);
     if (o < AREIA || (G.rio && G.rio[k] > 0)) continue; // o mar não muda (a areia da beira sobe junto)
     const px = G.x0 + i * G.passo, pz = G.z0 + j * G.passo, dx = Math.abs(px - x), dz = Math.abs(pz - z);
+    if (antes.some((b) => Math.abs(px - b[0]) <= b[2] && Math.abs(pz - b[1]) <= b[2])) continue; // o platô de outra cidade fica como está
     const d = Math.hypot(Math.max(dx - meio, 0), Math.max(dz - meio, 0)), n = ruidoChao(px, pz);
     if (d <= 0) { ed.set(k, y); continue; } // dentro: plano de verdade (André 2026-11-23: a grama furava a terra arada); a ondinha fica na rampa
     const cur = ed.has(k) ? ed.get(k) : o, diff = cur - y, W = Math.min(wmax, Math.max(T.wMin, Math.min(T.wMax, Math.abs(diff) / T.rampa)));
@@ -93,6 +96,21 @@ export function cortarEstrada(G, ed, pts, bases = []) {
     const w = best <= T.larg ? 1 : 1 - sv((best - T.larg) / (T.borda - T.larg)), cur = ed.has(k) ? ed.get(k) : o;
     ed.set(k, cur + (by - 0.05 - cur) * w);
   }
+}
+
+// a rampa de uma base para na metade do vão até o platô de qualquer outra base (André 2026-12-23: uma cidade de clã bot
+// nasceu perto da dele, "a distância achei ótima", mas a rampa dela, de até TERRAPLENO.wMax m, entrava na vila dele e
+// deformava tudo). Duas rampas nunca se encontram e nenhuma chega na terra de outra cidade, sem afastar as cidades.
+// lista: [{ k, x, z, m }]; devolve o maior wmax que a base b pode ter
+export function rampaAteVizinhas(b, lista) {
+  let w = Infinity;
+  const mb = b.m || TERRAPLENO.meio;
+  for (const o of lista) {
+    if (o === b || o.k === b.k) continue;
+    const mo = o.m || TERRAPLENO.meio, vao = Math.hypot(Math.max(Math.abs(o.x - b.x) - mb - mo, 0), Math.max(Math.abs(o.z - b.z) - mb - mo, 0));
+    w = Math.min(w, vao / 2);
+  }
+  return w;
 }
 
 // o caminho do portão até a estrada mais perto: [[x, z, y], ...] (vazio se não achou)
@@ -186,7 +204,8 @@ export function chaoDasBases(lista) {
   const ed = new Map(), ord = [...lista].sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0)), centros = ord.map((b) => [b.x, b.z, b.m || TERRAPLENO.meio]);
   const foto = fotoChao(ord), U = CHAO_ULTIMO;
   if (U && U.G === G && U.rio === G.rio && chaoAplicado() === U.ed && mesmo(U.foto, foto)) return U.ed;
-  for (const b of ord) if (b.y != null) aplainar(G, ed, b.x, b.z, b.y, b.wmax, b.m || TERRAPLENO.meio);
+  const feitos = [];
+  for (const b of ord) if (b.y != null) { aplainar(G, ed, b.x, b.z, b.y, b.wmax, b.m || TERRAPLENO.meio, feitos); feitos.push([b.x, b.z, b.m || TERRAPLENO.meio]); }
   for (const b of ord) if (b.estrada?.length) cortarEstrada(G, ed, b.estrada, centros);
   aplicarChaoBases(ed);
   CHAO_ULTIMO = { G, rio: G.rio, ed, foto };

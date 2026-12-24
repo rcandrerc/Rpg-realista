@@ -1,7 +1,7 @@
 // Comandos rápidos do time e saída quando a IA do dia acaba (André 2026-11-19). Sem rede.
 // Uso: node ferramentas/testes/comandos-time.mjs
 import fs from 'fs';
-import { Simulacao, MAPA_CLAREIRA, COMANDOS_TIME, DESCULPAS_SAIR } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, COMANDOS_TIME } from '../../shared/index.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA), j = s.adicionarJogador('andre', 'André', 'ruiva', { conta: 7 }), irmao = s.adicionarJogador('irmao', 'Irmão', 'ruiva', { conta: 8 });
 for (const x of s.amigosIa) x.amigaEntrar?.('andre', true); s.passo(0.05);
@@ -53,26 +53,6 @@ const am = fs.readFileSync(new URL('../../godot-prototipo/amigos.gd', import.met
 ok(am.includes('m.rede("comando"') && am.includes('_abrir_comandos(') && COMANDOS_TIME.lista.every((c) => am.includes(`"${c.t}"`)), 'cliente: tocar na barra do time abre os 4 comandos');
 ok(on.includes('"comando":') && on.includes('m.hud.comando('), 'cliente: o comando aparece em destaque na tela');
 const en = JSON.parse(fs.readFileSync(new URL('../../godot-prototipo/dados/idioma_en.json', import.meta.url), 'utf8'));
-const faltaEn = [...COMANDOS_TIME.lista.map((c) => c.t), ...Object.values(COMANDOS_TIME.falas).flat().flatMap((t) => (/\{[^}]*\|/.test(t) ? [t.replace(/\{([^|}]*)\|[^}]*\}/g, '$1'), t.replace(/\{[^|}]*\|([^}]*)\}/g, '$1')] : [t])), ...Object.values(DESCULPAS_SAIR).flatMap((g) => [...g.normal, ...g.cheio])].filter((t) => !en[t]);
-ok(!faltaEn.length, `inglês de todos os comandos e desculpas (${faltaEn.slice(0, 3).join(' | ')})`);
+const faltaEn = [...COMANDOS_TIME.lista.map((c) => c.t), ...Object.values(COMANDOS_TIME.falas).flat().flatMap((t) => (/\{[^}]*\|/.test(t) ? [t.replace(/\{([^|}]*)\|[^}]*\}/g, '$1'), t.replace(/\{[^|}]*\|([^}]*)\}/g, '$1')] : [t]))].filter((t) => !en[t]);
+ok(!faltaEn.length, `inglês de todos os comandos (${faltaEn.slice(0, 3).join(' | ')})`);
 
-// ---------- acabou a IA do dia: despede e desloga (André 2026-11-19) ----------
-ok(DESCULPAS_SAIR.f.normal.length >= 50 && DESCULPAS_SAIR.m.normal.length >= 50 && DESCULPAS_SAIR.f.cheio.length >= 10 && DESCULPAS_SAIR.m.cheio.length >= 10, '50 desculpas de cada e as de saco cheio');
-ok(new Set(DESCULPAS_SAIR.f.normal).size === DESCULPAS_SAIR.f.normal.length && new Set(DESCULPAS_SAIR.m.normal).size === DESCULPAS_SAIR.m.normal.length, 'nenhuma desculpa repetida');
-const cec = s.amigosIa.find((x) => x.AMIGA.id === 'cecilia'), geada = s.amigosIa.filter((x) => x.AMIGA.rival && x.amiga);
-const temDario = () => [...s.jogadores.values()].some((o) => o.conta === dario.AMIGA.conta);
-chats.length = 0; s.iaAcabouAte = Date.now() + 3600e3;
-// a saída é sorteada (3-28 s) e espera o fim da briga (até +40 s): espera os dois saírem, sem depender da sorte
-// André 2026-11-23 ("esses nunca somem"): o Dario é líder de clã (LIDERES_CLA) e fica; a Cecília sai com a desculpa
-for (let i = 0; i < 120 && cec.amiga; i++) esp(1);
-ok(!cec.amiga && dario.amiga && temDario(), 'acabou Gemini e Groq: a Cecília sai do jogo; o Dario (líder) fica');
-const tchau = chats.filter((m) => m.c === cec.AMIGA.conta).at(-1)?.texto;
-ok([...DESCULPAS_SAIR.f.normal, ...DESCULPAS_SAIR.f.cheio].includes(tchau), `Cecília se despede com uma desculpa: "${tchau}"`);
-ok(!chats.some((m) => m.c === dario.AMIGA.conta && [...DESCULPAS_SAIR.m.normal, ...DESCULPAS_SAIR.m.cheio].includes(m.texto)), 'o Dario não se despede');
-ok(geada.every((x) => x.amiga), 'a Geada não tem IA e continua no mundo');
-cec.amigaEntrar('irmao', true); ok(!cec.amiga, 'quem entra enquanto a IA está fora não traz a Cecília de volta');
-s.iaAcabouAte = 0;
-// volta na conferência seguinte: até 30 s depois de sair (amigaFora.chk), e a saída pode atrasar até 40 s se ela estava lutando
-for (let i = 0; i < 45 && !cec.amiga; i++) esp(1);
-ok(dario.amiga && cec.amiga && temDario(), 'a IA voltou: a Cecília loga de novo');
-ok(dario.amigaDono === 'andre', 'o Dario continua acompanhando quem estava com ele');

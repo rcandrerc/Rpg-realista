@@ -8,6 +8,8 @@
 import { ARVORES_PLANTIO as AP, PLANTIO, ITENS, naBaseCla } from './dados.js';
 import { contar, tirar, gastarVigor, NIVEL_MAX } from './progresso.js';
 import { chaoDePlantar, quadradosDePlantar } from './plantio-mapa.js';
+import { raioCidade, retPredio } from './cidade.js';
+import { retGovernador, estradaNoRet } from './base.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const Q = PLANTIO.quadrado;
@@ -81,9 +83,18 @@ export const Plantio = {
       if (qs.some(([i, k]) => this.plantioQ.has(i + ',' + k))) return por('Já tem árvore nesse quadrado');
       // terreno do jogador: só o dono planta (o quadrado inteiro dentro do terreno, sem peça nem horta em cima)
       const noLote = L && qs.every(([i, k]) => i * Q >= L.def.x0 && (i + 1) * Q <= L.def.x1 && k * Q >= L.def.z0 && (k + 1) * Q <= L.def.z1);
+      // terra da cidade do próprio clã (André 2026-12-24: "eu quero ser capaz de plantar árvores no meu terreno... agora só
+      // existe terreno do clã"): planta fora das fazendas, longe de prédio, da Casa do Governador e da estrada
+      const naCidade = !noLote && this.cidadeParaPlantar(j, c.i * Q, c.k * Q, c.i * Q + Q * (grande ? 2 : 1), c.k * Q + Q * (grande ? 2 : 1));
+      if (naCidade && typeof naCidade === 'string') return por(naCidade);
+      if (naCidade) {
+        if (this.pertoNaMata(c.l.x, c.l.z).some((o) => Math.hypot(o.x - c.l.x, o.z - c.l.z) < o.r + PLANTIO.folga)) return por('Perto demais de outra árvore ou pedra');
+        c.lote = 'cid:' + naCidade.k;
+        return true;
+      }
       const areas = qs.map(([i, k]) => areaPlantio(i, k));
-      if (!noLote && qs.some(([i, k]) => naBaseCla((i + 0.5) * Q, (k + 0.5) * Q))) return por('Aqui é a base de um clã: só dá para plantar no seu lote'); // André 2026-11-22: base pode ficar em área de plantio
-      if (!noLote && !areas.every((a) => a && a === areas[0])) return por(grande ? 'A árvore antiga precisa de 2 x 2 quadrados livres' : 'Aqui não dá para plantar. Plante longe de construção, estrada, vila e água, ou no seu terreno');
+      if (!noLote && qs.some(([i, k]) => naBaseCla((i + 0.5) * Q, (k + 0.5) * Q))) return por('Aqui é a cidade de outro clã: plante na terra da sua cidade ou nas fazendas'); // André 2026-11-22: base pode ficar em área de plantio
+      if (!noLote && !areas.every((a) => a && a === areas[0])) return por(grande ? 'A árvore antiga precisa de 2 x 2 quadrados livres' : 'Aqui não dá para plantar. Plante nas fazendas da Clareira e do Juncal ou na terra da sua cidade');
       if (noLote) {
         const x0 = c.i * Q, z0 = c.k * Q, x1 = x0 + Q * (grande ? 2 : 1), z1 = z0 + Q * (grande ? 2 : 1);
         if (L.pecas.some((pc) => pc.x > x0 - 0.8 && pc.x < x1 + 0.8 && pc.z > z0 - 0.8 && pc.z < z1 + 0.8)) return por('Tem construção nesse quadrado');
@@ -95,28 +106,55 @@ export const Plantio = {
     };
     const ok = cand.find(serve);
     if (!ok) { aviso(motivo || 'Não dá para plantar aqui'); return null; }
-    if (ok.lote && this.loteTravado(this.lotes.get(ok.lote), aviso)) return null;
-    // limite do mundo (André 2026-11-17: no máximo 8-9 mil árvores no total): cheio, só planta quando alguém cortar uma
-    if (!ok.lote && this.plantadasNasAreas() >= PLANTIO.maxMundo) { aviso(`O mundo já tem ${PLANTIO.maxMundo} árvores plantadas. Corte uma árvore adulta para abrir espaço`); return null; }
+    if (ok.lote && this.lotes?.has(ok.lote) && this.loteTravado(this.lotes.get(ok.lote), aviso)) return null;
+    // o limite do mundo (12 mil, PLANTIO.maxMundo) saiu em 2026-12-24 (André, "remoção aprovada"): planta-se só nas fazendas
+    // (FAZENDAS_PLANTIO) e o tamanho delas é o limite. Cheias, só quando alguém cortar uma de lá
+    if (!ok.lote && this.fazendasCheias()) { aviso('As fazendas de plantio estão cheias. Corte uma árvore adulta lá para abrir espaço'); return null; }
     // sem limite de mudas crescendo (André 2026-12-01: "não existe mais limite. Se eu quiser plantar 100 árvores num dia, eu
     // posso"); antes parava em PLANTIO.mudasMax. Remoção aprovada por ele.
     return ok;
   },
-  // árvores plantadas fora dos terrenos (as que contam no PLANTIO.maxMundo)
-  plantadasNasAreas() { let n = 0; for (const P of this.plantadas.values()) if (!P.lote) n++; return n; },
+  // a cidade do clã de j onde cabe o retângulo (x0, z0)-(x1, z1): a base (B), um motivo (texto) quando é a terra dela mas
+  // não dá, ou null quando não é a terra da cidade dele
+  cidadeParaPlantar(j, x0, z0, x1, z1) {
+    const B = this.baseDe?.(j); if (!B) return null;
+    const raio = raioCidade(B); if (!(raio > 0)) return null;
+    if ([[x0, z0], [x1, z0], [x0, z1], [x1, z1]].some(([x, z]) => Math.hypot(x - B.x, z - B.z) > raio - 0.5)) return null;
+    const R = { x0, z0, x1, z1 }, cruza = (o, f) => o && R.x0 < o.x1 + f && R.x1 > o.x0 - f && R.z0 < o.z1 + f && R.z1 > o.z0 - f;
+    if (cruza(retGovernador(B.x, B.z), 1)) return 'Perto demais da Casa do Governador';
+    if ((B.cidade?.pr || []).some((p) => cruza(retPredio(B.x, B.z, p), 1))) return 'Perto demais de um prédio da cidade';
+    if (estradaNoRet(R)) return 'Em cima da estrada';
+    return B;
+  },
+  // fazendas cheias: as plantadas dentro delas (fora de terreno) já tomam todos os quadrados de plantar
+  fazendasCheias() {
+    if (this.plantioNasFazendas == null) {
+      let n = 0;
+      for (const P of this.plantadas.values()) if (!P.lote) { const [i, k] = quadradoDoTronco(P.x, P.z, !!AP[P.s]?.grande); if (chaoDePlantar(i, k)) n += AP[P.s]?.grande ? 4 : 1; }
+      this.plantioNasFazendas = n;
+    }
+    return this.plantioNasFazendas >= PLANTIO.mapa.n;
+  },
+  // árvores plantadas fora dos terrenos (dentro e fora das fazendas; o /saude mostra)
+  // contada uma vez e guardada até alguém plantar ou cortar (2026-12-23: com o mundo cheio de árvores, cada conta passava
+  // por todas)
+  plantadasNasAreas() {
+    if (this.plantioNasAreas == null) { let n = 0; for (const P of this.plantadas.values()) if (!P.lote) n++; this.plantioNasAreas = n; }
+    return this.plantioNasAreas;
+  },
   botarPlantada(P) {
     const T = AP[P.s], [i, k] = quadradoDoTronco(P.x, P.z, !!T.grande);
     this.plantadas.set(P.id, P);
     for (const [a, b] of quadradosDe(i, k, !!T.grande)) this.plantioQ.set(a + ',' + b, P.id);
     this.coletaveis.set(P.id, { id: P.id, tipo: 'arvore', x: P.x, z: P.z, r: r2(0.32 * P.sc), plantada: true });
-    this.plantioMudou = true; this.plantioLista = null;
+    this.plantioMudou = true; this.plantioLista = null; this.plantioNasAreas = null; this.plantioNasFazendas = null;
   },
   tirarPlantada(id) {
     const P = this.plantadas.get(id); if (!P) return;
     const T = AP[P.s], [i, k] = quadradoDoTronco(P.x, P.z, !!T?.grande);
     for (const [a, b] of quadradosDe(i, k, !!T?.grande)) if (this.plantioQ.get(a + ',' + b) === id) this.plantioQ.delete(a + ',' + b);
     this.plantadas.delete(id); this.coletaveis.delete(id); this.veiosComuns.delete(id);
-    this.plantioMudou = true; this.plantioLista = null;
+    this.plantioMudou = true; this.plantioLista = null; this.plantioNasAreas = null; this.plantioNasFazendas = null;
   },
   // dá para cortar? '' = dá. Muda e jovem ninguém corta; no terreno, só o dono
   motivoCortarPlantada(j, no) {
@@ -147,16 +185,23 @@ export const Plantio = {
     this.plantioMudou = false;
     return [...this.plantadas.values()].map((P) => [+P.id.slice(1), P.s, P.x, P.z, P.ry, P.sc, P.dono, P.quando, P.lote || null, ...(P.rc ? [P.rc] : [])]); // rc: o recruta que plantou (Fazenda > árvore)
   },
+  // 2026-12-24 (André: "tem árvore dentro da minha casa... tudo que é canto", "Bora fazer isso"; "remoção aprovada" no PR):
+  // ao carregar, a árvore plantada fora de terreno que não está num quadrado das fazendas de plantio (FAZENDAS_PLANTIO,
+  // o mapa shared/plantio-mapa.js) sai do mundo: as antigas do mapa inteiro, no mar, dentro de casa e de cidade.
+  // As de enfeite (shared/arvores-enfeite.js) e as do terreno (lote) ficam.
   carregarPlantio(lista) {
     if (!Array.isArray(lista)) return;
+    let fora = 0;
     for (const v of lista) {
       if (!Array.isArray(v) || !AP[v[1]] || !Number.isFinite(+v[0]) || !Number.isFinite(+v[2]) || !Number.isFinite(+v[3])) continue;
       const P = { id: 'p' + v[0], s: v[1], x: +v[2], z: +v[3], ry: +v[4] || 0, sc: +v[5] || 1, dono: String(v[6] || ''), nome: '', quando: +v[7] || this.agoraMs(), ...(v[8] ? { lote: String(v[8]) } : {}), ...(v[9] ? { rc: String(v[9]) } : {}) };
       const [i, k] = quadradoDoTronco(P.x, P.z, !!AP[P.s].grande);
+      this.plantioProx = Math.max(this.plantioProx, +v[0] + 1); // o número não volta a ser usado, nem o da que saiu
+      if (!P.lote && !quadradosDe(i, k, !!AP[P.s].grande).every(([a, b]) => chaoDePlantar(a, b))) { fora++; continue; } // fora das fazendas: sai do mundo
       if (this.plantadas.has(P.id) || quadradosDe(i, k, !!AP[P.s].grande).some(([a, b]) => this.plantioQ.has(a + ',' + b))) continue;
       this.botarPlantada(P);
-      this.plantioProx = Math.max(this.plantioProx, +v[0] + 1);
     }
-    this.plantioMudou = false;
+    this.plantioMudou = fora > 0; // tirou alguma: grava a lista nova no banco
+    this.plantioForaTiradas = fora;
   },
 };

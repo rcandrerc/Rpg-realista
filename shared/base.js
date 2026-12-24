@@ -9,15 +9,15 @@
 // Estado (tabela mundo 'bases_cla'): { [k]: { k, x, z, raca, n (nome do clã), dono (conta do líder ou 'npc:' + id),
 // nomeDono, nv, taxa (ms: semanas pagas até aqui), c (ms) } }. k = 'j' + conta (jogador) ou 'n' + id (clã bot).
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
-import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
+import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, BOSSES_MUNDO, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
 import { guardar } from './progresso.js';
-import { lerCidade, retPredio, raioCidade } from './cidade.js';
+import { lerCidade, retPredio, raioCidade, migrarForja } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { LUGARES_MUNDO, ESTRADAS_MUNDO, RIOS_MUNDO, ARENAS_BOSS, ARENA_PVP, ARENA_X1, terraEm } from './mundo.js';
 import { alturaMontanha, alturaMontanhaOrig, gradeOrigEm, noLago, gradeDoMundo, AGUA } from './relevo.js';
-import { nivelDaBase, caminhoDaBase, chaoDasBases, meioDoPlato, TERRAPLENO } from './terrapleno.js';
+import { nivelDaBase, caminhoDaBase, chaoDasBases, meioDoPlato, rampaAteVizinhas, TERRAPLENO } from './terrapleno.js';
 
 const B_ = () => CLA.base;
 // o nível do clã escolhe o nível da base pela tabela CLA.base.mapa (Era da cidade, a forja no Nv 4+)
@@ -30,7 +30,9 @@ const r2 = (v) => +v.toFixed(2);
 export function territorioDe(x, z) {
   const G = gradeDoMundo(), T = G ? terraEm(G, x, z) : null;
   if (!T) return G ? null : (x < B_().divisa ? 'chama' : 'geada');
-  if (T.id === 'vael') return x < B_().divisa ? 'chama' : 'geada';
+  // mapa novo (2026-12-23): a Clareira (Chama) fica no alto do lobo oeste e o Juncal (Geada) embaixo; no Continente de
+  // Vael o chão é da raça da vila mais perto (a linha do meio entre os dois totens)
+  if (T.id === 'vael') { const c = TOTENS.lista.find((t) => t.id === 'clareira'), g = TOTENS.lista.find((t) => t.id === 'juncos'); return Math.hypot(x - c.x, z - c.z) <= Math.hypot(x - g.x, z - g.z) ? 'chama' : 'geada'; }
   return 'livre';
 }
 
@@ -45,6 +47,7 @@ function proibido() {
   const praca = MAPA_CLAREIRA.vila?.praca; if (praca) circ.push({ x: praca.x, z: praca.z, r: 45 + P.vila, nome: 'a Vila da Clareira' });
   for (const l of LUGARES_MUNDO) circ.push({ x: l.x, z: l.z, r: l.r + (l.tipo === 'vila' ? P.vila : P.lugar), nome: l.nome || (l.tipo === 'caca' ? 'um campo de caça' : 'um lugar do mapa') });
   for (const l of [...(MAPA_CLAREIRA.caca || []), ...(MAPA_CLAREIRA.mina || [])]) circ.push({ x: l.x, z: l.z, r: (l.r || 8) + P.lugar, nome: l.nome || 'um campo' });
+  for (const l of MAPA_CLAREIRA.caca || []) for (const [x, z] of l.espalhado ? l.centros : []) circ.push({ x, z, r: l.rg + P.lugar, nome: l.nome || 'um campo' }); // grupos espalhados (GRUPOS_CACA, 23/12)
   for (const l of MAPA_CLAREIRA.veios || []) circ.push({ x: l.x, z: l.z, r: 3, nome: 'um veio' });
   for (const a of [...ARENAS_BOSS, ARENA_PVP, ARENA_X1]) circ.push({ x: a.x, z: a.z, r: a.r + P.lugar, nome: 'uma arena' });
   for (const n of MAPA_CLAREIRA.npcs || []) circ.push({ x: n.x, z: n.z, r: P.npc, nome: n.nome || 'um NPC' });
@@ -65,10 +68,45 @@ const distSeg = (x, z, [ax, az], [bx, bz]) => {
   return Math.hypot(x - ax - t * dx, z - az - t * dz);
 };
 
+// a estrada que passa a menos de L.r (a largura dela + a folga das bases) do retângulo R { x0, z0, x1, z1 }, ou ''
+// (André 2026-12-23: "a gente não tinha colocado nenhuma restrição em construir clã em estrada?... daqui a pouco vão ter mil
+// clãs cobrindo estrada"). A base olhava só o quadrado do Nv 6 (31 m do centro), e a cidade cresce até 60 m (CIDADE.raio):
+// os prédios iam para cima da estrada (a Guarda da Chama em -300,40, e os bots presos em cima dela). Vale para todo prédio
+// da cidade, do jogador e do líder bot (shared/cidade.js motivoPredio)
+export function estradaNoRet(R) {
+  const ate = (px, pz) => Math.hypot(Math.max(R.x0 - px, 0, px - R.x1), Math.max(R.z0 - pz, 0, pz - R.z1));
+  const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, meia = Math.hypot(R.x1 - R.x0, R.z1 - R.z0) / 2;
+  for (const L of proibido().linhas) {
+    if (L.nome !== 'a estrada') continue;
+    for (let i = 1; i < L.l.length; i++) {
+      const a = L.l[i - 1], b = L.l[i];
+      if (distSeg(cx, cz, a, b) >= L.r + meia) continue;
+      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1));
+      for (let k = 0; k <= n; k++) if (ate(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) < L.r) return L.nome;
+    }
+  }
+  return '';
+}
+
 // os retângulos da base inteira (o centro no Nv 6 e os 6 lotes), a partir do centro
 export function retangulosBase(x, z) { // a área de fundar e de chão nivelado da cidade
   const P = B_(), hc = P.niveis[P.niveis.length - 1].centro / 2, h = P.lote / 2;
   return [{ x0: x - hc, z0: z - hc, x1: x + hc, z1: z + hc, centro: true }, ...P.lugares.map(([dx, dz]) => ({ x0: x + dx - h, z0: z + dz - h, x1: x + dx + h, z1: z + dz + h }))];
+}
+
+// a cidade em (x, z) chegaria perto da arena de um boss de mundo? (André 2026-12-24: "não existe nenhuma restrição para
+// construir vila próximo do boss... tem uma vila... praticamente em cima do boss que eu acabei de matar... não pode").
+// A conta é pela cidade no tamanho máximo (a Capital, 60 m), para ela nunca crescer para cima da arena: centro a pelo
+// menos arena + CLA.base.boss (50 m de vão) + 60 m. Vale para fundar e mudar, jogador e líder bot (motivoBase), e as que
+// já estavam perto mudam sozinhas uma vez (shared/cidade.js tirarDoBoss). '' = longe de todo boss
+export function bossPerto(x, z) {
+  const rMax = Math.max(...CIDADE.raio);
+  for (const A of ARENAS_BOSS) {
+    if (A.vazia) continue;
+    const min = A.r + B_().boss + rMax, d = Math.hypot(A.x - x, A.z - z);
+    if (d < min) return `Muito perto do boss ${BOSSES_MUNDO[A.id]?.nome || ''} (${Math.round(d)} m; o mínimo é ${Math.round(min)} m)`.replace('boss  (', 'boss (');
+  }
+  return '';
 }
 
 // por que a base não pode ficar em (x, z) ('' = pode). raca: a do líder; outras: as bases que já existem (menos a dele)
@@ -77,6 +115,7 @@ export function motivoBase(x, z, raca, outras = []) {
   const t = territorioDe(x, z);
   if (!t) return 'Aqui é água: procure terra firme';
   if (t !== 'livre' && raca && t !== raca) return `Aqui é território da ${RACAS[t]?.nome || t}. Nas terras do começo, só no território da sua raça (Ilha do Meio e Aurora são livres)`;
+  const boss = bossPerto(x, z); if (boss) return boss;
   for (const o of outras) { const d = Math.hypot(o.x - x, o.z - z); if (d < P.distMin) return `Muito perto da base ${o.n ? 'do clã ' + o.n : 'de outro clã'} (${Math.round(d)} m; o mínimo é ${P.distMin} m)`; }
   // a distância conta do desenho de verdade da base no Nv 6 (o centro e os 6 lotes), não de um círculo em volta dela
   // (André 2026-11-22: "n existe lugar nenhum possível"): o vão entre os lotes pode chegar perto de estrada, rio etc.
@@ -151,6 +190,7 @@ export function arvoresDaBase(x, z, pr = []) {
 // a forja (Nv 4+) e os prédios da cidade; nenhum lote com área (o do líder só guarda o Baú do Clã)
 function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N }) {
   const G = CIDADE.governador, x0 = B.x, z0 = B.z;
+  migrarForja(B); // a forja de antes vira o prédio dela, pronto (uma vez)
   if (B.cidade?.gov || !G.dentro) casa(G.m + (B.cidade?.gov ? '_obra' : ''), 0, 0, 0); // em obra: a meia parede (CIDADE.obraGov)
   else { // pronta: de entrar (o piso, as paredes com o vão da porta e os móveis lá dentro; CIDADE.governador.dentro)
     const c = casa(G.m, 0, 0, 0, 1, false), D = G.dentro;
@@ -163,18 +203,10 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
   // o Armazém pronto (CIDADE.predios.armazem, André 2026-12-19 "o baú do clã morreu"): o Baú do Clã abre lá dentro (arm: 1, o
   // app não desenha o baú); sem Armazém (cidade cheia), o baú de sempre na frente da casa
   const A = (B.cidade?.pr || []).find((p) => p.t === 'armazem' && !(p.obra > 0)), TA = CIDADE.predios.armazem;
-  let bau = B.bauSolto ? null : { ...frente, arm: 1 }; // arm: 1 também sem Armazém pronto: o baú nunca é desenhado (André 2026-12-19: nem aparecer e sumir)
+  let bau = B.bauSolto ? null : { ...frente, arm: (B.cidade?.pr || []).some((p) => p.t === 'armazem') ? 1 : 0 }; // arm: 1 também sem Armazém pronto: o baú nunca é desenhado (André 2026-12-19: nem aparecer e sumir)
   if (A && TA?.bau) { const [bx, bz] = naPeca({ x: x0 + A.lx, z: z0 + A.lz, ry: (A.r | 0) * Math.PI / 2 }, TA.bau[0], TA.bau[1]); bau = { x: r2(bx), z: r2(bz), y: r2(chao(x0 + A.lx, z0 + A.lz) + CIDADE.dentro[TA.m].piso), arm: 1 }; }
   const mesa = B.mesaSolta || CIDADE.mesaNaTaverna ? null : { x: r2(x0 + G.mesa[0]), z: r2(z0 + G.mesa[1]), ry: 0, y: baixo(G.mesa[0], G.mesa[1], 2.4) };
   if (mesa) caixa(mesa.x, mesa.z, 0, 1.8, 0.55, mesa.y + 0.78);
-  let forja = null;
-  if (nv >= 4 && !B.forjaFora) {
-    const [fl, fz] = Array.isArray(B.forjaP) ? B.forjaP : G.forja, c = casa('forja', fl, fz, 0, 1.4);
-    forja = { x: r2(c.x - 1.6), z: r2(c.z + 0.3), fx: c.x, fz: r2(c.z - 1.4), bx: r2(c.x + 1.2), bz: r2(c.z + 0.5), ...(B.fogoForja > Date.now() ? { fogo: B.fogoForja } : {}) };
-    caixa(forja.x, forja.z, 0, 0.45, 0.3, chao(forja.x, forja.z) + 0.8);
-    caixa(forja.fx, forja.fz, 0, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6);
-    caixa(forja.bx, forja.bz, 0, 1.0, 0.5, chao(forja.bx, forja.bz) + 0.89);
-  }
   // casa de entrar (cidade viva parte 3, CIDADE.dentro): o desenho do prédio, o piso do térreo e as quatro paredes com o vão da porta
   // T: o de dentro do tipo de prédio (CIDADE.predios[t].dentro: os móveis lá dentro e os enfeites da frente, a taverna)
   const entrar = (m, lx, lz, ry, T) => {
@@ -190,13 +222,24 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
       // a casa por dentro (INTERIORES: parede de tábuas, cama, mesa, balcão...): as caixas dela, no espaço da casa (o enfeite fica no meio)
       if (INTERIORES[mm]) { for (const [ix, iz, w2, d2, al] of INTERIORES[mm].sol) { const [x2, z2] = naPeca(c, qx + ix, qz + iz); caixa(x2, z2, ry, w2, d2, e.y + al); } return; }
       // banco sem sólido e mesa só o tampo (os bancos dela também): senta-se neles (cidadeSentar)
-      if (mm === 'mesa') caixa(e.x, e.z, e.ry, 1.42, 0.55, e.y + M2.alto); else if (mm === 'mesa_cla') caixa(e.x, e.z, e.ry, 1.8, 0.55, e.y + 0.78); else if (mm !== 'banco') caixa(e.x, e.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), e.y + (M2.alto || 2.2));
+      if (mm === 'mesa') caixa(e.x, e.z, e.ry, 1.42, 0.55, e.y + M2.alto); else if (mm === 'mesa_cla') caixa(e.x, e.z, e.ry, 1.8, 0.55, e.y + 0.78);
+      else if (mm === 'mesas_bar') for (const [bx, bz] of JANTAR.bar.mesas) { const [x2, z2] = naPeca(c, qx + bx, qz + bz); caixa(x2, z2, ry, JANTAR.bar.raio * 0.9, JANTAR.bar.raio * 0.9, e.y + 0.78); } // as mesinhas de bar: só os tampos (os banquinhos ficam livres para sentar)
+      else if (mm !== 'banco') caixa(e.x, e.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), e.y + (M2.alto || 2.2));
     };
     for (const [mm, qx, qz, qry] of T?.moveis || []) movel(mm, qx, qz, qry, c.y + D.piso);
     for (const [mm, qx, qz, qry] of T?.fora || []) movel(mm, qx, qz, qry);
     return c;
   };
-  predios(B, casa, enfeite, entrar);
+  // a forja do clã (prédio da cidade, André 2026-12-23): pronta, vale a bigorna (na frente), a fornalha (no fundo do telheiro) e a
+  // bancada (do lado); o telheiro não gira (CIDADE.predios.forja.semGiro). Em obra, só a obra
+  const { forjaC: c } = predios(B, casa, enfeite, entrar);
+  let forja = null;
+  if (c) {
+    forja = { x: r2(c.x - 1.6), z: r2(c.z + 0.3), fx: c.x, fz: r2(c.z - 1.4), bx: r2(c.x + 1.2), bz: r2(c.z + 0.5), ...(B.fogoForja > Date.now() ? { fogo: B.fogoForja } : {}) };
+    caixa(forja.x, forja.z, 0, 0.45, 0.3, chao(forja.x, forja.z) + 0.8);
+    caixa(forja.fx, forja.fz, 0, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6);
+    caixa(forja.bx, forja.bz, 0, 1.0, 0.5, chao(forja.bx, forja.bz) + 0.89);
+  }
   // André 2026-12-18 ("não vai existir mais lote de ninguém, só existe o lote da cidade"): sem quintal. O lote 1 do líder
   // (jogador) fica sem área nenhuma, no centro: só guarda o Baú do Clã (L.bauCla) e não aparece no app (cofre)
   const lotes = B.k[0] === 'n' ? [] : [{ i: 1, x0, z0, x1: x0, z1: z0, cofre: 1 }];
@@ -204,23 +247,23 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
 }
 // os prédios da cidade (construção livre, shared/cidade.js): pronto = o modelo; em obra = a meia parede (ou caixotes)
 function predios(B, casa, enfeite, entrar) {
+  let forjaC = null; // o desenho da forja pronta (a primeira): de onde saem a bigorna, a fornalha e a bancada
   for (const p of B.cidade?.pr || []) {
     const T = CIDADE.predios[p.t]; if (!T) continue;
     if (p.obra > 0 && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2); continue; } // em obra: meia parede e andaime (o modelo da obra)
     if (entrar && CIDADE.dentro?.[T.m] && !(p.obra > 0)) { entrar(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2, T.dentro); continue; } // de entrar (cidade viva)
     if (p.obra > 0) { enfeite('caixotes', p.lx - 0.8, p.lz, 0); enfeite('carga', p.lx + 1, p.lz + 0.4, 0.4); continue; }
     const M = MODELOS_VILA[T.m]; if (!M) continue;
-    if (M.w) casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2); else enfeite(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2);
+    if (M.w) { const c = casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2, T.esc || 1); if (p.t === 'forja' && !forjaC) forjaC = c; } else enfeite(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2);
     const R = (p.r | 0) * Math.PI / 2;
     for (const [mm, qx, qz, qry] of [...(T.bancos || []), ...(T.enfeites || [])]) { const [x, z] = naPeca({ x: p.lx, z: p.lz, ry: R }, qx, qz); enfeite(mm, x, z, R + qry); } // os bancos e os lampiões da praça
   }
+  return { forjaC };
 }
 // R menos o miolo M (M dentro de R): as até 4 faixas em volta (esquerda, direita, fundo e frente)
 const retsMenos = (R, M) => [{ x0: R.x0, z0: R.z0, x1: M.x0, z1: R.z1 }, { x0: M.x1, z0: R.z0, x1: R.x1, z1: R.z1 }, { x0: M.x0, z0: R.z0, x1: M.x1, z1: M.z0 }, { x0: M.x0, z0: M.z1, x1: M.x1, z1: R.z1 }].filter((q) => q.x1 - q.x0 > 0.01 && q.z1 - q.z0 > 0.01);
 // o retângulo da Casa do Governador: onde a cidade não constrói
 export const retGovernador = (x, z) => { const [a, b, c, d] = CIDADE.governador.centro; return { x0: x + a, z0: z + b, x1: x + c, z1: z + d, centro: true }; };
-// a forja do clã (Nv 4+, montada) também ocupa o chão da cidade
-export const retForjaCidade = (B) => { if (nvBase(B.nv) < 4 || B.forjaFora) return null; const [fl, fz] = Array.isArray(B.forjaP) ? B.forjaP : CIDADE.governador.forja; return { x0: B.x + fl - 3.5, z0: B.z + fz - 3.5, x1: B.x + fl + 3.5, z1: B.z + fz + 3.5 }; };
 export function montarBase(B) {
   const nv = nvBase(B.nv), N = B_().niveis[nv], x0 = B.x, z0 = B.z;
   const pecas = [], sol = [];
@@ -363,9 +406,12 @@ export const Base = {
       const m = B.k[0] === 'n' ? TERRAPLENO.meio : meioDoPlato(raioCidade(B));
       const c = C[B.k]; if (c && c.x === B.x && c.z === B.z && c.m === m) continue;
       const n = nivelDaBase(B, proibido().circ, m);
-      C[B.k] = { k: B.k, x: B.x, z: B.z, m, y: n ? n.y : null, wmax: n ? n.wmax : 0, estrada: null };
+      C[B.k] = { k: B.k, x: B.x, z: B.z, m, y: n ? n.y : null, wp: n ? n.wmax : 0, wmax: n ? n.wmax : 0, estrada: null };
     }
     const todos = Object.values(C);
+    // nenhuma cidade mexe no chão de outra (André 2026-12-23): a rampa para na metade do vão até a vizinha (refeito a
+    // cada vez: uma cidade nova ou mudada perto encurta a rampa das que já estavam)
+    for (const c of todos) c.wmax = c.y == null ? 0 : +Math.max(0, Math.min(c.wp ?? c.wmax, rampaAteVizinhas(c, todos))).toFixed(1);
     chaoDasBases(todos);
     let novo = false;
     for (const c of todos) if (c.estrada === null) { c.estrada = c.y == null ? [] : caminhoDaBase(c, c.y, todos.filter((o) => o.k !== c.k)); novo = true; }
@@ -438,9 +484,9 @@ export const Base = {
     const D = this.basesDesenho?.[B.k]; if (!D) return null;
     // a base virou cidade (André 2026-12-18: "a cidade é meu lote... posso fazer o que eu quiser na cidade"): o dono
     // constrói casa, móveis, horta, cerca e torre em qualquer ponto da terra da cidade (o círculo do raio da Era), menos em
-    // cima da Casa do Governador, da forja, do Baú e da Mesa do Clã e dos prédios da cidade (prontos ou em obra)
+    // cima da Casa do Governador, do Baú e da Mesa do Clã e dos prédios da cidade (prontos ou em obra)
     const raio = raioCidade(B), caixaRet = (R, f = 0.3) => ({ x: (R.x0 + R.x1) / 2, z: (R.z0 + R.z1) / 2, cos: 1, sen: 0, hw: (R.x1 - R.x0) / 2 + f, hd: (R.z1 - R.z0) / 2 + f });
-    const F = retForjaCidade(B), pr = (B.cidade?.pr || []).map((p) => retPredio(B.x, B.z, p)).filter(Boolean);
+    const F = null, pr = (B.cidade?.pr || []).map((p) => retPredio(B.x, B.z, p)).filter(Boolean);
     // a Casa do Governador pronta (de entrar) tem o salão de baixo livre para decorar (CIDADE.governador.dentro.decorar):
     // bloqueia só o resto do retângulo dela (as 4 faixas em volta do salão), a porta e o canto do Intendente; o piso de
     // tábuas (sol piso) não bloqueia, e as paredes e os móveis da casa já estão em D.sol
@@ -468,9 +514,17 @@ export const Base = {
   // aviso para todo app). O que muda é só quando: o mesmo aviso, uma vez, no fim do bloco
   juntarAvisosBases(fn) {
     if (this._basesAdiadas) return fn();
-    this._basesAdiadas = { n: 0 };
-    let n = 0;
-    try { return fn(); } finally { n = this._basesAdiadas.n; this._basesAdiadas = null; if (n) this.avisarBases(); }
+    this._basesAdiadas = { n: 0, d: 0 };
+    let n = 0, d = 0;
+    try { return fn(); } finally { ({ n, d } = this._basesAdiadas); this._basesAdiadas = null; if (n) this.avisarBases(); else if (d) this.avisarBasesDado(); }
+  },
+  // só um número do desenho mudou (o farm guardado num prédio da cidade, cid.fm): manda as bases que mudaram e grava, sem
+  // refazer o desenho, os sólidos e os lotes de todas as bases nem avisar o lote 1 de cada uma (André 2026-12-23: "coletar os
+  // itens da Farm pedreira e madeireira da vila tá dando uma lagg absurdo"; o Poco remontava a cidade a cada colheita)
+  avisarBasesDado() {
+    if (this._basesAdiadas) { this._basesAdiadas.d++; return; }
+    this.enviarBasesMudadas();
+    this.salvarBases();
   },
   // ---------- taxa ----------
   taxaBaseNpc(B) { return CIDADE.semTaxa ? 0 : nivelBase(B.nv).taxa | 0; }, // a taxa da semana (contas do cofre do clã bot, shared/cla.js)
@@ -643,7 +697,7 @@ export const Base = {
     const D = B && this.basesDesenho?.[B.k]; if (!D) return null;
     if (D.mesa) return D.mesa;
     // na cidade, a mesa da Taverna pronta (CIDADE.mesaNaTaverna; a peça mesa_cla de CIDADE.predios.taverna.dentro, y = o piso)
-    if (B.cidade && CIDADE.mesaNaTaverna) { const t = D.pecas?.find((o) => o.m === 'mesa_cla'); return t ? { x: t.x, z: t.z, ry: t.ry, y: t.y, tav: 1 } : null; }
+    if (B.cidade && CIDADE.mesaNaTaverna) { const t = D.pecas?.find((o) => o.m === 'mesas_bar' || o.m === 'mesa_cla'); return t ? { x: t.x, z: t.z, ry: t.ry, y: t.y, tav: 1, ...(t.m === 'mesas_bar' ? { bar: 1 } : {}) } : null; }
     const p = this.lotes?.get('q' + B.k.slice(0, 20) + '_1')?.pecas.find((o) => o.k === 'mesa_cla');
     if (!p) return null;
     // y: o chão onde a mesa está, com a fundação embaixo (André 2026-11-25: "vou poder pôr a fundação por baixo da mesa"):
@@ -775,7 +829,7 @@ export const Base = {
       const k = 'n' + C.id, E = this.clasNpc?.[C.id]; if (!E) continue;
       let B = this.basesCla[k];
       if (!B) {
-        const casa = RACAS[C.raca]?.casa || (C.raca === 'chama' ? { x: -6, z: 1 } : { x: 546, z: 43 });
+        const casa = RACAS[C.raca]?.casa || (C.raca === 'chama' ? { x: -6, z: 1 } : { x: 73, z: 559 });
         const p = acharLugarBase(casa.x, casa.z, C.raca, Object.values(this.basesCla)); if (!p) continue;
         const nomeL = this.amigosIa?.find((x) => x.AMIGA.id === C.lider)?.AMIGA.nome || C.lider;
         B = this.basesCla[k] = { k, x: p.x, z: p.z, raca: C.raca, n: C.n, dono: 'npc:' + C.lider, nomeDono: nomeL, nv: E.nv || 1, taxa: Date.now(), c: Date.now(), donos: {} };

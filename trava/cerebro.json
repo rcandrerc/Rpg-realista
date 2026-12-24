@@ -2,17 +2,17 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "raid diária do boss de mundo por lado (André 2026-12-22)",
+  "nota": "TRAVA DESLIGADA André 22/12: mexer no cérebro dos bots sem pedir, contar no relatório das 9h",
   "arquivos": {
-    "shared/regra-bot.js": "0eeef764f0f295b985d434b5bb45f90c75e8a02bcecd37ca14456c2f59ac8743",
-    "shared/amiga.js": "f97484b59ad6bdc752df9f2f3c0a1acefe36456379428f568aad1cd163d39c5c",
+    "shared/regra-bot.js": "ea7c7c2beecf5754f626d29eec6b3dab73c14dcadf3d027404ff0e09d6e529a6",
+    "shared/amiga.js": "38f0dc2cb5d86e5f35ee4e9fb2bf98bcd948ea52915bb74807491753fc26e494",
     "shared/cerebro.js": "a7e0a9945bcaaf7f2026e945f1d93d34b254a931221aba36a2d50122527ee0b0",
-    "shared/leilao-bots.js": "db0a6b2ebcaa6e0cf0bdbac44d626a91dc11271d2e486362eda9f91ce51def06",
+    "shared/leilao-bots.js": "f11daacd137cbd67dfc9007ccf82863dbd29cb46ad80269360f963cf66f491dd",
     "shared/revanche.js": "07c28188f84d8f137300acf2cc1e6d6cafc995690bf4b16c40049cf2f3746686",
     "server/ia-amiga.js": "2d5eda3d82ab818e6b61dc502c35586cba200939f2c5a6f4f224d93ffb94151c",
     "ferramentas/testes/regra-unica-bots.mjs": "2851c9859c3cdad8ed97008a6123696d4e813ff2ce38a1236fa494b4690a2b90",
     "ferramentas/testes/trava-cerebro-unico.mjs": "a74c1b9840185c586a44584d81cd75b7f18a0b920af04930a2a10a7a6c0da8ec",
-    "ferramentas/trava/trava.mjs": "a72318c438f3739221befbacee9ed040ff2eb619c0744ec1c35b486a8235d7a2",
+    "ferramentas/trava/trava.mjs": "cf11592237a5eb3d5a8493a2470b77790134b418afee8b68d8e0082fa19c6ed3",
     ".github/workflows/trava-cerebro.yml": "863274cf6e0b71c0db7e8aeef8d7e33a0ffc22bcc828864bf0e1bf0199d1ce48"
   },
   "dados": {
@@ -127,6 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "qGybvcNDK1mI8nqL0cJxo5MHit1kGmh/ASIDIYPUNHfUPa3vgDSMmBBfs/LS/TUvihF9CwWqXC8ZSbLNkypiBQ==",
-  "assinaturaFuncoes": "lTzpUtoCPHtTpCiZ5AUr+s6m2nYG+zpdtfYvfrAZQezJZXvD7wvnI0mAAcEmB4mSAwBI1xzNEETxIdoss0C2AA=="
+  "assinatura": "ixTx42NCHY9bLTF+XMlyzKW5FrhZWr/JtkSlmGwvZkrjOsWQ2e6SLfaElFoOpsj6dfY0t1I6NIo7OUKsGITXBw==",
+  "assinaturaFuncoes": "kZRZRjobMHM67tyMyHwLVus+r0c6kpRmeq4J6Qj9X7RRvt1HCioFQ7ue5rfcZr1lCRAAzcSZsTuHa5Iudiv0AQ=="
 }

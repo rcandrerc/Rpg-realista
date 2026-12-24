@@ -7,11 +7,11 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES, CATALISADOR, ITENS, DIARIAS, BOSSES_MUNDO } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES, CATALISADOR, ITENS, DUNGEONS, DIARIAS, BOSSES_MUNDO } from './dados.js';
 import { territorioDe } from './base.js';
-import { contar } from './progresso.js';
+import { contar, tirar } from './progresso.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
-import { noDungeon } from './dungeon.js';
+import { noDungeon, rotaNaDungeon } from './dungeon.js';
 import { relevo } from './relevo.js';
 
 // o clã de qualquer bot, no formato de claDoRecruta ({ bot, C, E, conta } ou { conta do líder }): recruta do jogador, recruta
@@ -40,6 +40,8 @@ export function pisoVigorOrdem(vMax) { return CARAVANA.vigorPiso * vMax; }
 // ---------- MORAL DO DIA (MORAL.dia) ----------
 // o dia de Brasília (vira à meia-noite): o mesmo do contador de grind (a.grind)
 export const diaBrasilia = (t = Date.now()) => new Date(t - 3 * 3600e3).toISOString().slice(0, 10);
+// dias entre duas datas 'AAAA-MM-DD' (b - a)
+const diasEntre = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
 export const moralDoDiaLigada = () => !!(MORAL.ligado && MORAL.dia?.ligado);
 // horas da curva 'cai' de 100 a 0 (~3,56 h); a do dia é esticada para MORAL.dia.horas
 const horasCurva = () => { let v = 100, h = 0; for (const [de, r] of MORAL.cai) if (v > de) { h += (v - de) / r; v = de; } return h; };
@@ -369,7 +371,7 @@ export function jogadorDaCorridaBot(sim, j) {
   if (!C || C.acabou) return '';
   let r = '';
   for (const id of C.membros) {
-    const o = sim.jogadores.get(id); if (!o || o.bot) continue;
+    const o = sim.jogadores.get(id); if (!o || (o.bot && !C.cla)) continue; // a dungeon do clã bot (DUNGEON_CLA): o time todo é de bots
     if (o.corrida === C.id && (o.morto || sim.naCaverna(o))) return 'dentro';
     r = 'fora';
   }
@@ -387,6 +389,59 @@ export function sozinhoNaDungeonBot(sim, j, dt) {
   sim.teleportes = (sim.teleportes | 0) + 1;
   if (j.ia) { j.ia.viagem = null; j.ia.destrava = { x: j.x, z: j.z, t: sim.tempo }; }
   return true;
+}
+// ---------- CONTORNO (André 2026-12-23) ----------
+// "se existir algum obstáculo, o bot vai detectar e contornar o prédio. Porque amanhã eu posso estar com outro layout da
+// cidade... ou mudar a base completa de lugar": nada de mapa fixo de cidade. Preso (paredeAmiga) ou antes do destrava de
+// 15 s, o bot olha o chão de verdade em volta dele AGORA (relevo, prédios, muros, cercas, árvores, pedras, água: o mesmo que
+// segura o passo dele no servidor) numa grade de `passo` m até `raio` m e acha o caminho mais curto até o alvo; com o alvo
+// longe, até o ponto da grade mais perto dele, se esse ponto ficar pelo menos `ganho` m mais perto que onde ele está. Anda
+// por esses pontos; sem caminho, cai no desvio e no destrava de antes. Vale igual para todo bot (regra única)
+export const BOT_CONTORNO = { raio: 20, passo: 1, ganho: 3, espera: 2, porPonto: 1.2, chega: 0.7, rente: 4, folga: 0.45 }; // rente/folga: ponto a menos de 0,45 m de uma parede custa 4 passos a mais (amiga.js contornoAmiga: e nenhum passo cruza parede, nem a fina de 0,25 m)
+// de, alvo: {x, z}; livre(x, z) -> altura do chão ali ou null (não dá para ficar); sobe(ha, hb) -> dá o passo de a para b;
+// parede(xa, za, ha, xb, zb) -> true: tem parede fina no meio do passo (opcional); rente(x, z, h) -> true: o ponto fica colado
+// numa parede (opcional: vale, mas custa R.rente a mais, então o caminho passa pelo meio da porta e longe da quina).
+// Devolve a lista de pontos (sem o de saída) ou null
+export function contornoBot(de, alvo, livre, sobe, R = BOT_CONTORNO, parede = null, rente = null) {
+  const n = Math.round(R.raio / R.passo), L = 2 * n + 1, ox = de.x, oz = de.z;
+  const X = (i) => ox + (i - n) * R.passo, Z = (k) => oz + (k - n) * R.passo;
+  const alt = new Float64Array(L * L).fill(NaN), visto = new Uint8Array(L * L), cola = new Uint8Array(L * L); // cola: 0 = não visto, 1 = longe de parede, 2 = rente
+  const h = (c) => { if (Number.isNaN(alt[c])) { const v = livre(X(c % L), Z((c / L) | 0)); alt[c] = v == null ? -Infinity : v; } return alt[c]; };
+  const resta = (c) => Math.hypot(X(c % L) - alvo.x, Z((c / L) | 0) - alvo.z);
+  const ini = n * L + n; alt[ini] = livre(ox, oz) ?? de.y ?? 0; // onde ele está conta como chão (pode estar encostado na parede)
+  const g = new Float64Array(L * L).fill(Infinity), pai = new Int32Array(L * L).fill(-1);
+  const fila = [[resta(ini), ini]]; g[ini] = 0;
+  const por = (a, b) => { // fila de prioridade simples (heap)
+    fila.push([a, b]); let i = fila.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (fila[p][0] <= fila[i][0]) break; [fila[p], fila[i]] = [fila[i], fila[p]]; i = p; }
+  };
+  const tira = () => {
+    const t = fila[0], u = fila.pop(); if (fila.length) { fila[0] = u; let i = 0; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i; if (a < fila.length && fila[a][0] < fila[m][0]) m = a; if (b < fila.length && fila[b][0] < fila[m][0]) m = b; if (m === i) break; [fila[m], fila[i]] = [fila[i], fila[m]]; i = m; } }
+    return t;
+  };
+  let melhor = ini, dMelhor = resta(ini), fim = -1;
+  const d0 = dMelhor;
+  while (fila.length) {
+    const [, c] = tira(); if (visto[c]) continue; visto[c] = 1;
+    const dc = resta(c); if (dc < dMelhor) { dMelhor = dc; melhor = c; }
+    if (dc <= R.passo) { fim = c; break; }
+    const ci = c % L, ck = (c / L) | 0, hc = h(c);
+    for (let di = -1; di <= 1; di++) for (let dk = -1; dk <= 1; dk++) {
+      if (!di && !dk) continue; const i = ci + di, k = ck + dk; if (i < 0 || k < 0 || i >= L || k >= L) continue;
+      const b = k * L + i; if (visto[b]) continue;
+      const hb = h(b); if (hb === -Infinity || !sobe(hc, hb)) continue;
+      if (parede && parede(X(ci), Z(ck), hc, X(i), Z(k))) continue; // parede fina entre os dois pontos (cai entre os pontos da grade)
+      if (di && dk) { const s1 = ck * L + i, s2 = k * L + ci; if (h(s1) === -Infinity || h(s2) === -Infinity || !sobe(hc, h(s1)) || !sobe(hc, h(s2))) continue; } // sem cortar a quina
+      const ng = g[c] + (di && dk ? Math.SQRT2 : 1) + (rente && (cola[b] ||= rente(X(i), Z(k), hb) ? 2 : 1) === 2 ? R.rente : 0); if (ng >= g[b]) continue;
+      g[b] = ng; pai[b] = c; por(ng + resta(b), b);
+    }
+  }
+  if (fim < 0) { if (d0 - dMelhor < R.ganho) return null; fim = melhor; }
+  const l = []; for (let c = fim; c !== ini && c >= 0; c = pai[c]) l.push({ x: X(c % L), z: Z((c / L) | 0) });
+  l.reverse();
+  // tira os pontos do meio de uma reta (anda direto de quina em quina)
+  const r = []; for (let i = 0; i < l.length; i++) { const a = r[r.length - 1] || de, b = l[i], c = l[i + 1]; if (c && Math.abs((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x)) < 1e-6) continue; r.push(b); }
+  return r.length ? r : null;
 }
 export const BOT_DESTRAVA = { seg: 15, raio: 2.5, passo: 4, pulo: 5, luta: 15, degrau: 60, degrauFalhas: 20, degrauAlto: 2, semAvanco: 90, avanco: 3 }; // semAvanco/avanco: numa viagem, 90 s sem chegar 3 m mais perto do fim também é estar preso (destravaAmiga) // degrauAlto: ponto do meio da rota mais de 2 m acima dele = barranco (sobe em vez de pular o ponto)
 // o ponto livre: tenta `passo`, `pulo` e 3 m, começando pela direção do destino e abrindo 30° de cada lado até a volta inteira
@@ -478,7 +533,9 @@ export function segurarLugarNaMorte(sim, c) {
 // volta para a rotina; aquele lado não faz outra raid no dia. Fora da raid nenhum bot caça boss de mundo (alvoSozinhoAmiga).
 // Vale igual para todo bot: recruta do jogador, recruta de clã bot, membro antigo e líder.
 // ligado: os testes do GitHub (testes.yml) rodam com RAID_BOSS=desligada, para a hora da raid não mexer nos outros testes
-export const RAID_BOSS = { ligado: !(typeof process !== 'undefined' && process.env?.RAID_BOSS === 'desligada'), hora: [20, 22], acima: 5, fora: 10, junta: 0.7, espera: 300, chegou: 4, pensa: 2 };
+export const RAID_BOSS = { ligado: !(typeof process !== 'undefined' && process.env?.RAID_BOSS === 'desligada'), hora: [20, 22], acima: 5, fora: 10, junta: 0.7, espera: 300, chegou: 4, pensa: 2, perdeuDias: 3 };
+// perdeuDias (2026-12-23, simulado do zero: a Geada escolhia o Dragão de Cinzas todo dia e perdia todo dia): o boss que o lado
+// atacou e não derrubou na janela fica de fora por tantos dias; o lado vai no mais forte seguinte (igual à dungeon, E.dgPerdeu)
 export const horaBrasilia = (ms) => new Date(ms - 3 * 3600e3).getUTCHours();
 const diariaBoss = () => DIARIAS.lista.find((D) => D.id === 'boss');
 // j quer a raid agora: na hora, com a diária do boss por fazer, fora do time de jogador real, de arena, duelo e dungeon
@@ -492,7 +549,11 @@ export function querRaidBot(sim, j) {
 // a raid do lado hoje: { alvo (o boss), ponto, membros, chegaram, ataca, feita }; recalcula a cada RAID_BOSS.pensa s
 export function raidDoLado(sim, lado) {
   const R = RAID_BOSS, dia = diaBrasilia(sim.agoraMs());
-  if (sim.raidBoss?.dia !== dia) sim.raidBoss = { dia, lados: {} };
+  if (sim.raidBoss?.dia !== dia) {
+    // o dia virou: o boss que um lado atacou e não derrubou fica anotado (sim.raidPerdeu[lado][bm] = dia)
+    for (const [l, o] of Object.entries(sim.raidBoss?.lados || {})) if (o.ataca && !o.feita && o.alvo?.bm) ((sim.raidPerdeu ||= {})[l] ||= {})[o.alvo.bm] = sim.raidBoss.dia;
+    sim.raidBoss = { dia, lados: {} };
+  }
   const S = sim.raidBoss, L = (S.lados[lado] ||= { t: -Infinity, alvo: null, chegaram: new Set(), feita: false });
   if (sim.tempo < L.t) return L;
   L.t = sim.tempo + R.pensa;
@@ -502,7 +563,8 @@ export function raidDoLado(sim, lado) {
   if (L.feita || !membros.length) { L.alvo = null; L.ataca = false; return L; }
   if (!L.alvo) {
     const min = Math.min(...membros.map((o) => o.prog.nivel | 0)), doOutro = Object.entries(S.lados).filter(([k]) => k !== lado).map(([, o]) => o.alvo);
-    const ok = (sim.inimigos || []).filter((e) => e.bm && !e.morto && BOSSES_MUNDO[e.bm] && !BOSSES_MUNDO[e.bm].dg && (e.nivel || 1) <= min + R.acima).sort((a, b) => (b.nivel || 1) - (a.nivel || 1));
+    const perdeu = sim.raidPerdeu?.[lado] || {}, longe = (bm) => perdeu[bm] == null || diasEntre(perdeu[bm], dia) >= R.perdeuDias;
+    const ok = (sim.inimigos || []).filter((e) => e.bm && !e.morto && BOSSES_MUNDO[e.bm] && !BOSSES_MUNDO[e.bm].dg && (e.nivel || 1) <= min + R.acima && longe(e.bm)).sort((a, b) => (b.nivel || 1) - (a.nivel || 1));
     L.alvo = ok.find((e) => !doOutro.includes(e)) || ok[0] || null;
     L.chegaram = new Set(); L.ini = null; L.ataca = false;
     if (!L.alvo) return L;
@@ -537,3 +599,229 @@ export function passoRaidBot(ctx, j, dt) {
   ctx.irDireto(j, L.alvo.x, L.alvo.z, true); return true;
 }
 const hashTexto = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+// ---------- DUNGEON DO CLÃ, UMA VEZ POR DIA (André 2026-12-22) ----------
+// "cada clã bot, sozinho, uma vez por dia, faz a dungeon mais forte que o clã aguenta"; "os clãs vão fazer as dungeons
+// independentes, sem juntar com outros times... o líder e mais 4" (CORRIDA.grupoMax 5); "Tudo que é para passe eles vão
+// guardar e fazer os passes" (sem Leilão, sem ordem nova de farm: o que eles já caçam e a raid do boss de mundo trazem).
+// - GUARDAR: todo bot de clã bot não vende o material dos passes que o nível dele abre (guardaPasseBot: o maior de cada
+//   receita, só até isso; o que passa vai para a loja como antes).
+// - DECIDIR: o líder, entre DUNGEON_CLA.hora[0] e [1] h de Brasília (cada clã numa hora, pelo nome), livre (sem time com
+//   jogador, caravana, raid, arena, duelo, dungeon, volta para casa), olha as dungeons até DUNGEON_CLA.acima níveis acima
+//   do mais fraco do grupo cujo passe ele tem ou consegue fazer com o material do clã (mochila dele, dos membros e Baú do
+//   Clã) e escolhe pela pedra que o grupo mais precisa (escolherDungeonPedra: a mais barata que dá a pedra; Lendária ou
+//   ninguém precisando, a mais forte). Nenhuma: o dia acaba sem dungeon. Grupo: ele + os CORRIDA.grupoMax - 1 mais fortes livres.
+// - IR: o líder anda até a boca da gruta (DUNGEON_CLA.viagem s no máximo); lá faz o passe (gasta o material) e abre o
+//   selo: o grupo inteiro aparece no salão 1, de onde estiver (o mundo separado de sempre, shared/corrida.js).
+// - LÁ DENTRO: o líder limpa as ondas na ordem do caminho (da entrada para o fundo) e depois o chefe; os membros lutam
+//   perto dele e o seguem. Caiu o líder (sem renascimento), o mais forte de pé guia. DUNGEON_CLA.dentro s no máximo.
+//   O baú dos bots sai na hora (vitoriaCorrida). Perdeu: por DUNGEON_CLA.perdeuDias dias vai numa mais fraca (E.dgPerdeu).
+//   Vale igual para todo clã bot; o líder só soma "cuidar do clã".
+// ligado: os testes do GitHub (testes.yml) rodam com DUNGEON_CLA=desligada, para a hora da dungeon não mexer nos outros testes
+// pedir: peso da ordem de farmar o que falta do passe (cristal; ferro para o aço; couro), abaixo da obra da cidade (1) e da
+// evolução do equipamento (EVOLUIR_BOT.pedir 0,9). André 2026-12-22: "ele tem que saber que ele pode solicitar que os bots
+// farmem o cristal... e o aço... senão o aço nunca vai chegar e o cristal também não"
+export const DUNGEON_CLA = { ligado: !(typeof process !== 'undefined' && process.env?.DUNGEON_CLA === 'desligada'), hora: [9, 20], acima: 2, viagem: 1500, dentro: 2700, luta: 26, perto: 5, rotaS: 6, pedir: 0.8, epica: 0.6, semPasse: 1800, perdeuDias: 3 };
+const horaMin = (ms) => { const d = new Date(ms - 3 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+const corpoDe = (sim, id) => sim.jogadores?.get(id) || null;
+// os bots do clã bot C (líder, recrutas e membros fixos), cada um com o corpo
+function ctxsDoClaBot(sim, C) { return (sim.amigosIa || []).filter((x) => x.amiga && (x.AMIGA.id === C.lider || x.AMIGA.clanpc === C.id || (C.membros || []).includes(x.AMIGA.id))); }
+// as dungeons que o nível nv abre (DUNGEON_CLA.acima), da mais forte para a mais fraca. Qualquer lado do mapa (André
+// 2026-12-02: bot farma em qualquer lado; teste regra-unica-bots.mjs)
+function dungeonsDoNivel(nv) {
+  return DUNGEONS.filter((D) => D.corrida && D.passe?.k && D.passe.usa && D.T?.amostras?.length && (D.corrida.nivel || 1) <= nv + DUNGEON_CLA.acima)
+    .sort((a, b) => (b.corrida.nivel || 1) - (a.corrida.nivel || 1));
+}
+// o material dos passes que o bot guarda (não vende): o maior de cada receita das dungeons do nível dele. Só bot de clã bot
+export function guardaPasseBot(sim, x, j) {
+  if (!DUNGEON_CLA.ligado || !j?.prog) return {};
+  const K = claDoBot(sim, x); if (!K?.bot) return {};
+  const o = {};
+  for (const D of dungeonsDoNivel(j.prog.nivel | 0)) for (const [k, n] of Object.entries(D.passe.usa)) o[k] = Math.max(o[k] || 0, n);
+  return o;
+}
+// o material dos passes que o clã bot C guarda no Baú do Clã e manda farmar (cla.js exigirRecursosNpc e faltaClaNpc): o
+// maior de cada receita das dungeons que o nível do líder L abre
+export function materialPasseClaBot(sim, C, L) {
+  if (!DUNGEON_CLA.ligado || !L?.prog) return {};
+  const o = {};
+  for (const D of dungeonsDoNivel(L.prog.nivel | 0)) for (const [k, n] of Object.entries(D.passe.usa)) o[k] = Math.max(o[k] || 0, n);
+  return o;
+}
+// o material do clã: mochila do líder, dos membros e o Baú do Clã
+function bolsasDoCla(sim, C, L) {
+  const E = sim.clasNpc?.[C.id], l = [L.prog.mochila];
+  for (const x of ctxsDoClaBot(sim, C)) if (x.amiga !== L && x.amiga.prog?.mochila) l.push(x.amiga.prog.mochila);
+  if (Array.isArray(E?.bau)) l.push(E.bau);
+  return l;
+}
+const contarNas = (ls, k) => ls.reduce((t, m) => t + contar(m, k), 0);
+function gastarNas(ls, k, n) { for (const m of ls) { if (n <= 0) return; const q = Math.min(n, contar(m, k)); if (q) { tirar(m, k, q); n -= q; } } }
+// pode fazer (ou já tem) o passe da dungeon D?
+const temPasseCla = (ls, D) => contarNas(ls, D.passe.k) > 0 || Object.entries(D.passe.usa).every(([k, n]) => contarNas(ls, k) >= n);
+// o estado do dia: sim.dgCla = { dia, clas: { id: { fase: 'ir' | 'dentro' | 'feita', dg, grupo, ... } } }
+function dgClaHoje(sim) { const dia = diaBrasilia(sim.agoraMs()); if (sim.dgCla?.dia !== dia) sim.dgCla = { dia, clas: {} }; return sim.dgCla.clas; }
+// o bot j pode ir agora (líder ou membro)?
+function livreDungeonCla(sim, j) {
+  const ia = j.ia || {};
+  return !j.morto && !j.pvp && !j.duelo && !j.corrida && !j.caverna && !j.criando && !(j.time && timeComJogadorReal(sim, j)) && !j.time && !ia.caravana && !ia.raid && !ia.voltaBase && !ia.packTarefa && !ia.packOrdem && j.veiculo !== 'navio' && !j.prog?.pack;
+}
+// o líder decide: na hora do clã, a dungeon mais forte que o grupo aguenta e que ele consegue pagar
+function decidirDungeonCla(sim, C, L) {
+  const R = DUNGEON_CLA, agora = sim.agoraMs(), m = horaMin(agora), ini = R.hora[0] * 60 + hashTexto(C.id) % Math.max(1, (R.hora[1] - R.hora[0] - 1) * 60);
+  if (m < ini || m >= R.hora[1] * 60 || !livreDungeonCla(sim, L)) return null;
+  const grupo = ctxsDoClaBot(sim, C).map((x) => x.amiga).filter((o) => o !== L && livreDungeonCla(sim, o)).sort((a, b) => (b.prog.nivel | 0) - (a.prog.nivel | 0)).slice(0, CORRIDA.grupoMax - 1);
+  const nv = Math.min(L.prog.nivel | 0, ...grupo.map((o) => o.prog.nivel | 0)), ls = bolsasDoCla(sim, C, L);
+  // perdeu nessa dungeon nos últimos DUNGEON_CLA.perdeuDias dias: tenta uma mais fraca (se tiver outra que dá para pagar)
+  const E = sim.clasNpc?.[C.id], perdeu = (G) => E?.dgPerdeu?.[G.id] && sim.agoraMs() - E.dgPerdeu[G.id] < DUNGEON_CLA.perdeuDias * 864e5;
+  const pagam = dungeonsDoNivel(nv).filter((G) => temPasseCla(ls, G)), podem = pagam.filter((G) => !perdeu(G)).length ? pagam.filter((G) => !perdeu(G)) : pagam; // da mais forte para a mais fraca
+  const quer = pedraQueClaPrecisa(sim, C, [L, ...grupo]);
+  return { D: escolherDungeonPedra(podem, quer), grupo, nv, quer };
+}
+// a pedra (catalisador) que o grupo mais precisa: 1 Rara, 2 Épica, 3 Lendária, 4 Mítica; 0 = ninguém precisa. Cada bot sabe a
+// peça da vez e a pedra que ela pede (amiga.js catalisadorDaVezAmiga); conta quem ainda não tem. Empate: a mais baixa
+function pedraQueClaPrecisa(sim, C, corpos) {
+  const ids = new Set(corpos.map((o) => o.id)), n = {};
+  for (const x of ctxsDoClaBot(sim, C)) {
+    const a = x.amiga; if (!ids.has(a.id)) continue;
+    const v = x.catalisadorDaVezAmiga?.(a); if (!v?.cr || catalisadorAlcancavelBot(a.prog.mochila, v.k) > 0) continue;
+    n[v.cr] = (n[v.cr] | 0) + 1;
+  }
+  let cr = 0; for (const [k, q] of Object.entries(n)) if (!cr || q > n[cr] || (q === n[cr] && +k < cr)) cr = +k;
+  return cr;
+}
+// a chance da pedra de raridade cr no baú da dungeon D (shared/corrida.js bauCorrida: Lendária, senão Épica, senão Rara)
+function chancePedra(D, cr) { const P = D.corrida.pedras || {}, L = P.lendaria || 0, E = P.epica || 0; return cr === 1 ? Math.max(0, 1 - L - E) : cr === 2 ? E : cr === 3 ? L : 0; }
+// André 2026-12-22 ("eles estão precisando de épico... não tem necessidade de irem na dungeon mais forte... podem ir na
+// dungeon que o passe é mais fácil"): a dungeon mais BARATA que dá a pedra que o clã precisa; Rara: a mais barata que dá
+// Rara; Épica: a mais barata com DUNGEON_CLA.epica ou mais de Épica (sem nenhuma, a que mais dá); Lendária, Mítica ou
+// ninguém precisando: a mais forte. podem: da mais forte para a mais fraca, só as que ele consegue pagar
+function escolherDungeonPedra(podem, cr) {
+  if (!podem.length) return null;
+  const barata = (l) => l.length ? l[l.length - 1] : null;
+  if (cr === 1) return barata(podem.filter((D) => chancePedra(D, 1) > 0)) || podem[0];
+  if (cr === 2) return barata(podem.filter((D) => chancePedra(D, 2) >= DUNGEON_CLA.epica)) || [...podem].sort((a, b) => chancePedra(b, 2) - chancePedra(a, 2))[0];
+  return podem[0];
+}
+// as ondas na ordem do caminho (da entrada para o fundo, pela grade de nós) e o chefe por último
+function ordemOndasBot(C) {
+  if (C.ordemBot) return C.ordemBot;
+  const viz = {}; for (const e of C.def.arestas || []) { (viz[e.a] ||= []).push(e.b); (viz[e.b] ||= []).push(e.a); }
+  const ord = new Map([[1, 0]]), fila = [1];
+  for (let h = 0; h < fila.length; h++) for (const b of viz[fila[h]] || []) if (!ord.has(b)) { ord.set(b, ord.size); fila.push(b); }
+  const p = (w) => (w.chefe ? 1e9 : ord.get(w.no) ?? 1e8);
+  return (C.ordemBot = [...C.ondas].sort((a, b) => p(a) - p(b)));
+}
+// anda na dungeon pelo chão dela até (x, z): a rota da grade (rotaNaDungeon), refeita a cada DUNGEON_CLA.rotaS s ou destino novo
+function andarNaDungeonBot(ctx, j, C, x, z) {
+  const ia = j.ia, d = Math.hypot(x - j.x, z - j.z);
+  if (d < 1.5) { ctx.pararAmiga(j); return; }
+  let R = ia.dgRota;
+  if (!R || Math.hypot(R.x - x, R.z - z) > 2 || ctx.tempo > R.ate) {
+    const r = rotaNaDungeon(C.D, { x: j.x, z: j.z }, { x, z });
+    R = ia.dgRota = { x, z, ate: ctx.tempo + DUNGEON_CLA.rotaS, p: r?.pontos ? [...r.pontos] : [{ x, z }] };
+  }
+  while (R.p.length > 1 && Math.hypot(R.p[0].x - j.x, R.p[0].z - j.z) < 1.5) R.p.shift();
+  j.montado = null;
+  ctx.irDireto(j, R.p[0].x, R.p[0].z, d > 4);
+}
+// o monstro da corrida mais perto de (o) até r m, no mesmo andar
+function mobDaCorridaPerto(C, o, r) {
+  let melhor = null, md = r;
+  for (const e of C.mobs) { if (e.morto) continue; const d = Math.hypot(e.x - o.x, e.z - o.z); if (d < md && Math.abs((e.y || 0) - (o.y || 0)) < 5) { md = d; melhor = e; } }
+  return melhor;
+}
+// o guia lá dentro: luta com o que está perto; senão vai à próxima onda (ou atrás dos monstros que sobraram); no fim, espera
+function guiaNaDungeonBot(ctx, j, C) {
+  if (C.tFim != null) { ctx.pararAmiga(j); return; } // venceu: o baú já veio; o selo leva todos para fora (CORRIDA.sair)
+  const perto = mobDaCorridaPerto(C, j, DUNGEON_CLA.luta);
+  if (perto) { if (!ctx.cerebroAmiga(j, j, perto)) andarNaDungeonBot(ctx, j, C, perto.x, perto.z); return; }
+  const longe = mobDaCorridaPerto(C, j, Infinity);
+  if (longe) { andarNaDungeonBot(ctx, j, C, longe.x, longe.z); return; }
+  const w = ordemOndasBot(C).find((o) => !o.feita && (o.apos == null || C.ondas.some((q) => q.no === o.apos && q.feita)));
+  const n = C.D.nos[w ? w.no : (C.ondas.find((o) => o.chefe)?.no ?? 1)];
+  andarNaDungeonBot(ctx, j, C, n.x, n.z);
+}
+// o passo do bot na dungeon do clã; true = cuidou do passo
+export function passoDungeonClaBot(ctx, j, dt) {
+  const ia = j.ia;
+  if (!DUNGEON_CLA.ligado) return false;
+  const K = claDoBot(ctx, ctx); if (!K?.bot || !K.C) { ia.dgCla = null; return false; }
+  const C = K.C, S = dgClaHoje(ctx), L = corpoDe(ctx, C.lider) || (ctx.AMIGA.id === C.lider ? j : null);
+  let G = S[C.id];
+  // o líder decide uma vez por dia (cuidar do clã)
+  if (!G && ctx.AMIGA.id === C.lider && ctx.tempo >= (ia.dgClaT || 0)) {
+    ia.dgClaT = ctx.tempo + 30;
+    const d = decidirDungeonCla(ctx, C, j);
+    // sem passe nem material: olha de novo em DUNGEON_CLA.semPasse s (o clã segue farmando; avisa uma vez por dia)
+    if (d && !d.D) { ia.dgClaT = ctx.tempo + DUNGEON_CLA.semPasse; if (ia.dgClaSem !== ctx.dgCla.dia) { ia.dgClaSem = ctx.dgCla.dia; ctx.evolucaoAmiga?.(j, 'dungeon', `dungeon do clã: ainda sem passe nem material para o nível ${d.nv}`); } return false; }
+    if (d) {
+      G = S[C.id] = { fase: 'ir', dg: d.D.id, grupo: [j.id, ...d.grupo.map((o) => o.id)], t0: ctx.tempo };
+      if (j.coleta) ctx.pararColeta(j, null); if (j.pesca) ctx.pararPesca(j, null);
+      ia.viagem = null;
+      ctx.evolucaoAmiga?.(j, 'dungeon', `dungeon do clã: ${d.D.nome} (Nv ${d.D.corrida.nivel}), com ${d.grupo.length} do clã${d.quer ? `, atrás de pedra ${['', 'Rara', 'Épica', 'Lendária', 'Mítica'][d.quer]}` : ''}`);
+    }
+  }
+  if (!G || G.fase === 'feita' || !G.grupo?.includes(j.id)) { if (ia.dgCla) { ia.dgCla = null; ia.dgRota = null; ia.viagem = null; } return false; }
+  const def = DUNGEONS.find((D) => D.id === G.dg);
+  if (G.fase === 'ir') {
+    if (ctx.AMIGA.id !== C.lider) return false; // os membros seguem a rotina; o selo traz todos de onde estiverem
+    if (!def || ctx.tempo - G.t0 > DUNGEON_CLA.viagem || !livreDungeonCla(ctx, j)) { G.fase = 'feita'; ctx.evolucaoAmiga?.(j, 'dungeon', 'dungeon do clã: desisti no caminho'); return false; }
+    ia.dgCla = G.dg;
+    const b = def.T.amostras[0];
+    if (Math.hypot(b.x - j.x, b.z - j.z) > DUNGEON_CLA.perto && !ctx.irLongeAmiga(j, b.x, b.z, dt)) return true;
+    // na boca da gruta: faz o passe com o material do clã (ou usa o que já tem) e abre o selo para o grupo
+    // grupo de verdade (simulado do zero, 2026-12-23: líder entrava sozinho na Forja porque os recrutas se ocuparam no caminho
+    // e gastava o passe para perder): sem pelo menos a metade do grupo planejado livre (e 2 de 2+), espera na boca; se não
+    // vierem até DUNGEON_CLA.viagem, desiste sem gastar o passe (o teste do tempo lá em cima)
+    { const livres = G.grupo.filter((id) => { const o = corpoDe(ctx, id); return o && o !== j && !o.morto && livreDungeonCla(ctx, o); }).length + 1;
+      if (livres < Math.min(G.grupo.length, Math.max(2, Math.ceil(G.grupo.length / 2)))) { if (!G.esperaBoca) { G.esperaBoca = true; ctx.evolucaoAmiga?.(j, 'dungeon', `dungeon do clã: esperando o grupo na boca (${livres} de ${G.grupo.length} livres)`); } return true; } }
+    const ls = bolsasDoCla(ctx, C, j);
+    if (!temPasseCla(ls, def)) { G.fase = 'feita'; ctx.evolucaoAmiga?.(j, 'dungeon', 'dungeon do clã: o material do passe acabou'); return false; }
+    if (contarNas(ls, def.passe.k) > 0) gastarNas(ls, def.passe.k, 1); else for (const [k, n] of Object.entries(def.passe.usa)) gastarNas(ls, k, n);
+    for (const x of ctxsDoClaBot(ctx, C)) x.amiga.progSujo = true;
+    const Cr = ctx.abrirCorrida(j, def); if (!Cr) { G.fase = 'feita'; return false; }
+    Cr.cla = C.id;
+    for (const id of G.grupo) {
+      const o = corpoDe(ctx, id); if (!o || o === j) continue;
+      if (!livreDungeonCla(ctx, o)) continue; // ocupou-se no caminho (time com jogador, caravana...): fica de fora
+      if (o.coleta) ctx.pararColeta(o, null); if (o.pesca) ctx.pararPesca(o, null);
+      Object.assign(o.ia, { av: null, fase: 'pensar', dgCla: G.dg, dgRota: null });
+      Cr.membros.add(id);
+    }
+    const foi = ctx.entrarNaDungeon(Cr, j);
+    Cr.n = Math.max(1, Math.min(CORRIDA.grupoMax, foi.length));
+    G.fase = 'dentro'; G.cr = Cr.id; G.t1 = ctx.tempo; G.grupo = [...Cr.membros];
+    return true;
+  }
+  // lá dentro
+  const Cr = ctx.corridas?.get(G.cr);
+  if (!Cr || Cr.acabou) {
+    if (G.fase !== 'feita' && !G.venceu) { const E = ctx.clasNpc?.[C.id]; if (E) (E.dgPerdeu ||= {})[G.dg] = ctx.agoraMs(); ctx.evolucaoAmiga?.(L || j, 'dungeon', `dungeon do clã: perdemos na ${def?.nome || G.dg}; nos próximos dias, uma mais fraca`); }
+    G.fase = 'feita'; ia.dgCla = null; ia.dgRota = null; return false;
+  }
+  if (Cr.tFim != null) G.venceu = true;
+  if (j.corrida !== Cr.id) return false; // saiu (gastou os renascimentos): segue a vida
+  ia.dgCla = G.dg; ia.viagem = null;
+  if (ctx.tempo - G.t1 > DUNGEON_CLA.dentro && Cr.tFim == null) { ctx.fimCorrida(Cr, 'O tempo da dungeon acabou'); return true; } // o próximo passo vê a corrida acabada e anota a derrota
+  // o guia: o líder, ou (caído de vez / fora) o mais forte de pé lá dentro
+  const vivos = G.grupo.map((id) => corpoDe(ctx, id)).filter((o) => o && !o.morto && o.corrida === Cr.id);
+  const guia = L && L.corrida === Cr.id && !L.morto ? L : vivos.sort((a, b) => (b.prog.nivel | 0) - (a.prog.nivel | 0))[0];
+  if (!guia || guia === j) { guiaNaDungeonBot(ctx, j, Cr); return true; }
+  const perto = mobDaCorridaPerto(Cr, j, 12) || mobDaCorridaPerto(Cr, guia, 14);
+  if (perto && Cr.tFim == null) { if (!ctx.cerebroAmiga(j, guia, perto)) andarNaDungeonBot(ctx, j, Cr, perto.x, perto.z); return true; }
+  if (seguirNaDungeonBot(ctx, ctx, j, guia, dt)) return true;
+  const a = (hashTexto(j.id) % 628) / 100, px = guia.x + Math.cos(a) * 2.5, pz = guia.z + Math.sin(a) * 2.5;
+  if (Math.hypot(px - j.x, pz - j.z) > 2) andarNaDungeonBot(ctx, j, Cr, px, pz); else ctx.pararAmiga(j);
+  return true;
+}
+
+// a base (cidade) do clã de quem está nele, igual para todo corpo (jogador, recruta do jogador, recruta, membro e líder de clã bot):
+// o Bônus do clã só vale o nível que os prédios da cidade sustentam (shared/cidade.js nivelBonusCidade; André 2026-12-23). null sem base
+export function baseDoClaDe(sim, j) {
+  if (!j) return null;
+  if (!j.bot) return sim.baseDe(j);
+  const x = sim.amigoIaDe?.(j); if (!x) return null;
+  if (x.AMIGA.recruta && !x.AMIGA.clanpc) return sim.basesCla?.['j' + String(x.AMIGA.lider).replace(/[^\w]/g, '').slice(0, 30)] || null;
+  const C = x.AMIGA.clanpc ? CLAS_NPC.find((o) => o.id === x.AMIGA.clanpc) : CLAS_NPC.find((o) => o.membros.includes(x.AMIGA.id));
+  return C ? sim.baseDoClaNpc(C) : null;
+}

@@ -20,7 +20,15 @@ const T0 = relogio.agora();
 const SO = process.env.CLAS ? process.env.CLAS.split(',') : null; // CLAS=geada,chama: só esses clãs no mundo (um processo por clã = mais rápido)
 const LIDERES = CLAS_NPC.map((C) => C.lider), ATIVOS = CLAS_NPC.filter((C) => !SO || SO.includes(C.id)).map((C) => C.lider);
 for (const C of CLAS_NPC) { C.membros = [C.lider]; delete C.inicio; }
-for (const k of Object.keys(D)) { const A = D[k]; if (A && typeof A === 'object' && LIDERES.includes(A.id) && 'nivelInicial' in A) { A.nivelInicial = 1; if (A.justa) A.justa = { ...A.justa, raridade: 0 }; } }
+// com NIVEL o clã já nasce completo, no Nv máximo (líder + 4 recrutas veteranos até 5 níveis abaixo dele), como o Presas do
+// Inverno de sempre (CLAS_NPC inicio): a dungeon é do clã inteiro (CORRIDA.grupoMax 5)
+// NIVEL=gael:25,dario:30,...: o líder começa nesse nível (sem NIVEL, Nv 1), com o equipamento da faixa (Comum até o 24, Raro até
+// o 49, Épico do 50 em diante); os recrutas ele contrata sozinho, como sempre (André 2026-12-22: simulado de 10 dias com as
+// dungeons dos clãs e a raid do boss de mundo, que pedem Nv 18 e Nv 28)
+const NIVEL = Object.fromEntries((process.env.NIVEL || '').split(',').filter(Boolean).map((t) => { const [id, n] = t.split(':'); return [id, Number(n)]; }));
+const raridadeDoNivel = (n) => (n >= 50 ? 2 : n >= 25 ? 1 : 0);
+for (const C of CLAS_NPC) { const n = NIVEL[C.lider]; if (n) C.inicio = { nv: D.CLA.max, recrutas: D.CLA.recrutas, tier: 'veterano', nivel: [Math.max(1, n - 5), n], r: raridadeDoNivel(n) }; }
+for (const k of Object.keys(D)) { const A = D[k]; if (A && typeof A === 'object' && LIDERES.includes(A.id) && 'nivelInicial' in A) { const n = NIVEL[A.id] || 1; A.nivelInicial = n; if (A.justa) A.justa = { ...A.justa, raridade: raridadeDoNivel(n) }; } }
 
 // DIAS_PREDIO=0.1: os prédios da cidade gastam 10x mais rápido (para ver desgaste e conserto numa rodada curta)
 if (process.env.DIAS_PREDIO) for (const T of Object.values(D.CIDADE.predios)) if (T.dias) T.dias *= Number(process.env.DIAS_PREDIO);
@@ -28,10 +36,43 @@ const s = new Simulacao(MAPA_CLAREIRA);
 s.carregarClasNpc(null);
 const ID = D.MUNDO_SEMPRE.id;
 s.paineis.set(ID, '');
-for (const ctx of s.amigosIa) if (ATIVOS.includes(ctx.AMIGA.id)) ctx.amigaEntrar(ID, false);
+const CLAS_ATIVOS = CLAS_NPC.filter((C) => ATIVOS.includes(C.lider)).map((C) => C.id);
+// equipamento vestido por raridade (André 2026-12-23: "simulado do zero... já com dungeons e boss": quem sai do Épico):
+// [Comum, Raro, Épico, Lendário, Mítico] contando as peças, e o reforço médio
+const RARS = ['Comum', 'Raro', 'Épico', 'Lendário', 'Mítico'];
+function equipDe(id) {
+  const P = s.jogadores.get(id)?.prog; if (!P) return null;
+  const c = [0, 0, 0, 0, 0]; let e = 0, n = 0;
+  for (const it of Object.values(P.equip || {})) if (it && typeof it === 'object' && it.r != null) { c[Math.max(0, Math.min(4, it.r | 0))]++; e += it.e | 0; n++; }
+  return { r: c, reforco: n ? Math.round(e / n * 10) / 10 : 0 };
+}
+const eqTxt = (q) => q ? q.r.map((v, i) => v ? `${v} ${RARS[i]}` : '').filter(Boolean).join(' ') + (q.reforco ? ` +${q.reforco}` : '') : '?';
+for (const ctx of s.amigosIa) if (ATIVOS.includes(ctx.AMIGA.id) || CLAS_ATIVOS.includes(ctx.AMIGA.clanpc)) ctx.amigaEntrar(ID, false); // o líder e os recrutas com que o clã nasce (NIVEL)
 // clã fora desta rodada: nunca contrata (o recruta entraria no mundo)
 for (const C of CLAS_NPC) if (!ATIVOS.includes(C.lider)) s.clasNpc[C.id].prox = Infinity;
 
+// dungeons dos clãs e raid do boss de mundo (só olham): cada corrida terminada de um líder de clã bot, o diário 'dungeon' e
+// 'raid' dos líderes e, a cada amostra, o retrato da raid de cada lado no dia
+const dungeons = [], diarioDgRaid = [], raidDia = {};
+const claDoLider = (id) => CLAS_NPC.find((C) => C.lider === id);
+s.aoCorrida = (j, r) => { const C = claDoLider(j?.id); if (C) dungeons.push({ dia: diaAgora(), hora: new Date(relogio.agora() - BRT).toISOString().slice(11, 16), cla: C.id, n: C.n, ...r, grupo: (s.dgCla?.clas?.[C.id]?.grupo || []).length || null, nvs: (s.dgCla?.clas?.[C.id]?.grupo || []).map((id) => s.jogadores.get(id)?.prog?.nivel | 0) }); };
+// diagnóstico (2026-12-22, bot entrando e saindo da Fenda milhares de vezes por dia): os primeiros DIAG_SAIU casos de cada
+// motivo de teleporte 'dungeon: ...' com o estado do bot, da corrida e do líder na hora
+const diagSaiu = [], DIAG_N = Number(process.env.DIAG_SAIU || 40), diagConta = {};
+const tele0 = Object.getPrototypeOf(s).teleRegAmiga;
+if (tele0) Object.getPrototypeOf(s).teleRegAmiga = function (j, para, motivo) {
+  if (/^dungeon/.test(motivo) && j) { const k = motivo + '|' + (this.AMIGA?.id || j.id); diagConta[k] = (diagConta[k] | 0) + 1;
+    if (diagConta[k] <= 3 || diagConta[k] % 200 === 0) if (diagSaiu.length < DIAG_N * 10) {
+      const Cr = j.corrida && s.corridas?.get(j.corrida), CT = s.corridaDoTime?.(j), K = CLAS_NPC.find((C) => C.id === this.AMIGA?.clanpc || C.lider === this.AMIGA?.id), L = K && s.jogadores.get(K.lider), ia = j.ia || {};
+      const cr = (C) => C ? { id: C.id, dg: C.dg, acabou: !!C.acabou, cla: C.cla || null, tFim: C.tFim ?? null, membros: [...(C.membros || [])].map((id) => { const o = s.jogadores.get(id); return o ? `${o.nome || id}${o.corrida === C.id ? '@dentro' : ''}${o.morto ? '+morto' : ''}` : id; }) } : null;
+      diagSaiu.push({ dia: diaAgora(), hora: new Date(relogio.agora() - BRT).toISOString().slice(11, 19), n: diagConta[k], motivo, bot: j.nome, de: [Math.round(j.x), Math.round(j.z), Math.round(j.y || 0)], para: [Math.round(para.x), Math.round(para.z)],
+        corrida: cr(Cr), corridaTime: CT && CT !== Cr ? cr(CT) : null, time: j.time || null, caverna: j.caverna || null, fase: ia.fase, av: ia.av ? { fase: ia.av.fase, k: ia.av.k, c: ia.av.c?.id } : null, dgCla: ia.dgCla || null, segue: ia.segue || ia.seguir || null,
+        viagem: ia.viagem ? { x: Math.round(ia.viagem.x ?? ia.viagem.dx ?? 0), z: Math.round(ia.viagem.z ?? ia.viagem.dz ?? 0) } : null, fn: K && s.clasNpc[K.id]?.m.find((m) => m.id === this.AMIGA?.id)?.fn || null,
+        lider: L ? { nome: L.nome, x: Math.round(L.x), z: Math.round(L.z), y: Math.round(L.y || 0), corrida: L.corrida || null, caverna: L.caverna || null } : null, dgClaHoje: K ? s.dgCla?.clas?.[K.id] || null : null });
+      if (diagSaiu.length <= 12) console.log('  [diag]', JSON.stringify(diagSaiu.at(-1)));
+    } }
+  return tele0.call(this, j, para, motivo);
+};
 // contadores do que cada bot e cada clã fez (só olham, não mudam nada)
 const conta = {}; // conta[idBot][coisa] = n
 const somar = (id, k, n = 1) => { const c = (conta[id] ||= {}); c[k] = (c[k] | 0) + n; };
@@ -43,7 +84,8 @@ s.logCla = (c, txt, v = 0) => { const C = CLAS_NPC.find((K) => s.clasNpc[K.id] =
 const plantar0 = s.plantarArvore.bind(s);
 s.plantarArvore = (id, m) => { const j = s.jogadores.get(id), n0 = j?.prog?.mochila?.reduce((a, o) => a + (o?.k === 'semente_' + m?.s ? o.n || 1 : 0), 0); const r = plantar0(id, m); const n1 = j?.prog?.mochila?.reduce((a, o) => a + (o?.k === 'semente_' + m?.s ? o.n || 1 : 0), 0); if (j?.bot && n1 < n0) somar(s.amigoIaDe(j)?.AMIGA.id || id, 'arvores'); return r; };
 const evo0 = Object.getPrototypeOf(s).evolucaoAmiga;
-for (const ctx of s.amigosIa) ctx.evolucaoAmiga = function (j, o, txt) { somar(this.AMIGA.id, o); return evo0.call(this, j, o, txt); };
+const anotarDgRaid = (ctx, o, txt) => { if ((o === 'dungeon' || o === 'raid') && LIDERES.includes(ctx.AMIGA.id)) diarioDgRaid.push({ dia: diaAgora(), hora: new Date(relogio.agora() - BRT).toISOString().slice(11, 16), id: ctx.AMIGA.id, o, txt }); };
+for (const ctx of s.amigosIa) ctx.evolucaoAmiga = function (j, o, txt) { somar(this.AMIGA.id, o); anotarDgRaid(this, o, txt); return evo0.call(this, j, o, txt); };
 const criar0 = s.criarRecrutaNpc.bind(s);
 s.criarRecrutaNpc = (C, m, entrar) => { const ctx = criar0(C, m, entrar); if (ctx) { ctx.evolucaoAmiga = function (j, o, txt) { somar(this.AMIGA.id, o); return evo0.call(this, j, o, txt); }; eventosCla.push({ dia: diaAgora(), cla: C.id, txt: `Recrutou ${m.nome} (Nv ${m.nv})` }); } return ctx; };
 // poções (André 2026-12-02: "é necessário comprar poção? eu uso as que dropam"): compra, ganho fora da compra (drop) e gasto
@@ -121,6 +163,12 @@ function olhar(t) {
     if (a.grind?.dia) e.grind[a.grind.dia] = Math.max(e.grind[a.grind.dia] | 0, a.grind.seg | 0);
     const c = a.ia?.av?.c; if (c && ['cacar'].includes(a.ia.av.fase)) e.campos[c.id + '(' + (c.nivel ?? '?') + ')'] = (e.campos[c.id + '(' + (c.nivel ?? '?') + ')'] | 0) + AMOSTRA;
   }
+  if (s.raidBoss) for (const [lado, L] of Object.entries(s.raidBoss.lados || {})) {
+    const r = ((raidDia[diaAgora()] ||= {})[lado] ||= { membrosMax: 0, chegaramMax: 0, alvos: [], atacou: false, feita: false });
+    r.membrosMax = Math.max(r.membrosMax, L.membros?.size | 0); r.chegaramMax = Math.max(r.chegaramMax, L.chegaram?.size | 0);
+    if (L.alvo && !r.alvos.includes(`${L.alvo.nome} Nv ${L.alvo.nivel || 1}`)) r.alvos.push(`${L.alvo.nome} Nv ${L.alvo.nivel || 1}`);
+    if (L.ataca) r.atacou = true; if (L.feita) r.feita = true;
+  }
   const hora = Math.floor((t - T0) / 3600e3);
   for (const C of CLAS_NPC) {
     const E = s.clasNpc[C.id]; if (!E) continue;
@@ -136,7 +184,7 @@ function retrato(t) {
     const bau = {}; for (const o of E.bau || []) if (o?.k) bau[o.k] = (bau[o.k] | 0) + (o.n || 1);
     const B = s.baseDoClaNpc?.(C), cidade = B ? { x: B.x, z: B.z, ...s.cidadeInfo(B) } : null; // a cidade do clã (shared/cidade.js)
     return { subir: sub.falta || 'pode subir', bau, cidade, carrinho: L.prog.carrinho?.lv || (L.prog.mochila.some((o) => o?.k === 'carrinho') ? 1 : 0) }; };
-  return r.map((K) => ({ ...K, ...extra(K.id), membros: K.membros.filter((m) => m.noMundo !== false).map((m) => ({ id: m.id, nome: m.nome, papel: m.papel, nv: m.nv, ouro: m.ouro, vigor: m.vigor, fn: m.fn?.k || null, r: m.fn?.r || null, status: m.status, fase: m.fase, av: m.av, vigorAgora: m.vigor, levar: m.levar, coleta: m.coleta })) }));
+  return r.map((K) => ({ ...K, ...extra(K.id), membros: K.membros.filter((m) => m.noMundo !== false).map((m) => ({ id: m.id, nome: m.nome, papel: m.papel, nv: m.nv, ouro: m.ouro, vigor: m.vigor, fn: m.fn?.k || null, r: m.fn?.r || null, status: m.status, fase: m.fase, av: m.av, vigorAgora: m.vigor, levar: m.levar, coleta: m.coleta, eq: equipDe(m.id) })) }));
 }
 
 const passos = Math.round(DIAS * 86400 / DT), porAmostra = Math.round(AMOSTRA / DT);
@@ -150,12 +198,15 @@ for (let i = 1; i <= passos; i++) {
       const ms = performance.now() - t0;
       console.log(`dia ${d} feito em ${(ms / 60000).toFixed(1)} min reais`);
       { const T = relatorioTeleportes(), tot = T.reduce((a, r) => a + (r.total | 0), 0); const por = {}; for (const r of T) for (const [b, n] of Object.entries(r.bots || {})) por[b] = (por[b] | 0) + n; const mot = {}; for (const r of T) for (const [m, n] of Object.entries(r.motivos || {})) mot[m] = (mot[m] | 0) + n; console.log(`  teleportes (destrava) até agora: ${tot} ${JSON.stringify(mot)} ${JSON.stringify(por)}`); } // André 2026-12-03: anotar cada destrava
-      for (const K of R.filter((K) => K.membros.length)) console.log(`  ${K.nome}: clã Nv ${K.nv}, cofre ${K.cofre}, ${K.membros.map((m) => `${m.nome} Nv ${m.nv}`).join(', ')}`);
+      for (const K of R.filter((K) => K.membros.length)) console.log(`  ${K.nome}: clã Nv ${K.nv}, cofre ${K.cofre}, ${K.membros.map((m) => `${m.nome} Nv ${m.nv} [${eqTxt(m.eq)}]`).join(', ')}`);
       for (const K of R.filter((K) => K.cidade)) { const Ci = K.cidade, pr = Ci.pr.filter((p) => !p.obra); console.log(`  cidade ${K.nome}: Era ${Ci.era}, ${pr.length} prédios (${Ci.pr.length - pr.length} em obra)${Ci.falta ? ' · ' + Ci.falta : ''}`); }
+      for (const g of dungeons.filter((g) => g.dia === d)) console.log(`  dungeon ${g.n}: ${g.dg} ${g.ok ? 'VENCEU' : 'perdeu'} em ${Math.round(g.seg / 60)} min às ${g.hora} (grupo ${g.grupo ?? '?'}: Nv ${g.nvs.join('/')})${g.itens.length ? ' · baú ' + g.itens.map((i) => i.k + (i.n > 1 ? ' x' + i.n : '')).join(', ') : ''}`);
+      for (const x of diarioDgRaid.filter((x) => x.dia === d && /sem material|não tem|nenhuma/i.test(x.txt))) console.log(`  [${x.hora}] ${x.id}: ${x.txt}`);
+      for (const [lado, r] of Object.entries(raidDia[d] || {})) console.log(`  raid ${lado}: ${r.alvos.join(' > ') || 'sem boss'}, até ${r.membrosMax} bots querendo, ${r.chegaramMax} no encontro, ${r.feita ? 'BOSS CAIU' : r.atacou ? 'atacou, boss não caiu' : 'não atacou'}`);
       proxDia += (Number(process.env.RETRATO_H) || 24) * 3600e3;
-      if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, tele: relatorioTeleportes(), porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
+      if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, NIVEL, diagSaiu, dungeons, diarioDgRaid, raidDia, tele: relatorioTeleportes(), porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
     }
   }
 }
-if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, tele: relatorioTeleportes(), porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
+if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, NIVEL, diagSaiu, dungeons, diarioDgRaid, raidDia, tele: relatorioTeleportes(), porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
 console.log('fim em', ((performance.now() - t0) / 60000).toFixed(1), 'min');

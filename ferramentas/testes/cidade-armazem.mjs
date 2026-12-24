@@ -25,11 +25,11 @@ ok(D.bau?.arm === 1 && D.bau.x > R.x0 && D.bau.x < R.x1 && D.bau.z > R.z0 && D.b
 ok(D.pecas.some((p) => p.m === 'cid_armazem'), 'o desenho do Armazém vai para o app');
 ok(D.pecas.filter((p) => p.m === 'caixotes' || p.m === 'barris' || p.m === 'barril').length >= 12, 'bastante caixa e barril dentro e fora');
 const bb = s.bauBase(B); ok(bb && Math.hypot(bb.x - D.bau.x, bb.z - D.bau.z) < 0.01, 'bauBase: lá dentro');
-ok(/já vem com a cidade/.test(motivoPredio(B, 'armazem', 0, 25)), 'não se constrói outro');
+ok(/já tem um/.test(motivoPredio(B, 'armazem', 0, 25)), 'não se constrói outro');
 let msg = ''; const av = (t) => { msg = t; };
-ok(!s.porPredio(B, { t: 'armazem', x: B.x, z: B.z + 25 }, av) && /já vem/.test(msg), `pôr: não (${msg})`);
+ok(!s.porPredio(B, { t: 'armazem', x: B.x, z: B.z + 25 }, av) && /já tem/.test(msg), `pôr: não (${msg})`);
 const i = Cd.pr.indexOf(A);
-ok(!s.tirarPredio(B, i, av) && Cd.pr.includes(A) && /Mover/.test(msg), `derrubar: não (${msg})`);
+ok(!s.tirarPredio(B, i, av) && Cd.pr.includes(A) && /Guardar/.test(msg), `derrubar: não (${msg})`);
 // mover (de graça e na hora, CIDADE.mover): o baú vai junto
 let novo = null;
 for (let d = 12; d <= raioCidade(B) && !novo; d++) for (let a = 0; a < 24 && !novo; a++) { const lx = Math.round(Math.cos(a / 24 * 6.283) * d), lz = Math.round(Math.sin(a / 24 * 6.283) * d); if ((lx !== A.lx || lz !== A.lz) && !motivoPredio(B, 'armazem', lx, lz, 0, i)) novo = [lx, lz]; }
@@ -43,3 +43,13 @@ const j = { prog: { mochila: [], nivel: 50, cla: { nv: 5 } } };
 { const bd = s.baseDe; s.baseDe = () => B; // clã com cidade (sem cidade, a base antiga dos testes velhos ainda usa o baú solto)
   ok(/Armazém/.test(s.motivoFabricar(j, 'bau_cla')), 'não se cria mais o Baú do Clã'); s.baseDe = bd; }
 ok(CONSTRUCOES.bau_cla.aba === 'fora', 'o Baú do Clã saiu dos Móveis');
+// Guardar e repor (André 2026-12-23: o Resetar também recolhe o Armazém): sai da cidade, o servidor não põe outro, o baú aparece solto,
+// e pôr de novo é de graça e na hora
+{
+  const Ci = s.cidadeDe(B), ia = Ci.pr.findIndex((p) => p.t === 'armazem');
+  ok(s.guardarPredio(B, ia, av) && !Ci.pr.some((p) => p.t === 'armazem') && Ci.gd.some((p) => p.t === 'armazem'), 'guardar o Armazém');
+  ok(!s.garantirArmazem(B) && !Ci.pr.some((p) => p.t === 'armazem'), 'o servidor não põe outro (Ci.am)');
+  s.refazerBases();
+  ok(s.basesDesenho[B.k].bau?.arm === 0, 'sem Armazém o Baú do Clã aparece solto na frente da Casa do Governador');
+  ok(s.porPredio(B, { t: 'armazem', x: B.x + 25, z: B.z }, av) && Ci.pr.some((p) => p.t === 'armazem' && !(p.obra > 0)), 'repor: de graça e pronto');
+}

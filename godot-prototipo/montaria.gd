@@ -19,6 +19,7 @@ const DADOS := {"lobo": {"modelo": "lobo", "andar": 3.0, "trote": 6.0, "correr":
 		"sela": 0.7, "flanco": 0.16, "sela_alt": 0.352, "mao": Vector3(0.143, 0.285, -0.048), "pe": Vector3(0.38, -0.143, -0.214),
 		"ossos": {"coluna": "tripo__Spine_0", "peito": "tripo__Spine_2", "cabeca": "tripo__Head_1", "quadril": "tripo__Spine_0"},
 		"cauda": ["tripo__Tail_0", "tripo__Tail_1", "tripo__Tail_2", "tripo__Tail_3", "tripo__Tail_4"], "passo": "vermelho", "brilho": true},
+	# Som do casco = coco do Quimera ("pocotó", André 2026-12-23: coco_*/coco_andar_*); os casco_* realistas ficam guardados.
 	# Cavalo (André 2026-12-19: "já quero pôr isso no lugar do lobo pra todos, inclusive os bots"): Horse de Henry S
 	# (Sketchfab, CC-BY 4.0), em metros (sela a 1,55 m), só parada/andar/corrida, texturas 1K e estribos escondidos
 	# (osso em escala 0: o pé não encaixava). Pose do cavaleiro aprovada nos vídeos da thread de arte: tronco inclinado
@@ -27,7 +28,7 @@ const DADOS := {"lobo": {"modelo": "lobo", "andar": 3.0, "trote": 6.0, "correr":
 		"sela": 0.27, "flanco": 0.27, "sela_alt": 0.4, "mao": Vector3(0.11, 0.2, 0.06), "pe": Vector3(0.27, -0.2, -0.16),
 		"ossos": {"coluna": "BN_Spine_01_03_03", "peito": "BN_Spine_02_04_04", "cabeca": "BN_Neck_00_06_06", "quadril": "BN_Pelvis_060_066"},
 		"cauda": ["BN_Tail_00_061_067", "BN_Tail_01_062_068", "BN_Tail_02_063_069", "BN_Tail_03_064_070", "BN_Tail_04_065_071"],
-		"passo": "cavalo", "som": "casco", "corre_de": 2.0, "solto": 1.8,
+		"passo": "cavalo", "som": "coco", "corre_de": 2.0, "solto": 1.8,
 		"deita": [0.45, 0.25, 0.1], "levanta": [0.3, 0.35], "quadril": 0.2, "pe_dir": Vector3(0.0, 0.3, 0.8), "pe_lado": 0.25},
 }
 # o lobo de antes e os outros jogadores que ainda mandam "lobo" montam o cavalo (o servidor continua chamando de lobo)

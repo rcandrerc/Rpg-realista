@@ -4,8 +4,9 @@ import { Terreno, rampasTelhado } from './terreno.js';
 import { moralDoDiaLigada, moralDoDia, timeJuntoDeJogador, segurarLugarNaMorte, desistirRegiaoBot } from './regra-bot.js'; // a moral do dia no perfil de todo bot (André 2026-12-02)
 import { dentroDoMapa, limitarAoMapa, raioNaDirecao } from './mapa.js';
 import { HABS, ATRIBUTOS, XP_INIMIGO, NIVEL_MAX, PONTOS_POR_NIVEL, BARRAS, barraValida, xpProximo, calcularStatus, habNoNivel, progressoValido, passivasDe, usosParaSubir, SKILL_MAX, NIVEL_SEM_TOMO, guardar, guardarQueCabe, moverQtd, pilhasIguais, nomeItem, precoVenda, ehEquip, profNivel, profBonus, mercador, chanceRaridade, vigorAgora, vigorMax, gastarVigor, ganharVigor, horaDoJogo, ehNoite, camaVigorEm, contar, tirar, xpDoInimigo, liberarPaginas, devolverPaginas, danoMonstroNivel, tetoMonstroNivel, golpeHeroiNivel, reducaoContra, itemValido, penalidadeMorte, consertarTudo, consertarPecas, reforcar, reforcoOk, textoReforcoPrecisa, organizar, filtroValido, filtrado, bonusTitulo, bonusTituloProf, titulosNovos, fatorDropNivel, desgasteGolpe } from './progresso.js';
-import { CLA, LUGARES, ORCAMENTO, A, DURACAO, ARMA, BASICO, BASICO_MAGIA, CURA, curaDe, ESCALADA, PARADO_PAREDE, SUBIDA, HABILIDADES, BUILD_PADRAO, buildValida, HEROI, MOVIMENTO, MISSOES, MONTARIAS, aparenciaValida, visualValido, nomeValido, TIPOS_INIMIGO, COMBATE_INIMIGO, PERSONAGENS, PERSONAGEM_PADRAO, ITENS, LOJA, LOJA_DISTANCIA, LOJA_PVP_REGRAS, LOJA_MAX, DROPS, ROMANO, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, ESTAMINA, PROFISSOES, MERCADOR, COLETA, COLETA_DISTANCIA, VEIO_RAIO, TAMANHO_VEIO, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, RESET_BUILD, TREINO, NIVEL_INIMIGO, statusInimigo, LOTE, CONSTRUCOES, PLANTAS, HORTA, fasePlanta, VOLTA_VILA, RECEITA_ESTACAO, REGEN, VILA_LOTES, VILAS_TERRENO, vilaEm, chaoDaVila, LOTES_ANTIGOS, precoTerreno, maxPecasTerreno, PECAS_AREA_BASE, TROCA, CASA, FERRAMENTAS_FAZENDA, BAU, FORNALHA, CRIAR_OBRA, tempoCriar, AMIGOS, TIME, TIME_XP, fatorXpTime, CHAT, CAVERNA, POCAO_RECARGA, DIA, CAMA, REFORCO, VIGOR, CATALISADOR, RARIDADES, PROF_MAX, FOGAO, bauLugares, tamanhoBauCla, PESCA, NOME, TOTENS, taxaTotem, totemPerto, totemMaisPerto, naAreaSegura, TITULOS, nomeReservado, avisoNomeReservado, patenteDe, pontosGuerra } from './dados.js';
+import { CLA, LUGARES, ORCAMENTO, A, DURACAO, ARMA, BASICO, BASICO_MAGIA, CURA, curaDe, ESCALADA, PARADO_PAREDE, SUBIDA, HABILIDADES, BUILD_PADRAO, buildValida, HEROI, MOVIMENTO, MISSOES, MONTARIAS, aparenciaValida, visualValido, nomeValido, TIPOS_INIMIGO, COMBATE_INIMIGO, PERSONAGENS, PERSONAGEM_PADRAO, ITENS, LOJA, LOJA_DISTANCIA, LOJA_PVP_REGRAS, LOJA_MAX, DROPS, ROMANO, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, ESTAMINA, PROFISSOES, MERCADOR, COLETA, COLETA_DISTANCIA, VEIO_RAIO, TAMANHO_VEIO, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, RESET_BUILD, TREINO, NIVEL_INIMIGO, statusInimigo, LOTE, CONSTRUCOES, PLANTAS, HORTA, fasePlanta, VOLTA_VILA, RECEITA_ESTACAO, REGEN, VILA_LOTES, VILAS_TERRENO, vilaEm, chaoDaVila, LOTES_ANTIGOS, precoTerreno, maxPecasTerreno, PECAS_AREA_BASE, TROCA, CASA, FERRAMENTAS_FAZENDA, BAU, FORNALHA, CRIAR_OBRA, tempoCriar, AMIGOS, TIME, TIME_XP, fatorXpTime, CHAT, CAVERNA, POCAO_RECARGA, DIA, CAMA, REFORCO, VIGOR, CATALISADOR, RARIDADES, PROF_MAX, FOGAO, bauLugares, tamanhoBauCla, PESCA, NOME, TOTENS, taxaTotem, totemPerto, totemMaisPerto, naAreaSegura, TITULOS, nomeReservado, avisoNomeReservado, patenteDe, pontosGuerra, GRUPOS_CACA } from './dados.js';
 import { TUNEL, TUNEIS, noTunel, dentroDaCaverna, dentroDosTuneis } from './caverna.js';
+const TUNEL_BOCA_BOT = 1.5; // m de túnel que o bot sem corrida pode entrar (a boca da gruta da Fenda)
 import { noLago, relevo, AGUA, MERGULHO_MAX, LAGOS, marNadavel, gradeDoMundo, MAR_BORDA, chaoAplicado } from './relevo.js';
 // fora da grade do mundo (longe da borda dela, como o marNadavel): mar sem fim, só para o jogador (André 2026-11-28, Bento)
 const foraDaGrade = (x, z) => { const G = gradeDoMundo(); if (!G) return false; const fx = (x - G.x0) / G.passo, fz = (z - G.z0) / G.passo, b = MAR_BORDA / G.passo; return fx < b || fz < b || fx > G.nx - 1 - b || fz > G.nz - 1 - b; };
@@ -18,7 +19,7 @@ const foraDoMundo = (x, z, y) => foraDaGrade(x, z) && !pertoDaDungeon(x, z, (y |
 import { Caravana } from './caravana.js';
 import { Revanche } from './revanche.js'; // revanche do líder de clã bot (André 2026-12-02) // caravana de pack do clã bot (André 2026-12-01)
 import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo, fundoAgua, noConves } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
-import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, PRESENTE_PASSES, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
+import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, PRESENTE_PASSES, npcNoMundo, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
 import { HISTORIA, LIBERA_NIVEL, VEICULOS, PLANADOR, correnteEm } from './dados.js';
 import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, liberaNoNivel, histNova } from './historia.js'; // progressão por nível (André 2026-11-10; só nível desde 2026-12-22)
 import { BOSSES_MUNDO, COMBATE_BOSS, DROP_BOSS, VISAO } from './dados.js'; // bosses de mundo (André 2026-11-11)
@@ -43,6 +44,7 @@ import { Base } from './base.js'; // base do clã (André 2026-11-22)
 import { Jantar } from './jantar.js'; // jantar do clã na Mesa do Clã (André 2026-11-25)
 import { TimeClas } from './time-clas.js'; // time entre líderes de clã (André 2026-11-27)
 import { Corrida } from './corrida.js'; // Dungeons de Aethra: a corrida do time (André 2026-12-03)
+import { KeingeamMundo } from './keingeam-jogo.js'; // Keingeam no mundo (André 2026-12-23): corpo e jogo dele, separados dos outros bots
 import { CORRIDA, DUNGEON_MONTANHA, DUNGEONS } from './dados.js';
 import { dentroDeDungeon, noDungeon, pertoDaDungeon } from './dungeon.js';
 import { Guilda } from './guilda.js'; // Guilda dos Aventureiros (André 2026-11-18)
@@ -63,15 +65,17 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const distAbaixo = (a, b, md) => { const dx = a.x - b.x, dz = a.z - b.z; return dx * dx + dz * dz > md * md * 1.000000001 ? Infinity : Math.hypot(dx, dz); };
 // o corpo o é alvo de quem procura? jog: quem procura é jogador (os alvos são monstros; senão, jogadores); sub: quem procura
 // está na caverna; cr: a corrida da dungeon dele; T: o relógio da sala (this.tempo). Só lê: inimigosDe, maisPerto,
-// primeiroInimigo e inimigoPerto usam esta mesma regra. A entrada protegida (entrando) vem escrita aqui, sem chamar: no bot o
+// primeiroInimigo e inimigoPerto usam esta mesma regra. Bot fora de time não é alvo, menos na corrida da dungeon (a do clã bot,
+// sem time: shared/regra-bot.js DUNGEON_CLA, André 2026-12-22). A entrada protegida (entrando) vem escrita aqui, sem chamar: no bot o
 // this é a janela dele (amiga.js contextoDeAmigo) e cada chamada passava por ela, uma por monstro (2026-12-07, desempenho)
-const ehAlvo = (S, o, jog, sub, cr, T) => !o.morto && !o.criando && !(o.tipo === 'jogador' && o.entrandoAte > T) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
+const ehAlvo = (S, o, jog, sub, cr, T) => !o.morto && !o.criando && !(o.tipo === 'jogador' && o.entrandoAte > T) && !(o.bot && !o.time && !o.corrida) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
   && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr);
 // a gente da Casa do Comércio das cidades (shared/dados.js CIDADE.predios.comercio.npcs): o que diz quando se fala com ela
 const NPC_COMERCIO = {
   leilao: { funcao: 'leilao', nome: 'Leiloeiro', falas: ['Bem-vindo à Casa do Comércio. Quer vender ou comprar? O leilão vale para o mundo todo.'] },
   resetar: { funcao: 'resetar', nome: 'Instrutor', falas: ['Quer refazer os seus pontos de atributo? Eu devolvo tudo e você distribui de novo.'] },
   alquimia: { funcao: 'alquimia', nome: 'Alquimista', falas: ['Traga catalisadores fracos e ouro, que eu faço um mais forte.'] },
+  guilda: { funcao: 'guilda', nome: 'Mestra da Guilda', falas: ['Contrato novo todo dia. Escolha o seu.', 'Do F ao SS. Cada contrato conta.', 'Subir de rank pede pontos, nível e a Prova.'] },
 };
 const FALAR_JANELA = 4.8; // m: toque num botão da janela do NPC (o app fecha a janela a 4,5 m; folga da rede)
 const angDif = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -559,6 +563,7 @@ export class Simulacao {
       const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * (d.centros ? d.rg : d.r * d.ate), [cx, cz] = d.centros ? d.centros[vg.g] : [d.x, d.z], x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       if (!inicio && [...this.jogadores.values()].some((j) => !j.morto && Math.hypot(j.x - x, j.z - z) < d.longe)) continue;
       if (this.obstaculos.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + 0.8) || !dentroDoMapa(this.mapa, x, z, 2.2)) continue;
+      if (d.centros && naAreaSegura(x, z)) continue; // grupo espalhado que encosta numa cidade de clã ou totem: lá dentro não nasce
       // covil dentro de caverna do mundo grande: nasce no túnel, longe da parede
       const C = d.tunel && TUNEIS.find((t) => t.id === d.tunel), c = C && noTunel(C, x, z);
       if (C && (!c || c.d > c.l - 1)) continue;
@@ -1867,6 +1872,7 @@ export class Simulacao {
   livreParaHeroi(j, x, z) {
     if (!dentroDoMapa(this.mapa, x, z, 2.2)) return false;
     if (j.prog && zonaFechadaEm(j.prog, x, z)) return false; // Salto Arcano não atravessa a névoa
+    if (!j.caverna && !j.corrida && this.alemDoSelo?.(x, z, j.y)) return false; // destrava não pula o selo da gruta (2026-12-22)
     if (this.terreno.altura(x, z, j.y) > j.y + SUBIDA.degrau) return false;
     for (const k of [...this.obstaculos, ...this.pertoNaMata(x, z)]) {
       if (k.alto != null && (j.y || 0) > k.alto - 0.05) continue; // por cima (em pé no tampo da mesa)
@@ -2518,7 +2524,7 @@ export class Simulacao {
     const ctxPm = canal === 'pm' ? this.amigosIa.find((x) => x.AMIGA.conta === para) : null; // Cecília ou Dario
     if (canal === 'pm' && ctxPm?.amiga && this.outraRaca(j, ctxPm.amiga)) return aviso(`${ctxPm.AMIGA.nome} é da ${this.nomeRaca(ctxPm.amiga)}: aqui é guerra`); // Chama x Geada
     if (canal === 'pm' && ctxPm && !ctxPm.ehAmigoAmiga(j)) return aviso(`Adicione ${ctxPm.AMIGA.nome} como amigo para mandar mensagem`); // André 2026-11-16: amizade conquistada
-    if (canal === 'pm' && !j.amigos.has(para) && !(ctxPm && ctxPm.podeAmiga(id))) return aviso(ctxPm ? `Ative a conversa com IA para falar com ${ctxPm.AMIGA.nome}` : 'Só dá para mandar mensagem privada para amigo'); // a Cecília: quem tem a chave Groq (shared/amiga.js)
+    if (canal === 'pm' && !j.amigos.has(para) && !(ctxPm && ctxPm.podeAmiga(id)) && !(this.ehKeingeam(para) && this.kein.j)) return aviso('Só dá para mandar mensagem privada para amigo'); // recruta de outro líder (podeAmiga); o Keingeam online recebe sussurro de qualquer um (André 2026-12-24), e ele decide se responde
     if ((j.chatT ?? -99) > this.tempo - CHAT.entre) return aviso('Calma, espere um pouquinho para mandar outra');
     j.chatT = this.tempo;
     const msg = { canal, c: j.conta, nome: j.nome, texto, hora: Date.now() };
@@ -2583,6 +2589,7 @@ export class Simulacao {
       j.pedidosRec = mapa(pedidos.rec); j.pedidosEnv = mapa(pedidos.env);
       if (j.pedidosRec.size) this.evento({ t: 'aviso', para: j.id, texto: `Pedidos de amizade: ${j.pedidosRec.size}` });
     }
+    if (this.kein) this.amigosKeingeam(j); // a amizade com o Keingeam fica na cabeça dele (shared/keingeam-jogo.js)
     this.enviarAmigos(j);
     for (const o of this.jogadores.values()) if (o !== j && o.amigos?.has(j.conta)) {
       this.evento({ t: 'aviso', para: o.id, texto: `Seu amigo ${j.nome} entrou no jogo` });
@@ -2595,14 +2602,17 @@ export class Simulacao {
     this.enviarAmigos(j);
   }
   enviarAmigos(j) {
+    // nível de todo amigo, aqui, em outro mundo ou offline (André 2026-12-24); fora daqui vem do servidor (niveisContas)
+    let fora = {}; try { fora = this.niveisContas?.([...j.amigos.keys()].filter((c) => !this.porConta(c))) || {}; } catch { /* sem banco: só os daqui */ }
     const lista = [...j.amigos].map(([c, nome]) => {
       const o = this.porConta(c);
-      return { c, nome: o?.nome || nome, id: o ? o.id : null, nivel: o ? o.prog.nivel : null, on: o ? 1 : this.onlineFora?.(c) ? 2 : 0, time: !!(o && j.time && o.time === j.time) };
+      return { c, nome: o?.nome || nome, id: o ? o.id : null, nivel: o ? o.prog.nivel : fora[c] || null, on: o ? 1 : this.onlineFora?.(c) ? 2 : 0, time: !!(o && j.time && o.time === j.time) };
     }).sort((a, b) => (b.on === 1) - (a.on === 1) || (b.on > 0) - (a.on > 0) || a.nome.localeCompare(b.nome));
+    // sem amizade com bot (André 2026-12-23, AMIGOS.bots false): só os recrutas dele, que vão ao painel do clã
     // amigos virtuais (André 2026-11-09, como no Quimera): a Cecília aparece só para o dono, numa parte separada da lista
     // André 2026-11-16: só quem ela aceitou como amigo (pedido tocando nela ou pela busca); o ♥ e o selo de NPC ficam
     const meu = (x) => !!(x.AMIGA.recruta && !x.AMIGA.clanpc && x.AMIGA.lider === j.conta); // os recrutas dele: fora da lista, mas com Msg e Time no painel do clã (recrutas, abaixo)
-    const virtuais = this.amigosIa.flatMap((x) => { const a = x.amiga, D = x.AMIGA; if (!this.amigoBotOk(x, j) && !meu(x)) return []; if (a ? !x.ehAmigoAmiga(j) : !this.amigoIaSalvo?.(D, j.conta)) return []; return a ? [{ c: D.conta, nome: D.nome, id: a.id, nivel: a.prog.nivel, on: 1, time: !!(j.time && a.time === j.time), amizade: x.amizadeAmiga(j), ia: !IA_CONVERSA.ligada || x.iaAmiga(j.id), ...(x.semTimeAmiga?.() ? { semTime: 1 } : {}) }] : this.iaPorChave ? [{ c: D.conta, nome: D.nome, id: null, on: 0, amizade: 0, ia: true }] : []; }); // IA desligada: sem o botão de ativar chave (André 2026-11-18) // todos veem; sem chave, o botão de ativar (André 2026-11-10)
+    const virtuais = this.amigosIa.flatMap((x) => { const a = x.amiga, D = x.AMIGA; if (!this.amigoBotOk(x, j) && !meu(x)) return []; if (!AMIGOS.bots && !meu(x)) return []; if (a ? !x.ehAmigoAmiga(j) : !this.amigoIaSalvo?.(D, j.conta)) return []; return a ? [{ c: D.conta, nome: D.nome, id: a.id, nivel: a.prog.nivel, on: 1, time: !!(j.time && a.time === j.time), amizade: x.amizadeAmiga(j), ...(x.semTimeAmiga?.() ? { semTime: 1 } : {}) }] : []; });
     // André 2026-11-23 (#828 tirou o chat e o time dos recrutas da lista): os recrutas dele vão à parte (recrutas), o app usa
     // no painel do clã e no toque no mundo; a lista de amigos mostra só virtuais
     const contasMeus = new Set(this.amigosIa.filter((x) => meu(x) && !this.amigoBotOk(x, j)).map((x) => x.AMIGA.conta));
@@ -2632,20 +2642,22 @@ export class Simulacao {
     }
     { // os amigos virtuais (Cecília, Dario) aparecem na busca pelo nome, com o selo de NPC (André 2026-11-16)
       const tira = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR'), k = tira(termo);
-      for (const x of this.amigosIa) if (x.amiga && !this.outraRaca(j, x.amiga) && this.amigoBotOk(x, j) && tira(x.AMIGA.nome).includes(k) && !achou.some((a) => a.c === x.AMIGA.conta)) achou.unshift({ c: x.AMIGA.conta, nome: x.AMIGA.nome, npc: 1 });
+      if (AMIGOS.bots) for (const x of this.amigosIa) if (x.amiga && !this.outraRaca(j, x.amiga) && this.amigoBotOk(x, j) && tira(x.AMIGA.nome).includes(k) && !achou.some((a) => a.c === x.AMIGA.conta)) achou.unshift({ c: x.AMIGA.conta, nome: x.AMIGA.nome, npc: 1 });
     }
+    if (this.kein) this.buscaKeingeam(termo, achou); // o Keingeam aparece na busca como jogador (shared/keingeam-jogo.js)
     achou = achou.filter((a) => a.c !== j.conta).slice(0, AMIGOS.buscaMax);
     j.busca = new Map(achou.map((a) => [a.c, a.nome])); // só dá para pedir quem apareceu na busca
     const onde = (c) => (this.porConta(c) ? 1 : this.onlineFora?.(c) ? 2 : 0);
     const npc = (c) => this.amigosIa.find((x) => x.amiga && x.AMIGA.conta === c);
-    const lista = achou.map((a) => { const x = npc(a.c); return x ? { c: a.c, nome: a.nome, on: 1, npc: 1, amigo: x.ehAmigoAmiga(j), env: false, rec: false } : { c: a.c, nome: a.nome, on: onde(a.c), amigo: j.amigos.has(a.c), env: j.pedidosEnv.has(a.c), rec: j.pedidosRec.has(a.c) }; });
+    const lista = achou.map((a) => { const x = npc(a.c); return x ? { c: a.c, nome: a.nome, on: 1, npc: 1, amigo: x.ehAmigoAmiga(j), env: false, rec: false } : { c: a.c, nome: a.nome, on: onde(a.c), amigo: j.amigos.has(a.c), env: j.pedidosEnv.has(a.c), rec: j.pedidosRec.has(a.c), ...(this.ehKeingeam(a.c) && this.kein.j ? { msg: 1 } : {}) }; }); // msg: dá para sussurrar mesmo sem ser amigo (só o Keingeam online)
     this.evento({ t: 'amigoBusca', para: j.id, termo, lista });
   }
   amigoPedirConta(j, c) {
     const aviso = (texto, para = j.id) => this.evento({ t: 'aviso', para, texto });
+    if (this.ehKeingeam?.(c)) return j.busca?.has(c) ? this.pedidoKeingeam(j) : undefined; // ele decide pela cabeça dele (shared/keingeam-jogo.js)
     const npc = this.amigosIa.find((x) => x.amiga && x.AMIGA.conta === c);
     if (npc && this.recusaGuerra(j, npc.amiga)) return; // Chama x Geada: a outra raça não vira amigo
-    if (npc) return j.busca?.has(c) ? npc.pedidoAmizadeAmiga(j.id) : undefined; // Cecília/Dario respondem na hora (André 2026-11-16)
+    if (npc) return AMIGOS.bots && j.busca?.has(c) ? npc.pedidoAmizadeAmiga(j.id) : undefined; // Cecília/Dario respondem na hora (André 2026-11-16)
     if (j.pedidosRec.has(c)) return this.amigoAceitarConta(j, c); // a outra pessoa já tinha pedido: viram amigos
     const nome = j.busca?.get(c); if (!nome || c === j.conta) return;
     if (j.amigos.has(c)) return aviso(`${nome} já é seu amigo`);
@@ -2668,6 +2680,7 @@ export class Simulacao {
   amigoAceitarConta(j, c) {
     const aviso = (texto, para = j.id) => this.evento({ t: 'aviso', para, texto });
     if (!j.pedidosRec.has(c)) return;
+    if (this.ehKeingeam?.(c)) return this.respostaMeuPedidoKeingeam(j, true); // o pedido que o Keingeam mandou
     const nome = j.pedidosRec.get(c);
     if (j.amigos.size >= AMIGOS.max) return aviso(`Sua lista já tem ${AMIGOS.max} amigos`);
     let cheia = false; this.noJogo(c, (o) => { if (o.amigos.size >= AMIGOS.max) cheia = true; });
@@ -2685,6 +2698,7 @@ export class Simulacao {
   }
   amigoRecusarConta(j, c) {
     if (!j.pedidosRec.has(c)) return;
+    if (this.ehKeingeam?.(c)) return this.respostaMeuPedidoKeingeam(j, false);
     this.tirarPedidos(j.conta, c);
     this.noJogo(c, (o, s) => { s.evento({ t: 'aviso', para: o.id, texto: `${j.nome} recusou o pedido de amizade` }); s.enviarAmigos(o); });
     this.enviarAmigos(j);
@@ -2705,6 +2719,7 @@ export class Simulacao {
     if (m.acao === 'recusarC') return this.amigoRecusarConta(j, String(m.c || ''));
     if (m.acao === 'remover') {
       const c = String(m.c || ''), npc = this.amigosIa.find((x) => x.AMIGA.conta === c);
+      if (this.ehKeingeam?.(c)) return j.amigos.has(c) ? this.removidoKeingeam(j) : undefined; // ele lembra (shared/keingeam-jogo.js)
       if (npc && npc.desfazerAmizadeAmiga(j)) { this.enviarAmigos(j); return aviso(`${npc.AMIGA.nome} saiu da sua lista de amigos`); }
       if (!j.amigos.has(c)) return;
       const nome = j.amigos.get(c);
@@ -2717,7 +2732,7 @@ export class Simulacao {
     }
     const o = this.jogadores.get(String(m.com || ''));
     if (o?.bot) { // Cecília/Dario: pedido de amizade tocando neles, e eles decidem (André 2026-11-16)
-      const npc = this.amigoIaDe(o); if (npc && m.acao === 'pedir') npc.pedidoAmizadeAmiga(id);
+      const npc = this.amigoIaDe(o); if (npc && m.acao === 'pedir' && AMIGOS.bots) npc.pedidoAmizadeAmiga(id); // sem amizade com bot (André 2026-12-23)
       return;
     }
     if (m.acao === 'recusar') {
@@ -3478,16 +3493,19 @@ export class Simulacao {
       this.historia(j, 'leilao', { de: 'anunciar' });
     } else if (m.acao === 'comprar' && typeof m.id === 'string') {
       const a = L.achar(m.id, j.conta); if (!a) return aviso('Esse anúncio já saiu'); // o da casa vem com o preço dele (sobe a cada compra)
-      if (p.ouro < a.preco) return aviso(`Faltam ${a.preco - p.ouro} de ouro`);
+      // quantos da pilha (André 2026-12-23: de 1 até o que está à venda); sem n, tudo
+      const tot = Leilao.qtdDe(a), q = Number.isInteger(m.n) && m.n > 0 ? Math.min(m.n, tot) : tot, custa = Leilao.precoDe(a, q);
+      const leva = a.item.n ? { ...a.item, n: q } : { ...a.item };
+      if (p.ouro < custa) return aviso(`Faltam ${custa - p.ouro} de ouro`);
       const prova = p.mochila.map((o) => (o ? { ...o } : null)); // cabe na mochila?
-      if (!guardar(prova, { ...a.item })) return aviso('Mochila cheia');
-      const r = L.comprar(m.id, j.conta);
+      if (!guardar(prova, { ...leva })) return aviso('Mochila cheia');
+      const r = L.comprar(m.id, j.conta, q);
       if (typeof r === 'string') return aviso(r);
-      p.ouro -= a.preco; guardar(p.mochila, { ...a.item }); mudou = mudou || !a.casa; this.caixa(j, a.casa ? 'leilaoCasa' : 'leilaoCompra', -a.preco);
-      aviso(`Comprou ${nomeItem(a.item)} por ${a.preco} de ouro${a.casa ? `. O próximo sai por ${L.achar(a.id, j.conta)?.preco ?? a.preco}` : ''}`);
+      p.ouro -= r.pago; guardar(p.mochila, { ...r.item }); mudou = mudou || !a.casa; this.caixa(j, a.casa ? 'leilaoCasa' : 'leilaoCompra', -r.pago);
+      aviso(`Comprou ${nomeItem(r.item)}${r.item.n > 1 ? ` ×${r.item.n}` : ''} por ${r.pago} de ouro${a.casa ? `. O próximo sai por ${L.achar(a.id, j.conta)?.preco ?? a.preco}` : ''}`);
       this.historia(j, 'leilao', { de: 'comprar' });
       const avisa = this.aoVendaLeilao || ((c, t) => { const v = this.porConta(c); if (v) this.evento({ t: 'aviso', para: v.id, texto: t }); }); // o servidor avisa em qualquer sala
-      if (!a.casa) avisa(a.conta, `Vendeu ${nomeItem(a.item)} no leilão: ${r.liquido} de ouro com o leiloeiro${r.taxa ? ` (taxa ${r.taxa})` : ''}`);
+      if (!a.casa) avisa(a.conta, `Vendeu ${nomeItem(r.item)}${r.item.n > 1 ? ` ×${r.item.n}` : ''} no leilão: ${r.liquido} de ouro com o leiloeiro${r.taxa ? ` (taxa ${r.taxa})` : ''}`);
     } else if (m.acao === 'cancelar' && typeof m.id === 'string') {
       const a = L.cancelar(m.id, j.conta); if (typeof a === 'string') return aviso(a);
       if (!guardar(p.mochila, a.item)) L.caixaDe(j.conta).itens.push(a.item); // mochila cheia: fica com o Otávio
@@ -4939,6 +4957,10 @@ export class Simulacao {
       const ez = c.z - o.z; if (ez > M || ez < -M) return;
       if (o === c || o.morto || o.criando || Math.abs((o.y || 0) - (c.y || 0)) > 1) return;
       if (o.cr && c.tipo !== 'jogador' && o.cr !== c.cr) return; // monstros de corridas diferentes não se esbarram
+      // gente da mesma corrida não se esbarra (2026-12-23, simulado do zero: na Forja dois recrutas parados a 0,7 m do líder,
+      // um de cada lado da frente dele, empurravam o líder de volta a cada passo; o clã ficou 30 min no salão 7 até o tempo
+      // acabar). Lá embaixo o time anda junto pelos corredores e passa um pelo outro
+      if (c.corrida && o.corrida === c.corrida && c.tipo === 'jogador' && o.tipo === 'jogador') return;
       const m = (c.tipo !== 'jogador' && o.tipo !== 'jogador' ? 1.2 : 0.7) + (c.bm || o.bm ? COMBATE_BOSS.raio - 0.35 : 0); // monstro com monstro: ~0,6 m de raio cada; boss de mundo é largo
       const d = distAbaixo(c, o, m); // Math.hypot(c.x - o.x, c.z - o.z), ou Infinity se passa de m
       if (d < m && d > 0) { const dx = c.x - o.x, dz = c.z - o.z; c.x = o.x + dx / d * m; c.z = o.z + dz / d * m; }
@@ -5001,6 +5023,14 @@ export class Simulacao {
       // empurrão (colidir: outro barco, pedra) deixava o bot meio metro fora e dali ele remava para onde quisesse. Agora
       // fora da beirada o bot não dá passo nenhum (o passoJogador já traz de volta quem estiver lá: voltarParaGrade)
       if (j.bot && foraDoMundo(x, z, j.y)) return false;
+      // selo da gruta (2026-12-22, simulado de 10 dias: bot indo para o outro lado do morro da Fenda entrava no túnel, era
+      // tirado e voltava, até 3.700 vezes por dia): do selo para dentro só com o passe usado (caverna) ou na corrida, a
+      // mesma regra do passo que o celular manda (posicaoCliente). Vale para todo herói que o servidor anda
+      if (!j.caverna && !j.corrida && this.alemDoSelo(x, z, j.y)) return false;
+      // e o bot sem corrida não entra no túnel além da boca (lá dentro só tem o selo, sem saída): para ele o morro é parede
+      // e o desvio de parede dá a volta, como em qualquer morro. A boca fica aberta (é onde o líder abre o selo, regra-bot.js
+      // passoDungeonClaBot), e quem já estiver lá dentro pode sair
+      if (j.bot && !j.caverna && !j.corrida) { const c1 = dentroDaCaverna(TUNEL, x, z, j.y + 0.3); if (c1 && c1.s > TUNEL_BOCA_BOT && c1.s > (dentroDaCaverna(TUNEL, j.x, j.z, j.y + 0.3)?.s ?? 0)) return false; }
       j.x = x; j.z = z;
       if (j.chao && j.vy <= 0) { if (h >= j.y - 0.4) j.y = h; else j.chao = false; } // desce a pedra andando ou cai da beirada
       return true;
@@ -5212,6 +5242,7 @@ export class Simulacao {
     this._posInim = null; this._janelaInim = true;
     try {
       for (const ctx of this.amigosIa) ctx.passoAmiga(dt); // Cecília e Dario decidem o que fazer (como jogadores sem celular)
+      if (this.kein) this.passoKeingeam(dt); // Keingeam: joga como um jogador do modo leve (shared/keingeam-jogo.js)
       for (const j of this.jogadores.values()) { // modo leve: o servidor anda o herói (shared/leve.js); no carrinho, gasta combustível e não entra na água
         if (!j.leve) { const x0 = j.x, z0 = j.z; this.passoJogador(j, dt); if (j.bot && j.veiculo === 'carrinho') try { this.leveAndouVeiculo(j, x0, z0); } catch (e) { console.error('caravana: carrinho deu erro:', e); } continue; } // líder bot dirigindo (caravana): gasta combustível e não entra na água
         const x0 = j.x, z0 = j.z;
@@ -5357,7 +5388,9 @@ export class Simulacao {
     if (b.trava > 0) return;
     const t = TIPOS_INIMIGO[b.tipo];
     const lento = b.lento && b.lento.ate > this.tempo ? 1 - b.lento.k : 1;
-    let alvo = this.maisPerto(b, b.bm ? b.arena.r * 2 : b.sp?.missao ? 45 : 14); // emboscada das Missões de Reputação: vem de longe
+    // bicho de campo a céu aberto (com grupos) enxerga a GRUPOS_CACA.ve m (André 2026-12-23: puxar grupo por grupo); gruta, dungeon e o resto, 14
+    const ve = b.sp?.caca != null && this.cacas[b.sp.caca]?.def.grupos > 1 ? GRUPOS_CACA.ve : 14;
+    let alvo = this.maisPerto(b, b.bm ? b.arena.r * 2 : b.sp?.missao ? 45 : ve); // emboscada das Missões de Reputação: vem de longe
     // monstro da dungeon (b.cr) não olha o mundo de cima (André 2026-12-08: "os bichinhos estão me olhando sem atacar"):
     // o salão debaixo de um totem ou de uma região fechada no mapa de cima deixava o monstro parado
     if (alvo && !b.cr && naAreaSegura(alvo.x, alvo.z)) alvo = null; // totem (André 2026-11-10): lá dentro monstro não persegue; volta para casa
@@ -5904,6 +5937,7 @@ Object.assign(Simulacao.prototype, Revanche); // revanche do líder de clã bot 
 Object.assign(Simulacao.prototype, Cla); // clã e recrutas (André 2026-11-22, shared/cla.js)
 Object.assign(Simulacao.prototype, Leve); // modo leve pelo painel do clã (André 2026-11-25, shared/leve.js)
 Object.assign(Simulacao.prototype, Corrida); // Dungeons de Aethra (André 2026-12-03, shared/corrida.js)
+Object.assign(Simulacao.prototype, KeingeamMundo); // Keingeam no mundo (André 2026-12-23, shared/keingeam-jogo.js): fora do cérebro único, só existe se o servidor ligar
 Object.assign(Simulacao.prototype, Base); // base do clã (André 2026-11-22, shared/base.js)
 Object.assign(Simulacao.prototype, Cidade); // a base é a cidade do clã: Era, prédios e farm (shared/cidade.js)
 Object.assign(Simulacao.prototype, Jantar); // jantar do clã (André 2026-11-25, shared/jantar.js)

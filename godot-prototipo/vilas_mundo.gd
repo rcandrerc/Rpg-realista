@@ -120,6 +120,7 @@ func _process_parte(dt: float) -> void:
 		ResourceLoader.load_threaded_request(ARQUIVO)
 		if ResourceLoader.exists(ARQUIVO_CIDADE):
 			ResourceLoader.load_threaded_request(ARQUIVO_CIDADE)
+		ResourceLoader.load_threaded_request(FOGUEIRA) # FPS 23/12: antes era lida no quadro da primeira vila (_carga_fogueira)
 
 # bases dos clãs (base_cla.gd, André 2026-11-22): cada uma entra como mais uma vila (o id muda com o nível, então a
 # base que cresceu é montada de novo). As que sumiram ou mudaram saem da cena.
@@ -158,30 +159,77 @@ func pendente() -> bool:
 	return false
 
 # o modelo das vilas já está na memória (pede em segundo plano e confere a cada segundo)
+# FPS 23/12 (Poco, app 5593: um quadro de 564 ms na primeira cidade da sessão): a fogueira.glb era lida do disco ali
+# mesmo (load, ~380 ms no PC frio) e as três cenas (vilas, prédios da cidade, fogueira) eram montadas e pintadas no mesmo
+# quadro. Agora a fogueira também vem em segundo plano e cada cena entra num quadro (CARGA_ETAPAS). As malhas só vão para
+# "malhas" no fim (quem espera "malhas" cheia, como as fotos do cais, segue igual); o resultado é o mesmo de antes.
+const FOGUEIRA := "res://cenario3d/fogueira.glb"
+var _carga := 0 # etapas prontas: 0 nada, 1 vilas.glb, 2 prédios da cidade
+var _carga_q := -1 # quadro da última etapa (uma por quadro)
+var _novas := {} # as malhas sendo juntadas
 func _carregado() -> bool:
 	if not malhas.is_empty():
 		return true
 	if not _pedido:
 		return false
-	var st := ResourceLoader.load_threaded_get_status(ARQUIVO)
-	if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	if _carga_q == Engine.get_process_frames(): # já andou uma etapa neste quadro
 		return false
-	if ResourceLoader.exists(ARQUIVO_CIDADE) and ResourceLoader.load_threaded_get_status(ARQUIVO_CIDADE) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	if _carga == 0:
+		var st := ResourceLoader.load_threaded_get_status(ARQUIVO)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+		if ResourceLoader.exists(ARQUIVO_CIDADE) and ResourceLoader.load_threaded_get_status(ARQUIVO_CIDADE) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+		if ResourceLoader.load_threaded_get_status(FOGUEIRA) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+		if st != ResourceLoader.THREAD_LOAD_LOADED:
+			push_warning("vilas: não carregou " + ARQUIVO)
+			vilas = []
+			return false
+		var t0 := Time.get_ticks_usec()
+		_carga_vilas()
+		_etapa(t0, "vi:vilas")
 		return false
-	if st != ResourceLoader.THREAD_LOAD_LOADED:
-		push_warning("vilas: não carregou " + ARQUIVO)
-		vilas = []
+	if _carga == 1:
+		var t1 := Time.get_ticks_usec()
+		_carga_cidade()
+		_etapa(t1, "vi:cidade")
 		return false
+	var t2 := Time.get_ticks_usec()
+	_carga_fogueira()
+	malhas = _novas
+	_novas = {}
+	aceso = -1 # pinta os materiais da cidade no estado certo já na primeira vez
+	if m.lentidao:
+		m.lentidao.ev("vi:fogueira", t2)
+	return true
+
+# fim de uma etapa: a próxima vem no quadro seguinte, sem esperar a volta de 1 s do _process
+func _etapa(t0: int, nome: String) -> void:
+	_carga += 1
+	_carga_q = Engine.get_process_frames()
+	_espera = 0.0
+	if m.lentidao:
+		m.lentidao.ev(nome, t0)
+
+func _carga_vilas() -> void:
 	var cena: PackedScene = ResourceLoader.load_threaded_get(ARQUIVO)
 	var raiz: Node3D = cena.instantiate()
 	add_child(raiz) # pintar precisa dele na cena
 	m.pintar(raiz, false)
+	var chafariz := raiz.get_node_or_null("cid_chafariz") # a água do chafariz da Praça mexe
+	for mi in (chafariz.find_children("*", "MeshInstance3D", true, false) if chafariz else []):
+		if mi.mesh != null:
+			for i in mi.mesh.get_surface_count():
+				var mc: Material = material_chafariz(mi.mesh.surface_get_material(i))
+				if mc != null:
+					mi.mesh.surface_set_material(i, mc)
 	for modelo in raiz.get_children():
 		var l: Array = []
 		for mi in modelo.find_children("*", "MeshInstance3D", true, false):
 			if mi.mesh != null:
 				l.append([mi.mesh, modelo.global_transform.affine_inverse() * mi.global_transform])
-		malhas[str(modelo.name)] = l
+		_novas[str(modelo.name)] = l
 		for par in l: # os materiais que acendem (os mesmos em todas as peças da cidade)
 			for i in par[0].get_surface_count():
 				var mt = par[0].surface_get_material(i)
@@ -193,8 +241,10 @@ func _carregado() -> bool:
 					if not mats_aurora[mt.resource_name].has(mt):
 						mats_aurora[mt.resource_name].append(mt)
 	raiz.queue_free()
-	malhas["portao_madeira"] = [[_portao_madeira(), Transform3D.IDENTITY]]
-	# os prédios da cidade do clã (André 2026-12-18): cada nó do predios_cidade.glb vira a peça "cid_" + nome
+	_novas["portao_madeira"] = [[_portao_madeira(), Transform3D.IDENTITY]]
+
+# os prédios da cidade do clã (André 2026-12-18): cada nó do predios_cidade.glb vira a peça "cid_" + nome
+func _carga_cidade() -> void:
 	if ResourceLoader.exists(ARQUIVO_CIDADE) and ResourceLoader.load_threaded_get_status(ARQUIVO_CIDADE) == ResourceLoader.THREAD_LOAD_LOADED:
 		var cc: PackedScene = ResourceLoader.load_threaded_get(ARQUIVO_CIDADE)
 		var rc: Node3D = cc.instantiate()
@@ -207,10 +257,11 @@ func _carregado() -> bool:
 					lc.append([mi.mesh, modelo.global_transform.affine_inverse() * mi.global_transform])
 			if modelo is MeshInstance3D and modelo.mesh != null:
 				lc.append([modelo.mesh, Transform3D.IDENTITY])
-			malhas["cid_" + str(modelo.name)] = lc
+			_novas["cid_" + str(modelo.name)] = lc
 		rc.queue_free()
-	aceso = -1 # pinta os materiais da cidade no estado certo já na primeira vez
-	var fog = load("res://cenario3d/fogueira.glb")
+
+func _carga_fogueira() -> void:
+	var fog = ResourceLoader.load_threaded_get(FOGUEIRA) if ResourceLoader.load_threaded_get_status(FOGUEIRA) == ResourceLoader.THREAD_LOAD_LOADED else load(FOGUEIRA)
 	if fog is PackedScene:
 		var r2: Node3D = fog.instantiate()
 		add_child(r2)
@@ -222,13 +273,12 @@ func _carregado() -> bool:
 				# stone_fire_pit tem a base 0,18 m abaixo da origem e afundava no chão; sobe igual ao fogão do lote
 				# (construcao.gd _modelo_fogao)
 				l2.append([mi.mesh, Transform3D(Basis(), Vector3(0, 0.18, 0)) * r2.global_transform.affine_inverse() * mi.global_transform])
-		malhas["fogueira"] = l2
+		_novas["fogueira"] = l2
 		r2.queue_free()
-	return true
 
 # Mundo por pedaços, parte 10 (2026-12-17): chegar numa cidade travava um quadro inteiro montando o calçamento, as
-# trilhas e o meio-fio (PC: Aurora 52 ms, Juncal 39, Rio Claro ~30; no Poco ~5x, 0,2-0,3 s). As casas continuam nascendo
-# de uma vez; o chão da praça e das ruas é montado aos poucos, VILA_QUADRO_US por quadro, e entra na cena pronto, como
+# trilhas e o meio-fio (PC: Aurora 52 ms, Juncal 39, Rio Claro ~30; no Poco ~5x, 0,2-0,3 s). As casas também (2026-12-23,
+# Poco app 5625: 147 ms na cidade do clã da Clareira); o chão da praça e das ruas é montado aos poucos, VILA_QUADRO_US por quadro, e entra na cena pronto, como
 # antes. A vila começa a 260 m e o calçamento só aparece a 170 m (VE_CASA): dá tempo de sobra. Atrás da capa da entrada
 # continua tudo de uma vez. Uma vila por vez; se a vila sair (herói longe) no meio, a obra para.
 const VILA_QUADRO_US := 3000
@@ -264,6 +314,10 @@ func _montar_obra(V: Dictionary) -> void:
 	var salao_ts: Array = []
 	var lampioes: Array = []
 	for c in V.get("casas", []):
+		if _pausa(): # FPS 2026-12-23 (Poco, app 5625: a cidade do clã na Clareira parou 147 ms num quadro): as casas também em pedaços
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		var cm := str(c.m)
 		if cm == "aurora_portao" and V.get("cidade") is Dictionary:
 			cm = "portao_madeira" # André 2026-11-28: a entrada da cidade de madeira rústica (a da base do clã continua)
@@ -286,6 +340,10 @@ func _montar_obra(V: Dictionary) -> void:
 		_por(grupos, lj, V.banca)
 		casa[lj] = true
 	for e in V.get("enfeites", []):
+		if _pausa(): # FPS 2026-12-23 (Poco, app 5625: a cidade do clã na Clareira parou 147 ms num quadro): as casas também em pedaços
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		if _de_entrar(grupos, casa, e, salao_ts):
 			continue
 		var em := _loja(str(e.m))
@@ -306,6 +364,10 @@ func _montar_obra(V: Dictionary) -> void:
 	# Os móveis de dentro ganham um MultiMesh por casa (por_casa[nome][j]); o resto continua num só por modelo.
 	var por_casa := {}
 	for nome in grupos:
+		if _pausa(): # FPS 2026-12-23 (Poco, app 5625: a cidade do clã na Clareira parou 147 ms num quadro): as casas também em pedaços
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		var ts_todas: Array = grupos[nome]
 		var separa: bool = nome.begins_with("dentro_")
 		var levas: Array = [ts_todas]
@@ -368,6 +430,10 @@ func _montar_obra(V: Dictionary) -> void:
 	# (revisão do mapa 2026-12-08) o capim alto engolia os pés do banco, da mesa e da fogueira: de longe o banco
 	# parecia uma tábua solta no mato. Um pouco de chão limpo em volta dos móveis da praça.
 	for e in V.get("enfeites", []):
+		if _pausa(): # FPS 2026-12-23 (Poco, app 5625: a cidade do clã na Clareira parou 147 ms num quadro): as casas também em pedaços
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		var rm: float = SEM_MATO_MOVEL.get(str(e.m), 0.0)
 		if rm > 0.0:
 			_sem_mato(Vector2(float(e.x), float(e.z)), rm)
@@ -1566,6 +1632,25 @@ func _acender() -> void:
 		mt.emission_enabled = luz
 		mt.emission = Color(0.2, 0.5, 0.72)
 		mt.emission_energy_multiplier = 0.6
+
+# chafariz da Praça da cidade do clã (André 2026-12-21: "o chafariz da praça está feio"; ferramentas/vilas/montar.mjs
+# chafariz): os três materiais de água do vilas.glb viram os shaders dela (parada, caindo, espuma). null = não é dele
+static func material_chafariz(mt: Material) -> Material:
+	if mt == null:
+		return null
+	var nome := mt.resource_name
+	if nome == "Agua_Chafariz":
+		var a := ShaderMaterial.new()
+		a.shader = load("res://chafariz_agua.gdshader")
+		a.resource_name = nome
+		return a
+	if nome == "Queda_Chafariz" or nome == "Espuma_Chafariz":
+		var q := ShaderMaterial.new()
+		q.shader = load("res://chafariz_queda.gdshader")
+		q.set_shader_parameter("modo", 0 if nome == "Queda_Chafariz" else 1)
+		q.resource_name = nome
+		return q
+	return null
 
 func _loja(nome: String) -> String:
 	var novo: String = TROCA_LOJA.get(nome, "")

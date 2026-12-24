@@ -23,8 +23,8 @@ m.fn = { k: 'proteger', p: 'lider' };
 const rx = s.amigosIa.find((x) => x.AMIGA.id === m.id), r = rx.amiga;
 ok(!!r, 'recruta do clã do Dário no mundo');
 r.ia.funcao = m.fn;
-por(b, 241, 624); por(A, 242, 624);
-por(r, 101, 440);
+por(b, 1520, 252); por(A, 1521, 252); // mapa novo (2026-12-23): Ilha do Meio e o Cais de Vael
+por(r, 1290, 80);
 r.prog.mochila = r.prog.mochila.map((o) => (o && ['barquinho', 'lenha', 'couro'].includes(o.k) ? null : o));
 const dr = () => Math.hypot(r.x - b.x, r.z - b.z), dr0 = dr();
 let remouR = false, nadouR = 0;

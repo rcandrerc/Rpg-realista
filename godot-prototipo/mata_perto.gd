@@ -30,12 +30,13 @@ var _t := 0.0
 var _ultima := Vector3(INF, INF, INF)
 var n_feitos := 0 # nós de pedaço criados (testes)
 var n_ja := 0 # pedaços que nasceram na hora (testes)
+var n_montados := 0 # pedaços de enfeite cujo MultiMesh já foi feito (testes)
 
 func _init() -> void:
 	name = "MataPerto"
 
-# main.montar_mata: um pedaço (célula k de 32 m) e as partes dele
-func registrar(k: Vector2i, partes: Array) -> void:
+# main.montar_mata: um pedaço (célula k de 32 m) e as partes dele ([[MultiMesh, material], ...] ou uma Callable que as faz)
+func registrar(k: Vector2i, partes) -> void:
 	var i := blocos.size()
 	blocos.append([Vector2((k.x + 0.5) * CEL, (k.y + 0.5) * CEL), partes])
 	if not _cel.has(k):
@@ -121,9 +122,13 @@ func ligar_fila(p: Vector3) -> void:
 		_ligar(i)
 		feitos += 1
 
-# o mesmo nó que main.montar_mata punha na cena
+# o mesmo nó que main.montar_mata punha na cena. Pedaço de árvores de enfeite (2026-12-24): registrado com uma Callable
+# que faz o MultiMesh na primeira vez que ele chega perto; depois fica guardado como os outros
 func _ligar(i: int) -> void:
 	var nos: Array = []
+	if blocos[i][1] is Callable:
+		blocos[i][1] = (blocos[i][1] as Callable).call()
+		n_montados += 1
 	for parte in blocos[i][1]:
 		var g := MultiMeshInstance3D.new()
 		g.multimesh = parte[0]

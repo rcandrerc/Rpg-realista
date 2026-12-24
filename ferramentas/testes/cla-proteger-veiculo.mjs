@@ -61,11 +61,12 @@ for (let i = 0; i < 5; i++) s.passo(0.1);
 ok(s.claInfo(L).m[0].fz === 'Esperando o carrinho', `carrinho guardado: ${s.claInfo(L).m[0].fz}`);
 
 // mercante
-const nx = L.x + 20, nz = L.z;
+Object.assign(L, { x: 1290, z: 70, y: s.terreno.altura(1290, 70), veiculo: null });
+const nx = 1290, nz = 150; // mapa novo (2026-12-23): no mar em frente ao Cais de Vael (a casa do líder fica longe da costa)
 L.prog.navio = { porao: [], chao: { x: nx, z: nz, ry: 0 }, vida: VEICULOS.navio.vida, quebrado: false };
 ok(s.claInfo(L).veic.mercante === 1, 'painel: mercante aceso');
 s.passo(0.1); // o navio posto em terra vai para a água mais perto (transporte.js)
-a2.x = L.prog.navio.chao.x + 30; a2.z = L.prog.navio.chao.z; // o recruta está a 30 m dele (sobe de até solido.pertoTime)
+Object.assign(a2, { x: 1300, z: 105, y: 0.6, esc: null, trava: 0, acao: null }); a2.prog.nivel = 60; // o recruta está no cais, a uns 45 m dele (sobe de até solido.pertoTime; mapa novo 2026-12-23: no mar aberto ele era tirado da água)
 s.cla('L', { acao: 'funcao', id: m2.id, fn: { k: 'proteger', p: 'mercante' } });
 for (let i = 0; i < 10; i++) s.passo(0.1);
 const dn = (x, z) => Math.hypot(a2.x - x, a2.z - z);

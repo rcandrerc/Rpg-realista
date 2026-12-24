@@ -78,6 +78,17 @@ const MAT_AURORA = {}; // nome do material do kit -> material da cidade
   execFileSync('python3', ['-c', `from PIL import Image, ImageDraw\nim=Image.new('RGB',(512,512),(58,36,20))\nd=ImageDraw.Draw(im)\nd.rectangle([8,8,503,503],outline=(201,162,58),width=14)\nfor x in range(40,480,44):\n  d.line([(x,22),(x,490)],fill=(66,42,24),width=3)\nd.polygon([(90,250),(150,215),(420,215),(420,275),(330,290),(300,330),(210,330),(185,290),(120,280)],fill=(120,124,132),outline=(40,40,46))\nd.rectangle([215,330,295,380],fill=(100,104,112))\nd.rectangle([170,380,340,410],fill=(100,104,112),outline=(40,40,46))\nd.line([(260,90),(390,200)],fill=(150,96,44),width=18)\nd.polygon([(220,60),(290,70),(282,130),(212,120)],fill=(150,150,160),outline=(40,40,46))\nfor cx,cy in ((150,190),(185,165),(120,170)):\n  d.ellipse([cx-9,cy-9,cx+9,cy+9],fill=(255,170,60))\nim.save(r'${placaFerraria}')`]);
   MAT_AURORA['@placa_ferraria'] = comTex('Placa_Ferraria', tex('T_PlacaFerraria', fs.readFileSync(placaFerraria)));
   MAT_AURORA['@brasa'] = cor('Brasa_Ferraria', lin([0.95, 0.42, 0.12, 1])); // o carvão aceso do forno da Ferraria
+  // o chafariz da Praça da cidade do clã (André 2026-12-21: "o chafariz da praça está feio"): bacia de tijolo do kit,
+  // molduras e taças de cantaria clareada e três materiais de água que o jogo troca pelo shader dela (vilas_mundo.gd
+  // material_chafariz: Agua_Chafariz parada com reflexo, Queda_Chafariz caindo das taças, Espuma_Chafariz onde a água cai)
+  MAT_AURORA['@tijolo'] = comTex('Chafariz_Tijolo', tex('T_ChafarizTijolo', tingir('T_Brick_BaseColor.png', 'R=r*0.98+6; G=g*0.95+2; B=b*0.88')));
+  MAT_AURORA['@cantaria'] = comTex('Chafariz_Cantaria', tex('T_ChafarizCantaria', tingir('T_RockTrim_BaseColor.png', 'L=0.3*r+0.59*g+0.11*b; R=(L*0.86+28)*1.0; G=L*0.82+22; B=L*0.74+12')));
+  // (textura quase branca de 4 px, com um pixel diferente: sem textura, ou com textura de cor só, o prune tira o UV da
+  // malha, e o shader da água precisa dele)
+  const branco = tex('T_ChafarizBranco', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAG0lEQVR4nGP49evXfxhg/P//PwMMMDEgARQOAIxIDuif7as/AAAAAElFTkSuQmCC', 'base64'));
+  MAT_AURORA['@agua_chafariz'] = cor('Agua_Chafariz', lin([0.16, 0.42, 0.52, 1])).setBaseColorTexture(branco);
+  MAT_AURORA['@queda_chafariz'] = cor('Queda_Chafariz', lin([0.7, 0.86, 0.92, 1])).setBaseColorTexture(branco);
+  MAT_AURORA['@espuma_chafariz'] = cor('Espuma_Chafariz', lin([0.92, 0.97, 1, 1])).setBaseColorTexture(branco);
 }
 // caixa de 1 x 1 x 1 (chão em y = 0, meio em x e z) com a textura inteira em cada face (a escala da peça dá o tamanho)
 function caixa(add, mat, frente = mat) {
@@ -89,6 +100,63 @@ function caixa(add, mat, frente = mat) {
     const q = [[P(-0.5, -0.5), [0, 1]], [P(0.5, -0.5), [1, 1]], [P(0.5, 0.5), [1, 0]], [P(-0.5, 0.5), [0, 0]]];
     add(m, q[0], q[1], q[2]); add(m, q[0], q[2], q[3]);
   }
+}
+// peça torneada: o perfil [[r, y], ...] gira em volta do eixo y em n lados. Cada trecho do perfil é [ponto, material]
+// (o material do trecho que sai dele). Normal lisa em volta e reta ao longo do perfil (moldura com quina). Textura:
+// tijolo = fiadas na altura (y / 2 m) e ~2 m por volta; cantaria = só a faixa lisa do meio da textura do kit;
+// água = de cima (o shader faz o resto); queda/espuma = u em volta (voltas inteiras) e v de 0 (começo) a 1 (fim)
+function torno(add, perfil, n = 40, voltas = null) {
+  let total = 0;
+  for (let i = 1; i < perfil.length; i++) total += Math.hypot(perfil[i][0] - perfil[i - 1][0], perfil[i][1] - perfil[i - 1][1]);
+  const rMax = Math.max(...perfil.map((q) => q[0]));
+  const U = voltas ?? Math.max(1, Math.round(2 * Math.PI * rMax / 2));
+  let s0 = 0;
+  for (let i = 0; i + 1 < perfil.length; i++) {
+    const [r0, y0, m] = perfil[i], [r1, y1] = perfil[i + 1];
+    const l = Math.hypot(r1 - r0, y1 - y0), s1 = s0 + l;
+    if (l < 1e-6 || !m) { s0 = s1; continue; }
+    const nr = (y1 - y0) / l, ny = -(r1 - r0) / l; // normal do trecho no plano do perfil (o perfil anda com a face à esquerda)
+    const ponto = (r, y, a) => [Math.sin(a) * r, y, Math.cos(a) * r];
+    const uv = (r, y, s, k) => {
+      if (m === '@tijolo') return [k / n * U, -y / 2];
+      if (m === '@cantaria') return [k / n * U, 0.36 + 0.18 * s / total];
+      if (m === '@agua_chafariz') { const a = k / n * 2 * Math.PI; return [0.5 + Math.sin(a) * r / 6, 0.5 + Math.cos(a) * r / 6]; }
+      return [k / n * U, s / total];
+    };
+    for (let k = 0; k < n; k++) {
+      const a0 = k / n * 2 * Math.PI, a1 = (k + 1) / n * 2 * Math.PI;
+      const N0 = [Math.sin(a0) * nr, ny, Math.cos(a0) * nr], N1 = [Math.sin(a1) * nr, ny, Math.cos(a1) * nr];
+      const A = [ponto(r0, y0, a0), uv(r0, y0, s0, k), N0], B = [ponto(r0, y0, a1), uv(r0, y0, s0, k + 1), N1];
+      const C = [ponto(r1, y1, a1), uv(r1, y1, s1, k + 1), N1], D = [ponto(r1, y1, a0), uv(r1, y1, s1, k), N0];
+      add(m, A, B, C); add(m, A, C, D);
+    }
+    s0 = s1;
+  }
+}
+// o chafariz da Praça (André 2026-12-21): bacia redonda de tijolo com moldura, pedestal torneado, taça do meio, coluna,
+// taça de cima e o pinhão no topo; a água sai em guarda-chuva do pinhão, cai da taça de cima na do meio e da do meio na bacia
+function chafariz(add) {
+  const T = '@tijolo', C = '@cantaria', A = '@agua_chafariz', Q = '@queda_chafariz', E = '@espuma_chafariz';
+  // bacia: rodapé enterrado, parede de tijolo, moldura, borda larga (dá para sentar) e o lado de dentro até a água
+  torno(add, [[2.62, -0.3, C], [2.62, 0.1, C], [2.5, 0.16, T], [2.5, 0.5, C], [2.58, 0.55, C], [2.63, 0.62, C], [2.61, 0.69, C], [2.52, 0.72, C],
+    [2.3, 0.72, C], [2.25, 0.69, C], [2.23, 0.64, T], [2.23, 0.5, null]], 48);
+  torno(add, [[2.24, 0.56, A], [0, 0.56, null]], 48); // a água da bacia
+  // pedestal, taça do meio (por baixo, a borda e o lado de dentro)
+  torno(add, [[0.64, 0.5, C], [0.64, 0.66, C], [0.52, 0.72, C], [0.42, 0.8, C], [0.33, 0.9, C], [0.3, 1.25, C], [0.37, 1.3, C], [0.37, 1.36, C], [0.3, 1.4, C],
+    [0.5, 1.45, C], [0.86, 1.55, C], [1.1, 1.68, C], [1.22, 1.78, C], [1.25, 1.86, C], [1.19, 1.9, C], [1.11, 1.88, C], [1.09, 1.8, null]], 40);
+  torno(add, [[1.1, 1.8, A], [0, 1.8, null]], 40);
+  // coluna, taça de cima e o pinhão
+  torno(add, [[0.33, 1.78, C], [0.26, 1.84, C], [0.2, 1.95, C], [0.17, 2.4, C], [0.23, 2.45, C], [0.23, 2.5, C], [0.18, 2.53, C],
+    [0.36, 2.58, C], [0.55, 2.68, C], [0.65, 2.78, C], [0.63, 2.84, C], [0.57, 2.82, C], [0.56, 2.77, null]], 32);
+  torno(add, [[0.57, 2.77, A], [0, 2.77, null]], 32);
+  torno(add, [[0.15, 2.74, C], [0.13, 2.9, C], [0.18, 2.96, C], [0.16, 3.02, C], [0.09, 3.06, C], [0.12, 3.13, C], [0.13, 3.2, C], [0.09, 3.28, C], [0, 3.32, null]], 16);
+  // a água caindo (v de cima para baixo) e a espuma onde ela bate (v de dentro para fora)
+  torno(add, [[0.02, 3.3, Q], [0.1, 3.38, Q], [0.2, 3.34, Q], [0.3, 3.16, Q], [0.38, 2.78, null]], 24, 2);
+  torno(add, [[0.66, 2.83, Q], [0.75, 2.7, Q], [0.81, 2.4, Q], [0.84, 1.81, null]], 32, 3);
+  torno(add, [[1.27, 1.87, Q], [1.37, 1.72, Q], [1.45, 1.3, Q], [1.48, 0.57, null]], 40, 4);
+  torno(add, [[0.66, 1.815, E], [1.02, 1.815, null]], 32, 3);
+  torno(add, [[1.28, 0.575, E], [1.72, 0.575, null]], 40, 4);
+  torno(add, [[0.3, 2.785, E], [0.55, 2.785, null]], 24, 2);
 }
 // as peças feitas aqui: listas de triângulos [[x,y,z]x3] por material
 function gerar(nome) {
@@ -162,6 +230,8 @@ function gerar(nome) {
         v('@vidro_rio', g0[i], g0[j], g1[j]); v('@vidro_rio', g0[i], g1[j], g1[i]);
         v('@ferro_rio', f0[i], f0[j], g0[j]); v('@ferro_rio', f0[i], g0[j], g0[i]); v('@ferro_rio', f0[j], f0[i], [cx, 2.52, 0]); }
     }
+  } else if (nome === '@chafariz') { // chafariz de duas taças (2,62 m de raio, 3,4 m de alto), tudo torneado (perfil [r, y] girado)
+    chafariz(add);
   } else if (nome === '@lanterna') { // prisma de vidro (0,3 m) com tampa e base de ferro
     const b0 = anel(6, 0.11, -0.15, Math.PI / 6), b1 = anel(6, 0.11, 0.15, Math.PI / 6), t = anel(6, 0.15, 0.15, Math.PI / 6), f = anel(6, 0.13, -0.17, Math.PI / 6);
     for (let i = 0; i < 6; i++) {
@@ -174,7 +244,7 @@ function gerar(nome) {
 }
 function porGerada(pai, nome, p, ry, s) {
   for (let [mat, L] of Object.entries(gerar(nome))) {
-    const comUv = Array.isArray(L[0][0]), T = comUv ? L.map((q) => q[1]) : null;
+    const comUv = Array.isArray(L[0][0]), T = comUv ? L.map((q) => q[1]) : null, Nl = comUv && L[0][2] ? L.map((q) => q[2]) : null; // Nl: normal lisa (peça torneada)
     if (comUv) L = L.map((q) => q[0]);
     const pos = new Float32Array(L.flat()), nor = new Float32Array(L.length * 3), uv = new Float32Array(L.length * 2);
     for (let i = 0; i < L.length; i += 3) { // normal da face (flat): cristal facetado
@@ -182,7 +252,7 @@ function porGerada(pai, nome, p, ry, s) {
       const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1;
       for (let k = 0; k < 3; k++) { // textura: de cima no chão (água), de lado nas paredes (canto), 2 m por volta
         const P = L[i + k], deLado = Math.abs(n[1] / l) < 0.5;
-        nor.set(n.map((q) => q / l), (i + k) * 3);
+        nor.set(Nl ? Nl[i + k] : n.map((q) => q / l), (i + k) * 3);
         uv.set(T ? T[i + k] : deLado ? [(Math.abs(n[0]) > Math.abs(n[2]) ? P[2] : P[0]) / 2 + 0.5, -P[1] / 2] : [P[0] / 2 + 0.5, P[2] / 2 + 0.5], (i + k) * 2);
       }
     }

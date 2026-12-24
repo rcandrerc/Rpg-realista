@@ -32,6 +32,8 @@ func atualizar(lista: Array) -> void:
 		var id := str(v[0])
 		if v.size() == 1:
 			tirar(id)
+		elif v.size() == 2: # longe (server/visao.js plantaSai): sai do app sem cair; na volta o servidor manda de novo
+			soltar(id)
 		elif v.size() >= 7 and not arvores.has(id):
 			botar(id, str(v[1]), float(v[2]), float(v[3]), float(v[4]), float(v[5]), float(v[6]))
 
@@ -154,6 +156,8 @@ func _modelo(s: String) -> Array:
 				p.t = ajuste * p.t
 			_modelos[s + "_caixa"] = Vector3(max(caixa.size.x, caixa.size.z) * k, caixa.size.y * k, 0)
 	_modelos[s] = l
+	if m.get("trabalho") != null and m.trabalho.get("queda") != null and m.trabalho.queda.has_method("prever"): # as contas do toco desta espécie já saem no fundo
+		m.trabalho.queda.prever(l.map(func(p): return p.mesh))
 	return l
 
 # Casca da mata nas plantadas (André 2026-12-19, teste: "se não gostar a gente volta"): a casca desenhada do .glb
@@ -261,10 +265,26 @@ func tirar(id: String) -> void:
 	a.o.volta_ate = m.tempo + 1e9
 	get_tree().create_timer(TOCO_FICA).timeout.connect(_sumir.bind(a))
 
+# a árvore ficou longe (André 2026-12-23: "tirar o limite mas sem afetar performance"; regra: nada longe fica montado no
+# celular): some na hora, sem cair nem deixar toco, e sai da lista de cortar. O servidor esqueceu que mandou (visao.js):
+# se o herói voltar, ela vem de novo, com o tempo que falta para ficar adulta
+func soltar(id: String) -> void:
+	var a = arvores.get(id)
+	if a == null:
+		return
+	arvores.erase(id)
+	if mostrando:
+		_refazer_marcas.call_deferred()
+	_sumir(a)
+
 func _sumir(a: Dictionary) -> void:
+	if a.get("sumiu", false): # já saiu (soltar antes do fim do toco): não mexe na que voltou com o mesmo id
+		return
+	a.sumiu = true
 	m.trabalho.esquecer(a.o)
 	m.trabalho.queda.tirar(a.o.id, a.o.pos.x, a.o.pos.z, a.partes)
-	a.no.queue_free()
+	if is_instance_valid(a.no):
+		a.no.queue_free()
 
 # muda vira jovem e jovem vira adulta: confere de 2 em 2 s (a ida até a área ou o quadrado, a cada quadro)
 func _process(dt: float) -> void:
@@ -344,6 +364,8 @@ func _chao(q: Vector2i) -> bool:
 # o quadrado q é chão de plantar? (André 2026-11-23: dentro da base de qualquer clã não é: o servidor recusa,
 # shared/plantio.js naBaseCla)
 func tem(q: Vector2i) -> bool:
+	if _na_minha_cidade(q):
+		return true
 	if not _chao(q):
 		return false
 	return m.base_cla == null or m.base_cla.base_em((q.x + 0.5) * Q, (q.y + 0.5) * Q).is_empty()
@@ -416,6 +438,31 @@ func _no_meu_terreno(hp: Vector2) -> bool:
 	var c: Dictionary = m.minimapa._minha_casa() if m.minimapa else {}
 	return not c.is_empty() and hp.x >= c.x0 and hp.x <= c.x1 and hp.y >= c.z0 and hp.y <= c.z1
 
+# o quadrado q (4 m) cabe na terra da cidade do meu clã? (André 2026-12-24: "só existe terreno do clã"; e "era clicando
+# e puxando": a terra da cidade entra no MESMO grid verde da fazenda, toca/arrasta, Salvar e o herói planta tudo.
+# O servidor confere cada quadrado: shared/plantio.js cidadeParaPlantar, longe da Casa do Governador, prédio e estrada)
+var _cid_quadro := -1
+var _cid_c := Vector2.ZERO
+var _cid_r := 0.0 # 0 = sem cidade
+func _na_minha_cidade(q: Vector2i) -> bool:
+	var f := Engine.get_process_frames()
+	if f != _cid_quadro: # a cidade lida uma vez por quadro (tem() roda em milhares de quadrados)
+		_cid_quadro = f
+		_cid_r = 0.0
+		var bc = m.get("base_cla")
+		if bc != null and str(bc.meu) != "":
+			var B: Dictionary = bc.minha()
+			var ci = B.get("cid")
+			if ci is Dictionary and float(ci.get("raio", 0)) > 0.0:
+				_cid_r = float(ci.raio) - 0.5
+				_cid_c = Vector2(float(B.x), float(B.z))
+	if _cid_r <= 0.0:
+		return false
+	for p in [Vector2(q.x, q.y), Vector2(q.x + 1, q.y), Vector2(q.x, q.y + 1), Vector2(q.x + 1, q.y + 1)]:
+		if (p * Q).distance_to(_cid_c) > _cid_r:
+			return false
+	return true
+
 # botão Plantar da mochila (semente de árvore)
 func plantar(s: String) -> void:
 	if not m.on():
@@ -430,7 +477,14 @@ func plantar(s: String) -> void:
 		return
 	var q = _area_mais_perto(hp)
 	if q == null:
-		m.hud.aviso("Nenhum lugar livre para plantar por perto")
+		# longe das fazendas (André 2026-12-24, "no free spot to plant"): o herói vai até a fazenda mais perto
+		var f := _fazenda_mais_perto(hp)
+		if f.is_empty() or m.rota == null:
+			m.hud.aviso("Planta-se só nas fazendas da Clareira e do Juncal ou na terra da sua cidade")
+			return
+		m.hud.aviso("Aqui não dá para plantar: indo para a " + str(f.nome))
+		m.rota.ir(m.rota.planejar(f.p), "Indo para a " + str(f.nome))
+		indo_area = f.p
 		return
 	var alvo := _meio(q)
 	_alvo_terreno = null
@@ -441,6 +495,15 @@ func plantar(s: String) -> void:
 	if m.rota:
 		m.rota.ir(m.rota.planejar(alvo), "Indo para um lugar de plantar")
 		indo_area = alvo
+
+# as fazendas de plantio (shared/dados.js FAZENDAS_PLANTIO: mudou lá, mude aqui): só nelas e na terra da cidade se planta
+const FAZENDAS := [["Fazenda da Clareira", Vector2(-106, -83)], ["Fazenda do Juncal", Vector2(-34, 649)]]
+func _fazenda_mais_perto(hp: Vector2) -> Dictionary:
+	var r := {}
+	for f in FAZENDAS:
+		if r.is_empty() or hp.distance_to(f[1]) < hp.distance_to(r.p):
+			r = {"nome": f[0], "p": f[1]}
+	return r
 
 # tem quadrado de plantar perto do ponto? (o martelo do topo abre a Fazenda aqui)
 func area_perto(p: Vector2, raio := PERTO_AREA) -> bool:

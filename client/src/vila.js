@@ -53,8 +53,10 @@ export function mascaraVila(vila, m = null) {
     g.fillRect((-c.w / 2 - 0.7) * px, (-c.d / 2 - 0.7) * px, (c.w + 1.4) * px, (c.d + 1.4) * px); g.restore();
   }
   const pr = vila.praca;
+  if (pr.r > 0) {
   g.fillStyle = 'rgba(0,255,0,1)'; g.beginPath(); g.arc(...P(pr.x, pr.z), pr.r * px, 0, 6.283); g.fill();
   g.fillStyle = 'rgba(255,0,0,0.5)'; g.beginPath(); g.arc(...P(pr.x, pr.z), (pr.r + 1) * px, 0, 6.283); g.fill();
+  }
   const dados = g.getImageData(0, 0, T, T).data;
   const textura = new THREE.CanvasTexture(cv); textura.flipY = false;
   const peso = (x, z) => {
@@ -381,10 +383,14 @@ export function montarVila(scene, mapa) {
   const J = new Juntador(mats);
   semente = 99;
   for (const c of vila.casas) casa(J, c);
-  poco(J, vila.praca);
+  if (vila.praca.r > 0) poco(J, vila.praca); // sem praça (r 0): a Clareira é o bloco da vila (vilas_mundo)
   for (const m of J.malhas()) scene.add(m);
   const tempo = arvores(scene, vila.arvores);
-  if (mapa.mata?.length) { const t2 = arvores(scene, mapa.mata, 'mata'); const t1 = tempo; return { atualizar: (t) => { t1.value = t; t2.value = t; mats.brasa.emissiveIntensity = 1.6 + Math.sin(t * 3.1) * 0.25 + Math.sin(t * 7.3) * 0.12; } }; }
+  // a mata do servidor acabou (mapa.mata vazia), mas as ~56 mil árvores de enfeite do app (mundo.enfeite) usam os mesmos
+  // modelos mata_tronco_v / mata_copa_v do vila.glb: sem eles o Godot não desenhava nenhuma (André 2026-12-24, app 5736:
+  // "não tem uma árvore sequer"). Sem mata, vai um modelo de cada com escala 0 (não aparece; o exportador só leva o modelo)
+  const mata = mapa.mata?.length ? mapa.mata : [0, 1, 2].map((v) => ({ x: 0, z: 0, ry: 0, s: 0, v }));
+  if (mata.length) { const t2 = arvores(scene, mata, 'mata'); const t1 = tempo; return { atualizar: (t) => { t1.value = t; t2.value = t; mats.brasa.emissiveIntensity = 1.6 + Math.sin(t * 3.1) * 0.25 + Math.sin(t * 7.3) * 0.12; } }; }
   return { atualizar: (t) => { tempo.value = t; mats.brasa.emissiveIntensity = 1.6 + Math.sin(t * 3.1) * 0.25 + Math.sin(t * 7.3) * 0.12; } };
 }
 

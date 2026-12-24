@@ -14,8 +14,12 @@ const ANTES = {
   '1c': [9, 8, 'O caminho do lago'], pesca: [10, 8, 'A primeira vara'], '1d': [17, 12, 'O barquinho do Nico'],
   '1e': [21, 20, 'O Trono vazio'], '1f': [25, 27, 'Brasa-Antiga'], B1: [28, 30, 'Warrok, o Carcereiro'],
   B2: [35, 38, 'A serra fechada'], B3: [39, 42, 'A ponte dos Juncos'], B4: [43, 48, 'O Porto esquecido'],
-  C: [46, 50, 'Segurar o selo'], C2: [49, 60, 'O navio da Ordem'], D1: [51, 64, 'A outra margem'], D2: [55, 80, 'Kael'],
+  C: [46, 50, 'Segurar o selo'], C2: [49, 60, 'O navio da Ordem'], D1: [51, 60, 'A outra margem'], D2: [55, 80, 'Kael'],
   D3: [59, 95, 'A bênção da Ordem'], fim: [62, 100, 'Vesper'],
+  // mapa novo do André (2026-12-23): Aurora Norte abre no 60; a região dos Campos do Juncal abre com a 1b; as regiões
+  // novas até o 250 nunca tiveram missão (posição depois das 63 de antes: conta antiga nenhuma já tinha aberto)
+  G: [2, 1, 'O que veio com a Névoa'], E1: [63, 100, 'A Ilha Leste'], E2: [64, 120, 'O norte da Ilha Leste'],
+  F1: [65, 150, 'O Gelo do Leste'], F2: [66, 200, 'Os Picos de Gelo'], F3: [67, 250, 'O Gelo do Oeste'],
 };
 const RECURSOS = { forja: 'a forja e a banca', lobo: 'a montaria', pesca: 'a pescaria', fim: 'o céu sem Névoa' };
 // a ordem das 63 missões de antes (o save guarda u = a última entregue) e os saves mais velhos (sem v: 2 / sem u)

@@ -213,7 +213,7 @@ func _por_oficios() -> void:
 			if d < TAVERNA_PERTO and d < float(md.get(of.funcao, INF)):
 				md[of.funcao] = d
 				achou[of.funcao] = of
-	for f in ["ferreiro", "loja", "cavalo", "leilao", "resetar", "alquimia"]: # e a gente da Casa do Comércio (o mural não tem corpo)
+	for f in ["ferreiro", "loja", "cavalo", "leilao", "resetar", "alquimia", "guilda"]: # e a gente da Casa do Comércio (o mural não tem corpo)
 		var o: Dictionary = oficios_vivos.get(f, {})
 		if not achou.has(f):
 			if not o.is_empty() and is_instance_valid(o.no) and o.no.visible:
@@ -298,9 +298,9 @@ func assentos() -> Array:
 			var t := Transform3D(Basis(Vector3.UP, float(p.ry)), Vector3(float(p.x), 0.0, float(p.z)))
 			for q in Sd.get("mesa", []):
 				l.append(t * Vector3(float(q[0]), 0.0, float(q[1])))
-		elif str(p.m) == "mesa_cla": # a Mesa do Clã na Taverna: os 8 lugares do jantar (jantar.gd LUGARES)
+		elif str(p.m) in ["mesa_cla", "mesas_bar"]: # a Mesa do Clã / as mesinhas de bar na Taverna: os 8 lugares do jantar (jantar.gd lugares)
 			var t2 := Transform3D(Basis(Vector3.UP, float(p.ry)), Vector3(float(p.x), 0.0, float(p.z)))
-			for q: Vector2 in m.jantar.LUGARES:
+			for q: Vector2 in (m.jantar.banquinhos_bar() if str(p.m) == "mesas_bar" else m.jantar.LUGARES):
 				l.append(t2 * Vector3(q.x, 0.0, q.y))
 	return l
 

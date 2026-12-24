@@ -34,7 +34,7 @@ const montar = (racaCidade) => {
   s.refazerBases();
   const TC = s.totensCidade()[0];
   const R = ctx.rotinaAmiga(), dia = () => { b.prog.dia = { h: (R.saiDe + 1) % 24, t: Date.now() }; }; dia(); ctx.grindAcabouAmiga = () => false;
-  b.prog.nivel = 50; s.aplicarStatus(b); b.vida = b.vidaMax; b.prog.ouro = 5000; b.prog.totens = ['clareira'];
+  b.prog.nivel = 50; s.aplicarStatus(b); b.vida = b.vidaMax; b.prog.ouro = 8000; b.prog.totens = ['clareira'];
   Object.assign(b, { x: CL.x + 30, z: CL.z + 6, y: s.terreno.altura(CL.x + 30, CL.z + 6) });
   NPC_VIDA.aventura.cacar = [9999, 9999];
   const c = { id: 'teste_cidade', nome: 'perto da cidade', x: TC.x + 20, z: TC.z + 20, r: 12 };

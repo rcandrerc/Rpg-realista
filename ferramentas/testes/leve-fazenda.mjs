@@ -21,10 +21,13 @@ a.x = ini.x; a.z = ini.z;
 ok(s.fotoLeve(a).sp != null, `foto mostra o spot (${s.fotoLeve(a).sp} m)`);
 ok(s.fotoLeve(a).ss?.[0]?.length === 4 && s.fotoLeve(a).ss[0][2].startsWith('#'), `spot no mapa com cor e nome do tipo (${s.fotoLeve(a).ss?.[0]?.slice(2)})`);
 const avisos = []; { const o = s.evento.bind(s); s.evento = (e) => { if (e.para === 'A' && e.t === 'aviso') avisos.push(e.texto); return o(e); }; }
+// o jogo vai ao spot à vista mais perto (spotsLeve): com outro spot ativo mais perto do ponto sorteado, é esse (antes o
+// teste conferia sempre o sp e falhava ~1 vez em 3, 2026-12-23)
+const alvo = s.spotsLeve(a)[0]?.[0];
 s.levePescar('A');
-ok(a.leveRota?.spot === sp.id, 'Pescar longe: anda até a beira');
+ok(alvo && a.leveRota?.spot === alvo.id, 'Pescar longe: anda até a beira');
 for (let i = 0; i < 4000 && !a.pesca; i++) s.passo(1 / 20);
-ok(a.pesca && Math.hypot(a.pesca.x - sp.x, a.pesca.z - sp.z) <= PESCA.raioSpot + 0.4, `chegou e lançou no spot (${a.pesca?.st || avisos.join(' | ')} em ${a.x.toFixed(1)},${a.z.toFixed(1)} spot ${sp.x.toFixed(1)},${sp.z.toFixed(1)})`);
+ok(a.pesca && Math.hypot(a.pesca.x - alvo.x, a.pesca.z - alvo.z) <= PESCA.raioSpot + 0.4, `chegou e lançou no spot (${a.pesca?.st || avisos.join(' | ')} em ${a.x.toFixed(1)},${a.z.toFixed(1)} spot ${alvo?.x.toFixed(1)},${alvo?.z.toFixed(1)})`);
 ok(s.fotoLeve(a).pe?.[0], `foto mostra a pesca (${s.fotoLeve(a).pe?.[0]})`);
 s.pescar('A', { acao: 'parar' });
 // longe de tudo, sem radar: nada à vista

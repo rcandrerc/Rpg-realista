@@ -67,7 +67,7 @@ ok(mK(j.prog, 'm_lenha', 'pedra') < 1 && mK(j.prog, 'm_couro', 'metal') === mK(j
   // segura -> PvP segue a conta cheia (o risco da entrega; coordenação 2026-12-03, pedido do André de estimular o PvP)
   ok(precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, npc('m_metal'), 0) > 1000, 'pack do Joca entregue no Malaquias (PvP) paga a conta cheia');
   ok(nz(joca.x, joca.z) && nz(seg.x, seg.z) && !nz(pedrao.x, pedrao.z) && !nz(npc('m_metal').x, npc('m_metal').z) && !nz(npc('m_horta').x, npc('m_horta').z), 'só Joca, Pedrão e Marta ficam na área segura; Malaquias e Sálvia no PvP');
-  ok(MERCADORES_PACK.filter((m) => !m.semPack && nz(m.x, m.z)).map((m) => m.id).sort().join() === 'm_conserva,m_lenha,m_pedra', 'mercadores na área segura: Joca, Pedrão e Marta (cais)');
+  ok(MERCADORES_PACK.filter((m) => !m.semPack && nz(m.x, m.z)).map((m) => m.id).sort().join() === 'm_lenha,m_pedra', 'mercadores na área segura: Joca (Clareira) e Pedrão (Juncal); mapa novo 2026-12-23: a Marta foi para o Porto de Vael (sem cais nas vilas)');
   ir(pedrao.x + 1, pedrao.z); }
 
 // pack largado e pego
@@ -200,8 +200,8 @@ ok(PACK_REGRAS.zonas?.ligada ? viaNavio === porTerra : viaNavio === Math.round(p
   const vs = N('m_ervas'), ox = N('m_obsid'), d = Math.hypot(vs.x - ox.x, vs.z - ox.z);
   ok(d < PACK_REGRAS.zonas.curto && precoPack(pk(vs), ox, 0) === Math.round(Z.AA * d / PACK_REGRAS.zonas.curto), 'Velho Sálvio -> Ônix (mesma terra, curta) paga a parte proporcional: ' + precoPack(pk(vs), ox, 0));
   const ma = N('m_conserva'), mr = N('m_perola');
-  ok(Math.hypot(ma.x - mr.x, ma.z - mr.z) < PACK_REGRAS.zonas.curto && precoPack(pk(ma), mr, 0) === Z.SI, 'Marta -> Maré atravessa o mar: paga cheio mesmo curta');
-  ok(precoPack(pk(N('m_couro')), N('m_metal'), 0) < Z.CC, 'Bráulio -> Malaquias (214 m, mesma terra) paga menos que a tabela');
+  ok(Math.hypot(ma.x - mr.x, ma.z - mr.z) < PACK_REGRAS.zonas.curto && precoPack(pk(ma), mr, 0) === Z.CI, 'Marta -> Maré atravessa o mar: paga cheio mesmo curta'); // mapa novo (2026-12-23): Marta no Porto de Vael (PvP)
+  ok(precoPack(pk(N('m_couro')), N('m_conserva'), 0) < Z.CC, 'Bráulio -> Marta (300 m, mesma terra) paga menos que a tabela'); // mapa novo (2026-12-23)
 }
 // salvar e voltar
 const salvo = progressoValido(JSON.parse(JSON.stringify(j.prog)));

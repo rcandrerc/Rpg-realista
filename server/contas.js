@@ -71,8 +71,9 @@ export class Contas {
     const colunas = this.db.prepare('PRAGMA table_info(contas)').all().map((c) => c.name);
     if (!colunas.includes('aparencia')) this.db.exec('ALTER TABLE contas ADD COLUMN aparencia TEXT');
     if (!colunas.includes('progresso')) this.db.exec('ALTER TABLE contas ADD COLUMN progresso TEXT');
-    // chave Groq do próprio jogador (André 2026-11-10): quem conversa com a Cecília paga com a chave dele. Fica só aqui no banco.
-    if (!colunas.includes('ia_chave')) this.db.exec('ALTER TABLE contas ADD COLUMN ia_chave TEXT');
+    // chave de IA do jogador (2026-11-10 a 2026-12-23): a IA dos bots saiu (André 2026-12-23: "eu não quero mais que bot use IA"),
+    // então a chave guardada é apagada; a coluna fica vazia no banco antigo
+    if (colunas.includes('ia_chave')) this.db.exec('UPDATE contas SET ia_chave = NULL WHERE ia_chave IS NOT NULL');
     // recomeço (André 2026-11-11): a conta de teste volta ao zero uma vez por RECOMECO.data; o que tinha fica em 'antes'
     if (!colunas.includes('recomeco')) this.db.exec('ALTER TABLE contas ADD COLUMN recomeco TEXT');
     if (!colunas.includes('antes')) this.db.exec('ALTER TABLE contas ADD COLUMN antes TEXT');
@@ -111,8 +112,6 @@ export class Contas {
       recomecar: this.db.prepare('UPDATE contas SET antes = ?, progresso = NULL, build = NULL, recomeco = ? WHERE id = ?'),
       todasContas: this.db.prepare('SELECT id, email, progresso, build, recomeco, antes FROM contas'),
       lotesDoDono: this.db.prepare('SELECT * FROM lotes WHERE dono = ?'),
-      chaveIa: this.db.prepare('SELECT ia_chave FROM contas WHERE id = ?'),
-      salvarChaveIa: this.db.prepare('UPDATE contas SET ia_chave = ? WHERE id = ?'),
       lotes: this.db.prepare('SELECT * FROM lotes'),
       lote: this.db.prepare('SELECT * FROM lotes WHERE id = ?'),
       loteDoDono: this.db.prepare('SELECT * FROM lotes WHERE dono = ?'),
@@ -328,9 +327,6 @@ export class Contas {
   // o progresso como está no banco (painel do clã com o líder fora do jogo, André 2026-11-24)
   lerProgresso(id) { try { const r = this.db.prepare('SELECT progresso FROM contas WHERE id = ?').get(id); return r?.progresso ? progressoValido(JSON.parse(r.progresso)) : null; } catch { return null; } }
   salvarProgresso(id, prog) { this.q.progresso.run(JSON.stringify(progressoValido(prog)), id); }
-  // chave Groq do jogador (conversa com a Cecília): nunca vai para o celular nem para o código, só o servidor usa
-  chaveIa(id) { return this.q.chaveIa.get(id)?.ia_chave || ''; }
-  salvarChaveIa(id, chave) { this.q.salvarChaveIa.run(chave || null, id); }
 
   // ---------- amigos ----------
   amigos(id) { return this.q.amigos.all(id).map((r) => ({ id: Number(r.id), nome: r.nome })); }
@@ -345,6 +341,16 @@ export class Contas {
   nAmigos(id) { return this.q.nAmigos.get(id).n; }
   // busca por nome (André 2026-11-15): pedaço do nome, sem diferença de maiúscula nem de acento ("andre" acha "André").
   // Só contas com personagem criado; fora o próprio e o robô de testes. Primeiro o nome igual, depois o que começa igual.
+  // nível do herói de cada conta (lista de amigos, André 2026-12-24: "mostrar o nível de cada amigo", também offline);
+  // ids numéricos -> { id: nível }. Lê só o número de dentro do progresso salvo.
+  niveis(ids) {
+    const l = [...new Set((ids || []).filter((i) => Number.isInteger(i)))]; if (!l.length) return {};
+    const r = {};
+    try {
+      for (const o of this.db.prepare(`SELECT id, CASE WHEN json_valid(progresso) THEN CAST(json_extract(progresso, '$.nivel') AS INTEGER) END AS n FROM contas WHERE id IN (${l.map(() => '?').join(',')})`).all(...l)) if (o.n > 0) r[Number(o.id)] = o.n | 0;
+    } catch { /* sem json_extract: fica sem o nível de quem está fora */ }
+    return r;
+  }
   buscarNomes(termo, eu, max = 8) {
     const tira = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
     const k = tira(termo).trim(); if (!k) return [];
@@ -616,5 +622,5 @@ function publica(c) {
   try { aparencia = c.aparencia ? aparenciaValida(JSON.parse(c.aparencia)) : null; } catch { /* inválida: usa a padrão */ }
   let progresso = null;
   try { progresso = c.progresso ? progressoValido(JSON.parse(c.progresso)) : null; } catch { /* inválido: começa do nível 1 */ }
-  return { id: c.id, nome: c.nome, visual: c.visual, aparencia, build: buildValida(build) ? build : null, progresso, testador: testador(c.email), ia: !!c.ia_chave, ...(String(c.google).startsWith('robo:') ? { robo: true } : {}), ...(c.google === ROBO.google || c.google === ROBO_MAGO.google ? { combateTeste: c.google === ROBO_MAGO.google ? 'mago' : 'guerreiro' } : {}) }; // o robô de testes (e o mago, 2026-11-28) joga no combate de teste (André 2026-11-27); diz qual dos dois é, para o upgrade de um só (COMBATE_TESTE.upgrade.so, 2026-12-01)
+  return { id: c.id, nome: c.nome, visual: c.visual, aparencia, build: buildValida(build) ? build : null, progresso, testador: testador(c.email), ...(String(c.google).startsWith('robo:') ? { robo: true } : {}), ...(c.google === ROBO.google || c.google === ROBO_MAGO.google ? { combateTeste: c.google === ROBO_MAGO.google ? 'mago' : 'guerreiro' } : {}) }; // o robô de testes (e o mago, 2026-11-28) joga no combate de teste (André 2026-11-27); diz qual dos dois é, para o upgrade de um só (COMBATE_TESTE.upgrade.so, 2026-12-01)
 }

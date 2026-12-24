@@ -24,6 +24,7 @@ s.cla('A', { acao: 'recrutar', tier: 'recruta' }); s.cla('A', { acao: 'recrutar'
 a.x = pc.x; a.z = pc.z;
 s.cla('A', { acao: 'base' });
 const B = s.baseDe(a);
+s.cidadeDe(B).pr.push({ t: 'forja', lx: -12, lz: -1, r: 0 }); s.refazerBases(); // a forja agora é prédio da cidade (23/12): aqui, uma pronta
 const L1 = s.loteDe(a);
 const lote = (id, x0, z0, dono) => { const L = { def: { id, nome: 'Lote', x0, z0, x1: x0 + 16, z1: z0 + 16, baseK: B.k }, dono, nomeDono: dono, pecas: [], horta: {}, prox: 1 }; s.lotes.set(id, L); return L; };
 Object.assign(L1.def, { x1: L1.def.x0 + 16, z1: L1.def.z0 + 16 });
@@ -60,7 +61,7 @@ ok(!s.dadosBase(B).lotes.length && s.bauDoCla({ conta: a.conta })?.itens === L1.
 ok(s.areaBase(L1)?.cidade === 1, 'o líder constrói na terra da cidade inteira (cidade-construir-livre.mjs)');
 ok(!s.lotes.has(Ln.def.id) && contar(En.bau || [], 'ferro') === bauNpc0 + 3, 'clã bot: o lote do líder saiu e o baú dele foi para o Baú do Clã');
 ok(!s.basesDesenho[Bn.k].lotes.length, 'clã bot: sem lote nenhum');
-ok(/Governador/.test(motivoPredio(B, 'casa', 0, 0)) && /forja/.test(motivoPredio(B, 'casa', -12, -1)) && !/Governador|forja|lote/.test(motivoPredio(B, 'casa', 0, -14)), 'a cidade não ocupa a casa nem a forja; atrás da casa pode');
+ok(/Governador/.test(motivoPredio(B, 'casa', 0, 0)) && /outro prédio/.test(motivoPredio(B, 'casa', -12, -1)) && !/Governador|forja|lote/.test(motivoPredio(B, 'casa', 0, -14)), 'a cidade não ocupa a casa nem a forja; atrás da casa pode');
 // uma vez só: rodar de novo não mexe
 const n1 = L1.pecas.length; s.refazerBases();
 ok(L1.pecas.length === n1 && contar(L1.bauCla, 'pedra') === 7, 'rodar de novo não muda nada');

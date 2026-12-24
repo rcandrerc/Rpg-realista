@@ -33,7 +33,6 @@ var barras_s := 1.0
 const BARRAS := Vector2(18, 122)
 var _remover := "" # conta do amigo esperando o segundo toque em "Remover"
 var _lista_t := 0.0
-var _ativar_ia := false # mostrando os 2 passos de "Ativar conversa com IA" (André 2026-11-10)
 var _rolar_y := 0 # a janela Multijogador refaz a cada 1 s: a lista não volta para o topo
 # adicionar amigo a distância (André 2026-11-15: "adicionar amigo a distância por pesquisa"): Multijogador > Amigos >
 # Adicionar abre a busca pelo nome; "Pedir" manda o pedido, que fica guardado até a pessoa responder (shared/simulacao.js
@@ -83,7 +82,7 @@ func _linhas() -> Array:
 	var eu := str(m.online.meu_id) if m.online else ""
 	var r: Array = []
 	var y := _topo()
-	if grupos.size() < 2:
+	if not _multi():
 		for t in time:
 			if str(t.id) != eu:
 				r.append({"k": "m", "x": 0.0, "w": 196.0, "y": y, "h": 36.0, "t": t, "g": str(t.get("g", ""))})
@@ -91,7 +90,7 @@ func _linhas() -> Array:
 		return r
 	var meu := _meu_grupo()
 	var ordem: Array = []
-	for G in grupos:
+	for G in _vg():
 		if str(G.get("g", "")) == meu:
 			ordem.push_front(G)
 		else:
@@ -130,8 +129,22 @@ func _linhas() -> Array:
 func _tem_col2() -> bool:
 	return grupos.size() > COL_CLAS
 
+# André 2026-12-24: sozinho com os meus bots também vale o mesmo padrão dos vários clãs: um cabeçalho "Meu clã" que abre e
+# fecha (fechado = só o meu HP). Sem grupos do servidor, o meu clã vira um grupo só aqui no app.
+func _multi() -> bool:
+	return grupos.size() >= 2 or (_so_bots() and not time.is_empty())
+
+func _so_bots() -> bool:
+	return grupos.size() < 2 and _tem_bot()
+
+func _vg() -> Array:
+	if grupos.size() >= 2:
+		return grupos
+	var eu := str(m.online.meu_id) if m.online else ""
+	return [{"g": _meu_grupo(), "nome": "", "cla": "", "lid": eu}]
+
 func _lider_do_grupo(g: String) -> String:
-	for G in grupos:
+	for G in _vg():
 		if str(G.get("g", "")) == g:
 			return str(G.get("lid", ""))
 	return ""
@@ -158,7 +171,7 @@ func _toque_barra(i: int) -> void:
 		m.sons.tocar("q_anel_1", -22.0)
 		return
 	var t: Dictionary = L.t
-	if t.get("esc", 0) == 1 or (grupos.size() >= 2 and str(L.g) != _meu_grupo() and (t.get("bot", 0) == 1 or t.get("bot", false) == true)):
+	if t.get("esc", 0) == 1 or (_multi() and str(L.g) != _meu_grupo() and (t.get("bot", 0) == 1 or t.get("bot", false) == true)):
 		# bot de outro clã (recruta, escolta ou o próprio líder): não recebe ordem nem pack meu (André 2026-12-04: "clicou no
 		# líder, não aparece nada"; com líder de outro clã é só time, shared/reputacao.js).
 		# Mas o líder do time pode tirar qualquer um do time (André 2026-12-03): abre só o "Tirar do time"
@@ -354,7 +367,7 @@ func _arrumar_toques() -> void:
 	if _todo != null:
 		_todo.visible = topo > 0.0 and _tem_bot()
 		_todo.position = BARRAS + barras_d
-		_todo.size = Vector2(COL_W if grupos.size() >= 2 else 196.0, TOPO_TODO - 4.0)
+		_todo.size = Vector2(COL_W if _multi() else 196.0, TOPO_TODO - 4.0)
 		_todo.scale = Vector2(barras_s, barras_s)
 
 var _eu: Button = null
@@ -384,7 +397,7 @@ func _arrumar_eu(visivel: bool, linhas: Array) -> void: # meu nome embaixo das b
 	_eu_y = fim
 	_eu.text = "%s ▾" % str(m.hud.nome)
 	_eu.position = BARRAS + barras_d + Vector2(0.0, fim) * barras_s
-	_eu.size = Vector2(COL_W if grupos.size() >= 2 else 196.0, 30.0)
+	_eu.size = Vector2(COL_W if _multi() else 196.0, 30.0)
 	_eu.scale = Vector2(barras_s, barras_s)
 var _eu_y := 0.0
 
@@ -518,10 +531,10 @@ func linhas_barras(editando := false) -> int:
 		return 2
 	if m.hud.esconder_combate:
 		return 0
-	return int(ceil(_altura_linhas() / 40.0)) if grupos.size() >= 2 else n
+	return int(ceil(_altura_linhas() / 40.0)) if _multi() else n
 
 func altura_barras(editando := false) -> float:
-	if grupos.size() >= 2 and not m.hud.esconder_combate: # com os cabeçalhos dos clãs (André 2026-11-27)
+	if _multi() and not m.hud.esconder_combate: # com os cabeçalhos dos clãs (André 2026-11-27)
 		return (_altura_linhas() + (_topo() if not editando else 0.0)) * barras_s
 	return (linhas_barras(editando) * 40.0 + (_topo() if not editando else 0.0)) * barras_s
 
@@ -555,7 +568,7 @@ func _desenhar_barras() -> void:
 		_barra(p + Vector2(8, 29), Vector2(tam.x - 16, 4), fm, Color(0.22, 0.45, 0.85), "")
 		if m.buffs and not morto: # buffs e debuffs dele (buffs.gd): ícones pequenos do lado direito do cartão
 			var bl: Array = m.buffs.do_id(str(t.id))
-			if not bl.is_empty() and not (grupos.size() >= 2 and float(L.x) == 0.0 and _tem_col2()): # coluna da esquerda com a da direita ao lado: sem espaço
+			if not bl.is_empty() and not (_multi() and float(L.x) == 0.0 and _tem_col2()): # coluna da esquerda com a da direita ao lado: sem espaço
 				var bp := p + Vector2(tam.x + 4.0, 9.0)
 				m.buffs.desenhar(_barras, "time:" + str(t.id), bl, bp, 18.0, BARRAS + barras_d + bp * barras_s, barras_s, 4)
 	_barras.draw_set_transform(Vector2.ZERO)
@@ -714,8 +727,8 @@ func montar_janela(mt) -> void:
 		ponto.color = Menu.VERDE if on == 1 else Color(0.85, 0.7, 0.35) if on == 2 else Color(0.4, 0.38, 0.35)
 		linha.add_child(ponto)
 		var est := "aqui" if on == 1 else "em outro mundo" if on == 2 else "offline"
-		if on == 1 and a.get("nivel") != null:
-			est = "Nv %d · aqui" % int(a.nivel)
+		if a.get("nivel") != null: # o nível de todo amigo, online ou não (André 2026-12-24)
+			est = ("Nv %d · aqui" if on == 1 else "Nv %d · em outro mundo" if on == 2 else "Nv %d · offline") % int(a.nivel)
 		# André 2026-11-16: nome em cima e o resto embaixo (os botões cobriam o fim da linha), igual à Cecília e ao Dario
 		linha.add_child(_nome_e_info(str(a.nome), est, Menu.TEXTO if on > 0 else Menu.APAGADO))
 		if on == 1 and not a.get("time", false):
@@ -736,7 +749,6 @@ func montar_janela(mt) -> void:
 		linhas += 1
 	# amigos virtuais: a Cecília e o Dario (shared/amiga.js). "Msg" abre a conversa privada. André 2026-11-13 ("como se
 	# fosse um jogador real"): "Time" e "Sair do time" só fazem a ação, sem frase no chat por ele; o resto ele fala no chat
-	var sem_ia := false # sem a chave Groq: o "Ativar conversa com IA" aparece uma vez, embaixo deles (a chave vale para todos)
 	if not virtuais.is_empty():
 		col.add_child(Menu.rotulo("Amigos virtuais", 18, Color("ff8fc8")))
 		linhas += 1
@@ -750,8 +762,7 @@ func montar_janela(mt) -> void:
 			# André 2026-11-16: só aparece quem ele adicionou e o NPC aceitou; o selo "NPC" mostra que não é gente
 			# André 2026-11-16: o botão "Msg" cobria a amizade; agora nome em cima, nível e amizade embaixo
 			linha.add_child(_nome_e_info("%s  [NPC]" % nome, "Nv %d · ♥ %d" % [int(v.get("nivel", 1)), int(v.get("amizade", 0))], Menu.TEXTO))
-			# André 2026-11-15: todo mundo manda mensagem e chama pro time (sem chave, as respostas são as prontas);
-			# a chave Groq só troca as respostas pela IA. "Msg" e "Time" sempre; "Ativar conversa com IA" vem embaixo
+			# "Msg" e "Time" sempre (as respostas são das regras: a IA saiu em 2026-12-23)
 			if m.chat:
 				linha.add_child(_pequeno(mt._botao("Msg", func():
 					mt.fechar()
@@ -771,35 +782,6 @@ func montar_janela(mt) -> void:
 				mt.montar(), false, conf_v), 92))
 			col.add_child(linha)
 			linhas += 1
-			if not v.get("ia", true):
-				sem_ia = true
-		if sem_ia:
-			# sem a chave Groq dele: cria a chave grátis no site e cola aqui uma vez só (o servidor testa e guarda na conta)
-			var lia := HBoxContainer.new()
-			lia.add_theme_constant_override("separation", 8)
-			var dica := Menu.rotulo("Respostas com IA (opcional)", 13, Menu.APAGADO)
-			dica.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			lia.add_child(dica)
-			lia.add_child(_pequeno(mt._botao("Ativar conversa com IA", func():
-				_ativar_ia = not _ativar_ia
-				mt.montar(), _ativar_ia), 200))
-			col.add_child(lia)
-			linhas += 1
-			if _ativar_ia:
-				col.add_child(Menu.rotulo("1. Entre com sua conta Google no site e toque em Create API Key. Copie a chave.\n2. Volte aqui e toque em Colar a chave.", 14, Menu.APAGADO))
-				var passos := HBoxContainer.new()
-				passos.add_theme_constant_override("separation", 8)
-				passos.add_child(_pequeno(mt._botao("1. Criar chave grátis", func(): OS.shell_open("https://console.groq.com/keys"), false), 190))
-				passos.add_child(_pequeno(mt._botao("2. Colar a chave", func():
-					var chave := DisplayServer.clipboard_get().strip_edges()
-					if not chave.begins_with("gsk_"):
-						m.troca.mostrar_cartao("Copie a chave no site do Groq primeiro (começa com gsk_)", [["Ok", func(): pass]], 6.0)
-						return
-					m.rede("chaveIa", {"chave": chave})
-					_ativar_ia = false
-					mt.montar(), false), 170))
-				col.add_child(passos)
-				linhas += 3
 	rolar.custom_minimum_size = Vector2(416, min(230.0, 26.0 + 40.0 * linhas))
 	mt.conteudo.add_child(rolar)
 	rolar.get_v_scroll_bar().value_changed.connect(func(v): _rolar_y = int(v))
@@ -889,6 +871,11 @@ func _preencher_busca() -> void:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.clip_text = true
 		linha.add_child(l)
+		if int(r.get("msg", 0)) == 1 and not r.get("amigo", false) and m.chat: # sussurro sem ser amigo (o servidor diz quem aceita: o Keingeam online)
+			var nm := str(r.nome)
+			linha.add_child(_pequeno(_mt._botao("Msg", func():
+				_mt.fechar()
+				m.chat.abrir_pm(c, nm), false), 64))
 		if npc and not r.get("amigo", false):
 			linha.add_child(_pequeno(_mt._botao("Pedir", func():
 				m.rede("amigo", {"acao": "pedirC", "c": c})

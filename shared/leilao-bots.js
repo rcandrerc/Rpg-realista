@@ -10,7 +10,7 @@ import { LEILAO_BOT, ITENS, LOJA, precoLoja, DIA, RARIDADES, ENCOMENDA, CLA } fr
 import { Leilao, LEILAO, chaveMercado } from './leilao.js';
 import { contar, tirar, guardar, ehEquip, itemValido, nomeItem, precoVenda, reforcoOk, materialReforco, vigorAgora, profNivel } from './progresso.js';
 import { motivoLibera } from './historia.js';
-import { sobrePrecoBot, freioDiaBot, BOT_COMPRA_POCAO } from './regra-bot.js'; // poção: nenhum bot compra, nem no leilão (André 2026-12-02; o Dário pagou 4.932 em poção no leilão)
+import { sobrePrecoBot, freioDiaBot, BOT_COMPRA_POCAO, guardaPasseBot } from './regra-bot.js'; // poção: nenhum bot compra, nem no leilão (André 2026-12-02; o Dário pagou 4.932 em poção no leilão)
 
 export const jeitoLeilao = (id) => ({ ...LEILAO_BOT.jeitos.padrao, ...(LEILAO_BOT.jeitos[id] || {}) });
 const nota = (it) => (it ? (it.r | 0) * 100 + (it.e | 0) * 10 - (it.d | 0) : -1);
@@ -184,7 +184,8 @@ export const LeilaoBots = {
   naoVendeLeilaoAmiga(j, it) {
     const A = this.AMIGA, enc = j.ia?.encomenda;
     return !!(it.cad || it.k === 'pocao' || it.k.startsWith('semente_') || ITENS[it.k]?.comida || ITENS[it.k]?.usar?.veiculo || A.plantas?.includes(it.k) || (!ITENS[it.k]?.mat && A.pedidos?.some((o) => o.k === it.k)) // material pedido: a reserva já guarda
-      || (enc && (enc.item === 'peixe' ? ITENS[it.k]?.peixe : it.k === enc.item)));
+      || (enc && (enc.item === 'peixe' ? ITENS[it.k]?.peixe : it.k === enc.item))
+      || (guardaPasseBot(this, this, j)[it.k] | 0) > 0); // material de passe de dungeon: o clã bot guarda (shared/regra-bot.js, André 2026-12-22)
   },
   // vale guardar para o leilão (em vez de vender na loja entre uma olhada e outra)? Só com espaço na mochila
   guardaLeilaoAmiga(j, it, livres) {
@@ -252,7 +253,7 @@ export const LeilaoBots = {
     }
     return n;
   },
-  // para a ficha do chat (server/ia-amiga.js): só o que ele fez de verdade
+  // para a ficha do bot (contextoAmiga): só o que ele fez de verdade
   fichaLeilaoAmiga(a) {
     const lb = a?.leilaoBot; if (!lb) return null;
     const ult = (lb.log || []).slice(-4).map((x) => `${x.o} ${x.txt}`).join('; ');

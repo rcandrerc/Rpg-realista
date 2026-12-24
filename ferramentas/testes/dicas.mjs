@@ -1,6 +1,6 @@
-// Dica vira regra (André 2026-11-11): a IA devolve uma regra com a lista fechada de sentidos e ações; o jogo confere,
-// guarda no NPC (vale para todos), troca a dica que fala da mesma situação e segue no cérebro. Sem rede: a "IA" aqui é
-// a regra pronta. Uso: node ferramentas/testes/dicas.mjs
+// Dica vira regra (André 2026-11-11): a regra usa a lista fechada de sentidos e ações; o jogo confere, guarda no NPC
+// (vale para todos), troca a dica que fala da mesma situação e segue no cérebro. Quem montava a dica nova era a IA, que
+// saiu em 2026-12-23: aqui a dica entra direto (guardar), como as que já estão no banco. Uso: node ferramentas/testes/dicas.mjs
 import { Simulacao, MAPA_CLAREIRA, CEREBRO, DARIO } from '../../shared/index.js';
 import { validarRegra, juntarDica, decidir, ordenarRegras } from '../../shared/cerebro.js';
 import './_amizade-antiga.mjs'; // o time com a Cecília é do jeito antigo (antes do soldado de 2026-11-22)
@@ -34,13 +34,13 @@ const sim = new Simulacao(MAPA_CLAREIRA);
 const d = sim.adicionarJogador('andre', 'André', 'ruiva', {});
 for (const x of sim.amigosIa) x.amigaEntrar('andre');
 const a = sim.amiga;
-ok(sim.tipoDicaAmiga('recua quando o chefe levantar o braço') === 'dica' && sim.tipoDicaAmiga('Sempre usa o cajado contra chefe!') === 'dica', 'reconhece dica');
+ok(sim.tipoDicaAmiga('recua quando o chefe levantar o braço') === null, 'sem IA: dica nova é só conversa');
+const guardar = (regra, quem = 'andre') => { const r = validarRegra({ ...regra, id: 'dica' + Math.random().toString(36).slice(2), autor: quem, t: Date.now() }, CEREBRO); if (!r) return false; sim.amiga.dicas = juntarDica(sim.amiga.dicas || [], r, CEREBRO.dicas.max).lista; sim.amiga.ia.regrasOrd = null; sim.guardarAmiga(); return true; };
 ok(sim.tipoDicaAmiga('bora caçar') === null && sim.tipoDicaAmiga('oi, tudo bem?') === null && sim.tipoDicaAmiga('vem cá') === null, 'conversa normal não é dica');
 ok(sim.tipoDicaAmiga('esquece a última dica') === 'esquecer' && sim.tipoDicaAmiga('o que você aprendeu?') === 'listar', 'esquecer e listar');
 // aprende, guarda e volta depois de sair e entrar
-ok(sim.aprenderDicaAmiga('andre', boa, 'recua quando o chefe levantar o braço') && a.dicas.length === 1 && a.dicas[0].autor, 'aprendeu a dica (com quem ensinou anotado)');
-ok(!sim.aprenderDicaAmiga('andre', { quando: [['xp', '>', 1]], faca: 'voar' }, 'voa') && a.dicas.length === 1, 'dica que não dá: não muda nada');
-ok(a.ia.chatFila?.some((m) => m.texto.includes('recuar quando o chefe')), 'ela confirma no chat');
+ok(guardar(boa) && a.dicas.length === 1 && a.dicas[0].autor, 'guardou a dica (com quem ensinou anotado)');
+ok(!guardar({ quando: [['xp', '>', 1]], faca: 'voar' }) && a.dicas.length === 1, 'dica que não dá: não muda nada');
 sim.guardarAmiga();
 ok(sim.npcSalvos?.get(sim.AMIGA.id)?.dicas?.length === 1, 'vai para o banco junto com o save dela (tabela mundo, 2026-11-22)');
 sim.amigaSair('andre'); for (const x of sim.amigosIa) x.amigaEntrar('andre');
@@ -55,7 +55,7 @@ ok(sim.amiga.dicas.length === 0, 'esqueceu');
 // usar cajado por dica: força a arma na luta
 {
   const j = sim.amiga; Object.assign(d, { x: j.x + 1, z: j.z }); const rnd = Math.random; Math.random = () => 0; sim.conversaAmiga('andre', { acao: 'time' }); Math.random = rnd; j.ia.conversaAte = 0;
-  sim.aprenderDicaAmiga('andre', { quando: [['temAlvo', '=', true]], faca: 'usarCajado', por: 8, texto: 'usar sempre o cajado' }, 'usa sempre o cajado');
+  guardar({ quando: [['temAlvo', '=', true]], faca: 'usarCajado', por: 8, texto: 'usar sempre o cajado' });
   const e = sim.inimigos.find((o) => !o.treino && !o.morto);
   Object.assign(e, { x: j.x + 1.2, z: j.z, casa: { x: j.x + 1.2, z: j.z }, vida: 9999, vidaMax: 9999 });
   for (let i = 0; i < 20; i++) { d.combateAte = sim.tempo + 60; Object.assign(e, { x: j.x + 1.2, z: j.z }); sim.passo(0.05); }

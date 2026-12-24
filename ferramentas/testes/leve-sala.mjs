@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from 'colyseus.js';
 import { Contas } from '../../server/contas.js';
+import { TOTENS, VOLTA_VILA } from '../../shared/dados.js';
 
 const falhas = [];
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); falhas.push(m); process.exitCode = 1; } else console.log('ok', m); };
@@ -126,7 +127,9 @@ try {
   const p1 = eu(s); await esperar(1000); const p2 = eu(s);
   ok(!s.fotos.at(-1).r && Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) < 0.3, 'Parar: o herói fica');
   // 5b) recall (casinha) no meio do caminho: a caminhada acaba; ao chegar na base ele não volta a andar para o destino antigo
-  s.send('leveIr', { x: x0 + 40, z: z0 }); await esperar(1200);
+  // (mapa novo 2026-12-23: anda até sair dos 30 m da vila, senão o recall diz "Você já está na vila")
+  s.send('leveIr', { x: x0 + 80, z: z0 }); await esperar(1200);
+  for (let k = 0; k < 40 && Math.hypot(eu(s)[0] - TOTENS.lista[0].x, eu(s)[1] - TOTENS.lista[0].z) < VOLTA_VILA.vila + 10; k++) await esperar(250);
   s.send('vila'); await esperar(1200);
   const q1 = eu(s); await esperar(1000); const q2 = eu(s);
   ok(!s.fotos.at(-1).r && Math.hypot(q2[0] - q1[0], q2[1] - q1[1]) < 0.3 && s.ev.some((e) => e.t === 'vila' && e.fase === 'comeca'), 'recall no caminho: para e canaliza');

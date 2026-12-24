@@ -52,6 +52,7 @@ var vibracao := true
 var mostrar_fps := true
 var camera_travada := false # Travar câmera (camera_heroi.gd)
 var camera_tipo := "iso" # travada: "iso" = do alto, estilo Albion (André 2026-11-15); "costas" = nas costas (2026-11-14)
+var corrida_modo := "botao" # Correr: "botao" (o botão de correr, padrão) ou "auto" (Auto run pelo joystick; André 2026-12-23)
 # André 2026-11-13 ("jogar com a tela mais limpa"): o FPS e o ping ficam no topo (online.gd); o resto dos números do
 # Teste (efeitos, rede, quadro, travadas...) só aparece com um toque no topo ou na chave abaixo. Escondido não monta o texto.
 var detalhes_fps := false
@@ -639,6 +640,7 @@ func montar_config() -> void:
 		montar())
 	if camera_travada:
 		_tipo_camera()
+	_modo_correr()
 	_texto("Fica salvo neste celular.", Menu.APAGADO, 13)
 	# Comando de voz (André 2026-11-14): só no celular. Ligado, escuta sem tocar em nada; desligado, microfone fechado.
 	# Não fica salvo: o jogo sempre abre com ele desligado.
@@ -646,7 +648,6 @@ func montar_config() -> void:
 		_chave("Comando de voz", m.voz.ligado, func(v):
 			m.voz.ligar(v))
 		_texto("Fale: frente, atacar, gelo, vida, mapa...", Menu.APAGADO, 13)
-	_chave_ia()
 	# Wiki do jogo (André 2026-11-25): abre a página de "como jogar" no navegador do celular, a mesma do painel do clã
 	_add(_botao("Wiki: como jogar", func():
 		OS.shell_open(WIKI_URL), false))
@@ -710,8 +711,6 @@ func _idioma() -> void:
 		var b := _botao(Idioma.NOMES[cod], func():
 			if Idioma.atual != cod:
 				Idioma.trocar(cod)
-				if m.on():
-					m.rede("idioma", {"codigo": cod}) # a IA dos NPCs amigos passa a responder neste idioma
 				m.hud.aviso("English" if cod == "en" else "Português")
 				montar(), Idioma.atual == cod)
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -790,40 +789,6 @@ func _dados_bug() -> Dictionary:
 	if v != "":
 		d.v = v.substr(0, 20)
 	return d
-
-# Chave IA dos NPCs (André 2026-11-12): ativar a conversa com a Cecília e o Dario também aqui, sem precisar achar eles.
-# É o mesmo "Ativar conversa com IA" de Multijogador > Amigos virtuais (que continua lá): cria a chave grátis no Groq
-# e cola uma vez só; o servidor testa e guarda na conta (server/index.js 'chaveIa').
-func _chave_ia() -> void:
-	var a = m.amigos
-	if a == null or not m.on() or a.virtuais.is_empty():
-		return
-	var ativa := false
-	var nomes: Array = []
-	for v in a.virtuais:
-		nomes.append(str(v.get("nome", "")))
-		if v.get("ia", false):
-			ativa = true
-	_texto("Chave IA dos NPCs", Menu.TEXTO, 17)
-	if ativa:
-		_texto("Ativada. Você conversa com %s." % " e ".join(nomes), Menu.APAGADO, 13)
-		return
-	_texto("Sem chave, %s respondem com falas prontas. Para respostas com IA:\n1. Crie a chave grátis (conta Google, Create API Key) e copie.\n2. Toque em Colar a chave." % " e ".join(nomes), Menu.APAGADO, 13)
-	var linha := HBoxContainer.new()
-	linha.add_theme_constant_override("separation", 8)
-	var b1 := _botao("1. Criar chave", func(): OS.shell_open("https://console.groq.com/keys"), false)
-	var b2 := _botao("2. Colar a chave", func():
-		var chave := DisplayServer.clipboard_get().strip_edges()
-		if not chave.begins_with("gsk_"):
-			m.hud.aviso("Copie a chave no site primeiro (começa com gsk_)")
-			return
-		m.rede("chaveIa", {"chave": chave})
-		m.hud.aviso("Testando a chave..."))
-	for b in [b1, b2]:
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 40)
-		linha.add_child(b)
-	conteudo.add_child(linha)
 
 # Gráficos (André 2026-11-09, celular da filha; Auto em 2026-11-14): Auto, Baixa, Média e Alta (grafico.gd). O escolhido
 # fica dourado. No Auto o jogo escolhe tudo, até o FPS; no manual o jogador escolhe o nível e o Limite FPS.
@@ -904,6 +869,29 @@ func _tipo_camera() -> void:
 		linha.add_child(b)
 	conteudo.add_child(linha)
 
+# Correr (André 2026-12-23): "Botão" (o de sempre, o botão de correr liga e desliga) ou "Auto run" (corre pelo joystick:
+# só a inclinação bem leve, dentro do anel, anda; main.gd passo_corrida_auto)
+func _modo_correr() -> void:
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 6)
+	var l := Menu.rotulo("Correr", 17)
+	l.custom_minimum_size = Vector2(96, 0)
+	linha.add_child(l)
+	for o in [["botao", "Botão"], ["auto", "Auto run"]]:
+		var b := _botao(o[1], func():
+			if corrida_modo != o[0]:
+				corrida_modo = o[0]
+				if m.mov:
+					m.mov.disparada = false # troca de jeito: começa andando, cada modo liga do seu jeito
+				salvar()
+				montar(), corrida_modo == o[0])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 40)
+		linha.add_child(b)
+	conteudo.add_child(linha)
+	if corrida_modo == "auto":
+		_texto("Empurre o joystick e corre. Só dentro do anel do meio anda.", Menu.APAGADO, 13)
+
 # barra de 0 a 100% (Som, Música)
 func _barra(t: String, valor: float, fn: Callable) -> void:
 	var linha := HBoxContainer.new()
@@ -976,6 +964,9 @@ func carregar() -> void:
 	mostrar_fps = bool(cfg.get_value("config", "fps", m.grafico.teste if m.grafico else true))
 	camera_travada = bool(cfg.get_value("config", "camera_travada", false))
 	camera_tipo = str(cfg.get_value("config", "camera_tipo", "iso"))
+	corrida_modo = str(cfg.get_value("config", "corrida", "botao"))
+	if corrida_modo not in ["botao", "auto"]:
+		corrida_modo = "botao"
 	if camera_tipo not in ["iso", "costas"]:
 		camera_tipo = "iso"
 	detalhes_fps = false # os números do teste saíram (André 2026-11-14): no topo ficam só o FPS e o ping
@@ -991,6 +982,7 @@ func salvar() -> void:
 	cfg.set_value("config", "fps_detalhes", detalhes_fps)
 	cfg.set_value("config", "camera_travada", camera_travada)
 	cfg.set_value("config", "camera_tipo", camera_tipo)
+	cfg.set_value("config", "corrida", corrida_modo)
 	cfg.save(ARQUIVO)
 
 # o Android negou o microfone (ou falou "desligar voz"): a chave das Configurações volta para desligada

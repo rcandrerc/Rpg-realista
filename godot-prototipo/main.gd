@@ -1309,6 +1309,110 @@ func montar_mata(vila: Node3D) -> void:
 			arvores_mata[pos] = info
 		if not partes.is_empty():
 			mata_perto.registrar(Vector2i(k.x, k.y), partes)
+	# Árvores de enfeite fixas (André 2026-12-23/24, mundo.enfeite: [x, z, escala, giro, modelo, y] x n): ninguém corta e o
+	# servidor não sabe delas. Nada longe do herói é montado no celular (André 2026-12-22): aqui só a lista de cada pedaço
+	# de 32 m; o MultiMesh nasce quando o pedaço chega perto (mata_perto._ligar chama _pedaco_enfeite) e fica guardado
+	_modelos_mata = modelos
+	_mats_copa = mats
+	var E: Array = mundo.get("enfeite", [])
+	var ped_e := {}
+	for j in range(0, E.size() - 5, 6):
+		var k := Vector3i(floori(float(E[j]) / MATA_PEDACO), floori(float(E[j + 1]) / MATA_PEDACO), int(E[j + 4]))
+		if not ped_e.has(k):
+			ped_e[k] = PackedInt32Array()
+		ped_e[k].append(j)
+	for k in ped_e:
+		if modelos.has("mata_tronco_%d" % k.z) or modelos.has("mata_copa_%d" % k.z):
+			mata_perto.registrar(Vector2i(k.x, k.y), _pedaco_enfeite.bind(ped_e[k], k.z))
+	n_enfeite = E.size() / 6
+
+var _modelos_mata := {}
+var _mats_copa := {}
+var n_enfeite := 0
+# cidade de clã em cima de árvore de enfeite (o servidor não sabe delas): a árvore some e o herói não bate mais nela.
+# base_cla.do_servidor chama a cada lista de bases; os pedaços montados depois já pulam (_pedaco_enfeite)
+func _na_cidade(x: float, z: float) -> bool:
+	return base_cla != null and not base_cla.cidade_em(x, z, 2.0).is_empty()
+func tirar_enfeite_das_cidades() -> void:
+	if n_enfeite == 0 or base_cla == null:
+		return
+	for B in base_cla.bases:
+		var ci = B.get("cid")
+		var r := float(ci.raio) + 2.0 if ci is Dictionary and ci.has("raio") else float(base_cla.D_base().pegada) + 2.0
+		var bx := float(B.x)
+		var bz := float(B.z)
+		if mov != null:
+			for i in range(floori((bx - r) / 6.0), floori((bx + r) / 6.0) + 1):
+				for j in range(floori((bz - r) / 6.0), floori((bz + r) / 6.0) + 1):
+					var l = mov.mata.get(Vector2i(i, j))
+					if l != null:
+						mov.mata[Vector2i(i, j)] = l.filter(func(o): return not (o.get("e", false) and _na_cidade(float(o.x), float(o.z))))
+		for i in range(floori((bx - r) / MATA_PEDACO), floori((bx + r) / MATA_PEDACO) + 1):
+			for j in range(floori((bz - r) / MATA_PEDACO), floori((bz + r) / MATA_PEDACO) + 1):
+				for pos in _enfeite_montadas.get(Vector2i(i, j), []):
+					var c = arvores_mata.get(pos)
+					if c != null and not c.get("caida", false) and _na_cidade(pos.x, pos.y):
+						c.caida = true
+						for parte in ["tronco", "copa"]:
+							if c.has(parte):
+								c[parte][0].set_instance_transform(c[parte][1], Transform3D(Basis().scaled(Vector3.ZERO), c.t.origin))
+var _enfeite_montadas := {} # Vector2i (pedaço de 32 m) -> [posições], das árvores de enfeite já montadas
+# o MultiMesh de um pedaço de árvores de enfeite (do mesmo jeito que as da mata de cima: giro, inclinação e cor da copa)
+func _pedaco_enfeite(idx: PackedInt32Array, v: int) -> Array:
+	var E: Array = mundo.get("enfeite", [])
+	var partes: Array = []
+	var mms := {}
+	for parte in ["tronco", "copa"]:
+		var mesh: Mesh = _modelos_mata.get("mata_%s_%d" % [parte, v])
+		if mesh == null:
+			continue
+		_malhas_mata["%s_%d" % [parte, v]] = mesh
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = parte == "copa"
+		mm.mesh = mesh
+		mm.instance_count = idx.size()
+		mms[parte] = mm
+		var sobre = null
+		var base = mesh.surface_get_material(0)
+		if base is BaseMaterial3D and parte == "copa":
+			if not _mats_copa.has(base):
+				var mt: BaseMaterial3D = base.duplicate()
+				mt.vertex_color_use_as_albedo = true
+				mt.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_DISABLED
+				_mats_copa[base] = mt
+			sobre = _mats_copa[base]
+		partes.append([mm, sobre])
+	var rng := RandomNumberGenerator.new()
+	for i in idx.size():
+		var j: int = idx[i]
+		var pos := Vector2(float(E[j]), float(E[j + 1]))
+		rng.seed = hash(pos)
+		var sc := float(E[j + 2])
+		var eixo := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized()
+		var b := Basis(eixo, deg_to_rad(rng.randf_range(-5.0, 5.0))) * Basis(Vector3.UP, float(E[j + 3]))
+		b = b.scaled(Vector3(sc * rng.randf_range(0.9, 1.1), sc * rng.randf_range(0.88, 1.15), sc * rng.randf_range(0.9, 1.1)))
+		var t := Transform3D(b, Vector3(pos.x, float(E[j + 5]), pos.y))
+		var info := {"t": t, "s": sc, "v": v, "enfeite": true}
+		var kp := Vector2i(floori(pos.x / MATA_PEDACO), floori(pos.y / MATA_PEDACO))
+		if not _enfeite_montadas.has(kp):
+			_enfeite_montadas[kp] = []
+		_enfeite_montadas[kp].append(pos)
+		if _na_cidade(pos.x, pos.y): # dentro de cidade de clã: não aparece
+			info.caida = true
+			t = Transform3D(Basis().scaled(Vector3.ZERO), t.origin)
+		if mms.has("tronco"):
+			mms.tronco.set_instance_transform(i, t)
+			info.tronco = [mms.tronco, i]
+		if mms.has("copa"):
+			var q := i + int(pos.x * 7.0)
+			var cor := hsl((0.24 if v == 2 else 0.22) + (q % 5) * 0.012, 0.35, 0.62 + (q % 3) * 0.06)
+			cor = Color.from_hsv(cor.h, cor.s, clamp(cor.v * rng.randf_range(0.92, 1.08), 0.0, 1.0))
+			mms.copa.set_instance_transform(i, t)
+			mms.copa.set_instance_color(i, cor)
+			info.copa = [mms.copa, i, cor]
+		arvores_mata[pos] = info
+	return partes
 
 # ---------- personagens ----------
 # FPS (2026-12-09, parte 24): o importador do glTF cria um BoneAttachment3D para cada nó solto preso num osso do corpo
@@ -2103,7 +2207,8 @@ func armas_cruzadas(esq: Skeleton3D, esp: Node3D, caj: Node3D) -> void:
 # cajado na mão (modo magia): não quando escala, monta, nada ou coleta (aí ele vai para as costas)
 func cajado_na_mao() -> bool:
 	return h.modo == "Magia" and not armas_guardadas and mov.esc == null and montaria == null and not _nadando and (trabalho == null or trabalho.coletando == null) \
-		and not sentado_veiculo() # dirigindo o carrinho ou remando: o cajado vai para as costas (André 2026-11-13)
+		and not sentado_veiculo() \
+		and not (pesca != null and pesca.ativo()) and _ferr_mao.is_empty() # dirigindo o carrinho ou remando: o cajado vai para as costas (André 2026-11-13); pescando ou com a vara/picareta/machado na mão também (André 2026-12-23: cajado e vara na mão ao mesmo tempo)
 
 # base com +Y ao longo da arma e o lado chato (+Z) virado para fora das costas
 func _base_arma(y: Vector3, fora: Vector3) -> Basis:
@@ -2359,13 +2464,16 @@ func colorir_niveis() -> void: # quando o herói sobe de nível, os nomes dos mo
 				l.modulate = cor_nivel(int(e.nivel))
 				break
 
-func criar_npc(id: String, pos: Vector3, nome: String, info := {}) -> void:
+func criar_npc(id: String, pos: Vector3, nome: String, info := {}, aos_poucos := false) -> void:
 	var t0 := Time.get_ticks_usec()
-	_criar_npc(id, pos, nome, info)
+	_criar_npc(id, pos, nome, info, aos_poucos)
 	if lentidao:
 		lentidao.ev("npc:" + id, t0)
 
-func _criar_npc(id: String, pos: Vector3, nome: String, info := {}) -> void:
+# FPS 2026-12-23 (Poco do André, app 5637, chegando no Juncal: npc:shibu 100 ms num quadro): o NPC das vilas que nasce
+# perto (npcs_das_vilas) monta em dois quadros: no primeiro só o corpo (modelo, escondido); no seguinte o nome, a cor, a
+# roupa e a arma, e aí aparece. O resultado é o mesmo; na entrada e no resto continua tudo de uma vez
+func _criar_npc(id: String, pos: Vector3, nome: String, info := {}, aos_poucos := false) -> void:
 	if str(info.get("funcao", "")) == "mural": # mural da Guilda (André 2026-11-18): sem corpo (o quadro é da Casa do
 		# Comércio); só o nome em cima e o botão de ação perto, como um NPC (André: tudo com botão de ação)
 		var mu := Node3D.new()
@@ -2387,6 +2495,20 @@ func _criar_npc(id: String, pos: Vector3, nome: String, info := {}) -> void:
 	no.position = pos
 	no.position.y = terreno.altura(pos.x, pos.z) if terreno else 0.0
 	no.rotation.y = float(info.get("ry", randf() * TAU))
+	if aos_poucos:
+		no.visible = false
+		await get_tree().process_frame
+		if not is_instance_valid(no) or no.is_queued_for_deletion():
+			return
+		no.visible = true
+		var t2 := Time.get_ticks_usec()
+		_vestir_npc(no, id, nome, info)
+		if lentidao:
+			lentidao.ev("npc2:" + id, t2)
+		return
+	_vestir_npc(no, id, nome, info)
+
+func _vestir_npc(no: Node3D, id: String, nome: String, info: Dictionary) -> void:
 	barra_vida(no, nome, Color(0, 0, 0, 0))
 	# nome do NPC com 14 px na Alegreya (direção de arte: estava pequeno e borrado)
 	for l in no.get_children():
@@ -3420,6 +3542,21 @@ func ligar_disparada(v: bool) -> void:
 		return
 	mov.disparada = v
 	hud.ligar_botao("disparada", v)
+
+# Correr pelo joystick (André 2026-12-23, Configurações > Correr > "Auto run"; o padrão segue o Botão): correr é o
+# normal. Empurrou o joystick além de AUTO_CORRE, corre; só a inclinação bem leve, de dentro do anel (hud.gd desenha), anda.
+# Acabou a estamina, segue sem correr até o fôlego voltar (trabalho.gd sem_folego) e volta a correr sozinho. Com pack nas
+# costas, montado ou no veículo nada muda. O botão de correr some nesse modo (passo do hud).
+const AUTO_CORRE := 0.35
+func corrida_auto() -> bool:
+	return menu_topo != null and menu_topo.corrida_modo == "auto"
+
+func passo_corrida_auto(forca: float) -> void:
+	if not corrida_auto() or montaria != null or not mov.veiculo.is_empty():
+		return
+	var quer: bool = forca >= AUTO_CORRE and not trabalho.sem_folego and not (P.prog.get("pack") is Dictionary)
+	if quer != mov.disparada:
+		mov.disparada = quer
 
 func passo_disparada(_dt: float, _forca: float) -> void:
 	hud.ligar_botao("disparada", mov.disparada) # o botão acompanha quando a disparada desliga sozinha (sem fôlego)
@@ -4586,6 +4723,8 @@ func _passo_main(dt: float) -> void:
 		hud.mostrar_botao("montar", false)
 	for bt in ["pular", "dash", "rolar", "disparada"]:
 		hud.mostrar_botao(bt, a_pe)
+	if corrida_auto(): # Auto run: corre pelo joystick, o botão de correr some
+		hud.mostrar_botao("disparada", false)
 	tp = _parte("m:hud", tp)
 	if P.mudou:
 		P.mudou = false
@@ -4769,6 +4908,7 @@ func atualizar_heroi(dt: float) -> void:
 	h.vel_k = move_toward(h.vel_k, k_alvo, dt * 4.0)
 	if boss_mundo.preso(): # atordoado, congelado ou derrubado por skill de boss: não anda
 		livre = false
+	passo_corrida_auto(forca)
 	th = _parte("h:acao", th)
 	mov.passo(dt, dir.x, dir.z, forca >= 0.85, livre and h.lunge == null, h.vel_k * boss_mundo.lento())
 	# encostou na água montado (André 2026-11-27): desce do lobo sozinho e segue a pé/nadando, devagar como na água
@@ -4922,7 +5062,7 @@ func corpo_vivo(dt: float, estava_no_chao: bool) -> void:
 		_guarda_ate = tempo + GUARDA_DEPOIS
 	heroi_anim.em_guarda = trabalho.em_combate() or tempo < _guarda_ate
 	# parado com o cajado na mão: postura de mago em guarda (no chão, sem montaria e sem escalar)
-	heroi_anim.guarda_cajado = h.modo == "Magia" and montaria == null and mov.chao and mov.esc == null and not _nadando and mov.veiculo.is_empty()
+	heroi_anim.guarda_cajado = h.modo == "Magia" and not (pesca != null and pesca.ativo()) and _ferr_mao.is_empty() and montaria == null and mov.chao and mov.esc == null and not _nadando and mov.veiculo.is_empty()
 	heroi_anim.nadando = _nadando
 	# parada solta fora de combate (André 2026-11-09) só em pé no chão, com as mãos livres
 	heroi_anim.pode_soltar = montaria == null and mov.chao and mov.esc == null and mov.veiculo.is_empty() and not _nadando \
@@ -5013,7 +5153,7 @@ func corpo_vivo(dt: float, estava_no_chao: bool) -> void:
 		if _passo_dist >= passada:
 			_passo_dist = 0.0
 			if montaria != null: # o lobo tem som de patas próprio, não o passo do herói (André 2026-11-07)
-				# o cavalo tem casco ("pocotó", André 2026-12-19); andando, o casco mais abafado do trote
+				# o cavalo tem casco de coco ("pocotó" do Quimera, André 2026-12-23; cada som é uma passada); andando, o passo mais fraco
 				var som: String = montaria.d.get("som", "pata")
 				if vel < montaria.d.get("corre_de", 4.4) and sons.tem(som + "_andar"):
 					som += "_andar"
@@ -5096,7 +5236,7 @@ func npcs_das_vilas(dt: float) -> void:
 				n.no.process_mode = Node.PROCESS_MODE_DISABLED if lg else Node.PROCESS_MODE_INHERIT
 				npcs.append(n)
 		elif n == null and d < NPC_VILA_NASCE and not criou:
-			criar_npc(MODELO_NPC.get(id, str(info.get("visual", "vivi"))), Vector3(float(info.x), 0, float(info.z)), str(info.nome).get_slice(",", 0), info)
+			criar_npc(MODELO_NPC.get(id, str(info.get("visual", "vivi"))), Vector3(float(info.x), 0, float(info.z)), str(info.nome).get_slice(",", 0), info, not (online != null and online._cobrindo))
 			criou = true
 		elif n != null and d > NPC_VILA_SAI and (conversa == null or conversa.npc != n):
 			npcs.erase(n)

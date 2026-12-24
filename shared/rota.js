@@ -16,6 +16,7 @@ export const ROTA = { perto: 8 }; // m: destino tão perto que não vale ir até
 // água de lago funda demais para o carrinho (transporte.js lugarDoVeiculo: fundo > 0,3); o mar já fica fora (noMar)
 const lagoFundo = (x, z) => { const L = noLago(x, z); return !!L && L.d < 1 && (L.fundo || 0) > 0.3 && !!LAGOS_IDS.has(L.lago?.id); };
 const cel = (x, z) => `${Math.floor(x / CELULA)},${Math.floor(z / CELULA)}`;
+const GROSSA = 128, chaveGrossa = (gx, gz) => (gx + 1000) * 4096 + (gz + 1000);
 
 // terra (TERRAS) em (x, z): 0 no mar; -1 sem o mundo grande
 export function terraId(x, z) {
@@ -144,6 +145,17 @@ class Rede {
     vaos.sort((a, b) => a[0] - b[0]);
     for (const [, a, b] of vaos) if (raiz(a) !== raiz(b) && this.emendaOk(a, b)) { this.ligar(a, b); unir(a, b); }
     for (let id = 0; id < this.xs.length; id++) { const k = cel(this.xs[id], this.zs[id]); if (!this.grade.has(k)) this.grade.set(k, []); this.grade.get(k).push([id, 0]); }
+    // grade grossa (128 m, chave número) para a busca de longe (mapa novo 2026-12-23: do gelo até a estrada mais perto
+    // eram 260 mil consultas na grade de 8 m, 60 ms por rota)
+    this.grossa = new Map();
+    for (let id = 0; id < this.xs.length; id++) { const k = chaveGrossa(Math.floor(this.xs[id] / GROSSA), Math.floor(this.zs[id] / GROSSA)); if (!this.grossa.has(k)) this.grossa.set(k, []); this.grossa.get(k).push([id, 0]); }
+  }
+  terraDe(id) { const T = (this.terras ||= new Int8Array(this.xs.length).fill(-2)); if (T[id] === -2) T[id] = terraId(this.xs[id], this.zs[id]); return T[id]; }
+  vizinhosGrossos(x, z, raio) {
+    const r = Math.ceil(raio / GROSSA), cx = Math.floor(x / GROSSA), cz = Math.floor(z / GROSSA), out = [];
+    for (let gx = cx - r; gx <= cx + r; gx++) for (let gz = cz - r; gz <= cz + r; gz++)
+      for (const e of this.grossa.get(chaveGrossa(gx, gz)) || []) if (this.d(e[0], x, z) < raio) out.push(e);
+    return out;
   }
   emendaOk(a, b) {
     const ax = this.xs[a], az = this.zs[a], bx = this.xs[b], bz = this.zs[b];
@@ -161,9 +173,11 @@ class Rede {
     const k = seco ? `${Math.round(x / 2)},${Math.round(z / 2)}` : null; // a rede não muda: guarda a resposta por quadrado de 2 m
     if (k && this.secos?.has(k)) return this.secos.get(k);
     let qualquer = -1, conta = 0, achou = -1;
-    const p = { x, z };
+    const p = { x, z }, tq = gradeDoMundo() ? terraId(x, z) : 0;
     busca: for (let raio = 16, antes = -1; raio <= 2048; antes = raio, raio *= 2) {
-      const c = this.vizinhos(x, z, raio, this.grade).map((e) => [this.d(e[0], x, z), e[0]]);
+      // só ponto da mesma terra (mapa novo 2026-12-23: do gelo do norte de Vael o ponto mais perto era da Ilha Leste e a rota
+      // virava uma linha reta atravessando rio)
+      const c = (raio > GROSSA && this.grossa ? this.vizinhosGrossos(x, z, raio) : this.vizinhos(x, z, raio, this.grade)).filter((e) => tq <= 0 || this.terraDe(e[0]) === tq).map((e) => [this.d(e[0], x, z), e[0]]);
       if (!c.length) continue;
       c.sort((a, b) => a[0] - b[0]);
       if (qualquer < 0) qualquer = c[0][1];

@@ -34,7 +34,7 @@ import { terraId } from '../../shared/rota.js';
 {
   const T = montar('ferro'), b = T.b; b.prog.mochila[6] = { k: 'barquinho', n: 1 };
   for (const no of T.s.coletaveis.values()) if (no.tipo === 'ferro' && terraId(no.x, no.z) === 1) T.s.veiosComuns.set(no.id, { n: 0, volta: T.s.tempo + 9e9 }); // ferro de Vael vazio
-  for (let m = 0; m < 10 && b.veiculo !== 'barquinho'; m++) T.rodar(1);
+  for (let m = 0; m < 20 && b.veiculo !== 'barquinho'; m++) T.rodar(1); // mapa novo (2026-12-23): a praia fica mais longe da Clareira
   ok(b.veiculo === 'barquinho', 'ferro de Vael vazio: vai de barquinho à mina de outra terra');
   T.x.amigaSair(null, true);
   const d = T.s.npcSalvos.get(T.x.AMIGA.id);

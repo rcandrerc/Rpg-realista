@@ -41,7 +41,7 @@ ok(db.lerProgresso(r)?.nivel === 60, 'robô de teste não muda');
 ok(!db.loteDoDono('c' + a) && !db.lerMundo('bases_cla') && !db.lerMundo('leilao') && !db.lerMundo('times') && !db.lerMundo('npc:rc1'), 'terrenos, bases, leilão, times e recrutas zerados');
 ok(!!db.lerMundo('devolver_recrutas_npc_2026_12_01'), 'as marcas das correções de uma vez só ficam (não rodam de novo)');
 const E = db.lerMundo('clas_npc');
-ok(CLAS_NPC.every((C) => E[C.id]?.nv === 1 && E[C.id].m.length === 0), 'os 12 clãs bot no Nv 1 sem recruta (Presas do Inverno não nasce pronta)');
+ok(CLAS_NPC.every((C) => E[C.id]?.nv === 1 && E[C.id].m.length === 0), 'os 12 clãs bot no Nv 1 sem recruta (Winter Fangs não nasce pronta)');
 ok(E.geada.fora?.length === 3 && E.chama.fora?.length === 2, 'os fixos (Kira, Rufo, Lis, Cecília, Lia) ficam fora: só o líder');
 ok(CLAS_NPC.every((C) => { const n = db.lerMundo('npc:' + C.lider); return n?.zerado === 1 && n.prog?.nivel === 1; }), 'todo líder nasce no Nv 1 (zerado: não pula para o nível da lista)');
 ok(fs.existsSync(path.join(pasta, 'copias', 'antes-reset_total_2026_12_03.db')), 'cópia inteira do banco antes do reset');
@@ -57,6 +57,6 @@ ok(db.lerProgresso(a)?.nivel === 3, 'não repete: o que ele joga depois fica');
   let n = 0, nj = 0;
   for (let x = -600; x <= 600; x += 40) for (let z = -600; z <= 600; z += 40) if (!motivoBase(x, z, 'chama', []) && !zonaFechadaEm(j.prog, x, z)) { n++; if (!s.motivoLugarBase(j, x, z, 'chama', [])) nj++; }
   ok(BASE_NEVOA.trava && n > 20 && nj === n, `Nv 1: muitos lugares de base fora da névoa (${nj}/${n})`);
-  ok(!!s.motivoLugarBase(j, 546, 43, 'chama', []), 'na névoa (Leste de Vael) o jogador não funda');
+  ok(!!s.motivoLugarBase(j, 1100, -100, 'chama', []), 'na névoa (Costa de Vael, mapa novo) o jogador não funda');
 }
 process.exit(process.exitCode || 0);

@@ -149,16 +149,23 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 			muda = true
 	if muda:
 		load("res://armadura.gd").tingir_v5(no)
+	var tp := Time.get_ticks_usec()
+	# FPS 2026-12-23 (Poco, PvP perto do Juncal, app 5644): o:aparencia de 100 a 145 ms num quadro e só ~30 disso era o
+	# Lore (ar:lore). As partes abaixo vão para o registro das travadas ("ap:...", 1 ms ou mais) para achar o resto.
 	var alt = a.get("altura")
 	no.scale = Vector3.ONE * (float(alt) if alt != null else 1.0)
 	# antes das cores e do penteado: o rosto de outro modelo (rosto.gd) pega as cores e o cabelo se encaixa nele
 	preload("res://rosto.gd").aplicar(no, a.get("rosto"))
+	tp = _marca_ap("ap:rosto", tp)
 	# formato do olho (os olhos de outro rosto no rosto da cabeça; André 2026-12-16)
 	preload("res://rosto.gd").aplicar_olho(no, a.get("olho"))
+	tp = _marca_ap("ap:olho", tp)
 	# formato do rosto (queixo, mandíbula, bochechas; rosto_formas.gd, André 2026-12-15), no rosto que estiver na cabeça
 	preload("res://rosto_formas.gd").aplicar(no, a.get("forma"))
+	tp = _marca_ap("ap:forma", tp)
 	# íris, nariz e boca soltos do VRoid (rosto_pecas.gd, André 2026-12-15), no rosto que estiver na cabeça
 	preload("res://rosto_pecas.gd").aplicar(no, a)
+	tp = _marca_ap("ap:pecas", tp)
 	# antes das cores: o cabelo trocado também pega a cor de cabelo escolhida
 	if esperar:
 		preload("res://penteado.gd").aplicar(no, a.get("penteado"))
@@ -167,6 +174,7 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 	if CABELO_NOVO:
 		preload("res://cabelo.gd").preparar(no) # o cabelo do próprio corpo ganha a cor das pontas
 		preload("res://cabelo.gd").balancar(no) # e as pontas balançam quando a cabeça mexe
+	tp = _marca_ap("ap:cabelo", tp)
 	for mi in no.find_children("*", "MeshInstance3D", true, false):
 		var malha: Mesh = mi.mesh
 		if malha == null or mi.has_meta("lore"):
@@ -204,6 +212,7 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 			if idx >= 0:
 				var v = a.get(k)
 				mi.set_blend_shape_value(idx, (float(v) if v != null else 1.0) - 1.0)
+	tp = _marca_ap("ap:cores", tp)
 	# touca do rapaz (penteado.gd touca: a careca entre as mechas) na cor do cabelo à mostra
 	if no.find_child("ToucaCabelo", true, false) != null:
 		var cor_t = _cor(int(a.cabelo)) if a.get("cabelo") != null else null
@@ -221,8 +230,17 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 		no.set_meta("pele_cor", Color(l, l, l).lerp(c, 0.85) * Color(1.0, 0.9, 0.84))
 	elif no.has_meta("pele_cor"):
 		no.remove_meta("pele_cor")
+	tp = _marca_ap("ap:touca", tp)
 	load("res://armadura.gd").atualizar_pele(no)
+	tp = _marca_ap("ap:pele", tp)
 	preload("res://realista.gd").aplicar(no)
+	_marca_ap("ap:realista", tp)
+
+static func _marca_ap(nome: String, t0: int) -> int: # o mesmo de armadura.gd _parte (registro das travadas)
+	var agora := Time.get_ticks_usec()
+	if agora - t0 >= 1000 and Engine.has_meta("lentidao"):
+		Engine.get_meta("lentidao").ev(nome, t0)
+	return agora
 
 # Conselho 2026-11-14 (registros do celular: o primeiro corpo de outro jogador custava 150 a 300 ms num quadro): a média
 # da textura lê a imagem da placa (get_image espera o desenho) e descomprime. aquecer.gd chama isto atrás da capa
@@ -395,9 +413,16 @@ static func _tingido(base: StandardMaterial3D, cor: int, parte: String) -> Mater
 # fundo), então fica guardado no celular (MEDIAS_ARQ) junto com o número da versão do jogo: na próxima entrada da mesma
 # versão a cor sai do arquivo, a mesma conta, a mesma cor. Versão nova (o jogo atualizou, as texturas podem ter mudado)
 # = começa do zero e calcula como antes. Sem número de versão (editor, build à mão) não guarda nada.
+# FPS 2026-12-24 (Poco, app 5696: ap:cores 27 a 35 ms quando aparece um jogador; 80 imagens abertas do arquivo na
+# sessão): o jogo atualiza várias vezes por dia e cada versão nova jogava fora TODAS as cores e abria de novo cada
+# imagem (descomprimir a textura inteira no processador), atrás da capa e no meio do jogo, quando aparece um rosto ou
+# cabelo que o aquecer não preparou. Agora cada cor guarda também a impressão (md5) do arquivo da textura: numa versão
+# nova, se o arquivo é o mesmo, a cor guardada vale (a mesma conta, a mesma cor); só textura que mudou calcula de novo.
 const MEDIAS_ARQ := "user://medias_cor.bin"
 static var medias_versao = null # null = a do jogo (versao.gd); o teste troca
-static var _medias_disco = null # {chave: Color} da versão atual, lido do arquivo na primeira vez
+static var _medias_disco = null # {chave: Color}, lido do arquivo na primeira vez
+static var _marcas := {} # chave -> [md5 do arquivo da textura, versão em que foi conferido]
+static var _md5s := {} # caminho do arquivo -> md5 (uma leitura por sessão)
 static var _disco_pendente := false
 
 static func _versao_medias() -> String:
@@ -423,9 +448,38 @@ static func _disco() -> Dictionary:
 		var f := FileAccess.open(MEDIAS_ARQ, FileAccess.READ)
 		if f != null:
 			var v = f.get_var()
-			if v is Dictionary and str(v.get("versao", "")) == _versao_medias() and v.get("cores") is Dictionary:
+			# arquivo antigo (sem as impressões) não serve: calcula de novo uma vez
+			if v is Dictionary and v.get("cores") is Dictionary and v.get("marcas") is Dictionary:
 				_medias_disco = v.cores
+				_marcas = v.marcas
 	return _medias_disco
+
+# a cor guardada vale nesta versão? Conferida nesta versão = sim; de outra versão = só se o arquivo é o mesmo
+static func _confere(dk: String, tex: Texture2D) -> bool:
+	var m = _marcas.get(dk)
+	if not (m is Array and m.size() == 2):
+		return false
+	if str(m[1]) == _versao_medias():
+		return true
+	var mk := _marca(tex)
+	if mk == "" or mk != str(m[0]):
+		return false
+	_marcas[dk] = [mk, _versao_medias()]
+	_guardar_disco()
+	return true
+
+# impressão do arquivo da textura (o .ctex que este aparelho carrega); pele cheia = a da textura de arquivo dela
+static func _marca(tex: Texture2D) -> String:
+	if tex != null and tex.has_meta("imagem_cpu_fundo"):
+		return _marca((tex.get_meta("imagem_cpu_fundo") as Array)[0])
+	if tex == null or tex.resource_path == "":
+		return ""
+	var ctex: String = preload("res://imagem_cpu.gd")._ctex(tex.resource_path)
+	if ctex == "":
+		return ""
+	if not _md5s.has(ctex):
+		_md5s[ctex] = FileAccess.get_md5(ctex)
+	return _md5s[ctex]
 
 # grava no fim do quadro (várias cores novas de um corpo = uma gravação só)
 static func _guardar_disco() -> void:
@@ -438,7 +492,7 @@ static func _gravar_disco() -> void:
 	_disco_pendente = false
 	var f := FileAccess.open(MEDIAS_ARQ, FileAccess.WRITE)
 	if f != null:
-		f.store_var({"versao": _versao_medias(), "cores": _disco()})
+		f.store_var({"versao": _versao_medias(), "cores": _disco(), "marcas": _marcas})
 
 # cor média da textura (sRGB), só onde não é transparente: base do "troca". Na pele (claro = true) vale a média só da
 # parte clara (a pele de verdade, sem os traços e as sombras desenhadas), senão o corpo, que tem mais traço que o rosto,
@@ -452,7 +506,7 @@ static func media(tex: Texture2D, claro := false) -> Color:
 	var dk := _chave_disco(tex, claro)
 	if dk != "":
 		var d := _disco()
-		if d.has(dk) and d[dk] is Color:
+		if d.has(dk) and d[dk] is Color and _confere(dk, tex):
 			_medias[id] = d[dk]
 			return d[dk]
 	var r := Color(0.5, 0.5, 0.5)
@@ -487,6 +541,7 @@ static func media(tex: Texture2D, claro := false) -> Color:
 	_medias[id] = r
 	if dk != "":
 		_disco()[dk] = r
+		_marcas[dk] = [_marca(tex), _versao_medias()] # sem arquivo (md5 "") vale só nesta versão, como antes
 		_guardar_disco()
 	return r
 

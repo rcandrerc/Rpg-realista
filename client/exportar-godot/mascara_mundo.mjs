@@ -1,4 +1,6 @@
-// Ferramenta (chamada pelo mundo.mjs): grava godot-prototipo/relevo/mundo_mascara.png, 1 pixel por metro do mundo grande.
+// Ferramenta (chamada pelo mundo.mjs): grava godot-prototipo/relevo/mundo_mascara.png, ESC m por pixel do mundo grande.
+// Mapa novo (2026-12-23): o mundo ficou 5,5 x 3,7 km; a 1 m por pixel eram 20 milhões de pixels (60 MB na placa do
+// celular). Com 2 m por pixel ficam 5 milhões; os shaders leem pela área (mascara_area), então nada muda neles.
 // 2026-11-09 (André: "do lado direito a transição certinha, terra, grama; do lado esquerdo uma brutalidade reta" e "um
 // quadrado perfeito que era o mapa antigo"):
 // R = estradas e trilhas do mundo, com a borda macia dos dois lados (antes era a cor do vértice da grade de 4 m: a borda
@@ -11,13 +13,14 @@ import { png } from './longe.mjs';
 
 export function gerarMascaraMundo(G, estradas, M, cavernas = []) {
   const hoje = { areas: M.areas, corredores: M.corredores, raio: M.raio };
-  const W = Math.round((G.nx - 1) * G.passo) + 1, H = Math.round((G.nz - 1) * G.passo) + 1;
+  const ESC = (G.nx - 1) * (G.nz - 1) * G.passo * G.passo > 8e6 ? 2 : 1;
+  const W = Math.floor((G.nx - 1) * G.passo / ESC) + 1, H = Math.floor((G.nz - 1) * G.passo / ESC) + 1;
   const R = new Float32Array(W * H), Gc = new Float32Array(W * H), B = new Float32Array(W * H);
   // B: altura 0 da grade, bilinear (o limiar 0,5 no shader cai entre o ponto 0 e o vizinho)
   const zero = (i, j) => (G.h[Math.min(G.nz - 1, j) * G.nx + Math.min(G.nx - 1, i)] === 0 ? 1 : 0);
   let x0 = W, x1 = 0, z0 = H, z1 = 0;
   for (let pz = 0; pz < H; pz++) for (let px = 0; px < W; px++) {
-    const fx = px / G.passo, fz = pz / G.passo, i = Math.floor(fx), j = Math.floor(fz), ax = fx - i, az = fz - j;
+    const fx = px * ESC / G.passo, fz = pz * ESC / G.passo, i = Math.floor(fx), j = Math.floor(fz), ax = fx - i, az = fz - j;
     const v = (zero(i, j) * (1 - ax) + zero(i + 1, j) * ax) * (1 - az) + (zero(i, j + 1) * (1 - ax) + zero(i + 1, j + 1) * ax) * az;
     B[pz * W + px] = v;
     if (v > 0) { x0 = Math.min(x0, px); x1 = Math.max(x1, px); z0 = Math.min(z0, pz); z1 = Math.max(z1, pz); }
@@ -25,15 +28,15 @@ export function gerarMascaraMundo(G, estradas, M, cavernas = []) {
   // G: dentro do mapa andável de hoje, com 4 m de passagem macia
   for (let pz = z0; pz <= z1; pz++) for (let px = x0; px <= x1; px++) {
     if (B[pz * W + px] <= 0) continue;
-    const x = G.x0 + px, z = G.z0 + pz;
+    const x = G.x0 + px * ESC, z = G.z0 + pz * ESC;
     Gc[pz * W + px] = dentroDoMapa(hoje, x, z, 2) ? 1 : dentroDoMapa(hoje, x, z, 0) ? 0.66 : dentroDoMapa(hoje, x, z, -2) ? 0.33 : 0;
   }
   // R: cada estrada (4 m) e trilha (2,6 m) pela curva, com 1,6 m de borda macia dos dois lados
   const pintar = (cx, cz, meia) => {
-    const borda = 1.6, alc = meia + borda, ci = cx - G.x0, cj = cz - G.z0;
+    const borda = 1.6, alc = (meia + borda) / ESC, ci = (cx - G.x0) / ESC, cj = (cz - G.z0) / ESC;
     for (let pz = Math.max(0, Math.floor(cj - alc)); pz <= Math.min(H - 1, Math.ceil(cj + alc)); pz++)
       for (let px = Math.max(0, Math.floor(ci - alc)); px <= Math.min(W - 1, Math.ceil(ci + alc)); px++) {
-        const d = Math.hypot(px - ci, pz - cj), t = Math.min(1, Math.max(0, (d - meia + borda * 0.5) / borda)), v = 1 - t * t * (3 - 2 * t);
+        const d = Math.hypot(px - ci, pz - cj) * ESC, t = Math.min(1, Math.max(0, (d - meia + borda * 0.5) / borda)), v = 1 - t * t * (3 - 2 * t);
         const k = pz * W + px; if (v > R[k]) R[k] = v;
       }
   };
@@ -76,7 +79,7 @@ export function gerarMascaraMundo(G, estradas, M, cavernas = []) {
     linhas[j * (W * 4 + 1)] = 0;
     for (let i = 0; i < W; i++) { const o = j * (W * 4 + 1) + 1 + i * 4, k = j * W + i; linhas[o] = Math.round(R[k] * 255); linhas[o + 1] = Math.round(Gc[k] * 255); linhas[o + 2] = Math.round(B[k] * 255); linhas[o + 3] = 255; }
   }
-  return { png: png(W, H, linhas), x0: G.x0, z0: G.z0, w: W - 1, h: H - 1 };
+  return { png: png(W, H, linhas), x0: G.x0, z0: G.z0, w: (W - 1) * ESC, h: (H - 1) * ESC };
 }
 
 // ponto mais perto (x, z) das trilhas do mapa de hoje (MAPA_CLAREIRA.vila.caminhos), com a largura dela

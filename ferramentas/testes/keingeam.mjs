@@ -1,0 +1,165 @@
+// Keingeam, o amigo bot de verdade (André 2026-12-23): a cabeça dele (shared/keingeam.js) decide como gente.
+// Confere: mesmo começo dá o mesmo dia; estranho não vira amigo de cara; amizade se conquista em dias (não num dia só);
+// quem faz besteira perde a amizade e fica bloqueado; offline não responde; falas sempre preenchidas, sem repetir em seguida;
+// roupa do dia é de rapaz; o estado salva e volta igual; o simulado roda.
+// Uso: node ferramentas/testes/keingeam.mjs
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { Keingeam, intencao } from '../../shared/keingeam.js';
+import { FALAS, TOTAL_FALAS } from '../../shared/keingeam-falas.js';
+import { KEINGEAM, LORE } from '../../shared/dados.js';
+const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
+const H = 3600e3, DIA = 24 * H, T0 = Date.parse('2026-12-24T03:00:00Z'); // meia-noite de Brasília
+const EXTRAS = KEINGEAM.dia.extras; KEINGEAM.dia.extras = []; // sessões extras do André não entram nos testes da agenda
+const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
+
+// 1) o mesmo começo dá o mesmo dia; outra semente, outro dia
+{
+  const a = new Keingeam(null, 5), b = new Keingeam(null, 5), c = new Keingeam(null, 6);
+  ok(JSON.stringify(a.acordar(T0 + 9 * H)) === JSON.stringify(b.acordar(T0 + 9 * H)), 'mesma semente, mesmo dia');
+  ok(JSON.stringify(a.s.dia) !== JSON.stringify(c.acordar(T0 + 9 * H)), 'outra semente, outro dia');
+  ok(a.s.dia.sessoes.length >= 1 && a.s.dia.sessoes.every((x) => x.ate > x.de), `joga em sessões (${a.s.dia.sessoes.length})`);
+}
+
+// 2) roupa do dia: sempre de rapaz e no peito, e muda de um dia para o outro na maioria das vezes
+{
+  const k = new Keingeam(null, 9), roupas = [];
+  for (let d = 0; d < 20; d++) roupas.push(k.acordar(T0 + d * DIA + 8 * H).roupa);
+  ok(roupas.every((r) => LORE.pecas[r]?.[1] === 'peito' && LORE.pecas[r][2].includes('cabelo_m')), 'roupa do dia é de rapaz');
+  ok(roupas.every((r, i) => i === 0 || r !== roupas[i - 1]), 'não repete a roupa de ontem');
+}
+
+// 3) o que o jogador quis dizer
+{
+  const casos = { 'oi': 'oi', 'eae mano': 'oi', 'tudo bem?': 'comoVai', 'bora caçar?': 'conviteCaca', 'entra no time?': 'conviteTime', 'seu lixo': 'xingamento', 'foi mal': 'desculpa', 'me ajuda aqui': 'ajuda', 'valeu': 'obrigado', 'flw': 'tchau', 'kkkk': 'risada', 'qual seu nível?': 'nivel', 'esse jogo é bom demais': 'outro', 'você é bom demais': 'elogio' };
+  const errados = Object.entries(casos).filter(([t, i]) => intencao(t) !== i).map(([t, i]) => `${t} -> ${intencao(t)} (queria ${i})`);
+  ok(!errados.length, `entende o que o jogador quis dizer ${errados.join('; ')}`);
+}
+
+// 4) estranho não vira amigo de cara; uns minutos de conversa e luta junto e ele aceita (André 2026-12-24), mas time não é garantido
+{
+  const k = online(new Keingeam(null, 3), T0 + 20 * H);
+  const r1 = k.pedidoAmizade('ana', 'Ana', T0 + 20 * H);
+  ok(r1.aceita === false && FALAS.pedidoEstranho.some((f) => r1.fala.startsWith(f.t.replace(/\{nome\}.*/, '').slice(0, 8))), `estranho: recusa ("${r1.fala}")`);
+  let aceitou = null;
+  for (let d = 1; d <= 12 && !aceitou; d++) {
+    const t = T0 + d * DIA + 20 * H; online(k, t);
+    k.ouvir('ana', 'Ana', 'eae', t); for (let i = 1; i <= 3; i++) k.evento('ana', 'Ana', 'lutaramJuntos', t + i * 120e3);
+    if (k.pedidoAmizade('ana', 'Ana', t + 7 * 60e3).aceita) aceitou = d;
+  }
+  ok(aceitou === 1, `aceita a amizade depois de uns minutos lutando junto (dia ${aceitou})`);
+  ok(k.apreco('ana').numero < 10, `ser amigo não sobe o apreço sozinho (${k.apreco('ana').numero})`);
+  ok(k.apreco('ana').amigo, 'agora é amigo');
+}
+
+// 5) amizade não se compra num dia: 30 ajudas no mesmo dia sobem no máximo ganhoDia
+{
+  const k = online(new Keingeam(null, 4), T0 + 20 * H);
+  for (let i = 0; i < 30; i++) k.evento('bia', 'Bia', 'salvou', T0 + 20 * H + i * 60e3);
+  ok(k.apreco('bia').numero <= KEINGEAM.apreco.ganhoDia + 0.01, `teto do dia (${k.apreco('bia').numero} <= ${KEINGEAM.apreco.ganhoDia})`);
+}
+
+// 6) amigo que faz besteira: ele tira da lista, fica bloqueado uns dias e o pedido volta recusado
+{
+  const k = online(new Keingeam(null, 8), T0 + 20 * H);
+  const P = k.pessoa('caio', 'Caio'); Object.assign(P, { conhece: true, amigo: true, apreco: 30 });
+  let desfez = null;
+  for (let i = 0; i < 6 && !desfez; i++) { const t = T0 + 20 * H + i * 5 * 60e3; const f = k.ouvir('caio', 'Caio', 'seu lixo inútil', t); k.evento('caio', 'Caio', 'abandonou', t + 60e3); if (!k.apreco('caio').amigo) desfez = i + 1; }
+  ok(desfez, `xingou e largou: ele desfez a amizade (na ${desfez}ª vez)`);
+  const p = k.pedidoAmizade('caio', 'Caio', T0 + 21 * H);
+  ok(p.aceita === false && FALAS.pedidoMagoa.some((f) => f.t.split('{')[0].slice(0, 6) === p.fala.slice(0, 6)), `pedido logo depois: recusado magoado ("${p.fala}")`);
+  ok(k.s.log.some((l) => l.o === 'desfez'), 'o diário dele anota que desfez');
+}
+
+// 7) offline não responde; resposta tem atraso de quem digita; não repete a mesma fala em seguida
+{
+  const k = new Keingeam(null, 11); k.acordar(T0 + 3 * H); k.s.online = false;
+  ok(k.ouvir('ana', 'Ana', 'oi', T0 + 3 * H) === null, 'fora do jogo: não responde');
+  online(k, T0 + 20 * H);
+  const falas = [];
+  for (let i = 0; i < 10; i++) { const r = k.ouvir('ana', 'Ana', 'tudo bem?', T0 + 20 * H + i * 10 * 60e3); falas.push(r.fala); ok(r.atraso >= 1.5, `atraso de digitar (${r.atraso}s)`); }
+  ok(falas.every((f, i) => i === 0 || f !== falas[i - 1]), 'não repete a fala de agora há pouco');
+  const r1 = k.ouvir('ana', 'Ana', 'qual seu nível?', T0 + 23 * H), r2 = k.ouvir('ana', 'Ana', 'qual seu nivel?', T0 + 23 * H + 60e3);
+  ok(r1 && FALAS.repetiu.some((f) => f.t === r2?.fala), `a mesma pergunta em seguida: "já falei" ("${r2?.fala}")`);
+}
+
+// 8) toda fala sai preenchida, sem {troca} sobrando, começando com maiúscula; e toda chave usada no código existe
+{
+  const k = online(new Keingeam(null, 12), T0 + 20 * H);
+  k.pessoa('ana', 'Ana').mem.push({ t: T0, tipo: 'salvou', lugar: 'Campo dos Lobos' });
+  const ruins = [];
+  for (const chave of Object.keys(FALAS).filter((c) => c !== 'lembra')) for (let i = 0; i < 6; i++) { const f = k.falar(chave, k.s.pessoas.ana, T0 + 20 * H).fala; if (/[{}]/.test(f) || f[0] !== f[0].toUpperCase()) ruins.push(`${chave}: ${f}`); }
+  ok(!ruins.length, `falas preenchidas (${ruins.slice(0, 3).join(' | ')})`);
+  const fonte = readFileSync(new URL('../../shared/keingeam.js', import.meta.url), 'utf8');
+  const usadas = new Set([...fonte.matchAll(/falar(?:Com)?\('([a-zA-Z_]+)'/g)].map((m) => m[1]));
+  for (const base of ['caca', 'time', 'ajuda']) for (const fim of ['Sim', 'Nao', 'Talvez', 'SemTempo', 'Frio']) usadas.add(base + fim);
+  for (const ev of Object.keys(KEINGEAM.eventos)) if (FALAS['ev_' + ev]) usadas.add('ev_' + ev);
+  usadas.delete('ev_');
+  const faltam = [...usadas].filter((c) => !FALAS[c]);
+  ok(!faltam.length, `toda situação tem falas (faltam: ${faltam.join(', ')})`);
+  ok(TOTAL_FALAS >= 300, `biblioteca com ${TOTAL_FALAS} falas`);
+}
+
+// 9) o estado salva e volta igual (o servidor guarda no save)
+{
+  const k = online(new Keingeam(null, 13), T0 + 20 * H);
+  k.ouvir('ana', 'Ana', 'oi', T0 + 20 * H); k.evento('ana', 'Ana', 'ajudou', T0 + 20 * H + 1000);
+  const salvo = JSON.parse(JSON.stringify(k)), volta = new Keingeam(salvo);
+  const a = k.ouvir('ana', 'Ana', 'tudo bem?', T0 + 21 * H), b = volta.ouvir('ana', 'Ana', 'tudo bem?', T0 + 21 * H);
+  ok(a.fala === b.fala && a.atraso === b.atraso, 'salvo e carregado: segue igual');
+}
+
+// 9b) sessão extra (KEINGEAM.dia.extras): entra fora da agenda e sai quando acaba
+{
+  KEINGEAM.dia.extras = [{ de: '2026-12-25T06:00:00Z', ate: '2026-12-25T07:00:00Z', o: 'cacar' }];
+  const k = new Keingeam(null, 7), t = Date.parse('2026-12-25T06:30:00Z');
+  k.acordar(t); k.s.dia.sessoes = [];
+  const r1 = k.passo(t), r2 = k.passo(Date.parse('2026-12-25T07:01:00Z'));
+  KEINGEAM.dia.extras = [];
+  ok(r1.some((x) => x.tipo === 'entrou') && r2.some((x) => x.tipo === 'saiu'), 'sessão extra: entra fora da agenda e sai no fim');
+  ok(EXTRAS.every((x) => Date.parse(x.ate) > Date.parse(x.de)), 'sessões extras do dados.js com datas válidas');
+}
+
+// 9c) background fixo (André 24/12): pessoa que joga; idade, nome real, trabalho e cidade vêm de keingeam-historia.js
+{
+  const k = online(new Keingeam(null, 5), T0 + 20 * H), t = T0 + 20 * H;
+  for (const [txt, it, val] of [['oi, você tem quantos anos?', 'idade', '46'], ['você trabalha com o que?', 'trabalho', ''], ['mora onde?', 'mora', '']]) {
+    ok(intencao(txt) === it, `entende "${txt}" (${intencao(txt)})`);
+  }
+  let idade = 0, cidade = 0, n = 0;
+  for (let i = 0; i < 12; i++) { const r = k.ouvir('bia' + i, 'Bia', 'quantos anos você tem?', t + i * 1000); if (r) { n++; if (/46/.test(r.fala)) idade++; } const m = k.ouvir('bia' + i, 'Bia', 'onde você mora?', t + i * 1000 + 500); if (m && /Aracaju|Nordeste/.test(m.fala)) cidade++; }
+  ok(n > 0 && idade >= n * 0.6 && cidade > 0, `responde a idade (${idade}/${n}) e a cidade (${cidade}) do background`);
+  ok(Object.keys(FALAS).filter((c) => ['idade', 'nomeReal', 'trabalho', 'mora'].includes(c)).length === 4, 'falas de vida real existem');
+  const ch = k.s.chat || []; ok(ch.some((e) => e.ouviu === 'quantos anos você tem?' && e.it === 'idade') && ch.some((e) => e.disse && e.chave === 'idade'), `registra a conversa: ouviu + regra + resposta (${ch.length})`);
+}
+// 9d) zoeira de amigo (André 24/12): palavrão dirigido a ele com tom amigo, entre amigos, é brincadeira; sobre outra pessoa não conta
+{
+  const t = T0 + 20 * H, k = online(new Keingeam(null, 7), t);
+  const P = k.pessoa('dede', 'Dedé'); P.amigo = true; P.apreco = 30; P.conhece = true;
+  const r = k.ouvir('dede', 'Dedé', 'e aí, viado, beleza?', t);
+  ok(k.apreco('dede').numero >= 30 && k.apreco('dede').magoa === 0 && (!r || FALAS.zoeira.some((f) => f.t === r.fala)), `amigo: "e aí, viado" é zoeira (${r?.fala})`);
+  k.ouvir('dede', 'Dedé', 'aquele jogador é viado', t + 5 * 60e3); k.ouvir('dede', 'Dedé', 'aquele monstro é muito forte', t + 10 * 60e3);
+  ok(k.apreco('dede').magoa === 0, 'falar de outra pessoa ou de um monstro não ofende');
+  const Q = k.pessoa('zeca', 'Zeca'); Q.conhece = true; const a0 = Q.apreco;
+  k.ouvir('zeca', 'Zeca', 'e aí, viado, beleza?', t + 20 * 60e3);
+  ok(k.apreco('zeca').numero < a0 && k.apreco('zeca').magoa > 0, 'estranho: o mesmo "viado" pega mal');
+}
+// 9e) irmão (André 24/12): com o Yukmei a amizade começa no máximo e só ele vira "perobo"; outro jogador começa do zero
+{
+  const t = T0 + 22 * H, k = online(new Keingeam(null, 8), t);
+  const P = k.pessoa('acc-y', 'Yukmei'), Q = k.pessoa('acc-z', 'Zeca');
+  ok(P.apreco === KEINGEAM.apreco.teto && P.irmao === 1, 'Yukmei já começa com a amizade no máximo');
+  ok(Q.apreco === 0 && !Q.irmao, 'outro jogador começa do zero');
+  P.amigo = true;
+  for (const ev of ['xingou', 'xingou', 'roubouKill', 'ignorou', 'xingou']) k.evento('acc-y', 'Yukmei', ev, t + 60e3);
+  k.ouvir('acc-y', 'Yukmei', 'seu lixo, idiota', t + 2 * 60e3);
+  ok(P.apreco === KEINGEAM.apreco.teto && P.magoa === 0 && P.amigo, `amizade com o irmão fica no máximo mesmo xingando (${P.apreco})`);
+  let perobo = 0, outro = 0;
+  for (let i = 0; i < 200; i++) { if (k.preencher('{nome}', P) === 'perobo') perobo++; if (k.preencher('{nome}', Q) === 'perobo') outro++; }
+  ok(perobo > 20 && perobo < 180 && outro === 0, `só o Yukmei é chamado de perobo (${perobo}/200)`);
+}
+// 10) o simulado roda inteiro (3 dias, 5 jogadores falsos)
+{
+  const saida = execFileSync(process.execPath, [new URL('../keingeam/simulado.mjs', import.meta.url).pathname, '3', '1'], { encoding: 'utf8' });
+  ok(/## Perfil: parceiro/.test(saida) && /## Perfil: grosso/.test(saida) && !/undefined|NaN/.test(saida), 'simulado roda e escreve o relatório');
+}

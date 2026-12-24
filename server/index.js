@@ -8,15 +8,16 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import colyseus from 'colyseus';
 import wsTransport from '@colyseus/ws-transport';
-import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME, relatorioTeleportes, teleportesParaSalvar, carregarTeleportes, CLA } from '@rpg/shared';
+import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, KEINGEAM, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME, relatorioTeleportes, teleportesParaSalvar, carregarTeleportes, CLA } from '@rpg/shared';
 import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from './contas.js';
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
+import { falaIaKeingeam } from './keingeam-ia.js'; // IA de teste só da fala do Keingeam, desligada de fábrica (KEINGEAM.ia)
+import { DiarioBots, DIARIO_BOTS } from './diario-bots.js'; // as 24 h dos bots para o relatório das 9h (André 2026-12-22)
 import { Alarmes, ALARMES, BUG_OK } from './alarmes.js'; // alarmes "travou sem avisar" e o Reportar bug (André 2026-12-09)
-import { Visao } from './visao.js';
+import { Visao, mundoZ } from './visao.js';
 import { Push } from './push.js'; // avisos no celular do painel do clã (André 2026-11-24)
 import { gerarCopia, limparSobrasCopia, chaveAssinaturaCopia, CHAVE_COPIA } from './copia-contas.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { iaEsgotada, iaVoltaEm, podeIaJogador, puxarAssunto, pensarAmiga, testarChaveGroq, escreverDiario, dicaParaRegra } from './ia-amiga.js';
 import { ligarAtualizacaoTrancada, proximoReinicio } from './atualizar.js';
 import { reserva, vigiarReserva } from './caddy-reserva.js'; // caminho reserva pelo IP (André 2026-11-16, sslip.io bloqueado no celular)
 import { CARGA_DIA, CARGA_DIA_MAX, juntarLeitura, fecharAmostra, resumoDia } from './carga-dia.js'; // bots x passo x memória (André 2026-11-24)
@@ -34,11 +35,14 @@ const LIMITE = { porSeg: 90, max: 150, custo: { leveIr: 60, leveIrRecurso: 60, l
 // terreno, não conversa e não convida ninguém: assim não estraga a economia nem o jogo de quem joga de verdade
 // ações que tiram a entrada protegida (ENTRADA_SEGURA): quem já faz alguma coisa já está jogando
 const SOLTAM_ENTRADA = new Set(['habilidade', 'habQ', 'coletar', 'pescar', 'rolar', 'pular', 'dash', 'montar', 'vila', 'totem', 'pack', 'veiculo', 'duelo', 'pvp', 'troca', 'criar', 'fabricar', 'construir', 'desmontar', 'plantarArvore', 'horta', 'dormir', 'leveIr', 'leveIrRecurso', 'leveColetar', 'leveHab', 'leveMover', 'levePescar', 'leveFazenda']);
-const ROBO_NAO = new Set(['troca', 'chat', 'amigo', 'time', 'amiga', 'chaveIa', 'trocarNome', 'lote', 'construir', 'desmontar', 'nivelTeste', 'skillTeste', 'verEquip', 'duelo', 'comando', 'pvp']);
+const ROBO_NAO = new Set(['troca', 'chat', 'amigo', 'time', 'amiga', 'trocarNome', 'lote', 'construir', 'desmontar', 'nivelTeste', 'skillTeste', 'verEquip', 'duelo', 'comando', 'pvp']);
 const carga = { ms: 0, pico: 0, silencioMs: 0, engasgos: 0, picoPing: 0, picoPingT: 0 }; // tempo de cada passo da sala (média e pico) e o medidor de engasgo, aparecem em /saude
 const partes = new PartesPasso({ orcamentoMs: TICK * 1000 }); // o passo por parte (server/partes-passo.js): /saude e as amostras de /saude/dia
 partes.ligarGc(); partes.ligarMaquina(); // e, por janela, a coleta de lixo do Node e a máquina (o servidor, os outros programas, o roubo da nuvem)
 const salas = new Set(); // salas abertas (para tirar da sala quem apagou a conta)
+// Keingeam (André 2026-12-23, shared/keingeam-jogo.js): joga numa sala só (a do mundo sempre ligado; sem ela, a primeira que abrir)
+let keinSala = null;
+const KEIN_SAVE = 'keingeam'; // a cabeça e o progresso dele, na tabela mundo
 // medidor de grind dos jogadores (André 2026-11-28: "mapeie aí o tempo que eu vou gastar de grind em cada nível"; "Quero que
 // meça Yukimei e quero que meça Luísa"): só lê, a cada segundo, o estado do herói de cada conta de gente e soma o tempo por
 // nível (server/medidor.js). Nada muda no jogo. Os números saem só com o crachá, no /npcs.json (jogadores).
@@ -48,6 +52,7 @@ setInterval(() => { try { medidor.passo([...salas].map((s) => s.sim)); } catch (
 // corrida e caravana sem andar, e o Reportar bug das Configurações (server/alarmes.js). Só lê o mundo a cada 5 s; os números
 // saem só com o crachá, no /npcs.json (alarmes, bugs), para o relatório das 9h
 const alarmes = new Alarmes();
+const diarioBots = new DiarioBots(); // só lê: eventos, dungeons, raids e fotos de hora em hora dos bots, 48 h (server/diario-bots.js)
 setInterval(() => { try { alarmes.passo([...salas].map((s) => s.sim)); } catch (e) { console.error('Alarmes: o passo falhou', e.message); } }, ALARMES.passoS * 1000).unref?.();
 // a conta já está jogando (ligada agora) em alguma sala, por outro aparelho (outra sessão de login: cada aparelho tem a
 // sua). O próprio aparelho com um socket velho que o servidor ainda não viu cair não conta: esse sai como sempre saiu
@@ -107,8 +112,12 @@ function salvarAlarmes(forcar = false) {
   if (!contas) return;
   try { const est = alarmes.paraSalvar(Date.now(), forcar); if (est) contas.gravarMundo('alarmes_dia', est); } catch (e) { console.error('alarmes_dia', e.message); }
   try { if (alarmes.bugsMudou) contas.gravarMundo('bugs_relatados', alarmes.bugsParaSalvar()); } catch (e) { console.error('bugs_relatados', e.message); }
+  if (forcar) try { const est = diarioBots.paraSalvar(Date.now(), true); if (est) contas.gravarMundo('diario_bots', est); } catch (e) { console.error('diario_bots', e.message); } // reinício: o diário das 24 h vai junto
 }
 if (contas) { alarmes.carregar(contas.lerMundo('alarmes_dia'), contas.lerMundo('bugs_relatados')); setInterval(() => salvarAlarmes(), 60e3).unref?.(); }
+// diário das 24 h dos bots (relatório das 9h, André 2026-12-22): lê a cada minuto e grava o que mudou; sobrevive ao reinício
+if (contas) diarioBots.carregar(contas.lerMundo('diario_bots'));
+setInterval(() => { try { diarioBots.ler([...salas].map((s2) => s2.sim).filter(Boolean), alarmes); const est = contas && diarioBots.paraSalvar(); if (est) contas.gravarMundo('diario_bots', est); } catch (e) { console.error('diario_bots', e.message); } }, DIARIO_BOTS.lerS * 1000).unref?.();
 if (contas) { carregarTeleportes(contas.lerMundo('teleportes_bot')); setInterval(() => { try { const est = teleportesParaSalvar(); if (est) contas.gravarMundo('teleportes_bot', est); } catch (e) { console.error('teleportes_bot', e.message); } }, 60e3).unref?.(); }
 // avisos do painel do clã no celular (Web Push): a chave nasce sozinha e fica na tabela mundo
 const push = contas ? new Push({ ler: (k) => contas.lerMundo(k), gravar: (k, v) => contas.gravarMundo(k, v) }) : null;
@@ -146,44 +155,15 @@ const ORIGENS = [/^https:\/\/rcandrerc\.github\.io$/, /^http:\/\/(localhost|127\
 class SalaClareira extends Room {
   maxClients = 16;
 
-  // a mensagem chegou a um NPC amigo (Cecília, Dario, aventureiros): a IA grátis pensa a resposta; sem IA, as regras (shared/amiga.js).
-  // viaTime: veio do chat de time, então a resposta dele também vai para o time
-  falarComAmigoIa(c, amg, msg, viaTime) {
-    const id = c.sessionId, ctx = amg.contextoAmiga(id), conta = this.contaDe?.get(id);
-    if (ctx) ctx.idioma = c.userData?.idioma || 'pt'; // English no jogo (André 2026-11-14): a IA responde em inglês
-    if (ctx && viaTime) ctx.time = this.sim.amigosIaNoTime(id).filter((x) => x !== amg).map((x) => x.AMIGA.nome); // conversa em grupo
+  // a mensagem chegou a um bot: ele responde pelas regras (shared/amiga.js). Sem IA (André 2026-12-23: "eu não quero mais
+  // que bot use IA"). viaTime: veio do chat de time, então a resposta dele também vai para o time
+  falarComAmigo(c, amg, msg, viaTime) {
+    const id = c.sessionId;
     amg.ouvirAmiga(id, msg.texto);
     amg.amiga.ia.viaTime = viaTime ? this.sim.tempo + CHAT.respostaTime : 0; // do time: responde no time; do privado: no privado
-    // dica de combate (André 2026-11-11): a IA é chamada uma vez e devolve a regra; esquecer/listar dicas vai pelas regras
-    const tipoDica = amg.tipoDicaAmiga(msg.texto), chaveDe = conta && contas ? contas.chaveIa(conta.id) : '';
-    if (tipoDica === 'esquecer' || tipoDica === 'listar') { amg.comandoDicaAmiga(id, tipoDica, msg.texto); return; }
-    // André 2026-11-14: todo mundo conversa com eles, mas a resposta da IA é só de quem tem a chave (iaAmiga); o resto, as regras
-    if (!amg.iaAmiga(id)) return amg.respostaAmiga(id, { assunto: amg.assuntoAmiga(msg.texto) });
-    // a IA dele acabou hoje (André 2026-11-17): ela está "ocupada" e nem gasta pedido
-    if (amg.semIaAmiga(amg.amiga, this.sim.jogadores.get(id))) return amg.cansouIaAmiga(id, amg.assuntoAmiga(msg.texto));
-    if (!chaveDe && !podeIaJogador(conta ? 'c' + conta.id : 's' + id)) return amg.respostaAmiga(id, { assunto: amg.assuntoAmiga(msg.texto) }); // passou da cota dele: só ele recebe falas prontas
-    // a chave Groq de quem escreveu paga a resposta (André 2026-11-10); as contas de teste usam a do servidor
-    const conversar = () => pensarAmiga(ctx, msg.texto, chaveDe).then((r) => {
-      if (amg.amiga) amg.amiga.ia.fonte = { ia: r?.ia || 'regras', t: amg.tempo }; // o registro do dia anota quem respondeu (André 2026-11-19)
-      const regra = amg.assuntoAmiga(msg.texto);
-      if (!r && chaveDe && iaEsgotada(chaveDe)) return amg.cansouIaAmiga(id, regra); // a chave dele acabou hoje
-      if (!r && !chaveDe && (this.sim.iaAcabouAte = iaVoltaEm())) return amg.respostaAmiga(id, { assunto: regra }); // acabaram Gemini e Groq: responde pelas regras e já já desloga (André 2026-11-19)
-      // a IA não achou ação: vale a das regras (ex.: "vem cá" que a IA tratou como conversa)
-      if (['presente', 'pedirItem'].includes(regra)) return amg.respostaAmiga(id, { assunto: regra }); // troca aberta: quem decide são as regras (fase 3)
-      // pedido claro de ação (time, sair, vir) vale sempre pelas regras, para a fala e a ação baterem (André 2026-11-09)
-      let acao = ['time', 'sairTime', 'vir', 'pescar', 'minerar', 'lenha', 'pararAtividade', 'naoAcao', 'liderar', 'barco', 'ajudarMissao', 'encomenda', 'pack'].includes(regra) ? regra : r?.assunto === 'conversa' && ['sim', 'nao'].includes(regra) ? regra : r?.assunto;
-      // André 2026-11-12: a regra só passa por cima da IA em pedido de verdade (curto e que muda algo); senão vale a fala da IA
-      if (r && acao === regra && regra !== r.assunto && !amg.regraValeSobreIaAmiga(id, regra, msg.texto, r.assunto)) acao = amg.acaoSemEfeitoAmiga(id, r.assunto) ? 'conversa' : r.assunto;
-      if (r && acao === r.assunto && amg.acaoSemEfeitoAmiga(id, acao)) acao = 'conversa';
-      if (r && ['vir', 'time'].includes(acao) && amg.apelidoAmiga(msg.texto)) acao = 'conversa';
-      // André 2026-11-17 ("vamos fazer alguma coisa, escolhe aí"): ela respondeu PROPONDO algo (sugere); o "vamos" dele não é
-      // aceite ainda. Vira o chamado dela e o próximo "bora" aceita (respostaAmiga)
-      if (r?.sugere && r.assunto === 'conversa' && ['time', 'vir', 'pescar', 'minerar', 'lenha'].includes(acao) && !amg.chamouAmiga(r.sugere)) acao = 'conversa'; // "me chama de fofinha": apelido, não chamado // "bora!" de quem já está no time: só conversa, com a fala da IA
-      amg.respostaAmiga(id, r ? { assunto: acao, iaAssunto: r.assunto, lugar: r.lugar, sugere: r.sugere, fala: acao === r.assunto || acao === 'conversa' || r.assunto === 'conversa' || r.assunto === 'nao' ? r.fala : '' } : { assunto: regra });
-    }).catch((e) => console.error('amigo IA: resposta deu erro', e));
-    // parecia dica mas a IA não montou regra (ou era só conversa com "se"/"perto"): responde como conversa normal
-    if (tipoDica === 'dica') dicaParaRegra(msg.texto, amg.AMIGA.nome, chaveDe).then((regra) => { if (!regra || !amg.aprenderDicaAmiga(id, regra, msg.texto)) conversar(); }).catch((e) => console.error('amigo IA: dica deu erro', e));
-    else conversar();
+    const tipoDica = amg.tipoDicaAmiga(msg.texto); // esquecer/listar as dicas guardadas
+    if (tipoDica) return amg.comandoDicaAmiga(id, tipoDica, msg.texto);
+    amg.respostaAmiga(id, { assunto: amg.assuntoAmiga(msg.texto) });
   }
   // tira o herói do mundo na hora, sem gravar (o progresso dele já foi para a sessão nova)
   tirarDoMundo(id) {
@@ -207,7 +187,7 @@ class SalaClareira extends Room {
     this.sim.aoCaixa = (l) => { lancarCaixa(livroCaixa, l); caixaSujo = true; medidor.caixa(l); }; // livro-caixa: todas as salas no mesmo livro (e os abates e reforços no medidor)
     // medidor (André 2026-12-03, materiais dos passes das dungeons): o que cada jogador de gente coletou e criou, e as corridas
     this.sim.aoHistoria = (j, ev, d) => medidor.historia(j, ev, d);
-    this.sim.aoCorrida = (j, c) => medidor.corrida(j, c);
+    this.sim.aoCorrida = (j, c) => { if (j?.bot) { try { diarioBots.corrida(this.sim, j, c); } catch (e) { console.error('diario_bots corrida', e.message); } } else medidor.corrida(j, c); };
     this.visao = new Visao((id) => this.sim.coletaveis.get(id), () => this.sim.coletaveis); // veios e árvores: só os de perto (onde está cada um; o lugar guardado enquanto os coletáveis não mudam); cada app Godot novo recebe só o que está perto do herói dele (server/visao.js)
     partes.instrumentarDentro(this.sim, this.visao); // e por dentro das partes (teto, parede à frente, alvo, envio...): 1 passo a cada 5, só mede
     partes.instrumentarRaras(this.sim); // e as contas raras que podem segurar um passo inteiro (bot procurando onde plantar, bases...): toda chamada, só mede
@@ -215,32 +195,12 @@ class SalaClareira extends Room {
     if (contas) {
       this.sim.carregarLotes(contas.lotes());
       this.sim.aoComprarLote = (id, dono, nome, ret) => contas.reservarLote(id, dono, nome, ret, (o) => retTerreno(o.dados?.ret) || LOTES_ANTIGOS[o.id] || null);
-      this.sim.iaPorChave = true;
-      // memória da Cecília: o diário de cada conversa é escrito com a chave de quem conversou (as contas de teste: a do servidor)
-      this.sim.aoDiarioAmiga = (d) => escreverDiario(d, /^c\d+$/.test(d.conta) ? contas.chaveIa(Number(d.conta.slice(1))) : '').then((r) => {
-        const ctx = this.sim.amigoIaDe(d.amigo) || this.sim; // Cecília ou Dario (André 2026-11-11)
-        if (!r || ctx.amiga) return r;
-        ctx.anotarAmiga(d.conta, r); // ela já saiu (a sala pode até ter fechado): grava direto no banco
-        for (const l of this.sim.lotesParaSalvar()) contas.salvarLote(l);
-        return null;
-      }); // a Cecília aparece na lista para todos; quem não tem chave vê "Ativar conversa com IA"
-      // ela puxa assunto pela IA (André 2026-11-17), com a chave de quem vai ouvir; a fala chega como uma mensagem dela
-      this.sim.aoPuxarAmiga = (id, evento, amg) => {
-        amg ||= this.sim;
-        const ctx = amg.contextoAmiga(id), c = this.clients.find((x) => x.sessionId === id), conta = this.contaDe?.get(id);
-        if (!ctx) return null;
-        ctx.idioma = c?.userData?.idioma || 'pt';
-        return pensarAmiga(ctx, puxarAssunto(ctx, evento), conta ? contas.chaveIa(conta.id) : '').then((r) => {
-          if (r?.fala && amg.amiga) amg.amiga.ia.fonte = { ia: r.ia || '', t: amg.tempo };
-          if (r?.fala) amg.respostaAmiga(id, { assunto: 'conversa', fala: r.fala });
-          else if (!r) { const ch = conta ? contas.chaveIa(conta.id) : ''; if (ch && iaEsgotada(ch)) amg.cansouIaAmiga(id); else if (!ch) this.sim.iaAcabouAte = iaVoltaEm(); } // acabou: a dele avisa; a do servidor desloga
-        }).catch((e) => console.error('amigo IA: puxar assunto deu erro', e));
-      };
     }
     // bosses de mundo (André 2026-11-11): a hora de voltar de cada um fica no banco (vale para todas as salas e depois de
     // reiniciar); nasceu, caiu ou soltou Mítico: aviso no chat geral de todo mundo online
     if (contas) this.sim.nivelTetoNpc = contas.nivelMaisAlto(); // NPCs nunca passam do jogador mais alto (André 2026-11-11)
     if (contas && salas.size === 1) this.npcsForaDoMundo(true); // primeira sala aberta: os aventureiros fora do mundo evoluem pelo tempo vazio
+    if (KEINGEAM.jogo.ligado && !keinSala && (opcoes?.mundoSempre === true || !(MUNDO_SEMPRE.ligado && contas))) { keinSala = this; this.sim.ligarKeingeam(contas ? contas.lerMundo(KEIN_SAVE) : null); this.sim.falaIaKein = falaIaKeingeam; }
     if (contas) { this.sim.carregarBosses(contas.lerMundo('bosses')); this.sim.aoBosses = (est) => contas.gravarMundo('bosses', est); }
     if (contas) { this.sim.carregarGuerraMes(contas.lerMundo('guerra_mes')); this.sim.aoGuerraMes = (est) => contas.gravarMundo('guerra_mes', est); } // Patente de Guerra: o placar do mês (shared/patente.js)
     if (contas) this.sim.nomesContas = () => contas.nomesEmUso(); // nome único dos recrutas (André 2026-12-08): heróis e recrutas de todas as contas
@@ -354,6 +314,13 @@ class SalaClareira extends Room {
       return true;
     };
     // o amigo está jogando em outra sala (a lista mostra "online")
+    // nível dos amigos que não estão nesta sala (lista de amigos, André 2026-12-24): o da outra sala ao vivo, senão o salvo
+    this.sim.niveisContas = (ks) => {
+      const r = {}, falta = [];
+      for (const k of ks) { let n = 0; for (const s of salas) { const o = s !== this && s.sim.porConta(k); if (o) { n = o.prog?.nivel | 0; break; } } if (n) r[k] = n; else if (idConta(k) != null) falta.push(k); }
+      if (contas && falta.length) { const db = contas.niveis(falta.map(idConta)); for (const k of falta) if (db[idConta(k)]) r[k] = db[idConta(k)]; }
+      return r;
+    };
     this.sim.onlineFora = (k) => { for (const s of salas) if (s !== this && s.sim.porConta(k)) return true; return false; };
     // chat geral (todo mundo online, em qualquer sala), de amigos e pm com um amigo (shared/simulacao.js chat): m = { canal, texto, para? }
     this.ouvir('chat', (c, m) => {
@@ -362,35 +329,19 @@ class SalaClareira extends Room {
       if (!msg) return;
       // Local (André 2026-11-18, Chama x Geada): só quem está perto nesta sala; não fica no histórico. Os NPCs de guerra da
       // outra raça que estão perto respondem com as falas prontas (shared/guerra.js ouvirLocal)
-      if (msg.canal === 'local') { this.sim.receberChat(msg); this.sim.ouvirLocal(c.sessionId, msg.texto); return; }
+      if (msg.canal === 'local') { this.sim.receberChat(msg); this.sim.ouvirLocal(c.sessionId, msg.texto); if (keinSala === this) this.sim.ouvirKeingeam(msg); return; }
       const h = historicoChat[msg.canal];
       h.push(msg); if (h.length > (msg.canal === 'pm' ? CHAT.historicoPm : CHAT.historico)) h.shift();
       for (const s of salas) s.sim.receberChat(msg);
-      // mensagem para a Cecília (amiga virtual do dono): a IA grátis pensa a resposta; sem IA, as regras (shared/amiga.js)
+      keinSala?.sim.ouvirKeingeam(msg); // privado ou time com o Keingeam: a cabeça dele responde (shared/keingeam-jogo.js)
+      // mensagem para um bot: ele responde pelas regras (shared/amiga.js)
       const amg = msg.canal === 'pm' ? this.sim.amigoIaDe(msg.alvo) : null; // Cecília ou Dario (André 2026-11-11), cada um com a sua cabeça
-      if (amg && amg.amiga) this.falarComAmigoIa(c, amg, msg, false);
+      if (amg && amg.amiga) this.falarComAmigo(c, amg, msg, false);
       // chat de time (André 2026-11-11): cada NPC do time (Cecília, Dario, aventureiros) ouve como se fosse no privado (dicas e comandos valem para todos)
       if (msg.canal === 'time') {
         const chamados = this.sim.amigosIaChamados(c.sessionId, msg.texto);
-        for (const ctx of this.sim.amigosIaNoTime(c.sessionId)) if (chamados.includes(ctx)) this.falarComAmigoIa(c, ctx, msg, true); else ctx.ouvirAmiga(c.sessionId, msg.texto);
+        for (const ctx of this.sim.amigosIaNoTime(c.sessionId)) if (chamados.includes(ctx)) this.falarComAmigo(c, ctx, msg, true); else ctx.ouvirAmiga(c.sessionId, msg.texto);
       }
-    });
-    // Idioma do jogo (André 2026-11-14, Configurações > Idioma / Language): só muda a língua da IA dos NPCs amigos
-    this.ouvir('idioma', (c, m) => { (c.userData ||= {}).idioma = m?.codigo === 'en' ? 'en' : 'pt'; });
-    // "Ativar conversa com IA" (André 2026-11-10): o jogador cria a chave grátis no Groq e cola no jogo uma vez só.
-    // O servidor testa e guarda na conta dele (server/contas.js); ninguém precisa mandar chave para o André.
-    this.ouvir('chaveIa', async (c, m) => {
-      const conta = this.contaDe?.get(c.sessionId), aviso = (texto) => this.sim.evento({ t: 'aviso', para: c.sessionId, texto });
-      if (!contas || !conta || typeof m?.chave !== 'string' || m.chave.length > 200 || c.userData?.testandoChave) return;
-      const chave = m.chave.trim();
-      (c.userData ||= {}).testandoChave = true;
-      const ok = await testarChaveGroq(chave).finally(() => { c.userData.testandoChave = false; });
-      if (!this.sim.jogadores.has(c.sessionId)) return;
-      if (!ok) return aviso('Essa chave não funcionou. Copie de novo em console.groq.com/keys (começa com gsk_)');
-      contas.salvarChaveIa(conta.id, chave);
-      conta.ia = true;
-      this.entrarAmiga(c);
-      aviso(`Pronto! Agora você pode conversar com ${AMIGOS_VIRTUAIS.filter(npcNoMundo).map((d) => d.nome).join(' e ')}`);
     });
     // as falas da Cecília no chat entram no histórico (quem volta ao jogo vê a conversa) e vão para o dono
     this.sim.aoChatAmiga = (msg) => { const h = historicoChat[msg.canal] || historicoChat.pm; h.push(msg); if (h.length > (msg.canal === 'pm' ? CHAT.historicoPm : CHAT.historico)) h.shift(); this.sim.receberChat(msg); }; // no privado ou no time
@@ -501,12 +452,17 @@ class SalaClareira extends Room {
     this.sim.aoTrocar = () => this.salvarProgressos(); // troca feita: as duas contas gravam na hora
     this.setSimulationInterval(() => this.tick(), TICK * 1000);
     this.clock.setInterval(() => this.salvarProgressos(), 15000);
-    this.clock.setInterval(() => { this.sim.iaAcabouAte = iaVoltaEm(); }, 20000); // IA do dia acabou? Cecília e Dario deslogam até voltar (André 2026-11-19) // nível, XP e skills vão para a conta
   }
 
+  // Keingeam: a cabeça (humor, apreço, memória) e o progresso do herói dele, na tabela mundo
+  salvarKeingeam(forcar = false) {
+    if (keinSala !== this || !contas) return;
+    try { const d = this.sim.keingeamParaSalvar(forcar); if (d) contas.gravarMundo(KEIN_SAVE, d); } catch (e) { console.error('keingeam: save deu erro:', e); }
+  }
   // Grava na conta o progresso de quem mudou desde a última vez
   salvarProgressos() {
     if (!contas) return;
+    this.salvarKeingeam();
     for (const ctx of this.sim.amigosIa) ctx.guardarAmiga(); // Cecília e Dario: bolsa, ouro e amizade vão junto com o terreno de cada um
     const porSessao = new Map(this.clients.map((c) => [c.sessionId, c.auth]));
     for (const { id, prog } of this.sim.progressosParaSalvar()) {
@@ -570,7 +526,12 @@ class SalaClareira extends Room {
       if (c.userData?.leve) { try { this.enviarLeve(c, eventos); } catch (e) { console.error('modo leve: foto deu erro:', e); } continue; } // modo leve: foto pequena a cada LEVE.envio s (shared/leve.js)
       if (c.userData?.aoi) {
         perto ??= this.visao.preparar(foto, eventos);
-        c.send('mundoJ', this.visao.paraJogador(perto, c.sessionId));
+        const txt = this.visao.paraJogador(perto, c.sessionId);
+        // o app que sabe abrir (opção z) recebe a foto comprimida (deflate): ~1/3 a 1/10 dos bytes. André 2026-12-23: ping de
+        // 600 a 7.000 ms na rede fraca; o app recebia 60-90 KB/s parado, 140-280 com uma tropa de bots perto e rajadas de
+        // 400-540 com o desenho das bases. O ping vai pela mesma fila (o pong espera os dados da frente), então menos bytes = menos fila
+        const z = c.userData.z ? mundoZ(txt) : null;
+        if (z) c.send('mundoZ', z); else c.send('mundoJ', txt);
         continue;
       }
       // avisos pessoais vão só para quem precisa
@@ -599,6 +560,7 @@ class SalaClareira extends Room {
     if (opcoes?.json === true) (client.userData ||= {}).json = true;
     if (typeof opcoes?.sessao === 'string') (client.userData ||= {}).sessao = opcoes.sessao; // de qual aparelho (contaLigadaEmOutro)
     if (opcoes?.json === true && opcoes?.aoi === true) client.userData.aoi = true; // só o que está perto (server/visao.js)
+    if (client.userData?.aoi && opcoes?.z === true) client.userData.z = true; // a foto comprimida (mundoZ)
     if (opcoes?.leve === true) (client.userData ||= {}).leve = true; // modo leve: a aba Jogar do painel do clã (shared/leve.js)
     const conta = contas ? client.auth : null;
     const velhos = [], fantasmas = []; // sessões antigas da mesma conta: o herói novo fica com o time e os amigos delas (trocarSessao)
@@ -662,9 +624,8 @@ class SalaClareira extends Room {
     else if (!client.userData?.leve) this.sim.protegerEntrada(client.sessionId); // carregando o jogo: fora da luta até o app dizer 'entrei' (ENTRADA_SEGURA, André 2026-12-05)
     // Cecília (André 2026-11-09): entra na sala junto com o dono (as contas de teste do André; sem contas, o primeiro
     // que entra) e sai quando ele sai. O terreno dela vem do banco do jeito que está (outra sala pode ter mexido).
-    // 2026-11-10: e também quem ativou a conversa com IA (a chave Groq dele); ela fica enquanto tiver um deles na sala
-    // André 2026-11-11 ("quero que eles andem sozinhos"): os NPCs vivem no mundo para todos da sala; conversar, só com chave
-    this.entrarAmiga(client, conta ? !!(conta.testador || conta.ia) : !this.sim.amiga); // primeira vez: entra já no palco do criador
+    // André 2026-11-11 ("quero que eles andem sozinhos"): os NPCs vivem no mundo para todos da sala (sem IA desde 2026-12-23)
+    this.entrarAmiga(client, conta ? !!conta.testador : !this.sim.amiga); // primeira vez: entra já no palco do criador
     // queda curta (André 2026-11-12): o time e a Cecília/Dario continuam com ele, nada se desfaz
     for (const id of velhos) this.sim.trocarSessao(id, client.sessionId);
     for (const id of fantasmas) { this.sim.removerJogador(id); this.visao.esquecer(id); }
@@ -733,7 +694,7 @@ class SalaClareira extends Room {
     console.log(`Mundo sempre ligado: ${[...this.sim.jogadores.values()].filter((j) => j.bot).length} bots no mundo`);
   }
 
-  onDispose() { this.salvarProgressos(); salas.delete(this); if (contas && !salas.size) this.npcsForaDoMundo(false); }
+  onDispose() { this.salvarProgressos(); if (keinSala === this) { this.salvarKeingeam(true); keinSala = null; } salas.delete(this); if (contas && !salas.size) this.npcsForaDoMundo(false); }
   // Aventureiros fora do mundo (NPCS_NO_MUNDO, André 2026-11-12): sem corpo com gente jogando; só evoluem com a sala
   // vazia. Abrindo a primeira sala: ganha o XP do tempo vazio (xpOfflineNpc) e marca a hora. Fechando a última: só marca
   // a hora (o tempo com gente jogando não conta). Save sem progresso ainda: só a hora (ao entrar no mundo, começa no nível
@@ -945,7 +906,7 @@ const LENTIDAO_ARQ = path.resolve(process.env.DADOS || 'dados', 'lentidao.jsonl'
 const COMUM_CAMPOS = ['min', 'mem', 'vmem', 'livre', 'gpu', 'cpu', 'term', 'folga', 'bat', 'nos', 'auto', 'alto', 'hz'];
 const LENTIDAO_CAMPOS = ['quando', 'fps', 'pior', 'relogio', 'escala', 'pedido', 'andou', 'andou_lobo', 'mov', 'bloq', 'corr', 'corr_m', 'foto_ms', 'ping', 'x', 'z', 'grafico', 'limite', 'paralelo', 'proc', 'cham', 'tri', 'obj', 'rumo', 'pip', ...COMUM_CAMPOS, 'dnos', 'dres', 'qms', 'q70', 'lenta',
   'rx', 'tx', // rx/tx (2026-12-09): KB que o app recebeu e mandou no segundo ruim
-  'pausa']; // pausa (2026-12-09, FPS parte 22): 1 = um quadro desse segundo atravessou o app parado pelo Android (não é travada)
+  'pausa', 'reenvio', 'idade']; // reenvio/idade (23/12): registro que voltou a ser mandado depois de a linha cair (lentidao.gd _seguir_linha), idade em s; pausa (2026-12-09, FPS parte 22): 1 = um quadro desse segundo atravessou o app parado pelo Android (não é travada)
 const lentidoes = [];
 let lentidaoLinhas = 0; // linhas no arquivo desde a última reescrita (passou de 2x o máximo: reescreve só as últimas)
 try { for (const l of fs.readFileSync(LENTIDAO_ARQ, 'utf8').trim().split('\n').slice(-LENTIDAO_MAX)) if (l) lentidoes.push(JSON.parse(l)); } catch { /* ainda não tem */ }
@@ -957,6 +918,7 @@ const RESUMO_CAMPOS = ['fps', 'pior', 'proc', 'lentas', 'q50', 'q70', 'lenta', '
   // rede do minuto (2026-12-09, picos de ping): KB/s recebidos e mandados, KB no segundo que mais chegou, ping (mediana,
   // pior, voltas) e o pior atraso a mais na subida e na descida (lentidao.gd _rede_resumo)
   'rx', 'tx', 'rx_max', 'ping_med', 'ping_max', 'ping_n', 'sub_max', 'des_max',
+  'reenvio', 'idade', // 23/12: resumo mandado de novo depois de a linha cair (lentidao.gd _seguir_linha), idade em s
   // o quadro inteiro por pedaço (2026-12-09, FPS do Poco): µs médios por quadro da física, do _process dos nós, das
   // chamadas adiadas, do resto até o pedido de desenho e dali até o quadro seguinte; pt_tot = os scripts medidos por parte
   'sg_fis', 'sg_nos', 'sg_fila', 'sg_pos', 'sg_fim', 'pt_tot',
@@ -1205,7 +1167,9 @@ app.get('/saude', (_req, res) => {
   // correcoes = "corrigir" mandados (rollback), silencioMaxMs = maior tempo sem posição de um celular, engasgos = silêncios
   // de mais de 1 s; todos da última janela fechada mais a atual (1 a 2 min)
   let bots = 0; for (const s of salas) for (const j of s.sim.jogadores.values()) if (j.bot) bots++; // mundo sempre ligado (MUNDO_SEMPRE): os bots no mundo, com ou sem gente
-  res.json({ ok: true, contas: !!contas, ligadoMin: Math.round(process.uptime() / 60), salas: salas.size, jogadores, bots, tickMs: +carga.ms.toFixed(2), tickPicoMs: +Math.max(carga.pico, A.pico).toFixed(1), memMb: Math.round(process.memoryUsage().rss / 1048576), correcoes: A.correcoes + agora, silencioMaxMs: Math.max(carga.silencioMs, A.silencioMs), engasgos: A.engasgos + carga.engasgos, relogio: A.relogio, janelaS: SAUDE_JANELA / 1000, reserva: reserva.estado, medidor: medidor.saude(), partes: partes.ultimoMin }); // medidor: só quantas contas são medidas; partes: o passo por parte no último minuto fechado (server/partes-passo.js)
+  // árvores plantadas no mundo (André 2026-12-23, pergunta do limite): todas e as de fora dos terrenos
+  let arvores = 0, arvoresNoLimite = 0; for (const s of salas) { arvores += s.sim.plantadas?.size || 0; arvoresNoLimite += s.sim.plantadasNasAreas?.() || 0; }
+  res.json({ ok: true, contas: !!contas, ligadoMin: Math.round(process.uptime() / 60), salas: salas.size, jogadores, bots, arvores, arvoresNoLimite, tickMs: +carga.ms.toFixed(2), tickPicoMs: +Math.max(carga.pico, A.pico).toFixed(1), memMb: Math.round(process.memoryUsage().rss / 1048576), correcoes: A.correcoes + agora, silencioMaxMs: Math.max(carga.silencioMs, A.silencioMs), engasgos: A.engasgos + carga.engasgos, relogio: A.relogio, janelaS: SAUDE_JANELA / 1000, reserva: reserva.estado, medidor: medidor.saude(), partes: partes.ultimoMin }); // medidor: só quantas contas são medidas; partes: o passo por parte no último minuto fechado (server/partes-passo.js)
 });
 // Reinício com aviso na tela (André 2026-11-12): faixa "o servidor reinicia em 1 minuto" e depois a contagem grande de
 // REINICIO.contagem s (godot-prototipo/reinicio.gd). O servidor manda {t:'reinicio', s} a cada 10 s (quem entra no meio também vê)
@@ -1467,7 +1431,8 @@ app.get('/npcs.json', async (req, res) => {
   // hoje e ontem, por bot, por motivo e os pontos que mais travam (shared/regra-bot.js). Só com o crachá (tem posição)
   // alarmes "travou sem avisar" e os bugs reportados no jogo (André 2026-12-09, server/alarmes.js): só com o crachá
   let alarmesDia, bugs; if (cracha) { try { alarmesDia = alarmes.relatorio(); } catch (e) { alarmesDia = { erro: e.message }; } try { bugs = alarmes.bugsRelatorio(); } catch (e) { bugs = { erro: e.message }; } }
-  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes(), alarmes: alarmesDia, bugs } : {}) });
+  let diario24h; if (cracha) try { diario24h = diarioBots.relatorio(); } catch (e) { diario24h = { erro: e.message }; }
+  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes(), diario24h, alarmes: alarmesDia, bugs } : {}) });
 });
 // Cópia cifrada das contas para fora da máquina (plano v3, frente 2; desenho aprovado pelo Presidente 19/11). Só o
 // workflow contas-copia.yml da main deste repositório (crachá OIDC do GitHub: repositório, ramo main e nome do workflow
@@ -1550,7 +1515,9 @@ app.get('/npcs/conversas.json', async (req, res) => {
     for (const [k, c] of Object.entries(d.ia?.conversas || {})) if (Array.isArray(c) && c.length) conversas[k] = c.map((m) => ({ de: m.de, texto: String(m.texto).slice(0, 300), ...(m.nome ? { nome: m.nome } : {}) }));
     l.push({ nome: D.nome, id: D.id, noMundo: vivo, conversas, registro: d.registro || {}, fatos: d.fatos || {}, memorias: d.memorias || {} }); // registro: o dia inteiro (André 2026-11-18)
   }
-  res.json({ t: Date.now(), npcs: l });
+  // Keingeam (André 24/12: "mapeamento das nossas conversas"): o que ouviu, a regra que bateu e o que respondeu
+  let keingeam = null; try { const cs = keinSala?.sim.kein?.cab.s; if (cs) keingeam = { chat: cs.chat || [], diario: cs.log.slice(-200) }; } catch (e) { keingeam = { erro: e.message }; }
+  res.json({ t: Date.now(), npcs: l, keingeam });
 });
 app.get('/robo.json', (req, res) => res.json(roboTurnos.slice(-(Number(req.query.n) || 20))));
 app.get('/robo', (_req, res) => res.type('html').send(paginaRobo(roboTurnos.slice(-30).reverse())));

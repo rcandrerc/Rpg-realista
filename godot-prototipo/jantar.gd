@@ -17,6 +17,34 @@ const ASSENTO := 0.46 # altura do assento (construcao.gd MESA_ASSENTO)
 const TAMPO := 0.78 # altura do tampo (construcao.gd MESA_TAMPO)
 # lugares da mesa (JANTAR.lugares em shared/dados.js): o 0 é a cabeceira do líder
 const LUGARES := [Vector2(2.35, 0), Vector2(-2.35, 0), Vector2(-1.2, 1.0), Vector2(0, 1.0), Vector2(1.2, 1.0), Vector2(-1.2, -1.0), Vector2(0, -1.0), Vector2(1.2, -1.0)]
+# a Taverna (André 2026-12-21/23; JANTAR.bar.lugares, construcao.gd MESAS_BAR/BALCAO_X): [mesinha, lado]; mesinha -1 =
+# o balcão (lado = qual banquinho). O clã inteiro janta junto no balcão (os 5 primeiros lugares)
+const Construcao = preload("res://construcao.gd")
+const LUGARES_BAR := [Vector2i(-1, 2), Vector2i(-1, 3), Vector2i(-1, 1), Vector2i(-1, 4), Vector2i(-1, 0), Vector2i(-1, 5), Vector2i(2, -1), Vector2i(3, 1)]
+# um banquinho da Taverna no espaço da mesa (x, z)
+static func banquinho(q: Vector2i) -> Vector2:
+	if q.x < 0:
+		return Vector2(Construcao.BALCAO_X[q.y], Construcao.BALCAO_Z)
+	var c: Vector2 = Construcao.MESAS_BAR[q.x]
+	return Vector2(c.x + q.y * Construcao.BAR_SIT, c.y)
+# os 8 lugares do jantar no espaço da mesa; bar = a Taverna
+static func lugares(bar: bool) -> Array:
+	if not bar:
+		return LUGARES
+	var l: Array = []
+	for q: Vector2i in LUGARES_BAR:
+		l.append(banquinho(q))
+	return l
+# todos os banquinhos da Taverna (para sentar fora do jantar, cidade_viva.gd assentos)
+static func banquinhos_bar() -> Array:
+	var l: Array = []
+	for k in Construcao.BALCAO_X.size():
+		l.append(banquinho(Vector2i(-1, k)))
+	for k in Construcao.MESAS_BAR.size():
+		l.append(banquinho(Vector2i(k, 1)))
+		l.append(banquinho(Vector2i(k, -1)))
+	return l
+var balcao: Array = [] # Vector3 no mundo dos banquinhos altos do balcão (base_cla.gd põe): quem senta neles fica mais alto
 
 var m
 var tela: CanvasLayer
@@ -208,7 +236,7 @@ func _montar() -> void:
 		bs.disabled = sent == 0 or not perto
 		la.add_child(bs)
 	if fase != "" and perto:
-		la.add_child(_botao("Levantar" if not sentado.is_empty() else "Sentar na cabeceira", _sentar, false, 16))
+		la.add_child(_botao("Levantar" if not sentado.is_empty() else ("Sentar no banquinho" if mesa().get("bar", 0) else "Sentar na cabeceira"), _sentar, false, 16))
 	var B: Dictionary = m.base_cla.minha() if m.base_cla != null else {}
 	if fase == "" and perto and B.get("mesa") is Dictionary and not B.mesa.has("peca"):
 		la.add_child(_botao("Mudar de lugar", func(): _rede("recolher"); fechar(), false, 15))
@@ -347,7 +375,15 @@ func _alvos(P: Dictionary, no: Node3D, id: String) -> void:
 	pose.frente_lobo = fr
 	pose.lado_lobo = lat
 	pose.cima_lobo = Vector3.UP
-	pose.sela = b + Vector3(0, ASSENTO + QUADRIL, 0) - fr * 0.04
+	# no banquinho alto do balcão da Taverna (André 2026-12-23): o assento e o tampo mais altos, os pés no aro
+	var alto_b := false
+	for q: Vector3 in balcao:
+		if Vector2(q.x - b.x, q.z - b.z).length() < 0.3:
+			alto_b = true
+			break
+	var assento := Construcao.BALCAO_ASSENTO if alto_b else ASSENTO
+	var tampo := Construcao.BALCAO_TAMPO if alto_b else TAMPO
+	pose.sela = b + Vector3(0, assento + QUADRIL, 0) - fr * 0.04
 	pose.deita = 0.1
 	pose.torce = 0.0
 	# comendo: a mão direita (lado -x) vai do prato à boca, cada um no seu ritmo
@@ -368,13 +404,13 @@ func _alvos(P: Dictionary, no: Node3D, id: String) -> void:
 	_caneca(P, no, joelho)
 	for i in 2:
 		var sx: float = 1.0 if i == 0 else -1.0
-		pose.pe[i] = b + fr * 0.4 + lat * sx * 0.13 + Vector3(0, 0.07, 0)
-		var mao: Vector3 = b + fr * 0.55 + lat * sx * 0.19 + Vector3(0, TAMPO + 0.05, 0)
+		pose.pe[i] = b + fr * (0.2 if alto_b else 0.4) + lat * sx * 0.13 + Vector3(0, 0.3 if alto_b else 0.07, 0)
+		var mao: Vector3 = b + fr * 0.55 + lat * sx * 0.19 + Vector3(0, tampo + 0.05, 0)
 		if joelho:
-			pose.pegada[i] = b + fr * 0.36 + lat * sx * 0.16 + Vector3(0, ASSENTO + 0.12, 0)
+			pose.pegada[i] = b + fr * 0.36 + lat * sx * 0.16 + Vector3(0, assento + 0.12, 0)
 			continue
 		if i == 1 and come > 0.0:
-			mao = mao.lerp(b + fr * 0.2 - lat * 0.04 + Vector3(0, ASSENTO + QUADRIL + 0.62, 0), come * 0.9)
+			mao = mao.lerp(b + fr * 0.2 - lat * 0.04 + Vector3(0, assento + QUADRIL + 0.62, 0), come * 0.9)
 		pose.pegada[i] = mao
 		if i == 1 and is_instance_valid(P.get("caneca")): # a caneca na mão: inclina para a boca no gole
 			var cn: Node3D = P.caneca
@@ -428,8 +464,28 @@ func _mesa_comida(ev: Dictionary) -> void:
 	var y: float = float(ev.y) if ev.get("y") != null else (m.base_cla._chao(x, z) if m.base_cla != null else 0.0)
 	raiz.position = Vector3(x, y + TAMPO, z)
 	raiz.rotation.y = float(ev.get("ry", 0.0))
-	# travessas no meio da mesa: uma por lugar de comida (o slot), em fila em cima do caminho de mesa
 	var n := com.size()
+	if ev.get("bar", 0): # a Taverna: as travessas em fila em cima do balcão e o prato na frente de cada um
+		var alto := Construcao.BALCAO_TAMPO - TAMPO
+		var bz: float = Construcao.BALCAO_Z - 0.82 # o fundo do tampo do balcão (o prato fica na beira, perto de quem senta)
+		var x0: float = Construcao.BALCAO_X[0]
+		var x1: float = Construcao.BALCAO_X[Construcao.BALCAO_X.size() - 1]
+		for i in n:
+			var px: float = lerpf(x0, x1, (float(i) + 0.5) / float(maxi(n, 1))) if n > 1 else (x0 + x1) / 2.0
+			_travessa(raiz, str(com[i]), Vector3(px, alto, bz))
+		if fase == "comendo":
+			for s in ev.get("lugares", [0, 1, 2, 3, 4, 5, 6, 7]):
+				var q: Vector2i = LUGARES_BAR[int(s)]
+				var p := banquinho(q)
+				var k2 := str(com[int(s) % maxi(1, n)]) if n > 0 else ""
+				if q.x < 0:
+					_prato(raiz, k2, Vector3(p.x, alto, p.y - 0.63), false)
+				else:
+					var c2: Vector2 = Construcao.MESAS_BAR[q.x]
+					_prato(raiz, k2, Vector3(c2.x + q.y * 0.26, 0.0, c2.y - 0.06), true)
+		mesas[k] = {"no": raiz, "comida": com, "fase": fase}
+		return
+	# travessas no meio da mesa: uma por lugar de comida (o slot), em fila em cima do caminho de mesa
 	for i in n:
 		var px := (float(i) - (n - 1) / 2.0) * 0.42
 		_travessa(raiz, str(com[i]), Vector3(px, 0.0, 0.0 if n <= 4 else (0.09 if i % 2 == 0 else -0.09)))

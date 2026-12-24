@@ -9,7 +9,8 @@ const aes = crypto.randomBytes(32);
 const iv = crypto.randomBytes(12);
 const cifra = crypto.createCipheriv('aes-256-gcm', aes, iv);
 cifra.setAAD(Buffer.from(String(versao)));
-// segredos do servidor (segredo do GitHub, ex.: GEMINI_CHAVE da Cecília): só aqui dentro, trancados; a máquina grava em segredos.json
+// segredos do servidor (segredo do GitHub): só aqui dentro, trancados; a máquina grava em segredos.json. Voltaram em 24/12
+// (André: "deixa ela aí para um dia a gente usar") para a IA de teste do Keingeam, desligada de fábrica (KEINGEAM.ia)
 const segredos = {}; for (const k of ['GEMINI_CHAVE', 'GROQ_CHAVE']) if (process.env[k]) segredos[k] = process.env[k];
 const arquivos = { 'servidor.mjs': fs.readFileSync(servidor, 'utf8'), 'package.json': fs.readFileSync(pacote, 'utf8') };
 if (Object.keys(segredos).length) arquivos['segredos.json'] = JSON.stringify(segredos);

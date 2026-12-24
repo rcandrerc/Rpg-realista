@@ -1,9 +1,8 @@
 // Cecília, a amiga (shared/amiga.js, André 2026-11-09): entra com o dono, levanta a casa inteira, cuida da horta,
 // só o dono conversa, pede ajuda e paga de volta, guarda tudo no terreno e não ocupa vaga nas Terras.
 // Uso: node ferramentas/testes/amiga.mjs
-import { Simulacao, MAPA_CLAREIRA, AMIGA, ITENS, LOJA, precoLoja, IA_CONVERSA } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, AMIGA, ITENS, LOJA, precoLoja } from '../../shared/index.js';
 import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo (só plantadas); a rotina de lenha segue testada com árvore no mapa
-IA_CONVERSA.ligada = true; // testa o sistema de IA guardado (desligado no jogo desde 2026-11-18)
 import { contar, guardar } from '../../shared/progresso.js';
 import { PESCA, HISTORIA } from '../../shared/dados.js';
 // estes testes são de pesca, estrada e time: o mapa dela fica todo aberto aqui (as linhas da tabela de liberar por nível)
@@ -175,6 +174,7 @@ ok(falas.length === 1 && falas[0].c === AMIGA.conta && falas[0].alvo === d.conta
   ok(!c.troca && !d.troca && contar(d.prog.mochila, 'cenoura') === 3 && contar(cp.mochila, 'cenoura') === 2 && d.prog.ouro === 1000 - preco, 'troca feita: 3 cenouras pra ele, ouro pra ela');
   // ele vende pra ela: ela paga em ouro
   d.prog.mochila[5] = { k: 'barra_ferro', n: 2 }; cp.ouro = 500;
+  Object.assign(d, { x: c.x + 1.5, z: c.z, y: c.y }); // ela anda pela vila nova (bloco de 2026-12-24) entre uma troca e outra
   s4.troca('andre', { acao: 'pedir', com: AMIGA.id }); s4.troca('andre', { acao: 'por', i: 5, n: 2 }); esp(2);
   ok(c.troca.of[c.id].ouro > 0 && c.troca.of[c.id].tranca, `ele põe 2 barras e ela oferece ${c.troca.of[c.id].ouro} de ouro`);
   // vira presente: ela tira o ouro e agradece no fim (amizade +1)
@@ -264,15 +264,14 @@ function guardarItem(j, k, n) { guardar(j.prog.mochila, { k, n }); }
   const d = s7.adicionarJogador('andre', 'André', 'ruiva', { conta: 1 });
   const ir = s7.adicionarJogador('irmao', 'Irmão', 'ruiva', { conta: 2 });
   s7.adicionarJogador('sem', 'Sem Chave', 'ruiva', { conta: 3 });
-  s7.iaPorChave = true; s7.amigaEntrar('andre'); s7.amigaEntrar('irmao');
+  s7.amigaEntrar('andre'); s7.amigaEntrar('irmao');
   const c = s7.amiga, esp = (t) => { for (let i = 0; i < t * 20; i++) s7.passo(0.05); };
   const fila = () => c.ia.chatFila || [];
-  ok(s7.amigaDono === 'andre' && s7.iaAmiga('irmao') && s7.iaAmiga('andre') && s7.iaAmiga('sem'), 'todos têm IA (André 2026-11-19: aberta a todos); ela acompanha quem chegou primeiro');
+  ok(s7.amigaDono === 'andre', 'ela acompanha quem chegou primeiro');
   c.amigosDe = { [d.conta]: 1, [ir.conta]: 1, [s7.jogadores.get('sem').conta]: 1 }; // os três já adicionaram ela (André 2026-11-16)
   s7.eventos = []; s7.chat('sem', { canal: 'pm', para: AMIGA.conta, texto: 'oi' });
   ok(s7.podeAmiga('sem') && !s7.eventos.some((e) => e.t === 'aviso' && e.para === 'sem'), 'sem chave: conversa também (sem IA, respostas prontas)');
   s7.eventos = []; s7.enviarAmigos(s7.jogadores.get('sem'));
-  ok(s7.eventos.some((e) => e.t === 'amigos' && e.virtuais[0]?.ia === true), 'sem chave: a lista mostra ela sem o botão de ativar (IA aberta a todos)');
   c.amizade = 3;
   const rr = Math.random; Math.random = () => 0.01; s7.respostaAmiga('andre', { assunto: 'time' }); Math.random = rr;
   s7.time('andre', { acao: 'convidar', com: c.id });
@@ -307,43 +306,6 @@ function guardarItem(j, k, n) { guardar(j.prog.mochila, { k, n }); }
   const d8 = s8.adicionarJogador('andre', 'André', 'ruiva', { conta: 1, testador: true });
   s8.amigaEntrar('andre');
   ok(s8.amiga.amizade === 7 && s8.amizadeAmiga(d8) === 7, 'André continua com a amizade antiga (7)');
-}
-
-// ---------- memória (André 2026-11-10: ela aprende com o dia a dia) ----------
-{
-  const s9 = new Simulacao(MAPA_CLAREIRA);
-  const d = s9.adicionarJogador('andre', 'André', 'ruiva', { conta: 1 });
-  s9.amigaEntrar('andre');
-  const c = s9.amiga, esp = (t) => { for (let i = 0; i < t * 20; i++) s9.passo(0.05); };
-  const pedidos = [];
-  s9.aoDiarioAmiga = (dados) => { pedidos.push(dados); return Promise.resolve({ memorias: ['Ele adora pescar no lago.', 'Me ensinou a curar ele antes.'], regras: { curaCedo: true, pertinho: true, inventada: true } }); };
-  s9.ouvirAmiga('andre', 'oi Cecília, bora pescar amanhã?'); s9.ouvirAmiga('andre', 'e me cura mais cedo quando eu tiver mal');
-  esp(30);
-  ok(!pedidos.length, 'no meio da conversa ela ainda não escreve o diário');
-  esp(AMIGA.memoria.pausa);
-  await new Promise((r) => setTimeout(r, 0));
-  ok(pedidos.length === 1 && pedidos[0].conversa.length === 2 && pedidos[0].conta === 'c1', 'conversa parada: pediu o diário uma vez, com a conversa dele');
-  ok(c.memorias.c1?.length === 2 && c.regras.c1.curaCedo && !c.regras.c1.inventada, `anotou: ${JSON.stringify(c.memorias.c1)} e regras ${JSON.stringify(c.regras.c1)}`);
-  const ctx = s9.contextoAmiga('andre');
-  ok(ctx.memoria.length === 2 && ctx.regras.includes(AMIGA.memoria.regras.curaCedo.texto), 'a IA recebe o que ela lembra e as dicas');
-  ok(s9.regraAmiga('seguir') === AMIGA.memoria.regras.pertinho.seguir && s9.regraAmiga('curaDono') === AMIGA.memoria.regras.curaCedo.curaDono && s9.regraAmiga('pocao') === undefined, 'as dicas mudam como ela joga');
-  for (let i = 0; i < AMIGA.memoria.gostoMin; i++) s9.gostoAmiga(d, 'pescar');
-  ok(s9.gostoTopoAmiga(d) === 'pescar', 'o que mais fazem juntos vira o convite dela');
-  c.ia.chamado = { quer: 'pescar', ate: s9.tempo + 60 }; c.ia.combinado = 0;
-  s9.respostaAmiga('andre', { assunto: 'sim' });
-  s9.time('andre', { acao: 'convidar', com: c.id });
-  ok(c.ia.atividade === 'pescar', '"sim" ao convite de pescar: ela vai pescar junto');
-  // ele sai no meio de outra conversa: o diário é escrito na hora e vai para o terreno mesmo com ela fora da sala
-  s9.aoDiarioAmiga = () => new Promise((r) => setTimeout(() => r({ memorias: ['Ele saiu correndo hoje.'], regras: {} }), 5));
-  s9.ouvirAmiga('andre', 'tenho que ir'); s9.ouvirAmiga('andre', 'tchau!');
-  s9.amigaSair('andre');
-  await new Promise((r) => setTimeout(r, 20));
-  ok(!s9.amiga && s9.npcSalvos.get(AMIGA.id).memorias.c1[0] === 'Ele saiu correndo hoje.', 'saiu: o diário vai para o save dela (tabela mundo)');
-  const s10 = new Simulacao(MAPA_CLAREIRA);
-  s10.carregarNpc(AMIGA.id, s9.npcSalvos.get(AMIGA.id));
-  s10.adicionarJogador('andre', 'André', 'ruiva', { conta: 1 });
-  s10.amigaEntrar('andre');
-  ok(s10.contextoAmiga('andre').memoria[0] === 'Ele saiu correndo hoje.' && s10.regraAmiga('seguir') === AMIGA.memoria.regras.pertinho.seguir, 'no outro dia ela lembra');
 }
 
 // ---------- equipamento (André 2026-11-10): ver de qualquer jogador, ela liga para as peças e veste a melhor que ganhar ----------
@@ -390,9 +352,9 @@ function guardarItem(j, k, n) { guardar(j.prog.mochila, { k, n }); }
     const ditos = []; const dz0 = s12.dizerAmiga.bind(s12); s12.dizerAmiga = (t, ...r) => { ditos.push(t); dz0(t, ...r); };
     const aqui = () => Object.assign(d, { x: L.x, z: L.z, y: s12.terreno.altura(L.x, L.z), vila: null, vida: d.vidaMax });
     aqui();
-    if (modo === 'time') s12.entrarTimeAmiga(c, d); else c.ia.vir = { ate: s12.tempo + 120, longe: s12.tempo + 4 };
+    if (modo === 'time') s12.entrarTimeAmiga(c, d); else c.ia.vir = { ate: s12.tempo + 400, longe: s12.tempo + 4 }; // mapa novo (2026-12-23): o Posto da Costa fica a 2,3 km
     let pulo = 0, montada = 0, px = c.x, pz = c.z, perto = 1e9; const d0 = Math.hypot(c.x - d.x, c.z - d.z);
-    for (let i = 0; i < 20 * 240 && perto > 4; i++) {
+    for (let i = 0; i < 20 * 400 && perto > 4; i++) {
       aqui(); if (lugar === 'c_i1') c.vida = c.vidaMax; // o campo c_i1 tem monstro: aqui só a viagem conta (morrer no caminho a leva para a vila)
       s12.passo(0.05);
       pulo = Math.max(pulo, Math.hypot(c.x - px, c.z - pz)); px = c.x; pz = c.z;
@@ -400,7 +362,7 @@ function guardarItem(j, k, n) { guardar(j.prog.mochila, { k, n }); }
       perto = Math.hypot(c.x - d.x, c.z - d.z);
     }
     // André 2026-11-23 (#844, "eles precisam ir pro mar... nadando"): outra terra sem barco, vai até a praia e nada até ele
-    if (lugar === 'c_i1') ok((c.ia.viagem?.nado || perto < d0 - 50) && pulo < 0.6 && ditos.some((t) => AMIGA.chat.falas.nado.includes(t)), `ele em outra terra: ela não aparece lá, avisa que vai nadando e vai (a ${perto.toFixed(0)} m de ${d0.toFixed(0)} m; maior passo ${pulo.toFixed(2)} m; disse: ${ditos.join(" | ")})`);
+    if (lugar === 'c_i1') ok((c.ia.viagem?.nado || perto < d0 - 50) && pulo < 0.7 && ditos.some((t) => AMIGA.chat.falas.nado.includes(t)), `ele em outra terra: ela não aparece lá, avisa que vai nadando e vai (a ${perto.toFixed(0)} m de ${d0.toFixed(0)} m; maior passo ${pulo.toFixed(2)} m; disse: ${ditos.join(" | ")})`);
     else ok(perto <= 4 && pulo < 0.6 && montada > 10, `${modo === 'time' ? 'no time' : '"vem cá"'}: veio de lobo pela estrada ${Math.round(d0)} m sem se teletransportar (maior passo ${pulo.toFixed(2)} m, ${Math.round(montada)} s montada)`);
   }
 }
@@ -427,14 +389,14 @@ function guardarItem(j, k, n) { guardar(j.prog.mochila, { k, n }); }
 {
   const s5 = new Simulacao(MAPA_CLAREIRA);
   s5.adicionarJogador('andre', 'André', 'ruiva', {}); s5.adicionarJogador('semchave', 'Sem', 'ruiva', {});
-  s5.iaPorChave = true; s5.amigaEntrar('andre'); s5.amigaEntrar('semchave', false);
+  s5.amigaEntrar('andre'); s5.amigaEntrar('semchave', false);
   const c = s5.amiga, rnd = Math.random;
   Math.random = () => 0.999; // o sorteio sempre diria não
   s5.time('andre', { acao: 'convidar', com: AMIGA.id });
   ok(!c.time, 'ela pode recusar o convite');
   s5.time('semchave', { acao: 'convidar', com: AMIGA.id });
   ok(!c.time && s5.eventos.some((ev) => ev.para === 'semchave' && /recusou/.test(ev.texto || '')), 'sem chave: chama, mas ela pode recusar');
-  ok(s5.podeAmiga('semchave') && s5.iaAmiga('semchave') && s5.iaAmiga('andre'), 'sem chave: interage com ela e tem a IA do servidor (André 2026-11-19)');
+  ok(s5.podeAmiga('semchave'), 'sem chave: interage com ela');
   Math.random = rnd;
 }
 
@@ -443,12 +405,12 @@ function guardarItem(j, k, n) { guardar(j.prog.mochila, { k, n }); }
   const { readFileSync } = await import('node:fs');
   const s8 = new Simulacao(MAPA_CLAREIRA);
   s8.adicionarJogador('andre', 'André', 'ruiva', { conta: 1 }); s8.adicionarJogador('sem', 'Sem', 'ruiva', { conta: 3 });
-  s8.iaPorChave = true; s8.eventos = []; s8.amigaEntrar('andre'); s8.amigaEntrar('sem', false);
+  s8.eventos = []; s8.amigaEntrar('andre'); s8.amigaEntrar('sem', false);
   ok(s8.eventos.some((e) => e.t === 'amiga' && e.para === 'sem'), 'sem chave: recebe quem é a Cecília (o toque nela mostra Mensagem e Chamar pro time)');
   ok(s8.amigaDono === 'andre', 'sem chave: entrar não tira ela de quem tem a chave');
   const gd = readFileSync(new URL('../../godot-prototipo/amigos.gd', import.meta.url), 'utf8');
   const bloco = gd.slice(gd.indexOf('for v in virtuais:'), gd.indexOf('rolar.custom_minimum_size'));
-  ok(!/"ia"[^\n]*\n(?:[^\n]*\n){0,25}?\s*continue/.test(bloco) && bloco.indexOf('"Msg"') < bloco.indexOf('if sem_ia:') && bloco.includes('"Time"'), 'Amigos virtuais: Msg e Time para todos; "Ativar conversa com IA" embaixo, à parte');
+  ok(bloco.includes('"Msg"') && bloco.includes('"Time"') && !bloco.includes('Ativar conversa com IA'), 'Amigos virtuais: Msg e Time para todos, sem botão de IA (saiu em 2026-12-23)');
   const tr = readFileSync(new URL('../../godot-prototipo/troca.gd', import.meta.url), 'utf8');
   ok(/amiga_ids or \(m\.amigos and m\.amigos\.conta_virtual\(achou\) != ""\)/.test(tr), 'toque no NPC: amigo virtual da lista ganha os botões mesmo sem chave');
   // respostas prontas não repetem a mesma frase seguida

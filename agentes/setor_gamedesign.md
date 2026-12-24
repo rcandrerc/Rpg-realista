@@ -3,6 +3,7 @@
 - Sem classe; uma linha de armadura; sem mithril.
 - Clãs: líder + 4 recrutas (`CLA.recrutas`); a base do clã virou a cidade do clã (`agentes/setor_cidade.md`); arena PvP 5x5 e X1 (15/12).
 - Dano de monstro +32% por nível, base 1.8x; não mexer nas habilidades.
+- Campos de caça (23/12, André): 3 grupos de 11 espalhados ~30 m para puxar e juntar (`GRUPOS_CACA`), bicho de campo vê a 9 m, nasce sempre (sem folga do jogador). Vida dos monstros só sobe se o André testar e achar rápido.
 - Aldeias pequenas: máximo 5 terrenos.
 - História apagada (22/12, só o nível libera); economia/lojas abortadas até o André pedir; missões diárias e da Guilda estão ligadas (`MISSOES_LIGA`).
 - Todo valor novo entra em `shared/dados.js` com número e motivo.
@@ -10,3 +11,5 @@
 - Diária "Derrote um boss de mundo" (22/12, André): Nv 28+, entra no bônus, prêmio x2 (`DIARIAS.lista` boss). Bots: raid por lado 20h-22h de Brasília, 1 por dia, boss mais forte até o mais fraco do grupo +5, espera 70% do grupo ou 5 min (`RAID_BOSS`). O boss briga com bot que bate nele na arena (passoInimigo). Fora da raid bot não caça boss.
 - Texto do jogo em português do Brasil.
 - Bots: um cérebro só para todos (ver CLAUDE.md). Reputação só com o líder de outro clã (recruta é servo). Sistema novo de bot vai em `shared/regra-bot.js`, sem `if` por tipo/nome; nunca afrouxar `regra-unica-bots.mjs`/`trava-cerebro-unico.mjs` sem OK do André.
+- Dungeon do clã bot (22/12, André): 1 por dia, líder + 4, só do próprio clã (`DUNGEON_CLA`); escolhe pela pedra que falta (Rara: Fenda; Épica: a mais barata com 60%+; Lendária: a mais forte); passe com material guardado do clã, sem Leilão. Time de dungeon = 5 para todos.
+- Mapa novo (23/12, André): níveis em volta contínua, do oeste (1-30, seguro) ao gelo (até 300); `ZONAS` em polígono, `HISTORIA` abre até o Nv 250; mercadores de pack menos e espalhados (`MERCADORES_PACK`, tipos de pack a decidir com o André).

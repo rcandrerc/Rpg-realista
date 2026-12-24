@@ -14,6 +14,7 @@ import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCr
 import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo, profBonus, bonusTituloProf } from './progresso.js';
 import { noLago, AGUA, chaoDoRelevo } from './relevo.js';
 import { dentroDoMapa } from './mapa.js';
+import { terraNoPonto } from './terra-nova.js';
 import { foraDaGrade } from './simulacao.js'; // o navio destravado não sai da grade do mundo (o mar fica fora do mapa andável)
 import { motivoLibera, zonaFechadaEm } from './historia.js'; // progressão (André 2026-11-10)
 
@@ -61,9 +62,12 @@ export function fatorDistancia(d) {
 }
 // fator da área: nível do campo de caça mais perto (até PR.areas.raio m); longe de todos = 1
 // André 2026-11-16 (estudo da economia): com areas.forte, vale o campo mais forte a até forte m (Aurora pagava área 1)
+const NV_TERRA = { ilha: 50, aurora: 60, leste: 100 };
 export function fatorArea(x, z) {
   let melhor = null, dm = PR.areas.raio, forte = 0;
   for (const c of CACA) { const d = Math.hypot(c.x - x, c.z - z); if (d < dm) { dm = d; melhor = c; } if (PR.areas.forte && d < PR.areas.forte) forte = Math.max(forte, c.nivel || 1); }
+  // mapa novo (2026-12-23): sem campo perto (os portos de Aurora e da Ilha Leste), vale o nível de entrada da terra
+  if (PR.areas.forte && !forte) forte = NV_TERRA[terraNoPonto(x, z)] || 1;
   const nv = PR.areas.forte ? forte || 1 : melhor ? melhor.nivel || 1 : 1, A = PR.areas;
   let f = 1; for (let i = 0; i < A.niveis.length; i++) if (nv >= A.niveis[i]) f = A.fator[i];
   return f;
@@ -80,7 +84,8 @@ export const vigorPack = (p) => Math.round(PR.vigor * Math.max(0, 1 - profBonus(
 // PR.segura.preco fixo (mais o bônus de Mercador); entra na Regra F como qualquer pack (André 2026-12-03). Os de PvP seguem a conta.
 export const packSeguro = (pack, para) => !!(PR.segura?.ligada && pack && para && naZonaInicial(pack.ox, pack.oz) && naZonaInicial(para.x, para.z));
 // zona do pack (PR.zonas, André 2026-12-03): S zona segura, C PvP do continente, I Ilha do Meio, A Aurora
-export function zonaPack(x, z) { const Z = PR.zonas; if (z > Z.aurora) return 'A'; if (z > Z.ilha) return 'I'; return naZonaInicial(x, z) ? 'S' : 'C'; }
+// mapa novo (2026-12-23): a zona vem da terra do desenho (antes, faixas de z do mapa velho); a Ilha Leste paga como Aurora
+export function zonaPack(x, z) { const t = terraNoPonto(x, z); if (t === 'aurora' || t === 'leste') return 'A'; if (t === 'ilha') return 'I'; return naZonaInicial(x, z) ? 'S' : 'C'; }
 const terraZona = (q) => (q === 'S' ? 'C' : q); // a zona segura fica no continente
 export const precoZona = (a, b) => PR.zonas.tabela[a + b] ?? PR.zonas.tabela[b + a] ?? 0;
 // a parte da tabela que a rota paga: 1 cruzando o mar para outra terra ou com curto m ou mais; senão d / curto

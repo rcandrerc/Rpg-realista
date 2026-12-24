@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
 import './_amizade-antiga.mjs'; // o jeito antigo (amizade e papo), sem o soldado de 2026-11-22
 register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) { return s === '@rpg/shared' ? { url: ${JSON.stringify(new URL('../../shared/index.js', import.meta.url).href)}, shortCircuit: true } : n(s, c); }`));
-const { puxarAssunto, temasPuxar, TEMAS_SEM_REPETIR, mensagensConversa } = await import('../../server/ia-amiga.js');
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const raiz = new URL('../../', import.meta.url).pathname, gd = (f) => readFileSync(raiz + 'godot-prototipo/' + f, 'utf8');
 
@@ -20,19 +19,10 @@ a.amigosDe = { [j.conta]: 1 };
 
 // ---------- variedade ----------
 {
-  const ctx = cec.contextoAmiga('andre'), vistos = [];
-  ok(Array.isArray(ctx.temas) && Array.isArray(dar.contextoAmiga('andre').temas), 'os dois guardam os temas que puxaram');
-  ok(temasPuxar('André').length >= 12, `${temasPuxar('André').length} jeitos de puxar assunto`);
-  for (let i = 0; i < 30; i++) { puxarAssunto(ctx, null); vistos.push(ctx.temas.at(-1)); }
-  let repetiu = false;
-  for (let i = 1; i < vistos.length; i++) if (vistos.slice(Math.max(0, i - TEMAS_SEM_REPETIR), i).includes(vistos[i])) repetiu = true;
-  ok(!repetiu && ctx.temas.length === TEMAS_SEM_REPETIR, `nunca repete um dos últimos ${TEMAS_SEM_REPETIR} temas`);
-  ok(new Set(vistos).size >= 10, `em 30 vezes usou ${new Set(vistos).size} temas diferentes`);
   ok(AMIGA.chat.falas.chama.length >= 12, `${AMIGA.chat.falas.chama.length} chamadas prontas`);
   // a chamada pronta nunca sai igual duas vezes seguidas
   const falas = [];
   a.ia.chatFila = []; a.time = null; j.time = null; a.ia.vir = null; a.morto = false; j.x = a.x + 200; j.z = a.z;
-  s.aoPuxarAmiga = null; // sem IA: só a chamada pronta
   for (let i = 0; i < 25; i++) {
     s.tempo += 421; // 7 min entre falas sozinhas de NPC (REACOES.sozinha.global, André 2026-11-22)
     a.ia.espera = {}; a.ia.chamado = null; a.ia.chamaEm = s.tempo - 1; a.ia.chatFila = [];
@@ -50,16 +40,9 @@ a.amigosDe = { [j.conta]: 1 };
   let mais = 0;
   for (let i = 0; i < 20; i++) { s.tempo += 1800; a.ia.chamaEm = s.tempo - 1; a.ia.chamado = null; a.ia.chatFila = []; cec.passoChatAmiga(a); mais += a.ia.chatFila.length; }
   ok(mais === 0, 'sem resposta: 10 horas sem mandar mais nada');
-  const puxou = []; s.aoPuxarAmiga = (id) => { puxou.push(id); return Promise.resolve(); };
-  a.ia.puxaEm = s.tempo - 1; a.ia.ultimaFala = s.tempo - 9999; if (a.ia.diario?.[j.conta]) a.ia.diario[j.conta].ultima = s.tempo - 9999;
-  ok(!cec.puxarAssuntoAmiga(a, j) && puxou.length === 0, 'nem puxa assunto pela IA');
-  j.prog.nivel += 1; cec.passoChatAmiga(a); s.tempo += 999; cec.passoChatAmiga(a);
-  ok(puxou.length === 0, 'nem quando ele sobe de nível');
   // ele volta: "desculpa, tava ocupado" -> a ficha diz para retomar numa boa
   const ctx = cec.contextoAmiga('andre');
   ok(ctx.ignorada === true, 'ele voltou depois de muito tempo: a ficha marca "ficou sem resposta"');
-  const sis = mensagensConversa(ctx, 'desculpa, tava ocupado')[0].content;
-  ok(/NÃO cobre, não reclame da demora/.test(sis), 'o prompt pede para continuar normal, sem cobrar');
   cec.ouvirAmiga('andre', 'desculpa, tava ocupado');
   ok(!cec.esperandoAmiga(a, j) && !cec.contextoAmiga('andre').ignorada, 'ele respondeu: ela volta ao normal');
   // relogar libera também
@@ -91,9 +74,6 @@ a.amigosDe = { [j.conta]: 1 };
   const cs = cec.contextoAmiga('andre');
   ok(cs.seguindo && cs.seguindoPara === lugar, 'a IA sabe que ele está seguindo e para onde');
   // André 2026-11-17 (print): ele respondeu "bora" e ela achou que era convite dele ("me chama no time", já no time)
-  const sis = mensagensConversa(cs, 'bora')[0].content;
-  ok(/está te SEGUINDO/.test(sis) && /"bora"/.test(sis) && /topando o SEU convite/.test(sis), 'o prompt diz que "bora" é ele topando o convite dela');
-  ok(/JÁ estão no mesmo time: nunca peça/.test(sis), 'no time: não pede para chamar pro time');
   a.ia.chatFila = []; cec.respostaAmiga('andre', { assunto: 'conversa', fala: 'Isso, já tô pronto, cola aí!' });
   ok(a.ia.chatFila.at(-1)?.texto === 'Isso, já tô pronta, cola aí!', `gênero certo na fala da IA ("${a.ia.chatFila.at(-1)?.texto}")`);
   // ela vai na frente: anda em direção ao campo (não fica atrás dele)

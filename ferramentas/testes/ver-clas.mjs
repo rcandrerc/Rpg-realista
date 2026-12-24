@@ -17,7 +17,7 @@ s.eventos = []; s.cla('A', { acao: 'clasVer' });
 const ev = s.eventos.find((e) => e.t === 'clasVer' && e.para === 'A');
 ok(ev && ev.clas.length === CLAS_NPC.length, 'lista todos os clãs bot');
 ok(ev.clas.every((C) => C.membros[0]?.lider === 1 && C.membros.length >= 1), 'cada clã começa pelo líder');
-ok(ev.clas.find((C) => C.id === 'chama')?.membros.some((o) => o.id === 'dario'), 'Dário na Guarda da Chama');
+ok(ev.clas.find((C) => C.id === 'chama')?.membros.some((o) => o.id === 'dario'), 'Dário na Flame Guard');
 
 s.eventos = []; s.cla('L', { acao: 'clasVer' });
 ok(!s.eventos.some((e) => e.t === 'clasVer'), 'Luiza: não recebe a lista');

@@ -3178,10 +3178,23 @@ func _cid_era(B: Dictionary, ci: Dictionary, C := {}) -> Control:
 	var tudo := true
 	var req = ci.get("req")
 	if req is Array:
+		# André 2026-12-24: no lugar da lista de nomes, o ícone de cada prédio com "tem/precisa" (0/4) embaixo, o número
+		# vermelho até chegar e verde quando chega; o ícone fica igual. Pedido sem prédio (zona segura) segue em linha.
+		var icones := HFlowContainer.new()
+		icones.add_theme_constant_override("h_separation", 8)
+		icones.add_theme_constant_override("v_separation", 6)
+		var linhas := []
 		for r in req:
 			var ok := int(r[1]) == 1
 			tudo = tudo and ok
-			v.add_child(_cid_req_linha(Idioma.frase(str(r[0])), ok))
+			if r.size() >= 5:
+				icones.add_child(_icone_req_cla(icone_tex("cid_" + str(r[2])), "", "Casas grandes" if str(r[2]) == "casa_grande" else "Casas" if str(r[2]) == "casa" else str(r[0]), int(r[3]), int(r[4]), true))
+			else:
+				linhas.append(_cid_req_linha(Idioma.frase(str(r[0])), ok))
+		if icones.get_child_count() > 0:
+			v.add_child(icones)
+		for l in linhas:
+			v.add_child(l)
 	else: # servidor antigo: o texto do que falta
 		var falta := str(ci.get("falta", ""))
 		tudo = falta == ""
@@ -5521,7 +5534,8 @@ func _vagas_cla(C: Dictionary, tem: int) -> Control:
 	bx.add_child(fi)
 	return bx
 
-func _icone_req_cla(tex: Texture2D, texto: String, nome: String, tem: int, precisa: int) -> Control:
+# neutra: a borda do ícone fica a mesma (quadro da Era, André 2026-12-24: "o ícone continua igual"; só o número muda de cor)
+func _icone_req_cla(tex: Texture2D, texto: String, nome: String, tem: int, precisa: int, neutra := false) -> Control:
 	var ok := tem >= precisa
 	var bx := VBoxContainer.new()
 	bx.add_theme_constant_override("separation", 0)
@@ -5530,7 +5544,7 @@ func _icone_req_cla(tex: Texture2D, texto: String, nome: String, tem: int, preci
 	q.focus_mode = Control.FOCUS_NONE
 	q.custom_minimum_size = Vector2(40, 40)
 	q.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var st := caixa(Color(0.045, 0.04, 0.036, 1), Color(0.45, 0.78, 0.45, 0.8) if ok else Color(0.88, 0.5, 0.42, 0.8), 1, 6)
+	var st := caixa(Color(0.045, 0.04, 0.036, 1), Color(0.36, 0.29, 0.18) if neutra else Color(0.45, 0.78, 0.45, 0.8) if ok else Color(0.88, 0.5, 0.42, 0.8), 1, 6)
 	for e in ["normal", "hover", "pressed"]:
 		q.add_theme_stylebox_override(e, st)
 	if tex != null:
@@ -5554,7 +5568,7 @@ func _icone_req_cla(tex: Texture2D, texto: String, nome: String, tem: int, preci
 			balao_nome(q, "%s: tem %d, precisa %d" % [Idioma.t(nome), tem, precisa], OURO_CLARO))
 	bx.add_child(q)
 	var curto := func(v: int) -> String: return "%dk" % (v / 1000) if v >= 10000 else str(v)
-	var n := rotulo("%s/%s" % [curto.call(mini(tem, precisa)), curto.call(precisa)], 11, VERDE if ok else Color("e0806a"))
+	var n := rotulo("%s/%s" % [curto.call(mini(tem, precisa)), curto.call(precisa)], 13 if neutra else 11, (VERDE if ok else CID_VERMELHO) if neutra else VERDE if ok else Color("e0806a"))
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bx.add_child(n)
 	return bx
@@ -6855,7 +6869,8 @@ func _marca_durabilidade(b: Control, it, tam: int) -> void:
 	nu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(nu)
 
-func detalhe(it, i: int, lugar: String, compacto := false) -> Control:
+# so_info (André 2026-12-23, leilão): a mesma ficha da bolsa, só a informação, sem botões (quem chama põe os dele)
+func detalhe(it, i: int, lugar: String, compacto := false, so_info := false) -> Control:
 	var P = P_menu
 	# compacto (André 2026-11-12, segunda versão): a ficha deitada embaixo da grade, sem cobrir o personagem:
 	# ícone, textos no meio e os botões numa grade de 3 colunas à direita. Tudo igual, só arrumado para caber.
@@ -6959,6 +6974,8 @@ func detalhe(it, i: int, lugar: String, compacto := false) -> Control:
 		var nc := rotulo(("Vestida: %s" % P.nome_item(atual)) if atual != null else "Lugar vazio no corpo", 13 if compacto else 15, APAGADO)
 		nc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.add_child(nc)
+	if so_info:
+		return cx
 	if lugar != "":
 		bs.add_child(botao_acao("Tirar", {"acao": "tirar", "lugar": lugar}))
 	elif P.eh_equip(it):

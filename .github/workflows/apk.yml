@@ -388,7 +388,7 @@ jobs:
       - run: npm run build
       - run: bash ferramentas/servidor/empacotar.sh # o servidor sai junto; a máquina da Oracle se atualiza a partir daqui
         env:
-          GEMINI_CHAVE: ${{ secrets.GEMINI_CHAVE }}
+          GEMINI_CHAVE: ${{ secrets.GEMINI_CHAVE }} # IA de teste do Keingeam (desligada de fábrica): só dentro do pacote trancado
           GROQ_CHAVE: ${{ secrets.GROQ_CHAVE }}
       - name: Espera o pacote do jogo sair (job pacote desta execução)
         env:

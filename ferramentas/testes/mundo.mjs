@@ -8,16 +8,23 @@ const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 
 const G = montarMundo(M);
 let terra = 0; for (const t of G.terra) if (t) terra++;
 const area = terra * G.passo * G.passo;
-ok(area > 1300000 && area < 2600000, `terra do mundo: ${Math.round(area / 1000)} mil m² (o mapa de hoje tem uns 100 mil)`);
+ok(area > 8000000 && area < 15000000, // mapa novo do André (2026-12-23): 5,5 x 3,7 km
+   `terra do mundo: ${Math.round(area / 1000)} mil m² (o mapa de hoje tem uns 100 mil)`);
 ok(TERRAS.every((T) => G.terra.includes(TERRAS.indexOf(T) + 1)), 'Vael, a Ilha do Meio e Aurora existem');
-const pontos = [[0, 0], ...M.npcs.filter((n) => !n.mundo).map((n) => [n.x, n.z]), ...M.caca.filter((c) => !c.mundo).map((c) => [c.x, c.z]), ...M.mina.filter((c) => !c.mundo).map((c) => [c.x, c.z])];
-ok(pontos.every(([x, z]) => Math.abs(alturaMundo(G, x, z)) < 1e-6 && terraEm(G, x, z)?.id === 'vael'), 'o mapa de hoje fica no plano (grade 0) e em Vael');
+// etapa 2 do mapa novo (André 2026-12-23: "a parte inicial mais natural possível"): o mapa de hoje ganhou morros; a vila,
+// os NPCs, as estações e a estrada velha continuam no plano (grade 0); os campos de caça e as minas ficam em Vael, no relevo
+const planos = [[0, 0], ...M.npcs.filter((n) => !n.mundo).map((n) => [n.x, n.z]), ...(M.estacoes || []).filter((e) => Math.hypot(e.x, e.z) < 150).map((e) => [e.x, e.z]), ...M.estrada];
+const pontos = [...planos, ...M.caca.filter((c) => !c.mundo).map((c) => [c.x, c.z]), ...M.mina.filter((c) => !c.mundo).map((c) => [c.x, c.z])];
+ok(planos.every(([x, z]) => Math.abs(alturaMundo(G, x, z)) < 1e-6), 'a vila, os NPCs e a estrada velha ficam no plano (grade 0)');
+ok(pontos.every(([x, z]) => terraEm(G, x, z)?.id === 'vael'), 'o mapa de hoje fica em Vael');
+let morro = 0; for (let x = -40; x <= 240; x += 8) for (let z = -120; z <= 230; z += 8) if (alturaMundo(G, x, z) > 1.5) morro++;
+ok(morro > 60, 'a área inicial tem morros: ' + morro + ' pontos acima de 1,5 m');
 // do litoral leste de Vael até Aurora passando pela ilha: tem mar fundo para o navio dos dois lados da ilha
 // 2026-11-09: continente norte (Vael), a ilha no meio e o continente sul (Aurora), com mar fundo entre eles
-const fundo = (a, b) => { let m = 0; for (let z = a; z <= b; z += 2) m = Math.min(m, alturaMundo(G, 200, z)); return m; };
-ok(fundo(470, 520) < MUNDO.mar - VEICULOS.navio.fundo, 'mar fundo entre Vael e a ilha: ' + fundo(470, 520).toFixed(1));
-ok(fundo(800, 860) < MUNDO.mar - VEICULOS.navio.fundo, 'mar fundo entre a ilha e Aurora: ' + fundo(800, 860).toFixed(1));
-ok(terraEm(G, 200, 662)?.id === 'ilha' && terraEm(G, 200, 1085)?.id === 'aurora' && terraEm(G, 200, 495) === null && terraEm(G, -400, -300)?.id === 'vael', 'terraEm');
+const fundo = (a, b) => { let m = 0; for (let z = a; z <= b; z += 2) m = Math.min(m, alturaMundo(G, 1823, z)); return m; };
+ok(fundo(165, 190) < MUNDO.mar - VEICULOS.navio.fundo, 'mar fundo entre Vael e a ilha: ' + fundo(165, 190).toFixed(1));
+ok(fundo(370, 455) < MUNDO.mar - VEICULOS.navio.fundo, 'mar fundo entre a ilha e Aurora: ' + fundo(370, 455).toFixed(1));
+ok(terraEm(G, 1515, 280)?.id === 'ilha' && terraEm(G, 1823, 700)?.id === 'aurora' && terraEm(G, 1823, 410) === null && terraEm(G, -150, 50)?.id === 'vael', 'terraEm');
 // sorteio fixo: duas montagens saem iguais
 const G2 = montarMundo(M); ok(G2.h.every((v, i) => v === G.h[i]), 'sorteio fixo');
 
@@ -25,13 +32,13 @@ const G2 = montarMundo(M); ok(G2.h.every((v, i) => v === G.h[i]), 'sorteio fixo'
 import { Simulacao } from '../../shared/index.js';
 import { dentroDoMapa } from '../../shared/mapa.js';
 import { noLago, chaoDoRelevo, relevo, alturaMontanha } from '../../shared/relevo.js';
-ok(dentroDoMapa(M, 200, 495) === false, 'fora da terra não anda');
-ok(dentroDoMapa(M, 200, 1085) && dentroDoMapa(M, 200, 662) && dentroDoMapa(M, -150, 50), 'Aurora, a ilha e o oeste de Vael são andáveis');
-ok(!dentroDoMapa(M, 200, 495) && noLago(200, 495)?.lago.mar && relevo(200, 495) < -1.6, 'o mar entre Vael e a ilha é água funda e não se anda nele');
-ok(chaoDoRelevo(200, 495) > relevo(200, 495), 'no mar o herói boia');
+ok(dentroDoMapa(M, 1823, 410) === false, 'fora da terra não anda');
+ok(dentroDoMapa(M, 1823, 700) && dentroDoMapa(M, 1515, 280) && dentroDoMapa(M, -150, 50), 'Aurora, a ilha e o oeste de Vael são andáveis');
+ok(!dentroDoMapa(M, 1823, 410) && noLago(1823, 410)?.lago.mar && relevo(1823, 410) < -1.6, 'o mar entre Vael e a ilha é água funda e não se anda nele');
+ok(chaoDoRelevo(1823, 410) > relevo(1823, 410), 'no mar o herói boia');
 ok(alturaMontanha(0, 0) === 0 && alturaMontanha(188, -62) > 0, 'a vila e a montanha de hoje não mudaram de altura');
 const s = new Simulacao(M);
-ok(s.terreno.altura(200, 1085) > 0, 'o terreno do servidor tem a altura de Aurora');
+ok(s.terreno.altura(1823, 700) > 0, 'o terreno do servidor tem a altura de Aurora');
 
 // Parte 4: lugares planos e estradas de subida suave
 import { LUGARES_MUNDO, ESTRADAS_MUNDO, RAMPA_MAX, PONTES_MUNDO, RIOS_MUNDO } from '../../shared/mundo.js';
@@ -67,11 +74,13 @@ for (const E of ESTRADAS_MUNDO) {
 // (os campos da Geada Nv 1-30 em volta do Juncal, raca 'geada', são de outra conta: ferramentas/testes/campos-geada.mjs;
 // aqui só entram na conferência dos monstros vivos no campo)
 const novos = M.caca.filter((c) => c.mundo && !c.boss && !c.raca);
-ok(novos.length >= 20 && Math.min(...novos.map((c) => c.nivel)) > 30 && Math.max(...novos.map((c) => c.nivel)) === 100, `${novos.length} campos novos, Nv ${Math.min(...novos.map((c) => c.nivel))} a 100`);
+ok(novos.length >= 20 && Math.min(...novos.map((c) => c.nivel)) > 30 && Math.max(...novos.map((c) => c.nivel)) >= 100, `${novos.length} campos novos, Nv ${Math.min(...novos.map((c) => c.nivel))} a ${Math.max(...novos.map((c) => c.nivel))} (mapa novo: até a Ilha Leste)`);
 const sim = new Simulacao(M);
 for (const c of [...novos, ...M.caca.filter((o) => o.raca)]) {
   const ci = M.caca.indexOf(c), vivos = sim.cacas[ci].vagas.filter((vg) => vg.e && vg.e.vida > 0);
-  const chao = vivos.every((vg) => Math.abs(vg.e.y ?? 0) < 30 && Math.hypot(vg.e.x - c.x, vg.e.z - c.z) <= c.r + 0.5);
+  // grupos espalhados (GRUPOS_CACA, 23/12): cada bicho fica no chão do seu grupo, em volta do campo
+  const noLugar = (vg) => (c.espalhado ? Math.hypot(vg.e.x - c.centros[vg.g][0], vg.e.z - c.centros[vg.g][1]) <= c.rg + 0.5 : Math.hypot(vg.e.x - c.x, vg.e.z - c.z) <= c.r + 0.5);
+  const chao = vivos.every((vg) => Math.abs(vg.e.y ?? 0) < 30 && noLugar(vg));
   ok(vivos.length === c.n * (c.grupos || 1) && chao, `${c.id} Nv ${c.nivel}: ${vivos.length} monstros dentro do campo`);
 }
 

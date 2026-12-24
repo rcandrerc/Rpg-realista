@@ -19,7 +19,7 @@ b.prog.nivel = 60; b.prog.mochila.fill(null);
 b.prog.mochila[0] = { k: 'pocao', n: 20 }; b.prog.mochila[1] = { k: 'lenha', n: 30 }; b.prog.mochila[2] = { k: 'couro', n: 4 };
 s.cla('A', { acao: 'funcao', id: m.id, fn: { k: 'recurso', r: 'carne' } });
 let chegou = null, cacando = 0, pulo = 0, naIlha = false, barco = false;
-for (let i = 0; i < 4 * 700; i++) {
+for (let i = 0; i < 4 * 1500; i++) { // mapa novo (2026-12-23): a viagem até a ilha é mais longa
   const px = b.x, pz = b.z; s.passo(0.25);
   if (Math.hypot(b.x - px, b.z - pz) > 20) pulo++;
   if (b.veiculo === 'barquinho') barco = true;

@@ -81,6 +81,7 @@ func do_servidor(ev: Dictionary) -> void:
 	_por_chaos()
 	tp = _parte("b:forja_chaos", tp)
 	_tirar_arvores()
+	m.tirar_enfeite_das_cidades()
 	tp = _parte("b:arvores", tp)
 	if m.get("totem") != null: # os Totens das cidades prontos viram destinos de teleporte (totem.gd); depois do chão das bases (a pedra fica no platô)
 		m.totem.cidades_mudaram(bases, meu, amigas)
@@ -154,16 +155,31 @@ func _olhar_perto(uma_nova: bool) -> bool:
 	return true
 
 # a câmera andou (ou o teleporte marcou o destino): monta a cidade que chegou perto e solta a que ficou longe
+# FPS 2026-12-23 (Poco do André, apps 5583 e 5593: a cidade que chegava perto parava o quadro 470 a 490 ms, tudo em
+# b:perto): o desenho (_por_enfeites) e o chão pintado com o mato de volta (_por_chaos) agora saem em quadros seguidos,
+# cada um com a sua marca (b:enfeites, b:chao), a 260 m da câmera. Com a capa da entrada (ou no teste) seguem juntos
+var _chao_falta := false
 func _montar_perto(dt: float) -> void:
+	if _chao_falta: # o chão da cidade que montou no quadro passado
+		_chao_falta = false
+		var tc := Time.get_ticks_usec()
+		_por_chaos()
+		_parte("b:chao", tc)
+		_parte("b:perto", tc)
 	_perto_t -= dt
 	if _perto_t > 0.0 or not _montou:
 		return
-	_perto_t = 0.1 if m.get("online") != null and m.online._cobrindo else PERTO_PASSO
+	var cobrindo: bool = m.get("online") != null and m.online._cobrindo
+	_perto_t = 0.1 if cobrindo else PERTO_PASSO
 	var t0 := Time.get_ticks_usec()
 	if not _olhar_perto(true):
 		return
 	_por_enfeites({})
-	_por_chaos()
+	_parte("b:enfeites", t0)
+	if cobrindo or dt >= PERTO_PASSO: # embaixo da capa (ou passo grande do teste): tudo no mesmo quadro, como antes
+		_por_chaos()
+	else:
+		_chao_falta = true
 	_parte("b:perto", t0)
 
 # ---------- o chão pintado da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura) ----------
@@ -553,6 +569,23 @@ func base_em(x: float, z: float) -> Dictionary:
 			return bases[i]
 	return {}
 
+# a cidade cuja TERRA (o círculo da Era, shared/cidade.js raioCidade) tem o ponto, a de centro mais perto; {} = nenhuma.
+# base_em acima olha um quadrado de pelo menos 46 m de meia largura (a pegada antiga da base): bom para o chão, mas largo
+# demais para dizer "estou na minha cidade" ou "aqui some árvore de enfeite" (André 2026-12-24: mapa limpo em volta da
+# cidade dele, e Plantar na cidade mandava para a fazenda quando a cidade vizinha caía no quadrado)
+func cidade_em(x: float, z: float, folga := 0.0) -> Dictionary:
+	var melhor := {}
+	var md := INF
+	var r0 := float(D_base().pegada) + 2.0 # base sem cidade (antiga): a pegada é do centro até a beira
+	for B in bases:
+		var ci = B.get("cid")
+		var r := float(ci.raio) if ci is Dictionary and ci.has("raio") and float(ci.raio) > 0.0 else r0
+		var d := Vector2(float(B.x) - x, float(B.z) - z).length()
+		if d < r + folga and d < md:
+			md = d
+			melhor = B
+	return melhor
+
 func D_base() -> Dictionary:
 	return m.mundo.get("claBase", {"pegada": 44, "bauPerto": 2.6})
 
@@ -667,13 +700,14 @@ const ROUPA_OFICIO := {
 	"leilao": ["cabelo_m", {"veste": {"tunica": 0x2f5a3a, "faixa": 0xd4a84a}, "tinta": {"cabelo": 0x1e1a18, "roupa": 0x2f5a3a, "calca": 0x2a2620}}],
 	"resetar": ["cabelo_m", {"roupa": "peitoral3,calca3,botas3,capa3", "arma": "espada", "tinta": {"cabelo": 0x2a2622, "roupa": 0x3c4a5e, "calca": 0x2b2a30}}],
 	"alquimia": ["vivi", {"veste": {"tunica": 0x3e2a5c, "saia": 0x3e2a5c, "ate": "canela", "faixa": 0xc9a23a, "avental": 0x4a3626}, "tinta": {"cabelo": 0x6a3a8a, "roupa": 0x3e2a5c, "calca": 0x2e2a30}}],
+	"guilda": ["shino", {"roupa": "peitoral1,calca1,botas1,capa1", "arma": "espada", "tinta": {"cabelo": 0x7a3a1e, "roupa": 0x5a4028, "calca": 0x2e2a26}}], # a mestra da Guilda (André 2026-12-23)
 }
 const OFICIO_FALA := {"ferreiro": "Conserto o que estiver gasto e compro o que você não quer mais.", "loja": "Dá uma olhada no que eu tenho. E se quiser vender algo, eu compro.", "cavalo": "Cavalo bom, bem tratado e ferrado. Quer levar um?",
 	"leilao": "Bem-vindo à Casa do Comércio. Quer vender ou comprar? O leilão vale para o mundo todo.", "resetar": "Quer refazer os seus pontos de atributo? Eu devolvo tudo e você distribui de novo.",
-	"alquimia": "Traga catalisadores fracos e ouro, que eu faço um mais forte.", "mural": "Contratos da Guilda dos Aventureiros."}
-const OFICIO_NOME := {"ferreiro": "Ferreiro", "cavalo": "Tratador", "loja": "Vendedor", "leilao": "Leiloeiro", "resetar": "Instrutor", "alquimia": "Alquimista", "mural": "Mural de contratos"}
+	"alquimia": "Traga catalisadores fracos e ouro, que eu faço um mais forte.", "mural": "Contratos da Guilda dos Aventureiros.", "guilda": "Contrato novo todo dia. Escolha o seu."}
+const OFICIO_NOME := {"ferreiro": "Ferreiro", "cavalo": "Tratador", "loja": "Vendedor", "leilao": "Leiloeiro", "resetar": "Instrutor", "alquimia": "Alquimista", "mural": "Mural de contratos", "guilda": "Mestra da Guilda"}
 # o que cada um oferece (conversa.gd ACOES); o mural abre direto a aba Guilda (conversa.gd)
-const OFICIO_ACOES := {"ferreiro": ["vender", "consertar"], "cavalo": [], "loja": ["comprar", "vender"], "leilao": ["leilao"], "resetar": ["resetar"], "alquimia": ["alquimia"], "mural": []}
+const OFICIO_ACOES := {"ferreiro": ["vender", "consertar"], "cavalo": [], "loja": ["comprar", "vender"], "leilao": ["leilao"], "resetar": ["resetar"], "alquimia": ["alquimia"], "mural": [], "guilda": ["guilda"]}
 func roupa_oficio(f: String) -> Array:
 	return ROUPA_OFICIO.get(f, ROUPA_OFICIO.loja)
 func oficios_em(B: Dictionary) -> Array:
@@ -751,7 +785,7 @@ func minha_mesa() -> Dictionary:
 		return {}
 	if B.get("mesa") is Dictionary:
 		var M: Dictionary = B.mesa
-		return {"x": float(M.x), "z": float(M.z), "ry": float(M.get("ry", 0.0)), "y": float(M.y) if M.has("tav") else _chao(float(M.x), float(M.z))}
+		return {"x": float(M.x), "z": float(M.z), "ry": float(M.get("ry", 0.0)), "y": float(M.y) if M.has("tav") else _chao(float(M.x), float(M.z)), "bar": int(M.get("bar", 0))}
 	return {}
 
 func dist_bau() -> float:
@@ -815,7 +849,7 @@ func _por_vilas(iguais := {}) -> void:
 		for p in B.get("pecas", []):
 			if str(p.m) in ["pedra_6x6", "sobrado_6x6", "aurora_pousada", "aurora_paco", "aurora_torre", "forja", "aurora_portao"]:
 				casas.append(p)
-			elif str(p.m) == "mesa_cla": # a Mesa do Clã da Taverna: desenhada com o modelo dela (_enfeites_da_base, B.mesa)
+			elif str(p.m) in ["mesa_cla", "mesas_bar"]: # a Mesa do Clã / as mesinhas de bar da Taverna: desenhadas com o modelo delas (_enfeites_da_base, B.mesa)
 				continue
 			else:
 				enfeites.append(p)
@@ -935,13 +969,25 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 		raiz.add_child(bc)
 	# a Mesa do Clã na frente do salão (André 2026-11-25, shared/base.js montarBase); recolhida, ela é peça do lote 1
 	# (construcao.gd desenha) e aqui não vem. A comida e o jantar ficam com o jantar.gd
-	if C != null and B.get("mesa") is Dictionary and C._modelos.has("mesa_cla") and not B.mesa.has("peca"):
-		var me: Node3D = C._copia("mesa_cla")
+	# as mesinhas de bar da Taverna (André 2026-12-21, B.mesa.bar): no lugar da mesa de palácio, os mesmos 8 lugares
+	var mod_mesa := "mesas_bar" if B.get("mesa") is Dictionary and int(B.mesa.get("bar", 0)) == 1 else "mesa_cla"
+	if C != null and B.get("mesa") is Dictionary and C._modelos.has(mod_mesa) and not B.mesa.has("peca"):
+		var me: Node3D = C._copia(mod_mesa)
 		# na Taverna (André 2026-12-19: "as reuniões do clã vão ser na taverna"): no assoalho dela (B.mesa.y, shared/base.js mesaBase)
 		var ym: float = float(B.mesa.y) if B.mesa.has("tav") else _chao(float(B.mesa.x), float(B.mesa.z))
 		me.position = Vector3(float(B.mesa.x), ym, float(B.mesa.z))
 		me.rotation.y = float(B.mesa.get("ry", 0.0))
 		raiz.add_child(me)
+		if mod_mesa == "mesas_bar" and m.get("jantar") != null: # os banquinhos altos do balcão: o jantar.gd põe quem senta mais alto
+			var tb := Transform3D(Basis(Vector3.UP, me.rotation.y), me.position)
+			for kx in C.BALCAO_X:
+				var q: Vector3 = tb * Vector3(float(kx), 0.0, C.BALCAO_Z)
+				var ja := false
+				for o: Vector3 in m.jantar.balcao:
+					if o.distance_to(q) < 0.05:
+						ja = true
+				if not ja:
+					m.jantar.balcao.append(q)
 	for q in B.get("pecas", []): # o chão da forja: sem grama em cima nem colada
 		if str(q.m) == "forja":
 			sem.append(Rect2(float(q.x) - 4.0, float(q.z) - 4.0, 8.0, 8.0))
@@ -1162,29 +1208,37 @@ static func _toca(rets: Array, r: Rect2) -> bool:
 	return false
 
 var _mat_estaca: StandardMaterial3D
+# FPS 2026-12-23 (Poco do André, app 5625, Vila da Clareira com várias cidades de clã juntas: b:enfeites 137 ms num quadro):
+# cada estaca criava o seu cilindro, a sua caixa e o material do pano (120 estacas = 15 ms no PC, quase tudo o desenho da
+# cidade). Agora as estacas dividem a mesma malha e o mesmo material: mesmo tamanho, cor e lugar (teste
+# ferramentas/testes/bases_perto.gd)
+static var _cil_estaca: CylinderMesh
+static var _pano_estaca: BoxMesh
+static var _mat_pano: StandardMaterial3D
 func _estaca(p: Vector3) -> Node3D:
 	if _mat_estaca == null:
 		_mat_estaca = StandardMaterial3D.new()
 		_mat_estaca.albedo_color = Color(0.45, 0.3, 0.18)
 		_mat_estaca.roughness = 0.9
+	if _cil_estaca == null:
+		_cil_estaca = CylinderMesh.new()
+		_cil_estaca.top_radius = 0.06
+		_cil_estaca.bottom_radius = 0.08
+		_cil_estaca.height = 1.1
+		_pano_estaca = BoxMesh.new()
+		_pano_estaca.size = Vector3(0.02, 0.22, 0.32)
+		_mat_pano = StandardMaterial3D.new()
+		_mat_pano.albedo_color = Color(0.62, 0.12, 0.1)
 	var mi := MeshInstance3D.new()
-	var cil := CylinderMesh.new()
-	cil.top_radius = 0.06
-	cil.bottom_radius = 0.08
-	cil.height = 1.1
-	mi.mesh = cil
+	mi.mesh = _cil_estaca
 	mi.material_override = _mat_estaca
 	mi.position = p + Vector3(0, 0.5, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = VE_NOME
 	# o pano vermelho do clã no alto da estaca
 	var pano := MeshInstance3D.new()
-	var bx := BoxMesh.new()
-	bx.size = Vector3(0.02, 0.22, 0.32)
-	pano.mesh = bx
-	var mt := StandardMaterial3D.new()
-	mt.albedo_color = Color(0.62, 0.12, 0.1)
-	pano.material_override = mt
+	pano.mesh = _pano_estaca
+	pano.material_override = _mat_pano
 	pano.position = Vector3(0, 0.4, 0.16)
 	mi.add_child(pano)
 	return mi
@@ -1366,19 +1420,26 @@ func _so_fogo_mudou(lista: Array, meu_novo: String, amigas_novas) -> bool:
 	bases = lista
 	return true
 
-# a base nova é a velha com outro fogo na forja (shared/simulacao.js fogoForjaBase)?
+# a base nova é a velha com outro fogo na forja (shared/simulacao.js fogoForjaBase) ou outro número no farm guardado dos
+# prédios da cidade (cid.fm, shared/cidade.js: a virada da hora e o Colher)? Nada do desenho muda: o dado troca e pronto.
+# André 2026-12-23: "coletar os itens da Farm pedreira e madeireira da vila tá dando uma lagg absurdo" (Poco: ev:bases
+# 240-405 ms por colheita, b:enfeites 170-314 ms, a cidade inteira montada de novo por causa de um número)
 static func _so_o_fogo(a: Dictionary, b: Dictionary) -> bool:
-	if not (a.get("forja") is Dictionary and b.get("forja") is Dictionary):
-		return false
-	var a2 := a.duplicate()
-	var b2 := b.duplicate()
-	a2.forja = (a.forja as Dictionary).duplicate()
-	b2.forja = (b.forja as Dictionary).duplicate()
-	a2.forja.erase("fogo")
-	b2.forja.erase("fogo")
-	return a2 == b2
+	return _sem_numeros(a) == _sem_numeros(b)
+
+static func _sem_numeros(B: Dictionary) -> Dictionary:
+	var r := B.duplicate()
+	if B.get("forja") is Dictionary:
+		r.forja = (B.forja as Dictionary).duplicate()
+		r.forja.erase("fogo")
+	if B.get("cid") is Dictionary:
+		r.cid = (B.cid as Dictionary).duplicate()
+		r.cid.erase("fm") # só o botão do farm (construcao.gd _farm_de) lê
+	return r
 
 func _acender_forja(raiz: Node, B: Dictionary) -> void:
+	if not (B.get("forja") is Dictionary):
+		return
 	var fim := float(B.forja.get("fogo", 0.0))
 	for f in _fogos_forja:
 		if is_instance_valid(f) and raiz.is_ancestor_of(f):
@@ -1575,11 +1636,13 @@ func _chao_das_bases() -> Dictionary:
 			h[k] = _orig[k]
 	# a conta de sempre, só nas casas marcadas: a rampa de todas as bases e depois as estradas, na ordem da chave
 	var ed := {}
+	var feitos: Array = [] # os platôs das bases de antes na conta: a casa dentro de um deles não muda (shared/terrapleno.js aplainar antes)
 	for k in ks:
 		var b: Dictionary = novos[k]
 		var R: float = float(b.m) + float(b.wmax)
 		if _toca(caixas, Rect2(float(b.x) - R, float(b.z) - R, 2.0 * R, 2.0 * R)):
-			_aplainar(g, h, ed, float(b.x), float(b.z), float(b.y), float(b.wmax), marca, float(b.m))
+			_aplainar(g, h, ed, float(b.x), float(b.z), float(b.y), float(b.wmax), marca, float(b.m), feitos)
+		feitos.append(Vector3(float(b.x), float(b.z), float(b.m)))
 	var centros: Array = ks.map(func(k): return Vector3(float(novos[k].x), float(novos[k].z), float(novos[k].m))) # z: o meio-lado do platô
 	for k in ks:
 		var pts: Array = _ruas[k]
@@ -1698,7 +1761,8 @@ func _altura_orig(x: float, z: float) -> float:
 	return maxf(0.0, hm) + T._so_montanha(x, z)
 
 # meio: o meio-lado do platô (shared/terrapleno.js meioDoPlato: cobre a terra da cidade)
-func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float, marca := PackedByteArray(), meio: float = TP.meio) -> void:
+# antes: Vector3(x, z, meio) dos platôs das bases que vieram antes (André 2026-12-23: nenhuma cidade mexe no chão de outra)
+func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float, marca := PackedByteArray(), meio: float = TP.meio, antes: Array = []) -> void:
 	var todas := marca.is_empty()
 	var R: float = meio + wmax
 	var passo: float = g.passo
@@ -1717,6 +1781,13 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 				continue
 			var px: float = float(g.x0) + i * passo
 			var pz: float = float(g.z0) + j * passo
+			var noutro := false
+			for a: Vector3 in antes:
+				if absf(px - a.x) <= a.z and absf(pz - a.y) <= a.z:
+					noutro = true
+					break
+			if noutro:
+				continue # o platô de outra cidade fica como está
 			var dx := absf(px - x)
 			var dz := absf(pz - z)
 			var d := Vector2(maxf(dx - meio, 0.0), maxf(dz - meio, 0.0)).length()

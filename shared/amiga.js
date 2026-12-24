@@ -9,20 +9,21 @@
 // Onde fica cada coisa:
 // - this.amiga: o corpo dela (um jogador com bot: true) ou null quando o dono não está na sala.
 // - this.amigaDono: id da sessão de quem ela acompanha agora (time, coleta, troca, "vem cá").
-// - this.amigaFalam: quem pode conversar com ela (André 2026-11-10: quem colou a chave Groq no jogo e as contas de teste).
+// - this.amigaFalam: quem ela acompanha de perto (contas de teste e quem entrou primeiro; sem IA desde 2026-12-23).
 //   Ela não é de ninguém: livre, passa a acompanhar quem falar com ela; ocupada, diz que está com outro amigo.
 //   A amizade é de cada um (j.amizades[conta]); j.amizade é a de quem ela acompanha agora.
 // - L.amiga (o terreno dela): { prog, amizade, pedido } guardado junto com o terreno no banco (server/contas.js).
 // - j.ia: o que ela está fazendo agora { fase, alvo, rota, ate, ... } (não vai para o banco).
-import { MISSOES_LIGA, DIARIAS, DUELO, PVP, IA_CONVERSA, DIALOGO, REACOES, COMANDOS_TIME, NPC_SOLDADO, CLA, CLAS_NPC_ORDENS, LIDERES_CLA, MORAL } from './dados.js';
+import { MISSOES_LIGA, DIARIAS, DUELO, PVP, DIALOGO, REACOES, COMANDOS_TIME, NPC_SOLDADO, CLA, CLAS_NPC_ORDENS, LIDERES_CLA, MORAL, AMIGOS } from './dados.js';
 import { CLAS_NPC, AMIGA as CECILIA_DEF, DARIO as DARIO_DEF } from './dados.js'; // recusa do soldado com o clã (André 2026-11-25)
 import { CEREBRO, NPC_VIDA, NPC_SEM_NEVOA, NPC_CASA_BASE, HEROI, HABILIDADES, CURA, CONSTRUCOES, PLANTAS, HORTA, VILA_LOTES, CASA, ITENS, TIME, MONTARIAS, fasePlanta, COLETA, PESCA, FERRAMENTAS_FAZENDA, TIPOS_INIMIGO, VEICULOS, DROPS, SUBIDA } from './dados.js';
-import { noLago, AGUA } from './relevo.js';
+import { noLago, AGUA, chaoDoRelevo } from './relevo.js';
+import { dentroDoMapa } from './mapa.js';
 import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { BOT_COMPRA_POCAO, passoRaidBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -176,13 +177,12 @@ export function vozAmiga(texto, genero = 'f') { return String(texto).replace(/\{
 export const Amiga = {
   // ---------- entra e sai junto com o dono ----------
   // o servidor chama quando o dono entra na sala (contas de teste do André; sem contas, o primeiro que entra)
-  // fala: quem entrou pode conversar com ele (chave de IA ou conta de teste). André 2026-11-11 ("quero que eles andem
+  // fala: quem entrou é o "dono" que ele acompanha (conta de teste ou o primeiro). André 2026-11-11 ("quero que eles andem
   // sozinhos"): o NPC fica no mundo para todo mundo da sala; só quem pode conversar vira o "dono" que ele acompanha.
   amigaEntrar(donoId, fala = true) {
     if (this.AMIGA.recruta && !this.AMIGA.clanpc && !this.semLider && this.jogadores.get(donoId)?.conta !== this.AMIGA.lider) return; // recruta do clã (shared/cla.js): só com o líder (ou entrando sem ele: entrarRecrutasSemLider)
     if (!this.amiga && this.fixoForaNpc?.(this.AMIGA.id)) return; // membro fixo fora do clã depois do reset: só volta recrutado (shared/cla.js)
     if (fala) (this.amigaFalam ||= new Set()).add(donoId); else this.amigaFalam ||= new Set();
-    if (!this.amiga && this.iaForaAmiga()) { this.amigaFora ||= { t: this.tempo }; return; } // deslogado até a IA voltar
     if (!this.amiga) {
       const L = this.loteDaAmiga(true);
       let salvo = this.npcSalvos?.get(this.AMIGA.id) || L?.amiga || {}; // André 2026-11-22: sem casa na vila; o save de todos fica na tabela mundo
@@ -251,7 +251,7 @@ export const Amiga = {
       // memória de cada pessoa (conta -> lista), dicas que viraram regra (conta -> { curaCedo: true }) e o que fazem juntos
       const porConta = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
       j.memorias = porConta(salvo.memorias); j.regras = porConta(salvo.regras); j.gostos = porConta(salvo.gostos);
-      j.fatos = porConta(salvo.fatos); j.semIa = porConta(salvo.semIa); j.conversasSalvas = porConta(salvo.conversas); // André 2026-11-17: fatos e a conversa recente
+      j.fatos = porConta(salvo.fatos); j.conversasSalvas = porConta(salvo.conversas); // André 2026-11-17: fatos e a conversa recente
       j.registro = porConta(salvo.registro); // André 2026-11-18: a conversa do dia inteiro (hoje e ontem) para a ronda
       // dicas que viraram regra do cérebro (entrega 2, André 2026-11-11): valem para todo mundo; o banco é conferido de novo
       j.dicas = Array.isArray(salvo.dicas) ? salvo.dicas.map((d) => validarRegra(d, CEREBRO)).filter(Boolean).slice(-CEREBRO.dicas.max) : [];
@@ -290,7 +290,7 @@ export const Amiga = {
   // ---------- vários amigos (André 2026-11-10: irmão e irmã com a chave de cada um) ----------
   // André 2026-11-14 ("qualquer um pode interagir, só que o único que tem resposta de IA sou eu"): todo jogador da sala
   // conversa (respostas prontas, das regras), chama para o time e troca. A resposta da IA é só de quem tem a chave
-  // (amigaFalam: quem colou a chave Groq e as contas de teste), ver iaAmiga e server/index.js falarComAmigoIa.
+  // (amigaFalam). Sem IA desde 2026-12-23: as respostas são todas das regras.
   // recruta de jogador com o modo soldado: obedece sempre ao líder (André 2026-11-22)
   // (o horário de sair e a desculpa de poção eram só de alguns tipos: saíram na varredura de 2026-12-02, regra única)
   soldadoAmiga() { return NPC_SOLDADO.ligado && !!this.AMIGA.recruta && !this.AMIGA.clanpc; },
@@ -343,8 +343,6 @@ export const Amiga = {
     return j && !j.bot && j.prog && etapaAtual(j.prog)?.ev === 'time' ? `${t}. Para a missão, chame um recruta seu ou um amigo` : t;
   },
   podeAmiga(id) { const j = id != null && this.jogadores.get(id); return !!this.amiga && !!j && !j.bot && (!this.AMIGA.recruta || !!this.AMIGA.clanpc || j.conta === this.AMIGA.lider); }, // recruta: só o líder
-  // André 2026-11-19: a IA vale para todo jogador (sem precisar de chave própria), só nos da Chama (a Geada é só código)
-  iaAmiga(id) { return IA_CONVERSA.ligada && !!this.amiga && (IA_CONVERSA.quem.includes(this.AMIGA.id) || (!!this.AMIGA.recruta && !this.AMIGA.clanpc)) && id != null && this.podeAmiga(id); },
   // ocupada com quem ela acompanha agora: no time dele, coletando junto, trocando ou indo até ele
   ocupadaAmiga() {
     const a = this.amiga, dono = this.jogadores.get(this.amigaDono); if (!a || !dono) return false;
@@ -366,7 +364,7 @@ export const Amiga = {
   // soldado (André 2026-11-22): recruta do jogador só com o líder dele; os outros, todo mundo da raça (conversar)
   ehAmigoAmiga(j) { if (NPC_SOLDADO.ligado && j && !j.bot && this.amiga) return this.AMIGA.recruta && !this.AMIGA.clanpc ? j.conta === this.AMIGA.lider : !this.outraRaca(j, this.amiga); return !!(j && this.amiga?.amigosDe?.[j.conta]); }, // soldado: todo mundo da raça dele
   pedidoAmizadeAmiga(id, viaChat = false) {
-    const a = this.amiga, j = this.jogadores.get(id), P = this.AMIGA.amigoLista; if (!a || !j || j.bot || !j.conta) return;
+    const a = this.amiga, j = this.jogadores.get(id), P = this.AMIGA.amigoLista; if (!a || !j || j.bot || !j.conta) return; if (!AMIGOS.bots) return; // sem amizade com bot (André 2026-12-23: "não vou ter mais amizade com bot")
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto }), nome = this.AMIGA.nome;
     if (!this.amigoBotOk(this, j)) return aviso(`${nome} não é líder de clã: só dá para adicionar líder de clã`); // AMIGOS.soLideres (André 2026-11-23)
     if (this.ehAmigoAmiga(j)) return aviso(`${nome} já é seu amigo`);
@@ -421,7 +419,6 @@ export const Amiga = {
       this.amiga = null; this.amigaDono = null;
       return;
     }
-    { const sai = this.jogadores.get(donoId); if (sai) this.diarioAmiga(sai.conta); } // quem saiu: o diário da conversa de hoje
     if (donoId != null) this.amigaFalam?.delete(donoId);
     // André 2026-11-11: ele vive no mundo enquanto tiver gente na sala (com ou sem chave); só sai com o último jogador
     const fica = this.genteOnline(donoId); // jogador ou painel do clã aberto (André 2026-11-24)
@@ -496,7 +493,6 @@ export const Amiga = {
   // o tempo todo, batendo na parede lá da casa deles... ou ficam parados, ou ficam andando de verdade"). AMIGA.parede.
   passoAmiga(dt) {
     this.dtAmiga = dt;
-    if (this.passoLogAmiga()) return; // a IA do dia acabou: despede, desloga e volta depois (André 2026-11-19)
     const j = this.amiga; if (!j) return;
     this.paredeAmiga(j, dt);
     this.barcoEmTerraAmiga(j, dt);
@@ -507,6 +503,7 @@ export const Amiga = {
     if (!ia.portao) this.portaCasaAmiga(j); // dentro da casa dele, indo para fora: pela porta
     if (!ia.portao) this.muroBaseAmiga(j);
     if (ia.portao && this.portaoBaseAmiga(j)) return; // saindo ou entrando na base do clã pelo portão (muroBaseAmiga)
+    if (ia.contorno && e && Math.hypot(e.mx, e.mz) > 0.15 && this.seguirContornoAmiga(j)) return; // contornando o obstáculo (BOT_CONTORNO)
     if (dv && this.tempo < dv.ate && e && Math.hypot(e.mx, e.mz) > 0.15) { // desviando: anda de lado (um pouco para a frente)
       let mx = e.mx * 0.3 + e.mz * dv.lado, mz = e.mz * 0.3 - e.mx * dv.lado; const n = Math.hypot(mx, mz) || 1;
       j.entrada = { mx: mx / n, mz: mz / n, correr: e.correr };
@@ -536,7 +533,11 @@ export const Amiga = {
     // alta): sobe com o degrauAmiga, que olha o lugar na altura de lá
     // debaixo da terra (gruta, dungeon) não tem barranco para subir: o chão "30 m acima" é a superfície, e o pulo jogava o bot
     // lá em cima (2026-12-05, simulação: o Dario na Toca dos Velados com a missão de Dungeon saiu da corrida pela rocha)
-    { const w = vv?.rota?.[vv.i]; if (w && !this.naCaverna?.(j) && this.terreno.altura(w.x, w.z, j.y + 30) - j.y > Q.degrauAlto && this.degrauAmiga(j, w)) { ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; } }
+    { const w = vv?.rota?.[vv.i]; if (w && !this.naCaverna?.(j) && this.terreno.altura(w.x, w.z, j.y + 30) - j.y > Q.degrauAlto) {
+      // o "barranco" é um prédio em cima da estrada: dá a volta andando até o ponto da rota no chão; morro de verdade: sobe
+      const q = this.pontoNoChaoViagemAmiga(j, vv);
+      if (q && this.contornoAmiga(j, q.w)) { vv.i = q.k; ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; }
+      if (this.degrauAmiga(j, w)) { ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; } } }
     // para o lado do destino: o ponto do portão, da rota, da mira, da viagem; sem nenhum, para onde ele está tentando andar
     const v = ia.viagem, vw = v?.rota?.[v.i];
     const alvo = ia.portao?.[0] || (ia.fase === 'andar' && !v && !ia.av && ia.rota?.[0]) || ia.mira || (vw && Number.isFinite(vw.x) ? vw : null); // "andar" pela estrada: o ponto da viagem (muroBaseAmiga)
@@ -549,6 +550,7 @@ export const Amiga = {
     const lado = (x, z) => bases.map((b) => Math.abs(x - b.x) < b.h && Math.abs(z - b.z) < b.h ? 1 : 0).join('');
     const ladoJ = lado(j.x, j.z);
     const livre = (x, z) => this.livreParaHeroi(j, x, z) && (naAgua || fundoAgua(x, z) < AGUA.peito - 0.3) && this.terreno.altura(x, z, j.y) > j.y - 3 && lado(x, z) === ladoJ;
+    if (this.contornoAmiga(j, alvo || { x: j.x + dx / (Math.hypot(dx, dz) || 1) * 15, z: j.z + dz / (Math.hypot(dx, dz) || 1) * 15 })) return; // antes de pular: dá a volta andando (BOT_CONTORNO)
     const p = pontoDestrava(livre, j.x, j.z, dx, dz); if (!p) return;
     this.teleRegAmiga(j, p, 'destrava 15 s'); this.teleportes = (this.teleportes | 0) + 1; this.destravas = (this.destravas | 0) + 1;
     j.montado = null; // desce do lobo: montado ele não pula a cerca nem sobe o degrau
@@ -587,6 +589,95 @@ export const Amiga = {
     ia.barcoTerra = 0; j.veiculo = null; devolverBarquinho(j.prog); j.progSujo = true;
     Object.assign(j, { y: this.terreno.altura(j.x, j.z, j.y + 3), vy: 0, chao: true });
   },
+  // CONTORNO (regra única, shared/regra-bot.js BOT_CONTORNO; André 2026-12-23): olha o chão de agora em volta dele e acha
+  // o caminho andando até o alvo. Não repete do mesmo lugar (2,5 m) em `espera`x10 s: aí vale o desvio e o destrava de antes
+  contornoAmiga(j, alvo) {
+    const ia = j.ia, R = BOT_CONTORNO, Q = BOT_DESTRAVA;
+    if (!alvo || !Number.isFinite(alvo.x) || j.morto || j.veiculo || j.esc) return false;
+    if (Math.hypot(alvo.x - j.x, alvo.z - j.z) < 1) return false;
+    const U = ia.contornoDe; if (U && this.tempo - U.t < R.espera * 10 && Math.hypot(U.x - j.x, U.z - j.z) < Q.raio) return false;
+    ia.contornoDe = { x: j.x, z: j.z, t: this.tempo };
+    // o que tem de sólido em volta (círculos: paredes de peça, árvores, pedras, totens; o resto é chão alto no terreno)
+    const raio = R.raio + 2, perto = new Set();
+    for (const k of this.obstaculos) if (Math.abs(k.x - j.x) < raio && Math.abs(k.z - j.z) < raio) perto.add(k);
+    for (let x = -raio; x <= raio; x += 12) for (let z = -raio; z <= raio; z += 12) for (const k of this.pertoNaMata(j.x + x, j.z + z)) perto.add(k);
+    const sol = [...perto].filter((k) => !k.gente && !(k.veio && this.veioVazio(k.veio, j)));
+    const naAgua = fundoAgua(j.x, j.z) > AGUA.peito - 0.3, T = this.terreno, y0 = j.y;
+    const livre = (x, z) => {
+      if (!dentroDoMapa(this.mapa, x, z, 2.2)) return null;
+      if (j.prog && zonaFechadaEm(j.prog, x, z)) return null;
+      if (!j.caverna && !j.corrida && this.alemDoSelo?.(x, z, y0)) return null;
+      if (!naAgua && fundoAgua(x, z) > AGUA.peito - 0.3) return null;
+      const h = T.altura(x, z, y0 + SUBIDA.degrau);
+      for (const k of sol) if ((k.alto == null || h < k.alto - 0.05) && Math.hypot(x - k.x, z - k.z) < k.r + 0.4) return null;
+      return h;
+    };
+    const sobe = (ha, hb) => hb - ha <= SUBIDA.degrau && ha - hb <= 3;
+    // parede FINA (André 2026-12-23: bots presos no Armazém de uma cidade inimiga): as paredes dos prédios de entrar têm
+    // 0,25 m e a grade do contorno anda de 1 m em 1 m, então a parede caía entre dois pontos e o caminho passava por dentro
+    // dela (o bot empurrava a parede até o teleporte). Cada passo confere se cruza a caixa de alguma parede (conta exata,
+    // no espaço da caixa) e o ponto colado numa parede custa mais (o caminho passa pelo meio da porta). Vale para toda
+    // construção (prédio de entrar, casa, muro, peça de casa), seja qual for o tipo
+    const cx = [];
+    for (const r of T.solidos) {
+      if (!r.casa || r.cel || r.piso || !(r.hw > 0) || Math.abs(r.x - j.x) > raio + r.R || Math.abs(r.z - j.z) > raio + r.R) continue;
+      if (r.y1 + (r.sobe || 0) <= y0 + SUBIDA.degrau || r.base > y0 + 2) continue; // baixa (passa por cima) ou suspensa (passa por baixo)
+      cx.push(r);
+    }
+    const finas = cx.filter((r) => Math.min(r.hw, r.hd) < R.passo); // só parede mais fina que o passo cabe entre dois pontos da grade
+    const local = (r, x, z) => { const dx = x - r.x, dz = z - r.z; return [dx * r.cos - dz * r.sen, dx * r.sen + dz * r.cos]; };
+    const parede = (xa, za, ha, xb, zb) => { // o segmento a-b cruza a caixa (Liang-Barsky no espaço dela)
+      for (const r of finas) {
+        if (r.y1 + (r.sobe || 0) - ha <= SUBIDA.degrau) continue;
+        const [ax, az] = local(r, xa, za), [bx, bz] = local(r, xb, zb), dx = bx - ax, dz = bz - az;
+        let t0 = 0, t1 = 1, fora = false;
+        for (const [p, q] of [[-dx, ax + r.hw], [dx, r.hw - ax], [-dz, az + r.hd], [dz, r.hd - az]]) {
+          if (p === 0) { if (q < 0) { fora = true; break; } continue; }
+          const t = q / p; if (p < 0) { if (t > t1) { fora = true; break; } if (t > t0) t0 = t; } else { if (t < t0) { fora = true; break; } if (t < t1) t1 = t; }
+        }
+        if (!fora && t0 <= t1) return true;
+      }
+      return false;
+    };
+    const rente = (x, z, h) => {
+      for (const r of cx) {
+        if (r.y1 + (r.sobe || 0) - h <= SUBIDA.degrau) continue;
+        const [lx, lz] = local(r, x, z); if (Math.abs(lx) < r.hw + R.folga && Math.abs(lz) < r.hd + R.folga) return true;
+      }
+      return false;
+    };
+    const pts = contornoBot({ x: j.x, z: j.z, y: j.y }, alvo, livre, sobe, R, parede, rente);
+    if (!pts) return false;
+    j.montado = null; // a pé: passo curto, cabe na volta da quina
+    ia.contorno = { pts, i: 0, ate: this.tempo + pts.length * R.porPonto * 3 + 3, ax: alvo.x, az: alvo.z };
+    this.contornos = (this.contornos | 0) + 1;
+    return true;
+  },
+  // o primeiro ponto da rota (a partir do da vez) a 3 m ou mais dele, ainda dentro da grade do contorno, que fica no chão:
+  // nem em cima de prédio, muro, peça ou pedra (o chão ali é o relevo). null: nenhum (morro de verdade ou longe demais)
+  pontoNoChaoViagemAmiga(j, v) {
+    const P = v?.rota, T = this.terreno; if (!P) return null;
+    for (let k = v.i; k < P.length; k++) {
+      const w = P[k]; if (!w || !Number.isFinite(w.x)) return null;
+      const d = Math.hypot(w.x - j.x, w.z - j.z); if (d > BOT_CONTORNO.raio - 2) return null;
+      if (d >= 3 && T.altura(w.x, w.z, j.y + 30) - chaoDoRelevo(w.x, w.z) <= SUBIDA.degrau) return { k, w };
+    }
+    return null;
+  },
+  // anda pelos pontos do contorno (por cima da direção que a cabeça escolheu); acabou, venceu o tempo ou o alvo mudou: larga
+  seguirContornoAmiga(j) {
+    const ia = j.ia, C = ia.contorno, e = j.entrada;
+    if (this.tempo > C.ate || j.morto || j.veiculo) { ia.contorno = null; return false; }
+    let p = C.pts[C.i];
+    while (p && Math.hypot(p.x - j.x, p.z - j.z) < BOT_CONTORNO.chega) p = C.pts[++C.i];
+    if (!p) { ia.contorno = null; return false; }
+    // a cabeça mudou de ideia (outro alvo, bem para outro lado): larga o contorno
+    const n = Math.hypot(e.mx, e.mz) || 1, ax = C.ax - j.x, az = C.az - j.z, an = Math.hypot(ax, az) || 1;
+    if ((e.mx * ax + e.mz * az) / n / an < -0.2) { ia.contorno = null; return false; }
+    const dx = p.x - j.x, dz = p.z - j.z, d = Math.hypot(dx, dz) || 1;
+    j.entrada = { mx: dx / d, mz: dz / d, correr: e.correr };
+    return true;
+  },
   // registra o teleporte (relatório das 9h, regra-bot.js registrarTeleporte): quem, de onde, para onde, por quê e o que travou
   teleRegAmiga(j, para, motivo) {
     try { registrarTeleporte({ bot: this.AMIGA.nome || this.AMIGA.id, x: j.x, z: j.z, para, motivo, obst: this.obstaculoAmiga(j, para) }); } catch { /* o registro nunca para o bot */ }
@@ -622,6 +713,8 @@ export const Amiga = {
     const av = ia.av;
     if (av?.passeio) { av.passeio = null; this.pararAmiga(j); return; } // passeio à toa: fica parado e depois escolhe outro canto
     const alvo = ia.fase === 'andar' && !av && !ia.noTime ? ia.rota?.[0] : ia.mira;
+    { const v = ia.viagem, vw = v?.rota?.[v.i], a = ia.portao?.[0] || alvo || (vw && Number.isFinite(vw.x) ? vw : null), n = Math.hypot(e.mx, e.mz) || 1;
+      if (!j.veiculo && this.contornoAmiga(j, a || { x: j.x + e.mx / n * 15, z: j.z + e.mz / n * 15 })) { ia.desvioParede = null; return; } } // dá a volta no que tapa (prédio, muro, cerca, pedra), seja onde for
     if ((ia.tentaParede = (ia.tentaParede || 0) + 1) > P.desvios && !j.time && alvo && Math.hypot(alvo.x - j.x, alvo.z - j.z) < P.salto && !j.montado) {
       this.teleRegAmiga(j, alvo, 'parede'); this.teleportes = (this.teleportes | 0) + 1; ia.tentaParede = 0; ia.desvioParede = null;
       Object.assign(j, { x: alvo.x, z: alvo.z, y: this.terreno.altura(alvo.x, alvo.z) });
@@ -807,7 +900,7 @@ export const Amiga = {
     const ia = j.ia, L = this.loteDaAmiga();
     // moral do dia (regra única, shared/regra-bot.js): a XP, o ouro e o drop de TODO bot valem a moral dele; no time com jogador real, 1
     if (moralDoDiaLigada()) { const mx = xpDaMoral(this, j); if (mx !== 1) j.moXp = mx; else delete j.moXp; }
-    if (this.tempo >= (ia.diarioT || 0)) { ia.diarioT = this.tempo + 5; this.diarioAmiga(); this.vigiarEvolucaoAmiga(j); } // memória: conversas que terminaram
+    if (this.tempo >= (ia.diarioT || 0)) { ia.diarioT = this.tempo + 5; this.vigiarEvolucaoAmiga(j); } // memória: conversas que terminaram
     this.passoChatAmiga(j); // mensagens dela no chat (respostas "digitando" e quando ela chama o André)
     if (j.pvp) return this.passoArenaAmiga(j); // Arena PvP (shared/arena.js): luta pelo time dela até a partida acabar
     if (j.troca) return this.passoTrocaAmiga(j); // trocando (fase 3): fica parada olhando para ele e negocia
@@ -825,6 +918,7 @@ export const Amiga = {
     if (ia.caravana?.lider && this.caravanaAmiga(j, dt)) return; // líder do clã bot na caravana de pack: dirige, faz o pack e espera (shared/caravana.js)
     if (this.guerraAmiga(j, dt)) return; // Chama x Geada (shared/guerra.js): atacar, ajudar, fugir ou poupar a outra raça
     if (ia.caravana && this.caravanaAmiga(j, dt)) return; // recruta na caravana do líder: carrega, escolta e entrega (shared/caravana.js)
+    if (passoDungeonClaBot(this, j, dt)) return; // dungeon do clã bot, uma vez por dia, líder + 4 (shared/regra-bot.js, André 2026-12-22)
     if (passoRaidBot(this, j, dt)) return; // raid diária do boss de mundo, com o lado todo (shared/regra-bot.js, André 2026-12-22)
     if (this.protegerAmiga(j, dt)) return; // função "Proteger" do painel do clã (shared/cla.js)
     if (this.almaAmiga(j, dt)) return; // função "Farmar recurso: Fragmento de Alma": caça a outra raça
@@ -978,9 +1072,9 @@ export const Amiga = {
     // quem serve está a até (c.r || 12) + A.raio do centro do campo; então está a menos disso + a distância dele ao centro + 1 m
     // dele, e a busca não precisa olhar mais longe (2026-12-07, desempenho do servidor: na caçada a busca era sem limite e
     // passava o filtro em ~400 dos ~540 monstros a cada passo de cada bot caçando). O 1 m cobre o arredondamento: o mesmo achado
-    const teto = c ? (c.r || 12) + A.raio + Math.hypot(c.x - j.x, c.z - j.z) + 1 : Infinity;
+    const teto = c ? (c.area || c.r || 12) + A.raio + Math.hypot(c.x - j.x, c.z - j.z) + 1 : Infinity;
     return this.inimigoPerto(j, j, teto < max ? teto : max, (e) => !(e.tipo === 'jogador' || e.treino || e.bm || e.hc || e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) // a outra raça: quem decide é o cérebro de guerra (shared/guerra.js)
-      && !((e.nivel || 1) > (j.prog.nivel | 0) + A.mobAcima - (j.licoes?.acima || 0) || Math.hypot(e.x - c.x, e.z - c.z) > (c.r || 12) + A.raio));
+      && !((e.nivel || 1) > (j.prog.nivel | 0) + A.mobAcima - (j.licoes?.acima || 0) || Math.hypot(e.x - c.x, e.z - c.z) > (c.area || c.r || 12) + A.raio)); // area: grupos espalhados (GRUPOS_CACA)
   },
   // vai até o ponto (estrada e lobo de longe, como quando vem até o dono); true = chegou
   // dentro ou a até 6 m de fora do muro de uma base de clã murada
@@ -1795,7 +1889,6 @@ export const Amiga = {
   // sorteio quando ele chama: o que ela fala e o que ela faz batem, e ela não muda de ideia a cada mensagem.
   decisaoTimeAmiga(a, j, guardar = false) {
     const ia = a.ia, h = ia.humor;
-    if (this.semIaAmiga(a, j) && !this.soldadoAmiga()) return { ate: this.tempo + 300, conta: j.conta, aceita: false, motivo: 'ocupada' }; // a IA dela acabou hoje: "tô meio ocupada"
     // um não dado vale enquanto durar a recusa; o sorteio contado à IA (guardar, de contextoAmiga) vale 'humor' s
     if (h && h.conta === j.conta && (h.recusa ? (ia.recusaAte || 0) > this.tempo : h.ate > this.tempo)) return h;
     const v = this.vontadeAmiga(a, j), novo = { ate: this.tempo + (this.AMIGA.time.humor ?? 90), conta: j.conta, aceita: Math.random() < v.p, motivo: v.motivo };
@@ -1897,7 +1990,6 @@ export const Amiga = {
     if (!this.trocarDonoAmiga(id)) return aviso(`${nome} está com outra pessoa agora`);
     const ia = a.ia, recusa = () => aviso(`${nome} recusou o convite para o time`);
     if (a.morto) return recusa();
-    if (this.semIaAmiga(a, j)) { this.dizerAmiga(this.falaRecusaAmiga('ocupada'), false, id); return recusa(); } // a IA dela acabou hoje (André 2026-11-17)
     const topou = missao || this.combinouAmiga(a) || (ia.chamado?.quer === 'time' && ia.chamado.ate > this.tempo);
     if (!topou && (ia.recusaAte || 0) > this.tempo) return recusa();
     const dv = this.decisaoTimeAmiga(a, j);
@@ -1916,7 +2008,7 @@ export const Amiga = {
   pedidoDueloAmiga(j) {
     const a = this.amiga, N = DUELO.npc; if (!a || !j) return false;
     const nao = () => { this.evento({ t: 'aviso', para: j.id, texto: `${this.AMIGA.nome} recusou o duelo` }); return false; };
-    if (this.semIaAmiga(a, j) || a.troca || (a.time && !a.time.membros.includes(j.id) && this.emCombate(a))) return nao();
+    if (a.troca || (a.time && !a.time.membros.includes(j.id) && this.emCombate(a))) return nao();
     const ia = a.ia, h = ia.dueloHumor;
     if (h && h.conta === j.conta && h.ate > this.tempo && !h.aceita) return nao();
     let p = N.base + Math.min(10, this.amizadeAmiga(j) || 0) * N.porAmizade;
@@ -2391,25 +2483,12 @@ export const Amiga = {
     return this.atacarAmiga(j, e, c);
   },
   // ---------- dica vira regra (entrega 2, André 2026-11-11) ----------
-  // O que a mensagem é: 'dica' (vira regra pela IA, uma chamada), 'esquecer' / 'listar' (pelas regras) ou null (conversa).
+  // O que a mensagem é: 'esquecer' / 'listar' (pelas regras) ou null (conversa). A dica nova pela IA saiu (André 2026-12-23: sem IA)
   tipoDicaAmiga(texto) {
     const t = ' ' + normAmiga(texto) + ' ';
     if (/ (esquece|esqueca|apaga|desaprende)\w* (a |as |essa |essas |aquela |todas as |tudo |a ultima |as suas )?(dica|dicas|regra|regras|tudo|ultima)/.test(t)) return 'esquecer';
     if (/ (o que|quais|que) (voce |vc )?(aprendeu|sabe fazer|dicas)| suas dicas | lista de dicas /.test(t)) return 'listar';
-    const quando = / (quando|se|sempre|nunca|toda vez|cuidado|evita|evite|prefere|prefira|antes de|depois de|com pouca|com menos|contra) /.test(t);
-    const faz = / (recu|fug|foge|cur|poc|bebe|beba|troc|cajad|espad|magia|proteg|ajud|ataca|ataque|bate|sai |sair|afast|chega|longe|perto|distanc)/.test(t);
-    return quando && faz ? 'dica' : null;
-  },
-  // a IA devolveu a regra (ou null, se não deu): confere, guarda no NPC (vale para todos) e responde
-  aprenderDicaAmiga(id, regra, texto) {
-    const a = this.amiga, j = this.jogadores.get(id); if (!a || !j) return false;
-    const r = regra && validarRegra({ ...regra, id: 'dica' + Date.now().toString(36), autor: j.conta || j.nome, t: Date.now() }, CEREBRO);
-    if (!r) return false; // o servidor responde como conversa normal (CEREBRO.falas.naoEntendi fica para quem chamar sem IA)
-    const { lista, trocou } = juntarDica(a.dicas || [], r, CEREBRO.dicas.max);
-    a.dicas = lista; a.ia.regrasOrd = null; // o cérebro pega a lista nova na próxima decisão
-    this.guardarAmiga();
-    this.dizerAmiga((trocou ? CEREBRO.falas.trocou : CEREBRO.falas.aprendeu).replace('{regra}', r.texto), false, id);
-    return true;
+    return null;
   },
   comandoDicaAmiga(id, tipo, texto) {
     const a = this.amiga; if (!a) return;
@@ -2671,7 +2750,12 @@ export const Amiga = {
     v.t += dt;
     if (v.desvio > 0) v.desvio -= dt;
     else if (v.t >= V.preso) {
-      if (Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8) {
+      // a estrada passa por baixo de um prédio, muro ou peça (cidade construída por cima dela; relatório das 9h de 23/12:
+      // -300,40 e -310,0, a cidade da Guarda da Chama): dá a volta andando até o primeiro ponto da rota no chão (BOT_CONTORNO)
+      const emCima = this.terreno.altura(alvo.x, alvo.z, j.y + 30) - chaoDoRelevo(alvo.x, alvo.z) > SUBIDA.degrau; // o ponto da vez está em cima de um prédio/peça
+      const q = emCima && Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8 && !this.naCaverna?.(j) ? this.pontoNoChaoViagemAmiga(j, v) : null;
+      if (q && this.contornoAmiga(j, q.w)) { v.i = q.k; v.falhas = 0; v.iFalha = -1; v.desvio = 0; }
+      else if (Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8) {
         v.desvio = V.desvio; v.lado = -v.lado;
         if (v.iFalha === v.i) {
           if (++v.falhas >= 3 && v.i < ult) {
@@ -2890,8 +2974,8 @@ export const Amiga = {
     j.entrada = { mx: dx / d, mz: dz / d, correr };
   },
   // ---------- chat de longe (André 2026-11-09): mensagem privada como uma pessoa, ela chama o André também ----------
-  // O servidor (server/index.js) entrega a mensagem do André e escolhe quem pensa a resposta: a IA grátis (server/ia-amiga.js,
-  // quando tem chave) ou as regras daqui (assuntoAmiga). Os dois caminhos acabam em respostaAmiga, que faz a ação e manda
+  // O servidor (server/index.js falarComAmigo) entrega a mensagem do André e as regras daqui (assuntoAmiga) respondem, sem IA
+  // (André 2026-12-23). Acaba em respostaAmiga, que faz a ação e manda
   // a fala depois de um tempinho "digitando". Ela só fala com o dono.
   assuntoAmiga(texto) {
     const t = ' ' + String(texto).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[,.!?;:]+/g, ' . ').replace(/[^a-z0-9. ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' '; // a pontuação vira " . ": "não, vamos caçar" não é negação
@@ -2931,27 +3015,8 @@ export const Amiga = {
   // pedido de verdade. Não vale quando não muda nada (chamar para o time quem já está no time, mandar sair quem nem está)
   // nem quando a IA leu como conversa uma frase comprida ("como foi a missão de ontem lá na caverna?" tem "missao" mas
   // não é convite). Pedido curto e direto ("bora caçar", "vem cá") continua valendo pelas regras.
-  acaoSemEfeitoAmiga(id, assunto) {
-    const a = this.amiga, j = this.jogadores.get(id); if (!a || !j) return false;
-    const noTime = !!(a.time && a.time === j.time);
-    return (assunto === 'time' && noTime) || (assunto === 'sairTime' && !noTime);
-  },
   // "me chama de fofinha" é apelido (André 2026-11-13, print: a Cecília respondeu "Bora, já vou aí!" e foi até ele)
   apelidoAmiga(texto) { return /\b(cham\w*|cahm\w*|caham\w*)\s+(de|d)\s+\S/.test(normAmiga(texto)); },
-  regraValeSobreIaAmiga(id, assunto, texto, assuntoIa) {
-    if (this.acaoSemEfeitoAmiga(id, assunto)) return false;
-    if (assunto === 'liderar') return true; // "eu te sigo": ela escolhe e vai, nunca "pra onde?" (André 2026-11-19)
-    // André 2026-11-16: "vai lá caçar sozinha" tem "caçar" (regra = time), mas a IA entendeu que é para ir sem ele
-    if (['cacar', 'voltar'].includes(assuntoIa) && ['time', 'vir', 'sairTime'].includes(assunto)) return false;
-    if (assuntoIa === 'conversa' && ['time', 'vir', 'sairTime', 'pescar', 'minerar', 'lenha'].includes(assunto)) {
-      const palavras = normAmiga(texto).split(' ').filter(Boolean).length;
-      if (palavras > this.AMIGA.chat.pedidoCurto) return false;
-      // André 2026-11-13: pergunta que a IA leu como conversa ("onde você vai caçar hoje?", "você gosta de pescar?") não é pedido:
-      // antes ela ia até ele ou sorteava "hoje não tô no clima" no lugar da resposta. "bora caçar?" a IA já marca como time.
-      if (/\?\s*$/.test(String(texto)) && !/^\s*(bora|vamos|vem|partiu|simbora)\b/i.test(normAmiga(texto))) return false;
-    }
-    return true;
-  },
   // o que a IA precisa saber dela agora (vai no pedido para a IA, junto com as últimas mensagens)
   contextoAmiga(id) {
     const a = this.amiga, j = this.jogadores.get(id); if (!a || !j || !this.podeAmiga(id)) return null;
@@ -2989,10 +3054,9 @@ export const Amiga = {
       mochila: Object.entries(a.prog.mochila.reduce((m, o) => { if (o) m[ITENS[o.k]?.nome || o.k] = (m[ITENS[o.k]?.nome || o.k] || 0) + (o.n || 1); return m; }, {})).slice(0, 8).map(([k, n]) => `${n} ${k}`).join(', '),
       conversa: this.chatDeAmiga(j).slice(-this.histAmiga()), // André 2026-11-13: com menos ela perdia o fio; 2026-11-17: 40 e salvas no banco
       memoria: (a.memorias?.[j.conta] || []).filter(lembrancaBoa).slice(0, this.AMIGA.memoria.max),
-      fatos: (a.fatos?.[j.conta] || []).filter((f) => !/miss[aã]o|quest/i.test(f) || HISTORIA.some((M) => f.toLowerCase().includes(M.nome.toLowerCase()))).slice(-this.AMIGA.fatos.max), esforco: this.AMIGA.puxaAssunto ? this.AMIGA.chat.esforco || null : null, // só a Cecília pensa mais (André 2026-11-17)
+      fatos: (a.fatos?.[j.conta] || []).filter((f) => !/miss[aã]o|quest/i.test(f) || HISTORIA.some((M) => f.toLowerCase().includes(M.nome.toLowerCase()))).slice(-this.AMIGA.fatos.max),
       // ela puxou conversa e ele demorou para responder (naoInsiste): retoma numa boa, sem cobrar (André 2026-11-17)
       ignorada: this.esperandoAmiga(a, j) && this.tempo - a.ia.espera[j.conta].t > 90,
-      temas: this.AMIGA.puxaAssunto ? (a.ia.temas ||= []) : null, // os últimos assuntos que ela puxou (server/ia-amiga.js puxarAssunto não repete)
       convida: !!this.AMIGA.convida, // ela manda o convite do time (André 2026-11-17)
       seguindo: !!(a.ia.seguido && a.ia.seguido.id === id && this.tempo < a.ia.seguido.ate), // ele aperta Seguir e vai atrás dela
       seguindoPara: a.ia.seguido?.id === id && a.ia.seguido.c ? nomeLugarAmiga(a.ia.seguido.c.nome) : null,
@@ -3219,7 +3283,7 @@ export const Amiga = {
     if (!fresco && this.tempo < (ia.plantioT || 0)) return ia.plantioFalta || 0;
     ia.plantioT = this.tempo + PLANTIO_LIVRE.olhar;
     let falta = 0;
-    if (this.livreDeFatoAmiga() && this.vigorPlantioAmiga(j) && this.plantadasNasAreas() < PLANTIO.maxMundo) falta = Math.max(0, PLANTIO_LIVRE.n - this.plantioHojeAmiga(j).hj);
+    if (this.livreDeFatoAmiga() && this.vigorPlantioAmiga(j) && !this.fazendasCheias()) falta = Math.max(0, PLANTIO_LIVRE.n - this.plantioHojeAmiga(j).hj);
     return (ia.plantioFalta = falta);
   },
   // a semente: a da mochila; senão a do Baú do Clã (recruta); senão compra a mais barata com o ouro dele (pelo preço da Rosa)
@@ -3280,7 +3344,7 @@ export const Amiga = {
       let hj = 0;
       for (const P of this.plantadas.values()) if (P.dono === dono && !P.lote && diaDiarias(P.quando) === d) hj++;
       for (let falta = PLANTIO_LIVRE.n - hj; falta > 0; falta--) {
-        if (!this.vigorPlantioAmiga(j) || this.plantadasNasAreas() >= PLANTIO.maxMundo) return feitas;
+        if (!this.vigorPlantioAmiga(j) || this.fazendasCheias()) return feitas;
         const s = this.sementeDiaAmiga(j); if (!s) return feitas;
         const T = ARVORES_PLANTIO[s];
         let q = null;
@@ -3372,7 +3436,7 @@ export const Amiga = {
       const pr = premioDiaria(j.prog.nivel), quando = Date.parse(dia + 'T18:00:00Z'), preco = this.precoSementeAmiga();
       let n = 0;
       for (const ruins = new Set(); n < falta && j.prog.ouro >= preco;) {
-        if (this.plantadasNasAreas() >= PLANTIO.maxMundo) break;
+        if (this.fazendasCheias()) break;
         const q = this.quadradoPlantioAmiga(j, ruins); if (!q) break;
         ruins.add(q.key);
         if (this.pertoNaMata(q.x, q.z).some((o) => Math.hypot(o.x - q.x, o.z - q.z) < o.r + PLANTIO.folga)) continue;
@@ -3471,7 +3535,7 @@ export const Amiga = {
         if (!pediu && (ia.recusaAte || 0) > this.tempo && this.apeloAmiga(a, j)) {
           const A = this.AMIGA.time.apelo, p = Math.min(A.max, this.vontadeAmiga(a, j).p + A.soma);
           ia.apelou = ia.recusaAte;
-          if (this.semIaAmiga(a, j) || Math.random() >= p) { fala = sorteia(FA.apeloNao); break; }
+          if (Math.random() >= p) { fala = sorteia(FA.apeloNao); break; }
           ia.recusaAte = 0; ia.humor = null;
           if (this.timeCheioAmiga(j)) { fala = FA.recusa.cheio; break; }
           ia.chamado = null; ia.vir = null; ia.plano = null;
@@ -3644,53 +3708,6 @@ export const Amiga = {
     }
     manda(texto || sorteia(this.AMIGA.chat.falas.naoEntendi), o.fecha ? '' : (o.menu || menu), o.fecha ? { fecha: true } : {});
   },
-  // ---------- sem IA, desloga (André 2026-11-19: "estourou o limite, eles deslogam. E só voltam a logar quando o limite da IA
-  // volta") ----------
-  // O servidor marca this.iaAcabouAte (server/ia-amiga.js iaVoltaEm): acabaram o Gemini e o Groq. Os da Chama (Cecília e
-  // Dario) dão uma desculpa (AMIGA.desculpas; de saco cheio quando a amizade está baixa ou ela vem de recusa) e saem do jogo
-  // como um jogador: somem do mapa e da sala, ficam "fora" na lista. A Geada não tem IA e não sai.
-  // líder de clã (Dario, Gael, Kael) nunca sai do jogo (André 2026-11-23: "esses nunca somem"; LIDERES_CLA)
-  iaForaAmiga() { return IA_CONVERSA.ligada && IA_CONVERSA.quem.includes(this.AMIGA.id) && !(LIDERES_CLA.ligado && LIDERES_CLA.ids().includes(this.AMIGA.id)) && (this.iaAcabouAte || 0) > Date.now(); },
-  passoLogAmiga() {
-    const a = this.amiga;
-    if (!a) { // fora: volta quando a IA volta e tem alguém de verdade na sala
-      const F = this.amigaFora; if (!F || this.iaForaAmiga() || this.tempo < (F.chk || 0)) return !!F;
-      F.chk = this.tempo + 10;
-      const gente = [...this.jogadores.values()].filter((o) => !o.bot && !o.criando);
-      if (!gente.length) return true;
-      this.amigaFora = null;
-      const falam = [...(this.amigaFalam || [])].filter((k) => this.jogadores.has(k));
-      for (const k of falam.length ? falam : [gente[0].id]) this.amigaEntrar(k, true);
-      this.avisarVirtuaisAmiga();
-      return true;
-    }
-    const ia = a.ia;
-    if (ia.saindoIa != null) {
-      if (this.tempo < ia.saindoIa) return false; // a desculpa ainda está "digitando"
-      this.passoChatAmiga(a); // o que ainda estava na fila sai agora
-      if (ia.atividade) this.fimAtividadeAmiga(a, true);
-      if (a.troca) this.fecharTroca(a.troca, `${this.AMIGA.nome} saiu do jogo`);
-      if (a.time) this.sairDoTime(a, `${this.AMIGA.nome} saiu do jogo`);
-      this.guardarAmiga();
-      this.jogadores.delete(a.id);
-      this.amiga = null; this.amigaDono = null;
-      this.amigaFora = { t: this.tempo, chk: this.tempo + 30 };
-      this.avisarVirtuaisAmiga();
-      return true;
-    }
-    if (!this.iaForaAmiga() || this.tempo < (this.amigaChkIa || 0)) return false;
-    // espalha a saída (os dois não saem no mesmo segundo) e não sai no meio de um golpe
-    if (!ia.saiEm) ia.saiEm = this.tempo + 3 + Math.random() * 25;
-    if (this.tempo < ia.saiEm || (this.emCombate(a) && this.tempo < ia.saiEm + 40)) return false;
-    const dono = this.jogadores.get(this.amigaDono), D = this.AMIGA.desculpas || { normal: ["Preciso sair agora. Até mais!"] };
-    const cheio = dono && (this.amizadeAmiga(dono) < 2 || (ia.recusaAte || 0) > this.tempo) && Math.random() < 0.6;
-    if (dono) {
-      if (a.time && a.time === dono.time) ia.viaTime = this.tempo + 30;
-      this.dizerAmiga(sorteia(cheio && D.cheio?.length ? D.cheio : D.normal), true, dono.id);
-    }
-    ia.saindoIa = this.tempo + 4;
-    return false;
-  },
   // ---------- comando rápido do time (André 2026-11-19, COMANDOS_TIME em dados.js) ----------
   // deId mandou c ('espera' | 'segue' | 'ataca' | 'recua'). Quem está no mesmo time manda; ela obedece e responde no time.
   comandoAmiga(deId, c) {
@@ -3764,9 +3781,8 @@ export const Amiga = {
     if (!a || conta == null) return;
     const R = this.AMIGA.chat.registro || { max: 600 }, dia = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
     const reg = (a.registro ||= {}); for (const d of Object.keys(reg)) if (d < new Date(Date.now() - 27 * 3600e3).toISOString().slice(0, 10)) delete reg[d];
-    const l = ((reg[dia] ||= {})[conta] ||= []); // qual IA escreveu a fala dela (André 2026-11-19: a ronda das 9h ajusta o Gemini primeiro); sem marca = falas prontas
-    const F = de === 'ela' && a.ia?.fonte && this.tempo - a.ia.fonte.t < 20 ? a.ia.fonte.ia : ''; if (F) a.ia.fonte = null;
-    l.push({ de, texto: String(texto).slice(0, 300), h: new Date(Date.now() - 3 * 3600e3).toISOString().slice(11, 16), ...(nome ? { nome } : {}), ...(F ? { ia: F } : {}) });
+    const l = ((reg[dia] ||= {})[conta] ||= []); // a conversa do dia (sem IA desde 2026-12-23: tudo é fala pronta)
+    l.push({ de, texto: String(texto).slice(0, 300), h: new Date(Date.now() - 3 * 3600e3).toISOString().slice(11, 16), ...(nome ? { nome } : {}) });
     if (l.length > R.max) l.splice(0, l.length - R.max);
   },
   // a conversa recente de cada pessoa vai para o banco junto com ela (voltar ao jogo amanhã: ela lembra do fio)
@@ -3787,41 +3803,6 @@ export const Amiga = {
     const g = this.amiga?.gostos?.[j.conta]; if (!g) return null;
     const [k, n] = Object.entries(g).sort((x, y) => y[1] - x[1])[0] || [];
     return n >= this.AMIGA.memoria.gostoMin && this.AMIGA.chat.falas.chamaGosto[k] ? k : null;
-  },
-  // conversas que terminaram (pausa sem mensagem, conversa longa ou a pessoa saiu): o servidor pede o diário à IA (aoDiarioAmiga)
-  diarioAmiga(forcar = null) {
-    const a = this.amiga, M = this.AMIGA.memoria; if (!a?.ia.diario) return;
-    for (const [conta, d] of Object.entries(a.ia.diario)) {
-      const pronto = d.novas >= M.minimo && (conta === forcar || d.novas >= M.cheia || this.tempo - d.ultima >= M.pausa);
-      if (!pronto || d.pensando) continue;
-      d.falas = 0;
-      d.novas = 0; d.pensando = true;
-      const dados = { amigo: this.AMIGA.id, nomeAmigo: this.AMIGA.nome, genero: this.AMIGA.genero || 'f', conta, nome: d.nome, memoria: [...(a.memorias?.[conta] || [])], fatos: [...(a.fatos?.[conta] || [])], regras: { ...(a.regras?.[conta] || {}) }, conversa: [...((a.ia.conversas || {})[conta] || [])] };
-      if (!this.aoDiarioAmiga || !IA_CONVERSA.ligada || (d.id != null && this.jogadores.has(d.id) && !this.iaAmiga(d.id))) { d.pensando = false; continue; } // sem chave: sem IA, sem diário. IA desligada (André 2026-11-18): nunca chama a IA, nem depois que a pessoa sai (revisão 2026-11-19)
-      this.aoDiarioAmiga(dados).then((r) => { d.pensando = false; if (r) this.anotarAmiga(conta, r); }, () => { d.pensando = false; });
-    }
-  },
-  // r = { memorias: [texto], regras: { curaCedo: true } } (da IA): troca a lista dela sobre a pessoa e as dicas
-  anotarAmiga(conta, r) {
-    const M = this.AMIGA.memoria, L = this.loteDaAmiga(), salvo = this.npcSalvos?.get(this.AMIGA.id), a = this.amiga || salvo || L?.amiga; if (!a || !r) return; // ela já saiu da sala: grava no save dela (tabela mundo desde 2026-11-22; antes, o terreno)
-    if (Array.isArray(r.memorias)) {
-      const lista = r.memorias.filter(lembrancaBoa).map((t) => t.replace(/\s+/g, ' ').trim().slice(0, M.tamanho)).slice(0, M.max);
-      if (lista.length) (a.memorias ||= {})[conta] = lista;
-    }
-    // fatos novos (André 2026-11-17): só somam; o mesmo fato (sem acento e caixa) não entra de novo; cheio sai o mais velho
-    if (Array.isArray(r.fatos)) {
-      const F = this.AMIGA.fatos, l = ((a.fatos ||= {})[conta] ||= []), chave = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
-      const tem = new Set(l.map(chave));
-      for (const t of r.fatos) { if (typeof t !== 'string') continue; const f = t.replace(/\s+/g, ' ').trim().slice(0, F.tamanho), k = chave(f); if (k.length < 4 || tem.has(k)) continue;
-        // André 2026-11-17 (ronda): "ele está na missão desgrama" (gíria virou missão): fato de missão só com nome de missão de verdade
-        if (/miss[aã]o|quest/i.test(f) && !HISTORIA.some((M) => k.includes(chave(M.nome)))) continue; tem.add(k); l.push(f); }
-      if (l.length > F.max) l.splice(0, l.length - F.max);
-    }
-    if (r.regras && typeof r.regras === 'object') {
-      const atual = ((a.regras ||= {})[conta] ||= {});
-      for (const k of Object.keys(M.regras)) if (typeof r.regras[k] === 'boolean') { if (r.regras[k]) atual[k] = true; else delete atual[k]; }
-    }
-    if (this.amiga) this.guardarAmiga(); else if (salvo) (this.npcsMudados ||= new Set()).add(this.AMIGA.id); else if (L) this.lotesMudados.add(L.def.id);
   },
   // o André escreveu para ela (o servidor chama depois de entregar a mensagem dele)
   ouvirAmiga(id, texto) {
@@ -3860,7 +3841,6 @@ export const Amiga = {
     if (NPC_SOLDADO.ligado) return; // soldado não puxa assunto, não chama e não reage sozinho (André 2026-11-22)
     this.reagirAmiga(a, dono); // fala sozinho com as falas prontas (André 2026-11-19, sem IA)
     if (this.esperandoAmiga(a, dono)) return; // puxou conversa e ele não respondeu: fica quieta (naoInsiste)
-    if (this.puxarAssuntoAmiga(a, dono)) return;
     // ela chama o André de vez em quando (longe, fora do time, viva, sem conversa esperando)
     const C = this.AMIGA.chat.chamar, sorte = ([x, y]) => x + Math.random() * (y - x);
     if (ia.chamaEm == null) ia.chamaEm = this.tempo + sorte(C.primeiro);
@@ -3892,48 +3872,12 @@ export const Amiga = {
     const t = ' ' + normAmiga(ult.texto) + ' ';
     return this.AMIGA.time.apelo.palavras.some((w) => t.includes(' ' + w + ' '));
   },
-  semIaAmiga(a, j) { const t = a?.semIa?.[j?.conta]; return !!t && Date.now() < t; },
-  cansouIaAmiga(id, regra = 'conversa') {
-    const a = this.amiga, j = this.jogadores.get(id); if (!a || !j) return;
-    if (regra === 'barco') return this.respostaAmiga(id, { assunto: 'barco' }); // o barquinho sai mesmo sem a IA (André 2026-11-21)
-    const FA = this.AMIGA.falas, ja = this.semIaAmiga(a, j);
-    if (!ja) (a.semIa ||= {})[j.conta] = Date.now() + (this.AMIGA.chat.semIa || 10800) * 1000;
-    const pedido = ['time', 'vir', 'pescar', 'minerar', 'lenha', 'troca', 'cacar', 'sim'].includes(regra);
-    this.dizerAmiga(!ja ? sorteia(FA.cansouIa) : pedido ? FA.recusa.ocupada : sorteia(FA.ocupadaIa), false, id);
-  },
-  // ---------- ela puxa assunto pela IA (André 2026-11-17: "ela mesmo reclamar de coisas, perguntar coisas pessoais pra mim
-  // no meio da conversa"; "não quero que ela fique me pentelhando toda hora") ----------
-  // Só a Cecília (AMIGA.puxaAssunto), só com quem tem a IA e é amigo dela, sem ninguém falar há chat.puxar.quieto s, e no
-  // máximo uma vez a cada chat.puxar.entre s. Depois de ele subir de nível ou cair, comenta disso (evento). true = puxou.
   // André 2026-11-22 ("agora com 4 tá ficando chato qd eu logo todo mundo me mandando msg aleatória"): espera global entre as
   // falas por conta própria (voltou, puxar assunto, chamar) de TODOS os NPCs para o mesmo jogador. REACOES.sozinha.global s.
   vezDeFalarSozinha(dono, gravar = true) {
     const G = REACOES.sozinha?.global ?? 0, t = this.tempo, u = FALOU_SOZINHA.get(dono.id);
     if (u != null && t >= u && t - u < G) return false;
     if (gravar) FALOU_SOZINHA.set(dono.id, t);
-    return true;
-  },
-  puxarAssuntoAmiga(a, dono) {
-    const P = this.AMIGA.chat.puxar, ia = a.ia; if (!this.AMIGA.puxaAssunto || !P || !this.aoPuxarAmiga || this.esperandoAmiga(a, dono)) return false;
-    if (!this.iaAmiga(dono.id) || !this.ehAmigoAmiga(dono) || dono.criando || this.semIaAmiga(a, dono)) return false;
-    const sorte = ([x, y]) => x + Math.random() * (y - x), nv = dono.prog.nivel | 0;
-    // o que aconteceu com ele (vira assunto)
-    if (ia.nivelVisto != null && nv > ia.nivelVisto) ia.evento = { txt: `${dono.nome} acabou de subir para o nível ${nv}`, t: this.tempo + sorte(P.evento) };
-    ia.nivelVisto = nv;
-    if (dono.morto && !ia.viuMorto) ia.evento = { txt: `${dono.nome} acabou de morrer${dono.matouNome ? ` para ${dono.matouNome}` : ''}`, t: this.tempo + sorte(P.evento) };
-    ia.viuMorto = !!dono.morto;
-    if (ia.puxaEm == null) ia.puxaEm = this.tempo + sorte(P.entre) * 0.5;
-    if (ia.pensandoPuxar || ia.chatFila?.length) return false;
-    const d = a.ia.diario?.[dono.conta], quieto = this.tempo - Math.max(d?.ultima || 0, ia.ultimaFala || 0);
-    const ev = ia.evento && this.tempo >= ia.evento.t && this.tempo - (ia.puxou || -1e9) >= P.eventoMin ? ia.evento : null;
-    if (ia.evento && this.tempo - ia.evento.t > 600) ia.evento = null; // velho: perdeu a graça
-    if (!ev && (this.tempo < ia.puxaEm || quieto < P.quieto)) return false;
-    if (!this.vezDeFalarSozinha(dono)) { ia.puxaEm = this.tempo + 60; return false; } // outro NPC falou há pouco: tenta de novo daqui a 1 min
-    ia.evento = null; ia.puxou = this.tempo; ia.puxaEm = this.tempo + sorte(P.entre);
-    ia.chamaEm = Math.max(ia.chamaEm || 0, this.tempo + 600); // a chamada pronta não vem logo atrás
-    ia.pensandoPuxar = true;
-    this.puxouAmiga(a, dono); // agora espera ele responder (naoInsiste)
-    Promise.resolve(this.aoPuxarAmiga(dono.id, ev?.txt || null, this)).finally(() => { ia.pensandoPuxar = false; });
     return true;
   },
   // indo até o André: perto anda/corre; longe vem de lobo pela estrada (longeAmiga), como no time
@@ -4016,6 +3960,7 @@ export const Amiga = {
     const fica = semCarro ? semCarro : semBarco ? { ...CB } : {}; // quanto ainda guarda de cada um (o que passa vai para a loja como antes)
     if (!semCarro && this.melhoraEquipAmiga(j)) for (const [k, n] of Object.entries(this.guardaEvoluirAmiga(j))) fica[k] = Math.max(fica[k] || 0, n); // material da próxima evolução
     if (!semCarro) for (const [k, n] of Object.entries(guardaLiderPack(this, j) || {})) fica[k] = Math.max(fica[k] || 0, n); // líder com carrinho: o material de pack que ele mesmo caçou (regra-bot.js)
+    for (const [k, n] of Object.entries(guardaPasseBot(this, this, j))) fica[k] = Math.max(fica[k] || 0, n); // material dos passes das dungeons do nível dele (clã bot, André 2026-12-22: "tudo que é para passe eles vão guardar")
     // Tecido dos Imps para reforçar a armadura (1 a 4 por tentativa): não vende enquanto tiver peça de armadura para subir (André 2026-12-01: "equipamento todo +1")
     if (!semCarro && this.melhoraEquipAmiga(j)) { const mr = LUGARES.map((l) => p.equip[l]).filter((it) => it && ehEquip(it.k) && (it.e | 0) < Math.min(reforcoMax(it), NPC_VIDA.reforco.max)).map(materialReforco).filter(Boolean); for (const m of mr) fica[m.k] = Math.max(fica[m.k] || 0, m.n * NPC_VIDA.reforco.guardaTecido); }
     // pedidos do dono (couro, lenha...): guarda só a quantidade pedida; o que passa disso vende (André 2026-11-29: couro eterno)

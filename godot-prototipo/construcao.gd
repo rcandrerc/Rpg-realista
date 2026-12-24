@@ -263,6 +263,7 @@ func _carregar_modelos() -> void:
 	_modelos["tocha"] = _modelo_tocha()
 	_modelos["palete"] = _modelo_palete() # palete de packs (André 2026-11-23): os packs ficam em cima e não somem
 	_modelos["mesa_cla"] = _modelo_mesa_cla() # Mesa do Clã (André 2026-11-25): 8 lugares para o jantar do clã (jantar.gd)
+	_modelos["mesas_bar"] = _modelo_mesas_bar() # as mesinhas de bar da Taverna (André 2026-12-21): os mesmos 8 lugares do jantar
 	_modelos["galpao"] = _modelo_galpao() # Galpão do Clã (André 2026-11-30): oco, com baús dentro; o telhado some quando o herói entra
 	for k in _modelos:
 		juntar_malhas(_modelos[k]) # FPS (2026-11-07): a peça vira 1 ou 2 malhas, com o mesmo visual
@@ -660,6 +661,97 @@ func _modelo_mesa_cla() -> Node3D:
 		ch.name = "chama"
 		r.add_child(ch)
 	return r
+
+# A Taverna (André 2026-12-21: "várias mesinhas pequenas de bar no lugar da mesa de palácio"; 2026-12-23: "coloca uns
+# banquinhos no balcão... a gente sentasse todo mundo junto"): 4 mesinhas redondas de tábua num pé só, com 2 banquinhos
+# redondos cada (um de cada lado em x), e 6 banquinhos altos na frente do balcão (o clã inteiro janta junto ali). As
+# posições batem com JANTAR.bar (shared/dados.js; o jantar.gd lê daqui); mesinha e banquinho nas alturas da Mesa do Clã
+# (MESA_TAMPO, MESA_ASSENTO), banquinho do balcão em BALCAO_ASSENTO (o balcão tem BALCAO_TAMPO de altura).
+const BAR_RAIO := 0.42
+const MESAS_BAR := [Vector2(1.55, 1.3), Vector2(-1.55, 1.3), Vector2(1.55, -0.9), Vector2(-1.55, -0.9)] # JANTAR.bar.mesas
+const BAR_SIT := 0.8 # JANTAR.bar.sitBar: do meio da mesinha ao banquinho (em x)
+const BALCAO_Z := -2.45 # JANTAR.bar.balcao.z
+const BALCAO_X := [-1.35, -0.65, 0.05, 0.75, 1.45, 2.15] # JANTAR.bar.balcao.x
+const BALCAO_ASSENTO := 0.74
+const BALCAO_TAMPO := 1.1 # o balcão do dentro_taverna (shared/vilas.js interiorTaverna)
+func _modelo_mesas_bar() -> Node3D:
+	var r := Node3D.new()
+	var madeira := _mat_tex("medieval_wood", Color("8a6446"), 1.0)
+	var escura := _mat_tex("medieval_wood", Color("5a3f2b"), 1.0)
+	var ferro := _mat_cor(Color(0.16, 0.15, 0.14))
+	var vela := _mat_cor(Color(0.95, 0.92, 0.82))
+	var fogo := _mat_cor(Color(1.0, 0.72, 0.3), 3.0)
+	var n := 0
+	for c in MESAS_BAR:
+		var m := Vector3(c.x, 0.0, c.y)
+		var giro := 0.35 * float(n % 3 - 1) # cada mesinha um pouco girada: não fica com cara de fila
+		n += 1
+		# tampo redondo com aro de ferro, pé central grosso e cruz de pés no chão
+		_cil(r, BAR_RAIO, 0.06, m + Vector3(0, MESA_TAMPO - 0.03, 0), madeira, 14)
+		_cil(r, BAR_RAIO + 0.012, 0.025, m + Vector3(0, MESA_TAMPO - 0.045, 0), ferro, 14)
+		_cil(r, 0.06, MESA_TAMPO - 0.06, m + Vector3(0, (MESA_TAMPO - 0.06) / 2.0, 0), escura, 8)
+		for k in 2:
+			_caixa(r, Vector3(0.62, 0.06, 0.08), m + Vector3(0, 0.03, 0), escura, Vector3(0, giro + k * PI / 2.0, 0))
+		# no meio, uma vela num pires de ferro (a chama brilha; sem luz, pelo FPS)
+		var pv := m + Vector3(-0.05, 0, 0.1)
+		_cil(r, 0.05, 0.015, pv + Vector3(0, MESA_TAMPO + 0.008, 0), ferro, 8)
+		_cil(r, 0.022, 0.1, pv + Vector3(0, MESA_TAMPO + 0.065, 0), vela, 6)
+		_chama_vela(r, pv + Vector3(0, MESA_TAMPO + 0.14, 0), fogo)
+		# os 2 banquinhos: assento redondo e 3 pés abertos
+		for lado in [-1.0, 1.0]:
+			_banquinho(r, m + Vector3(lado * BAR_SIT, 0, 0), MESA_ASSENTO, 0.19, giro, madeira, escura)
+	# os banquinhos altos do balcão: assento redondo, 4 pés e o aro de descansar os pés
+	for x in BALCAO_X:
+		_banquinho(r, Vector3(x, 0, BALCAO_Z), BALCAO_ASSENTO, 0.17, 0.3 * float(int(x * 10.0) % 3), madeira, escura, ferro)
+	return r
+
+func _banquinho(r: Node3D, b: Vector3, alto: float, raio: float, giro: float, madeira: Material, escura: Material, aro: Material = null) -> void:
+	_cil(r, raio, 0.05, b + Vector3(0, alto - 0.025, 0), madeira, 10)
+	var pes := 4 if aro != null else 3
+	var abre := 0.1 if aro != null else 0.12
+	for i in pes:
+		var a := giro + i * TAU / float(pes)
+		_caixa(r, Vector3(0.045, alto - 0.04, 0.045), b + Vector3(cos(a) * abre, (alto - 0.04) / 2.0, sin(a) * abre), escura, Vector3(sin(a) * 0.1, 0, -cos(a) * 0.1))
+	if aro != null:
+		var anel := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = abre + 0.005
+		tm.outer_radius = abre + 0.03
+		tm.rings = 10
+		tm.ring_segments = 4
+		anel.mesh = tm
+		anel.material_override = aro
+		anel.position = b + Vector3(0, 0.28, 0)
+		r.add_child(anel)
+
+func _chama_vela(r: Node3D, pos: Vector3, fogo: Material) -> void:
+	var ch := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.02
+	sm.height = 0.06
+	sm.radial_segments = 6
+	sm.rings = 3
+	ch.mesh = sm
+	ch.material_override = fogo
+	ch.position = pos
+	ch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ch.name = "chama"
+	r.add_child(ch)
+
+func _cil(pai: Node3D, raio: float, alto: float, pos: Vector3, mat: Material, lados := 10) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = raio
+	cm.bottom_radius = raio
+	cm.height = alto
+	cm.radial_segments = lados
+	cm.rings = 1
+	mi.mesh = cm
+	mi.material_override = mat
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	pai.add_child(mi)
+	return mi
 
 func _modelo_tocha() -> Node3D:
 	var r := Node3D.new()
@@ -3782,6 +3874,8 @@ func _process_parte(dt: float) -> void:
 	if m.heroi == null or m.hud == null:
 		return
 	_pede_aos_poucos(dt)
+	if not _celulas_falta.is_empty():
+		_celulas_aos_poucos()
 	passo_lotes(_pos_olhar(), dt)
 	_fogo_t -= dt
 	if _fogo_t <= 0.0:
@@ -4445,11 +4539,7 @@ func _rets_sem_cidade(B: Dictionary) -> Array:
 	var c := Vector2(float(B.x), float(B.z))
 	var gc: Array = Gv.centro
 	out.append(Rect2(c.x + float(gc[0]), c.y + float(gc[1]), float(gc[2]) - float(gc[0]), float(gc[3]) - float(gc[1])))
-	var F = B.get("forja")
-	if F is Dictionary and F.has("fx"):
-		var fc := Vector2(float(F.fx), float(F.fz) + 1.4)
-		out.append(Rect2(fc.x - 3.5, fc.y - 3.5, 7.0, 7.0))
-	return out
+	return out # a forja do clã virou prédio da cidade (André 2026-12-23): vem em Ci.pr, como os outros
 
 # hora local (HH:MM) de um instante do servidor em ms (a obra da Casa do Governador: "fica pronta às 17:40")
 func _hora_local(ms: float) -> String:
@@ -4790,6 +4880,32 @@ func na_minha_cidade(x: float, z: float) -> bool:
 		return false
 	return Vector2(x - float(B.x), z - float(B.z)).length() <= float(B.cid.raio) + 2.0
 
+# a estrada passa a menos da largura + folga das bases do prédio R (shared/base.js estradaNoRet: estradas do mundo grande
+# 2 + 3 m, a estrada da Clareira 1,5 + 3 m). Os prédios da cidade nunca tapam a estrada (André 2026-12-23)
+func _estrada_no_ret(R: Rect2) -> bool:
+	var linhas: Array = []
+	for e in m.terreno.mundo_g.get("estradas", []):
+		linhas.append([e.get("curva", e.get("pontos", [])), 5.0])
+	linhas.append([m.mundo.get("estrada", []), 4.5])
+	var c := R.get_center()
+	var meia := R.size.length() / 2.0
+	for L in linhas:
+		var pts: Array = L[0]
+		var r: float = L[1]
+		for i in range(1, pts.size()):
+			var a := Vector2(float(pts[i - 1][0]), float(pts[i - 1][1]))
+			var b := Vector2(float(pts[i][0]), float(pts[i][1]))
+			if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) >= r + meia:
+				continue
+			var n: int = maxi(1, ceili(a.distance_to(b)))
+			for k in n + 1:
+				var q := a.lerp(b, float(k) / n)
+				var dx := maxf(maxf(R.position.x - q.x, 0.0), q.x - R.end.x)
+				var dz := maxf(maxf(R.position.y - q.y, 0.0), q.y - R.end.y)
+				if Vector2(dx, dz).length() < r:
+					return true
+	return false
+
 func _ret_cidade(k: String, x: float, z: float, r: int) -> Rect2:
 	var T: Dictionary = D.cidade.predios[k]
 	var w := float(T.w)
@@ -4837,6 +4953,8 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int, sem := 
 		var o: Array = Ci.pr[io]
 		if io != sem and R.intersects(_ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(1.0)):
 			return "Em cima de outro prédio"
+	if _estrada_no_ret(R): # André 2026-12-23: a mesma conta do servidor (shared/base.js estradaNoRet)
+		return "Em cima da estrada: a estrada fica livre para todo mundo passar"
 	if _area_cidade(): # a casa, os móveis e a horta do dono na terra da cidade (shared/cidade.js predioNasPecas)
 		var Lm: Dictionary = lotes[meu]
 		for p in Lm.pecas:
@@ -5024,24 +5142,25 @@ func _mira_mover(B: Dictionary, Ci: Dictionary, p: Vector3) -> void:
 	var T: Dictionary = D.cidade.predios[k]
 	var x := roundf(p.x)
 	var z := roundf(p.z)
-	var mot := motivo_cidade(B, k, x, z, giro, _movendo)
+	var gi := 0 if bool(T.get("semGiro", false)) else giro # a forja não gira
+	var mot := motivo_cidade(B, k, x, z, gi, _movendo)
 	if mot == "":
-		mot = _choca_planta(k, x, z, giro, _movendo)
+		mot = _choca_planta(k, x, z, gi, _movendo)
 	var custo := {}
 	for r in T.custo:
 		custo[r] = ceili(float(T.custo[r]) * float(D.cidade.get("mover", {}).get("parte", 0.25)))
 	b_ok.text = Idioma.frase("Mover aqui")
 	var preco: String = Idioma.t("Mudar %s para cá: %s") % [Idioma.frase(str(T.nome)), custo_cidade_txt(custo)] if _mover_custa() else Idioma.t("Mudar %s para cá (de graça)") % Idioma.frase(str(T.nome))
-	alvo = {"ok": mot == "", "motivo": mot if mot != "" else preco, "tipo": "cla", "dados": {"acao": "cidadeMover", "i": _movendo, "x": x, "z": z, "r": giro}}
+	alvo = {"ok": mot == "", "motivo": mot if mot != "" else preco, "tipo": "cla", "dados": {"acao": "cidadeMover", "i": _movendo, "x": x, "z": z, "r": gi}}
 	_destaque_em(null)
 	if _modelo_cidade(k):
 		_mostrar_fantasma("cid:" + k)
 		fantasma.position = Vector3(x, _chao_cidade(x, z), z)
-		fantasma.rotation.y = giro * PI / 2.0
+		fantasma.rotation.y = gi * PI / 2.0
 		_pintar_fantasma(alvo.ok)
 	else:
 		_mostrar_fantasma("")
-		var R := _ret_cidade(k, x, z, giro)
+		var R := _ret_cidade(k, x, z, gi)
 		_destaque_em(Vector3(x, _chao_cidade(x, z), z), Vector3(R.size.x, 3.0, R.size.y), Color(0.43, 1.0, 0.54, 0.35) if alvo.ok else Color(1, 0.35, 0.29, 0.35))
 
 # mudar prédio de lugar custa? (CIDADE.mover; de graça desde 2026-12-19)
@@ -5130,11 +5249,13 @@ func _mira_cidade(p: Vector3) -> void:
 		_destaque_em(Vector3(Ra.get_center().x, _chao_cidade(Ra.get_center().x, Ra.get_center().y), Ra.get_center().y), Vector3(Ra.size.x + 0.2, 3.5, Ra.size.y + 0.2), Color(1.0, 0.85, 0.35, 0.35))
 		b_ok.text = Idioma.frase("Entregar")
 		return
-	b_ok.text = Idioma.frase("Colocar")
 	var k := sel.substr(4)
 	if not D.cidade.predios.has(k):
+		b_ok.text = Idioma.frase("Colocar")
 		return
-	var r := giro
+	# o que está guardado no martelo volta de graça; sem guardado, é obra NOVA (André 2026-12-23: pôs 4 praças achando que era a mesma)
+	b_ok.text = Idioma.frase("Pôr guardado") if _guardados(k) > 0 else Idioma.frase("Construir obra nova")
+	var r := 0 if bool(D.cidade.predios[k].get("semGiro", false)) else giro # a forja não gira (as peças dela ficam de frente)
 	var x := roundf(p.x)
 	var z := roundf(p.z)
 	var mot := motivo_cidade(B, k, x, z, r)
@@ -5341,6 +5462,12 @@ func colocar() -> void:
 		return
 	if m.montaria != null: # montado no lobo: desce sozinho e faz (André 2026-11-13; o servidor também desce)
 		m.montar_lobo(false)
+	if str(alvo.tipo) == "cla" and str(alvo.dados.get("acao", "")) == "cidadePor" and _guardados(str(alvo.dados.t)) <= 0 and _ja_tem_tipo(str(alvo.dados.t)):
+		# André 2026-12-23: sem nenhum guardado deste tipo e a cidade já tem um, pergunta antes de gastar material numa obra nova
+		var T: Dictionary = D.cidade.predios[str(alvo.dados.t)]
+		var dados_novo: Dictionary = alvo.dados.duplicate(true)
+		m.menu.confirmar(Idioma.frase("Construir mais um?"), Idioma.t("Você não tem mais nenhum %s guardado. Quer construir um novo? Custa %s.") % [Idioma.frase(str(T.nome)).to_lower(), custo_cidade_txt(T.custo)], Idioma.frase("Construir"), func(): _planejar(dados_novo))
+		return
 	if str(alvo.tipo) == "cla" and str(alvo.dados.get("acao", "")) in PLANTA:
 		_planejar(alvo.dados.duplicate(true))
 		if str(alvo.dados.get("acao", "")) in ["cidadeMover", "cidadeForja"]:
@@ -5445,6 +5572,16 @@ func _choca_planta(k: String, x: float, z: float, r: int, sem := -1) -> String:
 	return ""
 
 # quantos prédios do tipo k estão guardados (cid.gd do servidor), contando a planta: guardar soma, pôr desse tipo gasta um
+# a cidade (ou a planta ainda sem Salvar) já tem um prédio deste tipo?
+func _ja_tem_tipo(k: String) -> bool:
+	for o in _cidade_minha().get("pr", []):
+		if str(o[0]) == k:
+			return true
+	for o in plano_cid:
+		if str(o.acao) == "cidadePor" and str(o.get("t", "")) == k:
+			return true
+	return false
+
 func _guardados(k: String) -> int:
 	var Ci := _cidade_minha()
 	var gd = Ci.get("gd", {})
@@ -5470,7 +5607,7 @@ func perguntar_resetar() -> void:
 	if n == 0:
 		m.hud.aviso(Idioma.frase("A cidade não tem prédio para guardar"))
 		return
-	m.menu.confirmar(Idioma.frase("Resetar a cidade"), Idioma.t("Os %d prédios saem da cidade e ficam guardados aqui no martelo, como estão, para você pôr de novo sem custo. Ficam a Casa do Governador, o Armazém, a forja e as ruas.") % n, Idioma.frase("Resetar"), _resetar_ja, true)
+	m.menu.confirmar(Idioma.frase("Resetar a cidade"), Idioma.t("Os %d prédios saem da cidade e ficam guardados aqui no martelo, como estão, para você pôr de novo sem custo. Fica só a Casa do Governador (o Armazém e a forja também voltam ao martelo e as ruas pintadas são apagadas). Só dá para resetar de 10 em 10 minutos.") % n, Idioma.frase("Resetar"), _resetar_ja, true)
 
 func _resetar_ja() -> void:
 	if not plano_cid.is_empty():
@@ -6608,7 +6745,14 @@ func organizar_mochila_bau() -> void:
 # fornalha isso pesa mais: a estrelinha ★ das células do Baú do Clã não existe na fonte do jogo e o Godot procura outra
 # fonte no sistema toda vez que ela entra na tela (~2 ms por célula no PC).
 var _chaves_grade := {} # GridContainer -> as chaves das células que estão nela, na ordem
+# André 2026-12-23 ("a fornalha ainda dá lagg"): com o Baú do Clã cheio a grade inteira era feita num quadro só. Agora cada
+# chamada faz células novas só até CELULAS_MS (no mínimo CELULAS_MIN); as que faltam entram nos quadros seguintes
+# (_celulas_aos_poucos), na ordem da tela. As que já estavam ficam como antes
+const CELULAS_MS := 6.0
+const CELULAS_MIN := 8
+var _celulas_falta := {} # GridContainer -> a lista que ainda tem célula por fazer
 func _celulas(g: GridContainer, lista: Array) -> void: # lista: [[chave, fazer: Callable que devolve a célula], ...] na ordem da tela
+	var t0 := Time.get_ticks_usec()
 	var antes: Array = _chaves_grade.get(g, [])
 	var velhas := {} # chave -> a célula que está na grade com ela
 	var filhos := g.get_children()
@@ -6616,22 +6760,43 @@ func _celulas(g: GridContainer, lista: Array) -> void: # lista: [[chave, fazer: 
 		for j in filhos.size():
 			velhas[antes[j]] = filhos[j]
 	var ficam := {}
-	var chaves := []
+	var chave_de := {} # célula -> chave
+	var feitas := 0
+	var falta := false
 	for p in lista.size():
 		var ch: Array = lista[p][0]
 		var c = velhas.get(ch)
 		if c == null or ficam.has(c):
+			if feitas >= CELULAS_MIN and Time.get_ticks_usec() - t0 >= CELULAS_MS * 1000.0:
+				falta = true # fica para o próximo quadro
+				continue
 			c = lista[p][1].call()
 			g.add_child(c)
+			feitas += 1
+		var idx := ficam.size()
 		ficam[c] = true
-		if c.get_index() != p:
-			g.move_child(c, p)
-		chaves.append(ch)
+		chave_de[c] = ch
+		if c.get_index() != idx:
+			g.move_child(c, idx)
 	for c in filhos:
 		if not ficam.has(c):
 			g.remove_child(c)
 			c.queue_free()
+	var chaves := []
+	for c in g.get_children():
+		chaves.append(chave_de.get(c, []))
 	_chaves_grade[g] = chaves
+	if falta:
+		_celulas_falta[g] = lista
+	else:
+		_celulas_falta.erase(g)
+
+func _celulas_aos_poucos() -> void:
+	for g in _celulas_falta.keys():
+		if is_instance_valid(g):
+			_celulas(g, _celulas_falta[g])
+		else:
+			_celulas_falta.erase(g)
 
 var _bau_moch: Array = [] # a mochila da última montagem do baú (o toque numa célula da mochila conta as pilhas nela)
 func _montar_bau() -> void:
@@ -7308,12 +7473,26 @@ func _celulas_bau_cla(onde_serve: Callable, lista: Array) -> void:
 		lista.append([["cla", ci, lugar] + m.menu.chave_da_peca(it), func():
 			var cel: Button = m.menu.celula(it, false, fn, 56)
 			cel.tooltip_text = "Baú do Clã"
-			var estrela := Menu.rotulo("★", 14, Menu.OURO)
-			estrela.set_anchors_preset(Control.PRESET_TOP_LEFT)
-			estrela.position = Vector2(3, 0)
-			estrela.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cel.add_child(estrela)
+			cel.add_child(_estrela_cla())
 			return cel])
+
+# a estrelinha de ouro no canto da célula do Baú do Clã, desenhada (André 2026-12-23: "a fornalha ainda dá lagg": a ★ em
+# texto não existe na fonte do jogo e o Godot procurava outra fonte no sistema a cada célula; Poco: 808 ms para abrir a
+# fornalha da cidade com o Baú do Clã cheio). Mesmo lugar, tamanho e cor da ★ de antes
+const ESTRELA_PONTOS := 5
+static var _estrela_pts := PackedVector2Array()
+static func _estrela_cla() -> Control:
+	if _estrela_pts.is_empty():
+		for i in ESTRELA_PONTOS * 2:
+			var a := -PI / 2.0 + i * PI / ESTRELA_PONTOS
+			var r := 6.0 if i % 2 == 0 else 2.6
+			_estrela_pts.append(Vector2(9.0, 9.5) + Vector2(cos(a), sin(a)) * r)
+	var e := Control.new()
+	e.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	e.size = Vector2(18, 18)
+	e.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	e.draw.connect(func(): e.draw_colored_polygon(_estrela_pts, Menu.OURO))
+	return e
 
 # pôr na fornalha ou no fogão (André 2026-11-17 e 2026-12-01: "mesmo padrão dos outros: toco e escolho quanto vai, 50, 200, setinha"):
 # pilha abre a janelinha do menu.gd (pedir_qtd) com o máximo que cabe no lugar; cheio ou um só vai direto (o servidor avisa se não couber)

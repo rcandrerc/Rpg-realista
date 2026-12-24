@@ -161,7 +161,7 @@ export const Reputacao = {
       // nunca na terra da outra raça (Juncal e o lado leste de Vael são da Geada: base.js territorioDe); nunca na arena de um
       // chefe do mundo (2026-12-05: no Nv 40 caía "matar 20 maws na Mandíbula Velha", onde só tem o chefe) nem no covil de gruta
       const M = CACA.filter((c) => !c.boss && !c.tunel && (!c.raca || c.raca === r) && [r, 'livre', null].includes(territorioDe(c.x, c.z))), L = M.filter((c) => (c.nivel || 1) <= nv + 2), c = L.length ? L.reduce((a, b) => ((b.nivel || 1) > (a.nivel || 1) ? b : a)) : M.reduce((a, b) => ((b.nivel || 1) < (a.nivel || 1) ? b : a));
-      return { tipo, c: c.id, b: c.bicho, x: c.x, z: c.z, r: c.r || 20, meta: REPUTACAO.cacada.n, dura: REPUTACAO.cacada.dura, lugar: c.nome };
+      return { tipo, c: c.id, b: c.bicho, x: c.x, z: c.z, r: c.area || c.r || 20, meta: REPUTACAO.cacada.n, dura: REPUTACAO.cacada.dura, lugar: c.nome };
     }
     return null;
   },
@@ -345,7 +345,12 @@ export const Reputacao = {
     const A = j.prog.repA, P = this.destinoMissaoRep(j); if (!A || !P) return;
     const dur = VOLTA_VILA.canal, id = j.id;
     // nome: a barra do app diz "Viajando para <lugar>", igual à do totem (André 2026-12-22)
-    this.evento({ t: 'vila', id, fase: 'comeca', dur, x: Math.round(P.x * 100) / 100, z: Math.round(P.z * 100) / 100, missao: 1, nome: A.lugar || REPUTACAO[A.tipo]?.nome || '' });
+    // para: id (André 2026-12-24, "dentro da Casa do Comércio a barrinha não aparece"): o x, z é o DESTINO, e evento com
+    // lugar só vai para quem está perto dele (server/visao.js, VISAO.evento). Longe da missão o aviso nunca chegava: sem
+    // barra e sem montar a área de lá; perto (2ª missão já em Aurora) chegava. Agora vai direto para ele, e os de perto
+    // dele veem o círculo pelo aviso sem lugar (o app acha o corpo pelo id)
+    this.evento({ t: 'vila', id, para: id, fase: 'comeca', dur, x: Math.round(P.x * 100) / 100, z: Math.round(P.z * 100) / 100, missao: 1, nome: A.lugar || REPUTACAO[A.tipo]?.nome || '' });
+    this.evento({ t: 'vila', id, fase: 'comeca', dur });
     this.depois(dur, () => {
       if (this.jogadores.get(id) !== j || j.prog?.repA !== A) return;
       if (j.morto || j.corrida || j.caverna) { this.evento({ t: 'vila', id, fase: 'cancela' }); return; }

@@ -166,7 +166,13 @@ func montar() -> void:
 		_fila.append(_fundo)
 	if dungeon or selo_s >= 0.0:
 		_fila.append(_selo)
-	_fila.append(_enfeites)
+	# FPS 2026-12-23 (Poco, app 5651: cav:_enfeites 129 ms num quadro): os enfeites em pedaços, um por vez na fila
+	# (tochas, cada sala, cascalho, cogumelos), na mesma ordem e com o mesmo resultado de antes
+	_fila.append(_enf_tochas)
+	for i in salas.size():
+		_fila.append(_enf_sala.bind(i))
+	_fila.append(_cascalho)
+	_fila.append(_enf_cogumelos)
 	_fila.append(_juntar)
 
 func desmontar() -> void:
@@ -535,42 +541,48 @@ func _selo() -> void:
 	_pilares(sp, H - 0.4, 0.15, false)
 	_luz(q.p + Vector3(0, 2.2, 0) - Vector3(float(q.dx), 0, float(q.dz)) * 1.0, Color(1.0, 0.62, 0.25), 7.0, 1.0)
 
-func _enfeites() -> void:
-	var dados: Dictionary = {"salas": salas}
-	# tochas nas paredes, alternando os lados, do selo até o fundo
+func _enfeites() -> void: # tudo de uma vez (a fila de montar() faz o mesmo em pedaços)
+	_enf_tochas()
+	for i in salas.size():
+		_enf_sala(i)
+	_cascalho()
+	_enf_cogumelos()
+
+# tochas nas paredes, alternando os lados, do selo até o fundo
+func _enf_tochas() -> void:
 	var s: float = porta + 4.0
 	var lado := 1.0
 	while s < A[A.size() - 1].s - 2.0:
-		var q := _ponto_s(s)
 		_tocha(s, lado) # v2: a cada 9 m, nas salas também (no celular as laterais viravam preto puro)
 		lado = -lado
 		s += 9.0
-	# salas: dois braseiros, cristais e pedras soltas encostadas nas paredes
-	var i := 0
-	for S in dados.get("salas", []):
-		var c := _ponto_s(float(S.s))
-		for ld in [-1.0, 1.0]:
-			if not dungeon:
-				break # caverna aberta: sem braseiro (as tochas e os cristais iluminam)
-			var b := _ponto_s(float(S.s) + ld * 3.0, ld * (float(c.l) - 1.4))
-			_braseiro(b.p)
-		for k in 4:
-			var sk: float = float(S.s) + (k - 1.5) * float(S.r) * 0.5
-			var ld2 := 1.0 if (k + i) % 2 == 0 else -1.0
-			var cq := _ponto_s(sk, ld2 * (float(_ponto_s(sk).l) + folga - 0.2))
-			_cristais(cq.p, 3 + (k % 3), i * 10 + k)
-		if i == dados.get("salas", []).size() - 1: # sala do chefe: 2 cachos grandes (1,2 a 1,5 m), a peça de destaque
-			for ld5 in [-1.0, 1.0]:
-				var gq := _ponto_s(float(S.s) + 2.5 * ld5, ld5 * (float(_ponto_s(float(S.s)).l) + folga - 0.4))
-				_cristais(gq.p, 5, 77 + int(ld5), 1.9)
-		for k in 4:
-			var sk: float = float(S.s) + (k - 1.5) * float(S.r) * 0.55
-			var ld3 := -1.0 if (k + i) % 2 == 0 else 1.0
-			var rq := _ponto_s(sk, ld3 * (float(_ponto_s(sk).l) - 0.2))
-			_rocha(1 + (k + i) % 3, rq.p + Vector3(0, -0.15, 0), float(k) * 1.7, 0.9 + 0.25 * (k % 2))
-		i += 1
-	_cascalho()
-	# cogumelos que brilham perto das paredes do corredor
+
+# uma sala: dois braseiros, cristais e pedras soltas encostadas nas paredes
+func _enf_sala(i: int) -> void:
+	var S = salas[i]
+	var c := _ponto_s(float(S.s))
+	for ld in [-1.0, 1.0]:
+		if not dungeon:
+			break # caverna aberta: sem braseiro (as tochas e os cristais iluminam)
+		var b := _ponto_s(float(S.s) + ld * 3.0, ld * (float(c.l) - 1.4))
+		_braseiro(b.p)
+	for k in 4:
+		var sk: float = float(S.s) + (k - 1.5) * float(S.r) * 0.5
+		var ld2 := 1.0 if (k + i) % 2 == 0 else -1.0
+		var cq := _ponto_s(sk, ld2 * (float(_ponto_s(sk).l) + folga - 0.2))
+		_cristais(cq.p, 3 + (k % 3), i * 10 + k)
+	if i == salas.size() - 1: # sala do chefe: 2 cachos grandes (1,2 a 1,5 m), a peça de destaque
+		for ld5 in [-1.0, 1.0]:
+			var gq := _ponto_s(float(S.s) + 2.5 * ld5, ld5 * (float(_ponto_s(float(S.s)).l) + folga - 0.4))
+			_cristais(gq.p, 5, 77 + int(ld5), 1.9)
+	for k in 4:
+		var sk: float = float(S.s) + (k - 1.5) * float(S.r) * 0.55
+		var ld3 := -1.0 if (k + i) % 2 == 0 else 1.0
+		var rq := _ponto_s(sk, ld3 * (float(_ponto_s(sk).l) - 0.2))
+		_rocha(1 + (k + i) % 3, rq.p + Vector3(0, -0.15, 0), float(k) * 1.7, 0.9 + 0.25 * (k % 2))
+
+# cogumelos que brilham perto das paredes do corredor
+func _enf_cogumelos() -> void:
 	var sc: float = porta + 6.0
 	var n := 0
 	while sc < A[A.size() - 1].s - 2.0:

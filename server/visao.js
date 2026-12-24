@@ -11,6 +11,8 @@
 // Quem sai do raio some no celular (o app esconde o monstro que não veio na foto) e volta quando chega perto de novo.
 // Entrar e sair usam raios diferentes (histerese) para nada ficar piscando na borda.
 
+import zlib from 'node:zlib';
+
 export const VISAO = {
   inimigoEntra: 80, // m: o app esconde o corpo do monstro a 70 m (LONGE_INIMIGO no main.gd), então chega antes
   inimigoSai: 92,
@@ -21,7 +23,9 @@ export const VISAO = {
   // maxBots mais perto ficam com corpo na tela (cada corpo VRoid pesa); o resto continua no mapa e no minimapa
   // 2026-11-11 (André: a vila travava com os 20 aventureiros juntos, FPS 18-40): 55/65 m e no máximo 8 corpos; no app
   // só os 4 mais perto ficam com sombra, contorno e cabelo com mola (online.gd _detalhe_outros)
-  botEntra: 55, botSai: 65, maxBots: 8,
+  // André 2026-12-23 (escolheu 75 m): os bots chegam ao celular antes de entrar na vista (o app desenha até 45 m,
+  // online.gd SOME_LONGE) e a fila veste o Lore deles nesse meio tempo, o mais perto primeiro
+  botEntra: 75, botSai: 85, maxBots: 8,
   meiaVelocidade: 40, // m: corpo mais longe que isso atualiza 10 vezes por segundo em vez de 20 (o app desliza entre as fotos)
   evento: 100, // efeito, número de dano e magia mais longe que isso não vão (ninguém veria)
   mapaCada: 10, // a cada 10 fotos (0,5 s) vai a lista leve de onde está todo mundo (mapa grande e minimapa)
@@ -30,6 +34,11 @@ export const VISAO = {
   // menos de veio m do herói, e cada um só uma vez (de novo só se mudar). O app já faz a árvore voltar sozinho
   // no tempo certo (trabalho.gd), então quem sai da lista não precisa de aviso.
   veio: 140,
+  // árvores plantadas (André 2026-12-23: "quero tirar o limite mas sem afetar performance"): chegam ao app a menos de
+  // veio m e, a mais de plantaSai m, o app recebe [id, 0] e solta a árvore (plantio.gd soltar); na volta ela vem de novo.
+  // O servidor olha só as casas de plantaCasa m perto do herói, de plantaCada em plantaCada fotos (0,5 s) por jogador:
+  // o custo deixa de crescer com o total de árvores do mundo
+  plantaSai: 170, plantaCasa: 64, plantaCada: 10,
 };
 
 // o que muda quase toda foto
@@ -85,13 +94,22 @@ class MonstrosDaFoto {
 }
 const r1 = (n) => Math.round(n * 10) / 10;
 
+// a foto comprimida (mensagem mundoZ, só para o app que pede com "z" na entrada; godot-prototipo/rede.gd abre com
+// decompress_dynamic DEFLATE): o mesmo texto do mundoJ em deflate com cabeçalho zlib. André 2026-12-23 (ping de 600 a
+// 7.000 ms na rede fraca): ~1/3 dos bytes na foto de todo passo e bem menos no desenho das bases. Nível 1: ~0,1 ms por
+// foto. Foto pequena (menos de Z_MIN) vai como texto: null
+export const Z_MIN = 256;
+export function mundoZ(txt) { return txt.length >= Z_MIN ? zlib.deflateSync(txt, { level: 1 }) : null; }
+
 export class Visao {
   // onde(id) -> {x, z} do veio ou da árvore (Simulacao.coletaveis). Sem ele, a lista inteira vai para todos (como antes).
   // coletaveis() -> o Map em que o onde() procura (o MapaContado da Simulacao): com ele, o lugar de cada veio batido fica
   // guardado de um passo para o outro enquanto o Map não muda (lugaresVeios)
   constructor(onde = null, coletaveis = null) {
     this.vendo = new Map(); // sessionId -> Map(id do corpo -> { m: parte que muda, f: parte fixa }) do que ele já recebeu
-    this.plantasVistas = new Map(); // sessionId -> Set(ids das árvores plantadas que ele já recebeu)
+    this.plantasVistas = new Map(); // sessionId -> Map(id da árvore plantada que ele tem -> {x, z}) (só as de perto)
+    this.plantasOlhou = new Map(); // sessionId -> passo em que as árvores perto dele foram olhadas pela última vez
+    this.plantasGrade = null; // { lista, casas: Map("i,k" -> [árvore da foto]) } refeita só quando a lista muda
     this.veiosVistos = new Map(); // sessionId -> Map(id do veio -> chave "cargas@hora de voltar") do que ele já recebeu
     this.onde = onde;
     this.coletaveis = coletaveis;
@@ -99,7 +117,25 @@ export class Visao {
     this.passos = 0;
   }
 
-  esquecer(id) { this.vendo.delete(id); this.veiosVistos.delete(id); this.plantasVistas.delete(id); }
+  esquecer(id) { this.vendo.delete(id); this.veiosVistos.delete(id); this.plantasVistas.delete(id); this.plantasOlhou.delete(id); }
+
+  // as árvores plantadas da foto em casas de VISAO.plantaCasa m (a lista só muda quando alguém planta ou corta)
+  gradePlantas(lista) {
+    if (this.plantasGrade?.lista === lista) return this.plantasGrade.casas;
+    const casas = new Map(), G = VISAO.plantaCasa;
+    for (const p of lista) {
+      const k = Math.floor(p.x / G) + ',' + Math.floor(p.z / G);
+      let l = casas.get(k); if (!l) casas.set(k, (l = [])); l.push(p);
+    }
+    this.plantasGrade = { lista, casas, ids: null };
+    return casas;
+  }
+  // os ids da lista (para ver quem foi cortada), feitos uma vez por lista
+  idsPlantas(lista) {
+    this.gradePlantas(lista);
+    const g = this.plantasGrade;
+    return g.ids || (g.ids = new Set(lista.map((p) => p.id)));
+  }
 
   // uma vez por passo: cada corpo e cada evento viram texto JSON uma vez só (depois cada jogador só junta os dele)
   preparar(foto, eventos) {
@@ -141,7 +177,7 @@ export class Visao {
     let veiosIds = null;
     if (veiosL && this.passos % 20 === 0) { veiosIds = new Set(); const { F, tem } = veiosL; for (let i = 0; i < F.length; i++) if (tem[i]) veiosIds.add(F[i][0]); }
     // árvores plantadas (shared/plantio.js): cada uma vai uma vez para quem chega perto; a que some vai como [id]
-    const plantas = foto.plantadas || [], plantasIds = this.passos % 20 === 0 ? new Set(plantas.map((p) => p.id)) : null;
+    const plantas = foto.plantadas || [], plantasIds = this.passos % 20 === 0 ? this.idsPlantas(plantas) : null;
     return { plantas, plantasIds, agoraMs: foto.agoraMs || Date.now(), veiosIds, foto, lugar, jogadores, mob, evs, total, mapa, veios, veiosL, spots: JSON.stringify(foto.spots || []), carga: JSON.stringify(foto.carga || { packs: [], veic: [] }) };
   }
 
@@ -250,14 +286,27 @@ export class Visao {
       veios = '[' + vs.join(',') + ']';
     }
     let pv = this.plantasVistas.get(id);
-    if (!pv) this.plantasVistas.set(id, (pv = new Set()));
-    const ps = [], r2p = VISAO.veio * VISAO.veio;
-    for (const p of ctx.plantas) {
-      if (pv.has(p.id) || (p.x - px) ** 2 + (p.z - pz) ** 2 > r2p) continue;
-      pv.add(p.id);
-      ps.push(JSON.stringify([...p.a, Math.max(0, Math.round((p.ate - ctx.agoraMs) / 1000))])); // + s até ficar adulta
+    if (!pv) this.plantasVistas.set(id, (pv = new Map()));
+    const ps = [];
+    const olhou = this.plantasOlhou.get(id);
+    if (olhou === undefined || this.passos - olhou >= VISAO.plantaCada) { // de 0,5 em 0,5 s (e logo na entrada)
+      this.plantasOlhou.set(id, this.passos);
+      const r2p = VISAO.veio * VISAO.veio, r2s = VISAO.plantaSai * VISAO.plantaSai;
+      for (const [k, p] of pv) if ((p.x - px) ** 2 + (p.z - pz) ** 2 > r2s) { pv.delete(k); ps.push(JSON.stringify([k, 0])); } // longe: o app solta
+      const casas = this.gradePlantas(ctx.plantas), G = VISAO.plantaCasa, R = VISAO.veio;
+      // posição sem número, infinita ou absurda (1e200): nenhuma casa (o i++ não andaria) e nada perto, como antes
+      if (Number.isFinite(px) && Number.isFinite(pz) && Math.abs(px) < 1e7 && Math.abs(pz) < 1e7) for (let i = Math.floor((px - R) / G), i1 = Math.floor((px + R) / G); i <= i1; i++) {
+        for (let k = Math.floor((pz - R) / G), k1 = Math.floor((pz + R) / G); k <= k1; k++) {
+          const l = casas.get(i + ',' + k); if (!l) continue;
+          for (const p of l) {
+            if (pv.has(p.id) || (p.x - px) ** 2 + (p.z - pz) ** 2 > r2p) continue;
+            pv.set(p.id, { x: p.x, z: p.z });
+            ps.push(JSON.stringify([...p.a, Math.max(0, Math.round((p.ate - ctx.agoraMs) / 1000))])); // + s até ficar adulta
+          }
+        }
+      }
     }
-    if (ctx.plantasIds) for (const k of pv) if (!ctx.plantasIds.has(k)) { pv.delete(k); ps.push(JSON.stringify([k])); } // cortada: some
+    if (ctx.plantasIds) for (const k of pv.keys()) if (!ctx.plantasIds.has(k)) { pv.delete(k); ps.push(JSON.stringify([k])); } // cortada: some
     return `{"foto":{"tempo":${ctx.foto.tempo},"aoi":1,"total":${ctx.total},"jogadores":[${js.join(',')}],"inimigos":[${is.join(',')}],"veios":${veios},"plantadas":[${ps.join(',')}],"spots":${ctx.spots},"carga":${ctx.carga}${ctx.mapa ? `,"mapa":${ctx.mapa}` : ''}},"eventos":[${es.join(',')}]}`;
   }
 }

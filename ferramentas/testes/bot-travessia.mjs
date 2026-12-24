@@ -22,7 +22,7 @@ const por = (o, x, z) => { o.x = x; o.z = z; o.y = fundoAgua(x, z) > 0.05 ? AGUA
 const dist = () => Math.hypot(b.x - d.x, b.z - d.z);
 
 // 1) no Cais de Vael: o dono no fim do cais e o Dario 35 m atrás, em terra. Ele vai reto até o cais (não volta pela cidade)
-const cais = { x: 101.3, z: 454 };
+const CV = MAPA_CLAREIRA.cais.find((k) => k.id === 'cais_porto_vael'), cais = { x: CV.x + Math.sin(CV.ry) * (CV.d / 2 - 1.5), z: CV.z + Math.cos(CV.ry) * (CV.d / 2 - 1.5) }; // mapa novo (2026-12-23): o fim do Cais de Vael
 ok(terraId(cais.x, cais.z) === 0 || fundoAgua(cais.x, cais.z) > 0.05, 'o fim do cais fica sobre a água');
 por(d, cais.x, cais.z); d.y = 0.6;
 let ini = null;
@@ -53,7 +53,7 @@ ok(!!b.bordo && dist() < 12, `navegando, ele vai junto no convés (${dist().toFi
 
 // 3) o dono já está na Ilha do Meio e o Dario em Vael com o barquinho na mochila: vai de barquinho e desce na ilha
 s.veiculo('andre', { acao: 'largar_leme' }); d.prog.navio.chao = null; d.veiculo = null; s.passo(0.05);
-por(d, 241, 624);
+por(d, 1520, 252); // mapa novo: no campo c_i1 da Ilha do Meio
 por(b, ini.x, ini.z);
 ok(terraId(d.x, d.z) > 0 && terraId(b.x, b.z) > 0 && terraId(d.x, d.z) !== terraId(b.x, b.z), 'em terras diferentes');
 let remou = false;

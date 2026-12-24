@@ -1,0 +1,85 @@
+# Simulado acelerado dos clãs bot (ferramentas/simular-bots/semana.mjs) nas máquinas do GitHub, sem tocar o servidor de
+# produção. André 2026-12-22: "teste novo de 10 dias... com as dungeons e essas raids", "quando completar 10 dias... só me
+# passa o relatório, mas não encerra ele não... quero prorrogar mais. Mas se 10 dias tiver algum bug, aí a gente para".
+# Roda à mão (Actions > "Simulado dos clãs bot" > Run workflow). Os 12 clãs vão em 4 máquinas de 3 clãs (um processo com
+# todos levava ~50 min reais por dia de jogo); a raid junta os bots do mesmo lado que estão na mesma máquina.
+# A cada 10 min o log e o JSON vão para o ramo simulacao/<nome>-<grupo> (só esses dois arquivos; nunca na main), então dá
+# para ler o dia 10 com a rodada ainda andando. A rodada para sozinha no fim dos dias pedidos ou perto do limite de 6 h
+# do GitHub; para parar antes: Cancel workflow.
+name: Simulado dos clãs bot
+
+on:
+  workflow_dispatch:
+    inputs:
+      nome:
+        description: 'Nome da rodada (ramo simulacao/<nome>-<grupo>)'
+        required: true
+        default: 'sim10'
+      dias:
+        description: 'Dias de jogo (para antes se chegar perto de 6 h reais)'
+        required: true
+        default: '30'
+      nivel:
+        description: 'Nível inicial de cada líder (id:nível, vírgula)'
+        required: true
+        default: 'gael:25,dario:30,kael:40,varek:55,ulric:70,sigrun:80,thorvald:35,leandro:45,renata:60,romulo:75,moana:50,caetano:65'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: simular-bots-${{ inputs.nome }}
+  cancel-in-progress: false
+
+jobs:
+  grupo:
+    name: simulado (${{ matrix.grupo }})
+    # público: máquinas do GitHub (de graça). Privado: a Oracle, como todo workflow (trava de 26/11, teste
+    # sem-maquina-github.mjs); lá os 4 grupos vão um por vez se só houver uma máquina, então rode com menos dias
+    runs-on: ${{ github.event.repository.private && (vars.RUNNER_SIM || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
+    timeout-minutes: 358
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Geada e Chama juntas em cada máquina (2026-12-23, simulado do zero: o clã Nv 4 pede 250 fragmentos de alma da raça
+          # inimiga, que só caem de quem é do outro lado; com uma raça só por máquina os 12 clãs travaram no Nv 3)
+          - grupo: a
+            clas: geada,chama,geada3
+          - grupo: b
+            clas: chama2,geada2,chama3
+          - grupo: c
+            clas: geada4,chama4,geada5
+          - grupo: d
+            clas: chama5,geada6,chama6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund || npm install --ignore-scripts --no-audit --no-fund
+      - name: Roda e publica o andamento a cada 10 min
+        env:
+          CLAS: ${{ matrix.clas }}
+          NIVEL: ${{ inputs.nivel }}
+          RAMO: simulacao/${{ inputs.nome }}-${{ matrix.grupo }}
+        run: |
+          set -u
+          OUT=$RUNNER_TEMP/sim; mkdir -p $OUT
+          git config user.name "simulado-bots"; git config user.email "simulado-bots@users.noreply.github.com"
+          publica() {
+            grep -v "fora da grade" $OUT/log.txt > $OUT/resumo.txt || true
+            rm -rf $RUNNER_TEMP/pub; mkdir -p $RUNNER_TEMP/pub; cd $RUNNER_TEMP/pub
+            git init -q; cp $OUT/resumo.txt .; [ -f $OUT/todos.json ] && cp $OUT/todos.json .
+            echo "${{ github.sha }} · $CLAS · $(date -u +%FT%TZ)" > estado.txt; [ -f $OUT/fim.txt ] && cat $OUT/fim.txt >> estado.txt
+            git add -A; git -c user.name=simulado-bots -c user.email=simulado-bots@users.noreply.github.com commit -qm "simulado $RAMO"
+            git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/$RAMO || echo "push falhou"
+            cd $GITHUB_WORKSPACE
+          }
+          ( SAIDA=$OUT/todos.json timeout 345m node --max-old-space-size=5000 ferramentas/simular-bots/semana.mjs "${{ inputs.dias }}" 0.25 > $OUT/log.txt 2>&1; echo "fim $?" > $OUT/fim.txt ) &
+          SIM=$!
+          while kill -0 $SIM 2>/dev/null; do sleep 600; publica; done
+          publica
+          cat $OUT/fim.txt

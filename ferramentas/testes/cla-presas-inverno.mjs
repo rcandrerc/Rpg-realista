@@ -6,7 +6,7 @@ import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
 const C = CLAS_NPC.find((c) => c.id === 'geada4');
-ok(C && C.raca === 'geada' && C.lider === 'ulric' && C.n === 'Presas do Inverno', 'clã Presas do Inverno, Geada, líder Ulric');
+ok(C && C.raca === 'geada' && C.lider === 'ulric' && C.n === 'Winter Fangs', 'clã Winter Fangs, Geada, líder Ulric');
 ok(RIVAIS.some((d) => d.id === 'ulric' && d.nivelInicial === 68 && d.justa.raridade === 2), 'Ulric nasce Nv 68 com peças Épicas');
 ok(new Set(CLAS_NPC.map((c) => c.id)).size === CLAS_NPC.length, 'sem id de clã repetido');
 

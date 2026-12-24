@@ -1,0 +1,426 @@
+// KEINGEAM NO MUNDO (parte 2, André 2026-12-23). O corpo dele e o jeito de jogar, SEPARADOS dos outros bots: nada aqui
+// usa o cérebro único (shared/amiga.js, regra-bot.js), e nada lá sabe dele. André: "eu quero ele totalmente desconectado
+// dos outros, porque ele é um experimental mesmo".
+// Ele é um JOGADOR do modo leve (shared/leve.js): o servidor anda o herói pela estrada até onde ele tocou (leveIr), e ele
+// bate com os mesmos botões (leveHab), distribui os pontos (distribuirAtributo), troca de arma (trocarModo), aceita ou
+// recusa time (time) como qualquer um. A única ajuda que jogador não tem é o pulo quando fica travado (André: "o teleporte
+// caso fique travado... pra ele não ficar travado lá 5 horas").
+// A cabeça (shared/keingeam.js) decide quando joga, o humor, a roupa, o que acha de cada um e o que fala; aqui é só o que
+// ela decide virar ação no mundo, e o que acontece no mundo virar notícia para ela.
+// Liga pelo servidor (server/index.js: ligarKeingeam). Sem isso (testes, simulador) ele não existe no mundo.
+import { KEINGEAM, CACA, LORE, AMIGOS, CHAT, CLA } from './dados.js';
+import { Keingeam } from './keingeam.js';
+import { HABS } from './progresso.js';
+import { terraId } from './rota.js';
+
+const K = KEINGEAM, J = K.jogo;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const ARMA = { Espada: { hab: 'espada_basico', barra: 'espada', atr: ['for', 'for', 'vit'] }, Magia: { hab: 'cajado_basico', barra: 'cajado', atr: ['int', 'int', 'vit'] } };
+
+export const KeingeamMundo = {
+  // o servidor liga com o save (tabela mundo 'npc:keingeam'): { cabeca, prog }. relogio: ms de verdade (testes passam outro)
+  ligarKeingeam(salvo = null, relogio = () => Date.now()) {
+    const cab = new Keingeam(salvo?.cabeca || null, salvo?.cabeca ? 7 : (Date.now() & 0x7fffffff));
+    cab.s.mundo = true; // o nível vem do jogo de verdade, não da conta de horas da cabeça
+    cab.s.online = false; // o corpo ainda não está no mundo: se a sessão continua, o próximo passo faz ele entrar de novo (antes, depois de reiniciar o servidor o save dizia online e ele nunca voltava)
+    this.kein = { cab, prog: salvo?.prog || null, j: null, relogio, acc: 0, luta: 0, fila: [], sujo: true, salvoT: 0, juntos: {}, trava: null, pulos: 0 };
+    return this.kein;
+  },
+  ehKeingeam(c) { return !!this.kein && c === K.conta; },
+  agoraKein() { return this.kein.relogio(); },
+
+  // ---------------- o passo ----------------
+  passoKeingeam(dt) {
+    const k = this.kein; if (!k) return;
+    const t = this.agoraKein();
+    for (let i = k.fila.length - 1; i >= 0; i--) if (k.fila[i].em <= t) { const f = k.fila.splice(i, 1)[0]; try { f.fazer(); } catch (e) { console.error('keingeam: fila deu erro:', e); } }
+    if (k.j) { k.luta += dt; if (k.luta >= J.pensa) { const d = k.luta; k.luta = 0; try { this.jogarKeingeam(k.j, d, t); } catch (e) { console.error('keingeam: jogar deu erro:', e); } } }
+    k.acc += dt; if (k.acc < 1) return; k.acc = 0;
+    const contas = [];
+    for (const o of this.jogadores.values()) if (o !== k.j && !o.bot && o.conta && !o.criando && k.cab.s.pessoas[o.conta]) contas.push({ conta: o.conta, online: true, ocupado: this.emCombate(o) });
+    for (const a of k.cab.passo(t, contas)) this.fazerKeingeam(a, t);
+    if (k.j) this.notarKeingeam(k.j, t);
+  },
+  // o que a cabeça decidiu vira ação
+  fazerKeingeam(a, t) {
+    const k = this.kein;
+    if (a.tipo === 'entrou') return this.entrarKeingeam(t);
+    if (a.tipo === 'saiu') return this.sairKeingeam();
+    if (a.tipo === 'pedido') return this.respostaPedidoKeingeam(a.conta, a, t); // pedido que chegou com ele fora
+    if (a.fala) this.dizerKeingeam(a.conta, a.fala, a.atraso, a.canal);
+    if (a.acao) this.acaoKeingeam(a.acao, t, a.atraso || 0);
+  },
+  acaoKeingeam(ac, t, atraso = 0) {
+    const k = this.kein, depois = (fn) => k.fila.push({ em: t + (atraso + 1) * 1000, fazer: fn });
+    if (ac.tipo === 'desfazer') return depois(() => this.desfazerKeingeam(ac.conta));
+    if (ac.tipo === 'pedirAmizade') return depois(() => this.pedirAmizadeKeingeam(ac.conta));
+    if (ac.tipo === 'time') return depois(() => { const o = this.porConta(ac.conta); if (o && k.j && !o.time?.membros?.includes(k.j.id)) this.time(K.id, { acao: 'convidar', com: o.id }); });
+    if (ac.tipo === 'cacarJunto' || ac.tipo === 'ajudar') k.junto = { conta: ac.conta, ate: t + 90 * 60e3 };
+  },
+
+  // ---------------- corpo: entra e sai do jogo como gente ----------------
+  entrarKeingeam(t) {
+    const k = this.kein; if (k.j) return;
+    const j = this.adicionarJogador(K.id, K.nome, J.visual, { aparencia: J.aparencia, progresso: k.prog });
+    j.conta = K.conta; j.leve = true; j.criando = false; j.ciente = true; j.kein = true;
+    if (!j.prog.raca) j.prog.raca = K.raca;
+    k.j = j; k.prog = j.prog; k.sujo = true; k.trava = null; k.pulos = 0; k.alvo = null; k.campo = null;
+    this.vestirKeingeam(j);
+    this.armaDaSessaoKeingeam(j, t);
+    j.amigos = new Map(Object.values(k.cab.s.pessoas).filter((P) => P.amigo).map((P) => [P.conta, P.nome]));
+    k.nivel = j.prog.nivel; k.cab.s.nivel = j.prog.nivel;
+    for (const o of this.jogadores.values()) if (o !== j && o.amigos?.has(K.conta)) { this.evento({ t: 'aviso', para: o.id, texto: `Seu amigo ${K.nome} entrou no jogo` }); this.enviarAmigos(o); }
+  },
+  sairKeingeam() {
+    const k = this.kein, j = k.j; if (!j) return;
+    this.contarArmaKeingeam(j);
+    this.saiuComVeiculo?.(j); this.guardarPosicao(j);
+    k.prog = j.prog; k.sujo = true; k.j = null;
+    this.removerJogador(j.id);
+  },
+  // a roupa que a cabeça escolheu para o dia (a peça do peito e as partes do mesmo conjunto)
+  vestirKeingeam(j) {
+    const roupa = this.kein.cab.s.dia?.roupa; if (!roupa || !LORE.pecas[roupa]) return;
+    const lore = { peito: roupa }, pt = LORE.partes?.[roupa];
+    if (pt) for (const l of ['baixo', 'pe']) if (pt[l] && LORE.pecas[pt[l]]?.[2]?.includes(j.visual)) lore[l] = pt[l];
+    j.prog.lore = lore; j.loreBot = true; j.progSujo = true;
+    this.loreAparencia(j);
+  },
+
+  // ---------------- espada ou magia: ele mesmo decide ----------------
+  // no começo alterna a cada J.testaArma.troca min de jogo; com J.testaArma.min min de cada fica com a que rendeu mais
+  // (abates por minuto, morte pesa). Depois disso só troca se a escolhida começar a dar muita morte (a cabeça reavalia)
+  armaDaSessaoKeingeam(j, t) {
+    const s = this.kein.cab.s, A = (s.armas ||= { Espada: { abates: 0, mortes: 0, min: 0 }, Magia: { abates: 0, mortes: 0, min: 0 } });
+    if (!s.arma && A.Espada.min >= J.testaArma.min && A.Magia.min >= J.testaArma.min) {
+      const nota = (x) => x.abates / Math.max(1, x.min) - x.mortes * 0.15;
+      s.arma = nota(A.Magia) > nota(A.Espada) ? 'Magia' : 'Espada';
+      this.kein.cab.anotar(t, 'arma', `escolheu ${s.arma === 'Magia' ? 'o cajado' : 'a espada'} (espada ${nota(A.Espada).toFixed(2)}, cajado ${nota(A.Magia).toFixed(2)})`);
+    }
+    const modo = s.arma || (A.Espada.min <= A.Magia.min ? 'Espada' : 'Magia');
+    if (j.leveRota) this.leveParar(K.id, null);
+    this.trocarModo(K.id, modo);
+    this.kein.armaDesde = t; this.kein.modo = modo;
+  },
+  contarArmaKeingeam(j) {
+    const k = this.kein, A = k.cab.s.armas?.[k.modo]; if (!A || !k.armaDesde) return;
+    A.min += (this.agoraKein() - k.armaDesde) / 60e3; k.armaDesde = this.agoraKein();
+  },
+  // pontos de atributo: como quem joga de espada (força) ou de cajado (inteligência), com vitalidade
+  pontosKeingeam(j) {
+    const ordem = this.kein.cab.s.arma ? ARMA[this.kein.cab.s.arma].atr : ['for', 'int', 'vit']; // testando as duas: meio a meio
+    let i = 0; while (j.prog.pontos > 0 && i < 50) { this.distribuirAtributo(j.id, ordem[(j.prog.atr?.for + j.prog.atr?.int + j.prog.atr?.vit + i) % ordem.length]); i++; }
+  },
+
+  // ---------------- jogar: caçar como gente ----------------
+  jogarKeingeam(j, dt, t) {
+    const k = this.kein;
+    if (j.morto) { if (!k.morreu) { k.morreu = true; const A = k.cab.s.armas?.[k.modo]; if (A) A.mortes++; k.cab.anotar(t, 'morreu', `morreu (${k.modo})`); k.alvo = null; } return; }
+    k.morreu = false;
+    if (j.prog.pontos > 0) this.pontosKeingeam(j);
+    if (!k.cab.s.arma && (t - k.armaDesde) / 60e3 >= J.testaArma.troca && !this.emCombate(j)) { this.contarArmaKeingeam(j); this.armaDaSessaoKeingeam(j, t); }
+    if (j.conviteTime && j.conviteTime.ate >= this.tempo) this.conviteTimeKeingeam(j, t);
+    if (j.pedidoTroca || j.troca || k.trocaAntes) this.trocaKeingeam(j, t);
+    if (j.troca && !this.emCombate(j)) { this.leveParar(K.id, null); return; } // trocando: fica parado como gente, sem sair caçando
+    if (j.prog.nivel !== k.nivel) { const subiu = j.prog.nivel > k.nivel; k.nivel = j.prog.nivel; if (subiu) k.cab.subiuNivel?.(j.prog.nivel, t); }
+    if (!j.prog.cla && (j.prog.nivel | 0) >= (CLA.fundarNv | 0) && !this.emCombate(j)) this.claKeingeam(j, t);
+    if (this.destravarKeingeam(j, t)) return;
+    if (k.conversa && (t > k.conversa.ate || this.emCombate(j))) k.conversa = null;
+    if (k.conversa) { // parado conversando no Local
+      const o = this.porConta(k.conversa.conta);
+      if (j.leveRota) this.leveParar(K.id, null);
+      if (o) j.ry = Math.atan2(o.x - j.x, o.z - j.z);
+      return;
+    }
+    // vida baixa: corre para longe dos monstros e espera a vida voltar; encurralado (fugiu e eles continuam em cima), luta
+    if (j.vida < j.vidaMax * J.foge || (k.recuando && j.vida < j.vidaMax * J.volta)) {
+      if (!k.recuando) { k.recuando = true; k.alvo = null; k.fugas = 0; }
+      if (j.leveRota) return;
+      let perto = null, md = 7;
+      for (const e of this.inimigos) { if (e.morto || e.sub || e.cr) continue; const d = dist(e, j); if (d < md) { md = d; perto = e; } }
+      if (!perto) { k.fugas = 0; return; } // longe deles: descansa
+      if (k.fugas >= 2) return this.baterKeingeam(j, perto, t);
+      k.fugas++;
+      const d = md || 1; this.leveIrKein(j, { x: j.x + (j.x - perto.x) / d * 30, z: j.z + (j.z - perto.z) / d * 30 });
+      return;
+    }
+    k.recuando = false;
+    // com alguém: caça perto dessa pessoa (time ou "bora caçar")
+    const junto = this.juntoKeingeam(j, t);
+    if (junto && dist(junto, j) > 25) { if (!j.leveRota || dist(j.leveRota.pontos[j.leveRota.pontos.length - 1], junto) > 8) this.leveIrKein(j, { x: junto.x, z: junto.z }); return; }
+    const centro = junto || this.campoKeingeam(j);
+    if (!centro) return;
+    let e = k.alvo && this.inimigos.find((o) => o.id === k.alvo && !o.morto);
+    if (!e) {
+      if (k.alvo) { const A = k.cab.s.armas?.[k.modo]; if (A && this.tempo - (k.bateuT ?? -99) < 4) A.abates++; k.alvo = null; }
+      e = this.presaKeingeam(j, centro);
+      if (!e) { if (dist(centro, j) > 12 && !j.leveRota) this.leveIrKein(j, { x: centro.x, z: centro.z }); return; }
+      k.alvo = e.id; this.leveMirar(K.id, e.id);
+    }
+    this.baterKeingeam(j, e, t);
+  },
+  // parte 4 (André 23/12: "fundar o clã quando o jogo deixar"): funda pelo mesmo comando do botão do jogador (cla 'fundar'),
+  // no nível em que o jogo deixa (CLA.fundarNv); o nome é dele (J.cla.nomes, o primeiro que estiver livre e for válido)
+  claKeingeam(j, t) {
+    const k = this.kein; if ((k.claT ?? -99) > this.tempo - 60) return; k.claT = this.tempo;
+    for (const n of J.cla.nomes) { this.cla(j.id, { acao: 'fundar', nome: n }); if (j.prog.cla) break; }
+    if (!j.prog.cla) return;
+    k.cab.fundouCla(j.prog.cla.n, t); k.sujo = true;
+  },
+  leveIrKein(j, p, extra = {}) { j.leveIrT = -9; this.leveIr(K.id, { x: p.x, z: p.z, nome: '', ...extra }); },
+  // o campo do nível dele (mais alto que ele aguenta, na terra dele, não muito longe); recalcula quando sobe de nível
+  campoKeingeam(j) {
+    const k = this.kein;
+    if (k.campo && k.campoNv === j.prog.nivel) return k.campo;
+    const terra = terraId(j.x, j.z), nv = j.prog.nivel;
+    let melhor = null, nota = -Infinity;
+    for (const c of CACA) {
+      if (c.nivel > nv + J.campoAcima || terraId(c.x, c.z) !== terra) continue;
+      const d = dist(c, j); if (d > J.campoLonge && melhor) continue;
+      const n = c.nivel * 10 - d / 25; if (n > nota) { nota = n; melhor = c; }
+    }
+    k.campo = melhor; k.campoNv = nv;
+    return melhor;
+  },
+  // o monstro mais perto do centro (campo ou amigo), do nível que ele aguenta
+  presaKeingeam(j, centro) {
+    const r = (centro.r || 20) + 8, nv = j.prog.nivel;
+    let melhor = null, md = Infinity;
+    for (const e of this.inimigos) {
+      if (e.morto || e.sub || e.cr || e.bm || (e.nivel || 1) > nv + J.presaAcima || dist(e, centro) > r) continue;
+      const d = dist(e, j); if (d < md) { md = d; melhor = e; }
+    }
+    return melhor;
+  },
+  baterKeingeam(j, e, t) {
+    const k = this.kein, A = ARMA[j.modo === 'Magia' ? 'Magia' : 'Espada'], d = dist(e, j);
+    if (j.modo === 'Magia') {
+      if (d > J.distancia.magia + 1.5) { if (!j.leveRota || this.tempo - (k.irT ?? -9) > 1.5) { k.irT = this.tempo; this.leveIrKein(j, { x: e.x - (e.x - j.x) / d * J.distancia.magia, z: e.z - (e.z - j.z) / d * J.distancia.magia }); } return; }
+      // colado nele: recua um passo de vez em quando, não sempre (o monstro corpo a corpo segue, e recuar toda hora virava
+      // um vai e vem sem bater nunca; André 2026-12-24 "andando pra um lado pro outro que nem um maluco, sem usar skill")
+      if (d < J.distancia.perto && !(j.trava > 0) && this.tempo - (k.recuoT ?? -99) > J.distancia.recuaCada) { k.recuoT = this.tempo; this.leveIrKein(j, { x: j.x + (j.x - e.x) / (d || 1) * 5, z: j.z + (j.z - e.z) / (d || 1) * 5 }); return; }
+      if (j.leveRota && this.tempo - (k.recuoT ?? -99) < 1.2) return; // termina o passo para trás
+      if (j.leveRota) this.leveParar(K.id, null);
+    } else if (d > (HABS[A.hab].persegue || 12)) { if (!j.leveRota || this.tempo - (k.irT ?? -9) > 1.5) { k.irT = this.tempo; this.leveIrKein(j, e, { alvo: e.id }); } return; }
+    // uma skill da barra de vez em quando (pronta, com mana); senão o golpe básico
+    const barra = j.prog.barras?.[A.barra] || [];
+    const sk = this.tempo - (k.skillT ?? -9) > 2.5 ? barra.find((h) => HABS[h] && !HABS[h].basico && (HABS[h].libera || 1) <= j.prog.nivel && (j.cds[h] || 0) <= this.tempo && j.mana >= (HABS[h].mana || 0) + 5) : null;
+    if (sk) k.skillT = this.tempo;
+    k.bateuT = this.tempo;
+    this.leveHab(K.id, sk || A.hab);
+  },
+  juntoKeingeam(j, t) {
+    const k = this.kein;
+    // quem está muito acima dele não serve de centro de caça: perto dele só tem monstro alto e ele ficava andando atrás sem bater
+    if (j.time) { const T = j.time; for (const id of T.membros) { const o = this.jogadores.get(id); if (o && o !== j && !o.bot && Math.abs((o.prog?.nivel || 1) - j.prog.nivel) <= J.juntoNiveis) return o; } }
+    if (k.junto && k.junto.ate > t) { const o = this.porConta(k.junto.conta); if (o && !o.morto && Math.abs((o.prog?.nivel || 1) - j.prog.nivel) <= J.juntoNiveis) return o; }
+    k.junto = null; return null;
+  },
+  // travado (querendo andar e não sai do lugar): o pulo que jogador não tem. Primeiro para o ponto seguinte do caminho;
+  // sem caminho, para um lugar livre perto. Depois de J.trava.desiste pulos no mesmo alvo, larga o alvo
+  destravarKeingeam(j, t) {
+    const k = this.kein, e = j.entrada, Q = J.trava;
+    const quer = e && Math.hypot(e.mx, e.mz) > 0.15 && !j.veiculo && !(j.trava > 0) && !j.esc;
+    if (!quer) { if (k.trava && this.tempo - k.trava.t > 3) k.trava = null; return false; }
+    if (!k.trava) { k.trava = { x: j.x, z: j.z, t: this.tempo }; return false; }
+    if (this.tempo - k.trava.t < Q.seg) return false;
+    const andou = Math.hypot(j.x - k.trava.x, j.z - k.trava.z);
+    k.trava = { x: j.x, z: j.z, t: this.tempo };
+    if (andou > Q.raio) { k.pulos = 0; return false; }
+    const R = j.leveRota, w = R?.pontos?.[Math.min(R.i + 1, R.pontos.length - 1)];
+    const livre = (x, z) => terraId(x, z) !== 0 && Math.abs(this.terreno.altura(x, z, j.y + 2) - j.y) < 2.5 && this.livreParaHeroi({ ...j, y: this.terreno.altura(x, z, j.y + 2) }, x, z);
+    let p = w && dist(w, j) <= Q.pulo * 2 && livre(w.x, w.z) ? w : null;
+    // um lugar livre a pelo menos 2 m (perto demais é o mesmo canto onde travou), começando pela frente
+    for (let r = 2; !p && r <= Q.pulo; r += 1) for (let i = 0; i < 12 && !p; i++) {
+      const ang = (j.ry || 0) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 6), x = j.x + Math.sin(ang) * r, z = j.z + Math.cos(ang) * r;
+      if (livre(x, z)) p = { x, z };
+    }
+    if (!p) return false;
+    const de = { x: Math.round(j.x), z: Math.round(j.z) };
+    j.x = p.x; j.z = p.z; j.y = this.terreno.altura(p.x, p.z, j.y + 2); j.vy = 0; j.chao = true;
+    k.cab.anotar(t, 'destrava', `travado em ${de.x}, ${de.z}: pulou para ${Math.round(p.x)}, ${Math.round(p.z)}`);
+    if (++k.pulos >= Q.desiste) { k.pulos = 0; k.alvo = null; k.campo = null; this.leveParar(K.id, null); }
+    return true;
+  },
+  // o que aconteceu no mundo vira notícia para a cabeça (por enquanto: lutar perto de alguém da mesma raça)
+  notarKeingeam(j, t) {
+    const k = this.kein; if (!this.emCombate(j)) return;
+    for (const o of this.jogadores.values()) {
+      if (o === j || o.bot || o.criando || !o.conta || this.outraRaca?.(o, j) || dist(o, j) > J.lutaJunto.raio || !this.emCombate(o)) continue;
+      if (t - (k.juntos[o.conta] || 0) < J.lutaJunto.entre * 1000) continue;
+      k.juntos[o.conta] = t;
+      const f = k.cab.evento(o.conta, o.nome, 'lutaramJuntos', t, { lugar: k.campo?.nome });
+      if (f?.fala) this.dizerKeingeam(o.conta, f.fala, f.atraso, 'local');
+    }
+  },
+
+  // ---------------- conversa ----------------
+  // alguém falou com ele (privado, time ou perto, no Local)
+  ouvirKeingeam(msg) {
+    const k = this.kein; if (!k || !msg || msg.c === K.conta) return;
+    const praMim = (msg.canal === 'pm' && msg.alvo === K.conta) || (msg.canal === 'time' && msg.membros?.includes(K.conta)) || (msg.canal === 'local' && msg.ouvem?.includes(K.conta));
+    if (!praMim) return;
+    const t = this.agoraKein(), o = this.porConta(msg.c);
+    const r = k.cab.ouvir(msg.c, msg.nome, msg.texto, t, { ocupado: k.j ? this.emCombate(k.j) : false });
+    if (!r) return;
+    const canal = msg.canal === 'pm' ? 'pm' : msg.canal;
+    // IA de teste (KEINGEAM.ia, desligada de fábrica; só no servidor): reescreve a fala das regras; se falhar, vale a das regras
+    if (r.fala && K.ia?.ligado && this.falaIaKein) {
+      const P = k.cab.s.pessoas[msg.c] || {};
+      this.falaIaKein({ nome: msg.nome, texto: msg.texto, fala: r.fala, humor: k.cab.s.humor, apreco: P.apreco || 0, amigo: !!P.amigo, chat: (k.cab.s.chat || []).filter((e) => e.de === msg.nome || e.para === msg.nome) })
+        .then((v) => { if (v) k.cab.anotarConversa(this.agoraKein(), { para: msg.nome, ia: v }); this.dizerKeingeam(msg.c, v || r.fala, r.atraso, canal); }, () => this.dizerKeingeam(msg.c, r.fala, r.atraso, canal));
+    } else if (r.fala) this.dizerKeingeam(msg.c, r.fala, r.atraso, canal);
+    if (r.acao) this.acaoKeingeam(r.acao, t, r.atraso || 0);
+    // falaram com ele no Local: como gente, ele para, vira para quem falou e responde ali mesmo (antes seguia correndo e a
+    // resposta, uns segundos depois, saía como sussurro porque ele já estava longe; André 2026-12-24 "passou correndo e me ignorou")
+    if (o && k.j && msg.canal === 'local' && !this.emCombate(k.j)) k.conversa = { conta: msg.c, ate: t + ((r.atraso || 0) + J.conversaParado) * 1000 };
+  },
+  // a fala sai depois do tempo de ler e digitar (atraso, em s)
+  dizerKeingeam(conta, texto, atraso = 0, canal = 'pm') {
+    const k = this.kein; if (!texto) return;
+    k.fila.push({ em: this.agoraKein() + Math.max(0, atraso) * 1000, fazer: () => {
+      const j = k.j, o = this.porConta(conta) || null;
+      if (!o && !this.onlineFora?.(conta)) return; // a pessoa saiu: fala para ninguém não
+      if (canal === 'local' && j && o) {
+        if (dist(o, j) > CHAT.local) canal = 'pm'; else { const msg = { canal: 'local', c: K.conta, nome: K.nome, texto, hora: Date.now(), id: j.id, ouvem: this.ouvemLocal(j) }; this.receberChat(msg); return; }
+      }
+      if (canal === 'time' && j?.time) { const msg = { canal: 'time', c: K.conta, nome: K.nome, texto, hora: Date.now(), membros: this.contasDoTime(j.time) }; return this.aoChatAmiga ? this.aoChatAmiga(msg) : this.receberChat(msg); }
+      const msg = { canal: 'pm', c: K.conta, nome: K.nome, texto, hora: Date.now(), alvo: conta, alvoNome: o?.nome || k.cab.s.pessoas[conta]?.nome || '' };
+      if (this.aoChatAmiga) this.aoChatAmiga(msg); else this.receberChat(msg); // aoChatAmiga (servidor): entra no histórico e chega aqui
+      for (const s of this.sims()) if (s !== this) s.receberChat(msg); // e em outra sala, se a pessoa estiver lá
+    } });
+  },
+  // troca como jogador, pelos mesmos comandos (this.troca): aceita o pedido de quem gosta, não põe nada dele, tranca e
+  // confirma quando o outro trancou; ganhou item ou ouro = presente (apreço). Tudo vai para a mochila dele, que salva.
+  trocaKeingeam(j, t) {
+    const k = this.kein, J2 = J.troca, p = j.pedidoTroca;
+    if (p && p.ate >= this.tempo && k.trocaVista !== p && !j.troca) {
+      k.trocaVista = p;
+      const o = this.jogadores.get(p.de); if (!o) return;
+      const P = k.cab.pessoa(o.conta, o.nome), quer = (P.amigo || P.apreco >= J2.aceita) && P.magoa < 0.4;
+      if (!quer || this.emCombate(j)) {
+        this.troca(j.id, { acao: 'recusar', com: p.de });
+        const f = k.cab.falar(quer ? 'trocaOcupado' : 'trocaNao', P, t); if (f?.fala) this.dizerKeingeam(o.conta, f.fala, f.atraso, 'pm');
+        return;
+      }
+      k.trocaAntes = { ouro: j.prog.ouro || 0, itens: j.prog.mochila.reduce((s, x) => s + (x ? x.n || 1 : 0), 0), conta: o.conta, nome: o.nome, desde: this.tempo };
+      this.troca(j.id, { acao: 'aceitar', com: p.de });
+      if (!j.troca) k.trocaAntes = null;
+      return;
+    }
+    const T = j.troca, A = k.trocaAntes;
+    if (T) {
+      const eu = T.of[j.id], outro = T.of[T.a === j.id ? T.b : T.a];
+      if (!A || this.tempo - A.desde > J2.espera) return this.troca(j.id, { acao: 'cancelar' });
+      const deu = (outro.ouro || 0) > 0 || outro.itens.length > 0;
+      if (outro.tranca && !eu.tranca && deu && this.tempo - (outro.trancaT ??= this.tempo) >= J2.pensa) this.troca(j.id, { acao: 'trancar', v: true });
+      else if (outro.tranca && eu.tranca && !eu.ok) this.troca(j.id, { acao: 'confirmar' });
+      return;
+    }
+    if (A) { // a troca fechou: ganhou alguma coisa?
+      k.trocaAntes = null; k.sujo = true;
+      const itens = j.prog.mochila.reduce((s, x) => s + (x ? x.n || 1 : 0), 0);
+      if ((j.prog.ouro || 0) > A.ouro || itens > A.itens) {
+        k.cab.evento(A.conta, A.nome, 'presente', t);
+        k.cab.anotar(t, 'presente', `ganhou presente de ${A.nome} (ouro ${A.ouro} -> ${j.prog.ouro || 0}, itens ${A.itens} -> ${itens})`);
+        const f = k.cab.falar('presenteObrigado', k.cab.pessoa(A.conta, A.nome), t); if (f?.fala) this.dizerKeingeam(A.conta, f.fala, f.atraso, 'pm');
+      }
+    }
+  },
+  conviteTimeKeingeam(j, t) {
+    const k = this.kein, p = j.conviteTime; j.conviteTime = { ...p, visto: true };
+    if (p.visto) return;
+    const o = this.jogadores.get(p.de); if (!o) return;
+    const P = k.cab.pessoa(o.conta, o.nome), r = k.cab.decidirConvite(P, 'conviteTime', t);
+    const sim = r?.acao?.tipo === 'time';
+    k.fila.push({ em: t + Math.min(r?.atraso || 3, 2 + this.kein.cab.sorte() * 5) * 1000, fazer: () => { if (k.j?.conviteTime?.de === o.id) this.time(K.id, { acao: sim ? 'aceitar' : 'recusar', com: o.id }); } });
+    if (r?.fala) this.dizerKeingeam(o.conta, r.fala, r.atraso, 'pm');
+  },
+
+  // ---------------- amizade: igual entre jogadores, mas quem decide é a cabeça dele ----------------
+  // a lista de quem entra: ele aparece se a cabeça diz que são amigos; o pedido que ele mandou e ainda não teve resposta
+  amigosKeingeam(j) {
+    const P = this.kein?.cab.s.pessoas[j.conta]; if (!P) return;
+    if (P.amigo && j.amigos.size < AMIGOS.max) j.amigos.set(K.conta, K.nome); else j.amigos.delete(K.conta);
+    if (!P.amigo && P.meuPedido) j.pedidosRec.set(K.conta, K.nome);
+  },
+  // a busca pelo nome acha ele (só ele: os outros bots ficaram fora da lista, AMIGOS.bots)
+  buscaKeingeam(termo, achou) {
+    if (!this.kein) return;
+    const tira = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+    if (tira(K.nome).includes(tira(termo)) && !achou.some((a) => a.c === K.conta)) achou.unshift({ c: K.conta, nome: K.nome });
+  },
+  pedidoKeingeam(j) {
+    const k = this.kein, t = this.agoraKein(), aviso = (texto) => this.evento({ t: 'aviso', para: j.id, texto });
+    if (j.amigos.has(K.conta)) return aviso(`${K.nome} já é seu amigo`);
+    if (j.pedidosEnv.has(K.conta)) return aviso(`Pedido já enviado para ${K.nome}`);
+    if (j.amigos.size >= AMIGOS.max) return aviso(`Sua lista já tem ${AMIGOS.max} amigos`);
+    { const ele = { prog: { raca: K.raca } }; if (this.outraRaca?.(j, ele)) return aviso(`${K.nome} é da ${this.nomeRaca(ele)}: aqui é guerra`); }
+    const r = k.cab.pedidoAmizade(j.conta, j.nome, t);
+    j.pedidosEnv.set(K.conta, K.nome);
+    aviso(`Pedido de amizade enviado para ${K.nome}`);
+    if (r.aceita !== null) this.respostaPedidoKeingeam(j.conta, r, t);
+  },
+  // a resposta dele chega depois de ler (como gente): vira amigo ou recusa, e às vezes fala por quê
+  respostaPedidoKeingeam(conta, r, t) {
+    const k = this.kein;
+    k.fila.push({ em: t + ((r.atraso || 4) + 2) * 1000, fazer: () => {
+      this.noJogo(conta, (o, s) => {
+        o.pedidosEnv?.delete(K.conta);
+        if (r.aceita) { o.amigos.set(K.conta, K.nome); s.evento({ t: 'aviso', para: o.id, texto: `${K.nome} agora é seu amigo!` }); }
+        else s.evento({ t: 'aviso', para: o.id, texto: `${K.nome} recusou o pedido de amizade` });
+        s.enviarAmigos(o);
+      });
+      if (r.aceita && k.j) k.j.amigos.set(conta, k.cab.s.pessoas[conta]?.nome || '');
+      k.sujo = true;
+    } });
+    if (r.fala) this.dizerKeingeam(conta, r.fala, (r.atraso || 4) + 3, 'pm');
+  },
+  // ele mesmo manda o pedido (a cabeça gostou da pessoa)
+  pedirAmizadeKeingeam(conta) {
+    const k = this.kein, P = k.cab.s.pessoas[conta]; if (!P || P.amigo) return;
+    P.meuPedido = this.agoraKein(); k.sujo = true;
+    this.noJogo(conta, (o, s) => {
+      if (o.amigos.size >= AMIGOS.max) return;
+      o.pedidosRec.set(K.conta, K.nome);
+      s.evento({ t: 'amigo', para: o.id, fase: 'pedidoC', c: K.conta, nome: K.nome, dur: AMIGOS.pedido });
+      s.enviarAmigos(o);
+    });
+  },
+  // o jogador respondeu o pedido que ele mandou
+  respostaMeuPedidoKeingeam(j, aceitou) {
+    const k = this.kein, t = this.agoraKein(), P = k.cab.s.pessoas[j.conta];
+    j.pedidosRec.delete(K.conta);
+    if (P) P.meuPedido = 0;
+    const f = k.cab.respostaMeuPedido(j.conta, aceitou, t);
+    if (aceitou) { j.amigos.set(K.conta, K.nome); k.j?.amigos.set(j.conta, j.nome); this.evento({ t: 'aviso', para: j.id, texto: `${K.nome} agora é seu amigo!` }); }
+    this.enviarAmigos(j); k.sujo = true;
+    if (f?.fala) this.dizerKeingeam(j.conta, f.fala, f.atraso, 'pm');
+  },
+  // o jogador tirou ele da lista
+  removidoKeingeam(j) {
+    const k = this.kein, t = this.agoraKein();
+    j.amigos.delete(K.conta); k.j?.amigos.delete(j.conta);
+    k.cab.removido(j.conta, j.nome, t); k.sujo = true;
+    this.enviarAmigos(j);
+    this.evento({ t: 'aviso', para: j.id, texto: `${K.nome} saiu da sua lista de amigos` });
+  },
+  // ele tirou o jogador da lista (a cabeça desfez a amizade): some da lista dos dois, sem aviso (como gente faz)
+  desfazerKeingeam(conta) {
+    const k = this.kein; k.j?.amigos.delete(conta); k.sujo = true;
+    this.noJogo(conta, (o, s) => { if (o.amigos.delete(K.conta)) s.enviarAmigos(o); });
+  },
+
+  // ---------------- save ----------------
+  // { cabeca, prog } a cada J.salvar s (ou quando mudou algo de amizade); o servidor grava na tabela mundo
+  keingeamParaSalvar(forcar = false) {
+    const k = this.kein; if (!k) return null;
+    const t = this.agoraKein();
+    if (!forcar && !k.sujo && !k.j && t - k.salvoT < J.salvar * 1000) return null;
+    if (k.j) { this.contarArmaKeingeam(k.j); this.guardarPosicao(k.j); k.prog = k.j.prog; }
+    k.sujo = false; k.salvoT = t;
+    return { cabeca: k.cab.s, prog: k.prog };
+  },
+  // para o André perguntar ao Claude (nunca vai para o jogo): o apreço escondido por conta
+  aprecoKeingeam(conta) { return this.kein?.cab.apreco(conta) || null; },
+};

@@ -17,7 +17,9 @@ const a = s.adicionarJogador('A', 'André', undefined, { conta: 1 });
 a.criando = false; a.ciente = true; a.prog.ouro = 90000; a.prog.nivel = 80; a.x = pc.x; a.z = pc.z;
 s.cla('A', { acao: 'fundar', nome: 'Brasil' }); a.prog.cla.nv = 4; a.prog.cla.cofre = 99999;
 s.cla('A', { acao: 'base' }); ev();
-const B = s.baseDe(a), D = s.basesDesenho[B.k];
+const B = s.baseDe(a);
+s.cidadeDe(B).pr.push({ t: 'forja', lx: -12, lz: -1, r: 0 }); s.refazerBases(); // a forja agora é prédio da cidade (23/12): aqui, uma pronta
+const D = s.basesDesenho[B.k];
 ok(!!B && !!D?.forja, 'base Nv 4 com forja');
 const BC = s.bauDoCla({ conta: a.conta }); ok(!!BC, 'tem Baú do Clã');
 BC.itens.fill(null); BC.itens[0] = { k: 'barra_ferro', n: 3 }; BC.itens[1] = { k: 'lenha', n: 2 };
@@ -69,7 +71,7 @@ ok(!s.dentroDaBaseCla(b) && s.bauNaMesa(b) === null, 'quem não é do clã não 
   const dario = s5.amigosIa.find((x) => x.AMIGA.id === 'dario'), Bd = s5.basesCla.nchama;
   if (dario && !dario.amiga) dario.amigaEntrar(null, false);
   const j = dario?.amiga;
-  ok(!!Bd && !!j, 'Dario e a base da Guarda da Chama');
+  ok(!!Bd && !!j, 'Dario e a base da Flame Guard');
   if (Bd && j) {
     j.x = Bd.x; j.z = Bd.z;
     const Dn = s5.dentroDaBaseCla(j), Bb = s5.bauNaMesa(j);

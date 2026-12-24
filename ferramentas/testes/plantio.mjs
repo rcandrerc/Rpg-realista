@@ -3,6 +3,8 @@
 // Uso: node ferramentas/testes/plantio.mjs
 import { Simulacao, MAPA_CLAREIRA, ARVORES_PLANTIO, PLANTIO, LOJA, ITENS, QUADRADOS_PLANTIO, lugarNoQuadrado, contar, TOTENS, VILAS_MUNDO, vilaEm } from '../../shared/index.js';
 import { PLANTIO_FOLGA } from '../../shared/plantio-mapa.js';
+import { FAZENDAS_PLANTIO } from '../../shared/dados.js';
+import { ARVORES_ENFEITE } from '../../shared/arvores-enfeite.js';
 import { Visao } from '../../server/visao.js';
 import { gradeDoMundo } from '../../shared/relevo.js';
 import './_tudo-aberto.mjs';
@@ -21,7 +23,8 @@ const ir = (j, x, z) => { j.x = x; j.z = z; s.passo(0.05); j.x = x; j.z = z; };
 ok(Object.keys(ARVORES_PLANTIO).length === 6, '6 tipos de árvore');
 ok(Object.keys(ARVORES_PLANTIO).every((k) => LOJA.some((l) => l.k === 'semente_' + k) && ITENS['semente_' + k]), 'as 6 sementes estão na loja da Rosa');
 // o mapa inteiro é área de plantio (André 2026-12-19), menos perto de obra e estrada, fora de vila e cidade
-ok(!PLANTIO.areas && QUADRADOS_PLANTIO.size > 60000, `mapa todo de plantar: ${QUADRADOS_PLANTIO.size} quadrados de 4 m (antes 141 áreas, 11.814)`);
+// 2026-12-24: só nas fazendas (FAZENDAS_PLANTIO, uma ao lado de cada vila do começo; antes o mapa todo, 373 mil quadrados)
+ok(!PLANTIO.areas && QUADRADOS_PLANTIO.size > 2000, `quadrados de plantar nas fazendas: ${QUADRADOS_PLANTIO.size} de 4 m (antes 141 áreas, 11.814; depois o mapa todo)`);
 ok(MAPA_CLAREIRA.mata.length === 0 && MAPA_CLAREIRA.vila.arvores.length === 0 && ![...s.coletaveis.values()].some((c) => c.tipo === 'arvore' && !c.plantada),
   'nenhuma árvore permanente no mundo (André 2026-12-19: "cortou, ou você planta ou se arrombou")');
 {
@@ -109,18 +112,26 @@ ok(f.some((x) => x.length === 1 && x[0] === P.id), 'quem tinha recebido recebe [
   for (const [i, k] of qs) { if (plantou > PLANTIO.mudasMax + 2) break; const l = lugarNoQuadrado(i, k); const n0 = s.plantadas.size; ir(c, l.x, l.z); s.plantarArvore('C', { s: 'carvalho', x: l.x, z: l.z }); if (s.plantadas.size > n0) plantou++; else if (avisos(s.eventos, 'C').some((t) => /mudas crescendo/.test(t))) break; }
   ok(plantou > PLANTIO.mudasMax, `sem limite de mudas crescendo (André 2026-12-01: "se eu quiser plantar 100 árvores num dia, eu posso"): plantou ${plantou}`);
 }
-// limite do mundo (André 2026-11-17: no máximo 8-9 mil árvores no total): cheio, ninguém planta nas áreas
+// fazendas cheias (2026-12-24: o limite de 12 mil, PLANTIO.maxMundo, saiu; o tamanho das fazendas é o limite): ninguém planta
 {
   const e = s.adicionarJogador('E', 'Eva'); e.ciente = true; e.prog.vigor = { v: 999, t: Date.now() }; dar(e, 'semente_betula', 3);
-  const max = PLANTIO.maxMundo; PLANTIO.maxMundo = s.plantadasNasAreas();
   const [i, k] = [...QUADRADOS_PLANTIO.keys()].map((q) => q.split(',').map(Number)).find(([i, k]) => !s.plantioQ.has(i + ',' + k) && (() => { const l = lugarNoQuadrado(i, k); return !s.pertoNaMata(l.x, l.z).some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.r + 3); })());
   const l = lugarNoQuadrado(i, k), n0 = s.plantadas.size;
+  s.fazendasCheias = () => true;
   ir(e, l.x, l.z); s.plantarArvore('E', { s: 'betula', x: l.x, z: l.z });
-  ok(s.plantadas.size === n0 && avisos(s.eventos, 'E').some((t) => /já tem \d+ árvores plantadas/.test(t)), `mundo cheio (${PLANTIO.maxMundo}): não planta e avisa`);
-  PLANTIO.maxMundo = max; s.passo(0.05); ir(e, l.x, l.z); s.plantarArvore('E', { s: 'betula', x: l.x, z: l.z });
-  ok(s.plantadas.size === n0 + 1, 'com espaço no limite, planta de novo');
+  ok(s.plantadas.size === n0 && avisos(s.eventos, 'E').some((t) => /fazendas de plantio estão cheias/.test(t)), 'fazendas cheias: não planta e avisa');
+  delete s.fazendasCheias; s.passo(0.05); ir(e, l.x, l.z); s.plantarArvore('E', { s: 'betula', x: l.x, z: l.z });
+  ok(s.plantadas.size === n0 + 1, 'com espaço na fazenda, planta de novo');
 }
-ok(PLANTIO.maxMundo + MAPA_CLAREIRA.mata.length <= 12000, `nativas (${MAPA_CLAREIRA.mata.length}) + limite de plantadas (${PLANTIO.maxMundo}) no máximo 12 mil (André 2026-12-21: 12.000)`);
+ok(!('maxMundo' in PLANTIO), 'sem o limite de 12 mil no mundo (André 2026-12-23, remoção aprovada)');
+{ // só nas fazendas: todo quadrado de plantar fica dentro de uma; nenhuma árvore de enfeite dentro delas
+  const fora = [...QUADRADOS_PLANTIO.keys()].filter((q) => { const [i, k] = q.split(',').map(Number); return !FAZENDAS_PLANTIO.some((f) => Math.hypot(i * 4 + 2 - f.x, k * 4 + 2 - f.z) < f.r + 1); });
+  ok(QUADRADOS_PLANTIO.size > 2000 && fora.length === 0, `quadrados de plantar só nas ${FAZENDAS_PLANTIO.length} fazendas: ${QUADRADOS_PLANTIO.size} (${fora.length} fora)`);
+  const enf = ARVORES_ENFEITE.split(';').map((t) => t.split(',').map(Number));
+  const dentro = enf.filter(([x, z]) => FAZENDAS_PLANTIO.some((f) => Math.hypot(x - f.x, z - f.z) < f.r));
+  ok(enf.length > 10000 && dentro.length === 0 && !enf.some((a) => a[4] === 1), `árvores de enfeite: ${enf.length}, nenhuma na fazenda (${dentro.length}) e sem a bétula (André 2026-12-24)`);
+  for (const f of FAZENDAS_PLANTIO) { const vila = f.id === 'clareira' ? [-6, 1] : [73, 559]; const d = Math.hypot(f.x - vila[0], f.z - vila[1]); ok(d < f.r + 80, `${f.nome} ao lado da vila (${Math.round(d)} m do meio)`); }
+}
 // árvore antiga ocupa 2 x 2
 {
   const d = s.adicionarJogador('D', 'Davi'); d.ciente = true; d.prog.vigor = { v: 999, t: Date.now() }; dar(d, 'semente_antiga', 2);
@@ -144,12 +155,18 @@ ok(PLANTIO.maxMundo + MAPA_CLAREIRA.mata.length <= 12000, `nativas (${MAPA_CLARE
   ok(s2.plantioProx > Math.max(...[...s.plantadas.keys()].map((k) => +k.slice(1))), 'o próximo id não repete');
   s2.carregarPlantio([[99, 'nada', 0, 0], [100, 'betula', P3.x, P3.z]]);
   ok(!s2.plantadas.has('p99') && !s2.plantadas.has('p100'), 'ignora tipo que não existe e quadrado já ocupado');
+  // André 2026-12-24 (remoção aprovada): a árvore antiga fora das fazendas (no mar, dentro de casa) não volta e o banco grava
+  // sem ela; a do terreno (lote) do dono fica
+  s2.plantioParaSalvar(); s2.carregarPlantio([[101, 'carvalho', -600, 0], [102, 'carvalho', 300, -40, 0, 1, 'x', 0, 'lote1']]);
+  ok(!s2.plantadas.has('p101') && s2.plantadas.has('p102'), 'árvore antiga fora das fazendas não volta; a do terreno fica');
+  ok(s2.plantioForaTiradas === 1 && s2.plantioParaSalvar()?.length === s2.plantadas.size, 'e a gravação seguinte já sai sem ela');
+  ok(s2.plantioProx > 101, 'o número da que saiu não volta a ser usado');
 }
 
 // modo plantio do app (André 2026-11-16 14:04): o quadrado tocado, exato; ocupado não vai para o vizinho
 {
   const e = s.adicionarJogador('E', 'Edu'); e.ciente = true; e.prog.vigor = { v: 999, t: Date.now() }; dar(e, 'semente_betula', 5);
-  const livres = [...QUADRADOS_PLANTIO.keys()].filter((k) => !s.plantioQ.has(k)).map((k) => k.split(',').map(Number)).filter(([i, k]) => Math.hypot(i * 4 - 186, k * 4 - 1068) < 300) // em Aurora
+  const livres = [...QUADRADOS_PLANTIO.keys()].filter((k) => !s.plantioQ.has(k)).map((k) => k.split(',').map(Number)).filter(([i, k]) => Math.hypot(i * 4 - FAZENDAS_PLANTIO[1].x, k * 4 - FAZENDAS_PLANTIO[1].z) < FAZENDAS_PLANTIO[1].r) // na Fazenda do Juncal
     .filter(([i, k]) => { const l = lugarNoQuadrado(i, k); return !s.pertoNaMata(l.x, l.z).some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.r + PLANTIO.folga + 1); });
   const [i, k] = livres[0], cx = i * 4 + 2, cz = k * 4 + 2;
   ir(e, cx + 1, cz); s.eventos = [];
@@ -158,4 +175,35 @@ ok(PLANTIO.maxMundo + MAPA_CLAREIRA.mata.length <= 12000, `nativas (${MAPA_CLARE
   const n0 = s.plantadas.size; s.eventos = [];
   s.plantarArvore('E', { s: 'betula', x: cx, z: cz, q: 1 });
   ok(s.plantadas.size === n0 && avisos(s.eventos, 'E').some((t) => /Já tem árvore/.test(t)), 'quadrado tocado ocupado: não planta no vizinho');
+}
+
+// grupos de caça (André 2026-12-23: "a área de caçada... 2 metros desse raio"): nenhum quadrado de plantar a menos de
+// rg + 2 m do meio de algum grupo (o quadrado inteiro, 4 m, contado pelo canto mais perto)
+{
+  let grupos = 0, dentro = 0;
+  for (const c of MAPA_CLAREIRA.caca) for (const [x, z] of c.centros || []) {
+    grupos++;
+    const R = c.rg + PLANTIO_FOLGA.obra;
+    for (let i = Math.floor((x - R) / 4); i <= Math.floor((x + R) / 4); i++) for (let k = Math.floor((z - R) / 4); k <= Math.floor((z + R) / 4); k++) {
+      const px = Math.max(i * 4, Math.min(x, i * 4 + 4)), pz = Math.max(k * 4, Math.min(z, k * 4 + 4));
+      if (Math.hypot(px - x, pz - z) < R - 0.5 && QUADRADOS_PLANTIO.has(i + ',' + k)) dentro++;
+    }
+  }
+  ok(grupos > 100 && dentro === 0, `nenhum quadrado de plantar dentro dos ${grupos} grupos de caça + 2 m (${dentro})`);
+}
+
+// terra da cidade do próprio clã (André 2026-12-24: "quero plantar árvores no meu terreno... agora só existe terreno do clã")
+{
+  const f = s.adicionarJogador('F', 'Fábio'); f.ciente = true; f.prog.vigor = { v: 999, t: Date.now() }; dar(f, 'semente_carvalho', 5);
+  const B = { k: 'jF', x: 1504, z: 304, nv: 1, cidade: { pr: [] } };
+  const baseDe0 = s.baseDe; s.baseDe = (j) => (j.id === 'F' ? B : baseDe0.call(s, j));
+  const x = B.x + 10, z = B.z + 10, n0 = s.plantadas.size;
+  ir(f, x, z); s.plantarArvore('F', { s: 'carvalho', x, z });
+  const P = [...s.plantadas.values()].find((o) => o.dono === (f.conta || f.id) && o.lote === 'cid:jF');
+  ok(s.plantadas.size === n0 + 1 && !!P, 'planta na terra da própria cidade, fora das fazendas: ' + avisos(s.eventos, 'F').join(' | '));
+  ir(f, B.x + 400, B.z); s.plantarArvore('F', { s: 'carvalho', x: B.x + 400, z: B.z });
+  ok(s.plantadas.size === n0 + 1, 'fora da cidade e das fazendas: não planta');
+  const s3 = new Simulacao(MAPA_CLAREIRA); s3.carregarPlantio(s.plantioParaSalvar() || [...s.plantadas.values()].map((o) => [+o.id.slice(1), o.s, o.x, o.z, o.ry, o.sc, o.dono, o.quando, o.lote || null]));
+  ok(s3.plantadas.has(P.id), 'a da cidade volta depois do reinício');
+  s.baseDe = baseDe0;
 }

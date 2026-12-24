@@ -63,9 +63,9 @@ for (const tipo of ['cacada', 'dungeon', 'escolta']) {
   const entrou = xl.trocarDonoAmiga?.(A.id) && xl.entrarTimeAmiga(Le, A);
   ok(entrou && Le.time && Le.time === A.time, 'Leandro (outro clã bot) entrou no time de A');
   s.aliados(A.id, { acao: 'aceitar', cla: 'chama' });
-  ok(A.prog.repA?.cid === 'chama', `A aceitou a missão da Guarda da Chama (${ultimo(A.id).slice(0, 50)})`);
+  ok(A.prog.repA?.cid === 'chama', `A aceitou a missão da Flame Guard (${ultimo(A.id).slice(0, 50)})`);
   ok(!Le.time || Le.time !== A.time, 'Leandro saiu do time de A (não é do clã da missão)');
-  ok(A.time?.membros.includes(L.id), 'o líder da Guarda da Chama está no time de A');
+  ok(A.time?.membros.includes(L.id), 'o líder da Flame Guard está no time de A');
   ok(/missão de clã aliado/.test(s.cabeNoTime(A.time, s.grupoTime(Le))), 'Leandro não volta durante a missão');
   s.fimMissaoRep(A, false, 'teste');
   ok(!s.gruposMissaoRep(A.time || { membros: [A.id] }), 'missão acabou: o time de A fica livre de novo');

@@ -5,3 +5,4 @@
 import { NPC_SOLDADO, AMIGOS } from '../../shared/dados.js';
 NPC_SOLDADO.ligado = false;
 AMIGOS.soLideres = false;
+AMIGOS.bots = true; // sem amizade com bot no jogo (André 2026-12-23); o sistema fica para o amigo novo (Keingeam)

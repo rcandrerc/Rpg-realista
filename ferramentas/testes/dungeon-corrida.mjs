@@ -33,11 +33,11 @@ ok(noSalao1(a) && noSalao1(b), 'o líder abriu o selo: ele e o do time aparecem 
 ok(!!b.caverna && b.corrida === C.id && b.prog.mochila.some((o) => o?.k === 'passe_caverna'), 'o do time entrou de graça (o passe dele ficou)');
 ok(s.alemDoSelo(D.nos[3].x, D.nos[3].z, D.nos[3].y + 1) && s.naCaverna({ x: D.nos[3].x, z: D.nos[3].z, y: D.nos[3].y }), 'a dungeon conta como além do selo e caverna');
 
-// 2) time de 5 não entra
-const T5 = { lider: 'X', membros: ['X', 'q1', 'q2', 'q3', 'q4'] }; x.time = T5;
+// 2) time de 6 não entra (22/12: o clã inteiro, líder + 4, entra: CORRIDA.grupoMax 5)
+const T5 = { lider: 'X', membros: ['X', 'q1', 'q2', 'q3', 'q4', 'q5'] }; x.time = T5;
 naPorta(x); passe(x);
 av = avisos(() => s.item('X', { acao: 'usar_passe' }));
-ok(!x.caverna && /máximo/.test(av), 'time com mais de 4 não entra: ' + av);
+ok(!x.caverna && /máximo/.test(av), 'time com mais de 5 não entra: ' + av);
 x.time = null;
 
 // 3) onda 1 nasce quando o time chega no salão 1 e fica na grade

@@ -14,7 +14,7 @@ ok(doJuncal.length >= 10, `as clareiras do Juncal existem (${doJuncal.length})`)
 const presas = doJuncal.filter((c) => zonaFechadaEm(novato, c.x, c.z));
 ok(!presas.length, `nenhuma clareira do Juncal na névoa para um Nv 1 (${presas.map((c) => c.nome + ' Nv ' + c.nivel).join(', ') || 'nenhuma'})`);
 // a névoa abre sozinha até o Nv 48 (NEVOA_ABERTA, André 2026-12-17): Vael inteiro; a Ilha (Nv 50) continua fechada
-ok(zonaFechadaEm(novato, 173, 663)?.id === 'C', 'a Ilha do Meio continua na névoa para um Nv 1');
+ok(zonaFechadaEm(novato, 1520, 252)?.id === 'C', 'a Ilha do Meio continua na névoa para um Nv 1');
 const T = TOTENS.lista.find((t) => t.id === 'juncos');
 ok(T.nivel === 1 && T.faixa === 'Nv 1-30' && J.nivel === 1, 'totem e vila do Juncal mostram Nv 1, igual à Clareira');
 if (falhou) { console.log(`${falhou} falha(s)`); process.exit(1); }

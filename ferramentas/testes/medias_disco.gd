@@ -3,7 +3,9 @@ extends SceneTree
 # do jogo (MEDIAS_ARQ). Confere, com texturas que estão no repositório (cabelos/, rostos/):
 # 1) a primeira entrada calcula e grava; a segunda (memória limpa, mesma versão) lê do arquivo SEM abrir a imagem e dá
 #    a MESMA cor, bit a bit;
-# 2) versão nova = calcula de novo (mesma cor); sem versão (editor) = não grava nada;
+# 2) versão nova com o mesmo arquivo de textura (md5) = lê do arquivo SEM abrir a imagem, mesma cor (FPS 2026-12-24:
+#    antes cada atualização do jogo abria tudo de novo); arquivo de textura diferente = calcula de novo (mesma cor);
+#    sem versão (editor) = não grava nada;
 # 3) a pele cheia (imagem_cpu_fundo: textura de arquivo + cor de fundo) entra pela chave com a cor; outra cor = outra
 #    chave; textura feita no jogo (imagem_cpu) nunca vai para o arquivo.
 # Uso: godot --headless --path godot-prototipo -s ferramentas/testes/medias_disco.gd
@@ -20,6 +22,8 @@ func _falha(t: String) -> void:
 func _limpar_memoria() -> void:
 	Ap._medias.clear()
 	Ap._medias_disco = null
+	Ap._marcas = {}
+	Ap._md5s.clear()
 
 func _lidas() -> int:
 	return int(ImagemCpu.origem.arq) + int(ImagemCpu.origem.gpu)
@@ -79,18 +83,51 @@ func _rodar() -> void:
 			_falha("cor %d diferente: %s x %s" % [i, a[i], b[i]])
 	casos += 1 + a.size()
 
-	# 2) versão nova: calcula de novo, mesma cor
+	# 2) versão nova, mesmos arquivos de textura: do arquivo, sem abrir imagem, mesma cor
 	Ap.medias_versao = "teste2"
 	_limpar_memoria()
 	l0 = _lidas()
 	var c := _cores(lista)
-	if _lidas() - l0 < lista.size():
-		_falha("versão nova não calculou de novo")
+	if _lidas() != l0:
+		_falha("versão nova com as mesmas texturas abriu %d imagens" % (_lidas() - l0))
 	if c != a:
 		_falha("versão nova deu outra cor")
 	await process_frame
 	await process_frame
 	casos += 2
+	# e a conferência ficou gravada: outra entrada da mesma versão nem confere o md5 de novo
+	_limpar_memoria()
+	_cores(lista)
+	if not Ap._md5s.is_empty():
+		_falha("mesma versão conferiu o md5 de novo")
+	casos += 1
+	# arquivo de textura diferente (md5 guardado não bate): calcula de novo, mesma cor
+	Ap.medias_versao = "teste2b"
+	_limpar_memoria()
+	Ap._disco()
+	for k in Ap._marcas:
+		Ap._marcas[k] = ["outro", "teste2"]
+	l0 = _lidas()
+	var c2 := _cores(lista)
+	if _lidas() - l0 < lista.size():
+		_falha("textura mudada não calculou de novo (%d de %d)" % [_lidas() - l0, lista.size()])
+	if c2 != a:
+		_falha("textura mudada deu outra cor")
+	await process_frame
+	await process_frame
+	casos += 2
+	# arquivo antigo (sem impressões) não vale
+	var fa := FileAccess.open(Ap.MEDIAS_ARQ, FileAccess.WRITE)
+	fa.store_var({"versao": "teste2b", "cores": Ap._disco()})
+	fa = null
+	_limpar_memoria()
+	l0 = _lidas()
+	_cores(lista)
+	if _lidas() - l0 < lista.size():
+		_falha("arquivo antigo sem impressões foi usado")
+	await process_frame
+	await process_frame
+	casos += 1
 	# sem versão: não grava nem lê do arquivo
 	Ap.medias_versao = ""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Ap.MEDIAS_ARQ))
