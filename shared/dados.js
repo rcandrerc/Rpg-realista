@@ -6675,7 +6675,7 @@ export const ARVORES_PLANTIO = {
   antiga: { nome: 'Árvore antiga', h: 24, semente: 20, lenha: 16, raro: { cristal: 0.3 }, v: 0, copa: '#4c7a33', s: 1.7, grande: true, desc: 'Torta e enorme. Ocupa 2 x 2 quadrados. Pode dar cristal.' },
 };
 // quadrado: lado da grade fixa do mundo (m); solto: quanto o tronco sai do meio (m); perto: até onde a mira vale (m);
-// maxMundo: árvores plantadas fora dos terrenos no mundo inteiro (hoje 12.000, #1686 em 2026-12-21; as nativas não entram
+// maxMundo (saiu em 2026-12-24, ver FAZENDAS_PLANTIO): árvores plantadas fora dos terrenos no mundo inteiro (12.000 até então; as nativas não entravam
 // na conta); cheio, só planta quando alguém cortar uma; o terreno (lote) fica fora da conta.
 // folga: distância mínima do tronco até uma árvore nativa ou pedra (m); mudasMax: mudas crescendo ao mesmo tempo nas
 // áreas de plantio (no terreno não tem limite além dos quadrados); xp e len: o que plantar paga na hora; fases: fração
@@ -6694,9 +6694,18 @@ export const PLANTIO_LIVRE = { n: 10, arvores: ['carvalho', 'pinheiro', 'betula'
 // obras e estradas"; "remoção aprovada" no PR): as 141 áreas do mapa v6 (areas) saíram; mapa: onde dá para plantar no
 // mundo todo, um bit por quadrado de 4 m (shared/plantio-mapa.js, gerado por ferramentas/cenario/plantio-mapa.mjs: 2 m
 // de qualquer construção, 1 m da beira de estrada, fora de vila, cidade, campo de caça, mina, arena, água e ladeira).
-// Histórico do maxMundo: 6000 -> 9000 (André 2026-12-19: "se não for pesar, aumentar para 8, 9 mil") -> 12000 (#1686,
+// Histórico do maxMundo (saiu em 2026-12-24): 6000 -> 9000 (André 2026-12-19: "se não for pesar, aumentar para 8, 9 mil") -> 12000 (#1686,
 // 2026-12-21). Valor atual: o número abaixo.
-export const PLANTIO = { quadrado: 4, solto: 0.8, perto: 4, folga: 1.6, mudasMax: 10, maxMundo: 12000, xp: 3, len: 3, vigor: 1, fases: [0.4, 1], mapa: PLANTIO_MAPA };
+// 2026-12-24 (André 23/12: uma fazenda de plantio por vila do começo, árvores de enfeite fixas no resto do mapa e o fim do
+// limite de 12 mil; "remoção aprovada" no PR): planta-se só nas FAZENDAS_PLANTIO (uma ao lado de cada vila
+// do começo; o mapa de plantar, shared/plantio-mapa.js, só tem os quadrados de dentro delas) e o limite do mundo
+// (maxMundo, 12 mil) saiu: o tamanho das fazendas é o limite. As plantadas fora delas ficam até alguém cortar.
+// O resto do mundo tem árvores de enfeite fixas (shared/arvores-enfeite.js): ninguém corta, só o celular desenha.
+export const FAZENDAS_PLANTIO = [
+  { id: 'clareira', nome: 'Fazenda da Clareira', x: -106, z: -83, r: 90 },
+  { id: 'juncal', nome: 'Fazenda do Juncal', x: -34, z: 649, r: 90 },
+];
+export const PLANTIO = { quadrado: 4, solto: 0.8, perto: 4, folga: 1.6, mudasMax: 10, xp: 3, len: 3, vigor: 1, fases: [0.4, 1], mapa: PLANTIO_MAPA };
 ITENS.maca = { nome: 'Maçã', pilha: 50, usar: { vida: 0.06 }, venda: 2, cor: '#d8352a', desc: 'Da macieira. Recupera 6% da vida ou vende para a Rosa.' };
 ITENS.resina = { nome: 'Resina', mat: true, pilha: 50, venda: 3, cor: '#d89a2a', desc: 'Do pinheiro. Vende para a Rosa.' };
 for (const [k, T] of Object.entries(ARVORES_PLANTIO)) {

@@ -3283,7 +3283,7 @@ export const Amiga = {
     if (!fresco && this.tempo < (ia.plantioT || 0)) return ia.plantioFalta || 0;
     ia.plantioT = this.tempo + PLANTIO_LIVRE.olhar;
     let falta = 0;
-    if (this.livreDeFatoAmiga() && this.vigorPlantioAmiga(j) && this.plantadasNasAreas() < PLANTIO.maxMundo) falta = Math.max(0, PLANTIO_LIVRE.n - this.plantioHojeAmiga(j).hj);
+    if (this.livreDeFatoAmiga() && this.vigorPlantioAmiga(j) && !this.fazendasCheias()) falta = Math.max(0, PLANTIO_LIVRE.n - this.plantioHojeAmiga(j).hj);
     return (ia.plantioFalta = falta);
   },
   // a semente: a da mochila; senão a do Baú do Clã (recruta); senão compra a mais barata com o ouro dele (pelo preço da Rosa)
@@ -3344,7 +3344,7 @@ export const Amiga = {
       let hj = 0;
       for (const P of this.plantadas.values()) if (P.dono === dono && !P.lote && diaDiarias(P.quando) === d) hj++;
       for (let falta = PLANTIO_LIVRE.n - hj; falta > 0; falta--) {
-        if (!this.vigorPlantioAmiga(j) || this.plantadasNasAreas() >= PLANTIO.maxMundo) return feitas;
+        if (!this.vigorPlantioAmiga(j) || this.fazendasCheias()) return feitas;
         const s = this.sementeDiaAmiga(j); if (!s) return feitas;
         const T = ARVORES_PLANTIO[s];
         let q = null;
@@ -3436,7 +3436,7 @@ export const Amiga = {
       const pr = premioDiaria(j.prog.nivel), quando = Date.parse(dia + 'T18:00:00Z'), preco = this.precoSementeAmiga();
       let n = 0;
       for (const ruins = new Set(); n < falta && j.prog.ouro >= preco;) {
-        if (this.plantadasNasAreas() >= PLANTIO.maxMundo) break;
+        if (this.fazendasCheias()) break;
         const q = this.quadradoPlantioAmiga(j, ruins); if (!q) break;
         ruins.add(q.key);
         if (this.pertoNaMata(q.x, q.z).some((o) => Math.hypot(o.x - q.x, o.z - q.z) < o.r + PLANTIO.folga)) continue;

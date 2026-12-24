@@ -105,7 +105,50 @@ for (let b = 0; b < nk; b++) for (let a = 0; a < ni; a++) {
   let v = 0; for (let db = -1; db <= 1; db++) for (let da = -1; da <= 1; da++) { const A = a + da, Bb = b + db; if ((da || db) && A >= 0 && Bb >= 0 && A < ni && Bb < nk && ok[Bb * ni + A]) v++; }
   if (v >= 4) { const p = b * ni + a; bits[p >> 3] |= 1 << (p & 7); n++; }
 }
-console.error(`quadrados de 4 m: ${n} de ${ni * nk} (${(n * Q * Q / 1e6).toFixed(2)} km²) em ${Date.now() - t0} ms`);
+console.error(`quadrados de 4 m bons: ${n} de ${ni * nk} (${(n * Q * Q / 1e6).toFixed(2)} km²) em ${Date.now() - t0} ms`);
+
+// ---- 2026-12-24: plantar só nas fazendas (FAZENDAS_PLANTIO, uma ao lado de cada vila do começo); o resto do chão bom
+// ganha as árvores de enfeite fixas (shared/arvores-enfeite.js), que ninguém corta ----
+const bom = bits.slice(), FAZ = D.FAZENDAS_PLANTIO, naFazenda = (x, z, folga = 0) => FAZ.some((f) => Math.hypot(x - f.x, z - f.z) < f.r + folga);
+bits.fill(0); n = 0;
+const ehBom = (p) => (bom[p >> 3] >> (p & 7)) & 1;
+for (let b = 0; b < nk; b++) for (let a = 0; a < ni; a++) {
+  const p = b * ni + a; if (!ehBom(p)) continue;
+  if (naFazenda((i0 + a) * Q + Q / 2, (k0 + b) * Q + Q / 2)) { bits[p >> 3] |= 1 << (p & 7); n++; }
+}
+console.error(`quadrados de plantar (fazendas): ${n}`, FAZ.map((f) => f.nome).join(', '));
+
+// árvores de enfeite: florestas onde o ruído é alto (mais na classe "mata" do desenho do André), árvore solta no campo,
+// pinheiro no gelo e na serra, nada no deserto. Sorteio fixo (semente própria): rodar de novo dá as mesmas
+const { classeEm, CLASSE } = await import('../../shared/terra-nova.js');
+const hash = (a, b, c = 0) => { let h = Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663) ^ Math.imul(c | 0, 83492791) ^ 0x2026; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const sm = (t) => t * t * (3 - 2 * t);
+const ruido1 = (x, z, L, s) => { const fx = x / L, fz = z / L, ix = Math.floor(fx), iz = Math.floor(fz), ax = sm(fx - ix), az = sm(fz - iz);
+  const v = (i, k) => hash(i, k, s); return (v(ix, iz) * (1 - ax) + v(ix + 1, iz) * ax) * (1 - az) + (v(ix, iz + 1) * (1 - ax) + v(ix + 1, iz + 1) * ax) * az; };
+const ruido = (x, z) => ruido1(x, z, 170, 1) * 0.65 + ruido1(x, z, 55, 2) * 0.35;
+const solidos = new Map(); // pedras, troncos caídos, rochedos: nenhuma árvore a menos de 2 m
+for (const o of [...M.cenario.solidos, ...M.cenario.marcos]) { const k = chave(Math.floor(o.x / B), Math.floor(o.z / B)); let l = solidos.get(k); if (!l) solidos.set(k, (l = [])); l.push(o); }
+const longeDePedra = (x, z) => { for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const o of solidos.get(chave(Math.floor(x / B) + a, Math.floor(z / B) + c)) || []) if (Math.hypot(o.x - x, o.z - z) < (o.r || 0.5) + 2) return false; return true; };
+const enfeite = []; const porClasse = {};
+for (let b = 0; b < nk; b++) for (let a = 0; a < ni; a++) {
+  const p = b * ni + a; if (!ehBom(p)) continue;
+  const i = i0 + a, k = k0 + b, h1 = hash(i, k, 7), h2 = hash(i, k, 8), h3 = hash(i, k, 9);
+  const x = i * Q + Q / 2 + (h2 - 0.5) * 2.4, z = k * Q + Q / 2 + (h3 - 0.5) * 2.4;
+  if (naFazenda(x, z, 8)) continue;
+  const c = classeEm(x, z), r = ruido(x, z);
+  let pr = 0, v;
+  if (c === CLASSE.mata) pr = r > 0.45 ? 0.30 : 0.06;
+  else if (c === CLASSE.grama) pr = r > 0.6 ? 0.22 : 0.025;
+  else if (c === CLASSE.montanha) pr = r > 0.55 ? 0.07 : 0.01;
+  else if (c === CLASSE.gelo) pr = r > 0.58 ? 0.10 : 0.006;
+  if (!(h1 < pr) || !longeDePedra(x, z)) continue;
+  const h4 = hash(i, k, 10);
+  v = c === CLASSE.gelo || c === CLASSE.montanha ? 2 : h4 < 0.65 ? 0 : 2; // sem a bétula (modelo 1, tronco branco): André 2026-12-24 não gosta
+  const sc = (v === 2 ? 0.9 : 0.85) + hash(i, k, 11) * 0.4;
+  enfeite.push(`${+x.toFixed(2)},${+z.toFixed(2)},${+sc.toFixed(2)},${+(hash(i, k, 12) * 6.28).toFixed(2)},${v}`);
+  porClasse[c] = (porClasse[c] || 0) + 1;
+}
+console.error(`árvores de enfeite: ${enfeite.length} (por classe do desenho: ${JSON.stringify(porClasse)})`);
 
 const iPng = process.argv.indexOf('--png');
 if (iPng > 0) { // foto para conferir (python lê o JSON: verde = planta, cinza = terra sem plantio, azul = água)
@@ -118,4 +161,11 @@ if (iPng > 0) { // foto para conferir (python lê o JSON: verde = planta, cinza 
   const novo = antes.replace(/export const PLANTIO_MAPA = \{[^\n]*\};/, `export const PLANTIO_MAPA = { i0: ${i0}, k0: ${k0}, ni: ${ni}, nk: ${nk}, n: ${n}, b64: '${b64}' };`);
   fs.writeFileSync(arq, novo);
   console.error('gravado shared/plantio-mapa.js', b64.length, 'letras');
+  fs.writeFileSync(new URL('../../shared/arvores-enfeite.js', import.meta.url), `// Árvores de enfeite fixas (André 2026-12-23/24): ninguém corta, não renascem, o servidor não simula; só o celular desenha
+// (perto do herói: main.gd montar_mata + mata_perto.gd) e o herói bate nelas (andar.gd). Gerado por
+// ferramentas/cenario/plantio-mapa.mjs (junto com o mapa de plantar das fazendas): não edite à mão.
+// "x,z,escala,giro,modelo;..." (modelo 0 copa larga, 1 bétula, 2 pinheiro, os mata_* do vila.glb)
+export const ARVORES_ENFEITE = '${enfeite.join(';')}';
+`);
+  console.error('gravado shared/arvores-enfeite.js', enfeite.length, 'árvores');
 }

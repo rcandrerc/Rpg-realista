@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import { MATA_DO_MAPA, Simulacao, MAPA_CLAREIRA, ESCALADA, SUBIDA, PARADO_PAREDE, DURACAO, HEROI, MOVIMENTO, A, HABS, PASSIVAS, ATRIBUTOS, PONTOS_POR_NIVEL, NIVEL_MAX, SKILL_MAX, BOTOES_PADRAO, N_BOTOES, XP_INIMIGO, ANDAR_ATIRANDO, NIVEL_SEM_TOMO, ITENS, RARIDADES, LUGARES, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, CONJUNTO, CONJUNTO_CRITICO, DANO_ARMA, VENDA_EQUIP, VENDA_TOMO, ROMANO, LOJA, LOJA_DISTANCIA, LOJA_MAX, TROCA, ESTAMINA, VIGOR, PROFISSOES, RANKS, PROF_MAX, MERCADOR, COLETA, COLETA_DISTANCIA, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, CRIADOR, NOME, RESET_BUILD, MISSOES, TIPOS_INIMIGO, TREINO, NIVEL_INIMIGO, statusInimigo, VILA_LOTES, VILAS_TERRENO, LOTE, CONSTRUCOES, PLANTAS, VOLTA_VILA, TOTENS, HORTA, REGEN, FERRAMENTAS_FAZENDA, CASA, BAU, ORGANIZAR, FORNALHA, FOGAO, CRIAR_OBRA, MORTE, REFORCO, CATALISADOR, PESCA, PACKS, PACK_REGRAS, VEICULOS, DESTRAVAR, PALETE, AMIGOS, TIME, DIA, CAMA, POCAO_RECARGA, ARVORES_PLANTIO, PLANTIO, CLA } from '@rpg/shared';
 import { GRADES } from '../../shared/rochas.js';
 import { historiaParaApp } from '../../shared/historia.js';
-import { LAGOS, AGUA, BEIRA, GRADE_MONTANHA, INGREME, beiraDosLagos, gradeDoMundo } from '../../shared/relevo.js';
+import { LAGOS, AGUA, BEIRA, GRADE_MONTANHA, INGREME, beiraDosLagos, gradeDoMundo, relevo } from '../../shared/relevo.js';
+import { ARVORES_ENFEITE } from '../../shared/arvores-enfeite.js';
 import { CAVERNA, TUNEL } from '../../shared/caverna.js';
 import { DUNGEONS_GRADE, dungeonParaApp } from '../../shared/dungeon.js';
 import { CIDADE, PLANADOR } from '../../shared/dados.js';
@@ -33,6 +34,14 @@ import { RAIZ } from '@rpg/shared';
 import { montarMundo, MUNDO, TERRAS, LUGARES_MUNDO, ESTRADAS_MUNDO, RIOS_MUNDO, PONTES_MUNDO, CAVERNAS_MUNDO } from '../../shared/mundo.js';
 
 const sim = new Simulacao(MAPA_CLAREIRA), T = sim.terreno;
+// árvores de enfeite: a altura do chão sai do relevo do mundo; o mapa mundi e o minimapa desenham 1 em cada 8
+const ENFEITE = [], ENFEITE_MAPA = [];
+ARVORES_ENFEITE.split(';').forEach((t, j) => {
+  const [x, z, sc, ry, v] = t.split(',').map(Number), y = relevo(x, z);
+  const r1 = (n) => Math.round(n * 10) / 10;
+  ENFEITE.push(r1(x), r1(z), sc, r1(ry), v, r1(y));
+  if (j % 8 === 0) ENFEITE_MAPA.push({ x: Math.round(x), z: Math.round(z) });
+});
 const r4 = (n) => Math.round(n * 1e4) / 1e4;
 const nomesGrade = Object.keys(GRADES);
 const solidos = T.solidos.map((r) => r.casa
@@ -86,7 +95,10 @@ const mundo = {
   // árvores da mata (enfeite sólido: o Godot desenha em MultiMesh e colide por uma grade) e a estrada principal (minimapa)
   mata: MAPA_CLAREIRA.mata || [], estrada: MAPA_CLAREIRA.estrada || [], minimapa: MAPA_CLAREIRA.minimapa,
   // as arvorezinhas de enfeite do mapa mundi e do minimapa (André 2026-12-19: a mata nativa saiu do mundo, o desenho fica)
-  mataMapa: MATA_DO_MAPA,
+  mataMapa: [...MATA_DO_MAPA, ...ENFEITE_MAPA],
+  // árvores de enfeite fixas (André 2026-12-23/24; shared/arvores-enfeite.js): ninguém corta, o servidor não simula.
+  // Lista corrida [x, z, escala, giro, modelo, y, ...] (6 números por árvore): main.gd monta só perto do herói, andar.gd bate
+  enfeite: ENFEITE,
   // ruínas, rochedos, troncos caídos e mato da mata (godot-prototipo/cenario.gd desenha; os sólidos entram na grade da mata)
   cenario: MAPA_CLAREIRA.cenario || { marcos: [], pecas: [], enfeites: [], solidos: [] },
   // todos os caminhos de terra (vila, saída do leste, estrada principal e as trilhas das clareiras): o "Ir para" do mapa
