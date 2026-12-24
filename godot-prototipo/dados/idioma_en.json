@@ -186,6 +186,8 @@
 "Consertar {1} custa {2} do armazém (falta {3})": "Repairing {1} costs {2} from the storehouse ({3} missing)",
 "Vá até a cidade para construir": "Go to the city to build",
 "Aqui é água": "This is water",
+"Aqui é água: nada pode ficar dentro da água": "This is water: nothing can be placed in the water",
+"Dentro da água não dá": "Not possible in the water",
 "O chão é torto demais aqui": "The ground is too uneven here",
 "A cidade já tem prédios demais": "The city already has too many buildings",
 "A cidade já tem um %s": "The city already has a %s",

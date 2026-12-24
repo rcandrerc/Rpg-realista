@@ -1,5 +1,6 @@
 extends Node3D
 const Idioma = preload("res://idioma.gd") # inglês (idioma.gd)
+const ZonaInicial = preload("res://zona_inicial.gd") # a cidade guarda menos terra na zona segura (raio_reserva)
 # Base do clã (André 2026-11-22; servidor: shared/base.js). O servidor manda todas as bases já desenhadas (evento
 # "bases"): as peças (modelos da vila em res://vilas3d/vilas.glb, que vilas_mundo.gd monta como as mini vilas), os
 # sólidos (os prédios da cidade: os mesmos do servidor) e o ponto do Baú do Clã (o baú do clã de construcao.gd). A base
@@ -1705,9 +1706,15 @@ func _process_parte(dt: float) -> void:
 		_ver_t = 0.5
 		m.rede("cla", {"acao": "baseVer"})
 
-# o contorno: o círculo da terra da cidade no tamanho final (60 m, André 2026-12-24), em pedaços de 2 m que acompanham o chão
+# a terra que uma cidade em (x, z) guarda para crescer (a conta de shared/base.js raioReserva): na zona segura a da Aldeia,
+# fora dela a da Capital
+func raio_reserva(x: float, z: float) -> float:
+	var c: Dictionary = m.mundo.get("claBase", {})
+	return float(c.get("raioSegura", 38.0)) if ZonaInicial.dentro(x, z, 0.0) else float(c.get("raioMax", 45.0))
+
+# o contorno: o círculo dessa terra (André 2026-12-24), em pedaços de 2 m que acompanham o chão
 func _desenhar_prev(c: Vector2) -> void:
-	var raio := float((m.mundo.get("claBase", {}) as Dictionary).get("raioMax", 60.0))
+	var raio := raio_reserva(c.x, c.y)
 	var ts: Array = []
 	var n := int(ceilf(TAU * raio / 2.0))
 	for i in n:
@@ -1726,7 +1733,7 @@ func _desenhar_prev(c: Vector2) -> void:
 # é uma faixa de terra batida em cima do chão.
 const RIO_LEITO := 9 # shared/terrapleno.js
 const RIO_BORDA := 2.0
-const TP := {"meio": 33.0, "nucleo": 40.0, "beira": 32.0, "rampa": 0.25, "wMin": 6.0, "wMax": 90.0, "larg": 5.6, "borda": 11.0} # larg 5,6: os 4 cantos da grade embaixo da estrada ficam no perfil (o chão desenhado não cobre a estrada)
+const TP := {"meio": 33.0, "nucleo": 40.0, "nucleoViz": 30.0, "beira": 32.0, "rampa": 0.25, "wMin": 6.0, "wMax": 90.0, "larg": 5.6, "borda": 11.0} # larg 5,6: os 4 cantos da grade embaixo da estrada ficam no perfil (o chão desenhado não cobre a estrada)
 var _chao_sig := "" # até a parte 25 do FPS: a lista inteira em texto, para pular quando nada mudou (agora: por base, em _chao_lista)
 var _orig := {} # k da grade -> altura de antes
 var _estradas := {} # chave da base -> MeshInstance3D da estrada dela
@@ -2131,7 +2138,7 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 			if dn < INF:
 				var Wn := minf(TP.wMax, maxf(TP.wMin, absf(v - yn) / TP.rampa))
 				if dn < Wn:
-					v = yn + (v - yn) * maxf(_sv(dn / Wn), _fator_miolo(dn, c, d))
+					v = yn + (v - yn) * maxf(_sv(dn / Wn), _fator_miolo(dn, c + TP.nucleo - TP.nucleoViz, d))
 			var f := maxf(_fator_estrada(passo, dc, v - cur), _fator_miolo(float(dc) * passo / 3.0 - passo, c, d))
 			if f >= 1.0 and not barranco:
 				ed[k] = v

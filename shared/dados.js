@@ -1691,7 +1691,9 @@ export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolv
 export const DEVOLVER_FORNALHA = { v: null, itens: { barra_ferro: 80, lenha: 200, carvao: 150 } };
 // Mudar a base de graça e sem espera (André 2026-12-09: "reseta pra eu poder mover minha base e free só hoje"): só a conta dele (j.testador),
 // só até `ate` (fim do dia 09/12 em Brasília). Não gasta a mudança grátis nem o cofre; depois do prazo tudo volta ao normal.
-export const MUDAR_BASE_LIVRE = { ate: Date.UTC(2026, 11, 10, 2, 59, 59) };
+// André 2026-12-24 (cidade de 45 m; "eu mudei agora minha vila... só daqui a 7 dias, então não tenho como mudar... talvez eu
+// tenha que mudar e você vai liberar"): ligada de novo até o fim de 31/12 em Brasília, quando a espera dele acabaria.
+export const MUDAR_BASE_LIVRE = { ate: Date.UTC(2027, 0, 1, 2, 59, 59) };
 // presentes únicos da conta de teste (Pó de rastreio, André 2026-11-22): desligados pelo mesmo motivo (André 2026-12-03)
 export const PRESENTE_TESTE = { rastreio: false };
 // Passes para testar as dungeons (André 2026-12-14: "me dá 50 passes de cada, porque aí eu posso testar à vontade as
@@ -4874,7 +4876,10 @@ export const CIDADE = {
   // Resetar a cidade só de 10 em 10 minutos (André 2026-12-23: "pra ninguém ficar usando ele toda hora e travar tudo no jogo")
   resetar: { espera: 10 * 60 * 1000 },
   farm: { teto: 50, perto: 4, maxH: 720 }, // perto: m da beira do prédio de onde dá para colher
-  raio: [0, 30, 38, 46, 53, 60], // terra da cidade por Era (André 2026-12-18: a Capital com 60 m, o tamanho de Aurora)
+  // terra da cidade por Era. O último é o tamanho final e é o ÚNICO número a mexer se ficar apertado: a reserva de lugar, o
+  // círculo do mapa, o vão entre cidades e o boss leem daqui (André 2026-12-24: "45 metros e fazia uns testes. Se eu achasse
+  // muito apertado, aí a gente modificava"; era 60). Uma Capital com todos os prédios precisa de 40 m
+  raio: [0, 30, 38, 41, 43, 45],
   // m: o modelo (André 2026-12-18: os prédios do fontes, cidade_cla/predios_cidade.glb; em obra = m + '_obra')
   predios: {
     casa: { nome: 'Casa de madeira', m: 'cid_casa_madeira', custo: { madeira: 20 }, obraH: 2 },
@@ -5180,8 +5185,12 @@ export const CLA = {
   // o líder funda onde está. No meio fica o centro (salão do clã, com o Baú do Clã); em volta, os lotes de 10 x 10 m.
   // Sem aluguel: a taxa do clã sai do cofre toda semana (clã bot: do ouro do líder). O nível da base é o nível do clã.
   // Atrasou trava semanas: não constrói nem abre o Baú do Clã até pagar (nada some).
-  // distMin: m entre os centros de duas bases quaisquer (mesma raça e bots também; conta a base no Nv 6: raio 65 + 40 de
-  // folga). pegada: m do centro até o fim do lote mais longe (as regras de "não pode" contam a base inteira).
+  // Lugar da cidade (André 2026-12-24, base.js motivoBase): a terra inteira que ela pode ter ali (raioReserva: na zona segura a
+  // da Aldeia, fora dela a da Capital) fica livre. entre: m de vão entre as terras de duas cidades ("5 metros de uma cidade pra
+  // outra. Só pra cidade não se bater"); livre: m da beira da terra até estrada, rio, água, monstros, minério, vila, totem e
+  // NPC ("as regras da estrada são 2 metros... do spot de monstro 2 metros. Minério também"). distMin: o menor vão que existe
+  // entre dois centros (duas cidades na zona segura). estrada: m entre um prédio e a estrada (estradaNoRet).
+  // pegada: m do centro até o fim do lote mais longe da base antiga.
   // divisa: só sem a grade do mundo (x menor = Chama, maior = Geada); com ela (mapa novo 2026-12-23), no Continente de Vael
   // vale a vila mais perto (Clareira = Chama, Juncal = Geada; base.js territorioDe). Ilha do Meio
   // e Aurora (o continente novo): as duas raças (André 2026-11-22: "só o território da própria raça... lá poderia").
@@ -5190,7 +5199,7 @@ export const CLA = {
   // boss: m entre a borda da terra da cidade (a maior, CIDADE.raio da Capital) e a borda da arena de um boss de mundo
   // (André 2026-12-24: "tem uma vila... praticamente em cima do boss que eu acabei de matar... não pode"): base.js bossPerto
   base: {
-    distMin: 100, pegada: 44, totem: 20, vila: 10, lugar: 10, npc: 20, boss: 50, estrada: 3, rio: 6, desnivel: { centro: 20, lote: 20 }, desnivelFixo: { centro: 10, lote: 6 }, lote: 10, divisa: 270, mudar: { ouro: 10000, dias: 7 }, // mudar: realocar a base (André 2026-11-22: "uma realocação free e as próximas uma boa quantia e cooldown"); a 1ª é grátis
+    entre: 5, livre: 2, distMin: 2 * CIDADE.raio[CIDADE.seguraAteEra] + 5, pegada: 44, boss: 50, estrada: 3, desnivel: { centro: 20, lote: 20 }, desnivelFixo: { centro: 10, lote: 6 }, lote: 10, divisa: 270, mudar: { ouro: 10000, dias: 7 }, // mudar: realocar a base (André 2026-11-22: "uma realocação free e as próximas uma boa quantia e cooldown"); a 1ª é grátis
     // desnível (André 2026-11-23: "o que tá ferrando a construção são as áreas planas"): o chão da base é nivelado
     // (shared/terrapleno.js), então vale até 20 m; onde a grade do mundo não mexe (mapa de hoje, beira), o de antes
     // André 2026-11-22 ("Totem 20 metros, outra base 100 metros, vila 10 metros, NPC e missão 20 metros, masmorra, arena, etc. 10 metros, estrada e rio 6 metros"; depois: "Estrada 3 m rio 6 m"); desnível 8/5 m

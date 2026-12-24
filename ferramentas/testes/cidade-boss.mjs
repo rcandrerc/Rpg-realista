@@ -9,7 +9,7 @@ import { ARENAS_BOSS } from '../../shared/mundo.js';
 import { CIDADE, CLA } from '../../shared/dados.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const rMax = Math.max(...CIDADE.raio);
-ok(CLA.base.boss === 50 && rMax === 60, `vão de ${CLA.base.boss} m da arena até a terra da Capital (${rMax} m)`);
+ok(CLA.base.boss === 50 && rMax === 45, `vão de ${CLA.base.boss} m da arena até a terra da Capital (${rMax} m)`);
 for (const A of ARENAS_BOSS.filter((a) => !a.vazia)) {
   const min = A.r + CLA.base.boss + rMax;
   ok(/boss/.test(bossPerto(A.x + 20, A.z)), `${A.id}: cidade a 20 m da arena não pode ("${bossPerto(A.x + 20, A.z)}")`);

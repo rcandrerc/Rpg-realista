@@ -32,9 +32,9 @@ const cruzaCerca = (pts, de) => {
 // lá dentro, perto do baú; destino longe, do lado de trás da base
 a.x = D.frente.x - 3; a.z = D.frente.z + 1; s.eventos = [];
 // atrás da base, em terra: a base pode cair perto do mar (2026-12-24: cidade longe das fazendas, PR #1816); o primeiro ponto
-// em terra de 80 m para dentro, de 10 em 10
+// em terra de 80 m para dentro, de 10 em 10. 60 m para o lado: a reta da estrada até lá não corta o quadrado da base
 let longe = null;
-for (let m = 80; m >= 20 && !a.leveRota; m -= 10) { longe = { x: B.x, z: B.z - hc - m }; a.x = D.frente.x - 3; a.z = D.frente.z + 1; a.leveIrT = -9; s.eventos = []; s.leveIr('A', longe); }
+for (let m = 80; m >= 20 && !a.leveRota; m -= 10) { longe = { x: B.x - 60, z: B.z - hc - m }; a.x = D.frente.x - 3; a.z = D.frente.z + 1; a.leveIrT = -9; s.eventos = []; s.leveIr('A', longe); }
 const R = a.leveRota;
 ok(R && R.pontos.length > 2, `saiu com rota (${R?.pontos.length} pontos)`);
 ok(R && !cruzaCerca(R.pontos, a), 'a rota de saída passa pelo portão, não pela cerca');

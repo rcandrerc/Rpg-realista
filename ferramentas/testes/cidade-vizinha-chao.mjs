@@ -6,7 +6,7 @@
 // Uso: node ferramentas/testes/cidade-vizinha-chao.mjs
 import fs from 'node:fs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
-import { acharLugarBase } from '../../shared/base.js';
+import { motivoBase } from '../../shared/base.js';
 import { alturaMontanha } from '../../shared/relevo.js';
 import { TERRAPLENO, aplainar, rampaAteVizinhas } from '../../shared/terrapleno.js';
 import { gradeDoMundo } from '../../shared/relevo.js';
@@ -16,12 +16,16 @@ const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 
 const s = new Simulacao(MAPA_CLAREIRA);
 const g = s.adicionarJogador('G', 'Gabi', undefined, { conta: 9 }); g.criando = false; g.ciente = true; g.prog.nivel = 40;
 s.cla('G', { acao: 'fundar', nome: 'Plano' });
-const p = acharLugarBase(1700, -150, 'chama', []); // mapa novo (2026-12-23): Costa de Vael (24/12: longe da Mandíbula, base.js bossPerto)
+// Costa de Vael, longe da Mandíbula (base.js bossPerto), num lugar em que a vizinha do lado também é lugar de cidade (sem
+// estrada nem água no meio dela)
+const DV = 2 * TERRAPLENO.meio + 20;
+let p = null;
+for (let x = 1500; x <= 2100 && !p; x += 20) for (let z = -400; z <= 100 && !p; z += 20) if (!motivoBase(x, z, 'chama') && !motivoBase(x + DV, z, 'chama')) p = { x, z };
 s.cla('G', { acao: 'base', x: p.x, z: p.z });
 const B = s.baseDe(g), C = s.chaoBases[B.k];
 ok(C?.y != null, 'a cidade do jogador fica nivelada');
 const M = C.m, pts = [];
-for (let dx = 4 - M; dx <= M - 4; dx += 4) for (let dz = 4 - M; dz <= M - 4; dz += 4) pts.push // a terra da cidade (M - 3); na beira a altura já mistura a casa de fora([p.x + dx, p.z + dz]);
+for (let dx = 4 - M; dx <= M - 4; dx += 4) for (let dz = 4 - M; dz <= M - 4; dz += 4) pts.push([p.x + dx, p.z + dz]); // a terra da cidade (M - 3); na beira a altura já mistura a casa de fora
 const antes = pts.map(([x, z]) => alturaMontanha(x, z));
 // uma cidade de clã bot nasce do lado (vão de 20 m entre os platôs), com o platô bem mais alto: antes a rampa dela
 // (até 90 m) subia o chão da cidade do jogador
