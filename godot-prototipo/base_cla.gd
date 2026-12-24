@@ -1545,7 +1545,7 @@ func comecar_escolha() -> void:
 		h.add_child(_ui_ok)
 		h.add_child(_botao("Cancelar", parar_escolha))
 	_ui.visible = true
-	_mostrar("Ande até onde quer a base. O contorno mostra o tamanho máximo (Nv 6).", Color(1, 0.95, 0.8), false)
+	_mostrar("Ande até onde quer a base. O círculo mostra o tamanho final da cidade.", Color(1, 0.95, 0.8), false)
 
 func _botao(t: String, fn: Callable) -> Button:
 	var b := Button.new()
@@ -1705,28 +1705,15 @@ func _process_parte(dt: float) -> void:
 		_ver_t = 0.5
 		m.rede("cla", {"acao": "baseVer"})
 
-# o contorno: o quadrado do centro no Nv 6 e os 6 lotes (as mesmas medidas de shared/base.js retangulosBase), em pedaços
-# de 2 m que acompanham o chão
+# o contorno: o círculo da terra da cidade no tamanho final (60 m, André 2026-12-24), em pedaços de 2 m que acompanham o chão
 func _desenhar_prev(c: Vector2) -> void:
-	var D := m.mundo.get("claBase", {}) as Dictionary
-	var hc := float(D.get("centroMax", 34)) / 2.0
-	var hl := float(D.get("lote", 10)) / 2.0
-	var lugares: Array = D.get("lugares", [[26, 0], [-26, 0], [0, -26], [0, 26], [26, -26], [-26, 26]])
-	var rets: Array = [Rect2(c.x - hc, c.y - hc, hc * 2, hc * 2)]
-	for l in lugares:
-		rets.append(Rect2(c.x + float(l[0]) - hl, c.y + float(l[1]) - hl, hl * 2, hl * 2))
+	var raio := float((m.mundo.get("claBase", {}) as Dictionary).get("raioMax", 60.0))
 	var ts: Array = []
-	for r in rets:
-		var cantos := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
-		for i in 4:
-			var a: Vector2 = cantos[i]
-			var b: Vector2 = cantos[(i + 1) % 4]
-			var n := maxi(1, int(ceilf(a.distance_to(b) / 2.0)))
-			var ang := atan2(b.y - a.y, b.x - a.x)
-			for k in n:
-				var q := a.lerp(b, (k + 0.5) / n)
-				var t := Transform3D(Basis(Vector3.UP, -ang), Vector3(q.x, _chao(q.x, q.y) + 0.12, q.y))
-				ts.append(t)
+	var n := int(ceilf(TAU * raio / 2.0))
+	for i in n:
+		var ang := TAU * i / n
+		var q := c + Vector2(cos(ang), sin(ang)) * raio
+		ts.append(Transform3D(Basis(Vector3.UP, -ang - PI * 0.5), Vector3(q.x, _chao(q.x, q.y) + 0.12, q.y)))
 	var mm := _prev.multimesh
 	mm.instance_count = ts.size()
 	for i in ts.size():

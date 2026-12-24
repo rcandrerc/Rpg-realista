@@ -559,7 +559,7 @@ func _prender(f: Vector2, z: float) -> Vector2:
 # onde fica a lista da direita (tela)
 var painel_3d := Rect2() # no mapa 3D a lista fica embaixo da barra de cima (mapa3d.gd), Rect2() = lista fechada
 func _painel() -> Rect2:
-	if not totem_de.is_empty(): # mapa do totem: sem a lista
+	if not totem_de.is_empty() or base_modo: # mapa do totem e escolher o lugar da cidade (André 2026-12-24): sem a lista
 		return Rect2()
 	if _em_3d():
 		return painel_3d
@@ -1584,6 +1584,8 @@ func _arrumar_grande() -> void:
 		janela.size = Vector2(max(200.0, tela.x - 32.0), max(200.0, tela.y - 32.0)) if cheio else Vector2(max(200.0, tela.x * 0.6), max(200.0, tela.y * 0.72))
 		janela.position = (tela - janela.size) * 0.5
 		escuro.color.a = 0.82 if cheio else 0.35
+	elif base_modo: # escolhendo o lugar da cidade: a lista da direita sai e o mapa ocupa a tela toda
+		janela.size = Vector2(max(200.0, tela.x - 32.0), max(200.0, tela.y - 32.0))
 	var k: float = _k()
 	mapa_grande.position = _na_janela(mundo_r.position.x, mundo_r.position.y)
 	mapa_grande.size = mundo_r.size * k
@@ -2281,7 +2283,7 @@ func _desenhar_mapa() -> void:
 	var cx := Vector2(tam.x - 26.0, 26.0)
 	botao_x = Rect2(cx - Vector2(22, 22), Vector2(44, 44))
 	botao_3d = Rect2()
-	if mapa3d != null and mapa3d.disponivel(): # volta para o mapa 3D
+	if mapa3d != null and mapa3d.disponivel() and not base_modo: # volta para o mapa 3D (o lugar da cidade só se escolhe no 2D)
 		botao_3d = Rect2(Vector2(tam.x - 166.0, 8.0), Vector2(110, 36))
 		var sb3 := StyleBoxFlat.new()
 		sb3.bg_color = Color(0.08, 0.06, 0.04, 0.88)
@@ -2734,7 +2736,7 @@ func _desenhar_totens(c: Control, tam: Vector2, em: Callable) -> void:
 # ---------- escolher o lugar da base do clã no mapa (André 2026-11-22: "qd clicar criar base abre o mapa áreas q da pra
 # por ficam meio verdinha e a gente só move a marca e escolhe... só em área q já foram desbloqueadas") ----------
 # Desde 2026-12-24 (André) sem mancha verde nem legenda: tocar marca o lugar, o servidor confere (baseVer) e o
-# contorno da base no Nv 6 fica verde ou vermelho com o motivo; "Fundar aqui" funda lá, mesmo longe do herói.
+# círculo da terra final (60 m) fica verde ou vermelho com o motivo; "Fundar aqui" funda lá, mesmo longe do herói.
 var base_modo := false
 var base_alvo = null # Vector2 (metros) ou null
 var base_ok := false
@@ -2806,22 +2808,15 @@ func _desenhar_base(c: Control, tam: Vector2, em: Callable) -> void:
 	_botao_mapa(c, botao_cancelar, "Cancelar", Color(1, 0.8, 0.75), Color(0.14, 0.07, 0.06, 0.95))
 	if base_alvo == null:
 		return
-	# o contorno da base no Nv 6 (o centro e os 6 lotes)
-	var D: Dictionary = m.mundo.get("claBase", {})
-	var hc := float(D.get("centroMax", 34)) / 2.0
-	var hl := float(D.get("lote", 10)) / 2.0
+	# a terra da cidade no tamanho final (Capital, 60 m), sempre em círculo, mesmo que ela comece menor (André 2026-12-24)
+	var raio: float = float((m.mundo.get("claBase", {}) as Dictionary).get("raioMax", 60.0)) * _k()
 	var certo: bool = base_resp != null and base_resp.distance_to(base_alvo) < 0.6
 	var cor := Color(0.3, 1.0, 0.45) if certo and base_ok else (Color(1.0, 0.35, 0.3) if certo else Color(1.0, 0.9, 0.5))
 	var a: Vector2 = base_alvo
-	var rets: Array = [Rect2(a.x - hc, a.y - hc, hc * 2.0, hc * 2.0)]
-	for l in D.get("lugares", [[26, 0], [-26, 0], [0, -26], [0, 26], [26, -26], [-26, 26]]):
-		rets.append(Rect2(a.x + float(l[0]) - hl, a.y + float(l[1]) - hl, hl * 2.0, hl * 2.0))
-	for r in rets:
-		var q0: Vector2 = em.call(r.position.x, r.position.y)
-		var q1: Vector2 = em.call(r.end.x, r.end.y)
-		c.draw_rect(Rect2(q0, q1 - q0), Color(0.05, 0.04, 0.03, 0.8), false, 4.0)
-		c.draw_rect(Rect2(q0, q1 - q0), cor, false, 2.0)
 	var qa: Vector2 = em.call(a.x, a.y)
+	c.draw_circle(qa, raio, Color(cor, 0.16))
+	c.draw_arc(qa, raio, 0.0, TAU, 96, Color(0.05, 0.04, 0.03, 0.8), 5.0, true)
+	c.draw_arc(qa, raio, 0.0, TAU, 96, cor, 2.5, true)
 	_pino(c, qa, 1.0)
 	var txt := "Conferindo..." if not certo else ("Pode fundar aqui!" if base_ok else base_motivo)
 	var tb := Rect2(Vector2(tam.x * 0.5 - 300.0, 98.0), Vector2(600.0, 34.0))
