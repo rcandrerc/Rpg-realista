@@ -847,7 +847,9 @@ export const VILA_LOTES = {
   area: { x: -13.5, z: 88, rx: 24.5, rz: 48, lobos: [[3, 0.025, 1.3], [5, 0.02, 0.4]], lotes: true, semPedras: true },
   passagem: { a: [-10, 28], b: [-15, 47], larg: 9, semPedras: true },
   // estrada de terra que sai de onde o herói nasce, passa pela passagem e vira a estrada central das terras
-  estrada: [[0, 1], [-1, 10], [-2, 15], [-6.5, 21], [-10, 28], [-12.5, 35], [-14.5, 42], [-16, 48]],
+  // André 2026-12-24 ("a rua da entrada da cidade dá de cara com a parede de uma casa"): no bloco da vila a casa de pedra
+  // ficou em cima do começo dela; agora sai da praça pelo vão entre a casa de pedra e o sobrado pequeno
+  estrada: [[0, 1], [-1.3, 8.5], [0.8, 15.5], [1.1, 20.5], [-4, 25.5], [-10, 28], [-12.5, 35], [-14.5, 42], [-16, 48]],
   ruas: [
     { largura: 2.8, pontos: [[-16, 48], [-16, 58], [-16, 70], [-16, 92], [-16, 112], [-16, 132]] }, // estrada central (norte-sul; 2026-11-05 vai até o sul das Terras maiores)
   ],
