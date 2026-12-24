@@ -2742,6 +2742,7 @@ var base_resp = null # Vector2 da última resposta do servidor
 var base_motivo := ""
 var botao_fundar := Rect2()
 var botao_cancelar := Rect2()
+var base_rec := false # a cidade recolhida volta montada (André 2026-12-24)
 var base_mudar := false # true: realocar a base que já existe (André 2026-11-22)
 
 func abrir_base(mudar := false) -> void:
@@ -2789,6 +2790,7 @@ func base_resposta(ev: Dictionary) -> void:
 	base_resp = p
 	base_ok = bool(ev.get("ok", false))
 	base_motivo = str(ev.get("motivo", ""))
+	base_rec = int(ev.get("rec", 0)) == 1
 
 func _desenhar_base(c: Control, tam: Vector2, em: Callable) -> void:
 	# sem mancha verde das áreas permitidas (André 2026-12-24: padronizar, só o aviso ao pôr em lugar proibido)
@@ -2823,13 +2825,13 @@ func _desenhar_base(c: Control, tam: Vector2, em: Callable) -> void:
 		c.draw_rect(Rect2(q0, q1 - q0), cor, false, 2.0)
 	var qa: Vector2 = em.call(a.x, a.y)
 	_pino(c, qa, 1.0)
-	var txt := "Conferindo..." if not certo else ("Pode fundar aqui!" if base_ok else base_motivo)
+	var txt := "Conferindo..." if not certo else (("Pode colocar aqui!" if base_rec else "Pode fundar aqui!") if base_ok else base_motivo)
 	var tb := Rect2(Vector2(tam.x * 0.5 - 300.0, 98.0), Vector2(600.0, 34.0))
 	sb.draw(c.get_canvas_item(), tb)
 	_texto(c, tb.position + Vector2(300.0, 23.0), txt, 15, cor, true, 3)
 	if certo and base_ok:
 		botao_fundar = Rect2(Vector2(tam.x * 0.5 + 10.0, 140.0), Vector2(200.0, 50.0))
-		_botao_mapa(c, botao_fundar, "Mudar para cá" if base_mudar else "Fundar aqui", Color("9fffb0"), Color(0.05, 0.14, 0.07, 0.95))
+		_botao_mapa(c, botao_fundar, "Mudar para cá" if base_mudar else "Colocar aqui" if base_rec else "Fundar aqui", Color("9fffb0"), Color(0.05, 0.14, 0.07, 0.95))
 
 func _botao_mapa(c: Control, r: Rect2, t: String, cor: Color, fundo: Color) -> void:
 	var sb := StyleBoxFlat.new()

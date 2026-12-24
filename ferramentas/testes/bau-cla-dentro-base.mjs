@@ -15,9 +15,9 @@ const contar = (l, k) => (l || []).reduce((t, o) => t + (o?.k === k ? o.n || 1 :
 const pc = acharLugarBase(-6, 1, 'chama', []);
 const a = s.adicionarJogador('A', 'André', undefined, { conta: 1 });
 a.criando = false; a.ciente = true; a.prog.ouro = 90000; a.prog.nivel = 80; a.x = pc.x; a.z = pc.z;
-s.cla('A', { acao: 'fundar', nome: 'Brasil' }); a.prog.cla.nv = 4; a.prog.cla.cofre = 99999;
-s.cla('A', { acao: 'base' }); ev();
-const B = s.baseDe(a);
+s.cla('A', { acao: 'fundar', nome: 'Brasil' }); a.prog.cla.cofre = 99999;
+s.cla('A', { acao: 'base' }); ev(); // Nv 3+ não funda na zona segura (André 2026-12-24): evolui depois, só no teste
+const B = s.baseDe(a); a.prog.cla.nv = B.nv = 4; s.refazerBases();
 s.cidadeDe(B).pr.push({ t: 'forja', lx: -12, lz: -1, r: 0 }); s.refazerBases(); // a forja agora é prédio da cidade (23/12): aqui, uma pronta
 const D = s.basesDesenho[B.k];
 ok(!!B && !!D?.forja, 'base Nv 4 com forja');

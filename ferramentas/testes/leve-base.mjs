@@ -11,9 +11,9 @@ const pc = acharLugarBase(-6, 1, 'chama', []);
 const a = s.adicionarJogador('A', 'Ana', undefined, { conta: 1 });
 a.criando = false; a.ciente = true; a.prog.ouro = 90000; a.prog.nivel = 40; a.leve = true;
 a.x = pc.x; a.z = pc.z;
-s.cla('A', { acao: 'fundar', nome: 'Ruivas' }); a.prog.cla.nv = 3;
-s.cla('A', { acao: 'base' });
-const B = s.baseDe(a); s.refazerChaoBases?.();
+s.cla('A', { acao: 'fundar', nome: 'Ruivas' }); 
+s.cla('A', { acao: 'base' }); // Nv 3+ não funda na zona segura (André 2026-12-24): evolui depois, só no teste
+const B = s.baseDe(a); a.prog.cla.nv = B.nv = 3; s.refazerBases(); s.refazerChaoBases?.();
 ok(B && B.nv >= 3 && s.chaoBases?.[B.k]?.estrada?.length > 0, `base Nv ${B?.nv} com paliçada e estrada`);
 const D = s.basesDesenho[B.k], hc = D.centro / 2;
 // a cerca: cruzar a borda do quadrado fora do vão do portão (|x - B.x| <= 3) é atravessar a paliçada
