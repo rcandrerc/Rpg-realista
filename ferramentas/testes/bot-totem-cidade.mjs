@@ -4,6 +4,7 @@
 // e sai no Totem da cidade. O Totem da cidade de outra raça ele não usa. E a volta depois das quedas (BOT_MORTES) vai para
 // o Totem da cidade do próprio clã, de graça.
 // Uso: node ferramentas/testes/bot-totem-cidade.mjs
+import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
 import { Simulacao, MAPA_CLAREIRA, NPC_VIDA } from '../../shared/index.js';
 import { NPCS_NO_MUNDO, TOTENS, taxaTotem } from '../../shared/dados.js'; NPCS_NO_MUNDO.aventureiros = null;
 import { acharLugarBase } from '../../shared/base.js';

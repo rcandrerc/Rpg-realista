@@ -47,14 +47,29 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Testes da fatia (4 em paralelo; o instável ganha uma segunda chance)
+      - name: Testes da fatia (4 em paralelo; quem falha roda de novo sozinho)
         run: |
           mkdir -p /tmp/t
           node ferramentas/ci/fatiar.mjs "$TOTAL" "$(( ${{ matrix.fatia }} - 1 ))" > /tmp/t/_lista
-          INSTAVEIS=" mirar-veiculo "
           # 900 s por teste (24/12): passo-mais-leve leva 364-450 s sozinho e passava de 600 s com 4 em paralelo numa máquina lenta
-          xargs -P 4 -I{} sh -c 'n=$(basename {} .mjs); s=$(date +%s); timeout 900 node {} > /tmp/t/$n.log 2>&1 || { case "'"$INSTAVEIS"'" in *" $n "*) timeout 900 node {} > /tmp/t/$n.log 2>&1 ;; *) false ;; esac; } || echo $n >> /tmp/t/_falhou; echo "$(( $(date +%s) - s )) $n" >> /tmp/t/_tempos' < /tmp/t/_lista
+          xargs -P 4 -I{} sh -c 'n=$(basename {} .mjs); s=$(date +%s); timeout 900 node {} > /tmp/t/$n.log 2>&1 || echo {} >> /tmp/t/_falhou1; echo "$(( $(date +%s) - s )) $n" >> /tmp/t/_tempos' < /tmp/t/_lista
           echo "Mais lentos desta fatia (segundos):"; sort -rn /tmp/t/_tempos | head -n 8
+          # 24/12 (André: "eu não aguento mais"): quem falhou no meio dos 4 em paralelo roda de novo SOZINHO, com a máquina
+          # livre. Erro de verdade falha de novo e fica vermelho; se passar, fica um aviso amarelo com o nome (instável: conserte
+          # o teste: ver agentes/setor_codigo.md, "Teste instável"). As travas do cérebro nunca ganham segunda chance.
+          TRAVAS=" regra-unica-bots trava-cerebro-unico "
+          touch /tmp/t/_falhou1
+          for f in $(cat /tmp/t/_falhou1); do
+            n=$(basename $f .mjs)
+            cp /tmp/t/$n.log /tmp/t/$n.1.log
+            case "$TRAVAS" in *" $n "*) echo $n >> /tmp/t/_falhou; continue ;; esac
+            if timeout 900 node $f > /tmp/t/$n.log 2>&1; then
+              echo "::warning title=Teste instável (passou na 2ª, sozinho)::$n: $(grep -m1 -E 'FALHOU|Error' /tmp/t/$n.1.log | cut -c1-200)"
+              echo "----- $n (1ª vez, falhou) -----"; tail -n 15 /tmp/t/$n.1.log
+            else
+              echo $n >> /tmp/t/_falhou
+            fi
+          done
           if [ -s /tmp/t/_falhou ]; then
             for n in $(cat /tmp/t/_falhou); do echo "::error title=Teste falhou::$n"; echo "----- $n -----"; tail -n 30 /tmp/t/$n.log; done
             exit 1

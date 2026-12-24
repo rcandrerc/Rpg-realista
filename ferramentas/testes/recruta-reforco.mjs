@@ -2,6 +2,7 @@
 // têm 50k+ e vejo um ou outro com uma parte +5 e nada de épico"). Antes só quem não tinha teto de nível (Cecília, Dario,
 // Geada, clãs bot) melhorava; o recruta do jogador nunca. Mesmas regras do herói, e ele continua com o teto de nível.
 // Uso: node ferramentas/testes/recruta-reforco.mjs
+import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
 import { Simulacao, MAPA_CLAREIRA, HISTORIA } from '../../shared/index.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
