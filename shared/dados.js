@@ -1939,6 +1939,10 @@ export const KEINGEAM = {
   // teleporte caso fique travado"). ligado: o servidor põe ele no mundo; false = só a cabeça (simulado)
   jogo: {
     ligado: true, pensa: 0.25, // s entre duas decisões de luta
+    // pedir favor a um amigo (André 24/12 10:57 BRT: "se ele estiver precisando de uma dungeon, de um boss, até de um
+    // equipamento... ele pode me pedir"): morreu `mortes` vezes em `janela` min = pede ajuda; tem passe = chama pra
+    // dungeon; peça vazia = pede equipamento. Uma vez por tipo e pessoa por dia, e no máximo um pedido a cada `espaco` min
+    favor: { mortes: 3, janela: 20, espaco: 40 },
     visual: 'cabelo_m', aparencia: { cabelo: 1841695, ponta: 14708794, olhos: 12593706, pele: 14855560, penteado: 'vc3', altura: 1.03 },
     foge: 0.4, volta: 0.85, // vida: abaixo de foge ele recua e só volta a bater com volta
     distancia: { magia: 7, perto: 3.2, recuaCada: 5 }, // o cajado bate de longe: fica a uns 7 m; mais perto que 3,2 m ele recua

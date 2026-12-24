@@ -351,7 +351,7 @@ export class Keingeam {
     if (it === 'passe') { this.passes = ctx.passes | 0; const f = this.falar(this.passes > 0 ? 'temPasse' : 'semPasse', P, t); this.passes = null; return f; }
     // ele acabou de chamar pra algo e a pessoa respondeu com pergunta ou coisa que ele não entendeu: segue no assunto
     // (André 24/12: "ele não lembra nem a pergunta anterior"), em vez de mudar de assunto ou concordar à toa
-    if ((it === 'naoSei' || it === 'outro') && P.esperando && t <= P.esperando.fim) return this.falar('assuntoConvite', P, t);
+    if ((it === 'naoSei' || it === 'outro') && P.esperando && t <= P.esperando.fim) return P.esperando.chave === 'favor' ? this.comAssunto(P.esperando.coisa, null, () => this.falar('assuntoFavor', P, t)) : this.falar('assuntoConvite', P, t);
     // voltou num assunto que já é do background dele com essa pessoa: comenta, como amigo que conhece a mania do outro
     if ((it === 'naoSei' || it === 'outro') && deNovo && this.sorte() < K.memoria.deNovo) return this.comAssunto(deNovo, null, () => this.falar('temaDeNovo', P, t));
     return this.falar(it, P, t);
@@ -377,6 +377,13 @@ export class Keingeam {
   // ele perguntou algo ("bora caçar?") e a pessoa respondeu sim ou não
   respostaPendente(P, sim, t) {
     const q = P.esperando; P.esperando = null;
+    if (q.chave === 'favor') {
+      if (!sim) return this.comAssunto(q.coisa, null, () => this.falar('favorNao', P, t));
+      this.evento(P.conta, P.nome, 'obrigado', t);
+      if (q.tipo === 'equip') return this.comAssunto(q.coisa, null, () => this.falar('favorEquipSim', P, t));
+      this.juntar('cacar', t);
+      return { ...this.comAssunto(q.coisa, null, () => this.falar('favorSim', P, t)), acao: { tipo: 'time', conta: P.conta } };
+    }
     if (q.chave === 'puxa') {
       if (!sim) { this.evento(P.conta, P.nome, 'recusouSempre', t); return this.falar('puxaRecusado', P, t); }
       this.juntar('cacar', t);
@@ -385,6 +392,17 @@ export class Keingeam {
     if (!sim) return this.falar('tranquilo', P, t);
     this.juntar('cacar', t);
     return { ...this.falar(q.chave + 'Sim', P, t), acao: { tipo: q.chave === 'time' ? 'time' : 'cacarJunto', conta: P.conta } };
+  }
+  // pede favor a um amigo (this.precisa vem do corpo, keingeam-jogo.js precisaKeingeam): uma vez por tipo e pessoa por dia,
+  // no máximo um pedido a cada K.jogo.favor.espaco min, só com humor que deixa pedir e sem mágoa
+  pedirFavor(P, t) {
+    const n = this.precisa, F = K.jogo?.favor; if (!n || !F || P.magoa > 0.3 || P.esperando) return null;
+    const D = this.s.dia, ch = `${n.tipo}:${P.conta}`;
+    if ((D.pediu ||= {})[ch] || t - (this.s.favorT || 0) < F.espaco * 60e3) return null;
+    D.pediu[ch] = 1; this.s.favorT = t; P.ultimaPuxada = t;
+    P.esperando = { chave: 'favor', tipo: n.tipo, coisa: n.coisa, t, fim: t + 10 * 60e3 };
+    this.anotar(t, 'favor', `pediu ${n.tipo} (${n.coisa}) para ${P.nome}`);
+    return this.comAssunto(n.coisa, null, () => this.falarCom({ ajuda: 'pedeAjuda', dungeon: 'pedeDungeon', equip: 'pedeEquip' }[n.tipo], P, t));
   }
   // ele mesmo puxa conversa com um amigo online, de vez em quando (não spama: espera um tempo que depende do jeito e do humor)
   puxarAssunto(c, t) {
@@ -407,7 +425,9 @@ export class Keingeam {
     if (!P.amigo) return null;
     // nada de chegar falando: espera uns minutos e, se decidiu ficar na dele, só conversa quando a pessoa puxar
     const E = P.encontro;
-    if (t < E.fala || (!E.quer && t - (P.ultima || 0) > 30 * 60e3)) return null;
+    if (t < E.fala) return null;
+    { const f = this.pedirFavor(P, t); if (f) return f; } // precisa de algo: pede, mesmo quando decidiu ficar na dele
+    if (!E.quer && t - (P.ultima || 0) > 30 * 60e3) return null;
     if (!P.viuHoje || P.viuHoje !== D.data) { P.viuHoje = D.data; P.ultimaPuxada = t; const dias = P.ultima ? (t - P.ultima) / DIA : 0; P.ultima = t; return this.falarCom(dias > 2 ? 'saudade' : 'oiLogin', P, t); }
     if (D.contou.nivel === false) { D.contou.nivel = true; P.ultimaPuxada = t; return this.falarCom('contaNivel', P, t); }
     if (D.contou.cla === false) { D.contou.cla = true; P.ultimaPuxada = t; return this.falarCom('contaCla', P, t); }
