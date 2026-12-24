@@ -1691,7 +1691,9 @@ export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolv
 export const DEVOLVER_FORNALHA = { v: null, itens: { barra_ferro: 80, lenha: 200, carvao: 150 } };
 // Mudar a base de graça e sem espera (André 2026-12-09: "reseta pra eu poder mover minha base e free só hoje"): só a conta dele (j.testador),
 // só até `ate` (fim do dia 09/12 em Brasília). Não gasta a mudança grátis nem o cofre; depois do prazo tudo volta ao normal.
-export const MUDAR_BASE_LIVRE = { ate: Date.UTC(2026, 11, 10, 2, 59, 59) };
+// André 2026-12-24 (cidade de 45 m; "eu mudei agora minha vila... só daqui a 7 dias, então não tenho como mudar... talvez eu
+// tenha que mudar e você vai liberar"): ligada de novo até o fim de 31/12 em Brasília, quando a espera dele acabaria.
+export const MUDAR_BASE_LIVRE = { ate: Date.UTC(2027, 0, 1, 2, 59, 59) };
 // presentes únicos da conta de teste (Pó de rastreio, André 2026-11-22): desligados pelo mesmo motivo (André 2026-12-03)
 export const PRESENTE_TESTE = { rastreio: false };
 // Passes para testar as dungeons (André 2026-12-14: "me dá 50 passes de cada, porque aí eu posso testar à vontade as

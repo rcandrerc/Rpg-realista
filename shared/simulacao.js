@@ -3725,6 +3725,7 @@ export class Simulacao {
       if (d.amiga && typeof d.amiga === 'object') L.amiga = d.amiga; // Cecília: o progresso dela vai junto com o terreno
       if (L.def.baseK) this.ajustarLoteBase?.(L); // a base antiga saiu (shared/base.js): lote de recruta some, o do líder fica sem área (só o Baú do Clã)
     }
+    this.guardarLotesBase?.(); // o lote de uma cidade recolhida espera fora do mundo (shared/base.js)
     this.refazerSolidosLotes();
   }
   // aventureiros sem casa (André 2026-11-11): o progresso de cada um vai para a tabela mundo do banco ('npc:' + id)
@@ -3752,8 +3753,8 @@ export class Simulacao {
     (this.npcSalvos ||= new Map()).set(id, dados);
   }
   lotesParaSalvar() {
-    const l = [...this.lotesMudados].filter((id) => this.lotes.has(id)).map((id) => {
-      const L = this.lotes.get(id);
+    const l = [...this.lotesMudados].filter((id) => this.lotes.has(id) || this.lotesGuardados?.has(id)).map((id) => {
+      const L = this.lotes.get(id) || this.lotesGuardados.get(id);
       const { x0, z0, x1, z1 } = L.def;
       return { id, dono: L.dono, nome: L.nomeDono, dados: { ret: { x0, z0, x1, z1 }, pecas: L.pecas.map(({ id: i, k, x, z, r }) => ({ id: i, k, x, z, r })), horta: L.horta, prox: L.prox, bau: L.bau || null, bauNv: L.bauNv || 0, baus: L.baus || {}, ...(L.bausNv?.length ? { bausNv: L.bausNv } : {}), ...(L.bauCla ? { bauCla: L.bauCla } : {}), fornos: L.fornos || {}, ...(L.amiga ? { amiga: L.amiga } : {}), ...(L.def.baseK ? { base: L.def.baseK } : {}) } };
     });
@@ -5360,7 +5361,10 @@ export class Simulacao {
     this.passoVertical(j, dt);
     if (j.morto) j.montado = null;
     if (j.morto || j.trava > 0) return;
-    const { mx, mz, correr } = j.entrada, m = Math.hypot(mx, mz), mont = MONTARIAS[j.montado];
+    // o app calou (internet caiu ou fechou): o herói para onde está. Com o último toque do joystick valendo, ele corria
+    // sozinho para longe da luta (11 m a cada 2 s, medido em 2026-12-24)
+    const calou = j.ciente && j.cliente && !j.leve;
+    const { mx, mz, correr } = j.entrada, m = calou ? 0 : Math.hypot(mx, mz), mont = MONTARIAS[j.montado];
     j.bloqueado = false;
     if (j.arrancada) {
       const a = j.arrancada, x = 1 - a.t / MOVIMENTO.dashTempo, v = MOVIMENTO.dashVel * (1.6 * (1 - x) ** 0.7 + 0.15); // sai rápido e freia

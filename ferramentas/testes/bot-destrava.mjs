@@ -15,8 +15,8 @@ const s = new Simulacao(MAPA_CLAREIRA);
 const pc = acharLugarBase(-6, 1, 'chama', []);
 const a = s.adicionarJogador('A', 'André', undefined, { conta: 1 });
 a.criando = false; a.ciente = true; a.prog.ouro = 90000; a.prog.nivel = 80; a.x = pc.x; a.z = pc.z;
-s.cla('A', { acao: 'fundar', nome: 'Brasil' }); a.prog.cla.nv = 6; a.prog.cla.cofre = 99999;
-s.cla('A', { acao: 'base' });
+s.cla('A', { acao: 'fundar', nome: 'Brasil' }); a.prog.cla.cofre = 99999;
+s.cla('A', { acao: 'base' }); { const B = s.baseDe(a); a.prog.cla.nv = B.nv = 6; s.refazerBases(); } // Nv 3+ não funda na zona segura (André 2026-12-24): evolui depois, só no teste
 const B = s.baseDe(a); // a Casa do Governador em obra: um bloco fechado (pronta ela é de entrar, com o salão livre por dentro)
 const x = s.amigosIa.find((y) => y.AMIGA.terreno) || s.amigosIa[0];
 x.amigaEntrar('A', false);

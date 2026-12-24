@@ -31,12 +31,14 @@ const p = a.prog, c = p.cla;
 const r = s.mapa.npcs.find((n) => n.funcao === 'recrutador');
 c.nv = 3; a.x = r.x + 1; a.z = r.z;
 s.cla('A', { acao: 'recrutar', tier: 'recruta' }); s.cla('A', { acao: 'recrutar', tier: 'recruta' }); ev();
-a.x = T.x + 10; a.z = T.z;
-s.cla('A', { acao: 'base' });
+a.x = T.x + 10; a.z = T.z; c.nv = 2;
+s.cla('A', { acao: 'base' }); c.nv = 3;
 ok(/totem/.test(avisos()) && !s.baseDe(a), 'fundar perto do totem: recusa e diz por quê');
 a.x = pc.x; a.z = pc.z;
 s.cla('A', { acao: 'base' });
-const B = s.baseDe(a);
+ok(/área PvP/.test(avisos()) && !s.baseDe(a), 'cidade Nv 3 na zona segura: recusa e diz por quê (André 2026-12-24)');
+c.nv = 2; s.cla('A', { acao: 'base' }); // funda no Nv 2 (pode) e evolui, só para o teste
+const B = s.baseDe(a); c.nv = 3; if (B) { B.nv = 3; s.refazerBases(); s.avisarBases(); }
 ok(B && B.x === pc.x && B.nv === 3, 'base fundada onde o líder está, no nível do clã');
 const L1 = s.loteDe(a);
 ok(L1?.def.baseK === B.k && L1.def.x1 === L1.def.x0 && s.areaBase(L1)?.cidade === 1, 'o lote 1 do líder não tem área: ele constrói na terra da cidade inteira');
@@ -295,7 +297,8 @@ ok(!Object.values(bg.donos).length, 'os membros do clã bot não ganham lote (ci
   const q = acharLugarBase(-6, 1, 'chama', []);
   const l = s2.adicionarJogador('L', 'Lia', undefined, { conta: 77 });
   l.criando = false; l.ciente = true; l.prog.ouro = 90000; l.prog.nivel = 40; l.x = q.x; l.z = q.z;
-  s2.cla('L', { acao: 'fundar', nome: 'Forno' }); l.prog.cla.nv = 3; s2.cla('L', { acao: 'base' });
+  s2.cla('L', { acao: 'fundar', nome: 'Forno' }); s2.cla('L', { acao: 'base' }); // Nv 3+ não funda na zona segura (André 2026-12-24): evolui depois, só no teste
+  { const B = s2.baseDe(l); l.prog.cla.nv = B.nv = 3; s2.refazerBases(); }
   const B2 = s2.baseDe(l), L2 = s2.loteDe(l), A = s2.areaBase(L2);
   ok(A && A.x1 - A.x0 > 15, 'o lote do líder ganha a terra da cidade');
   const pega = (k) => { l.prog.mochila[0] = { k: 'obra_' + k, n: 1 }; };

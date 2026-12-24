@@ -37,13 +37,13 @@ seg.E.nv = 2; seg.B.nv = 2; const Cd = s.cidadeDe(seg.B); delete Cd.gov;
 Cd.pr = [...prediosDaEra(2), ...Array(CIDADE.eras[2].subir.casas).fill('casa')].map((t, i) => ({ t, lx: -40 + i * 9, lz: 40, r: 0 }));
 const raio = CLA.base.distMin; // nenhum lugar: cidades de mentira em volta de tudo (só para o teste)
 const x0 = seg.B.x, z0 = seg.B.z, falsas = {};
-for (let dx = -1000; dx <= 1000; dx += raio * 0.9) for (let dz = -1000; dz <= 1000; dz += raio * 0.9) if (Math.hypot(dx, dz) > 50) { const k = `f${Object.keys(falsas).length}`; falsas[k] = { k, x: x0 + dx, z: z0 + dz }; }
+for (let dx = -1700; dx <= 1700; dx += raio * 0.9) for (let dz = -1700; dz <= 1700; dz += raio * 0.9) if (Math.hypot(dx, dz) > 50) { const k = `f${Object.keys(falsas).length}`; falsas[k] = { k, x: x0 + dx, z: z0 + dz }; }
 Object.assign(s.basesCla, falsas);
 let t = performance.now(); s.passoCidadesNpc(); const t1 = performance.now() - t;
 ok(seg.B.x === x0 && seg.B.tentouRisco > Date.now(), `sem lugar: fica e tenta depois (${Math.round(t1)} ms)`);
 delete seg.B.tentouRisco; t = performance.now(); s.passoCidadesNpc(); const t2 = performance.now() - t;
 ok(seg.B.x === x0 && t2 < 50, `6 h depois, tudo igual: não procura de novo (${Math.round(t2)} ms)`);
 const chave = s._semLugarRisco?.[seg.B.k];
-for (const k of Object.keys(falsas).slice(0, 40)) delete s.basesCla[k];
+for (const k of Object.keys(falsas).slice(0, 400)) delete s.basesCla[k];
 delete seg.B.tentouRisco; s.passoCidadesNpc();
 ok(s._semLugarRisco?.[seg.B.k] !== chave, `cidades em volta saíram: procura de novo (${seg.B.x !== x0 ? 'achou e mudou' : 'nada ainda'})`);
