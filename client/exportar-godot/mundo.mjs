@@ -209,7 +209,21 @@ fs.writeFileSync(new URL('../../godot-prototipo/relevo/longe.png', import.meta.u
   fs.writeFileSync(new URL('../../godot-prototipo/relevo/mundo_mascara.png', import.meta.url), mk.png);
   console.log('mundo_mascara.png:', mk.w + 1, 'x', mk.h + 1);
   // o desenho de cima do mundo (minimapa e mapa completo), pronto: o app só carrega (godot-prototipo/mapa_mundo.gd)
-  const mm = gerarMapaMundo(G, MATA_DO_MAPA, ESTRADAS_MUNDO, LUGARES_MUNDO);
+  // todas as estradas no desenho: as do mundo, os caminhos da área inicial (trilha se for fina) e as ruas das vilas
+  const outras = [
+    ...(MAPA_CLAREIRA.vila?.caminhos || []).map((c, n) => ({ id: c.largura < 2 ? `t_cam${n}` : `cam${n}`, curva: c.pontos })),
+    ...VILAS_TERRENO.flatMap((V) => (V.estradas || []).filter((e) => !e.bloqueio && e.pontos?.length >= 2)
+      .map((e, n) => ({ id: (e.largura ?? 2.4) < 2 ? `t_${V.id}${n}` : `${V.id}${n}`, curva: e.pontos }))),
+  ];
+  // ponta de estrada do mundo a menos de 20 m de um caminho: o chão já leva a terra pintada até lá (mascara_mundo.mjs,
+  // 2026-12-08); no desenho também, sem buraco entre os dois
+  const pontosOutras = outras.flatMap((e) => e.curva);
+  for (const E of ESTRADAS_MUNDO) for (const q of [E.pontos[0], E.pontos[E.pontos.length - 1]]) {
+    let perto = null, d = 20;
+    for (const p of pontosOutras) { const dd = Math.hypot(p[0] - q[0], p[1] - q[1]); if (dd < d) { d = dd; perto = p; } }
+    if (perto && d > 1) outras.push({ id: `liga_${E.id}`, curva: [q, perto] });
+  }
+  const mm = gerarMapaMundo(G, MATA_DO_MAPA, [...ESTRADAS_MUNDO, ...outras], LUGARES_MUNDO);
   fs.writeFileSync(new URL('../../godot-prototipo/relevo/mapa_mundo.png', import.meta.url), mm.png);
   console.log('mapa_mundo.png:', mm.w, 'x', mm.h);
 }
