@@ -15,7 +15,7 @@ const dist = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
 
 ok(['pub_bigorna', 'pub_fornalha', 'pub_bancada'].every(E), 'bigorna, forninho e bancada públicos existem');
 ok(dist(E('pub_bigorna'), npc('ferreiro')) < 4 && dist(E('pub_fornalha'), npc('ferreiro')) < 4, 'bigorna e forninho ao lado do Tomás');
-ok(dist(E('pub_bancada'), npc('comerciante')) < 3, 'bancada ao lado da Rosa');
+ok(dist(E('pub_bancada'), npc('comerciante')) < 3.5, 'bancada ao lado da Rosa'); // bloco da vila: do lado da banca, fora dos esteios
 ok(MAPA_CLAREIRA.obstaculos.some((o) => dist(o, E('pub_fornalha')) < 0.01) && MAPA_CLAREIRA.obstaculos.some((o) => dist(o, E('pub_bancada')) < 1), 'forninho e bancada são sólidos');
 // nenhuma estação nova em cima de casa, pedra ou outro obstáculo
 for (const id of ['pub_fornalha', 'pub_bancada']) {
