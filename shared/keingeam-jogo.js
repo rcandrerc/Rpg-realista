@@ -185,7 +185,10 @@ export const KeingeamMundo = {
     const k = this.kein, A = ARMA[j.modo === 'Magia' ? 'Magia' : 'Espada'], d = dist(e, j);
     if (j.modo === 'Magia') {
       if (d > J.distancia.magia + 1.5) { if (!j.leveRota || this.tempo - (k.irT ?? -9) > 1.5) { k.irT = this.tempo; this.leveIrKein(j, { x: e.x - (e.x - j.x) / d * J.distancia.magia, z: e.z - (e.z - j.z) / d * J.distancia.magia }); } return; }
-      if (d < J.distancia.perto && !(j.trava > 0)) { this.leveIrKein(j, { x: j.x + (j.x - e.x) / (d || 1) * 5, z: j.z + (j.z - e.z) / (d || 1) * 5 }); return; }
+      // colado nele: recua um passo de vez em quando, não sempre (o monstro corpo a corpo segue, e recuar toda hora virava
+      // um vai e vem sem bater nunca; André 2026-12-24 "andando pra um lado pro outro que nem um maluco, sem usar skill")
+      if (d < J.distancia.perto && !(j.trava > 0) && this.tempo - (k.recuoT ?? -99) > J.distancia.recuaCada) { k.recuoT = this.tempo; this.leveIrKein(j, { x: j.x + (j.x - e.x) / (d || 1) * 5, z: j.z + (j.z - e.z) / (d || 1) * 5 }); return; }
+      if (j.leveRota && this.tempo - (k.recuoT ?? -99) < 1.2) return; // termina o passo para trás
       if (j.leveRota) this.leveParar(K.id, null);
     } else if (d > (HABS[A.hab].persegue || 12)) { if (!j.leveRota || this.tempo - (k.irT ?? -9) > 1.5) { k.irT = this.tempo; this.leveIrKein(j, e, { alvo: e.id }); } return; }
     // uma skill da barra de vez em quando (pronta, com mana); senão o golpe básico
@@ -197,8 +200,9 @@ export const KeingeamMundo = {
   },
   juntoKeingeam(j, t) {
     const k = this.kein;
-    if (j.time) { const T = j.time; for (const id of T.membros) { const o = this.jogadores.get(id); if (o && o !== j && !o.bot) return o; } }
-    if (k.junto && k.junto.ate > t) { const o = this.porConta(k.junto.conta); if (o && !o.morto) return o; }
+    // quem está muito acima dele não serve de centro de caça: perto dele só tem monstro alto e ele ficava andando atrás sem bater
+    if (j.time) { const T = j.time; for (const id of T.membros) { const o = this.jogadores.get(id); if (o && o !== j && !o.bot && Math.abs((o.prog?.nivel || 1) - j.prog.nivel) <= J.juntoNiveis) return o; } }
+    if (k.junto && k.junto.ate > t) { const o = this.porConta(k.junto.conta); if (o && !o.morto && Math.abs((o.prog?.nivel || 1) - j.prog.nivel) <= J.juntoNiveis) return o; }
     k.junto = null; return null;
   },
   // travado (querendo andar e não sai do lugar): o pulo que jogador não tem. Primeiro para o ponto seguinte do caminho;
