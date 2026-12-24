@@ -148,7 +148,7 @@ export const KeingeamMundo = {
   // ---------------- jogar: caçar como gente ----------------
   jogarKeingeam(j, dt, t) {
     const k = this.kein;
-    if (j.morto) { if (!k.morreu) { k.morreu = true; const A = k.cab.s.armas?.[k.modo]; if (A) A.mortes++; (k.mortesT ||= []).push(t); k.cab.anotar(t, 'morreu', `morreu (${k.modo})`); k.alvo = null; } return; }
+    if (j.morto) { if (!k.morreu) { k.morreu = true; const A = k.cab.s.armas?.[k.modo]; if (A) A.mortes++; (k.mortesT ||= []).push(t); k.cab.anotar(t, 'morreu', `morreu (${k.modo})`); k.alvo = null; if (k.boss) k.boss.mortes++; } return; }
     k.morreu = false;
     if (j.prog.pontos > 0) this.pontosKeingeam(j);
     if (!k.cab.s.arma && (t - k.armaDesde) / 60e3 >= J.testaArma.troca && !this.emCombate(j)) { this.contarArmaKeingeam(j); this.armaDaSessaoKeingeam(j, t); }
@@ -157,6 +157,7 @@ export const KeingeamMundo = {
     if (j.troca && !this.emCombate(j)) { this.leveParar(K.id, null); return; } // trocando: fica parado como gente, sem sair caçando
     if (j.prog.nivel !== k.nivel) { const subiu = j.prog.nivel > k.nivel; k.nivel = j.prog.nivel; if (subiu) k.cab.subiuNivel?.(j.prog.nivel, t); }
     if (!j.prog.cla && (j.prog.nivel | 0) >= (CLA.fundarNv | 0) && !this.emCombate(j)) this.claKeingeam(j, t);
+    if (this.dentroKeingeam?.(j, t)) return; // dentro da dungeon: só a luta de lá (shared/keingeam-dungeon.js)
     if (this.destravarKeingeam(j, t)) return;
     if (k.conversa && (t > k.conversa.ate || this.emCombate(j))) k.conversa = null;
     if (k.conversa) { // parado conversando no Local
@@ -166,6 +167,7 @@ export const KeingeamMundo = {
       return;
     }
     // vida baixa: corre para longe dos monstros e espera a vida voltar; encurralado (fugiu e eles continuam em cima), luta
+    if (k.boss?.bateu && this.bossKeingeam?.(j, t)) return; // luta com o boss: não foge no meio (poção e desistir depois de cair)
     if (j.vida < j.vidaMax * J.foge || (k.recuando && j.vida < j.vidaMax * J.volta)) {
       if (!k.recuando) { k.recuando = true; k.alvo = null; k.fugas = 0; }
       if (j.leveRota) return;
@@ -182,6 +184,7 @@ export const KeingeamMundo = {
     const junto = this.juntoKeingeam(j, t);
     if (!junto && !j.prog.repA && this.bolsaKeingeam?.(j, t)) return; // Tomo, equipamento, venda e conserto na vila (shared/keingeam-bolsa.js)
     this.receberKeingeam?.(j, t);
+    if (!junto && (this.dungeonKeingeam?.(j, t) || this.bossKeingeam?.(j, t))) return; // dungeon e boss do dia (shared/keingeam-dungeon.js)
     if (!junto && !j.prog.repA && !j.pesca && this.cidadeKeingeam?.(j, t)) return; // sessão de cidade/coleta: cuida da cidade do clã (shared/keingeam-cidade.js)
     if (!junto && this.missoesKeingeam?.(j, t)) return; // diárias, guilda e reputação (shared/keingeam-missoes.js)
     if (junto && !j.prog.repA && dist(junto, j) > 25) { if (!j.leveRota || dist(j.leveRota.pontos[j.leveRota.pontos.length - 1], junto) > 8) this.leveIrKein(j, { x: junto.x, z: junto.z }); return; }
