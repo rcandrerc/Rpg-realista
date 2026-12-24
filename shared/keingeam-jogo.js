@@ -180,10 +180,12 @@ export const KeingeamMundo = {
     k.recuando = false;
     // com alguém: caça perto dessa pessoa (time ou "bora caçar")
     const junto = this.juntoKeingeam(j, t);
-    if (!junto && this.bolsaKeingeam?.(j, t)) return; // Tomo, equipamento, venda e conserto na vila (shared/keingeam-bolsa.js)
-    if (!junto && this.cidadeKeingeam?.(j, t)) return; // sessão de cidade/coleta: cuida da cidade do clã (shared/keingeam-cidade.js)
-    if (junto && dist(junto, j) > 25) { if (!j.leveRota || dist(j.leveRota.pontos[j.leveRota.pontos.length - 1], junto) > 8) this.leveIrKein(j, { x: junto.x, z: junto.z }); return; }
-    const centro = junto || this.campoKeingeam(j);
+    if (!junto && !j.prog.repA && this.bolsaKeingeam?.(j, t)) return; // Tomo, equipamento, venda e conserto na vila (shared/keingeam-bolsa.js)
+    this.receberKeingeam?.(j, t);
+    if (!junto && !j.prog.repA && !j.pesca && this.cidadeKeingeam?.(j, t)) return; // sessão de cidade/coleta: cuida da cidade do clã (shared/keingeam-cidade.js)
+    if (!junto && this.missoesKeingeam?.(j, t)) return; // diárias, guilda e reputação (shared/keingeam-missoes.js)
+    if (junto && !j.prog.repA && dist(junto, j) > 25) { if (!j.leveRota || dist(j.leveRota.pontos[j.leveRota.pontos.length - 1], junto) > 8) this.leveIrKein(j, { x: junto.x, z: junto.z }); return; }
+    const rep = this.centroRepKeingeam?.(j), centro = rep || junto || this.campoKeingeam(j); // rep: a clareira da missão do clã aliado
     if (!centro) return;
     let e = k.alvo && this.inimigos.find((o) => o.id === k.alvo && !o.morto);
     if (!e) {
@@ -237,7 +239,7 @@ export const KeingeamMundo = {
     const r = (centro.r || 20) + 8, nv = j.prog.nivel;
     let melhor = null, md = Infinity;
     for (const e of this.inimigos) {
-      if (e.morto || e.sub || e.cr || e.bm || (e.nivel || 1) > nv + J.presaAcima || dist(e, centro) > r) continue;
+      if (e.morto || e.sub || e.cr || e.bm || (e.nivel || 1) > nv + (centro.bicho ? 3 : J.presaAcima) || (centro.bicho && e.tipo !== centro.bicho) || dist(e, centro) > r) continue;
       const d = dist(e, j); if (d < md) { md = d; melhor = e; }
     }
     return melhor;
