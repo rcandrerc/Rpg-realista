@@ -10,7 +10,7 @@
 // - j.veiculo: 'carrinho' | 'barquinho' | 'navio' | null (dirigindo agora; não vai para a conta).
 // - this.packsChao: packs largados no chão (qualquer um pega; somem depois de PACK_CHAO_DURA s). Os de cima de um palete
 //   na base do clã (fica = 1, pal = id da peça, sl = lugar) não somem e passam pelo reinício: packsBaseParaSalvar.
-import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC, ATRACA, atracadouro, vagasDoPente, dentesDoCais, CAIS_PENTE, naZonaInicial, ESTAMINA, DESTRAVAR } from './dados.js';
+import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC, ATRACA, atracadouro, vagasDoPente, dentesDoCais, CAIS_PENTE, naZonaInicial, ESTAMINA, DESTRAVAR, naBaseSegura } from './dados.js';
 import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo, profBonus, bonusTituloProf } from './progresso.js';
 import { noLago, AGUA, chaoDoRelevo } from './relevo.js';
 import { dentroDoMapa } from './mapa.js';
@@ -398,6 +398,7 @@ export const Transporte = {
       if (j.veiculo === 'carrinho') return aviso('Desça do carrinho primeiro');
       const g = this.packsChao.find((o) => o.g === m.g); if (!g || Math.hypot(g.x - j.x, g.z - j.z) > (g.fica ? PALETE.janela : PR.pegar + 0.5)) return; // palete: pela janela dele, de perto do grupo
       if (!this.podePegarPack(j, g)) return aviso('Esse pack está no palete de outro clã: só o clã dono pega');
+      if (!g.fica && naBaseSegura(g.x, g.z) && (g.ra || 'chama') !== this.racaDe(j)) return aviso('Esse pack está dentro de uma cidade: a outra raça não pega');
       this.packsChao.splice(this.packsChao.indexOf(g), 1);
       p.pack = packValido(g); j.montado = null;
       // pack da outra raça (caiu de um bot da emboscada ou de um inimigo): roubado, paga mais; o seu de volta não é
@@ -790,6 +791,11 @@ export const Transporte = {
   // n de dano no veículo k de j (parado ou com ele dirigindo); zerou, quebra (carrinho) ou fica avariado (navio)
   danoVeiculo(j, k, n, de = null) {
     const v = k === 'navio' ? j.prog.navio : j.prog.carrinho; if (!v || v.quebrado) return;
+    // veículo dentro de uma cidade de clã não apanha, venha de onde vier o golpe (André 2026-12-24: um bot quebrou o
+    // carrinho dele dentro da cidade e levou o pack). As outras zonas seguras já barram quem mira (veiculoAtacavel,
+    // rouboAmiga, passoEmboscadaAmiga)
+    const q = j.veiculo === k ? (k === 'navio' ? centroNavio(j) : j) : v.chao;
+    if (q && naBaseSegura(q.x, q.z)) return;
     const max = k === 'navio' ? V.navio.vida : V.carrinho.vida;
     v.vida = Math.max(0, Math.min(max, v.vida ?? max) - Math.round(n)); v.danoT = this.tempo; j.progSujo = true;
     this.evento({ t: 'veiculo', para: j.id, acao: 'dano', k, n: Math.round(n), vida: Math.round(v.vida), max });
