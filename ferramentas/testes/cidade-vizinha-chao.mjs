@@ -21,21 +21,24 @@ s.cla('G', { acao: 'base', x: p.x, z: p.z });
 const B = s.baseDe(g), C = s.chaoBases[B.k];
 ok(C?.y != null, 'a cidade do jogador fica nivelada');
 const M = C.m, pts = [];
-for (let dx = -M; dx <= M; dx += 4) for (let dz = -M; dz <= M; dz += 4) pts.push([p.x + dx, p.z + dz]);
+for (let dx = 4 - M; dx <= M - 4; dx += 4) for (let dz = 4 - M; dz <= M - 4; dz += 4) pts.push // a terra da cidade (M - 3); na beira a altura já mistura a casa de fora([p.x + dx, p.z + dz]);
 const antes = pts.map(([x, z]) => alturaMontanha(x, z));
 // uma cidade de clã bot nasce do lado (vão de 20 m entre os platôs), com o platô bem mais alto: antes a rampa dela
 // (até 90 m) subia o chão da cidade do jogador
 const vx = p.x + M + TERRAPLENO.meio + 20;
-s.basesCla.nVizinha = { k: 'nVizinha', n: 'Vizinha', raca: 'chama', x: vx, z: p.z, nv: 1 };
+s.basesCla.nVizinha = { k: 'nVizinha', n: 'Vizinha', raca: 'chama', x: vx, z: p.z, nv: 1, c: Date.now() + 1000 }; // chegou depois
 s.chaoBases.nVizinha = { k: 'nVizinha', x: vx, z: p.z, m: TERRAPLENO.meio, y: C.y + 12, wp: TERRAPLENO.wMax, wmax: TERRAPLENO.wMax, estrada: [] };
 s.refazerChaoBases();
 const V = s.chaoBases.nVizinha;
-ok(V.wmax <= 10.01, `a rampa da vizinha para na metade do vão (${V.wmax} m de 20)`);
-ok(s.chaoBases[B.k].wmax <= 10.01, `e a do jogador também (${s.chaoBases[B.k].wmax} m)`);
+ok(s.chaoBases[B.k].wmax <= 10.01, `a rampa do jogador (que já estava) para na metade do vão (${s.chaoBases[B.k].wmax} m de 20)`);
+ok(V.wmax === V.wp, `a da vizinha (que chegou depois) fica inteira e vai até o platô do jogador (${V.wmax} m)`);
 let mx = 0; pts.forEach(([x, z], i) => { mx = Math.max(mx, Math.abs(alturaMontanha(x, z) - antes[i])); });
 ok(mx < 0.01, `o platô da cidade do jogador não mudou com a vizinha (maior diferença ${mx.toFixed(3)} m)`);
-let vmx = 0; for (let dx = -30; dx <= 30; dx += 5) for (let dz = -30; dz <= 30; dz += 5) vmx = Math.max(vmx, Math.abs(alturaMontanha(vx + dx, p.z + dz) - V.y));
-ok(vmx < 0.6, `a vizinha segue nivelada no platô dela (desvio ${vmx.toFixed(2)} m)`);
+// a vizinha chegou depois: perto da cidade do jogador o chão dela desce até a altura dele (André 2026-12-24: "elas têm que
+// se equilibrar"), sem degrau (perto de estrada ela também desce até o chão de antes: estrada-intocavel.mjs)
+let deg = 0; for (let x = p.x + M - 4; x < vx + 30; x += 2) deg = Math.max(deg, Math.abs(alturaMontanha(x + 2, p.z) - alturaMontanha(x, p.z)) / 2);
+console.log('  maior inclinação entre as duas:', deg.toFixed(2));
+ok(deg <= 0.6, `sem paredão entre as duas cidades (inclinação máx. ${(deg * 100).toFixed(0)}%)`);
 ok(s.dadosBase(B).chao.wmax === s.chaoBases[B.k].wmax, 'o app recebe a rampa encurtada');
 // a vizinha sai: a rampa do jogador volta ao tamanho de antes
 delete s.basesCla.nVizinha; s.refazerChaoBases();
@@ -45,9 +48,9 @@ ok(s.chaoBases[B.k].wmax === s.chaoBases[B.k].wp, 'sem vizinha a rampa volta ao 
 {
   const G = gradeDoMundo(), ed = new Map();
   aplainar(G, ed, p.x, p.z, 5, 0, 33);
-  const k0 = [...ed.keys()];
-  aplainar(G, ed, p.x + 40, p.z, 9, 0, 33, [[p.x, p.z, 33]]);
-  ok(k0.every((k) => ed.get(k) === 5), 'o platô de outra cidade fica como está mesmo encostado');
+  const k0 = new Map(ed);
+  aplainar(G, ed, p.x + 40, p.z, 9, 0, 33, [[p.x, p.z, 33, 5]]);
+  ok([...k0].every(([k, v]) => ed.get(k) === v), 'o platô de outra cidade fica como está mesmo encostado');
 }
 ok(rampaAteVizinhas({ k: 'a', x: 0, z: 0, m: 33 }, [{ k: 'b', x: 200, z: 0, m: 33 }]) === 67, 'vão de 134 m: rampa de até 67 m');
 

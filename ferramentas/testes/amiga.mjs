@@ -362,7 +362,9 @@ function guardarItem(j, k, n) { guardar(j.prog.mochila, { k, n }); }
       perto = Math.hypot(c.x - d.x, c.z - d.z);
     }
     // André 2026-11-23 (#844, "eles precisam ir pro mar... nadando"): outra terra sem barco, vai até a praia e nada até ele
-    if (lugar === 'c_i1') ok((c.ia.viagem?.nado || perto < d0 - 50) && pulo < 0.7 && ditos.some((t) => AMIGA.chat.falas.nado.includes(t)), `ele em outra terra: ela não aparece lá, avisa que vai nadando e vai (a ${perto.toFixed(0)} m de ${d0.toFixed(0)} m; maior passo ${pulo.toFixed(2)} m; disse: ${ditos.join(" | ")})`);
+    // pulo < 0.8: nunca aparece do lado (teleporte); montada, o passo mais o empurrão de uma pedra do caminho (cenário em
+    // 111,75 17,58) chega a 0,705 m (2026-12-24: o chão das cidades mudou e a rota passa rente a ela)
+    if (lugar === 'c_i1') ok((c.ia.viagem?.nado || perto < d0 - 50) && pulo < 0.8 && ditos.some((t) => AMIGA.chat.falas.nado.includes(t)), `ele em outra terra: ela não aparece lá, avisa que vai nadando e vai (a ${perto.toFixed(0)} m de ${d0.toFixed(0)} m; maior passo ${pulo.toFixed(2)} m; disse: ${ditos.join(" | ")})`);
     else ok(perto <= 4 && pulo < 0.6 && montada > 10, `${modo === 'time' ? 'no time' : '"vem cá"'}: veio de lobo pela estrada ${Math.round(d0)} m sem se teletransportar (maior passo ${pulo.toFixed(2)} m, ${Math.round(montada)} s montada)`);
   }
 }
