@@ -12,6 +12,7 @@ import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, 
 import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from './contas.js';
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
 import { falaIaKeingeam } from './keingeam-ia.js'; // IA de teste só da fala do Keingeam, desligada de fábrica (KEINGEAM.ia)
+import { passadoKeingeam } from './keingeam-passado.js';
 import { DiarioBots, DIARIO_BOTS } from './diario-bots.js'; // as 24 h dos bots para o relatório das 9h (André 2026-12-22)
 import { Alarmes, ALARMES, BUG_OK } from './alarmes.js'; // alarmes "travou sem avisar" e o Reportar bug (André 2026-12-09)
 import { Visao, mundoZ } from './visao.js';
@@ -201,7 +202,7 @@ class SalaClareira extends Room {
     // reiniciar); nasceu, caiu ou soltou Mítico: aviso no chat geral de todo mundo online
     if (contas) this.sim.nivelTetoNpc = contas.nivelMaisAlto(); // NPCs nunca passam do jogador mais alto (André 2026-11-11)
     if (contas && salas.size === 1) this.npcsForaDoMundo(true); // primeira sala aberta: os aventureiros fora do mundo evoluem pelo tempo vazio
-    if (KEINGEAM.jogo.ligado && !keinSala && (opcoes?.mundoSempre === true || !(MUNDO_SEMPRE.ligado && contas))) { keinSala = this; this.sim.ligarKeingeam(contas ? contas.lerMundo(KEIN_SAVE) : null); this.sim.falaIaKein = falaIaKeingeam; }
+    if (KEINGEAM.jogo.ligado && !keinSala && (opcoes?.mundoSempre === true || !(MUNDO_SEMPRE.ligado && contas))) { keinSala = this; this.sim.ligarKeingeam(contas ? contas.lerMundo(KEIN_SAVE) : null); this.sim.falaIaKein = falaIaKeingeam; this.sim.kein.cab.privado = passadoKeingeam(); }
     if (contas) { this.sim.carregarBosses(contas.lerMundo('bosses')); this.sim.aoBosses = (est) => contas.gravarMundo('bosses', est); }
     if (contas) { this.sim.carregarGuerraMes(contas.lerMundo('guerra_mes')); this.sim.aoGuerraMes = (est) => contas.gravarMundo('guerra_mes', est); } // Patente de Guerra: o placar do mês (shared/patente.js)
     if (contas) this.sim.nomesContas = () => contas.nomesEmUso(); // nome único dos recrutas (André 2026-12-08): heróis e recrutas de todas as contas

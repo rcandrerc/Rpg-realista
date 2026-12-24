@@ -6,6 +6,8 @@
 // Trocas: {nome} quem fala com ele, {atividade} o que ele está fazendo, {lugar}, {nivel} o nível dele, {roupa} a roupa do dia.
 // Jeito dele: brincalhão, competitivo, orgulhoso, leal a quem fica. Fala curta, de quem digita jogando, sem emoji.
 
+import { BRUTO_CONVERSAS } from './keingeam-conversas.js'; // situações novas do simulado de conversas (24/12)
+
 export const ATIVIDADES = {
   cacar: 'caçando', coletar: 'coletando umas coisas', pescar: 'pescando', duelo: 'treinando duelo', explorar: 'explorando o mapa',
   cidade: 'resolvendo coisa na cidade', descansar: 'parado descansando', ajudar: 'indo te ajudar',
@@ -218,11 +220,12 @@ const BRUTO = {
   favorNao: ['* *|Tranquilo, me viro.', 'n *|De boa, dou um jeito.', 'r *|Beleza. Sozinho mesmo.', 'b *|Sem problema, depois a gente vê.'],
   assuntoFavor: ['* *|Tô pedindo uma força com {coisa}. Pode ou não?', 'n *|Então, e {coisa}? Dá ou não?', 'b p|Foco, {nome} kk me ajuda com {coisa}?'],
   inglesAntes: ['* *|Kkk inglês agora?', '* *|Hã, inglês? Tá.', '* *|Entendi só um pouco kk', '* *|Tá chique, falando inglês kk'],
+  // frase que ele não entendeu direito: mostra interesse, nunca concorda à toa (24/12: "parabéns" levava "Você e suas ideias
+  // kk" e "quero grindar junto" levava "Fala mais disso depois"; essas falas saíram)
   outro: [
-    '* e|Hm?', '* e|Ok.', 'n c|Ah, entendi.', 'b c|Kkk tá certo.', 'r c|Uhum.', 'n c|Sei.',
-    'n ap|Sério?', 'b ap|Hahaha faz sentido.', 'n ap|Pode crer.', 'r ap|Tá.', 'b p|Você e suas ideias kk', 'n p|É, pode ser.',
-    'n ap|Não entendi direito, mas beleza kk', 'n ap|Né? Também acho.', 'b ap|Verdade kk', 'n c|É mesmo.', 'b p|Falou tudo.',
-    'n ap|Pois é.', 'b c|Haha, pode crer.', 'r ap|Se você diz.', 'b ap|Fala mais disso depois, tô no meio de uma luta aqui.',
+    '* e|Hm?', '* e|Sei.', 'n c|Ah, é? Conta mais.', 'b c|Kkk como assim?', 'r c|Sei.', 'n c|Ah, entendi. E aí?',
+    'n ap|É mesmo? Me explica isso.', 'b ap|Oxe, conta isso direito kk', 'n ap|Peraí, tô no meio de uma luta. Fala de novo?', 'r ap|Hm. Fala mais.', 'b p|Tu e tuas histórias, {nome} kk E aí?', 'n p|Diz aí, {nome}, tô ouvindo.',
+    'n ap|Não peguei direito, repete aí?', 'b p|Peraí, me perdi kk Explica.',
   ],
   repetiu: ['* *|Já falei kk', 'n *|Você já perguntou isso.', 'b *|Kkk de novo?', 'r *|Já respondi.', 'b ap|Tá testando se eu tô ouvindo? kk', 'n p|Mesma resposta de antes, parceiro kk'],
   seco: ['* *|...', '* *|Tô ocupado.', '* *|Agora não.', '* *|Hm.'],
@@ -360,7 +363,7 @@ function linhas(lista, chave) {
     return m ? { id: `${chave}.${i}`, h: m[1], r: m[2], t: m[3] } : { id: `${chave}.${i}`, h: '*', r: '*', t: s };
   });
 }
-export const FALAS = Object.fromEntries(Object.entries(BRUTO).map(([k, v]) => [k, linhas(v, k)]));
+export const FALAS = Object.fromEntries(Object.entries({ ...BRUTO, ...BRUTO_CONVERSAS }).map(([k, v]) => [k, linhas(v, k)]));
 FALAS.lembra = Object.entries(LEMBRA).flatMap(([tipo, v]) => v.map((t, i) => ({ id: `lembra.${tipo}.${i}`, tipo, t })));
 // quantas falas tem (para o relatório e o teste)
 export const TOTAL_FALAS = Object.values(FALAS).reduce((a, l) => a + l.length, 0);

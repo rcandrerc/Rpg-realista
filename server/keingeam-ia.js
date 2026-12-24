@@ -14,7 +14,7 @@ import SELADOS from './segredos-selados.json' with { type: 'json' };
 import { KEINGEAM, HISTORIA_KEINGEAM } from '@rpg/shared';
 
 const abertos = new Map();
-function selado(k) {
+export function selado(k) {
   if (abertos.has(k)) return abertos.get(k);
   let v = '';
   try {

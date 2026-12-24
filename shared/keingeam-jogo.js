@@ -8,7 +8,7 @@
 // A cabeça (shared/keingeam.js) decide quando joga, o humor, a roupa, o que acha de cada um e o que fala; aqui é só o que
 // ela decide virar ação no mundo, e o que acontece no mundo virar notícia para ela.
 // Liga pelo servidor (server/index.js: ligarKeingeam). Sem isso (testes, simulador) ele não existe no mundo.
-import { KEINGEAM, CACA, LORE, AMIGOS, CHAT, CLA, DUNGEONS } from './dados.js';
+import { KEINGEAM, CACA, LORE, AMIGOS, CHAT, CLA, DUNGEONS, MOCHILA } from './dados.js';
 import { Keingeam } from './keingeam.js';
 import { HABS, calcularStatus, passivasDe, xpProximo } from './progresso.js';
 import { terraId } from './rota.js';
@@ -388,11 +388,11 @@ export const KeingeamMundo = {
     const praMim = (msg.canal === 'pm' && msg.alvo === K.conta) || (msg.canal === 'time' && msg.membros?.includes(K.conta)) || (msg.canal === 'local' && msg.ouvem?.includes(K.conta));
     if (!praMim) return;
     const t = this.agoraKein(), o = this.porConta(msg.c);
-    const r = k.cab.ouvir(msg.c, msg.nome, msg.texto, t, { ocupado: k.j ? this.emCombate(k.j) : false, passes: (k.j?.prog || k.prog)?.mochila?.reduce((n, o) => n + (o && /^passe_/.test(o.k) ? o.n || 1 : 0), 0) || 0 });
+    const r = k.cab.ouvir(msg.c, msg.nome, msg.texto, t, { ocupado: k.j ? this.emCombate(k.j) : false, passes: (k.j?.prog || k.prog)?.mochila?.reduce((n, o) => n + (o && /^passe_/.test(o.k) ? o.n || 1 : 0), 0) || 0, ...this.ctxConversa() });
     if (!r) return;
-    const canal = msg.canal === 'pm' ? 'pm' : msg.canal;
+    const canal = r.privado ? 'pm' : msg.canal; // lembrança que só o irmão conhece (server/keingeam-passado.js): sempre no privado
     // IA de teste (KEINGEAM.ia, desligada de fábrica; só no servidor): reescreve a fala das regras; se falhar, vale a das regras
-    if (r.fala && K.ia?.ligado && this.falaIaKein) {
+    if (r.fala && !r.privado && K.ia?.ligado && this.falaIaKein) {
       const P = k.cab.s.pessoas[msg.c] || {};
       this.falaIaKein({ nome: msg.nome, texto: msg.texto, fala: r.fala, humor: k.cab.s.humor, apreco: P.apreco || 0, amigo: !!P.amigo, chat: (k.cab.s.chat || []).filter((e) => e.de === msg.nome || e.para === msg.nome) })
         .then((v) => { if (v) k.cab.anotarConversa(this.agoraKein(), { para: msg.nome, ia: v }); this.dizerKeingeam(msg.c, v || r.fala, r.atraso, canal); }, () => this.dizerKeingeam(msg.c, r.fala, r.atraso, canal));
@@ -401,6 +401,12 @@ export const KeingeamMundo = {
     // falaram com ele no Local: como gente, ele para, vira para quem falou e responde ali mesmo (antes seguia correndo e a
     // resposta, uns segundos depois, saía como sussurro porque ele já estava longe; André 2026-12-24 "passou correndo e me ignorou")
     if (o && k.j && msg.canal === 'local' && !this.emCombate(k.j)) k.conversa = { conta: msg.c, ate: t + ((r.atraso || 0) + J.conversaParado) * 1000 };
+  },
+  // o que o corpo dele tem agora, para a conversa bater com o jogo: ouro, espaço na mochila, clã (shared/keingeam-conversas.js)
+  ctxConversa() {
+    const k = this.kein, p = k.j?.prog || k.prog; if (!p) return {};
+    const vagas = (p.paginas || 1) * MOCHILA, usadas = (p.mochila || []).filter(Boolean).length, c = p.cla;
+    return { ouro: p.ouro | 0, vagas, livres: Math.max(0, vagas - usadas), ...(c ? { cla: { n: c.n, nv: c.nv || 1 } } : {}) };
   },
   // a fala sai depois do tempo de ler e digitar (atraso, em s)
   dizerKeingeam(conta, texto, atraso = 0, canal = 'pm') {

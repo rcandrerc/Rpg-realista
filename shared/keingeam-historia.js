@@ -17,6 +17,11 @@ export const HISTORIA_KEINGEAM = {
   // a casa nova, recém-terminada, e o lago natural que ele planeja (André 24/12 14:41 BRT)
   casa: { nova: true, pronta: true, plano: 'um lago natural com peixes e vegetação nativa em volta' },
   esposa: 'Sandra',
+  // fala muito "caralho" (André 24/12 19:10 BRT, voz). chance: a = amigo, p = próximo; cada = falas entre uma e outra; antes/fim =
+  // situações em que cabe no começo ou no fim. Para tirar ou trocar o vício, basta mexer aqui
+  vicio: { palavra: 'caralho', chance: { a: 0.35, p: 0.6 }, cada: 3,
+    antes: ['susto', 'conquista', 'dropEu', 'upeiEu', 'mateiEu', 'morriEu', 'lag', 'bug', 'respNivelMais', 'comprei', 'quandoAlcanca', 'contaNivel', 'reclama', 'presenteObrigado', 'ev_presente', 'ev_salvou', 'pedeAjuda'],
+    fim: ['oi', 'zoeira', 'cacaSim', 'timeSim', 'ajudaSim', 'puxaAceito', 'provoca', 'conquista', 'mateiEu', 'jogoBom', 'boaSolta', 'parabens', 'voltei', 'favorSim', 'chamaCaca', 'contaNivel', 'reclama', 'talvezPronto', 'clima'] },
   // o que o André ditou, do jeito que ele falou (a IA de teste lê; as falas usam os campos acima)
   fatos: [
     'Fernando ama plantas.',
