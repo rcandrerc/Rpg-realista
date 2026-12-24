@@ -32,7 +32,8 @@ const lx = B.x + raio * 0.6, lz = B.z - raio * 0.5;
 ok(por('bigorna', Math.round(lx * 4) / 4, Math.round(lz * 4) / 4), 'bigorna no meio da terra da cidade: ' + avisos.join(' | '));
 ok(por('fornalha', Math.round((B.x - raio * 0.6) * 4) / 4, Math.round((B.z + raio * 0.3) * 4) / 4), 'fornalha do outro lado: ' + avisos.join(' | '));
 ok(por('cerca', Math.round((B.x + 2) * 4) / 4, Math.round((B.z - raio + 3) * 4) / 4), 'cerca perto da beira: ' + avisos.join(' | '));
-const fx = Math.round(B.x - raio * 0.4) + 1, fz = Math.round(B.z - raio * 0.6) + 1; // fundação no meio do quadrado da grade (2 m)
+const meio = (v) => Math.floor(v / 2) * 2 + 1; // centro do quadrado da grade (2 m), em qualquer lugar onde a cidade caia
+const fx = meio(B.x - raio * 0.4), fz = meio(B.z - raio * 0.6);
 ok(por('fundacao', fx, fz), 'fundação (casa livre) na terra da cidade: ' + avisos.join(' | '));
 // em cima da Casa do Governador, não
 ok(!por('bigorna', B.x, B.z) && /prédio da cidade/.test(avisos.join()), 'em cima da Casa do Governador não: ' + avisos.join(' | '));
