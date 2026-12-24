@@ -44,6 +44,7 @@ TIPO = 7;
 for (const c of M.vila.caminhos || []) linha(c.pontos, c.largura, ESTR);
 for (const V of VILAS_TERRENO) for (const e of V.estradas || []) linha(e.pontos, e.largura, ESTR);
 for (const E of ESTRADAS_MUNDO) linha(E.curva, E.largura || 4, ESTR);
+if (M.estrada?.length) linha(M.estrada, 3, ESTR); // a estrada principal da Clareira
 for (const V of VILAS_MUNDO) for (const r of V.cidade?.ruas || V.ruas || []) if (Array.isArray(r?.[0]) && typeof r[0][0] === 'number') linha(r, V.cidade?.largura || D.CALCADA?.largura || 4.4, ESTR);
 // lugares inteiros: vila, cidade, porto, posto, campo de caça, mina, arena, caverna
 TIPO = 8;
@@ -129,6 +130,23 @@ const ruido = (x, z) => ruido1(x, z, 170, 1) * 0.65 + ruido1(x, z, 55, 2) * 0.35
 const solidos = new Map(); // pedras, troncos caídos, rochedos: nenhuma árvore a menos de 2 m
 for (const o of [...M.cenario.solidos, ...M.cenario.marcos]) { const k = chave(Math.floor(o.x / B), Math.floor(o.z / B)); let l = solidos.get(k); if (!l) solidos.set(k, (l = [])); l.push(o); }
 const longeDePedra = (x, z) => { for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const o of solidos.get(chave(Math.floor(x / B) + a, Math.floor(z / B) + c)) || []) if (Math.hypot(o.x - x, o.z - z) < (o.r || 0.5) + 2) return false; return true; };
+// nenhuma árvore de enfeite em estrada (André 2026-12-24, app 5754: "elas estão em alguns lugares que tem estrada... eu pedi
+// para não ter árvore em estrada"): o quadrado de 4 m só olhava 1 m da beira, mas o tronco sai até 1,2 m do meio e a copa
+// abre uns 3 m. Agora o tronco fica a ESTR_ENFEITE m da beira de toda estrada, trilha e rua (as linhas e a faixa da grade)
+const ESTR_ENFEITE = 4.5;
+const estradas = coisas.filter((c) => c.t === 7);
+const blocosE = new Map();
+for (const c of estradas) for (let a = Math.floor((c.x0 - ESTR_ENFEITE) / B); a <= Math.floor((c.x1 + ESTR_ENFEITE) / B); a++) for (let b = Math.floor((c.z0 - ESTR_ENFEITE) / B); b <= Math.floor((c.z1 + ESTR_ENFEITE) / B); b++) {
+  const k = chave(a, b); let l = blocosE.get(k); if (!l) blocosE.set(k, (l = [])); l.push(c);
+}
+const RODA = [[0, 0], ...[1.5, ESTR_ENFEITE].flatMap((r) => Array.from({ length: 8 }, (_, j) => [Math.cos(j * Math.PI / 4) * r, Math.sin(j * Math.PI / 4) * r]))];
+const longeDaEstrada = (x, z) => {
+  // d() já desconta ESTR (1 m): falta o resto até ESTR_ENFEITE
+  for (const c of blocosE.get(chave(Math.floor(x / B), Math.floor(z / B))) || []) if (c.d(x, z) < ESTR_ENFEITE - ESTR) return false;
+  for (const [a, b] of RODA) { const g = gk(x + a, z + b); if (g >= 0 && G.estrada[g] > 0) return false; }
+  return true;
+};
+let naEstrada = 0;
 const enfeite = []; const porClasse = {};
 for (let b = 0; b < nk; b++) for (let a = 0; a < ni; a++) {
   const p = b * ni + a; if (!ehBom(p)) continue;
@@ -144,12 +162,14 @@ for (let b = 0; b < nk; b++) for (let a = 0; a < ni; a++) {
   else if (c === CLASSE.montanha) pr = r > 0.55 ? 0.16 : 0.03;
   else if (c === CLASSE.gelo) pr = r > 0.58 ? 0.2 : 0.015;
   if (!(h1 < pr) || !longeDePedra(x, z)) continue;
+  if (!longeDaEstrada(x, z)) { naEstrada++; continue; }
   const h4 = hash(i, k, 10);
   v = c === CLASSE.gelo || c === CLASSE.montanha ? 2 : h4 < 0.65 ? 0 : 2; // sem a bétula (modelo 1, tronco branco): André 2026-12-24 não gosta
   const sc = (v === 2 ? 0.9 : 0.85) + hash(i, k, 11) * 0.4;
   enfeite.push(`${+x.toFixed(2)},${+z.toFixed(2)},${+sc.toFixed(2)},${+(hash(i, k, 12) * 6.28).toFixed(2)},${v}`);
   porClasse[c] = (porClasse[c] || 0) + 1;
 }
+console.error(`árvores de enfeite fora da estrada: ${naEstrada} tiradas`);
 console.error(`árvores de enfeite: ${enfeite.length} (por classe do desenho: ${JSON.stringify(porClasse)})`);
 
 const iPng = process.argv.indexOf('--png');
