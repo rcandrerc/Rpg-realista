@@ -38,8 +38,8 @@ export const KeingeamMundo = {
   },
   verKeingeam(j, m, aviso) {
     const k = this.kein, b = k?.j;
-    if (m.acao === 'espiar') { if (!b) return aviso('Keingeam está fora do jogo agora'); j.espia = b.id; return; }
-    const prog = b?.prog || k?.prog; if (!prog) return aviso('Keingeam ainda não tem ficha salva');
+    if (m.acao === 'espiar') { if (!b) return aviso(`${K.nome} está fora do mundo agora`); j.espia = b.id; return; }
+    const prog = b?.prog || k?.prog; if (!prog) return aviso(`${K.nome} ainda não tem ficha salva`);
     let st = b?.st; if (!st) { try { st = calcularStatus(prog, passivasDe(prog)); } catch { st = {}; } }
     let cl = null; try { cl = this.claInfo(b || { conta: K.conta, prog }); } catch { cl = null; }
     return this.evento({ t: 'claFicha', para: j.id, rid: K.id, nome: K.nome, visual: b?.visual || J.visual, aparencia: b?.aparencia || J.aparencia,
