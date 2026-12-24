@@ -11,7 +11,7 @@
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
 import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, BOSSES_MUNDO, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
 import { guardar } from './progresso.js';
-import { lerCidade, retPredio, raioCidade, migrarForja } from './cidade.js';
+import { lerCidade, retPredio, raioCidade, migrarForja, limparChaoDePredios } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
@@ -191,6 +191,7 @@ export function arvoresDaBase(x, z, pr = []) {
 function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N }) {
   const G = CIDADE.governador, x0 = B.x, z0 = B.z;
   migrarForja(B); // a forja de antes vira o prédio dela, pronto (uma vez)
+  limparChaoDePredios(B); // a rua pintada dentro de prédio sai (uma vez)
   if (B.cidade?.gov || !G.dentro) casa(G.m + (B.cidade?.gov ? '_obra' : ''), 0, 0, 0); // em obra: a meia parede (CIDADE.obraGov)
   else { // pronta: de entrar (o piso, as paredes com o vão da porta e os móveis lá dentro; CIDADE.governador.dentro)
     const c = casa(G.m, 0, 0, 0, 1, false), D = G.dentro;

@@ -1917,7 +1917,16 @@ export const KEINGEAM = {
   // mas ser amigo não obriga a nada: time e ajuda continuam pelo apreço (decidirConvite)
   amizade: { zoeira: 10, aceita: 2, recusaPesa: 0.5, humorPesa: 3, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 3 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
   humor: { volta: 0.15, sorteio: 0.35, ontem: 0.3 }, // volta: quanto por hora o humor volta ao do dia; sorteio: quanto o dia muda sozinho
-  conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18, registro: 3000 }, // letras por s, s, s, falas, s
+  conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18, registro: 3000,
+    // André 24/12 10:56 BRT ("toda vez que eu logo ele já tá mandando mensagem... parecendo um bot vagabundo"): quando o
+    // amigo entra, ele espera `chegada` min e só então, com chance `chama` (do mau ao bom humor), manda alguma coisa.
+    // Se não quis, fica na dele esse login todo, até a pessoa falar com ele (aí a conversa segue normal)
+    chegada: [5, 10], chama: [0.2, 0.5] }, // letras por s, s, s, falas, s; min; chance
+  // memória da semana (André 24/12 10:30 BRT: "ok, pode ser semana"): os assuntos que cada pessoa falou ficam `dias`;
+  // o mesmo assunto em `fundo` dias diferentes dessa semana entra no background dele para sempre (número sugerido e aceito
+  // no mesmo pedido). porPessoa = assuntos guardados por pessoa; puxa = chance de puxar um assunto de outro dia;
+  // deNovo = chance de comentar quando a pessoa volta a um assunto do background
+  memoria: { dias: 7, fundo: 3, porPessoa: 60, fundoMax: 200, puxa: 0.3, deNovo: 0.5 },
   // André 24/12 03:23 BRT: "quero que ele pegue nível para eu poder fazer as coisas do meu nível com ele" -> joga mais
   // (sessões [2, 4] x [40, 150] min viraram [3, 5] x [60, 180]) e maratona extra no dia 24 (janelas em extras)
   dia: { acorda: [7, 10], sessoes: [3, 5], sessao: [60, 180], ultimaAte: 25, // h, sessões no dia, min, hora (25 = 1h da manhã)
@@ -1930,6 +1939,10 @@ export const KEINGEAM = {
   // teleporte caso fique travado"). ligado: o servidor põe ele no mundo; false = só a cabeça (simulado)
   jogo: {
     ligado: true, pensa: 0.25, // s entre duas decisões de luta
+    // pedir favor a um amigo (André 24/12 10:57 BRT: "se ele estiver precisando de uma dungeon, de um boss, até de um
+    // equipamento... ele pode me pedir"): morreu `mortes` vezes em `janela` min = pede ajuda; tem passe = chama pra
+    // dungeon; peça vazia = pede equipamento. Uma vez por tipo e pessoa por dia, e no máximo um pedido a cada `espaco` min
+    favor: { mortes: 3, janela: 20, espaco: 40 },
     visual: 'cabelo_m', aparencia: { cabelo: 1841695, ponta: 14708794, olhos: 12593706, pele: 14855560, penteado: 'vc3', altura: 1.03 },
     foge: 0.4, volta: 0.85, // vida: abaixo de foge ele recua e só volta a bater com volta
     distancia: { magia: 7, perto: 3.2, recuaCada: 5 }, // o cajado bate de longe: fica a uns 7 m; mais perto que 3,2 m ele recua
@@ -6699,11 +6712,11 @@ export const ARVORES_PLANTIO = {
 // bosques perto das vilas e bairros), em quadrados de 4 m por linha: "k:i0~i1,i2;..." (k = z / 4, i = x / 4).
 // mudasMax 15 -> 10 (André 2026-11-25: "quero que o limite seja igual pra todos, tanto pra mim quanto pra bot"; recruta também)
 // Plantio do dia no Livre (André 2026-12-01: "a primeira iniciativa de qualquer recruta, quando está no modo livre, é
-// plantar as 8, 10 árvores que eles têm direito por dia... sempre. Pra ver se a gente arboriza esse mapa"). Vale para
+// plantar as 8, 10 árvores (André 2026-12-24: voltou para 4 por dia, as fazendas de plantio ficam sempre cheias) que eles têm direito por dia... sempre. Pra ver se a gente arboriza esse mapa"). Vale para
 // todos os bots e recrutas de todos os clãs, no jogo e fora dele (shared/amiga.js plantioDiaAmiga). n: árvores por dia
 // de Brasília, exatamente (sem teto de mudas; sem ouro dele, o clã paga a semente); arvores: as sementes que ele compra; falhou: s até
 // tentar de novo quando não deu (sem vigor, sem ouro, sem lugar); olhar: s entre uma conferência e outra
-export const PLANTIO_LIVRE = { n: 10, arvores: ['carvalho', 'pinheiro', 'betula'], falhou: 1800, olhar: 60 };
+export const PLANTIO_LIVRE = { n: 4, arvores: ['carvalho', 'pinheiro', 'betula'], falhou: 1800, olhar: 60 };
 // 2026-12-01 (André: "não existe mais limite. Se eu quiser plantar 100 árvores num dia, eu posso"): mudasMax não trava
 // mais ninguém ao plantar; fica só como medida para o líder bot escolher quem manda plantar (shared/cla.js ordensLiderNpc)
 // 2026-12-19 (André: "acabar com as áreas de plantio... o mapa inteiro vai ser área de plantio. Lembrando de respeitar as

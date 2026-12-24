@@ -8,9 +8,9 @@
 // A cabeça (shared/keingeam.js) decide quando joga, o humor, a roupa, o que acha de cada um e o que fala; aqui é só o que
 // ela decide virar ação no mundo, e o que acontece no mundo virar notícia para ela.
 // Liga pelo servidor (server/index.js: ligarKeingeam). Sem isso (testes, simulador) ele não existe no mundo.
-import { KEINGEAM, CACA, LORE, AMIGOS, CHAT, CLA } from './dados.js';
+import { KEINGEAM, CACA, LORE, AMIGOS, CHAT, CLA, DUNGEONS } from './dados.js';
 import { Keingeam } from './keingeam.js';
-import { HABS } from './progresso.js';
+import { HABS, calcularStatus, passivasDe, xpProximo } from './progresso.js';
 import { terraId } from './rota.js';
 
 const K = KEINGEAM, J = K.jogo;
@@ -27,6 +27,24 @@ export const KeingeamMundo = {
     return this.kein;
   },
   ehKeingeam(c) { return !!this.kein && c === K.conta; },
+  // "Ver clãs" do André (André 24/12 11:03 BRT: "quero ver o Keingeam também... acessar o menu dele sem alterar nada, ver
+  // onde ele tá"): o clã dele entra na lista junto dos clãs bot (shared/cla.js verClasBot chama só estes dois), só olhando
+  ehKeingeamId(id) { return !!this.kein && String(id) === K.id; },
+  claVerKeingeam() {
+    const k = this.kein; if (!k) return null;
+    const prog = k.j?.prog || k.prog || {}, c = prog.cla;
+    return { id: 'keingeam', n: c?.n || 'Keingeam (sem clã)', raca: 'Chama', lado: K.raca, nv: c?.nv || 1,
+      membros: [{ id: K.id, nome: K.nome, nv: prog.nivel | 0, lider: 1, ...(k.j ? { mundo: 1 } : {}) }] };
+  },
+  verKeingeam(j, m, aviso) {
+    const k = this.kein, b = k?.j;
+    if (m.acao === 'espiar') { if (!b) return aviso(`${K.nome} está fora do mundo agora`); j.espia = b.id; return; }
+    const prog = b?.prog || k?.prog; if (!prog) return aviso(`${K.nome} ainda não tem ficha salva`);
+    let st = b?.st; if (!st) { try { st = calcularStatus(prog, passivasDe(prog)); } catch { st = {}; } }
+    let cl = null; try { cl = this.claInfo(b || { conta: K.conta, prog }); } catch { cl = null; }
+    return this.evento({ t: 'claFicha', para: j.id, rid: K.id, nome: K.nome, visual: b?.visual || J.visual, aparencia: b?.aparencia || J.aparencia,
+      prog, st: Object.fromEntries(Object.entries(st || {}).map(([x, v]) => [x, Math.round(v * 1e4) / 1e4])), xpProx: xpProximo(prog.nivel | 0 || 1), agora: Date.now(), mundo: !!b, bot: 1, ...(cl ? { cl } : {}) });
+  },
   agoraKein() { return this.kein.relogio(); },
 
   // ---------------- o passo ----------------
@@ -38,6 +56,7 @@ export const KeingeamMundo = {
     k.acc += dt; if (k.acc < 1) return; k.acc = 0;
     const contas = [];
     for (const o of this.jogadores.values()) if (o !== k.j && !o.bot && o.conta && !o.criando && k.cab.s.pessoas[o.conta]) contas.push({ conta: o.conta, online: true, ocupado: this.emCombate(o) });
+    k.cab.precisa = this.precisaKeingeam(k, t); // o que ele precisa agora (pedir favor a um amigo, só a cabeça decide se pede)
     for (const a of k.cab.passo(t, contas)) this.fazerKeingeam(a, t);
     if (k.j) this.notarKeingeam(k.j, t);
   },
@@ -56,6 +75,19 @@ export const KeingeamMundo = {
     if (ac.tipo === 'pedirAmizade') return depois(() => this.pedirAmizadeKeingeam(ac.conta));
     if (ac.tipo === 'time') return depois(() => { const o = this.porConta(ac.conta); if (o && k.j && !o.time?.membros?.includes(k.j.id)) this.time(K.id, { acao: 'convidar', com: o.id }); });
     if (ac.tipo === 'cacarJunto' || ac.tipo === 'ajudar') k.junto = { conta: ac.conta, ate: t + 90 * 60e3 };
+  },
+
+  // o que ele precisa de um amigo agora: ajuda (morrendo direto), dungeon (tem passe) ou equipamento (peça vazia)
+  precisaKeingeam(k, t) {
+    const j = k.j, F = J.favor; if (!j || j.morto || !F) return null;
+    k.mortesT = (k.mortesT || []).filter((x) => t - x < F.janela * 60e3);
+    if (k.mortesT.length >= F.mortes) return { tipo: 'ajuda', coisa: k.cab.s.lugar || 'aqui' };
+    if (this.emCombate(j)) return null;
+    const p = (j.prog.mochila || []).find((o) => o && /^passe_/.test(o.k));
+    if (p) { const id = p.k.slice(6) === 'caverna' ? 'montanha' : p.k.slice(6); return { tipo: 'dungeon', coisa: DUNGEONS.find((d) => d.id === id)?.nome || 'dungeon' }; }
+    const arma = j.modo === 'Magia' ? 'cajado' : 'espada', E = j.prog.equip || {};
+    const falta = [[arma, arma], ['corpo', 'peitoral'], ['cabeca', 'capacete'], ['pernas', 'calça'], ['pes', 'bota']].find(([l]) => !E[l]);
+    return falta ? { tipo: 'equip', coisa: falta[1] } : null;
   },
 
   // ---------------- corpo: entra e sai do jogo como gente ----------------
@@ -116,7 +148,7 @@ export const KeingeamMundo = {
   // ---------------- jogar: caçar como gente ----------------
   jogarKeingeam(j, dt, t) {
     const k = this.kein;
-    if (j.morto) { if (!k.morreu) { k.morreu = true; const A = k.cab.s.armas?.[k.modo]; if (A) A.mortes++; k.cab.anotar(t, 'morreu', `morreu (${k.modo})`); k.alvo = null; } return; }
+    if (j.morto) { if (!k.morreu) { k.morreu = true; const A = k.cab.s.armas?.[k.modo]; if (A) A.mortes++; (k.mortesT ||= []).push(t); k.cab.anotar(t, 'morreu', `morreu (${k.modo})`); k.alvo = null; } return; }
     k.morreu = false;
     if (j.prog.pontos > 0) this.pontosKeingeam(j);
     if (!k.cab.s.arma && (t - k.armaDesde) / 60e3 >= J.testaArma.troca && !this.emCombate(j)) { this.contarArmaKeingeam(j); this.armaDaSessaoKeingeam(j, t); }

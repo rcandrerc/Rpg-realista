@@ -360,7 +360,7 @@ export const Cla = {
     // "Ver clãs" (André 2026-12-01: "isso é só pra mim... quero poder ver qualquer clã"): só a conta do André (j.testador,
     // CONTA_TESTE.verClas) lista os clãs bot e usa "Ver" e "Ver menu" em qualquer membro deles, só olhando. Outra conta: nada
     if (m.acao === 'espiar' && !m.id) { j.espia = null; return; } // parar de ver (qualquer conta, com ou sem clã)
-    if (m.acao === 'clasVer' || ((m.acao === 'espiar' || m.acao === 'fichaVer') && m.id && this.claNpcDe(String(m.id)))) {
+    if (m.acao === 'clasVer' || ((m.acao === 'espiar' || m.acao === 'fichaVer') && m.id && (this.claNpcDe(String(m.id)) || this.ehKeingeamId?.(m.id)))) {
       if (j.testador && CONTA_TESTE.verClas) return this.verClasBot(j, m, aviso);
       if (m.acao === 'clasVer') return;
     }
@@ -2703,8 +2703,10 @@ export const Cla = {
         return { id: C.id, n: C.n, raca: RACAS[C.raca]?.nome || C.raca, lado: C.raca, nv: E.nv || 1,
           membros: [membro(C.lider, nome(C.lider), true), ...fixosNpc(C, E).map((id) => membro(id, nome(id))), ...(E.m || []).map((o) => membro(o.id, o.nome))] };
       });
+      const kein = this.claVerKeingeam?.(); if (kein) clas.push(kein); // o Keingeam (só olhando, shared/keingeam-jogo.js)
       return this.evento({ t: 'clasVer', para: j.id, clas });
     }
+    if (this.ehKeingeamId?.(m.id)) return this.verKeingeam(j, m, aviso);
     const id = String(m.id), C = this.claNpcDe(id), x = corpo(id), b = x?.amiga;
     if (m.acao === 'espiar') {
       if (!b) return aviso(`${nome(id)} está fora do mundo agora`);

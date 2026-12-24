@@ -28,6 +28,8 @@ const INTENCOES = [
   // "tem passe?" (André 24/12: perguntou se ele tinha passe da dungeon e ouviu "haha, faz sentido"): responde pelo que ele
   // tem de verdade na mochila (ctx.passes, contado pelo corpo em keingeam-jogo.js)
   ['passe', /\b(passe|passes|pass|ticket|tiquete)\b/],
+  // "lembra do X?" / "lembra que eu falei de X?": responde pela memória da semana e pelo background (K.memoria)
+  ['lembraQ', /\b(lembra|lembras|lembrou|lembrando|recorda|esqueceu)\b/],
   ['conviteTime', /\b(entra|vem|bora|vamo|vamos)\b.*\b(time|grupo|party|pt)\b|\btime\s*\?/],
   ['conviteCaca', /\b(bora|vamo|vamos|partiu|quer)\b.*\b(caca|cacar|upar|up|farm|farmar|grind|matar|dungeon|boss|raid|pvp|duelo)\b|\b(caca|upar|farmar|dungeon)\s*\?/],
   // vida real (HISTORIA_KEINGEAM em keingeam-historia.js): ele é gente que joga, então responde idade, nome, trabalho e cidade dele
@@ -49,7 +51,8 @@ const INTENCOES = [
   ['nivel', /\b(nivel|level|lvl|nv)\b/],
   ['elogio', /\b(mandou bem|mandou muito|gg|mito)\b|\b(vc|voce|tu)\b.*\b(bom|brabo|monstro|foda|craque|fera|top)\b|^(brabo|monstro|top|foda|craque|fera|boa)\b/],
   ['obrigado', /\b(obrigad\w*|valeu|vlw|tmj|agradeco)\b/],
-  ['tchau', /\b(tchau|flw|falou|fui|ate mais|ate amanha|vou dormir|vou sair|vou off|xau|inte)\b/],
+  // "fui" e "falou" só são tchau sozinhos ("fui nessa"): "fui pescar com meu sogro" é assunto (memória da semana, 24/12)
+  ['tchau', /\b(tchau|flw|ate mais|ate amanha|vou dormir|vou sair|vou off|xau|inte)\b|^(fui|falou)( nessa| ai| la| galera| mano| pessoal)?[ !.]*$/],
   ['oi', /\b(oi|ola|eae|eai|e ai|salve|fala|opa|bom dia|boa tarde|boa noite|iae)\b/],
   ['risada', /(kk|haha|rsrs|hehe|kkk|ksks)/],
   ['sim', /^(sim|s|claro|bora|pode|ok|beleza|blz|fechou|isso|show|demorou|vamo|vamos)\b/],
@@ -85,6 +88,28 @@ export function ingles(t) { const m = sem(t).match(INGLES) || []; return m.lengt
 // a coisa de "você gosta de X" / "do u like X"
 const COISA = /\b(?:gosta|curte|ama|odeia|like|likes|love|hate|acha)\s+(?:de |do |da |dos |das |of |the |a |an )?([\w\s]{2,30}?)\s*[?!.]*$/;
 export function coisaDe(texto) { const m = sem(texto).match(COISA); return m ? m[1].trim() : null; }
+// assuntos de uma frase, para a memória da semana: palavras de 4 letras ou mais que não são de ligação, de chat ou de jogo
+// comum (essas aparecem em toda conversa e não dizem nada). Vão no máximo 3 por frase.
+const COMUNS = new Set(('porque porem quando quanto quantos agora antes depois entao tambem ainda sempre nunca muito muita muitos muitas '
+  + 'mesmo mesma aquele aquela aquilo esses essas estes estas desse dessa deste desta nesse nessa neste nesta naquele naquela '
+  + 'voces vamos estou estava estamos estao tenho tinha temos fazer fazendo feito fiz falar falando falei falou falou disse '
+  + 'sabe sabia saber acho achei pensa pensei queria quero quer gosta gosto gostei poder posso pode podia vai vou fala '
+  + 'coisa coisas negocio parada lance tipo assim certo beleza blz valeu obrigado obrigada tranquilo verdade mesmo pouco '
+  + 'hoje ontem amanha semana tarde noite manha horas minutos agorinha depois cedo bastante demais nenhum nenhuma outro outra '
+  + 'outros outras todos todas tudo nada alguem ninguem algum alguma qualquer porra caralho kkkkk hahaha haha rsrs '
+  + 'lembra lembras lembrou lembrando recorda esqueceu falamos conversa conversamos aquilo sobre dessas desses '
+  + 'keingeam fernando nando perobo irmao mano parceiro amigo amiga cara brother jogar jogando jogo jogos online upar '
+  + 'nivel level cacar cacando dungeon passe time grupo ajuda bora vamo entra entrar sair saindo logar logado '
+  + 'isso esse essa este esta para pela pelo pros mais menos como onde aqui tudo nada cara acho sabe quer sera seja fica '
+  + 'tava teve tive minha minhas meus suas seus dele dela eles elas nois nossa nosso numa pois pode deve veio olha olhe pera '
+  + 'velho legal show massa otimo otima ruim hora vezes anos qual quem cade hein kkkk tamo voce dias porq oque entao').split(' '));
+// o mesmo assunto em formas diferentes (pescar, pescaria, pescando; surf, surfar) conta como um só: as 4 primeiras letras
+export const raiz = (w) => w.slice(0, 4);
+export function assuntosDe(texto) {
+  const v = [];
+  for (const w of sem(texto).replace(/[^a-z ]/g, ' ').split(' ')) if (w.length >= 4 && !COMUNS.has(w) && !/(.)\1\1/.test(w) && !v.includes(w)) v.push(w);
+  return v.slice(0, 3);
+}
 
 // faixas que escolhem a fala: humor (r ruim, n normal, b bom) e relação (e estranho, c conhecido, a amigo, p próximo)
 const faixaHumor = (h) => (h < -0.25 ? 'r' : h > 0.3 ? 'b' : 'n');
@@ -307,6 +332,9 @@ export class Keingeam {
     P.viuHoje = this.s.dia.data; P.ultimaPuxada = Math.max(P.ultimaPuxada || 0, t - 20 * 60e3); // já conversaram hoje: não chega dando oi de novo
     if (P.bloqueado > t && it !== 'desculpa') return P.magoa > 0.5 && this.sorte() < 0.6 ? null : this.falar('seco', P, t);
     if (it === 'sim' || it === 'nao') { if (P.esperando) return this.respostaPendente(P, it === 'sim', t, ctx); it = 'outro'; }
+    // memória da semana: "lembra do X?" responde pelo que guardou; o resto da conversa entra na memória
+    if (it === 'lembraQ') return this.lembrar(P, texto, t);
+    const deNovo = this.guardarAssuntos(P, texto, it, t);
     const evs = { xingamento: 'xingou', desculpa: 'desculpa', elogio: 'elogio', obrigado: 'obrigado', risada: 'risada' };
     if (evs[it]) { this.evento(conta, nome, evs[it], t); if (it === 'risada' && this.sorte() < 0.5) return null; }
     else if (!P.conversouDia || P.conversouDia !== diaBR(t)) { P.conversouDia = diaBR(t); this.evento(conta, nome, 'conversa', t); }
@@ -323,7 +351,9 @@ export class Keingeam {
     if (it === 'passe') { this.passes = ctx.passes | 0; const f = this.falar(this.passes > 0 ? 'temPasse' : 'semPasse', P, t); this.passes = null; return f; }
     // ele acabou de chamar pra algo e a pessoa respondeu com pergunta ou coisa que ele não entendeu: segue no assunto
     // (André 24/12: "ele não lembra nem a pergunta anterior"), em vez de mudar de assunto ou concordar à toa
-    if ((it === 'naoSei' || it === 'outro') && P.esperando && t <= P.esperando.fim) return this.falar('assuntoConvite', P, t);
+    if ((it === 'naoSei' || it === 'outro') && P.esperando && t <= P.esperando.fim) return P.esperando.chave === 'favor' ? this.comAssunto(P.esperando.coisa, null, () => this.falar('assuntoFavor', P, t)) : this.falar('assuntoConvite', P, t);
+    // voltou num assunto que já é do background dele com essa pessoa: comenta, como amigo que conhece a mania do outro
+    if ((it === 'naoSei' || it === 'outro') && deNovo && this.sorte() < K.memoria.deNovo) return this.comAssunto(deNovo, null, () => this.falar('temaDeNovo', P, t));
     return this.falar(it, P, t);
   }
   // convite para caçar / time / ajuda: aceita, recusa ou deixa para depois, pelo que está fazendo, humor e apreço
@@ -347,6 +377,13 @@ export class Keingeam {
   // ele perguntou algo ("bora caçar?") e a pessoa respondeu sim ou não
   respostaPendente(P, sim, t) {
     const q = P.esperando; P.esperando = null;
+    if (q.chave === 'favor') {
+      if (!sim) return this.comAssunto(q.coisa, null, () => this.falar('favorNao', P, t));
+      this.evento(P.conta, P.nome, 'obrigado', t);
+      if (q.tipo === 'equip') return this.comAssunto(q.coisa, null, () => this.falar('favorEquipSim', P, t));
+      this.juntar('cacar', t);
+      return { ...this.comAssunto(q.coisa, null, () => this.falar('favorSim', P, t)), acao: { tipo: 'time', conta: P.conta } };
+    }
     if (q.chave === 'puxa') {
       if (!sim) { this.evento(P.conta, P.nome, 'recusouSempre', t); return this.falar('puxaRecusado', P, t); }
       this.juntar('cacar', t);
@@ -356,10 +393,24 @@ export class Keingeam {
     this.juntar('cacar', t);
     return { ...this.falar(q.chave + 'Sim', P, t), acao: { tipo: q.chave === 'time' ? 'time' : 'cacarJunto', conta: P.conta } };
   }
+  // pede favor a um amigo (this.precisa vem do corpo, keingeam-jogo.js precisaKeingeam): uma vez por tipo e pessoa por dia,
+  // no máximo um pedido a cada K.jogo.favor.espaco min, só com humor que deixa pedir e sem mágoa
+  pedirFavor(P, t) {
+    const n = this.precisa, F = K.jogo?.favor; if (!n || !F || P.magoa > 0.3 || P.esperando) return null;
+    const D = this.s.dia, ch = `${n.tipo}:${P.conta}`;
+    if ((D.pediu ||= {})[ch] || t - (this.s.favorT || 0) < F.espaco * 60e3) return null;
+    D.pediu[ch] = 1; this.s.favorT = t; P.ultimaPuxada = t;
+    P.esperando = { chave: 'favor', tipo: n.tipo, coisa: n.coisa, t, fim: t + 10 * 60e3 };
+    this.anotar(t, 'favor', `pediu ${n.tipo} (${n.coisa}) para ${P.nome}`);
+    return this.comAssunto(n.coisa, null, () => this.falarCom({ ajuda: 'pedeAjuda', dungeon: 'pedeDungeon', equip: 'pedeEquip' }[n.tipo], P, t));
+  }
   // ele mesmo puxa conversa com um amigo online, de vez em quando (não spama: espera um tempo que depende do jeito e do humor)
   puxarAssunto(c, t) {
     const P = this.s.pessoas[c.conta]; if (!P || !c.online) return null;
-    const D = this.s.dia;
+    const D = this.s.dia, C0 = K.conversa;
+    // encontrou a pessoa online agora (ela logou, ou ele logou): decide uma vez se vai chamar e quando (C0.chegada / C0.chama)
+    if (!P.visto || t - P.visto > 3 * 60e3) P.encontro = { de: t, fala: t + this.entre(...C0.chegada) * 60e3, quer: this.sorte() < C0.chama[0] + (C0.chama[1] - C0.chama[0]) * lim((this.s.humor + 1) / 2, 0, 1) };
+    P.visto = t;
     // disse "daqui a pouco" e o tempo passou: ele volta e chama (gente de verdade lembra)
     if (P.esperando && P.esperando.chave !== 'puxa' && t >= P.esperando.fim) {
       const q = P.esperando; P.esperando = null; P.ultimaPuxada = t;
@@ -372,6 +423,11 @@ export class Keingeam {
       const f = this.falarCom('mandaPedido', P, t); return f && { ...f, acao: { tipo: 'pedirAmizade', conta: P.conta } };
     }
     if (!P.amigo) return null;
+    // nada de chegar falando: espera uns minutos e, se decidiu ficar na dele, só conversa quando a pessoa puxar
+    const E = P.encontro;
+    if (t < E.fala) return null;
+    { const f = this.pedirFavor(P, t); if (f) return f; } // precisa de algo: pede, mesmo quando decidiu ficar na dele
+    if (!E.quer && t - (P.ultima || 0) > 30 * 60e3) return null;
     if (!P.viuHoje || P.viuHoje !== D.data) { P.viuHoje = D.data; P.ultimaPuxada = t; const dias = P.ultima ? (t - P.ultima) / DIA : 0; P.ultima = t; return this.falarCom(dias > 2 ? 'saudade' : 'oiLogin', P, t); }
     if (D.contou.nivel === false) { D.contou.nivel = true; P.ultimaPuxada = t; return this.falarCom('contaNivel', P, t); }
     if (D.contou.cla === false) { D.contou.cla = true; P.ultimaPuxada = t; return this.falarCom('contaCla', P, t); }
@@ -379,6 +435,8 @@ export class Keingeam {
     if (t - (P.ultimaPuxada || 0) < espera || t - (P.ultima || 0) < 5 * 60e3) return null;
     P.ultimaPuxada = t;
     if (this.sorte() > 0.35 + this.s.humor * 0.2) return null;
+    // memória da semana: às vezes volta num assunto que a pessoa trouxe outro dia
+    if (this.s.humor > -0.3 && this.sorte() < K.memoria.puxa) { const v = this.assuntoAntigo(P, t); if (v) return this.comAssunto(v[0], this.quandoFoi(v[1], t), () => this.falarCom('puxaAssunto', P, t)); }
     const assunto = this.s.humor < -0.3 ? 'reclama' : this.s.atividade === 'cacar' && !c.ocupado && this.sorte() < 0.5 ? 'chamaCaca' : this.pega(['comenta', 'comenta', 'pergunta']);
     if (assunto === 'chamaCaca') P.esperando = { chave: 'puxa', t, fim: t + 10 * 60e3 };
     return this.falarCom(assunto, P, t);
@@ -425,11 +483,59 @@ export class Keingeam {
     this.anotarConversa(t, { para: P?.nome, disse: texto, chave });
     return { fala: texto, atraso: Math.round(atraso * 10) / 10 };
   }
+  // ---------------- memória da semana ----------------
+  // guarda os assuntos da frase na pessoa (dias distintos em que falou cada um, por 7 dias); o que bater K.memoria.fundo
+  // dias diferentes na mesma semana vira background para sempre (s.fundo). Devolve um assunto da frase que já é background.
+  guardarAssuntos(P, texto, it, t) {
+    if (['xingamento', 'oi', 'tchau', 'risada', 'sim', 'nao', 'obrigado', 'desculpa', 'ingles'].includes(it)) return null;
+    const M = K.memoria, hoje = diaBR(t), A = this.limparAssuntos(P, t), F = (this.s.fundo ||= []);
+    let deNovo = null;
+    for (const w of assuntosDe(texto)) {
+      const k = raiz(w), f0 = F.find((f) => f.k === k && f.conta === P.conta);
+      if (!deNovo && f0) deNovo = f0.tema;
+      const a = (A[k] ||= { d: [], t, w }); if (!a.d.includes(hoje)) a.d.push(hoje); a.t = t;
+      if (a.d.length >= M.fundo && !f0) {
+        F.push({ k, tema: a.w, conta: P.conta, nome: P.nome, t }); if (F.length > M.fundoMax) F.shift();
+        this.anotar(t, 'fundo', `${P.nome} falou de "${a.w}" em ${a.d.length} dias da semana: virou background`);
+      }
+    }
+    const ks = Object.keys(A); if (ks.length > M.porPessoa) ks.sort((x, y) => A[x].t - A[y].t).slice(0, ks.length - M.porPessoa).forEach((k) => delete A[k]);
+    return deNovo;
+  }
+  // tira da memória da semana os dias que já passaram de K.memoria.dias
+  limparAssuntos(P, t) {
+    const corte = diaBR(t - (K.memoria.dias - 1) * DIA), A = (P.assuntos ||= {});
+    for (const [w, a] of Object.entries(A)) { a.d = a.d.filter((d) => d >= corte); if (!a.d.length) delete A[w]; }
+    return A;
+  }
+  // "hoje", "ontem", "anteontem", "uns dias atrás" para o último dia (antes de hoje) em que falaram do assunto
+  quandoFoi(a, t) {
+    const hoje = diaBR(t), antes = a.d.filter((d) => d < hoje).sort().pop();
+    if (!antes) return 'hoje';
+    const n = Math.round((Date.parse(hoje) - Date.parse(antes)) / DIA);
+    return n <= 1 ? 'ontem' : n === 2 ? 'anteontem' : 'uns dias atrás';
+  }
+  comAssunto(coisa, quando, f) { this.coisa = coisa; this.quando = quando; const r = f(); this.coisa = null; this.quando = null; return r; }
+  // "lembra do X?": background (sempre), semana (com quando) ou não lembra; sem assunto na frase, é "lembra de mim?"
+  lembrar(P, texto, t) {
+    const ws = assuntosDe(texto), A = this.limparAssuntos(P, t);
+    if (!ws.length) return this.falar(P.conhece && P.mem?.length ? 'lembraVoce' : 'naoSei', P, t);
+    const f = (this.s.fundo || []).find((x) => x.conta === P.conta && ws.some((w) => raiz(w) === x.k));
+    if (f) return this.comAssunto(f.tema, null, () => this.falar('lembraFundo', P, t));
+    const w = ws.find((x) => A[raiz(x)]);
+    if (w) return this.comAssunto(A[raiz(w)].w, this.quandoFoi(A[raiz(w)], t), () => this.falar('lembraSim', P, t));
+    return this.comAssunto(ws[0], null, () => this.falar('lembraNao', P, t));
+  }
+  // assunto de outro dia da semana com essa pessoa, para ele mesmo puxar
+  assuntoAntigo(P, t) {
+    const hoje = diaBR(t), v = Object.entries(this.limparAssuntos(P, t)).filter(([, a]) => a.d.some((d) => d < hoje));
+    if (!v.length) return null; const [, a] = this.pega(v); return [a.w, a];
+  }
   preencher(txt, P, m = null) {
     const V = HISTORIA_KEINGEAM, roupa = LORE.pecas[this.s.dia?.roupa]?.[0]?.toLowerCase() || 'roupa nova';
     return txt.replace(/\{idade\}/g, String(V.idade)).replace(/\{nomeReal\}/g, V.nomeReal).replace(/\{profissao\}/g, V.profissao).replace(/\{cidade\}/g, V.cidade).replace(/\{cachorro\}/g, V.cachorro?.nome || '').replace(/\{esposa\}/g, V.esposa || '').replace(/\{apelido\}/g, V.apelido || V.nomeReal)
       .replace(/\{nome\}/g, () => (P?.irmao && this.sorte() < (HISTORIA_KEINGEAM.irmao?.chance ?? 0)) ? HISTORIA_KEINGEAM.irmao.apelido : (P?.nome || 'você')).replace(/\{atividade\}/g, ATIVIDADES[this.s.atividade] || 'andando por aí')
-      .replace(/\{lugar\}/g, m?.lugar || this.s.lugar || 'Clareira').replace(/\{coisa\}/g, this.coisa || 'isso').replace(/\{passes\}/g, String(this.passes ?? 0)).replace(/\{nivel\}/g, String(this.s.nivel)).replace(/\{cla\}/g, this.s.cla || 'o clã').replace(/\{roupa\}/g, roupa)
+      .replace(/\{lugar\}/g, m?.lugar || this.s.lugar || 'Clareira').replace(/\{coisa\}/g, this.coisa || 'isso').replace(/\{passes\}/g, String(this.passes ?? 0)).replace(/\{quando\}/g, this.quando || 'outro dia').replace(/\{nivel\}/g, String(this.s.nivel)).replace(/\{cla\}/g, this.s.cla || 'o clã').replace(/\{roupa\}/g, roupa)
       .replace(/\{arma\}/g, this.s.arma === 'Magia' ? 'cajado' : this.s.arma === 'Espada' ? 'espada' : 'caçar')
       .replace(/\{armaGosto\}/g, this.s.arma === 'Magia' ? 'Cajado. Bater de perto é pra quem não sabe mirar kk' : this.s.arma === 'Espada' ? 'Espada. Nada de cajado, isso é pra quem tem medo de chegar perto.' : 'Ainda tô testando espada e cajado. O que render mais eu fico.');
   }

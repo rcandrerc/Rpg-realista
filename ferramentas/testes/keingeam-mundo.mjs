@@ -3,6 +3,7 @@
 // como jogador do modo leve; estranho que pede amizade leva recusa; conversa no Local e no privado; com apreço vira amigo,
 // aparece na lista e aceita time; tirar ele da lista dói; o pulo quando trava; o save volta igual; nada dos outros bots.
 // Uso: node ferramentas/testes/keingeam-mundo.mjs
+import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
 import { readFileSync } from 'node:fs';
 import { Simulacao, MAPA_CLAREIRA, KEINGEAM, LORE, CLA } from '../../shared/index.js';
 import './_tudo-aberto.mjs';
@@ -171,6 +172,40 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
 }
 
 // 10) separado dos outros bots: nada do cérebro único conhece ele, e ele não usa o cérebro único
+// 8d) o que ele precisa (pedir favor, André 24/12 10:57): peça vazia, passe na mochila, morrendo direto
+{
+  const W = mundo(); W.entrar(); const k = W.k, jk = k.j, t = W.s.agoraKein();
+  for (const e of W.s.inimigos?.values?.() || []) e.morto = true;
+  jk.prog.equip = {}; jk.prog.mochila = (jk.prog.mochila || []).filter((o) => !o || !/^passe_/.test(o.k));
+  const n1 = W.s.precisaKeingeam(k, t);
+  ok(n1?.tipo === 'equip', `sem peça: pede equipamento (${JSON.stringify(n1)})`);
+  jk.prog.mochila.push({ k: 'passe_caverna', n: 1 });
+  const n2 = W.s.precisaKeingeam(k, t);
+  ok(n2?.tipo === 'dungeon' && n2.coisa === 'Fenda do Warrok', `com passe: chama pra dungeon (${JSON.stringify(n2)})`);
+  k.mortesT = [t - 60e3, t - 30e3, t - 10e3];
+  ok(W.s.precisaKeingeam(k, t)?.tipo === 'ajuda', 'morreu 3 vezes em 20 min: pede ajuda');
+  k.mortesT = [t - 30 * 60e3, t - 25 * 60e3, t - 21 * 60e3];
+  ok(W.s.precisaKeingeam(k, t)?.tipo !== 'ajuda', 'mortes antigas não contam');
+}
+
+// 8c) "Ver clãs" do André (24/12 11:03): o Keingeam aparece na lista, com Ver (câmera) e Ver menu, só olhando; outra conta nada
+{
+  const W = mundo(); W.entrar();
+  const dono = prontos(W.s, W.s.adicionarJogador('Y', 'Yukmei', undefined, { conta: 7 })); dono.testador = true;
+  const outro = prontos(W.s, W.s.adicionarJogador('Z', 'Zé', undefined, { conta: 8 }));
+  const pega = (tipo, para) => W.s.eventos.filter((e) => e.t === tipo && e.para === para).pop();
+  W.s.eventos.length = 0; W.s.cla('Y', { acao: 'clasVer' });
+  const lista = pega('clasVer', 'Y')?.clas || [], kc = lista.find((c) => c.id === 'keingeam');
+  ok(kc && kc.lado === 'chama' && kc.membros[0]?.id === K.id && kc.membros[0]?.lider === 1, 'o clã do Keingeam está no Ver clãs, com ele de líder');
+  W.s.cla('Y', { acao: 'fichaVer', id: K.id });
+  const f = pega('claFicha', 'Y');
+  ok(f && f.rid === K.id && f.bot === 1 && f.prog === W.k.j.prog, 'Ver menu dele abre a ficha (só olhando)');
+  W.s.cla('Y', { acao: 'espiar', id: K.id });
+  ok(dono.espia === W.k.j.id, 'Ver mostra onde ele está');
+  W.s.eventos.length = 0; W.s.cla('Z', { acao: 'clasVer' }); W.s.cla('Z', { acao: 'fichaVer', id: K.id });
+  ok(!pega('clasVer', 'Z') && !pega('claFicha', 'Z'), 'outra conta não vê nada');
+}
+
 {
   const ler = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
   const meu = ler('shared/keingeam-jogo.js');

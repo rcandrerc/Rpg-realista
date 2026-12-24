@@ -1,6 +1,7 @@
 // Dungeons de Aethra (André 2026-12-03): a corrida da Fenda do Warrok (Caverna da Montanha). Só o líder paga o passe,
 // time de até 4, ondas sem respawn que nascem quando o time chega, cópia por time, fogueira, chefe Gorrak, janela de
 // DPS e o baú com a relíquia em camadas. Uso: node ferramentas/testes/dungeon-corrida.mjs
+import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
 import { Simulacao, MAPA_CLAREIRA, CAVERNA, CAVERNA_DUNGEON, CORRIDA, GRADE_MONTANHA_DG, DUNGEON_MONTANHA, ITENS } from '../../shared/index.js';
 import { pontoDoTunel } from '../../shared/caverna.js';
 import { noDungeon } from '../../shared/dungeon.js';
