@@ -1584,6 +1584,7 @@
 "Cancelado": "Canceled",
 "Ajuste feito.\nAbra o jogo de novo.": "Settings applied.\nRestart the game.",
 "Toque Voltar de novo para sair": "Tap Back again to exit",
+"Você está em combate: dá para sair depois de %d s sem dar nem levar dano (faltam %d)": "You are in combat: you can leave after %d s without dealing or taking damage (%d left)",
 "Você se levanta de novo": "You get back up",
 "Você se mexeu: volta para a vila cancelada": "You moved: return to village canceled",
 "  Nv %d": "  Lv %d",
