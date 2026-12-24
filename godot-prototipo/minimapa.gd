@@ -64,9 +64,10 @@ var selecionado := "" # id do lugar escolhido na lista
 # fazer entrega e o que mais tiver; todos os menus sanfonados para diminuir a quantidade de informação"). Cada seção
 # começa fechada; tocar no título abre ou fecha. O que fica aberto vale até fechar o jogo.
 const SECOES := [
+	["servicos", "Serviços"], # a loja, o ferreiro... mais perto do herói (André 2026-12-24, mapa_perto.gd)
 	["vilas", "Vilas e cidades"], ["totens", "Totens"], ["caca", "Caçada"], ["boss", "Bosses"], ["dungeon", "Dungeons"],
 	["recursos", "Recursos"], ["pesca", "Pescaria"], ["oficinas", "Oficinas"], ["npcs", "NPCs"], ["mercadores", "Mercadores (entregas)"]]
-var abertas := {} # id da seção -> true quando aberta
+var abertas := {"servicos": true} # id da seção -> true quando aberta (Serviços já vem aberta: são 5 linhas)
 var _cache_lugares: Array = [] # _lugares() montada (refeita ao abrir o mapa e a cada 2 s com ele aberto)
 var _cache_t := -1.0
 var botao_mais := Rect2()
@@ -97,6 +98,8 @@ var filtro = MapaFiltro.new() # o que aparece no mapa (André 2026-11-16): camad
 # não respondem ao toque. O botão do canto alterna entre o mapa cheio e uma janela menor no meio da tela.
 var totem_de := {} # o totem onde o herói está (vazio = mapa normal)
 var totem_alvo := "" # id do totem escolhido no mapa
+const MapaPerto = preload("res://mapa_perto.gd")
+var perto_mapa # mapa_perto.gd: os serviços mais perto e os 3 totens mais perto do ponto tocado (André 2026-12-24)
 var cheio := true # mapa do totem: tela inteira (true) ou janela menor (false)
 var botao_tam := Rect2() # minimizar / maximizar
 var botao_tp := Rect2() # "Teleportar"
@@ -232,6 +235,7 @@ func _luz_da_marca() -> void:
 func _init(principal) -> void:
 	m = principal
 	icones = IconesNpc.new(principal)
+	perto_mapa = MapaPerto.new(self)
 	layer = 3 # acima da HUD (os botões não passam por cima); o menu do topo (4) e as janelas ficam acima
 
 func _ready() -> void:
@@ -854,7 +858,7 @@ const NOME_MINERIO := {"pedra": "Veio de pedra", "cobre": "Veio de cobre", "ferr
 const NOME_DROP := {"couro": "Couro (monstros)", "carne": "Carne crua (monstros)", "tecido": "Tecido (monstros)"}
 const NOME_COLETA := {"arvore": "Árvore (madeira)", "galho": "Galho no chão", "pedrinha": "Pedra solta"}
 const SECAO_DO_TIPO := {"coleta": "recursos", "casa": "vilas", "base": "vilas", "vila": "vilas", "totem": "totens", "caverna": "dungeon", "lago": "pesca", "mina": "recursos", "drop": "recursos", "peixe": "pesca",
-	"oficina": "oficinas", "npc": "npcs", "mercador": "mercadores"}
+	"oficina": "oficinas", "npc": "npcs", "mercador": "mercadores", "servico": "servicos"}
 
 # A árvore, o galho e a pedra solta mais perto do herói (tipo -> [metros, coletável]), com as regras de sempre: nem a
 # plantada dentro de terreno (é do dono; a plantada fora volta a valer, 21/12), nem a cortada, nem o solto que foi pego e ainda não voltou. FPS parte 56: antes
@@ -975,6 +979,7 @@ func _montar_lugares() -> Array:
 				it.nome += " · %d" % int(round(m.transporte.preco(pk, float(it.x), float(it.z)) * m.transporte.queda(str(it.npc), str(pk.get("k", "")))))
 		it.nome += ")"
 		l.append(it)
+	l.append_array(perto_mapa.servicos())
 	for it in l:
 		if str(it.tipo) == "caca":
 			it.sec = "boss" if it.cc.has("boss") else "caca"
@@ -1357,6 +1362,7 @@ func abrir_totem(de: Dictionary) -> void:
 	abrir()
 	totem_de = de
 	totem_alvo = ""
+	perto_mapa.limpar()
 	_ver_totens()
 	if _em_3d() and not mapa3d.pronto: # a maquete ainda montando (logo depois de entrar): mostra os totens quando ficar pronta
 		mapa3d.totens_ao_ficar_pronto = true
@@ -1395,6 +1401,8 @@ func _toque_totem(lp: Vector2, dentro: bool) -> void:
 		if m.sons:
 			m.sons.tocar("pano", -14.0)
 		return
+	if perto_mapa.toque(lp): # uma das 3 opções do ponto tocado
+		return
 	if totem_alvo != "" and botao_tp.has_point(lp):
 		_teleportar()
 		return
@@ -1406,8 +1414,14 @@ func _toque_totem(lp: Vector2, dentro: bool) -> void:
 		if d < menor:
 			menor = d
 			melhor = str(t.id)
-	if melhor == "" or melhor == str(totem_de.id) or not m.totem.descoberto(melhor):
-		totem_alvo = "" # vazio, o próprio totem ou um ainda trancado: nada a fazer
+	if melhor == "": # um ponto qualquer do mapa: os 3 totens mais perto dele (André 2026-12-24)
+		perto_mapa.marcar(_no_mundo(lp))
+		return
+	if perto_mapa.ponto != null:
+		totem_alvo = "" # saiu das 3 opções tocando num totem: escolhe, ainda não viaja
+	perto_mapa.limpar()
+	if melhor == str(totem_de.id) or not m.totem.descoberto(melhor):
+		totem_alvo = "" # o próprio totem ou um ainda trancado: nada a fazer
 		return
 	if melhor == totem_alvo:
 		_teleportar() # o mesmo totem de novo já viaja
@@ -1415,6 +1429,17 @@ func _toque_totem(lp: Vector2, dentro: bool) -> void:
 	totem_alvo = melhor
 	if m.sons:
 		m.sons.tocar("pano", -14.0)
+
+# leva o mapa (2D ou 3D) até o totem escolhido nas 3 opções, com o alfinete junto; lado = onde estão os botões (1 direita, -1 esquerda)
+func mostrar_trecho(a: Vector2, b: Vector2, lado: int) -> void:
+	if _em_3d():
+		mapa3d.mostrar_trecho(a, b, lado)
+		return
+	var por_m: float = janela.size.y / float(info.tam) # pixels por metro com zoom 1
+	var livre := Vector2(maxf(janela.size.x - 420.0, 160.0), maxf(janela.size.y - 200.0, 120.0))
+	var v := (a - b).abs()
+	zoom_alvo = clampf(minf(Z_ABRIR, minf(livre.x / maxf(v.x, 1.0), livre.y / maxf(v.y, 1.0)) / por_m), _z_min(), Z_MAX)
+	foco_alvo = _prender((a + b) * 0.5 + Vector2(150.0 * lado / (por_m * zoom_alvo), 0.0), zoom_alvo)
 
 func _teleportar() -> void:
 	var para: Dictionary = m.totem.dados(totem_alvo)
@@ -1567,6 +1592,7 @@ func fechar() -> void:
 	base_alvo = null
 	totem_de = {}
 	totem_alvo = ""
+	perto_mapa.limpar()
 	pack_de = {}
 	escuro.color.a = 0.82
 	layer = 3
@@ -2487,6 +2513,8 @@ func _linha_lugar(c: Control, l: Dictionary, x0: float, y: float, larg: float, t
 			"lago": # gota d'água azul
 				c.draw_circle(qi + Vector2(0, 2), 5.0, Color("4fa3e0"))
 				c.draw_colored_polygon(PackedVector2Array([qi + Vector2(-4.4, 0), qi + Vector2(0, -8), qi + Vector2(4.4, 0)]), Color("4fa3e0"))
+			"servico": # a moeda do ofício
+				perto_mapa.simbolo(c, qi, str(l.servico))
 			"npc": # pessoa: cabeça e ombros claros num círculo azul
 				c.draw_circle(qi, 8.0, Color(0.05, 0.07, 0.1, 0.9))
 				c.draw_circle(qi, 7.0, Color("4f86c6"))
@@ -2643,8 +2671,8 @@ func _desenhar_totens(c: Control, tam: Vector2, em: Callable) -> void:
 			cor_sub = COR_OURO
 			c.draw_arc(q, 19.0, 0, TAU, 40, COR_OURO, 2.0, true)
 		elif ok:
-			sub = "%d de ouro" % m.totem.taxa(t)
-			if m.totem.taxa(t) > ouro:
+			sub = "%d de ouro" % m.totem.taxa(t, totem_de)
+			if m.totem.taxa(t, totem_de) > ouro:
 				cor_sub = Color(1, 0.62, 0.55)
 		else:
 			sub = "visite a pé"
@@ -2656,7 +2684,7 @@ func _desenhar_totens(c: Control, tam: Vector2, em: Callable) -> void:
 	c.draw_rect(Rect2(Vector2(3, 3), tam - Vector2(6, 6)), Color("c9a35a"), false, 1.5)
 	# título: o totem daqui e o ouro
 	var t1 := "Totem de teleporte · %s" % str(totem_de.get("nome", ""))
-	var t2 := "Você tem %d de ouro. Toque num totem aceso para viajar." % ouro
+	var t2 := "Toque no mapa onde você quer chegar. Você tem %d de ouro." % ouro
 	var wt: float = max(fonte.get_string_size(t1, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, fonte.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) + 40.0
 	var rt := Rect2(Vector2(tam.x * 0.5 - wt * 0.5, 12.0), Vector2(wt, 52.0))
 	var sbt := StyleBoxFlat.new()
@@ -2706,13 +2734,14 @@ func _desenhar_totens(c: Control, tam: Vector2, em: Callable) -> void:
 	c.draw_line(cp + Vector2(0, -9), cp + Vector2(0, 9), cor_p, 3.0, true)
 	# o escolhido: botão "Teleportar" ao lado, ligado por uma linha dourada
 	botao_tp = Rect2()
-	if totem_alvo == "":
+	perto_mapa.desenhar(c, em, Rect2(Vector2(14, 74), tam - Vector2(28, 74 + 66)))
+	if totem_alvo == "" or perto_mapa.ponto != null: # com as 3 opções abertas, quem viaja é o Viajar delas
 		return
 	var alvo: Dictionary = m.totem.dados(totem_alvo)
 	if alvo.is_empty():
 		return
 	var qa: Vector2 = em.call(float(alvo.x), float(alvo.z))
-	var custo: int = m.totem.taxa(alvo)
+	var custo: int = m.totem.taxa(alvo, totem_de)
 	var falta: int = custo - ouro
 	var b1 := "Teleportar"
 	var b2 := "%d de ouro" % custo if falta <= 0 else "Faltam %d de ouro" % falta
