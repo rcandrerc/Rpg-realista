@@ -90,10 +90,16 @@ const MAT_VELHA = {}; // vila inicial rústica: nome do material -> o mesmo enve
   MAT_VELHA.MI_RoundTiles = comTex('Telha_Velha', texJ('T_TelhaVelha', velha(path.join(VIL, 'T_RoundTiles_BaseColor.png'), 'telha')));
   MAT_VELHA.MI_Plaster = MAT_VELHA.Reboco_Empena = comTex('Reboco_Velho', texJ('T_RebocoVelho', velha(path.join(VIL, 'T_Plaster_BaseColor.png'), 'reboco')));
   MAT_VELHA.MI_WoodTrim = MAT_VELHA.Balcao_Madeira = comTex('Madeira_Velha', texJ('T_MadeiraVelha', velha(path.join(VIL, 'T_WoodTrim_BaseColor.png'), 'madeira')));
-  MAT_AURORA['@pano3'] = cor('Pano_Azul', lin([0.42, 0.52, 0.62, 1])); // a roupa azul do varal
+  // o pano (toldo e roupas): uma textura só, quase branca, com trama e dobras; a cor de cada um vem do material
+  const pano = path.join(tmpTex, 'pano.jpg');
+  execFileSync('python3', [path.join(AQUI, 'pano_textura.py'), pano]);
+  const panoTex = texJ('T_Pano', fs.readFileSync(pano)), corPano = (nome, c) => cor(nome, lin([...c, 1])).setBaseColorTexture(panoTex);
+  MAT_AURORA['@pano3'] = corPano('Pano_Azul', [0.4, 0.52, 0.66]); // a roupa azul do varal
+  MAT_AURORA['@corda'] = cor('Corda_Varal', lin([0.55, 0.43, 0.28, 1]));
+  MAT_AURORA['@pregador'] = cor('Pregador', lin([0.72, 0.55, 0.35, 1])); // os pregadores do varal
   MAT_AURORA['@reboco'] = comTex('Reboco_Empena', tex('T_RebocoEmpena', fs.readFileSync(path.join(VIL, 'T_Plaster_BaseColor.png'))));
-  MAT_AURORA['@pano'] = cor('Pano_Toldo', lin([0.86, 0.8, 0.66, 1])); // o toldo de lona crua da venda (faixas de dois tons)
-  MAT_AURORA['@pano2'] = cor('Pano_Toldo2', lin([0.8, 0.73, 0.58, 1]));
+  MAT_AURORA['@pano'] = corPano('Pano_Toldo', [0.93, 0.86, 0.7]); // o toldo de lona crua da venda (faixas de dois tons)
+  MAT_AURORA['@pano2'] = corPano('Pano_Toldo2', [0.78, 0.66, 0.48]);
   MAT_AURORA['@brasa'] = cor('Brasa_Ferraria', lin([0.95, 0.42, 0.12, 1])); // o carvão aceso do forno da Ferraria
   // o chafariz da Praça da cidade do clã (André 2026-12-21: "o chafariz da praça está feio"): bacia de tijolo do kit,
   // molduras e taças de cantaria clareada e três materiais de água que o jogo troca pelo shader dela (vilas_mundo.gd
@@ -106,6 +112,19 @@ const MAT_VELHA = {}; // vila inicial rústica: nome do material -> o mesmo enve
   MAT_AURORA['@agua_chafariz'] = cor('Agua_Chafariz', lin([0.16, 0.42, 0.52, 1])).setBaseColorTexture(branco);
   MAT_AURORA['@queda_chafariz'] = cor('Queda_Chafariz', lin([0.7, 0.86, 0.92, 1])).setBaseColorTexture(branco);
   MAT_AURORA['@espuma_chafariz'] = cor('Espuma_Chafariz', lin([0.92, 0.97, 1, 1])).setBaseColorTexture(branco);
+}
+// pano: a superfície f(u, v) (u e v de 0 a 1) em nu x nv quadros, com a normal lisa (as dobras pegam luz e sombra macias).
+// mat(i) = o material da coluna i; uv = [larg, alto] em voltas da textura. A frente é du x dv
+function pano(add, mat, f, nu, nv, uv = [1, 1]) {
+  const E = 0.004, V = (i, j) => {
+    const u = i / nu, v = j / nv, p = f(u, v), a = f(u - E, v), b = f(u + E, v), c = f(u, v - E), d = f(u, v + E);
+    const U = b.map((q, k) => q - a[k]), W = d.map((q, k) => q - c[k]), n = [U[1] * W[2] - U[2] * W[1], U[2] * W[0] - U[0] * W[2], U[0] * W[1] - U[1] * W[0]], l = Math.hypot(...n) || 1;
+    return [p, [u * uv[0], v * uv[1]], n.map((q) => q / l)];
+  };
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+    const A = V(i, j), B = V(i + 1, j), C = V(i + 1, j + 1), D = V(i, j + 1), m = typeof mat === 'function' ? mat(i) : mat;
+    add(m, A, B, C); add(m, A, C, D);
+  }
 }
 // caixa de 1 x 1 x 1 (chão em y = 0, meio em x e z) com a textura inteira em cada face (a escala da peça dá o tamanho)
 function caixa(add, mat, frente = mat) {
@@ -226,44 +245,67 @@ function gerar(nome) {
     const A = [-W / 2, 0, 0], B = [W / 2, 0, 0], C = [0, h, 0], Af = [-W / 2, 0, -0.12], Bf = [W / 2, 0, -0.12], Cf = [0, h, -0.12];
     add('@reboco', A, B, C); add('@reboco', Bf, Af, Cf);
   } else if (nome.startsWith('@toldo:')) { // o toldo de pano da venda de barraca: W x 3,4 m, da travessa de trás (2,95 m)
-    // para a da frente (2,45 m), com a barra caída na frente e nos lados e uma barriga no meio
-    const H = Number(nome.slice(7)) / 2;
-    const P = (x, z) => { const t = (z + 2.25) / 3.4; return [x, 3.0 - 0.55 * t - 0.12 * Math.sin(Math.PI * t) * (1 - (x / H) ** 2), z]; };
-    const n = 10;
-    for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) {
-      const x0 = -H + 2 * H * i / n, x1 = -H + 2 * H * (i + 1) / n, z0 = -2.25 + 3.4 * j / 4, z1 = -2.25 + 3.4 * (j + 1) / 4;
-      const m = i % 2 ? '@pano' : '@pano2';
-      add(m, P(x0, z0), P(x1, z1), P(x1, z0)); add(m, P(x0, z0), P(x0, z1), P(x1, z1));
-    }
-    for (let i = 0; i < n; i++) { // a barra da frente, em ondas
-      const x0 = -H + 2 * H * i / n, x1 = -H + 2 * H * (i + 1) / n, a = P(x0, 1.15), b = P(x1, 1.15), m = i % 2 ? '@pano' : '@pano2';
-      add(m, a, [b[0], b[1] - 0.32, b[2]], b); add(m, a, [a[0], a[1] - 0.32, a[2]], [b[0], b[1] - 0.32, b[2]]);
-    }
-    for (const x of [-H, H]) for (let j = 0; j < 4; j++) { // a barra dos lados
-      const a = P(x, -2.25 + 3.4 * j / 4), b = P(x, -2.25 + 3.4 * (j + 1) / 4);
-      add('@pano', a, b, [b[0], b[1] - 0.25, b[2]]); add('@pano', a, [b[0], b[1] - 0.25, b[2]], [a[0], a[1] - 0.25, a[2]]);
-    }
+    // para a da frente (2,45 m). André 2026-12-24 ("tá muito reto... uma barriga assim caindo... com algumas dobrinhas"):
+    // a lona pesa entre as duas travessas, faz pregas que descem de uma para a outra e, passando a da frente, cai em
+    // ondas entre as amarras (uma a cada 1,6 m), com a barra franzida e torta
+    const H = Number(nome.slice(7)) / 2, L = 2 * H, FAIXAS = 10, Q = 5, nu = FAIXAS * Q, vaos = 4;
+    const listra = (i) => (Math.floor(i / Q) % 2 ? '@pano' : '@pano2');
+    const onda = (x) => Math.abs(Math.sin(Math.PI * vaos * (x + H) / L)); // 0 na amarra, 1 no meio do vão
+    const prega = (x) => 0.6 * Math.sin(x * 9.3 + 0.7) + 0.4 * Math.sin(x * 16.1 + 2.1);
+    const topo = (x, z) => {
+      const t = Math.min(1, Math.max(0, (z + 2.05) / 3)), s = Math.sin(Math.PI * t), passa = Math.max(0, (z - 0.95) / 0.3);
+      const barriga = 0.34 * s * (0.75 + 0.25 * Math.cos(Math.PI * x / H)) + 0.05 * s * Math.sin(x * 1.9 + 1); // mais funda no meio, torta
+      return [x, 3.01 - 0.5 * t - barriga + 0.035 * prega(x) * (0.25 + s) - passa * (0.05 + 0.12 * onda(x)), z];
+    };
+    pano(add, listra, (u, v) => topo(-H + L * u, 1.25 - 3.45 * v), nu, 14, [4, 2]);
+    // a barra: sai da beirada do pano, cai e franze (as pregas abrem para baixo)
+    const cai = (P, lado, fora, alto, v) => { const w = 1 - v, f = 0.07 * w * Math.sin(lado * 11 + 0.8) + 0.03 * w * Math.sin(lado * 23); return [P[0] + fora[0] * f, P[1] - w * (alto + 0.05 * Math.sin(lado * 5.3)), P[2] + fora[1] * f]; };
+    pano(add, listra, (u, v) => { const x = -H + L * u; return cai(topo(x, 1.25), x, [0, 1], 0.3, v); }, nu, 3, [4, 0.3]);
+    for (const s of [-1, 1]) pano(add, '@pano', (u, v) => { const z = s > 0 ? 1.25 - 3.45 * u : -2.2 + 3.45 * u; return cai(topo(s * H, z), z, [s, 0], 0.24, v); }, 20, 2, [2, 0.3]);
   } else if (nome === '@bocal') { // o bocal de pedra do poço: parede redonda de 0,8 m com a borda e o lado de dentro, e a água
     torno(add, [[0.98, -0.3, '@pedra'], [0.98, 0.72, '@pedra'], [1.04, 0.74, '@pedra'], [1.04, 0.84, '@pedra'], [0.8, 0.86, '@pedra'], [0.76, 0.8, '@pedra'], [0.76, 0.2, null]], 20);
     torno(add, [[0.77, 0.3, '@agua'], [0, 0.3, null]], 20);
-  } else if (nome === '@lenha') { // lenha empilhada: toras de 1,2 m deitadas em 4-3-2-1 (r 0,12), as pontas claras
-    const r = 0.12, n = 6;
+  } else if (nome === '@lenha') { // lenha empilhada: toras deitadas em 4-3-2-1, cada uma de um tamanho, com a ponta serrada clara
+    const n = 7;
     for (let fila = 0; fila < 4; fila++) for (let k = 0; k < 4 - fila; k++) {
-      const cx = (k - (3 - fila) / 2) * 2 * r * 1.02, cy = r + fila * r * 1.75, roda = (i) => [Math.sin(i * 2 * Math.PI / n + k) * r, Math.cos(i * 2 * Math.PI / n + k) * r];
+      const q = fila * 4 + k, r = 0.115 + 0.012 * Math.sin(q * 2.3), z0 = -0.6 + 0.05 * Math.sin(q * 1.7), z1 = 0.6 + 0.05 * Math.sin(q * 3.1);
+      const cx = (k - (3 - fila) / 2) * 0.245, cy = 0.12 + fila * 0.21, roda = (i) => { const a = i * 2 * Math.PI / n + q; return [Math.sin(a), Math.cos(a)]; };
       for (let i = 0; i < n; i++) {
-        const [a0, b0] = roda(i), [a1, b1] = roda(i + 1);
-        add('MI_WoodTrim', [[cx + a0, cy + b0, -0.6], [i / n, 0.1]], [[cx + a1, cy + b1, -0.6], [(i + 1) / n, 0.1]], [[cx + a1, cy + b1, 0.6], [(i + 1) / n, 0.35]]);
-        add('MI_WoodTrim', [[cx + a0, cy + b0, -0.6], [i / n, 0.1]], [[cx + a1, cy + b1, 0.6], [(i + 1) / n, 0.35]], [[cx + a0, cy + b0, 0.6], [i / n, 0.35]]);
-        for (const z of [-0.6, 0.6]) add('@tampo', [cx, cy, z], [cx + a0, cy + b0, z], [cx + a1, cy + b1, z]);
+        const [a0, b0] = roda(i), [a1, b1] = roda(i + 1), P = (a, b, z, u, v) => [[cx + a * r, cy + b * r, z], [u, v], [a, b, 0]];
+        // casca = a tábua clara da textura do kit (v 0,02 a 0,28; o veio corre no comprimento, u). Ponta = o topo serrado
+        // com anéis da mesma textura. Fora dessas faixas a textura tem ferro
+        const vt = (k) => 0.02 + 0.26 * Math.abs(1 - 2 * k / n), u0 = q * 0.37, u1 = u0 + 0.7;
+        const A = P(a0, b0, z0, u0, vt(i)), B = P(a1, b1, z0, u0, vt(i + 1)), C = P(a1, b1, z1, u1, vt(i + 1)), D = P(a0, b0, z1, u1, vt(i));
+        const topo = (a, b, z, s) => [[cx + a * r, cy + b * r, z], [0.747 + a * 0.06, 0.705 - b * 0.06], [0, 0, s]];
+        add('@madeira', A, C, B); add('@madeira', A, D, C);
+        add('@madeira', topo(0, 0, z1, 1), topo(a1, b1, z1, 1), topo(a0, b0, z1, 1)); add('@madeira', topo(0, 0, z0, -1), topo(a0, b0, z0, -1), topo(a1, b1, z0, -1));
       }
     }
-  } else if (nome.startsWith('@roupa:')) { // uma peça de roupa no varal (0,6 x 0,7 m), torta
-    const m = '@' + nome.slice(7);
-    add(m, [-0.3, 0, 0], [0.3, 0, 0], [0.28, -0.7, 0.03]); add(m, [-0.3, 0, 0], [0.28, -0.7, 0.03], [-0.32, -0.66, 0.02]);
+  } else if (nome === '@varal') { // a corda e as roupas do varal (André 2026-12-24: "o varal também tá uma linha reta, podia
+    // ser curvada. As roupas tem uma dobrinha"): a corda pesa no meio (0,26 m) e cada peça pende dela, presa em dois
+    // pregadores, com pregas que abrem para baixo e um pouco de vento
+    const M = 1.6, corda = (x) => 1.86 - 0.26 * (1 - (x / M) ** 2);
+    for (let i = 0; i < 16; i++) { // a corda: 3 lados
+      const x0 = -M + 2 * M * i / 16, x1 = -M + 2 * M * (i + 1) / 16, A = (x, k) => [x, corda(x) + 0.013 * Math.cos(k * 2.094), 0.013 * Math.sin(k * 2.094)];
+      for (let k = 0; k < 3; k++) { add('@corda', A(x0, k), A(x1, k + 1), A(x1, k)); add('@corda', A(x0, k), A(x0, k + 1), A(x1, k + 1)); }
+    }
+    // pende: o ponto a s metros do meio da peça e h metros abaixo da corda
+    const pende = (cx, meia, alto, fase) => (s, h) => { const w = h / alto, solto = 0.045 * (1 - Math.min(1, w * 3)) * Math.sin(Math.PI * Math.min(1, Math.abs(s / meia)) ) ;
+      return [cx + s, corda(cx + s) - h - solto, 0.02 + 0.05 * w * Math.sin(s * 21 + fase) + 0.025 * w * Math.sin(s * 37 + fase * 2) + 0.09 * w * w * Math.sin(fase + 1)]; };
+    const prende = (cx, s) => { const y = corda(cx + s); caixa((m, ...v) => add(m, ...v.map(([q]) => [cx + s + q[0] * 0.025, y - 0.05 + q[1] * 0.08, 0.02 + q[2] * 0.05])), '@pregador'); };
+    const camisa = (mat, cx, fase) => { // corpo que alarga embaixo e as duas mangas caídas dos ombros
+      const P = pende(cx, 0.25, 0.72, fase);
+      pano(add, mat, (u, v) => { const h = 0.72 * (1 - v), meia = 0.2 + 0.05 * h / 0.72; return P((u * 2 - 1) * meia, h + 0.05 * Math.max(0, 1 - Math.abs(u * 2 - 1) * 2.6) * v); }, 12, 7, [0.6, 0.8]);
+      for (const l of [-1, 1]) pano(add, mat, (u, v) => { const c = (1 - v) * 0.36, larg = 0.17 - 0.04 * (1 - v), k = l > 0 ? u : 1 - u; const q = P(l * (0.17 + c * 0.42 + k * larg * 0.75), 0.02 + c * 0.9 - k * larg * 0.15); return [q[0], q[1], q[2] - 0.02 + 0.015 * Math.sin(k * 9 + v * 4)]; }, 4, 5, [0.25, 0.4]);
+      prende(cx, -0.17); prende(cx, 0.17);
+    };
+    const lencol = (mat, cx, meia, alto, fase) => { const P = pende(cx, meia, alto, fase); pano(add, mat, (u, v) => P((u * 2 - 1) * meia, alto * (1 - v) + 0.03 * (1 - v) * Math.sin(u * 7 + fase)), 16, 7, [1, 0.9]); prende(cx, -meia * 0.9); prende(cx, meia * 0.9); };
+    camisa('@pano', -0.98, 0.4); lencol('@pano3', -0.05, 0.36, 0.85, 1.9); camisa('@pano2', 0.92, 3.4);
   } else if (nome === '@feno') { // fardo de feno (caixa 1 x 1 x 1; a escala dá o tamanho)
     caixa(add, '@palha');
   } else if (nome === '@viga') { // viga de madeira (caixa 1 x 1 x 1; a escala dá o tamanho)
-    caixa(add, '@madeira');
+    // só a parte de madeira da textura do kit (v até 0,6): embaixo dela vem a faixa de ferro, que virava pé de ferro no mourão
+    caixa((m, ...v) => add(m, ...v.map(([q, t]) => [q, [t[0], 0.01 + t[1] * 0.59]])), '@madeira');
   } else if (nome === '@quadro') { // quadro de contratos da Guilda, preso na parede acima da cabeça: 2,2 x 1,3 m e os papéis
     const bloco = (m, x0, x1, y0, y1, z0, z1) => caixa((mm, ...v) => add(mm, ...v.map(([q, t]) => [[x0 + (q[0] + 0.5) * (x1 - x0), y0 + q[1] * (y1 - y0), z0 + (q[2] + 0.5) * (z1 - z0)], t])), m);
     bloco('@tampo', -1.1, 1.1, 1.55, 2.85, 0, 0.06);
