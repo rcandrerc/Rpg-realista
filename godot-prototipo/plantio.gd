@@ -483,7 +483,7 @@ func plantar(s: String) -> void:
 			m.hud.aviso("Planta-se só nas fazendas da Clareira e do Juncal ou na terra da sua cidade")
 			return
 		m.hud.aviso("Aqui não dá para plantar: indo para a " + str(f.nome))
-		m.rota.ir(m.rota.planejar(f.p), "Indo para a " + str(f.nome))
+		m.rota.ir(m.rota.planejar_perto(f.p), "Indo para a " + str(f.nome))
 		indo_area = f.p
 		return
 	var alvo := _meio(q)
@@ -493,7 +493,7 @@ func plantar(s: String) -> void:
 		m.construcao.abrir_area(s)
 		return
 	if m.rota:
-		m.rota.ir(m.rota.planejar(alvo), "Indo para um lugar de plantar")
+		m.rota.ir(m.rota.planejar_perto(alvo), "Indo para um lugar de plantar")
 		indo_area = alvo
 
 # as fazendas de plantio (shared/dados.js FAZENDAS_PLANTIO: mudou lá, mude aqui): só nelas e na terra da cidade se planta
