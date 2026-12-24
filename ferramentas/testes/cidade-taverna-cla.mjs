@@ -22,8 +22,8 @@ c.nv = 5; a.x = r.x + 1; a.z = r.z;
 for (let i = 0; i < 3; i++) s.cla('A', { acao: 'recrutar', tier: 'recruta' });
 const pc = acharLugarBase(-6, 1, 'chama', []);
 a.x = pc.x; a.z = pc.z;
-s.cla('A', { acao: 'base' });
-const B = s.baseDe(a), C = B.cidade;
+c.nv = 2; s.cla('A', { acao: 'base' }); c.nv = 5; // Nv 3+ não funda na zona segura (André 2026-12-24): evolui depois, só no teste
+const B = s.baseDe(a), C = B.cidade; B.nv = 5; s.refazerBases();
 delete C.gov; C.pr = [];
 s.refazerBases();
 ok(!s.basesDesenho[B.k].mesa && !s.mesaBase(B), 'sem Taverna: nada de Mesa do Clã na frente da Casa do Governador');

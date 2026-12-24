@@ -52,7 +52,10 @@ ok(s.entrando(a), 'posição recusada (lugar velho do app) mantém a proteção'
   let f = ver('O');
   ok(!tem(f, 'A') && Array.isArray(f.mapa) && !noMapa(f, 'A'), 'carregando: o vizinho não vê o corpo nem o ponto no mapa');
   ok(tem(ver('A'), 'A') && tem(ver('A'), 'O'), 'carregando: o app dele recebe o próprio herói e o mundo');
+  // só o corpo da Ana conta aqui: os monstros nascem em lugar sorteado e às vezes um caía em cima do ponto e empurrava (24/12)
+  const mobs = s.inimigos; s.inimigos = mobs.filter((e) => Math.hypot(e.x - a.x, e.z - a.z) > 6); s._posInim = null;
   const ox = (o.x = a.x + 0.2); s.colidirCorpos(o);
+  s.inimigos = mobs; s._posInim = null;
   ok(o.x === ox, 'carregando: ninguém esbarra nele');
   o.x = a.x + 2; s.soltarEntrada('A'); f = ver('O');
   ok(tem(f, 'A') && noMapa(f, 'A'), "app disse 'entrei': aparece para o vizinho e no mapa");

@@ -383,6 +383,8 @@ export const KeingeamCidade = {
       const x = Math.round(c.x + Math.cos(a / 16 * Math.PI * 2) * r), z = Math.round(c.z + Math.sin(a / 16 * Math.PI * 2) * r);
       if (!this.motivoLugarBase(j, x, z, raca, outras)) return (k.lugarCidade = { x, z });
     }
-    return null;
+    // cidade evoluída (recolhida em 24/12) só entra em área PvP: a mais perto de onde ela estava
+    const G = this.basesGuardadas?.[this.chaveBase(j)];
+    return G ? (k.lugarCidade = this.lugarRiscoKeingeam(j, G)) : null;
   },
 };

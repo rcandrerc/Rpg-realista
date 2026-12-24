@@ -1724,6 +1724,8 @@ func _desenhar_prev(c: Vector2) -> void:
 # mundo (terreno.gd mundo_g.h) muda igual à do servidor: o chão volta ao de antes onde a base saiu, e os pedaços do chão,
 # as árvores da mata em volta são refeitos, e o resto que fica em cima do chão escuta o aviso terreno.chao_mudou. A estrada
 # é uma faixa de terra batida em cima do chão.
+const RIO_LEITO := 9 # shared/terrapleno.js
+const RIO_BORDA := 2.0
 const TP := {"meio": 33.0, "nucleo": 40.0, "beira": 32.0, "rampa": 0.25, "wMin": 6.0, "wMax": 90.0, "larg": 5.6, "borda": 11.0} # larg 5,6: os 4 cantos da grade embaixo da estrada ficam no perfil (o chão desenhado não cobre a estrada)
 var _chao_sig := "" # até a parte 25 do FPS: a lista inteira em texto, para pular quando nada mudou (agora: por base, em _chao_lista)
 var _orig := {} # k da grade -> altura de antes
@@ -2020,6 +2022,57 @@ func _altura_orig(x: float, z: float) -> float:
 # meio: o meio-lado do platô (shared/terrapleno.js meioDoPlato: cobre a terra da cidade)
 # antes: Vector4(x, z, meio, y) dos platôs das bases que vieram antes (André 2026-12-23: nenhuma cidade mexe no chão de
 # outra; 2026-12-24: perto dele o chão desta vai até a altura dele)
+# o barranco do rio (1 a 8 na grade; 9 é o leito), fora da ponte: shared/terrapleno.js barrancoDoRio
+func _barranco_do_rio(g: Dictionary, k: int) -> bool:
+	var rio: String = g.get("rio", "")
+	return rio.length() > k and rio.unicode_at(k) > 48 and rio.unicode_at(k) < 48 + RIO_LEITO and not _estrada_em(g, k)
+
+# até onde a estrada e a água pedem que a terra da cidade suba (cima) ou desça (baixo): shared/terrapleno.js apoios, a mesma conta
+func _apoios(g: Dictionary, h: PackedFloat32Array, i0: int, i1: int, j0: int, j1: int) -> Array:
+	var nx: int = g.nx
+	var w := i1 - i0 + 1
+	var n := maxi(0, w * (j1 - j0 + 1))
+	var cima := PackedFloat64Array()
+	cima.resize(n)
+	cima.fill(-1e9)
+	var baixo := PackedFloat64Array()
+	baixo.resize(n)
+	baixo.fill(1e9)
+	var a: float = TP.rampa * float(g.passo)
+	var b := a * 4.0 / 3.0
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var k := j * nx + i
+			if _dist_estrada(g, k) != 0 or _barranco_do_rio(g, k):
+				continue
+			var q := (j - j0) * w + i - i0
+			baixo[q] = h[k]
+			cima[q] = h[k] + (RIO_BORDA if _rio_em(g, k) and not _estrada_em(g, k) else 0.0)
+	for volta in 2: # ida (de cima para baixo) e volta
+		var s := 1 if volta == 0 else -1
+		for p in n:
+			var q := p if volta == 0 else n - 1 - p
+			var i := q % w
+			var c: float = cima[q]
+			var d: float = baixo[q]
+			var antes := i > 0 if volta == 0 else i < w - 1
+			var depois := i < w - 1 if volta == 0 else i > 0
+			if antes:
+				c = maxf(c, cima[q - s] - a)
+				d = minf(d, baixo[q - s] + a)
+			if p >= w:
+				c = maxf(c, cima[q - s * w] - a)
+				d = minf(d, baixo[q - s * w] + a)
+				if antes:
+					c = maxf(c, cima[q - s * w - s] - b)
+					d = minf(d, baixo[q - s * w - s] + b)
+				if depois:
+					c = maxf(c, cima[q - s * w + s] - b)
+					d = minf(d, baixo[q - s * w + s] + b)
+			cima[q] = c
+			baixo[q] = d
+	return [cima, baixo]
+
 func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float, marca := PackedByteArray(), meio: float = TP.meio, antes: Array = []) -> void:
 	var todas := marca.is_empty()
 	var R: float = meio + wmax
@@ -2029,19 +2082,21 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 	var i1 := mini(nx - 1, floori((x + R - float(g.x0)) / passo))
 	var j0 := maxi(0, ceili((z - R - float(g.z0)) / passo))
 	var j1 := mini(int(g.nz) - 1, floori((z + R - float(g.z0)) / passo))
+	var apoio: Array = []
 	for j in range(j0, j1 + 1):
 		for i in range(i0, i1 + 1):
 			var k := j * nx + i
 			if not todas and marca[k] == 0:
 				continue
 			var o: float = h[k]
-			if o < 0.1 or _rio_em(g, k): # o mar não muda; a areia da beira sobe junto (shared/terrapleno.js AREIA)
+			if o < 0.1: # o mar não muda; a areia da beira sobe junto (shared/terrapleno.js AREIA)
 				continue
 			var px: float = float(g.x0) + i * passo
 			var pz: float = float(g.z0) + j * passo
 			var dc := _dist_estrada(g, k)
-			if dc == 0:
-				continue # a estrada (e o mar, o rio) fica como está (André 2026-12-24)
+			var barranco := dc == 0 and _barranco_do_rio(g, k)
+			if dc == 0 and not barranco:
+				continue # a estrada (e o mar, o leito do rio) fica como está (André 2026-12-24)
 			var noutro := false
 			for a: Vector4 in antes:
 				if absf(px - a.x) <= a.z and absf(pz - a.y) <= a.z:
@@ -2078,7 +2133,18 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 				if dn < Wn:
 					v = yn + (v - yn) * maxf(_sv(dn / Wn), _fator_miolo(dn, c, d))
 			var f := maxf(_fator_estrada(passo, dc, v - cur), _fator_miolo(float(dc) * passo / 3.0 - passo, c, d))
-			ed[k] = v if f >= 1.0 else cur + (v - cur) * f
+			if f >= 1.0 and not barranco:
+				ed[k] = v
+				continue
+			if apoio.is_empty(): # só a cidade com estrada ou água perto faz a conta
+				apoio = _apoios(g, h, i0, i1, j0, j1)
+			var q := (j - j0) * (i1 - i0 + 1) + i - i0
+			if barranco: # só desce, até a altura da cidade
+				if cur > v:
+					ed[k] = minf(cur, maxf(v, apoio[0][q]))
+				continue
+			var u := cur + (v - cur) * f # o chão de antes voltando; só vale o que a estrada ou a água pede
+			ed[k] = minf(u, maxf(v, apoio[0][q])) if u > v else maxf(u, minf(v, apoio[1][q]))
 
 func _cortar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, pts: Array, centros: Array, marca := PackedByteArray()) -> void:
 	if pts.size() < 2:

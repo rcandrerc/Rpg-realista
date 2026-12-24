@@ -169,6 +169,8 @@ func _rodar() -> void:
 		var bp := Vector3(float(b.x), m.terreno.altura_mundo(float(b.x), float(b.z)) + 1.6, float(b.z))
 		await olhar(bp, float(b.ry) - 0.3, 0.2, 10.0)
 		await foto(id + "-4-venda")
+		await olhar(bp + Vector3(0, 0.6, 0), float(b.ry) + 0.35, 0.05, 5.5)
+		await foto(id + "-4-toldo")
 		# a praça com a árvore: a câmera do outro lado da praça, olhando a cerejeira
 		for e in Vi.enfeites:
 			if str(e.m) == "cerejeira":
@@ -176,6 +178,24 @@ func _rodar() -> void:
 				t.y = m.terreno.altura_mundo(t.x, t.z) + 2.2
 				await olhar(t, atan2(c.x - t.x, c.z - t.z), 0.16, 13.0)
 				await foto(id + "-5-praca")
+		# de perto: o varal e a lenha (o primeiro de cada)
+		var vistos := {}
+		for e in Vi.enfeites:
+			if str(e.m) in ["varal", "lenha"] and not vistos.has(str(e.m)):
+				vistos[str(e.m)] = true
+				var q := Vector3(float(e.x), 0, float(e.z))
+				q.y = m.terreno.altura_mundo(q.x, q.z) + (1.3 if str(e.m) == "varal" else 0.5)
+				# a lenha fica encostada na parede: a câmera do lado de fora (do centro da casa mais perto para ela)
+				var lado := float(e.ry) + 0.4
+				if str(e.m) == "lenha":
+					var perto := Vector2.INF
+					for cs in Vi.casas:
+						var cp := Vector2(float(cs.x), float(cs.z))
+						if cp.distance_to(Vector2(q.x, q.z)) < perto.distance_to(Vector2(q.x, q.z)):
+							perto = cp
+					lado = atan2(q.x - perto.x, q.z - perto.y) + 0.5
+				await olhar(q, lado, 0.3, 3.6)
+				await foto(id + "-6-" + str(e.m))
 		V.montadas[id].free()
 		V.montadas.erase(id)
 	quit()

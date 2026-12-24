@@ -75,6 +75,29 @@ export function gravarMundo(G, estado, hoje) {
   }
 }
 
+let pasta0 = null; // a chave desta rodada (o conteúdo de shared/ não muda no meio)
+/** Uma conta pesada da abertura que só depende do que está em shared/ (as árvores sorteadas das matas, ~3 s): com
+ *  MUNDO_CACHE lê do disco o resultado gravado; sem ela (servidor, app, navegador) só faz a conta. O resultado tem que ser
+ *  dado simples (listas e objetos de números e textos), e a conta não pode mexer em nada fora dela. */
+export function emDisco(nome, conta) {
+  if (!ok()) return conta();
+  let arq = null;
+  try {
+    const fs = process.getBuiltinModule('node:fs'), path = process.getBuiltinModule('node:path');
+    pasta0 ??= chave(fs, path, process.getBuiltinModule('node:crypto'), '');
+    arq = path.join(process.env.MUNDO_CACHE, `${nome}-${pasta0}.json`);
+    if (fs.existsSync(arq)) return volta(JSON.parse(fs.readFileSync(arq, 'utf8')));
+  } catch (e) { console.warn(`mundo-cache: não leu ${nome}, faz a conta de novo:`, e.message); }
+  const r = conta();
+  try {
+    const fs = process.getBuiltinModule('node:fs');
+    fs.mkdirSync(process.env.MUNDO_CACHE, { recursive: true });
+    fs.writeFileSync(`${arq}.${process.pid}`, JSON.stringify(copiar(r)));
+    fs.renameSync(`${arq}.${process.pid}`, arq);
+  } catch (e) { console.warn(`mundo-cache: não gravou ${nome}:`, e.message); }
+  return r;
+}
+
 // cópia em JSON que guarda -0, NaN, Infinity e undefined (o JSON puro perdia e o mundo lido sairia diferente)
 function copiar(v) {
   if (v === undefined) return { $u: 1 };
