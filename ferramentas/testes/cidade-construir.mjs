@@ -126,6 +126,14 @@ ok(!Cd.pin, 'apagou o pincel todo: some do banco');
   ok(!s.pintarChaoCidade(B, { t: 4, c: [[Math.round(cx), Math.round(cz)]] }, av) && !Cd.pin, 'pincel não pinta dentro do prédio');
   ok(s.pintarChaoCidade(B, { t: 4, c: [fora] }, av) && Cd.pin.length === 1, 'pincel pinta fora do prédio');
   s.pintarChaoCidade(B, { t: 0, c: [[Math.round(fora[0] / G), Math.round(fora[1] / G)]] }, av); Cd.pr.pop(); }
+// a rua que já estava dentro de prédio sai uma vez (C.lp), a de fora fica
+{ const { retPredio, limparChaoDePredios } = await import('../../shared/cidade.js');
+  const q = { t: 'taverna', lx: lugar[0], lz: lugar[1], r: 0 }; Cd.pr.push(q); const R = retPredio(B.x, B.z, q);
+  const dx = Math.round((R.x0 + R.x1) / 2 - B.x), dz = Math.round((R.z0 + R.z1) / 2 - B.z), fx = Math.round(R.x1 - B.x + 2);
+  Cd.pin = [[dx, dz, 2], [fx, dz, 2]]; Cd.chao = [[Math.round(dx / G), Math.round(dz / G), 2]]; delete Cd.lp;
+  ok(limparChaoDePredios(B) && Cd.pin.length === 1 && Cd.pin[0][0] === fx && !Cd.chao, 'a rua de dentro do prédio saiu e a de fora ficou');
+  ok(!limparChaoDePredios(B) && Cd.lp === 1, 'a limpeza roda uma vez só');
+  delete Cd.pin; Cd.pr.pop(); }
 // banco: vai e volta
 Cd.pr.push({ t: 'poco', lx: lugar[0], lz: lugar[1], r: 2, obra: 1.5 });
 { const s2 = new Simulacao(MAPA_CLAREIRA); s2.carregarBases(JSON.parse(JSON.stringify(s.basesCla))); const p = s2.basesCla[B.k].cidade.pr[0]; ok(p && p.t === 'poco' && p.r === 2 && p.obra === 1.5, 'os prédios voltam do banco'); }
