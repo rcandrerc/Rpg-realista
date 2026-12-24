@@ -102,7 +102,7 @@ function receber(foto, eventos) {
       c.corpo.previsto = previsao.ativo;
       if (!previsao.ativo) c.corpo.aplicar(j, tf);
     } else c.corpo.aplicar(j, tf);
-    c.corpo.root.visible = !j.criando; // quem está criando o personagem ainda não entrou no mundo
+    c.corpo.root.visible = !j.criando && (!j.entrando || j.id === rede.meuId); // quem está criando o personagem ou carregando o jogo ainda não entrou no mundo
     if (j.id === rede.meuId) eu = j;
   }
   // o espantalho de treino só tem modelo no app Godot (godot-prototipo/treino3d): o site (reserva) não desenha
@@ -422,6 +422,7 @@ function quadro() {
     hud.montarEsboco();
     pos = aplicarEstilo(renderer, mundo.scene, camera, mundo.sol);
     $('load').hidden = true;
+    rede.enviar('entrei'); // a tela de carregamento saiu: o herói entra no mundo (ENTRADA_SEGURA)
     if (primeiraVez) criador.abrir(); // conta nova: cria o personagem e o nome (uma vez só)
     else setTimeout(() => hud.aviso(jaTinhaConta ? 'Você já tinha conta: entrou nela' : 'Monte a sua build em Habilidades'), 600);
   } catch (e) {

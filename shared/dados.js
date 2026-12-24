@@ -5,6 +5,7 @@ import { PLANTIO_MAPA } from './plantio-mapa.js'; // onde dá para plantar árvo
 import { raioNaDirecao, dentroDoMapa } from './mapa.js';
 import { alturaMontanha, pertoDaAgua, beiraDosLagos, LAGOS, AGUA, MONTANHA, INGREME, usarMundo, gradeDoMundo } from './relevo.js';
 import { montarMundo, alturaMundo, terraEm, dentroDaGrade, ARENAS_BOSS, ARENA_PVP, ARENA_X1, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, AVULSOS_PVP, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
+import { emDisco } from './mundo-cache.js';
 import { montarDungeon, registrarDungeon } from './dungeon.js';
 import { CAVERNA, TUNEL, TUNEL_ANTIGO, noTunel, noTuneis, pontoDoTunel, montarCaverna, registrarTunel } from './caverna.js';
 import { arrumarVila, lugarNaVila, naPeca, MODELOS_VILA, arrumarCidade, distRuas, distRet, CALCADA, COMERCIO_GRANDE, CAVALO_CARROCA, CACAMBA_CARROCA, LOJA_SOLIDOS, interiorCasa, interiorTaverna } from './vilas.js';
@@ -1123,7 +1124,7 @@ CAMINHOS.push(TRILHA_LAGO_OESTE); // estrada de terra em volta do Lago Grande (2
   }
 })();
 // sorteadas todas (a ordem do sorteio não muda) e só depois tiradas das zonas de mineração
-const ARVORES_MATA = sortearMata();
+const ARVORES_MATA = emDisco('mata', sortearMata); // emDisco: só nos testes lê a lista pronta (shared/mundo-cache.js)
 
 // ---------- mapa todo andável, lagos e montanha (pedido do André 2026-11-05) ----------
 // "Eu quero que o mapa inteiro que está disponível seja possível caminhar... onde der pra ir, tem que poder ir." A folga
@@ -1164,7 +1165,7 @@ function sortearMataMonte() {
   return lista;
 }
 // sem árvore em cima da trilha da caverna, na boca nem no túnel (2026-11-06; tirar depois do sorteio não muda as outras)
-const ARVORES_MONTE = sortearMataMonte().filter((a) => pertoDaLinha(TRILHA_CAVERNA.pontos, a.x, a.z).d > 2.4 && !noTunel(TUNEL_ANTIGO, a.x, a.z, 3.5)
+const ARVORES_MONTE = emDisco('mata-monte', sortearMataMonte).filter((a) => pertoDaLinha(TRILHA_CAVERNA.pontos, a.x, a.z).d > 2.4 && !noTunel(TUNEL_ANTIGO, a.x, a.z, 3.5)
   && Math.hypot(a.x - GUARDA_CAVERNA.x, a.z - GUARDA_CAVERNA.z) > 3);
 // Lago Grande (André 2026-11-06: "acrescentar um lago maior... vou acrescentar pescaria, barquinho"): campo aberto ao
 // sul das Terras da Estrada, com o lago no meio (shared/relevo.js LAGOS lago_grande) e a mata fechando em volta. A
@@ -1188,7 +1189,7 @@ function sortearMataLago() {
   }
   return lista;
 }
-const ARVORES_LAGO = sortearMataLago();
+const ARVORES_LAGO = emDisco('mata-lago', sortearMataLago);
 // ---------- mapa todo circulável (André 2026-11-07) ----------
 // "Eu não quero nenhuma barreira invisível nesse mapa, nenhuma em lugar nenhum. A única barreira que vai ter é quando o
 // mapa acabar." Entre as áreas andáveis sobravam baías de mata (do terreno nas Terras da Estrada até a trilha dos Lobos
@@ -1325,7 +1326,7 @@ export const MAPA_CLAREIRA = {
   estrada: ESTRADA,
 };
 // árvores das baías abertas: no fim da lista (os ids das de antes não mudam)
-MAPA_CLAREIRA.mata.push(...sortearMataFrestas(MAPA_CLAREIRA.mata));
+MAPA_CLAREIRA.mata.push(...emDisco('mata-frestas', () => sortearMataFrestas(MAPA_CLAREIRA.mata)));
 // árvore da mata em cima da estrada do Lago Grande (TRILHA_LAGO_OESTE) vai para o lado (o id m0, m1... continua o mesmo)
 for (const a of MAPA_CLAREIRA.mata) {
   const P = pertoDaLinha(TRILHA_LAGO_OESTE.pontos, a.x, a.z), folga = TRILHA_LAGO_OESTE.largura / 2 + 1.6;
@@ -1999,7 +2000,11 @@ export const KEINGEAM = {
       guarda: ['couro', 'tecido', 'fragmento', 'cristal', 'minerio_ferro', 'minerio_cobre', 'barra_ferro', 'barra_cobre', 'barra_aco', 'carvao', 'lenha', 'pedra', 'selo_partido', 'catalisador_memoria',
         'selo_raro', 'selo_epico', 'selo_lendario', 'selo_mitico', 'runa_rara', 'runa_epica', 'runa_lendaria', 'runa_mitica'],
       obra: ['lenha', 'pedra', 'minerio_ferro', 'carvao', 'barra_ferro'],
-      leilao: { ligado: true, raro: 2, longe: 900, cada: 90, desiste: 8, horas: 48 } },
+      leilao: { ligado: true, raro: 1, longe: 900, cada: 90, desiste: 8, horas: 48 } },
+    // reforço e evolução das peças dele (parte 5, shared/keingeam-forja.js): `ate` = até quanto reforça em cada raridade; gasta por
+    // tentativa até `parte` do ouro acima da `reserva`; destrói peça que sobra até a raridade `destroiAte` quando precisa do
+    // catalisador; vai evoluir na vila até `longe` m
+    forja: { ligado: true, cada: 20, reserva: 300, parte: 0.1, ate: [0, 8, 12, 16, 20], destroiAte: 1, longe: 700, nomes: ['Comum', 'Raro', 'Épico', 'Lendário', 'Mítico'] },
     // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
     // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
     cidade: { ligado: true, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro', 'cristal'], colheMuito: 30, loteAco: 20, mudar: { cada: 6, raio: 1600 }, semanas: 2, peso: { barra_ferro: 3 },
@@ -5707,6 +5712,8 @@ export const RACA_PADRAO = 'chama';
 // Entrada protegida (André 2026-12-05: "enquanto a tela estava carregando eu escutei os mobs me matando"): do momento que
 // a conta entra na sala até o app avisar que a tela abriu ('entrei'), o herói fica fora da luta: monstro não persegue,
 // ninguém fere, a guerra não pega. Acaba no aviso do app, em qualquer ação (golpe, andar, coletar...) ou em max segundos.
+// André 2026-12-24 ("não vou ficar lá no mapa como um ser imortal... só aparece quando já tá tudo carregado"): até lá ele
+// também não está no mundo para os outros: não vai na foto nem no mapa de ninguém (server/visao.js), não esbarra e bot não vê.
 export const ENTRADA_SEGURA = { ligada: true, max: 90, andar: 0.15, longe: 4 };
 export const GUERRA = { radar: { mostra: 300, recarga: 1800, presente: 3 }, // Pó de rastreio (ITENS.rastreio): 5 min no mapa, 30 min de recarga, 3 de presente para a conta de teste do André
   tregua: 30, totem: 5, campoAte: 0, campoFolga: 6, vilaFolga: 4, recheca: 0.5, ve: 40, persegue: 60, poupa: 0, marca: 15,

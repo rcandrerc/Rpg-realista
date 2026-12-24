@@ -906,7 +906,7 @@ export const Leve = {
     const v = j.veiculo ? this.velVeiculo(j) || HEROI.andar : MONTARIAS[j.montado] ? MONTARIAS[j.montado].correr : j.prog.pack ? HEROI.correr * PACK_REGRAS.costas.vel : HEROI.correr;
     const g = [];
     for (const o of this.jogadores.values()) {
-      if (o === j || o.criando || o.caverna || Math.hypot(o.x - j.x, o.z - j.z) > LEVE.gente) continue;
+      if (o === j || o.criando || this.entrando(o) || o.caverna || Math.hypot(o.x - j.x, o.z - j.z) > LEVE.gente) continue;
       g.push([o.nome, r1(o.x), r1(o.z), this.racaDe(o) === 'Geada' ? 1 : 0, o.bot ? 1 : 0, o.prog?.nivel | 0, o.morto ? 1 : 0, o.id]); // [7] id: grupo, duelo, troca e amizade (etapa 5)
       if (g.length >= LEVE.max) break;
     }
