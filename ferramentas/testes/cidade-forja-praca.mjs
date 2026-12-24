@@ -25,7 +25,7 @@ ok(CONSTRUCOES.galpao.aba === 'moveis', 'o Galpão do Clã foi para a aba Móvei
 
 // 1) a Forja do Clã é um prédio da aba Cidade: obra com tempo e material, um só, sem giro, e depois de pronta vale a bigorna
 const raio = raioCidade(B), T = CIDADE.predios.forja;
-ok(T && T.era === 4 && T.unico && T.semGiro, 'a forja é prédio da cidade (Era Cidade, um só, sem giro)');
+ok(T && T.era === 4 && T.unico && !T.semGiro, 'a forja é prédio da cidade (Era Cidade, um só, gira como os outros)');
 ok(/Fora da terra/.test(motivoPredio(B, 'forja', raio, 0)), 'fora da terra da cidade: não');
 ok(/Governador/.test(motivoPredio(B, 'forja', 0, 0)), 'em cima da Casa do Governador: não');
 let lugar = null;
@@ -35,7 +35,7 @@ a.x = B.x; a.z = B.z;
 for (const k of ['lenha', 'pedra', 'barra_ferro']) guardar(a.prog.mochila, { k, n: 200 });
 s.cla('A', { acao: 'cidadePor', t: 'forja', x: B.x + lugar[0], z: B.z + lugar[1], r: 3 });
 const Cf = s.cidadeDe(B), pf = Cf.pr.find((o) => o.t === 'forja');
-ok(pf && pf.obra === T.obraH && pf.r === 0, `a obra da forja começou (${T.obraH} h, sem giro)`);
+ok(pf && pf.obra === T.obraH && pf.r === 3, `a obra da forja começou (${T.obraH} h, girada)`);
 ok(!s.basesDesenho[B.k].forja, 'em obra: ainda sem bigorna nem fornalha');
 ok(/já tem um/i.test(motivoPredio(B, 'forja', -lugar[0], -lugar[1])), 'só uma forja por cidade');
 s.entregarObra(a, B, Cf.pr.indexOf(pf), av);
@@ -44,7 +44,9 @@ for (let h = 0; h < T.obraH + 1; h++) s.horaCidade(B);
 ok(!(pf.obra > 0), 'obra pronta depois das horas');
 s.refazerBases();
 const F = s.basesDesenho[B.k].forja, R = retPredio(B.x, B.z, pf);
-ok(F && Math.abs(F.fx - (B.x + lugar[0])) < 0.01, 'pronta: o desenho da forja está no lugar');
+const fcx = B.x + lugar[0], fcz = B.z + lugar[1];
+ok(F && Math.abs(Math.hypot(F.fx - fcx, F.fz - fcz) - 1.4) < 0.02, 'pronta: o desenho da forja está no lugar (a fornalha a 1,4 m do centro)');
+ok(F && Math.abs(F.ry - 3 * Math.PI / 2) < 0.01 && F.fx > fcx + 1.3, 'girada (r 3): a fornalha foi para o lado junto com o telheiro');
 ok(/outro prédio/.test(motivoPredio(B, 'casa', lugar[0], lugar[1])), 'prédio não vai em cima da forja');
 ok(R && R.x0 < B.x + lugar[0] && R.x1 > B.x + lugar[0], 'o chão ocupado pela forja');
 // quem já tinha a forja no Nv 4 segue com ela pronta (migração, uma vez)
