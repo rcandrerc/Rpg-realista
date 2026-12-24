@@ -64,8 +64,13 @@ zerarTeleportes();
   // e o caminho é achado em pouco tempo (é só quando ele trava)
   // melhor de 3 lotes de 20: o limite é o custo do cálculo, não a fila da máquina do GitHub (4 testes juntos; deu 8.3-9.2 ms lá e 2.7-3 ms aqui)
   let ms = Infinity;
-  for (let k = 0; k < 3; k++) { const t0 = performance.now(); for (let i = 0; i < 20; i++) { j.ia.contornoDe = null; Object.assign(j, { x: de.x, z: de.z }); x.contornoAmiga(j, alvo); } ms = Math.min(ms, (performance.now() - t0) / 20); }
+  for (let k = 0; k < 3; k++) { const t0 = performance.now(); for (let i = 0; i < 20; i++) { j.ia.contornoDe = null; x.contornoPasso = null; Object.assign(j, { x: de.x, z: de.z }); x.contornoAmiga(j, alvo); } ms = Math.min(ms, (performance.now() - t0) / 20); }
   ok(ms < 8, `achar o contorno custa ${ms.toFixed(2)} ms`);
+  // um contorno por passo do servidor, somando todos os bots (relatório 9h 24/12: o passo segurava 100-200 ms numa cidade
+  // cheia): o segundo no mesmo passo espera o próximo ('espera'), sem pular nem desviar
+  j.ia.contornoDe = null; x.contornoPasso = null; Object.assign(j, { x: de.x, z: de.z }); x.contornoAmiga(j, alvo);
+  j.ia.contornoDe = null; ok(x.contornoAmiga(j, alvo) === 'espera', 'dois contornos no mesmo passo: o segundo espera o próximo');
+  x.contornoPasso = null;
 }
 // 6) a ESTRADA por baixo de um prédio (relatório das 9h de 23/12: a cidade da Guarda da Chama construída em cima da estrada,
 //    -300,40 e -310,0, com o "destrava: degrau" pulando o bot de telhado em telhado): a rota da viagem atravessa a Casa do
