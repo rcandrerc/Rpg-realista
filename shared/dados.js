@@ -1995,6 +1995,7 @@ export const KEINGEAM = {
     distancia: { magia: 7, perto: 3.2, recuaCada: 5 }, // o cajado bate de longe: fica a uns 7 m; mais perto que 3,2 m ele recua
     campoLonge: 260, campoAcima: 0, presaAcima: 1, // campo até campoLonge m e até campoAcima nível acima do dele; monstro até presaAcima acima
     testaArma: { troca: 6, min: 12 }, // no começo alterna espada e cajado a cada troca min de jogo; com min min de cada, fica com a que rendeu mais (abates/min, mortes pesam)
+    reto: { ate: 14, volta: 3 }, // alvo a até 14 m e caminho 3x mais longo (+10 m): vai reto
     trava: { seg: 15, raio: 1.5, pulo: 5, desiste: 3 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
     lutaJunto: { raio: 15, entre: 2 * 60 }, // lutou perto de alguém da mesma raça: conta como luta junto (no máximo 1 vez a cada entre s)
     salvar: 30, // s entre os saves
