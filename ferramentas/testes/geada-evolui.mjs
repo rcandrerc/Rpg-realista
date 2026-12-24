@@ -5,7 +5,7 @@ import './_relogio-fixo.mjs'; // sorte e relógio fixos: sem isso o Rufo às vez
 import { readFileSync } from 'node:fs';
 import { Simulacao, MAPA_CLAREIRA, RIVAIS, NPC_VIDA, xpProximo } from '../../shared/index.js';
 import { CLAS_NPC_ORDENS, PLANTIO_LIVRE } from '../../shared/dados.js';
-// o plantio do dia (10 árvores, PLANTIO_LIVRE) tem teste próprio (plantio-livre.mjs); desde 2026-12-02 o bot só planta no lado
+// o plantio do dia (4 árvores, PLANTIO_LIVRE) tem teste próprio (plantio-livre.mjs); desde 2026-12-02 o bot só planta no lado
 // dele (shared/regra-bot.js), longe da Clareira, e a ida come o tempo da caçada: aqui o teste é a subida caçando
 PLANTIO_LIVRE.n = 0;
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };

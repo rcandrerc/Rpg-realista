@@ -6694,11 +6694,11 @@ export const ARVORES_PLANTIO = {
 // bosques perto das vilas e bairros), em quadrados de 4 m por linha: "k:i0~i1,i2;..." (k = z / 4, i = x / 4).
 // mudasMax 15 -> 10 (André 2026-11-25: "quero que o limite seja igual pra todos, tanto pra mim quanto pra bot"; recruta também)
 // Plantio do dia no Livre (André 2026-12-01: "a primeira iniciativa de qualquer recruta, quando está no modo livre, é
-// plantar as 8, 10 árvores que eles têm direito por dia... sempre. Pra ver se a gente arboriza esse mapa"). Vale para
+// plantar as 8, 10 árvores (André 2026-12-24: voltou para 4 por dia, as fazendas de plantio ficam sempre cheias) que eles têm direito por dia... sempre. Pra ver se a gente arboriza esse mapa"). Vale para
 // todos os bots e recrutas de todos os clãs, no jogo e fora dele (shared/amiga.js plantioDiaAmiga). n: árvores por dia
 // de Brasília, exatamente (sem teto de mudas; sem ouro dele, o clã paga a semente); arvores: as sementes que ele compra; falhou: s até
 // tentar de novo quando não deu (sem vigor, sem ouro, sem lugar); olhar: s entre uma conferência e outra
-export const PLANTIO_LIVRE = { n: 10, arvores: ['carvalho', 'pinheiro', 'betula'], falhou: 1800, olhar: 60 };
+export const PLANTIO_LIVRE = { n: 4, arvores: ['carvalho', 'pinheiro', 'betula'], falhou: 1800, olhar: 60 };
 // 2026-12-01 (André: "não existe mais limite. Se eu quiser plantar 100 árvores num dia, eu posso"): mudasMax não trava
 // mais ninguém ao plantar; fica só como medida para o líder bot escolher quem manda plantar (shared/cla.js ordensLiderNpc)
 // 2026-12-19 (André: "acabar com as áreas de plantio... o mapa inteiro vai ser área de plantio. Lembrando de respeitar as
