@@ -38,14 +38,18 @@ export function mascaraVila(vila, m = null) {
   g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round'; g.filter = 'blur(2.5px)';
   semente = 31;
   for (const c of vila.caminhos) {
+    // borda larga e macia (André 2026-12-24: a terra some aos poucos na grama, como na estradinha da cidade do clã,
+    // estrada_base.gdshader): o desfoque vai com a largura, até 0,9 m, e a soma das passadas não passa de 1
+    g.filter = `blur(${(Math.min(0.9, c.largura * 0.25) * px).toFixed(2)}px)`;
     // várias passadas tortinhas: borda irregular, como trilha de verdade
     for (let k = 0; k < 4; k++) {
-      g.strokeStyle = `rgba(255,0,0,${0.42 * (c.forca ?? 1)})`; g.lineWidth = c.largura * px * rnd(0.75, 1.15);
+      g.strokeStyle = `rgba(255,0,0,${Math.min(1, 1.68 * (c.forca ?? 1)) / 4})`; g.lineWidth = c.largura * px * rnd(0.75, 1.15);
       g.beginPath();
       c.pontos.forEach(([x, z], i) => { const [a, b] = P(x + rnd(-0.25, 0.25), z + rnd(-0.25, 0.25)); i ? g.lineTo(a, b) : g.moveTo(a, b); });
       g.stroke();
     }
   }
+  g.filter = 'blur(2.5px)';
   // terra em volta das casas (ninguém deixa grama alta encostada na parede)
   g.fillStyle = 'rgba(255,0,0,0.9)';
   for (const c of vila.casas) {

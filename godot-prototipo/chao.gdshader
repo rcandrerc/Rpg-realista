@@ -124,7 +124,10 @@ void fragment() {
 	// (leveza 2026-11-10) o brilho linear da foto é o mesmo g0/p0 já lido (source_color = a foto em linear): sem ler
 	// a mesma textura duas vezes por ponto
 	float lum = dot(brilho_linear(g0), vec3(0.6));
-	float pt = smoothstep(0.3, 0.62, mk.r + (lum - 0.3) * 1.4);
+	// André 2026-12-24: a terra entra na grama aos poucos, em ondas, como na estradinha da cidade do clã (estrada_base.gdshader);
+	// a rampa larga (~2 m) já vem na máscara (client/src/vila.js mascaraVila)
+	float ondas = 0.07 * sin(mundo.x * 0.9 + mundo.z * 0.7) + 0.05 * sin(mundo.x * 1.9 - mundo.z * 2.3 + 1.7);
+	float pt = smoothstep(0.15, 0.85, mk.r + (0.05 + ondas + (lum - 0.27) * 2.4) * smoothstep(0.0, 0.25, mk.r)); // os fios da foto da grama quebram a borda
 	float pp = smoothstep(0.35, 0.6, mk.g + (dot(brilho_linear(p0), vec3(0.5)) - 0.15) * 0.8);
 	vec3 c = mix(grama, terra, pt);
 	c = mix(c, pedra * 1.6, pp);
