@@ -63,7 +63,7 @@ const BRUTO = {
     'n *|Fala, corno. De boa por aqui.', 'r *|Fala, maluco. Dia ruim, mas tô vivo.', 'b p|Saudade de tu, viado kk Bora upar?',
     'b *|Qual é a boa, desgraçado? kk', 'n p|Fala, irmão. Tranquilo, e aí?', 'r *|Hoje não tô pra zoeira não, mas fala.',
   ],
-  // vida real (HISTORIA em keingeam-historia.js): Fernando, 46, dentista, Aracaju
+  // vida real (HISTORIA_KEINGEAM em keingeam-historia.js): Fernando, 46, dentista, Aracaju
   idade: [
     '* e|{idade}.', 'n *|{idade} anos. Véio já kk', 'b *|{idade}! Mas no jogo tenho reflexo de 20 kk', 'r *|{idade}. Por quê?',
     'n ap|{idade}. Joguei muito RPG na adolescência, agora voltei.', 'b p|{idade}, parceiro. Idade de quem tem dor nas costas kk',

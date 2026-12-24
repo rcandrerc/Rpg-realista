@@ -5,7 +5,7 @@
 // (evento, ouvir, pedidoAmizade) e faz o que ele decidir (a resposta traz a fala, o atraso de digitar e a ação).
 // Tudo sorteado sai de um gerador com semente guardado no estado: o mesmo começo dá o mesmo dia (simulado e testes).
 // Uso: const k = new Keingeam(); k.acordar(t); k.ouvir('conta', 'Ana', 'oi', t) -> { fala, atraso } | null
-import { HISTORIA } from './keingeam-historia.js';
+import { HISTORIA_KEINGEAM } from './keingeam-historia.js';
 import { KEINGEAM, LORE } from './dados.js';
 import { FALAS, ATIVIDADES } from './keingeam-falas.js';
 
@@ -27,7 +27,7 @@ const INTENCOES = [
   ['ajuda', /\b(me ajuda|ajuda aqui|socorro|help|to morrendo|me salva|cola aqui|vem me ajudar)\b/],
   ['conviteTime', /\b(entra|vem|bora|vamo|vamos)\b.*\b(time|grupo|party|pt)\b|\btime\s*\?/],
   ['conviteCaca', /\b(bora|vamo|vamos|partiu|quer)\b.*\b(caca|cacar|upar|up|farm|farmar|grind|matar|dungeon|boss|raid|pvp|duelo)\b|\b(caca|upar|farmar|dungeon)\s*\?/],
-  // vida real (HISTORIA em keingeam-historia.js): ele é gente que joga, então responde idade, nome, trabalho e cidade dele
+  // vida real (HISTORIA_KEINGEAM em keingeam-historia.js): ele é gente que joga, então responde idade, nome, trabalho e cidade dele
   ['idade', /\b(quantos anos|qual (a )?(sua|tua) idade|(vc|voce|tu) tem quantos|idade (sua|tua|de (vc|voce)))\b/],
   ['nomeReal', /\b(nome (de )?verdade|nome real|chama como (de verdade|na vida real)|seu nome (de verdade|real))\b/],
   ['trabalho', /\b(trabalha (com|de|em) (que|oq|o que)|(vc|voce|tu) trabalha|qual (sua|tua) profissao|faz o que da vida|(vc|voce) e o que da vida|trabalha\s*\?)\b/],
@@ -92,8 +92,12 @@ export class Keingeam {
     let P = this.s.pessoas[conta];
     if (!P) P = this.s.pessoas[conta] = { conta, nome: nome || conta, apreco: 0, magoa: 0, conhece: false, amigo: false, desde: 0, ultima: 0, ganho: { dia: '', soma: 0 }, mem: [], pedidoT: 0, recusas: 0, bloqueado: 0 };
     if (nome) P.nome = nome;
+    if (!P.irmao && this.ehIrmao(P)) { // irmão na vida real: amizade máxima desde o começo, uma vez só (depois vive como qualquer amizade)
+      P.irmao = 1; P.apreco = K.apreco.teto; P.magoa = 0; P.conhece = true;
+    }
     return P;
   }
+  ehIrmao(P) { const n = String(P?.nome || '').trim().toLowerCase(); return !!n && (HISTORIA_KEINGEAM.irmao?.herois || []).includes(n); }
 
   // ---------------- o dia dele ----------------
   // vira o dia: humor novo (parte sorte, parte o que aconteceu ontem), roupa do humor, sessões de jogo do dia, mágoa e apreço esfriam
@@ -372,9 +376,9 @@ export class Keingeam {
     return { fala: texto, atraso: Math.round(atraso * 10) / 10 };
   }
   preencher(txt, P, m = null) {
-    const V = HISTORIA, roupa = LORE.pecas[this.s.dia?.roupa]?.[0]?.toLowerCase() || 'roupa nova';
+    const V = HISTORIA_KEINGEAM, roupa = LORE.pecas[this.s.dia?.roupa]?.[0]?.toLowerCase() || 'roupa nova';
     return txt.replace(/\{idade\}/g, String(V.idade)).replace(/\{nomeReal\}/g, V.nomeReal).replace(/\{profissao\}/g, V.profissao).replace(/\{cidade\}/g, V.cidade).replace(/\{cachorro\}/g, V.cachorro?.nome || '').replace(/\{esposa\}/g, V.esposa || '').replace(/\{apelido\}/g, V.apelido || V.nomeReal)
-      .replace(/\{nome\}/g, P?.nome || 'você').replace(/\{atividade\}/g, ATIVIDADES[this.s.atividade] || 'andando por aí')
+      .replace(/\{nome\}/g, () => (P?.irmao && this.sorte() < (HISTORIA_KEINGEAM.irmao?.chance ?? 0)) ? HISTORIA_KEINGEAM.irmao.apelido : (P?.nome || 'você')).replace(/\{atividade\}/g, ATIVIDADES[this.s.atividade] || 'andando por aí')
       .replace(/\{lugar\}/g, m?.lugar || this.s.lugar || 'Clareira').replace(/\{nivel\}/g, String(this.s.nivel)).replace(/\{roupa\}/g, roupa)
       .replace(/\{arma\}/g, this.s.arma === 'Magia' ? 'cajado' : this.s.arma === 'Espada' ? 'espada' : 'caçar')
       .replace(/\{armaGosto\}/g, this.s.arma === 'Magia' ? 'Cajado. Bater de perto é pra quem não sabe mirar kk' : this.s.arma === 'Espada' ? 'Espada. Nada de cajado, isso é pra quem tem medo de chegar perto.' : 'Ainda tô testando espada e cajado. O que render mais eu fico.');

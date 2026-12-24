@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { abrirPacote } from './atualizar.js';
 import SELADOS from './segredos-selados.json' with { type: 'json' };
-import { KEINGEAM, HISTORIA } from '@rpg/shared';
+import { KEINGEAM, HISTORIA_KEINGEAM } from '@rpg/shared';
 
 const abertos = new Map();
 function selado(k) {
@@ -36,7 +36,7 @@ function segredo(k) {
 
 // o que a IA lê antes de responder: quem ele é (fixo) + a conversa recente com essa pessoa + o que as regras escolheram
 export function promptKeingeam({ nome, texto, fala, humor, apreco, amigo, chat = [] }) {
-  const H = HISTORIA;
+  const H = HISTORIA_KEINGEAM;
   const sistema = [
     `Você é ${H.nomeReal}, ${H.idade} anos, ${H.profissao} em ${H.cidade} (${H.estado}). Você é uma PESSOA real jogando um RPG online; seu nick no jogo é ${KEINGEAM.nome}.`,
     `Na vida real você é irmão do ${H.irmaoDe}; dentro do jogo não tem parentesco nenhum.`,

@@ -144,6 +144,16 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   k.ouvir('zeca', 'Zeca', 'e aí, viado, beleza?', t + 20 * 60e3);
   ok(k.apreco('zeca').numero < a0 && k.apreco('zeca').magoa > 0, 'estranho: o mesmo "viado" pega mal');
 }
+// 9e) irmão (André 24/12): com o Yukmei a amizade começa no máximo e só ele vira "perobo"; outro jogador começa do zero
+{
+  const t = T0 + 22 * H, k = online(new Keingeam(null, 8), t);
+  const P = k.pessoa('acc-y', 'Yukmei'), Q = k.pessoa('acc-z', 'Zeca');
+  ok(P.apreco === KEINGEAM.apreco.teto && P.irmao === 1, 'Yukmei já começa com a amizade no máximo');
+  ok(Q.apreco === 0 && !Q.irmao, 'outro jogador começa do zero');
+  let perobo = 0, outro = 0;
+  for (let i = 0; i < 200; i++) { if (k.preencher('{nome}', P) === 'perobo') perobo++; if (k.preencher('{nome}', Q) === 'perobo') outro++; }
+  ok(perobo > 20 && perobo < 180 && outro === 0, `só o Yukmei é chamado de perobo (${perobo}/200)`);
+}
 // 10) o simulado roda inteiro (3 dias, 5 jogadores falsos)
 {
   const saida = execFileSync(process.execPath, [new URL('../keingeam/simulado.mjs', import.meta.url).pathname, '3', '1'], { encoding: 'utf8' });
