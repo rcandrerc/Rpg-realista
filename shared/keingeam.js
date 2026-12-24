@@ -187,7 +187,7 @@ export class Keingeam {
   }
 
   escolherAtividade(humor) {
-    const J = K.jeito, p = { cacar: 0.42 + J.competitivo * 0.1 + (humor < -0.25 ? 0.15 : 0), coletar: 0.12, pescar: 0.08 + (humor < 0 ? 0.06 : 0), duelo: 0.08 * J.competitivo * (humor >= 0 ? 1.3 : 0.6), explorar: 0.1, cidade: 0.1 };
+    const J = K.jeito, p = { cacar: 0.42 + J.competitivo * 0.1 + (humor < -0.25 ? 0.15 : 0), coletar: 0.12, pescar: 0.08 + (humor < 0 ? 0.06 : 0), duelo: 0.08 * J.competitivo * (humor >= 0 ? 1.3 : 0.6), explorar: 0.1, cidade: this.s.cla ? K.jogo.cidade.vontade : 0.1 }; // com clã, a cidade puxa mais (simulado 24/12: 3 dias sem cuidar dela)
     let r = this.sorte() * Object.values(p).reduce((a, b) => a + b, 0);
     for (const [k, v] of Object.entries(p)) { r -= v; if (r <= 0) return k; }
     return 'cacar';

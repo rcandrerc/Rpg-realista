@@ -1997,7 +1997,7 @@ export const KEINGEAM = {
     // `reserva` = ouro que sobra ao comprar página da mochila; `guarda` = material útil, vai para o Baú do Clã quando enche ou passa de `pilhas`
     // (`obra`: fica com ele na sessão de cidade), sem baú vende o que passa de `sobra`; leilao: peça de raridade >= `raro` e
     // Tomo, até `longe` m, uma ida a cada `cada` min, desiste em `desiste` min
-    bolsa: { ligado: true, cada: 20, ganho: 0.01, livres: 6, tralha: 6, pilhas: 12, gasta: 0.3, reserva: 200, sobra: 50,
+    bolsa: { ligado: true, cada: 20, ganho: 0.01, livres: 6, minimo: 5, tralha: 14, pocoes: 4, leva: 4, pilhas: 12, gasta: 0.3, reserva: 200, sobra: 50,
       vende: ['carne', 'peixe', 'lambari', 'tilapia', 'traira', 'sardinha', 'robalo', 'garoupa', 'maca', 'resina'],
       guarda: ['couro', 'tecido', 'fragmento', 'cristal', 'minerio_ferro', 'minerio_cobre', 'barra_ferro', 'barra_cobre', 'barra_aco', 'carvao', 'lenha', 'pedra', 'selo_partido', 'catalisador_memoria',
         'selo_raro', 'selo_epico', 'selo_lendario', 'selo_mitico', 'runa_rara', 'runa_epica', 'runa_lendaria', 'runa_mitica'],
@@ -2014,10 +2014,10 @@ export const KEINGEAM = {
     // dungeon e boss dele (parte 7, shared/keingeam-dungeon.js), um de cada por dia: `margem` = níveis acima da dungeon para ir
     // sozinho (cada recruta tira `porRecruta`); perdeu, a margem daquela sobe `perdeu` (até `margemMax`); desiste do caminho em `desiste` min
     dungeon: { ligado: true, cada: 60, longe: 1500, margem: 8, porRecruta: 3, perdeu: 3, margemMax: 20, desiste: 25, descansa: 0.7, pocao: 0.4, rota: 1.5, preso: 5,
-      boss: { ligado: true, margem: 8, mortes: 2, max: 30 } },
+      boss: { ligado: true, margem: 14, mortes: 2, max: 30 } },
     // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
     // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
-    cidade: { ligado: true, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro', 'cristal'], colheMuito: 30, loteAco: 20, mudar: { cada: 6, raio: 1600 }, semanas: 2, peso: { barra_ferro: 3 },
+    cidade: { ligado: true, vontade: 0.5, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro', 'cristal'], colheMuito: 30, loteAco: 20, mudar: { cada: 6, raio: 1600 }, semanas: 2, peso: { barra_ferro: 3 },
       recurso: { barra_ferro: 'ferro', minerio_ferro: 'ferro', lenha: 'lenha', pedra: 'pedra', barra_cobre: 'cobre', cristal: 'cristal' } }, // recurso: a ordem que ele dá ao recruta pelo material que falta,
     visual: 'cabelo_m', aparencia: { cabelo: 1841695, ponta: 14708794, olhos: 12593706, pele: 14855560, penteado: 'vc3', altura: 1.03 },
     foge: 0.4, volta: 0.85, // vida: abaixo de foge ele recua e só volta a bater com volta
@@ -2025,7 +2025,9 @@ export const KEINGEAM = {
     campoLonge: 260, campoAcima: 0, presaAcima: 1, // campo até campoLonge m e até campoAcima nível acima do dele; monstro até presaAcima acima
     testaArma: { troca: 6, min: 12 }, // no começo alterna espada e cajado a cada troca min de jogo; com min min de cada, fica com a que rendeu mais (abates/min, mortes pesam)
     reto: { ate: 45, volta: 3 }, // alvo a até 45 m (dentro da cidade) e caminho 3x mais longo (+10 m): vai reto
-    trava: { seg: 15, raio: 1.5, pulo: 5, desiste: 3 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
+    alvoLonge: 45, semAcertar: 25, quieto: 5, solta: 15, semRota: 30, // m: bicho mais longe que isso ele esquece; s sem conseguir acertar o mesmo bicho: larga; min parado à toa: solta tudo e caça por `solta` min; min que esquece um lugar sem caminho
+    freio: { mortes: 3, janela: 20, desce: 3, max: 15 }, // tantas mortes em `janela` min no campo: caça `desce` níveis abaixo
+    trava: { seg: 15, raio: 1.5, pulo: 5, desiste: 3, perto: 15 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
     lutaJunto: { raio: 15, entre: 2 * 60 }, // lutou perto de alguém da mesma raça: conta como luta junto (no máximo 1 vez a cada entre s)
     salvar: 30, // s entre os saves
     juntoNiveis: 15, // caça perto de quem está no time ou chamou pra caçar só se a diferença de nível for até isso

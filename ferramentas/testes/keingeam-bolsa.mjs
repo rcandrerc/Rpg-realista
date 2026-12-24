@@ -14,7 +14,7 @@ const diz = (W, r) => W.k.cab.s.log.some((l) => r.test(l.texto));
   const W = caca(), p = mago(W), mo = p.mochila, livre = () => mo.findIndex((o) => !o);
   p.equip.cajado = { k: 'cajado', r: 0, d: 0 }; p.equip.corpo = { k: 'peitoral', r: 0, d: 5 }; p.equip.capa = { k: 'capa', r: 0, d: 5 }; // a capa não tem outra: conserta
   mo[livre()] = { k: 'cajado', r: 2 }; mo[livre()] = { k: 'peitoral', r: 1 };
-  for (const q of ['botas', 'chapeu', 'chapeu', 'espada', 'calca']) mo[livre()] = { k: q, r: 0 };
+  for (const q of [...Array(9).fill('chapeu'), 'botas', 'chapeu', 'chapeu', 'espada', 'calca']) /* junta uma leva antes de ir vender */ mo[livre()] = { k: q, r: 0 };
   p.habs.bola_fogo = { nv: 5, uso: 99 }; mo[livre()] = { k: 'tomo', h: 'bola_fogo', nv: 6, n: 1 }; mo[livre()] = { k: 'tomo', h: 'bola_fogo', nv: 4, n: 1 };
   p.ouro = 5000;
   for (let m = 0; m < 10; m++) W.segundos(60);

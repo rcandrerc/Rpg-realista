@@ -34,7 +34,7 @@ const conta = (W, extra = '') => console.log(W.k.cab.s.log.slice(-25).map((l) =>
 // 3) reputação: aceita a Caçada do dia de um clã aliado, o líder bot entra no time dele, ele mata os 20 e ganha reputação
 {
   REPUTACAO.tipos = ['cacada'];
-  const W = caca(), j = W.k.j, p = j.prog; W.s.carregarClasNpc(null); for (const x of W.s.amigosIa) x.amigaEntrar?.(K.id, false); W.s.bolsaKeingeam = () => false; p.nivel = 30; Object.assign(p.atr, { for: 120, int: 120, vit: 80 });
+  const W = caca(), j = W.k.j, p = j.prog; W.s.carregarClasNpc(null); for (const x of W.s.amigosIa) x.amigaEntrar?.(K.id, false); W.s.bolsaKeingeam = () => false; p.nivel = 30; Object.assign(p.atr, { for: 120, int: 120, vit: 80 }); W.s.aplicarStatus(j); j.vida = j.vidaMax;
   let A = null, time = false; const soma = () => Object.values(p.rep || {}).reduce((a, r) => a + (r.r || 0), 0);
   for (let m = 0; m < 40 && !Object.keys(p.repM?.f || {}).length; m++) { W.segundos(15); A = p.repA || A; if (p.repA && j.time) time = true; }
   ok(A?.tipo === 'cacada' && time, `aceitou a Caçada (${A?.lugar}) e o líder aliado entrou no time`);

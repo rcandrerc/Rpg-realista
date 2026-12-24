@@ -122,14 +122,14 @@ export const KeingeamMissoes = {
     this.pescar(K.id, { acao: 'lancar', x: S.x, z: S.z });
     return j.pesca ? { o: 'pesca', texto: 'pesca' } : null;
   },
-  // o lugar de ficar em volta do spot: de 3,2 a 4,6 m dele, em pé (raso ou seco), o mais perto dele
+  // o lugar de ficar em volta do spot: a uns 3,4 m dele (ele para até 1 m antes), em pé (raso ou seco), o mais perto dele
   margemKeingeam(S, j) {
     let m = null, md = Infinity;
-    for (const r of [4.6, 4, 3.2]) for (let a = 0; a < 24; a++) {
+    for (const r of [3.4, 3, 3.8, 4.4]) { if (m) break; for (let a = 0; a < 24; a++) {
       const x = S.x + Math.cos(a / 24 * Math.PI * 2) * r, z = S.z + Math.sin(a / 24 * Math.PI * 2) * r;
       if ((noLago(x, z)?.fundo || 0) > 0.3) continue;
       const d = Math.hypot(x - j.x, z - j.z); if (d < md) { md = d; m = { x, z }; }
-    }
+    } }
     return m;
   },
   // a boia: espera, puxa no "!" com o tempo de reação de gente, e na briga toca sem parar

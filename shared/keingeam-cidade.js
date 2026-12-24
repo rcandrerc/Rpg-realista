@@ -6,7 +6,7 @@
 // e com alguém junto, quem manda é o jogo de caça (shared/keingeam-jogo.js).
 import { KEINGEAM, COLETA, COLETA_DISTANCIA, CIDADE, CLA, FERRAMENTAS_FAZENDA, FORNALHA, LOTE, PAGINA_PRECO, vagasCla } from './dados.js';
 import { terraId } from './rota.js';
-import { contar, profNivel } from './progresso.js';
+import { contar, profNivel, vigorAgora } from './progresso.js';
 import { faltaObra, motivoPredio, retPredio, raioCidade, portaParaCentro, eraCidade, zonaCidade } from './cidade.js';
 import { naPeca } from './vilas.js';
 
@@ -348,6 +348,7 @@ export const KeingeamCidade = {
   },
   // junta `n` de um material (lenha, pedra) na mochila: o veio/árvore com carga mais perto; sem ferramenta, só o solto do chão
   juntarKeingeam(j, mat, n, texto, soMao = false) {
+    if (!soMao && vigorAgora(j.prog.vigor) < 4) return null; // sem vigor: vai caçar enquanto ele volta (simulado 24/12: ficava parado na frente da árvore)
     const k = this.kein, no = this.noKeingeam(j, mat, soMao);
     if (!no) return null; // nada com carga por perto agora (a árvore volta com o tempo): enquanto isso, caça
     if (dist(no, j) - (no.r || 0) > COLETA_DISTANCIA - 0.4) { if (!j.leveRota || k.noAlvo !== no.id) { k.noAlvo = no.id; this.leveIrKein(j, no); } return { o: 'junta:' + mat, texto }; }
@@ -368,7 +369,7 @@ export const KeingeamCidade = {
       const Cc = COLETA[no.tipo]; if (!Cc?.da?.[mat] || (soMao && !Cc.mao) || no.y != null) continue;
       if (!Cc.mao && contar(j.prog.mochila, Cc.ferramenta) < 1) continue;
       if (no.plantada || profNivel(j.prog.prof?.[Cc.prof]) < (Cc.nivel || 1)) continue; // o Veio de ferro só com Minerador Nv 5
-      const d = dist(no, centro); if (d >= md) continue;
+      const d = dist(no, centro); if (d >= md || this.semRotaKeingeam(no)) continue;
       let carga = 0; try { carga = this.cargas(j, no); } catch { carga = 0; }
       if (carga > 0) { md = d; melhor = no; }
     }
