@@ -20,7 +20,7 @@ export const KeingeamForja = {
     const k = this.kein; if (!O()?.ligado) return null;
     if (j.fabrica?.des || j.fabrica?.ev) return { o: 'forjando', texto: j.fabrica.ev ? 'evolui uma peça' : 'destrói uma peça que sobra' };
     if (t - (k.reforcoT || -1e12) >= O().cada * 1000) { k.reforcoT = t; this.reforcarKeingeam(j, t); }
-    return this.destruirKeingeam(j) || this.evoluirKeingeam(j, t);
+    return this.destruirKeingeam(j) || this.sinteseKeingeam(j, t) || this.evoluirKeingeam(j, t);
   },
   // as peças do corpo na ordem em que ele melhora: a arma do jeito de lutar, depois as outras (a outra arma fica de fora)
   pecasKeingeam(p) {
@@ -68,6 +68,33 @@ export const KeingeamForja = {
     if (j.leveRota) this.leveParar(K.id, null);
     const nome = ITENS[p.mochila[i].k].nome; this.item(K.id, { acao: 'destruir', i });
     return j.fabrica ? { o: 'destruir', texto: `destrói ${nome} para o catalisador` } : null;
+  },
+  // falta o catalisador e ele tem os de baixo e o ouro: junta na alquimista mais perto do lado dele (a Mirela ou a da Casa do
+  // Comércio de uma cidade aliada; André 24/12: "o alquimista também, o que fica mais fácil pra ele")
+  sinteseKeingeam(j, t) {
+    const k = this.kein, p = j.prog, S = CATALISADOR.sintese; if (t < (k.sinteseT || 0)) return null;
+    let alvo = null;
+    for (const [, it] of this.pecasKeingeam(p)) {
+      const r = (it.r | 0) + 1, L = CATALISADOR[ehArma(it.k) ? 'arma' : 'armadura'], c = S.custo[r];
+      if (!L[r - 1] || !c || r > S.ate || motivoLibera(p, 'evoluir', r) || contar(p.mochila, L[r - 1]) > 0) continue;
+      if (contar(p.mochila, L[r - 2]) >= c.n && (p.ouro | 0) - c.ouro >= O().reserva) { alvo = L[r - 1]; break; }
+    }
+    if (!alvo) return null;
+    const N = this.oficioKeingeam(j, ['alquimia']); if (!N) return null;
+    if (!k.sinteseDesde) k.sinteseDesde = t;
+    if (t - k.sinteseDesde > 15 * 60e3) { k.sinteseT = t + 3600e3; k.sinteseDesde = 0; return null; } // não alcançou: mais tarde
+    if (dist(N, j) > 2.4) {
+      if (N.porta && dist(N.porta, j) < 2.5) k.sintesePorta = 1;
+      if (dist(N, j) > 20) k.sintesePorta = 0;
+      const porta = N.porta && !k.sintesePorta, nome = porta ? 'portaAlquimista' : 'alquimista';
+      if (!j.leveRota || k.noAlvo !== nome) { k.noAlvo = nome; this.leveIrKein(j, porta ? N.porta : N); }
+      return { o: 'irAlquimista', texto: `vai à alquimista (${N.nome.split(',')[0]})` };
+    }
+    if (j.leveRota) this.leveParar(K.id, null);
+    k.sinteseDesde = 0; k.sinteseT = t + 60e3;
+    const n0 = contar(p.mochila, alvo); this.item(K.id, { acao: 'sintetizar', k: alvo, n: 1 });
+    k.cab.anotar(t, 'forja', contar(p.mochila, alvo) > n0 ? `juntou ${ITENS[alvo].nome} na alquimista` : `a alquimista não conseguiu juntar ${ITENS[alvo].nome}`);
+    return { o: 'sintese', texto: 'na alquimista' };
   },
   // com o catalisador e o material na mochila: vai à bigorna (ou bancada) da vila, tira a peça, evolui e veste de novo
   evoluirKeingeam(j, t) {
