@@ -2602,9 +2602,11 @@ export class Simulacao {
     this.enviarAmigos(j);
   }
   enviarAmigos(j) {
+    // nível de todo amigo, aqui, em outro mundo ou offline (André 2026-12-24); fora daqui vem do servidor (niveisContas)
+    let fora = {}; try { fora = this.niveisContas?.([...j.amigos.keys()].filter((c) => !this.porConta(c))) || {}; } catch { /* sem banco: só os daqui */ }
     const lista = [...j.amigos].map(([c, nome]) => {
       const o = this.porConta(c);
-      return { c, nome: o?.nome || nome, id: o ? o.id : null, nivel: o ? o.prog.nivel : null, on: o ? 1 : this.onlineFora?.(c) ? 2 : 0, time: !!(o && j.time && o.time === j.time) };
+      return { c, nome: o?.nome || nome, id: o ? o.id : null, nivel: o ? o.prog.nivel : fora[c] || null, on: o ? 1 : this.onlineFora?.(c) ? 2 : 0, time: !!(o && j.time && o.time === j.time) };
     }).sort((a, b) => (b.on === 1) - (a.on === 1) || (b.on > 0) - (a.on > 0) || a.nome.localeCompare(b.nome));
     // sem amizade com bot (André 2026-12-23, AMIGOS.bots false): só os recrutas dele, que vão ao painel do clã
     // amigos virtuais (André 2026-11-09, como no Quimera): a Cecília aparece só para o dono, numa parte separada da lista
