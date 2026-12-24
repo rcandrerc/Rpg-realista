@@ -3558,7 +3558,7 @@ func _motor(v: Dictionary, no: Node3D, corpo: Node3D, dt: float, d2 := 0.0) -> v
 	var anda: float = absf(float(m.mov.veiculo.get("v", 0.0))) if v.eu and m.mov.veiculo.get("k", "") == "carrinho" else float(v.get("vel", 0.0))
 	var rapido: float = clampf(anda / float(V.carrinho.vel), 0.0, 1.0)
 	var som: AudioStreamPlayer3D = v.get("som")
-	if ligado and som == null and d2 < SOM_PERTO * SOM_PERTO:
+	if ligado and som == null and d2 < SOM_PERTO * SOM_PERTO and not m.sons.mudo:
 		if _motor_laco == null and ResourceLoader.exists("res://sons/motor_lento.ogg"):
 			_motor_laco = (load("res://sons/motor_lento.ogg") as AudioStream).duplicate()
 			if "loop" in _motor_laco:
