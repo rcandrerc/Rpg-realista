@@ -49,6 +49,15 @@ var _corpos_us := 0
 # os pipelines) e dos corpos dos outros (corpos)
 var tempos := {}
 var _tela_t0 := 0
+# Vilas (Poco do André 24/12, app 5892: a primeira chegada na vila inicial rústica ficou ~8 s em 5 FPS com a placa
+# montando os pipelines das casas novas): o modelo das vilas carrega já na entrada e uma peça de cada malha aparece atrás
+# da capa (vilas_mundo.gd pecas_aquecer). A capa espera até VILAS_MAX s pelo modelo; depois disso segue sem.
+const VILAS_MAX := 8.0
+var _vilas := 0 # 0 nada, 1 esperando o modelo, 2 na tela, 3 feito
+var _vilas_t := 0.0
+var _vilas_q := 0
+var _vilas_no: Node3D
+var _vilas_p := Vector3.ZERO
 
 func _init(principal) -> void:
 	m = principal
@@ -90,6 +99,8 @@ func _process_parte(dt: float) -> void:
 			cobre = false
 	if not _fila_corpos.is_empty():
 		_passo_corpos(dt)
+	if _vilas == 1 or _vilas == 2:
+		_passo_vilas(dt)
 	if not rodando:
 		return
 	_t += dt
@@ -116,7 +127,7 @@ func _process_parte(dt: float) -> void:
 					m.menu.aquecer_fim() # garantia: o menu nunca fica aberto por baixo
 				_t = 0.0 # primeiro libera a capa: se algo abaixo der erro, ela não fica presa
 				_fase = 2
-				cobre = not _fila_corpos.is_empty() # os bonecos dos corpos ainda montando: a capa espera
+				cobre = not _fila_corpos.is_empty() or _vilas == 1 or _vilas == 2 # os bonecos dos corpos ou as vilas ainda montando: a capa espera
 				m.fx.visible = false # o que ainda está terminando não aparece quando a capa sair
 				if _montou:
 					_montou = false
@@ -164,6 +175,11 @@ func _mostrar_tudo() -> void:
 	_corpo = Node3D.new()
 	m.add_child(_corpo)
 	_corpo.global_position = p
+	if m.vilas_mundo != null and m.vilas_mundo.has_method("pedir_carga"): # o modelo das vilas já começa a carregar
+		m.vilas_mundo.pedir_carga()
+		_vilas = 1
+		_vilas_t = 0.0
+		_vilas_p = p
 	var maos := func(): return [p + Vector3(0, 1.2, 0)]
 	# a primeira subida no lobo de cada abertura travava ~0,4 s no Poco X7 (registros de 2026-11-16, 15:38 a 18:32, sempre
 	# no primeiro "Ir"): o herói sobe e desce atrás da capa (sem avisar o servidor) e o lobo fica guardado (montaria.gd)
@@ -334,5 +350,41 @@ func _passo_corpos(dt: float) -> void:
 		tempos.corpos = _corpos_us / 1000
 		tempos.corpos_s = snappedf(_corpos_t, 0.1)
 		print_verbose("aquecer: corpos dos outros em %d ms (%.1f s com a espera dos penteados)" % [_corpos_us / 1000, _corpos_t])
-		if _fase >= 2:
+		if _fase >= 2 and not (_vilas == 1 or _vilas == 2):
 			cobre = false
+
+# as vilas atrás da capa: espera o modelo (uma etapa por quadro, vilas_mundo.gd pronto), mostra uma peça de cada malha
+# por QUADROS_NA_TELA quadros e solta. Se a capa já saiu, não mostra nada (nunca aparece no meio do jogo).
+func _passo_vilas(dt: float) -> void:
+	var V = m.vilas_mundo
+	var capa_na_tela: bool = m.online != null and m.online.capa != null and m.online.capa.visible
+	if _vilas == 1:
+		_vilas_t += dt
+		if not capa_na_tela or _vilas_t > VILAS_MAX:
+			_fim_vilas()
+			return
+		if not V.pronto():
+			return
+		var t0 := Time.get_ticks_usec()
+		_vilas_no = Node3D.new()
+		m.add_child(_vilas_no)
+		_vilas_no.global_position = _vilas_p
+		for g in V.pecas_aquecer():
+			_vilas_no.add_child(g)
+		tempos.vilas_pecas = _vilas_no.get_child_count()
+		tempos.vilas_ms = (Time.get_ticks_usec() - t0) / 1000
+		tempos.vilas_s = snappedf(_vilas_t, 0.1)
+		_vilas = 2
+		_vilas_q = 0
+		return
+	_vilas_q += 1
+	if _vilas_q >= QUADROS_NA_TELA or not capa_na_tela:
+		_fim_vilas()
+
+func _fim_vilas() -> void:
+	_vilas = 3
+	if is_instance_valid(_vilas_no):
+		_vilas_no.queue_free()
+	_vilas_no = null
+	if _fase >= 2 and _fila_corpos.is_empty():
+		cobre = false
