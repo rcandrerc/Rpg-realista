@@ -30,7 +30,9 @@ export const MODELOS_VILA = {
   // até o rolo da cumeeira (sapê de 1,05 m por metro); a venda rústica fica no lugar da banca (o mesmo sólido)
   palha_4x4: { w: 4, d: 4, alto: 3, sobe: 2.4, porta: -1 }, palha_4x6: { w: 4, d: 6, alto: 3, sobe: 2.4, porta: 1 }, palha_6x6: { w: 6, d: 6, alto: 3, sobe: 3.5, porta: 0 },
   salao_palha: { w: 6, d: 10, alto: 3, sobe: 3.5, porta: 0 }, forja_palha: { w: 4, d: 4, aberta: true }, venda_barraca: { r: 1.0, alto: 2.6 },
-  poco_telha: { w: 2.2, d: 2.2, alto: 0.85, sobe: 1.6 }, venda_rustica: { r: 1.0, alto: 2.6 },
+  poco_telha: { w: 2.2, d: 2.2, alto: 0.85, sobe: 1.6 },
+  telha_pedra_4x6: { w: 4, d: 6, alto: 3, sobe: 3.6, porta: 1 }, telha_casa_4x6: { w: 4, d: 6, alto: 3, sobe: 3.6, porta: 1 },
+  poste_madeira: { r: 0.2 }, placa_cruz: { r: 0.2 }, lenha: { r: 0.7, alto: 0.8 }, varal: { r: 0.2 }, cocho: { r: 0.8, alto: 0.5 }, carvalho: { r: 0.5 }, macieira: { r: 0.4 }, venda_rustica: { r: 1.0, alto: 2.6 },
   feno: { r: 0.8, alto: 1.1 }, canteiro: { r: 0.9, alto: 0.8 }, cerejeira: { r: 0.45 },
   banca: { r: 1.0, alto: 2.6 }, banca_carroca: { r: 1.3, alto: 2.6 }, barris: { r: 0.85, alto: 0.9 }, barril: { r: 0.4, alto: 0.9 },
   caixotes: { r: 1.0, alto: 1.8 }, banco: { r: 0.6, alto: 0.53 }, mesa: { r: 1.45, alto: 0.81 }, estandarte: { r: 0.18 },
@@ -99,8 +101,8 @@ export const LOJA_SOLIDOS = {
   banca: [[-1.2, -2.15, 0.6], [0, -2.15, 0.6], [1.2, -2.15, 0.6], [-1.6, -1.1, 0.5], [1.6, -1.1, 0.5], [-1.6, -0.2, 0.4], [1.6, -0.2, 0.4], [-1.15, 0.05, 0.45], [1.15, 0.05, 0.45]],
   // a venda de barraca da vila inicial (ferramentas/vilas/pecas.mjs vendaBarraca): esteios, balcão, caixotes de trás, a
   // pilha do lado e a carrocinha do outro; o vendedor fica entre o balcão e os caixotes (z -1,05)
-  venda_barraca: [[-2.3, 0.95, 0.15], [2.3, 0.95, 0.15], [-2.3, -2.05, 0.15], [2.3, -2.05, 0.15], [-1.5, 0.05, 0.38], [-0.5, 0.05, 0.38], [0.5, 0.05, 0.38], [1.5, 0.05, 0.38],
-    [-1.6, -1.9, 0.5], [1.55, -1.9, 0.45], [-3.2, 0.5, 0.6], [-3.2, -1.0, 0.6], [-3.0, 1.4, 0.45], [3.75, -0.3, 0.95], [3.0, 1.35, 0.4]],
+  venda_barraca: [[-2.9, 0.95, 0.15], [2.9, 0.95, 0.15], [-2.9, -2.05, 0.15], [2.9, -2.05, 0.15], [-2.0, 0.05, 0.4], [-1.0, 0.05, 0.4], [0, 0.05, 0.4], [1.0, 0.05, 0.4], [2.0, 0.05, 0.4],
+    [-2.0, -1.9, 0.5], [1.6, -1.9, 0.45], [2.35, -1.6, 0.45], [-3.8, 0.5, 0.6], [-3.8, -1.0, 0.6], [-3.6, 1.4, 0.45], [4.4, -0.3, 0.95], [3.6, 1.35, 0.4]],
   banca_frutas: MERCADO_SOLIDO, banca_tecidos: MERCADO_SOLIDO, banca_peixe: MERCADO_SOLIDO, banca_ceramica: MERCADO_SOLIDO, banca_temperos: MERCADO_SOLIDO,
 };
 // o cavalo da carroça de carga fica entre os varais (a caçamba é o fundo da peça, z de -3,15 a -1,7; os varais vão

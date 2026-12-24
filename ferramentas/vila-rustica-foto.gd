@@ -137,6 +137,14 @@ func _rodar() -> void:
 	while not V._carregado() and k < 2000:
 		k += 1
 		await process_frame
+	# a terra das trilhas: FOTO_TERRA = outra textura (a "real" das vilas), FOTO_CLAREIA = mais clara (1.0 = igual)
+	if OS.get_environment("FOTO_TERRA") != "" or OS.get_environment("FOTO_CLAREIA") != "":
+		var arq := OS.get_environment("FOTO_TERRA") if OS.get_environment("FOTO_TERRA") != "" else ProjectSettings.globalize_path("res://modelos/stony_dirt_path.jpg")
+		var im := Image.load_from_file(arq)
+		var cl := float(OS.get_environment("FOTO_CLAREIA")) if OS.get_environment("FOTO_CLAREIA") != "" else 1.0
+		im.adjust_bcs(cl, 1.0, 1.0)
+		im.generate_mipmaps()
+		V._mat_calcada(true).set_shader_parameter("terra_tex", ImageTexture.create_from_image(im))
 	Engine.set_meta("vilas_tudo_junto", true)
 	for Vi in V.vilas:
 		var id := str(Vi.id)

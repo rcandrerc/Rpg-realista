@@ -3794,30 +3794,48 @@ export const naAreaSegura = (x, z) => TOTENS.lista.some((t) => Math.abs(t.x - x)
 // casas: [modelo, raio, graus (0 = o lado do Salão, 180 = a estrada), torta em graus]; enfeites: [modelo, raio, graus,
 // giro a mais em graus (0 = de frente para o totem)]; trilhas: caminhos de terra [[raio, graus], ...] (passam pela praça)
 export const BLOCO_VILA_INICIAL = {
-  praca: 6.5, terra: true, largura: 3.6, salao: { m: 'salao_palha', d: 18, g: 6, gira: -8 },
-  casas: [['palha_6x6', 15.5, -44, 18], ['pedra_4x6', 17.5, 56, -14], ['palha_4x4', 13.5, 142, 22], ['casa_4x6', 17, -108, -16], ['palha_4x6', 21, 160, 10]],
-  poco: { m: 'poco_telha', r: 7, g: 32 }, // o poço do regador da horta (HORTA.poco)
-  forja: { m: 'forja_palha', r: 13.5, g: -148, gira: 12 }, banca: { m: 'venda_barraca', r: 9.6, g: 64 }, // a ferraria aberta e a venda
-  // a trilha do norte (na Clareira é a estradinha dos lotes, VILA_LOTES.estrada) e a do outro lado
-  trilhas: [[[5, 178], [12, 182], [22, 178]], [[5, 104], [9, 100], [15, 115], [22, 104], [27, 82]], [[5, -84], [13, -70], [20, -78], [28, -72]]],
-  enfeites: [['poste', 8.4, -166], ['poste', 7.8, -60], ['poste', 12.6, 88], ['estandarte', 13, 14], ['estandarte', 12.4, -4],
-    ['cerejeira', 10, -100], ['banco', 8.4, -114, 50], ['canteiro', 11.4, -90],
-    ['feno', 20.6, -33, 70], ['carroca', 18.5, -165, 100], ['barris', 18.6, 70], ['caixotes', 14.2, -126],
-    ['canteiro', 12, -56], ['canteiro', 11.6, 156], ['canteiro', 13.6, 36],
-    ['cerca', 19.6, 170, 70], ['cerca', 19.8, -168, 100], ['cerca', 21.6, -122, 30], ['cerca', 22.4, -114, 20], ['cerca', 22.6, 60, -30]],
+  // 3ª rodada (André 2026-12-24): trilhas da largura de passar um carro, curvas; cada casa virada para a trilha dela
+  // (viraTrilha); casas e telhas envelhecidas; placas de madeira, cercas perto das casas, lenha, varal, cocho e árvores
+  praca: 6.5, terra: true, largura: 5, viraTrilha: true, salao: { m: 'salao_palha', d: 18, g: 6, gira: -6 },
+  casas: [['palha_6x6', 16, -44, 10], ['telha_pedra_4x6', 18, 54, -12], ['palha_4x4', 14.5, 144, 14], ['telha_casa_4x6', 17.5, -110, -10], ['palha_4x6', 22, 158, 8]],
+  poco: { m: 'poco_telha', r: 7.4, g: 38 }, // o poço do regador da horta (HORTA.poco)
+  forja: { m: 'forja_palha', r: 14, g: -148, gira: 8 }, banca: { m: 'venda_barraca', r: 10, g: 70 }, // a ferraria aberta e a venda
+  // as trilhas (pontos [raio, graus], depois arredondadas): a da estrada, a do norte (na Clareira é a estradinha dos lotes,
+  // VILA_LOTES.estrada) e a do outro lado
+  trilhas: [[[4, 180], [14, 184], [26, 178]], [[4, 100], [10, 104], [16, 116], [23, 104], [30, 84]], [[4, -80], [12, -68], [20, -78], [30, -70]]],
+  enfeites: [['poste_madeira', 9, -156], ['poste_madeira', 8.6, -46], ['poste_madeira', 13.2, 90], ['estandarte', 13, 19], ['estandarte', 12.4, -9],
+    ['placa_cruz', 15, 129, 30], ['placa_cruz', 7.8, -98, -20], ['placa_cruz', 10, 161, 10],
+    ['cerejeira', 10.5, -104], ['banco', 8.8, -118, 50], ['canteiro', 12, -92],
+    ['feno', 21.5, -30, 70], ['carroca', 19.5, -160, 100], ['barris', 19.5, 72], ['caixotes', 14.8, -128], ['cocho', 18.5, -136, 80],
+    ['lenha', 19.5, -54, 100], ['lenha', 17.8, 134, -70], ['varal', 25.5, 150, 30], ['varal', 21.5, -118, 70],
+    ['canteiro', 12.2, 160], ['canteiro', 13.8, 36],
+    ['carvalho', 27, -12], ['carvalho', 29, 130], ['macieira', 25, -88], ['macieira', 26, 38],
+    // cercas: cercados perto das casas e na beira da estrada (cada uma é um lance de 2 m)
+    ['cerca', 20.6, 166, 90], ['cerca', 20.4, -166, 90],
+    ['cerca', 22.6, -48, 0], ['cerca', 22.9, -42, 0], ['cerca', 23.0, -36, 0], ['cerca', 23.6, 58, 0], ['cerca', 23.7, 63, 0], ['cerca', 23.6, 68, 0]],
 };
 export function blocoVilaInicial(x, z, giro, ruas = []) {
   const B = BLOCO_VILA_INICIAL, costas = giro + Math.PI; // o Salão fica do lado contrário da estrada
   const em = (r, graus) => { const a = costas + graus * Math.PI / 180; return [+(x + Math.sin(a) * r).toFixed(2), +(z + Math.cos(a) * r).toFixed(2)]; };
+  // os caminhos de terra: cada trilha vira uma rua de vários pontos, arredondada (Chaikin, duas voltas: as curvas mais
+  // curvas que o André pediu); arrumarCidade corta o que cai na praça
+  const redondo = (P) => { for (let k = 0; k < 2; k++) P = [P[0], ...P.slice(1).flatMap((q, i) => { const p = P[i];
+    return [[p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25], [p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75]]; }), P[P.length - 1]]; return P.map(([a, b]) => [+a.toFixed(2), +b.toFixed(2)]); };
+  const trilhas = (B.trilhas || []).map((T) => redondo(T.map((q) => em(...q))));
+  const [sx, sz] = em(B.salao.d - 6.5, B.salao.g || 0), [px, pz] = em(B.praca - 0.5, B.salao.g || 0);
+  // viraTrilha: a casa olha para o ponto mais perto de uma trilha (ou da praça), e não para o totem
+  const caminhos = [...trilhas, [[px, pz], [sx, sz]]].flat();
+  const vira = (cx, cz, t) => {
+    let alvo = [x, z], d = Math.hypot(cx - x, cz - z) - B.praca;
+    for (const [qx, qz] of caminhos) { const dq = Math.hypot(qx - cx, qz - cz); if (dq < d) { d = dq; alvo = [qx, qz]; } }
+    return { ry: +(Math.atan2(alvo[0] - cx, alvo[1] - cz) + (t || 0) * Math.PI / 180).toFixed(4) };
+  };
   const torta = (g) => (g ? { gira: +(g * Math.PI / 180).toFixed(4) } : {});
-  const pecas = [{ n: 'salao', m: B.salao.m, ...xz(em(B.salao.d, B.salao.g || 0)), olha: true, ...torta(B.salao.gira) },
-    ...B.casas.map(([m, r, g, t]) => ({ m, ...xz(em(r, g)), olha: true, ...torta(t) })),
-    { n: 'poco', m: B.poco.m, ...xz(em(B.poco.r, B.poco.g)), olha: true }, { n: 'forja', m: B.forja.m || 'forja', ...xz(em(B.forja.r, B.forja.g)), olha: true, ...torta(B.forja.gira) }];
+  const casa = (m, r, g, t, n) => { const [cx, cz] = em(r, g); return { ...(n ? { n } : {}), m, x: cx, z: cz, ...(B.viraTrilha ? vira(cx, cz, t) : { olha: true, ...torta(t) }) }; };
+  const pecas = [casa(B.salao.m, B.salao.d, B.salao.g || 0, B.salao.gira, 'salao'), ...B.casas.map(([m, r, g, t]) => casa(m, r, g, t)),
+    { n: 'poco', m: B.poco.m, ...xz(em(B.poco.r, B.poco.g)), olha: true }, casa(B.forja.m || 'forja', B.forja.r, B.forja.g, B.forja.gira, 'forja')];
   const [bx, bz] = em(B.banca.r, B.banca.g), banca = { x: bx, z: bz, ry: +Math.atan2(x - bx, z - bz).toFixed(4), ...(B.banca.m ? { m: B.banca.m } : {}) };
   const enfeites = B.enfeites.map(([m, r, g, a = 0]) => ({ m, ...xz(em(r, g)), ry: +(costas + (g + a) * Math.PI / 180 + Math.PI).toFixed(4) }));
-  const [sx, sz] = em(B.salao.d - 6.5, B.salao.g || 0), [px, pz] = em(B.praca - 0.5, B.salao.g || 0);
-  // os caminhos de terra: cada trilha vira uma rua de vários pontos (arrumarCidade corta o que cai na praça)
-  const trilhas = (B.trilhas || []).map((T) => T.map((q) => em(...q)));
   return { fixa: true, chao: 'rio_chao', largura: B.largura || 5, mataDepois: true, ...(B.terra ? { terra: true } : {}), praca: { x, z, r: B.praca }, ruas: [...ruas, [[px, pz], [sx, sz]], ...trilhas], pecas, enfeites, banca, giro };
 }
 function xz([x, z]) { return { x, z }; }

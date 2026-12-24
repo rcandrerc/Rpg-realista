@@ -36,6 +36,7 @@ function tingir(arquivo, conta) { // conta em Python sobre r, g, b (0-255) -> (r
   return fs.readFileSync(sai);
 }
 const MAT_AURORA = {}; // nome do material do kit -> material da cidade
+const MAT_VELHA = {}; // vila inicial rústica: nome do material -> o mesmo envelhecido (só nos modelos de VILA_RUSTICA)
 {
   const tex = (nome, buf) => alvo.createTexture(nome).setImage(buf).setMimeType('image/png');
   const comTex = (nome, t) => alvo.createMaterial(nome).setBaseColorTexture(t).setDoubleSided(true);
@@ -81,7 +82,15 @@ const MAT_AURORA = {}; // nome do material do kit -> material da cidade
   // e a madeira do kit sem clarear (empena das casas de palha)
   const palha = path.join(tmpTex, 'palha.png');
   execFileSync('python3', [path.join(AQUI, 'palha_textura.py'), palha]);
-  MAT_AURORA['@palha'] = comTex('Palha_Sape', tex('T_Palha', fs.readFileSync(palha)));
+  // 3ª rodada (André 2026-12-24: "um pouco mais envelhecidas... precisando de um pouco de manutenção... com mofo,
+  // musgo"): a palha, a telha, o reboco e a madeira da vila inicial passam pelo envelhecer.py (manchas e musgo)
+  const velha = (arq, modo) => { const sai = path.join(tmpTex, modo + '_velha.jpg'); execFileSync('python3', [path.join(AQUI, 'envelhecer.py'), arq, sai, modo]); return fs.readFileSync(sai); };
+  const texJ = (nome, buf) => alvo.createTexture(nome).setImage(buf).setMimeType('image/jpeg');
+  MAT_AURORA['@palha'] = comTex('Palha_Sape', texJ('T_PalhaVelha', velha(palha, 'palha')));
+  MAT_VELHA.MI_RoundTiles = comTex('Telha_Velha', texJ('T_TelhaVelha', velha(path.join(VIL, 'T_RoundTiles_BaseColor.png'), 'telha')));
+  MAT_VELHA.MI_Plaster = MAT_VELHA.Reboco_Empena = comTex('Reboco_Velho', texJ('T_RebocoVelho', velha(path.join(VIL, 'T_Plaster_BaseColor.png'), 'reboco')));
+  MAT_VELHA.MI_WoodTrim = MAT_VELHA.Balcao_Madeira = comTex('Madeira_Velha', texJ('T_MadeiraVelha', velha(path.join(VIL, 'T_WoodTrim_BaseColor.png'), 'madeira')));
+  MAT_AURORA['@pano3'] = cor('Pano_Azul', lin([0.42, 0.52, 0.62, 1])); // a roupa azul do varal
   MAT_AURORA['@reboco'] = comTex('Reboco_Empena', tex('T_RebocoEmpena', fs.readFileSync(path.join(VIL, 'T_Plaster_BaseColor.png'))));
   MAT_AURORA['@pano'] = cor('Pano_Toldo', lin([0.86, 0.8, 0.66, 1])); // o toldo de lona crua da venda (faixas de dois tons)
   MAT_AURORA['@pano2'] = cor('Pano_Toldo2', lin([0.8, 0.73, 0.58, 1]));
@@ -216,26 +225,41 @@ function gerar(nome) {
     const W = Number(nome.slice(8)), h = W / 2 * PALHA.inclina;
     const A = [-W / 2, 0, 0], B = [W / 2, 0, 0], C = [0, h, 0], Af = [-W / 2, 0, -0.12], Bf = [W / 2, 0, -0.12], Cf = [0, h, -0.12];
     add('@reboco', A, B, C); add('@reboco', Bf, Af, Cf);
-  } else if (nome === '@toldo') { // o toldo de pano da venda de barraca: 5,2 x 3,6 m, da travessa de trás (2,95 m) para a
-    // da frente (2,45 m), com a barra caída na frente e nos lados e uma barriga no meio
-    const P = (x, z) => { const t = (z + 2.25) / 3.4; return [x, 3.0 - 0.55 * t - 0.12 * Math.sin(Math.PI * t) * (1 - (x / 2.6) ** 2), z]; };
-    const n = 8;
+  } else if (nome.startsWith('@toldo:')) { // o toldo de pano da venda de barraca: W x 3,4 m, da travessa de trás (2,95 m)
+    // para a da frente (2,45 m), com a barra caída na frente e nos lados e uma barriga no meio
+    const H = Number(nome.slice(7)) / 2;
+    const P = (x, z) => { const t = (z + 2.25) / 3.4; return [x, 3.0 - 0.55 * t - 0.12 * Math.sin(Math.PI * t) * (1 - (x / H) ** 2), z]; };
+    const n = 10;
     for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) {
-      const x0 = -2.6 + 5.2 * i / n, x1 = -2.6 + 5.2 * (i + 1) / n, z0 = -2.25 + 3.4 * j / 4, z1 = -2.25 + 3.4 * (j + 1) / 4;
+      const x0 = -H + 2 * H * i / n, x1 = -H + 2 * H * (i + 1) / n, z0 = -2.25 + 3.4 * j / 4, z1 = -2.25 + 3.4 * (j + 1) / 4;
       const m = i % 2 ? '@pano' : '@pano2';
       add(m, P(x0, z0), P(x1, z1), P(x1, z0)); add(m, P(x0, z0), P(x0, z1), P(x1, z1));
     }
     for (let i = 0; i < n; i++) { // a barra da frente, em ondas
-      const x0 = -2.6 + 5.2 * i / n, x1 = -2.6 + 5.2 * (i + 1) / n, a = P(x0, 1.15), b = P(x1, 1.15), m = i % 2 ? '@pano' : '@pano2';
+      const x0 = -H + 2 * H * i / n, x1 = -H + 2 * H * (i + 1) / n, a = P(x0, 1.15), b = P(x1, 1.15), m = i % 2 ? '@pano' : '@pano2';
       add(m, a, [b[0], b[1] - 0.32, b[2]], b); add(m, a, [a[0], a[1] - 0.32, a[2]], [b[0], b[1] - 0.32, b[2]]);
     }
-    for (const x of [-2.6, 2.6]) for (let j = 0; j < 4; j++) { // a barra dos lados
+    for (const x of [-H, H]) for (let j = 0; j < 4; j++) { // a barra dos lados
       const a = P(x, -2.25 + 3.4 * j / 4), b = P(x, -2.25 + 3.4 * (j + 1) / 4);
       add('@pano', a, b, [b[0], b[1] - 0.25, b[2]]); add('@pano', a, [b[0], b[1] - 0.25, b[2]], [a[0], a[1] - 0.25, a[2]]);
     }
   } else if (nome === '@bocal') { // o bocal de pedra do poço: parede redonda de 0,8 m com a borda e o lado de dentro, e a água
     torno(add, [[0.98, -0.3, '@pedra'], [0.98, 0.72, '@pedra'], [1.04, 0.74, '@pedra'], [1.04, 0.84, '@pedra'], [0.8, 0.86, '@pedra'], [0.76, 0.8, '@pedra'], [0.76, 0.2, null]], 20);
     torno(add, [[0.77, 0.3, '@agua'], [0, 0.3, null]], 20);
+  } else if (nome === '@lenha') { // lenha empilhada: toras de 1,2 m deitadas em 4-3-2-1 (r 0,12), as pontas claras
+    const r = 0.12, n = 6;
+    for (let fila = 0; fila < 4; fila++) for (let k = 0; k < 4 - fila; k++) {
+      const cx = (k - (3 - fila) / 2) * 2 * r * 1.02, cy = r + fila * r * 1.75, roda = (i) => [Math.sin(i * 2 * Math.PI / n + k) * r, Math.cos(i * 2 * Math.PI / n + k) * r];
+      for (let i = 0; i < n; i++) {
+        const [a0, b0] = roda(i), [a1, b1] = roda(i + 1);
+        add('MI_WoodTrim', [[cx + a0, cy + b0, -0.6], [i / n, 0.1]], [[cx + a1, cy + b1, -0.6], [(i + 1) / n, 0.1]], [[cx + a1, cy + b1, 0.6], [(i + 1) / n, 0.35]]);
+        add('MI_WoodTrim', [[cx + a0, cy + b0, -0.6], [i / n, 0.1]], [[cx + a1, cy + b1, 0.6], [(i + 1) / n, 0.35]], [[cx + a0, cy + b0, 0.6], [i / n, 0.35]]);
+        for (const z of [-0.6, 0.6]) add('@tampo', [cx, cy, z], [cx + a0, cy + b0, z], [cx + a1, cy + b1, z]);
+      }
+    }
+  } else if (nome.startsWith('@roupa:')) { // uma peça de roupa no varal (0,6 x 0,7 m), torta
+    const m = '@' + nome.slice(7);
+    add(m, [-0.3, 0, 0], [0.3, 0, 0], [0.28, -0.7, 0.03]); add(m, [-0.3, 0, 0], [0.28, -0.7, 0.03], [-0.32, -0.66, 0.02]);
   } else if (nome === '@feno') { // fardo de feno (caixa 1 x 1 x 1; a escala dá o tamanho)
     caixa(add, '@palha');
   } else if (nome === '@viga') { // viga de madeira (caixa 1 x 1 x 1; a escala dá o tamanho)
@@ -336,7 +360,17 @@ async function lerPeca(nome) {
   if (lidas.has(nome)) return lidas.get(nome);
   const [base, modo] = nome.split('@');
   // '#nome': um modelo do cenário do jogo (godot-prototipo/cenario3d, Quaternius CC0): a cerejeira e a moita de flor da vila
-  if (base.startsWith('#')) { const src = await io.read(path.join(SAIDA, '..', 'cenario3d', base.slice(1) + '.glb')); lidas.set(nome, src); return src; }
+  if (base.startsWith('#')) {
+    const src = await io.read(path.join(SAIDA, '..', 'cenario3d', base.slice(1) + '.glb'));
+    // a cerejeira da praça num rosa mais suave (3ª rodada, André 2026-12-24): as folhas misturadas com rosa claro
+    if (base === '#arv_cerejeira') for (const t of src.getRoot().listTextures()) if (/Leaves/.test(t.getName() || t.getURI())) {
+      const f = path.join(tmpTex, 'cerej.png');
+      fs.writeFileSync(f, t.getImage());
+      execFileSync('python3', ['-c', `from PIL import Image\nim=Image.open(r'${f}').convert('RGBA')\nr,g,b,a=im.split()\nc=Image.blend(Image.merge('RGB',(r,g,b)),Image.new('RGB',im.size,(244,178,206)),0.55)\nImage.merge('RGBA',(*c.split(),a)).save(r'${f}')`]);
+      t.setImage(fs.readFileSync(f));
+    }
+    lidas.set(nome, src); return src;
+  }
   const arq = fs.existsSync(path.join(VIL, base + '.gltf')) ? path.join(VIL, base + '.gltf') : path.join(PROPS, base + '.gltf');
   const src = await io.read(arq);
   // peça pesada (canto de pedra, caixote, carroça...): menos triângulos, com a mesma silhueta
@@ -389,6 +423,7 @@ for (const casa of cena.listChildren()) {
     transformMesh(copia, f.getWorldMatrix());
     // Aurora viva: a pedra, a telha e o vidro da cidade trocam pelos materiais dela
     if (casa.getName().startsWith('aurora_')) for (const pr of copia.listPrimitives()) { const nm = MAT_AURORA[pr.getMaterial()?.getName()]; if (nm) pr.setMaterial(nm); }
+    if (VILA_RUSTICA[casa.getName()]) for (const pr of copia.listPrimitives()) { const nm = MAT_VELHA[pr.getMaterial()?.getName()]; if (nm) pr.setMaterial(nm); }
     casa.addChild(alvo.createNode(casa.getName() + '_p').setMesh(copia));
   }
   for (const f of pecas) f.dispose(); // as peças originais saem (as malhas delas o prune tira)
