@@ -445,6 +445,7 @@ func _montar_obra(V: Dictionary) -> void:
 			_sem_mato_predio(e)
 	if V.get("cidade") is Dictionary: # a vila inicial rústica (André 2026-12-24): a praça e as ruas de terra batida
 		if V.cidade.has("pisado"):
+			_sem_mato_pisado(V.cidade)
 			await _pisado(no, V.cidade)
 		await _calcada(no, V.cidade, V, bool(V.cidade.get("terra", false)))
 	elif not V.get("casas", []).is_empty() and not V.get("pedra", false): # a cidade do clã não tem a praça de terra (André 2026-12-20: "essa bola preta... tá estragando a beleza da casa do governador")
@@ -1113,6 +1114,23 @@ func _praca_terra(no: Node3D, V: Dictionary) -> void:
 		for q in L:
 			_sem_mato(Vector2(float(q[0]), float(q[1])), 1.6)
 	await _calcada(no, C, V, true)
+
+# o capim em pé não nasce no chão pisado nem nas trilhas da vila inicial (senão tapava a terra de verde); a beirada entra e
+# sai, sem linha reta, e de lá para fora o capim volta ao normal
+func _sem_mato_pisado(C: Dictionary) -> void:
+	var c := Vector2(float(C.praca.x), float(C.praca.z))
+	var R := float(C.pisado)
+	_sem_mato(c, R * 0.66)
+	for i in 18:
+		var a := TAU * i / 18.0
+		_sem_mato(c + Vector2(sin(a), cos(a)) * (R * 0.62), R * (0.13 + 0.09 * sin(a * 5.0 + 1.3)))
+	for L in C.ruas:
+		for k in range(1, L.size()):
+			var p := Vector2(float(L[k - 1][0]), float(L[k - 1][1]))
+			var q := Vector2(float(L[k][0]), float(L[k][1]))
+			var n := maxi(1, int(ceil(p.distance_to(q) / 2.0)))
+			for t in n + 1:
+				_sem_mato(p.lerp(q, float(t) / n), float(C.largura) * 0.5 - 0.1)
 
 const SM_CEL := 8.0
 const SEM_MATO_MOVEL := {"banco": 1.3, "mesa": 1.9, "fogueira": 1.4, "bigorna_enfeite": 1.0}
