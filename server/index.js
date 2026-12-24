@@ -314,6 +314,13 @@ class SalaClareira extends Room {
       return true;
     };
     // o amigo está jogando em outra sala (a lista mostra "online")
+    // nível dos amigos que não estão nesta sala (lista de amigos, André 2026-12-24): o da outra sala ao vivo, senão o salvo
+    this.sim.niveisContas = (ks) => {
+      const r = {}, falta = [];
+      for (const k of ks) { let n = 0; for (const s of salas) { const o = s !== this && s.sim.porConta(k); if (o) { n = o.prog?.nivel | 0; break; } } if (n) r[k] = n; else if (idConta(k) != null) falta.push(k); }
+      if (contas && falta.length) { const db = contas.niveis(falta.map(idConta)); for (const k of falta) if (db[idConta(k)]) r[k] = db[idConta(k)]; }
+      return r;
+    };
     this.sim.onlineFora = (k) => { for (const s of salas) if (s !== this && s.sim.porConta(k)) return true; return false; };
     // chat geral (todo mundo online, em qualquer sala), de amigos e pm com um amigo (shared/simulacao.js chat): m = { canal, texto, para? }
     this.ouvir('chat', (c, m) => {

@@ -341,6 +341,16 @@ export class Contas {
   nAmigos(id) { return this.q.nAmigos.get(id).n; }
   // busca por nome (André 2026-11-15): pedaço do nome, sem diferença de maiúscula nem de acento ("andre" acha "André").
   // Só contas com personagem criado; fora o próprio e o robô de testes. Primeiro o nome igual, depois o que começa igual.
+  // nível do herói de cada conta (lista de amigos, André 2026-12-24: "mostrar o nível de cada amigo", também offline);
+  // ids numéricos -> { id: nível }. Lê só o número de dentro do progresso salvo.
+  niveis(ids) {
+    const l = [...new Set((ids || []).filter((i) => Number.isInteger(i)))]; if (!l.length) return {};
+    const r = {};
+    try {
+      for (const o of this.db.prepare(`SELECT id, CASE WHEN json_valid(progresso) THEN CAST(json_extract(progresso, '$.nivel') AS INTEGER) END AS n FROM contas WHERE id IN (${l.map(() => '?').join(',')})`).all(...l)) if (o.n > 0) r[Number(o.id)] = o.n | 0;
+    } catch { /* sem json_extract: fica sem o nível de quem está fora */ }
+    return r;
+  }
   buscarNomes(termo, eu, max = 8) {
     const tira = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
     const k = tira(termo).trim(); if (!k) return [];

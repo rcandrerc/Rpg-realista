@@ -62,3 +62,14 @@ s.time('B', { acao: 'convidar', com: 'A' }); s.time('A', { acao: 'aceitar', com:
 s.removerJogador('B'); ok(a.time && a.time.membros.includes('aus:c2'), 'saiu do jogo: o time espera a volta dele');
 for (const e of Object.values(a.time.aus)) e.ate = 0;
 s.passoTimes(1.1); ok(!a.time, 'não voltou no prazo: time acaba');
+// nível de cada amigo na lista, mesmo fora do jogo (André 2026-12-24): o daqui do jogo, o de fora vem do servidor (niveisContas)
+{
+  a.amigos.set('c77', 'Zeca'); a.prog.nivel = 12;
+  s.niveisContas = (ks) => Object.fromEntries(ks.filter((k) => k === 'c77').map((k) => [k, 33]));
+  ev(); s.enviarAmigos(a);
+  const L = ev().find((e) => e.t === 'amigos' && e.para === 'A')?.lista || [];
+  const z = L.find((o) => o.c === 'c77');
+  ok(z && z.on === 0 && z.nivel === 33, `amigo offline com o nível dele: ${JSON.stringify(z)}`);
+  s.niveisContas = () => { throw new Error('sem banco'); }; ev(); s.enviarAmigos(a);
+  ok(ev().find((e) => e.t === 'amigos' && e.para === 'A')?.lista.find((o) => o.c === 'c77')?.nivel === null, 'sem banco: a lista sai, só sem o nível de fora');
+}

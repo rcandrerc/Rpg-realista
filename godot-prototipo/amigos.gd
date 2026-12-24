@@ -727,8 +727,8 @@ func montar_janela(mt) -> void:
 		ponto.color = Menu.VERDE if on == 1 else Color(0.85, 0.7, 0.35) if on == 2 else Color(0.4, 0.38, 0.35)
 		linha.add_child(ponto)
 		var est := "aqui" if on == 1 else "em outro mundo" if on == 2 else "offline"
-		if on == 1 and a.get("nivel") != null:
-			est = "Nv %d · aqui" % int(a.nivel)
+		if a.get("nivel") != null: # o nível de todo amigo, online ou não (André 2026-12-24)
+			est = ("Nv %d · aqui" if on == 1 else "Nv %d · em outro mundo" if on == 2 else "Nv %d · offline") % int(a.nivel)
 		# André 2026-11-16: nome em cima e o resto embaixo (os botões cobriam o fim da linha), igual à Cecília e ao Dario
 		linha.add_child(_nome_e_info(str(a.nome), est, Menu.TEXTO if on > 0 else Menu.APAGADO))
 		if on == 1 and not a.get("time", false):
