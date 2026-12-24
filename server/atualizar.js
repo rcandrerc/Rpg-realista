@@ -177,7 +177,7 @@ export function ligarAtualizacaoTrancada(app, pasta, antesDeSair) {
       const pacoteAntigo = fs.existsSync(path.join(pasta, 'package.json')) ? fs.readFileSync(path.join(pasta, 'package.json'), 'utf8') : '';
       fs.writeFileSync(path.join(pasta, 'servidor.mjs.novo'), arquivos['servidor.mjs']);
       fs.writeFileSync(path.join(pasta, 'package.json'), arquivos['package.json']);
-      fs.rmSync(path.join(pasta, 'segredos.json'), { force: true }); // eram só as chaves da IA dos bots, que saiu (André 2026-12-23): somem da máquina
+      if (typeof arquivos['segredos.json'] === 'string') fs.writeFileSync(path.join(pasta, 'segredos.json'), arquivos['segredos.json'], { mode: 0o600 }); // chaves da IA de teste do Keingeam (só desta máquina; André 24/12)
       if (arquivos['package.json'] !== pacoteAntigo) {
         await new Promise((ok, falha) => execFile('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], { cwd: pasta, env: { ...process.env, HOME: pasta } }, (e) => (e ? falha(e) : ok())));
       }

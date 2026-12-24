@@ -120,6 +120,30 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   ok(EXTRAS.every((x) => Date.parse(x.ate) > Date.parse(x.de)), 'sessões extras do dados.js com datas válidas');
 }
 
+// 9c) background fixo (André 24/12): pessoa que joga; idade, nome real, trabalho e cidade vêm de keingeam-historia.js
+{
+  const k = online(new Keingeam(null, 5), T0 + 20 * H), t = T0 + 20 * H;
+  for (const [txt, it, val] of [['oi, você tem quantos anos?', 'idade', '46'], ['você trabalha com o que?', 'trabalho', ''], ['mora onde?', 'mora', '']]) {
+    ok(intencao(txt) === it, `entende "${txt}" (${intencao(txt)})`);
+  }
+  let idade = 0, cidade = 0, n = 0;
+  for (let i = 0; i < 12; i++) { const r = k.ouvir('bia' + i, 'Bia', 'quantos anos você tem?', t + i * 1000); if (r) { n++; if (/46/.test(r.fala)) idade++; } const m = k.ouvir('bia' + i, 'Bia', 'onde você mora?', t + i * 1000 + 500); if (m && /Aracaju|Nordeste/.test(m.fala)) cidade++; }
+  ok(n > 0 && idade >= n * 0.6 && cidade > 0, `responde a idade (${idade}/${n}) e a cidade (${cidade}) do background`);
+  ok(Object.keys(FALAS).filter((c) => ['idade', 'nomeReal', 'trabalho', 'mora'].includes(c)).length === 4, 'falas de vida real existem');
+  const ch = k.s.chat || []; ok(ch.some((e) => e.ouviu === 'quantos anos você tem?' && e.it === 'idade') && ch.some((e) => e.disse && e.chave === 'idade'), `registra a conversa: ouviu + regra + resposta (${ch.length})`);
+}
+// 9d) zoeira de amigo (André 24/12): palavrão dirigido a ele com tom amigo, entre amigos, é brincadeira; sobre outra pessoa não conta
+{
+  const t = T0 + 20 * H, k = online(new Keingeam(null, 7), t);
+  const P = k.pessoa('dede', 'Dedé'); P.amigo = true; P.apreco = 30; P.conhece = true;
+  const r = k.ouvir('dede', 'Dedé', 'e aí, viado, beleza?', t);
+  ok(k.apreco('dede').numero >= 30 && k.apreco('dede').magoa === 0 && (!r || FALAS.zoeira.some((f) => f.t === r.fala)), `amigo: "e aí, viado" é zoeira (${r?.fala})`);
+  k.ouvir('dede', 'Dedé', 'aquele jogador é viado', t + 5 * 60e3); k.ouvir('dede', 'Dedé', 'aquele monstro é muito forte', t + 10 * 60e3);
+  ok(k.apreco('dede').magoa === 0, 'falar de outra pessoa ou de um monstro não ofende');
+  const Q = k.pessoa('zeca', 'Zeca'); Q.conhece = true; const a0 = Q.apreco;
+  k.ouvir('zeca', 'Zeca', 'e aí, viado, beleza?', t + 20 * 60e3);
+  ok(k.apreco('zeca').numero < a0 && k.apreco('zeca').magoa > 0, 'estranho: o mesmo "viado" pega mal');
+}
 // 10) o simulado roda inteiro (3 dias, 5 jogadores falsos)
 {
   const saida = execFileSync(process.execPath, [new URL('../keingeam/simulado.mjs', import.meta.url).pathname, '3', '1'], { encoding: 'utf8' });
