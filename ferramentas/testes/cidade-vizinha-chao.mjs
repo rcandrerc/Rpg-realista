@@ -44,7 +44,9 @@ let vmx = 0, n = 0; for (let dx = 5; dx <= 30; dx += 5) for (let dz = -30; dz <=
 ok(vmx < 0.6, `a vizinha segue nivelada do lado de lá (desvio ${vmx.toFixed(2)} m em ${n} pontos longe de estrada e água)`);
 let deg = 0; for (let x = p.x + M - 4; x < vx + 30; x += 2) deg = Math.max(deg, Math.abs(alturaMontanha(x + 2, p.z) - alturaMontanha(x, p.z)) / 2);
 console.log('  maior inclinação entre as duas:', deg.toFixed(2));
-ok(deg <= 0.6, `sem paredão entre as duas cidades (inclinação máx. ${(deg * 100).toFixed(0)}%)`);
+// o miolo das duas fica plano (André 2026-12-24, miolo-plano.mjs), então 12 m de diferença descem no vão de 20 m: 60% em linha
+// reta e um pouco mais na grade de 4 m
+ok(deg <= 0.8, `sem paredão entre as duas cidades (inclinação máx. ${(deg * 100).toFixed(0)}%)`);
 ok(s.dadosBase(B).chao.wmax === s.chaoBases[B.k].wmax, 'o app recebe a rampa encurtada');
 // a vizinha sai: a rampa do jogador volta ao tamanho de antes
 delete s.basesCla.nVizinha; s.refazerChaoBases();

@@ -1329,33 +1329,57 @@ func montar_mata(vila: Node3D) -> void:
 var _modelos_mata := {}
 var _mats_copa := {}
 var n_enfeite := 0
-# cidade de clã em cima de árvore de enfeite (o servidor não sabe delas): a árvore some e o herói não bate mais nela.
-# base_cla.do_servidor chama a cada lista de bases; os pedaços montados depois já pulam (_pedaco_enfeite)
+# cidade de clã, ou a estradinha dela, em cima de árvore de enfeite (o servidor não sabe delas): a árvore some e o herói
+# não bate mais nela. A cidade mudou ou acabou: a árvore volta (André 2026-12-24: "a não ser que elas voltem").
+# base_cla.do_servidor chama a cada lista de bases; os pedaços montados depois já saem certos (_pedaco_enfeite)
+var _enfeite_fora := {} # casa de 6 m -> [batidas (mov.mata) guardadas das árvores escondidas]
+var _enfeite_pedacos := {} # pedaço de 32 m -> true: onde pode ter árvore escondida
 func _na_cidade(x: float, z: float) -> bool:
-	return base_cla != null and not base_cla.cidade_em(x, z, 2.0).is_empty()
-func tirar_enfeite_das_cidades() -> void:
-	if n_enfeite == 0 or base_cla == null:
-		return
+	return base_cla != null and (not base_cla.cidade_em(x, z, 2.0).is_empty() or base_cla.na_estradinha(x, z))
+# as casas de "tam" m que as cidades e as estradinhas tocam
+func _casas_das_cidades(tam: float) -> Dictionary:
+	var d: Dictionary = base_cla.pedacos_estradinha(tam)
 	for B in base_cla.bases:
 		var ci = B.get("cid")
 		var r := float(ci.raio) + 2.0 if ci is Dictionary and ci.has("raio") else float(base_cla.D_base().pegada) + 2.0
-		var bx := float(B.x)
-		var bz := float(B.z)
-		if mov != null:
-			for i in range(floori((bx - r) / 6.0), floori((bx + r) / 6.0) + 1):
-				for j in range(floori((bz - r) / 6.0), floori((bz + r) / 6.0) + 1):
-					var l = mov.mata.get(Vector2i(i, j))
-					if l != null:
-						mov.mata[Vector2i(i, j)] = l.filter(func(o): return not (o.get("e", false) and _na_cidade(float(o.x), float(o.z))))
-		for i in range(floori((bx - r) / MATA_PEDACO), floori((bx + r) / MATA_PEDACO) + 1):
-			for j in range(floori((bz - r) / MATA_PEDACO), floori((bz + r) / MATA_PEDACO) + 1):
-				for pos in _enfeite_montadas.get(Vector2i(i, j), []):
-					var c = arvores_mata.get(pos)
-					if c != null and not c.get("caida", false) and _na_cidade(pos.x, pos.y):
-						c.caida = true
-						for parte in ["tronco", "copa"]:
-							if c.has(parte):
-								c[parte][0].set_instance_transform(c[parte][1], Transform3D(Basis().scaled(Vector3.ZERO), c.t.origin))
+		for i in range(floori((float(B.x) - r) / tam), floori((float(B.x) + r) / tam) + 1):
+			for j in range(floori((float(B.z) - r) / tam), floori((float(B.z) + r) / tam) + 1):
+				d[Vector2i(i, j)] = true
+	return d
+func tirar_enfeite_das_cidades() -> void:
+	if n_enfeite == 0 or base_cla == null:
+		return
+	if mov != null:
+		for k in _enfeite_fora: # devolve todas e tira de novo só as de agora
+			if not mov.mata.has(k):
+				mov.mata[k] = []
+			mov.mata[k].append_array(_enfeite_fora[k])
+		_enfeite_fora.clear()
+		for k in _casas_das_cidades(6.0):
+			var l = mov.mata.get(k)
+			if l == null:
+				continue
+			var some: Array = l.filter(func(o): return o.get("e", false) and _na_cidade(float(o.x), float(o.z)))
+			if not some.is_empty():
+				_enfeite_fora[k] = some
+				mov.mata[k] = l.filter(func(o): return not (o.get("e", false) and _na_cidade(float(o.x), float(o.z))))
+	var agora := _casas_das_cidades(MATA_PEDACO)
+	var ver := agora.duplicate()
+	ver.merge(_enfeite_pedacos)
+	_enfeite_pedacos = agora
+	for k in ver:
+		for pos in _enfeite_montadas.get(k, []):
+			var c = arvores_mata.get(pos)
+			if c == null:
+				continue
+			var some := _na_cidade(pos.x, pos.y)
+			if some == bool(c.get("caida", false)):
+				continue
+			c.caida = some
+			var t: Transform3D = Transform3D(Basis().scaled(Vector3.ZERO), c.t.origin) if some else c.t
+			for parte in ["tronco", "copa"]:
+				if c.has(parte):
+					c[parte][0].set_instance_transform(c[parte][1], t)
 var _enfeite_montadas := {} # Vector2i (pedaço de 32 m) -> [posições], das árvores de enfeite já montadas
 # o MultiMesh de um pedaço de árvores de enfeite (do mesmo jeito que as da mata de cima: giro, inclinação e cor da copa)
 func _pedaco_enfeite(idx: PackedInt32Array, v: int) -> Array:
@@ -1398,7 +1422,7 @@ func _pedaco_enfeite(idx: PackedInt32Array, v: int) -> Array:
 		if not _enfeite_montadas.has(kp):
 			_enfeite_montadas[kp] = []
 		_enfeite_montadas[kp].append(pos)
-		if _na_cidade(pos.x, pos.y): # dentro de cidade de clã: não aparece
+		if _na_cidade(pos.x, pos.y): # dentro de cidade de clã ou na estradinha dela: não aparece
 			info.caida = true
 			t = Transform3D(Basis().scaled(Vector3.ZERO), t.origin)
 		if mms.has("tronco"):

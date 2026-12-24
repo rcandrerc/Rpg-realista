@@ -3,13 +3,9 @@
 // como jogador do modo leve; estranho que pede amizade leva recusa; conversa no Local e no privado; com apreço vira amigo,
 // aparece na lista e aceita time; tirar ele da lista dói; o pulo quando trava; o save volta igual; nada dos outros bots.
 // Uso: node ferramentas/testes/keingeam-mundo.mjs
-import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
+import { ok, K, T0, mundo, prontos } from './_keingeam-mundo-base.mjs'; // relógio fixo e sorte com semente
 import { readFileSync } from 'node:fs';
-import { Simulacao, MAPA_CLAREIRA, KEINGEAM, LORE, CLA } from '../../shared/index.js';
-import './_tudo-aberto.mjs';
-const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
-const K = KEINGEAM, T0 = Date.parse('2026-12-24T03:00:00Z'); // meia-noite de Brasília
-K.dia.extras = []; // sessões extras do André não entram no teste
+import { Simulacao, MAPA_CLAREIRA, LORE, CLA } from '../../shared/index.js';
 
 // 1) sem o servidor ligar, ele não existe (testes e simuladores dos outros bots ficam como estavam)
 {
@@ -18,21 +14,6 @@ K.dia.extras = []; // sessões extras do André não entram no teste
   ok(!s.kein && !s.jogadores.has(K.id), 'desligado: nem cabeça nem corpo');
   ok(!s.amigosIa.some((x) => x.AMIGA?.conta === K.conta), 'não entra na lista dos bots (amigosIa)');
 }
-
-// o mundo de teste: relógio de verdade = base + tempo da simulação
-function mundo(salvo = null, semente = 11) {
-  const s = new Simulacao(MAPA_CLAREIRA);
-  const w = { s, base: 0 };
-  const k = s.ligarKeingeam(salvo, () => w.base + s.tempo * 1000);
-  if (!salvo) k.cab.s.r = semente;
-  w.k = k;
-  w.sessao = () => { const D = k.cab.acordar(T0 + 6 * 3600e3 + (w.dias || 0) * 86400e3); return D.sessoes[0]; };
-  w.entrar = () => { const x = w.sessao(); w.base = x.de + 500 - s.tempo * 1000; w.passos(25); return x; };
-  w.passos = (n) => { const ev = []; for (let i = 0; i < n; i++) ev.push(...s.passo(1 / 20)); return ev; };
-  w.segundos = (seg) => w.passos(Math.round(seg * 20));
-  return w;
-}
-const prontos = (s, j) => { j.criando = false; j.ciente = true; return j; };
 
 // 2) entra na hora da sessão, como jogador do modo leve, rapaz, com a roupa que a cabeça escolheu
 const w = mundo();
@@ -188,28 +169,6 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
   ok(W.s.precisaKeingeam(k, t)?.tipo !== 'ajuda', 'mortes antigas não contam');
 }
 
-// 8e) Keingeam jogador, a cidade (André 24/12 12:26): numa sessão de cidade ele faz machado e picareta, funda a cidade num
-// lugar que o jogo aceita e entrega lenha e pedra na Casa do Governador, tudo pelos comandos do jogador
-{
-  const W = mundo(); const x = W.sessao(); x.o = 'cidade'; x.ate = x.de + 10 * 3600e3; W.entrar();
-  const k = W.k, jk = k.j; jk.prog.nivel = 39; W.s.cla(K.id, { acao: 'fundar', nome: 'Teste Kein' });
-  let B = null, C = null;
-  for (let m = 0; m < 120 && !C?.gov?.fim; m++) { W.segundos(60); B = W.s.baseDe(jk); C = B && W.s.cidadeDe(B); }
-  ok(jk.prog.mochila.some((o) => o?.k === 'machado') && jk.prog.mochila.some((o) => o?.k === 'picareta'), 'fez machado e picareta na mochila');
-  ok(B && !W.s.motivoLugarBase(jk, B.x, B.z, B.raca, Object.values(W.s.basesCla).filter((o) => o !== B)), `fundou a cidade num lugar válido (${B?.x}, ${B?.z})`);
-  ok(C?.gov?.fim, `entregou a Casa do Governador (${JSON.stringify(C?.gov?.m)})`);
-  ok(k.cab.s.log.some((l) => l.o === 'cidade' && /entregou/.test(l.texto)), 'o diário dele conta o que fez na cidade');
-  // 8f) parte B, a Era 2 (Aldeia): com a Casa do Governador pronta ele põe 2 casas, o Lenhador e a Pedreira na planta e
-  // entrega o material, deposita o ouro do Nv 2 no cofre (Baú do Clã, dentro do Armazém) e guarda lá a lenha e a pedra do Nv 2
-  jk.prog.ouro = 3000; W.s.govPronta(B);
-  const N = CLA.niveis[2], bau = () => W.s.bauDoCla({ conta: jk.conta }).itens, tem = (k) => bau().reduce((n, o) => n + (o?.k === k ? o.n : 0), 0);
-  const feito = () => W.s.requisitosEraCidade(B).every((q) => q[1] || !q[2]) && jk.prog.cla.cofre >= N.ouro && tem('lenha') >= N.mat.lenha && tem('pedra') >= N.mat.pedra;
-  for (let m = 0; m < 240 && !feito(); m++) { W.segundos(60); if (m % 20 === 19) for (const p of C.pr) if (p.obra > 0 && !p.f) p.obra = 0; } // o tempo das obras passa
-  ok(W.s.requisitosEraCidade(B).every((q) => q[1] || !q[2]), `fez os prédios da Era 2 (${C.pr.map((p) => p.t).join(', ')})`);
-  ok(jk.prog.cla.cofre >= N.ouro && jk.prog.ouro >= K.jogo.cidade.reserva, `pôs ${jk.prog.cla.cofre} de ouro no cofre e guardou ${jk.prog.ouro} para ele`);
-  ok(tem('lenha') >= N.mat.lenha && tem('pedra') >= N.mat.pedra, `guardou no Baú do Clã ${tem('lenha')} lenha e ${tem('pedra')} pedra`);
-}
-
 // 8c) "Ver clãs" do André (24/12 11:03): o Keingeam aparece na lista, com Ver (câmera) e Ver menu, só olhando; outra conta nada
 {
   const W = mundo(); W.entrar();
@@ -230,7 +189,7 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
 
 {
   const ler = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
-  const meu = ler('shared/keingeam-jogo.js') + ler('shared/keingeam-cidade.js');
+  const meu = ler('shared/keingeam-jogo.js') + ler('shared/keingeam-cidade.js') + ler('shared/keingeam-bolsa.js');
   ok(!/from '\.\/(amiga|regra-bot|cla|revanche)\.js'/.test(meu), 'o jogo dele não importa o cérebro dos bots');
   ok(!/keingeam|KEINGEAM/i.test(ler('shared/amiga.js') + ler('shared/regra-bot.js')), 'o cérebro dos bots não sabe dele');
 }
