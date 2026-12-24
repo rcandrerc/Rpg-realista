@@ -25,6 +25,9 @@ const INTENCOES = [
   ['xingamento', /\b(idiota|burro|lixo|noob|merda|otario|imbecil|inutil|fdp|vsf|vtnc|cala a boca|babaca|corno|retardado|bosta)\b/],
   ['desculpa', /\b(desculpa|desculpe|foi mal|perdao|perdoa|sorry|mals)\b/],
   ['ajuda', /\b(me ajuda|ajuda aqui|socorro|help|to morrendo|me salva|cola aqui|vem me ajudar)\b/],
+  // "tem passe?" (André 24/12: perguntou se ele tinha passe da dungeon e ouviu "haha, faz sentido"): responde pelo que ele
+  // tem de verdade na mochila (ctx.passes, contado pelo corpo em keingeam-jogo.js)
+  ['passe', /\b(passe|passes|pass|ticket|tiquete)\b/],
   ['conviteTime', /\b(entra|vem|bora|vamo|vamos)\b.*\b(time|grupo|party|pt)\b|\btime\s*\?/],
   ['conviteCaca', /\b(bora|vamo|vamos|partiu|quer)\b.*\b(caca|cacar|upar|up|farm|farmar|grind|matar|dungeon|boss|raid|pvp|duelo)\b|\b(caca|upar|farmar|dungeon)\s*\?/],
   // vida real (HISTORIA_KEINGEAM em keingeam-historia.js): ele é gente que joga, então responde idade, nome, trabalho e cidade dele
@@ -36,6 +39,9 @@ const INTENCOES = [
   ['plantas', /\b(planta|plantas|jardim|horta|vaso|samambaia|orquidea|suculenta|cacto)\b/],
   ['mora', /\b(mora onde|onde (vc|voce|tu) mora|de onde (vc|voce|tu) e|qual (sua|tua) cidade|(vc|voce|tu) e de onde|mora em que)\b/],
   ['quem', /\b(quem e (vc|voce)|seu nome|teu nome|como (vc|voce|tu) se chama|como te chamo|me fala de (vc|voce)|quem (vc|voce) e)\b/],
+  // "você gosta de banana?", "curte pizza?", "do u like banana" (André 24/12: respondeu "Verdade kk" para isso): opinião
+  // sobre a coisa (gostaDe pega a coisa e ele diz se gosta, pela HISTORIA ou pelo jeito dele)
+  ['gostaDe', /\b(vc|voce|ce|tu|u|you|ya)\s+(gosta|curte|ama|odeia|like|likes|love|hate)\b|\b(o que|oq|que|q)\s+(vc|voce|ce|tu)\s+acha\s+(de|do|da|dos|das)\b|^(gosta|curte|like|likes|love)\s+(de|do|da|dos|das)?\s*\w+/],
   ['gosta', /\b(do que (vc|voce) gosta|gosta de que|arma favorita|curte o que|o que (vc|voce) curte)\b/],
   ['humorQ', /\b(ta bravo|ta chateado|ta triste|ta feliz|ta de mal|qual foi|ta puto|ta irritado|ta bolado|ta com raiva)\b/],
   ['oqueFaz', /\b(fazendo o que|o que (vc|voce) ta fazendo|q (vc|voce) ta fazendo|ta onde|onde (vc|voce) ta|ta fazendo o que|fazendo oq)\b/],
@@ -67,7 +73,18 @@ export function lerXingo(texto) {
   const resto = t.replace(new RegExp(PALAVRAO.source, 'g'), ' ').replace(chama ? new RegExp(APELIDO.source, 'g') : /$^/, ' ').replace(/[\s,]+/g, ' ').trim();
   return { tem, alvo, chama, amistoso: AMISTOSO.test(t), resto };
 }
-export function intencao(texto) { const t = sem(texto); for (const [nome, re] of INTENCOES) if (re.test(t)) return nome; return 'outro'; }
+export function intencao(texto) { const t = sem(texto); for (const [nome, re] of INTENCOES) if (re.test(t)) return nome; return ingles(t) ? 'ingles' : pergunta(t) || curtoSemSentido(t) ? 'naoSei' : 'outro'; }
+// "fa ak" (André 24/12, digitou errado) levou "Falou tudo.": texto curto que não bate em nada é erro de digitação, não opinião
+function curtoSemSentido(t) { return t.replace(/[^a-z]/g, '').length <= 5 && !/(kk|haha|rs)/.test(t); }
+// pergunta que ele não sabe responder: não concorda ("Verdade kk"), responde como quem não sabe ou pede pra explicar
+const PERGUNTA = /\?|^(o que|oq|q |que |qual|quais|quando|onde|aonde|por que|porque|pq|como|quem|quanto|quantos|quantas|sera|vc |voce |tu |ce |sabe|conhece|ja |tem |pode)/;
+export function pergunta(t) { return PERGUNTA.test(sem(t)); }
+// inglês: ele é brasileiro, de Aracaju; entende o básico e zoa de volta em português
+const INGLES = /\b(do|does|you|u|what|why|how|where|who|are|is|the|like|love|hello|hi|hey|please|thanks|thank|yes|my|your|ur|wanna|lets|play|good|bad|friend)\b/g;
+export function ingles(t) { const m = sem(t).match(INGLES) || []; return m.length >= 2 && !/\b(voce|vc|que|nao|sim|tu|eu|ta|de|pra|com)\b/.test(sem(t)); }
+// a coisa de "você gosta de X" / "do u like X"
+const COISA = /\b(?:gosta|curte|ama|odeia|like|likes|love|hate|acha)\s+(?:de |do |da |dos |das |of |the |a |an )?([\w\s]{2,30}?)\s*[?!.]*$/;
+export function coisaDe(texto) { const m = sem(texto).match(COISA); return m ? m[1].trim() : null; }
 
 // faixas que escolhem a fala: humor (r ruim, n normal, b bom) e relação (e estranho, c conhecido, a amigo, p próximo)
 const faixaHumor = (h) => (h < -0.25 ? 'r' : h > 0.3 ? 'b' : 'n');
@@ -295,13 +312,18 @@ export class Keingeam {
     else if (!P.conversouDia || P.conversouDia !== diaBR(t)) { P.conversouDia = diaBR(t); this.evento(conta, nome, 'conversa', t); }
     P.conhece = true;
     // a mesma pergunta de novo em poucos minutos: gente responde "já falei"
-    const mesma = P.ultimaIt === it && t - (P.ultimaItT || 0) < 4 * 60e3 && !['outro', 'risada', 'oi', 'tchau'].includes(it);
+    const mesma = P.ultimaIt === it && t - (P.ultimaItT || 0) < 4 * 60e3 && !['outro', 'risada', 'oi', 'tchau', 'naoSei', 'gostaDe', 'ingles', 'passe'].includes(it);
     P.repete = mesma ? (P.repete || 0) + 1 : 0; P.ultimaIt = it; P.ultimaItT = t;
     if (P.repete >= 1) return P.repete >= 3 ? null : this.falar('repetiu', P, t);
     if (it === 'conviteCaca' || it === 'conviteTime' || it === 'ajuda') return this.decidirConvite(P, it, t, ctx);
     if (it === 'humorQ') return this.falar(P.magoa > 0.3 ? 'humorMagoado' : 'humorQ', P, t);
     if (it === 'desculpa') return this.falar(P.magoa > 0.4 ? 'desculpaNao' : 'desculpa', P, t);
     if (it === 'xingamento' && !P.amigo && P.apreco < -20) return this.sorte() < 0.5 ? null : this.falar('xingamento', P, t);
+    if (it === 'gostaDe') return this.opiniao(coisaDe(texto), P, t, ingles(texto));
+    if (it === 'passe') { this.passes = ctx.passes | 0; const f = this.falar(this.passes > 0 ? 'temPasse' : 'semPasse', P, t); this.passes = null; return f; }
+    // ele acabou de chamar pra algo e a pessoa respondeu com pergunta ou coisa que ele não entendeu: segue no assunto
+    // (André 24/12: "ele não lembra nem a pergunta anterior"), em vez de mudar de assunto ou concordar à toa
+    if ((it === 'naoSei' || it === 'outro') && P.esperando && t <= P.esperando.fim) return this.falar('assuntoConvite', P, t);
     return this.falar(it, P, t);
   }
   // convite para caçar / time / ajuda: aceita, recusa ou deixa para depois, pelo que está fazendo, humor e apreço
@@ -365,6 +387,24 @@ export class Keingeam {
   juntar(o, t) { this.s.junto = { o, ate: t + 90 * 60e3 }; this.s.atividade = o; }
   falarCom(chave, P, t) { const f = this.falar(chave, P, t); return f ? { tipo: 'fala', conta: P.conta || Object.keys(this.s.pessoas).find((k) => this.s.pessoas[k] === P), ...f } : null; }
 
+  // opinião sobre uma coisa: o que está na história dele (plantas, cachorro, surf) ele gosta; o resto é o gosto dele, sorteado
+  // uma vez por coisa e guardado (pergunta de novo, mesma resposta: gente não muda de gosto a cada mensagem)
+  opiniao(coisa, P, t, emIngles = false) {
+    if (!coisa) return this.falar(emIngles ? 'ingles' : 'naoSei', P, t);
+    const c = coisa.toLowerCase(), G = (this.s.gostos ||= {});
+    if (G[c] === undefined) {
+      const H = HISTORIA_KEINGEAM, ama = /planta|jardim|cachorro|cao|dog|aquiles|surf|mar|praia|onda|jogo|rpg|caca|cacar|espada|cajado|magia|upar|pvp|dungeon/.test(c) || (H.gostaVidaReal || []).some((g) => c.includes(g));
+      const odeia = /dentista|motor|broca|segunda|chuva|lag|bug|lagado/.test(c);
+      G[c] = ama ? 2 : odeia ? -1 : [1, 1, 0, -1][Math.floor(this.sorte() * 4)];
+      const ks = Object.keys(G); if (ks.length > 200) delete G[ks[0]];
+    }
+    this.coisa = coisa;
+    const v = G[c], chave = v >= 2 ? 'gostaMuito' : v === 1 ? 'gostaSim' : v === 0 ? 'gostaMeio' : 'gostaNao';
+    const f = this.falar(chave, P, t);
+    if (f && emIngles) f.fala = this.pega(FALAS.inglesAntes).t + ' ' + f.fala;
+    this.coisa = null;
+    return f;
+  }
   // escolhe a fala da biblioteca pela situação, humor e relação, sem repetir as últimas; preenche {nome}, {atividade}...
   falar(chave, P, t) {
     const lista = FALAS[chave] || FALAS.outro, h = faixaHumor(this.s.humor), r = faixaRelacao(P);
@@ -389,7 +429,7 @@ export class Keingeam {
     const V = HISTORIA_KEINGEAM, roupa = LORE.pecas[this.s.dia?.roupa]?.[0]?.toLowerCase() || 'roupa nova';
     return txt.replace(/\{idade\}/g, String(V.idade)).replace(/\{nomeReal\}/g, V.nomeReal).replace(/\{profissao\}/g, V.profissao).replace(/\{cidade\}/g, V.cidade).replace(/\{cachorro\}/g, V.cachorro?.nome || '').replace(/\{esposa\}/g, V.esposa || '').replace(/\{apelido\}/g, V.apelido || V.nomeReal)
       .replace(/\{nome\}/g, () => (P?.irmao && this.sorte() < (HISTORIA_KEINGEAM.irmao?.chance ?? 0)) ? HISTORIA_KEINGEAM.irmao.apelido : (P?.nome || 'você')).replace(/\{atividade\}/g, ATIVIDADES[this.s.atividade] || 'andando por aí')
-      .replace(/\{lugar\}/g, m?.lugar || this.s.lugar || 'Clareira').replace(/\{nivel\}/g, String(this.s.nivel)).replace(/\{cla\}/g, this.s.cla || 'o clã').replace(/\{roupa\}/g, roupa)
+      .replace(/\{lugar\}/g, m?.lugar || this.s.lugar || 'Clareira').replace(/\{coisa\}/g, this.coisa || 'isso').replace(/\{passes\}/g, String(this.passes ?? 0)).replace(/\{nivel\}/g, String(this.s.nivel)).replace(/\{cla\}/g, this.s.cla || 'o clã').replace(/\{roupa\}/g, roupa)
       .replace(/\{arma\}/g, this.s.arma === 'Magia' ? 'cajado' : this.s.arma === 'Espada' ? 'espada' : 'caçar')
       .replace(/\{armaGosto\}/g, this.s.arma === 'Magia' ? 'Cajado. Bater de perto é pra quem não sabe mirar kk' : this.s.arma === 'Espada' ? 'Espada. Nada de cajado, isso é pra quem tem medo de chegar perto.' : 'Ainda tô testando espada e cajado. O que render mais eu fico.');
   }
