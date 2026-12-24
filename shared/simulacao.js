@@ -44,6 +44,7 @@ import { Base } from './base.js'; // base do clã (André 2026-11-22)
 import { Jantar } from './jantar.js'; // jantar do clã na Mesa do Clã (André 2026-11-25)
 import { TimeClas } from './time-clas.js'; // time entre líderes de clã (André 2026-11-27)
 import { Corrida } from './corrida.js'; // Dungeons de Aethra: a corrida do time (André 2026-12-03)
+import { KeingeamMundo } from './keingeam-jogo.js'; // Keingeam no mundo (André 2026-12-23): corpo e jogo dele, separados dos outros bots
 import { CORRIDA, DUNGEON_MONTANHA, DUNGEONS } from './dados.js';
 import { dentroDeDungeon, noDungeon, pertoDaDungeon } from './dungeon.js';
 import { Guilda } from './guilda.js'; // Guilda dos Aventureiros (André 2026-11-18)
@@ -2588,6 +2589,7 @@ export class Simulacao {
       j.pedidosRec = mapa(pedidos.rec); j.pedidosEnv = mapa(pedidos.env);
       if (j.pedidosRec.size) this.evento({ t: 'aviso', para: j.id, texto: `Pedidos de amizade: ${j.pedidosRec.size}` });
     }
+    if (this.kein) this.amigosKeingeam(j); // a amizade com o Keingeam fica na cabeça dele (shared/keingeam-jogo.js)
     this.enviarAmigos(j);
     for (const o of this.jogadores.values()) if (o !== j && o.amigos?.has(j.conta)) {
       this.evento({ t: 'aviso', para: o.id, texto: `Seu amigo ${j.nome} entrou no jogo` });
@@ -2640,6 +2642,7 @@ export class Simulacao {
       const tira = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR'), k = tira(termo);
       if (AMIGOS.bots) for (const x of this.amigosIa) if (x.amiga && !this.outraRaca(j, x.amiga) && this.amigoBotOk(x, j) && tira(x.AMIGA.nome).includes(k) && !achou.some((a) => a.c === x.AMIGA.conta)) achou.unshift({ c: x.AMIGA.conta, nome: x.AMIGA.nome, npc: 1 });
     }
+    if (this.kein) this.buscaKeingeam(termo, achou); // o Keingeam aparece na busca como jogador (shared/keingeam-jogo.js)
     achou = achou.filter((a) => a.c !== j.conta).slice(0, AMIGOS.buscaMax);
     j.busca = new Map(achou.map((a) => [a.c, a.nome])); // só dá para pedir quem apareceu na busca
     const onde = (c) => (this.porConta(c) ? 1 : this.onlineFora?.(c) ? 2 : 0);
@@ -2649,6 +2652,7 @@ export class Simulacao {
   }
   amigoPedirConta(j, c) {
     const aviso = (texto, para = j.id) => this.evento({ t: 'aviso', para, texto });
+    if (this.ehKeingeam?.(c)) return j.busca?.has(c) ? this.pedidoKeingeam(j) : undefined; // ele decide pela cabeça dele (shared/keingeam-jogo.js)
     const npc = this.amigosIa.find((x) => x.amiga && x.AMIGA.conta === c);
     if (npc && this.recusaGuerra(j, npc.amiga)) return; // Chama x Geada: a outra raça não vira amigo
     if (npc) return AMIGOS.bots && j.busca?.has(c) ? npc.pedidoAmizadeAmiga(j.id) : undefined; // Cecília/Dario respondem na hora (André 2026-11-16)
@@ -2674,6 +2678,7 @@ export class Simulacao {
   amigoAceitarConta(j, c) {
     const aviso = (texto, para = j.id) => this.evento({ t: 'aviso', para, texto });
     if (!j.pedidosRec.has(c)) return;
+    if (this.ehKeingeam?.(c)) return this.respostaMeuPedidoKeingeam(j, true); // o pedido que o Keingeam mandou
     const nome = j.pedidosRec.get(c);
     if (j.amigos.size >= AMIGOS.max) return aviso(`Sua lista já tem ${AMIGOS.max} amigos`);
     let cheia = false; this.noJogo(c, (o) => { if (o.amigos.size >= AMIGOS.max) cheia = true; });
@@ -2691,6 +2696,7 @@ export class Simulacao {
   }
   amigoRecusarConta(j, c) {
     if (!j.pedidosRec.has(c)) return;
+    if (this.ehKeingeam?.(c)) return this.respostaMeuPedidoKeingeam(j, false);
     this.tirarPedidos(j.conta, c);
     this.noJogo(c, (o, s) => { s.evento({ t: 'aviso', para: o.id, texto: `${j.nome} recusou o pedido de amizade` }); s.enviarAmigos(o); });
     this.enviarAmigos(j);
@@ -2711,6 +2717,7 @@ export class Simulacao {
     if (m.acao === 'recusarC') return this.amigoRecusarConta(j, String(m.c || ''));
     if (m.acao === 'remover') {
       const c = String(m.c || ''), npc = this.amigosIa.find((x) => x.AMIGA.conta === c);
+      if (this.ehKeingeam?.(c)) return j.amigos.has(c) ? this.removidoKeingeam(j) : undefined; // ele lembra (shared/keingeam-jogo.js)
       if (npc && npc.desfazerAmizadeAmiga(j)) { this.enviarAmigos(j); return aviso(`${npc.AMIGA.nome} saiu da sua lista de amigos`); }
       if (!j.amigos.has(c)) return;
       const nome = j.amigos.get(c);
@@ -5233,6 +5240,7 @@ export class Simulacao {
     this._posInim = null; this._janelaInim = true;
     try {
       for (const ctx of this.amigosIa) ctx.passoAmiga(dt); // Cecília e Dario decidem o que fazer (como jogadores sem celular)
+      if (this.kein) this.passoKeingeam(dt); // Keingeam: joga como um jogador do modo leve (shared/keingeam-jogo.js)
       for (const j of this.jogadores.values()) { // modo leve: o servidor anda o herói (shared/leve.js); no carrinho, gasta combustível e não entra na água
         if (!j.leve) { const x0 = j.x, z0 = j.z; this.passoJogador(j, dt); if (j.bot && j.veiculo === 'carrinho') try { this.leveAndouVeiculo(j, x0, z0); } catch (e) { console.error('caravana: carrinho deu erro:', e); } continue; } // líder bot dirigindo (caravana): gasta combustível e não entra na água
         const x0 = j.x, z0 = j.z;
@@ -5927,6 +5935,7 @@ Object.assign(Simulacao.prototype, Revanche); // revanche do líder de clã bot 
 Object.assign(Simulacao.prototype, Cla); // clã e recrutas (André 2026-11-22, shared/cla.js)
 Object.assign(Simulacao.prototype, Leve); // modo leve pelo painel do clã (André 2026-11-25, shared/leve.js)
 Object.assign(Simulacao.prototype, Corrida); // Dungeons de Aethra (André 2026-12-03, shared/corrida.js)
+Object.assign(Simulacao.prototype, KeingeamMundo); // Keingeam no mundo (André 2026-12-23, shared/keingeam-jogo.js): fora do cérebro único, só existe se o servidor ligar
 Object.assign(Simulacao.prototype, Base); // base do clã (André 2026-11-22, shared/base.js)
 Object.assign(Simulacao.prototype, Cidade); // a base é a cidade do clã: Era, prédios e farm (shared/cidade.js)
 Object.assign(Simulacao.prototype, Jantar); // jantar do clã (André 2026-11-25, shared/jantar.js)
