@@ -436,10 +436,10 @@ export class Keingeam {
   doPassado(P, n, it, t) {
     const pode = (h) => P.irmao || h.todos, lista = (this.privado || []).filter(pode); if (!lista.length) return null;
     const h = lista.find((x) => new RegExp(x.re).test(n)), S = P.passado;
-    if (h) { P.passado = { id: h.id, t, n: 0 }; return this.falarPassado(h, h.falas, 'falas', P, t); }
+    if (h) { P.passado = { id: h.id, t, n: 0 }; P.passadoT = t; return this.falarPassado(h, h.falas, 'falas', P, t); }
     const s = S && t - S.t < 6 * 60e3 && S.n < 3 && SEGUE.has(it) && lista.find((x) => x.id === S.id);
     if (!s?.seguir?.length) { if (S && !SEGUE.has(it)) P.passado = null; return null; }
-    S.n++; S.t = t; return this.falarPassado(s, s.seguir, 'seguir', P, t);
+    S.n++; S.t = P.passadoT = t; return this.falarPassado(s, s.seguir, 'seguir', P, t);
   }
   falarPassado(h, textos, parte, P, t) {
     const chave = 'passado'; this.deFora = textos.map((x, i) => ({ id: `passado.${h.id}.${parte}.${i}`, h: '*', r: '*', t: x }));
@@ -544,7 +544,7 @@ export class Keingeam {
     if (this.sorte() > 0.35 + this.s.humor * 0.2) return null;
     // memória da semana: às vezes volta num assunto que a pessoa trouxe outro dia
     if (this.s.humor > -0.3 && this.sorte() < K.memoria.puxa) { const v = this.assuntoAntigo(P, t); if (v) return this.comAssunto(v[0], this.quandoFoi(v[1], t), () => this.falarCom('puxaAssunto', P, t)); }
-    { const L0 = P.irmao ? (this.privado || []).filter((h) => h.puxa?.length) : []; if (L0.length && this.sorte() < 0.15) { const h = this.pega(L0); P.passado = { id: h.id, t, n: 0 }; return { tipo: 'fala', conta: P.conta, ...this.falarPassado(h, h.puxa, 'puxa', P, t) }; } }
+    { const L0 = P.irmao ? (this.privado || []).filter((h) => h.puxa?.length) : []; if (L0.length && this.sorte() < 0.15) { const h = this.pega(L0); P.passado = { id: h.id, t, n: 0 }; P.passadoT = t; return { tipo: 'fala', conta: P.conta, ...this.falarPassado(h, h.puxa, 'puxa', P, t) }; } }
     const assunto = this.s.humor < -0.3 ? 'reclama' : this.s.atividade === 'cacar' && !c.ocupado && this.sorte() < 0.5 ? 'chamaCaca' : this.pega(['comenta', 'comenta', 'pergunta']);
     if (assunto === 'chamaCaca') P.esperando = { chave: 'puxa', t, fim: t + 10 * 60e3 };
     return this.falarCom(assunto, P, t);

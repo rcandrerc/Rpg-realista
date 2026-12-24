@@ -14,6 +14,7 @@ var st := {} # números do herói: vidaMax, manaMax, defesa, danoFisico...
 var xp_prox := 16
 var teste := false # conta de teste do André: o menu mostra os botões de mudar o nível (o servidor confere)
 var teste_reset := false # só a conta do André: botão "Resetar líderes" no painel do clã (LIDERES_CLA.reset)
+var kein_ia := {} # só a conta do André: IA do Keingeam {on, resta, total, chave} (server/index.js keinIa); vazio = sem botão
 var ver_clas := false # só a conta do André: "Ver clãs" no menu do Clã (CONTA_TESTE.verClas)
 var mudou := false # o menu redesenha quando muda
 var diarias: Dictionary = {} # missões diárias (André 2026-11-16): o resumo do servidor (shared/diarias.js diariasInfo)

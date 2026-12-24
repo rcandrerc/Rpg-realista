@@ -11,7 +11,7 @@ import wsTransport from '@colyseus/ws-transport';
 import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, KEINGEAM, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME, relatorioTeleportes, teleportesParaSalvar, carregarTeleportes, CLA } from '@rpg/shared';
 import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from './contas.js';
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
-import { falaIaKeingeam } from './keingeam-ia.js'; // IA de teste só da fala do Keingeam, desligada de fábrica (KEINGEAM.ia)
+import { falaIaKeingeam, estadoIaKeingeam } from './keingeam-ia.js'; // IA de teste só da fala do Keingeam; o André liga em Configurações
 import { passadoKeingeam } from './keingeam-passado.js';
 import { DiarioBots, DIARIO_BOTS } from './diario-bots.js'; // as 24 h dos bots para o relatório das 9h (André 2026-12-22)
 import { Alarmes, ALARMES, BUG_OK } from './alarmes.js'; // alarmes "travou sem avisar" e o Reportar bug (André 2026-12-09)
@@ -44,6 +44,12 @@ partes.ligarGc(); partes.ligarMaquina(); // e, por janela, a coleta de lixo do N
 const salas = new Set(); // salas abertas (para tirar da sala quem apagou a conta)
 // Keingeam (André 2026-12-23, shared/keingeam-jogo.js): joga numa sala só (a do mundo sempre ligado; sem ela, a primeira que abrir)
 let keinSala = null;
+// IA do Keingeam: ligada ou não e quantas respostas faltam no dia, só para a conta do André (Configurações, 2026-12-24)
+function iaKeingeamParaAndre() {
+  const s = keinSala?.sim.kein?.cab.s; if (!s || !KEINGEAM.ia.ligado) return;
+  const e = estadoIaKeingeam((s.ia ||= { on: false }));
+  for (const sala of salas) for (const j of sala.sim.jogadores.values()) if (j.testador && !j.bot) sala.sim.evento({ t: 'keinIa', para: j.id, ...e });
+}
 const KEIN_SAVE = 'keingeam'; // a cabeça e o progresso dele, na tabela mundo
 // medidor de grind dos jogadores (André 2026-11-28: "mapeie aí o tempo que eu vou gastar de grind em cada nível"; "Quero que
 // meça Yukimei e quero que meça Luísa"): só lê, a cada segundo, o estado do herói de cada conta de gente e soma o tempo por
@@ -202,7 +208,7 @@ class SalaClareira extends Room {
     // reiniciar); nasceu, caiu ou soltou Mítico: aviso no chat geral de todo mundo online
     if (contas) this.sim.nivelTetoNpc = contas.nivelMaisAlto(); // NPCs nunca passam do jogador mais alto (André 2026-11-11)
     if (contas && salas.size === 1) this.npcsForaDoMundo(true); // primeira sala aberta: os aventureiros fora do mundo evoluem pelo tempo vazio
-    if (KEINGEAM.jogo.ligado && !keinSala && (opcoes?.mundoSempre === true || !(MUNDO_SEMPRE.ligado && contas))) { keinSala = this; this.sim.ligarKeingeam(contas ? contas.lerMundo(KEIN_SAVE) : null); this.sim.falaIaKein = falaIaKeingeam; this.sim.kein.cab.privado = passadoKeingeam(); }
+    if (KEINGEAM.jogo.ligado && !keinSala && (opcoes?.mundoSempre === true || !(MUNDO_SEMPRE.ligado && contas))) { keinSala = this; this.sim.ligarKeingeam(contas ? contas.lerMundo(KEIN_SAVE) : null); this.sim.falaIaKein = falaIaKeingeam; this.sim.avisarIaKein = iaKeingeamParaAndre; this.sim.kein.cab.privado = passadoKeingeam(); }
     if (contas) { this.sim.carregarBosses(contas.lerMundo('bosses')); this.sim.aoBosses = (est) => contas.gravarMundo('bosses', est); }
     if (contas) { this.sim.carregarGuerraMes(contas.lerMundo('guerra_mes')); this.sim.aoGuerraMes = (est) => contas.gravarMundo('guerra_mes', est); } // Patente de Guerra: o placar do mês (shared/patente.js)
     if (contas) this.sim.nomesContas = () => contas.nomesEmUso(); // nome único dos recrutas (André 2026-12-08): heróis e recrutas de todas as contas
@@ -424,6 +430,12 @@ class SalaClareira extends Room {
     this.ouvir('bug', (c, m) => {
       const r = alarmes.bug(this.sim, c, m, { passoMs: carga.ms, picoMs: carga.pico, salas: salas.size });
       if (r) this.sim.evento({ t: 'aviso', para: c.sessionId, texto: r }); // r === BUG_OK: o banco recebe no salvarAlarmes do minuto
+    });
+    // Configurações > IA do Keingeam: sem "on" só pergunta como está; com "on" liga ou desliga. Só a conta do André
+    this.ouvir('keinIa', (c, m) => {
+      const s = keinSala?.sim.kein?.cab.s; if (!s || !this.sim.jogadores.get(c.sessionId)?.testador) return;
+      if (typeof m?.on === 'boolean') { (s.ia ||= {}).on = m.on; keinSala.salvarKeingeam(true); }
+      iaKeingeamParaAndre();
     });
     // medidor de ping: devolve na hora o número que o jogo mandou (o jogo mede quanto tempo levou a volta)
     // e o pior passo do servidor nos últimos ~3 s (app Godot: aviso "Servidor lento" no lugar do ping; André 2026-11-12)

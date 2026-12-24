@@ -1801,6 +1801,11 @@ func evento(ev: Dictionary) -> void:
 			if m.criador and m.criador.aberto():
 				m.criador.aviso_servidor(str(ev.texto))
 			return
+		"keinIa": # só a conta do André: IA do Keingeam ligada ou não e quantas respostas faltam no dia (Configurações)
+			m.P.kein_ia = ev
+			if m.menu_topo:
+				m.menu_topo.ia_mudou()
+			return
 		"nomeUsado": # criador: o nome já é de outra conta; a próxima foto (ainda criando) abre o criador de novo
 			_nome_recusado = str(ev.get("nome", ""))
 			_erro_nome = str(ev.get("texto", ""))
