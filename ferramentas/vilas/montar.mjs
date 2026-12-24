@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { NodeIO, Document, PropertyType } from '@gltf-transform/core';
 import { mergeDocuments, dedup, prune, join, unpartition, weld, transformMesh, simplify } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import { CASAS_VILA, ENFEITES_VILA, CIDADE_AURORA, RIO_CLARO, LOJAS, CIDADE_PREDIOS } from './pecas.mjs';
+import { CASAS_VILA, ENFEITES_VILA, CIDADE_AURORA, RIO_CLARO, LOJAS, CIDADE_PREDIOS, VILA_RUSTICA, PALHA } from './pecas.mjs';
 
 const FONTES = process.env.FONTES || path.resolve('../New-Game-Anime-fontes');
 const AQUI = path.dirname(new URL(import.meta.url).pathname);
@@ -36,6 +36,7 @@ function tingir(arquivo, conta) { // conta em Python sobre r, g, b (0-255) -> (r
   return fs.readFileSync(sai);
 }
 const MAT_AURORA = {}; // nome do material do kit -> material da cidade
+const MAT_VELHA = {}; // vila inicial rústica: nome do material -> o mesmo envelhecido (só nos modelos de VILA_RUSTICA)
 {
   const tex = (nome, buf) => alvo.createTexture(nome).setImage(buf).setMimeType('image/png');
   const comTex = (nome, t) => alvo.createMaterial(nome).setBaseColorTexture(t).setDoubleSided(true);
@@ -77,6 +78,22 @@ const MAT_AURORA = {}; // nome do material do kit -> material da cidade
   const placaFerraria = path.join(tmpTex, 'placa_ferraria.png');
   execFileSync('python3', ['-c', `from PIL import Image, ImageDraw\nim=Image.new('RGB',(512,512),(58,36,20))\nd=ImageDraw.Draw(im)\nd.rectangle([8,8,503,503],outline=(201,162,58),width=14)\nfor x in range(40,480,44):\n  d.line([(x,22),(x,490)],fill=(66,42,24),width=3)\nd.polygon([(90,250),(150,215),(420,215),(420,275),(330,290),(300,330),(210,330),(185,290),(120,280)],fill=(120,124,132),outline=(40,40,46))\nd.rectangle([215,330,295,380],fill=(100,104,112))\nd.rectangle([170,380,340,410],fill=(100,104,112),outline=(40,40,46))\nd.line([(260,90),(390,200)],fill=(150,96,44),width=18)\nd.polygon([(220,60),(290,70),(282,130),(212,120)],fill=(150,150,160),outline=(40,40,46))\nfor cx,cy in ((150,190),(185,165),(120,170)):\n  d.ellipse([cx-9,cy-9,cx+9,cy+9],fill=(255,170,60))\nim.save(r'${placaFerraria}')`]);
   MAT_AURORA['@placa_ferraria'] = comTex('Placa_Ferraria', tex('T_PlacaFerraria', fs.readFileSync(placaFerraria)));
+  // vila inicial rústica (André 2026-12-24: "casas de palha"): sapê dourado (palha_textura.py, feita aqui), o reboco
+  // e a madeira do kit sem clarear (empena das casas de palha)
+  const palha = path.join(tmpTex, 'palha.png');
+  execFileSync('python3', [path.join(AQUI, 'palha_textura.py'), palha]);
+  // 3ª rodada (André 2026-12-24: "um pouco mais envelhecidas... precisando de um pouco de manutenção... com mofo,
+  // musgo"): a palha, a telha, o reboco e a madeira da vila inicial passam pelo envelhecer.py (manchas e musgo)
+  const velha = (arq, modo) => { const sai = path.join(tmpTex, modo + '_velha.jpg'); execFileSync('python3', [path.join(AQUI, 'envelhecer.py'), arq, sai, modo]); return fs.readFileSync(sai); };
+  const texJ = (nome, buf) => alvo.createTexture(nome).setImage(buf).setMimeType('image/jpeg');
+  MAT_AURORA['@palha'] = comTex('Palha_Sape', texJ('T_PalhaVelha', velha(palha, 'palha')));
+  MAT_VELHA.MI_RoundTiles = comTex('Telha_Velha', texJ('T_TelhaVelha', velha(path.join(VIL, 'T_RoundTiles_BaseColor.png'), 'telha')));
+  MAT_VELHA.MI_Plaster = MAT_VELHA.Reboco_Empena = comTex('Reboco_Velho', texJ('T_RebocoVelho', velha(path.join(VIL, 'T_Plaster_BaseColor.png'), 'reboco')));
+  MAT_VELHA.MI_WoodTrim = MAT_VELHA.Balcao_Madeira = comTex('Madeira_Velha', texJ('T_MadeiraVelha', velha(path.join(VIL, 'T_WoodTrim_BaseColor.png'), 'madeira')));
+  MAT_AURORA['@pano3'] = cor('Pano_Azul', lin([0.42, 0.52, 0.62, 1])); // a roupa azul do varal
+  MAT_AURORA['@reboco'] = comTex('Reboco_Empena', tex('T_RebocoEmpena', fs.readFileSync(path.join(VIL, 'T_Plaster_BaseColor.png'))));
+  MAT_AURORA['@pano'] = cor('Pano_Toldo', lin([0.86, 0.8, 0.66, 1])); // o toldo de lona crua da venda (faixas de dois tons)
+  MAT_AURORA['@pano2'] = cor('Pano_Toldo2', lin([0.8, 0.73, 0.58, 1]));
   MAT_AURORA['@brasa'] = cor('Brasa_Ferraria', lin([0.95, 0.42, 0.12, 1])); // o carvão aceso do forno da Ferraria
   // o chafariz da Praça da cidade do clã (André 2026-12-21: "o chafariz da praça está feio"): bacia de tijolo do kit,
   // molduras e taças de cantaria clareada e três materiais de água que o jogo troca pelo shader dela (vilas_mundo.gd
@@ -158,6 +175,32 @@ function chafariz(add) {
   torno(add, [[1.28, 0.575, E], [1.72, 0.575, null]], 40, 4);
   torno(add, [[0.3, 2.785, E], [0.55, 2.785, null]], 24, 2);
 }
+// telhado de sapê de duas águas (vila inicial rústica, André 2026-12-24): a casa W x D (a cumeeira corre de frente
+// para trás, como o telhado do kit), as paredes com 3 m; o sapê é grosso (PALHA.grosso), passa das paredes PALHA.beiral
+// dos lados e no fundo e `frente` na frente (a varanda da venda); a cumeeira ganha um rolo de palha. Textura: 2 m por
+// volta, v descendo a água do telhado (as fiadas ficam deitadas, como no sapê de verdade)
+function palha(add, W, D, frente = PALHA.beiral) {
+  const k = PALHA.inclina, t = PALHA.grosso, o = PALHA.beiral, yr = 3 + W / 2 * k, xe = W / 2 + o, ye = yr - xe * k;
+  const z0 = -D / 2 - o, z1 = D / 2 + frente, sl = Math.hypot(xe, xe * k); // sl: comprimento da água
+  const P = (s, x, dy, z) => [s * x, yr - x * k + dy, z];
+  for (const s of [-1, 1]) {
+    const q = (a, b, c, d, uv) => { if (s > 0) { add('@palha', [a, uv[0]], [b, uv[1]], [c, uv[2]]); add('@palha', [a, uv[0]], [c, uv[2]], [d, uv[3]]); }
+      else { add('@palha', [a, uv[0]], [c, uv[2]], [b, uv[1]]); add('@palha', [a, uv[0]], [d, uv[3]], [c, uv[2]]); } };
+    const v1 = sl / 2, u0 = z0 / 2, u1 = z1 / 2;
+    q(P(s, 0, t, z1), P(s, 0, t, z0), P(s, xe, t, z0), P(s, xe, t, z1), [[u1, 0], [u0, 0], [u0, v1], [u1, v1]]); // em cima
+    q(P(s, 0, 0, z0), P(s, 0, 0, z1), P(s, xe, 0, z1), P(s, xe, 0, z0), [[u0, 0], [u1, 0], [u1, v1], [u0, v1]]); // embaixo
+    q(P(s, xe, t, z1), P(s, xe, t, z0), P(s, xe, 0, z0), P(s, xe, 0, z1), [[u1, 0.9], [u0, 0.9], [u0, 1], [u1, 1]]); // a ponta do beiral
+    for (const z of [z0, z1]) q(P(s, 0, z === z1 ? 0 : t, z), P(s, 0, z === z1 ? t : 0, z), P(s, xe, z === z1 ? t : 0, z), P(s, xe, z === z1 ? 0 : t, z),
+      [[0, 0], [0, 0.06], [sl / 2, 0.06], [sl / 2, 0]]); // a grossura nas empenas
+  }
+  // o rolo da cumeeira: um prisma de 5 lados por cima da junta das duas águas
+  const r = 0.22, n = 5, cy = yr + t + 0.02, ang = (i) => Math.PI * (i / (n - 1)) - Math.PI / 2;
+  for (let i = 0; i + 1 < n; i++) {
+    const a = ang(i), b = ang(i + 1), A = (z, w) => [Math.sin(w) * r, cy + Math.cos(w) * r * 0.8, z];
+    add('@palha', [A(z0 - 0.05, a), [z0 / 2, i / 4]], [A(z1 + 0.05, a), [z1 / 2, i / 4]], [A(z1 + 0.05, b), [z1 / 2, (i + 1) / 4]]);
+    add('@palha', [A(z0 - 0.05, a), [z0 / 2, i / 4]], [A(z1 + 0.05, b), [z1 / 2, (i + 1) / 4]], [A(z0 - 0.05, b), [z0 / 2, (i + 1) / 4]]);
+  }
+}
 // as peças feitas aqui: listas de triângulos [[x,y,z]x3] por material
 function gerar(nome) {
   const tri = {}, add = (mat, a, b, c) => (tri[mat] ||= []).push(a, b, c);
@@ -176,6 +219,49 @@ function gerar(nome) {
     // bloco maciço que desce para dentro da terra; a textura é a do kit em metros (2 m por volta), sem esticar
     const [y0, y1, d] = nome === '@patamar' ? [-0.9, 0.02, 1] : [-1.1, -0.21, 0.4], w = 2;
     caixa((m, ...v) => add(m, ...v.map(([q]) => [q[0] * 2 * w, y0 + q[1] * (y1 - y0), q[2] * 2 * d])), '@pedra');
+  } else if (nome.startsWith('@palha:')) { // telhado de sapê (vila inicial rústica): '@palha:W:D:beiral da frente'
+    palha(add, ...nome.slice(7).split(':').map(Number));
+  } else if (nome.startsWith('@empena:')) { // o triângulo de reboco entre a parede e o sapê, frente para +z: '@empena:W'
+    const W = Number(nome.slice(8)), h = W / 2 * PALHA.inclina;
+    const A = [-W / 2, 0, 0], B = [W / 2, 0, 0], C = [0, h, 0], Af = [-W / 2, 0, -0.12], Bf = [W / 2, 0, -0.12], Cf = [0, h, -0.12];
+    add('@reboco', A, B, C); add('@reboco', Bf, Af, Cf);
+  } else if (nome.startsWith('@toldo:')) { // o toldo de pano da venda de barraca: W x 3,4 m, da travessa de trás (2,95 m)
+    // para a da frente (2,45 m), com a barra caída na frente e nos lados e uma barriga no meio
+    const H = Number(nome.slice(7)) / 2;
+    const P = (x, z) => { const t = (z + 2.25) / 3.4; return [x, 3.0 - 0.55 * t - 0.12 * Math.sin(Math.PI * t) * (1 - (x / H) ** 2), z]; };
+    const n = 10;
+    for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) {
+      const x0 = -H + 2 * H * i / n, x1 = -H + 2 * H * (i + 1) / n, z0 = -2.25 + 3.4 * j / 4, z1 = -2.25 + 3.4 * (j + 1) / 4;
+      const m = i % 2 ? '@pano' : '@pano2';
+      add(m, P(x0, z0), P(x1, z1), P(x1, z0)); add(m, P(x0, z0), P(x0, z1), P(x1, z1));
+    }
+    for (let i = 0; i < n; i++) { // a barra da frente, em ondas
+      const x0 = -H + 2 * H * i / n, x1 = -H + 2 * H * (i + 1) / n, a = P(x0, 1.15), b = P(x1, 1.15), m = i % 2 ? '@pano' : '@pano2';
+      add(m, a, [b[0], b[1] - 0.32, b[2]], b); add(m, a, [a[0], a[1] - 0.32, a[2]], [b[0], b[1] - 0.32, b[2]]);
+    }
+    for (const x of [-H, H]) for (let j = 0; j < 4; j++) { // a barra dos lados
+      const a = P(x, -2.25 + 3.4 * j / 4), b = P(x, -2.25 + 3.4 * (j + 1) / 4);
+      add('@pano', a, b, [b[0], b[1] - 0.25, b[2]]); add('@pano', a, [b[0], b[1] - 0.25, b[2]], [a[0], a[1] - 0.25, a[2]]);
+    }
+  } else if (nome === '@bocal') { // o bocal de pedra do poço: parede redonda de 0,8 m com a borda e o lado de dentro, e a água
+    torno(add, [[0.98, -0.3, '@pedra'], [0.98, 0.72, '@pedra'], [1.04, 0.74, '@pedra'], [1.04, 0.84, '@pedra'], [0.8, 0.86, '@pedra'], [0.76, 0.8, '@pedra'], [0.76, 0.2, null]], 20);
+    torno(add, [[0.77, 0.3, '@agua'], [0, 0.3, null]], 20);
+  } else if (nome === '@lenha') { // lenha empilhada: toras de 1,2 m deitadas em 4-3-2-1 (r 0,12), as pontas claras
+    const r = 0.12, n = 6;
+    for (let fila = 0; fila < 4; fila++) for (let k = 0; k < 4 - fila; k++) {
+      const cx = (k - (3 - fila) / 2) * 2 * r * 1.02, cy = r + fila * r * 1.75, roda = (i) => [Math.sin(i * 2 * Math.PI / n + k) * r, Math.cos(i * 2 * Math.PI / n + k) * r];
+      for (let i = 0; i < n; i++) {
+        const [a0, b0] = roda(i), [a1, b1] = roda(i + 1);
+        add('MI_WoodTrim', [[cx + a0, cy + b0, -0.6], [i / n, 0.1]], [[cx + a1, cy + b1, -0.6], [(i + 1) / n, 0.1]], [[cx + a1, cy + b1, 0.6], [(i + 1) / n, 0.35]]);
+        add('MI_WoodTrim', [[cx + a0, cy + b0, -0.6], [i / n, 0.1]], [[cx + a1, cy + b1, 0.6], [(i + 1) / n, 0.35]], [[cx + a0, cy + b0, 0.6], [i / n, 0.35]]);
+        for (const z of [-0.6, 0.6]) add('@tampo', [cx, cy, z], [cx + a0, cy + b0, z], [cx + a1, cy + b1, z]);
+      }
+    }
+  } else if (nome.startsWith('@roupa:')) { // uma peça de roupa no varal (0,6 x 0,7 m), torta
+    const m = '@' + nome.slice(7);
+    add(m, [-0.3, 0, 0], [0.3, 0, 0], [0.28, -0.7, 0.03]); add(m, [-0.3, 0, 0], [0.28, -0.7, 0.03], [-0.32, -0.66, 0.02]);
+  } else if (nome === '@feno') { // fardo de feno (caixa 1 x 1 x 1; a escala dá o tamanho)
+    caixa(add, '@palha');
   } else if (nome === '@viga') { // viga de madeira (caixa 1 x 1 x 1; a escala dá o tamanho)
     caixa(add, '@madeira');
   } else if (nome === '@quadro') { // quadro de contratos da Guilda, preso na parede acima da cabeça: 2,2 x 1,3 m e os papéis
@@ -273,6 +359,18 @@ const lidas = new Map();
 async function lerPeca(nome) {
   if (lidas.has(nome)) return lidas.get(nome);
   const [base, modo] = nome.split('@');
+  // '#nome': um modelo do cenário do jogo (godot-prototipo/cenario3d, Quaternius CC0): a cerejeira e a moita de flor da vila
+  if (base.startsWith('#')) {
+    const src = await io.read(path.join(SAIDA, '..', 'cenario3d', base.slice(1) + '.glb'));
+    // a cerejeira da praça num rosa mais suave (3ª rodada, André 2026-12-24): as folhas misturadas com rosa claro
+    if (base === '#arv_cerejeira') for (const t of src.getRoot().listTextures()) if (/Leaves/.test(t.getName() || t.getURI())) {
+      const f = path.join(tmpTex, 'cerej.png');
+      fs.writeFileSync(f, t.getImage());
+      execFileSync('python3', ['-c', `from PIL import Image\nim=Image.open(r'${f}').convert('RGBA')\nr,g,b,a=im.split()\nc=Image.blend(Image.merge('RGB',(r,g,b)),Image.new('RGB',im.size,(244,178,206)),0.55)\nImage.merge('RGBA',(*c.split(),a)).save(r'${f}')`]);
+      t.setImage(fs.readFileSync(f));
+    }
+    lidas.set(nome, src); return src;
+  }
   const arq = fs.existsSync(path.join(VIL, base + '.gltf')) ? path.join(VIL, base + '.gltf') : path.join(PROPS, base + '.gltf');
   const src = await io.read(arq);
   // peça pesada (canto de pedra, caixote, carroça...): menos triângulos, com a mesma silhueta
@@ -300,7 +398,7 @@ async function por(pai, nome, p = [0, 0, 0], ry = 0, s = 1) {
   }
 }
 
-for (const [nome, pecas] of Object.entries({ ...CASAS_VILA, ...ENFEITES_VILA, ...CIDADE_AURORA, ...RIO_CLARO, ...LOJAS, ...CIDADE_PREDIOS })) {
+for (const [nome, pecas] of Object.entries({ ...CASAS_VILA, ...ENFEITES_VILA, ...CIDADE_AURORA, ...RIO_CLARO, ...LOJAS, ...CIDADE_PREDIOS, ...VILA_RUSTICA })) {
   const no = alvo.createNode(nome);
   cena.addChild(no);
   for (const [peca, p, ry, s] of pecas) await por(no, peca, p, ry, s);
@@ -325,6 +423,7 @@ for (const casa of cena.listChildren()) {
     transformMesh(copia, f.getWorldMatrix());
     // Aurora viva: a pedra, a telha e o vidro da cidade trocam pelos materiais dela
     if (casa.getName().startsWith('aurora_')) for (const pr of copia.listPrimitives()) { const nm = MAT_AURORA[pr.getMaterial()?.getName()]; if (nm) pr.setMaterial(nm); }
+    if (VILA_RUSTICA[casa.getName()]) for (const pr of copia.listPrimitives()) { const nm = MAT_VELHA[pr.getMaterial()?.getName()]; if (nm) pr.setMaterial(nm); }
     casa.addChild(alvo.createNode(casa.getName() + '_p').setMesh(copia));
   }
   for (const f of pecas) f.dispose(); // as peças originais saem (as malhas delas o prune tira)
@@ -341,6 +440,9 @@ else: im.save(r'${f}.png', optimize=True)`]);
   if (fs.existsSync(f + '.jpg')) t.setImage(fs.readFileSync(f + '.jpg')).setMimeType('image/jpeg');
   else t.setImage(fs.readFileSync(f + '.png')).setMimeType('image/png');
 }
+// nome sem extensão (a trepadeira do kit vem "T_VineLeaf.png"): o Godot tira a textura do .glb com esse nome e o teste
+// glb-texturas-soltas.mjs confere o arquivo solto
+for (const t of alvo.getRoot().listTextures()) t.setName((t.getName() || '').replace(/\.(png|jpe?g)$/i, ''));
 fs.mkdirSync(SAIDA, { recursive: true });
 await io.write(path.join(SAIDA, 'vilas.glb'), alvo);
 const tris = alvo.getRoot().listMeshes().reduce((a, m) => a + m.listPrimitives().reduce((q, p) => q + (p.getIndices()?.getCount() || 0) / 3, 0), 0);
