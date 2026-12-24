@@ -2270,7 +2270,10 @@ func _desenhar_mapa() -> void:
 		desenhar_veiculos(c, tam, em) # meu carrinho e meu mercante no mundo (André 2026-12-03)
 		desenhar_mercadores(c, tam, em, fonte) # levando pack: os mercadores com valor e distância (André 2026-12-03)
 	filtro.desenhar(c, Vector2(14, 10), fonte) # filtro das camadas (André 2026-11-16)
-	icones.legenda(c, self, fonte, tam) # legenda dos símbolos no canto de baixo à esquerda (André 2026-11-12)
+	if base_modo:
+		icones.botao_legenda = Rect2() # escolhendo o lugar da cidade: sem legenda tapando o mapa (André 2026-12-24)
+	else:
+		icones.legenda(c, self, fonte, tam) # legenda dos símbolos no canto de baixo à esquerda (André 2026-11-12)
 	# moldura dourada da janela
 	c.draw_rect(Rect2(Vector2(1, 1), tam - Vector2(2, 2)), Color(0.05, 0.04, 0.03, 0.9), false, 3.0)
 	c.draw_rect(Rect2(Vector2(3, 3), tam - Vector2(6, 6)), Color("c9a35a"), false, 1.5)
@@ -2804,15 +2807,7 @@ func _toque_base(lp: Vector2, dentro: bool) -> void:
 	if not dentro:
 		return
 	var w: Vector2 = _no_mundo(lp)
-	# gruda no verde mais perto (até 24 px na tela)
-	var melhor = null
-	var menor := 24.0 / _k()
-	for p in base_celulas:
-		var d := p.distance_to(w)
-		if d < menor:
-			menor = d
-			melhor = p
-	base_alvo = melhor if melhor != null else Vector2(roundf(w.x), roundf(w.y))
+	base_alvo = Vector2(roundf(w.x), roundf(w.y)) # o servidor confere e avisa o motivo se não puder
 	base_ok = false
 	base_motivo = ""
 	m.rede("cla", {"acao": "baseVer", "x": base_alvo.x, "z": base_alvo.y, "mudar": base_mudar})
@@ -2832,13 +2827,7 @@ func base_resposta(ev: Dictionary) -> void:
 
 func _desenhar_base(c: Control, tam: Vector2, em: Callable) -> void:
 	var k := _k()
-	var lado := maxf(2.0, base_passo * k)
-	var verde := Color(0.3, 1.0, 0.45, 0.42)
-	for p in base_celulas:
-		var q: Vector2 = em.call(p.x, p.y)
-		if q.x < -lado or q.y < -lado or q.x > tam.x + lado or q.y > tam.y + lado:
-			continue
-		c.draw_rect(Rect2(q - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), verde)
+	# sem mancha verde das áreas permitidas (André 2026-12-24: padronizar, só o aviso ao pôr em lugar proibido)
 	# título em cima
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.08, 0.06, 0.04, 0.9)
@@ -2847,7 +2836,7 @@ func _desenhar_base(c: Control, tam: Vector2, em: Callable) -> void:
 	sb.set_corner_radius_all(14)
 	var tr := Rect2(Vector2(tam.x * 0.5 - 300.0, 52.0), Vector2(600.0, 40.0))
 	sb.draw(c.get_canvas_item(), tr)
-	_texto(c, tr.position + Vector2(300.0, 26.0), "Verde = onde pode ficar o MEIO da base (a base inteira já cabe). Toque para marcar", 17, Color(1, 0.95, 0.85), true, 3)
+	_texto(c, tr.position + Vector2(300.0, 26.0), "Toque no mapa para marcar o MEIO da cidade", 17, Color(1, 0.95, 0.85), true, 3)
 	botao_fundar = Rect2()
 	botao_cancelar = Rect2(Vector2(tam.x * 0.5 - 210.0, 140.0), Vector2(200.0, 50.0)) # em cima, longe da legenda e do zoom
 	_botao_mapa(c, botao_cancelar, "Cancelar", Color(1, 0.8, 0.75), Color(0.14, 0.07, 0.06, 0.95))

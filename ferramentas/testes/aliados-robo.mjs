@@ -5,7 +5,8 @@
 //  - Escolta: aceita de longe, corre até o ponto da missão (o mercador onde o líder faz os packs, parado) e depois segue o
 //    líder até a entrega, em várias partes do mapa;
 //  - Dungeon: entra na gruta (o Covil, antes do selo), o líder leva o time ao selo, e o time vence as ondas e o chefe.
-// Uso: node ferramentas/testes/aliados-robo.mjs
+// Uso: node ferramentas/testes/aliados-robo.mjs   (24/12: as 7 partes se dividem com aliados-robo-2.mjs, que rodam em
+// paralelo na verificação do GitHub; ALIADOS_ROBO=todas roda as 7 aqui)
 import { Simulacao, MAPA_CLAREIRA, REPUTACAO, CLAS_NPC, HEROI, DUNGEONS, CACA } from '../../shared/index.js';
 import { noTunel } from '../../shared/caverna.js';
 import { carrinhoNovo } from '../../shared/transporte.js';
@@ -36,8 +37,12 @@ function robo(s, nv, x, z) {
 // (folga de 1 mm: chegando em linha reta, a conta de ponto flutuante pode parar a 3.0000000001 m e nunca "chegar")
 const correr = (s, j, x, z, perto, dt) => { const d = Math.hypot(x - j.x, z - j.z); if (d <= perto + 1e-3) return true; const v = Math.min(HEROI.correr * dt, d - perto); j.x += (x - j.x) / d * v; j.z += (z - j.z) / d * v; j.y = s.terreno.altura(j.x, j.z); return false; };
 
+const [PARTE_AR, DE_AR] = (process.env.ALIADOS_ROBO_PARTE || '1/2').split('/').map(Number);
+let secao = -1; // 0 caçada, 1-5 as escoltas, 6 dungeon; a parte k roda as de número k-1, k-1+DE...
+const minha = () => (++secao, process.env.ALIADOS_ROBO === 'todas' || secao % DE_AR === PARTE_AR - 1);
+
 // 1) CAÇADA
-{
+if (minha()) {
   const { s, L, avs } = mundo();
   REPUTACAO.tipos = ['cacada'];
   const j = robo(s, 20, L.x + 3, L.z);
@@ -60,6 +65,7 @@ const correr = (s, j, x, z, perto, dt) => { const d = Math.hypot(x - j.x, z - j.
 
 // 2) ESCOLTA, saindo de vários lugares do mapa (o líder começa perto de um mercador; o robô aceita a até 500 m dele)
 for (const [mx, dx] of [[null, 3], ['m_horta', 400], ['m_pedra', -500], ['m_conserva', 350], ['m_brasa', 80]]) {
+  if (!minha()) continue;
   const { s, L, avs } = mundo();
   if (mx) { const m = s.mercadoresPack().find((o) => o.id === mx); Object.assign(L, { x: m.x + 8, z: m.z + 8, esc: null, chao: true, vy: 0, trava: 0, acao: null }); L.y = s.terreno.altura(L.x, L.z); L.ia.av = null; L.ia.viagem = null; for (let i = 0; i < 20 * 30; i++) s.passo(0.05); }
   REPUTACAO.tipos = ['escolta'];
@@ -81,7 +87,7 @@ for (const [mx, dx] of [[null, 3], ['m_horta', 400], ['m_pedra', -500], ['m_cons
 }
 
 // 3) DUNGEON: entra na gruta pelo Covil; o líder leva ao selo; ondas e chefe com o Dario junto
-{
+if (minha()) {
   const { s, L, avs } = mundo();
   REPUTACAO.tipos = ['dungeon'];
   const j = robo(s, 48, L.x + 3, L.z);

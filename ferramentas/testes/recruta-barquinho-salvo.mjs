@@ -2,6 +2,7 @@
 // 2026-12-09: "eles tinham um barquinho sim... várias vezes já peguei eles usando o barquinho"). Antes: gravado no barco,
 // voltava sem ele. E sem barquinho, indo ao ferro de outra terra, o do clã vem pronto (não fica caçando couro parado).
 // Uso: node ferramentas/testes/recruta-barquinho-salvo.mjs
+import './_relogio-fixo.mjs'; // sorte com semente e relógio fixo: a mesma partida em máquina rápida ou lenta (2026-12-24, falhou no GitHub com 4 testes juntos)
 import { Simulacao, MAPA_CLAREIRA, contar, CLA } from '../../shared/index.js';
 import { sortearRecruta } from '../../shared/cla.js';
 import './_tudo-aberto.mjs';
