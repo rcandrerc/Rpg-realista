@@ -124,7 +124,10 @@ jobs:
       - name: Atualização do app Godot em /atualizacao (gerada pelo apk.yml no release "atualizacao")
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash ferramentas/atualizacao/baixar-cardapio.sh client/dist
+        run: |
+          mkdir -p client/dist/atualizacao
+          gh release download atualizacao -D client/dist/atualizacao --clobber || echo "Ainda sem release atualizacao"
+          bash ferramentas/atualizacao/baixar-cardapio.sh client/dist
       - name: Cardápio e servidor também no balde da Oracle (o jogo não depende do Pages; ver espelhar-balde.sh)
         env:
           ORACLE_PAR: ${{ secrets.ORACLE_PAR }}
