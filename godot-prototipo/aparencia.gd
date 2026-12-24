@@ -413,9 +413,16 @@ static func _tingido(base: StandardMaterial3D, cor: int, parte: String) -> Mater
 # fundo), então fica guardado no celular (MEDIAS_ARQ) junto com o número da versão do jogo: na próxima entrada da mesma
 # versão a cor sai do arquivo, a mesma conta, a mesma cor. Versão nova (o jogo atualizou, as texturas podem ter mudado)
 # = começa do zero e calcula como antes. Sem número de versão (editor, build à mão) não guarda nada.
+# FPS 2026-12-24 (Poco, app 5696: ap:cores 27 a 35 ms quando aparece um jogador; 80 imagens abertas do arquivo na
+# sessão): o jogo atualiza várias vezes por dia e cada versão nova jogava fora TODAS as cores e abria de novo cada
+# imagem (descomprimir a textura inteira no processador), atrás da capa e no meio do jogo, quando aparece um rosto ou
+# cabelo que o aquecer não preparou. Agora cada cor guarda também a impressão (md5) do arquivo da textura: numa versão
+# nova, se o arquivo é o mesmo, a cor guardada vale (a mesma conta, a mesma cor); só textura que mudou calcula de novo.
 const MEDIAS_ARQ := "user://medias_cor.bin"
 static var medias_versao = null # null = a do jogo (versao.gd); o teste troca
-static var _medias_disco = null # {chave: Color} da versão atual, lido do arquivo na primeira vez
+static var _medias_disco = null # {chave: Color}, lido do arquivo na primeira vez
+static var _marcas := {} # chave -> [md5 do arquivo da textura, versão em que foi conferido]
+static var _md5s := {} # caminho do arquivo -> md5 (uma leitura por sessão)
 static var _disco_pendente := false
 
 static func _versao_medias() -> String:
@@ -441,9 +448,38 @@ static func _disco() -> Dictionary:
 		var f := FileAccess.open(MEDIAS_ARQ, FileAccess.READ)
 		if f != null:
 			var v = f.get_var()
-			if v is Dictionary and str(v.get("versao", "")) == _versao_medias() and v.get("cores") is Dictionary:
+			# arquivo antigo (sem as impressões) não serve: calcula de novo uma vez
+			if v is Dictionary and v.get("cores") is Dictionary and v.get("marcas") is Dictionary:
 				_medias_disco = v.cores
+				_marcas = v.marcas
 	return _medias_disco
+
+# a cor guardada vale nesta versão? Conferida nesta versão = sim; de outra versão = só se o arquivo é o mesmo
+static func _confere(dk: String, tex: Texture2D) -> bool:
+	var m = _marcas.get(dk)
+	if not (m is Array and m.size() == 2):
+		return false
+	if str(m[1]) == _versao_medias():
+		return true
+	var mk := _marca(tex)
+	if mk == "" or mk != str(m[0]):
+		return false
+	_marcas[dk] = [mk, _versao_medias()]
+	_guardar_disco()
+	return true
+
+# impressão do arquivo da textura (o .ctex que este aparelho carrega); pele cheia = a da textura de arquivo dela
+static func _marca(tex: Texture2D) -> String:
+	if tex != null and tex.has_meta("imagem_cpu_fundo"):
+		return _marca((tex.get_meta("imagem_cpu_fundo") as Array)[0])
+	if tex == null or tex.resource_path == "":
+		return ""
+	var ctex: String = preload("res://imagem_cpu.gd")._ctex(tex.resource_path)
+	if ctex == "":
+		return ""
+	if not _md5s.has(ctex):
+		_md5s[ctex] = FileAccess.get_md5(ctex)
+	return _md5s[ctex]
 
 # grava no fim do quadro (várias cores novas de um corpo = uma gravação só)
 static func _guardar_disco() -> void:
@@ -456,7 +492,7 @@ static func _gravar_disco() -> void:
 	_disco_pendente = false
 	var f := FileAccess.open(MEDIAS_ARQ, FileAccess.WRITE)
 	if f != null:
-		f.store_var({"versao": _versao_medias(), "cores": _disco()})
+		f.store_var({"versao": _versao_medias(), "cores": _disco(), "marcas": _marcas})
 
 # cor média da textura (sRGB), só onde não é transparente: base do "troca". Na pele (claro = true) vale a média só da
 # parte clara (a pele de verdade, sem os traços e as sombras desenhadas), senão o corpo, que tem mais traço que o rosto,
@@ -470,7 +506,7 @@ static func media(tex: Texture2D, claro := false) -> Color:
 	var dk := _chave_disco(tex, claro)
 	if dk != "":
 		var d := _disco()
-		if d.has(dk) and d[dk] is Color:
+		if d.has(dk) and d[dk] is Color and _confere(dk, tex):
 			_medias[id] = d[dk]
 			return d[dk]
 	var r := Color(0.5, 0.5, 0.5)
@@ -505,6 +541,7 @@ static func media(tex: Texture2D, claro := false) -> Color:
 	_medias[id] = r
 	if dk != "":
 		_disco()[dk] = r
+		_marcas[dk] = [_marca(tex), _versao_medias()] # sem arquivo (md5 "") vale só nesta versão, como antes
 		_guardar_disco()
 	return r
 
