@@ -7081,8 +7081,8 @@
   "vigor": 1,
   "agua": 20,
   "poco": {
-   "x": -11.83,
-   "z": 5.56,
+   "x": 5.89,
+   "z": 4.86,
    "r": 3.2
   },
   "beira": 2.5
@@ -7563,6 +7563,7 @@
     "nome": "Forja do Clã",
     "m": "forja",
     "esc": 1.4,
+    "semGiro": 1,
     "unico": 1,
     "custo": {
      "madeira": 40,
