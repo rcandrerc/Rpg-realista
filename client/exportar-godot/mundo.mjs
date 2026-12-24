@@ -204,7 +204,7 @@ fs.writeFileSync(new URL('../../godot-prototipo/relevo/longe.png', import.meta.u
     mar: MUNDO.mar, terras: TERRAS, h: Array.from(G.h, (v) => Math.round(v * 10)), terra: Array.from(G.terra).join(''), estrada: Array.from(G.estrada).join(''),
     // a distância até a estrada, o mar e o rio (chanfro 3-4, um caractere: 48 + valor; shared/terrapleno.js distEstrada)
     dEstrada: Array.from(distEstrada(G), (v) => String.fromCharCode(48 + v)).join(''),
-    lugares: LUGARES_MUNDO, estradas: ESTRADAS_MUNDO.map((e) => ({ id: e.id, curva: e.curva })),
+    lugares: LUGARES_MUNDO, estradas: ESTRADAS_MUNDO.map((e) => ({ id: e.id, curva: e.curva, ...(e.larg ? { larg: e.larg } : {}) })),
     // Parte 4b: o leito dos rios (0-9) e cada rio com o nível da água ponto a ponto e a cachoeira
     rio: Array.from(G.rio).join(''), rios: RIOS_MUNDO.map((r) => ({ id: r.id, nome: r.nome, curva: r.curva, cachoeira: r.cachoeira })), pontes: PONTES_MUNDO }));
   console.log('mundo_grade.json:', G.nx, 'x', G.nz);
