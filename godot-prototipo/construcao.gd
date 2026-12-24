@@ -5293,7 +5293,7 @@ func motivo_arvore(q: Vector2i, s: String, area: bool) -> String:
 		return "Perto demais de outra árvore ou pedra"
 	if area:
 		if not m.plantio.tem(q):
-			return "Aqui não dá para plantar. Plante longe de construção, estrada, vila e água, ou no seu terreno"
+			return m.plantio.motivo_fora(q)
 		for di in n:
 			for dk in n:
 				if not m.plantio.tem(q + Vector2i(di, dk)):

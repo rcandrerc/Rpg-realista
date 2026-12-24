@@ -370,6 +370,13 @@ func tem(q: Vector2i) -> bool:
 		return false
 	return m.base_cla == null or m.base_cla.base_em((q.x + 0.5) * Q, (q.y + 0.5) * Q).is_empty()
 
+# por que o quadrado q não é de plantar (o mesmo motivo do servidor, shared/plantio.js quadradoParaPlantar). André
+# 2026-12-24: na fazenda, o aviso antigo ("plante longe de construção, estrada, vila e água") confundia
+func motivo_fora(q: Vector2i) -> String:
+	if _chao(q):
+		return "Aqui é a cidade de outro clã: plante na terra da sua cidade ou nas fazendas"
+	return "Aqui não é a fazenda: marque só os quadrados verdes"
+
 # quadrados com árvore plantada (as que eu conheço: as de perto)
 func _ocupados() -> Dictionary:
 	var o := {}
@@ -417,6 +424,8 @@ func _area_mais_perto(hp: Vector2):
 	var c0 := Vector2i(floori(hp.x / Q), floori(hp.y / Q))
 	var melhor = null
 	var md := INF
+	var beira = null # o mais perto, mesmo na beira (se não achar um quadrado bem dentro da fazenda)
+	var mdb := INF
 	for r in range(0, int(ceil(RAIO_BUSCA / Q)) + 1):
 		if melhor != null and (r - 1) * Q > md:
 			break
@@ -430,9 +439,26 @@ func _area_mais_perto(hp: Vector2):
 				var d := _meio(q).distance_to(hp)
 				if d >= md or perto_de_nativa(q, grande):
 					continue
+				if d < mdb:
+					mdb = d
+					beira = q
+				# André 2026-12-24 (app 5754): o herói parava na beira da fazenda colada na vila, onde quase todo
+				# quadrado em volta é de fora (vila, estrada), e o toque dava "aqui não dá para plantar". Agora vai
+				# para um quadrado BEM DENTRO: pelo menos DENTRO_MIN dos 25 quadrados em volta (5 x 5) são de plantar
+				if _dentro(q) < DENTRO_MIN:
+					continue
 				md = d
 				melhor = q
-	return melhor
+	return melhor if melhor != null else beira
+
+const DENTRO_MIN := 20
+func _dentro(q: Vector2i) -> int:
+	var n := 0
+	for a in range(-2, 3):
+		for b in range(-2, 3):
+			if tem(q + Vector2i(a, b)):
+				n += 1
+	return n
 
 func _no_meu_terreno(hp: Vector2) -> bool:
 	var c: Dictionary = m.minimapa._minha_casa() if m.minimapa else {}
