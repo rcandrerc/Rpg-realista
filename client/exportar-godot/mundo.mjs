@@ -11,6 +11,7 @@ import { CAVERNA, TUNEL } from '../../shared/caverna.js';
 import { DUNGEONS_GRADE, dungeonParaApp } from '../../shared/dungeon.js';
 import { CIDADE, PLANADOR } from '../../shared/dados.js';
 import { MODELOS_VILA as MODELOS_VILA_CID } from '../../shared/vilas.js';
+import { distEstrada } from '../../shared/terrapleno.js';
 import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES, SELO_JANELA, LORE, ATRACA, CAIS_PENTE, dentesDoCais } from '../../shared/dados.js';
 import { CALCADA } from '../../shared/vilas.js';
 import zlib from 'node:zlib';
@@ -201,6 +202,8 @@ fs.writeFileSync(new URL('../../godot-prototipo/relevo/longe.png', import.meta.u
   const G = gradeDoMundo();
   fs.writeFileSync(new URL('../../godot-prototipo/dados/mundo_grade.json', import.meta.url), JSON.stringify({ x0: G.x0, z0: G.z0, passo: G.passo, nx: G.nx, nz: G.nz,
     mar: MUNDO.mar, terras: TERRAS, h: Array.from(G.h, (v) => Math.round(v * 10)), terra: Array.from(G.terra).join(''), estrada: Array.from(G.estrada).join(''),
+    // a distância até a estrada, o mar e o rio (chanfro 3-4, um caractere: 48 + valor; shared/terrapleno.js distEstrada)
+    dEstrada: Array.from(distEstrada(G), (v) => String.fromCharCode(48 + v)).join(''),
     lugares: LUGARES_MUNDO, estradas: ESTRADAS_MUNDO.map((e) => ({ id: e.id, curva: e.curva })),
     // Parte 4b: o leito dos rios (0-9) e cada rio com o nível da água ponto a ponto e a cachoeira
     rio: Array.from(G.rio).join(''), rios: RIOS_MUNDO.map((r) => ({ id: r.id, nome: r.nome, curva: r.curva, cachoeira: r.cachoeira })), pontes: PONTES_MUNDO }));
