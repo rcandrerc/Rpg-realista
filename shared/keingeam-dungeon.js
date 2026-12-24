@@ -190,6 +190,8 @@ export const KeingeamDungeon = {
     const casa = e.arena || e;
     if (dist(e, j) > 16) { if (dist(casa, j) > 200 && this.emCombate(j)) { const p = this.perigoKeingeam(j, 6); if (p) { this.baterKeingeam(j, p, t); return true; } } if (!j.leveRota || k.noAlvo !== 'boss') { k.noAlvo = 'boss'; this.leveIrKein(j, e); } return true; }
     this.pocaoKeingeam(j); B.bateu = 1;
+    if (!(e.vida >= B.menor)) { B.menor = e.vida; B.menorT = t; } // a vida dele não baixa mais do que já baixou: não dá conta sozinho (simulado 24/12: 30 min batendo no Chifre-de-Ferro à toa)
+    else if (t - B.menorT > S.boss.semAvanco * 60e3) return fim(`desistiu de ${nome}: não dá conta sozinho ainda`, false);
     if (k.alvo !== e.id) { k.alvo = e.id; this.leveMirar(K.id, e.id); }
     this.baterKeingeam(j, e, t);
     return true;

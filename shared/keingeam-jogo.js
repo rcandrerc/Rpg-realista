@@ -126,7 +126,7 @@ export const KeingeamMundo = {
   armaDaSessaoKeingeam(j, t) {
     const s = this.kein.cab.s, A = (s.armas ||= { Espada: { abates: 0, mortes: 0, min: 0 }, Magia: { abates: 0, mortes: 0, min: 0 } });
     if (!s.arma && A.Espada.min >= J.testaArma.min && A.Magia.min >= J.testaArma.min) {
-      const nota = (x) => x.abates / Math.max(1, x.min) - x.mortes * 0.15;
+      const nota = (x) => x.abates / Math.max(1, x.min) - x.mortes * J.testaArma.morte;
       s.arma = nota(A.Magia) > nota(A.Espada) ? 'Magia' : 'Espada';
       this.kein.cab.anotar(t, 'arma', `escolheu ${s.arma === 'Magia' ? 'o cajado' : 'a espada'} (espada ${nota(A.Espada).toFixed(2)}, cajado ${nota(A.Magia).toFixed(2)})`);
     }
@@ -134,6 +134,14 @@ export const KeingeamMundo = {
     if (j.leveRota) this.leveParar(K.id, null);
     this.trocarModo(K.id, modo);
     this.kein.armaDesde = t; this.kein.modo = modo;
+  },
+  // morreu `refaz` vezes no dia com a arma que escolheu: testa as duas de novo, uma vez por dia (simulado 24/12: de cajado
+  // morria 28 vezes no 1º dia e 16 no 2º, de espada 10 e 0, e ficava com o cajado para sempre)
+  repensarArmaKeingeam(t) {
+    const s = this.kein.cab.s, D = s.dia; if (!s.arma || !D || D.refezArma) return;
+    D.mortesArma = (D.mortesArma || 0) + 1; if (D.mortesArma < J.testaArma.refaz) return;
+    D.refezArma = 1; this.kein.cab.anotar(t, 'arma', `está morrendo muito de ${s.arma === 'Magia' ? 'cajado' : 'espada'}: vai testar as duas armas de novo`);
+    s.arma = null; s.armas = null;
   },
   contarArmaKeingeam(j) {
     const k = this.kein, A = k.cab.s.armas?.[k.modo]; if (!A || !k.armaDesde) return;
@@ -148,7 +156,7 @@ export const KeingeamMundo = {
   // ---------------- jogar: caçar como gente ----------------
   jogarKeingeam(j, dt, t) {
     const k = this.kein;
-    if (j.morto) { if (!k.morreu) { k.morreu = true; const A = k.cab.s.armas?.[k.modo]; if (A) A.mortes++; (k.mortesT ||= []).push(t); (k.perigo ||= []).push({ x: j.x, z: j.z, t: this.tempo }); if (k.perigo.length > 30) k.perigo.shift(); this.freioKeingeam(t); k.cab.anotar(t, 'morreu', `morreu (${k.modo})`); k.alvo = null; if (k.boss) k.boss.mortes++; } return; }
+    if (j.morto) { if (!k.morreu) { k.morreu = true; const A = k.cab.s.armas?.[k.modo]; if (A) A.mortes++; this.repensarArmaKeingeam(t); (k.mortesT ||= []).push(t); (k.perigo ||= []).push({ x: j.x, z: j.z, t: this.tempo }); if (k.perigo.length > 30) k.perigo.shift(); this.freioKeingeam(t); k.cab.anotar(t, 'morreu', `morreu (${k.modo})`); k.alvo = null; if (k.boss) k.boss.mortes++; } return; }
     k.morreu = false;
     if (j.prog.pontos > 0) this.pontosKeingeam(j);
     if (!k.cab.s.arma && (t - k.armaDesde) / 60e3 >= J.testaArma.troca && !this.emCombate(j)) { this.contarArmaKeingeam(j); this.armaDaSessaoKeingeam(j, t); }
@@ -170,6 +178,7 @@ export const KeingeamMundo = {
     // vida baixa: corre para longe dos monstros e espera a vida voltar; encurralado (fugiu e eles continuam em cima), luta
     if (k.boss?.bateu && this.bossKeingeam?.(j, t)) return; // luta com o boss: não foge no meio (poção e desistir depois de cair)
     if (this.emCombate(j) || k.recuando) this.pocaoKeingeam?.(j); // bebe caçando também (simulado 24/12: morria 20 a 30 vezes no 1º dia com 80 poções na mochila)
+    if (!k.boss && this.guerraKeingeam?.(j, t)) { k.recuando = false; return; } // alguém da outra raça: correr dele não adianta, luta (shared/keingeam-guerra.js)
     const foge = j.modo !== 'Magia' && contar(j.prog.mochila, 'pocao') > 0 ? J.fogePocao : J.foge; // de espada e com poção ele aguenta mais: correr de costas puxava outro grupo
     if (j.vida < j.vidaMax * foge || (k.recuando && j.vida < j.vidaMax * J.volta)) {
       if (!k.recuando) { k.recuando = true; k.alvo = null; k.fugas = 0; }
