@@ -791,10 +791,11 @@ export const Transporte = {
   // n de dano no veículo k de j (parado ou com ele dirigindo); zerou, quebra (carrinho) ou fica avariado (navio)
   danoVeiculo(j, k, n, de = null) {
     const v = k === 'navio' ? j.prog.navio : j.prog.carrinho; if (!v || v.quebrado) return;
-    // veículo na zona segura (a cidade do clã inteira, totem, cais...) não apanha, venha de onde vier o golpe (André
-    // 2026-12-24: um bot quebrou o carrinho dele dentro da cidade e levou o pack)
+    // veículo dentro de uma cidade de clã não apanha, venha de onde vier o golpe (André 2026-12-24: um bot quebrou o
+    // carrinho dele dentro da cidade e levou o pack). As outras zonas seguras já barram quem mira (veiculoAtacavel,
+    // rouboAmiga, passoEmboscadaAmiga)
     const q = j.veiculo === k ? (k === 'navio' ? centroNavio(j) : j) : v.chao;
-    if (q && this.zonaSeguraGuerra(q.x, q.z)) return;
+    if (q && naBaseSegura(q.x, q.z)) return;
     const max = k === 'navio' ? V.navio.vida : V.carrinho.vida;
     v.vida = Math.max(0, Math.min(max, v.vida ?? max) - Math.round(n)); v.danoT = this.tempo; j.progSujo = true;
     this.evento({ t: 'veiculo', para: j.id, acao: 'dano', k, n: Math.round(n), vida: Math.round(v.vida), max });
