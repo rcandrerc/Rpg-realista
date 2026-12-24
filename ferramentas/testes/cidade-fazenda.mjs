@@ -7,7 +7,7 @@ import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { motivoBase, fazendaPerto, FAZENDA_FOLGA } from '../../shared/base.js';
 import { CIDADE, CLA, FAZENDAS_PLANTIO, naBaseCla, AREAS_BASE } from '../../shared/dados.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
-const R = Math.max(CLA.base.pegada, ...CIDADE.raio) + 2;
+const R = Math.max(CLA.base.pegada, CIDADE.raio[CIDADE.seguraAteEra]) + 2; // as fazendas ficam na zona segura: lá a cidade guarda só a terra da Aldeia (base.js raioReserva)
 ok(FAZENDA_FOLGA === 2, 'vão de 2 m entre a terra da cidade e a fazenda');
 for (const f of FAZENDAS_PLANTIO) {
   ok(/Fazenda/.test(fazendaPerto(f.x, f.z)), `${f.nome}: cidade no meio da fazenda não pode`);

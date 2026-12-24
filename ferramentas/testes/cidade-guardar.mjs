@@ -147,9 +147,10 @@ ok(avisos.some((t) => /Vá até a cidade/.test(t)), 'longe da cidade: não reset
   const dist = (p, q) => Math.hypot(centro(p)[0] - centro(q)[0], centro(p)[1] - centro(q)[1]);
   const arm2 = C2.pr.find((p) => p.t === 'armazem'), tot = C2.pr.find((p) => p.t === 'totem');
   ok(dist(arm2, tot) <= 16, `o Totem do lado do Armazém (${dist(arm2, tot).toFixed(1)} m)`);
+  // 28 m: na terra de 45 m (era 60 até 2026-12-24) a coleta se espalha um pouco mais em volta do pátio
   for (const tp of Object.keys(CIDADE.predios).filter((k) => CIDADE.predios[k].farm)) {
     const p = C2.pr.find((o) => o.t === tp);
-    ok(p && dist(p, tot) <= 22, `${CIDADE.predios[tp].nome} (o que farma) no pátio do Totem e do Armazém (${p ? dist(p, tot).toFixed(1) : '-'} m)`);
+    ok(p && dist(p, tot) <= 28, `${CIDADE.predios[tp].nome} (o que farma) no pátio do Totem e do Armazém (${p ? dist(p, tot).toFixed(1) : '-'} m)`);
   }
   const pr2 = C2.pr.find((p) => p.t === 'praca');
   ok(Math.abs(pr2.lx) <= 3 && pr2.lz > 12, 'a Praça no fim da avenida, na frente da Casa do Governador');

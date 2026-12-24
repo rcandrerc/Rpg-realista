@@ -8,6 +8,7 @@ import { MODELOS_VILA, naPeca } from '../../shared/vilas.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); return !!c; };
 
+CIDADE.raio[CIDADE.raio.length - 1] = 60; // só aqui: terra de sobra para uma casa de cada tipo em cada giro (na de 45 m não cabem as 44)
 const s = new Simulacao(MAPA_CLAREIRA);
 s.carregarClasNpc(null); s.passoBasesNpc();
 const C = CLAS_NPC.find((c) => c.id === 'chama'), B = s.baseDoClaNpc(C);

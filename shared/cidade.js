@@ -817,7 +817,7 @@ export const Cidade = {
     livre.push({ x0: K[0] - 2.5, z0: K[1] - 2.5, x1: K[0] + 2.5, z1: K[1] + 2.5 });
     for (const t of COLETA) if (quer(t)) { const L = achar(t, K[0], K[1], K[0], K[1]); if (por(t, L)) porta(t, L); } // o primeiro de cada tipo (é o que farma)
     // 3. o comércio em volta da Praça, de porta para ela (à esquerda primeiro: a direita é o pátio)
-    for (const t of ['taverna', 'ferraria', 'venda', 'estabulo', 'poco']) while (quer(t)) { const L = achar(t, P[0] - 8, P[1], P[0], P[1]); if (!por(t, L)) break; porta(t, L); }
+    for (const t of ['comercio', 'taverna', 'ferraria', 'venda', 'estabulo', 'poco']) while (quer(t)) { const L = achar(t, P[0] - 8, P[1], P[0], P[1]); if (!por(t, L)) break; porta(t, L); }
     // 4. as casas e o resto num anel, de porta para o centro: das costas da Casa do Governador para a esquerda e a frente
     const resto = (C.gd || []).map((g) => g.t).sort((a, b) => (ehGrande(b) - ehGrande(a)) || a.localeCompare(b));
     const aK = Math.atan2(K[1], K[0]), n = resto.length;

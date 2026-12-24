@@ -46,7 +46,7 @@ export function nivelDaBase(B, protegidos = [], meio = TERRAPLENO.meio) {
   let wmax = T.wMax;
   for (const c of protegidos) {
     const ex = Math.max(Math.abs(c.x - B.x) - meio, 0), ez = Math.max(Math.abs(c.z - B.z) - meio, 0);
-    wmax = Math.min(wmax, Math.hypot(ex, ez) - c.r);
+    wmax = Math.min(wmax, Math.hypot(ex, ez) - c.r0); // a rampa vai até a borda de verdade do lugar (base.js proibido)
   }
   return { y: +y.toFixed(2), wmax: +Math.max(0, wmax).toFixed(1) };
 }
