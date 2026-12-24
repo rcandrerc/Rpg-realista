@@ -15,7 +15,10 @@ const dentro = (c, x, z, f = 0) => { const M = MODELOS_VILA[c.m], dx = x - c.x, 
 // André 2026-12-21 ("acabe com as cidades do jogo todas"): saíram Rio Claro, Pouso da Serra, Porto de Vael, Vila da Maré,
 // Aurora, Vila do Véu e Último Pouso; fica o Juncal (onde a Geada começa). Os blocos do Rio Claro e de Aurora lá embaixo
 // só rodam se a cidade existir
-ok(VILAS_MUNDO.length === 1 && VILAS_MUNDO[0].id === 'juncal', `só o Juncal (${VILAS_MUNDO.map((V) => V.id).join(', ')})`);
+ok(VILAS_MUNDO.map((V) => V.id).join() === 'clareira,juncal', `só as duas vilas do começo, Clareira e Juncal (${VILAS_MUNDO.map((V) => V.id).join(', ')})`);
+// André 2026-12-23: "as duas iguais... literalmente idênticas, só os NPCs que mudam": o mesmo bloco, só girado para a estrada
+{ const forma = (V) => V.casas.map((c) => { const dx = c.x - V.x, dz = c.z - V.z, a = Math.atan2(dx, dz) - V.cidade.giro; return `${c.m}:${Math.hypot(dx, dz).toFixed(1)}:${(((a % 6.2832) + 6.2832) % 6.2832).toFixed(2)}`; }).sort().join('|');
+  ok(forma(VILAS_MUNDO[0]) === forma(VILAS_MUNDO[1]), 'Clareira e Juncal com o mesmo bloco de casas (mesmas peças, mesmo lugar em volta do totem)'); }
 for (const V of VILAS_MUNDO) {
   const T0 = TOTENS.lista.find((t) => t.id === V.totem);
   ok(T0 && T0.x === V.x && T0.z === V.z, `${V.id}: o totem no meio da praça`);
@@ -33,7 +36,7 @@ for (const V of VILAS_MUNDO) {
     ok(MAPA_CLAREIRA.mata.every((a) => !dentro(c, a.x, a.z, 0.8)), `${V.id} ${c.m}: nenhuma árvore dentro`);
   }
   // gente e estações fora das casas, perto da praça
-  for (const n of MAPA_CLAREIRA.npcs.filter((o) => o.vila === V.id)) {
+  for (const n of MAPA_CLAREIRA.npcs.filter((o) => o.vila === V.id || (V.postosNpcs && o.id in V.postosNpcs))) {
     const naCidade = V.cidade && V.casas.some((c) => c.n && Math.hypot(n.x - c.x, n.z - c.z) < 12);
     ok(V.casas.every((c) => MODELOS_VILA[c.m].aberta || MODELOS_VILA[c.m].entra || MODELOS_VILA[c.m].w == null || !dentro(c, n.x, n.z, 0.3)) && (Math.hypot(n.x - V.x, n.z - V.z) < V.raio + 3 || naCidade), `${V.id}: ${n.nome} fora das casas e na vila`);
     // dentro da Casa do Comércio grande o chão é o piso de tábua (em Aurora o alicerce sobe até 1,4 m do lado do mar)
@@ -45,8 +48,8 @@ for (const V of VILAS_MUNDO) {
 }
 // cada vila nova tem chefe, ferreiro (bigorna e forninho públicos) e loja
 for (const id of VILAS_MUNDO.filter((V) => !V.semCasas).map((V) => V.id)) {
-  const N = MAPA_CLAREIRA.npcs.filter((o) => o.vila === id);
-  ok(N.some((n) => n.funcao === 'loja') && N.some((n) => (n.acoes || []).includes('consertar')) && ESTACOES_PUBLICAS.some((e) => e.id === 'pub_bigorna_' + id), `${id}: loja, ferreiro e bigorna`);
+  const V = VILAS_MUNDO.find((W) => W.id === id), N = MAPA_CLAREIRA.npcs.filter((o) => o.vila === id || (V.postosNpcs && o.id in V.postosNpcs));
+  ok(N.some((n) => n.funcao === 'loja' || n.id === 'comerciante') && N.some((n) => (n.acoes || []).includes('consertar') || n.id === 'ferreiro') && ESTACOES_PUBLICAS.some((e) => e.vila === id && e.k === 'bigorna'), `${id}: loja, ferreiro e bigorna`);
 }
 ok(!MAPA_CLAREIRA.npcs.find((n) => n.id === 'alquimista').vila, 'a Mirela fica na Clareira (o Rio Claro saiu)');
 // monstro não atravessa casa da vila
