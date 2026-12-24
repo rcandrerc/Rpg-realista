@@ -18,7 +18,7 @@ import './_tudo-aberto.mjs';
 import { Simulacao, MAPA_CLAREIRA, REPUTACAO, DUNGEONS, CORRIDA } from '../../shared/index.js';
 import { noDungeon, rotaNaDungeon } from '../../shared/dungeon.js';
 
-export function corridasDaDungeon(ID) {
+export function corridasDaDungeon(ID, rodadas = [1, 2, 3, 4]) { // rodadas: quais corridas este processo faz (cada uma num mundo novo)
   const ok = (c, m) => { if (!c) { console.error('FALHOU', ID, m); process.exitCode = 1; } else console.log('ok', ID, m); };
   const def = DUNGEONS.find((o) => o.id === ID);
   const seg = (s, t) => { for (let i = 0; i < Math.round(t * 20); i++) s.passo(0.05); };
@@ -98,6 +98,7 @@ export function corridasDaDungeon(ID) {
     }
   }
   function rodada(nome, conta, fim, op) {
+    if (!rodadas.includes(+nome[0])) return null; // 24/12: a outra metade roda em dungeon-corridas-<id>-2.mjs, em paralelo
     console.log(`--- ${ID} corrida ${nome}`);
     const R = abrir(conta, op), { s, j, D, C, time } = R;
     ok(!!C && time().length >= 2, `${nome}: a corrida abriu com o time (${time().map((b) => b.nome).join(', ')})`);
