@@ -1742,6 +1742,33 @@ var _chao_sig := "" # até a parte 25 do FPS: a lista inteira em texto, para pul
 var _orig := {} # k da grade -> altura de antes
 var _estradas := {} # chave da base -> MeshInstance3D da estrada dela
 var _na_estrada := {} # Vector2i(x / 2, z / 2) -> true (o mato não nasce na estrada)
+# a estradinha que a cidade abre até a estrada (André 2026-12-24: "tem umas árvores em cima dela"): os pontos dela fora
+# da cidade, por casa de 8 m. A árvore de enfeite com o tronco a menos de ENFEITE_ESTRADINHA m do meio dela não aparece
+# enquanto a estradinha existir (main.gd tirar_enfeite_das_cidades); a cidade muda de lugar, a árvore volta. Mesma folga das
+# estradas do mundo: 4,5 m da beira (ferramentas/cenario/plantio-mapa.mjs ESTR_ENFEITE) + meia largura (TP.larg / 2)
+const ENFEITE_ESTRADINHA := 7.3
+var _estradinha := {} # Vector2i(x / 8, z / 8) -> PackedVector2Array
+func na_estradinha(x: float, z: float) -> bool:
+	var i := floori(x / 8.0)
+	var j := floori(z / 8.0)
+	for a in range(i - 1, i + 2):
+		for b in range(j - 1, j + 2):
+			var l = _estradinha.get(Vector2i(a, b))
+			if l == null:
+				continue
+			for q: Vector2 in l:
+				if absf(q.x - x) < ENFEITE_ESTRADINHA and absf(q.y - z) < ENFEITE_ESTRADINHA and q.distance_squared_to(Vector2(x, z)) < ENFEITE_ESTRADINHA * ENFEITE_ESTRADINHA:
+					return true
+	return false
+# as casas de tam m por onde a estradinha passa (main.gd tirar_enfeite_das_cidades)
+func pedacos_estradinha(tam: float) -> Dictionary:
+	var r := {}
+	for c in _estradinha:
+		for q: Vector2 in _estradinha[c]:
+			for i in range(floori((q.x - ENFEITE_ESTRADINHA) / tam), floori((q.x + ENFEITE_ESTRADINHA) / tam) + 1):
+				for j in range(floori((q.y - ENFEITE_ESTRADINHA) / tam), floori((q.y + ENFEITE_ESTRADINHA) / tam) + 1):
+					r[Vector2i(i, j)] = true
+	return r
 var _mat_estrada: ShaderMaterial
 var _ruas := {} # chave da base -> pontos da estrada (Vector3: x, y, z)
 
@@ -2225,6 +2252,100 @@ func _estradas_do_raio() -> void:
 	if not refazer.is_empty():
 		_desenhar_estradas(refazer)
 
+# a chegada da estradinha na estrada do mundo (André 2026-12-24: "a conexão dela com a estrada real, que é uma bosta"): ela
+# parava num corte reto em cima do eixo da estrada, e numa trilha (mais fina que ela) sobrava dos dois lados. Agora ela
+# some em cima da estrada e abre em curva, afinando até a largura dela, para os lados por onde ela segue
+const BOCA := {"perto": 6.0, "antes": 7.0, "braco": 9.0, "volta": -0.35, "afina": 7.0}
+var _bocas := {} # chave da base -> [{pts, larg}]
+# a estrada do mundo embaixo do fim da estradinha: {curva, i, meia} (vazio: não tem)
+func _estrada_no_fim(p: Vector3) -> Dictionary:
+	var r := {}
+	var melhor: float = BOCA.perto * BOCA.perto
+	for e in m.terreno.mundo_g.get("estradas", []):
+		var c: Array = e.curva
+		for i in c.size():
+			var d := Vector2(float(c[i][0]) - p.x, float(c[i][1]) - p.z).length_squared()
+			if d < melhor:
+				melhor = d
+				r = {"curva": c, "i": i, "larg": maxf(float(e.get("larg", 4.0)), 3.4) / 4.0} # a faixa inteira aparece com ~4 m; a trilha é pintada com 3,4 (mascara_mundo.mjs)
+	return r
+# a estradinha vai até o meio da estrada (a ponta dela para na casa da grade, a até 2 m dele)
+func _ate_o_eixo(pts: Array) -> Array:
+	var E := _estrada_no_fim(pts[-1])
+	if E.is_empty():
+		return pts
+	var q := Vector3(float(E.curva[E.i][0]), 0.0, float(E.curva[E.i][1]))
+	var ult: Vector3 = pts[-1]
+	var ant: Vector3 = pts[-2]
+	if Vector2(q.x - ult.x, q.z - ult.z).dot(Vector2(ult.x - ant.x, ult.z - ant.z)) <= 0.3: # já passou dele
+		return pts
+	return pts + [q]
+func _bocas_da_estradinha(pts: Array) -> Array:
+	var E := _estrada_no_fim(pts[-1])
+	if E.is_empty():
+		return []
+	var s := pts.size() - 1 # de onde a curva sai: BOCA.antes m antes do fim
+	var ant := 0.0
+	while s > 0 and ant < BOCA.antes:
+		ant += Vector2(pts[s].x - pts[s - 1].x, pts[s].z - pts[s - 1].z).length()
+		s -= 1
+	if ant < 4.0:
+		return []
+	var c: Array = E.curva
+	var q := Vector2(float(c[E.i][0]), float(c[E.i][1]))
+	var ini := Vector2(pts[s].x, pts[s].z)
+	var vem := (q - ini).normalized()
+	var r: Array = []
+	for lado in [-1, 1]:
+		var i: int = E.i
+		var anda := 0.0
+		while i + lado >= 0 and i + lado < c.size() and anda < BOCA.braco:
+			anda += Vector2(float(c[i + lado][0]) - float(c[i][0]), float(c[i + lado][1]) - float(c[i][1])).length()
+			i += lado
+		var f := Vector2(float(c[i][0]), float(c[i][1]))
+		if anda < 4.0 or vem.dot((f - q).normalized()) < BOCA.volta: # a estrada acaba ali, ou voltaria para trás
+			continue
+		var l: Array = []
+		var n := ceili((ant + anda) / 1.5)
+		for k in n + 1:
+			var t := float(k) / n
+			var v := ini.lerp(q, t).lerp(q.lerp(f, t), t)
+			l.append(Vector3(v.x, 0.0, v.y))
+		r.append({"pts": l, "larg": E.larg})
+	return r
+
+# uma faixa de terra pelos pontos, deitada no chão. UV.y é a distância até a ponta mais perto: o estrada_base.gdshader
+# some com ela nos primeiros 4 m, então ela some nas duas pontas (rapido: 2 = some na metade disso no fim). A largura vai
+# de l0 a l1 nos últimos BOCA.afina m
+func _faixa_estrada(T, pts: Array, l0: float, l1: float, rapido: float, vs: PackedVector3Array, ns: PackedVector3Array, uvs: PackedVector2Array, idx: PackedInt32Array) -> void:
+	const COL := [-2.7, -1.35, 0.0, 1.35, 2.7]
+	var prim := vs.size()
+	var ds := PackedFloat32Array([0.0])
+	for i in range(1, pts.size()):
+		ds.append(ds[i - 1] + Vector2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z).length())
+	var tot := ds[-1]
+	for i in pts.size():
+		var a: Vector3 = pts[maxi(0, i - 1)]
+		var b: Vector3 = pts[mini(pts.size() - 1, i + 1)]
+		var dir := Vector2(b.x - a.x, b.z - a.z)
+		dir = dir.normalized() if dir.length() > 0.001 else Vector2(0, 1)
+		var lado := Vector2(-dir.y, dir.x)
+		var esc := lerpf(l1, l0, smoothstep(0.0, BOCA.afina, tot - ds[i]))
+		for c in COL.size():
+			var pi3: Vector3 = pts[i]
+			var q: Vector2 = Vector2(pi3.x, pi3.z) + lado * float(COL[c]) * esc
+			var y: float = maxf(T.altura_montanha(q.x, q.y), _altura_tri(T.mundo_g, q.x, q.y))
+			vs.append(Vector3(q.x, y + 0.08, q.y))
+			var gx: float = T.altura_montanha(q.x + 1.0, q.y) - T.altura_montanha(q.x - 1.0, q.y)
+			var gz: float = T.altura_montanha(q.x, q.y + 1.0) - T.altura_montanha(q.x, q.y - 1.0)
+			ns.append(Vector3(-gx, 2.0, -gz).normalized())
+			uvs.append(Vector2(float(c) / (COL.size() - 1), minf(ds[i], (tot - ds[i]) * rapido)))
+	var w: int = COL.size()
+	for i in pts.size() - 1:
+		for c in w - 1:
+			var q: int = prim + i * w + c
+			idx.append_array([q, q + w, q + 1, q + 1, q + w, q + w + 1])
+
 # refazer: chave -> true (a estrada que mudou, que saiu ou que passa onde a altura do chão mudou); as outras ficam
 func _desenhar_estradas(refazer: Dictionary) -> void:
 	for k in _estradas.keys():
@@ -2233,6 +2354,8 @@ func _desenhar_estradas(refazer: Dictionary) -> void:
 			if is_instance_valid(n):
 				n.queue_free()
 			_estradas.erase(k)
+	for k in refazer:
+		_bocas.erase(k)
 	if _mat_estrada == null:
 		_mat_estrada = ShaderMaterial.new()
 		_mat_estrada.shader = load("res://estrada_base.gdshader")
@@ -2250,30 +2373,10 @@ func _desenhar_estradas(refazer: Dictionary) -> void:
 		var ns := PackedVector3Array()
 		var uvs := PackedVector2Array()
 		var idx := PackedInt32Array()
-		const COL := [-2.7, -1.35, 0.0, 1.35, 2.7]
-		var dist := 0.0
-		for i in pts.size():
-			var a: Vector3 = pts[maxi(0, i - 1)]
-			var b: Vector3 = pts[mini(pts.size() - 1, i + 1)]
-			var dir := Vector2(b.x - a.x, b.z - a.z)
-			dir = dir.normalized() if dir.length() > 0.001 else Vector2(0, 1)
-			var lado := Vector2(-dir.y, dir.x)
-			if i > 0:
-				dist += Vector2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z).length()
-			for c in COL.size():
-				var pi3: Vector3 = pts[i]
-				var q: Vector2 = Vector2(pi3.x, pi3.z) + lado * float(COL[c])
-				var y: float = maxf(T.altura_montanha(q.x, q.y), _altura_tri(T.mundo_g, q.x, q.y))
-				vs.append(Vector3(q.x, y + 0.08, q.y))
-				var gx: float = T.altura_montanha(q.x + 1.0, q.y) - T.altura_montanha(q.x - 1.0, q.y)
-				var gz: float = T.altura_montanha(q.x, q.y + 1.0) - T.altura_montanha(q.x, q.y - 1.0)
-				ns.append(Vector3(-gx, 2.0, -gz).normalized())
-				uvs.append(Vector2(float(c) / (COL.size() - 1), dist))
-		var w: int = COL.size()
-		for i in pts.size() - 1:
-			for c in w - 1:
-				var q: int = i * w + c
-				idx.append_array([q, q + w, q + 1, q + 1, q + w, q + w + 1])
+		_faixa_estrada(T, _ate_o_eixo(pts), 1.0, 1.0, 3.0, vs, ns, uvs, idx)
+		_bocas[kr] = _bocas_da_estradinha(pts)
+		for bc in _bocas[kr]:
+			_faixa_estrada(T, bc.pts, 1.0, float(bc.larg), 1.0, vs, ns, uvs, idx)
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = vs
@@ -2292,10 +2395,18 @@ func _desenhar_estradas(refazer: Dictionary) -> void:
 		_estradas[kr] = mi
 	# o mato não nasce na estrada (os pontos de todas, com a casa de 2 m em volta)
 	_na_estrada.clear()
+	_estradinha.clear()
 	for k in _ruas:
 		var pts: Array = _trecho_fora_da_cidade(k, _ruas[k])
 		if pts.size() < 2:
 			continue
+		for bc in _bocas.get(k, []):
+			pts.append_array(bc.pts)
+		for p: Vector3 in pts: # as árvores de enfeite em cima dela (na_estradinha)
+			var c := Vector2i(floori(p.x / 8.0), floori(p.z / 8.0))
+			if not _estradinha.has(c):
+				_estradinha[c] = PackedVector2Array()
+			_estradinha[c].append(Vector2(p.x, p.z))
 		for p: Vector3 in pts:
 			for r in range(-1, 2):
 				for s in range(-1, 2):
