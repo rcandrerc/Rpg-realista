@@ -367,6 +367,8 @@ func _ready() -> void:
 			grafico.paralelo_confirmar())
 	# cardápio do app no balde da Oracle, sem APK novo (André 2026-11-18): grava o endereço para a próxima abertura
 	add_child(preload("res://balde_cardapio.gd").new())
+	# junta as atualizações antigas guardadas no celular, para nunca precisar baixar o jogo inteiro (André 2026-12-24)
+	add_child(preload("res://juntar_atualizacoes.gd").new())
 	# toda lista rola arrastando o dedo, com inércia (André 2026-11-24, rolagem_toque.gd)
 	add_child(preload("res://rolagem_toque.gd").new())
 	montar_versao()
