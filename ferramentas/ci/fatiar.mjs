@@ -15,9 +15,7 @@ const OBRIGATORIOS = ['regra-unica-bots.mjs', 'trava-cerebro-unico.mjs'];
 
 export function fatias(total) {
   const tempos = JSON.parse(readFileSync(join(aqui, 'tempos-testes.json'), 'utf8'));
-  // _nome.mjs são ajudantes que os testes importam (_relogio-fixo, _tudo-aberto...), não testes: rodar sozinhos não confere
-  // nada e gastava ~20 s cada (24/12)
-  const testes = readdirSync(pasta).filter((f) => f.endsWith('.mjs') && !f.startsWith('_')).sort();
+  const testes = readdirSync(pasta).filter((f) => f.endsWith('.mjs')).sort();
   const falta = OBRIGATORIOS.filter((f) => !testes.includes(f));
   if (falta.length) throw new Error(`trava obrigatória sumiu: ${falta.join(', ')} (só com OK do André)`);
   const peso = (f) => tempos[f.slice(0, -4)] ?? NOVO;
