@@ -1555,17 +1555,88 @@ func _pisado(no: Node3D, C: Dictionary) -> void:
 		for i in n:
 			pt.call(g[j][i], j); pt.call(g[j][i + 1], j); pt.call(g[j + 1][i + 1], j + 1)
 			pt.call(g[j][i], j); pt.call(g[j + 1][i + 1], j + 1); pt.call(g[j + 1][i], j + 1)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _mat_chao_pisado()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = VE_CASA
+	no.add_child(mi)
+
+func _mat_chao_pisado() -> ShaderMaterial:
 	if _mat_pisado == null:
 		_mat_pisado = ShaderMaterial.new()
 		_mat_pisado.shader = load("res://chao_pisado.gdshader")
 		_mat_pisado.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
 		_mat_pisado.render_priority = -1 # as trilhas e a praça por cima
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = _mat_pisado
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = VE_CASA
-	no.add_child(mi)
+	return _mat_pisado
+
+# FPS (Poco do André 24/12, app 5892: a primeira chegada na vila inicial rústica ficou ~8 s em 5 FPS, com a placa
+# montando 9 a 22 pipelines por segundo e quadros de 200-590 ms): cada material novo das vilas (as casas de palha, a
+# venda de toldo, o chão pisado) era montado na placa na primeira vez que aparecia na tela. aquecer.gd pede o modelo das
+# vilas já na entrada (pedir_carga) e mostra, atrás da capa, uma peça de cada malha das vilas do jeito que a vila desenha
+# (MultiMesh com sombra e o sumir de longe) e os chãos de shader próprio com os mesmos dados de ponto; a placa monta os
+# pipelines ali e a primeira vila de verdade sai sem travar. Nada disso entra no jogo: aquecer.gd solta tudo no fim.
+func pedir_carga() -> void:
+	if _pedido:
+		return
+	_pedido = true
+	ResourceLoader.load_threaded_request(ARQUIVO)
+	if ResourceLoader.exists(ARQUIVO_CIDADE):
+		ResourceLoader.load_threaded_request(ARQUIVO_CIDADE)
+	ResourceLoader.load_threaded_request(FOGUEIRA)
+
+# true quando o modelo das vilas está pronto (anda uma etapa por quadro, como na primeira vila)
+func pronto() -> bool:
+	return _carregado()
+
+func pecas_aquecer() -> Array:
+	var l: Array = []
+	var vistos := {} # material e formato de cada pedaço já mostrado
+	var nomes: Array = malhas.keys()
+	nomes.sort()
+	for nome in nomes:
+		for par in malhas[nome]:
+			var mesh: Mesh = par[0]
+			if mesh == null:
+				continue
+			var novo := false
+			for i in mesh.get_surface_count():
+				var mt: Material = mesh.surface_get_material(i)
+				var k := "%d|%d" % [mt.get_instance_id() if mt else 0, mesh.surface_get_format(i)]
+				if not vistos.has(k):
+					vistos[k] = true
+					novo = true
+			if not novo:
+				continue
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = mesh
+			mm.instance_count = 1
+			mm.set_instance_transform(0, Transform3D.IDENTITY)
+			var g := MultiMeshInstance3D.new()
+			g.multimesh = mm
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			g.visibility_range_end = VE_CASA
+			g.visibility_range_end_margin = 8.0
+			g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			l.append(g)
+	# os chãos das vilas, com os dados de ponto de cada um: pisado e calçada (normal, UV e UV2), trilhas (normal e UV2)
+	for par in [[_mat_chao_pisado(), true], [_mat_calcada(false), true], [_mat_calcada(true), false]]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for v in [Vector3(-1, 0, -1), Vector3(1, 0, 1), Vector3(1, 0, -1)]:
+			st.set_normal(Vector3.UP)
+			if par[1]:
+				st.set_uv(Vector2(v.x, v.z))
+			st.set_uv2(Vector2(0.5, 0.0))
+			st.add_vertex(v)
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = par[0]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = VE_CASA
+		l.append(mi)
+	return l
 
 var _mats_calcada := {}
 func _mat_calcada(terra: bool) -> ShaderMaterial:
