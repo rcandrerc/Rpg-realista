@@ -5907,15 +5907,28 @@ const CRIAR_US := 4000 # µs por quadro com o jogo na tela
 # atrás da capa (a arte de entrada ou o "Conectando…"; André 2026-11-13, entrada mais curta: na tela "Entrar como…" a
 # fila também anda rápido, enquanto ele lê e toca em Entrar)
 const CRIAR_CAPA_US := 12000
+# atrás do "Entrando…" só o círculo gira: anda mais por quadro (24/12: durante a animação da abertura a fila fica parada)
+const CRIAR_ENTRANDO_US := 28000
 func criar_aos_poucos() -> void:
 	var t0 := Time.get_ticks_usec()
-	var limite: int = CRIAR_CAPA_US if online and (online._cobrindo or (online.capa and online.capa.visible)) else CRIAR_US
+	var limite: int = CRIAR_ENTRANDO_US if online and online._cobrindo else CRIAR_CAPA_US if online and online.capa and online.capa.visible else CRIAR_US
 	while not _a_criar.is_empty() and Time.get_ticks_usec() - t0 < limite:
 		var c: Callable = _a_criar.pop_front()
 		var t1 := Time.get_ticks_usec()
 		c.call()
 		if lentidao:
 			lentidao.ev("fila:" + str(c.get_method()), t1)
+
+# próximo da fila é um morador da vila (vestir pesa até ~1 s no PC): a abertura espera eles no preto (abertura_simbolo.gd)
+func npc_na_fila() -> bool:
+	return not _a_criar.is_empty() and str(_a_criar[0].get_method()) == "criar_npc"
+
+# os que não couberam na espera vão para o fim da fila: não travam os botões assim que o painel aparece (a ordem dos
+# monstros não muda; a capa espera a fila inteira)
+func npcs_por_ultimo() -> void:
+	var npcs_fila := _a_criar.filter(func(c): return str(c.get_method()) == "criar_npc")
+	if not npcs_fila.is_empty():
+		_a_criar = _a_criar.filter(func(c): return str(c.get_method()) != "criar_npc") + npcs_fila
 
 # ainda tem monstro ou espantalho para nascer (a fila de cima ou os monstros da Caverna da Montanha) ou mini vila perto
 # por montar (vilas_mundo.gd, 6 ms no PC): a capa espera

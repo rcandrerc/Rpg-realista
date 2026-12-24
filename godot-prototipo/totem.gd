@@ -153,6 +153,8 @@ func _montar_cidades() -> void:
 # ---------- descobrir ----------
 # sem internet: passou perto. Online: o servidor descobre e manda o evento "totem" (online.gd) só para o brilho.
 func _tocar(t: Dictionary) -> void:
+	if m.coberto(): # tela inicial ou carregando: descobre (e avisa) quando a capa sair
+		return
 	var id := str(t.id)
 	var novo := not descoberto(id)
 	if not novo and str(m.P.prog.get("totem", "")) == id:
