@@ -171,6 +171,24 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
 }
 
 // 10) separado dos outros bots: nada do cérebro único conhece ele, e ele não usa o cérebro único
+// 8c) "Ver clãs" do André (24/12 11:03): o Keingeam aparece na lista, com Ver (câmera) e Ver menu, só olhando; outra conta nada
+{
+  const W = mundo(); W.entrar();
+  const dono = prontos(W.s, W.s.adicionarJogador('Y', 'Yukmei', undefined, { conta: 7 })); dono.testador = true;
+  const outro = prontos(W.s, W.s.adicionarJogador('Z', 'Zé', undefined, { conta: 8 }));
+  const pega = (tipo, para) => W.s.eventos.filter((e) => e.t === tipo && e.para === para).pop();
+  W.s.eventos.length = 0; W.s.cla('Y', { acao: 'clasVer' });
+  const lista = pega('clasVer', 'Y')?.clas || [], kc = lista.find((c) => c.id === 'keingeam');
+  ok(kc && kc.lado === 'chama' && kc.membros[0]?.id === K.id && kc.membros[0]?.lider === 1, 'o clã do Keingeam está no Ver clãs, com ele de líder');
+  W.s.cla('Y', { acao: 'fichaVer', id: K.id });
+  const f = pega('claFicha', 'Y');
+  ok(f && f.rid === K.id && f.bot === 1 && f.prog === W.k.j.prog, 'Ver menu dele abre a ficha (só olhando)');
+  W.s.cla('Y', { acao: 'espiar', id: K.id });
+  ok(dono.espia === W.k.j.id, 'Ver mostra onde ele está');
+  W.s.eventos.length = 0; W.s.cla('Z', { acao: 'clasVer' }); W.s.cla('Z', { acao: 'fichaVer', id: K.id });
+  ok(!pega('clasVer', 'Z') && !pega('claFicha', 'Z'), 'outra conta não vê nada');
+}
+
 {
   const ler = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
   const meu = ler('shared/keingeam-jogo.js');

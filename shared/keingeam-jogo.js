@@ -10,7 +10,7 @@
 // Liga pelo servidor (server/index.js: ligarKeingeam). Sem isso (testes, simulador) ele não existe no mundo.
 import { KEINGEAM, CACA, LORE, AMIGOS, CHAT, CLA } from './dados.js';
 import { Keingeam } from './keingeam.js';
-import { HABS } from './progresso.js';
+import { HABS, calcularStatus, passivasDe, xpProximo } from './progresso.js';
 import { terraId } from './rota.js';
 
 const K = KEINGEAM, J = K.jogo;
@@ -27,6 +27,24 @@ export const KeingeamMundo = {
     return this.kein;
   },
   ehKeingeam(c) { return !!this.kein && c === K.conta; },
+  // "Ver clãs" do André (André 24/12 11:03 BRT: "quero ver o Keingeam também... acessar o menu dele sem alterar nada, ver
+  // onde ele tá"): o clã dele entra na lista junto dos clãs bot (shared/cla.js verClasBot chama só estes dois), só olhando
+  ehKeingeamId(id) { return !!this.kein && String(id) === K.id; },
+  claVerKeingeam() {
+    const k = this.kein; if (!k) return null;
+    const prog = k.j?.prog || k.prog || {}, c = prog.cla;
+    return { id: 'keingeam', n: c?.n || 'Keingeam (sem clã)', raca: 'Chama', lado: K.raca, nv: c?.nv || 1,
+      membros: [{ id: K.id, nome: K.nome, nv: prog.nivel | 0, lider: 1, ...(k.j ? { mundo: 1 } : {}) }] };
+  },
+  verKeingeam(j, m, aviso) {
+    const k = this.kein, b = k?.j;
+    if (m.acao === 'espiar') { if (!b) return aviso('Keingeam está fora do jogo agora'); j.espia = b.id; return; }
+    const prog = b?.prog || k?.prog; if (!prog) return aviso('Keingeam ainda não tem ficha salva');
+    let st = b?.st; if (!st) { try { st = calcularStatus(prog, passivasDe(prog)); } catch { st = {}; } }
+    let cl = null; try { cl = this.claInfo(b || { conta: K.conta, prog }); } catch { cl = null; }
+    return this.evento({ t: 'claFicha', para: j.id, rid: K.id, nome: K.nome, visual: b?.visual || J.visual, aparencia: b?.aparencia || J.aparencia,
+      prog, st: Object.fromEntries(Object.entries(st || {}).map(([x, v]) => [x, Math.round(v * 1e4) / 1e4])), xpProx: xpProximo(prog.nivel | 0 || 1), agora: Date.now(), mundo: !!b, bot: 1, ...(cl ? { cl } : {}) });
+  },
   agoraKein() { return this.kein.relogio(); },
 
   // ---------------- o passo ----------------
