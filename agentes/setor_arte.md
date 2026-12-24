@@ -7,3 +7,4 @@
 - Interativos mostram botão de ação.
 - Mudança visual grande: foto do jogo antes/depois e OK do André. Animação: vídeo primeiro.
 - Leveza primeiro: poucos polígonos e texturas pequenas para o celular.
+- Vila inicial rústica (24/12): casas e peças em `ferramentas/vilas/pecas.mjs` `VILA_RUSTICA` (palha gerada `palha_textura.py`, envelhecidas `envelhecer.py`); `montar.mjs` precisa do New-Game-Anime-fontes (`FONTES=`); fotos com `ferramentas/vila-rustica-foto.gd`. André não quer chão verde vivo em volta das casas nem trilha clara demais.

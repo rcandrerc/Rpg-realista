@@ -3856,10 +3856,10 @@ export const BLOCO_VILA_INICIAL = {
   // as trilhas (pontos [raio, graus], depois arredondadas): a da estrada, a do norte (na Clareira é a estradinha dos lotes,
   // VILA_LOTES.estrada) e a do outro lado
   trilhas: [[[4, 180], [14, 184], [26, 178]], [[4, 100], [10, 104], [16, 116], [23, 104], [30, 84]], [[4, -80], [12, -68], [20, -78], [30, -70]]],
-  enfeites: [['poste_madeira', 9, -156], ['poste_madeira', 8.6, -46], ['poste_madeira', 13.2, 90], ['estandarte', 13, 19], ['estandarte', 12.4, -9],
-    ['placa_cruz', 15, 129, 30], ['placa_cruz', 7.8, -98, -20], ['placa_cruz', 10, 161, 10],
+  enfeites: [['poste_madeira', 9, -156], ['poste_madeira', 11.6, -48], ['poste_madeira', 13.2, 90], ['estandarte', 13, 19], ['estandarte', 12.4, -9],
+    ['placa_cruz', 15, 129, 30], ['placa_cruz', 10.6, -98, -20], ['placa_cruz', 10, 161, 10],
     ['cerejeira', 10.5, -104], ['banco', 8.8, -118, 50], ['canteiro', 12, -92],
-    ['feno', 21.5, -30, 70], ['carroca', 19.5, -160, 100], ['barris', 19.5, 72], ['caixotes', 14.8, -128], ['cocho', 18.5, -136, 80],
+    ['feno', 22, -62, 70], ['carroca', 19.5, -160, 100], ['barris', 19.5, 72], ['caixotes', 14.8, -128], ['cocho', 18.5, -136, 80],
     ['lenha', 19.5, -54, 100], ['lenha', 17.8, 134, -70], ['varal', 25.5, 150, 30], ['varal', 21.5, -118, 70],
     ['canteiro', 12.2, 160], ['canteiro', 13.8, 36],
     ['carvalho', 27, -12], ['carvalho', 29, 130], ['macieira', 25, -88], ['macieira', 26, 38],
