@@ -366,8 +366,15 @@ func _chegou_npc() -> void:
 		return
 	var id := _npc_alvo
 	_npc_alvo = ""
+	if m.heroi == null or m.h.morto > 0.0:
+		return
+	if id.begins_with("cid|"): # serviço de uma cidade de clã (mapa_perto.gd): a conversa dele
+		var nc: Dictionary = m.minimapa.perto_mapa.npc_da_cidade(id, Vector2(m.heroi.position.x, m.heroi.position.z), PERTO_NPC)
+		if not nc.is_empty() and m.conversa != null:
+			m.conversa.abrir(nc, false)
+		return
 	var n := _npc(id)
-	if n.is_empty() or m.heroi == null or m.h.morto > 0.0:
+	if n.is_empty():
 		return
 	if Vector2(m.heroi.position.x, m.heroi.position.z).distance_to(Vector2(float(n.x), float(n.z))) <= PERTO_NPC:
 		_abrir_npc(id)

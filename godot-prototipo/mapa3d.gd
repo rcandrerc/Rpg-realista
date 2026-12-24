@@ -1153,6 +1153,7 @@ func _desenhar() -> void:
 	_mapinha(c, Vector2(tam.x - lw, tam.y))
 	_botoes(c, tam, lw, tm)
 	if tm:
+		mm.perto_mapa.desenhar(c, func(x: float, z: float) -> Vector2: return _em(x, z, 2.0), Rect2(Vector2(14, 58), tam - Vector2(28 + 70, 58 + 76)))
 		_botao_teleportar(c, tam, em)
 		return
 	if lw > 0.0:
@@ -1491,7 +1492,7 @@ func _totens(c: Control, tam: Vector2, em: Callable) -> void:
 		mm._texto(c, q + Vector2(0, 26), sub, 13, cor_sub)
 	# título: o totem daqui e o ouro, embaixo da barra de cima
 	var t1 := "Totem de teleporte · %s" % str(mm.totem_de.get("nome", ""))
-	var t2 := "Você tem %d de ouro. Toque num totem aceso para viajar." % ouro
+	var t2 := "Você tem %d de ouro. Toque num totem ou onde quer chegar." % ouro
 	var wt: float = maxf(fonte.get_string_size(t1, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, fonte.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) + 40.0
 	var rt := Rect2(Vector2(14.0, tam.y - 66.0), Vector2(wt, 52.0)) # embaixo à esquerda: não tapa os totens do norte
 	var sbt := StyleBoxFlat.new()
@@ -1555,6 +1556,8 @@ func _botao_teleportar(c: Control, tam: Vector2, em: Callable) -> void:
 
 # toque no mapa do totem: o botão viaja; um totem aceso (até 34 px) é escolhido; o mesmo de novo já viaja
 func _toque_totem(lp: Vector2) -> void:
+	if mm.perto_mapa.toque(lp): # uma das 3 opções do ponto tocado
+		return
 	if mm.totem_alvo != "" and b_tp.has_point(lp):
 		mm._teleportar()
 		return
@@ -1566,7 +1569,13 @@ func _toque_totem(lp: Vector2) -> void:
 		if d < menor:
 			menor = d
 			melhor = str(t.id)
-	if melhor == "" or melhor == str(mm.totem_de.get("id", "")) or not m.totem.descoberto(melhor):
+	if melhor == "": # um ponto qualquer do mapa: os 3 totens mais perto dele (André 2026-12-24)
+		var w = _no_chao(lp)
+		if w != null:
+			mm.perto_mapa.marcar(w)
+		return
+	mm.perto_mapa.limpar()
+	if melhor == str(mm.totem_de.get("id", "")) or not m.totem.descoberto(melhor):
 		mm.totem_alvo = ""
 		return
 	if melhor == mm.totem_alvo:
