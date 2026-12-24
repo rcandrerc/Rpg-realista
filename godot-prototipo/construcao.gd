@@ -4267,7 +4267,7 @@ func _prender(p: Vector3, folga: float) -> Vector3:
 		p.z = hpm.z + dv.y
 	elif ativo and aba in ["cidade", "ruas"] and _cidade_minha().has("raio"): # aba Cidade: a mira anda pela terra toda da cidade
 		var B: Dictionary = m.base_cla.minha()
-		var dc := Vector2(p.x - float(B.x), p.z - float(B.z)).limit_length(float(B.cid.raio) + 2.0 + folga)
+		var dc := Vector2(p.x - float(B.x), p.z - float(B.z)).limit_length(_raio_alcance() + 2.0 + folga)
 		p.x = float(B.x) + dc.x
 		p.z = float(B.z) + dc.y
 	elif ativo and lotes.has(meu):
@@ -4275,6 +4275,10 @@ func _prender(p: Vector3, folga: float) -> Vector3:
 		var ra := _ret_area(lotes[meu].get("area"))
 		if not ra.is_empty(): # a câmera também anda pela área da base
 			l = {"x0": minf(l.x0, ra.x0), "z0": minf(l.z0, ra.z0), "x1": maxf(l.x1, ra.x1), "z1": maxf(l.z1, ra.z1)}
+		if _area_cidade() and _cidade_minha().has("raio"): # e até o que ficou além do raio, para poder tirar
+			var Bl: Dictionary = m.base_cla.minha()
+			var ral := _raio_alcance()
+			l = {"x0": minf(l.x0, float(Bl.x) - ral), "z0": minf(l.z0, float(Bl.z) - ral), "x1": maxf(l.x1, float(Bl.x) + ral), "z1": maxf(l.z1, float(Bl.z) + ral)}
 		p.x = clampf(p.x, float(l.x0) - 1.5 - folga, float(l.x1) + 1.5 + folga)
 		p.z = clampf(p.z, float(l.z0) - 1.5 - folga, float(l.z1) + 1.5 + folga)
 	elif comprando:
@@ -4722,9 +4726,9 @@ func tocou_tela(pos: Vector2) -> void:
 		vale = Vector2(p.x - m.heroi.position.x, p.z - m.heroi.position.z).length() <= m.plantio.RAIO_MODO
 	elif p != null and lotes.has(meu) and dist_meu(p.x, p.z) <= 1.5:
 		vale = true
-	if not vale and p != null and modo2d and _cidade_minha().has("raio"):
+	if not vale and p != null and (modo2d or _area_cidade()) and _cidade_minha().has("raio"):
 		var Bm: Dictionary = m.base_cla.minha()
-		vale = Vector2(p.x - float(Bm.x), p.z - float(Bm.z)).length() <= float(_cidade_minha().raio) + 2.0
+		vale = Vector2(p.x - float(Bm.x), p.z - float(Bm.z)).length() <= _raio_alcance() + 2.0
 	if vale:
 		mira = p
 		if modo2d and aba == "cidade" and sel == "mover" and _movendo < 0: # 2D: tocar no prédio já pega (André: "clicar e mover")
@@ -4877,6 +4881,33 @@ func _atualizar_mira() -> void:
 func _cidade_minha() -> Dictionary:
 	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
 	return B.cid if B.get("cid") is Dictionary else {}
+
+# até onde a mira vai na minha cidade: a terra dela ou o que ficou além do raio (rua, prédio, peça; a cidade caiu para 45 m e
+# nada saiu do lugar, André 2026-12-24), para dar para apagar, mover e recolher. Construir segue só dentro do raio
+var _alcance := 0.0
+var _alcance_ms := -1000
+func _raio_alcance() -> float:
+	if Time.get_ticks_msec() - _alcance_ms < 500:
+		return _alcance
+	_alcance_ms = Time.get_ticks_msec()
+	var Ci := _cidade_minha()
+	var r := float(Ci.get("raio", 0))
+	if r > 0.0:
+		var B: Dictionary = m.base_cla.minha()
+		var c := Vector2(float(B.x), float(B.z))
+		for o in Ci.get("pr", []):
+			r = maxf(r, Vector2(float(o[1]), float(o[2])).distance_to(c))
+		var ch: Array = Ci.get("chao", [])
+		for i in range(0, ch.size() - 2, 3):
+			r = maxf(r, Vector2(ch[i], ch[i + 1]).length() * _grade_chao())
+		var pn: Array = Ci.get("pin", [])
+		for i in range(0, pn.size() - 2, 3):
+			r = maxf(r, Vector2(pn[i], pn[i + 1]).length())
+		if _area_cidade():
+			for pc in lotes[meu].pecas:
+				r = maxf(r, Vector2(float(pc.x), float(pc.z)).distance_to(c))
+	_alcance = minf(r, 80.0)
+	return _alcance
 
 # o herói está dentro da terra da minha cidade? (André 2026-12-18: "é pra eu abrir em qualquer lugar dentro da minha
 # cidade"; o lote do líder virou um ponto no Baú do Clã e o martelo só acendia ali)
@@ -5054,7 +5085,7 @@ func _arrasto_chao(pos: Vector2, fase_: int) -> void:
 	var t := int(sel.substr(5))
 	var pinc := _e_pincel(t)
 	var G := 1.0 if pinc else _grade_chao()
-	var raio := float(_cidade_minha().raio)
+	var raio: float = float(_cidade_minha().raio) if t > 0 else _raio_alcance() + 2.0 # a borracha alcança a rua que ficou de fora
 	var loc: Dictionary = m.base_cla.chao_local.get(k, {})
 	if fase_ == 0:
 		_traco.clear()
@@ -5258,8 +5289,8 @@ func _mira_cidade(p: Vector3) -> void:
 		var tam := _raio_pincel() * 2.0 if _e_pincel(tp) else G
 		var cx := float(B.x) + c.x * G
 		var cz := float(B.z) + c.y * G
-		var na_terra: bool = Vector2(c.x * G, c.y * G).length() <= float(Ci.get("raio", 0))
-		var dentro: bool = na_terra and not _agua_no_ret(Rect2(cx, cz, 0, 0))
+		var na_terra: bool = Vector2(c.x * G, c.y * G).length() <= (float(Ci.get("raio", 0)) if tp > 0 else _raio_alcance() + 2.0)
+		var dentro: bool = na_terra and (tp == 0 or not _agua_no_ret(Rect2(cx, cz, 0, 0)))
 		alvo = {"ok": dentro, "motivo": "Arraste o dedo no chão para pintar" if dentro else ("Dentro da água não dá" if na_terra else "Fora da terra da cidade (%d m do centro)" % int(Ci.get("raio", 0))), "tipo": "cla", "dados": {"acao": "cidadeChao", "t": int(sel.substr(5)), "c": [[c.x, c.y]]}}
 		_destaque_em(Vector3(cx, _chao_cidade(cx, cz), cz), Vector3(tam, 0.3, tam), Color(0.43, 1.0, 0.54, 0.45) if dentro else Color(1, 0.35, 0.29, 0.45))
 		return

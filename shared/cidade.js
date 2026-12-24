@@ -956,7 +956,9 @@ export const Cidade = {
       if (!Array.isArray(q)) continue;
       const i = Math.round(+q[0]), j = Math.round(+q[1]); if (!Number.isFinite(i) || !Number.isFinite(j)) continue;
       const g = pinc ? P.grade : G.grade;
-      if (Math.hypot(i * g, j * g) > raio) { fora++; continue; }
+      // apagar vale também além do raio (André 2026-12-24: a cidade caiu para 45 m, "uma parte da minha rua ficou fora da cidade e
+      // agora eu não consigo apagar"); pintar só dentro
+      if (t && Math.hypot(i * g, j * g) > raio) { fora++; continue; }
       const k = i + ',' + j;
       if (t && (dentroDePredio(B.x + i * g, B.z + j * g) || aguaNoRet({ x0: B.x + i * g, z0: B.z + j * g, x1: B.x + i * g, z1: B.z + j * g }))) continue;
       if (!t) { if (mapa.delete(k)) mudou++; for (const kp of porCasa.get(k) || []) if (mapaP.delete(kp)) mudou++; continue; }
