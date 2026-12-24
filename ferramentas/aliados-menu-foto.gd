@@ -65,10 +65,10 @@ func _initialize() -> void:
 	m.add_child(m.menu)
 	await esperar(10)
 	m.menu.aliados = [
-		cla("chama", "Guarda da Chama", 3, 345, 2, 600, 7200, 5400, {"tipo": "escolta", "txt": "Escolta: acompanhar a caravana de pack do líder até o mercador e defender o carrinho", "ativa": true, "n": 0, "meta": 1, "sobra": 2400, "x": 0, "z": 0, "ganha": 45}),
-		cla("chama2", "Filhos da Forja", 2, 130, 1, 300, 3600, 3600, {"tipo": "cacada", "txt": "Caçada: matar 20 lobos na Clareira dos Lobos junto com o líder", "ativa": false, "feito": "ok", "ganha": 30}),
-		cla("chama3", "Brasas Rubras", 1, 40, 0, 100, 0, 0, {"tipo": "dungeon", "txt": "Dungeon: vencer a Toca dos Velados junto com o líder", "ativa": false, "feito": "", "ganha": 60}),
-		cla("chama4", "Asas da Fênix", 1, 0, 0, 100, 0, 0, {"tipo": "cacada", "txt": "Caçada: matar 20 imps na Clareira dos Imps junto com o líder", "ativa": false, "feito": "falhou", "mot": "Você se afastou demais: a missão falhou", "ganha": 30})]
+		cla("chama", "Flame Guard", 3, 345, 2, 600, 7200, 5400, {"tipo": "escolta", "txt": "Escolta: acompanhar a caravana de pack do líder até o mercador e defender o carrinho", "ativa": true, "n": 0, "meta": 1, "sobra": 2400, "x": 0, "z": 0, "ganha": 45}),
+		cla("chama2", "Sons of the Forge", 2, 130, 1, 300, 3600, 3600, {"tipo": "cacada", "txt": "Caçada: matar 20 lobos na Clareira dos Lobos junto com o líder", "ativa": false, "feito": "ok", "ganha": 30}),
+		cla("chama3", "Crimson Embers", 1, 40, 0, 100, 0, 0, {"tipo": "dungeon", "txt": "Dungeon: vencer a Toca dos Velados junto com o líder", "ativa": false, "feito": "", "ganha": 60}),
+		cla("chama4", "Phoenix Wings", 1, 0, 0, 100, 0, 0, {"tipo": "cacada", "txt": "Caçada: matar 20 imps na Clareira dos Imps junto com o líder", "ativa": false, "feito": "falhou", "mot": "Você se afastou demais: a missão falhou", "ganha": 30})]
 	m.menu.aliados_t = Time.get_ticks_msec()
 	m.menu.aliados_parte = "clas"
 	for k in ["aliadas", "aliados"]:

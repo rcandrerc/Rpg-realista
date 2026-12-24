@@ -42,19 +42,19 @@ func _initialize() -> void:
 	m.P.prog["nivel"] = 72
 	m.P.ver_clas = true
 	m.menu._vc = [
-		{"id": "geada", "n": "Lobos da Geada", "raca": "Geada", "nv": 6, "membros": []},
-		{"id": "chama", "n": "Guarda da Chama", "raca": "Chama", "nv": 5, "membros": [
+		{"id": "geada", "n": "Frost Wolves", "raca": "Geada", "nv": 6, "membros": []},
+		{"id": "chama", "n": "Flame Guard", "raca": "Chama", "nv": 5, "membros": [
 			{"id": "dario", "nome": "Dario", "nv": 64, "lider": 1, "mundo": 1},
 			{"id": "cecilia", "nome": "Cecília", "nv": 58, "mundo": 1},
 			{"id": "lia", "nome": "Lia", "nv": 55, "mundo": 1},
 			{"id": "rn1", "nome": "Tomás Brasa", "nv": 49, "mundo": 1, "fn": "Farmar recurso"},
 			{"id": "rn2", "nome": "Íris Fogo", "nv": 47, "fn": "Caçar"}]},
-		{"id": "geada2", "n": "Lâminas Cinzentas", "raca": "Geada", "nv": 4, "membros": []},
-		{"id": "geada3", "n": "Corvos do Gelo", "raca": "Geada", "nv": 3, "membros": []},
-		{"id": "geada4", "n": "Presas do Inverno", "raca": "Geada", "nv": 4, "membros": []}]
+		{"id": "geada2", "n": "Gray Blades", "raca": "Geada", "nv": 4, "membros": []},
+		{"id": "geada3", "n": "Ice Ravens", "raca": "Geada", "nv": 3, "membros": []},
+		{"id": "geada4", "n": "Winter Fangs", "raca": "Geada", "nv": 4, "membros": []}]
 	m.menu._vc_sel = "chama"
 	m.P.cla = {"n": "Brasil", "nv": 4, "max": 4, "cofre": 6200, "semana": 900, "prox": 3600000, "base": {"nv": 2, "x": 40, "z": 30, "tem": "Paliçada", "centro": 12, "raio": 30},
-		"m": [], "eu": {"nome": "Yukmei", "nv": 72}, "clas": [{"n": "Guarda da Chama", "nv": 5, "raca": "Chama", "lider": "Dario", "nvLider": 64, "recrutas": 4, "membros": ["Cecília (Nv 58)", "Lia (Nv 55)"]}],
+		"m": [], "eu": {"nome": "Yukmei", "nv": 72}, "clas": [{"n": "Flame Guard", "nv": 5, "raca": "Chama", "lider": "Dario", "nvLider": 64, "recrutas": 4, "membros": ["Cecília (Nv 58)", "Lia (Nv 55)"]}],
 		"sobe": {"nv": 5, "lider": 50, "ouro": 10000, "itens": [
 			{"k": "barra_aco", "nome": "Barra de Aço", "n": 40, "tem": 40},
 			{"k": "cristal", "nome": "Cristal", "n": 20, "tem": 7},
@@ -82,7 +82,7 @@ func _initialize() -> void:
 
 	R.prog["nivel"] = 64
 	R.prog["ouro"] = 18250
-	R.cla = {"n": "Guarda da Chama", "nv": 5, "max": 5, "cofre": 0, "semana": 2400, "prox": 190000000, "perto": false, "bot": 1,
+	R.cla = {"n": "Flame Guard", "nv": 5, "max": 5, "cofre": 0, "semana": 2400, "prox": 190000000, "perto": false, "bot": 1,
 		"eu": {"nome": "Dario", "nv": 64, "x": 410, "z": -220, "fz": "A caminho do spot", "hp": 2100, "hpM": 2400, "mp": 300, "mpM": 420, "vg": 80, "vgM": 164, "morto": 0},
 		"sobe": {"nv": 6, "lider": 55, "ouro": 20000, "itens": [{"k": "barra_ferro", "nome": "Barra de ferro", "n": 80, "tem": 40}, {"k": "lenha", "nome": "Lenha", "n": 300, "tem": 120}]},
 		"m": [

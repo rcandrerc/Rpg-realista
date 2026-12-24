@@ -27,37 +27,37 @@ perto(a);
 
 // 1) pelo chat: recusa dizendo que é líder do clã, e a fala é a do jogo (a da IA prometia o time)
 const t1 = fala(dario, () => dario.respostaAmiga('Q', { assunto: 'time', fala: 'Bora, manda o time.' }));
-ok(/líder do clã Guarda da Chama/.test(t1) && !/manda o time/i.test(t1), `Dario recusa o time dizendo o motivo: "${t1}"`);
+ok(/líder do clã Flame Guard/.test(t1) && !/manda o time/i.test(t1), `Dario recusa o time dizendo o motivo: "${t1}"`);
 ok(dario.vontadeAmiga(a, q).p === 0 && dario.vontadeAmiga(a, q).motivo === 'lider', 'vontade 0, motivo "lider"');
 
 // 2) "por favor" depois do não, com toda a sorte do mundo: continua não, e nada fica combinado
 dario.chatDeAmiga(q).push({ de: 'ele', texto: 'por favor, preciso da sua ajuda' });
 const rnd = Math.random; Math.random = () => 0;
 const t2 = fala(dario, () => dario.respostaAmiga('Q', { assunto: 'conversa', fala: 'Tá bom, bora.' }));
-ok(!dario.combinouAmiga(a) && /líder do clã Guarda da Chama/.test(t2), `"por favor" não combina o time e ele repete o motivo: "${t2}"`);
+ok(!dario.combinouAmiga(a) && /líder do clã Flame Guard/.test(t2), `"por favor" não combina o time e ele repete o motivo: "${t2}"`);
 ok(!dario.apeloAmiga(a, q), 'um apelo por recusa: o próximo "por favor" segue a conversa normal');
 // 3) o botão Time: aviso com o motivo, e ele não entra (nem com combinado de antes da regra)
 a.ia.combinado = s.tempo + 300;
 const av3 = avisos(() => s.time('Q', { acao: 'convidar', com: a.id }));
-ok(!noTime(a) && av3.some((t) => t === 'Dario é líder do clã Guarda da Chama e não entra no time de ninguém'), `botão Time: ${av3.join(' | ')}`);
+ok(!noTime(a) && av3.some((t) => t === 'Dario é líder do clã Flame Guard e não entra no time de ninguém'), `botão Time: ${av3.join(' | ')}`);
 // 4) pescar junto é entrar no time
 const t4 = fala(dario, () => dario.respostaAmiga('Q', { assunto: 'pescar' }));
 ok(!noTime(a) && !q.conviteTime && /líder do clã/.test(t4), `pescar junto também não: "${t4}"`);
 // 5) conversa por opções (botão "Entra no meu time?")
 s.eventos = []; dario.conversaAmiga('Q', { acao: 'time', deLonge: true });
 const t5 = s.eventos.filter((e) => e.t === 'fala' && e.para === 'Q').map((e) => e.texto).join(' ');
-ok(!noTime(a) && /líder do clã Guarda da Chama/.test(t5), `opção "Entra no meu time?": "${t5}"`);
+ok(!noTime(a) && /líder do clã Flame Guard/.test(t5), `opção "Entra no meu time?": "${t5}"`);
 Math.random = rnd;
 // 7) a ficha: nunca entra, com o motivo de verdade (antes o combinado dizia "falta mandar o convite")
 const h = dario.contextoAmiga('Q').humor;
-ok(h && h.aceita === false && h.sempre && h.motivo === 'lider' && h.cla === 'Guarda da Chama', `ficha da IA: ${JSON.stringify(h)}`);
+ok(h && h.aceita === false && h.sempre && h.motivo === 'lider' && h.cla === 'Flame Guard', `ficha da IA: ${JSON.stringify(h)}`);
 
 // 8) membro fixo do clã (Lia) e recruta do clã bot: motivo "cla", sem quebrar
 const lia = ctxDe('lia');
 if (lia?.amiga) {
   perto(lia.amiga);
   const t8 = fala(lia, () => lia.respostaAmiga('Q', { assunto: 'time' }));
-  ok(lia.foraDoTimeAmiga(q) === 'cla' && /Sou do clã Guarda da Chama/.test(t8), `Lia (membro fixo): "${t8}"`);
+  ok(lia.foraDoTimeAmiga(q) === 'cla' && /Sou do clã Flame Guard/.test(t8), `Lia (membro fixo): "${t8}"`);
 }
 const C = CLAS_NPC.find((K) => K.id === 'chama'), E = s.clasNpc.chama;
 const m = sortearRecruta(Math.random, CLA.tiers[0], 10, Date.now()); E.m.push(m); s.criarRecrutaNpc(C, m, true);
@@ -66,9 +66,9 @@ ok(rx && typeof rx.AMIGA.falas === 'string', 'recruta do clã bot (falas = nome 
 perto(rx.amiga);
 let t9 = '', erro = '';
 try { t9 = fala(rx, () => rx.respostaAmiga('Q', { assunto: 'time' })); } catch (e) { erro = e.message; }
-ok(!erro && /Sou do clã Guarda da Chama/.test(t9), `recruta do clã bot recusa sem quebrar: "${t9 || erro}"`);
+ok(!erro && /Sou do clã Flame Guard/.test(t9), `recruta do clã bot recusa sem quebrar: "${t9 || erro}"`);
 const av9 = avisos(() => s.time('Q', { acao: 'convidar', com: rx.amiga.id }));
-ok(!noTime(rx.amiga) && av9.some((t) => t.startsWith(`${rx.AMIGA.nome} é do clã Guarda da Chama e só anda com o clã`)), `botão Time no recruta do clã bot: ${av9.join(' | ')}`);
+ok(!noTime(rx.amiga) && av9.some((t) => t.startsWith(`${rx.AMIGA.nome} é do clã Flame Guard e só anda com o clã`)), `botão Time no recruta do clã bot: ${av9.join(' | ')}`);
 
 // 9) o recruta do próprio jogador continua entrando no time dele
 {

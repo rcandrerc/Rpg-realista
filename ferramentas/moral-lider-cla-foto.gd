@@ -62,7 +62,7 @@ func _initialize() -> void:
 	var R = load("res://progresso.gd").new()
 	R.prog["nivel"] = 64
 	R.prog["ouro"] = 18250
-	R.cla = {"n": "Guarda da Chama", "nv": 5, "max": 5, "cofre": 0, "semana": 2400, "prox": 190000000, "perto": false, "bot": 1,
+	R.cla = {"n": "Flame Guard", "nv": 5, "max": 5, "cofre": 0, "semana": 2400, "prox": 190000000, "perto": false, "bot": 1,
 		"eu": {"id": "dario", "dia": 1, "ml": 41, "re": 41, "seta": "baixo", "cor": "#e0b040", "tr": -30, "nome": "Dario", "nv": 64, "hp": 2100, "hpM": 2400, "mp": 300, "mpM": 420, "vg": 80, "vgM": 164, "morto": 0},
 		"sobe": {"nv": 6, "lider": 55, "ouro": 20000, "itens": [{"k": "barra_ferro", "nome": "Barra de ferro", "n": 80, "tem": 40}, {"k": "lenha", "nome": "Lenha", "n": 300, "tem": 120}]},
 		"m": [

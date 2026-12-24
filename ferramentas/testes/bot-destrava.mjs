@@ -116,10 +116,10 @@ zerarTeleportes();
 }
 // 4) o registro sobrevive ao reinício do servidor (tabela mundo)
 {
-  zerarTeleportes(); registrarTeleporte({ bot: 'Igor', x: 12, z: 34, motivo: 'destrava 15 s', obst: 'base Lâminas Cinzentas (cerca)' });
+  zerarTeleportes(); registrarTeleporte({ bot: 'Igor', x: 12, z: 34, motivo: 'destrava 15 s', obst: 'base Gray Blades (cerca)' });
   const est = JSON.parse(JSON.stringify(teleportesParaSalvar())); zerarTeleportes(); carregarTeleportes(est);
   const R = relatorioTeleportes()[0];
-  ok(R?.total === 1 && R.bots.Igor === 1 && R.pontos[0].obst['base Lâminas Cinzentas (cerca)'] === 1, 'registro salvo e lido de volta');
+  ok(R?.total === 1 && R.bots.Igor === 1 && R.pontos[0].obst['base Gray Blades (cerca)'] === 1, 'registro salvo e lido de volta');
 }
 // 3) degrau (simulação 2026-12-03: líderes novos ao pé do morro da base, a casa 7 a 20 m acima, 24 h "voltando"): no último
 //    ponto da rota, sem sair do lugar, aparece lá se estiver a até BOT_DESTRAVA.degrau m; longe disso, não

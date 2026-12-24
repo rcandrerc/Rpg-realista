@@ -26,14 +26,14 @@ ok(!d.time && a1.some((t) => t.includes('ainda é Neutro')), `Neutro: recusa (${
 ok(nivelRep(99) === 0 && nivelRep(100) === 1 && nivelRep(900) === 4, 'níveis da reputação');
 const M = s.multCla('chama'); s.ganharRep(F, 'chama', Math.round(100 * M));
 const a2 = avisos(() => s.time('F', { acao: 'convidar', com: d.id }));
-ok(d.time && d.time === F.time && a2.some((t) => t.startsWith('Guarda da Chama veio ajudar: sobram 60 min')), `Conhecido: entra (${a2.join(' | ')})`);
+ok(d.time && d.time === F.time && a2.some((t) => t.startsWith('Flame Guard veio ajudar: sobram 60 min')), `Conhecido: entra (${a2.join(' | ')})`);
 // 3) clã mais alto pede mais pontos: Nv 5 = 2x
 ok(nivelRep(150, multRep(5)) === 0 && nivelRep(200, multRep(5)) === 1 && nivelRep(1799, multRep(5)) === 3 && nivelRep(1800, multRep(5)) === 4, 'clã Nv 5: Conhecido 200 ... Irmão 1800');
 // 4) o relógio corre só com ele no time: 1 h e ele sai
 const t0 = Date.now(); s.repT = 0; s.passoReputacao(t0 + 1800e3);
 ok(d.time === F.time && Math.round(saldoSemana(F.prog.rep.chama) / 60) === 30, 'meia hora no time: sobram 30 min');
 s.repT = 0; const a4 = avisos(() => s.passoReputacao(t0 + 3700e3));
-ok(!d.time && a4.some((t) => t.startsWith('Acabou seu tempo com Guarda da Chama')), `tempo acabou: ele sai (${a4.join(' | ')})`);
+ok(!d.time && a4.some((t) => t.startsWith('Acabou seu tempo com Flame Guard')), `tempo acabou: ele sai (${a4.join(' | ')})`);
 const a5 = avisos(() => s.time('F', { acao: 'convidar', com: d.id }));
 ok(!d.time && a5.some((t) => t.includes('nesta semana')), `sem tempo na semana: recusa (${a5.join(' | ')})`);
 // 5) segunda-feira: o tempo volta cheio (sem acumular)
@@ -154,7 +154,7 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   const t0 = Date.now();
   E1.x = d.x + 200; E1.z = d.z;
   const a1 = avisos(() => { s.repMT = 0; s.passoMissaoRep(t0 + 1000); });
-  ok(E1.prog.repA.car === K.id && a1.some((t) => t.startsWith('A caravana de Guarda da Chama saiu')), 'a caravana saiu: avisa');
+  ok(E1.prog.repA.car === K.id && a1.some((t) => t.startsWith('A caravana de Flame Guard saiu')), 'a caravana saiu: avisa');
   s.repMT = 0; s.passoMissaoRep(t0 + 120e3);
   ok(E1.prog.repA && !E1.prog.repA.lg, 'indo até a caravana: sem contagem de longe');
   E1.x = d.x + 3; E1.z = d.z; s.repMT = 0; s.passoMissaoRep(t0 + 121e3);

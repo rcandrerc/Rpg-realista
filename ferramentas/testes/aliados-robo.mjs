@@ -1,5 +1,5 @@
 // Robô jogador nas 3 missões do dia dos clãs aliados (André 2026-12-06: "corrige as 3 missões e faz um teste com as 3...
-// cria um robô aí para fazer a missão e verificar se está tudo correto"). O robô aceita cada missão no Guarda da Chama
+// cria um robô aí para fazer a missão e verificar se está tudo correto"). O robô aceita cada missão no Flame Guard
 // (líder Dario) e faz do jeito do jogador, no servidor de verdade (s.passo), até a mensagem "Missão cumprida":
 //  - Caçada: vai até a clareira e mata 20 do bicho pedido (ele, o líder do time e um que ele acertou e outro finalizou);
 //  - Escolta: aceita de longe, corre até o ponto da missão (o mercador onde o líder faz os packs, parado) e depois segue o

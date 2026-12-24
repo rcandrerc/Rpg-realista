@@ -114,7 +114,7 @@ ok(contar(L.bauCla, 'rabanete') > 0, `colheu e guardou no Baú do Clã (${contar
   ok(j.claB?.dano === 0.05 && Math.abs(j.st.danoFisico - d0 * 1.05) < 1e-6, 'o dano do jogador sobe 5% no Nv 5');
   s4.carregarClasNpc(null);
   const kira = s4.amigosIa.find((x) => x.AMIGA.id === 'kira'); kira.amigaEntrar('B', false);
-  ok(kira.amiga && s4.bonusCla(kira.amiga)?.dano === 0.03, 'Kira (Lobos da Geada Nv 3, bot): +3%');
+  ok(kira.amiga && s4.bonusCla(kira.amiga)?.dano === 0.03, 'Kira (Frost Wolves Nv 3, bot): +3%');
   s4.bonusClaPasso();
   ok(kira.amiga.claB?.dano === 0.03 && s4.bfJogador(kira.amiga).some(([k]) => k === 'cla'), 'bot: o dano e o ícone do Bônus do clã');
 }

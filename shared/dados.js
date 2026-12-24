@@ -5343,28 +5343,28 @@ export const vagasClaNpc = (C, nv = CLA.max, E = null) => Math.max(0, vagasCla(n
 // a alma que um clã da raça r precisa para subir de nível (a da outra raça)
 export const almaDe = (raca) => (raca === 'geada' ? 'alma_chama' : 'alma_geada');
 export const CLAS_NPC = [
-  { id: 'geada', n: 'Lobos da Geada', raca: 'geada', lider: 'gael', membros: ['kira', 'rufo', 'lis', 'gael'], falas: { f: 'kira', m: 'rufo' } },
+  { id: 'geada', n: 'Frost Wolves', raca: 'geada', lider: 'gael', membros: ['kira', 'rufo', 'lis', 'gael'], falas: { f: 'kira', m: 'rufo' } },
   // André 2026-11-22 ("eles vão ser clã, mesmo esquema... não somos aliados ainda, somos neutros"): a Chama bot, líder Dario
-  { id: 'chama', n: 'Guarda da Chama', raca: 'chama', lider: 'dario', membros: ['cecilia', 'dario', 'lia'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'chama', n: 'Flame Guard', raca: 'chama', lider: 'dario', membros: ['cecilia', 'dario', 'lia'], falas: { f: 'lia', m: 'dario' } },
   // André 2026-11-23 ("eu queria 2 clãs geadas"): o segundo clã da Geada, líder Kael; começa só com ele e contrata recrutas
-  { id: 'geada2', n: 'Lâminas Cinzentas', raca: 'geada', lider: 'kael', membros: ['kael'], falas: { f: 'kira', m: 'rufo' } },
+  { id: 'geada2', n: 'Gray Blades', raca: 'geada', lider: 'kael', membros: ['kael'], falas: { f: 'kira', m: 'rufo' } },
   // André 2026-11-25 ("coloca mais um bot do lado dos geadas... só o líder nível 1, normal, para ele desenvolver"): o terceiro
   // clã da Geada, líder Varek, nível 1 e sem recruta; sobe e recruta como qualquer clã (jogador ou bot)
-  { id: 'geada3', n: 'Corvos do Gelo', raca: 'geada', lider: 'varek', membros: ['varek'], falas: { f: 'kira', m: 'rufo' } },
+  { id: 'geada3', n: 'Ice Ravens', raca: 'geada', lider: 'varek', membros: ['varek'], falas: { f: 'kira', m: 'rufo' } },
   // André 2026-11-30 ("coloca mais um clã geada... nível 4... 4 recrutas e o líder... todos na faixa de 60, 70"): o quarto
   // clã da Geada, líder Ulric, já nasce pronto. inicio (só quando o clã ainda não tem save nenhum): clã no Nv nv com
   // `recrutas` recrutas do tier, nível sorteado entre nivel[0] e nivel[1], peças reais na raridade r (2 = Épico, como o
   // líder: no Nv 60 sem Épico ninguém sai do lugar). Depois sobe, paga a semana e contrata como qualquer clã.
-  { id: 'geada4', n: 'Presas do Inverno', raca: 'geada', lider: 'ulric', membros: ['ulric'], falas: { f: 'kira', m: 'rufo' },
+  { id: 'geada4', n: 'Winter Fangs', raca: 'geada', lider: 'ulric', membros: ['ulric'], falas: { f: 'kira', m: 'rufo' },
     inicio: { nv: 4, recrutas: 4, tier: 'veterano', nivel: [60, 70], r: 2 } },
   // André 2026-12-03 ("pode fazer um 6 contra 6"): 6 clãs bot de cada lado. Todos nascem só com o líder, Nv 1, sem recruta.
-  { id: 'geada5', n: 'Garras da Nevasca', raca: 'geada', lider: 'sigrun', membros: ['sigrun'], falas: { f: 'kira', m: 'rufo' } },
-  { id: 'geada6', n: 'Martelos do Norte', raca: 'geada', lider: 'thorvald', membros: ['thorvald'], falas: { f: 'kira', m: 'rufo' } },
-  { id: 'chama2', n: 'Filhos da Forja', raca: 'chama', lider: 'leandro', membros: ['leandro'], falas: { f: 'lia', m: 'dario' } },
-  { id: 'chama3', n: 'Brasas Rubras', raca: 'chama', lider: 'renata', membros: ['renata'], falas: { f: 'lia', m: 'dario' } },
-  { id: 'chama4', n: 'Asas da Fênix', raca: 'chama', lider: 'romulo', membros: ['romulo'], falas: { f: 'lia', m: 'dario' } },
-  { id: 'chama5', n: 'Guardiões do Braseiro', raca: 'chama', lider: 'moana', membros: ['moana'], falas: { f: 'lia', m: 'dario' } },
-  { id: 'chama6', n: 'Tochas do Vale', raca: 'chama', lider: 'caetano', membros: ['caetano'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'geada5', n: 'Blizzard Claws', raca: 'geada', lider: 'sigrun', membros: ['sigrun'], falas: { f: 'kira', m: 'rufo' } },
+  { id: 'geada6', n: 'Northern Hammers', raca: 'geada', lider: 'thorvald', membros: ['thorvald'], falas: { f: 'kira', m: 'rufo' } },
+  { id: 'chama2', n: 'Sons of the Forge', raca: 'chama', lider: 'leandro', membros: ['leandro'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'chama3', n: 'Crimson Embers', raca: 'chama', lider: 'renata', membros: ['renata'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'chama4', n: 'Phoenix Wings', raca: 'chama', lider: 'romulo', membros: ['romulo'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'chama5', n: 'Brazier Keepers', raca: 'chama', lider: 'moana', membros: ['moana'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'chama6', n: 'Valley Torches', raca: 'chama', lider: 'caetano', membros: ['caetano'], falas: { f: 'lia', m: 'dario' } },
 ];
 // Líderes dos clãs (André 2026-11-23: "esses nunca somem, só resetam se eu apertar o botão"): Dario, Gael e Kael
 // só voltam ao nível 1 pelo botão "Resetar líderes" da conta do André (resetLideres).
@@ -5773,7 +5773,7 @@ export const GAEL = rivalGeada(DARIO, 'gael', 'Gael', // André 2026-12-08: um n
 // Kael, a Lâmina Cinzenta, líder do segundo clã da Geada (André 2026-11-23: "eu queria 2 clãs geadas... pode Kael... melhor
 // manter como líderes"): o mesmo Kael da história, agora também bot de clã (mesmo código do Gael; o chefe dele nas missões
 // e o Kael de Aurora continuam). Cor da roupa do Kael de Aurora (v_kael); fala como o Gael (falas: 'gael' em FALAS_GUERRA).
-export const KAEL = rivalGeada(DARIO, 'kael', 'Kael', 'a Lâmina Cinzenta, líder das Lâminas Cinzentas', {
+export const KAEL = rivalGeada(DARIO, 'kael', 'Kael', 'a Lâmina Cinzenta, líder do clã Gray Blades', {
   genero: 'm', visual: 'cabelo_m', nivelInicial: 44, falas: 'gael',
   persona: 'Kael, a Lâmina Cinzenta, líder do segundo clã da Geada: frio, sério, de poucas palavras; respeita quem luta bem',
   aparencia: { cabelo: 0x9a9aa4, olhos: 0x8a96a0, roupa: 0x6a6e78, calca: 0x2e2e34, altura: 1.04 },
@@ -5782,7 +5782,7 @@ export const KAEL = rivalGeada(DARIO, 'kael', 'Kael', 'a Lâmina Cinzenta, líde
 });
 // Varek, o Corvo do Gelo, líder do terceiro clã da Geada (André 2026-11-25): nasce nível 1 e se desenvolve sozinho, igual
 // aos outros líderes (mesmo código do Gael e do Kael; fala como o Gael).
-export const VAREK = rivalGeada(DARIO, 'varek', 'Varek', 'o Corvo do Gelo, líder dos Corvos do Gelo', {
+export const VAREK = rivalGeada(DARIO, 'varek', 'Varek', 'o Corvo do Gelo, líder do clã Ice Ravens', {
   genero: 'm', visual: 'cabelo_m', nivelInicial: 1, falas: 'gael',
   persona: 'Varek, o Corvo do Gelo, líder do terceiro clã da Geada: jovem, ambicioso e calado, ainda provando o seu valor; respeita quem luta bem',
   aparencia: { cabelo: 0x20263a, olhos: 0x6aa8d8, roupa: 0x3a5478, calca: 0x24283a, altura: 1.0 },
@@ -5791,9 +5791,9 @@ export const VAREK = rivalGeada(DARIO, 'varek', 'Varek', 'o Corvo do Gelo, líde
 });
 // Ulric, o Urso do Inverno, líder das Presas do Inverno (André 2026-11-30: quarto clã da Geada, já no Nv 60-70): veterano
 // grosso que odeia a Chama; fala como o Rufo (provocador) na guerra. Peças reais Épicas (justa), igual aos recrutas dele.
-export const ULRIC = rivalGeada(DARIO, 'ulric', 'Ulric', 'o Urso do Inverno, líder das Presas do Inverno', {
+export const ULRIC = rivalGeada(DARIO, 'ulric', 'Ulric', 'o Urso do Inverno, líder do clã Winter Fangs', {
   genero: 'm', visual: 'cabelo_m', nivelInicial: 68, falas: 'rufo', justa: { raridade: 2 },
-  persona: 'Ulric, o Urso do Inverno, líder das Presas do Inverno: veterano brutal e grosso, odeia a Chama e não esconde; fala pouco e quando fala é para humilhar; só respeita quem aguenta apanhar',
+  persona: 'Ulric, o Urso do Inverno, líder do clã Winter Fangs: veterano brutal e grosso, odeia a Chama e não esconde; fala pouco e quando fala é para humilhar; só respeita quem aguenta apanhar',
   aparencia: { cabelo: 0xd8dce4, olhos: 0x4aa0e0, roupa: 0x2c3e5c, calca: 0x1e2230, altura: 1.08, penteado: 'fumiriya' },
   equip: { corpo: { k: 'peitoral', r: 2 }, pernas: { k: 'calca', r: 2 }, pes: { k: 'botas', r: 2 }, capa: { k: 'capa', r: 2 }, espada: { k: 'espada', r: 2 } },
   guerra: { coragem: 0.9, honra: 0.3, paciencia: 0.4 },
@@ -5804,45 +5804,45 @@ export const ULRIC = rivalGeada(DARIO, 'ulric', 'Ulric', 'o Urso do Inverno, lí
 // falam na guerra como o Dario (homem) ou a Lia (mulher) (FALAS_GUERRA, chaveGuerra).
 const liderNovo = (base, id, nome, papel, raca, extra) => rivalGeada(base, id, nome, papel, { nivelInicial: 1, ...(raca === 'chama' ? { raca, lar: null } : {}), ...extra });
 const pecasNovo = (arma) => ({ corpo: { k: 'peitoral', r: 1 }, pernas: { k: 'calca', r: 1 }, pes: { k: 'botas', r: 1 }, capa: { k: 'capa', r: 1 }, ...arma });
-export const SIGRUN = liderNovo(AMIGA, 'sigrun', 'Sigrun', 'a Nevasca, líder das Garras da Nevasca', 'geada', {
+export const SIGRUN = liderNovo(AMIGA, 'sigrun', 'Sigrun', 'a Nevasca, líder do clã Blizzard Claws', 'geada', {
   genero: 'f', visual: 'ruiva', falas: 'kira',
-  persona: 'Sigrun, a Nevasca, líder das Garras da Nevasca: fria e paciente, caça em silêncio e só ataca quando a vitória é certa; despreza a Chama',
+  persona: 'Sigrun, a Nevasca, líder do clã Blizzard Claws: fria e paciente, caça em silêncio e só ataca quando a vitória é certa; despreza a Chama',
   aparencia: { cabelo: 0xe8eef6, olhos: 0x5ab0e8, roupa: 0x4a6a90, calca: 0x22283a, altura: 1.0, penteado: 'shibu_sombrio' },
   equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.6, honra: 0.7, paciencia: 0.9 },
 });
-export const THORVALD = liderNovo(DARIO, 'thorvald', 'Thorvald', 'o Martelo do Norte, líder dos Martelos do Norte', 'geada', {
+export const THORVALD = liderNovo(DARIO, 'thorvald', 'Thorvald', 'o Martelo do Norte, líder do clã Northern Hammers', 'geada', {
   genero: 'm', visual: 'cabelo_m', falas: 'rufo',
-  persona: 'Thorvald, o Martelo do Norte, líder dos Martelos do Norte: grandalhão barulhento, adora briga e conta vantagem; odeia a Chama',
+  persona: 'Thorvald, o Martelo do Norte, líder do clã Northern Hammers: grandalhão barulhento, adora briga e conta vantagem; odeia a Chama',
   aparencia: { cabelo: 0xb07a3a, olhos: 0x6aa8d8, roupa: 0x34465e, calca: 0x262a36, altura: 1.08, penteado: 'fumiriya' },
   equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.95, honra: 0.4, paciencia: 0.3 },
 });
-export const LEANDRO = liderNovo(DARIO, 'leandro', 'Leandro', 'o Forjador, líder dos Filhos da Forja', 'chama', {
+export const LEANDRO = liderNovo(DARIO, 'leandro', 'Leandro', 'o Forjador, líder do clã Sons of the Forge', 'chama', {
   genero: 'm', visual: 'cabelo_m', falas: 'dario',
-  persona: 'Leandro, o Forjador, líder dos Filhos da Forja: trabalhador e teimoso, acredita em ferro bom e clã unido; defende a Chama',
+  persona: 'Leandro, o Forjador, líder do clã Sons of the Forge: trabalhador e teimoso, acredita em ferro bom e clã unido; defende a Chama',
   aparencia: { cabelo: 0x3a2418, olhos: 0xe0b030, roupa: 0x8a3a1e, calca: 0x2a2422, altura: 1.05 },
   equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.75, honra: 0.8, paciencia: 0.6 },
 });
-export const RENATA = liderNovo(AMIGA, 'renata', 'Renata', 'a Brasa Rubra, líder das Brasas Rubras', 'chama', {
+export const RENATA = liderNovo(AMIGA, 'renata', 'Renata', 'a Brasa Rubra, líder do clã Crimson Embers', 'chama', {
   genero: 'f', visual: 'ruiva', falas: 'lia',
-  persona: 'Renata, a Brasa Rubra, líder das Brasas Rubras: esquentada e risonha, a primeira a pular na briga; defende a Chama',
+  persona: 'Renata, a Brasa Rubra, líder do clã Crimson Embers: esquentada e risonha, a primeira a pular na briga; defende a Chama',
   aparencia: { cabelo: 0xb8241a, olhos: 0xe08a30, roupa: 0xa8321e, calca: 0x2a1e1e, altura: 0.98, penteado: 'victoria' },
   equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.9, honra: 0.6, paciencia: 0.25 },
 });
-export const ROMULO = liderNovo(DARIO, 'romulo', 'Rômulo', 'a Fênix, líder das Asas da Fênix', 'chama', {
+export const ROMULO = liderNovo(DARIO, 'romulo', 'Rômulo', 'a Fênix, líder do clã Phoenix Wings', 'chama', {
   genero: 'm', visual: 'cabelo_m', falas: 'dario',
-  persona: 'Rômulo, a Fênix, líder das Asas da Fênix: mago do cajado, orgulhoso e estrategista; sempre volta mais forte',
+  persona: 'Rômulo, a Fênix, líder do clã Phoenix Wings: mago do cajado, orgulhoso e estrategista; sempre volta mais forte',
   aparencia: { cabelo: 0xd8a030, olhos: 0xf0c040, roupa: 0x9a4a1a, calca: 0x2e2420, altura: 1.02 },
   equip: pecasNovo({ cajado: { k: 'cajado', r: 1 } }), guerra: { coragem: 0.6, honra: 0.75, paciencia: 0.8 },
 });
-export const MOANA = liderNovo(AMIGA, 'moana', 'Moana', 'a Guardiã do Braseiro, líder dos Guardiões do Braseiro', 'chama', {
+export const MOANA = liderNovo(AMIGA, 'moana', 'Moana', 'a Guardiã do Braseiro, líder do clã Brazier Keepers', 'chama', {
   genero: 'f', visual: 'ruiva', falas: 'lia',
-  persona: 'Moana, a Guardiã do Braseiro, líder dos Guardiões do Braseiro: calma e protetora, cuida dos seus antes de tudo; defende a Chama',
+  persona: 'Moana, a Guardiã do Braseiro, líder do clã Brazier Keepers: calma e protetora, cuida dos seus antes de tudo; defende a Chama',
   aparencia: { cabelo: 0x2a1a14, olhos: 0xc07a30, roupa: 0x7a2e24, calca: 0x2a2226, altura: 0.96, penteado: 'shino' },
   equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.65, honra: 0.9, paciencia: 0.75 },
 });
-export const CAETANO = liderNovo(DARIO, 'caetano', 'Caetano', 'a Tocha do Vale, líder das Tochas do Vale', 'chama', {
+export const CAETANO = liderNovo(DARIO, 'caetano', 'Caetano', 'a Tocha do Vale, líder do clã Valley Torches', 'chama', {
   genero: 'm', visual: 'cabelo_m', falas: 'dario',
-  persona: 'Caetano, a Tocha do Vale, líder das Tochas do Vale: andarilho falante e bem-humorado, conhece cada estrada; defende a Chama',
+  persona: 'Caetano, a Tocha do Vale, líder do clã Valley Torches: andarilho falante e bem-humorado, conhece cada estrada; defende a Chama',
   aparencia: { cabelo: 0x6a3a1a, olhos: 0xd09040, roupa: 0xb05a24, calca: 0x302822, altura: 1.0, penteado: 'fumiriya' },
   equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.7, honra: 0.65, paciencia: 0.55 },
 });

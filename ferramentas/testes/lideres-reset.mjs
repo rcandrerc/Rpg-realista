@@ -81,7 +81,7 @@ ok(!kira.amiga || kira.amiga.prog.nivel > 1, 'Kira (não é líder) não muda');
   ok(vagasClaNpc(C, 1, s.clasNpc.geada) === 0 && vagasClaNpc(C, 2, s.clasNpc.geada) === 1, 'Geada Nv 1 sem vaga, Nv 2 com uma (os fixos não ocupam; André 2026-12-03)');
   ok(!s.clasNpc.geada.fx, 'as funções dos membros fixos do clã bot zeram');
   const apagar = s.npcsParaApagar();
-  ok(apagar.length === 8 && apagar.every((rid) => !s.npcSalvos?.has(rid)), `o save dos 8 recrutas que saíram (4 + os 4 das Presas do Inverno, que nascem prontas) vai ser apagado do banco (${apagar.length})`);
+  ok(apagar.length === 8 && apagar.every((rid) => !s.npcSalvos?.has(rid)), `o save dos 8 recrutas que saíram (4 + os 4 das Winter Fangs, que nascem prontas) vai ser apagado do banco (${apagar.length})`);
   ok(s.recrutasVivos().size === 0, 'nenhum recruta vivo depois do reset');
   // religar o servidor: o nível salvo vale (antes a Geada voltava no Nv 3 e a Chama no Nv 2, pelos membros fixos)
   let salvo = null; s.aoClasNpc = (est) => { salvo = JSON.parse(JSON.stringify(est)); }; s.salvarClasNpc();
