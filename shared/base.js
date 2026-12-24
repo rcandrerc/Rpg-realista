@@ -11,7 +11,7 @@
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
 import { FAZENDAS_PLANTIO, BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, BOSSES_MUNDO, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
 import { guardar } from './progresso.js';
-import { lerCidade, retPredio, raioCidade, migrarForja, limparChaoDePredios } from './cidade.js';
+import { lerCidade, retPredio, raioCidade, zonaCidade, migrarForja, limparChaoDePredios } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
@@ -36,27 +36,28 @@ export function territorioDe(x, z) {
   return 'livre';
 }
 
-// o que nenhuma base pode pegar: círculos (x, z, r = até onde a base não pode chegar) e linhas (estradas e rios)
+// o que nenhuma cidade pode pegar: círculos (x, z, r0 = o raio de verdade da coisa) e linhas (estradas e rios; r0 = meia
+// largura; r, só na estrada = meia largura + a folga dos prédios, estradaNoRet). A folga da terra da cidade é CLA.base.livre
 let PROIBIDO = null;
 function proibido() {
   if (PROIBIDO) return PROIBIDO;
   const P = B_(), circ = [];
-  for (const t of TOTENS.lista) circ.push({ x: t.x, z: t.z, r: P.totem, nome: 'um totem' });
-  for (const V of VILAS_MUNDO) circ.push({ x: V.x, z: V.z, r: (V.raio || 30) + P.vila, nome: V.nome || 'uma vila' });
-  for (const V of VILAS_TERRENO) circ.push({ x: V.area.x, z: V.area.z, r: Math.max(V.area.rx, V.area.rz) + P.vila, nome: V.nome });
-  const praca = MAPA_CLAREIRA.vila?.praca; if (praca) circ.push({ x: praca.x, z: praca.z, r: 45 + P.vila, nome: 'a Vila da Clareira' });
-  for (const l of LUGARES_MUNDO) circ.push({ x: l.x, z: l.z, r: l.r + (l.tipo === 'vila' ? P.vila : P.lugar), nome: l.nome || (l.tipo === 'caca' ? 'um campo de caça' : 'um lugar do mapa') });
-  for (const l of [...(MAPA_CLAREIRA.caca || []), ...(MAPA_CLAREIRA.mina || [])]) circ.push({ x: l.x, z: l.z, r: (l.r || 8) + P.lugar, nome: l.nome || 'um campo' });
-  for (const l of MAPA_CLAREIRA.caca || []) for (const [x, z] of l.espalhado ? l.centros : []) circ.push({ x, z, r: l.rg + P.lugar, nome: l.nome || 'um campo' }); // grupos espalhados (GRUPOS_CACA, 23/12)
-  for (const l of MAPA_CLAREIRA.veios || []) circ.push({ x: l.x, z: l.z, r: 3, nome: 'um veio' });
-  for (const a of [...ARENAS_BOSS, ARENA_PVP, ARENA_X1]) circ.push({ x: a.x, z: a.z, r: a.r + P.lugar, nome: 'uma arena' });
-  for (const n of MAPA_CLAREIRA.npcs || []) circ.push({ x: n.x, z: n.z, r: P.npc, nome: n.nome || 'um NPC' });
-  for (const c of MAPA_CLAREIRA.cais || []) circ.push({ x: c.x, z: c.z, r: c.d / 2 + P.lugar, nome: 'o cais' });
+  for (const t of TOTENS.lista) circ.push({ x: t.x, z: t.z, r0: 2, nome: 'um totem' });
+  for (const V of VILAS_MUNDO) circ.push({ x: V.x, z: V.z, r0: V.raio || 30, nome: V.nome || 'uma vila' });
+  for (const V of VILAS_TERRENO) circ.push({ x: V.area.x, z: V.area.z, r0: Math.max(V.area.rx, V.area.rz), nome: V.nome });
+  const praca = MAPA_CLAREIRA.vila?.praca; if (praca) circ.push({ x: praca.x, z: praca.z, r0: 45, nome: 'a Vila da Clareira' });
+  for (const l of LUGARES_MUNDO) circ.push({ x: l.x, z: l.z, r0: l.r, nome: l.nome || (l.tipo === 'caca' ? 'um campo de caça' : 'um lugar do mapa') });
+  for (const l of [...(MAPA_CLAREIRA.caca || []), ...(MAPA_CLAREIRA.mina || [])]) circ.push({ x: l.x, z: l.z, r0: l.r || 8, nome: l.nome || 'um campo' });
+  for (const l of MAPA_CLAREIRA.caca || []) for (const [x, z] of l.espalhado ? l.centros : []) circ.push({ x, z, r0: l.rg, nome: l.nome || 'um campo' }); // grupos espalhados (GRUPOS_CACA, 23/12)
+  for (const l of MAPA_CLAREIRA.veios || []) circ.push({ x: l.x, z: l.z, r0: 1, nome: 'um veio' });
+  for (const a of [...ARENAS_BOSS, ARENA_PVP, ARENA_X1]) circ.push({ x: a.x, z: a.z, r0: a.r, nome: 'uma arena' });
+  for (const n of MAPA_CLAREIRA.npcs || []) circ.push({ x: n.x, z: n.z, r0: 1, nome: n.nome || 'um NPC' });
+  for (const c of MAPA_CLAREIRA.cais || []) circ.push({ x: c.x, z: c.z, r0: c.d / 2, nome: 'o cais' });
   const linhas = [
-    ...ESTRADAS_MUNDO.map((e) => ({ l: e.curva || e.pontos, r: 2 + P.estrada, nome: 'a estrada' })),
-    { l: MAPA_CLAREIRA.estrada || [], r: 1.5 + P.estrada, nome: 'a estrada' },
-    { l: VILA_LOTES.estrada || [], r: 1.5 + P.estrada, nome: 'a estrada' },
-    ...RIOS_MUNDO.map((r) => ({ l: r.curva || r.pontos, r: 8 + P.rio, nome: r.nome || 'o rio' })),
+    ...ESTRADAS_MUNDO.map((e) => ({ l: e.curva || e.pontos, r0: 2, r: 2 + P.estrada, nome: 'a estrada' })),
+    { l: MAPA_CLAREIRA.estrada || [], r0: 1.5, r: 1.5 + P.estrada, nome: 'a estrada' },
+    { l: VILA_LOTES.estrada || [], r0: 1.5, r: 1.5 + P.estrada, nome: 'a estrada' },
+    ...RIOS_MUNDO.map((r) => ({ l: r.curva || r.pontos, r0: 8, nome: r.nome || 'o rio' })),
   ].filter((o) => o.l?.length);
   PROIBIDO = { circ, linhas };
   return PROIBIDO;
@@ -75,19 +76,22 @@ const distSeg = (x, z, [ax, az], [bx, bz]) => {
 // clãs cobrindo estrada"). A base olhava só o quadrado do Nv 6 (31 m do centro), e a cidade cresce até 60 m (CIDADE.raio):
 // os prédios iam para cima da estrada (a Guarda da Chama em -300,40, e os bots presos em cima dela). Vale para todo prédio
 // da cidade, do jogador e do líder bot (shared/cidade.js motivoPredio)
-export function estradaNoRet(R) {
+export const estradaNoRet = (R) => (linhaNoRet(R, 'estrada') ? 'a estrada' : '');
+// uma linha do tipo t ('estrada' ou 'rio') passa a menos de folga m (na estrada, L.r) do retângulo R?
+function linhaNoRet(R, t, folga = 0) {
   const ate = (px, pz) => Math.hypot(Math.max(R.x0 - px, 0, px - R.x1), Math.max(R.z0 - pz, 0, pz - R.z1));
   const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, meia = Math.hypot(R.x1 - R.x0, R.z1 - R.z0) / 2;
   for (const L of proibido().linhas) {
-    if (L.nome !== 'a estrada') continue;
+    if ((L.nome === 'a estrada' ? 'estrada' : 'rio') !== t) continue;
+    const r = folga || L.r;
     for (let i = 1; i < L.l.length; i++) {
       const a = L.l[i - 1], b = L.l[i];
-      if (longeSeg(cx, cz, a, b, L.r + meia + 0.01) || distSeg(cx, cz, a, b) >= L.r + meia) continue;
+      if (longeSeg(cx, cz, a, b, r + meia + 0.01) || distSeg(cx, cz, a, b) >= r + meia) continue;
       const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1));
-      for (let k = 0; k <= n; k++) if (ate(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) < L.r) return L.nome;
+      for (let k = 0; k <= n; k++) if (ate(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) < r) return true;
     }
   }
-  return '';
+  return false;
 }
 
 // os retângulos da base inteira (o centro no Nv 6 e os 6 lotes), a partir do centro
@@ -108,7 +112,7 @@ export function retangulosBase(x, z) { // a área de fundar e de chão nivelado 
 // mudam sozinhas uma vez (shared/cidade.js tirarDaFazenda). '' = longe das fazendas
 export const FAZENDA_FOLGA = 2;
 export function fazendaPerto(x, z) {
-  const R = Math.max(B_().pegada, ...CIDADE.raio) + 2;
+  const R = Math.max(B_().pegada, raioReserva(x, z)) + 2;
   for (const f of FAZENDAS_PLANTIO) {
     const d = Math.hypot(Math.max(Math.abs(x - f.x) - R, 0), Math.max(Math.abs(z - f.z) - R, 0));
     if (d < f.r + FAZENDA_FOLGA) return `Muito perto da ${f.nome}: a terra da cidade não pode entrar na fazenda`;
@@ -125,6 +129,36 @@ export function bossPerto(x, z) {
   return '';
 }
 
+// a terra que uma cidade em (x, z) guarda para crescer (André 2026-12-24: a marcação "tem que mostrar sempre" o tamanho
+// final; "como é PVE, a gente pode fazer o cálculo pro tamanho da cidade [até o nível 2], para dar mais novatos"): na zona
+// segura a cidade para em CIDADE.seguraAteEra, então guarda só o raio dessa Era; fora dela, o da Capital
+export const raioReserva = (x, z) => CIDADE.raio[zonaCidade(x, z) === 'segura' ? CIDADE.seguraAteEra : CIDADE.raio.length - 1];
+// m entre os centros de uma cidade nova em (x, z) e a cidade o que já existe: as duas reservas (ou a terra que ela já tem,
+// se for maior) mais CLA.base.entre (André 2026-12-24: "5 metros de uma cidade pra outra. Só pra cidade não se bater")
+export const distCidades = (x, z, o) => raioReserva(x, z) + Math.max(raioReserva(o.x, o.z), o.nv ? raioCidade(o) : 0) + B_().entre;
+
+// água onde nada se constrói (André 2026-12-24: "dentro da água não pode colocar nem nada"): mar, lago e o leito dos rios,
+// que correm acima do nível do mar e o noLago não vê. godot-prototipo/construcao.gd _agua_no_ret repete a conta
+export const LEITO_RIO = 3.5; // m do meio do rio até a beira da água (mundo.js LARG_RIO / 2)
+const molhado = (x, z) => { const G = gradeDoMundo(); return !!noLago(x, z) || (!!G && !terraEm(G, x, z)); };
+export function aguaNoRet(R) {
+  for (let i = 0, n = Math.max(1, Math.ceil((R.x1 - R.x0) / 2)); i <= n; i++) for (let j = 0, m = Math.max(1, Math.ceil((R.z1 - R.z0) / 2)); j <= m; j++) if (molhado(R.x0 + (R.x1 - R.x0) * i / n, R.z0 + (R.z1 - R.z0) * j / m)) return true;
+  return linhaNoRet(R, 'rio', LEITO_RIO);
+}
+// mar ou lago dentro do círculo (o rio é linha: motivoBase): a beira de 3 em 3 m, depois o miolo de 4 em 4
+function aguaNoCirculo(x, z, R) {
+  for (let i = 0, n = Math.ceil(2 * Math.PI * R / 3); i < n; i++) { const a = i / n * 2 * Math.PI; if (molhado(x + Math.cos(a) * R, z + Math.sin(a) * R)) return true; }
+  for (let a = -R; a <= R; a += 4) for (let b = -R; b <= R; b += 4) if (a * a + b * b < R * R && molhado(x + a, z + b)) return true;
+  return false;
+}
+// a cidade que já existe está em cima de mar ou lago? (o meio ou o quadrado da Casa do Governador; shared/cidade.js tirarDoMar).
+// À parte do motivoBase: a regra de fundar mudou e a cidade que já estava no lugar não muda por causa dela
+export function cidadeNaAgua(x, z) {
+  const R = retangulosBase(x, z)[0];
+  for (let a = R.x0; a <= R.x1 + 0.01; a += 2) for (let b = R.z0; b <= R.z1 + 0.01; b += 2) if (molhado(a, b)) return true;
+  return false;
+}
+
 // por que a base não pode ficar em (x, z) ('' = pode). raca: a do líder; outras: as bases que já existem (menos a dele)
 export function motivoBase(x, z, raca, outras = []) {
   const P = B_();
@@ -132,19 +166,14 @@ export function motivoBase(x, z, raca, outras = []) {
   if (!t) return 'Aqui é água: procure terra firme';
   if (t !== 'livre' && raca && t !== raca) return `Aqui é território da ${RACAS[t]?.nome || t}. Nas terras do começo, só no território da sua raça (Ilha do Meio e Aurora são livres)`;
   const boss = bossPerto(x, z); if (boss) return boss;
-  for (const o of outras) { const d = Math.hypot(o.x - x, o.z - z); if (d < P.distMin) return `Muito perto da base ${o.n ? 'do clã ' + o.n : 'de outro clã'} (${Math.round(d)} m; o mínimo é ${P.distMin} m)`; }
-  // a distância conta do desenho de verdade da base no Nv 6 (o centro e os 6 lotes), não de um círculo em volta dela
-  // (André 2026-11-22: "n existe lugar nenhum possível"): o vão entre os lotes pode chegar perto de estrada, rio etc.
-  const { circ, linhas } = proibido(), rets = retangulosBase(x, z);
-  const ateRet = (px, pz) => Math.min(...rets.map((R) => Math.hypot(Math.max(R.x0 - px, 0, px - R.x1), Math.max(R.z0 - pz, 0, pz - R.z1))));
-  for (const c of circ) if (Math.hypot(c.x - x, c.z - z) < c.r + P.pegada && ateRet(c.x, c.z) < c.r) return `Muito perto ${deLugar(c.nome)}`;
-  for (const L of linhas) {
-    for (let i = 1; i < L.l.length; i++) {
-      const a = L.l[i - 1], b = L.l[i];
-      if (longeSeg(x, z, a, b, L.r + P.pegada + 0.01) || distSeg(x, z, a, b) >= L.r + P.pegada) continue;
-      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5));
-      for (let k = 0; k <= n; k++) if (ateRet(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) < L.r) return `Muito perto ${deLugar(L.nome)}`;
-    }
+  const reserva = raioReserva(x, z);
+  for (const o of outras) { const d = Math.hypot(o.x - x, o.z - z), min = distCidades(x, z, o); if (d < min) return `Muito perto da base ${o.n ? 'do clã ' + o.n : 'de outro clã'} (${Math.round(d)} m; o mínimo é ${min} m)`; }
+  // a terra inteira da cidade (o círculo da reserva) fica livre, a P.livre m da beira de cada coisa
+  const { circ, linhas } = proibido(), R = reserva + P.livre, rets = retangulosBase(x, z);
+  for (const c of circ) if (Math.hypot(c.x - x, c.z - z) < c.r0 + R) return `Muito perto ${deLugar(c.nome)}`;
+  for (const L of linhas) for (let i = 1; i < L.l.length; i++) {
+    const a = L.l[i - 1], b = L.l[i];
+    if (!longeSeg(x, z, a, b, L.r0 + R) && distSeg(x, z, a, b) < L.r0 + R) return `Muito perto ${deLugar(L.nome)}`;
   }
   // a fazenda depois de totem, vila e estrada (o aviso mais perto do jogador vem antes)
   const faz = fazendaPerto(x, z); if (faz) return faz;
@@ -172,6 +201,7 @@ export function motivoBase(x, z, raca, outras = []) {
     }
     if (hi - lo > (R.centro ? lim.centro : lim.lote)) return `Chão muito torto ${R.centro ? 'no centro' : 'num dos lotes'} (${(hi - lo).toFixed(1)} m de desnível): procure um lugar mais plano`;
   }
+  if (aguaNoCirculo(x, z, R)) return 'Tem água no meio: procure outro lugar';
   return '';
 }
 

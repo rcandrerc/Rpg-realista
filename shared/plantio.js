@@ -9,7 +9,7 @@ import { ARVORES_PLANTIO as AP, PLANTIO, ITENS, naBaseCla } from './dados.js';
 import { contar, tirar, gastarVigor, NIVEL_MAX } from './progresso.js';
 import { chaoDePlantar, quadradosDePlantar } from './plantio-mapa.js';
 import { raioCidade, retPredio } from './cidade.js';
-import { retGovernador, estradaNoRet } from './base.js';
+import { retGovernador, estradaNoRet, aguaNoRet } from './base.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const Q = PLANTIO.quadrado;
@@ -124,6 +124,7 @@ export const Plantio = {
     if (cruza(retGovernador(B.x, B.z), 1)) return 'Perto demais da Casa do Governador';
     if ((B.cidade?.pr || []).some((p) => cruza(retPredio(B.x, B.z, p), 1))) return 'Perto demais de um prédio da cidade';
     if (estradaNoRet(R)) return 'Em cima da estrada';
+    if (aguaNoRet(R)) return 'Dentro da água não dá';
     return B;
   },
   // fazendas cheias: as plantadas dentro delas (fora de terreno) já tomam todos os quadrados de plantar

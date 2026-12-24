@@ -6,7 +6,7 @@
 // olha o tipo de dono.
 import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, CONTA_TESTE, PACKS, RACAS, naZonaInicial, taxaTotem, LOJA_DISTANCIA } from './dados.js';
 import { liberado, motivoLibera } from './historia.js';
-import { acharLugarBase, motivoBase, retGovernador, territorioDe, nvBase, estradaNoRet, bossPerto, fazendaPerto } from './base.js';
+import { acharLugarBase, retGovernador, nvBase, estradaNoRet, aguaNoRet, cidadeNaAgua, bossPerto, fazendaPerto } from './base.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { contar, tirar, guardar } from './progresso.js';
 import { lugaresMesa, banquinhosBar } from './jantar.js';
@@ -197,9 +197,9 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1, auto = false, guarda
   for (const v of MAPA_CLAREIRA.veios || []) if (v.x > R.x0 - 1.5 && v.x < R.x1 + 1.5 && v.z > R.z0 - 1.5 && v.z < R.z1 + 1.5) return 'Em cima de um veio de minério';
   for (const o of MAPA_CLAREIRA.rochas || []) if (o.x > R.x0 - 2 && o.x < R.x1 + 2 && o.z > R.z0 - 2 && o.z < R.z1 + 2) return 'Tem pedra grande no meio';
   if (estradaNoRet(R)) return 'Em cima da estrada: a estrada fica livre para todo mundo passar'; // André 2026-12-23 (base.js estradaNoRet)
+  if (aguaNoRet(R)) return 'Aqui é água: nada pode ficar dentro da água'; // André 2026-12-24 (base.js aguaNoRet)
   const alt = [];
   for (const [px, pz] of [[R.x0, R.z0], [R.x1, R.z0], [R.x0, R.z1], [R.x1, R.z1], [(R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2]]) {
-    if (!territorioDe(px, pz)) return 'Aqui é água';
     alt.push(chaoEm(px, pz));
   }
   if (Math.max(...alt) - Math.min(...alt) > CIDADE.inclina) return 'O chão é torto demais aqui';
@@ -403,7 +403,7 @@ export const Cidade = {
     if (!B || !gradeDoMundo()) return false;
     const vistas = (this.semMarVistas ||= new Set()); if (vistas.has(B.k)) return false; vistas.add(B.k);
     const outras = Object.values(this.basesCla || {}).filter((o) => o.k !== B.k);
-    if (!/Aqui é água|Tem água no meio/.test(motivoBase(B.x, B.z, null, []))) return false; // mar ou lago embaixo (a beira d'água de antes fica)
+    if (!cidadeNaAgua(B.x, B.z)) return false; // mar ou lago embaixo (a beira d'água de antes fica)
     const casa = B.k[0] === 'n' ? (RACAS[B.raca]?.casa || (B.raca === 'geada' ? { x: 73, z: 559 } : { x: -6, z: 1 })) : { x: B.x, z: B.z };
     const p = acharLugarBase(casa.x, casa.z, B.raca, outras, 1500);
     const de = `${B.x},${B.z}`;
@@ -933,7 +933,7 @@ export const Cidade = {
       const g = pinc ? P.grade : G.grade;
       if (Math.hypot(i * g, j * g) > raio) { fora++; continue; }
       const k = i + ',' + j;
-      if (t && dentroDePredio(B.x + i * g, B.z + j * g)) continue;
+      if (t && (dentroDePredio(B.x + i * g, B.z + j * g) || aguaNoRet({ x0: B.x + i * g, z0: B.z + j * g, x1: B.x + i * g, z1: B.z + j * g }))) continue;
       if (!t) { if (mapa.delete(k)) mudou++; for (const kp of porCasa.get(k) || []) if (mapaP.delete(kp)) mudou++; continue; }
       const M = pinc ? mapaP : mapa, max = pinc ? P.max : G.max;
       if (M.get(k)?.[2] === tp) continue;

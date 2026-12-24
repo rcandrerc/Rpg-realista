@@ -40,7 +40,7 @@ import { LeilaoBots } from './leilao-bots.js'; // os bots no leilão (André 202
 import { Plantio } from './plantio.js'; // árvores plantadas pelos jogadores (André 2026-11-16)
 import { Diarias } from './diarias.js'; // missões diárias (André 2026-11-16)
 import { Cla } from './cla.js'; // clã e recrutas (André 2026-11-22)
-import { Base } from './base.js'; // base do clã (André 2026-11-22)
+import { Base, aguaNoRet } from './base.js'; // base do clã (André 2026-11-22)
 import { Jantar } from './jantar.js'; // jantar do clã na Mesa do Clã (André 2026-11-25)
 import { TimeClas } from './time-clas.js'; // time entre líderes de clã (André 2026-11-27)
 import { Corrida } from './corrida.js'; // Dungeons de Aethra: a corrida do time (André 2026-12-03)
@@ -321,9 +321,12 @@ function motivoForaArea(R, A, faz) {
   if (A?.raio) return [[R[0], R[1]], [R[2], R[1]], [R[0], R[3]], [R[2], R[3]]].some(([x, z]) => Math.hypot(x - A.cx, z - A.cz) > A.raio) ? `Fora da terra da cidade (${A.raio} m do centro)` : 'Aí fica um prédio da cidade';
   return A && !foraDoLote(R, A) ? 'Aí fica o salão, o portão ou o Baú do Clã' : faz === 'plantar' ? 'Só dá para plantar dentro do seu terreno' : 'Só dá para construir dentro do seu terreno';
 }
+// nada da cidade fica dentro da água: peça, móvel e horta (André 2026-12-24; base.js aguaNoRet)
+const naAguaR = (R) => aguaNoRet({ x0: R[0], z0: R[1], x1: R[2], z1: R[3] });
 export function motivoPeca(L, p, j, area = null) {
   const R = retPeca(p), T = tipoPeca(p.k);
   if (foraDoLote(R, L.def) && !naAreaBase(R, area)) return motivoForaArea(R, area, 'construir');
+  if (area?.raio && naAguaR(R)) return 'Dentro da água não dá';
   const naHorta = () => Object.keys(L.horta).some((c) => { const [i, k] = c.split(',').map(Number); return cruza(R, [i, k, i + 1, k + 1]); });
   const emCima = () => j && j.x > R[0] - 0.35 && j.x < R[2] + 0.35 && j.z > R[1] - 0.35 && j.z < R[3] + 0.35;
   if (T === 'fundacao') {
@@ -410,6 +413,7 @@ export function motivoHorta(L, i, k, area = null) {
   const R = [i, k, i + 1, k + 1];
   // área comum da base do clã também (André 2026-11-23: "por móveis, fundação e arar terreno na área comum do Clan")
   if (foraDoLote(R, L.def) && !naAreaBase(R, area)) return motivoForaArea(R, area, 'plantar');
+  if (area?.raio && naAguaR(R)) return 'Dentro da água não dá';
   for (const o of L.pecas) if (cruza(R, retPeca(o))) return 'Lugar ocupado';
   // folga de 1 m da casa (André 2026-11-22: a textura da terra arada sobe pela parede): perto de parede, fundação ou telhado não ara.
   // Horta que já existia fica. godot-prototipo/construcao.gd motivo_horta repete a conta.
