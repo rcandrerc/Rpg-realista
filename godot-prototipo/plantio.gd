@@ -434,7 +434,15 @@ func _area_mais_perto(hp: Vector2):
 
 func _no_meu_terreno(hp: Vector2) -> bool:
 	var c: Dictionary = m.minimapa._minha_casa() if m.minimapa else {}
-	return not c.is_empty() and hp.x >= c.x0 and hp.x <= c.x1 and hp.y >= c.z0 and hp.y <= c.z1
+	if not c.is_empty() and hp.x >= c.x0 and hp.x <= c.x1 and hp.y >= c.z0 and hp.y <= c.z1:
+		return true
+	# a terra da cidade do meu clã (André 2026-12-24: "só existe terreno do clã"): o servidor escolhe o quadrado
+	# (shared/plantio.js cidadeParaPlantar)
+	var bc = m.get("base_cla")
+	if bc != null and str(bc.meu) != "":
+		var B: Dictionary = bc.base_em(hp.x, hp.y)
+		return not B.is_empty() and str(B.get("k", "")) == str(bc.meu)
+	return false
 
 # botão Plantar da mochila (semente de árvore)
 func plantar(s: String) -> void:
