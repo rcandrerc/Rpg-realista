@@ -150,6 +150,10 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   const P = k.pessoa('acc-y', 'Yukmei'), Q = k.pessoa('acc-z', 'Zeca');
   ok(P.apreco === KEINGEAM.apreco.teto && P.irmao === 1, 'Yukmei já começa com a amizade no máximo');
   ok(Q.apreco === 0 && !Q.irmao, 'outro jogador começa do zero');
+  P.amigo = true;
+  for (const ev of ['xingou', 'xingou', 'roubouKill', 'ignorou', 'xingou']) k.evento('acc-y', 'Yukmei', ev, t + 60e3);
+  k.ouvir('acc-y', 'Yukmei', 'seu lixo, idiota', t + 2 * 60e3);
+  ok(P.apreco === KEINGEAM.apreco.teto && P.magoa === 0 && P.amigo, `amizade com o irmão fica no máximo mesmo xingando (${P.apreco})`);
   let perobo = 0, outro = 0;
   for (let i = 0; i < 200; i++) { if (k.preencher('{nome}', P) === 'perobo') perobo++; if (k.preencher('{nome}', Q) === 'perobo') outro++; }
   ok(perobo > 20 && perobo < 180 && outro === 0, `só o Yukmei é chamado de perobo (${perobo}/200)`);

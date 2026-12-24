@@ -92,11 +92,12 @@ export class Keingeam {
     let P = this.s.pessoas[conta];
     if (!P) P = this.s.pessoas[conta] = { conta, nome: nome || conta, apreco: 0, magoa: 0, conhece: false, amigo: false, desde: 0, ultima: 0, ganho: { dia: '', soma: 0 }, mem: [], pedidoT: 0, recusas: 0, bloqueado: 0 };
     if (nome) P.nome = nome;
-    if (!P.irmao && this.ehIrmao(P)) { // irmão na vida real: amizade máxima desde o começo, uma vez só (depois vive como qualquer amizade)
-      P.irmao = 1; P.apreco = K.apreco.teto; P.magoa = 0; P.conhece = true;
-    }
+    // irmão na vida real (André 24/12: "a amizade vai ser máxima fixa... mesmo que eu xingue ele, mate... sempre vai ser meu
+    // melhor amigo"): apreço no máximo SEMPRE, sem mágoa, sem bloqueio; nada do que o irmão faz baixa isso
+    if (P.irmao || this.ehIrmao(P)) this.irmaoFixo(P);
     return P;
   }
+  irmaoFixo(P) { P.irmao = 1; P.apreco = K.apreco.teto; P.magoa = 0; P.bloqueado = 0; P.conhece = true; }
   ehIrmao(P) { const n = String(P?.nome || '').trim().toLowerCase(); return !!n && (HISTORIA_KEINGEAM.irmao?.herois || []).includes(n); }
 
   // ---------------- o dia dele ----------------
@@ -125,6 +126,7 @@ export class Keingeam {
       P.magoa = Math.max(0, P.magoa * (1 - K.apreco.magoaDia)); P.recusas = Math.floor((P.recusas || 0) / 2);
       const dias = P.ultima ? (t - P.ultima) / DIA : 0;
       if (P.amigo && dias > K.apreco.esfriaDepois && P.apreco > 0) P.apreco = Math.max(0, P.apreco - K.apreco.esfria * Math.min(5, dias - K.apreco.esfriaDepois));
+      if (P.irmao) this.irmaoFixo(P);
     }
     this.s.dia = { data: hoje, base, saldo: 0, sessoes, roupa: this.escolherRoupa(base), contou: {} };
     this.s.humor = base;
@@ -210,6 +212,7 @@ export class Keingeam {
     }
     P.apreco = lim(P.apreco + a, -100, 100);
     P.magoa = lim(P.magoa + (E.m || 0) - (E.perdoa ? E.perdoa * (1 - K.jeito.orgulhoso * 0.4) : 0), 0, 1);
+    if (P.irmao) this.irmaoFixo(P);
     this.s.humor = lim(this.s.humor + (E.h || 0), -1, 1);
     this.s.dia.saldo += (E.h || 0);
     if (Math.abs(E.a || 0) >= 3 || E.m >= 0.2) { P.mem.push({ t, tipo, lugar: dados.lugar || this.s.lugar }); if (P.mem.length > 12) P.mem.shift(); }
@@ -221,7 +224,7 @@ export class Keingeam {
   // desfaz a amizade quando o apreço cai demais ou a mágoa estoura (André: "se eu fizer merda, ele pode me excluir")
   avaliarAmizade(conta, t) {
     const P = this.s.pessoas[conta], A = K.amizade;
-    if (!P?.amigo) return null;
+    if (!P?.amigo || P.irmao) return null; // o irmão ele nunca tira dos amigos
     if (P.apreco > A.desfaz && P.magoa < A.desfazMagoa) return null;
     P.amigo = false; P.bloqueado = t + A.bloqueioDias * DIA; this.s.dia.saldo -= 0.3;
     this.anotar(t, 'desfez', `tirou ${P.nome} dos amigos`, { conta, apreco: +P.apreco.toFixed(1) });
