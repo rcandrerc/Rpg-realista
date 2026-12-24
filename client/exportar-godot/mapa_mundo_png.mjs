@@ -44,9 +44,25 @@ export function gerarMapaMundo(G, mata, estradas, lugares) {
   };
   const kpx = PX / passo, P = (x, z) => [Math.floor((x - G.x0) * kpx), Math.floor((z - G.z0) * kpx)];
   for (const a of mata) { if (!a.mundo) continue; const [x, y] = P(a.x, a.z); if (PX > 1) { bola(x, y, 2, [34, 66, 38]); bola(x - 1, y - 1, 0, [70, 112, 60]); } else bola(x, y, 0, [44, 80, 46], 0.7); }
+  // todas as estradas aparecem (André 2026-12-24: "todas as estradas têm que aparecer no mapa"): além das do mundo, os
+  // caminhos da área inicial e as ruas das vilas com terreno. Antes esses só vinham no desenho de hoje (minimapa.png),
+  // que o minimapa só mostra onde o chão tem altura 0; com os morros da área inicial (#1766) quase tudo ali subiu e os
+  // caminhos da Clareira sumiram do mapa. Cada trecho é preenchido de pixel em pixel (os pontos dos caminhos ficam longe
+  // um do outro; carimbar só nos pontos deixava a linha pontilhada).
+  const denso = (pts) => {
+    const out = [];
+    for (let s = 0; s < pts.length; s++) {
+      const [ax, az] = pts[s];
+      if (s === 0) { out.push([ax, az]); continue; }
+      const [bx, bz] = pts[s - 1], n = Math.max(1, Math.ceil(Math.hypot(ax - bx, az - bz) / (passo / PX / 2)));
+      for (let k = 1; k <= n; k++) out.push([bx + (ax - bx) * k / n, bz + (az - bz) * k / n]);
+    }
+    return out;
+  };
   for (const e of estradas) {
     const trilha = String(e.id || '').startsWith('t_');
-    for (let camada = 0; camada < 2; camada++) for (const p of e.curva || []) {
+    const pts = denso(e.curva || []);
+    for (let camada = 0; camada < 2; camada++) for (const p of pts) {
       const [x, y] = P(p[0], p[1]);
       const r = PX > 1 ? (trilha ? (camada === 0 ? 2 : 1) : (camada === 0 ? 3 : 2)) : (trilha ? (camada === 0 ? 0 : -1) : (camada === 0 ? 1 : 0));
       if (r >= 0) bola(x, y, r, camada === 0 ? [92, 70, 42] : [214, 184, 126]);

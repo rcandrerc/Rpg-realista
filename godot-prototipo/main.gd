@@ -2858,33 +2858,46 @@ func _lista_perto(pos: Vector3, max_d: float) -> Array:
 	return inimigos
 
 # visao: só quem a magia enxerga de pos (visao_livre: nada de pedra, muro, árvore ou casa no meio)
-func mais_perto(pos: Vector3, max_d: float, visao := false):
+# medir: a marca do alvo no chão (_passo_main) soma o tempo de cada pedaço da busca (ma:*, lentidao.gd ma_pt)
+func mais_perto(pos: Vector3, max_d: float, visao := false, medir := false):
 	var melhor = null
 	var md := max_d
-	for e in _lista_perto(pos, max_d):
+	var tm := Time.get_ticks_usec() if medir else 0
+	var lista: Array = _lista_perto(pos, max_d)
+	for e in lista:
 		if e.estado == "morto" or not is_instance_valid(e.no):
 			continue
 		var d: float = e.no.position.distance_to(pos)
 		if d < md and (not visao or visao_livre(pos, e.no.position)):
 			md = d
 			melhor = e
+	if medir: # a lista dos perto (lod_inimigos) ou, sem ela em dia, a de todos os monstros do mapa
+		tm = _parte("ma:lista" if is_same(lista, inimigos_perto) else "ma:lista_todos", tm)
 	# duelo (André 2026-11-17: "não consegui atacar ela no duelo"): o outro também é alvo do golpe e das skills; sem
 	# isso o app dizia "Nenhum inimigo por perto" e nem mandava o golpe. O dano quem decide é o servidor (shared/duelo.js).
 	var o = duelo.alvo() if duelo else null
 	if o != null and o.no.position.distance_to(pos) < md and (not visao or visao_livre(pos, o.no.position)):
 		melhor = o
 		md = o.no.position.distance_to(pos)
+	if medir:
+		tm = _parte("ma:duelo", tm)
 	var ar = (arena_pvp.alvo(pos, md, func(p: Vector3): return visao_livre(pos, p)) if visao else arena_pvp.alvo(pos, md)) if arena_pvp else null # Arena PvP (arena_pvp.gd): o mais perto do outro time
 	if ar != null:
 		melhor = ar
 		md = ar.no.position.distance_to(pos)
+	if medir:
+		tm = _parte("ma:arena", tm)
 	# Chama x Geada: o mais perto da outra raça na zona de guerra também é alvo (online.gd alvo_guerra)
 	var gu = (online.alvo_guerra(pos, md, func(p: Vector3): return visao_livre(pos, p)) if visao else online.alvo_guerra(pos, md)) if online and online.ligado else null
 	if gu != null:
 		melhor = gu
+	if medir:
+		tm = _parte("ma:guerra", tm)
 	# carrinho e mercante da outra raça (André 2026-12-07, transporte.gd alvo_veic): só quando não tem monstro nem gente perto
 	if melhor == null and transporte and online and online.ligado:
 		melhor = transporte.alvo_veic(pos, max_d, func(p: Vector3): return visao_livre(pos, p)) if visao else transporte.alvo_veic(pos, max_d)
+	if medir:
+		_parte("ma:veic", tm)
 	return melhor
 
 # hab: a skill que acertou (crítico pela Destreza e efeitos: atordoa, congela, lento, vulnerável), como Simulacao.ferir
@@ -4631,11 +4644,17 @@ func _passo_main(dt: float) -> void:
 		h.alvo_fixo = null # morreu (ou fugiu longe): o próximo ataque pega o mais perto
 	if h.alvo_fixo == null:
 		h.alvo_botao = false # o alvo do botão Trocar alvo acabou: volta a regra de sempre (o mais perto)
-	var marcado = mais_perto(heroi.position, 12.0) if h.morto <= 0.0 else null
+	# FPS (Poco do André 24/12, app 5754, chegando na Clareira e no Juncal): o m:marcar ficou em 0,2-0,55 ms por quadro
+	# todo minuto e em janelas de ~5 s com quadros de 10-18 ms; os pedaços (ma:*, em ma_pt no resumo de cada minuto)
+	# dizem qual parte da busca pesa. tm é só o relógio destes pedaços; o m:marcar segue somando o trecho inteiro.
+	var tm := _parte("ma:fixo", tp)
+	var marcado = mais_perto(heroi.position, 12.0, false, true) if h.morto <= 0.0 else null
+	tm = Time.get_ticks_usec()
 	if (h.modo == "Magia" or h.alvo_botao) and h.alvo_fixo != null and h.morto <= 0.0:
 		marcado = h.alvo_fixo
 	combate.marcar(marcado.no if marcado else null, dt_real)
 	alvo_atual = marcado # quadro do alvo à esquerda (alvo_quadro.gd)
+	_parte("ma:marca", tm)
 	tp = _parte("m:marcar", tp)
 	# câmera em volta do herói (arrastar o dedo do lado direito gira): camera_heroi.gd
 	var g: Vector2 = hud.giro_cam
