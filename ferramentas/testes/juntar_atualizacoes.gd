@@ -65,7 +65,7 @@ func _init() -> void:
 	f.close()
 	_estado(["104j", "105"], [], 90)
 	var r := J.juntar_base(P)
-	_ok(r.begins_with("md5 errado") and J._ler_estado(P + "estado.cfg").get_value("c", "base") == ["104j", "105"] and not FileAccess.file_exists(P + "junto.tmp"), "pacote estragado não troca nada (%s)" % r)
+	_ok(r.begins_with("md5_errado") and J._ler_estado(P + "estado.cfg").get_value("c", "base") == ["104j", "105"] and not FileAccess.file_exists(P + "junto.tmp"), "pacote estragado não troca nada (%s)" % r)
 	var reais := OS.get_cmdline_user_args()
 	if not reais.is_empty():
 		var t := Time.get_ticks_msec()

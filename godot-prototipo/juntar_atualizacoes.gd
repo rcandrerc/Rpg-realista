@@ -55,7 +55,7 @@ static func _ler_estado(arq: String) -> ConfigFile:
 static func _base(est: ConfigFile) -> Array:
 	return est.get_value("c", "base", [])
 
-# junta a base da pasta e troca o estado; devolve "" se não precisava ou o que aconteceu
+# junta a base da pasta e troca o estado; devolve "" se não precisava ou um código do que aconteceu (só para o log)
 static func juntar_base(pasta: String) -> String:
 	var est := _ler_estado(pasta + "estado.cfg")
 	var base := _base(est)
@@ -76,7 +76,7 @@ static func juntar_base(pasta: String) -> String:
 	var final := pasta + "delta-%s.pck" % id
 	if _base(est) != base or arqs.has(final) or DirAccess.rename_absolute(tmp, final) != OK:
 		DirAccess.remove_absolute(tmp)
-		return "estado mudou"
+		return "estado_mudou"
 	var f := FileAccess.open(final, FileAccess.READ)
 	var tam := f.get_length()
 	f.close()
@@ -84,7 +84,7 @@ static func juntar_base(pasta: String) -> String:
 	est.set_value("c", "base", [id])
 	est.set_value("c", "base_bytes", mini(antes, maxi(0, tam - FOLGA)))
 	est.save(pasta + "estado.cfg")
-	return "%d pacotes, %d MB -> %d MB" % [base.size(), antes / 1048576, tam / 1048576]
+	return "junto:%d:%dMB:%dMB" % [base.size(), antes / 1048576, tam / 1048576]
 
 # lista de arquivos de um pacote: {caminho: [arquivo, posição, tamanho, md5, bits]}; {} se não é o formato esperado
 static func ler_lista(arq: String) -> Dictionary:
@@ -117,19 +117,19 @@ static func juntar(arqs: Array, destino: String) -> String:
 	for a in arqs:
 		var l := ler_lista(a)
 		if l.is_empty():
-			return "não leu " + str(a).get_file()
+			return "nao_leu:" + str(a).get_file()
 		tudo.merge(l, true)
 	var soma := 0
 	for nome in tudo:
 		if int(tudo[nome][4]) & ~REMOVIDO:
-			return "pacote com arquivo cifrado ou em pedaços"
+			return "cifrado"
 		soma += int(tudo[nome][2]) + 128
 	var livre := DirAccess.open(destino.get_base_dir()).get_space_left()
 	if livre < soma + 200 * 1024 * 1024:
-		return "sem espaço para juntar"
+		return "sem_espaco"
 	var s := FileAccess.open(destino, FileAccess.WRITE)
 	if s == null:
-		return "não abriu o destino"
+		return "nao_abriu"
 	# cabeçalho igual ao do pacote mais novo (112 bytes); a posição da lista entra no fim
 	s.store_buffer(FileAccess.open(arqs[-1], FileAccess.READ).get_buffer(112))
 	s.seek(24)
@@ -165,17 +165,17 @@ static func juntar(arqs: Array, destino: String) -> String:
 	s.store_64(lista)
 	s.flush()
 	if s.get_error() != OK:
-		return "erro ao gravar"
+		return "nao_gravou"
 	s.close()
 	# relê do disco: a lista tem que ser a mesma e cada arquivo bater com o md5
 	var feito := ler_lista(destino)
 	if feito.size() != tudo.size():
-		return "lista não conferiu"
+		return "lista_errada"
 	var c := FileAccess.open(destino, FileAccess.READ)
 	for nome in tudo:
 		var e = feito.get(nome)
 		if e == null or e[3] != tudo[nome][3] or e[2] != tudo[nome][2]:
-			return "não conferiu " + nome
+			return "nao_confere:" + nome
 		if int(e[4]) & REMOVIDO:
 			continue
 		var erro := _copiar(c, e, null)
@@ -196,14 +196,14 @@ static func _copiar(f: FileAccess, e: Array, s: FileAccess) -> String:
 	var falta := int(e[2])
 	while falta > 0:
 		if _parar:
-			return "parou em "
+			return "parou:"
 		var b := f.get_buffer(mini(PEDACO, falta))
 		if b.is_empty():
-			return "acabou antes "
+			return "curto:"
 		h.update(b)
 		if s:
 			s.store_buffer(b)
 		falta -= b.size()
 		if b.size() == PEDACO:
 			OS.delay_msec(PAUSA_MS)
-	return "" if h.finish() == e[3] else "md5 errado "
+	return "" if h.finish() == e[3] else "md5_errado:"
