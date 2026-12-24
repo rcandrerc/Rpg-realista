@@ -3,9 +3,9 @@
 // recolherBases) e volta montada: o jogador escolhe no mapa, o líder bot já aqui. Para voltar atrás: a cópia do banco de antes
 // em dados/copias/antes-<CHAVE>.db (fora do rodízio), ou só o estado das bases, em 'bases_cla_antes_recolher' da tabela mundo
 export const CHAVE = 'recolher_cidades_2026_12_24';
-// false = ainda não recolhe no servidor de verdade: liga depois que a conferência na cópia do save de hoje passar (robôs de
-// cenário com o cenário 'recolher', ferramentas/robo-cenarios/recolher.mjs). ligado: os testes e a conferência passam true
-export const RECOLHER_LIGADO = false;
+// ligado em 24/12 depois da conferência na cópia do save de hoje (robôs de cenário,
+// cenário 'recolher', ferramentas/robo-cenarios/recolher.mjs). ligado: os testes e a conferência passam true
+export const RECOLHER_LIGADO = true;
 export function recolherCidades(contas, sim, ligado = RECOLHER_LIGADO) {
   if (!ligado || contas.lerMundo(CHAVE)) return 0;
   const antes = contas.lerMundo('bases_cla');
