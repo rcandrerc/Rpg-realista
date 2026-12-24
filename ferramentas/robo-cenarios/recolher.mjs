@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC } from '../../shared/index.js';
-import { lugarRisco, motivoZonaCidade, zonaCidade } from '../../shared/cidade.js';
+import { lugarRisco, motivoZonaCidade, zonaCidade, retPredio } from '../../shared/cidade.js';
 import { Contas } from '../../server/contas.js';
 import { recolherCidades } from '../../server/recolher-cidades.js';
 
@@ -42,6 +42,10 @@ export function conferirRecolher(dados, diz) {
     const jog = (l) => l.filter((k) => k[0] !== 'n').length, foto = Object.fromEntries(chaves.map((k) => [k, JSON.stringify([B0[k].x, B0[k].z, B0[k].nv, B0[k].cidade])]));
     const antes = Object.fromEntries(chaves.map((k) => [k, inteira(s, k, B0[k])])), bau = JSON.stringify(Object.values(s.clasNpc || {}).map((E) => [E.id, E.nv, E.cofre, E.bau]));
     fala(chaves.length > 0, `mundo com ${chaves.length} cidades (${jog(chaves)} de jogador); evoluídas na zona segura: ${sai.length} (${jog(sai)} de jogador, ${sai.length - jog(sai)} de clã bot)`);
+    // quanto do terreno está em uso (André escolhendo o raio final da cidade): prédio com algum canto além de tantos metros do centro
+    const canto = (p) => { const R = retPredio(0, 0, p); return R ? Math.max(...[R.x0, R.x1].flatMap((x) => [R.z0, R.z1].map((z) => Math.hypot(x, z)))) : 0; };
+    const alem = (m) => { let c = 0, cj = 0, p = 0, pj = 0; for (const k of chaves) { const q = (B0[k].cidade?.pr || []).filter((o) => canto(o) > m).length; if (!q) continue; c++; p += q; if (k[0] !== 'n') { cj++; pj += q; } } return `além de ${m} m: ${p} prédios em ${c} cidades (de jogador: ${pj} em ${cj})`; };
+    fala(true, `prédios no chão: ${chaves.reduce((t, k) => t + (B0[k].cidade?.pr?.length || 0), 0)}; ${[38, 40, 45, 50].map(alem).join('; ')}`);
     const n = recolherCidades(contas, s, true), B1 = todas(s);
     fala(n === sai.length, `recolheu ${n}`);
     fala(chaves.every((k) => B1[k]), `nenhuma cidade sumiu (${chaves.filter((k) => B1[k]).length} de ${chaves.length})`);
