@@ -1064,6 +1064,50 @@ CAMINHOS.push(TRILHA_LAGO); // trilha das Terras até o Lago Grande (2026-11-06)
 CAMINHOS.push({ largura: 2.2, pontos: [[-1.5, -4], [-4.5, -6.6], [-8, -7.3], [-11.5, -6], [-14.5, -3.8], [-18.5, -3.6], [-22.5, -6], [-27, -10],
   [-31.5, -14.5], [-35.5, -19], [-38.5, -23.5], [-39.6, -27.6]] });
 CAMINHOS.push(TRILHA_LAGO_OESTE); // estrada de terra em volta do Lago Grande (2026-12-01; no fim: nada muda de índice)
+// Caminhos naturais (André 2026-12-24: "no início da Clareira as curvas são todas super retas... parece que passou um
+// trator e pintou a grama de preto com uma régua"; "pro lado de Juncal... parecendo um caminho feito por passeios de
+// cavalo"). Os caminhos daqui eram linhas retas de ponto a ponto (quina dura em cada ponto e retas de até 84 m). Agora
+// cada um passa pelos mesmos pontos numa curva macia (Catmull-Rom, um ponto a cada ~2,5 m) e, longe das pontas e dos
+// cruzamentos, serpenteia de leve (até ~2 m na estrada, ~1 m na trilha), como as estradas do mundo (mundo.js
+// serpentear). Dentro da Clareira (o bloco da vila) só alisa. Tudo que lê os caminhos (chão, máscara, mapa, Ir para,
+// árvores) lê esta mesma curva. Sorteio fixo: servidor, app e site iguais.
+(function caminhosNaturais() {
+  const pinos = CAMINHOS.flatMap((c) => [c.pontos[0], c.pontos[c.pontos.length - 1]]);
+  const VILA = [-6, 1];
+  CAMINHOS.forEach((c, n) => {
+    const P = c.pontos;
+    if (P.length < 2) return;
+    // curva macia pelos mesmos pontos
+    const C = [];
+    for (let s = 0; s < P.length - 1; s++) {
+      const p0 = P[Math.max(0, s - 1)], p1 = P[s], p2 = P[s + 1], p3 = P[Math.min(P.length - 1, s + 2)];
+      const k = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 0.5));
+      for (let i = 0; i < k; i++) {
+        const t = i / k, t2 = t * t, t3 = t2 * t;
+        const f = (a, b, cc, d) => 0.5 * (2 * b + (-a + cc) * t + (2 * a - 5 * b + 4 * cc - d) * t2 + (-a + 3 * b - 3 * cc + d) * t3);
+        C.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+      }
+    }
+    C.push(P[P.length - 1]);
+    const S = [0];
+    for (let i = 1; i < C.length; i++) S.push(S[i - 1] + Math.hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1]));
+    const total = S[S.length - 1], passo = 2.5, amp = c.largura >= 2.2 ? Math.min(2, c.largura * 0.75) : 1.0;
+    const out = [P[0]];
+    for (let alvo = passo, i = 1; alvo < total - passo * 0.5; alvo += passo) {
+      while (i < C.length - 1 && S[i] < alvo) i++;
+      const [x, z] = C[i], a = C[Math.max(0, i - 3)], b = C[Math.min(C.length - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      // longe das pontas, dos cruzamentos (ponta de outro caminho) e fora da vila
+      let w = Math.min(1, Math.max(0, Math.min(S[i], total - S[i]) - 3) / 12);
+      for (const q of pinos) w = Math.min(w, Math.max(0, Math.hypot(q[0] - x, q[1] - z) - 3) / 12);
+      w = Math.min(w, Math.max(0, Math.hypot(x - VILA[0], z - VILA[1]) - 28) / 12);
+      w = w * w * (3 - 2 * w);
+      const o = w * amp * (Math.sin(S[i] / 7 + n * 2.3) * 0.75 + Math.sin(S[i] / 3.1 + n * 1.1) * 0.25);
+      out.push([+(x - (b[1] - a[1]) / l * o).toFixed(2), +(z + (b[0] - a[0]) / l * o).toFixed(2)]);
+    }
+    out.push(P[P.length - 1]);
+    c.pontos = out;
+  });
+})();
 
 // Mapa aberto (André 2026-11-04): onde ainda sobra uma fresta entre a borda da vila, do campo de fora ou das Terras e a
 // mata andável (parede invisível logo depois da borda), um círculo pequeno de mata costura os dois. Vêm por último.
@@ -1943,6 +1987,9 @@ export const KEINGEAM = {
     // equipamento... ele pode me pedir"): morreu `mortes` vezes em `janela` min = pede ajuda; tem passe = chama pra
     // dungeon; peça vazia = pede equipamento. Uma vez por tipo e pessoa por dia, e no máximo um pedido a cada `espaco` min
     favor: { mortes: 3, janela: 20, espaco: 40 },
+    // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
+    // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
+    cidade: { ligado: true, sessoes: ['cidade', 'coletar'], raio: 160 },
     visual: 'cabelo_m', aparencia: { cabelo: 1841695, ponta: 14708794, olhos: 12593706, pele: 14855560, penteado: 'vc3', altura: 1.03 },
     foge: 0.4, volta: 0.85, // vida: abaixo de foge ele recua e só volta a bater com volta
     distancia: { magia: 7, perto: 3.2, recuaCada: 5 }, // o cajado bate de longe: fica a uns 7 m; mais perto que 3,2 m ele recua
