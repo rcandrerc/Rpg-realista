@@ -53,6 +53,12 @@ ok(r.status === 1, 'release fora do ar: não publica');
 const pub = fs.readFileSync(path.join(raiz, 'ferramentas/atualizacao/publicar-conteudo.sh'), 'utf8');
 const chama = pub.lastIndexOf('gh workflow run pages.yml');
 ok(chama > pub.lastIndexOf('gh release upload conteudo') && chama > pub.lastIndexOf('gh release delete-asset'), 'publicar-conteudo.sh chama a publicação depois de trocar os arquivos');
+// junto com "build velho não publica por cima do novo": quem desiste sai ANTES de trocar qualquer arquivo (não barra
+// ninguém), e o publicar.sh, que roda antes, já chamou a publicação
+const desiste = pub.indexOf('nada a publicar');
+ok(desiste < 0 || desiste < pub.indexOf('gh release upload conteudo'), 'build velho desiste sem mexer no release');
+const antes = fs.readFileSync(path.join(raiz, 'ferramentas/atualizacao/publicar.sh'), 'utf8');
+ok(/gh workflow run pages\.yml/.test(antes), 'publicar.sh também chama a publicação');
 const pg = fs.readFileSync(path.join(raiz, '.github/workflows/pages.yml'), 'utf8');
 const i = pg.indexOf('baixar-conteudo.sh client/dist/atualizacao');
 ok(i > 0 && !/baixar-conteudo\.sh[^\n#]*\|\|/.test(pg) && i < pg.indexOf('espelhar-balde.sh client/dist') && i < pg.indexOf('upload-pages-artifact'), 'pages.yml confere antes do balde e do site, sem ignorar o erro');
