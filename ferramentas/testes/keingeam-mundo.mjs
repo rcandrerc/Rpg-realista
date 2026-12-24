@@ -193,6 +193,9 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
 {
   const W = mundo(); const x = W.sessao(); x.o = 'cidade'; x.ate = x.de + 10 * 3600e3; W.entrar();
   const k = W.k, jk = k.j; jk.prog.nivel = 39; W.s.cla(K.id, { acao: 'fundar', nome: 'Teste Kein' });
+  // 24/12 (verificação do GitHub em 5 min): são ~5 h de jogo e quase todo o tempo ia nos ~1.750 monstros parados do mapa
+  // inteiro. Aqui ficam só os de perto dele (a cidade, a coleta e o campo de caça dele cabem com folga)
+  W.s.inimigos = W.s.inimigos.filter((e) => Math.hypot(e.x - jk.x, e.z - jk.z) < 700);
   let B = null, C = null;
   for (let m = 0; m < 120 && !C?.gov?.fim; m++) { W.segundos(60); B = W.s.baseDe(jk); C = B && W.s.cidadeDe(B); }
   ok(jk.prog.mochila.some((o) => o?.k === 'machado') && jk.prog.mochila.some((o) => o?.k === 'picareta'), 'fez machado e picareta na mochila');
