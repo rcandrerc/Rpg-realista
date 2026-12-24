@@ -57,7 +57,8 @@ w.s.amigo('A', { acao: 'buscar', nome: 'kein' });
 ok(a.busca?.has(K.conta), 'a busca pelo nome acha ele');
 w.s.amigo('A', { acao: 'pedirC', c: K.conta });
 ok(a.pedidosEnv.has(K.conta) && !a.amigos.has(K.conta), 'pedido enviado, sem resposta na hora');
-let ev = w.segundos(20);
+let ev = w.segundos(20); // ele lê e digita como gente: se morreu ou estava lutando, a resposta pode passar de 20 s (espera até 60 s)
+for (let i = 0; i < 4 && !ev.some((e) => e.para === 'A' && e.t === 'aviso' && /recusou/.test(e.texto)); i++) ev = ev.concat(w.segundos(10));
 ok(!a.amigos.has(K.conta) && ev.some((e) => e.para === 'A' && e.t === 'aviso' && /recusou/.test(e.texto)), 'estranho: ele recusa');
 
 // 5) conversa no Local (perto) e ele responde no Local
@@ -112,9 +113,12 @@ ok(!!a.time && a.time === j.time, 'aceita o convite para o time');
 // 6b) troca (André 24/12: "tô dando trade para ele, ele não aceita"): amigo dá um item, ele aceita, tranca, confirma e guarda
 {
   a.x = j.x + 1; a.z = j.z; a.troca = null; j.troca = null; a.trocaPedidoT = -99; w.k.alvo = null;
+  // a troca é o assunto aqui, não a luta: começa com vida cheia e sem bicho em volta (lutando, fugir desfaz a troca pela distância)
+  j.vida = j.vidaMax; w.k.recuando = false; for (const e of w.s.inimigos) if (!e.morto && Math.hypot(e.x - j.x, e.z - j.z) < 45) { e.x += 400; e.z += 400; e.alvo = null; }
   const ouroK = j.prog.ouro || 0; a.prog.ouro = 500; const ap0 = P.apreco;
   w.s.troca('A', { acao: 'pedir', com: K.id });
-  w.segundos(2);
+  w.segundos(2); // lutando: avisa "já já" e aceita quando a luta acaba (o pedido vale uns segundos)
+  for (let i = 0; i < 30 && !a.troca && j.pedidoTroca?.ate >= w.s.tempo; i++) w.segundos(1);
   ok(!!a.troca && a.troca === j.troca, 'aceita o pedido de troca do amigo');
   if (a.troca) { w.s.troca('A', { acao: 'ouro', n: 120 }); w.s.troca('A', { acao: 'trancar', v: true }); w.segundos(4); w.s.troca('A', { acao: 'confirmar' }); w.segundos(6); }
   ok((j.prog.ouro || 0) === ouroK + 120 && !j.troca, `troca concluída: o ouro foi para ele (${ouroK} -> ${j.prog.ouro})`);
@@ -143,7 +147,9 @@ ok(!a.amigos.has(K.conta) && !P.amigo && P.apreco < antes && P.magoa > 0, `tirar
   ok(!j.prog.cla || j.prog.nivel >= CLA.fundarNv, 'abaixo do nível de fundar, sem clã');
   j.prog.nivel = Math.max(j.prog.nivel, CLA.fundarNv); j.morto = false; j.vida = j.vidaMax; w.k.claT = -99;
   w.segundos(3);
-  ok(j.prog.cla?.n === K.jogo.cla.nomes[0] && w.k.cab.s.cla === j.prog.cla.n, `fundou o clã (${j.prog.cla?.n})`);
+  ok(K.jogo.cla.nomes.includes(j.prog.cla?.n) && w.k.cab.s.cla === j.prog.cla.n, `fundou o clã com nome sorteado da lista (${j.prog.cla?.n})`);
+  const n0 = j.prog.cla.n; j.prog.cla.n = 'Maré de Aracaju'; w.s.nomeClaKeingeam(j);
+  ok(K.jogo.cla.nomes.includes(j.prog.cla.n) && !K.jogo.cla.nomes.includes('Maré de Aracaju'), `nome que o André não quis vira outro (${j.prog.cla.n})`);
   ok(w.k.cab.s.dia.contou.cla !== undefined && w.k.cab.s.log.some((l) => l.o === 'cla'), `vai contar do clã para os amigos (${w.k.cab.s.dia.contou.cla ? 'já contou' : 'falta contar'})`);
   const salvo = w.s.keingeamParaSalvar(true); ok(salvo?.prog?.cla?.n === j.prog.cla?.n, 'o clã vai no save');
 }
