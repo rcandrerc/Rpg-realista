@@ -1064,6 +1064,14 @@ func _lugares_base() -> Array:
 				if not f.is_empty():
 					l.append({"id": "coleta_arvore", "tipo": "coleta", "coleta": "arvore", "mais_perto": true, "nome": "Árvore (madeira): " + str(f.nome),
 						"curto": str(f.nome), "x": f.p.x, "z": f.p.y, "r": 20.0})
+		# André 2026-12-24 (app 5803): "quando eu uso o atalho do mapa, tá me mandando para um local que não é o local de
+		# plantação de árvore": a linha Árvore (madeira) leva à árvore de CORTAR mais perto, que pode estar fora da fazenda.
+		# Para plantar, uma linha própria que leva sempre ao MEIO da fazenda mais perto (plantio.gd FAZENDAS)
+		if m.plantio:
+			var fz: Dictionary = m.plantio._fazenda_mais_perto(Vector2(hp.x, hp.z))
+			if not fz.is_empty():
+				l.append({"id": "plantar_arvore", "tipo": "coleta", "coleta": "arvore", "mais_perto": true, "nome": "Plantar árvore: " + str(fz.nome),
+					"curto": str(fz.nome), "x": fz.p.x, "z": fz.p.y, "r": 4.0})
 	# Drops de monstro (André 2026-11-23: "couro, carne, o que tiver de drop; clica e leva ao monstro mais perto"): uma linha
 	# por material, que leva ao campo de caça mais perto que tem monstro soltando aquele material. O drop não muda com o
 	# nível do herói (só o XP muda; ver soltarDrops em shared/simulacao.js), então vale o mais perto. Bosses e cavernas ficam de fora.

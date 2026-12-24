@@ -1067,6 +1067,7 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 	if C != null and B.get("forja") is Dictionary and C._modelos.has("bigorna"):
 		var bg: Node3D = C._copia("bigorna")
 		bg.position = Vector3(float(B.forja.x), _chao(float(B.forja.x), float(B.forja.z)), float(B.forja.z))
+		bg.rotation.y = float(B.forja.get("ry", 0.0)) # a forja gira com o telheiro
 		raiz.add_child(bg)
 		# a fornalha no fundo do galpão (André 2026-11-23: "o fogão sumiu de novo"); a bigorna fica na frente, do lado de fora
 		if B.forja.has("fx") and C._modelos.has("fornalha"):
@@ -1076,6 +1077,7 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 				if str(p.m) == "forja":
 					piso = float(p.y) + 0.03 # o piso de pedra do galpão (shared/base.js montarBase)
 			fo.position = Vector3(float(B.forja.fx), piso, float(B.forja.fz)) # a boca da fornalha olha para a frente (+z)
+			fo.rotation.y = float(B.forja.get("ry", 0.0))
 			raiz.add_child(fo)
 			# o fogo só acende trabalhando (André 2026-12-19, como a fornalha do terreno): forja.fogo = até quando (ms do servidor)
 			var ch = fo.get_node_or_null("chama")
@@ -1086,6 +1088,7 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 	if C != null and B.get("forja") is Dictionary and B.forja.has("bx") and C._modelos.has("bancada"):
 		var bc: Node3D = C._copia("bancada")
 		bc.position = Vector3(float(B.forja.bx), _chao(float(B.forja.bx), float(B.forja.bz)), float(B.forja.bz))
+		bc.rotation.y = float(B.forja.get("ry", 0.0))
 		raiz.add_child(bc)
 	# a Mesa do Clã na frente do salão (André 2026-11-25, shared/base.js montarBase); recolhida, ela é peça do lote 1
 	# (construcao.gd desenha) e aqui não vem. A comida e o jantar ficam com o jantar.gd
