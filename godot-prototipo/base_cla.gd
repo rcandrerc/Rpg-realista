@@ -569,6 +569,23 @@ func base_em(x: float, z: float) -> Dictionary:
 			return bases[i]
 	return {}
 
+# a cidade cuja TERRA (o círculo da Era, shared/cidade.js raioCidade) tem o ponto, a de centro mais perto; {} = nenhuma.
+# base_em acima olha um quadrado de pelo menos 46 m de meia largura (a pegada antiga da base): bom para o chão, mas largo
+# demais para dizer "estou na minha cidade" ou "aqui some árvore de enfeite" (André 2026-12-24: mapa limpo em volta da
+# cidade dele, e Plantar na cidade mandava para a fazenda quando a cidade vizinha caía no quadrado)
+func cidade_em(x: float, z: float, folga := 0.0) -> Dictionary:
+	var melhor := {}
+	var md := INF
+	var r0 := float(D_base().pegada) + 2.0 # base sem cidade (antiga): a pegada é do centro até a beira
+	for B in bases:
+		var ci = B.get("cid")
+		var r := float(ci.raio) if ci is Dictionary and ci.has("raio") and float(ci.raio) > 0.0 else r0
+		var d := Vector2(float(B.x) - x, float(B.z) - z).length()
+		if d < r + folga and d < md:
+			md = d
+			melhor = B
+	return melhor
+
 func D_base() -> Dictionary:
 	return m.mundo.get("claBase", {"pegada": 44, "bauPerto": 2.6})
 

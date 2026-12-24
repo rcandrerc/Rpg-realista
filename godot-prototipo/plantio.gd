@@ -440,7 +440,7 @@ func _no_meu_terreno(hp: Vector2) -> bool:
 	# (shared/plantio.js cidadeParaPlantar)
 	var bc = m.get("base_cla")
 	if bc != null and str(bc.meu) != "":
-		var B: Dictionary = bc.base_em(hp.x, hp.y)
+		var B: Dictionary = bc.cidade_em(hp.x, hp.y)
 		return not B.is_empty() and str(B.get("k", "")) == str(bc.meu)
 	return false
 
