@@ -8,7 +8,7 @@
 // A cabeça (shared/keingeam.js) decide quando joga, o humor, a roupa, o que acha de cada um e o que fala; aqui é só o que
 // ela decide virar ação no mundo, e o que acontece no mundo virar notícia para ela.
 // Liga pelo servidor (server/index.js: ligarKeingeam). Sem isso (testes, simulador) ele não existe no mundo.
-import { KEINGEAM, CACA, LORE, AMIGOS, CHAT } from './dados.js';
+import { KEINGEAM, CACA, LORE, AMIGOS, CHAT, CLA } from './dados.js';
 import { Keingeam } from './keingeam.js';
 import { HABS } from './progresso.js';
 import { terraId } from './rota.js';
@@ -123,6 +123,7 @@ export const KeingeamMundo = {
     if (j.pedidoTroca || j.troca || k.trocaAntes) this.trocaKeingeam(j, t);
     if (j.troca && !this.emCombate(j)) { this.leveParar(K.id, null); return; } // trocando: fica parado como gente, sem sair caçando
     if (j.prog.nivel !== k.nivel) { const subiu = j.prog.nivel > k.nivel; k.nivel = j.prog.nivel; if (subiu) k.cab.subiuNivel?.(j.prog.nivel, t); }
+    if (!j.prog.cla && (j.prog.nivel | 0) >= (CLA.fundarNv | 0) && !this.emCombate(j)) this.claKeingeam(j, t);
     if (this.destravarKeingeam(j, t)) return;
     if (k.conversa && (t > k.conversa.ate || this.emCombate(j))) k.conversa = null;
     if (k.conversa) { // parado conversando no Local
@@ -157,6 +158,14 @@ export const KeingeamMundo = {
       k.alvo = e.id; this.leveMirar(K.id, e.id);
     }
     this.baterKeingeam(j, e, t);
+  },
+  // parte 4 (André 23/12: "fundar o clã quando o jogo deixar"): funda pelo mesmo comando do botão do jogador (cla 'fundar'),
+  // no nível em que o jogo deixa (CLA.fundarNv); o nome é dele (J.cla.nomes, o primeiro que estiver livre e for válido)
+  claKeingeam(j, t) {
+    const k = this.kein; if ((k.claT ?? -99) > this.tempo - 60) return; k.claT = this.tempo;
+    for (const n of J.cla.nomes) { this.cla(j.id, { acao: 'fundar', nome: n }); if (j.prog.cla) break; }
+    if (!j.prog.cla) return;
+    k.cab.fundouCla(j.prog.cla.n, t); k.sujo = true;
   },
   leveIrKein(j, p, extra = {}) { j.leveIrT = -9; this.leveIr(K.id, { x: p.x, z: p.z, nome: '', ...extra }); },
   // o campo do nível dele (mais alto que ele aguenta, na terra dele, não muito longe); recalcula quando sobe de nível

@@ -188,6 +188,11 @@ const BRUTO = {
     'n ap|Ué, sumiu? Achei que tinha desistido do jogo.', 'b ap|Olha ele! Sumiu uns dias, hein.', 'r ap|Lembrou que eu existo?',
     'b p|Senti falta, sério. Caçar sozinho é um saco.', 'n p|Tava sumido, {nome}. Tá tudo bem?', 'r p|Sumiu e nem avisou. Mas tá, bom te ver.',
   ],
+  // parte 4: fundou o clã ({cla} = nome)
+  contaCla: [
+    'b *|Fundei meu clã! {cla}. Agora é crescer.', 'b ap|Agora tenho clã: {cla}. Bora ver se vira cidade kk', 'n ap|Fundei o {cla} agora há pouco.',
+    'b p|{nome}, fundei o {cla}! Tu é sempre bem-vindo lá, viu?', 'r *|Fundei o {cla}. Pelo menos isso deu certo hoje.',
+  ],
   contaNivel: [
     'b *|Subi pro Nv {nivel}!', 'b ap|Nv {nivel}! Tô chegando, hein.', 'n ap|Peguei o Nv {nivel} agora.', 'b p|NV {nivel}! Fala que eu sou o melhor kk',
     'r ap|Pelo menos subi pro {nivel}. Alguma coisa boa hoje.',

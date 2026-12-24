@@ -4,7 +4,7 @@
 // aparece na lista e aceita time; tirar ele da lista dói; o pulo quando trava; o save volta igual; nada dos outros bots.
 // Uso: node ferramentas/testes/keingeam-mundo.mjs
 import { readFileSync } from 'node:fs';
-import { Simulacao, MAPA_CLAREIRA, KEINGEAM, LORE } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, KEINGEAM, LORE, CLA } from '../../shared/index.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const K = KEINGEAM, T0 = Date.parse('2026-12-24T03:00:00Z'); // meia-noite de Brasília
@@ -136,6 +136,16 @@ ok(!a.amigos.has(K.conta) && !P.amigo && P.apreco < antes && P.magoa > 0, `tirar
   const pulou = w.s.destravarKeingeam(j, w.base + w.s.tempo * 1000);
   ok(pulou && Math.hypot(j.x - x0, j.z - z0) > 0.5 && Math.hypot(j.x - x0, j.z - z0) <= K.jogo.trava.pulo + 0.1, 'travado: pula para um lugar livre perto');
   ok(w.k.cab.s.log.some((l) => l.o === 'destrava'), 'o pulo fica no diário dele');
+}
+
+// 8b) parte 4: no nível que o jogo deixa, funda o clã pelo comando do jogador e conta para os amigos
+{
+  ok(!j.prog.cla || j.prog.nivel >= CLA.fundarNv, 'abaixo do nível de fundar, sem clã');
+  j.prog.nivel = Math.max(j.prog.nivel, CLA.fundarNv); j.morto = false; j.vida = j.vidaMax; w.k.claT = -99;
+  w.segundos(3);
+  ok(j.prog.cla?.n === K.jogo.cla.nomes[0] && w.k.cab.s.cla === j.prog.cla.n, `fundou o clã (${j.prog.cla?.n})`);
+  ok(w.k.cab.s.dia.contou.cla !== undefined && w.k.cab.s.log.some((l) => l.o === 'cla'), `vai contar do clã para os amigos (${w.k.cab.s.dia.contou.cla ? 'já contou' : 'falta contar'})`);
+  const salvo = w.s.keingeamParaSalvar(true); ok(salvo?.prog?.cla?.n === j.prog.cla?.n, 'o clã vai no save');
 }
 
 // 9) sai quando a sessão acaba, e o save volta igual
