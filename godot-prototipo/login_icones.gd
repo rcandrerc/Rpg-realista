@@ -40,3 +40,25 @@ class Giro extends Control:
 		var w := maxf(3.0, minf(size.x, size.y) * 0.13)
 		draw_arc(c, r, 0, TAU, 32, Color(cor.r, cor.g, cor.b, 0.25), w, true)
 		draw_arc(c, r, _ang, _ang + TAU * 0.28, 16, cor, w, true)
+
+# barra de carregamento sem fim: um trecho claro que corre de um lado ao outro (André 2026-12-24)
+class Barra extends Control:
+	var _t := 0.0
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 8)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(dt: float) -> void:
+		if is_visible_in_tree():
+			_t = fmod(_t + dt * 0.9, 1.0)
+			queue_redraw()
+
+	func _draw() -> void:
+		var h := size.y
+		draw_rect(Rect2(0, 0, size.x, h), Color(0, 0, 0, 0.45))
+		var w := size.x * 0.35
+		var x := -w + (size.x + w) * _t
+		var a := maxf(x, 0.0)
+		var b := minf(x + w, size.x)
+		if b > a:
+			draw_rect(Rect2(a, 0, b - a, h), Color(1, 0.8, 0.45))
