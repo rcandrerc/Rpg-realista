@@ -3796,8 +3796,10 @@ export const naAreaSegura = (x, z) => TOTENS.lista.some((t) => Math.abs(t.x - x)
 export const BLOCO_VILA_INICIAL = {
   // 3ª rodada (André 2026-12-24): trilhas da largura de passar um carro, curvas; cada casa virada para a trilha dela
   // (viraTrilha); casas e telhas envelhecidas; placas de madeira, cercas perto das casas, lenha, varal, cocho e árvores
-  praca: 6.5, terra: true, largura: 5, viraTrilha: true, salao: { m: 'salao_palha', d: 18, g: 6, gira: -6 },
-  casas: [['palha_6x6', 16, -44, 10], ['telha_pedra_4x6', 18, 54, -12], ['palha_4x4', 14.5, 144, 14], ['telha_casa_4x6', 17.5, -110, -10], ['palha_4x6', 22, 158, 8]],
+  praca: 6.5, terra: true, largura: 5, viraTrilha: true, pisado: 27,
+  // pisado (André 2026-12-24: "em volta das casas... quase terra mesmo... terra misturada com grama"): raio (m) do chão gasto
+  salao: { m: 'salao_palha', d: 18, g: 6, gira: -6 },
+  casas: [['palha_6x6', 16, -44, 10], ['palha_4x4', 14.5, 144, 14], ['telha_casa_4x6', 17.5, -110, -10], ['palha_4x6', 22, 158, 8]],
   poco: { m: 'poco_telha', r: 7.4, g: 38 }, // o poço do regador da horta (HORTA.poco)
   forja: { m: 'forja_palha', r: 14, g: -148, gira: 8 }, banca: { m: 'venda_barraca', r: 10, g: 70 }, // a ferraria aberta e a venda
   // as trilhas (pontos [raio, graus], depois arredondadas): a da estrada, a do norte (na Clareira é a estradinha dos lotes,
@@ -3836,7 +3838,7 @@ export function blocoVilaInicial(x, z, giro, ruas = []) {
     { n: 'poco', m: B.poco.m, ...xz(em(B.poco.r, B.poco.g)), olha: true }, casa(B.forja.m || 'forja', B.forja.r, B.forja.g, B.forja.gira, 'forja')];
   const [bx, bz] = em(B.banca.r, B.banca.g), banca = { x: bx, z: bz, ry: +Math.atan2(x - bx, z - bz).toFixed(4), ...(B.banca.m ? { m: B.banca.m } : {}) };
   const enfeites = B.enfeites.map(([m, r, g, a = 0]) => ({ m, ...xz(em(r, g)), ry: +(costas + (g + a) * Math.PI / 180 + Math.PI).toFixed(4) }));
-  return { fixa: true, chao: 'rio_chao', largura: B.largura || 5, mataDepois: true, ...(B.terra ? { terra: true } : {}), praca: { x, z, r: B.praca }, ruas: [...ruas, [[px, pz], [sx, sz]], ...trilhas], pecas, enfeites, banca, giro };
+  return { fixa: true, chao: 'rio_chao', largura: B.largura || 5, mataDepois: true, ...(B.terra ? { terra: true } : {}), ...(B.pisado ? { pisado: B.pisado } : {}), praca: { x, z, r: B.praca }, ruas: [...ruas, [[px, pz], [sx, sz]], ...trilhas], pecas, enfeites, banca, giro };
 }
 function xz([x, z]) { return { x, z }; }
 // a ferraria aberta das vilas: a de telha ou a de palha (vila inicial rústica, André 2026-12-24)
@@ -3964,7 +3966,7 @@ export const VILAS_MUNDO = [
       est.push({ id: 'pub_bigorna' + suf, k: 'bigorna', nome: 'Bigorna da ferraria', x: bx, z: bz, ry: F.ry, y: +(F.y + 0.03).toFixed(2), vila: V.id, ...dono },
         { id: 'pub_fornalha' + suf, k: 'fornalha', nome: 'Forninho da ferraria', x: fx, z: fz, ry: F.ry, y: +(F.y + 0.03).toFixed(2), vila: V.id, ...dono });
     }
-    if (A.banca) { const [qx, qz] = V.cidade?.giro != null ? naPeca(A.banca, 3.15, -1.0) : naPeca(A.banca, 2.3, 0.2); /* bloco da vila: ao lado da banca, na altura do balcão de quem vende */ est.push({ id: V.estacoesDeSempre ? 'pub_bancada' : 'pub_bancada_' + V.id, k: 'bancada', nome: 'Bancada da praça', x: qx, z: qz, ry: A.banca.ry, y: +alturaMundo(G, qx, qz).toFixed(2), vila: V.id, ...(V.estacoesDeSempre ? { npc: 'comerciante' } : {}) }); }
+    if (A.banca) { const [qx, qz] = V.cidade?.giro != null ? naPeca(A.banca, -1.6, 1.9) : naPeca(A.banca, 2.3, 0.2); /* bloco da vila: na frente do balcão, do lado esquerdo (a barraca larga de 2026-12-24 não tem mais vão do lado) */ est.push({ id: V.estacoesDeSempre ? 'pub_bancada' : 'pub_bancada_' + V.id, k: 'bancada', nome: 'Bancada da praça', x: qx, z: qz, ry: A.banca.ry, y: +alturaMundo(G, qx, qz).toFixed(2), vila: V.id, ...(V.estacoesDeSempre ? { npc: 'comerciante' } : {}) }); }
     for (const E of est) {
       ESTACOES_PUBLICAS.push(E);
       const C = CONSTRUCOES[E.k], c = Math.cos(E.ry), s = Math.sin(E.ry);

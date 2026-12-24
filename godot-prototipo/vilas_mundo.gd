@@ -444,6 +444,8 @@ func _montar_obra(V: Dictionary) -> void:
 		if str(e.m).begins_with("cid_"):
 			_sem_mato_predio(e)
 	if V.get("cidade") is Dictionary: # a vila inicial rústica (André 2026-12-24): a praça e as ruas de terra batida
+		if V.cidade.has("pisado"):
+			await _pisado(no, V.cidade)
 		await _calcada(no, V.cidade, V, bool(V.cidade.get("terra", false)))
 	elif not V.get("casas", []).is_empty() and not V.get("pedra", false): # a cidade do clã não tem a praça de terra (André 2026-12-20: "essa bola preta... tá estragando a beleza da casa do governador")
 		await _praca_terra(no, V)
@@ -1283,7 +1285,7 @@ func _calcada(no: Node3D, C: Dictionary, V: Dictionary, terra := false) -> void:
 				ptb.call(A[0], A[1]); ptb.call(Cc[0], Cc[1]); ptb.call(D[0], D[1])
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = _mat_calcada(terra)
+	mi.material_override = _mat_calcada(terra) if not C.has("pisado") else _mat_terra_clara()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = VE_CASA
 	no.add_child(mi)
@@ -1491,6 +1493,61 @@ func _assenta(p: Vector3, sobe: float) -> Vector3:
 			h = maxf(h, T.altura_montanha(p.x + d.x, p.z + d.y))
 		p.y = maxf(p.y, h + sobe + 0.05)
 	return p
+
+# a terra das trilhas da vila inicial um pouquinho mais clara (André 2026-12-24: "clarear um pouquinho de nada essa
+# trilha"; a pintada de sempre, só 10% mais clara)
+var _mat_clara: ShaderMaterial
+func _mat_terra_clara() -> ShaderMaterial:
+	if _mat_clara == null:
+		_mat_clara = _mat_calcada(true).duplicate()
+		_mat_clara.set_shader_parameter("clareia", 1.1)
+	return _mat_clara
+
+# O chão pisado da vila inicial (André 2026-12-24: "em volta da cinta onde tem as casas, a textura da grama não ser tão
+# verde... quase terra mesmo... terra misturada com grama"): um disco de raio C.pisado em volta da praça, por baixo das
+# trilhas, com terra batida e grama gasta em manchas, que some aos poucos na grama de fora (shader chao_pisado). Só o
+# desenho do chão.
+var _mat_pisado: ShaderMaterial
+func _pisado(no: Node3D, C: Dictionary) -> void:
+	var P: Dictionary = C.praca
+	var c := Vector2(float(P.x), float(P.z))
+	var R := float(C.pisado)
+	var n := 48
+	var aneis := int(ceil(R / 2.0))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var g: Array = []
+	for j in aneis + 1:
+		if _pausa():
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
+		var fila: Array = []
+		for i in n + 1:
+			var a := TAU * i / n
+			var q := c + Vector2(sin(a), cos(a)) * (R * j / aneis)
+			fila.append(_assenta(Vector3(q.x, -1000.0, q.y), 0.02))
+		g.append(fila)
+	var pt := func(p: Vector3, j: int) -> void:
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(p.x, p.z))
+		st.set_uv2(Vector2(float(j) / aneis, 0.0))
+		st.add_vertex(p)
+	for j in aneis:
+		for i in n:
+			pt.call(g[j][i], j); pt.call(g[j][i + 1], j); pt.call(g[j + 1][i + 1], j + 1)
+			pt.call(g[j][i], j); pt.call(g[j + 1][i + 1], j + 1); pt.call(g[j + 1][i], j + 1)
+	if _mat_pisado == null:
+		_mat_pisado = ShaderMaterial.new()
+		_mat_pisado.shader = load("res://chao_pisado.gdshader")
+		_mat_pisado.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
+		_mat_pisado.render_priority = -1 # as trilhas e a praça por cima
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _mat_pisado
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = VE_CASA
+	no.add_child(mi)
 
 var _mats_calcada := {}
 func _mat_calcada(terra: bool) -> ShaderMaterial:
