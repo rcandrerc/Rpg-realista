@@ -184,6 +184,14 @@ func montar_tela() -> void:
 	giro_capa.offset_top = -15
 	giro_capa.offset_bottom = 15
 	carregando.add_child(giro_capa)
+	# barra sem fim embaixo do texto (André 2026-12-24: "uma barra dizendo entrando no jogo")
+	var barra := LoginIcones.Barra.new()
+	barra.anchor_right = 1.0
+	barra.offset_left = 0
+	barra.offset_right = -40
+	barra.offset_top = 40
+	barra.offset_bottom = 48
+	carregando.add_child(barra)
 	tela.add_child(carregando)
 	status = Button.new()
 	status.flat = true
@@ -245,27 +253,18 @@ func montar_tela() -> void:
 		if m.lentidao:
 			m.lentidao.marcar("toque")
 			m.lentidao.somar("toques")
-		cobrir("Entrando…") # o jogo só aparece quando o servidor mandar o mundo (ou o criador abrir)
+		cobrir("Entrando no jogo…") # o jogo só aparece quando o servidor mandar o mundo (ou o criador abrir)
 		rede.continuar())
 	col.add_child(b_continuar)
-	b_trocar = _botao("Trocar de conta", Color(0.42, 0.36, 0.5), func():
+	b_trocar = _botao("Trocar de conta", Color(0.97, 0.97, 0.97), func():
 		_ocupar("Abrindo o Google…") # André 2026-11-13: o toque precisa mostrar que algo aconteceu
 		rede.trocar_conta())
+	_estilo_google(b_trocar) # André 2026-12-24: com conta salva só aparece este botão; o G do Google tem que aparecer nele também
 	col.add_child(b_trocar)
 	b_google = _botao("Entrar com Google", Color(0.97, 0.97, 0.97), func():
 		_ocupar("Entrando com o Google…")
 		rede.entrar_com_google())
-	for est in ["normal", "hover", "pressed", "focus", "disabled"]: # botão branco como o do Google, com o G colorido
-		var sg := StyleBoxFlat.new()
-		sg.bg_color = Color(0.82, 0.82, 0.82) if est == "pressed" else (Color(0.8, 0.8, 0.8) if est == "disabled" else Color(0.97, 0.97, 0.97))
-		sg.set_corner_radius_all(27)
-		sg.content_margin_left = 54
-		b_google.add_theme_stylebox_override(est, sg)
-	for cc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
-		b_google.add_theme_color_override(cc, Color(0.2, 0.2, 0.22))
-	var g_ico := LoginIcones.GoogleG.new(28.0)
-	g_ico.position = Vector2(20, 13)
-	b_google.add_child(g_ico)
+	_estilo_google(b_google)
 	col.add_child(b_google)
 	col.add_child(_botao("Jogar sozinho", Color(0.3, 0.3, 0.36), func(): esconder_login()))
 	# André 2026-12-23: tocou em entrar = botões travam e aparece um círculo girando com "Entrando…" (antes só tocava o
@@ -284,6 +283,20 @@ func montar_tela() -> void:
 	col.add_child(aviso_login)
 	painel.visible = false
 	tela.add_child(painel)
+
+# botão branco como o do Google, com o G colorido à esquerda
+func _estilo_google(b: Button) -> void:
+	for est in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var sg := StyleBoxFlat.new()
+		sg.bg_color = Color(0.82, 0.82, 0.82) if est in ["pressed", "disabled"] else Color(0.97, 0.97, 0.97)
+		sg.set_corner_radius_all(27)
+		sg.content_margin_left = 54
+		b.add_theme_stylebox_override(est, sg)
+	for cc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
+		b.add_theme_color_override(cc, Color(0.2, 0.2, 0.22))
+	var g_ico := LoginIcones.GoogleG.new(28.0)
+	g_ico.position = Vector2(20, 13)
+	b.add_child(g_ico)
 
 func _botao(texto: String, cor: Color, fn: Callable) -> Button:
 	var b := Button.new()
