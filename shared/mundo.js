@@ -8,6 +8,7 @@
 // Alturas em metros; o nível do mar é o mesmo da água dos lagos (AGUA.nivel, quase 0). Dentro do mapa de hoje a grade
 // vale 0 (o relevo de lá continua vindo de shared/relevo.js, somado por cima).
 import { dentroDoMapa } from './mapa.js';
+import { lerMundo, gravarMundo } from './mundo-cache.js';
 import { DESENHO, NOMES_TERRA, CLASSE, campoDaTerra, campoDaClasse, amostrar, terraNoPonto } from './terra-nova.js';
 
 // 2026-11-09 (André, com o mapa do Quimera de exemplo: "um continente norte, um continente sul, bem grande, e uma ilha no
@@ -193,7 +194,28 @@ function limitarRampa(h, nx, nz, passo, rampa) {
 }
 
 // Monta a grade. mapaHoje = o MAPA_CLAREIRA (áreas e corredores andáveis de hoje): ali a grade fica 0.
+// Nos testes (MUNDO_CACHE=<pasta>, 24/12) a grade e o que a montagem mexe fora dela vêm de uma cópia em disco
+// (shared/mundo-cache.js); fora dos testes monta sempre.
 export function montarMundo(mapaHoje) {
+  const estado = () => ({ TERRAS, MUNDO, MONTANHAS, LUGARES_MUNDO, ESTRADAS_MUNDO, VILAS_BLOCO, CAMPOS_GEADA, VEIOS_GEADA, ARENAS_BOSS,
+    ARENA_PVP, ARENA_X1, AVULSOS_PVP, RIOS_MUNDO, PONTES_MUNDO, CAVERNAS_MUNDO, TRILHAS_FEITAS, CAIS_FEITOS, MINAS_FEITAS, SERPENTE,
+    CAVERNAS_FEITAS, mapaHoje: mapaHoje || {} });
+  // só a 1ª montagem do processo (a de shared/dados.js) usa a cópia: quem monta de novo (ferramentas/testes/mundo.mjs
+  // confere o sorteio fixo) monta de verdade; a chave leva também as áreas do mapa de hoje
+  const primeira = !MUNDO_CACHE_USADO.ok; MUNDO_CACHE_USADO.ok = true;
+  const hoje = JSON.stringify([mapaHoje?.areas, mapaHoje?.corredores, mapaHoje?.raio]);
+  const lido = primeira ? lerMundo(estado(), hoje) : null;
+  if (lido) return lido;
+  if (!primeira || typeof process === 'undefined' || !process.env?.MUNDO_CACHE) return montarMundoAgora(mapaHoje);
+  // só vai para a cópia o que a montagem mudou (o resto é constante do código, igual em quem lê)
+  const marca = (v) => JSON.stringify(v, (k, x) => (typeof x === 'function' ? 'f:' + x : x));
+  const antes = Object.fromEntries(Object.entries(estado()).map(([k, v]) => [k, marca(v)]));
+  const G = montarMundoAgora(mapaHoje);
+  gravarMundo(G, Object.fromEntries(Object.entries(estado()).filter(([k, v]) => marca(v) !== antes[k])), hoje);
+  return G;
+}
+const MUNDO_CACHE_USADO = { ok: false };
+function montarMundoAgora(mapaHoje) {
   const M = MUNDO, nx = Math.round(M.w / M.passo) + 1, nz = Math.round(M.h / M.passo) + 1;
   const h = new Float32Array(nx * nz), terra = new Uint8Array(nx * nz);
   const fbm = ruido(424242), fbm2 = ruido(171717), costa = ruido(9091);

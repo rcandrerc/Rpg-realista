@@ -26,8 +26,20 @@ function noSegmento(c, x, z) {
 }
 
 // (x, z) cai dentro de alguma área ou corredor com "margem" metros de folga da borda DELA?
+// 24/12: antes da conta da borda (atan2, seno das ondas) descarta a área longe demais pelo maior raio que ela pode ter
+// (o mesmo resultado; a abertura do servidor e de cada teste fazia milhões dessas contas)
+function raioMaximo(a) {
+  if (a.rx == null) return a.r;
+  let r = Math.max(a.rx, a.rz);
+  for (const [, amp] of a.lobos || []) r *= 1 + Math.abs(amp);
+  return r;
+}
 function dentroDeAlguma(F, x, z, margem) {
-  for (const a of F.areas) if (Math.hypot(x - a.x, z - a.z) <= raioAte(a, x, z) - margem) return true;
+  for (const a of F.areas) {
+    const dx = x - a.x, dz = z - a.z, rb = raioMaximo(a) - margem;
+    if (rb === rb && (rb < 0 || dx * dx + dz * dz > (rb + 1e-6) * (rb + 1e-6))) continue; // longe: não está nela
+    if (Math.hypot(dx, dz) <= raioAte(a, x, z) - margem) return true;
+  }
   for (const c of F.corredores) { const [px, pz] = noSegmento(c, x, z); if (Math.hypot(x - px, z - pz) <= c.larg / 2 - margem) return true; }
   return false;
 }
