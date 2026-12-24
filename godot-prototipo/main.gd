@@ -4482,9 +4482,9 @@ func _abrir_de_novo() -> void:
 	fundo.color = Color(0.05, 0.06, 0.09)
 	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cl.add_child(fundo)
-	if ResourceLoader.exists("res://ui/abertura.png"):
+	if ResourceLoader.exists("res://ui/abertura_simbolo.png"):
 		var capa := TextureRect.new()
-		capa.texture = load("res://ui/abertura.png")
+		capa.texture = load("res://ui/abertura_simbolo.png")
 		capa.set_anchors_preset(Control.PRESET_FULL_RECT)
 		capa.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		capa.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
