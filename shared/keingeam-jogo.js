@@ -148,7 +148,7 @@ export const KeingeamMundo = {
   // ---------------- jogar: caçar como gente ----------------
   jogarKeingeam(j, dt, t) {
     const k = this.kein;
-    if (j.morto) { if (!k.morreu) { k.morreu = true; const A = k.cab.s.armas?.[k.modo]; if (A) A.mortes++; (k.mortesT ||= []).push(t); this.freioKeingeam(t); k.cab.anotar(t, 'morreu', `morreu (${k.modo})`); k.alvo = null; if (k.boss) k.boss.mortes++; } return; }
+    if (j.morto) { if (!k.morreu) { k.morreu = true; const A = k.cab.s.armas?.[k.modo]; if (A) A.mortes++; (k.mortesT ||= []).push(t); (k.perigo ||= []).push({ x: j.x, z: j.z, t: this.tempo }); if (k.perigo.length > 30) k.perigo.shift(); this.freioKeingeam(t); k.cab.anotar(t, 'morreu', `morreu (${k.modo})`); k.alvo = null; if (k.boss) k.boss.mortes++; } return; }
     k.morreu = false;
     if (j.prog.pontos > 0) this.pontosKeingeam(j);
     if (!k.cab.s.arma && (t - k.armaDesde) / 60e3 >= J.testaArma.troca && !this.emCombate(j)) { this.contarArmaKeingeam(j); this.armaDaSessaoKeingeam(j, t); }
@@ -252,6 +252,8 @@ export const KeingeamMundo = {
     k.freioT = t; k.freio = Math.min(F.max, (k.freio || 0) + F.desce); k.campo = null; k.cab.anotar(t, 'campo', 'morreu demais aqui: vai caçar num lugar mais fraco');
   },
   semRotaKeingeam(p) { return (this.kein.semRota?.[`${Math.round(p.x)},${Math.round(p.z)}`] || 0) > this.tempo; },
+  // caiu ali `vezes` vezes há pouco: não volta lá para minerar nem cortar (simulado 24/12: o mago morreu 38 vezes no mesmo veio de ferro)
+  perigosoKeingeam(p) { const F = J.perigo; let n = 0; for (const m of this.kein.perigo || []) if (this.tempo - m.t < F.min * 60 && dist(m, p) < F.raio) n++; return n >= F.vezes; },
   // a casinha (o botão de voltar para casa) quando ele está noutra terra: quem cai perto do mar levanta no totem mais perto,
   // que pode ser de uma ilha sem campo do nível dele nem ferreiro (simulado 24/12: ficou 2 dias parado no totem da Maré)
   casaKeingeam(j, t) {
@@ -312,6 +314,32 @@ export const KeingeamMundo = {
     if (k.junto && k.junto.ate > t) { const o = this.porConta(k.junto.conta); if (o && !o.morto && Math.abs((o.prog?.nivel || 1) - j.prog.nivel) <= J.juntoNiveis) return o; }
     k.junto = null; return null;
   },
+  livreKeingeam(j, x, z) { const y = this.terreno.altura(x, z, j.y + 2); return terraId(x, z) !== 0 && Math.abs(y - j.y) < 2.5 && this.livreParaHeroi({ ...j, y }, x, z); },
+  // o lugar livre, ao alcance do pulo, mais perto do alvo
+  lugarPertoKeingeam(j, alvo) {
+    let p = null, md = dist(alvo, j) - 0.8;
+    for (let r = 1.5; r <= J.trava.pulo; r += 0.75) for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8, x = j.x + Math.sin(a) * r, z = j.z + Math.cos(a) * r, d = Math.hypot(x - alvo.x, z - alvo.z);
+      if (d < md && this.livreKeingeam(j, x, z)) { md = d; p = { x, z }; }
+    }
+    return p;
+  },
+  // parado há trava.seg s com o alvo logo ali (parede ou prédio colado no meio; a rota acaba ou empurra a parede): pula para o
+  // lugar livre mais perto dele que sirva (`serve(x, z)`), até trava.perto m
+  teimaKeingeam(j, alvo, serve = null) {
+    const k = this.kein, Q = J.trava, P = k.teima;
+    if (!P || P.x0 !== alvo.x || P.z0 !== alvo.z || dist(P, j) > 1 || this.tempo - P.v > 5) { k.teima = { x: j.x, z: j.z, x0: alvo.x, z0: alvo.z, t: this.tempo, v: this.tempo }; return false; }
+    P.v = this.tempo; if (this.tempo - P.t < Q.seg - 3 || dist(alvo, j) > Q.perto + 5) return false;
+    let p = null, md = Infinity;
+    if (serve) for (let r = 1; r <= Q.perto; r += 1) for (let i = 0; i < 24; i++) {
+      const a = i * Math.PI / 12, x = j.x + Math.sin(a) * r, z = j.z + Math.cos(a) * r; if (r < md && serve(x, z) && this.livreKeingeam(j, x, z)) { md = r; p = { x, z }; }
+    }
+    p ||= this.lugarPertoKeingeam(j, alvo); k.teima = null; if (!p) return false;
+    if (j.leveRota) this.leveParar(K.id, null);
+    j.x = p.x; j.z = p.z; j.y = this.terreno.altura(p.x, p.z, j.y + 2); j.vy = 0; j.chao = true;
+    k.cab.anotar(this.agoraKein(), 'destrava', `travado perto do alvo: pulou para ${Math.round(p.x)}, ${Math.round(p.z)}`);
+    return true;
+  },
   // travado (querendo andar e não sai do lugar): o pulo que jogador não tem. Primeiro para o ponto seguinte do caminho;
   // sem caminho, para um lugar livre perto. Depois de J.trava.desiste pulos no mesmo alvo, larga o alvo
   destravarKeingeam(j, t) {
@@ -324,11 +352,11 @@ export const KeingeamMundo = {
     k.trava = { x: j.x, z: j.z, t: this.tempo };
     if (andou > Q.raio) { k.pulos = 0; return false; }
     const R = j.leveRota, w = R?.pontos?.[Math.min(R.i + 1, R.pontos.length - 1)];
-    const livre = (x, z) => terraId(x, z) !== 0 && Math.abs(this.terreno.altura(x, z, j.y + 2) - j.y) < 2.5 && this.livreParaHeroi({ ...j, y: this.terreno.altura(x, z, j.y + 2) }, x, z);
+    const livre = (x, z) => this.livreKeingeam(j, x, z);
     let p = w && dist(w, j) <= Q.pulo * 2 && livre(w.x, w.z) ? w : null;
     // o alvo está logo ali (balcão, muro, parede no meio): o lugar livre mais perto dele, senão ele pula para lá e para cá na porta
     const fim = R?.pontos?.at(-1), df = fim ? dist(fim, j) : Infinity;
-    if (df <= Q.perto) { p = null; let md = df - 0.8; for (let r = 1.5; r <= Q.pulo; r += 0.75) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, x = j.x + Math.sin(a) * r, z = j.z + Math.cos(a) * r, d = Math.hypot(x - fim.x, z - fim.z); if (d < md && livre(x, z)) { md = d; p = { x, z }; } } }
+    if (df <= Q.perto) p = this.lugarPertoKeingeam(j, fim);
     // um lugar livre a pelo menos 2 m (perto demais é o mesmo canto onde travou), começando pela frente
     for (let r = 2; !p && r <= Q.pulo; r += 1) for (let i = 0; i < 12 && !p; i++) {
       const ang = (j.ry || 0) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 6), x = j.x + Math.sin(ang) * r, z = j.z + Math.cos(ang) * r;
