@@ -65,6 +65,15 @@ ok(s.pintarChaoCidade(B, { t: 0, c: [[26, 0]] }) && C.chao.length === 1 && !C.pi
 }
 const rio = RIOS_MUNDO[0].curva || RIOS_MUNDO[0].pontos, m = rio[rio.length >> 1];
 ok(aguaNoRet({ x0: m[0] - 1, z0: m[1] - 1, x1: m[0] + 1, z1: m[1] + 1 }), 'o leito do rio conta como água');
+// a cidade mudou de lugar e o prédio além do raio caiu na água: vai para o lugar livre mais perto, dentro da terra
+{
+  const x0 = B.x, z0 = B.z; let feito = null;
+  for (const [x, z] of livres.risco) { if (aguaNoRet({ x0: x + 52, z0: z - 4, x1: x + 58, z1: z + 4 }) && !aguaNoRet({ x0: x - 10, z0: z - 30, x1: x + 10, z1: z + 30 })) { feito = [x, z]; break; } }
+  Object.assign(B, { x: feito[0], z: feito[1] }); C.pr.push({ t: 'casa', lx: 55, lz: 0, r: 0 }); const n = C.pr.length;
+  s.tirarDaEstrada(B, true); const q = C.pr[C.pr.length - 1];
+  ok(C.pr.length === n && q.lx !== 55 && !motivoPredio(B, 'casa', q.lx, q.lz, q.r, C.pr.length - 1), `mudou de lugar: a casa de fora que cairia na água foi para dentro (${q.lx}, ${q.lz})`);
+  Object.assign(B, { x: x0, z: z0 });
+}
 const F = { ...B, x: m[0] - 20, z: m[1] };
 ok(/água/.test(motivoPredio(F, 'casa', 20, 0)), 'prédio dentro do rio não pode');
 process.exit();

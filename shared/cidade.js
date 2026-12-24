@@ -215,6 +215,11 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1, auto = false, guarda
   const cruza = (A, o, f = 0) => A.x0 < o.x1 + f && A.x1 > o.x0 - f && A.z0 < o.z1 + f && A.z1 > o.z0 - f;
   if (cruza(R, retGovernador(B.x, B.z))) return 'Em cima da Casa do Governador';
   for (const [i, o] of (C?.pr || []).entries()) if (i !== sem && cruza(R, retPredio(B.x, B.z, o), 1)) return 'Em cima de outro prédio';
+  return motivoTerreno(R);
+}
+// o que o terreno não deixa no retângulo R (veio, pedra, estrada, água, chão torto), à parte da planta da cidade: também vale
+// sozinho para o prédio que ficou além do raio quando a cidade muda de lugar (tirarDaEstrada)
+function motivoTerreno(R) {
   for (const v of MAPA_CLAREIRA.veios || []) if (v.x > R.x0 - 1.5 && v.x < R.x1 + 1.5 && v.z > R.z0 - 1.5 && v.z < R.z1 + 1.5) return 'Em cima de um veio de minério';
   for (const o of MAPA_CLAREIRA.rochas || []) if (o.x > R.x0 - 2 && o.x < R.x1 + 2 && o.z > R.z0 - 2 && o.z < R.z1 + 2) return 'Tem pedra grande no meio';
   if (estradaNoRet(R)) return 'Em cima da estrada: a estrada fica livre para todo mundo passar'; // André 2026-12-23 (base.js estradaNoRet)
@@ -226,8 +231,6 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1, auto = false, guarda
   if (Math.max(...alt) - Math.min(...alt) > CIDADE.inclina) return 'O chão é torto demais aqui';
   return '';
 }
-// os motivos do motivoPredio que vêm do terreno (não da planta da cidade): tirarDaEstrada depois de mudar de lugar
-const NAO_CABE = /veio de minério|pedra grande|Em cima da estrada|Aqui é água|torto demais/;
 // a forja que o clã tinha pronta no Nv 4 (B.forjaP, só mudava de lugar) vira o prédio 'forja' da cidade, pronto, no mesmo lugar
 // (André 2026-12-23: a forja agora se constrói como os outros prédios; quem já tinha segue com a dele). Uma vez por cidade (C.fj).
 // Clã abaixo do Nv 4 ou com a forja a mais já tirada: nada. true = pôs agora
@@ -426,7 +429,7 @@ export const Cidade = {
     const vistas = (this.semEstradaVistas ||= new Set()); if (vistas.has(B.k) && !mudou) return 0; vistas.add(B.k);
     const raio = raioCidade(B); let n = 0;
     for (let i = C.pr.length - 1; i >= 0; i--) {
-      const p = C.pr[i], T = CIDADE.predios[p.t]; if (!T || !(estradaNoRet(retPredio(B.x, B.z, p)) || (mudou && NAO_CABE.test(motivoPredio(B, p.t, p.lx, p.lz, p.r | 0, i, true, true))))) continue;
+      const p = C.pr[i], T = CIDADE.predios[p.t]; if (!T || !(estradaNoRet(retPredio(B.x, B.z, p)) || (mudou && motivoTerreno(retPredio(B.x, B.z, p))))) continue;
       const lugares = [];
       for (let lx = -raio; lx <= raio; lx++) for (let lz = -raio; lz <= raio; lz++) if (Math.hypot(lx, lz) <= raio - 2) lugares.push([lx, lz, (lx - p.lx) ** 2 + (lz - p.lz) ** 2]);
       lugares.sort((a, b) => a[2] - b[2]);
