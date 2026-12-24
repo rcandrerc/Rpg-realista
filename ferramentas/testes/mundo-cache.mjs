@@ -15,6 +15,7 @@ const montado = roda(semCopia);
 const pasta = process.env.MUNDO_CACHE || mkdtempSync(join(tmpdir(), 'mundo-cache-'));
 if (!process.env.MUNDO_CACHE) roda({ ...semCopia, MUNDO_CACHE: pasta });
 ok(existsSync(pasta) && readdirSync(pasta).some((f) => f.endsWith('.bin')), `a cópia existe em ${pasta}`);
+for (const m of ['mata-', 'mata-monte-', 'mata-lago-', 'mata-frestas-']) ok(readdirSync(pasta).some((f) => f.startsWith(m) && f.endsWith('.json')), `árvores sorteadas guardadas: ${m.slice(0, -1)}`); // emDisco
 const lido = roda({ ...semCopia, MUNDO_CACHE: pasta });
 const dif = Object.keys(montado.per).filter((k) => montado.per[k] !== lido.per[k]);
 ok(montado.total === lido.total && !dif.length, `lido do disco = montado (${lido.total}${dif.length ? '; diferente em ' + dif.join(', ') : ''})`);

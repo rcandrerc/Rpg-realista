@@ -5,6 +5,7 @@ import { PLANTIO_MAPA } from './plantio-mapa.js'; // onde dá para plantar árvo
 import { raioNaDirecao, dentroDoMapa } from './mapa.js';
 import { alturaMontanha, pertoDaAgua, beiraDosLagos, LAGOS, AGUA, MONTANHA, INGREME, usarMundo, gradeDoMundo } from './relevo.js';
 import { montarMundo, alturaMundo, terraEm, dentroDaGrade, ARENAS_BOSS, ARENA_PVP, ARENA_X1, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, AVULSOS_PVP, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
+import { emDisco } from './mundo-cache.js';
 import { montarDungeon, registrarDungeon } from './dungeon.js';
 import { CAVERNA, TUNEL, TUNEL_ANTIGO, noTunel, noTuneis, pontoDoTunel, montarCaverna, registrarTunel } from './caverna.js';
 import { arrumarVila, lugarNaVila, naPeca, MODELOS_VILA, arrumarCidade, distRuas, distRet, CALCADA, COMERCIO_GRANDE, CAVALO_CARROCA, CACAMBA_CARROCA, LOJA_SOLIDOS, interiorCasa, interiorTaverna } from './vilas.js';
@@ -1123,7 +1124,7 @@ CAMINHOS.push(TRILHA_LAGO_OESTE); // estrada de terra em volta do Lago Grande (2
   }
 })();
 // sorteadas todas (a ordem do sorteio não muda) e só depois tiradas das zonas de mineração
-const ARVORES_MATA = sortearMata();
+const ARVORES_MATA = emDisco('mata', sortearMata); // emDisco: só nos testes lê a lista pronta (shared/mundo-cache.js)
 
 // ---------- mapa todo andável, lagos e montanha (pedido do André 2026-11-05) ----------
 // "Eu quero que o mapa inteiro que está disponível seja possível caminhar... onde der pra ir, tem que poder ir." A folga
@@ -1164,7 +1165,7 @@ function sortearMataMonte() {
   return lista;
 }
 // sem árvore em cima da trilha da caverna, na boca nem no túnel (2026-11-06; tirar depois do sorteio não muda as outras)
-const ARVORES_MONTE = sortearMataMonte().filter((a) => pertoDaLinha(TRILHA_CAVERNA.pontos, a.x, a.z).d > 2.4 && !noTunel(TUNEL_ANTIGO, a.x, a.z, 3.5)
+const ARVORES_MONTE = emDisco('mata-monte', sortearMataMonte).filter((a) => pertoDaLinha(TRILHA_CAVERNA.pontos, a.x, a.z).d > 2.4 && !noTunel(TUNEL_ANTIGO, a.x, a.z, 3.5)
   && Math.hypot(a.x - GUARDA_CAVERNA.x, a.z - GUARDA_CAVERNA.z) > 3);
 // Lago Grande (André 2026-11-06: "acrescentar um lago maior... vou acrescentar pescaria, barquinho"): campo aberto ao
 // sul das Terras da Estrada, com o lago no meio (shared/relevo.js LAGOS lago_grande) e a mata fechando em volta. A
@@ -1188,7 +1189,7 @@ function sortearMataLago() {
   }
   return lista;
 }
-const ARVORES_LAGO = sortearMataLago();
+const ARVORES_LAGO = emDisco('mata-lago', sortearMataLago);
 // ---------- mapa todo circulável (André 2026-11-07) ----------
 // "Eu não quero nenhuma barreira invisível nesse mapa, nenhuma em lugar nenhum. A única barreira que vai ter é quando o
 // mapa acabar." Entre as áreas andáveis sobravam baías de mata (do terreno nas Terras da Estrada até a trilha dos Lobos
@@ -1325,7 +1326,7 @@ export const MAPA_CLAREIRA = {
   estrada: ESTRADA,
 };
 // árvores das baías abertas: no fim da lista (os ids das de antes não mudam)
-MAPA_CLAREIRA.mata.push(...sortearMataFrestas(MAPA_CLAREIRA.mata));
+MAPA_CLAREIRA.mata.push(...emDisco('mata-frestas', () => sortearMataFrestas(MAPA_CLAREIRA.mata)));
 // árvore da mata em cima da estrada do Lago Grande (TRILHA_LAGO_OESTE) vai para o lado (o id m0, m1... continua o mesmo)
 for (const a of MAPA_CLAREIRA.mata) {
   const P = pertoDaLinha(TRILHA_LAGO_OESTE.pontos, a.x, a.z), folga = TRILHA_LAGO_OESTE.largura / 2 + 1.6;
