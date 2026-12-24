@@ -505,6 +505,13 @@ func plantar(s: String) -> void:
 	if _no_meu_terreno(hp): # no terreno: planta perto do herói (o servidor escolhe o quadrado)
 		m.rede("plantarArvore", {"s": s, "x": hp.x, "z": hp.y})
 		return
+	# André 2026-12-24: em cima da terra de outra cidade dentro da fazenda o martelo só apagava; agora o Plantar diz por quê
+	# (as cidades em cima das fazendas mudam sozinhas: shared/cidade.js tirarDaFazenda)
+	var fz0 := _fazenda_mais_perto(hp)
+	if m.base_cla != null and not fz0.is_empty() and hp.distance_to(fz0.p) < PERTO_FAZENDA and not _na_minha_cidade(Vector2i(floori(hp.x / Q), floori(hp.y / Q))) \
+			and not m.base_cla.base_em(hp.x, hp.y).is_empty():
+		m.hud.aviso("Aqui é a cidade de outro clã: plante na terra da sua cidade ou nas fazendas")
+		return
 	var q = _area_mais_perto(hp)
 	_segunda_ida = false
 	_alvo_terreno = null
