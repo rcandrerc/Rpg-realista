@@ -218,6 +218,20 @@ export function migrarForja(B) {
   return true;
 }
 
+// a rua pintada que já caía dentro de prédio (André 2026-12-24: dentro da taverna dava para pintar pedra) sai uma vez por cidade (C.lp);
+// depois disso pintarChaoCidade não deixa mais. Mexe só no chão pintado (C.chao quadrados de 2 m, C.pin pincel); true = tirou algo
+export function limparChaoDePredios(B) {
+  const C = B?.cidade; if (!C || C.lp) return false;
+  C.lp = 1;
+  if (!C.chao && !C.pin) return false;
+  const preds = [retGovernador(B.x, B.z), ...(C.pr || []).map((o) => retPredio(B.x, B.z, o))].filter(Boolean), g = CIDADE.chao.grade;
+  const dentro = (x, z) => preds.some((o) => x > o.x0 + 0.15 && x < o.x1 - 0.15 && z > o.z0 + 0.15 && z < o.z1 - 0.15);
+  const n0 = (C.chao?.length || 0) + (C.pin?.length || 0);
+  if (C.chao) { C.chao = C.chao.filter((o) => !dentro(B.x + o[0] * g, B.z + o[1] * g)); if (!C.chao.length) delete C.chao; }
+  if (C.pin) { C.pin = C.pin.filter((o) => !dentro(B.x + o[0], B.z + o[1])); if (!C.pin.length) delete C.pin; }
+  return n0 !== (C.chao?.length || 0) + (C.pin?.length || 0);
+}
+
 // o prédio p sem o lugar (lx, lz, giro; mv é da mudança de lugar): como ele fica guardado (C.gd)
 const semLugar = ({ lx, lz, r, mv, ...g }) => g;
 // guarda todo prédio da cidade C, na ordem da cidade (o primeiro de cada tipo segue o primeiro: é o que farma);
