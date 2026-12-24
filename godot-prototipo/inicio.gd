@@ -642,6 +642,8 @@ func _montar_tela() -> void:
 		capa.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		capa.set_anchors_preset(Control.PRESET_FULL_RECT)
 		add_child(capa)
+	# André 2026-12-24 ("bota só as estrelinhas flutuando"): brasas subindo devagar por cima do símbolo, como na abertura
+	add_child(BrasasSubindo.new())
 	var sombra := ColorRect.new()
 	sombra.color = Color(0, 0, 0, 0.45)
 	sombra.anchor_left = 0
@@ -786,3 +788,33 @@ func _velocidade(agora: int) -> String:
 
 static func _mb(bytes: int) -> String:
 	return "%.1f MB" % (bytes / 1048576.0)
+
+
+# brasas que sobem e piscam (tela "Procurando atualização…"), desenhadas sem textura, somando luz
+class BrasasSubindo extends Control:
+	var _b: Array = [] # [x 0..1, y 0..1, velocidade, tamanho, fase, alfa]
+	var _t := 0.0
+	func _ready() -> void:
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = m
+		var r := RandomNumberGenerator.new()
+		r.seed = 11
+		for i in 70:
+			_b.append([r.randf(), r.randf(), 0.025 + r.randf() * 0.055, 1.0 + r.randf() * 1.4, r.randf() * 6.0, 0.35 + r.randf() * 0.6])
+	func _process(dt: float) -> void:
+		_t += minf(dt, 0.1)
+		queue_redraw()
+	func _draw() -> void:
+		var tam := size
+		var u := tam.y / 720.0
+		for e in _b:
+			var y := fposmod(e[1] - _t * e[2], 1.0) * tam.y
+			var x: float = e[0] * tam.x + sin(_t * 0.8 + e[4]) * 20.0 * u
+			var a: float = e[5] * (0.6 + 0.4 * sin(_t * 5.0 + e[4]))
+			var r: float = e[3] * u
+			draw_circle(Vector2(x, y), r * 5.0, Color(1.0, 0.35, 0.05, a * 0.12))
+			draw_circle(Vector2(x, y), r * 2.2, Color(1.0, 0.6, 0.2, a * 0.45))
+			draw_circle(Vector2(x, y), r, Color(1.0, 0.97, 0.85, a))
