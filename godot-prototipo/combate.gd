@@ -227,13 +227,18 @@ func marcar(no, dt: float) -> void:
 		_marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.add_child(_marca)
 	var quer: float = 1.0 if no != null and is_instance_valid(no) and no.visible else 0.0
+	# FPS (24/12): sem alvo e já apagada, nada muda; antes regravava a cor do material e o visível todo quadro
+	if quer == 0.0 and _marca_a == 0.0 and not _marca.visible:
+		return
 	_marca_a = move_toward(_marca_a, quer, dt * 6.0)
 	_marca.visible = _marca_a > 0.01
 	if quer > 0.0:
 		_marca.global_position = no.global_position + Vector3(0, 0.06, 0)
 		var s: float = no.scale.x * (1.0 + 0.04 * sin(m.tempo * 6.0))
 		_marca.scale = Vector3(s, 0.05, s)
-	_marca.material_override.albedo_color.a = 0.55 * _marca_a
+	var mat: StandardMaterial3D = _marca.material_override
+	if mat.albedo_color.a != 0.55 * _marca_a:
+		mat.albedo_color.a = 0.55 * _marca_a
 
 # aviso no chão da magia de área enquanto concentra: círculo do tamanho da área, na cor do elemento,
 # borda fina e miolo quase transparente; segue `no` (o herói ou o alvo do Meteoro) e some quando solta
