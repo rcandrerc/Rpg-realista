@@ -1492,7 +1492,7 @@ func _totens(c: Control, tam: Vector2, em: Callable) -> void:
 		mm._texto(c, q + Vector2(0, 26), sub, 13, cor_sub)
 	# título: o totem daqui e o ouro, embaixo da barra de cima
 	var t1 := "Totem de teleporte · %s" % str(mm.totem_de.get("nome", ""))
-	var t2 := "Você tem %d de ouro. Toque num totem ou onde quer chegar." % ouro
+	var t2 := "Toque no mapa onde você quer chegar. Você tem %d de ouro." % ouro
 	var wt: float = maxf(fonte.get_string_size(t1, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, fonte.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) + 40.0
 	var rt := Rect2(Vector2(14.0, tam.y - 66.0), Vector2(wt, 52.0)) # embaixo à esquerda: não tapa os totens do norte
 	var sbt := StyleBoxFlat.new()

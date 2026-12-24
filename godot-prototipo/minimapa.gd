@@ -64,7 +64,7 @@ var selecionado := "" # id do lugar escolhido na lista
 # fazer entrega e o que mais tiver; todos os menus sanfonados para diminuir a quantidade de informação"). Cada seção
 # começa fechada; tocar no título abre ou fecha. O que fica aberto vale até fechar o jogo.
 const SECOES := [
-	["servicos", "Serviços (o mais perto)"], # a loja, o ferreiro... mais perto do herói (André 2026-12-24, mapa_perto.gd)
+	["servicos", "Serviços"], # a loja, o ferreiro... mais perto do herói (André 2026-12-24, mapa_perto.gd)
 	["vilas", "Vilas e cidades"], ["totens", "Totens"], ["caca", "Caçada"], ["boss", "Bosses"], ["dungeon", "Dungeons"],
 	["recursos", "Recursos"], ["pesca", "Pescaria"], ["oficinas", "Oficinas"], ["npcs", "NPCs"], ["mercadores", "Mercadores (entregas)"]]
 var abertas := {"servicos": true} # id da seção -> true quando aberta (Serviços já vem aberta: são 5 linhas)
@@ -2671,7 +2671,7 @@ func _desenhar_totens(c: Control, tam: Vector2, em: Callable) -> void:
 	c.draw_rect(Rect2(Vector2(3, 3), tam - Vector2(6, 6)), Color("c9a35a"), false, 1.5)
 	# título: o totem daqui e o ouro
 	var t1 := "Totem de teleporte · %s" % str(totem_de.get("nome", ""))
-	var t2 := "Você tem %d de ouro. Toque num totem ou onde quer chegar." % ouro
+	var t2 := "Toque no mapa onde você quer chegar. Você tem %d de ouro." % ouro
 	var wt: float = max(fonte.get_string_size(t1, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, fonte.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) + 40.0
 	var rt := Rect2(Vector2(tam.x * 0.5 - wt * 0.5, 12.0), Vector2(wt, 52.0))
 	var sbt := StyleBoxFlat.new()

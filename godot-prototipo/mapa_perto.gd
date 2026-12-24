@@ -57,7 +57,7 @@ func do_servico(f: String) -> Array:
 			l.append({"p": Vector2(of.p.x + sin(of.ry) * d, of.p.z + cos(of.ry) * d), "npc": "cid|%s|%s" % [k, f], "onde": str(B.get("n", ""))})
 	return l
 
-# as linhas da lista de Lugares: uma por serviço, levando ao mais perto do herói (o do outro lado do mar só se não houver outro)
+# as linhas da lista de Lugares (só o nome e a distância, sem escrever "mais perto", pedido do André): uma por serviço, levando ao mais perto do herói (o do outro lado do mar só se não houver outro)
 func servicos() -> Array:
 	var l: Array = []
 	if m.heroi == null:
@@ -78,7 +78,7 @@ func servicos() -> Array:
 		if melhor.is_empty():
 			continue
 		var nome := Idioma.frase(s[1])
-		var it := {"id": "serv_" + str(s[0]), "tipo": "servico", "servico": s[0], "mais_perto": true, "npc": melhor.npc,
+		var it := {"id": "serv_" + str(s[0]), "tipo": "servico", "servico": s[0], "npc": melhor.npc,
 			"nome": "%s  (%s%s)" % [nome, distancia(h.distance_to(melhor.p)), " · " + Idioma.frase("de barco") if mar else ""],
 			"curto": "%s · %s" % [nome, melhor.onde], "x": melhor.p.x, "z": melhor.p.y, "r": 2.0}
 		if melhor.has("antes"):
@@ -165,12 +165,13 @@ func desenhar(c: Control, em: Callable, area: Rect2) -> void:
 		if absf(qt.x) < 9000.0:
 			_numero(c, qt + Vector2(17, -13), i + 1)
 	mm._pino(c, q, 1.3)
+	mm._texto(c, q + Vector2(0, 14), "Quero chegar aqui", 14, OURO)
 	var larg := 290.0
 	var alt := 46.0 + maxf(1.0, ops.size()) * 58.0
 	var x: float = area.end.x - larg if q.x < area.get_center().x else area.position.x # do lado contrário ao alfinete
 	_caixa = Rect2(Vector2(x, clampf(area.get_center().y - alt * 0.5, area.position.y, maxf(area.position.y, area.end.y - alt))), Vector2(larg, alt))
 	_fundo(c, _caixa, Color(0.08, 0.06, 0.04, 0.94), Color("c9a35a"), 16)
-	mm._texto(c, _caixa.position + Vector2(larg * 0.5, 22.0), "Totens mais perto daqui", 17, OURO, true, 3)
+	mm._texto(c, _caixa.position + Vector2(larg * 0.5, 22.0), "Escolha o totem para viajar", 17, OURO, true, 3)
 	if ops.is_empty():
 		mm._texto(c, _caixa.position + Vector2(larg * 0.5, 70.0), "Nenhum outro totem aberto", 14, Color(1, 0.96, 0.88, 0.85), true, 3)
 		return
@@ -186,7 +187,7 @@ func desenhar(c: Control, em: Callable, area: Rect2) -> void:
 			nome = nome.substr(0, nome.length() - 2) + "…"
 		mm._texto(c, r.position + Vector2(38, 17), nome, 16, Color(1, 0.96, 0.88), false, 3)
 		var preco := Idioma.frase("Grátis") if custo == 0 else Idioma.frase("%d de ouro" % custo)
-		var chega := Idioma.t("a %s do ponto") % distancia(ops[i].d) + (" · " + Idioma.frase("de barco") if ops[i].fora else "")
+		var chega := Idioma.t("e depois %s de barco" if ops[i].fora else "e depois %s a pé") % distancia(ops[i].d) # quanto falta do totem até o alfinete
 		mm._texto(c, r.position + Vector2(38, 37), preco, 14, AZUL if pode else VERMELHO, false, 3)
 		var w: float = fonte.get_string_size(preco, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		mm._texto(c, r.position + Vector2(38 + w + 10.0, 37), chega, 13, Color(1, 0.96, 0.88, 0.75), false, 3)
