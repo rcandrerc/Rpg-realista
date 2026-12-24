@@ -18,6 +18,11 @@ class Totem:
 	var abertos := []
 	func descoberto(id: String) -> bool:
 		return abertos.has(id)
+	func dados(id: String) -> Dictionary:
+		for t in T.lista:
+			if t.id == id:
+				return t
+		return {}
 class Prog:
 	var prog := {"raca": "chama"}
 class Principal:
@@ -32,6 +37,12 @@ class Mapa:
 	var m
 	var totem_de := {"id": "t0"}
 	var totem_alvo := ""
+	var viagens := []
+	var mostrou := []
+	func _teleportar() -> void:
+		viagens.append(totem_alvo)
+	func mostrar_trecho(a: Vector2, b: Vector2, _lado: int) -> void:
+		mostrou = [a, b]
 
 var falhas := 0
 func ok(c: bool, msg: String) -> void:
@@ -82,6 +93,18 @@ func _initialize() -> void:
 	ok(mp.totens().map(func(o): return str(o.t.id)) == ["t5", "t6", "t3"], "os 3 abertos mais perto do ponto, na ordem (o fechado fica de fora)")
 	mp.marcar(Vector2(10, 0))
 	ok(mp.totens().map(func(o): return str(o.t.id)) == ["t1", "t2", "t3"], "o totem onde estou não entra")
+	# tocar numa opção só mostra; quem viaja é o botão Viajar
+	mp._caixa = Rect2(0, 0, 300, 300)
+	mp._botoes = [[Rect2(0, 0, 300, 50), "t1"], [Rect2(0, 60, 300, 50), "t2"]]
+	mp._viajar = Rect2(0, 200, 300, 50)
+	ok(mp.toque(Vector2(10, 210)) and mm.viagens.is_empty(), "sem escolher, o Viajar não faz nada")
+	mp.toque(Vector2(10, 10))
+	ok(mm.totem_alvo == "t1" and mm.viagens.is_empty() and mm.mostrou == [Vector2(150, 0), Vector2(10, 0)], "tocar na opção mostra onde fica, sem viajar")
+	mp.toque(Vector2(10, 10))
+	mp.toque(Vector2(10, 70))
+	ok(mm.totem_alvo == "t2" and mm.viagens.is_empty(), "tocar de novo ou em outra só troca o destaque")
+	mp.toque(Vector2(10, 210))
+	ok(mm.viagens == ["t2"], "o Viajar viaja para o escolhido")
 	mp.limpar()
 	ok(mp.ponto == null, "limpar tira o alfinete")
 	print("MAPA_PERTO ", "tudo certo" if falhas == 0 else "%d falhas" % falhas)

@@ -1417,6 +1417,8 @@ func _toque_totem(lp: Vector2, dentro: bool) -> void:
 	if melhor == "": # um ponto qualquer do mapa: os 3 totens mais perto dele (André 2026-12-24)
 		perto_mapa.marcar(_no_mundo(lp))
 		return
+	if perto_mapa.ponto != null:
+		totem_alvo = "" # saiu das 3 opções tocando num totem: escolhe, ainda não viaja
 	perto_mapa.limpar()
 	if melhor == str(totem_de.id) or not m.totem.descoberto(melhor):
 		totem_alvo = "" # o próprio totem ou um ainda trancado: nada a fazer
@@ -1427,6 +1429,17 @@ func _toque_totem(lp: Vector2, dentro: bool) -> void:
 	totem_alvo = melhor
 	if m.sons:
 		m.sons.tocar("pano", -14.0)
+
+# leva o mapa (2D ou 3D) até o totem escolhido nas 3 opções, com o alfinete junto; lado = onde estão os botões (1 direita, -1 esquerda)
+func mostrar_trecho(a: Vector2, b: Vector2, lado: int) -> void:
+	if _em_3d():
+		mapa3d.mostrar_trecho(a, b, lado)
+		return
+	var por_m: float = janela.size.y / float(info.tam) # pixels por metro com zoom 1
+	var livre := Vector2(maxf(janela.size.x - 420.0, 160.0), maxf(janela.size.y - 200.0, 120.0))
+	var v := (a - b).abs()
+	zoom_alvo = clampf(minf(Z_ABRIR, minf(livre.x / maxf(v.x, 1.0), livre.y / maxf(v.y, 1.0)) / por_m), _z_min(), Z_MAX)
+	foco_alvo = _prender((a + b) * 0.5 + Vector2(150.0 * lado / (por_m * zoom_alvo), 0.0), zoom_alvo)
 
 func _teleportar() -> void:
 	var para: Dictionary = m.totem.dados(totem_alvo)
@@ -2658,8 +2671,8 @@ func _desenhar_totens(c: Control, tam: Vector2, em: Callable) -> void:
 			cor_sub = COR_OURO
 			c.draw_arc(q, 19.0, 0, TAU, 40, COR_OURO, 2.0, true)
 		elif ok:
-			sub = "%d de ouro" % m.totem.taxa(t)
-			if m.totem.taxa(t) > ouro:
+			sub = "%d de ouro" % m.totem.taxa(t, totem_de)
+			if m.totem.taxa(t, totem_de) > ouro:
 				cor_sub = Color(1, 0.62, 0.55)
 		else:
 			sub = "visite a pé"
@@ -2722,13 +2735,13 @@ func _desenhar_totens(c: Control, tam: Vector2, em: Callable) -> void:
 	# o escolhido: botão "Teleportar" ao lado, ligado por uma linha dourada
 	botao_tp = Rect2()
 	perto_mapa.desenhar(c, em, Rect2(Vector2(14, 74), tam - Vector2(28, 74 + 66)))
-	if totem_alvo == "":
+	if totem_alvo == "" or perto_mapa.ponto != null: # com as 3 opções abertas, quem viaja é o Viajar delas
 		return
 	var alvo: Dictionary = m.totem.dados(totem_alvo)
 	if alvo.is_empty():
 		return
 	var qa: Vector2 = em.call(float(alvo.x), float(alvo.z))
-	var custo: int = m.totem.taxa(alvo)
+	var custo: int = m.totem.taxa(alvo, totem_de)
 	var falta: int = custo - ouro
 	var b1 := "Teleportar"
 	var b2 := "%d de ouro" % custo if falta <= 0 else "Faltam %d de ouro" % falta

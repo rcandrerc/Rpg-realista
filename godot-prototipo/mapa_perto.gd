@@ -5,7 +5,8 @@ extends RefCounted
 #     começo da minha raça e os prédios prontos das cidades de clã da minha raça (a minha e as aliadas).
 # (2) Mapa do totem: tocar em qualquer ponto, mesmo longe, põe o alfinete e mostra os 3 totens abertos mais perto DELE,
 #     com o preço ("às vezes eu quero ir para um lugar bem distante e me aproveitar de uma base longe"). Tocar num deles
-#     viaja. Vale no mapa 2D e no 3D, que só emprestam a conta do mundo para a tela (em).
+#     só MOSTRA onde ele fica (o mapa vai até lá e destaca o caminho até o alfinete); quem viaja é o botão Viajar ("clicar
+#     no errado porque acho que é... saber exatamente onde eu tô indo"). Vale no mapa 2D e no 3D, que só emprestam a conta do mundo para a tela (em).
 const Idioma = preload("res://idioma.gd")
 const SERVICOS := [["loja", "Loja"], ["ferreiro", "Ferreiro"], ["alquimia", "Alquimista"], ["leilao", "Leilão"], ["mural", "Guilda dos Aventureiros"]]
 const OURO := Color("ffdc8c")
@@ -16,6 +17,8 @@ var mm # minimapa.gd
 var m # main.gd
 var ponto = null # Vector2 (metros) tocado no mapa do totem, ou null
 var _botoes: Array = [] # [Rect2 na tela do mapa, id do totem]
+var _viajar := Rect2() # o botão Viajar, só com um totem escolhido
+var _lado := 0 # lado dos botões (1 direita, -1 esquerda): decidido ao marcar e fixo enquanto o mapa anda
 var _caixa := Rect2()
 
 func _init(mapa) -> void:
@@ -110,12 +113,15 @@ func npc_da_cidade(id: String, h: Vector2, perto: float) -> Dictionary:
 # ---------- mapa do totem ----------
 func limpar() -> void:
 	ponto = null
+	_lado = 0
+	_viajar = Rect2()
 	_botoes = []
 	_caixa = Rect2()
 
 # tocou no chão do mapa do totem: o alfinete vai para lá
 func marcar(w) -> void:
 	ponto = w
+	_lado = 0
 	mm.totem_alvo = ""
 	if m.sons:
 		m.sons.tocar("pano", -14.0)
@@ -134,21 +140,27 @@ func totens(n := 3) -> Array:
 	l.sort_custom(func(a, b): return a.d < b.d if a.fora == b.fora else b.fora)
 	return l.slice(0, n)
 
-# toque nos botões das opções: true se foi neles (viaja na hora; sem ouro, avisa e o mapa fica)
+# toque nos botões: true se foi neles. Uma opção só leva o mapa até o totem; o Viajar viaja (sem ouro, avisa e o mapa fica)
 func toque(lp: Vector2) -> bool:
 	if ponto == null or not _caixa.has_point(lp):
 		return false
+	if mm.totem_alvo != "" and _viajar.has_point(lp):
+		mm._teleportar()
+		return true
 	for b in _botoes:
 		if (b[0] as Rect2).has_point(lp):
 			mm.totem_alvo = b[1]
-			mm._teleportar()
-			mm.totem_alvo = ""
+			var t: Dictionary = m.totem.dados(b[1])
+			mm.mostrar_trecho(Vector2(float(t.x), float(t.z)), ponto, _lado)
+			if m.sons:
+				m.sons.tocar("pano", -14.0)
 			break
 	return true
 
 # o alfinete, a linha até cada uma das opções e os três botões; em(x, z) = ponto na tela, area = onde os botões podem ficar
 func desenhar(c: Control, em: Callable, area: Rect2) -> void:
 	_botoes = []
+	_viajar = Rect2()
 	_caixa = Rect2()
 	if ponto == null:
 		return
@@ -160,18 +172,22 @@ func desenhar(c: Control, em: Callable, area: Rect2) -> void:
 		var t: Dictionary = ops[i].t
 		var qt: Vector2 = em.call(float(t.x), float(t.z))
 		if absf(qt.x) < 9000.0 and absf(q.x) < 9000.0:
-			c.draw_dashed_line(q, qt, Color(0.05, 0.04, 0.03, 0.6), 4.0, 9.0, true)
-			c.draw_dashed_line(q, qt, OURO if i == 0 else Color(OURO, 0.6), 2.0, 9.0, true)
+			var esc: bool = str(t.id) == mm.totem_alvo # o escolhido: caminho grosso e aceso; os outros apagam
+			var forca := 1.0 if esc else (0.7 if mm.totem_alvo == "" else 0.25)
+			c.draw_dashed_line(q, qt, Color(0.05, 0.04, 0.03, 0.6 * forca), 7.0 if esc else 4.0, 9.0, true)
+			c.draw_dashed_line(q, qt, Color(OURO, forca), 4.0 if esc else 2.0, 9.0, true)
 		if absf(qt.x) < 9000.0:
 			_numero(c, qt + Vector2(17, -13), i + 1)
 	mm._pino(c, q, 1.3)
 	mm._texto(c, q + Vector2(0, 14), "Quero chegar aqui", 14, OURO)
 	var larg := 290.0
-	var alt := 46.0 + maxf(1.0, ops.size()) * 58.0
-	var x: float = area.end.x - larg if q.x < area.get_center().x else area.position.x # do lado contrário ao alfinete
+	var alt := 46.0 + maxf(1.0, ops.size()) * 58.0 + (0.0 if ops.is_empty() else 50.0)
+	if _lado == 0:
+		_lado = 1 if q.x < area.get_center().x else -1 # do lado contrário ao alfinete
+	var x: float = area.end.x - larg if _lado == 1 else area.position.x
 	_caixa = Rect2(Vector2(x, clampf(area.get_center().y - alt * 0.5, area.position.y, maxf(area.position.y, area.end.y - alt))), Vector2(larg, alt))
 	_fundo(c, _caixa, Color(0.08, 0.06, 0.04, 0.94), Color("c9a35a"), 16)
-	mm._texto(c, _caixa.position + Vector2(larg * 0.5, 22.0), "Escolha o totem para viajar", 17, OURO, true, 3)
+	mm._texto(c, _caixa.position + Vector2(larg * 0.5, 22.0), "Totens perto do alfinete", 17, OURO, true, 3)
 	if ops.is_empty():
 		mm._texto(c, _caixa.position + Vector2(larg * 0.5, 70.0), "Nenhum outro totem aberto", 14, Color(1, 0.96, 0.88, 0.85), true, 3)
 		return
@@ -180,7 +196,8 @@ func desenhar(c: Control, em: Callable, area: Rect2) -> void:
 		var custo: int = m.totem.taxa(t, mm.totem_de)
 		var pode := custo <= ouro
 		var r := Rect2(_caixa.position + Vector2(8.0, 40.0 + i * 58.0), Vector2(larg - 16.0, 52.0))
-		_fundo(c, r, Color(0.06, 0.1, 0.14, 0.95) if pode else Color(0.14, 0.07, 0.06, 0.95), Color("5ad8ff") if pode else VERMELHO, 12)
+		var escolhido: bool = str(t.id) == mm.totem_alvo
+		_fundo(c, r, Color(0.36, 0.26, 0.1, 0.97) if escolhido else (Color(0.06, 0.1, 0.14, 0.95) if pode else Color(0.14, 0.07, 0.06, 0.95)), OURO if escolhido else (Color("5ad8ff") if pode else VERMELHO), 12)
 		_numero(c, r.position + Vector2(20, 26), i + 1)
 		var nome := Idioma.frase(str(t.nome))
 		while nome.length() > 4 and fonte.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > r.size.x - 48.0:
@@ -192,6 +209,14 @@ func desenhar(c: Control, em: Callable, area: Rect2) -> void:
 		var w: float = fonte.get_string_size(preco, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		mm._texto(c, r.position + Vector2(38 + w + 10.0, 37), chega, 13, Color(1, 0.96, 0.88, 0.75), false, 3)
 		_botoes.append([r, str(t.id)])
+	var pe := Rect2(_caixa.position + Vector2(8.0, alt - 52.0), Vector2(larg - 16.0, 44.0))
+	if mm.totem_alvo == "":
+		mm._texto(c, pe.get_center(), "Toque num deles para ver onde fica", 14, Color(1, 0.96, 0.88, 0.85), true, 3)
+		return
+	_viajar = pe
+	var da: bool = m.totem.taxa(m.totem.dados(mm.totem_alvo), mm.totem_de) <= ouro
+	_fundo(c, pe, Color(0.1, 0.36, 0.2, 0.98) if da else Color(0.14, 0.07, 0.06, 0.95), Color("8fe39a") if da else VERMELHO, 14)
+	mm._texto(c, pe.get_center(), "Viajar" if da else "Falta ouro", 19, Color(1, 0.98, 0.92), true, 4)
 
 func _numero(c: Control, q: Vector2, n: int) -> void:
 	c.draw_circle(q, 11.0, Color(0.05, 0.04, 0.03, 0.9))

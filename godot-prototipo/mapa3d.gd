@@ -1153,7 +1153,7 @@ func _desenhar() -> void:
 	_mapinha(c, Vector2(tam.x - lw, tam.y))
 	_botoes(c, tam, lw, tm)
 	if tm:
-		mm.perto_mapa.desenhar(c, func(x: float, z: float) -> Vector2: return _em(x, z, 2.0), Rect2(Vector2(14, 58), tam - Vector2(28 + 70, 58 + 76)))
+		mm.perto_mapa.desenhar(c, func(x: float, z: float) -> Vector2: return _em(x, z, 2.0), Rect2(Vector2(14, 58), tam - Vector2(28 + 70, 58 + 194)))
 		_botao_teleportar(c, tam, em)
 		return
 	if lw > 0.0:
@@ -1509,7 +1509,7 @@ func _totens(c: Control, tam: Vector2, em: Callable) -> void:
 # "Teleportar" ao lado do totem escolhido, ligado por uma linha dourada
 func _botao_teleportar(c: Control, tam: Vector2, em: Callable) -> void:
 	b_tp = Rect2()
-	if mm.totem_alvo == "":
+	if mm.totem_alvo == "" or mm.perto_mapa.ponto != null: # com as 3 opções abertas, quem viaja é o Viajar delas
 		return
 	var alvo: Dictionary = m.totem.dados(mm.totem_alvo)
 	if alvo.is_empty():
@@ -1554,6 +1554,13 @@ func _botao_teleportar(c: Control, tam: Vector2, em: Callable) -> void:
 	mm._texto(c, bt.position + Vector2(w * 0.5, 19.0), b1, 20, Color("9fe6ff") if falta <= 0 else Color(1, 0.8, 0.75), true, 4)
 	mm._texto(c, bt.position + Vector2(w * 0.5, 39.0), b2, 13, Color(1, 0.96, 0.88, 0.85) if falta <= 0 else Color(1, 0.62, 0.55), true, 3)
 
+# o totem escolhido nas 3 opções e o alfinete juntos na tela; lado = onde estão os botões (1 direita, -1 esquerda)
+func mostrar_trecho(a: Vector2, b: Vector2, lado: int) -> void:
+	var v := (a - b).abs()
+	dist_alvo = clampf(maxf(DIST_ABRIR, maxf(v.x / 0.8, v.y / 0.5) * 1.1), DIST_MIN, DIST_MAX)
+	var s := 0.22 * dist_alvo * lado # um pouco para o lado dos botões, para eles não taparem o trecho
+	foco_alvo = Vector3((a.x + b.x) * 0.5 + s * cos(giro), 0.0, (a.y + b.y) * 0.5 - s * sin(giro))
+
 # toque no mapa do totem: o botão viaja; um totem aceso (até 34 px) é escolhido; o mesmo de novo já viaja
 func _toque_totem(lp: Vector2) -> void:
 	if mm.perto_mapa.toque(lp): # uma das 3 opções do ponto tocado
@@ -1574,6 +1581,8 @@ func _toque_totem(lp: Vector2) -> void:
 		if w != null:
 			mm.perto_mapa.marcar(w)
 		return
+	if mm.perto_mapa.ponto != null:
+		mm.totem_alvo = "" # saiu das 3 opções tocando num totem: escolhe, ainda não viaja
 	mm.perto_mapa.limpar()
 	if melhor == str(mm.totem_de.get("id", "")) or not m.totem.descoberto(melhor):
 		mm.totem_alvo = ""
