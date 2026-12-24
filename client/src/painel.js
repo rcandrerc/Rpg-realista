@@ -560,10 +560,11 @@ function respostaBase(e) {
 function desenharBase(g, P, W, span) {
   const D = baseDados, B = mapaBase;
   if (!B.alvo) return;
-  const hc = (D.centroMax || 34) / 2, hl = (D.lote || 10) / 2, [x, z] = B.alvo, certo = !!B.resp;
-  const cor = certo && B.ok ? '#4dff73' : certo ? '#ff594d' : '#ffe680';
-  const rets = [[x - hc, z - hc, hc * 2]]; for (const [dx, dz] of D.lugares || []) rets.push([x + dx - hl, z + dz - hl, hl * 2]);
-  for (const [a0, b0, t] of rets) { const [a, b] = P(a0, b0), lg = (t / span) * W; g.lineWidth = 4; g.strokeStyle = 'rgba(13,10,8,.8)'; g.strokeRect(a, b, lg, lg); g.lineWidth = 2; g.strokeStyle = cor; g.strokeRect(a, b, lg, lg); }
+  const [x, z] = B.alvo, certo = !!B.resp, cor = certo && B.ok ? '#4dff73' : certo ? '#ff594d' : '#ffe680';
+  // a terra da cidade no tamanho final (Capital, 60 m), sempre em círculo (André 2026-12-24)
+  const [ca, cb] = P(x, z), rc = ((D.raioMax || 60) / span) * W;
+  g.beginPath(); g.arc(ca, cb, rc, 0, 6.283); g.globalAlpha = 0.16; g.fillStyle = cor; g.fill(); g.globalAlpha = 1;
+  g.lineWidth = 5; g.strokeStyle = 'rgba(13,10,8,.8)'; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = cor; g.stroke();
   const [pa, pb] = P(x, z); g.fillStyle = cor; g.beginPath(); g.arc(pa, pb, Math.max(4, W / 90), 0, 6.283); g.fill();
 }
 
