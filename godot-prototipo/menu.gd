@@ -2837,7 +2837,7 @@ func _base_onde(B: Dictionary) -> String:
 
 # a chave do bloco da base: o que ele escreve (o tempo até a taxa e até poder mudar andam a cada aviso: vão em horas/dias)
 func _chave_base(C: Dictionary) -> Array:
-	var ch := [C.get("baseNiveis", [])]
+	var ch := [C.get("baseNiveis", []), int(C.get("baseRec", 0))]
 	var B = C.get("base")
 	if B is Dictionary:
 		ch.append_array([int(B.nv), str(B.tem), int(B.centro), int(B.raio), _base_onde(B), int(B.get("trava", 0)), int(B.get("devendo", 0)), int(B.get("atraso", 0)),
@@ -2880,7 +2880,8 @@ func _base_cla(C: Dictionary) -> Control:
 		vs.add_child(rotulo("No centro fica a Casa do Governador. Construa a cidade em Construir > aba Cidade.", 12, APAGADO))
 	else:
 		vs.add_child(rotulo("Cidade do clã", 16, OURO_CLARO))
-		vs.add_child(rotulo("Vá até o lugar e funde a cidade onde você está. No meio fica a Casa do Governador com o Baú do Clã; em volta, a terra da cidade para você construir.", 12, APAGADO))
+		if int(C.get("baseRec", 0)) != 1: # recolhida: a cidade já existe, o texto dela está no topo da aba
+			vs.add_child(rotulo("Vá até o lugar e funde a cidade onde você está. No meio fica a Casa do Governador com o Baú do Clã; em volta, a terra da cidade para você construir.", 12, APAGADO))
 		vs.add_child(rotulo("Não pode: a menos de 20 m de totem e de NPC de missão, 10 m de vila, masmorra, arena e cais, 6 m de rio, 3 m de estrada e 100 m de outra base; na água; em morro de mais de 20 m de desnível. O chão da base é nivelado e ganha uma estrada até a estrada mais perto. Nas terras do começo, só no território da sua raça (Ilha do Meio e Aurora são livres).", 11, APAGADO))
 		var bf := botao("Escolher o lugar da base", _escolher_base, 15, true)
 		bf.custom_minimum_size = Vector2(0, 44)
@@ -3337,7 +3338,10 @@ func _montar_cla() -> void:
 			return
 	# sem base ainda (André 2026-11-22: "como é que eu faço para escolher o terreno?"): o botão logo no topo
 	if not (C.get("base") is Dictionary):
-		_cla_por(["sem_base"], func(): return rotulo("Seu clã ainda não tem base. Toque abaixo: o mapa mostra em verde onde dá para fundar.", 13, OURO_CLARO))
+		if int(C.get("baseRec", 0)) == 1: # cidade recolhida (André 2026-12-24; shared/base.js recolherBases)
+			_cla_por(["base_rec"], _cla_base_rec)
+		else:
+			_cla_por(["sem_base"], func(): return rotulo("Seu clã ainda não tem base. Toque abaixo: o mapa mostra em verde onde dá para fundar.", 13, OURO_CLARO))
 		_cla_por(["sem_base_bt"], _cla_bt_base)
 	# cofre: só o saldo. André 2026-12-14 (remoção aprovada): Depositar e Sacar saíram do menu, só no Baú do Clã da base
 	_cla_por(["cofre"], func(): return rotulo("Para depositar ou sacar ouro do cofre, vá ao Baú do Clã na base.", 14, OURO_CLARO))
@@ -3427,6 +3431,14 @@ func _cla_cab(C: Dictionary, falta: float, cofre: int, semana: int) -> Control:
 	vc.add_child(cob)
 	cab.set_meta("cla_cob", cob) # o tempo da cobrança anda: _cla_pintar_vivo
 	return cab
+
+func _cla_base_rec() -> Control:
+	var v := VBoxContainer.new()
+	v.add_child(rotulo("Sua cidade está guardada", 18, OURO_CLARO))
+	var l := rotulo("Escolha o lugar no mapa: ela volta montada, de graça, com tudo dentro. Cidade de nível 3 ou mais só pode ficar em área PvP. Enquanto guardada: sem Bônus do clã, sem farm e sem Baú do Clã.", 13, TEXTO)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l)
+	return v
 
 func _cla_bt_base() -> Control:
 	var fb := botao("Escolher o lugar da base", _escolher_base, 17, true)

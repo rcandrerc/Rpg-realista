@@ -11,7 +11,7 @@
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
 import { FAZENDAS_PLANTIO, BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, BOSSES_MUNDO, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
 import { guardar } from './progresso.js';
-import { lerCidade, retPredio, raioCidade, migrarForja, limparChaoDePredios } from './cidade.js';
+import { lerCidade, retPredio, raioCidade, migrarForja, limparChaoDePredios, motivoZonaCidade, lugarRisco } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
@@ -323,17 +323,55 @@ export function montarBase(B) {
 export const Base = {
   // ---------- estado ----------
   carregarBases(est) {
-    this.basesCla = {};
+    this.basesCla = {}; this.basesGuardadas = {};
     for (const [k, b] of Object.entries(est && typeof est === 'object' ? est : {})) {
       if (!b || !/^[jn][\w:.-]{1,40}$/.test(k) || !Number.isFinite(+b.x) || !Number.isFinite(+b.z)) continue;
-      this.basesCla[k] = { k, x: Math.round(+b.x), z: Math.round(+b.z), raca: RACAS[b.raca] ? b.raca : 'chama', n: String(b.n || '').slice(0, 24), dono: String(b.dono || ''), nomeDono: String(b.nomeDono || '').slice(0, 24),
+      const onde = b.rec ? this.basesGuardadas : this.basesCla; // rec: recolhida (recolherBases), fora do mundo
+      onde[k] = { k, ...(b.rec ? { rec: 1 } : {}), x: Math.round(+b.x), z: Math.round(+b.z), raca: RACAS[b.raca] ? b.raca : 'chama', n: String(b.n || '').slice(0, 24), dono: String(b.dono || ''), nomeDono: String(b.nomeDono || '').slice(0, 24),
         nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.forjaFora ? { forjaFora: 1 } : {}), ...(Array.isArray(b.forjaP) && b.forjaP.length === 2 && b.forjaP.every((v) => Number.isFinite(+v) && Math.abs(+v) < 60) ? { forjaP: b.forjaP.map(Number) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}), ...(b.cidade ? { cidade: lerCidade(b.cidade) } : {}), ...(b.cidBase ? { cidBase: 1 } : {}) };
-      for (const [i, o] of Object.entries(b.donos && typeof b.donos === 'object' ? b.donos : {})) if (/^[2-9]$/.test(i) && o && typeof o.id === 'string') this.basesCla[k].donos[i] = { id: o.id.slice(0, 24), nome: String(o.nome || '').slice(0, 24) };
+      for (const [i, o] of Object.entries(b.donos && typeof b.donos === 'object' ? b.donos : {})) if (/^[2-9]$/.test(i) && o && typeof o.id === 'string') onde[k].donos[i] = { id: o.id.slice(0, 24), nome: String(o.nome || '').slice(0, 24) };
     }
+    this.guardarLotesBase();
     this.refazerBases();
     if (this.terreno) this.refazerSolidosLotes();
   },
-  salvarBases() { if (this.aoBases) this.aoBases(this.basesCla); },
+  salvarBases() { if (this.aoBases) this.aoBases(Object.keys(this.basesGuardadas || {}).length ? { ...this.basesCla, ...this.basesGuardadas } : this.basesCla); },
+  // ---------- cidades recolhidas (André 2026-12-24: "você vai tirar todas as bases do mundo e cada um escolhe onde quer
+  // colocar, de graça essa vez"; depois: "só tira a base de todo mundo que tiver na área PVE... se tiver alguém já na base
+  // PVP, você deixa lá") ----------
+  // a cidade recolhida sai de basesCla (para o jogo o clã fica como quem ainda não fundou) e espera inteira em
+  // basesGuardadas: prédios, ruas, obras, e o lote do líder com as peças e o Baú do Clã (lotesGuardados) e os packs dos
+  // paletes (packsGuardados). Volta em recolocarBase. No banco continua em 'bases_cla' (rec: 1), 'lotes' e 'packs_base'
+  // só as evoluídas que estão na zona segura (motivoZonaCidade): a do PvP e a de Nv 1 e 2 ficam onde estão
+  recolherBases() {
+    const l = Object.values(this.basesCla || {}).filter((B) => motivoZonaCidade(B.nv, B.x, B.z)); if (!l.length) return 0;
+    this.basesGuardadas ||= {};
+    for (const B of l) { B.rec = 1; this.basesGuardadas[B.k] = B; delete this.basesCla[B.k]; }
+    this.guardarLotesBase(); this.guardarPacksBase?.();
+    this.avisarBases();
+    return l.length;
+  },
+  // o lote de uma cidade recolhida sai do mundo junto (também o que chega do banco quando o dono entra: carregarLotes)
+  guardarLotesBase() {
+    const G = this.basesGuardadas; if (!G || !Object.keys(G).length) return;
+    for (const [id, L] of [...(this.lotes || [])]) {
+      if (!G[L.def.baseK]) continue;
+      (this.lotesGuardados ||= new Map()).set(id, L); this.lotes.delete(id);
+      this.evento?.({ t: 'lote', lote: id, dono: null });
+    }
+  },
+  // a cidade recolhida k volta montada, com o centro em (x, z) (quem chama já conferiu o lugar e avisa as bases no fim)
+  recolocarBase(k, x, z) {
+    const B = this.basesGuardadas?.[k]; if (!B) return null;
+    delete this.basesGuardadas[k]; delete B.rec;
+    this.basesCla[k] = B;
+    for (const [id, L] of [...(this.lotesGuardados || [])]) if (L.def.baseK === k) { this.lotesGuardados.delete(id); this.lotes.set(id, L); this.lotesMudados.add(id); }
+    this.soltarPacksBase?.(k);
+    B.c = Date.now(); // chegou agora: o chão dela se ajusta ao das vizinhas que já estavam (terrapleno.js ordemChao)
+    if (B.cidade) B.cidade.t = Date.now(); // o tempo guardada não conta para o farm nem para as obras
+    this.deslocarBase(B, x, z);
+    return B;
+  },
   // a base antiga saiu (André 2026-12-18 09:34: "pode apagar tudo"): o castelo, a torre, a cerca, o muro e
   // os lugares que o líder escolheu para eles somem; o Baú do Clã e a mesa voltam para a frente da Casa do Governador. Uma vez
   limparBaseAntiga(B) {
@@ -461,6 +499,7 @@ export const Base = {
     j.basesMeu = meu + '|' + amigas.join(',');
     this.evento({ t: 'bases', para: id, meu, amigas, lista: Object.values(this.basesCla || {}).map((B) => this.dadosBase(B)) });
     this.enviarJantares?.(id); // os jantares do clã que estão acontecendo (shared/jantar.js)
+    if (this.basesGuardadas?.[this.chaveBase(j)]) this.evento({ t: 'aviso', para: id, texto: 'Sua cidade está guardada: abra Clã e escolha onde colocar. Ela volta montada, de graça' });
   },
   // só as bases que mudaram desde o último aviso (André 2026-12-19: "o ping lag spike continua muito alto ali na cidade";
   // /lentidao do Poco: cada aviso mandava TODAS as bases, o app lia o texto inteiro em ~0,5-1 s e remontava tudo). Quem
@@ -576,6 +615,15 @@ export const Base = {
     if (this.basesCla[k]) { const B = this.basesCla[k]; return aviso(`A base do clã ${c.n} já fica em ${B.x}, ${B.z}`); }
     const { x, z } = this.lugarPedidoBase(j, onde), raca = this.racaDe(j);
     const motivo = this.motivoLugarBase(j, x, z, raca, Object.values(this.basesCla)); if (motivo) return aviso(motivo);
+    if (this.basesGuardadas?.[k]) { // a cidade recolhida volta inteira, de graça
+      const G = this.recolocarBase(k, x, z); G.nv = c.nv || 1; G.n = c.n;
+      this.logCla(c, `Cidade recolocada em ${x}, ${z}`);
+      this.avisarBases();
+      aviso(`Sua cidade voltou montada em ${x}, ${z}, de graça`);
+      const L = this.loteDaConta(j.conta) || this.loteDaBase(G, 1, j.conta, j.nome);
+      if (L) { this.evento({ t: 'meuLote', para: j.id, lote: L.def.id }); this.avisarLote(L); }
+      return this.avisarProg(j);
+    }
     const B = { k, x, z, raca, n: c.n, dono: j.conta, nomeDono: j.nome, nv: c.nv || 1, taxa: Date.now(), c: Date.now(), donos: {} };
     this.basesCla[k] = B;
     this.novaCidadeObra?.(B); // a Casa do Governador nasce em obra (shared/cidade.js)
@@ -594,7 +642,7 @@ export const Base = {
     if (!j.prog.cla) return;
     const { x, z } = this.lugarPedidoBase(j, onde), k = this.chaveBase(j);
     const motivo = this.basesCla[k] && !onde?.mudar ? 'O clã já tem base' : this.motivoLugarBase(j, x, z, this.racaDe(j), Object.values(this.basesCla).filter((B) => B.k !== k));
-    this.evento({ t: 'baseVer', para: j.id, x, z, ok: !motivo, motivo: motivo || '' });
+    this.evento({ t: 'baseVer', para: j.id, x, z, ok: !motivo, motivo: motivo || '', ...(this.basesGuardadas?.[k] ? { rec: 1 } : {}) });
   },
   // realocar a base (André 2026-11-22: "uma realocação free e as próximas uma boa quantia e cooldown pra ninguém ficar
   // explorando"): a 1ª é grátis; depois CLA.base.mudar.ouro do cofre do clã e só a cada CLA.base.mudar.dias. Tudo vai
@@ -635,7 +683,10 @@ export const Base = {
       this.evento({ t: 'lote', lote: L.def.id, dono: null }); // o app tira do lugar velho e monta no novo
       this.avisarLote(L);
     }
+    for (const o of this.packsChao || []) if (o.fica && o.bk === B.k) { o.x += dx; o.z += dz; } // os packs em cima dos paletes vão junto
     B.x = x; B.z = z;
+    this.refazerChaoBases(); // o chão já nivelado no lugar novo, antes de conferir os prédios
+    this.tirarDaEstrada?.(B, true); // o prédio que não cabe no terreno novo (estrada, água, pedra, veio, chão torto) se ajeita
   },
   lugarPedidoBase(j, onde) {
     const ok = onde && Number.isFinite(+onde.x) && Number.isFinite(+onde.z) && Math.abs(+onde.x) < 5000 && Math.abs(+onde.z) < 5000;
@@ -645,6 +696,7 @@ export const Base = {
     // a base do jogador só onde a névoa já abriu para ele (BASE_NEVOA.trava; André 2026-12-03: "mesmo que tenha névoa aí, não
     // vou poder ir pra base"). No Nv 1 a área até o Nv 30 já está aberta (NEVOA_ABERTA)
     if (BASE_NEVOA.trava && zonaFechadaEm(j.prog, x, z)) return 'Essa região ainda está na névoa: abra ela pela história primeiro';
+    const zona = motivoZonaCidade(j.prog?.cla?.nv, x, z); if (zona) return zona; // cidade evoluída só em área PvP (shared/cidade.js)
     return motivoBase(x, z, raca, outras);
   },
   // cria o lote i da base para a conta (só se ela ainda não tem terreno: um terreno por pessoa)
@@ -852,8 +904,12 @@ export const Base = {
       const k = 'n' + C.id, E = this.clasNpc?.[C.id]; if (!E) continue;
       let B = this.basesCla[k];
       if (!B) {
-        const casa = RACAS[C.raca]?.casa || (C.raca === 'chama' ? { x: -6, z: 1 } : { x: 73, z: 559 });
-        const p = acharLugarBase(casa.x, casa.z, C.raca, Object.values(this.basesCla)); if (!p) continue;
+        // acima da Aldeia só na zona de risco (motivoZonaCidade); a cidade recolhida volta inteira. Sem lugar: tenta de hora em hora
+        const G = this.basesGuardadas?.[k], casa = RACAS[C.raca]?.casa || (C.raca === 'chama' ? { x: -6, z: 1 } : { x: 73, z: 559 }), outras = Object.values(this.basesCla);
+        if ((this._semLugarNpc ||= {})[k] > Date.now()) continue;
+        const p = (E.nv | 0) > CIDADE.seguraAteEra ? lugarRisco(casa.x, casa.z, C.raca, outras) : acharLugarBase(casa.x, casa.z, C.raca, outras);
+        if (!p) { this._semLugarNpc[k] = Date.now() + 3600e3; continue; }
+        if (G) { this.recolocarBase(k, p.x, p.z).nv = E.nv || 1; if (E.log) this.logCla(E, `A cidade voltou para o chão (${p.x}, ${p.z})`, 0); mudou = true; continue; }
         const nomeL = this.amigosIa?.find((x) => x.AMIGA.id === C.lider)?.AMIGA.nome || C.lider;
         B = this.basesCla[k] = { k, x: p.x, z: p.z, raca: C.raca, n: C.n, dono: 'npc:' + C.lider, nomeDono: nomeL, nv: E.nv || 1, taxa: Date.now(), c: Date.now(), donos: {} };
         this.novaCidadeObra?.(B); // a Casa do Governador nasce em obra (o líder bot entrega do baú)

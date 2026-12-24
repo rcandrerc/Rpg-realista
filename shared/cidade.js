@@ -27,6 +27,20 @@ export function zonaCidade(x, z) {
   return t && t.id !== 'vael' ? 'ilha' : 'pvp';
 }
 
+// Cidade evoluída não fica na zona segura (André 2026-12-24: "eu vou lá, passo para o nível 3... depois que eu evoluo eu volto
+// para a área PVE. E eu não quero que isso aconteça"): acima de CIDADE.seguraAteEra (Aldeia, Nv 2) só em zona de risco. Vale
+// igual para jogador e bot, para fundar e mudar (Base.motivoLugarBase). '' = pode
+export function motivoZonaCidade(nv, x, z) {
+  return (nv | 0) > CIDADE.seguraAteEra && zonaCidade(x, z) === 'segura' ? `Cidade de nível ${CIDADE.seguraAteEra + 1} ou mais só pode ficar em área PvP: escolha um lugar fora da zona segura` : '';
+}
+// a zona de risco mais perto de (x, z) para a cidade de um clã bot, fora de veio: o PvP da mesma terra primeiro (a ilha pede
+// barco e é de nível bem maior); sem lugar lá, qualquer zona de risco. null = nenhum
+export function lugarRisco(x, z, raca, outras) {
+  // longe das outras cidades antes (motivoBase confere de novo): é a conta barata, a busca inteira sem lugar parava o servidor
+  const d2 = CLA.base.distMin ** 2, longe = (a, b) => !outras.some((o) => (o.x - a) ** 2 + (o.z - b) ** 2 < d2);
+  return acharLugarBase(x, z, raca, outras, 1600, (a, b) => longe(a, b) && zonaCidade(a, b) === 'pvp' && semVeio(a, b)) || acharLugarBase(x, z, raca, outras, 1600, (a, b) => longe(a, b) && zonaCidade(a, b) === 'ilha' && semVeio(a, b));
+}
+
 // ---------- o farm AFK (CIDADE.predios[].farm, André 2026-12-20) ----------
 // o item que o prédio p farma: o escolhido (p.mat, pedreira e fazenda) ou o primeiro do farm; null = o tipo não farma
 export const farmDe = (p) => { const F = CIDADE.predios[p?.t]?.farm; if (!F) return null; return p.mat && F[p.mat] ? p.mat : Object.keys(F)[0]; };
@@ -205,6 +219,8 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1, auto = false, guarda
   if (Math.max(...alt) - Math.min(...alt) > CIDADE.inclina) return 'O chão é torto demais aqui';
   return '';
 }
+// os motivos do motivoPredio que vêm do terreno (não da planta da cidade): tirarDaEstrada depois de mudar de lugar
+const NAO_CABE = /veio de minério|pedra grande|Em cima da estrada|Aqui é água|torto demais/;
 // a forja que o clã tinha pronta no Nv 4 (B.forjaP, só mudava de lugar) vira o prédio 'forja' da cidade, pronto, no mesmo lugar
 // (André 2026-12-23: a forja agora se constrói como os outros prédios; quem já tinha segue com a dele). Uma vez por cidade (C.fj).
 // Clã abaixo do Nv 4 ou com a forja a mais já tirada: nada. true = pôs agora
@@ -370,12 +386,14 @@ export const Cidade = {
   // prédio que ficou em cima da estrada antes da regra (motivoPredio, André 2026-12-23: "Mudar de lugar sozinho"): vai de graça
   // e na hora para o lugar livre mais perto dele na mesma cidade (do mesmo jeito para cidade de jogador e de bot); sem lugar,
   // vai para os guardados (C.gd, volta pelo martelo: nada se perde). Uma vez por cidade a cada início do servidor; quantos mudou
-  tirarDaEstrada(B) {
+  // mudou: a cidade acabou de mudar de lugar (deslocarBase, André 2026-12-24: "quando a gente move a base, move a cidade já
+  // completa ou vai ter que refazer?"): vale na hora e para tudo o que o lugar novo não deixa (água, pedra, veio, chão torto)
+  tirarDaEstrada(B, mudou = false) {
     const C = B?.cidade; if (!C?.pr?.length) return 0;
-    const vistas = (this.semEstradaVistas ||= new Set()); if (vistas.has(B.k)) return 0; vistas.add(B.k);
+    const vistas = (this.semEstradaVistas ||= new Set()); if (vistas.has(B.k) && !mudou) return 0; vistas.add(B.k);
     const raio = raioCidade(B); let n = 0;
     for (let i = C.pr.length - 1; i >= 0; i--) {
-      const p = C.pr[i], T = CIDADE.predios[p.t]; if (!T || !estradaNoRet(retPredio(B.x, B.z, p))) continue;
+      const p = C.pr[i], T = CIDADE.predios[p.t]; if (!T || !(estradaNoRet(retPredio(B.x, B.z, p)) || (mudou && NAO_CABE.test(motivoPredio(B, p.t, p.lx, p.lz, p.r | 0, i, true, true))))) continue;
       const lugares = [];
       for (let lx = -raio; lx <= raio; lx++) for (let lz = -raio; lz <= raio; lz++) if (Math.hypot(lx, lz) <= raio - 2) lugares.push([lx, lz, (lx - p.lx) ** 2 + (lz - p.lz) ** 2]);
       lugares.sort((a, b) => a[2] - b[2]);
@@ -388,10 +406,10 @@ export const Cidade = {
       }
       if (novo) { Object.assign(p, novo); if (T.chao) this.calcadaPredio(B, novo.lx, novo.lz, T.chao); }
       else (C.gd ||= []).push(semLugar(C.pr.splice(i, 1)[0]));
-      console.log(`[cidade] ${B.n || B.k}: ${T.nome} saiu de cima da estrada ${novo ? `para ${B.x + novo.lx},${B.z + novo.lz}` : '(guardado: sem lugar livre)'}`);
+      console.log(`[cidade] ${B.n || B.k}: ${T.nome} ${mudou ? 'não cabia no lugar novo e foi' : 'saiu de cima da estrada'} ${novo ? `para ${B.x + novo.lx},${B.z + novo.lz}` : '(guardado: sem lugar livre)'}`);
       n++;
     }
-    if (n) { this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.avisarBases?.(); }
+    if (n && !mudou) { this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.avisarBases?.(); } // mudou: quem mudou a cidade refaz e avisa no fim
     return n;
   },
   // cidade que caiu na água com o mapa novo (André 2026-12-23, app 5673: "as bases ficaram todas no oceano... ou programa pra
@@ -405,7 +423,7 @@ export const Cidade = {
     const outras = Object.values(this.basesCla || {}).filter((o) => o.k !== B.k);
     if (!/Aqui é água|Tem água no meio/.test(motivoBase(B.x, B.z, null, []))) return false; // mar ou lago embaixo (a beira d'água de antes fica)
     const casa = B.k[0] === 'n' ? (RACAS[B.raca]?.casa || (B.raca === 'geada' ? { x: 73, z: 559 } : { x: -6, z: 1 })) : { x: B.x, z: B.z };
-    const p = acharLugarBase(casa.x, casa.z, B.raca, outras, 1500);
+    const p = acharLugarBase(casa.x, casa.z, B.raca, outras, 1500, (x, z) => !motivoZonaCidade(eraCidade(B), x, z));
     const de = `${B.x},${B.z}`;
     if (!p) { console.log(`[cidade] ${B.n || B.k}: está na água (${de}) e não achou terra firme livre`); return false; }
     this.deslocarBase(B, p.x, p.z);
@@ -423,7 +441,7 @@ export const Cidade = {
     if (!fazendaPerto(B.x, B.z)) return false;
     const outras = Object.values(this.basesCla || {}).filter((o) => o.k !== B.k);
     const casa = B.k[0] === 'n' ? (RACAS[B.raca]?.casa || (B.raca === 'geada' ? { x: 73, z: 559 } : { x: -6, z: 1 })) : { x: B.x, z: B.z };
-    const p = acharLugarBase(casa.x, casa.z, B.raca, outras, 1500);
+    const p = acharLugarBase(casa.x, casa.z, B.raca, outras, 1500, (x, z) => !motivoZonaCidade(eraCidade(B), x, z));
     const de = `${B.x},${B.z}`;
     if (!p) { console.log(`[cidade] ${B.n || B.k}: está em cima da fazenda (${de}) e não achou lugar livre`); return false; }
     this.deslocarBase(B, p.x, p.z);
@@ -441,7 +459,7 @@ export const Cidade = {
     if (!bossPerto(B.x, B.z)) return false;
     const outras = Object.values(this.basesCla || {}).filter((o) => o.k !== B.k);
     const casa = B.k[0] === 'n' ? (RACAS[B.raca]?.casa || (B.raca === 'geada' ? { x: 73, z: 559 } : { x: -6, z: 1 })) : { x: B.x, z: B.z };
-    const p = acharLugarBase(casa.x, casa.z, B.raca, outras, 1500);
+    const p = acharLugarBase(casa.x, casa.z, B.raca, outras, 1500, (x, z) => !motivoZonaCidade(eraCidade(B), x, z));
     const de = `${B.x},${B.z}`;
     if (!p) { console.log(`[cidade] ${B.n || B.k}: está perto de boss (${de}) e não achou lugar livre`); return false; }
     this.deslocarBase(B, p.x, p.z);
@@ -554,7 +572,7 @@ export const Cidade = {
       // quando algo muda; 2026-12-22, a busca parava o servidor de 6 em 6 horas)
       const chave = `${B.x},${B.z},${B.raca}|` + outras.map((o) => `${o.x},${o.z}`).sort().join(';');
       const sem = (this._semLugarRisco ||= {});
-      const p = sem[B.k] === chave ? null : acharLugarBase(B.x, B.z, B.raca, outras, 900, (x, z) => zonaCidade(x, z) !== 'segura' && semVeio(x, z));
+      const p = sem[B.k] === chave ? null : lugarRisco(B.x, B.z, B.raca, outras);
       if (!p) { sem[B.k] = chave; B.tentouRisco = agora + 6 * HORA; continue; }
       delete sem[B.k];
       const custo = (B.mudou | 0) ? M.ouro : 0, L = this.liderNpc?.(C);

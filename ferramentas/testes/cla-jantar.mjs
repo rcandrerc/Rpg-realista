@@ -28,8 +28,8 @@ c.nv = 5; a.x = r.x + 1; a.z = r.z; // 4 vagas (André 2026-12-03: Nv 5 = 4)
 for (let i = 0; i < 4; i++) s.cla('A', { acao: 'recrutar', tier: 'recruta' });
 const pc = acharLugarBase(-6, 1, 'chama', []);
 a.x = pc.x; a.z = pc.z;
-s.cla('A', { acao: 'base' });
-const B = s.baseDe(a);
+c.nv = 2; s.cla('A', { acao: 'base' }); c.nv = 5; // Nv 3+ não funda na zona segura (André 2026-12-24): evolui depois, só no teste
+const B = s.baseDe(a); if (B) { B.nv = 5; s.refazerBases(); }
 ok(!!B, 'base fundada');
 const M = s.mesaBase(B);
 ok(M && Math.hypot(M.x - B.x, M.z - B.z) < B.nv * 4 + 7, 'a Mesa do Clã nasce na base, já no nível dela');

@@ -13,6 +13,7 @@ import { exportarRobos } from './preparar.mjs';
 import { cenarioCla } from './cenarios/cla.mjs';
 import { cenarioDungeons } from './cenarios/dungeons.mjs';
 import { cenarioAliados } from './cenarios/aliados.mjs';
+import { conferirRecolher } from './recolher.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const DADOS = path.resolve(arg('dados', 'dados-copia'));
@@ -27,10 +28,18 @@ rel.mundo = { ...S.mundo, diferencas: [
   'sem e-mail e conta Google (a conta do André não é "testador" aqui)', 'conversas com a Cecília/Dário de fora (a IA deles não responde: sem chave)',
   'sem avisos no celular', 'só os robôs de cenário jogam (nenhum jogador de gente online)'] };
 
+// 'recolher': confere o recolhimento das cidades (server/recolher-cidades.js) numa segunda cópia do banco, sem servidor
+if (CENARIOS.includes('recolher')) {
+  const c = rel.cenario('Recolher as cidades evoluídas da zona segura');
+  try { conferirRecolher(DADOS, (bom, texto) => c.passo(texto, bom, bom ? undefined : { culpa: 'servidor', motivo: texto })); } catch (e) { c.passo('a conferência terminou', false, { culpa: 'servidor', motivo: String(e.stack || e).split('\n').slice(0, 4).join(' | ') }); }
+  c.fim(); CENARIOS.splice(CENARIOS.indexOf('recolher'), 1);
+}
 // ---------- o servidor de teste ----------
+let srv = null;
+if (!CENARIOS.length) fim(rel.json().cenarios?.some((c) => c.passos?.some((p) => !p.ok)) ? 1 : 0);
 const segredo = crypto.randomBytes(12).toString('hex');
 const logSrv = fs.openSync(path.join(DADOS, 'servidor.log'), 'a');
-const srv = spawn(process.execPath, ['--no-warnings', path.join(aqui, 'servidor-copia.mjs')], {
+srv = spawn(process.execPath, ['--no-warnings', path.join(aqui, 'servidor-copia.mjs')], {
   env: { ...process.env, DADOS, PORT: String(PORTA), ROBO_TESTE: segredo, CENARIO_CONTAS: Object.values(S.robos).map((r) => r.conta).join(',') },
   stdio: ['ignore', logSrv, logSrv],
 });
@@ -68,7 +77,7 @@ await dormir(4000); // o servidor grava o progresso de quem saiu
 fim(0);
 
 function fim(codigo) {
-  try { srv.kill('SIGTERM'); } catch { /* já parou */ }
+  try { srv?.kill('SIGTERM'); } catch { /* já parou */ }
   const j = rel.json();
   fs.writeFileSync(SAIDA, JSON.stringify(j, null, 1));
   const md = rel.markdown();
