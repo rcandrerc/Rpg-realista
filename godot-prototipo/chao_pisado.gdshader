@@ -8,13 +8,22 @@ uniform sampler2D terra_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 grama_gasta : source_color = vec3(0.47, 0.47, 0.25);
 varying vec3 mundo;
 
+// FPS (André 2026-12-24: "a minha performance na minha cidade é melhor do que na vila"): o sorteio de cada canto do
+// ruído era fract(sin(...) * 43758.5), 4 senos por ruído e 7 a 12 ruídos por ponto, em camadas transparentes por cima
+// do chão (o chão pisado tem 27 m de raio: quase a tela toda na vila). Agora o sorteio sai só de multiplicações (o
+// hash de Inigo Quilez): o mesmo jeito de ruído (média, espalhamento e manchas iguais), só as manchas em outro lugar.
+// No PC (llvmpipe) o custo a mais deste shader sobre um material simples caiu ~90%
+float sorteio(vec2 p) {
+	p = 50.0 * fract(p * 0.3183099 + vec2(0.71, 0.113));
+	return fract(p.x * p.y * (p.x + p.y));
+}
 float ruido(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	vec2 u = f * f * (3.0 - 2.0 * f);
-	float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5);
-	float b = fract(sin(dot(i + vec2(1, 0), vec2(127.1, 311.7))) * 43758.5);
-	float c = fract(sin(dot(i + vec2(0, 1), vec2(127.1, 311.7))) * 43758.5);
-	float d = fract(sin(dot(i + vec2(1, 1), vec2(127.1, 311.7))) * 43758.5);
+	float a = sorteio(i);
+	float b = sorteio(i + vec2(1, 0));
+	float c = sorteio(i + vec2(0, 1));
+	float d = sorteio(i + vec2(1, 1));
 	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 void vertex() {
