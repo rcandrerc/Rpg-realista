@@ -83,6 +83,7 @@ export const KeingeamBolsa = {
       if (!it || it.cad) return;
       if (it.k === 'tomo') { if (!HABS[it.h] || (p.habs?.[it.h]?.nv || 1) >= it.nv) l.push(i); return; }
       if (ehEquip(it.k) || O().vende.includes(it.k) || /^semente_/.test(it.k)) { l.push(i); return; }
+      if (it.k === 'pocao' || it.k === 'pocao_mana') { visto[it.k] = (visto[it.k] || 0) + 1; if (visto[it.k] > O().pocoes) l.push(i); return; } // o que sobra de poção vira ouro (simulado 24/12: 22 pilhas e a mochila cheia)
       if (!temBau && O().guarda.includes(it.k)) { visto[it.k] = (visto[it.k] || 0) + (it.n || 1); if (visto[it.k] > O().sobra) l.push(i); }
     });
     return l;
@@ -135,7 +136,8 @@ export const KeingeamBolsa = {
     const p = j.prog, S = O(), B = this.baseDe?.(j); if (!B || t < (this.kein.bauCheioT || 0)) return null;
     const usa = K.jogo.cidade.sessoes.includes(this.kein.cab.s.atividade) ? S.obra : [];
     const lista = p.mochila.map((it, i) => (it && !it.cad && !it.h && S.guarda.includes(it.k) && !usa.includes(it.k) ? i : -1)).filter((i) => i >= 0);
-    if (!lista.length || (lista.length < S.pilhas && p.mochila.filter((o) => !o).length > S.livres)) return null; // enchendo, ou já com muita pilha
+    const livres = p.mochila.filter((o) => !o).length;
+    if (lista.length < Math.min(S.leva, livres + 1) || (lista.length < S.pilhas && livres > S.livres)) return null; // enchendo, ou já com muita pilha
     return this.noBauKeingeam(j, B, 'guardaUtil', 'guarda o que é útil no Baú do Clã', () => {
       const antes = p.mochila.filter(Boolean).length; this.bau(K.id, { cla: 1, acao: 'guardar', lista });
       if (p.mochila.filter(Boolean).length >= antes) this.kein.bauCheioT = t + 60 * 60e3; // baú cheio: tenta daqui a 1 h
@@ -144,22 +146,27 @@ export const KeingeamBolsa = {
   // ir à vila: mochila quase cheia com tralha para vender, ou peça do corpo gasta e ouro para o conserto
   vilaKeingeam(j, t) {
     const p = j.prog, S = O(), livres = p.mochila.filter((o) => !o).length, tralha = this.tralhaKeingeam(j);
-    const gastas = LUGARES.map((l) => p.equip[l]).filter((it) => it && ehEquip(it.k) && durab(it) <= MORTE.durMax * S.gasta);
-    const conserto = gastas.reduce((s, it) => s + custoConserto(it), 0);
-    const vender = tralha.length && (livres <= S.livres || tralha.length >= S.tralha);
-    const consertar = gastas.length && (p.ouro | 0) >= conserto;
+    // conserta o que o ouro dá, a arma primeiro (simulado 24/12: pedia o conserto de tudo, faltava ouro e ele ficava plantado no ferreiro)
+    const arma = this.kein.modo === 'Magia' ? 'cajado' : 'espada', lista = []; let resta = p.ouro | 0, gastas = 0;
+    for (const l of [arma, ...LUGARES.filter((x) => x !== arma)]) {
+      const it = p.equip[l]; if (!it || !ehEquip(it.k) || durab(it) >= MORTE.durMax) continue;
+      if (durab(it) <= MORTE.durMax * S.gasta) gastas++;
+      const c = custoConserto(it); if (c > 0 && c <= resta) { resta -= c; lista.push({ lugar: l, ruim: durab(it) <= MORTE.durMax * S.gasta }); }
+    }
+    const vender = tralha.length >= ((p.ouro | 0) < S.reserva ? S.minimo : S.tralha) || (livres <= S.livres && tralha.length >= Math.min(S.minimo, livres + 1));
+    const consertar = gastas > 0 && lista.some((o) => o.ruim);
     if (!vender && !consertar) return null;
     const N = this.ferreiroKeingeam(j); if (!N) return null; // o ferreiro compra e conserta
     if (!this.pertoDeQuemConserta(j)) { if (!j.leveRota || this.kein.noAlvo !== 'ferreiro') { this.kein.noAlvo = 'ferreiro'; this.leveIrKein(j, N); } return { o: 'irVila', texto: `vai à vila ${vender ? 'vender a tralha' : ''}${vender && consertar ? ' e ' : ''}${consertar ? 'consertar o equipamento' : ''}` }; }
     if (j.leveRota) this.leveParar(K.id, null);
-    if (vender) {
+    if (vender || tralha.length) { // já está no ferreiro: vende o que tiver
       this.tomosKeingeam(j, t); this.equiparKeingeam(j, t); // antes de vender: o que serve vai para o corpo
       const antes = p.ouro | 0;
       let n = 0;
       for (const i of this.tralhaKeingeam(j).sort((a, b) => b - a)) { const it = p.mochila[i]; if (it) { this.item(K.id, { acao: 'vender', i, n: it.n || 1 }); n++; } }
       this.kein.cab.anotar(t, 'bolsa', `vendeu ${n} itens por ${(p.ouro | 0) - antes} de ouro`);
     }
-    if (consertar) { const antes = p.ouro | 0; this.item(K.id, { acao: 'consertar' }); if ((p.ouro | 0) < antes) this.kein.cab.anotar(t, 'bolsa', `consertou o equipamento por ${antes - (p.ouro | 0)} de ouro`); }
+    if (consertar) { const antes = p.ouro | 0; this.item(K.id, { acao: 'consertar', lista: lista.map((o) => ({ lugar: o.lugar })) }); if ((p.ouro | 0) < antes) this.kein.cab.anotar(t, 'bolsa', `consertou o equipamento por ${antes - (p.ouro | 0)} de ouro`); }
     return { o: 'vila', texto: 'na vila' };
   },
   // o ferreiro (compra e conserta) mais perto, na terra dele

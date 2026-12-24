@@ -1,7 +1,7 @@
 // Simulado do Keingeam JOGANDO (André 2026-12-24: "roda um teste de 5, 6 dias, vê o que está errado, e aí roda um de 10"): o
 // jogo de verdade do servidor (shared/) numa Simulacao só desta máquina, com o cérebro dele, do Nv 1, sem ninguém ajudar. As
 // sessões são as que a cabeça dele sorteia por dia; com ele fora, o mundo anda em passo largo.
-// Uso: node ferramentas/keingeam/jogar.mjs [dias=6] [saida.md]   (SEMENTE=n troca a sorte; CLAS=0 tira os clãs bot)
+// Uso: node ferramentas/keingeam/jogar.mjs [dias=6] [saida.md]   (SEMENTE=n troca a sorte; CLAS=0 tira os clãs bot; PARE=1 para na primeira travada e mostra o porquê)
 import { relogio } from '../testes/_relogio-fixo.mjs';
 import { writeFileSync } from 'node:fs';
 import { Simulacao, MAPA_CLAREIRA, KEINGEAM as K, CIDADE, MUNDO_SEMPRE } from '../../shared/index.js';
@@ -15,6 +15,7 @@ const out = [], diz = (l) => { out.push(l); console.log(l); if (SAIDA) writeFile
 const s = new Simulacao(MAPA_CLAREIRA);
 if (process.env.CLAS !== '0') { s.carregarClasNpc(null); for (const x of s.amigosIa) x.amigaEntrar?.(MUNDO_SEMPRE.id, false); }
 const k = s.ligarKeingeam(null, () => relogio.agora());
+k.cab.s.r = Number(process.env.SEMENTE ?? 1) * 7919; // as sessões do dia também mudam com a semente
 const erros = {}, erro0 = console.error; console.error = (...a) => { const c = a.map((x) => x?.stack?.split('\n').slice(0, 3).join(' ') || String(x)).join(' ').slice(0, 400); erros[c] = (erros[c] | 0) + 1; if (erros[c] === 1) erro0(c); };
 
 // só os monstros perto dele andam (o mapa tem ~1.750): a cada 3 s de jogo troca a lista, sem perder os de longe
@@ -34,15 +35,24 @@ const retrato = () => {
   const p = k.j?.prog || k.prog; if (!p) return 'ainda não entrou';
   const B = Object.values(s.basesCla || {}).find((b) => b.contas?.includes?.(K.conta) || b.dono === K.conta) || (k.j && s.baseDe(k.j)), C = B && s.cidadeDe?.(B);
   const eq = Object.entries(p.equip || {}).filter(([, it]) => it?.k).map(([l, it]) => `${l} ${RAR[it.r | 0]}${it.e ? '+' + it.e : ''}`).join(', ');
-  return `Nv ${p.nivel}, ${p.ouro | 0} de ouro, arma ${k.cab.s.arma || 'testando'}, clã ${p.cla ? `${p.cla.n} Nv ${p.cla.nv || 1}, cofre ${p.cla.cofre | 0}, ${(p.cla.m || []).length} recruta(s)` : 'nenhum'}, prédios ${C ? (C.pr || []).filter((o) => !(o.obra > 0)).map((o) => CIDADE.predios[o.t]?.nome || o.t).join(', ') || 'só a Casa do Governador' : 'nenhum'}${C?.gov && !C.gov.fim ? ' (Casa do Governador em obra)' : ''}. Veste: ${eq || 'nada'}`;
+  return `Nv ${p.nivel}, ${p.ouro | 0} de ouro, arma ${k.cab.s.arma || 'testando'}, clã ${p.cla ? `${p.cla.n} Nv ${p.cla.nv || 1}, cofre ${p.cla.cofre | 0}, ${(p.cla.m || []).length} recruta(s)` : 'nenhum'}, prédios ${C ? (C.pr || []).filter((o) => !(o.obra > 0)).map((o) => CIDADE.predios[o.t]?.nome || o.t).join(', ') || 'só a Casa do Governador' : 'nenhum'}${C?.gov && !C.gov.fim ? ' (Casa do Governador em obra)' : ''}. Veste: ${eq || 'nada'}. Mochila (${p.mochila.filter(Boolean).length}/${p.mochila.length}): ${Object.entries(p.mochila.filter(Boolean).reduce((a, o) => { (a[o.k] ||= [0, 0])[0]++; a[o.k][1] += o.n || 1; return a; }, {})).sort((a, b) => b[1][0] - a[1][0]).slice(0, 12).map(([c, [n, q]]) => `${c} ${n} (${q})`).join(', ')}`;
 };
 
 // por que ele está como está (para achar travada): LIMITE=s de máquina ou ATE=hh:mm (DIA=n) param e mostram
 const debug = () => { const j = k.j, e = j && s.inimigos.find((o) => o.id === k.alvo); diz(JSON.stringify({ x: j?.x, y: j?.y, z: j?.z, vida: j?.vida, max: j?.vidaMax, recuando: k.recuando, fugas: k.fugas, alvo: e && [e.tipo, e.nivel, Math.round(Math.hypot(e.x - j.x, e.z - j.z))], campo: k.campo?.nome, campoD: k.campo && j && Math.round(Math.hypot(k.campo.x - j.x, k.campo.z - j.z)), rota: j?.leveRota && [j.leveRota.i, j.leveRota.pontos.length], noAlvo: k.noAlvo, missao: k.missao, dg: k.dg, boss: k.boss, conversa: k.conversa, trava: j?.trava, canal: j?.canal, fabrica: j?.fabrica && 1, coleta: !!j?.coleta, pesca: !!j?.pesca, junto: k.junto, time: !!j?.time, morto: j?.morto, combate: j && s.emCombate(j), modo: j?.modo, ativos: s.inimigos.length, todos: todos.length, pertos: j && s.inimigos.filter((o) => Math.hypot(o.x - j.x, o.z - j.z) < 30).map((o) => o.tipo + o.nivel + (o.morto ? 'x' : '')).join(' '), mochila: j?.prog.mochila.filter(Boolean).length + '/' + j?.prog.mochila.length })); };
+// PARE=1: na primeira parada mostra a posição por alguns passos e quais decisões ele fica repetindo, e sai
+const porqueParou = () => {
+  const j = k.j, ch = {};
+ 
+  for (const m of ['leveIrKein', 'missoesKeingeam', 'tarefaKeingeam', 'pescarKeingeam', 'plantarKeingeam', 'coletaKeingeam', 'guildaKeingeam', 'dungeonKeingeam', 'bossKeingeam', 'cidadeKeingeam', 'bolsaKeingeam', 'vilaKeingeam', 'leilaoKeingeam', 'forjaKeingeam', 'evoluirKeingeam', 'destravarKeingeam', 'baterKeingeam', 'leveParar', 'ferramentaKeingeam', 'dentroKeingeam', 'passeKeingeam']) { const f = s[m]; s[m] = function (...a) { const r = f.apply(this, a); const c = m + ':' + JSON.stringify(m === 'leveIrKein' ? [a[1].x, a[1].z, this.kein.j?.leveRota?.pontos?.length ?? null] : r ?? null)?.slice(0, 120); ch[c] = (ch[c] | 0) + 1; return r; }; } setTimeout(() => 0);
+  process.on('exit', () => console.log(ch));
+  const ev0 = s.evento.bind(s); s.evento = (e) => { if (e.t === 'aviso' && e.para === K.id) ch['aviso:' + e.texto] = (ch['aviso:' + e.texto] | 0) + 1; return ev0(e); };
+  for (let n = 0; n < 400; n++) { s.passo(0.05); if (n % 200 === 0) { const e = s.inimigos.find((o) => o.id === k.alvo); console.log(j.x.toFixed(2), j.z.toFixed(2), 'entrada', j.entrada?.mx?.toFixed(2), j.entrada?.mz?.toFixed(2), 'rota', JSON.stringify(j.leveRota && { i: j.leveRota.i, p: j.leveRota.pontos.slice(0, 3).map((q) => [q.x.toFixed(1), q.z.toFixed(1)]), alvo: j.leveRota.alvo }), 'alvo', k.alvo, e && [e.x.toFixed(1), e.z.toFixed(1), Math.hypot(e.x - j.x, e.z - j.z).toFixed(1)], 'mira', j.leveMira, 'mana', j.mana | 0, 'vis', e && s.visaoLivre?.(j, e)); } } process.exit(0);
+};
 const tIni = process.hrtime.bigint();
 diz(`# Keingeam jogando sozinho: ${DIAS} dias (semente ${process.env.SEMENTE ?? 1}${process.env.CLAS === '0' ? ', sem clãs bot' : ''})`);
 for (let d = 1; d <= DIAS; d++) {
-  D = novo(); let amostra = 0, corte = 0, px = 0, pz = 0;
+  D = novo(); let lx = 0, lz = 0, quieto = 0, amostra = 0, corte = 0, px = 0, pz = 0;
   while (dia() === d) {
     if (process.env.LIMITE && process.hrtime.bigint() - tIni > BigInt(process.env.LIMITE) * 1000000000n) { diz(`parou no limite às ${hora(relogio.agora())}: ${retrato()}`); D.linhas.forEach((l) => diz('- ' + l)); debug(); process.exit(0); }
     if (process.env.ATE && hora(relogio.agora()) >= process.env.ATE && d >= (process.env.DIA || 1)) { D.linhas.slice(-12).forEach((l) => diz('- ' + l)); debug(); process.exit(0); }
@@ -50,7 +60,10 @@ for (let d = 1; d <= DIAS; d++) {
     if (!j) { if (ativos !== null || s.inimigos.length) { recorte(); s.inimigos = []; ativos = []; } s.passo(1); continue; }
     if ((corte -= 0.05) <= 0) { corte = 3; recorte(); }
     s.passo(0.05); D.on += 0.05;
-    if ((amostra -= 0.05) <= 0) { amostra = 5; const f = fazendo(j); D.min[f] = (D.min[f] || 0) + 5 / 60; if (f === 'andando' && Math.hypot(j.x - px, j.z - pz) < 1) D.parado += 5 / 60; px = j.x; pz = j.z; }
+    if ((amostra -= 0.05) <= 0) { amostra = 5; const f = fazendo(j); D.min[f] = (D.min[f] || 0) + 5 / 60; if (f === 'andando' && Math.hypot(j.x - px, j.z - pz) < 1) D.parado += 5 / 60; px = j.x; pz = j.z;
+      // parado sem lutar nem trabalhar por 3 min: mostra o porquê (1 vez por caso; PARE=1 para ali)
+      if (Math.hypot(j.x - lx, j.z - lz) > 3 || f === 'lutando' || /^fundindo/.test(k.obra?.o || '') || f === 'coletando/criando' || f === 'dungeon') { lx = j.x; lz = j.z; quieto = 0; } else if (++quieto === 36) { diz(`PAROU às ${hora(relogio.agora())} do dia ${d} (${f})`); debug(); if (process.env.PARE) porqueParou(); }
+    }
   }
   diz(`\n## Dia ${d}: jogou ${(D.on / 3600).toFixed(1)} h, morreu ${D.mortes} vezes (${Math.round(Number(process.hrtime.bigint() - tIni) / 6e10)} min de máquina)`);
   diz(retrato());
