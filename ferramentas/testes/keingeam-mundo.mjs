@@ -201,7 +201,7 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
   ok(k.cab.s.log.some((l) => l.o === 'cidade' && /entregou/.test(l.texto)), 'o diário dele conta o que fez na cidade');
   // 8f) parte B, a Era 2 (Aldeia): com a Casa do Governador pronta ele põe 2 casas, o Lenhador e a Pedreira na planta e
   // entrega o material, deposita o ouro do Nv 2 no cofre (Baú do Clã, dentro do Armazém) e guarda lá a lenha e a pedra do Nv 2
-  jk.prog.ouro = 3000; W.s.govPronta(B);
+  jk.prog.ouro = 5000; W.s.govPronta(B); // o do cofre e o do conserto (8h)
   const N = CLA.niveis[2], bau = () => W.s.bauDoCla({ conta: jk.conta }).itens, tem = (k) => bau().reduce((n, o) => n + (o?.k === k ? o.n : 0), 0);
   const feito = () => W.s.requisitosEraCidade(B).every((q) => q[1] || !q[2]) && jk.prog.cla.cofre >= N.ouro && tem('lenha') >= N.mat.lenha && tem('pedra') >= N.mat.pedra;
   for (let m = 0; m < 240 && !feito(); m++) { W.segundos(60); if (m % 20 === 19) for (const p of C.pr) if (p.obra > 0 && !p.f) p.obra = 0; } // o tempo das obras passa
@@ -218,6 +218,24 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
   ok(jk.prog.cla.nv === 2, `subiu o clã para o Nv ${jk.prog.cla.nv} pelo botão Melhorar`);
   const r = jk.prog.cla.m[0];
   ok(r && r.fn, `contratou ${r?.nome} (Nv ${r?.nv}) e mandou ${JSON.stringify(r?.fn)}`);
+}
+
+// 8h) a mochila (André 24/12 14:24-14:26 BRT: Tomo sem ler, cajado raro na mochila sem usar, tudo quebrado, sem ouro): ele
+// lê o Tomo pronto, veste o que deixa mais forte, vende a tralha e conserta no ferreiro, pelos botões do jogador
+{
+  const W = mundo(); const x = W.sessao(); x.o = 'cacar'; x.ate = x.de + 10 * 3600e3; W.entrar();
+  const k = W.k, jk = k.j, p = jk.prog, mo = p.mochila, livre = () => mo.findIndex((o) => !o);
+  p.nivel = 20; k.cab.s.arma = 'Magia'; k.modo = 'Magia'; W.s.trocarModo(K.id, 'Magia');
+  p.equip.cajado = { k: 'cajado', r: 0, d: 0 }; p.equip.corpo = { k: 'peitoral', r: 0, d: 5 }; p.equip.capa = { k: 'capa', r: 0, d: 5 }; // a capa não tem outra: conserta
+  mo[livre()] = { k: 'cajado', r: 2 }; mo[livre()] = { k: 'peitoral', r: 1 };
+  for (const q of ['botas', 'chapeu', 'chapeu', 'espada', 'calca']) mo[livre()] = { k: q, r: 0 };
+  p.habs.bola_fogo = { nv: 5, uso: 99 }; mo[livre()] = { k: 'tomo', h: 'bola_fogo', nv: 6, n: 1 }; mo[livre()] = { k: 'tomo', h: 'bola_fogo', nv: 4, n: 1 };
+  p.ouro = 5000;
+  for (let m = 0; m < 10; m++) W.segundos(60);
+  ok(p.equip.cajado?.r === 2 && p.equip.corpo?.r === 1, `vestiu o cajado raro e o peitoral incomum (${JSON.stringify(p.equip.cajado)})`);
+  ok(p.habs.bola_fogo.nv === 6, 'leu o Tomo pronto e subiu a Bola de Fogo');
+  ok(!mo.some((o) => o?.k === 'tomo' && o.nv === 4) && k.cab.s.log.some((l) => /vendeu/.test(l.texto)), 'vendeu a tralha no ferreiro (o Tomo velho junto)');
+  ok(k.cab.s.log.some((l) => /consertou/.test(l.texto)), 'consertou o equipamento gasto');
 }
 
 // 8c) "Ver clãs" do André (24/12 11:03): o Keingeam aparece na lista, com Ver (câmera) e Ver menu, só olhando; outra conta nada
@@ -240,7 +258,7 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
 
 {
   const ler = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
-  const meu = ler('shared/keingeam-jogo.js') + ler('shared/keingeam-cidade.js');
+  const meu = ler('shared/keingeam-jogo.js') + ler('shared/keingeam-cidade.js') + ler('shared/keingeam-bolsa.js');
   ok(!/from '\.\/(amiga|regra-bot|cla|revanche)\.js'/.test(meu), 'o jogo dele não importa o cérebro dos bots');
   ok(!/keingeam|KEINGEAM/i.test(ler('shared/amiga.js') + ler('shared/regra-bot.js')), 'o cérebro dos bots não sabe dele');
 }

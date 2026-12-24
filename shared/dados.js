@@ -1987,6 +1987,19 @@ export const KEINGEAM = {
     // equipamento... ele pode me pedir"): morreu `mortes` vezes em `janela` min = pede ajuda; tem passe = chama pra
     // dungeon; peça vazia = pede equipamento. Uma vez por tipo e pessoa por dia, e no máximo um pedido a cada `espaco` min
     favor: { mortes: 3, janela: 20, espaco: 40 },
+    // a mochila (André 24/12 14:24 BRT: livro sem ler, cajado melhor sem usar, equipamento quebrado, 20 de ouro;
+    // shared/keingeam-bolsa.js): a cada `cada` s lê Tomo e veste o que deixa mais forte (ganho > `ganho`); vai ao ferreiro
+    // vender a tralha (e o que está em `vende`) com `livres` lugares ou menos na mochila ou `tralha` itens, e consertar peça
+    // com durabilidade <= `gasta`
+    // `reserva` = ouro que sobra ao comprar página da mochila; `guarda` = material útil, vai para o Baú do Clã quando enche
+    // (`obra`: fica com ele na sessão de cidade), sem baú vende o que passa de `sobra`; leilao: peça de raridade >= `raro` e
+    // Tomo, até `longe` m, uma ida a cada `cada` min, desiste em `desiste` min
+    bolsa: { ligado: true, cada: 20, ganho: 0.01, livres: 6, tralha: 6, gasta: 0.3, reserva: 200, sobra: 50,
+      vende: ['carne', 'peixe', 'lambari', 'tilapia', 'traira', 'sardinha', 'robalo', 'garoupa', 'maca', 'resina'],
+      guarda: ['couro', 'tecido', 'fragmento', 'cristal', 'minerio_ferro', 'minerio_cobre', 'barra_ferro', 'barra_cobre', 'barra_aco', 'carvao', 'lenha', 'pedra', 'selo_partido', 'catalisador_memoria',
+        'selo_raro', 'selo_epico', 'selo_lendario', 'selo_mitico', 'runa_rara', 'runa_epica', 'runa_lendaria', 'runa_mitica'],
+      obra: ['lenha', 'pedra', 'minerio_ferro', 'carvao', 'barra_ferro'],
+      leilao: { ligado: true, raro: 2, longe: 900, cada: 90, desiste: 8, horas: 48 } },
     // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
     // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
     cidade: { ligado: true, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro'], semanas: 2, peso: { barra_ferro: 3 },

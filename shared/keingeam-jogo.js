@@ -180,6 +180,7 @@ export const KeingeamMundo = {
     k.recuando = false;
     // com alguém: caça perto dessa pessoa (time ou "bora caçar")
     const junto = this.juntoKeingeam(j, t);
+    if (!junto && this.bolsaKeingeam?.(j, t)) return; // Tomo, equipamento, venda e conserto na vila (shared/keingeam-bolsa.js)
     if (!junto && this.cidadeKeingeam?.(j, t)) return; // sessão de cidade/coleta: cuida da cidade do clã (shared/keingeam-cidade.js)
     if (junto && dist(junto, j) > 25) { if (!j.leveRota || dist(j.leveRota.pontos[j.leveRota.pontos.length - 1], junto) > 8) this.leveIrKein(j, { x: junto.x, z: junto.z }); return; }
     const centro = junto || this.campoKeingeam(j);

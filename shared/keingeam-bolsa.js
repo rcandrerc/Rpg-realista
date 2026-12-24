@@ -1,0 +1,171 @@
+// KEINGEAM JOGADOR: A MOCHILA E O OURO (André 2026-12-24 14:24 BRT, vendo ele no jogo: "ele tem livro pra aprender e não
+// aprende... tem um cajado pra usar melhor do que o que ele tem e não usa... gold ele tá fudido, tem 20 gold"; 14:26: "é
+// mago, mas continua usando equipamento comum, todo quebrado, tendo equipamento raro na bag"). Como jogador, pelos botões:
+// - Tomo: lê (item 'usar') quando a barra de usos da habilidade enche; o que não serve mais vai para a venda
+// - equipamento: veste a peça da mochila que deixa ele mais forte (a conta do status do jogo, calcularStatus)
+// - mochila cheia (André 24/12 15:11 BRT: "não adianta nele catar mais recurso... ter a iniciativa de comprar mais bags, vender
+//   o que não é útil no leilão ou no NPC, e o que é útil ele guardar"): compra página da mochila, anuncia o que tem valor no
+//   leiloeiro (Casa do Comércio de uma cidade da raça dele) e guarda material no Baú do Clã
+// - cidade: mochila quase cheia ou peça gasta, vai à vila: vende a tralha (equipamento pior e Tomo inútil) e conserta
+// Como o resto do Keingeam, fica FORA do cérebro único: nada aqui usa shared/amiga.js, cla.js nem regra-bot.js.
+import { KEINGEAM, ITENS, LUGARES, MORTE, CIDADE, MOCHILA_PAGINAS, PAGINA_PRECO } from './dados.js';
+import { HABS, calcularStatus, passivasDe, quebrado, durab, custoConserto, reforcoOk, usosParaSubir } from './progresso.js';
+import { terraId } from './rota.js';
+import { naPeca } from './vilas.js';
+import { LEILAO } from './leilao.js';
+
+const K = KEINGEAM, O = () => K.jogo.bolsa;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const ARMA = { espada: 'Espada', cajado: 'Magia' };
+const ehEquip = (k) => !!ITENS[k]?.lugar; // a mesma conta de shared/progresso.js
+
+export const KeingeamBolsa = {
+  // true quando cuidou da mochila neste passo (andando para a vila): o resto do jogo espera
+  bolsaKeingeam(j, t) {
+    const k = this.kein, S = O(); if (!S?.ligado || this.emCombate(j)) return false;
+    if (t - (k.bolsaT || -1e12) >= S.cada * 1000) { k.bolsaT = t; this.tomosKeingeam(j, t); this.equiparKeingeam(j, t); this.paginaKeingeam(j, t); }
+    const v = this.leilaoKeingeam(j, t) || this.vilaKeingeam(j, t) || this.guardarUtilKeingeam(j, t);
+    if (!v) { k.vila = null; return false; }
+    if (k.vila !== v.o) { k.vila = v.o; k.cab.anotar(t, 'bolsa', v.texto); }
+    return true;
+  },
+  // lê o Tomo que está pronto para ler (Nv certo e barra de usos cheia)
+  tomosKeingeam(j, t) {
+    const p = j.prog;
+    p.mochila.forEach((it, i) => {
+      if (it?.k !== 'tomo' || !HABS[it.h]) return;
+      const s = p.habs?.[it.h] || { nv: 1, uso: 0 };
+      if (s.nv === it.nv - 1 && s.uso >= usosParaSubir(s.nv)) {
+        this.item(K.id, { acao: 'usar', i });
+        if ((p.habs?.[it.h]?.nv | 0) === it.nv) this.kein.cab.anotar(t, 'bolsa', `leu o Tomo e subiu ${HABS[it.h].nome} para o Nv ${it.nv}`);
+      }
+    });
+  },
+  // a força dele com esse equipamento no jeito de lutar (espada: dano físico; cajado: dano mágico), com a vida que aguenta
+  poderKeingeam(p, equip, modo) {
+    let st; try { st = calcularStatus({ ...p, equip }, passivasDe(p)); } catch { return 0; }
+    const dano = modo === 'Magia' ? st.danoMagico : st.danoFisico;
+    return dano * (1 + st.critico) * Math.sqrt(st.vidaMax / Math.max(0.05, 1 - st.reducao));
+  },
+  // veste o que deixa ele mais forte: a arma pelo jeito dela (espada e cajado têm lugar próprio), o resto pelo jeito que ele luta
+  equiparKeingeam(j, t) {
+    const p = j.prog, modo = this.kein.modo || this.kein.cab.s.arma || 'Espada';
+    for (let volta = 0; volta < LUGARES.length; volta++) {
+      let melhor = null;
+      p.mochila.forEach((it, i) => {
+        if (!it || !ehEquip(it.k) || quebrado(it) || !reforcoOk(it, p.atr)) return;
+        const l = ITENS[it.k].lugar, m = ARMA[l] || modo;
+        const agora = this.poderKeingeam(p, p.equip, m), com = this.poderKeingeam(p, { ...p.equip, [l]: it }, m);
+        const ganho = com / Math.max(1e-6, agora) - 1;
+        if (ganho > O().ganho && (!melhor || ganho > melhor.ganho)) melhor = { i, l, ganho, it };
+      });
+      if (!melhor) return;
+      const antes = p.equip[melhor.l];
+      this.item(K.id, { acao: 'equipar', i: melhor.i });
+      if (p.equip[melhor.l] !== melhor.it) return; // o jogo não deixou
+      this.kein.cab.anotar(t, 'bolsa', `vestiu ${ITENS[melhor.it.k].nome} (${['comum', 'incomum', 'raro', 'épico', 'lendário'][melhor.it.r] || melhor.it.r}) no lugar de ${antes ? ITENS[antes.k].nome : 'nada'} (+${Math.round(melhor.ganho * 100)}%)`);
+    }
+  },
+  // compra a página seguinte da mochila (o botão do menu, em qualquer lugar): a primeira assim que tem o ouro; as outras
+  // quando a mochila está enchendo
+  paginaKeingeam(j, t) {
+    const p = j.prog, tem = p.paginas || 1; if (tem >= MOCHILA_PAGINAS) return;
+    if ((p.ouro | 0) < PAGINA_PRECO[tem] + O().reserva || (tem > 1 && p.mochila.filter((o) => !o).length > O().livres * 2)) return;
+    this.item(K.id, { acao: 'pagina' });
+    if ((p.paginas || 1) > tem) this.kein.cab.anotar(t, 'bolsa', `comprou mais espaço na mochila (página ${p.paginas}, ${PAGINA_PRECO[tem]} de ouro)`);
+  },
+  // o que ele não usa: equipamento que não veste (o melhor já está no corpo), Tomo que não serve mais, o que está em `vende`
+  // e, sem Baú do Clã, o material além de `sobra`
+  tralhaKeingeam(j) {
+    const p = j.prog, l = [], temBau = !!this.baseDe?.(j), visto = {};
+    p.mochila.forEach((it, i) => {
+      if (!it || it.cad || it.h) return;
+      if (it.k === 'tomo') { if (!HABS[it.h] || (p.habs?.[it.h]?.nv || 1) >= it.nv) l.push(i); return; }
+      if (ehEquip(it.k) || O().vende.includes(it.k) || /^semente_/.test(it.k)) { l.push(i); return; }
+      if (!temBau && O().guarda.includes(it.k)) { visto[it.k] = (visto[it.k] || 0) + (it.n || 1); if (visto[it.k] > O().sobra) l.push(i); }
+    });
+    return l;
+  },
+  // da tralha, o que vale a pena no leilão: equipamento raro para cima e inteiro, e Tomo
+  valiosoKeingeam: (it) => it?.k === 'tomo' || (ehEquip(it?.k) && (it.r | 0) >= O().leilao.raro && !quebrado(it)),
+  // o leiloeiro mais perto: a Casa do Comércio pronta de uma cidade da raça dele (a dele também), na mesma terra
+  leiloeiroKeingeam(j) {
+    const raca = this.racaDe(j), tj = terraId(j.x, j.z), D = CIDADE.dentro?.[CIDADE.predios.comercio.m], n = CIDADE.predios.comercio.npcs.find((o) => o[0] === 'leilao');
+    let m = null, md = O().leilao.longe;
+    for (const B of Object.values(this.basesCla || {})) {
+      if ((B.raca || 'chama') !== raca || terraId(B.x, B.z) !== tj) continue;
+      const P = (B.cidade?.pr || []).find((o) => o.t === 'comercio' && !(o.obra > 0)); if (!P) continue;
+      const Q = { x: B.x + P.lx, z: B.z + P.lz, ry: (P.r | 0) * Math.PI / 2 }, d = dist(Q, j); if (d >= md) continue;
+      const [x, z] = naPeca(Q, n[1], n[2] + 1.6), [px, pz] = naPeca(Q, 0, (D?.z || 5) + 1.5);
+      md = d; m = { x, z, porta: { x: px, z: pz } };
+    }
+    return m;
+  },
+  // leilão: anuncia o que tem valor pelo preço de mercado e retira o ouro das vendas. Não chegou lá em `desiste` min (muro,
+  // caminho fechado): deixa o leilão para depois e o NPC compra
+  leilaoKeingeam(j, t) {
+    const k = this.kein, p = j.prog, S = O().leilao; if (!S.ligado || !this.leilao || t < (k.leilaoT || 0)) return null;
+    const itens = this.tralhaKeingeam(j).filter((i) => this.valiosoKeingeam(p.mochila[i])), cx = this.leilao.caixa[j.conta], vagas = LEILAO.max - this.leilao.meus(j.conta).length;
+    if (!((itens.length && vagas > 0) || cx?.ouro > 0)) return null;
+    const N = this.leiloeiroKeingeam(j); if (!N) return null;
+    if (!k.leilaoDesde) k.leilaoDesde = t;
+    if (t - k.leilaoDesde > S.desiste * 60e3) { k.leilaoT = t + S.cada * 60e3; k.leilaoDesde = 0; return null; }
+    if (!this.pertoDoLeiloeiro(j)) {
+      if (!k.leilaoPorta && dist(N.porta, j) < 1.8) k.leilaoPorta = 1;
+      if (dist(N, j) > 20) k.leilaoPorta = 0;
+      const nome = k.leilaoPorta ? 'leiloeiro' : 'portaLeilao';
+      if (!j.leveRota || k.noAlvo !== nome) { k.noAlvo = nome; this.leveIrKein(j, k.leilaoPorta ? N : N.porta); }
+      return { o: 'irLeilao', texto: 'vai à Casa do Comércio' };
+    }
+    if (j.leveRota) this.leveParar(K.id, null);
+    if (cx?.ouro > 0) { const antes = p.ouro | 0; this.leilaoMsg(K.id, { acao: 'retirar' }); k.cab.anotar(t, 'bolsa', `retirou ${(p.ouro | 0) - antes} de ouro das vendas no leilão`); }
+    let n = 0;
+    for (const i of itens.slice(0, vagas)) {
+      const it = p.mochila[i]; if (!it) continue;
+      this.leilaoMsg(K.id, { acao: 'anunciar', i, preco: this.leilao.precoMercado(it) * (it.n || 1), horas: S.horas });
+      if (!p.mochila[i]) n++;
+    }
+    if (n) k.cab.anotar(t, 'bolsa', `anunciou ${n} ${n === 1 ? 'item' : 'itens'} no leilão`);
+    k.leilaoT = t + S.cada * 60e3; k.leilaoDesde = 0; k.leilaoPorta = 0;
+    return { o: 'leilao', texto: 'na Casa do Comércio' };
+  },
+  // mochila enchendo e Baú do Clã na base: guarda o material útil (na sessão de cidade, o que ele está usando na obra fica)
+  guardarUtilKeingeam(j, t) {
+    const p = j.prog, S = O(), B = this.baseDe?.(j); if (!B || p.mochila.filter((o) => !o).length > S.livres) return null;
+    if (t < (this.kein.bauCheioT || 0)) return null;
+    const usa = K.jogo.cidade.sessoes.includes(this.kein.cab.s.atividade) ? S.obra : [];
+    const lista = p.mochila.map((it, i) => (it && !it.cad && !it.h && S.guarda.includes(it.k) && !usa.includes(it.k) ? i : -1)).filter((i) => i >= 0);
+    if (!lista.length) return null;
+    return this.noBauKeingeam(j, B, 'guardaUtil', 'guarda o que é útil no Baú do Clã', () => {
+      const antes = p.mochila.filter(Boolean).length; this.bau(K.id, { cla: 1, acao: 'guardar', lista });
+      if (p.mochila.filter(Boolean).length >= antes) this.kein.bauCheioT = t + 60 * 60e3; // baú cheio: tenta daqui a 1 h
+    });
+  },
+  // ir à vila: mochila quase cheia com tralha para vender, ou peça do corpo gasta e ouro para o conserto
+  vilaKeingeam(j, t) {
+    const p = j.prog, S = O(), livres = p.mochila.filter((o) => !o).length, tralha = this.tralhaKeingeam(j);
+    const gastas = LUGARES.map((l) => p.equip[l]).filter((it) => it && ehEquip(it.k) && durab(it) <= MORTE.durMax * S.gasta);
+    const conserto = gastas.reduce((s, it) => s + custoConserto(it), 0);
+    const vender = tralha.length && (livres <= S.livres || tralha.length >= S.tralha);
+    const consertar = gastas.length && (p.ouro | 0) >= conserto;
+    if (!vender && !consertar) return null;
+    const N = this.ferreiroKeingeam(j); if (!N) return null; // o ferreiro compra e conserta
+    if (!this.pertoDeQuemConserta(j)) { if (!j.leveRota || this.kein.noAlvo !== 'ferreiro') { this.kein.noAlvo = 'ferreiro'; this.leveIrKein(j, N); } return { o: 'irVila', texto: `vai à vila ${vender ? 'vender a tralha' : ''}${vender && consertar ? ' e ' : ''}${consertar ? 'consertar o equipamento' : ''}` }; }
+    if (j.leveRota) this.leveParar(K.id, null);
+    if (vender) {
+      this.tomosKeingeam(j, t); this.equiparKeingeam(j, t); // antes de vender: o que serve vai para o corpo
+      const antes = p.ouro | 0;
+      let n = 0;
+      for (const i of this.tralhaKeingeam(j).sort((a, b) => b - a)) { const it = p.mochila[i]; if (it) { this.item(K.id, { acao: 'vender', i, n: it.n || 1 }); n++; } }
+      this.kein.cab.anotar(t, 'bolsa', `vendeu ${n} itens por ${(p.ouro | 0) - antes} de ouro`);
+    }
+    if (consertar) { const antes = p.ouro | 0; this.item(K.id, { acao: 'consertar' }); if ((p.ouro | 0) < antes) this.kein.cab.anotar(t, 'bolsa', `consertou o equipamento por ${antes - (p.ouro | 0)} de ouro`); }
+    return { o: 'vila', texto: 'na vila' };
+  },
+  // o ferreiro (compra e conserta) mais perto, na terra dele
+  ferreiroKeingeam(j) {
+    let m = null, md = Infinity; const tj = terraId(j.x, j.z);
+    for (const n of this.mapa.npcs || []) if ((n.acoes || []).includes('consertar') && terraId(n.x, n.z) === tj) { const d = dist(n, j); if (d < md) { md = d; m = n; } }
+    return m;
+  },
+};
