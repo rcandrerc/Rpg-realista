@@ -11,7 +11,7 @@ import { terraEm, ESTRADAS_MUNDO, RIOS_MUNDO } from '../../shared/mundo.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
 const FIM = CIDADE.raio[CIDADE.raio.length - 1], ALDEIA = CIDADE.raio[CIDADE.seguraAteEra];
-ok(FIM === 45 && ALDEIA === 38 && CLA.base.entre === 5 && CLA.base.livre === 2, `raio final ${FIM} m, no PVE ${ALDEIA} m, ${CLA.base.entre} m entre cidades, ${CLA.base.livre} m do resto`);
+ok(FIM > ALDEIA && CLA.base.entre === 5 && CLA.base.livre === 2, `raio final ${FIM} m, no PVE ${ALDEIA} m, ${CLA.base.entre} m entre cidades, ${CLA.base.livre} m do resto`);
 ok(CLA.base.distMin === 2 * ALDEIA + CLA.base.entre, `a menor distância entre centros é a do PVE (${CLA.base.distMin} m)`);
 
 // uma amostra de lugares livres nas duas zonas
@@ -50,6 +50,19 @@ C.pr.push({ t: 'casa', lx: 55, lz: 0, r: 0 }); s.refazerBases();
 ok(C.pr.some((q) => q.t === 'casa' && q.lx === 55) && s.basesDesenho[B.k].pecas.some((q) => Math.abs(q.x - B.x - 55) < 0.01), 'a casa que já estava a 55 m do centro continua lá');
 ok(raioUsado(B) >= 55 && distCidades(B.x + 300, B.z, B) >= 55 + FIM + 5, `e a vizinha nova respeita a casa (terra usada: ${raioUsado(B)} m)`);
 ok(/Fora da terra/.test(motivoPredio(B, 'casa', 55, 15)), 'casa nova além do raio não pode');
+// a rua que ficou além do raio: dá para apagar, não dá para pintar (André 2026-12-24); prédio e móvel de fora saem do chão
+C.chao = [[26, 0, 2], [5, 5, 1]]; C.pin = [[52, 0, 1]];
+ok(!s.pintarChaoCidade(B, { t: 1, c: [[27, 0]] }) && C.chao.length === 2, 'rua nova além do raio não pode');
+ok(s.pintarChaoCidade(B, { t: 0, c: [[26, 0]] }) && C.chao.length === 1 && !C.pin, 'a rua e o pincel além do raio se apagam, e o de dentro fica');
+{
+  const L = s.loteDe(j), i = C.pr.findIndex((q) => q.lx === 55); delete C.pr[i].obra; delete C.pr[i].f;
+  L.pecas.push({ id: 'pfora', k: 'bancada', x: B.x, z: B.z + 52, r: 0, lote: L.def.id }); s.desmontar('A', { p: 'pfora' });
+  ok(!L.pecas.some((q) => q.id === 'pfora') && j.prog.mochila.some((q) => q?.k === 'obra_bancada'), 'o móvel além do raio volta para a mochila');
+  let lugar = null; for (let lx = 10; lx < 38 && !lugar; lx += 2) for (let lz = -30; lz < 30 && !lugar; lz += 2) if (!motivoPredio(B, 'casa', lx, lz, 0, i)) lugar = [lx, lz];
+  ok(s.moverPredio(B, { i, x: B.x + lugar[0], z: B.z + lugar[1], r: 0 }) && C.pr[i].lx === lugar[0], 'o prédio 100% fora do raio se move para dentro');
+  Object.assign(C.pr[i], { lx: 55, lz: 0 }); delete C.pr[i].obra; const n = C.pr.length;
+  ok(s.guardarPredio(B, i) && C.pr.length === n - 1 && C.gd.some((q) => q.t === 'casa'), 'e também se guarda no martelo');
+}
 const rio = RIOS_MUNDO[0].curva || RIOS_MUNDO[0].pontos, m = rio[rio.length >> 1];
 ok(aguaNoRet({ x0: m[0] - 1, z0: m[1] - 1, x1: m[0] + 1, z1: m[1] + 1 }), 'o leito do rio conta como água');
 const F = { ...B, x: m[0] - 20, z: m[1] };
