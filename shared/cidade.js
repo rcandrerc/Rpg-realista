@@ -4,9 +4,9 @@
 // (CIDADE.eras[].subir), o farm AFK por hora no Baú do Clã (CIDADE.predios[].farm) e os prédios de função (Totem, Ferraria,
 // Vendinha, Estábulo, bancos). Vale igual para a cidade do clã do jogador ('j' + conta) e do clã bot ('n' + id): nenhuma regra
 // olha o tipo de dono.
-import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, CONTA_TESTE, PACKS, naZonaInicial, taxaTotem, LOJA_DISTANCIA } from './dados.js';
+import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, CONTA_TESTE, PACKS, RACAS, naZonaInicial, taxaTotem, LOJA_DISTANCIA } from './dados.js';
 import { liberado, motivoLibera } from './historia.js';
-import { acharLugarBase, retGovernador, territorioDe, nvBase, estradaNoRet } from './base.js';
+import { acharLugarBase, motivoBase, retGovernador, territorioDe, nvBase, estradaNoRet } from './base.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { contar, tirar, guardar } from './progresso.js';
 import { lugaresMesa, banquinhosBar } from './jantar.js';
@@ -366,6 +366,25 @@ export const Cidade = {
     if (n) { this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.avisarBases?.(); }
     return n;
   },
+  // cidade que caiu na água com o mapa novo (André 2026-12-23, app 5673: "as bases ficaram todas no oceano... ou programa pra
+  // esses desgraçados trocarem as bases de lugar ou vc mesmo muda"): uma vez por cidade a cada início do servidor, a cidade
+  // em cima de mar ou lago muda inteira (deslocarBase: lotes, peças, horta, baús e prédios vão juntos), de
+  // graça e sem contar como mudança. Clã bot: o lugar de fundar de sempre, em volta da vila da raça; jogador: a terra firme
+  // válida mais perto de onde estava. Sem lugar: fica e tenta no próximo início.
+  tirarDoMar(B) {
+    if (!B || !gradeDoMundo()) return false;
+    const vistas = (this.semMarVistas ||= new Set()); if (vistas.has(B.k)) return false; vistas.add(B.k);
+    const outras = Object.values(this.basesCla || {}).filter((o) => o.k !== B.k);
+    if (!/Aqui é água|Tem água no meio/.test(motivoBase(B.x, B.z, null, []))) return false; // mar ou lago embaixo (a beira d'água de antes fica)
+    const casa = B.k[0] === 'n' ? (RACAS[B.raca]?.casa || (B.raca === 'geada' ? { x: 73, z: 559 } : { x: -6, z: 1 })) : { x: B.x, z: B.z };
+    const p = acharLugarBase(casa.x, casa.z, B.raca, outras, 1500);
+    const de = `${B.x},${B.z}`;
+    if (!p) { console.log(`[cidade] ${B.n || B.k}: está na água (${de}) e não achou terra firme livre`); return false; }
+    this.deslocarBase(B, p.x, p.z);
+    console.log(`[cidade] ${B.n || B.k}: saiu da água (${de}) para ${p.x},${p.z}`);
+    this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.avisarBases?.();
+    return true;
+  },
   obrasJa(B) {
     if (!CONTA_TESTE.cidadeJa || B.k[0] === 'n' || !B.cidade) return false;
     if (![...(this.jogadores?.values?.() || [])].some((j) => !j.bot && j.testador && j.conta === B.dono)) return false;
@@ -418,6 +437,7 @@ export const Cidade = {
     for (const B of Object.values(this.basesCla || {})) {
       const C = this.cidadeDe(B);
       if (this.garantirArmazem(B)) salvar = true;
+      if (this.tirarDoMar(B)) salvar = true;
       if (this.tirarDaEstrada(B)) salvar = true;
       this.arrumarUmaVez(B);
       this.limparPracasUmaVez(B);
