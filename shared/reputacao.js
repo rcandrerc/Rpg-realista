@@ -345,7 +345,12 @@ export const Reputacao = {
     const A = j.prog.repA, P = this.destinoMissaoRep(j); if (!A || !P) return;
     const dur = VOLTA_VILA.canal, id = j.id;
     // nome: a barra do app diz "Viajando para <lugar>", igual à do totem (André 2026-12-22)
-    this.evento({ t: 'vila', id, fase: 'comeca', dur, x: Math.round(P.x * 100) / 100, z: Math.round(P.z * 100) / 100, missao: 1, nome: A.lugar || REPUTACAO[A.tipo]?.nome || '' });
+    // para: id (André 2026-12-24, "dentro da Casa do Comércio a barrinha não aparece"): o x, z é o DESTINO, e evento com
+    // lugar só vai para quem está perto dele (server/visao.js, VISAO.evento). Longe da missão o aviso nunca chegava: sem
+    // barra e sem montar a área de lá; perto (2ª missão já em Aurora) chegava. Agora vai direto para ele, e os de perto
+    // dele veem o círculo pelo aviso sem lugar (o app acha o corpo pelo id)
+    this.evento({ t: 'vila', id, para: id, fase: 'comeca', dur, x: Math.round(P.x * 100) / 100, z: Math.round(P.z * 100) / 100, missao: 1, nome: A.lugar || REPUTACAO[A.tipo]?.nome || '' });
+    this.evento({ t: 'vila', id, fase: 'comeca', dur });
     this.depois(dur, () => {
       if (this.jogadores.get(id) !== j || j.prog?.repA !== A) return;
       if (j.morto || j.corrida || j.caverna) { this.evento({ t: 'vila', id, fase: 'cancela' }); return; }
