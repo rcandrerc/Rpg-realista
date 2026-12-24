@@ -482,6 +482,18 @@ func planejar(alvo: Vector2) -> PackedVector2Array:
 		Engine.get_meta("lentidao").ev("rota:planejar", t0)
 	return r
 
+# perto (até PERTO_RETO m) e sem rio no meio: vai reto, desviando das casas, sem ir até a estrada. O Plantar da semente
+# na Clareira (André 2026-12-24, app 5754: "tá me mandando pra casa do caralho"): a fazenda fica a ~40 m, mas a rota
+# pela rede de estradas saía da vila pela estrada e dava a volta longe
+const PERTO_RETO := 120.0
+func planejar_perto(alvo: Vector2) -> PackedVector2Array:
+	var a := ajustar(alvo)
+	var h := _heroi()
+	if h.distance_to(a) <= PERTO_RETO and not _cruza_rio(h, a):
+		_desligar_nevoa()
+		return _contornar(PackedVector2Array([a]))
+	return planejar(alvo)
+
 func _planejar(alvo: Vector2) -> PackedVector2Array:
 	alvo = ajustar(alvo)
 	_desligar_nevoa()

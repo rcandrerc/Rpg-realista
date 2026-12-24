@@ -3091,6 +3091,9 @@ func _painel_cidade(C: Dictionary) -> void:
 	var B: Dictionary = C.base
 	var ci: Dictionary = B.cidade
 	_cla_por(["cid_cab", int(B.nv), int(ci.get("raio", 0)), _base_onde(B), str(ci.get("zona", ""))], _cid_cab.bind(B, ci))
+	# Bônus do clã perdido (André 2026-12-24: destruiu a cidade e queria ver o que pôr no chão para o buff voltar)
+	if int(ci.get("nb", B.nv)) < int(B.nv) and ci.get("rb") is Array:
+		_cla_por(["cid_bonus", int(B.nv), int(ci.nb), ci.rb], _cid_bonus.bind(B, ci))
 	_cla_por(["cid_era", int(B.nv), str(ci.get("falta", "")), ci.get("req"), C.get("sobe"), int(C.get("cofre", 0)), int(P_menu.prog.get("nivel", 1))], _cid_era.bind(B, ci, C))
 	_cla_por(["cid_fm", ci.get("fm", [])], _cid_caixa.bind(_cid_farm.bind(ci)))
 	_cla_por(["cid_mudar", int(B.get("mudar", 0)), int(B.get("livres", 0)), _tempo_cla(int(B.get("mudarEm", 0))) if int(B.get("mudarEm", 0)) > 0 else ""], _cid_mudar.bind(B))
@@ -3224,6 +3227,27 @@ func _cid_era(B: Dictionary, ci: Dictionary, C := {}) -> Control:
 	v.add_child(bt)
 	if not tudo:
 		v.add_child(rotulo("Deixe tudo verde para evoluir.", 12, APAGADO))
+	return cs
+
+# o que falta PRONTO na cidade para o Bônus do clã voltar ao nível do clã (shared/cidade.js requisitosBonusCidade): os
+# mesmos ícones com "tem/precisa" do quadro da Era
+func _cid_bonus(B: Dictionary, ci: Dictionary) -> Control:
+	var cs := PanelContainer.new()
+	cs.add_theme_stylebox_override("panel", caixa(FUNDO2, CID_VERMELHO.darkened(0.3), 1, 10))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	cs.add_child(v)
+	v.add_child(rotulo(Idioma.t("Bônus do clã: Nv %d de %d") % [int(ci.nb), int(B.nv)], 17, CID_VERMELHO))
+	var d := rotulo("Ponha na cidade, prontos, os prédios em vermelho para o bônus voltar.", 12, APAGADO)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(d)
+	var icones := HFlowContainer.new()
+	icones.add_theme_constant_override("h_separation", 8)
+	icones.add_theme_constant_override("v_separation", 6)
+	for r in ci.rb:
+		if r.size() >= 5:
+			icones.add_child(_icone_req_cla(icone_tex("cid_" + str(r[2])), "", "Casas grandes" if str(r[2]) == "casa_grande" else "Casas" if str(r[2]) == "casa" else str(r[0]), int(r[3]), int(r[4]), true))
+	v.add_child(icones)
 	return cs
 
 # uma linha do quadro da Era: a bolinha (verde cheia = feito, vermelha vazia = falta) e o texto na mesma cor

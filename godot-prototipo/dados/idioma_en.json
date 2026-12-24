@@ -3364,6 +3364,7 @@
 "Flor rosa, bonita no terreno. Plante em qualquer chão livre do mapa (longe de casa, estrada e vila) ou no seu terreno. Fica adulta em 12 h.": "Pink flowers, pretty on your plot. Plant on any free ground on the map (away from houses, roads and villages) or on your plot. Fully grown in 12 h.",
 "Torta e enorme. Ocupa 2 x 2 quadrados. Pode dar cristal. Plante em qualquer chão livre do mapa (longe de casa, estrada e vila) ou no seu terreno. Fica adulta em 24 h.": "Twisted and huge. Takes 2 x 2 squares. May give crystal. Plant on any free ground on the map (away from houses, roads and villages) or on your plot. Fully grown in 24 h.",
 "Aqui não dá para plantar. Plante longe de construção, estrada, vila e água, ou no seu terreno": "You can't plant here. Plant away from buildings, roads, villages and water, or on your plot",
+"Aqui não é a fazenda: marque só os quadrados verdes": "This is not the farm: mark only the green squares",
 "A árvore antiga precisa de 2 x 2 quadrados livres": "The ancient tree needs 2 x 2 free squares",
 "Nenhum lugar livre para plantar por perto": "No free spot to plant nearby",
 "Planta-se só nas fazendas da Clareira e do Juncal ou na terra da sua cidade": "You can only plant in the Clareira and Juncal farms or on your city's land",
@@ -5509,5 +5510,7 @@
 "Nv %d · em outro mundo": "Lv %d · in another world",
 "Nv %d · offline": "Lv %d · offline",
 "Casas": "Houses",
-"Casas grandes": "Large houses"
+"Casas grandes": "Large houses",
+"Bônus do clã: Nv %d de %d": "Clan bonus: Lv %d of %d",
+"Ponha na cidade, prontos, os prédios em vermelho para o bônus voltar.": "Build the red buildings in your city (finished) to get the bonus back."
 }

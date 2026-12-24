@@ -226,8 +226,7 @@ func _process_parte(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	_passo(dt)
 	ms = lerp(ms, (Time.get_ticks_usec() - t0) / 1000.0, 0.05)
-	if m.lentidao and Time.get_ticks_usec() - t0 > 1000: # passou de 1 ms: vai para o registro das travadas
-		m.lentidao.ev("mato", t0)
+	# (o registro das travadas recebe o "mato" uma vez só, em _process: aqui ele contava em dobro, 2026-12-24)
 
 func _passo(dt: float) -> void:
 	if m.heroi == null:

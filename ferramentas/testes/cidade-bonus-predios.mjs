@@ -2,7 +2,7 @@
 // Uso: node ferramentas/testes/cidade-bonus-predios.mjs
 import { Simulacao, MAPA_CLAREIRA, CIDADE, CLA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
-import { nivelBonusCidade, prediosDaEra } from '../../shared/cidade.js';
+import { nivelBonusCidade, prediosDaEra, requisitosBonusCidade } from '../../shared/cidade.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
@@ -22,9 +22,14 @@ ok(nivelBonusCidade(B) === 4, `com tudo pronto: o bônus do Nv 4 (${nivelBonusCi
 ok(s.bonusCla(a)?.dano === Math.round(CLA.bonus.dano * 4 * 1e4) / 1e4, 'bônus cheio de 4 níveis');
 const i = C.pr.findIndex((p) => p.t === 'pescador'); const [tira] = C.pr.splice(i, 1);
 ok(nivelBonusCidade(B) === 2, `tirou o pescador (pedido da Aldeia): cai para o Nv 2 (${nivelBonusCidade(B)})`);
+// o painel mostra o que falta para o bônus voltar (André 2026-12-24): o pescador vermelho, o resto verde, com ícone e conta
+{ const R = requisitosBonusCidade(B), ci = s.cidadeInfo(B);
+  ok(R.filter((q) => !q[1]).map((q) => q[2]).join() === 'pescador' && R.every((q) => q.length === 5), `bônus perdido: só o pescador falta (${JSON.stringify(R.filter((q) => !q[1]))})`);
+  ok(ci.nb === 2 && Array.isArray(ci.rb) && ci.rb.length === R.length, `cidadeInfo leva o nível do bônus e o quadro dele (nb ${ci.nb})`); }
 tira.obra = 3; C.pr.push(tira);
 ok(nivelBonusCidade(B) === 2, 'prédio em obra não conta');
 delete tira.obra;
 ok(nivelBonusCidade(B) === 4, 'pronto de novo: o bônus volta');
+ok(requisitosBonusCidade(B).every((q) => q[1] === 1) && s.cidadeInfo(B).nb === 4, 'pronto de novo: o quadro do bônus fica todo verde');
 a.prog.cla.nv = 2; B.nv = 2;
 ok(nivelBonusCidade(B) <= 2, 'nunca passa do nível do clã');

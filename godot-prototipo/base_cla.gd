@@ -75,7 +75,9 @@ func do_servidor(ev: Dictionary) -> void:
 	tp = _parte("b:solidos", tp)
 	_por_vilas(iguais)
 	tp = _parte("b:vilas", tp)
+	_terra_agora = m.get("online") == null or not m.online.ligado or m.online._cobrindo # (no jogo, a terra arada sai em pedaços: _terra_fazenda)
 	_por_enfeites(chao) # só as bases que mudaram e as que ficam onde a altura do chão mudou (as estacas e os nomes ficam no chão)
+	_terra_agora = true
 	tp = _parte("b:enfeites", tp)
 	_por_forja()
 	_por_chaos()
@@ -174,7 +176,9 @@ func _montar_perto(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	if not _olhar_perto(true):
 		return
+	_terra_agora = cobrindo or dt >= PERTO_PASSO
 	_por_enfeites({})
+	_terra_agora = true
 	_parte("b:enfeites", t0)
 	if cobrindo or dt >= PERTO_PASSO: # embaixo da capa (ou passo grande do teste): tudo no mesmo quadro, como antes
 		_por_chaos()
@@ -1105,33 +1109,93 @@ func _placa(g: Dictionary, nome: String, pos: Vector3) -> Node3D:
 # a terra arada dos 6 canteiros da Fazenda pronta (shared/dados.js CIDADE.fazenda): a mesma da horta (construcao.gd _malha_terra e
 # _mat_terra: sulcos, cor e a borda que se desfaz no chão com ruído), seguindo o chão; um desenho só para a fazenda inteira. As
 # plantas e o fazendeiro são da cidade viva (cidade_viva.gd). O mato não nasce em cima (sem)
+# FPS 2026-12-24 (Poco do André, app 5754: a cidade que chegava perto parava o quadro 185 ms em b:enfeites): a terra
+# arada são ~6.300 pontos, cada um com três ruídos e a altura do chão, contados no GDScript (~40 ms no PC). Ela só
+# aparece a menos de 100 m (visibility_range_end) e a cidade monta a 260 m, então a conta agora corre em pedaços de
+# TERRA_QUADRO_US por quadro (_passo_terras) e a malha entra quando fica pronta, igual à de antes. Embaixo da capa da
+# entrada, no aviso das bases sem jogo rodando e no teste, sai inteira na hora (_terra_agora), como antes.
+const TERRA_QUADRO_US := 3000
+var _terras: Array = [] # contas da terra arada esperando a vez
+var _terra_agora := true
+
 func _terra_fazenda(raiz: Node3D, C, q: Dictionary, sem: Array) -> void:
 	var F: Dictionary = m.P.dados.get("cidade", {}).get("fazenda", {})
 	var t := Transform3D(Basis(Vector3.UP, float(q.get("ry", 0.0))), Vector3(float(q.x), 0.0, float(q.z)))
-	var P := PackedVector3Array()
-	var Co := PackedColorArray()
-	var U := PackedVector2Array()
-	var I := PackedInt32Array()
 	const R := 0.25 # quanto a terra solta passa da borda do canteiro
 	# André 2026-12-20 ("quero que realmente não tenha essa divisória, eu quero que seja um lote só"): um lote só de terra,
 	# do tamanho dos 6 canteiros juntos (as plantas continuam nos lugares de CIDADE.fazenda.canteiros); o degradê só na borda
 	var lote := [INF, INF, -INF, -INF]
 	for c6 in F.get("canteiros", []):
 		lote = [minf(lote[0], float(c6[0])), minf(lote[1], float(c6[1])), maxf(lote[2], float(c6[2])), maxf(lote[3], float(c6[3]))]
-	for cr in ([lote] if lote[0] < lote[2] else []):
-		var x0 := float(cr[0]) - R
-		var x1 := float(cr[2]) + R
-		var z0 := float(cr[1]) - R
-		var z1 := float(cr[3]) + R
-		var hx := (float(cr[2]) - float(cr[0])) / 2.0
-		var hz := (float(cr[3]) - float(cr[1])) / 2.0
-		var mx := (float(cr[0]) + float(cr[2])) / 2.0
-		var mz := (float(cr[1]) + float(cr[3])) / 2.0
-		var nx := int(round((x1 - x0) * 8.0))
-		var nz := int(round((z1 - z0) * 12.0))
-		var b0 := P.size()
-		var A := PackedFloat32Array()
-		for j in nz + 1:
+	if not (lote[0] < lote[2]):
+		return
+	var cr: Array = lote
+	var x0 := float(cr[0]) - R
+	var x1 := float(cr[2]) + R
+	var z0 := float(cr[1]) - R
+	var z1 := float(cr[3]) + R
+	var c0: Vector3 = t * Vector3(x0, 0.0, z0)
+	var c1: Vector3 = t * Vector3(x1, 0.0, z1)
+	sem.append(Rect2(minf(c0.x, c1.x), minf(c0.z, c1.z), absf(c1.x - c0.x), absf(c1.z - c0.z)))
+	var tf := {"raiz": raiz, "C": C, "t": t, "x0": x0, "x1": x1, "z0": z0, "z1": z1,
+		"hx": (float(cr[2]) - float(cr[0])) / 2.0, "hz": (float(cr[3]) - float(cr[1])) / 2.0,
+		"mx": (float(cr[0]) + float(cr[2])) / 2.0, "mz": (float(cr[1]) + float(cr[3])) / 2.0,
+		"nx": int(round((x1 - x0) * 8.0)), "nz": int(round((z1 - z0) * 12.0)), "j": 0, "ji": 0,
+		"P": PackedVector3Array(), "Co": PackedColorArray(), "U": PackedVector2Array(), "A": PackedFloat32Array(), "I": PackedInt32Array()}
+	if _terra_agora:
+		_terra_passo(tf, -1)
+	else:
+		_terras.append(tf)
+
+# a vez das contas da terra (um pedaço por quadro); a cidade que saiu antes de a terra ficar pronta larga a conta
+func _passo_terras() -> void:
+	if _terras.is_empty():
+		return
+	var t0 := Time.get_ticks_usec()
+	while not _terras.is_empty() and Time.get_ticks_usec() - t0 < TERRA_QUADRO_US:
+		var tf: Dictionary = _terras[0]
+		if tf.has("tarefa") and not WorkerThreadPool.is_task_completed(tf.tarefa):
+			break # as normais ainda na linha de fundo: volta no quadro seguinte
+		if not is_instance_valid(tf.raiz) or (tf.raiz as Node).is_queued_for_deletion():
+			if tf.has("tarefa"):
+				WorkerThreadPool.wait_for_task_completion(tf.tarefa)
+			_terras.pop_front()
+			continue
+		if _terra_passo(tf, t0 + TERRA_QUADRO_US):
+			_terras.pop_front()
+	_parte("b:terra", t0)
+
+# conta a terra até o tempo "ate" (µs; -1 = até o fim); true = pronta (a malha já entrou na raiz)
+func _terra_passo(tf: Dictionary, ate: int) -> bool:
+	var C = tf.C
+	var t: Transform3D = tf.t
+	var x0: float = tf.x0
+	var x1: float = tf.x1
+	var z0: float = tf.z0
+	var z1: float = tf.z1
+	var hx: float = tf.hx
+	var hz: float = tf.hz
+	var mx: float = tf.mx
+	var mz: float = tf.mz
+	var nx: int = tf.nx
+	var nz: int = tf.nz
+	var P: PackedVector3Array = tf.P
+	var Co: PackedColorArray = tf.Co
+	var U: PackedVector2Array = tf.U
+	var A: PackedFloat32Array = tf.A
+	var I: PackedInt32Array = tf.I
+	if tf.has("tarefa"): # as normais e a malha em listas ficaram prontas na linha de fundo
+		WorkerThreadPool.wait_for_task_completion(tf.tarefa)
+		tf.erase("tarefa")
+		var am := ArrayMesh.new()
+		if not (tf.saida as Array).is_empty():
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tf.saida) # (o mesmo que SurfaceTool.commit faz)
+		_terra_no(tf, am)
+		return true
+	var pronta := false
+	while true:
+		if tf.j <= nz: # uma linha de pontos
+			var j: int = tf.j
 			for i in nx + 1:
 				var lx := x0 + (x1 - x0) * i / nx
 				var lz := z0 + (z1 - z0) * j / nz
@@ -1149,36 +1213,65 @@ func _terra_fazenda(raiz: Node3D, C, q: Dictionary, sem: Array) -> void:
 				Co.append(Color(br, br * 0.985, br * 0.965, a))
 				A.append(a)
 				U.append(Vector2(w.x, w.z) * 0.5)
-		for j in nz:
+			tf.j = j + 1
+		elif tf.ji < nz: # uma linha de triângulos
+			var j: int = tf.ji
 			for i in nx:
 				var p0 := j * (nx + 1) + i
 				var p1 := p0 + nx + 1
 				if A[p0] + A[p0 + 1] + A[p1] + A[p1 + 1] < 0.01:
 					continue
-				I.append_array([b0 + p0, b0 + p0 + 1, b0 + p1, b0 + p0 + 1, b0 + p1 + 1, b0 + p1])
-		var c0: Vector3 = t * Vector3(x0, 0.0, z0)
-		var c1: Vector3 = t * Vector3(x1, 0.0, z1)
-		sem.append(Rect2(minf(c0.x, c1.x), minf(c0.z, c1.z), absf(c1.x - c0.x), absf(c1.z - c0.z)))
+				I.append_array([p0, p0 + 1, p1, p0 + 1, p1 + 1, p1])
+			tf.ji = j + 1
+		else:
+			pronta = true
+			break
+		if ate >= 0 and Time.get_ticks_usec() >= ate:
+			break
+	# (os Packed* são cópias por valor no GDScript: devolve ao dicionário o que cresceu)
+	tf.P = P
+	tf.Co = Co
+	tf.U = U
+	tf.A = A
+	tf.I = I
+	if not pronta:
+		return false
 	if I.is_empty():
-		return
+		return true
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = P
 	arr[Mesh.ARRAY_COLOR] = Co
 	arr[Mesh.ARRAY_TEX_UV] = U
 	arr[Mesh.ARRAY_INDEX] = I
+	if ate >= 0:
+		# as normais (SurfaceTool.generate_normals, ~10 ms no PC) numa linha de fundo; a malha entra no quadro em que ficar pronta
+		tf.saida = []
+		tf.tarefa = WorkerThreadPool.add_task(_terra_normais.bind(tf, arr))
+		return false
 	var st := SurfaceTool.new()
 	st.create_from_arrays(arr)
 	st.generate_normals()
+	_terra_no(tf, st.commit())
+	return true
+
+static func _terra_normais(tf: Dictionary, arr: Array) -> void:
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arr)
+	st.generate_normals()
+	tf.saida = st.commit_to_arrays()
+
+func _terra_no(tf: Dictionary, malha: Mesh) -> void:
+	var C = tf.C
 	var mi := MeshInstance3D.new()
 	mi.name = "TerraFazenda"
-	mi.mesh = st.commit()
+	mi.mesh = malha
 	mi.material_override = C._mat_terra(true) # sempre molhada: a terra preta da horta regada (André 2026-12-20: "deixa sempre ele molhadinho")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 100.0 # como a terra da horta (construcao.gd TERRA_LONGE)
 	mi.visibility_range_end_margin = 8.0
 	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	raiz.add_child(mi)
+	tf.raiz.add_child(mi)
 
 func _chao(x: float, z: float) -> float:
 	return maxf(0.0, m.terreno.relevo(x, z)) if m.terreno != null else 0.0
@@ -1475,6 +1568,7 @@ func _contar(dt: float) -> void:
 func _process_parte(dt: float) -> void:
 	_contar(dt)
 	_montar_perto(dt)
+	_passo_terras()
 	if not posicionando:
 		return
 	if not meu.is_empty() or m.heroi == null:
