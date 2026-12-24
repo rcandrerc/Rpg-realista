@@ -119,8 +119,24 @@ func sta_max() -> float:
 func em_combate() -> bool:
 	return m.tempo < combate_ate
 
-func combate() -> void:
+# segundos que faltam para poder sair do jogo (ESTAMINA.sair, André 2026-12-24: 10 s sem dar nem levar dano). Só online:
+# o servidor segura o herói no mundo do mesmo jeito se o app fechar ou a internet cair (server/index.js onLeave)
+var luta_ate := -1.0
+func falta_sair() -> int:
+	return maxi(0, ceili(luta_ate - m.tempo)) if m.online and m.online.ligado and m.h.morto <= 0.0 else 0
+
+# sair do jogo em combate é proibido: avisa e devolve true
+func preso_na_luta() -> bool:
+	var s := falta_sair()
+	if s > 0:
+		m.hud.aviso(tr("Você está em combate: dá para sair depois de %d s sem dar nem levar dano (faltam %d)") % [int(E.get("sair", 10)), s])
+	return s > 0
+
+# treino: golpe no espantalho (não prende ninguém no jogo)
+func combate(treino := false) -> void:
 	combate_ate = m.tempo + float(E.combate)
+	if not treino:
+		luta_ate = m.tempo + float(E.get("sair", 10.0))
 	if m.seguir and m.seguir.alvo != "": # bateu ou apanhou: sai do Seguir (André 2026-12-09)
 		m.seguir.combate()
 
