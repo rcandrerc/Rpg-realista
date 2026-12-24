@@ -188,6 +188,19 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
   ok(W.s.precisaKeingeam(k, t)?.tipo !== 'ajuda', 'mortes antigas não contam');
 }
 
+// 8e) Keingeam jogador, a cidade (André 24/12 12:26): numa sessão de cidade ele faz machado e picareta, funda a cidade num
+// lugar que o jogo aceita e entrega lenha e pedra na Casa do Governador, tudo pelos comandos do jogador
+{
+  const W = mundo(); const x = W.sessao(); x.o = 'cidade'; x.ate = x.de + 10 * 3600e3; W.entrar();
+  const k = W.k, jk = k.j; jk.prog.nivel = 39; W.s.cla(K.id, { acao: 'fundar', nome: 'Teste Kein' });
+  let B = null, C = null;
+  for (let m = 0; m < 120 && !C?.gov?.fim; m++) { W.segundos(60); B = W.s.baseDe(jk); C = B && W.s.cidadeDe(B); }
+  ok(jk.prog.mochila.some((o) => o?.k === 'machado') && jk.prog.mochila.some((o) => o?.k === 'picareta'), 'fez machado e picareta na mochila');
+  ok(B && !W.s.motivoLugarBase(jk, B.x, B.z, B.raca, Object.values(W.s.basesCla).filter((o) => o !== B)), `fundou a cidade num lugar válido (${B?.x}, ${B?.z})`);
+  ok(C?.gov?.fim, `entregou a Casa do Governador (${JSON.stringify(C?.gov?.m)})`);
+  ok(k.cab.s.log.some((l) => l.o === 'cidade' && /entregou/.test(l.texto)), 'o diário dele conta o que fez na cidade');
+}
+
 // 8c) "Ver clãs" do André (24/12 11:03): o Keingeam aparece na lista, com Ver (câmera) e Ver menu, só olhando; outra conta nada
 {
   const W = mundo(); W.entrar();
@@ -208,7 +221,7 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
 
 {
   const ler = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
-  const meu = ler('shared/keingeam-jogo.js');
+  const meu = ler('shared/keingeam-jogo.js') + ler('shared/keingeam-cidade.js');
   ok(!/from '\.\/(amiga|regra-bot|cla|revanche)\.js'/.test(meu), 'o jogo dele não importa o cérebro dos bots');
   ok(!/keingeam|KEINGEAM/i.test(ler('shared/amiga.js') + ler('shared/regra-bot.js')), 'o cérebro dos bots não sabe dele');
 }
