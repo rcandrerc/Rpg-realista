@@ -188,6 +188,12 @@ export class Keingeam {
     if (this.s.xp >= precisa) { this.s.xp -= precisa; this.s.nivel++; this.s.dia.saldo += 0.15; this.s.humor = lim(this.s.humor + 0.2, -1, 1); this.anotar(t, 'nivel', `subiu para o Nv ${this.s.nivel}`); this.s.dia.contou.nivel = false; saida.push({ tipo: 'nivel', nivel: this.s.nivel }); }
   }
 
+  // fundou o clã jogando de verdade (parte 4): fica contente e conta para os amigos, como conta um nível
+  fundouCla(nome, t) {
+    this.acordar(t);
+    this.s.cla = nome; this.s.dia.saldo += 0.3; this.s.humor = lim(this.s.humor + 0.3, -1, 1); this.s.dia.contou.cla = false;
+    this.anotar(t, 'cla', `fundou o clã ${nome}`);
+  }
   // subiu de nível jogando de verdade: fica contente e vai contar para os amigos
   subiuNivel(n, t) {
     this.acordar(t);
@@ -346,6 +352,7 @@ export class Keingeam {
     if (!P.amigo) return null;
     if (!P.viuHoje || P.viuHoje !== D.data) { P.viuHoje = D.data; P.ultimaPuxada = t; const dias = P.ultima ? (t - P.ultima) / DIA : 0; P.ultima = t; return this.falarCom(dias > 2 ? 'saudade' : 'oiLogin', P, t); }
     if (D.contou.nivel === false) { D.contou.nivel = true; P.ultimaPuxada = t; return this.falarCom('contaNivel', P, t); }
+    if (D.contou.cla === false) { D.contou.cla = true; P.ultimaPuxada = t; return this.falarCom('contaCla', P, t); }
     const C = K.conversa, espera = (C.puxaMin + (C.puxaMax - C.puxaMin) * (1 - K.jeito.falante * (0.6 + this.s.humor * 0.4))) * 1000;
     if (t - (P.ultimaPuxada || 0) < espera || t - (P.ultima || 0) < 5 * 60e3) return null;
     P.ultimaPuxada = t;
@@ -382,7 +389,7 @@ export class Keingeam {
     const V = HISTORIA_KEINGEAM, roupa = LORE.pecas[this.s.dia?.roupa]?.[0]?.toLowerCase() || 'roupa nova';
     return txt.replace(/\{idade\}/g, String(V.idade)).replace(/\{nomeReal\}/g, V.nomeReal).replace(/\{profissao\}/g, V.profissao).replace(/\{cidade\}/g, V.cidade).replace(/\{cachorro\}/g, V.cachorro?.nome || '').replace(/\{esposa\}/g, V.esposa || '').replace(/\{apelido\}/g, V.apelido || V.nomeReal)
       .replace(/\{nome\}/g, () => (P?.irmao && this.sorte() < (HISTORIA_KEINGEAM.irmao?.chance ?? 0)) ? HISTORIA_KEINGEAM.irmao.apelido : (P?.nome || 'você')).replace(/\{atividade\}/g, ATIVIDADES[this.s.atividade] || 'andando por aí')
-      .replace(/\{lugar\}/g, m?.lugar || this.s.lugar || 'Clareira').replace(/\{nivel\}/g, String(this.s.nivel)).replace(/\{roupa\}/g, roupa)
+      .replace(/\{lugar\}/g, m?.lugar || this.s.lugar || 'Clareira').replace(/\{nivel\}/g, String(this.s.nivel)).replace(/\{cla\}/g, this.s.cla || 'o clã').replace(/\{roupa\}/g, roupa)
       .replace(/\{arma\}/g, this.s.arma === 'Magia' ? 'cajado' : this.s.arma === 'Espada' ? 'espada' : 'caçar')
       .replace(/\{armaGosto\}/g, this.s.arma === 'Magia' ? 'Cajado. Bater de perto é pra quem não sabe mirar kk' : this.s.arma === 'Espada' ? 'Espada. Nada de cajado, isso é pra quem tem medo de chegar perto.' : 'Ainda tô testando espada e cajado. O que render mais eu fico.');
   }

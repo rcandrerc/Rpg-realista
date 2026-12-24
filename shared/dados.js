@@ -1916,10 +1916,13 @@ export const KEINGEAM = {
   amizade: { zoeira: 10, aceita: 2, recusaPesa: 0.5, humorPesa: 3, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 3 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
   humor: { volta: 0.15, sorteio: 0.35, ontem: 0.3 }, // volta: quanto por hora o humor volta ao do dia; sorteio: quanto o dia muda sozinho
   conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18, registro: 3000 }, // letras por s, s, s, falas, s
-  dia: { acorda: [7, 10], sessoes: [2, 4], sessao: [40, 150], ultimaAte: 25, // h, sessões no dia, min, hora (25 = 1h da manhã)
+  // André 24/12 03:23 BRT: "quero que ele pegue nível para eu poder fazer as coisas do meu nível com ele" -> joga mais
+  // (sessões [2, 4] x [40, 150] min viraram [3, 5] x [60, 180]) e maratona extra no dia 24 (janelas em extras)
+  dia: { acorda: [7, 10], sessoes: [3, 5], sessao: [60, 180], ultimaAte: 25, // h, sessões no dia, min, hora (25 = 1h da manhã)
     // sessão extra fora da agenda, a pedido do André (exceção, não muda a regra do dia). Datas em UTC.
     // André 2026-12-24 01:09 BRT: "Só bota pra ele logar agora pra fazer um teste" -> online até 05:00 de Brasília.
-    extras: [{ de: '2026-12-24T04:00:00Z', ate: '2026-12-24T08:00:00Z', o: 'cacar' }] },
+    extras: [{ de: '2026-12-24T04:00:00Z', ate: '2026-12-24T08:00:00Z', o: 'cacar' },
+      { de: '2026-12-24T08:00:00Z', ate: '2026-12-24T16:00:00Z', o: 'cacar' }, { de: '2026-12-24T19:00:00Z', ate: '2026-12-25T03:00:00Z', o: 'cacar' }] },
   // parte 2 (no mundo, shared/keingeam-jogo.js): joga como um jogador do modo leve, pelos mesmos comandos (anda pela estrada,
   // bate com o botão, distribui os pontos). A única ajuda que jogador não tem é o pulo quando trava (André 2026-12-23: "o
   // teleporte caso fique travado"). ligado: o servidor põe ele no mundo; false = só a cabeça (simulado)
@@ -1937,6 +1940,8 @@ export const KEINGEAM = {
     // troca (André 24/12: "tô dando trade para ele, ele não aceita"): aceita de amigo ou de quem ele gosta (apreço >= aceita),
     // não põe nada dele, tranca e confirma como jogador; ganhou algo = presente. espera: s máximos com a troca aberta
     troca: { aceita: 5, espera: 120, pensa: 2 },
+    // parte 4: o clã dele. Nomes que ele gosta (Aracaju, mar e surf da infância com o André); fica com o primeiro que o jogo aceitar
+    cla: { nomes: ['Maré de Aracaju', 'Onda Alta', 'Brasa do Nando'] },
     conversaParado: 20, // s parado e virado para quem falou com ele no Local, depois de responder (se não entrar em combate)
   },
 };
