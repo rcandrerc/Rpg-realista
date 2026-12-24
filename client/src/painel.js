@@ -537,29 +537,19 @@ function janelaCandidatos(e) {
   const cx = j.querySelector('.caixa'); cx.style.maxHeight = '86vh'; cx.style.overflowY = 'auto';
   document.body.append(j);
 }
-// o lugar da base (minimapa.gd abrir_base): o mapa geral com o verde onde cabe o MEIO da base (claBase do mundo.json do
-// jogo, em painel-base.json), tirando o território da outra raça e o que fica perto das bases que já existem. Tocar marca
-// (gruda no verde mais perto, até 24 px); o servidor confere (baseVer) e o contorno fica verde ou vermelho com o motivo
+// o lugar da base (minimapa.gd abrir_base): o mapa geral sem mancha verde nem legenda (André 2026-12-24). Tocar marca o
+// ponto; o servidor confere (baseVer) e o contorno fica verde ou vermelho com o motivo. Medidas em painel-base.json
 let mapaBase = null, baseDados = null;
 async function abrirMapaBase() {
   if (!leve.sala || !leve.ck || leve.ck.sem) return;
   if (!baseDados) { try { baseDados = await (await fetch('painel-base.json')).json(); } catch { return aviso('Não deu para abrir o mapa da base agora. Tente de novo.'); } }
-  const D = baseDados, minha = leve.ck.raca === 'geada' ? 1 : 0, outras = leve.ck.outras || [], cel = [];
-  for (let i = 0; i + 2 < D.ok.length; i += 3) {
-    const x = D.ok[i], z = D.ok[i + 1], t = D.ok[i + 2];
-    if (t !== 2 && t !== minha) continue;
-    if (outras.some(([a, b]) => Math.hypot(a - x, b - z) < D.distMin)) continue;
-    cel.push(x, z);
-  }
   abrirMapaGeral(true, true); painelLeve = '';
-  mapaBase = { cel, alvo: null, resp: null, ok: false, motivo: '' };
+  mapaBase = { alvo: null, resp: null, ok: false, motivo: '' };
   const F = leve.f; vista = limitar({ cx: F ? F.eu[0] : 0, cz: F ? F.eu[1] : 0, span: 600 });
   leve.sujo = true; desenharJogar(); desenharMapa(); animarJa();
 }
-function tocarBase(x, z, k) {
-  const C = mapaBase.cel; let m = 24 * k, a = null;
-  for (let i = 0; i < C.length; i += 2) { const d = Math.hypot(C[i] - x, C[i + 1] - z); if (d < m) { m = d; a = [C[i], C[i + 1]]; } }
-  mapaBase.alvo = a || [Math.round(x), Math.round(z)]; mapaBase.ok = false; mapaBase.motivo = ''; mapaBase.resp = null;
+function tocarBase(x, z) {
+  mapaBase.alvo = [Math.round(x), Math.round(z)]; mapaBase.ok = false; mapaBase.motivo = ''; mapaBase.resp = null;
   mandar('cla', { acao: 'baseVer', x: mapaBase.alvo[0], z: mapaBase.alvo[1] });
   leve.sujo = true; desenharJogar(); desenharMapa();
 }
@@ -568,9 +558,7 @@ function respostaBase(e) {
   B.resp = [e.x, e.z]; B.ok = !!e.ok; B.motivo = e.motivo || ''; leve.sujo = true; desenharJogar(); desenharMapa();
 }
 function desenharBase(g, P, W, span) {
-  const D = baseDados, B = mapaBase, lado = Math.max(2, (D.passo / span) * W), C = B.cel;
-  g.fillStyle = 'rgba(77,255,115,.42)';
-  for (let i = 0; i < C.length; i += 2) { const [a, b] = P(C[i], C[i + 1]); if (a < -lado || b < -lado || a > W + lado || b > g.canvas.height + lado) continue; g.fillRect(a - lado / 2, b - lado / 2, lado, lado); }
+  const D = baseDados, B = mapaBase;
   if (!B.alvo) return;
   const hc = (D.centroMax || 34) / 2, hl = (D.lote || 10) / 2, [x, z] = B.alvo, certo = !!B.resp;
   const cor = certo && B.ok ? '#4dff73' : certo ? '#ff594d' : '#ffe680';
@@ -1314,7 +1302,7 @@ function tocarMapaLeve(e) {
   if (!leve.sala || !leve.f || !quadro) return;
   const cv = $('mapa'), R = cv.getBoundingClientRect(), k = quadro.span / R.width;
   const x = quadro.cx - quadro.span / 2 + (e.clientX - R.left) * k, z = quadro.cz - (quadro.span * R.height / R.width) / 2 + (e.clientY - R.top) * k;
-  if (mapaBase) return tocarBase(x, z, k); // escolhendo o lugar da base: tocar marca (gruda no verde)
+  if (mapaBase) return tocarBase(x, z); // escolhendo o lugar da base: tocar marca
   if (mapaTotem) { // mapa do totem: só os totens respondem (até 30 px); o mesmo de novo viaja, como no jogo
     let t = null, m = 30 * k; for (const o of leve.mapa?.totens || []) { const d = Math.hypot(o.x - x, o.z - z); if (d < m) { m = d; t = o; } }
     if (!t || t.id === mapaTotem.id || !t.d) { totemSel = null; if (t && !t.d) aviso('Esse eu ainda não conheço. Vá até lá a pé uma vez e as runas guardam o caminho.'); }
@@ -2353,7 +2341,7 @@ function desenharJogar() {
   if (mapaGeral) { const x = el('button', 'fechaMapa', '✕'); x.setAttribute('aria-label', 'Fechar o mapa'); x.onclick = () => abrirMapaGeral(false); raiz.append(x); }
   if (mapaBase) { // o título e o Fundar aqui (minimapa.gd _desenhar_base)
     const tt = el('div', 'totemTopo'), B = mapaBase;
-    tt.append(el('b', null, 'Lugar da base do clã'), el('small', null, !B.alvo ? 'Verde = onde pode ficar o MEIO da base (a base inteira já cabe). Toque para marcar.' : !B.resp ? 'Conferindo...' : B.ok ? 'Cabe aqui!' : B.motivo || 'Aqui não dá'));
+    tt.append(el('b', null, 'Lugar da base do clã'), el('small', null, !B.alvo ? 'Toque no mapa para marcar o MEIO da cidade.' : !B.resp ? 'Conferindo...' : B.ok ? 'Cabe aqui!' : B.motivo || 'Aqui não dá'));
     raiz.append(tt);
     const cc = el('button', 'botaoLista', 'Cancelar'); cc.onclick = () => abrirMapaGeral(false); raiz.append(cc);
     if (B.ok && B.alvo) { const ir = el('button', 'irMarcado'); ir.append(el('small', null, 'Base do clã'), document.createTextNode('Fundar aqui ›')); ir.onclick = () => { mandar('cla', { acao: 'base', x: B.alvo[0], z: B.alvo[1] }); abrirMapaGeral(false); }; raiz.append(ir); }

@@ -90,6 +90,8 @@ var b_trocar: Button
 var b_google: Button
 var linha_giro: HBoxContainer # círculo girando + aviso enquanto entra (login)
 var giro: Control
+var abertura: AberturaSimbolo # símbolo AOE animado na capa (André 2026-12-24)
+var _trava_abertura: Control # segura os toques enquanto a abertura roda (toque = pular)
 var capa: TextureRect # arte do Aethra atrás da tela de login (pedido do André: login com arte, não com o jogo já aparecendo)
 var carregando: Label # "Conectando…" em cima da capa enquanto ainda não dá para mostrar o jogo
 # André (2026-11-03): ao abrir, o jogo não pode aparecer antes da tela de login / troca de conta / criador.
@@ -133,6 +135,12 @@ func _ready() -> void:
 	rede.iniciar(true)
 
 # ---------- tela de login ----------
+func _abertura_fim() -> void:
+	if is_instance_valid(_trava_abertura):
+		_trava_abertura.queue_free()
+	var tw := create_tween()
+	tw.tween_property(painel, "modulate:a", 1.0, 0.6)
+
 func montar_tela() -> void:
 	tela = CanvasLayer.new()
 	tela.layer = 5
@@ -146,6 +154,12 @@ func montar_tela() -> void:
 	capa.mouse_filter = Control.MOUSE_FILTER_STOP # os toques não passam para o jogo
 	capa.visible = false
 	tela.add_child(capa)
+	# André 2026-12-24: sai a ruiva e a paisagem; entra o símbolo AOE animado ("Anel de fogo", abertura_simbolo.gd).
+	# A capa antiga fica guardada em ui/ (capa_age_of_embers.jpg) e o fundo da capa vira o fundo escuro da abertura.
+	capa.texture = load("res://ui/abertura/fundo.jpg")
+	abertura = AberturaSimbolo.new()
+	capa.add_child(abertura)
+	abertura.terminou.connect(_abertura_fim)
 	# direitos autorais (André 2026-11-14: "all rights reserved, para garantir"): linha pequena embaixo, some com a capa
 	var direitos := Label.new()
 	direitos.text = "© 2026 André Coutinho. Todos os direitos reservados."
@@ -283,6 +297,20 @@ func montar_tela() -> void:
 	col.add_child(aviso_login)
 	painel.visible = false
 	tela.add_child(painel)
+	# o painel de login só aparece no fim da abertura (o símbolo vai para a esquerda e abre lugar); até lá um toque
+	# em qualquer lugar pula a animação, sem apertar botão escondido
+	painel.modulate.a = 0.0
+	_trava_abertura = Control.new()
+	_trava_abertura.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_trava_abertura.mouse_filter = Control.MOUSE_FILTER_STOP
+	_trava_abertura.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventScreenTouch or ev is InputEventMouseButton) and ev.pressed:
+			abertura.pular())
+	tela.add_child(_trava_abertura)
+	_trava_abertura.visible = false
+	capa.visibility_changed.connect(func():
+		if is_instance_valid(_trava_abertura):
+			_trava_abertura.visible = capa.visible)
 
 # botão branco como o do Google, com o G colorido à esquerda
 func _estilo_google(b: Button) -> void:
@@ -1100,6 +1128,7 @@ func outro(j: Dictionary) -> void:
 		else:
 			o.montaria.remover()
 			o.montaria = null
+			m.titulos.subir(o.no, o.placa, 0.0)
 		o.modo = "" # arruma as armas de novo
 	var modo := str(j.get("modo", "Espada"))
 	if modo != o.modo:
@@ -2328,6 +2357,7 @@ func _soltar_corpo(o: Dictionary) -> void:
 	if o.get("montaria") != null:
 		o.montaria.remover()
 		o.montaria = null
+		m.titulos.subir(o.no, o.placa, 0.0) # o corpo guardado volta com a placa no lugar
 	var l: Array = _guardados.get(o.visual, [])
 	if l.size() >= GUARDADOS_MAX or not is_instance_valid(o.no):
 		if is_instance_valid(o.no):
@@ -2450,6 +2480,7 @@ func _passo(dt: float) -> void:
 		o.vel_m = lerp(float(o.get("vel_m", 0.0)), min(v_o, 12.0), min(1.0, dt_pos * 6.0))
 		if o.get("montaria") != null: # o lobo anda no ritmo do que o corpo andou de verdade neste quadro
 			o.montaria.passo(dt, o.vel_m)
+			m.titulos.subir(o.no, o.placa, o.montaria.alto_placa)
 		else:
 			_passo_no_ritmo(o.anim, o.vel_m, PASSO_HUMANO[0], PASSO_HUMANO[1])
 	tp = _marca("on:outros", tp)

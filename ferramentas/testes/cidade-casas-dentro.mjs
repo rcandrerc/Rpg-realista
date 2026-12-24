@@ -14,12 +14,13 @@ const C = CLAS_NPC.find((c) => c.id === 'chama'), B = s.baseDoClaNpc(C);
 const Cd = s.cidadeDe(B); delete Cd.gov; Cd.pr = []; B.nv = 5;
 const tipos = Object.entries(CIDADE.predios).filter(([, T]) => CIDADE.dentro[T.m]).map(([t]) => t);
 ok(['lenhador', 'pedreira', 'pescador', 'celeiro'].every((t) => tipos.includes(t)) && tipos.length >= 8, `tipos de casa de entrar: ${tipos.join(', ')}`);
-// uma de cada tipo, cada uma num giro diferente, longe umas das outras
+// uma de cada tipo, cada uma num giro diferente, longe umas das outras (até 56 m do centro: a cidade da Chama saiu de cima
+// da fazenda, PR #1816, e perto dela há menos lugar livre)
 const postas = [];
 let k = 0;
 for (const t of tipos) for (const r of [0, 1, 2, 3]) {
   let feito = false;
-  for (let d = 14; d <= 44 && !feito; d += 3) for (let a = 0; a < 36 && !feito; a++) {
+  for (let d = 14; d <= 56 && !feito; d += 3) for (let a = 0; a < 36 && !feito; a++) {
     const lx = Math.round(Math.cos(a / 36 * 6.283 + k) * d), lz = Math.round(Math.sin(a / 36 * 6.283 + k) * d);
     if (!motivoPredio(B, t, lx, lz, r)) { s.porPredio(B, { t, x: B.x + lx, z: B.z + lz, r }); const p = Cd.pr[Cd.pr.length - 1]; if (p && p.lx === lx && p.lz === lz) { delete p.obra; postas.push({ t, r, p }); feito = true; } }
   }

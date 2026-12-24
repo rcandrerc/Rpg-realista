@@ -79,7 +79,7 @@ export const KeingeamBolsa = {
   tralhaKeingeam(j) {
     const p = j.prog, l = [], temBau = !!this.baseDe?.(j), visto = {};
     p.mochila.forEach((it, i) => {
-      if (!it || it.cad || it.h) return;
+      if (!it || it.cad) return;
       if (it.k === 'tomo') { if (!HABS[it.h] || (p.habs?.[it.h]?.nv || 1) >= it.nv) l.push(i); return; }
       if (ehEquip(it.k) || O().vende.includes(it.k) || /^semente_/.test(it.k)) { l.push(i); return; }
       if (!temBau && O().guarda.includes(it.k)) { visto[it.k] = (visto[it.k] || 0) + (it.n || 1); if (visto[it.k] > O().sobra) l.push(i); }
@@ -111,7 +111,7 @@ export const KeingeamBolsa = {
     if (!k.leilaoDesde) k.leilaoDesde = t;
     if (t - k.leilaoDesde > S.desiste * 60e3) { k.leilaoT = t + S.cada * 60e3; k.leilaoDesde = 0; return null; }
     if (!this.pertoDoLeiloeiro(j)) {
-      if (!k.leilaoPorta && dist(N.porta, j) < 1.8) k.leilaoPorta = 1;
+      if (!k.leilaoPorta && dist(N.porta, j) < 2.5) k.leilaoPorta = 1; // o jogo considera chegado a uns 2 m
       if (dist(N, j) > 20) k.leilaoPorta = 0;
       const nome = k.leilaoPorta ? 'leiloeiro' : 'portaLeilao';
       if (!j.leveRota || k.noAlvo !== nome) { k.noAlvo = nome; this.leveIrKein(j, k.leilaoPorta ? N : N.porta); }
@@ -131,11 +131,10 @@ export const KeingeamBolsa = {
   },
   // mochila enchendo e Baú do Clã na base: guarda o material útil (na sessão de cidade, o que ele está usando na obra fica)
   guardarUtilKeingeam(j, t) {
-    const p = j.prog, S = O(), B = this.baseDe?.(j); if (!B || p.mochila.filter((o) => !o).length > S.livres) return null;
-    if (t < (this.kein.bauCheioT || 0)) return null;
+    const p = j.prog, S = O(), B = this.baseDe?.(j); if (!B || t < (this.kein.bauCheioT || 0)) return null;
     const usa = K.jogo.cidade.sessoes.includes(this.kein.cab.s.atividade) ? S.obra : [];
     const lista = p.mochila.map((it, i) => (it && !it.cad && !it.h && S.guarda.includes(it.k) && !usa.includes(it.k) ? i : -1)).filter((i) => i >= 0);
-    if (!lista.length) return null;
+    if (!lista.length || (lista.length < S.pilhas && p.mochila.filter((o) => !o).length > S.livres)) return null; // enchendo, ou já com muita pilha
     return this.noBauKeingeam(j, B, 'guardaUtil', 'guarda o que é útil no Baú do Clã', () => {
       const antes = p.mochila.filter(Boolean).length; this.bau(K.id, { cla: 1, acao: 'guardar', lista });
       if (p.mochila.filter(Boolean).length >= antes) this.kein.bauCheioT = t + 60 * 60e3; // baú cheio: tenta daqui a 1 h

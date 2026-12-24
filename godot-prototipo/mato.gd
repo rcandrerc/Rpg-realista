@@ -415,7 +415,7 @@ func _chao_de_grama(x: float, z: float, sorte: float) -> float:
 				return NAN
 			mapa_hoje = c.b > 0.5
 	if mapa_hoje:
-		if m.peso_vila(x, z) > 0.2 or m.fora_do_plano(x, z):
+		if m.peso_vila(x, z) > 0.08 + sorte * 0.5 or m.fora_do_plano(x, z): # o capim fica ralo até a terra, sem linha reta
 			return NAN
 		# chão de floresta: bem mais ralo que o campo
 		if sorte > 0.3 and _na_mata(x, z):

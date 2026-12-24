@@ -142,7 +142,7 @@ export const KeingeamCidade = {
     const p = j.prog, F = FORNALHA.receitas.minerio_ferro, mo = (k) => contar(p.mochila, k), slot = (k) => p.mochila.findIndex((o) => o?.k === k);
     const carvao = Math.ceil(barras * F.dur / FORNALHA.combustivel.carvao) + 1, nC = Math.max(0, carvao - mo('carvao') - this.carvaoNoForno(p.fornosPub?.[E.id])), lenha = nC * FORNALHA.receitas.lenha.usa + Math.ceil(nC * FORNALHA.receitas.lenha.dur / FORNALHA.combustivel.lenha) + 1;
     if (barras > 0 && nC > 0 && mo('lenha') < lenha) return this.juntarKeingeam(j, 'lenha', lenha, `junta lenha para o carvão (${mo('lenha')}/${lenha})`);
-    if (dist(E, j) > LOTE.estacaoDist) { /* o forninho é sólido: vale a distância que o jogo aceita */ if (!j.leveRota || this.kein.noAlvo !== 'forno') { this.kein.noAlvo = 'forno'; this.leveIrKein(j, E); } return { o: 'irForno', texto: 'vai ao forninho da ferraria' }; }
+    if (dist(E, j) > LOTE.estacaoDist + 0.4) { /* o forninho é sólido: vale a distância que o jogo aceita */ if (!j.leveRota || this.kein.noAlvo !== 'forno') { this.kein.noAlvo = 'forno'; this.leveIrKein(j, E); } return { o: 'irForno', texto: 'vai ao forninho da ferraria' }; }
     if (j.leveRota) this.leveParar(K.id, null);
     const forno = (m) => this.forno(K.id, { p: E.id, ...m });
     forno({ acao: 'abrir' }); // a fornalha anda até agora
@@ -259,7 +259,7 @@ export const KeingeamCidade = {
     if (this.pertoBauBase?.(j)) { if (j.leveRota) this.leveParar(K.id, null); k.bauPorta = 0; fn(); return { o, texto }; }
     const porta = b.arm && this.portaArmazemKeingeam(B);
     let alvo = b, nome = 'bau';
-    if (porta && !k.bauPorta) { if (dist(porta, j) < 1.6) k.bauPorta = 1; else { alvo = porta; nome = 'portaBau'; } }
+    if (porta && !k.bauPorta) { if (dist(porta, j) < 2.2) k.bauPorta = 1; else { alvo = porta; nome = 'portaBau'; } }
     if (!j.leveRota || k.noAlvo !== nome) { k.noAlvo = nome; this.leveIrKein(j, alvo); }
     if (dist(b, j) > 12) k.bauPorta = 0; // saiu (ou nem chegou): a porta de novo
     return { o: 'irBau', texto: 'vai até o Baú do Clã' };

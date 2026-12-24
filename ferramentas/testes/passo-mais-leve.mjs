@@ -126,6 +126,15 @@ import { acharLugarBase } from '../../shared/base.js';
 import { dentroDosTuneis, chaoDosTuneis, TUNEL } from '../../shared/caverna.js';
 import { Visao, VISAO } from '../../server/visao.js';
 import { limites } from '../../shared/cerebro.js';
+// 24/12 (verificação do GitHub em 5 min): este arquivo levava 6-7 min sozinho, mais que uma fatia inteira. As partes 10 em
+// diante (cada uma uma conferência à parte, depois do mesmo começo) se dividem em 3 arquivos que rodam em paralelo:
+// passo-mais-leve.mjs (1/3), passo-mais-leve-2.mjs (2/3) e passo-mais-leve-3.mjs (3/3). Juntos conferem tudo.
+// Rodar tudo num processo só: PARTES=todas node ferramentas/testes/passo-mais-leve.mjs
+const PARTE = (process.env.PASSO_LEVE_PARTE || '1/3').split('/').map(Number);
+const DONO = [-1, 0, 0, 0, -1, 0, 0, 0, 2, 2, 1, 2, 2, 1, 1, 0]; // parte de cada bloco (a partir da 10), pelo tempo de cada um (PARTE_TEMPO no log); -1 = em todas: a 0 e a 4 (9 s) deixam o mundo que as outras usam
+const parte = (n) => process.env.PARTES === 'todas' || DONO[n] === -1 || (DONO[n] ?? n % PARTE[1]) === PARTE[0] - 1;
+let marcaT = performance.now(), marcaN = -1;
+const marcar = (n) => { if (marcaN >= 0 && parte(marcaN)) console.log(`PARTE_TEMPO ${marcaN} ${Math.round(performance.now() - marcaT)} ms`); marcaT = performance.now(); marcaN = n; };
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 let semente = 20261207;
@@ -409,7 +418,8 @@ ok(ruinsV === 0 && msgs === 1200, `envio: as ${msgs} mensagens iguais com o text
 ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celular é montado (${montados} de ${corpos})`);
 
 // ---------- 10: peças sólidas dos terrenos contra a conta de antes (o chão passando por todas as rochas e casas) ----------
-{
+marcar(0);
+if (parte(0)) {
   const tipoP = (k) => CONSTRUCOES[k]?.tipo || 'movel', g = CASA.grade / 2;
   const maiorAntes = (x, z, h) => { for (const r of T.rochas) { const a = T.alturaNa(r, x, z); if (a > h) h = a; } for (const r of T.casas) { const a = T.alturaNa(r, x, z); if (a > h) h = a; } return h; };
   const chaoAntes = (x, z) => maiorAntes(x, z, chaoDaVila(x, z));
@@ -516,7 +526,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 11: bot indo para o campo (busca até 10 m) e loteDaAmiga contra os de antes ----------
-{
+marcar(1);
+if (parte(1)) {
   const A = NPC_VIDA.aventura, janelas = s.amigosIa.filter((x) => x.amiga && x !== s);
   // a decisão da ida (passoSozinhoAmiga): monstro a menos de 10 m dele = briga com ele; senão segue para o campo
   const briga = (a, j) => (a && Math.hypot(a.x - j.x, a.z - j.z) < 10 ? a : null);
@@ -633,7 +644,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 12: os clãs bot vão para o banco uma vez por minuto, com o estado do fim (cla.js passoClasNpc) ----------
-{
+marcar(2);
+if (parte(2)) {
   const P = Object.getPrototypeOf(s), Q = { ruins: 0, chamadas: 0, todos: 0, antesTodos: 0, um: 0, quietas: 0, mexeu: 0, erro: 0, natural: 0, natGrav: 0 };
   // cada gravação: o estado (JSON) e se veio do próprio passoClasNpc (o fim do minuto) ou de uma conta dentro dele (jantar,
   // caravana, baú... essas gravam como antes)
@@ -696,7 +708,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 13: a busca do bot caçando vai só até a borda de lá do campo (amiga.js alvoSozinhoAmiga) ----------
-{
+marcar(3);
+if (parte(3)) {
   const janelas = s.amigosIa.filter((x) => x.amiga && x !== s), A = NPC_VIDA.aventura;
   const f64 = new Float64Array(1), u64 = new BigUint64Array(f64.buffer);
   const vizinho = (x, k) => { f64[0] = x; u64[0] = x > 0 ? u64[0] + BigInt(k) : u64[0] - BigInt(k); return f64[0]; }; // o número k acima (k < 0: abaixo)
@@ -742,7 +755,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 14: lugar de recurso do bot com a distância primeiro (amiga.js lugarRecursoAmiga) ----------
-{
+marcar(4);
+if (parte(4)) {
   // lugarRecursoAmiga de antes (até 07/12): as perguntas em todos do tipo, a distância no fim
   const lugarAntes = (S, j, R, menos = null) => {
     let melhor = null, md = Infinity;
@@ -826,7 +840,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 15: o chão das peças guardado por ponto (simulacao.js chaoSemCasas) e a vila pelo maior raio (dados.js vilaEm) ----------
-{
+marcar(5);
+if (parte(5)) {
   // vilaEm e o chão da vila de antes (até 07/12): a conta do ângulo em todas as vilas
   const vilaAntes = (x, z) => { for (const V of VILAS_TERRENO) if (Math.hypot(x - V.area.x, z - V.area.z) <= raioNaDirecao(V.area, Math.atan2(z - V.area.z, x - V.area.x))) return V; return null; };
   const chaoVilaAntes = (x, z) => (vilaAntes(x, z)?.mundo || naBaseCla(x, z) ? Math.max(0, alturaMontanha(x, z)) : 0);
@@ -911,7 +926,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 16: o telhado das casas de jogador só nas células da caixa dele (terreno.js porCaixa) ----------
-{
+marcar(6);
+if (parte(6)) {
   // as contas de antes (até 07/12): as peças de `sempre` (o telhado de cada casa de jogador) em todo ponto, depois as da
   // célula de 8 m. A grade guarda as duas listas como antes (sempre e m)
   const k8 = (x, z) => Math.floor(x / 8) * 10007 + Math.floor(z / 8);
@@ -1027,7 +1043,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 17: as árvores batidas no envio (visao.js Veio): a chave e o texto de cada uma só para o celular perto ----------
-{
+marcar(7);
+if (parte(7)) {
   // o envio de antes: cada veio da foto com o lugar (onde) e a chave e o texto prontos a cada passo (o resto do envio é o mesmo)
   class VisaoAntes extends Visao {
     preparar(foto, eventos) {
@@ -1098,7 +1115,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 18: o monstro procura o jogador mais perto na cópia compacta das posições (simulacao.js posJogadores) ----------
-{
+marcar(8);
+if (parte(8)) {
   const maisPertoP = Object.getPrototypeOf(s).maisPerto;
   const L18 = { passos: 0, perguntas: 0, janela: 0, ruins: 0, ruinsAntes: 0, achou: 0, velha: 0, copias: 0, empates: 0, empateA: 0, empateB: 0, especiais: 0, mexidos: 0, borda: 0, bordaAchou: 0, diretas: 0, ruinsD: 0, achouD: 0 };
   // quatro jogadores de verdade (os bots fora de time não são alvo de monstro): dois para o empate, um que o boss de mentira
@@ -1219,7 +1237,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
     `perguntas diretas com a cópia iguais às de antes em ${L18.diretas} casos (${L18.achouD} com alvo; x e z sem número, infinitos, -0, 1e200, empates e máximos 0, -1, sem número e infinito) e em ${L18.borda} pontos da borda do máximo (Math.hypot abaixo, dx² + dz² acima: todos achados)`);
 }
 // ---------- 19: os bots e os heróis procuram monstro na cópia compacta das posições dos monstros (simulacao.js posInimigos) ----------
-{
+marcar(9);
+if (parte(9)) {
   const Pr = Object.getPrototypeOf(s), inimigoPertoP = Pr.inimigoPerto, maisPertoP = Pr.maisPerto, colidirCorposP = Pr.colidirCorpos;
   const passoJantaresP = Pr.passoJantares, passoTrocasP = Pr.passoTrocas, passoJogadorP = Pr.passoJogador;
   const L19 = { passos: 0, perto: 0, pertoJ: 0, ruinsP: 0, achouP: 0, mais: 0, maisJ: 0, ruinsM: 0, achouM: 0, esbarra: 0, ruinsE: 0, mexeuE: 0, fora: 0,
@@ -1426,7 +1445,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 20: a foto do mundo sem objetos de passagem (simulacao.js foto) contra a foto de antes ----------
-{
+marcar(10);
+if (parte(10)) {
   const r2a = (n) => Math.round(n * 100) / 100, TAUa = Math.PI * 2;
   const fotoAntes = (S) => { // a foto de antes (shared/simulacao.js foto até 07/12, o S é a Simulacao)
     const roupa = (eq) => ['cabeca', 'corpo', 'pernas', 'pes', 'capa'].map((l) => (eq?.[l] ? eq[l].k + eq[l].r : '')).filter(Boolean).join(',');
@@ -1562,7 +1582,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 21: o esbarrão de quem anda com o x e o z numa variável (simulacao.js colidirCorpos, na janela) ----------
-{
+marcar(11);
+if (parte(11)) {
   // um boss de mundo (o maior empurrão: 1,75 m) com o herói quase no centro dele e monstros depois dele na lista: o boss joga o
   // herói para perto de um monstro que estava fora da caixa de M no começo. Só acha esse monstro quem lê o x e o z do herói de
   // novo depois de cada empurrão; o "parado" daqui (a caixa sempre com o x e o z do começo) conta quantas vezes o teste passa por isso
@@ -1618,7 +1639,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 22: os sentidos do bot só com os monstros que contam (simulacao.js inimigosDePerto) e a guerra pela distância (inimigoPerto) ----------
-{
+marcar(12);
+if (parte(12)) {
   // o código de antes (a main de 07/12, 413843e: inimigosDe, inimigoPerto e amiga.js sentidosAmiga), aqui no teste
   const ehAlvoV = (S, o, jog, sub, cr, T) => !o.morto && !o.criando && !(o.tipo === 'jogador' && o.entrandoAte > T) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
     && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr);
@@ -1825,7 +1847,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 23: o lugar de cada árvore batida guardado no envio (visao.js lugaresVeios) enquanto os coletáveis não mudam ----------
-{
+marcar(13);
+if (parte(13)) {
   // o MapaContado é um Map: a mesma ordem, o mesmo tamanho, nada nas chaves do objeto nem no texto; conta set, delete e clear
   const MC = s.coletaveis.constructor, mc = new MC([['b', 1], ['a', 2], ['b', 3]]), mp = new Map([['b', 1], ['a', 2], ['b', 3]]);
   const igualMap = () => JSON.stringify([...mc]) === JSON.stringify([...mp]) && mc.size === mp.size && mc instanceof Map && Object.keys(mc).length === 0 && JSON.stringify(mc) === '{}';
@@ -1914,7 +1937,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 24: os monstros da foto montados só para quem precisa (simulacao.js foto com preguica, visao.js MonstrosDaFoto) ----------
-{
+marcar(14);
+if (parte(14)) {
   const r2a = (n) => Math.round(n * 100) / 100, TAUa = Math.PI * 2;
   // o monstro na foto de antes (shared/simulacao.js foto até 08/12), escrito aqui
   const fotoInimigoAntes = (e) => {
@@ -2054,7 +2078,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 }
 
 // ---------- 25: o tiro sem montar a lista (simulacao.js acertosTiro, lugaresTiro) contra a volta de antes ----------
-{
+marcar(15);
+if (parte(15)) {
   const r2b = (n) => Math.round(n * 100) / 100;
   // o passoProjeteis de antes (a main de 08/12, 1c80cf4), aqui no teste: a cada passo, cada tiro passava pela lista inteira
   // de inimigosDe do dono. A lista é a regra de hoje (this.inimigosDe): se ela mudar e o tiro não, este teste pega
@@ -2305,3 +2330,4 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   });
   Math.random = R0; Date.now = D0;
 }
+marcar(99);

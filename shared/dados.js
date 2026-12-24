@@ -1991,10 +1991,10 @@ export const KEINGEAM = {
     // shared/keingeam-bolsa.js): a cada `cada` s lê Tomo e veste o que deixa mais forte (ganho > `ganho`); vai ao ferreiro
     // vender a tralha (e o que está em `vende`) com `livres` lugares ou menos na mochila ou `tralha` itens, e consertar peça
     // com durabilidade <= `gasta`
-    // `reserva` = ouro que sobra ao comprar página da mochila; `guarda` = material útil, vai para o Baú do Clã quando enche
+    // `reserva` = ouro que sobra ao comprar página da mochila; `guarda` = material útil, vai para o Baú do Clã quando enche ou passa de `pilhas`
     // (`obra`: fica com ele na sessão de cidade), sem baú vende o que passa de `sobra`; leilao: peça de raridade >= `raro` e
     // Tomo, até `longe` m, uma ida a cada `cada` min, desiste em `desiste` min
-    bolsa: { ligado: true, cada: 20, ganho: 0.01, livres: 6, tralha: 6, gasta: 0.3, reserva: 200, sobra: 50,
+    bolsa: { ligado: true, cada: 20, ganho: 0.01, livres: 6, tralha: 6, pilhas: 12, gasta: 0.3, reserva: 200, sobra: 50,
       vende: ['carne', 'peixe', 'lambari', 'tilapia', 'traira', 'sardinha', 'robalo', 'garoupa', 'maca', 'resina'],
       guarda: ['couro', 'tecido', 'fragmento', 'cristal', 'minerio_ferro', 'minerio_cobre', 'barra_ferro', 'barra_cobre', 'barra_aco', 'carvao', 'lenha', 'pedra', 'selo_partido', 'catalisador_memoria',
         'selo_raro', 'selo_epico', 'selo_lendario', 'selo_mitico', 'runa_rara', 'runa_epica', 'runa_lendaria', 'runa_mitica'],
@@ -2009,6 +2009,7 @@ export const KEINGEAM = {
     distancia: { magia: 7, perto: 3.2, recuaCada: 5 }, // o cajado bate de longe: fica a uns 7 m; mais perto que 3,2 m ele recua
     campoLonge: 260, campoAcima: 0, presaAcima: 1, // campo até campoLonge m e até campoAcima nível acima do dele; monstro até presaAcima acima
     testaArma: { troca: 6, min: 12 }, // no começo alterna espada e cajado a cada troca min de jogo; com min min de cada, fica com a que rendeu mais (abates/min, mortes pesam)
+    reto: { ate: 14, volta: 3 }, // alvo a até 14 m e caminho 3x mais longo (+10 m): vai reto
     trava: { seg: 15, raio: 1.5, pulo: 5, desiste: 3 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
     lutaJunto: { raio: 15, entre: 2 * 60 }, // lutou perto de alguém da mesma raça: conta como luta junto (no máximo 1 vez a cada entre s)
     salvar: 30, // s entre os saves

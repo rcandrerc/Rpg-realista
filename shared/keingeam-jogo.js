@@ -210,7 +210,14 @@ export const KeingeamMundo = {
     const k = this.kein, novo = J.cla.nomes[Math.floor(k.cab.sorte() * J.cla.nomes.length)];
     this.logCla?.(c, `Clã ${c.n} agora se chama ${novo}`); c.n = novo; k.cab.s.cla = novo; k.sujo = true;
   },
-  leveIrKein(j, p, extra = {}) { j.leveIrT = -9; this.leveIr(K.id, { x: p.x, z: p.z, nome: '', ...extra }); },
+  leveIrKein(j, p, extra = {}) {
+    j.leveIrT = -9; this.leveIr(K.id, { x: p.x, z: p.z, nome: '', ...extra });
+    // alvo do lado e o caminho dando a volta pela estrada lá longe (dentro do Armazém: 8 m virava 130 m e ele nunca chegava
+    // ao Baú do Clã): vai reto, como quem anda pelo analógico; se prender, o destrava resolve
+    const R = j.leveRota, d = dist(p, j); if (!R?.pontos?.length || d > J.reto.ate) return;
+    let anda = 0, de = j; for (const q of R.pontos) { anda += dist(q, de); de = q; }
+    if (anda > d * J.reto.volta + 10) { R.pontos = [{ x: p.x, z: p.z }]; R.i = 0; }
+  },
   // o campo do nível dele (mais alto que ele aguenta, na terra dele, não muito longe); recalcula quando sobe de nível
   campoKeingeam(j) {
     const k = this.kein;
