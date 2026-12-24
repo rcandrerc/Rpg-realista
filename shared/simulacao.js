@@ -563,7 +563,7 @@ export class Simulacao {
     for (let t = 0; t < 16; t++) {
       const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * (d.centros ? d.rg : d.r * d.ate), [cx, cz] = d.centros ? d.centros[vg.g] : [d.x, d.z], x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       if (!inicio && [...this.jogadores.values()].some((j) => !j.morto && Math.hypot(j.x - x, j.z - z) < d.longe)) continue;
-      if (this.obstaculos.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + 0.8) || !dentroDoMapa(this.mapa, x, z, 2.2)) continue;
+      if (this.obstaculos.some((k) => Math.abs(k.x - x) < k.r + 0.9 && Math.hypot(k.x - x, k.z - z) < k.r + 0.8) || !dentroDoMapa(this.mapa, x, z, 2.2)) continue;
       if (d.centros && naAreaSegura(x, z)) continue; // grupo espalhado que encosta numa cidade de clã ou totem: lá dentro não nasce
       // covil dentro de caverna do mundo grande: nasce no túnel, longe da parede
       const C = d.tunel && TUNEIS.find((t) => t.id === d.tunel), c = C && noTunel(C, x, z);

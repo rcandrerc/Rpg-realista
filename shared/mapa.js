@@ -28,10 +28,14 @@ function noSegmento(c, x, z) {
 // (x, z) cai dentro de alguma área ou corredor com "margem" metros de folga da borda DELA?
 // 24/12: antes da conta da borda (atan2, seno das ondas) descarta a área longe demais pelo maior raio que ela pode ter
 // (o mesmo resultado; a abertura do servidor e de cada teste fazia milhões dessas contas)
+const RAIO_MAX = new WeakMap();
 function raioMaximo(a) {
   if (a.rx == null) return a.r;
+  const g = RAIO_MAX.get(a);
+  if (g && g.rx === a.rx && g.rz === a.rz && g.lobos === a.lobos) return g.r; // guardado enquanto a área não muda
   let r = Math.max(a.rx, a.rz);
   for (const [, amp] of a.lobos || []) r *= 1 + Math.abs(amp);
+  RAIO_MAX.set(a, { rx: a.rx, rz: a.rz, lobos: a.lobos, r });
   return r;
 }
 function dentroDeAlguma(F, x, z, margem) {

@@ -3,7 +3,7 @@
 // atacar". Confere, sala por sala: os bots batem em toda onda, os monstros batem no time, ninguém sai da dungeon (a sala 8 da
 // Forja passa da beirada do mundo: o voltarParaGrade punha o recruta no mar lá em cima) e ninguém fica a mais de 30 m do
 // herói (lá embaixo a rota das estradas de cima mandava o recruta para dentro da rocha: shared/rota.js -> rotaNaDungeon).
-// Uso: node ferramentas/testes/dungeon-andar.mjs [id...]   (sem id: forja, velados e montanha)
+// Uso: node ferramentas/testes/dungeon-andar.mjs [id...]   (sem id: forja; os velados e a montanha nos -2 e -3)
 import './_relogio-fixo.mjs';
 import './_tudo-aberto.mjs';
 import { Simulacao, MAPA_CLAREIRA, REPUTACAO, DUNGEONS, CORRIDA } from '../../shared/index.js';
@@ -11,7 +11,9 @@ import { noDungeon } from '../../shared/dungeon.js';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 if (process.argv.length < 3 || process.argv.length > 3) { // cada dungeon num processo (mundo novo)
-  const ids = process.argv.length > 3 ? process.argv.slice(2) : ['forja', 'velados', 'montanha'];
+  // 24/12 (verificação do GitHub em 5 min): uma dungeon por arquivo, em paralelo: este anda a forja, dungeon-andar-2.mjs os
+  // velados e dungeon-andar-3.mjs a montanha. As três num processo só: DUNGEON_ANDAR=forja,velados,montanha
+  const ids = process.argv.length > 3 ? process.argv.slice(2) : (process.env.DUNGEON_ANDAR || 'forja').split(',');
   for (const id of ids) { const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), id], { stdio: ['ignore', 'inherit', 'inherit'] }); if (r.status) process.exitCode = 1; }
   process.exit(process.exitCode || 0);
 }
