@@ -543,7 +543,10 @@ export const Amiga = {
     const v = ia.viagem, vw = v?.rota?.[v.i];
     const alvo = ia.portao?.[0] || (ia.fase === 'andar' && !v && !ia.av && ia.rota?.[0]) || ia.mira || (vw && Number.isFinite(vw.x) ? vw : null); // "andar" pela estrada: o ponto da viagem (muroBaseAmiga)
     if (alvo && Math.hypot(alvo.x - j.x, alvo.z - j.z) < Q.raio + 0.5) return; // já está no ponto (encostado no carrinho, no baú, no dono)
-    if (this.todos?.().some((o) => o !== j && !o.morto && Math.hypot(o.x - j.x, o.z - j.z) < 1.5)) return; // gente colada nele: não é parede
+    // gente colada nele: não é parede. Menos outro bot que também quer andar: dois bots presos juntos no mesmo canto se
+    // seguravam um ao outro para sempre (2026-12-24, teste dungeon-cla-bots: Cecília e Sabrina 50 s grudadas num canto da Fenda)
+    const querAndar = (o) => o.ia && o.entrada && Math.hypot(o.entrada.mx, o.entrada.mz) > 0.15;
+    if (this.todos?.().some((o) => o !== j && !o.morto && !querAndar(o) && Math.hypot(o.x - j.x, o.z - j.z) < 1.5)) return;
     const dx = alvo ? alvo.x - j.x : e.mx, dz = alvo ? alvo.z - j.z : e.mz;
     const naAgua = fundoAgua(j.x, j.z) > AGUA.peito - 0.3;
     // nunca atravessa a paliçada ou o muro de uma base: do lado de fora fica fora, de dentro fica dentro (para sair, o portão)

@@ -238,8 +238,12 @@ ok(!Object.values(bg.donos).length, 'os membros do clã bot não ganham lote (ci
   const antes = alturaMontanha(p.x + 20, p.z - 20);
   s9.cla('G', { acao: 'base', x: p.x, z: p.z });
   const C = s9.chaoBases[s9.baseDe(g).k];
-  let mx = 0; for (let dx = -30; dx <= 30; dx += 5) for (let dz = -30; dz <= 30; dz += 5) mx = Math.max(mx, Math.abs(alturaMontanha(p.x + dx, p.z + dz) - C.y));
-  ok(C.y != null && mx < 0.6, `o chão da base fica nivelado (desvio ${mx.toFixed(2)} m, com a ondinha)`);
+  // perto da estrada, do mar e do rio o chão volta ao de antes (estrada intocável, André 2026-12-24:
+  // ferramentas/testes/estrada-intocavel.mjs): aqui só o que fica longe deles
+  const { distEstrada, fatorEstrada } = await import('../../shared/terrapleno.js'), { gradeDoMundo, alturaOrigGrade } = await import('../../shared/relevo.js');
+  const GG = gradeDoMundo(), DD = distEstrada(GG), longe = (x, z) => { const i = Math.floor((x - GG.x0) / GG.passo), j = Math.floor((z - GG.z0) / GG.passo); for (let a = 0; a <= 1; a++) for (let b = 0; b <= 1; b++) { const k = (j + b) * GG.nx + i + a; if (fatorEstrada(GG, DD[k], C.y - alturaOrigGrade(k)) < 1) return false; } return true; };
+  let mx = 0, vistos = 0; for (let dx = -30; dx <= 30; dx += 5) for (let dz = -30; dz <= 30; dz += 5) if (longe(p.x + dx, p.z + dz)) { vistos++; mx = Math.max(mx, Math.abs(alturaMontanha(p.x + dx, p.z + dz) - C.y)); }
+  ok(C.y != null && mx < 0.6, `o chão da base fica nivelado (desvio ${mx.toFixed(2)} m, com a ondinha, em ${vistos} pontos longe de estrada e água)`);
   ok(C.estrada.length > 3, `a base ganha estrada até a estrada mais perto (${C.estrada.length} pontos)`);
   let sl = 0; for (let i = 1; i < C.estrada.length; i++) { const a = C.estrada[i - 1], b = C.estrada[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d > 0.5) sl = Math.max(sl, Math.abs(b[2] - a[2]) / d); }
   ok(sl < 0.3, `a estrada não tem rampa de penhasco (${(sl * 100).toFixed(0)}% no pior trecho)`);
