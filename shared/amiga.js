@@ -3281,7 +3281,7 @@ export const Amiga = {
   // clã bot só sem ordem (fn Livre). Recruta do jogador que caiu no Livre por falta de vigor também conta (não planta sem vigor)
   livreDeFatoAmiga() { return this.modoLivreAmiga(); // regra única (2026-12-02): o mesmo Livre de todos (modoLivreAmiga)
   },
-  // tem vigor para plantar? As 10 do dia são "sem exceção" (André 2026-12-01): usa o vigor dele, não só os 20% do Livre
+  // tem vigor para plantar? As do dia são "sem exceção" (André 2026-12-01): usa o vigor dele, não só os 20% do Livre
   // (CLA.livreVigor); cada árvore gasta PLANTIO.vigor (1, André manteve 2026-12-01)
   vigorPlantioAmiga(j) { return !PLANTIO.vigor || vigorAgora(j.prog.vigor) >= PLANTIO.vigor; },
   // quantas ele já plantou hoje (dia de Brasília) nas áreas de plantio e quantas mudas dele ainda crescem
@@ -3313,7 +3313,7 @@ export const Amiga = {
     if (doBau && guardar(m, { k: 'semente_' + doBau, n: 1 })) { tirar(B.itens, 'semente_' + doBau, 1); this.mexeuBau?.(B); return doBau; }
     const preco = (s) => precoLoja(LOJA.find((o) => o.k === 'semente_' + s), 1) || 10;
     const s = [...L].sort((a, b) => preco(a) - preco(b))[0];
-    // "plantar as 10 por dia, sem exceção" (André 2026-12-01): sem ouro dele, a semente sai do cofre do clã (clã bot: do líder)
+    // "plantar as do dia, sem exceção" (André 2026-12-01): sem ouro dele, a semente sai do cofre do clã (clã bot: do líder)
     // clã bot: do cofre do clã e, se faltar, da bolsa do líder (antes só a bolsa do líder, que fica vazia: ele põe o ouro no cofre)
     const meu = j.prog.ouro >= preco(s), doBot = !meu && K?.bot && K.E && (K.E.cofre | 0) + (K.corpo?.prog.ouro | 0) >= preco(s);
     const paga = meu ? j.prog : doBot ? 'bot' : K && !K.bot && K.c && (K.c.cofre | 0) >= preco(s) ? K.c : null;
