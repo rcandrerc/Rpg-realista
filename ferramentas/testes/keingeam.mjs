@@ -31,7 +31,7 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
 
 // 3) o que o jogador quis dizer
 {
-  const casos = { 'oi': 'oi', 'eae mano': 'oi', 'tudo bem?': 'comoVai', 'bora caçar?': 'conviteCaca', 'entra no time?': 'conviteTime', 'seu lixo': 'xingamento', 'foi mal': 'desculpa', 'me ajuda aqui': 'ajuda', 'valeu': 'obrigado', 'flw': 'tchau', 'kkkk': 'risada', 'qual seu nível?': 'nivel', 'esse jogo é bom demais': 'outro', 'você é bom demais': 'elogio' };
+  const casos = { 'oi': 'oi', 'eae mano': 'oi', 'tudo bem?': 'comoVai', 'bora caçar?': 'conviteCaca', 'entra no time?': 'conviteTime', 'seu lixo': 'xingamento', 'foi mal': 'desculpa', 'me ajuda aqui': 'ajuda', 'valeu': 'obrigado', 'flw': 'tchau', 'kkkk': 'risada', 'qual seu nível?': 'nivel', 'esse jogo é bom demais': 'jogoBom', 'você é bom demais': 'elogio' };
   const errados = Object.entries(casos).filter(([t, i]) => intencao(t) !== i).map(([t, i]) => `${t} -> ${intencao(t)} (queria ${i})`);
   ok(!errados.length, `entende o que o jogador quis dizer ${errados.join('; ')}`);
 }
@@ -177,7 +177,7 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   ok(/2/.test(p2?.fala || ''), `com 2 passes: diz que tem (${p2?.fala})`);
   const sg = k.ouvir('acc-y', 'Yukmei', 'onde?', t + 8 * 60e3);
   ok(k.s.chat.filter((c) => c.chave).slice(-1)[0]?.chave === 'assuntoConvite', `depois de chamar pra caçar, segue no assunto (${sg?.fala})`);
-  ok(intencao('fa ak') === 'naoSei' && intencao('vc gosta de banana?') === 'gostaDe' && intencao('o céu tá bonito hoje') === 'outro', 'erro de digitação curto pede pra repetir; frase normal segue igual');
+  ok(intencao('fa ak') === 'naoSei' && intencao('vc gosta de banana?') === 'gostaDe' && intencao('o céu tá bonito hoje') === 'clima', 'erro de digitação curto pede pra repetir; frase normal segue igual');
 }
 // 9g) André 24/12 10:30: memória da semana (os assuntos de cada pessoa ficam 7 dias) e o mesmo assunto em 3 dias
 // diferentes da semana vira background para sempre

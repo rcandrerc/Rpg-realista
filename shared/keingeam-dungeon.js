@@ -113,7 +113,7 @@ export const KeingeamDungeon = {
     if (k.dgDentro !== C.dg) { k.dgDentro = C.dg; k.dgVenceu = 0; k.alvo = null; k.trava = null; }
     this.pocaoKeingeam(j);
     if (C.tFim != null) { // venceu: abre o baú e espera o selo levar para fora
-      if (!k.dgVenceu) { k.dgVenceu = 1; k.cab.anotar(t, 'dungeon', `venceu a ${C.def.nome}`); }
+      if (!k.dgVenceu) { k.dgVenceu = 1; k.cab.anotar(t, 'dungeon', `venceu a ${C.def.nome}`); k.cab.viveu('dungeon', C.dg); }
       if (!C.bauFalta?.has(K.id)) { if (j.leveRota) this.leveParar(K.id, null); return true; }
       const B = this.bauDaCorrida(C); if (dist(B, j) > CORRIDA.bauPerto) this.irNaDungeonKeingeam(j, C, B); else { this.leveParar(K.id, null); this.abrirBauDungeon(K.id); }
       return true;
@@ -184,6 +184,7 @@ export const KeingeamDungeon = {
     }
     const B = k.boss, e = this.inimigos.find((o) => o.id === B.id), nome = BOSSES_MUNDO[B.bm].nome;
     const fim = (texto, venceu) => { D.boss = 1; if (!venceu) D.margem[B.bm] = Math.min(S.margemMax, (D.margem[B.bm] || 0) + S.perdeu); k.cab.anotar(t, 'boss', texto); k.boss = null; k.alvo = null; return false; };
+    if ((!e || e.morto) && B.bateu) k.cab.viveu('boss', B.bm);
     if (!e || e.morto) return B.bateu ? fim(`derrotou ${nome}`, true) : fim(`chegou tarde: ${nome} já tinha caído`, true);
     if (B.mortes >= S.boss.mortes || t - B.t > S.boss.max * 60e3) return fim(`desistiu de ${nome} por enquanto`, false);
     const casa = e.arena || e;
