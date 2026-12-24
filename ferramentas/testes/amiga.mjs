@@ -362,7 +362,9 @@ function guardarItem(j, k, n) { guardar(j.prog.mochila, { k, n }); }
       perto = Math.hypot(c.x - d.x, c.z - d.z);
     }
     // André 2026-11-23 (#844, "eles precisam ir pro mar... nadando"): outra terra sem barco, vai até a praia e nada até ele
-    if (lugar === 'c_i1') ok((c.ia.viagem?.nado || perto < d0 - 50) && pulo < 0.7 && ditos.some((t) => AMIGA.chat.falas.nado.includes(t)), `ele em outra terra: ela não aparece lá, avisa que vai nadando e vai (a ${perto.toFixed(0)} m de ${d0.toFixed(0)} m; maior passo ${pulo.toFixed(2)} m; disse: ${ditos.join(" | ")})`);
+    // passo máximo: o galope do lobo dá 0,45 m por passo; a colisão com árvore ou pedra empurra mais um pouco (2026-12-24, caminhos
+    // naturais da Clareira: montando na praia rente a uma árvore, 0,707 m num passo). Teleporte seria dezenas de metros
+    if (lugar === 'c_i1') ok((c.ia.viagem?.nado || perto < d0 - 50) && pulo < 0.75 && ditos.some((t) => AMIGA.chat.falas.nado.includes(t)), `ele em outra terra: ela não aparece lá, avisa que vai nadando e vai (a ${perto.toFixed(0)} m de ${d0.toFixed(0)} m; maior passo ${pulo.toFixed(2)} m; disse: ${ditos.join(" | ")})`);
     else ok(perto <= 4 && pulo < 0.6 && montada > 10, `${modo === 'time' ? 'no time' : '"vem cá"'}: veio de lobo pela estrada ${Math.round(d0)} m sem se teletransportar (maior passo ${pulo.toFixed(2)} m, ${Math.round(montada)} s montada)`);
   }
 }
