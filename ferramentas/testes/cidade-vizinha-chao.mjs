@@ -35,7 +35,13 @@ ok(V.wmax === V.wp, `a da vizinha (que chegou depois) fica inteira e vai até o 
 let mx = 0; pts.forEach(([x, z], i) => { mx = Math.max(mx, Math.abs(alturaMontanha(x, z) - antes[i])); });
 ok(mx < 0.01, `o platô da cidade do jogador não mudou com a vizinha (maior diferença ${mx.toFixed(3)} m)`);
 // a vizinha chegou depois: perto da cidade do jogador o chão dela desce até a altura dele (André 2026-12-24: "elas têm que
-// se equilibrar"), sem degrau (perto de estrada ela também desce até o chão de antes: estrada-intocavel.mjs)
+// se equilibrar"), sem degrau (perto de estrada ela também desce até o chão de antes: estrada-intocavel.mjs); do lado de
+// lá, longe do jogador e de estrada/água, segue plana
+const { distEstrada, fatorEstrada } = await import('../../shared/terrapleno.js'), { alturaOrigGrade } = await import('../../shared/relevo.js');
+const GG = gradeDoMundo(), DD = distEstrada(GG);
+const longe = (x, z) => { const i = Math.floor((x - GG.x0) / GG.passo), j = Math.floor((z - GG.z0) / GG.passo); for (let a = 0; a <= 1; a++) for (let b = 0; b <= 1; b++) { const k = (j + b) * GG.nx + i + a; if (fatorEstrada(GG, DD[k], V.y - alturaOrigGrade(k)) < 1) return false; } return true; };
+let vmx = 0, n = 0; for (let dx = 5; dx <= 30; dx += 5) for (let dz = -30; dz <= 30; dz += 5) if (longe(vx + dx, p.z + dz)) { n++; vmx = Math.max(vmx, Math.abs(alturaMontanha(vx + dx, p.z + dz) - V.y)); }
+ok(vmx < 0.6, `a vizinha segue nivelada do lado de lá (desvio ${vmx.toFixed(2)} m em ${n} pontos longe de estrada e água)`);
 let deg = 0; for (let x = p.x + M - 4; x < vx + 30; x += 2) deg = Math.max(deg, Math.abs(alturaMontanha(x + 2, p.z) - alturaMontanha(x, p.z)) / 2);
 console.log('  maior inclinação entre as duas:', deg.toFixed(2));
 ok(deg <= 0.6, `sem paredão entre as duas cidades (inclinação máx. ${(deg * 100).toFixed(0)}%)`);
