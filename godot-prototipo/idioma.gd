@@ -109,6 +109,9 @@ static func t(texto: String) -> String:
 static var _modelos: Array = [] # [começo, fim, RegEx, inglês com {n}, várias linhas, solto]
 static var _formato := RegEx.create_from_string("%[-+0-9.]*[sdf]")
 static var _qtd := RegEx.create_from_string("^([+-]?\\d+x? )(\\D.*)$")
+# título com enfeite de brilho (titulos.gd enfeite: "◆ Rei da Matilha ◆"): traduz o nome e mantém o enfeite
+# (André 2026-12-24: jogando em inglês, os títulos ficavam em português)
+static var _enfeite := RegEx.create_from_string("^([◆◇]+ )(.+)( [◆◇]+)$")
 static var _conta := RegEx.create_from_string("^(.+?) (\\(\\d+/\\d+\\)|\\d+/\\d+)$") # "Derrube Puglins 3/6" ou "(3/6)"
 
 # "%s · Nv %d" vira "{1} · Nv {2}" (e "%%" vira "%")
@@ -159,6 +162,11 @@ static func _frase(texto: String, fundo: int) -> String:
 	var r := _por_modelo(texto, fundo, true) if varias else _por_modelo(texto, fundo, false)
 	if r != "":
 		return r
+	var enf := _enfeite.search(texto)
+	if enf != null:
+		var en_t := _frase(enf.get_string(2), fundo + 1)
+		if en_t != enf.get_string(2):
+			return enf.get_string(1) + en_t + enf.get_string(3)
 	var conta := _conta.search(texto) # etapa com andamento: "Derrube Puglins na Clareira dos Puglins 3/6"
 	if conta != null:
 		var en0 := _frase(conta.get_string(1), fundo + 1)
