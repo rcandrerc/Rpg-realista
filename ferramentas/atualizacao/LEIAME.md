@@ -130,5 +130,8 @@ O app 5890 pediu ~500 MB no celular do André. Duas causas somadas:
    exportou modelos, chegou depois do 5925 e desfez a vila; o 5930 mandou tudo de novo (19 MB por vez, 38 MB à toa).
    O `publicar-conteudo.sh` agora não publica se a versão no ar é maior. Teste: `ferramentas/testes/atualizacao-em-ordem.mjs`.
 
+Site sem cardápio (24/12, 18:12): o `conteudo-4.7.json` foi trocado no release enquanto o `pages.yml` baixava, e o site saiu sem
+ele. O `baixar-cardapio.sh` tenta de novo e, se não vier, não publica. Teste: `ferramentas/testes/cardapio-no-site.mjs`.
+
 Ainda baixa o completo: instalação nova e celular que ficou sem abrir enquanto saíram dois completos novos (a ponte só
 liga o último ao novo). Delta grande sem motivo: veja a lista do pacote (nomes e md5) e "Modelos que mudaram" no log.
