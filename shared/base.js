@@ -130,7 +130,6 @@ export function motivoBase(x, z, raca, outras = []) {
   if (!t) return 'Aqui é água: procure terra firme';
   if (t !== 'livre' && raca && t !== raca) return `Aqui é território da ${RACAS[t]?.nome || t}. Nas terras do começo, só no território da sua raça (Ilha do Meio e Aurora são livres)`;
   const boss = bossPerto(x, z); if (boss) return boss;
-  const faz = fazendaPerto(x, z); if (faz) return faz;
   for (const o of outras) { const d = Math.hypot(o.x - x, o.z - z); if (d < P.distMin) return `Muito perto da base ${o.n ? 'do clã ' + o.n : 'de outro clã'} (${Math.round(d)} m; o mínimo é ${P.distMin} m)`; }
   // a distância conta do desenho de verdade da base no Nv 6 (o centro e os 6 lotes), não de um círculo em volta dela
   // (André 2026-11-22: "n existe lugar nenhum possível"): o vão entre os lotes pode chegar perto de estrada, rio etc.
@@ -145,6 +144,8 @@ export function motivoBase(x, z, raca, outras = []) {
       for (let k = 0; k <= n; k++) if (ateRet(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) < L.r) return `Muito perto ${deLugar(L.nome)}`;
     }
   }
+  // a fazenda depois de totem, vila e estrada (o aviso mais perto do jogador vem antes)
+  const faz = fazendaPerto(x, z); if (faz) return faz;
   // nada em cima: pedra grande, ruína ou área de plantio. As árvores nativas de dentro saem enquanto a base existir
   // (arvoresDaBase): a base é a clareira do clã
   const dentro = (px, pz, f) => rets.some((R) => px > R.x0 - f && px < R.x1 + f && pz > R.z0 - f && pz < R.z1 + f);
