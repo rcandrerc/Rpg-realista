@@ -29,15 +29,17 @@ jobs:
     # do GitHub. Público: máquinas do GitHub. Ver ferramentas/runner/LEIAME.md.
     # 24/12: 10 fatias (eram 6) e tempos-testes.json refeito com o tempo de verdade de todos os testes (140 contavam 20 s e as
     # fatias saíam tortas: 14 a 24 min). Refazer: node ferramentas/ci/atualizar-tempos.mjs <id do run>.
+    # 24/12 (meta do André: 5 min): 12 fatias, e os testes de 3-6 min divididos em partes que rodam em paralelo (corridas das
+    # dungeons, passo-mais-leve, escolta-todas-rotas, aliados-robo: arquivo -2/-3 com a outra parte; juntas conferem tudo).
     name: testes (fatia ${{ matrix.fatia }})
     runs-on: ${{ github.event.repository.private && (vars.RUNNER_TESTES || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
     timeout-minutes: 45 # privado roda tudo numa fatia: 19-23 min numa máquina boa; com 30 a lenta cortava (28/11)
     strategy:
       fail-fast: false
       matrix:
-        fatia: ${{ fromJSON(github.event.repository.private && '[1]' || '[1,2,3,4,5,6,7,8,9,10]') }}
+        fatia: ${{ fromJSON(github.event.repository.private && '[1]' || '[1,2,3,4,5,6,7,8,9,10,11,12]') }}
     env:
-      TOTAL: ${{ github.event.repository.private && 1 || 10 }}
+      TOTAL: ${{ github.event.repository.private && 1 || 12 }}
       DUNGEON_CLA: desligada # a dungeon diária dos clãs bot (9h-20h de Brasília) não roda nos outros testes; dungeon-cla-bots.mjs liga
       RAID_BOSS: desligada # a raid diária dos bots (20h-22h de Brasília) não roda nos outros testes; raid-boss-bots.mjs liga
       # 24/12 (André: "rodando em 5 minutos no máximo"): cada teste montava o mundo grande de novo ao abrir (12-30 s, mais da
