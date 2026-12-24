@@ -2,9 +2,9 @@
 // reputação também"). Pelos botões do jogador, com as regras do jogo (shared/diarias.js, guilda.js, reputacao.js):
 // - Diárias (Nv 11): planta, pesca, corta ou minera; os monstros saem da caça. Recebe cada uma
 // - Guilda (Nv 30): pega no mural (Casa do Comércio) os contratos que sabe fazer, recebe, e faz a Prova quando os pontos enchem
-// - Reputação: aceita a Caçada do dia de um clã aliado (o líder bot vai junto, a missão leva os dois) e mata lá
+// - Reputação: aceita a Caçada ou a Dungeon do dia de um clã aliado; o líder bot vai junto (a Dungeon: shared/keingeam-dungeon.js)
 // Fora do cérebro único, como o resto dele: não importa amiga.js, regra-bot.js, cla.js nem revanche.js.
-import { KEINGEAM, DIARIAS, GUILDA, CLAS_NPC, REPUTACAO, PESCA, LOJA, ITENS, FERRAMENTAS_FAZENDA, PLANTIO, precoLoja } from './dados.js';
+import { KEINGEAM, DUNGEONS, DIARIAS, GUILDA, CLAS_NPC, REPUTACAO, PESCA, LOJA, ITENS, FERRAMENTAS_FAZENDA, PLANTIO, precoLoja } from './dados.js';
 import { contar, vigorAgora } from './progresso.js';
 import { noLago } from './relevo.js';
 import { terraId } from './rota.js';
@@ -138,18 +138,19 @@ export const KeingeamMissoes = {
     if (f.st === 'fisgou' && f.t > O().reacao) this.pescar(K.id, { acao: 'puxar' });
     else if (f.st === 'briga' && this.tempo - (k.puxouT ?? -9) > 1 / Math.min(PESCA.briga.toquesSeg, 6)) { k.puxouT = this.tempo; this.pescar(K.id, { acao: 'puxar' }); }
   },
-  // Caçada do dia de um clã aliado: uma por dia, na ordem da lista, só se o líder está livre. O jogo leva os dois ao lugar
+  // Caçada ou Dungeon do dia de um clã aliado: uma por dia, na ordem da lista, só se o líder está livre. O jogo leva os dois ao lugar
   aceitarRepKeingeam(j, t) {
     const k = this.kein, S = O(); if (!REPUTACAO.ligado || j.prog.nivel < S.repNv || j.time || t < (k.repT || 0) || this.racaDe(j) !== REPUTACAO.raca || j.vida < j.vidaMax * 0.8) return false;
     const M = this.feitasHojeRep(j); if (Object.keys(M.f || {}).length >= S.repDia) return false;
     k.repT = t + S.repCada * 60e3; let tinha = false;
     for (const C of CLAS_NPC) {
-      if (C.raca !== REPUTACAO.raca || M.f[C.id] || this.missaoRep(j, C.id)?.tipo !== 'cacada') continue;
+      const Q = C.raca === REPUTACAO.raca && !M.f[C.id] && this.missaoRep(j, C.id); if (!Q || !S.repTipos.includes(Q.tipo)) continue;
+      if (Q.tipo === 'dungeon' && j.prog.nivel < (DUNGEONS.find((G) => G.id === Q.dg)?.corrida.nivel || 0) + S.repDg + (this.diaDgKeingeam(t).margem[Q.dg] || 0)) continue; // forte demais para ele
       tinha = true;
       this.aliados(K.id, { acao: 'aceitar', cla: C.id });
       if (j.prog.repA) { k.cab.anotar(t, 'missao', `aceitou a missão de ${C.n}: ${this.textoMissaoRep(j.prog.repA)}`); return true; }
     }
-    // hoje ninguém pede Caçada (saiu Escolta ou Dungeon): usa o botão Trocar de um clã (uma vez por dia) e tenta de novo depois
+    // hoje só tem Escolta (ou Dungeon forte demais): usa o botão Trocar de um clã (uma vez por dia) e tenta de novo depois
     const C = !tinha && CLAS_NPC.find((c) => c.raca === REPUTACAO.raca && !M.f[c.id] && !this.esperaTrocaRep(j, c.id)); if (C) this.aliados(K.id, { acao: 'trocar', cla: C.id });
     return false;
   },
