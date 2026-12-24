@@ -199,6 +199,15 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
   ok(B && !W.s.motivoLugarBase(jk, B.x, B.z, B.raca, Object.values(W.s.basesCla).filter((o) => o !== B)), `fundou a cidade num lugar válido (${B?.x}, ${B?.z})`);
   ok(C?.gov?.fim, `entregou a Casa do Governador (${JSON.stringify(C?.gov?.m)})`);
   ok(k.cab.s.log.some((l) => l.o === 'cidade' && /entregou/.test(l.texto)), 'o diário dele conta o que fez na cidade');
+  // 8f) parte B, a Era 2 (Aldeia): com a Casa do Governador pronta ele põe 2 casas, o Lenhador e a Pedreira na planta e
+  // entrega o material, deposita o ouro do Nv 2 no cofre (Baú do Clã, dentro do Armazém) e guarda lá a lenha e a pedra do Nv 2
+  jk.prog.ouro = 3000; W.s.govPronta(B);
+  const N = CLA.niveis[2], bau = () => W.s.bauDoCla({ conta: jk.conta }).itens, tem = (k) => bau().reduce((n, o) => n + (o?.k === k ? o.n : 0), 0);
+  const feito = () => W.s.requisitosEraCidade(B).every((q) => q[1] || !q[2]) && jk.prog.cla.cofre >= N.ouro && tem('lenha') >= N.mat.lenha && tem('pedra') >= N.mat.pedra;
+  for (let m = 0; m < 240 && !feito(); m++) { W.segundos(60); if (m % 20 === 19) for (const p of C.pr) if (p.obra > 0 && !p.f) p.obra = 0; } // o tempo das obras passa
+  ok(W.s.requisitosEraCidade(B).every((q) => q[1] || !q[2]), `fez os prédios da Era 2 (${C.pr.map((p) => p.t).join(', ')})`);
+  ok(jk.prog.cla.cofre >= N.ouro && jk.prog.ouro >= K.jogo.cidade.reserva, `pôs ${jk.prog.cla.cofre} de ouro no cofre e guardou ${jk.prog.ouro} para ele`);
+  ok(tem('lenha') >= N.mat.lenha && tem('pedra') >= N.mat.pedra, `guardou no Baú do Clã ${tem('lenha')} lenha e ${tem('pedra')} pedra`);
 }
 
 // 8c) "Ver clãs" do André (24/12 11:03): o Keingeam aparece na lista, com Ver (câmera) e Ver menu, só olhando; outra conta nada
