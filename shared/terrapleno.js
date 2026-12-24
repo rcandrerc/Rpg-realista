@@ -99,6 +99,37 @@ export function fatorEstrada(G, dc, dif) {
 // vinha da altura do morro de antes em cada ponto, e sobrava morrinho e buraquinho solto longe da estrada e do lago
 export const fatorMiolo = (d, c, p) => (d <= 0 ? 0 : c <= 0 ? 1 : Math.max(d / (d + c), sv(d / (TERRAPLENO.beira + 4 * p))));
 
+// o barranco do rio (a grade marca de 1 a 9 do alto do barranco até o leito): não é água, então o que passa da altura da
+// cidade é cortado; nunca sobe, e nunca desce até a água (RIO_BORDA m acima do leito). O leito (9) e a ponte não mudam
+export const RIO_LEITO = 9, RIO_BORDA = 2;
+export const barrancoDoRio = (G, k) => !!G.rio && G.rio[k] > 0 && G.rio[k] < RIO_LEITO && !(G.estrada[k] >= 1);
+
+// até onde a estrada e a água pedem que a terra da cidade suba ou desça (André 2026-12-24: "um morro alto no meio... tem um lago
+// perto, mas no máximo deveria deformar para baixo"): perto delas o chão voltava para o de ANTES, então o morro que
+// existia ali ficava em pé dentro da cidade. Agora ele só sai da altura da cidade o que falta para encostar nelas, numa rampa
+// de TERRAPLENO.rampa: sobe até a estrada ou o rio mais alto que ela (cima) e desce até os mais baixos (baixo). Conta de chanfro (como distEstrada) só na janela da cidade; o app faz igual (base_cla.gd _apoios)
+export function apoios(G, i0, i1, j0, j1) {
+  const w = i1 - i0 + 1, n = w * (j1 - j0 + 1), cima = new Float64Array(n).fill(-1e9), baixo = new Float64Array(n).fill(1e9), DE = distEstrada(G);
+  const a = TERRAPLENO.rampa * G.passo, b = (a * 4) / 3;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const k = j * G.nx + i; if (DE[k] !== 0 || barrancoDoRio(G, k)) continue;
+    const q = (j - j0) * w + i - i0, o = alturaOrigGrade(k);
+    baixo[q] = o; cima[q] = o + (G.rio && G.rio[k] > 0 && !(G.estrada[k] >= 1) ? RIO_BORDA : 0);
+  }
+  const rel = (q, r, c) => { if (cima[r] - c > cima[q]) cima[q] = cima[r] - c; if (baixo[r] + c < baixo[q]) baixo[q] = baixo[r] + c; };
+  for (let q = 0; q < n; q++) {
+    const i = q % w, l = i > 0, d = i < w - 1;
+    if (l) rel(q, q - 1, a);
+    if (q >= w) { rel(q, q - w, a); if (l) rel(q, q - w - 1, b); if (d) rel(q, q - w + 1, b); }
+  }
+  for (let q = n - 1; q >= 0; q--) {
+    const i = q % w, l = i > 0, d = i < w - 1;
+    if (d) rel(q, q + 1, a);
+    if (q + w < n) { rel(q, q + w, a); if (d) rel(q, q + w + 1, b); if (l) rel(q, q + w - 1, b); }
+  }
+  return { w, cima, baixo };
+}
+
 // o platô de uma base nas alturas de trabalho (ed: Map k -> h)
 // antes: [[x, z, meio, y], ...] os platôs das bases que vieram antes na conta: a casa da grade dentro de um deles não muda
 // (André 2026-12-23: o auto plan da cidade vizinha "deformou toda minha Villa": nenhuma cidade mexe no chão de outra), e
@@ -108,10 +139,12 @@ export function aplainar(G, ed, x, z, y, wmax, meio = TERRAPLENO.meio, antes = [
   const T = TERRAPLENO, R = meio + wmax, DE = distEstrada(G);
   const i0 = Math.max(0, Math.ceil((x - R - G.x0) / G.passo)), i1 = Math.min(G.nx - 1, Math.floor((x + R - G.x0) / G.passo));
   const j0 = Math.max(0, Math.ceil((z - R - G.z0) / G.passo)), j1 = Math.min(G.nz - 1, Math.floor((z + R - G.z0) / G.passo));
+  const A = apoios(G, i0, i1, j0, j1);
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const k = j * G.nx + i, o = alturaOrigGrade(k);
-    if (o < AREIA || (G.rio && G.rio[k] > 0)) continue; // o mar não muda (a areia da beira sobe junto)
-    if (DE[k] === 0) continue; // a estrada fica como está
+    const barranco = barrancoDoRio(G, k);
+    if (o < AREIA) continue; // o mar não muda (a areia da beira sobe junto)
+    if (DE[k] === 0 && !barranco) continue; // a estrada e o leito do rio ficam como estão
     const px = G.x0 + i * G.passo, pz = G.z0 + j * G.passo, dx = Math.abs(px - x), dz = Math.abs(pz - z);
     if (antes.some((b) => Math.abs(px - b[0]) <= b[2] && Math.abs(pz - b[1]) <= b[2])) continue; // o platô de outra cidade fica como está
     const d = Math.hypot(Math.max(dx - meio, 0), Math.max(dz - meio, 0)), n = ruidoChao(px, pz);
@@ -136,7 +169,11 @@ export function aplainar(G, ed, x, z, y, wmax, meio = TERRAPLENO.meio, antes = [
       if (dn < Wn) v = yn + (v - yn) * Math.max(sv(dn / Wn), fatorMiolo(dn, c + T.nucleo - T.nucleoViz, d));
     }
     const f = Math.max(fatorEstrada(G, DE[k], v - cur), fatorMiolo((DE[k] * G.passo) / 3 - G.passo, c, d));
-    ed.set(k, f >= 1 ? v : cur + (v - cur) * f);
+    const q = (j - j0) * A.w + i - i0;
+    if (barranco) { if (cur > v) ed.set(k, Math.min(cur, Math.max(v, A.cima[q]))); continue; }
+    if (f >= 1) { ed.set(k, v); continue; }
+    const u = cur + (v - cur) * f; // u: o chão de antes voltando; só vale o que a estrada ou a água pede
+    ed.set(k, u > v ? Math.min(u, Math.max(v, A.cima[q])) : Math.max(u, Math.min(v, A.baixo[q])));
   }
 }
 

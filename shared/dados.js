@@ -5,6 +5,7 @@ import { PLANTIO_MAPA } from './plantio-mapa.js'; // onde dá para plantar árvo
 import { raioNaDirecao, dentroDoMapa } from './mapa.js';
 import { alturaMontanha, pertoDaAgua, beiraDosLagos, LAGOS, AGUA, MONTANHA, INGREME, usarMundo, gradeDoMundo } from './relevo.js';
 import { montarMundo, alturaMundo, terraEm, dentroDaGrade, ARENAS_BOSS, ARENA_PVP, ARENA_X1, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, AVULSOS_PVP, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
+import { emDisco } from './mundo-cache.js';
 import { montarDungeon, registrarDungeon } from './dungeon.js';
 import { CAVERNA, TUNEL, TUNEL_ANTIGO, noTunel, noTuneis, pontoDoTunel, montarCaverna, registrarTunel } from './caverna.js';
 import { arrumarVila, lugarNaVila, naPeca, MODELOS_VILA, arrumarCidade, distRuas, distRet, CALCADA, COMERCIO_GRANDE, CAVALO_CARROCA, CACAMBA_CARROCA, LOJA_SOLIDOS, interiorCasa, interiorTaverna } from './vilas.js';
@@ -1123,7 +1124,7 @@ CAMINHOS.push(TRILHA_LAGO_OESTE); // estrada de terra em volta do Lago Grande (2
   }
 })();
 // sorteadas todas (a ordem do sorteio não muda) e só depois tiradas das zonas de mineração
-const ARVORES_MATA = sortearMata();
+const ARVORES_MATA = emDisco('mata', sortearMata); // emDisco: só nos testes lê a lista pronta (shared/mundo-cache.js)
 
 // ---------- mapa todo andável, lagos e montanha (pedido do André 2026-11-05) ----------
 // "Eu quero que o mapa inteiro que está disponível seja possível caminhar... onde der pra ir, tem que poder ir." A folga
@@ -1164,7 +1165,7 @@ function sortearMataMonte() {
   return lista;
 }
 // sem árvore em cima da trilha da caverna, na boca nem no túnel (2026-11-06; tirar depois do sorteio não muda as outras)
-const ARVORES_MONTE = sortearMataMonte().filter((a) => pertoDaLinha(TRILHA_CAVERNA.pontos, a.x, a.z).d > 2.4 && !noTunel(TUNEL_ANTIGO, a.x, a.z, 3.5)
+const ARVORES_MONTE = emDisco('mata-monte', sortearMataMonte).filter((a) => pertoDaLinha(TRILHA_CAVERNA.pontos, a.x, a.z).d > 2.4 && !noTunel(TUNEL_ANTIGO, a.x, a.z, 3.5)
   && Math.hypot(a.x - GUARDA_CAVERNA.x, a.z - GUARDA_CAVERNA.z) > 3);
 // Lago Grande (André 2026-11-06: "acrescentar um lago maior... vou acrescentar pescaria, barquinho"): campo aberto ao
 // sul das Terras da Estrada, com o lago no meio (shared/relevo.js LAGOS lago_grande) e a mata fechando em volta. A
@@ -1188,7 +1189,7 @@ function sortearMataLago() {
   }
   return lista;
 }
-const ARVORES_LAGO = sortearMataLago();
+const ARVORES_LAGO = emDisco('mata-lago', sortearMataLago);
 // ---------- mapa todo circulável (André 2026-11-07) ----------
 // "Eu não quero nenhuma barreira invisível nesse mapa, nenhuma em lugar nenhum. A única barreira que vai ter é quando o
 // mapa acabar." Entre as áreas andáveis sobravam baías de mata (do terreno nas Terras da Estrada até a trilha dos Lobos
@@ -1325,7 +1326,7 @@ export const MAPA_CLAREIRA = {
   estrada: ESTRADA,
 };
 // árvores das baías abertas: no fim da lista (os ids das de antes não mudam)
-MAPA_CLAREIRA.mata.push(...sortearMataFrestas(MAPA_CLAREIRA.mata));
+MAPA_CLAREIRA.mata.push(...emDisco('mata-frestas', () => sortearMataFrestas(MAPA_CLAREIRA.mata)));
 // árvore da mata em cima da estrada do Lago Grande (TRILHA_LAGO_OESTE) vai para o lado (o id m0, m1... continua o mesmo)
 for (const a of MAPA_CLAREIRA.mata) {
   const P = pertoDaLinha(TRILHA_LAGO_OESTE.pontos, a.x, a.z), folga = TRILHA_LAGO_OESTE.largura / 2 + 1.6;
@@ -2005,9 +2006,13 @@ export const KEINGEAM = {
     // catalisador; vai evoluir na vila até `longe` m
     forja: { ligado: true, cada: 20, reserva: 300, parte: 0.1, ate: [0, 8, 12, 16, 20], destroiAte: 1, longe: 700, nomes: ['Comum', 'Raro', 'Épico', 'Lendário', 'Mítico'] },
     // missões dele (parte 6, shared/keingeam-missoes.js): `max` min por tarefa do dia (passou, só amanhã; faltou material ou ouro, tenta de novo em `volta` min); `vigor` = para de
-    // plantar, pescar e coletar abaixo disso; reação = s para puxar o peixe; rep* = Caçada de clã aliado (quantas por dia, do Nv
+    // plantar, pescar e coletar abaixo disso; reação = s para puxar o peixe; rep* = Caçada ou Dungeon de clã aliado (a Dungeon só `repDg` níveis acima dela; quantas por dia, do Nv
     // `repNv`, tenta a cada `repCada` min)
-    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 700, desiste: 8, reacao: 0.5, repDia: 1, repNv: 12, repCada: 20 },
+    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 700, desiste: 8, reacao: 0.5, repDia: 1, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20 },
+    // dungeon e boss dele (parte 7, shared/keingeam-dungeon.js), um de cada por dia: `margem` = níveis acima da dungeon para ir
+    // sozinho (cada recruta tira `porRecruta`); perdeu, a margem daquela sobe `perdeu` (até `margemMax`); desiste do caminho em `desiste` min
+    dungeon: { ligado: true, cada: 60, longe: 1500, margem: 8, porRecruta: 3, perdeu: 3, margemMax: 20, desiste: 25, descansa: 0.7, pocao: 0.4, rota: 1.5, preso: 5,
+      boss: { ligado: true, margem: 8, mortes: 2, max: 30 } },
     // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
     // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
     cidade: { ligado: true, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro', 'cristal'], colheMuito: 30, loteAco: 20, mudar: { cada: 6, raio: 1600 }, semanas: 2, peso: { barra_ferro: 3 },
