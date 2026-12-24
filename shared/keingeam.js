@@ -389,7 +389,10 @@ export class Keingeam {
   // ele mesmo puxa conversa com um amigo online, de vez em quando (não spama: espera um tempo que depende do jeito e do humor)
   puxarAssunto(c, t) {
     const P = this.s.pessoas[c.conta]; if (!P || !c.online) return null;
-    const D = this.s.dia;
+    const D = this.s.dia, C0 = K.conversa;
+    // encontrou a pessoa online agora (ela logou, ou ele logou): decide uma vez se vai chamar e quando (C0.chegada / C0.chama)
+    if (!P.visto || t - P.visto > 3 * 60e3) P.encontro = { de: t, fala: t + this.entre(...C0.chegada) * 60e3, quer: this.sorte() < C0.chama[0] + (C0.chama[1] - C0.chama[0]) * lim((this.s.humor + 1) / 2, 0, 1) };
+    P.visto = t;
     // disse "daqui a pouco" e o tempo passou: ele volta e chama (gente de verdade lembra)
     if (P.esperando && P.esperando.chave !== 'puxa' && t >= P.esperando.fim) {
       const q = P.esperando; P.esperando = null; P.ultimaPuxada = t;
@@ -402,6 +405,9 @@ export class Keingeam {
       const f = this.falarCom('mandaPedido', P, t); return f && { ...f, acao: { tipo: 'pedirAmizade', conta: P.conta } };
     }
     if (!P.amigo) return null;
+    // nada de chegar falando: espera uns minutos e, se decidiu ficar na dele, só conversa quando a pessoa puxar
+    const E = P.encontro;
+    if (t < E.fala || (!E.quer && t - (P.ultima || 0) > 30 * 60e3)) return null;
     if (!P.viuHoje || P.viuHoje !== D.data) { P.viuHoje = D.data; P.ultimaPuxada = t; const dias = P.ultima ? (t - P.ultima) / DIA : 0; P.ultima = t; return this.falarCom(dias > 2 ? 'saudade' : 'oiLogin', P, t); }
     if (D.contou.nivel === false) { D.contou.nivel = true; P.ultimaPuxada = t; return this.falarCom('contaNivel', P, t); }
     if (D.contou.cla === false) { D.contou.cla = true; P.ultimaPuxada = t; return this.falarCom('contaCla', P, t); }

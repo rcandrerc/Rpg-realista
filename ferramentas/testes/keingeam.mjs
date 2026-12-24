@@ -202,8 +202,22 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   // ele mesmo puxa um assunto de outro dia
   const k2 = new Keingeam(null, 9); k2.s.online = true; k2.ouvir('acc-y', 'Yukmei', 'comprei uma guitarra nova', t0, {});
   const P = k2.s.pessoas['acc-y']; P.amigo = true; let puxou = '';
-  for (let i = 0; i < 200 && !puxou; i++) { k2.s.humor = 0.5; P.ultima = 0; const r = k2.puxarAssunto({ conta: 'acc-y', online: true }, t0 + D + i * 3 * 3600e3); if (r && /guitarra/i.test(r.fala)) puxou = r.fala; }
+  for (let i = 0; i < 200 && !puxou; i++) { const ti = t0 + D + i * 3 * 3600e3; k2.s.humor = 0.5; P.ultima = 0; P.visto = ti; P.encontro = { de: 0, fala: 0, quer: true }; const r = k2.puxarAssunto({ conta: 'acc-y', online: true }, ti); if (r && /guitarra/i.test(r.fala)) puxou = r.fala; }
   ok(puxou, `puxa assunto de outro dia (${puxou})`);
+}
+// 9h) André 24/12 10:56: não chega falando toda vez que ele loga. Espera 5 a 10 min e só às vezes (20% a 50%, pelo humor)
+// manda alguma coisa; se não quis, fica na dele até a pessoa falar
+{
+  const t0 = Date.parse('2026-12-24T15:00:00Z'); let chamou = 0, cedo = 0, logins = 0;
+  for (let n = 0; n < 60; n++) {
+    const k = new Keingeam(null, 100 + n); k.acordar(t0); k.s.online = true; k.s.humor = 0;
+    const P = k.pessoa('acc-x', 'Amigo'); P.amigo = true; P.conhece = true; P.apreco = 40; logins++;
+    let primeira = null;
+    for (let m = 0; m <= 40; m++) { const r = k.puxarAssunto({ conta: 'acc-x', online: true }, t0 + m * 60e3); if (r && primeira === null) primeira = m; }
+    if (primeira !== null) { chamou++; if (primeira < 5) cedo++; }
+  }
+  ok(cedo === 0, `nunca fala nos primeiros 5 min depois que o amigo entra (${cedo})`);
+  ok(chamou >= logins * 0.15 && chamou <= logins * 0.6, `só às vezes chama no login: ${chamou} de ${logins}`);
 }
 // 10) o simulado roda inteiro (3 dias, 5 jogadores falsos)
 {

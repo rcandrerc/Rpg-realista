@@ -1915,7 +1915,11 @@ export const KEINGEAM = {
   // mas ser amigo não obriga a nada: time e ajuda continuam pelo apreço (decidirConvite)
   amizade: { zoeira: 10, aceita: 2, recusaPesa: 0.5, humorPesa: 3, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 3 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
   humor: { volta: 0.15, sorteio: 0.35, ontem: 0.3 }, // volta: quanto por hora o humor volta ao do dia; sorteio: quanto o dia muda sozinho
-  conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18, registro: 3000 }, // letras por s, s, s, falas, s
+  conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18, registro: 3000,
+    // André 24/12 10:56 BRT ("toda vez que eu logo ele já tá mandando mensagem... parecendo um bot vagabundo"): quando o
+    // amigo entra, ele espera `chegada` min e só então, com chance `chama` (do mau ao bom humor), manda alguma coisa.
+    // Se não quis, fica na dele esse login todo, até a pessoa falar com ele (aí a conversa segue normal)
+    chegada: [5, 10], chama: [0.2, 0.5] }, // letras por s, s, s, falas, s; min; chance
   // memória da semana (André 24/12 10:30 BRT: "ok, pode ser semana"): os assuntos que cada pessoa falou ficam `dias`;
   // o mesmo assunto em `fundo` dias diferentes dessa semana entra no background dele para sempre (número sugerido e aceito
   // no mesmo pedido). porPessoa = assuntos guardados por pessoa; puxa = chance de puxar um assunto de outro dia;
