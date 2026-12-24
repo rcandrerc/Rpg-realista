@@ -648,7 +648,7 @@ func _montar_tela() -> void:
 	sombra.color = Color(0, 0, 0, 0.45)
 	sombra.anchor_left = 0
 	sombra.anchor_right = 1
-	sombra.anchor_top = 0.72
+	sombra.anchor_top = 0.80 # abaixo do nome do jogo (a 0.72 a faixa cortava o "Age of Embers")
 	sombra.anchor_bottom = 1
 	add_child(sombra)
 	var caixa := VBoxContainer.new()
@@ -795,7 +795,8 @@ class BrasasSubindo extends Control:
 	var _b: Array = [] # [x 0..1, y 0..1, velocidade, tamanho, fase, alfa]
 	var _t := 0.0
 	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
+		# já dentro da tela, só as âncoras deixavam o tamanho em 0 e nenhuma brasa aparecia
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var m := CanvasItemMaterial.new()
 		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
