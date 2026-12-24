@@ -1996,8 +1996,8 @@ export const KEINGEAM = {
     // com durabilidade <= `gasta`
     // `reserva` = ouro que sobra ao comprar página da mochila; `guarda` = material útil, vai para o Baú do Clã quando enche ou passa de `pilhas`
     // (`obra`: fica com ele na sessão de cidade), sem baú vende o que passa de `sobra`; leilao: peça de raridade >= `raro` e
-    // Tomo, até `longe` m, uma ida a cada `cada` min, desiste em `desiste` min; teto/tetoObra: o Baú do Clã com isso de um material (de obra) já basta, o resto ele vende
-    bolsa: { ligado: true, cada: 20, ganho: 0.01, livres: 6, minimo: 5, tralha: 14, pocoes: 4, leva: 4, teto: 200, tetoObra: 600, pilhas: 12, gasta: 0.3, reserva: 200, sobra: 50,
+    // Tomo, até `longe` m, uma ida a cada `cada` min, desiste em `desiste` min; `tomoAFrente` = guarda Tomo até tantos níveis além do próximo; teto/tetoObra: o Baú do Clã com isso de um material (de obra) já basta, o resto ele vende
+    bolsa: { ligado: true, cada: 20, ganho: 0.01, livres: 6, minimo: 5, tralha: 14, pocoes: 4, leva: 4, teto: 200, tetoObra: 600, pilhas: 12, gasta: 0.3, reserva: 200, sobra: 50, tomoAFrente: 1,
       vende: ['carne', 'peixe', 'lambari', 'tilapia', 'traira', 'sardinha', 'robalo', 'garoupa', 'maca', 'resina'],
       guarda: ['couro', 'tecido', 'fragmento', 'cristal', 'minerio_ferro', 'minerio_cobre', 'barra_ferro', 'barra_cobre', 'barra_aco', 'carvao', 'lenha', 'pedra', 'selo_partido', 'catalisador_memoria',
         'selo_raro', 'selo_epico', 'selo_lendario', 'selo_mitico', 'runa_rara', 'runa_epica', 'runa_lendaria', 'runa_mitica'],
@@ -2016,14 +2016,14 @@ export const KEINGEAM = {
     missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 700, muralLonge: 2500, desiste: 8, reacao: 0.5, repDia: 1, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20 },
     // dungeon e boss dele (parte 7, shared/keingeam-dungeon.js), um de cada por dia: `margem` = níveis acima da dungeon para ir
     // sozinho (cada recruta tira `porRecruta`); perdeu, a margem daquela sobe `perdeu` (até `margemMax`); desiste do caminho em `desiste` min; teto/tetoObra: o Baú do Clã com isso de um material (de obra) já basta, o resto ele vende
-    dungeon: { ligado: true, cada: 60, longe: 1500, margem: 8, porRecruta: 3, perdeu: 3, margemMax: 20, desiste: 25, descansa: 0.7, pocao: 0.4, rota: 1.5, preso: 5, teima: 20,
+    dungeon: { ligado: true, cada: 60, longe: 1500, margem: 12, porRecruta: 3, perdeu: 3, margemMax: 20, desiste: 25, descansa: 0.7, pocao: 0.4, rota: 1.5, preso: 5, teima: 20,
       boss: { ligado: true, margem: 14, mortes: 2, max: 30 } },
     // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
     // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
     cidade: { ligado: true, vontade: 0.5, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro', 'cristal'], colheMuito: 30, loteAco: 20, mudar: { cada: 6, raio: 1600 }, semanas: 2, peso: { barra_ferro: 3 },
       recurso: { barra_ferro: 'ferro', minerio_ferro: 'ferro', lenha: 'lenha', pedra: 'pedra', barra_cobre: 'cobre', cristal: 'cristal' } }, // recurso: a ordem que ele dá ao recruta pelo material que falta,
     visual: 'cabelo_m', aparencia: { cabelo: 1841695, ponta: 14708794, olhos: 12593706, pele: 14855560, penteado: 'vc3', altura: 1.03 },
-    foge: 0.4, volta: 0.85, // vida: abaixo de foge ele recua e só volta a bater com volta
+    foge: 0.4, fogePocao: 0.22, volta: 0.85, // vida (fogePocao: com poção na mochila): abaixo de foge ele recua e só volta a bater com volta
     distancia: { magia: 7, perto: 3.2, recuaCada: 5 }, // o cajado bate de longe: fica a uns 7 m; mais perto que 3,2 m ele recua
     campoLonge: 260, campoAcima: 0, presaAcima: 1, // campo até campoLonge m e até campoAcima nível acima do dele; monstro até presaAcima acima
     testaArma: { troca: 6, min: 12 }, // no começo alterna espada e cajado a cada troca min de jogo; com min min de cada, fica com a que rendeu mais (abates/min, mortes pesam)

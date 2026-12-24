@@ -9,7 +9,7 @@
 // - cidade: mochila quase cheia ou peça gasta, vai à vila: vende a tralha (equipamento pior e Tomo inútil) e conserta
 // Como o resto do Keingeam, fica FORA do cérebro único: nada aqui usa shared/amiga.js, cla.js nem regra-bot.js.
 import { KEINGEAM, ITENS, LUGARES, MORTE, MOCHILA_PAGINAS, PAGINA_PRECO } from './dados.js';
-import { contar, HABS, calcularStatus, passivasDe, quebrado, durab, custoConserto, reforcoOk, usosParaSubir } from './progresso.js';
+import { contar, HABS, calcularStatus, passivasDe, quebrado, durab, custoConserto, reforcoOk, usosParaSubir, NIVEL_SEM_TOMO } from './progresso.js';
 import { LEILAO } from './leilao.js';
 
 const K = KEINGEAM, O = () => K.jogo.bolsa;
@@ -79,13 +79,21 @@ export const KeingeamBolsa = {
     const p = j.prog, l = [], temBau = !!this.baseDe?.(j), visto = {};
     p.mochila.forEach((it, i) => {
       if (!it || it.cad) return;
-      if (it.k === 'tomo') { if (!HABS[it.h] || (p.habs?.[it.h]?.nv || 1) >= it.nv) l.push(i); return; }
+      if (it.k === 'tomo') { if (!this.guardaTomoKeingeam(p, it)) l.push(i); return; }
       if (ehEquip(it.k) || O().vende.includes(it.k) || /^semente_/.test(it.k)) { l.push(i); return; }
       if (it.k === 'pocao' || it.k === 'pocao_mana') { visto[it.k] = (visto[it.k] || 0) + 1; if (visto[it.k] > O().pocoes) l.push(i); return; } // o que sobra de poção vira ouro (simulado 24/12: 22 pilhas e a mochila cheia)
       if (temBau && this.sobraNoBauKeingeam(j, it.k)) { visto[it.k] = (visto[it.k] || 0) + 1; if (visto[it.k] > 1) l.push(i); return; } // o baú já tem de sobra: fica 1 pilha e vende o resto
       if (!temBau && O().guarda.includes(it.k)) { visto[it.k] = (visto[it.k] || 0) + (it.n || 1); if (visto[it.k] > O().sobra) l.push(i); }
     });
     return l;
+  },
+  // o Tomo que ele ainda vai ler: de habilidade da arma dele (ou geral) e até `tomoAFrente` níveis além do próximo que pede
+  // Tomo. O resto vai para a venda (simulado 24/12: 34 espaços da mochila presos com Tomos que ele levaria semanas para ler)
+  guardaTomoKeingeam(p, it) {
+    const h = HABS[it.h], nv = p.habs?.[it.h]?.nv || 1, arma = this.kein.cab.s.arma;
+    if (!h || nv >= it.nv) return false;
+    if (arma && h.arvore !== 'geral' && ARMA[h.arvore] !== arma) return false;
+    return it.nv <= Math.max(NIVEL_SEM_TOMO, nv) + 1 + O().tomoAFrente;
   },
   // da tralha, o que vale a pena no leilão: equipamento raro para cima e inteiro, e Tomo
   valiosoKeingeam: (it) => it?.k === 'tomo' || (ehEquip(it?.k) && (it.r | 0) >= O().leilao.raro && !quebrado(it)),

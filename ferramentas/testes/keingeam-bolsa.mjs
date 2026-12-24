@@ -16,14 +16,26 @@ const diz = (W, r) => W.k.cab.s.log.some((l) => r.test(l.texto));
   mo[livre()] = { k: 'cajado', r: 2 }; mo[livre()] = { k: 'peitoral', r: 1 };
   for (const q of [...Array(9).fill('chapeu'), 'botas', 'chapeu', 'chapeu', 'espada', 'calca']) /* junta uma leva antes de ir vender */ mo[livre()] = { k: q, r: 0 };
   p.habs.bola_fogo = { nv: 5, uso: 99 }; mo[livre()] = { k: 'tomo', h: 'bola_fogo', nv: 6, n: 1 }; mo[livre()] = { k: 'tomo', h: 'bola_fogo', nv: 4, n: 1 };
+  // Tomos que só prendem espaço (simulado 24/12: 34 espaços): da espada (ele é mago) e de nível longe demais; o anel VII ele guarda
+  W.k.cab.s.arma = 'Magia'; mo[livre()] = { k: 'tomo', h: 'giro', nv: 6, n: 1 }; mo[livre()] = { k: 'tomo', h: 'meteoro', nv: 10, n: 1 }; mo[livre()] = { k: 'tomo', h: 'anel_chamas', nv: 7, n: 1 };
   p.ouro = 5000;
   for (let m = 0; m < 10; m++) W.segundos(60);
   ok(p.equip.cajado?.r === 2 && p.equip.corpo?.r === 1, `vestiu o cajado raro e o peitoral incomum (${JSON.stringify(p.equip.cajado)})`);
   ok(p.habs.bola_fogo.nv === 6, 'leu o Tomo pronto e subiu a Bola de Fogo');
   ok(!mo.some((o) => o?.k === 'tomo' && o.nv === 4) && diz(W, /vendeu/), 'vendeu a tralha no ferreiro (o Tomo velho junto)');
+  ok(!mo.some((o) => o?.k === 'tomo' && (o.h === 'giro' || o.nv === 10)) && mo.some((o) => o?.k === 'tomo' && o.h === 'anel_chamas'), 'vendeu os Tomos que não vai ler e guardou o que ainda vai');
   if (process.exitCode) console.log(W.k.cab.s.log.slice(-20).map((l) => l.texto).join(' | '), JSON.stringify(mo.filter(Boolean)));
   ok(diz(W, /consertou/), 'consertou o equipamento gasto');
   ok(p.paginas === 2 && p.ouro >= K.jogo.bolsa.reserva, `comprou a 2ª página da mochila com o ouro dele (sobrou ${p.ouro})`);
+}
+
+// 1b) caçando com a vida baixa e poção na mochila, ele bebe (simulado 24/12: 80 poções na mochila e 33 mortes no 1º dia)
+{
+  const W = caca(), p = mago(W), j = W.k.j; p.mochila[p.mochila.findIndex((o) => !o)] = { k: 'pocao', n: 10 };
+  const tem = () => p.mochila.reduce((n, o) => n + (o?.k === 'pocao' ? o.n : 0), 0), antes = tem();
+  W.s.emCombate = () => true; j.vida = Math.round(j.vidaMax * 0.35);
+  for (let i = 0; i < 5 && tem() === antes; i++) { j.vida = Math.min(j.vida, Math.round(j.vidaMax * 0.35)); W.segundos(1); }
+  ok(tem() < antes, `bebeu poção no meio da caça (${antes} -> ${tem()})`);
 }
 
 // 2) mochila cheia de material e com cidade: compra página, guarda o útil no Baú do Clã e sobra lugar para presente; peça rara
