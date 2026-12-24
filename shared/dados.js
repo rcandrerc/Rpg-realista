@@ -3686,7 +3686,8 @@ function mascaraDePerto(curvas, r) {
   return (x, z) => {
     const i = Math.round(x - x0), j = Math.round(z - z0); if (i < 0 || j < 0 || i >= nx || j >= nz) return false;
     const m = M[j * nx + i]; if (m !== 2) return m === 1;
-    return curvas.some((C) => C.some(([px, pz]) => Math.abs(px - x) < r + 1 && Math.abs(pz - z) < r + 1 && Math.hypot(px - x, pz - z) < r));
+    for (const C of curvas) for (const q of C) { const ex = q[0] - x, ez = q[1] - z; if (ex < r + 1 && ex > -r - 1 && ez < r + 1 && ez > -r - 1 && Math.hypot(ex, ez) < r) return true; }
+    return false;
   };
 }
 {
@@ -3716,18 +3717,22 @@ function mascaraDePerto(curvas, r) {
     if (y < 1.4 && [[10, 0], [-10, 0], [0, 10], [0, -10], [7, 7], [-7, -7], [7, -7], [-7, 7]].some(([dx, dz]) => alturaMundo(G, ax + dx, az + dz) < -0.05)) continue;
     let inc = 0; for (const [dx, dz] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) inc = Math.max(inc, Math.abs(alturaMundo(G, ax + dx, az + dz) - y) / 1.5);
     if (inc > 0.55 || y > 42) continue; // paredão e cume de montanha: pedra pelada
-    if (LUGARES_MUNDO.some((l) => Math.hypot(l.x - ax, l.z - az) < l.r + 7) || pertoDaEstrada(ax, az)) continue;
+    if (LUGARES_MUNDO.some((l) => Math.abs(l.x - ax) < l.r + 8 && Math.hypot(l.x - ax, l.z - az) < l.r + 7) || pertoDaEstrada(ax, az)) continue;
     if (MERCADORES_PACK.some((n) => !MUDARAM_JUNCAL.includes(n.id) && Math.hypot((n.antes ? n.antes[0] : n.x) - ax, (n.antes ? n.antes[1] : n.z) - az) < 5)) continue;
     if (noLeito(ax, az)) continue; // o leito do rio (Parte 4b)
     novas.push({ x: +ax.toFixed(2), z: +az.toFixed(2), s: +(0.75 + rnd() * 0.6).toFixed(2), ry: +(rnd() * 6.28).toFixed(2), v: Math.floor(rnd() * 3), y: +y.toFixed(2), mundo: true });
   }
   { // árvore em cima da trilha de um campo da Geada: sai para o lado (6,5 m da trilha, nunca para dentro de um campo); não some
     const trilhasG = ESTRADAS_MUNDO.filter((E) => E.geada).map((E) => E.curva);
+    // a caixa de todas as trilhas (24/12): a árvore a mais de 12 m dela não está perto de nenhuma (a maioria do mapa)
+    const cx = [Infinity, Infinity, -Infinity, -Infinity]; for (const C of trilhasG) for (const [x, z] of C) { cx[0] = Math.min(cx[0], x); cx[1] = Math.min(cx[1], z); cx[2] = Math.max(cx[2], x); cx[3] = Math.max(cx[3], z); }
+    const longeDasTrilhas = (t) => t.x < cx[0] - 13 || t.x > cx[2] + 13 || t.z < cx[1] - 13 || t.z > cx[3] + 13;
     const noCampo = (x, z) => CAMPOS_GEADA.some((c) => Math.hypot(x - c.x, z - c.z) < CAMPO_GEADA_R + 2);
     const noRio = (x, z) => RIOS_MUNDO.some((R) => R.curva.some(([px, pz]) => Math.hypot(px - x, pz - z) < 7.5));
     for (const t of novas) {
+      if (longeDasTrilhas(t)) continue;
       let melhor = null;
-      for (const C of trilhasG) for (const q of C) { const d = Math.hypot(q[0] - t.x, q[1] - t.z); if (d < 6.5 && (!melhor || d < melhor.d)) melhor = { d, q }; }
+      for (const C of trilhasG) for (const q of C) { const ex = q[0] - t.x; if (ex > 6.6 || ex < -6.6) continue; const ez = q[1] - t.z; if (ez > 6.6 || ez < -6.6) continue; const d = Math.hypot(ex, ez); if (d < 6.5 && (!melhor || d < melhor.d)) melhor = { d, q }; }
       if (!melhor) continue;
       const { d, q } = melhor, ux = d ? (t.x - q[0]) / d : 1, uz = d ? (t.z - q[1]) / d : 0;
       for (const k of [10, 8.5, 7.2]) {
@@ -3737,7 +3742,7 @@ function mascaraDePerto(curvas, r) {
         t.x = +nx2.toFixed(2); t.z = +nz2.toFixed(2); break;
       }
     }
-    for (const t of novas) if (trilhasG.some((C) => C.some((q) => Math.abs(q[0] - t.x) < 12 && Math.abs(q[1] - t.z) < 12))) { const yr = +alturaMundo(gradeDoMundo(), t.x, t.z).toFixed(2); if (Math.abs(yr - t.y) > 0.004) t.y = yr; } // o chão aplainado da trilha (o sorteio usa o chão de antes das arenas, que já não tem a trilha)
+    for (const t of novas) if (!longeDasTrilhas(t) && trilhasG.some((C) => C.some((q) => Math.abs(q[0] - t.x) < 12 && Math.abs(q[1] - t.z) < 12))) { const yr = +alturaMundo(gradeDoMundo(), t.x, t.z).toFixed(2); if (Math.abs(yr - t.y) > 0.004) t.y = yr; } // o chão aplainado da trilha (o sorteio usa o chão de antes das arenas, que já não tem a trilha)
   }
   for (const t of novas) for (const n of MERCADORES_PACK) { // Malaquias e Bráulio no Juncal: a árvore a menos de 5 m vai para 6 m (não some)
     if (!MUDARAM_JUNCAL.includes(n.id) && !n.antes) continue;
@@ -4100,7 +4105,10 @@ export const CIDADES_QUE_SAIRAM = [
   const rotas = ESTRADAS_MUNDO.filter((E) => E.curva).map((E) => ({ c: E.curva, m: (E.larg || 4) / 2 + 3 }));
   // mapa novo (2026-12-23): cada lugar só olha as estradas e as coisas de perto dele (perto), mesma resposta, bem mais rápido
   let perto = { rotas, coisas: null };
-  const longeDaEstrada = (x, z, r) => perto.rotas.every(({ c, m }) => c.every((q) => Math.hypot(q[0] - x, q[1] - z) > m + r));
+  const longeDaEstrada = (x, z, r) => { // longe num eixo já é longe: a raiz só para os pontos de perto (24/12, a mesma resposta)
+    for (const { c, m } of perto.rotas) { const l = m + r, f = l + 0.1; for (const q of c) { const ex = q[0] - x, ez = q[1] - z; if (ex > f || ex < -f || ez > f || ez < -f) continue; if (!(Math.hypot(ex, ez) > l)) return false; } }
+    return true;
+  };
   const coisas = [...TOTENS.lista.map((t) => ({ x: t.x, z: t.z, r: 9 })), ...MAPA_CLAREIRA.npcs.filter((n) => n.mundo || Math.hypot(n.x, n.z) > 150).map((n) => ({ x: n.x, z: n.z, r: 5 })),
     ...(MAPA_CLAREIRA.estacoes || []).map((e) => ({ x: e.x, z: e.z, r: 5 })), ...(MAPA_CLAREIRA.veios || []).map((v) => ({ x: v.x, z: v.z, r: 6 })),
     ...LUGARES_MUNDO.filter((l) => l.tipo !== 'vila').map((l) => ({ x: l.x, z: l.z, r: l.r + 5 })), ...VILAS_MUNDO.map((V) => ({ x: V.x, z: V.z, r: (V.raio || 30) + 12 })),

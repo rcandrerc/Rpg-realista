@@ -63,6 +63,8 @@ function proibido() {
 }
 // "de um totem", "da estrada", "do Rio Claro"
 const deLugar = (n) => (/^a /.test(n) ? 'da ' + n.slice(2) : /^o /.test(n) ? 'do ' + n.slice(2) : /^(Rio|Cais|Porto|Posto|Covil|Veio|Bairro) /.test(n) ? 'do ' + n : 'de ' + n);
+// longe do trecho a-b num eixo só (mais de r): a conta da distância não precisa ser feita (24/12, a mesma resposta)
+const longeSeg = (x, z, a, b, r) => (a[0] - x > r && b[0] - x > r) || (x - a[0] > r && x - b[0] > r) || (a[1] - z > r && b[1] - z > r) || (z - a[1] > r && z - b[1] > r);
 const distSeg = (x, z, [ax, az], [bx, bz]) => {
   const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz, t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0;
   return Math.hypot(x - ax - t * dx, z - az - t * dz);
@@ -80,7 +82,7 @@ export function estradaNoRet(R) {
     if (L.nome !== 'a estrada') continue;
     for (let i = 1; i < L.l.length; i++) {
       const a = L.l[i - 1], b = L.l[i];
-      if (distSeg(cx, cz, a, b) >= L.r + meia) continue;
+      if (longeSeg(cx, cz, a, b, L.r + meia + 0.01) || distSeg(cx, cz, a, b) >= L.r + meia) continue;
       const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1));
       for (let k = 0; k <= n; k++) if (ate(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) < L.r) return L.nome;
     }
@@ -139,7 +141,7 @@ export function motivoBase(x, z, raca, outras = []) {
   for (const L of linhas) {
     for (let i = 1; i < L.l.length; i++) {
       const a = L.l[i - 1], b = L.l[i];
-      if (distSeg(x, z, a, b) >= L.r + P.pegada) continue;
+      if (longeSeg(x, z, a, b, L.r + P.pegada + 0.01) || distSeg(x, z, a, b) >= L.r + P.pegada) continue;
       const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5));
       for (let k = 0; k <= n; k++) if (ateRet(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) < L.r) return `Muito perto ${deLugar(L.nome)}`;
     }
