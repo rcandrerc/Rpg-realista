@@ -219,6 +219,27 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   ok(cedo === 0, `nunca fala nos primeiros 5 min depois que o amigo entra (${cedo})`);
   ok(chamou >= logins * 0.15 && chamou <= logins * 0.6, `só às vezes chama no login: ${chamou} de ${logins}`);
 }
+// 9i) André 24/12 10:57: pede favor só quando precisa (dungeon, ajuda, equipamento), mesmo quando decidiu ficar na dele
+{
+  const t0 = Date.parse('2026-12-24T15:00:00Z'), k = new Keingeam(null, 31); k.acordar(t0); k.s.online = true; k.s.humor = 0.2;
+  const P = k.pessoa('acc-x', 'Amigo'); P.amigo = true; P.conhece = true; P.apreco = 40;
+  k.puxarAssunto({ conta: 'acc-x', online: true }, t0); P.encontro.quer = false; // ficou na dele
+  let r = null, m = 1;
+  for (; m < 30 && !r; m++) r = k.puxarAssunto({ conta: 'acc-x', online: true }, t0 + m * 60e3);
+  ok(!r, 'sem precisar de nada e na dele: não fala');
+  k.precisa = { tipo: 'dungeon', coisa: 'Fenda do Warrok' };
+  r = k.puxarAssunto({ conta: 'acc-x', online: true }, t0 + 31 * 60e3);
+  ok(r && /Fenda do Warrok/.test(r.fala), `precisa: pede, mesmo na dele (${r?.fala})`);
+  const resp = k.ouvir('acc-x', 'Amigo', 'bora', t0 + 32 * 60e3);
+  ok(resp?.acao?.tipo === 'time', `aceitou: chama pro time (${resp?.fala})`);
+  const de = k.puxarAssunto({ conta: 'acc-x', online: true }, t0 + 120 * 60e3);
+  ok(!de || !/Fenda/.test(de.fala), 'o mesmo pedido não repete no mesmo dia');
+  k.precisa = { tipo: 'equip', coisa: 'capacete' }; P.esperando = null;
+  let e1 = null, mm = 121; for (; mm < 140 && !e1; mm++) e1 = k.puxarAssunto({ conta: 'acc-x', online: true }, t0 + mm * 60e3);
+  ok(e1 && /capacete/.test(e1.fala), `pede equipamento (${e1?.fala})`);
+  const e2 = k.ouvir('acc-x', 'Amigo', 'nao', t0 + mm * 60e3);
+  ok(e2 && !e2.acao && /viro|jeito|Sozinho|depois/.test(e2.fala), `recusou: ele se vira (${e2?.fala})`);
+}
 // 10) o simulado roda inteiro (3 dias, 5 jogadores falsos)
 {
   const saida = execFileSync(process.execPath, [new URL('../keingeam/simulado.mjs', import.meta.url).pathname, '3', '1'], { encoding: 'utf8' });
