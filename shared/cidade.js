@@ -176,6 +176,13 @@ export function fimObras(C) {
 const semVeio = (x, z, r = CLA.base.pegada) => !(MAPA_CLAREIRA.veios || []).some((v) => Math.abs(v.x - x) < r && Math.abs(v.z - z) < r);
 
 export const raioCidade = (B) => CIDADE.raio[eraCidade(B)];
+// até onde a cidade chega de verdade: a terra dela ou o canto do prédio mais longe do meio. O raio final caiu de 60 para 45 m
+// (André 2026-12-24) e o prédio que já estava além dele fica onde está, com o chão nivelado embaixo e sem vizinha em cima
+export const raioUsado = (B) => {
+  let r = raioCidade(B);
+  for (const p of B.cidade?.pr || []) { const R = retPredio(0, 0, p); if (R) r = Math.max(r, Math.hypot(Math.max(-R.x0, R.x1), Math.max(-R.z0, R.z1))); }
+  return Math.ceil(r);
+};
 const chaoEm = (x, z) => Math.max(0, alturaMontanha(x, z));
 // por que o prédio t não pode ficar em (lx, lz) girado r (lx, lz a partir do centro da cidade B) ('' = pode). Mesma conta
 // para o jogador (o app mostra a sombra verde ou vermelha com ela) e para o líder bot

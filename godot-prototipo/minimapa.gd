@@ -2742,6 +2742,7 @@ var base_alvo = null # Vector2 (metros) ou null
 var base_ok := false
 var base_resp = null # Vector2 da última resposta do servidor
 var base_motivo := ""
+var base_raio := 0.0 # o raio que a cidade guarda no lugar marcado (o servidor manda no baseVer)
 var botao_fundar := Rect2()
 var botao_cancelar := Rect2()
 var base_mudar := false # true: realocar a base que já existe (André 2026-11-22)
@@ -2791,15 +2792,17 @@ func base_resposta(ev: Dictionary) -> void:
 	base_resp = p
 	base_ok = bool(ev.get("ok", false))
 	base_motivo = str(ev.get("motivo", ""))
+	base_raio = float(ev.get("raio", 0.0))
 
 func _desenhar_base(c: Control, tam: Vector2, em: Callable) -> void:
 	# sem mancha verde das áreas permitidas (André 2026-12-24: padronizar, só o aviso ao pôr em lugar proibido)
-	# a terra da cidade no tamanho final (Capital, 60 m), sempre em círculo, mesmo que ela comece menor (André 2026-12-24);
+	# a terra que a cidade guarda ali, sempre em círculo, mesmo que ela comece menor (André 2026-12-24): na zona segura a da
+	# Aldeia, fora dela a da Capital (shared/base.js raioReserva);
 	# antes do título e dos botões, para nunca passar por cima deles
 	var certo: bool = base_alvo != null and base_resp != null and base_resp.distance_to(base_alvo) < 0.6
 	var cor := Color(0.3, 1.0, 0.45) if certo and base_ok else (Color(1.0, 0.35, 0.3) if certo else Color(1.0, 0.9, 0.5))
 	if base_alvo != null:
-		var raio: float = float((m.mundo.get("claBase", {}) as Dictionary).get("raioMax", 60.0)) * _k()
+		var raio: float = (base_raio if certo and base_raio > 0.0 else m.base_cla.raio_reserva(base_alvo.x, base_alvo.y)) * _k()
 		var qa: Vector2 = em.call(base_alvo.x, base_alvo.y)
 		c.draw_circle(qa, raio, Color(cor, 0.16))
 		c.draw_arc(qa, raio, 0.0, TAU, 96, Color(0.05, 0.04, 0.03, 0.8), 5.0, true)

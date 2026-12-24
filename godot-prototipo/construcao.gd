@@ -3302,6 +3302,8 @@ func motivo_peca(L: Dictionary, k: String, x: float, z: float, r: int) -> String
 	var T := tipo_peca(k)
 	if _fora_do_lote(R, L.def) and not _na_area_base(R, L.get("area")):
 		return _motivo_fora_area(R, L.get("area"), "construir")
+	if L.get("area") is Dictionary and L.area.has("raio") and _agua_no_ret(R):
+		return "Dentro da água não dá"
 	var na_horta := func() -> bool:
 		for c in L.horta:
 			if _cruza(R, Rect2(L.horta[c].i, L.horta[c].j, 1, 1)):
@@ -3613,6 +3615,8 @@ func motivo_horta(L: Dictionary, i: int, j: int) -> String:
 	# área comum da base do clã também (André 2026-11-23); o servidor confere igual (motivoHorta)
 	if _fora_do_lote(R, L.def) and not _na_area_base(R, L.get("area")):
 		return _motivo_fora_area(R, L.get("area"), "plantar")
+	if L.get("area") is Dictionary and L.area.has("raio") and _agua_no_ret(R):
+		return "Dentro da água não dá"
 	for o in L.pecas:
 		if _cruza(R, ret_peca(o.k, o.x, o.z, o.r)):
 			return "Lugar ocupado"
@@ -4889,6 +4893,10 @@ func _estrada_no_ret(R: Rect2) -> bool:
 	for e in m.terreno.mundo_g.get("estradas", []):
 		linhas.append([e.get("curva", e.get("pontos", [])), 5.0])
 	linhas.append([m.mundo.get("estrada", []), 4.5])
+	return _linha_no_ret(R, linhas)
+
+# alguma linha [pontos, folga] passa a menos da folga do retângulo R?
+func _linha_no_ret(R: Rect2, linhas: Array) -> bool:
 	var c := R.get_center()
 	var meia := R.size.length() / 2.0
 	for L in linhas:
@@ -4907,6 +4915,20 @@ func _estrada_no_ret(R: Rect2) -> bool:
 				if Vector2(dx, dz).length() < r:
 					return true
 	return false
+
+# mar, lago ou o leito de um rio no retângulo R? (shared/base.js aguaNoRet; André 2026-12-24: "dentro da água não pode
+# colocar nem nada"). 3.5 = LEITO_RIO: o rio corre acima do nível do mar e o na_agua não vê
+func _agua_no_ret(R: Rect2) -> bool:
+	var n: int = maxi(1, ceili(R.size.x / 2.0))
+	var mm: int = maxi(1, ceili(R.size.y / 2.0))
+	for i in n + 1:
+		for j in mm + 1:
+			if m.terreno.na_agua(R.position.x + R.size.x * i / n, R.position.y + R.size.y * j / mm):
+				return true
+	var linhas: Array = []
+	for r in m.terreno.mundo_g.get("rios", []):
+		linhas.append([r.get("curva", []), 3.5])
+	return _linha_no_ret(R, linhas)
 
 func _ret_cidade(k: String, x: float, z: float, r: int) -> Rect2:
 	var T: Dictionary = D.cidade.predios[k]
@@ -4971,9 +4993,9 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int, sem := 
 	# água e chão torto (o mesmo de shared/cidade.js motivoPredio): antes o app mostrava verde e o servidor recusava
 	# (André 2026-12-18 19:52: "tô tentando pôr as casas no chão mas não consegue")
 	var alts: Array = []
+	if _agua_no_ret(R):
+		return "Aqui é água: nada pode ficar dentro da água"
 	for q in [R.position, R.position + Vector2(R.size.x, 0), R.position + Vector2(0, R.size.y), R.end, R.get_center()]:
-		if m.terreno.na_agua(q.x, q.y):
-			return "Aqui é água"
 		alts.append(m.terreno.altura_montanha(q.x, q.y))
 	if float(alts.max()) - float(alts.min()) > float(D.cidade.get("inclina", 1.5)):
 		return "O chão é torto demais aqui"
@@ -5236,8 +5258,9 @@ func _mira_cidade(p: Vector3) -> void:
 		var tam := _raio_pincel() * 2.0 if _e_pincel(tp) else G
 		var cx := float(B.x) + c.x * G
 		var cz := float(B.z) + c.y * G
-		var dentro: bool = Vector2(c.x * G, c.y * G).length() <= float(Ci.get("raio", 0))
-		alvo = {"ok": dentro, "motivo": "Arraste o dedo no chão para pintar" if dentro else "Fora da terra da cidade (%d m do centro)" % int(Ci.get("raio", 0)), "tipo": "cla", "dados": {"acao": "cidadeChao", "t": int(sel.substr(5)), "c": [[c.x, c.y]]}}
+		var na_terra: bool = Vector2(c.x * G, c.y * G).length() <= float(Ci.get("raio", 0))
+		var dentro: bool = na_terra and not _agua_no_ret(Rect2(cx, cz, 0, 0))
+		alvo = {"ok": dentro, "motivo": "Arraste o dedo no chão para pintar" if dentro else ("Dentro da água não dá" if na_terra else "Fora da terra da cidade (%d m do centro)" % int(Ci.get("raio", 0))), "tipo": "cla", "dados": {"acao": "cidadeChao", "t": int(sel.substr(5)), "c": [[c.x, c.y]]}}
 		_destaque_em(Vector3(cx, _chao_cidade(cx, cz), cz), Vector3(tam, 0.3, tam), Color(0.43, 1.0, 0.54, 0.45) if dentro else Color(1, 0.35, 0.29, 0.45))
 		return
 	# mirando numa obra que espera material: Entregar (da mochila, depois do Baú do Clã; André 2026-12-18)

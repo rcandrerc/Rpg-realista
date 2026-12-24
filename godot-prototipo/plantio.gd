@@ -474,6 +474,7 @@ func _no_meu_terreno(hp: Vector2) -> bool:
 var _cid_quadro := -1
 var _cid_c := Vector2.ZERO
 var _cid_r := 0.0 # 0 = sem cidade
+var _cid_seco := {} # quadrado -> fora da água (shared/base.js aguaNoRet)
 func _na_minha_cidade(q: Vector2i) -> bool:
 	var f := Engine.get_process_frames()
 	if f != _cid_quadro: # a cidade lida uma vez por quadro (tem() roda em milhares de quadrados)
@@ -491,7 +492,9 @@ func _na_minha_cidade(q: Vector2i) -> bool:
 	for p in [Vector2(q.x, q.y), Vector2(q.x + 1, q.y), Vector2(q.x, q.y + 1), Vector2(q.x + 1, q.y + 1)]:
 		if (p * Q).distance_to(_cid_c) > _cid_r:
 			return false
-	return true
+	if not _cid_seco.has(q): # a água não muda: a conta de cada quadrado vale para sempre
+		_cid_seco[q] = not m.construcao._agua_no_ret(Rect2(q.x * Q, q.y * Q, Q, Q))
+	return _cid_seco[q]
 
 # botão Plantar da mochila (semente de árvore)
 func plantar(s: String) -> void:

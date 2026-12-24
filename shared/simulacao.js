@@ -3644,11 +3644,13 @@ export class Simulacao {
   arrumarPecasBase(L) {
     const A = this.areaBase?.(L); if (!A || !L.pecas?.length) return 0;
     if (!this.basesDesenho?.[L.def.baseK]) return 0;
-    const presa = (p) => { const R = retPeca(p); return foraDoLote(R, L.def) && !naAreaBase(R, A); };
+    // a peça que ficou além do raio (a cidade era maior antes de 2026-12-24) não está em cima de nada: fica onde está
+    const alem = (R) => !!A.raio && [[R[0], R[1]], [R[2], R[1]], [R[0], R[3]], [R[2], R[3]]].some(([x, z]) => Math.hypot(x - A.cx, z - A.cz) > A.raio);
+    const presa = (p) => { const R = retPeca(p); return foraDoLote(R, L.def) && !naAreaBase(R, A) && !alem(R); };
     let n = 0;
     for (const p of L.pecas) {
       if (tipoPeca(p.k) !== 'movel' || !presa(p)) continue;
-      const ok = (x, z) => { const q = { ...p, x, z }; return !presa(q) && !motivoPeca(L, q, null, A); };
+      const ok = (x, z) => { const q = { ...p, x, z }; return !motivoPeca(L, q, null, A); };
       // bem longe do salão, encostado na cerca da frente (André 2026-11-29: "move bem pra longe, pode na cerca, eu altero"):
       // procura a partir da beira da frente da área, na mesma coluna; senão em volta de lá; por último em volta de onde estava
       const fz = Math.floor((A.z1 - 1) * 4) / 4;

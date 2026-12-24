@@ -555,14 +555,14 @@ function tocarBase(x, z) {
 }
 function respostaBase(e) {
   const B = mapaBase; if (!B?.alvo || Math.hypot(e.x - B.alvo[0], e.z - B.alvo[1]) > 0.6) return;
-  B.resp = [e.x, e.z]; B.ok = !!e.ok; B.motivo = e.motivo || ''; leve.sujo = true; desenharJogar(); desenharMapa();
+  B.resp = [e.x, e.z]; B.ok = !!e.ok; B.motivo = e.motivo || ''; B.raio = e.raio; leve.sujo = true; desenharJogar(); desenharMapa();
 }
 function desenharBase(g, P, W, span) {
   const D = baseDados, B = mapaBase;
   if (!B.alvo) return;
   const [x, z] = B.alvo, certo = !!B.resp, cor = certo && B.ok ? '#4dff73' : certo ? '#ff594d' : '#ffe680';
-  // a terra da cidade no tamanho final (Capital, 60 m), sempre em círculo (André 2026-12-24)
-  const [ca, cb] = P(x, z), rc = ((D.raioMax || 60) / span) * W;
+  // a terra que a cidade guarda ali (o servidor manda: na zona segura a da Aldeia, fora a da Capital), em círculo (André 2026-12-24)
+  const [ca, cb] = P(x, z), rc = (((certo && B.raio) || D.raioMax) / span) * W;
   g.beginPath(); g.arc(ca, cb, rc, 0, 6.283); g.globalAlpha = 0.16; g.fillStyle = cor; g.fill(); g.globalAlpha = 1;
   g.lineWidth = 5; g.strokeStyle = 'rgba(13,10,8,.8)'; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = cor; g.stroke();
   const [pa, pb] = P(x, z); g.fillStyle = cor; g.beginPath(); g.arc(pa, pb, Math.max(4, W / 90), 0, 6.283); g.fill();

@@ -11,7 +11,7 @@
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
 import { FAZENDAS_PLANTIO, BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, BOSSES_MUNDO, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
 import { guardar } from './progresso.js';
-import { lerCidade, retPredio, raioCidade, zonaCidade, migrarForja, limparChaoDePredios } from './cidade.js';
+import { lerCidade, retPredio, raioCidade, raioUsado, zonaCidade, migrarForja, limparChaoDePredios } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
@@ -73,7 +73,7 @@ const distSeg = (x, z, [ax, az], [bx, bz]) => {
 
 // a estrada que passa a menos de L.r (a largura dela + a folga das bases) do retângulo R { x0, z0, x1, z1 }, ou ''
 // (André 2026-12-23: "a gente não tinha colocado nenhuma restrição em construir clã em estrada?... daqui a pouco vão ter mil
-// clãs cobrindo estrada"). A base olhava só o quadrado do Nv 6 (31 m do centro), e a cidade cresce até 60 m (CIDADE.raio):
+// clãs cobrindo estrada"). A base olhava só o quadrado do Nv 6 (31 m do centro), e a cidade cresce além disso (CIDADE.raio):
 // os prédios iam para cima da estrada (a Guarda da Chama em -300,40, e os bots presos em cima dela). Vale para todo prédio
 // da cidade, do jogador e do líder bot (shared/cidade.js motivoPredio)
 export const estradaNoRet = (R) => (linhaNoRet(R, 'estrada') ? 'a estrada' : '');
@@ -102,8 +102,8 @@ export function retangulosBase(x, z) { // a área de fundar e de chão nivelado 
 
 // a cidade em (x, z) chegaria perto da arena de um boss de mundo? (André 2026-12-24: "não existe nenhuma restrição para
 // construir vila próximo do boss... tem uma vila... praticamente em cima do boss que eu acabei de matar... não pode").
-// A conta é pela cidade no tamanho máximo (a Capital, 60 m), para ela nunca crescer para cima da arena: centro a pelo
-// menos arena + CLA.base.boss (50 m de vão) + 60 m. Vale para fundar e mudar, jogador e líder bot (motivoBase), e as que
+// A conta é pela cidade no tamanho máximo (a Capital, CIDADE.raio), para ela nunca crescer para cima da arena: centro a pelo
+// menos arena + CLA.base.boss (50 m de vão) + o raio dela. Vale para fundar e mudar, jogador e líder bot (motivoBase), e as que
 // já estavam perto mudam sozinhas uma vez (shared/cidade.js tirarDoBoss). '' = longe de todo boss
 // a terra de uma cidade em (x, z) entraria numa fazenda de plantio? (André 2026-12-24: "a borda de qualquer cidade não pode
 // ficar dentro da área de plantação... a árvore pode ser plantada até 2 metros de estabelecimento... deixa 2 metros").
@@ -135,7 +135,7 @@ export function bossPerto(x, z) {
 export const raioReserva = (x, z) => CIDADE.raio[zonaCidade(x, z) === 'segura' ? CIDADE.seguraAteEra : CIDADE.raio.length - 1];
 // m entre os centros de uma cidade nova em (x, z) e a cidade o que já existe: as duas reservas (ou a terra que ela já tem,
 // se for maior) mais CLA.base.entre (André 2026-12-24: "5 metros de uma cidade pra outra. Só pra cidade não se bater")
-export const distCidades = (x, z, o) => raioReserva(x, z) + Math.max(raioReserva(o.x, o.z), o.nv ? raioCidade(o) : 0) + B_().entre;
+export const distCidades = (x, z, o) => raioReserva(x, z) + Math.max(raioReserva(o.x, o.z), o.nv ? raioUsado(o) : 0) + B_().entre;
 
 // água onde nada se constrói (André 2026-12-24: "dentro da água não pode colocar nem nada"): mar, lago e o leito dos rios,
 // que correm acima do nível do mar e o noLago não vê. godot-prototipo/construcao.gd _agua_no_ret repete a conta
@@ -418,7 +418,7 @@ export const Base = {
       const D = montarBase(B);
       this.basesDesenho[B.k] = D;
       // a terra da cidade inteira tem o chão de verdade (as peças do dono vão em qualquer lugar dela: André 2026-12-18)
-      AREAS_BASE.push({ x: B.x, z: B.z, r: Math.max(B_().pegada, raioCidade(B)) + 2 });
+      AREAS_BASE.push({ x: B.x, z: B.z, r: Math.max(B_().pegada, raioUsado(B)) + 2 });
       // área segura (igual ao totem): só o centro do nível de agora e os lotes abertos, sem raio a mais
       const hc = D.centro / 2;
       AREAS_SEGURAS_BASE.push({ k: B.k, x0: B.x - hc, z0: B.z - hc, x1: B.x + hc, z1: B.z + hc }, ...D.lotes.map((L) => ({ k: B.k, x0: L.x0, z0: L.z0, x1: L.x1, z1: L.z1 })));
@@ -453,7 +453,7 @@ export const Base = {
     for (const B of lista) {
       // o platô cobre a terra da cidade do jogador (cresce com a Era). A cidade do clã bot fica no platô de sempre: o líder bot
       // só constrói onde o chão deixa, e o chão do mundo em volta dela (estradas, rotas de pack) não muda
-      const m = B.k[0] === 'n' ? TERRAPLENO.meio : meioDoPlato(raioCidade(B));
+      const m = B.k[0] === 'n' ? TERRAPLENO.meio : meioDoPlato(raioUsado(B));
       // t: quando a cidade chegou ali (fundou ou mudou): a que chega depois se ajusta ao chão da que já estava (terrapleno.js ordemChao)
       const t = Math.max(+B.c || 0, +B.mudouEm || 0);
       const c = C[B.k]; if (c && c.x === B.x && c.z === B.z && c.m === m) { c.t = t; continue; }
@@ -624,7 +624,7 @@ export const Base = {
     if (!j.prog.cla) return;
     const { x, z } = this.lugarPedidoBase(j, onde), k = this.chaveBase(j);
     const motivo = this.basesCla[k] && !onde?.mudar ? 'O clã já tem base' : this.motivoLugarBase(j, x, z, this.racaDe(j), Object.values(this.basesCla).filter((B) => B.k !== k));
-    this.evento({ t: 'baseVer', para: j.id, x, z, ok: !motivo, motivo: motivo || '' });
+    this.evento({ t: 'baseVer', para: j.id, x, z, raio: raioReserva(x, z), ok: !motivo, motivo: motivo || '' });
   },
   // realocar a base (André 2026-11-22: "uma realocação free e as próximas uma boa quantia e cooldown pra ninguém ficar
   // explorando"): a 1ª é grátis; depois CLA.base.mudar.ouro do cofre do clã e só a cada CLA.base.mudar.dias. Tudo vai
