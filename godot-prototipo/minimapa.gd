@@ -2794,6 +2794,17 @@ func base_resposta(ev: Dictionary) -> void:
 
 func _desenhar_base(c: Control, tam: Vector2, em: Callable) -> void:
 	# sem mancha verde das áreas permitidas (André 2026-12-24: padronizar, só o aviso ao pôr em lugar proibido)
+	# a terra da cidade no tamanho final (Capital, 60 m), sempre em círculo, mesmo que ela comece menor (André 2026-12-24);
+	# antes do título e dos botões, para nunca passar por cima deles
+	var certo: bool = base_alvo != null and base_resp != null and base_resp.distance_to(base_alvo) < 0.6
+	var cor := Color(0.3, 1.0, 0.45) if certo and base_ok else (Color(1.0, 0.35, 0.3) if certo else Color(1.0, 0.9, 0.5))
+	if base_alvo != null:
+		var raio: float = float((m.mundo.get("claBase", {}) as Dictionary).get("raioMax", 60.0)) * _k()
+		var qa: Vector2 = em.call(base_alvo.x, base_alvo.y)
+		c.draw_circle(qa, raio, Color(cor, 0.16))
+		c.draw_arc(qa, raio, 0.0, TAU, 96, Color(0.05, 0.04, 0.03, 0.8), 5.0, true)
+		c.draw_arc(qa, raio, 0.0, TAU, 96, cor, 2.5, true)
+		_pino(c, qa, 1.0)
 	# título em cima
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.08, 0.06, 0.04, 0.9)
@@ -2808,16 +2819,6 @@ func _desenhar_base(c: Control, tam: Vector2, em: Callable) -> void:
 	_botao_mapa(c, botao_cancelar, "Cancelar", Color(1, 0.8, 0.75), Color(0.14, 0.07, 0.06, 0.95))
 	if base_alvo == null:
 		return
-	# a terra da cidade no tamanho final (Capital, 60 m), sempre em círculo, mesmo que ela comece menor (André 2026-12-24)
-	var raio: float = float((m.mundo.get("claBase", {}) as Dictionary).get("raioMax", 60.0)) * _k()
-	var certo: bool = base_resp != null and base_resp.distance_to(base_alvo) < 0.6
-	var cor := Color(0.3, 1.0, 0.45) if certo and base_ok else (Color(1.0, 0.35, 0.3) if certo else Color(1.0, 0.9, 0.5))
-	var a: Vector2 = base_alvo
-	var qa: Vector2 = em.call(a.x, a.y)
-	c.draw_circle(qa, raio, Color(cor, 0.16))
-	c.draw_arc(qa, raio, 0.0, TAU, 96, Color(0.05, 0.04, 0.03, 0.8), 5.0, true)
-	c.draw_arc(qa, raio, 0.0, TAU, 96, cor, 2.5, true)
-	_pino(c, qa, 1.0)
 	var txt := "Conferindo..." if not certo else ("Pode fundar aqui!" if base_ok else base_motivo)
 	var tb := Rect2(Vector2(tam.x * 0.5 - 300.0, 98.0), Vector2(600.0, 34.0))
 	sb.draw(c.get_canvas_item(), tb)
