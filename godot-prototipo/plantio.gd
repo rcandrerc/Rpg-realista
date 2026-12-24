@@ -364,6 +364,8 @@ func _chao(q: Vector2i) -> bool:
 # o quadrado q é chão de plantar? (André 2026-11-23: dentro da base de qualquer clã não é: o servidor recusa,
 # shared/plantio.js naBaseCla)
 func tem(q: Vector2i) -> bool:
+	if _na_minha_cidade(q):
+		return true
 	if not _chao(q):
 		return false
 	return m.base_cla == null or m.base_cla.base_em((q.x + 0.5) * Q, (q.y + 0.5) * Q).is_empty()
@@ -434,15 +436,32 @@ func _area_mais_perto(hp: Vector2):
 
 func _no_meu_terreno(hp: Vector2) -> bool:
 	var c: Dictionary = m.minimapa._minha_casa() if m.minimapa else {}
-	if not c.is_empty() and hp.x >= c.x0 and hp.x <= c.x1 and hp.y >= c.z0 and hp.y <= c.z1:
-		return true
-	# a terra da cidade do meu clã (André 2026-12-24: "só existe terreno do clã"): o servidor escolhe o quadrado
-	# (shared/plantio.js cidadeParaPlantar)
-	var bc = m.get("base_cla")
-	if bc != null and str(bc.meu) != "":
-		var B: Dictionary = bc.cidade_em(hp.x, hp.y)
-		return not B.is_empty() and str(B.get("k", "")) == str(bc.meu)
-	return false
+	return not c.is_empty() and hp.x >= c.x0 and hp.x <= c.x1 and hp.y >= c.z0 and hp.y <= c.z1
+
+# o quadrado q (4 m) cabe na terra da cidade do meu clã? (André 2026-12-24: "só existe terreno do clã"; e "era clicando
+# e puxando": a terra da cidade entra no MESMO grid verde da fazenda, toca/arrasta, Salvar e o herói planta tudo.
+# O servidor confere cada quadrado: shared/plantio.js cidadeParaPlantar, longe da Casa do Governador, prédio e estrada)
+var _cid_quadro := -1
+var _cid_c := Vector2.ZERO
+var _cid_r := 0.0 # 0 = sem cidade
+func _na_minha_cidade(q: Vector2i) -> bool:
+	var f := Engine.get_process_frames()
+	if f != _cid_quadro: # a cidade lida uma vez por quadro (tem() roda em milhares de quadrados)
+		_cid_quadro = f
+		_cid_r = 0.0
+		var bc = m.get("base_cla")
+		if bc != null and str(bc.meu) != "":
+			var B: Dictionary = bc.minha()
+			var ci = B.get("cid")
+			if ci is Dictionary and float(ci.get("raio", 0)) > 0.0:
+				_cid_r = float(ci.raio) - 0.5
+				_cid_c = Vector2(float(B.x), float(B.z))
+	if _cid_r <= 0.0:
+		return false
+	for p in [Vector2(q.x, q.y), Vector2(q.x + 1, q.y), Vector2(q.x, q.y + 1), Vector2(q.x + 1, q.y + 1)]:
+		if (p * Q).distance_to(_cid_c) > _cid_r:
+			return false
+	return true
 
 # botão Plantar da mochila (semente de árvore)
 func plantar(s: String) -> void:
