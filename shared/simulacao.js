@@ -5354,7 +5354,10 @@ export class Simulacao {
     this.passoVertical(j, dt);
     if (j.morto) j.montado = null;
     if (j.morto || j.trava > 0) return;
-    const { mx, mz, correr } = j.entrada, m = Math.hypot(mx, mz), mont = MONTARIAS[j.montado];
+    // o app calou (internet caiu ou fechou): o herói para onde está. Com o último toque do joystick valendo, ele corria
+    // sozinho para longe da luta (11 m a cada 2 s, medido em 2026-12-24)
+    const calou = j.ciente && j.cliente && !j.leve;
+    const { mx, mz, correr } = j.entrada, m = calou ? 0 : Math.hypot(mx, mz), mont = MONTARIAS[j.montado];
     j.bloqueado = false;
     if (j.arrancada) {
       const a = j.arrancada, x = 1 - a.t / MOVIMENTO.dashTempo, v = MOVIMENTO.dashVel * (1.6 * (1 - x) ** 0.7 + 0.15); // sai rápido e freia

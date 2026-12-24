@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { motivoBase, acharLugarBase } from '../../shared/base.js';
 import { gradeDoMundo, alturaOrigGrade } from '../../shared/relevo.js';
-import { aplainar, nivelDaBase, meioDoPlato, distEstrada } from '../../shared/terrapleno.js';
+import { aplainar, nivelDaBase, meioDoPlato, distEstrada, barrancoDoRio } from '../../shared/terrapleno.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -32,7 +32,9 @@ for (let x = G.x0 + 100; x < G.x0 + G.nx * G.passo - 100; x += 120) for (let z =
       // barranco do mapa, fica como era)
       for (const k2 of [k + 1, k - 1, k + G.nx, k - G.nx]) if (Math.abs((k2 % G.nx) - i) <= 1 && k2 >= 0 && k2 < G.h.length && DE[k2] === 0) {
         const novo = Math.abs(alt(ed, k2) - h) / G.passo, velho = Math.abs(alturaOrigGrade(k2) - alturaOrigGrade(k)) / G.passo;
-        if (novo > Math.max(0.6, velho) + 0.02 && novo - Math.max(0.6, velho) > inc) { inc = novo - Math.max(0.6, velho); pior = [x, z, k, +novo.toFixed(2), +velho.toFixed(2)]; }
+        // o barranco do rio agora desce junto com o morro (miolo-plano.mjs): numa encosta que já era íngreme a conta varia um pouco
+        const folga = barrancoDoRio(G, k2) ? 0.2 : 0.02;
+        if (novo > Math.max(0.6, velho) + folga && novo - Math.max(0.6, velho) > inc) { inc = novo - Math.max(0.6, velho); pior = [x, z, k, +novo.toFixed(2), +velho.toFixed(2)]; }
       }
     }
   }

@@ -848,6 +848,8 @@ class SalaClareira extends Room {
   // a espera de quem saiu: resolve se religou; desiste (reject) depois de min s e fora da luta, ou com a sala fechando.
   // min 0 = saiu por querer: não dá para religar na mesma sessão, só o corpo fica. _internalState 2 = sala fechando
   segurarNoMundo(client, min) {
+    // para onde está: com o último toque no joystick valendo, o servidor seguia andando com ele sozinho para longe da luta
+    const jj = this.sim.jogadores.get(client.sessionId); if (jj) jj.entrada = { mx: 0, mz: 0, correr: false };
     let desistir = null;
     const espera = min ? this.allowReconnection(client, 'manual') : new Promise((_, nao) => { desistir = nao; });
     if (desistir) espera.reject = desistir;

@@ -185,8 +185,12 @@ func montar_tela() -> void:
 	capa.visible = false
 	tela.add_child(capa)
 	# André 2026-12-24: sai a ruiva e a paisagem; entra o símbolo AOE animado ("Anel de fogo", abertura_simbolo.gd).
-	# A capa antiga fica guardada em ui/ (capa_age_of_embers.jpg) e o fundo da capa vira o fundo escuro da abertura.
-	capa.texture = load("res://ui/abertura/fundo.jpg")
+	# O fundo da capa é o fundo escuro da abertura; as capas antigas (capa_age_of_embers.jpg, capa_aethra.jpg) ficam de
+	# reserva em ui/ e só são lidas se ele faltar (antes a antiga era lida à toa em toda entrada).
+	for arq in ["res://ui/abertura/fundo.jpg", "res://ui/capa_age_of_embers.jpg", "res://ui/capa_aethra.jpg"]:
+		if ResourceLoader.exists(arq):
+			capa.texture = load(arq)
+			break
 	abertura = AberturaSimbolo.new()
 	capa.add_child(abertura)
 	abertura.terminou.connect(_abertura_fim)
