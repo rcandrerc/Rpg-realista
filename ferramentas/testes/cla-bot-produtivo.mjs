@@ -6,7 +6,7 @@
 //    loop). Agora caça no campo do nível dele.
 // 4) totem: a Geada nunca viaja para o totem da Clareira (renascer lá continua valendo).
 // Uso: node ferramentas/testes/cla-bot-produtivo.mjs
-import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, TOTENS, BOT_MORTES, LOJA } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, TOTENS, BOT_MORTES, LOJA, NPC_VIDA } from '../../shared/index.js';
 import { sortearRecruta } from '../../shared/cla.js';
 import { contar } from '../../shared/progresso.js';
 import './_tudo-aberto.mjs';
@@ -44,6 +44,9 @@ if (ce) { ce.amiga.prog.ouro = 0; ce.amiga.prog.mochila = ce.amiga.prog.mochila.
 const CL = TOTENS.lista.find((t) => t.id === 'clareira');
 const { m: ma, x: xa, a: aa } = novo({ k: 'recurso', r: 'alma' });
 E.ordensT = 9e15; // o líder não troca a ordem no meio do teste
+// a caçada dura NPC_VIDA.aventura.cacar (150 a 420 s): terminando antes dos 6 min, ele volta para casa, que fica a uns 80 m
+// da Clareira, e o "voltar" não é a ronda que este teste olha. Caçada longa: só a escolha de ir caçar conta
+const cacar0 = NPC_VIDA.aventura.cacar; NPC_VIDA.aventura.cacar = [9999, 9999];
 for (const o of s.jogadores.values()) if (o !== aa && o.bot && s.racaDe(o) !== 'geada') { o.x += 5000; o.z += 5000; }
 s.funcaoSemLider(xa, aa, ma.fn, L);
 let menor = 1e9, campo = false;
@@ -51,6 +54,7 @@ for (let t = 0; t < 20 * 60 * 6; t++) { s.passo(0.05); if (t % 50) continue; men
 ok(aa.ia.funcao?.k === 'alma', 'continua com a ordem de Fragmento de Alma');
 ok(campo, 'sem a outra raça por perto, sai para caçar num campo');
 ok(menor > 200, `não vai para a Clareira (menor distância ${Math.round(menor)} m)`);
+NPC_VIDA.aventura.cacar = cacar0;
 
 // 4) totem: nunca para a vila-base da outra raça
 const g = L; g.prog.totens = TOTENS.lista.map((t) => t.id); g.prog.ouro = 1e6; g.x = 546; g.z = 30;

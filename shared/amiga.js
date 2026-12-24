@@ -536,7 +536,8 @@ export const Amiga = {
     { const w = vv?.rota?.[vv.i]; if (w && !this.naCaverna?.(j) && this.terreno.altura(w.x, w.z, j.y + 30) - j.y > Q.degrauAlto) {
       // o "barranco" é um prédio em cima da estrada: dá a volta andando até o ponto da rota no chão; morro de verdade: sobe
       const q = this.pontoNoChaoViagemAmiga(j, vv);
-      if (q && this.contornoAmiga(j, q.w)) { vv.i = q.k; ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; }
+      const c = q && this.contornoAmiga(j, q.w); if (c === 'espera') return;
+      if (c) { vv.i = q.k; ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; }
       if (this.degrauAmiga(j, w)) { ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; } } }
     // para o lado do destino: o ponto do portão, da rota, da mira, da viagem; sem nenhum, para onde ele está tentando andar
     const v = ia.viagem, vw = v?.rota?.[v.i];
@@ -596,6 +597,10 @@ export const Amiga = {
     if (!alvo || !Number.isFinite(alvo.x) || j.morto || j.veiculo || j.esc) return false;
     if (Math.hypot(alvo.x - j.x, alvo.z - j.z) < 1) return false;
     const U = ia.contornoDe; if (U && this.tempo - U.t < R.espera * 10 && Math.hypot(U.x - j.x, U.z - j.z) < Q.raio) return false;
+    // um contorno por passo do servidor, somando todos os bots (relatório 9h 24/12: vários bots presos na mesma hora numa cidade
+    // cheia seguravam o passo por 100-200 ms): quem chega depois espera o próximo passo ('espera' = não pula nem desvia ainda)
+    if (this.contornoPasso === this.tempo) return 'espera';
+    this.contornoPasso = this.tempo;
     ia.contornoDe = { x: j.x, z: j.z, t: this.tempo };
     // o que tem de sólido em volta (círculos: paredes de peça, árvores, pedras, totens; o resto é chão alto no terreno)
     const raio = R.raio + 2, perto = new Set();
@@ -626,8 +631,20 @@ export const Amiga = {
     }
     const finas = cx.filter((r) => Math.min(r.hw, r.hd) < R.passo); // só parede mais fina que o passo cabe entre dois pontos da grade
     const local = (r, x, z) => { const dx = x - r.x, dz = z - r.z; return [dx * r.cos - dz * r.sen, dx * r.sen + dz * r.cos]; };
+    // as paredes por casa de 2 m da janela (relatório 9h 24/12: numa cidade cheia, conferir todas as paredes em cada passo da
+    // grade segurava o servidor): cada casa guarda as paredes que chegam a menos de `m` m dela, e cada conta olha só a casa do ponto
+    const casas = (lista, m) => {
+      const G = new Map();
+      for (const r of lista) {
+        for (let gx = Math.floor((r.x - r.R - m) / 2); gx <= Math.floor((r.x + r.R + m) / 2); gx++) {
+          for (let gz = Math.floor((r.z - r.R - m) / 2); gz <= Math.floor((r.z + r.R + m) / 2); gz++) { const k = gx * 65536 + gz; let l = G.get(k); if (!l) G.set(k, (l = [])); l.push(r); }
+        }
+      }
+      return (x, z) => G.get(Math.floor(x / 2) * 65536 + Math.floor(z / 2)) || [];
+    };
+    const finasEm = casas(finas, R.passo * Math.SQRT2 + 0.01), cxEm = casas(cx, R.folga + 0.01);
     const parede = (xa, za, ha, xb, zb) => { // o segmento a-b cruza a caixa (Liang-Barsky no espaço dela)
-      for (const r of finas) {
+      for (const r of finasEm(xa, za)) {
         if (r.y1 + (r.sobe || 0) - ha <= SUBIDA.degrau) continue;
         const [ax, az] = local(r, xa, za), [bx, bz] = local(r, xb, zb), dx = bx - ax, dz = bz - az;
         let t0 = 0, t1 = 1, fora = false;
@@ -640,7 +657,7 @@ export const Amiga = {
       return false;
     };
     const rente = (x, z, h) => {
-      for (const r of cx) {
+      for (const r of cxEm(x, z)) {
         if (r.y1 + (r.sobe || 0) - h <= SUBIDA.degrau) continue;
         const [lx, lz] = local(r, x, z); if (Math.abs(lx) < r.hw + R.folga && Math.abs(lz) < r.hd + R.folga) return true;
       }
@@ -2754,7 +2771,8 @@ export const Amiga = {
       // -300,40 e -310,0, a cidade da Guarda da Chama): dá a volta andando até o primeiro ponto da rota no chão (BOT_CONTORNO)
       const emCima = this.terreno.altura(alvo.x, alvo.z, j.y + 30) - chaoDoRelevo(alvo.x, alvo.z) > SUBIDA.degrau; // o ponto da vez está em cima de um prédio/peça
       const q = emCima && Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8 && !this.naCaverna?.(j) ? this.pontoNoChaoViagemAmiga(j, v) : null;
-      if (q && this.contornoAmiga(j, q.w)) { v.i = q.k; v.falhas = 0; v.iFalha = -1; v.desvio = 0; }
+      const c = q && this.contornoAmiga(j, q.w);
+      if (c === 'espera') { /* outro bot achou o contorno neste passo: tenta no próximo */ } else if (c) { v.i = q.k; v.falhas = 0; v.iFalha = -1; v.desvio = 0; }
       else if (Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8) {
         v.desvio = V.desvio; v.lado = -v.lado;
         if (v.iFalha === v.i) {
