@@ -2,6 +2,7 @@
 // vida, proteção de 2 min depois de cair, montaria em combate, emboscada a quem leva pack (carrinho e navio), pack
 // roubado (+25%), vida do carrinho (2500) e do navio (6000), tanque de 50 galões e a ronda de cada raça.
 // Uso: node ferramentas/testes/guerra-emboscada.mjs
+import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { GUERRA, VEICULOS, TOTENS, RACAS, PACKS } from '../../shared/dados.js';
 GUERRA.emboscada.ligada = true; GUERRA.ronda.ligada = true; // emboscada e ronda estão desligadas no jogo (André 2026-12-01); aqui o código delas segue testado

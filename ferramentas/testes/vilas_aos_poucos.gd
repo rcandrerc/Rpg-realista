@@ -136,8 +136,11 @@ func _rodar() -> void:
 		if str(Vi.id) == "juncal":
 			aur = Vi
 	ok(not aur.is_empty(), "Juncal no mundo.json")
+	# o Juncal virou o bloco simples da vila (2026-12-24): monta em ~3 quadros, então confere logo no primeiro.
+	# 24/12: orçamento 0 nesta parte (a obra pausa em todo ponto): numa máquina rápida do GitHub ela terminava no 1º quadro
+	# e o teste falhava sem nada ter mudado; assim são os mesmos quadros em toda máquina
+	V.quadro_us = 0
 	V._montar(aur)
-	# o Juncal virou o bloco simples da vila (2026-12-24): monta em ~3 quadros, então confere logo no primeiro
 	await process_frame
 	ok(V._obra, "Juncal ainda montando depois de 1 quadro")
 	V.montadas[str(aur.id)].queue_free()
@@ -146,6 +149,7 @@ func _rodar() -> void:
 		await process_frame
 	ok(not V._obra and not V._sm_liga, "obra parou e liberou a próxima")
 	ok(not V._sm_feitas.has(str(aur.id)), "vila que não terminou não fica marcada como feita")
+	V.quadro_us = V.VILA_QUADRO_US
 	V._sm_grade = {}
 	Engine.set_meta("vilas_tudo_junto", true)
 	V._montar(aur)

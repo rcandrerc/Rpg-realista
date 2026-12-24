@@ -3,6 +3,7 @@
 // como jogador do modo leve; estranho que pede amizade leva recusa; conversa no Local e no privado; com apreço vira amigo,
 // aparece na lista e aceita time; tirar ele da lista dói; o pulo quando trava; o save volta igual; nada dos outros bots.
 // Uso: node ferramentas/testes/keingeam-mundo.mjs
+import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
 import { readFileSync } from 'node:fs';
 import { Simulacao, MAPA_CLAREIRA, KEINGEAM, LORE, CLA } from '../../shared/index.js';
 import './_tudo-aberto.mjs';

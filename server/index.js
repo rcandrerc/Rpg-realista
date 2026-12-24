@@ -1028,6 +1028,13 @@ function guardarLentidao(c, e, sala) {
       for (const [k, v] of Object.entries(e.tr_pt).slice(0, 4)) if (/^[\w:.]{1,19}$/.test(k) && Number.isFinite(v)) tp[k] = Math.round(v);
       if (Object.keys(tp).length) r.tr_pt = tp;
     }
+    // µs médios por quadro dos pedaços da marca do alvo no chão (2026-12-24, main.gd m:marcar): fixo, lista,
+    // lista_todos, duelo, arena, guerra, veic, marca
+    if (e.ma_pt && typeof e.ma_pt === 'object' && !Array.isArray(e.ma_pt)) {
+      const mp = {};
+      for (const [k, v] of Object.entries(e.ma_pt).slice(0, 8)) if (/^[\w:.]{1,19}$/.test(k) && Number.isFinite(v)) mp[k] = Math.round(v);
+      if (Object.keys(mp).length) r.ma_pt = mp;
+    }
     aparelhoLentidao(e, r);
     resumos.push(r);
     if (resumos.length > RESUMO_MAX) resumos.splice(0, resumos.length - RESUMO_MAX);
