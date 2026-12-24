@@ -21,7 +21,9 @@ para trás de duas trocas de completo, ou base passando de 300 MB (`BASE_MAX`; a
 menor). Os arquivos da ponte ficam no release até o próximo completo. APK casca de antes de 2026-11-16 ignora a ponte
 e baixa o jogo inteiro, como antes. APK novo só para mudar `inicio.gd`, `project.godot`, plugins Android ou a versão do Godot.
 
-Onde fica: release **conteudo** (privado, fonte da verdade) e cópia no site pelo `pages.yml`. Com o secret
+Onde fica: release **conteudo** (privado, fonte da verdade) e cópia no site pelo `pages.yml`. O `baixar-conteudo.sh`
+confere a cópia antes de publicar: faltou arquivo, tenta de novo e depois barra (o site fica na versão anterior e a
+publicação seguinte cobre). Com o secret
 `ORACLE_PAR` (link pré-autenticado de escrita do balde) e a variável `ORACLE_URL` (endereço público do balde
 `Aethra-jofo`, Oracle Object Storage grátis: 20 GB e 10 TB de download por mês), os arquivos sobem também para a
 Oracle e o `conteudo.json` (campo `url_base`) manda o app baixar de lá. O `conteudo.json` continua no site.
