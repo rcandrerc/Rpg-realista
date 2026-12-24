@@ -66,6 +66,7 @@ export const KeingeamMundo = {
     if (!j.prog.raca) j.prog.raca = K.raca;
     k.j = j; k.prog = j.prog; k.sujo = true; k.trava = null; k.pulos = 0; k.alvo = null; k.campo = null;
     this.vestirKeingeam(j);
+    this.nomeClaKeingeam(j);
     this.armaDaSessaoKeingeam(j, t);
     j.amigos = new Map(Object.values(k.cab.s.pessoas).filter((P) => P.amigo).map((P) => [P.conta, P.nome]));
     k.nivel = j.prog.nivel; k.cab.s.nivel = j.prog.nivel;
@@ -163,9 +164,15 @@ export const KeingeamMundo = {
   // no nível em que o jogo deixa (CLA.fundarNv); o nome é dele (J.cla.nomes, o primeiro que estiver livre e for válido)
   claKeingeam(j, t) {
     const k = this.kein; if ((k.claT ?? -99) > this.tempo - 60) return; k.claT = this.tempo;
-    for (const n of J.cla.nomes) { this.cla(j.id, { acao: 'fundar', nome: n }); if (j.prog.cla) break; }
+    const l = [...J.cla.nomes]; while (l.length && !j.prog.cla) this.cla(j.id, { acao: 'fundar', nome: l.splice(Math.floor(k.cab.sorte() * l.length), 1)[0] });
     if (!j.prog.cla) return;
     k.cab.fundouCla(j.prog.cla.n, t); k.sujo = true;
+  },
+  // nome de clã que o André não quis (J.cla.trocar): troca por um sorteado da lista, sem mexer no resto do clã
+  nomeClaKeingeam(j) {
+    const c = j.prog.cla; if (!c || !(J.cla.trocar || []).includes(c.n)) return;
+    const k = this.kein, novo = J.cla.nomes[Math.floor(k.cab.sorte() * J.cla.nomes.length)];
+    this.logCla?.(c, `Clã ${c.n} agora se chama ${novo}`); c.n = novo; k.cab.s.cla = novo; k.sujo = true;
   },
   leveIrKein(j, p, extra = {}) { j.leveIrT = -9; this.leveIr(K.id, { x: p.x, z: p.z, nome: '', ...extra }); },
   // o campo do nível dele (mais alto que ele aguenta, na terra dele, não muito longe); recalcula quando sobe de nível
