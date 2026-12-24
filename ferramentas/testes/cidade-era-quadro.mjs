@@ -31,6 +31,10 @@ for (const p of C.pr) delete p.obra;
 R = s.requisitosEraCidade(B);
 ok(R.every((o) => o[1] === 1) && !s.faltaEraCidade(B), `tudo pronto: tudo verde e nada falta (${JSON.stringify(R)})`);
 ok(!R.some((o) => /Moradores|comida|Satisfa/i.test(o[0])), 'sem população, comida nem Satisfação no quadro');
+// ícones com tem/precisa (André 2026-12-24): [texto, feito, ícone, tem, precisa]; o app mostra cid_<ícone> com "tem/precisa"
+ok(R[0][2] === 'casa' && R[0][3] >= S.casas && R[0][4] === S.casas && R.slice(1).every((o) => o[2] && CIDADE.predios[o[2]] && o[3] >= 1 && o[4] === 1), `cada pedido leva o ícone e a conta (${JSON.stringify(R)})`);
+{ const g = (await import('node:fs')).readFileSync(new URL('../../godot-prototipo/menu.gd', import.meta.url), 'utf8');
+  ok(/icone_tex\("cid_" \+ str\(r\[2\]\)\)/.test(g) && /int\(r\[3\]\), int\(r\[4\]\), true\)/.test(g), 'app: o quadro da Era desenha o ícone do prédio com tem/precisa'); }
 // a Vila pede o Celeiro (André 2026-12-20: "do nível 3 para o 4 tem que ter um celeiro")
 B.nv = 3; a.prog.cla.nv = 3;
 R = s.requisitosEraCidade(B);
