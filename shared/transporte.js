@@ -509,7 +509,7 @@ export const Transporte = {
   },
   // os packs dos paletes, para a tabela mundo 'packs_base' (só quando mudou; null = igual ao último)
   packsBaseParaSalvar() {
-    const l = (this.packsChao || []).filter((o) => o.fica).map(({ g, fim, fica, ...pk }) => pk);
+    const l = [...(this.packsChao || []), ...(this.packsGuardados || [])].filter((o) => o.fica).map(({ g, fim, fica, ...pk }) => pk);
     const chave = JSON.stringify(l);
     if (chave === this.packsBaseSalvos) return null;
     this.packsBaseSalvos = chave;
@@ -523,6 +523,17 @@ export const Transporte = {
       this.packsChao.push({ ...pk, g: 'g' + (this.proxPack = (this.proxPack || 0) + 1), x: r2(+o.x), z: r2(+o.z), fim: Infinity, fica: 1, bk: String(o.bk || ''), pal: o.pal, sl: o.sl | 0 });
     }
     this.packsBaseSalvos = JSON.stringify((this.packsChao || []).filter((o) => o.fica).map(({ g, fim, fica, ...pk }) => pk));
+    this.guardarPacksBase();
+  },
+  // os packs dos paletes de uma cidade recolhida (shared/base.js recolherBases) esperam fora do mundo e voltam com ela
+  guardarPacksBase() {
+    const G = this.basesGuardadas; if (!G || !this.packsChao?.some((o) => o.fica && G[o.bk])) return;
+    (this.packsGuardados ||= []).push(...this.packsChao.filter((o) => o.fica && G[o.bk]));
+    this.packsChao = this.packsChao.filter((o) => !(o.fica && G[o.bk]));
+  },
+  soltarPacksBase(k) {
+    const l = (this.packsGuardados || []).filter((o) => o.bk === k); if (!l.length) return;
+    this.packsGuardados = this.packsGuardados.filter((o) => o.bk !== k); (this.packsChao ||= []).push(...l);
   },
   // ---------- veículos ----------
   // o carrinho está no mundo (no chão ou dirigindo): na mochila ele fica travado (não vende, não joga fora, não troca)

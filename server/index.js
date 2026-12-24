@@ -15,6 +15,7 @@ import { falaIaKeingeam } from './keingeam-ia.js'; // IA de teste só da fala do
 import { DiarioBots, DIARIO_BOTS } from './diario-bots.js'; // as 24 h dos bots para o relatório das 9h (André 2026-12-22)
 import { Alarmes, ALARMES, BUG_OK } from './alarmes.js'; // alarmes "travou sem avisar" e o Reportar bug (André 2026-12-09)
 import { Visao, mundoZ } from './visao.js';
+import { recolherCidades } from './recolher-cidades.js';
 import { Push } from './push.js'; // avisos no celular do painel do clã (André 2026-11-24)
 import { gerarCopia, limparSobrasCopia, chaveAssinaturaCopia, CHAVE_COPIA } from './copia-contas.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
@@ -218,6 +219,9 @@ class SalaClareira extends Room {
     }
     if (contas) this.sim.carregarPlantio(contas.lerMundo('plantadas')); // árvores plantadas pelos jogadores (shared/plantio.js)
     if (contas) this.sim.carregarPacksBase(contas.lerMundo('packs_base')); // packs guardados na terra do clã (André 2026-11-23: não somem)
+    // recolhe uma vez as cidades evoluídas que estão na zona segura (André 2026-12-24; server/recolher-cidades.js):
+    // cópia inteira do banco antes (dados/copias/antes-<chave>.db); o dono recoloca pelo mapa e os líderes bot já aqui
+    if (contas) recolherCidades(contas, this.sim);
     if (contas) this.sim.carregarVeios(contas.lerMundo('veios')); // árvores cortadas e veios batidos: o tempo de voltar continua depois do reinício
     // leilão: o mesmo em todas as salas; mudou, grava. Vendeu: avisa o dono, esteja em que sala estiver
     this.sim.leilao = leilao;

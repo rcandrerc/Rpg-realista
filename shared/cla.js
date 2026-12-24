@@ -340,7 +340,7 @@ export const Cla = {
       ...(c.disp?.some((d) => d.ate > Date.now()) ? { disp: c.disp.filter((d) => d.ate > Date.now()).map((d) => ({ id: d.r.id, nome: d.r.nome, nv: d.r.nv, taxa: taxaVolta(d.r) })) } : {}), // chamar de volta (10 min)
       dsp: this.despensaInfo(c.dsp, this.bauDoCla({ conta: j.conta })?.itens || null, 1 + c.m.length, Bs), // Despensa e lenha (DESPENSA)
       gu: this.guerraInfo?.(j, c.m.map((m) => vivos.get(m.id) || { nome: m.nome, prog: this.npcSalvos?.get(m.id)?.prog || null })) || null, // Patente de Guerra: aba Guerra (shared/patente.js)
-      rec, log: c.log.slice(-10).reverse(), dep: CLA.deposito, clas: this.clasNpcInfo(j), base: this.baseInfo?.(j) || null, jantar: this.jantarResumo?.(j) || null,
+      rec, log: c.log.slice(-10).reverse(), dep: CLA.deposito, clas: this.clasNpcInfo(j), base: this.baseInfo?.(j) || null, ...(this.basesGuardadas?.[this.chaveBase?.(j)] ? { baseRec: 1 } : {}), jantar: this.jantarResumo?.(j) || null,
       baseNiveis: CLA.base.mapa.map((bl, i) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: CIDADE.semTaxa ? 0 : N.taxa })) };
   },
   // pedido do app: { acao: 'fundar' | 'recrutar' | 'dispensar' | 'depositar' | 'sacar' | 'ver' | 'funcao', nome, tier, id, ouro, fn }
@@ -469,6 +469,7 @@ export const Cla = {
       return this.avisarProg(j);
     }
     if (m.acao === 'melhorar') {
+      if (this.basesGuardadas?.[this.chaveBase?.(j)]) return aviso('Coloque a cidade do clã no mapa antes de subir de nível');
       const r = this.subirCla({ nv: c.nv || 1, nvLider: j.prog.nivel | 0, raca: this.racaDe(j), ouro: c.cofre, fontes: [this.bauDoCla({ conta: j.conta })?.itens, j.prog.mochila].filter(Boolean), base: this.baseDe?.(j) });
       if (r.falta) return aviso(r.falta);
       c.cofre -= r.N.ouro; r.tirar();
@@ -536,6 +537,7 @@ export const Cla = {
   // o Bônus do clã (CLA.bonus por nível, até CLA.max): { dano, xp }; null fora de clã
   bonusCla(j) {
     const nv = Math.min(CLA.max, this.nivelClaDe(j) | 0); if (nv < 1) return null;
+    if (this.basesGuardadas?.[this.chaveClaDe?.(j)]) return null; // a cidade está recolhida: nenhum prédio no chão
     const n = Math.min(nv, nivelBonusCidade(baseDoClaDe(this, j))); // só vale o nível que a cidade sustenta com os prédios pedidos
     if (n < 1) return null;
     return { dano: Math.round(CLA.bonus.dano * n * 1e4) / 1e4, xp: Math.round(CLA.bonus.xp * n * 1e4) / 1e4 };
@@ -1779,7 +1781,8 @@ export const Cla = {
       this.lotes.delete(lid); this.lotesMudados?.delete(lid); this.lotesSoltos?.add(lid);
       this.evento({ t: 'lote', lote: lid, dono: null });
     }
-    if (this.basesCla) for (const k of bases) { delete this.basesCla[k]; if (this.basesDesenho) delete this.basesDesenho[k]; }
+    for (const [lid, L] of [...(this.lotesGuardados || [])]) if (bases.has(L.def?.baseK)) { this.lotesGuardados.delete(lid); this.lotesMudados?.delete(lid); this.lotesSoltos?.add(lid); } // cidade recolhida
+    if (this.basesCla) for (const k of bases) { delete this.basesGuardadas?.[k]; delete this.basesCla[k]; if (this.basesDesenho) delete this.basesDesenho[k]; }
     this.evento({ t: 'meuLote', para: j.id, lote: '' });
     this.refazerSolidosLotes?.(); this.avisarBases?.();
     this.salvarClasNpc();
