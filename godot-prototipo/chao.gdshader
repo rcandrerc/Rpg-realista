@@ -129,7 +129,16 @@ void fragment() {
 	vec3 c = mix(grama, terra, pt);
 	c = mix(c, pedra * 1.6, pp);
 	// estrada do mundo chegando no mapa de hoje: a mesma terra e a mesma borda do chão do mundo
-	c = mix(c, terra, smoothstep(0.3, 0.75, mm.r + (lum - 0.3) * 0.8));
+	// 2026-12-24 (André: transição terra-grama bruta): a mesma passagem do terreno_mundo.gdshader (grama pisada, depois
+	// rala, a terra entrando primeiro nas frestas escuras da grama), em tufos de ~0,4 m
+	if (mm.r > 0.04) {
+		float tufo = (ruido_v(mundo.xz / 0.42) - 0.5) * 0.6 + (ruido_v(mundo.xz / 0.16 + 5.3) - 0.5) * 0.25 + (ruido_v(mundo.xz / 1.7 + 3.3) - 0.5) * 0.7;
+		float e = mm.r + (ruido_v(mundo.xz / 3.7 + 2.0) - 0.5) * 0.3 + tufo * 0.35;
+		c = mix(c, c * vec3(1.1, 1.06, 0.82) + vec3(0.025, 0.02, 0.0), smoothstep(0.02, 0.42, e) * 0.7);
+		float h = clamp((brilho_linear(g0).g - 0.15) / 0.2, 0.0, 1.0);
+		vec3 tm = terra * mix(0.94, 1.1, smoothstep(0.55, 0.95, e) * ruido_v(mundo.xz / 2.3 + 11.0));
+		c = mix(c, tm, smoothstep(h * 0.4 - 0.1, h * 0.4 + 0.1, (e - 0.38) * 1.6));
+	}
 	if (dist_agua < beira.y + beira.w) {
 		// direção de arte 2026-11-06: largura da terra proporcional ao lago, variando devagar (1 ciclo a cada ~7 m), e em
 		// ~30% da margem a faixa some (a grama chega na terra molhada); mistura grama -> terra quebrada em tufos de ~0,4 m

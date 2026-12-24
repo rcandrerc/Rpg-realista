@@ -636,7 +636,7 @@ func montar_chao() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://chao.gdshader")
 	m.set_shader_parameter("grama_tex", load("res://modelos/forrest_ground_01.jpg"))
-	m.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
+	m.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path_foto.jpg"))
 	m.set_shader_parameter("pedra_tex", load("res://modelos/cobblestone_floor_01.jpg"))
 	m.set_shader_parameter("mascara", load("res://modelos/mascara_vila.png"))
 	var mk: Dictionary = mundo.get("mascara", {"x0": -30.0, "z0": -34.0, "tam": 56.0})

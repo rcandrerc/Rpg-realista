@@ -72,5 +72,8 @@ for (const n of ['forrest_ground_01', 'stony_dirt_path', 'cobblestone_floor_01']
 // chão de grama: a foto só tingida de verde, sem as manchas do pintado (André 2026-12-07, proposta B, como o RPG offline;
 // ferramentas/pintar-texturas/tingir-chao.py). O pintado continua no site.
 fs.copyFileSync(path.join(PUB, 'assets/cenario/pintado/forrest_ground_01_foto.jpg'), path.join(SAIDA, 'forrest_ground_01.jpg'));
+// terra das estradas e trilhas: a foto, sem as manchas do pintado (André 2026-12-24, o mesmo esquema da grama;
+// ferramentas/pintar-texturas/tingir-terra.py). A pintada segue como stony_dirt_path.jpg (areia da praia e o site).
+fs.copyFileSync(path.join(PUB, 'assets/cenario/pintado/stony_dirt_path_foto.jpg'), path.join(SAIDA, 'stony_dirt_path_foto.jpg'));
 fs.copyFileSync(path.join(PUB, 'assets/ceu/kloofendal_48d_partly_cloudy_puresky_1k.hdr'), path.join(SAIDA, 'ceu.hdr'));
 console.log('modelos prontos em', SAIDA);

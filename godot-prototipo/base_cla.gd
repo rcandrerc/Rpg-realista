@@ -1981,7 +1981,7 @@ func _desenhar_estradas(refazer: Dictionary) -> void:
 	if _mat_estrada == null:
 		_mat_estrada = ShaderMaterial.new()
 		_mat_estrada.shader = load("res://estrada_base.gdshader")
-		_mat_estrada.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
+		_mat_estrada.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path_foto.jpg"))
 		# André 2026-12-19: a estrada desenhava por cima do nome do personagem (era transparente com prioridade 1);
 		# agora vai antes de tudo que é transparente
 		_mat_estrada.render_priority = -3

@@ -1497,7 +1497,7 @@ func _mat_calcada(terra: bool) -> ShaderMaterial:
 	var mt := ShaderMaterial.new()
 	mt.shader = load("res://calcada_musgo.gdshader")
 	mt.set_shader_parameter("pedra_tex", load("res://modelos/cobblestone_floor_01.jpg"))
-	mt.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
+	mt.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path_foto.jpg"))
 	mt.set_shader_parameter("so_terra", 1.0 if terra else 0.0)
 	mt.set_shader_parameter("torto", 0.45 if terra else 0.35)
 	mt.set_shader_parameter("meio_fio", MEIO_FIO)

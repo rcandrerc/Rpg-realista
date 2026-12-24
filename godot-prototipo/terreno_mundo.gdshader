@@ -160,10 +160,23 @@ void fragment() {
 	// estrada de terra batida (shared/mundo.js), com a borda comida pela grama
 	float est = estrada;
 	if (com_mascara > 0.5) est = texture(mascara_mundo, (mundo.xz - mascara_area.xy) / mascara_area.zw).r;
-	// (leveza 2026-11-10) longe da estrada a terra nem é lida (a borda comida chega a no máximo +0,35)
-	if (est + (ruido2 - 0.5) * 0.4 + 0.15 > 0.3) {
-		float ke = smoothstep(0.3, 0.75, est + (ruido2 - 0.5) * 0.4 + (brilho_linear(texture(terra_tex, w / 0.9).rgb).g - 0.4) * 0.25);
-		c = mix(c, texture(terra_tex, w / 3.2).rgb * 0.82, ke * (1.0 - 0.4 * ka)); // na praia a areia cobre um pouco a estrada
+	// (leveza 2026-11-10) longe da estrada a terra nem é lida
+	// 2026-12-24 (André: "a transição terra-grama tá muito bruta... a grama ficando mais rala quando se aproxima do
+	// caminho"): a máscara tem 3 m de borda (mascara_mundo.mjs) e a passagem vem em três partes, quebradas em tufos de
+	// ~0,4 m: (1) a grama de perto da estrada fica pisada (mais clara e seca); (2) ela vai rareando: a terra aparece
+	// primeiro nas frestas escuras da foto da grama e só depois cobre as folhinhas claras; (3) no meio a terra inteira,
+	// com manchas mais claras onde se pisa mais. Sem leitura nova de textura: a grama, a terra e o ruído já lidos.
+	if (est > 0.04) {
+		float tufo = (vruido(mundo.xz / 0.42) - 0.5) * 0.6 + (vruido(mundo.xz / 0.16 + 5.3) - 0.5) * 0.25 + (vruido(mundo.xz / 1.7 + 3.3) - 0.5) * 0.7;
+		float e = est + (ruido2 - 0.5) * 0.3 + tufo * 0.35;
+		vec3 terra = texture(terra_tex, w / 3.2).rgb * 0.82;
+		terra *= mix(0.94, 1.1, smoothstep(0.55, 0.95, e) * vruido(mundo.xz / 2.3 + 11.0));
+		float pisada = smoothstep(0.02, 0.42, e) * (1.0 - 0.4 * ka);
+		c = mix(c, c * vec3(1.1, 1.06, 0.82) + vec3(0.025, 0.02, 0.0), pisada * 0.7);
+		// altura da grama naquele ponto: as folhinhas claras da foto são as mais altas, a fresta escura é o chão
+		float h = clamp((brilho_linear(grama / tom_grama).g - 0.15) / 0.2, 0.0, 1.0);
+		float ke = smoothstep(h * 0.4 - 0.1, h * 0.4 + 0.1, (e - 0.38) * 1.6);
+		c = mix(c, terra, ke * (1.0 - 0.4 * ka)); // na praia a areia cobre um pouco a estrada
 	}
 	// leito e barranco do rio (Parte 4b): seixo e cascalho molhado, mais escuro no fundo
 	c = mix(c, cascalho * mix(0.85, 0.55, smoothstep(0.6, 1.0, rio)), kr);

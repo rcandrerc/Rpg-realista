@@ -7,3 +7,4 @@
 - Interativos mostram botão de ação.
 - Mudança visual grande: foto do jogo antes/depois e OK do André. Animação: vídeo primeiro.
 - Leveza primeiro: poucos polígonos e texturas pequenas para o celular.
+- Chão de foto, não pintado (grama 07/12, pedra 08/12, terra das estradas 24/12): `ferramentas/pintar-texturas/tingir-*.py`; fotos do chão no app com `ferramentas/estrada-terra-foto.gd`.

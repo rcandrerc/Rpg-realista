@@ -31,9 +31,12 @@ export function gerarMascaraMundo(G, estradas, M, cavernas = []) {
     const x = G.x0 + px * ESC, z = G.z0 + pz * ESC;
     Gc[pz * W + px] = dentroDoMapa(hoje, x, z, 2) ? 1 : dentroDoMapa(hoje, x, z, 0) ? 0.66 : dentroDoMapa(hoje, x, z, -2) ? 0.33 : 0;
   }
-  // R: cada estrada (4 m) e trilha (2,6 m) pela curva, com 1,6 m de borda macia dos dois lados
+  // R: cada estrada (4 m) e trilha (2,6 m) pela curva, com 3 m de borda macia dos dois lados (o meio da borda, 0,5, fica
+  // na beira da estrada). 2026-12-24 (André: "a transição terra-grama tá muito bruta... a grama ficando mais rala quando
+  // se aproxima do caminho"): era 1,6 m, e com o pixel de 2 m a grama acabava de uma vez; agora o shader tem 1,5 m de
+  // grama pisada e rala antes da terra, e o mato (mato.gd) vai rareando no mesmo trecho.
   const pintar = (cx, cz, meia) => {
-    const borda = 1.6, alc = (meia + borda) / ESC, ci = (cx - G.x0) / ESC, cj = (cz - G.z0) / ESC;
+    const borda = 3.0, alc = (meia + borda) / ESC, ci = (cx - G.x0) / ESC, cj = (cz - G.z0) / ESC;
     for (let pz = Math.max(0, Math.floor(cj - alc)); pz <= Math.min(H - 1, Math.ceil(cj + alc)); pz++)
       for (let px = Math.max(0, Math.floor(ci - alc)); px <= Math.min(W - 1, Math.ceil(ci + alc)); px++) {
         const d = Math.hypot(px - ci, pz - cj) * ESC, t = Math.min(1, Math.max(0, (d - meia + borda * 0.5) / borda)), v = 1 - t * t * (3 - 2 * t);
