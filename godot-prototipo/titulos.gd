@@ -68,6 +68,19 @@ func patente(no: Node3D, placa: Label3D, raca: String, i: int) -> void:
 	sp.visibility_range_end = placa.visibility_range_end
 	sp.visible = placa.visible
 
+# sobe (ou volta) a placa, o título e a patente de quem está montado: a placa fica 1,95 m + extra em cima do chão (André 2026-12-24)
+func subir(no: Node3D, placa: Label3D, extra: float) -> void:
+	if placa == null or not is_instance_valid(placa):
+		return
+	var y: float = 1.95 + extra
+	if absf(placa.position.y - y) < 0.002:
+		return
+	placa.position.y = y
+	for nome in ["TituloJogador", "PatenteJogador"]:
+		var f: Node3D = no.get_node_or_null(nome)
+		if f != null:
+			f.position.y = y
+
 # põe (ou tira, id "") o título em cima de quem tem a placa do nome; devolve o Label3D (ou null)
 func por(no: Node3D, placa: Label3D, id: String) -> Label3D:
 	var t: Label3D = no.get_node_or_null("TituloJogador")
@@ -185,6 +198,7 @@ func _heroi() -> void:
 	if id != _id_heroi:
 		_id_heroi = id
 		_tit_heroi = por(h, _placa, id)
+	subir(h, _placa, float(m.montaria.alto_placa) if m.montaria != null else 0.0)
 	# no criador e nas cenas a cabeça fica limpa
 	var ver: bool = not (m.criador != null and m.criador.has_method("aberto") and m.criador.aberto())
 	_placa.visible = ver
