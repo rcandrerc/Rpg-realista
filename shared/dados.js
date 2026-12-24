@@ -3777,7 +3777,7 @@ export const BLOCO_VILA_INICIAL = {
   praca: 8.5, salao: { m: 'aurora_pousada', d: 17 },
   casas: [['sobrado_4x6', 48], ['sobrado_6x6', -48], ['pedra_6x6', 92], ['casa_6x6', -92], ['sobrado_4x4', 134], ['casa_4x6', -134]], anel: 16,
   poco: { m: 'cid_poco', r: 12.5, g: 162 }, // o poço do regador da horta (HORTA.poco), entre a estrada e uma casa
-  forja: { r: 12.5, g: -160 }, banca: { r: 10.8, g: 62 }, // a ferraria aberta e a banca da loja, no mesmo lugar nas duas
+  forja: { r: 12.5, g: -160 }, banca: { r: 9.6, g: 70 }, // no vão entre o sobrado e a casa de pedra (André 2026-12-24: "a vendinha está dentro de uma casa") // a ferraria aberta e a banca da loja, no mesmo lugar nas duas
   enfeites: [['lampiao', 9.6, 28], ['lampiao', 9.6, -28], ['lampiao', 9.6, 152], ['lampiao', 9.6, -152], ['estandarte', 11.2, 16], ['estandarte', 11.2, -16]],
 };
 export function blocoVilaInicial(x, z, giro, ruas = []) {
@@ -3914,7 +3914,7 @@ export const VILAS_MUNDO = [
       est.push({ id: 'pub_bigorna' + suf, k: 'bigorna', nome: 'Bigorna da ferraria', x: bx, z: bz, ry: F.ry, y: +(F.y + 0.03).toFixed(2), vila: V.id, ...dono },
         { id: 'pub_fornalha' + suf, k: 'fornalha', nome: 'Forninho da ferraria', x: fx, z: fz, ry: F.ry, y: +(F.y + 0.03).toFixed(2), vila: V.id, ...dono });
     }
-    if (A.banca) { const [qx, qz] = V.cidade?.giro != null ? naPeca(A.banca, -2.9, -2.6) : naPeca(A.banca, 2.3, 0.2); /* bloco da vila: do lado de quem vende, longe dos esteios */ est.push({ id: V.estacoesDeSempre ? 'pub_bancada' : 'pub_bancada_' + V.id, k: 'bancada', nome: 'Bancada da praça', x: qx, z: qz, ry: A.banca.ry, y: +alturaMundo(G, qx, qz).toFixed(2), vila: V.id, ...(V.estacoesDeSempre ? { npc: 'comerciante' } : {}) }); }
+    if (A.banca) { const [qx, qz] = V.cidade?.giro != null ? naPeca(A.banca, 3.15, -1.0) : naPeca(A.banca, 2.3, 0.2); /* bloco da vila: ao lado da banca, na altura do balcão de quem vende */ est.push({ id: V.estacoesDeSempre ? 'pub_bancada' : 'pub_bancada_' + V.id, k: 'bancada', nome: 'Bancada da praça', x: qx, z: qz, ry: A.banca.ry, y: +alturaMundo(G, qx, qz).toFixed(2), vila: V.id, ...(V.estacoesDeSempre ? { npc: 'comerciante' } : {}) }); }
     for (const E of est) {
       ESTACOES_PUBLICAS.push(E);
       const C = CONSTRUCOES[E.k], c = Math.cos(E.ry), s = Math.sin(E.ry);
@@ -3927,6 +3927,9 @@ export const VILAS_MUNDO = [
     const lugar = (onde) => {
       if (onde === 'totem') { const a = V.cidade?.giro ?? Math.atan2(estrada[0] - V.x, estrada[1] - V.z); /* bloco: para a abertura (estrada) */ return [...lugarNaVila(A, V.x + Math.sin(a) * 3.6, V.z + Math.cos(a) * 3.6, 0.6), a]; }
       if (onde === 'forja' && F) return [...perto(-1.15, 0.85, F), F.ry];
+      // bloco da vila (André 2026-12-24: "o NPC de venda está atrás da venda"): no lugar exato atrás do balcão; o "perto"
+      // (0,5 m de folga) empurrava o vendedor para fora, atrás da parede de trás da banca
+      if (onde === 'banca' && A.banca && V.cidade?.banca) return [...naPeca(A.banca, 0, -1.05), A.banca.ry];
       if (onde === 'banca' && A.banca) return [...perto(0, -1.15, A.banca), A.banca.ry]; // perto: no mapa novo a banca do Juncal encosta na escada do totem
       if (onde.startsWith('peca:')) { // no lugar exato dentro de uma peça (n) da vila: x, z e giro no espaço dela (Rio Claro)
         const [, n, lx, lz, lry] = onde.split(':'), P = A.casas.find((c) => c.n === n) || A.enfeites.find((c) => c.n === n);
