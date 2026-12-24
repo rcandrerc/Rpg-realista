@@ -13,7 +13,8 @@
 import { CLA } from './dados.js';
 import { gradeDoMundo, alturaOrigGrade, aplicarChaoBases, chaoAplicado } from './relevo.js';
 
-export const TERRAPLENO = { meio: 33, rampa: 0.25, wMin: 6, wMax: 90, yMin: 1.8, portao: 19, larg: 5.6, borda: 11, busca: 420, subida: 0.12, aterro: 5 };
+// nucleo: raio (m) do miolo da cidade que é sempre plano; beira: até onde a estrada e a água mexem na terra dela (fatorMiolo)
+export const TERRAPLENO = { meio: 33, nucleo: 40, beira: 32, rampa: 0.25, wMin: 6, wMax: 90, yMin: 1.8, portao: 19, larg: 5.6, borda: 11, busca: 420, subida: 0.12, aterro: 5 };
 
 const sv = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
 export const ruidoChao = (x, z) => 0.6 * Math.sin(x * 0.21 + z * 0.13) + 0.4 * Math.sin(z * 0.29 - x * 0.17);
@@ -90,6 +91,14 @@ export function fatorEstrada(G, dc, dif) {
   return dm >= W ? 1 : sv(dm / W);
 }
 
+// o miolo da cidade é sempre plano (André 2026-12-24: "o meio subiu uns calombos do nada... um monte de prédio dentro da
+// terra"): as rampas de perto da estrada, da água e da cidade vizinha chegavam até o meio da cidade. Agora elas cabem no
+// vão entre o miolo (TERRAPLENO.nucleo) e a estrada ou o platô vizinho, em linha reta (a menor
+// inclinação que cabe). d: distância até lá; c: distância até o miolo
+// p: distância até o platô (0 dentro dele). No resto da terra da cidade a rampa acaba em TERRAPLENO.beira m: a largura dela
+// vinha da altura do morro de antes em cada ponto, e sobrava morrinho e buraquinho solto longe da estrada e do lago
+export const fatorMiolo = (d, c, p) => (d <= 0 ? 0 : c <= 0 ? 1 : Math.max(d / (d + c), sv(d / (TERRAPLENO.beira + 4 * p))));
+
 // o platô de uma base nas alturas de trabalho (ed: Map k -> h)
 // antes: [[x, z, meio, y], ...] os platôs das bases que vieram antes na conta: a casa da grade dentro de um deles não muda
 // (André 2026-12-23: o auto plan da cidade vizinha "deformou toda minha Villa": nenhuma cidade mexe no chão de outra), e
@@ -106,7 +115,7 @@ export function aplainar(G, ed, x, z, y, wmax, meio = TERRAPLENO.meio, antes = [
     const px = G.x0 + i * G.passo, pz = G.z0 + j * G.passo, dx = Math.abs(px - x), dz = Math.abs(pz - z);
     if (antes.some((b) => Math.abs(px - b[0]) <= b[2] && Math.abs(pz - b[1]) <= b[2])) continue; // o platô de outra cidade fica como está
     const d = Math.hypot(Math.max(dx - meio, 0), Math.max(dz - meio, 0)), n = ruidoChao(px, pz);
-    const cur = ed.has(k) ? ed.get(k) : o;
+    const cur = ed.has(k) ? ed.get(k) : o, c = Math.hypot(px - x, pz - z) - Math.min(T.nucleo, meio);
     let v;
     if (d <= 0) v = y; // dentro: plano de verdade (André 2026-11-23: a grama furava a terra arada); a ondinha fica na rampa
     else {
@@ -124,9 +133,9 @@ export function aplainar(G, ed, x, z, y, wmax, meio = TERRAPLENO.meio, antes = [
     }
     if (dn < Infinity) {
       const Wn = Math.min(T.wMax, Math.max(T.wMin, Math.abs(v - yn) / T.rampa));
-      if (dn < Wn) v = yn + (v - yn) * sv(dn / Wn);
+      if (dn < Wn) v = yn + (v - yn) * Math.max(sv(dn / Wn), fatorMiolo(dn, c, d));
     }
-    const f = fatorEstrada(G, DE[k], v - cur);
+    const f = Math.max(fatorEstrada(G, DE[k], v - cur), fatorMiolo((DE[k] * G.passo) / 3 - G.passo, c, d));
     ed.set(k, f >= 1 ? v : cur + (v - cur) * f);
   }
 }

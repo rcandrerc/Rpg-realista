@@ -1737,7 +1737,7 @@ func _desenhar_prev(c: Vector2) -> void:
 # mundo (terreno.gd mundo_g.h) muda igual à do servidor: o chão volta ao de antes onde a base saiu, e os pedaços do chão,
 # as árvores da mata em volta são refeitos, e o resto que fica em cima do chão escuta o aviso terreno.chao_mudou. A estrada
 # é uma faixa de terra batida em cima do chão.
-const TP := {"meio": 33.0, "rampa": 0.25, "wMin": 6.0, "wMax": 90.0, "larg": 5.6, "borda": 11.0} # larg 5,6: os 4 cantos da grade embaixo da estrada ficam no perfil (o chão desenhado não cobre a estrada)
+const TP := {"meio": 33.0, "nucleo": 40.0, "beira": 32.0, "rampa": 0.25, "wMin": 6.0, "wMax": 90.0, "larg": 5.6, "borda": 11.0} # larg 5,6: os 4 cantos da grade embaixo da estrada ficam no perfil (o chão desenhado não cobre a estrada)
 var _chao_sig := "" # até a parte 25 do FPS: a lista inteira em texto, para pular quando nada mudou (agora: por base, em _chao_lista)
 var _orig := {} # k da grade -> altura de antes
 var _estradas := {} # chave da base -> MeshInstance3D da estrada dela
@@ -1824,6 +1824,13 @@ static func _fator_estrada(passo: float, dc: int, dif: float) -> float:
 		return 0.0
 	var W := minf(float(DIST_TETO) * passo / 3.0 - passo, maxf(TP.wMin, absf(dif) / TP.rampa))
 	return 1.0 if dm >= W else _sv(dm / W)
+
+# o miolo da cidade (TP.nucleo) é sempre plano: as rampas cabem no vão entre ele e a estrada, a água ou o platô vizinho
+# (shared/terrapleno.js fatorMiolo; André 2026-12-24). d: distância até lá; c: distância até o miolo; p: até o platô
+static func _fator_miolo(d: float, c: float, p: float) -> float:
+	if d <= 0.0:
+		return 0.0
+	return 1.0 if c <= 0.0 else maxf(d / (d + c), _sv(d / (TP.beira + 4.0 * p)))
 
 # FPS parte 25 (2026-12-09, Poco do André): mudar a base de lugar refazia o chão de TODAS as bases (a conta da grade em
 # volta de cada uma, os pedaços de chão de 128 m, as 19 estradas e o mato, as hortas e as árvores de um retângulo do
@@ -2060,6 +2067,7 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 			var d := Vector2(maxf(dx - meio, 0.0), maxf(dz - meio, 0.0)).length()
 			var n := ruido_chao(px, pz)
 			var cur: float = ed.get(k, o)
+			var c := Vector2(px - x, pz - z).length() - minf(TP.nucleo, meio)
 			var v: float
 			if d <= 0.0:
 				v = y # plano de verdade dentro (a grama furava a terra arada); a ondinha fica na rampa
@@ -2081,8 +2089,8 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 			if dn < INF:
 				var Wn := minf(TP.wMax, maxf(TP.wMin, absf(v - yn) / TP.rampa))
 				if dn < Wn:
-					v = yn + (v - yn) * _sv(dn / Wn)
-			var f := _fator_estrada(passo, dc, v - cur)
+					v = yn + (v - yn) * maxf(_sv(dn / Wn), _fator_miolo(dn, c, d))
+			var f := maxf(_fator_estrada(passo, dc, v - cur), _fator_miolo(float(dc) * passo / 3.0 - passo, c, d))
 			ed[k] = v if f >= 1.0 else cur + (v - cur) * f
 
 func _cortar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, pts: Array, centros: Array, marca := PackedByteArray()) -> void:
