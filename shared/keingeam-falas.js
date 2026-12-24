@@ -84,6 +84,11 @@ const BRUTO = {
     'r e|Tenho um cachorro, sim.', 'n *|Tenho, o {cachorro}. Tá velhinho já.', 'b *|O {cachorro}! Velhinho, mas é o rei da casa kk',
     'r *|O {cachorro} tá bem velhinho... às vezes fico preocupado.', 'n ap|{cachorro}. Dorme o dia todo do meu lado enquanto eu jogo.', 'b p|O {cachorro} é meu parceiro mais antigo, mais que você kk',
   ],
+  casaNova: [
+    'n *|Acabei de terminar a casa nova! Agora quero fazer um lago natural no quintal.', 'b *|Casa nova pronta, finalmente kk Próximo projeto: um lago com peixe e planta nativa em volta.',
+    'r *|A casa ficou pronta, mas a obra cansou. Ainda quero fazer o lago.', 'n ap|Terminei a casa. Tô planejando um lago natural, com peixe e vegetação nativa em volta.',
+    'b p|A casa ficou do jeito que eu queria. Agora é o lago: peixe, planta nativa, tudo natural. Vai ficar lindo.', 'r p|Obra acabou, graças a Deus kk Agora só falta o lago que eu tô planejando.',
+  ],
   plantas: [
     'n *|Planta é comigo. Tenho um monte em casa.', 'b *|Adoro planta! Passo o domingo mexendo no jardim.', 'r *|Hoje nem reguei as plantas, dia corrido.',
     'n ap|Gosto muito. Mexer com planta me acalma depois do consultório.', 'b p|Se quiser dica de planta é comigo kk Minha casa parece uma floresta.',

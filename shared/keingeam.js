@@ -39,6 +39,8 @@ const INTENCOES = [
   ['esposa', /\b(casado|casada|esposa|mulher (sua|tua|de (vc|voce))|sua mulher|tua mulher|namorada|sandra|solteiro)\b/],
   ['cachorro', /\b(cachorro|cachorrinho|cao|dog|pet|bicho de estimacao|aquiles|animal de estimacao)\b/],
   ['plantas', /\b(planta|plantas|jardim|horta|vaso|samambaia|orquidea|suculenta|cacto)\b/],
+  // a casa nova e o lago que ele planeja (André 24/12 14:41 BRT; perguntou "e a casa?" e ouviu "nunca pensei nisso")
+  ['casaNova', /\b(casa|casa nova|obra|reforma|mudanca|lago|lagoa|laguinho|tanque de peixe)\b/],
   ['mora', /\b(mora onde|onde (vc|voce|tu) mora|de onde (vc|voce|tu) e|qual (sua|tua) cidade|(vc|voce|tu) e de onde|mora em que)\b/],
   ['quem', /\b(quem e (vc|voce)|seu nome|teu nome|como (vc|voce|tu) se chama|como te chamo|me fala de (vc|voce)|quem (vc|voce) e)\b/],
   // "você gosta de banana?", "curte pizza?", "do u like banana" (André 24/12: respondeu "Verdade kk" para isso): opinião
@@ -451,7 +453,7 @@ export class Keingeam {
     if (!coisa) return this.falar(emIngles ? 'ingles' : 'naoSei', P, t);
     const c = coisa.toLowerCase(), G = (this.s.gostos ||= {});
     if (G[c] === undefined) {
-      const H = HISTORIA_KEINGEAM, ama = /planta|jardim|cachorro|cao|dog|aquiles|surf|mar|praia|onda|jogo|rpg|caca|cacar|espada|cajado|magia|upar|pvp|dungeon/.test(c) || (H.gostaVidaReal || []).some((g) => c.includes(g));
+      const H = HISTORIA_KEINGEAM, ama = /planta|jardim|lago|peixe|natureza|cachorro|cao|dog|aquiles|surf|mar|praia|onda|jogo|rpg|caca|cacar|espada|cajado|magia|upar|pvp|dungeon/.test(c) || (H.gostaVidaReal || []).some((g) => c.includes(g));
       const odeia = /dentista|motor|broca|segunda|chuva|lag|bug|lagado/.test(c);
       G[c] = ama ? 2 : odeia ? -1 : [1, 1, 0, -1][Math.floor(this.sorte() * 4)];
       const ks = Object.keys(G); if (ks.length > 200) delete G[ks[0]];
