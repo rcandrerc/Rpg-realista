@@ -91,9 +91,10 @@ export const prediosDaEra = (era) => [...new Set(CIDADE.eras.slice(1, era + 1).f
 export function requisitosEra(B) {
   const C = B?.cidade, era = eraCidade(B), S = CIDADE.eras[era]?.subir; if (!S || !C) return null;
   const l = [];
-  if (S.casas) { const n = prontos(C, ehCasa); l.push([`Casas ${Math.min(n, S.casas)}/${S.casas}`, n >= S.casas ? 1 : 0]); }
-  if (S.grandes) { const n = prontos(C, ehGrande); l.push([`Casas grandes ${Math.min(n, S.grandes)}/${S.grandes}`, n >= S.grandes ? 1 : 0]); }
-  for (const t of prediosDaEra(era)) l.push([CIDADE.predios[t].nome, prontos(C, (q) => q === t) ? 1 : 0]);
+  // [texto, feito, ícone do prédio, tem, precisa] (André 2026-12-24: o quadro mostra o ícone do prédio com "tem/precisa")
+  if (S.casas) { const n = prontos(C, ehCasa); l.push([`Casas ${Math.min(n, S.casas)}/${S.casas}`, n >= S.casas ? 1 : 0, 'casa', n, S.casas]); }
+  if (S.grandes) { const n = prontos(C, ehGrande); l.push([`Casas grandes ${Math.min(n, S.grandes)}/${S.grandes}`, n >= S.grandes ? 1 : 0, 'casa_grande', n, S.grandes]); }
+  for (const t of prediosDaEra(era)) { const n = prontos(C, (q) => q === t); l.push([CIDADE.predios[t].nome, n ? 1 : 0, t, n, 1]); }
   if (era >= CIDADE.seguraAteEra) l.push(['Fora da zona segura do começo', zonaCidade(B.x, B.z) === 'segura' ? 0 : 1]);
   return l;
 }
