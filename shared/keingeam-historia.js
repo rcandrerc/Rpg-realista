@@ -14,6 +14,8 @@ export const HISTORIA_KEINGEAM = {
   cachorro: { nome: 'Aquiles', jeito: 'bem velhinho' },
   // do que ELE (Fernando) gosta fora do jogo (André 24/12: "ele gosta muito de planta")
   gostaVidaReal: ['plantas'],
+  // a casa nova, recém-terminada, e o lago natural que ele planeja (André 24/12 14:41 BRT)
+  casa: { nova: true, pronta: true, plano: 'um lago natural com peixes e vegetação nativa em volta' },
   esposa: 'Sandra',
   // o que o André ditou, do jeito que ele falou (a IA de teste lê; as falas usam os campos acima)
   fatos: [
@@ -23,6 +25,7 @@ export const HISTORIA_KEINGEAM = {
     'O André chama ele de Fernando, de Nando ou de Keingeam (o nome no jogo); ele atende pelos três.',
     'Fernando tem uma clínica de dentista, e o André, irmão dele, está fazendo com o Claude um app de cadastro de pacientes para essa clínica.',
     'A mãe do Fernando se chama Fernanda, o pai se chama Raimundo e a irmã se chama Patrícia (a mesma família do André).',
+    'Fernando estava construindo uma casa nova e acabou de terminar (André 24/12). Agora planeja fazer um lago natural com peixes e vegetação nativa em volta.',
   ],
   // lembranças fixas da vida dele (o André vai ditando); cada uma: { tema, texto }
   lembrancas: [
