@@ -31,6 +31,10 @@ const r = s.aceitarMissaoRep(P, 'chama');
 ok(r === '', `aceitou (${r || 'ok'})`);
 const ev = log.find((e) => e.t === 'vila' && e.id === P.id && e.fase === 'comeca');
 ok(ev && ev.missao === 1 && ev.dur === VOLTA_VILA.canal && Number.isFinite(ev.x) && Number.isFinite(ev.z), `aviso da contagem com o lugar (${JSON.stringify(ev)})`);
+// André 2026-12-24 ("dentro da Casa do Comércio a barrinha não aparece"): o x, z é o destino, e evento com lugar só chega a
+// quem está perto dele (server/visao.js); longe da missão o app nunca via a contagem. Vai direto para ele (para)
+ok(ev?.para === P.id, `a contagem vai direto para o herói, longe ou perto do destino (para: ${ev?.para})`);
+ok(log.some((e) => e.t === 'vila' && e.id === P.id && e.fase === 'comeca' && !e.para && !('x' in e)), 'os de perto dele veem o círculo (aviso sem lugar)');
 ok(!log.some((e) => e.t === 'vila' && e.fase === 'chegou'), 'ninguém foi levado na hora');
 ok(typeof ev?.nome === 'string' && ev.nome !== '', `a barra do app tem o nome do lugar (${ev?.nome})`); // "Viajando para <lugar>" (André 2026-12-22)
 ok(!log.some((e) => e.t === 'aviso' && e.para === P.id && /^Missão aceita/.test(e.texto)), 'sem o aviso grande por cima da barra na hora do aceite');
