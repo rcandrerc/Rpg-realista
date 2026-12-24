@@ -137,9 +137,9 @@ func _rodar() -> void:
 			aur = Vi
 	ok(not aur.is_empty(), "Juncal no mundo.json")
 	V._montar(aur)
+	# o Juncal virou o bloco simples da vila (2026-12-24): monta em ~3 quadros, então confere logo no primeiro
 	await process_frame
-	await process_frame
-	ok(V._obra, "Juncal ainda montando depois de 2 quadros")
+	ok(V._obra, "Juncal ainda montando depois de 1 quadro")
 	V.montadas[str(aur.id)].queue_free()
 	V.montadas.erase(str(aur.id))
 	for i in 5:

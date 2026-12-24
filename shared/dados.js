@@ -303,16 +303,11 @@ export const MISSOES = {
 
 // Mapa da Clareira de Vael. Cada mapa novo vira um objeto como este.
 // Vila do começo: casas, praça, caminhos e árvores. Tudo aqui é sólido (servidor) e desenhado igual no cliente (client/src/vila.js).
-const PRACA = { x: -6, z: -14, r: 4.6 };
-const CASAS = [
-  // w = largura (frente), d = fundo, h = altura da parede; a porta fica na frente (+z do giro ry), virada para a praça
-  { id: 'lider', x: -6, z: -23.2, w: 7.4, d: 5.6, h: 3.6, chamine: true },
-  { id: 'casa1', x: -15.5, z: -17.5, w: 5.6, d: 4.6, h: 2.8, chamine: true },
-  { id: 'casa2', x: -16.5, z: -8.5, w: 5, d: 4.4, h: 2.7 },
-  { id: 'curandeira', x: 4, z: -20.5, w: 5.4, d: 4.6, h: 2.8, chamine: true },
-  { id: 'casa3', x: 5.5, z: -12.5, w: 4.8, d: 4.2, h: 2.6 },
-  { id: 'ferraria', x: 4.4, z: -5, w: 4.4, d: 3.6, h: 2.6, ry: -1.25, aberta: true, chamine: true }, // virada para o caminho
-].map((c) => ({ ...c, ry: c.ry ?? Math.atan2(PRACA.x - c.x, PRACA.z - c.z) }));
+// Vila velha da Clareira (casas de palha, praça com poço em -6, -14) saiu em 2026-12-24: a Clareira é o BLOCO_VILA_INICIAL
+// igual ao do Juncal (André 2026-12-23: "as duas iguais... literalmente idênticas, só os NPCs que mudam"; remoção aprovada).
+// PRACA fica só como ponto de referência do desenho antigo (r 0 = sem praça e sem poço no vila.glb).
+const PRACA = { x: -6, z: 1, r: 0 };
+const CASAS = [];
 const portaDe = (c, dist = 1.2) => ({ x: c.x + Math.sin(c.ry) * (c.d / 2 + dist), z: c.z + Math.cos(c.ry) * (c.d / 2 + dist) });
 // ---------- a mata: estrada principal tortuosa e 10 clareiras de caça (pedido do André 2026-11-03) ----------
 // A estradinha de terra do leste vira a estrada principal: atravessa o campo de fora, sai dele pelo sul e segue em
@@ -362,7 +357,6 @@ const TRILHAS = CLAREIRAS.map((c, i) => {
 
 // caminhos de terra (linhas de pontos, largura em metros)
 const CAMINHOS = [
-  { largura: 2.4, pontos: [[0, 1], [-1.5, -4], [-4, -8.5], [PRACA.x, PRACA.z]] },
   // saída da vila para o leste: sai da estrada larga onde o herói nasce, por fora das casas (o André pediu, 2026-11-02:
   // a estradinha antiga passava espremida entre a casa3 e a ferraria)
   { largura: 2.4, pontos: [[0, 1], [5, 1.2], [10, 0.4], [14, -0.6], [17.5, -1.6], [21, -2.2]] },
@@ -373,11 +367,10 @@ const CAMINHOS = [
   // estrada principal tortuosa pela mata (com o mesmo lastro de terra) e as trilhas que entram na mata até cada clareira
   { largura: 2.2, pontos: ESTRADA },
   ...TRILHAS.map((t) => ({ largura: 1.4, forca: 0.6, pontos: t })),
-  ...CASAS.map((c) => ({ largura: 1.5, pontos: [[PRACA.x, PRACA.z], [portaDe(c, 0.6).x, portaDe(c, 0.6).z]] })),
 ];
 // Pedras de verdade (Poly Haven): o herói não atravessa, sobe nas baixas (mini escalada) e escala as grandes.
 // modelo = grade de alturas em shared/rochas.js (musgoN = pedra N do rock_moss_set_01); y = quanto fica enterrada
-const ROCHAS = [
+const ROCHAS_ANTES = [
     { modelo: 'boulder04', x: -7, z: 7, s: 2.4, ry: 0, grande: true },
     { modelo: 'boulder04', x: -12.6, z: 12.6, s: 3.9, ry: 1.1, grande: true }, // a maior: lá de cima se vê a vila
     { modelo: 'boulder04', x: 5, z: 4, s: 0.72, ry: 2 },
@@ -389,6 +382,9 @@ const ROCHAS = [
     { modelo: 'musgo0', x: 2, z: 14, s: 2, ry: 3, y: -0.1 },
     { modelo: 'musgo1', x: -19, z: 4, s: 1.8, ry: 5.1, y: -0.1 },
 ];
+// as que caíam na praça ou em cima das casas do bloco da vila saíram com a vila velha (2026-12-24); ficam as três de musgo
+// de fora do anel (10, -16.5), (11, 9) e (15, -11)
+const ROCHAS = ROCHAS_ANTES.filter((r, i) => [3, 5, 7].includes(i));
 // árvores espalhadas em volta (sorteio fixo: servidor e cliente veem as mesmas)
 function sortearArvores() {
   let sem = 1234; const rnd = (a, b) => { sem = (sem * 16807) % 2147483647; return a + (sem / 2147483647) * (b - a); };
@@ -1271,15 +1267,10 @@ export const MAPA_CLAREIRA = {
   ],
   rochas: ROCHAS,
   // escada de madeira encostada na rocha grande: pé no chão e topo na beirada
-  escadas: [{ x: -7, z: 4, ry: 0, topo: { x: -7, z: 5.3 } }],
+  escadas: [], // a escada da rocha grande (-7, 4) saiu com a rocha (bloco da vila, 2026-12-24)
   // sólidos pequenos: poço da praça, caixotes da ferraria, banca da comerciante
-  obstaculos: [{ x: PRACA.x, z: PRACA.z, r: 1.15 }, { x: 6.6, z: -2.4, r: 0.8, alto: 0.86 }, { x: -10.7, z: -12.3, r: 0.75, alto: 0.8 }], // alto: o topo (dá para pular e ficar em cima)
-  // objetos de enfeite (Poly Haven) desenhados pelo cliente; os que atrapalham a passagem estão em obstaculos
-  props: [
-    { tipo: 'caixote', x: 6.4, z: -2.2, ry: 0.4 }, { tipo: 'caixote', x: 7.2, z: -2.9, s: 0.8, ry: 1.1 }, { tipo: 'caixote', x: 6.6, z: -2.3, s: 0.7, ry: 0.9, y: 0.62 },
-    { tipo: 'mesa', x: -10.7, z: -12.3, ry: 0.9 }, { tipo: 'caixote', x: -11.6, z: -11.2, s: 0.8, ry: 0.3 }, { tipo: 'balde', x: -9.9, z: -13.3, ry: 1 },
-    { tipo: 'balde', x: PRACA.x + 1.25, z: PRACA.z + 0.5, ry: 2 }, { tipo: 'toco', x: -18.5, z: -14, ry: 1 }, { tipo: 'toco', x: 8.6, z: -19, s: 0.8, ry: 3 },
-  ],
+  obstaculos: [], // o poço, os caixotes da ferraria e a banca da vila velha saíram (2026-12-24); o bloco põe os dele
+  props: [],
   vila: { praca: PRACA, casas: CASAS, caminhos: CAMINHOS, arvores: sortearArvores() },
   // Vila dos Lotes: onde se compra lote para construir e plantar (VILA_LOTES, LOTE, CONSTRUCOES, PLANTAS)
   lotes: VILA_LOTES.lotes,
@@ -1304,15 +1295,9 @@ for (const a of MAPA_CLAREIRA.mata) {
 // (fornalha de verdade: põe minério e lenha, tira as barras; cada jogador tem a sua carga). Rosa: uma bancada atrás dela.
 // lx/lz: lugar dentro da ferraria (mesma conta do terreno.js); desenho: false = o app já desenha (bigorna da ferraria).
 // Todas valem para qualquer um; a fornalha também dá barra na hora pela aba Criar (como a forja do Tomás dava).
-export const ESTACOES_PUBLICAS = (() => {
-  const F = CASAS.find((c) => c.id === 'ferraria'), cos = Math.cos(F.ry), sen = Math.sin(F.ry);
-  const naFerraria = (lx, lz) => ({ x: +(F.x + lx * cos + lz * sen).toFixed(3), z: +(F.z - lx * sen + lz * cos).toFixed(3) });
-  return [
-    { id: 'pub_bigorna', k: 'bigorna', nome: 'Bigorna da ferraria', npc: 'ferreiro', ...naFerraria(0.55, 0.15), ry: F.ry, desenho: false },
-    { id: 'pub_fornalha', k: 'fornalha', nome: 'Forninho da ferraria', npc: 'ferreiro', ...naFerraria(-1.1, 1.0), ry: F.ry, y: 0.22 }, // y: em cima do piso da ferraria (terreno.js Y0)
-    { id: 'pub_bancada', k: 'bancada', nome: 'Bancada da Rosa', npc: 'comerciante', x: -11.1, z: -9.9, ry: 0.9 },
-  ];
-})();
+// Desde 2026-12-24 a bigorna, o forninho e a bancada da Clareira são as da ferraria e da banca do bloco da vila (laço de
+// VILAS_MUNDO, ids pub_bigorna, pub_fornalha e pub_bancada de sempre).
+export const ESTACOES_PUBLICAS = [];
 MAPA_CLAREIRA.estacoes = ESTACOES_PUBLICAS;
 // as novas (a bigorna já é sólida) viram obstáculo com tampo, como as do terreno: o herói não atravessa e pode pular em cima
 for (const E of ESTACOES_PUBLICAS) {
@@ -1917,13 +1902,15 @@ export const KEINGEAM = {
   // o que cada coisa vale (apreço, humor de -1 a 1, mágoa 0 a 1)
   eventos: {
     conversa: { a: 0.4 }, risada: { a: 0.3, h: 0.04 }, elogio: { a: 1, h: 0.08 }, obrigado: { a: 0.5, h: 0.03 },
-    lutaramJuntos: { a: 1.5, h: 0.05 }, ajudou: { a: 3, h: 0.1 }, salvou: { a: 6, h: 0.15 }, presente: { a: 4, h: 0.12 },
+    lutaramJuntos: { a: 1, h: 0.03 }, ajudou: { a: 3, h: 0.1 }, salvou: { a: 6, h: 0.15 }, presente: { a: 4, h: 0.12 },
     desculpa: { a: 1, h: 0.03, perdoa: 0.35 },
     ignorou: { a: -1, h: -0.05, m: 0.05 }, roubouKill: { a: -2, h: -0.08, m: 0.08 }, xingou: { a: -5, h: -0.2, m: 0.3 },
     deixouMorrer: { a: -4, h: -0.12, m: 0.2 }, abandonou: { a: -6, h: -0.15, m: 0.3 }, recusouSempre: { a: -0.5, h: -0.03 },
     removeu: { a: -20, h: -0.3, m: 0.6 },
   },
-  amizade: { aceita: 12, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 10 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
+  // André 2026-12-24: aceita a amizade cedo (uns 5 min fazendo algo junto, como gente que aceita quem falou com ela no jogo),
+  // mas ser amigo não obriga a nada: time e ajuda continuam pelo apreço (decidirConvite)
+  amizade: { aceita: 2, recusaPesa: 0.5, humorPesa: 3, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 3 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
   humor: { volta: 0.15, sorteio: 0.35, ontem: 0.3 }, // volta: quanto por hora o humor volta ao do dia; sorteio: quanto o dia muda sozinho
   conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18 }, // letras por s, s, s, falas, s
   dia: { acorda: [7, 10], sessoes: [2, 4], sessao: [40, 150], ultimaAte: 25, // h, sessões no dia, min, hora (25 = 1h da manhã)
@@ -1941,8 +1928,9 @@ export const KEINGEAM = {
     campoLonge: 260, campoAcima: 0, presaAcima: 1, // campo até campoLonge m e até campoAcima nível acima do dele; monstro até presaAcima acima
     testaArma: { troca: 6, min: 12 }, // no começo alterna espada e cajado a cada troca min de jogo; com min min de cada, fica com a que rendeu mais (abates/min, mortes pesam)
     trava: { seg: 15, raio: 1.5, pulo: 5, desiste: 3 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
-    lutaJunto: { raio: 15, entre: 15 * 60 }, // lutou perto de alguém da mesma raça: conta como luta junto (no máximo 1 vez a cada entre s)
+    lutaJunto: { raio: 15, entre: 2 * 60 }, // lutou perto de alguém da mesma raça: conta como luta junto (no máximo 1 vez a cada entre s)
     salvar: 30, // s entre os saves
+    conversaParado: 20, // s parado e virado para quem falou com ele no Local, depois de responder (se não entrar em combate)
   },
 };
 
@@ -2631,7 +2619,7 @@ export const SOLTOS = (() => {
   const M = MAPA_CLAREIRA, lista = [], r2 = (n) => +n.toFixed(2);
   const longe = (l, x, z, d) => l.every((o) => Math.hypot(x - o.x, z - o.z) > d(o));
   const livre = (x, z) => dentroDoMapa(M, x, z, 2) && !noRelevo(x, z, 1.5) && !naMina(x, z, 1) && !naTerras(x, z, 2)
-    && Math.hypot(x - PRACA.x, z - PRACA.z) > PRACA.r + 1.5
+    && Math.hypot(x - PRACA.x, z - PRACA.z) > 25 // o bloco da vila (praça, anel de casas, forja e poço) fica limpo (2026-12-24)
     && CLAREIRAS.every((c) => Math.hypot(x - c.x, z - c.z) > CLAREIRA_R + 4)
     && ((x - FORA.x) / (FORA.rx + 3)) ** 2 + ((z - FORA.z) / (FORA.rz + 3)) ** 2 > 1 // o campo dos lobos fica limpo
     && longe(M.vila.casas, x, z, (c) => Math.hypot(c.w, c.d) / 2 + 1.2) && longe(M.npcs, x, z, () => 2.5)
@@ -3769,6 +3757,28 @@ export const naAreaSegura = (x, z) => TOTENS.lista.some((t) => Math.abs(t.x - x)
 // corpo do herói, a cor e a roupa medieval deles (CLAUDE.md). onde: 'totem' (o chefe, entre o totem e a estrada),
 // 'forja' (dentro da ferraria), 'banca' (atrás da banca), 'comercio:e' / 'comercio:d' (na frente da Casa do Comércio, à
 // esquerda e à direita da porta), 'casa:n' (na porta da casa n). oficio: o avental e o martelo do ferreiro (visual_npc.gd).
+// BLOCO DA VILA INICIAL (André 2026-12-23): o mesmo molde nas duas vilas de partida (Clareira e Juncal), só os NPCs
+// mudam. Praça redonda de pedra com o totem no meio; no fundo o Salão (a pousada de duas torrinhas) virado para a praça;
+// seis casas num anel de 16 m, de porta para a praça; a abertura do anel fica para o lado da estrada (giro = direção da
+// estrada vista do totem, 0 = +z). Leve: 7 casas do kit e poucos enfeites (a Juncal velha tinha 13 peças e 30 enfeites).
+export const BLOCO_VILA_INICIAL = {
+  praca: 8.5, salao: { m: 'aurora_pousada', d: 17 },
+  casas: [['sobrado_4x6', 48], ['sobrado_6x6', -48], ['pedra_6x6', 92], ['casa_6x6', -92], ['sobrado_4x4', 134], ['casa_4x6', -134]], anel: 16,
+  poco: { m: 'cid_poco', r: 12.5, g: 162 }, // o poço do regador da horta (HORTA.poco), entre a estrada e uma casa
+  forja: { r: 12.5, g: -160 }, banca: { r: 10.8, g: 62 }, // a ferraria aberta e a banca da loja, no mesmo lugar nas duas
+  enfeites: [['lampiao', 9.6, 28], ['lampiao', 9.6, -28], ['lampiao', 9.6, 152], ['lampiao', 9.6, -152], ['estandarte', 11.2, 16], ['estandarte', 11.2, -16]],
+};
+export function blocoVilaInicial(x, z, giro, ruas = []) {
+  const B = BLOCO_VILA_INICIAL, costas = giro + Math.PI; // o Salão fica do lado contrário da estrada
+  const em = (r, graus) => { const a = costas + graus * Math.PI / 180; return [+(x + Math.sin(a) * r).toFixed(2), +(z + Math.cos(a) * r).toFixed(2)]; };
+  const pecas = [{ n: 'salao', m: B.salao.m, ...xz(em(B.salao.d, 0)), olha: true }, ...B.casas.map(([m, g]) => ({ m, ...xz(em(B.anel, g)), olha: true })),
+    { n: 'poco', m: B.poco.m, ...xz(em(B.poco.r, B.poco.g)), olha: true }, { n: 'forja', m: 'forja', ...xz(em(B.forja.r, B.forja.g)), olha: true }];
+  const [bx, bz] = em(B.banca.r, B.banca.g), banca = { x: bx, z: bz, ry: +Math.atan2(x - bx, z - bz).toFixed(4) };
+  const enfeites = B.enfeites.map(([m, r, g]) => ({ m, ...xz(em(r, g)), ry: +(costas + g * Math.PI / 180 + Math.PI).toFixed(4) }));
+  const [sx, sz] = em(B.salao.d - 6.5, 0), [px, pz] = em(B.praca - 0.5, 0);
+  return { fixa: true, chao: 'rio_chao', largura: 5, mataDepois: true, praca: { x, z, r: B.praca }, ruas: [...ruas, [[px, pz], [sx, sz]]], pecas, enfeites, banca, giro };
+}
+function xz([x, z]) { return { x, z }; }
 const ROUPA_OFICIO = 'peitoral0,calca0,botas0';
 const ferreiroDe = (id, nome, visual, tinta, veste, falas, extra = {}) => ({ id, nome, visual, onde: 'forja', roupa: ROUPA_OFICIO, tinta, veste, oficio: visual === 'cabelo_m',
   funcao: 'ferreiro', acoes: ['vender', 'consertar'], falas, ...extra });
@@ -3777,52 +3787,27 @@ const lojaDe = (id, nome, visual, tinta, veste, falas) => ({ id, nome, visual, o
 // aprovada"): saíram Rio Claro, Pouso da Serra, Porto de Vael, Vila da Maré, Aurora, Vila do Véu e Último Pouso. Os totens
 // ficam de pé no lugar (viagem e renascer); a Casa do Comércio (leilão, Guilda, reset, alquimia) virou prédio da cidade do clã.
 export const VILAS_MUNDO = [
+  // Clareira (Chama): o mesmo bloco do Juncal, aberto para o leste (a estradinha que sai para a estrada principal). Os
+  // NPCs de sempre ficam em MAPA_CLAREIRA.npcs (rotina dos bots, ids); o laço só muda o lugar deles para o do bloco,
+  // nos mesmos postos do Juncal (chefe no totem, recrutador no Salão, ferreiro na forja, loja na banca) e os outros
+  // nas portas das casas.
+  { id: 'clareira', nome: 'Vila da Clareira', nivel: 1, totem: 'clareira', jeito: 'A vila da Chama onde todo mundo começa: a praça do totem, o Salão e as casas em volta',
+    itens: [], enfeites: [['barris', 'casa'], ['caixotes', 'casa']], estacoesDeSempre: true,
+    cidade: blocoVilaInicial(-6, 1, Math.PI / 2, [[[2.6, 1], [5, 1.2], [10, 0.4]]]), // a rua de pedra até a estradinha do leste
+    postosNpcs: { lider: 'totem', recrutador: 'casa:0', ferreiro: 'forja', comerciante: 'banca', curandeira: 'casa:1', reset: 'casa:2', alquimista: 'casa:3', andarilho: 'casa:4' },
+    npcs: [] },
   { id: 'juncal', nome: 'Juncal', nivel: 1, totem: 'juncos', jeito: 'A vila-forte da Geada na beira do Rio dos Juncos: praça e ruas de pedra, o Salão da Geada e as torres de vigia',
-    itens: ['forja', 'casa_4x6', 'casa_4x4', 'casa_6x6'], banca: true,
-    enfeites: [['barris', 'casa'], ['caixotes', 'casa'], ['estandarte', 'praca'], ['mesa', 'praca'], ['banco', 'praca']],
+    itens: [], enfeites: [['barris', 'casa'], ['caixotes', 'casa']],
     // André 2026-12-01 ("a base principal do Juncal... onde vai nascer, muito parecida com a base do lado Chama... aumentar
     // um pouco de tamanho, mais bonitinha, mais elaborada; faz o padrão que você quiser"): a casa da Geada vira vila de
     // pedra como o Rio Claro. As casas, a ferraria, a banca e os enfeites de antes continuam onde estavam (itens, mesma
     // conta); em volta entram a praça e as ruas de pedra (a estrada do leste até a ponte e a do norte), o Salão da Geada
     // (a Pousada na cor do Rio Claro), sobrados e casas de pedra nos quatro bairros, duas torres de vigia no norte, o
     // pátio das carroças do outro lado da estrada e lampiões. Fica longe das bases dos clãs da Geada (Lobos em 479, 22).
-    cidade: {
-      fixa: true, chao: 'rio_chao', largura: 5, mataDepois: true, // árvores: ver "Juncal maior" depois das nativas
-      praca: { x: 73, z: 559, r: 8.5 }, // Praça do Juncal (o totem no meio; as casas de antes em volta)
-      // mapa novo (2026-12-23): a Estrada do Juncal chega do norte
-      ruas: [['e_sul', (x, z) => z > 500], ['t_gcaca1', (x, z) => z > 515 && z < 569], [[74.5, 550.6], [74.2, 537.5]], [[73.4, 567.4], [73.9, 571.2]]],
-      pecas: [
-        // bairro do norte: o Salão da Geada no fim da rua do norte, dois sobrados e as torres de vigia
-        { n: 'salao', m: 'aurora_pousada', x: 74, z: 529.5, ry: 0 },
-        { m: 'sobrado_6x6', x: 62, z: 533, ry: Math.PI / 2 },
-        { m: 'sobrado_4x6', x: 84, z: 534, ry: -Math.PI / 2 },
-        { n: 'torre_o', m: 'aurora_torre', x: 57, z: 522, ry: 0 },
-        { n: 'torre_l', m: 'aurora_torre', x: 83, z: 520, ry: 0 },
-        // bairro do oeste: casas de pedra viradas para a praça
-        { m: 'pedra_6x6', x: 51, z: 551, ry: Math.PI / 2 },
-        { m: 'pedra_4x6', x: 52, z: 563, ry: Math.PI / 2 },
-        { m: 'sobrado_4x4', x: 51, z: 541, ry: Math.PI / 2 },
-        // bairro do rio: entre a estrada do norte e o Rio dos Juncos
-        { m: 'pedra_4x6', x: 99, z: 556, ry: -Math.PI / 2 },
-        { m: 'sobrado_4x4', x: 99, z: 547, ry: -Math.PI / 2 },
-        // do outro lado da estrada do leste, viradas para ela
-        { m: 'pedra_6x6', x: 59, z: 586, ry: Math.PI },
-        { m: 'sobrado_6x6', x: 88, z: 579, ry: Math.PI },
-      ],
-      enfeites: [
-        { m: 'lampiao', x: 78.5, z: 543, ry: 0 }, { m: 'lampiao', x: 70.6, z: 539, ry: 0 },
-        { m: 'lampiao', x: 57, z: 573.5, ry: 0 }, { m: 'lampiao', x: 67, z: 577, ry: 0 }, { m: 'lampiao', x: 80, z: 573.5, ry: 0 }, { m: 'lampiao', x: 93, z: 570.5, ry: 0 },
-        { m: 'lampiao', x: 100.5, z: 562, ry: 0 }, { m: 'lampiao', x: 85, z: 558, ry: 0 }, { m: 'lampiao', x: 95.5, z: 538, ry: 0 },
-        { m: 'estandarte', x: 70, z: 537.2, ry: 0 }, { m: 'estandarte', x: 78, z: 537.2, ry: 0 },
-        { m: 'estandarte', x: 56.5, z: 525, ry: 0 }, { m: 'estandarte', x: 83.5, z: 523.5, ry: 0 },
-        { m: 'armas', x: 61, z: 522.5, ry: Math.PI / 2 }, { m: 'armas', x: 79, z: 521, ry: -Math.PI / 2 },
-        { m: 'fogueira', x: 58.5, z: 545.5, ry: 0 }, { m: 'banco', x: 56.5, z: 545.5, ry: Math.PI / 2 }, { m: 'banco', x: 58.5, z: 543.3, ry: 0 },
-        { m: 'mesa', x: 66, z: 540.5, ry: 0 }, { m: 'banco', x: 66, z: 538.3, ry: 0 }, { m: 'banco', x: 66, z: 542.7, ry: Math.PI },
-        { m: 'barris', x: 55, z: 567.5, ry: 0.4 }, { m: 'caixotes', x: 96, z: 560.5, ry: 0 }, { m: 'barril', x: 95.5, z: 551.5, ry: 0 },
-        { m: 'carroca_carga', x: 72, z: 585, ry: 1.3 }, { m: 'carroca_carga', x: 78, z: 586.5, ry: 1.5 }, { m: 'carga', x: 67.5, z: 583, ry: 0.3 },
-        { m: 'caixotes', x: 82.5, z: 582.5, ry: 0.2 }, { m: 'barris', x: 64.5, z: 590, ry: 0 },
-      ],
-    },
+    // Bloco da vila inicial (André 2026-12-23: "simplificar... as duas iguais... literalmente idênticas, só os NPCs que
+    // mudam"; remoção aprovada das torres, sobrados e do pátio das carroças de antes): BLOCO_VILA_INICIAL em volta do totem,
+    // com a abertura virada para a estrada que chega (do norte).
+    cidade: blocoVilaInicial(73, 559, Math.PI, [['e_sul', (x, z) => z > 500]]),
     npcs: [
       { id: 'v_tiao', nome: 'Tião dos Juncos, o chefe do Juncal', visual: 'fumiriya', onde: 'totem', escala: 0.98, roupa: 'peitoral0,calca0,botas0,capa0',
         veste: { tunica: 0x4a6a5a, faixa: 0xc8b070 }, tinta: { cabelo: 0x5a4a3a, roupa: 0x4a6a5a, calca: 0x3a3a30 }, funcao: 'dica', acoes: [], falas: [
@@ -3913,10 +3898,11 @@ export const VILAS_MUNDO = [
     const est = [];
     if (F) {
       const [bx, bz] = naPeca(F, 0.6, 0.35), [fx, fz] = naPeca(F, -0.85, -1.0);
-      est.push({ id: 'pub_bigorna_' + V.id, k: 'bigorna', nome: 'Bigorna da ferraria', x: bx, z: bz, ry: F.ry, y: +(F.y + 0.03).toFixed(2), vila: V.id },
-        { id: 'pub_fornalha_' + V.id, k: 'fornalha', nome: 'Forninho da ferraria', x: fx, z: fz, ry: F.ry, y: +(F.y + 0.03).toFixed(2), vila: V.id });
+      const suf = V.estacoesDeSempre ? '' : '_' + V.id, dono = V.estacoesDeSempre ? { npc: 'ferreiro' } : {};
+      est.push({ id: 'pub_bigorna' + suf, k: 'bigorna', nome: 'Bigorna da ferraria', x: bx, z: bz, ry: F.ry, y: +(F.y + 0.03).toFixed(2), vila: V.id, ...dono },
+        { id: 'pub_fornalha' + suf, k: 'fornalha', nome: 'Forninho da ferraria', x: fx, z: fz, ry: F.ry, y: +(F.y + 0.03).toFixed(2), vila: V.id, ...dono });
     }
-    if (A.banca) { const [qx, qz] = naPeca(A.banca, 2.3, 0.2); est.push({ id: 'pub_bancada_' + V.id, k: 'bancada', nome: 'Bancada da praça', x: qx, z: qz, ry: A.banca.ry, y: +alturaMundo(G, qx, qz).toFixed(2), vila: V.id }); }
+    if (A.banca) { const [qx, qz] = V.cidade?.giro != null ? naPeca(A.banca, -2.9, -2.6) : naPeca(A.banca, 2.3, 0.2); /* bloco da vila: do lado de quem vende, longe dos esteios */ est.push({ id: V.estacoesDeSempre ? 'pub_bancada' : 'pub_bancada_' + V.id, k: 'bancada', nome: 'Bancada da praça', x: qx, z: qz, ry: A.banca.ry, y: +alturaMundo(G, qx, qz).toFixed(2), vila: V.id, ...(V.estacoesDeSempre ? { npc: 'comerciante' } : {}) }); }
     for (const E of est) {
       ESTACOES_PUBLICAS.push(E);
       const C = CONSTRUCOES[E.k], c = Math.cos(E.ry), s = Math.sin(E.ry);
@@ -3927,7 +3913,7 @@ export const VILAS_MUNDO = [
     let estrada = [V.x, V.z + 1], de = Infinity;
     for (const L of amb.estradas) for (const [x, z] of L) { const d = Math.hypot(x - V.x, z - V.z); if (d < de) { de = d; estrada = [x, z]; } }
     const lugar = (onde) => {
-      if (onde === 'totem') { const a = Math.atan2(estrada[0] - V.x, estrada[1] - V.z); return [...lugarNaVila(A, V.x + Math.sin(a) * 3.6, V.z + Math.cos(a) * 3.6, 0.6), a]; }
+      if (onde === 'totem') { const a = V.cidade?.giro ?? Math.atan2(estrada[0] - V.x, estrada[1] - V.z); /* bloco: para a abertura (estrada) */ return [...lugarNaVila(A, V.x + Math.sin(a) * 3.6, V.z + Math.cos(a) * 3.6, 0.6), a]; }
       if (onde === 'forja' && F) return [...perto(-1.15, 0.85, F), F.ry];
       if (onde === 'banca' && A.banca) return [...perto(0, -1.15, A.banca), A.banca.ry]; // perto: no mapa novo a banca do Juncal encosta na escada do totem
       if (onde.startsWith('peca:')) { // no lugar exato dentro de uma peça (n) da vila: x, z e giro no espaço dela (Rio Claro)
@@ -3948,6 +3934,11 @@ export const VILAS_MUNDO = [
       const [x, z, ry] = lugar(n.onde);
       npcs.push({ ...n, x, z, ry: +ry.toFixed(3), vila: V.id, mundo: true });
     }
+    for (const [id, onde] of Object.entries(V.postosNpcs || {})) { // os NPCs de sempre (Clareira) no posto do bloco
+      const n = npcs.find((o) => o.id === id), [x, z, ry] = lugar(onde);
+      Object.assign(n, { x: +x.toFixed(2), z: +z.toFixed(2), ry: +ry.toFixed(3) });
+    }
+    if (V.id === 'clareira') { const P = A.casas.find((c) => c.m === 'cid_poco'); if (P) Object.assign(HORTA.poco, { x: P.x, z: P.z }); } // o poço do regador
   }
   // as árvores do mundo que caíam dentro de uma vila vão para fora da borda dela, na mesma direção (não somem; o "a" de
   // cada uma continua o mesmo). Se cair numa estrada ou em outra vila, anda mais um pouco.

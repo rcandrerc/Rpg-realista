@@ -2524,7 +2524,7 @@ export class Simulacao {
     const ctxPm = canal === 'pm' ? this.amigosIa.find((x) => x.AMIGA.conta === para) : null; // Cecília ou Dario
     if (canal === 'pm' && ctxPm?.amiga && this.outraRaca(j, ctxPm.amiga)) return aviso(`${ctxPm.AMIGA.nome} é da ${this.nomeRaca(ctxPm.amiga)}: aqui é guerra`); // Chama x Geada
     if (canal === 'pm' && ctxPm && !ctxPm.ehAmigoAmiga(j)) return aviso(`Adicione ${ctxPm.AMIGA.nome} como amigo para mandar mensagem`); // André 2026-11-16: amizade conquistada
-    if (canal === 'pm' && !j.amigos.has(para) && !(ctxPm && ctxPm.podeAmiga(id))) return aviso('Só dá para mandar mensagem privada para amigo'); // recruta de outro líder (podeAmiga)
+    if (canal === 'pm' && !j.amigos.has(para) && !(ctxPm && ctxPm.podeAmiga(id)) && !(this.ehKeingeam(para) && this.kein.j)) return aviso('Só dá para mandar mensagem privada para amigo'); // recruta de outro líder (podeAmiga); o Keingeam online recebe sussurro de qualquer um (André 2026-12-24), e ele decide se responde
     if ((j.chatT ?? -99) > this.tempo - CHAT.entre) return aviso('Calma, espere um pouquinho para mandar outra');
     j.chatT = this.tempo;
     const msg = { canal, c: j.conta, nome: j.nome, texto, hora: Date.now() };
@@ -2647,7 +2647,7 @@ export class Simulacao {
     j.busca = new Map(achou.map((a) => [a.c, a.nome])); // só dá para pedir quem apareceu na busca
     const onde = (c) => (this.porConta(c) ? 1 : this.onlineFora?.(c) ? 2 : 0);
     const npc = (c) => this.amigosIa.find((x) => x.amiga && x.AMIGA.conta === c);
-    const lista = achou.map((a) => { const x = npc(a.c); return x ? { c: a.c, nome: a.nome, on: 1, npc: 1, amigo: x.ehAmigoAmiga(j), env: false, rec: false } : { c: a.c, nome: a.nome, on: onde(a.c), amigo: j.amigos.has(a.c), env: j.pedidosEnv.has(a.c), rec: j.pedidosRec.has(a.c) }; });
+    const lista = achou.map((a) => { const x = npc(a.c); return x ? { c: a.c, nome: a.nome, on: 1, npc: 1, amigo: x.ehAmigoAmiga(j), env: false, rec: false } : { c: a.c, nome: a.nome, on: onde(a.c), amigo: j.amigos.has(a.c), env: j.pedidosEnv.has(a.c), rec: j.pedidosRec.has(a.c), ...(this.ehKeingeam(a.c) && this.kein.j ? { msg: 1 } : {}) }; }); // msg: dá para sussurrar mesmo sem ser amigo (só o Keingeam online)
     this.evento({ t: 'amigoBusca', para: j.id, termo, lista });
   }
   amigoPedirConta(j, c) {

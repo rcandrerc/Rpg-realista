@@ -26,7 +26,8 @@ for (const id of ['pub_fornalha', 'pub_bancada']) {
 
 // o NPC não cria mais: só a estação. Do lado do NPC, mas longe da estação, não dá
 a.prog.mochila[0] = { k: 'couro', n: 10 }; a.prog.mochila[1] = { k: 'tecido', n: 10 };
-const R = npc('comerciante'); a.x = R.x + 3.5; a.z = R.z - 2.2; // perto da Rosa (< 4,5 m), a mais de 3,6 m da bancada
+const R = npc('comerciante'), Bq = E('pub_bancada'), dB = dist(R, Bq) || 1; // perto da Rosa (< 4,5 m), a mais de 3,6 m da bancada:
+a.x = R.x - (Bq.x - R.x) / dB * 3.5; a.z = R.z - (Bq.z - R.z) / dB * 3.5; // do lado contrário ao da bancada (bloco da vila, 2026-12-24)
 ok(dist(a, R) < 4.5 && dist(a, E('pub_bancada')) > 3.6, 'herói do lado da Rosa e longe da bancada');
 s.criarUm('A', { r: 'short' }); let e = ev();
 ok(contar(a.prog.mochila, 'short') === 0 && avisos(e).includes('bancada ao lado da Rosa'), 'a Rosa não costura por você ' + avisos(e));
