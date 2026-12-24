@@ -16,6 +16,7 @@ uniform float meio_fio = 0.55; // a pedra vai até aqui (m da beirada); daqui pa
 uniform float faixa_terra = 0.8; // largura (m) da terra que some na grama nas trilhas (aqui 70% dela)
 uniform float torto = 0.35; // quanto a borda da terra entra e sai (m)
 uniform vec3 grama_pisada : source_color = vec3(0.36, 0.42, 0.2);
+uniform float clareia = 1.0; // a terra um pouco mais clara (vila inicial: 1.1)
 // PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
 // com 2 o shader não compila e a malha some). A beira (UV2.x) vem pronta no fragment.
 varying vec3 mundo;
@@ -38,7 +39,7 @@ void fragment() {
 	vec2 wl = w;
 	float n = ruido(wl * 0.55) * 0.55 + ruido(wl * 1.9 + 4.7) * 0.3 + ruido(wl * 6.0) * 0.15;
 	vec3 terra = texture(terra_tex, w / 3.2).rgb * mix(0.72, 0.9, ruido(wl * 0.8 + 9.1));
-	terra = mix(terra, vec3(dot(terra, vec3(0.3, 0.59, 0.11))), 0.35) * vec3(1.0, 0.96, 0.9); // terra batida, menos laranja
+	terra = mix(terra, vec3(dot(terra, vec3(0.3, 0.59, 0.11))), 0.35) * vec3(1.0, 0.96, 0.9) * clareia; // terra batida, menos laranja
 	// a terra de fora: quanto mais perto da grama, mais esverdeada (grama pisada) e mais transparente
 	float fora = so_terra > 0.5 ? beira : min(beira, meio_fio);
 	float d = fora + (n - 0.5) * 2.0 * torto;
