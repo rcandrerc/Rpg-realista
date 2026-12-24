@@ -23,7 +23,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT, LOJA_ALIADA_BOT, lojaDaVoltaBot, oficioAliadoBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -1242,9 +1242,11 @@ export const Amiga = {
       if (ia.levar && this.levarBauRecruta?.(this, j, dt)) return; // recruta com recurso pedido: leva ao Baú do Clã (cla.js)
       const M = this.pontoVilaAmiga(j), L = this.loteDaAmiga();
       const casa = L ? { x: casaX0(L.def) + this.AMIGA.porta[0], z: casaZ0(L.def) + this.AMIGA.porta[1] } : M;
+      if (this.lojaAliadaAmiga(j, av, casa, dt)) return; // vende na loja aliada do caminho (regra-bot.js LOJA_ALIADA_BOT)
       const canto = L && Math.hypot(casa.x - j.x, casa.z - j.z) < 15 && this.contornoCasa(L, j, casa);
       if (canto) { j.montado = null; this.irDireto(j, canto.x, canto.z, false); return; } // atrás da casa: dá a volta
       if (!this.irLongeAmiga(j, casa.x, casa.z, dt)) return;
+      ia.lojasSeguidas = 0;
       // na vila: vende o que não usa, conserta no Tomás e compra poção na Rosa (com o ouro dele)
       this.arrumarMochilaAmiga(j); this.pocoesAmiga(j); this.diariasAmiga(j);
       this.materialEvoluirDoBauAmiga(j); // material da evolução que falta: do Baú do Clã (EVOLUIR_BOT)
@@ -1273,7 +1275,7 @@ export const Amiga = {
       if (t < av.ate || noite) { // passeia devagar pela vila, no canto dele (fora do horário fica por ali)
         // quem tem casa (Cecília, Dario) voltou para ela: passeia na frente da porta, não vai em linha reta até a vila
         // atravessando a própria casa (era o "andando sem sair do lugar" atrás da casa)
-        const Lc = this.loteDaAmiga(), M = Lc ? { x: casaX0(Lc.def) + this.AMIGA.porta[0], z: casaZ0(Lc.def) + this.AMIGA.porta[1] + 1.6, r: 2.5 } : this.pontoVilaAmiga(j);
+        const Lc = !av.em && this.loteDaAmiga(), M = av.em ? av.em : Lc ? { x: casaX0(Lc.def) + this.AMIGA.porta[0], z: casaZ0(Lc.def) + this.AMIGA.porta[1] + 1.6, r: 2.5 } : this.pontoVilaAmiga(j);
         if (!av.passeio || Math.hypot(av.passeio.x - j.x, av.passeio.z - j.z) < 1) {
           if (Math.random() < 0.02) { const a = Math.random() * Math.PI * 2, r = Math.random() * M.r * 0.6; av.passeio = { x: M.x + Math.cos(a) * r, z: M.z + Math.sin(a) * r }; }
           return this.pararAmiga(j);
@@ -1284,6 +1286,27 @@ export const Amiga = {
       if (this.loteDaAmiga()) { ia.av = null; ia.fase = 'pensar'; return; } // quem tem casa volta para a rotina dela
       ia.av = { fase: 'escolher', fora: av.fora, semColeta: av.semColeta };
     }
+  },
+  // fase "voltar": a loja aliada mais perto que a casa (regra-bot.js lojaDaVoltaBot), escolhida uma vez por volta. Chegou:
+  // vende e, na Ferraria, conserta; descansa ali do lado (av.em) e sai de novo. true = ocupou o passo
+  lojaAliadaAmiga(j, av, casa, dt) {
+    const ia = j.ia, S = LOJA_ALIADA_BOT;
+    if (av.loja === undefined) { av.loja = lojaDaVoltaBot(this, j, casa); if (av.loja) av.lojaAte = this.tempo + S.desiste; }
+    const P = av.loja; if (!P) return false;
+    if (!(P.f === 'loja' ? this.pertoDaLoja(j) : this.pertoDeQuemConserta(j))) {
+      if (this.tempo > av.lojaAte || ia.viagem?.bloqueio || this.irLongeAmiga(j, P.x, P.z, dt)) { av.loja = null; ia.viagem = null; ia.semLojaAte = this.tempo + S.espera; return false; } // não alcança (ou a cidade mudou de lugar): vai para casa
+      return true;
+    }
+    this.pararAmiga(j); j.montado = null; ia.viagem = null;
+    const o0 = j.prog.ouro | 0, v = this.arrumarMochilaAmiga(j) || {}, n = P.f === 'ferreiro' ? this.consertoAmiga(j) : 0;
+    this.diariasAmiga(j); this.reforcoAmiga(j);
+    ia.lojasSeguidas = (ia.lojasSeguidas | 0) + 1;
+    this.evolucaoAmiga(j, 'loja', `${P.nome}: vendeu ${v.vendeu | 0} por ${v.ouro | 0}${n ? `, consertou ${n}` : ''} (${o0} -> ${j.prog.ouro | 0})`);
+    // a mochila segue cheia (o que ele guarda para a casa): vai para casa
+    if (j.prog.mochila.filter((o) => !o).length < NPC_VIDA.aventura.mochilaLivre) { av.loja = null; return true; }
+    const [a, b] = NPC_VIDA.aventura.descanso;
+    Object.assign(av, { fase: 'descansar', em: { x: j.x, z: j.z, r: 4 }, passeio: null, ate: this.tempo + (a + Math.random() * (b - a)) * this.rotinaAmiga().pausa });
+    return true;
   },
   rotinaAmiga() { return (this._rotina ||= new Map()).get(this.AMIGA.id) || this._rotina.set(this.AMIGA.id, rotinaDe(this.AMIGA.id)).get(this.AMIGA.id); },
   // o canto dele na vila: perto do NPC que ele gosta (rotina.ponto) na vila inicial; nas outras, o ponto espalhado
@@ -1842,9 +1865,11 @@ export const Amiga = {
     const cu = S.custo[cr]; if (!cu || cr > S.ate) return null;
     const de = CATALISADOR[C.tipo][cr - 2];
     if (contar(p.mochila, de) < cu.n || (p.ouro || 0) - cu.ouro < this.reservaAmiga(j, EVOLUIR_BOT.semLeilao)) return null;
-    const npc = (this.mapa.npcs || []).find((o) => o.id === S.npc);
+    // a alquimista mais perto do lado dele: a da Casa do Comércio de uma cidade da raça ou a Mirela (André 2026-12-24); sem
+    // nenhuma do lado dele, a Mirela, como antes
+    const npc = oficioAliadoBot(this, j, ['alquimia']) || (this.mapa.npcs || []).find((o) => o.id === S.npc);
     if (!npc || zonaFechadaEm(p, npc.x, npc.z)) return null;
-    return { k, x: npc.x, z: npc.z };
+    return { k, x: npc.x, z: npc.z, porta: npc.porta || null };
   },
   // em casa (no Baú do Clã), com o catalisador da peça da vez na mochila: pega do Baú do Clã o material da evolução que falta
   // (André 2026-12-21: "ensine eles a fazerem upgrade de equipamento"). Antes ele só tinha o que juntava sozinho no Livre
@@ -1877,7 +1902,13 @@ export const Amiga = {
       return true;
     };
     if (!sn || this.tempo > av.ate) return fim(false, 'longe');
-    if (Math.hypot(sn.x - j.x, sn.z - j.z) > S.perto - 0.5 && !this.chegouMissaoAmiga(j, sn.x, sn.z, dt)) return false;
+    if (sn.porta && !sn.entrou) { // a da cidade fica dentro da Casa do Comércio: primeiro a porta, depois reto até ela
+      if (Math.hypot(sn.porta.x - j.x, sn.porta.z - j.z) > 2.5 && !this.chegouMissaoAmiga(j, sn.porta.x, sn.porta.z, dt)) return false;
+      sn.entrou = true; j.ia.viagem = null;
+    }
+    if (sn.porta ? Math.hypot(sn.x - j.x, sn.z - j.z) > 1.2 : Math.hypot(sn.x - j.x, sn.z - j.z) > S.perto - 0.5) {
+      if (!sn.porta) { if (!this.chegouMissaoAmiga(j, sn.x, sn.z, dt)) return false; } else { j.montado = null; this.irDireto(j, sn.x, sn.z, false); return false; }
+    }
     this.pararAmiga(j);
     let erro = '';
     const ok = this.sintetizar(j, { k: sn.k, n: 1 }, (t) => { erro = t; });

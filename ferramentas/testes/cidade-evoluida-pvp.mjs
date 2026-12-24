@@ -1,8 +1,8 @@
 // Cidade evoluída não fica na zona segura (André 2026-12-24: "depois que eu evoluo eu volto para a área PVE. E eu não quero
 // que isso aconteça") e as que o mapa novo deixou lá são recolhidas uma vez ("cada um escolhe onde quer colocar, de graça...
 // se tiver alguém já na base PVP, você deixa lá"). Num banco de verdade (server/contas.js):
-// (1) recolhe só as Nv 3+ da zona segura; a do PvP e as de Nv 1 e 2 não mudam; cópia do banco antes; uma vez só;
-// (2) todos os líderes bot recolocam sozinhos, do Nv 3 ao 5, em lugar válido no PvP;
+// (1) recolhe todas as de clã bot (o prédio além do limite sai) e as de jogador Nv 3+ da zona segura; as outras de jogador não mudam; cópia do banco antes; uma vez só;
+// (2) todos os líderes bot recolocam sozinhos em lugar válido, do Nv 3 ao 5 no PvP, sem nada fora do limite;
 // (3) guardada passa por reinício e pela entrada do dono; sem Bônus do clã e sem subir de nível;
 // (4) o dono recoloca de graça e ela volta montada: prédios, ruas, móveis, Baú do Clã e packs; na zona segura não deixa.
 // Uso: node ferramentas/testes/cidade-evoluida-pvp.mjs
@@ -13,7 +13,7 @@ import { acharLugarBase, estradaNoRet, motivoBase } from '../../shared/base.js';
 import { zonaFechadaEm } from '../../shared/historia.js';
 import { zonaCidade, prediosDaEra, motivoZonaCidade, retPredio } from '../../shared/cidade.js';
 import * as BANCO from '../../server/contas.js';
-import { recolherCidades, CHAVE } from '../../server/recolher-cidades.js';
+import { recolherCidades, saiDoChao, foraDoLimite, CHAVE } from '../../server/recolher-cidades.js';
 import { conferirRecolher } from '../robo-cenarios/recolher.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'cidades-')), contas = new BANCO.Contas({ pasta, verificar: async () => null });
@@ -34,7 +34,7 @@ const entrar = (s, id, conta, cla) => { s.adicionarJogador(id, { nome: id, raca:
 // ---------- o mundo de antes: 12 clãs bot (Nv 3, 4 e 5; um Nv 2) e 3 jogadores (Nv 4 e Nv 2 na zona segura, Nv 3 no PvP)
 const s0 = subir(); s0.passoBasesNpc();
 const bots = CLAS_NPC.map((C, i) => ({ C, k: 'n' + C.id, nv: i === 11 ? 2 : 3 + (i % 3) }));
-for (const o of bots) { const B = s0.basesCla[o.k]; s0.clasNpc[o.C.id].nv = B.nv = o.nv; const Cd = s0.cidadeDe(B); delete Cd.gov; Cd.pr = predios(o.nv); }
+for (const o of bots) { const B = s0.basesCla[o.k]; s0.clasNpc[o.C.id].nv = B.nv = o.nv; const Cd = s0.cidadeDe(B); delete Cd.gov; Cd.pr = [...predios(o.nv), { t: 'casa', lx: 55, lz: 0, r: 0 }]; }
 const fundar = (id, conta, nv, filtro) => {
   const j = entrar(s0, id, conta); s0.cla(id, { acao: 'fundar', nome: 'Cla ' + id });
   const p = acharLugarBase(-6, 1, 'chama', Object.values(s0.basesCla), 1600, filtro); s0.cla(id, { acao: 'base', x: p.x, z: p.z });
@@ -49,24 +49,24 @@ s0.refazerBases();
   L.pecas = [{ id: 'p1', k: 'palete', x: A.B.x + 5, z: A.B.z + 40, r: 0, lote: L.def.id }]; L.bauCla = Array(CLA.bauCla).fill(null); L.bauCla[0] = { k: 'lenha', n: 33 }; s0.lotesMudados.add(L.def.id);
   s0.packsChao = [{ k: 'lenha', ox: 0, oz: 0, o: 'clareira', q: 1, x: A.B.x + 5, z: A.B.z + 40, fica: 1, bk: A.B.k, pal: 'p1', sl: 0, fim: Infinity, g: 'g1' }]; }
 gravar(s0);
-const antes = Object.fromEntries(Object.values(s0.basesCla).map((B) => [B.k, { f: foto(B), x: B.x, z: B.z, pr: B.cidade.pr.length }]));
-const recolhe = Object.values(s0.basesCla).filter((B) => motivoZonaCidade(B.nv, B.x, B.z)).map((B) => B.k);
-ok(recolhe.length === 12 && recolhe.includes('jc1'), `na zona segura e evoluídas: 11 de bot e a da Ana (${recolhe.length})`);
+const antes = Object.fromEntries(Object.values(s0.basesCla).map((B) => [B.k, { f: foto(B), x: B.x, z: B.z, pr: B.cidade.pr.length, dentro: B.cidade.pr.filter((p) => !foraDoLimite(B, p)).length }]));
+const recolhe = Object.values(s0.basesCla).filter(saiDoChao).map((B) => B.k);
+ok(recolhe.length === 13 && recolhe.includes('jc1'), `saem as 12 de bot e a da Ana (${recolhe.length})`);
 
 // a conferência que roda na cópia do save de verdade (robôs de cenário), neste banco
 conferirRecolher(pasta, (bom, texto) => ok(bom, 'conferência: ' + texto));
 
 // ---------- (1) a atualização
 const s = subir(); const t0 = performance.now(), n = recolherCidades(contas, s, true); console.log(`   levou ${Math.round(performance.now() - t0)} ms`);
-ok(n === 12, `recolheu as 12 (${n})`);
+ok(n === 13, `recolheu as 13 (${n})`);
 ok(fs.existsSync(path.join(pasta, 'copias', `antes-${CHAVE}.db`)) && contas.lerMundo('bases_cla_antes_recolher')?.jc1?.x === antes.jc1.x, 'cópia inteira do banco e o estado das bases de antes guardados');
-for (const [k, q] of [['jc2', 'Nv 2 do jogador na zona segura'], ['jc3', 'Nv 3 do jogador no PvP'], [bots[11].k, 'Nv 2 do clã bot']]) ok(s.basesCla[k] && s.basesCla[k].x === antes[k].x && s.basesCla[k].z === antes[k].z, `${q}: ficou onde estava`);
+for (const [k, q] of [['jc2', 'Nv 2 do jogador na zona segura'], ['jc3', 'Nv 3 do jogador no PvP']]) ok(s.basesCla[k] && s.basesCla[k].x === antes[k].x && s.basesCla[k].z === antes[k].z, `${q}: ficou onde estava`);
 ok(!s.basesCla.jc1 && s.basesGuardadas.jc1 && !s.lotes.get('qjc1_1'), 'a da Ana saiu do mundo com o lote e espera guardada');
 // ---------- (2) os líderes bot
-for (const o of bots.slice(0, 11)) {
+for (const o of bots) {
   const B = s.basesCla[o.k]; if (!B) { ok(false, `${o.C.n} (Nv ${o.nv}) não recolocou a cidade`); continue; }
   const m = motivoBase(B.x, B.z, B.raca, Object.values(s.basesCla).filter((q) => q !== B));
-  ok(zonaCidade(B.x, B.z) === 'pvp' && !m && B.cidade.pr.length + (B.cidade.gd?.length || 0) === antes[o.k].pr && B.nv === o.nv, `${o.C.n} (Nv ${o.nv}) recolocou no PvP em ${B.x}, ${B.z}: ${B.cidade.pr.length} prédios no chão, ${B.cidade.gd?.length || 0} guardados${m ? ' | ' + m : ''}`);
+  ok((zonaCidade(B.x, B.z) === 'pvp' || o.nv < 3) && !m && B.cidade.pr.length + (B.cidade.gd?.length || 0) === antes[o.k].dentro && !B.cidade.pr.some((p) => foraDoLimite(B, p)) && B.nv === o.nv, `${o.C.n} (Nv ${o.nv}) recolocou em ${B.x}, ${B.z}: ${B.cidade.pr.length} prédios no chão, ${B.cidade.gd?.length || 0} guardados${m ? ' | ' + m : ''}`);
 }
 ok(Object.values(s.basesCla).every((B) => (B.cidade?.pr || []).every((p) => !estradaNoRet(retPredio(B.x, B.z, p)))), 'nenhum prédio em cima da estrada');
 gravar(s);

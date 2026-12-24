@@ -6,7 +6,7 @@
 // olha o tipo de dono.
 import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, CONTA_TESTE, PACKS, RACAS, naZonaInicial, taxaTotem, LOJA_DISTANCIA } from './dados.js';
 import { liberado, motivoLibera } from './historia.js';
-import { acharLugarBase, retGovernador, nvBase, estradaNoRet, aguaNoRet, cidadeNaAgua, bossPerto, fazendaPerto } from './base.js';
+import { acharLugarBase, retGovernador, nvBase, estradaNoRet, aguaNoRet, cidadeNaAgua, bossPerto, fazendaPerto, territorioDe } from './base.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { contar, tirar, guardar } from './progresso.js';
 import { lugaresMesa, banquinhosBar } from './jantar.js';
@@ -215,6 +215,11 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1, auto = false, guarda
   const cruza = (A, o, f = 0) => A.x0 < o.x1 + f && A.x1 > o.x0 - f && A.z0 < o.z1 + f && A.z1 > o.z0 - f;
   if (cruza(R, retGovernador(B.x, B.z))) return 'Em cima da Casa do Governador';
   for (const [i, o] of (C?.pr || []).entries()) if (i !== sem && cruza(R, retPredio(B.x, B.z, o), 1)) return 'Em cima de outro prédio';
+  return motivoTerreno(R);
+}
+// o que o terreno não deixa no retângulo R (veio, pedra, estrada, água, chão torto), à parte da planta da cidade: também vale
+// sozinho para o prédio que ficou além do raio quando a cidade muda de lugar (tirarDaEstrada)
+function motivoTerreno(R) {
   for (const v of MAPA_CLAREIRA.veios || []) if (v.x > R.x0 - 1.5 && v.x < R.x1 + 1.5 && v.z > R.z0 - 1.5 && v.z < R.z1 + 1.5) return 'Em cima de um veio de minério';
   for (const o of MAPA_CLAREIRA.rochas || []) if (o.x > R.x0 - 2 && o.x < R.x1 + 2 && o.z > R.z0 - 2 && o.z < R.z1 + 2) return 'Tem pedra grande no meio';
   if (estradaNoRet(R)) return 'Em cima da estrada: a estrada fica livre para todo mundo passar'; // André 2026-12-23 (base.js estradaNoRet)
@@ -226,8 +231,6 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1, auto = false, guarda
   if (Math.max(...alt) - Math.min(...alt) > CIDADE.inclina) return 'O chão é torto demais aqui';
   return '';
 }
-// os motivos do motivoPredio que vêm do terreno (não da planta da cidade): tirarDaEstrada depois de mudar de lugar
-const NAO_CABE = /veio de minério|pedra grande|Em cima da estrada|Aqui é água|torto demais/;
 // a forja que o clã tinha pronta no Nv 4 (B.forjaP, só mudava de lugar) vira o prédio 'forja' da cidade, pronto, no mesmo lugar
 // (André 2026-12-23: a forja agora se constrói como os outros prédios; quem já tinha segue com a dele). Uma vez por cidade (C.fj).
 // Clã abaixo do Nv 4 ou com a forja a mais já tirada: nada. true = pôs agora
@@ -324,6 +327,32 @@ export const Cidade = {
     }
     return melhor;
   },
+  // todos os NPCs de ofício que atendem a raça `raca` (André 2026-12-24: "em vez de ir para a minha vila vender, eu vendo na do
+  // lado... tem que ser do meu lado, Chama"): os prédios prontos das cidades de clã dessa raça e os NPCs das vilas do começo
+  // que ficam na terra dela. funcoes: 'ferreiro' (compra e conserta), 'loja', 'leilao', 'alquimia', 'mural'.
+  // [{ f, x, z (onde ficar, na frente do NPC), porta ({ x, z } na frente do prédio de entrar, ou null), k (cidade), nome }]
+  oficiosDaRaca(raca, funcoes) {
+    const l = [];
+    for (const n of this.mapa.npcs || []) {
+      const f = funcoes.find((q) => (q === 'ferreiro' ? (n.acoes || []).includes('consertar') : n.funcao === q)); if (!f) continue;
+      const T = territorioDe(n.x, n.z); if (T && T !== 'livre' && T !== raca) continue;
+      l.push({ f, x: n.x, z: n.z, porta: null, k: null, nome: n.nome });
+    }
+    for (const B of Object.values(this.basesCla || {})) {
+      if ((B.raca || 'chama') !== raca || !B.cidade || B.cidade.gov) continue;
+      for (const p of B.cidade.pr || []) {
+        const T = CIDADE.predios[p.t]; if (!T || p.obra > 0) continue;
+        const P = { x: B.x + p.lx, z: B.z + p.lz, ry: (p.r | 0) * Math.PI / 2 }, D = CIDADE.dentro?.[T.m];
+        for (const [f, nx, nz, giro] of oficiosDoPredio(T)) {
+          if (!funcoes.includes(f)) continue;
+          const d = D ? 1.6 : 2.6, [x, z] = naPeca(P, nx + Math.sin(giro || 0) * d, nz + Math.cos(giro || 0) * d); // na frente dele (o balcão da Vendinha fica no meio)
+          const q = D && naPeca(P, 0, D.z + 1.5);
+          l.push({ f, x, z, porta: q ? { x: q[0], z: q[1] } : null, k: B.k, nome: `${T.nome} da cidade ${B.n || ''}`.trim() });
+        }
+      }
+    }
+    return l;
+  },
   // os bancos da cidade (praça e taverna prontas, cidade viva parte 4): [{ x, z, ry }] no mundo; quem senta olha para ry
   bancosCidade(B) {
     const l = [];
@@ -400,7 +429,7 @@ export const Cidade = {
     const vistas = (this.semEstradaVistas ||= new Set()); if (vistas.has(B.k) && !mudou) return 0; vistas.add(B.k);
     const raio = raioCidade(B); let n = 0;
     for (let i = C.pr.length - 1; i >= 0; i--) {
-      const p = C.pr[i], T = CIDADE.predios[p.t]; if (!T || !(estradaNoRet(retPredio(B.x, B.z, p)) || (mudou && NAO_CABE.test(motivoPredio(B, p.t, p.lx, p.lz, p.r | 0, i, true, true))))) continue;
+      const p = C.pr[i], T = CIDADE.predios[p.t]; if (!T || !(estradaNoRet(retPredio(B.x, B.z, p)) || (mudou && motivoTerreno(retPredio(B.x, B.z, p))))) continue;
       const lugares = [];
       for (let lx = -raio; lx <= raio; lx++) for (let lz = -raio; lz <= raio; lz++) if (Math.hypot(lx, lz) <= raio - 2) lugares.push([lx, lz, (lx - p.lx) ** 2 + (lz - p.lz) ** 2]);
       lugares.sort((a, b) => a[2] - b[2]);
@@ -956,7 +985,9 @@ export const Cidade = {
       if (!Array.isArray(q)) continue;
       const i = Math.round(+q[0]), j = Math.round(+q[1]); if (!Number.isFinite(i) || !Number.isFinite(j)) continue;
       const g = pinc ? P.grade : G.grade;
-      if (Math.hypot(i * g, j * g) > raio) { fora++; continue; }
+      // apagar vale também além do raio (André 2026-12-24: a cidade caiu para 45 m, "uma parte da minha rua ficou fora da cidade e
+      // agora eu não consigo apagar"); pintar só dentro
+      if (t && Math.hypot(i * g, j * g) > raio) { fora++; continue; }
       const k = i + ',' + j;
       if (t && (dentroDePredio(B.x + i * g, B.z + j * g) || aguaNoRet({ x0: B.x + i * g, z0: B.z + j * g, x1: B.x + i * g, z1: B.z + j * g }))) continue;
       if (!t) { if (mapa.delete(k)) mudou++; for (const kp of porCasa.get(k) || []) if (mapaP.delete(kp)) mudou++; continue; }

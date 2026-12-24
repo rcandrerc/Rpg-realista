@@ -372,9 +372,9 @@ export const Base = {
   // a cidade recolhida sai de basesCla (para o jogo o clã fica como quem ainda não fundou) e espera inteira em
   // basesGuardadas: prédios, ruas, obras, e o lote do líder com as peças e o Baú do Clã (lotesGuardados) e os packs dos
   // paletes (packsGuardados). Volta em recolocarBase. No banco continua em 'bases_cla' (rec: 1), 'lotes' e 'packs_base'
-  // só as evoluídas que estão na zona segura (motivoZonaCidade): a do PvP e a de Nv 1 e 2 ficam onde estão
-  recolherBases() {
-    const l = Object.values(this.basesCla || {}).filter((B) => motivoZonaCidade(B.nv, B.x, B.z)); if (!l.length) return 0;
+  // quais: sem dizer, só as evoluídas que estão na zona segura (motivoZonaCidade)
+  recolherBases(quais = (B) => motivoZonaCidade(B.nv, B.x, B.z)) {
+    const l = Object.values(this.basesCla || {}).filter(quais); if (!l.length) return 0;
     this.basesGuardadas ||= {};
     for (const B of l) { B.rec = 1; this.basesGuardadas[B.k] = B; delete this.basesCla[B.k]; }
     this.guardarLotesBase(); this.guardarPacksBase?.();
