@@ -44,7 +44,7 @@ func _initialize() -> void:
 	A.time = [membro(eu, "Yukmei", 34, "c:a", 1.0, false), membro("r1", "Flora Brasa", 31, "c:a", 0.8), membro("r2", "Bento Fogo", 30, "c:a", 0.55), membro("r3", "Irene Cinza", 29, "c:a", 0.9),
 		membro("f", "Filha", 22, "c:f", 0.7, false), membro("f1", "Tomás Rubro", 20, "c:f", 1.0), membro("f2", "Nina Faísca", 19, "c:f", 0.4),
 		membro("d", "Dario", 41, "b:dario", 0.95), membro("d1", "Caio Brasa", 38, "b:dario", 1.0, true, true), membro("d2", "Rosa Lume", 37, "b:dario", 0.85, true, true)]
-	A.grupos = [{"g": "c:a", "nome": "Yukmei", "cla": "Brasil", "lid": eu}, {"g": "c:f", "nome": "Filha", "cla": "Rosas", "lid": "f"}, {"g": "b:dario", "nome": "Dario", "cla": "Guarda da Chama", "lid": "d"}]
+	A.grupos = [{"g": "c:a", "nome": "Yukmei", "cla": "Brasil", "lid": eu}, {"g": "c:f", "nome": "Filha", "cla": "Rosas", "lid": "f"}, {"g": "b:dario", "nome": "Dario", "cla": "Flame Guard", "lid": "d"}]
 	A._fechados = {}
 	await esperar(20)
 	await foto("2-tres-clas-abertos")

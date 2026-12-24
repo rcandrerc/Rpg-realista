@@ -171,7 +171,7 @@ ok(true, 'simulação roda com os recrutas');
   const gael = s2.amigosIa.find((x) => x.AMIGA.id === 'gael').amiga;
   ok(!!gael, 'Gael no mundo');
   gael.prog.ouro = 50000;
-  ok(s2.clasNpc.geada.nv === 3 && vagasClaNpc(CLAS_NPC[0], 3) === 0, 'Lobos da Geada começam no Nv 3 (Kira, Rufo, Lis): sem vaga até subir');
+  ok(s2.clasNpc.geada.nv === 3 && vagasClaNpc(CLAS_NPC[0], 3) === 0, 'Frost Wolves começam no Nv 3 (Kira, Rufo, Lis): sem vaga até subir');
   s2.clasNpc.geada.nv = 6; // vagas abertas para testar a contratação
   s2.clasNpc.geada.prox = Date.now() - 1;
   s2.passoClasNpc();
@@ -187,24 +187,24 @@ ok(true, 'simulação roda com os recrutas');
   E.m[0].dev = Date.now() - CLA.calote - 1; s2.passoClasNpc();
   ok(E.m.length === 0 && !s2.amigosIa.some((x) => x.AMIGA.id === rc.AMIGA.id), '7 dias sem salário: o recruta vai embora');
   const inf = s2.clasNpcInfo(p2);
-  ok(inf[0].n === CLAS_NPC[0].n && inf[0].inimigo === 1 && inf[0].membros.some((m) => m === 'Kira' || m.startsWith('Kira (Nv ')) && inf[0].nvLider > 0, 'o painel mostra os Lobos da Geada como inimigos');
+  ok(inf[0].n === CLAS_NPC[0].n && inf[0].inimigo === 1 && inf[0].membros.some((m) => m === 'Kira' || m.startsWith('Kira (Nv ')) && inf[0].nvLider > 0, 'o painel mostra os Frost Wolves como inimigos');
   ok(!s2.botsDeGuerraLivres('chama').some((x) => x.AMIGA.recruta), 'recruta do jogador não sai em ronda');
   for (let i = 0; i < 100; i++) s2.passo(0.05);
   ok(true, 'simulação roda com o clã bot');
 }
 {
   const { CLAS_NPC, vagasClaNpc, CLA: C2 } = await import('../../shared/dados.js');
-  ok(vagasClaNpc(CLAS_NPC[0]) === 1 && C2.max === 5, 'todos os clãs iguais: Lobos da Geada = Kira, Rufo, Lis + 1 recruta (líder + 4, clã Nv 5, André 2026-12-03)');
+  ok(vagasClaNpc(CLAS_NPC[0]) === 1 && C2.max === 5, 'todos os clãs iguais: Frost Wolves = Kira, Rufo, Lis + 1 recruta (líder + 4, clã Nv 5, André 2026-12-03)');
 }
 {
   const { CLAS_NPC, vagasClaNpc, NPC_SOLDADO } = await import('../../shared/dados.js');
   const ch = CLAS_NPC.find((C) => C.id === 'chama');
-  ok(ch && ch.lider === 'dario' && vagasClaNpc(ch) === 2, 'Guarda da Chama: Dario líder, Cecília e Lia + até 2 recrutas (líder + 4, André 2026-12-03)');
+  ok(ch && ch.lider === 'dario' && vagasClaNpc(ch) === 2, 'Flame Guard: Dario líder, Cecília e Lia + até 2 recrutas (líder + 4, André 2026-12-03)');
   const s3 = new Simulacao(MAPA_CLAREIRA);
   const q = s3.adicionarJogador('Q', 'Quim', undefined, { conta: 12 }); q.criando = false;
   s3.carregarClasNpc(null);
   const I3 = s3.clasNpcInfo(q);
-  ok(I3.find((K) => K.n === 'Guarda da Chama').inimigo === 0 && I3.find((K) => K.n === 'Lobos da Geada').inimigo === 1, 'mesma raça = neutro, outra = inimigo');
+  ok(I3.find((K) => K.n === 'Flame Guard').inimigo === 0 && I3.find((K) => K.n === 'Frost Wolves').inimigo === 1, 'mesma raça = neutro, outra = inimigo');
   for (const ctx of s3.amigosIa) ctx.amigaEntrar('Q', false);
   const dario = s3.amigosIa.find((x) => x.AMIGA.id === 'dario');
   ok(NPC_SOLDADO.ligado && dario.ehAmigoAmiga(q) && dario.vontadeAmiga(dario.amiga, q).p === 0, 'clã bot neutro conversa, mas não obedece a outro jogador');

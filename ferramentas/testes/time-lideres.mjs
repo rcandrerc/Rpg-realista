@@ -87,7 +87,7 @@ s.eventos = []; s.enviarTime(F.time);
 const eD = s.eventos.find((e) => e.t === 'time' && e.fase === 'estado' && e.para === 'F');
 const esc = eD.membros.filter((t) => t.esc);
 ok(esc.length >= 1 && esc.length <= TIME.max - 1 && esc.every((t) => t.g === 'b:dario'), `escolta do Dario no grupo dele: ${esc.length}`);
-ok(eD.grupos?.some((g) => g.g === 'b:dario' && g.cla === 'Guarda da Chama'), 'grupo do Dario com o nome do clã');
+ok(eD.grupos?.some((g) => g.g === 'b:dario' && g.cla === 'Flame Guard'), 'grupo do Dario com o nome do clã');
 ok(F.time.membros.length === 4, 'escolta não conta como membro');
 const escB = s.amigosIa.find((x) => x.amiga && x.AMIGA.clanpc === 'chama')?.amiga;
 ok(escB && s.timeDaEscolta(escB) === F.time, 'escolta ganha XP como o time dele');

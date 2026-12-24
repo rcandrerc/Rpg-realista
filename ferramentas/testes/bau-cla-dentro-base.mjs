@@ -71,7 +71,7 @@ ok(!s.dentroDaBaseCla(b) && s.bauNaMesa(b) === null, 'quem não é do clã não 
   const dario = s5.amigosIa.find((x) => x.AMIGA.id === 'dario'), Bd = s5.basesCla.nchama;
   if (dario && !dario.amiga) dario.amigaEntrar(null, false);
   const j = dario?.amiga;
-  ok(!!Bd && !!j, 'Dario e a base da Guarda da Chama');
+  ok(!!Bd && !!j, 'Dario e a base da Flame Guard');
   if (Bd && j) {
     j.x = Bd.x; j.z = Bd.z;
     const Dn = s5.dentroDaBaseCla(j), Bb = s5.bauNaMesa(j);

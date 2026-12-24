@@ -166,7 +166,7 @@ ok(!Object.values(bg.donos).length, 'os membros do clã bot não ganham lote (ci
   ok(n === 1 && !s5.lotes.has('tdario') && s5.npcSalvos.get('dario')?.prog.nivel === 33, 'a casa do Dario na vila sai e o progresso dele fica');
   s5.passoClasNpc(); s5.passoBasesNpc();
   const Ld = dario.loteDaAmiga(), Lc = ce.loteDaAmiga(), bc5 = s5.basesCla.nchama;
-  ok(bc5 && !Ld && !Lc, 'a Guarda da Chama tem cidade, e nem o Dario (líder) nem a Cecília têm lote nela');
+  ok(bc5 && !Ld && !Lc, 'a Flame Guard tem cidade, e nem o Dario (líder) nem a Cecília têm lote nela');
   ok([...s5.lotes.values()].every((L) => !L.dono || L.def.baseK), 'nenhuma casa fora das bases');
 }
 
