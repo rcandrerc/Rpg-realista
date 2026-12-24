@@ -11,7 +11,7 @@
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
 import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, BOSSES_MUNDO, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
 import { guardar } from './progresso.js';
-import { lerCidade, retPredio, raioCidade, migrarForja } from './cidade.js';
+import { lerCidade, retPredio, raioCidade, migrarForja, limparChaoDePredios } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
@@ -191,6 +191,7 @@ export function arvoresDaBase(x, z, pr = []) {
 function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N }) {
   const G = CIDADE.governador, x0 = B.x, z0 = B.z;
   migrarForja(B); // a forja de antes vira o prédio dela, pronto (uma vez)
+  limparChaoDePredios(B); // a rua pintada dentro de prédio sai (uma vez)
   if (B.cidade?.gov || !G.dentro) casa(G.m + (B.cidade?.gov ? '_obra' : ''), 0, 0, 0); // em obra: a meia parede (CIDADE.obraGov)
   else { // pronta: de entrar (o piso, as paredes com o vão da porta e os móveis lá dentro; CIDADE.governador.dentro)
     const c = casa(G.m, 0, 0, 0, 1, false), D = G.dentro;
@@ -231,14 +232,15 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
     return c;
   };
   // a forja do clã (prédio da cidade, André 2026-12-23): pronta, vale a bigorna (na frente), a fornalha (no fundo do telheiro) e a
-  // bancada (do lado); o telheiro não gira (CIDADE.predios.forja.semGiro). Em obra, só a obra
+  // bancada (do lado); o telheiro gira 360 graus como os outros prédios e leva as três peças junto. Em obra, só a obra
   const { forjaC: c } = predios(B, casa, enfeite, entrar);
   let forja = null;
   if (c) {
-    forja = { x: r2(c.x - 1.6), z: r2(c.z + 0.3), fx: c.x, fz: r2(c.z - 1.4), bx: r2(c.x + 1.2), bz: r2(c.z + 0.5), ...(B.fogoForja > Date.now() ? { fogo: B.fogoForja } : {}) };
-    caixa(forja.x, forja.z, 0, 0.45, 0.3, chao(forja.x, forja.z) + 0.8);
-    caixa(forja.fx, forja.fz, 0, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6);
-    caixa(forja.bx, forja.bz, 0, 1.0, 0.5, chao(forja.bx, forja.bz) + 0.89);
+    const [ax, az] = naPeca(c, -1.6, 0.3), [fx, fz] = naPeca(c, 0, -1.4), [bx, bz] = naPeca(c, 1.2, 0.5); // gira junto com o telheiro (o botão de girar, André 2026-12-24)
+    forja = { x: ax, z: az, fx, fz, bx, bz, ry: r2(c.ry), ...(B.fogoForja > Date.now() ? { fogo: B.fogoForja } : {}) };
+    caixa(forja.x, forja.z, c.ry, 0.45, 0.3, chao(forja.x, forja.z) + 0.8);
+    caixa(forja.fx, forja.fz, c.ry, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6);
+    caixa(forja.bx, forja.bz, c.ry, 1.0, 0.5, chao(forja.bx, forja.bz) + 0.89);
   }
   // André 2026-12-18 ("não vai existir mais lote de ninguém, só existe o lote da cidade"): sem quintal. O lote 1 do líder
   // (jogador) fica sem área nenhuma, no centro: só guarda o Baú do Clã (L.bauCla) e não aparece no app (cofre)
