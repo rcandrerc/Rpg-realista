@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { arrumar } from '../../ferramentas/apk/glb-ordem.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const PUB = path.join(AQUI, '..', 'public');
@@ -25,7 +26,8 @@ async function pagina() {
   });
   return p;
 }
-const gravar = (nome, b64) => { fs.writeFileSync(path.join(SAIDA, nome), Buffer.from(b64, 'base64')); console.log('gravou', nome); };
+// .glb sai sempre na mesma ordem por dentro (glb-ordem.mjs): modelo que não mudou fica igual byte a byte
+const gravar = (nome, b64) => { const b = Buffer.from(b64, 'base64'); fs.writeFileSync(path.join(SAIDA, nome), nome.endsWith('.glb') ? arrumar(b) : b); console.log('gravou', nome); };
 
 // monstros (Puglin e Imp)
 {
