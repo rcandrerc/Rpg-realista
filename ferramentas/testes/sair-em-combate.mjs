@@ -26,6 +26,10 @@ const ate = async (fn, ms) => { for (const t = Date.now(); Date.now() - t < ms;)
   s.tempo += 0.2; ok(!s.presoNaLuta(a), '10 s sem dano: pode sair');
   s.ferir(m, 5, a); ok(s.presoNaLuta(a), 'deu dano: preso na luta');
   s.tempo += 11; a.x = b.x = 4000; s.feridaDot(b, { k: 'veneno', n: 1 }); ok(s.presoNaLuta(b) && !s.presoNaLuta(a), 'veneno também conta');
+  // o app correndo com o dedo no joystick e a internet cai: o herói para (não foge sozinho da luta)
+  Object.assign(a, { x: 300, z: 0, ciente: true, cliente: { t: s.tempo }, vivoT: s.tempo }); s.entrada('a', { mx: 1, mz: 0, correr: true });
+  for (let i = 0; i < 200; i++) s.passo(0.05);
+  ok(Math.hypot(a.x - 300, a.z) < 1, `calou correndo: 10 s depois está no mesmo lugar (${Math.hypot(a.x - 300, a.z).toFixed(1)} m)`);
   a.lutouT = s.tempo; a.morto = true; ok(!s.presoNaLuta(a), 'morto já não está na luta');
 }
 
