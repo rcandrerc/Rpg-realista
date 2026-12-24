@@ -2006,6 +2006,10 @@ export const KEINGEAM = {
       leilao: { ligado: true, raro: 1, longe: 900, cada: 90, desiste: 8, horas: 48 } },
     // viagem dele (shared/keingeam-viagem.js, André 24/12: lojas e totens das cidades da raça): totem só em ida de mais de `longe`
     // m que poupa `ganho` m, com a taxa até `bolso` do ouro; cada ouro pesa `ouroM` m; não deu: espera `espera` s
+    // guerra dele (shared/keingeam-guerra.js): luta com quem é da outra raça a até `colado` m; faltando Fragmento de Alma para o
+    // clã, a até `ve` m. Só com vida acima de `vida`, até `acima` níveis mais forte e `abaixo` mais fraco; larga a `larga` m ou
+    // `semAcertar` s sem acertar
+    guerra: { ligado: true, colado: 14, ve: 45, larga: 60, vida: 0.6, acima: 4, abaixo: 20, semAcertar: 20 },
     viagem: { longe: 300, ganho: 250, bolso: 0.1, ouroM: 0.25, espera: 60 },
     // reforço e evolução das peças dele (parte 5, shared/keingeam-forja.js): `ate` = até quanto reforça em cada raridade; gasta por
     // tentativa até `parte` do ouro acima da `reserva`; destrói peça que sobra até a raridade `destroiAte` quando precisa do
@@ -2018,7 +2022,7 @@ export const KEINGEAM = {
     // dungeon e boss dele (parte 7, shared/keingeam-dungeon.js), um de cada por dia: `margem` = níveis acima da dungeon para ir
     // sozinho (cada recruta tira `porRecruta`); perdeu, a margem daquela sobe `perdeu` (até `margemMax`); desiste do caminho em `desiste` min; teto/tetoObra: o Baú do Clã com isso de um material (de obra) já basta, o resto ele vende
     dungeon: { ligado: true, cada: 60, longe: 1500, margem: 12, porRecruta: 3, perdeu: 3, margemMax: 20, desiste: 25, descansa: 0.7, pocao: 0.4, rota: 1.5, preso: 5, teima: 20,
-      boss: { ligado: true, margem: 14, mortes: 2, max: 30 } },
+      boss: { ligado: true, margem: 14, mortes: 2, max: 30, semAvanco: 5 } },
     // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
     // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
     cidade: { ligado: true, vontade: 0.5, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro', 'cristal'], colheMuito: 30, loteAco: 20, mudar: { cada: 6, raio: 1600 }, semanas: 2, peso: { barra_ferro: 3 },
@@ -2027,7 +2031,7 @@ export const KEINGEAM = {
     foge: 0.4, fogePocao: 0.22, volta: 0.85, // vida (fogePocao: com poção na mochila): abaixo de foge ele recua e só volta a bater com volta
     distancia: { magia: 7, perto: 3.2, recuaCada: 5 }, // o cajado bate de longe: fica a uns 7 m; mais perto que 3,2 m ele recua
     campoLonge: 260, campoAcima: 0, presaAcima: 1, // campo até campoLonge m e até campoAcima nível acima do dele; monstro até presaAcima acima
-    testaArma: { troca: 6, min: 12 }, // no começo alterna espada e cajado a cada troca min de jogo; com min min de cada, fica com a que rendeu mais (abates/min, mortes pesam)
+    testaArma: { troca: 6, min: 12, morte: 0.8, refaz: 8 }, // `morte` = abates/min que cada morte tira da nota; `refaz` mortes num dia: testa de novo; no começo alterna espada e cajado a cada troca min de jogo; com min min de cada, fica com a que rendeu mais (abates/min, mortes pesam)
     reto: { ate: 45, volta: 3 }, // alvo a até 45 m (dentro da cidade) e caminho 3x mais longo (+10 m): vai reto
     alvoLonge: 45, semAcertar: 25, quieto: 5, solta: 15, semRota: 30, perigo: { vezes: 2, min: 60, raio: 40 }, // m: bicho mais longe que isso ele esquece; s sem conseguir acertar o mesmo bicho: larga; min parado à toa: solta tudo e caça por `solta` min; min que esquece um lugar sem caminho
     freio: { mortes: 3, janela: 20, desce: 3, max: 15 }, // tantas mortes em `janela` min no campo: caça `desce` níveis abaixo

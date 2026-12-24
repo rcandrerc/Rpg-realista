@@ -279,14 +279,17 @@ export const KeingeamCidade = {
     return m;
   },
   // ordens (o botão de função do recruta): quem está sem ordem vai buscar o recurso que mais falta para o próximo nível do
-  // clã; nada faltando, protege ele
+  // clã; nada faltando, protege ele. Falta Fragmento de Alma (clã Nv 4 em diante): um deles caça alma, os outros o recurso.
+  // Quem está numa ordem que já não serve para nada (o clã subiu, o material já chegou) ganha outra
   ordensKeingeam(j, N, bau) {
-    const c = j.prog.cla, sem = (c.m || []).find((r) => !r.fn); if (!sem) return null;
+    const c = j.prog.cla, m = c.m || [];
     const precisa = Object.entries(N?.mat || {}).map(([k, n]) => [k, (n - contar(bau?.itens || [], k)) * (O().peso[k] || 1)]).filter(([, f]) => f > 0).sort((a, b) => b[1] - a[1]); // peso: a barra são 3 minérios
-    const rec = precisa.map(([k]) => O().recurso[k]).find(Boolean);
-    const fn = rec ? { k: 'recurso', r: rec } : { k: 'proteger', p: 'lider' };
+    const recs = precisa.map(([k]) => O().recurso[k]).filter(Boolean), rec = recs[0], alma = this.faltaAlmaKeingeam?.(j) > 0 && !m.some((r) => r.fn?.r === 'alma');
+    const velha = (r) => (rec || alma) && (r.fn.k === 'proteger' || (r.fn.k === 'recurso' && !recs.includes(r.fn.r) && !(r.fn.r === 'alma' && this.faltaAlmaKeingeam?.(j) > 0)));
+    const sem = m.find((r) => !r.fn) || (alma && m[0]) || m.find(velha); if (!sem) return null;
+    const fn = alma ? { k: 'recurso', r: 'alma' } : rec ? { k: 'recurso', r: rec } : { k: 'proteger', p: 'lider' };
     this.cla(K.id, { acao: 'funcao', id: sem.id, fn });
-    return { o: 'ordem:' + sem.id, texto: `mandou ${sem.nome} ${rec ? 'buscar ' + rec : 'proteger ele'}` };
+    return { o: 'ordem:' + sem.id, texto: `mandou ${sem.nome} ${alma ? 'caçar Fragmento de Alma' : rec ? 'buscar ' + rec : 'proteger ele'}` };
   },
   // o quadro da Era: o primeiro pedido vermelho que ele resolve. Obra dele com material faltando: junta e entrega; falta o
   // prédio: põe na planta no primeiro lugar que o jogo aceita. Obra andando (o tempo da obra): passa para o próximo pedido
