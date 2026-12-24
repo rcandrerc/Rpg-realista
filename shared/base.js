@@ -9,7 +9,7 @@
 // Estado (tabela mundo 'bases_cla'): { [k]: { k, x, z, raca, n (nome do clã), dono (conta do líder ou 'npc:' + id),
 // nomeDono, nv, taxa (ms: semanas pagas até aqui), c (ms) } }. k = 'j' + conta (jogador) ou 'n' + id (clã bot).
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
-import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
+import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, BOSSES_MUNDO, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
 import { guardar } from './progresso.js';
 import { lerCidade, retPredio, raioCidade, migrarForja } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
@@ -94,12 +94,28 @@ export function retangulosBase(x, z) { // a área de fundar e de chão nivelado 
   return [{ x0: x - hc, z0: z - hc, x1: x + hc, z1: z + hc, centro: true }, ...P.lugares.map(([dx, dz]) => ({ x0: x + dx - h, z0: z + dz - h, x1: x + dx + h, z1: z + dz + h }))];
 }
 
+// a cidade em (x, z) chegaria perto da arena de um boss de mundo? (André 2026-12-24: "não existe nenhuma restrição para
+// construir vila próximo do boss... tem uma vila... praticamente em cima do boss que eu acabei de matar... não pode").
+// A conta é pela cidade no tamanho máximo (a Capital, 60 m), para ela nunca crescer para cima da arena: centro a pelo
+// menos arena + CLA.base.boss (50 m de vão) + 60 m. Vale para fundar e mudar, jogador e líder bot (motivoBase), e as que
+// já estavam perto mudam sozinhas uma vez (shared/cidade.js tirarDoBoss). '' = longe de todo boss
+export function bossPerto(x, z) {
+  const rMax = Math.max(...CIDADE.raio);
+  for (const A of ARENAS_BOSS) {
+    if (A.vazia) continue;
+    const min = A.r + B_().boss + rMax, d = Math.hypot(A.x - x, A.z - z);
+    if (d < min) return `Muito perto do boss ${BOSSES_MUNDO[A.id]?.nome || ''} (${Math.round(d)} m; o mínimo é ${Math.round(min)} m)`.replace('boss  (', 'boss (');
+  }
+  return '';
+}
+
 // por que a base não pode ficar em (x, z) ('' = pode). raca: a do líder; outras: as bases que já existem (menos a dele)
 export function motivoBase(x, z, raca, outras = []) {
   const P = B_();
   const t = territorioDe(x, z);
   if (!t) return 'Aqui é água: procure terra firme';
   if (t !== 'livre' && raca && t !== raca) return `Aqui é território da ${RACAS[t]?.nome || t}. Nas terras do começo, só no território da sua raça (Ilha do Meio e Aurora são livres)`;
+  const boss = bossPerto(x, z); if (boss) return boss;
   for (const o of outras) { const d = Math.hypot(o.x - x, o.z - z); if (d < P.distMin) return `Muito perto da base ${o.n ? 'do clã ' + o.n : 'de outro clã'} (${Math.round(d)} m; o mínimo é ${P.distMin} m)`; }
   // a distância conta do desenho de verdade da base no Nv 6 (o centro e os 6 lotes), não de um círculo em volta dela
   // (André 2026-11-22: "n existe lugar nenhum possível"): o vão entre os lotes pode chegar perto de estrada, rio etc.

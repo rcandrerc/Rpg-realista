@@ -6,7 +6,7 @@
 // olha o tipo de dono.
 import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, CONTA_TESTE, PACKS, RACAS, naZonaInicial, taxaTotem, LOJA_DISTANCIA } from './dados.js';
 import { liberado, motivoLibera } from './historia.js';
-import { acharLugarBase, motivoBase, retGovernador, territorioDe, nvBase, estradaNoRet } from './base.js';
+import { acharLugarBase, motivoBase, retGovernador, territorioDe, nvBase, estradaNoRet, bossPerto } from './base.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
 import { contar, tirar, guardar } from './progresso.js';
 import { lugaresMesa, banquinhosBar } from './jantar.js';
@@ -385,6 +385,24 @@ export const Cidade = {
     this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.avisarBases?.();
     return true;
   },
+  // cidade que ficou perto da arena de um boss de mundo antes da regra (bossPerto, André 2026-12-24: "tem uma vila...
+  // praticamente em cima do boss... não pode"): igual ao tirarDoMar, uma vez por cidade a cada início do servidor ela muda
+  // inteira, de graça e sem contar como mudança. Clã bot: o lugar de fundar de sempre, em volta da vila da raça; jogador: o
+  // lugar válido mais perto de onde estava. Sem lugar: fica e tenta no próximo início
+  tirarDoBoss(B) {
+    if (!B || !gradeDoMundo()) return false;
+    const vistas = (this.semBossVistas ||= new Set()); if (vistas.has(B.k)) return false; vistas.add(B.k);
+    if (!bossPerto(B.x, B.z)) return false;
+    const outras = Object.values(this.basesCla || {}).filter((o) => o.k !== B.k);
+    const casa = B.k[0] === 'n' ? (RACAS[B.raca]?.casa || (B.raca === 'geada' ? { x: 73, z: 559 } : { x: -6, z: 1 })) : { x: B.x, z: B.z };
+    const p = acharLugarBase(casa.x, casa.z, B.raca, outras, 1500);
+    const de = `${B.x},${B.z}`;
+    if (!p) { console.log(`[cidade] ${B.n || B.k}: está perto de boss (${de}) e não achou lugar livre`); return false; }
+    this.deslocarBase(B, p.x, p.z);
+    console.log(`[cidade] ${B.n || B.k}: saiu de perto do boss (${de}) para ${p.x},${p.z}`);
+    this.refazerBases?.(); if (this.terreno) this.refazerSolidosLotes?.(); this.avisarBases?.();
+    return true;
+  },
   obrasJa(B) {
     if (!CONTA_TESTE.cidadeJa || B.k[0] === 'n' || !B.cidade) return false;
     if (![...(this.jogadores?.values?.() || [])].some((j) => !j.bot && j.testador && j.conta === B.dono)) return false;
@@ -438,6 +456,7 @@ export const Cidade = {
       const C = this.cidadeDe(B);
       if (this.garantirArmazem(B)) salvar = true;
       if (this.tirarDoMar(B)) salvar = true;
+      if (this.tirarDoBoss(B)) salvar = true;
       if (this.tirarDaEstrada(B)) salvar = true;
       this.arrumarUmaVez(B);
       this.limparPracasUmaVez(B);
