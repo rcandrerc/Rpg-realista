@@ -23,17 +23,24 @@ const plantar = (n, x0, x1, z0, z1, pref) => {
   }
 };
 plantar(12000, -1500, 1500, -1500, 1500, 'a');
+// 24/12: mediana dos 400 passos e o melhor de 3 voltas (antes: média de uma volta só). No CI, com 4 testes juntos na mesma
+// máquina, uma pausa da fila ou do lixo de memória caía numa das duas medidas e dava "cresce" (370 x 798 µs) sem nada mudar
 const medir = (rotulo) => {
-  const v = new Visao((id) => s.coletaveis.get(id));
-  let us = 0, n = 0;
-  for (let t = 0; t < 400; t++) {
-    h.x = -1200 + t * 6; h.z = -800 + t * 4;
-    const ctx = v.preparar(s.foto(), []);
-    const t0 = process.hrtime.bigint();
-    v.paraJogador(ctx, 'H');
-    us += Number(process.hrtime.bigint() - t0) / 1000; n++;
+  let melhor = Infinity;
+  for (let volta = 0; volta < 3; volta++) {
+    const v = new Visao((id) => s.coletaveis.get(id));
+    const us = [];
+    for (let t = 0; t < 400; t++) {
+      h.x = -1200 + t * 6; h.z = -800 + t * 4;
+      const ctx = v.preparar(s.foto(), []);
+      const t0 = process.hrtime.bigint();
+      v.paraJogador(ctx, 'H');
+      us.push(Number(process.hrtime.bigint() - t0) / 1000);
+    }
+    us.sort((a, b) => a - b);
+    melhor = Math.min(melhor, us[us.length >> 1]);
   }
-  return us / n;
+  return melhor;
 };
 const t12 = medir('12 mil');
 plantar(48000, -1500, 1500, -1500, 1500, 'b');

@@ -5,6 +5,7 @@
 // Roda o simulador das missões nessa rodada e em mais 4 com o carrinho quebrando (em qualquer fase, até 3 vezes): toda
 // rodada tem de acabar com aviso e fim (cumpriu, ou falhou com o motivo), nunca parada calada.
 // Uso: node ferramentas/testes/escolta-quebra-na-entrega.mjs
+import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
