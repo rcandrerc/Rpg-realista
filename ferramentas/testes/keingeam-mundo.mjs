@@ -69,6 +69,26 @@ ev = w.segundos(40);
 const resp = ev.find((e) => e.t === 'chat' && e.para === 'A' && e.c === K.conta);
 ok(!!resp && resp.texto.length > 1, `responde (no Local, ou no privado se já se afastou): "${resp?.texto}"`);
 
+// 5b) falaram com ele no Local: ele para e fica virado para quem falou (não sai correndo e responde de longe)
+{
+  a.chatT = -99; a.x = j.x + 3; a.z = j.z;
+  const loc = w.s.chat('A', { canal: 'local', texto: 'você caça aqui sempre?' });
+  if (loc) { w.s.receberChat(loc); w.s.ouvirKeingeam(loc); }
+  w.segundos(1);
+  const lutando = w.s.emCombate(j);
+  ok(lutando || (!!w.k.conversa && !j.leveRota), `ele para para conversar no Local${lutando ? ' (estava lutando: termina a luta antes)' : ''}`);
+  w.k.conversa = null;
+}
+// 5c) sussurro sem ser amigo: o Keingeam online recebe, e a busca mostra o Msg
+{
+  a.chatT = -99; a.amigos.delete(K.conta);
+  const pm = w.s.chat('A', { canal: 'pm', para: K.conta, texto: 'e aí, posso falar contigo?' });
+  ok(!!pm && pm.alvo === K.conta, 'sussurro chega nele mesmo sem ser amigo');
+  w.s.amigo('A', { acao: 'buscar', nome: 'keingeam' }); a.buscaT = -99;
+  let b = null; for (const e of w.s.eventos) if (e.t === 'amigoBusca' && e.para === 'A') b = e.lista;
+  ok(b?.some((x) => x.c === K.conta && x.msg === 1), 'a busca mostra o botão Msg para ele');
+}
+
 // 6) com apreço, vira amigo: aparece na lista (online), conversa no privado e aceita time
 const P = w.k.cab.pessoa(a.conta, a.nome);
 P.apreco = 35; P.conhece = true; P.pedidoT = 0; P.recusas = 0; P.magoa = 0; P.bloqueado = 0;
@@ -112,6 +132,14 @@ const salvo = JSON.parse(JSON.stringify(w.s.keingeamParaSalvar(true)));
 ok(salvo.prog?.nivel === j.prog.nivel && salvo.cabeca?.pessoas?.[a.conta], 'o save leva o progresso e a cabeça');
 const w2 = mundo(salvo);
 ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) && w2.k.prog.nivel === salvo.prog.nivel, 'o save volta igual');
+// 9b) o servidor reinicia no meio da sessão (save com ele online): volta para o mundo sozinho
+{
+  const w3 = mundo(null, 23); w3.entrar();
+  ok(!!w3.k.j, 'entrou antes do reinício');
+  const meio = JSON.parse(JSON.stringify(w3.s.keingeamParaSalvar(true)));
+  const w4 = mundo(meio); w4.base = w3.base + w3.s.tempo * 1000 - w4.s.tempo * 1000; w4.segundos(3);
+  ok(!!w4.k.j && w4.s.jogadores.has(K.id), 'depois de reiniciar o servidor ele volta para o mundo');
+}
 
 // 10) separado dos outros bots: nada do cérebro único conhece ele, e ele não usa o cérebro único
 {

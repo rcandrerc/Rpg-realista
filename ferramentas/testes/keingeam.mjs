@@ -36,7 +36,7 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   ok(!errados.length, `entende o que o jogador quis dizer ${errados.join('; ')}`);
 }
 
-// 4) estranho não vira amigo de cara; com dias de caça junto e ajuda, ele aceita
+// 4) estranho não vira amigo de cara; uns minutos de conversa e luta junto e ele aceita (André 2026-12-24), mas time não é garantido
 {
   const k = online(new Keingeam(null, 3), T0 + 20 * H);
   const r1 = k.pedidoAmizade('ana', 'Ana', T0 + 20 * H);
@@ -44,10 +44,11 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   let aceitou = null;
   for (let d = 1; d <= 12 && !aceitou; d++) {
     const t = T0 + d * DIA + 20 * H; online(k, t);
-    k.ouvir('ana', 'Ana', 'eae', t); k.evento('ana', 'Ana', 'lutaramJuntos', t + 60e3); k.evento('ana', 'Ana', 'ajudou', t + 120e3);
-    if (k.pedidoAmizade('ana', 'Ana', t + 30 * 60e3).aceita) aceitou = d;
+    k.ouvir('ana', 'Ana', 'eae', t); for (let i = 1; i <= 3; i++) k.evento('ana', 'Ana', 'lutaramJuntos', t + i * 120e3);
+    if (k.pedidoAmizade('ana', 'Ana', t + 7 * 60e3).aceita) aceitou = d;
   }
-  ok(aceitou && aceitou >= 2, `amizade em dias, não num dia só (aceitou no dia ${aceitou})`);
+  ok(aceitou === 1, `aceita a amizade depois de uns minutos lutando junto (dia ${aceitou})`);
+  ok(k.apreco('ana').numero < 10, `ser amigo não sobe o apreço sozinho (${k.apreco('ana').numero})`);
   ok(k.apreco('ana').amigo, 'agora é amigo');
 }
 

@@ -21,7 +21,8 @@ for (const x of s.inimigos) if (x !== e) { x.x += 500; x.z += 500; }
 
 ok(!s.visaoLivre(j, e), 'o rochedo no meio tapa a visão');
 // casa da vila no meio também tapa (parede e telhado)
-{ const c = MAPA_CLAREIRA.vila.casas.find((q) => !q.aberta), d = Math.max(c.w, c.d) / 2 + 3;
+{ // (2026-12-24: as casas da vila são as do bloco, peças sólidas em casasMundo; hw/hd = meia largura e meio fundo)
+  const c0 = MAPA_CLAREIRA.casasMundo.find((q) => !q.piso && q.y1 >= 3 && Math.hypot(q.x + 6, q.z - 1) < 30), c = { x: c0.x, z: c0.z }, d = Math.max(c0.hw, c0.hd) + 3;
   ok(!s.visaoLivre({ x: c.x - d, z: c.z }, { x: c.x + d, z: c.z }), 'casa da vila no meio tapa a visão'); }
 
 // Bola de Fogo e Faísca: não saem e avisam "Sem visão do alvo" (sem gastar mana)

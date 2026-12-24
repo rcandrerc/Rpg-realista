@@ -201,7 +201,7 @@ export class Keingeam {
     if (!this.s.online) { P.pendente = t; return { aceita: null, fala: null, atraso: 0 }; } // vê quando entrar (passo -> responderPendentes)
     const motivo = P.bloqueado > t ? 'pedidoMagoa' : !P.conhece ? 'pedidoEstranho' : P.pedidoT && t - P.pedidoT < A.entrePedidos * 1000 ? 'pedidoInsiste' : null;
     P.pedidoT = t;
-    const nota = P.apreco + this.s.humor * 8 - P.magoa * 30 - P.recusas * 2;
+    const nota = P.apreco + this.s.humor * A.humorPesa - P.magoa * 30 - P.recusas * A.recusaPesa;
     if (motivo || nota < A.aceita) {
       P.recusas++; P.conhece = true;
       const r = motivo || (P.magoa > 0.15 ? 'pedidoMagoa' : P.apreco < 0 ? 'pedidoNaoGosta' : this.s.humor < -0.25 ? 'pedidoHumor' : 'pedidoCedo');
