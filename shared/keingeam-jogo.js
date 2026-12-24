@@ -270,7 +270,7 @@ export const KeingeamMundo = {
     const praMim = (msg.canal === 'pm' && msg.alvo === K.conta) || (msg.canal === 'time' && msg.membros?.includes(K.conta)) || (msg.canal === 'local' && msg.ouvem?.includes(K.conta));
     if (!praMim) return;
     const t = this.agoraKein(), o = this.porConta(msg.c);
-    const r = k.cab.ouvir(msg.c, msg.nome, msg.texto, t, { ocupado: k.j ? this.emCombate(k.j) : false });
+    const r = k.cab.ouvir(msg.c, msg.nome, msg.texto, t, { ocupado: k.j ? this.emCombate(k.j) : false, passes: (k.j?.prog || k.prog)?.mochila?.reduce((n, o) => n + (o && /^passe_/.test(o.k) ? o.n || 1 : 0), 0) || 0 });
     if (!r) return;
     const canal = msg.canal === 'pm' ? 'pm' : msg.canal;
     // IA de teste (KEINGEAM.ia, desligada de fábrica; só no servidor): reescreve a fala das regras; se falhar, vale a das regras

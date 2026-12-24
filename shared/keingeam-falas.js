@@ -160,6 +160,19 @@ const BRUTO = {
     '* *|Kkk inglês? Fala português aí.', 'b *|My english is very little kk fala em português.', 'n *|Não manjo muito de inglês não.',
     'r *|Português, por favor.', 'b p|Tá chique hoje, falando inglês kk', 'n ap|Hã? Fala em português que eu entendo melhor kk',
   ],
+  // passe da dungeon: o que ele tem na mochila ({passes})
+  temPasse: [
+    '* *|Tenho sim, {passes} na mochila.', 'b *|Tenho! {passes} passe(s). Bora?', 'n ap|Tenho {passes}. Quer usar agora?', 'b p|Tenho {passes}, perobo kk bora entrar.',
+  ],
+  semPasse: [
+    '* *|Não tenho passe nenhum.', 'n *|Passe não tenho. Tu tem?', 'b ap|Tenho não kk se tu tiver, bora.', 'r *|Não. Nem material pra fazer.',
+    'n ap|Não tenho. Dá pra fazer com o Gaspar, na caverna, juntando material.', 'b p|Tenho não, {nome}. Usa o teu que eu vou junto kk',
+  ],
+  // ele chamou pra caçar e a pessoa respondeu com pergunta ou algo solto: continua no assunto
+  assuntoConvite: [
+    '* *|Tô falando de caçar junto. Bora ou não?', 'b ap|Caça junto, {nome}! Vem ou não vem? kk', 'n ap|Então, bora caçar?', 'r *|Era só pra caçar. Quer ou não?',
+    'b p|Foco, {nome} kk bora caçar comigo?', 'n p|Tô te chamando pra caçar, perobo. Vem?',
+  ],
   inglesAntes: ['* *|Kkk inglês agora?', '* *|Hã, inglês? Tá.', '* *|Entendi só um pouco kk', '* *|Tá chique, falando inglês kk'],
   outro: [
     '* e|Hm?', '* e|Ok.', 'n c|Ah, entendi.', 'b c|Kkk tá certo.', 'r c|Uhum.', 'n c|Sei.',
