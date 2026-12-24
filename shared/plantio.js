@@ -162,16 +162,23 @@ export const Plantio = {
     this.plantioMudou = false;
     return [...this.plantadas.values()].map((P) => [+P.id.slice(1), P.s, P.x, P.z, P.ry, P.sc, P.dono, P.quando, P.lote || null, ...(P.rc ? [P.rc] : [])]); // rc: o recruta que plantou (Fazenda > árvore)
   },
+  // 2026-12-24 (André: "tem árvore dentro da minha casa... tudo que é canto", "Bora fazer isso"; "remoção aprovada" no PR):
+  // ao carregar, a árvore plantada fora de terreno que não está num quadrado das fazendas de plantio (FAZENDAS_PLANTIO,
+  // o mapa shared/plantio-mapa.js) sai do mundo: as antigas do mapa inteiro, no mar, dentro de casa e de cidade.
+  // As de enfeite (shared/arvores-enfeite.js) e as do terreno (lote) ficam.
   carregarPlantio(lista) {
     if (!Array.isArray(lista)) return;
+    let fora = 0;
     for (const v of lista) {
       if (!Array.isArray(v) || !AP[v[1]] || !Number.isFinite(+v[0]) || !Number.isFinite(+v[2]) || !Number.isFinite(+v[3])) continue;
       const P = { id: 'p' + v[0], s: v[1], x: +v[2], z: +v[3], ry: +v[4] || 0, sc: +v[5] || 1, dono: String(v[6] || ''), nome: '', quando: +v[7] || this.agoraMs(), ...(v[8] ? { lote: String(v[8]) } : {}), ...(v[9] ? { rc: String(v[9]) } : {}) };
       const [i, k] = quadradoDoTronco(P.x, P.z, !!AP[P.s].grande);
+      this.plantioProx = Math.max(this.plantioProx, +v[0] + 1); // o número não volta a ser usado, nem o da que saiu
+      if (!P.lote && !quadradosDe(i, k, !!AP[P.s].grande).every(([a, b]) => chaoDePlantar(a, b))) { fora++; continue; } // fora das fazendas: sai do mundo
       if (this.plantadas.has(P.id) || quadradosDe(i, k, !!AP[P.s].grande).some(([a, b]) => this.plantioQ.has(a + ',' + b))) continue;
       this.botarPlantada(P);
-      this.plantioProx = Math.max(this.plantioProx, +v[0] + 1);
     }
-    this.plantioMudou = false;
+    this.plantioMudou = fora > 0; // tirou alguma: grava a lista nova no banco
+    this.plantioForaTiradas = fora;
   },
 };
