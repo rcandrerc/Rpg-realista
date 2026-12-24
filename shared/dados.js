@@ -1999,7 +1999,11 @@ export const KEINGEAM = {
       guarda: ['couro', 'tecido', 'fragmento', 'cristal', 'minerio_ferro', 'minerio_cobre', 'barra_ferro', 'barra_cobre', 'barra_aco', 'carvao', 'lenha', 'pedra', 'selo_partido', 'catalisador_memoria',
         'selo_raro', 'selo_epico', 'selo_lendario', 'selo_mitico', 'runa_rara', 'runa_epica', 'runa_lendaria', 'runa_mitica'],
       obra: ['lenha', 'pedra', 'minerio_ferro', 'carvao', 'barra_ferro'],
-      leilao: { ligado: true, raro: 2, longe: 900, cada: 90, desiste: 8, horas: 48 } },
+      leilao: { ligado: true, raro: 1, longe: 900, cada: 90, desiste: 8, horas: 48 } },
+    // reforço e evolução das peças dele (parte 5, shared/keingeam-forja.js): `ate` = até quanto reforça em cada raridade; gasta por
+    // tentativa até `parte` do ouro acima da `reserva`; destrói peça que sobra até a raridade `destroiAte` quando precisa do
+    // catalisador; vai evoluir na vila até `longe` m
+    forja: { ligado: true, cada: 20, reserva: 300, parte: 0.1, ate: [0, 8, 12, 16, 20], destroiAte: 1, longe: 700, nomes: ['Comum', 'Raro', 'Épico', 'Lendário', 'Mítico'] },
     // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
     // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
     cidade: { ligado: true, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro', 'cristal'], colheMuito: 30, loteAco: 20, mudar: { cada: 6, raio: 1600 }, semanas: 2, peso: { barra_ferro: 3 },
