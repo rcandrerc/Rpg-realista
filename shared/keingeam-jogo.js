@@ -120,6 +120,8 @@ export const KeingeamMundo = {
     if (j.prog.pontos > 0) this.pontosKeingeam(j);
     if (!k.cab.s.arma && (t - k.armaDesde) / 60e3 >= J.testaArma.troca && !this.emCombate(j)) { this.contarArmaKeingeam(j); this.armaDaSessaoKeingeam(j, t); }
     if (j.conviteTime && j.conviteTime.ate >= this.tempo) this.conviteTimeKeingeam(j, t);
+    if (j.pedidoTroca || j.troca || k.trocaAntes) this.trocaKeingeam(j, t);
+    if (j.troca && !this.emCombate(j)) { this.leveParar(K.id, null); return; } // trocando: fica parado como gente, sem sair caçando
     if (j.prog.nivel !== k.nivel) { const subiu = j.prog.nivel > k.nivel; k.nivel = j.prog.nivel; if (subiu) k.cab.subiuNivel?.(j.prog.nivel, t); }
     if (this.destravarKeingeam(j, t)) return;
     if (k.conversa && (t > k.conversa.ate || this.emCombate(j))) k.conversa = null;
@@ -252,7 +254,13 @@ export const KeingeamMundo = {
     const t = this.agoraKein(), o = this.porConta(msg.c);
     const r = k.cab.ouvir(msg.c, msg.nome, msg.texto, t, { ocupado: k.j ? this.emCombate(k.j) : false });
     if (!r) return;
-    if (r.fala) this.dizerKeingeam(msg.c, r.fala, r.atraso, msg.canal === 'pm' ? 'pm' : msg.canal);
+    const canal = msg.canal === 'pm' ? 'pm' : msg.canal;
+    // IA de teste (KEINGEAM.ia, desligada de fábrica; só no servidor): reescreve a fala das regras; se falhar, vale a das regras
+    if (r.fala && K.ia?.ligado && this.falaIaKein) {
+      const P = k.cab.s.pessoas[msg.c] || {};
+      this.falaIaKein({ nome: msg.nome, texto: msg.texto, fala: r.fala, humor: k.cab.s.humor, apreco: P.apreco || 0, amigo: !!P.amigo, chat: (k.cab.s.chat || []).filter((e) => e.de === msg.nome || e.para === msg.nome) })
+        .then((v) => { if (v) k.cab.anotarConversa(this.agoraKein(), { para: msg.nome, ia: v }); this.dizerKeingeam(msg.c, v || r.fala, r.atraso, canal); }, () => this.dizerKeingeam(msg.c, r.fala, r.atraso, canal));
+    } else if (r.fala) this.dizerKeingeam(msg.c, r.fala, r.atraso, canal);
     if (r.acao) this.acaoKeingeam(r.acao, t, r.atraso || 0);
     // falaram com ele no Local: como gente, ele para, vira para quem falou e responde ali mesmo (antes seguia correndo e a
     // resposta, uns segundos depois, saía como sussurro porque ele já estava longe; André 2026-12-24 "passou correndo e me ignorou")
@@ -272,6 +280,43 @@ export const KeingeamMundo = {
       if (this.aoChatAmiga) this.aoChatAmiga(msg); else this.receberChat(msg); // aoChatAmiga (servidor): entra no histórico e chega aqui
       for (const s of this.sims()) if (s !== this) s.receberChat(msg); // e em outra sala, se a pessoa estiver lá
     } });
+  },
+  // troca como jogador, pelos mesmos comandos (this.troca): aceita o pedido de quem gosta, não põe nada dele, tranca e
+  // confirma quando o outro trancou; ganhou item ou ouro = presente (apreço). Tudo vai para a mochila dele, que salva.
+  trocaKeingeam(j, t) {
+    const k = this.kein, J2 = J.troca, p = j.pedidoTroca;
+    if (p && p.ate >= this.tempo && k.trocaVista !== p && !j.troca) {
+      k.trocaVista = p;
+      const o = this.jogadores.get(p.de); if (!o) return;
+      const P = k.cab.pessoa(o.conta, o.nome), quer = (P.amigo || P.apreco >= J2.aceita) && P.magoa < 0.4;
+      if (!quer || this.emCombate(j)) {
+        this.troca(j.id, { acao: 'recusar', com: p.de });
+        const f = k.cab.falar(quer ? 'trocaOcupado' : 'trocaNao', P, t); if (f?.fala) this.dizerKeingeam(o.conta, f.fala, f.atraso, 'pm');
+        return;
+      }
+      k.trocaAntes = { ouro: j.prog.ouro || 0, itens: j.prog.mochila.reduce((s, x) => s + (x ? x.n || 1 : 0), 0), conta: o.conta, nome: o.nome, desde: this.tempo };
+      this.troca(j.id, { acao: 'aceitar', com: p.de });
+      if (!j.troca) k.trocaAntes = null;
+      return;
+    }
+    const T = j.troca, A = k.trocaAntes;
+    if (T) {
+      const eu = T.of[j.id], outro = T.of[T.a === j.id ? T.b : T.a];
+      if (!A || this.tempo - A.desde > J2.espera) return this.troca(j.id, { acao: 'cancelar' });
+      const deu = (outro.ouro || 0) > 0 || outro.itens.length > 0;
+      if (outro.tranca && !eu.tranca && deu && this.tempo - (outro.trancaT ??= this.tempo) >= J2.pensa) this.troca(j.id, { acao: 'trancar', v: true });
+      else if (outro.tranca && eu.tranca && !eu.ok) this.troca(j.id, { acao: 'confirmar' });
+      return;
+    }
+    if (A) { // a troca fechou: ganhou alguma coisa?
+      k.trocaAntes = null; k.sujo = true;
+      const itens = j.prog.mochila.reduce((s, x) => s + (x ? x.n || 1 : 0), 0);
+      if ((j.prog.ouro || 0) > A.ouro || itens > A.itens) {
+        k.cab.evento(A.conta, A.nome, 'presente', t);
+        k.cab.anotar(t, 'presente', `ganhou presente de ${A.nome} (ouro ${A.ouro} -> ${j.prog.ouro || 0}, itens ${A.itens} -> ${itens})`);
+        const f = k.cab.falar('presenteObrigado', k.cab.pessoa(A.conta, A.nome), t); if (f?.fala) this.dizerKeingeam(A.conta, f.fala, f.atraso, 'pm');
+      }
+    }
   },
   conviteTimeKeingeam(j, t) {
     const k = this.kein, p = j.conviteTime; j.conviteTime = { ...p, visto: true };

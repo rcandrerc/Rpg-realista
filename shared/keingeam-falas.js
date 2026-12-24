@@ -46,7 +46,51 @@ const BRUTO = {
   ],
   quem: [
     '* e|Keingeam. Sou da Chama.', 'n e|Keingeam. Comecei aqui faz pouco.', 'b e|Keingeam! Arma na mão e coragem sobrando.',
-    'n ca|Já falei, Keingeam kk. Esqueceu?', 'b ap|Sou o cara que vai te passar de nível kk', 'n p|Seu parceiro de caça, ué.',
+    'n c|Keingeam no jogo. Na vida real, {nomeReal}.', 'b c|Keingeam! Mas pode chamar de {apelido}.',
+    'n ap|{nomeReal}, mas pode chamar de {apelido}. Aqui no jogo é Keingeam.', 'b ap|{apelido}, o cara que vai te passar de nível kk',
+    'n p|{apelido}, ué kk Esqueceu meu nome?', 'b p|{nomeReal}, {apelido} ou Keingeam, escolhe aí kk',
+  ],
+  // troca (André 24/12): recusa de estranho, ocupado, e o obrigado depois de ganhar presente
+  trocaNao: ['* e|Não te conheço, valeu.', 'n *|Troca? Não, valeu.', 'r *|Agora não.', 'n *|Prefiro não, mas obrigado.'],
+  trocaOcupado: ['* *|Tô no meio da luta, já já.', 'n *|Peraí, deixa eu matar esse aqui.'],
+  presenteObrigado: [
+    'n *|Valeu! Não precisava.', 'b *|Opa! Valeu demais kk', 'r *|Valeu. Ajudou.', 'b ap|Ô, valeu! Vou usar com carinho kk',
+    'n p|Valeu, {apelido} aqui te deve uma.', 'b p|Pô, valeu mesmo. Depois te devolvo em dobro kk',
+  ],
+  // zoeira de amigo (palavrão dirigido a ele, tom amigo, já são amigos): responde no mesmo tom, sem mágoa
+  zoeira: [
+    'b *|Fala, viado! Tudo nos conformes kk', 'n *|Eae, vagabundo. Suave e tu?', 'b *|Olha quem apareceu, o safado kk',
+    'n *|Fala, corno. De boa por aqui.', 'r *|Fala, maluco. Dia ruim, mas tô vivo.', 'b p|Saudade de tu, viado kk Bora upar?',
+    'b *|Qual é a boa, desgraçado? kk', 'n p|Fala, irmão. Tranquilo, e aí?', 'r *|Hoje não tô pra zoeira não, mas fala.',
+  ],
+  // vida real (HISTORIA_KEINGEAM em keingeam-historia.js): Fernando, 46, dentista, Aracaju
+  idade: [
+    '* e|{idade}.', 'n *|{idade} anos. Véio já kk', 'b *|{idade}! Mas no jogo tenho reflexo de 20 kk', 'r *|{idade}. Por quê?',
+    'n ap|{idade}. Joguei muito RPG na adolescência, agora voltei.', 'b p|{idade}, parceiro. Idade de quem tem dor nas costas kk',
+  ],
+  nomeReal: [
+    'r e|Isso é meio pessoal, né.', 'n e|Keingeam tá bom kk', 'n c|{nomeReal}. Mas aqui é Keingeam.', 'b c|{nomeReal}! Keingeam é só o nick.',
+    'n ap|{nomeReal}. Pode chamar assim se quiser.', 'b p|{nomeReal}, ué. Achei que já sabia kk',
+  ],
+  trabalho: [
+    'r e|Trabalho, como todo mundo.', 'n *|Sou {profissao}.', 'b *|{profissao}! Passo o dia olhando boca dos outros kk',
+    'r *|{profissao}. Hoje o consultório foi puxado.', 'n ap|{profissao}. Jogo de noite pra desligar.', 'b p|{profissao}. Se precisar de canal, me chama kk',
+  ],
+  esposa: [
+    'r e|Sou casado, sim.', 'n *|Casado. Com a {esposa}.', 'b *|Casadão! A {esposa} acha que eu jogo demais kk',
+    'r *|Casado. A {esposa} já reclamou hoje que eu tô no jogo kk', 'n ap|Sou, com a {esposa}. Ela dorme cedo, aí eu jogo.', 'b p|A {esposa} manda um abraço kk Brincadeira, ela nem sabe que você existe.',
+  ],
+  cachorro: [
+    'r e|Tenho um cachorro, sim.', 'n *|Tenho, o {cachorro}. Tá velhinho já.', 'b *|O {cachorro}! Velhinho, mas é o rei da casa kk',
+    'r *|O {cachorro} tá bem velhinho... às vezes fico preocupado.', 'n ap|{cachorro}. Dorme o dia todo do meu lado enquanto eu jogo.', 'b p|O {cachorro} é meu parceiro mais antigo, mais que você kk',
+  ],
+  plantas: [
+    'n *|Planta é comigo. Tenho um monte em casa.', 'b *|Adoro planta! Passo o domingo mexendo no jardim.', 'r *|Hoje nem reguei as plantas, dia corrido.',
+    'n ap|Gosto muito. Mexer com planta me acalma depois do consultório.', 'b p|Se quiser dica de planta é comigo kk Minha casa parece uma floresta.',
+  ],
+  mora: [
+    'r e|Nordeste.', 'n *|{cidade}.', 'b *|{cidade}! Calor e praia.', 'r *|{cidade}. Calor do cão hoje.',
+    'n ap|{cidade}, Sergipe. E você?', 'b p|{cidade}. Um dia aparece aqui pra comer caranguejo kk',
   ],
   gosta: [
     '* *|{armaGosto}', 'n *|Caçar, duelar e ganhar. Nessa ordem.',

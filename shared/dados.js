@@ -1894,6 +1894,9 @@ export const LOJA_PVP_REGRAS = { tomos: 3, porNivel: 35, tomoDia: 1, fuso: -3, x
 // jogo (André: "não quero que seja igual um jogo"); o André pergunta ao Claude. Os números abaixo dizem como ele sobe e desce.
 export const KEINGEAM = {
   conta: 'npc:keingeam', nome: 'Keingeam', id: 'keingeam', raca: 'chama', sexo: 'm', arma: 'espada', nivel: 1,
+  // IA de TESTE só da fala dele (André 24/12: "pré-pronto para fazer os testes de vez em quando"): DESLIGADA de fábrica;
+  // ligada, reescreve a fala que a cabeça escolheu lendo o background (server/keingeam-ia.js). espera em s
+  ia: { ligado: false, gemini: 'gemini-3.5-flash-lite', groq: 'openai/gpt-oss-120b', espera: 8 },
   // jeito dele (0 a 1): brincalhão e competitivo, orgulhoso (xingamento dói mais, demora a perdoar), leal a quem fica
   jeito: { brincalhao: 0.8, competitivo: 0.75, orgulhoso: 0.7, leal: 0.65, paciencia: 0.4, falante: 0.6 },
   // apreço: ganho de bem sobe devagar perto do teto (x (1 - apreço/teto)); mal pesa 1,5x e deixa mágoa, que corta pela
@@ -1910,9 +1913,9 @@ export const KEINGEAM = {
   },
   // André 2026-12-24: aceita a amizade cedo (uns 5 min fazendo algo junto, como gente que aceita quem falou com ela no jogo),
   // mas ser amigo não obriga a nada: time e ajuda continuam pelo apreço (decidirConvite)
-  amizade: { aceita: 2, recusaPesa: 0.5, humorPesa: 3, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 3 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
+  amizade: { zoeira: 10, aceita: 2, recusaPesa: 0.5, humorPesa: 3, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 3 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
   humor: { volta: 0.15, sorteio: 0.35, ontem: 0.3 }, // volta: quanto por hora o humor volta ao do dia; sorteio: quanto o dia muda sozinho
-  conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18 }, // letras por s, s, s, falas, s
+  conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18, registro: 3000 }, // letras por s, s, s, falas, s
   dia: { acorda: [7, 10], sessoes: [2, 4], sessao: [40, 150], ultimaAte: 25, // h, sessões no dia, min, hora (25 = 1h da manhã)
     // sessão extra fora da agenda, a pedido do André (exceção, não muda a regra do dia). Datas em UTC.
     // André 2026-12-24 01:09 BRT: "Só bota pra ele logar agora pra fazer um teste" -> online até 05:00 de Brasília.
@@ -1931,6 +1934,9 @@ export const KEINGEAM = {
     lutaJunto: { raio: 15, entre: 2 * 60 }, // lutou perto de alguém da mesma raça: conta como luta junto (no máximo 1 vez a cada entre s)
     salvar: 30, // s entre os saves
     juntoNiveis: 15, // caça perto de quem está no time ou chamou pra caçar só se a diferença de nível for até isso
+    // troca (André 24/12: "tô dando trade para ele, ele não aceita"): aceita de amigo ou de quem ele gosta (apreço >= aceita),
+    // não põe nada dele, tranca e confirma como jogador; ganhou algo = presente. espera: s máximos com a troca aberta
+    troca: { aceita: 5, espera: 120, pensa: 2 },
     conversaParado: 20, // s parado e virado para quem falou com ele no Local, depois de responder (se não entrar em combate)
   },
 };

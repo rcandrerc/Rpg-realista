@@ -5,6 +5,7 @@
 // (evento, ouvir, pedidoAmizade) e faz o que ele decidir (a resposta traz a fala, o atraso de digitar e a ação).
 // Tudo sorteado sai de um gerador com semente guardado no estado: o mesmo começo dá o mesmo dia (simulado e testes).
 // Uso: const k = new Keingeam(); k.acordar(t); k.ouvir('conta', 'Ana', 'oi', t) -> { fala, atraso } | null
+import { HISTORIA_KEINGEAM } from './keingeam-historia.js';
 import { KEINGEAM, LORE } from './dados.js';
 import { FALAS, ATIVIDADES } from './keingeam-falas.js';
 
@@ -26,7 +27,15 @@ const INTENCOES = [
   ['ajuda', /\b(me ajuda|ajuda aqui|socorro|help|to morrendo|me salva|cola aqui|vem me ajudar)\b/],
   ['conviteTime', /\b(entra|vem|bora|vamo|vamos)\b.*\b(time|grupo|party|pt)\b|\btime\s*\?/],
   ['conviteCaca', /\b(bora|vamo|vamos|partiu|quer)\b.*\b(caca|cacar|upar|up|farm|farmar|grind|matar|dungeon|boss|raid|pvp|duelo)\b|\b(caca|upar|farmar|dungeon)\s*\?/],
-  ['quem', /\b(quem e (vc|voce)|seu nome|de onde (vc|voce)|me fala de (vc|voce)|quem (vc|voce) e)\b/],
+  // vida real (HISTORIA_KEINGEAM em keingeam-historia.js): ele é gente que joga, então responde idade, nome, trabalho e cidade dele
+  ['idade', /\b(quantos anos|qual (a )?(sua|tua) idade|(vc|voce|tu) tem quantos|idade (sua|tua|de (vc|voce)))\b/],
+  ['nomeReal', /\b(nome (de )?verdade|nome real|chama como (de verdade|na vida real)|seu nome (de verdade|real))\b/],
+  ['trabalho', /\b(trabalha (com|de|em) (que|oq|o que)|(vc|voce|tu) trabalha|qual (sua|tua) profissao|faz o que da vida|(vc|voce) e o que da vida|trabalha\s*\?)\b/],
+  ['esposa', /\b(casado|casada|esposa|mulher (sua|tua|de (vc|voce))|sua mulher|tua mulher|namorada|sandra|solteiro)\b/],
+  ['cachorro', /\b(cachorro|cachorrinho|cao|dog|pet|bicho de estimacao|aquiles|animal de estimacao)\b/],
+  ['plantas', /\b(planta|plantas|jardim|horta|vaso|samambaia|orquidea|suculenta|cacto)\b/],
+  ['mora', /\b(mora onde|onde (vc|voce|tu) mora|de onde (vc|voce|tu) e|qual (sua|tua) cidade|(vc|voce|tu) e de onde|mora em que)\b/],
+  ['quem', /\b(quem e (vc|voce)|seu nome|teu nome|como (vc|voce|tu) se chama|como te chamo|me fala de (vc|voce)|quem (vc|voce) e)\b/],
   ['gosta', /\b(do que (vc|voce) gosta|gosta de que|arma favorita|curte o que|o que (vc|voce) curte)\b/],
   ['humorQ', /\b(ta bravo|ta chateado|ta triste|ta feliz|ta de mal|qual foi|ta puto|ta irritado|ta bolado|ta com raiva)\b/],
   ['oqueFaz', /\b(fazendo o que|o que (vc|voce) ta fazendo|q (vc|voce) ta fazendo|ta onde|onde (vc|voce) ta|ta fazendo o que|fazendo oq)\b/],
@@ -40,6 +49,24 @@ const INTENCOES = [
   ['sim', /^(sim|s|claro|bora|pode|ok|beleza|blz|fechou|isso|show|demorou|vamo|vamos)\b/],
   ['nao', /^(nao|n|agora nao|depois|deixa|nem|negativo)\b/],
 ];
+// zoeira entre amigos (André 24/12: "e aí, viado, beleza?", "ô monstro, qual é a boa?" é sem maldade): palavrão só conta
+// quando é dirigido a ele (nome, "seu/você é", ou chamando no começo/fim da frase); "aquele jogador é viado" ou "aquele
+// monstro é forte" fala de outra coisa e não ofende. Dirigido + tom amigo + já são amigos = brincadeira, e ele zoa de volta.
+const PALAVRAO = /\b(idiota|burro|lixo|noob|merda|otario|imbecil|inutil|fdp|vsf|vtnc|babaca|corno|retardado|bosta|viado|viadao|vagabundo|safado|arrombado|desgracado|cuzao|puto|filho da puta|filha da puta)\b/;
+const APELIDO = /\b(fernando|nando|keingeam|kein|monstro|animal|mito|brabo|fera|maluco|doido|parca|parceiro|mano|irmao|veio|vei|cara)\b/;
+const AMISTOSO = /(kk|haha|rsrs|hehe|\b(eae|eai|e ai|fala|salve|oi|ola|opa|iae|beleza|blz|suave|tranquilo|de boa|qual e a boa|como (e que )?(ta|tao|estao|vai|anda)|bora|tmj|saudade)\b)/;
+const OUTRO_ALVO = /\b(aquel\w*|ess[ea]s?|est[ea]s?|ele|ela|eles|elas|dele|dela)\b|\b(o|a|os|as|um|uma) \w+ (e|eh|ta|sao|foi|era)\b/;
+const PARA_ELE = /\b(seu|sua|tu e|tu eh|voce e|vc e|ce e|keingeam|kein|fernando|nando)\b/;
+// devolve { alvo: palavrão dirigido a ele?, resto: o texto sem os palavrões/apelidos de chamar }
+export function lerXingo(texto) {
+  const t = sem(texto), P1 = PALAVRAO.source.slice(3, -3), A1 = APELIDO.source.slice(3, -3);
+  const voc = new RegExp(`^(o|oh|ow|e ai|eae|eai|fala|salve|opa|oi|iae)?[\\s,]*(${P1}|${A1})\\b|,\\s*(${P1}|${A1})\\s*[!?.,]*$|,\\s*(${P1}|${A1})\\s*,`);
+  const tem = PALAVRAO.test(t), chama = voc.test(t);
+  // no privado ele assume que é com ele; só não é quando a frase fala de outra pessoa ("aquele jogador é viado")
+  const alvo = tem && (PARA_ELE.test(t) || chama && PALAVRAO.test(t.match(voc)[0]) || !OUTRO_ALVO.test(t));
+  const resto = t.replace(new RegExp(PALAVRAO.source, 'g'), ' ').replace(chama ? new RegExp(APELIDO.source, 'g') : /$^/, ' ').replace(/[\s,]+/g, ' ').trim();
+  return { tem, alvo, chama, amistoso: AMISTOSO.test(t), resto };
+}
 export function intencao(texto) { const t = sem(texto); for (const [nome, re] of INTENCOES) if (re.test(t)) return nome; return 'outro'; }
 
 // faixas que escolhem a fala: humor (r ruim, n normal, b bom) e relação (e estranho, c conhecido, a amigo, p próximo)
@@ -58,12 +85,20 @@ export class Keingeam {
   entre(a, b) { return a + (b - a) * this.sorte(); }
   pega(lista) { return lista[Math.floor(this.sorte() * lista.length)]; }
   anotar(t, o, texto, extra = {}) { this.s.log.push({ t, o, texto, ...extra }); if (this.s.log.length > 400) this.s.log.splice(0, this.s.log.length - 400); }
+  // conversa inteira à parte (André 24/12: "mapeamento das nossas conversas"): o que ouviu (com a regra que bateu) e o que
+  // respondeu, para o Claude ler e melhorar as falas; não some no meio dos outros eventos do diário
+  anotarConversa(t, e) { const c = (this.s.chat ||= []); c.push({ t, ...e }); if (c.length > K.conversa.registro) c.splice(0, c.length - K.conversa.registro); }
   pessoa(conta, nome) {
     let P = this.s.pessoas[conta];
     if (!P) P = this.s.pessoas[conta] = { conta, nome: nome || conta, apreco: 0, magoa: 0, conhece: false, amigo: false, desde: 0, ultima: 0, ganho: { dia: '', soma: 0 }, mem: [], pedidoT: 0, recusas: 0, bloqueado: 0 };
     if (nome) P.nome = nome;
+    // irmão na vida real (André 24/12: "a amizade vai ser máxima fixa... mesmo que eu xingue ele, mate... sempre vai ser meu
+    // melhor amigo"): apreço no máximo SEMPRE, sem mágoa, sem bloqueio; nada do que o irmão faz baixa isso
+    if (P.irmao || this.ehIrmao(P)) this.irmaoFixo(P);
     return P;
   }
+  irmaoFixo(P) { P.irmao = 1; P.apreco = K.apreco.teto; P.magoa = 0; P.bloqueado = 0; P.conhece = true; }
+  ehIrmao(P) { const n = String(P?.nome || '').trim().toLowerCase(); return !!n && (HISTORIA_KEINGEAM.irmao?.herois || []).includes(n); }
 
   // ---------------- o dia dele ----------------
   // vira o dia: humor novo (parte sorte, parte o que aconteceu ontem), roupa do humor, sessões de jogo do dia, mágoa e apreço esfriam
@@ -91,6 +126,7 @@ export class Keingeam {
       P.magoa = Math.max(0, P.magoa * (1 - K.apreco.magoaDia)); P.recusas = Math.floor((P.recusas || 0) / 2);
       const dias = P.ultima ? (t - P.ultima) / DIA : 0;
       if (P.amigo && dias > K.apreco.esfriaDepois && P.apreco > 0) P.apreco = Math.max(0, P.apreco - K.apreco.esfria * Math.min(5, dias - K.apreco.esfriaDepois));
+      if (P.irmao) this.irmaoFixo(P);
     }
     this.s.dia = { data: hoje, base, saldo: 0, sessoes, roupa: this.escolherRoupa(base), contou: {} };
     this.s.humor = base;
@@ -176,6 +212,7 @@ export class Keingeam {
     }
     P.apreco = lim(P.apreco + a, -100, 100);
     P.magoa = lim(P.magoa + (E.m || 0) - (E.perdoa ? E.perdoa * (1 - K.jeito.orgulhoso * 0.4) : 0), 0, 1);
+    if (P.irmao) this.irmaoFixo(P);
     this.s.humor = lim(this.s.humor + (E.h || 0), -1, 1);
     this.s.dia.saldo += (E.h || 0);
     if (Math.abs(E.a || 0) >= 3 || E.m >= 0.2) { P.mem.push({ t, tipo, lugar: dados.lugar || this.s.lugar }); if (P.mem.length > 12) P.mem.shift(); }
@@ -187,7 +224,7 @@ export class Keingeam {
   // desfaz a amizade quando o apreço cai demais ou a mágoa estoura (André: "se eu fizer merda, ele pode me excluir")
   avaliarAmizade(conta, t) {
     const P = this.s.pessoas[conta], A = K.amizade;
-    if (!P?.amigo) return null;
+    if (!P?.amigo || P.irmao) return null; // o irmão ele nunca tira dos amigos
     if (P.apreco > A.desfaz && P.magoa < A.desfazMagoa) return null;
     P.amigo = false; P.bloqueado = t + A.bloqueioDias * DIA; this.s.dia.saldo -= 0.3;
     this.anotar(t, 'desfez', `tirou ${P.nome} dos amigos`, { conta, apreco: +P.apreco.toFixed(1) });
@@ -232,9 +269,16 @@ export class Keingeam {
   // a fala que ele manda para alguém: devolve { fala, atraso, acao? } ou null (offline, ou não quis responder)
   ouvir(conta, nome, texto, t, ctx = {}) {
     this.acordar(t);
-    if (!this.s.online) return null;
+    if (!this.s.online) { this.anotarConversa(t, { de: nome || conta, ouviu: String(texto).slice(0, 200), it: intencao(texto), off: 1 }); return null; } // fora do jogo: não responde, mas fica no registro
     const P = this.pessoa(conta, nome);
     let it = intencao(texto);
+    { const X = lerXingo(texto);
+      if (X.tem && !X.alvo) it = intencao(X.resto); // palavrão sobre outra coisa: não é com ele
+      else if (X.tem && X.alvo && X.amistoso && (P.amigo || P.apreco >= K.amizade.zoeira)) { const r = intencao(X.resto); it = ['oi', 'comoVai', 'outro', 'risada', 'xingamento'].includes(r) ? 'zoeira' : r; }
+      else if (X.tem && X.alvo) it = 'xingamento';
+      else if (X.chama) { const r = intencao(X.resto); it = r === 'outro' ? 'oi' : r; } // "ô monstro, qual é a boa?": é chamar, não elogio solto
+    }
+    this.anotarConversa(t, { de: nome || conta, ouviu: String(texto).slice(0, 200), it });
     P.ultima = t;
     if (P.esperando && t > P.esperando.fim) P.esperando = null;
     P.viuHoje = this.s.dia.data; P.ultimaPuxada = Math.max(P.ultimaPuxada || 0, t - 20 * 60e3); // já conversaram hoje: não chega dando oi de novo
@@ -331,11 +375,13 @@ export class Keingeam {
     }
     const C = K.conversa, atraso = this.entre(...C.reage) + texto.length / this.entre(...C.digita) + (this.s.atividade === 'cacar' ? this.sorte() * C.ocupado : 0);
     this.anotar(t, 'fala', texto, { para: P?.nome, chave });
+    this.anotarConversa(t, { para: P?.nome, disse: texto, chave });
     return { fala: texto, atraso: Math.round(atraso * 10) / 10 };
   }
   preencher(txt, P, m = null) {
-    const roupa = LORE.pecas[this.s.dia?.roupa]?.[0]?.toLowerCase() || 'roupa nova';
-    return txt.replace(/\{nome\}/g, P?.nome || 'você').replace(/\{atividade\}/g, ATIVIDADES[this.s.atividade] || 'andando por aí')
+    const V = HISTORIA_KEINGEAM, roupa = LORE.pecas[this.s.dia?.roupa]?.[0]?.toLowerCase() || 'roupa nova';
+    return txt.replace(/\{idade\}/g, String(V.idade)).replace(/\{nomeReal\}/g, V.nomeReal).replace(/\{profissao\}/g, V.profissao).replace(/\{cidade\}/g, V.cidade).replace(/\{cachorro\}/g, V.cachorro?.nome || '').replace(/\{esposa\}/g, V.esposa || '').replace(/\{apelido\}/g, V.apelido || V.nomeReal)
+      .replace(/\{nome\}/g, () => (P?.irmao && this.sorte() < (HISTORIA_KEINGEAM.irmao?.chance ?? 0)) ? HISTORIA_KEINGEAM.irmao.apelido : (P?.nome || 'você')).replace(/\{atividade\}/g, ATIVIDADES[this.s.atividade] || 'andando por aí')
       .replace(/\{lugar\}/g, m?.lugar || this.s.lugar || 'Clareira').replace(/\{nivel\}/g, String(this.s.nivel)).replace(/\{roupa\}/g, roupa)
       .replace(/\{arma\}/g, this.s.arma === 'Magia' ? 'cajado' : this.s.arma === 'Espada' ? 'espada' : 'caçar')
       .replace(/\{armaGosto\}/g, this.s.arma === 'Magia' ? 'Cajado. Bater de perto é pra quem não sabe mirar kk' : this.s.arma === 'Espada' ? 'Espada. Nada de cajado, isso é pra quem tem medo de chegar perto.' : 'Ainda tô testando espada e cajado. O que render mais eu fico.');
