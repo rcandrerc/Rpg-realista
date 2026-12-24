@@ -173,6 +173,28 @@ const BRUTO = {
     '* *|Tô falando de caçar junto. Bora ou não?', 'b ap|Caça junto, {nome}! Vem ou não vem? kk', 'n ap|Então, bora caçar?', 'r *|Era só pra caçar. Quer ou não?',
     'b p|Foco, {nome} kk bora caçar comigo?', 'n p|Tô te chamando pra caçar, perobo. Vem?',
   ],
+  // memória da semana: {coisa} = o assunto, {quando} = hoje/ontem/anteontem/uns dias atrás
+  lembraSim: [
+    '* *|Lembro sim, tu falou de {coisa} {quando}.', 'b *|Claro! Aquele papo de {coisa}, {quando}. E aí?', 'n *|Lembro. Tu tava falando de {coisa} {quando}.',
+    'r *|Lembro, {coisa}. Falou {quando}.', 'b p|Lógico, {nome}. {coisa}, {quando}. Deu no que?', 'n ap|Lembro sim. E esse lance de {coisa}, resolveu?',
+  ],
+  lembraFundo: [
+    '* *|Claro, tu vive falando de {coisa} kk', 'b *|Esquecer como? {coisa} é contigo mesmo kk', 'n ap|Lógico. Tu e esse teu {coisa}.',
+    'b p|Kkkk {nome}, tu e {coisa}. Lembro sempre.', 'r *|Lembro. Tu fala disso direto.',
+  ],
+  lembraNao: [
+    '* *|{coisa}? Não lembro não. Me fala de novo.', 'n *|Falou comigo de {coisa}? Passou batido, foi mal.', 'b *|Rapaz, não lembro. Conta de novo aí kk',
+    'r *|Não lembro.', 'n p|Se falou, esqueci, {nome}. Conta aí.',
+  ],
+  lembraVoce: ['* *|Lembro de você sim.', 'b *|Claro que lembro, {nome}!', 'n *|Lembro. A gente já jogou junto.', 'r *|Lembro.'],
+  puxaAssunto: [
+    'n ap|E aquele lance de {coisa} que tu falou {quando}?', 'b ap|Ei, e o {coisa}? Tu tinha falado {quando}.', 'b p|{nome}, deu certo o negócio de {coisa}?',
+    'n p|Fiquei pensando no que tu falou de {coisa} {quando}.', 'n c|E o {coisa}, tu falou {quando}. Como ficou?',
+  ],
+  temaDeNovo: [
+    '* *|Lá vem tu com {coisa} de novo kk', 'b *|Tu e {coisa}, hein kk', 'n ap|{coisa} de novo? Já virou tua marca.', 'b p|Kkk {nome}, sabia que ia falar de {coisa}.',
+    'r *|De novo {coisa}...',
+  ],
   inglesAntes: ['* *|Kkk inglês agora?', '* *|Hã, inglês? Tá.', '* *|Entendi só um pouco kk', '* *|Tá chique, falando inglês kk'],
   outro: [
     '* e|Hm?', '* e|Ok.', 'n c|Ah, entendi.', 'b c|Kkk tá certo.', 'r c|Uhum.', 'n c|Sei.',
