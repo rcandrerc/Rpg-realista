@@ -154,6 +154,8 @@ export const KeingeamMundo = {
     let e = k.alvo && this.inimigos.find((o) => o.id === k.alvo && !o.morto);
     if (!e) {
       if (k.alvo) { const A = k.cab.s.armas?.[k.modo]; if (A && this.tempo - (k.bateuT ?? -99) < 4) A.abates++; k.alvo = null; }
+      // trocando ou com troca esperando a luta acabar: termina a luta de agora e não puxa bicho novo (como gente)
+      if (j.troca || (k.trocaEspera && k.trocaEspera === j.pedidoTroca && j.pedidoTroca.ate >= this.tempo)) { if (j.leveRota) this.leveParar(K.id, null); return; }
       e = this.presaKeingeam(j, centro);
       if (!e) { if (dist(centro, j) > 12 && !j.leveRota) this.leveIrKein(j, { x: centro.x, z: centro.z }); return; }
       k.alvo = e.id; this.leveMirar(K.id, e.id);
@@ -302,14 +304,19 @@ export const KeingeamMundo = {
   trocaKeingeam(j, t) {
     const k = this.kein, J2 = J.troca, p = j.pedidoTroca;
     if (p && p.ate >= this.tempo && k.trocaVista !== p && !j.troca) {
-      k.trocaVista = p;
-      const o = this.jogadores.get(p.de); if (!o) return;
+      const o = this.jogadores.get(p.de); if (!o) { k.trocaVista = p; return; }
       const P = k.cab.pessoa(o.conta, o.nome), quer = (P.amigo || P.apreco >= J2.aceita) && P.magoa < 0.4;
-      if (!quer || this.emCombate(j)) {
-        this.troca(j.id, { acao: 'recusar', com: p.de });
-        const f = k.cab.falar(quer ? 'trocaOcupado' : 'trocaNao', P, t); if (f?.fala) this.dizerKeingeam(o.conta, f.fala, f.atraso, 'pm');
+      if (!quer) {
+        k.trocaVista = p; this.troca(j.id, { acao: 'recusar', com: p.de });
+        const f = k.cab.falar('trocaNao', P, t); if (f?.fala) this.dizerKeingeam(o.conta, f.fala, f.atraso, 'pm');
         return;
       }
+      // no meio da luta: avisa uma vez ("já já") e aceita quando a luta acabar, se o pedido ainda valer (como gente)
+      if (this.emCombate(j)) {
+        if (k.trocaEspera !== p) { k.trocaEspera = p; const f = k.cab.falar('trocaOcupado', P, t); if (f?.fala) this.dizerKeingeam(o.conta, f.fala, f.atraso, 'pm'); }
+        return;
+      }
+      k.trocaVista = p;
       k.trocaAntes = { ouro: j.prog.ouro || 0, itens: j.prog.mochila.reduce((s, x) => s + (x ? x.n || 1 : 0), 0), conta: o.conta, nome: o.nome, desde: this.tempo };
       this.troca(j.id, { acao: 'aceitar', com: p.de });
       if (!j.troca) k.trocaAntes = null;

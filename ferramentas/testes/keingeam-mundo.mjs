@@ -113,9 +113,12 @@ ok(!!a.time && a.time === j.time, 'aceita o convite para o time');
 // 6b) troca (André 24/12: "tô dando trade para ele, ele não aceita"): amigo dá um item, ele aceita, tranca, confirma e guarda
 {
   a.x = j.x + 1; a.z = j.z; a.troca = null; j.troca = null; a.trocaPedidoT = -99; w.k.alvo = null;
+  // a troca é o assunto aqui, não a luta: começa com vida cheia e sem bicho em volta (lutando, fugir desfaz a troca pela distância)
+  j.vida = j.vidaMax; w.k.recuando = false; for (const e of w.s.inimigos) if (!e.morto && Math.hypot(e.x - j.x, e.z - j.z) < 45) { e.x += 400; e.z += 400; e.alvo = null; }
   const ouroK = j.prog.ouro || 0; a.prog.ouro = 500; const ap0 = P.apreco;
   w.s.troca('A', { acao: 'pedir', com: K.id });
-  w.segundos(2);
+  w.segundos(2); // lutando: avisa "já já" e aceita quando a luta acaba (o pedido vale uns segundos)
+  for (let i = 0; i < 30 && !a.troca && j.pedidoTroca?.ate >= w.s.tempo; i++) w.segundos(1);
   ok(!!a.troca && a.troca === j.troca, 'aceita o pedido de troca do amigo');
   if (a.troca) { w.s.troca('A', { acao: 'ouro', n: 120 }); w.s.troca('A', { acao: 'trancar', v: true }); w.segundos(4); w.s.troca('A', { acao: 'confirmar' }); w.segundos(6); }
   ok((j.prog.ouro || 0) === ouroK + 120 && !j.troca, `troca concluída: o ouro foi para ele (${ouroK} -> ${j.prog.ouro})`);
