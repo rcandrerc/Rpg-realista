@@ -3856,13 +3856,14 @@ export const taxaTotem = (de, para) => {
 export const totemPerto = (x, z, r = TOTENS.usar) => TOTENS.lista.find((t) => Math.hypot(t.x - x, t.z - z) < r) || null;
 // o totem mais próximo de (x, z) (André 2026-11-24: ao morrer renasce no totem mais perto de onde caiu, não no último tocado)
 export const totemMaisPerto = (x, z) => TOTENS.lista.reduce((m, t) => (!m || Math.hypot(t.x - x, t.z - z) < Math.hypot(m.x - x, m.z - z) ? t : m), null);
-// Base do clã segura (André 2026-11-24: "a área dentro da nossa base deve ser safe igual os totens, somente a área da
-// base mesmo, sem raio de segurança"): os retângulos de cada base (o centro no nível de agora e os lotes abertos, sem
-// folga em volta), refeitos por Base.refazerBases (shared/base.js). Valem as mesmas regras do totem (abaixo).
+// Base do clã segura (André 2026-11-24: "a área dentro da nossa base deve ser safe igual os totens"). A base virou a cidade
+// e a área segura é a terra da cidade inteira (André 2026-12-24: "dentro da minha vila não seria safe?"): o círculo de cada
+// cidade no raio da Era (shared/cidade.js raioCidade), sem folga em volta, refeito por Base.refazerBases (shared/base.js).
+// Valem as mesmas regras do totem (abaixo).
 export const AREAS_SEGURAS_BASE = [];
 // bases sem lenha (DESPENSA.lenha): a chave B.k; deixam de ser área segura até a lenha chegar (shared/cla.js)
 export const BASES_FRIAS = new Set();
-export const naBaseSegura = (x, z) => AREAS_SEGURAS_BASE.some((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1 && !BASES_FRIAS.has(r.k));
+export const naBaseSegura = (x, z) => AREAS_SEGURAS_BASE.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 <= c.r * c.r && !BASES_FRIAS.has(c.k));
 // dentro da área segura de algum totem (ou de uma base de clã)?
 export const naAreaSegura = (x, z) => TOTENS.lista.some((t) => Math.abs(t.x - x) < TOTENS.seguro && Math.abs(t.z - z) < TOTENS.seguro && Math.hypot(t.x - x, t.z - z) < TOTENS.seguro) || naBaseSegura(x, z);
 // ---------- Mini vilas do mundo grande (história v2, Entrega 3; André 2026-11-11) ----------
