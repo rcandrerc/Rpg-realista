@@ -458,7 +458,14 @@ func plantar(s: String) -> void:
 		return
 	var q = _area_mais_perto(hp)
 	if q == null:
-		m.hud.aviso("Nenhum lugar livre para plantar por perto")
+		# longe das fazendas (André 2026-12-24, "no free spot to plant"): o herói vai até a fazenda mais perto
+		var f := _fazenda_mais_perto(hp)
+		if f.is_empty() or m.rota == null:
+			m.hud.aviso("Planta-se só nas fazendas da Clareira e do Juncal ou na terra da sua cidade")
+			return
+		m.hud.aviso("Aqui não dá para plantar: indo para a " + str(f.nome))
+		m.rota.ir(m.rota.planejar(f.p), "Indo para a " + str(f.nome))
+		indo_area = f.p
 		return
 	var alvo := _meio(q)
 	_alvo_terreno = null
@@ -469,6 +476,15 @@ func plantar(s: String) -> void:
 	if m.rota:
 		m.rota.ir(m.rota.planejar(alvo), "Indo para um lugar de plantar")
 		indo_area = alvo
+
+# as fazendas de plantio (shared/dados.js FAZENDAS_PLANTIO: mudou lá, mude aqui): só nelas e na terra da cidade se planta
+const FAZENDAS := [["Fazenda da Clareira", Vector2(-106, -83)], ["Fazenda do Juncal", Vector2(-34, 649)]]
+func _fazenda_mais_perto(hp: Vector2) -> Dictionary:
+	var r := {}
+	for f in FAZENDAS:
+		if r.is_empty() or hp.distance_to(f[1]) < hp.distance_to(r.p):
+			r = {"nome": f[0], "p": f[1]}
+	return r
 
 # tem quadrado de plantar perto do ponto? (o martelo do topo abre a Fazenda aqui)
 func area_perto(p: Vector2, raio := PERTO_AREA) -> bool:
