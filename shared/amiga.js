@@ -543,7 +543,10 @@ export const Amiga = {
     const v = ia.viagem, vw = v?.rota?.[v.i];
     const alvo = ia.portao?.[0] || (ia.fase === 'andar' && !v && !ia.av && ia.rota?.[0]) || ia.mira || (vw && Number.isFinite(vw.x) ? vw : null); // "andar" pela estrada: o ponto da viagem (muroBaseAmiga)
     if (alvo && Math.hypot(alvo.x - j.x, alvo.z - j.z) < Q.raio + 0.5) return; // já está no ponto (encostado no carrinho, no baú, no dono)
-    if (this.todos?.().some((o) => o !== j && !o.morto && Math.hypot(o.x - j.x, o.z - j.z) < 1.5)) return; // gente colada nele: não é parede
+    // gente colada nele: não é parede. Menos outro bot que também quer andar: dois bots presos juntos no mesmo canto se
+    // seguravam um ao outro para sempre (2026-12-24, teste dungeon-cla-bots: Cecília e Sabrina 50 s grudadas num canto da Fenda)
+    const querAndar = (o) => o.ia && o.entrada && Math.hypot(o.entrada.mx, o.entrada.mz) > 0.15;
+    if (this.todos?.().some((o) => o !== j && !o.morto && !querAndar(o) && Math.hypot(o.x - j.x, o.z - j.z) < 1.5)) return;
     const dx = alvo ? alvo.x - j.x : e.mx, dz = alvo ? alvo.z - j.z : e.mz;
     const naAgua = fundoAgua(j.x, j.z) > AGUA.peito - 0.3;
     // nunca atravessa a paliçada ou o muro de uma base: do lado de fora fica fora, de dentro fica dentro (para sair, o portão)
@@ -3281,7 +3284,7 @@ export const Amiga = {
   // clã bot só sem ordem (fn Livre). Recruta do jogador que caiu no Livre por falta de vigor também conta (não planta sem vigor)
   livreDeFatoAmiga() { return this.modoLivreAmiga(); // regra única (2026-12-02): o mesmo Livre de todos (modoLivreAmiga)
   },
-  // tem vigor para plantar? As 10 do dia são "sem exceção" (André 2026-12-01): usa o vigor dele, não só os 20% do Livre
+  // tem vigor para plantar? As do dia são "sem exceção" (André 2026-12-01): usa o vigor dele, não só os 20% do Livre
   // (CLA.livreVigor); cada árvore gasta PLANTIO.vigor (1, André manteve 2026-12-01)
   vigorPlantioAmiga(j) { return !PLANTIO.vigor || vigorAgora(j.prog.vigor) >= PLANTIO.vigor; },
   // quantas ele já plantou hoje (dia de Brasília) nas áreas de plantio e quantas mudas dele ainda crescem
@@ -3313,7 +3316,7 @@ export const Amiga = {
     if (doBau && guardar(m, { k: 'semente_' + doBau, n: 1 })) { tirar(B.itens, 'semente_' + doBau, 1); this.mexeuBau?.(B); return doBau; }
     const preco = (s) => precoLoja(LOJA.find((o) => o.k === 'semente_' + s), 1) || 10;
     const s = [...L].sort((a, b) => preco(a) - preco(b))[0];
-    // "plantar as 10 por dia, sem exceção" (André 2026-12-01): sem ouro dele, a semente sai do cofre do clã (clã bot: do líder)
+    // "plantar as do dia, sem exceção" (André 2026-12-01): sem ouro dele, a semente sai do cofre do clã (clã bot: do líder)
     // clã bot: do cofre do clã e, se faltar, da bolsa do líder (antes só a bolsa do líder, que fica vazia: ele põe o ouro no cofre)
     const meu = j.prog.ouro >= preco(s), doBot = !meu && K?.bot && K.E && (K.E.cofre | 0) + (K.corpo?.prog.ouro | 0) >= preco(s);
     const paga = meu ? j.prog : doBot ? 'bot' : K && !K.bot && K.c && (K.c.cofre | 0) >= preco(s) ? K.c : null;

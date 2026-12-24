@@ -5144,7 +5144,7 @@ func _mira_mover(B: Dictionary, Ci: Dictionary, p: Vector3) -> void:
 	var T: Dictionary = D.cidade.predios[k]
 	var x := roundf(p.x)
 	var z := roundf(p.z)
-	var gi := 0 if bool(T.get("semGiro", false)) else giro # a forja não gira
+	var gi := 0 if bool(T.get("semGiro", false)) else giro
 	var mot := motivo_cidade(B, k, x, z, gi, _movendo)
 	if mot == "":
 		mot = _choca_planta(k, x, z, gi, _movendo)
@@ -5257,7 +5257,7 @@ func _mira_cidade(p: Vector3) -> void:
 		return
 	# o que está guardado no martelo volta de graça; sem guardado, é obra NOVA (André 2026-12-23: pôs 4 praças achando que era a mesma)
 	b_ok.text = Idioma.frase("Pôr guardado") if _guardados(k) > 0 else Idioma.frase("Construir obra nova")
-	var r := 0 if bool(D.cidade.predios[k].get("semGiro", false)) else giro # a forja não gira (as peças dela ficam de frente)
+	var r := 0 if bool(D.cidade.predios[k].get("semGiro", false)) else giro
 	var x := roundf(p.x)
 	var z := roundf(p.z)
 	var mot := motivo_cidade(B, k, x, z, r)

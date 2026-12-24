@@ -7563,7 +7563,6 @@
     "nome": "Forja do Clã",
     "m": "forja",
     "esc": 1.4,
-    "semGiro": 1,
     "unico": 1,
     "custo": {
      "madeira": 40,

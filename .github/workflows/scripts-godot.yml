@@ -5,10 +5,10 @@ name: Scripts do Godot
 
 on:
   pull_request:
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/rota/carrinho-parado.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/testes/chao_cidade_blocos.gd', 'ferramentas/rota/carrinho-parado.gd', '.github/workflows/scripts-godot.yml']
   push:
     branches: [main]
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/rota/carrinho-parado.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/testes/chao_cidade_blocos.gd', 'ferramentas/rota/carrinho-parado.gd', '.github/workflows/scripts-godot.yml']
   workflow_dispatch:
 
 permissions:
@@ -135,6 +135,11 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/terra_fazenda_pedacos.gd > /tmp/terra_fazenda.log 2>&1 && ok=1 || ok=0
           grep -E "^(TERRA_FAZENDA|FALHOU|ok )" /tmp/terra_fazenda.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/terra_fazenda.log; exit 1; }
+      - name: Chão pintado da cidade em blocos (pincelada de rua não trava; malha igual à feita do zero)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/chao_cidade_blocos.gd > /tmp/chao_blocos.log 2>&1 && ok=1 || ok=0
+          grep -E "^(CHAO_CIDADE_BLOCOS|FALHOU|ok )" /tmp/chao_blocos.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/chao_blocos.log; exit 1; }
       - name: Toco sem travada (contas do corte no fundo, iguais às do quadro)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/toco_previo.gd > /tmp/toco_previo.log 2>&1 && ok=1 || ok=0
