@@ -158,6 +158,19 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   for (let i = 0; i < 200; i++) { if (k.preencher('{nome}', P) === 'perobo') perobo++; if (k.preencher('{nome}', Q) === 'perobo') outro++; }
   ok(perobo > 20 && perobo < 180 && outro === 0, `só o Yukmei é chamado de perobo (${perobo}/200)`);
 }
+// 9f) André 24/12: "do u like banana" -> "Verdade kk" não dá. Gosta de X dá opinião (a mesma sempre), pergunta que ele não
+// entende não leva concordância, e inglês ele percebe
+{
+  const t = T0 + 23 * H, k = online(new Keingeam(null, 4), t); k.pessoa('acc-y', 'Yukmei');
+  const r1 = k.ouvir('acc-y', 'Yukmei', 'do u like banana', t), r2 = k.ouvir('acc-y', 'Yukmei', 'você gosta de banana?', t + 60e3);
+  const ch = k.s.chat.filter((c) => c.chave).map((c) => c.chave);
+  ok(/banana|Banana|Normal|Curto|Não muito|Gosto/.test(r1?.fala || '') && ch[0] === ch[1] && /^gosta/.test(ch[0]), `gosta de banana: opinião, igual nas duas vezes (${r1?.fala} | ${r2?.fala})`);
+  const r3 = k.ouvir('acc-y', 'Yukmei', 'qual o sentido da vida?', t + 2 * 60e3);
+  ok(FALAS.naoSei.some((f) => r3?.fala?.startsWith(f.t.split('{')[0])) && !FALAS.outro.some((f) => f.t === r3?.fala), `pergunta que não entende: não concorda (${r3?.fala})`);
+  k.ouvir('acc-y', 'Yukmei', 'how are you', t + 3 * 60e3);
+  ok(k.s.chat.filter((c) => c.chave).slice(-1)[0]?.chave === 'ingles', 'inglês: ele percebe');
+  ok(intencao('vc gosta de plantas?') === 'plantas', 'plantas continua com a resposta da história');
+}
 // 10) o simulado roda inteiro (3 dias, 5 jogadores falsos)
 {
   const saida = execFileSync(process.execPath, [new URL('../keingeam/simulado.mjs', import.meta.url).pathname, '3', '1'], { encoding: 'utf8' });
