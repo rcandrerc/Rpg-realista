@@ -1917,13 +1917,15 @@ export const KEINGEAM = {
   // o que cada coisa vale (apreço, humor de -1 a 1, mágoa 0 a 1)
   eventos: {
     conversa: { a: 0.4 }, risada: { a: 0.3, h: 0.04 }, elogio: { a: 1, h: 0.08 }, obrigado: { a: 0.5, h: 0.03 },
-    lutaramJuntos: { a: 1.5, h: 0.05 }, ajudou: { a: 3, h: 0.1 }, salvou: { a: 6, h: 0.15 }, presente: { a: 4, h: 0.12 },
+    lutaramJuntos: { a: 1, h: 0.03 }, ajudou: { a: 3, h: 0.1 }, salvou: { a: 6, h: 0.15 }, presente: { a: 4, h: 0.12 },
     desculpa: { a: 1, h: 0.03, perdoa: 0.35 },
     ignorou: { a: -1, h: -0.05, m: 0.05 }, roubouKill: { a: -2, h: -0.08, m: 0.08 }, xingou: { a: -5, h: -0.2, m: 0.3 },
     deixouMorrer: { a: -4, h: -0.12, m: 0.2 }, abandonou: { a: -6, h: -0.15, m: 0.3 }, recusouSempre: { a: -0.5, h: -0.03 },
     removeu: { a: -20, h: -0.3, m: 0.6 },
   },
-  amizade: { aceita: 12, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 10 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
+  // André 2026-12-24: aceita a amizade cedo (uns 5 min fazendo algo junto, como gente que aceita quem falou com ela no jogo),
+  // mas ser amigo não obriga a nada: time e ajuda continuam pelo apreço (decidirConvite)
+  amizade: { aceita: 2, recusaPesa: 0.5, humorPesa: 3, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 3 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
   humor: { volta: 0.15, sorteio: 0.35, ontem: 0.3 }, // volta: quanto por hora o humor volta ao do dia; sorteio: quanto o dia muda sozinho
   conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18 }, // letras por s, s, s, falas, s
   dia: { acorda: [7, 10], sessoes: [2, 4], sessao: [40, 150], ultimaAte: 25, // h, sessões no dia, min, hora (25 = 1h da manhã)
@@ -1941,8 +1943,9 @@ export const KEINGEAM = {
     campoLonge: 260, campoAcima: 0, presaAcima: 1, // campo até campoLonge m e até campoAcima nível acima do dele; monstro até presaAcima acima
     testaArma: { troca: 6, min: 12 }, // no começo alterna espada e cajado a cada troca min de jogo; com min min de cada, fica com a que rendeu mais (abates/min, mortes pesam)
     trava: { seg: 15, raio: 1.5, pulo: 5, desiste: 3 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
-    lutaJunto: { raio: 15, entre: 15 * 60 }, // lutou perto de alguém da mesma raça: conta como luta junto (no máximo 1 vez a cada entre s)
+    lutaJunto: { raio: 15, entre: 2 * 60 }, // lutou perto de alguém da mesma raça: conta como luta junto (no máximo 1 vez a cada entre s)
     salvar: 30, // s entre os saves
+    conversaParado: 20, // s parado e virado para quem falou com ele no Local, depois de responder (se não entrar em combate)
   },
 };
 
