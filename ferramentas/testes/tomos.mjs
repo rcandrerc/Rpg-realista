@@ -1,5 +1,6 @@
 // Tomos (André 2026-11-07): o drop sorteia entre os níveis que a skill ainda vai precisar (VI ao X),
 // não só o próximo. Uso: node ferramentas/testes/tomos.mjs
+import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
 import { Simulacao, MAPA_CLAREIRA, HABS } from '../../shared/index.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA), j = s.adicionarJogador('T', 'Teo');

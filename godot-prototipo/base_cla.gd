@@ -349,6 +349,15 @@ func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> 
 	var bx := float(B.x)
 	var bz := float(B.z)
 	var alt := {} # Vector2i (meio metro) -> altura: cada ponto uma vez só
+	var predios: Array = [] # as caixas dos prédios (a Casa do Governador também), em metros a partir do centro da base
+	var Bc = B.get("cid")
+	if m.get("construcao") != null and Bc is Dictionary:
+		var rets: Array = m.construcao._rets_sem_cidade(B)
+		for o in Bc.get("pr", []):
+			if m.P.dados.cidade.predios.has(str(o[0])):
+				rets.append(m.construcao._ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])))
+		for rc: Rect2 in rets:
+			predios.append(Rect2(rc.position - Vector2(bx, bz), rc.size).grow(-0.15))
 	for t in [1, 2, 3]:
 		var minhas_c: Array = cel.keys().filter(func(c): return int(cel[c]) == t)
 		var minhas_p: Array = pts.keys().filter(func(c): return int(pts[c]) == t)
@@ -356,6 +365,9 @@ func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> 
 			continue
 		# distância com sinal até a borda do pintado deste tipo (x, z: metros a partir do centro da base)
 		var campo := func(x: float, z: float) -> float:
+			for rp: Rect2 in predios: # o chão de dentro do prédio não leva rua pintada (André 2026-12-24)
+				if rp.has_point(Vector2(x, z)):
+					return -9.0
 			var sd := -9.0
 			if not minhas_c.is_empty():
 				var ci := roundi(x / G)

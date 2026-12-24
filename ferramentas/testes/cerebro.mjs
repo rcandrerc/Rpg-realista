@@ -2,6 +2,7 @@
 // cajado pela situação, recuar do golpe carregado, proteger aliado, poção e Cura. Uso: node ferramentas/testes/cerebro.mjs
 import { Simulacao, MAPA_CLAREIRA, AMIGA, DARIO, CEREBRO } from '../../shared/index.js';
 import { confere, decidir, ordenarRegras, limites, escolherArma } from '../../shared/cerebro.js';
+import { custoMs } from '../ci/custo.mjs';
 import './_amizade-antiga.mjs'; // o time com a Cecília e o Dario é do jeito antigo (antes do soldado de 2026-11-22)
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -68,15 +69,9 @@ ok(pocoes === 0 || depois < pocoes, `pouca vida: bebeu poção (${pocoes} -> ${d
 const b = s.amigoIaDe(DARIO.id).amiga;
 ok(b && typeof s.amigoIaDe(DARIO.id).cerebroAmiga === 'function' && AMIGA.id in CEREBRO.jeitos && DARIO.id in CEREBRO.jeitos, 'Dario e Cecília com jeito próprio no mesmo cérebro');
 // custo: 40 decisões de NPC
-// aquece o JIT e mede em 5 lotes de 1000, valendo o melhor: no CI os testes rodam 4 de cada vez na mesma máquina e um
-// lote só media a máquina ocupada (0,21 ms lá contra 0,07 ms numa máquina livre, com o mesmo código)
-for (let i = 0; i < 1000; i++) { a.ia.cerT = 0; a.ia.cer = null; s.cerebroAmiga(a, d, e); }
-let ms = Infinity;
-for (let lote = 0; lote < 5; lote++) {
-  const t0 = performance.now();
-  for (let i = 0; i < 1000; i++) { a.ia.cerT = 0; a.ia.cer = null; s.cerebroAmiga(a, d, e); }
-  ms = Math.min(ms, (performance.now() - t0) / 1000);
-}
+// mede em TRABALHO, não em relógio (24/12, ferramentas/ci/custo.mjs): no CI os testes rodam 4 de cada vez na mesma máquina e
+// o relógio media a fila dela (0,41 ms lá contra 0,14 ms numa máquina livre, com o mesmo código, falhando PRs sem erro)
+const ms = custoMs(() => { a.ia.cerT = 0; a.ia.cer = null; s.cerebroAmiga(a, d, e); }, { n: 300, lotes: 9 });
 // 0,2 -> 0,4 ms (André 2026-12-20, 3 grupos de 11 por campo): a Cecília do teste está dentro de uma clareira, que passou de 11 para 33
 // monstros à vista; o custo da decisão sobe com o que ela enxerga (0,05 -> 0,14 ms numa máquina livre). Fora de campo não mudou
 ok(ms < 0.4, `uma decisão custa ${ms.toFixed(4)} ms (40 NPCs x 4 por s = ${(ms * 160).toFixed(2)} ms por s)`);

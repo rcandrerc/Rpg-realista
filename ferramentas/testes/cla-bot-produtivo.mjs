@@ -6,6 +6,7 @@
 //    loop). Agora caça no campo do nível dele.
 // 4) totem: a Geada nunca viaja para o totem da Clareira (renascer lá continua valendo).
 // Uso: node ferramentas/testes/cla-bot-produtivo.mjs
+import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, TOTENS, BOT_MORTES, LOJA, NPC_VIDA } from '../../shared/index.js';
 import { sortearRecruta } from '../../shared/cla.js';
 import { contar } from '../../shared/progresso.js';

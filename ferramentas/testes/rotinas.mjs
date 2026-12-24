@@ -2,6 +2,7 @@
 // volta no horário dele, com um atraso só dele, prefere uma faixa de campo, fica num canto da vila, e quem gosta de
 // pescar, minerar ou cortar lenha vai fazer isso. Roda um dia de jogo (4h às 23h) e confere que eles se espalham.
 // Uso: node ferramentas/testes/rotinas.mjs
+import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
 import { Simulacao, MAPA_CLAREIRA, NPC_VIDA, ITENS } from '../../shared/index.js';
 import { rotinaDe, naHoraDe } from '../../shared/amiga.js';
 import { NPCS_NO_MUNDO } from '../../shared/dados.js'; NPCS_NO_MUNDO.aventureiros = null; // aqui o teste usa os 20 (no jogo andam só os de NPCS_NO_MUNDO)
