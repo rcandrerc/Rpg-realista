@@ -126,6 +126,9 @@ O app 5890 pediu ~500 MB no celular do André. Duas causas somadas:
    do limite, baixa o completo. `godot-prototipo/juntar_atualizacoes.gd` junta esses deltas num pacote só com a versão mais nova
    de cada arquivo, com o jogo aberto, e zera a conta. Chega por atualização, sem APK novo. Teste:
    `ferramentas/testes/juntar_atualizacoes.gd`.
+3. **Build velho publicado por cima do novo** (no mesmo dia, 17:40). A fila do pacote anda por ordem de chegada: o 5924
+   exportou modelos, chegou depois do 5925 e desfez a vila; o 5930 mandou tudo de novo (19 MB por vez, 38 MB à toa).
+   O `publicar-conteudo.sh` agora não publica se a versão no ar é maior. Teste: `ferramentas/testes/atualizacao-em-ordem.mjs`.
 
 Ainda baixa o completo: instalação nova e celular que ficou sem abrir enquanto saíram dois completos novos (a ponte só
 liga o último ao novo). Delta grande sem motivo: veja a lista do pacote (nomes e md5) e "Modelos que mudaram" no log.

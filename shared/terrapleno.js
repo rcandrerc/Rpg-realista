@@ -14,7 +14,7 @@ import { CLA } from './dados.js';
 import { gradeDoMundo, alturaOrigGrade, aplicarChaoBases, chaoAplicado } from './relevo.js';
 
 // nucleo: raio (m) do miolo da cidade que é sempre plano; beira: até onde a estrada e a água mexem na terra dela (fatorMiolo)
-export const TERRAPLENO = { meio: 33, nucleo: 40, beira: 32, rampa: 0.25, wMin: 6, wMax: 90, yMin: 1.8, portao: 19, larg: 5.6, borda: 11, busca: 420, subida: 0.12, aterro: 5 };
+export const TERRAPLENO = { meio: 33, nucleo: 40, nucleoViz: 30, beira: 32, rampa: 0.25, wMin: 6, wMax: 90, yMin: 1.8, portao: 19, larg: 5.6, borda: 11, busca: 420, subida: 0.12, aterro: 5 };
 
 const sv = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
 export const ruidoChao = (x, z) => 0.6 * Math.sin(x * 0.21 + z * 0.13) + 0.4 * Math.sin(z * 0.29 - x * 0.17);
@@ -46,7 +46,7 @@ export function nivelDaBase(B, protegidos = [], meio = TERRAPLENO.meio) {
   let wmax = T.wMax;
   for (const c of protegidos) {
     const ex = Math.max(Math.abs(c.x - B.x) - meio, 0), ez = Math.max(Math.abs(c.z - B.z) - meio, 0);
-    wmax = Math.min(wmax, Math.hypot(ex, ez) - c.r);
+    wmax = Math.min(wmax, Math.hypot(ex, ez) - c.r0); // a rampa vai até a borda de verdade do lugar (base.js proibido)
   }
   return { y: +y.toFixed(2), wmax: +Math.max(0, wmax).toFixed(1) };
 }
@@ -166,7 +166,7 @@ export function aplainar(G, ed, x, z, y, wmax, meio = TERRAPLENO.meio, antes = [
     }
     if (dn < Infinity) {
       const Wn = Math.min(T.wMax, Math.max(T.wMin, Math.abs(v - yn) / T.rampa));
-      if (dn < Wn) v = yn + (v - yn) * Math.max(sv(dn / Wn), fatorMiolo(dn, c, d));
+      if (dn < Wn) v = yn + (v - yn) * Math.max(sv(dn / Wn), fatorMiolo(dn, c + T.nucleo - T.nucleoViz, d));
     }
     const f = Math.max(fatorEstrada(G, DE[k], v - cur), fatorMiolo((DE[k] * G.passo) / 3 - G.passo, c, d));
     const q = (j - j0) * A.w + i - i0;
