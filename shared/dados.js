@@ -6058,16 +6058,17 @@ export const ENCOMENDA = {
 // Pack com os bots (André 2026-11-21: "eu crafto um pack, ponho no chão e falo pega pack pra mim; posso pedir pra ajudar
 // a abastecer o navio/carrinho ou levar nas costas"). Só na pt dele (o bot anda junto). O pack é dele: na entrega, o
 // ouro, os pontos de Mercador e a missão vão pra ele. raio: m em volta dele onde o bot procura pack no chão; tempo: s
-// até o bot desistir de chegar (e dizer). palavras: o que ele pede em cada caso.
+// até o bot desistir de chegar (e dizer). palavras: o que ele pede em cada caso, em português e em inglês (André 2026-12-24:
+// "esses comandos funcionam em inglês também?"; "give me the pack", "drop the pack"...). O resto (pegar) é o padrão.
 export const PACK_BOT = {
   raio: 15, tempo: 90,
   palavras: {
-    carrinho: ['carrinho', 'carroca', 'carroça', 'carreta'],
-    navio: ['navio', 'porao', 'barco', 'nau'],
-    entregar: ['entrega', 'entregar', 'entregue', 'vende', 'vender'],
-    dar: ['me da', 'me de', 'me dar', 'me passa', 'me passar', 'passar o pack', 'dar o pack', 'passa o pack', 'me entrega', 'devolve', 'passa pra mim', 'me devolve'],
-    fazer: ['faz', 'faca', 'fazer', 'crafta', 'craftar', 'cria', 'criar', 'monta', 'montar', 'fabrica'],
-    largar: ['larga', 'largar', 'solta', 'soltar', 'poe no chao', 'deixa no chao', 'joga no chao'],
+    carrinho: ['carrinho', 'carroca', 'carroça', 'carreta', 'cart', 'wagon'],
+    navio: ['navio', 'porao', 'barco', 'nau', 'ship', 'boat'],
+    entregar: ['entrega', 'entregar', 'entregue', 'vende', 'vender', 'deliver', 'sell', 'turn in'],
+    dar: ['me da', 'me de', 'me dar', 'me passa', 'me passar', 'passar o pack', 'dar o pack', 'passa o pack', 'me entrega', 'devolve', 'passa pra mim', 'me devolve', 'give me', 'give it', 'give the pack', 'hand me', 'hand it', 'hand over', 'pass me', 'pass it', 'pass the pack', 'bring me'],
+    fazer: ['faz', 'faca', 'fazer', 'crafta', 'craftar', 'cria', 'criar', 'monta', 'montar', 'fabrica', 'make', 'craft', 'create'],
+    largar: ['larga', 'largar', 'solta', 'soltar', 'poe no chao', 'deixa no chao', 'joga no chao', 'drop', 'put down', 'put it down', 'down', 'throw'], // "put the pack down"
   },
   falas: {
     semPt: 'Pra eu carregar pack com você, me chama pra pt primeiro.',
