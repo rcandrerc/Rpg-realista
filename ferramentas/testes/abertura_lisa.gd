@@ -1,36 +1,81 @@
 extends SceneTree
 # Abertura lisa (André 2026-12-24: "tá bem bonita, mas tá dando umas travadinhas ainda"): atrás da animação o jogo montava
-# ~2100 peças da entrada e rodava inteiro. No jogo de verdade (main.tscn, sem conta e sem servidor) confere:
+# ~2100 peças da entrada e rodava inteiro. Com a tela de login de verdade (online.gd) e um
+# jogo de mentira que monta peças por quadro (o CI não tem os modelos do jogo inteiro) confere:
 # (1) do começo da animação ao fim nada é montado, o jogo fica parado e o mundo não é desenhado;
 # (2) a música e a conexão seguem andando;
 # (3) com o painel na tela tudo volta: jogo rodando, mundo desenhado, fila andando;
 # (4) tocar em Entrar com o painel ainda aparecendo solta na hora, e a tela saindo da árvore nunca deixa o jogo preso.
 # Rodar: godot --headless --path godot-prototipo -s ../ferramentas/testes/abertura_lisa.gd   (CI: scripts-godot.yml)
-const LIMITE_MS := 240000
+const LIMITE_MS := 60000
 var falhas := 0
+
+func criar_npc() -> void: # os moradores: fila de verdade os reconhece pelo nome (main.gd npc_na_fila)
+	pass
+
+func criar_vaga() -> void:
+	pass
+
+class Jogo extends Node: # o mínimo do main.gd que a tela de login usa; monta 2 peças por quadro
+	var _a_criar: Array = []
+	var hud := Node.new()
+	var musica := Musica.new()
+	var sons = null
+	var lentidao = null
+	var aquecer = null
+	var tela_unica = null
+	var menu_topo = null
+	func _init() -> void:
+		add_child(hud)
+		add_child(musica)
+	func _process(_dt: float) -> void:
+		for i in mini(2, _a_criar.size()):
+			_a_criar.pop_front().call()
+	func npc_na_fila() -> bool:
+		return not _a_criar.is_empty() and str(_a_criar[0].get_method()) == "criar_npc"
+	func npcs_por_ultimo() -> void:
+		pass
+
+class Musica extends Node:
+	func _init() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+	func calar(_sim: bool) -> void:
+		pass
+
+class Tela extends "res://online.gd": # sem servidor: só monta a tela e abre o login
+	func _ready() -> void:
+		rede = load("res://rede.gd").new()
+		add_child(rede)
+		rede.set_process(false)
+		montar_tela()
+		cobrir("Conectando…")
+		mostrar_login()
+	func _process(_dt: float) -> void:
+		pass
 
 func ok(c: bool, msg: String) -> void:
 	if c:
-		printerr("ok ", msg)
+		print("ok ", msg)
 	else:
 		falhas += 1
-		printerr("FALHOU ", msg)
+		print("FALHOU ", msg)
 
 func _initialize() -> void:
 	_rodar.call_deferred()
 
 func _fim() -> void:
-	# o motor às vezes trava ou cai ao fechar com o jogo ainda carregando no fundo (já era assim): o processo acaba aqui
-	# mesmo e o CI olha a linha ABERTURA_LISA (printerr: sai na hora, sem ficar no buffer)
-	printerr("ABERTURA_LISA ", "ok" if falhas == 0 else "%d falha(s)" % falhas)
-	OS.kill(OS.get_process_id())
+	print("ABERTURA_LISA ", "ok" if falhas == 0 else "%d falha(s)" % falhas)
+	quit(1 if falhas > 0 else 0)
 
 func _rodar() -> void:
-	change_scene_to_file("res://main.tscn")
-	while current_scene == null or current_scene.get("online") == null or current_scene.online.abertura == null:
-		await process_frame
-	var m = current_scene
-	var on = m.online
+	var m := Jogo.new()
+	for i in 30:
+		m._a_criar.append(criar_npc)
+	for i in 3000:
+		m._a_criar.append(criar_vaga)
+	root.add_child(m)
+	var on := Tela.new(m)
+	m.add_child(on)
 	var a = on.abertura
 	while not a._comecou and Time.get_ticks_msec() < LIMITE_MS:
 		await process_frame
@@ -45,7 +90,7 @@ func _rodar() -> void:
 		quadros += 1
 		await process_frame
 	ok(a.acabou, "a animação chega ao fim com o jogo parado (%d quadros)" % quadros)
-	ok(not m.npc_na_fila(), "moradores montados antes da animação ou no fim da fila")
+	ok(not m.npc_na_fila(), "moradores montados antes da animação")
 	ok(fila > 0 and m._a_criar.size() == fila, "nada é montado durante a animação (fila %d -> %d)" % [fila, m._a_criar.size()])
 	ok(parado, "jogo parado do começo ao fim da animação")
 	ok(sem_mundo, "mundo escondido não é desenhado")

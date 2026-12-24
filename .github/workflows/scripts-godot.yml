@@ -157,9 +157,9 @@ jobs:
           [ $ok = 1 ] || { tail -30 /tmp/vilas_aquecer.log; exit 1; }
       - name: Abertura lisa (nada monta nem desenha por trás da animação; o jogo nunca fica preso parado)
         run: |
-          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/abertura_lisa.gd > /tmp/abertura_lisa.log 2>&1 || true
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/abertura_lisa.gd > /tmp/abertura_lisa.log 2>&1 && ok=1 || ok=0
           grep -E "^(ABERTURA_LISA|FALHOU|ok )" /tmp/abertura_lisa.log | head -30
-          grep -q "^ABERTURA_LISA ok" /tmp/abertura_lisa.log || { tail -30 /tmp/abertura_lisa.log; exit 1; }
+          [ $ok = 1 ] || { tail -30 /tmp/abertura_lisa.log; exit 1; }
       - name: Toco sem travada (contas do corte no fundo, iguais às do quadro)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/toco_previo.gd > /tmp/toco_previo.log 2>&1 && ok=1 || ok=0
