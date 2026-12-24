@@ -8,7 +8,7 @@
 // A cabeça (shared/keingeam.js) decide quando joga, o humor, a roupa, o que acha de cada um e o que fala; aqui é só o que
 // ela decide virar ação no mundo, e o que acontece no mundo virar notícia para ela.
 // Liga pelo servidor (server/index.js: ligarKeingeam). Sem isso (testes, simulador) ele não existe no mundo.
-import { KEINGEAM, CACA, LORE, AMIGOS } from './dados.js';
+import { KEINGEAM, CACA, LORE, AMIGOS, CHAT } from './dados.js';
 import { Keingeam } from './keingeam.js';
 import { HABS } from './progresso.js';
 import { terraId } from './rota.js';
@@ -121,6 +121,13 @@ export const KeingeamMundo = {
     if (j.conviteTime && j.conviteTime.ate >= this.tempo) this.conviteTimeKeingeam(j, t);
     if (j.prog.nivel !== k.nivel) { const subiu = j.prog.nivel > k.nivel; k.nivel = j.prog.nivel; if (subiu) k.cab.subiuNivel?.(j.prog.nivel, t); }
     if (this.destravarKeingeam(j, t)) return;
+    if (k.conversa && (t > k.conversa.ate || this.emCombate(j))) k.conversa = null;
+    if (k.conversa) { // parado conversando no Local
+      const o = this.porConta(k.conversa.conta);
+      if (j.leveRota) this.leveParar(K.id, null);
+      if (o) j.ry = Math.atan2(o.x - j.x, o.z - j.z);
+      return;
+    }
     // vida baixa: corre para longe dos monstros e espera a vida voltar; encurralado (fugiu e eles continuam em cima), luta
     if (j.vida < j.vidaMax * J.foge || (k.recuando && j.vida < j.vidaMax * J.volta)) {
       if (!k.recuando) { k.recuando = true; k.alvo = null; k.fugas = 0; }
@@ -242,7 +249,9 @@ export const KeingeamMundo = {
     if (!r) return;
     if (r.fala) this.dizerKeingeam(msg.c, r.fala, r.atraso, msg.canal === 'pm' ? 'pm' : msg.canal);
     if (r.acao) this.acaoKeingeam(r.acao, t, r.atraso || 0);
-    if (o && k.j && msg.canal === 'local' && !k.j.leveRota) k.j.ry = Math.atan2(o.x - k.j.x, o.z - k.j.z); // vira para quem falou
+    // falaram com ele no Local: como gente, ele para, vira para quem falou e responde ali mesmo (antes seguia correndo e a
+    // resposta, uns segundos depois, saía como sussurro porque ele já estava longe; André 2026-12-24 "passou correndo e me ignorou")
+    if (o && k.j && msg.canal === 'local' && !this.emCombate(k.j)) k.conversa = { conta: msg.c, ate: t + ((r.atraso || 0) + J.conversaParado) * 1000 };
   },
   // a fala sai depois do tempo de ler e digitar (atraso, em s)
   dizerKeingeam(conta, texto, atraso = 0, canal = 'pm') {
@@ -251,7 +260,7 @@ export const KeingeamMundo = {
       const j = k.j, o = this.porConta(conta) || null;
       if (!o && !this.onlineFora?.(conta)) return; // a pessoa saiu: fala para ninguém não
       if (canal === 'local' && j && o) {
-        if (dist(o, j) > 30) canal = 'pm'; else { const msg = { canal: 'local', c: K.conta, nome: K.nome, texto, hora: Date.now(), id: j.id, ouvem: this.ouvemLocal(j) }; this.receberChat(msg); return; }
+        if (dist(o, j) > CHAT.local) canal = 'pm'; else { const msg = { canal: 'local', c: K.conta, nome: K.nome, texto, hora: Date.now(), id: j.id, ouvem: this.ouvemLocal(j) }; this.receberChat(msg); return; }
       }
       if (canal === 'time' && j?.time) { const msg = { canal: 'time', c: K.conta, nome: K.nome, texto, hora: Date.now(), membros: this.contasDoTime(j.time) }; return this.aoChatAmiga ? this.aoChatAmiga(msg) : this.receberChat(msg); }
       const msg = { canal: 'pm', c: K.conta, nome: K.nome, texto, hora: Date.now(), alvo: conta, alvoNome: o?.nome || k.cab.s.pessoas[conta]?.nome || '' };

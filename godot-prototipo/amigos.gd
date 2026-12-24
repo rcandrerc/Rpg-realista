@@ -857,6 +857,11 @@ func _preencher_busca() -> void:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.clip_text = true
 		linha.add_child(l)
+		if int(r.get("msg", 0)) == 1 and not r.get("amigo", false) and m.chat: # sussurro sem ser amigo (o servidor diz quem aceita: o Keingeam online)
+			var nm := str(r.nome)
+			linha.add_child(_pequeno(_mt._botao("Msg", func():
+				_mt.fechar()
+				m.chat.abrir_pm(c, nm), false), 64))
 		if npc and not r.get("amigo", false):
 			linha.add_child(_pequeno(_mt._botao("Pedir", func():
 				m.rede("amigo", {"acao": "pedirC", "c": c})
