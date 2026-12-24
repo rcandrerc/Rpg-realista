@@ -137,10 +137,12 @@ for (let b = 0; b < nk; b++) for (let a = 0; a < ni; a++) {
   if (naFazenda(x, z, 8)) continue;
   const c = classeEm(x, z), r = ruido(x, z);
   let pr = 0, v;
-  if (c === CLASSE.mata) pr = r > 0.45 ? 0.30 : 0.06;
-  else if (c === CLASSE.grama) pr = r > 0.6 ? 0.22 : 0.025;
-  else if (c === CLASSE.montanha) pr = r > 0.55 ? 0.07 : 0.01;
-  else if (c === CLASSE.gelo) pr = r > 0.58 ? 0.10 : 0.006;
+  // 2026-12-24 (André no app 5715: "muito pouca mesmo"): 22,8 mil ficavam uma a cada ~30 m; agora cerca de 2,5x mais,
+  // com bosques fechados na mata e no campo
+  if (c === CLASSE.mata) pr = r > 0.45 ? 0.55 : 0.16;
+  else if (c === CLASSE.grama) pr = r > 0.55 ? 0.42 : 0.06;
+  else if (c === CLASSE.montanha) pr = r > 0.55 ? 0.16 : 0.03;
+  else if (c === CLASSE.gelo) pr = r > 0.58 ? 0.2 : 0.015;
   if (!(h1 < pr) || !longeDePedra(x, z)) continue;
   const h4 = hash(i, k, 10);
   v = c === CLASSE.gelo || c === CLASSE.montanha ? 2 : h4 < 0.65 ? 0 : 2; // sem a bétula (modelo 1, tronco branco): André 2026-12-24 não gosta
