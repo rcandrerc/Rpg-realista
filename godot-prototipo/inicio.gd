@@ -630,7 +630,10 @@ func _montar_tela() -> void:
 	add_child(fundo)
 	# capa sem cache: se o pacote trouxer outra capa, o jogo usa a nova. André 2026-11-14: o APK casca leva também a capa
 	# Age of Embers (export_presets.cfg), senão a tela de atualização mostrava a do Aethra
+	# André 2026-12-24: sem a ruiva; a tela de atualização mostra o símbolo pronto, igual ao fim da abertura (abertura_simbolo.gd)
 	var arq := "res://ui/capa_age_of_embers.jpg" if ResourceLoader.exists("res://ui/capa_age_of_embers.jpg") else "res://ui/capa_aethra.jpg"
+	if ResourceLoader.exists("res://ui/capa_simbolo.jpg"):
+		arq = "res://ui/capa_simbolo.jpg"
 	var tex = ResourceLoader.load(arq, "", ResourceLoader.CACHE_MODE_IGNORE)
 	if tex is Texture2D:
 		var capa := TextureRect.new()

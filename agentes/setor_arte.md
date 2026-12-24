@@ -7,3 +7,4 @@
 - Interativos mostram botão de ação.
 - Mudança visual grande: foto do jogo antes/depois e OK do André. Animação: vídeo primeiro.
 - Leveza primeiro: poucos polígonos e texturas pequenas para o celular.
+- Tela de login (24/12, André): só o símbolo AOE animado ("Anel de fogo"), sem a ruiva; mexer nela pela página `ferramentas/abertura/abertura.html` e exportar de novo as camadas.
