@@ -1940,8 +1940,10 @@ export const KEINGEAM = {
     // troca (André 24/12: "tô dando trade para ele, ele não aceita"): aceita de amigo ou de quem ele gosta (apreço >= aceita),
     // não põe nada dele, tranca e confirma como jogador; ganhou algo = presente. espera: s máximos com a troca aberta
     troca: { aceita: 5, espera: 120, pensa: 2 },
-    // parte 4: o clã dele. Nomes que ele gosta (Aracaju, mar e surf da infância com o André); fica com o primeiro que o jogo aceitar
-    cla: { nomes: ['Maré de Aracaju', 'Onda Alta', 'Brasa do Nando'] },
+    // parte 4: o clã dele, com nome sorteado desta lista (André 24/12 06:39 BRT: "Maré de Aracaju não, quero outro nome
+    // aleatório"). trocar: nome antigo que, se o save tiver, é trocado por um sorteado (só o nome muda; o clã fica)
+    cla: { nomes: ['Lâmina Rubra', 'Corvos de Ferro', 'Vento Norte', 'Presas de Brasa', 'Lobos do Ocaso', 'Escudo Partido', 'Chama Errante', 'Punho de Cinza'],
+      trocar: ['Maré de Aracaju'] },
     conversaParado: 20, // s parado e virado para quem falou com ele no Local, depois de responder (se não entrar em combate)
   },
 };
