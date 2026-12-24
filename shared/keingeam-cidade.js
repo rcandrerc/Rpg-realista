@@ -293,7 +293,9 @@ export const KeingeamCidade = {
   // prédio: põe na planta no primeiro lugar que o jogo aceita. Obra andando (o tempo da obra): passa para o próximo pedido
   eraKeingeam(j, B, C) {
     const p = j.prog;
-    for (const q of this.requisitosEraCidade?.(B) || []) {
+    // o prédio maior primeiro: a Casa do Comércio (17 x 18 m) ficava para o fim e não achava mais lugar (simulado 24/12)
+    const area = (t) => { const R = CIDADE.predios[t] && retPredio(0, 0, { t, lx: 0, lz: 0, r: 0 }); return R ? (R.x1 - R.x0) * (R.z1 - R.z0) : 0; };
+    for (const q of [...(this.requisitosEraCidade?.(B) || [])].sort((a, b) => area(b[2]) - area(a[2]))) {
       const t = q[2]; if (q[1] || !t || !CIDADE.predios[t]) continue; // 'Fora da zona segura': mudarCidadeKeingeam
       const igual = (x) => (t === 'casa' ? x.startsWith('casa') : x === t);
       const meus = C.pr.map((o, i) => [o, i]).filter(([o]) => igual(o.t));
@@ -315,17 +317,21 @@ export const KeingeamCidade = {
     return null;
   },
   // o lugar do prédio: em volta da Casa do Governador, de dentro para fora, de frente para o centro; o mesmo motivo do botão
-  lugarPredioKeingeam(B, t) {
+  lugarPredioKeingeam(B, t, gira = false) {
     const raio = raioCidade(B);
     for (let d = 12; d <= raio; d += 2) {
       const n = Math.max(12, Math.round(2 * Math.PI * d / 3));
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * 2 * Math.PI, lx = Math.round(Math.cos(a) * d), lz = Math.round(Math.sin(a) * d), r = portaParaCentro(lx, lz);
-        if (motivoPredio(B, t, lx, lz, r) || this.predioNasPecas?.(B, retPredio(B.x, B.z, { t, lx, lz, r }))) continue;
-        return { lx, lz, r };
+        const a = (i / n) * 2 * Math.PI, lx = Math.round(Math.cos(a) * d), lz = Math.round(Math.sin(a) * d), r0 = portaParaCentro(lx, lz);
+        // a porta para o centro; se de jeito nenhum couber assim, a segunda volta tenta os outros lados
+        for (let g = 0; g < (gira ? 4 : 1); g++) {
+          const r = (r0 + g) % 4;
+          if (motivoPredio(B, t, lx, lz, r) || this.predioNasPecas?.(B, retPredio(B.x, B.z, { t, lx, lz, r }))) continue;
+          return { lx, lz, r };
+        }
       }
     }
-    return null;
+    return gira ? null : this.lugarPredioKeingeam(B, t, true);
   },
   // anda até o Baú do Clã da base e, perto, aperta o botão (fn). Com o Armazém pronto o baú fica lá dentro: entra pela porta
   // (CIDADE.dentro do modelo: porta na frente, z) e vai até o baú, como o jogador faz
@@ -336,6 +342,9 @@ export const KeingeamCidade = {
     let alvo = b, nome = 'bau';
     if (porta && !k.bauPorta) { if (dist(porta, j) < 2.2) k.bauPorta = 1; else { alvo = porta; nome = 'portaBau'; } }
     if (!j.leveRota || k.noAlvo !== nome) { k.noAlvo = nome; this.leveIrKein(j, alvo); }
+    // parou atrás da parede do baú (a rota acaba ali): o pulo de quem travou, para um lugar livre mais perto dele (simulado 24/12)
+    const P = k.bauQuieto; if (!P || dist(P, j) > 1) k.bauQuieto = { x: j.x, z: j.z, t: this.tempo };
+    else if (dist(b, j) < K.jogo.trava.perto && this.tempo - P.t > K.jogo.trava.seg) { k.bauQuieto = null; k.bauPorta = 1; this.pularPertoKeingeam(j, b); }
     if (dist(b, j) > 12) k.bauPorta = 0; // saiu (ou nem chegou): a porta de novo
     return { o: 'irBau', texto: 'vai até o Baú do Clã' };
   },
