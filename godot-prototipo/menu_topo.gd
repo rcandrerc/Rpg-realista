@@ -44,6 +44,7 @@ var _confirmar_apagar := false # Conta > Apagar personagem: segunda tela pedindo
 var itens_vis: Array = ITENS
 var _confirmar_reset := "" # só a conta do André: "partida" pedindo o segundo toque
 var _bug_ms := -100000 # o último Reportar bug (um a cada 20 s, como no servidor)
+var _ia_ms := -100000 # a última vez que perguntou ao servidor pela IA do Keingeam
 var _apagando := false
 # configurações
 var volume := 100.0 # 0..100 (volume geral do jogo)
@@ -666,8 +667,36 @@ func montar_config() -> void:
 	# ações suas e dos bots por perto; server/alarmes.js). Daqui vão só números do aparelho, nada digitado. Fica na coluna
 	# da direita, que tem sobra (140 de 544 px): na da esquerda a janela crescia e encolhia mais no celular (_caber)
 	_add(_botao_bug())
+	_ia_keingeam()
 	_resets_teste() # na coluna da direita: embaixo da esquerda ficava cortado no celular (André 2026-11-24, versão 3156)
 	conteudo = principal
+
+# IA do Keingeam (André 2026-12-24: "um botão para eu ativar e desativar a IA para eu experimentar"; "tem mais 10 respostas"):
+# só na conta dele. O estado e a conta do dia vêm do servidor; a quantidade é aproximada (limite grátis do serviço).
+func _ia_keingeam() -> void:
+	if m.P == null or not m.P.ver_clas or not m.on():
+		return
+	if Time.get_ticks_msec() - _ia_ms > 3000: # pede ao servidor ao abrir; a resposta chega em ia_mudou()
+		_ia_ms = Time.get_ticks_msec()
+		m.rede("keinIa", {})
+	var e: Dictionary = m.P.kein_ia
+	if e.is_empty():
+		return
+	_chave("IA do Keingeam", bool(e.get("on", false)), func(v):
+		m.rede("keinIa", {"on": v}))
+	_texto(_ia_texto(e), Menu.APAGADO, 13)
+
+func _ia_texto(e: Dictionary) -> String:
+	var resta := int(e.get("resta", 0))
+	if not bool(e.get("chave", false)):
+		return Idioma.frase("Sem chave da IA no servidor: ele usa as falas prontas.")
+	if resta <= 0:
+		return Idioma.frase("As respostas de hoje acabaram: ele usa as falas prontas.")
+	return Idioma.frase("Faltam cerca de %d de %d respostas hoje.") % [resta, int(e.get("total", 0))]
+
+func ia_mudou() -> void:
+	if janela.visible and aberta == "config" and aba_config == "ajustes":
+		montar()
 
 # Só na conta do André (André 2026-11-24: "um reset da partida... coloca os botões na aba configurações"). O servidor
 # confere a conta. Pede um segundo toque antes de valer (o reset de missões saiu com a história, 2026-12-22).

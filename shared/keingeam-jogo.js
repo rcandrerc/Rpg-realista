@@ -391,11 +391,12 @@ export const KeingeamMundo = {
     const r = k.cab.ouvir(msg.c, msg.nome, msg.texto, t, { ocupado: k.j ? this.emCombate(k.j) : false, passes: (k.j?.prog || k.prog)?.mochila?.reduce((n, o) => n + (o && /^passe_/.test(o.k) ? o.n || 1 : 0), 0) || 0, ...this.ctxConversa() });
     if (!r) return;
     const canal = r.privado ? 'pm' : msg.canal; // lembrança que só o irmão conhece (server/keingeam-passado.js): sempre no privado
-    // IA de teste (KEINGEAM.ia, desligada de fábrica; só no servidor): reescreve a fala das regras; se falhar, vale a das regras
-    if (r.fala && !r.privado && K.ia?.ligado && this.falaIaKein) {
-      const P = k.cab.s.pessoas[msg.c] || {};
-      this.falaIaKein({ nome: msg.nome, texto: msg.texto, fala: r.fala, humor: k.cab.s.humor, apreco: P.apreco || 0, amigo: !!P.amigo, chat: (k.cab.s.chat || []).filter((e) => e.de === msg.nome || e.para === msg.nome) })
-        .then((v) => { if (v) k.cab.anotarConversa(this.agoraKein(), { para: msg.nome, ia: v }); this.dizerKeingeam(msg.c, v || r.fala, r.atraso, canal); }, () => this.dizerKeingeam(msg.c, r.fala, r.atraso, canal));
+    // IA de teste (o André liga em Configurações; só no servidor e só com ele): reescreve a fala das regras; se falhar, vale a
+    // das regras. Conversa sobre lembrança trancada nunca vai para a IA, nem o que ele disser logo depois
+    const P = k.cab.s.pessoas[msg.c] || {}, ia = k.cab.s.ia;
+    if (r.fala && !r.privado && K.ia?.ligado && ia?.on && o?.testador && !(t - (P.passadoT || 0) < 10 * 60e3) && this.falaIaKein) {
+      this.falaIaKein({ nome: msg.nome, texto: msg.texto, fala: r.fala, humor: k.cab.s.humor, apreco: P.apreco || 0, amigo: !!P.amigo, chat: (k.cab.s.chat || []).filter((e) => (e.de === msg.nome || e.para === msg.nome) && !/lembrança dele\)/.test(`${e.ouviu || ''}${e.disse || ''}`)) }, ia)
+        .then((v) => { this.avisarIaKein?.(); if (v) k.cab.anotarConversa(this.agoraKein(), { para: msg.nome, ia: v }); this.dizerKeingeam(msg.c, v || r.fala, r.atraso, canal); }, () => this.dizerKeingeam(msg.c, r.fala, r.atraso, canal));
     } else if (r.fala) this.dizerKeingeam(msg.c, r.fala, r.atraso, canal);
     if (r.acao) this.acaoKeingeam(r.acao, t, r.atraso || 0);
     // falaram com ele no Local: como gente, ele para, vira para quem falou e responde ali mesmo (antes seguia correndo e a

@@ -1943,9 +1943,10 @@ export const LOJA_PVP_REGRAS = { tomos: 3, porNivel: 35, tomoDia: 1, fuso: -3, x
 // jogo (André: "não quero que seja igual um jogo"); o André pergunta ao Claude. Os números abaixo dizem como ele sobe e desce.
 export const KEINGEAM = {
   conta: 'npc:keingeam', nome: 'Keingeam', id: 'keingeam', raca: 'chama', sexo: 'm', arma: 'espada', nivel: 1,
-  // IA de TESTE só da fala dele (André 24/12: "pré-pronto para fazer os testes de vez em quando"): DESLIGADA de fábrica;
-  // ligada, reescreve a fala que a cabeça escolheu lendo o background (server/keingeam-ia.js). espera em s
-  ia: { ligado: false, gemini: 'gemini-3.5-flash-lite', groq: 'openai/gpt-oss-120b', espera: 8 },
+  // IA de TESTE só da fala dele: DESLIGADA até o André ligar em Configurações (botão só na conta dele, 24/12). Ligada, reescreve
+  // a fala que a cabeça escolheu, só nas conversas com o André (server/keingeam-ia.js). espera em s. dia = respostas grátis
+  // por dia, aproximadas: Gemini 500 pedidos; Groq 200 mil palavras-pedaço, umas 250 respostas. false em ligado aposenta o botão
+  ia: { ligado: true, gemini: 'gemini-3.5-flash-lite', groq: 'openai/gpt-oss-120b', espera: 8, dia: { gemini: 500, groq: 250 } },
   // jeito dele (0 a 1): brincalhão e competitivo, orgulhoso (xingamento dói mais, demora a perdoar), leal a quem fica
   jeito: { brincalhao: 0.8, competitivo: 0.75, orgulhoso: 0.7, leal: 0.65, paciencia: 0.4, falante: 0.6 },
   // apreço: ganho de bem sobe devagar perto do teto (x (1 - apreço/teto)); mal pesa 1,5x e deixa mágoa, que corta pela
