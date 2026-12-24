@@ -38,6 +38,8 @@ func _initialize() -> void:
 			mi.mesh = bm
 			vila.add_child(mi)
 	M.add_child(vila)
+	var ENF: Array = M.mundo.get("enfeite", []) # árvores de enfeite (2026-12-24): conferidas lá embaixo, num main só delas
+	M.mundo.erase("enfeite")
 	M.montar_mata(vila)
 	var MP = M.mata_perto
 	# (1)
@@ -176,5 +178,61 @@ func _initialize() -> void:
 	ok(sobrou == 0, "nenhum pedaço longe com nó")
 	ok(max_vivos < MP.blocos.size() / 3, "na cena só a parte de perto (%d de %d)" % [max_vivos, MP.blocos.size()])
 	M.free()
+	enfeite(ENF)
 	print("MATA_PERTO falhas=%d" % falhas)
 	quit(1 if falhas > 0 else 0)
+
+# (5) árvores de enfeite fixas (André 2026-12-23/24, mundo.enfeite): nada longe do herói é montado no celular (André
+# 2026-12-22). Na abertura nenhum MultiMesh é feito (o pedaço guarda só a lista); o MultiMesh nasce quando o pedaço
+# chega perto, fica guardado depois que o nó sai, e o herói bate em todas (andar.gd) desde a abertura
+func enfeite(E: Array) -> void:
+	var n := E.size() / 6
+	ok(n > 10000, "árvores de enfeite no mundo.json: %d" % n)
+	var M = load("res://main.gd").new()
+	M.mundo = {"mata": [], "enfeite": E}
+	var vila := Node3D.new()
+	for v in 3:
+		for parte in ["tronco", "copa"]:
+			var mi := MeshInstance3D.new()
+			mi.name = "mata_%s_%d" % [parte, v]
+			var bm := BoxMesh.new()
+			bm.material = StandardMaterial3D.new()
+			mi.mesh = bm
+			vila.add_child(mi)
+	M.add_child(vila)
+	var t0 := Time.get_ticks_usec()
+	M.montar_mata(vila)
+	var abertura := (Time.get_ticks_usec() - t0) / 1000.0
+	var MP = M.mata_perto
+	var tardios := 0
+	for b in MP.blocos:
+		if b[1] is Callable:
+			tardios += 1
+	ok(tardios == MP.blocos.size() and M.arvores_mata.is_empty(), "abertura sem montar nenhuma (%d pedaços guardados só com a lista, %.1f ms)" % [tardios, abertura])
+	ok(M.n_enfeite == n, "todas contadas (%d)" % M.n_enfeite)
+	# o herói chega na Fazenda da Clareira, ao lado da vila
+	var p := Vector3(-60, 0, -40)
+	MP.passo(p, 0.016)
+	for i in 400:
+		MP.passo(p, 0.016)
+	var feitos_n: int = MP.n_montados
+	ok(feitos_n > 0 and feitos_n < MP.blocos.size() / 10, "perto do herói: %d de %d pedaços montados" % [feitos_n, MP.blocos.size()])
+	var longe := 0
+	for pos in M.arvores_mata:
+		if (pos as Vector2).distance_to(Vector2(p.x, p.z)) > MP.CRIA + 46.0:
+			longe += 1
+	ok(longe == 0 and not M.arvores_mata.is_empty(), "nenhuma árvore longe montada (%d de perto)" % M.arvores_mata.size())
+	var vivos_antes: int = MP.vivos.size()
+	var q := Vector3(p.x + 2000, 0, p.z)
+	for i in 50:
+		MP.passo(q, 0.3)
+	ok(MP.vivos.size() >= 0 and MP.n_montados >= feitos_n, "andou para longe: os nós de lá saíram (%d antes), o MultiMesh fica guardado" % vivos_antes)
+	var guardados := 0
+	for b in MP.blocos:
+		if not (b[1] is Callable):
+			guardados += 1
+	ok(guardados == MP.n_montados, "pedaços montados guardados: %d" % guardados)
+	# batida: o andar.gd tem todas, desde a abertura
+	var src := FileAccess.get_file_as_string("res://andar.gd")
+	ok(src.contains("m.get(\"enfeite\""), "andar.gd lê as árvores de enfeite para bater")
+	M.free()

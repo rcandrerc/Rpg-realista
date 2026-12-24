@@ -76,6 +76,13 @@ func _init(terreno, mundo: Dictionary) -> void:
 		if float(a.get("y", 0.0)) != 0.0:
 			ar.base = float(a.y) # árvore do mundo grande: quem passa na caverna embaixo dela não bate
 		mata[k].append(ar)
+	# árvores de enfeite fixas (2026-12-24, mundo.enfeite: [x, z, escala, giro, modelo, y] x n): o herói bate igual
+	var E: Array = m.get("enfeite", [])
+	for j in range(0, E.size() - 5, 6):
+		var k := Vector2i(floori(float(E[j]) / 6.0), floori(float(E[j + 1]) / 6.0))
+		if not mata.has(k):
+			mata[k] = []
+		mata[k].append({"x": float(E[j]), "z": float(E[j + 1]), "r": 0.32 * float(E[j + 2]), "base": float(E[j + 5]), "e": true})
 	# ruínas, rochedos, troncos caídos e pedras da mata (mundo.cenario.solidos), na mesma grade (Simulacao faz igual)
 	for o in m.get("cenario", {}).get("solidos", []):
 		var k := Vector2i(floori(float(o.x) / 6.0), floori(float(o.z) / 6.0))

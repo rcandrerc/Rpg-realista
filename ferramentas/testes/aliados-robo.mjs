@@ -33,7 +33,8 @@ function robo(s, nv, x, z) {
   return j;
 }
 // o robô corre (velocidade de herói) até o ponto; true = chegou
-const correr = (s, j, x, z, perto, dt) => { const d = Math.hypot(x - j.x, z - j.z); if (d <= perto) return true; const v = Math.min(HEROI.correr * dt, d - perto); j.x += (x - j.x) / d * v; j.z += (z - j.z) / d * v; j.y = s.terreno.altura(j.x, j.z); return false; };
+// (folga de 1 mm: chegando em linha reta, a conta de ponto flutuante pode parar a 3.0000000001 m e nunca "chegar")
+const correr = (s, j, x, z, perto, dt) => { const d = Math.hypot(x - j.x, z - j.z); if (d <= perto + 1e-3) return true; const v = Math.min(HEROI.correr * dt, d - perto); j.x += (x - j.x) / d * v; j.z += (z - j.z) / d * v; j.y = s.terreno.altura(j.x, j.z); return false; };
 
 // 1) CAÇADA
 {

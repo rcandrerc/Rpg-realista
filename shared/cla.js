@@ -1177,7 +1177,7 @@ export const Cla = {
     // sem teto de mudas (André 2026-12-01: "vão ficar plantando até o dinheiro do clã acabar, ou até acabar a semente dele...
     // ou até eu mandar eles pararem"): antes parava nas PLANTIO.mudasMax mudas crescendo. Remoção aprovada por ele.
     const n = f.n;
-    if (this.plantadasNasAreas() >= PLANTIO.maxMundo) return livre('As áreas de plantio do mundo estão cheias. Voltei pro modo livre.');
+    if (this.fazendasCheias()) return livre('As fazendas de plantio estão cheias. Voltei pro modo livre.');
     if (PLANTIO.vigor && vigorDe(p.vigor) < PLANTIO.vigor) return livre(`Plantei ${n} árvore${n === 1 ? '' : 's'} e acabou meu vigor. Voltei pro modo livre.`);
     // não chegou em 2 min (quadrado sem caminho): marca e procura outro. Antes voltava sempre ao mesmo e travava ali
     if (f.alvo && (this.tempo > (f.ate || 0))) { (f.ruins ||= new Set()).add(f.alvo.i + ',' + f.alvo.k); f.alvo = null; }

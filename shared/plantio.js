@@ -96,13 +96,23 @@ export const Plantio = {
     const ok = cand.find(serve);
     if (!ok) { aviso(motivo || 'Não dá para plantar aqui'); return null; }
     if (ok.lote && this.loteTravado(this.lotes.get(ok.lote), aviso)) return null;
-    // limite do mundo (André 2026-11-17: no máximo 8-9 mil árvores no total): cheio, só planta quando alguém cortar uma
-    if (!ok.lote && this.plantadasNasAreas() >= PLANTIO.maxMundo) { aviso(`O mundo já tem ${PLANTIO.maxMundo} árvores plantadas. Corte uma árvore adulta para abrir espaço`); return null; }
+    // o limite do mundo (12 mil, PLANTIO.maxMundo) saiu em 2026-12-24 (André, "remoção aprovada"): planta-se só nas fazendas
+    // (FAZENDAS_PLANTIO) e o tamanho delas é o limite. Cheias, só quando alguém cortar uma de lá
+    if (!ok.lote && this.fazendasCheias()) { aviso('As fazendas de plantio estão cheias. Corte uma árvore adulta lá para abrir espaço'); return null; }
     // sem limite de mudas crescendo (André 2026-12-01: "não existe mais limite. Se eu quiser plantar 100 árvores num dia, eu
     // posso"); antes parava em PLANTIO.mudasMax. Remoção aprovada por ele.
     return ok;
   },
-  // árvores plantadas fora dos terrenos (as que contam no PLANTIO.maxMundo)
+  // fazendas cheias: as plantadas dentro delas (fora de terreno) já tomam todos os quadrados de plantar
+  fazendasCheias() {
+    if (this.plantioNasFazendas == null) {
+      let n = 0;
+      for (const P of this.plantadas.values()) if (!P.lote) { const [i, k] = quadradoDoTronco(P.x, P.z, !!AP[P.s]?.grande); if (chaoDePlantar(i, k)) n += AP[P.s]?.grande ? 4 : 1; }
+      this.plantioNasFazendas = n;
+    }
+    return this.plantioNasFazendas >= PLANTIO.mapa.n;
+  },
+  // árvores plantadas fora dos terrenos (dentro e fora das fazendas; o /saude mostra)
   // contada uma vez e guardada até alguém plantar ou cortar (2026-12-23: com o mundo cheio de árvores, cada conta passava
   // por todas)
   plantadasNasAreas() {
@@ -114,14 +124,14 @@ export const Plantio = {
     this.plantadas.set(P.id, P);
     for (const [a, b] of quadradosDe(i, k, !!T.grande)) this.plantioQ.set(a + ',' + b, P.id);
     this.coletaveis.set(P.id, { id: P.id, tipo: 'arvore', x: P.x, z: P.z, r: r2(0.32 * P.sc), plantada: true });
-    this.plantioMudou = true; this.plantioLista = null; this.plantioNasAreas = null;
+    this.plantioMudou = true; this.plantioLista = null; this.plantioNasAreas = null; this.plantioNasFazendas = null;
   },
   tirarPlantada(id) {
     const P = this.plantadas.get(id); if (!P) return;
     const T = AP[P.s], [i, k] = quadradoDoTronco(P.x, P.z, !!T?.grande);
     for (const [a, b] of quadradosDe(i, k, !!T?.grande)) if (this.plantioQ.get(a + ',' + b) === id) this.plantioQ.delete(a + ',' + b);
     this.plantadas.delete(id); this.coletaveis.delete(id); this.veiosComuns.delete(id);
-    this.plantioMudou = true; this.plantioLista = null; this.plantioNasAreas = null;
+    this.plantioMudou = true; this.plantioLista = null; this.plantioNasAreas = null; this.plantioNasFazendas = null;
   },
   // dá para cortar? '' = dá. Muda e jovem ninguém corta; no terreno, só o dono
   motivoCortarPlantada(j, no) {

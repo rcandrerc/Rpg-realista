@@ -81,6 +81,7 @@ func do_servidor(ev: Dictionary) -> void:
 	_por_chaos()
 	tp = _parte("b:forja_chaos", tp)
 	_tirar_arvores()
+	m.tirar_enfeite_das_cidades()
 	tp = _parte("b:arvores", tp)
 	if m.get("totem") != null: # os Totens das cidades prontos viram destinos de teleporte (totem.gd); depois do chão das bases (a pedra fica no platô)
 		m.totem.cidades_mudaram(bases, meu, amigas)

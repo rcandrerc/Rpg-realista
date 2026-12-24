@@ -1309,6 +1309,110 @@ func montar_mata(vila: Node3D) -> void:
 			arvores_mata[pos] = info
 		if not partes.is_empty():
 			mata_perto.registrar(Vector2i(k.x, k.y), partes)
+	# Árvores de enfeite fixas (André 2026-12-23/24, mundo.enfeite: [x, z, escala, giro, modelo, y] x n): ninguém corta e o
+	# servidor não sabe delas. Nada longe do herói é montado no celular (André 2026-12-22): aqui só a lista de cada pedaço
+	# de 32 m; o MultiMesh nasce quando o pedaço chega perto (mata_perto._ligar chama _pedaco_enfeite) e fica guardado
+	_modelos_mata = modelos
+	_mats_copa = mats
+	var E: Array = mundo.get("enfeite", [])
+	var ped_e := {}
+	for j in range(0, E.size() - 5, 6):
+		var k := Vector3i(floori(float(E[j]) / MATA_PEDACO), floori(float(E[j + 1]) / MATA_PEDACO), int(E[j + 4]))
+		if not ped_e.has(k):
+			ped_e[k] = PackedInt32Array()
+		ped_e[k].append(j)
+	for k in ped_e:
+		if modelos.has("mata_tronco_%d" % k.z) or modelos.has("mata_copa_%d" % k.z):
+			mata_perto.registrar(Vector2i(k.x, k.y), _pedaco_enfeite.bind(ped_e[k], k.z))
+	n_enfeite = E.size() / 6
+
+var _modelos_mata := {}
+var _mats_copa := {}
+var n_enfeite := 0
+# cidade de clã em cima de árvore de enfeite (o servidor não sabe delas): a árvore some e o herói não bate mais nela.
+# base_cla.do_servidor chama a cada lista de bases; os pedaços montados depois já pulam (_pedaco_enfeite)
+func _na_cidade(x: float, z: float) -> bool:
+	return base_cla != null and not base_cla.base_em(x, z).is_empty()
+func tirar_enfeite_das_cidades() -> void:
+	if n_enfeite == 0 or base_cla == null:
+		return
+	for B in base_cla.bases:
+		var ci = B.get("cid")
+		var r := float(ci.raio) + 2.0 if ci is Dictionary and ci.has("raio") else float(base_cla.D_base().pegada) + 2.0
+		var bx := float(B.x)
+		var bz := float(B.z)
+		if mov != null:
+			for i in range(floori((bx - r) / 6.0), floori((bx + r) / 6.0) + 1):
+				for j in range(floori((bz - r) / 6.0), floori((bz + r) / 6.0) + 1):
+					var l = mov.mata.get(Vector2i(i, j))
+					if l != null:
+						mov.mata[Vector2i(i, j)] = l.filter(func(o): return not (o.get("e", false) and _na_cidade(float(o.x), float(o.z))))
+		for i in range(floori((bx - r) / MATA_PEDACO), floori((bx + r) / MATA_PEDACO) + 1):
+			for j in range(floori((bz - r) / MATA_PEDACO), floori((bz + r) / MATA_PEDACO) + 1):
+				for pos in _enfeite_montadas.get(Vector2i(i, j), []):
+					var c = arvores_mata.get(pos)
+					if c != null and not c.get("caida", false) and _na_cidade(pos.x, pos.y):
+						c.caida = true
+						for parte in ["tronco", "copa"]:
+							if c.has(parte):
+								c[parte][0].set_instance_transform(c[parte][1], Transform3D(Basis().scaled(Vector3.ZERO), c.t.origin))
+var _enfeite_montadas := {} # Vector2i (pedaço de 32 m) -> [posições], das árvores de enfeite já montadas
+# o MultiMesh de um pedaço de árvores de enfeite (do mesmo jeito que as da mata de cima: giro, inclinação e cor da copa)
+func _pedaco_enfeite(idx: PackedInt32Array, v: int) -> Array:
+	var E: Array = mundo.get("enfeite", [])
+	var partes: Array = []
+	var mms := {}
+	for parte in ["tronco", "copa"]:
+		var mesh: Mesh = _modelos_mata.get("mata_%s_%d" % [parte, v])
+		if mesh == null:
+			continue
+		_malhas_mata["%s_%d" % [parte, v]] = mesh
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = parte == "copa"
+		mm.mesh = mesh
+		mm.instance_count = idx.size()
+		mms[parte] = mm
+		var sobre = null
+		var base = mesh.surface_get_material(0)
+		if base is BaseMaterial3D and parte == "copa":
+			if not _mats_copa.has(base):
+				var mt: BaseMaterial3D = base.duplicate()
+				mt.vertex_color_use_as_albedo = true
+				mt.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_DISABLED
+				_mats_copa[base] = mt
+			sobre = _mats_copa[base]
+		partes.append([mm, sobre])
+	var rng := RandomNumberGenerator.new()
+	for i in idx.size():
+		var j: int = idx[i]
+		var pos := Vector2(float(E[j]), float(E[j + 1]))
+		rng.seed = hash(pos)
+		var sc := float(E[j + 2])
+		var eixo := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized()
+		var b := Basis(eixo, deg_to_rad(rng.randf_range(-5.0, 5.0))) * Basis(Vector3.UP, float(E[j + 3]))
+		b = b.scaled(Vector3(sc * rng.randf_range(0.9, 1.1), sc * rng.randf_range(0.88, 1.15), sc * rng.randf_range(0.9, 1.1)))
+		var t := Transform3D(b, Vector3(pos.x, float(E[j + 5]), pos.y))
+		var info := {"t": t, "s": sc, "v": v, "enfeite": true}
+		var kp := Vector2i(floori(pos.x / MATA_PEDACO), floori(pos.y / MATA_PEDACO))
+		if not _enfeite_montadas.has(kp):
+			_enfeite_montadas[kp] = []
+		_enfeite_montadas[kp].append(pos)
+		if _na_cidade(pos.x, pos.y): # dentro de cidade de clã: não aparece
+			info.caida = true
+			t = Transform3D(Basis().scaled(Vector3.ZERO), t.origin)
+		if mms.has("tronco"):
+			mms.tronco.set_instance_transform(i, t)
+			info.tronco = [mms.tronco, i]
+		if mms.has("copa"):
+			var q := i + int(pos.x * 7.0)
+			var cor := hsl((0.24 if v == 2 else 0.22) + (q % 5) * 0.012, 0.35, 0.62 + (q % 3) * 0.06)
+			cor = Color.from_hsv(cor.h, cor.s, clamp(cor.v * rng.randf_range(0.92, 1.08), 0.0, 1.0))
+			mms.copa.set_instance_transform(i, t)
+			mms.copa.set_instance_color(i, cor)
+			info.copa = [mms.copa, i, cor]
+		arvores_mata[pos] = info
+	return partes
 
 # ---------- personagens ----------
 # FPS (2026-12-09, parte 24): o importador do glTF cria um BoneAttachment3D para cada nó solto preso num osso do corpo
