@@ -10,6 +10,7 @@ import { FALAS, TOTAL_FALAS } from '../../shared/keingeam-falas.js';
 import { KEINGEAM, LORE } from '../../shared/dados.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const H = 3600e3, DIA = 24 * H, T0 = Date.parse('2026-12-24T03:00:00Z'); // meia-noite de Brasília
+const EXTRAS = KEINGEAM.dia.extras; KEINGEAM.dia.extras = []; // sessões extras do André não entram nos testes da agenda
 const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
 
 // 1) o mesmo começo dá o mesmo dia; outra semente, outro dia
@@ -105,6 +106,17 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   const salvo = JSON.parse(JSON.stringify(k)), volta = new Keingeam(salvo);
   const a = k.ouvir('ana', 'Ana', 'tudo bem?', T0 + 21 * H), b = volta.ouvir('ana', 'Ana', 'tudo bem?', T0 + 21 * H);
   ok(a.fala === b.fala && a.atraso === b.atraso, 'salvo e carregado: segue igual');
+}
+
+// 9b) sessão extra (KEINGEAM.dia.extras): entra fora da agenda e sai quando acaba
+{
+  KEINGEAM.dia.extras = [{ de: '2026-12-25T06:00:00Z', ate: '2026-12-25T07:00:00Z', o: 'cacar' }];
+  const k = new Keingeam(null, 7), t = Date.parse('2026-12-25T06:30:00Z');
+  k.acordar(t); k.s.dia.sessoes = [];
+  const r1 = k.passo(t), r2 = k.passo(Date.parse('2026-12-25T07:01:00Z'));
+  KEINGEAM.dia.extras = [];
+  ok(r1.some((x) => x.tipo === 'entrou') && r2.some((x) => x.tipo === 'saiu'), 'sessão extra: entra fora da agenda e sai no fim');
+  ok(EXTRAS.every((x) => Date.parse(x.ate) > Date.parse(x.de)), 'sessões extras do dados.js com datas válidas');
 }
 
 // 10) o simulado roda inteiro (3 dias, 5 jogadores falsos)

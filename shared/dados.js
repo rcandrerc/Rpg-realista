@@ -1911,7 +1911,10 @@ export const KEINGEAM = {
   amizade: { aceita: 12, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 10 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
   humor: { volta: 0.15, sorteio: 0.35, ontem: 0.3 }, // volta: quanto por hora o humor volta ao do dia; sorteio: quanto o dia muda sozinho
   conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18 }, // letras por s, s, s, falas, s
-  dia: { acorda: [7, 10], sessoes: [2, 4], sessao: [40, 150], ultimaAte: 25 }, // h, sessões no dia, min, hora (25 = 1h da manhã)
+  dia: { acorda: [7, 10], sessoes: [2, 4], sessao: [40, 150], ultimaAte: 25, // h, sessões no dia, min, hora (25 = 1h da manhã)
+    // sessão extra fora da agenda, a pedido do André (exceção, não muda a regra do dia). Datas em UTC.
+    // André 2026-12-24 01:09 BRT: "Só bota pra ele logar agora pra fazer um teste" -> online até 05:00 de Brasília.
+    extras: [{ de: '2026-12-24T04:00:00Z', ate: '2026-12-24T08:00:00Z', o: 'cacar' }] },
   // parte 2 (no mundo, shared/keingeam-jogo.js): joga como um jogador do modo leve, pelos mesmos comandos (anda pela estrada,
   // bate com o botão, distribui os pontos). A única ajuda que jogador não tem é o pulo quando trava (André 2026-12-23: "o
   // teleporte caso fique travado"). ligado: o servidor põe ele no mundo; false = só a cabeça (simulado)
