@@ -424,7 +424,7 @@ func _area_mais_perto(hp: Vector2):
 	var c0 := Vector2i(floori(hp.x / Q), floori(hp.y / Q))
 	var melhor = null
 	var md := INF
-	var beira = null # o mais perto, mesmo na beira (se não achar um quadrado bem dentro da fazenda)
+	var beira = null # na terra da cidade: o mais perto, mesmo na beira (cidade pequena não tem 5 x 5 livre)
 	var mdb := INF
 	for r in range(0, int(ceil(RAIO_BUSCA / Q)) + 1):
 		if melhor != null and (r - 1) * Q > md:
@@ -439,7 +439,9 @@ func _area_mais_perto(hp: Vector2):
 				var d := _meio(q).distance_to(hp)
 				if d >= md or perto_de_nativa(q, grande):
 					continue
-				if d < mdb:
+				# André 2026-12-24 (app 5803): fazenda cheia mandava para um quadrado solto da beira (perto da vila), onde a
+				# grade abria e não plantava. Na fazenda, só quadrado bem dentro; sem ele, a fazenda está cheia
+				if d < mdb and _na_minha_cidade(q):
 					mdb = d
 					beira = q
 				# André 2026-12-24 (app 5754): o herói parava na beira da fazenda colada na vila, onde quase todo
@@ -452,6 +454,8 @@ func _area_mais_perto(hp: Vector2):
 	return melhor if melhor != null else beira
 
 const DENTRO_MIN := 20
+const ABRE_PERTO := 16.0 # m: quadrado livre a isso do herói, ao chegar, abre a grade
+const PERTO_FAZENDA := 95.0 # m do meio da fazenda (raio 90 em FAZENDAS_PLANTIO): dentro dela ou do lado
 func _dentro(q: Vector2i) -> int:
 	var n := 0
 	for a in range(-2, 3):
@@ -502,29 +506,33 @@ func plantar(s: String) -> void:
 		m.rede("plantarArvore", {"s": s, "x": hp.x, "z": hp.y})
 		return
 	var q = _area_mais_perto(hp)
-	# André 2026-12-24 (app 5778): "quando bota pra ir pra fazenda... não tá colocando dentro da fazenda... colocar bem no
-	# meio": sem quadrado livre bem perto e fora da terra da cidade, o herói vai para o MEIO da fazenda mais perto
-	if q != null and _meio(q).distance_to(hp) > PERTO_AREA and not _na_minha_cidade(q):
-		q = null
-	if q == null:
-		# longe das fazendas (André 2026-12-24, "no free spot to plant"): o herói vai até a fazenda mais perto
-		var f := _fazenda_mais_perto(hp)
-		if f.is_empty() or m.rota == null:
-			m.hud.aviso("Planta-se só nas fazendas da Clareira e do Juncal ou na terra da sua cidade")
-			return
-		m.hud.aviso("Aqui não dá para plantar: indo para a " + str(f.nome))
-		m.rota.ir(m.rota.planejar_perto(f.p), "Indo para a " + str(f.nome))
-		indo_area = f.p
-		return
-	var alvo := _meio(q)
+	_segunda_ida = false
 	_alvo_terreno = null
-	if alvo.distance_to(hp) <= PERTO_AREA:
+	if q != null and _meio(q).distance_to(hp) <= PERTO_AREA: # quadrado livre do lado: abre a grade aqui
 		indo_area = null
 		m.construcao.abrir_area(s)
 		return
-	if m.rota:
-		m.rota.ir(m.rota.planejar_perto(alvo), "Indo para um lugar de plantar")
-		indo_area = alvo
+	if q != null and _na_minha_cidade(q): # terra da cidade do clã: vai até o quadrado livre
+		if m.rota:
+			m.rota.ir(m.rota.planejar_perto(_meio(q)), "Indo para um lugar de plantar")
+			indo_area = _meio(q)
+		return
+	var f := _fazenda_mais_perto(hp)
+	if f.is_empty() or m.rota == null:
+		m.hud.aviso("Planta-se só nas fazendas da Clareira e do Juncal ou na terra da sua cidade")
+		return
+	# André 2026-12-24 (app 5803): fazenda cheia não manda para outro lugar ("tem que deixar só na fazenda mesmo")
+	if q == null and hp.distance_to(f.p) < PERTO_FAZENDA:
+		m.hud.aviso(str(f.nome) + " está cheia: corte uma árvore adulta lá para abrir espaço")
+		return
+	# André 2026-12-24 (app 5778): "colocar bem no meio": o herói vai para o MEIO da fazenda mais perto; lá, com as árvores
+	# de lá conhecidas, abre a grade ou vai ao quadrado livre de dentro (_chegou_area)
+	if hp.distance_to(f.p) >= ABRE_PERTO:
+		m.hud.aviso("Indo para a " + str(f.nome))
+		m.rota.ir(m.rota.planejar_perto(f.p), "Indo para a " + str(f.nome))
+		indo_area = f.p
+	else:
+		_chegou_area(hp)
 
 # as fazendas de plantio (shared/dados.js FAZENDAS_PLANTIO: mudou lá, mude aqui): só nelas e na terra da cidade se planta
 const FAZENDAS := [["Fazenda da Clareira", Vector2(-106, -83)], ["Fazenda do Juncal", Vector2(-34, 649)]]
@@ -578,9 +586,28 @@ func _modo_passo() -> void:
 		var chegou: bool = hp.distance_to(indo_area) < 14.0 or area_perto(hp, 16.0)
 		indo_area = null
 		if chegou:
-			m.construcao.abrir_area(semente)
+			_chegou_area(hp)
 	if mostrando and hp.distance_to(_centro_marcas) > 3.0:
 		_refazer_marcas()
+
+# chegou na fazenda (o meio dela): com quadrado livre perto, abre a grade; senão vai ao quadrado livre mais perto DENTRO da
+# fazenda (agora o celular já conhece as árvores de lá); sem nenhum, avisa que está cheia (André 2026-12-24: "tem que
+# deixar só na fazenda mesmo")
+var _segunda_ida := false
+func _chegou_area(hp: Vector2) -> void:
+	var q = _area_mais_perto(hp)
+	if q != null and _meio(q).distance_to(hp) <= ABRE_PERTO:
+		_segunda_ida = false
+		m.construcao.abrir_area(semente)
+		return
+	var f := _fazenda_mais_perto(hp)
+	if q == null or _segunda_ida or m.rota == null or (not f.is_empty() and _meio(q).distance_to(f.p) > PERTO_FAZENDA and not _na_minha_cidade(q)):
+		_segunda_ida = false
+		m.hud.aviso((str(f.nome) if not f.is_empty() else "A fazenda") + " está cheia: corte uma árvore adulta lá para abrir espaço")
+		return
+	_segunda_ida = true
+	m.rota.ir(m.rota.planejar_perto(_meio(q)), "Indo para um lugar livre da fazenda")
+	indo_area = _meio(q)
 
 # o herói vai até o quadrado escolhido (main.direcao_joystick)
 func andando() -> bool:

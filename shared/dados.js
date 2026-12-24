@@ -1987,6 +1987,9 @@ export const KEINGEAM = {
     // equipamento... ele pode me pedir"): morreu `mortes` vezes em `janela` min = pede ajuda; tem passe = chama pra
     // dungeon; peça vazia = pede equipamento. Uma vez por tipo e pessoa por dia, e no máximo um pedido a cada `espaco` min
     favor: { mortes: 3, janela: 20, espaco: 40 },
+    // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
+    // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
+    cidade: { ligado: true, sessoes: ['cidade', 'coletar'], raio: 160 },
     visual: 'cabelo_m', aparencia: { cabelo: 1841695, ponta: 14708794, olhos: 12593706, pele: 14855560, penteado: 'vc3', altura: 1.03 },
     foge: 0.4, volta: 0.85, // vida: abaixo de foge ele recua e só volta a bater com volta
     distancia: { magia: 7, perto: 3.2, recuaCada: 5 }, // o cajado bate de longe: fica a uns 7 m; mais perto que 3,2 m ele recua
@@ -4849,7 +4852,7 @@ export const CIDADE = {
     // vinha pronta no Nv 4 e só mudava de lugar): prédio da aba Cidade, um por cidade, a partir da Era Cidade (Nv 4 do clã).
     // Pronta, vale a bigorna, a fornalha e a bancada do clã (shared/base.js montarCentroCidade). esc: o telheiro 1,4x; semGiro:
     // as peças dela (bigorna, fornalha, bancada) não giram. Quem já tinha a forja no Nv 4 segue com ela pronta (migrarForja)
-    forja: { nome: 'Forja do Clã', m: 'forja', esc: 1.4, semGiro: 1, unico: 1, custo: { madeira: 40, pedra: 80, metal: 10 }, obraH: 6, era: 4 },
+    forja: { nome: 'Forja do Clã', m: 'forja', esc: 1.4, unico: 1, custo: { madeira: 40, pedra: 80, metal: 10 }, obraH: 6, era: 4 },
     capela: { nome: 'Capela', m: 'aurora_templo', custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3 },
     // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
