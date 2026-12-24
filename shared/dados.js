@@ -2003,6 +2003,9 @@ export const KEINGEAM = {
         'selo_raro', 'selo_epico', 'selo_lendario', 'selo_mitico', 'runa_rara', 'runa_epica', 'runa_lendaria', 'runa_mitica'],
       obra: ['lenha', 'pedra', 'minerio_ferro', 'carvao', 'barra_ferro'],
       leilao: { ligado: true, raro: 1, longe: 900, cada: 90, desiste: 8, horas: 48 } },
+    // viagem dele (shared/keingeam-viagem.js, André 24/12: lojas e totens das cidades da raça): totem só em ida de mais de `longe`
+    // m que poupa `ganho` m, com a taxa até `bolso` do ouro; cada ouro pesa `ouroM` m; não deu: espera `espera` s
+    viagem: { longe: 300, ganho: 250, bolso: 0.1, ouroM: 0.25, espera: 60 },
     // reforço e evolução das peças dele (parte 5, shared/keingeam-forja.js): `ate` = até quanto reforça em cada raridade; gasta por
     // tentativa até `parte` do ouro acima da `reserva`; destrói peça que sobra até a raridade `destroiAte` quando precisa do
     // catalisador; vai evoluir na vila até `longe` m
@@ -2010,7 +2013,7 @@ export const KEINGEAM = {
     // missões dele (parte 6, shared/keingeam-missoes.js): `max` min por tarefa do dia (passou, só amanhã; faltou material ou ouro, tenta de novo em `volta` min); `vigor` = para de
     // plantar, pescar e coletar abaixo disso; reação = s para puxar o peixe; rep* = Caçada ou Dungeon de clã aliado (a Dungeon só `repDg` níveis acima dela; quantas por dia, do Nv
     // `repNv`, tenta a cada `repCada` min)
-    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 700, desiste: 8, reacao: 0.5, repDia: 1, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20 },
+    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 700, muralLonge: 2500, desiste: 8, reacao: 0.5, repDia: 1, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20 },
     // dungeon e boss dele (parte 7, shared/keingeam-dungeon.js), um de cada por dia: `margem` = níveis acima da dungeon para ir
     // sozinho (cada recruta tira `porRecruta`); perdeu, a margem daquela sobe `perdeu` (até `margemMax`); desiste do caminho em `desiste` min
     dungeon: { ligado: true, cada: 60, longe: 1500, margem: 8, porRecruta: 3, perdeu: 3, margemMax: 20, desiste: 25, descansa: 0.7, pocao: 0.4, rota: 1.5, preso: 5,

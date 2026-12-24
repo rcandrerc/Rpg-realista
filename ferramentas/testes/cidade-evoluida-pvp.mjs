@@ -69,6 +69,7 @@ for (const o of bots) {
   ok((zonaCidade(B.x, B.z) === 'pvp' || o.nv < 3) && !m && B.cidade.pr.length + (B.cidade.gd?.length || 0) === antes[o.k].dentro && !B.cidade.pr.some((p) => foraDoLimite(B, p)) && B.nv === o.nv, `${o.C.n} (Nv ${o.nv}) recolocou em ${B.x}, ${B.z}: ${B.cidade.pr.length} prédios no chão, ${B.cidade.gd?.length || 0} guardados${m ? ' | ' + m : ''}`);
 }
 ok(Object.values(s.basesCla).every((B) => (B.cidade?.pr || []).every((p) => !estradaNoRet(retPredio(B.x, B.z, p)))), 'nenhum prédio em cima da estrada');
+ok(s.retratoClasNpc().every((K) => K.cidade && (K.nv < 3 || K.cidade.zona === 'pvp') && K.cidade.usa <= K.cidade.raio), 'o diagnóstico dos clãs bot mostra a cidade no chão, na zona certa e dentro do limite');
 gravar(s);
 // ---------- (3) reinício
 const s2 = subir(); ok(recolherCidades(contas, s2, true) === 0, 'reiniciou: não recolhe de novo');

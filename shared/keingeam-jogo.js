@@ -158,6 +158,7 @@ export const KeingeamMundo = {
     if (j.prog.nivel !== k.nivel) { const subiu = j.prog.nivel > k.nivel; k.nivel = j.prog.nivel; if (subiu) k.cab.subiuNivel?.(j.prog.nivel, t); }
     if (!j.prog.cla && (j.prog.nivel | 0) >= (CLA.fundarNv | 0) && !this.emCombate(j)) this.claKeingeam(j, t);
     if (this.dentroKeingeam?.(j, t)) return; // dentro da dungeon: só a luta de lá (shared/keingeam-dungeon.js)
+    if (j.vila?.totem) return; // canalizando no totem: parado (apanhou: o jogo cancela)
     if (this.destravarKeingeam(j, t)) return;
     if (k.conversa && (t > k.conversa.ate || this.emCombate(j))) k.conversa = null;
     if (k.conversa) { // parado conversando no Local
@@ -188,7 +189,7 @@ export const KeingeamMundo = {
     if (!junto && !solto && (this.dungeonKeingeam?.(j, t) || this.bossKeingeam?.(j, t))) return; // dungeon e boss do dia (shared/keingeam-dungeon.js)
     if (!junto && !solto && !j.prog.repA && !j.pesca && this.cidadeKeingeam?.(j, t)) return; // sessão de cidade/coleta: cuida da cidade do clã (shared/keingeam-cidade.js)
     if (!junto && !solto && this.missoesKeingeam?.(j, t)) return; // diárias, guilda e reputação (shared/keingeam-missoes.js)
-    if (junto && !j.prog.repA && dist(junto, j) > 25) { if (!j.leveRota || dist(j.leveRota.pontos[j.leveRota.pontos.length - 1], junto) > 8) this.leveIrKein(j, { x: junto.x, z: junto.z }); return; }
+    if (junto && !j.prog.repA && dist(junto, j) > 25) { if (!j.leveRota || dist(j.leveRota.pontos[j.leveRota.pontos.length - 1], junto) > 8) this.leveIrKein(j, { x: junto.x, z: junto.z }, { aPe: 1 }); return; }
     const rep = this.centroRepKeingeam?.(j), centro = rep || junto || this.campoKeingeam(j); // rep: a clareira da missão do clã aliado
     if (!centro) return;
     let e = k.alvo && this.inimigos.find((o) => o.id === k.alvo && !o.morto && dist(o, j) < J.alvoLonge); // foi à vila no meio: larga o bicho de lá (simulado 24/12: ficava parado mirando um lobo a 180 m)
@@ -235,6 +236,7 @@ export const KeingeamMundo = {
     this.logCla?.(c, `Clã ${c.n} agora se chama ${novo}`); c.n = novo; k.cab.s.cla = novo; k.sujo = true;
   },
   leveIrKein(j, p, extra = {}) {
+    if (this.totemKeingeam(j, p, extra)) return; // viagem longa: pelo totem, quando compensa (shared/keingeam-viagem.js)
     j.leveIrT = -9; this.leveIr(K.id, { x: p.x, z: p.z, nome: '', ...extra });
     // alvo do lado e o caminho dando a volta pela estrada lá longe (dentro do Armazém: 8 m virava 130 m e ele nunca chegava
     // ao Baú do Clã): vai reto, como quem anda pelo analógico; se prender, o destrava resolve

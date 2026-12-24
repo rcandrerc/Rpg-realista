@@ -8,10 +8,8 @@
 //   leiloeiro (Casa do Comércio de uma cidade da raça dele) e guarda material no Baú do Clã
 // - cidade: mochila quase cheia ou peça gasta, vai à vila: vende a tralha (equipamento pior e Tomo inútil) e conserta
 // Como o resto do Keingeam, fica FORA do cérebro único: nada aqui usa shared/amiga.js, cla.js nem regra-bot.js.
-import { KEINGEAM, ITENS, LUGARES, MORTE, CIDADE, MOCHILA_PAGINAS, PAGINA_PRECO } from './dados.js';
+import { KEINGEAM, ITENS, LUGARES, MORTE, MOCHILA_PAGINAS, PAGINA_PRECO } from './dados.js';
 import { HABS, calcularStatus, passivasDe, quebrado, durab, custoConserto, reforcoOk, usosParaSubir } from './progresso.js';
-import { terraId } from './rota.js';
-import { naPeca } from './vilas.js';
 import { LEILAO } from './leilao.js';
 
 const K = KEINGEAM, O = () => K.jogo.bolsa;
@@ -92,16 +90,7 @@ export const KeingeamBolsa = {
   valiosoKeingeam: (it) => it?.k === 'tomo' || (ehEquip(it?.k) && (it.r | 0) >= O().leilao.raro && !quebrado(it)),
   // o leiloeiro mais perto: a Casa do Comércio pronta de uma cidade da raça dele (a dele também), na mesma terra
   leiloeiroKeingeam(j) {
-    const raca = this.racaDe(j), tj = terraId(j.x, j.z), D = CIDADE.dentro?.[CIDADE.predios.comercio.m], n = CIDADE.predios.comercio.npcs.find((o) => o[0] === 'leilao');
-    let m = null, md = O().leilao.longe;
-    for (const B of Object.values(this.basesCla || {})) {
-      if ((B.raca || 'chama') !== raca || terraId(B.x, B.z) !== tj) continue;
-      const P = (B.cidade?.pr || []).find((o) => o.t === 'comercio' && !(o.obra > 0)); if (!P) continue;
-      const Q = { x: B.x + P.lx, z: B.z + P.lz, ry: (P.r | 0) * Math.PI / 2 }, d = dist(Q, j); if (d >= md) continue;
-      const [x, z] = naPeca(Q, n[1], n[2] + 1.6), [px, pz] = naPeca(Q, 0, (D?.z || 5) + 1.5);
-      md = d; m = { x, z, porta: { x: px, z: pz } };
-    }
-    return m;
+    return this.oficioKeingeam(j, ['leilao'], O().leilao.longe);
   },
   // leilão: anuncia o que tem valor pelo preço de mercado e retira o ouro das vendas. Não chegou lá em `desiste` min (muro,
   // caminho fechado): deixa o leilão para depois e o NPC compra
@@ -164,15 +153,13 @@ export const KeingeamBolsa = {
       const antes = p.ouro | 0;
       let n = 0;
       for (const i of this.tralhaKeingeam(j).sort((a, b) => b - a)) { const it = p.mochila[i]; if (it) { this.item(K.id, { acao: 'vender', i, n: it.n || 1 }); n++; } }
-      this.kein.cab.anotar(t, 'bolsa', `vendeu ${n} itens por ${(p.ouro | 0) - antes} de ouro`);
+      this.kein.cab.anotar(t, 'bolsa', `vendeu ${n} itens${N.k ? ` na ${N.nome}` : ''} por ${(p.ouro | 0) - antes} de ouro`);
     }
     if (consertar) { const antes = p.ouro | 0; this.item(K.id, { acao: 'consertar', lista: lista.map((o) => ({ lugar: o.lugar })) }); if ((p.ouro | 0) < antes) this.kein.cab.anotar(t, 'bolsa', `consertou o equipamento por ${antes - (p.ouro | 0)} de ouro`); }
     return { o: 'vila', texto: 'na vila' };
   },
   // o ferreiro (compra e conserta) mais perto, na terra dele
   ferreiroKeingeam(j) {
-    let m = null, md = Infinity; const tj = terraId(j.x, j.z);
-    for (const n of this.mapa.npcs || []) if ((n.acoes || []).includes('consertar') && terraId(n.x, n.z) === tj) { const d = dist(n, j); if (d < md) { md = d; m = n; } }
-    return m;
+    return this.oficioKeingeam(j, ['ferreiro']); // o da vila ou a Ferraria de uma cidade da raça dele (shared/keingeam-viagem.js)
   },
 };
