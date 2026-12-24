@@ -282,7 +282,76 @@ export function montarMundo(mapaHoje) {
   // antes fica guardado (G.hSemGeada): as árvores sorteiam nele, então nenhuma árvore muda de índice nem de id
   G.hSemGeada = Float32Array.from(h);
   abrirEstradas(G, dist, true);
+  limitarEncostas(G, dist);
   return G;
+}
+
+// Encostas perto dos caminhos (André 2026-12-24, prints na beira do Rio Claro e na praia da estrada sul: "inclinação quase
+// de 90 graus... eu mal passo de cavalo, imagina de carrinho"): por último, o chão até ENCOSTA.perto m de qualquer
+// estrada ou trilha fica com no máximo ENCOSTA.rampa de inclinação (o morro, o barranco do rio e o da praia viram encosta
+// que a montaria e o carrinho sobem); de ENCOSTA.perto até ENCOSTA.longe o limite vai afrouxando até sumir. Fica como
+// está: o leito das pistas, o miolo do rio, mar e lago, os lugares planos, as vilas, as cavernas, o mapa de hoje e o que
+// foi aplainado depois (arenas, bocas, trilhas da Geada). Não acha o chão: só corta o alto e aterra o baixo em volta.
+export const ENCOSTA = { rampa: 0.6, perto: 50, longe: 90, rio: 9, caverna: 50, pista: 8 }; // pista: o chão até 8 m do meio do caminho fica (é o que a pista usa)
+function limitarEncostas(G, dist) {
+  const { nx, nz, h, passo } = G, N = nx * nz, E = ENCOSTA;
+  // distância (m) até o caminho mais perto, pela grade
+  const dc = new Float32Array(N).fill(1e9);
+  for (const R of ESTRADAS_MUNDO) for (const [x, z] of R.curva || []) {
+    const i = Math.round((x - G.x0) / passo), j = Math.round((z - G.z0) / passo);
+    if (i >= 0 && j >= 0 && i < nx && j < nz) dc[j * nx + i] = 0;
+  }
+  const d1 = passo, d2 = passo * Math.SQRT2;
+  for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; dc[k] = Math.min(dc[k], dc[k - 1] + d1, dc[k - nx] + d1, dc[k - nx - 1] + d2, dc[k - nx + 1] + d2); }
+  for (let j = nz - 2; j >= 1; j--) for (let i = nx - 2; i >= 1; i--) { const k = j * nx + i; dc[k] = Math.min(dc[k], dc[k + 1] + d1, dc[k + nx] + d1, dc[k + nx + 1] + d2, dc[k + nx - 1] + d2); }
+  // o que não mexe
+  const fixo = new Uint8Array(N), lim = new Float32Array(N);
+  const carimbo = (x, z, r) => {
+    for (let j = Math.max(0, Math.floor((z - r - G.z0) / passo)); j <= Math.min(nz - 1, Math.ceil((z + r - G.z0) / passo)); j++)
+      for (let i = Math.max(0, Math.floor((x - r - G.x0) / passo)); i <= Math.min(nx - 1, Math.ceil((x + r - G.x0) / passo)); i++)
+        if (Math.hypot(G.x0 + i * passo - x, G.z0 + j * passo - z) <= r) fixo[j * nx + i] = 1;
+  };
+  for (const L of LUGARES_MUNDO) if (raioPlano(L) > 0) carimbo(L.x, L.z, raioPlano(L) + 6);
+  for (const V of VILAS_BLOCO) carimbo(V.x, V.z, V.r + 6);
+  for (const A of [...ARENAS_BOSS, ARENA_PVP, ARENA_X1]) carimbo(A.x, A.z, A.r + 6);
+  for (const c of CAMPOS_GEADA) carimbo(c.x, c.z, CAMPO_GEADA_R + 6);
+  for (const [, x, z] of VEIOS_GEADA) carimbo(x, z, 11);
+  for (const [, , x, z] of AVULSOS_PVP) carimbo(x, z, 10);
+  // a caverna: a rocha por cima do túnel fica; em volta dela o limite afrouxa aos poucos (sem degrau na borda)
+  const dcv = new Float32Array(N).fill(1e9);
+  for (const D of CAVERNAS_MUNDO) for (const [x, z] of D.linha ? curva(D.linha) : []) {
+    carimbo(x, z, 16);
+    const i = Math.round((x - G.x0) / passo), j = Math.round((z - G.z0) / passo);
+    if (i >= 0 && j >= 0 && i < nx && j < nz) dcv[j * nx + i] = 0;
+  }
+  for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; dcv[k] = Math.min(dcv[k], dcv[k - 1] + d1, dcv[k - nx] + d1, dcv[k - nx - 1] + d2, dcv[k - nx + 1] + d2); }
+  for (let j = nz - 2; j >= 1; j--) for (let i = nx - 2; i >= 1; i--) { const k = j * nx + i; dcv[k] = Math.min(dcv[k], dcv[k + 1] + d1, dcv[k + nx] + d1, dcv[k + nx + 1] + d2, dcv[k + nx - 1] + d2); }
+  for (let k = 0; k < N; k++) {
+    if (dc[k] >= E.longe || dist[k] === 0 || G.terra[k] === 0 || h[k] < MUNDO.mar || G.estrada[k] >= 1 || dc[k] <= E.pista || (G.rio && G.rio[k] >= E.rio)
+) fixo[k] = 1;
+    const t = Math.max(0, Math.min(1, Math.max((dc[k] - E.perto) / (E.longe - E.perto), 1 - (dcv[k] - 16) / E.caverna)));
+    lim[k] = E.rampa + t * t * 20; // por metro
+  }
+  // água conta como chão no nível do mar (a beira nunca desce para virar mar)
+  const alt = (k) => Math.max(h[k], MUNDO.mar);
+  const viz = [[-1, 0, d1], [0, -1, d1], [-1, -1, d2], [1, -1, d2]];
+  const varrer = (f) => {
+    for (const tras of [false, true]) {
+      const sg = tras ? -1 : 1;
+      for (let jj = 1; jj < nz - 1; jj++) {
+        const j = tras ? nz - 1 - jj : jj;
+        for (let ii = 1; ii < nx - 1; ii++) { const i = tras ? nx - 1 - ii : ii, k = j * nx + i; if (!fixo[k]) for (const [a, b, d] of viz) f(k, k + sg * (b * nx + a), lim[k] * d); }
+      }
+    }
+  };
+  // 1) o alto que passa do limite em relação ao vizinho mais baixo é cortado (o morro e o barranco viram encosta)
+  for (let volta = 0; volta < 3; volta++) varrer((k, q, m) => { if (h[k] > alt(q) + m) h[k] = alt(q) + m; });
+  // 2) a pista que ficou no alto (aterro, cabeceira de ponte) ganha saia: o chão em volta sobe até o limite a partir dela
+  const sobe = new Float32Array(N).fill(-1e9);
+  for (let k = 0; k < N; k++) if ((G.estrada[k] >= 1 || dc[k] <= E.pista) && dist[k] !== 0 && G.terra[k] !== 0 && h[k] >= MUNDO.mar) sobe[k] = h[k];
+  for (let volta = 0; volta < 2; volta++) varrer((k, q, m) => { if (sobe[q] - m > sobe[k]) sobe[k] = sobe[q] - m; });
+  // (o barranco do rio não: ali a pista passa na ponte, e o rio segue com a margem que dá para subir)
+  for (let k = 0; k < N; k++) if (!fixo[k] && !(G.rio && G.rio[k]) && sobe[k] > h[k]) h[k] = sobe[k];
 }
 
 // ---------- Parte 4: lugares planos e estradas de subida suave ----------

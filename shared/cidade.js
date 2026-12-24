@@ -113,6 +113,19 @@ export function nivelBonusCidade(B) {
   }
   return n;
 }
+// o que a cidade precisa ter PRONTO para o Bônus do clã valer o nível do clã (André 2026-12-24: "destruí minha cidade e tô
+// recolocando... a listinha do que eu precisava colocar para ganhar meu buff de volta"): os pedidos de todas as Eras de antes
+// juntos (as mesmas contas do nivelBonusCidade), no formato do quadro da Era: [texto, feito, ícone, tem, precisa]. [] = Era 1
+export function requisitosBonusCidade(B) {
+  const C = B?.cidade, nv = eraCidade(B); if (!C) return null;
+  const antes = CIDADE.eras.slice(1, nv).map((E) => E?.subir).filter(Boolean);
+  const casas = Math.max(0, ...antes.map((S) => S.casas | 0)), grandes = Math.max(0, ...antes.map((S) => S.grandes | 0));
+  const l = [];
+  if (casas) { const n = prontos(C, ehCasa); l.push([`Casas ${Math.min(n, casas)}/${casas}`, n >= casas ? 1 : 0, 'casa', n, casas]); }
+  if (grandes) { const n = prontos(C, ehGrande); l.push([`Casas grandes ${Math.min(n, grandes)}/${grandes}`, n >= grandes ? 1 : 0, 'casa_grande', n, grandes]); }
+  if (nv > 1) for (const t of prediosDaEra(nv - 1)) { const n = prontos(C, (q) => q === t); l.push([CIDADE.predios[t].nome, n ? 1 : 0, t, n, 1]); }
+  return l;
+}
 // o próximo prédio que falta para a Era (o líder bot constrói este): tipo ou null
 function faltaPredioEra(B) {
   const C = B.cidade, era = eraCidade(B), S = CIDADE.eras[era]?.subir; if (!S) return null;
@@ -1002,6 +1015,6 @@ export const Cidade = {
     const C = this.cidadeDe(B), era = eraCidade(B);
     return { era, nome: CIDADE.eras[era].nome, zona: zonaCidade(B.x, B.z), raio: raioCidade(B),
       pr: C.pr.map((p) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, ...(faltaObra(p) ? { f: { ...p.f } } : {}) })),
-      falta: this.faltaEraCidade(B) || '', req: this.requisitosEraCidade(B), fm: farmCidade(C).map(([i, k, n]) => [C.pr[i].t, k, n, C.pr[i].ac | 0]), teto: CIDADE.farm.teto };
+      falta: this.faltaEraCidade(B) || '', req: this.requisitosEraCidade(B), nb: Math.min(era, nivelBonusCidade(B)), rb: requisitosBonusCidade(B), fm: farmCidade(C).map(([i, k, n]) => [C.pr[i].t, k, n, C.pr[i].ac | 0]), teto: CIDADE.farm.teto };
   },
 };

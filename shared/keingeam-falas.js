@@ -132,6 +132,48 @@ const BRUTO = {
     '* *|Ainda não.', '* *|Desculpa não apaga, {nome}.', '* ap|Vou precisar de um tempo.', '* p|Sei que você é melhor que aquilo. Mas tô magoado.',
     '* *|Depois a gente fala disso.',
   ],
+  // "você gosta de X?" (André 24/12: "do u like banana" -> "Verdade kk" não dá). {coisa} = o que perguntaram
+  gostaMuito: [
+    '* *|Demais! {coisa} é comigo mesmo.', 'b *|Se gosto de {coisa}? Amo kk', 'n *|Gosto muito de {coisa}, sério.', 'r *|{coisa}? Gosto. Pelo menos isso hoje.',
+    'b p|Tu sabe que eu sou doido por {coisa} kk', 'n ap|Muito. {coisa} é das minhas coisas favoritas.',
+  ],
+  gostaSim: [
+    '* *|Gosto, {coisa} é bom.', 'b *|Curto sim kk {coisa} é top.', 'n *|Gosto. Nada demais, mas gosto.', 'r *|É, gosto de {coisa}.',
+    'b p|Gosto! Por quê, vai me dar {coisa}? kk', 'n ap|Curto. E você?',
+  ],
+  gostaMeio: [
+    '* *|{coisa}? Mais ou menos.', 'n *|Nem gosto nem desgosto de {coisa}.', 'b *|Sei lá, {coisa} é ok kk', 'r *|Tanto faz {coisa}.',
+    'b p|{coisa}? Depende do dia kk', 'n ap|Normal. Por quê?',
+  ],
+  gostaNao: [
+    '* *|{coisa}? Não curto não.', 'b *|Kkk não, {coisa} não é comigo.', 'n *|Não gosto muito de {coisa}.', 'r *|Não. Odeio {coisa}.',
+    'b p|Eca, {coisa} não kk', 'n ap|Não muito. E você, gosta?',
+  ],
+  // pergunta que ele não entendeu: não concorda à toa, pede pra explicar ou diz que não sabe
+  naoSei: [
+    '* e|Como assim?', '* e|Não entendi.', 'n c|Como assim? Explica melhor.', 'b c|Kkk que pergunta é essa?', 'r c|Sei lá.',
+    'n ap|Hm, sei não. Por quê?', 'b ap|Boa pergunta kk nunca pensei nisso.', 'r ap|Não sei, cara.', 'n ap|Não entendi a pergunta kk',
+    'b p|Kkk de onde tu tirou isso?', 'n p|Sei não, {nome}. Me explica.', 'b ap|Pergunta difícil kk deixa eu pensar.',
+  ],
+  // falaram em inglês: entende pouco e zoa em português
+  ingles: [
+    '* *|Kkk inglês? Fala português aí.', 'b *|My english is very little kk fala em português.', 'n *|Não manjo muito de inglês não.',
+    'r *|Português, por favor.', 'b p|Tá chique hoje, falando inglês kk', 'n ap|Hã? Fala em português que eu entendo melhor kk',
+  ],
+  // passe da dungeon: o que ele tem na mochila ({passes})
+  temPasse: [
+    '* *|Tenho sim, {passes} na mochila.', 'b *|Tenho! {passes} passe(s). Bora?', 'n ap|Tenho {passes}. Quer usar agora?', 'b p|Tenho {passes}, perobo kk bora entrar.',
+  ],
+  semPasse: [
+    '* *|Não tenho passe nenhum.', 'n *|Passe não tenho. Tu tem?', 'b ap|Tenho não kk se tu tiver, bora.', 'r *|Não. Nem material pra fazer.',
+    'n ap|Não tenho. Dá pra fazer com o Gaspar, na caverna, juntando material.', 'b p|Tenho não, {nome}. Usa o teu que eu vou junto kk',
+  ],
+  // ele chamou pra caçar e a pessoa respondeu com pergunta ou algo solto: continua no assunto
+  assuntoConvite: [
+    '* *|Tô falando de caçar junto. Bora ou não?', 'b ap|Caça junto, {nome}! Vem ou não vem? kk', 'n ap|Então, bora caçar?', 'r *|Era só pra caçar. Quer ou não?',
+    'b p|Foco, {nome} kk bora caçar comigo?', 'n p|Tô te chamando pra caçar, perobo. Vem?',
+  ],
+  inglesAntes: ['* *|Kkk inglês agora?', '* *|Hã, inglês? Tá.', '* *|Entendi só um pouco kk', '* *|Tá chique, falando inglês kk'],
   outro: [
     '* e|Hm?', '* e|Ok.', 'n c|Ah, entendi.', 'b c|Kkk tá certo.', 'r c|Uhum.', 'n c|Sei.',
     'n ap|Sério?', 'b ap|Hahaha faz sentido.', 'n ap|Pode crer.', 'r ap|Tá.', 'b p|Você e suas ideias kk', 'n p|É, pode ser.',
