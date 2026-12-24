@@ -1332,7 +1332,7 @@ var n_enfeite := 0
 # cidade de clã em cima de árvore de enfeite (o servidor não sabe delas): a árvore some e o herói não bate mais nela.
 # base_cla.do_servidor chama a cada lista de bases; os pedaços montados depois já pulam (_pedaco_enfeite)
 func _na_cidade(x: float, z: float) -> bool:
-	return base_cla != null and not base_cla.base_em(x, z).is_empty()
+	return base_cla != null and not base_cla.cidade_em(x, z, 2.0).is_empty()
 func tirar_enfeite_das_cidades() -> void:
 	if n_enfeite == 0 or base_cla == null:
 		return
