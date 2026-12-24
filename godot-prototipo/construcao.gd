@@ -5291,7 +5291,9 @@ func motivo_arvore(q: Vector2i, s: String, area: bool) -> String:
 				return "Já tem árvore nesse quadrado"
 	if m.plantio.perto_de_nativa(q, grande): # a mesma regra do servidor (shared/plantio.js)
 		return "Perto demais de outra árvore ou pedra"
-	if area:
+	# André 2026-12-24 (app 5767): na terra da cidade do clã, pela Fazenda do menu de construir (fora do modo área), dava
+	# "Só dá para plantar dentro do seu terreno": só o lote antigo contava. A cidade vale igual à fazenda (plantio.gd tem)
+	if area or m.plantio._na_minha_cidade(q):
 		if not m.plantio.tem(q):
 			return m.plantio.motivo_fora(q)
 		for di in n:
