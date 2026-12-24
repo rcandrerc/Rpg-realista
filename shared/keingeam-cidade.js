@@ -60,11 +60,8 @@ export const KeingeamCidade = {
     const era = !C.gov && (this.eraKeingeam(j, B, C) || this.mudarCidadeKeingeam(j, B, t)); if (era) return era; // com a Casa do Governador em obra o jogo não deixa pôr prédio
     // 6) o ouro do cofre do próximo nível do clã: só no Baú do Clã da base (o botão Depositar)
     // (mais o salário de `semanas` semanas dos recrutas, o que o painel do clã mostra: sem ele a base trava)
-    const alvo = (N?.ouro | 0) + this.semanaKeingeam(p.cla) * O().semanas;
-    if ((p.cla.cofre | 0) < alvo) {
-      const q = Math.min(alvo - (p.cla.cofre | 0), (p.ouro | 0) - O().reserva - ((p.paginas || 1) < 2 ? PAGINA_PRECO[1] : 0)); // antes do cofre, o ouro da 2ª página da mochila
-      if (q >= Math.min(O().deposito, alvo - (p.cla.cofre | 0))) return this.noBauKeingeam(j, B, 'cofre', `põe ${q} de ouro no cofre do clã`, () => this.bau(K.id, { cla: 1, acao: 'depositar', ouro: q }));
-    }
+    const q = this.ouroCofreKeingeam(j);
+    if (q) return this.noBauKeingeam(j, B, 'cofre', `põe ${q} de ouro no cofre do clã`, () => this.bau(K.id, { cla: 1, acao: 'depositar', ouro: q }));
     // 7) o material do próximo nível do clã, guardado no Baú do Clã (de `lote` em `lote`): lenha e pedra ele junta; a barra de
     // ferro ele minera e funde (parte C, obterKeingeam)
     let falta = false;
@@ -109,9 +106,11 @@ export const KeingeamCidade = {
   // true = ainda andando
   irPredioKeingeam(j, B, P, nome) {
     const R = retPredio(B.x, B.z, P), perto = CIDADE.farm.perto - 1.2;
-    if (j.x > R.x0 - perto && j.x < R.x1 + perto && j.z > R.z0 - perto && j.z < R.z1 + perto) { if (j.leveRota) this.leveParar(K.id, null); return false; }
+    const serve = (x, z) => x > R.x0 - perto && x < R.x1 + perto && z > R.z0 - perto && z < R.z1 + perto;
+    if (serve(j.x, j.z)) { if (j.leveRota) this.leveParar(K.id, null); return false; }
     const fundo = ((P.r | 0) % 2 ? R.x1 - R.x0 : R.z1 - R.z0) / 2, [x, z] = naPeca({ x: B.x + P.lx, z: B.z + P.lz, ry: (P.r | 0) * Math.PI / 2 }, 0, fundo + 1.2);
     if (!j.leveRota || this.kein.noAlvo !== nome) { this.kein.noAlvo = nome; this.leveIrKein(j, { x, z }); }
+    this.teimaKeingeam(j, { x: B.x + P.lx, z: B.z + P.lz }, serve); // outro prédio colado na frente
     return true;
   },
   // colhe o que os prédios da cidade farmaram (o botão Colher), quando juntou bastante; o útil vai depois para o Baú do Clã
@@ -335,6 +334,13 @@ export const KeingeamCidade = {
   },
   // anda até o Baú do Clã da base e, perto, aperta o botão (fn). Com o Armazém pronto o baú fica lá dentro: entra pela porta
   // (CIDADE.dentro do modelo: porta na frente, z) e vai até o baú, como o jogador faz
+  // quanto de ouro dele vale pôr agora no cofre (0 = nada): o do próximo nível do clã e o salário
+  ouroCofreKeingeam(j) {
+    const p = j.prog, alvo = (CLA.niveis[(p.cla.nv || 1) + 1]?.ouro | 0) + this.semanaKeingeam(p.cla) * O().semanas, falta = alvo - (p.cla.cofre | 0);
+    if (falta <= 0) return 0;
+    const q = Math.min(falta, (p.ouro | 0) - O().reserva - ((p.paginas || 1) < 2 ? PAGINA_PRECO[1] : 0)); // antes do cofre, o ouro da 2ª página da mochila
+    return q >= Math.min(O().deposito, falta) ? q : 0;
+  },
   noBauKeingeam(j, B, o, texto, fn) {
     const k = this.kein, b = this.bauBase?.(B); if (!b) return null;
     if (this.pertoBauBase?.(j)) { if (j.leveRota) this.leveParar(K.id, null); k.bauPorta = 0; fn(); return { o, texto }; }
@@ -342,9 +348,7 @@ export const KeingeamCidade = {
     let alvo = b, nome = 'bau';
     if (porta && !k.bauPorta) { if (dist(porta, j) < 2.2) k.bauPorta = 1; else { alvo = porta; nome = 'portaBau'; } }
     if (!j.leveRota || k.noAlvo !== nome) { k.noAlvo = nome; this.leveIrKein(j, alvo); }
-    // parou atrás da parede do baú (a rota acaba ali): o pulo de quem travou, para um lugar livre mais perto dele (simulado 24/12)
-    const P = k.bauQuieto; if (!P || dist(P, j) > 1) k.bauQuieto = { x: j.x, z: j.z, t: this.tempo };
-    else if (dist(b, j) < K.jogo.trava.perto && this.tempo - P.t > K.jogo.trava.seg) { k.bauQuieto = null; k.bauPorta = 1; this.pularPertoKeingeam(j, b); }
+    if (this.teimaKeingeam(j, b, (x, z) => dist({ x, z }, b) < 3.5)) k.bauPorta = 1; // atrás da parede do baú (simulado 24/12)
     if (dist(b, j) > 12) k.bauPorta = 0; // saiu (ou nem chegou): a porta de novo
     return { o: 'irBau', texto: 'vai até o Baú do Clã' };
   },
@@ -378,7 +382,7 @@ export const KeingeamCidade = {
       const Cc = COLETA[no.tipo]; if (!Cc?.da?.[mat] || (soMao && !Cc.mao) || no.y != null) continue;
       if (!Cc.mao && contar(j.prog.mochila, Cc.ferramenta) < 1) continue;
       if (no.plantada || profNivel(j.prog.prof?.[Cc.prof]) < (Cc.nivel || 1)) continue; // o Veio de ferro só com Minerador Nv 5
-      const d = dist(no, centro); if (d >= md || this.semRotaKeingeam(no)) continue;
+      const d = dist(no, centro); if (d >= md || this.semRotaKeingeam(no) || this.perigosoKeingeam(no)) continue;
       let carga = 0; try { carga = this.cargas(j, no); } catch { carga = 0; }
       if (carga > 0) { md = d; melhor = no; }
     }

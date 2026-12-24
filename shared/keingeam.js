@@ -166,6 +166,8 @@ export class Keingeam {
       for (let i = sessoes.length - 1; i >= 0; i--) if ((sessoes[i].ate - zero) / H > de - 0.5) sessoes.splice(i, 1);
       sessoes.push({ de: zero + de * H, ate: zero + ate * H, o: this.escolherAtividade(base) });
     }
+    // tem clã: todo dia passa na cidade pelo menos uma vez (simulado 24/12: 2 dias seguidos só caçando e a cidade parada)
+    if (this.s.cla && sessoes.length && !sessoes.some((x) => K.jogo.cidade.sessoes.includes(x.o))) sessoes[Math.floor(this.sorte() * sessoes.length)].o = 'cidade';
     for (const P of Object.values(this.s.pessoas)) {
       P.magoa = Math.max(0, P.magoa * (1 - K.apreco.magoaDia)); P.recusas = Math.floor((P.recusas || 0) / 2);
       const dias = P.ultima ? (t - P.ultima) / DIA : 0;

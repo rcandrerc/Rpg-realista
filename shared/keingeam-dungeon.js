@@ -141,13 +141,16 @@ export const KeingeamDungeon = {
       if (!R.pos || dist(R.pos, j) > 1.5) R.pos = { x: j.x, z: j.z, t: this.tempo };
       // preso na quina: o pulo de quando trava (o único extra dele), para o próximo ponto da rota
       else if (this.tempo - R.pos.t > O().preso) { this.puloNaDungeonKeingeam(j, C); return; }
+      // vai e volta na quina sem chegar mais perto (simulado 24/12: 3 h dentro da Fenda do Warrok): pula para o ponto da frente
+      const V = k.dgVolta; if (!V || V.id !== k.alvo || dist(V, j) > 9) k.dgVolta = { id: k.alvo, x: j.x, z: j.z, t: this.tempo };
+      else if (this.tempo - V.t > O().teima) { k.dgVolta = null; this.puloNaDungeonKeingeam(j, C, true); return; }
       if (dist(R, p) < 2 || this.tempo - R.t < O().rota) return; // mesmo destino: deixa andar (refazer a rota zera o desvio do modo leve)
     }
     const r = rotaNaDungeon(C.D, { x: j.x, z: j.z }, { x: p.x, z: p.z });
     k.dgRota = { x: p.x, z: p.z, t: this.tempo, pos: R?.pos }; this.rotaRetaKeingeam(j, r?.pontos?.length ? r.pontos : [p]);
   },
-  puloNaDungeonKeingeam(j, C) {
-    const k = this.kein, L = j.leveRota, w = L.pontos[Math.min(L.i, L.pontos.length - 1)], d = dist(w, j) || 1, m = Math.min(d, K.jogo.trava.pulo);
+  puloNaDungeonKeingeam(j, C, longe = false) {
+    const k = this.kein, L = j.leveRota, w = L.pontos[Math.min(L.i, L.pontos.length - 1)], d = dist(w, j) || 1, m = longe ? d : Math.min(d, K.jogo.trava.pulo);
     let q = null; for (let f = m; f >= 1 && !q; f -= 0.5) { const x = j.x + (w.x - j.x) / d * f, z = j.z + (w.z - j.z) / d * f, c = noDungeon(C.D, x, z); if (c && Math.abs(c.y - j.y) < 2.5) q = { x, z, y: c.y }; }
     if (q) { Object.assign(j, q, { vy: 0, chao: true }); k.cab.anotar(this.agoraKein(), 'destrava', `travado na dungeon: pulou ${dist(q, k.dgRota.pos).toFixed(1)} m`); }
     k.dgRota = null; this.leveParar(K.id, null);
