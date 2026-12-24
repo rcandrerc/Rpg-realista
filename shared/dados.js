@@ -5031,8 +5031,10 @@ export const CLA = {
   // e Aurora (o continente novo): as duas raças (André 2026-11-22: "só o território da própria raça... lá poderia").
   // lugares: centro dos lotes (x, z a partir do centro da base), na ordem em que abrem. desnivel: m de diferença máxima
   // do chão dentro do centro (cada prédio tem o alicerce dele) e de cada lote.
+  // boss: m entre a borda da terra da cidade (a maior, CIDADE.raio da Capital) e a borda da arena de um boss de mundo
+  // (André 2026-12-24: "tem uma vila... praticamente em cima do boss que eu acabei de matar... não pode"): base.js bossPerto
   base: {
-    distMin: 100, pegada: 44, totem: 20, vila: 10, lugar: 10, npc: 20, estrada: 3, rio: 6, desnivel: { centro: 20, lote: 20 }, desnivelFixo: { centro: 10, lote: 6 }, lote: 10, divisa: 270, mudar: { ouro: 10000, dias: 7 }, // mudar: realocar a base (André 2026-11-22: "uma realocação free e as próximas uma boa quantia e cooldown"); a 1ª é grátis
+    distMin: 100, pegada: 44, totem: 20, vila: 10, lugar: 10, npc: 20, boss: 50, estrada: 3, rio: 6, desnivel: { centro: 20, lote: 20 }, desnivelFixo: { centro: 10, lote: 6 }, lote: 10, divisa: 270, mudar: { ouro: 10000, dias: 7 }, // mudar: realocar a base (André 2026-11-22: "uma realocação free e as próximas uma boa quantia e cooldown"); a 1ª é grátis
     // desnível (André 2026-11-23: "o que tá ferrando a construção são as áreas planas"): o chão da base é nivelado
     // (shared/terrapleno.js), então vale até 20 m; onde a grade do mundo não mexe (mapa de hoje, beira), o de antes
     // André 2026-11-22 ("Totem 20 metros, outra base 100 metros, vila 10 metros, NPC e missão 20 metros, masmorra, arena, etc. 10 metros, estrada e rio 6 metros"; depois: "Estrada 3 m rio 6 m"); desnível 8/5 m
