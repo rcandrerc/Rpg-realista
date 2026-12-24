@@ -159,7 +159,7 @@ func _rodar() -> void:
 		# a venda de perto (de frente para a varanda)
 		var b: Dictionary = Vi.banca
 		var bp := Vector3(float(b.x), m.terreno.altura_mundo(float(b.x), float(b.z)) + 1.6, float(b.z))
-		await olhar(bp, float(b.ry) + 0.25, 0.18, 9.0)
+		await olhar(bp, float(b.ry) - 0.3, 0.2, 10.0)
 		await foto(id + "-4-venda")
 		# a praça com a árvore: a câmera do outro lado da praça, olhando a cerejeira
 		for e in Vi.enfeites:

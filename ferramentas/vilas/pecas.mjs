@@ -625,7 +625,37 @@ function vendaRustica() {
   // leve como as lojas (montar.mjs "@loja": enfeite com menos triângulos), sem postigo
   return L.filter(([n]) => !n.startsWith('WindowShutters')).map(([n, p, ry, e]) => [/^(@|#|Wall_|Floor_|Corner_)/.test(n) ? n : n + '@loja', p, ry, e]);
 }
+// a venda de barraca (André 2026-12-24, foto de referência: "um toldo com... as mercadorias do lado, uma carrocinha do
+// outro, uma loja parecendo uma loja improvisada, mas que fosse grandezinha já... ela não tem estrutura"): o lugar da
+// loja_venda (balcão em z = 0, o vendedor em z = -1,05), quatro esteios, toldo de pano caído para a frente com a
+// barra, balcão comprido cheio, caixotes e prateleira atrás, barris, sacos e caixas de um lado, a carrocinha do outro
+function vendaBarraca() {
+  const L = [];
+  for (const [x, z, h] of [[-2.3, 0.95, 2.45], [2.3, 0.95, 2.45], [-2.3, -2.05, 2.95], [2.3, -2.05, 2.95]]) L.push(['@viga', [x, 0, z], 0, [0.14, h, 0.14]]);
+  L.push(['@viga', [0, 2.38, 0.95], 0, [4.8, 0.1, 0.1]], ['@viga', [0, 2.88, -2.05], 0, [4.8, 0.1, 0.1]]);
+  L.push(['@toldo', [0, 0, 0], 0]);
+  L.push(['@balcao', [0, 0, 0.05], 0, [4.2, 1.0, 0.6]]);
+  L.push(['FarmCrate_Apple', [-1.6, 0.99, 0.05], 0.15, 0.8], ['FarmCrate_Carrot', [-0.8, 0.99, 0.1], -0.2, 0.8], ['Bag', [-0.05, 0.99, 0.08], 0.5],
+    ['Pot_1', [0.55, 0.99, 0.1], 0], ['Vase_2', [0.95, 0.99, 0.0], 0.4, 0.8], ['Potion_1', [1.3, 0.99, 0.12], 0], ['Coin_Pile', [1.7, 0.99, 0.05], 0.3]);
+  L.push(['Crate_Wooden', [-1.6, 0, -1.85], 0.2, 0.85], ['Crate_Wooden', [-1.6, 0.85, -1.85], -0.1, 0.7], ['Shelf_Simple', [0.3, 1.2, -2.0], 0], ['Shelf_Small_Bottles', [0.3, 0.7, -2.0], 0],
+    ['Barrel', [1.55, 0, -1.85], 0]);
+  // um lado: barris, sacos e caixas no chão; o outro: a carrocinha cheia
+  L.push(['Barrel_Apples', [-3.1, 0, 0.6], 0], ['Barrel', [-3.3, 0, -0.4], 0.5], ['Bag', [-2.75, 0, 1.45], 1.1], ['Bag', [-3.3, 0, 1.35], 0.3],
+    ['FarmCrate_Carrot', [-3.4, 0, -1.4], 0.3, 0.9], ['FarmCrate_Apple', [-2.95, 0, -1.25], -0.2, 0.9], ['FarmCrate_Empty', [-3.2, 0.5, -1.3], 0.1, 0.8]);
+  L.push(['Stall_Cart_Empty', [3.75, 0, -0.3], PI / 2 + 0.35], ['FarmCrate_Apple', [3.7, 0.72, -0.5], 0.4, 0.8], ['Bag', [3.85, 0.72, 0.25], 1.0, 0.9], ['Barrel', [3.0, 0, 1.35], 0]);
+  L.push(['Lantern_Wall', [-2.3, 2.0, 1.08], 0, 0.8], ['@placa_loja', [2.3, 2.15, 1.05], 0, [0.75, 0.42, 0.06]]);
+  return L.filter(([n]) => !n.startsWith('WindowShutters')).map(([n, p, ry, e]) => [/^(@|#|Wall_|Floor_|Corner_)/.test(n) ? n : n + '@loja', p, ry, e]);
+}
+// o poço de pedra com telhadinho de telha de verdade (André 2026-12-24: o do cid_poco "é muito pintado, parece de
+// mentira"): bocal de pedra torneado, a água, dois esteios, a travessa com o balde e o telhado de telha do kit
+function pocoTelha() {
+  return [['@bocal', [0, 0, 0], 0], ['@viga', [-0.95, 0, 0], 0, [0.16, 2.05, 0.16]], ['@viga', [0.95, 0, 0], 0, [0.16, 2.05, 0.16]],
+    ['@viga', [0, 1.62, 0], 0, [2.1, 0.12, 0.12]], ['Bucket_Wooden_1@loja', [0.1, 0.95, 0], 0, 0.9], ['Rope_1@loja', [0.1, 1.35, 0], 0, 0.6],
+    ['Roof_RoundTiles_4x4', [0, 1.98, 0], PI / 2, [0.4, 0.34, 0.42]]];
+}
 export const VILA_RUSTICA = {
+  venda_barraca: vendaBarraca(),
+  poco_telha: pocoTelha(),
   palha_4x4: casaPalha(4, 4, { frente: 'dj', fundo: 'gp', esq: 'jg', dir: 'gj' }, [['Prop_Vine1', [-2.02, 0, 1.0], -PI / 2, 0.8]]),
   palha_4x6: casaPalha(4, 6, { frente: 'jd', fundo: 'pp', esq: 'jgj', dir: 'jgj' }),
   palha_6x6: casaPalha(6, 6, { frente: 'jdj', fundo: 'gpg', esq: 'jgj', dir: 'jgj' }, [['Prop_Vine4', [3.02, 0, -1.0], PI / 2, 0.9]]),

@@ -83,6 +83,8 @@ const MAT_AURORA = {}; // nome do material do kit -> material da cidade
   execFileSync('python3', [path.join(AQUI, 'palha_textura.py'), palha]);
   MAT_AURORA['@palha'] = comTex('Palha_Sape', tex('T_Palha', fs.readFileSync(palha)));
   MAT_AURORA['@reboco'] = comTex('Reboco_Empena', tex('T_RebocoEmpena', fs.readFileSync(path.join(VIL, 'T_Plaster_BaseColor.png'))));
+  MAT_AURORA['@pano'] = cor('Pano_Toldo', lin([0.86, 0.8, 0.66, 1])); // o toldo de lona crua da venda (faixas de dois tons)
+  MAT_AURORA['@pano2'] = cor('Pano_Toldo2', lin([0.8, 0.73, 0.58, 1]));
   MAT_AURORA['@brasa'] = cor('Brasa_Ferraria', lin([0.95, 0.42, 0.12, 1])); // o carvão aceso do forno da Ferraria
   // o chafariz da Praça da cidade do clã (André 2026-12-21: "o chafariz da praça está feio"): bacia de tijolo do kit,
   // molduras e taças de cantaria clareada e três materiais de água que o jogo troca pelo shader dela (vilas_mundo.gd
@@ -214,6 +216,26 @@ function gerar(nome) {
     const W = Number(nome.slice(8)), h = W / 2 * PALHA.inclina;
     const A = [-W / 2, 0, 0], B = [W / 2, 0, 0], C = [0, h, 0], Af = [-W / 2, 0, -0.12], Bf = [W / 2, 0, -0.12], Cf = [0, h, -0.12];
     add('@reboco', A, B, C); add('@reboco', Bf, Af, Cf);
+  } else if (nome === '@toldo') { // o toldo de pano da venda de barraca: 5,2 x 3,6 m, da travessa de trás (2,95 m) para a
+    // da frente (2,45 m), com a barra caída na frente e nos lados e uma barriga no meio
+    const P = (x, z) => { const t = (z + 2.25) / 3.4; return [x, 3.0 - 0.55 * t - 0.12 * Math.sin(Math.PI * t) * (1 - (x / 2.6) ** 2), z]; };
+    const n = 8;
+    for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) {
+      const x0 = -2.6 + 5.2 * i / n, x1 = -2.6 + 5.2 * (i + 1) / n, z0 = -2.25 + 3.4 * j / 4, z1 = -2.25 + 3.4 * (j + 1) / 4;
+      const m = i % 2 ? '@pano' : '@pano2';
+      add(m, P(x0, z0), P(x1, z1), P(x1, z0)); add(m, P(x0, z0), P(x0, z1), P(x1, z1));
+    }
+    for (let i = 0; i < n; i++) { // a barra da frente, em ondas
+      const x0 = -2.6 + 5.2 * i / n, x1 = -2.6 + 5.2 * (i + 1) / n, a = P(x0, 1.15), b = P(x1, 1.15), m = i % 2 ? '@pano' : '@pano2';
+      add(m, a, [b[0], b[1] - 0.32, b[2]], b); add(m, a, [a[0], a[1] - 0.32, a[2]], [b[0], b[1] - 0.32, b[2]]);
+    }
+    for (const x of [-2.6, 2.6]) for (let j = 0; j < 4; j++) { // a barra dos lados
+      const a = P(x, -2.25 + 3.4 * j / 4), b = P(x, -2.25 + 3.4 * (j + 1) / 4);
+      add('@pano', a, b, [b[0], b[1] - 0.25, b[2]]); add('@pano', a, [b[0], b[1] - 0.25, b[2]], [a[0], a[1] - 0.25, a[2]]);
+    }
+  } else if (nome === '@bocal') { // o bocal de pedra do poço: parede redonda de 0,8 m com a borda e o lado de dentro, e a água
+    torno(add, [[0.98, -0.3, '@pedra'], [0.98, 0.72, '@pedra'], [1.04, 0.74, '@pedra'], [1.04, 0.84, '@pedra'], [0.8, 0.86, '@pedra'], [0.76, 0.8, '@pedra'], [0.76, 0.2, null]], 20);
+    torno(add, [[0.77, 0.3, '@agua'], [0, 0.3, null]], 20);
   } else if (nome === '@feno') { // fardo de feno (caixa 1 x 1 x 1; a escala dá o tamanho)
     caixa(add, '@palha');
   } else if (nome === '@viga') { // viga de madeira (caixa 1 x 1 x 1; a escala dá o tamanho)
@@ -383,6 +405,9 @@ else: im.save(r'${f}.png', optimize=True)`]);
   if (fs.existsSync(f + '.jpg')) t.setImage(fs.readFileSync(f + '.jpg')).setMimeType('image/jpeg');
   else t.setImage(fs.readFileSync(f + '.png')).setMimeType('image/png');
 }
+// nome sem extensão (a trepadeira do kit vem "T_VineLeaf.png"): o Godot tira a textura do .glb com esse nome e o teste
+// glb-texturas-soltas.mjs confere o arquivo solto
+for (const t of alvo.getRoot().listTextures()) t.setName((t.getName() || '').replace(/\.(png|jpe?g)$/i, ''));
 fs.mkdirSync(SAIDA, { recursive: true });
 await io.write(path.join(SAIDA, 'vilas.glb'), alvo);
 const tris = alvo.getRoot().listMeshes().reduce((a, m) => a + m.listPrimitives().reduce((q, p) => q + (p.getIndices()?.getCount() || 0) / 3, 0), 0);

@@ -3786,30 +3786,39 @@ export const naAreaSegura = (x, z) => TOTENS.lista.some((t) => Math.abs(t.x - x)
 // mudam. Praça redonda com o totem no meio; no fundo o Salão virado para a praça; as casas num anel de 16 m, de porta
 // para a praça; a abertura do anel fica para o lado da estrada (giro = direção da estrada vista do totem, 0 = +z).
 // RÚSTICA (André 2026-12-24: "parece uma cidade super desenvolvida, pequenininha... tá artificial. De repente, casas de
-// palha"; "não quero aumentar o tamanho dela, não quero deixar ela pesada"; "uma árvore bonita, uma só"): casas e Salão
-// de sapê (ferramentas/vilas/pecas.mjs VILA_RUSTICA), praça de terra batida, a venda rústica de palha com varanda no
-// lugar de uma casa do anel (nunca "uma mesa com telhado"), postes de madeira com lanterna, feno, carroça, cerca de
-// galho na entrada, canteiros de flor e uma cerejeira só, com dois bancos embaixo. O mesmo tamanho de antes.
-// enfeites: [modelo, raio, graus, giro a mais em graus (0 = de frente para o totem)]
+// palha"; "não quero aumentar o tamanho dela, não quero deixar ela pesada"; depois, com a foto de referência: "essa
+// arrumação circular tá muito perfeita... as casas foram crescendo à medida que as pessoas foram passando... meio
+// desorganizadas"): casas de sapê e duas de telha (a de pedra e a de enxaimel) soltas, cada uma num raio e torta (gira),
+// ao longo dos caminhos de terra que se cruzam na praça; a venda de barraca (toldo de pano, mercadoria dos lados e a
+// carrocinha) perto do poço de telha; uma cerejeira só. O mesmo tamanho de antes.
+// casas: [modelo, raio, graus (0 = o lado do Salão, 180 = a estrada), torta em graus]; enfeites: [modelo, raio, graus,
+// giro a mais em graus (0 = de frente para o totem)]; trilhas: caminhos de terra [[raio, graus], ...] (passam pela praça)
 export const BLOCO_VILA_INICIAL = {
-  praca: 8.5, terra: true, salao: { m: 'salao_palha', d: 17 },
-  casas: [['palha_6x6', -48], ['palha_4x6', 92], ['palha_4x4', -92], ['palha_4x4', 134], ['palha_4x6', -134]], anel: 16,
-  poco: { m: 'cid_poco', r: 12.5, g: 162 }, // o poço do regador da horta (HORTA.poco), entre a estrada e uma casa
-  forja: { m: 'forja_palha', r: 12.5, g: -160 }, banca: { m: 'venda_rustica', r: 12.6, g: 50 }, // a ferraria aberta e a venda, no mesmo lugar nas duas
-  enfeites: [['poste', 9.6, 28], ['poste', 9.6, -28], ['poste', 9.6, 152], ['poste', 9.6, -152], ['estandarte', 11.2, 16], ['estandarte', 11.2, -16],
-    ['cerejeira', 6.4, -66], ['banco', 6.2, -40, 40], ['banco', 6.4, -92, -40], ['canteiro', 8.3, -75],
-    ['feno', 13.4, -70, 90], ['carroca', 12.2, -114, 90], ['barris', 12.8, 72], ['caixotes', 12.6, 30],
-    ['canteiro', 12.4, -30], ['canteiro', 11.4, 80], ['cerca', 14.8, 172, 90], ['cerca', 14.8, -172, 90]],
+  praca: 6.5, terra: true, largura: 3.6, salao: { m: 'salao_palha', d: 18, g: 6, gira: -8 },
+  casas: [['palha_6x6', 15.5, -44, 18], ['pedra_4x6', 17.5, 56, -14], ['palha_4x4', 13.5, 142, 22], ['casa_4x6', 17, -108, -16], ['palha_4x6', 21, 160, 10]],
+  poco: { m: 'poco_telha', r: 7, g: 32 }, // o poço do regador da horta (HORTA.poco)
+  forja: { m: 'forja_palha', r: 13.5, g: -148, gira: 12 }, banca: { m: 'venda_barraca', r: 9.6, g: 64 }, // a ferraria aberta e a venda
+  // a trilha do norte (na Clareira é a estradinha dos lotes, VILA_LOTES.estrada) e a do outro lado
+  trilhas: [[[5, 178], [12, 182], [22, 178]], [[5, 104], [9, 100], [15, 115], [22, 104], [27, 82]], [[5, -84], [13, -70], [20, -78], [28, -72]]],
+  enfeites: [['poste', 8.4, -166], ['poste', 7.8, -60], ['poste', 12.6, 88], ['estandarte', 13, 14], ['estandarte', 12.4, -4],
+    ['cerejeira', 10, -100], ['banco', 8.4, -114, 50], ['canteiro', 11.4, -90],
+    ['feno', 20.6, -33, 70], ['carroca', 18.5, -165, 100], ['barris', 18.6, 70], ['caixotes', 14.2, -126],
+    ['canteiro', 12, -56], ['canteiro', 11.6, 156], ['canteiro', 13.6, 36],
+    ['cerca', 19.6, 170, 70], ['cerca', 19.8, -168, 100], ['cerca', 21.6, -122, 30], ['cerca', 22.4, -114, 20], ['cerca', 22.6, 60, -30]],
 };
 export function blocoVilaInicial(x, z, giro, ruas = []) {
   const B = BLOCO_VILA_INICIAL, costas = giro + Math.PI; // o Salão fica do lado contrário da estrada
   const em = (r, graus) => { const a = costas + graus * Math.PI / 180; return [+(x + Math.sin(a) * r).toFixed(2), +(z + Math.cos(a) * r).toFixed(2)]; };
-  const pecas = [{ n: 'salao', m: B.salao.m, ...xz(em(B.salao.d, 0)), olha: true }, ...B.casas.map(([m, g]) => ({ m, ...xz(em(B.anel, g)), olha: true })),
-    { n: 'poco', m: B.poco.m, ...xz(em(B.poco.r, B.poco.g)), olha: true }, { n: 'forja', m: B.forja.m || 'forja', ...xz(em(B.forja.r, B.forja.g)), olha: true }];
+  const torta = (g) => (g ? { gira: +(g * Math.PI / 180).toFixed(4) } : {});
+  const pecas = [{ n: 'salao', m: B.salao.m, ...xz(em(B.salao.d, B.salao.g || 0)), olha: true, ...torta(B.salao.gira) },
+    ...B.casas.map(([m, r, g, t]) => ({ m, ...xz(em(r, g)), olha: true, ...torta(t) })),
+    { n: 'poco', m: B.poco.m, ...xz(em(B.poco.r, B.poco.g)), olha: true }, { n: 'forja', m: B.forja.m || 'forja', ...xz(em(B.forja.r, B.forja.g)), olha: true, ...torta(B.forja.gira) }];
   const [bx, bz] = em(B.banca.r, B.banca.g), banca = { x: bx, z: bz, ry: +Math.atan2(x - bx, z - bz).toFixed(4), ...(B.banca.m ? { m: B.banca.m } : {}) };
   const enfeites = B.enfeites.map(([m, r, g, a = 0]) => ({ m, ...xz(em(r, g)), ry: +(costas + (g + a) * Math.PI / 180 + Math.PI).toFixed(4) }));
-  const [sx, sz] = em(B.salao.d - 6.5, 0), [px, pz] = em(B.praca - 0.5, 0);
-  return { fixa: true, chao: 'rio_chao', largura: 5, mataDepois: true, ...(B.terra ? { terra: true } : {}), praca: { x, z, r: B.praca }, ruas: [...ruas, [[px, pz], [sx, sz]]], pecas, enfeites, banca, giro };
+  const [sx, sz] = em(B.salao.d - 6.5, B.salao.g || 0), [px, pz] = em(B.praca - 0.5, B.salao.g || 0);
+  // os caminhos de terra: cada trilha vira uma rua de vários pontos (arrumarCidade corta o que cai na praça)
+  const trilhas = (B.trilhas || []).map((T) => T.map((q) => em(...q)));
+  return { fixa: true, chao: 'rio_chao', largura: B.largura || 5, mataDepois: true, ...(B.terra ? { terra: true } : {}), praca: { x, z, r: B.praca }, ruas: [...ruas, [[px, pz], [sx, sz]], ...trilhas], pecas, enfeites, banca, giro };
 }
 function xz([x, z]) { return { x, z }; }
 // a ferraria aberta das vilas: a de telha ou a de palha (vila inicial rústica, André 2026-12-24)
@@ -3927,7 +3936,7 @@ export const VILAS_MUNDO = [
     }
     if (A.banca) obst.push({ x: A.banca.x, z: A.banca.z, r: MODELOS_VILA.banca.r, alto: +(A.banca.y + MODELOS_VILA.banca.alto).toFixed(2) });
     // as lojas novas (2026-11-27): fundo e lados fechados, sem tampo (o telhado é alto)
-    for (const P of [...(A.banca ? [{ ...A.banca, m: 'banca' }] : []), ...A.enfeites]) for (const [lx, lz, r] of LOJA_SOLIDOS[P.m] || []) { const [x, z] = naPeca(P, lx, lz); obst.push({ x: +x.toFixed(2), z: +z.toFixed(2), r }); }
+    for (const P of [...(A.banca ? [{ ...A.banca, m: LOJA_SOLIDOS[A.banca.m] ? A.banca.m : 'banca' }] : []), ...A.enfeites]) for (const [lx, lz, r] of LOJA_SOLIDOS[P.m] || []) { const [x, z] = naPeca(P, lx, lz); obst.push({ x: +x.toFixed(2), z: +z.toFixed(2), r }); }
     // estações públicas: bigorna e forninho na ferraria, bancada ao lado da banca (qualquer um usa, como as da Clareira)
     const F = A.casas.find((c) => ehForja(c.m));
     const est = [];
@@ -3976,7 +3985,7 @@ export const VILAS_MUNDO = [
       const n = npcs.find((o) => o.id === id), [x, z, ry] = lugar(onde);
       Object.assign(n, { x: +x.toFixed(2), z: +z.toFixed(2), ry: +ry.toFixed(3) });
     }
-    if (V.id === 'clareira') { const P = A.casas.find((c) => c.m === 'cid_poco'); if (P) Object.assign(HORTA.poco, { x: P.x, z: P.z }); } // o poço do regador
+    if (V.id === 'clareira') { const P = A.casas.find((c) => c.n === 'poco' || c.m === 'cid_poco'); if (P) Object.assign(HORTA.poco, { x: P.x, z: P.z }); } // o poço do regador
   }
   // as árvores do mundo que caíam dentro de uma vila vão para fora da borda dela, na mesma direção (não somem; o "a" de
   // cada uma continua o mesmo). Se cair numa estrada ou em outra vila, anda mais um pouco.

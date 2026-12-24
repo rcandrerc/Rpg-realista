@@ -29,7 +29,8 @@ export const MODELOS_VILA = {
   // vila inicial rústica (André 2026-12-24: "casas de palha"; ferramentas/vilas/pecas.mjs VILA_RUSTICA): sobe = do beiral
   // até o rolo da cumeeira (sapê de 1,05 m por metro); a venda rústica fica no lugar da banca (o mesmo sólido)
   palha_4x4: { w: 4, d: 4, alto: 3, sobe: 2.4, porta: -1 }, palha_4x6: { w: 4, d: 6, alto: 3, sobe: 2.4, porta: 1 }, palha_6x6: { w: 6, d: 6, alto: 3, sobe: 3.5, porta: 0 },
-  salao_palha: { w: 6, d: 10, alto: 3, sobe: 3.5, porta: 0 }, forja_palha: { w: 4, d: 4, aberta: true }, venda_rustica: { r: 1.0, alto: 2.6 },
+  salao_palha: { w: 6, d: 10, alto: 3, sobe: 3.5, porta: 0 }, forja_palha: { w: 4, d: 4, aberta: true }, venda_barraca: { r: 1.0, alto: 2.6 },
+  poco_telha: { w: 2.2, d: 2.2, alto: 0.85, sobe: 1.6 }, venda_rustica: { r: 1.0, alto: 2.6 },
   feno: { r: 0.8, alto: 1.1 }, canteiro: { r: 0.9, alto: 0.8 }, cerejeira: { r: 0.45 },
   banca: { r: 1.0, alto: 2.6 }, banca_carroca: { r: 1.3, alto: 2.6 }, barris: { r: 0.85, alto: 0.9 }, barril: { r: 0.4, alto: 0.9 },
   caixotes: { r: 1.0, alto: 1.8 }, banco: { r: 0.6, alto: 0.53 }, mesa: { r: 1.45, alto: 0.81 }, estandarte: { r: 0.18 },
@@ -96,6 +97,10 @@ export const COMERCIO_GRANDE = {
 const MERCADO_SOLIDO = [[-1.15, -1.4, 0.5], [1.15, -1.4, 0.5], [-1.2, 0.2, 0.45], [1.2, 0.2, 0.45]];
 export const LOJA_SOLIDOS = {
   banca: [[-1.2, -2.15, 0.6], [0, -2.15, 0.6], [1.2, -2.15, 0.6], [-1.6, -1.1, 0.5], [1.6, -1.1, 0.5], [-1.6, -0.2, 0.4], [1.6, -0.2, 0.4], [-1.15, 0.05, 0.45], [1.15, 0.05, 0.45]],
+  // a venda de barraca da vila inicial (ferramentas/vilas/pecas.mjs vendaBarraca): esteios, balcão, caixotes de trás, a
+  // pilha do lado e a carrocinha do outro; o vendedor fica entre o balcão e os caixotes (z -1,05)
+  venda_barraca: [[-2.3, 0.95, 0.15], [2.3, 0.95, 0.15], [-2.3, -2.05, 0.15], [2.3, -2.05, 0.15], [-1.5, 0.05, 0.38], [-0.5, 0.05, 0.38], [0.5, 0.05, 0.38], [1.5, 0.05, 0.38],
+    [-1.6, -1.9, 0.5], [1.55, -1.9, 0.45], [-3.2, 0.5, 0.6], [-3.2, -1.0, 0.6], [-3.0, 1.4, 0.45], [3.75, -0.3, 0.95], [3.0, 1.35, 0.4]],
   banca_frutas: MERCADO_SOLIDO, banca_tecidos: MERCADO_SOLIDO, banca_peixe: MERCADO_SOLIDO, banca_ceramica: MERCADO_SOLIDO, banca_temperos: MERCADO_SOLIDO,
 };
 // o cavalo da carroça de carga fica entre os varais (a caçamba é o fundo da peça, z de -3,15 a -1,7; os varais vão
@@ -246,7 +251,8 @@ export function arrumarCidade(C, amb) {
   const pecas = [], postos = [];
   for (const P of C.pecas) {
     const M = MODELOS_VILA[P.m];
-    const ry = P.olha ? Math.atan2(C.praca.x - P.x, C.praca.z - P.z) : P.ry;
+    // gira: um pouco torta em relação à praça (vila inicial rústica, André 2026-12-24: "crescendo meio desorganizadas")
+    const ry = P.olha ? Math.atan2(C.praca.x - P.x, C.praca.z - P.z) + (P.gira || 0) : P.ry;
     const R = M.r != null && M.w == null ? { x: P.x, z: P.z, ry, w: 2 * M.r, d: 2 * M.r } : { x: P.x, z: P.z, ry, w: M.w, d: M.d };
     const hs = cantos(R, 0.3).map(([x, z]) => chao(x, z));
     pecas.push({ m: P.m, n: P.n, x: P.x, z: P.z, ry: +ry.toFixed(4), y: +Math.max(...hs).toFixed(2), desnivel: +(Math.max(...hs) - Math.min(...hs)).toFixed(2) });
@@ -257,7 +263,13 @@ export function arrumarCidade(C, amb) {
   for (const def of C.ruas) {
     let pts;
     if (typeof def[0] === 'string') { const E = amb.estradasPorId[def[0]]; pts = E.filter(([x, z]) => def[1](x, z)); }
-    else { pts = []; const [[x0, z0], [x1, z1]] = def, n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 2); for (let i = 0; i <= n; i++) pts.push([x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n]); }
+    else { // uma linha ou uma trilha de vários pontos (vila inicial rústica): um ponto a cada ~2 m
+      pts = [];
+      for (let k = 1; k < def.length; k++) {
+        const [x0, z0] = def[k - 1], [x1, z1] = def[k], n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 2);
+        for (let i = k > 1 ? 1 : 0; i <= n; i++) pts.push([x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n]);
+      }
+    }
     pts = pts.filter(([x, z]) => Math.hypot(x - C.praca.x, z - C.praca.z) > C.praca.r - 1.6);
     if (pts.length > 1) ruas.push(pts.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2), +chao(x, z).toFixed(2)]));
   }
