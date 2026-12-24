@@ -268,7 +268,9 @@ export function montarMundo(mapaHoje) {
   lugaresDeMina(G);
   ramificar(G, dist);
   aplainarLugares(G, dist);
+  aplainarVilasBloco(G, dist);
   abrirEstradas(G, dist);
+  suavizarBeiras(G, dist);
   abrirRios(G, dist);
   cobrirCavernas(G, dist);
   // por último: o chão de antes fica guardado para as árvores do mundo (shared/dados.js) sortearem igual (nenhuma muda de índice)
@@ -365,6 +367,8 @@ export const ESTRADAS_MUNDO = [
 ];
 // Campos de caça da Geada Nv 1-30 e os veios deles (André 2026-11-27; movidos de shared/dados.js em 2026-11-30 para a trilha
 // fina deles sair na mesma rotina das da Chama, ramificar). Coordenadas e níveis iguais.
+// Vilas iniciais em bloco (o mesmo molde nas duas; casas num anel de 16 m em volta do totem): as trilhas passam por fora
+export const VILAS_BLOCO = [{ id: 'clareira', x: -6, z: 1, r: 25 }, { id: 'juncal', x: 73, z: 559, r: 25 }];
 export const CAMPO_GEADA_R = 12; // = CLAREIRA_R de dados.js
 export const CAMPOS_GEADA = [
   { id: 'gcaca1', tipo: 'puglin', nivel: 1, x: 83, z: 480, porta: [69, 570] },
@@ -404,6 +408,9 @@ function ramificar(G, dist) {
   const cruzaRio = (p, L) => grossos.some((C) => C.some(([px, pz]) => { const t = Math.max(0, Math.min(1, ((px - p[0]) * (L.x - p[0]) + (pz - p[1]) * (L.z - p[1])) / ((L.x - p[0]) ** 2 + (L.z - p[1]) ** 2 || 1))); return Math.hypot(p[0] + (L.x - p[0]) * t - px, p[1] + (L.z - p[1]) * t - pz) < 10; }));
   for (const E of ESTRADAS_MUNDO) for (const p of curva(E.pontos)) if (!hoje(p[0], p[1]) && longeDoRio(p[0], p[1])) rede.push([p[0], p[1], 1]);
   const alvos = LUGARES_MUNDO.filter((l) => l.tipo === 'caca' || l.tipo === 'mina' || l.tipo === 'caverna');
+  // o bloco da vila inicial (BLOCO_VILA_INICIAL em dados.js, André 2026-12-23): trilha não corta o anel de casas; sai
+  // da estrada fora dele (a estrada entra pela abertura do anel)
+  const foraDoBlocoVila = (x, z) => VILAS_BLOCO.every((V) => Math.hypot(x - V.x, z - V.z) > V.r);
   let todos = LUGARES_MUNDO; // o que a trilha desvia e o que não vira ponta de outra trilha
   const feitos = new Set();
   // segunda rodada (André 2026-11-30): os campos da Geada Nv 1-30 ganham a mesma trilha fina dos da Chama. Vem DEPOIS de
@@ -433,7 +440,7 @@ function ramificar(G, dist) {
     }
     if (!melhor) { if (rodada2) break; alvos.forEach((l) => feitos.add(l.id)); continue; }
     const { L } = melhor; feitos.add(L.id);
-    const passaLonge = (C) => C.every(([x, z]) => !hoje(x, z) && longeDoRio(x, z) && !porCimaDeCaverna(x, z) && todos.every((o) => o === L || o.tipo === 'porto' || o.tipo === 'vila' || o.tipo === 'posto' || Math.hypot(x - o.x, z - o.z) > o.r + 8));
+    const passaLonge = (C) => C.every(([x, z]) => !hoje(x, z) && foraDoBlocoVila(x, z) && longeDoRio(x, z) && !porCimaDeCaverna(x, z) && todos.every((o) => o === L || o.tipo === 'porto' || o.tipo === 'vila' || o.tipo === 'posto' || Math.hypot(x - o.x, z - o.z) > o.r + 8));
     // de onde sai: o ponto da rede mais perto; se toda curva dali esbarra em alguma coisa (mapa novo, 2026-12-23: a trilha
     // de um campo da Geada cortava o meio de outro), tenta os próximos pontos da rede, do mais perto para o mais longe
     const T = terraEm(G, L.x, L.z), cands = [melhor.p];
@@ -581,6 +588,24 @@ function aplainarLugares(G, dist) {
       }
   }
   for (const [k, [w, y]] of alvo) h[k] += (y - h[k]) * w;
+}
+// Bloco da vila inicial (VILAS_BLOCO, André 2026-12-24: "o chão tá bugadaço... a vendinha tá embaixo da terra"): a vila
+// inteira (praça, anel de casas, forja, banca e poço) num disco plano na altura média do chão dela, com rampa suave em volta.
+// A Clareira fica no chão plano do mapa de hoje (dist 0) e não muda.
+function aplainarVilasBloco(G, dist) {
+  const { nx, nz, h, passo } = G, RAMPA = 18;
+  for (const V of VILAS_BLOCO) {
+    const R = V.r + 2 + RAMPA, quad = [];
+    for (let j = Math.max(0, Math.floor((V.z - R - G.z0) / passo)); j <= Math.min(nz - 1, Math.ceil((V.z + R - G.z0) / passo)); j++)
+      for (let i = Math.max(0, Math.floor((V.x - R - G.x0) / passo)); i <= Math.min(nx - 1, Math.ceil((V.x + R - G.x0) / passo)); i++) {
+        const k = j * nx + i, d = Math.hypot(G.x0 + i * passo - V.x, G.z0 + j * passo - V.z);
+        if (d <= R && dist[k] !== 0) quad.push([k, d]);
+      }
+    const dentro = quad.filter(([, d]) => d <= V.r + 2);
+    if (!dentro.length) continue;
+    const y = dentro.reduce((s, [k]) => s + h[k], 0) / dentro.length;
+    for (const [k, d] of quad) { const t = Math.min(1, Math.max(0, (d - V.r - 2) / RAMPA)), w = 1 - t * t * (3 - 2 * t); h[k] += (y - h[k]) * w; }
+  }
 }
 // Arenas dos bosses de mundo (André 2026-11-11: "a área tá limpa... não tem muita árvore, não tem muito acidente", para
 // o boss não travar em árvore nem em morro). Cada uma é um disco de raio r aplainado na altura média do chão de antes,
@@ -792,6 +817,30 @@ function meandro(C) {
   });
 }
 // algum quadrado de estrada a até n quadrados de k (o vale do rio não come a beira da estrada)
+// Beira das estradas e trilhas (André 2026-12-24: "todo esse trecho tá muito acidentado... não quero retão... tem que
+// ser um acidentado que as montarias consigam"): a pista já sobe no máximo RAMPA_MAX, mas cortava o morro com paredões
+// de 8 a 15 m logo ao lado. Aqui o chão em volta de cada pista sobe (ou desce) no máximo BEIRA.rampa por metro a partir
+// da beira dela: o morro continua, só vira encosta que dá para subir. Mar, lago, rio, lugar plano e o mapa de hoje ficam.
+export const BEIRA = { rampa: 0.45, alcance: 40, folga: 3 };
+function suavizarBeiras(G, dist) {
+  const { nx, nz, h, passo } = G, R = BEIRA.alcance, a = BEIRA.rampa;
+  for (const E of ESTRADAS_MUNDO) {
+    if (!E.curva || E.geada) continue;
+    const meio = (E.larg || LARG_ESTRADA) / 2 + BEIRA.folga;
+    for (let c = 0; c < E.curva.length; c += 2) {
+      const [x, z, y] = E.curva[c];
+      for (let j = Math.max(0, Math.floor((z - R - G.z0) / passo)); j <= Math.min(nz - 1, Math.ceil((z + R - G.z0) / passo)); j++)
+        for (let i = Math.max(0, Math.floor((x - R - G.x0) / passo)); i <= Math.min(nx - 1, Math.ceil((x + R - G.x0) / passo)); i++) {
+          const k = j * nx + i; if (dist[k] === 0 || G.terra[k] === 0 || G.estrada[k] >= 3) continue;
+          const cx = G.x0 + i * passo, cz = G.z0 + j * passo, d = Math.hypot(cx - x, cz - z);
+          if (d > R || d <= meio || noLugar(cx, cz, 6) || VILAS_BLOCO.some((V) => Math.hypot(cx - V.x, cz - V.z) <= V.r + 2)) continue;
+          const lim = a * (d - meio);
+          if (h[k] > y + lim) h[k] = y + lim; // corte: o paredão vira encosta
+          else if (h[k] < y - lim && h[k] > 0.3) h[k] = y - lim; // aterro (nunca enche mar nem lago)
+        }
+    }
+  }
+}
 function pertoDeEstrada(G, k, n) {
   const i0 = k % G.nx, j0 = (k - i0) / G.nx;
   for (let j = Math.max(0, j0 - n); j <= Math.min(G.nz - 1, j0 + n); j++) for (let i = Math.max(0, i0 - n); i <= Math.min(G.nx - 1, i0 + n); i++) if (G.estrada[j * G.nx + i]) return true;

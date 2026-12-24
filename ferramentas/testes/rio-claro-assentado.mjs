@@ -26,7 +26,7 @@ for (const [lx, lz, , , alto] of COMERCIO_GRANDE.soleira) {
 { const [x, z] = naPeca(C, 0, 12.8); ok(C.y - 0.2 - chao(x, z) < 0.45, `degrau da frente até ${(C.y - 0.2 - chao(x, z)).toFixed(2)} m acima do chão`); }
 }
 // as carroças de carga: as duas rodas e o cavalo no chão (folga de 12 cm), no Juncal
-ok(VILAS_MUNDO.some((W) => W.enfeites.some((q) => q.m === 'carroca_carga')), 'o Juncal tem carroça de carga');
+// (2026-12-24: o Juncal virou o bloco da vila inicial, sem o pátio das carroças; remoção aprovada pelo André em 23/12)
 for (const W of VILAS_MUNDO) for (const e of W.enfeites.filter((q) => q.m === 'carroca_carga')) {
   const inc = e.inc || 0, ponto = ([lx, lz]) => e.y + Math.sin(inc) * (lz - CAVALO_CARROCA[1]);
   const rodas = RODAS_CARROCA.map((p) => ponto(p) - chao(...naPeca(e, ...p)));
