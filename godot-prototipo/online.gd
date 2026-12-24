@@ -1128,6 +1128,7 @@ func outro(j: Dictionary) -> void:
 		else:
 			o.montaria.remover()
 			o.montaria = null
+			m.titulos.subir(o.no, o.placa, 0.0)
 		o.modo = "" # arruma as armas de novo
 	var modo := str(j.get("modo", "Espada"))
 	if modo != o.modo:
@@ -2356,6 +2357,7 @@ func _soltar_corpo(o: Dictionary) -> void:
 	if o.get("montaria") != null:
 		o.montaria.remover()
 		o.montaria = null
+		m.titulos.subir(o.no, o.placa, 0.0) # o corpo guardado volta com a placa no lugar
 	var l: Array = _guardados.get(o.visual, [])
 	if l.size() >= GUARDADOS_MAX or not is_instance_valid(o.no):
 		if is_instance_valid(o.no):
@@ -2478,6 +2480,7 @@ func _passo(dt: float) -> void:
 		o.vel_m = lerp(float(o.get("vel_m", 0.0)), min(v_o, 12.0), min(1.0, dt_pos * 6.0))
 		if o.get("montaria") != null: # o lobo anda no ritmo do que o corpo andou de verdade neste quadro
 			o.montaria.passo(dt, o.vel_m)
+			m.titulos.subir(o.no, o.placa, o.montaria.alto_placa)
 		else:
 			_passo_no_ritmo(o.anim, o.vel_m, PASSO_HUMANO[0], PASSO_HUMANO[1])
 	tp = _marca("on:outros", tp)

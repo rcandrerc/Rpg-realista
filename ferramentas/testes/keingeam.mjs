@@ -170,6 +170,7 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   k.ouvir('acc-y', 'Yukmei', 'how are you', t + 3 * 60e3);
   ok(k.s.chat.filter((c) => c.chave).slice(-1)[0]?.chave === 'ingles', 'inglês: ele percebe');
   ok(intencao('vc gosta de plantas?') === 'plantas', 'plantas continua com a resposta da história');
+  { const c = k.ouvir('acc-y', 'Yukmei', 'e a casa?', t + 4 * 60e3); ok(/casa|lago/i.test(c?.fala || ''), `"e a casa?": fala da casa nova e do lago (André 24/12 14:41) (${c?.fala})`); }
   const Q = k.pessoa('acc-y', 'Yukmei'); Q.esperando = { chave: 'puxa', t: t + 5 * 60e3, fim: t + 15 * 60e3 };
   const p0 = k.ouvir('acc-y', 'Yukmei', 'tem passe pra dungeon?', t + 6 * 60e3, { passes: 0 }), p2 = k.ouvir('acc-y', 'Yukmei', 'vc tem passe?', t + 7 * 60e3, { passes: 2 });
   ok(FALAS.semPasse.some((f) => p0?.fala === f.t.replace('{nome}', 'perobo').replace('{nome}', 'Yukmei')) || /n[ãa]o/i.test(p0?.fala || ''), `sem passe na mochila: diz que não tem (${p0?.fala})`);

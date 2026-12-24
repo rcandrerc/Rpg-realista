@@ -38,6 +38,16 @@ const SONS := [[0.15, "faisca_lanca", -4.5], [0.95, "q_bola_lanca_1", -2.0], [1.
 
 var t := 0.0
 var acabou := false
+# André 2026-12-24: "quando vai começar tá dando uma travada": o app ainda está montando o jogo atrás da capa nos primeiros
+# quadros. A animação só começa depois de ESTAVEL quadros seguidos lisos (ou ESPERA_MAX s), no preto, e nesse tempo
+# cada textura é desenhada uma vez quase invisível (sobe para a placa antes da batida)
+const ESTAVEL := 8
+const QUADRO_LISO := 0.045
+const ESPERA_MAX := 3.0
+var _lisos := 0
+var _esperou := 0.0
+var _comecou := false
+var _som := {}
 var volume_db := 0.0
 var _som_i := 0
 var _vozes: Array[AudioStreamPlayer] = []
@@ -93,6 +103,9 @@ func _ready() -> void:
 	for i in 70:
 		_amb.append([r.randf() * REF.x, r.randf() * REF.y, 18.0 + r.randf() * 40.0, 0.25 + r.randf() * 0.55,
 			r.randf() * 6.0, 0.3 + r.randf() * 0.6])
+	for x in SONS: # carregados já (carregar no meio da animação travava)
+		if not _som.has(x[1]):
+			_som[x[1]] = load("res://sons/%s.ogg" % x[1])
 	for i in 4:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -104,10 +117,19 @@ func pular() -> void:
 	if t < FIM:
 		t = FIM
 		_som_i = SONS.size()
+	_comecou = true
 
 func _process(dt: float) -> void:
 	if not is_visible_in_tree():
 		return
+	if not _comecou:
+		_esperou += dt
+		_lisos = _lisos + 1 if dt < QUADRO_LISO else 0
+		if _lisos >= ESTAVEL or _esperou >= ESPERA_MAX:
+			_comecou = true
+		else:
+			_atualiza()
+			return
 	if acabou:
 		if t < 9999.0:
 			t += dt # a chama e as brasas seguem vivas
@@ -123,7 +145,7 @@ func _process(dt: float) -> void:
 	_atualiza()
 
 func _tocar(nome: String, vol: float) -> void:
-	var s = load("res://sons/%s.ogg" % nome)
+	var s = _som.get(nome)
 	if s == null:
 		return
 	for p in _vozes:
@@ -205,6 +227,9 @@ func _desenha_letras() -> void:
 		var a := clampf(n - l[0], 0.0, 1.0)
 		if a > 0.0:
 			c.draw_texture_rect(_tex["t%d" % l[0]], Rect2(l[1], l[2] + (1.0 - a) * 14.0, l[3], l[4]), false, Color(1, 1, 1, a))
+	if not _comecou: # aquece: cada textura passa uma vez pela placa, embaixo do preto
+		for k in _tex:
+			c.draw_texture(_tex[k], Vector2.ZERO, Color(1, 1, 1, 0.004))
 	# entra do preto (o fundo fica embaixo do palco: cobre com um retângulo bem grande)
 	if t < 0.35:
 		c.draw_rect(Rect2(-4000, -4000, 9000, 9000), Color(0, 0, 0, 1.0 - t / 0.35))
