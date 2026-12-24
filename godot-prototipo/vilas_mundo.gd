@@ -337,7 +337,8 @@ func _montar_obra(V: Dictionary) -> void:
 			_por(grupos, "comercio_grande_dentro", c) # sem sombra, some de longe (enfeite)
 			salao_ts.append(Transform3D(Basis(Vector3.UP, float(c.ry)), Vector3(float(c.x), float(c.y), float(c.z))))
 	if V.get("banca") is Dictionary:
-		var lj := _loja("banca")
+		# a vila inicial rústica (André 2026-12-24) diz o modelo da venda (venda_rustica); as outras, a loja de sempre
+		var lj: String = str(V.banca.m) if V.banca.has("m") and malhas.has(str(V.banca.m)) else _loja("banca")
 		_por(grupos, lj, V.banca)
 		casa[lj] = true
 	for e in V.get("enfeites", []):
@@ -442,8 +443,8 @@ func _montar_obra(V: Dictionary) -> void:
 		# inteiro do modelo (a caixa da malha, girada como a peça: varal, tanques do Pescador, monte de lenha...) fica limpo
 		if str(e.m).begins_with("cid_"):
 			_sem_mato_predio(e)
-	if V.get("cidade") is Dictionary:
-		await _calcada(no, V.cidade, V)
+	if V.get("cidade") is Dictionary: # a vila inicial rústica (André 2026-12-24): a praça e as ruas de terra batida
+		await _calcada(no, V.cidade, V, bool(V.cidade.get("terra", false)))
 	elif not V.get("casas", []).is_empty() and not V.get("pedra", false): # a cidade do clã não tem a praça de terra (André 2026-12-20: "essa bola preta... tá estragando a beleza da casa do governador")
 		await _praca_terra(no, V)
 	if _sumiu(no):

@@ -3783,27 +3783,37 @@ export const naAreaSegura = (x, z) => TOTENS.lista.some((t) => Math.abs(t.x - x)
 // 'forja' (dentro da ferraria), 'banca' (atrás da banca), 'comercio:e' / 'comercio:d' (na frente da Casa do Comércio, à
 // esquerda e à direita da porta), 'casa:n' (na porta da casa n). oficio: o avental e o martelo do ferreiro (visual_npc.gd).
 // BLOCO DA VILA INICIAL (André 2026-12-23): o mesmo molde nas duas vilas de partida (Clareira e Juncal), só os NPCs
-// mudam. Praça redonda de pedra com o totem no meio; no fundo o Salão (a pousada de duas torrinhas) virado para a praça;
-// seis casas num anel de 16 m, de porta para a praça; a abertura do anel fica para o lado da estrada (giro = direção da
-// estrada vista do totem, 0 = +z). Leve: 7 casas do kit e poucos enfeites (a Juncal velha tinha 13 peças e 30 enfeites).
+// mudam. Praça redonda com o totem no meio; no fundo o Salão virado para a praça; as casas num anel de 16 m, de porta
+// para a praça; a abertura do anel fica para o lado da estrada (giro = direção da estrada vista do totem, 0 = +z).
+// RÚSTICA (André 2026-12-24: "parece uma cidade super desenvolvida, pequenininha... tá artificial. De repente, casas de
+// palha"; "não quero aumentar o tamanho dela, não quero deixar ela pesada"; "uma árvore bonita, uma só"): casas e Salão
+// de sapê (ferramentas/vilas/pecas.mjs VILA_RUSTICA), praça de terra batida, a venda rústica de palha com varanda no
+// lugar de uma casa do anel (nunca "uma mesa com telhado"), postes de madeira com lanterna, feno, carroça, cerca de
+// galho na entrada, canteiros de flor e uma cerejeira só, com dois bancos embaixo. O mesmo tamanho de antes.
+// enfeites: [modelo, raio, graus, giro a mais em graus (0 = de frente para o totem)]
 export const BLOCO_VILA_INICIAL = {
-  praca: 8.5, salao: { m: 'aurora_pousada', d: 17 },
-  casas: [['sobrado_4x6', 48], ['sobrado_6x6', -48], ['pedra_6x6', 92], ['casa_6x6', -92], ['sobrado_4x4', 134], ['casa_4x6', -134]], anel: 16,
+  praca: 8.5, terra: true, salao: { m: 'salao_palha', d: 17 },
+  casas: [['palha_6x6', -48], ['palha_4x6', 92], ['palha_4x4', -92], ['palha_4x4', 134], ['palha_4x6', -134]], anel: 16,
   poco: { m: 'cid_poco', r: 12.5, g: 162 }, // o poço do regador da horta (HORTA.poco), entre a estrada e uma casa
-  forja: { r: 12.5, g: -160 }, banca: { r: 9.6, g: 70 }, // no vão entre o sobrado e a casa de pedra (André 2026-12-24: "a vendinha está dentro de uma casa") // a ferraria aberta e a banca da loja, no mesmo lugar nas duas
-  enfeites: [['lampiao', 9.6, 28], ['lampiao', 9.6, -28], ['lampiao', 9.6, 152], ['lampiao', 9.6, -152], ['estandarte', 11.2, 16], ['estandarte', 11.2, -16]],
+  forja: { m: 'forja_palha', r: 12.5, g: -160 }, banca: { m: 'venda_rustica', r: 12.6, g: 50 }, // a ferraria aberta e a venda, no mesmo lugar nas duas
+  enfeites: [['poste', 9.6, 28], ['poste', 9.6, -28], ['poste', 9.6, 152], ['poste', 9.6, -152], ['estandarte', 11.2, 16], ['estandarte', 11.2, -16],
+    ['cerejeira', 6.4, -66], ['banco', 6.2, -40, 40], ['banco', 6.4, -92, -40], ['canteiro', 8.3, -75],
+    ['feno', 13.4, -70, 90], ['carroca', 12.2, -114, 90], ['barris', 12.8, 72], ['caixotes', 12.6, 30],
+    ['canteiro', 12.4, -30], ['canteiro', 11.4, 80], ['cerca', 14.8, 172, 90], ['cerca', 14.8, -172, 90]],
 };
 export function blocoVilaInicial(x, z, giro, ruas = []) {
   const B = BLOCO_VILA_INICIAL, costas = giro + Math.PI; // o Salão fica do lado contrário da estrada
   const em = (r, graus) => { const a = costas + graus * Math.PI / 180; return [+(x + Math.sin(a) * r).toFixed(2), +(z + Math.cos(a) * r).toFixed(2)]; };
   const pecas = [{ n: 'salao', m: B.salao.m, ...xz(em(B.salao.d, 0)), olha: true }, ...B.casas.map(([m, g]) => ({ m, ...xz(em(B.anel, g)), olha: true })),
-    { n: 'poco', m: B.poco.m, ...xz(em(B.poco.r, B.poco.g)), olha: true }, { n: 'forja', m: 'forja', ...xz(em(B.forja.r, B.forja.g)), olha: true }];
-  const [bx, bz] = em(B.banca.r, B.banca.g), banca = { x: bx, z: bz, ry: +Math.atan2(x - bx, z - bz).toFixed(4) };
-  const enfeites = B.enfeites.map(([m, r, g]) => ({ m, ...xz(em(r, g)), ry: +(costas + g * Math.PI / 180 + Math.PI).toFixed(4) }));
+    { n: 'poco', m: B.poco.m, ...xz(em(B.poco.r, B.poco.g)), olha: true }, { n: 'forja', m: B.forja.m || 'forja', ...xz(em(B.forja.r, B.forja.g)), olha: true }];
+  const [bx, bz] = em(B.banca.r, B.banca.g), banca = { x: bx, z: bz, ry: +Math.atan2(x - bx, z - bz).toFixed(4), ...(B.banca.m ? { m: B.banca.m } : {}) };
+  const enfeites = B.enfeites.map(([m, r, g, a = 0]) => ({ m, ...xz(em(r, g)), ry: +(costas + (g + a) * Math.PI / 180 + Math.PI).toFixed(4) }));
   const [sx, sz] = em(B.salao.d - 6.5, 0), [px, pz] = em(B.praca - 0.5, 0);
-  return { fixa: true, chao: 'rio_chao', largura: 5, mataDepois: true, praca: { x, z, r: B.praca }, ruas: [...ruas, [[px, pz], [sx, sz]]], pecas, enfeites, banca, giro };
+  return { fixa: true, chao: 'rio_chao', largura: 5, mataDepois: true, ...(B.terra ? { terra: true } : {}), praca: { x, z, r: B.praca }, ruas: [...ruas, [[px, pz], [sx, sz]]], pecas, enfeites, banca, giro };
 }
 function xz([x, z]) { return { x, z }; }
+// a ferraria aberta das vilas: a de telha ou a de palha (vila inicial rústica, André 2026-12-24)
+export const ehForja = (m) => m === 'forja' || m === 'forja_palha';
 const ROUPA_OFICIO = 'peitoral0,calca0,botas0';
 const ferreiroDe = (id, nome, visual, tinta, veste, falas, extra = {}) => ({ id, nome, visual, onde: 'forja', roupa: ROUPA_OFICIO, tinta, veste, oficio: visual === 'cabelo_m',
   funcao: 'ferreiro', acoes: ['vender', 'consertar'], falas, ...extra });
@@ -3919,7 +3929,7 @@ export const VILAS_MUNDO = [
     // as lojas novas (2026-11-27): fundo e lados fechados, sem tampo (o telhado é alto)
     for (const P of [...(A.banca ? [{ ...A.banca, m: 'banca' }] : []), ...A.enfeites]) for (const [lx, lz, r] of LOJA_SOLIDOS[P.m] || []) { const [x, z] = naPeca(P, lx, lz); obst.push({ x: +x.toFixed(2), z: +z.toFixed(2), r }); }
     // estações públicas: bigorna e forninho na ferraria, bancada ao lado da banca (qualquer um usa, como as da Clareira)
-    const F = A.casas.find((c) => c.m === 'forja');
+    const F = A.casas.find((c) => ehForja(c.m));
     const est = [];
     if (F) {
       const [bx, bz] = naPeca(F, 0.6, 0.35), [fx, fz] = naPeca(F, -0.85, -1.0);
@@ -3954,7 +3964,7 @@ export const VILAS_MUNDO = [
         return D.portao ? [...perto(-5.3, 2.4, C), C.ry] : [...perto(D.porta + 0.9, D.d / 2 + 1.4, C), C.ry]; // o guarda do portão: do lado do pilar, fora da estrada
       }
       const [o, q] = onde.split(':');
-      const C = o === 'comercio' ? A.casas.find((c) => c.m === 'comercio') : A.casas.filter((c) => c.m !== 'forja')[Number(q) || 0];
+      const C = o === 'comercio' ? A.casas.find((c) => c.m === 'comercio') : A.casas.filter((c) => !ehForja(c.m))[Number(q) || 0];
       if (C) { const D = MODELOS_VILA[C.m]; return [...perto(o === 'comercio' ? (q === 'e' ? -2.2 : 2.2) : 1.4, D.d / 2 + 1.3, C), C.ry]; }
       return [...lugarNaVila(A, V.x + 5, V.z + 5, 0.6), 0];
     };

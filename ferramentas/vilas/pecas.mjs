@@ -572,3 +572,72 @@ CIDADE_PREDIOS.cid_venda_obra = [
   ['Wall_Plaster_WoodGrid', [-0.9, 0, -1.2], PI, [0.9, 0.35, 1]], ['Wall_Plaster_WoodGrid', [0.9, 0, -1.2], PI, [0.9, 0.35, 1]],
   ['Wall_UnevenBrick_Straight', [0, ALICERCE, -1.2], PI, [1.8, 1, 1]],
 ];
+
+// ---------- Vila inicial rústica (André 2026-12-24: "parece uma cidade super desenvolvida, pequenininha... tá
+// artificial. De repente, casas de palha"; a vendinha "uma coisa rústica trabalhadinha... de uma vila", nunca "uma mesa
+// com telhado") ----------
+// Casas de reboco e enxaimel com telhado de sapê grosso (montar.mjs palha: a palha é feita lá, sem asset de fora), a
+// empena de reboco e a viga de madeira na beira; um salão comprido de palha; a venda de palha com varanda; fardo de
+// feno, canteiro de flor e a cerejeira da praça (o modelo do cenário, cenario3d/arv_cerejeira.glb, CC0).
+export const PALHA = { inclina: 1.05, grosso: 0.32, beiral: 0.55 }; // altura por metro de meia largura, grossura e beiral (m)
+function casaPalha(W, D, lados, extra = []) {
+  const L = casa(W, D, { ...lados, telhado: false });
+  L.push([`@palha:${W}:${D}:${PALHA.beiral}`, [0, 0, 0], 0]);
+  for (const s of [1, -1]) {
+    L.push([`@empena:${W}`, [0, 3, s * D / 2 + s * 0.06], s > 0 ? 0 : PI]);
+    L.push(['@viga', [0, 2.86, s * (D / 2 + 0.08)], 0, [W + 0.35, 0.18, 0.16]]); // a viga da beira (frente e fundo)
+    L.push(['@viga', [0, 3, s * (D / 2 + 0.08)], 0, [0.16, W / 2 * PALHA.inclina - 0.1, 0.12]]); // o pau do meio da empena (a viga cresce de y para cima)
+  }
+  return [...L, ...extra];
+}
+// a venda rústica: o mesmo lugar da loja_venda (3,6 x 2,4 m, frente em z = 0, o vendedor em z = -1,05 atrás do balcão),
+// térreo só: fundo e lados de enxaimel, a frente aberta com o balcão cheio, o sapê avança 1,4 m na frente e vira a
+// varanda (dois esteios; o lugar da loja_venda, sem mudar: LOJA_SOLIDOS.banca e o vendedor servem igual), prateleiras no fundo, mercadoria na porta, a tabuleta pendurada na empena e flor do lado
+function vendaRustica() {
+  const W = 3.6, D = 2.4, s = W / 4, L = [];
+  const parede = (n, x, y, z, ry, w = s, h = 1) => L.push([n, [x, y, z], ry, [w, h, 1]]);
+  for (const x of [-W / 4, W / 4]) { parede('Wall_Plaster_WoodGrid', x, 0, -D, PI); parede('Wall_UnevenBrick_Straight', x, ALICERCE, -D, PI); }
+  parede('Wall_Plaster_Window_Wide_Round', -W / 2, 0, -D / 2, -PI / 2, D / 2); parede('Wall_Plaster_WoodGrid', W / 2, 0, -D / 2, PI / 2, D / 2);
+  L.push(['Window_Wide_Round1', [-W / 2, 0, -D / 2], -PI / 2, [D / 2, 1, 1]], ['WindowShutters_Wide_Round_Open', [-W / 2 - 0.03, 0, -D / 2], -PI / 2, [D / 2, 1, 1]]);
+  for (const sx of [-1, 1]) parede('Wall_UnevenBrick_Straight', sx * W / 2, ALICERCE, -D / 2, sx * PI / 2, D / 2);
+  L.push(['Wall_UnevenBrick_Straight', [0, ALICERCE - 0.05, 0.05], 0, [W / 2, 1, 1]]); // a soleira da frente (morro)
+  for (const [sx, z] of [[-1, 0], [1, 0], [-1, -D], [1, -D]]) L.push(['Corner_ExteriorWide_Wood', [sx * W / 2, 0, z], 0]);
+  for (const x of [-W / 4, W / 4]) for (const z of [-D / 4, -3 * D / 4]) L.push(['Floor_WoodDark', [x, 0.03, z], 0, [s, 1, D / 4]]);
+  // a frente: a verga de madeira em cima da abertura e o reboco até o sapê
+  L.push(['@viga', [0, 2.3, 0.02], 0, [W + 0.1, 0.2, 0.2]]);
+  for (const x of [-W / 4, W / 4]) parede('Wall_Plaster_Straight', x, 2.4, 0, 0, s, 0.2);
+  // o sapê (frente 1,4 m: a varanda), a empena e os esteios da varanda
+  L.push([`@palha:${W}:${D}:1.4`, [0, 0, -D / 2], 0]);
+  L.push([`@empena:${W}`, [0, 3, 0.06], 0], [`@empena:${W}`, [0, 3, -D - 0.06], PI]);
+  L.push(['@viga', [0, 2.86, 0.08], 0, [W + 0.35, 0.18, 0.16]], ['@viga', [0, 2.86, -D - 0.08], 0, [W + 0.35, 0.18, 0.16]]);
+  for (const sx of [-1, 1]) L.push(['Corner_Exterior_Wood', [sx * (W / 2 + 0.15), 0, 1.0], 0, [1, 0.9, 1]]);
+  L.push(['@viga', [0, 2.62, 1.0], 0, [W + 0.6, 0.16, 0.16]]); // a travessa dos esteios, embaixo do sapê
+  // o balcão cheio, as prateleiras do fundo e o que fica na porta
+  L.push(['@balcao', [0, 0, 0.05], 0, [3.0, 1.0, 0.55]]);
+  L.push(['Shelf_Simple', [-0.85, 1.55, -D + 0.05], 0], ['Shelf_Simple', [0.85, 1.55, -D + 0.05], 0], ['Shelf_Small_Bottles', [-0.85, 1.05, -D + 0.05], 0], ['Shelf_Small_Bottles', [0.85, 1.05, -D + 0.05], 0]);
+  L.push(['FarmCrate_Apple', [-1.05, 0.99, 0.05], 0.15, 0.8], ['Bag', [-0.25, 0.99, 0.08], 0.5], ['Potion_1', [0.35, 0.99, 0.12], 0], ['Potion_2', [0.55, 0.99, 0.02], 0.4], ['Coin_Pile', [1.05, 0.99, 0.05], 0.3]);
+  L.push(['Barrel', [-1.35, 0, -1.9], 0], ['Crate_Wooden', [1.25, 0, -1.85], 0.2, 0.8]);
+  L.push(['Barrel_Apples', [-W / 2 - 0.55, 0, 0.55], 0], ['FarmCrate_Carrot', [-W / 2 - 0.5, 0, -0.5], 0.4, 0.9], ['Bag', [-W / 2 - 0.45, 0, 0.0], 1.2]);
+  L.push(['Bag', [W / 2 + 0.5, 0, 0.6], 0.4], ['Bag', [W / 2 + 0.75, 0, 0.25], 1.6], ['FarmCrate_Apple', [W / 2 + 0.55, 0, -0.35], 0.1, 0.9]);
+  L.push(['Lantern_Wall', [-W / 2 - 0.15, 2.1, 1.12], 0, 0.8], ['Lantern_Wall', [W / 2 + 0.15, 2.1, 1.12], 0, 0.8]);
+  L.push(['@placa_loja', [0, 2.58, 1.06], 0, [1.6, 0.42, 0.06]]); // a tabuleta pendurada na travessa da varanda
+  L.push(['#arbusto_flor', [W / 2 + 0.7, 0, -1.6], 0.6, 0.55], ['Prop_Vine2', [W / 2 + 0.02, 0, -1.4], PI / 2, 0.8]);
+  // leve como as lojas (montar.mjs "@loja": enfeite com menos triângulos), sem postigo
+  return L.filter(([n]) => !n.startsWith('WindowShutters')).map(([n, p, ry, e]) => [/^(@|#|Wall_|Floor_|Corner_)/.test(n) ? n : n + '@loja', p, ry, e]);
+}
+export const VILA_RUSTICA = {
+  palha_4x4: casaPalha(4, 4, { frente: 'dj', fundo: 'gp', esq: 'jg', dir: 'gj' }, [['Prop_Vine1', [-2.02, 0, 1.0], -PI / 2, 0.8]]),
+  palha_4x6: casaPalha(4, 6, { frente: 'jd', fundo: 'pp', esq: 'jgj', dir: 'jgj' }),
+  palha_6x6: casaPalha(6, 6, { frente: 'jdj', fundo: 'gpg', esq: 'jgj', dir: 'jgj' }, [['Prop_Vine4', [3.02, 0, -1.0], PI / 2, 0.9]]),
+  // o Salão (o recrutador na porta): o comprido de palha, estandarte e lanterna dos dois lados da porta e o banco
+  salao_palha: casaPalha(6, 10, { frente: 'jdj', fundo: 'pgp', esq: 'jgjgj', dir: 'jgjgj' }, [
+    ['Banner_1_Cloth', [-1.95, 2.2, 5.14], 0, [0.6, 0.45, 1]], ['Banner_1_Cloth', [1.95, 2.2, 5.14], 0, [0.6, 0.45, 1]],
+    ['Lantern_Wall', [-1.2, 2.2, 5.1], 0, 0.8], ['Lantern_Wall', [1.2, 2.2, 5.1], 0, 0.8], ['Bench', [-2.1, 0, 5.75], PI], ['Barrel', [2.4, 0, 5.6], 0]]),
+  venda_rustica: vendaRustica(),
+  feno: [['@feno', [0, 0, 0], 0, [1.15, 0.55, 0.75]], ['@feno', [0.05, 0.55, 0.05], 0.12, [1.1, 0.55, 0.72]], ['@feno', [0.2, 0, 0.85], -0.1, [1.15, 0.55, 0.75]]],
+  canteiro: [['#arbusto_flor', [0, 0, 0], 0, 0.8], ['#arbusto_flor', [0.9, 0, 0.25], 1.3, 0.6], ['#arbusto_flor', [-0.85, 0, 0.2], 2.6, 0.65]],
+  // a ferraria aberta de palha (o mesmo telheiro da 'forja': esteios, muro de pedra com chaminé, piso de pedra)
+  forja_palha: [...forja().filter(([n]) => !/^Roof_/.test(n)), [`@palha:4:4:${PALHA.beiral}`, [0, 0, 0], 0],
+    ['@empena:4', [0, 3, -2.06], PI], ['@viga', [0, 2.86, 2.08], 0, [4.35, 0.18, 0.16]], ['@viga', [0, 2.86, -2.08], 0, [4.35, 0.18, 0.16]]],
+  cerejeira: [['#arv_cerejeira', [0, 0, 0], 0, 1.25]],
+};

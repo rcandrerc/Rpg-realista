@@ -26,6 +26,11 @@ export const MODELOS_VILA = {
   sobrado_4x6: { w: 4, d: 6, alto: 6, sobe: 3.6, porta: 1 }, sobrado_6x6: { w: 6, d: 6, alto: 6, sobe: 4.8, porta: 0 }, sobrado_4x4: { w: 4, d: 4, alto: 6, sobe: 3.6, porta: -1 },
   banca_frutas: { r: 1.1, alto: 2.6 }, banca_tecidos: { r: 1.3, alto: 2.6 }, banca_peixe: { r: 1.1, alto: 2.6 }, banca_ceramica: { r: 1.3, alto: 2.6 }, banca_temperos: { r: 1.1, alto: 2.6 },
   carroca_carga: { r: 1.1 }, poste: { r: 0.2 }, lampiao: { r: 0.3 }, cerca: { r: 0.3 }, carga: { r: 1.3, alto: 1.8 },
+  // vila inicial rústica (André 2026-12-24: "casas de palha"; ferramentas/vilas/pecas.mjs VILA_RUSTICA): sobe = do beiral
+  // até o rolo da cumeeira (sapê de 1,05 m por metro); a venda rústica fica no lugar da banca (o mesmo sólido)
+  palha_4x4: { w: 4, d: 4, alto: 3, sobe: 2.4, porta: -1 }, palha_4x6: { w: 4, d: 6, alto: 3, sobe: 2.4, porta: 1 }, palha_6x6: { w: 6, d: 6, alto: 3, sobe: 3.5, porta: 0 },
+  salao_palha: { w: 6, d: 10, alto: 3, sobe: 3.5, porta: 0 }, forja_palha: { w: 4, d: 4, aberta: true }, venda_rustica: { r: 1.0, alto: 2.6 },
+  feno: { r: 0.8, alto: 1.1 }, canteiro: { r: 0.9, alto: 0.8 }, cerejeira: { r: 0.45 },
   banca: { r: 1.0, alto: 2.6 }, banca_carroca: { r: 1.3, alto: 2.6 }, barris: { r: 0.85, alto: 0.9 }, barril: { r: 0.4, alto: 0.9 },
   caixotes: { r: 1.0, alto: 1.8 }, banco: { r: 0.6, alto: 0.53 }, mesa: { r: 1.45, alto: 0.81 }, estandarte: { r: 0.18 },
   carroca: { r: 1.0 }, bigorna_enfeite: { r: 0.6, alto: 0.6 }, armas: { r: 0.7, alto: 1.1 }, fogueira: { r: 0.8, alto: 0.4 },
@@ -275,7 +280,7 @@ export function arrumarCidade(C, amb) {
     postos.push(R);
   }
   let banca = null;
-  if (C.banca) { const R = { x: C.banca.x, z: C.banca.z, ry: C.banca.ry, w: 2.2, d: 3.4 }; banca = { x: R.x, z: R.z, ry: +R.ry.toFixed(4), y: baixo(R) }; postos.push(R); }
+  if (C.banca) { const R = { x: C.banca.x, z: C.banca.z, ry: C.banca.ry, w: 2.2, d: 3.4 }; banca = { x: R.x, z: R.z, ry: +R.ry.toFixed(4), y: baixo(R), ...(C.banca.m ? { m: C.banca.m } : {}) }; postos.push(R); }
   return { pecas, ruas, praca, pisos, postos, enfeites, banca };
 }
 // A carroça de carga (2,2 m de largura e ~6 m de comprimento) assentava no quadradinho do meio pelo ponto mais baixo:
