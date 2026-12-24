@@ -32,6 +32,15 @@ for (const k of ['Configurações', 'Mochila', 'Missões', 'Nível %d', 'Mestre 
   ok(D?.[k], `traduz "${k}" → "${D?.[k]}"`);
 ok(D?.['Mestre Ivo · Resetar build']?.startsWith('Master Ivo'), 'nome próprio fica, título traduz (Mestre Ivo = Master Ivo)');
 
+// ---------- títulos (André 2026-12-24: "os títulos aparecem em português quando jogo em inglês") ----------
+{
+  const { TITULOS } = await import('../../shared/dados.js');
+  const faltam = [];
+  for (const t of Object.values(TITULOS)) for (const f of ['nome', 'como', 'txt']) if (t[f] && !(t[f] in (D || {}))) faltam.push(t[f]);
+  ok(faltam.length === 0, `todo título (nome, como ganhar e bônus) tem inglês ${faltam.slice(0, 3).join(' | ')}`);
+  ok(/_enfeite\.search\(texto\)/.test(gd('idioma.gd')), 'título com enfeite de brilho (◆ nome ◆) traduz o nome');
+}
+
 // ---------- falas prontas dos amigos virtuais (André 2026-11-15: em inglês, o chat sem IA da Cecília vinha em português) ----------
 {
   const { AMIGOS_VIRTUAIS } = await import('../../shared/dados.js');
