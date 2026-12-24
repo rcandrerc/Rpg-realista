@@ -2270,7 +2270,10 @@ func _desenhar_mapa() -> void:
 		desenhar_veiculos(c, tam, em) # meu carrinho e meu mercante no mundo (André 2026-12-03)
 		desenhar_mercadores(c, tam, em, fonte) # levando pack: os mercadores com valor e distância (André 2026-12-03)
 	filtro.desenhar(c, Vector2(14, 10), fonte) # filtro das camadas (André 2026-11-16)
-	icones.legenda(c, self, fonte, tam) # legenda dos símbolos no canto de baixo à esquerda (André 2026-11-12)
+	if base_modo:
+		icones.botao_legenda = Rect2() # escolhendo o lugar da cidade: sem legenda tapando o mapa (André 2026-12-24)
+	else:
+		icones.legenda(c, self, fonte, tam) # legenda dos símbolos no canto de baixo à esquerda (André 2026-11-12)
 	# moldura dourada da janela
 	c.draw_rect(Rect2(Vector2(1, 1), tam - Vector2(2, 2)), Color(0.05, 0.04, 0.03, 0.9), false, 3.0)
 	c.draw_rect(Rect2(Vector2(3, 3), tam - Vector2(6, 6)), Color("c9a35a"), false, 1.5)
@@ -2730,17 +2733,13 @@ func _desenhar_totens(c: Control, tam: Vector2, em: Callable) -> void:
 
 # ---------- escolher o lugar da base do clã no mapa (André 2026-11-22: "qd clicar criar base abre o mapa áreas q da pra
 # por ficam meio verdinha e a gente só move a marca e escolhe... só em área q já foram desbloqueadas") ----------
-# O mapa 2D abre com os lugares que passam nas regras pintados de verde (claBase.ok do mundo.json, feito por
-# client/exportar-godot/mundo.mjs com shared/base.js motivoBase), tirando a névoa, o território da outra raça e o que
-# fica perto das bases que já existem. Tocar marca o lugar (gruda no verde mais perto); o servidor confere (baseVer) e o
+# Desde 2026-12-24 (André) sem mancha verde nem legenda: tocar marca o lugar, o servidor confere (baseVer) e o
 # contorno da base no Nv 6 fica verde ou vermelho com o motivo; "Fundar aqui" funda lá, mesmo longe do herói.
 var base_modo := false
 var base_alvo = null # Vector2 (metros) ou null
 var base_ok := false
 var base_resp = null # Vector2 da última resposta do servidor
 var base_motivo := ""
-var base_celulas := PackedVector2Array()
-var base_passo := 8.0
 var botao_fundar := Rect2()
 var botao_cancelar := Rect2()
 var base_mudar := false # true: realocar a base que já existe (André 2026-11-22)
@@ -2756,42 +2755,11 @@ func abrir_base(mudar := false) -> void:
 	base_resp = null
 	base_ok = false
 	base_motivo = ""
-	_celulas_base()
 	zoom = maxf(_z_min(), 1.0)
 	zoom_alvo = zoom
 	foco = _prender(Vector2(m.heroi.position.x, m.heroi.position.z), zoom)
 	foco_alvo = foco
 	_arrumar_grande()
-
-func _celulas_base() -> void:
-	base_celulas = PackedVector2Array()
-	var D: Dictionary = m.mundo.get("claBase", {})
-	base_passo = float(D.get("passo", 8))
-	var ok: Array = D.get("ok", [])
-	var minha := 1 if str(m.online.get("eu_raca") if m.online else "") == "geada" else 0
-	var dmin := float(D.get("distMin", 100))
-	var outras: Array = []
-	if m.base_cla:
-		for B in m.base_cla.bases:
-			if base_mudar and str(B.k) == m.base_cla.meu:
-				continue # a minha não conta: é ela que vai mudar
-			outras.append(Vector2(float(B.x), float(B.z)))
-	var i := 0
-	while i + 2 < ok.size():
-		var p := Vector2(float(ok[i]), float(ok[i + 1]))
-		var t := int(ok[i + 2])
-		i += 3
-		if t != 2 and t != minha:
-			continue
-		if m.nevoa != null and m.nevoa.fechado(p.x, p.y):
-			continue
-		var perto := false
-		for o in outras:
-			if o.distance_to(p) < dmin:
-				perto = true
-				break
-		if not perto:
-			base_celulas.append(p)
 
 func _toque_base(lp: Vector2, dentro: bool) -> void:
 	if botao_cancelar.has_point(lp) or (dentro and botao_x.has_point(lp)):
@@ -2804,15 +2772,7 @@ func _toque_base(lp: Vector2, dentro: bool) -> void:
 	if not dentro:
 		return
 	var w: Vector2 = _no_mundo(lp)
-	# gruda no verde mais perto (até 24 px na tela)
-	var melhor = null
-	var menor := 24.0 / _k()
-	for p in base_celulas:
-		var d := p.distance_to(w)
-		if d < menor:
-			menor = d
-			melhor = p
-	base_alvo = melhor if melhor != null else Vector2(roundf(w.x), roundf(w.y))
+	base_alvo = Vector2(roundf(w.x), roundf(w.y)) # o servidor confere e avisa o motivo se não puder
 	base_ok = false
 	base_motivo = ""
 	m.rede("cla", {"acao": "baseVer", "x": base_alvo.x, "z": base_alvo.y, "mudar": base_mudar})
@@ -2831,14 +2791,7 @@ func base_resposta(ev: Dictionary) -> void:
 	base_motivo = str(ev.get("motivo", ""))
 
 func _desenhar_base(c: Control, tam: Vector2, em: Callable) -> void:
-	var k := _k()
-	var lado := maxf(2.0, base_passo * k)
-	var verde := Color(0.3, 1.0, 0.45, 0.42)
-	for p in base_celulas:
-		var q: Vector2 = em.call(p.x, p.y)
-		if q.x < -lado or q.y < -lado or q.x > tam.x + lado or q.y > tam.y + lado:
-			continue
-		c.draw_rect(Rect2(q - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), verde)
+	# sem mancha verde das áreas permitidas (André 2026-12-24: padronizar, só o aviso ao pôr em lugar proibido)
 	# título em cima
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.08, 0.06, 0.04, 0.9)
@@ -2847,7 +2800,7 @@ func _desenhar_base(c: Control, tam: Vector2, em: Callable) -> void:
 	sb.set_corner_radius_all(14)
 	var tr := Rect2(Vector2(tam.x * 0.5 - 300.0, 52.0), Vector2(600.0, 40.0))
 	sb.draw(c.get_canvas_item(), tr)
-	_texto(c, tr.position + Vector2(300.0, 26.0), "Verde = onde pode ficar o MEIO da base (a base inteira já cabe). Toque para marcar", 17, Color(1, 0.95, 0.85), true, 3)
+	_texto(c, tr.position + Vector2(300.0, 26.0), "Toque no mapa para marcar o MEIO da cidade", 17, Color(1, 0.95, 0.85), true, 3)
 	botao_fundar = Rect2()
 	botao_cancelar = Rect2(Vector2(tam.x * 0.5 - 210.0, 140.0), Vector2(200.0, 50.0)) # em cima, longe da legenda e do zoom
 	_botao_mapa(c, botao_cancelar, "Cancelar", Color(1, 0.8, 0.75), Color(0.14, 0.07, 0.06, 0.95))

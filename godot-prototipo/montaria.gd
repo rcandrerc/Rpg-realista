@@ -102,6 +102,8 @@ var _lombo_descanso := 0.0
 var _y := 0.0 # mola do quadril (altura relativa à sela, m)
 var _vy := 0.0
 var _sela_ant := INF
+var alto_placa := 0.0 # m que a placa do nome sobe por causa da montaria (titulos.gd subir)
+const QUADRIL_EM_PE := 0.95 # m do chão ao quadril do herói de pé
 var _tronco := 0.0
 var _tronco_v := 0.0
 var _pescoco := 0.0
@@ -344,6 +346,10 @@ func passo(dt: float, vel: float) -> void:
 	pose.lombo = clamp((atan2(lc.y, Vector2(lc.x, lc.z).length()) - _lombo_descanso) * 0.3, -0.15, 0.15)
 	pose.frente_lobo = b.z
 	pose.com_sela = true
+	# placa de nome/título sobe com o cavaleiro (André 2026-12-24: montado no cavalo a placa atravessava a cabeça):
+	# quadril na sela menos o quadril de quem está de pé; suave para o trote não balançar o nome
+	var extra: float = max(0.0, pose.sela.y - cav.global_position.y - QUADRIL_EM_PE)
+	alto_placa = lerp(alto_placa, extra, min(1.0, dt * 8.0))
 	pose.lado_lobo = b.x
 	pose.cima_lobo = b.y
 	# mãos: juba logo atrás das orelhas, do lado de cada mão; pés: no flanco, atrás e abaixo da sela
