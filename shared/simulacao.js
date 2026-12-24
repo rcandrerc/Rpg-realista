@@ -46,6 +46,7 @@ import { TimeClas } from './time-clas.js'; // time entre líderes de clã (Andr�
 import { Corrida } from './corrida.js'; // Dungeons de Aethra: a corrida do time (André 2026-12-03)
 import { KeingeamMundo } from './keingeam-jogo.js';
 import { KeingeamCidade } from './keingeam-cidade.js'; // Keingeam jogador: a cidade do clã (André 2026-12-24)
+import { KeingeamForja } from './keingeam-forja.js'; // Keingeam jogador: reforço e evolução das peças (André 2026-12-24)
 import { KeingeamBolsa } from './keingeam-bolsa.js'; // Keingeam jogador: mochila, equipamento e ouro (André 2026-12-24) // Keingeam no mundo (André 2026-12-23): corpo e jogo dele, separados dos outros bots
 import { CORRIDA, DUNGEON_MONTANHA, DUNGEONS } from './dados.js';
 import { dentroDeDungeon, noDungeon, pertoDaDungeon } from './dungeon.js';
@@ -5939,7 +5940,7 @@ Object.assign(Simulacao.prototype, Revanche); // revanche do líder de clã bot 
 Object.assign(Simulacao.prototype, Cla); // clã e recrutas (André 2026-11-22, shared/cla.js)
 Object.assign(Simulacao.prototype, Leve); // modo leve pelo painel do clã (André 2026-11-25, shared/leve.js)
 Object.assign(Simulacao.prototype, Corrida); // Dungeons de Aethra (André 2026-12-03, shared/corrida.js)
-Object.assign(Simulacao.prototype, KeingeamMundo, KeingeamCidade, KeingeamBolsa); // Keingeam no mundo (André 2026-12-23, shared/keingeam-jogo.js): fora do cérebro único, só existe se o servidor ligar
+Object.assign(Simulacao.prototype, KeingeamMundo, KeingeamCidade, KeingeamBolsa, KeingeamForja); // Keingeam no mundo (André 2026-12-23, shared/keingeam-jogo.js): fora do cérebro único, só existe se o servidor ligar
 Object.assign(Simulacao.prototype, Base); // base do clã (André 2026-11-22, shared/base.js)
 Object.assign(Simulacao.prototype, Cidade); // a base é a cidade do clã: Era, prédios e farm (shared/cidade.js)
 Object.assign(Simulacao.prototype, Jantar); // jantar do clã (André 2026-11-25, shared/jantar.js)
