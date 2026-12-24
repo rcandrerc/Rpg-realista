@@ -564,11 +564,12 @@ class SalaClareira extends Room {
     if (opcoes?.leve === true) (client.userData ||= {}).leve = true; // modo leve: a aba Jogar do painel do clã (shared/leve.js)
     const conta = contas ? client.auth : null;
     const velhos = [], fantasmas = []; // sessões antigas da mesma conta: o herói novo fica com o time e os amigos delas (trocarSessao)
+    let luta = null; // o herói antigo ainda estava na luta: o novo assume do jeito que está (ESTAMINA.sair, André 2026-12-24)
     if (conta) {
       // a mesma conta abriu o jogo em outro aparelho ou aba: o antigo sai
       for (const outro of this.clients) if (outro !== client && outro.auth?.id === conta.id && !outro.userData?.painel) { // o painel do clã fica aberto junto
         const vj = this.sim.jogadores.get(outro.sessionId);
-        if (vj) { this.sim.saiuComVeiculo(vj); this.sim.guardarPosicao(vj); conta.progresso = vj.prog; saidas.set(conta.id, ultimaNoticia(this.sim, vj)); montSaida.set(conta.id, infoSaida(this.sim, vj)); velhos.push(vj.id); fantasmas.push(vj.id); } // o mais novo vale (com o lugar onde ele estava)
+        if (vj) { luta ||= this.sim.lerLuta(vj); this.sim.saiuComVeiculo(vj); this.sim.guardarPosicao(vj); conta.progresso = vj.prog; saidas.set(conta.id, ultimaNoticia(this.sim, vj)); montSaida.set(conta.id, infoSaida(this.sim, vj)); velhos.push(vj.id); fantasmas.push(vj.id); } // o mais novo vale (com o lugar onde ele estava)
         // revisão de segurança 2026-11-19: o herói antigo sai do mundo já (fantasmas, logo abaixo) e as mensagens do aparelho
         // antigo são ignoradas (ouvir). Antes ele seguia jogando até o socket fechar (até ~30 s) com uma cópia da mochila: duplicava
         (outro.userData ||= {}).substituido = true; outro.leave(4001);
@@ -576,7 +577,7 @@ class SalaClareira extends Room {
       // a mesma conta numa outra sala (salas cheias abrem outra): também sai, e o progresso dela vem junto
       for (const s of salas) if (s !== this) for (const outro of s.clients) if (outro.auth?.id === conta.id && !outro.userData?.painel) {
         const vj = s.sim.jogadores.get(outro.sessionId);
-        if (vj) { s.sim.saiuComVeiculo(vj); s.sim.guardarPosicao(vj); conta.progresso = vj.prog; s.tirarDoMundo(vj.id); }
+        if (vj) { luta ||= s.sim.lerLuta(vj); s.sim.saiuComVeiculo(vj); s.sim.guardarPosicao(vj); conta.progresso = vj.prog; s.tirarDoMundo(vj.id); }
         (outro.userData ||= {}).substituido = true; outro.leave(4001);
       }
       // a mesma conta esperando reconexão (queda, 20 s) numa OUTRA sala: o herói de lá sai já, com o progresso vindo para cá.
@@ -584,7 +585,7 @@ class SalaClareira extends Room {
       for (const s of salas) if (s !== this) {
         const vivosLa = new Set(s.clients.map((o) => o.sessionId));
         for (const vj of [...s.sim.jogadores.values()]) if (!vj.bot && vj.conta === 'c' + conta.id && !vivosLa.has(vj.id)) {
-          s.sim.saiuComVeiculo(vj); s.sim.guardarPosicao(vj); conta.progresso = vj.prog; saidas.set(conta.id, ultimaNoticia(s.sim, vj)); montSaida.set(conta.id, infoSaida(s.sim, vj));
+          luta ||= s.sim.lerLuta(vj); s.sim.saiuComVeiculo(vj); s.sim.guardarPosicao(vj); conta.progresso = vj.prog; saidas.set(conta.id, ultimaNoticia(s.sim, vj)); montSaida.set(conta.id, infoSaida(s.sim, vj));
           const espera = s.esperas?.get(vj.id); if (espera) { s.esperas.delete(vj.id); espera.reject(new Error('substituido')); }
           s.tirarDoMundo(vj.id);
         }
@@ -594,7 +595,7 @@ class SalaClareira extends Room {
       // 15 s atrás, e o antigo ficava 20 s no mundo como fantasma)
       const vivos = new Set(this.clients.map((o) => o.sessionId));
       for (const vj of [...this.sim.jogadores.values()]) if (!vj.bot && vj.conta === 'c' + conta.id && vj.id !== client.sessionId && !vivos.has(vj.id)) {
-        this.sim.saiuComVeiculo(vj); this.sim.guardarPosicao(vj); conta.progresso = vj.prog; saidas.set(conta.id, ultimaNoticia(this.sim, vj)); montSaida.set(conta.id, infoSaida(this.sim, vj));
+        luta ||= this.sim.lerLuta(vj); this.sim.saiuComVeiculo(vj); this.sim.guardarPosicao(vj); conta.progresso = vj.prog; saidas.set(conta.id, ultimaNoticia(this.sim, vj)); montSaida.set(conta.id, infoSaida(this.sim, vj));
         velhos.push(vj.id); fantasmas.push(vj.id); // sai do mundo logo abaixo, depois de passar o time e os amigos para o novo
         // o aparelho antigo não pode mais voltar como esse herói (André 2026-11-13): sem isso ele religava num herói que
         // já saiu do mundo; agora a volta falha, ele tenta entrar de novo (volta: true) e o onAuth recusa
@@ -621,6 +622,7 @@ class SalaClareira extends Room {
       if (podeCriar || !j) { client.send('leveErro', 'Crie o personagem no jogo primeiro'); } else { j.leve = true; client.userData.leveT = 0; client.send('leveMapa', this.sim.leveMapa(j)); }
     }
     if (podeCriar) this.sim.definirCriando(client.sessionId, true);
+    else if (luta) this.sim.porLuta(client.sessionId, luta); // voltou no meio da luta: sem proteção de entrada
     else if (!client.userData?.leve) this.sim.protegerEntrada(client.sessionId); // carregando o jogo: fora da luta até o app dizer 'entrei' (ENTRADA_SEGURA, André 2026-12-05)
     // Cecília (André 2026-11-09): entra na sala junto com o dono (as contas de teste do André; sem contas, o primeiro
     // que entra) e sai quando ele sai. O terreno dela vem do banco do jeito que está (outra sala pode ter mexido).
@@ -843,11 +845,26 @@ class SalaClareira extends Room {
     this.salvarProgressos();
   }
 
+  // a espera de quem saiu: resolve se religou; desiste (reject) depois de min s e fora da luta, ou com a sala fechando.
+  // min 0 = saiu por querer: não dá para religar na mesma sessão, só o corpo fica. _internalState 2 = sala fechando
+  segurarNoMundo(client, min) {
+    let desistir = null;
+    const espera = min ? this.allowReconnection(client, 'manual') : new Promise((_, nao) => { desistir = nao; });
+    if (desistir) espera.reject = desistir;
+    const t0 = Date.now(), relogio = setInterval(() => {
+      if (this._internalState !== 2 && (Date.now() - t0 < min * 1000 || this.sim.presoNaLuta(this.sim.jogadores.get(client.sessionId)))) return;
+      espera.reject?.(new Error('acabou a espera'));
+    }, 250);
+    espera.then(() => clearInterval(relogio), () => clearInterval(relogio));
+    return espera;
+  }
+
   async onLeave(client, consentiu) {
     if (client.userData?.painel) return this.sairPainel(client, consentiu);
-    // Celular perde conexão o tempo todo: segura o personagem por 20 s para o jogador voltar
-    if (!consentiu && !client.userData?.substituido) {
-      const espera = this.allowReconnection(client, 20);
+    // Celular perde conexão o tempo todo: segura o personagem por 20 s para o jogador voltar. Em luta ele fica no mundo,
+    // apanhando, até passar ESTAMINA.sair s sem dar nem levar dano (André 2026-12-24), mesmo que tenha saído por querer
+    if (!client.userData?.substituido && (!consentiu || this.sim.presoNaLuta(this.sim.jogadores.get(client.sessionId)))) {
+      const espera = this.segurarNoMundo(client, consentiu ? 0 : 20);
       (this.esperas ||= new Map()).set(client.sessionId, espera); // a conta entrou de novo por outro caminho: onJoin desiste da espera
       try { await espera; this.esperas.delete(client.sessionId); this.voltouNaMesmaSessao(client); return; } catch { this.esperas.delete(client.sessionId); /* não voltou a tempo, ou foi trocado */ }
     }

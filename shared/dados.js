@@ -2386,8 +2386,10 @@ for (const S of CAVERNA_DUNGEON.salas) S.pontos = S.monstros.map(([tipo, s, lado
 // mana = (mana + manaNivel·nível + manaInt·Inteligência + Mente Arcana) × (1 + conjunto), e em luta cai para manaCombate.
 // "Em combate" = bateu ou apanhou há menos de ESTAMINA.combate segundos (5 s, igual ao combatT do Quimera).
 export const REGEN = { vida: 1, vidaNivel: 0.05, vidaVit: 0.25, vidaCombate: 0, mana: 1.1, manaNivel: 0.07, manaInt: 0.05, manaMente: 0.3, manaCombate: 0.35 };
+// sair (André 2026-12-24): s sem dar nem levar dano (jogador, bot ou monstro) para poder sair do jogo. Antes disso o app não
+// deixa sair, e quem fecha o app ou perde a internet continua no mundo apanhando (simulacao.js presoNaLuta, server onLeave).
 export const ESTAMINA = { base: 50, porNivel: 2, porDes: 5, correr: 10, trote: 0.7, combateK: 1.5, volta: 0.17, voltaCombate: 0.55, espera: 0.9,
-  esperaCombate: 8, dash: 8, rolar: 8, mortal: 6, seguidaK: 0.5, seguidaMax: 2.4, seguidaJanela: 1.3, folego: 0.2, combate: 5,
+  esperaCombate: 8, dash: 8, rolar: 8, mortal: 6, seguidaK: 0.5, seguidaMax: 2.4, seguidaJanela: 1.3, folego: 0.2, combate: 5, sair: 10,
   nado: 2.5, nadoFundo: 3.5, voltaAgua: 0.35, nadoCansado: 0.55 };
 // Nado (André 2026-11-18: "adicionar um gasto de estamina"): nadando (andando na água funda) gasta nado/s na superfície e
 // nadoFundo/s submerso; boiando parado não gasta, mas na água funda a estamina volta só a voltaAgua do normal. Sem fôlego

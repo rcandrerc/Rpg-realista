@@ -654,6 +654,27 @@ export class Simulacao {
   // Queda curta (André 2026-11-12, "se a internet cair por alguns segundos... ele vai voltar"): o jogo entrou de novo
   // com outra sessão. O herói novo assume o lugar do antigo no time e com a Cecília/Dario (dono, quem conversa, mensagens
   // na fila), para nada se desfazer. Chamar antes de tirar o antigo do mundo (removerJogador não desfaz mais o time).
+  // Voltou com o herói ainda na luta (André 2026-12-24: "não vai morrer porque desconectou, mas também não vai se salvar"):
+  // o corpo novo assume a vida, as recargas, as feridas e o combate do antigo, em vez de nascer curado e protegido.
+  // lerLuta: null = não estava em luta. Os tempos vão relativos, porque a outra sala tem outro relógio.
+  lerLuta(j) {
+    if (!this.presoNaLuta(j)) return null;
+    const falta = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, v - this.tempo]));
+    return { id: j.id, vida: j.vida, mana: j.mana, sta: j.sta, cds: falta(j.cds), pocaoAte: falta(j.pocaoAte),
+      tempos: falta(Object.fromEntries(['lutouT', 'combateAte', 'pvpT', 'presoAte'].filter((k) => j[k] != null).map((k) => [k, j[k]]))),
+      presoEm: j.presoEm, presoEf: j.presoEf, pvpDe: j.pvpDe, pvpAlvo: j.pvpAlvo,
+      lentoH: j.lentoH && { ...j.lentoH, ate: j.lentoH.ate - this.tempo }, dots: (j.dots || []).map((d) => ({ ...d, ate: d.ate - this.tempo })) };
+  }
+  porLuta(id, L) {
+    const j = this.jogadores.get(id); if (!j || !L) return;
+    const volta = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v + this.tempo]));
+    Object.assign(j, volta(L.tempos), { vida: Math.max(1, Math.min(j.vidaMax, L.vida)), mana: Math.min(j.manaMax ?? L.mana, L.mana), sta: Math.min(j.staMax, L.sta),
+      cds: volta(L.cds), pocaoAte: volta(L.pocaoAte), presoEm: L.presoEm, presoEf: L.presoEf, pvpDe: L.pvpDe, pvpAlvo: L.pvpAlvo });
+    j.lutouT ??= this.tempo; // só o veículo apanhou: a luta é a mesma
+    if (L.lentoH) j.lentoH = { ...L.lentoH, ate: L.lentoH.ate + this.tempo };
+    if (L.dots.length) j.dots = L.dots.map((d) => ({ ...d, ate: d.ate + this.tempo }));
+    for (const e of this.inimigos) if (e.atacantes?.has(L.id)) e.atacantes.add(id); // a XP do que ele já bateu
+  }
   trocarSessao(velho, novo) {
     const v = this.jogadores.get(velho), n = this.jogadores.get(novo);
     if (!v || !n || velho === novo) return false;
@@ -3073,6 +3094,13 @@ export class Simulacao {
 
   // ---------- estamina (Parte 3 do Quimera: shared/dados.js ESTAMINA) ----------
   emCombate(j) { return j.combateAte > this.tempo; }
+  // Não pode sair do mundo ainda (ESTAMINA.sair, André 2026-12-24): deu ou levou dano há pouco, ou o veículo que ele dirige
+  // apanhou. Morto já perdeu a luta. Na Arena sair é desistir, com regra própria (sairArena)
+  presoNaLuta(j) {
+    if (!j || j.morto || j.criando || j.pvp) return false;
+    const v = j.veiculo === 'navio' ? j.prog.navio : j.veiculo === 'carrinho' ? j.prog.carrinho : null;
+    return this.tempo - Math.max(j.lutouT ?? -1e9, v?.danoT ?? -1e9) < ESTAMINA.sair;
+  }
   // Gasto de uma vez (dash, rolamento, mortal): seguido fica mais caro. App antigo (site) não conhece a estamina: passa.
   gastarEstamina(j, n) {
     if (!j.ciente) return true;
@@ -5779,7 +5807,7 @@ export class Simulacao {
   // um tique de sangramento, veneno ou queimadura: tira direto da vida (a defesa já valeu no golpe que causou)
   feridaDot(j, d) {
     if (j.morto || (!j.caverna && naAreaSegura(j.x, j.z)) || this.entrando(j)) return;
-    j.vida = Math.max(0, j.vida - d.n); j.combateAte = this.tempo + ESTAMINA.combate;
+    j.vida = Math.max(0, j.vida - d.n); j.combateAte = this.tempo + ESTAMINA.combate; j.lutouT = this.tempo;
     if (j.bot && d.de && d.de.tipo !== 'jogador') j.golpeDe = golpeDe(d.de);
     this.evento({ t: 'dano', alvo: j.id, n: d.n, dot: d.k });
     if (j.vida <= 0) this.morrer(j, d.de);

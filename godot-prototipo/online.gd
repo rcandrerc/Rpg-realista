@@ -1416,7 +1416,7 @@ func previsto(e: Dictionary, n: float, crit: bool, chave := "golpe") -> void:
 	e.combate = m.tempo + 5.0
 	e.comigo = m.tempo # lutou comigo: segura a música de combate (main.luta_perto)
 	m.fx.numero(e.no.position, n, Color(1, 0.72, 0.25) if crit else Color(1, 0.95, 0.6), crit)
-	m.trabalho.combate()
+	m.trabalho.combate(e.get("treino", false) == true)
 	_barra_prevista(e)
 	if float(e.get("vida", 1.0)) - _soma_prev(e) <= 0.0 and e.estado != "morto": # zerou: cai na hora
 		e.estado = "morto"
@@ -1706,7 +1706,8 @@ func evento(ev: Dictionary) -> void:
 			if no:
 				var eu: bool = str(ev.alvo) == meu_id
 				if eu or meu:
-					m.trabalho.combate()
+					var alvo = null if eu else _inimigo_do_no(no)
+					m.trabalho.combate(alvo != null and alvo.get("treino", false) == true)
 				if meu and not eu: # bati nele (boss também, que não passa pelo previsto): segura a música (main.luta_perto)
 					var ea = _inimigo_do_no(no)
 					if ea != null:

@@ -4552,6 +4552,9 @@ func voltar_android() -> void:
 	if _fechar_de_cima():
 		_voltar_ms = 0
 		return
+	if trabalho and trabalho.preso_na_luta(): # em combate não sai (André 2026-12-24)
+		_voltar_ms = 0
+		return
 	var agora := Time.get_ticks_msec()
 	if _voltar_ms > 0 and agora - _voltar_ms < int(VOLTAR_SAIR * 1000.0):
 		if P != null:
