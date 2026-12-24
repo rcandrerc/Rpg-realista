@@ -148,7 +148,7 @@ export const KeingeamMundo = {
   // ---------------- jogar: caçar como gente ----------------
   jogarKeingeam(j, dt, t) {
     const k = this.kein;
-    if (j.morto) { if (!k.morreu) { k.morreu = true; const A = k.cab.s.armas?.[k.modo]; if (A) A.mortes++; (k.mortesT ||= []).push(t); k.cab.anotar(t, 'morreu', `morreu (${k.modo})`); k.alvo = null; if (k.boss) k.boss.mortes++; } return; }
+    if (j.morto) { if (!k.morreu) { k.morreu = true; const A = k.cab.s.armas?.[k.modo]; if (A) A.mortes++; (k.mortesT ||= []).push(t); this.freioKeingeam(t); k.cab.anotar(t, 'morreu', `morreu (${k.modo})`); k.alvo = null; if (k.boss) k.boss.mortes++; } return; }
     k.morreu = false;
     if (j.prog.pontos > 0) this.pontosKeingeam(j);
     if (!k.cab.s.arma && (t - k.armaDesde) / 60e3 >= J.testaArma.troca && !this.emCombate(j)) { this.contarArmaKeingeam(j); this.armaDaSessaoKeingeam(j, t); }
@@ -190,7 +190,7 @@ export const KeingeamMundo = {
     if (junto && !j.prog.repA && dist(junto, j) > 25) { if (!j.leveRota || dist(j.leveRota.pontos[j.leveRota.pontos.length - 1], junto) > 8) this.leveIrKein(j, { x: junto.x, z: junto.z }); return; }
     const rep = this.centroRepKeingeam?.(j), centro = rep || junto || this.campoKeingeam(j); // rep: a clareira da missão do clã aliado
     if (!centro) return;
-    let e = k.alvo && this.inimigos.find((o) => o.id === k.alvo && !o.morto);
+    let e = k.alvo && this.inimigos.find((o) => o.id === k.alvo && !o.morto && dist(o, j) < J.alvoLonge); // foi à vila no meio: larga o bicho de lá (simulado 24/12: ficava parado mirando um lobo a 180 m)
     if (!e) {
       if (k.alvo) { const A = k.cab.s.armas?.[k.modo]; if (A && this.tempo - (k.bateuT ?? -99) < 4) A.abates++; k.alvo = null; }
       // trocando ou com troca esperando a luta acabar: termina a luta de agora e não puxa bicho novo (como gente)
@@ -223,6 +223,11 @@ export const KeingeamMundo = {
     let anda = 0, de = j; for (const q of R.pontos) { anda += dist(q, de); de = q; }
     if (anda > d * J.reto.volta + 10) { R.pontos = [{ x: p.x, z: p.z }]; R.i = 0; }
   },
+  // morrendo direto no campo: desce para um mais fraco; quando sobe de nível, volta a tentar
+  freioKeingeam(t) {
+    const k = this.kein, F = J.freio; if (k.boss || k.j?.corrida || k.mortesT.filter((x) => t - x < F.janela * 60e3 && x > (k.freioT || 0)).length < F.mortes) return;
+    k.freioT = t; k.freio = Math.min(F.max, (k.freio || 0) + F.desce); k.campo = null; k.cab.anotar(t, 'campo', 'morreu demais aqui: vai caçar num lugar mais fraco');
+  },
   // o campo do nível dele (mais alto que ele aguenta, na terra dele, não muito longe); recalcula quando sobe de nível
   campoKeingeam(j) {
     const k = this.kein;
@@ -230,10 +235,11 @@ export const KeingeamMundo = {
     const terra = terraId(j.x, j.z), nv = j.prog.nivel;
     let melhor = null, nota = -Infinity;
     for (const c of CACA) {
-      if (c.nivel > nv + J.campoAcima || terraId(c.x, c.z) !== terra) continue;
+      if (c.boss || c.tunel || (c.raca && c.raca !== K.raca) || c.nivel > nv + J.campoAcima - (k.freio || 0) || terraId(c.x, c.z) !== terra) continue; // nunca a arena do boss (simulado 24/12: morreu 86 vezes num dia caçando no Brasaferro)
       const d = dist(c, j); if (d > J.campoLonge && melhor) continue;
       const n = c.nivel * 10 - d / 25; if (n > nota) { nota = n; melhor = c; }
     }
+    if (k.campoNv && nv > k.campoNv && k.freio) k.freio = Math.max(0, k.freio - 1);
     k.campo = melhor; k.campoNv = nv;
     return melhor;
   },
