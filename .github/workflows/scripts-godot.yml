@@ -5,10 +5,10 @@ name: Scripts do Godot
 
 on:
   pull_request:
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/juntar_atualizacoes.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/estradinha_cidade.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/testes/chao_cidade_blocos.gd', 'ferramentas/testes/vilas_aquecer.gd', 'ferramentas/testes/abertura_lisa.gd', 'ferramentas/rota/carrinho-parado.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/juntar_atualizacoes.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/mapa_perto.gd', 'ferramentas/testes/estradinha_cidade.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/testes/chao_cidade_blocos.gd', 'ferramentas/testes/vilas_aquecer.gd', 'ferramentas/testes/abertura_lisa.gd', 'ferramentas/rota/carrinho-parado.gd', '.github/workflows/scripts-godot.yml']
   push:
     branches: [main]
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/juntar_atualizacoes.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/estradinha_cidade.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/testes/chao_cidade_blocos.gd', 'ferramentas/testes/vilas_aquecer.gd', 'ferramentas/testes/abertura_lisa.gd', 'ferramentas/rota/carrinho-parado.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/juntar_atualizacoes.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/mapa_perto.gd', 'ferramentas/testes/estradinha_cidade.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/testes/chao_cidade_blocos.gd', 'ferramentas/testes/vilas_aquecer.gd', 'ferramentas/testes/abertura_lisa.gd', 'ferramentas/rota/carrinho-parado.gd', '.github/workflows/scripts-godot.yml']
   workflow_dispatch:
 
 permissions:
@@ -110,6 +110,11 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/veios_perto.gd > /tmp/veios.log 2>&1 && ok=1 || ok=0
           grep -E "^(VEIOS_PERTO|FALTA|SOBROU|ESTADO)" /tmp/veios.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/veios.log; exit 1; }
+      - name: O mais perto no mapa (serviços da minha raça e os 3 totens do ponto tocado)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/mapa_perto.gd > /tmp/mapa_perto.log 2>&1 && ok=1 || ok=0
+          grep -E "^(MAPA_PERTO|ok|FALHOU)" /tmp/mapa_perto.log | head -30
+          [ $ok = 1 ] || { tail -30 /tmp/mapa_perto.log; exit 1; }
       - name: Mestres longe só nascem perto (lista de mercadores e preços iguais aos de antes)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/npcs_longe.gd > /tmp/npcs.log 2>&1 && ok=1 || ok=0
