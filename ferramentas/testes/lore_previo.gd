@@ -89,11 +89,14 @@ func _rodar() -> void:
 		falhas += 1
 	# 1) o vestir de verdade, cada traje numa sessão nova: os arquivos que ele grava
 	_limpar_disco()
+	var sem_previo := {} # combo -> ms do vestir inteiro nesta máquina (a régua do passo 3)
 	for combo in combos:
 		_sessao_nova()
 		raiz.set_meta("lore", combo)
 		Lore._tirar(raiz, esq)
+		var ts := Time.get_ticks_usec()
 		Lore.vestir(raiz, esq)
+		sem_previo[combo] = (Time.get_ticks_usec() - ts) / 1000.0
 		_esperar_gravar()
 	Lore._tirar(raiz, esq)
 	var de_verdade := _arquivos()
@@ -133,8 +136,10 @@ func _rodar() -> void:
 		var t1 := Time.get_ticks_usec()
 		Lore.vestir(raiz, esq)
 		var ms := (Time.get_ticks_usec() - t1) / 1000.0
-		print("  vestir %s depois do prévio: %.1f ms" % [combo, ms])
-		if ms > 20.0: # (sobra subir a malha para a placa, os ossos e as molas)
+		print("  vestir %s depois do prévio: %.1f ms (sem o prévio %.1f ms)" % [combo, ms, sem_previo[combo]])
+		# máquina normal: até 20 ms. Máquina do CI 6x mais lenta (24/12: 24 ms no lugar de 4): vale a razão com o vestir
+		# inteiro medido nela mesma, que o prévio tem que cortar para menos de 1/5
+		if ms > 20.0 and ms > sem_previo[combo] / 5.0: # (sobra subir a malha para a placa, os ossos e as molas)
 			print("FALHA: vestir depois do prévio ainda pesado")
 			falhas += 1
 		_esperar_gravar()
