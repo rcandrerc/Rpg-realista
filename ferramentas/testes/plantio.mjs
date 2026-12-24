@@ -155,6 +155,12 @@ ok(!('maxMundo' in PLANTIO), 'sem o limite de 12 mil no mundo (André 2026-12-23
   ok(s2.plantioProx > Math.max(...[...s.plantadas.keys()].map((k) => +k.slice(1))), 'o próximo id não repete');
   s2.carregarPlantio([[99, 'nada', 0, 0], [100, 'betula', P3.x, P3.z]]);
   ok(!s2.plantadas.has('p99') && !s2.plantadas.has('p100'), 'ignora tipo que não existe e quadrado já ocupado');
+  // André 2026-12-24 (remoção aprovada): a árvore antiga fora das fazendas (no mar, dentro de casa) não volta e o banco grava
+  // sem ela; a do terreno (lote) do dono fica
+  s2.plantioParaSalvar(); s2.carregarPlantio([[101, 'carvalho', -600, 0], [102, 'carvalho', 300, -40, 0, 1, 'x', 0, 'lote1']]);
+  ok(!s2.plantadas.has('p101') && s2.plantadas.has('p102'), 'árvore antiga fora das fazendas não volta; a do terreno fica');
+  ok(s2.plantioForaTiradas === 1 && s2.plantioParaSalvar()?.length === s2.plantadas.size, 'e a gravação seguinte já sai sem ela');
+  ok(s2.plantioProx > 101, 'o número da que saiu não volta a ser usado');
 }
 
 // modo plantio do app (André 2026-11-16 14:04): o quadrado tocado, exato; ocupado não vai para o vizinho
