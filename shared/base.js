@@ -422,13 +422,16 @@ export const Base = {
       // o platô cobre a terra da cidade do jogador (cresce com a Era). A cidade do clã bot fica no platô de sempre: o líder bot
       // só constrói onde o chão deixa, e o chão do mundo em volta dela (estradas, rotas de pack) não muda
       const m = B.k[0] === 'n' ? TERRAPLENO.meio : meioDoPlato(raioCidade(B));
-      const c = C[B.k]; if (c && c.x === B.x && c.z === B.z && c.m === m) continue;
+      // t: quando a cidade chegou ali (fundou ou mudou): a que chega depois se ajusta ao chão da que já estava (terrapleno.js ordemChao)
+      const t = Math.max(+B.c || 0, +B.mudouEm || 0);
+      const c = C[B.k]; if (c && c.x === B.x && c.z === B.z && c.m === m) { c.t = t; continue; }
       const n = nivelDaBase(B, proibido().circ, m);
-      C[B.k] = { k: B.k, x: B.x, z: B.z, m, y: n ? n.y : null, wp: n ? n.wmax : 0, wmax: n ? n.wmax : 0, estrada: null };
+      C[B.k] = { k: B.k, t, x: B.x, z: B.z, m, y: n ? n.y : null, wp: n ? n.wmax : 0, wmax: n ? n.wmax : 0, estrada: null };
     }
     const todos = Object.values(C);
-    // nenhuma cidade mexe no chão de outra (André 2026-12-23): a rampa para na metade do vão até a vizinha (refeito a
-    // cada vez: uma cidade nova ou mudada perto encurta a rampa das que já estavam)
+    // nenhuma cidade mexe no chão de outra (André 2026-12-23): a rampa para na metade do vão até a vizinha que chegou
+    // depois (refeito a cada vez: uma cidade nova ou mudada perto encurta a rampa das que já estavam); a que chegou depois
+    // desce ou sobe até o platô da que já estava (André 2026-12-24)
     for (const c of todos) c.wmax = c.y == null ? 0 : +Math.max(0, Math.min(c.wp ?? c.wmax, rampaAteVizinhas(c, todos))).toFixed(1);
     chaoDasBases(todos);
     let novo = false;
@@ -448,7 +451,7 @@ export const Base = {
   // o chão da base para o app (a mesma conta: base_cla.gd _chao_das_bases): y do platô, wmax e a estrada [x, z, y, ...]
   chaoBase(B) {
     const c = this.chaoBases?.[B.k]; if (!c || c.y == null) return null;
-    return { y: c.y, wmax: c.wmax, m: c.m, estrada: (c.estrada || []).flat() };
+    return { y: c.y, wmax: c.wmax, m: c.m, t: c.t || 0, estrada: (c.estrada || []).flat() };
   },
   enviarBases(id) {
     const j = this.jogadores.get(id); if (!j) return;

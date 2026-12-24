@@ -1777,6 +1777,27 @@ func _rio_em(g: Dictionary, k: int) -> bool:
 	var rio: String = g.get("rio", "")
 	return rio.length() > k and rio.unicode_at(k) > 48
 
+func _estrada_em(g: Dictionary, k: int) -> bool:
+	var e: String = g.get("estrada", "")
+	return e.length() > k and e.unicode_at(k) > 48
+
+# Estrada intocável (André 2026-12-24; a mesma conta de shared/terrapleno.js distEstrada/fatorEstrada): a distância de
+# chanfro (3 = um passo da grade) até a estrada, o mar ou o rio mais perto, do mundo_grade.json (dEstrada); TETO = longe
+const DIST_TETO := 120
+static func _dist_estrada(g: Dictionary, k: int) -> int:
+	var de: String = g.get("dEstrada", "")
+	return de.unicode_at(k) - 48 if de.length() > k else DIST_TETO
+
+# o fator (0 na estrada, 1 longe) com que o chão novo da cidade vale numa casa a dc da estrada, mudando dif m
+static func _fator_estrada(passo: float, dc: int, dif: float) -> float:
+	if dc >= DIST_TETO:
+		return 1.0
+	var dm := float(dc) * passo / 3.0 - passo
+	if dm <= 0.0:
+		return 0.0
+	var W := minf(float(DIST_TETO) * passo / 3.0 - passo, maxf(TP.wMin, absf(dif) / TP.rampa))
+	return 1.0 if dm >= W else _sv(dm / W)
+
 # FPS parte 25 (2026-12-09, Poco do André): mudar a base de lugar refazia o chão de TODAS as bases (a conta da grade em
 # volta de cada uma, os pedaços de chão de 128 m, as 19 estradas e o mato, as hortas e as árvores de um retângulo do
 # tamanho do mapa) e depois os enfeites de todas: 4 a 5,4 s parado no Poco (5 vezes no dia 09/12), ~0,85 s no PC com 19
@@ -1795,7 +1816,7 @@ func _chao_das_bases() -> Dictionary:
 	for B in bases:
 		var c = B.get("chao")
 		if c is Dictionary and c.get("y") != null:
-			novos[str(B.k)] = {"k": str(B.k), "x": float(B.x), "z": float(B.z), "y": float(c.y), "wmax": float(c.get("wmax", 0.0)), "m": float(c.get("m", TP.meio)), "e": c.get("estrada", [])}
+			novos[str(B.k)] = {"k": str(B.k), "t": float(c.get("t", 0.0)), "x": float(B.x), "z": float(B.z), "y": float(c.y), "wmax": float(c.get("wmax", 0.0)), "m": float(c.get("m", TP.meio)), "e": c.get("estrada", [])}
 	var sujas: Array = [] # o chão de antes e o de agora de cada base que mudou
 	for k in _chao_lista:
 		if not novos.has(k) or novos[k] != _chao_lista[k]:
@@ -1810,7 +1831,8 @@ func _chao_das_bases() -> Dictionary:
 	var h: PackedFloat32Array = g.h
 	var passo: float = g.passo
 	var ks: Array = novos.keys()
-	ks.sort() # a ordem da conta: a da chave (como o servidor, shared/terrapleno.js chaoDasBases)
+	# a ordem da conta: quem chegou primeiro (fundou ou mudou), depois a chave (como o servidor, shared/terrapleno.js ordemChao)
+	ks.sort_custom(func(a, b): return novos[a].t < novos[b].t if novos[a].t != novos[b].t else a < b)
 	# os pontos da estrada de cada base (os das bases que não mudaram ficam os mesmos)
 	var refazer := {} # chave -> true: a estrada desenhada de novo (ou tirada)
 	for b in sujas:
@@ -1828,7 +1850,8 @@ func _chao_das_bases() -> Dictionary:
 	var dk := PackedInt32Array()
 	var caixas: Array = []
 	for b in sujas:
-		var R: float = float(b.m) + float(b.wmax)
+		# até TP.wMax em volta do platô, mesmo com a rampa curta: a cidade que chegou depois desce até este platô nessa faixa
+		var R: float = float(b.m) + maxf(float(b.wmax), TP.wMax)
 		var q := Rect2(float(b.x) - R, float(b.z) - R, 2.0 * R, 2.0 * R)
 		_marcar(g, marca, dk, q)
 		caixas.append(q.grow(3.0 * passo))
@@ -1855,7 +1878,7 @@ func _chao_das_bases() -> Dictionary:
 		var R: float = float(b.m) + float(b.wmax)
 		if _toca(caixas, Rect2(float(b.x) - R, float(b.z) - R, 2.0 * R, 2.0 * R)):
 			_aplainar(g, h, ed, float(b.x), float(b.z), float(b.y), float(b.wmax), marca, float(b.m), feitos)
-		feitos.append(Vector3(float(b.x), float(b.z), float(b.m)))
+		feitos.append(Vector4(float(b.x), float(b.z), float(b.m), float(b.y)))
 	var centros: Array = ks.map(func(k): return Vector3(float(novos[k].x), float(novos[k].z), float(novos[k].m))) # z: o meio-lado do platô
 	for k in ks:
 		var pts: Array = _ruas[k]
@@ -1974,7 +1997,8 @@ func _altura_orig(x: float, z: float) -> float:
 	return maxf(0.0, hm) + T._so_montanha(x, z)
 
 # meio: o meio-lado do platô (shared/terrapleno.js meioDoPlato: cobre a terra da cidade)
-# antes: Vector3(x, z, meio) dos platôs das bases que vieram antes (André 2026-12-23: nenhuma cidade mexe no chão de outra)
+# antes: Vector4(x, z, meio, y) dos platôs das bases que vieram antes (André 2026-12-23: nenhuma cidade mexe no chão de
+# outra; 2026-12-24: perto dele o chão desta vai até a altura dele)
 func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float, marca := PackedByteArray(), meio: float = TP.meio, antes: Array = []) -> void:
 	var todas := marca.is_empty()
 	var R: float = meio + wmax
@@ -1994,8 +2018,11 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 				continue
 			var px: float = float(g.x0) + i * passo
 			var pz: float = float(g.z0) + j * passo
+			var dc := _dist_estrada(g, k)
+			if dc == 0:
+				continue # a estrada (e o mar, o rio) fica como está (André 2026-12-24)
 			var noutro := false
-			for a: Vector3 in antes:
+			for a: Vector4 in antes:
 				if absf(px - a.x) <= a.z and absf(pz - a.y) <= a.z:
 					noutro = true
 					break
@@ -2005,16 +2032,31 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 			var dz := absf(pz - z)
 			var d := Vector2(maxf(dx - meio, 0.0), maxf(dz - meio, 0.0)).length()
 			var n := ruido_chao(px, pz)
-			if d <= 0.0:
-				ed[k] = y # plano de verdade dentro (a grama furava a terra arada); a ondinha fica na rampa
-				continue
 			var cur: float = ed.get(k, o)
-			var diff := cur - y
-			var W := minf(wmax, maxf(TP.wMin, minf(TP.wMax, absf(diff) / TP.rampa)))
-			if d >= W:
-				continue
-			var s := _sv(d / W)
-			ed[k] = y + n * 0.3 * s * (1.0 - s) * 4.0 + diff * s
+			var v: float
+			if d <= 0.0:
+				v = y # plano de verdade dentro (a grama furava a terra arada); a ondinha fica na rampa
+			else:
+				var diff := cur - y
+				var W := minf(wmax, maxf(TP.wMin, minf(TP.wMax, absf(diff) / TP.rampa)))
+				if d >= W:
+					continue
+				var s := _sv(d / W)
+				v = y + n * 0.3 * s * (1.0 - s) * 4.0 + diff * s
+			# perto do platô de uma cidade que veio antes: vai até a altura dele (shared/terrapleno.js aplainar)
+			var dn := INF
+			var yn := 0.0
+			for a: Vector4 in antes:
+				var e := Vector2(maxf(absf(px - a.x) - a.z, 0.0), maxf(absf(pz - a.y) - a.z, 0.0)).length()
+				if e < dn:
+					dn = e
+					yn = a.w
+			if dn < INF:
+				var Wn := minf(TP.wMax, maxf(TP.wMin, absf(v - yn) / TP.rampa))
+				if dn < Wn:
+					v = yn + (v - yn) * _sv(dn / Wn)
+			var f := _fator_estrada(passo, dc, v - cur)
+			ed[k] = v if f >= 1.0 else cur + (v - cur) * f
 
 func _cortar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, pts: Array, centros: Array, marca := PackedByteArray()) -> void:
 	if pts.size() < 2:
@@ -2048,8 +2090,8 @@ func _cortar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, pts: Array, c
 					melhor[k] = [dd, a.y + (b.y - a.y) * t]
 	for k in melhor:
 		var o: float = h[k]
-		if o < 0.1 or _rio_em(g, k):
-			continue
+		if o < 0.1 or _rio_em(g, k) or _estrada_em(g, k):
+			continue # a estrada do mundo fica como está (a da base chega na altura dela; shared/terrapleno.js cortarEstrada)
 		var px: float = float(g.x0) + (int(k) % nx) * passo
 		var pz: float = float(g.z0) + (int(k) / nx) * passo
 		var dentro := false
