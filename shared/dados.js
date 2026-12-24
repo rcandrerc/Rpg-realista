@@ -2005,6 +2005,10 @@ export const KEINGEAM = {
     // tentativa até `parte` do ouro acima da `reserva`; destrói peça que sobra até a raridade `destroiAte` quando precisa do
     // catalisador; vai evoluir na vila até `longe` m
     forja: { ligado: true, cada: 20, reserva: 300, parte: 0.1, ate: [0, 8, 12, 16, 20], destroiAte: 1, longe: 700, nomes: ['Comum', 'Raro', 'Épico', 'Lendário', 'Mítico'] },
+    // missões dele (parte 6, shared/keingeam-missoes.js): `max` min por tarefa do dia (passou, só amanhã; faltou material ou ouro, tenta de novo em `volta` min); `vigor` = para de
+    // plantar, pescar e coletar abaixo disso; reação = s para puxar o peixe; rep* = Caçada de clã aliado (quantas por dia, do Nv
+    // `repNv`, tenta a cada `repCada` min)
+    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 700, desiste: 8, reacao: 0.5, repDia: 1, repNv: 12, repCada: 20 },
     // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
     // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
     cidade: { ligado: true, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro', 'cristal'], colheMuito: 30, loteAco: 20, mudar: { cada: 6, raio: 1600 }, semanas: 2, peso: { barra_ferro: 3 },
