@@ -97,6 +97,15 @@ export class Keingeam {
     this.anotar(t, 'dia', `acordou ${faixaHumor(base) === 'b' ? 'de bom humor' : faixaHumor(base) === 'r' ? 'de mau humor' : 'normal'} (${base.toFixed(2)}), roupa ${LORE.pecas[this.s.dia.roupa]?.[0] || this.s.dia.roupa}, ${sessoes.length} sessões: ${sessoes.map((x) => `${horaBR(x.de).toFixed(1)}h-${horaBR(x.ate).toFixed(1)}h ${x.o}`).join(', ')}`);
     return this.s.dia;
   }
+  // sessão extra pedida pelo André (KEINGEAM.dia.extras, datas ISO): entra mesmo fora da agenda sorteada
+  sessaoExtra(t) {
+    for (const x of K.dia.extras || []) {
+      const de = Date.parse(x.de), ate = Date.parse(x.ate);
+      if (t >= de && t < ate) return { de, ate, o: x.o || 'cacar' };
+    }
+    return null;
+  }
+
   escolherAtividade(humor) {
     const J = K.jeito, p = { cacar: 0.42 + J.competitivo * 0.1 + (humor < -0.25 ? 0.15 : 0), coletar: 0.12, pescar: 0.08 + (humor < 0 ? 0.06 : 0), duelo: 0.08 * J.competitivo * (humor >= 0 ? 1.3 : 0.6), explorar: 0.1, cidade: 0.1 };
     let r = this.sorte() * Object.values(p).reduce((a, b) => a + b, 0);
@@ -120,7 +129,7 @@ export class Keingeam {
     const D = this.acordar(t), saida = [], dt = this.s.tPasso ? Math.min(t - this.s.tPasso, H) : 0;
     this.s.tPasso = t;
     this.s.humor += (D.base - this.s.humor) * Math.min(1, K.humor.volta * dt / H);
-    const agora = D.sessoes.find((x) => t >= x.de && t < x.ate) || null;
+    const agora = D.sessoes.find((x) => t >= x.de && t < x.ate) || this.sessaoExtra(t);
     if (agora && !this.s.online) {
       this.s.online = true; this.s.atividade = agora.o; this.s.sessao = agora.de;
       this.anotar(t, 'entrou', `entrou no jogo (${ATIVIDADES[agora.o]})`);
@@ -249,7 +258,7 @@ export class Keingeam {
   decidirConvite(P, it, t, ctx = {}) {
     const ocupadoCom = this.s.atividade, gosta = it === 'conviteCaca' ? 0.15 : 0;
     const quer = 0.35 + P.apreco / 80 + this.s.humor * 0.3 - P.magoa * 0.8 + gosta + (it === 'ajuda' ? 0.25 * K.jeito.leal : 0) + (ocupadoCom === 'cacar' ? 0.05 : -0.05) + (this.sorte() - 0.5) * 0.4;
-    const D = this.s.dia, sessao = D.sessoes.find((x) => t >= x.de && t < x.ate), resta = sessao ? (sessao.ate - t) / 60e3 : 0;
+    const D = this.s.dia, sessao = D.sessoes.find((x) => t >= x.de && t < x.ate) || this.sessaoExtra(t), resta = sessao ? (sessao.ate - t) / 60e3 : 0;
     let r = quer > 0.55 ? 'sim' : quer > 0.3 ? 'talvez' : 'nao';
     if (r !== 'nao' && resta < 12) {
       // ia sair, mas é um amigo de quem gosta e o humor deixa: fica mais um pouco (uma vez por sessão)

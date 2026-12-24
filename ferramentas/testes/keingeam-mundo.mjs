@@ -8,6 +8,7 @@ import { Simulacao, MAPA_CLAREIRA, KEINGEAM, LORE } from '../../shared/index.js'
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const K = KEINGEAM, T0 = Date.parse('2026-12-24T03:00:00Z'); // meia-noite de Brasília
+K.dia.extras = []; // sessões extras do André não entram no teste
 
 // 1) sem o servidor ligar, ele não existe (testes e simuladores dos outros bots ficam como estavam)
 {
