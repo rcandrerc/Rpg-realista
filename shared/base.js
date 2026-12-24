@@ -76,7 +76,7 @@ const distSeg = (x, z, [ax, az], [bx, bz]) => {
 // clãs cobrindo estrada"). A base olhava só o quadrado do Nv 6 (31 m do centro), e a cidade cresce além disso (CIDADE.raio):
 // os prédios iam para cima da estrada (a Guarda da Chama em -300,40, e os bots presos em cima dela). Vale para todo prédio
 // da cidade, do jogador e do líder bot (shared/cidade.js motivoPredio)
-export const estradaNoRet = (R) => (linhaNoRet(R, 'estrada') ? 'a estrada' : '');
+export function estradaNoRet(R) { return (linhaNoRet(R, 'estrada') ? 'a estrada' : ''); }
 // uma linha do tipo t ('estrada' ou 'rio') passa a menos de folga m (na estrada, L.r) do retângulo R?
 function linhaNoRet(R, t, folga = 0) {
   const ate = (px, pz) => Math.hypot(Math.max(R.x0 - px, 0, px - R.x1), Math.max(R.z0 - pz, 0, pz - R.z1));
