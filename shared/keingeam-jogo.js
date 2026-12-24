@@ -10,7 +10,7 @@
 // Liga pelo servidor (server/index.js: ligarKeingeam). Sem isso (testes, simulador) ele não existe no mundo.
 import { KEINGEAM, CACA, LORE, AMIGOS, CHAT, CLA, DUNGEONS, MOCHILA } from './dados.js';
 import { Keingeam } from './keingeam.js';
-import { HABS, calcularStatus, passivasDe, xpProximo } from './progresso.js';
+import { contar, HABS, calcularStatus, passivasDe, xpProximo } from './progresso.js';
 import { terraId } from './rota.js';
 
 const K = KEINGEAM, J = K.jogo;
@@ -169,7 +169,9 @@ export const KeingeamMundo = {
     }
     // vida baixa: corre para longe dos monstros e espera a vida voltar; encurralado (fugiu e eles continuam em cima), luta
     if (k.boss?.bateu && this.bossKeingeam?.(j, t)) return; // luta com o boss: não foge no meio (poção e desistir depois de cair)
-    if (j.vida < j.vidaMax * J.foge || (k.recuando && j.vida < j.vidaMax * J.volta)) {
+    if (this.emCombate(j) || k.recuando) this.pocaoKeingeam?.(j); // bebe caçando também (simulado 24/12: morria 20 a 30 vezes no 1º dia com 80 poções na mochila)
+    const foge = j.modo !== 'Magia' && contar(j.prog.mochila, 'pocao') > 0 ? J.fogePocao : J.foge; // de espada e com poção ele aguenta mais: correr de costas puxava outro grupo
+    if (j.vida < j.vidaMax * foge || (k.recuando && j.vida < j.vidaMax * J.volta)) {
       if (!k.recuando) { k.recuando = true; k.alvo = null; k.fugas = 0; }
       if (j.leveRota) return;
       let perto = null, md = 7;
