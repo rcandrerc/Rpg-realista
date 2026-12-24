@@ -68,6 +68,8 @@ func do_servidor(ev: Dictionary) -> void:
 	var tp := Time.get_ticks_usec()
 	_olhar_perto(false) # quem está perto agora (na entrada: todas as de perto juntas, embaixo da capa)
 	var chao := _chao_das_bases() # antes de tudo: as peças e as estacas ficam no chão novo
+	if not chao.is_empty(): # o relevo de alguma cidade mudou: o chão pintado guardado em blocos (_malha_chao) sai de novo
+		_chao_blocos.clear()
 	tp = _parte("b:chao", tp)
 	_estradas_do_raio()
 	tp = _parte("b:estradas", tp)
@@ -221,6 +223,7 @@ func _por_chaos() -> void:
 		if not vivas.has(k):
 			_chaos[k].no.queue_free()
 			_chaos.erase(k)
+			_chao_blocos.erase(k)
 			_tirar_sem_chao(k)
 
 # André 2026-12-19 ("aonde tiver estrada, não cresce mato... a pracinha tá cheia de mato... mesmo de terra ou de
@@ -294,6 +297,9 @@ func refazer_chao(k: String) -> void:
 const CHAO_ALEM := 1.0 # metros de degradê para fora do pintado (UV2.x = distância + isto)
 const CHAO_MALHA := 1.4 # até onde a malha vai para fora (o degradê é torto: o ruído do shader entra e sai ~0,4 m)
 const CHAO_PASSO := 0.5
+const CHAO_BLOCO := 8.0 # m: o chão pintado guardado em blocos (_malha_chao), um bloco por vez refeito
+const CHAO_INFLUI := 6.0 # m: até onde um quadrado (2 vizinhos de 2 m + meio) ou uma mancha do pincel mexe na malha
+var _chao_blocos := {} # chave da base -> {"t|i|j": {"s": assinatura, "v": pontos, "u": UV2}}
 var _mats_chao := {}
 func _mat_chao(t: int) -> ShaderMaterial:
 	if _mats_chao.has(t):
@@ -348,7 +354,6 @@ func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> 
 	add_child(no)
 	var bx := float(B.x)
 	var bz := float(B.z)
-	var alt := {} # Vector2i (meio metro) -> altura: cada ponto uma vez só
 	var predios: Array = [] # as caixas dos prédios (a Casa do Governador também), em metros a partir do centro da base
 	var Bc = B.get("cid")
 	if m.get("construcao") != null and Bc is Dictionary:
@@ -358,107 +363,206 @@ func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> 
 				rets.append(m.construcao._ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])))
 		for rc: Rect2 in rets:
 			predios.append(Rect2(rc.position - Vector2(bx, bz), rc.size).grow(-0.15))
+	# FPS (Poco do André 24/12, app 5796/5803, pintando rua na cidade: cada pincelada parava o quadro 200-250 ms em
+	# b:forja_chaos): o chão pintado sai em blocos de CHAO_BLOCO m. Cada bloco guarda os triângulos dele com a assinatura
+	# do que pode mexer nele (o pintado deste tipo nos blocos vizinhos, os prédios por perto, o lugar e o platô da base);
+	# a pincelada refaz só os blocos em volta dela, e os outros voltam do guardado. Mesmos pontos, mesma distância (UV2) e
+	# mesmos triângulos de antes, agora sem índice (cada triângulo com os seus 3 pontos).
+	var k := str(B.k)
+	var guardado: Dictionary = _chao_blocos.get(k, {})
+	var novo_g := {}
+	var assin_base := "%s|%s|%s" % [bx, bz, str(B.get("chao"))]
+	var nb := ceili(CHAO_INFLUI / CHAO_BLOCO) # blocos vizinhos que alcançam este
 	for t in [1, 2, 3]:
 		var minhas_c: Array = cel.keys().filter(func(c): return int(cel[c]) == t)
 		var minhas_p: Array = pts.keys().filter(func(c): return int(pts[c]) == t)
 		if minhas_c.is_empty() and minhas_p.is_empty():
 			continue
 		# distância com sinal até a borda do pintado deste tipo (x, z: metros a partir do centro da base)
+		# (FPS 24/12: os quadrados vizinhos do outro lado da borda, por quadrado, e as manchas do pincel em volta, por
+		# metro, saem uma vez só para todos os pontos que caem ali; a conta de cada ponto é a mesma de antes)
+		var bordas := {} # Vector2i (quadrado) -> [dentro, quadrados vizinhos do outro lado]
+		var manchas := {} # Vector2i (metro) -> manchas deste tipo na janela em volta
+		var n_p := ceili(R + CHAO_MALHA)
 		var campo := func(x: float, z: float) -> float:
 			for rp: Rect2 in predios: # o chão de dentro do prédio não leva rua pintada (André 2026-12-24)
 				if rp.has_point(Vector2(x, z)):
 					return -9.0
 			var sd := -9.0
 			if not minhas_c.is_empty():
-				var ci := roundi(x / G)
-				var cj := roundi(z / G)
-				var dentro: bool = int(cel.get(Vector2i(ci, cj), 0)) == t
+				var cc := Vector2i(roundi(x / G), roundi(z / G))
+				var bd = bordas.get(cc)
+				if bd == null:
+					var dentro0: bool = int(cel.get(cc, 0)) == t
+					var outros: Array = []
+					for di in range(-2, 3):
+						for dj in range(-2, 3):
+							var c := Vector2i(cc.x + di, cc.y + dj)
+							if (int(cel.get(c, 0)) == t) != dentro0:
+								outros.append(c)
+					bd = [dentro0, outros]
+					bordas[cc] = bd
 				var melhor := 3.0
-				for di in range(-2, 3):
-					for dj in range(-2, 3):
-						var c := Vector2i(ci + di, cj + dj)
-						if (int(cel.get(c, 0)) == t) == dentro:
-							continue
-						var x0: float = (c.x - 0.5) * G
-						var z0: float = (c.y - 0.5) * G
-						var dx := maxf(maxf(x0 - x, 0.0), x - (x0 + G))
-						var dz := maxf(maxf(z0 - z, 0.0), z - (z0 + G))
-						melhor = minf(melhor, sqrt(dx * dx + dz * dz))
-				sd = melhor if dentro else -melhor
+				for c: Vector2i in bd[1]:
+					var x0: float = (c.x - 0.5) * G
+					var z0: float = (c.y - 0.5) * G
+					var dx := maxf(maxf(x0 - x, 0.0), x - (x0 + G))
+					var dz := maxf(maxf(z0 - z, 0.0), z - (z0 + G))
+					melhor = minf(melhor, sqrt(dx * dx + dz * dz))
+				sd = melhor if bd[0] else -melhor
 			if not minhas_p.is_empty():
-				var px := roundi(x)
-				var pz := roundi(z)
+				var pp := Vector2i(roundi(x), roundi(z))
+				var mc = manchas.get(pp)
+				if mc == null:
+					mc = []
+					for di in range(-n_p, n_p + 1):
+						for dj in range(-n_p, n_p + 1):
+							var q := Vector2i(pp.x + di, pp.y + dj)
+							if int(pts.get(q, 0)) == t:
+								mc.append(q)
+					manchas[pp] = mc
 				var perto := 9.0
-				var n := ceili(R + CHAO_MALHA)
-				for di in range(-n, n + 1):
-					for dj in range(-n, n + 1):
-						var q := Vector2i(px + di, pz + dj)
-						if int(pts.get(q, 0)) == t:
-							perto = minf(perto, Vector2(q.x - x, q.y - z).length())
+				for q: Vector2i in mc:
+					perto = minf(perto, Vector2(q.x - x, q.y - z).length())
 				sd = maxf(sd, R - perto)
 			return sd
-		# os quadradinhos de meio metro que o pintado e a faixa de fora cobrem
-		var quads := {}
-		var marca := func(x0: float, z0: float, x1: float, z1: float) -> void:
-			for qi in range(floori(x0 / CHAO_PASSO), ceili(x1 / CHAO_PASSO)):
-				for qj in range(floori(z0 / CHAO_PASSO), ceili(z1 / CHAO_PASSO)):
-					quads[Vector2i(qi, qj)] = true
+		# o pintado deste tipo por bloco (pelo centro de cada quadrado e de cada mancha do pincel)
+		var por_bloco := {} # Vector2i (bloco) -> [quadrados, manchas]
 		for c in minhas_c:
-			marca.call((c.x - 0.5) * G - CHAO_MALHA, (c.y - 0.5) * G - CHAO_MALHA, (c.x + 0.5) * G + CHAO_MALHA, (c.y + 0.5) * G + CHAO_MALHA)
+			var b := Vector2i(floori(c.x * G / CHAO_BLOCO), floori(c.y * G / CHAO_BLOCO))
+			if not por_bloco.has(b):
+				por_bloco[b] = [[], []]
+			por_bloco[b][0].append(c)
 		for q in minhas_p:
-			marca.call(q.x - R - CHAO_MALHA, q.y - R - CHAO_MALHA, q.x + R + CHAO_MALHA, q.y + R + CHAO_MALHA)
-		var vs := PackedVector3Array()
-		var uv2 := PackedVector2Array()
-		var idx := PackedInt32Array()
-		var vi := {} # Vector2i (canto) -> índice
-		var sdv := {} # Vector2i (canto) -> distância
+			var b := Vector2i(floori(q.x / CHAO_BLOCO), floori(q.y / CHAO_BLOCO))
+			if not por_bloco.has(b):
+				por_bloco[b] = [[], []]
+			por_bloco[b][1].append(q)
+		var blocos := {} # os blocos que algum pintado alcança
+		for b in por_bloco:
+			for di in range(-nb, nb + 1):
+				for dj in range(-nb, nb + 1):
+					blocos[Vector2i(b.x + di, b.y + dj)] = true
+		var ordem: Array = blocos.keys()
+		ordem.sort()
+		var pedacos: Array = [] # os blocos deste tipo, em ordem
+		var assins := PackedStringArray()
 		var dy: float = 0.06 + 0.01 * t # um tipo um tiquinho acima do outro (sem piscar onde se cruzam)
-		for q in quads:
-			var cs := [q, q + Vector2i(1, 0), q + Vector2i(1, 1), q + Vector2i(0, 1)]
-			var algum := false
-			for c in cs:
-				if not sdv.has(c):
-					sdv[c] = campo.call(c.x * CHAO_PASSO, c.y * CHAO_PASSO)
-				if float(sdv[c]) > -CHAO_MALHA:
-					algum = true
-			if not algum:
+		for b: Vector2i in ordem:
+			var bx0: float = b.x * CHAO_BLOCO
+			var bz0: float = b.y * CHAO_BLOCO
+			# o pintado que alcança este bloco: o que fica a até CHAO_INFLUI m dele (a pincelada mexe só nos blocos em volta)
+			var area := Rect2(bx0, bz0, CHAO_BLOCO, CHAO_BLOCO).grow(CHAO_INFLUI)
+			var itens_c: Array = []
+			var itens_p: Array = []
+			for di in range(-nb, nb + 1):
+				for dj in range(-nb, nb + 1):
+					var bv := Vector2i(b.x + di, b.y + dj)
+					if por_bloco.has(bv):
+						for c in por_bloco[bv][0]:
+							if area.has_point(Vector2(c.x * G, c.y * G)):
+								itens_c.append(c)
+						for q in por_bloco[bv][1]:
+							if area.has_point(Vector2(q.x, q.y)):
+								itens_p.append(q)
+			if itens_c.is_empty() and itens_p.is_empty():
 				continue
-			for c in cs:
-				if not vi.has(c):
-					var x: float = bx + c.x * CHAO_PASSO
-					var z: float = bz + c.y * CHAO_PASSO
-					if not alt.has(c):
-						var h: float = m.terreno.chao_relevo(x, z)
-						for d in [Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
-							h = maxf(h, m.terreno.chao_relevo(x + d.x, z + d.y))
-						alt[c] = h
-					vi[c] = vs.size()
-					vs.append(Vector3(x, float(alt[c]) + dy, z))
-					uv2.append(Vector2(float(sdv[c]) + CHAO_ALEM, 0.0))
-			idx.append_array([vi[cs[0]], vi[cs[1]], vi[cs[2]], vi[cs[0]], vi[cs[2]], vi[cs[3]]])
-		if idx.is_empty():
-			continue
-		var ns := PackedVector3Array()
-		ns.resize(vs.size())
-		ns.fill(Vector3.UP)
-		var uvs := PackedVector2Array()
-		uvs.resize(vs.size())
-		var arr := []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = vs
-		arr[Mesh.ARRAY_NORMAL] = ns
-		arr[Mesh.ARRAY_TEX_UV] = uvs
-		arr[Mesh.ARRAY_TEX_UV2] = uv2
-		arr[Mesh.ARRAY_INDEX] = idx
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var pr_perto := PackedStringArray()
+			for rp: Rect2 in predios:
+				if rp.intersects(area):
+					pr_perto.append(str(rp))
+			# (sem nenhum quadrado ou nenhuma mancha deste tipo na base, a distância de longe muda: entra também)
+			var assin := "%s|%d|%s|%s|%s|%s|%s" % [assin_base, t, minhas_c.is_empty(), minhas_p.is_empty(), str(itens_c), str(itens_p), ";".join(pr_perto)]
+			var gk := "%d|%d|%d" % [t, b.x, b.y]
+			var g = guardado.get(gk)
+			if g == null or g.s != assin:
+				g = _bloco_chao(b, itens_c, itens_p, G, R, bx, bz, dy, campo)
+				g.s = assin
+			novo_g[gk] = g
+			pedacos.append(g)
+			assins.append(gk)
+			assins.append(assin)
+		# o tipo que a pincelada não tocou (todos os blocos iguais) fica com a mesma malha de antes
+		var mk := "m|%d" % t
+		var tudo := "\n".join(assins)
+		var mesh: ArrayMesh = null
+		var mg = guardado.get(mk)
+		if mg != null and mg.s == tudo:
+			mesh = mg.mesh
+		else:
+			var vs := PackedVector3Array()
+			var uv2 := PackedVector2Array()
+			for g in pedacos:
+				vs.append_array(g.v)
+				uv2.append_array(g.u)
+			if vs.is_empty():
+				continue
+			var ns := PackedVector3Array()
+			ns.resize(vs.size())
+			ns.fill(Vector3.UP)
+			var uvs := PackedVector2Array()
+			uvs.resize(vs.size())
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = vs
+			arr[Mesh.ARRAY_NORMAL] = ns
+			arr[Mesh.ARRAY_TEX_UV] = uvs
+			arr[Mesh.ARRAY_TEX_UV2] = uv2
+			mesh = ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		novo_g[mk] = {"s": tudo, "mesh": mesh}
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.material_override = _mat_chao(t) if m.vilas_mundo or t == 3 else null
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 260.0
 		no.add_child(mi)
+	_chao_blocos[k] = novo_g
 	return no
+
+# os triângulos de um bloco do chão pintado (_malha_chao): os quadradinhos de meio metro do bloco que o pintado de perto
+# (itens_c quadrados, itens_p manchas do pincel) e a faixa de fora cobrem; a altura de cada ponto é a maior do relevo em
+# volta (0,7 m), a distância com sinal vai no UV2
+func _bloco_chao(b: Vector2i, itens_c: Array, itens_p: Array, G: float, R: float, bx: float, bz: float, dy: float, campo: Callable) -> Dictionary:
+	var q0 := Vector2i(roundi(b.x * CHAO_BLOCO / CHAO_PASSO), roundi(b.y * CHAO_BLOCO / CHAO_PASSO))
+	var qn := roundi(CHAO_BLOCO / CHAO_PASSO)
+	var quads := {}
+	var marca := func(x0: float, z0: float, x1: float, z1: float) -> void:
+		for qi in range(maxi(floori(x0 / CHAO_PASSO), q0.x), mini(ceili(x1 / CHAO_PASSO), q0.x + qn)):
+			for qj in range(maxi(floori(z0 / CHAO_PASSO), q0.y), mini(ceili(z1 / CHAO_PASSO), q0.y + qn)):
+				quads[Vector2i(qi, qj)] = true
+	for c in itens_c:
+		marca.call((c.x - 0.5) * G - CHAO_MALHA, (c.y - 0.5) * G - CHAO_MALHA, (c.x + 0.5) * G + CHAO_MALHA, (c.y + 0.5) * G + CHAO_MALHA)
+	for q in itens_p:
+		marca.call(q.x - R - CHAO_MALHA, q.y - R - CHAO_MALHA, q.x + R + CHAO_MALHA, q.y + R + CHAO_MALHA)
+	var ks: Array = quads.keys()
+	ks.sort()
+	var vs := PackedVector3Array()
+	var uv2 := PackedVector2Array()
+	var sdv := {} # Vector2i (canto) -> distância
+	var pt := {} # Vector2i (canto) -> o ponto
+	for q in ks:
+		var cs := [q, q + Vector2i(1, 0), q + Vector2i(1, 1), q + Vector2i(0, 1)]
+		var algum := false
+		for c in cs:
+			if not sdv.has(c):
+				sdv[c] = campo.call(c.x * CHAO_PASSO, c.y * CHAO_PASSO)
+			if float(sdv[c]) > -CHAO_MALHA:
+				algum = true
+		if not algum:
+			continue
+		for c in cs:
+			if not pt.has(c):
+				var x: float = bx + c.x * CHAO_PASSO
+				var z: float = bz + c.y * CHAO_PASSO
+				var h: float = m.terreno.chao_relevo(x, z)
+				for d in [Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
+					h = maxf(h, m.terreno.chao_relevo(x + d.x, z + d.y))
+				pt[c] = Vector3(x, h + dy, z)
+		for j in [0, 1, 2, 0, 2, 3]:
+			vs.append(pt[cs[j]])
+			uv2.append(Vector2(float(sdv[cs[j]]) + CHAO_ALEM, 0.0))
+	return {"v": vs, "u": uv2}
 
 # as árvores da mata que ficam dentro de uma base saem (o servidor também tira: shared/base.js arvoresDaBase): some o
 # desenho, a batida (andar.gd) e o "Cortar" (trabalho.gd). Base que muda de lugar ou some (reset) devolve as árvores do
