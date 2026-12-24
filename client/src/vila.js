@@ -386,7 +386,11 @@ export function montarVila(scene, mapa) {
   if (vila.praca.r > 0) poco(J, vila.praca); // sem praça (r 0): a Clareira é o bloco da vila (vilas_mundo)
   for (const m of J.malhas()) scene.add(m);
   const tempo = arvores(scene, vila.arvores);
-  if (mapa.mata?.length) { const t2 = arvores(scene, mapa.mata, 'mata'); const t1 = tempo; return { atualizar: (t) => { t1.value = t; t2.value = t; mats.brasa.emissiveIntensity = 1.6 + Math.sin(t * 3.1) * 0.25 + Math.sin(t * 7.3) * 0.12; } }; }
+  // a mata do servidor acabou (mapa.mata vazia), mas as ~56 mil árvores de enfeite do app (mundo.enfeite) usam os mesmos
+  // modelos mata_tronco_v / mata_copa_v do vila.glb: sem eles o Godot não desenhava nenhuma (André 2026-12-24, app 5736:
+  // "não tem uma árvore sequer"). Sem mata, vai um modelo de cada com escala 0 (não aparece; o exportador só leva o modelo)
+  const mata = mapa.mata?.length ? mapa.mata : [0, 1, 2].map((v) => ({ x: 0, z: 0, ry: 0, s: 0, v }));
+  if (mata.length) { const t2 = arvores(scene, mata, 'mata'); const t1 = tempo; return { atualizar: (t) => { t1.value = t; t2.value = t; mats.brasa.emissiveIntensity = 1.6 + Math.sin(t * 3.1) * 0.25 + Math.sin(t * 7.3) * 0.12; } }; }
   return { atualizar: (t) => { tempo.value = t; mats.brasa.emissiveIntensity = 1.6 + Math.sin(t * 3.1) * 0.25 + Math.sin(t * 7.3) * 0.12; } };
 }
 
