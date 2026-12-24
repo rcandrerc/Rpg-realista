@@ -1945,7 +1945,8 @@ export const KEINGEAM = {
     favor: { mortes: 3, janela: 20, espaco: 40 },
     // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
     // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
-    cidade: { ligado: true, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, juntaNivel: ['lenha', 'pedra'] },
+    cidade: { ligado: true, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro'], semanas: 2, peso: { barra_ferro: 3 },
+      recurso: { barra_ferro: 'ferro', minerio_ferro: 'ferro', lenha: 'lenha', pedra: 'pedra', barra_cobre: 'cobre', cristal: 'cristal' } }, // recurso: a ordem que ele dá ao recruta pelo material que falta,
     visual: 'cabelo_m', aparencia: { cabelo: 1841695, ponta: 14708794, olhos: 12593706, pele: 14855560, penteado: 'vc3', altura: 1.03 },
     foge: 0.4, volta: 0.85, // vida: abaixo de foge ele recua e só volta a bater com volta
     distancia: { magia: 7, perto: 3.2, recuaCada: 5 }, // o cajado bate de longe: fica a uns 7 m; mais perto que 3,2 m ele recua

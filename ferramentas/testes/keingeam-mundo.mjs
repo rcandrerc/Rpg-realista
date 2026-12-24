@@ -208,6 +208,16 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
   ok(W.s.requisitosEraCidade(B).every((q) => q[1] || !q[2]), `fez os prédios da Era 2 (${C.pr.map((p) => p.t).join(', ')})`);
   ok(jk.prog.cla.cofre >= N.ouro && jk.prog.ouro >= K.jogo.cidade.reserva, `pôs ${jk.prog.cla.cofre} de ouro no cofre e guardou ${jk.prog.ouro} para ele`);
   ok(tem('lenha') >= N.mat.lenha && tem('pedra') >= N.mat.pedra, `guardou no Baú do Clã ${tem('lenha')} lenha e ${tem('pedra')} pedra`);
+  // 8g) parte C: com 45 minério de ferro (a mineração longe fica para o simulado) ele faz carvão e funde as 15 barras no
+  // forninho da ferraria, guarda, sobe o clã para o Nv 2, contrata no Recrutador e dá uma ordem ao recruta
+  const mo = jk.prog.mochila; mo[mo.findIndex((o) => !o)] = { k: 'minerio_ferro', n: 45 }; mo[mo.findIndex((o) => !o)] = { k: 'lenha', n: 30 };
+  jk.prog.ouro = 12000;
+  for (let m = 0; m < 120 && !(jk.prog.cla.nv >= 2 && jk.prog.cla.m[0]?.fn); m++) W.segundos(60);
+  const diario = k.cab.s.log.filter((l) => l.o === 'cidade').map((l) => l.texto);
+  ok(diario.some((t) => /carvão/.test(t)) && diario.some((t) => /tirou barra_ferro/.test(t)), 'fez carvão e barras de ferro no forninho da ferraria');
+  ok(jk.prog.cla.nv === 2, `subiu o clã para o Nv ${jk.prog.cla.nv} pelo botão Melhorar`);
+  const r = jk.prog.cla.m[0];
+  ok(r && r.fn, `contratou ${r?.nome} (Nv ${r?.nv}) e mandou ${JSON.stringify(r?.fn)}`);
 }
 
 // 8c) "Ver clãs" do André (24/12 11:03): o Keingeam aparece na lista, com Ver (câmera) e Ver menu, só olhando; outra conta nada
