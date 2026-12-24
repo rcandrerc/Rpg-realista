@@ -457,9 +457,8 @@ export const Base = {
       this.basesDesenho[B.k] = D;
       // a terra da cidade inteira tem o chão de verdade (as peças do dono vão em qualquer lugar dela: André 2026-12-18)
       AREAS_BASE.push({ x: B.x, z: B.z, r: Math.max(B_().pegada, raioUsado(B)) + 2 });
-      // área segura (igual ao totem): só o centro do nível de agora e os lotes abertos, sem raio a mais
-      const hc = D.centro / 2;
-      AREAS_SEGURAS_BASE.push({ k: B.k, x0: B.x - hc, z0: B.z - hc, x1: B.x + hc, z1: B.z + hc }, ...D.lotes.map((L) => ({ k: B.k, x0: L.x0, z0: L.z0, x1: L.x1, z1: L.z1 })));
+      // área segura (igual ao totem): a terra da cidade inteira, o mesmo raio que o app desenha no chão (André 2026-12-24)
+      AREAS_SEGURAS_BASE.push({ k: B.k, x: B.x, z: B.z, r: raioCidade(B) });
     }
     this.solidosBase = Object.values(this.basesDesenho).flatMap((D) => D.sol);
     { let m = false; for (const L of [...(this.lotes?.values() || [])]) if (L.def.baseK && this.ajustarLoteBase(L)) m = true; if (m && this.terreno) this.refazerSolidosLotes?.(); }
@@ -826,8 +825,8 @@ export const Base = {
   },
   // ---------- dentro da área do próprio clã (André 2026-12-03) ----------
   // "Quando eu tô dentro do clã, tudo que tiver no Baú do Clã eu consigo craftar, mexer nos fornos... e a opção Criar também,
-  // mesmo que não seja na bancada; mas tem que estar dentro do clã." Área = o centro do nível de agora + os lotes abertos
-  // (a mesma da área segura, AREAS_SEGURAS_BASE). Vale igual para jogador e bot (recruta, membro e líder de clã bot).
+  // mesmo que não seja na bancada; mas tem que estar dentro do clã." Área = o centro do nível de agora + os lotes abertos.
+  // Vale igual para jogador e bot (recruta, membro e líder de clã bot).
   // André 2026-12-03 (depois): o Criar que não pede estação vale em qualquer lugar da base; o que é feito NA bancada/bigorna/
   // fogão continua só colado nela (estacaoPerto de sempre). Só o Baú do Clã é que vale na base toda.
   // Devolve { B: a base, K: o clã para bauDoCla } ou null.
