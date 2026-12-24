@@ -40,6 +40,10 @@ jobs:
       TOTAL: ${{ github.event.repository.private && 1 || 10 }}
       DUNGEON_CLA: desligada # a dungeon diária dos clãs bot (9h-20h de Brasília) não roda nos outros testes; dungeon-cla-bots.mjs liga
       RAID_BOSS: desligada # a raid diária dos bots (20h-22h de Brasília) não roda nos outros testes; raid-boss-bots.mjs liga
+      # 24/12 (André: "rodando em 5 minutos no máximo"): cada teste montava o mundo grande de novo ao abrir (12-30 s, mais da
+      # metade do tempo da verificação). Com a pasta, monta uma vez e os outros leem do disco (shared/mundo-cache.js);
+      # mundo-cache.mjs confere que o lido sai igual ao montado.
+      MUNDO_CACHE: /tmp/mundo-cache
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,6 +53,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Cópia do mundo (guardada entre runs; a chave é o conteúdo de shared/)
+        uses: actions/cache@v4
+        with:
+          path: /tmp/mundo-cache
+          key: mundo-${{ hashFiles('shared/**') }}
+      - name: Aquecer a cópia do mundo
+        run: node --input-type=module -e "await import('./shared/index.js')"
       - name: Testes da fatia (4 em paralelo; quem falha roda de novo sozinho)
         run: |
           mkdir -p /tmp/t
