@@ -3926,6 +3926,8 @@ func _process_parte(dt: float) -> void:
 			if ativo:
 				if _girando != 0.0 and aba == "fazenda":
 					m.hud.giro_cam.x += _girando * VEL_GIRO * dt # o mesmo giro do dedo na câmera (hud.giro_cam -> camera_heroi.gd)
+				elif _girando != 0.0 and aba in ["cidade", "ruas"] and not m.cam.iso(): # André 2026-12-24: girar a câmera na construção da cidade (na vista de cima o dedo arrasta, não gira)
+					m.cam.yaw -= _girando * VEL_GIRO * dt * m.cam.SENS_GIRO
 				if _area_a == null: # arrastando a área: o retângulo da prévia não pode ser apagado pela mira
 					_atualizar_mira()
 			else:
@@ -7896,7 +7898,7 @@ func _montar_itens() -> void:
 		b_2d.visible = aba in ["cidade", "ruas"] and _cidade_minha().has("raio")
 		b_2d.text = Idioma.frase("Ver em 3D" if modo2d else "Ver de cima")
 		Menu.estilo_botao(b_2d, modo2d)
-	b_girar.visible = aba != "fazenda" and sel != "desmontar" and sel != "consertar" and not sel.begins_with("cons:") and tipo_peca(sel) != "fundacao" # telhado gira: vira a rampa (2026-11-05)
+	b_girar.visible = aba != "fazenda" and aba != "ruas" and sel != "desmontar" and sel != "consertar" and not sel.begins_with("cons:") and tipo_peca(sel) != "fundacao" # telhado gira: vira a rampa (2026-11-05)
 	for a in _botoes_andar:
 		Menu.estilo_botao(_botoes_andar[a], a == andar)
 	if linha_andares:
@@ -7909,7 +7911,7 @@ func _montar_itens() -> void:
 		b_ok.text = "Marcar"
 	b_ok.visible = not (aba == "fazenda" and plano != null and plano.planeja(sel)) # só Salvar e Limpar
 	if linha_girar:
-		linha_girar.visible = aba == "fazenda"
+		linha_girar.visible = aba == "fazenda" or (aba in ["cidade", "ruas"] and not m.cam.iso())
 		if not linha_girar.visible:
 			_girando = 0.0
 	if b_area:

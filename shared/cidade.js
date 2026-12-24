@@ -878,12 +878,16 @@ export const Cidade = {
     const porCasa = new Map(); // casa de 2 m -> pontos do pincel nela (para o apagar)
     if (!t) for (const o of mapaP.values()) { const k = Math.round(o[0] / G.grade) + ',' + Math.round(o[1] / G.grade); (porCasa.get(k) || porCasa.set(k, []).get(k)).push(o[0] + ',' + o[1]); }
     let fora = 0, mudou = 0;
+    // o chão de dentro do prédio não se pinta (André 2026-12-24: dentro da taverna dava para pintar pedra; só a terra do mundo)
+    const preds = [retGovernador(B.x, B.z), ...(C.pr || []).map((o) => retPredio(B.x, B.z, o))].filter(Boolean);
+    const dentroDePredio = (x, z) => preds.some((o) => x > o.x0 + 0.15 && x < o.x1 - 0.15 && z > o.z0 + 0.15 && z < o.z1 - 0.15);
     for (const q of m.c.slice(0, G.porVez)) {
       if (!Array.isArray(q)) continue;
       const i = Math.round(+q[0]), j = Math.round(+q[1]); if (!Number.isFinite(i) || !Number.isFinite(j)) continue;
       const g = pinc ? P.grade : G.grade;
       if (Math.hypot(i * g, j * g) > raio) { fora++; continue; }
       const k = i + ',' + j;
+      if (t && dentroDePredio(B.x + i * g, B.z + j * g)) continue;
       if (!t) { if (mapa.delete(k)) mudou++; for (const kp of porCasa.get(k) || []) if (mapaP.delete(kp)) mudou++; continue; }
       const M = pinc ? mapaP : mapa, max = pinc ? P.max : G.max;
       if (M.get(k)?.[2] === tp) continue;
