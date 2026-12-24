@@ -87,7 +87,7 @@ export const Guerra = {
       for (const o of this.jogadores.values()) {
         // o outro pode estar dentro da vila (André 2026-11-22: "o Rufo estava na vila e eu passei fora, não acionou
         // alarme"): avisa de quem é da outra raça e passou da Trégua, mesmo na zona segura dele
-        if (o === j || o.tipo !== 'jogador' || !this.outraRaca(o, j) || (o.prog?.nivel | 0) <= W.tregua || o.morto || o.criando || o.pvp || this.naCaverna(o)) continue;
+        if (o === j || o.tipo !== 'jogador' || !this.outraRaca(o, j) || (o.prog?.nivel | 0) <= W.tregua || o.morto || o.criando || this.entrando(o) || o.pvp || this.naCaverna(o)) continue;
         const d = dist(o, j); if (d > W.alerta) continue;
         const k = o.conta || o.id; if (this.tempo < (A[k] ?? -1e9) + W.alertaEntre) continue;
         A[k] = this.tempo;
@@ -99,7 +99,7 @@ export const Guerra = {
     for (const ctx of this.amigosIa) {
       const a = ctx.amiga; if (!a || a.morto || !FALAS_GUERRA[chaveGuerra(ctx.AMIGA)]) continue;
       for (const o of this.jogadores.values()) {
-        if (o === a || o.morto || o.criando || !this.outraRaca(a, o) || (o.prog?.nivel | 0) <= W.tregua || dist(o, a) > W.ve * 0.75) continue;
+        if (o === a || o.morto || o.criando || this.entrando(o) || !this.outraRaca(a, o) || (o.prog?.nivel | 0) <= W.tregua || dist(o, a) > W.ve * 0.75) continue;
         const m = ctx.memGuerra(a, o); if (this.tempo - (m.vistoT ?? -1e9) < W.avistar) continue;
         m.vistoT = this.tempo; m.n = (m.n | 0) + 1;
         ctx.falaGuerra('avista', o);
