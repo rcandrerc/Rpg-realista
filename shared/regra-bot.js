@@ -322,21 +322,22 @@ export function guardaLiderSemCarrinho(ctx, j) {
   return c;
 }
 // líder COM carrinho (André 2026-12-02: "se ele não manda, ele pode mesmo farmar também"): o que ele mesmo caça e serve de
-// do pack que ele escolheu (packAlvoNpc: o que paga mais agora, de qualquer material) e o tecido dos galões fica na mochila para a
+// do pack que ele escolheu (packAlvoNpc: o que paga mais agora, de qualquer material) fica na mochila para a
 // caravana (temMatCaravana conta a mochila do líder), em vez de ir para a loja. Uma carga cheia do carrinho de cada pack
 // GALÕES da caravana (servidor 2026-12-02 20:31: Lobos, Corvos e Presas com carrinho parados em "sem combustível"): o
 // tecido e a lenha pedidos eram fixos (10 tecido, 40 lenha = 10 galões = 1,6 km) e a rota que paga mais pede bem mais.
+// (desde 25/12 o galão é de milho e carvão: milhoGalaoBot no lugar do tecido)
 // Agora vale o que a última rota pediu (E.galQuer, caravana.js galoesNpc), até o tanque. Mesmo valor para pedir, guardar e comprar
-export function galoesQuerBot(E) { return Math.max(Math.ceil((CARAVANA.tecidoGalao || 0) / (FERRAMENTAS_FAZENDA.galao.custo.tecido || 1)), E?.galQuer | 0); }
-export function tecidoGalaoBot(E) { return galoesQuerBot(E) * (FERRAMENTAS_FAZENDA.galao.custo.tecido || 1); }
-export function lenhaGalaoBot(E) { return Math.max(40, galoesQuerBot(E) * (FERRAMENTAS_FAZENDA.galao.custo.carvao || 2) * 2); } // 2 lenha = 1 carvão
+export function galoesQuerBot(E) { return Math.max(CARAVANA.galoesMin | 0, E?.galQuer | 0); }
+export function milhoGalaoBot(E) { return galoesQuerBot(E) * FERRAMENTAS_FAZENDA.galao.custo.milho; }
+export function lenhaGalaoBot(E) { return Math.max(40, galoesQuerBot(E) * FERRAMENTAS_FAZENDA.galao.custo.carvao * 2); } // 2 lenha = 1 carvão
 // COMIDA E PLANTA NA BOLSA (André 2026-12-14: "eles ficam com muita fruta na bag desnecessariamente"; o recruta dele tinha 4.600 de
 // batata, cenoura e rabanete em 100 dos 160 lugares): comida e o que ele planta nunca iam para a loja nem tinham limite; o leilão
 // só leva uma pilha por olhada. Todo bot guarda até LEILAO_BOT.guardaConsumivel de cada (10) e o resto vai para a loja na arrumação
 export function comidaGuardaBot(k) { const G = LEILAO_BOT.guardaConsumivel || {}; return G[k] ?? G.comida ?? 10; }
 export function guardaLiderPack(ctx, j) {
   if (papelBot(ctx) !== 'lider' || !j.prog.carrinho) return null;
-  const C = CLAS_NPC.find((o) => o.lider === j.id), k = ctx.packAlvoNpc?.(j), cap = capacidadeCarrinho(j.prog.carrinho), g = { tecido: tecidoGalaoBot(C && ctx.clasNpc?.[C.id]) };
+  const k = ctx.packAlvoNpc?.(j), cap = capacidadeCarrinho(j.prog.carrinho), g = {};
   if (k) for (const [it, q] of Object.entries(custoPack(k, j.prog.prof?.mer))) g[it] = Math.max(g[it] || 0, q * cap * (CARAVANA.viagensMat || 1));
   return g;
 }

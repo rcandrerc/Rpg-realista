@@ -713,7 +713,7 @@ export const Transporte = {
     const pos = c.chao || j; if (Math.hypot(pos.x - j.x, pos.z - j.z) > C.perto + 0.5) return aviso('Chegue perto do carrinho');
     if (m.acao === 'abastecer') {
       const max = C.galao * C.tanque; if (c.comb >= max - 1) return aviso('Tanque cheio');
-      if (contar(p.mochila, 'galao') < 1) return aviso('Sem combustível na mochila (crie na bancada: 2 carvão + 1 tecido)');
+      if (contar(p.mochila, 'galao') < 1) return aviso('Sem combustível na mochila (crie na bancada: 3 milho + 1 carvão)');
       // n = quantos galões pôr de uma vez (o lugar do combustível na janela do carrinho: "Encher" põe até lotar)
       let n = Math.max(1, Math.min(C.tanque, Math.floor(+m.n) || 1));
       n = Math.min(n, contar(p.mochila, 'galao'), Math.ceil((max - c.comb) / C.galao));

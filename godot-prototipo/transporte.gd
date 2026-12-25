@@ -1839,7 +1839,7 @@ func _abastecer(n: int, comb: float, max_comb: float, na_mochila: int) -> void:
 		m.hud.aviso("Tanque cheio")
 		return
 	if na_mochila <= 0:
-		m.hud.aviso("Sem combustível na mochila (crie na bancada: 2 carvão + 1 tecido)")
+		m.hud.aviso("Sem combustível na mochila (crie na bancada: 3 milho + 1 carvão)")
 		return
 	m.rede("veiculo", {"acao": "abastecer", "n": n})
 	m.sons.tocar("pesca_splash", -14.0)

@@ -1,7 +1,7 @@
 // Travas achadas na simulação do mundo sem jogador (2026-12-02): (1) o líder não manda buscar recurso que não tem lugar do
 // lado do clã (todo lago de pesca fica do lado da Chama; a Geada passava o dia na ordem "peixe" sem achar onde pescar);
 // (2) sem combustível a caravana não chama os recrutas (eles ficavam o dia em "Proteger o líder" esperando);
-// (3) o galão usa o tecido da mochila do líder quando o Baú do Clã não tem. Uso: node ferramentas/testes/cla-bot-sem-lugar.mjs
+// (3) o galão usa o milho da mochila do líder quando o Baú do Clã não tem. Uso: node ferramentas/testes/cla-bot-sem-lugar.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, contar } from '../../shared/index.js';
 import { sortearRecruta, RECURSOS_CLA } from '../../shared/cla.js';
 import './_tudo-aberto.mjs';
@@ -23,20 +23,20 @@ for (let i = 0; i < 40; i++) {
   peixe += E.m.filter((m) => m.fn?.k === 'recurso' && m.fn.r === 'peixe').length;
 }
 ok(peixe === 0, `com fome e sem lago do lado dela, a Geada não manda buscar peixe (${peixe} ordens)`);
-// galão com o tecido da mochila do líder
+// galão com o milho da mochila do líder
 E.bau = Array(CLA.bauCla).fill(null); E.bau[0] = { k: 'carvao', n: 40 };
-L.prog.mochila.fill(null); L.prog.mochila[0] = { k: 'tecido', n: 20 }; L.prog.carrinho = { comb: 0 };
-ok(s.galoesNpc(E, L, 800), 'fez os galões com o carvão do baú e o tecido da mochila do líder');
-ok(contar(L.prog.mochila, 'galao') > 0 && contar(L.prog.mochila, 'tecido') < 20, `galões ${contar(L.prog.mochila, 'galao')}, tecido ${contar(L.prog.mochila, 'tecido')}`);
-// sem tecido nenhum: sem combustível, e a caravana não chama ninguém
+L.prog.mochila.fill(null); L.prog.mochila[0] = { k: 'milho', n: 60 }; L.prog.carrinho = { comb: 0 };
+ok(s.galoesNpc(E, L, 800), 'fez os galões com o carvão do baú e o milho da mochila do líder');
+ok(contar(L.prog.mochila, 'galao') > 0 && contar(L.prog.mochila, 'milho') === 60 - 3 * contar(L.prog.mochila, 'galao'), `galões ${contar(L.prog.mochila, 'galao')}, milho ${contar(L.prog.mochila, 'milho')}`);
+// sem milho nenhum: sem combustível, e a caravana não chama ninguém
 L.prog.mochila.fill(null); E.bau = Array(CLA.bauCla).fill(null);
-ok(!s.galoesNpc(E, L, 800), 'sem tecido: sem combustível');
+ok(!s.galoesNpc(E, L, 800), 'sem milho: sem combustível');
 // farm de tecido e de todo material de bicho (André 2026-12-02)
 ok(['couro', 'carne', 'tecido', 'fragmento'].every((k) => RECURSOS_CLA[k]?.coleta === 'cacar') && RECURSOS_CLA.cristal?.coleta === 'minerar', 'ordens de caça: couro, carne, tecido e fragmento; cristal segue de mineração');
 L.prog.carrinho = { lv: 1, comb: 0 }; L.prog.mochila.fill(null); E.bau = Array(CLA.bauCla).fill(null);
-ok(s.faltaCarroNpc(C, E, L).tecido === 1, 'com carrinho e sem tecido: o líder pede tecido (galões)');
-L.prog.mochila[0] = { k: 'tecido', n: 10 };
-ok(!s.faltaCarroNpc(C, E, L).tecido, 'com 10 tecidos: não pede mais');
+ok(s.faltaMilhoNpc(E, L) === 1 && !s.faltaCarroNpc(C, E, L).tecido, 'com carrinho e sem milho: falta milho para os galões (e não pede mais tecido)');
+L.prog.mochila[0] = { k: 'milho', n: 30 };
+ok(s.faltaMilhoNpc(E, L) === 0, 'com 30 milhos (10 galões): não falta mais');
 // pack genérico (André 2026-12-02: "se tiver com a taxa muito baixa, ele faça o pack em outro lugar"): o líder escolhe o
 // pack do lado dele que paga mais AGORA por material; vendendo muito num, troca para outro sozinho
 {

@@ -11,7 +11,7 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
-import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot, materialEvoluirClaBot, EVOLUIR_BOT, materialPasseClaBot, DUNGEON_CLA } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, milhoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot, materialEvoluirClaBot, EVOLUIR_BOT, materialPasseClaBot, DUNGEON_CLA } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { nivelBonusCidade, zonaCidade, raioCidade, raioUsado } from './cidade.js';
 import { baseDoClaDe } from './regra-bot.js'; // o Bônus do clã só vale o nível que a cidade sustenta
 import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, VILAS_MUNDO, LIA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla, CIDADE } from './dados.js';
@@ -2223,7 +2223,7 @@ export const Cla = {
       const quer = {}, mais = (o) => { for (const [k, q] of Object.entries(o || {})) if (k !== 'ouro' && ITENS[k]) quer[k] = (quer[k] | 0) + q; };
       const semCarro = !(j.prog.carrinho || contar(j.prog.mochila, 'carrinho') > 0);
       if (semCarro) mais(FERRAMENTAS_FAZENDA.carrinho.custo);
-      else mais({ tecido: tecidoGalaoBot(E), carvao: lenhaGalaoBot(E) / 2 }); // com carrinho: o tecido e o carvão dos galões da caravana (o tecido só cai de Imp e de chefe; o carvão comprado poupa a lenha do nível)
+      else mais({ milho: milhoGalaoBot(E), carvao: lenhaGalaoBot(E) / 2 }); // com carrinho: o milho e o carvão dos galões da caravana (o carvão comprado poupa a lenha do nível)
       mais(CLA.niveis[(E.nv || 1) + 1]?.mat);
       // o carvão que o aço do nível pede (simulação de 40 dias, 2026-12-02: 570 de minério e 190 barras parados no baú por
       // falta de carvão na fornalha): 2 carvões de material + o combustível de cada aço, e o das barras que ainda faltam
@@ -2580,6 +2580,9 @@ export const Cla = {
     // a fazenda só quando falta comida na despensa (2026-12-02, simulação de 1 semana: comida nunca vende, a semente sai do
     // cofre e da bolsa do líder; com a fazenda sem parar o cofre e o líder ficavam com 0 e o clã não subia de nível)
     let comidaF; const comidaFalta = () => (comidaF ??= !DESPENSA.ligado || estoqueDespensa(E.bau || []).racoes < (DESPENSA.bots?.dias || 1) * racoesDia(this.moradoresNpc(C, E)));
+    // e quando falta milho para o combustível da caravana (André 2026-12-25): com comida em dia, planta milho
+    let milhoF; const milhoFalta = () => (milhoF ??= (this.faltaMilhoNpc?.(E, L) || 0) > 0);
+    const semeia = (fn) => (!comidaFalta() ? 'milho' : fn?.k === 'fazenda' && fn.s !== 'milho' ? fn.s : 'cenoura');
     // recurso sem lugar do lado do clã (2026-12-02, simulação: todo lago de pesca fica do lado da Chama e a regra de coletar só
     // do próprio lado deixava os recrutas da Geada o dia inteiro na ordem "peixe" sem achar onde pescar): não manda
     const alc = {}, alcanca = (r) => !COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta) || (alc[r] ??= !this.lugarRecursoAmiga || !!this.lugarRecursoAmiga(L, RECURSOS_CLA[r]));
@@ -2610,7 +2613,7 @@ export const Cla = {
       // inimigo perto da base: proteger vem antes (cai na escolha de sempre). Plantar também gasta vigor: com 3 ou mais
       // recrutas, um fica na fazenda (lote) e um nas árvores, os outros no material
       if (vigor && CARAVANA.ligado && !ameaca) {
-        const planta = E.m.length >= 3 && (temLote && !fazenda && fazTrabalho(a) && comidaFalta() ? { k: 'fazenda', s: m.fn?.k === 'fazenda' ? m.fn.s : 'cenoura' }
+        const planta = E.m.length >= 3 && (temLote && !fazenda && fazTrabalho(a) && (comidaFalta() || milhoFalta()) ? { k: 'fazenda', s: semeia(m.fn) }
           : !arvores && CLA.arvores.bots && this.mudasRecruta(m.id) < PLANTIO.mudasMax ? { k: 'arvores', s: ARVORES_PLANTIO[m.fn?.s] ? m.fn.s : CLA.arvores.bots[Math.floor(rnd() * CLA.arvores.bots.length)] } : null);
         if (planta) { if (planta.k === 'fazenda') fazenda = true; else arvores = true; if (JSON.stringify(planta) !== JSON.stringify(m.fn || null)) { m.fn = planta; mudou.push(m.id); } continue; }
         const r = escolheRecurso();
@@ -2625,7 +2628,7 @@ export const Cla = {
         if (r === 'alma') { op.push([{ k: 'recurso', r: 'alma' }, fr * P.alma]); continue; }
         if ((vigor || !COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta)) && alcanca(r)) op.push([{ k: 'recurso', r }, fr * P.recurso]); // caça (carne, couro) não pede vigor (André 2026-11-26)
       }
-      // material de caça do carrinho/caravana (o tecido dos galões, André 2026-12-02): sem vigor, ele caça para isso; só com
+      // material de caça do carrinho/caravana (André 2026-12-02): sem vigor, ele caça para isso; só com
       // grind sobrando no dia (com a moral do dia gasta não cai drop nenhum)
       // e o de pack (couro e carne do Bráulio, o único mercador de pack de bicho do lado da Geada): antes nunca era mandado
       if (cota) { const qc = {}; for (const o of [carroFalta, packFalta]) for (const [r, fr] of Object.entries(o)) if (RECURSOS_CLA[r]?.coleta === 'cacar' && !falta[r]) qc[r] = Math.max(qc[r] || 0, fr); for (const [r, fr] of Object.entries(qc)) op.push([{ k: 'recurso', r }, fr * P.recurso]); }
@@ -2636,7 +2639,7 @@ export const Cla = {
       // fazenda e árvores gastam vigor: abaixo dos 20% (CARAVANA.vigorPiso) não entram, ele fica no Livre (regra única, André
       // 2026-12-02: "ele ainda vai ter os 20% de vigor dele... coletar as coisas que ele precisa para ele, construir a casa").
       // Antes a fazenda entrava aqui e o recruta passava o dia com 0 de vigor, sem nunca chegar no Livre
-      if (vigor && temLote && !fazenda && comidaFalta() && fazTrabalho(a)) op.push([{ k: 'fazenda', s: 'cenoura' }, 0.4 * P.fazenda]);
+      if (vigor && temLote && !fazenda && (comidaFalta() || milhoFalta()) && fazTrabalho(a)) op.push([{ k: 'fazenda', s: semeia() }, 0.4 * P.fazenda]);
       // Plantar árvores (André 2026-11-25: "clãs bot fazendo também, pra aumentar o número de árvores no mundo"): um por
       // clã, só quem ainda não tem as mudas do limite crescendo; pesa mais quando falta lenha
       if (vigor && !arvores && CLA.arvores.bots && this.mudasRecruta(m.id) < PLANTIO.mudasMax) op.push([{ k: 'arvores', s: ARVORES_PLANTIO[m.fn?.s] ? m.fn.s : CLA.arvores.bots[Math.floor(rnd() * CLA.arvores.bots.length)] }, (0.25 + (falta.lenha || 0) * 0.5) * P.fazenda]);

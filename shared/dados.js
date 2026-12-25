@@ -2902,7 +2902,7 @@ export const VEICULOS = {
 // inimigo a até inimigo m; dano durante a barra cancela. perto: m do veículo parado para usar a pé (navio: do meio dele).
 export const DESTRAVAR = { raio: 10, min: 1, passo: 0.5, recarga: 300, barra: 5, inimigo: 15, perto: { carrinho: 6, navio: 18 } };
 // itens: galão de combustível (pilha) e os veículos (um de cada, na mochila)
-ITENS.galao = { nome: 'Combustível', mat: true, pilha: 20, venda: 4, desc: 'Galão pro carrinho de carga. Cada um roda uns 160 m. Toque no carrinho pra abastecer.' };
+ITENS.galao = { nome: 'Combustível', mat: true, pilha: 20, venda: 4, desc: 'Álcool de milho pro carrinho de carga. Cada galão roda uns 160 m. Toque no carrinho pra abastecer.' };
 ITENS.carrinho = { nome: 'Carrinho de carga', pilha: 1, venda: 60, ferramenta: 'carrinho', usar: { veiculo: 'carrinho' },
   desc: 'Carrinho a combustível. Leva 2 packs (melhore na bancada até 8), e você ainda leva 1 nas costas. Quebra se apanhar muito dos monstros, mas dá pra consertar. Use na mochila pra colocar no chão.' };
 ITENS.barquinho = { nome: 'Barquinho', pilha: 1, venda: 40, ferramenta: 'barquinho', usar: { veiculo: 'barquinho' },
@@ -2910,7 +2910,9 @@ ITENS.barquinho = { nome: 'Barquinho', pilha: 1, venda: 40, ferramenta: 'barquin
 ITENS.navio = { nome: 'Navio mercante', pilha: 1, venda: 4000, ferramenta: 'navio', usar: { veiculo: 'navio' },
   desc: 'Leva 16 packs no porão (mais 1 nas costas). Na beira de água funda, use na mochila pra pôr na água; você pilota e ancora em qualquer margem. Fazer custa 40.000 de ouro e precisa Nv 60.' };
 // receitas (Quimera: na bancada). varios: dá para ter mais de um (o galão). nivel e ouro: o navio pede Nv 60 e 40.000.
-FERRAMENTAS_FAZENDA.galao = { custo: { carvao: 2, tecido: 1 }, bancada: true, para: 'abastecer', varios: true };
+// O combustível é álcool de milho (André 2026-12-25: "fazer como se fosse um álcool com base no milho"; "3 milhos e um carvão"; era 2
+// carvão + 1 tecido). 3 milho = uma planta (rende 2 a 4) ou uma hora da Fazenda da cidade, o mesmo ritmo do tecido do Celeiro (1/h)
+FERRAMENTAS_FAZENDA.galao = { custo: { milho: 3, carvao: 1 }, bancada: true, para: 'abastecer', varios: true };
 // Pó de rastreio (André 2026-11-22: "uma skill ou ferramenta que eu conseguisse detectar os Geada no mapa... por 5 minutos...
 // a cada 30 minutos... podia ter um custo"): gasta um por uso; GUERRA.radar diz quanto tempo mostra e a recarga
 ITENS.rastreio = { nome: 'Pó de rastreio', pilha: 10, venda: 6, usar: { radarGuerra: true },
@@ -5438,7 +5440,9 @@ export function defRecruta(m, lider, nomeCla, raca) {
 // até chama m dele); margem: o nível médio da caravana pode ficar até isso abaixo do nível da área das pontas; espera: m da
 // escolta em que o líder para o carrinho e espera; dura: s até desistir; lembra/quente/quenteH: memória das rotas (perdeu
 // `quente` das últimas `lembra`, a rota fica fora por quenteH h); chance0: chance de chegar de quem nunca foi;
-// depoisRoubo: s até sair de novo depois de perder uma; folgaComb: combustível a mais que a distância; farmar: os packs que
+// depoisRoubo: s até sair de novo depois de perder uma; folgaComb: combustível a mais que a distância; galoesMin: os galões que o
+// clã quer ter material para fazer, sem rota anotada; milho (André 2026-12-25, o galão é de milho): o que falta para a viagem
+// o líder compra (preço: venda x compraK, como a comida da despensa), se custar até ateValor do que a carga paga; farmar: os packs que
 // o líder manda os recrutas farmarem (material que eles sabem pegar); viagensMat: viagens cheias de material que o baú
 // guarda (a sobra o líder vende: o baú nunca enche, André 2026-12-01); recurso: item -> recurso da ordem de farmar.
 // vigorPiso: as ordens de farmar do clã bot param com essa fração do vigor (André: "até 80% do vigor quem manda é o líder").
@@ -5453,7 +5457,7 @@ export const SEGUE_VEICULO = { atras: 4.2, fila: 1.9, lado: 0.9, ganho: 1.1, par
 // min (André 2026-12-03: "assim que tiver o carrinho já poderia fazer"): 0 = o líder sai sozinho e leva os recrutas que tiver
 // (era 2 desde 01/12; com o clã Nv 1 sem vaga, a caravana só sairia no clã Nv 3). Sozinho, ele mesmo põe e tira os packs do carrinho
 export const CARAVANA = { ligado: true, cada: 300, min: 0, max: 4, chama: 120, margem: 5, espera: 25, esperaMax: 60, empaca: { m: 5, s: 45, vezes: 4 }, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
-  chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, tecidoGalao: 10, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
+  chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, galoesMin: 10, milho: { compraK: 3, ateValor: 0.5 }, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
   recurso: { barra_ferro: 'ferro', barra_cobre: 'cobre', minerio_ferro: 'ferro', minerio_cobre: 'cobre', carvao: 'lenha' }, vigorPiso: 0.2, chamaS: 600 }; // recurso: o nome da ORDEM (RECURSOS_CLA: 'ferro', 'cobre'); 2026-12-01: era 'minerio_ferro' e o líder nunca mandava farmar o ferro/cobre do carrinho. chamaS: s que os recrutas ficam chamados para a caravana
 // REPUTAÇÃO ENTRE CLÃS (André 2026-12-04, thread "Criar reputação com clãs aliados da Chama"): o líder de outro clã da
 // mesma raça não é recruta de ninguém. Ele (com os recrutas que ele traz) só entra no time de quem tem reputação Conhecido

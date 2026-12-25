@@ -2832,7 +2832,7 @@
    "mat": true,
    "pilha": 20,
    "venda": 4,
-   "desc": "Galão pro carrinho de carga. Cada um roda uns 160 m. Toque no carrinho pra abastecer."
+   "desc": "Álcool de milho pro carrinho de carga. Cada galão roda uns 160 m. Toque no carrinho pra abastecer."
   },
   "carrinho": {
    "nome": "Carrinho de carga",
@@ -8499,8 +8499,8 @@
   },
   "galao": {
    "custo": {
-    "carvao": 2,
-    "tecido": 1
+    "milho": 3,
+    "carvao": 1
    },
    "bancada": true,
    "para": "abastecer",
