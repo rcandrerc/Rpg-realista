@@ -6,6 +6,7 @@ extends SceneTree
 # (2) cada par material + formato de ponto de todas as peças das vilas está numa peça de aquecer, desenhada como a vila
 #     desenha (MultiMesh com sombra e o sumir de longe);
 # (3) os chãos de shader próprio (chão pisado, calçada, trilhas) também entram, com os mesmos dados de ponto do jogo;
+# (3b) o halo e a mancha de luz dos lampiões entram;
 # (4) as peças são bem menos que as malhas (só uma por material novo).
 # Rodar: godot --headless --path godot-prototipo -s ../ferramentas/testes/vilas_aquecer.gd   (CI: scripts-godot.yml)
 var falhas := 0
@@ -52,8 +53,12 @@ func _rodar() -> void:
 	var shaders := {}
 	var jeito_vila := true
 	var n_mm := 0
+	var luzes := 0
 	for g in pecas:
-		if g is MultiMeshInstance3D:
+		if g is MultiMeshInstance3D and g.multimesh.mesh is PrimitiveMesh: # o halo e a mancha de luz do lampião
+			if g.visible and g.multimesh.mesh.material in [V.mat_halo, V.mat_poca]:
+				luzes += 1
+		elif g is MultiMeshInstance3D:
 			n_mm += 1
 			var mesh: Mesh = g.multimesh.mesh
 			for i in mesh.get_surface_count():
@@ -81,6 +86,7 @@ func _rodar() -> void:
 	var U2 := Mesh.ARRAY_FORMAT_TEX_UV2
 	ok(shaders.has("chao_pisado.gdshader|%d" % (N | U | U2)), "chão pisado com normal, UV e UV2")
 	ok(shaders.has("calcada_musgo.gdshader|%d" % (N | U | U2)) and shaders.has("calcada_musgo.gdshader|%d" % (N | U2)), "calçada (normal, UV, UV2) e trilhas (normal, UV2)")
+	ok(luzes == 2, "o halo e a mancha de luz do lampião entram acesos (25/12: a primeira cidade)")
 	ok(n_mm > 0 and n_mm < total, "uma peça por material novo (%d peças para %d pedaços)" % [n_mm, total])
 	for g in pecas:
 		g.free()
