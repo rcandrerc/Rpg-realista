@@ -166,10 +166,11 @@ func _olhar_perto(uma_nova: bool) -> bool:
 # cada um com a sua marca (b:enfeites, b:chao), a 260 m da câmera. Com a capa da entrada (ou no teste) seguem juntos
 var _chao_falta := false
 func _montar_perto(dt: float) -> void:
-	if _chao_falta: # o chão da cidade que montou no quadro passado
-		_chao_falta = false
+	if _chao_falta: # o chão da cidade que montou no quadro passado (em fatias de CHAO_FATIA_US por quadro)
 		var tc := Time.get_ticks_usec()
-		_por_chaos()
+		_chao_prazo = tc + CHAO_FATIA_US
+		_chao_falta = not _por_chaos()
+		_chao_prazo = 0
 		_parte("b:chao", tc)
 		_parte("b:perto", tc)
 	_perto_t -= dt
@@ -205,7 +206,15 @@ static func _listas_chao(B: Dictionary) -> Array:
 		return [[], []]
 	return [Ci.get("chao", []) if Ci.get("chao") is Array else [], Ci.get("pin", []) if Ci.get("pin") is Array else []]
 
-func _por_chaos() -> void:
+# André 2026-12-25 (Poco, app 6030: 441-446 ms num quadro em b:chao ao chegar perto da cidade dele, cheia de rua
+# pintada): o chão da cidade que chega perto sai em fatias. Com _chao_prazo marcado (o tempo do quadro, em µs), os blocos
+# que faltam (_bloco_chao) são feitos até o prazo e guardados; a malha só sai quando todos os blocos estão prontos, num
+# quadro seguinte, igual à feita de uma vez (teste chao_cidade_blocos.gd). Sem prazo (aviso do servidor, pincel), de uma vez.
+const CHAO_FATIA_US := 4000
+var _chao_prazo := 0 # µs (Time.get_ticks_usec) até onde os blocos podem ser feitos neste quadro; 0 = sem limite
+# devolve false se o chão de alguma cidade ficou por terminar (falta bloco: segue no quadro seguinte)
+func _por_chaos() -> bool:
+	var pronto := true
 	var vivas := {}
 	for B in bases:
 		var k := str(B.k)
@@ -222,15 +231,23 @@ func _por_chaos() -> void:
 		if _chaos.has(k) and _chaos[k].a is Array and _chaos[k].a == [B.x, B.z, ls[0], ls[1], cl]:
 			continue
 		var a := [B.x, B.z, (ls[0] as Array).duplicate(), (ls[1] as Array).duplicate(), cl.duplicate(true)]
+		var no := _malha_chao(B, ls[0], ls[1], chao_local.get(k, {}))
+		if no == null: # faltou bloco (passou do prazo): o de antes fica até o novo sair inteiro
+			pronto = false
+			continue
 		if _chaos.has(k):
 			_chaos[k].no.queue_free()
-		_chaos[k] = {"a": a, "no": _malha_chao(B, ls[0], ls[1], chao_local.get(k, {}))}
+		_chaos[k] = {"a": a, "no": no}
 	for k in _chaos.keys():
 		if not vivas.has(k):
 			_chaos[k].no.queue_free()
 			_chaos.erase(k)
 			_chao_blocos.erase(k)
 			_tirar_sem_chao(k)
+	for k in _chao_blocos.keys(): # a que saiu antes de o chão dela terminar
+		if not vivas.has(k) and not _chaos.has(k):
+			_chao_blocos.erase(k)
+	return pronto
 
 # André 2026-12-19 ("aonde tiver estrada, não cresce mato... a pracinha tá cheia de mato... mesmo de terra ou de
 # tijolinho"): o chão pintado de terra e de pedrinha (quadrados de 2 m e o pincel, a praça inclusive) não tem mato; o
@@ -354,10 +371,9 @@ func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> 
 					pts.erase(q)
 		else:
 			cel[c] = t
-	_marcar_sem_chao(str(B.k), float(B.x), float(B.z), cel, pts, G, R)
-	var no := Node3D.new()
-	no.name = "ChaoCidade_" + str(B.k)
-	add_child(no)
+	var mis: Array = [] # as malhas de cada tipo (o nó só sai com todos os blocos prontos)
+	var falta := false # algum bloco ficou para o quadro seguinte (_chao_prazo)
+	var feitos := 0
 	var bx := float(B.x)
 	var bz := float(B.z)
 	var predios: Array = [] # as caixas dos prédios (a Casa do Governador também), em metros a partir do centro da base
@@ -482,13 +498,19 @@ func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> 
 			var gk := "%d|%d|%d" % [t, b.x, b.y]
 			var g = guardado.get(gk)
 			if g == null or g.s != assin:
+				if falta or (_chao_prazo > 0 and feitos > 0 and Time.get_ticks_usec() >= _chao_prazo):
+					falta = true
+					continue
 				g = _bloco_chao(b, itens_c, itens_p, G, R, bx, bz, dy, campo)
 				g.s = assin
+				feitos += 1
 			novo_g[gk] = g
 			pedacos.append(g)
 			assins.append(gk)
 			assins.append(assin)
 		# o tipo que a pincelada não tocou (todos os blocos iguais) fica com a mesma malha de antes
+		if falta:
+			continue
 		var mk := "m|%d" % t
 		var tudo := "\n".join(assins)
 		var mesh: ArrayMesh = null
@@ -522,8 +544,20 @@ func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> 
 		mi.material_override = _mat_chao(t) if m.vilas_mundo or t == 3 else null
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 260.0
-		no.add_child(mi)
+		mis.append(mi)
+	if falta: # os blocos feitos ficam guardados (com os de antes); a malha sai quando todos estiverem prontos
+		guardado.merge(novo_g, true)
+		_chao_blocos[k] = guardado
+		for mi in mis:
+			mi.free()
+		return null
 	_chao_blocos[k] = novo_g
+	_marcar_sem_chao(str(B.k), float(B.x), float(B.z), cel, pts, G, R)
+	var no := Node3D.new()
+	no.name = "ChaoCidade_" + str(B.k)
+	add_child(no)
+	for mi in mis:
+		no.add_child(mi)
 	return no
 
 # os triângulos de um bloco do chão pintado (_malha_chao): os quadradinhos de meio metro do bloco que o pintado de perto
