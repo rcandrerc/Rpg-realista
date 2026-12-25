@@ -629,6 +629,114 @@ func obras_trocadas(antes: Array, novos: Array, pisos: Array) -> void:
 	_sol_n = solidos.size()
 	_casas_n = casas.size()
 
+# As paredes das bases (da_base) trocadas (base_cla._por_solidos). André 2026-12-25, Poco: cada aviso de cidade com
+# parede mexida custava 100-155 ms (b:solidos) e o passo seguinte do herói mais 45-70 (h:mov): a grade de 4 m de todos
+# os sólidos do mundo era refeita do zero (solidos_mudaram -> _refazer_grade_sol). As listas ficam como antes (sem as da
+# base, na mesma ordem, e as novas no fim); com a grade certa antes, só as casas que as paredes velhas e novas tocam
+# mudam, e cada uma fica igual à da grade do zero: as da base saem (as outras peças ficam na ordem) e as novas entram no
+# fim, na ordem da lista. Teste ferramentas/testes/grade_bases_trocadas.gd
+func trocar_da_base(tinha: bool, novos: Array) -> void:
+	var certa := grade_toda_certa()
+	var velhos: Array = []
+	var i0 := solidos.size()
+	var i0c := casas.size()
+	if tinha: # tira as da base no lugar (sem trocar o Array e sem função por peça: milhares de sólidos)
+		i0 = _tirar_da_base(solidos, velhos if certa else null)
+		i0c = _tirar_da_base(casas, null)
+	var n0 := solidos.size()
+	var n0c := casas.size()
+	solidos.append_array(novos)
+	casas.append_array(novos)
+	if not certa:
+		solidos_mudaram()
+		return
+	# as que ficaram (o mesmo dicionário: base igual) não mudam de casa; só as que saíram e as que entraram mexem. Quem é
+	# o mesmo: o número (_i) da grade certa de antes aponta para ele (o Godot acha o dicionário como chave pelo conteúdo)
+	var por_i := {}
+	for r in velhos:
+		por_i[int(r._i)] = r
+	var ficou_v: Array = []
+	var ficou_n: Array = []
+	var entra: Array = []
+	var fica_i := {} # _i de antes das que ficaram
+	for r in novos:
+		var v = por_i.get(int(r.get("_i", -1)))
+		if v != null and is_same(v, r):
+			ficou_n.append(int(r._i))
+			fica_i[int(r._i)] = true
+		else:
+			entra.append(r)
+	var sai: Array = []
+	for r in velhos:
+		if fica_i.has(int(r._i)):
+			ficou_v.append(int(r._i))
+		else:
+			sai.append(r)
+	for i in range(i0, solidos.size()): # os de antes da primeira que saiu ficam com o número
+		solidos[i]._i = i # (como na grade do zero)
+	var tudo_muda := ficou_v != ficou_n # as que ficaram trocaram de ordem: mexe em todas
+	if tudo_muda:
+		sai = velhos
+		entra = novos
+	var mexe := {} # casa -> as que entraram e tocam a casa
+	# o que estava depois das da base na lista (os pisos das obras) agora vem antes delas: as casas que eles tocam também
+	var depois: Array = solidos.slice(i0, n0)
+	depois.append_array(casas.slice(i0c, n0c))
+	for par in [[sai, false], [entra, true], [depois, false]]:
+		for r in par[0]:
+			var R: float = float(r.get("R", 0.0)) + 0.01
+			for i in range(floori((float(r.x) - R) / SOL_G), floori((float(r.x) + R) / SOL_G) + 1):
+				for j in range(floori((float(r.z) - R) / SOL_G), floori((float(r.z) + R) / SOL_G) + 1):
+					var c := Vector2i(i, j)
+					if not mexe.has(c):
+						mexe[c] = []
+					if par[1]:
+						mexe[c].append(r)
+	for g: Dictionary in [_sol_grade, _casas_grade]:
+		for c in mexe:
+			var l: Array = []
+			var pb: Array = [] # as da base que ficam na casa
+			for r in g.get(c, _NADA):
+				if not r.has("da_base"):
+					l.append(r)
+				elif not tudo_muda and int(r._i) < solidos.size() and is_same(solidos[int(r._i)], r): # ficou (a que saiu não está no número dela)
+					pb.append(r)
+			if not (mexe[c] as Array).is_empty():
+				pb.append_array(mexe[c])
+				if pb.size() > 1 and not tudo_muda:
+					pb.sort_custom(func(a, b): return int(a._i) < int(b._i))
+			l.append_array(pb)
+			if l.is_empty():
+				g.erase(c)
+			else:
+				g[c] = l
+	for c in mexe:
+		_sol_pre.erase(c)
+		_casas_pre.erase(c)
+	solidos_ver += 1
+	_sol_sujo = false
+	_so_obra = false
+	_sol_n = solidos.size()
+	_casas_n = casas.size()
+
+# tira as da base da lista; devolve onde a primeira estava (o tamanho que fica, se nenhuma)
+func _tirar_da_base(l: Array, velhos) -> int:
+	var k := 0
+	var i0 := -1
+	for i in l.size():
+		var r = l[i]
+		if r.has("da_base"):
+			if i0 < 0:
+				i0 = i
+			if velhos != null:
+				velhos.append(r)
+			continue
+		if k != i:
+			l[k] = r
+		k += 1
+	l.resize(k)
+	return i0 if i0 >= 0 else k
+
 # os sólidos que podem ter chão no ponto, para quem pula os pisos das obras (construcao._chao): sem refazer a grade só
 # porque eles mudaram (os outros sólidos da casa de 4 m são os mesmos, na mesma ordem)
 func solidos_em_fora_obra(x: float, z: float) -> Array:
