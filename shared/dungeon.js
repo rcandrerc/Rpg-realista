@@ -187,8 +187,9 @@ export function dentroDeDungeon(x, z, y) {
 // tinha saído da caverna, tirava a entrada e a próxima correção punha o herói em cima do morro
 const FOLGA_OFF = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]];
 export function pertoDaDungeon(x, z, y, f = 0.6) {
-  for (const D of DUNGEONS_GRADE) for (const [ox, oz] of FOLGA_OFF) {
-    const c = noDungeon(D, x + ox * f, z + oz * f); if (c && y < c.topo - 0.2) return c; // como dentroDeDungeon
+  for (const D of DUNGEONS_GRADE) {
+    if (x + f < D.caixa[0] || x - f > D.caixa[2] || z + f < D.caixa[1] || z - f > D.caixa[3]) continue; // nem com a folga encosta na caixa dela
+    for (const [ox, oz] of FOLGA_OFF) { const c = noDungeon(D, x + ox * f, z + oz * f); if (c && y < c.topo - 0.2) return c; } // como dentroDeDungeon
   }
   return null;
 }
