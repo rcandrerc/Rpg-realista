@@ -9,8 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PASTA = path.join(RAIZ, '.github', 'workflows');
-// trava-cerebro.yml: a verificação obrigatória da main roda ~20 s na máquina do GitHub de propósito, para o merge não
-// depender da Oracle estar de pé (e o arquivo é travado pela frase-código do André).
+// trava-cerebro.yml: job sempre pulado (if: false), não liga máquina nenhuma; só mantém o nome que a main exige.
 const EXCECOES = new Set(['apk.yml:modelos', 'trava-cerebro.yml:trava']);
 
 function avaliar(expr, ref) {

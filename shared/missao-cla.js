@@ -1,6 +1,5 @@
 // A Missão do Clã (Escolta do Baú do Clã) saiu do jogo (André 2026-12-22: "apagar as duas completamente", remoção aprovada).
-// Sobra só esta função, porque ela está na trava do cérebro dos bots (ferramentas/trava, trava/cerebro.json) e o teste
-// travado ferramentas/testes/regra-unica-bots.mjs lê este arquivo: tirar precisa da frase-código do André. Ninguém a chama.
+// Sobra só esta função, que ninguém chama: o teste ferramentas/testes/regra-unica-bots.mjs ainda lê este arquivo.
 export const MissaoCla = {
   meioRecrutas(M) {
     let x = 0, z = 0, n = 0;
