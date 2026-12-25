@@ -56,6 +56,7 @@ func _ir(de: Vector2, alvo: Vector2, modo: String) -> String:
 	var dt := 1.0 / 30.0
 	var ponte := false
 	var molhado := 0.0
+	var volta_t := 0.0
 	while t < 600.0:
 		R._process_parte(dt)
 		var d: Vector3 = R.direcao_auto()
@@ -67,7 +68,11 @@ func _ir(de: Vector2, alvo: Vector2, modo: String) -> String:
 		elif m.terreno.no_rio(p.x, p.y):
 			molhado += dt
 		if p.distance_to(alvo) < 4.0:
-			break
+			if modo != "carrinho" or not R.ativo:
+				break
+			volta_t += dt # o carrinho tem que parar sozinho no destino
+			if volta_t > 20.0:
+				return "dando voltas no destino a %.1f m" % p.distance_to(alvo)
 		if rastro and fmod(t, 0.5) < dt:
 			print("  t%.1f (%.1f, %.1f) y%.2f chão %.2f i=%d/%d mira %s justo %d pend %d rio %s %s" % [t, p.x, p.y, m.mov.y, m.terreno.chao_relevo(p.x, p.y), R.i, R.caminho.size(), R.caminho.slice(R.i, R.i + 4), R._justo[mini(R.i, R._justo.size() - 1)], R._pend.size(), m.terreno.no_rio(p.x, p.y), m.hud.ultimo])
 		if not R.ativo:

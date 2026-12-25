@@ -218,7 +218,7 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 		var cor_t = _cor(int(a.cabelo)) if a.get("cabelo") != null else null
 		if cor_t == null:
 			for mi in no.find_children("*", "MeshInstance3D", true, false):
-				if mi.visible and mi.mesh != null and mi.mesh.get_surface_count() > 0 and "HAIR" in mi.mesh.surface_get_name(0) \
+				if mi.visible and mi.mesh is ArrayMesh and mi.mesh.get_surface_count() > 0 and "HAIR" in mi.mesh.surface_get_name(0) \
 						and mi.mesh.surface_get_material(0) is StandardMaterial3D and mi.mesh.surface_get_material(0).albedo_texture != null:
 					cor_t = media(mi.mesh.surface_get_material(0).albedo_texture, false)
 					break

@@ -1476,7 +1476,8 @@ func _process_parte(dt: float) -> void:
 	if viagem:
 		_montaria(dt)
 	var p := _heroi()
-	if i >= caminho.size() - 1 and p.distance_to(caminho[caminho.size() - 1]) <= CHEGOU:
+	# o carrinho não vira no lugar: com o ponto final dentro da curva dele, ficava dando voltas ali (25/12, celular do Google)
+	if i >= caminho.size() - 1 and (p.distance_to(caminho[caminho.size() - 1]) <= CHEGOU or _dentro_da_curva(p, caminho[caminho.size() - 1])):
 		parar("Chegou")
 		return
 	_t += dt

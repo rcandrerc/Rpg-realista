@@ -56,7 +56,6 @@ export class Robo {
     this.sala.onMessage('mundoJ', (t) => this.lerFoto(t));
     this.sala.onMessage('*', () => {});
     this.sala.onLeave((code) => { if (!this.saiu) { this.log('caiu da sala', code); this.caiu = code; } });
-    this.mandar('idioma', { codigo: 'pt' });
     const t0 = Date.now(); while (!this.eu.pronto && Date.now() - t0 < 20000) await dormir(100);
     if (!this.eu.pronto) throw new Error('entrou na sala mas a foto do mundo não chegou em 20 s');
     this.mandar('entrei');

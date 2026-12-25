@@ -1,0 +1,29 @@
+// Ensaio de JOGO do Keingeam com monstros (25/12): uma partida de ~1 h de jogo com um jogador de mentira que chama de longe, luta
+// no spot, muda de spot, manda parar, quebra o time, se despede e cai da internet. Uso: SEMENTE=1 node ferramentas/keingeam/ensaio-jogo.mjs (~4 min)
+const R = new URL('../../', import.meta.url).href;
+const { mundo, prontos, K } = await import(R+'ferramentas/testes/_keingeam-mundo-base.mjs'); const { CACA, TOTENS } = await import(R+'shared/dados.js');
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z); const W=mundo(null,+process.env.SEMENTE||1), x=W.sessao(); x.o='cacar'; x.ate=x.de+12*36e5; W.entrar(); const S=W.s,k=W.k,j=k.j;
+j.prog.nivel=40; Object.assign(j.prog.atr,{for:90,int:90,vit:60}); S.aplicarStatus(j); j.vida=j.vidaMax; k.nivel=k.cab.s.nivel=40; k.cab.s.dia.contou={};
+const o=prontos(S,S.adicionarJogador('y','Yukmei',{},{progresso:{nivel:60,raca:K.raca}})); o.conta='y'; o.leve=true; o.prog.raca=K.raca; o.prog.nivel=60; Object.assign(o.prog.atr,{for:150,int:150,vit:300}); S.aplicarStatus(o); o.vida=o.vidaMax;
+const P=k.cab.pessoa('y','Yukmei'); Object.assign(P,{amigo:true,apreco:120,conhece:true}); j.amigos.set('y','Yukmei'); o.amigos.set(K.conta,K.nome);
+let seg=0; const ouviu=[]; S.receberChat=(m)=>{ if(m.c===K.conta){ouviu.push([seg,m.texto]);console.log('   ',seg+'s ele:',m.texto);} }; S.aoChatAmiga=null; let conv=0; const tm=S.time.bind(S); S.time=(id,m)=>{ if(id===K.id&&m.acao==='convidar')conv++; return tm(id,m); };
+let mortes=0,morto=false; const anda=(n,fn)=>{ for(let i=0;i<n;i++){ fn?.(i); W.segundos(1); seg++; if(j.morto&&!morto)mortes++; morto=j.morto; o.vida=o.vidaMax; o.morto=false; } };
+const fala=(t)=>{ console.log('   ',seg+'s Yukmei:',t); S.ouvirKeingeam({c:'y',nome:'Yukmei',canal:'pm',alvo:K.conta,texto:t}); };
+const poe=(p)=>{ o.x=p.x;o.z=p.z;o.y=S.terreno.altura(p.x,p.z,60); }; const aceita=()=>S.time('y',{acao:'aceitar',com:j.id});
+const ok=(c,m)=>console.log(c?'ok':'FALHOU',m);
+const campo=CACA.filter(c=>c.nivel>=30&&c.nivel<=42).sort((a,b)=>dist(a,j)-dist(b,j)); const A=campo[0],B=campo.find(c=>dist(c,A)>80&&dist(c,A)<500)||campo[1]; console.log('spots',A.nome,A.nivel,B.nome,B.nivel,dist(A,B)|0);
+// ele já caçando 5 min na dele
+anda(120); poe(A); console.log('distância inicial',dist(o,j)|0);
+const cacar=(c)=>{ let e=S.inimigos.filter(e=>!e.morto&&!e.sub&&dist(e,c)<35).sort((a,b)=>dist(a,o)-dist(b,o))[0]; if(!e)return; const d=dist(e,o); if(d>5){ const q=Math.min(6,d-3)/d; o.x+=(e.x-o.x)*q;o.z+=(e.z-o.z)*q;o.y=S.terreno.altura(o.x,o.z,60);} e.vida=Math.max(1,e.vida-e.vidaMax*0.04); o.combateT=S.tempo; };
+fala('me segue aqui'); let n=0; for(;n<60&&!o.conviteTime&&!j.time;n++) anda(1); if(o.conviteTime){aceita();} ok(!!j.time,'longe: mandou time e entrei'); let m=0; for(;m<600&&!k.junto?.chegou;m++) anda(1); ok(k.junto?.chegou,`chegou em ${m}s, a ${dist(o,j)|0} m`);
+let pior=0,soma=0,perto=0; const xp0=j.prog.xp,nv0=j.prog.nivel; const mortos=()=>S.inimigos.filter(e=>e.morto).length; let hits=0,ant=new Map();
+anda(600,()=>{ cacar(A); const d=dist(o,j); pior=Math.max(pior,d); if(d<25)perto++; if(S.emCombate(j))hits++; }); ok(perto>540,`10 min de luta no spot: perto de mim ${Math.round(perto/6)}% do tempo, em luta ${Math.round(hits/6)}%, mortes dele ${mortes}, mais longe ${pior|0} m, nível ${nv0}->${j.prog.nivel}`);
+pior=0; const d0=dist(A,B),ps=Math.ceil(d0/6),x0=o.x,z0=o.z; anda(ps,(i)=>{ poe({x:x0+(B.x-x0)*i/ps,z:z0+(B.z-z0)*i/ps}); pior=Math.max(pior,dist(o,j)); }); let g=0; for(;g<400&&!(dist(o,j)<25);g++)anda(1); ok(dist(o,j)<25,`mudei de spot (${d0|0} m): ele veio, mais longe ${pior|0} m, chegou ${g}s depois de mim`);
+fala('pode parar'); let c0=conv,q0=ouviu.length; anda(15); poe(A); anda(600); ok(!k.junto&&conv===c0&&!ouviu.slice(q0).some(x=>/onde|time/i.test(x[1])),`pode parar: 10 min sem me procurar (${dist(o,j)|0} m)`);
+fala('me segue de novo aí'); for(n=0;n<600&&!k.junto?.chegou;n++) {anda(1); if(o.conviteTime&&!j.time)aceita();} ok(k.junto?.chegou,`pedido novo: voltou em ${n}s`);
+S.time('y',{acao:'sair'}); poe(B); q0=ouviu.length;c0=conv; anda(40); ok(!k.junto&&ouviu.slice(q0).filter(x=>/time|qual foi/i.test(x[1])).length===1&&conv===c0,'quebrei o time calado e teleportei: perguntou uma vez'); fala('foi sem querer, volta'); for(n=0;n<60&&!o.conviteTime;n++)anda(1); aceita(); for(n=0;n<600&&!k.junto?.chegou;n++)anda(1); ok(k.junto?.chegou,`sem querer, volta: chegou de novo em ${n}s`);
+S.time('y',{acao:'sair'}); anda(25); fala('foi mal, vou fazer minhas coisas'); c0=conv;q0=ouviu.length; anda(400); ok(!k.junto&&conv===c0&&!ouviu.slice(q0).some(x=>/onde|time/i.test(x[1])),'expliquei: se despediu e seguiu a vida');
+fala('me segue aqui'); for(n=0;n<600&&!k.junto?.chegou;n++) {anda(1); if(o.conviteTime&&!j.time)aceita();} q0=ouviu.length;
+S.ausentarDoTime(o); S.jogadores.delete('y'); anda(120); ok(!!k.junto&&!ouviu.slice(q0).some(x=>/onde|time|qual foi/i.test(x[1])),'internet caiu 2 min: não perguntou nem largou'); S.jogadores.set('y',o); if(S.voltarAoTime)S.voltarAoTime(o); else for(const T of S.times||[]) if(T.aus?.['aus:y']){T.membros=T.membros.map(z=>z==='aus:y'?'y':z);delete T.aus['aus:y'];o.time=T;} console.log('  ao voltar: ele a',dist(o,j)|0,'m',JSON.stringify(k.junto)); anda(60,(i)=>{if(i%15===0)console.log('  ',i,j.x|0,j.z|0,o.x|0,o.z|0,!!j.leveRota,S.emCombate(j),k.junto?.anda?.t&&((S.agoraKein()-k.junto.anda.t)/1000|0))}); ok(!!k.junto&&dist(o,j)<30,`voltei: continua comigo (${dist(o,j)|0} m, em time ${!!(j.time&&j.time===o.time)})`);
+fala('valeu mano, vai lá fazer tuas coisas, tchau'); S.time('y',{acao:'sair'}); poe(A); q0=ouviu.length;c0=conv; anda(600); ok(!k.junto&&conv===c0&&!ouviu.slice(q0).some(x=>/onde|time|qual foi/i.test(x[1])),'despedida, time quebrado e teleporte: não veio atrás');
+console.log('mortes dele no total',mortes);

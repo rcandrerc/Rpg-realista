@@ -14,7 +14,9 @@ import { limpa } from './keingeam-entende.js';
 import { PROMETE } from './keingeam-pedido.js';
 import { iaFugiuDaCidade } from './keingeam-dacidade.js';
 import { contar, HABS, calcularStatus, passivasDe, xpProximo } from './progresso.js';
-import { terraId } from './rota.js';
+import { planejarRota, terraId } from './rota.js';
+import { desviarPredios } from './rota-cidade.js';
+import { terraPe } from './keingeam-palavra.js';
 import { zonaFechadaEm } from './historia.js';
 
 const K = KEINGEAM, J = K.jogo;
@@ -262,15 +264,18 @@ export const KeingeamMundo = {
   },
   leveIrKein(j, p, extra = {}) {
     if (this.totemKeingeam(j, p, extra)) return; // viagem longa: pelo totem, quando compensa (shared/keingeam-viagem.js)
-    j.leveIrT = -9; this.leveIr(K.id, { x: p.x, z: p.z, nome: '', ...extra });
+    j.leveIrT = -9;
+    const r = terraId(p.x, p.z) === 0 && terraPe(p.x, p.z) > 0 ? planejarRota(this.mapa, j, p) : null; // a pessoa parada na ponte ou na passagem do Juncal: o "Ir para" recusa esse chão, ele anda até lá
+    if (r?.pontos?.length && !r.bloqueio) j.leveRota = { pontos: r.pontos, i: 0, t: 0, ux: j.x, uz: j.z, presas: 0, nome: '' };
+    else this.leveIr(K.id, { x: p.x, z: p.z, nome: '', ...extra });
     // alvo do lado e o caminho dando a volta pela estrada lá longe (dentro do Armazém: 8 m virava 130 m e ele nunca chegava
     // ao Baú do Clã): vai reto, como quem anda pelo analógico; se prender, o destrava resolve
     const R = j.leveRota, d = dist(p, j);
     if (!R && d > 3) (this.kein.semRota ||= {})[`${Math.round(p.x)},${Math.round(p.z)}`] = this.tempo + J.semRota * 60; // o jogo não deixa ir (outra terra, água no meio): esquece esse lugar por um tempo
-    if (R?.pontos?.length) { const S = this.portaDeSaidaKeingeam(j, p); if (S.length) { R.pontos = [...S, ...(d > J.reto.ate ? R.pontos : [{ x: p.x, z: p.z }])]; R.i = 0; return; } }
+    if (R?.pontos?.length && !R.pontos[0].c) { const S = this.portaDeSaidaKeingeam(j, p); if (S.length) { R.pontos = [...S, ...(d > J.reto.ate ? R.pontos : [{ x: p.x, z: p.z }])]; R.i = 0; return; } }
     if (!R?.pontos?.length || d > J.reto.ate) return;
     let anda = 0, de = j; for (const q of R.pontos) { anda += dist(q, de); de = q; }
-    if (anda > d * J.reto.volta + 10) { R.pontos = [{ x: p.x, z: p.z }]; R.i = 0; }
+    if (anda > d * J.reto.volta + 10) { R.pontos = desviarPredios(this, j, [{ x: p.x, z: p.z }]); R.i = 0; }
   },
   // morrendo direto no campo: desce para um mais fraco; quando sobe de nível, volta a tentar
   freioKeingeam(t) {
@@ -286,7 +291,7 @@ export const KeingeamMundo = {
   casaKeingeam(j, t) {
     if (j.vila) return true; // canalizando: parado
     const casa = this.destinoCasa(j);
-    if (terraId(casa.x, casa.z) === terraId(j.x, j.z) || (j.prog.vilaAte || 0) > t || this.emCombate(j)) return false;
+    if (terraId(casa.x, casa.z) === terraPe(j.x, j.z) || (j.prog.vilaAte || 0) > t || this.emCombate(j)) return false;
     if (j.leveRota) this.leveParar(K.id, null);
     this.voltarVila(K.id);
     if (j.vila) this.kein.cab.anotar(t, 'casa', 'está noutra ilha: volta para casa');
@@ -338,7 +343,7 @@ export const KeingeamMundo = {
   },
   juntoKeingeam(j, t) {
     const k = this.kein;
-    if (k.junto && k.junto.ate > t) { const o = this.porConta(k.junto.conta); if (o && this.veKeingeam(o)) return o; } // ele disse que ia: vale para qualquer nível
+    if (k.junto && k.junto.ate > t) { const o = this.porConta(k.junto.conta); if (o && this.veKeingeam(o)) return o; if (!o && k.junto.caiu && k.junto.alvo) return k.junto.alvo; } // ele disse que ia: vale para qualquer nível
     // quem está muito acima dele não serve de centro de caça: perto dele só tem monstro alto e ele ficava andando atrás sem bater
     if (j.time) { const T = j.time; for (const id of T.membros) { const o = this.jogadores.get(id); if (o && o !== j && !o.bot && !k.cab.s.pessoas[o.conta]?.livre && Math.abs((o.prog?.nivel || 1) - j.prog.nivel) <= J.juntoNiveis) return o; } }
     return null;
@@ -394,6 +399,16 @@ export const KeingeamMundo = {
     for (let r = 2; !p && r <= Q.pulo; r += 1) for (let i = 0; i < 12 && !p; i++) {
       const ang = (j.ry || 0) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 6), x = j.x + Math.sin(ang) * r, z = j.z + Math.cos(ang) * r;
       if (livre(x, z)) p = { x, z };
+    }
+    // pulando sem sair do mesmo pedaço (25/12: preso 9 min entre os prédios da cidade dele, o pulo curto caía sempre do mesmo lado
+    // da parede): depois de `presoPulos` pulos num raio de `presoRaio` m, o pulo vai mais longe, de preferência adiante no caminho
+    if (!k.preso || Math.hypot(j.x - k.preso.x, j.z - k.preso.z) > Q.presoRaio || this.tempo - k.preso.t > Q.presoSeg) k.preso = { x: j.x, z: j.z, n: 0 };
+    k.preso.t = this.tempo;
+    if (++k.preso.n > Q.presoPulos) {
+      const longe = (q) => { const d = dist(q, j); return d > Q.presoRaio && d <= Q.presoRaio * 2 && livre(q.x, q.z); };
+      let q = R?.pontos?.slice(R.i).find(longe);
+      for (let r = Q.presoRaio + 1; !q && r <= Q.presoRaio * 2; r += 2) for (let i = 0; i < 16 && !q; i++) { const a = i * Math.PI / 8, c = { x: j.x + Math.sin(a) * r, z: j.z + Math.cos(a) * r }; if (longe(c)) q = c; }
+      if (q) { p = { x: q.x, z: q.z }; k.preso = null; if (j.leveRota) this.leveParar(K.id, null); } // de lá ele traça o caminho de novo
     }
     if (!p) return false;
     const de = { x: Math.round(j.x), z: Math.round(j.z) };
@@ -457,7 +472,7 @@ export const KeingeamMundo = {
   // a fala sai depois do tempo de ler e digitar (atraso, em s)
   dizerKeingeam(conta, texto, atraso = 0, canal = 'pm') {
     const k = this.kein; if (!texto) return;
-    k.fila.push({ em: this.agoraKein() + Math.max(0, atraso) * 1000, fazer: () => {
+    k.fila.push({ conta, em: this.agoraKein() + Math.max(0, atraso) * 1000, fazer: () => {
       const j = k.j, o = this.porConta(conta) || null;
       if (!o && !this.onlineFora?.(conta)) return; // a pessoa saiu: fala para ninguém não
       if (canal === 'local' && j && o) {

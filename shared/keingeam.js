@@ -520,9 +520,9 @@ export class Keingeam {
   // a pessoa se despediu, ou explica por que quebrou o time. Despedida acaba com chamado, seguir e busca: ele só volta a mandar
   // time ou perguntar onde a pessoa está com um pedido novo (P.livre, apagado em decidirConvite ou se ela o chama para o time)
   daDespedida(P, L, it, t) {
-    const q = P.esperando?.chave === 'quebrou' ? P.esperando : null, tchau = ehDespedida(L.nu, it) && !L.n.includes('?');
+    const q = P.esperando?.chave === 'quebrou' ? P.esperando : null, c = conserta(L.n), tchau = (ehDespedida(L.nu, it) || ehDespedida(c, it)) && !L.n.includes('?');
     if (q) {
-      if (VOLTA.test(L.nu)) { // "foi sem querer, volta": aceita e volta ao que fazia, com time novo
+      if (VOLTA.test(L.nu) || VOLTA.test(c)) { // "foi sem querer, volta": aceita e volta ao que fazia, com time novo
         P.esperando = null; P.livre = null; P.conhece = true; const m = this.podeIr?.(P.conta), tm = this.podeTime?.(P.conta);
         if (m && m !== 'Onde') return this.falar(`ajudaNaoDa${m}`, P, t);
         this.juntar('ajudar', t); if (m) return this.pedirOnde(P, 'ajuda', q.tarefa || 'vir', t, 'quebrouVolta');

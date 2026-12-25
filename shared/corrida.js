@@ -10,7 +10,7 @@
 // - o chefe caiu: janela de DPS (1º ao 4º) e o baú de cada um (só ícones no app): sempre 1 peça Rara, poções, chance de Tomo,
 //   catalisadores e a relíquia em camadas (no máximo 1 por vitória, a mais alta que sair; pity só na mais alta). A 1ª vitória
 //   em cada dungeon garante a relíquia de baixo. Depois de CORRIDA.sair s todos voltam para fora do selo.
-import { LORE, CORRIDA, DUNGEONS, BOSSES_MUNDO, ITENS, CATALISADOR, TIPOS_INIMIGO, statusInimigo, NIVEL_INIMIGO } from './dados.js';
+import { TIME, LORE, CORRIDA, DUNGEONS, BOSSES_MUNDO, ITENS, CATALISADOR, TIPOS_INIMIGO, statusInimigo, NIVEL_INIMIGO } from './dados.js';
 import { DUNGEONS_GRADE, noDungeon, dentroDeDungeon, pertoDaDungeon } from './dungeon.js';
 import { TUNEL, CAVERNA } from './caverna.js';
 import { guardarQueCabe, nomeItem, ehEquip, filtrado } from './progresso.js';
@@ -32,6 +32,16 @@ export const Corrida = {
     if (!this.corridas) return null;
     for (const C of this.corridas.values()) if (!C.acabou && C.membros.has(j.id)) return C;
     return null;
+  },
+  // j vai abrir outra corrida: deixa a velha, com os bots dele. Sem nenhum outro jogador nela, ela acaba (quem está lá dentro sai)
+  largarCorrida(C, j) {
+    if (![...C.membros].some((id) => { const o = this.jogadores.get(id); return o && o !== j && !o.bot; }) && !C.aus?.size) return this.fimCorrida(C);
+    const g = this.grupoTime(j);
+    for (const id of [...C.membros]) {
+      const o = this.jogadores.get(id); if (!o || (o !== j && this.grupoTime(o) !== g)) continue;
+      if (o.corrida === C.id) { if (!o.morto && this.naDungeon(o)) this.sairDaDungeon(o, C.def); o.corrida = null; }
+      C.membros.delete(id);
+    }
   },
   // o líder usou o passe: abre a corrida do time (dg = DUNGEON_*: def com .corrida)
   abrirCorrida(j, def) {
@@ -105,12 +115,125 @@ export const Corrida = {
     if (j.montado) j.montado = null;
     Object.assign(j, { x: p.x, y: p.y, z: p.z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
     j.cliente = null; j.orcT = null; j._dgOk = { x: p.x, y: p.y, z: p.z };
-    j.corrida = C.id;
+    j.corrida = C.id; j.dgEntrouT = this.tempo;
     if (!j.caverna) { j.caverna = { desde: this.tempo }; this.evento({ t: 'caverna', id: j.id, aberta: true }); }
     if (!j.bot) this.contaCorrida(C, j); // o contador de monstros aparece já na entrada
     // recruta com recado do clã (Esvaziar bags) largava o time no meio da dungeon e ia ao Baú (robô de cenário 14/12): entra, larga o recado
     if (j.ia) { j.ia.viagem = null; j.ia.esvaziar = null; j.ia.destrava = { x: p.x, z: p.z, t: this.tempo }; }
     this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(p.x), y: r2(p.y), z: r2(p.z), poco: 1, dg: C.dg }); // poco: a altura do servidor; dg: o app mostra a tela de entrada
+  },
+  // ---------- caiu com a corrida aberta (André 2026-12-25: "na hora que eu entrei, tive um desconect. Quando eu voltei, só
+  // tava eu. Não veio meus bots, não veio o bot do Dário") ----------
+  // Antes a corrida só conhecia a sessão antiga: quem voltava nascia fora do selo, sem corrida; os bots ficavam na antiga e,
+  // na corrida nova da missão, eram expulsos do time ("em outra dungeon"). Agora quem sai do jogo vira 'aus:<conta>' em
+  // C.membros, como no time (simulacao.js ausentarDoTime): a corrida e os bots esperam TIME.ausencia s lá dentro e ele volta
+  // no mesmo lugar. O reinício do servidor grava a corrida (corridasParaSalvar) e ela é refeita quando ele entra.
+  trocaIdCorrida(C, de, para) {
+    C.membros = new Set([...C.membros].map((k) => (k === de ? para : k)));
+    if (C.lider === de) C.lider = para;
+    for (const M of [C.dano, C.mortes]) if (M?.has(de)) { M.set(para, M.get(de)); M.delete(de); }
+    if (C.bauFalta?.delete(de)) C.bauFalta.add(para);
+  },
+  // o que guardar de j: estava lá dentro? onde? era a corrida da missão de clã aliado dele?
+  fichaCorrida(C, j) {
+    const dentro = j.corrida === C.id && (!!j.morto || !!this.naCaverna(j));
+    return { conta: j.conta, dentro, p: dentro && !j.morto && this.naDungeon(j) ? { x: r2(j.x), y: r2(j.y), z: r2(j.z) } : null, cr: j.prog?.repA?.cr === C.id, ate: Date.now() + TIME.ausencia * 1000 };
+  },
+  ausentarDaCorrida(j) {
+    if (!j || j.bot || !j.conta) return;
+    for (const C of this.corridas?.values() || []) {
+      if (C.acabou || !C.membros.has(j.id)) continue;
+      const aus = 'aus:' + j.conta;
+      (C.aus ||= {})[aus] = this.fichaCorrida(C, j);
+      this.trocaIdCorrida(C, j.id, aus);
+      if (j.corrida === C.id) j.corrida = null;
+    }
+  },
+  // alguém que estava lá dentro caiu e ainda pode voltar
+  esperandoNaCorrida(C) { const agora = Date.now(); return !!C?.aus && Object.values(C.aus).some((e) => e.dentro && e.ate > agora); },
+  // entrou de novo (server/index.js onJoin, logo depois de adicionarJogador): salvas = as gravadas antes do reinício
+  voltarACorrida(j, salvas = null) {
+    if (!j || j.bot || !j.conta || j.corrida) return null;
+    const aus = 'aus:' + j.conta, agora = Date.now(), minha = () => [...(this.corridas?.values() || [])].find((C) => !C.acabou && C.aus?.[aus]?.ate > agora);
+    let C = minha();
+    if (!C && Array.isArray(salvas)) {
+      const i = salvas.findIndex((S) => S && Array.isArray(S.aus) && S.aus.some((e) => e?.conta === j.conta && e.ate > agora));
+      if (i >= 0) { this.refazerCorrida(salvas.splice(i, 1)[0]); C = minha(); }
+    }
+    if (!C) return null;
+    const e = C.aus[aus]; delete C.aus[aus]; if (!Object.keys(C.aus).length) delete C.aus;
+    this.trocaIdCorrida(C, aus, j.id);
+    if (e.cr) this.abriuMissaoRep?.(j, C);
+    if (!e.dentro) return C;
+    const p = e.p && dentroDeDungeon(e.p.x, e.p.z, e.p.y + 0.3) ? e.p : this.pontoNoSalao(C.D, C.D.nos[C.fog] || C.D.nos[1], 0.15, 0.55); // caído: a fogueira acesa
+    Object.assign(j, { x: p.x, y: p.y, z: p.z, vy: 0, chao: true, corrida: C.id, caverna: { desde: this.tempo }, _dgOk: { x: p.x, y: p.y, z: p.z }, dgVoltou: true });
+    return C;
+  },
+  // o app de quem voltou terminou de carregar (soltarEntrada) ou religou: a tela de entrada, o contador e o baú de novo
+  mostrarCorrida(j, tela = true) {
+    j.dgVoltou = false;
+    const C = this.corridaDe(j); if (!C || C.acabou || j.bot) return;
+    C.calmaAte = this.tempo + (CORRIDA.calma ?? 6); // acabou de aparecer: uns segundos antes de nascer onda nova
+    if (tela && !j.morto) this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(j.x), z0: r2(j.z), x: r2(j.x), y: r2(j.y), z: r2(j.z), poco: 1, dg: C.dg });
+    this.contaCorrida(C, j);
+    if (C.bauFalta?.has(j.id)) { const B = this.bauDaCorrida(C); this.evento({ t: 'dg_bau_pronto', para: j.id, dg: C.dg, x: r2(B.x), y: r2(B.y), z: r2(B.z) }); }
+  },
+  // religou na mesma sessão (o herói ficou no mundo): se a entrada aconteceu com a internet caída, o app não soube e está lá fora
+  religouNaCorrida(j) {
+    const C = this.corridaDe(j); if (!C || C.acabou || j.morto) return;
+    const perdeu = !this.naDungeon(j) || (j.dgEntrouT ?? -1e9) > (j.vivoT ?? this.tempo) - 2;
+    if (perdeu) this.levarParaDungeon(C, j);
+    this.mostrarCorrida(j, false);
+  },
+  // gravado com o progresso (server/index.js): as corridas com jogador de verdade, por conta (a sessão muda no reinício)
+  corridasParaSalvar() {
+    const r = [];
+    for (const C of this.corridas?.values() || []) {
+      if (C.acabou || C.cla) continue;
+      const aus = [], bots = [], nomeDe = new Map();
+      for (const id of C.membros) {
+        const o = this.jogadores.get(id);
+        if (C.aus?.[id]) { aus.push(C.aus[id]); nomeDe.set(id, id); } else if (o?.bot) { bots.push(id); nomeDe.set(id, id); } else if (o?.conta) { aus.push(this.fichaCorrida(C, o)); nomeDe.set(id, 'aus:' + o.conta); }
+      }
+      for (const id of C.traz?.ids || []) if (!bots.includes(id)) bots.push(id);
+      if (!aus.some((e) => e.dentro)) continue;
+      const pares = (M) => [...(M || [])].filter(([k]) => nomeDe.has(k)).map(([k, v]) => [nomeDe.get(k), v]);
+      // onda com monstro vivo (ou por vir) volta inteira: os mortos dela saem da conta do chefe
+      let mortos = C.mortos | 0; const feitas = [];
+      for (const w of C.ondas) {
+        if (!w.feita) continue;
+        const vivos = w.chefe ? (C.tFim == null ? 1 : 0) : [...(w.vivos || [])].filter((e) => !e.morto && C.mobs.has(e)).length + (w.fila?.length || 0);
+        if (!vivos || C.tFim != null) { feitas.push(w.i); continue; }
+        if (!w.chefe) mortos -= Math.max(0, (w.total | 0) - vivos);
+      }
+      r.push({ dg: C.dg, lider: nomeDe.get(C.lider) || null, aus, bots, n: C.n, fog: C.fog, feitas, mortos: Math.max(0, mortos), mortes: pares(C.mortes), dano: pares(C.dano), seg: Math.round(this.tempo - C.t0),
+        ...(C.tFim != null ? { fim: Math.round(C.tFim - C.t0), bau: [...(C.bauFalta || [])].map((k) => nomeDe.get(k)).filter(Boolean) } : {}) });
+    }
+    return r;
+  },
+  refazerCorrida(S) {
+    const def = DUNGEONS.find((d) => d.id === S.dg), D = def && this.gradeDungeon(def.id); if (!D || !def.corrida) return null;
+    const agora = Date.now(), aus = Object.fromEntries(S.aus.filter((e) => e?.conta && e.ate > agora).map((e) => ['aus:' + e.conta, e])), feitas = new Set(S.feitas || []), t0 = this.tempo - (S.seg || 0);
+    const C = { id: 'cr' + (this.nCorrida = (this.nCorrida | 0) + 1), dg: def.id, def, D, lider: S.lider, membros: new Set([...Object.keys(aus), ...(S.bots || [])]), n: S.n || 1, aus,
+      t0, t1: t0, tFim: S.fim != null ? t0 + S.fim : null, ondas: def.corrida.ondas.map((o, i) => ({ ...o, i, feita: feitas.has(i) })), mobs: new Set(), fog: S.fog || 1, mortos: S.mortos | 0,
+      dano: new Map(S.dano || []), mortes: new Map(S.mortes || []), chefe: null, vazia: 0, acabou: false, sairEm: S.fim != null ? this.tempo + (CORRIDA.sairBau ?? 600) : null };
+    if (S.fim != null) C.bauFalta = new Set(S.bau || []);
+    C.traz = { ids: [...(S.bots || [])], ate: agora + TIME.ausencia * 1000 }; // os bots renascem no mundo de cima: voltam para dentro (juntarBotsDaCorrida)
+    (this.corridas ||= new Map()).set(C.id, C);
+    return C;
+  },
+  // depois do reinício: cada bot da corrida, quando já voltou para o time de quem está lá dentro, aparece com ele
+  juntarBotsDaCorrida(C) {
+    const B = C.traz; if (!B) return;
+    if (!B.ids.length || B.ate <= Date.now()) { delete C.traz; return; }
+    const L = this.dentroDaCorrida(C, true).find((o) => !o.bot && o.time); if (!L) return;
+    B.ids = B.ids.filter((id) => {
+      const b = this.jogadores.get(id); if (!b || b.time !== L.time) return true;
+      if (b.corrida === C.id && this.naDungeon(b)) return false;
+      if (this.motivoNaoEntra(b, C)) return true;
+      C.membros.add(id); this.levarParaDungeon(C, b);
+      return false;
+    });
   },
   // pode entrar no time? (grupo de até 4, contando os recrutas)
   motivoCorrida(j) {
@@ -158,7 +281,7 @@ export const Corrida = {
     const todos = []; for (const [tipo, q] of w.m) for (let i = 0, quantos = Math.max(1, Math.round(q * k)); i < quantos; i++) todos.push(tipo);
     for (let i = todos.length - 1; i > 0; i--) { const r = Math.floor(Math.random() * (i + 1)); [todos[i], todos[r]] = [todos[r], todos[i]]; }
     const cabe = Math.max(2, Math.floor(Math.PI * (n.r * 0.85) ** 2 / CORRIDA.areaMob));
-    w.fila = todos.slice(cabe); w.nivel = nivel; w.vivos = new Set();
+    w.total = todos.length; w.fila = todos.slice(cabe); w.nivel = nivel; w.vivos = new Set();
     for (const tipo of todos.slice(0, cabe)) this.mobDaOnda(C, w, tipo);
     this.avisoCorrida(C, w.aviso ? w.aviso : w.elite ? 'Um Warrok guarda o salão! Cuidado' : `Emboscada! Onda ${C.ondas.filter((o) => o.feita && !o.chefe).length} de ${C.ondas.filter((o) => !o.chefe).length}`);
   },
@@ -270,7 +393,7 @@ export const Corrida = {
     const aviso = (texto) => { if (!j.bot) this.evento({ t: 'aviso', para: j.id, texto }); };
     if (n <= V) { aviso(n < V ? `Você caiu (${n} de ${V}). Renasce na fogueira` : `Você caiu (${n} de ${V}). Renasce na fogueira pela última vez`); return true; }
     j.corrida = null;
-    if (!this.dentroDaCorrida(C).some((o) => o !== j && (C.mortes.get(o.id) || 0) <= V)) { this.fimCorrida(C, 'Todo o time gastou os renascimentos. A corrida acabou e o passe foi gasto'); return false; }
+    if (!this.esperandoNaCorrida(C) && !this.dentroDaCorrida(C).some((o) => o !== j && (C.mortes.get(o.id) || 0) <= V)) { this.fimCorrida(C, 'Todo o time gastou os renascimentos. A corrida acabou e o passe foi gasto'); return false; }
     aviso(`Você gastou os ${V} renascimentos desta dungeon e voltou para fora. O time segue lá dentro`);
     return false;
   },
@@ -424,7 +547,7 @@ this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dun
   passoBotsNaDungeon(dt) {
     this._bdT = (this._bdT ?? 0) - dt; if (this._bdT > 0) return;
     const P = 1 - this._bdT; this._bdT = 1;
-    for (const j of this.jogadores.values()) if (j.bot) sozinhoNaDungeonBot(this, j, P);
+    for (const j of this.jogadores.values()) if (j.bot && !(j.corrida && this.esperandoNaCorrida(this.corridaDe(j)))) sozinhoNaDungeonBot(this, j, P); // o jogador caiu e pode voltar: espera lá dentro
   },
   // uma vez por passo do servidor
   passoCorridas(dt) {
@@ -434,6 +557,8 @@ this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dun
     for (const C of [...this.corridas.values()]) {
       // recruta e amigo do time que entraram atrás do líder ganham a corrida
       for (const id of C.membros) { const j = this.jogadores.get(id); if (j && !j.morto && !j.corrida && j.caverna && this.naDungeon(j)) j.corrida = C.id; }
+      if (C.aus) { const agora = Date.now(); for (const [k, e] of Object.entries(C.aus)) if (e.ate <= agora) { delete C.aus[k]; C.membros.delete(k); C.bauFalta?.delete(k); } if (!Object.keys(C.aus).length) delete C.aus; } // não voltou no prazo
+      this.juntarBotsDaCorrida(C);
       let dentro = this.dentroDaCorrida(C);
       if (dentro.some((j) => j.dgSairEm != null && this.tempo >= j.dgSairEm && !j.morto)) { // abriu o baú e a contagem acabou
         for (const j of dentro) if (j.dgSairEm != null && this.tempo >= j.dgSairEm && !j.morto) this.sairDaDungeon(j, C.def);
@@ -443,6 +568,7 @@ this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dun
         if (this.tempo >= C.sairEm) { for (const j of dentro) if (!j.morto) this.sairDaDungeon(j, C.def); this.fimCorrida(C); }
         continue;
       }
+      if (!dentro.length && this.esperandoNaCorrida(C)) { C.vazia = 0; continue; } // caiu: a corrida espera por ele
       if (!dentro.length) { C.vazia += P; if (C.vazia >= CORRIDA.esvazia) this.fimCorrida(C); continue; }
       C.vazia = 0;
       const vivos = dentro.filter((j) => !j.morto && this.naDungeon(j));
@@ -455,8 +581,9 @@ this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dun
         for (const e of w.vivos) if (e.morto || !this.inimigos.includes(e)) w.vivos.delete(e);
         if (w.vivos.size <= 1) for (const tipo of w.fila.splice(0, CORRIDA.reforco)) this.mobDaOnda(C, w, tipo);
       }
+      const jogando = C.cla || dentro.some((j) => !j.bot && !this.entrando(j)); // caído ou ainda carregando: os bots não acordam onda nova
       for (const w of C.ondas) {
-        if (w.feita) continue;
+        if (w.feita || !jogando || this.tempo < (C.calmaAte ?? 0)) continue;
         if (w.apos != null && !C.ondas.some((o) => o.no === w.apos && o.feita)) continue; // salão em cima de outro (o 14 do Cristal fica sobre o 1): só depois da onda de antes
         if (w.no === 1 && this.tempo < C.t0 + (CORRIDA.calma ?? 6)) continue; // o time acabou de aparecer no salão 1: uns segundos de calma (a tela de entrada)
         const n = C.D.nos[w.no];
