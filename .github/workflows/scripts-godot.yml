@@ -188,8 +188,8 @@ jobs:
           [ $ok = 1 ] || { tail -30 /tmp/rio_ponte.log; exit 1; }
       - name: Autopath dentro da cidade do clã (cidade sorteada; a pé, montado, carrinho, prédio novo e gente no caminho)
         run: |
-          node ferramentas/rota/cidades.mjs /tmp/cidades.json 1 77
-          CIDADES=/tmp/cidades.json timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/rota/cidade.gd -- lento=3 > /tmp/rota_cidade.log 2>&1 && ok=1 || ok=0
+          node ferramentas/rota/cidades.mjs /tmp/cidades.json 2 2007
+          CIDADES=/tmp/cidades.json timeout 540 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/rota/cidade.gd -- lento=3 > /tmp/rota_cidade.log 2>&1 && ok=1 || ok=0
           grep -E "^(LEITURA|FALHOU|PULADAS|VIAGENS)" /tmp/rota_cidade.log | head -20
           grep -q "^VIAGENS" /tmp/rota_cidade.log || ok=0
           [ $ok = 1 ] || { tail -30 /tmp/rota_cidade.log; exit 1; }
