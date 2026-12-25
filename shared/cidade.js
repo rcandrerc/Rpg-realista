@@ -1026,7 +1026,10 @@ export const Cidade = {
   obraBotCidade(B, E, CN, agora = Date.now()) {
     const C = B.cidade, O = CIDADE.obraGov, ob = (C.pr || []).find((p) => p.obra > 0);
     if (ob) {
-      let mudou = faltaObra(ob) && this.entregarObraDe(ob, [E.bau]) > 0;
+      // anota no registro do clã (relatório 9h 25/12: o Baú do Clã esvaziava de pedra e ferro na obra sem nada anotado, e o
+      // alarme "material sumiu do clã" disparava 29 vezes por dia; agora o André vê no registro para onde foi o material)
+      const ent = faltaObra(ob) ? this.entregarObraDe(ob, [E.bau]) : 0; let mudou = ent > 0;
+      if (ent && E.log) this.logCla(E, `${ent} de material do Baú do Clã entregue na obra (${CIDADE.predios[ob.t].nome})`);
       if (faltaObra(ob) && agora - (ob.c || agora) >= O.botCompraH * HORA) {
         const preco = Object.values(ob.f).reduce((s, n) => s + n * O.ouro, 0);
         if (this.pagarCofreNpc?.(E, this.liderNpc?.(CN), preco)) { delete ob.f; if (E.log) this.logCla(E, `Material da obra (${CIDADE.predios[ob.t].nome}) comprado`, -preco); mudou = true; }
@@ -1083,7 +1086,8 @@ export const Cidade = {
   // o líder bot entrega do baú do clã; o que faltar depois de botCompraH h ele compra com o cofre
   govBotEntrega(B, E, CN, agora) {
     const C = B.cidade, O = CIDADE.obraGov; if (C.gov.fim) return false;
-    let mudou = this.govEntregar(B, [E.bau], agora) > 0;
+    const ent = this.govEntregar(B, [E.bau], agora); let mudou = ent > 0;
+    if (ent && E.log) this.logCla(E, `${ent} de material do Baú do Clã entregue na Casa do Governador`); // como na obra (obraBotCidade)
     if (!C.gov.fim && agora - C.gov.c >= O.botCompraH * HORA) {
       const falta = this.govFalta(C), preco = falta.reduce((s, [, f]) => s + f * O.ouro, 0), L = this.liderNpc?.(CN);
       if (this.pagarCofreNpc?.(E, L, preco)) { for (const [k, f] of falta) C.gov.m[k] = (C.gov.m[k] | 0) + f; C.gov.fim = agora + O.horas * HORA; if (E.log) this.logCla(E, `Material da Casa do Governador comprado`, -preco); this.avisarBases?.(); mudou = true; }

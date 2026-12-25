@@ -6179,6 +6179,8 @@
 "Entregue. Falta {1}": "Delivered. Still missing {1}",
 "Entregue. Falta {1} e {2}": "Delivered. Still missing {1} and {2}",
 "Material da Casa do Governador comprado": "Governor's House materials bought",
+"{1} de material do Baú do Clã entregue na obra ({2})": "{1} materials from the Clan Chest delivered to the construction ({2})",
+"{1} de material do Baú do Clã entregue na Casa do Governador": "{1} materials from the Clan Chest delivered to the Governor's House",
 "Clã {1} fundado": "{1} clan founded",
 "Contratou {1} ({2} Nv {3})": "Hired {1} ({2} Lv {3})",
 "Dispensou {1}": "Dismissed {1}",
