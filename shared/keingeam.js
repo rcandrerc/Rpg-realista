@@ -10,7 +10,7 @@ import { KEINGEAM, LORE, DUNGEONS, BOSSES_MUNDO } from './dados.js';
 import { FALAS, ATIVIDADES } from './keingeam-falas.js';
 import { ABRE } from './keingeam-conversas.js';
 import { limpa, conserta, acha, ANTES, DEPOIS, SEM_PERGUNTA } from './keingeam-entende.js';
-import { parecido } from './keingeam-exemplos.js';
+import { parecido, EXEMPLOS } from './keingeam-exemplos.js';
 import { saber, ASSUNTO_JOGO } from './keingeam-sabe.js';
 
 const K = KEINGEAM;
@@ -107,12 +107,15 @@ function situacao(texto) {
 const PESO = { desespero: 9, outro: 0, naoSei: 0, risada: 1, oi: 1, sim: 1, nao: 1, conta: 1, boaSolta: 1, obrigado: 2, elogio: 2, parabens: 2, contaBom: 2, contaRuim: 2, planoEu: 2, comoVai: 2, serio: 2, tchau: 2, respBem: 2, natal: 2, anoNovo: 2 };
 const CONVITE = new Set(['conviteTime', 'conviteCaca', 'ajuda', 'passe']);
 // nada bateu (ou só coisa solta): o exemplo mais parecido (shared/keingeam-exemplos.js), se for parecido de verdade
-const SOLTA = new Set(['conta', 'contaBom', 'contaRuim', 'planoEu', 'sim', 'nao', 'boaSolta']), PARECE = { nada: 0.3, solta: 0.38, age: 0.5 }, CERTEZA = { nada: 0.15, solta: 0.25, age: 0.45 }; // CERTEZA: a chance que vale depois de aprender
+const SOLTA = new Set(['conta', 'contaBom', 'contaRuim', 'planoEu', 'sim', 'nao', 'boaSolta']), PARECE = { nada: 0.3, solta: 0.38, age: 0.5 }, CERTEZA = { nada: 0.15, solta: 0.15, age: 0.45, manda: 0.55 }; // CERTEZA: a chance que vale depois de aprender; manda = com tanta certeza, o que ele aprendeu passa por cima da regra
 // estas fazem ele agir (juntar, ajudar, aceitar coisa) ou responder atravessado: só com exemplo bem parecido
 const AGE = new Set(['ajuda', 'conviteCaca', 'conviteTime', 'oferece', 'pedeEu', 'provoca']);
-function peloExemplo(texto, it) {
+function peloExemplo(texto, it, umAssunto = true) {
   const L = limpa(texto), risonha = (it === 'risada' || it === 'oi') && L.nu.split(' ').length >= 3; // "que roupa é essa? kk"
-  if (it && !SOLTA.has(it) && !risonha) return it;
+  if (it && !SOLTA.has(it) && !risonha) { // a regra casa por uma palavra ("caiu a tela" não é drop): com certeza alta vale o que ele aprendeu
+    if (!umAssunto || !EXEMPLOS[it] || L.nu.split(' ').length < 3) return it;
+    const p = parecido(L.nu, (f) => limpa(f).nu); return p.aprendeu && p.nota >= CERTEZA.manda ? p.it : it;
+  }
   if ((it === 'sim' || it === 'nao' || it === 'boaSolta') && L.nu.split(' ').length < 3) return it;
   const p = parecido(conserta(L.nu), (f) => limpa(f).nu);
   if ((it === 'contaBom' && ['triste', 'raiva', 'contaRuim'].includes(p.it)) || (it === 'contaRuim' && ['feliz', 'conquista', 'contaBom'].includes(p.it))) return it; // tom contrário
@@ -125,7 +128,7 @@ export function lerRecado(texto) {
   let it = todo, p = todo ? PESO[todo] ?? 3 : -1;
   for (const x of v) { const q = CONVITE.has(x) ? 3.5 : PESO[x] ?? 3; if (q > p || (q === p && q >= 2 && !CONVITE.has(it))) { it = x; p = q; } }
   const abre = v.concat(todo || []).find((x) => x !== it && ABRE[x]) || null;
-  it = ingles(texto) ? it : peloExemplo(texto, it);
+  it = ingles(texto) ? it : peloExemplo(texto, it, new Set(v).size < 2);
   if (!it) it = ingles(texto) ? 'ingles' : pergunta(limpa(texto).nu) || curtoSemSentido(sem(texto)) || !limpa(texto).nu.includes(' ') ? 'naoSei' : 'outro';
   else if (['oi', 'conta', 'contaBom'].includes(it) && ingles(texto)) it = 'ingles';
   return { it, abre: it === 'naoSei' || it === 'outro' ? null : abre };
@@ -408,6 +411,12 @@ export class Keingeam {
     P.conhece = true;
     // a mesma pergunta de novo em poucos minutos: gente responde "já falei"
     const mesma = P.ultimaIt === it && t - (P.ultimaItT || 0) < 4 * 60e3 && PERGUNTAS.has(it);
+    // seguimento curto da conversa: "e de cachoeira?" depois de um gosto; "ele é muito forte" depois de morrer; "só isso?"
+    { const u = t - (P.ultimaItT || 0) < 10 * 60e3 ? P.ultimaIt : null, curta = L.nu.split(' ').length <= 6, m = L.nu.match(/^e (?:d[eao]s? )(.{3,30})$/);
+      if ((u === 'gostaDe' || u === 'futebol' || u === 'praia') && m && !/^(voce|tu|la|ai)$/.test(m[1])) { P.ultimaItT = t; P.ultimaCoisa = m[1]; return this.opiniao(m[1], P, t); }
+      if (curta && ['morriEu', 'ajuda'].includes(u) && /^(ele|ela|eles|elas|esse bicho|o bicho)\b.*\b(forte|fortes|dificil|apelao|bate|batem|demais|odeia|chato|rapido)\b/.test(L.nu)) it = 'jogoRuim';
+      if (curta && u && u !== it && ['conta', 'outro', 'contaRuim'].includes(it) && /^(de novo|outra vez|mais uma vez|pela segunda vez|toda hora)$/.test(L.nu)) it = u;
+      if (/^e em \w+( \w+)?$/.test(L.nu) && u === 'clima') it = 'clima'; }
     P.repete = mesma ? (P.repete || 0) + 1 : 0; const antes = t - (P.ultimaItT || 0) < 10 * 60e3 ? P.ultimaIt : null; if (!['eTu', 'porQue', 'serio', 'comoAssim'].includes(it)) P.ultimaIt = it; P.ultimaItT = t;
     if (P.repete >= 1) return P.repete >= 3 ? null : this.falar('repetiu', P, t);
     if (it === 'conviteCaca' || it === 'conviteTime' || it === 'ajuda') return this.decidirConvite(P, it, t, ctx);

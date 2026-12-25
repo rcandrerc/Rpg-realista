@@ -1178,4 +1178,390 @@ tô de plantão essa noite => trabalhoEu
 cheguei agora do trabalho => trabalhoEu|chegueiEu
 hoje o dia me destruiu => cansado|contaRuim
 `,
+  // rodada 4 (25/12), com mais conversa em sequência: k, l e m corrigiram; n foi escrita no fim e mediu inédita
+  k: `
+opa, tu tá on faz tempo? => oi|oqueFaz|ateQueHoras
+como foi o fim de semana? => comoVai|trabalhoHoje|novidade
+tá todo mundo bem por aí? => comoVai|familia|esposaComo
+tu ficou chateado comigo? => humorQ
+que barulho é esse, tá lutando? => oqueFaz
+larga esses bichos e vem pra cá => caca*|time*|ajuda*
+tô te vendo aí no mapa => conta|boaSolta|chegueiEu|ondeTa
+qual mapa tu mais gosta? => gosta*
+tu prefere caçar sozinho ou com gente? => gosta*|armaQ|conta
+tu já casou faz quanto tempo? => esposa*
+o cachorro dorme dentro de casa? => cachorro*
+minha samambaia tá secando => plantas
+tem espaço pra visita na casa nova? => casaNova
+hoje teve criança chorando no consultório? => trabalhoHoje
+qual o preço de um clareamento? => dente
+rangendo os dentes de noite, é normal? => dente
+vamo fechar aquela dungeon que falta => caca*
+abre um espaço no time aí => time*
+não me deixa morrer aqui => ajuda*
+descola um couro pra eu fazer a bota => pedeEu
+separa um selo pra mim => pedeEu
+deixei um item pra tu na troca => oferece
+tá usando a espada que eu fiz? => presenteQ
+já trocou de cajado? => equipQ
+teu clã tem quantas pessoas? => claQ
+dá pra comprar o que com esse ouro todo? => ouroQ
+tu tá na minha frente ou atrás no nível? => faltaNivel|nivel|quandoAlcanca
+me prova que tu não é robô => botQ
+tô só com o café da manhã no estômago => fome|comidaEu
+raspei o prato aqui => comidaEu
+qual o cardápio hoje? => comidaQ
+o gás acabou, vou trocar => jaVolto|contaRuim
+o cachorro fugiu, vou atrás dele => jaVolto|contaRuim|susto
+amassaram a porta do meu carro no estacionamento => contaRuim|raiva
+esqueci o aniversário da minha mulher => contaRuim|susto|patroa|aniversario
+minha pressão tá alta => doente
+passei a noite no pronto socorro => doente|contaRuim|medico
+minha menina ganhou a corrida da escola => conquista|contaBom
+paguei a última parcela da casa => conquista|contaBom|feliz
+tirei dinheiro da poupança pra pagar conta => semGrana
+meu chefe gritou comigo na frente de todo mundo => raiva|contaRuim|triste|patroa
+hoje eu acordei cantando => feliz
+faz dias que eu não saio da cama => triste|cansado|doente
+ando sem ânimo pra jogar => triste|cansado|tedio
+passei o dia olhando pro celular => tedio|conta
+aqui tá fazendo oito graus => clima
+meu time subiu de divisão => futebol|conquista
+o goleiro tomou um frango => futebol
+chorei no final do filme => filmeQ|triste
+fui no show do alceu ontem => musicaQ
+completei dez km sem parar => academia|conquista
+perdi o voo, acredita? => viagem|contaRuim
+vamos acampar no mês que vem => planoEu|viagem
+passo o dia pensando nesse jogo => jogoBom
+o dragão ficou muito bem feito => jogoBom|elogio
+tomei dano de um bicho que nem vi => jogoRuim|morriEu
+tentei quatro vezes e nada do mais sete => forjaRuim
+abri o baú e veio coisa lendária => dropEu
+nem acredito, noventa e nove => upeiEu|boaSolta|conta
+dei conta do boss sozinho => mateiEu
+cheguei no último salão e caí => morriEu
+os itens não aparecem na bolsa => bug
+a cada passo o jogo congela => lag
+bora ver quem aguenta mais, eu ou tu => provoca|caca*
+esse teu cajado só faz cócegas => provoca
+se precisar de mim eu tô aqui => carinho|precisaQ|obrigado
+cada dia tu joga melhor => elogio|parabens
+sem tu eu não passava dali => obrigado|carinho|elogio
+não quis te magoar => desculpa
+deixa disso, tá perdoado => relaxa
+tua escolha, eu acompanho => tantoFaz
+eu falo e tu não responde => demorou
+quais são as boas de hoje? => novidade
+toma cuidado aí na estrada => boaSorte
+ficou lindo demais => boaSolta
+tá de brincadeira comigo? => serio
+essa eu não captei => comoAssim
+encerrando por aqui, abraço => tchau
+em que ano começou a segunda guerra? => naoSei
+onde arrumo tecido? => sabe
+a dungeon de cristal é difícil? => sabe|jogoNaoSei
+tô com fome => fome // já jantou? => comidaQ // eu também não => conta|comidaEu|fome|comidaQ|boaSolta|naoSolto
+como foi no consultório? => trabalhoHoje // e a patricia, tem visto? => familia
+tô triste hoje => triste // minha mulher brigou comigo => triste|contaRuim|patroa // valeu por ouvir => obrigado
+upei pro 90 => upeiEu // e tu? => nivel
+gosta de praia? => gosta*|praia // e de cachoeira? => gosta*|praia
+morri pro boss => morriEu // ele é muito forte => jogoRuim|conta|contaRuim // me ajuda com ele? => ajuda*|caca*
+tá chovendo aqui => clima // e aí? => clima|comoVai
+qual teu nível? => nivel // só isso? => serio|provoca|nivel*
+vi um filme ontem => filmeQ // muito bom => boaSolta|contaBom|filmeQ // tu já viu algum essa semana? => filmeQ
+`,
+  l: `
+quanto tempo tu tá jogando já? => ateQueHoras|oqueFaz
+dormiu bem essa noite? => comoVai|sono|humorQ
+a família tá bem? => familia|comoVai|esposaComo
+tô achando tu meio calado => humorQ|demorou
+tá perseguindo quem aí? => oqueFaz
+em que lado do mapa tu tá? => ondeTa
+hoje é até o sol nascer? => ateQueHoras|tarde
+a sandra sabe que tu tá jogando? => esposaComo|esposa
+que raça é o teu cachorro? => cachorro*
+comprei um cacto, como cuida? => plantas
+já pintou a casa nova? => casaNova
+o lago já tá pronto? => casaNova
+tirou muito siso essa semana? => trabalhoHoje|dente
+paciente faltou hoje? => trabalhoHoje
+meu dente dói quando bebo gelado => dente
+de quanto em quanto tempo tem que ir no dentista? => dente
+vamo juntar uns lobos e explodir tudo => caca*
+me acompanha numa dungeon? => caca*|time*
+falta um pra fechar o time, vem => time*
+tem um mago me perseguindo, corre => ajuda*
+tô sem vida, segura eles => ajuda*
+arruma uma runa épica pra mim => pedeEu
+tu me venderia teu elmo? => pedeEu
+esse peitoral não serve pra mim, quer? => oferece
+o cajado que te dei quebrou? => presenteQ|equipQ
+tu tem alguma coisa lendária? => equipQ
+quantos recrutas moram na tua cidade? => claQ
+queria fazer parte do teu clã => entraCla
+tu gasta teu ouro com quê? => ouroQ
+quando tu fizer 50 me avisa => faltaNivel|quandoAlcanca|nivel|boaSolta
+tem gente de carne e osso aí? => botQ
+um pão com ovo agora ia bem => fome|comidaEu
+tô fritando um peixe => comidaEu
+qual foi teu almoço? => comidaQ
+minha filha caiu, já volto => jaVolto|susto
+vou atender o entregador => jaVolto
+deu infiltração no meu teto => contaRuim
+levaram minha moto => contaRuim|triste|raiva
+tô mancando desde ontem => doente
+minha garganta tá arranhando => doente
+tenho retorno no médico terça => medico
+meu primeiro salário caiu hoje => conquista|contaBom|feliz
+minha esposa foi promovida => conquista|contaBom
+a feira deu uma fortuna => semGrana|contaRuim
+o cara do banco me fez de palhaço => raiva|contaRuim
+hoje eu tô só alegria => feliz
+sinto falta de quando a gente era criança => saudadeEu|triste|lembra*|familia
+às vezes parece que ninguém me entende => triste
+já li, já comi, já dormi e o dia não acaba => tedio
+o vento quase levou o telhado => clima|susto
+bateu um friozinho gostoso => clima
+o técnico tem que cair => futebol
+vai torcer pra quem na copa? => futebol
+essa série me prendeu => filmeQ
+botei um pagode pra tocar => musicaQ
+faltei no treino de novo => academia
+meu avião pousou agora => viagem|chegueiEu
+tô pensando em fazer uma tatuagem => planoEu
+quero trocar o piso da sala => planoEu
+passei a tarde toda jogando isso => jogoBom|conta
+a neve do mapa ficou show => jogoBom
+três horas caçando e nem uma peça => jogoRuim|contaRuim
+só tem gente forte nessa arena => jogoRuim
+foi tudo embora na forja => forjaRuim
+minha primeira peça mítica => dropEu
+falta nada pro oitenta => upeiEu|faltaNivel
+não sobrou um lobo em pé => mateiEu
+o chefe me pegou no finalzinho => morriEu
+apertei e a skill não sai => bug|lag
+cliquei no baú e nada => bug
+minha internet tá no talo => lag|conta
+tu foge toda vez que eu chamo pro duelo => provoca
+tá com medinho? => provoca
+nunca tive um amigo assim => carinho
+essa roupa ficou bonita em tu => elogio
+tu quebrou meu galho => obrigado
+falei besteira ontem, esquece => desculpa|relaxa|soPergunta
+fica em paz, já passou => relaxa
+pode ser qualquer dungeon => tantoFaz|caca*
+ô, tô falando contigo => demorou
+o que anda acontecendo por aí? => novidade|comoVai
+torcendo pra tu nesse boss => boaSorte
+que ideia boa => boaSolta
+não me diga => serio
+perdão, não entendi => comoAssim
+vou lá que a patroa chamou => tchau|jaVolto
+quantos jogadores tem um time de vôlei? => naoSei
+qual o metal mais caro do mundo? => naoSei
+como faço uma barra de ferro? => sabe
+que bicho dá couro? => sabe
+bom dia => oi // dormiu bem? => comoVai|sono|humorQ // e a sandra? => esposaComo
+acabei de almoçar => comidaEu // e tu, comeu o quê? => comidaQ
+quebrei o pé => doente|contaRuim // tô de gesso => doente|conta|contaRuim
+passei no concurso => conquista // tô feliz demais => feliz // obrigado, irmão => obrigado
+qual tua arma? => armaQ|equipQ // e por que essa? => porQue*|armaQ
+vou viajar amanhã => viagem|planoEu // pra bahia => viagem|conta|outro // te trago um presente => oferece|obrigado|boaSolta
+perdi pro golem => morriEu // de novo => morriEu|conta|contaRuim // ele me odeia => jogoRuim|conta|contaRuim|triste|morriEu
+tá frio aqui => clima // e em aracaju? => clima|mora
+tu tem filho? => filhosQ // e irmão? => familia
+`,
+  m: `
+chegou agora ou já tava aí? => oi|oqueFaz|ateQueHoras|voltei
+tudo sob controle aí? => comoVai
+tô sentindo tua voz meio triste => humorQ|triste
+qual é o plano pra agora? => oqueFaz|novidade|caca*
+tá escondido onde? => ondeTa
+amanhã cedo tu entra? => ateQueHoras
+a sandra ainda aguenta tuas maluquices? => esposaComo|esposa
+o aquiles já tá com quantos anos? => cachorro*
+rosa do deserto pega fácil? => plantas
+na casa nova tu tem escritório? => casaNova
+o lago vai ficar perto da varanda? => casaNova
+hoje teve muita boca pra olhar? => trabalhoHoje
+quebrei um pedaço do canino mordendo gelo => dente
+tenho que usar aparelho depois de velho? => dente
+bora botar esses maws pra correr => caca*
+tô indo pra dungeon, cola? => caca*|time*
+sobra lugar pra mim no grupo? => time*
+me tira daqui, vou cair => ajuda*
+esses três não largam do meu pé, vem => ajuda*
+tem como me passar umas madeiras? => pedeEu
+me adianta uns trocados aí => pedeEu
+caiu dois selos, fica com um => oferece
+aquele elmo que te arrumei serviu? => presenteQ
+com quanto de dano tá tua arma? => equipQ|armaQ
+tua cidade já tem ferreiro? => claQ
+me encaixa no teu clã => entraCla
+tu é mão de vaca com ouro, né? => ouroQ|provoca
+passei de tu no nível? => faltaNivel|nivel
+aposto que tu é só um código => botQ|provoca
+tô a ponto de comer a mesa => fome
+meti dois hambúrgueres pra dentro => comidaEu
+tu almoça que horas? => comidaQ
+meu vô tá me chamando, segura aí => jaVolto
+vou só dar banho na menina => jaVolto
+caiu a tela do meu notebook => contaRuim
+o pneu do carro amanheceu murcho => contaRuim
+tô com um torcicolo danado => doente
+peguei uma gripe daquelas => doente
+vou fazer uma ressonância no joelho => medico|doente
+meu sobrinho entrou na marinha => conquista|contaBom|conta
+consegui juntar pra entrada do apartamento => conquista|contaBom
+só como miojo até o dia cinco => semGrana|comidaEu
+o cara do lado liga o som três da manhã => raiva|contaRuim|musicaQ
+ganhei o dia hoje => feliz|contaBom
+tem dia que dá vontade de chorar => triste
+meu cachorro velhinho se foi => luto|triste
+já arrumei a casa toda de tão parado => tedio
+tá um frio de rachar aqui => clima
+o céu fechou de repente => clima
+tomamos um gol aos quarenta e nove => futebol
+esse técnico não sabe escalar => futebol
+virei a noite vendo série => filmeQ|sono
+aprendi a tocar uma música nova => musicaQ|conquista|contaBom
+subi a serra de bicicleta => academia
+tô no portão de embarque => viagem
+vamos passar o carnaval em olinda => viagem|planoEu
+quero montar uma horta => planoEu|plantas
+nunca joguei nada tão bom => jogoBom
+a cidade de noite fica linda no jogo => jogoBom
+tô há dois dias no mesmo nível => jogoRuim
+esse uivo rei não morre nunca => jogoRuim
+meu cajado voltou pro mais três => forjaRuim
+adivinha quem ganhou um selo mítico => dropEu
+entrei na casa dos noventa => upeiEu
+deitei o golem na primeira => mateiEu
+fomos massacrados na última onda => morriEu
+minha montaria sumiu do nada => bug
+o jogo tá rodando a dez quadros => lag
+no duelo eu te viro do avesso => provoca
+tu não pega nem resfriado => provoca
+a gente é unha e carne => carinho
+tá jogando fino hoje => elogio
+tu foi um anjo comigo => obrigado|elogio|carinho
+passei da conta ontem, perdão => desculpa
+fica sossegado, não foi nada demais => relaxa
+o que tu decidir eu topo => tantoFaz
+acorda, rapaz, tô esperando => demorou
+tem babado novo? => novidade
+vai lá e volta inteiro => boaSorte
+show demais isso => boaSolta
+cê jura? => serio
+fala em português => comoAssim
+bom, vou recolher => tchau
+boa noite, até amanhã de manhã => tchau
+quantos dentes tem um tubarão? => naoSei
+quem fundou são paulo? => naoSei
+pra fazer aço precisa de quê? => sabe
+em que nível dá pra ter clã? => sabe
+gosta de futebol? => gosta*|futebol // e de vôlei? => gosta*|futebol
+morri pro lobo => morriEu // outra vez => morriEu|conta // ele bate demais => jogoRuim|contaRuim|conta
+tá calor aqui => clima // e em salvador? => clima
+comprei um cachorro => comprei|conta|contaBom|cachorro* // ele é filhote => conta|outro // e o teu? => cachorro*
+qual teu nível? => nivel // e quanto falta pro próximo? => faltaNivel|nivel
+tô gripado => doente // já tomei remédio => doente|medico|conta // valeu a preocupação => obrigado
+`,
+  n: `
+fala, campeão, tudo em cima? => oi|comoVai
+como tá sendo teu sábado? => comoVai|trabalhoHoje|novidade
+tá com a cabeça onde hoje? => humorQ|ondeTa|demorou
+que bicho é esse que tu tá matando? => oqueFaz
+tá em qual cidade agora? => ondeTa|mora
+vai largar o jogo que horas? => ateQueHoras
+a sandra tá do teu lado aí? => esposaComo|esposa
+o aquiles ainda corre? => cachorro*
+minhas roseiras encheram de pulgão => plantas
+tem rede na varanda da casa nova? => casaNova
+vai botar pato no lago? => casaNova
+quantas consultas tu fez hoje? => trabalhoHoje
+minha coroa do dente soltou => dente
+mascar chiclete faz mal pro dente? => dente
+vamos dar um pau nuns puglins => caca*
+tô precisando de companhia pra dungeon => caca*|time*
+me convida aí pro grupo => time*
+tô preso no meio dos geadas, socorro => ajuda*
+vou morrer aqui se tu não vier => ajuda*
+me quebra essa, preciso de dez couros => pedeEu
+tu tem alguma poção de sobra? => pedeEu
+essa espada tá encostada, leva => oferece
+já equipou a capa que eu te dei? => presenteQ
+qual a raridade da tua espada? => equipQ|armaQ
+tua cidade tá em que era? => claQ
+aceita gente nova no teu clã? => entraCla|claQ
+quanto tu já juntou de ouro essa semana? => ouroQ
+tu ainda tá longe do meu nível? => faltaNivel|nivel|quandoAlcanca
+responde sinceramente, tu é um programa? => botQ
+não vejo a hora do almoço => fome
+tô lambendo os dedos com esse frango => comidaEu
+tu toma café com açúcar? => comidaQ|gosta*
+vou buscar minha esposa na porta, volto logo => jaVolto
+chegou a pizza, um segundo => jaVolto|comidaEu
+quebrou o eixo do carro na estrada => contaRuim
+manchei minha camisa nova => contaRuim
+não paro de tossir => doente
+meu ouvido tá entupido => doente
+o ortopedista pediu raio x => medico|doente
+minha filha leu a primeira palavra => conquista|contaBom|conta
+me chamaram pra um emprego melhor => conquista|contaBom
+estourei o limite do cartão => semGrana
+o vizinho estacionou na minha garagem de novo => raiva|contaRuim
+tô leve como uma pena hoje => feliz
+ando me sentindo pra baixo faz semanas => triste
+meu casamento tá acabando => triste|contaRuim
+que tarde parada, meu deus => tedio
+choveu granizo e quebrou a telha => clima|contaRuim
+o sol voltou finalmente => clima|contaBom
+perdemos o clássico de virada => futebol
+o árbitro não deu o pênalti => futebol
+tô no último episódio da temporada => filmeQ
+essa banda é boa demais => musicaQ
+fiz cinquenta agachamentos => academia
+tô esperando minha mala na esteira do aeroporto => viagem
+nas férias vou conhecer gramado => viagem|planoEu
+tô querendo comprar uma bicicleta => planoEu
+esse jogo me ganhou de vez => jogoBom
+os efeitos das skills tão bonitos => jogoBom
+esses maws tiram vida demais => jogoRuim
+farmei a noite toda e nada de runa => jogoRuim|contaRuim
+o reforço falhou no último => forjaRuim
+caiu um tomo no primeiro golem => dropEu
+cheguei no setenta e cinco => upeiEu
+passei a dungeon inteira sem cair => mateiEu
+o uivo rei acabou comigo => morriEu
+a porta da dungeon não abre => bug
+tá tudo em câmera lenta aqui => lag
+se eu quiser te derrubo em dois golpes => provoca
+tu tá enferrujado, hein => provoca
+que sorte a minha te ter de irmão => carinho
+tu entende muito desse jogo => elogio
+agradeço demais pela ajuda => obrigado
+me excedi na brincadeira, desculpa => desculpa
+não tem problema nenhum => relaxa
+escolhe tu dessa vez => tantoFaz
+tô no vácuo faz cinco minutos => demorou
+me atualiza das coisas => novidade
+vai dar bom, confia => boaSorte|relaxa|boaSolta
+isso ficou incrível => boaSolta|jogoBom
+tu tá me zoando? => serio
+não peguei o que tu falou => comoAssim
+vou nessa, tô com sono => tchau|sono
+amanhã a gente continua, abraço => tchau|combinado
+quantos continentes existem? => naoSei
+quem inventou o avião? => naoSei
+onde nasce golem? => sabe|ondeLugar
+o que cai do imp? => sabe
+tudo certo? => comoVai // comigo também => respBem|boaSolta|conta // tá jogando muito? => oqueFaz|ateQueHoras|elogio
+gosta de pizza? => gosta* // e de sushi? => gosta*
+tô com dor de cabeça => doente // desde ontem => doente|conta|contaRuim // obrigado por perguntar => obrigado
+meu filho faz dez anos amanhã => aniversario|conta|contaBom|conquista // vai ter bolo => comidaEu|conta|aniversario|contaBom
+matei o boss => mateiEu // caiu uma runa épica => dropEu // vou guardar => conta|planoEu|boaSolta
+tu trabalhou hoje? => trabalhoHoje // muita gente? => trabalhoHoje
+`,
 };
