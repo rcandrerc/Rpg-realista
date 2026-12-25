@@ -267,7 +267,7 @@ func _info(it) -> void:
 	var e := int(it.get("e", 0))
 	var cor: Color = P.cor_item(it)
 	icone.texture = Menu.icone_tex(P.icone_item(it))
-	nome_ui.text = P.nome_item(it)
+	nome_ui.text = Idioma.frase(P.nome_item(it))
 	nome_ui.add_theme_color_override("font_color", cor)
 	if e >= P.reforco_max(it):
 		info_ui.text = Idioma.frase("+%d · no máximo da peça" % e)

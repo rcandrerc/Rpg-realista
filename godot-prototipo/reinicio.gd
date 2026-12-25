@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Idioma = preload("res://idioma.gd") # inglês (idioma.gd)
 # Aviso de reinício do servidor (André 2026-11-12: "um aviso na tela, em cima, meio grande. Toda vez que fosse entrar um
 # merge... aparecer uma contagem, servidor está reiniciando em 10, 9, 8"; e depois: "primeiro o servidor reiniciará em um
 # minuto, e depois uma contagem de 10 segundos", para ninguém entrar numa dungeon e levar a contagem de surpresa).
@@ -130,6 +131,7 @@ func _painel(r: Rect2, a: float) -> void:
 	_tela.draw_style_box(_sb, r)
 
 func _texto(s: String, centro_x: float, base_y: float, tam: int, cor: Color, f: Font = null) -> void:
+	s = Idioma.frase(s) # desenhado direto na tela: o Godot não traduz sozinho
 	var fo: Font = f if f else fonte
 	var w := fo.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 	var p := Vector2(centro_x - w * 0.5, base_y)

@@ -3508,10 +3508,10 @@ func _mostrar_qtd() -> void:
 	var total := {}
 	for c in custo:
 		total[c] = int(custo[c]) * qtd
-	var cada := custo_txt(custo) + ((" · vigor %s" % str(snappedf(vg, 0.1)).replace(".", ",")) if vg > 0.0 else "")
-	var tudo := custo_txt(total) + ((" · vigor %s" % str(snappedf(vg * qtd, 0.1)).replace(".", ",")) if vg > 0.0 else "")
-	txt_qtd_custo.text = Idioma.frase("Cada uma: %s · %s s\nTotal: %s · %s s (dá para %d)" % [cada, str(snappedf(t, 0.1)).replace(".", ","),
-		tudo, str(snappedf(t * qtd, 0.1)).replace(".", ","), mx])
+	var cada := custo_txt(custo) + ((" · vigor %s" % Idioma.decimal(str(snappedf(vg, 0.1)))) if vg > 0.0 else "")
+	var tudo := custo_txt(total) + ((" · vigor %s" % Idioma.decimal(str(snappedf(vg * qtd, 0.1)))) if vg > 0.0 else "")
+	txt_qtd_custo.text = Idioma.frase("Cada uma: %s · %s s\nTotal: %s · %s s (dá para %d)" % [cada, Idioma.decimal(str(snappedf(t, 0.1))),
+		tudo, Idioma.decimal(str(snappedf(t * qtd, 0.1))), mx])
 	txt_qtd_n.text = str(qtd)
 	b_qtd_ok.set_meta("pt", "Criar %d" % qtd) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b_qtd_ok.text = Idioma.frase(str(b_qtd_ok.get_meta("pt")))
@@ -6780,7 +6780,7 @@ func _rotulos_bau(L) -> void:
 			t.visibility_range_end_margin = 1.0
 			t.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			p.no.add_child(t)
-		t.text = nome
+		t.text = Idioma.frase(nome)
 
 func melhorar_bau() -> void:
 	if m.on():
