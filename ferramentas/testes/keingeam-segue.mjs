@@ -3,6 +3,7 @@
 // Uso: node ferramentas/testes/keingeam-segue.mjs
 import { ok, K, mundo, prontos } from './_keingeam-mundo-base.mjs';
 import { DUNGEONS, TOTENS } from '../../shared/dados.js';
+import { terraPe } from '../../shared/keingeam-palavra.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const cena = (dx = 300, time = false, nivel = 40) => {
@@ -38,4 +39,6 @@ const cena = (dx = 300, time = false, nivel = 40) => {
   const ordem = S.ordemOndasKeingeam(C); for (const w of ordem) { const n = C.D.nos[w.no]; Object.assign(o, { x: n.x, z: n.z, y: n.y, vy: 0 }); for (let i = 0; i < 90 && !w.feita && !C.acabou; i++) { o.vida = o.vidaMax; o.morto = false; j.vida = Math.max(j.vida, j.vidaMax * 0.5); o.combateT = S.tempo; W.segundos(2); } }
   dano = Math.round(C.dano.get(K.id) || 0); ok(dano > 0, `lutou lá dentro (dano ${dano}, ${ordem.filter((w) => w.feita).length} de ${ordem.length} salas)`); ok(ordem.every((w) => w.feita), 'as salas foram vencidas com ele no time');
   for (let i = 0; i < 90 && j.corrida; i++) W.segundos(2); ok(!j.corrida && !j.caverna, 'abriu o baú e saiu'); ok(k.junto?.tarefa === 'seguir', 'lá fora continua seguindo'); }
+// 4) a passagem para o Juncal (z 280 a 330) é chão que o mapa não numera: não é outra ilha, ele segue andando (ensaio 25/12)
+{ const { W, S, k, j, o, fala, poe } = cena(20, true); poe(13, 330); Object.assign(j, { x: 8, z: 292, y: S.terreno.altura(8, 292, 60), leveRota: null }); ok(terraPe(8, 292) === terraPe(319, 556), 'a passagem conta como a mesma terra'); fala('me segue'); for (let i = 0; i < 30 && !k.junto?.chegou; i++) W.segundos(1); ok(k.junto?.chegou && dist(o, j) < 15, `na passagem: chegou em mim (${dist(o, j) | 0} m)`); }
 console.log('keingeam-segue: fim');
