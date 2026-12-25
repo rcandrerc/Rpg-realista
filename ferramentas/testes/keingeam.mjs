@@ -109,6 +109,24 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   ok(a.fala === b.fala && a.atraso === b.atraso, 'salvo e carregado: segue igual');
 }
 
+// 9a) o horário (André 25/12): entra à meia-noite em ponto todo dia, nunca joga das 16h à meia-noite, umas 7 h por dia
+{
+  const zero = Date.parse('2026-12-26T03:00:00Z'), k = new Keingeam(null, 21); let horas = 0, manhas = 0, ruim = 0, tarde = 0, buraco = 0;
+  for (let d = 0; d < 60; d++) {
+    const z = zero + d * DIA; k.s.cla = d > 5 ? 'Teste' : null; const l = k.acordar(z).sessoes;
+    if (l[0].de !== z || l[1].de !== l[0].ate) ruim++;
+    for (const x of l) { horas += (x.ate - x.de) / H; if (x.ate > z + 15 * H || (x.de > z + 5 * H && x.de < z + 8 * H)) tarde++; }
+    if (l.length > 2) manhas++;
+    if (l.every((x) => KEINGEAM.jogo.cidade.sessoes.includes(x.o))) buraco++;
+  }
+  ok(!ruim, 'entra à meia-noite em ponto e joga a madrugada direto'); ok(!tarde, 'nunca joga de tarde nem de noite antes da meia-noite');
+  ok(horas / 60 > 6 && horas / 60 < 8, `joga umas 7 h por dia (${(horas / 60).toFixed(1)} h)`); ok(manhas > 30 && manhas < 60, `volta de manhã em parte dos dias (${manhas} de 60)`);
+  ok(!buraco, 'todo dia tem uma vez fora da cidade');
+  const v = new Keingeam(null, 22); v.acordar(zero); v.s.dia.v = 1; v.s.dia.sessoes = [{ de: zero + 19 * H, ate: zero + 22 * H, o: 'cacar' }];
+  ok(v.acordar(zero + H).sessoes[0].de === zero, 'o dia salvo com o horário velho já muda para o novo');
+  const w = new Keingeam(null, 23), D = w.acordar(zero); w.passo(zero + 1000, []); const m = D.sessoes[0].ate; const s1 = w.passo(m + 1000, []);
+  ok(w.s.online && !s1.some((a) => a.tipo === 'saiu'), 'troca de atividade no meio da madrugada sem sair do jogo');
+}
 // 9b) sessão extra (KEINGEAM.dia.extras): entra fora da agenda e sai quando acaba
 {
   KEINGEAM.dia.extras = [{ de: '2026-12-25T06:00:00Z', ate: '2026-12-25T07:00:00Z', o: 'cacar' }];

@@ -1977,7 +1977,9 @@ export const KEINGEAM = {
   memoria: { dias: 7, fundo: 3, porPessoa: 60, fundoMax: 200, puxa: 0.3, deNovo: 0.5 },
   // André 24/12 03:23 BRT: "quero que ele pegue nível para eu poder fazer as coisas do meu nível com ele" -> joga mais
   // (sessões [2, 4] x [40, 150] min viraram [3, 5] x [60, 180]) e maratona extra no dia 24 (janelas em extras)
-  dia: { acorda: [7, 10], sessoes: [3, 5], sessao: [60, 180], ultimaAte: 25, // h, sessões no dia, min, hora (25 = 1h da manhã)
+  // André 25/12 02:39 BRT: "queria que ele começasse a jogar à meia-noite. Horário fixo... de 4 até meia-noite... não queria
+  // que ele jogasse esse horário" -> madrugada todo dia e, em parte dos dias, a manhã (hora de Brasília; substitui o sorteio acima)
+  dia: { v: 2, entra: 0, noite: [3.7, 4.6], manha: { chance: 0.75, de: [8, 9.5], dura: [2.5, 4.5], ate: 14 }, // v: muda junto com o horário; entra: h; noite e dura: horas de jogo; de: h em que volta; ate: h em que sai no máximo
     // sessão extra fora da agenda, a pedido do André (exceção, não muda a regra do dia). Datas em UTC.
     // André 2026-12-24 01:09 BRT: "Só bota pra ele logar agora pra fazer um teste" -> online até 05:00 de Brasília.
     extras: [{ de: '2026-12-24T04:00:00Z', ate: '2026-12-24T08:00:00Z', o: 'cacar' },
