@@ -12,7 +12,7 @@
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
 import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, milhoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot, materialEvoluirClaBot, EVOLUIR_BOT, materialPasseClaBot, DUNGEON_CLA } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
-import { nivelBonusCidade, zonaCidade, raioCidade, raioUsado } from './cidade.js';
+import { nivelBonusCidade, requisitosBonusCidade, zonaCidade, raioCidade, raioUsado } from './cidade.js';
 import { baseDoClaDe } from './regra-bot.js'; // o Bônus do clã só vale o nível que a cidade sustenta
 import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, VILAS_MUNDO, LIA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla, CIDADE } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
@@ -2124,7 +2124,7 @@ export const Cla = {
   // retrato dos clãs bot (diagnóstico, só leitura; /npcs.json com crachá, André 2026-12-01: "mapeie os geadas, o que eles
   // estão fazendo"): por clã, o líder e cada membro com lugar, ordem, o que a cabeça está fazendo e o recado do status
   retratoClasNpc() {
-    const CLR = TOTENS.lista.find((t) => t.id === 'clareira') || { x: 0, z: 0 }, r = (v) => Math.round(v);
+    const CLR = TOTENS.lista.find((t) => t.id === 'clareira') || { x: 0, z: 0 }, r = (v) => Math.round(v), porTipo = (l) => { const o = {}; for (const p of l || []) o[p.t] = (o[p.t] | 0) + 1; return o; };
     const um = (x, m) => {
       const a = x.amiga; if (!a) return { id: x.AMIGA.id, noMundo: false };
       const ia = a.ia || {}, av = ia.av, vg = a.prog?.vigor;
@@ -2137,7 +2137,8 @@ export const Cla = {
     return CLAS_NPC.map((C) => {
       const E = this.clasNpc?.[C.id] || {}, ctxs = this.amigosIa.filter((x) => x.AMIGA.id === C.lider || x.AMIGA.clanpc === C.id || (C.membros || []).includes(x.AMIGA.id));
       // a cidade no mundo: lugar, zona, raio da terra e até onde os prédios chegam (usa > raio = tem prédio fora do limite); null = sem cidade no chão
-      const B = this.basesCla?.['n' + C.id], cidade = B ? { x: B.x, z: B.z, zona: zonaCidade(B.x, B.z), raio: raioCidade(B), usa: raioUsado(B), predios: (B.cidade?.pr || []).length, totem: ((p) => (!p ? 'não tem' : p.obra > 0 ? `em obra (${Math.ceil(p.obra)} h${p.f && Object.keys(p.f).length ? ', falta ' + JSON.stringify(p.f) : ''})` : 'pronto'))((B.cidade?.pr || []).find((p) => p.t === 'totem')), falta: this.requisitosEraCidade?.(B)?.filter((q) => !q[1]).map((q) => q[0]) || null } : null;
+      const B = this.basesCla?.['n' + C.id], cidade = B ? { x: B.x, z: B.z, zona: zonaCidade(B.x, B.z), raio: raioCidade(B), usa: raioUsado(B), predios: (B.cidade?.pr || []).length, totem: ((p) => (!p ? 'não tem' : p.obra > 0 ? `em obra (${Math.ceil(p.obra)} h${p.f && Object.keys(p.f).length ? ', falta ' + JSON.stringify(p.f) : ''})` : 'pronto'))((B.cidade?.pr || []).find((p) => p.t === 'totem')), falta: (this.requisitosEraCidade?.(B) || requisitosBonusCidade(B))?.filter((q) => !q[1]).map((q) => q[0]) || null,
+        pr: porTipo((B.cidade?.pr || []).filter((p) => !(p.obra > 0))), obras: porTipo((B.cidade?.pr || []).filter((p) => p.obra > 0)), guardados: porTipo(B.cidade?.gd) } : null; // por tipo (André 2026-12-25: "elas tiveram que refazer o quê?")
       return { id: C.id, nome: C.n, cidade, raca: C.raca || null, nv: E.nv | 0, cofre: E.cofre | 0, recrutas: (E.m || []).length, contrataMin: E.prox ? Math.round((E.prox - Date.now()) / 60000) : null, cofreBaixo: E.m ? this.cofreBaixoNpc(C, E) : null, carNao: E.carNao || null, carMat: this.carMatNpc(C, E), log: (E.log || []).slice(-6), rotasStats: this.statsRotasNpc(E), comb: this.combDiagNpc(C, E), caravana: E.car ? { fase: E.car.fase, A: E.car.A, B: E.car.B, feitos: E.car.feitos, entregues: E.car.entregues } : null,
         membros: ctxs.map((x) => ({ ...um(x, (E.m || []).find((m) => m.id === x.AMIGA.id)), papel: x.AMIGA.id === C.lider ? 'lider' : x.AMIGA.clanpc ? 'recruta' : 'fixo' })) };
     });

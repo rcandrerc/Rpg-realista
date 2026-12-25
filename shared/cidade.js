@@ -142,11 +142,11 @@ export function requisitosBonusCidade(B) {
 }
 // o próximo prédio que falta para a Era (o líder bot constrói este): tipo ou null. Na última Era valem os pedidos da anterior:
 // a Capital que ficou sem um deles (pedido novo, como o Totem, ou cidade refeita) constrói, senão perde o Bônus (André 2026-12-25)
-function faltaPredioEra(B) {
+function faltaPredioEra(B, menos = null) {
   let era = eraCidade(B); while (era > 1 && !CIDADE.eras[era]?.subir) era--;
   const C = B.cidade, S = CIDADE.eras[era]?.subir; if (!S) return null;
   const tem = (f) => (C.pr || []).filter((p) => f(p.t)).length; // em obra também conta: já vai ficar pronto
-  for (const t of prediosDaEra(era)) if (!tem((q) => q === t)) return t;
+  for (const t of prediosDaEra(era)) if (t !== menos && !tem((q) => q === t)) return t;
   if (S.grandes && tem(ehGrande) < S.grandes) return 'casa_grande';
   if (S.casas && tem(ehCasa) < S.casas) return 'casa';
   return null;
@@ -155,8 +155,8 @@ function faltaPredioEra(B) {
 // o próximo prédio que o líder bot faz: o que a Era pede e, com a cidade já na Era do prédio, a Casa do Comércio (André
 // 2026-12-23: ela virou pré-requisito da Aldeia para a Vila; quem já tinha passado dela ficava sem, e sem ela não há leilão
 // nem Guilda no mundo). Vale para a cidade de qualquer clã bot
-function proximoPredioBot(B) {
-  const t = faltaPredioEra(B); if (t) return t;
+function proximoPredioBot(B, menos = null) {
+  const t = faltaPredioEra(B, menos); if (t) return t;
   // e a Forja do Clã (André 2026-12-23: ela se constrói como os outros prédios; antes vinha pronta no Nv 4)
   for (const k of ['comercio', 'forja']) {
     const T = CIDADE.predios[k];
@@ -164,6 +164,10 @@ function proximoPredioBot(B) {
   }
   return null;
 }
+
+// a obra da vez do líder bot (uma por vez; a do Totem anda junto, por fora) e se ainda há outro prédio além do Totem por fazer
+const obraDaVez = (C) => (C.pr || []).find((p) => p.obra > 0 && p.t !== 'totem');
+const outroPredioBot = (B) => !!obraDaVez(B.cidade) || !!proximoPredioBot(B, 'totem');
 
 // o giro (0 a 3) que vira a porta (+z do modelo) para o centro da cidade (André 2026-12-18: "as portas estão contra")
 export const portaParaCentro = (lx, lz) => ((Math.round(Math.atan2(-lx, -lz) / (Math.PI / 2)) % 4) + 4) % 4;
@@ -1016,37 +1020,59 @@ export const Cidade = {
     const C = B?.cidade; if (!C) return {};
     const itens = (o) => { const r = {}; for (const [m, n] of Object.entries(o || {})) { const k = CIDADE.itemDe[m] || m; if (n > 0) r[k] = (r[k] | 0) + Math.ceil(n); } return r; };
     if (C.gov) return C.gov.fim ? {} : Object.fromEntries(this.govFalta(C));
-    const ob = (C.pr || []).find((p) => p.obra > 0);
+    const ob = obraDaVez(C);
     if (ob) return faltaObra(ob) ? itens(ob.f) : {};
-    const t = proximoPredioBot(B);
+    const T = (C.pr || []).find((p) => p.t === 'totem' && faltaObra(p)), t = proximoPredioBot(B);
+    if (!t && T) return itens(T.f);
     return t ? itens(CIDADE.predios[t].custo) : {};
   },
   // o líder bot constrói (parte do "cuidar do clã"): uma obra por vez, o próximo prédio que a Era pede, no primeiro lugar livre.
   // Entrega do baú do clã; o que faltar depois de obraGov.botCompraH h ele compra com o cofre (obraGov.ouro por unidade)
+  // O Totem não espera a vez (André 2026-12-25: "podia até não ter o material, mas por que elas não começaram?"): do nível dele em
+  // diante a obra abre junto com a dos outros prédios. Enquanto falta outro prédio, o baú do clã é dos outros, e o material do
+  // Totem é comprado no mesmo prazo. Prédio guardado (C.gd) volta para o chão de graça antes de fazer um novo
   obraBotCidade(B, E, CN, agora = Date.now()) {
-    const C = B.cidade, O = CIDADE.obraGov, ob = (C.pr || []).find((p) => p.obra > 0);
-    if (ob) {
+    const C = B.cidade, O = CIDADE.obraGov; let mudou = this.reporGuardadosBot(B, agora);
+    for (const ob of (C.pr || []).filter((p) => p.obra > 0)) {
+      if (!faltaObra(ob)) continue;
       // anota no registro do clã (relatório 9h 25/12: o Baú do Clã esvaziava de pedra e ferro na obra sem nada anotado, e o
       // alarme "material sumiu do clã" disparava 29 vezes por dia; agora o André vê no registro para onde foi o material)
-      const ent = faltaObra(ob) ? this.entregarObraDe(ob, [E.bau]) : 0; let mudou = ent > 0;
+      const ent = ob.t === 'totem' && outroPredioBot(B) ? 0 : this.entregarObraDe(ob, [E.bau]);
+      if (ent > 0) mudou = true;
       if (ent && E.log) this.logCla(E, `${ent} de material do Baú do Clã entregue na obra (${CIDADE.predios[ob.t].nome})`);
       if (faltaObra(ob) && agora - (ob.c || agora) >= O.botCompraH * HORA) {
         const preco = Object.values(ob.f).reduce((s, n) => s + n * O.ouro, 0);
         if (this.pagarCofreNpc?.(E, this.liderNpc?.(CN), preco)) { delete ob.f; if (E.log) this.logCla(E, `Material da obra (${CIDADE.predios[ob.t].nome}) comprado`, -preco); mudou = true; }
       }
-      if (mudou) this.avisarBases?.();
-      return mudou;
     }
-    const t = proximoPredioBot(B); if (!t) return false;
-    const raio = raioCidade(B);
+    if (mudou) this.avisarBases?.();
+    // uma obra por vez, fora o Totem
+    const t = obraDaVez(C) ? null : proximoPredioBot(B);
+    if (t && this.porPredioBot(B, t, agora)) mudou = true;
+    if (t !== 'totem' && eraCidade(B) >= CIDADE.predios.totem.era && !C.pr.some((p) => p.t === 'totem') && this.porPredioBot(B, 'totem', agora)) mudou = true;
+    return mudou;
+  },
+  // o prédio t no primeiro lugar livre, do centro para fora, com a porta para o centro
+  porPredioBot(B, t, agora) {
+    const raio = raioCidade(B), guardado = (B.cidade.gd || []).some((g) => g.t === t);
     for (let d = 8; d <= raio; d += 2) {
       const n = Math.max(8, Math.round(2 * Math.PI * d / 4));
       for (let i = 0; i < n; i++) {
         const a = (i / n) * 2 * Math.PI, lx = Math.round(Math.cos(a) * d), lz = Math.round(Math.sin(a) * d), r = portaParaCentro(lx, lz);
-        if (!motivoPredio(B, t, lx, lz, r)) return this.porPredio(B, { t, x: B.x + lx, z: B.z + lz, r, agora });
+        if (!motivoPredio(B, t, lx, lz, r, -1, false, guardado)) return this.porPredio(B, { t, x: B.x + lx, z: B.z + lz, r, agora });
       }
     }
     return false;
+  },
+  // os prédios guardados da cidade bot voltam para o chão, como estavam (o jogador faz isso pelo martelo). Sem lugar para nenhum:
+  // só procura de novo quando a cidade mudar
+  reporGuardadosBot(B, agora) {
+    const C = B.cidade, chave = () => `${B.x},${B.z},${B.nv}|${(C.pr || []).length}|${C.gd?.length || 0}`, sem = (this._semLugarGuardado ||= {});
+    if (!C.gd?.length || sem[B.k] === chave()) return false;
+    let voltou = false;
+    for (const t of new Set(C.gd.map((g) => g.t))) while ((C.gd || []).some((g) => g.t === t) && this.porPredioBot(B, t, agora)) voltou = true;
+    if (C.gd?.length) sem[B.k] = chave();
+    return voltou;
   },
   // ---------- a obra da Casa do Governador (CIDADE.obraGov) ----------
   // cidade nova: a Casa do Governador em obra
