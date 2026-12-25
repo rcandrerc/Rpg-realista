@@ -1444,6 +1444,7 @@ func aquecer_fim() -> void:
 		return
 	m.P.cla = _aq_cla
 	_aq_cla = null
+	_cla_largar() # os 10 recrutas de exemplo não ficam guardados para a primeira abertura jogar fora
 	fechar()
 	aba = "status"
 	layer = _aq_camada
@@ -1452,6 +1453,32 @@ func aquecer_fim() -> void:
 	_aquecendo = false
 	_cla_vivos = {}
 	_cla_chave = ""
+
+# tira do conteúdo todos os blocos da aba Clã, os escondidos também (_cla_esconder)
+func _cla_largar() -> void:
+	for c in conteudo.get_children():
+		if c.has_meta("cla_chave"):
+			conteudo.remove_child(c)
+			c.queue_free()
+
+# A aba Clã de verdade montada atrás da capa da entrada (online.gd _soltar_capa), uma vez: a primeira abertura no jogo
+# levava 300-450 ms no Poco (25/12) e agora acha os blocos prontos (_cla_por), como na volta de outra aba. Abre e fecha
+# na mesma chamada: nada aparece e nada vai ao servidor. true = montou agora (quem chamou espera mais um quadro com a
+# capa, para a arrumação e os textos também ficarem atrás dela).
+var _cla_preparada := false
+func preparar_cla() -> bool:
+	if _cla_preparada or _aquecendo or aberto() or raiz == null or vendo_recruta() or not m.on():
+		return false
+	var C = m.P.cla
+	if not (C is Dictionary) or not (C.get("m") is Array) or not (C.get("eu") is Dictionary):
+		return false # o clã ainda não chegou, ou não tem clã
+	_cla_preparada = true
+	_mostrar_raiz()
+	aba = "cla"
+	atualizar()
+	_esconder_raiz()
+	aba = "status"
+	return true
 
 # rolar a lista arrastando o dedo (em cima de qualquer coisa: linha, botão, texto)
 func _input(ev: InputEvent) -> void:
