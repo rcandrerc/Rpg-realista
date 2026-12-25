@@ -1347,7 +1347,7 @@ export const Amiga = {
     if (enc && !enc.pronta && contarRec(j.prog.mochila, enc.item) - enc.base >= enc.n) return voltar(); // juntou tudo
     if (foraDeHora || livres < A.mochilaLivre || t >= av.ate) return voltar(foraDeHora ? 'hora' : livres < A.mochilaLivre ? 'mochila' : 'tempo');
     if (!enc && this.vigorLivreAmiga(j) < 1) { av.semColeta = true; return voltar('vigor'); } // Livre: os 80% ficam para o clã
-    const bate = this.primeiroInimigo(j, (e) => !e.morto && !e.treino && e.vez === j.id && Math.hypot(e.x - j.x, e.z - j.z) < 6); // = inimigosDe(j).find, sem montar a lista
+    const bate = this.primeiroInimigo(j, (e) => !e.morto && !e.treino && e.vez === j.id && Math.hypot(e.x - j.x, e.z - j.z) < 6, 6); // = inimigosDe(j).find, sem montar a lista
     if (bate) { if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null); if (!this.cerebroAmiga(j, j, bate)) this.pararAmiga(j); if (ia.cer?.faca === 'fugir') voltar('luta'); return; }
     if (j.pesca) return this.pescandoAmiga(j);
     if (j.coleta || j.fabrica) return this.pararAmiga(j);
@@ -4777,7 +4777,7 @@ const PROPRIOS = ['AMIGA', 'amiga', 'amigaDono', 'amigaFalam', 'amigaFora'];
 export function contextoDeAmigo(sim, def) {
   const own = { AMIGA: def, amiga: null, amigaDono: null, amigaFalam: new Set(), amigaFora: null };
   return new Proxy(sim, {
-    get: (t, k) => (PROPRIOS.includes(k) ? own[k] : Reflect.get(t, k)),
+    get: (t, k) => (k === 'amiga' || k === 'AMIGA' || k === 'amigaDono' || k === 'amigaFalam' || k === 'amigaFora' ? own[k] : t[k]), // os PROPRIOS, um a um (roda a cada leitura)
     set: (t, k, v) => { if (PROPRIOS.includes(k)) own[k] = v; else t[k] = v; return true; },
     has: (t, k) => PROPRIOS.includes(k) || k in t,
   });

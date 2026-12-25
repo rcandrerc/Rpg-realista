@@ -469,6 +469,8 @@ export class MapaContado extends Map {
   delete(k) { this.mudou++; return super.delete(k); }
   clear() { this.mudou++; return super.clear(); }
 }
+const CEL_JOG = 16; // m: lado da célula de quem está perto de jogador (posJogadores)
+const celJog = (x, z) => ((Math.floor(x / CEL_JOG) & 127) << 7) | (Math.floor(z / CEL_JOG) & 127);
 const CEL_INIM = 24; // m: lado da célula da grade de monstros (posInimigos)
 export class Simulacao {
   constructor(mapa) {
@@ -615,7 +617,7 @@ export class Simulacao {
     const n = this.mapa.nascimento;
     const j = this.novoCorpo({ id, tipo: 'jogador', nome: nome || 'Andarilho', x: n.x + (Math.random() - 0.5) * 3, z: n.z + (Math.random() - 0.5) * 3,
       vida: HEROI.vida, vidaMax: HEROI.vida, mana: HEROI.mana, build: [...BUILD_PADRAO], cds: {}, entrada: { mx: 0, mz: 0, correr: false },
-      fila: null, modo: 'Espada', missoes: {}, falas: {}, sta: 0, staT: 0, semFolego: false, seguida: { k: 1, t: -9 }, combateAte: 0, ciente: false, coleta: null, coletas: {}, pulos: 0, puloT: 9, mortal: 0, pouso: 0, empurra: 0, bloqueado: false, arrancada: null, arrancadaNoAr: false, combos: {},
+      fila: null, modo: 'Espada', missoes: {}, falas: {}, sta: 0, staT: 0, semFolego: false, seguida: { k: 1, t: -9 }, combateAte: 0, ciente: false, coleta: null, coletas: {}, pulos: 0, puloT: 9, mortal: 0, pouso: 0, empurra: 0, bloqueado: false, arrancada: null, arrancadaNoAr: false, combos: {}, semGuerraAte: 0,
       visual: visualValido(visual) ? visual : PERSONAGEM_PADRAO, podeCriar: !!podeCriar });
     if (aparencia) j.aparencia = aparenciaValida(aparencia);
     j.conta = conta != null ? 'c' + conta : 'n:' + j.nome; // dono do lote (sem contas: o nome)
@@ -938,6 +940,7 @@ export class Simulacao {
     const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
     if (!jog && this._janelaPos) { // no laço dos monstros comuns (passo): os jogadores da cópia compacta, na mesma ordem (posJogadores)
       const P = this.posJogadores(), l = P.l, xz = P.xz, cx = c.x, cz = c.z;
+      if (md <= CEL_JOG && !P.perto[celJog(cx, cz)]) return null; // nenhum jogador nas células em volta (quase todo monstro, quase sempre)
       for (let i = 0, k = 0; i < l.length; i++, k += 2) {
         const dx = xz[k] - cx, dz = xz[k + 1] - cz; // distAbaixo(o, c, md) com o x e o z de o lidos da cópia
         if (dx * dx + dz * dz > md * md * 1.000000001) continue;
@@ -971,8 +974,14 @@ export class Simulacao {
     let P = this._posJog;
     if (!P) {
       const l = [...this.jogadores.values()], xz = new Float64Array(l.length * 2);
-      for (let i = 0; i < l.length; i++) { xz[2 * i] = l[i].x; xz[2 * i + 1] = l[i].z; }
-      P = this._posJog = { l, xz };
+      // perto: as células de CEL_JOG m com jogador nelas ou coladas nelas (25/12). A tabela dá a volta (células a quilômetros
+      // caem na mesma casa): marcada só quer dizer "olhe a lista"; vazia é certeza de ninguém a menos de CEL_JOG m
+      const perto = this._pertoJog ||= new Uint8Array(16384); perto.fill(0);
+      for (let i = 0; i < l.length; i++) {
+        const x = xz[2 * i] = l[i].x, z = xz[2 * i + 1] = l[i].z;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) perto[celJog(x + a * CEL_JOG, z + b * CEL_JOG)] = 1;
+      }
+      P = this._posJog = { l, xz, perto };
     }
     return P;
   }
@@ -999,10 +1008,18 @@ export class Simulacao {
   // o primeiro de inimigosDe(c) que passa em f: o mesmo que inimigosDe(c).find(f), sem montar a lista (2026-12-07, desempenho
   // do servidor: o bot coletando pergunta "quem está me batendo?" todo passo, e cada lista passava pelos ~540 monstros).
   // f(o) só lê e vem antes da regra; o repetido no fim da lista nunca é o primeiro
-  primeiroInimigo(c, f) {
+  // raio: f só aceita monstro a menos de raio m de c; com os bots pensando, só as células em volta (25/12)
+  primeiroInimigo(c, f, raio = 0) {
     if (c.sp?.missao) return this.inimigosDe(c).find(f); // monstro de missão (emboscada das Missões de Reputação): a lista inteira
     const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
-    for (const o of jog ? this.inimigos : this.jogadores.values()) if (f(o) && ehAlvo(this, o, jog, sub, cr, T)) return o;
+    if (raio && jog && this._janelaInim) {
+      const Q = this.posInimigos(), l = Q.l; let mi = Infinity; // o primeiro na ordem da lista: o menor índice
+      for (let cx = Math.floor((c.x - raio) / CEL_INIM), fx = Math.floor((c.x + raio) / CEL_INIM); cx <= fx; cx++) for (let cz = Math.floor((c.z - raio) / CEL_INIM), fz = Math.floor((c.z + raio) / CEL_INIM); cz <= fz; cz++) {
+        const q = Q.cel.get(cx * 65536 + cz); if (!q) continue;
+        for (const i of q) { if (i >= mi) break; const o = l[i]; if (f(o) && ehAlvo(this, o, jog, sub, cr, T)) { mi = i; break; } }
+      }
+      if (mi < Infinity) return l[mi];
+    } else for (const o of jog ? this.inimigos : this.jogadores.values()) if (f(o) && ehAlvo(this, o, jog, sub, cr, T)) return o;
     if (!jog) return undefined;
     if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto && f(o)) return o; }
     if (c.pvp) { for (const o of this.inimigosArena(c)) if (f(o)) return o; return undefined; }
@@ -5036,7 +5053,27 @@ export class Simulacao {
         const ez = cz - xz[k + 1]; if (ez > M || ez < -M) continue;
         um(l[i]); cx = c.x; cz = c.z;
       }
+    } else if (this._janelaMob) { // no laço dos monstros (passo): o longe lido da cópia (posMobs), em dia com cada um que já andou
+      const Q = this.posMobs(), l = Q.l, xz = Q.xz;
+      let cx = c.x, cz = c.z;
+      for (let i = 0, k = 0; i < l.length; i++, k += 2) {
+        const ex = cx - xz[k]; if (ex > M || ex < -M) continue;
+        const ez = cz - xz[k + 1]; if (ez > M || ez < -M) continue;
+        um(l[i]); cx = c.x; cz = c.z;
+      }
     } else for (const o of this.inimigos) um(o);
+  }
+  // o x e o z de cada monstro lado a lado, para o esbarrão entre monstros (25/12: com 3 grupos por campo são ~1.700, e cada
+  // um que anda olhava todos espalhados na memória). Só no laço dos monstros (this._janelaMob): nele cada um só mexe em si, e
+  // o laço põe em dia o lugar de quem acabou de andar. Quem nasce ou sai muda o tamanho da lista: refeita
+  posMobs() {
+    let Q = this._posMob; const L = this.inimigos;
+    if (!Q || Q.L !== L || Q.l.length !== L.length) {
+      const l = L.slice(), xz = new Float64Array(l.length * 2);
+      for (let i = 0; i < l.length; i++) { xz[2 * i] = l[i].x; xz[2 * i + 1] = l[i].z; }
+      Q = this._posMob = { L, l, xz };
+    }
+    return Q;
   }
   mover(c, dx, dz) {
     if (c.tipo === 'jogador') return this.moverJogador(c, dx, dz); if (c.treino) return; c.x += dx; c.z += dz; this.colidir(c);
@@ -5278,7 +5315,8 @@ export class Simulacao {
     vencidos.forEach((t) => t.fn());
 
     const agoraMs = Date.now();
-    for (const c of this.todos()) {
+    const monstros = this.inimigos.slice(); // a lista de agora: quem nascer aqui só entra no próximo passo
+    for (const c of [...this.jogadores.values()]) {
       if (c.bot && c.tipo === 'jogador' && !c.loreBot) this.loreDoBot(c); // Lore do bot, sorteada uma vez
       if (c.prog?.banq && c.prog.banq.ate <= agoraMs) { delete c.prog.banq; c.progSujo = true; this.aplicarStatus(c); this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: `O buff ${JANTAR.buff.nome} acabou` }); } // jantar do clã (shared/jantar.js)
       if (c.prog?.xp2 && c.prog.xp2.ate <= agoraMs) { delete c.prog.xp2; c.progSujo = true; this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: 'A Poção de XP acabou' }); } // Loja da Arena
@@ -5291,6 +5329,10 @@ export class Simulacao {
           if (c.fila) { const f = c.fila; c.fila = null; if (f.ate >= this.tempo) { if (f.q) this.usarHabQ(c.id, f.q); else this.usarHabilidade(c.id, f.i); } }
         }
       }
+    }
+    for (const c of monstros) { // monstro só tem o empurrão e a trava (25/12: são ~1.750; buff, poção, Lore e fila são de jogador)
+      if (c.dash && c.dash.t > 0) { this.mover(c, c.dash.vx * dt, c.dash.vz * dt); c.dash.t -= dt; }
+      if (c.trava > 0 && c.trava !== Infinity) { c.trava -= dt; if (c.trava <= 0) { c.trava = 0; c.acao = null; } }
     }
     this.passoPatente(); // Patente de Guerra (shared/patente.js): o mês virou?
     this.passoReputacao(); // ajuda de clã aliado: o bloco de 30 min acabou, ele sai do time (shared/reputacao.js)
@@ -5318,14 +5360,18 @@ export class Simulacao {
     // o monstro comum procura o jogador mais perto na cópia das posições (posJogadores): no passo dele nenhum jogador anda (ele
     // só mexe nele mesmo, e o golpe acerta depois, num timer do próximo passo). O boss de mundo empurra e puxa: com ele a
     // cópia não vale e é refeita depois
-    this._posJog = null;
+    this._posJog = null; this._posMob = null;
+    let im = 0;
     for (const e of this.inimigos) {
       const comum = !e.bm;
-      this._janelaPos = comum;
-      try { this.passoInimigo(e, dt); } finally { this._janelaPos = false; }
+      this._janelaPos = comum; this._janelaMob = comum && !TIPOS_INIMIGO[e.tipo]?.skills; // quem lança skill pode mexer nos outros
+      try { this.passoInimigo(e, dt); } finally { this._janelaPos = this._janelaMob = false; }
       if (!comum) this._posJog = null;
+      if (!comum || TIPOS_INIMIGO[e.tipo]?.skills) this._posMob = null;
+      else if (this._posMob) { const Q = this._posMob; if (Q.l[im] === e) { Q.xz[2 * im] = e.x; Q.xz[2 * im + 1] = e.z; } else this._posMob = null; }
+      im++;
     }
-    this._posJog = null;
+    this._posJog = null; this._posMob = null;
     this.passoCacas(dt);
     this.passoCaixa(dt); // livro-caixa da economia (André 2026-11-16)
     this.passoBosses(dt); // bosses de mundo (André 2026-11-11)
@@ -5477,7 +5523,7 @@ export class Simulacao {
     if (b.vez && (!alvo || alvo.id !== b.vez || dist(alvo, b) > 5)) b.vez = null; // largou a vez de bater
     // no máximo CI.aoMesmoTempo monstros batem no mesmo herói; os outros rodeiam esperando a vez
     const folga = alvo && !b.vez && (b.folgaAte || 0) > this.tempo; // acabou de passar a vez: recua um pouco
-    const esperando = alvo && !b.vez && (folga || this.inimigos.filter((o) => o !== b && !o.morto && o.vez === alvo.id).length >= CI.aoMesmoTempo);
+    const esperando = alvo && !b.vez && (folga || this.vezesCheias(b, alvo.id, CI.aoMesmoTempo));
     if (alvo && esperando && dist(alvo, b) < CI.roda + 1.2) {
       this.virarPara(b, alvo);
       const d = dist(alvo, b), lado = (b.v % 2 ? 1 : -1), perto = (d - CI.roda) * 1.5;
@@ -5522,6 +5568,12 @@ export class Simulacao {
       this.mover(b, Math.sin(b.ry) * v * dt, Math.cos(b.ry) * v * dt);
       b.anim = longe ? 'Run' : 'Walk';
     } else b.anim = A.swordIdle;
+  }
+  // já há n monstros vivos, fora o b, com a vez de bater em id? (para no n-ésimo, sem montar lista)
+  vezesCheias(b, id, n) {
+    if (n <= 0) return true;
+    for (const o of this.inimigos) if (o.vez === id && o !== b && !o.morto && --n <= 0) return true;
+    return false;
   }
   passoProjeteis(dt) {
     let Q = null; // o x e o z de todos os corpos (lugaresTiro): lidos quando o primeiro tiro procura, e de novo depois de cada golpe

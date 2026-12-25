@@ -41,7 +41,13 @@ export function pisoVigorOrdem(vMax) { return CARAVANA.vigorPiso * vMax; }
 
 // ---------- MORAL DO DIA (MORAL.dia) ----------
 // o dia de Brasília (vira à meia-noite): o mesmo do contador de grind (a.grind)
-export const diaBrasilia = (t = Date.now()) => new Date(t - 3 * 3600e3).toISOString().slice(0, 10);
+// (a data de um dia é escrita uma vez: perguntam centenas de vezes por passo)
+let diaN = NaN, diaTxt = '';
+export const diaBrasilia = (t = Date.now()) => {
+  const n = Math.floor((t - 3 * 3600e3) / 864e5);
+  if (n !== diaN) { diaTxt = new Date(t - 3 * 3600e3).toISOString().slice(0, 10); diaN = n; }
+  return diaTxt;
+};
 // dias entre duas datas 'AAAA-MM-DD' (b - a)
 const diasEntre = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
 export const moralDoDiaLigada = () => !!(MORAL.ligado && MORAL.dia?.ligado);
