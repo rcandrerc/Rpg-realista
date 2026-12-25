@@ -21,3 +21,5 @@ ok(contar(E.bau, 'lenha') === L && Cd.pr[0].ac === T, `para em ${L} do item no b
 E.bau.forEach((_, i) => { E.bau[i] = { k: 'pedra', n: 1 }; }); E.bau[0] = { k: 'lenha', n: 45 }; Cd.pr[0].ac = 30;
 s.passoCidadesNpc(Date.now());
 ok(contar(E.bau, 'lenha') + Cd.pr[0].ac === 75, 'baú cheio: só entra o que cabe, nada se perde');
+const ret = s.retratoClasNpc().find((c) => c.id === prep[0][0].id).cidade;
+ok(ret.junto.lenhador === Cd.pr[0].ac && ret.bau.lenha === contar(E.bau, 'lenha'), 'o diagnóstico mostra o que falta colher e o que tem no baú');

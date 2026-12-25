@@ -399,6 +399,16 @@ export const KeingeamMundo = {
       const ang = (j.ry || 0) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 6), x = j.x + Math.sin(ang) * r, z = j.z + Math.cos(ang) * r;
       if (livre(x, z)) p = { x, z };
     }
+    // pulando sem sair do mesmo pedaço (25/12: preso 9 min entre os prédios da cidade dele, o pulo curto caía sempre do mesmo lado
+    // da parede): depois de `presoPulos` pulos num raio de `presoRaio` m, o pulo vai mais longe, de preferência adiante no caminho
+    if (!k.preso || Math.hypot(j.x - k.preso.x, j.z - k.preso.z) > Q.presoRaio || this.tempo - k.preso.t > Q.presoSeg) k.preso = { x: j.x, z: j.z, n: 0 };
+    k.preso.t = this.tempo;
+    if (++k.preso.n > Q.presoPulos) {
+      const longe = (q) => { const d = dist(q, j); return d > Q.presoRaio && d <= Q.presoRaio * 2 && livre(q.x, q.z); };
+      let q = R?.pontos?.slice(R.i).find(longe);
+      for (let r = Q.presoRaio + 1; !q && r <= Q.presoRaio * 2; r += 2) for (let i = 0; i < 16 && !q; i++) { const a = i * Math.PI / 8, c = { x: j.x + Math.sin(a) * r, z: j.z + Math.cos(a) * r }; if (longe(c)) q = c; }
+      if (q) { p = { x: q.x, z: q.z }; k.preso = null; if (j.leveRota) this.leveParar(K.id, null); } // de lá ele traça o caminho de novo
+    }
     if (!p) return false;
     const de = { x: Math.round(j.x), z: Math.round(j.z) };
     j.x = p.x; j.z = p.z; j.y = this.terreno.altura(p.x, p.z, j.y + 2); j.vy = 0; j.chao = true;

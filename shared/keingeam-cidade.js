@@ -372,15 +372,20 @@ export const KeingeamCidade = {
   // anda até o Baú do Clã da base e, perto, aperta o botão (fn). Com o Armazém pronto o baú fica lá dentro: entra pela porta
   // (CIDADE.dentro do modelo: porta na frente, z) e vai até o baú, como o jogador faz
   // quanto de ouro dele vale pôr agora no cofre (0 = nada): o do próximo nível do clã e o salário
+  // onde ele está e para onde quer ir (25/12: ficou preso entre os prédios e o diário não dizia o destino)
+  ondeKeingeam(j, B) {
+    const k = this.kein, R = j.leveRota, r = (q) => (q ? [Math.round(q.x * 10) / 10, Math.round(q.z * 10) / 10] : null);
+    return { pos: r(j), base: r(B), fim: r(R?.pontos?.at(-1)), prox: (R?.pontos || []).slice(R?.i || 0, (R?.i || 0) + 6).map(r), alvo: k.alvo || null, missao: k.missao || null, campo: k.campo?.id || null, vaga: j.prog.mochila.filter((o) => !o).length };
+  },
   // retrato dele para o relatório (André 25/12: "ele tá nível 50 e não botou a base no nível 2... tá com algum problema?"): ouro, vigor,
   // o que o próximo nível do clã pede e quanto já tem, prédios e obras, sessões do dia e o diário do jogo sem as conversas
   retratoKeingeam() {
     const k = this.kein, j = k?.j, p = j?.prog || k?.prog, D = k?.cab.s; if (!p) return null;
     const c = p.cla, B = j && this.baseDe?.(j), C = B && this.cidadeDe?.(B), N = c && CLA.niveis[(c.nv || 1) + 1], bau = this.bauDoCla?.({ conta: K.conta })?.itens;
-    return { online: !!j, nivel: p.nivel | 0, ouro: p.ouro | 0, vigor: Math.floor(vigorAgora(p.vigor)), minerador: profNivel(p.prof?.[COLETA.ferro.prof]), atividade: D.atividade, sessoes: (D.dia?.sessoes || []).map((x) => ({ de: x.de, ate: x.ate, o: x.o })),
+    return { online: !!j, onde: j ? this.ondeKeingeam(j, B) : null, nivel: p.nivel | 0, ouro: p.ouro | 0, vigor: Math.floor(vigorAgora(p.vigor)), minerador: profNivel(p.prof?.[COLETA.ferro.prof]), atividade: D.atividade, sessoes: (D.dia?.sessoes || []).map((x) => ({ de: x.de, ate: x.ate, o: x.o })),
       cla: c ? { nivel: c.nv || 1, cofre: c.cofre | 0, recrutas: (c.m || []).length, pedeOuro: N?.ouro | 0, pede: Object.entries(N?.mat || {}).map(([m, n]) => ({ m, n, bau: contar(bau || [], m), mochila: contar(p.mochila, m) })) } : null,
       minerio: { bau: contar(bau || [], 'minerio_ferro'), mochila: contar(p.mochila, 'minerio_ferro') },
-      predios: C ? (C.pr || []).map((o) => ({ t: o.t, obra: Math.ceil(o.obra || 0), falta: o.f || null, junto: o.ac | 0 })) : null, era: B ? eraCidade(B) : 0, faltaEra: B ? (this.requisitosEraCidade?.(B) || []).filter((q) => !q[1]).map((q) => q[0]) : [],
+      predios: C ? (C.pr || []).map((o) => ({ t: o.t, x: Math.round((B.x + o.lx) * 10) / 10, z: Math.round((B.z + o.lz) * 10) / 10, r: o.r | 0, obra: Math.ceil(o.obra || 0), falta: o.f || null, junto: o.ac | 0 })) : null, era: B ? eraCidade(B) : 0, faltaEra: B ? (this.requisitosEraCidade?.(B) || []).filter((q) => !q[1]).map((q) => q[0]) : [],
       diario: D.log.filter((l) => !['fala', 'convite', 'evento'].includes(l.o)).slice(-200).map((l) => ({ t: l.t, o: l.o, texto: l.texto })) };
   },
   // a cidade dele como ele conta numa conversa (shared/keingeam-dacidade.js): o que falta de verdade para subir, agora
