@@ -408,7 +408,7 @@ export const KeingeamMundo = {
     // IA de teste (o André liga em Configurações; só no servidor e só com ele): reescreve a fala das regras; se falhar, vale a
     // das regras. No privado ela sabe o passado inteiro dele (André 24/12); no Local e no time as lembranças trancadas ficam fora
     const P = k.cab.s.pessoas[msg.c] || {}, ia = k.cab.s.ia;
-    if (r.fala && K.ia?.ligado && ia?.on && o?.testador && this.falaIaKein) {
+    if (r.fala && P.disse !== 'desespero' && K.ia?.ligado && ia?.on && o?.testador && this.falaIaKein) {
       const so = canal === 'pm', segredos = k.cab.privado || [], papo = (k.papo ||= []); // papo: as últimas falas de verdade, só na memória do servidor
       const toca = (x) => segredos.some((h) => new RegExp(h.re).test(limpa(x).n)), livre = !r.acao && LIVRE.test(P.disse || '');
       const chat = papo.filter((e) => so || !e.so).slice(-12), guarda = (e) => { papo.push({ ...e, so }); if (papo.length > 40) papo.shift(); };
