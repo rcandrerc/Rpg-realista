@@ -107,5 +107,20 @@ func _initialize() -> void:
 	ok(dentro == 0, "dentro do prédio não tem rua (%d pontos pintados lá)" % dentro)
 	BC._chao_blocos.clear()
 	ok(arrays(BC._malha_chao(B, lista, pin, local)) == a4, "com o prédio: guardado igual ao do zero")
+	# (4) a cidade que chega perto (André 2026-12-25, Poco: 441-446 ms num quadro em b:chao): com prazo por quadro
+	# (_chao_prazo), os blocos saem em fatias e a malha só sai no fim, igual à feita de uma vez
+	BC._chao_blocos.clear()
+	var vezes := 0
+	var pior_fatia := 0
+	var n5 = null
+	while n5 == null and vezes < 500:
+		vezes += 1
+		var tf := Time.get_ticks_usec()
+		BC._chao_prazo = tf + 300
+		n5 = BC._malha_chao(B, lista, pin, local)
+		pior_fatia = maxi(pior_fatia, Time.get_ticks_usec() - tf)
+	BC._chao_prazo = 0
+	ok(n5 != null and vezes > 3, "em fatias: a malha saiu depois de %d quadros (pior quadro %d µs, de uma vez %d µs)" % [vezes, pior_fatia, us_zero])
+	ok(n5 != null and arrays(n5) == a4, "em fatias sai igual à feita de uma vez, número a número")
 	print("CHAO_CIDADE_BLOCOS falhas=%d" % falhas)
 	quit(1 if falhas > 0 else 0)
