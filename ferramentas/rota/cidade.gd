@@ -123,6 +123,16 @@ func _por(B: Dictionary) -> void:
 	BC.bases = [B]
 	BC._chao_das_bases()
 	BC._por_solidos()
+	# cidade de verdade (cidades-da-copia.mjs): as paredes e os móveis que o dono pôs (no jogo, construcao.gd)
+	for o in B.get("piso", []):
+		if o.has("cel"):
+			o.rampa = m.terreno.rampas_telhado(o.cel, 2.0 * float(o.g), float(m.P.dados.casa.telhaSobe))
+		o.da_base = true # sai com a cidade, no fim
+		m.terreno.solidos.append(o)
+	if B.has("piso"):
+		m.terreno.solidos_mudaram()
+	m.mov.extras = B.get("circ", [])
+	m.mov.refazer_tampos()
 	BC._rede_rota()
 
 func _conta(res: String, nome: String) -> void:
