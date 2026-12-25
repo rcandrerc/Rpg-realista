@@ -685,6 +685,22 @@ func _ia_keingeam() -> void:
 	_chave("IA do Keingeam", bool(e.get("on", false)), func(v):
 		m.rede("keinIa", {"on": v}))
 	_texto(_ia_texto(e), Menu.APAGADO, 13)
+	_chamar_keingeam(e)
+
+# PROVISÓRIO (André 2026-12-25: "um botão como se fosse eu chamando ele pra entrar... depois a gente remove"): o Keingeam entra
+# na hora, fora do horário dele, para teste. Só na conta do André; o servidor confere (server/index.js keinChama).
+func _chamar_keingeam(e: Dictionary) -> void:
+	if not e.has("chamado"):
+		return
+	var resta := int(e["chamado"])
+	if resta > 0:
+		_texto(Idioma.frase("Keingeam chamado: fica online por mais %d min.") % resta, Menu.APAGADO, 13)
+		_add(_botao("Liberar o Keingeam", func():
+			m.rede("keinChama", {"vem": false}), false))
+		return
+	_texto("Keingeam está online." if bool(e.get("online", false)) else "Keingeam está offline.", Menu.APAGADO, 13)
+	_add(_botao("Chamar o Keingeam (teste)", func():
+		m.rede("keinChama", {"vem": true}), false))
 
 func _ia_texto(e: Dictionary) -> String:
 	var resta := int(e.get("resta", 0))

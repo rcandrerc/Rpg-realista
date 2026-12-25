@@ -50,7 +50,7 @@ let keinSala = null;
 function iaKeingeamParaAndre() {
   const s = keinSala?.sim.kein?.cab.s; if (!s || !KEINGEAM.ia.ligado) return;
   const e = estadoIaKeingeam((s.ia ||= { on: false }));
-  for (const sala of salas) for (const j of sala.sim.jogadores.values()) if (j.testador && !j.bot) sala.sim.evento({ t: 'keinIa', para: j.id, ...e });
+  for (const sala of salas) for (const j of sala.sim.jogadores.values()) if (j.testador && !j.bot) sala.sim.evento({ t: 'keinIa', para: j.id, ...e, online: !!s.online, chamado: s.chamado ? Math.max(0, Math.ceil((s.chamado.ate - Date.now()) / 60e3)) : 0 });
 }
 const KEIN_SAVE = 'keingeam'; // a cabeça e o progresso dele, na tabela mundo
 // medidor de grind dos jogadores (André 2026-11-28: "mapeie aí o tempo que eu vou gastar de grind em cada nível"; "Quero que
@@ -437,6 +437,12 @@ class SalaClareira extends Room {
     this.ouvir('keinIa', (c, m) => {
       const s = keinSala?.sim.kein?.cab.s; if (!s || !this.sim.jogadores.get(c.sessionId)?.testador) return;
       if (typeof m?.on === 'boolean') { (s.ia ||= {}).on = m.on; keinSala.salvarKeingeam(true); }
+      iaKeingeamParaAndre();
+    });
+    // PROVISÓRIO (André 25/12): Configurações > Chamar o Keingeam: ele entra já, fora do horário, para teste. Só a conta do André
+    this.ouvir('keinChama', (c, m) => {
+      const cab = keinSala?.sim.kein?.cab; if (!cab || !this.sim.jogadores.get(c.sessionId)?.testador) return;
+      cab.chamar(Date.now(), m?.vem !== false); keinSala.salvarKeingeam(true);
       iaKeingeamParaAndre();
     });
     // medidor de ping: devolve na hora o número que o jogo mandou (o jogo mede quanto tempo levou a volta)
