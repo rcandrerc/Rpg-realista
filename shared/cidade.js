@@ -8,7 +8,7 @@ import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, CONTA_TESTE, 
 import { liberado, motivoLibera } from './historia.js';
 import { acharLugarBase, retGovernador, nvBase, estradaNoRet, aguaNoRet, cidadeNaAgua, bossPerto, fazendaPerto, territorioDe } from './base.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
-import { contar, tirar, guardar } from './progresso.js';
+import { contar, tirar, guardar, guardarQueCabe } from './progresso.js';
 import { lugaresMesa, banquinhosBar } from './jantar.js';
 import { alturaMontanha, gradeDoMundo } from './relevo.js';
 import { terraEm } from './mundo.js';
@@ -617,7 +617,13 @@ export const Cidade = {
       const Cd = B.cidade, era = eraCidade(B);
       if (Cd.gov) { if (this.govBotEntrega(B, E, C, agora)) mudou = true; continue; } // primeiro a Casa do Governador
       // o líder bot colhe o farm guardado nos prédios para o baú do clã (o jogador colhe indo lá; o que não cabe fica no prédio)
-      for (const p of Cd.pr || []) { const k = p.ac > 0 && farmDe(p); if (k && Array.isArray(E.bau?.itens) && guardar(E.bau.itens, { k, n: p.ac })) { delete p.ac; mudou = true; } }
+      // até `farm.bauBot` de cada item no baú, para não tomar os lugares dele. (Até 25/12 nunca colhia: o E.bau é a própria lista)
+      if (Array.isArray(E.bau)) for (const p of Cd.pr || []) {
+        const k = !(p.obra > 0) && p.ac > 0 && farmDe(p), q = k ? Math.min(p.ac, CIDADE.farm.bauBot - contar(E.bau, k)) : 0; if (!(q > 0)) continue;
+        const n = guardarQueCabe(E.bau, { k, n: q }); if (!n) continue;
+        p.ac -= n; if (!(p.ac > 0)) delete p.ac;
+        mudou = true;
+      }
       if (this.obraBotCidade(B, E, C, agora)) mudou = true;
       // mudar para a zona de risco: só quando a cidade já tem todos os prédios e só a zona segura segura ela
       const R = requisitosEra(B), M = CLA.base.mudar;
