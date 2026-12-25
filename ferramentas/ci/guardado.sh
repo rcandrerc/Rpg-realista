@@ -22,6 +22,9 @@ case "$FAZ" in
     echo "GUARDADO_${QUE^^}=1" >> "${GITHUB_ENV:-/dev/null}"
     echo "$QUE: do disco desta máquina ($CHAVE)" ;;
   guardar)
+    # disco apertado (25/12 chegou a 100% e a máquina parou): não guarda e solta a cópia velha; o próximo build baixa do cache
+    LIVRE=$(df -Pk "$CASA" | awk 'NR==2 {print int($4/1048576)}')
+    if [ "${LIVRE_GB:-$LIVRE}" -lt 3 ]; then rm -rf "$COFRE"; echo "::warning::$QUE: só ${LIVRE_GB:-$LIVRE} GB livres no disco, não guardei"; exit 0; fi
     NOVO="$CASA/.$QUE.novo.$$"; rm -rf "$NOVO"; mkdir -p "$NOVO"
     if [ "$QUE" = modelos ]; then
       [ -d "$J/modelos" ] || exit 0; mv "$J/modelos" "$NOVO/pasta"

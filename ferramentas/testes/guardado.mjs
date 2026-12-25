@@ -8,8 +8,8 @@ import { join, resolve } from 'node:path';
 const script = resolve('ferramentas/ci/guardado.sh');
 const casa = mkdtempSync(join(tmpdir(), 'guardado-'));
 const obra = (n) => { const d = join(casa, n); mkdirSync(join(d, 'godot-prototipo', 'ui'), { recursive: true }); return d; };
-const roda = (d, ...a) => { const env = join(d, 'env'); writeFileSync(env, ''); const r = spawnSync('bash', [script, ...a], { cwd: d, encoding: 'utf8', env: { ...process.env, GUARDADO: join(casa, 'cofre'), GITHUB_ENV: env } }); if (r.status) console.log(r.stderr); return readFileSync(env, 'utf8').trim(); };
-let falhas = 0;
+const roda = (d, ...a) => { const env = join(d, 'env'); writeFileSync(env, ''); const r = spawnSync('bash', [script, ...a], { cwd: d, encoding: 'utf8', env: { ...process.env, GUARDADO: join(casa, 'cofre'), GITHUB_ENV: env, LIVRE_GB: livre } }); if (r.status) console.log(r.stderr); return readFileSync(env, 'utf8').trim(); };
+let falhas = 0, livre = '10';
 const ok = (certo, nome) => { console.log(`${certo ? 'ok' : 'FALHOU'}: ${nome}`); if (!certo) falhas++; };
 
 const a = obra('a'), J = 'godot-prototipo';
@@ -25,5 +25,7 @@ const c = obra('c');
 ok(roda(c, 'buscar', 'modelos', 'm1') === '' && !existsSync(join(c, J, 'modelos')), 'outro build ao mesmo tempo baixa do GitHub, como antes');
 roda(b, 'guardar', 'modelos', 'm3');
 ok(roda(c, 'buscar', 'modelos', 'm3') === 'GUARDADO_MODELOS=1', 'devolvida com a chave nova');
+livre = '2'; roda(c, 'guardar', 'modelos', 'm4');
+ok(existsSync(join(c, J, 'modelos')) && !existsSync(join(casa, 'cofre', 'modelos')), 'disco quase cheio: não guarda nada');
 rmSync(casa, { recursive: true, force: true });
 process.exit(falhas ? 1 : 0);

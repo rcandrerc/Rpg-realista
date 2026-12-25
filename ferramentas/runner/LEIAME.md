@@ -158,3 +158,9 @@ external contributors"), e o passo 2 só entra depois disso.
 
 **Falha na assinatura com a chave existindo** (arquivo estragado ou sem permissão): o job cai de propósito e nada
 publica. Cliente e servidor ficam juntos na versão anterior e o job vermelho aparece na ronda das 9h.
+
+## Máquina lenta ou disco cheio (25/12)
+
+Disco de 45 GB, com uns 6 GB livres. Build cancelado à força (`force-cancel`) deixa Godot e Java rodando até acabar com a
+memória: prefira o cancelamento comum; se precisar, encerre os processos pelo `GITHUB_RUN_ID` de cada um (`/proc/<pid>/environ`).
+Com menos de 3 GB livres o `guardado.sh` não guarda as pastas do pacote. Todos os testes juntos não terminam em 90 min nela.
