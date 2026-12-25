@@ -140,9 +140,11 @@ export function requisitosBonusCidade(B) {
   if (nv > 1) for (const t of prediosDaEra(nv - 1)) { const n = prontos(C, (q) => q === t); l.push([CIDADE.predios[t].nome, n ? 1 : 0, t, n, 1]); }
   return l;
 }
-// o próximo prédio que falta para a Era (o líder bot constrói este): tipo ou null
+// o próximo prédio que falta para a Era (o líder bot constrói este): tipo ou null. Na última Era valem os pedidos da anterior:
+// a Capital que ficou sem um deles (pedido novo, como o Totem, ou cidade refeita) constrói, senão perde o Bônus (André 2026-12-25)
 function faltaPredioEra(B) {
-  const C = B.cidade, era = eraCidade(B), S = CIDADE.eras[era]?.subir; if (!S) return null;
+  let era = eraCidade(B); while (era > 1 && !CIDADE.eras[era]?.subir) era--;
+  const C = B.cidade, S = CIDADE.eras[era]?.subir; if (!S) return null;
   const tem = (f) => (C.pr || []).filter((p) => f(p.t)).length; // em obra também conta: já vai ficar pronto
   for (const t of prediosDaEra(era)) if (!tem((q) => q === t)) return t;
   if (S.grandes && tem(ehGrande) < S.grandes) return 'casa_grande';
