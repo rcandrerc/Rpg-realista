@@ -25,14 +25,16 @@ for (const [q, chave, tarefa] of [
 }
 { const { k, P, t } = cabeca(); k.ouvir('y', 'Yukmei', 'me ajuda', t, {}); const f = k.ouvir('y', 'Yukmei', 'descarregar os packs', t + 20e3, {}); ok(f?.acao?.tarefa === 'packs', `perguntou com o quê e, com a resposta, foi: ${f?.fala}`); }
 // 2) nenhuma fala promete ir sem ele ter decidido ir
-{ const decidiu = /^(caca|time|ajuda)(Sim|Talvez)$|^ajuda(Packs|ACaminho|Cheguei)$|^talvez|^puxaAceito$|^favorSim$|^compChegou$|^cacaNao$|^passado|NaoDa|^(contaNivel|faltaNivel|respNivelMais|quandoAlcanca|parabens|fome|morriEu)$/; // nas últimas ele fala do nível dele ("tô chegando, me espera"), da geladeira, ou pergunta se a pessoa quer
+{ const decidiu = /^(caca|time|ajuda)(Sim|Talvez)$|^ajuda(Packs|Seguir|ACaminho|Cheguei)$|^talvez|^puxaAceito$|^favorSim$|^compChegou$|^cacaNao$|^passado|NaoDa|^(contaNivel|faltaNivel|respNivelMais|quandoAlcanca|parabens|fome|morriEu)$/; // nas últimas ele fala do nível dele ("tô chegando, me espera"), da geladeira, ou pergunta se a pessoa quer
   const solta = Object.entries(FALAS).filter(([c]) => !decidiu.test(c)).flatMap(([c, l]) => l.filter((f) => promete(f.t)).map((f) => `${c}: ${f.t}`));
   ok(!solta.length, `nenhuma fala solta promete ir (${solta.length}) ${solta.join(' | ')}`); }
 // 3) no mundo: Nv 90 chama Nv 20 e ele vem de verdade, avisa que chegou e fica por perto
+// no time dele (fora do time ele não sabe onde a pessoa está: keingeam-segue.mjs)
 const cena = (dx = 300, mais = {}) => {
   const W = mundo(), x = W.sessao(); x.o = 'cacar'; x.ate = x.de + 10 * 3600e3; W.entrar(); const S = W.s, j = W.k.j; j.prog.nivel = 20; S.aplicarStatus(j); j.vida = j.vidaMax;
   const o = prontos(S, S.adicionarJogador('y', 'Yukmei', {}, { progresso: { nivel: 90, raca: 'chama' } })); o.conta = 'y'; o.prog.raca = 'chama'; o.prog.nivel = 90; S.aplicarStatus(o); o.vida = o.vidaMax;
   o.x = j.x + dx; o.z = j.z; Object.assign(o, mais); const P = W.k.cab.pessoa('y', 'Yukmei'); Object.assign(P, { amigo: true, apreco: 120, conhece: true });
+  j.time = o.time = { lider: o.id, membros: [o.id, j.id] }; (S.times ||= new Set()).add(o.time);
   const ouviu = []; S.receberChat = (m) => { if (m.c === K.conta) ouviu.push(m.texto); }; S.aoChatAmiga = null; for (const e of S.inimigos) { e.x += 5000; e.morto = true; e.renasce = Infinity; }
   const fala = (texto) => S.ouvirKeingeam({ c: 'y', nome: 'Yukmei', canal: 'pm', alvo: K.conta, texto });
   return { W, S, j, o, P, ouviu, fala };

@@ -28,7 +28,7 @@ export const KeingeamMundo = {
     const cab = new Keingeam(salvo?.cabeca || null, salvo?.cabeca ? 7 : (Date.now() & 0x7fffffff));
     cab.s.mundo = true; // o nível vem do jogo de verdade, não da conta de horas da cabeça
     cab.s.online = false; // o corpo ainda não está no mundo: se a sessão continua, o próximo passo faz ele entrar de novo (antes, depois de reiniciar o servidor o save dizia online e ele nunca voltava)
-    cab.podeIr = (conta) => this.podeIrKeingeam(conta); cab.indo = (conta) => this.indoKeingeam(conta); // a cabeça só diz que vai se o corpo consegue
+    cab.podeIr = (conta) => this.podeIrKeingeam(conta); cab.indo = (conta) => this.indoKeingeam(conta); cab.lugarDito = (conta, n) => this.lugarDitoKeingeam(conta, n); cab.podeTime = (conta) => this.podeTimeKeingeam(conta); // a cabeça só diz que vai se o corpo consegue
     this.kein = { cab, prog: salvo?.prog || null, j: null, relogio, acc: 0, luta: 0, fila: [], sujo: true, salvoT: 0, juntos: {}, trava: null, pulos: 0 };
     return this.kein;
   },
@@ -113,6 +113,7 @@ export const KeingeamMundo = {
   },
   sairKeingeam() {
     const k = this.kein, j = k.j; if (!j) return;
+    if (k.junto) this.largaKeingeam('saiu do jogo', 'ajudaVouSair');
     this.contarArmaKeingeam(j);
     this.saiuComVeiculo?.(j); this.guardarPosicao(j);
     k.prog = j.prog; k.sujo = true; k.j = null;
@@ -175,6 +176,7 @@ export const KeingeamMundo = {
     if (this.dentroKeingeam?.(j, t)) return; // dentro da dungeon: só a luta de lá (shared/keingeam-dungeon.js)
     if (j.vila?.totem) return; // canalizando no totem: parado (apanhou: o jogo cancela)
     if (this.destravarKeingeam(j, t)) return;
+    if (k.conversa && k.junto?.tarefa === 'seguir') k.conversa = null; // seguindo alguém: conversa andando
     if (k.conversa && (t > k.conversa.ate || this.emCombate(j))) k.conversa = null;
     if (k.conversa) { // parado conversando no Local
       const o = this.porConta(k.conversa.conta);
@@ -218,7 +220,7 @@ export const KeingeamMundo = {
       if (k.alvo) { const A = k.cab.s.armas?.[k.modo]; if (A && this.tempo - (k.bateuT ?? -99) < 4) A.abates++; k.alvo = null; }
       // trocando ou com troca esperando a luta acabar: termina a luta de agora e não puxa bicho novo (como gente)
       if (j.troca || (k.trocaEspera && k.trocaEspera === j.pedidoTroca && j.pedidoTroca.ate >= this.tempo)) { if (j.leveRota) this.leveParar(K.id, null); return; }
-      e = this.presaKeingeam(j, centro);
+      e = junto ? this.presaSeguindoKeingeam(j) : undefined; if (e === undefined) e = this.presaKeingeam(j, centro);
       if (!e) {
         if (dist(centro, j) > 12) { k.vazioT = this.tempo; if (!j.leveRota) this.leveIrKein(j, { x: centro.x, z: centro.z }); if (!j.leveRota && centro === k.campo) k.campo = null; }
         else if (centro === k.campo && this.tempo - (k.vazioT ??= this.tempo) > 40) { (k.campoVazio ||= {})[k.campo.id] = this.tempo + 1200; k.campo = null; k.vazioT = null; } // só tem bicho forte demais ou de ninguém: outro campo
@@ -334,7 +336,7 @@ export const KeingeamMundo = {
   },
   juntoKeingeam(j, t) {
     const k = this.kein;
-    if (k.junto && k.junto.ate > t) { const o = this.porConta(k.junto.conta); if (o) return o; } // ele disse que ia: vale para qualquer nível
+    if (k.junto && k.junto.ate > t) { const o = this.porConta(k.junto.conta); if (o && this.veKeingeam(o)) return o; } // ele disse que ia: vale para qualquer nível
     // quem está muito acima dele não serve de centro de caça: perto dele só tem monstro alto e ele ficava andando atrás sem bater
     if (j.time) { const T = j.time; for (const id of T.membros) { const o = this.jogadores.get(id); if (o && o !== j && !o.bot && Math.abs((o.prog?.nivel || 1) - j.prog.nivel) <= J.juntoNiveis) return o; } }
     return null;
