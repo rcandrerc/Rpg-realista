@@ -1538,6 +1538,19 @@ func _refazer_solidos(tudo := false) -> void:
 				break
 	mov.trocar_extras(l, casas, perto)
 
+# as paredes de uma base mudaram (base_cla.gd do_servidor; o chão e o lugar das bases ficaram): o topo dos móveis
+# (_piso -> _chao) só muda onde uma parede entrou ou saiu, então só os terrenos com peça nessas áreas refazem os círculos
+# (os outros ficam com os guardados) e a grade do andar.gd troca só as casas deles. Mesmo resultado da conta de todos
+# (_refazer_solidos(true)): teste ferramentas/testes/solidos_base_areas.gd
+func solidos_base_mudaram(areas: Array) -> void:
+	for id in lotes:
+		var L: Dictionary = lotes[id]
+		for p in L.get("pecas", []):
+			if p is Dictionary and _em_alguma(areas, Vector2(float(p.x), float(p.z))):
+				L._circ_v = -1
+				break
+	_refazer_solidos()
+
 # os círculos das peças de um terreno, na ordem das peças (a mesma conta de antes, terreno por terreno)
 func _circulos_do_lote(L: Dictionary) -> Array:
 	var l: Array = []

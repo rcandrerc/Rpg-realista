@@ -100,9 +100,14 @@ func do_servidor(ev: Dictionary) -> void:
 	for B in bases:
 		var ci = B.get("cid")
 		onde += "%s,%s,%s;" % [B.x, B.z, ci.get("raio", "") if ci is Dictionary else ""]
-	if (not chao.is_empty() or sol_mudou or onde != _onde_bases) and m.construcao != null and m.construcao.has_method("_refazer_solidos"):
+	# André 2026-12-25 (Poco: 45 a 70 ms em b:refazer_solidos a cada prédio mexido na cidade dele): se só as paredes
+	# mudaram (o chão e o lugar e o tamanho das bases ficaram), só os terrenos com peça onde uma parede entrou ou saiu
+	# refazem; a conta de todos fica para o chão ou a base que mudou
+	if (not chao.is_empty() or onde != _onde_bases) and m.construcao != null and m.construcao.has_method("_refazer_solidos"):
 		_onde_bases = onde
 		m.construcao._refazer_solidos(true) # (true, FPS parte 28: o chão, os sólidos e as vilas das bases mudaram; todos os terrenos refazem)
+	elif sol_mudou and m.construcao != null and m.construcao.has_method("solidos_base_mudaram"):
+		m.construcao.solidos_base_mudaram(_sol_areas)
 	_parte("b:refazer_solidos", tp)
 
 static func _parte(nome: String, t0: int) -> int:
@@ -925,6 +930,10 @@ func dist_bau() -> float:
 # base que mudava). A ordem do resto fica a mesma e os das bases entram no fim, como antes
 var _sol_por := {} # chave da base -> os sólidos dela no terreno.gd (os mesmos enquanto a base vem igual)
 var _sol_feito := false
+static func _chave_sol(s: Dictionary) -> String:
+	return "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [s.x, s.z, s.cos, s.sen, s.hw, s.hd, s.sobe, s.y1, s.base, s.R]
+
+var _sol_areas: Array = [] # Rect2: onde as paredes das bases mudaram na última conta (_por_solidos)
 func _por_solidos(iguais := {}) -> bool:
 	var T = m.terreno
 	if T == null:
@@ -941,6 +950,33 @@ func _por_solidos(iguais := {}) -> bool:
 					"sobe": float(s.get("sobe", 0.0)), "y1": float(s.y1), "base": float(s.get("base", 0.0)), "R": float(s.R), "da_base": true})
 		por[k] = l
 		novo.append_array(l)
+	# as áreas das paredes que entraram ou saíram (cada uma no círculo R dela, mais 1 m): só os terrenos com peça ali têm o
+	# topo dos móveis mexido (construcao.solidos_base_mudaram)
+	_sol_areas = []
+	var vistos := {}
+	for k in por:
+		var a: Array = _sol_por.get(k, [])
+		var b: Array = por[k]
+		if a == b:
+			continue
+		var em_a := {} # (o Godot acha o dicionário como chave pela identidade, não pelo conteúdo: a chave é o texto dos números)
+		for s in a:
+			em_a[_chave_sol(s)] = true
+		var em_b := {}
+		for s in b:
+			em_b[_chave_sol(s)] = true
+		for s in a + b:
+			var ks := _chave_sol(s)
+			if (em_a.has(ks) and em_b.has(ks)) or vistos.has(ks):
+				continue
+			vistos[ks] = true
+			var R: float = float(s.R) + 1.0
+			_sol_areas.append(Rect2(float(s.x) - R, float(s.z) - R, 2.0 * R, 2.0 * R))
+	for k in _sol_por: # a base que saiu: todas as paredes dela
+		if not por.has(k):
+			for s in _sol_por[k]:
+				var R: float = float(s.R) + 1.0
+				_sol_areas.append(Rect2(float(s.x) - R, float(s.z) - R, 2.0 * R, 2.0 * R))
 	_sol_por = por
 	# 2026-12-22: veio igual (a fazenda de uma cidade mudou, nenhuma parede): a lista e a grade do terreno ficam como estão
 	if novo == _sol and _sol_feito:
