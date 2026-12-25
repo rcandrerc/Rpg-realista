@@ -51,7 +51,7 @@ const diz = (W, r) => W.k.cab.s.log.some((l) => r.test(l.texto));
   const bau = W.s.bauDoCla({ conta: j.conta }).itens.filter(Boolean);
   ok(p.paginas >= 2 && p.paginas <= MOCHILA_PAGINAS, `mochila cheia: comprou espaço (${p.paginas} páginas)`);
   ok(bau.some((o) => o.k === 'couro') && bau.some((o) => o.k === 'fragmento'), `guardou o material útil no Baú do Clã (${bau.length} pilhas)`);
-  ok(mo.filter((o) => !o).length >= 10, `sobrou lugar para presente (${mo.filter((o) => !o).length} espaços)`);
+  ok(p.mochila.filter((o) => !o).length >= 10, `sobrou lugar para presente (${p.mochila.filter((o) => !o).length} espaços)`);
   const meus = W.s.leilao?.meus(j.conta) || [];
   ok(meus.length === 1 && meus[0].item.k === 'cajado', `anunciou o cajado raro no leilão (${meus.map((a) => a.preco)})`);
   if (!meus.length) console.log(W.k.cab.s.log.slice(-15).map((l) => l.texto).join(' | '), j.x, j.z, JSON.stringify(mo.filter(Boolean)));

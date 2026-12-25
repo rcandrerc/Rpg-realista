@@ -15,6 +15,7 @@ import { PROMETE } from './keingeam-pedido.js';
 import { iaFugiuDaCidade } from './keingeam-dacidade.js';
 import { contar, HABS, calcularStatus, passivasDe, xpProximo } from './progresso.js';
 import { planejarRota, terraId } from './rota.js';
+import { desviarPredios } from './rota-cidade.js';
 import { terraPe } from './keingeam-palavra.js';
 import { zonaFechadaEm } from './historia.js';
 
@@ -271,10 +272,10 @@ export const KeingeamMundo = {
     // ao Baú do Clã): vai reto, como quem anda pelo analógico; se prender, o destrava resolve
     const R = j.leveRota, d = dist(p, j);
     if (!R && d > 3) (this.kein.semRota ||= {})[`${Math.round(p.x)},${Math.round(p.z)}`] = this.tempo + J.semRota * 60; // o jogo não deixa ir (outra terra, água no meio): esquece esse lugar por um tempo
-    if (R?.pontos?.length) { const S = this.portaDeSaidaKeingeam(j, p); if (S.length) { R.pontos = [...S, ...(d > J.reto.ate ? R.pontos : [{ x: p.x, z: p.z }])]; R.i = 0; return; } }
+    if (R?.pontos?.length && !R.pontos[0].c) { const S = this.portaDeSaidaKeingeam(j, p); if (S.length) { R.pontos = [...S, ...(d > J.reto.ate ? R.pontos : [{ x: p.x, z: p.z }])]; R.i = 0; return; } }
     if (!R?.pontos?.length || d > J.reto.ate) return;
     let anda = 0, de = j; for (const q of R.pontos) { anda += dist(q, de); de = q; }
-    if (anda > d * J.reto.volta + 10) { R.pontos = [{ x: p.x, z: p.z }]; R.i = 0; }
+    if (anda > d * J.reto.volta + 10) { R.pontos = desviarPredios(this, j, [{ x: p.x, z: p.z }]); R.i = 0; }
   },
   // morrendo direto no campo: desce para um mais fraco; quando sobe de nível, volta a tentar
   freioKeingeam(t) {
