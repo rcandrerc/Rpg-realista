@@ -615,6 +615,8 @@ func _livre_fixo(p: Vector2, r: float) -> bool:
 	var L: Dictionary = m.terreno.no_lago(p.x, p.y)
 	if not L.is_empty() and float(L.fundo) > (0.25 if _carrinho else 0.5) and not m.terreno.na_ponte(p.x, p.y) and not m.terreno.na_cais(p.x, p.y):
 		return false
+	if m.terreno.no_rio(p.x, p.y): # rio: só pela ponte, também no trecho entre o herói e a estrada (25/12)
+		return false
 	# píer em pente (André 2026-12-16): o carrinho não entra no cais; a rota dele dá a volta por terra
 	if _carrinho and m.terreno.na_cais(p.x, p.y, 0.9) and not (m.terreno.m.get("pente", {}) as Dictionary).is_empty():
 		return false
@@ -641,14 +643,14 @@ func _livre_fixo(p: Vector2, r: float) -> bool:
 						return false
 	# casa, parede e pedra alta: debaixo do herói o chão não pode ter degrau maior que um passo (a beira da parede, da
 	# casa ou da pedra). O piso de dentro da Casa do Comércio é chão: plano, entra-se pela porta (o A* confere o degrau
-	# entre um quadrado e o outro). A ponte também é chão.
+	# entre um quadrado e o outro). A ponte também é chão, com o degrau do lado dela (25/12: só se entra pela cabeceira).
 	_h_ult = NAN
 	var tem := false
 	for d in _VOLTA5:
 		if not T.solidos_em(p.x + d.x * r, p.y + d.y * r).is_empty():
 			tem = true
 			break
-	if not tem or T.na_ponte(p.x, p.y):
+	if not tem:
 		return true
 	var lo := INF
 	var hi := -INF
@@ -703,10 +705,36 @@ func _chao_em(x: float, z: float) -> float:
 
 func _reto_livre(a: Vector2, b: Vector2, r: float) -> bool:
 	var n: int = max(1, ceili(a.distance_to(b) / 0.4))
+	var passo := a.distance_to(b) / n
+	var h := _chao_rampa(a)
 	for s in range(1, n + 1):
-		if not _livre(a.lerp(b, float(s) / n), r):
+		var p := a.lerp(b, float(s) / n)
+		if not _livre(p, r) or _rente_ao_rio(p):
 			return false
+		var h1 := _chao_rampa(p)
+		if h1 - h > _rampa_max() / RAMPA_FOLGA * RAMPA_RETA * passo:
+			return false
+		h = h1
 	return true
+
+# barranco (25/12: saindo de perto da ponte o herói parava na beira do rio): o andar.gd não deixa subir encosta mais íngreme
+# que "ingreme"; o desvio dá a volta por onde sobe. Descer pode. Em cima da ponte vale a tábua, não o leito
+const RAMPA_FOLGA := 0.85
+const RAMPA_RETA := 0.65 # em linha reta só ladeira mais mansa (o cavalo corta a curva e encosta no íngreme)
+const RAMPA_CUSTO := 4.0 # quanto a ladeira forte pesa a mais no desvio: prefere a volta mansa ao ziguezague
+func _rampa_max() -> float:
+	return float(m.mundo.get("ingreme", 1.0)) * RAMPA_FOLGA
+
+# a menos de RIO_RENTE m da água do rio: a linha reta não passa ali (o herói corta a curva e caía na água)
+const RIO_RENTE := 2.0
+func _rente_ao_rio(p: Vector2) -> bool:
+	for d in [Vector2(RIO_RENTE, 0), Vector2(-RIO_RENTE, 0), Vector2(0, RIO_RENTE), Vector2(0, -RIO_RENTE)]:
+		if _no_rio(p + d):
+			return not m.terreno.na_ponte(p.x, p.y)
+	return false
+
+func _chao_rampa(p: Vector2) -> float:
+	return _chao_em(p.x, p.y) if m.terreno.na_ponte(p.x, p.y) else m.terreno.chao_relevo(p.x, p.y)
 
 # caminho de a até b pela grade do desvio, sem o a e com o b; vazio se não tem. A* com os quadrados conferidos só
 # quando ele chega neles (no campo aberto ele quase não sai da linha reta: poucos quadrados para conferir)
@@ -733,6 +761,8 @@ func _desvio_novo(a: Vector2, b: Vector2, r: float, margem := DESVIO_MARGEM) -> 
 	var heap_c: Array[Vector2i] = [ia]
 	return {"a": a, "b": b, "r": r, "cel": cel, "lo": lo, "nx": nx, "nz": nz, "ia": ia, "ib": ib,
 		"livre": {ia: true, ib: true}, # quadrado -> passa (conferido uma vez só)
+		"exato": m.terreno.na_ponte(b.x, b.y), # do lado da ponte (ou embaixo dela) não é em cima: tem que chegar pela cabeceira
+		"ramp": {}, # quadrado -> chão, para não subir barranco
 		"alt": {}, # quadrado -> chão (só onde tem sólido perto; os outros são relevo)
 		"g": {ia: 0.0}, "de": {}, "fechado": {}, "heap_f": PackedFloat32Array([h0]), "heap_c": heap_c, "abertos": 0,
 		"melhor": ia, # quadrado mais perto do fim que deu para alcançar (NPC atrás do balcão: chega na frente dele)
@@ -761,6 +791,8 @@ func _desvio_rodar(st: Dictionary, ate: int) -> bool:
 	var abertos: int = st.abertos
 	var melhor: Vector2i = st.melhor
 	var melhor_h: float = st.melhor_h
+	var ramp: Dictionary = st.ramp
+	var sobe := _rampa_max() * cel
 	var hf := func(c: Vector2i) -> float: return Vector2(c - ib).length()
 	while not heap_c.is_empty() and abertos < DESVIO_MAX:
 		# FPS (toque no mapa lento, 2026-12-03): o prazo de _contornar (0,15 s pela rota toda) só era olhado entre um trecho e
@@ -807,7 +839,7 @@ func _desvio_rodar(st: Dictionary, ate: int) -> bool:
 		if hu_b < melhor_h:
 			melhor_h = hu_b
 			melhor = u
-			if melhor_h * cel <= 1.3: # já está do lado (NPC dentro da banca): não precisa procurar mais
+			if melhor_h * cel <= 1.3 and not st.exato: # já está do lado (NPC dentro da banca): não precisa procurar mais
 				break
 		var gu: float = g[u]
 		for dv in _VIZ8:
@@ -820,12 +852,18 @@ func _desvio_rodar(st: Dictionary, ate: int) -> bool:
 					alt[v] = _h_ult
 			if not livre[v]:
 				continue
+			if not ramp.has(u):
+				ramp[u] = _chao_rampa(lo + Vector2(u) * cel)
+			if not ramp.has(v):
+				ramp[v] = _chao_rampa(lo + Vector2(v) * cel)
+			var reta: float = 1.41421 if dv.x != 0 and dv.y != 0 else 1.0
+			var lad: float = (ramp[v] - ramp[u]) / (sobe * reta) # 1 = o máximo que se sobe
+			if lad > 1.0:
+				continue
 			# degrau entre os dois quadrados (subir no piso alto, no telhado ou na pedra não vale)
 			if alt.has(u) or alt.has(v):
-				var pu: Vector2 = lo + Vector2(u) * cel
-				var pv: Vector2 = lo + Vector2(v) * cel
-				var hu: float = alt[u] if alt.has(u) else m.terreno.chao_relevo(pu.x, pu.y)
-				var hv: float = alt[v] if alt.has(v) else m.terreno.chao_relevo(pv.x, pv.y)
+				var hu: float = alt[u] if alt.has(u) else ramp[u]
+				var hv: float = alt[v] if alt.has(v) else ramp[v]
 				if absf(hv - hu) > _degrau:
 					continue
 			if dv.x != 0 and dv.y != 0: # diagonal só sem quina no meio
@@ -837,7 +875,7 @@ func _desvio_rodar(st: Dictionary, ate: int) -> bool:
 					livre[c2] = _livre_cache(lo + Vector2(c2) * cel, r)
 				if not livre[c1] or not livre[c2]:
 					continue
-			var ng: float = gu + (1.41421 if dv.x != 0 and dv.y != 0 else 1.0)
+			var ng: float = gu + reta * (1.0 + RAMPA_CUSTO * maxf(0.0, lad - 0.5))
 			if ng < float(g.get(v, INF)):
 				g[v] = ng
 				de[v] = u
@@ -862,7 +900,7 @@ func _desvio_rodar(st: Dictionary, ate: int) -> bool:
 	var fim := ib
 	if not de.has(ib):
 		# não chega no lugar exato: vai até o mais perto que dá, se for perto (o resto o herói tenta e para ali)
-		if melhor == ia or melhor_h * cel > PERTO_DESVIO:
+		if st.exato or melhor == ia or melhor_h * cel > PERTO_DESVIO:
 			return true
 		fim = melhor
 	var ids: Array[Vector2i] = [fim]
@@ -1224,6 +1262,8 @@ func _perna_rodar(pj: Dictionary, ate: int) -> bool:
 	_degrau = pj.degrau
 	_carrinho = pj.carrinho
 	var tent := [[DESVIO_FOLGA, DESVIO_MARGEM], [DESVIO_FOLGA_PE, DESVIO_MARGEM], [DESVIO_FOLGA_PE, DESVIO_MARGEM * 2.5]]
+	if _cruza_rio(pj.a, pj.b): # curva do rio no meio: procura mais longe antes de ir pela água
+		tent.append([DESVIO_FOLGA_PE, DESVIO_MARGEM * 6.0])
 	while int(pj.t) < tent.size():
 		var folga: float = tent[pj.t][0]
 		if pj.sub == null:
@@ -1362,6 +1402,15 @@ func pausado() -> bool:
 	return (m.conversa != null and m.conversa.npc != null) or (m.construcao != null and m.construcao.camera_livre())
 
 # para onde o herói anda sozinho (main.direcao_joystick), ou zero
+# o carrinho não vira no lugar: um ponto perto que já ficou de lado ou para trás está dentro da curva dele, e ele ficava dando
+# voltas em torno do ponto para sempre (25/12). Esse ponto já valeu: segue para o próximo
+const CURVA_CARRINHO := 2.6 # m
+func _dentro_da_curva(p: Vector2, q: Vector2) -> bool:
+	if str(m.mov.veiculo.get("k", "")) != "carrinho":
+		return false
+	var d := q - p
+	return d.length() < CURVA_CARRINHO and d.normalized().dot(Vector2(sin(m.mov.ry), cos(m.mov.ry))) < 0.5
+
 func direcao_auto() -> Vector3:
 	if not ativo or caminho.is_empty() or pausado():
 		return Vector3.ZERO
@@ -1371,7 +1420,7 @@ func direcao_auto() -> Vector3:
 	var ultimo := caminho.size() - 1
 	var mira: float = minf(olha, OLHA_DESVIO) if i < _justo.size() and _justo[i] == 1 else olha
 	var na_cid: bool = cid != null and cid.pronta and cid.dentro(p)
-	while i < ultimo and p.distance_to(caminho[i]) < mira:
+	while i < ultimo and (p.distance_to(caminho[i]) < mira or _dentro_da_curva(p, caminho[i])):
 		# na quina de um muro o próximo ponto está perto, mas do outro lado: só passa para ele quando dá para ir reto
 		if na_cid and p.distance_to(caminho[i]) > 0.25 and (cid.muro(p, caminho[i + 1]) or RotaCidade.por_dentro(p, caminho[i + 1], _evita)):
 			break
