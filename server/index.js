@@ -1472,6 +1472,11 @@ app.get('/npcs.json', async (req, res) => {
   // jogadores (André 2026-11-28): o medidor de grind, nível a nível (server/medidor.js), só com o crachá
   // clãs bot (André 2026-12-01: "mapeie os geadas"): o que cada líder e membro está fazendo agora, só com o crachá
   let clasNpc; if (cracha) try { clasNpc = [...salas].map((s2) => s2.sim).find((s2) => s2.clasNpc)?.retratoClasNpc?.() || null; } catch (e) { clasNpc = { erro: e.message }; }
+  // a cidade de cada clã bot antes do recolhimento de 24/12 (server/recolher-cidades.js), por tipo: o que se perdeu na mudança? (André 25/12)
+  if (Array.isArray(clasNpc) && contas) try {
+    const antes = contas.lerMundo('bases_cla_antes_recolher') || {}, porTipo = (l) => { const o = {}; for (const p of l || []) o[p.t] = (o[p.t] | 0) + 1; return o; };
+    for (const K of clasNpc) { const B = antes['n' + K.id]; if (B && K.cidade) K.cidade.antes = { nv: B.nv, c: B.c || null, pr: porTipo(B.cidade?.pr), guardados: porTipo(B.cidade?.gd) }; }
+  } catch { /* sem a cópia: só o de agora */ }
   // teleportes de bot (André 2026-12-02: "toda vez que um NPC ou bot for teleportado, fica registrado", no relatório das 9h):
   // hoje e ontem, por bot, por motivo e os pontos que mais travam (shared/regra-bot.js). Só com o crachá (tem posição)
   // alarmes "travou sem avisar" e os bugs reportados no jogo (André 2026-12-09, server/alarmes.js): só com o crachá

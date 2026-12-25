@@ -103,3 +103,25 @@ ok(!s.totensCidade().length, 'em obra não é destino');
     if (process.exitCode) console.log(Cd.pr.map((p) => p.t).join(' '), nivelBonusCidade(B2));
   }
 }
+// no nível 5 a obra do Totem abre na hora, mesmo sem material e com outra obra andando, e não para as outras; prédio guardado volta
+// de graça (André 2026-12-25: "podia até não ter o material, mas por que elas não começaram?")
+{
+  const { CLAS_NPC } = await import('../../shared/index.js');
+  const s3 = new Simulacao(MAPA_CLAREIRA); s3.carregarClasNpc(null); s3.passoBasesNpc();
+  const CN = CLAS_NPC.find((K) => s3.baseDoClaNpc(K)), B3 = s3.baseDoClaNpc(CN), E3 = s3.clasNpc[CN.id], Cd = s3.cidadeDe(B3), t0 = Date.now();
+  B3.nv = 5; delete Cd.gov; Cd.pr = [{ t: 'armazem', lx: 0, lz: -14, r: 0 }]; Cd.gd = [{ t: 'taverna' }, { t: 'casa' }];
+  E3.bau = Array(40).fill(null); E3.cofre = 0;
+  s3.obraBotCidade(B3, E3, CN, t0);
+  const tem = (t) => Cd.pr.filter((p) => p.t === t), outras = () => Cd.pr.filter((p) => p.obra > 0 && p.t !== 'totem');
+  ok(!Cd.gd && tem('taverna').length === 1 && !tem('taverna')[0].obra && tem('casa').length === 1 && !tem('casa')[0].obra, 'os prédios guardados voltaram prontos para o chão');
+  ok(tem('totem')[0]?.obra > 0 && tem('totem')[0].f && outras().length === 1, 'nível 5: a obra do Totem abre sem material, junto com a do próximo prédio');
+  const falta0 = JSON.stringify(tem('totem')[0].f), o1 = outras()[0], pede = Object.keys(s3.materialCidadeNpc(B3));
+  ok(pede.length > 0 && pede.every((k) => Object.keys(o1.f).some((m) => (CIDADE.itemDe[m] || m) === k)), 'o clã junta primeiro o material da outra obra');
+  for (const [i, k] of ['lenha', 'pedra', 'barra_ferro', 'tecido'].entries()) E3.bau[i] = { k, n: 99 };
+  s3.obraBotCidade(B3, E3, CN, t0 + 1000);
+  ok(!o1.f && JSON.stringify(tem('totem')[0].f) === falta0, 'o baú do clã vai para a outra obra, o Totem não tira dela');
+  delete o1.obra; delete o1.f; s3.obraBotCidade(B3, E3, CN, t0 + 2000);
+  ok(outras().length === 1 && tem('totem').length === 1, 'a obra seguinte abre com o Totem ainda em obra');
+  E3.cofre = 1e6; s3.obraBotCidade(B3, E3, CN, t0 + (CIDADE.obraGov.botCompraH + 1) * 3600e3);
+  ok(tem('totem')[0].obra > 0 && !tem('totem')[0].f, 'no prazo o líder compra o material do Totem');
+}
