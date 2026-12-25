@@ -4725,7 +4725,7 @@ export class Simulacao {
     this.evento(crit ? { t: 'dano', alvo: alvo.id, n, crit: true } : h?.dot ? { t: 'dano', alvo: alvo.id, n, dot: h.dot } : { t: 'dano', alvo: alvo.id, n });
     if (arena) { if (!this.golpeArena(alvo, de, h) && !(alvo.trava > 0) && !alvo.esc) this.tocar(alvo, A.hit, 1.4); return; } // arena: cai e levanta na base (shared/arena.js)
     if (duelo) { if (!this.golpeDuelo(alvo, de)) { if (h) this.efeitoDuelo(alvo, h); if (!(alvo.trava > 0) && !alvo.esc) this.tocar(alvo, A.hit, 1.4); } return; } // duelo: ninguém morre (para em DUELO.fim)
-    if (alvo.tipo !== 'jogador' && de?.tipo === 'jogador') (alvo.atacantes ||= new Set()).add(de.id);
+    if (alvo.tipo !== 'jogador' && de?.tipo === 'jogador') { (alvo.atacantes ||= new Set()).add(de.id); alvo.agro = de.id; alvo.voltando = false; } // apanhou: vai atrás (campo de caça)
     const ehChefe = alvo.tipo === 'chefe' || !!TIPOS_INIMIGO[alvo.tipo]?.chefe || !!alvo.bm; // fora do if: o golpe final também usa
     if (h && alvo.tipo !== 'jogador' && alvo.vida > 0) {
       const ate = (s) => this.tempo + s * (ehChefe ? 0.5 : 1); // chefe sofre metade
@@ -5435,13 +5435,21 @@ export class Simulacao {
     const t = TIPOS_INIMIGO[b.tipo];
     const lento = b.lento && b.lento.ate > this.tempo ? 1 - b.lento.k : 1;
     // bicho de campo a céu aberto (com grupos) enxerga a GRUPOS_CACA.ve m (André 2026-12-23: puxar grupo por grupo); gruta, dungeon e o resto, 14
-    const ve = b.sp?.caca != null && this.cacas[b.sp.caca]?.def.grupos > 1 ? GRUPOS_CACA.ve : 14;
-    let alvo = this.maisPerto(b, b.bm ? b.arena.r * 2 : b.sp?.missao ? 45 : ve); // emboscada das Missões de Reputação: vem de longe
+    const campo = b.sp?.caca != null && this.cacas[b.sp.caca]?.def.grupos > 1, ve = campo ? GRUPOS_CACA.ve : 14;
+    // passou da coleira e ninguém bate nele: desiste e só volta a ver herói em casa (GRUPOS_CACA.coleira)
+    if (campo && b.agro && this.tempo - (b.golpeT ?? -9) > 5 && dist(b, b.casa) > GRUPOS_CACA.coleira) { b.agro = null; b.voltando = true; }
+    if (b.voltando && dist(b, b.casa) <= 1) b.voltando = false;
+    let alvo = b.voltando ? null : this.maisPerto(b, b.bm ? b.arena.r * 2 : b.sp?.missao ? 45 : ve); // emboscada das Missões de Reputação: vem de longe
+    if (!alvo && b.agro) { // bicho de campo não esquece quem ele já viu ou quem bateu nele (GRUPOS_CACA.solta)
+      const o = this.jogadores.get(b.agro);
+      if (o && dist(o, b) <= GRUPOS_CACA.solta && ehAlvo(this, o, false, !!b.sub, b.cr || null, this.tempo)) alvo = o;
+    }
     // monstro da dungeon (b.cr) não olha o mundo de cima (André 2026-12-08: "os bichinhos estão me olhando sem atacar"):
     // o salão debaixo de um totem ou de uma região fechada no mapa de cima deixava o monstro parado
     if (alvo && !b.cr && naAreaSegura(alvo.x, alvo.z)) alvo = null; // totem (André 2026-11-10): lá dentro monstro não persegue; volta para casa
     if (alvo && !b.cr && this.mobFechadoPara(b, alvo)) alvo = null; // região fechada para esse herói (André 2026-11-11): não sai atrás dele
     if (alvo && this.entrando(alvo)) alvo = null; // ainda carregando o jogo (ENTRADA_SEGURA)
+    if (campo) b.agro = alvo?.id ?? null;
     // boss de mundo apanhando de bot (a raid diária dos bots, shared/regra-bot.js, André 2026-12-22): monstro não mira bot fora
     // de time (ehAlvo), mas o boss briga com quem bate nele dentro da arena; senão ele "largado" voltava inteiro a cada 4 s
     if (b.bm && !alvo && b.atacantes?.size) { let md = Infinity; for (const id of b.atacantes) { const o = this.jogadores.get(id); if (o?.bot && !o.morto && this.naArena(b, o, COMBATE_BOSS.solta) && dist(o, b) < md) { md = dist(o, b); alvo = o; } } }
@@ -5493,8 +5501,9 @@ export class Simulacao {
       b.anim = d > CI.chegarDist ? 'Run' : 'Walk';
     } else if (dist(b, b.casa) > 1) {
       this.virarPara(b, b.casa);
-      this.mover(b, Math.sin(b.ry) * 1.7 * dt, Math.cos(b.ry) * 1.7 * dt);
-      b.anim = 'Walk';
+      const longe = campo && dist(b, b.casa) > 15, v = longe ? CI.perseguir : 1.7; // puxado para longe: volta correndo
+      this.mover(b, Math.sin(b.ry) * v * dt, Math.cos(b.ry) * v * dt);
+      b.anim = longe ? 'Run' : 'Walk';
     } else b.anim = A.swordIdle;
   }
   passoProjeteis(dt) {

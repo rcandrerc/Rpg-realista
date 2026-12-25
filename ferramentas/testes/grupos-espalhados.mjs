@@ -33,4 +33,15 @@ const e = c.vagas.find((v) => v.g === 0 && v.e).e;
 s.inimigos.length && (j.x = e.x + 11, j.z = e.z);
 const longe = s.maisPerto(e, GRUPOS_CACA.ve); ok(!longe || longe.id !== id, 'a 11 m o bicho não vê o herói');
 j.x = e.x + 8; ok(s.maisPerto(e, GRUPOS_CACA.ve)?.id === id, 'a 8 m vê');
+// persegue longe (André 2026-12-25): depois de ver ou apanhar, só larga com o herói a mais de GRUPOS_CACA.solta m
+j.entrandoAte = 0; const passo = (n = 1) => { for (let i = 0; i < n; i++) { s.tempo += 0.05; e.trava = 0; s.passoInimigo(e, 0.05); } };
+const por = (m) => { e.x = e.casa.x; e.z = e.casa.z; j.x = e.x + m; j.z = e.z; j.y = e.y; };
+e.agro = null; por(8); passo(); por(30); const x0 = e.x; passo(20);
+ok(e.agro === id && e.x > x0 + 2, `viu a 8 m e segue com o herói a 30 m (andou ${(e.x - x0).toFixed(1)} m em 1 s)`);
+por(GRUPOS_CACA.solta + 2); passo(); ok(!e.agro, `larga com o herói a mais de ${GRUPOS_CACA.solta} m`);
+por(20); passo(); ok(!e.agro, 'depois de largar, a 20 m não volta a ver');
+s.ferir(e, 1, j); passo(); ok(e.agro === id, 'apanhou a 20 m: vai atrás');
+e.x = e.casa.x + GRUPOS_CACA.coleira + 1; j.x = e.x + 5; s.tempo += 6; passo(); ok(!e.agro && e.voltando, `a mais de ${GRUPOS_CACA.coleira} m de casa e sem apanhar, desiste e volta`);
+const x1 = e.x; passo(20); ok(x1 - e.x > 2, 'volta correndo');
+s.ferir(e, 1, j); passo(); ok(e.agro === id && !e.voltando, 'apanhou voltando: briga de novo');
 if (falhas) process.exit(1);
