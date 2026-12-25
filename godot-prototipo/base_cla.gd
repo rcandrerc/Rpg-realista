@@ -1016,13 +1016,9 @@ func _por_solidos(iguais := {}) -> bool:
 	if novo == _sol and _sol_feito:
 		return false
 	_sol_feito = true
-	if not _sol.is_empty():
-		T.solidos.assign(T.solidos.filter(func(r): return not r.has("da_base")))
-		T.casas.assign(T.casas.filter(func(r): return not r.has("da_base")))
+	var tinha := not _sol.is_empty()
 	_sol = novo
-	T.solidos.append_array(_sol)
-	T.casas.append_array(_sol)
-	T.solidos_mudaram()
+	T.trocar_da_base(tinha, _sol) # (só as casas da grade de 4 m que as paredes tocam, terreno.gd)
 	return true
 
 # cada base vira uma vila no vilas_mundo.gd (casas = prédios; o resto = enfeites). O id leva o lugar: a base que muda de
