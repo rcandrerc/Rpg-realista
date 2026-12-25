@@ -493,7 +493,8 @@ export class Keingeam {
     return !L.n.includes('?') && ehPedido(L.nu) && !['desculpa', 'xingamento', 'zoeira'].includes(it) ? (lerTarefa(L.nu) ? pede() : this.falar('ajudaNaoSei', P, t)) : null;
   }
   // convite para caçar / time / ajuda: aceita, recusa ou deixa para depois, pelo que está fazendo, humor e apreço
-  decidirConvite(P, it, t, ctx = {}, pedido = limpa(this.ouviu || '').nu) {
+  decidirConvite(P, it, t, ctx = {}, pedido = null) {
+    if (pedido === null) pedido = limpa(this.ouviu || '').nu;
     const chave = { conviteCaca: 'caca', conviteTime: 'time', ajuda: 'ajuda' }[it], tarefa = chave === 'time' ? null : lerTarefa(pedido) || (chave === 'caca' || ctx.luta ? 'luta' : null);
     if (chave !== 'time' && tarefa === 'naoSei') return this.falar(chave + 'NaoSei', P, t); // entendeu, mas não faz isso: diz que não dá
     if (chave === 'ajuda' && !tarefa) { P.esperando = { chave: 'comQue', t, fim: t + 5 * 60e3 }; return this.falar('ajudaComQue', P, t); }
