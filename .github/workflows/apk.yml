@@ -237,6 +237,16 @@ jobs:
             cp "/tmp/modelos-novos/$n" "godot-prototipo/modelos/$n"; echo "$n" >> /tmp/modelos-mudaram.txt
           done < /tmp/modelos-novos/mudaram.txt
           echo "Modelos que mudaram: $(wc -l < /tmp/modelos-mudaram.txt)"; cat /tmp/modelos-mudaram.txt
+      # Chave da importação pelo git (a árvore de cada pasta já é a impressão digital do conteúdo; modelos/ não vem no git,
+      # entra pela chave dele). Antes lia ~1 GB para fazer a mesma conta: 30 s por job na máquina da Oracle (25/12).
+      - &passo8a
+        name: Chave da importação
+        id: chave-import
+        env:
+          MODELOS: ${{ needs.modelos-chave.outputs.chave }}
+        run: |
+          C=$( (git rev-parse HEAD:godot-prototipo HEAD:client HEAD:shared; echo "$MODELOS") | sha256sum | cut -c1-64)
+          echo "chave=godot-import-v2-$GODOT-$C" >> $GITHUB_OUTPUT
       - name: Importação no disco desta máquina?
         id: olha-import
         if: runner.environment == 'self-hosted'
@@ -245,7 +255,7 @@ jobs:
           path: |
             godot-prototipo/.godot
             godot-prototipo/**/*.import
-          key: godot-import-v2-${{ env.GODOT }}-${{ hashFiles('godot-prototipo/**', 'client/**', '!client/node_modules/**', 'shared/**') }}
+          key: ${{ steps.chave-import.outputs.chave }}
           restore-keys: godot-import-v2-${{ env.GODOT }}-
           lookup-only: true
       - if: runner.environment == 'self-hosted'
@@ -259,8 +269,7 @@ jobs:
           path: |
             godot-prototipo/.godot
             godot-prototipo/**/*.import
-          # olha-import: na Oracle a chave sai antes de a cópia do disco entrar na pasta (senão ela mudaria a conta)
-          key: ${{ steps.olha-import.outputs.cache-primary-key || format('godot-import-v2-{0}-{1}', env.GODOT, hashFiles('godot-prototipo/**', 'client/**', '!client/node_modules/**', 'shared/**')) }}
+          key: ${{ steps.chave-import.outputs.chave }}
           restore-keys: godot-import-v2-${{ env.GODOT }}-
           lookup-only: ${{ env.GUARDADO_IMPORTACAO == '1' }}
       # Modelos gerados de novo: o .glb pode sair igual (mesmo md5) e o Godot não reimporta, então não extrai as
@@ -336,10 +345,10 @@ jobs:
           path: |
             godot-prototipo/.godot
             godot-prototipo/**/*.import
-          key: ${{ steps.cache-import.outputs.cache-primary-key }}
+          key: ${{ steps.chave-import.outputs.chave }}
       - if: runner.environment == 'self-hosted'
         env:
-          CHAVE_IMPORT: ${{ steps.cache-import.outputs.cache-hit == 'true' && steps.cache-import.outputs.cache-matched-key || steps.cache-import.outputs.cache-primary-key }}
+          CHAVE_IMPORT: ${{ steps.chave-import.outputs.chave }}
         run: |
           bash ferramentas/ci/guardado.sh guardar importacao "$CHAVE_IMPORT"
           bash ferramentas/ci/guardado.sh guardar modelos "${{ needs.modelos-chave.outputs.chave }}"
@@ -484,6 +493,7 @@ jobs:
       - *passo5
       - *passo6
       - *passo7
+      - *passo8a
       - *passo8
       - *passo9
       - name: Godot e modelos de exportação
