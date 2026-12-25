@@ -5,12 +5,13 @@
 import { KEINGEAM } from './dados.js';
 
 const K = KEINGEAM, O = () => K.relacao;
-const DIA = 864e5, LADO = { bom: ['salvou', 'ajudou', 'presente', 'lutaramJuntos', 'elogio', 'conversa'], ruim: ['removeu', 'abandonou', 'xingou', 'deixouMorrer', 'matou', 'roubouKill', 'recusouSempre'] };
+const DIA = 864e5, LADO = { bom: ['salvou', 'ajudou', 'presente', 'lutaramJuntos', 'cumpriu', 'elogio', 'conversa'], ruim: ['furou', 'removeu', 'abandonou', 'xingou', 'deixouMorrer', 'matou', 'roubouKill', 'recusouSempre'] };
 // o que ele diz de cada motivo: [uma vez, várias vezes]; {quando} e {lugar} são de quando aconteceu por último
 export const MOTIVOS = {
   salvou: ['tu me salvou em {lugar}', 'tu já me salvou {n} vezes'], ajudou: ['tu foi me ajudar em {lugar} quando eu precisei', 'tu sempre vem quando eu preciso'],
   presente: ['tu me deu presente {quando}', 'tu já me deu presente {n} vezes'], lutaramJuntos: ['a gente caçou junto em {lugar}', 'a gente já caçou junto um monte de vez'],
   elogio: ['tu me tratou bem', 'tu sempre me trata bem'], conversa: ['tu é bom de papo', 'tu é bom de papo'],
+  cumpriu: ['tu apareceu na hora que a gente marcou', 'tu sempre aparece na hora marcada'], furou: ['tu marcou comigo e não apareceu', 'tu já furou comigo {n} vezes'],
   removeu: ['tu me tirou dos amigos {quando}', 'tu já me tirou dos amigos {n} vezes'], abandonou: ['tu me largou sozinho em {lugar}', 'tu vive me largando no meio da luta'],
   xingou: ['tu me xingou {quando}', 'tu já me xingou {n} vezes'], deixouMorrer: ['tu me viu morrer em {lugar} e não fez nada', 'tu já me deixou morrer {n} vezes'],
   matou: ['tu me matou em {lugar}', 'tu já me matou {n} vezes'], roubouKill: ['tu roubou meu kill em {lugar}', 'tu vive roubando meu kill'], recusouSempre: ['tu me deu um fora {quando}', 'tu sempre diz não quando eu chamo'],
@@ -59,7 +60,7 @@ export const Relacao = {
   daRelacao(P, n, t) {
     const ruim = PERGUNTA_RUIM.test(n); if (!ruim && !PERGUNTA_BOA.test(n)) return null;
     P.ultimaIt = 'relacao'; P.ultimaItT = t; P.conhece = true;
-    if (P.irmao) return this.falar(ruim ? 'relIrmaoRuim' : 'relIrmao', P, t);
+    if (P.irmao) return this.falar(ruim ? (P.bico === new Date(t - 3 * 36e5).toISOString().slice(0, 10) ? 'relIrmaoBico' : 'relIrmaoRuim') : 'relIrmao', P, t);
     const r = this.relacao(P);
     if (r === 'evita' || (ruim && P.magoa > 0.15)) return this.comMotivo(P, 'ruim', 'relRuim', t, 'relRuimSeco');
     if (ruim) return this.falar('relSemRaiva', P, t);

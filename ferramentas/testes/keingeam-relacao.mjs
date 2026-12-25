@@ -20,6 +20,6 @@ const novo = (nome = 'Bruno', semente = 5) => { const k = new Keingeam(null, sem
 { const { k, P, diz } = novo(); k.evento('b', 'Bruno', 'xingou', T); P.apreco = -30; let viu = null; for (let i = 0; i < 12 && !viu; i++) { const f = diz('bora caçar', T + 60e3 + i * 6 * 60e3); if (/xingou/i.test(f?.fala || '')) viu = f.fala; } ok(viu, `recusa quem ele evita e diz por quê: ${viu}`); }
 // 3) o irmão: nada muda
 { const { k, P, diz } = novo('Yukmei'); for (let i = 0; i < 30; i++) for (const e of ['xingou', 'matou', 'removeu', 'abandonou']) k.evento('b', 'Yukmei', e, T); ok(k.relacao(P) === 'amigo' && P.magoa === 0 && P.apreco === K.apreco.teto, 'Yukmei: amigo de verdade sempre');
-  ok(P.disse !== null && !/xingou|matou/.test(diz('tá com raiva de mim?', T + 60e3).fala) && P.disse === 'relIrmaoRuim', 'e nunca guarda raiva'); ok(diz('bora caçar', T + 120e3).acao?.tipo === 'cacarJunto', 'e vai caçar do mesmo jeito'); }
+  ok(P.disse !== null && !/xingou|matou/.test(diz('tá com raiva de mim?', T + 60e3).fala) && /^relIrmao(Ruim|Bico)$/.test(P.disse), 'e nunca guarda raiva'); ok(diz('bora caçar', T + 120e3).acao?.tipo === 'cacarJunto', 'e vai caçar do mesmo jeito'); }
 // 4) no mundo: morte entre ele e um jogador da outra raça fica guardada; bot não conta
 { const W = mundo(); W.entrar(); const S = W.s, j = W.k.j, o = prontos(S, S.adicionarJogador('g', 'Gelo', {}, { progresso: { nivel: 30, raca: 'geada' } })); o.conta = 'g'; o.prog.raca = 'geada'; S.morrer(j, o); ok(W.k.cab.s.pessoas.g?.por?.matou?.n === 1, 'lembra quem matou ele'); }

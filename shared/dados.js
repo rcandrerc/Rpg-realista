@@ -1955,8 +1955,8 @@ export const KEINGEAM = {
   // o que cada coisa vale (apreço, humor de -1 a 1, mágoa 0 a 1)
   eventos: {
     conversa: { a: 0.4 }, risada: { a: 0.3, h: 0.04 }, elogio: { a: 1, h: 0.08 }, obrigado: { a: 0.5, h: 0.03 },
-    lutaramJuntos: { a: 1, h: 0.03 }, ajudou: { a: 3, h: 0.1 }, salvou: { a: 6, h: 0.15 }, presente: { a: 4, h: 0.12 },
-    desculpa: { a: 1, h: 0.03, perdoa: 0.35 },
+    lutaramJuntos: { a: 1, h: 0.03, perdoa: 0.05 }, ajudou: { a: 3, h: 0.1, perdoa: 0.45 }, salvou: { a: 6, h: 0.15, perdoa: 0.6 }, presente: { a: 4, h: 0.12, perdoa: 0.2 },
+    desculpa: { a: 1, h: 0.03, perdoa: 0.2 }, cumpriu: { a: 3, h: 0.1, perdoa: 0.25 }, furou: { a: -3, h: -0.1, m: 0.12 }, // perdoa: quanto da mágoa some; ajudar vale mais que pedir desculpa (André 25/12, ponto 5)
     ignorou: { a: -1, h: -0.05, m: 0.05 }, roubouKill: { a: -2, h: -0.08, m: 0.08 }, xingou: { a: -5, h: -0.2, m: 0.3 },
     deixouMorrer: { a: -4, h: -0.12, m: 0.2 }, abandonou: { a: -6, h: -0.15, m: 0.3 }, recusouSempre: { a: -0.5, h: -0.03 },
     removeu: { a: -20, h: -0.3, m: 0.6 },
@@ -1967,6 +1967,11 @@ export const KEINGEAM = {
   // esquece: dias em que um motivo perde metade do peso; convite: quanto cada relação muda a vontade de aceitar
   relacao: { evita: { apreco: -12, magoa: 0.5 }, rival: { mortes: 3, provoca: 4 }, amigo: 30, parceiro: 8, esquece: 10,
     convite: { evita: -0.35, rival: -0.1, conhecido: 0, parceiro: 0.12, amigo: 0.15 }, contaMotivo: 0.6 },
+  // compromisso marcado, afinidade e pazes (André 25/12, pontos 3 a 5; shared/keingeam-compromisso.js). dias: até quantos dias à
+  // frente ele marca; dura: min que fica online por causa disso; espera: min até dizer que a pessoa furou; topa: chance de aceitar;
+  // afinidade: quanto cada ponto dela soma no convite; cresce: e no apreço ganho; briga: mágoa a partir da qual está brigado;
+  // recupera: quanto vale em dobro o bem de quem quer fazer as pazes ajudando
+  compromisso: { dias: 7, dura: 60, espera: 20, topa: 0.8, afinidade: 0.03, cresce: 0.08, briga: 0.3, recupera: 1.5 },
   // André 2026-12-24: aceita a amizade cedo (uns 5 min fazendo algo junto, como gente que aceita quem falou com ela no jogo),
   // mas ser amigo não obriga a nada: time e ajuda continuam pelo apreço (decidirConvite)
   amizade: { zoeira: 10, aceita: 2, recusaPesa: 0.5, humorPesa: 3, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 3 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
