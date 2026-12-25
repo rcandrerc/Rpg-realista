@@ -102,6 +102,19 @@ for (const onde of ['entrada', 'meio']) for (const volta of ['na hora', 'em 2 mi
   ok(!j.prog.repA && s.feitasHojeRep(j).f.chama === 'ok', `${T}: venceu e a missão contou`);
 }
 
+{ // o servidor reiniciou com o chefe de pé (André 2026-12-25: "eu tava no boss já, veio o reset... a quantidade caiu de 60 para 46"):
+  // volta com o caminho feito, o chefe nasce de novo e o contador não muda, mesmo voltando antes dos bots
+  let { s, j } = comeco(); const C = abrir(s, j); imortais(s, C);
+  for (const w of C.ondas) if (!w.chefe) w.feita = true;
+  C.mortos = s.minMobsCorrida(C) + 2; const chefe = C.ondas.find((o) => o.chefe), n = C.D.nos[chefe.no], tot = s.totalMobsCorrida(C), min = s.minMobsCorrida(C);
+  Object.assign(j, { x: n.x + n.r * 0.6, z: n.z, y: n.y }); seg(s, 12); ok(!!C.chefe, 'o chefe nasceu');
+  s.guardarPosicao(j); s.marcarTimeRecrutas(j);
+  const prog = progressoValido(copia(j.prog)), times = copia(s.timesParaSalvar()), corridas = copia(s.corridasParaSalvar()), clas = copia(s.clasNpcParaSalvar?.() ?? s.clasNpc);
+  relogio.andar(60e3); s = mundo(clas); seg(s, 3); j = entrar(s, 'B', prog, { times, corridas });
+  const C2 = s.corridas?.get(j.corrida); ok(!!C2 && s.totalMobsCorrida(C2) === tot && s.minMobsCorrida(C2) === min && C2.mortos >= min, `reinício no chefe: contador igual (${C2?.mortos} mortos, ${min} de ${tot})`);
+  seg(s, 20); ok(!C2.chefe, 'com a tela carregando o chefe não nasce'); s.soltarEntrada('B'); seg(s, 3); ok(!C2.chefe, 'uns segundos de calma ao aparecer');
+  seg(s, 12); ok(!!C2.chefe && Math.hypot(j.x - n.x, j.z - n.z) < n.r + 4, 'e o chefe volta, com ele na sala do chefe');
+}
 { // caiu na contagem "Viajando para...": antes ninguém era levado
   const { s, j } = comeco(); seg(s, 3); s.guardarPosicao(j);
   const n = entrar(s, 'B', progressoValido(copia(j.prog)), { velho: 'A' }); seg(s, 20); s.soltarEntrada('B'); seg(s, VOLTA_VILA.canal + 3);

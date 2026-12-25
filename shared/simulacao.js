@@ -666,11 +666,14 @@ export class Simulacao {
   // na fila), para nada se desfazer. Chamar antes de tirar o antigo do mundo (removerJogador não desfaz mais o time).
   // Voltou com o herói ainda na luta (André 2026-12-24: "não vai morrer porque desconectou, mas também não vai se salvar"):
   // o corpo novo assume a vida, as recargas, as feridas e o combate do antigo, em vez de nascer curado e protegido.
+  // pvp: a luta era com outro jogador (ou com o veículo dele). Só aí a tela de carregamento não protege quem volta; contra
+  // monstro protege (André 2026-12-25: "quando carregava a tela, eu já comecei a apanhar"), e a vida, as recargas e as feridas seguem
   // lerLuta: null = não estava em luta. Os tempos vão relativos, porque a outra sala tem outro relógio.
   lerLuta(j) {
     if (!this.presoNaLuta(j)) return null;
     const falta = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, v - this.tempo]));
-    return { id: j.id, vida: j.vida, mana: j.mana, sta: j.sta, cds: falta(j.cds), pocaoAte: falta(j.pocaoAte),
+    const pvp = this.tempo - (j.pvpT ?? -1e9) < ESTAMINA.sair || this.tempo - (j.lutouT ?? -1e9) >= ESTAMINA.sair || !!j.duelo;
+    return { id: j.id, pvp, vida: j.vida, mana: j.mana, sta: j.sta, cds: falta(j.cds), pocaoAte: falta(j.pocaoAte),
       tempos: falta(Object.fromEntries(['lutouT', 'combateAte', 'pvpT', 'presoAte'].filter((k) => j[k] != null).map((k) => [k, j[k]]))),
       presoEm: j.presoEm, presoEf: j.presoEf, pvpDe: j.pvpDe, pvpAlvo: j.pvpAlvo,
       lentoH: j.lentoH && { ...j.lentoH, ate: j.lentoH.ate - this.tempo }, dots: (j.dots || []).map((d) => ({ ...d, ate: d.ate - this.tempo })) };
