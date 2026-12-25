@@ -14,7 +14,8 @@ const SAIDA = path.join(AQUI, '..', '..', 'godot-prototipo', 'modelos');
 const URL_BASE = process.env.VITE_URL || 'http://localhost:5173';
 fs.mkdirSync(SAIDA, { recursive: true });
 
-const navegador = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// canvas 2D no processador (25/12): pintado pela placa de vídeo simulada, a máscara da vila levava 3 min cada vez na Oracle
+const navegador = await chromium.launch({ args: ['--disable-accelerated-2d-canvas', '--disable-gpu-rasterization', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 async function pagina() {
   const p = await navegador.newPage();
   p.on('console', (m) => { const t = m.text(); if (!t.startsWith('[vite]')) console.log('  ', t.slice(0, 160)); });

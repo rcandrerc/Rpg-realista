@@ -107,8 +107,10 @@ function montanhaEm(x, z, ruidoM, perto) {
   if (v < 0.5) return 0;
   // perto de estrada ou lugar a montanha abaixa devagar (subida que o carrinho aguenta)
   let baixa = 1;
-  for (const [px, pz, r] of perto) {
-    const d = Math.hypot(px - x, pz - z) - r;
+  for (const q of perto) {
+    const px = q[0], pz = q[1], r = q[2], f = r + 32.1, ex = px - x, ez = pz - z;
+    if (ex > f || ex < -f || ez > f || ez < -f) continue; // longe num eixo: não abaixa
+    const d = Math.hypot(ex, ez) - r;
     if (d < 32) { const t = Math.max(0, d) / 32; baixa = Math.min(baixa, t * t * (3 - 2 * t)); }
   }
   return v * baixa;
@@ -486,7 +488,13 @@ const PRINCIPAIS = ESTRADAS_MUNDO.length;
 // com uma curva para o lado (nada de reta de régua) e sem passar por cima de outro lugar
 const TRILHAS_FEITAS = { ok: false };
 // (x, z) em cima da rocha de alguma caverna (o túnel e a volta dele): trilha não passa ali
-const porCimaDeCaverna = (x, z) => CAVERNAS_MUNDO.some((D) => D.linha && curva(D.linha).some(([px, pz], i) => i > 0 && Math.hypot(px - x, pz - z) < 16));
+const porCimaDeCaverna = (x, z) => CAVERNAS_MUNDO.some((D) => D.linha && curvaDaCaverna(D.linha).some((q, i) => { const ex = q[0] - x, ez = q[1] - z; return ex < 16.1 && ex > -16.1 && ez < 16.1 && ez > -16.1 && i > 0 && Math.hypot(ex, ez) < 16; }));
+const CURVA_CAVERNA = new WeakMap(); // a curva de cada linha, feita uma vez (a trilha pergunta milhares de vezes); linha mudou de tamanho ou de ponta, refaz
+function curvaDaCaverna(L) {
+  const k = L.length + ':' + L[0] + ':' + L[L.length - 1], g = CURVA_CAVERNA.get(L);
+  if (g && g.k === k) return g.c;
+  const c = curva(L); CURVA_CAVERNA.set(L, { k, c }); return c;
+}
 function ramificar(G, dist) {
   if (TRILHAS_FEITAS.ok) return;
   TRILHAS_FEITAS.ok = true;
@@ -494,9 +502,13 @@ function ramificar(G, dist) {
   const hoje = (x, z) => { const i = Math.round((x - G.x0) / G.passo), j = Math.round((z - G.z0) / G.passo); return dist[j * G.nx + i] < 6; };
   // trilha não sai de dentro do mapa de hoje (o chão dele fica preso no nível 0) nem atravessa rio (sem ponte na trilha)
   const leitos = RIOS_MUNDO.map((R) => meandro(curva(R.pontos)));
-  const longeDoRio = (x, z) => leitos.every((C) => C.every((q) => Math.hypot(q[0] - x, q[1] - z) > LARG_RIO / 2 + BARRANCO + 3));
+  const longe = LARG_RIO / 2 + BARRANCO + 3; // m até o meio do rio (longe num eixo já é longe, sem a raiz)
+  const longeDoRio = (x, z) => leitos.every((C) => C.every((q) => { const ex = q[0] - x, ez = q[1] - z; return ex > longe + 0.1 || ex < -longe - 0.1 || ez > longe + 0.1 || ez < -longe - 0.1 || Math.hypot(ex, ez) > longe; }));
   const grossos = leitos.map((C) => C.filter((_, i) => i % 3 === 0));
-  const cruzaRio = (p, L) => grossos.some((C) => C.some(([px, pz]) => { const t = Math.max(0, Math.min(1, ((px - p[0]) * (L.x - p[0]) + (pz - p[1]) * (L.z - p[1])) / ((L.x - p[0]) ** 2 + (L.z - p[1]) ** 2 || 1))); return Math.hypot(p[0] + (L.x - p[0]) * t - px, p[1] + (L.z - p[1]) * t - pz) < 10; }));
+  const cruzaRio = (p, L) => { // só o ponto do rio na caixa do trecho p-L (com os 10 m e folga) pode estar a menos de 10 m dele
+    const x0 = Math.min(p[0], L.x) - 10.1, x1 = Math.max(p[0], L.x) + 10.1, z0 = Math.min(p[1], L.z) - 10.1, z1 = Math.max(p[1], L.z) + 10.1;
+    return grossos.some((C) => C.some(([px, pz]) => { if (px < x0 || px > x1 || pz < z0 || pz > z1) return false; const t = Math.max(0, Math.min(1, ((px - p[0]) * (L.x - p[0]) + (pz - p[1]) * (L.z - p[1])) / ((L.x - p[0]) ** 2 + (L.z - p[1]) ** 2 || 1))); return Math.hypot(p[0] + (L.x - p[0]) * t - px, p[1] + (L.z - p[1]) * t - pz) < 10; }));
+  };
   for (const E of ESTRADAS_MUNDO) for (const p of curva(E.pontos)) if (!hoje(p[0], p[1]) && longeDoRio(p[0], p[1])) rede.push([p[0], p[1], 1]);
   const alvos = LUGARES_MUNDO.filter((l) => l.tipo === 'caca' || l.tipo === 'mina' || l.tipo === 'caverna');
   // o bloco da vila inicial (BLOCO_VILA_INICIAL em dados.js, André 2026-12-23): trilha não corta o anel de casas; sai
@@ -772,7 +784,15 @@ function aplainarUm(G, dist, L) {
     }
 }
 // (x, z) no miolo plano de algum lugar (até r + 3 m)
-const noLugar = (x, z, folga = 3) => LUGARES_MUNDO.find((l) => raioPlano(l) > 0 && Math.hypot(x - l.x, z - l.z) <= raioPlano(l) + folga);
+// (25/12: longe num eixo já é longe; a raiz só para o lugar de perto. A abertura faz milhões destas perguntas)
+const noLugar = (x, z, folga = 3) => {
+  for (const l of LUGARES_MUNDO) {
+    const R = l.plano ?? l.r, f = R + folga + 0.1, dx = x - l.x, dz = z - l.z; // R = raioPlano(l)
+    if (dx > f || dx < -f || dz > f || dz < -f) continue;
+    if (R > 0 && Math.hypot(dx, dz) <= R + folga) return l;
+  }
+  return undefined;
+};
 
 // 2026-11-09 (André: "um pouco mais sinuosas, com mais curvas, respeitando que teremos que andar de carrinho"): a
 // estrada principal serpenteia entre os pontos (curvas abertas, raio de uns 50 m ou mais), reta só perto das pontas, dos
@@ -924,7 +944,9 @@ function suavizarBeiras(G, dist) {
         for (let i = Math.max(0, Math.floor((x - R - G.x0) / passo)); i <= Math.min(nx - 1, Math.ceil((x + R - G.x0) / passo)); i++) {
           const k = j * nx + i; if (dist[k] === 0 || G.terra[k] === 0 || G.estrada[k] >= 3) continue;
           const cx = G.x0 + i * passo, cz = G.z0 + j * passo, d = Math.hypot(cx - x, cz - z);
-          if (d > R || d <= meio || noLugar(cx, cz, 6) || VILAS_BLOCO.some((V) => Math.hypot(cx - V.x, cz - V.z) <= V.r + 2)) continue;
+          if (d > R || d <= meio) continue;
+          const lim0 = a * (d - meio); if (h[k] <= y + lim0 && (h[k] >= y - lim0 || h[k] <= 0.3)) continue; // já está na encosta: nada a mudar
+          if (noLugar(cx, cz, 6) || VILAS_BLOCO.some((V) => Math.hypot(cx - V.x, cz - V.z) <= V.r + 2)) continue;
           const lim = a * (d - meio);
           if (h[k] > y + lim) h[k] = y + lim; // corte: o paredão vira encosta
           else if (h[k] < y - lim && h[k] > 0.3) h[k] = y - lim; // aterro (nunca enche mar nem lago)
@@ -962,7 +984,7 @@ function abrirRios(G, dist) {
     for (const E of ESTRADAS_MUNDO) {
       if (!E.curva) continue; // trilha da Geada ainda sem curva (abre por último; nunca cruza rio)
       let melhor = null;
-      for (const q of E.curva) for (let i = 0; i < n; i++) { const d = Math.hypot(q[0] - C[i][0], q[1] - C[i][1]); if (d < 3 && (!melhor || d < melhor.d)) melhor = { d, q, i }; }
+      for (const q of E.curva) for (let i = 0; i < n; i++) { const ex = q[0] - C[i][0]; if (ex > 3.1 || ex < -3.1) continue; const d = Math.hypot(ex, q[1] - C[i][1]); if (d < 3 && (!melhor || d < melhor.d)) melhor = { d, q, i }; }
       if (!melhor) continue;
       // trilha que cruza o rio rente à ponte da estrada usa a mesma ponte
       if (PONTES_MUNDO.some((p) => p.rio === R.id && Math.hypot(p.x - melhor.q[0], p.z - melhor.q[1]) < 25)) continue;

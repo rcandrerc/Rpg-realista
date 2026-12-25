@@ -40,5 +40,20 @@ assert(!mesmo(fa, g('c.glb', glb(['pos', 'esp', 'pele', 'cabelo'], { ...dados, p
 assert(!mesmo(fa, g('d.glb', glb(['pos', 'esp', 'pele', 'cabelo'], { ...dados, pele: dados.cabelo, cabelo: dados.pele }))), 'texturas trocadas');
 assert(!mesmo(fa, path.join(p, 'nao-existe.glb')));
 assert(!mesmo(g('a.png', 'x'), g('b.png', 'y')));
+// 25/12: as imagens e as texturas também saem com número trocado, conforme qual o Chromium termina primeiro (na Oracle saía
+// outro): cada material apontando para a mesma imagem de antes é o mesmo modelo
+const comTexturas = (ordem, troca = false) => { // ordem das imagens no arquivo; o material 0 usa a pele e o 1 o cabelo
+  const b = glb(['pos', 'esp', 'pele', 'cabelo'], dados), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)), corpo = b.subarray(20 + n);
+  const im = { pele: j.images[0], cabelo: j.images[1], solta: { uri: 'solta.png' } }, onde = (k) => ordem.indexOf(k);
+  j.images = ordem.map((k) => im[k]); j.textures = ordem.map((_, i) => ({ sampler: 0, source: i })); j.samplers = [{}];
+  j.materials = [{ pbrMetallicRoughness: { baseColorTexture: { index: onde(troca ? 'cabelo' : 'pele') } } }, { normalTexture: { index: onde(troca ? 'pele' : 'cabelo') } }];
+  let t = Buffer.from(JSON.stringify(j)); t = Buffer.concat([t, Buffer.alloc((4 - (t.length % 4)) % 4, 0x20)]);
+  const c = Buffer.from(b.subarray(0, 20)); c.writeUInt32LE(20 + t.length + corpo.length, 8); c.writeUInt32LE(t.length, 12);
+  return Buffer.concat([c, t, corpo]);
+};
+const t1 = comTexturas(['pele', 'cabelo', 'solta']);
+for (const o of [['cabelo', 'pele', 'solta'], ['solta', 'cabelo', 'pele'], ['cabelo', 'solta', 'pele']]) assert(mesmo(g('t1.glb', t1), g('t2.glb', comTexturas(o))), 'imagens em outra ordem: o mesmo modelo');
+assert(!mesmo(g('t1.glb', t1), g('t3.glb', comTexturas(['pele', 'cabelo', 'solta'], true))), 'material com a imagem do outro é mudança');
+assert(arrumar(arrumar(comTexturas(['solta', 'cabelo', 'pele']))).equals(arrumar(t1)), 'arrumar duas vezes não muda');
 fs.rmSync(p, { recursive: true });
 console.log('glb-ordem ok');

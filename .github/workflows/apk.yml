@@ -83,7 +83,8 @@ jobs:
   modelos:
     needs: modelos-chave
     if: needs.modelos-chave.outputs.tem != 'true'
-    runs-on: ubuntu-latest
+    # na Oracle também dá (25/12): ~4 min; os modelos saem iguais aos daqui (glb-ordem.mjs)
+    runs-on: ${{ (inputs.maquina == 'oracle' || github.event.repository.private) && (github.ref == 'refs/heads/main' && vars.RUNNER_ATUALIZACAO || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -104,15 +105,19 @@ jobs:
       - name: Chromium para exportar os modelos
         run: |
           npm install --no-save playwright@1.48.2
-          npx playwright install --with-deps chromium
+          # Oracle: o navegador fica guardado no disco dela (as bibliotecas do sistema já estão lá)
+          if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
+            echo "PLAYWRIGHT_BROWSERS_PATH=$HOME/.aethra/navegador" >> "$GITHUB_ENV"
+            PLAYWRIGHT_BROWSERS_PATH="$HOME/.aethra/navegador" npx playwright install chromium
+          else npx playwright install --with-deps chromium; fi
       - name: Modelos (vila, personagens, monstros)
         run: |
           # os modelos saem numa pasta limpa; o que mudou de verdade vai para modelos-novos/ (com a lista mudaram.txt)
-          mkdir -p /tmp/modelos-velhos modelos-novos
+          rm -rf /tmp/modelos-velhos modelos-novos; mkdir -p /tmp/modelos-velhos modelos-novos # a máquina própria guarda o /tmp
           [ -d godot-prototipo/modelos ] && cp -a godot-prototipo/modelos/. /tmp/modelos-velhos/
           rm -rf godot-prototipo/modelos
-          (cd client && npx vite --port 5173 > /tmp/vite.log 2>&1 &)
-          for i in $(seq 1 30); do curl -s localhost:5173 > /dev/null && break; sleep 1; done
+          (cd client && exec npx vite --port 5173 > /tmp/vite.log 2>&1 &)
+          for i in $(seq 1 60); do curl -s localhost:5173 > /dev/null && break; sleep 1; done
           node client/exportar-godot/gerar-modelos.mjs
           : > modelos-novos/mudaram.txt
           for f in godot-prototipo/modelos/*; do
@@ -121,6 +126,7 @@ jobs:
             node ferramentas/apk/glb-ordem.mjs mesmo "$f" "/tmp/modelos-velhos/$n" || { cp "$f" modelos-novos/; echo "$n" >> modelos-novos/mudaram.txt; }
           done
           echo "Modelos que mudaram: $(wc -l < modelos-novos/mudaram.txt)"; cat modelos-novos/mudaram.txt
+          rm -rf /tmp/modelos-velhos # ~430 MB
       - uses: actions/upload-artifact@v4
         with:
           name: modelos-novos
@@ -129,8 +135,7 @@ jobs:
 
   # Plano B: se a máquina do GitHub não roda (cota ou limite de gasto do Actions, como em 2026-11-05), usa os
   # modelos exportados fora (ramo "modelos-prontos": commit.txt + modelos/ só com o que mudou + mudaram.txt).
-  # Exportar no runner ARM não dá: o Chromium passou de 50 min e derrubou o runner por falta de memória
-  # (execuções 333 e 350). Os modelos prontos só valem se client/, shared/ e package-lock.json não mudaram
+  # Os modelos prontos só valem se client/, shared/ e package-lock.json não mudaram
   # desde o commit.txt; senão este job falha e avisa (é preciso exportar de novo, ferramentas/runner/LEIAME.md).
   modelos-prontos:
     needs: [modelos-chave, modelos]
