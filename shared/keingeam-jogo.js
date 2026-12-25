@@ -14,7 +14,8 @@ import { limpa } from './keingeam-entende.js';
 import { PROMETE } from './keingeam-pedido.js';
 import { iaFugiuDaCidade } from './keingeam-dacidade.js';
 import { contar, HABS, calcularStatus, passivasDe, xpProximo } from './progresso.js';
-import { terraId } from './rota.js';
+import { planejarRota, terraId } from './rota.js';
+import { terraPe } from './keingeam-palavra.js';
 import { zonaFechadaEm } from './historia.js';
 
 const K = KEINGEAM, J = K.jogo;
@@ -262,7 +263,10 @@ export const KeingeamMundo = {
   },
   leveIrKein(j, p, extra = {}) {
     if (this.totemKeingeam(j, p, extra)) return; // viagem longa: pelo totem, quando compensa (shared/keingeam-viagem.js)
-    j.leveIrT = -9; this.leveIr(K.id, { x: p.x, z: p.z, nome: '', ...extra });
+    j.leveIrT = -9;
+    const r = terraId(p.x, p.z) === 0 && terraPe(p.x, p.z) > 0 ? planejarRota(this.mapa, j, p) : null; // a pessoa parada na ponte ou na passagem do Juncal: o "Ir para" recusa esse chão, ele anda até lá
+    if (r?.pontos?.length && !r.bloqueio) j.leveRota = { pontos: r.pontos, i: 0, t: 0, ux: j.x, uz: j.z, presas: 0, nome: '' };
+    else this.leveIr(K.id, { x: p.x, z: p.z, nome: '', ...extra });
     // alvo do lado e o caminho dando a volta pela estrada lá longe (dentro do Armazém: 8 m virava 130 m e ele nunca chegava
     // ao Baú do Clã): vai reto, como quem anda pelo analógico; se prender, o destrava resolve
     const R = j.leveRota, d = dist(p, j);
@@ -286,7 +290,7 @@ export const KeingeamMundo = {
   casaKeingeam(j, t) {
     if (j.vila) return true; // canalizando: parado
     const casa = this.destinoCasa(j);
-    if (terraId(casa.x, casa.z) === terraId(j.x, j.z) || (j.prog.vilaAte || 0) > t || this.emCombate(j)) return false;
+    if (terraId(casa.x, casa.z) === terraPe(j.x, j.z) || (j.prog.vilaAte || 0) > t || this.emCombate(j)) return false;
     if (j.leveRota) this.leveParar(K.id, null);
     this.voltarVila(K.id);
     if (j.vila) this.kein.cab.anotar(t, 'casa', 'está noutra ilha: volta para casa');
@@ -338,7 +342,7 @@ export const KeingeamMundo = {
   },
   juntoKeingeam(j, t) {
     const k = this.kein;
-    if (k.junto && k.junto.ate > t) { const o = this.porConta(k.junto.conta); if (o && this.veKeingeam(o)) return o; } // ele disse que ia: vale para qualquer nível
+    if (k.junto && k.junto.ate > t) { const o = this.porConta(k.junto.conta); if (o && this.veKeingeam(o)) return o; if (!o && k.junto.caiu && k.junto.alvo) return k.junto.alvo; } // ele disse que ia: vale para qualquer nível
     // quem está muito acima dele não serve de centro de caça: perto dele só tem monstro alto e ele ficava andando atrás sem bater
     if (j.time) { const T = j.time; for (const id of T.membros) { const o = this.jogadores.get(id); if (o && o !== j && !o.bot && !k.cab.s.pessoas[o.conta]?.livre && Math.abs((o.prog?.nivel || 1) - j.prog.nivel) <= J.juntoNiveis) return o; } }
     return null;
@@ -457,7 +461,7 @@ export const KeingeamMundo = {
   // a fala sai depois do tempo de ler e digitar (atraso, em s)
   dizerKeingeam(conta, texto, atraso = 0, canal = 'pm') {
     const k = this.kein; if (!texto) return;
-    k.fila.push({ em: this.agoraKein() + Math.max(0, atraso) * 1000, fazer: () => {
+    k.fila.push({ conta, em: this.agoraKein() + Math.max(0, atraso) * 1000, fazer: () => {
       const j = k.j, o = this.porConta(conta) || null;
       if (!o && !this.onlineFora?.(conta)) return; // a pessoa saiu: fala para ninguém não
       if (canal === 'local' && j && o) {

@@ -11,9 +11,9 @@ const LUGAR = /\b(cidade|cidadezinha|vila|vilazinha|base|aldeia|acampamento)\b/,
 // deixa claro que é a vida real
 const REAL = /\b(vida real|de verdade|da realidade|fora do jogo|casa nova|lago|laguinho|quintal|jardim|varanda|plantas?|peixes?|aracaju|sergipe|nordeste|mora|moram|morar|morando|nasceu|esposa|mulher|sandra|familia|filhos?|cachorro|aquiles|mae|pai|reforma|pintar|pintou|mudou|mudanca|aluguel|parcela|visita|churrasco|almoco|janta|chuva|chovendo|calor|frio|clima|praia|transito|violenta|clinica|consultorio|em casa|pra casa|de casa|da casa)\b/;
 // a cidade não é a dele: a de quem fala, a dos outros, as prontas do mapa, um prédio, ou pergunta geral de como se faz
-const OUTRA = /\b(minha|nossa|meu|(cidade|vila|base) (inicial|da clareira|do juncal|de aurora|aurora|de vael|do inimigo|inimiga|d[oa] (geada|dario))|casas? (do|de) (comercio|madeira|governador)|(posso|consigo|como (que )?(eu|se|a gente|faz|faco)|pra virar|quanto custa|serve))\b/;
+const OUTRA = /\b(minha|nossa|meu|(cidade|vila|base) (inicial|da clareira|do juncal|de aurora|aurora|de vael|do inimigo|inimiga|d[oa] (geada|dario))|casas? (do|de) (comercio|madeira|governador)|(posso(?! (te |ti )?(ajud|lev|dar))|consigo|como (que )?(eu|se|a gente|faz|faco)|pra virar|quanto custa|serve))\b/;
 const DELE = /\b(sua|seu|tua|teu|voce|tu|vc|ce|de voces|do keingeam|do nando)\b/;
-const FALTA = /\b(precis\w+|falt\w+|necessit\w+|carec\w+)\b/, OFERTA = /\b((quer|aceita) .*(material|ferro|barras?|lenha|madeira|pedra|ouro|couro|ajuda|algo|alguma coisa)|(tenho|trouxe|levo|arrumei|consegui|sobrou) .*(pra|para) (a |tua |sua |essa )*(cidade|vila|base))\b/;
+const FALTA = /\b(precis\w+|falt\w+|necessit\w+|carec\w+)\b/, OFERTA = /\b((quer|aceita) .*(material|ferro|barras?|lenha|madeira|pedra|ouro|couro|ajuda|algo|alguma coisa)|(tenho|trouxe|levo|arrumei|consegui|sobrou) .*(pra|para) (a |tua |sua |essa )*(cidade|vila|base)|(sobrando|ajud\w+|dar|levar) .*(cidade|vila|base)|(cidade|vila|base) (ta )?quer(endo)?)\b/;
 const COMO = /\b(como (que )?(ta|esta|tao|anda|vai|ficou|e)|(ta|esta) (indo|crescendo|boa|bonita|grande|evoluindo|pronta|andando)|que (nivel|era)|qual (e )?(o |a )?(nivel|era|sua|tua|nome)|(evoluiu|subiu|cresceu|melhorou)|^(e )?(a |ai )?(tua |sua )?(cidade|vila|base|casa)( ai)?$|me (conta|fala) d|fala d)/;
 const NEGA = /^(nao|n|nada|oxe|mano|cara|eita|calma|ei|pera|perai|to falando|tava falando|eu |falei|digo|quis dizer|me referi|referindo)\b|\b(to|tava|estou|estava|eu) falando\b|\bquis dizer\b|\bperguntei\b/;
 const DO_JOGO = /\b(do|no|aqui no|pelo|dentro do) (jogo|game|rpg)\b/;
@@ -27,7 +27,7 @@ export function lerCidade(texto, { ant = null, falando = false, deCasa = false }
   const L = limpa(texto), n = L.nu, curta = n.split(' ').length, lugar = LUGAR.test(n), jogo = DO_JOGO.test(n), coisa = COISAS.find(([, re]) => re.test(n))?.[0] || null;
   const tipo = (x) => (/\b(onde|cade)\b/.test(x) ? 'onde' : OFERTA.test(x) ? 'oferta' : FALTA.test(x) || /\bdo que\b/.test(x) ? 'falta' : 'como');
   // "não, a cidade do jogo", "a do jogo", "tô falando da vila": responde de novo o que foi perguntado antes
-  const corrige = curta <= 14 && ((lugar && (jogo || (NEGA.test(n) && (falando || ant))) && !/\bda vida real\b.*\?/.test(n)) || (jogo && ant && (curta <= 4 || (NEGA.test(n) && CASA.test(n)))));
+  const corrige = curta <= 14 && ((lugar && (jogo || (NEGA.test(n) && (falando || ant))) && !/\bda vida real\b.*\?/.test(n)) || (jogo && ant && (curta <= 4 || /\bvida real\b/.test(n) || (NEGA.test(n) && CASA.test(n)))));
   if (corrige && !(REAL.test(n) && !jogo) && !/\b(minha|nossa)\b/.test(n)) return { tipo: FALTA.test(n) || OFERTA.test(n) || !ant ? tipo(n) : tipo(ant.nu), coisa: coisa || (ant && COISAS.find(([, re]) => re.test(ant.nu))?.[0]) || null, corrige: true };
   if (falando && curta <= 9 && /\b(de verdade|vida real|fora do jogo|aracaju|onde (voce |tu |vc )?mora)\b/.test(n)) return { tipo: 'real', casa: CASA.test(n) };
   if (REAL.test(n) || OUTRA.test(n)) return null;
