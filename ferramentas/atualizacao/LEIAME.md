@@ -134,3 +134,15 @@ O app 5890 pediu ~500 MB no celular do André. Duas causas somadas:
 
 Ainda baixa o completo: instalação nova e celular que ficou sem abrir enquanto saíram dois completos novos (a ponte só
 liga o último ao novo). Delta grande sem motivo: veja a lista do pacote (nomes e md5) e "Modelos que mudaram" no log.
+
+## Mais rápido até o celular (2026-12-25, André: "otimizar o máximo possível")
+
+Medido em 29 updates: do merge ao cardápio no balde, 5,3 min no caso comum. Dois desperdícios saíram:
+
+1. **Um arquivo de cada vez.** O `publicar-conteudo.sh` baixava e conferia ~55 arquivos em fila (41 s + ~40 s). Agora baixa
+   numa chamada só e confere 12 juntos.
+2. **O app esperava o site.** O `publicar-conteudo.sh` põe o cardápio no balde assim que os pedaços estão lá
+   (`SO_CARDAPIO=1 espelhar-balde.sh`); o site vem depois com o mesmo cardápio. O `espelhar-balde.sh` nunca põe um cardápio
+   mais velho por cima do novo, e a limpeza (só no site) compara também com o cardápio que o Pages ainda serve.
+
+Teste: `ferramentas/testes/balde-direto.mjs` (balde, Pages, gh e Godot de mentira).

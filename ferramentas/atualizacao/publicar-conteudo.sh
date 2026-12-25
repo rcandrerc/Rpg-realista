@@ -50,13 +50,13 @@ if gh release download conteudo -p "$JSON" -D "$TMP/antigo" --clobber 2>/dev/nul
   fi
   COMP_ID=$(jq -r '.completo.id' "$TMP/antigo/conteudo.json")
   echo "Completo atual: $COMP_ID; deltas: $(jq -r '[.deltas[].versao] | join(",")' "$TMP/antigo/conteudo.json")"
-  for arq in $(jq -r '.completo.partes[].arq' "$TMP/antigo/conteudo.json"); do
-    gh release download conteudo -p "$arq" -D "$TMP/antigo" --clobber
-  done
+  # tudo numa chamada só: o gh baixa vários ao mesmo tempo (25/12: um por um, 55 arquivos levavam 41 s)
+  mapfile -t BAIXAR < <(jq -r '.completo.partes[].arq, .deltas[].arq' "$TMP/antigo/conteudo.json")
+  gh release download conteudo $(printf -- '-p %s ' "${BAIXAR[@]}") -D "$TMP/antigo" --clobber
+  for arq in "${BAIXAR[@]}"; do [ -f "$TMP/antigo/$arq" ] || { echo "::error::o release conteudo não tem $arq"; exit 1; }; done
   cat $(jq -r '.completo.partes[].arq' "$TMP/antigo/conteudo.json" | sed "s|^|$TMP/antigo/|") > "$TMP/antigo/completo.pck"
   PATCHES="$TMP/antigo/completo.pck"
   for arq in $(jq -r '.deltas[].arq' "$TMP/antigo/conteudo.json"); do
-    gh release download conteudo -p "$arq" -D "$TMP/antigo" --clobber
     PATCHES="$PATCHES,$TMP/antigo/$arq"
   done
   (cd godot-prototipo && $GODOT_BIN --headless --export-patch Android "$TMP/novo/delta-$CODIGO.pck" --patches "$PATCHES")
@@ -127,11 +127,14 @@ if [ -n "${ORACLE_PAR:-}" ] && [ -n "${ORACLE_URL:-}" ]; then
     # Mesmo conteúdo e mesmo sha256, então o conteudo.json não muda e o app não baixa nada a mais. Vale também para os
     # deltas da ponte (quem ainda tem o completo velho baixa por eles; 2746 e 2755 tinham 73 e 81 MB crus). O que não
     # compacta fica cru com a marca opc-meta-cru, para não ser baixado e testado de novo a cada build.
-    for arq in $(jq -r '.completo.partes[].arq, .deltas[].arq, (.ponte.deltas[]?.arq)' "$TMP/antigo/conteudo.json" | sort -u); do
-      cab=$(curl -fsS -o /dev/null -D - -I "${ORACLE_URL%/}/$arq" 2>/dev/null) || cab=""
-      if [ -n "$cab" ] && echo "$cab" | grep -qi '^content-encoding: *gzip\|^opc-meta-cru:'; then
-        continue
-      fi
+    # O cabeçalho dos ~55 arquivos sai de 12 em 12 (25/12: um por um eram ~40 s de cada atualização).
+    falta_gz() { # imprime o nome se o balde não tem o arquivo compactado (nem marcado como cru)
+      curl -fsS --retry 2 -m 30 -o /dev/null -D - -I "$1" 2>/dev/null | grep -qi '^content-encoding: *gzip\|^opc-meta-cru:' || basename "$1"
+    }
+    export -f falta_gz
+    jq -r '.completo.partes[].arq, .deltas[].arq, (.ponte.deltas[]?.arq)' "$TMP/antigo/conteudo.json" | sort -u |
+      sed "s|^|${ORACLE_URL%/}/|" | xargs -P 12 -I{} bash -c 'falta_gz "$1"' _ {} > "$TMP/faltam.txt"
+    for arq in $(cat "$TMP/faltam.txt"); do
       [ -f "$TMP/antigo/$arq" ] || gh release download conteudo -p "$arq" -D "$TMP/antigo" --clobber || continue
       subir_gz "$TMP/antigo/$arq" "$arq" ||
         curl -fsS -X PUT -H "opc-meta-cru: sim" --data-binary @"$TMP/antigo/$arq" "${ORACLE_PAR%/}/$arq" > /dev/null
@@ -139,8 +142,16 @@ if [ -n "${ORACLE_PAR:-}" ] && [ -n "${ORACLE_URL:-}" ]; then
   fi
   jq --arg u "${ORACLE_URL%/}/" '.url_base = $u' "$TMP/novo/conteudo.json" > "$TMP/novo/c.json" && mv "$TMP/novo/c.json" "$TMP/novo/conteudo.json"
 fi
-cat "$TMP/novo/conteudo.json"
+jq -c '{versao, commit, completo: .completo.id, deltas: (.deltas | length)}' "$TMP/novo/conteudo.json"
 [ "$JSON" = conteudo.json ] || mv "$TMP/novo/conteudo.json" "$TMP/novo/$JSON"
+
+# O app já pode baixar: os pedaços estão no balde, então o cardápio vai para lá agora, sem esperar o site ficar pronto
+# (25/12, André: "otimizar o máximo possível"; a espera pelo pages.yml custava ~80 s, até 230 s com fila). O site publica
+# o mesmo cardápio logo depois; o espelhar-balde.sh nunca põe um mais velho por cima. Falhou aqui: chega pelo site.
+if [ -n "${ORACLE_PAR:-}" ] && [ -n "${ORACLE_URL:-}" ]; then
+  mkdir -p "$TMP/dist/atualizacao" && cp "$TMP/novo/$JSON" "$TMP/dist/atualizacao/"
+  SO_CARDAPIO=1 bash "$(dirname "$0")/espelhar-balde.sh" "$TMP/dist" || echo "::warning::o cardápio não foi direto para o balde; vai pelo site"
+fi
 
 # release: sobe os novos e apaga o que saiu da corrente (de todas as correntes: a do 4.5 fica guardada para o APK antigo)
 gh release upload conteudo "$TMP/novo/"* --clobber
