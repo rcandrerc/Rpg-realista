@@ -2406,7 +2406,9 @@ export const CORRIDA = {
 };
 const fimTunel = TUNEL.amostras[TUNEL.amostras.length - 1];
 DUNGEON_MONTANHA.origem = { x: fimTunel.x, z: fimTunel.z, y: fimTunel.y, dx: fimTunel.dx, dz: fimTunel.dz };
-export const GRADE_MONTANHA_DG = registrarDungeon(montarDungeon(DUNGEON_MONTANHA));
+// a grade da dungeon (emDisco: só nos testes lê a pronta, shared/mundo-cache.js)
+function dungeonPronta(def) { const D = emDisco('dungeon-' + def.id, () => montarDungeon(def)); D.fogueiras = def.corrida?.fogueiras || []; return D; }
+export const GRADE_MONTANHA_DG = registrarDungeon(dungeonPronta(DUNGEON_MONTANHA));
 // Todas as dungeons (André 2026-12-03, fase 2): cada uma sabe o túnel dela (T, não vai para o JSON), o s do selo nesse
 // túnel (porta) e o passe (k = item; usa = o material, que o selo das grutas troca pelo passe na hora).
 Object.defineProperty(DUNGEON_MONTANHA, 'T', { enumerable: false, value: TUNEL });
@@ -2760,7 +2762,7 @@ function sortearEnfeites(arvores) {
 // beira da estrada e das trilhas. Pega com a mão (botão Coletar, na hora, sem vigor nem ferramenta), cada um dá 1 e
 // volta em COLETA.galho.volta s só para quem pegou. Dá menos que minerar ou cortar, para não valer a pena no fim do jogo.
 // Sorteio fixo (servidor e Godot veem os mesmos): s0, s1... ferramentas/testes/soltos.mjs confere se cada um está no chão livre.
-export const SOLTOS = (() => {
+export const SOLTOS = emDisco('soltos', () => { // emDisco: só nos testes lê a lista pronta (shared/mundo-cache.js)
   let sem = 4243; const rnd = (a, b) => { sem = (sem * 16807) % 2147483647; return a + (sem / 2147483647) * (b - a); };
   const M = MAPA_CLAREIRA, lista = [], r2 = (n) => +n.toFixed(2);
   const longe = (l, x, z, d) => l.every((o) => Math.hypot(x - o.x, z - o.z) > d(o));
@@ -2790,7 +2792,7 @@ export const SOLTOS = (() => {
   beira(ESTRADA, 16);
   for (const L of TRILHAS) beira(L, 1);
   return lista;
-})();
+});
 MAPA_CLAREIRA.soltos = SOLTOS;
 COLETA.galho = { nome: 'Galho no chão', mao: true, prof: 'len', vigor: 0, tempo: 0, cargas: 1, volta: 300, da: { lenha: 1 } };
 COLETA.pedrinha = { nome: 'Pedra solta', mao: true, prof: 'min', vigor: 0, tempo: 0, cargas: 1, volta: 300, da: { pedra: 1 } };
@@ -3015,7 +3017,7 @@ function dungeonDoMundo(def, tunelId) {
   def.porta = +(f.s - 2.5).toFixed(2); // o selo, 2,5 m antes do fim do túnel
   def.rampaAuto = !def.poco; // D4: poço em vez de rampa (a ilha é pequena demais para a descida)
   Object.defineProperty(def, 'T', { enumerable: false, value: T });
-  registrarDungeon(montarDungeon(def));
+  registrarDungeon(dungeonPronta(def));
   DUNGEONS.push(def);
   return def;
 }
@@ -3752,6 +3754,10 @@ function mascaraDePerto(curvas, r) {
   };
 }
 {
+  // a mata das terras novas (emDisco: só nos testes lê a lista pronta, shared/mundo-cache.js)
+  MAPA_CLAREIRA.mata.push(...emDisco('mata-mundo', sortearMataMundo));
+}
+function sortearMataMundo() {
   // arenas dos bosses (BOSSES_MUNDO): o sorteio usa o chão de antes delas (assim nenhuma árvore muda de índice nem de tamanho)
   const G = gradeDoMundo().hAntesArenas ? { ...gradeDoMundo(), h: gradeDoMundo().hAntesArenas } : gradeDoMundo();
   let sem = 20261109; const rnd = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647; };
@@ -3827,7 +3833,7 @@ function mascaraDePerto(curvas, r) {
     if (!CAVERNAS_MUNDO.some((D) => D.linha && D.linha.some(([px, pz]) => Math.hypot(px - t.x, pz - t.z) < MORRO_BOCA.alcance + 12))) continue;
     t.y = +alturaMundo(GR, t.x, t.z).toFixed(2);
   }
-  MAPA_CLAREIRA.mata.push(...novas);
+  return novas;
 }
 
 // Totens de teleporte (André 2026-11-10, escolheu "Só os 7 principais"): poucos, um por faixa de nível, na beira da
@@ -4198,7 +4204,13 @@ export const CIDADES_QUE_SAIRAM = [
   { id: 'ruina_oeste', x: -120, z: 420, r: 30 }, { id: 'ruina_juncal', x: 330, z: 640, r: 30, ruina: 'ruina' },
 ];
 {
-  const C = MAPA_CLAREIRA.cenario, G = gradeDoMundo();
+  // emDisco: só nos testes lê as peças prontas (shared/mundo-cache.js)
+  const C = MAPA_CLAREIRA.cenario, N = emDisco('cenario-solto', espalharCenario);
+  C.pecas.push(...N.pecas); C.solidos.push(...N.solidos); C.marcos.push(...N.marcos);
+  MATA_SECA_COMECO.feitas = N.feitas;
+}
+function espalharCenario() {
+  const marcos0 = MAPA_CLAREIRA.cenario.marcos, C = { pecas: [], solidos: [], marcos: [...marcos0] }, G = gradeDoMundo(); // só as peças novas; os marcos de antes contam como lugar ocupado
   let sem = 20261221; const rnd = (a, b) => { sem = (sem * 16807) % 2147483647; return a + (sem / 2147483647) * (b - a); };
   const h = (x, z) => alturaMundo(G, x, z);
   const desnivel = (x, z, r) => { let lo = Infinity, hi = -Infinity; for (let k = 0; k < 9; k++) { const a = k * 0.785, e = k === 8 ? 0 : r, y = h(x + Math.cos(a) * e, z + Math.sin(a) * e); if (y < lo) lo = y; if (y > hi) hi = y; } return hi - lo; };
@@ -4304,7 +4316,7 @@ export const CIDADES_QUE_SAIRAM = [
       break;
     }
   }
-  MATA_SECA_COMECO.feitas = feitas;
+  return { pecas: C.pecas, solidos: C.solidos, marcos: C.marcos.slice(marcos0.length), feitas };
 }
 
 // FASE 3, Parte 7b (André 2026-11-08): cada vila é uma área onde se compra terreno, com as mesmas regras das Terras da
@@ -7097,4 +7109,9 @@ export function espalharGruposCaca() {
   }
   return feito;
 }
-export const GRUPOS_ESPALHADOS = espalharGruposCaca();
+// emDisco: só nos testes lê os centros prontos (shared/mundo-cache.js)
+export const GRUPOS_ESPALHADOS = (() => {
+  const { feito, centros } = emDisco('grupos-caca', () => { const feito = espalharGruposCaca(); return { feito, centros: CACA.filter((c) => feito[c.id]).map(({ id, centros, rg, espalhado, area }) => ({ id, centros, rg, espalhado, area })) }; });
+  for (const { id, ...o } of centros) Object.assign(CACA.find((c) => c.id === id), o);
+  return feito;
+})();
