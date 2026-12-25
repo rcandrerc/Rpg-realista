@@ -52,4 +52,4 @@ ok(planejarRota(M, { x: 0, z: 0 }, { x: 1917, z: 863 }).bloqueio === 'terra', 'o
 const amiga = readFileSync(new URL('../../shared/amiga.js', import.meta.url), 'utf8');
 ok(/const rio = d <= V\.estrada && cruzaRio\(j, dono\)/.test(amiga), 'bot perto com rio no meio vai pela estrada e pela ponte (longeAmiga)');
 const gd = readFileSync(new URL('../../godot-prototipo/rota.gd', import.meta.url), 'utf8');
-ok(gd.includes('var a := _mais_perto_seco(h)') && gd.includes('var b := _mais_perto_seco(alvo)') && gd.includes('not _cruza_rio(h, alvo)'), 'rota.gd ("Ir para", carrinho até o mercador): mesma regra');
+ok(/\ba :?= _mais_perto_seco\(h\)/.test(gd) && /\bb :?= _mais_perto_seco\(alvo\)/.test(gd) && gd.includes('not _cruza_rio(h, alvo)'), 'rota.gd ("Ir para", carrinho até o mercador): mesma regra');

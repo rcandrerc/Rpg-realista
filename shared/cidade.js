@@ -142,33 +142,48 @@ export function requisitosBonusCidade(B) {
 }
 // o próximo prédio que falta para a Era (o líder bot constrói este): tipo ou null. Na última Era valem os pedidos da anterior:
 // a Capital que ficou sem um deles (pedido novo, como o Totem, ou cidade refeita) constrói, senão perde o Bônus (André 2026-12-25)
-function faltaPredioEra(B, menos = null) {
+function faltaPredioEra(B, menos = []) {
   let era = eraCidade(B); while (era > 1 && !CIDADE.eras[era]?.subir) era--;
   const C = B.cidade, S = CIDADE.eras[era]?.subir; if (!S) return null;
   const tem = (f) => (C.pr || []).filter((p) => f(p.t)).length; // em obra também conta: já vai ficar pronto
-  for (const t of prediosDaEra(era)) if (t !== menos && !tem((q) => q === t)) return t;
-  if (S.grandes && tem(ehGrande) < S.grandes) return 'casa_grande';
-  if (S.casas && tem(ehCasa) < S.casas) return 'casa';
+  for (const t of prediosDaEra(era)) if (!menos.includes(t) && !tem((q) => q === t)) return t;
+  if (S.grandes && !menos.includes('casa_grande') && tem(ehGrande) < S.grandes) return 'casa_grande';
+  if (S.casas && !menos.includes('casa') && tem(ehCasa) < S.casas) return 'casa';
   return null;
 }
 
 // o próximo prédio que o líder bot faz: o que a Era pede e, com a cidade já na Era do prédio, a Casa do Comércio (André
 // 2026-12-23: ela virou pré-requisito da Aldeia para a Vila; quem já tinha passado dela ficava sem, e sem ela não há leilão
 // nem Guilda no mundo). Vale para a cidade de qualquer clã bot
-function proximoPredioBot(B, menos = null) {
+function proximoPredioBot(B, menos = []) {
   const t = faltaPredioEra(B, menos); if (t) return t;
   // e a Forja do Clã (André 2026-12-23: ela se constrói como os outros prédios; antes vinha pronta no Nv 4)
   for (const k of ['comercio', 'forja']) {
     const T = CIDADE.predios[k];
-    if (T && eraCidade(B) >= (T.era || 1) && !(B.cidade.pr || []).some((p) => p.t === k)) return k;
+    if (T && !menos.includes(k) && eraCidade(B) >= (T.era || 1) && !(B.cidade.pr || []).some((p) => p.t === k)) return k;
   }
   return null;
 }
 
 // a obra da vez do líder bot (uma por vez; a do Totem anda junto, por fora) e se ainda há outro prédio além do Totem por fazer
 const obraDaVez = (C) => (C.pr || []).find((p) => p.obra > 0 && p.t !== 'totem');
-const outroPredioBot = (B) => !!obraDaVez(B.cidade) || !!proximoPredioBot(B, 'totem');
+const outroPredioBot = (B) => !!obraDaVez(B.cidade) || !!proximoPredioBot(B, ['totem']);
 
+// o lugar [lx, lz, giro] do prédio t na cidade bot: nos anéis do centro para fora com a porta para o centro; senão de metro em metro
+function lugarPredioBot(sim, B, t, guardado = false, auto = false) {
+  const raio = raioCidade(B), pode = (lx, lz, r) => !motivoPredio(B, t, lx, lz, r, -1, auto, guardado) && !sim.predioNasPecas(B, retPredio(B.x, B.z, { t, lx, lz, r })); // nem em cima de móvel
+  for (let d = 8; d <= raio; d += 2) {
+    const n = Math.max(8, Math.round(2 * Math.PI * d / 4));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 2 * Math.PI, lx = Math.round(Math.cos(a) * d), lz = Math.round(Math.sin(a) * d), r = portaParaCentro(lx, lz);
+      if (pode(lx, lz, r)) return [lx, lz, r];
+    }
+  }
+  const N = Math.floor(raio), l = []; for (let x = -N; x <= N; x++) for (let z = -N; z <= N; z++) { const d = Math.hypot(x, z); if (d <= raio) l.push([d, x, z]); }
+  l.sort((a, b) => a[0] - b[0]);
+  for (const [, x, z] of l) for (let q = 0, r = portaParaCentro(x, z); q < 4; q++) if (pode(x, z, (r + q) & 3)) return [x, z, (r + q) & 3];
+  return null;
+}
 // o giro (0 a 3) que vira a porta (+z do modelo) para o centro da cidade (André 2026-12-18: "as portas estão contra")
 export const portaParaCentro = (lx, lz) => ((Math.round(Math.atan2(-lx, -lz) / (Math.PI / 2)) % 4) + 4) % 4;
 // o retângulo (x0, z0, x1, z1) do prédio p da cidade de centro (x, z); null se o tipo não existe
@@ -1046,23 +1061,43 @@ export const Cidade = {
       }
     }
     if (mudou) this.avisarBases?.();
-    // uma obra por vez, fora o Totem
-    const t = obraDaVez(C) ? null : proximoPredioBot(B);
-    if (t && this.porPredioBot(B, t, agora)) mudou = true;
-    if (t !== 'totem' && eraCidade(B) >= CIDADE.predios.totem.era && !C.pr.some((p) => p.t === 'totem') && this.porPredioBot(B, 'totem', agora)) mudou = true;
+    // uma obra por vez, fora o Totem; o que não acha lugar não segura os de depois
+    if (!obraDaVez(C)) for (const nao = ['totem'];;) {
+      const t = proximoPredioBot(B, nao); if (!t) break;
+      if (this.porPredioBot(B, t, agora)) { mudou = true; break; }
+      nao.push(t);
+    }
+    if (eraCidade(B) >= CIDADE.predios.totem.era && !C.pr.some((p) => p.t === 'totem') && this.porPredioBot(B, 'totem', agora)) mudou = true;
     return mudou;
   },
-  // o prédio t no primeiro lugar livre, do centro para fora, com a porta para o centro
+  // o prédio t no primeiro lugar livre, do centro para fora, com a porta para o centro; sem lugar nos anéis, de metro em metro e
+  // com a porta para qualquer lado; ainda sem lugar, a cidade se ajeita para abrir espaço (abrirEspacoBot). André 2026-12-25: a Casa
+  // do Comércio que saiu de duas cidades em 24/12 não voltava, porque só os anéis eram olhados, e parava os prédios de depois.
+  // Sem lugar de jeito nenhum: só procura de novo quando a cidade mudar
   porPredioBot(B, t, agora) {
-    const raio = raioCidade(B), guardado = (B.cidade.gd || []).some((g) => g.t === t);
-    for (let d = 8; d <= raio; d += 2) {
-      const n = Math.max(8, Math.round(2 * Math.PI * d / 4));
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * 2 * Math.PI, lx = Math.round(Math.cos(a) * d), lz = Math.round(Math.sin(a) * d), r = portaParaCentro(lx, lz);
-        if (!motivoPredio(B, t, lx, lz, r, -1, false, guardado)) return this.porPredio(B, { t, x: B.x + lx, z: B.z + lz, r, agora });
-      }
+    const C = B.cidade, guardado = (C.gd || []).some((g) => g.t === t), sem = (this._semLugarPredio ||= {}), k = `${B.k}|${t}`;
+    const chave = `${B.x},${B.z},${B.nv}|${C.pr.map((p) => `${p.t}${p.lx},${p.lz}`).join()}`;
+    if (sem[k] === chave) return false;
+    const L = lugarPredioBot(this, B, t, guardado) || this.abrirEspacoBot(B, t, guardado);
+    if (!L) { sem[k] = chave; return false; }
+    delete sem[k];
+    return this.porPredio(B, { t, x: B.x + L[0], z: B.z + L[1], r: L[2], agora });
+  },
+  // abre espaço para o prédio t: os prédios da cidade bot voltam para o chão do maior para o menor, prontos ou em obra como estavam
+  // (mudar de lugar é de graça, CIDADE.mover). Só vale se couberem todos e o t: devolve o lugar do t; senão nada muda (null)
+  abrirEspacoBot(B, t, guardado) {
+    const C = B.cidade, antes = C.pr, area = (q) => { const R = retPredio(0, 0, { t: q, lx: 0, lz: 0, r: 0 }); return R ? (R.x1 - R.x0) * (R.z1 - R.z0) : 0; };
+    const fila = [...antes.map((p) => [p.t, p]), [t, null]].sort((a, b) => area(b[0]) - area(a[0]));
+    let vaga = null; C.pr = [];
+    for (const [q, p] of fila) {
+      const L = lugarPredioBot(this, B, q, !!p || guardado, !!p); if (!L) { C.pr = antes; return null; }
+      if (!p) vaga = L;
+      C.pr.push({ ...(p || { t: q }), lx: L[0], lz: L[1], r: L[2] });
     }
-    return false;
+    C.pr = antes.map((p) => C.pr[fila.findIndex((f) => f[1] === p)]); // na ordem de antes, sem a marca do t
+    delete C.lp; limparChaoDePredios(B); // a rua pintada não fica embaixo de prédio
+    for (const p of C.pr) if (CIDADE.predios[p.t]?.chao) this.calcadaPredio(B, p.lx, p.lz, CIDADE.predios[p.t].chao);
+    return vaga;
   },
   // os prédios guardados da cidade bot voltam para o chão, como estavam (o jogador faz isso pelo martelo). Sem lugar para nenhum:
   // só procura de novo quando a cidade mudar
