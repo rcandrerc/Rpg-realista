@@ -1396,7 +1396,8 @@ func _esconder_raiz() -> void:
 # um clã de exemplo de 10 recrutas e Mochila, um quadro cada; depois fecha e tudo volta como estava. Nada vai ao servidor.
 var _aquecendo := false
 var _aq_camada := 20
-var _aq_cla = null
+var _aq_cla = null # o clã de antes do exemplo
+var _aq_exemplo = null # o clã de exemplo posto no m.P.cla
 func aquecer_passo(i: int) -> void:
 	match i:
 		0:
@@ -1405,7 +1406,6 @@ func aquecer_passo(i: int) -> void:
 				return
 			_aquecendo = true
 			_aq_camada = layer
-			_aq_cla = m.P.cla
 			layer = 4
 			if m.tela_unica: # a camada única refaz as faixas já (senão este quadro sai por cima da capa)
 				m.tela_unica.mudou_camada()
@@ -1418,17 +1418,19 @@ func aquecer_passo(i: int) -> void:
 				ms.append({"id": "aq%d" % k, "nome": "Recruta %d" % k, "tier": "Soldado", "nv": 10 + k, "sem": 50, "on": 1, "g": 0,
 					"fn": {"k": ["livre", "recurso", "proteger", "fazenda"][k % 4]}, "c": "r:aq%d" % k, "hp": 300, "hpM": 400, "mp": 50, "mpM": 80,
 					"vg": 60, "vgM": 100, "morto": 0, "x": 10, "z": 20, "bid": "aq%d" % k, "fz": "Treinando"})
-			m.P.cla = {"n": "Brasas", "cofre": 1200, "semana": 300, "prox": 3600000, "max": 10, "nv": 10, "sobe": null, "perto": true,
+			_aq_cla = m.P.cla # agora, não no passo 0: o clã de verdade pode ter chegado entre os dois
+			_aq_exemplo = {"n": "Brasas", "cofre": 1200, "semana": 300, "prox": 3600000, "max": 10, "nv": 10, "sobe": null, "perto": true,
 				"eu": {"nome": "Líder", "nv": 40, "hp": 500, "hpM": 600, "mp": 90, "mpM": 100, "vg": 70, "vgM": 100, "morto": 0},
 				"m": ms, "bauCla": {}, "plantas": [{"k": "cenoura", "nome": "Cenoura"}], "veic": {"carrinho": 0, "mercante": 0},
 				"funcoes": [{"id": "livre", "nome": "Livre"}, {"id": "recurso", "nome": "Recurso"}], "recursos": [{"k": "ferro", "nome": "ferro"}],
 				"tiers": [], "rec": {}, "log": [{"txt": "Exemplo", "v": 10}], "dep": [100, 1000], "clas": [], "base": null, "baseNiveis": []}
+			m.P.cla = _aq_exemplo
 			aba = "cla"
 			atualizar()
 		2:
 			if not _aquecendo:
 				return
-			m.P.cla = _aq_cla
+			_aq_devolver_cla()
 			aba = "mochila"
 			atualizar()
 		3, 4: # ronda de 25/11 (Note 10 Lite): Títulos 25 ms e Habilidades 13 ms na primeira abertura
@@ -1439,11 +1441,19 @@ func aquecer_passo(i: int) -> void:
 		_:
 			aquecer_fim()
 
+# Tira o clã de exemplo. O de verdade que chegou do servidor no meio do aquecimento fica: antes voltava o de antes (vazio)
+# por cima dele, e no Poco (25/12, app 6094: conectou com o menu aberto atrás da capa) a aba Clã não era montada ali
+# (preparar_cla sem clã) e a primeira abertura parava 0,35 s
+func _aq_devolver_cla() -> void:
+	if _aq_exemplo != null and is_same(m.P.cla, _aq_exemplo):
+		m.P.cla = _aq_cla
+	_aq_exemplo = null
+	_aq_cla = null
+
 func aquecer_fim() -> void:
 	if not _aquecendo:
 		return
-	m.P.cla = _aq_cla
-	_aq_cla = null
+	_aq_devolver_cla()
 	_cla_largar() # os 10 recrutas de exemplo não ficam guardados para a primeira abertura jogar fora
 	fechar()
 	aba = "status"
