@@ -32,6 +32,17 @@ const R = (s) => new RegExp(s.replace(/VC/g, VC));
 // respostas e desabafos: com interrogação são pergunta sobre ELE ("ta de boa?"), não valem
 export const SEM_PERGUNTA = new Set(['respBem', 'respMal', 'respNivel', 'contaBom', 'contaRuim', 'raiva', 'feliz', 'triste', 'cansado', 'sono', 'fome', 'planoEu', 'conta', 'boaSolta']);
 export const ANTES = [
+  // ---- rodada 3 ----
+  ['ondeTa', R('^em que (ilha|terra|regiao|cidade|canto|campo|lugar) (e que )?VC (ta|anda|esta)$')],
+  ['tchau', R('\\b(ja )?(deu|chegou) (a )?minha hora\\b')],
+  ['jogoRuim', R('\\bnao aguento mais (farmar|cacar|upar|minerar|esse jogo|morrer)\\b')],
+  ['triste', R('\\bninguem (se )?(lembra|liga|gosta|quer saber|sente falta) (de |d|pra )?(mim|eu)\\b')],
+  ['bug', R('\\bsumi(u|ram) (com )?(o |a |os |as )?(meu|minha|meus|minhas) (item|itens|ouro|espada|cajado|arma|armadura|elmo|bota|capa|cavalo|barco|runa|pack|missao)\\b')],
+  ['naoSei', R('^quem (inventou|descobriu|criou|escreveu|pintou|compos) (?!esse jogo|o jogo|VC|teu|tua|seu|sua)')],
+  ['morriEu', R('\\b(lobo|lobos|golem|golens|boss|dragao|imp|imps|maw|maws|bicho|bichos|geada|geadas) (\\w+ )?me (comeu|comeram|matou|mataram|amassou|amassaram|moeu|esmagou|engoliu)\\b')],
+  ['provoca', R('\\b(te ensino|vou te ensinar|aprende) (a jogar|comigo|como (se )?joga)\\b')],
+  ['relaxa', R('^(tranquilo|de boa|suave|beleza)?[ ,]*sem pressa( nenhuma)?$')],
+  ['botQ', R('\\b(falando|conversando|to) (com|contra) (um |uma )?(computador|maquina|robo|programa|bot|ia)\\b')],
   // ---- rodada 2 do simulado (25/12): gíria que caía na situação errada ----
   // desespero de verdade ("quero morrer", "não aguento mais viver"): vem antes de tudo e nunca vira piada; "morrer de rir" não é
   ['desespero', R('\\b(quero|queria|vontade de|penso em|pensando em|pensei em) (me matar|(so )?morrer|sumir do mundo|acabar com (tudo|a minha vida))\\b(?! de| do| da| no| na| pr[ao])|\\bnao (quero|aguento|consigo) mais viver\\b|\\b(vou me matar(?! de| pr[ao])|a vida nao vale|cansei de viver)\\b')],

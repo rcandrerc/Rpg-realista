@@ -7,6 +7,8 @@
 import { fileURLToPath } from 'node:url';
 import { Keingeam } from '../../shared/keingeam.js';
 import { FALAS } from '../../shared/keingeam-falas.js';
+import { aprender } from '../../shared/keingeam-exemplos.js';
+import { limpa } from '../../shared/keingeam-entende.js';
 import { LOTES } from './conversas-casos.mjs';
 
 const H = 3600e3, T0 = Date.parse('2026-12-28T23:00:00Z'); // 20h de Brasília
@@ -40,6 +42,7 @@ export function variar(txt, r) {
 const GENERICAS = new Set(['outro', 'naoSei']);
 const CORPO = { passes: 1, ouro: 1240, livres: 9, vagas: 40, lugar: 'Campo dos Lobos', cla: { n: 'Lobos do Sul', nv: 2, gente: 1 }, arma: 'Magia' };
 export function simularConversas(lote, vezes = 12, semente = 1) {
+  if (!process.env.SEM_APRENDER) aprender((f) => limpa(f).nu); // SEM_APRENDER=1: como ele responde logo que o servidor liga
   const r = gerador(semente * 7919), saida = [], usos = {};
   for (const caso of casosDe(lote)) for (let v = 0; v < vezes; v++) {
     const k = new Keingeam(null, semente * 1000 + v * 13 + saida.length);
