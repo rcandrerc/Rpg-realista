@@ -40,11 +40,20 @@ import { LeilaoBots } from './leilao-bots.js'; // os bots no leilão (André 202
 import { Plantio } from './plantio.js'; // árvores plantadas pelos jogadores (André 2026-11-16)
 import { Diarias } from './diarias.js'; // missões diárias (André 2026-11-16)
 import { Cla } from './cla.js'; // clã e recrutas (André 2026-11-22)
-import { Base } from './base.js'; // base do clã (André 2026-11-22)
+import { Base, aguaNoRet } from './base.js'; // base do clã (André 2026-11-22)
 import { Jantar } from './jantar.js'; // jantar do clã na Mesa do Clã (André 2026-11-25)
 import { TimeClas } from './time-clas.js'; // time entre líderes de clã (André 2026-11-27)
 import { Corrida } from './corrida.js'; // Dungeons de Aethra: a corrida do time (André 2026-12-03)
-import { KeingeamMundo } from './keingeam-jogo.js'; // Keingeam no mundo (André 2026-12-23): corpo e jogo dele, separados dos outros bots
+import { KeingeamMundo } from './keingeam-jogo.js';
+import { KeingeamCidade } from './keingeam-cidade.js'; // Keingeam jogador: a cidade do clã (André 2026-12-24)
+import { KeingeamDungeon } from './keingeam-dungeon.js'; // Keingeam jogador: dungeon e boss de mundo (André 2026-12-24)
+import { KeingeamMissoes } from './keingeam-missoes.js'; // Keingeam jogador: diárias, guilda e reputação (André 2026-12-24)
+import { KeingeamForja } from './keingeam-forja.js'; // Keingeam jogador: reforço e evolução das peças (André 2026-12-24)
+import { KeingeamGuerra } from './keingeam-guerra.js'; // Keingeam jogador: guerra e Fragmento de Alma (André 2026-12-24)
+import { KeingeamPalavra } from './keingeam-palavra.js'; // Keingeam: disse que vai, vai (André 2026-12-25)
+import { KeingeamIlhas } from './keingeam-ilhas.js'; // Keingeam jogador: caçar nas ilhas do nível dele (André 2026-12-25)
+import { KeingeamViagem } from './keingeam-viagem.js'; // Keingeam jogador: lojas aliadas e totens (André 2026-12-24)
+import { KeingeamBolsa } from './keingeam-bolsa.js'; // Keingeam jogador: mochila, equipamento e ouro (André 2026-12-24) // Keingeam no mundo (André 2026-12-23): corpo e jogo dele, separados dos outros bots
 import { CORRIDA, DUNGEON_MONTANHA, DUNGEONS } from './dados.js';
 import { dentroDeDungeon, noDungeon, pertoDaDungeon } from './dungeon.js';
 import { Guilda } from './guilda.js'; // Guilda dos Aventureiros (André 2026-11-18)
@@ -317,9 +326,12 @@ function motivoForaArea(R, A, faz) {
   if (A?.raio) return [[R[0], R[1]], [R[2], R[1]], [R[0], R[3]], [R[2], R[3]]].some(([x, z]) => Math.hypot(x - A.cx, z - A.cz) > A.raio) ? `Fora da terra da cidade (${A.raio} m do centro)` : 'Aí fica um prédio da cidade';
   return A && !foraDoLote(R, A) ? 'Aí fica o salão, o portão ou o Baú do Clã' : faz === 'plantar' ? 'Só dá para plantar dentro do seu terreno' : 'Só dá para construir dentro do seu terreno';
 }
+// nada da cidade fica dentro da água: peça, móvel e horta (André 2026-12-24; base.js aguaNoRet)
+const naAguaR = (R) => aguaNoRet({ x0: R[0], z0: R[1], x1: R[2], z1: R[3] });
 export function motivoPeca(L, p, j, area = null) {
   const R = retPeca(p), T = tipoPeca(p.k);
   if (foraDoLote(R, L.def) && !naAreaBase(R, area)) return motivoForaArea(R, area, 'construir');
+  if (area?.raio && naAguaR(R)) return 'Dentro da água não dá';
   const naHorta = () => Object.keys(L.horta).some((c) => { const [i, k] = c.split(',').map(Number); return cruza(R, [i, k, i + 1, k + 1]); });
   const emCima = () => j && j.x > R[0] - 0.35 && j.x < R[2] + 0.35 && j.z > R[1] - 0.35 && j.z < R[3] + 0.35;
   if (T === 'fundacao') {
@@ -406,6 +418,7 @@ export function motivoHorta(L, i, k, area = null) {
   const R = [i, k, i + 1, k + 1];
   // área comum da base do clã também (André 2026-11-23: "por móveis, fundação e arar terreno na área comum do Clan")
   if (foraDoLote(R, L.def) && !naAreaBase(R, area)) return motivoForaArea(R, area, 'plantar');
+  if (area?.raio && naAguaR(R)) return 'Dentro da água não dá';
   for (const o of L.pecas) if (cruza(R, retPeca(o))) return 'Lugar ocupado';
   // folga de 1 m da casa (André 2026-11-22: a textura da terra arada sobe pela parede): perto de parede, fundação ou telhado não ara.
   // Horta que já existia fica. godot-prototipo/construcao.gd motivo_horta repete a conta.
@@ -562,7 +575,7 @@ export class Simulacao {
     for (let t = 0; t < 16; t++) {
       const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * (d.centros ? d.rg : d.r * d.ate), [cx, cz] = d.centros ? d.centros[vg.g] : [d.x, d.z], x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       if (!inicio && [...this.jogadores.values()].some((j) => !j.morto && Math.hypot(j.x - x, j.z - z) < d.longe)) continue;
-      if (this.obstaculos.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + 0.8) || !dentroDoMapa(this.mapa, x, z, 2.2)) continue;
+      if (this.obstaculos.some((k) => Math.abs(k.x - x) < k.r + 0.9 && Math.hypot(k.x - x, k.z - z) < k.r + 0.8) || !dentroDoMapa(this.mapa, x, z, 2.2)) continue;
       if (d.centros && naAreaSegura(x, z)) continue; // grupo espalhado que encosta numa cidade de clã ou totem: lá dentro não nasce
       // covil dentro de caverna do mundo grande: nasce no túnel, longe da parede
       const C = d.tunel && TUNEIS.find((t) => t.id === d.tunel), c = C && noTunel(C, x, z);
@@ -650,6 +663,27 @@ export class Simulacao {
   // Queda curta (André 2026-11-12, "se a internet cair por alguns segundos... ele vai voltar"): o jogo entrou de novo
   // com outra sessão. O herói novo assume o lugar do antigo no time e com a Cecília/Dario (dono, quem conversa, mensagens
   // na fila), para nada se desfazer. Chamar antes de tirar o antigo do mundo (removerJogador não desfaz mais o time).
+  // Voltou com o herói ainda na luta (André 2026-12-24: "não vai morrer porque desconectou, mas também não vai se salvar"):
+  // o corpo novo assume a vida, as recargas, as feridas e o combate do antigo, em vez de nascer curado e protegido.
+  // lerLuta: null = não estava em luta. Os tempos vão relativos, porque a outra sala tem outro relógio.
+  lerLuta(j) {
+    if (!this.presoNaLuta(j)) return null;
+    const falta = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, v - this.tempo]));
+    return { id: j.id, vida: j.vida, mana: j.mana, sta: j.sta, cds: falta(j.cds), pocaoAte: falta(j.pocaoAte),
+      tempos: falta(Object.fromEntries(['lutouT', 'combateAte', 'pvpT', 'presoAte'].filter((k) => j[k] != null).map((k) => [k, j[k]]))),
+      presoEm: j.presoEm, presoEf: j.presoEf, pvpDe: j.pvpDe, pvpAlvo: j.pvpAlvo,
+      lentoH: j.lentoH && { ...j.lentoH, ate: j.lentoH.ate - this.tempo }, dots: (j.dots || []).map((d) => ({ ...d, ate: d.ate - this.tempo })) };
+  }
+  porLuta(id, L) {
+    const j = this.jogadores.get(id); if (!j || !L) return;
+    const volta = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v + this.tempo]));
+    Object.assign(j, volta(L.tempos), { vida: Math.max(1, Math.min(j.vidaMax, L.vida)), mana: Math.min(j.manaMax ?? L.mana, L.mana), sta: Math.min(j.staMax, L.sta),
+      cds: volta(L.cds), pocaoAte: volta(L.pocaoAte), presoEm: L.presoEm, presoEf: L.presoEf, pvpDe: L.pvpDe, pvpAlvo: L.pvpAlvo });
+    j.lutouT ??= this.tempo; // só o veículo apanhou: a luta é a mesma
+    if (L.lentoH) j.lentoH = { ...L.lentoH, ate: L.lentoH.ate + this.tempo };
+    if (L.dots.length) j.dots = L.dots.map((d) => ({ ...d, ate: d.ate + this.tempo }));
+    for (const e of this.inimigos) if (e.atacantes?.has(L.id)) e.atacantes.add(id); // a XP do que ele já bateu
+  }
   trocarSessao(velho, novo) {
     const v = this.jogadores.get(velho), n = this.jogadores.get(novo);
     if (!v || !n || velho === novo) return false;
@@ -1209,7 +1243,6 @@ export class Simulacao {
     const num = (v) => typeof v === 'number' && Number.isFinite(v);
     if (!p || !num(p.x) || !num(p.y) || !num(p.z) || !num(p.ry)) return false;
     if (p.e === 1) j.ciente = true; // app que conhece a estamina (o Godot): sem fôlego não corre
-    if (j.entrandoAte && j.entradaLugar && Math.hypot(p.x - j.entradaLugar.x, p.z - j.entradaLugar.z) > ENTRADA_SEGURA.longe) this.soltarEntrada(id); // saiu andando ("Ir para" também)
     j.vivoT = this.tempo; // o celular está mandando (guiado: o servidor não anda o herói sozinho enquanto ele manda)
     // c: quantos "corrigir" o celular já aplicou. Posição que saiu antes da correção mais nova chega atrasada: ignora sem
     // corrigir de novo (antes cada pacote atrasado ganhava o seu "corrigir" e o herói voltava várias vezes; André 2026-11-12)
@@ -1268,6 +1301,7 @@ export class Simulacao {
       j.cliente = null;
       return false;
     }
+    if (j.entrandoAte && j.entradaLugar && Math.hypot(p.x - j.entradaLugar.x, p.z - j.entradaLugar.z) > ENTRADA_SEGURA.longe) this.soltarEntrada(id); // saiu andando ("Ir para" também); só posição aceita conta: a que o app manda antes de saber o lugar da conta não solta (2026-12-24)
     { const gasto = tele && d > 1 ? Math.max(0, d - tele) : d; if (tele && d > 1) j.tele = null;
       if (gasto > j.orc && j.extraQ) {
         // passou da folga normal: usou o caminho andado sem internet. Por GUERRA.semPontoQueda s não fere nem mira a outra
@@ -2326,7 +2360,7 @@ export class Simulacao {
   // ver o equipamento de outro jogador (André 2026-11-10): de perto, como a troca; vale também para a Cecília
   verEquip(id, m) {
     const j = this.jogadores.get(id), o = this.jogadores.get(m?.com);
-    if (!j || !o || o === j || o.criando) return;
+    if (!j || !o || o === j || o.criando || this.entrando(o)) return;
     if (Math.hypot(o.x - j.x, o.z - j.z) > TROCA.perto + 2) return this.evento({ t: 'aviso', para: id, texto: `Chegue mais perto de ${o.nome}` });
     const equip = {};
     for (const l of LUGARES) { const it = o.prog.equip?.[l]; if (it) equip[l] = { k: it.k, r: it.r | 0, ...(it.e ? { e: it.e | 0 } : {}) }; }
@@ -3069,6 +3103,13 @@ export class Simulacao {
 
   // ---------- estamina (Parte 3 do Quimera: shared/dados.js ESTAMINA) ----------
   emCombate(j) { return j.combateAte > this.tempo; }
+  // Não pode sair do mundo ainda (ESTAMINA.sair, André 2026-12-24): deu ou levou dano há pouco, ou o veículo que ele dirige
+  // apanhou. Morto já perdeu a luta. Na Arena sair é desistir, com regra própria (sairArena)
+  presoNaLuta(j) {
+    if (!j || j.morto || j.criando || j.pvp) return false;
+    const v = j.veiculo === 'navio' ? j.prog.navio : j.veiculo === 'carrinho' ? j.prog.carrinho : null;
+    return this.tempo - Math.max(j.lutouT ?? -1e9, v?.danoT ?? -1e9) < ESTAMINA.sair;
+  }
   // Gasto de uma vez (dash, rolamento, mortal): seguido fica mais caro. App antigo (site) não conhece a estamina: passa.
   gastarEstamina(j, n) {
     if (!j.ciente) return true;
@@ -3607,11 +3648,13 @@ export class Simulacao {
   arrumarPecasBase(L) {
     const A = this.areaBase?.(L); if (!A || !L.pecas?.length) return 0;
     if (!this.basesDesenho?.[L.def.baseK]) return 0;
-    const presa = (p) => { const R = retPeca(p); return foraDoLote(R, L.def) && !naAreaBase(R, A); };
+    // a peça que ficou além do raio (a cidade era maior antes de 2026-12-24) não está em cima de nada: fica onde está
+    const alem = (R) => !!A.raio && [[R[0], R[1]], [R[2], R[1]], [R[0], R[3]], [R[2], R[3]]].some(([x, z]) => Math.hypot(x - A.cx, z - A.cz) > A.raio);
+    const presa = (p) => { const R = retPeca(p); return foraDoLote(R, L.def) && !naAreaBase(R, A) && !alem(R); };
     let n = 0;
     for (const p of L.pecas) {
       if (tipoPeca(p.k) !== 'movel' || !presa(p)) continue;
-      const ok = (x, z) => { const q = { ...p, x, z }; return !presa(q) && !motivoPeca(L, q, null, A); };
+      const ok = (x, z) => { const q = { ...p, x, z }; return !motivoPeca(L, q, null, A); };
       // bem longe do salão, encostado na cerca da frente (André 2026-11-29: "move bem pra longe, pode na cerca, eu altero"):
       // procura a partir da beira da frente da área, na mesma coluna; senão em volta de lá; por último em volta de onde estava
       const fz = Math.floor((A.z1 - 1) * 4) / 4;
@@ -3686,6 +3729,7 @@ export class Simulacao {
       if (d.amiga && typeof d.amiga === 'object') L.amiga = d.amiga; // Cecília: o progresso dela vai junto com o terreno
       if (L.def.baseK) this.ajustarLoteBase?.(L); // a base antiga saiu (shared/base.js): lote de recruta some, o do líder fica sem área (só o Baú do Clã)
     }
+    this.guardarLotesBase?.(); // o lote de uma cidade recolhida espera fora do mundo (shared/base.js)
     this.refazerSolidosLotes();
   }
   // aventureiros sem casa (André 2026-11-11): o progresso de cada um vai para a tabela mundo do banco ('npc:' + id)
@@ -3713,8 +3757,8 @@ export class Simulacao {
     (this.npcSalvos ||= new Map()).set(id, dados);
   }
   lotesParaSalvar() {
-    const l = [...this.lotesMudados].filter((id) => this.lotes.has(id)).map((id) => {
-      const L = this.lotes.get(id);
+    const l = [...this.lotesMudados].filter((id) => this.lotes.has(id) || this.lotesGuardados?.has(id)).map((id) => {
+      const L = this.lotes.get(id) || this.lotesGuardados.get(id);
       const { x0, z0, x1, z1 } = L.def;
       return { id, dono: L.dono, nome: L.nomeDono, dados: { ret: { x0, z0, x1, z1 }, pecas: L.pecas.map(({ id: i, k, x, z, r }) => ({ id: i, k, x, z, r })), horta: L.horta, prox: L.prox, bau: L.bau || null, bauNv: L.bauNv || 0, baus: L.baus || {}, ...(L.bausNv?.length ? { bausNv: L.bausNv } : {}), ...(L.bauCla ? { bauCla: L.bauCla } : {}), fornos: L.fornos || {}, ...(L.amiga ? { amiga: L.amiga } : {}), ...(L.def.baseK ? { base: L.def.baseK } : {}) } };
     });
@@ -4682,7 +4726,7 @@ export class Simulacao {
     this.evento(crit ? { t: 'dano', alvo: alvo.id, n, crit: true } : h?.dot ? { t: 'dano', alvo: alvo.id, n, dot: h.dot } : { t: 'dano', alvo: alvo.id, n });
     if (arena) { if (!this.golpeArena(alvo, de, h) && !(alvo.trava > 0) && !alvo.esc) this.tocar(alvo, A.hit, 1.4); return; } // arena: cai e levanta na base (shared/arena.js)
     if (duelo) { if (!this.golpeDuelo(alvo, de)) { if (h) this.efeitoDuelo(alvo, h); if (!(alvo.trava > 0) && !alvo.esc) this.tocar(alvo, A.hit, 1.4); } return; } // duelo: ninguém morre (para em DUELO.fim)
-    if (alvo.tipo !== 'jogador' && de?.tipo === 'jogador') (alvo.atacantes ||= new Set()).add(de.id);
+    if (alvo.tipo !== 'jogador' && de?.tipo === 'jogador') { (alvo.atacantes ||= new Set()).add(de.id); alvo.agro = de.id; alvo.voltando = false; } // apanhou: vai atrás (campo de caça)
     const ehChefe = alvo.tipo === 'chefe' || !!TIPOS_INIMIGO[alvo.tipo]?.chefe || !!alvo.bm; // fora do if: o golpe final também usa
     if (h && alvo.tipo !== 'jogador' && alvo.vida > 0) {
       const ate = (s) => this.tempo + s * (ehChefe ? 0.5 : 1); // chefe sofre metade
@@ -4757,6 +4801,7 @@ export class Simulacao {
       const matou = c.pvpDe && this.tempo - (c.pvpT ?? -1e9) <= GUERRA.marca ? this.jogadores.get(c.pvpDe) : null;
       const algoz = de?.tipo === 'jogador' && de !== c ? de : matou; // André 2026-12-01: aba Sistema mostra quem eu matei e quem me matou (só eventos dele)
       if (algoz && algoz !== c) {
+        if (c.kein || algoz.kein) this.abateKeingeam(c, algoz); // rival (shared/keingeam-relacao.js)
         if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: `Você foi morto por ${algoz.nome || 'um jogador'}` });
         if (!algoz.bot) this.evento({ t: 'aviso', para: algoz.id, texto: `Você matou ${c.nome || 'um jogador'}` });
       }
@@ -4955,7 +5000,7 @@ export class Simulacao {
     const um = (o) => {
       const ex = c.x - o.x; if (ex > M || ex < -M) return;
       const ez = c.z - o.z; if (ez > M || ez < -M) return;
-      if (o === c || o.morto || o.criando || Math.abs((o.y || 0) - (c.y || 0)) > 1) return;
+      if (o === c || o.morto || o.criando || o.entrandoAte > this.tempo || Math.abs((o.y || 0) - (c.y || 0)) > 1) return;
       if (o.cr && c.tipo !== 'jogador' && o.cr !== c.cr) return; // monstros de corridas diferentes não se esbarram
       // gente da mesma corrida não se esbarra (2026-12-23, simulado do zero: na Forja dois recrutas parados a 0,7 m do líder,
       // um de cada lado da frente dele, empurravam o líder de volta a cada passo; o clã ficou 30 min no salão 7 até o tempo
@@ -5321,7 +5366,10 @@ export class Simulacao {
     this.passoVertical(j, dt);
     if (j.morto) j.montado = null;
     if (j.morto || j.trava > 0) return;
-    const { mx, mz, correr } = j.entrada, m = Math.hypot(mx, mz), mont = MONTARIAS[j.montado];
+    // o app calou (internet caiu ou fechou): o herói para onde está. Com o último toque do joystick valendo, ele corria
+    // sozinho para longe da luta (11 m a cada 2 s, medido em 2026-12-24)
+    const calou = j.ciente && j.cliente && !j.leve;
+    const { mx, mz, correr } = j.entrada, m = calou ? 0 : Math.hypot(mx, mz), mont = MONTARIAS[j.montado];
     j.bloqueado = false;
     if (j.arrancada) {
       const a = j.arrancada, x = 1 - a.t / MOVIMENTO.dashTempo, v = MOVIMENTO.dashVel * (1.6 * (1 - x) ** 0.7 + 0.15); // sai rápido e freia
@@ -5389,13 +5437,21 @@ export class Simulacao {
     const t = TIPOS_INIMIGO[b.tipo];
     const lento = b.lento && b.lento.ate > this.tempo ? 1 - b.lento.k : 1;
     // bicho de campo a céu aberto (com grupos) enxerga a GRUPOS_CACA.ve m (André 2026-12-23: puxar grupo por grupo); gruta, dungeon e o resto, 14
-    const ve = b.sp?.caca != null && this.cacas[b.sp.caca]?.def.grupos > 1 ? GRUPOS_CACA.ve : 14;
-    let alvo = this.maisPerto(b, b.bm ? b.arena.r * 2 : b.sp?.missao ? 45 : ve); // emboscada das Missões de Reputação: vem de longe
+    const campo = b.sp?.caca != null && this.cacas[b.sp.caca]?.def.grupos > 1, ve = campo ? GRUPOS_CACA.ve : 14;
+    // passou da coleira e ninguém bate nele: desiste e só volta a ver herói em casa (GRUPOS_CACA.coleira)
+    if (campo && b.agro && this.tempo - (b.golpeT ?? -9) > 5 && dist(b, b.casa) > GRUPOS_CACA.coleira) { b.agro = null; b.voltando = true; }
+    if (b.voltando && dist(b, b.casa) <= 1) b.voltando = false;
+    let alvo = b.voltando ? null : this.maisPerto(b, b.bm ? b.arena.r * 2 : b.sp?.missao ? 45 : ve); // emboscada das Missões de Reputação: vem de longe
+    if (!alvo && b.agro) { // bicho de campo não esquece quem ele já viu ou quem bateu nele (GRUPOS_CACA.solta)
+      const o = this.jogadores.get(b.agro);
+      if (o && dist(o, b) <= GRUPOS_CACA.solta && ehAlvo(this, o, false, !!b.sub, b.cr || null, this.tempo)) alvo = o;
+    }
     // monstro da dungeon (b.cr) não olha o mundo de cima (André 2026-12-08: "os bichinhos estão me olhando sem atacar"):
     // o salão debaixo de um totem ou de uma região fechada no mapa de cima deixava o monstro parado
     if (alvo && !b.cr && naAreaSegura(alvo.x, alvo.z)) alvo = null; // totem (André 2026-11-10): lá dentro monstro não persegue; volta para casa
     if (alvo && !b.cr && this.mobFechadoPara(b, alvo)) alvo = null; // região fechada para esse herói (André 2026-11-11): não sai atrás dele
     if (alvo && this.entrando(alvo)) alvo = null; // ainda carregando o jogo (ENTRADA_SEGURA)
+    if (campo) b.agro = alvo?.id ?? null;
     // boss de mundo apanhando de bot (a raid diária dos bots, shared/regra-bot.js, André 2026-12-22): monstro não mira bot fora
     // de time (ehAlvo), mas o boss briga com quem bate nele dentro da arena; senão ele "largado" voltava inteiro a cada 4 s
     if (b.bm && !alvo && b.atacantes?.size) { let md = Infinity; for (const id of b.atacantes) { const o = this.jogadores.get(id); if (o?.bot && !o.morto && this.naArena(b, o, COMBATE_BOSS.solta) && dist(o, b) < md) { md = dist(o, b); alvo = o; } } }
@@ -5447,8 +5503,9 @@ export class Simulacao {
       b.anim = d > CI.chegarDist ? 'Run' : 'Walk';
     } else if (dist(b, b.casa) > 1) {
       this.virarPara(b, b.casa);
-      this.mover(b, Math.sin(b.ry) * 1.7 * dt, Math.cos(b.ry) * 1.7 * dt);
-      b.anim = 'Walk';
+      const longe = campo && dist(b, b.casa) > 15, v = longe ? CI.perseguir : 1.7; // puxado para longe: volta correndo
+      this.mover(b, Math.sin(b.ry) * v * dt, Math.cos(b.ry) * v * dt);
+      b.anim = longe ? 'Run' : 'Walk';
     } else b.anim = A.swordIdle;
   }
   passoProjeteis(dt) {
@@ -5775,7 +5832,7 @@ export class Simulacao {
   // um tique de sangramento, veneno ou queimadura: tira direto da vida (a defesa já valeu no golpe que causou)
   feridaDot(j, d) {
     if (j.morto || (!j.caverna && naAreaSegura(j.x, j.z)) || this.entrando(j)) return;
-    j.vida = Math.max(0, j.vida - d.n); j.combateAte = this.tempo + ESTAMINA.combate;
+    j.vida = Math.max(0, j.vida - d.n); j.combateAte = this.tempo + ESTAMINA.combate; j.lutouT = this.tempo;
     if (j.bot && d.de && d.de.tipo !== 'jogador') j.golpeDe = golpeDe(d.de);
     this.evento({ t: 'dano', alvo: j.id, n: d.n, dot: d.k });
     if (j.vida <= 0) this.morrer(j, d.de);
@@ -5871,6 +5928,7 @@ export class Simulacao {
           semCapacete: !!j.prog.semCapacete, // capacete escondido pelo dono: os outros também não veem
           semLore: !!j.prog.semLore, // roupa de Lore escondida pelo dono (godot lore.gd)
           semCapa: !!j.prog.semCapa }; // capa escondida pelo dono (André 2026-12-18)
+        if (j.entrandoAte > this.tempo) o.entrando = true; // carregando o jogo: ninguém mais recebe este corpo (server/visao.js)
         if (j.roupaFixa) o.roupa = roupa(j.roupaFixa); // a Cecília: aparência fixa do look B (as peças de verdade são outras)
         if (j.espia && this.jogadores.get(j.espia)) o.espia = j.espia; // "Ver" o recruta (shared/cla.js): a visão do servidor fica em volta dele
         o.tit = j.prog.tit?.uso || null; // título em uso (aparece em cima da cabeça para todos)
@@ -5937,7 +5995,7 @@ Object.assign(Simulacao.prototype, Revanche); // revanche do líder de clã bot 
 Object.assign(Simulacao.prototype, Cla); // clã e recrutas (André 2026-11-22, shared/cla.js)
 Object.assign(Simulacao.prototype, Leve); // modo leve pelo painel do clã (André 2026-11-25, shared/leve.js)
 Object.assign(Simulacao.prototype, Corrida); // Dungeons de Aethra (André 2026-12-03, shared/corrida.js)
-Object.assign(Simulacao.prototype, KeingeamMundo); // Keingeam no mundo (André 2026-12-23, shared/keingeam-jogo.js): fora do cérebro único, só existe se o servidor ligar
+Object.assign(Simulacao.prototype, KeingeamMundo, KeingeamCidade, KeingeamViagem, KeingeamBolsa, KeingeamForja, KeingeamMissoes, KeingeamDungeon, KeingeamGuerra, KeingeamIlhas, KeingeamPalavra); // Keingeam no mundo (André 2026-12-23, shared/keingeam-jogo.js): fora do cérebro único, só existe se o servidor ligar
 Object.assign(Simulacao.prototype, Base); // base do clã (André 2026-11-22, shared/base.js)
 Object.assign(Simulacao.prototype, Cidade); // a base é a cidade do clã: Era, prédios e farm (shared/cidade.js)
 Object.assign(Simulacao.prototype, Jantar); // jantar do clã (André 2026-11-25, shared/jantar.js)

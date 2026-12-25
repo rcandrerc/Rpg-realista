@@ -226,8 +226,7 @@ func _process_parte(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	_passo(dt)
 	ms = lerp(ms, (Time.get_ticks_usec() - t0) / 1000.0, 0.05)
-	if m.lentidao and Time.get_ticks_usec() - t0 > 1000: # passou de 1 ms: vai para o registro das travadas
-		m.lentidao.ev("mato", t0)
+	# (o registro das travadas recebe o "mato" uma vez só, em _process: aqui ele contava em dobro, 2026-12-24)
 
 func _passo(dt: float) -> void:
 	if m.heroi == null:
@@ -416,7 +415,7 @@ func _chao_de_grama(x: float, z: float, sorte: float) -> float:
 				return NAN
 			mapa_hoje = c.b > 0.5
 	if mapa_hoje:
-		if m.peso_vila(x, z) > 0.2 or m.fora_do_plano(x, z):
+		if m.peso_vila(x, z) > 0.08 + sorte * 0.5 or m.fora_do_plano(x, z): # o capim fica ralo até a terra, sem linha reta
 			return NAN
 		# chão de floresta: bem mais ralo que o campo
 		if sorte > 0.3 and _na_mata(x, z):

@@ -10,7 +10,7 @@
 // - j.veiculo: 'carrinho' | 'barquinho' | 'navio' | null (dirigindo agora; não vai para a conta).
 // - this.packsChao: packs largados no chão (qualquer um pega; somem depois de PACK_CHAO_DURA s). Os de cima de um palete
 //   na base do clã (fica = 1, pal = id da peça, sl = lugar) não somem e passam pelo reinício: packsBaseParaSalvar.
-import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC, ATRACA, atracadouro, vagasDoPente, dentesDoCais, CAIS_PENTE, naZonaInicial, ESTAMINA, DESTRAVAR } from './dados.js';
+import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC, ATRACA, atracadouro, vagasDoPente, dentesDoCais, CAIS_PENTE, naZonaInicial, ESTAMINA, DESTRAVAR, naBaseSegura } from './dados.js';
 import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo, profBonus, bonusTituloProf } from './progresso.js';
 import { noLago, AGUA, chaoDoRelevo } from './relevo.js';
 import { dentroDoMapa } from './mapa.js';
@@ -398,6 +398,7 @@ export const Transporte = {
       if (j.veiculo === 'carrinho') return aviso('Desça do carrinho primeiro');
       const g = this.packsChao.find((o) => o.g === m.g); if (!g || Math.hypot(g.x - j.x, g.z - j.z) > (g.fica ? PALETE.janela : PR.pegar + 0.5)) return; // palete: pela janela dele, de perto do grupo
       if (!this.podePegarPack(j, g)) return aviso('Esse pack está no palete de outro clã: só o clã dono pega');
+      if (!g.fica && naBaseSegura(g.x, g.z) && (g.ra || 'chama') !== this.racaDe(j)) return aviso('Esse pack está dentro de uma cidade: a outra raça não pega');
       this.packsChao.splice(this.packsChao.indexOf(g), 1);
       p.pack = packValido(g); j.montado = null;
       // pack da outra raça (caiu de um bot da emboscada ou de um inimigo): roubado, paga mais; o seu de volta não é
@@ -509,7 +510,7 @@ export const Transporte = {
   },
   // os packs dos paletes, para a tabela mundo 'packs_base' (só quando mudou; null = igual ao último)
   packsBaseParaSalvar() {
-    const l = (this.packsChao || []).filter((o) => o.fica).map(({ g, fim, fica, ...pk }) => pk);
+    const l = [...(this.packsChao || []), ...(this.packsGuardados || [])].filter((o) => o.fica).map(({ g, fim, fica, ...pk }) => pk);
     const chave = JSON.stringify(l);
     if (chave === this.packsBaseSalvos) return null;
     this.packsBaseSalvos = chave;
@@ -523,6 +524,17 @@ export const Transporte = {
       this.packsChao.push({ ...pk, g: 'g' + (this.proxPack = (this.proxPack || 0) + 1), x: r2(+o.x), z: r2(+o.z), fim: Infinity, fica: 1, bk: String(o.bk || ''), pal: o.pal, sl: o.sl | 0 });
     }
     this.packsBaseSalvos = JSON.stringify((this.packsChao || []).filter((o) => o.fica).map(({ g, fim, fica, ...pk }) => pk));
+    this.guardarPacksBase();
+  },
+  // os packs dos paletes de uma cidade recolhida (shared/base.js recolherBases) esperam fora do mundo e voltam com ela
+  guardarPacksBase() {
+    const G = this.basesGuardadas; if (!G || !this.packsChao?.some((o) => o.fica && G[o.bk])) return;
+    (this.packsGuardados ||= []).push(...this.packsChao.filter((o) => o.fica && G[o.bk]));
+    this.packsChao = this.packsChao.filter((o) => !(o.fica && G[o.bk]));
+  },
+  soltarPacksBase(k) {
+    const l = (this.packsGuardados || []).filter((o) => o.bk === k); if (!l.length) return;
+    this.packsGuardados = this.packsGuardados.filter((o) => o.bk !== k); (this.packsChao ||= []).push(...l);
   },
   // ---------- veículos ----------
   // o carrinho está no mundo (no chão ou dirigindo): na mochila ele fica travado (não vende, não joga fora, não troca)
@@ -701,7 +713,7 @@ export const Transporte = {
     const pos = c.chao || j; if (Math.hypot(pos.x - j.x, pos.z - j.z) > C.perto + 0.5) return aviso('Chegue perto do carrinho');
     if (m.acao === 'abastecer') {
       const max = C.galao * C.tanque; if (c.comb >= max - 1) return aviso('Tanque cheio');
-      if (contar(p.mochila, 'galao') < 1) return aviso('Sem combustível na mochila (crie na bancada: 2 carvão + 1 tecido)');
+      if (contar(p.mochila, 'galao') < 1) return aviso('Sem combustível na mochila (crie na bancada: 3 milho + 1 carvão)');
       // n = quantos galões pôr de uma vez (o lugar do combustível na janela do carrinho: "Encher" põe até lotar)
       let n = Math.max(1, Math.min(C.tanque, Math.floor(+m.n) || 1));
       n = Math.min(n, contar(p.mochila, 'galao'), Math.ceil((max - c.comb) / C.galao));
@@ -779,6 +791,11 @@ export const Transporte = {
   // n de dano no veículo k de j (parado ou com ele dirigindo); zerou, quebra (carrinho) ou fica avariado (navio)
   danoVeiculo(j, k, n, de = null) {
     const v = k === 'navio' ? j.prog.navio : j.prog.carrinho; if (!v || v.quebrado) return;
+    // veículo dentro de uma cidade de clã não apanha, venha de onde vier o golpe (André 2026-12-24: um bot quebrou o
+    // carrinho dele dentro da cidade e levou o pack). As outras zonas seguras já barram quem mira (veiculoAtacavel,
+    // rouboAmiga, passoEmboscadaAmiga)
+    const q = j.veiculo === k ? (k === 'navio' ? centroNavio(j) : j) : v.chao;
+    if (q && naBaseSegura(q.x, q.z)) return;
     const max = k === 'navio' ? V.navio.vida : V.carrinho.vida;
     v.vida = Math.max(0, Math.min(max, v.vida ?? max) - Math.round(n)); v.danoT = this.tempo; j.progSujo = true;
     this.evento({ t: 'veiculo', para: j.id, acao: 'dano', k, n: Math.round(n), vida: Math.round(v.vida), max });

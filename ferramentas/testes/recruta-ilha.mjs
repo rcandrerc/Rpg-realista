@@ -3,6 +3,7 @@
 // com o material da mochila, atravessa de barco, não é jogado de volta ao continente na praia da ilha e caça o tempo
 // inteiro depois de chegar (o tempo da caçada conta da chegada).
 // Uso: node ferramentas/testes/recruta-ilha.mjs
+import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
 import { Simulacao, MAPA_CLAREIRA, contar, NPC_VIDA } from '../../shared/index.js';
 import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo (só plantadas); a rotina de lenha segue testada com árvore no mapa
 import { terraId } from '../../shared/rota.js';

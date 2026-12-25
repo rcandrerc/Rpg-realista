@@ -64,9 +64,10 @@ var selecionado := "" # id do lugar escolhido na lista
 # fazer entrega e o que mais tiver; todos os menus sanfonados para diminuir a quantidade de informação"). Cada seção
 # começa fechada; tocar no título abre ou fecha. O que fica aberto vale até fechar o jogo.
 const SECOES := [
+	["servicos", "Serviços"], # a loja, o ferreiro... mais perto do herói (André 2026-12-24, mapa_perto.gd)
 	["vilas", "Vilas e cidades"], ["totens", "Totens"], ["caca", "Caçada"], ["boss", "Bosses"], ["dungeon", "Dungeons"],
 	["recursos", "Recursos"], ["pesca", "Pescaria"], ["oficinas", "Oficinas"], ["npcs", "NPCs"], ["mercadores", "Mercadores (entregas)"]]
-var abertas := {} # id da seção -> true quando aberta
+var abertas := {"servicos": true} # id da seção -> true quando aberta (Serviços já vem aberta: são 5 linhas)
 var _cache_lugares: Array = [] # _lugares() montada (refeita ao abrir o mapa e a cada 2 s com ele aberto)
 var _cache_t := -1.0
 var botao_mais := Rect2()
@@ -97,6 +98,8 @@ var filtro = MapaFiltro.new() # o que aparece no mapa (André 2026-11-16): camad
 # não respondem ao toque. O botão do canto alterna entre o mapa cheio e uma janela menor no meio da tela.
 var totem_de := {} # o totem onde o herói está (vazio = mapa normal)
 var totem_alvo := "" # id do totem escolhido no mapa
+const MapaPerto = preload("res://mapa_perto.gd")
+var perto_mapa # mapa_perto.gd: os serviços mais perto e os 3 totens mais perto do ponto tocado (André 2026-12-24)
 var cheio := true # mapa do totem: tela inteira (true) ou janela menor (false)
 var botao_tam := Rect2() # minimizar / maximizar
 var botao_tp := Rect2() # "Teleportar"
@@ -232,6 +235,7 @@ func _luz_da_marca() -> void:
 func _init(principal) -> void:
 	m = principal
 	icones = IconesNpc.new(principal)
+	perto_mapa = MapaPerto.new(self)
 	layer = 3 # acima da HUD (os botões não passam por cima); o menu do topo (4) e as janelas ficam acima
 
 func _ready() -> void:
@@ -559,7 +563,7 @@ func _prender(f: Vector2, z: float) -> Vector2:
 # onde fica a lista da direita (tela)
 var painel_3d := Rect2() # no mapa 3D a lista fica embaixo da barra de cima (mapa3d.gd), Rect2() = lista fechada
 func _painel() -> Rect2:
-	if not totem_de.is_empty(): # mapa do totem: sem a lista
+	if not totem_de.is_empty() or base_modo: # mapa do totem e escolher o lugar da cidade (André 2026-12-24): sem a lista
 		return Rect2()
 	if _em_3d():
 		return painel_3d
@@ -854,7 +858,7 @@ const NOME_MINERIO := {"pedra": "Veio de pedra", "cobre": "Veio de cobre", "ferr
 const NOME_DROP := {"couro": "Couro (monstros)", "carne": "Carne crua (monstros)", "tecido": "Tecido (monstros)"}
 const NOME_COLETA := {"arvore": "Árvore (madeira)", "galho": "Galho no chão", "pedrinha": "Pedra solta"}
 const SECAO_DO_TIPO := {"coleta": "recursos", "casa": "vilas", "base": "vilas", "vila": "vilas", "totem": "totens", "caverna": "dungeon", "lago": "pesca", "mina": "recursos", "drop": "recursos", "peixe": "pesca",
-	"oficina": "oficinas", "npc": "npcs", "mercador": "mercadores"}
+	"oficina": "oficinas", "npc": "npcs", "mercador": "mercadores", "servico": "servicos"}
 
 # A árvore, o galho e a pedra solta mais perto do herói (tipo -> [metros, coletável]), com as regras de sempre: nem a
 # plantada dentro de terreno (é do dono; a plantada fora volta a valer, 21/12), nem a cortada, nem o solto que foi pego e ainda não voltou. FPS parte 56: antes
@@ -967,7 +971,7 @@ func _montar_lugares() -> Array:
 		ref = {"k": kk, "ox": float(mp.x), "oz": float(mp.z), "id": mp.id}
 	for it in merc:
 		var km := "%.1f" % (dist.call(it) / 1000.0)
-		it.nome = "%s  (%s km" % [str(it.curto), km.replace(".", ",")] # só o nome, sem ", mercador" (André 2026-11-21: o texto cortava o valor)
+		it.nome = "%s  (%s km" % [str(it.curto), Idioma.decimal(km)] # só o nome, sem ", mercador" (André 2026-11-21: o texto cortava o valor)
 		var pk = pk_costas if pk_costas is Dictionary else ref
 		if m.transporte != null and pk is Dictionary and pk.has("ox") and str(pk.get("id", "")) != str(it.id):
 			if Vector2(float(it.x) - float(pk.ox), float(it.z) - float(pk.oz)).length() >= 40.0:
@@ -975,6 +979,7 @@ func _montar_lugares() -> Array:
 				it.nome += " · %d" % int(round(m.transporte.preco(pk, float(it.x), float(it.z)) * m.transporte.queda(str(it.npc), str(pk.get("k", "")))))
 		it.nome += ")"
 		l.append(it)
+	l.append_array(perto_mapa.servicos())
 	for it in l:
 		if str(it.tipo) == "caca":
 			it.sec = "boss" if it.cc.has("boss") else "caca"
@@ -1013,7 +1018,7 @@ func _lugares_base() -> Array:
 		var tts: Array = []
 		for t in m.totem.T.lista:
 			var dt: float = Vector2(float(t.x) - hpt.x, float(t.z) - hpt.z).length()
-			var dtxt := "%d m" % int(dt) if dt < 1000.0 else ("%.1f km" % (dt / 1000.0)).replace(".", ",")
+			var dtxt := "%d m" % int(dt) if dt < 1000.0 else Idioma.decimal("%.1f km" % (dt / 1000.0))
 			tts.append({"d": dt, "it": {"id": "totem_%s" % t.id, "tipo": "totem", "nome": "Totem: %s  (%s)" % [t.nome, dtxt], "curto": "Totem %s" % t.nome, "x": float(t.x), "z": float(t.z), "r": 4.0}})
 		tts.sort_custom(func(a, b): return a.d < b.d)
 		for e in tts:
@@ -1064,6 +1069,14 @@ func _lugares_base() -> Array:
 				if not f.is_empty():
 					l.append({"id": "coleta_arvore", "tipo": "coleta", "coleta": "arvore", "mais_perto": true, "nome": "Árvore (madeira): " + str(f.nome),
 						"curto": str(f.nome), "x": f.p.x, "z": f.p.y, "r": 20.0})
+		# André 2026-12-24 (app 5803): "quando eu uso o atalho do mapa, tá me mandando para um local que não é o local de
+		# plantação de árvore": a linha Árvore (madeira) leva à árvore de CORTAR mais perto, que pode estar fora da fazenda.
+		# Para plantar, uma linha própria que leva sempre ao MEIO da fazenda mais perto (plantio.gd FAZENDAS)
+		if m.plantio:
+			var fz: Dictionary = m.plantio._fazenda_mais_perto(Vector2(hp.x, hp.z))
+			if not fz.is_empty():
+				l.append({"id": "plantar_arvore", "tipo": "coleta", "coleta": "arvore", "mais_perto": true, "nome": "Plantar árvore: " + str(fz.nome),
+					"curto": str(fz.nome), "x": fz.p.x, "z": fz.p.y, "r": 4.0})
 	# Drops de monstro (André 2026-11-23: "couro, carne, o que tiver de drop; clica e leva ao monstro mais perto"): uma linha
 	# por material, que leva ao campo de caça mais perto que tem monstro soltando aquele material. O drop não muda com o
 	# nível do herói (só o XP muda; ver soltarDrops em shared/simulacao.js), então vale o mais perto. Bosses e cavernas ficam de fora.
@@ -1349,6 +1362,7 @@ func abrir_totem(de: Dictionary) -> void:
 	abrir()
 	totem_de = de
 	totem_alvo = ""
+	perto_mapa.limpar()
 	_ver_totens()
 	if _em_3d() and not mapa3d.pronto: # a maquete ainda montando (logo depois de entrar): mostra os totens quando ficar pronta
 		mapa3d.totens_ao_ficar_pronto = true
@@ -1387,6 +1401,8 @@ func _toque_totem(lp: Vector2, dentro: bool) -> void:
 		if m.sons:
 			m.sons.tocar("pano", -14.0)
 		return
+	if perto_mapa.toque(lp): # uma das 3 opções do ponto tocado
+		return
 	if totem_alvo != "" and botao_tp.has_point(lp):
 		_teleportar()
 		return
@@ -1398,8 +1414,14 @@ func _toque_totem(lp: Vector2, dentro: bool) -> void:
 		if d < menor:
 			menor = d
 			melhor = str(t.id)
-	if melhor == "" or melhor == str(totem_de.id) or not m.totem.descoberto(melhor):
-		totem_alvo = "" # vazio, o próprio totem ou um ainda trancado: nada a fazer
+	if melhor == "": # um ponto qualquer do mapa: os 3 totens mais perto dele (André 2026-12-24)
+		perto_mapa.marcar(_no_mundo(lp))
+		return
+	if perto_mapa.ponto != null:
+		totem_alvo = "" # saiu das 3 opções tocando num totem: escolhe, ainda não viaja
+	perto_mapa.limpar()
+	if melhor == str(totem_de.id) or not m.totem.descoberto(melhor):
+		totem_alvo = "" # o próprio totem ou um ainda trancado: nada a fazer
 		return
 	if melhor == totem_alvo:
 		_teleportar() # o mesmo totem de novo já viaja
@@ -1407,6 +1429,17 @@ func _toque_totem(lp: Vector2, dentro: bool) -> void:
 	totem_alvo = melhor
 	if m.sons:
 		m.sons.tocar("pano", -14.0)
+
+# leva o mapa (2D ou 3D) até o totem escolhido nas 3 opções, com o alfinete junto; lado = onde estão os botões (1 direita, -1 esquerda)
+func mostrar_trecho(a: Vector2, b: Vector2, lado: int) -> void:
+	if _em_3d():
+		mapa3d.mostrar_trecho(a, b, lado)
+		return
+	var por_m: float = janela.size.y / float(info.tam) # pixels por metro com zoom 1
+	var livre := Vector2(maxf(janela.size.x - 420.0, 160.0), maxf(janela.size.y - 200.0, 120.0))
+	var v := (a - b).abs()
+	zoom_alvo = clampf(minf(Z_ABRIR, minf(livre.x / maxf(v.x, 1.0), livre.y / maxf(v.y, 1.0)) / por_m), _z_min(), Z_MAX)
+	foco_alvo = _prender((a + b) * 0.5 + Vector2(150.0 * lado / (por_m * zoom_alvo), 0.0), zoom_alvo)
 
 func _teleportar() -> void:
 	var para: Dictionary = m.totem.dados(totem_alvo)
@@ -1559,6 +1592,7 @@ func fechar() -> void:
 	base_alvo = null
 	totem_de = {}
 	totem_alvo = ""
+	perto_mapa.limpar()
 	pack_de = {}
 	escuro.color.a = 0.82
 	layer = 3
@@ -1576,6 +1610,8 @@ func _arrumar_grande() -> void:
 		janela.size = Vector2(max(200.0, tela.x - 32.0), max(200.0, tela.y - 32.0)) if cheio else Vector2(max(200.0, tela.x * 0.6), max(200.0, tela.y * 0.72))
 		janela.position = (tela - janela.size) * 0.5
 		escuro.color.a = 0.82 if cheio else 0.35
+	elif base_modo: # escolhendo o lugar da cidade: a lista da direita sai e o mapa ocupa a tela toda
+		janela.size = Vector2(max(200.0, tela.x - 32.0), max(200.0, tela.y - 32.0))
 	var k: float = _k()
 	mapa_grande.position = _na_janela(mundo_r.position.x, mundo_r.position.y)
 	mapa_grande.size = mundo_r.size * k
@@ -2262,7 +2298,10 @@ func _desenhar_mapa() -> void:
 		desenhar_veiculos(c, tam, em) # meu carrinho e meu mercante no mundo (André 2026-12-03)
 		desenhar_mercadores(c, tam, em, fonte) # levando pack: os mercadores com valor e distância (André 2026-12-03)
 	filtro.desenhar(c, Vector2(14, 10), fonte) # filtro das camadas (André 2026-11-16)
-	icones.legenda(c, self, fonte, tam) # legenda dos símbolos no canto de baixo à esquerda (André 2026-11-12)
+	if base_modo:
+		icones.botao_legenda = Rect2() # escolhendo o lugar da cidade: sem legenda tapando o mapa (André 2026-12-24)
+	else:
+		icones.legenda(c, self, fonte, tam) # legenda dos símbolos no canto de baixo à esquerda (André 2026-11-12)
 	# moldura dourada da janela
 	c.draw_rect(Rect2(Vector2(1, 1), tam - Vector2(2, 2)), Color(0.05, 0.04, 0.03, 0.9), false, 3.0)
 	c.draw_rect(Rect2(Vector2(3, 3), tam - Vector2(6, 6)), Color("c9a35a"), false, 1.5)
@@ -2270,7 +2309,7 @@ func _desenhar_mapa() -> void:
 	var cx := Vector2(tam.x - 26.0, 26.0)
 	botao_x = Rect2(cx - Vector2(22, 22), Vector2(44, 44))
 	botao_3d = Rect2()
-	if mapa3d != null and mapa3d.disponivel(): # volta para o mapa 3D
+	if mapa3d != null and mapa3d.disponivel() and not base_modo: # volta para o mapa 3D (o lugar da cidade só se escolhe no 2D)
 		botao_3d = Rect2(Vector2(tam.x - 166.0, 8.0), Vector2(110, 36))
 		var sb3 := StyleBoxFlat.new()
 		sb3.bg_color = Color(0.08, 0.06, 0.04, 0.88)
@@ -2474,6 +2513,8 @@ func _linha_lugar(c: Control, l: Dictionary, x0: float, y: float, larg: float, t
 			"lago": # gota d'água azul
 				c.draw_circle(qi + Vector2(0, 2), 5.0, Color("4fa3e0"))
 				c.draw_colored_polygon(PackedVector2Array([qi + Vector2(-4.4, 0), qi + Vector2(0, -8), qi + Vector2(4.4, 0)]), Color("4fa3e0"))
+			"servico": # a moeda do ofício
+				perto_mapa.simbolo(c, qi, str(l.servico))
 			"npc": # pessoa: cabeça e ombros claros num círculo azul
 				c.draw_circle(qi, 8.0, Color(0.05, 0.07, 0.1, 0.9))
 				c.draw_circle(qi, 7.0, Color("4f86c6"))
@@ -2630,8 +2671,8 @@ func _desenhar_totens(c: Control, tam: Vector2, em: Callable) -> void:
 			cor_sub = COR_OURO
 			c.draw_arc(q, 19.0, 0, TAU, 40, COR_OURO, 2.0, true)
 		elif ok:
-			sub = "%d de ouro" % m.totem.taxa(t)
-			if m.totem.taxa(t) > ouro:
+			sub = "%d de ouro" % m.totem.taxa(t, totem_de)
+			if m.totem.taxa(t, totem_de) > ouro:
 				cor_sub = Color(1, 0.62, 0.55)
 		else:
 			sub = "visite a pé"
@@ -2643,7 +2684,7 @@ func _desenhar_totens(c: Control, tam: Vector2, em: Callable) -> void:
 	c.draw_rect(Rect2(Vector2(3, 3), tam - Vector2(6, 6)), Color("c9a35a"), false, 1.5)
 	# título: o totem daqui e o ouro
 	var t1 := "Totem de teleporte · %s" % str(totem_de.get("nome", ""))
-	var t2 := "Você tem %d de ouro. Toque num totem aceso para viajar." % ouro
+	var t2 := "Toque no mapa onde você quer chegar. Você tem %d de ouro." % ouro
 	var wt: float = max(fonte.get_string_size(t1, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, fonte.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) + 40.0
 	var rt := Rect2(Vector2(tam.x * 0.5 - wt * 0.5, 12.0), Vector2(wt, 52.0))
 	var sbt := StyleBoxFlat.new()
@@ -2693,13 +2734,14 @@ func _desenhar_totens(c: Control, tam: Vector2, em: Callable) -> void:
 	c.draw_line(cp + Vector2(0, -9), cp + Vector2(0, 9), cor_p, 3.0, true)
 	# o escolhido: botão "Teleportar" ao lado, ligado por uma linha dourada
 	botao_tp = Rect2()
-	if totem_alvo == "":
+	perto_mapa.desenhar(c, em, Rect2(Vector2(14, 74), tam - Vector2(28, 74 + 66)))
+	if totem_alvo == "" or perto_mapa.ponto != null: # com as 3 opções abertas, quem viaja é o Viajar delas
 		return
 	var alvo: Dictionary = m.totem.dados(totem_alvo)
 	if alvo.is_empty():
 		return
 	var qa: Vector2 = em.call(float(alvo.x), float(alvo.z))
-	var custo: int = m.totem.taxa(alvo)
+	var custo: int = m.totem.taxa(alvo, totem_de)
 	var falta: int = custo - ouro
 	var b1 := "Teleportar"
 	var b2 := "%d de ouro" % custo if falta <= 0 else "Faltam %d de ouro" % falta
@@ -2722,19 +2764,17 @@ func _desenhar_totens(c: Control, tam: Vector2, em: Callable) -> void:
 
 # ---------- escolher o lugar da base do clã no mapa (André 2026-11-22: "qd clicar criar base abre o mapa áreas q da pra
 # por ficam meio verdinha e a gente só move a marca e escolhe... só em área q já foram desbloqueadas") ----------
-# O mapa 2D abre com os lugares que passam nas regras pintados de verde (claBase.ok do mundo.json, feito por
-# client/exportar-godot/mundo.mjs com shared/base.js motivoBase), tirando a névoa, o território da outra raça e o que
-# fica perto das bases que já existem. Tocar marca o lugar (gruda no verde mais perto); o servidor confere (baseVer) e o
-# contorno da base no Nv 6 fica verde ou vermelho com o motivo; "Fundar aqui" funda lá, mesmo longe do herói.
+# Desde 2026-12-24 (André) sem mancha verde nem legenda: tocar marca o lugar, o servidor confere (baseVer) e o
+# círculo da terra final (60 m) fica verde ou vermelho com o motivo; "Fundar aqui" funda lá, mesmo longe do herói.
 var base_modo := false
 var base_alvo = null # Vector2 (metros) ou null
 var base_ok := false
 var base_resp = null # Vector2 da última resposta do servidor
 var base_motivo := ""
-var base_celulas := PackedVector2Array()
-var base_passo := 8.0
+var base_raio := 0.0 # o raio que a cidade guarda no lugar marcado (o servidor manda no baseVer)
 var botao_fundar := Rect2()
 var botao_cancelar := Rect2()
+var base_rec := false # a cidade recolhida volta montada (André 2026-12-24)
 var base_mudar := false # true: realocar a base que já existe (André 2026-11-22)
 
 func abrir_base(mudar := false) -> void:
@@ -2748,42 +2788,11 @@ func abrir_base(mudar := false) -> void:
 	base_resp = null
 	base_ok = false
 	base_motivo = ""
-	_celulas_base()
 	zoom = maxf(_z_min(), 1.0)
 	zoom_alvo = zoom
 	foco = _prender(Vector2(m.heroi.position.x, m.heroi.position.z), zoom)
 	foco_alvo = foco
 	_arrumar_grande()
-
-func _celulas_base() -> void:
-	base_celulas = PackedVector2Array()
-	var D: Dictionary = m.mundo.get("claBase", {})
-	base_passo = float(D.get("passo", 8))
-	var ok: Array = D.get("ok", [])
-	var minha := 1 if str(m.online.get("eu_raca") if m.online else "") == "geada" else 0
-	var dmin := float(D.get("distMin", 100))
-	var outras: Array = []
-	if m.base_cla:
-		for B in m.base_cla.bases:
-			if base_mudar and str(B.k) == m.base_cla.meu:
-				continue # a minha não conta: é ela que vai mudar
-			outras.append(Vector2(float(B.x), float(B.z)))
-	var i := 0
-	while i + 2 < ok.size():
-		var p := Vector2(float(ok[i]), float(ok[i + 1]))
-		var t := int(ok[i + 2])
-		i += 3
-		if t != 2 and t != minha:
-			continue
-		if m.nevoa != null and m.nevoa.fechado(p.x, p.y):
-			continue
-		var perto := false
-		for o in outras:
-			if o.distance_to(p) < dmin:
-				perto = true
-				break
-		if not perto:
-			base_celulas.append(p)
 
 func _toque_base(lp: Vector2, dentro: bool) -> void:
 	if botao_cancelar.has_point(lp) or (dentro and botao_x.has_point(lp)):
@@ -2796,15 +2805,7 @@ func _toque_base(lp: Vector2, dentro: bool) -> void:
 	if not dentro:
 		return
 	var w: Vector2 = _no_mundo(lp)
-	# gruda no verde mais perto (até 24 px na tela)
-	var melhor = null
-	var menor := 24.0 / _k()
-	for p in base_celulas:
-		var d := p.distance_to(w)
-		if d < menor:
-			menor = d
-			melhor = p
-	base_alvo = melhor if melhor != null else Vector2(roundf(w.x), roundf(w.y))
+	base_alvo = Vector2(roundf(w.x), roundf(w.y)) # o servidor confere e avisa o motivo se não puder
 	base_ok = false
 	base_motivo = ""
 	m.rede("cla", {"acao": "baseVer", "x": base_alvo.x, "z": base_alvo.y, "mudar": base_mudar})
@@ -2821,16 +2822,23 @@ func base_resposta(ev: Dictionary) -> void:
 	base_resp = p
 	base_ok = bool(ev.get("ok", false))
 	base_motivo = str(ev.get("motivo", ""))
+	base_raio = float(ev.get("raio", 0.0))
+	base_rec = int(ev.get("rec", 0)) == 1
 
 func _desenhar_base(c: Control, tam: Vector2, em: Callable) -> void:
-	var k := _k()
-	var lado := maxf(2.0, base_passo * k)
-	var verde := Color(0.3, 1.0, 0.45, 0.42)
-	for p in base_celulas:
-		var q: Vector2 = em.call(p.x, p.y)
-		if q.x < -lado or q.y < -lado or q.x > tam.x + lado or q.y > tam.y + lado:
-			continue
-		c.draw_rect(Rect2(q - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), verde)
+	# sem mancha verde das áreas permitidas (André 2026-12-24: padronizar, só o aviso ao pôr em lugar proibido)
+	# a terra que a cidade guarda ali, sempre em círculo, mesmo que ela comece menor (André 2026-12-24): na zona segura a da
+	# Aldeia, fora dela a da Capital (shared/base.js raioReserva);
+	# antes do título e dos botões, para nunca passar por cima deles
+	var certo: bool = base_alvo != null and base_resp != null and base_resp.distance_to(base_alvo) < 0.6
+	var cor := Color(0.3, 1.0, 0.45) if certo and base_ok else (Color(1.0, 0.35, 0.3) if certo else Color(1.0, 0.9, 0.5))
+	if base_alvo != null:
+		var raio: float = (base_raio if certo and base_raio > 0.0 else m.base_cla.raio_reserva(base_alvo.x, base_alvo.y)) * _k()
+		var qa: Vector2 = em.call(base_alvo.x, base_alvo.y)
+		c.draw_circle(qa, raio, Color(cor, 0.16))
+		c.draw_arc(qa, raio, 0.0, TAU, 96, Color(0.05, 0.04, 0.03, 0.8), 5.0, true)
+		c.draw_arc(qa, raio, 0.0, TAU, 96, cor, 2.5, true)
+		_pino(c, qa, 1.0)
 	# título em cima
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.08, 0.06, 0.04, 0.9)
@@ -2839,36 +2847,19 @@ func _desenhar_base(c: Control, tam: Vector2, em: Callable) -> void:
 	sb.set_corner_radius_all(14)
 	var tr := Rect2(Vector2(tam.x * 0.5 - 300.0, 52.0), Vector2(600.0, 40.0))
 	sb.draw(c.get_canvas_item(), tr)
-	_texto(c, tr.position + Vector2(300.0, 26.0), "Verde = onde pode ficar o MEIO da base (a base inteira já cabe). Toque para marcar", 17, Color(1, 0.95, 0.85), true, 3)
+	_texto(c, tr.position + Vector2(300.0, 26.0), "Toque no mapa para marcar o MEIO da cidade", 17, Color(1, 0.95, 0.85), true, 3)
 	botao_fundar = Rect2()
 	botao_cancelar = Rect2(Vector2(tam.x * 0.5 - 210.0, 140.0), Vector2(200.0, 50.0)) # em cima, longe da legenda e do zoom
 	_botao_mapa(c, botao_cancelar, "Cancelar", Color(1, 0.8, 0.75), Color(0.14, 0.07, 0.06, 0.95))
 	if base_alvo == null:
 		return
-	# o contorno da base no Nv 6 (o centro e os 6 lotes)
-	var D: Dictionary = m.mundo.get("claBase", {})
-	var hc := float(D.get("centroMax", 34)) / 2.0
-	var hl := float(D.get("lote", 10)) / 2.0
-	var certo: bool = base_resp != null and base_resp.distance_to(base_alvo) < 0.6
-	var cor := Color(0.3, 1.0, 0.45) if certo and base_ok else (Color(1.0, 0.35, 0.3) if certo else Color(1.0, 0.9, 0.5))
-	var a: Vector2 = base_alvo
-	var rets: Array = [Rect2(a.x - hc, a.y - hc, hc * 2.0, hc * 2.0)]
-	for l in D.get("lugares", [[26, 0], [-26, 0], [0, -26], [0, 26], [26, -26], [-26, 26]]):
-		rets.append(Rect2(a.x + float(l[0]) - hl, a.y + float(l[1]) - hl, hl * 2.0, hl * 2.0))
-	for r in rets:
-		var q0: Vector2 = em.call(r.position.x, r.position.y)
-		var q1: Vector2 = em.call(r.end.x, r.end.y)
-		c.draw_rect(Rect2(q0, q1 - q0), Color(0.05, 0.04, 0.03, 0.8), false, 4.0)
-		c.draw_rect(Rect2(q0, q1 - q0), cor, false, 2.0)
-	var qa: Vector2 = em.call(a.x, a.y)
-	_pino(c, qa, 1.0)
-	var txt := "Conferindo..." if not certo else ("Pode fundar aqui!" if base_ok else base_motivo)
+	var txt := "Conferindo..." if not certo else (("Pode colocar aqui!" if base_rec else "Pode fundar aqui!") if base_ok else base_motivo)
 	var tb := Rect2(Vector2(tam.x * 0.5 - 300.0, 98.0), Vector2(600.0, 34.0))
 	sb.draw(c.get_canvas_item(), tb)
 	_texto(c, tb.position + Vector2(300.0, 23.0), txt, 15, cor, true, 3)
 	if certo and base_ok:
 		botao_fundar = Rect2(Vector2(tam.x * 0.5 + 10.0, 140.0), Vector2(200.0, 50.0))
-		_botao_mapa(c, botao_fundar, "Mudar para cá" if base_mudar else "Fundar aqui", Color("9fffb0"), Color(0.05, 0.14, 0.07, 0.95))
+		_botao_mapa(c, botao_fundar, "Mudar para cá" if base_mudar else "Colocar aqui" if base_rec else "Fundar aqui", Color("9fffb0"), Color(0.05, 0.14, 0.07, 0.95))
 
 func _botao_mapa(c: Control, r: Rect2, t: String, cor: Color, fundo: Color) -> void:
 	var sb := StyleBoxFlat.new()

@@ -367,6 +367,8 @@ func _ready() -> void:
 			grafico.paralelo_confirmar())
 	# cardápio do app no balde da Oracle, sem APK novo (André 2026-11-18): grava o endereço para a próxima abertura
 	add_child(preload("res://balde_cardapio.gd").new())
+	# junta as atualizações antigas guardadas no celular, para nunca precisar baixar o jogo inteiro (André 2026-12-24)
+	add_child(preload("res://juntar_atualizacoes.gd").new())
 	# toda lista rola arrastando o dedo, com inércia (André 2026-11-24, rolagem_toque.gd)
 	add_child(preload("res://rolagem_toque.gd").new())
 	montar_versao()
@@ -1329,33 +1331,57 @@ func montar_mata(vila: Node3D) -> void:
 var _modelos_mata := {}
 var _mats_copa := {}
 var n_enfeite := 0
-# cidade de clã em cima de árvore de enfeite (o servidor não sabe delas): a árvore some e o herói não bate mais nela.
-# base_cla.do_servidor chama a cada lista de bases; os pedaços montados depois já pulam (_pedaco_enfeite)
+# cidade de clã, ou a estradinha dela, em cima de árvore de enfeite (o servidor não sabe delas): a árvore some e o herói
+# não bate mais nela. A cidade mudou ou acabou: a árvore volta (André 2026-12-24: "a não ser que elas voltem").
+# base_cla.do_servidor chama a cada lista de bases; os pedaços montados depois já saem certos (_pedaco_enfeite)
+var _enfeite_fora := {} # casa de 6 m -> [batidas (mov.mata) guardadas das árvores escondidas]
+var _enfeite_pedacos := {} # pedaço de 32 m -> true: onde pode ter árvore escondida
 func _na_cidade(x: float, z: float) -> bool:
-	return base_cla != null and not base_cla.cidade_em(x, z, 2.0).is_empty()
-func tirar_enfeite_das_cidades() -> void:
-	if n_enfeite == 0 or base_cla == null:
-		return
+	return base_cla != null and (not base_cla.cidade_em(x, z, 2.0).is_empty() or base_cla.na_estradinha(x, z))
+# as casas de "tam" m que as cidades e as estradinhas tocam
+func _casas_das_cidades(tam: float) -> Dictionary:
+	var d: Dictionary = base_cla.pedacos_estradinha(tam)
 	for B in base_cla.bases:
 		var ci = B.get("cid")
 		var r := float(ci.raio) + 2.0 if ci is Dictionary and ci.has("raio") else float(base_cla.D_base().pegada) + 2.0
-		var bx := float(B.x)
-		var bz := float(B.z)
-		if mov != null:
-			for i in range(floori((bx - r) / 6.0), floori((bx + r) / 6.0) + 1):
-				for j in range(floori((bz - r) / 6.0), floori((bz + r) / 6.0) + 1):
-					var l = mov.mata.get(Vector2i(i, j))
-					if l != null:
-						mov.mata[Vector2i(i, j)] = l.filter(func(o): return not (o.get("e", false) and _na_cidade(float(o.x), float(o.z))))
-		for i in range(floori((bx - r) / MATA_PEDACO), floori((bx + r) / MATA_PEDACO) + 1):
-			for j in range(floori((bz - r) / MATA_PEDACO), floori((bz + r) / MATA_PEDACO) + 1):
-				for pos in _enfeite_montadas.get(Vector2i(i, j), []):
-					var c = arvores_mata.get(pos)
-					if c != null and not c.get("caida", false) and _na_cidade(pos.x, pos.y):
-						c.caida = true
-						for parte in ["tronco", "copa"]:
-							if c.has(parte):
-								c[parte][0].set_instance_transform(c[parte][1], Transform3D(Basis().scaled(Vector3.ZERO), c.t.origin))
+		for i in range(floori((float(B.x) - r) / tam), floori((float(B.x) + r) / tam) + 1):
+			for j in range(floori((float(B.z) - r) / tam), floori((float(B.z) + r) / tam) + 1):
+				d[Vector2i(i, j)] = true
+	return d
+func tirar_enfeite_das_cidades() -> void:
+	if n_enfeite == 0 or base_cla == null:
+		return
+	if mov != null:
+		for k in _enfeite_fora: # devolve todas e tira de novo só as de agora
+			if not mov.mata.has(k):
+				mov.mata[k] = []
+			mov.mata[k].append_array(_enfeite_fora[k])
+		_enfeite_fora.clear()
+		for k in _casas_das_cidades(6.0):
+			var l = mov.mata.get(k)
+			if l == null:
+				continue
+			var some: Array = l.filter(func(o): return o.get("e", false) and _na_cidade(float(o.x), float(o.z)))
+			if not some.is_empty():
+				_enfeite_fora[k] = some
+				mov.mata[k] = l.filter(func(o): return not (o.get("e", false) and _na_cidade(float(o.x), float(o.z))))
+	var agora := _casas_das_cidades(MATA_PEDACO)
+	var ver := agora.duplicate()
+	ver.merge(_enfeite_pedacos)
+	_enfeite_pedacos = agora
+	for k in ver:
+		for pos in _enfeite_montadas.get(k, []):
+			var c = arvores_mata.get(pos)
+			if c == null:
+				continue
+			var some := _na_cidade(pos.x, pos.y)
+			if some == bool(c.get("caida", false)):
+				continue
+			c.caida = some
+			var t: Transform3D = Transform3D(Basis().scaled(Vector3.ZERO), c.t.origin) if some else c.t
+			for parte in ["tronco", "copa"]:
+				if c.has(parte):
+					c[parte][0].set_instance_transform(c[parte][1], t)
 var _enfeite_montadas := {} # Vector2i (pedaço de 32 m) -> [posições], das árvores de enfeite já montadas
 # o MultiMesh de um pedaço de árvores de enfeite (do mesmo jeito que as da mata de cima: giro, inclinação e cor da copa)
 func _pedaco_enfeite(idx: PackedInt32Array, v: int) -> Array:
@@ -1398,7 +1424,7 @@ func _pedaco_enfeite(idx: PackedInt32Array, v: int) -> Array:
 		if not _enfeite_montadas.has(kp):
 			_enfeite_montadas[kp] = []
 		_enfeite_montadas[kp].append(pos)
-		if _na_cidade(pos.x, pos.y): # dentro de cidade de clã: não aparece
+		if _na_cidade(pos.x, pos.y): # dentro de cidade de clã ou na estradinha dela: não aparece
 			info.caida = true
 			t = Transform3D(Basis().scaled(Vector3.ZERO), t.origin)
 		if mms.has("tronco"):
@@ -2858,33 +2884,46 @@ func _lista_perto(pos: Vector3, max_d: float) -> Array:
 	return inimigos
 
 # visao: só quem a magia enxerga de pos (visao_livre: nada de pedra, muro, árvore ou casa no meio)
-func mais_perto(pos: Vector3, max_d: float, visao := false):
+# medir: a marca do alvo no chão (_passo_main) soma o tempo de cada pedaço da busca (ma:*, lentidao.gd ma_pt)
+func mais_perto(pos: Vector3, max_d: float, visao := false, medir := false):
 	var melhor = null
 	var md := max_d
-	for e in _lista_perto(pos, max_d):
+	var tm := Time.get_ticks_usec() if medir else 0
+	var lista: Array = _lista_perto(pos, max_d)
+	for e in lista:
 		if e.estado == "morto" or not is_instance_valid(e.no):
 			continue
 		var d: float = e.no.position.distance_to(pos)
 		if d < md and (not visao or visao_livre(pos, e.no.position)):
 			md = d
 			melhor = e
+	if medir: # a lista dos perto (lod_inimigos) ou, sem ela em dia, a de todos os monstros do mapa
+		tm = _parte("ma:lista" if is_same(lista, inimigos_perto) else "ma:lista_todos", tm)
 	# duelo (André 2026-11-17: "não consegui atacar ela no duelo"): o outro também é alvo do golpe e das skills; sem
 	# isso o app dizia "Nenhum inimigo por perto" e nem mandava o golpe. O dano quem decide é o servidor (shared/duelo.js).
 	var o = duelo.alvo() if duelo else null
 	if o != null and o.no.position.distance_to(pos) < md and (not visao or visao_livre(pos, o.no.position)):
 		melhor = o
 		md = o.no.position.distance_to(pos)
+	if medir:
+		tm = _parte("ma:duelo", tm)
 	var ar = (arena_pvp.alvo(pos, md, func(p: Vector3): return visao_livre(pos, p)) if visao else arena_pvp.alvo(pos, md)) if arena_pvp else null # Arena PvP (arena_pvp.gd): o mais perto do outro time
 	if ar != null:
 		melhor = ar
 		md = ar.no.position.distance_to(pos)
+	if medir:
+		tm = _parte("ma:arena", tm)
 	# Chama x Geada: o mais perto da outra raça na zona de guerra também é alvo (online.gd alvo_guerra)
 	var gu = (online.alvo_guerra(pos, md, func(p: Vector3): return visao_livre(pos, p)) if visao else online.alvo_guerra(pos, md)) if online and online.ligado else null
 	if gu != null:
 		melhor = gu
+	if medir:
+		tm = _parte("ma:guerra", tm)
 	# carrinho e mercante da outra raça (André 2026-12-07, transporte.gd alvo_veic): só quando não tem monstro nem gente perto
 	if melhor == null and transporte and online and online.ligado:
 		melhor = transporte.alvo_veic(pos, max_d, func(p: Vector3): return visao_livre(pos, p)) if visao else transporte.alvo_veic(pos, max_d)
+	if medir:
+		_parte("ma:veic", tm)
 	return melhor
 
 # hab: a skill que acertou (crítico pela Destreza e efeitos: atordoa, congela, lento, vulnerável), como Simulacao.ferir
@@ -4469,9 +4508,9 @@ func _abrir_de_novo() -> void:
 	fundo.color = Color(0.05, 0.06, 0.09)
 	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cl.add_child(fundo)
-	if ResourceLoader.exists("res://ui/abertura.png"):
+	if ResourceLoader.exists("res://ui/abertura_simbolo.png"):
 		var capa := TextureRect.new()
-		capa.texture = load("res://ui/abertura.png")
+		capa.texture = load("res://ui/abertura_simbolo.png")
 		capa.set_anchors_preset(Control.PRESET_FULL_RECT)
 		capa.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		capa.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -4511,6 +4550,9 @@ const VOLTAR_SAIR := 2.5
 var _voltar_ms := 0
 func voltar_android() -> void:
 	if _fechar_de_cima():
+		_voltar_ms = 0
+		return
+	if trabalho and trabalho.preso_na_luta(): # em combate não sai (André 2026-12-24)
 		_voltar_ms = 0
 		return
 	var agora := Time.get_ticks_msec()
@@ -4608,7 +4650,7 @@ func _passo_main(dt: float) -> void:
 	tp = _parte("m:heroi", tp)
 	lod_inimigos()
 	tp = _parte("m:lod_inimigos", tp)
-	if not on():
+	if not on() and not coberto(): # sem servidor e com a capa na tela ninguém está jogando: monstro não ataca atrás dela
 		atualizar_inimigos(dt)
 	tp = _parte("m:inimigos", tp)
 	barras_perto()
@@ -4631,11 +4673,17 @@ func _passo_main(dt: float) -> void:
 		h.alvo_fixo = null # morreu (ou fugiu longe): o próximo ataque pega o mais perto
 	if h.alvo_fixo == null:
 		h.alvo_botao = false # o alvo do botão Trocar alvo acabou: volta a regra de sempre (o mais perto)
-	var marcado = mais_perto(heroi.position, 12.0) if h.morto <= 0.0 else null
+	# FPS (Poco do André 24/12, app 5754, chegando na Clareira e no Juncal): o m:marcar ficou em 0,2-0,55 ms por quadro
+	# todo minuto e em janelas de ~5 s com quadros de 10-18 ms; os pedaços (ma:*, em ma_pt no resumo de cada minuto)
+	# dizem qual parte da busca pesa. tm é só o relógio destes pedaços; o m:marcar segue somando o trecho inteiro.
+	var tm := _parte("ma:fixo", tp)
+	var marcado = mais_perto(heroi.position, 12.0, false, true) if h.morto <= 0.0 else null
+	tm = Time.get_ticks_usec()
 	if (h.modo == "Magia" or h.alvo_botao) and h.alvo_fixo != null and h.morto <= 0.0:
 		marcado = h.alvo_fixo
 	combate.marcar(marcado.no if marcado else null, dt_real)
 	alvo_atual = marcado # quadro do alvo à esquerda (alvo_quadro.gd)
+	_parte("ma:marca", tm)
 	tp = _parte("m:marcar", tp)
 	# câmera em volta do herói (arrastar o dedo do lado direito gira): camera_heroi.gd
 	var g: Vector2 = hud.giro_cam
@@ -5859,15 +5907,28 @@ const CRIAR_US := 4000 # µs por quadro com o jogo na tela
 # atrás da capa (a arte de entrada ou o "Conectando…"; André 2026-11-13, entrada mais curta: na tela "Entrar como…" a
 # fila também anda rápido, enquanto ele lê e toca em Entrar)
 const CRIAR_CAPA_US := 12000
+# atrás do "Entrando…" só o círculo gira: anda mais por quadro (24/12: durante a animação da abertura a fila fica parada)
+const CRIAR_ENTRANDO_US := 28000
 func criar_aos_poucos() -> void:
 	var t0 := Time.get_ticks_usec()
-	var limite: int = CRIAR_CAPA_US if online and (online._cobrindo or (online.capa and online.capa.visible)) else CRIAR_US
+	var limite: int = CRIAR_ENTRANDO_US if online and online._cobrindo else CRIAR_CAPA_US if online and online.capa and online.capa.visible else CRIAR_US
 	while not _a_criar.is_empty() and Time.get_ticks_usec() - t0 < limite:
 		var c: Callable = _a_criar.pop_front()
 		var t1 := Time.get_ticks_usec()
 		c.call()
 		if lentidao:
 			lentidao.ev("fila:" + str(c.get_method()), t1)
+
+# próximo da fila é um morador da vila (vestir pesa até ~1 s no PC): a abertura espera eles no preto (abertura_simbolo.gd)
+func npc_na_fila() -> bool:
+	return not _a_criar.is_empty() and str(_a_criar[0].get_method()) == "criar_npc"
+
+# os que não couberam na espera vão para o fim da fila: não travam os botões assim que o painel aparece (a ordem dos
+# monstros não muda; a capa espera a fila inteira)
+func npcs_por_ultimo() -> void:
+	var npcs_fila := _a_criar.filter(func(c): return str(c.get_method()) == "criar_npc")
+	if not npcs_fila.is_empty():
+		_a_criar = _a_criar.filter(func(c): return str(c.get_method()) != "criar_npc") + npcs_fila
 
 # ainda tem monstro ou espantalho para nascer (a fila de cima ou os monstros da Caverna da Montanha) ou mini vila perto
 # por montar (vilas_mundo.gd, 6 ms no PC): a capa espera
@@ -6151,8 +6212,15 @@ func passo_treino(e: Dictionary) -> void:
 
 # entrou no campo de caça ou na zona de mineração: aviso com o nome (como o Quimera: "Zona de caça: ...")
 var _zona_atual := ""
+# a capa (carregando ou tela inicial) está na frente: o jogador ainda não está no mundo (André 2026-12-24)
+func coberto() -> bool:
+	return online != null and online.capa != null and online.capa.visible
+
 func avisar_zona() -> void:
 	var z := ""
+	if coberto(): # o nome do lugar aparece quando a capa sair
+		_zona_atual = ""
+		return
 	# na caverna ou dungeon (André 2026-12-08): é outro mundo, os avisos do mapa de cima não aparecem
 	if not terreno.dentro_caverna(heroi.position.x, heroi.position.z, heroi.position.y + 0.3).is_empty():
 		_zona_atual = ""

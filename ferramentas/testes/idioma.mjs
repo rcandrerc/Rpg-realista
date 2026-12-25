@@ -135,7 +135,7 @@ ok(D?.['Mestre Ivo · Resetar build']?.startsWith('Master Ivo'), 'nome próprio 
 // manda (o "Agora:" e o chat dos recrutas) e (c) nomes que o menu do Clã recebe prontos do servidor.
 {
   const EN = new Set();
-  for (const v of Object.values(D || {})) for (const w of String(v).toLowerCase().match(/[a-zà-ú']+/g) || []) EN.add(w);
+  for (const v of Object.values(D || {})) for (const w of String(v).replace(/"[^"]*"/g, ' ').toLowerCase().match(/[a-zà-ú']+/g) || []) EN.add(w);
   const numerar = (t) => { let n = 0; return t.replaceAll('%%', '%').replace(/%[-+0-9.]*[sdf]/g, () => '{' + ++n + '}'); };
   const pedacos = (t) => t.split(/\n|; |\. |: |, | · /);
   const DN = new Set(Object.keys(D || {}).map(numerar)); // "Fazendo %s" no dicionário vale para "Fazendo {1}" do servidor
@@ -183,6 +183,88 @@ ok(D?.['Mestre Ivo · Resetar build']?.startsWith('Master Ivo'), 'nome próprio 
   ok(semNome.length === 0, `menu do Clã: funções e recursos com inglês ${semNome.join(' | ')}`);
   ok(!/str\(R\.nome\)\.capitalize\(\)/.test(gd('menu.gd')), 'menu do Clã: nome do recurso não vira "Minério De Ferro" (capitalize quebra a chave)');
   ok(!/Idioma\.frase\("Agora: %s" %/.test(gd('menu.gd')), 'menu do Clã: "Agora: %s" traduz o modelo, não a frase já montada');
+}
+
+// ---------- trava 3 (André 2026-12-25, varredura para o lançamento: aviso de reinício, "Nv 109" na cabeça dos recrutas, XP
+// "2,83%", falas do jantar e da guerra, reputação e diário do clã em português). As travas 1 e 2 olham a frase inteira
+// dentro de aviso(...); aqui entram: (a) as listas de falas prontas, (b) o aviso montado em pedaços (? :, +, `${}`), no
+// servidor e no jogo: cada pedaço fixo precisa aparecer dentro de alguma chave do dicionário, (c) o texto desenhado direto
+// na tela, que o Godot não traduz, e (d) nome e descrição dos dados exportados.
+{
+  const EN = new Set(), K = Object.keys(D || {});
+  for (const v of Object.values(D || {})) for (const w of String(v).replace(/"[^"]*"/g, ' ').toLowerCase().match(/[a-zà-ú']+/g) || []) EN.add(w);
+  const pt = (t) => (t.toLowerCase().match(/[a-zà-ú]+/g) || []).some((w) => w.length > 1 && !EN.has(w));
+  const TODAS = K.map((k) => k.replaceAll('%%', '%').replace(/%[-+0-9.]*[sdf]|\{\d+\}/g, '\u0001')).join('\u0002').toLowerCase();
+  const mostrar = (l) => l.slice(0, process.env.TODOS ? 999 : 4).join(' | ');
+  // (a) falas prontas: lacuna com nome vira {1}, {2}... na ordem em que aparece
+  const S = await import('../../shared/dados.js'), J = await import('../../shared/jantar-falas.js');
+  const chave = (t) => { const v = []; return t.replace(/\{(\w+)\}/g, (_, k) => `{${(v.includes(k) ? v.indexOf(k) : v.push(k) - 1) + 1}}`); };
+  const variantes = (t) => (/\{[^{}|]*\|[^{}|]*\}/.test(t) ? ['$1', '$2'].map((g) => t.replace(/\{([^{}|]*)\|([^{}|]*)\}/g, g)) : [t]);
+  const semFala = new Set();
+  const andar = (o) => { if (typeof o === 'string') { for (const t of variantes(o)) if (/[a-zà-ú]{2}/i.test(t) && !(chave(t) in D) && !(t[0].toUpperCase() + t.slice(1) in D) && pt(t.replace(/\{\w+\}/g, ' '))) semFala.add(t); } else if (o && typeof o === 'object') Object.values(o).forEach(andar); };
+  [J.JANTAR_FALAS, J.JANTAR_LUGARES, J.JANTAR_LACUNAS, S.FALAS_GUERRA, S.DUPLAS_GUERRA, S.ENCOMENDA?.falas, S.PACK_BOT?.falas].forEach((o, i) => { ok(o, `lista de falas ${i + 1} existe`); andar(o); });
+  for (const j of J.JANTAR_FALAS.keys()) for (const tipo of ['abre', 'resp', 'comida', 'lider']) for (let i = 0; i < 40; i++) andar(J.falaJantar(j, tipo, { n: '{n}', l: '{l}', c: '{c}', r: '{r}', eu: '{eu}', b: '{b}', coisa: '{coisa}', lug: '{lug}', Lug: '{Lug}', em_lug: '{em_lug}', Em_lug: '{Em_lug}', de_lug: '{de_lug}' }, () => i / 40, true)); // "Obrigada", "sozinha"
+  ok(semFala.size === 0, `falas do jantar, da guerra, da encomenda e do pack com inglês (${semFala.size} sem) ${mostrar([...semFala])}`);
+  // (b) pedaços de aviso montado
+  // textos fixos de um trecho de código: 'a', "b" e os pedaços de `...${}...` (também os de dentro do ${})
+  const fixos = (c) => {
+    const saida = [];
+    const ler = (i, fim) => { // lê código até `fim`; devolve onde parou
+      while (i < c.length && c[i] !== fim) {
+        if (c[i] === "'" || c[i] === '"') { const q = c[i]; let t = ''; for (i++; i < c.length && c[i] !== q; i++) { if (c[i] === '\\') { t += c[++i] === 'n' ? '\n' : c[i]; } else t += c[i]; } saida.push(t); i++; }
+        else if (c[i] === '`') { let t = ''; for (i++; i < c.length && c[i] !== '`'; i++) { if (c[i] === '\\') { t += c[++i] === 'n' ? '\n' : c[i]; } else if (c[i] === '$' && c[i + 1] === '{') { saida.push(t); t = ''; i = ler(i + 2, '}'); } else t += c[i]; } saida.push(t); i++; }
+        else if (c[i] === '{') i = ler(i + 1, '}') + 1;
+        else if (c[i] === '/' && c[i + 1] === '/') return c.length;
+        else i++;
+      }
+      return i;
+    };
+    ler(0, null);
+    return saida;
+  };
+  const falta = (t) => (/^[a-z_0-9]*$/.test(t) ? null : t.split(/\n|; |\. |: | · /).map((p) => p.trim().replace(/^[(.,;:·!]+\s*|\s*[(:·]+$/g, '')).find((p) => /[a-zà-ú]{3}/i.test(p) && pt(p) && !TODAS.includes(p.toLowerCase())));
+  const soltos = [];
+  for (const f of readdirSync(raiz + 'shared').filter((x) => x.endsWith('.js') && !/^keingeam|^leve|^dados\.js/.test(x)))
+    readFileSync(raiz + 'shared/' + f, 'utf8').split('\n').forEach((l, i) => {
+      if (/^\s*\/\//.test(l) || !/\baviso\(|\btexto: |\blogCla\(|\banunciar(?:Tela)?\(|\bavisa\(/.test(l)) return;
+      const p = fixos(l.slice(l.search(/\baviso\(|\btexto: |\blogCla\(|\banunciar(?:Tela)?\(|\bavisa\(/))).map(falta).find(Boolean);
+      if (p) soltos.push(`${f}:${i + 1} ${p.slice(0, 60)}`);
+    });
+  ok(soltos.length === 0, `aviso do servidor montado em pedaços com inglês (${soltos.length} sem) ${mostrar(soltos)}`);
+  // o mesmo no jogo: " · começa em %d s", "Zona de caça: " (a trava 1 pula o pedaço que começa ou acaba em espaço)
+  const FORA = new Set(['inicio.gd', 'voz.gd', 'aquecer.gd', 'idioma.gd', 'lentidao.gd', 'robo_celular.gd']);
+  const pedacosGd = [];
+  for (const f of readdirSync(raiz + 'godot-prototipo').filter((x) => x.endsWith('.gd') && !FORA.has(x)))
+    gd(f).split('\n').forEach((l, i) => {
+      if (/^\s*#/.test(l) || /\b(print|printerr|push_warning|push_error)\(|shader|begins_with|chamadas|trim_|\bms\b/.test(l)) return;
+      for (const r of l.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) {
+        if (l.slice(0, r.index).replace(/"(?:[^"\\]|\\.)*"/g, '""').includes('#')) break;
+        const t = r[1].replaceAll('\\n', '\n').replaceAll('%%', '%').replace(/\[[^\]]*\]/g, ' ');
+        if (!/^[\s,.;:·(]|[\s(]$/.test(t) || /[{}=;]|^\.\w|\(\?i\)|source_color|VINHETA|^Authorization|^Host: |sslip|Instance\)|^\w+\.\w+$/.test(t)) continue; // arquivo, código, rede
+        if ([':roupao ', '\nTestando ', ' · lentas '].some((x) => t.startsWith(x.trimEnd()))) continue; // id de peça e painel de desempenho (só do André)
+        const p = t.split(/%[-+0-9.]*[sdf]/).map(falta).find(Boolean);
+        if (p) pedacosGd.push(`${f}:${i + 1} ${p.slice(0, 60)}`);
+      }
+    });
+  ok(pedacosGd.length === 0, `texto do jogo montado em pedaços com inglês (${pedacosGd.length} sem) ${mostrar(pedacosGd)}`);
+  // (c) texto desenhado direto na tela, número com vírgula e placa dos outros heróis
+  const cru = [];
+  for (const f of readdirSync(raiz + 'godot-prototipo').filter((x) => x.endsWith('.gd')))
+    gd(f).split('\n').forEach((l, i) => {
+      if (/^\s*#/.test(l)) return;
+      if (/draw_string(?:_outline)?\([^"]*,\s*"[^"]*[A-Za-zÀ-ú]{3}/.test(l.replace(/Idioma\.(?:t|frase)\("[^"]*"\)/g, 'x')) || (/\.replace\("\.", ","\)/.test(l) && !/Idioma|return numero if/.test(l))) cru.push(`${f}:${i + 1} ${l.trim().slice(0, 70)}`);
+    });
+  ok(cru.length === 0, `texto desenhado e número com casa decimal no idioma do jogo ${mostrar(cru)}`);
+  ok(/func _texto\(s: String[^\n]*\n\s*s = Idioma\.frase\(s\)/.test(gd('reinicio.gd')), 'aviso de reinício do servidor em inglês');
+  ok(gd('online.gd').includes('Idioma.t("%s · Nv %d") %'), 'nome em cima dos outros heróis: "Ivo · Lv 109"');
+  ok(gd('hud.gd').includes('registrar_aviso(t)') && /if sis:[^\n]*\n\s*texto = Idioma\.frase\(texto\)/.test(gd('chat.gd')), 'aba Sistema do chat guarda o aviso e mostra em inglês');
+  // (d) nome e descrição dos dados que o jogo carrega
+  const semDado = new Set();
+  const MODELOS = K.filter((k) => /\{\d+\}/.test(k)).map((k) => new RegExp('^' + k.split(/\{\d+\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+?') + '$'));
+  const temFrase = (v) => v in D || MODELOS.some((m) => m.test(v)) || (v.includes('. ') && v.split('. ').every((p) => temFrase(p) || p + '.' in D));
+  const dado = (o) => { if (Array.isArray(o)) o.forEach(dado); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (typeof v !== 'string') dado(v); else if (['nome', 'desc', 'curto', 'txt'].includes(k) && v.includes(' ') && pt(v) && !temFrase(v) && !v.split(', ').every((p) => p in D || !pt(p) || /^[A-ZÀ-Ú]\S*$/.test(p))) semDado.add(v); } };
+  for (const f of ['habilidades.json', 'mundo.json', 'dungeons.json']) dado(JSON.parse(gd('dados/' + f)));
+  ok(semDado.size === 0, `nome e descrição dos dados com inglês (${semDado.size} sem) ${mostrar([...semDado])}`);
 }
 
 // ---------- Configurações > Idioma / Language ----------

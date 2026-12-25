@@ -11,8 +11,10 @@ import { CAVERNA, TUNEL } from '../../shared/caverna.js';
 import { DUNGEONS_GRADE, dungeonParaApp } from '../../shared/dungeon.js';
 import { CIDADE, PLANADOR } from '../../shared/dados.js';
 import { MODELOS_VILA as MODELOS_VILA_CID } from '../../shared/vilas.js';
+import { distEstrada } from '../../shared/terrapleno.js';
 import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES, SELO_JANELA, LORE, ATRACA, CAIS_PENTE, dentesDoCais } from '../../shared/dados.js';
 import { CALCADA } from '../../shared/vilas.js';
+import { packRegrasApp } from './pack-regras.mjs';
 import zlib from 'node:zlib';
 import { gerarLonge, copasDeFora, LONGE } from './longe.mjs';
 import { motivoBase, territorioDe } from '../../shared/base.js';
@@ -145,9 +147,9 @@ const mundo = {
   // história v2, Entrega 3: as mini vilas do mundo grande (shared/vilas.js): casas, banca e enfeites que vilas_mundo.gd desenha
   // Aurora viva: a cidade de pedra branca (as peças vão junto com as casas; ruas e praça de calçada; acende: a missão
   // que acende as janelas, as torres e a Chama de Aethra). Rio Claro (2026-11-16): chão de tijolo (rio_chao) e rua mais larga
-  claBase: { pegada: CLA.base.pegada, bauPerto: CLA.base.bauPerto, lote: CLA.base.lote, lugares: CLA.base.lugares, centroMax: CLA.base.niveis[CLA.base.niveis.length - 1].centro, distMin: CLA.base.distMin, ...lugaresDeBase() }, // base do clã (shared/base.js): o app só precisa disto
+  claBase: { pegada: CLA.base.pegada, bauPerto: CLA.base.bauPerto, lote: CLA.base.lote, lugares: CLA.base.lugares, centroMax: CLA.base.niveis[CLA.base.niveis.length - 1].centro, distMin: CLA.base.distMin, raioMax: Math.max(...CIDADE.raio), raioSegura: CIDADE.raio[CIDADE.seguraAteEra], ...lugaresDeBase() }, // base do clã (shared/base.js): o app só precisa disto
   vilasMundo: VILAS_MUNDO.map((V) => ({ id: V.id, nome: V.nome, nivel: V.nivel, x: V.x, z: V.z, raio: V.raio, casas: V.casas, banca: V.banca, enfeites: V.enfeites,
-    ...(V.cidade ? { cidade: { acende: V.cidade.acende, chao: V.cidade.chao || 'aurora_chao', praca: V.praca, ruas: V.ruas, largura: V.cidade.largura || CALCADA.largura, sobe: CALCADA.sobe, sobePraca: CALCADA.sobePraca } } : {}) })),
+    ...(V.cidade ? { cidade: { acende: V.cidade.acende, chao: V.cidade.chao || 'aurora_chao', ...(V.cidade.terra ? { terra: true } : {}), ...(V.cidade.pisado ? { pisado: V.cidade.pisado } : {}), praca: V.praca, ruas: V.ruas, largura: V.cidade.largura || CALCADA.largura, sobe: CALCADA.sobe, sobePraca: CALCADA.sobePraca } } : {}) })),
   // cais em T (André 2026-12-16, shared/dados.js CAIS_PENTE): a fileira dos frades (m da raiz) e o v do meio de cada dente
   // (na barra, o lado do mar não tem pilar onde o dente encosta)
   pente: ATRACA.pente ? { frades: CAIS_PENTE.frades, dentes: dentesDoCais(), dente_larg: CAIS_PENTE.dente.larg } : {},
@@ -201,7 +203,9 @@ fs.writeFileSync(new URL('../../godot-prototipo/relevo/longe.png', import.meta.u
   const G = gradeDoMundo();
   fs.writeFileSync(new URL('../../godot-prototipo/dados/mundo_grade.json', import.meta.url), JSON.stringify({ x0: G.x0, z0: G.z0, passo: G.passo, nx: G.nx, nz: G.nz,
     mar: MUNDO.mar, terras: TERRAS, h: Array.from(G.h, (v) => Math.round(v * 10)), terra: Array.from(G.terra).join(''), estrada: Array.from(G.estrada).join(''),
-    lugares: LUGARES_MUNDO, estradas: ESTRADAS_MUNDO.map((e) => ({ id: e.id, curva: e.curva })),
+    // a distância até a estrada, o mar e o rio (chanfro 3-4, um caractere: 48 + valor; shared/terrapleno.js distEstrada)
+    dEstrada: Array.from(distEstrada(G), (v) => String.fromCharCode(48 + v)).join(''),
+    lugares: LUGARES_MUNDO, estradas: ESTRADAS_MUNDO.map((e) => ({ id: e.id, curva: e.curva, ...(e.larg ? { larg: e.larg } : {}) })),
     // Parte 4b: o leito dos rios (0-9) e cada rio com o nível da água ponto a ponto e a cachoeira
     rio: Array.from(G.rio).join(''), rios: RIOS_MUNDO.map((r) => ({ id: r.id, nome: r.nome, curva: r.curva, cachoeira: r.cachoeira })), pontes: PONTES_MUNDO }));
   console.log('mundo_grade.json:', G.nx, 'x', G.nz);
@@ -209,7 +213,21 @@ fs.writeFileSync(new URL('../../godot-prototipo/relevo/longe.png', import.meta.u
   fs.writeFileSync(new URL('../../godot-prototipo/relevo/mundo_mascara.png', import.meta.url), mk.png);
   console.log('mundo_mascara.png:', mk.w + 1, 'x', mk.h + 1);
   // o desenho de cima do mundo (minimapa e mapa completo), pronto: o app só carrega (godot-prototipo/mapa_mundo.gd)
-  const mm = gerarMapaMundo(G, MATA_DO_MAPA, ESTRADAS_MUNDO, LUGARES_MUNDO);
+  // todas as estradas no desenho: as do mundo, os caminhos da área inicial (trilha se for fina) e as ruas das vilas
+  const outras = [
+    ...(MAPA_CLAREIRA.vila?.caminhos || []).map((c, n) => ({ id: c.largura < 2 ? `t_cam${n}` : `cam${n}`, curva: c.pontos })),
+    ...VILAS_TERRENO.flatMap((V) => (V.estradas || []).filter((e) => !e.bloqueio && e.pontos?.length >= 2)
+      .map((e, n) => ({ id: (e.largura ?? 2.4) < 2 ? `t_${V.id}${n}` : `${V.id}${n}`, curva: e.pontos }))),
+  ];
+  // ponta de estrada do mundo a menos de 20 m de um caminho: o chão já leva a terra pintada até lá (mascara_mundo.mjs,
+  // 2026-12-08); no desenho também, sem buraco entre os dois
+  const pontosOutras = outras.flatMap((e) => e.curva);
+  for (const E of ESTRADAS_MUNDO) for (const q of [E.pontos[0], E.pontos[E.pontos.length - 1]]) {
+    let perto = null, d = 20;
+    for (const p of pontosOutras) { const dd = Math.hypot(p[0] - q[0], p[1] - q[1]); if (dd < d) { d = dd; perto = p; } }
+    if (perto && d > 1) outras.push({ id: `liga_${E.id}`, curva: [q, perto] });
+  }
+  const mm = gerarMapaMundo(G, MATA_DO_MAPA, [...ESTRADAS_MUNDO, ...outras], LUGARES_MUNDO);
   fs.writeFileSync(new URL('../../godot-prototipo/relevo/mapa_mundo.png', import.meta.url), mm.png);
   console.log('mapa_mundo.png:', mm.w, 'x', mm.h);
 }
@@ -258,7 +276,7 @@ const habs = {
   // o que cada monstro solta de material (mapa, aba Recursos: "ir ao monstro mais perto que solta couro/carne", André 2026-11-23)
   dropsMat: Object.fromEntries(Object.entries(DROPS).map(([t, d]) => [t, Object.keys(d.mat || {})])),
   pesca: PESCA, // pescaria igual à do Quimera (André 2026-11-08): águas, peixes, tempos da boia e da briga
-  packs: PACKS, packRegras: PACK_REGRAS, veiculos: VEICULOS, destravar: DESTRAVAR, palete: PALETE, // FASE 1: packs e transportes do Quimera (transporte.gd)
+  packs: PACKS, packRegras: packRegrasApp(), veiculos: VEICULOS, destravar: DESTRAVAR, palete: PALETE, // FASE 1: packs e transportes do Quimera (transporte.gd)
   historia: historiaParaApp(), // progressão (André 2026-11-10): zonas da névoa e o nível que abre cada uma (nevoa.gd)
   // títulos com bônus (André 2026-11-12): a aba Títulos do menu e o título em cima da cabeça (titulos.gd)
   titulos: Object.fromEntries(Object.entries(TITULOS).filter(([id]) => tituloAtivo(id)).map(([id, t]) => [id, { nome: t.nome, r: t.r, como: t.como, txt: t.txt, b: t.b, cond: t.cond }])),

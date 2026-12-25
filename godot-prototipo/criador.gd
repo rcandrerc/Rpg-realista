@@ -1050,7 +1050,7 @@ func _ouro_txt(n: int) -> String: # 10000 -> "10.000"
 	var t := str(n)
 	var r := ""
 	while t.length() > 3:
-		r = "." + t.right(3) + r
+		r = Idioma.milhar() + t.right(3) + r
 		t = t.left(t.length() - 3)
 	return t + r
 

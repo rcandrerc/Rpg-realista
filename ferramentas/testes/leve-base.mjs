@@ -11,9 +11,9 @@ const pc = acharLugarBase(-6, 1, 'chama', []);
 const a = s.adicionarJogador('A', 'Ana', undefined, { conta: 1 });
 a.criando = false; a.ciente = true; a.prog.ouro = 90000; a.prog.nivel = 40; a.leve = true;
 a.x = pc.x; a.z = pc.z;
-s.cla('A', { acao: 'fundar', nome: 'Ruivas' }); a.prog.cla.nv = 3;
-s.cla('A', { acao: 'base' });
-const B = s.baseDe(a); s.refazerChaoBases?.();
+s.cla('A', { acao: 'fundar', nome: 'Ruivas' }); 
+s.cla('A', { acao: 'base' }); // Nv 3+ não funda na zona segura (André 2026-12-24): evolui depois, só no teste
+const B = s.baseDe(a); a.prog.cla.nv = B.nv = 3; s.refazerBases(); s.refazerChaoBases?.();
 ok(B && B.nv >= 3 && s.chaoBases?.[B.k]?.estrada?.length > 0, `base Nv ${B?.nv} com paliçada e estrada`);
 const D = s.basesDesenho[B.k], hc = D.centro / 2;
 // a cerca: cruzar a borda do quadrado fora do vão do portão (|x - B.x| <= 3) é atravessar a paliçada
@@ -31,8 +31,10 @@ const cruzaCerca = (pts, de) => {
 };
 // lá dentro, perto do baú; destino longe, do lado de trás da base
 a.x = D.frente.x - 3; a.z = D.frente.z + 1; s.eventos = [];
-const longe = { x: B.x, z: B.z - hc - 80 };
-s.leveIr('A', longe);
+// atrás da base, em terra: a base pode cair perto do mar (2026-12-24: cidade longe das fazendas, PR #1816); o primeiro ponto
+// em terra de 80 m para dentro, de 10 em 10. 60 m para o lado: a reta da estrada até lá não corta o quadrado da base
+let longe = null;
+for (let m = 80; m >= 20 && !a.leveRota; m -= 10) { longe = { x: B.x - 60, z: B.z - hc - m }; a.x = D.frente.x - 3; a.z = D.frente.z + 1; a.leveIrT = -9; s.eventos = []; s.leveIr('A', longe); }
 const R = a.leveRota;
 ok(R && R.pontos.length > 2, `saiu com rota (${R?.pontos.length} pontos)`);
 ok(R && !cruzaCerca(R.pontos, a), 'a rota de saída passa pelo portão, não pela cerca');

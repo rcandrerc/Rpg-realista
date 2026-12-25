@@ -3302,6 +3302,8 @@ func motivo_peca(L: Dictionary, k: String, x: float, z: float, r: int) -> String
 	var T := tipo_peca(k)
 	if _fora_do_lote(R, L.def) and not _na_area_base(R, L.get("area")):
 		return _motivo_fora_area(R, L.get("area"), "construir")
+	if L.get("area") is Dictionary and L.area.has("raio") and _agua_no_ret(R):
+		return "Dentro da água não dá"
 	var na_horta := func() -> bool:
 		for c in L.horta:
 			if _cruza(R, Rect2(L.horta[c].i, L.horta[c].j, 1, 1)):
@@ -3506,10 +3508,10 @@ func _mostrar_qtd() -> void:
 	var total := {}
 	for c in custo:
 		total[c] = int(custo[c]) * qtd
-	var cada := custo_txt(custo) + ((" · vigor %s" % str(snappedf(vg, 0.1)).replace(".", ",")) if vg > 0.0 else "")
-	var tudo := custo_txt(total) + ((" · vigor %s" % str(snappedf(vg * qtd, 0.1)).replace(".", ",")) if vg > 0.0 else "")
-	txt_qtd_custo.text = Idioma.frase("Cada uma: %s · %s s\nTotal: %s · %s s (dá para %d)" % [cada, str(snappedf(t, 0.1)).replace(".", ","),
-		tudo, str(snappedf(t * qtd, 0.1)).replace(".", ","), mx])
+	var cada := custo_txt(custo) + ((" · vigor %s" % Idioma.decimal(str(snappedf(vg, 0.1)))) if vg > 0.0 else "")
+	var tudo := custo_txt(total) + ((" · vigor %s" % Idioma.decimal(str(snappedf(vg * qtd, 0.1)))) if vg > 0.0 else "")
+	txt_qtd_custo.text = Idioma.frase("Cada uma: %s · %s s\nTotal: %s · %s s (dá para %d)" % [cada, Idioma.decimal(str(snappedf(t, 0.1))),
+		tudo, Idioma.decimal(str(snappedf(t * qtd, 0.1))), mx])
 	txt_qtd_n.text = str(qtd)
 	b_qtd_ok.set_meta("pt", "Criar %d" % qtd) # o texto em português (o Idioma traduz e troca de novo ao mudar o idioma)
 	b_qtd_ok.text = Idioma.frase(str(b_qtd_ok.get_meta("pt")))
@@ -3613,6 +3615,8 @@ func motivo_horta(L: Dictionary, i: int, j: int) -> String:
 	# área comum da base do clã também (André 2026-11-23); o servidor confere igual (motivoHorta)
 	if _fora_do_lote(R, L.def) and not _na_area_base(R, L.get("area")):
 		return _motivo_fora_area(R, L.get("area"), "plantar")
+	if L.get("area") is Dictionary and L.area.has("raio") and _agua_no_ret(R):
+		return "Dentro da água não dá"
 	for o in L.pecas:
 		if _cruza(R, ret_peca(o.k, o.x, o.z, o.r)):
 			return "Lugar ocupado"
@@ -3926,6 +3930,8 @@ func _process_parte(dt: float) -> void:
 			if ativo:
 				if _girando != 0.0 and aba == "fazenda":
 					m.hud.giro_cam.x += _girando * VEL_GIRO * dt # o mesmo giro do dedo na câmera (hud.giro_cam -> camera_heroi.gd)
+				elif _girando != 0.0 and aba in ["cidade", "ruas"] and not m.cam.iso(): # André 2026-12-24: girar a câmera na construção da cidade (na vista de cima o dedo arrasta, não gira)
+					m.cam.yaw -= _girando * VEL_GIRO * dt * m.cam.SENS_GIRO
 				if _area_a == null: # arrastando a área: o retângulo da prévia não pode ser apagado pela mira
 					_atualizar_mira()
 			else:
@@ -4261,7 +4267,7 @@ func _prender(p: Vector3, folga: float) -> Vector3:
 		p.z = hpm.z + dv.y
 	elif ativo and aba in ["cidade", "ruas"] and _cidade_minha().has("raio"): # aba Cidade: a mira anda pela terra toda da cidade
 		var B: Dictionary = m.base_cla.minha()
-		var dc := Vector2(p.x - float(B.x), p.z - float(B.z)).limit_length(float(B.cid.raio) + 2.0 + folga)
+		var dc := Vector2(p.x - float(B.x), p.z - float(B.z)).limit_length(_raio_alcance() + 2.0 + folga)
 		p.x = float(B.x) + dc.x
 		p.z = float(B.z) + dc.y
 	elif ativo and lotes.has(meu):
@@ -4269,6 +4275,10 @@ func _prender(p: Vector3, folga: float) -> Vector3:
 		var ra := _ret_area(lotes[meu].get("area"))
 		if not ra.is_empty(): # a câmera também anda pela área da base
 			l = {"x0": minf(l.x0, ra.x0), "z0": minf(l.z0, ra.z0), "x1": maxf(l.x1, ra.x1), "z1": maxf(l.z1, ra.z1)}
+		if _area_cidade() and _cidade_minha().has("raio"): # e até o que ficou além do raio, para poder tirar
+			var Bl: Dictionary = m.base_cla.minha()
+			var ral := _raio_alcance()
+			l = {"x0": minf(l.x0, float(Bl.x) - ral), "z0": minf(l.z0, float(Bl.z) - ral), "x1": maxf(l.x1, float(Bl.x) + ral), "z1": maxf(l.z1, float(Bl.z) + ral)}
 		p.x = clampf(p.x, float(l.x0) - 1.5 - folga, float(l.x1) + 1.5 + folga)
 		p.z = clampf(p.z, float(l.z0) - 1.5 - folga, float(l.z1) + 1.5 + folga)
 	elif comprando:
@@ -4716,9 +4726,9 @@ func tocou_tela(pos: Vector2) -> void:
 		vale = Vector2(p.x - m.heroi.position.x, p.z - m.heroi.position.z).length() <= m.plantio.RAIO_MODO
 	elif p != null and lotes.has(meu) and dist_meu(p.x, p.z) <= 1.5:
 		vale = true
-	if not vale and p != null and modo2d and _cidade_minha().has("raio"):
+	if not vale and p != null and (modo2d or _area_cidade()) and _cidade_minha().has("raio"):
 		var Bm: Dictionary = m.base_cla.minha()
-		vale = Vector2(p.x - float(Bm.x), p.z - float(Bm.z)).length() <= float(_cidade_minha().raio) + 2.0
+		vale = Vector2(p.x - float(Bm.x), p.z - float(Bm.z)).length() <= _raio_alcance() + 2.0
 	if vale:
 		mira = p
 		if modo2d and aba == "cidade" and sel == "mover" and _movendo < 0: # 2D: tocar no prédio já pega (André: "clicar e mover")
@@ -4872,6 +4882,33 @@ func _cidade_minha() -> Dictionary:
 	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
 	return B.cid if B.get("cid") is Dictionary else {}
 
+# até onde a mira vai na minha cidade: a terra dela ou o que ficou além do raio (rua, prédio, peça; a cidade caiu para 45 m e
+# nada saiu do lugar, André 2026-12-24), para dar para apagar, mover e recolher. Construir segue só dentro do raio
+var _alcance := 0.0
+var _alcance_ms := -1000
+func _raio_alcance() -> float:
+	if Time.get_ticks_msec() - _alcance_ms < 500:
+		return _alcance
+	_alcance_ms = Time.get_ticks_msec()
+	var Ci := _cidade_minha()
+	var r := float(Ci.get("raio", 0))
+	if r > 0.0:
+		var B: Dictionary = m.base_cla.minha()
+		var c := Vector2(float(B.x), float(B.z))
+		for o in Ci.get("pr", []):
+			r = maxf(r, Vector2(float(o[1]), float(o[2])).distance_to(c))
+		var ch: Array = Ci.get("chao", [])
+		for i in range(0, ch.size() - 2, 3):
+			r = maxf(r, Vector2(ch[i], ch[i + 1]).length() * _grade_chao())
+		var pn: Array = Ci.get("pin", [])
+		for i in range(0, pn.size() - 2, 3):
+			r = maxf(r, Vector2(pn[i], pn[i + 1]).length())
+		if _area_cidade():
+			for pc in lotes[meu].pecas:
+				r = maxf(r, Vector2(float(pc.x), float(pc.z)).distance_to(c))
+	_alcance = minf(r, 80.0)
+	return _alcance
+
 # o herói está dentro da terra da minha cidade? (André 2026-12-18: "é pra eu abrir em qualquer lugar dentro da minha
 # cidade"; o lote do líder virou um ponto no Baú do Clã e o martelo só acendia ali)
 func na_minha_cidade(x: float, z: float) -> bool:
@@ -4887,6 +4924,10 @@ func _estrada_no_ret(R: Rect2) -> bool:
 	for e in m.terreno.mundo_g.get("estradas", []):
 		linhas.append([e.get("curva", e.get("pontos", [])), 5.0])
 	linhas.append([m.mundo.get("estrada", []), 4.5])
+	return _linha_no_ret(R, linhas)
+
+# alguma linha [pontos, folga] passa a menos da folga do retângulo R?
+func _linha_no_ret(R: Rect2, linhas: Array) -> bool:
 	var c := R.get_center()
 	var meia := R.size.length() / 2.0
 	for L in linhas:
@@ -4905,6 +4946,20 @@ func _estrada_no_ret(R: Rect2) -> bool:
 				if Vector2(dx, dz).length() < r:
 					return true
 	return false
+
+# mar, lago ou o leito de um rio no retângulo R? (shared/base.js aguaNoRet; André 2026-12-24: "dentro da água não pode
+# colocar nem nada"). 3.5 = LEITO_RIO: o rio corre acima do nível do mar e o na_agua não vê
+func _agua_no_ret(R: Rect2) -> bool:
+	var n: int = maxi(1, ceili(R.size.x / 2.0))
+	var mm: int = maxi(1, ceili(R.size.y / 2.0))
+	for i in n + 1:
+		for j in mm + 1:
+			if m.terreno.na_agua(R.position.x + R.size.x * i / n, R.position.y + R.size.y * j / mm):
+				return true
+	var linhas: Array = []
+	for r in m.terreno.mundo_g.get("rios", []):
+		linhas.append([r.get("curva", []), 3.5])
+	return _linha_no_ret(R, linhas)
 
 func _ret_cidade(k: String, x: float, z: float, r: int) -> Rect2:
 	var T: Dictionary = D.cidade.predios[k]
@@ -4969,9 +5024,9 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int, sem := 
 	# água e chão torto (o mesmo de shared/cidade.js motivoPredio): antes o app mostrava verde e o servidor recusava
 	# (André 2026-12-18 19:52: "tô tentando pôr as casas no chão mas não consegue")
 	var alts: Array = []
+	if _agua_no_ret(R):
+		return "Aqui é água: nada pode ficar dentro da água"
 	for q in [R.position, R.position + Vector2(R.size.x, 0), R.position + Vector2(0, R.size.y), R.end, R.get_center()]:
-		if m.terreno.na_agua(q.x, q.y):
-			return "Aqui é água"
 		alts.append(m.terreno.altura_montanha(q.x, q.y))
 	if float(alts.max()) - float(alts.min()) > float(D.cidade.get("inclina", 1.5)):
 		return "O chão é torto demais aqui"
@@ -5030,7 +5085,7 @@ func _arrasto_chao(pos: Vector2, fase_: int) -> void:
 	var t := int(sel.substr(5))
 	var pinc := _e_pincel(t)
 	var G := 1.0 if pinc else _grade_chao()
-	var raio := float(_cidade_minha().raio)
+	var raio: float = float(_cidade_minha().raio) if t > 0 else _raio_alcance() + 2.0 # a borracha alcança a rua que ficou de fora
 	var loc: Dictionary = m.base_cla.chao_local.get(k, {})
 	if fase_ == 0:
 		_traco.clear()
@@ -5142,7 +5197,7 @@ func _mira_mover(B: Dictionary, Ci: Dictionary, p: Vector3) -> void:
 	var T: Dictionary = D.cidade.predios[k]
 	var x := roundf(p.x)
 	var z := roundf(p.z)
-	var gi := 0 if bool(T.get("semGiro", false)) else giro # a forja não gira
+	var gi := 0 if bool(T.get("semGiro", false)) else giro
 	var mot := motivo_cidade(B, k, x, z, gi, _movendo)
 	if mot == "":
 		mot = _choca_planta(k, x, z, gi, _movendo)
@@ -5234,8 +5289,9 @@ func _mira_cidade(p: Vector3) -> void:
 		var tam := _raio_pincel() * 2.0 if _e_pincel(tp) else G
 		var cx := float(B.x) + c.x * G
 		var cz := float(B.z) + c.y * G
-		var dentro: bool = Vector2(c.x * G, c.y * G).length() <= float(Ci.get("raio", 0))
-		alvo = {"ok": dentro, "motivo": "Arraste o dedo no chão para pintar" if dentro else "Fora da terra da cidade (%d m do centro)" % int(Ci.get("raio", 0)), "tipo": "cla", "dados": {"acao": "cidadeChao", "t": int(sel.substr(5)), "c": [[c.x, c.y]]}}
+		var na_terra: bool = Vector2(c.x * G, c.y * G).length() <= (float(Ci.get("raio", 0)) if tp > 0 else _raio_alcance() + 2.0)
+		var dentro: bool = na_terra and (tp == 0 or not _agua_no_ret(Rect2(cx, cz, 0, 0)))
+		alvo = {"ok": dentro, "motivo": "Arraste o dedo no chão para pintar" if dentro else ("Dentro da água não dá" if na_terra else "Fora da terra da cidade (%d m do centro)" % int(Ci.get("raio", 0))), "tipo": "cla", "dados": {"acao": "cidadeChao", "t": int(sel.substr(5)), "c": [[c.x, c.y]]}}
 		_destaque_em(Vector3(cx, _chao_cidade(cx, cz), cz), Vector3(tam, 0.3, tam), Color(0.43, 1.0, 0.54, 0.45) if dentro else Color(1, 0.35, 0.29, 0.45))
 		return
 	# mirando numa obra que espera material: Entregar (da mochila, depois do Baú do Clã; André 2026-12-18)
@@ -5255,7 +5311,7 @@ func _mira_cidade(p: Vector3) -> void:
 		return
 	# o que está guardado no martelo volta de graça; sem guardado, é obra NOVA (André 2026-12-23: pôs 4 praças achando que era a mesma)
 	b_ok.text = Idioma.frase("Pôr guardado") if _guardados(k) > 0 else Idioma.frase("Construir obra nova")
-	var r := 0 if bool(D.cidade.predios[k].get("semGiro", false)) else giro # a forja não gira (as peças dela ficam de frente)
+	var r := 0 if bool(D.cidade.predios[k].get("semGiro", false)) else giro
 	var x := roundf(p.x)
 	var z := roundf(p.z)
 	var mot := motivo_cidade(B, k, x, z, r)
@@ -5291,9 +5347,11 @@ func motivo_arvore(q: Vector2i, s: String, area: bool) -> String:
 				return "Já tem árvore nesse quadrado"
 	if m.plantio.perto_de_nativa(q, grande): # a mesma regra do servidor (shared/plantio.js)
 		return "Perto demais de outra árvore ou pedra"
-	if area:
+	# André 2026-12-24 (app 5767): na terra da cidade do clã, pela Fazenda do menu de construir (fora do modo área), dava
+	# "Só dá para plantar dentro do seu terreno": só o lote antigo contava. A cidade vale igual à fazenda (plantio.gd tem)
+	if area or m.plantio._na_minha_cidade(q):
 		if not m.plantio.tem(q):
-			return "Aqui não dá para plantar. Plante longe de construção, estrada, vila e água, ou no seu terreno"
+			return m.plantio.motivo_fora(q)
 		for di in n:
 			for dk in n:
 				if not m.plantio.tem(q + Vector2i(di, dk)):
@@ -6722,7 +6780,7 @@ func _rotulos_bau(L) -> void:
 			t.visibility_range_end_margin = 1.0
 			t.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			p.no.add_child(t)
-		t.text = nome
+		t.text = Idioma.frase(nome)
 
 func melhorar_bau() -> void:
 	if m.on():
@@ -7896,7 +7954,7 @@ func _montar_itens() -> void:
 		b_2d.visible = aba in ["cidade", "ruas"] and _cidade_minha().has("raio")
 		b_2d.text = Idioma.frase("Ver em 3D" if modo2d else "Ver de cima")
 		Menu.estilo_botao(b_2d, modo2d)
-	b_girar.visible = aba != "fazenda" and sel != "desmontar" and sel != "consertar" and not sel.begins_with("cons:") and tipo_peca(sel) != "fundacao" # telhado gira: vira a rampa (2026-11-05)
+	b_girar.visible = aba != "fazenda" and aba != "ruas" and sel != "desmontar" and sel != "consertar" and not sel.begins_with("cons:") and tipo_peca(sel) != "fundacao" # telhado gira: vira a rampa (2026-11-05)
 	for a in _botoes_andar:
 		Menu.estilo_botao(_botoes_andar[a], a == andar)
 	if linha_andares:
@@ -7909,7 +7967,7 @@ func _montar_itens() -> void:
 		b_ok.text = "Marcar"
 	b_ok.visible = not (aba == "fazenda" and plano != null and plano.planeja(sel)) # só Salvar e Limpar
 	if linha_girar:
-		linha_girar.visible = aba == "fazenda"
+		linha_girar.visible = aba == "fazenda" or (aba in ["cidade", "ruas"] and not m.cam.iso())
 		if not linha_girar.visible:
 			_girando = 0.0
 	if b_area:

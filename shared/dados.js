@@ -5,6 +5,7 @@ import { PLANTIO_MAPA } from './plantio-mapa.js'; // onde dá para plantar árvo
 import { raioNaDirecao, dentroDoMapa } from './mapa.js';
 import { alturaMontanha, pertoDaAgua, beiraDosLagos, LAGOS, AGUA, MONTANHA, INGREME, usarMundo, gradeDoMundo } from './relevo.js';
 import { montarMundo, alturaMundo, terraEm, dentroDaGrade, ARENAS_BOSS, ARENA_PVP, ARENA_X1, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, AVULSOS_PVP, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
+import { emDisco } from './mundo-cache.js';
 import { montarDungeon, registrarDungeon } from './dungeon.js';
 import { CAVERNA, TUNEL, TUNEL_ANTIGO, noTunel, noTuneis, pontoDoTunel, montarCaverna, registrarTunel } from './caverna.js';
 import { arrumarVila, lugarNaVila, naPeca, MODELOS_VILA, arrumarCidade, distRuas, distRet, CALCADA, COMERCIO_GRANDE, CAVALO_CARROCA, CACAMBA_CARROCA, LOJA_SOLIDOS, interiorCasa, interiorTaverna } from './vilas.js';
@@ -847,7 +848,9 @@ export const VILA_LOTES = {
   area: { x: -13.5, z: 88, rx: 24.5, rz: 48, lobos: [[3, 0.025, 1.3], [5, 0.02, 0.4]], lotes: true, semPedras: true },
   passagem: { a: [-10, 28], b: [-15, 47], larg: 9, semPedras: true },
   // estrada de terra que sai de onde o herói nasce, passa pela passagem e vira a estrada central das terras
-  estrada: [[0, 1], [-1, 10], [-2, 15], [-6.5, 21], [-10, 28], [-12.5, 35], [-14.5, 42], [-16, 48]],
+  // André 2026-12-24 ("a rua da entrada da cidade dá de cara com a parede de uma casa"): no bloco da vila a casa de pedra
+  // ficou em cima do começo dela; agora sai da praça pelo vão entre a casa de pedra e o sobrado pequeno
+  estrada: [[0, 1], [-1.3, 8.5], [0.8, 15.5], [1.1, 20.5], [-4, 25.5], [-10, 28], [-12.5, 35], [-14.5, 42], [-16, 48]],
   ruas: [
     { largura: 2.8, pontos: [[-16, 48], [-16, 58], [-16, 70], [-16, 92], [-16, 112], [-16, 132]] }, // estrada central (norte-sul; 2026-11-05 vai até o sul das Terras maiores)
   ],
@@ -1062,6 +1065,50 @@ CAMINHOS.push(TRILHA_LAGO); // trilha das Terras até o Lago Grande (2026-11-06)
 CAMINHOS.push({ largura: 2.2, pontos: [[-1.5, -4], [-4.5, -6.6], [-8, -7.3], [-11.5, -6], [-14.5, -3.8], [-18.5, -3.6], [-22.5, -6], [-27, -10],
   [-31.5, -14.5], [-35.5, -19], [-38.5, -23.5], [-39.6, -27.6]] });
 CAMINHOS.push(TRILHA_LAGO_OESTE); // estrada de terra em volta do Lago Grande (2026-12-01; no fim: nada muda de índice)
+// Caminhos naturais (André 2026-12-24: "no início da Clareira as curvas são todas super retas... parece que passou um
+// trator e pintou a grama de preto com uma régua"; "pro lado de Juncal... parecendo um caminho feito por passeios de
+// cavalo"). Os caminhos daqui eram linhas retas de ponto a ponto (quina dura em cada ponto e retas de até 84 m). Agora
+// cada um passa pelos mesmos pontos numa curva macia (Catmull-Rom, um ponto a cada ~2,5 m) e, longe das pontas e dos
+// cruzamentos, serpenteia de leve (até ~2 m na estrada, ~1 m na trilha), como as estradas do mundo (mundo.js
+// serpentear). Dentro da Clareira (o bloco da vila) só alisa. Tudo que lê os caminhos (chão, máscara, mapa, Ir para,
+// árvores) lê esta mesma curva. Sorteio fixo: servidor, app e site iguais.
+(function caminhosNaturais() {
+  const pinos = CAMINHOS.flatMap((c) => [c.pontos[0], c.pontos[c.pontos.length - 1]]);
+  const VILA = [-6, 1];
+  CAMINHOS.forEach((c, n) => {
+    const P = c.pontos;
+    if (P.length < 2) return;
+    // curva macia pelos mesmos pontos
+    const C = [];
+    for (let s = 0; s < P.length - 1; s++) {
+      const p0 = P[Math.max(0, s - 1)], p1 = P[s], p2 = P[s + 1], p3 = P[Math.min(P.length - 1, s + 2)];
+      const k = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 0.5));
+      for (let i = 0; i < k; i++) {
+        const t = i / k, t2 = t * t, t3 = t2 * t;
+        const f = (a, b, cc, d) => 0.5 * (2 * b + (-a + cc) * t + (2 * a - 5 * b + 4 * cc - d) * t2 + (-a + 3 * b - 3 * cc + d) * t3);
+        C.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+      }
+    }
+    C.push(P[P.length - 1]);
+    const S = [0];
+    for (let i = 1; i < C.length; i++) S.push(S[i - 1] + Math.hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1]));
+    const total = S[S.length - 1], passo = 2.5, amp = c.largura >= 2.2 ? Math.min(2, c.largura * 0.75) : 1.0;
+    const out = [P[0]];
+    for (let alvo = passo, i = 1; alvo < total - passo * 0.5; alvo += passo) {
+      while (i < C.length - 1 && S[i] < alvo) i++;
+      const [x, z] = C[i], a = C[Math.max(0, i - 3)], b = C[Math.min(C.length - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      // longe das pontas, dos cruzamentos (ponta de outro caminho) e fora da vila
+      let w = Math.min(1, Math.max(0, Math.min(S[i], total - S[i]) - 3) / 12);
+      for (const q of pinos) w = Math.min(w, Math.max(0, Math.hypot(q[0] - x, q[1] - z) - 3) / 12);
+      w = Math.min(w, Math.max(0, Math.hypot(x - VILA[0], z - VILA[1]) - 28) / 12);
+      w = w * w * (3 - 2 * w);
+      const o = w * amp * (Math.sin(S[i] / 7 + n * 2.3) * 0.75 + Math.sin(S[i] / 3.1 + n * 1.1) * 0.25);
+      out.push([+(x - (b[1] - a[1]) / l * o).toFixed(2), +(z + (b[0] - a[0]) / l * o).toFixed(2)]);
+    }
+    out.push(P[P.length - 1]);
+    c.pontos = out;
+  });
+})();
 
 // Mapa aberto (André 2026-11-04): onde ainda sobra uma fresta entre a borda da vila, do campo de fora ou das Terras e a
 // mata andável (parede invisível logo depois da borda), um círculo pequeno de mata costura os dois. Vêm por último.
@@ -1077,7 +1124,7 @@ CAMINHOS.push(TRILHA_LAGO_OESTE); // estrada de terra em volta do Lago Grande (2
   }
 })();
 // sorteadas todas (a ordem do sorteio não muda) e só depois tiradas das zonas de mineração
-const ARVORES_MATA = sortearMata();
+const ARVORES_MATA = emDisco('mata', sortearMata); // emDisco: só nos testes lê a lista pronta (shared/mundo-cache.js)
 
 // ---------- mapa todo andável, lagos e montanha (pedido do André 2026-11-05) ----------
 // "Eu quero que o mapa inteiro que está disponível seja possível caminhar... onde der pra ir, tem que poder ir." A folga
@@ -1118,7 +1165,7 @@ function sortearMataMonte() {
   return lista;
 }
 // sem árvore em cima da trilha da caverna, na boca nem no túnel (2026-11-06; tirar depois do sorteio não muda as outras)
-const ARVORES_MONTE = sortearMataMonte().filter((a) => pertoDaLinha(TRILHA_CAVERNA.pontos, a.x, a.z).d > 2.4 && !noTunel(TUNEL_ANTIGO, a.x, a.z, 3.5)
+const ARVORES_MONTE = emDisco('mata-monte', sortearMataMonte).filter((a) => pertoDaLinha(TRILHA_CAVERNA.pontos, a.x, a.z).d > 2.4 && !noTunel(TUNEL_ANTIGO, a.x, a.z, 3.5)
   && Math.hypot(a.x - GUARDA_CAVERNA.x, a.z - GUARDA_CAVERNA.z) > 3);
 // Lago Grande (André 2026-11-06: "acrescentar um lago maior... vou acrescentar pescaria, barquinho"): campo aberto ao
 // sul das Terras da Estrada, com o lago no meio (shared/relevo.js LAGOS lago_grande) e a mata fechando em volta. A
@@ -1142,7 +1189,7 @@ function sortearMataLago() {
   }
   return lista;
 }
-const ARVORES_LAGO = sortearMataLago();
+const ARVORES_LAGO = emDisco('mata-lago', sortearMataLago);
 // ---------- mapa todo circulável (André 2026-11-07) ----------
 // "Eu não quero nenhuma barreira invisível nesse mapa, nenhuma em lugar nenhum. A única barreira que vai ter é quando o
 // mapa acabar." Entre as áreas andáveis sobravam baías de mata (do terreno nas Terras da Estrada até a trilha dos Lobos
@@ -1279,7 +1326,7 @@ export const MAPA_CLAREIRA = {
   estrada: ESTRADA,
 };
 // árvores das baías abertas: no fim da lista (os ids das de antes não mudam)
-MAPA_CLAREIRA.mata.push(...sortearMataFrestas(MAPA_CLAREIRA.mata));
+MAPA_CLAREIRA.mata.push(...emDisco('mata-frestas', () => sortearMataFrestas(MAPA_CLAREIRA.mata)));
 // árvore da mata em cima da estrada do Lago Grande (TRILHA_LAGO_OESTE) vai para o lado (o id m0, m1... continua o mesmo)
 for (const a of MAPA_CLAREIRA.mata) {
   const P = pertoDaLinha(TRILHA_LAGO_OESTE.pontos, a.x, a.z), folga = TRILHA_LAGO_OESTE.largura / 2 + 1.6;
@@ -1644,7 +1691,9 @@ export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolv
 export const DEVOLVER_FORNALHA = { v: null, itens: { barra_ferro: 80, lenha: 200, carvao: 150 } };
 // Mudar a base de graça e sem espera (André 2026-12-09: "reseta pra eu poder mover minha base e free só hoje"): só a conta dele (j.testador),
 // só até `ate` (fim do dia 09/12 em Brasília). Não gasta a mudança grátis nem o cofre; depois do prazo tudo volta ao normal.
-export const MUDAR_BASE_LIVRE = { ate: Date.UTC(2026, 11, 10, 2, 59, 59) };
+// André 2026-12-24 (cidade de 45 m; "eu mudei agora minha vila... só daqui a 7 dias, então não tenho como mudar... talvez eu
+// tenha que mudar e você vai liberar"): ligada de novo até o fim de 31/12 em Brasília, quando a espera dele acabaria.
+export const MUDAR_BASE_LIVRE = { ate: Date.UTC(2027, 0, 1, 2, 59, 59) };
 // presentes únicos da conta de teste (Pó de rastreio, André 2026-11-22): desligados pelo mesmo motivo (André 2026-12-03)
 export const PRESENTE_TESTE = { rastreio: false };
 // Passes para testar as dungeons (André 2026-12-14: "me dá 50 passes de cada, porque aí eu posso testar à vontade as
@@ -1894,9 +1943,10 @@ export const LOJA_PVP_REGRAS = { tomos: 3, porNivel: 35, tomoDia: 1, fuso: -3, x
 // jogo (André: "não quero que seja igual um jogo"); o André pergunta ao Claude. Os números abaixo dizem como ele sobe e desce.
 export const KEINGEAM = {
   conta: 'npc:keingeam', nome: 'Keingeam', id: 'keingeam', raca: 'chama', sexo: 'm', arma: 'espada', nivel: 1,
-  // IA de TESTE só da fala dele (André 24/12: "pré-pronto para fazer os testes de vez em quando"): DESLIGADA de fábrica;
-  // ligada, reescreve a fala que a cabeça escolheu lendo o background (server/keingeam-ia.js). espera em s
-  ia: { ligado: false, gemini: 'gemini-3.5-flash-lite', groq: 'openai/gpt-oss-120b', espera: 8 },
+  // IA de TESTE só da fala dele: DESLIGADA até o André ligar em Configurações (botão só na conta dele, 24/12). Ligada, reescreve
+  // a fala que a cabeça escolheu, só nas conversas com o André (server/keingeam-ia.js). espera em s. dia = respostas grátis
+  // por dia, aproximadas: Gemini 500 pedidos; Groq 200 mil palavras-pedaço, umas 200 respostas. false em ligado aposenta o botão
+  ia: { ligado: true, gemini: 'gemini-3.5-flash-lite', groq: 'openai/gpt-oss-120b', espera: 8, dia: { gemini: 500, groq: 200 } },
   // jeito dele (0 a 1): brincalhão e competitivo, orgulhoso (xingamento dói mais, demora a perdoar), leal a quem fica
   jeito: { brincalhao: 0.8, competitivo: 0.75, orgulhoso: 0.7, leal: 0.65, paciencia: 0.4, falante: 0.6 },
   // apreço: ganho de bem sobe devagar perto do teto (x (1 - apreço/teto)); mal pesa 1,5x e deixa mágoa, que corta pela
@@ -1905,20 +1955,42 @@ export const KEINGEAM = {
   // o que cada coisa vale (apreço, humor de -1 a 1, mágoa 0 a 1)
   eventos: {
     conversa: { a: 0.4 }, risada: { a: 0.3, h: 0.04 }, elogio: { a: 1, h: 0.08 }, obrigado: { a: 0.5, h: 0.03 },
-    lutaramJuntos: { a: 1, h: 0.03 }, ajudou: { a: 3, h: 0.1 }, salvou: { a: 6, h: 0.15 }, presente: { a: 4, h: 0.12 },
-    desculpa: { a: 1, h: 0.03, perdoa: 0.35 },
+    lutaramJuntos: { a: 1, h: 0.03, perdoa: 0.05 }, ajudou: { a: 3, h: 0.1, perdoa: 0.45 }, salvou: { a: 6, h: 0.15, perdoa: 0.6 }, presente: { a: 4, h: 0.12, perdoa: 0.2 },
+    desculpa: { a: 1, h: 0.03, perdoa: 0.2 }, cumpriu: { a: 3, h: 0.1, perdoa: 0.25 }, furou: { a: -3, h: -0.1, m: 0.12 }, // perdoa: quanto da mágoa some; ajudar vale mais que pedir desculpa (André 25/12, ponto 5)
     ignorou: { a: -1, h: -0.05, m: 0.05 }, roubouKill: { a: -2, h: -0.08, m: 0.08 }, xingou: { a: -5, h: -0.2, m: 0.3 },
     deixouMorrer: { a: -4, h: -0.12, m: 0.2 }, abandonou: { a: -6, h: -0.15, m: 0.3 }, recusouSempre: { a: -0.5, h: -0.03 },
     removeu: { a: -20, h: -0.3, m: 0.6 },
+    matou: { a: -1, h: -0.06, m: 0.04 }, derrubei: { a: 0, h: 0.03 }, provocou: { a: 0 }, // guerra e provocação: faz rival, não inimizade
   },
+  // que relação é com cada um (André 25/12, shared/keingeam-relacao.js). evita: apreço até isso ou mágoa a partir disso; rival:
+  // mortes entre os dois ou provocações; amigo: apreço, sendo amigo na lista; parceiro: vezes que lutaram juntos (1 a cada 2 min);
+  // esquece: dias em que um motivo perde metade do peso; convite: quanto cada relação muda a vontade de aceitar
+  relacao: { evita: { apreco: -12, magoa: 0.5 }, rival: { mortes: 3, provoca: 4 }, amigo: 30, parceiro: 8, esquece: 10,
+    convite: { evita: -0.35, rival: -0.1, conhecido: 0, parceiro: 0.12, amigo: 0.15 }, contaMotivo: 0.6 },
+  // compromisso marcado, afinidade e pazes (André 25/12, pontos 3 a 5; shared/keingeam-compromisso.js). dias: até quantos dias à
+  // frente ele marca; dura: min que fica online por causa disso; espera: min até dizer que a pessoa furou; topa: chance de aceitar;
+  // afinidade: quanto cada ponto dela soma no convite; cresce: e no apreço ganho; briga: mágoa a partir da qual está brigado;
+  // recupera: quanto vale em dobro o bem de quem quer fazer as pazes ajudando
+  compromisso: { dias: 7, dura: 60, espera: 20, topa: 0.8, afinidade: 0.03, cresce: 0.08, briga: 0.3, recupera: 1.5 },
   // André 2026-12-24: aceita a amizade cedo (uns 5 min fazendo algo junto, como gente que aceita quem falou com ela no jogo),
   // mas ser amigo não obriga a nada: time e ajuda continuam pelo apreço (decidirConvite)
   amizade: { zoeira: 10, aceita: 2, recusaPesa: 0.5, humorPesa: 3, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 3 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
   humor: { volta: 0.15, sorteio: 0.35, ontem: 0.3 }, // volta: quanto por hora o humor volta ao do dia; sorteio: quanto o dia muda sozinho
-  conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18, registro: 3000 }, // letras por s, s, s, falas, s
+  conversa: { digita: [4, 7], reage: [1.5, 6], ocupado: 12, semRepetir: 40, puxaMin: 25 * 60, puxaMax: 90 * 60, lembra: 0.18, registro: 3000,
+    // André 24/12 10:56 BRT ("toda vez que eu logo ele já tá mandando mensagem... parecendo um bot vagabundo"): quando o
+    // amigo entra, ele espera `chegada` min e só então, com chance `chama` (do mau ao bom humor), manda alguma coisa.
+    // Se não quis, fica na dele esse login todo, até a pessoa falar com ele (aí a conversa segue normal)
+    chegada: [5, 10], chama: [0.2, 0.5] }, // letras por s, s, s, falas, s; min; chance
+  // memória da semana (André 24/12 10:30 BRT: "ok, pode ser semana"): os assuntos que cada pessoa falou ficam `dias`;
+  // o mesmo assunto em `fundo` dias diferentes dessa semana entra no background dele para sempre (número sugerido e aceito
+  // no mesmo pedido). porPessoa = assuntos guardados por pessoa; puxa = chance de puxar um assunto de outro dia;
+  // deNovo = chance de comentar quando a pessoa volta a um assunto do background
+  memoria: { dias: 7, fundo: 3, porPessoa: 60, fundoMax: 200, puxa: 0.3, deNovo: 0.5 },
   // André 24/12 03:23 BRT: "quero que ele pegue nível para eu poder fazer as coisas do meu nível com ele" -> joga mais
   // (sessões [2, 4] x [40, 150] min viraram [3, 5] x [60, 180]) e maratona extra no dia 24 (janelas em extras)
-  dia: { acorda: [7, 10], sessoes: [3, 5], sessao: [60, 180], ultimaAte: 25, // h, sessões no dia, min, hora (25 = 1h da manhã)
+  // André 25/12 02:39 BRT: "queria que ele começasse a jogar à meia-noite. Horário fixo... de 4 até meia-noite... não queria
+  // que ele jogasse esse horário" -> madrugada todo dia e, em parte dos dias, a manhã (hora de Brasília; substitui o sorteio acima)
+  dia: { v: 2, entra: 0, noite: [3.7, 4.6], manha: { chance: 0.75, de: [8, 9.5], dura: [2.5, 4.5], ate: 14 }, // v: muda junto com o horário; entra: h; noite e dura: horas de jogo; de: h em que volta; ate: h em que sai no máximo
     // sessão extra fora da agenda, a pedido do André (exceção, não muda a regra do dia). Datas em UTC.
     // André 2026-12-24 01:09 BRT: "Só bota pra ele logar agora pra fazer um teste" -> online até 05:00 de Brasília.
     extras: [{ de: '2026-12-24T04:00:00Z', ate: '2026-12-24T08:00:00Z', o: 'cacar' },
@@ -1928,20 +2000,78 @@ export const KEINGEAM = {
   // teleporte caso fique travado"). ligado: o servidor põe ele no mundo; false = só a cabeça (simulado)
   jogo: {
     ligado: true, pensa: 0.25, // s entre duas decisões de luta
+    // pedir favor a um amigo (André 24/12 10:57 BRT: "se ele estiver precisando de uma dungeon, de um boss, até de um
+    // equipamento... ele pode me pedir"): morreu `mortes` vezes em `janela` min = pede ajuda; tem passe = chama pra
+    // dungeon; peça vazia = pede equipamento. Uma vez por tipo e pessoa por dia, e no máximo um pedido a cada `espaco` min
+    favor: { mortes: 3, janela: 20, espaco: 40 },
+    // a mochila (André 24/12 14:24 BRT: livro sem ler, cajado melhor sem usar, equipamento quebrado, 20 de ouro;
+    // shared/keingeam-bolsa.js): a cada `cada` s lê Tomo e veste o que deixa mais forte (ganho > `ganho`); vai ao ferreiro
+    // vender a tralha (e o que está em `vende`) com `livres` lugares ou menos na mochila ou `tralha` itens, e consertar peça
+    // com durabilidade <= `gasta`
+    // `reserva` = ouro que sobra ao comprar página da mochila; `guarda` = material útil, vai para o Baú do Clã quando enche ou passa de `pilhas`
+    // (`obra`: fica com ele na sessão de cidade), sem baú vende o que passa de `sobra`; leilao: peça de raridade >= `raro` e
+    // Tomo, até `longe` m, uma ida a cada `cada` min, desiste em `desiste` min; `tomoAFrente` = guarda Tomo até tantos níveis além do próximo; teto/tetoObra: o Baú do Clã com isso de um material (de obra) já basta, o resto ele vende
+    bolsa: { ligado: true, cada: 20, ganho: 0.01, livres: 6, minimo: 5, tralha: 14, pocoes: 4, leva: 4, alivia: 4, teto: 200, tetoObra: 600, pilhas: 12, gasta: 0.3, reserva: 200, sobra: 50, tomoAFrente: 1,
+      vende: ['milho', 'abobora', 'batata', 'tomate', 'cenoura', 'rabanete', 'carne', 'peixe', 'lambari', 'tilapia', 'traira', 'sardinha', 'robalo', 'garoupa', 'maca', 'resina'],
+      guarda: ['couro', 'tecido', 'fragmento', 'cristal', 'minerio_ferro', 'minerio_cobre', 'barra_ferro', 'barra_cobre', 'barra_aco', 'carvao', 'lenha', 'pedra', 'selo_partido', 'catalisador_memoria',
+        'selo_raro', 'selo_epico', 'selo_lendario', 'selo_mitico', 'runa_rara', 'runa_epica', 'runa_lendaria', 'runa_mitica'],
+      obra: ['lenha', 'pedra', 'minerio_ferro', 'carvao', 'barra_ferro'],
+      leilao: { ligado: true, raro: 1, longe: 900, cada: 90, desiste: 8, horas: 48 } },
+    // viagem dele (shared/keingeam-viagem.js, André 24/12: lojas e totens das cidades da raça): totem só em ida de mais de `longe`
+    // m que poupa `ganho` m, com a taxa até `bolso` do ouro; cada ouro pesa `ouroM` m; não deu: espera `espera` s
+    // guerra dele (shared/keingeam-guerra.js): luta com quem é da outra raça a até `colado` m; faltando Fragmento de Alma para o
+    // clã, a até `ve` m. Só com vida acima de `vida`, até `acima` níveis mais forte e `abaixo` mais fraco; larga a `larga` m ou
+    // `semAcertar` s sem acertar; quem ele derrubou fica `deixa` min em paz
+    guerra: { ligado: true, colado: 14, ve: 45, larga: 60, vida: 0.6, acima: 4, abaixo: 20, semAcertar: 20, deixa: 10 },
+    viagem: { longe: 300, ganho: 250, bolso: 0.1, ouroM: 0.25, espera: 60 },
+    // caçar nas ilhas do nível dele (shared/keingeam-ilhas.js, André 25/12): sai quando a ilha tem campo `melhor` níveis acima do
+    // de casa e a mochila tem `livres` lugares (o campo lá fica `abaixo` níveis abaixo dele, ou é o que a Guilda pede); totem com taxa até `bolso` do ouro, senão a nado (cada m de água pesa `nadoM`);
+    // fica até `fica` min, volta com `cheia` lugares, `mortes` quedas (só tenta de novo em `medo` min) ou na hora da cidade;
+    // terras: 2 Ilha do Meio, 3 Aurora; passos: onde procura o estreito [x0, x1, z0, z1]
+    ilhas: { ligado: true, terras: [2, 3], nomes: { 1: 'Vael', 2: 'Ilha do Meio', 3: 'Aurora' }, melhor: 4, abaixo: 10, livres: 12, cheia: 3, bolso: 0.2, nadoM: 4, fica: 120, descansa: 10, mortes: 4, medo: 180, desiste: 20,
+      passos: { '1>2': [1400, 2200, -60, 330], '2>3': [1400, 2200, 250, 900] } },
+    // reforço e evolução das peças dele (parte 5, shared/keingeam-forja.js): `ate` = até quanto reforça em cada raridade; gasta por
+    // tentativa até `parte` do ouro acima da `reserva`; destrói peça que sobra até a raridade `destroiAte` quando precisa do
+    // catalisador; vai evoluir na vila até `longe` m
+    forja: { ligado: true, cada: 20, reserva: 300, parte: 0.1, ate: [0, 8, 12, 16, 20], destroiAte: 1, longe: 700, nomes: ['Comum', 'Raro', 'Épico', 'Lendário', 'Mítico'] },
+    // missões dele (parte 6, shared/keingeam-missoes.js): `max` min por tarefa do dia (passou, só amanhã; faltou material ou ouro, tenta de novo em `volta` min); `vigor` = para de
+    // plantar, pescar e coletar abaixo disso; reação = s para puxar o peixe; rep* = Caçada ou Dungeon de clã aliado (a Dungeon só `repDg` níveis acima dela; quantas por dia, do Nv
+    // `repNv`, tenta a cada `repCada` min)
+    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 2000, muralLonge: 2500, desiste: 8, reacao: 0.5, repDia: 2, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20, plantaRaio: 64 }, // plantaRaio: até onde procura lugar de árvore na cidade dele (m)
+    // dungeon e boss dele (parte 7, shared/keingeam-dungeon.js), um de cada por dia: `margem` = níveis acima da dungeon para ir
+    // sozinho (cada recruta tira `porRecruta`); perdeu, a margem daquela sobe `perdeu` (até `margemMax`); desiste do caminho em `desiste` min; teto/tetoObra: o Baú do Clã com isso de um material (de obra) já basta, o resto ele vende
+    dungeon: { ligado: true, cada: 60, longe: 1500, margem: 12, porRecruta: 3, perdeu: 3, margemMax: 20, desiste: 25, descansa: 0.7, pocao: 0.4, mana: 0.25, rota: 1.5, preso: 5, teima: 20,
+      boss: { ligado: true, margem: 14, mortes: 2, max: 30, semAvanco: 5 } },
+    // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
+    // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
+    cidade: { ligado: true, vontade: 0.5, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro', 'cristal'], colheMuito: 30, loteAco: 20, mudar: { cada: 6, raio: 1600 }, semanas: 2, peso: { barra_ferro: 3 },
+      recurso: { barra_ferro: 'ferro', minerio_ferro: 'ferro', lenha: 'lenha', pedra: 'pedra', barra_cobre: 'cobre', cristal: 'cristal' } }, // recurso: a ordem que ele dá ao recruta pelo material que falta,
     visual: 'cabelo_m', aparencia: { cabelo: 1841695, ponta: 14708794, olhos: 12593706, pele: 14855560, penteado: 'vc3', altura: 1.03 },
-    foge: 0.4, volta: 0.85, // vida: abaixo de foge ele recua e só volta a bater com volta
+    foge: 0.4, fogePocao: 0.22, volta: 0.85, // vida (fogePocao: com poção na mochila): abaixo de foge ele recua e só volta a bater com volta
     distancia: { magia: 7, perto: 3.2, recuaCada: 5 }, // o cajado bate de longe: fica a uns 7 m; mais perto que 3,2 m ele recua
     campoLonge: 260, campoAcima: 0, presaAcima: 1, // campo até campoLonge m e até campoAcima nível acima do dele; monstro até presaAcima acima
-    testaArma: { troca: 6, min: 12 }, // no começo alterna espada e cajado a cada troca min de jogo; com min min de cada, fica com a que rendeu mais (abates/min, mortes pesam)
-    trava: { seg: 15, raio: 1.5, pulo: 5, desiste: 3 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
+    testaArma: { troca: 6, min: 12, morte: 0.8, refaz: 8 }, // `morte` = abates/min que cada morte tira da nota; `refaz` mortes num dia: testa de novo; no começo alterna espada e cajado a cada troca min de jogo; com min min de cada, fica com a que rendeu mais (abates/min, mortes pesam)
+    reto: { ate: 45, volta: 3 }, // alvo a até 45 m (dentro da cidade) e caminho 3x mais longo (+10 m): vai reto
+    skillCada: 1.2, // s entre uma skill da barra e a próxima
+    alvoLonge: 45, semAcertar: 25, quieto: 5, solta: 15, semRota: 30, perigo: { vezes: 2, min: 60, raio: 40 }, // m: bicho mais longe que isso ele esquece; s sem conseguir acertar o mesmo bicho: larga; min parado à toa: solta tudo e caça por `solta` min; min que esquece um lugar sem caminho
+    freio: { mortes: 3, janela: 20, desce: 3, max: 15 }, // tantas mortes em `janela` min no campo: caça `desce` níveis abaixo
+    trava: { roda: 5, rodaSeg: 40, seg: 15, raio: 1.5, pulo: 5, desiste: 3, perto: 15 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
     lutaJunto: { raio: 15, entre: 2 * 60 }, // lutou perto de alguém da mesma raça: conta como luta junto (no máximo 1 vez a cada entre s)
     salvar: 30, // s entre os saves
-    juntoNiveis: 15, // caça perto de quem está no time ou chamou pra caçar só se a diferença de nível for até isso
+    juntoNiveis: 15, // no time sem ninguém ter chamado: caça perto da pessoa só se a diferença de nível for até isso
+    // disse que vai = vai, de qualquer nível (shared/keingeam-palavra.js). min: chega = tempo máximo para chegar, luta = caça
+    // junto, fica = ajuda por perto; m: perto = chegou, volta = afastou mais que isso vai atrás, cais = da água até terra firme
+    palavra: { chega: 12, luta: 90, fica: 20, preso: 90, perto: 8, volta: 25, cais: 45,
+      // ele não é ninja (André 25/12): fora do time só sabe onde a pessoa está se a vê a até `vista` m ou se ela disse (vale
+      // `disse` min). segue: min seguindo quem pediu "me segue"; colado: m de distância; espera: min esperando quem foi para o mar
+      vista: 50, disse: 15, segue: 240, colado: 9, espera: 3 },
     // troca (André 24/12: "tô dando trade para ele, ele não aceita"): aceita de amigo ou de quem ele gosta (apreço >= aceita),
     // não põe nada dele, tranca e confirma como jogador; ganhou algo = presente. espera: s máximos com a troca aberta
     troca: { aceita: 5, espera: 120, pensa: 2 },
-    // parte 4: o clã dele. Nomes que ele gosta (Aracaju, mar e surf da infância com o André); fica com o primeiro que o jogo aceitar
-    cla: { nomes: ['Maré de Aracaju', 'Onda Alta', 'Brasa do Nando'] },
+    // parte 4: o clã dele, com nome sorteado desta lista (André 24/12 06:39 BRT: "Maré de Aracaju não, quero outro nome
+    // aleatório"). trocar: nome antigo que, se o save tiver, é trocado por um sorteado (só o nome muda; o clã fica)
+    cla: { nomes: ['Lâmina Rubra', 'Corvos de Ferro', 'Vento Norte', 'Presas de Brasa', 'Lobos do Ocaso', 'Escudo Partido', 'Chama Errante', 'Punho de Cinza'],
+      trocar: ['Maré de Aracaju'] },
     conversaParado: 20, // s parado e virado para quem falou com ele no Local, depois de responder (se não entrar em combate)
   },
 };
@@ -2299,8 +2429,10 @@ for (const S of CAVERNA_DUNGEON.salas) S.pontos = S.monstros.map(([tipo, s, lado
 // mana = (mana + manaNivel·nível + manaInt·Inteligência + Mente Arcana) × (1 + conjunto), e em luta cai para manaCombate.
 // "Em combate" = bateu ou apanhou há menos de ESTAMINA.combate segundos (5 s, igual ao combatT do Quimera).
 export const REGEN = { vida: 1, vidaNivel: 0.05, vidaVit: 0.25, vidaCombate: 0, mana: 1.1, manaNivel: 0.07, manaInt: 0.05, manaMente: 0.3, manaCombate: 0.35 };
+// sair (André 2026-12-24): s sem dar nem levar dano (jogador, bot ou monstro) para poder sair do jogo. Antes disso o app não
+// deixa sair, e quem fecha o app ou perde a internet continua no mundo apanhando (simulacao.js presoNaLuta, server onLeave).
 export const ESTAMINA = { base: 50, porNivel: 2, porDes: 5, correr: 10, trote: 0.7, combateK: 1.5, volta: 0.17, voltaCombate: 0.55, espera: 0.9,
-  esperaCombate: 8, dash: 8, rolar: 8, mortal: 6, seguidaK: 0.5, seguidaMax: 2.4, seguidaJanela: 1.3, folego: 0.2, combate: 5,
+  esperaCombate: 8, dash: 8, rolar: 8, mortal: 6, seguidaK: 0.5, seguidaMax: 2.4, seguidaJanela: 1.3, folego: 0.2, combate: 5, sair: 10,
   nado: 2.5, nadoFundo: 3.5, voltaAgua: 0.35, nadoCansado: 0.55 };
 // Nado (André 2026-11-18: "adicionar um gasto de estamina"): nadando (andando na água funda) gasta nado/s na superfície e
 // nadoFundo/s submerso; boiando parado não gasta, mas na água funda a estamina volta só a voltaAgua do normal. Sem fôlego
@@ -2713,10 +2845,11 @@ export const PACK_REGRAS = {
   // diferente"): o preço do pack sai da zona de onde foi feito x zona do mercador que recebe (S = zona segura, C = PvP do
   // continente, I = Ilha do Meio, A = Aurora), nos dois sentidos, sem fórmula. curto: rota dentro da MESMA terra com menos
   // de curto m paga só a parte proporcional (preço x d / curto); atravessar o mar para outra terra paga cheio (o mar é o
-  // risco). ilha/aurora: z a partir do qual o mapa é a Ilha do Meio / Aurora. Por cima: bônus de Mercador e Regra F.
+  // risco). Ilha do Meio e Aurora (a
+  // Ilha Leste paga como Aurora) vêm do desenho do mapa (transporte.js zonaPack). Por cima: bônus de Mercador e Regra F.
   // ligada: false volta a conta antiga (distância x área x navio)
   zonas: {
-    ligada: true, curto: 400, ilha: 480, aurora: 880,
+    ligada: true, curto: 400, ilha: 480, aurora: 880, // ilha e aurora: faixas do mapa velho, ninguém lê mais
     tabela: { SS: 300, SC: 1500, SI: 2500, SA: 5000, CC: 2500, CI: 3500, CA: 6000, II: 2500, IA: 5000, AA: 5000 },
   },
   mercado: { livres: 12, cai: 0.04, minimo: 0.2, volta: 7200 }, // regra F (André 2026-12-02): era livres 4, cai 0.03, minimo 0.5, volta 360 e por mercador
@@ -2787,7 +2920,7 @@ export const VEICULOS = {
 // inimigo a até inimigo m; dano durante a barra cancela. perto: m do veículo parado para usar a pé (navio: do meio dele).
 export const DESTRAVAR = { raio: 10, min: 1, passo: 0.5, recarga: 300, barra: 5, inimigo: 15, perto: { carrinho: 6, navio: 18 } };
 // itens: galão de combustível (pilha) e os veículos (um de cada, na mochila)
-ITENS.galao = { nome: 'Combustível', mat: true, pilha: 20, venda: 4, desc: 'Galão pro carrinho de carga. Cada um roda uns 160 m. Toque no carrinho pra abastecer.' };
+ITENS.galao = { nome: 'Combustível', mat: true, pilha: 20, venda: 4, desc: 'Álcool de milho pro carrinho de carga. Cada galão roda uns 160 m. Toque no carrinho pra abastecer.' };
 ITENS.carrinho = { nome: 'Carrinho de carga', pilha: 1, venda: 60, ferramenta: 'carrinho', usar: { veiculo: 'carrinho' },
   desc: 'Carrinho a combustível. Leva 2 packs (melhore na bancada até 8), e você ainda leva 1 nas costas. Quebra se apanhar muito dos monstros, mas dá pra consertar. Use na mochila pra colocar no chão.' };
 ITENS.barquinho = { nome: 'Barquinho', pilha: 1, venda: 40, ferramenta: 'barquinho', usar: { veiculo: 'barquinho' },
@@ -2795,7 +2928,9 @@ ITENS.barquinho = { nome: 'Barquinho', pilha: 1, venda: 40, ferramenta: 'barquin
 ITENS.navio = { nome: 'Navio mercante', pilha: 1, venda: 4000, ferramenta: 'navio', usar: { veiculo: 'navio' },
   desc: 'Leva 16 packs no porão (mais 1 nas costas). Na beira de água funda, use na mochila pra pôr na água; você pilota e ancora em qualquer margem. Fazer custa 40.000 de ouro e precisa Nv 60.' };
 // receitas (Quimera: na bancada). varios: dá para ter mais de um (o galão). nivel e ouro: o navio pede Nv 60 e 40.000.
-FERRAMENTAS_FAZENDA.galao = { custo: { carvao: 2, tecido: 1 }, bancada: true, para: 'abastecer', varios: true };
+// O combustível é álcool de milho (André 2026-12-25: "fazer como se fosse um álcool com base no milho"; "3 milhos e um carvão"; era 2
+// carvão + 1 tecido). 3 milho = uma planta (rende 2 a 4) ou uma hora da Fazenda da cidade, o mesmo ritmo do tecido do Celeiro (1/h)
+FERRAMENTAS_FAZENDA.galao = { custo: { milho: 3, carvao: 1 }, bancada: true, para: 'abastecer', varios: true };
 // Pó de rastreio (André 2026-11-22: "uma skill ou ferramenta que eu conseguisse detectar os Geada no mapa... por 5 minutos...
 // a cada 30 minutos... podia ter um custo"): gasta um por uso; GUERRA.radar diz quanto tempo mostra e a recarga
 ITENS.rastreio = { nome: 'Pó de rastreio', pilha: 10, venda: 6, usar: { radarGuerra: true },
@@ -3274,8 +3409,11 @@ for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tip
 // até `minimo`; nem assim, fica o jeito antigo (desloca/raio, frações do raio do campo). `ve`: m em que o bicho de campo
 // a céu aberto enxerga o herói (antes 14 para todos; gruta, dungeon e boss seguem 14). Nasce sempre, mesmo com jogador em
 // cima (CACA_LONGE 0; André: "devia nascer sempre... quanto mais gente tiver, menos bicho nasce, devia ser o contrário").
+// Perseguição (André 2026-12-25: "os monstros do campo te seguirem mais longe... não percam agro tão rápido"): o `ve` só
+// vale para começar. Quem já viu o herói, ou apanhou dele de qualquer distância, segue sem limite de tempo até o herói
+// ficar a mais de `solta` m dele; a mais de `coleira` m de casa e 5 s sem apanhar, desiste e volta correndo.
 const TAU_CACA = Math.PI * 2;
-export const GRUPOS_CACA = { grupos: 3, desloca: 0.45, raio: 0.33, afasta: 2.5, distancia: 30, minimo: 18, rg: 5, ve: 9 };
+export const GRUPOS_CACA = { grupos: 3, desloca: 0.45, raio: 0.33, afasta: 2.5, distancia: 30, minimo: 18, rg: 5, ve: 9, solta: 40, coleira: 90 };
 for (const c of CACA) {
   if (c.tunel || c.boss) continue;
   const G = GRUPOS_CACA, base = c.tipos, cont = {};
@@ -3607,7 +3745,8 @@ function mascaraDePerto(curvas, r) {
   return (x, z) => {
     const i = Math.round(x - x0), j = Math.round(z - z0); if (i < 0 || j < 0 || i >= nx || j >= nz) return false;
     const m = M[j * nx + i]; if (m !== 2) return m === 1;
-    return curvas.some((C) => C.some(([px, pz]) => Math.abs(px - x) < r + 1 && Math.abs(pz - z) < r + 1 && Math.hypot(px - x, pz - z) < r));
+    for (const C of curvas) for (const q of C) { const ex = q[0] - x, ez = q[1] - z; if (ex < r + 1 && ex > -r - 1 && ez < r + 1 && ez > -r - 1 && Math.hypot(ex, ez) < r) return true; }
+    return false;
   };
 }
 {
@@ -3637,18 +3776,22 @@ function mascaraDePerto(curvas, r) {
     if (y < 1.4 && [[10, 0], [-10, 0], [0, 10], [0, -10], [7, 7], [-7, -7], [7, -7], [-7, 7]].some(([dx, dz]) => alturaMundo(G, ax + dx, az + dz) < -0.05)) continue;
     let inc = 0; for (const [dx, dz] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) inc = Math.max(inc, Math.abs(alturaMundo(G, ax + dx, az + dz) - y) / 1.5);
     if (inc > 0.55 || y > 42) continue; // paredão e cume de montanha: pedra pelada
-    if (LUGARES_MUNDO.some((l) => Math.hypot(l.x - ax, l.z - az) < l.r + 7) || pertoDaEstrada(ax, az)) continue;
+    if (LUGARES_MUNDO.some((l) => Math.abs(l.x - ax) < l.r + 8 && Math.hypot(l.x - ax, l.z - az) < l.r + 7) || pertoDaEstrada(ax, az)) continue;
     if (MERCADORES_PACK.some((n) => !MUDARAM_JUNCAL.includes(n.id) && Math.hypot((n.antes ? n.antes[0] : n.x) - ax, (n.antes ? n.antes[1] : n.z) - az) < 5)) continue;
     if (noLeito(ax, az)) continue; // o leito do rio (Parte 4b)
     novas.push({ x: +ax.toFixed(2), z: +az.toFixed(2), s: +(0.75 + rnd() * 0.6).toFixed(2), ry: +(rnd() * 6.28).toFixed(2), v: Math.floor(rnd() * 3), y: +y.toFixed(2), mundo: true });
   }
   { // árvore em cima da trilha de um campo da Geada: sai para o lado (6,5 m da trilha, nunca para dentro de um campo); não some
     const trilhasG = ESTRADAS_MUNDO.filter((E) => E.geada).map((E) => E.curva);
+    // a caixa de todas as trilhas (24/12): a árvore a mais de 12 m dela não está perto de nenhuma (a maioria do mapa)
+    const cx = [Infinity, Infinity, -Infinity, -Infinity]; for (const C of trilhasG) for (const [x, z] of C) { cx[0] = Math.min(cx[0], x); cx[1] = Math.min(cx[1], z); cx[2] = Math.max(cx[2], x); cx[3] = Math.max(cx[3], z); }
+    const longeDasTrilhas = (t) => t.x < cx[0] - 13 || t.x > cx[2] + 13 || t.z < cx[1] - 13 || t.z > cx[3] + 13;
     const noCampo = (x, z) => CAMPOS_GEADA.some((c) => Math.hypot(x - c.x, z - c.z) < CAMPO_GEADA_R + 2);
     const noRio = (x, z) => RIOS_MUNDO.some((R) => R.curva.some(([px, pz]) => Math.hypot(px - x, pz - z) < 7.5));
     for (const t of novas) {
+      if (longeDasTrilhas(t)) continue;
       let melhor = null;
-      for (const C of trilhasG) for (const q of C) { const d = Math.hypot(q[0] - t.x, q[1] - t.z); if (d < 6.5 && (!melhor || d < melhor.d)) melhor = { d, q }; }
+      for (const C of trilhasG) for (const q of C) { const ex = q[0] - t.x; if (ex > 6.6 || ex < -6.6) continue; const ez = q[1] - t.z; if (ez > 6.6 || ez < -6.6) continue; const d = Math.hypot(ex, ez); if (d < 6.5 && (!melhor || d < melhor.d)) melhor = { d, q }; }
       if (!melhor) continue;
       const { d, q } = melhor, ux = d ? (t.x - q[0]) / d : 1, uz = d ? (t.z - q[1]) / d : 0;
       for (const k of [10, 8.5, 7.2]) {
@@ -3658,7 +3801,7 @@ function mascaraDePerto(curvas, r) {
         t.x = +nx2.toFixed(2); t.z = +nz2.toFixed(2); break;
       }
     }
-    for (const t of novas) if (trilhasG.some((C) => C.some((q) => Math.abs(q[0] - t.x) < 12 && Math.abs(q[1] - t.z) < 12))) { const yr = +alturaMundo(gradeDoMundo(), t.x, t.z).toFixed(2); if (Math.abs(yr - t.y) > 0.004) t.y = yr; } // o chão aplainado da trilha (o sorteio usa o chão de antes das arenas, que já não tem a trilha)
+    for (const t of novas) if (!longeDasTrilhas(t) && trilhasG.some((C) => C.some((q) => Math.abs(q[0] - t.x) < 12 && Math.abs(q[1] - t.z) < 12))) { const yr = +alturaMundo(gradeDoMundo(), t.x, t.z).toFixed(2); if (Math.abs(yr - t.y) > 0.004) t.y = yr; } // o chão aplainado da trilha (o sorteio usa o chão de antes das arenas, que já não tem a trilha)
   }
   for (const t of novas) for (const n of MERCADORES_PACK) { // Malaquias e Bráulio no Juncal: a árvore a menos de 5 m vai para 6 m (não some)
     if (!MUDARAM_JUNCAL.includes(n.id) && !n.antes) continue;
@@ -3750,13 +3893,14 @@ export const taxaTotem = (de, para) => {
 export const totemPerto = (x, z, r = TOTENS.usar) => TOTENS.lista.find((t) => Math.hypot(t.x - x, t.z - z) < r) || null;
 // o totem mais próximo de (x, z) (André 2026-11-24: ao morrer renasce no totem mais perto de onde caiu, não no último tocado)
 export const totemMaisPerto = (x, z) => TOTENS.lista.reduce((m, t) => (!m || Math.hypot(t.x - x, t.z - z) < Math.hypot(m.x - x, m.z - z) ? t : m), null);
-// Base do clã segura (André 2026-11-24: "a área dentro da nossa base deve ser safe igual os totens, somente a área da
-// base mesmo, sem raio de segurança"): os retângulos de cada base (o centro no nível de agora e os lotes abertos, sem
-// folga em volta), refeitos por Base.refazerBases (shared/base.js). Valem as mesmas regras do totem (abaixo).
+// Base do clã segura (André 2026-11-24: "a área dentro da nossa base deve ser safe igual os totens"). A base virou a cidade
+// e a área segura é a terra da cidade inteira (André 2026-12-24: "dentro da minha vila não seria safe?"): o círculo de cada
+// cidade no raio da Era (shared/cidade.js raioCidade), sem folga em volta, refeito por Base.refazerBases (shared/base.js).
+// Valem as mesmas regras do totem (abaixo).
 export const AREAS_SEGURAS_BASE = [];
 // bases sem lenha (DESPENSA.lenha): a chave B.k; deixam de ser área segura até a lenha chegar (shared/cla.js)
 export const BASES_FRIAS = new Set();
-export const naBaseSegura = (x, z) => AREAS_SEGURAS_BASE.some((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1 && !BASES_FRIAS.has(r.k));
+export const naBaseSegura = (x, z) => AREAS_SEGURAS_BASE.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 <= c.r * c.r && !BASES_FRIAS.has(c.k));
 // dentro da área segura de algum totem (ou de uma base de clã)?
 export const naAreaSegura = (x, z) => TOTENS.lista.some((t) => Math.abs(t.x - x) < TOTENS.seguro && Math.abs(t.z - z) < TOTENS.seguro && Math.hypot(t.x - x, t.z - z) < TOTENS.seguro) || naBaseSegura(x, z);
 // ---------- Mini vilas do mundo grande (história v2, Entrega 3; André 2026-11-11) ----------
@@ -3770,27 +3914,66 @@ export const naAreaSegura = (x, z) => TOTENS.lista.some((t) => Math.abs(t.x - x)
 // 'forja' (dentro da ferraria), 'banca' (atrás da banca), 'comercio:e' / 'comercio:d' (na frente da Casa do Comércio, à
 // esquerda e à direita da porta), 'casa:n' (na porta da casa n). oficio: o avental e o martelo do ferreiro (visual_npc.gd).
 // BLOCO DA VILA INICIAL (André 2026-12-23): o mesmo molde nas duas vilas de partida (Clareira e Juncal), só os NPCs
-// mudam. Praça redonda de pedra com o totem no meio; no fundo o Salão (a pousada de duas torrinhas) virado para a praça;
-// seis casas num anel de 16 m, de porta para a praça; a abertura do anel fica para o lado da estrada (giro = direção da
-// estrada vista do totem, 0 = +z). Leve: 7 casas do kit e poucos enfeites (a Juncal velha tinha 13 peças e 30 enfeites).
+// mudam. Praça redonda com o totem no meio; no fundo o Salão virado para a praça; as casas num anel de 16 m, de porta
+// para a praça; a abertura do anel fica para o lado da estrada (giro = direção da estrada vista do totem, 0 = +z).
+// RÚSTICA (André 2026-12-24: "parece uma cidade super desenvolvida, pequenininha... tá artificial. De repente, casas de
+// palha"; "não quero aumentar o tamanho dela, não quero deixar ela pesada"; depois, com a foto de referência: "essa
+// arrumação circular tá muito perfeita... as casas foram crescendo à medida que as pessoas foram passando... meio
+// desorganizadas"): casas de sapê e duas de telha (a de pedra e a de enxaimel) soltas, cada uma num raio e torta (gira),
+// ao longo dos caminhos de terra que se cruzam na praça; a venda de barraca (toldo de pano, mercadoria dos lados e a
+// carrocinha) perto do poço de telha; uma cerejeira só. O mesmo tamanho de antes.
+// casas: [modelo, raio, graus (0 = o lado do Salão, 180 = a estrada), torta em graus]; enfeites: [modelo, raio, graus,
+// giro a mais em graus (0 = de frente para o totem)]; trilhas: caminhos de terra [[raio, graus], ...] (passam pela praça)
 export const BLOCO_VILA_INICIAL = {
-  praca: 8.5, salao: { m: 'aurora_pousada', d: 17 },
-  casas: [['sobrado_4x6', 48], ['sobrado_6x6', -48], ['pedra_6x6', 92], ['casa_6x6', -92], ['sobrado_4x4', 134], ['casa_4x6', -134]], anel: 16,
-  poco: { m: 'cid_poco', r: 12.5, g: 162 }, // o poço do regador da horta (HORTA.poco), entre a estrada e uma casa
-  forja: { r: 12.5, g: -160 }, banca: { r: 10.8, g: 62 }, // a ferraria aberta e a banca da loja, no mesmo lugar nas duas
-  enfeites: [['lampiao', 9.6, 28], ['lampiao', 9.6, -28], ['lampiao', 9.6, 152], ['lampiao', 9.6, -152], ['estandarte', 11.2, 16], ['estandarte', 11.2, -16]],
+  // 3ª rodada (André 2026-12-24): trilhas da largura de passar um carro, curvas; cada casa virada para a trilha dela
+  // (viraTrilha); casas e telhas envelhecidas; placas de madeira, cercas perto das casas, lenha, varal, cocho e árvores
+  praca: 6.5, terra: true, largura: 5, viraTrilha: true, pisado: 27,
+  // pisado (André 2026-12-24: "em volta das casas... quase terra mesmo... terra misturada com grama"): raio (m) do chão gasto
+  salao: { m: 'salao_palha', d: 18, g: 6, gira: -6 },
+  casas: [['palha_6x6', 16, -44, 10], ['palha_4x4', 14.5, 144, 14], ['telha_casa_4x6', 17.5, -110, -10], ['palha_4x6', 22, 158, 8]],
+  poco: { m: 'poco_telha', r: 7.4, g: 38 }, // o poço do regador da horta (HORTA.poco)
+  forja: { m: 'forja_palha', r: 14, g: -148, gira: 8 }, banca: { m: 'venda_barraca', r: 10, g: 70 }, // a ferraria aberta e a venda
+  // as trilhas (pontos [raio, graus], depois arredondadas): a da estrada, a do norte (na Clareira é a estradinha dos lotes,
+  // VILA_LOTES.estrada) e a do outro lado
+  trilhas: [[[4, 180], [14, 184], [26, 178]], [[4, 100], [10, 104], [16, 116], [23, 104], [30, 84]], [[4, -80], [12, -68], [20, -78], [30, -70]]],
+  enfeites: [['poste_madeira', 9, -156], ['poste_madeira', 11.6, -48], ['poste_madeira', 13.2, 90], ['estandarte', 13, 19], ['estandarte', 12.4, -9],
+    ['placa_cruz', 15, 129, 30], ['placa_cruz', 10.6, -98, -20], ['placa_cruz', 10, 161, 10],
+    ['cerejeira', 10.5, -104], ['banco', 8.8, -118, 50], ['canteiro', 12, -92],
+    ['feno', 22, -62, 70], ['carroca', 19.5, -160, 100], ['barris', 19.5, 72], ['caixotes', 14.8, -128], ['cocho', 18.5, -136, 80],
+    ['lenha', 19.5, -54, 100], ['lenha', 17.8, 134, -70], ['varal', 25.5, 150, 30], ['varal', 21.5, -118, 70],
+    ['canteiro', 12.2, 160], ['canteiro', 13.8, 36],
+    ['carvalho', 27, -12], ['carvalho', 29, 130], ['macieira', 25, -88], ['macieira', 26, 38],
+    // cercas: cercados perto das casas e na beira da estrada (cada uma é um lance de 2 m)
+    ['cerca', 20.6, 166, 90], ['cerca', 20.4, -166, 90],
+    ['cerca', 22.6, -48, 0], ['cerca', 22.9, -42, 0], ['cerca', 23.0, -36, 0], ['cerca', 23.6, 58, 0], ['cerca', 23.7, 63, 0], ['cerca', 23.6, 68, 0]],
 };
 export function blocoVilaInicial(x, z, giro, ruas = []) {
   const B = BLOCO_VILA_INICIAL, costas = giro + Math.PI; // o Salão fica do lado contrário da estrada
   const em = (r, graus) => { const a = costas + graus * Math.PI / 180; return [+(x + Math.sin(a) * r).toFixed(2), +(z + Math.cos(a) * r).toFixed(2)]; };
-  const pecas = [{ n: 'salao', m: B.salao.m, ...xz(em(B.salao.d, 0)), olha: true }, ...B.casas.map(([m, g]) => ({ m, ...xz(em(B.anel, g)), olha: true })),
-    { n: 'poco', m: B.poco.m, ...xz(em(B.poco.r, B.poco.g)), olha: true }, { n: 'forja', m: 'forja', ...xz(em(B.forja.r, B.forja.g)), olha: true }];
-  const [bx, bz] = em(B.banca.r, B.banca.g), banca = { x: bx, z: bz, ry: +Math.atan2(x - bx, z - bz).toFixed(4) };
-  const enfeites = B.enfeites.map(([m, r, g]) => ({ m, ...xz(em(r, g)), ry: +(costas + g * Math.PI / 180 + Math.PI).toFixed(4) }));
-  const [sx, sz] = em(B.salao.d - 6.5, 0), [px, pz] = em(B.praca - 0.5, 0);
-  return { fixa: true, chao: 'rio_chao', largura: 5, mataDepois: true, praca: { x, z, r: B.praca }, ruas: [...ruas, [[px, pz], [sx, sz]]], pecas, enfeites, banca, giro };
+  // os caminhos de terra: cada trilha vira uma rua de vários pontos, arredondada (Chaikin, duas voltas: as curvas mais
+  // curvas que o André pediu); arrumarCidade corta o que cai na praça
+  const redondo = (P) => { for (let k = 0; k < 2; k++) P = [P[0], ...P.slice(1).flatMap((q, i) => { const p = P[i];
+    return [[p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25], [p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75]]; }), P[P.length - 1]]; return P.map(([a, b]) => [+a.toFixed(2), +b.toFixed(2)]); };
+  const trilhas = (B.trilhas || []).map((T) => redondo(T.map((q) => em(...q))));
+  const [sx, sz] = em(B.salao.d - 6.5, B.salao.g || 0), [px, pz] = em(B.praca - 0.5, B.salao.g || 0);
+  // viraTrilha: a casa olha para o ponto mais perto de uma trilha (ou da praça), e não para o totem
+  const caminhos = [...trilhas, [[px, pz], [sx, sz]]].flat();
+  const vira = (cx, cz, t) => {
+    let alvo = [x, z], d = Math.hypot(cx - x, cz - z) - B.praca;
+    for (const [qx, qz] of caminhos) { const dq = Math.hypot(qx - cx, qz - cz); if (dq < d) { d = dq; alvo = [qx, qz]; } }
+    return { ry: +(Math.atan2(alvo[0] - cx, alvo[1] - cz) + (t || 0) * Math.PI / 180).toFixed(4) };
+  };
+  const torta = (g) => (g ? { gira: +(g * Math.PI / 180).toFixed(4) } : {});
+  const casa = (m, r, g, t, n) => { const [cx, cz] = em(r, g); return { ...(n ? { n } : {}), m, x: cx, z: cz, ...(B.viraTrilha ? vira(cx, cz, t) : { olha: true, ...torta(t) }) }; };
+  const pecas = [casa(B.salao.m, B.salao.d, B.salao.g || 0, B.salao.gira, 'salao'), ...B.casas.map(([m, r, g, t]) => casa(m, r, g, t)),
+    { n: 'poco', m: B.poco.m, ...xz(em(B.poco.r, B.poco.g)), olha: true }, casa(B.forja.m || 'forja', B.forja.r, B.forja.g, B.forja.gira, 'forja')];
+  const [bx, bz] = em(B.banca.r, B.banca.g), banca = { x: bx, z: bz, ry: +Math.atan2(x - bx, z - bz).toFixed(4), ...(B.banca.m ? { m: B.banca.m } : {}) };
+  const enfeites = B.enfeites.map(([m, r, g, a = 0]) => ({ m, ...xz(em(r, g)), ry: +(costas + (g + a) * Math.PI / 180 + Math.PI).toFixed(4) }));
+  return { fixa: true, chao: 'rio_chao', largura: B.largura || 5, mataDepois: true, ...(B.terra ? { terra: true } : {}), ...(B.pisado ? { pisado: B.pisado } : {}), praca: { x, z, r: B.praca }, ruas: [...ruas, [[px, pz], [sx, sz]], ...trilhas], pecas, enfeites, banca, giro };
 }
 function xz([x, z]) { return { x, z }; }
+// a ferraria aberta das vilas: a de telha ou a de palha (vila inicial rústica, André 2026-12-24)
+export const ehForja = (m) => m === 'forja' || m === 'forja_palha';
 const ROUPA_OFICIO = 'peitoral0,calca0,botas0';
 const ferreiroDe = (id, nome, visual, tinta, veste, falas, extra = {}) => ({ id, nome, visual, onde: 'forja', roupa: ROUPA_OFICIO, tinta, veste, oficio: visual === 'cabelo_m',
   funcao: 'ferreiro', acoes: ['vender', 'consertar'], falas, ...extra });
@@ -3904,9 +4087,9 @@ export const VILAS_MUNDO = [
     }
     if (A.banca) obst.push({ x: A.banca.x, z: A.banca.z, r: MODELOS_VILA.banca.r, alto: +(A.banca.y + MODELOS_VILA.banca.alto).toFixed(2) });
     // as lojas novas (2026-11-27): fundo e lados fechados, sem tampo (o telhado é alto)
-    for (const P of [...(A.banca ? [{ ...A.banca, m: 'banca' }] : []), ...A.enfeites]) for (const [lx, lz, r] of LOJA_SOLIDOS[P.m] || []) { const [x, z] = naPeca(P, lx, lz); obst.push({ x: +x.toFixed(2), z: +z.toFixed(2), r }); }
+    for (const P of [...(A.banca ? [{ ...A.banca, m: LOJA_SOLIDOS[A.banca.m] ? A.banca.m : 'banca' }] : []), ...A.enfeites]) for (const [lx, lz, r] of LOJA_SOLIDOS[P.m] || []) { const [x, z] = naPeca(P, lx, lz); obst.push({ x: +x.toFixed(2), z: +z.toFixed(2), r }); }
     // estações públicas: bigorna e forninho na ferraria, bancada ao lado da banca (qualquer um usa, como as da Clareira)
-    const F = A.casas.find((c) => c.m === 'forja');
+    const F = A.casas.find((c) => ehForja(c.m));
     const est = [];
     if (F) {
       const [bx, bz] = naPeca(F, 0.6, 0.35), [fx, fz] = naPeca(F, -0.85, -1.0);
@@ -3914,7 +4097,7 @@ export const VILAS_MUNDO = [
       est.push({ id: 'pub_bigorna' + suf, k: 'bigorna', nome: 'Bigorna da ferraria', x: bx, z: bz, ry: F.ry, y: +(F.y + 0.03).toFixed(2), vila: V.id, ...dono },
         { id: 'pub_fornalha' + suf, k: 'fornalha', nome: 'Forninho da ferraria', x: fx, z: fz, ry: F.ry, y: +(F.y + 0.03).toFixed(2), vila: V.id, ...dono });
     }
-    if (A.banca) { const [qx, qz] = V.cidade?.giro != null ? naPeca(A.banca, -2.9, -2.6) : naPeca(A.banca, 2.3, 0.2); /* bloco da vila: do lado de quem vende, longe dos esteios */ est.push({ id: V.estacoesDeSempre ? 'pub_bancada' : 'pub_bancada_' + V.id, k: 'bancada', nome: 'Bancada da praça', x: qx, z: qz, ry: A.banca.ry, y: +alturaMundo(G, qx, qz).toFixed(2), vila: V.id, ...(V.estacoesDeSempre ? { npc: 'comerciante' } : {}) }); }
+    if (A.banca) { const [qx, qz] = V.cidade?.giro != null ? naPeca(A.banca, -1.6, 1.9) : naPeca(A.banca, 2.3, 0.2); /* bloco da vila: na frente do balcão, do lado esquerdo (a barraca larga de 2026-12-24 não tem mais vão do lado) */ est.push({ id: V.estacoesDeSempre ? 'pub_bancada' : 'pub_bancada_' + V.id, k: 'bancada', nome: 'Bancada da praça', x: qx, z: qz, ry: A.banca.ry, y: +alturaMundo(G, qx, qz).toFixed(2), vila: V.id, ...(V.estacoesDeSempre ? { npc: 'comerciante' } : {}) }); }
     for (const E of est) {
       ESTACOES_PUBLICAS.push(E);
       const C = CONSTRUCOES[E.k], c = Math.cos(E.ry), s = Math.sin(E.ry);
@@ -3927,6 +4110,9 @@ export const VILAS_MUNDO = [
     const lugar = (onde) => {
       if (onde === 'totem') { const a = V.cidade?.giro ?? Math.atan2(estrada[0] - V.x, estrada[1] - V.z); /* bloco: para a abertura (estrada) */ return [...lugarNaVila(A, V.x + Math.sin(a) * 3.6, V.z + Math.cos(a) * 3.6, 0.6), a]; }
       if (onde === 'forja' && F) return [...perto(-1.15, 0.85, F), F.ry];
+      // bloco da vila (André 2026-12-24: "o NPC de venda está atrás da venda"): no lugar exato atrás do balcão; o "perto"
+      // (0,5 m de folga) empurrava o vendedor para fora, atrás da parede de trás da banca
+      if (onde === 'banca' && A.banca && V.cidade?.banca) return [...naPeca(A.banca, 0, -1.05), A.banca.ry];
       if (onde === 'banca' && A.banca) return [...perto(0, -1.15, A.banca), A.banca.ry]; // perto: no mapa novo a banca do Juncal encosta na escada do totem
       if (onde.startsWith('peca:')) { // no lugar exato dentro de uma peça (n) da vila: x, z e giro no espaço dela (Rio Claro)
         const [, n, lx, lz, lry] = onde.split(':'), P = A.casas.find((c) => c.n === n) || A.enfeites.find((c) => c.n === n);
@@ -3938,7 +4124,7 @@ export const VILAS_MUNDO = [
         return D.portao ? [...perto(-5.3, 2.4, C), C.ry] : [...perto(D.porta + 0.9, D.d / 2 + 1.4, C), C.ry]; // o guarda do portão: do lado do pilar, fora da estrada
       }
       const [o, q] = onde.split(':');
-      const C = o === 'comercio' ? A.casas.find((c) => c.m === 'comercio') : A.casas.filter((c) => c.m !== 'forja')[Number(q) || 0];
+      const C = o === 'comercio' ? A.casas.find((c) => c.m === 'comercio') : A.casas.filter((c) => !ehForja(c.m))[Number(q) || 0];
       if (C) { const D = MODELOS_VILA[C.m]; return [...perto(o === 'comercio' ? (q === 'e' ? -2.2 : 2.2) : 1.4, D.d / 2 + 1.3, C), C.ry]; }
       return [...lugarNaVila(A, V.x + 5, V.z + 5, 0.6), 0];
     };
@@ -3950,7 +4136,7 @@ export const VILAS_MUNDO = [
       const n = npcs.find((o) => o.id === id), [x, z, ry] = lugar(onde);
       Object.assign(n, { x: +x.toFixed(2), z: +z.toFixed(2), ry: +ry.toFixed(3) });
     }
-    if (V.id === 'clareira') { const P = A.casas.find((c) => c.m === 'cid_poco'); if (P) Object.assign(HORTA.poco, { x: P.x, z: P.z }); } // o poço do regador
+    if (V.id === 'clareira') { const P = A.casas.find((c) => c.n === 'poco' || c.m === 'cid_poco'); if (P) Object.assign(HORTA.poco, { x: P.x, z: P.z }); } // o poço do regador
   }
   // as árvores do mundo que caíam dentro de uma vila vão para fora da borda dela, na mesma direção (não somem; o "a" de
   // cada uma continua o mesmo). Se cair numa estrada ou em outra vila, anda mais um pouco.
@@ -4018,7 +4204,10 @@ export const CIDADES_QUE_SAIRAM = [
   const rotas = ESTRADAS_MUNDO.filter((E) => E.curva).map((E) => ({ c: E.curva, m: (E.larg || 4) / 2 + 3 }));
   // mapa novo (2026-12-23): cada lugar só olha as estradas e as coisas de perto dele (perto), mesma resposta, bem mais rápido
   let perto = { rotas, coisas: null };
-  const longeDaEstrada = (x, z, r) => perto.rotas.every(({ c, m }) => c.every((q) => Math.hypot(q[0] - x, q[1] - z) > m + r));
+  const longeDaEstrada = (x, z, r) => { // longe num eixo já é longe: a raiz só para os pontos de perto (24/12, a mesma resposta)
+    for (const { c, m } of perto.rotas) { const l = m + r, f = l + 0.1; for (const q of c) { const ex = q[0] - x, ez = q[1] - z; if (ex > f || ex < -f || ez > f || ez < -f) continue; if (!(Math.hypot(ex, ez) > l)) return false; } }
+    return true;
+  };
   const coisas = [...TOTENS.lista.map((t) => ({ x: t.x, z: t.z, r: 9 })), ...MAPA_CLAREIRA.npcs.filter((n) => n.mundo || Math.hypot(n.x, n.z) > 150).map((n) => ({ x: n.x, z: n.z, r: 5 })),
     ...(MAPA_CLAREIRA.estacoes || []).map((e) => ({ x: e.x, z: e.z, r: 5 })), ...(MAPA_CLAREIRA.veios || []).map((v) => ({ x: v.x, z: v.z, r: 6 })),
     ...LUGARES_MUNDO.filter((l) => l.tipo !== 'vila').map((l) => ({ x: l.x, z: l.z, r: l.r + 5 })), ...VILAS_MUNDO.map((V) => ({ x: V.x, z: V.z, r: (V.raio || 30) + 12 })),
@@ -4717,7 +4906,7 @@ export const CIDADE = {
     { nome: 'Acampamento', subir: { casas: 2, predios: ['lenhador', 'pedreira'] } },
     { nome: 'Aldeia', subir: { casas: 4, predios: ['pescador', 'poco', 'ferraria', 'venda', 'comercio'] } }, // + a Casa do Comércio (André 2026-12-23: "tem que ser pré-requisito pra algum nível, senão ninguém põe")
     { nome: 'Vila', subir: { casas: 6, predios: ['celeiro', 'taverna', 'fazenda'] } }, // André 2026-12-20: "do nível 3 para o 4 tem que ter um celeiro"
-    { nome: 'Cidade', subir: { casas: 8, grandes: 2, predios: ['capela', 'estabulo', 'praca'] } },
+    { nome: 'Cidade', subir: { casas: 8, grandes: 2, predios: ['capela', 'estabulo', 'praca', 'totem'] } }, // + o Totem da cidade (André 2026-12-25: "do nível 4 para o nível 5 como obrigatório")
     { nome: 'Capital' },
   ],
   seguraAteEra: 2, // na zona segura do começo a cidade só chega até a Aldeia (André 2026-12-17 19:49)
@@ -4730,7 +4919,10 @@ export const CIDADE = {
   // Resetar a cidade só de 10 em 10 minutos (André 2026-12-23: "pra ninguém ficar usando ele toda hora e travar tudo no jogo")
   resetar: { espera: 10 * 60 * 1000 },
   farm: { teto: 50, perto: 4, maxH: 720 }, // perto: m da beira do prédio de onde dá para colher
-  raio: [0, 30, 38, 46, 53, 60], // terra da cidade por Era (André 2026-12-18: a Capital com 60 m, o tamanho de Aurora)
+  // terra da cidade por Era. O último é o tamanho final e é o ÚNICO número a mexer se ficar apertado: a reserva de lugar, o
+  // círculo do mapa, o vão entre cidades e o boss leem daqui (André 2026-12-24: "45 metros e fazia uns testes. Se eu achasse
+  // muito apertado, aí a gente modificava"; era 60). Uma Capital com todos os prédios precisa de 40 m
+  raio: [0, 30, 38, 41, 43, 45],
   // m: o modelo (André 2026-12-18: os prédios do fontes, cidade_cla/predios_cidade.glb; em obra = m + '_obra')
   predios: {
     casa: { nome: 'Casa de madeira', m: 'cid_casa_madeira', custo: { madeira: 20 }, obraH: 2 },
@@ -4785,12 +4977,12 @@ export const CIDADE = {
     // vinha pronta no Nv 4 e só mudava de lugar): prédio da aba Cidade, um por cidade, a partir da Era Cidade (Nv 4 do clã).
     // Pronta, vale a bigorna, a fornalha e a bancada do clã (shared/base.js montarCentroCidade). esc: o telheiro 1,4x; semGiro:
     // as peças dela (bigorna, fornalha, bancada) não giram. Quem já tinha a forja no Nv 4 segue com ela pronta (migrarForja)
-    forja: { nome: 'Forja do Clã', m: 'forja', esc: 1.4, semGiro: 1, unico: 1, custo: { madeira: 40, pedra: 80, metal: 10 }, obraH: 6, era: 4 },
+    forja: { nome: 'Forja do Clã', m: 'forja', esc: 1.4, unico: 1, custo: { madeira: 40, pedra: 80, metal: 10 }, obraH: 6, era: 4 },
     capela: { nome: 'Capela', m: 'aurora_templo', custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3 },
     // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
     // destino de teleporte para toda a raça (Simulacao.irTotem: o preço dos totens pela distância, para o cofre do dono); o app desenha a pedra com o obelisco (totem.gd), o servidor só o sólido
-    totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5 },
+    totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 4 }, // era 4 (25/12): é pedido para virar Capital
     // o Armazém (André 2026-12-19: "em vez de ser baú, um prédio chamado armazém... com cara de armazém... entrável... bastante
     // caixa dentro e do lado de fora... o NPC fica entrando e saindo com os packs nas costas... movível na cidade... o baú do
     // clã morreu"): toda cidade já nasce com ele (de graça e pronto na hora; André 2026-12-23: o Resetar também o guarda no martelo, aba Cidade, e ele volta de graça). É o Baú do Clã
@@ -5036,8 +5228,12 @@ export const CLA = {
   // o líder funda onde está. No meio fica o centro (salão do clã, com o Baú do Clã); em volta, os lotes de 10 x 10 m.
   // Sem aluguel: a taxa do clã sai do cofre toda semana (clã bot: do ouro do líder). O nível da base é o nível do clã.
   // Atrasou trava semanas: não constrói nem abre o Baú do Clã até pagar (nada some).
-  // distMin: m entre os centros de duas bases quaisquer (mesma raça e bots também; conta a base no Nv 6: raio 65 + 40 de
-  // folga). pegada: m do centro até o fim do lote mais longe (as regras de "não pode" contam a base inteira).
+  // Lugar da cidade (André 2026-12-24, base.js motivoBase): a terra inteira que ela pode ter ali (raioReserva: na zona segura a
+  // da Aldeia, fora dela a da Capital) fica livre. entre: m de vão entre as terras de duas cidades ("5 metros de uma cidade pra
+  // outra. Só pra cidade não se bater"); livre: m da beira da terra até estrada, rio, água, monstros, minério, vila, totem e
+  // NPC ("as regras da estrada são 2 metros... do spot de monstro 2 metros. Minério também"). distMin: o menor vão que existe
+  // entre dois centros (duas cidades na zona segura). estrada: m entre um prédio e a estrada (estradaNoRet).
+  // pegada: m do centro até o fim do lote mais longe da base antiga.
   // divisa: só sem a grade do mundo (x menor = Chama, maior = Geada); com ela (mapa novo 2026-12-23), no Continente de Vael
   // vale a vila mais perto (Clareira = Chama, Juncal = Geada; base.js territorioDe). Ilha do Meio
   // e Aurora (o continente novo): as duas raças (André 2026-11-22: "só o território da própria raça... lá poderia").
@@ -5046,7 +5242,7 @@ export const CLA = {
   // boss: m entre a borda da terra da cidade (a maior, CIDADE.raio da Capital) e a borda da arena de um boss de mundo
   // (André 2026-12-24: "tem uma vila... praticamente em cima do boss que eu acabei de matar... não pode"): base.js bossPerto
   base: {
-    distMin: 100, pegada: 44, totem: 20, vila: 10, lugar: 10, npc: 20, boss: 50, estrada: 3, rio: 6, desnivel: { centro: 20, lote: 20 }, desnivelFixo: { centro: 10, lote: 6 }, lote: 10, divisa: 270, mudar: { ouro: 10000, dias: 7 }, // mudar: realocar a base (André 2026-11-22: "uma realocação free e as próximas uma boa quantia e cooldown"); a 1ª é grátis
+    entre: 5, livre: 2, distMin: 2 * CIDADE.raio[CIDADE.seguraAteEra] + 5, pegada: 44, boss: 50, estrada: 3, desnivel: { centro: 20, lote: 20 }, desnivelFixo: { centro: 10, lote: 6 }, lote: 10, divisa: 270, mudar: { ouro: 10000, dias: 7 }, // mudar: realocar a base (André 2026-11-22: "uma realocação free e as próximas uma boa quantia e cooldown"); a 1ª é grátis
     // desnível (André 2026-11-23: "o que tá ferrando a construção são as áreas planas"): o chão da base é nivelado
     // (shared/terrapleno.js), então vale até 20 m; onde a grade do mundo não mexe (mapa de hoje, beira), o de antes
     // André 2026-11-22 ("Totem 20 metros, outra base 100 metros, vila 10 metros, NPC e missão 20 metros, masmorra, arena, etc. 10 metros, estrada e rio 6 metros"; depois: "Estrada 3 m rio 6 m"); desnível 8/5 m
@@ -5262,7 +5458,9 @@ export function defRecruta(m, lider, nomeCla, raca) {
 // até chama m dele); margem: o nível médio da caravana pode ficar até isso abaixo do nível da área das pontas; espera: m da
 // escolta em que o líder para o carrinho e espera; dura: s até desistir; lembra/quente/quenteH: memória das rotas (perdeu
 // `quente` das últimas `lembra`, a rota fica fora por quenteH h); chance0: chance de chegar de quem nunca foi;
-// depoisRoubo: s até sair de novo depois de perder uma; folgaComb: combustível a mais que a distância; farmar: os packs que
+// depoisRoubo: s até sair de novo depois de perder uma; folgaComb: combustível a mais que a distância; galoesMin: os galões que o
+// clã quer ter material para fazer, sem rota anotada; milho (André 2026-12-25, o galão é de milho): o que falta para a viagem
+// o líder compra (preço: venda x compraK, como a comida da despensa), se custar até ateValor do que a carga paga; farmar: os packs que
 // o líder manda os recrutas farmarem (material que eles sabem pegar); viagensMat: viagens cheias de material que o baú
 // guarda (a sobra o líder vende: o baú nunca enche, André 2026-12-01); recurso: item -> recurso da ordem de farmar.
 // vigorPiso: as ordens de farmar do clã bot param com essa fração do vigor (André: "até 80% do vigor quem manda é o líder").
@@ -5277,7 +5475,7 @@ export const SEGUE_VEICULO = { atras: 4.2, fila: 1.9, lado: 0.9, ganho: 1.1, par
 // min (André 2026-12-03: "assim que tiver o carrinho já poderia fazer"): 0 = o líder sai sozinho e leva os recrutas que tiver
 // (era 2 desde 01/12; com o clã Nv 1 sem vaga, a caravana só sairia no clã Nv 3). Sozinho, ele mesmo põe e tira os packs do carrinho
 export const CARAVANA = { ligado: true, cada: 300, min: 0, max: 4, chama: 120, margem: 5, espera: 25, esperaMax: 60, empaca: { m: 5, s: 45, vezes: 4 }, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
-  chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, tecidoGalao: 10, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
+  chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, galoesMin: 10, milho: { compraK: 3, ateValor: 0.5 }, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
   recurso: { barra_ferro: 'ferro', barra_cobre: 'cobre', minerio_ferro: 'ferro', minerio_cobre: 'cobre', carvao: 'lenha' }, vigorPiso: 0.2, chamaS: 600 }; // recurso: o nome da ORDEM (RECURSOS_CLA: 'ferro', 'cobre'); 2026-12-01: era 'minerio_ferro' e o líder nunca mandava farmar o ferro/cobre do carrinho. chamaS: s que os recrutas ficam chamados para a caravana
 // REPUTAÇÃO ENTRE CLÃS (André 2026-12-04, thread "Criar reputação com clãs aliados da Chama"): o líder de outro clã da
 // mesma raça não é recruta de ninguém. Ele (com os recrutas que ele traz) só entra no time de quem tem reputação Conhecido
@@ -5578,6 +5776,8 @@ export const RACA_PADRAO = 'chama';
 // Entrada protegida (André 2026-12-05: "enquanto a tela estava carregando eu escutei os mobs me matando"): do momento que
 // a conta entra na sala até o app avisar que a tela abriu ('entrei'), o herói fica fora da luta: monstro não persegue,
 // ninguém fere, a guerra não pega. Acaba no aviso do app, em qualquer ação (golpe, andar, coletar...) ou em max segundos.
+// André 2026-12-24 ("não vou ficar lá no mapa como um ser imortal... só aparece quando já tá tudo carregado"): até lá ele
+// também não está no mundo para os outros: não vai na foto nem no mapa de ninguém (server/visao.js), não esbarra e bot não vê.
 export const ENTRADA_SEGURA = { ligada: true, max: 90, andar: 0.15, longe: 4 };
 export const GUERRA = { radar: { mostra: 300, recarga: 1800, presente: 3 }, // Pó de rastreio (ITENS.rastreio): 5 min no mapa, 30 min de recarga, 3 de presente para a conta de teste do André
   tregua: 30, totem: 5, campoAte: 0, campoFolga: 6, vilaFolga: 4, recheca: 0.5, ve: 40, persegue: 60, poupa: 0, marca: 15,
@@ -6692,11 +6892,11 @@ export const ARVORES_PLANTIO = {
 // bosques perto das vilas e bairros), em quadrados de 4 m por linha: "k:i0~i1,i2;..." (k = z / 4, i = x / 4).
 // mudasMax 15 -> 10 (André 2026-11-25: "quero que o limite seja igual pra todos, tanto pra mim quanto pra bot"; recruta também)
 // Plantio do dia no Livre (André 2026-12-01: "a primeira iniciativa de qualquer recruta, quando está no modo livre, é
-// plantar as 8, 10 árvores que eles têm direito por dia... sempre. Pra ver se a gente arboriza esse mapa"). Vale para
+// plantar as 8, 10 árvores (André 2026-12-24: voltou para 4 por dia, as fazendas de plantio ficam sempre cheias) que eles têm direito por dia... sempre. Pra ver se a gente arboriza esse mapa"). Vale para
 // todos os bots e recrutas de todos os clãs, no jogo e fora dele (shared/amiga.js plantioDiaAmiga). n: árvores por dia
 // de Brasília, exatamente (sem teto de mudas; sem ouro dele, o clã paga a semente); arvores: as sementes que ele compra; falhou: s até
 // tentar de novo quando não deu (sem vigor, sem ouro, sem lugar); olhar: s entre uma conferência e outra
-export const PLANTIO_LIVRE = { n: 10, arvores: ['carvalho', 'pinheiro', 'betula'], falhou: 1800, olhar: 60 };
+export const PLANTIO_LIVRE = { n: 4, arvores: ['carvalho', 'pinheiro', 'betula'], falhou: 1800, olhar: 60 };
 // 2026-12-01 (André: "não existe mais limite. Se eu quiser plantar 100 árvores num dia, eu posso"): mudasMax não trava
 // mais ninguém ao plantar; fica só como medida para o líder bot escolher quem manda plantar (shared/cla.js ordensLiderNpc)
 // 2026-12-19 (André: "acabar com as áreas de plantio... o mapa inteiro vai ser área de plantio. Lembrando de respeitar as

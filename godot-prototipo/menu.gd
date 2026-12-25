@@ -1848,7 +1848,7 @@ func _minha_ficha() -> void:
 		var n := rotulo(L[0], 14, APAGADO)
 		n.custom_minimum_size = Vector2(110, 0)
 		h.add_child(n)
-		var b := botao("%s  ›" % L[1], L[2], 14)
+		var b := botao("%s  ›" % Idioma.t(L[1]), L[2], 14)
 		b.custom_minimum_size = Vector2(200, 38)
 		h.add_child(b)
 		conteudo.add_child(h)
@@ -2411,7 +2411,7 @@ func montar_profissoes() -> void:
 	g.add_theme_constant_override("v_separation", 2)
 	for r in ranks.size():
 		var nv := "20" if r == 10 else "19" if r == 9 else "%d-%d" % [2 * r + 1, 2 * r + 2]
-		g.add_child(rotulo("%s  ·  Nv %s" % [ranks[r], nv], 12, OURO_CLARO if r == 0 else TEXTO))
+		g.add_child(rotulo(Idioma.t("%s  ·  Nv %s") % [Idioma.t(str(ranks[r])), nv], 12, OURO_CLARO if r == 0 else TEXTO))
 	conteudo.add_child(g)
 
 # ---------- Títulos (André 2026-11-12) ----------
@@ -2662,7 +2662,7 @@ func _milhar(n: int) -> String:
 	var s := str(n)
 	var r := ""
 	while s.length() > 3:
-		r = "." + s.substr(s.length() - 3) + r
+		r = Idioma.milhar() + s.substr(s.length() - 3) + r
 		s = s.substr(0, s.length() - 3)
 	return s + r
 
@@ -2687,7 +2687,7 @@ func card_titulo(id: String, T: Dictionary, ganho: bool, em_uso: bool) -> Contro
 	var dsc := rotulo("%s · %s" % [str(T.como), str(T.txt)] if str(T.txt) != "" else str(T.como), 12, TEXTO if ganho else APAGADO) # patente: sem bônus
 	var prog_t := progresso_titulo(T, ganho) # André 2026-12-08: "X / 5.000" na descrição; o que já tem fica marcado como conquistado
 	if prog_t != "":
-		dsc.text += "\n" + prog_t
+		dsc.text += "\n" + Idioma.frase(prog_t)
 	dsc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	txt.add_child(dsc)
 	if raridade != "":
@@ -2837,7 +2837,7 @@ func _base_onde(B: Dictionary) -> String:
 
 # a chave do bloco da base: o que ele escreve (o tempo até a taxa e até poder mudar andam a cada aviso: vão em horas/dias)
 func _chave_base(C: Dictionary) -> Array:
-	var ch := [C.get("baseNiveis", [])]
+	var ch := [C.get("baseNiveis", []), int(C.get("baseRec", 0))]
 	var B = C.get("base")
 	if B is Dictionary:
 		ch.append_array([int(B.nv), str(B.tem), int(B.centro), int(B.raio), _base_onde(B), int(B.get("trava", 0)), int(B.get("devendo", 0)), int(B.get("atraso", 0)),
@@ -2880,7 +2880,8 @@ func _base_cla(C: Dictionary) -> Control:
 		vs.add_child(rotulo("No centro fica a Casa do Governador. Construa a cidade em Construir > aba Cidade.", 12, APAGADO))
 	else:
 		vs.add_child(rotulo("Cidade do clã", 16, OURO_CLARO))
-		vs.add_child(rotulo("Vá até o lugar e funde a cidade onde você está. No meio fica a Casa do Governador com o Baú do Clã; em volta, a terra da cidade para você construir.", 12, APAGADO))
+		if int(C.get("baseRec", 0)) != 1: # recolhida: a cidade já existe, o texto dela está no topo da aba
+			vs.add_child(rotulo("Vá até o lugar e funde a cidade onde você está. No meio fica a Casa do Governador com o Baú do Clã; em volta, a terra da cidade para você construir.", 12, APAGADO))
 		vs.add_child(rotulo("Não pode: a menos de 20 m de totem e de NPC de missão, 10 m de vila, masmorra, arena e cais, 6 m de rio, 3 m de estrada e 100 m de outra base; na água; em morro de mais de 20 m de desnível. O chão da base é nivelado e ganha uma estrada até a estrada mais perto. Nas terras do começo, só no território da sua raça (Ilha do Meio e Aurora são livres).", 11, APAGADO))
 		var bf := botao("Escolher o lugar da base", _escolher_base, 15, true)
 		bf.custom_minimum_size = Vector2(0, 44)
@@ -3091,6 +3092,9 @@ func _painel_cidade(C: Dictionary) -> void:
 	var B: Dictionary = C.base
 	var ci: Dictionary = B.cidade
 	_cla_por(["cid_cab", int(B.nv), int(ci.get("raio", 0)), _base_onde(B), str(ci.get("zona", ""))], _cid_cab.bind(B, ci))
+	# Bônus do clã perdido (André 2026-12-24: destruiu a cidade e queria ver o que pôr no chão para o buff voltar)
+	if int(ci.get("nb", B.nv)) < int(B.nv) and ci.get("rb") is Array:
+		_cla_por(["cid_bonus", int(B.nv), int(ci.nb), ci.rb], _cid_bonus.bind(B, ci))
 	_cla_por(["cid_era", int(B.nv), str(ci.get("falta", "")), ci.get("req"), C.get("sobe"), int(C.get("cofre", 0)), int(P_menu.prog.get("nivel", 1))], _cid_era.bind(B, ci, C))
 	_cla_por(["cid_fm", ci.get("fm", [])], _cid_caixa.bind(_cid_farm.bind(ci)))
 	_cla_por(["cid_mudar", int(B.get("mudar", 0)), int(B.get("livres", 0)), _tempo_cla(int(B.get("mudarEm", 0))) if int(B.get("mudarEm", 0)) > 0 else ""], _cid_mudar.bind(B))
@@ -3226,6 +3230,27 @@ func _cid_era(B: Dictionary, ci: Dictionary, C := {}) -> Control:
 		v.add_child(rotulo("Deixe tudo verde para evoluir.", 12, APAGADO))
 	return cs
 
+# o que falta PRONTO na cidade para o Bônus do clã voltar ao nível do clã (shared/cidade.js requisitosBonusCidade): os
+# mesmos ícones com "tem/precisa" do quadro da Era
+func _cid_bonus(B: Dictionary, ci: Dictionary) -> Control:
+	var cs := PanelContainer.new()
+	cs.add_theme_stylebox_override("panel", caixa(FUNDO2, CID_VERMELHO.darkened(0.3), 1, 10))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	cs.add_child(v)
+	v.add_child(rotulo(Idioma.t("Bônus do clã: Nv %d de %d") % [int(ci.nb), int(B.nv)], 17, CID_VERMELHO))
+	var d := rotulo("Ponha na cidade, prontos, os prédios em vermelho para o bônus voltar.", 12, APAGADO)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(d)
+	var icones := HFlowContainer.new()
+	icones.add_theme_constant_override("h_separation", 8)
+	icones.add_theme_constant_override("v_separation", 6)
+	for r in ci.rb:
+		if r.size() >= 5:
+			icones.add_child(_icone_req_cla(icone_tex("cid_" + str(r[2])), "", "Casas grandes" if str(r[2]) == "casa_grande" else "Casas" if str(r[2]) == "casa" else str(r[0]), int(r[3]), int(r[4]), true))
+	v.add_child(icones)
+	return cs
+
 # uma linha do quadro da Era: a bolinha (verde cheia = feito, vermelha vazia = falta) e o texto na mesma cor
 func _cid_req_linha(t: String, ok: bool) -> Control:
 	var h := HBoxContainer.new()
@@ -3313,7 +3338,10 @@ func _montar_cla() -> void:
 			return
 	# sem base ainda (André 2026-11-22: "como é que eu faço para escolher o terreno?"): o botão logo no topo
 	if not (C.get("base") is Dictionary):
-		_cla_por(["sem_base"], func(): return rotulo("Seu clã ainda não tem base. Toque abaixo: o mapa mostra em verde onde dá para fundar.", 13, OURO_CLARO))
+		if int(C.get("baseRec", 0)) == 1: # cidade recolhida (André 2026-12-24; shared/base.js recolherBases)
+			_cla_por(["base_rec"], _cla_base_rec)
+		else:
+			_cla_por(["sem_base"], func(): return rotulo("Seu clã ainda não tem base. Toque abaixo: o mapa mostra em verde onde dá para fundar.", 13, OURO_CLARO))
 		_cla_por(["sem_base_bt"], _cla_bt_base)
 	# cofre: só o saldo. André 2026-12-14 (remoção aprovada): Depositar e Sacar saíram do menu, só no Baú do Clã da base
 	_cla_por(["cofre"], func(): return rotulo("Para depositar ou sacar ouro do cofre, vá ao Baú do Clã na base.", 14, OURO_CLARO))
@@ -3403,6 +3431,14 @@ func _cla_cab(C: Dictionary, falta: float, cofre: int, semana: int) -> Control:
 	vc.add_child(cob)
 	cab.set_meta("cla_cob", cob) # o tempo da cobrança anda: _cla_pintar_vivo
 	return cab
+
+func _cla_base_rec() -> Control:
+	var v := VBoxContainer.new()
+	v.add_child(rotulo("Sua cidade está guardada", 18, OURO_CLARO))
+	var l := rotulo("Escolha o lugar no mapa: ela volta montada, de graça, com tudo dentro. Cidade de nível 3 ou mais só pode ficar em área PvP. Enquanto guardada: sem Bônus do clã, sem farm e sem Baú do Clã.", 13, TEXTO)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l)
+	return v
 
 func _cla_bt_base() -> Control:
 	var fb := botao("Escolher o lugar da base", _escolher_base, 17, true)

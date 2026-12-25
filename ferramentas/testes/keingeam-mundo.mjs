@@ -3,12 +3,9 @@
 // como jogador do modo leve; estranho que pede amizade leva recusa; conversa no Local e no privado; com apreço vira amigo,
 // aparece na lista e aceita time; tirar ele da lista dói; o pulo quando trava; o save volta igual; nada dos outros bots.
 // Uso: node ferramentas/testes/keingeam-mundo.mjs
+import { ok, K, T0, mundo, prontos } from './_keingeam-mundo-base.mjs'; // relógio fixo e sorte com semente
 import { readFileSync } from 'node:fs';
-import { Simulacao, MAPA_CLAREIRA, KEINGEAM, LORE, CLA } from '../../shared/index.js';
-import './_tudo-aberto.mjs';
-const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
-const K = KEINGEAM, T0 = Date.parse('2026-12-24T03:00:00Z'); // meia-noite de Brasília
-K.dia.extras = []; // sessões extras do André não entram no teste
+import { Simulacao, MAPA_CLAREIRA, LORE, CLA } from '../../shared/index.js';
 
 // 1) sem o servidor ligar, ele não existe (testes e simuladores dos outros bots ficam como estavam)
 {
@@ -17,21 +14,6 @@ K.dia.extras = []; // sessões extras do André não entram no teste
   ok(!s.kein && !s.jogadores.has(K.id), 'desligado: nem cabeça nem corpo');
   ok(!s.amigosIa.some((x) => x.AMIGA?.conta === K.conta), 'não entra na lista dos bots (amigosIa)');
 }
-
-// o mundo de teste: relógio de verdade = base + tempo da simulação
-function mundo(salvo = null, semente = 11) {
-  const s = new Simulacao(MAPA_CLAREIRA);
-  const w = { s, base: 0 };
-  const k = s.ligarKeingeam(salvo, () => w.base + s.tempo * 1000);
-  if (!salvo) k.cab.s.r = semente;
-  w.k = k;
-  w.sessao = () => { const D = k.cab.acordar(T0 + 6 * 3600e3 + (w.dias || 0) * 86400e3); return D.sessoes[0]; };
-  w.entrar = () => { const x = w.sessao(); w.base = x.de + 500 - s.tempo * 1000; w.passos(25); return x; };
-  w.passos = (n) => { const ev = []; for (let i = 0; i < n; i++) ev.push(...s.passo(1 / 20)); return ev; };
-  w.segundos = (seg) => w.passos(Math.round(seg * 20));
-  return w;
-}
-const prontos = (s, j) => { j.criando = false; j.ciente = true; return j; };
 
 // 2) entra na hora da sessão, como jogador do modo leve, rapaz, com a roupa que a cabeça escolheu
 const w = mundo();
@@ -57,7 +39,8 @@ w.s.amigo('A', { acao: 'buscar', nome: 'kein' });
 ok(a.busca?.has(K.conta), 'a busca pelo nome acha ele');
 w.s.amigo('A', { acao: 'pedirC', c: K.conta });
 ok(a.pedidosEnv.has(K.conta) && !a.amigos.has(K.conta), 'pedido enviado, sem resposta na hora');
-let ev = w.segundos(20);
+let ev = w.segundos(20); // ele lê e digita como gente: se morreu ou estava lutando, a resposta pode passar de 20 s (espera até 60 s)
+for (let i = 0; i < 4 && !ev.some((e) => e.para === 'A' && e.t === 'aviso' && /recusou/.test(e.texto)); i++) ev = ev.concat(w.segundos(10));
 ok(!a.amigos.has(K.conta) && ev.some((e) => e.para === 'A' && e.t === 'aviso' && /recusou/.test(e.texto)), 'estranho: ele recusa');
 
 // 5) conversa no Local (perto) e ele responde no Local
@@ -112,9 +95,12 @@ ok(!!a.time && a.time === j.time, 'aceita o convite para o time');
 // 6b) troca (André 24/12: "tô dando trade para ele, ele não aceita"): amigo dá um item, ele aceita, tranca, confirma e guarda
 {
   a.x = j.x + 1; a.z = j.z; a.troca = null; j.troca = null; a.trocaPedidoT = -99; w.k.alvo = null;
+  // a troca é o assunto aqui, não a luta: começa com vida cheia e sem bicho em volta (lutando, fugir desfaz a troca pela distância)
+  j.vida = j.vidaMax; w.k.recuando = false; for (const e of w.s.inimigos) if (!e.morto && Math.hypot(e.x - j.x, e.z - j.z) < 45) { e.x += 400; e.z += 400; e.alvo = null; }
   const ouroK = j.prog.ouro || 0; a.prog.ouro = 500; const ap0 = P.apreco;
   w.s.troca('A', { acao: 'pedir', com: K.id });
-  w.segundos(2);
+  w.segundos(2); // lutando: avisa "já já" e aceita quando a luta acaba (o pedido vale uns segundos)
+  for (let i = 0; i < 30 && !a.troca && j.pedidoTroca?.ate >= w.s.tempo; i++) w.segundos(1);
   ok(!!a.troca && a.troca === j.troca, 'aceita o pedido de troca do amigo');
   if (a.troca) { w.s.troca('A', { acao: 'ouro', n: 120 }); w.s.troca('A', { acao: 'trancar', v: true }); w.segundos(4); w.s.troca('A', { acao: 'confirmar' }); w.segundos(6); }
   ok((j.prog.ouro || 0) === ouroK + 120 && !j.troca, `troca concluída: o ouro foi para ele (${ouroK} -> ${j.prog.ouro})`);
@@ -143,13 +129,15 @@ ok(!a.amigos.has(K.conta) && !P.amigo && P.apreco < antes && P.magoa > 0, `tirar
   ok(!j.prog.cla || j.prog.nivel >= CLA.fundarNv, 'abaixo do nível de fundar, sem clã');
   j.prog.nivel = Math.max(j.prog.nivel, CLA.fundarNv); j.morto = false; j.vida = j.vidaMax; w.k.claT = -99;
   w.segundos(3);
-  ok(j.prog.cla?.n === K.jogo.cla.nomes[0] && w.k.cab.s.cla === j.prog.cla.n, `fundou o clã (${j.prog.cla?.n})`);
+  ok(K.jogo.cla.nomes.includes(j.prog.cla?.n) && w.k.cab.s.cla === j.prog.cla.n, `fundou o clã com nome sorteado da lista (${j.prog.cla?.n})`);
+  const n0 = j.prog.cla.n; j.prog.cla.n = 'Maré de Aracaju'; w.s.nomeClaKeingeam(j);
+  ok(K.jogo.cla.nomes.includes(j.prog.cla.n) && !K.jogo.cla.nomes.includes('Maré de Aracaju'), `nome que o André não quis vira outro (${j.prog.cla.n})`);
   ok(w.k.cab.s.dia.contou.cla !== undefined && w.k.cab.s.log.some((l) => l.o === 'cla'), `vai contar do clã para os amigos (${w.k.cab.s.dia.contou.cla ? 'já contou' : 'falta contar'})`);
   const salvo = w.s.keingeamParaSalvar(true); ok(salvo?.prog?.cla?.n === j.prog.cla?.n, 'o clã vai no save');
 }
 
 // 9) sai quando a sessão acaba, e o save volta igual
-w.base = ses.ate + 1000 - w.s.tempo * 1000; w.segundos(3);
+w.base = w.k.cab.fimDaSessao(ses).ate + 1000 - w.s.tempo * 1000; w.segundos(3);
 ok(!w.k.j && !w.s.jogadores.has(K.id), 'saiu do mundo quando a sessão acabou');
 const salvo = JSON.parse(JSON.stringify(w.s.keingeamParaSalvar(true)));
 ok(salvo.prog?.nivel === j.prog.nivel && salvo.cabeca?.pessoas?.[a.conta], 'o save leva o progresso e a cabeça');
@@ -165,9 +153,43 @@ ok(JSON.stringify(w2.k.cab.s.pessoas) === JSON.stringify(salvo.cabeca.pessoas) &
 }
 
 // 10) separado dos outros bots: nada do cérebro único conhece ele, e ele não usa o cérebro único
+// 8d) o que ele precisa (pedir favor, André 24/12 10:57): peça vazia, passe na mochila, morrendo direto
+{
+  const W = mundo(); W.entrar(); const k = W.k, jk = k.j, t = W.s.agoraKein();
+  for (const e of W.s.inimigos?.values?.() || []) e.morto = true;
+  jk.prog.equip = {}; jk.prog.mochila = (jk.prog.mochila || []).filter((o) => !o || !/^passe_/.test(o.k));
+  const n1 = W.s.precisaKeingeam(k, t);
+  ok(n1?.tipo === 'equip', `sem peça: pede equipamento (${JSON.stringify(n1)})`);
+  jk.prog.mochila.push({ k: 'passe_caverna', n: 1 });
+  const n2 = W.s.precisaKeingeam(k, t);
+  ok(n2?.tipo === 'dungeon' && n2.coisa === 'Fenda do Warrok', `com passe: chama pra dungeon (${JSON.stringify(n2)})`);
+  k.mortesT = [t - 60e3, t - 30e3, t - 10e3];
+  ok(W.s.precisaKeingeam(k, t)?.tipo === 'ajuda', 'morreu 3 vezes em 20 min: pede ajuda');
+  k.mortesT = [t - 30 * 60e3, t - 25 * 60e3, t - 21 * 60e3];
+  ok(W.s.precisaKeingeam(k, t)?.tipo !== 'ajuda', 'mortes antigas não contam');
+}
+
+// 8c) "Ver clãs" do André (24/12 11:03): o Keingeam aparece na lista, com Ver (câmera) e Ver menu, só olhando; outra conta nada
+{
+  const W = mundo(); W.entrar();
+  const dono = prontos(W.s, W.s.adicionarJogador('Y', 'Yukmei', undefined, { conta: 7 })); dono.testador = true;
+  const outro = prontos(W.s, W.s.adicionarJogador('Z', 'Zé', undefined, { conta: 8 }));
+  const pega = (tipo, para) => W.s.eventos.filter((e) => e.t === tipo && e.para === para).pop();
+  W.s.eventos.length = 0; W.s.cla('Y', { acao: 'clasVer' });
+  const lista = pega('clasVer', 'Y')?.clas || [], kc = lista.find((c) => c.id === 'keingeam');
+  ok(kc && kc.lado === 'chama' && kc.membros[0]?.id === K.id && kc.membros[0]?.lider === 1, 'o clã do Keingeam está no Ver clãs, com ele de líder');
+  W.s.cla('Y', { acao: 'fichaVer', id: K.id });
+  const f = pega('claFicha', 'Y');
+  ok(f && f.rid === K.id && f.bot === 1 && f.prog === W.k.j.prog, 'Ver menu dele abre a ficha (só olhando)');
+  W.s.cla('Y', { acao: 'espiar', id: K.id });
+  ok(dono.espia === W.k.j.id, 'Ver mostra onde ele está');
+  W.s.eventos.length = 0; W.s.cla('Z', { acao: 'clasVer' }); W.s.cla('Z', { acao: 'fichaVer', id: K.id });
+  ok(!pega('clasVer', 'Z') && !pega('claFicha', 'Z'), 'outra conta não vê nada');
+}
+
 {
   const ler = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
-  const meu = ler('shared/keingeam-jogo.js');
+  const meu = ler('shared/keingeam-jogo.js') + ler('shared/keingeam-cidade.js') + ler('shared/keingeam-bolsa.js') + ler('shared/keingeam-forja.js') + ler('shared/keingeam-missoes.js') + ler('shared/keingeam-dungeon.js') + ler('shared/keingeam-viagem.js') + ler('shared/keingeam-guerra.js');
   ok(!/from '\.\/(amiga|regra-bot|cla|revanche)\.js'/.test(meu), 'o jogo dele não importa o cérebro dos bots');
   ok(!/keingeam|KEINGEAM/i.test(ler('shared/amiga.js') + ler('shared/regra-bot.js')), 'o cérebro dos bots não sabe dele');
 }

@@ -27,17 +27,25 @@ jobs:
     # do GitHub ao mesmo tempo: ~4-5 min. Todos os testes continuam rodando.
     # Repositório PRIVADO: uma fatia só, na Oracle (vaga de testes; sem ela, no runner dos builds), sem gastar a cota
     # do GitHub. Público: máquinas do GitHub. Ver ferramentas/runner/LEIAME.md.
+    # 24/12: 10 fatias (eram 6) e tempos-testes.json refeito com o tempo de verdade de todos os testes (140 contavam 20 s e as
+    # fatias saíam tortas: 14 a 24 min). Refazer: node ferramentas/ci/atualizar-tempos.mjs <id do run>.
+    # 24/12 (meta do André: 5 min): 14 fatias (medido: com 10 a rodada levou 6 min; com 14, 5,2, contando a espera por máquina), e os testes de 3-6 min divididos em partes que rodam em paralelo (corridas das
+    # dungeons, passo-mais-leve, escolta-todas-rotas, aliados-robo: arquivo -2/-3 com a outra parte; juntas conferem tudo).
     name: testes (fatia ${{ matrix.fatia }})
     runs-on: ${{ github.event.repository.private && (vars.RUNNER_TESTES || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
     timeout-minutes: 45 # privado roda tudo numa fatia: 19-23 min numa máquina boa; com 30 a lenta cortava (28/11)
     strategy:
       fail-fast: false
       matrix:
-        fatia: ${{ fromJSON(github.event.repository.private && '[1]' || '[1,2,3,4,5,6]') }}
+        fatia: ${{ fromJSON(github.event.repository.private && '[1]' || '[1,2,3,4,5,6,7,8,9,10,11,12,13,14]') }}
     env:
-      TOTAL: ${{ github.event.repository.private && 1 || 6 }}
+      TOTAL: ${{ github.event.repository.private && 1 || 14 }}
       DUNGEON_CLA: desligada # a dungeon diária dos clãs bot (9h-20h de Brasília) não roda nos outros testes; dungeon-cla-bots.mjs liga
       RAID_BOSS: desligada # a raid diária dos bots (20h-22h de Brasília) não roda nos outros testes; raid-boss-bots.mjs liga
+      # 24/12 (André: "rodando em 5 minutos no máximo"): cada teste montava o mundo grande de novo ao abrir (12-30 s, mais da
+      # metade do tempo da verificação). Com a pasta, monta uma vez e os outros leem do disco (shared/mundo-cache.js);
+      # mundo-cache.mjs confere que o lido sai igual ao montado.
+      MUNDO_CACHE: /tmp/mundo-cache
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,14 +55,38 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Testes da fatia (4 em paralelo; o instável ganha uma segunda chance)
+      - name: Cópia do mundo (guardada entre runs; a chave é o conteúdo de shared/)
+        uses: actions/cache@v4
+        with:
+          path: /tmp/mundo-cache
+          key: mundo-${{ hashFiles('shared/**') }}
+      - name: Aquecer a cópia do mundo
+        run: node --input-type=module -e "await import('./shared/index.js')"
+      - name: Testes da fatia (4 em paralelo; quem falha roda de novo sozinho)
         run: |
           mkdir -p /tmp/t
           node ferramentas/ci/fatiar.mjs "$TOTAL" "$(( ${{ matrix.fatia }} - 1 ))" > /tmp/t/_lista
-          INSTAVEIS=" mirar-veiculo "
           # 900 s por teste (24/12): passo-mais-leve leva 364-450 s sozinho e passava de 600 s com 4 em paralelo numa máquina lenta
-          xargs -P 4 -I{} sh -c 'n=$(basename {} .mjs); s=$(date +%s); timeout 900 node {} > /tmp/t/$n.log 2>&1 || { case "'"$INSTAVEIS"'" in *" $n "*) timeout 900 node {} > /tmp/t/$n.log 2>&1 ;; *) false ;; esac; } || echo $n >> /tmp/t/_falhou; echo "$(( $(date +%s) - s )) $n" >> /tmp/t/_tempos' < /tmp/t/_lista
+          xargs -P 4 -I{} sh -c 'n=$(basename {} .mjs); s=$(date +%s); timeout 900 node {} > /tmp/t/$n.log 2>&1 || echo {} >> /tmp/t/_falhou1; echo "$(( $(date +%s) - s )) $n" >> /tmp/t/_tempos' < /tmp/t/_lista
           echo "Mais lentos desta fatia (segundos):"; sort -rn /tmp/t/_tempos | head -n 8
+          # tempo de todos (24/12): ferramentas/ci/atualizar-tempos.mjs lê estas linhas dos logs e refaz tempos-testes.json
+          echo "::group::Tempo de cada teste"; sort -rn /tmp/t/_tempos | sed "s/^/TEMPO /"; echo "::endgroup::"
+          # 24/12 (André: "eu não aguento mais"): quem falhou no meio dos 4 em paralelo roda de novo SOZINHO, com a máquina
+          # livre. Erro de verdade falha de novo e fica vermelho; se passar, fica um aviso amarelo com o nome (instável: conserte
+          # o teste: ver agentes/setor_codigo.md, "Teste instável"). As travas do cérebro nunca ganham segunda chance.
+          TRAVAS=" regra-unica-bots trava-cerebro-unico "
+          touch /tmp/t/_falhou1
+          for f in $(cat /tmp/t/_falhou1); do
+            n=$(basename $f .mjs)
+            cp /tmp/t/$n.log /tmp/t/$n.1.log
+            case "$TRAVAS" in *" $n "*) echo $n >> /tmp/t/_falhou; continue ;; esac
+            if timeout 900 node $f > /tmp/t/$n.log 2>&1; then
+              echo "::warning title=Teste instável (passou na 2ª, sozinho)::$n: $(grep -m1 -E 'FALHOU|Error' /tmp/t/$n.1.log | cut -c1-200)"
+              echo "----- $n (1ª vez, falhou) -----"; tail -n 15 /tmp/t/$n.1.log
+            else
+              echo $n >> /tmp/t/_falhou
+            fi
+          done
           if [ -s /tmp/t/_falhou ]; then
             for n in $(cat /tmp/t/_falhou); do echo "::error title=Teste falhou::$n"; echo "----- $n -----"; tail -n 30 /tmp/t/$n.log; done
             exit 1

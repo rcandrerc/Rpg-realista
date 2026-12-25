@@ -32,7 +32,7 @@ export const Guerra = {
     // área inicial (André 2026-12-02): entre o Rio Claro e o Rio dos Juncos, da cordilheira até a costa (dados.js
     // ZONA_INICIAL). Vale igual para jogador e todo bot: ninguém ataca nem é atacado ali; o rio e o mar são combate
     if (naZonaInicial(x, z)) return true;
-    // base de clã (André 2026-12-09: "dentro da base não pode atacar"): o centro e os lotes abertos de toda base, de jogador
+    // cidade do clã (André 2026-12-09: "dentro da base não pode atacar"): a terra inteira de toda cidade, de jogador
     // e de bot, com a lenha em dia (dados.js naBaseSegura, a mesma área que já segurava os monstros); base fria não protege
     if (naBaseSegura(x, z)) return true;
     for (const t of TOTENS.lista) if (Math.abs(t.x - x) < W.totem && Math.abs(t.z - z) < W.totem && Math.hypot(t.x - x, t.z - z) < W.totem) return true;
@@ -87,7 +87,7 @@ export const Guerra = {
       for (const o of this.jogadores.values()) {
         // o outro pode estar dentro da vila (André 2026-11-22: "o Rufo estava na vila e eu passei fora, não acionou
         // alarme"): avisa de quem é da outra raça e passou da Trégua, mesmo na zona segura dele
-        if (o === j || o.tipo !== 'jogador' || !this.outraRaca(o, j) || (o.prog?.nivel | 0) <= W.tregua || o.morto || o.criando || o.pvp || this.naCaverna(o)) continue;
+        if (o === j || o.tipo !== 'jogador' || !this.outraRaca(o, j) || (o.prog?.nivel | 0) <= W.tregua || o.morto || o.criando || this.entrando(o) || o.pvp || this.naCaverna(o)) continue;
         const d = dist(o, j); if (d > W.alerta) continue;
         const k = o.conta || o.id; if (this.tempo < (A[k] ?? -1e9) + W.alertaEntre) continue;
         A[k] = this.tempo;
@@ -99,7 +99,7 @@ export const Guerra = {
     for (const ctx of this.amigosIa) {
       const a = ctx.amiga; if (!a || a.morto || !FALAS_GUERRA[chaveGuerra(ctx.AMIGA)]) continue;
       for (const o of this.jogadores.values()) {
-        if (o === a || o.morto || o.criando || !this.outraRaca(a, o) || (o.prog?.nivel | 0) <= W.tregua || dist(o, a) > W.ve * 0.75) continue;
+        if (o === a || o.morto || o.criando || this.entrando(o) || !this.outraRaca(a, o) || (o.prog?.nivel | 0) <= W.tregua || dist(o, a) > W.ve * 0.75) continue;
         const m = ctx.memGuerra(a, o); if (this.tempo - (m.vistoT ?? -1e9) < W.avistar) continue;
         m.vistoT = this.tempo; m.n = (m.n | 0) + 1;
         ctx.falaGuerra('avista', o);
@@ -421,6 +421,8 @@ export const Guerra = {
     const veic = this.veiculoDaEmboscada(dono, E.k);
     if (veic) { E.x = veic.x; E.z = veic.z; }
     else if (!dono.morto && E.k === 'costas') { E.x = dono.x; E.z = dono.z; }
+    // o alvo entrou na zona segura (a cidade do clã...): o bot desiste ali, não entra atrás (André 2026-12-24)
+    if (this.zonaSeguraGuerra((veic || dono).x, (veic || dono).z)) { this.pularDoNavioAmiga(j); return fim(); }
     // no navio: fica no convés (anda com ele) batendo no casco; avariado, tira um pack do porão (E.saque s) e pula no mar
     if (E.k === 'navio') {
       if (!veic) return fim();
@@ -439,7 +441,7 @@ export const Guerra = {
     // em terra: pack no chão perto (caiu do carrinho quebrado ou de quem morreu)? pega e foge
     if (!j.prog.pack) {
       let pg = null, pd = 22;
-      for (const o of this.packsChao || []) { if (o.fica) continue; const d = Math.hypot(o.x - E.x, o.z - E.z); if (d < pd) { pd = d; pg = o; } } // palete: só o clã dono
+      for (const o of this.packsChao || []) { if (o.fica || this.zonaSeguraGuerra(o.x, o.z)) continue; const d = Math.hypot(o.x - E.x, o.z - E.z); if (d < pd) { pd = d; pg = o; } } // palete: só o clã dono
       if (pg) {
         const d = Math.hypot(pg.x - j.x, pg.z - j.z);
         if (d > PACK_REGRAS.pegar - 0.3) { j.montado = null; this.irDireto(j, pg.x, pg.z, true); return true; }

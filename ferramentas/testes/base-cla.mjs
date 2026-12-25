@@ -31,12 +31,14 @@ const p = a.prog, c = p.cla;
 const r = s.mapa.npcs.find((n) => n.funcao === 'recrutador');
 c.nv = 3; a.x = r.x + 1; a.z = r.z;
 s.cla('A', { acao: 'recrutar', tier: 'recruta' }); s.cla('A', { acao: 'recrutar', tier: 'recruta' }); ev();
-a.x = T.x + 10; a.z = T.z;
-s.cla('A', { acao: 'base' });
+a.x = T.x + 10; a.z = T.z; c.nv = 2;
+s.cla('A', { acao: 'base' }); c.nv = 3;
 ok(/totem/.test(avisos()) && !s.baseDe(a), 'fundar perto do totem: recusa e diz por quê');
 a.x = pc.x; a.z = pc.z;
 s.cla('A', { acao: 'base' });
-const B = s.baseDe(a);
+ok(/área PvP/.test(avisos()) && !s.baseDe(a), 'cidade Nv 3 na zona segura: recusa e diz por quê (André 2026-12-24)');
+c.nv = 2; s.cla('A', { acao: 'base' }); // funda no Nv 2 (pode) e evolui, só para o teste
+const B = s.baseDe(a); c.nv = 3; if (B) { B.nv = 3; s.refazerBases(); s.avisarBases(); }
 ok(B && B.x === pc.x && B.nv === 3, 'base fundada onde o líder está, no nível do clã');
 const L1 = s.loteDe(a);
 ok(L1?.def.baseK === B.k && L1.def.x1 === L1.def.x0 && s.areaBase(L1)?.cidade === 1, 'o lote 1 do líder não tem área: ele constrói na terra da cidade inteira');
@@ -238,8 +240,12 @@ ok(!Object.values(bg.donos).length, 'os membros do clã bot não ganham lote (ci
   const antes = alturaMontanha(p.x + 20, p.z - 20);
   s9.cla('G', { acao: 'base', x: p.x, z: p.z });
   const C = s9.chaoBases[s9.baseDe(g).k];
-  let mx = 0; for (let dx = -30; dx <= 30; dx += 5) for (let dz = -30; dz <= 30; dz += 5) mx = Math.max(mx, Math.abs(alturaMontanha(p.x + dx, p.z + dz) - C.y));
-  ok(C.y != null && mx < 0.6, `o chão da base fica nivelado (desvio ${mx.toFixed(2)} m, com a ondinha)`);
+  // perto da estrada, do mar e do rio o chão volta ao de antes (estrada intocável, André 2026-12-24:
+  // ferramentas/testes/estrada-intocavel.mjs): aqui só o que fica longe deles
+  const { distEstrada, fatorEstrada } = await import('../../shared/terrapleno.js'), { gradeDoMundo, alturaOrigGrade } = await import('../../shared/relevo.js');
+  const GG = gradeDoMundo(), DD = distEstrada(GG), longe = (x, z) => { const i = Math.floor((x - GG.x0) / GG.passo), j = Math.floor((z - GG.z0) / GG.passo); for (let a = 0; a <= 1; a++) for (let b = 0; b <= 1; b++) { const k = (j + b) * GG.nx + i + a; if (fatorEstrada(GG, DD[k], C.y - alturaOrigGrade(k)) < 1) return false; } return true; };
+  let mx = 0, vistos = 0; for (let dx = -30; dx <= 30; dx += 5) for (let dz = -30; dz <= 30; dz += 5) if (longe(p.x + dx, p.z + dz)) { vistos++; mx = Math.max(mx, Math.abs(alturaMontanha(p.x + dx, p.z + dz) - C.y)); }
+  ok(C.y != null && mx < 0.6, `o chão da base fica nivelado (desvio ${mx.toFixed(2)} m, com a ondinha, em ${vistos} pontos longe de estrada e água)`);
   ok(C.estrada.length > 3, `a base ganha estrada até a estrada mais perto (${C.estrada.length} pontos)`);
   let sl = 0; for (let i = 1; i < C.estrada.length; i++) { const a = C.estrada[i - 1], b = C.estrada[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d > 0.5) sl = Math.max(sl, Math.abs(b[2] - a[2]) / d); }
   ok(sl < 0.3, `a estrada não tem rampa de penhasco (${(sl * 100).toFixed(0)}% no pior trecho)`);
@@ -291,7 +297,8 @@ ok(!Object.values(bg.donos).length, 'os membros do clã bot não ganham lote (ci
   const q = acharLugarBase(-6, 1, 'chama', []);
   const l = s2.adicionarJogador('L', 'Lia', undefined, { conta: 77 });
   l.criando = false; l.ciente = true; l.prog.ouro = 90000; l.prog.nivel = 40; l.x = q.x; l.z = q.z;
-  s2.cla('L', { acao: 'fundar', nome: 'Forno' }); l.prog.cla.nv = 3; s2.cla('L', { acao: 'base' });
+  s2.cla('L', { acao: 'fundar', nome: 'Forno' }); s2.cla('L', { acao: 'base' }); // Nv 3+ não funda na zona segura (André 2026-12-24): evolui depois, só no teste
+  { const B = s2.baseDe(l); l.prog.cla.nv = B.nv = 3; s2.refazerBases(); }
   const B2 = s2.baseDe(l), L2 = s2.loteDe(l), A = s2.areaBase(L2);
   ok(A && A.x1 - A.x0 > 15, 'o lote do líder ganha a terra da cidade');
   const pega = (k) => { l.prog.mochila[0] = { k: 'obra_' + k, n: 1 }; };

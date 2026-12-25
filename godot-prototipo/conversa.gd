@@ -358,7 +358,7 @@ func _abrir(n: Dictionary, toque: bool) -> void:
 	m.mov.ry_mira = null
 	m.heroi.rotation.y = ry
 	var nome := str(n.get("nome", ""))
-	nome_ui.text = nome.get_slice(",", 0)
+	nome_ui.text = Idioma.frase(nome.get_slice(",", 0))
 	var papel := nome.get_slice(",", 1).strip_edges() if nome.contains(",") else ""
 	papel_ui.text = Idioma.frase((papel.substr(0, 1).to_upper() + papel.substr(1)) if papel != "" else "") # "O ferreiro"
 	var falas: Array = n.get("falas", [])
@@ -609,8 +609,8 @@ func escolher(a: String) -> void:
 func _janela_cidade(n: Dictionary) -> void:
 	npc = n
 	var r: Array = m.base_cla.opcoes_cidade(n)
-	nome_ui.text = str(n.get("nome", "")).get_slice(",", 0)
-	papel_ui.text = str(n.get("nome", "")).get_slice(",", 1).strip_edges()
+	nome_ui.text = Idioma.frase(str(n.get("nome", "")).get_slice(",", 0))
+	papel_ui.text = Idioma.frase(str(n.get("nome", "")).get_slice(",", 1).strip_edges())
 	fala_ui.text = Idioma.frase(str(r[0]))
 	_itens_passe(false)
 	for c in opcoes.get_children():
@@ -700,7 +700,7 @@ func abrir_amiga(aid: String) -> void:
 	if indo != null:
 		indo = null
 	npc = n
-	nome_ui.text = str(n.nome).get_slice(",", 0)
+	nome_ui.text = Idioma.frase(str(n.nome).get_slice(",", 0))
 	var papel := str(n.nome).get_slice(",", 1).strip_edges() if str(n.nome).contains(",") else ""
 	papel_ui.text = Idioma.frase((papel.substr(0, 1).to_upper() + papel.substr(1)) if papel != "" else "")
 	fala_ui.text = "..."
@@ -1010,7 +1010,7 @@ func _slot_item(k: String, conta: String, cor: Color, nome := "") -> Control:
 		nome = _nome_item(k)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 2)
-	col.tooltip_text = nome
+	col.tooltip_text = Idioma.frase(nome)
 	var caixa := PanelContainer.new()
 	caixa.add_theme_stylebox_override("panel", Menu.caixa(Menu.FUNDO3, cor.darkened(0.2), 2, 7))
 	caixa.custom_minimum_size = Vector2(54, 50)

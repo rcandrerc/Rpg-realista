@@ -7,6 +7,7 @@
 import { Simulacao, MAPA_CLAREIRA, CIDADE } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import { BOT_DESTRAVA, pontoDestrava, relatorioTeleportes, zerarTeleportes, registrarTeleporte, teleportesParaSalvar, carregarTeleportes } from '../../shared/regra-bot.js';
+import { custoMs } from '../ci/custo.mjs';
 import './_relogio-fixo.mjs';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -14,8 +15,8 @@ const s = new Simulacao(MAPA_CLAREIRA);
 const pc = acharLugarBase(-6, 1, 'chama', []);
 const a = s.adicionarJogador('A', 'André', undefined, { conta: 1 });
 a.criando = false; a.ciente = true; a.prog.ouro = 90000; a.prog.nivel = 80; a.x = pc.x; a.z = pc.z;
-s.cla('A', { acao: 'fundar', nome: 'Brasil' }); a.prog.cla.nv = 6; a.prog.cla.cofre = 99999;
-s.cla('A', { acao: 'base' });
+s.cla('A', { acao: 'fundar', nome: 'Brasil' }); a.prog.cla.cofre = 99999;
+s.cla('A', { acao: 'base' }); { const B = s.baseDe(a); a.prog.cla.nv = B.nv = 6; s.refazerBases(); } // Nv 3+ não funda na zona segura (André 2026-12-24): evolui depois, só no teste
 const B = s.baseDe(a); // a Casa do Governador em obra: um bloco fechado (pronta ela é de entrar, com o salão livre por dentro)
 const x = s.amigosIa.find((y) => y.AMIGA.terreno) || s.amigosIa[0];
 x.amigaEntrar('A', false);
@@ -62,10 +63,15 @@ zerarTeleportes();
   for (let i = 0; i < 60 / 0.05 && !chegou; i++) { const an = { x: j.x, z: j.z }; s.passo(0.05); t += 0.05; if (Math.hypot(j.x - an.x, j.z - an.z) > 1.5) pulou = true; if (Math.hypot(alvo.x - j.x, alvo.z - j.z) < 1.2) chegou = t; }
   ok(chegou != null && !pulou && (s.teleportes | 0) === 0, `contorna a casa andando: chegou do outro lado em ${chegou?.toFixed(1)} s, sem teleporte (${s.teleportes | 0}), ${x.contornos} contorno(s)`);
   // e o caminho é achado em pouco tempo (é só quando ele trava)
-  // melhor de 3 lotes de 20: o limite é o custo do cálculo, não a fila da máquina do GitHub (4 testes juntos; deu 8.3-9.2 ms lá e 2.7-3 ms aqui)
-  let ms = Infinity;
-  for (let k = 0; k < 3; k++) { const t0 = performance.now(); for (let i = 0; i < 20; i++) { j.ia.contornoDe = null; Object.assign(j, { x: de.x, z: de.z }); x.contornoAmiga(j, alvo); } ms = Math.min(ms, (performance.now() - t0) / 20); }
+  // medido em TRABALHO (24/12, ferramentas/ci/custo.mjs): o limite é o custo do cálculo, não a fila da máquina do GitHub
+  // (4 testes juntos; o relógio deu 8.3-9.8 ms lá e 2.7-3 ms aqui, com o mesmo código)
+  const ms = custoMs(() => { j.ia.contornoDe = null; x.contornoPasso = null; Object.assign(j, { x: de.x, z: de.z }); x.contornoAmiga(j, alvo); }, { n: 10, lotes: 7 });
   ok(ms < 8, `achar o contorno custa ${ms.toFixed(2)} ms`);
+  // um contorno por passo do servidor, somando todos os bots (relatório 9h 24/12: o passo segurava 100-200 ms numa cidade
+  // cheia): o segundo no mesmo passo espera o próximo ('espera'), sem pular nem desviar
+  j.ia.contornoDe = null; x.contornoPasso = null; Object.assign(j, { x: de.x, z: de.z }); x.contornoAmiga(j, alvo);
+  j.ia.contornoDe = null; ok(x.contornoAmiga(j, alvo) === 'espera', 'dois contornos no mesmo passo: o segundo espera o próximo');
+  x.contornoPasso = null;
 }
 // 6) a ESTRADA por baixo de um prédio (relatório das 9h de 23/12: a cidade da Guarda da Chama construída em cima da estrada,
 //    -300,40 e -310,0, com o "destrava: degrau" pulando o bot de telhado em telhado): a rota da viagem atravessa a Casa do

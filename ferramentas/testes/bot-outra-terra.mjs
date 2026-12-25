@@ -40,7 +40,8 @@ ok(chegou, `desceu na Ilha do Meio (${Math.round(b.x)}, ${Math.round(b.z)}; camp
 let noCampo = false;
 for (let i = 0; i < 20 * 300 && !noCampo; i++) {
   dia(); s.passo(0.05); if (b.morto) { b.morto = false; b.vida = b.vidaMax; }
-  if (Math.hypot(b.x - c.x, b.z - c.z) < (c.r || 12) + 16) noCampo = true;
+  // chegou = está caçando no campo; caçando, ele corre atrás do bicho até uns 25 m do centro (o campo da ilha tem r 9)
+  if (Math.hypot(b.x - c.x, b.z - c.z) < (c.r || 12) + 16 || (b.ia.av?.fase === 'cacar' && b.ia.av.c === c && Math.hypot(b.x - c.x, b.z - c.z) < (c.r || 12) + 30)) noCampo = true;
   if (b.ia.av?.fase !== 'ir' && b.ia.av?.fase !== 'cacar') b.ia.av = { fase: 'ir', c, coleta: null, ate: s.tempo + 9999 };
 }
 ok(noCampo, 'chegou ao campo da ilha');

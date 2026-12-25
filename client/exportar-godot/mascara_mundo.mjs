@@ -40,7 +40,10 @@ export function gerarMascaraMundo(G, estradas, M, cavernas = []) {
         const k = pz * W + px; if (v > R[k]) R[k] = v;
       }
   };
-  for (const E of estradas) for (const [cx, cz] of E.curva) pintar(cx, cz, (E.larg || 4) / 2);
+  // 2026-12-24 (print do André na chegada da estradinha da cidade): com 2 m por pixel a trilha de 2,6 m caía entre os
+  // pixels e virava uma fila de manchas; com 3,4 m ela sai contínua (só a pintura; o chão e o andar não mudam)
+  const minimo = ESC > 1 ? 1.7 : 0;
+  for (const E of estradas) for (const [cx, cz] of E.curva) pintar(cx, cz, Math.max((E.larg || 4) / 2, minimo));
   // 2026-12-08 (revisão do mapa): estrada do mundo que termina dentro do mapa de hoje a poucos metros de uma trilha dele
   // (e_leste parava na grama, 13 m antes da trilha): uma ponta de terra curva, afinando da largura da estrada até a da
   // trilha, liga as duas. Só a pintura do chão: a altura e o andar não mudam (o trecho já é andável).

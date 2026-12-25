@@ -16,17 +16,27 @@ uniform float meio_fio = 0.55; // a pedra vai até aqui (m da beirada); daqui pa
 uniform float faixa_terra = 0.8; // largura (m) da terra que some na grama nas trilhas (aqui 70% dela)
 uniform float torto = 0.35; // quanto a borda da terra entra e sai (m)
 uniform vec3 grama_pisada : source_color = vec3(0.36, 0.42, 0.2);
+uniform float clareia = 1.0; // a terra um pouco mais clara (vila inicial: 1.1)
 // PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
 // com 2 o shader não compila e a malha some). A beira (UV2.x) vem pronta no fragment.
 varying vec3 mundo;
 
+// FPS (André 2026-12-24: "a minha performance na minha cidade é melhor do que na vila"): o sorteio de cada canto do
+// ruído era fract(sin(...) * 43758.5), 4 senos por ruído e 7 a 12 ruídos por ponto, em camadas transparentes por cima
+// do chão (o chão pisado tem 27 m de raio: quase a tela toda na vila). Agora o sorteio sai só de multiplicações (o
+// hash de Inigo Quilez): o mesmo jeito de ruído (média, espalhamento e manchas iguais), só as manchas em outro lugar.
+// No PC (llvmpipe) o custo a mais deste shader sobre um material simples caiu ~90%
+float sorteio(vec2 p) {
+	p = 50.0 * fract(p * 0.3183099 + vec2(0.71, 0.113));
+	return fract(p.x * p.y * (p.x + p.y));
+}
 float ruido(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	vec2 u = f * f * (3.0 - 2.0 * f);
-	float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5);
-	float b = fract(sin(dot(i + vec2(1, 0), vec2(127.1, 311.7))) * 43758.5);
-	float c = fract(sin(dot(i + vec2(0, 1), vec2(127.1, 311.7))) * 43758.5);
-	float d = fract(sin(dot(i + vec2(1, 1), vec2(127.1, 311.7))) * 43758.5);
+	float a = sorteio(i);
+	float b = sorteio(i + vec2(1, 0));
+	float c = sorteio(i + vec2(0, 1));
+	float d = sorteio(i + vec2(1, 1));
 	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 void vertex() {
@@ -38,7 +48,7 @@ void fragment() {
 	vec2 wl = w;
 	float n = ruido(wl * 0.55) * 0.55 + ruido(wl * 1.9 + 4.7) * 0.3 + ruido(wl * 6.0) * 0.15;
 	vec3 terra = texture(terra_tex, w / 3.2).rgb * mix(0.72, 0.9, ruido(wl * 0.8 + 9.1));
-	terra = mix(terra, vec3(dot(terra, vec3(0.3, 0.59, 0.11))), 0.35) * vec3(1.0, 0.96, 0.9); // terra batida, menos laranja
+	terra = mix(terra, vec3(dot(terra, vec3(0.3, 0.59, 0.11))), 0.35) * vec3(1.0, 0.96, 0.9) * clareia; // terra batida, menos laranja
 	// a terra de fora: quanto mais perto da grama, mais esverdeada (grama pisada) e mais transparente
 	float fora = so_terra > 0.5 ? beira : min(beira, meio_fio);
 	float d = fora + (n - 0.5) * 2.0 * torto;

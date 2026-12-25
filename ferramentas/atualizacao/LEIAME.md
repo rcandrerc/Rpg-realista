@@ -21,7 +21,9 @@ para trás de duas trocas de completo, ou base passando de 300 MB (`BASE_MAX`; a
 menor). Os arquivos da ponte ficam no release até o próximo completo. APK casca de antes de 2026-11-16 ignora a ponte
 e baixa o jogo inteiro, como antes. APK novo só para mudar `inicio.gd`, `project.godot`, plugins Android ou a versão do Godot.
 
-Onde fica: release **conteudo** (privado, fonte da verdade) e cópia no site pelo `pages.yml`. Com o secret
+Onde fica: release **conteudo** (privado, fonte da verdade) e cópia no site pelo `pages.yml`. O `baixar-conteudo.sh`
+confere a cópia antes de publicar: faltou arquivo, tenta de novo e depois barra (o site fica na versão anterior e a
+publicação seguinte cobre). Com o secret
 `ORACLE_PAR` (link pré-autenticado de escrita do balde) e a variável `ORACLE_URL` (endereço público do balde
 `Aethra-jofo`, Oracle Object Storage grátis: 20 GB e 10 TB de download por mês), os arquivos sobem também para a
 Oracle e o `conteudo.json` (campo `url_base`) manda o app baixar de lá. O `conteudo.json` continua no site.
@@ -113,3 +115,22 @@ antigo mostra a barra parando antes do fim e pulando para o próximo arquivo (s�
 O completo e os deltas que já estavam no balde crus (o completo 2720 subiu antes do gzip: 415 MB) são recompactados
 no próximo build sem trocar de completo: o script olha o cabeçalho de cada um e, sem `content-encoding: gzip`, sobe de
 novo compactado (mesmo sha256, o `conteudo.json` não muda). O 2720 cai para ~190 MB de download.
+
+## Jogo inteiro de novo (2026-12-24, André: "tá mandando baixar tudo de novo")
+
+O app 5890 pediu ~500 MB no celular do André. Duas causas somadas:
+
+1. **Modelo igual contado como mudado.** O exportador grava as imagens dentro do `.glb` na ordem em que ficam prontas, e
+   ela muda a cada build. Conteúdo igual, bytes em outra ordem: 9 a 12 corpos reimportavam e iam em cada delta que
+   exportava modelos (5873: 66 MB, 5886: 85 MB, 5887: 87 MB). `ferramentas/apk/glb-ordem.mjs` grava sempre na mesma ordem e
+   compara sem contar a ordem, no job "modelos" e de novo no "pacote". Teste: `ferramentas/testes/glb-ordem.mjs`.
+2. **Limite de 300 MB no celular** (`BASE_MAX`, `inicio.gd`, dentro do APK): a ponte guarda os deltas velhos e, passando
+   do limite, baixa o completo. `godot-prototipo/juntar_atualizacoes.gd` junta esses deltas num pacote só com a versão mais nova
+   de cada arquivo, com o jogo aberto, e zera a conta. Chega por atualização, sem APK novo. Teste:
+   `ferramentas/testes/juntar_atualizacoes.gd`.
+3. **Build velho publicado por cima do novo** (no mesmo dia, 17:40). A fila do pacote anda por ordem de chegada: o 5924
+   exportou modelos, chegou depois do 5925 e desfez a vila; o 5930 mandou tudo de novo (19 MB por vez, 38 MB à toa).
+   O `publicar-conteudo.sh` agora não publica se a versão no ar é maior. Teste: `ferramentas/testes/atualizacao-em-ordem.mjs`.
+
+Ainda baixa o completo: instalação nova e celular que ficou sem abrir enquanto saíram dois completos novos (a ponte só
+liga o último ao novo). Delta grande sem motivo: veja a lista do pacote (nomes e md5) e "Modelos que mudaram" no log.

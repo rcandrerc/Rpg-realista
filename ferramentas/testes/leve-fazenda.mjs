@@ -1,5 +1,6 @@
 // Jogo leve, etapa 6 (André 2026-11-26): pescar no spot à vista e a aba Fazenda (grade do terreno/base) com as mesmas
 // mensagens e regras do jogo. Uso: node ferramentas/testes/leve-fazenda.mjs
+import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import { PESCA } from '../../shared/dados.js';
@@ -36,7 +37,7 @@ const vis = s.spotsLeve(a); ok(vis.every(([, d]) => d <= 40), 'sem Radar só vê
 // ---- fazenda: base do clã
 const pc = acharLugarBase(-6, 1, 'chama', Object.values(s.basesCla)); a.morto = false; a.vida = a.vidaMax;
 a.x = pc.x; a.z = pc.z;
-s.cla('A', { acao: 'fundar', nome: 'Ruivas' }); a.prog.cla.nv = 3; s.cla('A', { acao: 'base' });
+s.cla('A', { acao: 'fundar', nome: 'Ruivas' }); s.cla('A', { acao: 'base' }); { const B = s.baseDe(a); a.prog.cla.nv = B.nv = 3; s.refazerBases(); } // Nv 3+ não funda na zona segura (André 2026-12-24): evolui depois, só no teste
 const L = s.loteDe(a);
 ok(!!L, `tem lote (base) ${avisos.slice(-3).join(' | ')}`);
 let Z = s.fazendaLeve(a);

@@ -11,8 +11,8 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
-import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot, materialEvoluirClaBot, EVOLUIR_BOT, materialPasseClaBot, DUNGEON_CLA } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
-import { nivelBonusCidade } from './cidade.js';
+import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, milhoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot, materialEvoluirClaBot, EVOLUIR_BOT, materialPasseClaBot, DUNGEON_CLA } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { nivelBonusCidade, zonaCidade, raioCidade, raioUsado } from './cidade.js';
 import { baseDoClaDe } from './regra-bot.js'; // o Bônus do clã só vale o nível que a cidade sustenta
 import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, VILAS_MUNDO, LIA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla, CIDADE } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
@@ -340,7 +340,7 @@ export const Cla = {
       ...(c.disp?.some((d) => d.ate > Date.now()) ? { disp: c.disp.filter((d) => d.ate > Date.now()).map((d) => ({ id: d.r.id, nome: d.r.nome, nv: d.r.nv, taxa: taxaVolta(d.r) })) } : {}), // chamar de volta (10 min)
       dsp: this.despensaInfo(c.dsp, this.bauDoCla({ conta: j.conta })?.itens || null, 1 + c.m.length, Bs), // Despensa e lenha (DESPENSA)
       gu: this.guerraInfo?.(j, c.m.map((m) => vivos.get(m.id) || { nome: m.nome, prog: this.npcSalvos?.get(m.id)?.prog || null })) || null, // Patente de Guerra: aba Guerra (shared/patente.js)
-      rec, log: c.log.slice(-10).reverse(), dep: CLA.deposito, clas: this.clasNpcInfo(j), base: this.baseInfo?.(j) || null, jantar: this.jantarResumo?.(j) || null,
+      rec, log: c.log.slice(-10).reverse(), dep: CLA.deposito, clas: this.clasNpcInfo(j), base: this.baseInfo?.(j) || null, ...(this.basesGuardadas?.[this.chaveBase?.(j)] ? { baseRec: 1 } : {}), jantar: this.jantarResumo?.(j) || null,
       baseNiveis: CLA.base.mapa.map((bl, i) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: CIDADE.semTaxa ? 0 : N.taxa })) };
   },
   // pedido do app: { acao: 'fundar' | 'recrutar' | 'dispensar' | 'depositar' | 'sacar' | 'ver' | 'funcao', nome, tier, id, ouro, fn }
@@ -360,7 +360,7 @@ export const Cla = {
     // "Ver clãs" (André 2026-12-01: "isso é só pra mim... quero poder ver qualquer clã"): só a conta do André (j.testador,
     // CONTA_TESTE.verClas) lista os clãs bot e usa "Ver" e "Ver menu" em qualquer membro deles, só olhando. Outra conta: nada
     if (m.acao === 'espiar' && !m.id) { j.espia = null; return; } // parar de ver (qualquer conta, com ou sem clã)
-    if (m.acao === 'clasVer' || ((m.acao === 'espiar' || m.acao === 'fichaVer') && m.id && this.claNpcDe(String(m.id)))) {
+    if (m.acao === 'clasVer' || ((m.acao === 'espiar' || m.acao === 'fichaVer') && m.id && (this.claNpcDe(String(m.id)) || this.ehKeingeamId?.(m.id)))) {
       if (j.testador && CONTA_TESTE.verClas) return this.verClasBot(j, m, aviso);
       if (m.acao === 'clasVer') return;
     }
@@ -469,6 +469,7 @@ export const Cla = {
       return this.avisarProg(j);
     }
     if (m.acao === 'melhorar') {
+      if (this.basesGuardadas?.[this.chaveBase?.(j)]) return aviso('Coloque a cidade do clã no mapa antes de subir de nível');
       const r = this.subirCla({ nv: c.nv || 1, nvLider: j.prog.nivel | 0, raca: this.racaDe(j), ouro: c.cofre, fontes: [this.bauDoCla({ conta: j.conta })?.itens, j.prog.mochila].filter(Boolean), base: this.baseDe?.(j) });
       if (r.falta) return aviso(r.falta);
       c.cofre -= r.N.ouro; r.tirar();
@@ -536,6 +537,7 @@ export const Cla = {
   // o Bônus do clã (CLA.bonus por nível, até CLA.max): { dano, xp }; null fora de clã
   bonusCla(j) {
     const nv = Math.min(CLA.max, this.nivelClaDe(j) | 0); if (nv < 1) return null;
+    if (this.basesGuardadas?.[this.chaveClaDe?.(j)]) return null; // a cidade está recolhida: nenhum prédio no chão
     const n = Math.min(nv, nivelBonusCidade(baseDoClaDe(this, j))); // só vale o nível que a cidade sustenta com os prédios pedidos
     if (n < 1) return null;
     return { dano: Math.round(CLA.bonus.dano * n * 1e4) / 1e4, xp: Math.round(CLA.bonus.xp * n * 1e4) / 1e4 };
@@ -1779,7 +1781,8 @@ export const Cla = {
       this.lotes.delete(lid); this.lotesMudados?.delete(lid); this.lotesSoltos?.add(lid);
       this.evento({ t: 'lote', lote: lid, dono: null });
     }
-    if (this.basesCla) for (const k of bases) { delete this.basesCla[k]; if (this.basesDesenho) delete this.basesDesenho[k]; }
+    for (const [lid, L] of [...(this.lotesGuardados || [])]) if (bases.has(L.def?.baseK)) { this.lotesGuardados.delete(lid); this.lotesMudados?.delete(lid); this.lotesSoltos?.add(lid); } // cidade recolhida
+    if (this.basesCla) for (const k of bases) { delete this.basesGuardadas?.[k]; delete this.basesCla[k]; if (this.basesDesenho) delete this.basesDesenho[k]; }
     this.evento({ t: 'meuLote', para: j.id, lote: '' });
     this.refazerSolidosLotes?.(); this.avisarBases?.();
     this.salvarClasNpc();
@@ -2133,7 +2136,9 @@ export const Cla = {
     };
     return CLAS_NPC.map((C) => {
       const E = this.clasNpc?.[C.id] || {}, ctxs = this.amigosIa.filter((x) => x.AMIGA.id === C.lider || x.AMIGA.clanpc === C.id || (C.membros || []).includes(x.AMIGA.id));
-      return { id: C.id, nome: C.n, raca: C.raca || null, nv: E.nv | 0, cofre: E.cofre | 0, recrutas: (E.m || []).length, contrataMin: E.prox ? Math.round((E.prox - Date.now()) / 60000) : null, cofreBaixo: E.m ? this.cofreBaixoNpc(C, E) : null, carNao: E.carNao || null, carMat: this.carMatNpc(C, E), log: (E.log || []).slice(-6), rotasStats: this.statsRotasNpc(E), comb: this.combDiagNpc(C, E), caravana: E.car ? { fase: E.car.fase, A: E.car.A, B: E.car.B, feitos: E.car.feitos, entregues: E.car.entregues } : null,
+      // a cidade no mundo: lugar, zona, raio da terra e até onde os prédios chegam (usa > raio = tem prédio fora do limite); null = sem cidade no chão
+      const B = this.basesCla?.['n' + C.id], cidade = B ? { x: B.x, z: B.z, zona: zonaCidade(B.x, B.z), raio: raioCidade(B), usa: raioUsado(B), predios: (B.cidade?.pr || []).length, totem: ((p) => (!p ? 'não tem' : p.obra > 0 ? `em obra (${Math.ceil(p.obra)} h${p.f && Object.keys(p.f).length ? ', falta ' + JSON.stringify(p.f) : ''})` : 'pronto'))((B.cidade?.pr || []).find((p) => p.t === 'totem')), falta: this.requisitosEraCidade?.(B)?.filter((q) => !q[1]).map((q) => q[0]) || null } : null;
+      return { id: C.id, nome: C.n, cidade, raca: C.raca || null, nv: E.nv | 0, cofre: E.cofre | 0, recrutas: (E.m || []).length, contrataMin: E.prox ? Math.round((E.prox - Date.now()) / 60000) : null, cofreBaixo: E.m ? this.cofreBaixoNpc(C, E) : null, carNao: E.carNao || null, carMat: this.carMatNpc(C, E), log: (E.log || []).slice(-6), rotasStats: this.statsRotasNpc(E), comb: this.combDiagNpc(C, E), caravana: E.car ? { fase: E.car.fase, A: E.car.A, B: E.car.B, feitos: E.car.feitos, entregues: E.car.entregues } : null,
         membros: ctxs.map((x) => ({ ...um(x, (E.m || []).find((m) => m.id === x.AMIGA.id)), papel: x.AMIGA.id === C.lider ? 'lider' : x.AMIGA.clanpc ? 'recruta' : 'fixo' })) };
     });
   },
@@ -2218,7 +2223,7 @@ export const Cla = {
       const quer = {}, mais = (o) => { for (const [k, q] of Object.entries(o || {})) if (k !== 'ouro' && ITENS[k]) quer[k] = (quer[k] | 0) + q; };
       const semCarro = !(j.prog.carrinho || contar(j.prog.mochila, 'carrinho') > 0);
       if (semCarro) mais(FERRAMENTAS_FAZENDA.carrinho.custo);
-      else mais({ tecido: tecidoGalaoBot(E), carvao: lenhaGalaoBot(E) / 2 }); // com carrinho: o tecido e o carvão dos galões da caravana (o tecido só cai de Imp e de chefe; o carvão comprado poupa a lenha do nível)
+      else mais({ milho: milhoGalaoBot(E), carvao: lenhaGalaoBot(E) / 2 }); // com carrinho: o milho e o carvão dos galões da caravana (o carvão comprado poupa a lenha do nível)
       mais(CLA.niveis[(E.nv || 1) + 1]?.mat);
       // o carvão que o aço do nível pede (simulação de 40 dias, 2026-12-02: 570 de minério e 190 barras parados no baú por
       // falta de carvão na fornalha): 2 carvões de material + o combustível de cada aço, e o das barras que ainda faltam
@@ -2546,7 +2551,7 @@ export const Cla = {
   // inimigo da outra raça perto da base do clã (ou do líder, sem base)
   ameacaClaNpc(C, L) {
     const B = this.baseDoClaNpc?.(C) || L; if (!B) return false;
-    for (const o of this.jogadores.values()) if (!o.morto && !o.criando && this.racaDe(o) && this.racaDe(o) !== C.raca && Math.hypot(o.x - B.x, o.z - B.z) < CLAS_NPC_ORDENS.raioBase) return true;
+    for (const o of this.jogadores.values()) if (!o.morto && !o.criando && !this.entrando(o) && this.racaDe(o) && this.racaDe(o) !== C.raca && Math.hypot(o.x - B.x, o.z - B.z) < CLAS_NPC_ORDENS.raioBase) return true;
     return false;
   },
   // reparte as ordens: para cada recruta, a função de maior peso (necessidade x personalidade x sorte). Devolve os ids
@@ -2575,6 +2580,9 @@ export const Cla = {
     // a fazenda só quando falta comida na despensa (2026-12-02, simulação de 1 semana: comida nunca vende, a semente sai do
     // cofre e da bolsa do líder; com a fazenda sem parar o cofre e o líder ficavam com 0 e o clã não subia de nível)
     let comidaF; const comidaFalta = () => (comidaF ??= !DESPENSA.ligado || estoqueDespensa(E.bau || []).racoes < (DESPENSA.bots?.dias || 1) * racoesDia(this.moradoresNpc(C, E)));
+    // e quando falta milho para o combustível da caravana (André 2026-12-25): com comida em dia, planta milho
+    let milhoF; const milhoFalta = () => (milhoF ??= (this.faltaMilhoNpc?.(E, L) || 0) > 0);
+    const semeia = (fn) => (!comidaFalta() ? 'milho' : fn?.k === 'fazenda' && fn.s !== 'milho' ? fn.s : 'cenoura');
     // recurso sem lugar do lado do clã (2026-12-02, simulação: todo lago de pesca fica do lado da Chama e a regra de coletar só
     // do próprio lado deixava os recrutas da Geada o dia inteiro na ordem "peixe" sem achar onde pescar): não manda
     const alc = {}, alcanca = (r) => !COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta) || (alc[r] ??= !this.lugarRecursoAmiga || !!this.lugarRecursoAmiga(L, RECURSOS_CLA[r]));
@@ -2605,7 +2613,7 @@ export const Cla = {
       // inimigo perto da base: proteger vem antes (cai na escolha de sempre). Plantar também gasta vigor: com 3 ou mais
       // recrutas, um fica na fazenda (lote) e um nas árvores, os outros no material
       if (vigor && CARAVANA.ligado && !ameaca) {
-        const planta = E.m.length >= 3 && (temLote && !fazenda && fazTrabalho(a) && comidaFalta() ? { k: 'fazenda', s: m.fn?.k === 'fazenda' ? m.fn.s : 'cenoura' }
+        const planta = E.m.length >= 3 && (temLote && !fazenda && fazTrabalho(a) && (comidaFalta() || milhoFalta()) ? { k: 'fazenda', s: semeia(m.fn) }
           : !arvores && CLA.arvores.bots && this.mudasRecruta(m.id) < PLANTIO.mudasMax ? { k: 'arvores', s: ARVORES_PLANTIO[m.fn?.s] ? m.fn.s : CLA.arvores.bots[Math.floor(rnd() * CLA.arvores.bots.length)] } : null);
         if (planta) { if (planta.k === 'fazenda') fazenda = true; else arvores = true; if (JSON.stringify(planta) !== JSON.stringify(m.fn || null)) { m.fn = planta; mudou.push(m.id); } continue; }
         const r = escolheRecurso();
@@ -2620,7 +2628,7 @@ export const Cla = {
         if (r === 'alma') { op.push([{ k: 'recurso', r: 'alma' }, fr * P.alma]); continue; }
         if ((vigor || !COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta)) && alcanca(r)) op.push([{ k: 'recurso', r }, fr * P.recurso]); // caça (carne, couro) não pede vigor (André 2026-11-26)
       }
-      // material de caça do carrinho/caravana (o tecido dos galões, André 2026-12-02): sem vigor, ele caça para isso; só com
+      // material de caça do carrinho/caravana (André 2026-12-02): sem vigor, ele caça para isso; só com
       // grind sobrando no dia (com a moral do dia gasta não cai drop nenhum)
       // e o de pack (couro e carne do Bráulio, o único mercador de pack de bicho do lado da Geada): antes nunca era mandado
       if (cota) { const qc = {}; for (const o of [carroFalta, packFalta]) for (const [r, fr] of Object.entries(o)) if (RECURSOS_CLA[r]?.coleta === 'cacar' && !falta[r]) qc[r] = Math.max(qc[r] || 0, fr); for (const [r, fr] of Object.entries(qc)) op.push([{ k: 'recurso', r }, fr * P.recurso]); }
@@ -2631,7 +2639,7 @@ export const Cla = {
       // fazenda e árvores gastam vigor: abaixo dos 20% (CARAVANA.vigorPiso) não entram, ele fica no Livre (regra única, André
       // 2026-12-02: "ele ainda vai ter os 20% de vigor dele... coletar as coisas que ele precisa para ele, construir a casa").
       // Antes a fazenda entrava aqui e o recruta passava o dia com 0 de vigor, sem nunca chegar no Livre
-      if (vigor && temLote && !fazenda && comidaFalta() && fazTrabalho(a)) op.push([{ k: 'fazenda', s: 'cenoura' }, 0.4 * P.fazenda]);
+      if (vigor && temLote && !fazenda && (comidaFalta() || milhoFalta()) && fazTrabalho(a)) op.push([{ k: 'fazenda', s: semeia() }, 0.4 * P.fazenda]);
       // Plantar árvores (André 2026-11-25: "clãs bot fazendo também, pra aumentar o número de árvores no mundo"): um por
       // clã, só quem ainda não tem as mudas do limite crescendo; pesa mais quando falta lenha
       if (vigor && !arvores && CLA.arvores.bots && this.mudasRecruta(m.id) < PLANTIO.mudasMax) op.push([{ k: 'arvores', s: ARVORES_PLANTIO[m.fn?.s] ? m.fn.s : CLA.arvores.bots[Math.floor(rnd() * CLA.arvores.bots.length)] }, (0.25 + (falta.lenha || 0) * 0.5) * P.fazenda]);
@@ -2703,8 +2711,10 @@ export const Cla = {
         return { id: C.id, n: C.n, raca: RACAS[C.raca]?.nome || C.raca, lado: C.raca, nv: E.nv || 1,
           membros: [membro(C.lider, nome(C.lider), true), ...fixosNpc(C, E).map((id) => membro(id, nome(id))), ...(E.m || []).map((o) => membro(o.id, o.nome))] };
       });
+      const kein = this.claVerKeingeam?.(); if (kein) clas.push(kein); // o Keingeam (só olhando, shared/keingeam-jogo.js)
       return this.evento({ t: 'clasVer', para: j.id, clas });
     }
+    if (this.ehKeingeamId?.(m.id)) return this.verKeingeam(j, m, aviso);
     const id = String(m.id), C = this.claNpcDe(id), x = corpo(id), b = x?.amiga;
     if (m.acao === 'espiar') {
       if (!b) return aviso(`${nome(id)} está fora do mundo agora`);

@@ -120,7 +120,8 @@ func _seguir_entrada() -> void:
 			e.tipo = "entrada"
 			e.grafico = int(m.grafico.nivel) if m.grafico else -1
 			e.versao = str(load("res://versao.gd").NUMERO)
-			e.partes = m.t_partes.duplicate()
+			e.partes = on.abertura.medida.duplicate() if on.abertura else {} # como a animação da abertura rodou (vem antes: o servidor guarda 40)
+			e.partes.merge(m.t_partes)
 			_entrada_retomada(e)
 			_aparelho(e)
 			on.rede.enviar("lentidao", e)
@@ -616,6 +617,7 @@ func _resumo(real: float) -> void:
 		# = as animações e o que ainda não tem nome. As partes de antes seguem iguais em "partes".
 		var np := {}
 		var tp := {}
+		var ma := {}
 		var tot_n := 0
 		for k in ks:
 			var nome := str(k)
@@ -626,6 +628,8 @@ func _resumo(real: float) -> void:
 			elif nome.begins_with("tr:"): # FPS parte 33: os pedaços de dentro do "transporte" (transporte.gd _pedaco), à parte
 				if tp.size() < 4:
 					tp[nome.substr(3).left(19)] = roundi(float(_r_partes[k]) / _r_quadros)
+			elif nome.begins_with("ma:"): # 24/12: os pedaços de dentro do m:marcar (main.gd, marca do alvo no chão), à parte
+				ma[nome.substr(3).left(19)] = roundi(float(_r_partes[k]) / _r_quadros)
 			elif pt.size() < 10:
 				pt[nome.left(19)] = roundi(float(_r_partes[k]) / _r_quadros)
 		e.partes = pt
@@ -634,6 +638,8 @@ func _resumo(real: float) -> void:
 			e.pt_nos = roundi(float(tot_n) / _r_quadros)
 		if not tp.is_empty():
 			e.tr_pt = tp
+		if not ma.is_empty():
+			e.ma_pt = ma
 		var tot := 0 # os scripts medidos por parte, sem contar duas vezes os pedaços de dentro (h:, li:, f:)
 		for k in _r_partes:
 			if str(k).begins_with("m:") or k in ["transporte", "rede", "online"]:

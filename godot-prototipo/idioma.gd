@@ -87,6 +87,14 @@ static func _refazer(n: Node) -> void:
 static func ingles() -> bool:
 	return atual == "en"
 
+# número com casa decimal: "2,8" em português e "2.8" em inglês (André 2026-12-25: a barra de XP saía "2,83%" em inglês)
+static func decimal(numero: String) -> String:
+	return numero if atual == "en" else numero.replace(".", ",")
+
+# separador de milhar: "5.000" em português e "5,000" em inglês
+static func milhar() -> String:
+	return "," if atual == "en" else "."
+
 # Em Português a tradução sai do TranslationServer: o idioma de reserva do Godot é o inglês, e com ela lá os textos
 # em português virariam inglês mesmo com o jogo em Português.
 static func _aplicar(codigo: String) -> void:
@@ -106,7 +114,7 @@ static func t(texto: String) -> String:
 # frase montada (aviso do servidor, faixa de nível, nome com número): primeiro a frase inteira; senão os modelos do
 # dicionário com {1}, {2}... ("Missão cumprida: {1}" = "Quest complete: {1}"); o pedaço que entra no {n} também é
 # traduzido (nome de item, de missão). Sem modelo, fica como veio.
-static var _modelos: Array = [] # [começo, fim, RegEx, inglês com {n}, várias linhas, solto]
+static var _modelos: Array = [] # [começo, fim, RegEx, inglês com {n}, várias linhas, solto, corta no " · "]
 static var _formato := RegEx.create_from_string("%[-+0-9.]*[sdf]")
 static var _qtd := RegEx.create_from_string("^([+-]?\\d+x? )(\\D.*)$")
 # título com enfeite de brilho (titulos.gd enfeite: "◆ Rei da Matilha ◆"): traduz o nome e mantém o enfeite
@@ -206,8 +214,15 @@ static func _por_modelo(texto: String, fundo: int, varias: bool) -> String:
 			continue
 		var r: String = md[3]
 		var serve := true
-		for i in range(1, achou.get_group_count() + 1):
+		var ultimo := achou.get_group_count()
+		for i in range(1, ultimo + 1):
 			var pedaco := achou.get_string(i)
+			# o {n} da ponta não engole os pedaços seguintes de uma linha montada ("Dano 95% do {1} · Alcance 3 m ·
+			# Quebrado +6%"): esses são cortados pelos SEPARADORES (André 2026-12-25, ficha da habilidade)
+			# ficam os modelos que já têm " · " e os que apresentam uma lista ("Libera no nível 4. {2}", "Buff: {1}")
+			if md[6] and pedaco.contains(" · ") and ((i == 1 and md[0] == "") or (i == ultimo and md[1] == "")):
+				serve = false
+				break
 			var en := _frase(pedaco, fundo + 1)
 			if md[5] and en == pedaco and not pedaco.is_valid_float():
 				serve = false
@@ -246,7 +261,9 @@ static func _modelo(pt: String, en: String, numeros := []) -> void:
 	var solto := nas_pontas >= 2 and fixo + resto.length() < 8
 	var re := RegEx.new()
 	if re.compile(rx) == OK:
-		_modelos.append([comeco, resto, re, en, pt.contains("\n"), solto])
+		var antes := pt.left(pt.rfind("{"))
+		var corta := not pt.contains(" · ") and not antes.ends_with(". ") and not antes.ends_with(": ")
+		_modelos.append([comeco, resto, re, en, pt.contains("\n"), solto, corta])
 
 static func _escapar(t: String) -> String:
 	var r := ""

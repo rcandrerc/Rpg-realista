@@ -1,5 +1,7 @@
 // Servidor do jogo: Node.js + Colyseus.
 // Roda a simulação compartilhada 20 vezes por segundo e manda uma "foto" do mundo para todos.
+import { aprenderAosPoucos } from '../shared/keingeam-exemplos.js'; // o Keingeam aprende a entender recado, aos poucos
+import { limpa } from '../shared/keingeam-entende.js';
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -11,10 +13,12 @@ import wsTransport from '@colyseus/ws-transport';
 import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, KEINGEAM, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME, relatorioTeleportes, teleportesParaSalvar, carregarTeleportes, CLA } from '@rpg/shared';
 import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from './contas.js';
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
-import { falaIaKeingeam } from './keingeam-ia.js'; // IA de teste só da fala do Keingeam, desligada de fábrica (KEINGEAM.ia)
+import { falaIaKeingeam, estadoIaKeingeam } from './keingeam-ia.js'; // IA de teste só da fala do Keingeam; o André liga em Configurações
+import { passadoKeingeam } from './keingeam-passado.js';
 import { DiarioBots, DIARIO_BOTS } from './diario-bots.js'; // as 24 h dos bots para o relatório das 9h (André 2026-12-22)
 import { Alarmes, ALARMES, BUG_OK } from './alarmes.js'; // alarmes "travou sem avisar" e o Reportar bug (André 2026-12-09)
 import { Visao, mundoZ } from './visao.js';
+import { recolherCidades } from './recolher-cidades.js';
 import { Push } from './push.js'; // avisos no celular do painel do clã (André 2026-11-24)
 import { gerarCopia, limparSobrasCopia, chaveAssinaturaCopia, CHAVE_COPIA } from './copia-contas.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
@@ -42,6 +46,12 @@ partes.ligarGc(); partes.ligarMaquina(); // e, por janela, a coleta de lixo do N
 const salas = new Set(); // salas abertas (para tirar da sala quem apagou a conta)
 // Keingeam (André 2026-12-23, shared/keingeam-jogo.js): joga numa sala só (a do mundo sempre ligado; sem ela, a primeira que abrir)
 let keinSala = null;
+// IA do Keingeam: ligada ou não e quantas respostas faltam no dia, só para a conta do André (Configurações, 2026-12-24)
+function iaKeingeamParaAndre() {
+  const s = keinSala?.sim.kein?.cab.s; if (!s || !KEINGEAM.ia.ligado) return;
+  const e = estadoIaKeingeam((s.ia ||= { on: false }));
+  for (const sala of salas) for (const j of sala.sim.jogadores.values()) if (j.testador && !j.bot) sala.sim.evento({ t: 'keinIa', para: j.id, ...e });
+}
 const KEIN_SAVE = 'keingeam'; // a cabeça e o progresso dele, na tabela mundo
 // medidor de grind dos jogadores (André 2026-11-28: "mapeie aí o tempo que eu vou gastar de grind em cada nível"; "Quero que
 // meça Yukimei e quero que meça Luísa"): só lê, a cada segundo, o estado do herói de cada conta de gente e soma o tempo por
@@ -200,7 +210,7 @@ class SalaClareira extends Room {
     // reiniciar); nasceu, caiu ou soltou Mítico: aviso no chat geral de todo mundo online
     if (contas) this.sim.nivelTetoNpc = contas.nivelMaisAlto(); // NPCs nunca passam do jogador mais alto (André 2026-11-11)
     if (contas && salas.size === 1) this.npcsForaDoMundo(true); // primeira sala aberta: os aventureiros fora do mundo evoluem pelo tempo vazio
-    if (KEINGEAM.jogo.ligado && !keinSala && (opcoes?.mundoSempre === true || !(MUNDO_SEMPRE.ligado && contas))) { keinSala = this; this.sim.ligarKeingeam(contas ? contas.lerMundo(KEIN_SAVE) : null); this.sim.falaIaKein = falaIaKeingeam; }
+    if (KEINGEAM.jogo.ligado && !keinSala && (opcoes?.mundoSempre === true || !(MUNDO_SEMPRE.ligado && contas))) { keinSala = this; aprenderAosPoucos((f) => limpa(f).nu); this.sim.ligarKeingeam(contas ? contas.lerMundo(KEIN_SAVE) : null); this.sim.falaIaKein = falaIaKeingeam; this.sim.avisarIaKein = iaKeingeamParaAndre; this.sim.kein.cab.privado = passadoKeingeam(); }
     if (contas) { this.sim.carregarBosses(contas.lerMundo('bosses')); this.sim.aoBosses = (est) => contas.gravarMundo('bosses', est); }
     if (contas) { this.sim.carregarGuerraMes(contas.lerMundo('guerra_mes')); this.sim.aoGuerraMes = (est) => contas.gravarMundo('guerra_mes', est); } // Patente de Guerra: o placar do mês (shared/patente.js)
     if (contas) this.sim.nomesContas = () => contas.nomesEmUso(); // nome único dos recrutas (André 2026-12-08): heróis e recrutas de todas as contas
@@ -218,6 +228,9 @@ class SalaClareira extends Room {
     }
     if (contas) this.sim.carregarPlantio(contas.lerMundo('plantadas')); // árvores plantadas pelos jogadores (shared/plantio.js)
     if (contas) this.sim.carregarPacksBase(contas.lerMundo('packs_base')); // packs guardados na terra do clã (André 2026-11-23: não somem)
+    // recolhe uma vez as cidades evoluídas que estão na zona segura (André 2026-12-24; server/recolher-cidades.js):
+    // cópia inteira do banco antes (dados/copias/antes-<chave>.db); o dono recoloca pelo mapa e os líderes bot já aqui
+    if (contas) recolherCidades(contas, this.sim);
     if (contas) this.sim.carregarVeios(contas.lerMundo('veios')); // árvores cortadas e veios batidos: o tempo de voltar continua depois do reinício
     // leilão: o mesmo em todas as salas; mudou, grava. Vendeu: avisa o dono, esteja em que sala estiver
     this.sim.leilao = leilao;
@@ -420,6 +433,12 @@ class SalaClareira extends Room {
       const r = alarmes.bug(this.sim, c, m, { passoMs: carga.ms, picoMs: carga.pico, salas: salas.size });
       if (r) this.sim.evento({ t: 'aviso', para: c.sessionId, texto: r }); // r === BUG_OK: o banco recebe no salvarAlarmes do minuto
     });
+    // Configurações > IA do Keingeam: sem "on" só pergunta como está; com "on" liga ou desliga. Só a conta do André
+    this.ouvir('keinIa', (c, m) => {
+      const s = keinSala?.sim.kein?.cab.s; if (!s || !this.sim.jogadores.get(c.sessionId)?.testador) return;
+      if (typeof m?.on === 'boolean') { (s.ia ||= {}).on = m.on; keinSala.salvarKeingeam(true); }
+      iaKeingeamParaAndre();
+    });
     // medidor de ping: devolve na hora o número que o jogo mandou (o jogo mede quanto tempo levou a volta)
     // e o pior passo do servidor nos últimos ~3 s (app Godot: aviso "Servidor lento" no lugar do ping; André 2026-11-12)
     // e o atraso a mais na subida desse ping (medirSubida, 2026-12-09): o app junta com a volta e separa subida de descida
@@ -564,11 +583,12 @@ class SalaClareira extends Room {
     if (opcoes?.leve === true) (client.userData ||= {}).leve = true; // modo leve: a aba Jogar do painel do clã (shared/leve.js)
     const conta = contas ? client.auth : null;
     const velhos = [], fantasmas = []; // sessões antigas da mesma conta: o herói novo fica com o time e os amigos delas (trocarSessao)
+    let luta = null; // o herói antigo ainda estava na luta: o novo assume do jeito que está (ESTAMINA.sair, André 2026-12-24)
     if (conta) {
       // a mesma conta abriu o jogo em outro aparelho ou aba: o antigo sai
       for (const outro of this.clients) if (outro !== client && outro.auth?.id === conta.id && !outro.userData?.painel) { // o painel do clã fica aberto junto
         const vj = this.sim.jogadores.get(outro.sessionId);
-        if (vj) { this.sim.saiuComVeiculo(vj); this.sim.guardarPosicao(vj); conta.progresso = vj.prog; saidas.set(conta.id, ultimaNoticia(this.sim, vj)); montSaida.set(conta.id, infoSaida(this.sim, vj)); velhos.push(vj.id); fantasmas.push(vj.id); } // o mais novo vale (com o lugar onde ele estava)
+        if (vj) { luta ||= this.sim.lerLuta(vj); this.sim.saiuComVeiculo(vj); this.sim.guardarPosicao(vj); conta.progresso = vj.prog; saidas.set(conta.id, ultimaNoticia(this.sim, vj)); montSaida.set(conta.id, infoSaida(this.sim, vj)); velhos.push(vj.id); fantasmas.push(vj.id); } // o mais novo vale (com o lugar onde ele estava)
         // revisão de segurança 2026-11-19: o herói antigo sai do mundo já (fantasmas, logo abaixo) e as mensagens do aparelho
         // antigo são ignoradas (ouvir). Antes ele seguia jogando até o socket fechar (até ~30 s) com uma cópia da mochila: duplicava
         (outro.userData ||= {}).substituido = true; outro.leave(4001);
@@ -576,7 +596,7 @@ class SalaClareira extends Room {
       // a mesma conta numa outra sala (salas cheias abrem outra): também sai, e o progresso dela vem junto
       for (const s of salas) if (s !== this) for (const outro of s.clients) if (outro.auth?.id === conta.id && !outro.userData?.painel) {
         const vj = s.sim.jogadores.get(outro.sessionId);
-        if (vj) { s.sim.saiuComVeiculo(vj); s.sim.guardarPosicao(vj); conta.progresso = vj.prog; s.tirarDoMundo(vj.id); }
+        if (vj) { luta ||= s.sim.lerLuta(vj); s.sim.saiuComVeiculo(vj); s.sim.guardarPosicao(vj); conta.progresso = vj.prog; s.tirarDoMundo(vj.id); }
         (outro.userData ||= {}).substituido = true; outro.leave(4001);
       }
       // a mesma conta esperando reconexão (queda, 20 s) numa OUTRA sala: o herói de lá sai já, com o progresso vindo para cá.
@@ -584,7 +604,7 @@ class SalaClareira extends Room {
       for (const s of salas) if (s !== this) {
         const vivosLa = new Set(s.clients.map((o) => o.sessionId));
         for (const vj of [...s.sim.jogadores.values()]) if (!vj.bot && vj.conta === 'c' + conta.id && !vivosLa.has(vj.id)) {
-          s.sim.saiuComVeiculo(vj); s.sim.guardarPosicao(vj); conta.progresso = vj.prog; saidas.set(conta.id, ultimaNoticia(s.sim, vj)); montSaida.set(conta.id, infoSaida(s.sim, vj));
+          luta ||= s.sim.lerLuta(vj); s.sim.saiuComVeiculo(vj); s.sim.guardarPosicao(vj); conta.progresso = vj.prog; saidas.set(conta.id, ultimaNoticia(s.sim, vj)); montSaida.set(conta.id, infoSaida(s.sim, vj));
           const espera = s.esperas?.get(vj.id); if (espera) { s.esperas.delete(vj.id); espera.reject(new Error('substituido')); }
           s.tirarDoMundo(vj.id);
         }
@@ -594,7 +614,7 @@ class SalaClareira extends Room {
       // 15 s atrás, e o antigo ficava 20 s no mundo como fantasma)
       const vivos = new Set(this.clients.map((o) => o.sessionId));
       for (const vj of [...this.sim.jogadores.values()]) if (!vj.bot && vj.conta === 'c' + conta.id && vj.id !== client.sessionId && !vivos.has(vj.id)) {
-        this.sim.saiuComVeiculo(vj); this.sim.guardarPosicao(vj); conta.progresso = vj.prog; saidas.set(conta.id, ultimaNoticia(this.sim, vj)); montSaida.set(conta.id, infoSaida(this.sim, vj));
+        luta ||= this.sim.lerLuta(vj); this.sim.saiuComVeiculo(vj); this.sim.guardarPosicao(vj); conta.progresso = vj.prog; saidas.set(conta.id, ultimaNoticia(this.sim, vj)); montSaida.set(conta.id, infoSaida(this.sim, vj));
         velhos.push(vj.id); fantasmas.push(vj.id); // sai do mundo logo abaixo, depois de passar o time e os amigos para o novo
         // o aparelho antigo não pode mais voltar como esse herói (André 2026-11-13): sem isso ele religava num herói que
         // já saiu do mundo; agora a volta falha, ele tenta entrar de novo (volta: true) e o onAuth recusa
@@ -621,6 +641,7 @@ class SalaClareira extends Room {
       if (podeCriar || !j) { client.send('leveErro', 'Crie o personagem no jogo primeiro'); } else { j.leve = true; client.userData.leveT = 0; client.send('leveMapa', this.sim.leveMapa(j)); }
     }
     if (podeCriar) this.sim.definirCriando(client.sessionId, true);
+    else if (luta) this.sim.porLuta(client.sessionId, luta); // voltou no meio da luta: sem proteção de entrada
     else if (!client.userData?.leve) this.sim.protegerEntrada(client.sessionId); // carregando o jogo: fora da luta até o app dizer 'entrei' (ENTRADA_SEGURA, André 2026-12-05)
     // Cecília (André 2026-11-09): entra na sala junto com o dono (as contas de teste do André; sem contas, o primeiro
     // que entra) e sai quando ele sai. O terreno dela vem do banco do jeito que está (outra sala pode ter mexido).
@@ -843,11 +864,28 @@ class SalaClareira extends Room {
     this.salvarProgressos();
   }
 
+  // a espera de quem saiu: resolve se religou; desiste (reject) depois de min s e fora da luta, ou com a sala fechando.
+  // min 0 = saiu por querer: não dá para religar na mesma sessão, só o corpo fica. _internalState 2 = sala fechando
+  segurarNoMundo(client, min) {
+    // para onde está: com o último toque no joystick valendo, o servidor seguia andando com ele sozinho para longe da luta
+    const jj = this.sim.jogadores.get(client.sessionId); if (jj) jj.entrada = { mx: 0, mz: 0, correr: false };
+    let desistir = null;
+    const espera = min ? this.allowReconnection(client, 'manual') : new Promise((_, nao) => { desistir = nao; });
+    if (desistir) espera.reject = desistir;
+    const t0 = Date.now(), relogio = setInterval(() => {
+      if (this._internalState !== 2 && (Date.now() - t0 < min * 1000 || this.sim.presoNaLuta(this.sim.jogadores.get(client.sessionId)))) return;
+      espera.reject?.(new Error('acabou a espera'));
+    }, 250);
+    espera.then(() => clearInterval(relogio), () => clearInterval(relogio));
+    return espera;
+  }
+
   async onLeave(client, consentiu) {
     if (client.userData?.painel) return this.sairPainel(client, consentiu);
-    // Celular perde conexão o tempo todo: segura o personagem por 20 s para o jogador voltar
-    if (!consentiu && !client.userData?.substituido) {
-      const espera = this.allowReconnection(client, 20);
+    // Celular perde conexão o tempo todo: segura o personagem por 20 s para o jogador voltar. Em luta ele fica no mundo,
+    // apanhando, até passar ESTAMINA.sair s sem dar nem levar dano (André 2026-12-24), mesmo que tenha saído por querer
+    if (!client.userData?.substituido && (!consentiu || this.sim.presoNaLuta(this.sim.jogadores.get(client.sessionId)))) {
+      const espera = this.segurarNoMundo(client, consentiu ? 0 : 20);
       (this.esperas ||= new Map()).set(client.sessionId, espera); // a conta entrou de novo por outro caminho: onJoin desiste da espera
       try { await espera; this.esperas.delete(client.sessionId); this.voltouNaMesmaSessao(client); return; } catch { this.esperas.delete(client.sessionId); /* não voltou a tempo, ou foi trocado */ }
     }
@@ -1027,6 +1065,13 @@ function guardarLentidao(c, e, sala) {
       const tp = {};
       for (const [k, v] of Object.entries(e.tr_pt).slice(0, 4)) if (/^[\w:.]{1,19}$/.test(k) && Number.isFinite(v)) tp[k] = Math.round(v);
       if (Object.keys(tp).length) r.tr_pt = tp;
+    }
+    // µs médios por quadro dos pedaços da marca do alvo no chão (2026-12-24, main.gd m:marcar): fixo, lista,
+    // lista_todos, duelo, arena, guerra, veic, marca
+    if (e.ma_pt && typeof e.ma_pt === 'object' && !Array.isArray(e.ma_pt)) {
+      const mp = {};
+      for (const [k, v] of Object.entries(e.ma_pt).slice(0, 8)) if (/^[\w:.]{1,19}$/.test(k) && Number.isFinite(v)) mp[k] = Math.round(v);
+      if (Object.keys(mp).length) r.ma_pt = mp;
     }
     aparelhoLentidao(e, r);
     resumos.push(r);

@@ -127,7 +127,7 @@ jobs:
         run: |
           mkdir -p client/dist/atualizacao
           gh release download atualizacao -D client/dist/atualizacao --clobber || echo "Ainda sem release atualizacao"
-          gh release download conteudo -D client/dist/atualizacao --clobber || echo "Ainda sem release conteudo (APK casca)"
+          bash ferramentas/atualizacao/baixar-conteudo.sh client/dist/atualizacao # incompleto: para aqui, sem publicar
           ls -la client/dist/atualizacao
       - name: Cardápio e servidor também no balde da Oracle (o jogo não depende do Pages; ver espelhar-balde.sh)
         env:

@@ -9,9 +9,9 @@
 // Estado (tabela mundo 'bases_cla'): { [k]: { k, x, z, raca, n (nome do clã), dono (conta do líder ou 'npc:' + id),
 // nomeDono, nv, taxa (ms: semanas pagas até aqui), c (ms) } }. k = 'j' + conta (jogador) ou 'n' + id (clã bot).
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
-import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, BOSSES_MUNDO, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
+import { FAZENDAS_PLANTIO, BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, BOSSES_MUNDO, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
 import { guardar } from './progresso.js';
-import { lerCidade, retPredio, raioCidade, migrarForja } from './cidade.js';
+import { lerCidade, retPredio, raioCidade, raioUsado, zonaCidade, migrarForja, limparChaoDePredios, motivoZonaCidade, lugarRisco } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
@@ -36,33 +36,36 @@ export function territorioDe(x, z) {
   return 'livre';
 }
 
-// o que nenhuma base pode pegar: círculos (x, z, r = até onde a base não pode chegar) e linhas (estradas e rios)
+// o que nenhuma cidade pode pegar: círculos (x, z, r0 = o raio de verdade da coisa) e linhas (estradas e rios; r0 = meia
+// largura; r, só na estrada = meia largura + a folga dos prédios, estradaNoRet). A folga da terra da cidade é CLA.base.livre
 let PROIBIDO = null;
 function proibido() {
   if (PROIBIDO) return PROIBIDO;
   const P = B_(), circ = [];
-  for (const t of TOTENS.lista) circ.push({ x: t.x, z: t.z, r: P.totem, nome: 'um totem' });
-  for (const V of VILAS_MUNDO) circ.push({ x: V.x, z: V.z, r: (V.raio || 30) + P.vila, nome: V.nome || 'uma vila' });
-  for (const V of VILAS_TERRENO) circ.push({ x: V.area.x, z: V.area.z, r: Math.max(V.area.rx, V.area.rz) + P.vila, nome: V.nome });
-  const praca = MAPA_CLAREIRA.vila?.praca; if (praca) circ.push({ x: praca.x, z: praca.z, r: 45 + P.vila, nome: 'a Vila da Clareira' });
-  for (const l of LUGARES_MUNDO) circ.push({ x: l.x, z: l.z, r: l.r + (l.tipo === 'vila' ? P.vila : P.lugar), nome: l.nome || (l.tipo === 'caca' ? 'um campo de caça' : 'um lugar do mapa') });
-  for (const l of [...(MAPA_CLAREIRA.caca || []), ...(MAPA_CLAREIRA.mina || [])]) circ.push({ x: l.x, z: l.z, r: (l.r || 8) + P.lugar, nome: l.nome || 'um campo' });
-  for (const l of MAPA_CLAREIRA.caca || []) for (const [x, z] of l.espalhado ? l.centros : []) circ.push({ x, z, r: l.rg + P.lugar, nome: l.nome || 'um campo' }); // grupos espalhados (GRUPOS_CACA, 23/12)
-  for (const l of MAPA_CLAREIRA.veios || []) circ.push({ x: l.x, z: l.z, r: 3, nome: 'um veio' });
-  for (const a of [...ARENAS_BOSS, ARENA_PVP, ARENA_X1]) circ.push({ x: a.x, z: a.z, r: a.r + P.lugar, nome: 'uma arena' });
-  for (const n of MAPA_CLAREIRA.npcs || []) circ.push({ x: n.x, z: n.z, r: P.npc, nome: n.nome || 'um NPC' });
-  for (const c of MAPA_CLAREIRA.cais || []) circ.push({ x: c.x, z: c.z, r: c.d / 2 + P.lugar, nome: 'o cais' });
+  for (const t of TOTENS.lista) circ.push({ x: t.x, z: t.z, r0: 2, nome: 'um totem' });
+  for (const V of VILAS_MUNDO) circ.push({ x: V.x, z: V.z, r0: V.raio || 30, nome: V.nome || 'uma vila' });
+  for (const V of VILAS_TERRENO) circ.push({ x: V.area.x, z: V.area.z, r0: Math.max(V.area.rx, V.area.rz), nome: V.nome });
+  const praca = MAPA_CLAREIRA.vila?.praca; if (praca) circ.push({ x: praca.x, z: praca.z, r0: 45, nome: 'a Vila da Clareira' });
+  for (const l of LUGARES_MUNDO) circ.push({ x: l.x, z: l.z, r0: l.r, nome: l.nome || (l.tipo === 'caca' ? 'um campo de caça' : 'um lugar do mapa') });
+  for (const l of [...(MAPA_CLAREIRA.caca || []), ...(MAPA_CLAREIRA.mina || [])]) circ.push({ x: l.x, z: l.z, r0: l.r || 8, nome: l.nome || 'um campo' });
+  for (const l of MAPA_CLAREIRA.caca || []) for (const [x, z] of l.espalhado ? l.centros : []) circ.push({ x, z, r0: l.rg, nome: l.nome || 'um campo' }); // grupos espalhados (GRUPOS_CACA, 23/12)
+  for (const l of MAPA_CLAREIRA.veios || []) circ.push({ x: l.x, z: l.z, r0: 1, nome: 'um veio' });
+  for (const a of [...ARENAS_BOSS, ARENA_PVP, ARENA_X1]) circ.push({ x: a.x, z: a.z, r0: a.r, nome: 'uma arena' });
+  for (const n of MAPA_CLAREIRA.npcs || []) circ.push({ x: n.x, z: n.z, r0: 1, nome: n.nome || 'um NPC' });
+  for (const c of MAPA_CLAREIRA.cais || []) circ.push({ x: c.x, z: c.z, r0: c.d / 2, nome: 'o cais' });
   const linhas = [
-    ...ESTRADAS_MUNDO.map((e) => ({ l: e.curva || e.pontos, r: 2 + P.estrada, nome: 'a estrada' })),
-    { l: MAPA_CLAREIRA.estrada || [], r: 1.5 + P.estrada, nome: 'a estrada' },
-    { l: VILA_LOTES.estrada || [], r: 1.5 + P.estrada, nome: 'a estrada' },
-    ...RIOS_MUNDO.map((r) => ({ l: r.curva || r.pontos, r: 8 + P.rio, nome: r.nome || 'o rio' })),
+    ...ESTRADAS_MUNDO.map((e) => ({ l: e.curva || e.pontos, r0: 2, r: 2 + P.estrada, nome: 'a estrada' })),
+    { l: MAPA_CLAREIRA.estrada || [], r0: 1.5, r: 1.5 + P.estrada, nome: 'a estrada' },
+    { l: VILA_LOTES.estrada || [], r0: 1.5, r: 1.5 + P.estrada, nome: 'a estrada' },
+    ...RIOS_MUNDO.map((r) => ({ l: r.curva || r.pontos, r0: 8, nome: r.nome || 'o rio' })),
   ].filter((o) => o.l?.length);
   PROIBIDO = { circ, linhas };
   return PROIBIDO;
 }
 // "de um totem", "da estrada", "do Rio Claro"
 const deLugar = (n) => (/^a /.test(n) ? 'da ' + n.slice(2) : /^o /.test(n) ? 'do ' + n.slice(2) : /^(Rio|Cais|Porto|Posto|Covil|Veio|Bairro) /.test(n) ? 'do ' + n : 'de ' + n);
+// longe do trecho a-b num eixo só (mais de r): a conta da distância não precisa ser feita (24/12, a mesma resposta)
+const longeSeg = (x, z, a, b, r) => (a[0] - x > r && b[0] - x > r) || (x - a[0] > r && x - b[0] > r) || (a[1] - z > r && b[1] - z > r) || (z - a[1] > r && z - b[1] > r);
 const distSeg = (x, z, [ax, az], [bx, bz]) => {
   const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz, t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0;
   return Math.hypot(x - ax - t * dx, z - az - t * dz);
@@ -70,22 +73,25 @@ const distSeg = (x, z, [ax, az], [bx, bz]) => {
 
 // a estrada que passa a menos de L.r (a largura dela + a folga das bases) do retângulo R { x0, z0, x1, z1 }, ou ''
 // (André 2026-12-23: "a gente não tinha colocado nenhuma restrição em construir clã em estrada?... daqui a pouco vão ter mil
-// clãs cobrindo estrada"). A base olhava só o quadrado do Nv 6 (31 m do centro), e a cidade cresce até 60 m (CIDADE.raio):
+// clãs cobrindo estrada"). A base olhava só o quadrado do Nv 6 (31 m do centro), e a cidade cresce além disso (CIDADE.raio):
 // os prédios iam para cima da estrada (a Guarda da Chama em -300,40, e os bots presos em cima dela). Vale para todo prédio
 // da cidade, do jogador e do líder bot (shared/cidade.js motivoPredio)
-export function estradaNoRet(R) {
+export function estradaNoRet(R) { return (linhaNoRet(R, 'estrada') ? 'a estrada' : ''); }
+// uma linha do tipo t ('estrada' ou 'rio') passa a menos de folga m (na estrada, L.r) do retângulo R?
+function linhaNoRet(R, t, folga = 0) {
   const ate = (px, pz) => Math.hypot(Math.max(R.x0 - px, 0, px - R.x1), Math.max(R.z0 - pz, 0, pz - R.z1));
   const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, meia = Math.hypot(R.x1 - R.x0, R.z1 - R.z0) / 2;
   for (const L of proibido().linhas) {
-    if (L.nome !== 'a estrada') continue;
+    if ((L.nome === 'a estrada' ? 'estrada' : 'rio') !== t) continue;
+    const r = folga || L.r;
     for (let i = 1; i < L.l.length; i++) {
       const a = L.l[i - 1], b = L.l[i];
-      if (distSeg(cx, cz, a, b) >= L.r + meia) continue;
+      if (longeSeg(cx, cz, a, b, r + meia + 0.01) || distSeg(cx, cz, a, b) >= r + meia) continue;
       const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1));
-      for (let k = 0; k <= n; k++) if (ate(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) < L.r) return L.nome;
+      for (let k = 0; k <= n; k++) if (ate(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) < r) return true;
     }
   }
-  return '';
+  return false;
 }
 
 // os retângulos da base inteira (o centro no Nv 6 e os 6 lotes), a partir do centro
@@ -96,9 +102,23 @@ export function retangulosBase(x, z) { // a área de fundar e de chão nivelado 
 
 // a cidade em (x, z) chegaria perto da arena de um boss de mundo? (André 2026-12-24: "não existe nenhuma restrição para
 // construir vila próximo do boss... tem uma vila... praticamente em cima do boss que eu acabei de matar... não pode").
-// A conta é pela cidade no tamanho máximo (a Capital, 60 m), para ela nunca crescer para cima da arena: centro a pelo
-// menos arena + CLA.base.boss (50 m de vão) + 60 m. Vale para fundar e mudar, jogador e líder bot (motivoBase), e as que
+// A conta é pela cidade no tamanho máximo (a Capital, CIDADE.raio), para ela nunca crescer para cima da arena: centro a pelo
+// menos arena + CLA.base.boss (50 m de vão) + o raio dela. Vale para fundar e mudar, jogador e líder bot (motivoBase), e as que
 // já estavam perto mudam sozinhas uma vez (shared/cidade.js tirarDoBoss). '' = longe de todo boss
+// a terra de uma cidade em (x, z) entraria numa fazenda de plantio? (André 2026-12-24: "a borda de qualquer cidade não pode
+// ficar dentro da área de plantação... a árvore pode ser plantada até 2 metros de estabelecimento... deixa 2 metros").
+// A terra é o quadrado de AREAS_BASE (meia largura max(pegada, raio da Era) + 2, onde ninguém planta), já no tamanho da
+// última Era (a cidade cresce no lugar), e fica FAZENDA_FOLGA m fora do círculo da fazenda. As que já estavam em cima
+// mudam sozinhas uma vez (shared/cidade.js tirarDaFazenda). '' = longe das fazendas
+export const FAZENDA_FOLGA = 2;
+export function fazendaPerto(x, z) {
+  const R = Math.max(B_().pegada, raioReserva(x, z)) + 2;
+  for (const f of FAZENDAS_PLANTIO) {
+    const d = Math.hypot(Math.max(Math.abs(x - f.x) - R, 0), Math.max(Math.abs(z - f.z) - R, 0));
+    if (d < f.r + FAZENDA_FOLGA) return `Muito perto da ${f.nome}: a terra da cidade não pode entrar na fazenda`;
+  }
+  return '';
+}
 export function bossPerto(x, z) {
   const rMax = Math.max(...CIDADE.raio);
   for (const A of ARENAS_BOSS) {
@@ -109,6 +129,36 @@ export function bossPerto(x, z) {
   return '';
 }
 
+// a terra que uma cidade em (x, z) guarda para crescer (André 2026-12-24: a marcação "tem que mostrar sempre" o tamanho
+// final; "como é PVE, a gente pode fazer o cálculo pro tamanho da cidade [até o nível 2], para dar mais novatos"): na zona
+// segura a cidade para em CIDADE.seguraAteEra, então guarda só o raio dessa Era; fora dela, o da Capital
+export const raioReserva = (x, z) => CIDADE.raio[zonaCidade(x, z) === 'segura' ? CIDADE.seguraAteEra : CIDADE.raio.length - 1];
+// m entre os centros de uma cidade nova em (x, z) e a cidade o que já existe: as duas reservas (ou a terra que ela já tem,
+// se for maior) mais CLA.base.entre (André 2026-12-24: "5 metros de uma cidade pra outra. Só pra cidade não se bater")
+export const distCidades = (x, z, o) => raioReserva(x, z) + Math.max(raioReserva(o.x, o.z), o.nv ? raioUsado(o) : 0) + B_().entre;
+
+// água onde nada se constrói (André 2026-12-24: "dentro da água não pode colocar nem nada"): mar, lago e o leito dos rios,
+// que correm acima do nível do mar e o noLago não vê. godot-prototipo/construcao.gd _agua_no_ret repete a conta
+export const LEITO_RIO = 3.5; // m do meio do rio até a beira da água (mundo.js LARG_RIO / 2)
+const molhado = (x, z) => { const G = gradeDoMundo(); return !!noLago(x, z) || (!!G && !terraEm(G, x, z)); };
+export function aguaNoRet(R) {
+  for (let i = 0, n = Math.max(1, Math.ceil((R.x1 - R.x0) / 2)); i <= n; i++) for (let j = 0, m = Math.max(1, Math.ceil((R.z1 - R.z0) / 2)); j <= m; j++) if (molhado(R.x0 + (R.x1 - R.x0) * i / n, R.z0 + (R.z1 - R.z0) * j / m)) return true;
+  return linhaNoRet(R, 'rio', LEITO_RIO);
+}
+// mar ou lago dentro do círculo (o rio é linha: motivoBase): a beira de 3 em 3 m, depois o miolo de 4 em 4
+function aguaNoCirculo(x, z, R) {
+  for (let i = 0, n = Math.ceil(2 * Math.PI * R / 3); i < n; i++) { const a = i / n * 2 * Math.PI; if (molhado(x + Math.cos(a) * R, z + Math.sin(a) * R)) return true; }
+  for (let a = -R; a <= R; a += 4) for (let b = -R; b <= R; b += 4) if (a * a + b * b < R * R && molhado(x + a, z + b)) return true;
+  return false;
+}
+// a cidade que já existe está em cima de mar ou lago? (o meio ou o quadrado da Casa do Governador; shared/cidade.js tirarDoMar).
+// À parte do motivoBase: a regra de fundar mudou e a cidade que já estava no lugar não muda por causa dela
+export function cidadeNaAgua(x, z) {
+  const R = retangulosBase(x, z)[0];
+  for (let a = R.x0; a <= R.x1 + 0.01; a += 2) for (let b = R.z0; b <= R.z1 + 0.01; b += 2) if (molhado(a, b)) return true;
+  return false;
+}
+
 // por que a base não pode ficar em (x, z) ('' = pode). raca: a do líder; outras: as bases que já existem (menos a dele)
 export function motivoBase(x, z, raca, outras = []) {
   const P = B_();
@@ -116,20 +166,17 @@ export function motivoBase(x, z, raca, outras = []) {
   if (!t) return 'Aqui é água: procure terra firme';
   if (t !== 'livre' && raca && t !== raca) return `Aqui é território da ${RACAS[t]?.nome || t}. Nas terras do começo, só no território da sua raça (Ilha do Meio e Aurora são livres)`;
   const boss = bossPerto(x, z); if (boss) return boss;
-  for (const o of outras) { const d = Math.hypot(o.x - x, o.z - z); if (d < P.distMin) return `Muito perto da base ${o.n ? 'do clã ' + o.n : 'de outro clã'} (${Math.round(d)} m; o mínimo é ${P.distMin} m)`; }
-  // a distância conta do desenho de verdade da base no Nv 6 (o centro e os 6 lotes), não de um círculo em volta dela
-  // (André 2026-11-22: "n existe lugar nenhum possível"): o vão entre os lotes pode chegar perto de estrada, rio etc.
-  const { circ, linhas } = proibido(), rets = retangulosBase(x, z);
-  const ateRet = (px, pz) => Math.min(...rets.map((R) => Math.hypot(Math.max(R.x0 - px, 0, px - R.x1), Math.max(R.z0 - pz, 0, pz - R.z1))));
-  for (const c of circ) if (Math.hypot(c.x - x, c.z - z) < c.r + P.pegada && ateRet(c.x, c.z) < c.r) return `Muito perto ${deLugar(c.nome)}`;
-  for (const L of linhas) {
-    for (let i = 1; i < L.l.length; i++) {
-      const a = L.l[i - 1], b = L.l[i];
-      if (distSeg(x, z, a, b) >= L.r + P.pegada) continue;
-      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5));
-      for (let k = 0; k <= n; k++) if (ateRet(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) < L.r) return `Muito perto ${deLugar(L.nome)}`;
-    }
+  const reserva = raioReserva(x, z);
+  for (const o of outras) { const d = Math.hypot(o.x - x, o.z - z), min = distCidades(x, z, o); if (d < min) return `Muito perto da base ${o.n ? 'do clã ' + o.n : 'de outro clã'} (${Math.round(d)} m; o mínimo é ${min} m)`; }
+  // a terra inteira da cidade (o círculo da reserva) fica livre, a P.livre m da beira de cada coisa
+  const { circ, linhas } = proibido(), R = reserva + P.livre, rets = retangulosBase(x, z);
+  for (const c of circ) if (Math.hypot(c.x - x, c.z - z) < c.r0 + R) return `Muito perto ${deLugar(c.nome)}`;
+  for (const L of linhas) for (let i = 1; i < L.l.length; i++) {
+    const a = L.l[i - 1], b = L.l[i];
+    if (!longeSeg(x, z, a, b, L.r0 + R) && distSeg(x, z, a, b) < L.r0 + R) return `Muito perto ${deLugar(L.nome)}`;
   }
+  // a fazenda depois de totem, vila e estrada (o aviso mais perto do jogador vem antes)
+  const faz = fazendaPerto(x, z); if (faz) return faz;
   // nada em cima: pedra grande, ruína ou área de plantio. As árvores nativas de dentro saem enquanto a base existir
   // (arvoresDaBase): a base é a clareira do clã
   const dentro = (px, pz, f) => rets.some((R) => px > R.x0 - f && px < R.x1 + f && pz > R.z0 - f && pz < R.z1 + f);
@@ -154,6 +201,7 @@ export function motivoBase(x, z, raca, outras = []) {
     }
     if (hi - lo > (R.centro ? lim.centro : lim.lote)) return `Chão muito torto ${R.centro ? 'no centro' : 'num dos lotes'} (${(hi - lo).toFixed(1)} m de desnível): procure um lugar mais plano`;
   }
+  if (aguaNoCirculo(x, z, R)) return 'Tem água no meio: procure outro lugar';
   return '';
 }
 
@@ -191,6 +239,7 @@ export function arvoresDaBase(x, z, pr = []) {
 function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N }) {
   const G = CIDADE.governador, x0 = B.x, z0 = B.z;
   migrarForja(B); // a forja de antes vira o prédio dela, pronto (uma vez)
+  limparChaoDePredios(B); // a rua pintada dentro de prédio sai (uma vez)
   if (B.cidade?.gov || !G.dentro) casa(G.m + (B.cidade?.gov ? '_obra' : ''), 0, 0, 0); // em obra: a meia parede (CIDADE.obraGov)
   else { // pronta: de entrar (o piso, as paredes com o vão da porta e os móveis lá dentro; CIDADE.governador.dentro)
     const c = casa(G.m, 0, 0, 0, 1, false), D = G.dentro;
@@ -231,14 +280,15 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, enfeite, baixo, nv, N 
     return c;
   };
   // a forja do clã (prédio da cidade, André 2026-12-23): pronta, vale a bigorna (na frente), a fornalha (no fundo do telheiro) e a
-  // bancada (do lado); o telheiro não gira (CIDADE.predios.forja.semGiro). Em obra, só a obra
+  // bancada (do lado); o telheiro gira 360 graus como os outros prédios e leva as três peças junto. Em obra, só a obra
   const { forjaC: c } = predios(B, casa, enfeite, entrar);
   let forja = null;
   if (c) {
-    forja = { x: r2(c.x - 1.6), z: r2(c.z + 0.3), fx: c.x, fz: r2(c.z - 1.4), bx: r2(c.x + 1.2), bz: r2(c.z + 0.5), ...(B.fogoForja > Date.now() ? { fogo: B.fogoForja } : {}) };
-    caixa(forja.x, forja.z, 0, 0.45, 0.3, chao(forja.x, forja.z) + 0.8);
-    caixa(forja.fx, forja.fz, 0, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6);
-    caixa(forja.bx, forja.bz, 0, 1.0, 0.5, chao(forja.bx, forja.bz) + 0.89);
+    const [ax, az] = naPeca(c, -1.6, 0.3), [fx, fz] = naPeca(c, 0, -1.4), [bx, bz] = naPeca(c, 1.2, 0.5); // gira junto com o telheiro (o botão de girar, André 2026-12-24)
+    forja = { x: ax, z: az, fx, fz, bx, bz, ry: r2(c.ry), ...(B.fogoForja > Date.now() ? { fogo: B.fogoForja } : {}) };
+    caixa(forja.x, forja.z, c.ry, 0.45, 0.3, chao(forja.x, forja.z) + 0.8);
+    caixa(forja.fx, forja.fz, c.ry, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6);
+    caixa(forja.bx, forja.bz, c.ry, 1.0, 0.5, chao(forja.bx, forja.bz) + 0.89);
   }
   // André 2026-12-18 ("não vai existir mais lote de ninguém, só existe o lote da cidade"): sem quintal. O lote 1 do líder
   // (jogador) fica sem área nenhuma, no centro: só guarda o Baú do Clã (L.bauCla) e não aparece no app (cofre)
@@ -303,17 +353,55 @@ export function montarBase(B) {
 export const Base = {
   // ---------- estado ----------
   carregarBases(est) {
-    this.basesCla = {};
+    this.basesCla = {}; this.basesGuardadas = {};
     for (const [k, b] of Object.entries(est && typeof est === 'object' ? est : {})) {
       if (!b || !/^[jn][\w:.-]{1,40}$/.test(k) || !Number.isFinite(+b.x) || !Number.isFinite(+b.z)) continue;
-      this.basesCla[k] = { k, x: Math.round(+b.x), z: Math.round(+b.z), raca: RACAS[b.raca] ? b.raca : 'chama', n: String(b.n || '').slice(0, 24), dono: String(b.dono || ''), nomeDono: String(b.nomeDono || '').slice(0, 24),
+      const onde = b.rec ? this.basesGuardadas : this.basesCla; // rec: recolhida (recolherBases), fora do mundo
+      onde[k] = { k, ...(b.rec ? { rec: 1 } : {}), x: Math.round(+b.x), z: Math.round(+b.z), raca: RACAS[b.raca] ? b.raca : 'chama', n: String(b.n || '').slice(0, 24), dono: String(b.dono || ''), nomeDono: String(b.nomeDono || '').slice(0, 24),
         nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.forjaFora ? { forjaFora: 1 } : {}), ...(Array.isArray(b.forjaP) && b.forjaP.length === 2 && b.forjaP.every((v) => Number.isFinite(+v) && Math.abs(+v) < 60) ? { forjaP: b.forjaP.map(Number) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}), ...(b.cidade ? { cidade: lerCidade(b.cidade) } : {}), ...(b.cidBase ? { cidBase: 1 } : {}) };
-      for (const [i, o] of Object.entries(b.donos && typeof b.donos === 'object' ? b.donos : {})) if (/^[2-9]$/.test(i) && o && typeof o.id === 'string') this.basesCla[k].donos[i] = { id: o.id.slice(0, 24), nome: String(o.nome || '').slice(0, 24) };
+      for (const [i, o] of Object.entries(b.donos && typeof b.donos === 'object' ? b.donos : {})) if (/^[2-9]$/.test(i) && o && typeof o.id === 'string') onde[k].donos[i] = { id: o.id.slice(0, 24), nome: String(o.nome || '').slice(0, 24) };
     }
+    this.guardarLotesBase();
     this.refazerBases();
     if (this.terreno) this.refazerSolidosLotes();
   },
-  salvarBases() { if (this.aoBases) this.aoBases(this.basesCla); },
+  salvarBases() { if (this.aoBases) this.aoBases(Object.keys(this.basesGuardadas || {}).length ? { ...this.basesCla, ...this.basesGuardadas } : this.basesCla); },
+  // ---------- cidades recolhidas (André 2026-12-24: "você vai tirar todas as bases do mundo e cada um escolhe onde quer
+  // colocar, de graça essa vez"; depois: "só tira a base de todo mundo que tiver na área PVE... se tiver alguém já na base
+  // PVP, você deixa lá") ----------
+  // a cidade recolhida sai de basesCla (para o jogo o clã fica como quem ainda não fundou) e espera inteira em
+  // basesGuardadas: prédios, ruas, obras, e o lote do líder com as peças e o Baú do Clã (lotesGuardados) e os packs dos
+  // paletes (packsGuardados). Volta em recolocarBase. No banco continua em 'bases_cla' (rec: 1), 'lotes' e 'packs_base'
+  // quais: sem dizer, só as evoluídas que estão na zona segura (motivoZonaCidade)
+  recolherBases(quais = (B) => motivoZonaCidade(B.nv, B.x, B.z)) {
+    const l = Object.values(this.basesCla || {}).filter(quais); if (!l.length) return 0;
+    this.basesGuardadas ||= {};
+    for (const B of l) { B.rec = 1; this.basesGuardadas[B.k] = B; delete this.basesCla[B.k]; }
+    this.guardarLotesBase(); this.guardarPacksBase?.();
+    this.avisarBases();
+    return l.length;
+  },
+  // o lote de uma cidade recolhida sai do mundo junto (também o que chega do banco quando o dono entra: carregarLotes)
+  guardarLotesBase() {
+    const G = this.basesGuardadas; if (!G || !Object.keys(G).length) return;
+    for (const [id, L] of [...(this.lotes || [])]) {
+      if (!G[L.def.baseK]) continue;
+      (this.lotesGuardados ||= new Map()).set(id, L); this.lotes.delete(id);
+      this.evento?.({ t: 'lote', lote: id, dono: null });
+    }
+  },
+  // a cidade recolhida k volta montada, com o centro em (x, z) (quem chama já conferiu o lugar e avisa as bases no fim)
+  recolocarBase(k, x, z) {
+    const B = this.basesGuardadas?.[k]; if (!B) return null;
+    delete this.basesGuardadas[k]; delete B.rec;
+    this.basesCla[k] = B;
+    for (const [id, L] of [...(this.lotesGuardados || [])]) if (L.def.baseK === k) { this.lotesGuardados.delete(id); this.lotes.set(id, L); this.lotesMudados.add(id); }
+    this.soltarPacksBase?.(k);
+    B.c = Date.now(); // chegou agora: o chão dela se ajusta ao das vizinhas que já estavam (terrapleno.js ordemChao)
+    if (B.cidade) B.cidade.t = Date.now(); // o tempo guardada não conta para o farm nem para as obras
+    this.deslocarBase(B, x, z);
+    return B;
+  },
   // a base antiga saiu (André 2026-12-18 09:34: "pode apagar tudo"): o castelo, a torre, a cerca, o muro e
   // os lugares que o líder escolheu para eles somem; o Baú do Clã e a mesa voltam para a frente da Casa do Governador. Uma vez
   limparBaseAntiga(B) {
@@ -368,10 +456,9 @@ export const Base = {
       const D = montarBase(B);
       this.basesDesenho[B.k] = D;
       // a terra da cidade inteira tem o chão de verdade (as peças do dono vão em qualquer lugar dela: André 2026-12-18)
-      AREAS_BASE.push({ x: B.x, z: B.z, r: Math.max(B_().pegada, raioCidade(B)) + 2 });
-      // área segura (igual ao totem): só o centro do nível de agora e os lotes abertos, sem raio a mais
-      const hc = D.centro / 2;
-      AREAS_SEGURAS_BASE.push({ k: B.k, x0: B.x - hc, z0: B.z - hc, x1: B.x + hc, z1: B.z + hc }, ...D.lotes.map((L) => ({ k: B.k, x0: L.x0, z0: L.z0, x1: L.x1, z1: L.z1 })));
+      AREAS_BASE.push({ x: B.x, z: B.z, r: Math.max(B_().pegada, raioUsado(B)) + 2 });
+      // área segura (igual ao totem): a terra da cidade inteira, o mesmo raio que o app desenha no chão (André 2026-12-24)
+      AREAS_SEGURAS_BASE.push({ k: B.k, x: B.x, z: B.z, r: raioCidade(B) });
     }
     this.solidosBase = Object.values(this.basesDesenho).flatMap((D) => D.sol);
     { let m = false; for (const L of [...(this.lotes?.values() || [])]) if (L.def.baseK && this.ajustarLoteBase(L)) m = true; if (m && this.terreno) this.refazerSolidosLotes?.(); }
@@ -403,14 +490,17 @@ export const Base = {
     for (const B of lista) {
       // o platô cobre a terra da cidade do jogador (cresce com a Era). A cidade do clã bot fica no platô de sempre: o líder bot
       // só constrói onde o chão deixa, e o chão do mundo em volta dela (estradas, rotas de pack) não muda
-      const m = B.k[0] === 'n' ? TERRAPLENO.meio : meioDoPlato(raioCidade(B));
-      const c = C[B.k]; if (c && c.x === B.x && c.z === B.z && c.m === m) continue;
+      const m = B.k[0] === 'n' ? TERRAPLENO.meio : meioDoPlato(raioUsado(B));
+      // t: quando a cidade chegou ali (fundou ou mudou): a que chega depois se ajusta ao chão da que já estava (terrapleno.js ordemChao)
+      const t = Math.max(+B.c || 0, +B.mudouEm || 0);
+      const c = C[B.k]; if (c && c.x === B.x && c.z === B.z && c.m === m) { c.t = t; continue; }
       const n = nivelDaBase(B, proibido().circ, m);
-      C[B.k] = { k: B.k, x: B.x, z: B.z, m, y: n ? n.y : null, wp: n ? n.wmax : 0, wmax: n ? n.wmax : 0, estrada: null };
+      C[B.k] = { k: B.k, t, x: B.x, z: B.z, m, y: n ? n.y : null, wp: n ? n.wmax : 0, wmax: n ? n.wmax : 0, estrada: null };
     }
     const todos = Object.values(C);
-    // nenhuma cidade mexe no chão de outra (André 2026-12-23): a rampa para na metade do vão até a vizinha (refeito a
-    // cada vez: uma cidade nova ou mudada perto encurta a rampa das que já estavam)
+    // nenhuma cidade mexe no chão de outra (André 2026-12-23): a rampa para na metade do vão até a vizinha que chegou
+    // depois (refeito a cada vez: uma cidade nova ou mudada perto encurta a rampa das que já estavam); a que chegou depois
+    // desce ou sobe até o platô da que já estava (André 2026-12-24)
     for (const c of todos) c.wmax = c.y == null ? 0 : +Math.max(0, Math.min(c.wp ?? c.wmax, rampaAteVizinhas(c, todos))).toFixed(1);
     chaoDasBases(todos);
     let novo = false;
@@ -430,7 +520,7 @@ export const Base = {
   // o chão da base para o app (a mesma conta: base_cla.gd _chao_das_bases): y do platô, wmax e a estrada [x, z, y, ...]
   chaoBase(B) {
     const c = this.chaoBases?.[B.k]; if (!c || c.y == null) return null;
-    return { y: c.y, wmax: c.wmax, m: c.m, estrada: (c.estrada || []).flat() };
+    return { y: c.y, wmax: c.wmax, m: c.m, t: c.t || 0, estrada: (c.estrada || []).flat() };
   },
   enviarBases(id) {
     const j = this.jogadores.get(id); if (!j) return;
@@ -438,6 +528,7 @@ export const Base = {
     j.basesMeu = meu + '|' + amigas.join(',');
     this.evento({ t: 'bases', para: id, meu, amigas, lista: Object.values(this.basesCla || {}).map((B) => this.dadosBase(B)) });
     this.enviarJantares?.(id); // os jantares do clã que estão acontecendo (shared/jantar.js)
+    if (this.basesGuardadas?.[this.chaveBase(j)]) this.evento({ t: 'aviso', para: id, texto: 'Sua cidade está guardada: abra Clã e escolha onde colocar. Ela volta montada, de graça' });
   },
   // só as bases que mudaram desde o último aviso (André 2026-12-19: "o ping lag spike continua muito alto ali na cidade";
   // /lentidao do Poco: cada aviso mandava TODAS as bases, o app lia o texto inteiro em ~0,5-1 s e remontava tudo). Quem
@@ -553,6 +644,15 @@ export const Base = {
     if (this.basesCla[k]) { const B = this.basesCla[k]; return aviso(`A base do clã ${c.n} já fica em ${B.x}, ${B.z}`); }
     const { x, z } = this.lugarPedidoBase(j, onde), raca = this.racaDe(j);
     const motivo = this.motivoLugarBase(j, x, z, raca, Object.values(this.basesCla)); if (motivo) return aviso(motivo);
+    if (this.basesGuardadas?.[k]) { // a cidade recolhida volta inteira, de graça
+      const G = this.recolocarBase(k, x, z); G.nv = c.nv || 1; G.n = c.n;
+      this.logCla(c, `Cidade recolocada em ${x}, ${z}`);
+      this.avisarBases();
+      aviso(`Sua cidade voltou montada em ${x}, ${z}, de graça`);
+      const L = this.loteDaConta(j.conta) || this.loteDaBase(G, 1, j.conta, j.nome);
+      if (L) { this.evento({ t: 'meuLote', para: j.id, lote: L.def.id }); this.avisarLote(L); }
+      return this.avisarProg(j);
+    }
     const B = { k, x, z, raca, n: c.n, dono: j.conta, nomeDono: j.nome, nv: c.nv || 1, taxa: Date.now(), c: Date.now(), donos: {} };
     this.basesCla[k] = B;
     this.novaCidadeObra?.(B); // a Casa do Governador nasce em obra (shared/cidade.js)
@@ -571,7 +671,7 @@ export const Base = {
     if (!j.prog.cla) return;
     const { x, z } = this.lugarPedidoBase(j, onde), k = this.chaveBase(j);
     const motivo = this.basesCla[k] && !onde?.mudar ? 'O clã já tem base' : this.motivoLugarBase(j, x, z, this.racaDe(j), Object.values(this.basesCla).filter((B) => B.k !== k));
-    this.evento({ t: 'baseVer', para: j.id, x, z, ok: !motivo, motivo: motivo || '' });
+    this.evento({ t: 'baseVer', para: j.id, x, z, raio: raioReserva(x, z), ok: !motivo, motivo: motivo || '', ...(this.basesGuardadas?.[k] ? { rec: 1 } : {}) });
   },
   // realocar a base (André 2026-11-22: "uma realocação free e as próximas uma boa quantia e cooldown pra ninguém ficar
   // explorando"): a 1ª é grátis; depois CLA.base.mudar.ouro do cofre do clã e só a cada CLA.base.mudar.dias. Tudo vai
@@ -612,7 +712,10 @@ export const Base = {
       this.evento({ t: 'lote', lote: L.def.id, dono: null }); // o app tira do lugar velho e monta no novo
       this.avisarLote(L);
     }
+    for (const o of this.packsChao || []) if (o.fica && o.bk === B.k) { o.x += dx; o.z += dz; } // os packs em cima dos paletes vão junto
     B.x = x; B.z = z;
+    this.refazerChaoBases(); // o chão já nivelado no lugar novo, antes de conferir os prédios
+    this.tirarDaEstrada?.(B, true); // o prédio que não cabe no terreno novo (estrada, água, pedra, veio, chão torto) se ajeita
   },
   lugarPedidoBase(j, onde) {
     const ok = onde && Number.isFinite(+onde.x) && Number.isFinite(+onde.z) && Math.abs(+onde.x) < 5000 && Math.abs(+onde.z) < 5000;
@@ -622,6 +725,7 @@ export const Base = {
     // a base do jogador só onde a névoa já abriu para ele (BASE_NEVOA.trava; André 2026-12-03: "mesmo que tenha névoa aí, não
     // vou poder ir pra base"). No Nv 1 a área até o Nv 30 já está aberta (NEVOA_ABERTA)
     if (BASE_NEVOA.trava && zonaFechadaEm(j.prog, x, z)) return 'Essa região ainda está na névoa: abra ela pela história primeiro';
+    const zona = motivoZonaCidade(j.prog?.cla?.nv, x, z); if (zona) return zona; // cidade evoluída só em área PvP (shared/cidade.js)
     return motivoBase(x, z, raca, outras);
   },
   // cria o lote i da base para a conta (só se ela ainda não tem terreno: um terreno por pessoa)
@@ -721,8 +825,8 @@ export const Base = {
   },
   // ---------- dentro da área do próprio clã (André 2026-12-03) ----------
   // "Quando eu tô dentro do clã, tudo que tiver no Baú do Clã eu consigo craftar, mexer nos fornos... e a opção Criar também,
-  // mesmo que não seja na bancada; mas tem que estar dentro do clã." Área = o centro do nível de agora + os lotes abertos
-  // (a mesma da área segura, AREAS_SEGURAS_BASE). Vale igual para jogador e bot (recruta, membro e líder de clã bot).
+  // mesmo que não seja na bancada; mas tem que estar dentro do clã." Área = o centro do nível de agora + os lotes abertos.
+  // Vale igual para jogador e bot (recruta, membro e líder de clã bot).
   // André 2026-12-03 (depois): o Criar que não pede estação vale em qualquer lugar da base; o que é feito NA bancada/bigorna/
   // fogão continua só colado nela (estacaoPerto de sempre). Só o Baú do Clã é que vale na base toda.
   // Devolve { B: a base, K: o clã para bauDoCla } ou null.
@@ -829,8 +933,12 @@ export const Base = {
       const k = 'n' + C.id, E = this.clasNpc?.[C.id]; if (!E) continue;
       let B = this.basesCla[k];
       if (!B) {
-        const casa = RACAS[C.raca]?.casa || (C.raca === 'chama' ? { x: -6, z: 1 } : { x: 73, z: 559 });
-        const p = acharLugarBase(casa.x, casa.z, C.raca, Object.values(this.basesCla)); if (!p) continue;
+        // acima da Aldeia só na zona de risco (motivoZonaCidade); a cidade recolhida volta inteira. Sem lugar: tenta de hora em hora
+        const G = this.basesGuardadas?.[k], casa = RACAS[C.raca]?.casa || (C.raca === 'chama' ? { x: -6, z: 1 } : { x: 73, z: 559 }), outras = Object.values(this.basesCla);
+        if ((this._semLugarNpc ||= {})[k] > Date.now()) continue;
+        const p = (E.nv | 0) > CIDADE.seguraAteEra ? lugarRisco(casa.x, casa.z, C.raca, outras) : acharLugarBase(casa.x, casa.z, C.raca, outras);
+        if (!p) { this._semLugarNpc[k] = Date.now() + 3600e3; continue; }
+        if (G) { this.recolocarBase(k, p.x, p.z).nv = E.nv || 1; if (E.log) this.logCla(E, `A cidade voltou para o chão (${p.x}, ${p.z})`, 0); mudou = true; continue; }
         const nomeL = this.amigosIa?.find((x) => x.AMIGA.id === C.lider)?.AMIGA.nome || C.lider;
         B = this.basesCla[k] = { k, x: p.x, z: p.z, raca: C.raca, n: C.n, dono: 'npc:' + C.lider, nomeDono: nomeL, nv: E.nv || 1, taxa: Date.now(), c: Date.now(), donos: {} };
         this.novaCidadeObra?.(B); // a Casa do Governador nasce em obra (o líder bot entrega do baú)

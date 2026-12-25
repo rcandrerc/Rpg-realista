@@ -40,6 +40,14 @@ tam() { stat -c%s "$1"; }
 rebase=0
 if gh release download conteudo -p "$JSON" -D "$TMP/antigo" --clobber 2>/dev/null; then
   [ "$JSON" = conteudo.json ] || mv "$TMP/antigo/$JSON" "$TMP/antigo/conteudo.json"
+  # Build velho não passa por cima do novo (André 2026-12-24): a fila do pacote anda por ordem de chegada, não de merge.
+  # O 5924 exportou modelos, chegou depois do 5925 e desfez a vila nova; o 5930 refez: 38 MB a mais em cada celular.
+  # O que está no ar já traz tudo deste build (a main só cresce).
+  NO_AR=$(jq -r '.versao' "$TMP/antigo/conteudo.json")
+  if [[ "$NO_AR" =~ ^[0-9]+$ ]] && [ "$NO_AR" -gt "$CODIGO" ]; then
+    echo "::notice::A versão $NO_AR, mais nova, já está no ar e traz este build ($CODIGO): nada a publicar."
+    exit 0
+  fi
   COMP_ID=$(jq -r '.completo.id' "$TMP/antigo/conteudo.json")
   echo "Completo atual: $COMP_ID; deltas: $(jq -r '[.deltas[].versao] | join(",")' "$TMP/antigo/conteudo.json")"
   for arq in $(jq -r '.completo.partes[].arq' "$TMP/antigo/conteudo.json"); do

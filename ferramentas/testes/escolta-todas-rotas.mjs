@@ -1,7 +1,7 @@
 // Escolta de clã aliado de ponta a ponta em TODAS as rotas (André 2026-12-09: "ficou todo mundo parado... falhou do nada"):
 // para cada mercador de pack, a escolta até o mercador mais perto (mesma terra, por terra) tem de cumprir. Achou: em Aurora
 // o carrinho empacava a 10 m do Ônix (a vaga dele fica atrás da parede) e a caravana contava como perdida.
-// Uso: node ferramentas/testes/escolta-todas-rotas.mjs [id do mercador]
+// Uso: node ferramentas/testes/escolta-todas-rotas.mjs [id do mercador]   (ROTAS=todas: as duas metades)
 import { Simulacao, MAPA_CLAREIRA, REPUTACAO, CLAS_NPC, CLA, PACK_REGRAS } from '../../shared/index.js';
 import { terraId, planejarRota } from '../../shared/rota.js';
 import './_relogio-fixo.mjs';
@@ -14,10 +14,16 @@ REPUTACAO.tipos = ['escolta'];
 const ms = s.mercadoresPack(); let conta = 800;
 const pares = []; for (const A of ms) for (const B of ms) if (A !== B && Math.hypot(A.x-B.x,A.z-B.z) >= PACK_REGRAS.perto && terraId(A.x,A.z)===terraId(B.x,B.z) && !planejarRota(s.mapa,A,B).bloqueio) pares.push([A,B]);
 const so = process.argv[2];
+// 24/12 (verificação do GitHub em 5 min): as rotas se dividem em 2 arquivos que rodam em paralelo (este = 1/2,
+// escolta-todas-rotas-2.mjs = 2/2); juntos, todas. Tudo num processo só: ROTAS=todas (ou o id de um mercador)
+const [PARTE, DE] = (process.env.ESCOLTA_ROTAS_PARTE || '1/2').split('/').map(Number);
+let nRota = -1;
 for (const [A, B] of pares) {
   if (so && A.id !== so) continue;
   // melhor B: o mais perto
   if (pares.some(([a, b]) => a === A && Math.hypot(b.x-A.x,b.z-A.z) < Math.hypot(B.x-A.x,B.z-A.z))) continue;
+  nRota++;
+  if (!so && process.env.ROTAS !== 'todas' && nRota % DE !== PARTE - 1) continue;
   if (L.time) s.time(L.time.lider, { acao: 'expulsar', com: L.id });
   Object.assign(L, { morto: false, vida: L.vidaMax, corrida: null, caverna: null, veiculo: null, x: A.x + 3, z: A.z + 3 });
   E.car = null; E.carT = s.tempo + 1e6; L.prog.pack = null; if (L.prog.carrinho) { L.prog.carrinho.packs = []; L.prog.carrinho.chao = null; L.prog.carrinho.quebrado = false; }

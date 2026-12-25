@@ -4,6 +4,7 @@
 // sair do lugar e no tempo máximo. Uso: node ferramentas/testes/entrada-segura.mjs
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { ENTRADA_SEGURA } from '../../shared/dados.js';
+import { Visao } from '../../server/visao.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
@@ -36,6 +37,30 @@ ok(!s.entrando(a), 'mexeu o joystick: acabou');
 s.protegerEntrada('A');
 s.posicaoCliente('A', { x: a.x + ENTRADA_SEGURA.longe + 0.5, y: a.y, z: a.z, ry: 0, e: 1 });
 ok(!s.entrando(a), 'saiu do lugar de entrada: acabou');
+
+// posição que o servidor não aceita (o lugar velho do app, longe) não tira a proteção (André 2026-12-24)
+s.protegerEntrada('A');
+s.posicaoCliente('A', { x: a.x + 300, y: a.y, z: a.z, ry: 0, e: 1 });
+ok(s.entrando(a), 'posição recusada (lugar velho do app) mantém a proteção');
+
+// não está no mundo para os outros enquanto carrega (André 2026-12-24: "o personagem não aparece no mundo")
+{
+  const o = s.adicionarJogador('O', 'Olga', undefined, { conta: 9 });
+  o.criando = false; Object.assign(o, { x: a.x + 2, y: a.y, z: a.z });
+  const V = new Visao(), ver = (id) => { V.passos = 0; const c = V.preparar(s.foto(), []); return JSON.parse(V.paraJogador(c, id)).foto; };
+  const tem = (f, id) => f.jogadores.some((q) => q.id === id), noMapa = (f, id) => (f.mapa || []).some((q) => q[0] === id);
+  let f = ver('O');
+  ok(!tem(f, 'A') && Array.isArray(f.mapa) && !noMapa(f, 'A'), 'carregando: o vizinho não vê o corpo nem o ponto no mapa');
+  ok(tem(ver('A'), 'A') && tem(ver('A'), 'O'), 'carregando: o app dele recebe o próprio herói e o mundo');
+  // só o corpo da Ana conta aqui: os monstros nascem em lugar sorteado e às vezes um caía em cima do ponto e empurrava (24/12)
+  const mobs = s.inimigos; s.inimigos = mobs.filter((e) => Math.hypot(e.x - a.x, e.z - a.z) > 6); s._posInim = null;
+  const ox = (o.x = a.x + 0.2); s.colidirCorpos(o);
+  s.inimigos = mobs; s._posInim = null;
+  ok(o.x === ox, 'carregando: ninguém esbarra nele');
+  o.x = a.x + 2; s.soltarEntrada('A'); f = ver('O');
+  ok(tem(f, 'A') && noMapa(f, 'A'), "app disse 'entrei': aparece para o vizinho e no mapa");
+  s.removerJogador('O');
+}
 
 // tempo máximo
 s.protegerEntrada('A');

@@ -90,6 +90,8 @@ var b_trocar: Button
 var b_google: Button
 var linha_giro: HBoxContainer # círculo girando + aviso enquanto entra (login)
 var giro: Control
+var abertura: AberturaSimbolo # símbolo AOE animado na capa (André 2026-12-24)
+var _trava_abertura: Control # segura os toques enquanto a abertura roda (toque = pular)
 var capa: TextureRect # arte do Aethra atrás da tela de login (pedido do André: login com arte, não com o jogo já aparecendo)
 var carregando: Label # "Conectando…" em cima da capa enquanto ainda não dá para mostrar o jogo
 # André (2026-11-03): ao abrir, o jogo não pode aparecer antes da tela de login / troca de conta / criador.
@@ -133,19 +135,69 @@ func _ready() -> void:
 	rede.iniciar(true)
 
 # ---------- tela de login ----------
+func _abertura_fim() -> void:
+	if is_instance_valid(_trava_abertura):
+		_trava_abertura.queue_free()
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS) # o jogo ainda está parado enquanto o painel aparece
+	tw.tween_property(painel, "modulate:a", 1.0, 0.6)
+	tw.tween_callback(_segurar_jogo.bind(false))
+
+# André 2026-12-24 ("tá bem bonita, mas tá dando umas travadinhas ainda"): atrás da abertura o jogo inteiro seguia
+# rodando e montando ~2100 peças da entrada (main.gd criar_aos_poucos), e a placa desenhava o mundo escondido. Do começo
+# da animação até o painel aparecer o jogo fica parado (get_tree().paused) e o mundo não é desenhado; só a abertura, o
+# painel, a conexão (rede) e a música andam. Quem solta: o fim do painel aparecendo, o toque em Entrar (cobrir), a capa
+# saindo ou esta tela saindo da árvore; nunca fica preso.
+var _jogo_parado := false
+func _segurar_jogo(sim: bool) -> void:
+	if sim == _jogo_parado or not is_inside_tree():
+		return
+	if sim and (not capa.visible or abertura.acabou):
+		return
+	_jogo_parado = sim
+	get_tree().paused = sim
+	if sim:
+		m.npcs_por_ultimo()
+	else:
+		get_viewport().disable_3d = false
+		if m.lentidao:
+			m.lentidao._ult = 0 # o tempo parado não é um quadro lento
+
+# os primeiros quadros (no preto) ainda desenham o mundo: a placa prepara os materiais antes da animação
+func _abertura_comecou() -> void:
+	if _jogo_parado:
+		get_viewport().disable_3d = true
+
+func _exit_tree() -> void:
+	if _jogo_parado: # a árvore pausada passaria para a próxima cena
+		_jogo_parado = false
+		get_tree().paused = false
+		get_viewport().disable_3d = false
+
 func montar_tela() -> void:
 	tela = CanvasLayer.new()
-	tela.layer = 5
+	tela.layer = CAMADA_LOGIN
 	add_child(tela)
 	capa = TextureRect.new()
-	# André 2026-11-14: capa nova com o símbolo AOE e "Age of Embers" (a capa_aethra fica de reserva)
-	capa.texture = load("res://ui/capa_age_of_embers.jpg") if ResourceLoader.exists("res://ui/capa_age_of_embers.jpg") else load("res://ui/capa_aethra.jpg")
 	capa.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	capa.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	capa.set_anchors_preset(Control.PRESET_FULL_RECT)
 	capa.mouse_filter = Control.MOUSE_FILTER_STOP # os toques não passam para o jogo
 	capa.visible = false
 	tela.add_child(capa)
+	# André 2026-12-24: sai a ruiva e a paisagem; entra o símbolo AOE animado ("Anel de fogo", abertura_simbolo.gd).
+	# O fundo da capa é o fundo escuro da abertura; as capas antigas (capa_age_of_embers.jpg, capa_aethra.jpg) ficam de
+	# reserva em ui/ e só são lidas se ele faltar (antes a antiga era lida à toa em toda entrada).
+	for arq in ["res://ui/abertura/fundo.jpg", "res://ui/capa_age_of_embers.jpg", "res://ui/capa_aethra.jpg"]:
+		if ResourceLoader.exists(arq):
+			capa.texture = load(arq)
+			break
+	abertura = AberturaSimbolo.new()
+	capa.add_child(abertura)
+	abertura.terminou.connect(_abertura_fim)
+	abertura.esperar = m.npc_na_fila # os moradores da vila pesam até 1 s cada: nascem no preto, antes da animação
+	abertura.na_tela.connect(_segurar_jogo.bind(true))
+	abertura.comecou.connect(_abertura_comecou)
+	rede.process_mode = Node.PROCESS_MODE_ALWAYS # a conta é conferida enquanto a abertura toca
 	# direitos autorais (André 2026-11-14: "all rights reserved, para garantir"): linha pequena embaixo, some com a capa
 	var direitos := Label.new()
 	direitos.text = "© 2026 André Coutinho. Todos os direitos reservados."
@@ -184,6 +236,14 @@ func montar_tela() -> void:
 	giro_capa.offset_top = -15
 	giro_capa.offset_bottom = 15
 	carregando.add_child(giro_capa)
+	# barra sem fim embaixo do texto (André 2026-12-24: "uma barra dizendo entrando no jogo")
+	var barra := LoginIcones.Barra.new()
+	barra.anchor_right = 1.0
+	barra.offset_left = 0
+	barra.offset_right = -40
+	barra.offset_top = 40
+	barra.offset_bottom = 48
+	carregando.add_child(barra)
 	tela.add_child(carregando)
 	status = Button.new()
 	status.flat = true
@@ -245,27 +305,18 @@ func montar_tela() -> void:
 		if m.lentidao:
 			m.lentidao.marcar("toque")
 			m.lentidao.somar("toques")
-		cobrir("Entrando…") # o jogo só aparece quando o servidor mandar o mundo (ou o criador abrir)
+		cobrir("Entrando no jogo…") # o jogo só aparece quando o servidor mandar o mundo (ou o criador abrir)
 		rede.continuar())
 	col.add_child(b_continuar)
-	b_trocar = _botao("Trocar de conta", Color(0.42, 0.36, 0.5), func():
+	b_trocar = _botao("Trocar de conta", Color(0.97, 0.97, 0.97), func():
 		_ocupar("Abrindo o Google…") # André 2026-11-13: o toque precisa mostrar que algo aconteceu
 		rede.trocar_conta())
+	_estilo_google(b_trocar) # André 2026-12-24: com conta salva só aparece este botão; o G do Google tem que aparecer nele também
 	col.add_child(b_trocar)
 	b_google = _botao("Entrar com Google", Color(0.97, 0.97, 0.97), func():
 		_ocupar("Entrando com o Google…")
 		rede.entrar_com_google())
-	for est in ["normal", "hover", "pressed", "focus", "disabled"]: # botão branco como o do Google, com o G colorido
-		var sg := StyleBoxFlat.new()
-		sg.bg_color = Color(0.82, 0.82, 0.82) if est == "pressed" else (Color(0.8, 0.8, 0.8) if est == "disabled" else Color(0.97, 0.97, 0.97))
-		sg.set_corner_radius_all(27)
-		sg.content_margin_left = 54
-		b_google.add_theme_stylebox_override(est, sg)
-	for cc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
-		b_google.add_theme_color_override(cc, Color(0.2, 0.2, 0.22))
-	var g_ico := LoginIcones.GoogleG.new(28.0)
-	g_ico.position = Vector2(20, 13)
-	b_google.add_child(g_ico)
+	_estilo_google(b_google)
 	col.add_child(b_google)
 	col.add_child(_botao("Jogar sozinho", Color(0.3, 0.3, 0.36), func(): esconder_login()))
 	# André 2026-12-23: tocou em entrar = botões travam e aparece um círculo girando com "Entrando…" (antes só tocava o
@@ -284,6 +335,38 @@ func montar_tela() -> void:
 	col.add_child(aviso_login)
 	painel.visible = false
 	tela.add_child(painel)
+	# o painel de login só aparece no fim da abertura (o símbolo vai para a esquerda e abre lugar); até lá um toque
+	# em qualquer lugar pula a animação, sem apertar botão escondido
+	painel.modulate.a = 0.0
+	painel.process_mode = Node.PROCESS_MODE_ALWAYS # os botões já respondem enquanto ele aparece
+	_trava_abertura = Control.new()
+	_trava_abertura.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_trava_abertura.mouse_filter = Control.MOUSE_FILTER_STOP
+	_trava_abertura.process_mode = Node.PROCESS_MODE_ALWAYS
+	_trava_abertura.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventScreenTouch or ev is InputEventMouseButton) and ev.pressed:
+			abertura.pular())
+	tela.add_child(_trava_abertura)
+	_trava_abertura.visible = false
+	capa.visibility_changed.connect(func():
+		if is_instance_valid(_trava_abertura):
+			_trava_abertura.visible = capa.visible
+		if not capa.visible:
+			_segurar_jogo(false))
+
+# botão branco como o do Google, com o G colorido à esquerda
+func _estilo_google(b: Button) -> void:
+	for est in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var sg := StyleBoxFlat.new()
+		sg.bg_color = Color(0.82, 0.82, 0.82) if est in ["pressed", "disabled"] else Color(0.97, 0.97, 0.97)
+		sg.set_corner_radius_all(27)
+		sg.content_margin_left = 54
+		b.add_theme_stylebox_override(est, sg)
+	for cc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
+		b.add_theme_color_override(cc, Color(0.2, 0.2, 0.22))
+	var g_ico := LoginIcones.GoogleG.new(28.0)
+	g_ico.position = Vector2(20, 13)
+	b.add_child(g_ico)
 
 func _botao(texto: String, cor: Color, fn: Callable) -> Button:
 	var b := Button.new()
@@ -329,6 +412,7 @@ func _apertar(b: Button, baixo: bool) -> void:
 func mostrar_login() -> void:
 	_livrar()
 	_cobrindo = false
+	_segurar_mundo(false)
 	carregando.visible = false
 	titulo.text = "Jogar online"
 	sub.text = "Entre com a sua conta Google.\nA janela do Google abre aqui mesmo no jogo."
@@ -347,6 +431,7 @@ func mostrar_escolha(conta: Dictionary) -> void:
 	if m.lentidao: # linha do tempo da entrada (lentidao.gd)
 		m.lentidao.marcar("escolha")
 	_cobrindo = false
+	_segurar_mundo(false)
 	carregando.visible = false
 	titulo.text = "Bem-vindo de volta"
 	var nome := str(conta.get("nome", ""))
@@ -370,9 +455,29 @@ func mostrar_escolha(conta: Dictionary) -> void:
 	m.hud.set_process_input(false)
 	atualizar_status("")
 
+# André 2026-12-24 ("o jogo tá rolando por trás enquanto eu tô carregando... às vezes aparece até o nome do mapinha"):
+# enquanto carrega (_cobrindo) a capa fica por cima de tudo da tela (os avisos da HUD são a camada 30) e o mundo fica
+# mudo: nem efeito, nem motor de carrinho, nem música (musica.gd calar). Tudo volta quando a capa sai. Na tela inicial,
+# com os botões, a música toca como sempre. Monstros sem servidor e nome da zona: main.gd coberto().
+const CAMADA_LOGIN := 5
+const CAMADA_CARREGANDO := 45 # acima dos avisos (30) e do sono (40), abaixo do número da versão (50)
+func _segurar_mundo(sim: bool) -> void:
+	if m.sons:
+		m.sons.mudo = sim
+	if m.musica:
+		m.musica.calar(sim)
+	var c := CAMADA_CARREGANDO if sim else CAMADA_LOGIN
+	if tela.layer != c:
+		tela.layer = c
+		if m.tela_unica:
+			m.tela_unica.mudou_camada()
+
 # só a capa, sem o painel: o jogo ainda não aparece (abrindo o app, entrando na sala)
 func cobrir(texto: String) -> void:
+	if abertura.acabou: # tocou em Entrar com o painel ainda aparecendo: o jogo volta a montar já
+		_segurar_jogo(false)
 	_cobrindo = true
+	_segurar_mundo(true)
 	if m.aquecer: # atrás da capa: cada efeito e monstro aparece uma vez (sem travada no primeiro uso; aquecer.gd)
 		m.aquecer.comecar()
 	_cobrir_t = COBRIR_MAX
@@ -389,6 +494,7 @@ func esconder_login() -> void:
 	if ligado and (_cobrindo or capa.visible): # a tela abriu: o servidor tira a proteção da entrada (ENTRADA_SEGURA, André 2026-12-05)
 		rede.enviar("entrei")
 	_cobrindo = false
+	_segurar_mundo(false)
 	carregando.visible = false
 	painel.visible = false
 	capa.visible = false
@@ -457,6 +563,7 @@ func ao_entrar(id: String, conta: Dictionary) -> void:
 		cobrir("Entrando…")
 	else: # já estava jogando (reconexão): nada de capa
 		esconder_login()
+		rede.enviar("entrei") # sem tela de carregamento: o herói volta ao mundo na hora (ENTRADA_SEGURA)
 	m.hud.nome = str(conta.get("nome", m.hud.nome))
 	m.hud.aviso("Online!")
 	_modo_ok = false # a arma da conta (prog.modo) chega no primeiro "prog" e vale; o cliente não manda a dele antes (André 2026-11-24)
@@ -991,7 +1098,7 @@ func outro(j: Dictionary) -> void:
 	if str(j.get("nome", "")) != "":
 		o.nome = str(j.nome) # troca.gd mostra o nome de quem tocou
 	# André 2026-11-10: os outros jogadores veem o nome e o nível em cima da cabeça (só mexe no texto quando muda)
-	var placa: String = "%s · Nv %d" % [str(j.get("nome", "")), int(j.get("nivel", 1))] if j.has("nivel") else str(j.get("nome", ""))
+	var placa: String = Idioma.t("%s · Nv %d") % [str(j.get("nome", "")), int(j.get("nivel", 1))] if j.has("nivel") else str(j.get("nome", ""))
 	if str(j.get("cn", "")) != "": # nome do clã antes do nome (André 2026-11-26: "coloca o nome do clã na cabeça")
 		placa = "[%s] %s" % [str(j.cn), placa]
 	if j.has("gss"): # vantagem SS da Guilda (Presidente 2026-11-19): a marca no nome, para todos verem
@@ -1087,6 +1194,7 @@ func outro(j: Dictionary) -> void:
 		else:
 			o.montaria.remover()
 			o.montaria = null
+			m.titulos.subir(o.no, o.placa, 0.0)
 		o.modo = "" # arruma as armas de novo
 	var modo := str(j.get("modo", "Espada"))
 	if modo != o.modo:
@@ -1352,7 +1460,7 @@ func previsto(e: Dictionary, n: float, crit: bool, chave := "golpe") -> void:
 	e.combate = m.tempo + 5.0
 	e.comigo = m.tempo # lutou comigo: segura a música de combate (main.luta_perto)
 	m.fx.numero(e.no.position, n, Color(1, 0.72, 0.25) if crit else Color(1, 0.95, 0.6), crit)
-	m.trabalho.combate()
+	m.trabalho.combate(e.get("treino", false) == true)
 	_barra_prevista(e)
 	if float(e.get("vida", 1.0)) - _soma_prev(e) <= 0.0 and e.estado != "morto": # zerou: cai na hora
 		e.estado = "morto"
@@ -1642,7 +1750,8 @@ func evento(ev: Dictionary) -> void:
 			if no:
 				var eu: bool = str(ev.alvo) == meu_id
 				if eu or meu:
-					m.trabalho.combate()
+					var alvo = null if eu else _inimigo_do_no(no)
+					m.trabalho.combate(alvo != null and alvo.get("treino", false) == true)
 				if meu and not eu: # bati nele (boss também, que não passa pelo previsto): segura a música (main.luta_perto)
 					var ea = _inimigo_do_no(no)
 					if ea != null:
@@ -1691,6 +1800,11 @@ func evento(ev: Dictionary) -> void:
 			m.hud.aviso(str(ev.texto))
 			if m.criador and m.criador.aberto():
 				m.criador.aviso_servidor(str(ev.texto))
+			return
+		"keinIa": # só a conta do André: IA do Keingeam ligada ou não e quantas respostas faltam no dia (Configurações)
+			m.P.kein_ia = ev
+			if m.menu_topo:
+				m.menu_topo.ia_mudou()
 			return
 		"nomeUsado": # criador: o nome já é de outra conta; a próxima foto (ainda criando) abre o criador de novo
 			_nome_recusado = str(ev.get("nome", ""))
@@ -2315,6 +2429,7 @@ func _soltar_corpo(o: Dictionary) -> void:
 	if o.get("montaria") != null:
 		o.montaria.remover()
 		o.montaria = null
+		m.titulos.subir(o.no, o.placa, 0.0) # o corpo guardado volta com a placa no lugar
 	var l: Array = _guardados.get(o.visual, [])
 	if l.size() >= GUARDADOS_MAX or not is_instance_valid(o.no):
 		if is_instance_valid(o.no):
@@ -2437,6 +2552,7 @@ func _passo(dt: float) -> void:
 		o.vel_m = lerp(float(o.get("vel_m", 0.0)), min(v_o, 12.0), min(1.0, dt_pos * 6.0))
 		if o.get("montaria") != null: # o lobo anda no ritmo do que o corpo andou de verdade neste quadro
 			o.montaria.passo(dt, o.vel_m)
+			m.titulos.subir(o.no, o.placa, o.montaria.alto_placa)
 		else:
 			_passo_no_ritmo(o.anim, o.vel_m, PASSO_HUMANO[0], PASSO_HUMANO[1])
 	tp = _marca("on:outros", tp)
@@ -2473,7 +2589,9 @@ func _passo(dt: float) -> void:
 	_marca("on:inimigos", tp)
 	# minha posição (o servidor confere velocidade e altura)
 	_pos_t -= dt
-	if _pos_t <= 0.0 and m.h.morto <= 0.0:
+	# _lugar_pendente: o herói ainda não foi para o lugar da conta. Mandar o lugar velho parecia que ele tinha andado e
+	# tirava a proteção da entrada (ENTRADA_SEGURA) com a tela ainda carregando (André 2026-12-24)
+	if _pos_t <= 0.0 and m.h.morto <= 0.0 and not _lugar_pendente:
 		_pos_t = 0.05
 		var p: Vector3 = m.heroi.position - m.desliza # o lugar de verdade (sem o deslize da correção na tela)
 		var a: String = para_servidor.get(m.heroi_anim.current_animation, {"freada": "Walk", "meia_volta": "Run"}.get(m.heroi_anim.current_animation, "Idle"))
@@ -2592,7 +2710,7 @@ func _chefe_com_nome(e: Dictionary, c: Dictionary) -> void:
 		e.hc_esc = float(c.get("esc", 1.5))
 		e.no.scale = e.escala0 * e.hc_esc
 		if nome_l != null:
-			nome_l.text = str(c.get("nome", nome_l.text))
+			nome_l.text = Idioma.frase(str(c.get("nome", nome_l.text)))
 			nome_l.modulate = Color("ffd76a")
 		e.combate = m.tempo + 8.0 # o nome aparece logo
 	else:

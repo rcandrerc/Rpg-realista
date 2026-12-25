@@ -18,7 +18,7 @@ import './_tudo-aberto.mjs';
 import { Simulacao, MAPA_CLAREIRA, REPUTACAO, DUNGEONS, CORRIDA } from '../../shared/index.js';
 import { noDungeon, rotaNaDungeon } from '../../shared/dungeon.js';
 
-export function corridasDaDungeon(ID) {
+export function corridasDaDungeon(ID, rodadas = [1, 2, 3, 4]) { // rodadas: quais corridas este processo faz (cada uma num mundo novo)
   const ok = (c, m) => { if (!c) { console.error('FALHOU', ID, m); process.exitCode = 1; } else console.log('ok', ID, m); };
   const def = DUNGEONS.find((o) => o.id === ID);
   const seg = (s, t) => { for (let i = 0; i < Math.round(t * 20); i++) s.passo(0.05); };
@@ -98,6 +98,7 @@ export function corridasDaDungeon(ID) {
     }
   }
   function rodada(nome, conta, fim, op) {
+    if (!rodadas.includes(+nome[0])) return null; // 24/12: a outra metade roda em dungeon-corridas-<id>-2.mjs, em paralelo
     console.log(`--- ${ID} corrida ${nome}`);
     const R = abrir(conta, op), { s, j, D, C, time } = R;
     ok(!!C && time().length >= 2, `${nome}: a corrida abriu com o time (${time().map((b) => b.nome).join(', ')})`);
@@ -147,6 +148,9 @@ export function corridasDaDungeon(ID) {
   // 2) atravessou a parede no meio; vitória e espera
   rodada('2 (parede + vitória + espera)', 812, (R, st) => {
     const { s, j, D, C, time } = R;
+    // 24/12 (verificação do GitHub em 5 min): o selo espera sairBau com o baú fechado (600 s no jogo); aqui 60 s, o mesmo
+    // caminho (espera mais que sair e leva todos em sairBau), sem simular 9 min de dungeon parada (12 mil passos)
+    const sairBau0 = CORRIDA.sairBau; CORRIDA.sairBau = Math.max(CORRIDA.sair + 30, 60);
     const meio = Math.max(2, Math.floor(tudo(D) / 2));
     andar(R, meio, st);
     const x0 = j.x, z0 = j.z, cima = s.terreno.altura(x0 + 1, z0 + 1, 200);
@@ -162,6 +166,7 @@ export function corridasDaDungeon(ID) {
     seg(s, (CORRIDA.sairBau ?? 600) - CORRIDA.sair);
     ok(fora(s, j) && time().every((b) => botFora(s, b)) && !s.corridas.has(C.id), `2: em ${CORRIDA.sairBau} s o selo levou todos para fora`);
     ok(j.prog.dg[C.dg].v === v0 + 1, '2: saiu sem abrir o baú: o drop veio do mesmo jeito');
+    CORRIDA.sairBau = sairBau0;
   });
   // 3) queda, sair no meio, voltar de graça e terminar
   rodada('3 (queda + sair no meio + voltar)', 813, (R, st) => {

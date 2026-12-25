@@ -5,7 +5,7 @@
 // Uso: node ferramentas/testes/keingeam.mjs
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { Keingeam, intencao } from '../../shared/keingeam.js';
+import { Keingeam, intencao, assuntosDe } from '../../shared/keingeam.js';
 import { FALAS, TOTAL_FALAS } from '../../shared/keingeam-falas.js';
 import { KEINGEAM, LORE } from '../../shared/dados.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -31,7 +31,7 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
 
 // 3) o que o jogador quis dizer
 {
-  const casos = { 'oi': 'oi', 'eae mano': 'oi', 'tudo bem?': 'comoVai', 'bora caçar?': 'conviteCaca', 'entra no time?': 'conviteTime', 'seu lixo': 'xingamento', 'foi mal': 'desculpa', 'me ajuda aqui': 'ajuda', 'valeu': 'obrigado', 'flw': 'tchau', 'kkkk': 'risada', 'qual seu nível?': 'nivel', 'esse jogo é bom demais': 'outro', 'você é bom demais': 'elogio' };
+  const casos = { 'oi': 'oi', 'eae mano': 'oi', 'tudo bem?': 'comoVai', 'bora caçar?': 'conviteCaca', 'entra no time?': 'conviteTime', 'seu lixo': 'xingamento', 'foi mal': 'desculpa', 'me ajuda aqui': 'ajuda', 'valeu': 'obrigado', 'flw': 'tchau', 'kkkk': 'risada', 'qual seu nível?': 'nivel', 'esse jogo é bom demais': 'jogoBom', 'você é bom demais': 'elogio' };
   const errados = Object.entries(casos).filter(([t, i]) => intencao(t) !== i).map(([t, i]) => `${t} -> ${intencao(t)} (queria ${i})`);
   ok(!errados.length, `entende o que o jogador quis dizer ${errados.join('; ')}`);
 }
@@ -109,6 +109,24 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   ok(a.fala === b.fala && a.atraso === b.atraso, 'salvo e carregado: segue igual');
 }
 
+// 9a) o horário (André 25/12): entra à meia-noite em ponto todo dia, nunca joga das 16h à meia-noite, umas 7 h por dia
+{
+  const zero = Date.parse('2026-12-26T03:00:00Z'), k = new Keingeam(null, 21); let horas = 0, manhas = 0, ruim = 0, tarde = 0, buraco = 0;
+  for (let d = 0; d < 60; d++) {
+    const z = zero + d * DIA; k.s.cla = d > 5 ? 'Teste' : null; const l = k.acordar(z).sessoes;
+    if (l[0].de !== z || l[1].de !== l[0].ate) ruim++;
+    for (const x of l) { horas += (x.ate - x.de) / H; if (x.ate > z + 15 * H || (x.de > z + 5 * H && x.de < z + 8 * H)) tarde++; }
+    if (l.length > 2) manhas++;
+    if (l.every((x) => KEINGEAM.jogo.cidade.sessoes.includes(x.o))) buraco++;
+  }
+  ok(!ruim, 'entra à meia-noite em ponto e joga a madrugada direto'); ok(!tarde, 'nunca joga de tarde nem de noite antes da meia-noite');
+  ok(horas / 60 > 6 && horas / 60 < 8, `joga umas 7 h por dia (${(horas / 60).toFixed(1)} h)`); ok(manhas > 30 && manhas < 60, `volta de manhã em parte dos dias (${manhas} de 60)`);
+  ok(!buraco, 'todo dia tem uma vez fora da cidade');
+  const v = new Keingeam(null, 22); v.acordar(zero); v.s.dia.v = 1; v.s.dia.sessoes = [{ de: zero + 19 * H, ate: zero + 22 * H, o: 'cacar' }];
+  ok(v.acordar(zero + H).sessoes[0].de === zero, 'o dia salvo com o horário velho já muda para o novo');
+  const w = new Keingeam(null, 23), D = w.acordar(zero); w.passo(zero + 1000, []); const m = D.sessoes[0].ate; const s1 = w.passo(m + 1000, []);
+  ok(w.s.online && !s1.some((a) => a.tipo === 'saiu'), 'troca de atividade no meio da madrugada sem sair do jogo');
+}
 // 9b) sessão extra (KEINGEAM.dia.extras): entra fora da agenda e sai quando acaba
 {
   KEINGEAM.dia.extras = [{ de: '2026-12-25T06:00:00Z', ate: '2026-12-25T07:00:00Z', o: 'cacar' }];
@@ -157,6 +175,89 @@ const online = (k, t) => { k.acordar(t); k.s.online = true; return k; };
   let perobo = 0, outro = 0;
   for (let i = 0; i < 200; i++) { if (k.preencher('{nome}', P) === 'perobo') perobo++; if (k.preencher('{nome}', Q) === 'perobo') outro++; }
   ok(perobo > 20 && perobo < 180 && outro === 0, `só o Yukmei é chamado de perobo (${perobo}/200)`);
+}
+// 9f) André 24/12: "do u like banana" -> "Verdade kk" não dá. Gosta de X dá opinião (a mesma sempre), pergunta que ele não
+// entende não leva concordância, e inglês ele percebe
+{
+  const t = T0 + 23 * H, k = online(new Keingeam(null, 4), t); k.pessoa('acc-y', 'Yukmei');
+  const r1 = k.ouvir('acc-y', 'Yukmei', 'do u like banana', t), r2 = k.ouvir('acc-y', 'Yukmei', 'você gosta de banana?', t + 60e3);
+  const ch = k.s.chat.filter((c) => c.chave).map((c) => c.chave);
+  ok(/banana|Banana|Normal|Curto|Não muito|Gosto/.test(r1?.fala || '') && ch[0] === ch[1] && /^gosta/.test(ch[0]), `gosta de banana: opinião, igual nas duas vezes (${r1?.fala} | ${r2?.fala})`);
+  const r3 = k.ouvir('acc-y', 'Yukmei', 'qual o sentido da vida?', t + 2 * 60e3);
+  ok(FALAS.naoSei.some((f) => r3?.fala?.startsWith(f.t.split('{')[0])) && !FALAS.outro.some((f) => f.t === r3?.fala), `pergunta que não entende: não concorda (${r3?.fala})`);
+  k.ouvir('acc-y', 'Yukmei', 'how are you', t + 3 * 60e3);
+  ok(k.s.chat.filter((c) => c.chave).slice(-1)[0]?.chave === 'ingles', 'inglês: ele percebe');
+  ok(intencao('vc gosta de plantas?') === 'plantas', 'plantas continua com a resposta da história');
+  { const c = k.ouvir('acc-y', 'Yukmei', 'e a casa?', t + 4 * 60e3); ok(/casa|lago/i.test(c?.fala || ''), `"e a casa?": fala da casa nova e do lago (André 24/12 14:41) (${c?.fala})`); }
+  const Q = k.pessoa('acc-y', 'Yukmei'); Q.esperando = { chave: 'puxa', t: t + 5 * 60e3, fim: t + 15 * 60e3 };
+  const p0 = k.ouvir('acc-y', 'Yukmei', 'tem passe pra dungeon?', t + 6 * 60e3, { passes: 0 }), p2 = k.ouvir('acc-y', 'Yukmei', 'vc tem passe?', t + 7 * 60e3, { passes: 2 });
+  ok(FALAS.semPasse.some((f) => p0?.fala === f.t.replace('{nome}', 'perobo').replace('{nome}', 'Yukmei')) || /n[ãa]o/i.test(p0?.fala || ''), `sem passe na mochila: diz que não tem (${p0?.fala})`);
+  ok(/2/.test(p2?.fala || ''), `com 2 passes: diz que tem (${p2?.fala})`);
+  const sg = k.ouvir('acc-y', 'Yukmei', 'onde?', t + 8 * 60e3);
+  ok(k.s.chat.filter((c) => c.chave).slice(-1)[0]?.chave === 'assuntoConvite', `depois de chamar pra caçar, segue no assunto (${sg?.fala})`);
+  ok(intencao('fa ak') === 'naoSei' && intencao('vc gosta de banana?') === 'gostaDe' && intencao('o céu tá bonito hoje') === 'clima', 'erro de digitação curto pede pra repetir; frase normal segue igual');
+}
+// 9g) André 24/12 10:30: memória da semana (os assuntos de cada pessoa ficam 7 dias) e o mesmo assunto em 3 dias
+// diferentes da semana vira background para sempre
+{
+  const k = new Keingeam(null, 5); k.s.online = true; const D = 864e5, t0 = Date.parse('2026-12-24T15:00:00Z');
+  const o = (x, t) => k.ouvir('acc-y', 'Yukmei', x, t, {})?.fala || '';
+  ok(intencao('fui pescar no rio com meu sogro') !== 'tchau' && intencao('fui nessa') === 'tchau', '"fui pescar" não é tchau; "fui nessa" é');
+  ok(assuntosDe('kkkk isso aí mano, bora upar').length === 0 && assuntosDe('fui pescar com a Sandra').includes('pescar'), 'assunto: palavra que diz algo, sem ligação nem chat');
+  o('fui pescar no rio com meu sogro', t0);
+  const l1 = o('lembra da pescaria?', t0 + 60e3);
+  ok(/pesca/i.test(l1), `lembra no mesmo dia, pescaria = pescar (${l1})`);
+  o('amanhã cedo tem pescaria de novo', t0 + D);
+  ok(!(k.s.fundo || []).length, 'dois dias ainda não é background');
+  const l2 = o('lembra da guitarra?', t0 + D + 60e3);
+  ok(!/lembro sim|claro!/i.test(l2), `o que não falou ele não lembra (${l2})`);
+  o('pescando aqui com o sogro de novo', t0 + 2 * D + 3600e3);
+  ok(k.s.fundo?.some((f) => f.k === 'pesc' && f.conta === 'acc-y'), 'terceiro dia diferente da semana: virou background');
+  const l3 = o('lembra do pescar?', t0 + 30 * D);
+  ok(/pesca/i.test(l3) && !/não lembro|esqueci|passou batido/i.test(l3), `background não some depois de 30 dias (${l3})`);
+  o('comprei uma guitarra', t0 + 30 * D + 120e3);
+  const l4 = o('lembra da guitarra?', t0 + 38 * D);
+  ok(/não lembro|esqueci|passou batido|conta de novo/i.test(l4), `assunto de uma vez some depois da semana (${l4})`);
+  // ele mesmo puxa um assunto de outro dia
+  const k2 = new Keingeam(null, 9); k2.s.online = true; k2.ouvir('acc-y', 'Yukmei', 'comprei uma guitarra nova', t0, {});
+  const P = k2.s.pessoas['acc-y']; P.amigo = true; let puxou = '';
+  for (let i = 0; i < 200 && !puxou; i++) { const ti = t0 + D + i * 3 * 3600e3; k2.s.humor = 0.5; P.ultima = 0; P.visto = ti; P.encontro = { de: 0, fala: 0, quer: true }; const r = k2.puxarAssunto({ conta: 'acc-y', online: true }, ti); if (r && /guitarra/i.test(r.fala)) puxou = r.fala; }
+  ok(puxou, `puxa assunto de outro dia (${puxou})`);
+}
+// 9h) André 24/12 10:56: não chega falando toda vez que ele loga. Espera 5 a 10 min e só às vezes (20% a 50%, pelo humor)
+// manda alguma coisa; se não quis, fica na dele até a pessoa falar
+{
+  const t0 = Date.parse('2026-12-24T15:00:00Z'); let chamou = 0, cedo = 0, logins = 0;
+  for (let n = 0; n < 60; n++) {
+    const k = new Keingeam(null, 100 + n); k.acordar(t0); k.s.online = true; k.s.humor = 0;
+    const P = k.pessoa('acc-x', 'Amigo'); P.amigo = true; P.conhece = true; P.apreco = 40; logins++;
+    let primeira = null;
+    for (let m = 0; m <= 40; m++) { const r = k.puxarAssunto({ conta: 'acc-x', online: true }, t0 + m * 60e3); if (r && primeira === null) primeira = m; }
+    if (primeira !== null) { chamou++; if (primeira < 5) cedo++; }
+  }
+  ok(cedo === 0, `nunca fala nos primeiros 5 min depois que o amigo entra (${cedo})`);
+  ok(chamou >= logins * 0.15 && chamou <= logins * 0.6, `só às vezes chama no login: ${chamou} de ${logins}`);
+}
+// 9i) André 24/12 10:57: pede favor só quando precisa (dungeon, ajuda, equipamento), mesmo quando decidiu ficar na dele
+{
+  const t0 = Date.parse('2026-12-24T15:00:00Z'), k = new Keingeam(null, 31); k.acordar(t0); k.s.online = true; k.s.humor = 0.2;
+  const P = k.pessoa('acc-x', 'Amigo'); P.amigo = true; P.conhece = true; P.apreco = 40;
+  k.puxarAssunto({ conta: 'acc-x', online: true }, t0); P.encontro.quer = false; // ficou na dele
+  let r = null, m = 1;
+  for (; m < 30 && !r; m++) r = k.puxarAssunto({ conta: 'acc-x', online: true }, t0 + m * 60e3);
+  ok(!r, 'sem precisar de nada e na dele: não fala');
+  k.precisa = { tipo: 'dungeon', coisa: 'Fenda do Warrok' };
+  r = k.puxarAssunto({ conta: 'acc-x', online: true }, t0 + 31 * 60e3);
+  ok(r && /Fenda do Warrok/.test(r.fala), `precisa: pede, mesmo na dele (${r?.fala})`);
+  const resp = k.ouvir('acc-x', 'Amigo', 'bora', t0 + 32 * 60e3);
+  ok(resp?.acao?.tipo === 'time', `aceitou: chama pro time (${resp?.fala})`);
+  const de = k.puxarAssunto({ conta: 'acc-x', online: true }, t0 + 120 * 60e3);
+  ok(!de || !/Fenda/.test(de.fala), 'o mesmo pedido não repete no mesmo dia');
+  k.precisa = { tipo: 'equip', coisa: 'capacete' }; P.esperando = null;
+  let e1 = null, mm = 121; for (; mm < 140 && !e1; mm++) e1 = k.puxarAssunto({ conta: 'acc-x', online: true }, t0 + mm * 60e3);
+  ok(e1 && /capacete/.test(e1.fala), `pede equipamento (${e1?.fala})`);
+  const e2 = k.ouvir('acc-x', 'Amigo', 'nao', t0 + mm * 60e3);
+  ok(e2 && !e2.acao && /viro|jeito|Sozinho|depois/.test(e2.fala), `recusou: ele se vira (${e2?.fala})`);
 }
 // 10) o simulado roda inteiro (3 dias, 5 jogadores falsos)
 {

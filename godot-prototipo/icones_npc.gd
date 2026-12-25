@@ -1,4 +1,5 @@
 extends RefCounted
+const Idioma = preload("res://idioma.gd") # inglês (idioma.gd): texto desenhado o Godot não traduz sozinho
 # Símbolo de cada NPC no mapa e no minimapa e a legenda do mapa (André 2026-11-12): "cada NPC com um títulozinho da
 # função e um símbolo diferente no mapa para identificar de longe; e uma legenda num canto do mapa". O título e o tipo de
 # símbolo vêm do servidor (shared/dados.js cargoNpc e iconeNpc -> dados/mundo.json "cargo" e "icone"); aqui só o desenho.
@@ -260,7 +261,7 @@ func legenda(c: CanvasItem, mm, fonte: Font, tam_janela: Vector2) -> void:
 	sb.shadow_size = 5
 	sb.draw(c.get_canvas_item(), caixa)
 	botao_legenda = Rect2(pos, Vector2(largo, 30.0))
-	c.draw_string(fonte, pos + Vector2(12, 21), "Legenda", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("f4e6c4"))
+	c.draw_string(fonte, pos + Vector2(12, 21), Idioma.t("Legenda"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("f4e6c4"))
 	# setinha: aberta aponta para baixo, fechada para cima
 	var sx := pos + Vector2(largo - 16.0, 15.0)
 	var seta := [Vector2(-5, -3), Vector2(5, -3), Vector2(0, 3)] if legenda_aberta else [Vector2(-5, 3), Vector2(5, 3), Vector2(0, -3)]
@@ -271,7 +272,7 @@ func legenda(c: CanvasItem, mm, fonte: Font, tam_janela: Vector2) -> void:
 		var ic: String = ORDEM[i]
 		var q := pos + Vector2(20.0, 38.0 + i * linha)
 		desenhar(c, q, ic, minf(7.0, linha * 0.38))
-		c.draw_string(fonte, q + Vector2(14, 5), NOME[ic], HORIZONTAL_ALIGNMENT_LEFT, col_w - 30.0, 13, BRANCO)
+		c.draw_string(fonte, q + Vector2(14, 5), Idioma.t(NOME[ic]), HORIZONTAL_ALIGNMENT_LEFT, col_w - 30.0, 13, BRANCO)
 	for i in mapa.size():
 		var q := pos + Vector2(col_w + 20.0, 38.0 + i * linha)
 		match mapa[i][0]:
@@ -281,7 +282,7 @@ func legenda(c: CanvasItem, mm, fonte: Font, tam_janela: Vector2) -> void:
 			"caca": mm._marca_clareira(c, q, {"bicho": "lobo", "nivel": 5}, 6.5, true)
 			"boss": _escudo(c, q, 6.5)
 			"veio": c.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -7), q + Vector2(6, 0), q + Vector2(0, 7), q + Vector2(-6, 0)]), Color("d9822b"))
-		c.draw_string(fonte, q + Vector2(14, 5), mapa[i][1], HORIZONTAL_ALIGNMENT_LEFT, col_w - 30.0, 13, BRANCO)
+		c.draw_string(fonte, q + Vector2(14, 5), Idioma.t(mapa[i][1]), HORIZONTAL_ALIGNMENT_LEFT, col_w - 30.0, 13, BRANCO)
 
 # o escudo vermelho do chefe do mundo (o mesmo de minimapa.gd _marca_boss, sempre "vivo")
 func _escudo(c: CanvasItem, q: Vector2, r: float) -> void:

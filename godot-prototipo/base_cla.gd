@@ -1,5 +1,6 @@
 extends Node3D
 const Idioma = preload("res://idioma.gd") # inglês (idioma.gd)
+const ZonaInicial = preload("res://zona_inicial.gd") # a cidade guarda menos terra na zona segura (raio_reserva)
 # Base do clã (André 2026-11-22; servidor: shared/base.js). O servidor manda todas as bases já desenhadas (evento
 # "bases"): as peças (modelos da vila em res://vilas3d/vilas.glb, que vilas_mundo.gd monta como as mini vilas), os
 # sólidos (os prédios da cidade: os mesmos do servidor) e o ponto do Baú do Clã (o baú do clã de construcao.gd). A base
@@ -68,6 +69,8 @@ func do_servidor(ev: Dictionary) -> void:
 	var tp := Time.get_ticks_usec()
 	_olhar_perto(false) # quem está perto agora (na entrada: todas as de perto juntas, embaixo da capa)
 	var chao := _chao_das_bases() # antes de tudo: as peças e as estacas ficam no chão novo
+	if not chao.is_empty(): # o relevo de alguma cidade mudou: o chão pintado guardado em blocos (_malha_chao) sai de novo
+		_chao_blocos.clear()
 	tp = _parte("b:chao", tp)
 	_estradas_do_raio()
 	tp = _parte("b:estradas", tp)
@@ -75,7 +78,9 @@ func do_servidor(ev: Dictionary) -> void:
 	tp = _parte("b:solidos", tp)
 	_por_vilas(iguais)
 	tp = _parte("b:vilas", tp)
+	_terra_agora = m.get("online") == null or not m.online.ligado or m.online._cobrindo # (no jogo, a terra arada sai em pedaços: _terra_fazenda)
 	_por_enfeites(chao) # só as bases que mudaram e as que ficam onde a altura do chão mudou (as estacas e os nomes ficam no chão)
+	_terra_agora = true
 	tp = _parte("b:enfeites", tp)
 	_por_forja()
 	_por_chaos()
@@ -174,7 +179,9 @@ func _montar_perto(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	if not _olhar_perto(true):
 		return
+	_terra_agora = cobrindo or dt >= PERTO_PASSO
 	_por_enfeites({})
+	_terra_agora = true
 	_parte("b:enfeites", t0)
 	if cobrindo or dt >= PERTO_PASSO: # embaixo da capa (ou passo grande do teste): tudo no mesmo quadro, como antes
 		_por_chaos()
@@ -217,6 +224,7 @@ func _por_chaos() -> void:
 		if not vivas.has(k):
 			_chaos[k].no.queue_free()
 			_chaos.erase(k)
+			_chao_blocos.erase(k)
 			_tirar_sem_chao(k)
 
 # André 2026-12-19 ("aonde tiver estrada, não cresce mato... a pracinha tá cheia de mato... mesmo de terra ou de
@@ -290,6 +298,9 @@ func refazer_chao(k: String) -> void:
 const CHAO_ALEM := 1.0 # metros de degradê para fora do pintado (UV2.x = distância + isto)
 const CHAO_MALHA := 1.4 # até onde a malha vai para fora (o degradê é torto: o ruído do shader entra e sai ~0,4 m)
 const CHAO_PASSO := 0.5
+const CHAO_BLOCO := 8.0 # m: o chão pintado guardado em blocos (_malha_chao), um bloco por vez refeito
+const CHAO_INFLUI := 6.0 # m: até onde um quadrado (2 vizinhos de 2 m + meio) ou uma mancha do pincel mexe na malha
+var _chao_blocos := {} # chave da base -> {"t|i|j": {"s": assinatura, "v": pontos, "u": UV2}}
 var _mats_chao := {}
 func _mat_chao(t: int) -> ShaderMaterial:
 	if _mats_chao.has(t):
@@ -344,105 +355,215 @@ func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> 
 	add_child(no)
 	var bx := float(B.x)
 	var bz := float(B.z)
-	var alt := {} # Vector2i (meio metro) -> altura: cada ponto uma vez só
+	var predios: Array = [] # as caixas dos prédios (a Casa do Governador também), em metros a partir do centro da base
+	var Bc = B.get("cid")
+	if m.get("construcao") != null and Bc is Dictionary:
+		var rets: Array = m.construcao._rets_sem_cidade(B)
+		for o in Bc.get("pr", []):
+			if m.P.dados.cidade.predios.has(str(o[0])):
+				rets.append(m.construcao._ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])))
+		for rc: Rect2 in rets:
+			predios.append(Rect2(rc.position - Vector2(bx, bz), rc.size).grow(-0.15))
+	# FPS (Poco do André 24/12, app 5796/5803, pintando rua na cidade: cada pincelada parava o quadro 200-250 ms em
+	# b:forja_chaos): o chão pintado sai em blocos de CHAO_BLOCO m. Cada bloco guarda os triângulos dele com a assinatura
+	# do que pode mexer nele (o pintado deste tipo nos blocos vizinhos, os prédios por perto, o lugar e o platô da base);
+	# a pincelada refaz só os blocos em volta dela, e os outros voltam do guardado. Mesmos pontos, mesma distância (UV2) e
+	# mesmos triângulos de antes, agora sem índice (cada triângulo com os seus 3 pontos).
+	var k := str(B.k)
+	var guardado: Dictionary = _chao_blocos.get(k, {})
+	var novo_g := {}
+	var assin_base := "%s|%s|%s" % [bx, bz, str(B.get("chao"))]
+	var nb := ceili(CHAO_INFLUI / CHAO_BLOCO) # blocos vizinhos que alcançam este
 	for t in [1, 2, 3]:
 		var minhas_c: Array = cel.keys().filter(func(c): return int(cel[c]) == t)
 		var minhas_p: Array = pts.keys().filter(func(c): return int(pts[c]) == t)
 		if minhas_c.is_empty() and minhas_p.is_empty():
 			continue
 		# distância com sinal até a borda do pintado deste tipo (x, z: metros a partir do centro da base)
+		# (FPS 24/12: os quadrados vizinhos do outro lado da borda, por quadrado, e as manchas do pincel em volta, por
+		# metro, saem uma vez só para todos os pontos que caem ali; a conta de cada ponto é a mesma de antes)
+		var bordas := {} # Vector2i (quadrado) -> [dentro, quadrados vizinhos do outro lado]
+		var manchas := {} # Vector2i (metro) -> manchas deste tipo na janela em volta
+		var n_p := ceili(R + CHAO_MALHA)
 		var campo := func(x: float, z: float) -> float:
+			for rp: Rect2 in predios: # o chão de dentro do prédio não leva rua pintada (André 2026-12-24)
+				if rp.has_point(Vector2(x, z)):
+					return -9.0
 			var sd := -9.0
 			if not minhas_c.is_empty():
-				var ci := roundi(x / G)
-				var cj := roundi(z / G)
-				var dentro: bool = int(cel.get(Vector2i(ci, cj), 0)) == t
+				var cc := Vector2i(roundi(x / G), roundi(z / G))
+				var bd = bordas.get(cc)
+				if bd == null:
+					var dentro0: bool = int(cel.get(cc, 0)) == t
+					var outros: Array = []
+					for di in range(-2, 3):
+						for dj in range(-2, 3):
+							var c := Vector2i(cc.x + di, cc.y + dj)
+							if (int(cel.get(c, 0)) == t) != dentro0:
+								outros.append(c)
+					bd = [dentro0, outros]
+					bordas[cc] = bd
 				var melhor := 3.0
-				for di in range(-2, 3):
-					for dj in range(-2, 3):
-						var c := Vector2i(ci + di, cj + dj)
-						if (int(cel.get(c, 0)) == t) == dentro:
-							continue
-						var x0: float = (c.x - 0.5) * G
-						var z0: float = (c.y - 0.5) * G
-						var dx := maxf(maxf(x0 - x, 0.0), x - (x0 + G))
-						var dz := maxf(maxf(z0 - z, 0.0), z - (z0 + G))
-						melhor = minf(melhor, sqrt(dx * dx + dz * dz))
-				sd = melhor if dentro else -melhor
+				for c: Vector2i in bd[1]:
+					var x0: float = (c.x - 0.5) * G
+					var z0: float = (c.y - 0.5) * G
+					var dx := maxf(maxf(x0 - x, 0.0), x - (x0 + G))
+					var dz := maxf(maxf(z0 - z, 0.0), z - (z0 + G))
+					melhor = minf(melhor, sqrt(dx * dx + dz * dz))
+				sd = melhor if bd[0] else -melhor
 			if not minhas_p.is_empty():
-				var px := roundi(x)
-				var pz := roundi(z)
+				var pp := Vector2i(roundi(x), roundi(z))
+				var mc = manchas.get(pp)
+				if mc == null:
+					mc = []
+					for di in range(-n_p, n_p + 1):
+						for dj in range(-n_p, n_p + 1):
+							var q := Vector2i(pp.x + di, pp.y + dj)
+							if int(pts.get(q, 0)) == t:
+								mc.append(q)
+					manchas[pp] = mc
 				var perto := 9.0
-				var n := ceili(R + CHAO_MALHA)
-				for di in range(-n, n + 1):
-					for dj in range(-n, n + 1):
-						var q := Vector2i(px + di, pz + dj)
-						if int(pts.get(q, 0)) == t:
-							perto = minf(perto, Vector2(q.x - x, q.y - z).length())
+				for q: Vector2i in mc:
+					perto = minf(perto, Vector2(q.x - x, q.y - z).length())
 				sd = maxf(sd, R - perto)
 			return sd
-		# os quadradinhos de meio metro que o pintado e a faixa de fora cobrem
-		var quads := {}
-		var marca := func(x0: float, z0: float, x1: float, z1: float) -> void:
-			for qi in range(floori(x0 / CHAO_PASSO), ceili(x1 / CHAO_PASSO)):
-				for qj in range(floori(z0 / CHAO_PASSO), ceili(z1 / CHAO_PASSO)):
-					quads[Vector2i(qi, qj)] = true
+		# o pintado deste tipo por bloco (pelo centro de cada quadrado e de cada mancha do pincel)
+		var por_bloco := {} # Vector2i (bloco) -> [quadrados, manchas]
 		for c in minhas_c:
-			marca.call((c.x - 0.5) * G - CHAO_MALHA, (c.y - 0.5) * G - CHAO_MALHA, (c.x + 0.5) * G + CHAO_MALHA, (c.y + 0.5) * G + CHAO_MALHA)
+			var b := Vector2i(floori(c.x * G / CHAO_BLOCO), floori(c.y * G / CHAO_BLOCO))
+			if not por_bloco.has(b):
+				por_bloco[b] = [[], []]
+			por_bloco[b][0].append(c)
 		for q in minhas_p:
-			marca.call(q.x - R - CHAO_MALHA, q.y - R - CHAO_MALHA, q.x + R + CHAO_MALHA, q.y + R + CHAO_MALHA)
-		var vs := PackedVector3Array()
-		var uv2 := PackedVector2Array()
-		var idx := PackedInt32Array()
-		var vi := {} # Vector2i (canto) -> índice
-		var sdv := {} # Vector2i (canto) -> distância
+			var b := Vector2i(floori(q.x / CHAO_BLOCO), floori(q.y / CHAO_BLOCO))
+			if not por_bloco.has(b):
+				por_bloco[b] = [[], []]
+			por_bloco[b][1].append(q)
+		var blocos := {} # os blocos que algum pintado alcança
+		for b in por_bloco:
+			for di in range(-nb, nb + 1):
+				for dj in range(-nb, nb + 1):
+					blocos[Vector2i(b.x + di, b.y + dj)] = true
+		var ordem: Array = blocos.keys()
+		ordem.sort()
+		var pedacos: Array = [] # os blocos deste tipo, em ordem
+		var assins := PackedStringArray()
 		var dy: float = 0.06 + 0.01 * t # um tipo um tiquinho acima do outro (sem piscar onde se cruzam)
-		for q in quads:
-			var cs := [q, q + Vector2i(1, 0), q + Vector2i(1, 1), q + Vector2i(0, 1)]
-			var algum := false
-			for c in cs:
-				if not sdv.has(c):
-					sdv[c] = campo.call(c.x * CHAO_PASSO, c.y * CHAO_PASSO)
-				if float(sdv[c]) > -CHAO_MALHA:
-					algum = true
-			if not algum:
+		for b: Vector2i in ordem:
+			var bx0: float = b.x * CHAO_BLOCO
+			var bz0: float = b.y * CHAO_BLOCO
+			# o pintado que alcança este bloco: o que fica a até CHAO_INFLUI m dele (a pincelada mexe só nos blocos em volta)
+			var area := Rect2(bx0, bz0, CHAO_BLOCO, CHAO_BLOCO).grow(CHAO_INFLUI)
+			var itens_c: Array = []
+			var itens_p: Array = []
+			for di in range(-nb, nb + 1):
+				for dj in range(-nb, nb + 1):
+					var bv := Vector2i(b.x + di, b.y + dj)
+					if por_bloco.has(bv):
+						for c in por_bloco[bv][0]:
+							if area.has_point(Vector2(c.x * G, c.y * G)):
+								itens_c.append(c)
+						for q in por_bloco[bv][1]:
+							if area.has_point(Vector2(q.x, q.y)):
+								itens_p.append(q)
+			if itens_c.is_empty() and itens_p.is_empty():
 				continue
-			for c in cs:
-				if not vi.has(c):
-					var x: float = bx + c.x * CHAO_PASSO
-					var z: float = bz + c.y * CHAO_PASSO
-					if not alt.has(c):
-						var h: float = m.terreno.chao_relevo(x, z)
-						for d in [Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
-							h = maxf(h, m.terreno.chao_relevo(x + d.x, z + d.y))
-						alt[c] = h
-					vi[c] = vs.size()
-					vs.append(Vector3(x, float(alt[c]) + dy, z))
-					uv2.append(Vector2(float(sdv[c]) + CHAO_ALEM, 0.0))
-			idx.append_array([vi[cs[0]], vi[cs[1]], vi[cs[2]], vi[cs[0]], vi[cs[2]], vi[cs[3]]])
-		if idx.is_empty():
-			continue
-		var ns := PackedVector3Array()
-		ns.resize(vs.size())
-		ns.fill(Vector3.UP)
-		var uvs := PackedVector2Array()
-		uvs.resize(vs.size())
-		var arr := []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = vs
-		arr[Mesh.ARRAY_NORMAL] = ns
-		arr[Mesh.ARRAY_TEX_UV] = uvs
-		arr[Mesh.ARRAY_TEX_UV2] = uv2
-		arr[Mesh.ARRAY_INDEX] = idx
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var pr_perto := PackedStringArray()
+			for rp: Rect2 in predios:
+				if rp.intersects(area):
+					pr_perto.append(str(rp))
+			# (sem nenhum quadrado ou nenhuma mancha deste tipo na base, a distância de longe muda: entra também)
+			var assin := "%s|%d|%s|%s|%s|%s|%s" % [assin_base, t, minhas_c.is_empty(), minhas_p.is_empty(), str(itens_c), str(itens_p), ";".join(pr_perto)]
+			var gk := "%d|%d|%d" % [t, b.x, b.y]
+			var g = guardado.get(gk)
+			if g == null or g.s != assin:
+				g = _bloco_chao(b, itens_c, itens_p, G, R, bx, bz, dy, campo)
+				g.s = assin
+			novo_g[gk] = g
+			pedacos.append(g)
+			assins.append(gk)
+			assins.append(assin)
+		# o tipo que a pincelada não tocou (todos os blocos iguais) fica com a mesma malha de antes
+		var mk := "m|%d" % t
+		var tudo := "\n".join(assins)
+		var mesh: ArrayMesh = null
+		var mg = guardado.get(mk)
+		if mg != null and mg.s == tudo:
+			mesh = mg.mesh
+		else:
+			var vs := PackedVector3Array()
+			var uv2 := PackedVector2Array()
+			for g in pedacos:
+				vs.append_array(g.v)
+				uv2.append_array(g.u)
+			if vs.is_empty():
+				continue
+			var ns := PackedVector3Array()
+			ns.resize(vs.size())
+			ns.fill(Vector3.UP)
+			var uvs := PackedVector2Array()
+			uvs.resize(vs.size())
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = vs
+			arr[Mesh.ARRAY_NORMAL] = ns
+			arr[Mesh.ARRAY_TEX_UV] = uvs
+			arr[Mesh.ARRAY_TEX_UV2] = uv2
+			mesh = ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		novo_g[mk] = {"s": tudo, "mesh": mesh}
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.material_override = _mat_chao(t) if m.vilas_mundo or t == 3 else null
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 260.0
 		no.add_child(mi)
+	_chao_blocos[k] = novo_g
 	return no
+
+# os triângulos de um bloco do chão pintado (_malha_chao): os quadradinhos de meio metro do bloco que o pintado de perto
+# (itens_c quadrados, itens_p manchas do pincel) e a faixa de fora cobrem; a altura de cada ponto é a maior do relevo em
+# volta (0,7 m), a distância com sinal vai no UV2
+func _bloco_chao(b: Vector2i, itens_c: Array, itens_p: Array, G: float, R: float, bx: float, bz: float, dy: float, campo: Callable) -> Dictionary:
+	var q0 := Vector2i(roundi(b.x * CHAO_BLOCO / CHAO_PASSO), roundi(b.y * CHAO_BLOCO / CHAO_PASSO))
+	var qn := roundi(CHAO_BLOCO / CHAO_PASSO)
+	var quads := {}
+	var marca := func(x0: float, z0: float, x1: float, z1: float) -> void:
+		for qi in range(maxi(floori(x0 / CHAO_PASSO), q0.x), mini(ceili(x1 / CHAO_PASSO), q0.x + qn)):
+			for qj in range(maxi(floori(z0 / CHAO_PASSO), q0.y), mini(ceili(z1 / CHAO_PASSO), q0.y + qn)):
+				quads[Vector2i(qi, qj)] = true
+	for c in itens_c:
+		marca.call((c.x - 0.5) * G - CHAO_MALHA, (c.y - 0.5) * G - CHAO_MALHA, (c.x + 0.5) * G + CHAO_MALHA, (c.y + 0.5) * G + CHAO_MALHA)
+	for q in itens_p:
+		marca.call(q.x - R - CHAO_MALHA, q.y - R - CHAO_MALHA, q.x + R + CHAO_MALHA, q.y + R + CHAO_MALHA)
+	var ks: Array = quads.keys()
+	ks.sort()
+	var vs := PackedVector3Array()
+	var uv2 := PackedVector2Array()
+	var sdv := {} # Vector2i (canto) -> distância
+	var pt := {} # Vector2i (canto) -> o ponto
+	for q in ks:
+		var cs := [q, q + Vector2i(1, 0), q + Vector2i(1, 1), q + Vector2i(0, 1)]
+		var algum := false
+		for c in cs:
+			if not sdv.has(c):
+				sdv[c] = campo.call(c.x * CHAO_PASSO, c.y * CHAO_PASSO)
+			if float(sdv[c]) > -CHAO_MALHA:
+				algum = true
+		if not algum:
+			continue
+		for c in cs:
+			if not pt.has(c):
+				var x: float = bx + c.x * CHAO_PASSO
+				var z: float = bz + c.y * CHAO_PASSO
+				var h: float = m.terreno.chao_relevo(x, z)
+				for d in [Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
+					h = maxf(h, m.terreno.chao_relevo(x + d.x, z + d.y))
+				pt[c] = Vector3(x, h + dy, z)
+		for j in [0, 1, 2, 0, 2, 3]:
+			vs.append(pt[cs[j]])
+			uv2.append(Vector2(float(sdv[cs[j]]) + CHAO_ALEM, 0.0))
+	return {"v": vs, "u": uv2}
 
 # as árvores da mata que ficam dentro de uma base saem (o servidor também tira: shared/base.js arvoresDaBase): some o
 # desenho, a batida (andar.gd) e o "Cortar" (trabalho.gd). Base que muda de lugar ou some (reset) devolve as árvores do
@@ -947,6 +1068,7 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 	if C != null and B.get("forja") is Dictionary and C._modelos.has("bigorna"):
 		var bg: Node3D = C._copia("bigorna")
 		bg.position = Vector3(float(B.forja.x), _chao(float(B.forja.x), float(B.forja.z)), float(B.forja.z))
+		bg.rotation.y = float(B.forja.get("ry", 0.0)) # a forja gira com o telheiro
 		raiz.add_child(bg)
 		# a fornalha no fundo do galpão (André 2026-11-23: "o fogão sumiu de novo"); a bigorna fica na frente, do lado de fora
 		if B.forja.has("fx") and C._modelos.has("fornalha"):
@@ -956,6 +1078,7 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 				if str(p.m) == "forja":
 					piso = float(p.y) + 0.03 # o piso de pedra do galpão (shared/base.js montarBase)
 			fo.position = Vector3(float(B.forja.fx), piso, float(B.forja.fz)) # a boca da fornalha olha para a frente (+z)
+			fo.rotation.y = float(B.forja.get("ry", 0.0))
 			raiz.add_child(fo)
 			# o fogo só acende trabalhando (André 2026-12-19, como a fornalha do terreno): forja.fogo = até quando (ms do servidor)
 			var ch = fo.get_node_or_null("chama")
@@ -966,6 +1089,7 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 	if C != null and B.get("forja") is Dictionary and B.forja.has("bx") and C._modelos.has("bancada"):
 		var bc: Node3D = C._copia("bancada")
 		bc.position = Vector3(float(B.forja.bx), _chao(float(B.forja.bx), float(B.forja.bz)), float(B.forja.bz))
+		bc.rotation.y = float(B.forja.get("ry", 0.0))
 		raiz.add_child(bc)
 	# a Mesa do Clã na frente do salão (André 2026-11-25, shared/base.js montarBase); recolhida, ela é peça do lote 1
 	# (construcao.gd desenha) e aqui não vem. A comida e o jantar ficam com o jantar.gd
@@ -1105,33 +1229,93 @@ func _placa(g: Dictionary, nome: String, pos: Vector3) -> Node3D:
 # a terra arada dos 6 canteiros da Fazenda pronta (shared/dados.js CIDADE.fazenda): a mesma da horta (construcao.gd _malha_terra e
 # _mat_terra: sulcos, cor e a borda que se desfaz no chão com ruído), seguindo o chão; um desenho só para a fazenda inteira. As
 # plantas e o fazendeiro são da cidade viva (cidade_viva.gd). O mato não nasce em cima (sem)
+# FPS 2026-12-24 (Poco do André, app 5754: a cidade que chegava perto parava o quadro 185 ms em b:enfeites): a terra
+# arada são ~6.300 pontos, cada um com três ruídos e a altura do chão, contados no GDScript (~40 ms no PC). Ela só
+# aparece a menos de 100 m (visibility_range_end) e a cidade monta a 260 m, então a conta agora corre em pedaços de
+# TERRA_QUADRO_US por quadro (_passo_terras) e a malha entra quando fica pronta, igual à de antes. Embaixo da capa da
+# entrada, no aviso das bases sem jogo rodando e no teste, sai inteira na hora (_terra_agora), como antes.
+const TERRA_QUADRO_US := 3000
+var _terras: Array = [] # contas da terra arada esperando a vez
+var _terra_agora := true
+
 func _terra_fazenda(raiz: Node3D, C, q: Dictionary, sem: Array) -> void:
 	var F: Dictionary = m.P.dados.get("cidade", {}).get("fazenda", {})
 	var t := Transform3D(Basis(Vector3.UP, float(q.get("ry", 0.0))), Vector3(float(q.x), 0.0, float(q.z)))
-	var P := PackedVector3Array()
-	var Co := PackedColorArray()
-	var U := PackedVector2Array()
-	var I := PackedInt32Array()
 	const R := 0.25 # quanto a terra solta passa da borda do canteiro
 	# André 2026-12-20 ("quero que realmente não tenha essa divisória, eu quero que seja um lote só"): um lote só de terra,
 	# do tamanho dos 6 canteiros juntos (as plantas continuam nos lugares de CIDADE.fazenda.canteiros); o degradê só na borda
 	var lote := [INF, INF, -INF, -INF]
 	for c6 in F.get("canteiros", []):
 		lote = [minf(lote[0], float(c6[0])), minf(lote[1], float(c6[1])), maxf(lote[2], float(c6[2])), maxf(lote[3], float(c6[3]))]
-	for cr in ([lote] if lote[0] < lote[2] else []):
-		var x0 := float(cr[0]) - R
-		var x1 := float(cr[2]) + R
-		var z0 := float(cr[1]) - R
-		var z1 := float(cr[3]) + R
-		var hx := (float(cr[2]) - float(cr[0])) / 2.0
-		var hz := (float(cr[3]) - float(cr[1])) / 2.0
-		var mx := (float(cr[0]) + float(cr[2])) / 2.0
-		var mz := (float(cr[1]) + float(cr[3])) / 2.0
-		var nx := int(round((x1 - x0) * 8.0))
-		var nz := int(round((z1 - z0) * 12.0))
-		var b0 := P.size()
-		var A := PackedFloat32Array()
-		for j in nz + 1:
+	if not (lote[0] < lote[2]):
+		return
+	var cr: Array = lote
+	var x0 := float(cr[0]) - R
+	var x1 := float(cr[2]) + R
+	var z0 := float(cr[1]) - R
+	var z1 := float(cr[3]) + R
+	var c0: Vector3 = t * Vector3(x0, 0.0, z0)
+	var c1: Vector3 = t * Vector3(x1, 0.0, z1)
+	sem.append(Rect2(minf(c0.x, c1.x), minf(c0.z, c1.z), absf(c1.x - c0.x), absf(c1.z - c0.z)))
+	var tf := {"raiz": raiz, "C": C, "t": t, "x0": x0, "x1": x1, "z0": z0, "z1": z1,
+		"hx": (float(cr[2]) - float(cr[0])) / 2.0, "hz": (float(cr[3]) - float(cr[1])) / 2.0,
+		"mx": (float(cr[0]) + float(cr[2])) / 2.0, "mz": (float(cr[1]) + float(cr[3])) / 2.0,
+		"nx": int(round((x1 - x0) * 8.0)), "nz": int(round((z1 - z0) * 12.0)), "j": 0, "ji": 0,
+		"P": PackedVector3Array(), "Co": PackedColorArray(), "U": PackedVector2Array(), "A": PackedFloat32Array(), "I": PackedInt32Array()}
+	if _terra_agora:
+		_terra_passo(tf, -1)
+	else:
+		_terras.append(tf)
+
+# a vez das contas da terra (um pedaço por quadro); a cidade que saiu antes de a terra ficar pronta larga a conta
+func _passo_terras() -> void:
+	if _terras.is_empty():
+		return
+	var t0 := Time.get_ticks_usec()
+	while not _terras.is_empty() and Time.get_ticks_usec() - t0 < TERRA_QUADRO_US:
+		var tf: Dictionary = _terras[0]
+		if tf.has("tarefa") and not WorkerThreadPool.is_task_completed(tf.tarefa):
+			break # as normais ainda na linha de fundo: volta no quadro seguinte
+		if not is_instance_valid(tf.raiz) or (tf.raiz as Node).is_queued_for_deletion():
+			if tf.has("tarefa"):
+				WorkerThreadPool.wait_for_task_completion(tf.tarefa)
+			_terras.pop_front()
+			continue
+		if _terra_passo(tf, t0 + TERRA_QUADRO_US):
+			_terras.pop_front()
+	_parte("b:terra", t0)
+
+# conta a terra até o tempo "ate" (µs; -1 = até o fim); true = pronta (a malha já entrou na raiz)
+func _terra_passo(tf: Dictionary, ate: int) -> bool:
+	var C = tf.C
+	var t: Transform3D = tf.t
+	var x0: float = tf.x0
+	var x1: float = tf.x1
+	var z0: float = tf.z0
+	var z1: float = tf.z1
+	var hx: float = tf.hx
+	var hz: float = tf.hz
+	var mx: float = tf.mx
+	var mz: float = tf.mz
+	var nx: int = tf.nx
+	var nz: int = tf.nz
+	var P: PackedVector3Array = tf.P
+	var Co: PackedColorArray = tf.Co
+	var U: PackedVector2Array = tf.U
+	var A: PackedFloat32Array = tf.A
+	var I: PackedInt32Array = tf.I
+	if tf.has("tarefa"): # as normais e a malha em listas ficaram prontas na linha de fundo
+		WorkerThreadPool.wait_for_task_completion(tf.tarefa)
+		tf.erase("tarefa")
+		var am := ArrayMesh.new()
+		if not (tf.saida as Array).is_empty():
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tf.saida) # (o mesmo que SurfaceTool.commit faz)
+		_terra_no(tf, am)
+		return true
+	var pronta := false
+	while true:
+		if tf.j <= nz: # uma linha de pontos
+			var j: int = tf.j
 			for i in nx + 1:
 				var lx := x0 + (x1 - x0) * i / nx
 				var lz := z0 + (z1 - z0) * j / nz
@@ -1149,36 +1333,65 @@ func _terra_fazenda(raiz: Node3D, C, q: Dictionary, sem: Array) -> void:
 				Co.append(Color(br, br * 0.985, br * 0.965, a))
 				A.append(a)
 				U.append(Vector2(w.x, w.z) * 0.5)
-		for j in nz:
+			tf.j = j + 1
+		elif tf.ji < nz: # uma linha de triângulos
+			var j: int = tf.ji
 			for i in nx:
 				var p0 := j * (nx + 1) + i
 				var p1 := p0 + nx + 1
 				if A[p0] + A[p0 + 1] + A[p1] + A[p1 + 1] < 0.01:
 					continue
-				I.append_array([b0 + p0, b0 + p0 + 1, b0 + p1, b0 + p0 + 1, b0 + p1 + 1, b0 + p1])
-		var c0: Vector3 = t * Vector3(x0, 0.0, z0)
-		var c1: Vector3 = t * Vector3(x1, 0.0, z1)
-		sem.append(Rect2(minf(c0.x, c1.x), minf(c0.z, c1.z), absf(c1.x - c0.x), absf(c1.z - c0.z)))
+				I.append_array([p0, p0 + 1, p1, p0 + 1, p1 + 1, p1])
+			tf.ji = j + 1
+		else:
+			pronta = true
+			break
+		if ate >= 0 and Time.get_ticks_usec() >= ate:
+			break
+	# (os Packed* são cópias por valor no GDScript: devolve ao dicionário o que cresceu)
+	tf.P = P
+	tf.Co = Co
+	tf.U = U
+	tf.A = A
+	tf.I = I
+	if not pronta:
+		return false
 	if I.is_empty():
-		return
+		return true
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = P
 	arr[Mesh.ARRAY_COLOR] = Co
 	arr[Mesh.ARRAY_TEX_UV] = U
 	arr[Mesh.ARRAY_INDEX] = I
+	if ate >= 0:
+		# as normais (SurfaceTool.generate_normals, ~10 ms no PC) numa linha de fundo; a malha entra no quadro em que ficar pronta
+		tf.saida = []
+		tf.tarefa = WorkerThreadPool.add_task(_terra_normais.bind(tf, arr))
+		return false
 	var st := SurfaceTool.new()
 	st.create_from_arrays(arr)
 	st.generate_normals()
+	_terra_no(tf, st.commit())
+	return true
+
+static func _terra_normais(tf: Dictionary, arr: Array) -> void:
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arr)
+	st.generate_normals()
+	tf.saida = st.commit_to_arrays()
+
+func _terra_no(tf: Dictionary, malha: Mesh) -> void:
+	var C = tf.C
 	var mi := MeshInstance3D.new()
 	mi.name = "TerraFazenda"
-	mi.mesh = st.commit()
+	mi.mesh = malha
 	mi.material_override = C._mat_terra(true) # sempre molhada: a terra preta da horta regada (André 2026-12-20: "deixa sempre ele molhadinho")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 100.0 # como a terra da horta (construcao.gd TERRA_LONGE)
 	mi.visibility_range_end_margin = 8.0
 	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	raiz.add_child(mi)
+	tf.raiz.add_child(mi)
 
 func _chao(x: float, z: float) -> float:
 	return maxf(0.0, m.terreno.relevo(x, z)) if m.terreno != null else 0.0
@@ -1333,7 +1546,7 @@ func comecar_escolha() -> void:
 		h.add_child(_ui_ok)
 		h.add_child(_botao("Cancelar", parar_escolha))
 	_ui.visible = true
-	_mostrar("Ande até onde quer a base. O contorno mostra o tamanho máximo (Nv 6).", Color(1, 0.95, 0.8), false)
+	_mostrar("Ande até onde quer a base. O círculo mostra o tamanho final da cidade.", Color(1, 0.95, 0.8), false)
 
 func _botao(t: String, fn: Callable) -> Button:
 	var b := Button.new()
@@ -1475,6 +1688,7 @@ func _contar(dt: float) -> void:
 func _process_parte(dt: float) -> void:
 	_contar(dt)
 	_montar_perto(dt)
+	_passo_terras()
 	if not posicionando:
 		return
 	if not meu.is_empty() or m.heroi == null:
@@ -1492,28 +1706,21 @@ func _process_parte(dt: float) -> void:
 		_ver_t = 0.5
 		m.rede("cla", {"acao": "baseVer"})
 
-# o contorno: o quadrado do centro no Nv 6 e os 6 lotes (as mesmas medidas de shared/base.js retangulosBase), em pedaços
-# de 2 m que acompanham o chão
+# a terra que uma cidade em (x, z) guarda para crescer (a conta de shared/base.js raioReserva): na zona segura a da Aldeia,
+# fora dela a da Capital
+func raio_reserva(x: float, z: float) -> float:
+	var c: Dictionary = m.mundo.get("claBase", {})
+	return float(c.get("raioSegura", 38.0)) if ZonaInicial.dentro(x, z, 0.0) else float(c.get("raioMax", 45.0))
+
+# o contorno: o círculo dessa terra (André 2026-12-24), em pedaços de 2 m que acompanham o chão
 func _desenhar_prev(c: Vector2) -> void:
-	var D := m.mundo.get("claBase", {}) as Dictionary
-	var hc := float(D.get("centroMax", 34)) / 2.0
-	var hl := float(D.get("lote", 10)) / 2.0
-	var lugares: Array = D.get("lugares", [[26, 0], [-26, 0], [0, -26], [0, 26], [26, -26], [-26, 26]])
-	var rets: Array = [Rect2(c.x - hc, c.y - hc, hc * 2, hc * 2)]
-	for l in lugares:
-		rets.append(Rect2(c.x + float(l[0]) - hl, c.y + float(l[1]) - hl, hl * 2, hl * 2))
+	var raio := raio_reserva(c.x, c.y)
 	var ts: Array = []
-	for r in rets:
-		var cantos := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
-		for i in 4:
-			var a: Vector2 = cantos[i]
-			var b: Vector2 = cantos[(i + 1) % 4]
-			var n := maxi(1, int(ceilf(a.distance_to(b) / 2.0)))
-			var ang := atan2(b.y - a.y, b.x - a.x)
-			for k in n:
-				var q := a.lerp(b, (k + 0.5) / n)
-				var t := Transform3D(Basis(Vector3.UP, -ang), Vector3(q.x, _chao(q.x, q.y) + 0.12, q.y))
-				ts.append(t)
+	var n := int(ceilf(TAU * raio / 2.0))
+	for i in n:
+		var ang := TAU * i / n
+		var q := c + Vector2(cos(ang), sin(ang)) * raio
+		ts.append(Transform3D(Basis(Vector3.UP, -ang - PI * 0.5), Vector3(q.x, _chao(q.x, q.y) + 0.12, q.y)))
 	var mm := _prev.multimesh
 	mm.instance_count = ts.size()
 	for i in ts.size():
@@ -1524,11 +1731,40 @@ func _desenhar_prev(c: Vector2) -> void:
 # mundo (terreno.gd mundo_g.h) muda igual à do servidor: o chão volta ao de antes onde a base saiu, e os pedaços do chão,
 # as árvores da mata em volta são refeitos, e o resto que fica em cima do chão escuta o aviso terreno.chao_mudou. A estrada
 # é uma faixa de terra batida em cima do chão.
-const TP := {"meio": 33.0, "rampa": 0.25, "wMin": 6.0, "wMax": 90.0, "larg": 5.6, "borda": 11.0} # larg 5,6: os 4 cantos da grade embaixo da estrada ficam no perfil (o chão desenhado não cobre a estrada)
+const RIO_LEITO := 9 # shared/terrapleno.js
+const RIO_BORDA := 2.0
+const TP := {"meio": 33.0, "nucleo": 40.0, "nucleoViz": 30.0, "beira": 32.0, "rampa": 0.25, "wMin": 6.0, "wMax": 90.0, "larg": 5.6, "borda": 11.0} # larg 5,6: os 4 cantos da grade embaixo da estrada ficam no perfil (o chão desenhado não cobre a estrada)
 var _chao_sig := "" # até a parte 25 do FPS: a lista inteira em texto, para pular quando nada mudou (agora: por base, em _chao_lista)
 var _orig := {} # k da grade -> altura de antes
 var _estradas := {} # chave da base -> MeshInstance3D da estrada dela
 var _na_estrada := {} # Vector2i(x / 2, z / 2) -> true (o mato não nasce na estrada)
+# a estradinha que a cidade abre até a estrada (André 2026-12-24: "tem umas árvores em cima dela"): os pontos dela fora
+# da cidade, por casa de 8 m. A árvore de enfeite com o tronco a menos de ENFEITE_ESTRADINHA m do meio dela não aparece
+# enquanto a estradinha existir (main.gd tirar_enfeite_das_cidades); a cidade muda de lugar, a árvore volta. Mesma folga das
+# estradas do mundo: 4,5 m da beira (ferramentas/cenario/plantio-mapa.mjs ESTR_ENFEITE) + meia largura (TP.larg / 2)
+const ENFEITE_ESTRADINHA := 7.3
+var _estradinha := {} # Vector2i(x / 8, z / 8) -> PackedVector2Array
+func na_estradinha(x: float, z: float) -> bool:
+	var i := floori(x / 8.0)
+	var j := floori(z / 8.0)
+	for a in range(i - 1, i + 2):
+		for b in range(j - 1, j + 2):
+			var l = _estradinha.get(Vector2i(a, b))
+			if l == null:
+				continue
+			for q: Vector2 in l:
+				if absf(q.x - x) < ENFEITE_ESTRADINHA and absf(q.y - z) < ENFEITE_ESTRADINHA and q.distance_squared_to(Vector2(x, z)) < ENFEITE_ESTRADINHA * ENFEITE_ESTRADINHA:
+					return true
+	return false
+# as casas de tam m por onde a estradinha passa (main.gd tirar_enfeite_das_cidades)
+func pedacos_estradinha(tam: float) -> Dictionary:
+	var r := {}
+	for c in _estradinha:
+		for q: Vector2 in _estradinha[c]:
+			for i in range(floori((q.x - ENFEITE_ESTRADINHA) / tam), floori((q.x + ENFEITE_ESTRADINHA) / tam) + 1):
+				for j in range(floori((q.y - ENFEITE_ESTRADINHA) / tam), floori((q.y + ENFEITE_ESTRADINHA) / tam) + 1):
+					r[Vector2i(i, j)] = true
+	return r
 var _mat_estrada: ShaderMaterial
 var _ruas := {} # chave da base -> pontos da estrada (Vector3: x, y, z)
 
@@ -1564,6 +1800,34 @@ func _rio_em(g: Dictionary, k: int) -> bool:
 	var rio: String = g.get("rio", "")
 	return rio.length() > k and rio.unicode_at(k) > 48
 
+func _estrada_em(g: Dictionary, k: int) -> bool:
+	var e: String = g.get("estrada", "")
+	return e.length() > k and e.unicode_at(k) > 48
+
+# Estrada intocável (André 2026-12-24; a mesma conta de shared/terrapleno.js distEstrada/fatorEstrada): a distância de
+# chanfro (3 = um passo da grade) até a estrada, o mar ou o rio mais perto, do mundo_grade.json (dEstrada); TETO = longe
+const DIST_TETO := 120
+static func _dist_estrada(g: Dictionary, k: int) -> int:
+	var de: String = g.get("dEstrada", "")
+	return de.unicode_at(k) - 48 if de.length() > k else DIST_TETO
+
+# o fator (0 na estrada, 1 longe) com que o chão novo da cidade vale numa casa a dc da estrada, mudando dif m
+static func _fator_estrada(passo: float, dc: int, dif: float) -> float:
+	if dc >= DIST_TETO:
+		return 1.0
+	var dm := float(dc) * passo / 3.0 - passo
+	if dm <= 0.0:
+		return 0.0
+	var W := minf(float(DIST_TETO) * passo / 3.0 - passo, maxf(TP.wMin, absf(dif) / TP.rampa))
+	return 1.0 if dm >= W else _sv(dm / W)
+
+# o miolo da cidade (TP.nucleo) é sempre plano: as rampas cabem no vão entre ele e a estrada, a água ou o platô vizinho
+# (shared/terrapleno.js fatorMiolo; André 2026-12-24). d: distância até lá; c: distância até o miolo; p: até o platô
+static func _fator_miolo(d: float, c: float, p: float) -> float:
+	if d <= 0.0:
+		return 0.0
+	return 1.0 if c <= 0.0 else maxf(d / (d + c), _sv(d / (TP.beira + 4.0 * p)))
+
 # FPS parte 25 (2026-12-09, Poco do André): mudar a base de lugar refazia o chão de TODAS as bases (a conta da grade em
 # volta de cada uma, os pedaços de chão de 128 m, as 19 estradas e o mato, as hortas e as árvores de um retângulo do
 # tamanho do mapa) e depois os enfeites de todas: 4 a 5,4 s parado no Poco (5 vezes no dia 09/12), ~0,85 s no PC com 19
@@ -1582,7 +1846,7 @@ func _chao_das_bases() -> Dictionary:
 	for B in bases:
 		var c = B.get("chao")
 		if c is Dictionary and c.get("y") != null:
-			novos[str(B.k)] = {"k": str(B.k), "x": float(B.x), "z": float(B.z), "y": float(c.y), "wmax": float(c.get("wmax", 0.0)), "m": float(c.get("m", TP.meio)), "e": c.get("estrada", [])}
+			novos[str(B.k)] = {"k": str(B.k), "t": float(c.get("t", 0.0)), "x": float(B.x), "z": float(B.z), "y": float(c.y), "wmax": float(c.get("wmax", 0.0)), "m": float(c.get("m", TP.meio)), "e": c.get("estrada", [])}
 	var sujas: Array = [] # o chão de antes e o de agora de cada base que mudou
 	for k in _chao_lista:
 		if not novos.has(k) or novos[k] != _chao_lista[k]:
@@ -1597,7 +1861,8 @@ func _chao_das_bases() -> Dictionary:
 	var h: PackedFloat32Array = g.h
 	var passo: float = g.passo
 	var ks: Array = novos.keys()
-	ks.sort() # a ordem da conta: a da chave (como o servidor, shared/terrapleno.js chaoDasBases)
+	# a ordem da conta: quem chegou primeiro (fundou ou mudou), depois a chave (como o servidor, shared/terrapleno.js ordemChao)
+	ks.sort_custom(func(a, b): return novos[a].t < novos[b].t if novos[a].t != novos[b].t else a < b)
 	# os pontos da estrada de cada base (os das bases que não mudaram ficam os mesmos)
 	var refazer := {} # chave -> true: a estrada desenhada de novo (ou tirada)
 	for b in sujas:
@@ -1615,7 +1880,8 @@ func _chao_das_bases() -> Dictionary:
 	var dk := PackedInt32Array()
 	var caixas: Array = []
 	for b in sujas:
-		var R: float = float(b.m) + float(b.wmax)
+		# até TP.wMax em volta do platô, mesmo com a rampa curta: a cidade que chegou depois desce até este platô nessa faixa
+		var R: float = float(b.m) + maxf(float(b.wmax), TP.wMax)
 		var q := Rect2(float(b.x) - R, float(b.z) - R, 2.0 * R, 2.0 * R)
 		_marcar(g, marca, dk, q)
 		caixas.append(q.grow(3.0 * passo))
@@ -1642,7 +1908,7 @@ func _chao_das_bases() -> Dictionary:
 		var R: float = float(b.m) + float(b.wmax)
 		if _toca(caixas, Rect2(float(b.x) - R, float(b.z) - R, 2.0 * R, 2.0 * R)):
 			_aplainar(g, h, ed, float(b.x), float(b.z), float(b.y), float(b.wmax), marca, float(b.m), feitos)
-		feitos.append(Vector3(float(b.x), float(b.z), float(b.m)))
+		feitos.append(Vector4(float(b.x), float(b.z), float(b.m), float(b.y)))
 	var centros: Array = ks.map(func(k): return Vector3(float(novos[k].x), float(novos[k].z), float(novos[k].m))) # z: o meio-lado do platô
 	for k in ks:
 		var pts: Array = _ruas[k]
@@ -1761,7 +2027,59 @@ func _altura_orig(x: float, z: float) -> float:
 	return maxf(0.0, hm) + T._so_montanha(x, z)
 
 # meio: o meio-lado do platô (shared/terrapleno.js meioDoPlato: cobre a terra da cidade)
-# antes: Vector3(x, z, meio) dos platôs das bases que vieram antes (André 2026-12-23: nenhuma cidade mexe no chão de outra)
+# antes: Vector4(x, z, meio, y) dos platôs das bases que vieram antes (André 2026-12-23: nenhuma cidade mexe no chão de
+# outra; 2026-12-24: perto dele o chão desta vai até a altura dele)
+# o barranco do rio (1 a 8 na grade; 9 é o leito), fora da ponte: shared/terrapleno.js barrancoDoRio
+func _barranco_do_rio(g: Dictionary, k: int) -> bool:
+	var rio: String = g.get("rio", "")
+	return rio.length() > k and rio.unicode_at(k) > 48 and rio.unicode_at(k) < 48 + RIO_LEITO and not _estrada_em(g, k)
+
+# até onde a estrada e a água pedem que a terra da cidade suba (cima) ou desça (baixo): shared/terrapleno.js apoios, a mesma conta
+func _apoios(g: Dictionary, h: PackedFloat32Array, i0: int, i1: int, j0: int, j1: int) -> Array:
+	var nx: int = g.nx
+	var w := i1 - i0 + 1
+	var n := maxi(0, w * (j1 - j0 + 1))
+	var cima := PackedFloat64Array()
+	cima.resize(n)
+	cima.fill(-1e9)
+	var baixo := PackedFloat64Array()
+	baixo.resize(n)
+	baixo.fill(1e9)
+	var a: float = TP.rampa * float(g.passo)
+	var b := a * 4.0 / 3.0
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var k := j * nx + i
+			if _dist_estrada(g, k) != 0 or _barranco_do_rio(g, k):
+				continue
+			var q := (j - j0) * w + i - i0
+			baixo[q] = h[k]
+			cima[q] = h[k] + (RIO_BORDA if _rio_em(g, k) and not _estrada_em(g, k) else 0.0)
+	for volta in 2: # ida (de cima para baixo) e volta
+		var s := 1 if volta == 0 else -1
+		for p in n:
+			var q := p if volta == 0 else n - 1 - p
+			var i := q % w
+			var c: float = cima[q]
+			var d: float = baixo[q]
+			var antes := i > 0 if volta == 0 else i < w - 1
+			var depois := i < w - 1 if volta == 0 else i > 0
+			if antes:
+				c = maxf(c, cima[q - s] - a)
+				d = minf(d, baixo[q - s] + a)
+			if p >= w:
+				c = maxf(c, cima[q - s * w] - a)
+				d = minf(d, baixo[q - s * w] + a)
+				if antes:
+					c = maxf(c, cima[q - s * w - s] - b)
+					d = minf(d, baixo[q - s * w - s] + b)
+				if depois:
+					c = maxf(c, cima[q - s * w + s] - b)
+					d = minf(d, baixo[q - s * w + s] + b)
+			cima[q] = c
+			baixo[q] = d
+	return [cima, baixo]
+
 func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float, marca := PackedByteArray(), meio: float = TP.meio, antes: Array = []) -> void:
 	var todas := marca.is_empty()
 	var R: float = meio + wmax
@@ -1771,18 +2089,23 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 	var i1 := mini(nx - 1, floori((x + R - float(g.x0)) / passo))
 	var j0 := maxi(0, ceili((z - R - float(g.z0)) / passo))
 	var j1 := mini(int(g.nz) - 1, floori((z + R - float(g.z0)) / passo))
+	var apoio: Array = []
 	for j in range(j0, j1 + 1):
 		for i in range(i0, i1 + 1):
 			var k := j * nx + i
 			if not todas and marca[k] == 0:
 				continue
 			var o: float = h[k]
-			if o < 0.1 or _rio_em(g, k): # o mar não muda; a areia da beira sobe junto (shared/terrapleno.js AREIA)
+			if o < 0.1: # o mar não muda; a areia da beira sobe junto (shared/terrapleno.js AREIA)
 				continue
 			var px: float = float(g.x0) + i * passo
 			var pz: float = float(g.z0) + j * passo
+			var dc := _dist_estrada(g, k)
+			var barranco := dc == 0 and _barranco_do_rio(g, k)
+			if dc == 0 and not barranco:
+				continue # a estrada (e o mar, o leito do rio) fica como está (André 2026-12-24)
 			var noutro := false
-			for a: Vector3 in antes:
+			for a: Vector4 in antes:
 				if absf(px - a.x) <= a.z and absf(pz - a.y) <= a.z:
 					noutro = true
 					break
@@ -1792,16 +2115,43 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 			var dz := absf(pz - z)
 			var d := Vector2(maxf(dx - meio, 0.0), maxf(dz - meio, 0.0)).length()
 			var n := ruido_chao(px, pz)
-			if d <= 0.0:
-				ed[k] = y # plano de verdade dentro (a grama furava a terra arada); a ondinha fica na rampa
-				continue
 			var cur: float = ed.get(k, o)
-			var diff := cur - y
-			var W := minf(wmax, maxf(TP.wMin, minf(TP.wMax, absf(diff) / TP.rampa)))
-			if d >= W:
+			var c := Vector2(px - x, pz - z).length() - minf(TP.nucleo, meio)
+			var v: float
+			if d <= 0.0:
+				v = y # plano de verdade dentro (a grama furava a terra arada); a ondinha fica na rampa
+			else:
+				var diff := cur - y
+				var W := minf(wmax, maxf(TP.wMin, minf(TP.wMax, absf(diff) / TP.rampa)))
+				if d >= W:
+					continue
+				var s := _sv(d / W)
+				v = y + n * 0.3 * s * (1.0 - s) * 4.0 + diff * s
+			# perto do platô de uma cidade que veio antes: vai até a altura dele (shared/terrapleno.js aplainar)
+			var dn := INF
+			var yn := 0.0
+			for a: Vector4 in antes:
+				var e := Vector2(maxf(absf(px - a.x) - a.z, 0.0), maxf(absf(pz - a.y) - a.z, 0.0)).length()
+				if e < dn:
+					dn = e
+					yn = a.w
+			if dn < INF:
+				var Wn := minf(TP.wMax, maxf(TP.wMin, absf(v - yn) / TP.rampa))
+				if dn < Wn:
+					v = yn + (v - yn) * maxf(_sv(dn / Wn), _fator_miolo(dn, c + TP.nucleo - TP.nucleoViz, d))
+			var f := maxf(_fator_estrada(passo, dc, v - cur), _fator_miolo(float(dc) * passo / 3.0 - passo, c, d))
+			if f >= 1.0 and not barranco:
+				ed[k] = v
 				continue
-			var s := _sv(d / W)
-			ed[k] = y + n * 0.3 * s * (1.0 - s) * 4.0 + diff * s
+			if apoio.is_empty(): # só a cidade com estrada ou água perto faz a conta
+				apoio = _apoios(g, h, i0, i1, j0, j1)
+			var q := (j - j0) * (i1 - i0 + 1) + i - i0
+			if barranco: # só desce, até a altura da cidade
+				if cur > v:
+					ed[k] = minf(cur, maxf(v, apoio[0][q]))
+				continue
+			var u := cur + (v - cur) * f # o chão de antes voltando; só vale o que a estrada ou a água pede
+			ed[k] = minf(u, maxf(v, apoio[0][q])) if u > v else maxf(u, minf(v, apoio[1][q]))
 
 func _cortar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, pts: Array, centros: Array, marca := PackedByteArray()) -> void:
 	if pts.size() < 2:
@@ -1835,8 +2185,8 @@ func _cortar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, pts: Array, c
 					melhor[k] = [dd, a.y + (b.y - a.y) * t]
 	for k in melhor:
 		var o: float = h[k]
-		if o < 0.1 or _rio_em(g, k):
-			continue
+		if o < 0.1 or _rio_em(g, k) or _estrada_em(g, k):
+			continue # a estrada do mundo fica como está (a da base chega na altura dela; shared/terrapleno.js cortarEstrada)
 		var px: float = float(g.x0) + (int(k) % nx) * passo
 		var pz: float = float(g.z0) + (int(k) / nx) * passo
 		var dentro := false
@@ -1970,6 +2320,100 @@ func _estradas_do_raio() -> void:
 	if not refazer.is_empty():
 		_desenhar_estradas(refazer)
 
+# a chegada da estradinha na estrada do mundo (André 2026-12-24: "a conexão dela com a estrada real, que é uma bosta"): ela
+# parava num corte reto em cima do eixo da estrada, e numa trilha (mais fina que ela) sobrava dos dois lados. Agora ela
+# some em cima da estrada e abre em curva, afinando até a largura dela, para os lados por onde ela segue
+const BOCA := {"perto": 6.0, "antes": 7.0, "braco": 9.0, "volta": -0.35, "afina": 7.0}
+var _bocas := {} # chave da base -> [{pts, larg}]
+# a estrada do mundo embaixo do fim da estradinha: {curva, i, meia} (vazio: não tem)
+func _estrada_no_fim(p: Vector3) -> Dictionary:
+	var r := {}
+	var melhor: float = BOCA.perto * BOCA.perto
+	for e in m.terreno.mundo_g.get("estradas", []):
+		var c: Array = e.curva
+		for i in c.size():
+			var d := Vector2(float(c[i][0]) - p.x, float(c[i][1]) - p.z).length_squared()
+			if d < melhor:
+				melhor = d
+				r = {"curva": c, "i": i, "larg": maxf(float(e.get("larg", 4.0)), 3.4) / 4.0} # a faixa inteira aparece com ~4 m; a trilha é pintada com 3,4 (mascara_mundo.mjs)
+	return r
+# a estradinha vai até o meio da estrada (a ponta dela para na casa da grade, a até 2 m dele)
+func _ate_o_eixo(pts: Array) -> Array:
+	var E := _estrada_no_fim(pts[-1])
+	if E.is_empty():
+		return pts
+	var q := Vector3(float(E.curva[E.i][0]), 0.0, float(E.curva[E.i][1]))
+	var ult: Vector3 = pts[-1]
+	var ant: Vector3 = pts[-2]
+	if Vector2(q.x - ult.x, q.z - ult.z).dot(Vector2(ult.x - ant.x, ult.z - ant.z)) <= 0.3: # já passou dele
+		return pts
+	return pts + [q]
+func _bocas_da_estradinha(pts: Array) -> Array:
+	var E := _estrada_no_fim(pts[-1])
+	if E.is_empty():
+		return []
+	var s := pts.size() - 1 # de onde a curva sai: BOCA.antes m antes do fim
+	var ant := 0.0
+	while s > 0 and ant < BOCA.antes:
+		ant += Vector2(pts[s].x - pts[s - 1].x, pts[s].z - pts[s - 1].z).length()
+		s -= 1
+	if ant < 4.0:
+		return []
+	var c: Array = E.curva
+	var q := Vector2(float(c[E.i][0]), float(c[E.i][1]))
+	var ini := Vector2(pts[s].x, pts[s].z)
+	var vem := (q - ini).normalized()
+	var r: Array = []
+	for lado in [-1, 1]:
+		var i: int = E.i
+		var anda := 0.0
+		while i + lado >= 0 and i + lado < c.size() and anda < BOCA.braco:
+			anda += Vector2(float(c[i + lado][0]) - float(c[i][0]), float(c[i + lado][1]) - float(c[i][1])).length()
+			i += lado
+		var f := Vector2(float(c[i][0]), float(c[i][1]))
+		if anda < 4.0 or vem.dot((f - q).normalized()) < BOCA.volta: # a estrada acaba ali, ou voltaria para trás
+			continue
+		var l: Array = []
+		var n := ceili((ant + anda) / 1.5)
+		for k in n + 1:
+			var t := float(k) / n
+			var v := ini.lerp(q, t).lerp(q.lerp(f, t), t)
+			l.append(Vector3(v.x, 0.0, v.y))
+		r.append({"pts": l, "larg": E.larg})
+	return r
+
+# uma faixa de terra pelos pontos, deitada no chão. UV.y é a distância até a ponta mais perto: o estrada_base.gdshader
+# some com ela nos primeiros 4 m, então ela some nas duas pontas (rapido: 2 = some na metade disso no fim). A largura vai
+# de l0 a l1 nos últimos BOCA.afina m
+func _faixa_estrada(T, pts: Array, l0: float, l1: float, rapido: float, vs: PackedVector3Array, ns: PackedVector3Array, uvs: PackedVector2Array, idx: PackedInt32Array) -> void:
+	const COL := [-2.7, -1.35, 0.0, 1.35, 2.7]
+	var prim := vs.size()
+	var ds := PackedFloat32Array([0.0])
+	for i in range(1, pts.size()):
+		ds.append(ds[i - 1] + Vector2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z).length())
+	var tot := ds[-1]
+	for i in pts.size():
+		var a: Vector3 = pts[maxi(0, i - 1)]
+		var b: Vector3 = pts[mini(pts.size() - 1, i + 1)]
+		var dir := Vector2(b.x - a.x, b.z - a.z)
+		dir = dir.normalized() if dir.length() > 0.001 else Vector2(0, 1)
+		var lado := Vector2(-dir.y, dir.x)
+		var esc := lerpf(l1, l0, smoothstep(0.0, BOCA.afina, tot - ds[i]))
+		for c in COL.size():
+			var pi3: Vector3 = pts[i]
+			var q: Vector2 = Vector2(pi3.x, pi3.z) + lado * float(COL[c]) * esc
+			var y: float = maxf(T.altura_montanha(q.x, q.y), _altura_tri(T.mundo_g, q.x, q.y))
+			vs.append(Vector3(q.x, y + 0.08, q.y))
+			var gx: float = T.altura_montanha(q.x + 1.0, q.y) - T.altura_montanha(q.x - 1.0, q.y)
+			var gz: float = T.altura_montanha(q.x, q.y + 1.0) - T.altura_montanha(q.x, q.y - 1.0)
+			ns.append(Vector3(-gx, 2.0, -gz).normalized())
+			uvs.append(Vector2(float(c) / (COL.size() - 1), minf(ds[i], (tot - ds[i]) * rapido)))
+	var w: int = COL.size()
+	for i in pts.size() - 1:
+		for c in w - 1:
+			var q: int = prim + i * w + c
+			idx.append_array([q, q + w, q + 1, q + 1, q + w, q + w + 1])
+
 # refazer: chave -> true (a estrada que mudou, que saiu ou que passa onde a altura do chão mudou); as outras ficam
 func _desenhar_estradas(refazer: Dictionary) -> void:
 	for k in _estradas.keys():
@@ -1978,6 +2422,8 @@ func _desenhar_estradas(refazer: Dictionary) -> void:
 			if is_instance_valid(n):
 				n.queue_free()
 			_estradas.erase(k)
+	for k in refazer:
+		_bocas.erase(k)
 	if _mat_estrada == null:
 		_mat_estrada = ShaderMaterial.new()
 		_mat_estrada.shader = load("res://estrada_base.gdshader")
@@ -1995,30 +2441,10 @@ func _desenhar_estradas(refazer: Dictionary) -> void:
 		var ns := PackedVector3Array()
 		var uvs := PackedVector2Array()
 		var idx := PackedInt32Array()
-		const COL := [-2.7, -1.35, 0.0, 1.35, 2.7]
-		var dist := 0.0
-		for i in pts.size():
-			var a: Vector3 = pts[maxi(0, i - 1)]
-			var b: Vector3 = pts[mini(pts.size() - 1, i + 1)]
-			var dir := Vector2(b.x - a.x, b.z - a.z)
-			dir = dir.normalized() if dir.length() > 0.001 else Vector2(0, 1)
-			var lado := Vector2(-dir.y, dir.x)
-			if i > 0:
-				dist += Vector2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z).length()
-			for c in COL.size():
-				var pi3: Vector3 = pts[i]
-				var q: Vector2 = Vector2(pi3.x, pi3.z) + lado * float(COL[c])
-				var y: float = maxf(T.altura_montanha(q.x, q.y), _altura_tri(T.mundo_g, q.x, q.y))
-				vs.append(Vector3(q.x, y + 0.08, q.y))
-				var gx: float = T.altura_montanha(q.x + 1.0, q.y) - T.altura_montanha(q.x - 1.0, q.y)
-				var gz: float = T.altura_montanha(q.x, q.y + 1.0) - T.altura_montanha(q.x, q.y - 1.0)
-				ns.append(Vector3(-gx, 2.0, -gz).normalized())
-				uvs.append(Vector2(float(c) / (COL.size() - 1), dist))
-		var w: int = COL.size()
-		for i in pts.size() - 1:
-			for c in w - 1:
-				var q: int = i * w + c
-				idx.append_array([q, q + w, q + 1, q + 1, q + w, q + w + 1])
+		_faixa_estrada(T, _ate_o_eixo(pts), 1.0, 1.0, 3.0, vs, ns, uvs, idx)
+		_bocas[kr] = _bocas_da_estradinha(pts)
+		for bc in _bocas[kr]:
+			_faixa_estrada(T, bc.pts, 1.0, float(bc.larg), 1.0, vs, ns, uvs, idx)
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = vs
@@ -2037,10 +2463,18 @@ func _desenhar_estradas(refazer: Dictionary) -> void:
 		_estradas[kr] = mi
 	# o mato não nasce na estrada (os pontos de todas, com a casa de 2 m em volta)
 	_na_estrada.clear()
+	_estradinha.clear()
 	for k in _ruas:
 		var pts: Array = _trecho_fora_da_cidade(k, _ruas[k])
 		if pts.size() < 2:
 			continue
+		for bc in _bocas.get(k, []):
+			pts.append_array(bc.pts)
+		for p: Vector3 in pts: # as árvores de enfeite em cima dela (na_estradinha)
+			var c := Vector2i(floori(p.x / 8.0), floori(p.z / 8.0))
+			if not _estradinha.has(c):
+				_estradinha[c] = PackedVector2Array()
+			_estradinha[c].append(Vector2(p.x, p.z))
 		for p: Vector3 in pts:
 			for r in range(-1, 2):
 				for s in range(-1, 2):

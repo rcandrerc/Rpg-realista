@@ -394,6 +394,13 @@ export class Contas {
     return l;
   }
   lerMundo(chave) { try { const r = this.db.prepare('SELECT valor FROM mundo WHERE chave = ?').get(chave); return r ? JSON.parse(r.valor) : null; } catch { return null; } }
+  // cópia inteira do banco antes de uma mudança grande, em dados/copias/antes-<chave>.db (fora do rodízio: nunca é apagada)
+  copiaAntes(chave) {
+    const copia = path.join(this.pasta, 'copias', `antes-${chave}.db`);
+    fs.mkdirSync(path.dirname(copia), { recursive: true });
+    if (!fs.existsSync(copia)) this.db.prepare('VACUUM INTO ?').run(copia);
+    return path.basename(copia);
+  }
   apagarMundo(chave) { this.db.prepare('DELETE FROM mundo WHERE chave = ?').run(chave); }
   // saves de recrutas sem clã (André 2026-11-24, "Resetar partida"): 'npc:rc...' que nenhum clã guarda mais. Fica o de quem
   // está em algum clã gravado nas contas (jogadores offline) ou em vivos (o que o mundo tem agora). Devolve quantos apagou.

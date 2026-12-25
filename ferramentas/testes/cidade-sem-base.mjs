@@ -22,8 +22,8 @@ const c = a.prog.cla, rec = s.mapa.npcs.find((n) => n.funcao === 'recrutador');
 c.nv = 4; a.x = rec.x + 1; a.z = rec.z;
 s.cla('A', { acao: 'recrutar', tier: 'recruta' }); s.cla('A', { acao: 'recrutar', tier: 'recruta' });
 a.x = pc.x; a.z = pc.z;
-s.cla('A', { acao: 'base' });
-const B = s.baseDe(a);
+c.nv = 2; s.cla('A', { acao: 'base' }); c.nv = 4; // Nv 3+ não funda na zona segura (André 2026-12-24): evolui depois, só no teste
+const B = s.baseDe(a); B.nv = 4;
 s.cidadeDe(B).pr.push({ t: 'forja', lx: -12, lz: -1, r: 0 }); s.refazerBases(); // a forja agora é prédio da cidade (23/12): aqui, uma pronta
 const L1 = s.loteDe(a);
 const lote = (id, x0, z0, dono) => { const L = { def: { id, nome: 'Lote', x0, z0, x1: x0 + 16, z1: z0 + 16, baseK: B.k }, dono, nomeDono: dono, pecas: [], horta: {}, prox: 1 }; s.lotes.set(id, L); return L; };

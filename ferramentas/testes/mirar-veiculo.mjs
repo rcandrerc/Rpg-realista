@@ -3,6 +3,7 @@
 // id 'veic:c:<dono>' / 'veic:n:<dono>' e bate nele com a MESMA regra dos bots (caravana.js rouboAmiga): carrinho parado da
 // outra raça, fora da zona segura; mercante da outra raça, fora da zona segura (cais é seguro). Com ou sem pack (André 2026-12-07).
 // Uso: node ferramentas/testes/mirar-veiculo.mjs
+import './_relogio-fixo.mjs'; // 24/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina (falhava às vezes no CI)
 import { Simulacao, MAPA_CLAREIRA, VEICULOS, TOTENS } from '../../shared/index.js';
 import { carrinhoNovo, lugarDoVeiculo, fundoAgua } from '../../shared/transporte.js';
 import './_sem-zona-inicial.mjs';
