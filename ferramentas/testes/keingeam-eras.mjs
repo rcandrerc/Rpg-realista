@@ -18,7 +18,7 @@ ok(zonaCidade(B.x, B.z) !== 'segura' && diz(/mudou a cidade/), `mudou a cidade p
 ok(C.pr.length === lista.length && W.s.requisitosEraCidade(B).every((q) => q[1]), 'os prédios foram junto e o quadro da Era 3 ficou completo');
 
 // o lenhador com 40 de lenha: colhe quando não há outra coisa a fazer (tudo do Nv 3 já no baú)
-const bau = W.s.bauDoCla({ conta: jk.conta }).itens, poe = (mat) => { bau.fill(null); Object.entries(mat).forEach(([q, n], i) => { bau[i] = { k: q, n }; }); };
+const poe = (mat) => { const bau = W.s.bauDoCla({ conta: jk.conta }).itens; bau.fill(null); Object.entries(mat).forEach(([q, n], i) => { bau[i] = { k: q, n }; }); };
 poe(CLA.niveis[3].mat); p.nivel = 30; jk.x = B.x; jk.z = B.z + 8; jk.leveRota = null; // Nv 30: ainda não deixa subir para o 3
 for (let i = 0; i < 20 && !diz(/colheu 40/); i++) W.segundos(10);
 ok(diz(/colheu 40/), 'colheu a lenha que o Lenhador farmou');
@@ -31,4 +31,10 @@ for (let i = 0; i < 90 && !diz(/tirou barra_aco/); i++) W.segundos(20);
 ok(diz(/pega 15 barra_ferro no Baú do Clã/), 'pegou no Baú do Clã as barras que faltavam (as que os recrutas guardam)');
 ok(diz(/queima lenha/) && diz(/fazer aço/), 'fez o carvão e pôs as barras de ferro para virar aço');
 ok(diz(/tirou barra_aco/) && p.mochila.reduce((n, o) => n + (o?.k === 'barra_aco' ? o.n : 0), 0) === 20, 'tirou 20 barras de aço do forninho');
+// equipamento: o Selo e o material da evolução estão no Baú do Clã; ele busca e evolui a bota comum (simulado 25/12)
+p.mochila.fill(null); poe({ selo_raro: 1, couro: 200, tecido: 40, barra_cobre: 10, cristal: 30, barra_aco: 80 }); p.equip = { espada: { k: 'espada', r: 1 }, pes: { k: 'botas', r: 0 } }; k.cab.s.arma = 'Espada'; k.modo = 'Espada'; k.evoluiT = 0;
+jk.x = B.x; jk.z = B.z + 8; jk.leveRota = null; W.s.cidadeKeingeam = () => null; // só o equipamento
+for (let i = 0; i < 60 && !diz(/evoluiu Botas/); i++) { if (p.vigor) p.vigor.v = 100; W.segundos(20); }
+ok(diz(/pega 1 selo_raro no Baú do Clã/), 'buscou o Selo no Baú do Clã');
+ok(diz(/evoluiu Botas/), `evoluiu a bota (raridade ${p.equip.pes?.r})`);
 if (process.exitCode) console.log(k.cab.s.log.slice(-25).map((l) => l.texto).join(' | '), jk.x, jk.z, B.x, B.z, JSON.stringify(p.mochila.filter(Boolean)), JSON.stringify(p.fornosPub), W.s.requisitosEraCidade(B));
