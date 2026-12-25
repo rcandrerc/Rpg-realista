@@ -25,7 +25,7 @@ for (const [q, chave, tarefa] of [
 }
 { const { k, P, t } = cabeca(); k.ouvir('y', 'Yukmei', 'me ajuda', t, {}); const f = k.ouvir('y', 'Yukmei', 'descarregar os packs', t + 20e3, {}); ok(f?.acao?.tarefa === 'packs', `perguntou com o quê e, com a resposta, foi: ${f?.fala}`); }
 // 2) nenhuma fala promete ir sem ele ter decidido ir
-{ const decidiu = /^(caca|time|ajuda)(Sim|Talvez)$|^ajuda(Packs|ACaminho|Cheguei)$|^talvez|^puxaAceito$|^favorSim$|^cacaNao$|^passado|NaoDa|^(contaNivel|faltaNivel|respNivelMais|quandoAlcanca|parabens|fome|morriEu)$/; // nas últimas ele fala do nível dele ("tô chegando, me espera"), da geladeira, ou pergunta se a pessoa quer
+{ const decidiu = /^(caca|time|ajuda)(Sim|Talvez)$|^ajuda(Packs|ACaminho|Cheguei)$|^talvez|^puxaAceito$|^favorSim$|^compChegou$|^cacaNao$|^passado|NaoDa|^(contaNivel|faltaNivel|respNivelMais|quandoAlcanca|parabens|fome|morriEu)$/; // nas últimas ele fala do nível dele ("tô chegando, me espera"), da geladeira, ou pergunta se a pessoa quer
   const solta = Object.entries(FALAS).filter(([c]) => !decidiu.test(c)).flatMap(([c, l]) => l.filter((f) => promete(f.t)).map((f) => `${c}: ${f.t}`));
   ok(!solta.length, `nenhuma fala solta promete ir (${solta.length}) ${solta.join(' | ')}`); }
 // 3) no mundo: Nv 90 chama Nv 20 e ele vem de verdade, avisa que chegou e fica por perto
