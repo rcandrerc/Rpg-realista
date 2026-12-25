@@ -3380,8 +3380,11 @@ for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tip
 // até `minimo`; nem assim, fica o jeito antigo (desloca/raio, frações do raio do campo). `ve`: m em que o bicho de campo
 // a céu aberto enxerga o herói (antes 14 para todos; gruta, dungeon e boss seguem 14). Nasce sempre, mesmo com jogador em
 // cima (CACA_LONGE 0; André: "devia nascer sempre... quanto mais gente tiver, menos bicho nasce, devia ser o contrário").
+// Perseguição (André 2026-12-25: "os monstros do campo te seguirem mais longe... não percam agro tão rápido"): o `ve` só
+// vale para começar. Quem já viu o herói, ou apanhou dele de qualquer distância, segue sem limite de tempo até o herói
+// ficar a mais de `solta` m dele; a mais de `coleira` m de casa e 5 s sem apanhar, desiste e volta correndo.
 const TAU_CACA = Math.PI * 2;
-export const GRUPOS_CACA = { grupos: 3, desloca: 0.45, raio: 0.33, afasta: 2.5, distancia: 30, minimo: 18, rg: 5, ve: 9 };
+export const GRUPOS_CACA = { grupos: 3, desloca: 0.45, raio: 0.33, afasta: 2.5, distancia: 30, minimo: 18, rg: 5, ve: 9, solta: 40, coleira: 90 };
 for (const c of CACA) {
   if (c.tunel || c.boss) continue;
   const G = GRUPOS_CACA, base = c.tipos, cont = {};
