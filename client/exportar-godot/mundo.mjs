@@ -14,6 +14,7 @@ import { MODELOS_VILA as MODELOS_VILA_CID } from '../../shared/vilas.js';
 import { distEstrada } from '../../shared/terrapleno.js';
 import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES, SELO_JANELA, LORE, ATRACA, CAIS_PENTE, dentesDoCais } from '../../shared/dados.js';
 import { CALCADA } from '../../shared/vilas.js';
+import { packRegrasApp } from './pack-regras.mjs';
 import zlib from 'node:zlib';
 import { gerarLonge, copasDeFora, LONGE } from './longe.mjs';
 import { motivoBase, territorioDe } from '../../shared/base.js';
@@ -275,7 +276,7 @@ const habs = {
   // o que cada monstro solta de material (mapa, aba Recursos: "ir ao monstro mais perto que solta couro/carne", André 2026-11-23)
   dropsMat: Object.fromEntries(Object.entries(DROPS).map(([t, d]) => [t, Object.keys(d.mat || {})])),
   pesca: PESCA, // pescaria igual à do Quimera (André 2026-11-08): águas, peixes, tempos da boia e da briga
-  packs: PACKS, packRegras: PACK_REGRAS, veiculos: VEICULOS, destravar: DESTRAVAR, palete: PALETE, // FASE 1: packs e transportes do Quimera (transporte.gd)
+  packs: PACKS, packRegras: packRegrasApp(), veiculos: VEICULOS, destravar: DESTRAVAR, palete: PALETE, // FASE 1: packs e transportes do Quimera (transporte.gd)
   historia: historiaParaApp(), // progressão (André 2026-11-10): zonas da névoa e o nível que abre cada uma (nevoa.gd)
   // títulos com bônus (André 2026-11-12): a aba Títulos do menu e o título em cima da cabeça (titulos.gd)
   titulos: Object.fromEntries(Object.entries(TITULOS).filter(([id]) => tituloAtivo(id)).map(([id, t]) => [id, { nome: t.nome, r: t.r, como: t.como, txt: t.txt, b: t.b, cond: t.cond }])),
