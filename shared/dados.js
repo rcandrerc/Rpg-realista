@@ -2046,7 +2046,7 @@ export const KEINGEAM = {
       boss: { ligado: true, margem: 14, mortes: 2, max: 30, semAvanco: 5 } },
     // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
     // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
-    cidade: { ligado: true, vontade: 0.5, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro', 'cristal'], colheMuito: 30, loteAco: 20, mudar: { cada: 6, raio: 1600 }, semanas: 2, peso: { barra_ferro: 3 },
+    cidade: { ligado: true, vontade: 0.5, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro', 'cristal'], colheMuito: 30, colheLonge: 600, loteAco: 20, mudar: { cada: 6, raio: 1600 }, semanas: 2, peso: { barra_ferro: 3 },
       recurso: { barra_ferro: 'ferro', minerio_ferro: 'ferro', lenha: 'lenha', pedra: 'pedra', barra_cobre: 'cobre', cristal: 'cristal' } }, // recurso: a ordem que ele dá ao recruta pelo material que falta,
     visual: 'cabelo_m', aparencia: { cabelo: 1841695, ponta: 14708794, olhos: 12593706, pele: 14855560, penteado: 'vc3', altura: 1.03 },
     foge: 0.4, fogePocao: 0.22, volta: 0.85, // vida (fogePocao: com poção na mochila): abaixo de foge ele recua e só volta a bater com volta
@@ -4920,7 +4920,7 @@ export const CIDADE = {
   // escolha, o primeiro do farm. maxH: um save muito velho (servidor parado) anda no máximo isso de horas de uma vez
   // Resetar a cidade só de 10 em 10 minutos (André 2026-12-23: "pra ninguém ficar usando ele toda hora e travar tudo no jogo")
   resetar: { espera: 10 * 60 * 1000 },
-  farm: { teto: 50, perto: 4, maxH: 720 }, // perto: m da beira do prédio de onde dá para colher
+  farm: { teto: 50, perto: 4, maxH: 720, bauBot: 200 }, // perto: m da beira do prédio de onde dá para colher; bauBot: o líder bot colhe até ter isto do item no baú do clã
   // terra da cidade por Era. O último é o tamanho final e é o ÚNICO número a mexer se ficar apertado: a reserva de lugar, o
   // círculo do mapa, o vão entre cidades e o boss leem daqui (André 2026-12-24: "45 metros e fazia uns testes. Se eu achasse
   // muito apertado, aí a gente modificava"; era 60). Uma Capital com todos os prédios precisa de 40 m
