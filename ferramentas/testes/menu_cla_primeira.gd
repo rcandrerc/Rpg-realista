@@ -3,7 +3,7 @@ extends SceneTree
 # menu.preparar_cla com a capa ainda na tela. Usa o atualizar/abrir/fechar de verdade e confere:
 # (1) sem o clã ainda, não faz nada e pode tentar de novo; (2) com o clã, monta uma vez, fecha e não muda a aba de abrir;
 # (3) abrir na aba Personagem esconde os blocos e ir para o Clã usa os mesmos; (4) o clã de exemplo do aquecimento
-# (aquecer_passo) não deixa bloco para trás.
+# (aquecer_passo) não deixa bloco para trás; (5) o clã que chega do servidor no meio do aquecimento não é perdido.
 # Rodar: godot --headless --path godot-prototipo -s ../ferramentas/testes/menu_cla_primeira.gd   (CI: scripts-godot.yml)
 const FALSO := """extends Node
 var P
@@ -87,7 +87,7 @@ func _initialize() -> void:
 	print("MENU_CLA_PRIMEIRA preparar %.1f ms, abrir %.1f ms" % [t_prep / 1000.0, t_abre / 1000.0])
 	m.menu.fechar()
 	# o fim do aquecimento larga os blocos do clã de exemplo
-	m.menu._aq_cla = m.P.cla
+	var meu: Dictionary = m.P.cla
 	m.menu._aquecendo = true
 	m.menu._mostrar_raiz()
 	m.menu.aquecer_passo(1)
@@ -95,5 +95,20 @@ func _initialize() -> void:
 	m.menu.aquecer_passo(2)
 	m.menu.aquecer_fim()
 	ok(blocos().is_empty() and not m.menu.aberto(), "aquecimento: nenhum bloco de exemplo guardado (%d)" % blocos().size())
+	ok(is_same(m.P.cla, meu), "aquecimento: o clã de antes volta")
+	# o clã de verdade chega do servidor no meio do aquecimento (Poco 25/12, app 6094): ele fica, e a aba é montada com ele
+	for quando in [0, 1, 2]:
+		m.P.cla = {}
+		m.menu._cla_preparada = false
+		m.menu._aquecendo = true
+		m.menu._mostrar_raiz()
+		for passo in 3:
+			if passo > 0:
+				m.menu.aquecer_passo(passo)
+			if passo == quando:
+				m.P.cla = meu
+		m.menu.aquecer_fim()
+		ok(is_same(m.P.cla, meu) and m.menu.preparar_cla() and blocos().size() == prontos.size(), "clã chegou depois do passo %d: fica e a aba é montada" % quando)
+		m.menu._cla_largar()
 	print("MENU_CLA_PRIMEIRA falhas=%d" % falhas)
 	quit(1 if falhas > 0 else 0)
