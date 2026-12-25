@@ -20,7 +20,7 @@ export const KeingeamForja = {
     const k = this.kein; if (!O()?.ligado) return null;
     if (j.fabrica?.des || j.fabrica?.ev) return { o: 'forjando', texto: j.fabrica.ev ? 'evolui uma peça' : 'destrói uma peça que sobra' };
     if (t - (k.reforcoT || -1e12) >= O().cada * 1000) { k.reforcoT = t; this.reforcarKeingeam(j, t); }
-    return this.destruirKeingeam(j) || this.sinteseKeingeam(j, t) || this.evoluirKeingeam(j, t);
+    return this.destruirKeingeam(j) || this.sinteseKeingeam(j, t) || this.evoluirKeingeam(j, t) || this.buscarEvolucaoKeingeam(j, t);
   },
   // as peças do corpo na ordem em que ele melhora: a arma do jeito de lutar, depois as outras (a outra arma fica de fora)
   pecasKeingeam(p) {
@@ -42,27 +42,37 @@ export const KeingeamForja = {
   },
   // a próxima evolução: a peça do corpo de menor raridade (arma primeiro) que o nível dele já deixa evoluir
   // { l, it, r, cat, usa, falta: [[material, quanto falta]] }
-  proximaEvolucao(j) {
-    const p = j.prog; let m = null;
+  proximaEvolucao(j, doBau = false) { // doBau: conta também o que está no Baú do Clã
+    const p = j.prog, tem = (q) => contar(p.mochila, q) + (doBau ? this.noBauDoClaKeingeam(j, q) : 0); let m = null;
     for (const [l, it] of this.pecasKeingeam(p)) {
       const r = (it.r | 0) + 1, tipo = ehArma(it.k) ? 'arma' : 'armadura', cat = CATALISADOR[tipo][r - 1]; if (!cat || motivoLibera(p, 'evoluir', r)) continue;
-      const usa = { [cat]: 1, ...CATALISADOR.usa[tipo][r - 1] }, falta = Object.entries(usa).map(([q, n]) => [q, n - contar(p.mochila, q)]).filter(([, n]) => n > 0);
+      const usa = { [cat]: 1, ...CATALISADOR.usa[tipo][r - 1] }, falta = Object.entries(usa).map(([q, n]) => [q, n - tem(q)]).filter(([, n]) => n > 0);
       if (!m || falta.length < m.falta.length || (falta.length === m.falta.length && r < m.r)) m = { l, it, r, cat, usa, falta };
     }
     return m;
   },
+  noBauDoClaKeingeam(j, q) { return contar(this.bauDoCla?.({ conta: j.conta })?.itens || [], q); },
+  // tem no Baú do Clã o que falta para evoluir uma peça: vai buscar, um material por vez (simulado 25/12: espada comum no Nv 73
+  // com Runa e Selo guardados no baú)
+  buscarEvolucaoKeingeam(j, t) {
+    const p = j.prog, ev = t >= (this.kein.evoluiT || 0) && this.proximaEvolucao(j, true);
+    if (!ev || ev.falta.length || vigorAgora(p.vigor) < CATALISADOR.vigor) return null;
+    for (const [q, n] of Object.entries(ev.usa)) if (contar(p.mochila, q) < n) return this.pegaDoBauKeingeam(j, q, n);
+    return null;
+  },
   // o que esta peça que sobra dá ao ser destruída, se ele precisa disso: Comum dá cobre; Rara em diante dá o catalisador
-  serveDestruir(p, it) {
+  serveDestruir(j, it) {
+    const p = j.prog;
     if (!it || it.cad || !ehPeca(it.k)) return false;
     const r = it.r | 0; if (!r) return this.kein.precisaCobre === true;
     const tipo = ehArma(it.k) ? 'arma' : 'armadura', cr = Math.max(1, r - 1);
-    if (r > O().destroiAte || contar(p.mochila, CATALISADOR[tipo][cr - 1]) >= 1) return false;
+    if (r > O().destroiAte || contar(p.mochila, CATALISADOR[tipo][cr - 1]) + this.noBauDoClaKeingeam(j, CATALISADOR[tipo][cr - 1]) >= 1) return false;
     return this.pecasKeingeam(p).some(([, q]) => (ehArma(q.k) ? 'arma' : 'armadura') === tipo && (q.r | 0) + 1 === cr && !motivoLibera(p, 'evoluir', cr));
   },
   destruirKeingeam(j) {
-    const p = j.prog, ev = this.proximaEvolucao(j);
+    const p = j.prog, ev = this.proximaEvolucao(j, true);
     this.kein.precisaCobre = !!ev && !ev.falta.some(([q]) => q === ev.cat) && ev.falta.some(([q]) => q === CATALISADOR.comum);
-    const acha = () => p.mochila.findIndex((it) => this.serveDestruir(p, it)); if (j.fabrica || acha() < 0) return null;
+    const acha = () => p.mochila.findIndex((it) => this.serveDestruir(j, it)); if (j.fabrica || acha() < 0) return null;
     this.equiparKeingeam(j, this.agoraKein()); // antes de destruir: o que serve vai para o corpo
     const i = acha(); if (i < 0) return null;
     if (j.leveRota) this.leveParar(K.id, null);

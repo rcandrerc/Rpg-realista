@@ -1999,7 +1999,7 @@ export const KEINGEAM = {
     // (`obra`: fica com ele na sessão de cidade), sem baú vende o que passa de `sobra`; leilao: peça de raridade >= `raro` e
     // Tomo, até `longe` m, uma ida a cada `cada` min, desiste em `desiste` min; `tomoAFrente` = guarda Tomo até tantos níveis além do próximo; teto/tetoObra: o Baú do Clã com isso de um material (de obra) já basta, o resto ele vende
     bolsa: { ligado: true, cada: 20, ganho: 0.01, livres: 6, minimo: 5, tralha: 14, pocoes: 4, leva: 4, teto: 200, tetoObra: 600, pilhas: 12, gasta: 0.3, reserva: 200, sobra: 50, tomoAFrente: 1,
-      vende: ['carne', 'peixe', 'lambari', 'tilapia', 'traira', 'sardinha', 'robalo', 'garoupa', 'maca', 'resina'],
+      vende: ['milho', 'abobora', 'batata', 'tomate', 'cenoura', 'rabanete', 'carne', 'peixe', 'lambari', 'tilapia', 'traira', 'sardinha', 'robalo', 'garoupa', 'maca', 'resina'],
       guarda: ['couro', 'tecido', 'fragmento', 'cristal', 'minerio_ferro', 'minerio_cobre', 'barra_ferro', 'barra_cobre', 'barra_aco', 'carvao', 'lenha', 'pedra', 'selo_partido', 'catalisador_memoria',
         'selo_raro', 'selo_epico', 'selo_lendario', 'selo_mitico', 'runa_rara', 'runa_epica', 'runa_lendaria', 'runa_mitica'],
       obra: ['lenha', 'pedra', 'minerio_ferro', 'carvao', 'barra_ferro'],
