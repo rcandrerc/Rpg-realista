@@ -499,12 +499,22 @@ func _planejar(alvo: Vector2) -> PackedVector2Array:
 	_desligar_nevoa()
 	var h := _heroi()
 	var r := PackedVector2Array()
+	var minha_cid := _cidade_de(h)
+	var cid_alvo := _cidade_de(alvo)
+	# dentro da mesma cidade (ou logo ali fora dela): direto, a leitura dos prédios dá o caminho
+	if (not minha_cid.is_empty() or not cid_alvo.is_empty()) and _na_volta(minha_cid if cid_alvo.is_empty() else cid_alvo, h, alvo):
+		r.append(alvo)
+		return _contornar(r)
 	if (h.distance_to(alvo) < PERTO and not _cruza_rio(h, alvo)) or astar.get_point_count() == 0: # perto com rio no meio: pela ponte
 		r.append(alvo)
 		return _contornar(r)
 	var ts := Time.get_ticks_usec()
-	var a := _mais_perto_seco(h)
-	var b := _mais_perto_seco(alvo)
+	var a := _boca_da_cidade(minha_cid) # quem está na cidade sai (e quem vai, entra) pela estradinha dela
+	var b := _boca_da_cidade(cid_alvo)
+	if a < 0:
+		a = _mais_perto_seco(h)
+	if b < 0:
+		b = _mais_perto_seco(alvo)
 	if Engine.has_meta("lentidao"):
 		Engine.get_meta("lentidao").ev("rota:seco", ts)
 	r = astar.get_point_path(a, b)
@@ -895,6 +905,7 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 	_degrau = float(m.mundo.get("subida", {}).get("degrau", 0.45))
 	_carrinho = str(m.mov.veiculo.get("k", "")) == "carrinho"
 	var T = m.terreno
+	_cid_plan = -1
 	var h0 := _heroi()
 	var ta: int = T.terra_id(h0.x, h0.y) if not T.mundo_g.is_empty() else 0
 	var tb: int = T.terra_id(_alvo_livre.x, _alvo_livre.y) if not T.mundo_g.is_empty() else 0
@@ -909,10 +920,31 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 	var justo := PackedByteArray()
 	var pend: Array = []
 	var a := _heroi()
+	# a cidade perto entra já com o caminho lido dos prédios de agora (rota_cidade.gd); a longe fica reta até o herói chegar
+	var da_cid := PackedByteArray() # 1 = ponto da cidade, 2 = da cidade e rente a parede
+	da_cid.resize(r.size())
+	if _cid_perto() and cid.passo(t0 + int(CID_TOQUE / lento)):
+		var tr := _trecho_da_cidade(a, r, 0)
+		if not tr.is_empty():
+			r = tr.pts
+			da_cid = tr.marca
+		_cid_plan = cid.ver
 	var ultimo := r.size() - 1
 	var pulou := false
 	for k in r.size():
 		var b: Vector2 = r[k]
+		if da_cid[k] > 0:
+			out.append(b)
+			justo.append(da_cid[k] - 1)
+			a = b
+			pulou = false
+			continue
+		if not _cidade_de(b).is_empty() or (k == 0 and not _cidade_de(a).is_empty()): # a leitura da cidade resolve (_cidade_rodar)
+			out.append(b)
+			justo.append(0)
+			a = b
+			pulou = false
+			continue
 		# ponto da rede dentro de algo (as ruas das casas acabam no meio do poço da praça): pula, o desvio dá a volta
 		if k < ultimo and Time.get_ticks_usec() < ate and not _livre(b, DESVIO_FOLGA_PE):
 			pulou = true
@@ -946,7 +978,7 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 		while k < out.size() - 1:
 			var ida: Vector2 = out[k] - out[k - 1]
 			var volta: Vector2 = out[k + 1] - out[k]
-			if ida.dot(volta) < 0.0 and not _tem_pendente(pend, k) and _reto_livre(out[k - 1], out[k + 1], DESVIO_FOLGA_PE):
+			if ida.dot(volta) < 0.0 and not _tem_pendente(pend, k) and _cidade_de(out[k]).is_empty() and _reto_livre(out[k - 1], out[k + 1], DESVIO_FOLGA_PE):
 				out.remove_at(k)
 				justo.remove_at(k)
 				for pj in pend:
@@ -960,6 +992,211 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 	_planejada = out
 	_pend_plan = pend
 	return out
+
+# ---------- cidade do clã: a leitura dos prédios (rota_cidade.gd; André 2026-12-25) ----------
+# O caminho dentro da cidade sai de uma grade com os prédios como estão AGORA, não da linha reta com desvios nem de uma
+# planta guardada. A grade é lida em pedaços por quadro quando o herói chega a CID_PERTO m da cidade (uma só na memória;
+# longe, nada é lido) e só relê o que mudar. Mudou um prédio em cima do caminho: o trecho sai de novo dali.
+const RotaCidade = preload("res://rota_cidade.gd")
+const CID_PERTO := 40.0 # m do limite da cidade: começa a ler
+const CID_LONGE := 80.0 # m: larga a leitura
+const CID_QUADRO := 1500 # usec por quadro lendo, sem ninguém esperando
+const CID_ESPERA := 8000 # usec por quadro com o herói esperando a leitura
+const CID_TOQUE := 30000 # usec no toque do "Ir" (quase sempre já está lida)
+var cid = null # rota_cidade.gd
+var _cid_t := 0.0
+var _cid_ver := -1 # a leitura com que a rota de agora foi conferida (-1 = ainda não)
+var _cid_plan := -1 # a da última rota de planejar
+var _cid_espera := false # o herói está parado esperando a leitura
+var _evita: Array = [] # do último caminho novo: _bloq e a gente parada perto
+var _bloq: Array = [] # onde travou nesta viagem ([lugar, raio]): o caminho novo passa por outro lado
+
+# a cidade (base_cla.bases) em que p está, com folga; {} = nenhuma
+func _cidade_de(p: Vector2, folga := 4.0) -> Dictionary:
+	var bc = m.get("base_cla")
+	if bc == null:
+		return {}
+	for B in bc.bases:
+		var c = B.get("cid")
+		if c is Dictionary and c.has("raio"):
+			var d := float(c.raio) + folga
+			var dx: float = float(B.x) - p.x
+			var dz: float = float(B.z) - p.y
+			if dx * dx + dz * dz <= d * d:
+				return B
+	return {}
+
+# os dois lugares ficam na cidade B ou até CID_VOLTA m do limite dela, sem rio no meio
+const CID_VOLTA := 30.0
+func _na_volta(B: Dictionary, a: Vector2, b: Vector2) -> bool:
+	return str(_cidade_de(a, CID_VOLTA).get("k", "")) == str(B.k) and str(_cidade_de(b, CID_VOLTA).get("k", "")) == str(B.k) and not _cruza_rio(a, b)
+
+# o ponto da rede onde a estradinha da cidade B começa (no limite dela); -1 = sem cidade ou sem estradinha ligada à rede
+func _boca_da_cidade(B: Dictionary) -> int:
+	var ids: PackedInt64Array = _bases.get(str(B.get("k", "")), PackedInt64Array())
+	if ids.size() < 2 or not astar.has_point(ids[0]) or astar.get_point_connections(ids[ids.size() - 1]).size() < 2:
+		return -1
+	return ids[0]
+
+# escolhe a cidade para ler: a mais perto do herói, até CID_PERTO m do limite dela
+func _cid_perto() -> bool:
+	if cid == null:
+		cid = RotaCidade.new(m)
+	var p := _heroi()
+	var bc = m.get("base_cla")
+	var melhor := {}
+	var md := CID_PERTO
+	for B in (bc.bases if bc != null else []):
+		var c = B.get("cid")
+		if c is Dictionary and c.has("raio"):
+			var d := Vector2(float(B.x), float(B.z)).distance_to(p) - float(c.raio)
+			if d < md:
+				md = d
+				melhor = B
+	if melhor.is_empty():
+		if cid.id != "" and cid.centro.distance_to(p) > cid.raio + CID_LONGE:
+			cid.soltar()
+		return false
+	cid.escolher(melhor, str(m.mov.veiculo.get("k", "")) == "carrinho")
+	return true
+
+# onde a reta de a até b cruza o limite da leitura (de fora para dentro: entra = true)
+func _na_borda(a: Vector2, b: Vector2, entra: bool) -> Vector2:
+	var t := Geometry2D.segment_intersects_circle(a if entra else b, b if entra else a, cid.centro, cid.raio + 4.0)
+	if t < 0.0:
+		return a if entra else b
+	return a.lerp(b, t) if entra else b.lerp(a, t)
+
+# troca a parte da rota (a, depois r[de..]) que passa pela cidade lida pelo caminho da grade. {} = nada a trocar.
+# {pts, marca (0 = de antes, 1 = da cidade, 2 = da cidade e rente a parede), p0, p1 (pontos de r que saíram), n (quantos entraram)}
+func _trecho_da_cidade(a: Vector2, r: PackedVector2Array, de: int, extras: Array = []) -> Dictionary:
+	var n := r.size() - de
+	if n <= 0:
+		return {}
+	var L := PackedVector2Array([a])
+	L.append_array(r.slice(de))
+	var i0 := -1 # primeiro e último ponto de L dentro da leitura
+	var i1 := -1
+	for k in L.size():
+		if cid.dentro(L[k]):
+			if i0 < 0:
+				i0 = k
+			i1 = k
+	var pa: Vector2
+	var pb: Vector2
+	if i0 < 0: # nenhum ponto dentro: uma perna comprida pode atravessar
+		for k in range(1, L.size()):
+			if L[k - 1].distance_to(L[k]) > PASSO * 1.6 and Geometry2D.get_closest_point_to_segment(cid.centro, L[k - 1], L[k]).distance_to(cid.centro) < cid.raio:
+				i0 = k
+				i1 = k - 1
+				break
+		if i0 < 0:
+			return {}
+	pa = L[i0] if i0 == 0 else _na_borda(L[i0 - 1], L[i0], true)
+	pb = L[i1] if i1 == L.size() - 1 else _na_borda(L[i1], L[i1 + 1], false)
+	if i0 > 0 and i1 < L.size() - 1: # só passa por ela (estrada do lado): sem nada na frente, fica como está
+		var bate := false
+		for k in range(i0, i1 + 2):
+			if not cid.livre(pa if k == i0 else L[k - 1], pb if k == i1 + 1 else L[k]):
+				bate = true
+				break
+		if not bate:
+			return {}
+	var c: Dictionary = cid.caminho(pa, pb, extras)
+	if c.pts.is_empty() or (not c.chega and i1 < L.size() - 1): # sem saída para aquele lado: a rota de antes
+		return {}
+	var pts := r.slice(0, de)
+	var marca := PackedByteArray()
+	if i0 > 0:
+		pts.append_array(L.slice(1, i0))
+		pts.append(pa)
+	marca.resize(pts.size())
+	var p0 := de + maxi(i0 - 1, 0)
+	pts.append_array(c.pts)
+	for q in c.justo:
+		marca.append(q + 1)
+	pts.append_array(L.slice(i1 + 1))
+	marca.resize(pts.size())
+	return {"pts": pts, "marca": marca, "p0": p0, "p1": de + i1, "n": pts.size() - (L.size() - 1 - i1) - p0}
+
+# põe na rota de agora o caminho da cidade, do herói para a frente; false = nada mudou
+func _cidade_na_rota(extras: Array = []) -> bool:
+	var tr := _trecho_da_cidade(_heroi(), caminho, i, extras)
+	if tr.is_empty():
+		return false
+	var tem := _justo.size() == caminho.size()
+	var nj := PackedByteArray()
+	nj.resize(tr.pts.size())
+	var delta: int = tr.pts.size() - caminho.size()
+	for k in nj.size():
+		if k >= int(tr.p0) and k < int(tr.p0) + int(tr.n):
+			nj[k] = maxi(0, tr.marca[k] - 1)
+		elif tem:
+			nj[k] = _justo[k if k < int(tr.p0) else k - delta]
+	# os desvios ainda na conta: os de dentro do trecho trocado saem, os de depois andam junto
+	var fica: Array = []
+	for pj in _pend:
+		if int(pj.k) < int(tr.p0):
+			fica.append(pj)
+		elif int(pj.de) > int(tr.p1):
+			pj.de += delta
+			pj.k += delta
+			fica.append(pj)
+	_pend = fica
+	_justo = nj
+	caminho = tr.pts
+	return true
+
+# o trecho que falta da rota ainda está livre na leitura de agora?
+func _cidade_livre() -> bool:
+	var a := _heroi()
+	for k in range(i, caminho.size()):
+		if cid.dentro(a) and cid.dentro(caminho[k]) and not cid.livre(a, caminho[k]) and k > i:
+			return false
+		a = caminho[k]
+	return true
+
+# a cada quadro: lê a cidade perto e deixa a rota em dia com ela; true = o herói espera a leitura
+func _cidade_rodar(dt: float) -> bool:
+	_cid_t -= dt
+	if _cid_t <= 0.0:
+		_cid_t = 0.25
+		_cid_perto()
+	if cid == null or cid.id == "":
+		return false
+	var espera: bool = ativo and cid.dentro(_heroi()) and (_cid_ver < 0 or not cid.pronta)
+	if not cid.passo(Time.get_ticks_usec() + int((CID_ESPERA if espera else CID_QUADRO) / lento)):
+		return espera
+	if ativo and not caminho.is_empty() and cid.ver != _cid_ver:
+		if _cid_ver < 0 or not _cidade_livre():
+			_cidade_na_rota()
+		_cid_ver = cid.ver
+	return false
+
+# travou dentro da cidade em algo que a leitura não tem (gente parada, carrinho): caminho novo sem passar por ali
+func _cidade_travou(p: Vector2) -> bool:
+	if cid == null or not cid.pronta or not cid.dentro(p) or _bloq.size() >= 6:
+		return false
+	var fim: Vector2 = caminho[caminho.size() - 1]
+	if p.distance_to(fim) < 1.6:
+		return false
+	var d: Vector2 = caminho[mini(i, caminho.size() - 1)] - p
+	_bloq.append([p + d.normalized() * 0.8, 0.5])
+	_evita = _bloq + _parados(p, fim)
+	return _cidade_na_rota(_evita)
+
+# gente e carrinhos parados perto, como [lugar, raio]
+func _parados(p: Vector2, fim: Vector2) -> Array:
+	var l: Array = []
+	for o in m.mov.outros:
+		var q := Vector2(o.x, o.z)
+		if q.distance_to(p) < 12.0 and q.distance_to(fim) > 1.0:
+			l.append([q, 0.6])
+	for mv in m.terreno.moveis:
+		var q := Vector2(float(mv.x), float(mv.z))
+		if q.distance_to(p) < 20.0:
+			l.append([q, sqrt(float(mv.r2)) + 0.3])
+	return l
 
 func _tem_pendente(pend: Array, k: int) -> bool:
 	for pj in pend:
@@ -1089,6 +1326,9 @@ func ir(r: PackedVector2Array, aviso := "Indo pela estrada", olha_ := OLHA, viag
 		_pend = []
 	else:
 		_pend = _pend_plan.duplicate()
+	_cid_ver = _cid_plan if _justo.size() == r.size() else -1
+	_bloq = []
+	_evita = []
 	_retentou = 0
 	_retentou_i = -1
 	_retentou_p = Vector2.INF
@@ -1125,12 +1365,16 @@ func pausado() -> bool:
 func direcao_auto() -> Vector3:
 	if not ativo or caminho.is_empty() or pausado():
 		return Vector3.ZERO
-	if not _pend.is_empty() and i >= int(_pend[0].de): # o desvio deste trecho ainda está na conta: espera (não vai reto)
+	if _cid_espera or not _pend.is_empty() and i >= int(_pend[0].de): # o desvio deste trecho ainda está na conta: espera (não vai reto)
 		return Vector3.ZERO
 	var p := _heroi()
 	var ultimo := caminho.size() - 1
 	var mira: float = minf(olha, OLHA_DESVIO) if i < _justo.size() and _justo[i] == 1 else olha
+	var na_cid: bool = cid != null and cid.pronta and cid.dentro(p)
 	while i < ultimo and p.distance_to(caminho[i]) < mira:
+		# na quina de um muro o próximo ponto está perto, mas do outro lado: só passa para ele quando dá para ir reto
+		if na_cid and p.distance_to(caminho[i]) > 0.25 and (cid.muro(p, caminho[i + 1]) or RotaCidade.por_dentro(p, caminho[i + 1], _evita)):
+			break
 		i += 1
 		mira = minf(olha, OLHA_DESVIO) if i < _justo.size() and _justo[i] == 1 else olha
 	var d: Vector2 = caminho[i] - p
@@ -1156,12 +1400,19 @@ func _process_parte(dt: float) -> void:
 	elif _zonas_tarefa >= 0 and WorkerThreadPool.is_task_completed(_zonas_tarefa):
 		WorkerThreadPool.wait_for_task_completion(_zonas_tarefa)
 		_zonas_tarefa = -2
-	if not ativo or m.heroi == null:
+	if m.heroi == null:
+		return
+	_cid_espera = _cidade_rodar(dt)
+	if not ativo:
 		return
 	# só o joystick tira do "Ir para" (André 2026-11-06): mochila, mapa, chat, menus e janelas ficam abertos
 	# com o herói indo. Morrer também para, e tocar num NPC longe troca o destino (o herói vai até ele).
 	if m.hud.mover.length() > 0.15 or m.h.morto > 0.0 or (m.conversa and m.conversa.indo != null):
 		parar()
+		return
+	if _cid_espera: # lendo a cidade: não conta como travado
+		_t = 0.0
+		_p0 = _heroi()
 		return
 	if not _pend.is_empty():
 		_pendentes_rodar()
@@ -1222,6 +1473,8 @@ func _movel_a_frente(p: Vector2) -> bool:
 func _retentar(p: Vector2) -> bool:
 	# 2026-12-08 (Selene, Casa do Comércio de Aurora): cada volta enfiava o desvio na rota e o i mudava, zerando a conta;
 	# o herói ficava parado para sempre a 1,9 m dela. Agora só zera se ele também saiu do lugar
+	if _cidade_travou(p):
+		return true
 	if _retentou_i != i and p.distance_to(_retentou_p) > 1.0:
 		_retentou = 0
 	_retentou_i = i

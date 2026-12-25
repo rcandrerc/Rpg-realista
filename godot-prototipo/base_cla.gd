@@ -1784,6 +1784,9 @@ func _rede_rota() -> void:
 		var bx := float(B.x)
 		var bz := float(B.z)
 		var l: Array = [Vector2(float(fr.x) + 1.6, float(fr.z) + 1.3), Vector2(bx + 1.6, bz + hc - 1.0), Vector2(bx + 1.0, bz + hc + 1.5)]
+		if _raio_de(str(B.k)) > 0.0: # na cidade a rede só chega até o limite: lá dentro o caminho sai dos prédios de agora (rota_cidade.gd)
+			pts = _trecho_fora_da_cidade(str(B.k), pts)
+			l = []
 		for p in pts:
 			l.append(Vector2(p.x, p.z))
 		linhas[str(B.k)] = l
