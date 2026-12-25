@@ -86,10 +86,23 @@ export const KeingeamPalavra = {
     if (chave) { const f = k.cab.falar(chave, P, t); this.dizerKeingeam(k.junto.conta, f.fala, 2, 'pm'); }
     k.junto = null; k.alvo = null; if (k.j?.leveRota) this.leveParar(K.id, null);
   },
+  // a pessoa saiu do time (ou o desfez): larga o chamado na hora e, se ela não se despediu, pergunta uma vez por quê. Queda de
+  // conexão não é despedida: a vaga dela fica no time (ausentarDoTime) e ela não está no jogo
+  fimDoTimeKeingeam(j, t) {
+    const k = this.kein, eles = new Set((j.time?.membros || []).map((id) => this.jogadores.get(id)).filter((o) => o && o !== j && !o.bot && o.conta).map((o) => o.conta)), antes = k.comTime || new Set(); k.comTime = eles;
+    for (const c of eles) if (!antes.has(c) && k.cab.s.pessoas[c]) k.cab.s.pessoas[c].livre = null; // time novo: de volta
+    for (const c of antes) {
+      const o = !eles.has(c) && this.porConta(c); if (!o) continue;
+      const com = k.junto?.conta === c, tarefa = com ? k.junto.tarefa : null, P = k.cab.pessoa(c); if (com) this.largaKeingeam('saíram do time'); else if (antes.size > 1) continue; // um terceiro saiu: não é com ele
+      if (this.corridaDe(o) || o.prog?.repA) { P.esperando = null; continue; } // foi o jogo que tirou (dungeon cheia, missão de clã aliado)
+      const f = k.cab.quebrouTime(P, tarefa, t); if (f) this.dizerKeingeam(c, f.fala, f.atraso, 'pm');
+    }
+  },
   // a caminho de quem ele disse que ia. true = cuidou deste passo
   caminhoKeingeam(j, t) {
     const k = this.kein, J = k.junto, S = O(); if (!J?.tarefa) return false;
-    const o = this.porConta(J.conta); if (!o) { this.largaKeingeam('a pessoa saiu do jogo'); return false; }
+    const o = this.porConta(J.conta); if (!o) { J.time = false; if (t - (J.caiu ||= t) > S.queda * 60e3) this.largaKeingeam('a pessoa saiu do jogo'); return false; } // caiu: espera um pouco ela voltar
+    J.caiu = 0;
     if (t > J.ate) { this.largaKeingeam(J.chegou ? 'terminou de ajudar' : 'não conseguiu chegar a tempo', J.chegou ? 'ajudaTerminou' : 'ajudaNaoConsegui'); return false; }
     const segue = SEGUE.includes(J.tarefa), ve = this.veKeingeam(o), junto = !!(j.time && j.time === o.time);
     if (segue && J.time && !junto) { this.largaKeingeam('saíram do time'); return false; } // o time acabou: volta para as coisas dele

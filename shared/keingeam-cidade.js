@@ -4,7 +4,7 @@
 // Como o resto do Keingeam, fica FORA do cérebro único: nada aqui usa shared/amiga.js nem regra-bot.js.
 // Quando: nas sessões que a cabeça dele escolheu para 'cidade' ou 'coletar' (shared/keingeam.js escolherAtividade). Na luta
 // e com alguém junto, quem manda é o jogo de caça (shared/keingeam-jogo.js).
-import { KEINGEAM, COLETA, COLETA_DISTANCIA, CIDADE, CLA, FERRAMENTAS_FAZENDA, FORNALHA, GUERRA, LOTE, PAGINA_PRECO, vagasCla } from './dados.js';
+import { KEINGEAM, CACA, COLETA, COLETA_DISTANCIA, CIDADE, CLA, FERRAMENTAS_FAZENDA, FORNALHA, GUERRA, ITENS, LOTE, PAGINA_PRECO, vagasCla } from './dados.js';
 import { terraId } from './rota.js';
 import { contar, profNivel, vigorAgora } from './progresso.js';
 import { faltaObra, motivoPredio, retPredio, raioCidade, portaParaCentro, eraCidade, zonaCidade } from './cidade.js';
@@ -383,6 +383,16 @@ export const KeingeamCidade = {
       predios: C ? (C.pr || []).map((o) => ({ t: o.t, obra: Math.ceil(o.obra || 0), falta: o.f || null, junto: o.ac | 0 })) : null, era: B ? eraCidade(B) : 0, faltaEra: B ? (this.requisitosEraCidade?.(B) || []).filter((q) => !q[1]).map((q) => q[0]) : [],
       diario: D.log.filter((l) => !['fala', 'convite', 'evento'].includes(l.o)).slice(-200).map((l) => ({ t: l.t, o: l.o, texto: l.texto })) };
   },
+  // a cidade dele como ele conta numa conversa (shared/keingeam-dacidade.js): o que falta de verdade para subir, agora
+  cidadeParaConversa() {
+    const j = this.kein?.j, p = j?.prog, c = p?.cla; if (!c) return null;
+    const B = this.baseDe?.(j), C = B && this.cidadeDe?.(B), nv = c.nv || 1, N = CLA.niveis[nv + 1], bau = this.bauDoCla?.({ conta: K.conta })?.itens || [], nome = (m) => (m === 'lenha' ? 'madeira' : (ITENS[m]?.nome || m).toLowerCase());
+    const falta = Object.entries(N?.mat || {}).map(([k, n]) => ({ k, nome: nome(k), n: n - contar(bau, k) - contar(p.mochila, k) })).filter((x) => x.n > 0);
+    const ouro = (N?.ouro | 0) - (c.cofre | 0) - (p.ouro | 0); if (ouro > 0) falta.push({ k: 'ouro', nome: 'ouro', n: ouro });
+    return { cla: c.n, nv, prox: N ? nv + 1 : 0, lider: N?.lider | 0, nivel: p.nivel | 0, base: !!(C && (!C.gov || C.gov.fim)), lugar: B ? this.campoPertoKeingeam(B) : '', falta, obras: (C?.pr || []).filter((o) => o.obra > 0).map((o) => CIDADE.predios[o.t].nome),
+      predios: B ? (this.requisitosEraCidade?.(B) || []).filter((q) => !q[1]).map((q) => (q[4] > 1 ? `mais ${q[4] - q[3]} ${q[2] === 'casa' ? 'casa' : 'casa grande'}${q[4] - q[3] > 1 ? 's' : ''}` : q[0])) : [] };
+  },
+  campoPertoKeingeam(p) { const c = CACA.reduce((m, x) => (dist(x, p) < dist(m, p) ? x : m)); return `${c.nome} (nível ${c.nivel})`; },
   ouroCofreKeingeam(j) {
     const p = j.prog, alvo = (CLA.niveis[(p.cla.nv || 1) + 1]?.ouro | 0) + this.semanaKeingeam(p.cla) * O().semanas, falta = alvo - (p.cla.cofre | 0);
     if (falta <= 0) return 0;

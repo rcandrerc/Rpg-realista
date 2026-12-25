@@ -1,6 +1,7 @@
 // Jogo leve: os golpes são as skills do jogo (André 2026-11-27: "uso o meteoro e os bichos continuam lá... no jogo normal
 // evaporo"). habLeve manda as barras da espada e do cajado (HABS do Quimera) e leveHab usa a mesma msg habQ do jogo.
 // Uso: node ferramentas/testes/leve-skills.mjs
+import './_relogio-fixo.mjs'; // sorte com semente (25/12): o lugar onde o herói nasce era sorteado e em 7 de 40 vezes um bicho ficava fora da área do Meteoro
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
