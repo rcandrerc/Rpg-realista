@@ -19,7 +19,7 @@ on:
         description: 'Minutos jogando em cada celular (o plano grátis segura uns 15)'
         default: '10'
       modo:
-        description: 'missoes = faz as missões como uma pessoa (segue o guia e toca na tela); passeio = só anda, luta e mede'
+        description: 'missoes = faz as missões como uma pessoa (segue o guia e toca na tela); passeio = só anda, luta e mede; ir = viagens com o Ir pelas pontes e dentro das cidades (use 24 minutos)'
         default: 'missoes'
 
 permissions:
@@ -124,6 +124,8 @@ jobs:
               grep -a -E "FATAL|AndroidRuntime|Fatal signal|SIGSEGV|SIGABRT|backtrace|lowmemorykiller|ANR in|SCRIPT ERROR|USER ERROR|ERROR:|am_crash|am_anr|am_kill.*rpgprototipo|Process com.rcandrerc.rpgprototipo .*(died|has died)" "$d/logcat.txt" | head -40 | cut -c1-260 | sed 's/^/    /'
               echo "Últimas linhas do jogo:"
               grep -a " godot " "$d/logcat.txt" | grep -av -E ":[[:space:]]+(GPU PROFILE|-.*: [-+0-9.e]+ms$)" | tail -15 | cut -c1-260 | sed 's/^/    /'
+              # modo ir (2026-12-25): cada viagem numa linha e o resumo
+              grep -a "CELULAR ir" "$d/logcat.txt" | sed 's/.*CELULAR ir/ir/' | cut -c1-900 | sed 's/^/    /' || true
               # gráficos (2026-12-08): números de cada trecho e a qualidade em linhas curtas (a do fim passa do limite do log)
               echo "Trechos e qualidade:"
               grep -a -E "CELULAR (trecho|qualidade) " "$d/logcat.txt" | sed 's/.*CELULAR //' | cut -c1-400 | sed 's/^/    /'
