@@ -188,7 +188,9 @@ export const KeingeamDungeon = {
     if (!e || e.morto) return B.bateu ? fim(`derrotou ${nome}`, true) : fim(`chegou tarde: ${nome} já tinha caído`, true);
     if (B.mortes >= S.boss.mortes || t - B.t > S.boss.max * 60e3) return fim(`desistiu de ${nome} por enquanto`, false);
     const casa = e.arena || e;
-    if (dist(e, j) > 16) { if (dist(casa, j) > 200 && this.emCombate(j)) { const p = this.perigoKeingeam(j, 6); if (p) { this.baterKeingeam(j, p, t); return true; } } if (!j.leveRota || k.noAlvo !== 'boss') { k.noAlvo = 'boss'; this.leveIrKein(j, e); } return true; }
+    if (dist(e, j) > 16) { if (dist(casa, j) > 200 && this.emCombate(j)) { const p = this.perigoKeingeam(j, 6); if (p) { this.baterKeingeam(j, p, t); return true; } } if (!j.leveRota || k.noAlvo !== 'boss') { k.noAlvo = 'boss'; this.leveIrKein(j, e); }
+      if (j.leveRota) B.semRota = 0; else if (!B.semRota) B.semRota = t; else if (t - B.semRota > 60e3) return fim(`desistiu de ${nome}: sem caminho até lá`, false); // caiu e renasceu onde não tem estrada para o boss (simulado 24/12: 30 min plantado)
+      return true; }
     this.pocaoKeingeam(j); B.bateu = 1;
     if (!(e.vida >= B.menor)) { B.menor = e.vida; B.menorT = t; } // a vida dele não baixa mais do que já baixou: não dá conta sozinho (simulado 24/12: 30 min batendo no Chifre-de-Ferro à toa)
     else if (t - B.menorT > S.boss.semAvanco * 60e3) return fim(`desistiu de ${nome}: não dá conta sozinho ainda`, false);

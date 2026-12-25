@@ -2008,8 +2008,8 @@ export const KEINGEAM = {
     // m que poupa `ganho` m, com a taxa até `bolso` do ouro; cada ouro pesa `ouroM` m; não deu: espera `espera` s
     // guerra dele (shared/keingeam-guerra.js): luta com quem é da outra raça a até `colado` m; faltando Fragmento de Alma para o
     // clã, a até `ve` m. Só com vida acima de `vida`, até `acima` níveis mais forte e `abaixo` mais fraco; larga a `larga` m ou
-    // `semAcertar` s sem acertar
-    guerra: { ligado: true, colado: 14, ve: 45, larga: 60, vida: 0.6, acima: 4, abaixo: 20, semAcertar: 20 },
+    // `semAcertar` s sem acertar; quem ele derrubou fica `deixa` min em paz
+    guerra: { ligado: true, colado: 14, ve: 45, larga: 60, vida: 0.6, acima: 4, abaixo: 20, semAcertar: 20, deixa: 10 },
     viagem: { longe: 300, ganho: 250, bolso: 0.1, ouroM: 0.25, espera: 60 },
     // reforço e evolução das peças dele (parte 5, shared/keingeam-forja.js): `ate` = até quanto reforça em cada raridade; gasta por
     // tentativa até `parte` do ouro acima da `reserva`; destrói peça que sobra até a raridade `destroiAte` quando precisa do
