@@ -308,6 +308,10 @@ func _preparar_corpos() -> void:
 			_fila_corpos.append(["roupa", c, r])
 		for d in pent.get(c, []):
 			_fila_corpos.append(["penteado", c, str(d)])
+	# a gente das cidades (cidade_viva.gd): a 1ª túnica, saia ou couraça de cada corpo custava 25 a 110 ms no PC ao chegar
+	if not pouca: # (o main.gd ainda não criou o base_cla: a lista sai direto do script)
+		for f in load("res://base_cla.gd").ROUPA_OFICIO:
+			_fila_corpos.append(["gente", f, ""])
 	_fila_corpos.append(["fim", "", ""])
 	_corpos_t = 0.0
 	_corpos_us = 0
@@ -339,6 +343,14 @@ func _passo_corpos(dt: float) -> void:
 				m.Armadura.vestir(no, m.Armadura.de_texto("chapeu2")) # o cabelo apertado debaixo do capacete (~30 ms)
 			elif is_instance_valid(no) and _corpos_t < CORPOS_MAX and Penteado._pedidos.has(d):
 				return # ainda carregando no fundo: espera (sem travar) e tenta no próximo quadro
+		"gente":
+			var R: Array = load("res://base_cla.gd").ROUPA_OFICIO[str(p[1])]
+			var no: Node3D = m.modelo(str(R[0]))
+			no.visible = false
+			var ti: Dictionary = R[1].tinta
+			Aparencia.aplicar(no, {"cabelo": ti.cabelo, "roupa": ti.roupa, "calca": ti.calca, "altura": 1.0})
+			preload("res://visual_npc.gd").vestir(no, "", R[1])
+			no.queue_free()
 		"fim":
 			for c in _manequins:
 				if is_instance_valid(_manequins[c]):
