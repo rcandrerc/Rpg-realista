@@ -12,6 +12,7 @@ import { KEINGEAM, CACA, LORE, AMIGOS, CHAT, CLA, DUNGEONS, MOCHILA } from './da
 import { Keingeam } from './keingeam.js';
 import { limpa } from './keingeam-entende.js';
 import { PROMETE } from './keingeam-pedido.js';
+import { iaFugiuDaCidade } from './keingeam-dacidade.js';
 import { contar, HABS, calcularStatus, passivasDe, xpProximo } from './progresso.js';
 import { terraId } from './rota.js';
 import { zonaFechadaEm } from './historia.js';
@@ -58,7 +59,7 @@ export const KeingeamMundo = {
     const k = this.kein; if (!k) return;
     const t = this.agoraKein();
     for (let i = k.fila.length - 1; i >= 0; i--) if (k.fila[i].em <= t) { const f = k.fila.splice(i, 1)[0]; try { f.fazer(); } catch (e) { console.error('keingeam: fila deu erro:', e); } }
-    if (k.j) { k.luta += dt; if (k.luta >= J.pensa) { const d = k.luta; k.luta = 0; try { this.jogarKeingeam(k.j, d, t); } catch (e) { console.error('keingeam: jogar deu erro:', e); } } }
+    if (k.j) { k.luta += dt; if (k.luta >= J.pensa) { const d = k.luta; k.luta = 0; try { this.fimDoTimeKeingeam(k.j, t); this.jogarKeingeam(k.j, d, t); } catch (e) { console.error('keingeam: jogar deu erro:', e); } } }
     k.acc += dt; if (k.acc < 1) return; k.acc = 0;
     const contas = [];
     for (const o of this.jogadores.values()) if (o !== k.j && !o.bot && o.conta && !o.criando && k.cab.s.pessoas[o.conta]) contas.push({ conta: o.conta, online: true, ocupado: this.emCombate(o) });
@@ -79,9 +80,10 @@ export const KeingeamMundo = {
     const k = this.kein, depois = (fn) => k.fila.push({ em: t + (atraso + 1) * 1000, fazer: fn });
     if (ac.tipo === 'desfazer') return depois(() => this.desfazerKeingeam(ac.conta));
     if (ac.tipo === 'pedirAmizade') return depois(() => this.pedirAmizadeKeingeam(ac.conta));
-    if (ac.tipo === 'time') return depois(() => { const o = this.porConta(ac.conta); if (o && k.j && !o.time?.membros?.includes(k.j.id)) this.time(K.id, { acao: 'convidar', com: o.id }); });
+    const chama = () => depois(() => { const o = this.porConta(ac.conta); if (o && !(k.cab.pessoa(ac.conta).livre >= t) && k.j && !o.time?.membros?.includes(k.j.id)) this.time(K.id, { acao: 'convidar', com: o.id }); });
+    if (ac.tipo === 'time') return chama(); if (ac.time) chama(); // se despediu antes de o convite sair: não manda
     if (ac.tipo === 'cacarJunto' || ac.tipo === 'ajudar') this.prometeKeingeam(ac, t);
-    if (ac.tipo === 'liberar') this.largaKeingeam('foi dispensado');
+    if (ac.tipo === 'liberar') { k.cab.pessoa(ac.conta).livre = t; if (k.junto?.conta === ac.conta) this.largaKeingeam('foi dispensado'); }
   },
 
   // o que ele precisa de um amigo agora: ajuda (morrendo direto), dungeon (tem passe) ou equipamento (peça vazia)
@@ -338,7 +340,7 @@ export const KeingeamMundo = {
     const k = this.kein;
     if (k.junto && k.junto.ate > t) { const o = this.porConta(k.junto.conta); if (o && this.veKeingeam(o)) return o; } // ele disse que ia: vale para qualquer nível
     // quem está muito acima dele não serve de centro de caça: perto dele só tem monstro alto e ele ficava andando atrás sem bater
-    if (j.time) { const T = j.time; for (const id of T.membros) { const o = this.jogadores.get(id); if (o && o !== j && !o.bot && Math.abs((o.prog?.nivel || 1) - j.prog.nivel) <= J.juntoNiveis) return o; } }
+    if (j.time) { const T = j.time; for (const id of T.membros) { const o = this.jogadores.get(id); if (o && o !== j && !o.bot && !k.cab.s.pessoas[o.conta]?.livre && Math.abs((o.prog?.nivel || 1) - j.prog.nivel) <= J.juntoNiveis) return o; } }
     return null;
   },
   livreKeingeam(j, x, z) { const y = this.terreno.altura(x, z, j.y + 2); return terraId(x, z) !== 0 && Math.abs(y - j.y) < 2.5 && this.livreParaHeroi({ ...j, y }, x, z); },
@@ -433,12 +435,12 @@ export const KeingeamMundo = {
     const P = k.cab.s.pessoas[msg.c] || {}, ia = k.cab.s.ia;
     if (r.fala && P.disse !== 'desespero' && !/^comp/.test(P.disse || '') && K.ia?.ligado && ia?.on && o?.testador && this.falaIaKein) {
       const so = canal === 'pm', segredos = k.cab.privado || [], papo = (k.papo ||= []); // papo: as últimas falas de verdade, só na memória do servidor
-      const toca = (x) => segredos.some((h) => new RegExp(h.re).test(limpa(x).n)), livre = !r.acao && LIVRE.test(P.disse || '');
+      const toca = (x) => segredos.some((h) => new RegExp(h.re).test(limpa(x).n)), livre = !r.acao && LIVRE.test(P.disse || ''), daCidade = P.disse === 'cidade';
       const chat = papo.filter((e) => so || !e.so).slice(-12), guarda = (e) => { papo.push({ ...e, so }); if (papo.length > 40) papo.shift(); };
       guarda({ de: msg.nome, ouviu: msg.texto });
-      const sai = (v0) => { const v = v0 !== r.fala && !r.acao && !k.cab.indo(msg.c) && PROMETE.test(limpa(v0).n) ? r.fala : v0; // a IA não promete o que a cabeça não decidiu
+      const sai = (v0) => { const v = v0 !== r.fala && ((!r.acao && !k.cab.indo(msg.c) && PROMETE.test(limpa(v0).n)) || (daCidade && iaFugiuDaCidade(v0, r.fala))) ? r.fala : v0; // a IA não promete o que a cabeça não decidiu, nem troca a cidade do jogo pela vida real
         guarda({ disse: v }); this.dizerKeingeam(msg.c, v, r.atraso, canal); };
-      this.falaIaKein({ nome: msg.nome, texto: msg.texto, fala: r.fala, humor: k.cab.s.humor, apreco: P.apreco || 0, amigo: !!P.amigo, chat, livre, passado: so ? segredos.map((h) => h.resumo).filter(Boolean) : null }, ia)
+      this.falaIaKein({ nome: msg.nome, texto: msg.texto, fala: r.fala, humor: k.cab.s.humor, apreco: P.apreco || 0, amigo: !!P.amigo, chat, livre, daCidade, cidade: this.cidadeParaConversa(), passado: so ? segredos.map((h) => h.resumo).filter(Boolean) : null }, ia)
         .then((v) => { this.avisarIaKein?.(); if (v && (r.acao || k.cab.indo(msg.c) || !PROMETE.test(limpa(v).n))) k.cab.anotarConversa(this.agoraKein(), { para: msg.nome, ia: r.privado || toca(v) || toca(msg.texto) ? '(uma lembrança dele)' : v }); sai(v || r.fala); }, () => sai(r.fala));
     } else if (r.fala) this.dizerKeingeam(msg.c, r.fala, r.atraso, canal);
     if (r.acao) this.acaoKeingeam(r.acao, t, r.atraso || 0);
@@ -450,7 +452,7 @@ export const KeingeamMundo = {
   ctxConversa() {
     const k = this.kein, p = k.j?.prog || k.prog; if (!p) return {};
     const vagas = (p.paginas || 1) * MOCHILA, usadas = (p.mochila || []).filter(Boolean).length, c = p.cla;
-    return { ouro: p.ouro | 0, vagas, livres: Math.max(0, vagas - usadas), ...(c ? { cla: { n: c.n, nv: c.nv || 1 } } : {}) };
+    return { cidade: this.cidadeParaConversa(), ouro: p.ouro | 0, vagas, livres: Math.max(0, vagas - usadas), ...(c ? { cla: { n: c.n, nv: c.nv || 1 } } : {}) };
   },
   // a fala sai depois do tempo de ler e digitar (atraso, em s)
   dizerKeingeam(conta, texto, atraso = 0, canal = 'pm') {
