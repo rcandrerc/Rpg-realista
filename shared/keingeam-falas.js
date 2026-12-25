@@ -38,7 +38,7 @@ const BRUTO = {
   oqueFaz: [
     '* e|{atividade}.', 'n c|{atividade} aqui.', 'b c|{atividade}, e tá rendendo!', 'r c|{atividade}. Tentando, né.',
     'n ap|Tô {atividade}. Quer vir?', 'b ap|{atividade}! Tá bom demais, vem.', 'r ap|{atividade} pra esfriar a cabeça.',
-    'n p|{atividade}, como sempre. E você?', 'n c|Em {lugar}, {atividade}.', 'b ap|Tô em {lugar}! {atividade}, vem.', 'n ap|{lugar}. {atividade} aqui.',
+    'n p|{atividade}, como sempre. E você?', 'n c|Em {lugar}, {atividade}.', 'b ap|Tô em {lugar}, {atividade}. Vem!', 'n ap|{lugar}. {atividade} aqui.',
     'r ap|Em {lugar}, {atividade}. Sozinho, como sempre.', 'b p|{atividade} e esperando você aparecer, pra variar.', 'r ap|Tô {atividade} sozinho mesmo, ninguém aparece.',
   ],
   nivel: [

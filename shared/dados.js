@@ -1945,8 +1945,8 @@ export const KEINGEAM = {
   conta: 'npc:keingeam', nome: 'Keingeam', id: 'keingeam', raca: 'chama', sexo: 'm', arma: 'espada', nivel: 1,
   // IA de TESTE só da fala dele: DESLIGADA até o André ligar em Configurações (botão só na conta dele, 24/12). Ligada, reescreve
   // a fala que a cabeça escolheu, só nas conversas com o André (server/keingeam-ia.js). espera em s. dia = respostas grátis
-  // por dia, aproximadas: Gemini 500 pedidos; Groq 200 mil palavras-pedaço, umas 250 respostas. false em ligado aposenta o botão
-  ia: { ligado: true, gemini: 'gemini-3.5-flash-lite', groq: 'openai/gpt-oss-120b', espera: 8, dia: { gemini: 500, groq: 250 } },
+  // por dia, aproximadas: Gemini 500 pedidos; Groq 200 mil palavras-pedaço, umas 200 respostas. false em ligado aposenta o botão
+  ia: { ligado: true, gemini: 'gemini-3.5-flash-lite', groq: 'openai/gpt-oss-120b', espera: 8, dia: { gemini: 500, groq: 200 } },
   // jeito dele (0 a 1): brincalhão e competitivo, orgulhoso (xingamento dói mais, demora a perdoar), leal a quem fica
   jeito: { brincalhao: 0.8, competitivo: 0.75, orgulhoso: 0.7, leal: 0.65, paciencia: 0.4, falante: 0.6 },
   // apreço: ganho de bem sobe devagar perto do teto (x (1 - apreço/teto)); mal pesa 1,5x e deixa mágoa, que corta pela
