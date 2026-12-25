@@ -503,8 +503,14 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 		return saida
 	var vd := _vira(esq_d)
 	var va := _vira(esq_a)
-	var md := _mapa(rosto_d, esq_d, vd, true)
 	var ma := _mapa(rosto_a, esq_a, va)
+	# já feito antes (outra sessão também): sai do disco (_do_disco)
+	var nome := _nome_disco(doador, no_d, esq_d, ma, va, vd)
+	var do_disco = _do_disco(nome, no_d)
+	if do_disco != null:
+		no_d.free()
+		return do_disco
+	var md := _mapa(rosto_d, esq_d, vd, true)
 	# uma escala só para o penteado inteiro (altura do crânio), quase sempre perto de 1: a forma do doador fica igual
 	var ed: Vector3 = (md[2] as AABB).size
 	var ea: Vector3 = (ma[2] as AABB).size
@@ -555,6 +561,7 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 			pb = esq_d.get_bone_parent(pb)
 		j[1] = junta_de[esq_d.get_bone_name(pb)] if pb >= 0 else 0
 	var prontas := []
+	var guardar := [] # o que vai para o disco (_guardar)
 	var topo: float = (ma[2] as AABB).end.y - (ma[0] as Vector3).y # alto do couro cabeludo, a partir do centro
 	var maximo := 0.0 # mecha mais comprida (cabelo.gd: cor das pontas)
 	for item in malhas:
@@ -613,17 +620,97 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 		_pesos(Bd, Wd, kd, bind_junta, P.size(), B, W)
 		arr[Mesh.ARRAY_BONES] = B
 		arr[Mesh.ARRAY_WEIGHTS] = W
-		var am := ArrayMesh.new()
-		am.set_meta("pontas", true)
-		am.set_meta("pontas_comp", maximo) # m do alto da cabeça até a ponta mais baixa: cabelo longo balança mais
-		if not juntas.is_empty():
-			am.set_meta("juntas", juntas) # com molas: cabelo.gd Balanco não mexe nesta (as molas mexem)
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		am.surface_set_name(0, mi.mesh.surface_get_name(sfc))
-		am.surface_set_material(0, _material(mi.mesh.surface_get_material(sfc)))
-		saida.append([am])
+		guardar.append([_cabelos_proprios(no_d).find(mi), sfc, V2, N2, arr[Mesh.ARRAY_COLOR], B, W])
+		saida.append([_malha_pronta(mi, sfc, arr, maximo, juntas)])
+	_guardar(nome, {"j": juntas, "x": maximo, "s": guardar})
 	no_d.free()
 	return saida
+
+static func _malha_pronta(mi: MeshInstance3D, sfc: int, arr: Array, maximo: float, juntas: Array) -> ArrayMesh:
+	var am := ArrayMesh.new()
+	am.set_meta("pontas", true)
+	am.set_meta("pontas_comp", maximo) # m do alto da cabeça até a ponta mais baixa: cabelo longo balança mais
+	if not juntas.is_empty():
+		am.set_meta("juntas", juntas) # com molas: cabelo.gd Balanco não mexe nesta (as molas mexem)
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	am.surface_set_name(0, mi.mesh.surface_get_name(sfc))
+	am.surface_set_material(0, _material(mi.mesh.surface_get_material(sfc)))
+	return am
+
+# Travada do "Ver menu" do recruta (André 2026-12-25, Poco: ap:cabelo 280-370 ms na primeira vez de cada um). O cabelo
+# encaixado depende só do doador e da cabeça de quem recebe (o mapa _mapa do rosto, mais o lado do esqueleto); cada rosto
+# diferente (rosto, forma, nariz, boca) fazia a conta inteira de novo (PC: 64 ms). Agora o resultado fica em
+# user://penteado_feito/ e da próxima vez (outra sessão também) só é lido. Mudou o _montar, o _pesos, o cabelo.gd cores
+# ou a conta do _mapa? Suba DISCO_VERSAO (o disco velho deixa de valer). O que é do doador e não muda (UV, triângulos,
+# material) vem do modelo dele; a impressão do doador (tamanho de cada malha) na chave pega o modelo trocado. Arquivo
+# comprimido (zstd): ~0,4 MB por cabeça em vez de 1,1 MB.
+const DISCO_VERSAO := 1
+const PASTA_DISCO := "user://penteado_feito/"
+static var _gravando: Array = []
+static func _nome_disco(doador: String, no_d: Node3D, esq_d: Skeleton3D, ma: Array, va: bool, vd: bool) -> String:
+	var marca := [DISCO_VERSAO, doador, esq_d.get_bone_count(), va, vd, ma]
+	for mi in _cabelos_proprios(no_d):
+		var m: Mesh = mi.mesh
+		marca.append([str(mi.name), m.get_surface_count(), m.get_aabb()])
+		for sfc in m.get_surface_count():
+			marca.append([m.surface_get_array_len(sfc), m.surface_get_array_index_len(sfc)])
+	return var_to_str(marca).md5_text()
+
+static func _do_disco(nome: String, no_d: Node3D):
+	var no_disco := PASTA_DISCO + nome + ".bin"
+	if not FileAccess.file_exists(no_disco):
+		return null
+	var f := FileAccess.open_compressed(no_disco, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	var v = f.get_var() if f else null
+	if not (v is Dictionary) or not (v.get("s") is Array):
+		return null
+	var proprios := _cabelos_proprios(no_d)
+	var saida := []
+	for item in v.s:
+		if not (item is Array) or item.size() != 7 or int(item[0]) < 0 or int(item[0]) >= proprios.size():
+			return null
+		var mi: MeshInstance3D = proprios[int(item[0])]
+		var sfc := int(item[1])
+		if sfc >= mi.mesh.get_surface_count():
+			return null
+		var a: Array = Malhas.arrays(mi.mesh, sfc)
+		var V2: PackedVector3Array = item[2]
+		if V2.size() != (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			return null
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = V2
+		arr[Mesh.ARRAY_NORMAL] = item[3]
+		arr[Mesh.ARRAY_COLOR] = item[4]
+		arr[Mesh.ARRAY_TEX_UV] = a[Mesh.ARRAY_TEX_UV]
+		arr[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
+		arr[Mesh.ARRAY_BONES] = item[5]
+		arr[Mesh.ARRAY_WEIGHTS] = item[6]
+		saida.append([_malha_pronta(mi, sfc, arr, float(v.get("x", 0.0)), v.get("j", []))])
+	return saida
+
+static func _guardar(nome: String, v: Dictionary) -> void:
+	for t in _gravando.duplicate():
+		if WorkerThreadPool.is_task_completed(t):
+			WorkerThreadPool.wait_for_task_completion(t)
+			_gravando.erase(t)
+	_gravando.append(WorkerThreadPool.add_task(_gravar.bind(PASTA_DISCO + nome + ".bin", v))) # grava fora do quadro
+
+static func _gravar(no_disco: String, v: Dictionary) -> void:
+	DirAccess.make_dir_recursive_absolute(PASTA_DISCO)
+	var tmp := no_disco + ".tmp"
+	var g := FileAccess.open_compressed(tmp, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	if g == null:
+		return
+	g.store_var(v)
+	g.close()
+	DirAccess.rename_absolute(tmp, no_disco) # meio arquivo (app fechado no meio) nunca é lido
+
+# espera as gravações em andamento (testes)
+static func esperar_gravacoes() -> void:
+	for t in _gravando:
+		WorkerThreadPool.wait_for_task_completion(t)
+	_gravando = []
 
 # o mesmo acabamento que main.pintar dá ao cabelo dos personagens (toon, sem brilho próprio, contorno de luz)
 static func _material(m: Material) -> Material:
