@@ -14,7 +14,7 @@ import { limpa } from './keingeam-entende.js';
 import { PROMETE } from './keingeam-pedido.js';
 import { iaFugiuDaCidade } from './keingeam-dacidade.js';
 import { contar, HABS, calcularStatus, passivasDe, xpProximo } from './progresso.js';
-import { terraId } from './rota.js';
+import { planejarRota, terraId } from './rota.js';
 import { terraPe } from './keingeam-palavra.js';
 import { zonaFechadaEm } from './historia.js';
 
@@ -263,7 +263,10 @@ export const KeingeamMundo = {
   },
   leveIrKein(j, p, extra = {}) {
     if (this.totemKeingeam(j, p, extra)) return; // viagem longa: pelo totem, quando compensa (shared/keingeam-viagem.js)
-    j.leveIrT = -9; this.leveIr(K.id, { x: p.x, z: p.z, nome: '', ...extra });
+    j.leveIrT = -9;
+    const r = terraId(p.x, p.z) === 0 && terraPe(p.x, p.z) > 0 ? planejarRota(this.mapa, j, p) : null; // a pessoa parada na ponte ou na passagem do Juncal: o "Ir para" recusa esse chão, ele anda até lá
+    if (r?.pontos?.length && !r.bloqueio) j.leveRota = { pontos: r.pontos, i: 0, t: 0, ux: j.x, uz: j.z, presas: 0, nome: '' };
+    else this.leveIr(K.id, { x: p.x, z: p.z, nome: '', ...extra });
     // alvo do lado e o caminho dando a volta pela estrada lá longe (dentro do Armazém: 8 m virava 130 m e ele nunca chegava
     // ao Baú do Clã): vai reto, como quem anda pelo analógico; se prender, o destrava resolve
     const R = j.leveRota, d = dist(p, j);
