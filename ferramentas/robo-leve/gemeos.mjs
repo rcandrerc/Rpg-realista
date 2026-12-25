@@ -85,7 +85,6 @@ const B = { x: 0, y: 0, z: 0, ry: 0, pronto: false, rota: null, sala: null, corr
     }
   });
   B.sala.onMessage('*', () => {});
-  B.sala.send('idioma', { codigo: 'pt' });
 }
 const mandarB = (t, m) => B.sala.send(t, m);
 const velB = () => (B.veiculo ? null : B.montado ? MONTARIAS[B.montado]?.correr || HEROI.correr : HEROI.correr);

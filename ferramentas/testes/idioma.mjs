@@ -65,7 +65,7 @@ ok(D?.['Mestre Ivo · Resetar build']?.startsWith('Master Ivo'), 'nome próprio 
   const PT = /[ãõçáéíóúâêôà]|\b(de|do|da|dos|das|para|com|não|você|seu|sua|uma|que|ao|no|na|em|pra|sem|aqui|toque|fale)\b/i;
   // fora da trava: abertura do APK (tem o inglês dela em inicio.gd), comandos de voz (palavras que o jogador fala),
   // logs de carregamento e o painel "Teste" de desempenho (só do André, números por quadro)
-  const PULAR_ARQ = new Set(['inicio.gd', 'voz.gd', 'aquecer.gd', 'idioma.gd', 'lentidao.gd', 'robo_celular.gd']); // robo_celular.gd: só o robô de teste lê (log e página /robo)
+  const PULAR_ARQ = new Set(['inicio.gd', 'voz.gd', 'aquecer.gd', 'idioma.gd', 'lentidao.gd', 'robo_celular.gd', 'robo_ir.gd']); // robo_celular.gd: só o robô de teste lê (log e página /robo)
   const PULAR = new Set(['Cecília', 'Português', 'LOD das malhas', 'Resolução cheia 1.0x', 'Sem sombra', 'Sem grama', 'Resolução menor 0.45x',
     'Sem mato alto', 'Sem personagens', 'Sem limite de FPS', 'Sem interface', 'Herói sem animação', 'Sem monstros',
     '%s: %.0f FPS · física %.1f · lógica %.1f · espera %.1f ms', '%s: %.0f FPS · física %.1f · lógica %.1f · desenho %.1f · espera %.1f · placa %.1f ms']);
@@ -142,7 +142,7 @@ ok(D?.['Mestre Ivo · Resetar build']?.startsWith('Master Ivo'), 'nome próprio 
   const tem = (t) => t in D || DN.has(numerar(t)) || (t[0].toUpperCase() + t.slice(1)) in D
     || pedacos(t).every((p) => !/[a-zà-ú]{3}/i.test(p) || p in D || DN.has(numerar(p)) || p + '.' in D || /^\s*\{\d+\}\s*$/.test(p));
   const pt = (t) => (t.replace(/%[-+0-9.]*[sdf]|\{\d+\}|\[[^\]]*\]/g, ' ').toLowerCase().match(/[a-zà-ú]+/g) || []).filter((w) => w.length > 1 && !EN.has(w));
-  const PULAR_ARQ2 = new Set(['inicio.gd', 'voz.gd', 'aquecer.gd', 'idioma.gd', 'lentidao.gd', 'robo_celular.gd']);
+  const PULAR_ARQ2 = new Set(['inicio.gd', 'voz.gd', 'aquecer.gd', 'idioma.gd', 'lentidao.gd', 'robo_celular.gd', 'robo_ir.gd']);
   const PULAR2 = new Set(['{1} cheio ({2}/{3})' /* Carrinho/Porão cheio têm chave */, 'hab%d', 'afundar', 'subir', 'evoluir', 'quanto', 'Idioma / Language', 'English']); // chave de ação/meta, não texto
   const UI = /(?:\b(?:botao|botao_acao|rotulo|titulo|Idioma\.frase|Idioma\.t|tr|confirmar|aviso|_avisar_motivo|avisar|dica)\(\s*|\.(?:text|tooltip_text|placeholder_text|dialog_text|title)\s*=\s*)"((?:[^"\\\n]|\\.)*)"/g;
   const semGd = [];
@@ -232,7 +232,7 @@ ok(D?.['Mestre Ivo · Resetar build']?.startsWith('Master Ivo'), 'nome próprio 
     });
   ok(soltos.length === 0, `aviso do servidor montado em pedaços com inglês (${soltos.length} sem) ${mostrar(soltos)}`);
   // o mesmo no jogo: " · começa em %d s", "Zona de caça: " (a trava 1 pula o pedaço que começa ou acaba em espaço)
-  const FORA = new Set(['inicio.gd', 'voz.gd', 'aquecer.gd', 'idioma.gd', 'lentidao.gd', 'robo_celular.gd']);
+  const FORA = new Set(['inicio.gd', 'voz.gd', 'aquecer.gd', 'idioma.gd', 'lentidao.gd', 'robo_celular.gd', 'robo_ir.gd']);
   const pedacosGd = [];
   for (const f of readdirSync(raiz + 'godot-prototipo').filter((x) => x.endsWith('.gd') && !FORA.has(x)))
     gd(f).split('\n').forEach((l, i) => {
