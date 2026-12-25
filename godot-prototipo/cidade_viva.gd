@@ -35,13 +35,102 @@ func _process(dt: float) -> void:
 	_olha_casa -= dt
 	if _olha_casa <= 0.0:
 		_olha_casa = 0.3
-		_por_taverneiro()
-		_por_oficios()
+		_olhar_gente()
 		_botao_sentar()
-		_escolher_oficinas()
+	elif _falta: # tem gente nascendo: o próximo passo já no quadro seguinte
+		_olhar_gente()
 	for o in _oficiais.values():
 		_trabalhar(o, dt)
 	_andar_taverneiro(dt)
+
+# ---------- um passo por quadro (Galaxy A15, app 6082, 2026-12-25) ----------
+# Ao chegar numa cidade, toda a gente dela, as plantas da fazenda e os cavalos nasciam no mesmo quadro: ~760 nós, 440 ms no
+# PC e uma parada de 3,9 s no celular. Agora cada quadro faz um passo só (_vez): um pedaço de um corpo (o modelo, depois as
+# cores, depois a roupa, escondido até acabar), um canteiro, um estábulo ou o lugar de uma oficina. O resultado é o mesmo.
+var _falta := false # ficou coisa para o próximo quadro
+var _vez_q := -1 # o último quadro que já fez o passo dele
+var _fazendo := {} # chave -> {no, e: passos prontos, volta}: corpos sendo montados, escondidos
+var _volta := 0
+func _olhar_gente() -> void:
+	_falta = false
+	_volta += 1
+	_por_intendente(_B if _k != "" else {})
+	_por_taverneiro()
+	_por_oficios()
+	_escolher_oficinas()
+	for c in _fazendo.keys(): # ninguém pediu mais (o herói foi embora no meio): larga
+		if int(_fazendo[c].volta) != _volta:
+			if is_instance_valid(_fazendo[c].no):
+				_fazendo[c].no.queue_free()
+			_fazendo.erase(c)
+
+func _vez() -> bool:
+	if _vez_q == Engine.get_process_frames():
+		_falta = true
+		return false
+	_vez_q = Engine.get_process_frames()
+	return true
+
+func _marca(nome: String, t0: int) -> void: # registro das travadas (lentidao.gd)
+	if m.get("lentidao") != null and Time.get_ticks_usec() - t0 >= 1000:
+		m.lentidao.ev(nome, t0)
+
+# o corpo vestido com a roupa R ([modelo, info]), um passo por quadro; null enquanto não acabou
+func _corpo(chave: String, R: Array, altura: float) -> Node3D:
+	var c: Dictionary = _fazendo.get(chave, {})
+	if not c.is_empty():
+		c.volta = _volta
+		if not is_instance_valid(c.no):
+			_fazendo.erase(chave)
+			return null
+	if not _vez():
+		return null
+	var t0 := Time.get_ticks_usec()
+	var info: Dictionary = R[1]
+	if c.is_empty():
+		var no: Node3D = m.modelo(str(R[0]))
+		if no == null:
+			return null
+		no.visible = false
+		no.process_mode = Node.PROCESS_MODE_DISABLED
+		_fazendo[chave] = {"no": no, "e": 1, "volta": _volta}
+		_marca("cv:modelo", t0)
+	elif int(c.e) == 1:
+		Aparencia.aplicar(c.no, {"cabelo": info.tinta.cabelo, "roupa": info.tinta.roupa, "calca": info.tinta.calca, "altura": altura})
+		c.e = 2
+		_marca("cv:cores", t0)
+	elif int(c.e) == 2:
+		VisualNpc.vestir(c.no, "", info)
+		c.e = 3
+		_marca("cv:roupa", t0)
+	else:
+		_fazendo.erase(chave)
+		c.no.visible = true
+		c.no.process_mode = Node.PROCESS_MODE_INHERIT
+		return c.no
+	_falta = true
+	return null
+
+# o modelo ainda está vindo do disco (numa linha de fundo): espera sem travar. Pronto, fica guardado em _cenas
+var _cenas := {} # caminho -> PackedScene, ou null se não carregou
+func _carregando(arq: String) -> bool:
+	if _cenas.has(arq):
+		return false
+	if ResourceLoader.has_cached(arq):
+		_cenas[arq] = load(arq)
+		return false
+	var st := ResourceLoader.load_threaded_get_status(arq)
+	if st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		if ResourceLoader.load_threaded_request(arq) == OK:
+			_falta = true
+			return true
+		_cenas[arq] = null
+		return false
+	if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		_falta = true
+		return true
+	_cenas[arq] = ResourceLoader.load_threaded_get(arq) if st == ResourceLoader.THREAD_LOAD_LOADED else null
+	return false
 
 # a cidade mais perto do herói (centro a menos de PERTO m; a de agora segue até SAI m)
 func _escolher_cidade() -> void:
@@ -59,7 +148,8 @@ func _escolher_cidade() -> void:
 				md = d
 				melhor = B
 	var k := str(melhor.get("k", "")) if not melhor.is_empty() else ""
-	_por_intendente(melhor if k != "" else {})
+	if k != _k:
+		_olha_casa = 0.0 # outra cidade (ou nenhuma): olha a gente já
 	_k = k
 	_B = melhor
 
@@ -115,10 +205,9 @@ func _por_intendente(B: Dictionary) -> void:
 			intendente.no.process_mode = Node.PROCESS_MODE_DISABLED
 		return
 	if intendente.is_empty() or not is_instance_valid(intendente.no):
-		var no: Node3D = m.modelo(str(ROUPA_INTENDENTE[0]))
-		var info: Dictionary = ROUPA_INTENDENTE[1]
-		Aparencia.aplicar(no, {"cabelo": info.tinta.cabelo, "roupa": info.tinta.roupa, "calca": info.tinta.calca, "altura": 1.02})
-		VisualNpc.vestir(no, "", info)
+		var no := _corpo("intendente", ROUPA_INTENDENTE, 1.02)
+		if no == null:
+			return
 		intendente = {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no)}
 	var o: Vector3 = onde
 	intendente.no.position = Vector3(o.x, _chao(o.x, o.z, o.y), o.z)
@@ -175,10 +264,9 @@ func _por_taverneiro() -> void:
 			taverneiro.no.process_mode = Node.PROCESS_MODE_DISABLED
 		return
 	if taverneiro.is_empty() or not is_instance_valid(taverneiro.no):
-		var no: Node3D = m.modelo(str(ROUPA_TAVERNEIRO[0]))
-		var info: Dictionary = ROUPA_TAVERNEIRO[1]
-		Aparencia.aplicar(no, {"cabelo": info.tinta.cabelo, "roupa": info.tinta.roupa, "calca": info.tinta.calca, "altura": 1.04})
-		VisualNpc.vestir(no, "", info)
+		var no := _corpo("taverneiro", ROUPA_TAVERNEIRO, 1.04)
+		if no == null:
+			return
 		taverneiro = {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no)}
 	var o: Vector3 = onde
 	var kt := "%d,%d" % [int(round(float(achou.get("x", o.x)) * 10.0)), int(round(float(achou.get("z", o.z)) * 10.0))]
@@ -221,11 +309,9 @@ func _por_oficios() -> void:
 				o.no.process_mode = Node.PROCESS_MODE_DISABLED
 			continue
 		if o.is_empty() or not is_instance_valid(o.no):
-			var R: Array = m.base_cla.roupa_oficio(f)
-			var no: Node3D = m.modelo(str(R[0]))
-			var info: Dictionary = R[1]
-			Aparencia.aplicar(no, {"cabelo": info.tinta.cabelo, "roupa": info.tinta.roupa, "calca": info.tinta.calca, "altura": 1.0})
-			VisualNpc.vestir(no, "", info)
+			var no := _corpo("oficio:" + f, m.base_cla.roupa_oficio(f), 1.0)
+			if no == null:
+				continue
 			o = {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no)}
 			oficios_vivos[f] = o
 		var of: Dictionary = achou[f]
@@ -394,18 +480,31 @@ func _escolher_oficinas() -> void:
 			_oficiais.erase(k)
 	for k in quer:
 		if not _oficiais.has(k):
-			var o := _novo_oficial(quer[k][0], quer[k][1], quer[k][2])
-			if not o.is_empty():
-				_oficiais[k] = o
+			var p: Array = quer[k][0]
+			var tipo := str(p[0])
+			if tipo == "fazenda":
+				if not _lavouras.has(k) or m.construcao == null or m.construcao.get("plano") == null:
+					continue
+			elif CIRCUITO.get(tipo, []).is_empty():
+				continue
+			if tipo == "celeiro":
+				var vem := _carregando(OVELHA)
+				if _carregando(BALDE) or vem:
+					continue
+			var no := _corpo("oficina:" + k, ROUPA_OFICIO, 0.98 + float(absi(int(p[1] * 7.0)) % 7) * 0.01)
+			if no == null:
+				continue
+			var t0 := Time.get_ticks_usec()
+			_oficiais[k] = _novo_oficial(p, no)
+			_marca("cv:oficina", t0)
 
-func _novo_oficial(p: Array, _w: float, _d: float) -> Dictionary:
+# quem trabalha no prédio p, com o corpo no já vestido
+func _novo_oficial(p: Array, no: Node3D) -> Dictionary:
 	var tipo := str(p[0])
 	var O: Array = OFICIO[tipo]
 	var C: Array = CIRCUITO.get(tipo, [])
 	if tipo == "fazenda":
-		return _novo_fazendeiro(p)
-	if C.is_empty():
-		return {}
+		return _novo_fazendeiro(p, no)
 	var t := Transform3D(Basis(Vector3.UP, float(int(p[3]) & 3) * PI / 2.0), Vector3(float(p[1]), 0.0, float(p[2])))
 	# o chão do prédio (a peça do desenho da cidade): o piso de dentro fica piso m acima dele
 	var Pd: Dictionary = m.P.dados.get("cidade", {}).get("predios", {}).get(tipo, {}) if m.P != null else {}
@@ -423,12 +522,6 @@ func _novo_oficial(p: Array, _w: float, _d: float) -> Dictionary:
 			ida.append(t * Vector3(float(q[0]), 0.0, float(q[1])))
 		var ol: Vector3 = t * Vector3(float(E.olha[0]), 0.0, float(E.olha[1]))
 		et.append({"ida": ida, "olha": ol, "faz": str(E.faz), "golpes": int(E.get("golpes", 0)), "s": float(E.get("s", 0.0)), "carga": str(E.get("carga", "")), "anim": str(E.get("anim", "parada")), "cercado": int(E.get("cercado", -1))})
-	var no: Node3D = m.modelo(str(ROUPA_OFICIO[0]))
-	if no == null:
-		return {}
-	var info: Dictionary = ROUPA_OFICIO[1]
-	Aparencia.aplicar(no, {"cabelo": info.tinta.cabelo, "roupa": info.tinta.roupa, "calca": info.tinta.calca, "altura": 0.98 + float(absi(int(p[1] * 7.0)) % 7) * 0.01})
-	VisualNpc.vestir(no, "", info)
 	if no.get_parent() == null:
 		add_child(no)
 	# começa trabalhando no lugar da primeira etapa (o último ponto da ida dela)
@@ -781,9 +874,15 @@ func _escolher_lavouras() -> void:
 			raiz.add_child(no)
 			L.nos.append(no)
 			L.culs.append(cul)
+		L.vem = range(L.nos.size())
 		_lavouras[k] = L
-		for i in L.nos.size():
-			_desenhar_canteiro_fazenda(L, i)
+	for k in _lavouras: # um canteiro por quadro
+		var L: Dictionary = _lavouras[k]
+		while not L.vem.is_empty() and _vez():
+			var t0 := Time.get_ticks_usec()
+			_desenhar_canteiro_fazenda(L, L.vem.pop_front())
+			_marca("cv:canteiro", t0)
+			_falta = _falta or not L.vem.is_empty()
 
 # as 6 plantas de um canteiro (3 x 2 m: uma por metro) na fase dele
 func _desenhar_canteiro_fazenda(L: Dictionary, i: int) -> void:
@@ -810,22 +909,14 @@ func _desenhar_canteiro_fazenda(L: Dictionary, i: int) -> void:
 		x += 1.0
 
 # o fazendeiro: o mesmo corpo dos outros trabalhadores, a enxada e o regador da horta do herói e as duas mãos no cabo
-func _novo_fazendeiro(p: Array) -> Dictionary:
+func _novo_fazendeiro(p: Array, no: Node3D) -> Dictionary:
 	var k := "%d,%d" % [int(round(float(p[1]) * 10.0)), int(round(float(p[2]) * 10.0))]
-	if not _lavouras.has(k) or m.construcao == null or m.construcao.get("plano") == null:
-		return {}
 	var L: Dictionary = _lavouras[k]
 	var t: Transform3D = L.t
 	var y0: float = _piso(t.origin) - 0.5
 	for pc in _B.get("pecas", []):
 		if pc is Dictionary and str(pc.get("m", "")) == "cid_fazenda" and absf(float(pc.x) - t.origin.x) < 0.05 and absf(float(pc.z) - t.origin.z) < 0.05:
 			y0 = float(pc.get("y", y0))
-	var no: Node3D = m.modelo(str(ROUPA_OFICIO[0]))
-	if no == null:
-		return {}
-	var info: Dictionary = ROUPA_OFICIO[1]
-	Aparencia.aplicar(no, {"cabelo": info.tinta.cabelo, "roupa": info.tinta.roupa, "calca": info.tinta.calca, "altura": 0.98 + float(absi(int(p[1] * 7.0)) % 7) * 0.01})
-	VisualNpc.vestir(no, "", info)
 	if no.get_parent() == null:
 		add_child(no)
 	var o := {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no), "tipo": "", "oficio": "fazenda", "t": 0.0, "molas": {},
@@ -1015,14 +1106,15 @@ func _escolher_estabulos() -> void:
 				if is_instance_valid(c):
 					c.queue_free()
 			_estabulos.erase(k)
-	var cena = null
 	for k in quer:
 		if _estabulos.has(k):
 			continue
-		if cena == null:
-			cena = load(CAVALO_BAIA)
-		if not (cena is PackedScene):
+		if _carregando(CAVALO_BAIA):
 			return
+		var cena = _cenas[CAVALO_BAIA]
+		if not (cena is PackedScene) or not _vez():
+			return
+		var t0 := Time.get_ticks_usec()
 		var p: Array = quer[k]
 		var t := Transform3D(Basis(Vector3.UP, float(int(p[3]) & 3) * PI / 2.0), Vector3(float(p[1]), 0.0, float(p[2])))
 		var y0: float = _piso(t.origin) - 0.5
@@ -1046,3 +1138,4 @@ func _escolher_estabulos() -> void:
 				an.speed_scale = 0.85 + float(i) * 0.08
 			l.append(c)
 		_estabulos[k] = l
+		_marca("cv:estabulo", t0)
