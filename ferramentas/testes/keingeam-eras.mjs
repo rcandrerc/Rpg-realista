@@ -22,6 +22,14 @@ const poe = (mat) => { const bau = W.s.bauDoCla({ conta: jk.conta }).itens; bau.
 poe(CLA.niveis[3].mat); p.nivel = 30; jk.x = B.x; jk.z = B.z + 8; jk.leveRota = null; // Nv 30: ainda não deixa subir para o 3
 for (let i = 0; i < 20 && !diz(/colheu 40/); i++) W.segundos(10);
 ok(diz(/colheu 40/), 'colheu a lenha que o Lenhador farmou');
+// fora da sessão de cidade, perto dela: o prédio cheio ele passa e colhe; o que não encheu espera (André 2026-12-25)
+{
+  const at = k.cab.s.atividade, len = C.pr.find((o) => o.t === 'lenhador'), ped = C.pr.find((o) => o.t === 'pedreira'); len.ac = CIDADE.farm.teto; ped.ac = 20;
+  Object.defineProperty(k.cab.s, 'atividade', { value: 'cacar', writable: true, configurable: true, enumerable: true }); x.o = 'cacar';
+  for (let i = 0; i < 20 && len.ac; i++) { k.cab.s.atividade = 'cacar'; if (W.s.cidadeKeingeam(jk, Date.now()) === false && i > 15) break; W.segundos(5); }
+  ok(!len.ac && ped.ac === 20, `caçando perto da cidade, colheu o Lenhador cheio e deixou a Pedreira juntar (${len.ac | 0}, ${ped.ac})`);
+  x.o = 'cidade'; k.cab.s.atividade = at; delete ped.ac; jk.leveRota = null;
+}
 
 // aço: Nv 3 -> 4 pede barra de aço; com barra de ferro (parte no Baú do Clã) e lenha ele faz o carvão e o aço
 sobe(3); p.nivel = 59; poe({ cristal: 30, couro: 50, barra_ferro: 15 }); W.s.eraKeingeam = () => null; // as obras da Era têm o teste delas (keingeam-cidade)
