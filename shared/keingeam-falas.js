@@ -381,6 +381,34 @@ const RELACAO = {
   relIrmao: ['* *|Tu é meu irmão, isso não muda nunca.', 'n *|Irmão é irmão, {nome}. Precisa nem perguntar.', 'b *|Meu irmão, meu melhor amigo e o mais chato também kk', 'r *|Tu é meu irmão. Até em dia ruim.'],
   relIrmaoRuim: ['* *|De tu? Nunca, {nome}.', 'n *|Contigo não dá pra ficar com raiva, {nome}.', 'b *|Fiquei chateado uns 5 minutos kk Já passou.', 'r *|Tô num dia ruim, mas não é contigo.'],
 };
+// compromisso marcado, afinidade e pazes (André 25/12, pontos 3 a 5): shared/keingeam-compromisso.js
+const ENCONTRO = {
+  compFechado: ['* *|Fechado, {quando}. Eu entro.', 'n *|Marcado: {quando}. Se não der, me avisa antes.', 'b *|Fechou! {quando} eu tô on. Não vai furar, hein kk', 'r *|Tá, {quando}. Vou estar lá.'],
+  compQueHoras: ['* *|Pode ser. Que horas?', 'n *|Bora. Que horas fica bom pra tu?', 'b *|Opa, bora! Que horas?', 'r *|Pode ser. Diz a hora.'],
+  compForaHora: ['* *|{quando} eu não jogo. Só entro da meia-noite em diante, ou de manhã.', 'n *|Nesse horário não dá, eu tô na vida real. Depois da meia-noite pode ser?', 'r *|{quando} não dá. Marca depois da meia-noite.'],
+  compLonge: ['* *|Tá muito longe ainda, não vou prometer. Me chama na semana.', 'n *|Nem sei como vai tá minha semana. Marca mais perto.'],
+  compOcupado: ['* *|{quando} já marquei com outra pessoa. Outro horário?', 'n *|Nesse horário já tô comprometido. Pode ser outro?'],
+  compNaoDa: ['* *|{quando} não vai dar pra mim. Outro dia?', 'n *|Não posso garantir {quando}. Melhor não marcar.', 'r *|{quando} não. Deixa pra outro dia.'],
+  compEstranho: ['* *|A gente mal se conhece. Me chama quando eu tiver on.', 'n *|Prefiro não marcar ainda. Se me ver on, chama.'],
+  compNao: ['* *|Contigo não quero marcar nada agora.', 'r *|Não.', 'n *|Melhor não.'],
+  compDesmarcou: ['* *|Beleza, sem problema. Valeu por avisar.', 'n *|Tranquilo, a gente marca outro dia.', 'b *|De boa! Avisando antes tá tudo certo.', 'r *|Tá. Pelo menos avisou.'],
+  compLembra: ['* *|Tá de pé: {quando}.', 'n *|A gente marcou {quando}. Tô contando contigo.', 'b *|Claro que lembro! {quando}.'],
+  compNada: ['* *|A gente não marcou nada. Quer marcar?', 'n *|Que eu lembre, não tem nada marcado.'],
+  compChegou: ['* *|Cheguei na hora marcada. Bora, tô indo aí.', 'n *|Opa, como combinado. Tô indo te encontrar.', 'b *|Aqui estou, na hora! Tô indo aí, bora caçar.', 'r *|Tô aqui, como falei. Tô indo aí.'],
+  compChegouLonge: ['* *|Tô on, como combinado. Mas daqui não consigo chegar em tu agora. Vem mais pra perto?', 'n *|Entrei na hora que a gente marcou. Só não dá pra ir até aí, tu consegue vir?'],
+  compFurou: ['* *|Ó, fiquei te esperando e tu não apareceu.', 'n *|A gente tinha marcado e tu não veio. Aconteceu alguma coisa?', 'b *|Furou comigo, hein kk Próxima vez avisa.', 'r *|Entrei só por tua causa e tu não veio.'],
+  compFurouIrmao: ['* *|Me deu bolo, né kk Tudo bem, irmão perdoa.', 'n *|Fiquei plantado te esperando kk Bora agora?', 'r *|Bolo de irmão dói menos kk Bora?'],
+  compFalhei: ['* *|Foi mal, não consegui entrar na hora que a gente marcou.', 'n *|Eu furei contigo, desculpa. Não consegui entrar. Marca de novo?', 'r *|Foi mal pelo furo. Não deu pra entrar.'],
+  afimAchou: ['* *|Sério? {coisa} é comigo mesmo. A gente vai se dar bem.', 'n *|Olha aí, eu também curto {coisa}. Já ganhou ponto.', 'b *|Mentira! Eu amo {coisa} também kk', 'r *|{coisa} eu também curto. Melhorou meu dia.'],
+  afimNao: ['* *|Poxa, eu gosto tanto de {coisa}. Cada um com seu gosto.', 'n *|Aí a gente discorda, {coisa} eu curto muito.', 'b *|Como assim? {coisa} é bom demais kk'],
+  afimSim: ['* *|A gente combina, sim. Os dois curtem {coisa}.', 'n *|Combina. {coisa} já é um bom começo.', 'b *|Demais! Quem curte {coisa} já é meu amigo kk'],
+  afimJogo: ['* *|No jogo a gente combina bem. Já caçamos juntos vários dias.', 'n *|Pra jogar, combina. O resto eu ainda tô descobrindo.'],
+  afimPouco: ['* *|Ainda não sei. Me conta do que tu gosta.', 'n *|Te conheço pouco pra dizer. O que tu curte fazer?'],
+  desculpaAjuda: ['* *|{motivo}. Desculpa é fácil de falar. Me ajuda numa luta que a gente conversa.', 'n *|Tá, ouvi. Mas {motivo}. Prefiro ver tu fazer do que falar.', 'r *|{motivo}. Palavra não resolve.'],
+  paz: ['* *|Valeu por isso. O que passou, passou.', 'n *|Tu não precisava ter feito isso. Tá tudo certo entre a gente.', 'b *|É assim que se faz! Já esqueci o resto.', 'r *|Tá, isso valeu mais que desculpa. Estamos bem.'],
+  pazDesculpa: ['* *|Tá bom, vamos deixar isso pra lá.', 'n *|Tá desculpado. Só não repete.', 'r *|Tá. Passou.'],
+  relIrmaoBico: ['* *|Tô de bico contigo só hoje kk Amanhã passa.', 'n *|Um pouquinho, por hoje. Amanhã nem lembro.', 'b *|Tô nada kk Só vou te zoar o dia todo por isso.'],
+};
 const PALAVRA = {
   ...Object.fromEntries(['caca', 'ajuda'].flatMap((c) => Object.entries(NAO_DA).map(([k, v]) => [c + k, v]))),
   ajudaComQue: ['* *|Ajuda com o quê?', 'n *|O que tu precisa?', 'b *|Fala aí, o que foi?', 'r *|Com o quê?', 'n ap|Diz aí, {nome}, é pra quê?'],
@@ -401,7 +429,7 @@ function linhas(lista, chave) {
     return m ? { id: `${chave}.${i}`, h: m[1], r: m[2], t: m[3] } : { id: `${chave}.${i}`, h: '*', r: '*', t: s };
   });
 }
-export const FALAS = Object.fromEntries(Object.entries({ ...BRUTO, ...BRUTO_CONVERSAS, ...PALAVRA, ...RELACAO }).map(([k, v]) => [k, linhas(v, k)]));
+export const FALAS = Object.fromEntries(Object.entries({ ...BRUTO, ...BRUTO_CONVERSAS, ...PALAVRA, ...RELACAO, ...ENCONTRO }).map(([k, v]) => [k, linhas(v, k)]));
 FALAS.lembra = Object.entries(LEMBRA).flatMap(([tipo, v]) => v.map((t, i) => ({ id: `lembra.${tipo}.${i}`, tipo, t })));
 // quantas falas tem (para o relatório e o teste)
 export const TOTAL_FALAS = Object.values(FALAS).reduce((a, l) => a + l.length, 0);
