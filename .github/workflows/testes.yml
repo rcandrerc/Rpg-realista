@@ -68,6 +68,7 @@ jobs:
       # metade do tempo da verificação). Com a pasta, monta uma vez e os outros leem do disco (shared/mundo-cache.js);
       # mundo-cache.mjs confere que o lido sai igual ao montado.
       MUNDO_CACHE: /tmp/mundo-cache
+      NODE_COMPILE_CACHE: /tmp/mundo-cache/node # o código já compilado também fica guardado (25/12)
     steps:
       - uses: actions/checkout@v4
         with:

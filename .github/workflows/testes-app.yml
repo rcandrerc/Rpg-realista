@@ -28,6 +28,7 @@ jobs:
       DUNGEON_CLA: desligada # como no testes.yml
       RAID_BOSS: desligada
       MUNDO_CACHE: /tmp/mundo-cache
+      NODE_COMPILE_CACHE: /tmp/mundo-cache/node # o código já compilado também fica guardado (25/12)
     steps:
       - uses: actions/checkout@v4
         with:

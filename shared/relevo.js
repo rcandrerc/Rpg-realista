@@ -4,6 +4,7 @@
 // (client/exportar-godot/mundo.mjs) e repete relevo() e chaoDoRelevo() em godot-prototipo/terreno.gd.
 
 import { alturaMundo } from './mundo.js';
+import { emDisco } from './mundo-cache.js';
 
 // ---------- lagos ----------
 // x, z: centro; rx, rz: raios da elipse; giro: rad; lobos: ondas na margem [[k, amplitude, fase]] (margem orgânica);
@@ -153,7 +154,7 @@ function montarMontanha() {
   for (let k = 0; k < s.length; k++) s[k] = Math.max(0, (s[k] / mx - nada) / (1 - nada)) * alto;
   return { x0: MONTANHA.x - tam / 2, z0: MONTANHA.z - tam / 2, passo, n, h: s };
 }
-export const GRADE_MONTANHA = montarMontanha();
+export const GRADE_MONTANHA = emDisco('montanha', montarMontanha); // emDisco: só nos testes lê a conta pronta (shared/mundo-cache.js)
 
 // Boca da Caverna da Montanha (2026-11-06, shared/caverna.js): a encosta sudoeste sobe devagar demais ali, e o arco da
 // caverna ficaria um cano para fora da pedra. Aqui a rocha cresce por cima do túnel a partir da boca (um paredão de
