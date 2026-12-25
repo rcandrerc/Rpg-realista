@@ -2536,6 +2536,50 @@ func _faixa_estrada(T, pts: Array, l0: float, l1: float, rapido: float, vs: Pack
 			var q: int = prim + i * w + c
 			idx.append_array([q, q + w, q + 1, q + 1, q + w, q + w + 1])
 
+func _fazer_mat_estrada() -> void:
+	if _mat_estrada == null:
+		_mat_estrada = ShaderMaterial.new()
+		_mat_estrada.shader = load("res://estrada_base.gdshader")
+		_mat_estrada.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
+		# André 2026-12-19: a estrada desenhava por cima do nome do personagem (era transparente com prioridade 1);
+		# agora vai antes de tudo que é transparente
+		_mat_estrada.render_priority = -3
+
+# o que uma cidade desenha com material próprio, para a placa montar atrás da capa (aquecer.gd cidade_ver): um pedaço da
+# estrada e da terra arada, com os mesmos dados de ponto de _desenhar_estradas e _terra_no, o baú, a forja, as mesas e o
+# nome do clã
+func pecas_aquecer() -> Array:
+	var l: Array = []
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1)])
+	arr[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP])
+	arr[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1)])
+	arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+	_fazer_mat_estrada()
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = _mat_estrada
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	l.append(mi)
+	var C = m.construcao
+	if C != null:
+		arr[Mesh.ARRAY_NORMAL] = null
+		arr[Mesh.ARRAY_COLOR] = PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
+		var tf := {"C": C, "raiz": Node3D.new()}
+		_terra_normais(tf, arr)
+		var at := ArrayMesh.new()
+		at.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tf.saida)
+		_terra_no(tf, at)
+		l.append(tf.raiz)
+		for mod in ["bau_cla", "bigorna", "fornalha", "bancada", "mesa_cla", "mesas_bar"]:
+			if C._modelos.has(mod):
+				l.append(C._copia(mod))
+	l.append(_nome("Clã", Vector3(0, 1.0, 0), Color.WHITE, 64))
+	return l
+
 # refazer: chave -> true (a estrada que mudou, que saiu ou que passa onde a altura do chão mudou); as outras ficam
 func _desenhar_estradas(refazer: Dictionary) -> void:
 	for k in _estradas.keys():
@@ -2546,13 +2590,7 @@ func _desenhar_estradas(refazer: Dictionary) -> void:
 			_estradas.erase(k)
 	for k in refazer:
 		_bocas.erase(k)
-	if _mat_estrada == null:
-		_mat_estrada = ShaderMaterial.new()
-		_mat_estrada.shader = load("res://estrada_base.gdshader")
-		_mat_estrada.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
-		# André 2026-12-19: a estrada desenhava por cima do nome do personagem (era transparente com prioridade 1);
-		# agora vai antes de tudo que é transparente
-		_mat_estrada.render_priority = -3
+	_fazer_mat_estrada()
 	var T = m.terreno
 	for kr in refazer:
 		var pts: Array = _trecho_fora_da_cidade(kr, _ruas.get(kr, []))

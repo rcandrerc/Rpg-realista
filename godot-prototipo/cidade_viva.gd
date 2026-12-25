@@ -132,6 +132,24 @@ func _carregando(arq: String) -> bool:
 	_cenas[arq] = ResourceLoader.load_threaded_get(arq) if st == ResourceLoader.THREAD_LOAD_LOADED else null
 	return false
 
+# o cavalo do Estábulo, a ovelha, o balde e as ferramentas, para a placa montar atrás da capa (aquecer.gd cidade_ver)
+func pecas_aquecer() -> Array:
+	var l: Array = []
+	for arq in [CAVALO_BAIA, OVELHA, BALDE]:
+		var cena = load(arq)
+		if cena is PackedScene:
+			var no: Node3D = cena.instantiate()
+			if m.has_method("pintar"):
+				m.pintar(no, false)
+			l.append(no)
+	if m.get("trabalho") != null:
+		for of in OFICIO.values():
+			if str(of[1]) != "":
+				var f: Node3D = m.trabalho._ferramenta(str(of[1]), float(of[2]))
+				f.visible = true
+				l.append(f)
+	return l
+
 # a cidade mais perto do herói (centro a menos de PERTO m; a de agora segue até SAI m)
 func _escolher_cidade() -> void:
 	var h: Vector3 = m.heroi.position

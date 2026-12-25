@@ -1636,6 +1636,17 @@ func pecas_aquecer() -> Array:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = VE_CASA
 		l.append(mi)
+	# o halo e a mancha de luz dos lampiões da cidade
+	var luz := Node3D.new()
+	_luz_lampioes(luz, [Transform3D.IDENTITY])
+	for g in luz.get_children():
+		g.remove_from_group("luz_lampiao")
+		g.visible = true
+		for j in g.multimesh.instance_count: # na frente da câmera, não na altura do chão daqui
+			g.multimesh.set_instance_transform(j, Transform3D.IDENTITY)
+		luz.remove_child(g)
+		l.append(g)
+	luz.free()
 	return l
 
 var _mats_calcada := {}
