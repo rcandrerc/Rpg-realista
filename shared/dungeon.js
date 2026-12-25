@@ -198,12 +198,26 @@ export function pertoDaDungeon(x, z, y, f = 0.6) {
 // o recruta para dentro da rocha, ele empacava na parede ao lado de um monstro e não saía mais. BFS de célula em célula
 // (degrau de até 0,6 m, longe 1 célula da parede), depois só os pontos de virada (reta livre entre eles). null = sem caminho
 const DEGRAU_ROTA = 60; // cm
+const SOLTA_ROTA = 4; // células (2 m na grade de 0,5 m): até onde procura chão para quem está encostado na rocha
 export function rotaNaDungeon(D, de, ate) {
   const nx = D.nx, nz = D.nz, ch = D.chao, P = D.passo;
   const cel = (x, z) => { const i = Math.round((x - D.x0) / P), k = Math.round((z - D.z0) / P); return i < 0 || k < 0 || i >= nx || k >= nz || ch[k * nx + i] === ROCHA ? -1 : k * nx + i; };
   const livre = (u) => { const i = u % nx, k = (u / nx) | 0; return i > 0 && k > 0 && i < nx - 1 && k < nz - 1 && ch[u - 1] !== ROCHA && ch[u + 1] !== ROCHA && ch[u - nx] !== ROCHA && ch[u + nx] !== ROCHA; };
-  const a = cel(de.x, de.z), b = cel(ate.x, ate.z);
+  // encostado na parede (relatório 9h 25/12: grupos parados 30 min na entrada da Fenda do Warrok, o guia em 182,16 dentro da
+  // célula de rocha da beira da sala): sem célula de chão ali a rota dava null e ele ia reto contra a parede até o teleporte.
+  // Começa (ou termina) na célula de chão mais perto, a até SOLTA_ROTA células
+  const perto = (x, z) => {
+    const u = cel(x, z); if (u >= 0) return u;
+    const i0 = Math.round((x - D.x0) / P), k0 = Math.round((z - D.z0) / P); let m = -1, md = Infinity;
+    for (let di = -SOLTA_ROTA; di <= SOLTA_ROTA; di++) for (let dk = -SOLTA_ROTA; dk <= SOLTA_ROTA; dk++) {
+      const i = i0 + di, k = k0 + dk; if (i < 0 || k < 0 || i >= nx || k >= nz || ch[k * nx + i] === ROCHA) continue;
+      const d = di * di + dk * dk; if (d < md) { md = d; m = k * nx + i; }
+    }
+    return m;
+  };
+  const a = perto(de.x, de.z), b = perto(ate.x, ate.z);
   if (a < 0 || b < 0) return null;
+  const solto = cel(de.x, de.z) < 0; // saiu da rocha: o primeiro ponto é a célula de chão
   const pai = new Int32Array(nx * nz).fill(-2); pai[a] = -1;
   const fila = new Int32Array(nx * nz); let h = 0, t = 0; fila[t++] = a;
   while (h < t && pai[b] === -2) {
@@ -218,7 +232,8 @@ export function rotaNaDungeon(D, de, ate) {
   const cel2 = []; for (let u = b; u !== -1; u = pai[u]) cel2.push(u); cel2.reverse();
   const xz = (u) => ({ x: D.x0 + (u % nx) * P, z: D.z0 + ((u / nx) | 0) * P });
   const reta = (p, q) => { const n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / (P * 0.25)); let y0 = null; for (let s = 0; s <= n; s++) { const u = cel(p.x + (q.x - p.x) * s / n, p.z + (q.z - p.z) * s / n); if (u < 0) return false; if (y0 != null && Math.abs(ch[u] - y0) > DEGRAU_ROTA) return false; y0 = ch[u]; } return true; };
-  const pontos = []; let q = { x: de.x, z: de.z }, ult = null;
+  const pontos = []; let q = solto ? xz(a) : { x: de.x, z: de.z }, ult = null;
+  if (solto) pontos.push(q);
   for (const u of cel2) { const p = xz(u); if (ult && !reta(q, p)) { pontos.push(ult); q = ult; } ult = p; }
   pontos.push({ x: ate.x, z: ate.z });
   let metros = 0, r = de; for (const p of pontos) { metros += Math.hypot(p.x - r.x, p.z - r.z); r = p; }
