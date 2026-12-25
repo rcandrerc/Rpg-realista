@@ -173,6 +173,7 @@ export const Corrida = {
   mostrarCorrida(j, tela = true) {
     j.dgVoltou = false;
     const C = this.corridaDe(j); if (!C || C.acabou || j.bot) return;
+    C.calmaAte = this.tempo + (CORRIDA.calma ?? 6); // acabou de aparecer: uns segundos antes de nascer onda nova
     if (tela && !j.morto) this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(j.x), z0: r2(j.z), x: r2(j.x), y: r2(j.y), z: r2(j.z), poco: 1, dg: C.dg });
     this.contaCorrida(C, j);
     if (C.bauFalta?.has(j.id)) { const B = this.bauDaCorrida(C); this.evento({ t: 'dg_bau_pronto', para: j.id, dg: C.dg, x: r2(B.x), y: r2(B.y), z: r2(B.z) }); }
@@ -582,7 +583,7 @@ this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dun
       }
       const jogando = C.cla || dentro.some((j) => !j.bot && !this.entrando(j)); // caído ou ainda carregando: os bots não acordam onda nova
       for (const w of C.ondas) {
-        if (w.feita || !jogando) continue;
+        if (w.feita || !jogando || this.tempo < (C.calmaAte ?? 0)) continue;
         if (w.apos != null && !C.ondas.some((o) => o.no === w.apos && o.feita)) continue; // salão em cima de outro (o 14 do Cristal fica sobre o 1): só depois da onda de antes
         if (w.no === 1 && this.tempo < C.t0 + (CORRIDA.calma ?? 6)) continue; // o time acabou de aparecer no salão 1: uns segundos de calma (a tela de entrada)
         const n = C.D.nos[w.no];
