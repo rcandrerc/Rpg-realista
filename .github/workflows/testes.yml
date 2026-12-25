@@ -13,6 +13,8 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # ja-testado.sh: de que PR veio o commit
+  checks: read # e se a verificação dele passou
 
 # Push novo no mesmo PR cancela a verificação velha (antes as duas rodavam até o fim e brigavam por máquina).
 # Na main nunca cancela.
@@ -21,7 +23,27 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # 25/12 (André: fechar o repositório sem estourar a cota): na main, commit igual ao que o PR já testou não roda tudo de
+  # novo. Nenhum teste saiu: diferente em um arquivo que seja, roda inteiro. Ver ferramentas/ci/ja-testado.sh.
+  repetido:
+    if: github.event_name == 'push'
+    runs-on: ${{ github.event.repository.private && (vars.RUNNER_TESTES || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    outputs:
+      sim: ${{ steps.olha.outputs.sim }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          sparse-checkout: ferramentas/ci
+      - id: olha
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "sim=$(bash ferramentas/ci/ja-testado.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+
   fatia:
+    needs: repetido
+    if: always() && needs.repetido.outputs.sim != 'sim'
     # 01/12 (André: "os merges estão cada vez mais demorados"): os 245 testes numa máquina só levavam 20-38 min.
     # Agora vão em 6 fatias de tempo parecido (ferramentas/ci/fatiar.mjs + tempos-testes.json), cada uma numa máquina
     # do GitHub ao mesmo tempo: ~4-5 min. Todos os testes continuam rodando.
@@ -95,11 +117,12 @@ jobs:
 
   # Um resultado só, com o nome de antes ("testes"), para quem confere a verificação antes do merge.
   testes:
-    needs: fatia
+    needs: [repetido, fatia]
     if: always()
     runs-on: ${{ github.event.repository.private && (vars.RUNNER_TESTES || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
     timeout-minutes: 2
     steps:
       - run: |
+          if [ "${{ needs.repetido.outputs.sim }}" = sim ]; then echo "O PR já testou exatamente este conteúdo."; exit 0; fi
           echo "Fatias: ${{ needs.fatia.result }}"
           [ "${{ needs.fatia.result }}" = success ]
