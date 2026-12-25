@@ -105,11 +105,12 @@ export const KeingeamDungeon = {
     const k = this.kein, C = this.corridaDe(j);
     if (!C || !j.caverna) {
       if (k.dg?.cr || k.dgDentro) { // acabou: anota e volta à vida
-        if (!k.dgVenceu) { const D = this.diaDgKeingeam(t), id = k.dgDentro; D.margem[id] = Math.min(O().margemMax, (D.margem[id] || 0) + O().perdeu); k.cab.anotar(t, 'dungeon', 'perdeu a dungeon: volta quando estiver mais forte'); }
+        if (!k.dgVenceu && !k.dgCom) { const D = this.diaDgKeingeam(t), id = k.dgDentro; D.margem[id] = Math.min(O().margemMax, (D.margem[id] || 0) + O().perdeu); k.cab.anotar(t, 'dungeon', 'perdeu a dungeon: volta quando estiver mais forte'); }
         k.dg = null; k.dgDentro = null; k.dgVenceu = 0; k.alvo = null; this.desfazTimeKeingeam(j);
       }
       return false;
     }
+    k.dgCom = C.lider !== K.id && !this.jogadores.get(C.lider)?.bot;
     if (k.dgDentro !== C.dg) { k.dgDentro = C.dg; k.dgVenceu = 0; k.alvo = null; k.trava = null; }
     this.pocaoKeingeam(j);
     if (C.tFim != null) { // venceu: abre o baú e espera o selo levar para fora
@@ -121,6 +122,9 @@ export const KeingeamDungeon = {
     const mob = (r) => { let m = null, md = r; for (const e of C.mobs) { if (e.morto) continue; const d = dist(e, j); if (d < md && Math.abs((e.y || 0) - (j.y || 0)) < 5) { md = d; m = e; } } return m; };
     const perto = mob(14);
     if (perto) { this.lutarNaDungeonKeingeam(j, C, perto, t); return true; }
+    // dungeon de um jogador: fica com quem abriu, em vez de limpar as salas na frente dele (André 25/12: "me segue... eu quero fazer uma dungeon")
+    const lid = C.lider !== K.id && this.jogadores.get(C.lider), G = lid && !lid.bot && !lid.morto && lid.corrida === C.id ? lid : null;
+    if (G) { const e = mob(22); if (e && this.emCombate(G) && dist(e, G) < 16) this.lutarNaDungeonKeingeam(j, C, e, t); else if (dist(G, j) > 6) this.irNaDungeonKeingeam(j, C, G); else if (j.leveRota) this.leveParar(K.id, null); return true; }
     if (j.vida < j.vidaMax * O().descansa) { if (j.leveRota) this.leveParar(K.id, null); return true; } // sala limpa: a vida volta antes da próxima
     const longe = mob(Infinity); if (longe) { this.irNaDungeonKeingeam(j, C, longe); return true; }
     const w = this.ordemOndasKeingeam(C).find((o) => !o.feita && (o.apos == null || C.ondas.some((q) => q.no === o.apos && q.feita)));

@@ -5,14 +5,20 @@ const LUTA = /\b(apanhando|morrendo|morri|couro|surra|sova|sacode|mat(a|ar|ando)
 const DUNGEON = /\b(dungeons?|masmorras?|raids?|fenda|gruta|passe)\b/;
 const NAO_SEI = /\b(lenha|madeira|troncos?|arvores?|pedras?|ferro|minerios?|minerar|cavar|cristal|cristais|carvao|pesc\w+|peixes?|plant(a|ar|ando)|sementes?|colh\w+|constru\w+|casa|muros?|obra|torre|cidade|missao|missoes|diarias?|quest|entreg\w+|vend\w+|compr\w+|craft\w*|forja\w*|reforc\w+|upgrade|equipamentos?|armas?|ouro|dinheiro|grana)\b/;
 const VIR = /\b(vem|venha|vir|cola|colar|chega|encosta|aparece|corre aqui|pulo aqui|me (segue|acompanha|encontra|escolta|cobre)|comigo|companhia|teleporta|aqui)\b/;
-// 'packs' | 'dungeon' | 'luta' | 'naoSei' (entendeu, mas o corpo dele não faz isso para os outros) | 'vir' | null (não disse o quê)
+// "me segue aqui" (André 25/12: "aí eu vou lá para o spot de monstro, ele vai me seguir e vai me ajudar")
+const SEGUE = /(?<!\b(nao|para de|parar de|precisa) )\b(me (segue|siga|acompanha|seguir)|(vem|venha|anda) (comigo|atras( de mim)?)|(gruda|cola) em mim|segue (eu|aqui|a gente))\b/;
+// 'seguir' | 'packs' | 'dungeon' | 'luta' | 'naoSei' (entendeu, mas o corpo dele não faz isso para os outros) | 'vir' | null (não disse o quê)
 export function lerTarefa(n) {
-  return PACKS.test(n) ? 'packs' : DUNGEON.test(n) ? 'dungeon' : NAO_SEI.test(n) ? 'naoSei' : LUTA.test(n) ? 'luta' : VIR.test(n) ? 'vir' : null;
+  return SEGUE.test(n) ? 'seguir' : PACKS.test(n) ? 'packs' : DUNGEON.test(n) ? 'dungeon' : NAO_SEI.test(n) ? 'naoSei' : LUTA.test(n) ? 'luta' : VIR.test(n) ? 'vir' : null;
 }
 // pedido dito como ordem que as regras de conversa não pegavam ("vem aqui me ajudar com os packs", "me escolta até Aurora", "pega
 // lenha pra mim"): sem isto virava papo solto
 const PEDIDO = /\b(vem|venha|bora|vamos|me ajuda|ajudar?)\b.*\b(packs?|carga|carrinho|descarreg\w+|mercante)\b|\bme (escolta|protege|cobre|defende|leva|busca)\b|\bvem (comigo|junto)\b|^(bora|vamos|partiu) (pescar|plantar|minerar|colher|construir|cavar|cortar)\b|^(vai|va) (pra|para|ate|la (na|no|em)|buscar|pegar|pro) (?!(casa|cama|la|inferno|caralho)\b)|^(fica|me espera|espera) (parado )?(ai|aqui)\b|^(faz|pega|busca|traz|compra|vende|corta|planta|constroi|leva|guarda|farma|coleta|minera) (?!(leve|tempo|favor|sentido|parte|mal|bem)\b).*\b(pra|para) (mim|eu)\b|^(faz|pega|busca|traz|corta|planta|constroi|farma|coleta|minera) (a|o|as|os|um|uma|uns|umas|minhas?|meus?) (lenha|madeira|pedra|ferro|missao|diaria|casa|muro|packs?)\b/;
-export const ehPedido = (n) => PEDIDO.test(n);
+export const ehPedido = (n) => PEDIDO.test(n) || SEGUE.test(n);
+// para de seguir: "pode parar", "para de me seguir", "valeu pela ajuda" (só "valeu" não: pode ser por uma cura no meio da luta)
+export const PARA = /\b(pode parar|(para|pare|parar) de (me )?(seguir|acompanhar)|nao (precisa )?(mais )?(me )?(segue|siga|seguir)( mais)?|ja deu|fica (por )?(ai|aqui)|valeu (pela|por) (ajuda|hoje|forca|companhia)|obrigado (pela|por) (ajuda|hoje|forca|companhia)|vou sair|to saindo)\b/;
+// "tô no Juncal", "aqui perto do Lago Raso": a pessoa está dizendo onde está
+export const AQUI = /\b(to|tou|estou|eu|aqui|perto|do lado|vem|fico|na frente)\b.*\b(no|na|nos|nas|em|do|da|de)\b|^(no|na|em|perto d[aoe]|do lado d[aoe])\b/;
 // "tu falou que vinha", "cadê tu que não chega": cobrando a palavra dele
 export const COBRA = /\b(falou|disse|falasse|dissesse|prometeu) que (tu |voce |vc )?(vinha|ia vir|ia ajudar|tava vindo|tava indo|vem)\b|\b(voce|tu|vc) nao (veio|vem|chega|apareceu)\b|^(nao veio|ta vindo|ta chegando|ja ta vindo|tu vem|voce vem|vem ou nao vem|vem logo)( mesmo| ainda| ne)?$/;
 export const DISPENSA = /\b(pode ir|ta (liberado|dispensado)|nao precisa mais|nao precisa vir|deixa quieto|ja (terminei|acabei|resolvi|descarreguei)|era so isso)\b/;

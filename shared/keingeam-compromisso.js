@@ -1,6 +1,6 @@
 // KEINGEAM: COMPROMISSO, AFINIDADE E FAZER AS PAZES (André 2026-12-25: "pode acrescentar os 5 motivos", pontos 3, 4 e 5).
-// 3) marca dia e hora ("domingo 2h você loga?"): P.comp = { t, viu }. Ele entra na hora (sessão extra em sessaoExtra), chama a
-//    pessoa e vai. Quem não aparece "furou"; se quem faltou foi ele (servidor parado), pede desculpa. Fora do horário dele, recusa.
+// 3) marca dia e hora ("domingo 2h você loga?"): P.comp = { t, viu }. Ele entra na hora (sessão extra em sessaoExtra) e chama a
+//    pessoa no chat; só vai até ela se estiver em time, se a vir ou se ela disser onde está. Quem não aparece "furou"; se quem faltou foi ele (servidor parado), pede desculpa. Fora do horário dele, recusa.
 // 4) afinidade: gostos em comum (P.afim) e dias que jogaram juntos. A amizade cresce mais rápido com quem combina com ele.
 // 5) pazes: ajudar, salvar e aparecer na hora marcada perdoam mais que pedir desculpa (E.perdoa em KEINGEAM.eventos).
 // Com o irmão (Yukmei) nada disso muda time, ajuda, convite ou troca: no máximo uma brincadeira no dia.
@@ -93,7 +93,8 @@ export const Compromisso = {
       if (this.s.online && atraso <= S.espera) {
         C.viu = 1; if (!contas.some((c) => c.conta === P.conta && c.online)) continue;
         P.comp = null; this.s.encontro = { de: t, ate: C.t + S.dura * MIN, o: 'cacar' }; this.evento(P.conta, P.nome, 'cumpriu', t); P.viuHoje = this.s.dia.data; P.ultimaPuxada = t;
-        const m = this.podeIr?.(P.conta); if (!m) this.juntar('cacar', t);
+        const m = this.podeIr?.(P.conta); if (m === 'Onde') { this.juntar('cacar', t); saida.push({ tipo: 'fala', conta: P.conta, ...this.pedirOnde(P, 'caca', 'luta', t, 'compCade') }); continue; } // não sabe onde a pessoa está: chama no chat (André 25/12: "ele não é ninja")
+        if (!m) this.juntar('cacar', t);
         const f = this.falarCom(m ? 'compChegouLonge' : 'compChegou', P, t); if (f) saida.push(m ? f : { ...f, acao: { tipo: 'cacarJunto', conta: P.conta, tarefa: 'luta' } });
       } else if (atraso > S.espera) {
         P.comp = null; P.furo = { eu: !C.viu, t };

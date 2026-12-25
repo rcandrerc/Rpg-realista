@@ -2061,7 +2061,10 @@ export const KEINGEAM = {
     juntoNiveis: 15, // no time sem ninguém ter chamado: caça perto da pessoa só se a diferença de nível for até isso
     // disse que vai = vai, de qualquer nível (shared/keingeam-palavra.js). min: chega = tempo máximo para chegar, luta = caça
     // junto, fica = ajuda por perto; m: perto = chegou, volta = afastou mais que isso vai atrás, cais = da água até terra firme
-    palavra: { chega: 12, luta: 90, fica: 20, preso: 90, perto: 8, volta: 25, cais: 45 },
+    palavra: { chega: 12, luta: 90, fica: 20, preso: 90, perto: 8, volta: 25, cais: 45,
+      // ele não é ninja (André 25/12): fora do time só sabe onde a pessoa está se a vê a até `vista` m ou se ela disse (vale
+      // `disse` min). segue: min seguindo quem pediu "me segue"; colado: m de distância; espera: min esperando quem foi para o mar
+      vista: 50, disse: 15, segue: 240, colado: 9, espera: 3 },
     // troca (André 24/12: "tô dando trade para ele, ele não aceita"): aceita de amigo ou de quem ele gosta (apreço >= aceita),
     // não põe nada dele, tranca e confirma como jogador; ganhou algo = presente. espera: s máximos com a troca aberta
     troca: { aceita: 5, espera: 120, pensa: 2 },
