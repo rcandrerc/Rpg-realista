@@ -85,6 +85,7 @@ func ir(de: Vector2, alvo: Vector2, lobo: bool, no_meio := Callable()) -> String
 	var t := 0.0
 	var dt := 1.0 / 30.0
 	var andou := 0.0
+	var volta_t := 0.0
 	var ant := de
 	while t < 400.0:
 		var tq := Time.get_ticks_usec()
@@ -104,7 +105,12 @@ func ir(de: Vector2, alvo: Vector2, lobo: bool, no_meio := Callable()) -> String
 			no_meio = Callable()
 		if rastro and fmod(t, 1.0) < dt:
 			print("   t%.0f (%.1f, %.1f) i=%d/%d alvo da vez %s pend=%d cid %d/%d bloq=%d %s" % [t, p.x, p.y, R.i, R.caminho.size(), R.caminho[mini(R.i, R.caminho.size() - 1)] if R.ativo else "-", R._pend.size(), R._cid_ver, R.cid.ver if R.cid else 0, R._bloq.size(), m.hud.ultimo])
-		if p.distance_to(alvo) < (4.5 if carrinho else 2.6): # o carrinho para na frente da porta
+		var ali: bool = p.distance_to(alvo) < (4.5 if carrinho else 2.6) # o carrinho para na frente da porta
+		if ali and R.ativo and carrinho: # tem que parar sozinho: no celular do Google ele rodou 2 min em volta do destino (25/12)
+			volta_t += dt
+			if volta_t > 20.0:
+				return "DANDO VOLTAS no destino, em (%.1f, %.1f) a %.1f m" % [p.x, p.y, p.distance_to(alvo)]
+		elif ali:
 			return "chegou %.0f s, %.0f m (reto %.0f)" % [t, andou, de.distance_to(alvo)]
 		if not R.ativo:
 			if m.hud.ultimo == "Chegou" and m.terreno.altura(alvo.x, alvo.y) > m.terreno.chao_relevo(alvo.x, alvo.y) + 0.45 and p.distance_to(alvo) < 5.5:
@@ -291,9 +297,9 @@ func _init() -> void:
 			m.mov.outros.clear()
 		# de carrinho: de porta a porta, saindo e entrando
 		carrinho = true
-		for k in 8:
-			var a: Array = predios[(k * 3 + 1) % N]
-			var b: Array = predios[(k * 3 + 9) % N]
+		for k in N * 2: # muitos pares: rodar em volta do destino só acontecia em 1 de cada 140 viagens
+			var a: Array = predios[k % N]
+			var b: Array = predios[(k + (8 if k < N else 15)) % N]
 			var de := _livre_perto(a[1], 1.3)
 			_conta(_sem_vao(ir(de, b[1], false), b[1]), "%s carrinho, %s -> %s (%s para %s)" % [B.k, a[0], b[0], de, b[1]])
 		for k in fora.size():

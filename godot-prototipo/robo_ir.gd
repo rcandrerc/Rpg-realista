@@ -65,9 +65,9 @@ func passo(dt: float) -> void:
 	if fim:
 		return
 	if t == 0.0:
-		_montar_fila()
 		_soltar(true)
-		_sem_servidor()
+		_sem_servidor() # antes da lista: com o mapa todo aberto (25/12: as pontes da Aurora e do Véu ficavam de fora)
+		_montar_fila()
 	t += dt
 	if solto:
 		_sem_servidor()
@@ -318,6 +318,8 @@ func _andando(dt: float) -> void:
 			erro = "pulada: o carrinho não cabe até lá"
 	elif v.tipo != "cidade" and not _ponte:
 		erro = "chegou sem passar pela ponte"
+	if erro == "" and m.rota.ativo:
+		erro = "ficou dando voltas em cima do destino"
 	if v.tipo != "cidade" and _molhado > 0.2:
 		erro += " %.1f s na água" % _molhado
 	if not solto:
