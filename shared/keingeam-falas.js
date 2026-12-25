@@ -430,6 +430,12 @@ const PALAVRA = {
   ajudaNaoDeu: ['* *|Foi mal, não vai dar mais.', 'n *|Acabou não dando, desculpa.', 'r *|Não deu. Fica pra próxima.'],
   ajudaNaoVeio: ['* *|Foi mal, agora não tenho como chegar aí.', 'n *|Desculpa, não deu. E agora não consigo chegar aí.'],
   ajudaTerminou: ['* *|Vou voltar pras minhas coisas. Se precisar, me chama.', 'n *|Vou cuidar das minhas coisas aqui, qualquer coisa chama.', 'b *|Vou nessa cuidar do meu clã kk Qualquer coisa grita.'],
+  // quebraram o time sem dizer nada (André 25/12: "qual foi, por que tu quebrou o time?"), e a resposta da pessoa
+  quebrou: ['* *|Qual foi? Por que tu quebrou o time?', 'n *|Ué, saiu do time? Não precisa mais não?', 'b *|Oxe, me tirou do time por quê? kk', 'r *|Qual foi, quebrou o time do nada?'],
+  quebrouTchau: ['* *|Ah, então tá bom. Falou!', 'n *|De boa, vai lá. Tchau!', 'b *|Tranquilo! Até mais, qualquer coisa me chama.', 'r *|Tá bom então. Falou.'],
+  quebrouVolta: ['* *|Ah, de boa kk Onde tu tá?', 'n *|Acontece. Me diz onde tu tá.'],
+  quebrouVoltaTime: ['* *|Ah, de boa kk Mandei o time de novo.', 'n *|Acontece. Aceita o time aí.', 'b *|Kkk achei que tinha feito algo. Aceita aí o time.'],
+  quebrouVoltaSim: ['* *|Ah, de boa kk Tamo junto então.', 'n *|Acontece. Continua aí que eu acompanho.', 'b *|Kkk achei que tinha feito algo. Bora continuar.'],
   ajudaLiberado: ['* *|Beleza, qualquer coisa me chama.', 'n *|Fechou. Se precisar é só chamar.', 'b *|Tmj! Vou voltar pras minhas coisas.'],
 };
 
