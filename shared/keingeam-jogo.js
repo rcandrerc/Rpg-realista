@@ -13,6 +13,7 @@ import { Keingeam } from './keingeam.js';
 import { limpa } from './keingeam-entende.js';
 import { contar, HABS, calcularStatus, passivasDe, xpProximo } from './progresso.js';
 import { terraId } from './rota.js';
+import { zonaFechadaEm } from './historia.js';
 
 const K = KEINGEAM, J = K.jogo;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -197,12 +198,14 @@ export const KeingeamMundo = {
     k.recuando = false;
     // com alguém: caça perto dessa pessoa (time ou "bora caçar")
     const junto = this.juntoKeingeam(j, t), solto = this.quietoKeingeam(j, t);
-    if (!junto && !j.prog.repA && this.casaKeingeam(j, t)) return; // caiu e levantou no totem de outra ilha: volta pela casinha
-    if (!junto && !solto && !j.prog.repA && this.bolsaKeingeam?.(j, t)) return; // Tomo, equipamento, venda e conserto na vila (shared/keingeam-bolsa.js)
+    const ilha = k.soltou > t || junto || j.prog.repA ? null : this.ilhaKeingeam?.(j, t); if (ilha === 'viaja') return; // passeio de caça na ilha do nível dele (shared/keingeam-ilhas.js)
+    if (!junto && !j.prog.repA && !ilha && this.casaKeingeam(j, t)) return; // caiu e levantou no totem de outra ilha: volta pela casinha
+    if (!junto && !solto && !ilha && !j.prog.repA && this.bolsaKeingeam?.(j, t)) return; // Tomo, equipamento, venda e conserto na vila (shared/keingeam-bolsa.js)
     this.receberKeingeam?.(j, t);
-    if (!junto && !solto && (this.dungeonKeingeam?.(j, t) || this.bossKeingeam?.(j, t))) return; // dungeon e boss do dia (shared/keingeam-dungeon.js)
-    if (!junto && !solto && !j.prog.repA && !j.pesca && this.cidadeKeingeam?.(j, t)) return; // sessão de cidade/coleta: cuida da cidade do clã (shared/keingeam-cidade.js)
-    if (!junto && !solto && this.missoesKeingeam?.(j, t)) return; // diárias, guilda e reputação (shared/keingeam-missoes.js)
+    if (!junto && !solto && !ilha && (this.dungeonKeingeam?.(j, t) || this.bossKeingeam?.(j, t))) return; // dungeon e boss do dia (shared/keingeam-dungeon.js)
+    if (!junto && !solto && !ilha && !j.prog.repA && !j.pesca && this.cidadeKeingeam?.(j, t)) return; // sessão de cidade/coleta: cuida da cidade do clã (shared/keingeam-cidade.js)
+    if (!junto && !solto && !ilha && this.missoesKeingeam?.(j, t)) return; // diárias, guilda e reputação (shared/keingeam-missoes.js)
+    if (!junto && !solto && !j.prog.repA && this.sairIlhaKeingeam?.(j, t)) return;
     if (junto && !j.prog.repA && dist(junto, j) > 25) { if (!j.leveRota || dist(j.leveRota.pontos[j.leveRota.pontos.length - 1], junto) > 8) this.leveIrKein(j, { x: junto.x, z: junto.z }, { aPe: 1 }); return; }
     const rep = this.centroRepKeingeam?.(j), centro = rep || junto || this.campoKeingeam(j); // rep: a clareira da missão do clã aliado
     if (!centro) return;
@@ -283,10 +286,10 @@ export const KeingeamMundo = {
   campoKeingeam(j) {
     const k = this.kein;
     if (k.campo && k.campoNv === j.prog.nivel) return k.campo;
-    const terra = terraId(j.x, j.z), nv = j.prog.nivel;
+    const terra = terraId(j.x, j.z), nv = j.prog.nivel, teto = k.ilha ? Math.max(k.ilha.nv, nv - J.ilhas.abaixo) : nv + J.campoAcima;
     let melhor = null, nota = -Infinity;
     for (const c of CACA) {
-      if (c.boss || c.tunel || (c.raca && c.raca !== K.raca) || c.nivel > nv + J.campoAcima - (k.freio || 0) || terraId(c.x, c.z) !== terra) continue; // nunca a arena do boss (simulado 24/12: morreu 86 vezes num dia caçando no Brasaferro)
+      if (c.boss || c.tunel || (c.raca && c.raca !== K.raca) || c.nivel > teto - (k.freio || 0) || terraId(c.x, c.z) !== terra || zonaFechadaEm(j.prog, c.x, c.z)) continue; // nunca a arena do boss (simulado 24/12: morreu 86 vezes num dia caçando no Brasaferro)
       if (this.semRotaKeingeam(c) || (k.campoVazio?.[c.id] || 0) > this.tempo) continue;
       const d = dist(c, j), n = c.nivel * 10 - d / 25 - Math.max(0, d - J.campoLonge) / 5; if (n > nota) { nota = n; melhor = c; }
     }

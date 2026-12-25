@@ -2013,6 +2013,12 @@ export const KEINGEAM = {
     // `semAcertar` s sem acertar; quem ele derrubou fica `deixa` min em paz
     guerra: { ligado: true, colado: 14, ve: 45, larga: 60, vida: 0.6, acima: 4, abaixo: 20, semAcertar: 20, deixa: 10 },
     viagem: { longe: 300, ganho: 250, bolso: 0.1, ouroM: 0.25, espera: 60 },
+    // caçar nas ilhas do nível dele (shared/keingeam-ilhas.js, André 25/12): sai quando a ilha tem campo `melhor` níveis acima do
+    // de casa e a mochila tem `livres` lugares (o campo lá fica `abaixo` níveis abaixo dele: ele caça sozinho); totem com taxa até `bolso` do ouro, senão a nado (cada m de água pesa `nadoM`);
+    // fica até `fica` min, volta com `cheia` lugares, `mortes` quedas (só tenta de novo em `medo` min) ou na hora da cidade;
+    // terras: 2 Ilha do Meio, 3 Aurora; passos: onde procura o estreito [x0, x1, z0, z1]
+    ilhas: { ligado: true, terras: [2, 3], nomes: { 1: 'Vael', 2: 'Ilha do Meio', 3: 'Aurora' }, melhor: 4, abaixo: 3, livres: 12, cheia: 3, bolso: 0.2, nadoM: 4, fica: 120, descansa: 10, mortes: 4, medo: 180, desiste: 20,
+      passos: { '1>2': [1400, 2200, -60, 330], '2>3': [1400, 2200, 250, 900] } },
     // reforço e evolução das peças dele (parte 5, shared/keingeam-forja.js): `ate` = até quanto reforça em cada raridade; gasta por
     // tentativa até `parte` do ouro acima da `reserva`; destrói peça que sobra até a raridade `destroiAte` quando precisa do
     // catalisador; vai evoluir na vila até `longe` m
@@ -2020,7 +2026,7 @@ export const KEINGEAM = {
     // missões dele (parte 6, shared/keingeam-missoes.js): `max` min por tarefa do dia (passou, só amanhã; faltou material ou ouro, tenta de novo em `volta` min); `vigor` = para de
     // plantar, pescar e coletar abaixo disso; reação = s para puxar o peixe; rep* = Caçada ou Dungeon de clã aliado (a Dungeon só `repDg` níveis acima dela; quantas por dia, do Nv
     // `repNv`, tenta a cada `repCada` min)
-    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 700, muralLonge: 2500, desiste: 8, reacao: 0.5, repDia: 1, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20 },
+    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 2000, muralLonge: 2500, desiste: 8, reacao: 0.5, repDia: 1, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20, plantaRaio: 64 }, // plantaRaio: até onde procura lugar de árvore na cidade dele (m)
     // dungeon e boss dele (parte 7, shared/keingeam-dungeon.js), um de cada por dia: `margem` = níveis acima da dungeon para ir
     // sozinho (cada recruta tira `porRecruta`); perdeu, a margem daquela sobe `perdeu` (até `margemMax`); desiste do caminho em `desiste` min; teto/tetoObra: o Baú do Clã com isso de um material (de obra) já basta, o resto ele vende
     dungeon: { ligado: true, cada: 60, longe: 1500, margem: 12, porRecruta: 3, perdeu: 3, margemMax: 20, desiste: 25, descansa: 0.7, pocao: 0.4, rota: 1.5, preso: 5, teima: 20,

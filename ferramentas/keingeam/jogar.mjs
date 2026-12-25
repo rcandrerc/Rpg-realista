@@ -7,7 +7,7 @@
 // ALMA=n dá n Fragmentos de Alma por dia, no lugar da guerra, quando a partida roda sem os clãs bot)
 import { relogio } from '../testes/_relogio-fixo.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { Simulacao, MAPA_CLAREIRA, KEINGEAM as K, CIDADE, MUNDO_SEMPRE } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, KEINGEAM as K, CIDADE, GUILDA, MUNDO_SEMPRE } from '../../shared/index.js';
 
 const DIAS = Number(process.argv[2] || 6), SAIDA = process.argv[3] || null, H = 3600e3, BRT = 3 * H;
 K.dia.extras = []; // as sessões extras do André não entram
@@ -47,6 +47,7 @@ let D = null; const novo = () => ({ log: {}, linhas: [], min: {}, mortes: 0, on:
 const anotar0 = k.cab.anotar.bind(k.cab);
 k.cab.anotar = (t, tipo, texto) => { if (D) { const c = texto.replace(/\d+/g, 'N'); D.log[c] = (D.log[c] | 0) + 1; if (D.log[c] <= 3) D.linhas.push(`${hora(relogio.agora())} ${texto}`); if (tipo === 'morreu') D.mortes++; } return anotar0(t, tipo, texto); };
 const fazendo = (j) => (j.corrida ? 'dungeon' : j.morto ? 'morto' : k.boss ? 'boss' : k.dg ? 'indo à dungeon' : j.prog.repA ? 'missão de reputação' : s.emCombate(j) ? 'lutando' : k.missao ? 'missão' : j.coleta || j.pesca || j.fabrica ? 'coletando/criando' : k.cidO || k.noAlvo && j.leveRota ? 'andando' : j.leveRota ? 'andando' : 'parado');
+const missoes = () => { const F = k.cab.s.fez || {}, G = (k.j?.prog || k.prog)?.guilda; return `Missões até aqui: ${F.diaria | 0} diárias, ${F.guilda | 0} contratos da Guilda, ${F.prova | 0} Provas (rank ${GUILDA.ranks[G?.r | 0].r}, ${G?.pg | 0} pontos), reputação ${F.reputacao | 0} cumpridas e ${F.reputacaoFalhou | 0} não cumpridas`; };
 const RAR = K.jogo.forja.nomes;
 const retrato = () => {
   const p = k.j?.prog || k.prog; if (!p) return 'ainda não entrou';
@@ -86,6 +87,7 @@ for (let d = dia(); d <= DIAS; d++) {
   }
   diz(`\n## Dia ${d}: jogou ${(D.on / 3600).toFixed(1)} h, morreu ${D.mortes} vezes (${Math.round(Number(process.hrtime.bigint() - tIni) / 6e10)} min de máquina)`);
   diz(retrato());
+  diz(missoes());
   diz('Tempo (min): ' + Object.entries(D.min).sort((a, b) => b[1] - a[1]).map(([f, m]) => `${f} ${Math.round(m)}`).join(', ') + (D.parado > 1 ? `; andando sem sair do lugar ${Math.round(D.parado)}` : ''));
   for (const l of D.linhas) diz('- ' + l);
   guardar();

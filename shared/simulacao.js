@@ -50,6 +50,7 @@ import { KeingeamDungeon } from './keingeam-dungeon.js'; // Keingeam jogador: du
 import { KeingeamMissoes } from './keingeam-missoes.js'; // Keingeam jogador: diárias, guilda e reputação (André 2026-12-24)
 import { KeingeamForja } from './keingeam-forja.js'; // Keingeam jogador: reforço e evolução das peças (André 2026-12-24)
 import { KeingeamGuerra } from './keingeam-guerra.js'; // Keingeam jogador: guerra e Fragmento de Alma (André 2026-12-24)
+import { KeingeamIlhas } from './keingeam-ilhas.js'; // Keingeam jogador: caçar nas ilhas do nível dele (André 2026-12-25)
 import { KeingeamViagem } from './keingeam-viagem.js'; // Keingeam jogador: lojas aliadas e totens (André 2026-12-24)
 import { KeingeamBolsa } from './keingeam-bolsa.js'; // Keingeam jogador: mochila, equipamento e ouro (André 2026-12-24) // Keingeam no mundo (André 2026-12-23): corpo e jogo dele, separados dos outros bots
 import { CORRIDA, DUNGEON_MONTANHA, DUNGEONS } from './dados.js';
@@ -5983,7 +5984,7 @@ Object.assign(Simulacao.prototype, Revanche); // revanche do líder de clã bot 
 Object.assign(Simulacao.prototype, Cla); // clã e recrutas (André 2026-11-22, shared/cla.js)
 Object.assign(Simulacao.prototype, Leve); // modo leve pelo painel do clã (André 2026-11-25, shared/leve.js)
 Object.assign(Simulacao.prototype, Corrida); // Dungeons de Aethra (André 2026-12-03, shared/corrida.js)
-Object.assign(Simulacao.prototype, KeingeamMundo, KeingeamCidade, KeingeamViagem, KeingeamBolsa, KeingeamForja, KeingeamMissoes, KeingeamDungeon, KeingeamGuerra); // Keingeam no mundo (André 2026-12-23, shared/keingeam-jogo.js): fora do cérebro único, só existe se o servidor ligar
+Object.assign(Simulacao.prototype, KeingeamMundo, KeingeamCidade, KeingeamViagem, KeingeamBolsa, KeingeamForja, KeingeamMissoes, KeingeamDungeon, KeingeamGuerra, KeingeamIlhas); // Keingeam no mundo (André 2026-12-23, shared/keingeam-jogo.js): fora do cérebro único, só existe se o servidor ligar
 Object.assign(Simulacao.prototype, Base); // base do clã (André 2026-11-22, shared/base.js)
 Object.assign(Simulacao.prototype, Cidade); // a base é a cidade do clã: Era, prédios e farm (shared/cidade.js)
 Object.assign(Simulacao.prototype, Jantar); // jantar do clã (André 2026-11-25, shared/jantar.js)

@@ -249,7 +249,10 @@ export const KeingeamCidade = {
       if (Fo.comb && Fo.comb.k !== 'lenha') forno({ acao: 'tirar', lugar: 'comb' });
       const L = FORNALHA.receitas.lenha;
       if (!p.fornosPub[E.id].comb) forno({ acao: 'por', lugar: 'comb', i: slot('lenha'), n: Math.ceil(nC * L.dur / FORNALHA.combustivel.lenha) + 1 });
-      if (slot('lenha') >= 0) forno({ acao: 'por', lugar: 'ent', i: slot('lenha'), n: nC * L.usa });
+      for (let q = nC * L.usa; q > 0 && slot('lenha') >= 0;) { // a lenha em mais de uma pilha (simulado 25/12: punha só o resto da 1ª, não dava 1 carvão, tirava e punha de novo 2.983 vezes)
+        const antes = mo('lenha'); forno({ acao: 'por', lugar: 'ent', i: slot('lenha'), n: q });
+        const foi = antes - mo('lenha'); if (foi <= 0) break; q -= foi;
+      }
       return { o: 'carvao', texto: 'queima lenha para fazer carvão' };
     }
     if (Fo.comb && (quer || Fo.comb.k !== 'carvao')) forno({ acao: 'tirar', lugar: 'comb' });
