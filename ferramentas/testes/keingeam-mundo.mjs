@@ -137,7 +137,7 @@ ok(!a.amigos.has(K.conta) && !P.amigo && P.apreco < antes && P.magoa > 0, `tirar
 }
 
 // 9) sai quando a sessão acaba, e o save volta igual
-w.base = ses.ate + 1000 - w.s.tempo * 1000; w.segundos(3);
+w.base = w.k.cab.fimDaSessao(ses).ate + 1000 - w.s.tempo * 1000; w.segundos(3);
 ok(!w.k.j && !w.s.jogadores.has(K.id), 'saiu do mundo quando a sessão acabou');
 const salvo = JSON.parse(JSON.stringify(w.s.keingeamParaSalvar(true)));
 ok(salvo.prog?.nivel === j.prog.nivel && salvo.cabeca?.pessoas?.[a.conta], 'o save leva o progresso e a cabeça');

@@ -203,37 +203,39 @@ export class Keingeam {
   // vira o dia: humor novo (parte sorte, parte o que aconteceu ontem), roupa do humor, sessões de jogo do dia, mágoa e apreço esfriam
   acordar(t) {
     const hoje = diaBR(t);
-    if (this.s.dia?.data === hoje) return this.s.dia;
+    if (this.s.dia?.data === hoje) {
+      if (this.s.dia.v !== K.dia.v) { this.s.dia.v = K.dia.v; this.s.dia.sessoes = this.sessoesDoDia(meiaNoiteBR(t), this.s.dia.base); } // o horário mudou no meio do dia: vale já
+      return this.s.dia;
+    }
     const ontem = this.s.dia, saldo = ontem ? lim(ontem.saldo || 0, -1, 1) : 0;
     const base = lim((this.sorte() + this.sorte() + this.sorte() - 1.5) * K.humor.sorteio * 1.4 + saldo * K.humor.ontem + 0.1, -0.9, 0.9);
-    const zero = meiaNoiteBR(t), sessoes = [];
-    let h = this.entre(...K.dia.acorda);
-    const n = Math.round(this.entre(K.dia.sessoes[0], K.dia.sessoes[1] + 0.49)) + (base < -0.4 ? -1 : 0);
-    for (let i = 0; i < Math.max(1, n) && h < K.dia.ultimaAte; i++) {
-      const dur = this.entre(...K.dia.sessao) / 60 * (base > 0.3 ? 1.15 : 1), fim = Math.min(h + dur, K.dia.ultimaAte);
-      sessoes.push({ de: zero + h * H, ate: zero + fim * H, o: this.escolherAtividade(base) });
-      h = fim + this.entre(0.7, 4.5);
-    }
-    // de noite é quando todo mundo joga: quase todo dia ele tem uma sessão entre 19h e 23h (é quando os amigos aparecem)
-    const noite = (x) => horaBR(x.ate) > 19.5 || horaBR(x.ate) < 3;
-    if (!sessoes.some(noite) && this.sorte() < 0.75) {
-      const de = this.entre(19, 21), ate = Math.min(de + this.entre(...K.dia.sessao) / 60, K.dia.ultimaAte);
-      for (let i = sessoes.length - 1; i >= 0; i--) if ((sessoes[i].ate - zero) / H > de - 0.5) sessoes.splice(i, 1);
-      sessoes.push({ de: zero + de * H, ate: zero + ate * H, o: this.escolherAtividade(base) });
-    }
-    // tem clã: todo dia passa na cidade pelo menos uma vez (simulado 24/12: 2 dias seguidos só caçando e a cidade parada)
-    if (this.s.cla && sessoes.length && !sessoes.some((x) => K.jogo.cidade.sessoes.includes(x.o))) sessoes[Math.floor(this.sorte() * sessoes.length)].o = 'cidade';
+    const sessoes = this.sessoesDoDia(meiaNoiteBR(t), base);
     for (const P of Object.values(this.s.pessoas)) {
       P.magoa = Math.max(0, P.magoa * (1 - K.apreco.magoaDia)); P.recusas = Math.floor((P.recusas || 0) / 2);
       const dias = P.ultima ? (t - P.ultima) / DIA : 0;
       if (P.amigo && dias > K.apreco.esfriaDepois && P.apreco > 0) P.apreco = Math.max(0, P.apreco - K.apreco.esfria * Math.min(5, dias - K.apreco.esfriaDepois));
       if (P.irmao) this.irmaoFixo(P);
     }
-    this.s.dia = { data: hoje, base, saldo: 0, sessoes, roupa: this.escolherRoupa(base), contou: {} };
+    this.s.dia = { data: hoje, base, saldo: 0, sessoes, roupa: this.escolherRoupa(base), contou: {}, v: K.dia.v };
     this.s.humor = base;
     this.anotar(t, 'dia', `acordou ${faixaHumor(base) === 'b' ? 'de bom humor' : faixaHumor(base) === 'r' ? 'de mau humor' : 'normal'} (${base.toFixed(2)}), roupa ${LORE.pecas[this.s.dia.roupa]?.[0] || this.s.dia.roupa}, ${sessoes.length} sessões: ${sessoes.map((x) => `${horaBR(x.de).toFixed(1)}h-${horaBR(x.ate).toFixed(1)}h ${x.o}`).join(', ')}`);
     return this.s.dia;
   }
+  // o horário dele (André 25/12 02:39 BRT: entra à meia-noite em ponto, "de 4 até meia-noite... não queria que ele jogasse esse
+  // horário"): a madrugada todo dia, em duas partes seguidas (uma atividade em cada), e em parte dos dias volta de manhã
+  sessoesDoDia(zero, base) {
+    const D = K.dia, sessoes = [], poe = (de, ate, o) => sessoes.push({ de: Math.round(zero + de * H), ate: Math.round(zero + ate * H), o });
+    const fim = D.entra + this.entre(...D.noite), meio = D.entra + (fim - D.entra) * this.entre(0.4, 0.6);
+    poe(D.entra, meio, this.escolherAtividade(base)); poe(meio, fim, this.escolherAtividade(base));
+    if (this.sorte() < D.manha.chance) { const de = this.entre(...D.manha.de); poe(de, Math.min(de + this.entre(...D.manha.dura), D.manha.ate), this.escolherAtividade(base)); }
+    // tem clã: todo dia passa na cidade pelo menos uma vez (simulado 24/12: 2 dias seguidos só caçando e a cidade parada)
+    if (this.s.cla && sessoes.length && !sessoes.some((x) => K.jogo.cidade.sessoes.includes(x.o))) sessoes[Math.floor(this.sorte() * sessoes.length)].o = 'cidade';
+    // e todo dia caça um pouco (dungeon, boss e missões ficam fora da vez da cidade)
+    if (sessoes.every((x) => K.jogo.cidade.sessoes.includes(x.o))) sessoes[1].o = 'cacar';
+    return sessoes;
+  }
+  // até quando ele fica: as sessões coladas contam como uma só
+  fimDaSessao(x) { let f = x; for (const o of this.s.dia.sessoes) if (o.de === f.ate) f = o; return f; }
   // sessão extra pedida pelo André (KEINGEAM.dia.extras, datas ISO): entra mesmo fora da agenda sorteada
   sessaoExtra(t) {
     for (const x of K.dia.extras || []) {
@@ -482,7 +484,7 @@ export class Keingeam {
   decidirConvite(P, it, t, ctx = {}) {
     const ocupadoCom = this.s.atividade, gosta = it === 'conviteCaca' ? 0.15 : 0;
     const quer = 0.35 + P.apreco / 80 + this.s.humor * 0.3 - P.magoa * 0.8 + gosta + (it === 'ajuda' ? 0.25 * K.jeito.leal : 0) + (ocupadoCom === 'cacar' ? 0.05 : -0.05) + (this.sorte() - 0.5) * 0.4;
-    const D = this.s.dia, sessao = D.sessoes.find((x) => t >= x.de && t < x.ate) || this.sessaoExtra(t), resta = sessao ? (sessao.ate - t) / 60e3 : 0;
+    const D = this.s.dia, na = D.sessoes.find((x) => t >= x.de && t < x.ate), sessao = na ? this.fimDaSessao(na) : this.sessaoExtra(t), resta = sessao ? (sessao.ate - t) / 60e3 : 0;
     let r = quer > 0.55 ? 'sim' : quer > 0.3 ? 'talvez' : 'nao';
     if (r !== 'nao' && resta < 12) {
       // ia sair, mas é um amigo de quem gosta e o humor deixa: fica mais um pouco (uma vez por sessão)
