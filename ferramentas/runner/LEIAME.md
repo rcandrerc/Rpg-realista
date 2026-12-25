@@ -45,9 +45,10 @@ O runner roda uma de cada vez; os freios garantem que o jogo não trava enquanto
 
 ## Modelos prontos (quando a máquina do GitHub não roda)
 
-Exportar os modelos (Chromium com WebGL por software) no runner ARM não dá: passou de 50 min e derrubou o
-runner por falta de memória (2026-11-05). O `apk.yml` exporta numa máquina do GitHub (job `modelos`). Se ela
-não roda (cota ou limite de gasto do Actions), o job `modelos-prontos` pega os modelos do ramo
+Exportar os modelos (Chromium com WebGL por software) no runner ARM dá desde 25/12: ~4 min, com 7 GB de memória livres
+(antes passava de 50 min; o que pesava era o canvas 2D na placa de vídeo simulada, agora desligado em `gerar-modelos.mjs`).
+Os modelos saem iguais aos do GitHub. O job `modelos` do `apk.yml` segue a regra dos outros: repositório público, GitHub;
+privado ou `maquina=oracle`, Oracle. Se ele falha, o job `modelos-prontos` pega os modelos do ramo
 **`modelos-prontos`**, feito numa máquina comum (x86):
 
 1. Exporte os modelos do commit da main e do commit do último build que deu certo (o que o cache tem), com
@@ -79,7 +80,7 @@ máquina de builds (`instalar-vagas.sh`, precisa de root uma vez):
 |---|---|---|
 | testes, scripts-godot, idioma, motor-teste, cecilia-conversas | vaga `aethra-testes` (`RUNNER_TESTES`); sem ela, o runner dos builds | GitHub |
 | robo, robo-celular, robo-celular-real | vaga `aethra-robo` (`RUNNER_ROBO`); sem ela, **não roda** | GitHub |
-| apk.yml job `modelos` (Chromium) | GitHub (no ARM passou de 50 min e derrubou o runner) | GitHub |
+| apk.yml job `modelos` (Chromium) | vaga dos builds (~4 min no ARM, desde 25/12) | GitHub |
 
 Mobs, Cecília e Dário rodam no servidor do jogo (outra máquina) e não usam o GitHub Actions.
 
