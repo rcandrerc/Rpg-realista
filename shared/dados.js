@@ -1960,7 +1960,13 @@ export const KEINGEAM = {
     ignorou: { a: -1, h: -0.05, m: 0.05 }, roubouKill: { a: -2, h: -0.08, m: 0.08 }, xingou: { a: -5, h: -0.2, m: 0.3 },
     deixouMorrer: { a: -4, h: -0.12, m: 0.2 }, abandonou: { a: -6, h: -0.15, m: 0.3 }, recusouSempre: { a: -0.5, h: -0.03 },
     removeu: { a: -20, h: -0.3, m: 0.6 },
+    matou: { a: -1, h: -0.06, m: 0.04 }, derrubei: { a: 0, h: 0.03 }, provocou: { a: 0 }, // guerra e provocação: faz rival, não inimizade
   },
+  // que relação é com cada um (André 25/12, shared/keingeam-relacao.js). evita: apreço até isso ou mágoa a partir disso; rival:
+  // mortes entre os dois ou provocações; amigo: apreço, sendo amigo na lista; parceiro: vezes que lutaram juntos (1 a cada 2 min);
+  // esquece: dias em que um motivo perde metade do peso; convite: quanto cada relação muda a vontade de aceitar
+  relacao: { evita: { apreco: -12, magoa: 0.5 }, rival: { mortes: 3, provoca: 4 }, amigo: 30, parceiro: 8, esquece: 10,
+    convite: { evita: -0.35, rival: -0.1, conhecido: 0, parceiro: 0.12, amigo: 0.15 }, contaMotivo: 0.6 },
   // André 2026-12-24: aceita a amizade cedo (uns 5 min fazendo algo junto, como gente que aceita quem falou com ela no jogo),
   // mas ser amigo não obriga a nada: time e ajuda continuam pelo apreço (decidirConvite)
   amizade: { zoeira: 10, aceita: 2, recusaPesa: 0.5, humorPesa: 3, desfaz: -25, desfazMagoa: 0.85, bloqueioDias: 2, entrePedidos: 3 * 60 }, // apreço p/ aceitar; abaixo de desfaz (ou mágoa alta) ele tira da lista
