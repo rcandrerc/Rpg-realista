@@ -71,6 +71,7 @@ func do_servidor(ev: Dictionary) -> void:
 	var chao := _chao_das_bases() # antes de tudo: as peças e as estacas ficam no chão novo
 	if not chao.is_empty(): # o relevo de alguma cidade mudou: o chão pintado guardado em blocos (_malha_chao) sai de novo
 		_chao_blocos.clear()
+		_terra_prontas.clear() # e a terra arada das fazendas
 	tp = _parte("b:chao", tp)
 	_estradas_do_raio()
 	tp = _parte("b:estradas", tp)
@@ -963,6 +964,7 @@ func dist_bau() -> float:
 # sólido, e cada erase varria a lista inteira comparando dicionário (~1.100 sólidos x ~100 das bases: 30 ms no PC a cada
 # base que mudava). A ordem do resto fica a mesma e os das bases entram no fim, como antes
 var _sol_por := {} # chave da base -> os sólidos dela no terreno.gd (os mesmos enquanto a base vem igual)
+var _sol_cru := {} # chave da base -> o B.sol que fez a lista de _sol_por
 var _sol_feito := false
 static func _chave_sol(s: Dictionary) -> String:
 	return "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [s.x, s.z, s.cos, s.sen, s.hw, s.hd, s.sobe, s.y1, s.base, s.R]
@@ -973,13 +975,38 @@ func _por_solidos(iguais := {}) -> bool:
 	if T == null:
 		return false
 	var por := {}
+	var cru := {}
+	var trecho := {} # chave -> [paredes iguais no começo da lista, iguais no fim]
 	var novo: Array = []
 	for B in bases:
 		var k := str(B.k)
 		var l = _sol_por.get(k) if iguais.has(k) else null
+		var cb: Array = B.get("sol", [])
+		cru[k] = cb
 		if l == null:
 			l = []
-			for s in B.get("sol", []):
+			# um prédio mexido muda poucas paredes da cidade (Galaxy A15, 2026-12-25: 38 a 52 ms por aviso, quase tudo
+			# aqui): as do começo e as do fim da lista que vieram iguais continuam os MESMOS dicionários, e o terreno só
+			# mexe nas do meio
+			var lv: Array = _sol_por.get(k, [])
+			var ca: Array = _sol_cru.get(k, [])
+			var ini := 0
+			var fim := 0
+			if lv.size() == ca.size():
+				var ate := mini(ca.size(), cb.size())
+				while ini < ate and ca[ini] == cb[ini]:
+					ini += 1
+				while fim < ate - ini and ca[ca.size() - 1 - fim] == cb[cb.size() - 1 - fim]:
+					fim += 1
+			trecho[k] = [ini, fim]
+			for i in cb.size():
+				if i < ini:
+					l.append(lv[i])
+					continue
+				if i >= cb.size() - fim:
+					l.append(lv[lv.size() - cb.size() + i])
+					continue
+				var s: Dictionary = cb[i]
 				l.append({"casa": true, "x": float(s.x), "z": float(s.z), "cos": float(s.cos), "sen": float(s.sen), "hw": float(s.hw), "hd": float(s.hd),
 					"sobe": float(s.get("sobe", 0.0)), "y1": float(s.y1), "base": float(s.get("base", 0.0)), "R": float(s.R), "da_base": true})
 		por[k] = l
@@ -989,10 +1016,12 @@ func _por_solidos(iguais := {}) -> bool:
 	_sol_areas = []
 	var vistos := {}
 	for k in por:
+		if not trecho.has(k): # a base veio igual
+			continue
 		var a: Array = _sol_por.get(k, [])
 		var b: Array = por[k]
-		if a == b:
-			continue
+		a = a.slice(trecho[k][0], a.size() - trecho[k][1])
+		b = b.slice(trecho[k][0], b.size() - trecho[k][1])
 		var em_a := {} # (o Godot acha o dicionário como chave pela identidade, não pelo conteúdo: a chave é o texto dos números)
 		for s in a:
 			em_a[_chave_sol(s)] = true
@@ -1012,6 +1041,7 @@ func _por_solidos(iguais := {}) -> bool:
 				var R: float = float(s.R) + 1.0
 				_sol_areas.append(Rect2(float(s.x) - R, float(s.z) - R, 2.0 * R, 2.0 * R))
 	_sol_por = por
+	_sol_cru = cru
 	# 2026-12-22: veio igual (a fazenda de uma cidade mudou, nenhuma parede): a lista e a grade do terreno ficam como estão
 	if novo == _sol and _sol_feito:
 		return false
@@ -1121,7 +1151,14 @@ func _por_enfeites(chao := {}) -> void:
 		var areas: Array = antes_sm.duplicate()
 		for f: Dictionary in feitas:
 			areas.append_array(f.sem_mato)
+		# a fazenda e a forja que ficaram no mesmo lugar não refazem o mato delas (2026-12-25: 25 ms de sorteio no PC a cada
+		# prédio mexido); se o relevo mudou, todas refazem
+		var sm_novo: Array = []
+		for f: Dictionary in feitas:
+			sm_novo.append_array(f.sem_mato)
 		for r: Rect2 in areas:
+			if chao.is_empty() and antes_sm.has(r) and sm_novo.has(r):
+				continue
 			m.mato.refazer_area(r.position.x, r.position.y, r.end.x, r.end.y)
 
 # o desenho de uma base: baú, forja, mesa, o nome do clã e os lotes (estacas e nome do dono)
@@ -1307,6 +1344,10 @@ func _placa(g: Dictionary, nome: String, pos: Vector3) -> Node3D:
 # entrada, no aviso das bases sem jogo rodando e no teste, sai inteira na hora (_terra_agora), como antes.
 const TERRA_QUADRO_US := 3000
 var _terras: Array = [] # contas da terra arada esperando a vez
+# a terra pronta de cada fazenda, pelo lugar dela (2026-12-25): mexer em outro prédio da cidade refazia a terra de todas as
+# fazendas (3 ms por quadro durante 1 s) e ela sumia nesse tempo. Vale até o relevo de alguma cidade mudar (do_servidor)
+var _terra_prontas := {} # "x|z|ry" -> Mesh
+const TERRA_PRONTAS_MAX := 32
 var _terra_agora := true
 
 func _terra_fazenda(raiz: Node3D, C, q: Dictionary, sem: Array) -> void:
@@ -1333,7 +1374,10 @@ func _terra_fazenda(raiz: Node3D, C, q: Dictionary, sem: Array) -> void:
 		"mx": (float(cr[0]) + float(cr[2])) / 2.0, "mz": (float(cr[1]) + float(cr[3])) / 2.0,
 		"nx": int(round((x1 - x0) * 8.0)), "nz": int(round((z1 - z0) * 12.0)), "j": 0, "ji": 0,
 		"P": PackedVector3Array(), "Co": PackedColorArray(), "U": PackedVector2Array(), "A": PackedFloat32Array(), "I": PackedInt32Array()}
-	if _terra_agora:
+	tf.lugar = "%s|%s|%s" % [q.x, q.z, q.get("ry", 0.0)]
+	if _terra_prontas.has(tf.lugar):
+		_terra_no(tf, _terra_prontas[tf.lugar])
+	elif _terra_agora:
 		_terra_passo(tf, -1)
 	else:
 		_terras.append(tf)
@@ -1454,6 +1498,10 @@ static func _terra_normais(tf: Dictionary, arr: Array) -> void:
 
 func _terra_no(tf: Dictionary, malha: Mesh) -> void:
 	var C = tf.C
+	if tf.has("lugar"):
+		if _terra_prontas.size() >= TERRA_PRONTAS_MAX:
+			_terra_prontas.clear()
+		_terra_prontas[tf.lugar] = malha
 	var mi := MeshInstance3D.new()
 	mi.name = "TerraFazenda"
 	mi.mesh = malha

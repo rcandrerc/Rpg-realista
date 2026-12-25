@@ -80,6 +80,42 @@ func _initialize() -> void:
 		if o[3] > 3.0:
 			subiu = true
 	ok(subiu, "alguma peça está em cima de parede (o teste mexe no topo de verdade)")
+	# a parede que veio igual é a MESMA de antes no terreno (2026-12-25: refazer todas as da cidade custava 38 a 52 ms no
+	# A15 a cada prédio mexido), com outra no começo, no meio ou no fim da lista mudando; e os números são os do aviso
+	var ps: Array = []
+	for i in 6:
+		ps.append(parede(cx + 6.0 * i, cz + 30.0, 2.0 + i))
+	var nova := parede(cx + 50.0, cz + 30.0, 9.0)
+	BC.bases = [{"k": "c2", "x": cx + 25.0, "z": cz + 30.0, "sol": ps}]
+	BC._por_solidos()
+	for caso in [["começo", 0], ["meio", 3], ["fim", 5]]:
+		for jeito in ["troca", "tira", "põe"]:
+			var antes: Array = BC._sol_por.c2.duplicate()
+			var l: Array = ps.duplicate(true)
+			if jeito == "troca":
+				l[caso[1]] = nova
+			elif jeito == "tira":
+				l.remove_at(caso[1])
+			else:
+				l.insert(caso[1], nova)
+			BC.bases = [{"k": "c2", "x": cx + 25.0, "z": cz + 30.0, "sol": l}]
+			BC._por_solidos()
+			var feitas: Array = BC._sol_por.c2
+			var novas := 0
+			var certo: bool = feitas.size() == l.size() and M.terreno.solidos.slice(-l.size()) == feitas
+			for i in feitas.size():
+				var era := false
+				for a in antes:
+					if is_same(a, feitas[i]):
+						era = true
+				if not era:
+					novas += 1
+				for c in l[i]:
+					if not is_equal_approx(float(l[i][c]), float(feitas[i][c])):
+						certo = false
+			ok(certo and novas == (0 if jeito == "tira" else 1), "%s no %s: as outras paredes são as mesmas, números certos (%d nova)" % [jeito, caso[0], novas])
+			BC.bases = [{"k": "c2", "x": cx + 25.0, "z": cz + 30.0, "sol": ps}]
+			BC._por_solidos()
 	print("SOLIDOS_BASE_AREAS só as áreas %.1f ms, todos %.1f ms" % [t_areas / 1000.0, t_tudo / 1000.0])
 	print("SOLIDOS_BASE_AREAS falhas=%d" % falhas)
 	quit(1 if falhas else 0)
