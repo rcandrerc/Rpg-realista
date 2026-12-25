@@ -1360,6 +1360,7 @@ export const Cla = {
       const volta = m.time && agora - m.time < CLA.voltaTime * 1000; delete m.time;
       if (!volta || a.morto) continue;
       if (!(a.time && a.time === j.time)) { if (a.time) this.sairDoTime(a, `${x.AMIGA.nome} saiu do time`); if (!x.entrarTimeAmiga(a, j)) continue; }
+      if (a.corrida && a.corrida === j.corrida) continue; // está com ele na dungeon: fica lá dentro
       if (novos.has(m.id) || Math.hypot(a.x - j.x, a.z - j.z) > 40) {
         const ang = Math.random() * Math.PI * 2, X = j.x + Math.sin(ang) * 2.5, Z = j.z + Math.cos(ang) * 2.5;
         Object.assign(a, { x: X, z: Z, y: fundoAgua(X, Z) > 0.05 ? Math.max(this.terreno.altura(X, Z), j.y) : this.terreno.altura(X, Z), vx: 0, vz: 0, vy: 0, bordo: null });

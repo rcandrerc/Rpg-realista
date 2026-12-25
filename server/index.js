@@ -501,6 +501,7 @@ class SalaClareira extends Room {
     { const v = this.sim.plantioParaSalvar(); if (v) contas.gravarMundo('plantadas', v); } // árvores plantadas (só quando mudou)
     { const v = this.sim.packsBaseParaSalvar(); if (v) contas.gravarMundo('packs_base', v); } // packs na terra do clã (só quando mudou)
     salvarTimes();
+    salvarCorridas();
   }
 
   // Igual a onMessage, mas descarta o que passar do limite (cliente alterado inundando o servidor)
@@ -633,6 +634,9 @@ class SalaClareira extends Room {
     this.sim.adicionarJogador(client.sessionId, nome, conta?.visual || opcoes?.visual, { podeCriar, aparencia: conta?.aparencia || opcoes?.aparencia, progresso: conta?.progresso, testador: !!conta?.testador, conta: conta?.id ?? null, robo: !!conta?.robo, combateTeste: conta?.combateTeste || false });
     // caiu, deslogou ou o servidor reiniciou: volta para a vaga guardada no time (TIME.ausencia, André 2026-11-30)
     if (conta && !velhos.length) { try { this.sim.voltarAoTime(this.sim.jogadores.get(client.sessionId), timesGravados()); } catch (e) { console.warn('voltar ao time:', e.message); } }
+    for (const id of velhos) this.sim.passarTime(id, client.sessionId);
+    // caiu com a dungeon aberta: volta para a corrida, no mesmo lugar (shared/corrida.js, André 2026-12-25)
+    if (conta) { try { for (const id of velhos) this.sim.ausentarDaCorrida(this.sim.jogadores.get(id)); this.sim.voltarACorrida(this.sim.jogadores.get(client.sessionId), corridasGravadas()); } catch (e) { console.warn('voltar à dungeon:', e.message); } }
     // voltou de uma queda (a conta saiu há pouco): o caminho que andou sem internet vale
     if (conta && saidas.has(conta.id)) { const seg = (Date.now() - saidas.get(conta.id)) / 1000; saidas.delete(conta.id); const info = montSaida.get(conta.id); montSaida.delete(conta.id); this.sim.folgaDaQueda(client.sessionId, seg < 120 ? seg : 0, info?.mont, info?.semGuerra); }
     if (conta) { const l = contas.loteDoDono('c' + conta.id); this.sim.esquecerLotesDe('c' + conta.id, l?.id); if (l) this.sim.carregarLotes([l]); } // o lote dele como está no banco
@@ -647,7 +651,7 @@ class SalaClareira extends Room {
       if (podeCriar || !j) { client.send('leveErro', 'Crie o personagem no jogo primeiro'); } else { j.leve = true; client.userData.leveT = 0; client.send('leveMapa', this.sim.leveMapa(j)); }
     }
     if (podeCriar) this.sim.definirCriando(client.sessionId, true);
-    else if (luta) this.sim.porLuta(client.sessionId, luta); // voltou no meio da luta: sem proteção de entrada
+    else if (luta) { this.sim.porLuta(client.sessionId, luta); const jl = this.sim.jogadores.get(client.sessionId); if (jl?.dgVoltou) this.sim.mostrarCorrida(jl, false); } // voltou no meio da luta: sem proteção de entrada
     else if (!client.userData?.leve) this.sim.protegerEntrada(client.sessionId); // carregando o jogo: fora da luta até o app dizer 'entrei' (ENTRADA_SEGURA, André 2026-12-05)
     // Cecília (André 2026-11-09): entra na sala junto com o dono (as contas de teste do André; sem contas, o primeiro
     // que entra) e sai quando ele sai. O terreno dela vem do banco do jeito que está (outra sala pode ter mexido).
@@ -668,6 +672,7 @@ class SalaClareira extends Room {
     if (j.troca) this.sim.fecharTroca(j.troca, `${j.nome} perdeu a conexão: a troca foi desfeita`);
     this.sim.folgaDaQueda(id, (Date.now() - ultimaNoticia(this.sim, j)) / 1000);
     this.visao.esquecer(id);
+    this.sim.religouNaCorrida(j); // entrou na dungeon com a internet caída: o app não soube
     this.sim.avisarProg(j);
     if (j.time) this.sim.enviarTime(j.time);
     this.sim.enviarAmigos(j);
@@ -925,6 +930,22 @@ function salvarTimes() {
   const lista = [...vivos, ...timesBoot.filter((T) => Date.now() - T.t < TIME.ausencia * 1000 && !T.membros.some((c) => ja.has(c)))];
   const txt = JSON.stringify(lista); if (txt === timesUltimo) return;
   timesUltimo = txt; contas.gravarMundo('times', lista);
+}
+
+// Corridas de dungeon gravadas (André 2026-12-25): o reinício do servidor no meio da dungeon não perde a corrida nem o passe;
+// quem entra até TIME.ausencia s depois volta para dentro dela com o time (shared/corrida.js voltarACorrida)
+let corridasBoot = null, corridasUltimo = '';
+function corridasGravadas() {
+  if (!contas) return null;
+  if (!corridasBoot) { const v = contas.lerMundo('corridas'); corridasBoot = Array.isArray(v) ? v : []; corridasUltimo = JSON.stringify(corridasBoot); }
+  return corridasBoot;
+}
+function salvarCorridas() {
+  if (!contas) return;
+  const agora = Date.now(), lista = [...salas].flatMap((s) => s.sim.corridasParaSalvar());
+  lista.push(...corridasGravadas().filter((S) => S?.aus?.some((e) => e.ate > agora))); // as que ninguém retomou ainda
+  const txt = JSON.stringify(lista); if (txt === corridasUltimo) return;
+  corridasUltimo = txt; contas.gravarMundo('corridas', lista);
 }
 
 const app = express();

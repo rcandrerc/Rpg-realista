@@ -653,6 +653,7 @@ export class Simulacao {
   }
   removerJogador(id) {
     const j = this.jogadores.get(id);
+    this.ausentarDaCorrida(j); // a corrida da dungeon espera a volta dele (shared/corrida.js, André 2026-12-25)
     if (j?.pvp) this.sairArena(j, 'saiu'); // Arena PvP: volta para o lugar de antes (a conta guarda esse)
     if (this.filaPvp) this.filaPvp = this.filaPvp.filter((f) => f.id !== id);
     if (j?.troca) this.fecharTroca(j.troca, `${j.nome} saiu do jogo: a troca foi desfeita`);
@@ -684,9 +685,11 @@ export class Simulacao {
     if (L.dots.length) j.dots = L.dots.map((d) => ({ ...d, ate: d.ate + this.tempo }));
     for (const e of this.inimigos) if (e.atacantes?.has(L.id)) e.atacantes.add(id); // a XP do que ele já bateu
   }
-  trocarSessao(velho, novo) {
+  // o time passa antes de os recrutas entrarem (server/index.js onJoin): com o herói novo ainda sem time, o recruta com a
+  // marca de volta (m.time) saía do time velho e abria outro só com ele, e o líder aliado ficava para trás (André 2026-12-25)
+  passarTime(velho, novo) {
     const v = this.jogadores.get(velho), n = this.jogadores.get(novo);
-    if (!v || !n || velho === novo) return false;
+    if (!v || !n || velho === novo) return;
     const T = v.time;
     if (T && !n.time) {
       T.membros = T.membros.map((k) => (k === velho ? novo : k));
@@ -694,6 +697,11 @@ export class Simulacao {
       n.time = T; v.time = null;
       this.mudouTime(T);
     }
+  }
+  trocarSessao(velho, novo) {
+    const v = this.jogadores.get(velho), n = this.jogadores.get(novo);
+    if (!v || !n || velho === novo) return false;
+    this.passarTime(velho, novo);
     for (const ctx of this.amigosIa) {
       const falava = ctx.amigaFalam?.delete(velho);
       if (falava) ctx.amigaFalam.add(novo);
@@ -1092,7 +1100,7 @@ export class Simulacao {
     j.entrandoAte = this.tempo + ENTRADA_SEGURA.max;
     j.entradaLugar = { x: j.x, z: j.z };
   }
-  soltarEntrada(id) { const j = this.jogadores.get(id); if (j) j.entrandoAte = 0; }
+  soltarEntrada(id) { const j = this.jogadores.get(id); if (!j) return; j.entrandoAte = 0; if (j.dgVoltou) this.mostrarCorrida(j); }
   entrando(o) { return o?.tipo === 'jogador' && o.entrandoAte > this.tempo; } // (ehAlvo repete esta conta: mudou aqui, muda lá)
   // Sobe ou desce da montaria (teste: por enquanto todo jogador tem o lobo)
   montar(id) {
@@ -1990,8 +1998,11 @@ export class Simulacao {
       if (G === DUNGEON_MONTANHA && !liberado(j.prog, '1e')) { aviso(textoNevoa(j.prog, '1e')); return false; } // progressão (André 2026-11-10)
       // Dungeons de Aethra (André 2026-12-03): só o LÍDER do time paga o passe e abre a corrida do time; quem estava no
       // time quando ele abriu entra (e volta a entrar) de graça enquanto a corrida durar. Time de até CORRIDA.grupoMax.
-      const doTime = this.corridaDoTime(j);
+      // uma corrida velha ainda aberta em OUTRA dungeon (ou de antes da missão de aliado de agora) não é a deste selo: antes ela
+      // puxava o time de volta para lá, com o grupo velho, e quem veio para a missão nova era expulso (André 2026-12-25)
+      const aberta = this.corridaDoTime(j), velha = aberta && (aberta.dg !== G.id || this.passeMissaoRep?.(j, G)) ? aberta : null, doTime = velha ? null : aberta;
       if (!doTime) {
+        if (p?.repA) this.voltaRecrutasRep?.(j, p.repA); // os recrutas que ficaram de fora do time
         const mot = this.motivoCorrida(j); if (mot) { aviso(mot); return false; }
         const pk = G.passe.k, daMissao = this.passeMissaoRep?.(j, G); // missão do dia de clã aliado: o líder aliado abre o selo (shared/reputacao.js)
         if (daMissao) aviso('O líder aliado abre o selo para a missão');
@@ -2002,6 +2013,7 @@ export class Simulacao {
             : `Precisa do ${ITENS[pk].nome}. Faça numa bancada de trabalho. Só o líder do time paga`);
           return false;
         } else tirar(p.mochila, pk, 1);
+        if (velha) { this.largarCorrida(velha, j); if (p.repA) this.voltaRecrutasRep?.(j, p.repA); }
         const Cr = this.abrirCorrida(j, G);
         if (daMissao && Cr) this.abriuMissaoRep?.(j, Cr);
         if (Cr) this.entrarNaDungeon(Cr, j); // mundo separado: o time inteiro aparece no salão 1 (shared/corrida.js)
