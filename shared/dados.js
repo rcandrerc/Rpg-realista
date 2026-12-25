@@ -2000,7 +2000,7 @@ export const KEINGEAM = {
     // `reserva` = ouro que sobra ao comprar página da mochila; `guarda` = material útil, vai para o Baú do Clã quando enche ou passa de `pilhas`
     // (`obra`: fica com ele na sessão de cidade), sem baú vende o que passa de `sobra`; leilao: peça de raridade >= `raro` e
     // Tomo, até `longe` m, uma ida a cada `cada` min, desiste em `desiste` min; `tomoAFrente` = guarda Tomo até tantos níveis além do próximo; teto/tetoObra: o Baú do Clã com isso de um material (de obra) já basta, o resto ele vende
-    bolsa: { ligado: true, cada: 20, ganho: 0.01, livres: 6, minimo: 5, tralha: 14, pocoes: 4, leva: 4, teto: 200, tetoObra: 600, pilhas: 12, gasta: 0.3, reserva: 200, sobra: 50, tomoAFrente: 1,
+    bolsa: { ligado: true, cada: 20, ganho: 0.01, livres: 6, minimo: 5, tralha: 14, pocoes: 4, leva: 4, alivia: 4, teto: 200, tetoObra: 600, pilhas: 12, gasta: 0.3, reserva: 200, sobra: 50, tomoAFrente: 1,
       vende: ['milho', 'abobora', 'batata', 'tomate', 'cenoura', 'rabanete', 'carne', 'peixe', 'lambari', 'tilapia', 'traira', 'sardinha', 'robalo', 'garoupa', 'maca', 'resina'],
       guarda: ['couro', 'tecido', 'fragmento', 'cristal', 'minerio_ferro', 'minerio_cobre', 'barra_ferro', 'barra_cobre', 'barra_aco', 'carvao', 'lenha', 'pedra', 'selo_partido', 'catalisador_memoria',
         'selo_raro', 'selo_epico', 'selo_lendario', 'selo_mitico', 'runa_rara', 'runa_epica', 'runa_lendaria', 'runa_mitica'],
@@ -2013,6 +2013,12 @@ export const KEINGEAM = {
     // `semAcertar` s sem acertar; quem ele derrubou fica `deixa` min em paz
     guerra: { ligado: true, colado: 14, ve: 45, larga: 60, vida: 0.6, acima: 4, abaixo: 20, semAcertar: 20, deixa: 10 },
     viagem: { longe: 300, ganho: 250, bolso: 0.1, ouroM: 0.25, espera: 60 },
+    // caçar nas ilhas do nível dele (shared/keingeam-ilhas.js, André 25/12): sai quando a ilha tem campo `melhor` níveis acima do
+    // de casa e a mochila tem `livres` lugares (o campo lá fica `abaixo` níveis abaixo dele, ou é o que a Guilda pede); totem com taxa até `bolso` do ouro, senão a nado (cada m de água pesa `nadoM`);
+    // fica até `fica` min, volta com `cheia` lugares, `mortes` quedas (só tenta de novo em `medo` min) ou na hora da cidade;
+    // terras: 2 Ilha do Meio, 3 Aurora; passos: onde procura o estreito [x0, x1, z0, z1]
+    ilhas: { ligado: true, terras: [2, 3], nomes: { 1: 'Vael', 2: 'Ilha do Meio', 3: 'Aurora' }, melhor: 4, abaixo: 10, livres: 12, cheia: 3, bolso: 0.2, nadoM: 4, fica: 120, descansa: 10, mortes: 4, medo: 180, desiste: 20,
+      passos: { '1>2': [1400, 2200, -60, 330], '2>3': [1400, 2200, 250, 900] } },
     // reforço e evolução das peças dele (parte 5, shared/keingeam-forja.js): `ate` = até quanto reforça em cada raridade; gasta por
     // tentativa até `parte` do ouro acima da `reserva`; destrói peça que sobra até a raridade `destroiAte` quando precisa do
     // catalisador; vai evoluir na vila até `longe` m
@@ -2020,10 +2026,10 @@ export const KEINGEAM = {
     // missões dele (parte 6, shared/keingeam-missoes.js): `max` min por tarefa do dia (passou, só amanhã; faltou material ou ouro, tenta de novo em `volta` min); `vigor` = para de
     // plantar, pescar e coletar abaixo disso; reação = s para puxar o peixe; rep* = Caçada ou Dungeon de clã aliado (a Dungeon só `repDg` níveis acima dela; quantas por dia, do Nv
     // `repNv`, tenta a cada `repCada` min)
-    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 700, muralLonge: 2500, desiste: 8, reacao: 0.5, repDia: 1, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20 },
+    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 2000, muralLonge: 2500, desiste: 8, reacao: 0.5, repDia: 2, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20, plantaRaio: 64 }, // plantaRaio: até onde procura lugar de árvore na cidade dele (m)
     // dungeon e boss dele (parte 7, shared/keingeam-dungeon.js), um de cada por dia: `margem` = níveis acima da dungeon para ir
     // sozinho (cada recruta tira `porRecruta`); perdeu, a margem daquela sobe `perdeu` (até `margemMax`); desiste do caminho em `desiste` min; teto/tetoObra: o Baú do Clã com isso de um material (de obra) já basta, o resto ele vende
-    dungeon: { ligado: true, cada: 60, longe: 1500, margem: 12, porRecruta: 3, perdeu: 3, margemMax: 20, desiste: 25, descansa: 0.7, pocao: 0.4, rota: 1.5, preso: 5, teima: 20,
+    dungeon: { ligado: true, cada: 60, longe: 1500, margem: 12, porRecruta: 3, perdeu: 3, margemMax: 20, desiste: 25, descansa: 0.7, pocao: 0.4, mana: 0.25, rota: 1.5, preso: 5, teima: 20,
       boss: { ligado: true, margem: 14, mortes: 2, max: 30, semAvanco: 5 } },
     // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
     // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
@@ -2035,6 +2041,7 @@ export const KEINGEAM = {
     campoLonge: 260, campoAcima: 0, presaAcima: 1, // campo até campoLonge m e até campoAcima nível acima do dele; monstro até presaAcima acima
     testaArma: { troca: 6, min: 12, morte: 0.8, refaz: 8 }, // `morte` = abates/min que cada morte tira da nota; `refaz` mortes num dia: testa de novo; no começo alterna espada e cajado a cada troca min de jogo; com min min de cada, fica com a que rendeu mais (abates/min, mortes pesam)
     reto: { ate: 45, volta: 3 }, // alvo a até 45 m (dentro da cidade) e caminho 3x mais longo (+10 m): vai reto
+    skillCada: 1.2, // s entre uma skill da barra e a próxima
     alvoLonge: 45, semAcertar: 25, quieto: 5, solta: 15, semRota: 30, perigo: { vezes: 2, min: 60, raio: 40 }, // m: bicho mais longe que isso ele esquece; s sem conseguir acertar o mesmo bicho: larga; min parado à toa: solta tudo e caça por `solta` min; min que esquece um lugar sem caminho
     freio: { mortes: 3, janela: 20, desce: 3, max: 15 }, // tantas mortes em `janela` min no campo: caça `desce` níveis abaixo
     trava: { seg: 15, raio: 1.5, pulo: 5, desiste: 3, perto: 15 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos

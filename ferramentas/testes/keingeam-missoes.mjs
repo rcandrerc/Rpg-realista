@@ -2,6 +2,7 @@
 // Uso: node ferramentas/testes/keingeam-missoes.mjs
 import { ok, K, mundo, cidadePronta } from './_keingeam-mundo-base.mjs';
 import { REPUTACAO } from '../../shared/index.js';
+import { terraId } from '../../shared/rota.js';
 
 const caca = () => { const W = mundo(); const x = W.sessao(); x.o = 'cacar'; x.ate = x.de + 10 * 3600e3; W.entrar(); return W; };
 const diz = (W, r) => W.k.cab.s.log.some((l) => r.test(l.texto));
@@ -16,7 +17,7 @@ const conta = (W, extra = '') => console.log(W.k.cab.s.log.slice(-25).map((l) =>
   ok(n.arvores >= 4 && diz(W, /plantou/), `plantou as árvores da diária (${n.arvores}/4)`);
   ok(n.peixes >= 5, `pescou os peixes da diária (${n.peixes}/5)`);
   ok(n.coleta >= 15, `cortou e minerou (${n.coleta}/15)`);
-  ok(p.diarias?.b === 1 && diz(W, /recebeu/), `recebeu as diárias e o bônus (${p.diarias?.r})`);
+  ok(p.diarias?.b === 1 && diz(W, /diária feita: Plante/), `recebeu as diárias e o bônus (${p.diarias?.r})`);
   if (process.exitCode) conta(W);
 }
 // 2) guilda: pega contratos no mural da Casa do Comércio da cidade e recebe o que terminou
@@ -41,4 +42,28 @@ const conta = (W, extra = '') => console.log(W.k.cab.s.log.slice(-25).map((l) =>
   ok(Object.values(p.repM?.f || {})[0] === 'ok' && !p.repA && !j.time, `cumpriu a Caçada (${JSON.stringify(p.repM)}) e o time desfez`);
   ok(soma() > 0, `ganhou ${soma()} de reputação`);
   if (process.exitCode) conta(W, JSON.stringify(p.repA));
+}
+// 4) ilhas do nível dele (25/12: ia do Nv 48 ao 76 caçando em Vael, e o contrato e a Prova da Guilda pedem bicho da faixa dele)
+{
+  const W = caca(), j = W.k.j, p = j.prog, S = W.s; W.k.repT = Infinity; for (const m of ['bolsaKeingeam', 'missoesKeingeam', 'dungeonKeingeam', 'bossKeingeam']) S[m] = () => false;
+  p.nivel = 76; S.aplicarStatus(j); j.vida = j.vidaMax; p.paginas = 4; while (p.mochila.length < 120) p.mochila.push(null);
+  ok(S.campoIlhaKeingeam(j)?.nivel === 66, `sem contrato, o campo com folga (Nv ${S.campoIlhaKeingeam(j)?.nivel})`);
+  p.guilda = { r: 0, pg: 60, pv: 1 }; S.guildaDe(j);
+  const D = S.destinoIlhaKeingeam(j, W.k.relogio());
+  ok(D.guilda && D.nv >= 70 && D.nv <= 76, `com a Prova aceita, um campo da faixa dele (Nv ${D.nv})`);
+  W.k.faixaT = W.k.relogio() + 1e6; ok(S.destinoIlhaKeingeam(j, W.k.relogio()).nv === 66, 'caiu demais lá: volta ao campo com folga por um tempo'); W.k.faixaT = 0;
+  j.x = 1700; j.z = 100; j.y = S.terreno.altura(j.x, j.z); j.leveRota = null; j.vidaMax = j.vida = 1e9; W.k.ilhaT = 0;
+  const terra = () => terraId(j.x, j.z);
+  let ilha2 = false, chegou = false;
+  for (let m = 0; m < 200 && !chegou; m++) { W.k.cab.s.atividade = 'cacar'; j.vida = 1e9; W.segundos(5); if (terra() === 2) ilha2 = true; chegou = !!W.k.ilha?.chegou; }
+  ok(ilha2 && chegou && terra() === 3, 'atravessou os dois estreitos a nado e chegou em Aurora');
+  ok((p.totens || []).includes('ilha'), 'tocou o totem da Ilha do Meio no caminho');
+  W.k.cab.s.atividade = 'cidade'; for (let m = 0; m < 60 && terra() !== 1; m++) { j.vida = 1e9; W.segundos(5); }
+  ok(!W.k.ilha && terra() === 1, 'na hora da cidade volta para casa');
+  if (process.exitCode) conta(W, JSON.stringify(W.k.ilha));
+}
+// 5) planta na terra da cidade dele, longe das fazendas, e a árvore fica na borda
+{
+  const W = caca(), j = W.k.j, { B } = cidadePronta(W, [['armazem', 20, 0, 3]], 32), q = W.s.quadradoCidadeKeingeam(j, 'betula');
+  ok(q && Math.hypot(q.x - B.x, q.z - B.z) > 20, `achou lugar para plantar na cidade dele (a ${q && Math.round(Math.hypot(q.x - B.x, q.z - B.z))} m do centro)`);
 }

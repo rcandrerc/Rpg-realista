@@ -129,15 +129,28 @@ export const KeingeamCidade = {
     const guarda = CLA.niveis[(j.prog.cla?.nv || 1) + 1]?.mat?.[mat] || 0, q = Math.min(n - contar(j.prog.mochila, mat), contar(itens, mat) - guarda);
     if (q < 1) return null;
     return this.noBauKeingeam(j, B, 'pega:' + mat, `pega ${q} ${mat} no Baú do Clã`, () => {
-      const i = this.bauDoCla({ conta: j.conta }).itens.findIndex((o) => o?.k === mat); if (i >= 0) this.bau(K.id, { cla: 1, acao: 'tirar', i, n: q });
+      const i = this.bauDoCla({ conta: j.conta }).itens.findIndex((o) => o?.k === mat); if (i >= 0) { this.bau(K.id, { cla: 1, acao: 'tirar', i, n: q }); (this.kein.pegou ||= {})[mat] = this.agoraKein(); }
     });
+  },
+  // Baú do Clã cheio: tira umas pilhas do material que mais sobra (acima do teto e do que o próximo nível do clã pede) para
+  // vender no ferreiro. false = nada sobrando ou mochila sem lugar
+  aliviaBauKeingeam(j) {
+    const S = K.jogo.bolsa, itens = this.bauDoCla?.({ conta: j.conta })?.itens || [], pede = CLA.niveis[(j.prog.cla?.nv || 1) + 1]?.mat || {};
+    const sobra = (m) => contar(itens, m) - Math.max(pede[m] || 0, S.obra.includes(m) ? S.tetoObra : S.teto);
+    const m = S.guarda.slice().sort((a, b) => sobra(b) - sobra(a))[0]; let n = 0;
+    for (let v = 0; v < S.alivia && sobra(m) > 0 && j.prog.mochila.filter((o) => !o).length > 1; v++) {
+      const i = itens.findIndex((o) => o?.k === m), antes = sobra(m); this.bau(K.id, { cla: 1, acao: 'tirar', i, n: Math.min(itens[i].n || 1, antes) }); if (sobra(m) >= antes) break; n += antes - sobra(m);
+    }
+    if (n) this.kein.cab.anotar(this.agoraKein(), 'cidade', `Baú do Clã cheio: tirou ${n} ${m} que sobra para vender`);
+    return n > 0;
   },
   // guarda no Baú do Clã tudo o que tem desse item na mochila
   guardarKeingeam(j, B, mat) {
-    const naMo = contar(j.prog.mochila, mat);
+    const naMo = contar(j.prog.mochila, mat), k = this.kein; if (this.agoraKein() < (k.bauCheioT || 0)) return null;
     return this.noBauKeingeam(j, B, 'guarda:' + mat, `guarda ${naMo} ${mat} no Baú do Clã`, () => {
       const l = j.prog.mochila.map((o, i) => (o?.k === mat ? i : -1)).filter((i) => i >= 0);
       if (l.length) this.bau(K.id, { cla: 1, acao: 'guardar', lista: l });
+      if (contar(j.prog.mochila, mat) >= naMo && !this.aliviaBauKeingeam(j)) k.bauCheioT = this.agoraKein() + 60 * 60e3; // cheio: não fica plantado tentando (simulado 25/12)
     });
   },
   // consegue `n` de um item na mochila do jeito que o jogador consegue: juntar (lenha, pedra, minério) ou fundir (barra de
@@ -249,7 +262,10 @@ export const KeingeamCidade = {
       if (Fo.comb && Fo.comb.k !== 'lenha') forno({ acao: 'tirar', lugar: 'comb' });
       const L = FORNALHA.receitas.lenha;
       if (!p.fornosPub[E.id].comb) forno({ acao: 'por', lugar: 'comb', i: slot('lenha'), n: Math.ceil(nC * L.dur / FORNALHA.combustivel.lenha) + 1 });
-      if (slot('lenha') >= 0) forno({ acao: 'por', lugar: 'ent', i: slot('lenha'), n: nC * L.usa });
+      for (let q = nC * L.usa; q > 0 && slot('lenha') >= 0;) { // a lenha em mais de uma pilha (simulado 25/12: punha só o resto da 1ª, não dava 1 carvão, tirava e punha de novo 2.983 vezes)
+        const antes = mo('lenha'); forno({ acao: 'por', lugar: 'ent', i: slot('lenha'), n: q });
+        const foi = antes - mo('lenha'); if (foi <= 0) break; q -= foi;
+      }
       return { o: 'carvao', texto: 'queima lenha para fazer carvão' };
     }
     if (Fo.comb && (quer || Fo.comb.k !== 'carvao')) forno({ acao: 'tirar', lugar: 'comb' });

@@ -4,13 +4,13 @@
 // - Guilda (Nv 30): pega no mural (Casa do Comércio) os contratos que sabe fazer, recebe, e faz a Prova quando os pontos enchem
 // - Reputação: aceita a Caçada ou a Dungeon do dia de um clã aliado; o líder bot vai junto (a Dungeon: shared/keingeam-dungeon.js)
 // Fora do cérebro único, como o resto dele: não importa amiga.js, regra-bot.js, cla.js nem revanche.js.
-import { KEINGEAM, DUNGEONS, DIARIAS, GUILDA, CLAS_NPC, REPUTACAO, PESCA, LOJA, ITENS, FERRAMENTAS_FAZENDA, PLANTIO, precoLoja } from './dados.js';
+import { KEINGEAM, DUNGEONS, DIARIAS, GUILDA, CLAS_NPC, REPUTACAO, PESCA, LOJA, ITENS, FERRAMENTAS_FAZENDA, PLANTIO, ARVORES_PLANTIO, precoLoja } from './dados.js';
 import { contar, vigorAgora } from './progresso.js';
 import { noLago } from './relevo.js';
 
 const K = KEINGEAM, O = () => K.jogo.missoes;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const SABE = ['caca', 'coleta', 'pesca']; // contratos da guilda que ele faz sozinho
+const SABE = ['caca', 'coleta', 'pesca', 'elite']; // contratos da guilda que ele faz sozinho
 
 export const KeingeamMissoes = {
   // true = cuidou de uma missão neste passo (a caça espera)
@@ -27,12 +27,16 @@ export const KeingeamMissoes = {
   },
   // recebe o que está pronto (diárias e contratos)
   receberKeingeam(j, t) {
-    const k = this.kein, ouro = j.prog.ouro | 0; let n = 0;
+    const k = this.kein;
     if (!O()?.ligado || t - (k.recebeT || -1e12) < O().cada * 1000) return; k.recebeT = t;
-    for (const D of this.diariasInfo(j)?.l || []) if (D.n >= D.t && !D.r) { this.diaria(K.id, { acao: 'receber', id: D.id }); n++; }
-    for (const C of this.guildaInfo(j)?.l || []) if (C.e === 'feito') { this.guilda(K.id, { acao: 'receber', id: C.id }); n++; }
-    if (n) k.cab.anotar(t, 'missao', `recebeu ${n} ${n === 1 ? 'missão' : 'missões'} (+${(j.prog.ouro | 0) - ouro} de ouro)`);
+    for (const D of this.diariasInfo(j)?.l || []) if (D.n >= D.t && !D.r) { this.diaria(K.id, { acao: 'receber', id: D.id }); this.contaMissaoKeingeam(t, 'diaria', `diária feita: ${DIARIAS.lista.find((o) => o.id === D.id)?.txt || D.id}`); }
+    for (const C of this.guildaInfo(j)?.l || []) if (C.e === 'feito') { this.guilda(K.id, { acao: 'receber', id: C.id }); this.contaMissaoKeingeam(t, 'guilda', `contrato da Guilda feito: ${C.txt}`); }
+    const r = j.prog.guilda?.r | 0; if (k.rankG !== undefined && r > k.rankG) this.contaMissaoKeingeam(t, 'prova', `venceu a Prova da Guilda: agora é rank ${GUILDA.ranks[r].r}`); k.rankG = r;
+    // a missão do clã aliado: a que aceitou acabou (prog.repM.f = { clã: 'ok' ou outro motivo })
+    if (k.repDe && !j.prog.repA) { const f = this.feitasHojeRep(j).f?.[k.repDe.c]; this.contaMissaoKeingeam(t, f === 'ok' ? 'reputacao' : 'reputacaoFalhou', `missão de reputação ${f === 'ok' ? 'cumprida' : `não cumprida (${this.feitasHojeRep(j).m?.[k.repDe.c] || 'sem motivo'})`}: ${k.repDe.txt}`); k.repDe = null; }
   },
+  // quantas de cada tipo ele já fez (vai no save da cabeça: s.fez), e a linha no registro
+  contaMissaoKeingeam(t, tipo, texto) { const F = (this.kein.cab.s.fez ||= {}); F[tipo] = (F[tipo] | 0) + 1; this.kein.cab.anotar(t, 'missao', texto); },
   // no mural: pega contratos (até o máximo de uma vez) e a Prova do rank
   guildaKeingeam(j, t) {
     const k = this.kein, I = this.guildaInfo(j); if (!I || t < (k.muralT || 0)) return null;
@@ -45,6 +49,7 @@ export const KeingeamMissoes = {
       if (!k.muralDesde) k.muralDesde = t;
       if (t - k.muralDesde > O().desiste * 60e3) { k.muralT = t + 3600e3; k.muralDesde = 0; return null; } // não achou o caminho: mais tarde
       if (!j.leveRota || k.noAlvo !== 'mural') { k.noAlvo = 'mural'; this.leveIrKein(j, M); }
+      this.teimaKeingeam(j, M, (x, z) => dist({ x, z }, M) < 4);
       return { o: 'irMural', texto: 'vai ao mural da Guilda' };
     }
     if (j.leveRota) this.leveParar(K.id, null);
@@ -93,17 +98,27 @@ export const KeingeamMissoes = {
       const i = LOJA.map((o, n) => [o, n]).filter(([o]) => PLANTAVEIS.includes(o.k)).sort((a, b) => precoLoja(a[0], p.nivel) - precoLoja(b[0], p.nivel))[0]; if (!i) return null;
       if ((p.ouro | 0) < precoLoja(i[0], p.nivel) * D.n + O().reserva) return null;
       const N = this.pertoFuncaoKeingeam(j, 'loja'); if (!N) return null;
-      if (!this.pertoDaLoja(j)) { if (!j.leveRota || k.noAlvo !== 'loja') { k.noAlvo = 'loja'; this.leveIrKein(j, N); } return { o: 'irLoja', texto: `vai comprar semente com ${N.nome.split(',')[0]}` }; }
+      if (!this.pertoDaLoja(j)) { if (!j.leveRota || k.noAlvo !== 'loja') { k.noAlvo = 'loja'; this.leveIrKein(j, N); } this.teimaKeingeam(j, N, (x, z) => dist({ x, z }, N) < 3); return { o: 'irLoja', texto: `vai comprar semente com ${N.nome.split(',')[0]}` }; }
       if (j.leveRota) this.leveParar(K.id, null);
       this.item(K.id, { acao: 'comprar', i: i[1], n: D.n - (this.diariasDe(j).n.arvores | 0) });
       return p.mochila.some((o) => o && PLANTAVEIS.includes(o.k)) ? { o: 'comprou', texto: `comprou ${ITENS[i[0].k].nome.toLowerCase()}` } : null;
     }
-    if (!k.plantaEm || k.plantaEm.t < t - 120e3) { const a = this.alvoDiaria(j, D); if (!a) return null; k.plantaEm = { ...a, t }; }
+    if (!k.plantaEm || k.plantaEm.t < t - 120e3) { const a = this.quadradoCidadeKeingeam(j, tem.k.slice(8)) || this.alvoDiaria(j, D); if (!a) return null; k.plantaEm = { ...a, t }; }
     const a = k.plantaEm;
     if (dist(a, j) > Math.max(1.5, PLANTIO.perto - 1)) { if (!j.leveRota || k.noAlvo !== 'planta' + a.x) { k.noAlvo = 'planta' + a.x; this.leveIrKein(j, a); } return { o: 'irPlantar', texto: 'vai plantar uma árvore' }; }
     if (j.leveRota) this.leveParar(K.id, null);
     const antes = contar(p.mochila, tem.k); this.plantarArvore(K.id, { s: tem.k.slice(8), x: a.x, z: a.z }); k.plantaEm = null;
     return contar(p.mochila, tem.k) < antes || antes < 1 ? { o: 'plantou' + antes, texto: 'plantou uma árvore' } : null;
+  },
+  // um quadrado livre na terra da cidade dele, na borda (no meio vão os prédios)
+  quadradoCidadeKeingeam(j, s) {
+    const B = this.baseDe?.(j), T = ARVORES_PLANTIO[s], Q = PLANTIO.quadrado, R = O().plantaRaio; if (!B || !T || dist(B, j) > O().longe) return null;
+    let m = null, nota = -Infinity;
+    for (let x = B.x - R; x <= B.x + R; x += Q) for (let z = B.z - R; z <= B.z + R; z += Q) {
+      const d = Math.hypot(x - B.x, z - B.z), n = d - Math.hypot(x - j.x, z - j.z) * 0.2; if (d > R || n <= nota) continue;
+      const q = this.quadradoParaPlantar(j, x, z, T, () => {}, true); if (q?.lote) { nota = n; m = { x: q.l.x, z: q.l.z }; }
+    }
+    return m;
   },
   pertoFuncaoKeingeam(j, funcao) {
     return this.oficioKeingeam(j, [funcao], O().longe); // a Rosa ou a Vendinha de uma cidade da raça dele
@@ -146,7 +161,7 @@ export const KeingeamMissoes = {
       if (Q.tipo === 'dungeon' && j.prog.nivel < (DUNGEONS.find((G) => G.id === Q.dg)?.corrida.nivel || 0) + S.repDg + (this.diaDgKeingeam(t).margem[Q.dg] || 0)) continue; // forte demais para ele
       tinha = true;
       this.aliados(K.id, { acao: 'aceitar', cla: C.id });
-      if (j.prog.repA) { k.cab.anotar(t, 'missao', `aceitou a missão de ${C.n}: ${this.textoMissaoRep(j.prog.repA)}`); return true; }
+      if (j.prog.repA) { k.repDe = { c: C.id, txt: `${C.n}, ${this.textoMissaoRep(j.prog.repA)}` }; k.cab.anotar(t, 'missao', `aceitou a missão de reputação de ${k.repDe.txt}`); return true; }
     }
     // hoje só tem Escolta (ou Dungeon forte demais): usa o botão Trocar de um clã (uma vez por dia) e tenta de novo depois
     const C = !tinha && CLAS_NPC.find((c) => c.raca === REPUTACAO.raca && !M.f[c.id] && !this.esperaTrocaRep(j, c.id)); if (C) this.aliados(K.id, { acao: 'trocar', cla: C.id });
