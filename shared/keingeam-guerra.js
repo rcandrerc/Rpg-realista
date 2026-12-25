@@ -33,7 +33,7 @@ export const KeingeamGuerra = {
     const k = this.kein, S = O(); if (!S?.ligado || !j.guerra || j.veiculo || j.prog.pack) { k.rival = null; return false; }
     const R = k.rival; let o = R && this.jogadores.get(R.id);
     if (R && (!o || o.morto || !this.emGuerra(j, o, true) || dist(o, j) > S.larga)) {
-      if (o?.morto) k.cab.anotar(t, 'guerra', `derrubou ${o.nome} da outra raça`);
+      if (o?.morto) { (k.ignora ||= {})[o.id] = this.tempo + S.deixa * 60; k.cab.anotar(t, 'guerra', `derrubou ${o.nome} da outra raça`); } // não fica esperando a mesma pessoa levantar para derrubar de novo
       o = null; k.rival = null;
     } else if (R) { // não acerta há um tempo (fugiu, muro no meio): larga
       if (o.vida < R.vida) R.t = this.tempo; R.vida = o.vida;

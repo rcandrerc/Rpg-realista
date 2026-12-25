@@ -23,11 +23,12 @@ poe(CLA.niveis[3].mat); p.nivel = 30; jk.x = B.x; jk.z = B.z + 8; jk.leveRota = 
 for (let i = 0; i < 20 && !diz(/colheu 40/); i++) W.segundos(10);
 ok(diz(/colheu 40/), 'colheu a lenha que o Lenhador farmou');
 
-// aço: Nv 3 -> 4 pede barra de aço; com barra de ferro e lenha na mochila ele faz o carvão e o aço
-sobe(3); p.nivel = 59; poe({ cristal: 30, couro: 50 }); W.s.eraKeingeam = () => null; // as obras da Era têm o teste delas (keingeam-cidade)
+// aço: Nv 3 -> 4 pede barra de aço; com barra de ferro (parte no Baú do Clã) e lenha ele faz o carvão e o aço
+sobe(3); p.nivel = 59; poe({ cristal: 30, couro: 50, barra_ferro: 15 }); W.s.eraKeingeam = () => null; // as obras da Era têm o teste delas (keingeam-cidade)
 p.prof.fer = 1e6; const E = W.s.fornoKeingeam(jk); jk.x = E.x + 6; jk.z = E.z + 4; jk.leveRota = null;
-p.mochila.fill(null); p.mochila[0] = { k: 'machado', n: 1 }; p.mochila[1] = { k: 'picareta', n: 1 }; p.mochila[2] = { k: 'barra_ferro', n: 20 }; for (let i = 3; i < 9; i++) p.mochila[i] = { k: 'lenha', n: 50 };
+p.mochila.fill(null); p.mochila[0] = { k: 'machado', n: 1 }; p.mochila[1] = { k: 'picareta', n: 1 }; p.mochila[2] = { k: 'barra_ferro', n: 5 }; for (let i = 3; i < 9; i++) p.mochila[i] = { k: 'lenha', n: 50 };
 for (let i = 0; i < 90 && !diz(/tirou barra_aco/); i++) W.segundos(20);
+ok(diz(/pega 15 barra_ferro no Baú do Clã/), 'pegou no Baú do Clã as barras que faltavam (as que os recrutas guardam)');
 ok(diz(/queima lenha/) && diz(/fazer aço/), 'fez o carvão e pôs as barras de ferro para virar aço');
 ok(diz(/tirou barra_aco/) && p.mochila.reduce((n, o) => n + (o?.k === 'barra_aco' ? o.n : 0), 0) === 20, 'tirou 20 barras de aço do forninho');
 if (process.exitCode) console.log(k.cab.s.log.slice(-25).map((l) => l.texto).join(' | '), jk.x, jk.z, B.x, B.z, JSON.stringify(p.mochila.filter(Boolean)), JSON.stringify(p.fornosPub), W.s.requisitosEraCidade(B));

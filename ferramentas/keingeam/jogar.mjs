@@ -1,21 +1,38 @@
 // Simulado do Keingeam JOGANDO (André 2026-12-24: "roda um teste de 5, 6 dias, vê o que está errado, e aí roda um de 10"): o
 // jogo de verdade do servidor (shared/) numa Simulacao só desta máquina, com o cérebro dele, do Nv 1, sem ninguém ajudar. As
 // sessões são as que a cabeça dele sorteia por dia; com ele fora, o mundo anda em passo largo.
-// Uso: node ferramentas/keingeam/jogar.mjs [dias=6] [saida.md]   (SEMENTE=n troca a sorte; CLAS=0 tira os clãs bot; PARE=1 para na primeira travada e mostra o porquê)
+// Uso: node ferramentas/keingeam/jogar.mjs [dias=6] [saida.md]   (SEMENTE=n troca a sorte; CLAS=0 tira os clãs bot; PARE=1 para na primeira travada e mostra o porquê;
+// GUARDA=arquivo grava a partida no fim de cada dia e ABRE=arquivo continua dela, com `dias` contando do dia 1: dá para jogar os
+// primeiros dias sem os clãs bot, bem mais rápido, e continuar com eles; BOTS=n põe os bots que entram agora no Nv n;
+// ALMA=n dá n Fragmentos de Alma por dia, no lugar da guerra, quando a partida roda sem os clãs bot)
 import { relogio } from '../testes/_relogio-fixo.mjs';
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Simulacao, MAPA_CLAREIRA, KEINGEAM as K, CIDADE, MUNDO_SEMPRE } from '../../shared/index.js';
 
 const DIAS = Number(process.argv[2] || 6), SAIDA = process.argv[3] || null, H = 3600e3, BRT = 3 * H;
 K.dia.extras = []; // as sessões extras do André não entram
 relogio.andar(864e5 - ((relogio.agora() - BRT) % 864e5)); // começa à meia-noite de Brasília
-const T0 = relogio.agora(), hora = (t) => new Date(t - BRT).toISOString().slice(11, 16), dia = () => Math.floor((relogio.agora() - T0) / 864e5) + 1;
+const PARTIDA = process.env.ABRE && existsSync(process.env.ABRE) ? JSON.parse(readFileSync(process.env.ABRE, 'utf8')) : null;
+if (PARTIDA) relogio.andar(PARTIDA.t - relogio.agora());
+const T0 = PARTIDA?.t0 ?? relogio.agora(), hora = (t) => new Date(t - BRT).toISOString().slice(11, 16), dia = () => Math.floor((relogio.agora() - T0) / 864e5) + 1;
 const out = [], diz = (l) => { out.push(l); console.log(l); if (SAIDA) writeFileSync(SAIDA, out.join('\n') + '\n'); };
 
 const s = new Simulacao(MAPA_CLAREIRA);
 if (process.env.CLAS !== '0') { s.carregarClasNpc(null); for (const x of s.amigosIa) x.amigaEntrar?.(MUNDO_SEMPRE.id, false); }
-const k = s.ligarKeingeam(null, () => relogio.agora());
-k.cab.s.r = Number(process.env.SEMENTE ?? 1) * 7919; // as sessões do dia também mudam com a semente
+if (PARTIDA) { // a ordem do servidor (server/index.js): lotes, bases, veios; os recrutas pelo save deles
+  s.carregarLotes(PARTIDA.lotes); s.carregarBases(PARTIDA.bases); s.carregarVeios(PARTIDA.veios);
+  for (const [id, d] of PARTIDA.npcs) if (!s.npcSalvos?.has(id)) s.carregarNpc(id, d);
+}
+if (process.env.BOTS) for (const x of s.amigosIa) if (x.amiga) { x.amiga.prog.nivel = Number(process.env.BOTS); s.aplicarStatus(x.amiga); x.amiga.vida = x.amiga.vidaMax; }
+const k = s.ligarKeingeam(PARTIDA?.kein || null, () => relogio.agora());
+const guardar = () => {
+  if (!process.env.GUARDA) return;
+  for (const id of s.lotes.keys()) s.lotesMudados.add(id);
+  const veios = s.veiosParaSalvar?.() || guardar.veios || null; guardar.veios = veios;
+  const ids = new Set((k.prog?.cla?.m || k.j?.prog?.cla?.m || []).map((r) => r.id)); s.npcsParaSalvar();
+  writeFileSync(process.env.GUARDA, JSON.stringify({ t0: T0, t: relogio.agora(), lotes: s.lotesParaSalvar(), bases: s.basesCla, veios, npcs: [...(s.npcSalvos || [])].filter(([id]) => ids.has(id)), kein: s.keingeamParaSalvar(true) }));
+};
+if (!PARTIDA) k.cab.s.r = Number(process.env.SEMENTE ?? 1) * 7919; // as sessões do dia também mudam com a semente
 const erros = {}, erro0 = console.error; console.error = (...a) => { const c = a.map((x) => x?.stack?.split('\n').slice(0, 3).join(' ') || String(x)).join(' ').slice(0, 400); erros[c] = (erros[c] | 0) + 1; if (erros[c] === 1) erro0(c); };
 
 // só os monstros perto dele andam (o mapa tem ~1.750): a cada 3 s de jogo troca a lista, sem perder os de longe
@@ -51,12 +68,14 @@ const porqueParou = () => {
 };
 const tIni = process.hrtime.bigint();
 diz(`# Keingeam jogando sozinho: ${DIAS} dias (semente ${process.env.SEMENTE ?? 1}${process.env.CLAS === '0' ? ', sem clãs bot' : ''})`);
-for (let d = 1; d <= DIAS; d++) {
+const ALMA = Number(process.env.ALMA || 0); let almaDia = 0;
+for (let d = dia(); d <= DIAS; d++) {
   D = novo(); let lx = 0, lz = 0, quieto = 0, amostra = 0, corte = 0, px = 0, pz = 0;
   while (dia() === d) {
     if (process.env.LIMITE && process.hrtime.bigint() - tIni > BigInt(process.env.LIMITE) * 1000000000n) { diz(`parou no limite às ${hora(relogio.agora())}: ${retrato()}`); D.linhas.forEach((l) => diz('- ' + l)); debug(); process.exit(0); }
     if (process.env.ATE && hora(relogio.agora()) >= process.env.ATE && d >= (process.env.DIA || 1)) { D.linhas.slice(-12).forEach((l) => diz('- ' + l)); debug(); process.exit(0); }
     const j = k.j;
+    if (j && ALMA && almaDia !== d) { almaDia = d; const i = j.prog.mochila.findIndex((o) => !o); if (i >= 0) j.prog.mochila[i] = { k: 'alma_geada', n: ALMA }; }
     if (!j) { if (ativos !== null || s.inimigos.length) { recorte(); s.inimigos = []; ativos = []; } s.passo(1); continue; }
     if ((corte -= 0.05) <= 0) { corte = 3; recorte(); }
     s.passo(0.05); D.on += 0.05;
@@ -69,6 +88,7 @@ for (let d = 1; d <= DIAS; d++) {
   diz(retrato());
   diz('Tempo (min): ' + Object.entries(D.min).sort((a, b) => b[1] - a[1]).map(([f, m]) => `${f} ${Math.round(m)}`).join(', ') + (D.parado > 1 ? `; andando sem sair do lugar ${Math.round(D.parado)}` : ''));
   for (const l of D.linhas) diz('- ' + l);
+  guardar();
   const rep = Object.entries(D.log).filter(([, n]) => n > 3).sort((a, b) => b[1] - a[1]); if (rep.length) diz('Repetiu: ' + rep.map(([c, n]) => `${c} (${n}x)`).join('; '));
 }
 if (Object.keys(erros).length) diz('\n## Erros\n' + Object.entries(erros).map(([c, n]) => `- ${n}x ${c}`).join('\n'));
