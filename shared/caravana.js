@@ -4,12 +4,13 @@
 // Nada de teleporte: tudo andando. No caminho vale a guerra de sempre (a outra raça ataca, quebra o carrinho e rouba).
 // Estas funções entram na Simulacao (Object.assign em simulacao.js); as que terminam em "Amiga" rodam no contexto do bot
 // (contextoDeAmigo: this.AMIGA e this.amiga são dele). Estado da caravana em E.car (clasNpc[id]); memória das rotas em E.rotas.
-import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, tempoCriar, ENCOMENDA, DROPS, REPUTACAO, frenteDoMercador, naZonaInicial } from './dados.js';
+import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, DESPENSA, tempoCriar, ENCOMENDA, DROPS, REPUTACAO, frenteDoMercador, naZonaInicial } from './dados.js';
 import { zonaPack, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, custoPack, vigorPack, capacidadeCarrinho, packValido, fundoAgua } from './transporte.js';
 import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js';
 import { terraId, planejarRota } from './rota.js';
 import { zonaFechadaEm } from './historia.js';
-import { guardaNivelClaBot, tecidoGalaoBot, lenhaGalaoBot } from './regra-bot.js';
+import { guardaNivelClaBot, milhoGalaoBot, lenhaGalaoBot } from './regra-bot.js';
+import { racoesDia, estoqueDespensa } from './cla.js';
 // material que o líder consegue mandar buscar: coleta (ENCOMENDA.recursos), caça (DROPS[].mat) ou barra/carvão da fornalha
 // (CARAVANA.recurso). Peixe de espécie e planta da horta não entram (não há ordem para um peixe certo)
 const ORDEM_ITENS = new Set([...Object.values(ENCOMENDA.recursos).map((r) => r.item), ...Object.values(DROPS).flatMap((d) => Object.keys(d.mat || {})), ...Object.keys(CARAVANA.recurso)]);
@@ -56,7 +57,7 @@ export const Caravana = {
   // nas últimas) de fora por CARAVANA.quenteH h. Valor = preço x packs x chance de chegar.
   // alcance (m): a rota que cabe no combustível que dá para ter agora vem antes (servidor 2026-12-02 20:31: o líder só olhava
   // o preço, escolhia a rota mais longa, faltava galão e a caravana não saía nunca); sem nenhuma que caiba, a melhor de todas
-  // (aí galoesNpc anota quanto ela pede e as ordens farmam o tecido e a lenha disso)
+  // (aí galoesNpc anota quanto ela pede e as ordens buscam o milho e a lenha disso)
   rotaCaravana(C, E, L, nvGrupo, cap, todos = false, alcance = Infinity) {
     const ms = this.mercadoresPack(), t0 = terraId(L.x, L.z), agora = Date.now(), dp = L.prog, maxM = VEICULOS.carrinho.galao * VEICULOS.carrinho.tanque;
     let best = null, longe = null;
@@ -122,20 +123,43 @@ export const Caravana = {
     c.lv = lv + 1; L.progSujo = true; this.logCar(E, `O líder melhorou o carrinho para o Nv ${c.lv}`);
     return true;
   },
-  // galões para a viagem (FERRAMENTAS_FAZENDA.galao: 2 carvões + 1 tecido; o carvão sai da lenha, 2 por 1, como na fornalha)
-  galoesNpc(E, L, metros) {
+  // galões para a viagem (FERRAMENTAS_FAZENDA.galao: 3 milho + 1 carvão, André 2026-12-25; o carvão sai da lenha, 2 por 1, como na
+  // fornalha). O milho é o que sobra da comida do clã (milhoLivreNpc); o que falta o líder compra quando a carga paga bem mais que
+  // isso (valor = o que a viagem rende; 0 = não compra)
+  galoesNpc(E, L, metros, valor = 0) {
     const c = L.prog.carrinho, C = VEICULOS.carrinho, max = C.galao * C.tanque;
     const total = Math.min(C.tanque, Math.ceil((metros * CARAVANA.folgaComb - (c?.comb || 0)) / C.galao)), quer = total - contar(L.prog.mochila, 'galao');
-    E.galQuer = Math.max(0, total); // o que esta rota pede: o tecido e a lenha das ordens seguem isso (regra-bot.js galoesQuerBot)
+    E.galQuer = Math.max(0, total); // o que esta rota pede: o milho e a lenha das ordens seguem isso (regra-bot.js galoesQuerBot)
     if (quer <= 0) return true;
     const b = E.bau || [], R = FERRAMENTAS_FAZENDA.galao.custo;
     const faltaCarvao = quer * R.carvao - contar(b, 'carvao');
     const guardaL = this.lenhaGuardaGalaoNpc(E);
     if (faltaCarvao > 0) { const n = Math.min(faltaCarvao, Math.floor(Math.max(0, contar(b, 'lenha') - guardaL) / 2)); if (n > 0) { tirar(b, 'lenha', n * 2); guardar(b, { k: 'carvao', n }); } }
-    // o tecido sai do Baú do Clã e, se faltar, da mochila do líder (o tecido cai de Imp e de chefe: quem caça é ele)
-    const mo = L.prog.mochila, n = Math.min(quer, Math.floor(contar(b, 'carvao') / R.carvao), Math.floor((contar(b, 'tecido') + contar(mo, 'tecido')) / R.tecido));
-    if (n > 0 && guardar(mo, { k: 'galao', n })) { tirar(b, 'carvao', n * R.carvao); const tb = Math.min(n * R.tecido, contar(b, 'tecido')); if (tb) tirar(b, 'tecido', tb); if (n * R.tecido > tb) tirar(mo, 'tecido', n * R.tecido - tb); }
+    const mo = L.prog.mochila, faz = Math.floor(contar(b, 'carvao') / R.carvao), livre = this.milhoLivreNpc(E), tem = livre + contar(mo, 'milho');
+    // compra só o que fecha a viagem inteira (sem carvão para ela, espera): do cofre e, se faltar, da bolsa do líder, como a semente
+    const compra = faz >= quer ? Math.max(0, quer * R.milho - tem) : 0, preco = compra * this.precoMilhoNpc();
+    const paga = compra > 0 && preco <= valor * CARAVANA.milho.ateValor && preco <= (E.cofre | 0) + (L.prog.ouro | 0);
+    const n = paga ? quer : Math.min(quer, faz, Math.floor(tem / R.milho));
+    if (n > 0 && guardar(mo, { k: 'galao', n })) {
+      tirar(b, 'carvao', n * R.carvao);
+      if (paga) { this.pagarCofreNpc(E, L, preco); L.progSujo = true; this.logCar(E, `Milho para o combustível (${compra})`, -preco); }
+      const gasta = n * R.milho - (paga ? compra : 0), doBau = Math.min(gasta, livre);
+      if (doBau) tirar(b, 'milho', doBau);
+      if (gasta > doBau) tirar(mo, 'milho', gasta - doBau);
+    }
     return contar(L.prog.mochila, 'galao') * C.galao + (c?.comb || 0) >= Math.min(max, metros);
+  },
+  precoMilhoNpc() { return Math.max(1, ITENS.milho.venda * CARAVANA.milho.compraK); },
+  // o milho do Baú do Clã que pode virar combustível: a comida de DESPENSA.bots.dias dias do clã fica (contando a comida toda)
+  milhoLivreNpc(E) {
+    const b = E.bau || [], tem = contar(b, 'milho'); if (!tem || !DESPENSA.ligado) return tem;
+    const Cg = CLAS_NPC.find((o) => this.clasNpc?.[o.id] === E), guarda = Cg ? DESPENSA.bots.dias * racoesDia(this.moradoresNpc(Cg, E)) : 0;
+    return Math.max(0, Math.min(tem, Math.floor((estoqueDespensa(b).racoes - guarda) / DESPENSA.racao.milho)));
+  },
+  // falta milho para os galões da caravana? (0..1; sem carrinho não pede)
+  faltaMilhoNpc(E, L) {
+    if (!CARAVANA.ligado || !(L?.prog?.carrinho || contar(L?.prog?.mochila || [], 'carrinho') > 0)) return 0;
+    return Math.max(0, 1 - (this.milhoLivreNpc(E) + contar(L.prog.mochila, 'milho')) / milhoGalaoBot(E));
   },
   // a lenha do nível do clã (clã rico, regra-bot.js CLA_RICO) e a da base não viram carvão de galão
   lenhaGuardaGalaoNpc(E) {
@@ -146,7 +170,8 @@ export const Caravana = {
   alcanceCarroNpc(E, L) {
     const C = VEICULOS.carrinho, R = FERRAMENTAS_FAZENDA.galao.custo, b = E.bau || [], mo = L.prog.mochila;
     const carvao = contar(b, 'carvao') + Math.floor(Math.max(0, contar(b, 'lenha') - this.lenhaGuardaGalaoNpc(E)) / 2);
-    const faz = Math.min(Math.floor(carvao / R.carvao), Math.floor((contar(b, 'tecido') + contar(mo, 'tecido')) / R.tecido));
+    const milho = this.milhoLivreNpc(E) + contar(mo, 'milho') + Math.floor(((E.cofre | 0) + (L.prog.ouro | 0)) / this.precoMilhoNpc()); // e o que dá para comprar
+    const faz = Math.min(Math.floor(carvao / R.carvao), Math.floor(milho / R.milho));
     return (L.prog.carrinho?.comb || 0) + Math.min(C.tanque, contar(mo, 'galao') + faz) * C.galao;
   },
   // o material dos packs que o líder quer fazer (prioridade das ordens de farmar, shared/cla.js ordensLiderNpc): o pack que
@@ -180,9 +205,6 @@ export const Caravana = {
       if (B && tem < q) lenha += B[1](q - tem);
     }
     if (lenha > 0) { lenha += this.lenhaGuardaNpc?.(C, E) || 0; const f = Math.max(0, 1 - contar(b, 'lenha') / lenha); if (f > 0) r.lenha = Math.max(r.lenha || 0, f); }
-    // com carrinho: o tecido dos galões da caravana (André 2026-12-02: "coloca farm de tecido também, que aí o líder pode
-    // solicitar"). Cai de Imp, chefe e Warrok; com a moral baixa cai menos, como a XP
-    if (tem && CARAVANA.tecidoGalao) { const t = contar(b, 'tecido') + contar(p.mochila || [], 'tecido'), f = Math.max(0, 1 - t / tecidoGalaoBot(E)); if (f > 0) r.tecido = Math.max(r.tecido || 0, f); }
     return r;
   },
   // o pack que os recrutas sabem farmar (CARAVANA.farmar) que paga mais na terra do líder (null: nenhum)
@@ -291,7 +313,7 @@ export const Caravana = {
       const R0 = this.rotaCaravana(C, E, L, L.prog.nivel | 0, c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade, false, this.alcanceCarroNpc(E, L)); if (!R0) return nao('sem rota/material de pack');
       // sem combustível não chama ninguém (2026-12-02, simulação: chamava, todos chegavam, faltava galão e os recrutas
       // ficavam o dia inteiro em "Proteger o líder" do lado dele esperando uma caravana que não saía)
-      if (!this.galoesNpc(E, L, dist(R0.A, R0.B) * 1.4)) return nao('sem combustível');
+      if (!this.galoesNpc(E, L, dist(R0.A, R0.B) * 1.4, R0.valor)) return nao('sem combustível');
       if (podem.length < minGrupo) return nao(`só ${podem.length} recruta(s) livre(s)`);
       if (!(E.carChama > t)) { E.ordensT = 0; E.carChama = t + (CARAVANA.chamaS || 600); } // as ordens saem já (passoClasNpc), não no próximo ciclo
       E.carT = t + 30; // confere de novo logo, quando eles chegarem
@@ -306,7 +328,7 @@ export const Caravana = {
     // André 2026-12-02 (o Kael saiu com 1 pack num carrinho de 2): enche o carrinho e as costas do PRÓPRIO líder (dirige com o
     // pack nas costas, como o jogador); os recrutas vão sem pack, livres para proteger o carrinho
     const R = this.rotaCaravana(C, E, L, nvGrupo, Math.min(cap + 1, vigor), false, this.alcanceCarroNpc(E, L)); if (!R) return nao('sem rota/material de pack');
-    if (!this.galoesNpc(E, L, dist(R.A, R.B) * 1.4)) return nao('sem combustível');
+    if (!this.galoesNpc(E, L, dist(R.A, R.B) * 1.4, R.valor)) return nao('sem combustível');
     E.carNao = null;
     // o material de R.n packs vai do Baú do Clã para a mochila do líder (ele leva para o mercador)
     for (const [k, q] of Object.entries(custoPack(R.k, L.prog.prof?.mer))) {
@@ -431,7 +453,7 @@ export const Caravana = {
     try {
       const L = this.liderNpc?.(C), p = L?.prog; if (!p) return null;
       const b = E.bau || [], mo = p.mochila || [], R0 = this.rotaCaravana(C, E, L, p.nivel | 0, 3, false, this.alcanceCarroNpc(E, L));
-      return { livres: mo.filter((o) => !o).length, galoes: contar(mo, 'galao'), tanque: Math.round(p.carrinho?.comb || 0), carvao: contar(b, 'carvao'), lenha: contar(b, 'lenha'), tecidoBau: contar(b, 'tecido'), tecidoLider: contar(mo, 'tecido'), quer: E.galQuer | 0, alcance: Math.round(this.alcanceCarroNpc(E, L)),
+      return { livres: mo.filter((o) => !o).length, galoes: contar(mo, 'galao'), tanque: Math.round(p.carrinho?.comb || 0), carvao: contar(b, 'carvao'), lenha: contar(b, 'lenha'), milho: contar(b, 'milho'), milhoLivre: this.milhoLivreNpc(E), quer: E.galQuer | 0, alcance: Math.round(this.alcanceCarroNpc(E, L)),
         pede: R0 ? Math.round((Math.hypot(L.x - R0.A.x, L.z - R0.A.z) + Math.hypot(R0.A.x - R0.B.x, R0.A.z - R0.B.z)) * 1.4) : null, rota: R0 ? R0.A.id + '>' + R0.B.id : null, terra: terraId(L.x, L.z) };
     } catch { return null; }
   },
