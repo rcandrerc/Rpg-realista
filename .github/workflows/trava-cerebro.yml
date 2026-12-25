@@ -1,44 +1,19 @@
-# TRAVA DO CÉREBRO DOS BOTS (André 2026-12-08). Confere em todo PR para a main e em todo push na main que nada do
-# cérebro dos bots mudou sem a assinatura da senha do André (ferramentas/trava/trava.mjs, trava/cerebro.json).
-# Esta verificação é OBRIGATÓRIA na proteção da main: vermelha = sem merge.
-# O script e a chave vêm SEMPRE da MAIN; o código do PR só é LIDO (nunca executado), então mexer no script dentro
-# do PR não desliga a trava. (pull_request, não pull_request_target: o GitHub bloqueia pull_request_target em
-# repositório público desde 02/12/2026 e a verificação dava startup_failure sem rodar.)
+# A trava do cérebro dos bots foi REMOVIDA (André 22/12 e 25/12, remoção aprovada). Aqui sobra só o NOME da verificação:
+# a proteção da main ainda exige "Trava do cérebro" e só o André tira isso, na página do GitHub. Job pulado (if: false)
+# conta como aprovado, não liga máquina e não gasta minuto nenhum. NÃO apague este arquivo antes de a exigência sair da
+# main (Settings > Branches > main): sem ele nenhum PR consegue dar merge.
 name: Trava do cérebro
 
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
-  workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   trava:
     name: Trava do cérebro
+    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - name: Main (script e chave de referência)
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha || github.event.repository.default_branch }}
-          path: ref
-          persist-credentials: false
-      - name: O que vai entrar (só leitura)
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-          path: novo
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Conferir
-        # só na primeira vez (a main ainda não tinha a trava) a referência é o próprio commit
-        run: |
-          if [ -f ref/trava/cerebro.json ]; then node ref/ferramentas/trava/trava.mjs conferir novo ref
-          else node novo/ferramentas/trava/trava.mjs conferir novo novo; fi
+      - run: 'true'
