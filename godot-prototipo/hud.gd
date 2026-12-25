@@ -402,7 +402,7 @@ func comando(de: String, t: String) -> void:
 
 func aviso(t: String) -> void:
 	if m != null and m.get("chat") != null and t != "":
-		m.chat.registrar_aviso(Idioma.frase(t)) # aba Sistema do chat guarda o histórico (André 2026-12-01)
+		m.chat.registrar_aviso(t) # aba Sistema do chat guarda o histórico (André 2026-12-01)
 	if festa and festa.do_aviso(t): # nível, missão, liberado, skill: vira faixa de comemoração (festa.gd)
 		return
 	if t.begins_with("Nível "):
@@ -954,7 +954,7 @@ func _barra_xp(pos: Vector2, tam: Vector2) -> void:
 		_tela.draw_rect(Rect2(pos, Vector2(w, 3)), Color(0.9, 0.74, 1.0, 0.6))
 	_tela.draw_rect(Rect2(pos, tam), Color(0.62, 0.48, 0.26, 0.45), false, 1.0)
 	var f := ThemeDB.fallback_font
-	var pct := ("%.2f%%" % (clamp(xp, 0.0, 1.0) * 100.0)).replace(".", ",")
+	var pct := Idioma.decimal("%.2f%%" % (clamp(xp, 0.0, 1.0) * 100.0))
 	var y := pos.y + tam.y - 2.0
 	for t in [["XP", pos.x + 5.0], [pct, pos.x + tam.x - 5.0 - f.get_string_size(pct, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x]]:
 		_tela.draw_string_outline(f, Vector2(t[1], y), t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color(0, 0, 0, 0.75))
