@@ -1291,10 +1291,11 @@ export const Amiga = {
   // vende e, na Ferraria, conserta; descansa ali do lado (av.em) e sai de novo. true = ocupou o passo
   lojaAliadaAmiga(j, av, casa, dt) {
     const ia = j.ia, S = LOJA_ALIADA_BOT;
-    if (av.loja === undefined) { av.loja = lojaDaVoltaBot(this, j, casa); if (av.loja) av.lojaAte = this.tempo + S.desiste; }
+    if (av.loja === undefined) { av.loja = lojaDaVoltaBot(this, j, casa); if (av.loja) av.lojaAte = this.tempo + S.desiste * (terraId(av.loja.x, av.loja.z) !== terraId(j.x, j.z) ? 2 : 1); } // do outro lado do mar: o dobro do tempo
     const P = av.loja; if (!P) return false;
     if (!(P.f === 'loja' ? this.pertoDaLoja(j) : this.pertoDeQuemConserta(j))) {
-      if (this.tempo > av.lojaAte || ia.viagem?.bloqueio || this.irLongeAmiga(j, P.x, P.z, dt)) { av.loja = null; ia.viagem = null; ia.semLojaAte = this.tempo + S.espera; return false; } // não alcança (ou a cidade mudou de lugar): vai para casa
+      if (this.tempo > av.lojaAte || (ia.viagem?.bloqueio && terraId(j.x, j.z) === terraId(P.x, P.z)) || Math.hypot(P.x - j.x, P.z - j.z) < 0.6) { av.loja = null; ia.viagem = null; ia.semLojaAte = this.tempo + S.espera; return false; } // não alcança (ou a cidade mudou de lugar): vai para casa
+      if (this.irLongeAmiga(j, P.x, P.z, dt)) this.irDireto(j, P.x, P.z, false); // os últimos 2 m: o ponto fica a 2,6 m do vendedor, e parar antes deixava ele fora do alcance (25/12)
       return true;
     }
     this.pararAmiga(j); j.montado = null; ia.viagem = null;
