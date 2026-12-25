@@ -938,6 +938,8 @@ func _soltar_capa() -> void:
 		return
 	if m.montando() and _criar_t < CRIAR_MAX:
 		return
+	if m.menu and m.menu.has_method("preparar_cla") and m.menu.preparar_cla(): # a aba Clã montada atrás da capa (uma vez)
+		return
 	esconder_login()
 
 var _montado_dif := 0.0 # segundos (contados pelas fotos) com o app e o servidor discordando da montaria
