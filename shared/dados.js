@@ -2057,7 +2057,7 @@ export const KEINGEAM = {
     skillCada: 1.2, // s entre uma skill da barra e a próxima
     alvoLonge: 45, semAcertar: 25, quieto: 5, solta: 15, semRota: 30, perigo: { vezes: 2, min: 60, raio: 40 }, // m: bicho mais longe que isso ele esquece; s sem conseguir acertar o mesmo bicho: larga; min parado à toa: solta tudo e caça por `solta` min; min que esquece um lugar sem caminho
     freio: { mortes: 3, janela: 20, desce: 3, max: 15 }, // tantas mortes em `janela` min no campo: caça `desce` níveis abaixo
-    trava: { roda: 5, rodaSeg: 40, seg: 15, raio: 1.5, pulo: 5, desiste: 3, perto: 15 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
+    trava: { roda: 5, rodaSeg: 40, seg: 15, raio: 1.5, pulo: 5, desiste: 3, perto: 15, presoRaio: 12, presoPulos: 4, presoSeg: 180 }, // preso*: pulou presoPulos vezes sem sair de presoRaio m, o próximo pulo vai mais longe; parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
     lutaJunto: { raio: 15, entre: 2 * 60 }, // lutou perto de alguém da mesma raça: conta como luta junto (no máximo 1 vez a cada entre s)
     salvar: 30, // s entre os saves
     juntoNiveis: 15, // no time sem ninguém ter chamado: caça perto da pessoa só se a diferença de nível for até isso

@@ -122,6 +122,11 @@ ok(!a.amigos.has(K.conta) && !P.amigo && P.apreco < antes && P.magoa > 0, `tirar
   const pulou = w.s.destravarKeingeam(j, w.base + w.s.tempo * 1000);
   ok(pulou && Math.hypot(j.x - x0, j.z - z0) > 0.5 && Math.hypot(j.x - x0, j.z - z0) <= K.jogo.trava.pulo + 0.1, 'travado: pula para um lugar livre perto');
   ok(w.k.cab.s.log.some((l) => l.o === 'destrava'), 'o pulo fica no diário dele');
+  // preso no mesmo pedaço (25/12: 9 min entre os prédios da cidade dele): depois de alguns pulos curtos, um que sai dali
+  const Q = K.jogo.trava, d = []; w.k.preso = null; w.k.campo = null;
+  for (let i = 0; i <= Q.presoPulos; i++) { j.x = x0; j.z = z0; j.entrada = { mx: 1, mz: 0, correr: false }; w.k.roda = null; w.k.trava = { x: x0, z: z0, t: w.s.tempo - Q.seg - 1 }; w.s.destravarKeingeam(j, w.base + w.s.tempo * 1000); d.push(Math.hypot(j.x - x0, j.z - z0)); }
+  ok(d.slice(0, -1).every((q) => q <= Q.pulo + 0.1) && d.at(-1) > Q.presoRaio && !w.k.preso, `preso no mesmo lugar: pulo maior depois de ${Q.presoPulos} (${d.map((q) => q.toFixed(1)).join(', ')} m)`);
+  j.x = x0; j.z = z0;
 }
 
 // 8b) parte 4: no nível que o jogo deixa, funda o clã pelo comando do jogador e conta para os amigos
