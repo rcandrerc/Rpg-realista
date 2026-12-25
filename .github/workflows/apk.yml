@@ -186,18 +186,23 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: false # o APK antigo (godot-prototipo/apk) não precisa ser baixado
-      - &passo2
-        uses: actions/setup-node@v4
+      # 25/12 (André: "otimizar o máximo possível"): o pacote sai só com o motor, sem npm, Java, SDK do Android nem modelos de
+      # exportação (só o APK usa; eram 30-45 s). A importação e o pacote saem iguais: conferido na Oracle em 25/12, os 4.424 arquivos iguais aos do job apk.
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - &passo3
-        uses: actions/setup-java@v4
+      # Oracle: qual cópia o cache do GitHub entregaria? Se a do disco desta máquina é a mesma, usa a do disco (guardado.sh)
+      - name: Modelos no disco desta máquina?
+        id: olha-modelos
+        if: runner.environment == 'self-hosted'
+        uses: actions/cache/restore@v4
         with:
-          distribution: temurin
-          java-version: 17
-      - &passo4
-        run: npm ci
+          path: godot-prototipo/modelos
+          key: ${{ needs.modelos-chave.outputs.chave }}
+          restore-keys: modelos-v2-
+          lookup-only: true
+      - if: runner.environment == 'self-hosted'
+        run: bash ferramentas/ci/guardado.sh buscar modelos "${{ steps.olha-modelos.outputs.cache-matched-key }}"
       # Os modelos (vila, personagens, monstros) só dependem de client/, shared/ e das dependências.
       # Se nada disso mudou desde o último build, reaproveita e pula Chromium + exportação (~15 min).
       - &passo5
@@ -210,6 +215,7 @@ jobs:
           # sem o cache exato, volta a pasta do último build: modelo que sair igual fica com a importação antiga
           # (mesmos bytes no pacote) e o delta do app não traz o jogo inteiro de novo
           restore-keys: modelos-v2-
+          lookup-only: ${{ env.GUARDADO_MODELOS == '1' }} # já veio do disco (só no job pacote na Oracle)
       - &passo6
         name: Modelos que mudaram (exportados no job "modelos")
         if: steps.cache-modelos.outputs.cache-hit != 'true'
@@ -231,16 +237,32 @@ jobs:
             cp "/tmp/modelos-novos/$n" "godot-prototipo/modelos/$n"; echo "$n" >> /tmp/modelos-mudaram.txt
           done < /tmp/modelos-novos/mudaram.txt
           echo "Modelos que mudaram: $(wc -l < /tmp/modelos-mudaram.txt)"; cat /tmp/modelos-mudaram.txt
-      # Importação do Godot (~5 min): guarda .godot e os .import; o Godot só reimporta o que mudou (confere o md5 de cada arquivo).
-      - &passo8
-        name: Importação do Godot (cache)
-        uses: actions/cache@v4
+      - name: Importação no disco desta máquina?
+        id: olha-import
+        if: runner.environment == 'self-hosted'
+        uses: actions/cache/restore@v4
         with:
           path: |
             godot-prototipo/.godot
             godot-prototipo/**/*.import
           key: godot-import-v2-${{ env.GODOT }}-${{ hashFiles('godot-prototipo/**', 'client/**', '!client/node_modules/**', 'shared/**') }}
           restore-keys: godot-import-v2-${{ env.GODOT }}-
+          lookup-only: true
+      - if: runner.environment == 'self-hosted'
+        run: bash ferramentas/ci/guardado.sh buscar importacao "${{ steps.olha-import.outputs.cache-matched-key }}"
+      # Importação do Godot (~5 min): guarda .godot e os .import; o Godot só reimporta o que mudou (confere o md5 de cada arquivo).
+      - &passo8
+        name: Importação do Godot (cache)
+        id: cache-import
+        uses: actions/cache@v4
+        with:
+          path: |
+            godot-prototipo/.godot
+            godot-prototipo/**/*.import
+          # olha-import: na Oracle a chave sai antes de a cópia do disco entrar na pasta (senão ela mudaria a conta)
+          key: ${{ steps.olha-import.outputs.cache-primary-key || format('godot-import-v2-{0}-{1}', env.GODOT, hashFiles('godot-prototipo/**', 'client/**', '!client/node_modules/**', 'shared/**')) }}
+          restore-keys: godot-import-v2-${{ env.GODOT }}-
+          lookup-only: ${{ env.GUARDADO_IMPORTACAO == '1' }}
       # Modelos gerados de novo: o .glb pode sair igual (mesmo md5) e o Godot não reimporta, então não extrai as
       # texturas (modelos/*_0.png ...) e o jogo quebra ao abrir (aconteceu no pacote 1282). As texturas extraídas
       # antes voltam com a pasta do cache; o que mudou (ou veio sem pasta antiga) reimporta à força.
@@ -251,50 +273,8 @@ jobs:
           while read -r n; do rm -f "godot-prototipo/modelos/$n.import"; done < /tmp/modelos-mudaram.txt
           # sem nenhuma textura extraída (primeiro build sem cache): reimporta todos, como antes
           ls godot-prototipo/modelos/*_0.png > /dev/null 2>&1 || rm -f godot-prototipo/modelos/*.import
-      - &passo10
-        name: Godot e modelos de exportação
-        run: |
-          # pasta dos modelos de exportação: "4.7.1-stable" -> "4.7.1.stable"
-          TPL=~/.local/share/godot/export_templates/${GODOT/-/.}
-          # o motor certo + os modelos de exportação no lugar?
-          pronto() { [ -x "$1" ] && [ -f "$TPL/android_source.zip" ] && [ "$("$1" --version | head -n1 | cut -d. -f1-4)" = "${GODOT/-/.}" ]; }
-          # No runner próprio da Oracle o Godot já vem instalado (GODOT_BIN no .env): pula o download, mas só se for
-          # o motor certo (o runner pode ter ficado com um Godot antigo depois de uma troca de versão).
-          if [ -n "${GODOT_BIN:-}" ] && pronto "$GODOT_BIN"; then
-            echo "Godot $GODOT já instalado em $GODOT_BIN; pulando download."
-            exit 0
-          fi
-          # Escolhe a versão do Godot conforme a máquina (PC comum x86_64 ou ARM da Oracle).
-          case "$(uname -m)" in aarch64|arm64) PLAT=linux.arm64;; *) PLAT=linux.x86_64;; esac
-          # Runner próprio: o motor fica guardado na pasta de ferramentas do runner (não some entre builds). Antes o .env
-          # apontava o Godot 4.5 e todo build baixava de novo 1,2 GB do 4.7 (~70 s no ARM, 2026-11-18).
-          # Máquina do GitHub (nova a cada build): baixa no /tmp como antes.
-          if [ "${RUNNER_ENVIRONMENT:-}" = self-hosted ] && [ -n "${RUNNER_TOOL_CACHE:-}" ]; then PASTA="$RUNNER_TOOL_CACHE/godot/$GODOT"; else PASTA=/tmp; fi
-          BIN="$PASTA/Godot_v${GODOT}_${PLAT}"
-          if pronto "$BIN"; then
-            echo "Godot $GODOT guardado em $BIN; pulando download."
-            echo "GODOT_BIN=$BIN" >> $GITHUB_ENV
-            exit 0
-          fi
-          mkdir -p "$PASTA"
-          cd /tmp
-          curl -fsSL --retry 4 --retry-all-errors -o godot.zip https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_${PLAT}.zip
-          curl -fsSL --retry 4 --retry-all-errors -o tpl.tpz https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_export_templates.tpz
-          rm -rf templates && unzip -qo godot.zip && unzip -qo tpl.tpz
-          [ "$PASTA" = /tmp ] || mv -f "/tmp/Godot_v${GODOT}_${PLAT}" "$BIN"
-          rm -f godot.zip tpl.tpz
-          mkdir -p "$TPL"
-          mv templates/* "$TPL"/
-          echo "GODOT_BIN=$BIN" >> $GITHUB_ENV
-      - &passo11
-        name: Android SDK
-        run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35" "build-tools;36.0.0" "platforms;android-36" > /dev/null
-          mkdir -p ~/.config/godot
-          # o arquivo leva a versão do motor no nome (editor_settings-4.7.tres)
-          V=$(echo "$GODOT" | cut -d. -f1,2)
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-$V.tres
+      - name: Motor do Godot
+        run: bash ferramentas/ci/godot-motor.sh
       # Primeiro o pacote do jogo e a atualização dentro do app (é o que o André espera); os APKs vêm depois,
       # assim a atualização chega ~3 min antes. Mesmos passos e mesma ordem de antes dentro de cada parte.
       - &passo12
@@ -343,6 +323,26 @@ jobs:
           ORACLE_PAR: ${{ secrets.ORACLE_PAR }}
           ORACLE_URL: ${{ vars.ORACLE_URL }}
         run: bash ferramentas/atualizacao/publicar-conteudo.sh "$((1000 + CODIGO))"
+      # Oracle, depois de publicar: manda para o cache do GitHub só o que é novo (o job apk e as máquinas do GitHub usam) e
+      # guarda a pasta no disco daqui para o próximo. O salvamento do próprio actions/cache, no fim, não acha a pasta e pula.
+      - if: runner.environment == 'self-hosted' && steps.cache-modelos.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: godot-prototipo/modelos
+          key: ${{ needs.modelos-chave.outputs.chave }}
+      - if: runner.environment == 'self-hosted' && steps.cache-import.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            godot-prototipo/.godot
+            godot-prototipo/**/*.import
+          key: ${{ steps.cache-import.outputs.cache-primary-key }}
+      - if: runner.environment == 'self-hosted'
+        env:
+          CHAVE_IMPORT: ${{ steps.cache-import.outputs.cache-hit == 'true' && steps.cache-import.outputs.cache-matched-key || steps.cache-import.outputs.cache-primary-key }}
+        run: |
+          bash ferramentas/ci/guardado.sh guardar importacao "$CHAVE_IMPORT"
+          bash ferramentas/ci/guardado.sh guardar modelos "${{ needs.modelos-chave.outputs.chave }}"
 
 
   # Oracle (repositório privado ou maquina=oracle): o site (npm, build, pacote do servidor) é montado AO MESMO TEMPO
@@ -472,16 +472,62 @@ jobs:
       cancel-in-progress: false
     steps:
       - *passo1
-      - *passo2
-      - *passo3
-      - *passo4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
       - *passo5
       - *passo6
       - *passo7
       - *passo8
       - *passo9
-      - *passo10
-      - *passo11
+      - name: Godot e modelos de exportação
+        run: |
+          # pasta dos modelos de exportação: "4.7.1-stable" -> "4.7.1.stable"
+          TPL=~/.local/share/godot/export_templates/${GODOT/-/.}
+          # o motor certo + os modelos de exportação no lugar?
+          pronto() { [ -x "$1" ] && [ -f "$TPL/android_source.zip" ] && [ "$("$1" --version | head -n1 | cut -d. -f1-4)" = "${GODOT/-/.}" ]; }
+          # No runner próprio da Oracle o Godot já vem instalado (GODOT_BIN no .env): pula o download, mas só se for
+          # o motor certo (o runner pode ter ficado com um Godot antigo depois de uma troca de versão).
+          if [ -n "${GODOT_BIN:-}" ] && pronto "$GODOT_BIN"; then
+            echo "Godot $GODOT já instalado em $GODOT_BIN; pulando download."
+            exit 0
+          fi
+          # Escolhe a versão do Godot conforme a máquina (PC comum x86_64 ou ARM da Oracle).
+          case "$(uname -m)" in aarch64|arm64) PLAT=linux.arm64;; *) PLAT=linux.x86_64;; esac
+          # Runner próprio: o motor fica guardado na pasta de ferramentas do runner (não some entre builds). Antes o .env
+          # apontava o Godot 4.5 e todo build baixava de novo 1,2 GB do 4.7 (~70 s no ARM, 2026-11-18).
+          # Máquina do GitHub (nova a cada build): baixa no /tmp como antes.
+          if [ "${RUNNER_ENVIRONMENT:-}" = self-hosted ] && [ -n "${RUNNER_TOOL_CACHE:-}" ]; then PASTA="$RUNNER_TOOL_CACHE/godot/$GODOT"; else PASTA=/tmp; fi
+          BIN="$PASTA/Godot_v${GODOT}_${PLAT}"
+          if pronto "$BIN"; then
+            echo "Godot $GODOT guardado em $BIN; pulando download."
+            echo "GODOT_BIN=$BIN" >> $GITHUB_ENV
+            exit 0
+          fi
+          mkdir -p "$PASTA"
+          cd /tmp
+          curl -fsSL --retry 4 --retry-all-errors -o godot.zip https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_${PLAT}.zip
+          curl -fsSL --retry 4 --retry-all-errors -o tpl.tpz https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_export_templates.tpz
+          rm -rf templates && unzip -qo godot.zip && unzip -qo tpl.tpz
+          [ "$PASTA" = /tmp ] || mv -f "/tmp/Godot_v${GODOT}_${PLAT}" "$BIN"
+          rm -f godot.zip tpl.tpz
+          mkdir -p "$TPL"
+          mv templates/* "$TPL"/
+          echo "GODOT_BIN=$BIN" >> $GITHUB_ENV
+      - name: Android SDK
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35" "build-tools;36.0.0" "platforms;android-36" > /dev/null
+          mkdir -p ~/.config/godot
+          # o arquivo leva a versão do motor no nome (editor_settings-4.7.tres)
+          V=$(echo "$GODOT" | cut -d. -f1,2)
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-$V.tres
       # O aapt2 (empacotador do Android) só existe em x86_64. No runner ARM ele roda emulado. O binfmt-support
       # ignora o QEMU_LD_PREFIX, então o wrapper chama o qemu-x86_64 DIRETO com -L apontando pro sysroot x86_64.
       # Atenção ao usrmerge: os .deb trazem o loader em usr/lib64; o loader precisa ficar em lib64/ e as libs em
