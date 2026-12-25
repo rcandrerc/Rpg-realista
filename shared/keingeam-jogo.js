@@ -10,11 +10,14 @@
 // Liga pelo servidor (server/index.js: ligarKeingeam). Sem isso (testes, simulador) ele não existe no mundo.
 import { KEINGEAM, CACA, LORE, AMIGOS, CHAT, CLA, DUNGEONS, MOCHILA } from './dados.js';
 import { Keingeam } from './keingeam.js';
+import { limpa } from './keingeam-entende.js';
 import { contar, HABS, calcularStatus, passivasDe, xpProximo } from './progresso.js';
 import { terraId } from './rota.js';
 
 const K = KEINGEAM, J = K.jogo;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// respostas em que a IA (se ligada) pode conversar solta: não decidem nada do jogo
+const LIVRE = /^(outro|naoSei|passado|lembra(Nao|Sim|Voce|Fundo)|temaDeNovo|conta|contaBom|contaRuim|boaSolta|zoeira|simSolto|naoSolto)$/;
 const ARMA = { Espada: { hab: 'espada_basico', barra: 'espada', atr: ['for', 'for', 'vit'] }, Magia: { hab: 'cajado_basico', barra: 'cajado', atr: ['int', 'int', 'vit'] } };
 
 export const KeingeamMundo = {
@@ -403,11 +406,16 @@ export const KeingeamMundo = {
     if (!r) return;
     const canal = r.privado ? 'pm' : msg.canal; // lembrança que só o irmão conhece (server/keingeam-passado.js): sempre no privado
     // IA de teste (o André liga em Configurações; só no servidor e só com ele): reescreve a fala das regras; se falhar, vale a
-    // das regras. Conversa sobre lembrança trancada nunca vai para a IA, nem o que ele disser logo depois
+    // das regras. No privado ela sabe o passado inteiro dele (André 24/12); no Local e no time as lembranças trancadas ficam fora
     const P = k.cab.s.pessoas[msg.c] || {}, ia = k.cab.s.ia;
-    if (r.fala && !r.privado && K.ia?.ligado && ia?.on && o?.testador && !(t - (P.passadoT || 0) < 10 * 60e3) && this.falaIaKein) {
-      this.falaIaKein({ nome: msg.nome, texto: msg.texto, fala: r.fala, humor: k.cab.s.humor, apreco: P.apreco || 0, amigo: !!P.amigo, chat: (k.cab.s.chat || []).filter((e) => (e.de === msg.nome || e.para === msg.nome) && !/lembrança dele\)/.test(`${e.ouviu || ''}${e.disse || ''}`)) }, ia)
-        .then((v) => { this.avisarIaKein?.(); if (v) k.cab.anotarConversa(this.agoraKein(), { para: msg.nome, ia: v }); this.dizerKeingeam(msg.c, v || r.fala, r.atraso, canal); }, () => this.dizerKeingeam(msg.c, r.fala, r.atraso, canal));
+    if (r.fala && K.ia?.ligado && ia?.on && o?.testador && this.falaIaKein) {
+      const so = canal === 'pm', segredos = k.cab.privado || [], papo = (k.papo ||= []); // papo: as últimas falas de verdade, só na memória do servidor
+      const toca = (x) => segredos.some((h) => new RegExp(h.re).test(limpa(x).n)), livre = !r.acao && LIVRE.test(P.disse || '');
+      const chat = papo.filter((e) => so || !e.so).slice(-12), guarda = (e) => { papo.push({ ...e, so }); if (papo.length > 40) papo.shift(); };
+      guarda({ de: msg.nome, ouviu: msg.texto });
+      const sai = (v) => { guarda({ disse: v }); this.dizerKeingeam(msg.c, v, r.atraso, canal); };
+      this.falaIaKein({ nome: msg.nome, texto: msg.texto, fala: r.fala, humor: k.cab.s.humor, apreco: P.apreco || 0, amigo: !!P.amigo, chat, livre, passado: so ? segredos.map((h) => h.resumo).filter(Boolean) : null }, ia)
+        .then((v) => { this.avisarIaKein?.(); if (v) k.cab.anotarConversa(this.agoraKein(), { para: msg.nome, ia: r.privado || toca(v) || toca(msg.texto) ? '(uma lembrança dele)' : v }); sai(v || r.fala); }, () => sai(r.fala));
     } else if (r.fala) this.dizerKeingeam(msg.c, r.fala, r.atraso, canal);
     if (r.acao) this.acaoKeingeam(r.acao, t, r.atraso || 0);
     // falaram com ele no Local: como gente, ele para, vira para quem falou e responde ali mesmo (antes seguia correndo e a

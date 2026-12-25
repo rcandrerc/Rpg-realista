@@ -386,7 +386,7 @@ export class Keingeam {
     if (P.esperando && t > P.esperando.fim) P.esperando = null;
     P.viuHoje = this.s.dia.data; P.ultimaPuxada = Math.max(P.ultimaPuxada || 0, t - 20 * 60e3); // já conversaram hoje: não chega dando oi de novo
     if (P.bloqueado > t && it !== 'desculpa') return P.magoa > 0.5 && this.sorte() < 0.6 ? null : this.falar('seco', P, t);
-    { const f = this.doPassado(P, L.n, it, t); if (f) { const e = this.s.chat.filter((x) => x.ouviu).at(-1); e.ouviu = '(conversa sobre uma lembrança dele)'; e.it = 'passado'; return f; } }
+    { const f = this.doPassado(P, L.n, it, t); if (f) { const e = this.s.chat.filter((x) => x.ouviu).at(-1); e.ouviu = '(conversa sobre uma lembrança dele)'; e.it = 'passado'; e.mem = P.passado?.id; return f; } }
     // ele chamou ou pediu algo: vale sim/não de qualquer jeito ("to indo", "hoje não dá")
     if (P.esperando && ['sim', 'nao', 'outro', 'naoSei', 'toIndo', 'planoEu', 'jaVolto', 'respBem', 'combinado', 'conta', 'contaRuim', 'boaSolta', 'trabalhoEu', 'cansado', 'sono'].includes(it) && !/\?/.test(texto)) {
       const nao = NAO_TOPA.test(L.nu) || ['jaVolto', 'combinado', 'trabalhoEu', 'cansado', 'sono'].includes(it);
@@ -435,7 +435,11 @@ export class Keingeam {
   // cada uma: { id, re, falas, seguir?, puxa?, todos? }
   doPassado(P, n, it, t) {
     const pode = (h) => P.irmao || h.todos, lista = (this.privado || []).filter(pode); if (!lista.length) return null;
-    const h = lista.find((x) => new RegExp(x.re).test(n)), S = P.passado;
+    const S = P.passado;
+    // a lembrança que mais bate com a frase (não a primeira da lista): "jogou a panela em mim" não cai na história errada
+    const conta = (x) => new Set(n.match(new RegExp(x.re, 'g')) || []).size;
+    const h = lista.map((x) => [x, conta(x)]).filter(([, c]) => c).sort((a, b) => b[1] - a[1])[0]?.[0]
+      || (P.irmao && it === 'lembraQ' && /\b(crianca|moleque|pequeno|infancia)s?\b/.test(n) ? this.pega(lista.filter((x) => !x.todos)) : null); // "lembra de quando a gente era criança?": puxa uma
     if (h) { P.passado = { id: h.id, t, n: 0 }; P.passadoT = t; return this.falarPassado(h, h.falas, 'falas', P, t); }
     const s = S && t - S.t < 6 * 60e3 && S.n < 3 && SEGUE.has(it) && lista.find((x) => x.id === S.id);
     if (!s?.seguir?.length) { if (S && !SEGUE.has(it)) P.passado = null; return null; }

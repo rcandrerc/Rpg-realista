@@ -1,5 +1,5 @@
 // IA do Keingeam (André 24/12): desligada até ele ligar, só com ele, conta as respostas do dia, cai nas falas prontas quando
-// acaba, e lembrança trancada nunca vai para a empresa da IA. A rede aqui é de mentira: nada sai daqui.
+// acaba, e as lembranças trancadas só vão para a IA na conversa privada com ele (autorizado em 24/12) e nunca ficam em registro. A rede aqui é de mentira: nada sai daqui.
 import assert from 'node:assert/strict';
 import { falaIaKeingeam, estadoIaKeingeam, promptKeingeam } from '../../server/keingeam-ia.js';
 import { KEINGEAM } from '../../shared/dados.js';
@@ -26,19 +26,22 @@ assert.equal(estadoIaKeingeam({ on: true }, Date.now(), () => '').chave, false, 
 // 5. o que vai para a IA: a resposta já decidida e só a parte do passado que tem a ver com o assunto
 const p = promptKeingeam(dados).sistema; assert.ok(p.includes(dados.fala)); assert.ok(!/Raimundo|clínica|Aquiles|surfavam/.test(p), 'assunto de jogo: nada da família');
 assert.match(promptKeingeam({ ...dados, texto: 'como tá o cachorro?' }).sistema, /Aquiles/);
+assert.match(promptKeingeam({ ...dados, passado: ['A pipoca queimou.'], livre: true }).sistema, /Aquiles[\s\S]*A pipoca queimou/, 'no privado com o irmão: o passado inteiro');
 // 6. no jogo: só com a conta do André, e nada de lembrança trancada
 {
   const w = mundo(); w.entrar(); const k = w.k, j = k.j, foi = [];
   const gente = (id, nome, conta, testador) => { const a = prontos(w.s, w.s.adicionarJogador(id, nome, undefined, { conta, testador })); a.x = j.x + 2; a.z = j.z; return a; };
   const dono = gente('A', 'Yukmei', 1, true); gente('B', 'Ana', 2, false);
   w.s.falaIaKein = async (d) => { foi.push(d); return 'dito pela IA'; };
-  k.cab.privado = [{ id: 'x', re: '\\bpipoca\\b', falas: ['Segredo da pipoca.'], seguir: ['E a panela?'] }];
-  const manda = (id, conta, nome, texto) => { const m = { canal: 'pm', alvo: K.conta, c: conta, nome, texto }; w.s.ouvirKeingeam(m); w.segundos(20); };
+  k.cab.privado = [{ id: 'x', re: '\\bpipoca\\b', resumo: 'A pipoca queimou.', falas: ['Segredo da pipoca.'], seguir: ['E a panela?'], puxa: [] }];
+  const manda = (id, conta, nome, texto, canal = 'pm') => { const m = { canal, alvo: K.conta, c: conta, nome, texto, ouvem: [K.conta], membros: [K.conta] }; w.s.ouvirKeingeam(m); w.segundos(20); };
   manda('A', 'c1', 'Yukmei', 'onde dropa tecido?'); assert.equal(foi.length, 0, 'desligada: a IA não entra');
   k.cab.s.ia = { on: true };
   manda('B', 'c2', 'Ana', 'onde dropa tecido?'); assert.equal(foi.length, 0, 'outro jogador: sem IA');
-  manda('A', 'c1', 'Yukmei', 'tudo bem?'); assert.equal(foi.length, 1, 'com o André: IA');
-  foi.length = 0; manda('A', 'c1', 'Yukmei', 'lembra da pipoca?'); manda('A', 'c1', 'Yukmei', 'a panela era da vizinha'); assert.equal(foi.length, 0, 'lembrança trancada e o que vem depois: nunca vão');
-  w.segundos(660); manda('A', 'c1', 'Yukmei', 'qual seu nível?'); assert.ok(foi.length === 1 && !/pipoca|panela era|Segredo/i.test(JSON.stringify(foi)), 'depois, o histórico vai sem a lembrança');
+  manda('A', 'c1', 'Yukmei', 'tudo bem?'); assert.ok(foi.length === 1 && foi[0].passado.includes('A pipoca queimou.') && !foi[0].livre, 'no privado com o André: IA com o passado');
+  manda('A', 'c1', 'Yukmei', 'lembra da pipoca?'); assert.ok(foi.length === 2 && foi[1].livre && foi[1].fala.includes('Segredo'), 'lembrança: a IA conta com a memória');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(!/pipoca/i.test(JSON.stringify([k.cab.s.chat, k.cab.s.log])), 'lembrança não fica em registro');
+  manda('A', 'c1', 'Yukmei', 'e aí, beleza?', 'time'); assert.ok(foi.length === 3 && foi[2].passado === null && !/pipoca/i.test(JSON.stringify(foi[2])), 'no time (outros leem): sem lembrança trancada, nem no histórico');
 }
 console.log('IA do Keingeam: desligada, contagem do dia, queda para as falas prontas e privacidade ok');

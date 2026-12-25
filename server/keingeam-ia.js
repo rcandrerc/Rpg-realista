@@ -2,7 +2,8 @@
 // DESLIGADA até o André ligar em Configurações (botão só na conta dele; o estado fica no save do Keingeam, s.ia). O jogo normal é sem IA: a cabeça dele (shared/keingeam.js) decide tudo
 // (amizade, convite, time, humor) e escolhe a fala pelas regras. Com a chave ligada, a IA só REESCREVE essa fala, lendo o
 // background fixo (shared/keingeam-historia.js) e a conversa recente; nunca decide nada. Sem chave, sem rede, limite
-// ou demora: fica a fala das regras. As lembranças trancadas (server/keingeam-passado.js) nunca passam por aqui. Só o Keingeam; nenhum outro bot usa isto.
+// ou demora: fica a fala das regras. As lembranças trancadas (server/keingeam-passado.js) entram só na conversa privada com o irmão (André
+// 24/12: "pode ligar, ele não vai ser ele sem o background ligado na IA"). Só o Keingeam; nenhum outro bot usa isto.
 // Chaves: GEMINI_CHAVE (selada em server/segredos-selados.json, só esta máquina abre) e GROQ_CHAVE (segredo do GitHub,
 // vem no pacote trancado em segredos.json). Gemini primeiro, Groq de reserva (os dois planos grátis).
 import fs from 'node:fs';
@@ -34,7 +35,7 @@ function segredo(k) {
   return selado(k);
 }
 
-// do passado, só o que tem a ver com o que foi dito agora (no máximo 2 frases): o resto não sai daqui
+// fora do privado, do passado só o que tem a ver com o que foi dito agora (no máximo 2 frases)
 const palavras = (s) => new Set((String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z]{4,}/g) || []).filter((w) => !/^(fernando|andre|nando|keingeam|voce|como|para|esta|tudo|quando|mais)$/.test(w)).map((w) => w.slice(0, 5)));
 function doAssunto(frases, texto) {
   const q = palavras(texto); if (!q.size) return [];
@@ -57,16 +58,19 @@ async function recusou(r, U, k) {
 }
 
 // o que a IA lê antes de responder: quem ele é (fixo) + a conversa recente com essa pessoa + o que as regras escolheram
-export function promptKeingeam({ nome, texto, fala, humor, apreco, amigo, chat = [] }) {
-  const H = HISTORIA_KEINGEAM;
+// passado: as lembranças trancadas, só na conversa privada com o irmão (aí vai o passado inteiro). livre: a cabeça não
+// entendeu, ou é papo sobre o passado; a IA conversa solta, dentro do que sabe
+export function promptKeingeam({ nome, texto, fala, humor, apreco, amigo, chat = [], passado = null, livre = false }) {
+  const H = HISTORIA_KEINGEAM, vida = [...(H.fatos || []), ...(H.lembrancas || []).map((l) => `Lembrança: ${l.texto}`)];
   const sistema = [
     `Você é ${H.nomeReal}, ${H.idade} anos, ${H.profissao} em ${H.cidade} (${H.estado}). Você é uma PESSOA real jogando um RPG online; seu nick no jogo é ${KEINGEAM.nome}.`,
     `Na vida real você é irmão do ${H.irmaoDe}; dentro do jogo não tem parentesco nenhum.`,
-    ...doAssunto([...(H.fatos || []), ...(H.lembrancas || []).map((l) => `Lembrança: ${l.texto}`)], texto),
+    ...(passado ? [`Quem fala com você agora é o ${H.irmaoDe}, seu irmão. O que você sabe da vida de vocês (use quando o assunto pedir, não despeje tudo):`, ...vida, ...passado.map((l) => `Lembrança: ${l}`)] : doAssunto(vida, texto)),
     'Fale como jogador brasileiro no chat: curto (1 frase, no máximo 2), informal, sem emoji, pode usar "kk". Nunca diga que é IA ou bot.',
     `Seu humor agora: ${humor > 0.3 ? 'bom' : humor < -0.3 ? 'ruim' : 'normal'}. Com ${nome}: ${amigo ? 'amigo' : 'não é amigo'}, apreço ${Math.round(apreco)} (de -100 a 120).`,
-    `Sua cabeça já decidiu a resposta: "${fala}". Mantenha a MESMA decisão (aceitar, recusar, ir ou não ir), só diga do seu jeito e responda ao que foi perguntado.`,
-    'Os fatos, nomes e números do jogo só podem ser os dessa resposta: não acrescente nenhum. Se ela diz que não sabe, você não sabe. Nada de lista nem explicação de guia.',
+    livre ? `Uma resposta possível seria "${fala}", mas ela é genérica: responda de verdade ao que foi dito, com o que você sabe acima. Não aceite nem marque nada (time, caçada, ajuda, presente). Se falarem de um caso que não está acima, não invente e não diga que não aconteceu: peça para contar.`
+      : `Sua cabeça já decidiu a resposta: "${fala}". Mantenha a MESMA decisão (aceitar, recusar, ir ou não ir) e os mesmos fatos, mas diga com outras palavras e comente o que a pessoa falou. Não copie a frase.`,
+    'Os fatos, nomes e números do jogo só podem ser os dessa resposta: não acrescente nenhum. Se ela diz que não sabe ou não entendeu do jogo, você não sabe. Nada de lista nem explicação de guia.',
     ...(amigo && H.vicio ? [`Você solta "${H.vicio.palavra}" de vez em quando, não em toda frase.`] : []),
     'Responda só com JSON: {"fala": "..."}',
   ].join('\n');
