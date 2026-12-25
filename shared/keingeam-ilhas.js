@@ -4,7 +4,7 @@
 // totem que já visitou, se o ouro dá, ou a nado pelo estreito, no joystick; lá toca o totem e caça. Mochila cheia, arma
 // gasta, muita queda, hora da cidade ou fim do passeio: volta pela casinha (casaKeingeam).
 // Fora do cérebro único, como o resto dele: não importa amiga.js, regra-bot.js, cla.js nem revanche.js.
-import { KEINGEAM, CACA, TOTENS, MORTE, taxaTotem } from './dados.js';
+import { KEINGEAM, CACA, GUILDA, TOTENS, MORTE, taxaTotem } from './dados.js';
 import { planejarRota, terraId } from './rota.js';
 import { fundoAgua } from './transporte.js';
 import { zonaFechadaEm } from './historia.js';
@@ -28,15 +28,27 @@ function travessias(de, para) {
 }
 
 export const KeingeamIlhas = {
-  // o campo mais alto que ele aguenta numa das terras de O().terras, ou null
-  campoIlhaKeingeam(j) {
+  // o nível de bicho que o contrato de caça ou a Prova da Guilda pede agora (0 = nenhum)
+  faixaGuildaKeingeam(j) {
+    const g = j.prog.guilda; if (!g || !Array.isArray(g.of)) return 0;
+    let a = g.pv === 1 ? j.prog.nivel - GUILDA.faixa : 0;
+    for (const o of g.of) if (o.id in (g.at || {}) && g.at[o.id] < o.n) a = Math.max(a, o.k === 'caca' ? o.a : o.k === 'elite' ? j.prog.nivel - GUILDA.faixa : 0);
+    return Math.max(0, a);
+  },
+  // o campo de uma das terras de O().terras: `pede` > 0 = o mais fraco que serve para a Guilda; senão o mais alto com folga de
+  // `abaixo` níveis, onde ele caça sozinho sem cair (sem nenhum assim, o mais fraco)
+  campoIlhaKeingeam(j, pede = 0) {
     const k = this.kein, nv = j.prog.nivel, bom = nv - O().abaixo; let m = null;
     for (const c of CACA) {
-      if (c.boss || c.tunel || c.raca || c.nivel > nv + K.jogo.campoAcima - (k.freio || 0) || !O().terras.includes(terraId(c.x, c.z)) || zonaFechadaEm(j.prog, c.x, c.z)) continue;
-      if ((k.campoVazio?.[c.id] || 0) > this.tempo) continue;
-      if (!m || (m.nivel > bom ? c.nivel < m.nivel : c.nivel <= bom && c.nivel > m.nivel)) m = c; // o mais alto com folga de `abaixo` níveis; sem nenhum, o mais fraco
+      if (c.boss || c.tunel || c.raca || c.nivel > nv || c.nivel < pede || !O().terras.includes(terraId(c.x, c.z)) || zonaFechadaEm(j.prog, c.x, c.z) || (k.campoVazio?.[c.id] || 0) > this.tempo) continue;
+      if (!m || (m.nivel > bom || pede ? c.nivel < m.nivel : c.nivel <= bom && c.nivel > m.nivel)) m = c;
     }
     return m;
+  },
+  // escolhe para onde: o que a Guilda pede, se não caiu demais lá há pouco; senão o campo com folga
+  destinoIlhaKeingeam(j, t) {
+    const k = this.kein, pede = t < (k.faixaT || 0) ? 0 : this.faixaGuildaKeingeam(j), g = pede && this.campoIlhaKeingeam(j, pede), c = g || this.campoIlhaKeingeam(j);
+    return c && { c, id: c.id, terra: terraId(c.x, c.z), nv: c.nivel, x: c.x, z: c.z, guilda: g ? 1 : 0 };
   },
   livresKeingeam(j) { return j.prog.mochila.filter((o) => !o).length; },
   // hora de sair? Só na sessão de caça, com o campo de casa fraco demais. true = saiu neste passo
@@ -44,11 +56,11 @@ export const KeingeamIlhas = {
     const k = this.kein, S = O(); if (!S?.ligado || k.ilha || t < (k.ilhaT || 0) || j.time || this.emCombate(j) || K.jogo.cidade.sessoes.includes(k.cab.s.atividade)) return false;
     k.ilhaT = t + 60e3;
     if (S.terras.includes(terraId(j.x, j.z)) || this.livresKeingeam(j) < S.livres || this.gastoKeingeam(j)) return false;
-    const c = this.campoIlhaKeingeam(j), casa = this.campoKeingeam(j);
-    if (!c || c.nivel < (casa?.nivel || 0) + S.melhor) return false;
-    k.ilha = { terra: terraId(c.x, c.z), nv: c.nivel, x: c.x, z: c.z, t };
+    const D = this.destinoIlhaKeingeam(j, t), casa = this.campoKeingeam(j);
+    if (!D || D.nv < (casa?.nivel || 0) + S.melhor) return false;
+    const { c, ...I } = D; k.ilha = { ...I, t };
     k.alvo = null; if (j.leveRota) this.leveParar(K.id, null);
-    k.cab.anotar(t, 'ilha', `vai caçar em ${c.nome || S.nomes[k.ilha.terra]}, campo Nv ${c.nivel} (o de casa é Nv ${casa?.nivel || 0})`);
+    k.cab.anotar(t, 'ilha', `vai caçar em ${c.nome || S.nomes[k.ilha.terra]}, campo Nv ${c.nivel}${I.guilda ? ', o que a Guilda pede' : ''} (o de casa é Nv ${casa?.nivel || 0})`);
     return true;
   },
   gastoKeingeam(j) { return Object.values(j.prog.equip || {}).some((it) => it?.k && durab(it) <= MORTE.durMax * K.jogo.bolsa.gasta); },
@@ -65,7 +77,14 @@ export const KeingeamIlhas = {
       if (K.jogo.cidade.sessoes.includes(k.cab.s.atividade)) return fim('volta da ilha: hora de cuidar da cidade');
       if (this.livresKeingeam(j) <= S.cheia) return fim('volta da ilha: mochila cheia');
       if (this.gastoKeingeam(j)) return fim('volta da ilha: equipamento gasto');
-      if ((k.mortesT || []).filter((x) => x > I.chegou).length >= S.mortes) { k.ilhaT = 0; fim('volta da ilha: morreu demais'); k.ilhaT = t + S.medo * 60e3; return null; }
+      const caiu = (k.mortesT || []).filter((x) => x > (I.campoT || I.chegou)).length >= S.mortes;
+      if (caiu && !I.guilda) { fim('volta da ilha: morreu demais'); k.ilhaT = t + S.medo * 60e3; return null; }
+      if (caiu) k.faixaT = t + S.medo * 60e3;
+      if (I.guilda && (caiu || !this.faixaGuildaKeingeam(j))) { // já fez o que a Guilda pedia, ou lá é forte demais: vai para o campo com folga
+        const D = this.destinoIlhaKeingeam(j, t); if (!D) return fim('volta da ilha');
+        const { c, ...N } = D; k.cab.anotar(t, 'ilha', `${caiu ? 'forte demais aqui' : 'fez o que a Guilda pedia'}: muda para o campo Nv ${c.nivel}`);
+        k.campo = null; k.alvo = null; if (N.terra !== T) { k.ilha = { ...N, t }; return 'viaja'; } Object.assign(I, N, { campoT: t });
+      }
       if (t - I.chegou > S.fica * 60e3) return fim('volta da ilha: já caçou bastante');
       return this.totemDaIlhaKeingeam(j, t) ? 'viaja' : 'la';
     }

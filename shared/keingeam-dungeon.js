@@ -166,7 +166,9 @@ export const KeingeamDungeon = {
   },
   // poção de vida quando aperta (dungeon e boss)
   pocaoKeingeam(j) {
-    const k = this.kein; if (j.vida > j.vidaMax * O().pocao || this.tempo - (k.pocaoT ?? -99) < 3) return;
+    const k = this.kein;
+    if (j.mana < j.manaMax * O().mana && this.tempo - (k.manaT ?? -99) > 10) { const i = j.prog.mochila.findIndex((o) => o?.k === 'pocao_mana'); if (i >= 0) { k.manaT = this.tempo; this.item(K.id, { acao: 'usar', i }); } } // sem mana não sai skill (simulado 25/12: 96 poções de mana na mochila e só o golpe básico)
+    if (j.vida > j.vidaMax * O().pocao || this.tempo - (k.pocaoT ?? -99) < 3) return;
     const i = j.prog.mochila.findIndex((o) => o?.k === 'pocao'); if (i < 0) return;
     k.pocaoT = this.tempo; this.item(K.id, { acao: 'usar', i });
   },

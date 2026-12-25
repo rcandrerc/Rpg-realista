@@ -84,7 +84,7 @@ export const KeingeamBolsa = {
       if (it.k === 'tomo') { if (!this.guardaTomoKeingeam(p, it)) l.push(i); return; }
       if (ehEquip(it.k) || O().vende.includes(it.k) || /^semente_/.test(it.k)) { l.push(i); return; }
       if (it.k === 'pocao' || it.k === 'pocao_mana') { visto[it.k] = (visto[it.k] || 0) + 1; if (visto[it.k] > O().pocoes) l.push(i); return; } // o que sobra de poção vira ouro (simulado 24/12: 22 pilhas e a mochila cheia)
-      if (temBau && this.sobraNoBauKeingeam(j, it.k)) { visto[it.k] = (visto[it.k] || 0) + 1; if (visto[it.k] > 1) l.push(i); return; } // o baú já tem de sobra: fica 1 pilha e vende o resto
+      if (temBau && (this.sobraNoBauKeingeam(j, it.k) || (this.agoraKein() < (this.kein.bauCheioT || 0) && O().guarda.includes(it.k)))) { visto[it.k] = (visto[it.k] || 0) + 1; if (visto[it.k] > 1) l.push(i); return; } // o baú já tem de sobra: fica 1 pilha e vende o resto
       if (!temBau && O().guarda.includes(it.k)) { visto[it.k] = (visto[it.k] || 0) + (it.n || 1); if (visto[it.k] > O().sobra) l.push(i); }
     });
     return l;
@@ -117,6 +117,7 @@ export const KeingeamBolsa = {
       if (dist(N, j) > 20) k.leilaoPorta = 0;
       const nome = k.leilaoPorta ? 'leiloeiro' : 'portaLeilao';
       if (!j.leveRota || k.noAlvo !== nome) { k.noAlvo = nome; this.leveIrKein(j, k.leilaoPorta ? N : N.porta); }
+      this.teimaKeingeam(j, N, (x, z) => dist({ x, z }, N) < 3);
       return { o: 'irLeilao', texto: 'vai à Casa do Comércio' };
     }
     if (j.leveRota) this.leveParar(K.id, null);
@@ -140,13 +141,13 @@ export const KeingeamBolsa = {
   guardarUtilKeingeam(j, t) {
     const p = j.prog, S = O(), B = this.baseDe?.(j); if (!B || t < (this.kein.bauCheioT || 0)) return null;
     const usa = K.jogo.cidade.sessoes.includes(this.kein.cab.s.atividade) ? S.obra : [];
-    const lista = p.mochila.map((it, i) => (it && !it.cad && !it.h && S.guarda.includes(it.k) && !usa.includes(it.k) && !this.sobraNoBauKeingeam(j, it.k) ? i : -1)).filter((i) => i >= 0);
+    const lista = p.mochila.map((it, i) => (it && !it.cad && !it.h && S.guarda.includes(it.k) && !usa.includes(it.k) && t - (this.kein.pegou?.[it.k] || -1e12) > 45 * 60e3 /* tirou há pouco para usar: não devolve (simulado 25/12: 600 vezes) */ && !this.sobraNoBauKeingeam(j, it.k) ? i : -1)).filter((i) => i >= 0);
     const livres = p.mochila.filter((o) => !o).length;
     if (lista.length < Math.min(S.leva, livres + 1) || (lista.length < S.pilhas && livres > S.livres)) return null; // enchendo, ou já com muita pilha
     return this.noBauKeingeam(j, B, 'guardaUtil', 'guarda o que é útil no Baú do Clã', () => {
       const antes = p.mochila.filter(Boolean).length; this.bau(K.id, { cla: 1, acao: 'guardar', lista });
       const q = p.cla && this.ouroCofreKeingeam(j); if (q) { this.bau(K.id, { cla: 1, acao: 'depositar', ouro: q }); this.kein.cab.anotar(t, 'bolsa', `põe ${q} de ouro no cofre do clã`); } // já está no baú
-      if (p.mochila.filter(Boolean).length >= antes) this.kein.bauCheioT = t + 60 * 60e3; // baú cheio: tenta daqui a 1 h
+      if (p.mochila.filter(Boolean).length >= antes && !this.aliviaBauKeingeam(j)) this.kein.bauCheioT = t + 60 * 60e3; // baú cheio: tenta daqui a 1 h
     });
   },
   // ir à vila: mochila quase cheia com tralha para vender, ou peça do corpo gasta e ouro para o conserto
@@ -163,7 +164,7 @@ export const KeingeamBolsa = {
     const consertar = gastas > 0 && lista.some((o) => o.ruim);
     if (!vender && !consertar) return null;
     const N = this.ferreiroKeingeam(j); if (!N) return null; // o ferreiro compra e conserta
-    if (!this.pertoDeQuemConserta(j)) { if (!j.leveRota || this.kein.noAlvo !== 'ferreiro') { this.kein.noAlvo = 'ferreiro'; this.leveIrKein(j, N); } return { o: 'irVila', texto: `vai à vila ${vender ? 'vender a tralha' : ''}${vender && consertar ? ' e ' : ''}${consertar ? 'consertar o equipamento' : ''}` }; }
+    if (!this.pertoDeQuemConserta(j)) { if (!j.leveRota || this.kein.noAlvo !== 'ferreiro') { this.kein.noAlvo = 'ferreiro'; this.leveIrKein(j, N); } this.teimaKeingeam(j, N, (x, z) => dist({ x, z }, N) < 3); /* parede da Ferraria no meio */ return { o: 'irVila', texto: `vai à vila ${vender ? 'vender a tralha' : ''}${vender && consertar ? ' e ' : ''}${consertar ? 'consertar o equipamento' : ''}` }; }
     if (j.leveRota) this.leveParar(K.id, null);
     if (vender || tralha.length) { // já está no ferreiro: vende o que tiver
       this.tomosKeingeam(j, t); this.equiparKeingeam(j, t); // antes de vender: o que serve vai para o corpo

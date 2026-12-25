@@ -16,7 +16,7 @@ const conta = (W, extra = '') => console.log(W.k.cab.s.log.slice(-25).map((l) =>
   ok(n.arvores >= 4 && diz(W, /plantou/), `plantou as árvores da diária (${n.arvores}/4)`);
   ok(n.peixes >= 5, `pescou os peixes da diária (${n.peixes}/5)`);
   ok(n.coleta >= 15, `cortou e minerou (${n.coleta}/15)`);
-  ok(p.diarias?.b === 1 && diz(W, /recebeu/), `recebeu as diárias e o bônus (${p.diarias?.r})`);
+  ok(p.diarias?.b === 1 && diz(W, /diária feita: Plante/), `recebeu as diárias e o bônus (${p.diarias?.r})`);
   if (process.exitCode) conta(W);
 }
 // 2) guilda: pega contratos no mural da Casa do Comércio da cidade e recebe o que terminou

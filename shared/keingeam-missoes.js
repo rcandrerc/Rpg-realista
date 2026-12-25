@@ -49,6 +49,7 @@ export const KeingeamMissoes = {
       if (!k.muralDesde) k.muralDesde = t;
       if (t - k.muralDesde > O().desiste * 60e3) { k.muralT = t + 3600e3; k.muralDesde = 0; return null; } // não achou o caminho: mais tarde
       if (!j.leveRota || k.noAlvo !== 'mural') { k.noAlvo = 'mural'; this.leveIrKein(j, M); }
+      this.teimaKeingeam(j, M, (x, z) => dist({ x, z }, M) < 4);
       return { o: 'irMural', texto: 'vai ao mural da Guilda' };
     }
     if (j.leveRota) this.leveParar(K.id, null);
@@ -97,7 +98,7 @@ export const KeingeamMissoes = {
       const i = LOJA.map((o, n) => [o, n]).filter(([o]) => PLANTAVEIS.includes(o.k)).sort((a, b) => precoLoja(a[0], p.nivel) - precoLoja(b[0], p.nivel))[0]; if (!i) return null;
       if ((p.ouro | 0) < precoLoja(i[0], p.nivel) * D.n + O().reserva) return null;
       const N = this.pertoFuncaoKeingeam(j, 'loja'); if (!N) return null;
-      if (!this.pertoDaLoja(j)) { if (!j.leveRota || k.noAlvo !== 'loja') { k.noAlvo = 'loja'; this.leveIrKein(j, N); } return { o: 'irLoja', texto: `vai comprar semente com ${N.nome.split(',')[0]}` }; }
+      if (!this.pertoDaLoja(j)) { if (!j.leveRota || k.noAlvo !== 'loja') { k.noAlvo = 'loja'; this.leveIrKein(j, N); } this.teimaKeingeam(j, N, (x, z) => dist({ x, z }, N) < 3); return { o: 'irLoja', texto: `vai comprar semente com ${N.nome.split(',')[0]}` }; }
       if (j.leveRota) this.leveParar(K.id, null);
       this.item(K.id, { acao: 'comprar', i: i[1], n: D.n - (this.diariasDe(j).n.arvores | 0) });
       return p.mochila.some((o) => o && PLANTAVEIS.includes(o.k)) ? { o: 'comprou', texto: `comprou ${ITENS[i[0].k].nome.toLowerCase()}` } : null;

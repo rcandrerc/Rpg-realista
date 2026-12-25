@@ -265,7 +265,8 @@ export const KeingeamMundo = {
   },
   // morrendo direto no campo: desce para um mais fraco; quando sobe de nível, volta a tentar
   freioKeingeam(t) {
-    const k = this.kein, F = J.freio; if (k.boss || k.j?.corrida || k.mortesT.filter((x) => t - x < F.janela * 60e3 && x > (k.freioT || 0)).length < F.mortes) return;
+    const k = this.kein, F = J.freio; if (k.boss || k.ilha || // na ilha quem conta as quedas é ilhaKeingeam
+       k.j?.corrida || k.mortesT.filter((x) => t - x < F.janela * 60e3 && x > (k.freioT || 0)).length < F.mortes) return;
     k.freioT = t; k.freio = Math.min(F.max, (k.freio || 0) + F.desce); k.campo = null; k.cab.anotar(t, 'campo', 'morreu demais aqui: vai caçar num lugar mais fraco');
   },
   semRotaKeingeam(p) { return (this.kein.semRota?.[`${Math.round(p.x)},${Math.round(p.z)}`] || 0) > this.tempo; },
@@ -286,9 +287,9 @@ export const KeingeamMundo = {
   campoKeingeam(j) {
     const k = this.kein;
     if (k.campo && k.campoNv === j.prog.nivel) return k.campo;
-    const terra = terraId(j.x, j.z), nv = j.prog.nivel, teto = k.ilha ? Math.max(k.ilha.nv, nv - J.ilhas.abaixo) : nv + J.campoAcima;
-    let melhor = null, nota = -Infinity;
-    for (const c of CACA) {
+    const terra = terraId(j.x, j.z), nv = j.prog.nivel, teto = k.ilha ? k.ilha.nv : nv + J.campoAcima;
+    let melhor = (k.ilha?.terra === terra && CACA.find((c) => c.id === k.ilha.id && !((k.campoVazio?.[c.id] || 0) > this.tempo))) || null, nota = -Infinity;
+    if (!melhor) for (const c of CACA) {
       if (c.boss || c.tunel || (c.raca && c.raca !== K.raca) || c.nivel > teto - (k.freio || 0) || terraId(c.x, c.z) !== terra || zonaFechadaEm(j.prog, c.x, c.z)) continue; // nunca a arena do boss (simulado 24/12: morreu 86 vezes num dia caçando no Brasaferro)
       if (this.semRotaKeingeam(c) || (k.campoVazio?.[c.id] || 0) > this.tempo) continue;
       const d = dist(c, j), n = c.nivel * 10 - d / 25 - Math.max(0, d - J.campoLonge) / 5; if (n > nota) { nota = n; melhor = c; }
@@ -303,7 +304,7 @@ export const KeingeamMundo = {
     let melhor = null, md = Infinity;
     for (const e of this.inimigos) {
       if (e.morto || e.sub || e.cr || e.bm || (e.nivel || 1) > nv + (centro.bicho ? 3 : J.presaAcima) || (centro.bicho && e.tipo !== centro.bicho) || dist(e, centro) > r || (this.kein.ignora?.[e.id] || 0) > this.tempo) continue;
-      const d = dist(e, j); if (d < md) { md = d; melhor = e; }
+      const d = dist(e, j) + (e.hc ? 25 : 0); if (d < md) { md = d; melhor = e; } // o elite da Guilda por último: antes limpa os que estão com ele
     }
     return melhor;
   },
@@ -319,7 +320,9 @@ export const KeingeamMundo = {
     } else if (d > (HABS[A.hab].persegue || 12)) { if (!j.leveRota || this.tempo - (k.irT ?? -9) > 1.5) { k.irT = this.tempo; this.leveIrKein(j, e, { alvo: e.id }); } return; }
     // uma skill da barra de vez em quando (pronta, com mana); senão o golpe básico
     const barra = j.prog.barras?.[A.barra] || [];
-    const sk = this.tempo - (k.skillT ?? -9) > 2.5 ? barra.find((h) => HABS[h] && !HABS[h].basico && (HABS[h].libera || 1) <= j.prog.nivel && (j.cds[h] || 0) <= this.tempo && j.mana >= (HABS[h].mana || 0) + 5) : null;
+    // a pronta de recarga mais longa primeiro (a mais forte): pegando a 1ª da barra só saía Corte Duplo, e Giro, Vórtice e
+    // Pisão Sísmico nunca eram usados nem subiam de nível (simulado 25/12)
+    const sk = this.tempo - (k.skillT ?? -9) > J.skillCada ? barra.filter((h) => HABS[h] && !HABS[h].basico && (HABS[h].libera || 1) <= j.prog.nivel && (j.cds[h] || 0) <= this.tempo && j.mana >= (HABS[h].mana || 0) + 5).sort((a, b) => (HABS[b].cd || 0) - (HABS[a].cd || 0))[0] : null;
     if (sk) k.skillT = this.tempo;
     k.bateuT = this.tempo;
     this.leveHab(K.id, sk || A.hab);
