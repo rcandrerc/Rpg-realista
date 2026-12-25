@@ -107,7 +107,7 @@ function situacao(texto) {
 const PESO = { desespero: 9, outro: 0, naoSei: 0, risada: 1, oi: 1, sim: 1, nao: 1, conta: 1, boaSolta: 1, obrigado: 2, elogio: 2, parabens: 2, contaBom: 2, contaRuim: 2, planoEu: 2, comoVai: 2, serio: 2, tchau: 2, respBem: 2, natal: 2, anoNovo: 2 };
 const CONVITE = new Set(['conviteTime', 'conviteCaca', 'ajuda', 'passe']);
 // nada bateu (ou só coisa solta): o exemplo mais parecido (shared/keingeam-exemplos.js), se for parecido de verdade
-const SOLTA = new Set(['conta', 'contaBom', 'contaRuim', 'planoEu', 'sim', 'nao', 'boaSolta']), PARECE = { nada: 0.3, solta: 0.38, age: 0.5 };
+const SOLTA = new Set(['conta', 'contaBom', 'contaRuim', 'planoEu', 'sim', 'nao', 'boaSolta']), PARECE = { nada: 0.3, solta: 0.38, age: 0.5 }, CERTEZA = { nada: 0.15, solta: 0.25, age: 0.45 }; // CERTEZA: a chance que vale depois de aprender
 // estas fazem ele agir (juntar, ajudar, aceitar coisa) ou responder atravessado: só com exemplo bem parecido
 const AGE = new Set(['ajuda', 'conviteCaca', 'conviteTime', 'oferece', 'pedeEu', 'provoca']);
 function peloExemplo(texto, it) {
@@ -116,7 +116,8 @@ function peloExemplo(texto, it) {
   if ((it === 'sim' || it === 'nao' || it === 'boaSolta') && L.nu.split(' ').length < 3) return it;
   const p = parecido(conserta(L.nu), (f) => limpa(f).nu);
   if ((it === 'contaBom' && ['triste', 'raiva', 'contaRuim'].includes(p.it)) || (it === 'contaRuim' && ['feliz', 'conquista', 'contaBom'].includes(p.it))) return it; // tom contrário
-  return p.nota >= (AGE.has(p.it) ? PARECE.age : it ? PARECE.solta : PARECE.nada) && !(SEM_PERGUNTA.has(p.it) && L.n.includes('?')) ? p.it : it;
+  const M = p.aprendeu ? CERTEZA : PARECE;
+  return p.nota >= (AGE.has(p.it) ? M.age : it ? M.solta : M.nada) && !(SEM_PERGUNTA.has(p.it) && L.n.includes('?')) ? p.it : it;
 }
 export function lerRecado(texto) {
   const partes = String(texto).split(/(?<=[?!.,;\n])\s+/).map((p) => p.trim()).filter((p) => /[a-z0-9]/i.test(p)), todo = situacao(texto);

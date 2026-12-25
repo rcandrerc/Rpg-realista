@@ -1,5 +1,7 @@
 // Servidor do jogo: Node.js + Colyseus.
 // Roda a simulação compartilhada 20 vezes por segundo e manda uma "foto" do mundo para todos.
+import { aprenderAosPoucos } from '../shared/keingeam-exemplos.js'; // o Keingeam aprende a entender recado, aos poucos
+import { limpa } from '../shared/keingeam-entende.js';
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -208,7 +210,7 @@ class SalaClareira extends Room {
     // reiniciar); nasceu, caiu ou soltou Mítico: aviso no chat geral de todo mundo online
     if (contas) this.sim.nivelTetoNpc = contas.nivelMaisAlto(); // NPCs nunca passam do jogador mais alto (André 2026-11-11)
     if (contas && salas.size === 1) this.npcsForaDoMundo(true); // primeira sala aberta: os aventureiros fora do mundo evoluem pelo tempo vazio
-    if (KEINGEAM.jogo.ligado && !keinSala && (opcoes?.mundoSempre === true || !(MUNDO_SEMPRE.ligado && contas))) { keinSala = this; this.sim.ligarKeingeam(contas ? contas.lerMundo(KEIN_SAVE) : null); this.sim.falaIaKein = falaIaKeingeam; this.sim.avisarIaKein = iaKeingeamParaAndre; this.sim.kein.cab.privado = passadoKeingeam(); }
+    if (KEINGEAM.jogo.ligado && !keinSala && (opcoes?.mundoSempre === true || !(MUNDO_SEMPRE.ligado && contas))) { keinSala = this; aprenderAosPoucos((f) => limpa(f).nu); this.sim.ligarKeingeam(contas ? contas.lerMundo(KEIN_SAVE) : null); this.sim.falaIaKein = falaIaKeingeam; this.sim.avisarIaKein = iaKeingeamParaAndre; this.sim.kein.cab.privado = passadoKeingeam(); }
     if (contas) { this.sim.carregarBosses(contas.lerMundo('bosses')); this.sim.aoBosses = (est) => contas.gravarMundo('bosses', est); }
     if (contas) { this.sim.carregarGuerraMes(contas.lerMundo('guerra_mes')); this.sim.aoGuerraMes = (est) => contas.gravarMundo('guerra_mes', est); } // Patente de Guerra: o placar do mês (shared/patente.js)
     if (contas) this.sim.nomesContas = () => contas.nomesEmUso(); // nome único dos recrutas (André 2026-12-08): heróis e recrutas de todas as contas

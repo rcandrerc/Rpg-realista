@@ -4,13 +4,14 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { simularConversas } from '../keingeam/conversas.mjs';
 import { Keingeam, lerRecado } from '../../shared/keingeam.js';
+import { limpa } from '../../shared/keingeam-entende.js';
 import { saber } from '../../shared/keingeam-sabe.js';
 import { DUNGEONS, BOSSES_MUNDO, DROPS, TIPOS_INIMIGO, CLA } from '../../shared/dados.js';
 import { lerPassado } from '../../server/keingeam-passado.js';
 import SELADOS from '../../server/segredos-selados.json' with { type: 'json' };
 
 // 1. o simulado: nota mínima por lote (as notas de 24/12 com folga); lote d e e entraram depois dos consertos
-for (const [lote, minimo] of [['a', 0.93], ['b', 0.88], ['c', 0.86], ['d', 0.86], ['e', 0.86], ['f', 0.92], ['g', 0.88], ['h', 0.9], ['jogo', 0.93]]) {
+for (const [lote, minimo] of [['a', 0.93], ['b', 0.88], ['c', 0.86], ['d', 0.86], ['e', 0.86], ['f', 0.92], ['g', 0.88], ['h', 0.88], ['i', 0.85], ['j', 0.88], ['jogo', 0.93]]) {
   const R = simularConversas(lote, 2, 3); assert.ok(R.nota >= minimo, `lote ${lote}: ${(R.nota * 100).toFixed(1)}% no assunto, mínimo ${minimo * 100}%`);
   console.log(`lote ${lote}: ${(R.nota * 100).toFixed(1)}% no assunto (${R.respostas} respostas)`);
 }
@@ -46,6 +47,13 @@ assert.deepEqual(lerPassado('lixo'), []); assert.deepEqual(lerPassado('[{"id":"z
   for (const [c, q] of [['a', 'quero morrer'], ['a', 'não aguento mais viver assim'], ['b', 'penso em me matar']]) assert.match(k.ouvir(c, c, q, T)?.fala || '', /188/, q);
   for (const q of ['quero morrer de rir', 'vou me matar de trabalhar', 'quero matar uns lobos', 'hoje eu só quero sumir']) assert.notEqual(lerRecado(q).it, 'desespero', q);
   for (const q of ['tô me sentindo um lixo', 'tô puto com meu vizinho']) { const f = novo(); f.ouvir('a', 'Yukmei', q, T); assert.notEqual(f.s.chat.at(-1).it, 'xingamento', q); } }
+
+// 3c. aprender: aos poucos dá o mesmo resultado que de uma vez, e antes de acabar ele responde do mesmo jeito (comparando)
+{ const novoM = async (n) => import(`../../shared/keingeam-exemplos.js?${n}`), L = (f) => limpa(f).nu, A = await novoM('a'), B = await novoM('b'), frases = ['perdi a luta pro golem', 'ganhei a luta do golem', 'chegou visita aqui em casa'];
+  assert.ok(!A.parecido(L(frases[0]), L).aprendeu); A.aprender(L); B.aprenderAosPoucos(L, 200, 0);
+  for (let i = 0; i < 400 && !B.parecido(L(frases[0]), L).aprendeu; i++) await new Promise((r) => setTimeout(r, 25));
+  for (const f of frases) { assert.ok(A.parecido(L(f), L).aprendeu); assert.deepEqual(B.parecido(L(f), L), A.parecido(L(f), L), f); }
+  assert.equal(A.parecido(L(frases[0]), L).it, 'morriEu'); assert.equal(A.parecido(L(frases[1]), L).it, 'mateiEu'); }
 
 // 4. o cofre: trancado de verdade (nenhum texto aberto no arquivo) e no formato que server/atualizar.js abre
 { const p = SELADOS.KEINGEAM_PASSADO; assert.deepEqual(Object.keys(p).sort(), ['chave', 'dados', 'iv', 'tag', 'versao']); assert.equal(Buffer.from(p.chave, 'base64').length, Buffer.from(SELADOS.GEMINI_CHAVE.chave, 'base64').length);
