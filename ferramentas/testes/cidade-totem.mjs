@@ -125,3 +125,21 @@ ok(!s.totensCidade().length, 'em obra não é destino');
   E3.cofre = 1e6; s3.obraBotCidade(B3, E3, CN, t0 + (CIDADE.obraGov.botCompraH + 1) * 3600e3);
   ok(tem('totem')[0].obra > 0 && !tem('totem')[0].f, 'no prazo o líder compra o material do Totem');
 }
+// prédio grande que não acha lugar (André 2026-12-25: a Casa do Comércio que saiu de Winter Fangs e Brazier Keepers em 24/12 não
+// voltava, e segurava os prédios de depois): a cidade cheia de prédio espalhado se ajeita, nada some e tudo que falta é feito
+{
+  const { CLAS_NPC } = await import('../../shared/index.js');
+  const s4 = new Simulacao(MAPA_CLAREIRA); s4.carregarClasNpc(null); s4.passoBasesNpc();
+  let sem = 7; const ac = () => ((sem = (sem * 16807) % 2147483647) / 2147483647); // sorteio fixo
+  for (const [nome, x, z] of [['Winter Fangs', 936, 447], ['Brazier Keepers', 322, -465]]) {
+    const CN = CLAS_NPC.find((K) => K.n === nome), B4 = s4.baseDoClaNpc(CN), E4 = s4.clasNpc[CN.id], Cd = s4.cidadeDe(B4);
+    B4.x = x; B4.z = z; B4.nv = 4; s4.refazerBases(); delete Cd.gov; delete Cd.gd; Cd.pr = [{ t: 'armazem', lx: -16, lz: 2, r: 1 }];
+    for (const t of ['casa', 'casa', 'casa', 'capela', 'casa', 'casa_grande', 'pescador', 'casa', 'lenhador', 'estabulo', 'casa', 'pedreira', 'praca', 'casa_grande', 'poco', 'forja', 'ferraria', 'venda', 'taverna'])
+      for (let q = 0; q < 4000; q++) { const a = ac() * 6.283, d = 8 + ac() * 35, lx = Math.round(Math.cos(a) * d), lz = Math.round(Math.sin(a) * d); if (!motivoPredio(B4, t, lx, lz, q & 3)) { Cd.pr.push({ t, lx, lz, r: q & 3, mat: 1 }); break; } }
+    const antes = Cd.pr.map((p) => p.t);
+    for (let i = 0; i < 20 && s4.obraBotCidade(B4, E4, CN); i++) for (const p of Cd.pr) { delete p.obra; delete p.f; }
+    const agora = Cd.pr.map((p) => p.t);
+    ok(antes.every((t, i) => agora[i] === t) && s4.requisitosEraCidade(B4).filter((r) => r[2]).every((r) => r[1]), `${nome}: ${antes.length} prédios espalhados, agora ${agora.length}, nada sumiu e nada falta`);
+    ok(Cd.pr.every((p, i) => !motivoPredio(B4, p.t, p.lx, p.lz, p.r | 0, i)), `${nome}: todo prédio num lugar que vale`);
+  }
+}
