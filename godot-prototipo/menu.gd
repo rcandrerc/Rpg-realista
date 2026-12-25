@@ -1585,7 +1585,9 @@ func atualizar() -> void:
 	for c in conteudo.get_children():
 		if c == guardada or c == cartao_guardado or c == linha_guardada:
 			continue
-		if cla_fica and c.has_meta("cla_chave"):
+		if c.has_meta("cla_chave") and not c.is_queued_for_deletion():
+			if not cla_fica:
+				_cla_esconder(c)
 			continue
 		conteudo.remove_child(c)
 		c.queue_free()
@@ -3806,12 +3808,24 @@ func _cla_inicio() -> void:
 		else:
 			_cla_velhos[ch] = c
 
+# André 2026-12-25 (Poco: abrir a aba Clã levava 300-450 ms toda vez, os blocos feitos do zero): indo para outra aba
+# (atualizar), os blocos do clã ficam no conteúdo, escondidos (a fileira não conta o que está escondido); voltando, _cla_por
+# mostra e usa os que vieram iguais e o _cla_fim tira os outros. Tirar da árvore e pôr de volta custava quase o mesmo que
+# fazer de novo (PC: 9 ms contra 16); escondido, 0,4 ms
+func _cla_esconder(c: Control) -> void:
+	if c.visible:
+		c.visible = false
+		c.set_meta("cla_escondido", true)
+
 func _cla_por(chave: Array, fazer: Callable) -> Control:
 	# em bytes: muda com qualquer diferença (até a ordem das chaves) e custa bem menos que o JSON (60 chaves: 0,9 ms no PC)
 	var ch := var_to_bytes([Idioma.atual, chave])
 	var no = _cla_velhos.get(ch)
 	if no != null and is_instance_valid(no):
 		_cla_velhos.erase(ch)
+		if no.has_meta("cla_escondido"): # guardado escondido enquanto outra aba estava aberta (atualizar)
+			no.remove_meta("cla_escondido")
+			no.visible = true
 	else:
 		no = fazer.call()
 		no.set_meta("cla_chave", ch)
