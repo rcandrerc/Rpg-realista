@@ -238,9 +238,16 @@ export class Keingeam {
     return sessoes;
   }
   // até quando ele fica: as sessões coladas contam como uma só
-  fimDaSessao(x) { let f = x; for (const o of this.s.dia.sessoes) if (o.de === f.ate) f = o; return f; }
+  fimDaSessao(x) { let f = x; for (const o of this.s.dia.sessoes) if (o.de === f.ate) f = o; return this.s.chamado?.ate > f.ate ? this.s.chamado : f; }
+  // PROVISÓRIO (André 25/12: "um botão como se fosse eu chamando ele pra entrar... depois a gente remove"): entra já e fica
+  // `KEINGEAM.dia.chama` min, por cima da agenda do dia, que não muda. chamar(t, false) = libera
+  chamar(t, vem = true) {
+    this.s.chamado = vem ? { de: t, ate: t + K.dia.chama * 60e3, o: 'cacar' } : null;
+    this.anotar(t, 'chamado', vem ? 'foi chamado para um teste' : 'foi liberado do teste');
+  }
   // sessão extra pedida pelo André (KEINGEAM.dia.extras, datas ISO): entra mesmo fora da agenda sorteada
   sessaoExtra(t) {
+    if (this.s.chamado && t < this.s.chamado.ate) return this.s.chamado;
     for (const x of K.dia.extras || []) {
       const de = Date.parse(x.de), ate = Date.parse(x.ate);
       if (t >= de && t < ate) return { de, ate, o: x.o || 'cacar' };

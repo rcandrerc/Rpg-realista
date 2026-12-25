@@ -1994,7 +1994,9 @@ export const KEINGEAM = {
     // sessão extra fora da agenda, a pedido do André (exceção, não muda a regra do dia). Datas em UTC.
     // André 2026-12-24 01:09 BRT: "Só bota pra ele logar agora pra fazer um teste" -> online até 05:00 de Brasília.
     extras: [{ de: '2026-12-24T04:00:00Z', ate: '2026-12-24T08:00:00Z', o: 'cacar' },
-      { de: '2026-12-24T08:00:00Z', ate: '2026-12-24T16:00:00Z', o: 'cacar' }, { de: '2026-12-24T19:00:00Z', ate: '2026-12-25T03:00:00Z', o: 'cacar' }] },
+      { de: '2026-12-24T08:00:00Z', ate: '2026-12-24T16:00:00Z', o: 'cacar' }, { de: '2026-12-24T19:00:00Z', ate: '2026-12-25T03:00:00Z', o: 'cacar' },
+      { de: '2026-12-25T15:00:00Z', ate: '2026-12-25T19:00:00Z', o: 'cacar' }], // André 25/12 12:20 BRT: "bota ele online aí" para testar
+    chama: 120 }, // PROVISÓRIO: min online quando o André toca em "Chamar o Keingeam" (Configurações; "depois a gente remove esse botão")
   // parte 2 (no mundo, shared/keingeam-jogo.js): joga como um jogador do modo leve, pelos mesmos comandos (anda pela estrada,
   // bate com o botão, distribui os pontos). A única ajuda que jogador não tem é o pulo quando trava (André 2026-12-23: "o
   // teleporte caso fique travado"). ligado: o servidor põe ele no mundo; false = só a cabeça (simulado)
