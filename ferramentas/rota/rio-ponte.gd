@@ -2,9 +2,8 @@ extends SceneTree
 # Rio só pela ponte, com o herói andando de verdade (André 2026-12-03: "no AutoPath ele nunca atravessa o rio pela água").
 # De um lado ao outro de cada ponte, a 20-60 m dela, a pé, montado e de carrinho: tem que chegar, passar pela ponte e nunca
 # atravessar a água. rota-rio-ponte.mjs confere a conta do servidor; este, a do app (rota.gd e andar.gd).
-# 25/12: 16 de 24 passam. As 8 que falham são de antes do Autopath da cidade (#1894) e ficam junto da ponte (barranco e beira
-# da ponte), por isso ainda não está na verificação do GitHub.
-# Uso (na pasta godot-prototipo): godot --headless --path . -s ../ferramentas/rota/rio-ponte.gd
+# Uso (na pasta godot-prototipo): godot --headless --path . -s ../ferramentas/rota/rio-ponte.gd -- [lento=N]
+#   MUITAS=1 testa todos os pares em volta das pontes (25/12: 87 de 88; a que falha sai de carrinho de um barranco de 40 graus)
 
 class Principal extends Node:
 	var mundo
@@ -41,6 +40,8 @@ class Jogo extends Node:
 
 var m
 var R
+var rastro := false
+var MAX := 6 if not OS.has_environment("MUITAS") else 99
 
 # anda de `de` até `alvo`; devolve "" se chegou, passou por ponte e ficou fora da água
 func _ir(de: Vector2, alvo: Vector2, modo: String) -> String:
@@ -67,6 +68,8 @@ func _ir(de: Vector2, alvo: Vector2, modo: String) -> String:
 			molhado += dt
 		if p.distance_to(alvo) < 4.0:
 			break
+		if rastro and fmod(t, 0.5) < dt:
+			print("  t%.1f (%.1f, %.1f) y%.2f chão %.2f i=%d/%d mira %s justo %d pend %d rio %s %s" % [t, p.x, p.y, m.mov.y, m.terreno.chao_relevo(p.x, p.y), R.i, R.caminho.size(), R.caminho.slice(R.i, R.i + 4), R._justo[mini(R.i, R._justo.size() - 1)], R._pend.size(), m.terreno.no_rio(p.x, p.y), m.hud.ultimo])
 		if not R.ativo:
 			return "PAROU (%s) em (%.1f, %.1f) a %.0f m" % [m.hud.ultimo, p.x, p.y, p.distance_to(alvo)]
 		t += dt
@@ -91,17 +94,26 @@ func _init() -> void:
 	R = load("res://rota.gd").new(m)
 	R._montar()
 	R._zonas_tarefa = -2
+	for a in OS.get_cmdline_user_args(): # lento=N: finge um celular N vezes mais lento
+		if a.begins_with("lento="):
+			R.lento = float(a.substr(6))
+	if OS.has_environment("DEDE"): # DEDE="x z x z modo": uma viagem só, com o rastro
+		var q := OS.get_environment("DEDE").split(" ")
+		rastro = true
+		print(_ir(Vector2(float(q[0]), float(q[1])), Vector2(float(q[2]), float(q[3])), q[4]))
+		quit()
+		return
 	var falhas := 0
 	var n := 0
 	for b in m.terreno.mundo_g.pontes:
 		var c := Vector2(float(b.x), float(b.z))
 		var feitas := 0
-		for g in range(0, 180, 15): # pares de pontos em lados opostos do rio, em volta da ponte
+		for g in range(0, 360, 15): # pares de pontos em lados opostos do rio, em volta da ponte
 			for r: float in [20.0, 40.0, 60.0]:
 				var v := Vector2.from_angle(deg_to_rad(g)) * r
 				var de := c + v
 				var ate := c - v
-				if feitas >= 6 or not R._cruza_rio(de, ate) or not R._livre_fixo(de, 1.3) or not R._livre_fixo(ate, 1.3):
+				if feitas >= MAX or not R._cruza_rio(de, ate) or m.terreno.no_rio(de.x, de.y) or m.terreno.no_rio(ate.x, ate.y) or not R._livre_fixo(de, 1.3) or not R._livre_fixo(ate, 1.3):
 					continue
 				if m.terreno.terra_id(de.x, de.y) != m.terreno.terra_id(ate.x, ate.y):
 					continue
