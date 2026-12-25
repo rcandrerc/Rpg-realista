@@ -440,6 +440,16 @@ var _t_nos := 0
 var _t_fila := 0
 var _t_pos := 0
 var _t_des := 0
+# o pior quadro por pedaço (André 2026-12-25: "vocês não vão achar explicação?"; das 276 travadas do Poco num dia, ~130
+# não tinham nenhuma parte de script marcada): os mesmos cinco pedaços, mas só do quadro que acabou de passar, e quantos
+# nós entraram nele. O registro do segundo leva os do pior quadro (qfis, qnos, qfila, qpos, qfim em ms, qdnos): mostra se
+# o tempo sem nome foi no desenho (qfim), nas chamadas adiadas (qfila), na física ou nos nós sem marca
+var _seg_q := PackedInt64Array([0, 0, 0, 0, 0]) # µs de cada pedaço no quadro que está passando
+var _seg_ult := PackedInt64Array([0, 0, 0, 0, 0]) # os do quadro que acabou (o intervalo que o _process mede como q)
+var _seg_nos_q := 0 # nós na cena no começo do quadro
+var _seg_dnos := 0 # nós que entraram no quadro que acabou
+var _qseg_pior := PackedInt64Array()
+var _qdnos_pior := 0
 
 class Ultimo extends Node: # o último da fila do _process (process_priority enorme)
 	var l
@@ -464,6 +474,7 @@ func _seg_fis() -> void: # cada passo da física (fica a marca do primeiro do qu
 		_t_fis = agora
 		if _t_des > 0:
 			_seg_soma[4] += agora - _t_des
+			_seg_q[4] += agora - _t_des
 			_t_des = 0
 
 func _seg_nos_ini() -> void:
@@ -471,10 +482,17 @@ func _seg_nos_ini() -> void:
 	onde_partes = 0
 	if _t_des > 0: # quadro sem passo da física
 		_seg_soma[4] += agora - _t_des
+		_seg_q[4] += agora - _t_des
 		_t_des = 0
 	if _t_fis > 0:
 		_seg_soma[0] += agora - _t_fis
+		_seg_q[0] += agora - _t_fis
 		_t_fis = 0
+	_seg_ult = _seg_q
+	_seg_q = PackedInt64Array([0, 0, 0, 0, 0])
+	var nn := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	_seg_dnos = nn - _seg_nos_q if _seg_nos_q > 0 else 0
+	_seg_nos_q = nn
 	_t_nos = agora
 	_seg_quadros += 1
 
@@ -482,6 +500,7 @@ func _seg_nos_fim() -> void:
 	if _t_nos > 0:
 		var agora := Time.get_ticks_usec()
 		_seg_soma[1] += agora - _t_nos
+		_seg_q[1] += agora - _t_nos
 		_t_nos = 0
 		_t_fila = agora
 		_seg_fila_fim.call_deferred()
@@ -490,6 +509,7 @@ func _seg_fila_fim() -> void:
 	if _t_fila > 0:
 		var agora := Time.get_ticks_usec()
 		_seg_soma[2] += agora - _t_fila
+		_seg_q[2] += agora - _t_fila
 		_t_fila = 0
 		_t_pos = agora
 
@@ -497,6 +517,7 @@ func _seg_desenho() -> void:
 	if _t_pos > 0:
 		var agora := Time.get_ticks_usec()
 		_seg_soma[3] += agora - _t_pos
+		_seg_q[3] += agora - _t_pos
 		_t_pos = 0
 		_t_des = agora
 
@@ -701,6 +722,8 @@ func _zerar(agora: int) -> void:
 	_ev = {}
 	_qev_pior = {}
 	_qev_pior_ms = 0.0
+	_qseg_pior = PackedInt64Array()
+	_qdnos_pior = 0
 	_pausa_janela = false
 	_nos0 = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	_res0 = int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
@@ -762,6 +785,8 @@ func _process(dt: float) -> void:
 	if q * 1000.0 >= QUADRO_LENTO and q * 1000.0 > _qev_pior_ms:
 		_qev_pior_ms = q * 1000.0
 		_qev_pior = _qev.duplicate()
+		_qseg_pior = _seg_ult.duplicate()
+		_qdnos_pior = _seg_dnos
 	_qev.clear()
 	_t_calor -= q
 	if _t_calor <= 0.0:
@@ -875,6 +900,10 @@ func _anotar(real: float, relogio: float) -> void:
 		for k in ks.slice(0, 8):
 			qe[str(k).left(19)] = snappedf(_qev_pior[k], 0.1)
 		e.qev = qe
+		if _qseg_pior.size() == SEG_N: # o pior quadro por pedaço (ms) e os nós que entraram nele
+			for i in SEG_N:
+				e["q" + ["fis", "nos", "fila", "pos", "fim"][i]] = snappedf(_qseg_pior[i] / 1000.0, 0.1)
+			e.qdnos = _qdnos_pior
 	_comum(e)
 	e.dnos = e.nos - _nos0
 	e.dres = int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)) - _res0

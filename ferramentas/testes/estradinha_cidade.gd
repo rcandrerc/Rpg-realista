@@ -57,6 +57,22 @@ func _initialize() -> void:
 	BC._estradinha = {}
 	M.tirar_enfeite_das_cidades()
 	ok(not some.call(0) and batidas.call() == 4, "a cidade mudou: a árvore e a batida voltam (%d de 4)" % batidas.call())
+	# (1b) aviso das cidades com o mesmo lugar, raio e estradinha (só um móvel mudou): a conta não refaz e nada muda;
+	# a cidade que cresce (raio) ou anda esconde de novo (André 2026-12-25: ~100 ms por aviso no Poco)
+	BC.bases = [{"k": "c1", "x": 125.0, "z": 50.0, "cid": {"raio": 3.0}}]
+	M.tirar_enfeite_das_cidades()
+	ok(some.call(2) and batidas.call() == 3, "cidade nova em cima da árvore de longe: ela some (%d de 4)" % batidas.call())
+	mov.mata[Vector2i(20, 8)].append({"x": 125.2, "z": 50.0, "r": 0.3, "e": true}) # marca: só some se a conta refizer
+	BC.bases = [{"k": "c1", "x": 125.0, "z": 50.0, "cid": {"raio": 3.0, "predios": [1]}}]
+	BC._estradinha = {}
+	M.tirar_enfeite_das_cidades()
+	ok(batidas.call() == 4, "aviso só com prédio novo (mesmo lugar e raio): não refaz (%d de 5)" % batidas.call())
+	BC.bases = [{"k": "c1", "x": 125.0, "z": 50.0, "cid": {"raio": 3.5}}]
+	M.tirar_enfeite_das_cidades()
+	ok(some.call(2) and batidas.call() == 3, "a cidade cresceu: a conta refaz (%d de 5)" % batidas.call())
+	BC.bases = []
+	M.tirar_enfeite_das_cidades()
+	ok(not some.call(2) and batidas.call() == 5, "a cidade saiu: tudo volta (%d de 5)" % batidas.call())
 	# (2) a estrada passa em z = 0, de x = 0 a 60
 	var T = Falso.new()
 	var curva: Array = []
