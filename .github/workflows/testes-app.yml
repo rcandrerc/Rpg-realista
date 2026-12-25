@@ -1,0 +1,63 @@
+# Testes de ferramentas/testes/*.mjs que leem arquivos do app (godot-prototipo/), quando o PR mexe no app. O testes.yml só
+# roda com mudança no servidor ou em shared/: no 1894 (25/12) o rota.gd mudou, o rota-rio-ponte.mjs ficou vermelho na main e só
+# apareceu no PR seguinte. A lista sai sozinha: todo teste que cita "godot-prototipo". Uns 3 minutos.
+name: Testes do app
+
+on:
+  pull_request:
+    paths: ['godot-prototipo/**', '.github/workflows/testes-app.yml']
+  push:
+    branches: [main]
+    paths: ['godot-prototipo/**', '.github/workflows/testes-app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Push novo no mesmo PR cancela a verificação velha; na main nunca cancela.
+concurrency:
+  group: testes-app-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  testes-app:
+    # Repositório PRIVADO: roda na Oracle, como os outros testes. Ver ferramentas/runner/LEIAME.md.
+    runs-on: ${{ github.event.repository.private && (vars.RUNNER_TESTES || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    env:
+      DUNGEON_CLA: desligada # como no testes.yml
+      RAID_BOSS: desligada
+      MUNDO_CACHE: /tmp/mundo-cache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cópia do mundo (a mesma do testes.yml)
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/mundo-cache
+          key: mundo-${{ hashFiles('shared/**') }}
+      - name: Aquecer a cópia do mundo
+        run: node --input-type=module -e "await import('./shared/index.js')"
+      - name: Testes que leem o app (4 em paralelo; quem falha roda de novo sozinho)
+        run: |
+          mkdir -p /tmp/ta && rm -f /tmp/ta/*
+          grep -l "godot-prototipo" ferramentas/testes/*.mjs > /tmp/ta/_lista
+          touch /tmp/ta/_falhou
+          xargs -P 4 -I{} sh -c 'timeout 600 node {} > /tmp/ta/$(basename {}).log 2>&1 || echo {} >> /tmp/ta/_falhou' < /tmp/ta/_lista
+          ruim=0
+          for f in $(cat /tmp/ta/_falhou); do
+            n=$(basename $f)
+            if timeout 600 node $f > /tmp/ta/$n.2.log 2>&1; then
+              echo "::warning title=Teste instável (passou na 2ª, sozinho)::$n: $(grep -m1 -E 'FALHOU|Error' /tmp/ta/$n.log | cut -c1-200)"
+            else
+              echo "::error title=Teste falhou::$n"; tail -n 30 /tmp/ta/$n.2.log; ruim=1
+            fi
+          done
+          echo "$(wc -l < /tmp/ta/_lista) testes que leem o app"
+          exit $ruim
