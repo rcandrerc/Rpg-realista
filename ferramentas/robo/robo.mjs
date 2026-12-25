@@ -996,7 +996,6 @@ function ligar(s) {
   s.onMessage('*', () => {});
   s.onLeave((code) => { if (!saiu) cair(code); });
   s.onError((code, msg) => { R.erros++; log('erro da sala', code, msg); });
-  mandar('idioma', { codigo: 'pt' });
   log('entrou na sala', s.roomId, 'como', s.sessionId);
 }
 let caindo = false;
