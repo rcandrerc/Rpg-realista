@@ -230,11 +230,14 @@ export function alturaMontanha(x, z) {
   const w = MUNDO_G ? Math.max(0, mundoEm(x, z)) : 0;
   return w + soMontanha(x, z);
 }
+// os números da grade soltos (25/12): lidos do objeto a cada conta, o motor (V8) recompilava esta função sem parar (~200 vezes
+// em 12 min de simulação) e ela chegava a custar 30% do passo do servidor
+const { x0: MX0, z0: MZ0, passo: MPASSO, n: MN, h: MH } = GRADE_MONTANHA;
 export function soMontanha(x, z) { // só a montanha (sem o relevo da grade: testes)
-  const G = GRADE_MONTANHA, fx = (x - G.x0) / G.passo, fz = (z - G.z0) / G.passo;
-  if (fx < 0 || fz < 0 || fx >= G.n - 1 || fz >= G.n - 1) return 0;
-  const ix = Math.floor(fx), iz = Math.floor(fz), ax = fx - ix, az = fz - iz, k = iz * G.n + ix, h = G.h;
-  return (h[k] * (1 - ax) + h[k + 1] * ax) * (1 - az) + (h[k + G.n] * (1 - ax) + h[k + G.n + 1] * ax) * az;
+  const fx = (x - MX0) / MPASSO, fz = (z - MZ0) / MPASSO;
+  if (fx < 0 || fz < 0 || fx >= MN - 1 || fz >= MN - 1) return 0;
+  const ix = Math.floor(fx), iz = Math.floor(fz), ax = fx - ix, az = fz - iz, k = iz * MN + ix, h = MH;
+  return (h[k] * (1 - ax) + h[k + 1] * ax) * (1 - az) + (h[k + MN] * (1 - ax) + h[k + MN + 1] * ax) * az;
 }
 
 // altura de verdade do chão (o desenho): montanha em cima, leito do lago embaixo (somados: a margem não dá degrau)
