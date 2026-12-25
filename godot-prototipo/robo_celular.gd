@@ -11,7 +11,9 @@ extends Node
 # joga como uma pessoa e luta com o monstro mais perto (golpe, habilidades e poção). Seguia o guia da história, que foi
 # apagada em 2026-12-22. O modo "passeio" é o de antes: volta na vila, estrada e luta na Clareira.
 #
-# robo.cfg (ConfigFile): [robo] sessao="...", duracao=240, turno="tl-...", modo="missoes"|"passeio", sair=true (fecha o jogo no fim)
+# Modo "ir" (André 2026-12-25): viagens com o "Ir" do jogo pelas pontes e dentro das cidades dos clãs (robo_ir.gd).
+#
+# robo.cfg (ConfigFile): [robo] sessao="...", duracao=240, turno="tl-...", modo="missoes"|"passeio"|"ir", sair=true (fecha o jogo no fim)
 # No PC dá para testar com a variável RPG_ROBO_CFG=/caminho/robo.cfg.
 
 const PASTAS := [
@@ -96,6 +98,7 @@ var vmem_max := 0.0 # MB de memória de vídeo (o S9 de 4 GB morre por memória)
 var mem_t := 0.0
 var nos_max := 0
 var fps_min := 999.0
+var ir # robo_ir.gd (modo "ir")
 # modo missões
 var modo := "missoes"
 var jogar_t := 0.0
@@ -168,11 +171,18 @@ func _process(dt: float) -> void:
 			_bancada(dt)
 		elif banco_i < 0:
 			_andar(dt)
+	elif modo == "ir":
+		if ir == null and t - entrou_t >= AQUECE and t - jogo_desde >= AQUECE:
+			ir = load("res://robo_ir.gd").new(m, AQUECE + dur - (t - entrou_t))
+			add_child(ir)
+		if ir != null:
+			ir.passo(dt)
+			pos = Vector2(m.heroi.position.x, m.heroi.position.z)
 	else:
 		_jogar(dt)
 	if t - entrou_t >= AQUECE and t - jogo_desde >= AQUECE: # AQUECE s depois de conectar e depois de a capa sair
 		_medir(dt)
-	if t - entrou_t >= AQUECE + dur:
+	if t - entrou_t >= AQUECE + dur or (ir != null and ir.fim):
 		_terminar("")
 
 func _andar(dt: float) -> void:
@@ -551,6 +561,10 @@ func _dedo(apertou: bool) -> void:
 
 func _medir(dt: float) -> void:
 	var nome: String = passeio[etapa][0] if modo == "passeio" else ("vila" if Vector2(m.heroi.position.x, m.heroi.position.z).length() < 30.0 else "fora da vila")
+	if modo == "ir":
+		nome = ir.trecho() if ir != null else ""
+		if nome == "":
+			return
 	if banco_i >= 0:
 		if banco_nome == "":
 			return # acabou de trocar (ou a bancada acabou): o tranco da troca não é do jogo
@@ -673,7 +687,10 @@ func _terminar(erro: String) -> void:
 		r["qualidade"] = {"nivel": int(gr.nivel), "auto": bool(gr.auto), "degrau": int(gr.degrau), "degraus": int(gr.degraus()),
 			"escala": snappedf(float(gr.P.get("escala", 1.0)), 0.01), "sombra": snappedf(float(gr.P.get("sombra_dist", 0.0)), 0.1) if gr.P.get("sombra", true) else 0.0,
 			"fps": int(Engine.max_fps), "por_dentro": _auto_por_dentro()}
-	if modo != "passeio":
+	if ir != null:
+		r["ir"] = ir.resumo()
+		print("CELULAR ir resumo ", JSON.stringify(r.ir))
+	if modo == "missoes":
 		r["missoes"] = {"toques": n_toque,
 			"nivel_de": nivel_de, "nivel_ate": int(m.P.prog.get("nivel", 0)) if m.P else null, "morto_s": roundi(morto_t)}
 	# o Android corta a linha do log em ~1.000 letras e a do fim passa disso (a lista das travadas vem antes): os números
