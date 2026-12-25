@@ -4801,6 +4801,7 @@ export class Simulacao {
       const matou = c.pvpDe && this.tempo - (c.pvpT ?? -1e9) <= GUERRA.marca ? this.jogadores.get(c.pvpDe) : null;
       const algoz = de?.tipo === 'jogador' && de !== c ? de : matou; // André 2026-12-01: aba Sistema mostra quem eu matei e quem me matou (só eventos dele)
       if (algoz && algoz !== c) {
+        if (c.kein || algoz.kein) this.abateKeingeam(c, algoz); // rival (shared/keingeam-relacao.js)
         if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: `Você foi morto por ${algoz.nome || 'um jogador'}` });
         if (!algoz.bot) this.evento({ t: 'aviso', para: algoz.id, texto: `Você matou ${c.nome || 'um jogador'}` });
       }

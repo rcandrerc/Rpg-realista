@@ -410,6 +410,12 @@ export const KeingeamMundo = {
     }
   },
 
+  // guerra entre ele e um jogador (bot não conta): fica guardado quem derrubou quem
+  abateKeingeam(c, algoz) {
+    const k = this.kein, o = c.kein ? algoz : c; if (!k || o.bot || !o.conta) return;
+    k.cab.evento(o.conta, o.nome, c.kein ? 'matou' : 'derrubei', this.agoraKein(), { lugar: k.campo?.nome });
+  },
+
   // ---------------- conversa ----------------
   // alguém falou com ele (privado, time ou perto, no Local)
   ouvirKeingeam(msg) {

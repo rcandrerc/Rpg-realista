@@ -366,6 +366,21 @@ const NAO_DA = {
   NaoDaCaminho: ['* *|Não vai dar, não tem caminho daqui até aí.', 'n *|Daqui eu não acho caminho pra chegar aí. Vem mais pra perto da estrada?'],
   NaoSei: ['* *|Isso não vai dar agora, foi mal.', 'n *|Pô, isso aí não vai dar agora.', 'b *|Essa eu fico te devendo kk Agora não dá.', 'r *|Não vai dar, tô cuidando das minhas coisas.', 'n ap|Agora não dá, {nome}. Se for pra lutar me chama.'],
 };
+const FRIO_MOTIVO = ['* *|Contigo? {motivo}, esqueceu?', 'n *|Hoje não. {motivo}, ainda tô com isso na cabeça.', 'r *|Não. {motivo}.', 'b *|Rapaz, {motivo}. Deixa pra outra hora.'];
+// por que ele gosta ou não da pessoa (shared/keingeam-relacao.js); {motivo} = "tu me salvou em tal lugar"
+const RELACAO = {
+  cacaFrioMotivo: FRIO_MOTIVO, timeFrioMotivo: FRIO_MOTIVO, ajudaFrioMotivo: FRIO_MOTIVO,
+  relAmigo: ['* *|Tu é meu amigo de verdade. {motivo}, isso eu não esqueço.', 'n *|Gosto de tu, sim. {motivo}.', 'b *|Claro que é meu amigo! {motivo}, pô kk', 'r *|É meu amigo, sim. {motivo}.'],
+  relParceiro: ['* *|Tu é meu parceiro de caça. {motivo}.', 'n *|Parceiro de caça, com certeza. {motivo}.', 'b *|Meu parceiro de caça kk {motivo}.', 'r *|Pra caçar eu confio em tu. {motivo}.'],
+  relConhecido: ['* *|A gente ainda tá se conhecendo, mas {motivo}. Já é um começo.', 'n *|Te acho gente boa. {motivo}.', 'b *|Tô gostando de tu kk {motivo}.', 'r *|Normal. {motivo}, isso conta.'],
+  relPouco: ['* *|A gente mal se conhece ainda.', 'n *|Te conheço pouco ainda. Bora caçar umas vezes que eu te digo.', 'b *|Ainda não sei kk A gente jogou pouco junto.', 'r *|Sei lá, a gente quase não se fala.'],
+  relRival: ['* *|Tu é meu rival, e eu gosto disso.', 'n *|Rival. Um dia a gente resolve quem é melhor.', 'b *|Meu rival favorito kk Vai ter troco.', 'r *|Rival. E eu não esqueci da última.'],
+  relRuim: ['* *|{motivo}. Achou que eu ia esquecer?', 'n *|Fiquei chateado, sim. {motivo}.', 'b *|Pô, {motivo}, né. Mas passa.', 'r *|{motivo}. É por isso.'],
+  relRuimSeco: ['* *|Só não me sinto à vontade contigo.', 'n *|Prefiro ficar na minha.', 'r *|Não quero falar disso.'],
+  relSemRaiva: ['* *|Raiva? Não, tá tudo certo.', 'n *|Tô de boa contigo, relaxa.', 'b *|Que raiva o quê kk Tá tudo certo.', 'r *|Contigo não. Só tô num dia ruim.'],
+  relIrmao: ['* *|Tu é meu irmão, isso não muda nunca.', 'n *|Irmão é irmão, {nome}. Precisa nem perguntar.', 'b *|Meu irmão, meu melhor amigo e o mais chato também kk', 'r *|Tu é meu irmão. Até em dia ruim.'],
+  relIrmaoRuim: ['* *|De tu? Nunca, {nome}.', 'n *|Contigo não dá pra ficar com raiva, {nome}.', 'b *|Fiquei chateado uns 5 minutos kk Já passou.', 'r *|Tô num dia ruim, mas não é contigo.'],
+};
 const PALAVRA = {
   ...Object.fromEntries(['caca', 'ajuda'].flatMap((c) => Object.entries(NAO_DA).map(([k, v]) => [c + k, v]))),
   ajudaComQue: ['* *|Ajuda com o quê?', 'n *|O que tu precisa?', 'b *|Fala aí, o que foi?', 'r *|Com o quê?', 'n ap|Diz aí, {nome}, é pra quê?'],
@@ -386,7 +401,7 @@ function linhas(lista, chave) {
     return m ? { id: `${chave}.${i}`, h: m[1], r: m[2], t: m[3] } : { id: `${chave}.${i}`, h: '*', r: '*', t: s };
   });
 }
-export const FALAS = Object.fromEntries(Object.entries({ ...BRUTO, ...BRUTO_CONVERSAS, ...PALAVRA }).map(([k, v]) => [k, linhas(v, k)]));
+export const FALAS = Object.fromEntries(Object.entries({ ...BRUTO, ...BRUTO_CONVERSAS, ...PALAVRA, ...RELACAO }).map(([k, v]) => [k, linhas(v, k)]));
 FALAS.lembra = Object.entries(LEMBRA).flatMap(([tipo, v]) => v.map((t, i) => ({ id: `lembra.${tipo}.${i}`, tipo, t })));
 // quantas falas tem (para o relatório e o teste)
 export const TOTAL_FALAS = Object.values(FALAS).reduce((a, l) => a + l.length, 0);
