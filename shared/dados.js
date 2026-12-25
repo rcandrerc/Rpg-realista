@@ -2846,7 +2846,7 @@ export const PACK_REGRAS = {
   // Ilha Leste paga como Aurora) vêm do desenho do mapa (transporte.js zonaPack). Por cima: bônus de Mercador e Regra F.
   // ligada: false volta a conta antiga (distância x área x navio)
   zonas: {
-    ligada: true, curto: 400,
+    ligada: true, curto: 400, ilha: 480, aurora: 880, // ilha e aurora: faixas do mapa velho, ninguém lê mais
     tabela: { SS: 300, SC: 1500, SI: 2500, SA: 5000, CC: 2500, CI: 3500, CA: 6000, II: 2500, IA: 5000, AA: 5000 },
   },
   mercado: { livres: 12, cai: 0.04, minimo: 0.2, volta: 7200 }, // regra F (André 2026-12-02): era livres 4, cai 0.03, minimo 0.5, volta 360 e por mercador

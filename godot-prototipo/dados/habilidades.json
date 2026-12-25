@@ -9471,6 +9471,8 @@
   "zonas": {
    "ligada": true,
    "curto": 400,
+   "ilha": 480,
+   "aurora": 880,
    "tabela": {
     "SS": 300,
     "SC": 1500,
