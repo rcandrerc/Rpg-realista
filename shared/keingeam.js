@@ -10,6 +10,7 @@ import { KEINGEAM, LORE, DUNGEONS, BOSSES_MUNDO } from './dados.js';
 import { FALAS, ATIVIDADES } from './keingeam-falas.js';
 import { ABRE } from './keingeam-conversas.js';
 import { limpa, conserta, acha, ANTES, DEPOIS, SEM_PERGUNTA } from './keingeam-entende.js';
+import { lerTarefa, ehPedido, COBRA, DISPENSA } from './keingeam-pedido.js';
 import { parecido, EXEMPLOS } from './keingeam-exemplos.js';
 import { saber, ASSUNTO_JOGO } from './keingeam-sabe.js';
 
@@ -380,7 +381,7 @@ export class Keingeam {
     this.acordar(t);
     if (!this.s.online) { this.anotarConversa(t, { de: nome || conta, ouviu: String(texto).slice(0, 200), it: intencao(texto), off: 1 }); return null; } // fora do jogo: não responde, mas fica no registro
     const P = this.pessoa(conta, nome);
-    this.corpo = ctx; const L = limpa(texto); let { it, abre } = lerRecado(texto);
+    this.corpo = ctx; this.ouviu = texto; const L = limpa(texto); let { it, abre } = lerRecado(texto);
     { const X = lerXingo(texto);
       if (X.tem && !X.alvo) it = intencao(X.resto); // palavrão sobre outra coisa: não é com ele
       else if (X.tem && X.alvo && X.amistoso && (P.amigo || P.apreco >= K.amizade.zoeira)) { const r = intencao(X.resto); it = ['oi', 'comoVai', 'outro', 'risada', 'xingamento'].includes(r) || /^(tu|voce|vc|ce) (e|eh|ta)( (um|uma|muito|mt|mto|demais|bem))*( k+| (ha|rs)+)?$/.test(X.resto) ? 'zoeira' : r; }
@@ -399,6 +400,7 @@ export class Keingeam {
       const nao = NAO_TOPA.test(L.nu) || ['jaVolto', 'combinado', 'trabalhoEu', 'cansado', 'sono'].includes(it);
       if (nao || TOPA.test(L.nu) || it === 'toIndo' || it === 'sim') return this.respostaPendente(P, !nao, t, ctx);
     }
+    { const f = this.daPalavra(P, L, it, t, ctx); if (f) return f; }
     { const f = this.doJogo(P, texto, it, t); if (f) return f; }
     if (/\bnome (dele|dela)\b/.test(L.nu) && /^(cachorro|esposa)/.test(P.ultimaIt || '')) return this.falar(P.ultimaIt.startsWith('cachorro') ? 'nomeDele' : 'nomeDela', P, t);
     if (it === 'respBem' && /^tudo /.test(L.nu) && !P.perguntou) it = 'comoVai'; // "tudo bem" sem ele ter perguntado é pergunta sem o "?"
@@ -480,8 +482,22 @@ export class Keingeam {
     return V;
   }
   viveu(tipo, id) { const V = this.jaViveu(); V[tipo][id] = (V[tipo][id] || 0) + 1; }
+  // pedido de verdade (shared/keingeam-palavra.js): cobrança do que ele prometeu, dispensa, resposta a "ajuda com o quê?" e
+  // ordem que as regras de conversa não pegam. null = segue a conversa normal
+  daPalavra(P, L, it, t, ctx) {
+    const indo = this.indo?.(P.conta), q = P.esperando?.chave === 'comQue' ? P.esperando : null, pede = (n = L.nu) => { P.conhece = true; P.ultimaIt = 'ajuda'; P.ultimaItT = t; return this.decidirConvite(P, 'ajuda', t, ctx, n); };
+    if (indo && DISPENSA.test(L.nu)) return { ...this.falar('ajudaLiberado', P, t), acao: { tipo: 'liberar', conta: P.conta } };
+    if (indo && (COBRA.test(L.nu) || ['ondeTa', 'ajuda'].includes(it) || (it === 'conviteCaca' && !indo.chegou))) { this.metros = indo.m; const f = this.falar(indo.chegou ? 'ajudaJaAqui' : 'ajudaACaminho', P, t); this.metros = null; return f; }
+    if (COBRA.test(L.nu) && P.ultimaIt !== 'conviteCaca') return this.podeIr?.(P.conta) ? this.falar('ajudaNaoVeio', P, t) : pede('vem'); // cobrou e ele não está indo: decide de novo
+    if (q) { P.esperando = null; if (it === 'nao') return this.falar('tranquilo', P, t); if (lerTarefa(L.nu)) return pede(); return this.falar('ajudaNaoSei', P, t); }
+    return !L.n.includes('?') && ehPedido(L.nu) && !['desculpa', 'xingamento', 'zoeira'].includes(it) ? (lerTarefa(L.nu) ? pede() : this.falar('ajudaNaoSei', P, t)) : null;
+  }
   // convite para caçar / time / ajuda: aceita, recusa ou deixa para depois, pelo que está fazendo, humor e apreço
-  decidirConvite(P, it, t, ctx = {}) {
+  decidirConvite(P, it, t, ctx = {}, pedido = null) {
+    if (pedido === null) pedido = limpa(this.ouviu || '').nu;
+    const chave = { conviteCaca: 'caca', conviteTime: 'time', ajuda: 'ajuda' }[it], tarefa = chave === 'time' ? null : lerTarefa(pedido) || (chave === 'caca' || ctx.luta ? 'luta' : null);
+    if (chave !== 'time' && tarefa === 'naoSei') return this.falar(chave + 'NaoSei', P, t); // entendeu, mas não faz isso: diz que não dá
+    if (chave === 'ajuda' && !tarefa) { P.esperando = { chave: 'comQue', t, fim: t + 5 * 60e3 }; return this.falar('ajudaComQue', P, t); }
     const ocupadoCom = this.s.atividade, gosta = it === 'conviteCaca' ? 0.15 : 0;
     const quer = 0.35 + P.apreco / 80 + this.s.humor * 0.3 - P.magoa * 0.8 + gosta + (it === 'ajuda' ? 0.25 * K.jeito.leal : 0) + (ocupadoCom === 'cacar' ? 0.05 : -0.05) + (this.sorte() - 0.5) * 0.4;
     const D = this.s.dia, na = D.sessoes.find((x) => t >= x.de && t < x.ate), sessao = na ? this.fimDaSessao(na) : this.sessaoExtra(t), resta = sessao ? (sessao.ate - t) / 60e3 : 0;
@@ -491,10 +507,11 @@ export class Keingeam {
       if (sessao && !sessao.esticou && P.apreco >= 10 && this.s.humor > -0.2 && this.sorte() < 0.6) { sessao.esticou = true; sessao.ate = t + this.entre(30, 60) * 60e3; this.anotar(t, 'ficou', `ficou mais um pouco por causa de ${P.nome}`); r = 'sim'; }
       else r = 'semTempo';
     }
-    const chave = { conviteCaca: 'caca', conviteTime: 'time', ajuda: 'ajuda' }[it];
-    this.anotar(t, 'convite', `${P.nome} chamou para ${chave}: ${r}`, { conta: P.conta, apreco: +P.apreco.toFixed(1) });
-    if (r === 'talvez') { P.esperando = { chave, t, fim: t + this.entre(5, 15) * 60e3 }; return this.falar(chave + 'Talvez', P, t); }
-    if (r === 'sim') { this.juntar(chave === 'ajuda' ? 'ajudar' : 'cacar', t); return { ...this.falar(chave + 'Sim', P, t), acao: { tipo: chave === 'time' ? 'time' : chave === 'ajuda' ? 'ajudar' : 'cacarJunto', conta: P.conta } }; }
+    const motivo = tarefa && r !== 'nao' && r !== 'semTempo' ? this.podeIr?.(P.conta) : null; // só diz que vai se dá para chegar
+    this.anotar(t, 'convite', `${P.nome} chamou para ${chave}${tarefa ? ` (${tarefa})` : ''}: ${motivo ? 'não dá, ' + motivo.toLowerCase() : r}`, { conta: P.conta, apreco: +P.apreco.toFixed(1) });
+    if (motivo) return this.falar(`${chave}NaoDa${motivo}`, P, t);
+    if (r === 'talvez') { P.esperando = { chave, tarefa, t, fim: t + Math.min(this.entre(5, 15), resta - 2) * 60e3 }; return this.falar(chave + 'Talvez', P, t); }
+    if (r === 'sim') { this.juntar(chave === 'ajuda' ? 'ajudar' : 'cacar', t); return { ...this.falar(tarefa === 'packs' ? 'ajudaPacks' : chave + 'Sim', P, t), acao: { tipo: chave === 'time' ? 'time' : chave === 'ajuda' ? 'ajudar' : 'cacarJunto', conta: P.conta, ...(tarefa ? { tarefa } : {}) } }; }
     if (r === 'nao' && P.apreco > 0) P.recusadas = (P.recusadas || 0) + 1;
     return this.falar(chave + (r === 'semTempo' ? 'SemTempo' : P.apreco < -5 || P.magoa > 0.25 ? 'Frio' : 'Nao'), P, t);
   }
@@ -510,10 +527,11 @@ export class Keingeam {
     }
     if (q.chave === 'puxa') {
       if (!sim) { this.evento(P.conta, P.nome, 'recusouSempre', t); return this.falar('puxaRecusado', P, t); }
-      this.juntar('cacar', t);
-      return { ...this.falar('puxaAceito', P, t), acao: { tipo: 'cacarJunto', conta: P.conta } };
+      this.juntar('cacar', t); const f = this.falar('puxaAceito', P, t); // "vem": a pessoa vem até ele; se dá para ir, ele também vai ao encontro
+      return this.podeIr?.(P.conta) ? f : { ...f, acao: { tipo: 'cacarJunto', conta: P.conta } };
     }
     if (!sim) return this.falar('tranquilo', P, t);
+    { const m = q.chave !== 'time' && this.podeIr?.(P.conta); if (m) return this.falar(`${q.chave}NaoDa${m}`, P, t); }
     this.juntar('cacar', t);
     return { ...this.falar(q.chave + 'Sim', P, t), acao: { tipo: q.chave === 'time' ? 'time' : 'cacarJunto', conta: P.conta } };
   }
@@ -538,8 +556,9 @@ export class Keingeam {
     // disse "daqui a pouco" e o tempo passou: ele volta e chama (gente de verdade lembra)
     if (P.esperando && P.esperando.chave !== 'puxa' && t >= P.esperando.fim) {
       const q = P.esperando; P.esperando = null; P.ultimaPuxada = t;
-      if (this.sorte() < 0.8 + K.jeito.leal * 0.2) { this.juntar('cacar', t); const f = this.falarCom(q.chave === 'time' ? 'talvezTime' : 'talvezPronto', P, t); return f && { ...f, acao: { tipo: q.chave === 'time' ? 'time' : 'cacarJunto', conta: P.conta } }; }
-      return null;
+      if (q.chave === 'comQue' || q.chave === 'favor') return null;
+      { const m = q.chave !== 'time' && this.podeIr?.(P.conta); if (m) return this.falarCom('ajudaNaoDeu', P, t); }
+      { this.juntar('cacar', t); const f = this.falarCom(q.chave === 'time' ? 'talvezTime' : 'talvezPronto', P, t); return f && { ...f, acao: { tipo: q.chave === 'time' ? 'time' : 'cacarJunto', conta: P.conta, tarefa: q.tarefa || 'luta' } }; }
     }
     // gosta da pessoa e ainda não são amigos: ele mesmo manda o pedido (uma vez a cada 3 dias)
     if (!P.amigo && P.conhece && P.apreco >= K.amizade.aceita + 6 && P.magoa < 0.2 && this.s.humor > -0.2 && t - (P.pediuT || 0) > 3 * DIA && t - (P.ultima || 0) < 30 * 60e3) {
@@ -677,7 +696,7 @@ export class Keingeam {
       .replace(/\{nome\}/g, () => (P?.irmao && this.sorte() < (HISTORIA_KEINGEAM.irmao?.chance ?? 0)) ? HISTORIA_KEINGEAM.irmao.apelido : (P?.nome || 'você')).replace(/\{atividade\}/g, ATIVIDADES[this.s.atividade] || 'andando por aí')
       .replace(/\{ouro\}/g, this.corpo?.ouro === undefined ? 'uns trocados' : Number(this.corpo.ouro).toLocaleString('pt-BR')).replace(/\{livres\}/g, String(this.corpo?.livres ?? 'poucas')).replace(/\{claNv\}/g, String(this.corpo?.cla?.nv || 1))
       .replace(/\{hora\}/g, new Date((this.tFala || 0) - 3 * H).toISOString().slice(11, 16)).replace(/\{semana\}/g, ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][new Date((this.tFala || 0) - 3 * H).getUTCDay()])
-      .replace(/\{lugar\}/g, m?.lugar || this.s.lugar || 'Clareira').replace(/\{coisa\}/g, this.coisa || 'isso').replace(/\{passes\}/g, String(this.passes ?? 0)).replace(/\{quando\}/g, this.quando || 'outro dia').replace(/\{nivel\}/g, String(this.s.nivel)).replace(/\{cla\}/g, this.s.cla || 'o clã').replace(/\{roupa\}/g, roupa)
+      .replace(/\{lugar\}/g, m?.lugar || this.s.lugar || 'Clareira').replace(/\{coisa\}/g, this.coisa || 'isso').replace(/\{metros\}/g, String(this.metros ?? 100)).replace(/\{passes\}/g, String(this.passes ?? 0)).replace(/\{quando\}/g, this.quando || 'outro dia').replace(/\{nivel\}/g, String(this.s.nivel)).replace(/\{cla\}/g, this.s.cla || 'o clã').replace(/\{roupa\}/g, roupa)
       .replace(/\{arma\}/g, this.s.arma === 'Magia' ? 'cajado' : this.s.arma === 'Espada' ? 'espada' : 'caçar')
       .replace(/\{armaGosto\}/g, this.s.arma === 'Magia' ? 'Cajado. Bater de perto é pra quem não sabe mirar kk' : this.s.arma === 'Espada' ? 'Espada. Nada de cajado, isso é pra quem tem medo de chegar perto.' : 'Ainda tô testando espada e cajado. O que render mais eu fico.');
   }

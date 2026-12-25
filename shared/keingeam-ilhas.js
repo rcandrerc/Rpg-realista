@@ -103,22 +103,28 @@ export const KeingeamIlhas = {
     if (!j.leveRota) { I.tocou = T; return false; }
     return true;
   },
-  // pelo totem: do mais perto que ele conhece na terra onde está para o da ilha, se a taxa cabe no bolso
-  totemIlhaKeingeam(j, t, T) {
-    const k = this.kein, I = k.ilha, q = j.prog; if (I.semTotem || this.motivoCarga(j)) return false;
+  // o par de totens da terra onde está (T) para a terra I.terra: { de, para, pago }, ou null se não conhece ou não cabe no bolso
+  parIlhaKeingeam(j, T, I) {
+    const q = j.prog; if (this.motivoCarga(j)) return null;
     const l = [...TOTENS.lista.filter((o) => (q.totens || []).includes(o.id)), ...this.totensCidadeDe(this.racaDe(j))];
     let de = null, para = null;
     for (const o of l) if (terraId(o.x, o.z) === T && (!de || dist(o, j) < dist(de, j))) de = o;
     const taxa = (o) => (o.cidade ? this.taxaTotemCidade(j, de, o) : taxaTotem(de, o));
     if (de) for (const o of l) if (terraId(o.x, o.z) === I.terra && !zonaFechadaEm(q, o.x, o.z) && taxa(o) <= (q.ouro | 0) * O().bolso && (!para || dist(o, I) < dist(para, I))) para = o;
-    if (!para) { I.semTotem = 1; return false; }
+    return para && { de, para, pago: taxa(para) };
+  },
+  // pelo totem: do mais perto que ele conhece na terra onde está para o da ilha, se a taxa cabe no bolso
+  totemIlhaKeingeam(j, t, T) {
+    const k = this.kein, I = k.ilha; if (I.semTotem) return false;
+    const par = this.parIlhaKeingeam(j, T, I); if (!par) { I.semTotem = 1; return false; }
+    const { de, para, pago } = par;
     if (dist(de, j) >= TOTENS.usar) {
       if (!j.leveRota || k.noAlvo !== 'totemIlha') { k.noAlvo = 'totemIlha'; this.leveIrKein(j, de, { aPe: 1 }); }
       if (!j.leveRota) I.semTotem = 1;
       return !!j.leveRota;
     }
     if (j.leveRota) this.leveParar(K.id, null);
-    const pago = taxa(para); this.irTotem(K.id, para.id);
+    this.irTotem(K.id, para.id);
     if (!j.vila) { if ((I.tenta = (I.tenta || 0) + 1) > 40) I.semTotem = 1; return !I.semTotem; }
     k.cab.anotar(t, 'totem', `foi de totem para ${para.nome} (${pago} de ouro)`);
     return true;

@@ -70,6 +70,7 @@ export function promptKeingeam({ nome, texto, fala, humor, apreco, amigo, chat =
     `Seu humor agora: ${humor > 0.3 ? 'bom' : humor < -0.3 ? 'ruim' : 'normal'}. Com ${nome}: ${amigo ? 'amigo' : 'não é amigo'}, apreço ${Math.round(apreco)} (de -100 a 120).`,
     livre ? `Uma resposta possível seria "${fala}", mas ela é genérica: responda de verdade ao que foi dito, com o que você sabe acima. Não aceite nem marque nada (time, caçada, ajuda, presente). Se falarem de um caso que não está acima, não invente e não diga que não aconteceu: peça para contar.`
       : `Sua cabeça já decidiu a resposta: "${fala}". Mantenha a MESMA decisão (aceitar, recusar, ir ou não ir) e os mesmos fatos, mas diga com outras palavras e comente o que a pessoa falou. Não copie a frase.`,
+    'Nunca diga que vai, que está indo, que já vai ou que vai ajudar, a não ser que a resposta acima diga isso.',
     'Os fatos, nomes e números do jogo só podem ser os dessa resposta: não acrescente nenhum. Se ela diz que não sabe ou não entendeu do jogo, você não sabe. Nada de lista nem explicação de guia.',
     ...(amigo && H.vicio ? [`Você solta "${H.vicio.palavra}" de vez em quando, não em toda frase.`] : []),
     'Responda só com JSON: {"fala": "..."}',

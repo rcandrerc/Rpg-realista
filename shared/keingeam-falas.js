@@ -357,13 +357,36 @@ const LEMBRA = {
   removeu: ['Achei que você tinha desistido de mim.'],
 };
 
+// disse que vai, vai (André 25/12, shared/keingeam-palavra.js): o que ele responde quando não dá, quando não entendeu ou não sabe
+// fazer aquilo, e o que diz no caminho. {metros} = a distância até a pessoa
+const NAO_DA = {
+  NaoDaOcupado: ['* *|Não vai dar agora, tô no meio de uma missão.', 'n *|Agora não dá, deixa eu fechar essa luta aqui primeiro.', 'b *|Agora não consigo, tô enrolado numa missão aqui kk', 'n ap|Agora não dá, {nome}. Me chama daqui a pouco.'],
+  NaoDaMar: ['* *|Tu tá no mar, não tenho como chegar.', 'n *|Não dá, tu tá na água. Encosta no cais e me chama.', 'b *|No meio do mar não dá kk Encosta em terra e me chama.'],
+  NaoDaLonge: ['* *|Não vai dar agora, não tenho como chegar aí.', 'n *|Tô longe demais, não chego aí agora.', 'b *|Longe demais pra mim agora kk Se passar por aqui me chama.', 'r *|Não dá. Longe demais.'],
+  NaoDaCaminho: ['* *|Não vai dar, não tem caminho daqui até aí.', 'n *|Daqui eu não acho caminho pra chegar aí. Vem mais pra perto da estrada?'],
+  NaoSei: ['* *|Isso não vai dar agora, foi mal.', 'n *|Pô, isso aí não vai dar agora.', 'b *|Essa eu fico te devendo kk Agora não dá.', 'r *|Não vai dar, tô cuidando das minhas coisas.', 'n ap|Agora não dá, {nome}. Se for pra lutar me chama.'],
+};
+const PALAVRA = {
+  ...Object.fromEntries(['caca', 'ajuda'].flatMap((c) => Object.entries(NAO_DA).map(([k, v]) => [c + k, v]))),
+  ajudaComQue: ['* *|Ajuda com o quê?', 'n *|O que tu precisa?', 'b *|Fala aí, o que foi?', 'r *|Com o quê?', 'n ap|Diz aí, {nome}, é pra quê?'],
+  ajudaPacks: ['* *|Tua carga só tu mexe, mas vou aí te dar cobertura.', 'n *|Nos teus packs eu não consigo mexer, mas tô indo ficar de olho enquanto tu descarrega.', 'b *|Carregar eu não consigo, só o dono pega kk Mas tô indo te cobrir.'],
+  ajudaCheguei: ['* *|Cheguei.', 'n *|Pronto, cheguei. Bora.', 'b *|Cheguei! Bora kk', 'r *|Tô aqui.', 'n ap|Cheguei, {nome}.'],
+  ajudaACaminho: ['* *|Tô a caminho, faltam uns {metros} m.', 'n *|Tô indo, uns {metros} m ainda.', 'b *|Calma que eu tô chegando kk Faltam uns {metros} m.', 'r *|Tô indo. Uns {metros} m.'],
+  ajudaJaAqui: ['* *|Tô aqui do teu lado.', 'n *|Já tô aqui contigo.', 'b *|Olha pro lado kk Tô aqui.'],
+  ajudaNaoConsegui: ['* *|Foi mal, não consegui chegar aí.', 'n *|Não achei jeito de chegar aí, desculpa.', 'r *|Tentei ir e não consegui chegar. Foi mal.'],
+  ajudaNaoDeu: ['* *|Foi mal, não vai dar mais.', 'n *|Acabou não dando, desculpa.', 'r *|Não deu. Fica pra próxima.'],
+  ajudaNaoVeio: ['* *|Foi mal, agora não tenho como chegar aí.', 'n *|Desculpa, não deu. E agora não consigo chegar aí.'],
+  ajudaTerminou: ['* *|Vou voltar pras minhas coisas. Se precisar, me chama.', 'n *|Vou cuidar das minhas coisas aqui, qualquer coisa chama.', 'b *|Vou nessa cuidar do meu clã kk Qualquer coisa grita.'],
+  ajudaLiberado: ['* *|Beleza, qualquer coisa me chama.', 'n *|Fechou. Se precisar é só chamar.', 'b *|Tmj! Vou voltar pras minhas coisas.'],
+};
+
 function linhas(lista, chave) {
   return lista.map((s, i) => {
     const m = /^([*rnb]+) ([*ecap]+)\|(.*)$/.exec(s);
     return m ? { id: `${chave}.${i}`, h: m[1], r: m[2], t: m[3] } : { id: `${chave}.${i}`, h: '*', r: '*', t: s };
   });
 }
-export const FALAS = Object.fromEntries(Object.entries({ ...BRUTO, ...BRUTO_CONVERSAS }).map(([k, v]) => [k, linhas(v, k)]));
+export const FALAS = Object.fromEntries(Object.entries({ ...BRUTO, ...BRUTO_CONVERSAS, ...PALAVRA }).map(([k, v]) => [k, linhas(v, k)]));
 FALAS.lembra = Object.entries(LEMBRA).flatMap(([tipo, v]) => v.map((t, i) => ({ id: `lembra.${tipo}.${i}`, tipo, t })));
 // quantas falas tem (para o relatório e o teste)
 export const TOTAL_FALAS = Object.values(FALAS).reduce((a, l) => a + l.length, 0);
