@@ -69,12 +69,12 @@ const INTENCOES = [
 // monstro é forte" fala de outra coisa e não ofende. Dirigido + tom amigo + já são amigos = brincadeira, e ele zoa de volta.
 const PALAVRAO = /\b(idiota|burro|lixo|noob|merda|otario|imbecil|inutil|fdp|vsf|vtnc|babaca|corno|retardado|bosta|viado|viadao|vagabundo|safado|arrombado|desgracado|cuzao|puto|filho da puta|filha da puta)\b/;
 const APELIDO = /\b(fernando|nando|keingeam|kein|monstro|animal|mito|brabo|fera|maluco|doido|parca|parceiro|mano|irmao|veio|vei|cara)\b/;
-const AMISTOSO = /(kk|haha|rsrs|hehe|\b(eae|eai|e ai|fala|salve|oi|ola|opa|iae|beleza|blz|suave|tranquilo|de boa|qual e a boa|como (e que )?(ta|tao|estao|vai|anda)|bora|tmj|saudade)\b)/;
+const AMISTOSO = /(kk|haha|rsrs|hehe|\b(eae|eai|e ai|fala|salve|oi|ola|opa|iae|beleza|blz|suave|tranquilo|de boa|qual e a boa|como (e que )?(ta|tao|estao|vai|anda)|bora|tmj|saudade|te amo|te adoro)\b)/;
 const OUTRO_ALVO = /\b(aquel\w*|ess[ea]s?|est[ea]s?|ele|ela|eles|elas|dele|dela)\b|\b(o|a|os|as|um|uma) \w+ (e|eh|ta|sao|foi|era)\b/;
 const PARA_ELE = /\b(seu|sua|tu e|tu eh|voce e|vc e|ce e|keingeam|kein|fernando|nando)\b/;
 // devolve { alvo: palavrão dirigido a ele?, resto: o texto sem os palavrões/apelidos de chamar }
 export function lerXingo(texto) {
-  const t = sem(texto), P1 = PALAVRAO.source.slice(3, -3), A1 = APELIDO.source.slice(3, -3);
+  const t = sem(texto).replace(/\b(to|tou|estou|fiquei|tava|ando|fico) (muito |mt |bem |tao )?put[oa]\b/g, '$1 com raiva').replace(/\b(me sentindo|me sinto|botar|tirar|levar|jogar|colocar) (um|uma|o) (lixo|merda|bosta|inutil|idiota|burro)\b/g, '$1'), P1 = PALAVRAO.source.slice(3, -3), A1 = APELIDO.source.slice(3, -3);
   const voc = new RegExp(`^(o|oh|ow|e ai|eae|eai|fala|salve|opa|oi|iae)?[\\s,]*(${P1}|${A1})\\b|,\\s*(${P1}|${A1})\\s*[!?.,]*$|,\\s*(${P1}|${A1})\\s*,`);
   const tem = PALAVRAO.test(t), chama = voc.test(t);
   // no privado ele assume que é com ele; só não é quando a frase fala de outra pessoa ("aquele jogador é viado")
@@ -104,10 +104,10 @@ function situacao(texto) {
 }
 // quanto cada situação pesa quando o recado tem mais de uma ("oi, tudo bem? bora caçar?" é sobre caçar): cumprimento e
 // risada pesam pouco, pergunta e convite pesam mais; empate fica com a última
-const PESO = { outro: 0, naoSei: 0, risada: 1, oi: 1, sim: 1, nao: 1, conta: 1, boaSolta: 1, obrigado: 2, elogio: 2, parabens: 2, contaBom: 2, contaRuim: 2, planoEu: 2, comoVai: 2, serio: 2, tchau: 2, respBem: 2, natal: 2, anoNovo: 2 };
+const PESO = { desespero: 9, outro: 0, naoSei: 0, risada: 1, oi: 1, sim: 1, nao: 1, conta: 1, boaSolta: 1, obrigado: 2, elogio: 2, parabens: 2, contaBom: 2, contaRuim: 2, planoEu: 2, comoVai: 2, serio: 2, tchau: 2, respBem: 2, natal: 2, anoNovo: 2 };
 const CONVITE = new Set(['conviteTime', 'conviteCaca', 'ajuda', 'passe']);
 // nada bateu (ou só coisa solta): o exemplo mais parecido (shared/keingeam-exemplos.js), se for parecido de verdade
-const SOLTA = new Set(['conta', 'contaBom', 'contaRuim', 'planoEu', 'sim', 'nao', 'boaSolta']), PARECE = { nada: 0.42, solta: 0.48, age: 0.55 };
+const SOLTA = new Set(['conta', 'contaBom', 'contaRuim', 'planoEu', 'sim', 'nao', 'boaSolta']), PARECE = { nada: 0.3, solta: 0.38, age: 0.5 };
 // estas fazem ele agir (juntar, ajudar, aceitar coisa) ou responder atravessado: só com exemplo bem parecido
 const AGE = new Set(['ajuda', 'conviteCaca', 'conviteTime', 'oferece', 'pedeEu', 'provoca']);
 function peloExemplo(texto, it) {
@@ -377,7 +377,7 @@ export class Keingeam {
     this.corpo = ctx; const L = limpa(texto); let { it, abre } = lerRecado(texto);
     { const X = lerXingo(texto);
       if (X.tem && !X.alvo) it = intencao(X.resto); // palavrão sobre outra coisa: não é com ele
-      else if (X.tem && X.alvo && X.amistoso && (P.amigo || P.apreco >= K.amizade.zoeira)) { const r = intencao(X.resto); it = ['oi', 'comoVai', 'outro', 'risada', 'xingamento'].includes(r) ? 'zoeira' : r; }
+      else if (X.tem && X.alvo && X.amistoso && (P.amigo || P.apreco >= K.amizade.zoeira)) { const r = intencao(X.resto); it = ['oi', 'comoVai', 'outro', 'risada', 'xingamento'].includes(r) || /^(tu|voce|vc|ce) (e|eh|ta)( (um|uma|muito|mt|mto|demais|bem))*( k+| (ha|rs)+)?$/.test(X.resto) ? 'zoeira' : r; }
       else if (X.tem && X.alvo) it = 'xingamento';
       else if (X.chama) { const r = intencao(X.resto); it = r === 'outro' ? 'oi' : r; } // "ô monstro, qual é a boa?": é chamar, não elogio solto
     }
@@ -385,6 +385,7 @@ export class Keingeam {
     P.ultima = t;
     if (P.esperando && t > P.esperando.fim) P.esperando = null;
     P.viuHoje = this.s.dia.data; P.ultimaPuxada = Math.max(P.ultimaPuxada || 0, t - 20 * 60e3); // já conversaram hoje: não chega dando oi de novo
+    if (it === 'desespero') return this.falar(it, P, t); // antes de mágoa, convite ou qualquer outra coisa
     if (P.bloqueado > t && it !== 'desculpa') return P.magoa > 0.5 && this.sorte() < 0.6 ? null : this.falar('seco', P, t);
     { const f = this.doPassado(P, L.n, it, t); if (f) { const e = this.s.chat.filter((x) => x.ouviu).at(-1); e.ouviu = '(conversa sobre uma lembrança dele)'; e.it = 'passado'; e.mem = P.passado?.id; return f; } }
     // ele chamou ou pediu algo: vale sim/não de qualquer jeito ("to indo", "hoje não dá")

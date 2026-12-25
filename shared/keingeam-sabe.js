@@ -5,7 +5,7 @@
 // 3. Sabe bem o que já viveu (dungeon e boss que venceu, o que é do nível dele); do que está muito acima só ouviu falar, e às
 //    vezes não sabe. Nunca afirma o que não está nos dados.
 // saber(n, ele, antes) -> { tema, id, falas } ou null (não é pergunta de jogo). ele = { nivel, cla: {nv}, viveu: {dungeon, boss} }
-import { DROPS, TIPOS_INIMIGO, ITENS, RECEITAS, RECEITA_ESTACAO, MINA, CACA, DUNGEONS, BOSSES_MUNDO, CIDADE, CLA, LOJA, MAPA_CLAREIRA, REFORCO, CATALISADOR, MESA_PASSES, GUILDA, DIARIAS, RARIDADES, naZonaInicial } from './dados.js';
+import { DROPS, TIPOS_INIMIGO, ITENS, RECEITAS, RECEITA_ESTACAO, MINA, CACA, DUNGEONS, BOSSES_MUNDO, CIDADE, CLA, LOJA, MAPA_CLAREIRA, REFORCO, CATALISADOR, MESA_PASSES, GUILDA, DIARIAS, RARIDADES, PAGINA_PRECO, naZonaInicial } from './dados.js';
 import { limpa } from './keingeam-entende.js';
 
 const sem = (s) => limpa(s).nu, min = (s) => String(s).charAt(0).toLowerCase() + String(s).slice(1);
@@ -113,11 +113,13 @@ const PERGUNTA = /\?|\b(onde|cade|como|qual|quais|quanto|quando|quem|que|sabe|co
 
 // a resposta de jogador, ou null quando não é pergunta sobre o jogo. antes = { tema, id } da resposta anterior (seguimento)
 export function saber(texto, ele, antes = null) {
-  const L = limpa(texto), n = L.nu; if (!PERGUNTA.test(L.n)) return null;
+  const L = limpa(texto), n = L.nu; if (!PERGUNTA.test(L.n) || /\bme ferro\b/.test(n)) return null; // "só me ferro" não é minério
   const de = (tema, r) => (r ? { tema, ...r } : null);
   // dungeon ou boss pelo nome; e a pergunta seguinte sem repetir o nome ("e o boss?", "que nível?", "o que dropa lá?")
   const D = DG.find((x) => x.re.test(n)); if (D) return de('dungeon', dungeon(D.d, n, ele));
   const B = BOSS.find((x) => x.re.test(n)); if (B) return de('boss', boss(B, n, ele));
+  // hora do boss: volta de tantas em tantas horas depois de cair, ele sabe por alto
+  if (/\bboss(es)?\b/.test(n) && /\b(que horas|quando|quanto tempo|horario|demora)\b/.test(n) && /\b(nasce\w*|volta|spawna|aparece|renasce|vem)\b/.test(n)) { const [min0] = Object.values(BOSSES_MUNDO).find((b) => !b.dg).volta; return de('boss', { id: 'hora', falas: [`Hora certa não tem. Depois que cai, demora umas ${min0} horas pra voltar.`, `Umas ${min0} horas depois que matam. Eu nunca acerto a hora kk`] }); }
   if (antes && n.split(' ').length <= 6 && !coisaEm(n) && /\b(boss|chefe|nivel|passe|la|nela|nele|ela|ele|essa|esse|dela|dele|dropa|drop|cai)\b/.test(n) && !/\b(voce|tu|seu|teu)\b/.test(n)) {
     const d = antes.tema === 'dungeon' && DUNGEONS.find((x) => x.id === antes.id), b = antes.tema === 'boss' && BOSS.find((x) => x.id === antes.id);
     if (d) return de('dungeon', /\bnivel\b/.test(n) ? { id: d.id, falas: [`Lá pro ${d.corrida.nivel}.`, `Uns ${d.corrida.nivel} pra ir tranquilo.`] } : dungeon(d, n, ele));
@@ -138,7 +140,9 @@ export function saber(texto, ele, antes = null) {
   if (/\b(fundar?|fundo|funda|criar?|crio|abrir|abro) .*\bcla\b/.test(n)) return de('cidade', { id: 'fundar', falas: [`No nível ${CLA.fundarNv} já dá pra fundar o teu.`, `Só chegar no ${CLA.fundarNv}. Junta um ouro antes que cidade gasta.`] });
   { const g = GIRIA.find(([re]) => re.test(n)), p = g ? g[1] : PREDIOS.find(([, , nome]) => new RegExp(`\\b${nome}\\b`).test(n))?.[0]; if (p && /\b(serve|pra que|faz|abre|libera|constru\w+|custa|precisa|vale|quando|como|quanto)\b/.test(n)) return de('cidade', predio(p, n)); }
   // preço
+  if (/\bmochila\b/.test(n) && (P_PRECO.test(n) || /\b(como|onde) .*\b(compr\w+|aument\w+|pego|consigo)\b/.test(n))) return de('preco', { id: 'mochila', falas: [`A segunda página sai ${uns(PAGINA_PRECO[1])} de ouro. As outras são bem mais caras.`, `${uns(PAGINA_PRECO[1])} de ouro a primeira que tu compra, direto na mochila mesmo.`] });
   if (/\b(cavalo|montaria)\b/.test(n) && /\b(quanto|preco|caro|onde|como|compr\w+|consigo|pego)\b/.test(n)) return de('preco', { id: 'cavalo', falas: [`Compra no estábulo de uma cidade, ${uns(CIDADE.estabulo.preco)} de ouro.`, `Cidade que tem estábulo vende. Sai ${uns(CIDADE.estabulo.preco)} de ouro.`] });
+  if (/\b(pra que|para que|serve|que faz)\b/.test(n) && /\b(runas?|selos?)\b/.test(n)) return de('raridade', { id: 'serve', falas: ['Serve pra subir a raridade do equipamento. Guarda as boas.', 'Pra evoluir a peça. Rara pra épica, épica pra lendária, por aí.'] });
   const k = coisaEm(n), naLoja = k && LOJA.find((x) => x.k === k);
   if (k && (P_PRECO.test(n) || (/^pocao/.test(k) && /\b(onde|como|compr\w+|vende|faz|faco)\b/.test(n))) && naLoja) { const v = naLoja.preco + (naLoja.porNivel || 0) * (naLoja.porNivel ? ele.nivel : 0); return de('preco', { id: k, falas: [`Na loja sai ${uns(v)} de ouro${naLoja.porNivel ? ', vai subindo com o nível' : ''}.`, `${uns(v).replace(/^u/, 'U')} de ouro na loja${naLoja.r === 0 ? ', mas é peça comum' : ''}.`] }); }
   if (k && P_PRECO.test(n)) return de('preco', { id: k, falas: ['Olha no leilão, o preço muda todo dia.', 'Depende de quem tá vendendo. Vê no leilão.'] });

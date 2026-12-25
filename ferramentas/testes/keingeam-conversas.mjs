@@ -3,14 +3,14 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { simularConversas } from '../keingeam/conversas.mjs';
-import { Keingeam } from '../../shared/keingeam.js';
+import { Keingeam, lerRecado } from '../../shared/keingeam.js';
 import { saber } from '../../shared/keingeam-sabe.js';
 import { DUNGEONS, BOSSES_MUNDO, DROPS, TIPOS_INIMIGO, CLA } from '../../shared/dados.js';
 import { lerPassado } from '../../server/keingeam-passado.js';
 import SELADOS from '../../server/segredos-selados.json' with { type: 'json' };
 
 // 1. o simulado: nota mínima por lote (as notas de 24/12 com folga); lote d e e entraram depois dos consertos
-for (const [lote, minimo] of [['a', 0.93], ['b', 0.88], ['c', 0.86], ['d', 0.86], ['e', 0.8], ['jogo', 0.93]]) {
+for (const [lote, minimo] of [['a', 0.93], ['b', 0.88], ['c', 0.86], ['d', 0.86], ['e', 0.86], ['f', 0.92], ['g', 0.88], ['h', 0.9], ['jogo', 0.93]]) {
   const R = simularConversas(lote, 2, 3); assert.ok(R.nota >= minimo, `lote ${lote}: ${(R.nota * 100).toFixed(1)}% no assunto, mínimo ${minimo * 100}%`);
   console.log(`lote ${lote}: ${(R.nota * 100).toFixed(1)}% no assunto (${R.respostas} respostas)`);
 }
@@ -40,6 +40,12 @@ const novo = () => { const k = new Keingeam(null, 5); k.acordar(T); k.s.dia.sess
   const o = k.ouvir('b', 'Bruno', 'lembra do balão verde?', T + 60e3); assert.doesNotMatch(o?.fala || '', /balão/i, 'outro jogador não ouve a lembrança');
   const h = k.ouvir('b', 'Bruno', 'gosta de selo de carta?', T + 90e3); assert.match(h.fala, /selo de carta/); assert.ok(!h.privado, 'gosto de todos: fala normal'); }
 assert.deepEqual(lerPassado('lixo'), []); assert.deepEqual(lerPassado('[{"id":"z","re":"(","falas":["a"]}]'), []);
+
+// 3b. desespero de verdade: responde sério, com o telefone do CVV, até para quem ele bloqueou; força de expressão não conta
+{ const k = novo(); k.pessoa('b', 'Bruno').bloqueado = T + 3600e3;
+  for (const [c, q] of [['a', 'quero morrer'], ['a', 'não aguento mais viver assim'], ['b', 'penso em me matar']]) assert.match(k.ouvir(c, c, q, T)?.fala || '', /188/, q);
+  for (const q of ['quero morrer de rir', 'vou me matar de trabalhar', 'quero matar uns lobos', 'hoje eu só quero sumir']) assert.notEqual(lerRecado(q).it, 'desespero', q);
+  for (const q of ['tô me sentindo um lixo', 'tô puto com meu vizinho']) { const f = novo(); f.ouvir('a', 'Yukmei', q, T); assert.notEqual(f.s.chat.at(-1).it, 'xingamento', q); } }
 
 // 4. o cofre: trancado de verdade (nenhum texto aberto no arquivo) e no formato que server/atualizar.js abre
 { const p = SELADOS.KEINGEAM_PASSADO; assert.deepEqual(Object.keys(p).sort(), ['chave', 'dados', 'iv', 'tag', 'versao']); assert.equal(Buffer.from(p.chave, 'base64').length, Buffer.from(SELADOS.GEMINI_CHAVE.chave, 'base64').length);
