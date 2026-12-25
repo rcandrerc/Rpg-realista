@@ -1469,12 +1469,44 @@ func _k_mercador() -> float:
 
 # S zona segura, C PvP do continente, I Ilha do Meio, A Aurora (shared/transporte.js zonaPack)
 func _zona_pack(x: float, z: float) -> String:
-	var Z: Dictionary = PR.zonas
-	if z > float(Z.aurora):
-		return "A"
-	if z > float(Z.ilha):
-		return "I"
+	# a terra vem do desenho do mapa, a mesma do servidor (dados.packRegras.zonas.terra, client/exportar-godot/mundo.mjs).
+	# Antes eram faixas de z do mapa velho e o mapa mostrava um preço diferente do pago (André 2026-12-25)
+	var G: Dictionary = PR.zonas.get("terra", {})
+	if not G.is_empty():
+		var i := floori((x - float(G.x0)) / float(G.passo))
+		var j := floori((z - float(G.z0)) / float(G.passo))
+		var linhas: Array = G.linhas
+		if j >= 0 and j < linhas.size():
+			for trecho in str(linhas[j]).split(";", false): # "primeiro i,último i,I ou A"
+				var t := trecho.split(",")
+				if i >= int(t[0]) and i <= int(t[1]):
+					return str(t[2])
 	return "S" if ZonaInicial.dentro(x, z) else "C"
+
+# o que soma ao preço além da profissão (shared/transporte.js precoPack): o título de venda em uso
+func _bonus_venda() -> float:
+	var tit = m.P.prog.get("tit")
+	if not (tit is Dictionary):
+		return 0.0
+	var uso = tit.get("uso")
+	if uso == null or not (tit.get("tem", []) as Array).has(uso):
+		return 0.0
+	var T: Dictionary = m.P.dados.get("titulos", {}).get(str(uso), {})
+	return float(T.get("b", {}).get("venda", 0.0))
+
+# vantagem de pack do rank da Guilda (shared/guilda.js vantagensGuilda) e o pack roubado da outra raça
+func _extra_entrega(pk: Dictionary) -> float:
+	var f := 1.0
+	var g = m.P.prog.get("guilda")
+	if g is Dictionary:
+		var ranks: Array = m.P.dados.get("ranks", [])
+		var pack := 0.0
+		for i in mini(int(g.get("r", 0)) + 1, ranks.size()):
+			pack = float(ranks[i].get("v", {}).get("pack", pack))
+		f += pack
+	if int(pk.get("rb", 0)) == 1:
+		f *= 1.0 + float(PR.get("roubado", 0.0))
+	return f
 
 func preco(pk: Dictionary, nx: float, nz: float) -> int:
 	if not PK.has(str(pk.get("k", ""))):
@@ -1483,7 +1515,7 @@ func preco(pk: Dictionary, nx: float, nz: float) -> int:
 	# preço fixo. Antes o app mostrava a conta cheia (Joca -> Marta 2.500) e o servidor pagava 300
 	var S: Dictionary = PR.get("segura", {})
 	if bool(S.get("ligada", false)) and ZonaInicial.dentro(float(pk.ox), float(pk.oz)) and ZonaInicial.dentro(nx, nz):
-		return int(round(float(S.preco) * (1.0 + float(PR.mercador.preco) * _k_mercador())))
+		return int(round(float(S.preco) * (1.0 + float(PR.mercador.preco) * _k_mercador() + _bonus_venda()) * _extra_entrega(pk)))
 	var d := Vector2(nx - float(pk.ox), nz - float(pk.oz)).length()
 	# tabela por zonas (shared/transporte.js precoPack, André 2026-12-03): zona de onde saiu x zona do mercador
 	var Z: Dictionary = PR.get("zonas", {})
@@ -1495,7 +1527,7 @@ func preco(pk: Dictionary, nx: float, nz: float) -> int:
 		var ta := "C" if a == "S" else a
 		var tb := "C" if b == "S" else b
 		var curto := 1.0 if (a == "S" and b == "S") or ta != tb else minf(1.0, d / float(Z.curto))
-		return int(round(base * curto * (1.0 + float(PR.mercador.preco) * _k_mercador())))
+		return int(round(round(base * curto * (1.0 + float(PR.mercador.preco) * _k_mercador() + _bonus_venda())) * _extra_entrega(pk)))
 	var area := maxf(_fator_area(float(pk.ox), float(pk.oz)), _fator_area(nx, nz))
 	var navio: float = float(PR.navio) if float(pk.get("nav", 0)) >= float(PR.navioMin) else 1.0
 	return int(round(float(PK[pk.k].base) * _fator_dist(d) * float(PR.k) * (1.0 + float(PR.mercador.preco) * _k_mercador()) * area * float(PR.extra) * navio))
