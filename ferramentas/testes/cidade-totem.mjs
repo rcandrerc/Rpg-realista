@@ -10,7 +10,7 @@ import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); return !!c; };
 const T = CIDADE.predios.totem;
 
-ok(T && T.era === CIDADE.eras.length - 1 && T.unico, 'o Totem é da última Era (Capital) e um por cidade');
+ok(T && T.era === 4 && T.unico && CIDADE.eras[4].subir.predios.includes('totem'), 'o Totem é pedido do nível 4 para o 5 (André 2026-12-25), libera no 4 e é um por cidade');
 const soma = Object.values(T.custo).reduce((s, n) => s + n, 0), maisCaro = Math.max(...Object.entries(CIDADE.predios).filter(([k]) => k !== 'totem').map(([, P]) => Object.values(P.custo).reduce((s, n) => s + n, 0)));
 ok(soma >= maisCaro * 5 && T.custo.metal > 0 && T.custo.tecido > 0, `muito caro: ${soma} de material (o prédio mais caro depois dele: ${maisCaro}), com metal e tecido`);
 
@@ -26,13 +26,14 @@ const B = s.baseDe(a), C = B.cidade;
 delete C.gov; C.pr = [];
 let av = ''; const ev0 = s.evento.bind(s); s.evento = (e) => { if (e?.t === 'aviso') av = e.texto; return ev0(e); };
 
-// só na Capital
+// a partir da Era 4
 const lugar = (sem = -1) => { for (let d = 14; d <= 40; d += 2) for (let k = 0; k < 24; k++) { const lx = Math.round(Math.cos(k / 24 * 6.283) * d), lz = Math.round(Math.sin(k / 24 * 6.283) * d); if (!motivoPredio(B, 'totem', lx, lz, 0, sem)) return [lx, lz]; } return null; };
+B.nv = 3;
+ok(/Cidade/.test(motivoPredio(B, 'totem', 20, 0, 0)), 'antes do nível 4 não dá');
 B.nv = 4;
-ok(/Capital/.test(motivoPredio(B, 'totem', 20, 0, 0)), 'antes da Capital não dá');
-B.nv = 5;
+ok(s.requisitosEraCidade(B).some((q) => q[2] === 'totem' && !q[1]), 'o quadro do nível 4 pede o Totem');
 const L = lugar();
-ok(L, 'na Capital tem lugar para o Totem');
+ok(L, 'no nível 4 tem lugar para o Totem');
 ok(s.porPredio(B, { t: 'totem', x: B.x + L[0], z: B.z + L[1], r: 0 }), 'Totem posto (obra)');
 const p = C.pr.find((q) => q.t === 'totem');
 ok(p && p.obra === T.obraH, `obra de ${T.obraH} h`);
@@ -89,4 +90,16 @@ ok(!s.totensCidade().length, 'em obra não é destino');
   const { CIDADE: C2, ITENS: I2 } = await import('../../shared/dados.js');
   const faltam = [...new Set(Object.values(C2.predios).flatMap((T) => Object.keys(T.custo || {})))].filter((k) => !I2[C2.itemDe[k]]);
   if (faltam.length) { console.error('FALHOU recurso de obra sem item para entregar:', faltam.join(', ')); process.exitCode = 1; } else console.log('ok todo recurso de obra tem item para entregar (metal = barra de ferro, tecido)');
+}
+// o líder bot (André 2026-12-25: "nenhuma cidade colocou teleporte... mesmo no nível 5"): no 4 faz porque a Era pede, no 5 faz o
+// que ficou faltando; em todo clã bot tem lugar para ele junto com os outros prédios
+{
+  const { CLAS_NPC } = await import('../../shared/index.js'), { nivelBonusCidade } = await import('../../shared/cidade.js');
+  const s2 = new Simulacao(MAPA_CLAREIRA); s2.carregarClasNpc(null); s2.passoBasesNpc();
+  for (const [q, CN] of CLAS_NPC.filter((K) => s2.baseDoClaNpc(K)).entries()) {
+    const B2 = s2.baseDoClaNpc(CN), E2 = s2.clasNpc[CN.id], nv = q % 2 ? 5 : 4; B2.nv = nv; const Cd = s2.cidadeDe(B2); delete Cd.gov; Cd.pr = [{ t: 'armazem', lx: 0, lz: -14, r: 0 }];
+    for (let i = 0; i < 40 && s2.obraBotCidade(B2, E2, CN); i++) for (const p of Cd.pr) { p.obra = 0; delete p.f; }
+    ok(Cd.pr.filter((p) => p.t === 'totem').length === 1 && (nv < 5 || nivelBonusCidade(B2) === 5) && (nv > 4 || s2.requisitosEraCidade(B2).filter((r) => r[2]).every((r) => r[1])), `${CN.n} (nível ${nv}): o líder bot fez o Totem e tudo que falta (${Cd.pr.length} prédios)`);
+    if (process.exitCode) console.log(Cd.pr.map((p) => p.t).join(' '), nivelBonusCidade(B2));
+  }
 }

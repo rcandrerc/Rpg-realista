@@ -7,7 +7,8 @@
 import { ok, K, mundo } from './_keingeam-mundo-base.mjs';
 import { Simulacao, MAPA_CLAREIRA, CIDADE } from '../../shared/index.js';
 import { NPCS_NO_MUNDO, TOTENS } from '../../shared/dados.js';
-import { LOJA_ALIADA_BOT, lojaDaVoltaBot, oficioAliadoBot } from '../../shared/regra-bot.js';
+import { guardar } from '../../shared/progresso.js';
+import { LOJA_ALIADA_BOT, custoViagemBot, lojaDaVoltaBot, oficioAliadoBot } from '../../shared/regra-bot.js';
 NPCS_NO_MUNDO.aventureiros = null;
 const LUGAR = { x: 760, z: -100 }; // campo aberto na Costa de Vael, longe da Clareira e do Juncal
 // uma cidade pronta de um clã qualquer da raça, com os prédios
@@ -52,6 +53,18 @@ const montar = (raca) => {
   const av = { fase: 'sintese', sin: { k: 'runa_epica', x: A.x, z: A.z, porta: A.porta }, ate: s.tempo + 300 }; b.ia.av = av; b.ia.viagem = null;
   for (let i = 0; i < 20 * 200 && !fez; i++) { s.passo(0.05); if (b.morto) { b.morto = false; b.vida = b.vidaMax; } }
   ok(fez?.perto, `entrou na Casa do Comércio e chegou na alquimista (${Math.round(b.x - B.x)}, ${Math.round(b.z - B.z)})`);
+}
+// caçando em outro continente (Aurora), sem totem que sirva: a conta é pelo mar, e a cidade aliada do caminho ganha da casa longe
+{
+  const { ctx, b, B, s } = montar('dele'), casa = { x: 208, z: -360 };
+  Object.assign(b, { x: 2205, z: 1517 }); b.y = s.terreno.altura(b.x, b.z);
+  const c = custoViagemBot(ctx, b, casa);
+  ok(Number.isFinite(c) && c > 2000, `de Aurora até a casa: viagem pelo mar (${Math.round(c)} m)`);
+  ok(lojaDaVoltaBot(ctx, b, casa)?.k === B.k, 'de Aurora: vende na cidade aliada que fica no caminho');
+  guardar(b.prog.mochila, { k: 'barquinho', n: 1 }); ctx.grindAcabouAmiga = () => false; ctx.pontoVilaAmiga = () => casa; s.inimigos.length = 0;
+  b.ia.av = { fase: 'voltar', c: null, coleta: null }; const o0 = b.prog.ouro, t0 = s.tempo;
+  for (let i = 0; i < 20 * 1100 && b.ia.av?.fase !== 'descansar'; i++) { s.passo(0.05); if (b.morto) { b.morto = false; b.vida = b.vidaMax; } }
+  ok(b.ia.av?.fase === 'descansar' && Math.hypot(b.x - B.x, b.z - B.z) < 45 && b.prog.ouro > o0, `atravessou o mar, chegou e vendeu (${Math.round(s.tempo - t0)} s, ${o0} -> ${b.prog.ouro}; ${Math.round(b.x)}, ${Math.round(b.z)}, ${b.ia.av?.fase}, loja ${b.ia.av?.loja?.k})`);
 }
 {
   const { s, ctx, b, B, minha } = montar('outra');
