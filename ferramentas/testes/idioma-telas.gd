@@ -16,6 +16,9 @@ const NOMES := ["Age of Embers", "Cecília", "Lúcia", "Tomás", "Dário", "Jos�
 
 var ingles := {} # frases e linhas que já são o inglês do dicionário (nomes com acento: Sálvia, Maíra...)
 var licenca := false
+var palavras_en := {} # toda palavra do lado inglês do dicionário
+var palavras_pt := {} # palavras que só existem no lado português ("Quebrado", "Progresso": sem acento, a busca simples não vê)
+var SO_LETRAS := RegEx.create_from_string("\\p{L}{4,}")
 
 func esperar(k: int) -> void:
 	for i in k:
@@ -79,6 +82,11 @@ func _andar(n: Node, janela: String) -> void:
 			if janela == "topo-creditos" and Idioma.atual == "pt" and l.length() > 40: # licença MIT do Godot: vai em inglês mesmo
 				continue
 			var parece := PT.search(limpo) != null if Idioma.atual == "en" else EN.search(limpo) != null
+			if Idioma.atual == "en" and not parece:
+				for w in SO_LETRAS.search_all(limpo):
+					if palavras_pt.has(w.get_string().to_lower()):
+						parece = true
+						break
 			if parece:
 				achados[l] = [Idioma.atual, janela, str(n.get_path()).get_slice("/", -1)]
 	for f in n.get_children():
@@ -185,6 +193,14 @@ func _initialize() -> void:
 	for k in d:
 		for linha in str(d[k]).split("\n"):
 			ingles[linha.strip_edges()] = true
+	for k in d:
+		for w in SO_LETRAS.search_all(str(d[k])):
+			palavras_en[w.get_string().to_lower()] = true
+	for k in d:
+		for w in SO_LETRAS.search_all(str(k)):
+			var p: String = w.get_string().to_lower()
+			if not palavras_en.has(p):
+				palavras_pt[p] = true
 	m = load("res://main.tscn").instantiate()
 	root.add_child(m)
 	await esperar(90)

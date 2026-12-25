@@ -648,21 +648,25 @@ func _linha(x: Dictionary, tam: int, com_hora: bool) -> RichTextLabel:
 		var ha := Menu.ha_quanto(float(x.get("hora", 0))) # André 2026-11-26: "às vezes não sei se a msg é atual ou antiga"
 		s += "[color=#%s]%s%s[/color]  " % [Menu.APAGADO.to_html(false), _hora(float(x.get("hora", 0))), " · " + ha if ha != "" else ""]
 	elif amigo:
-		s += "[color=#%s][lb]Amigos][/color] " % COR_AMIGO.to_html(false)
+		s += "[color=#%s][lb]%s][/color] " % [COR_AMIGO.to_html(false), Idioma.t("Amigos")]
 	elif do_time:
-		s += "[color=#%s][lb]Time][/color] " % COR_TIME.to_html(false)
+		s += "[color=#%s][lb]%s][/color] " % [COR_TIME.to_html(false), Idioma.t("Time")]
 	elif local:
-		s += "[color=#%s][lb]Local][/color] " % COR_LOCAL.to_html(false)
+		s += "[color=#%s][lb]%s][/color] " % [COR_LOCAL.to_html(false), Idioma.t("Local")]
 	elif pm: # na caixa de baixo: de quem veio ou para quem foi
-		s += "[color=#%s][lb]%s %s][/color] " % [COR_PM.to_html(false), "Para" if x.get("meu", false) == true else "De", _seguro(outro_nome(x))]
+		s += "[color=#%s][lb]%s %s][/color] " % [COR_PM.to_html(false), Idioma.t("Para") if x.get("meu", false) == true else Idioma.t("De"), _seguro(outro_nome(x))]
 	var texto := str(x.get("texto", ""))
 	var lingua: bool = str(x.get("lingua", "")) != "" # a outra raça fala na língua dela: chega embaralhado (André 2026-11-18, "igual no ArcheAge")
+	var nome := str(x.get("nome", "?"))
+	if sis: # aviso guardado em português (a lista branca lê o português): traduz só ao mostrar (2026-12-25)
+		texto = Idioma.frase(texto)
+		nome = Idioma.t(nome)
 	if not lingua and x.get("meu", false) != true and str(x.get("c", "")).begins_with("a:"): # fala pronta da Cecília, do Dario e dos aventureiros: no idioma do jogo (André 2026-11-15)
 		texto = Idioma.frase(texto)
 	if lingua:
-		s += "[b][color=#%s]%s:[/color][/b] [i][color=#%s]%s[/color][/i]" % [cor_nome.to_html(false), _seguro(str(x.get("nome", "?"))), Menu.APAGADO.to_html(false), _seguro(texto)]
+		s += "[b][color=#%s]%s:[/color][/b] [i][color=#%s]%s[/color][/i]" % [cor_nome.to_html(false), _seguro(nome), Menu.APAGADO.to_html(false), _seguro(texto)]
 	else:
-		s += "[b][color=#%s]%s:[/color][/b] %s" % [cor_nome.to_html(false), _seguro(str(x.get("nome", "?"))), _seguro(texto)]
+		s += "[b][color=#%s]%s:[/color][/b] %s" % [cor_nome.to_html(false), _seguro(nome), _seguro(texto)]
 	if not com_hora and float(x.get("hora", 0)) > 0.0 and Time.get_unix_time_from_system() - float(x.get("hora", 0)) / 1000.0 >= 60.0:
 		s += " [color=#%s](%s)[/color]" % [Menu.APAGADO.to_html(false), Menu.ha_quanto(float(x.get("hora", 0)))] # caixa: só a partir de 1 min
 	r.text = s

@@ -90,7 +90,7 @@ func fala_npc(n: Dictionary, texto: String, alto_janela: float) -> void:
 	_npc = n
 	caixa.offset_bottom = -(18.0 + alto_janela + 8.0)
 	caixa.offset_top = caixa.offset_bottom # cresce para cima a partir daqui (grow_vertical BEGIN)
-	fala_ui.text = texto
+	fala_ui.text = Idioma.frase(texto)
 	nome_ui.text = Idioma.frase(str(n.get("nome", "")).get_slice(",", 0))
 	retrato_ui.texture = m.conversa.retrato_de(n)
 	raiz.visible = true

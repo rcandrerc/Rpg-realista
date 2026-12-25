@@ -1848,7 +1848,7 @@ func _minha_ficha() -> void:
 		var n := rotulo(L[0], 14, APAGADO)
 		n.custom_minimum_size = Vector2(110, 0)
 		h.add_child(n)
-		var b := botao("%s  ›" % L[1], L[2], 14)
+		var b := botao("%s  ›" % Idioma.t(L[1]), L[2], 14)
 		b.custom_minimum_size = Vector2(200, 38)
 		h.add_child(b)
 		conteudo.add_child(h)
@@ -2411,7 +2411,7 @@ func montar_profissoes() -> void:
 	g.add_theme_constant_override("v_separation", 2)
 	for r in ranks.size():
 		var nv := "20" if r == 10 else "19" if r == 9 else "%d-%d" % [2 * r + 1, 2 * r + 2]
-		g.add_child(rotulo("%s  ·  Nv %s" % [ranks[r], nv], 12, OURO_CLARO if r == 0 else TEXTO))
+		g.add_child(rotulo(Idioma.t("%s  ·  Nv %s") % [Idioma.t(str(ranks[r])), nv], 12, OURO_CLARO if r == 0 else TEXTO))
 	conteudo.add_child(g)
 
 # ---------- Títulos (André 2026-11-12) ----------
@@ -2662,7 +2662,7 @@ func _milhar(n: int) -> String:
 	var s := str(n)
 	var r := ""
 	while s.length() > 3:
-		r = "." + s.substr(s.length() - 3) + r
+		r = Idioma.milhar() + s.substr(s.length() - 3) + r
 		s = s.substr(0, s.length() - 3)
 	return s + r
 
@@ -2687,7 +2687,7 @@ func card_titulo(id: String, T: Dictionary, ganho: bool, em_uso: bool) -> Contro
 	var dsc := rotulo("%s · %s" % [str(T.como), str(T.txt)] if str(T.txt) != "" else str(T.como), 12, TEXTO if ganho else APAGADO) # patente: sem bônus
 	var prog_t := progresso_titulo(T, ganho) # André 2026-12-08: "X / 5.000" na descrição; o que já tem fica marcado como conquistado
 	if prog_t != "":
-		dsc.text += "\n" + prog_t
+		dsc.text += "\n" + Idioma.frase(prog_t)
 	dsc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	txt.add_child(dsc)
 	if raridade != "":

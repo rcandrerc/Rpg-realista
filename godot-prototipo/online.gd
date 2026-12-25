@@ -1098,7 +1098,7 @@ func outro(j: Dictionary) -> void:
 	if str(j.get("nome", "")) != "":
 		o.nome = str(j.nome) # troca.gd mostra o nome de quem tocou
 	# André 2026-11-10: os outros jogadores veem o nome e o nível em cima da cabeça (só mexe no texto quando muda)
-	var placa: String = "%s · Nv %d" % [str(j.get("nome", "")), int(j.get("nivel", 1))] if j.has("nivel") else str(j.get("nome", ""))
+	var placa: String = Idioma.t("%s · Nv %d") % [str(j.get("nome", "")), int(j.get("nivel", 1))] if j.has("nivel") else str(j.get("nome", ""))
 	if str(j.get("cn", "")) != "": # nome do clã antes do nome (André 2026-11-26: "coloca o nome do clã na cabeça")
 		placa = "[%s] %s" % [str(j.cn), placa]
 	if j.has("gss"): # vantagem SS da Guilda (Presidente 2026-11-19): a marca no nome, para todos verem
@@ -2710,7 +2710,7 @@ func _chefe_com_nome(e: Dictionary, c: Dictionary) -> void:
 		e.hc_esc = float(c.get("esc", 1.5))
 		e.no.scale = e.escala0 * e.hc_esc
 		if nome_l != null:
-			nome_l.text = str(c.get("nome", nome_l.text))
+			nome_l.text = Idioma.frase(str(c.get("nome", nome_l.text)))
 			nome_l.modulate = Color("ffd76a")
 		e.combate = m.tempo + 8.0 # o nome aparece logo
 	else:

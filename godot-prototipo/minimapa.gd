@@ -971,7 +971,7 @@ func _montar_lugares() -> Array:
 		ref = {"k": kk, "ox": float(mp.x), "oz": float(mp.z), "id": mp.id}
 	for it in merc:
 		var km := "%.1f" % (dist.call(it) / 1000.0)
-		it.nome = "%s  (%s km" % [str(it.curto), km.replace(".", ",")] # só o nome, sem ", mercador" (André 2026-11-21: o texto cortava o valor)
+		it.nome = "%s  (%s km" % [str(it.curto), Idioma.decimal(km)] # só o nome, sem ", mercador" (André 2026-11-21: o texto cortava o valor)
 		var pk = pk_costas if pk_costas is Dictionary else ref
 		if m.transporte != null and pk is Dictionary and pk.has("ox") and str(pk.get("id", "")) != str(it.id):
 			if Vector2(float(it.x) - float(pk.ox), float(it.z) - float(pk.oz)).length() >= 40.0:
@@ -1018,7 +1018,7 @@ func _lugares_base() -> Array:
 		var tts: Array = []
 		for t in m.totem.T.lista:
 			var dt: float = Vector2(float(t.x) - hpt.x, float(t.z) - hpt.z).length()
-			var dtxt := "%d m" % int(dt) if dt < 1000.0 else ("%.1f km" % (dt / 1000.0)).replace(".", ",")
+			var dtxt := "%d m" % int(dt) if dt < 1000.0 else Idioma.decimal("%.1f km" % (dt / 1000.0))
 			tts.append({"d": dt, "it": {"id": "totem_%s" % t.id, "tipo": "totem", "nome": "Totem: %s  (%s)" % [t.nome, dtxt], "curto": "Totem %s" % t.nome, "x": float(t.x), "z": float(t.z), "r": 4.0}})
 		tts.sort_custom(func(a, b): return a.d < b.d)
 		for e in tts:

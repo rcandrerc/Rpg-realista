@@ -26,7 +26,7 @@ func _init(mapa) -> void:
 	m = mapa.m
 
 static func distancia(d: float) -> String:
-	return "%d m" % int(round(d)) if d < 1000.0 else ("%.1f km" % (d / 1000.0)).replace(".", ",")
+	return "%d m" % int(round(d)) if d < 1000.0 else Idioma.decimal("%.1f km" % (d / 1000.0))
 
 # a terra (continente ou ilha) do ponto; 0 = mar ou sem o mapa das terras
 func _terra(p: Vector2) -> int:

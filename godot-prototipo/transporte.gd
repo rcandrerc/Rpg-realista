@@ -1409,7 +1409,7 @@ func _atualizar_painel() -> void:
 	if c is Dictionary and m.mov.veiculo.get("k", "") == "carrinho":
 		var gal: float = (comb_local if comb_local >= 0.0 else float(c.get("comb", 0))) / float(V.carrinho.galao)
 		t += ("\n" if t != "" else "") + ("[b]" + Idioma.t("Carrinho") + "[/b]\n[color=#cbbfa8]" + Idioma.t("Combustível: %s galão · Vida: %d/%d · Packs: %d/%d") + "[/color]") % [
-			String.num(snappedf(gal, 0.1)).replace(".", ","), int(c.get("vida", 0)), int(V.carrinho.vida), (c.get("packs", []) as Array).size(), capacidade(c)]
+			Idioma.decimal(String.num(snappedf(gal, 0.1))), int(c.get("vida", 0)), int(V.carrinho.vida), (c.get("packs", []) as Array).size(), capacidade(c)]
 	var nv = p.get("navio")
 	if nv is Dictionary and m.mov.veiculo.get("k", "") == "navio":
 		t += ("\n" if t != "" else "") + ("[b]" + Idioma.t("Navio mercante") + "[/b]\n[color=#cbbfa8]" + Idioma.t("Porão: %d/%d packs") + "[/color]") % [(nv.get("porao", []) as Array).size(), int(V.navio.porao)]
@@ -1533,7 +1533,7 @@ func opcoes_mercador(n: Dictionary) -> Array:
 	# que só acende com um pack nas costas que não foi feito aqui, já com o ouro que vai receber.
 	# [texto, ícone, Callable, aceso]
 	var ops := []
-	ops.append(["Criar pack (%s de vigor)" % (str(m.P.vigor_pack()).replace(".", ",").trim_suffix(",0") if m.P.has_method("vigor_pack") else str(int(PR.vigor))), "it_pack", func(): m.rede("pack", {"acao": "fazer", "npc": n.id}), true])
+	ops.append(["Criar pack (%s de vigor)" % (Idioma.decimal(str(m.P.vigor_pack()).trim_suffix(".0")) if m.P.has_method("vigor_pack") else str(int(PR.vigor))), "it_pack", func(): m.rede("pack", {"acao": "fazer", "npc": n.id}), true])
 	var entregar := func(pk, de: String, i: int) -> void:
 		var onde: String = {"costas": "", "carrinho": " (carrinho)", "porao": " (porão)"}[de]
 		if not (pk is Dictionary) or not PK.has(str(pk.get("k", ""))):
@@ -1733,7 +1733,7 @@ func abrir_carrinho() -> void:
 	for i in total:
 		if i < cp.size():
 			var k := str(cp[i].get("k", ""))
-			var nome := str(PK.get(k, {}).get("nome", "Pack")).replace("Pack de ", "")
+			var nome := Idioma.frase(str(PK.get(k, {}).get("nome", "Pack"))).replace("Pack de ", "").trim_suffix(" Pack")
 			var sl := _slot(Vector2(72, 72), m.hud.icone("it_pack"), nome, Color(str(PK.get(k, {}).get("cor", "#a0703a"))),
 				func(): _tirar_pack(i))
 			grade.add_child(sl)
@@ -1830,7 +1830,7 @@ func _curto(v: int) -> String:
 	var t := str(absi(v))
 	var r := ""
 	while t.length() > 3:
-		r = "." + t.substr(t.length() - 3) + r
+		r = Idioma.milhar() + t.substr(t.length() - 3) + r
 		t = t.substr(0, t.length() - 3)
 	return t + r
 
@@ -2006,7 +2006,7 @@ func abrir_navio() -> void:
 	for i in cap:
 		if i < pp.size():
 			var k := str(pp[i].get("k", ""))
-			var nome := str(PK.get(k, {}).get("nome", "Pack")).replace("Pack de ", "")
+			var nome := Idioma.frase(str(PK.get(k, {}).get("nome", "Pack"))).replace("Pack de ", "").trim_suffix(" Pack")
 			var sl := _slot(Vector2(66, 66), m.hud.icone("it_pack"), nome, Color(str(PK.get(k, {}).get("cor", "#a0703a"))),
 				func(): _tirar_porao(i))
 			grade.add_child(sl)
@@ -2092,7 +2092,7 @@ func _janela(titulo: String, ops: Array) -> void:
 	vb.add_child(lt)
 	for o in ops:
 		var b := Button.new()
-		b.text = str(o[0])
+		b.text = Idioma.frase(str(o[0]))
 		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size = Vector2(320, 38)
@@ -2270,7 +2270,7 @@ func abrir_palete(id: String) -> void:
 	for e in lugares:
 		if e.g != "":
 			var k := str(e.k)
-			var nome := str(PK.get(k, {}).get("nome", "Pack")).replace("Pack de ", "")
+			var nome := Idioma.frase(str(PK.get(k, {}).get("nome", "Pack"))).replace("Pack de ", "").trim_suffix(" Pack")
 			var g: String = e.g
 			grade.add_child(_slot(Vector2(72, 72), m.hud.icone("it_pack"), nome, Color(str(PK.get(k, {}).get("cor", "#a0703a"))), func(): _tirar_palete(g)))
 		else:

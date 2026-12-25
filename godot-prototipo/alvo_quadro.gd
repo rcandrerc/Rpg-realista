@@ -84,7 +84,7 @@ func _do_alvo() -> Dictionary:
 	var nome := ""
 	for l in e.no.get_children(): # o nome em cima da cabeça (main.gd criar_inimigo): "Puglin  Nv 5"
 		if l is Label3D:
-			nome = l.text.split("  Nv ")[0].split("\n")[0]
+			nome = Idioma.frase(l.text.split("  Nv ")[0].split("  Lv ")[0].split("\n")[0])
 			break
 	var mx: float = float(e.get("vida_max_srv", e.get("vida_max", 1.0)))
 	var v: float = float(e.get("vida", 0.0))
@@ -132,7 +132,7 @@ func _desenhar() -> void:
 	_caixa(r, 10, COR_FUNDO)
 	_caixa(r, 10, COR_BORDA, 2)
 	_espadas(Vector2(15, 8.5), 6.5)
-	var cab: String = _d.nome + (("  " + Idioma.t("Nv %d")) % int(_d.nivel) if int(_d.nivel) > 0 else "")
+	var cab: String = str(_d.nome) + (("  " + Idioma.t("Nv %d")) % int(_d.nivel) if int(_d.nivel) > 0 else "")
 	tela.draw_string_outline(f, Vector2(26, 13), cab, HORIZONTAL_ALIGNMENT_LEFT, TAM.x - 32, 13, 3, Color(0, 0, 0, 0.7))
 	tela.draw_string(f, Vector2(26, 13), cab, HORIZONTAL_ALIGNMENT_LEFT, TAM.x - 32, 13, _d.cor)
 	var frac: float = clamp(float(_d.vida) / max(1.0, float(_d.max)), 0.0, 1.0)
