@@ -11,7 +11,7 @@ import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, 
 import { territorioDe } from './base.js';
 import { contar, tirar, pecasGastas } from './progresso.js';
 import { zonaFechadaEm } from './historia.js';
-import { planejarRota } from './rota.js';
+import { planejarRota, terraId } from './rota.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
 import { noDungeon, rotaNaDungeon } from './dungeon.js';
 import { relevo } from './relevo.js';
@@ -264,10 +264,16 @@ export function totemDaVoltaBot(ctx, j) {
 // catalisador na mochila (o material da evolução está no Baú do Clã) ou depois de `seguidas` paradas fora de casa.
 // olha: quantas lojas compara pela estrada; desiste: s até largar uma loja que não alcança; espera: s até tentar outra vez.
 export const LOJA_ALIADA_BOT = { ganho: 150, ouroM: 0.25, seguidas: 3, olha: 3, desiste: 600, espera: 1800 };
-// metros da viagem do bot até p (com a taxa do totem pesada), Infinity se não chega
+// metros da viagem do bot até p (com a taxa do totem pesada), Infinity se não chega. Em outra terra sem totem que sirva, ele vai
+// de barquinho, reto (marAmiga): vale a reta. Antes dava Infinity para tudo e quem caçava em Aurora nunca escolhia a loja
+// aliada do caminho (24/12, servidor de verdade: 12 líderes, 0 paradas em 8 h)
 export function custoViagemBot(ctx, j, p) {
   const r = planejarRota(ctx.mapa, j, p), T = ctx.planoTotemAmiga(j, p, r);
-  if (!T) return r.bloqueio ? Infinity : r.metros;
+  if (!T) {
+    if (!r.bloqueio) return r.metros;
+    const a = terraId(j.x, j.z), b = terraId(p.x, p.z);
+    return b > 0 && a !== b ? Math.hypot(p.x - j.x, p.z - j.z) : Infinity;
+  }
   return T.metros + (T.para.cidade ? ctx.taxaTotemCidade(j, T.de, T.para) : taxaTotem(T.de, T.para)) * LOJA_ALIADA_BOT.ouroM;
 }
 // o NPC de ofício da raça dele que custa menos para chegar, até `teto` m; null = nenhum

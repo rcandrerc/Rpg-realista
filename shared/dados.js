@@ -4881,7 +4881,7 @@ export const CIDADE = {
     { nome: 'Acampamento', subir: { casas: 2, predios: ['lenhador', 'pedreira'] } },
     { nome: 'Aldeia', subir: { casas: 4, predios: ['pescador', 'poco', 'ferraria', 'venda', 'comercio'] } }, // + a Casa do Comércio (André 2026-12-23: "tem que ser pré-requisito pra algum nível, senão ninguém põe")
     { nome: 'Vila', subir: { casas: 6, predios: ['celeiro', 'taverna', 'fazenda'] } }, // André 2026-12-20: "do nível 3 para o 4 tem que ter um celeiro"
-    { nome: 'Cidade', subir: { casas: 8, grandes: 2, predios: ['capela', 'estabulo', 'praca'] } },
+    { nome: 'Cidade', subir: { casas: 8, grandes: 2, predios: ['capela', 'estabulo', 'praca', 'totem'] } }, // + o Totem da cidade (André 2026-12-25: "do nível 4 para o nível 5 como obrigatório")
     { nome: 'Capital' },
   ],
   seguraAteEra: 2, // na zona segura do começo a cidade só chega até a Aldeia (André 2026-12-17 19:49)
@@ -4957,7 +4957,7 @@ export const CIDADE = {
     // o Totem da cidade (André 2026-12-19: "poder colocar um totem... muito recurso, muito difícil, parada endgame... quem
     // quiser do seu lado pode teleportar para ela para comprar suas coisas"): só na Capital, um por cidade. Pronto, vira um
     // destino de teleporte para toda a raça (Simulacao.irTotem: o preço dos totens pela distância, para o cofre do dono); o app desenha a pedra com o obelisco (totem.gd), o servidor só o sólido
-    totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 5 },
+    totem: { nome: 'Totem da cidade', m: 'totem_cidade', unico: 1, custo: { madeira: 250, pedra: 400, metal: 150, tecido: 100 }, obraH: 72, era: 4 }, // era 4 (25/12): é pedido para virar Capital
     // o Armazém (André 2026-12-19: "em vez de ser baú, um prédio chamado armazém... com cara de armazém... entrável... bastante
     // caixa dentro e do lado de fora... o NPC fica entrando e saindo com os packs nas costas... movível na cidade... o baú do
     // clã morreu"): toda cidade já nasce com ele (de graça e pronto na hora; André 2026-12-23: o Resetar também o guarda no martelo, aba Cidade, e ele volta de graça). É o Baú do Clã
