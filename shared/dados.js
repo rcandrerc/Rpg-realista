@@ -2044,10 +2044,13 @@ export const KEINGEAM = {
     skillCada: 1.2, // s entre uma skill da barra e a próxima
     alvoLonge: 45, semAcertar: 25, quieto: 5, solta: 15, semRota: 30, perigo: { vezes: 2, min: 60, raio: 40 }, // m: bicho mais longe que isso ele esquece; s sem conseguir acertar o mesmo bicho: larga; min parado à toa: solta tudo e caça por `solta` min; min que esquece um lugar sem caminho
     freio: { mortes: 3, janela: 20, desce: 3, max: 15 }, // tantas mortes em `janela` min no campo: caça `desce` níveis abaixo
-    trava: { seg: 15, raio: 1.5, pulo: 5, desiste: 3, perto: 15 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
+    trava: { roda: 5, rodaSeg: 40, seg: 15, raio: 1.5, pulo: 5, desiste: 3, perto: 15 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
     lutaJunto: { raio: 15, entre: 2 * 60 }, // lutou perto de alguém da mesma raça: conta como luta junto (no máximo 1 vez a cada entre s)
     salvar: 30, // s entre os saves
-    juntoNiveis: 15, // caça perto de quem está no time ou chamou pra caçar só se a diferença de nível for até isso
+    juntoNiveis: 15, // no time sem ninguém ter chamado: caça perto da pessoa só se a diferença de nível for até isso
+    // disse que vai = vai, de qualquer nível (shared/keingeam-palavra.js). min: chega = tempo máximo para chegar, luta = caça
+    // junto, fica = ajuda por perto; m: perto = chegou, volta = afastou mais que isso vai atrás, cais = da água até terra firme
+    palavra: { chega: 12, luta: 90, fica: 20, preso: 90, perto: 8, volta: 25, cais: 45 },
     // troca (André 24/12: "tô dando trade para ele, ele não aceita"): aceita de amigo ou de quem ele gosta (apreço >= aceita),
     // não põe nada dele, tranca e confirma como jogador; ganhou algo = presente. espera: s máximos com a troca aberta
     troca: { aceita: 5, espera: 120, pensa: 2 },

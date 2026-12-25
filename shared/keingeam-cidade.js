@@ -383,6 +383,21 @@ export const KeingeamCidade = {
     if (dist(b, j) > 12) k.bauPorta = 0; // saiu (ou nem chegou): a porta de novo
     return { o: 'irBau', texto: 'vai até o Baú do Clã' };
   },
+  // dentro de um prédio de entrar e indo para fora dele: os pontos da porta (de dentro e de fora), para pôr antes do caminho; []
+  // = já está fora. O caminho pela estrada começa reto e batia na parede (simulado 25/12: 25 min no Armazém andando de lado)
+  portaDeSaidaKeingeam(j, p) {
+    for (const B of Object.values(this.basesCla || {})) {
+      if (dist(B, j) > 120) continue;
+      for (const A of B.cidade?.pr || []) {
+        const D = !(A.obra > 0) && CIDADE.dentro?.[CIDADE.predios[A.t]?.m]; if (!D?.z || !D.porta || !D.meio) continue;
+        const P = { x: B.x + A.lx, z: B.z + A.lz, ry: (A.r | 0) * Math.PI / 2 }, s = Math.sin(P.ry), c = Math.cos(P.ry);
+        const la = (q) => { const dx = q.x - P.x, dz = q.z - P.z; return Math.abs(dx * c - dz * s) <= D.meio[0] + 0.2 && Math.abs(dx * s + dz * c) <= D.meio[1] + 0.2; };
+        if (!la(j)) continue; if (la(p)) return [];
+        const m = (D.porta[0] + D.porta[1]) / 2; return [D.z - 1, D.z + 1.5].map((z) => { const [x, zz] = naPeca(P, m, z); return { x, z: zz }; });
+      }
+    }
+    return [];
+  },
   // a frente da porta do Armazém pronto da cidade (fora, a 1,5 m), ou null
   portaArmazemKeingeam(B) {
     const A = (B.cidade?.pr || []).find((p) => p.t === 'armazem' && !(p.obra > 0)), D = CIDADE.dentro?.[CIDADE.predios.armazem?.m];
