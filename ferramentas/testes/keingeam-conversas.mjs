@@ -11,7 +11,7 @@ import { lerPassado } from '../../server/keingeam-passado.js';
 import SELADOS from '../../server/segredos-selados.json' with { type: 'json' };
 
 // 1. o simulado: nota mínima por lote (as notas de 24/12 com folga); lote d e e entraram depois dos consertos
-for (const [lote, minimo] of [['a', 0.93], ['b', 0.88], ['c', 0.86], ['d', 0.86], ['e', 0.86], ['f', 0.92], ['g', 0.88], ['h', 0.88], ['i', 0.85], ['j', 0.88], ['jogo', 0.93]]) {
+for (const [lote, minimo] of [['a', 0.93], ['b', 0.88], ['c', 0.86], ['d', 0.86], ['e', 0.86], ['f', 0.92], ['g', 0.88], ['h', 0.88], ['i', 0.85], ['j', 0.88], ['k', 0.85], ['l', 0.83], ['m', 0.85], ['n', 0.85], ['jogo', 0.93]]) {
   const R = simularConversas(lote, 2, 3); assert.ok(R.nota >= minimo, `lote ${lote}: ${(R.nota * 100).toFixed(1)}% no assunto, mínimo ${minimo * 100}%`);
   console.log(`lote ${lote}: ${(R.nota * 100).toFixed(1)}% no assunto (${R.respostas} respostas)`);
 }
@@ -54,6 +54,11 @@ assert.deepEqual(lerPassado('lixo'), []); assert.deepEqual(lerPassado('[{"id":"z
   for (let i = 0; i < 400 && !B.parecido(L(frases[0]), L).aprendeu; i++) await new Promise((r) => setTimeout(r, 25));
   for (const f of frases) { assert.ok(A.parecido(L(f), L).aprendeu); assert.deepEqual(B.parecido(L(f), L), A.parecido(L(f), L), f); }
   assert.equal(A.parecido(L(frases[0]), L).it, 'morriEu'); assert.equal(A.parecido(L(frases[1]), L).it, 'mateiEu'); }
+
+// 3d. seguimento: a pergunta curta continua no assunto de antes; e regra que o exemplo não conhece nunca é trocada
+{ const ult = (...f) => { const k = novo(); let t = T; for (const q of f) k.ouvir('a', 'Yukmei', q, t += 30e3); return k.s.chat.filter((e) => e.disse).at(-1).chave; };
+  assert.match(ult('gosta de pizza?', 'e de sushi?'), /^gosta/); assert.equal(ult('morri pro golem', 'ele é muito forte'), 'jogoRuim'); assert.equal(ult('morri pro golem', 'de novo'), 'morriEu');
+  assert.equal(ult('quero morrer'), 'desespero'); }
 
 // 4. o cofre: trancado de verdade (nenhum texto aberto no arquivo) e no formato que server/atualizar.js abre
 { const p = SELADOS.KEINGEAM_PASSADO; assert.deepEqual(Object.keys(p).sort(), ['chave', 'dados', 'iv', 'tag', 'versao']); assert.equal(Buffer.from(p.chave, 'base64').length, Buffer.from(SELADOS.GEMINI_CHAVE.chave, 'base64').length);

@@ -113,7 +113,7 @@ const PERGUNTA = /\?|\b(onde|cade|como|qual|quais|quanto|quando|quem|que|sabe|co
 
 // a resposta de jogador, ou null quando não é pergunta sobre o jogo. antes = { tema, id } da resposta anterior (seguimento)
 export function saber(texto, ele, antes = null) {
-  const L = limpa(texto), n = L.nu; if (!PERGUNTA.test(L.n) || /\bme ferro\b/.test(n)) return null; // "só me ferro" não é minério
+  const L = limpa(texto), n = L.nu.replace(/\bo que (cai|sai) d(o|a|os|as|e)\b/, 'o que dropa d$2'); if (!PERGUNTA.test(L.n) || /\bme ferro\b/.test(n)) return null; // "só me ferro" não é minério
   const de = (tema, r) => (r ? { tema, ...r } : null);
   // dungeon ou boss pelo nome; e a pergunta seguinte sem repetir o nome ("e o boss?", "que nível?", "o que dropa lá?")
   const D = DG.find((x) => x.re.test(n)); if (D) return de('dungeon', dungeon(D.d, n, ele));

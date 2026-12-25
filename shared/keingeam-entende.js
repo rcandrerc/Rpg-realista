@@ -32,6 +32,19 @@ const R = (s) => new RegExp(s.replace(/VC/g, VC));
 // respostas e desabafos: com interrogação são pergunta sobre ELE ("ta de boa?"), não valem
 export const SEM_PERGUNTA = new Set(['respBem', 'respMal', 'respNivel', 'contaBom', 'contaRuim', 'raiva', 'feliz', 'triste', 'cansado', 'sono', 'fome', 'planoEu', 'conta', 'boaSolta']);
 export const ANTES = [
+  // ---- rodada 4 ----
+  ['triste', R('\\bmeu (casamento|namoro|noivado) (\\w+ )?(acabou|acabando|terminou|terminando|por um fio)\\b')],
+  ['contaRuim', R('^desde (ontem|cedo|hoje|segunda|domingo|sabado)$')],
+  ['oi', R('^(fala|salve|diga|eae),? (campeao|chefe|lenda|craque|patrao|guerreiro|meu rei)\\b')],
+  ['eTu', R('^e (o|a|os|as) (teu|tua|teus|tuas|seu|sua)$')],
+  ['comoAssim', R('\\bfala (em portugues|direito|minha lingua)\\b')],
+  ['bug', R('\\b(meu|minha) (item|ouro|espada|cajado|arma|armadura|elmo|bota|capa|cavalo|montaria|barco|runa|missao) (sumiu|desapareceu|evaporou)\\b')],
+  ['esposa', R('\\bVC (ja )?(casou|e casado|ta casado|casado) (faz |ha |tem )?(quanto tempo|muito tempo|quantos anos)\\b')],
+  ['carinho', R('\\bse precisar( de mim| de algo)?,? (eu )?(to aqui|me chama|e so chamar)\\b|\\bpode contar comigo\\b')],
+  ['serio', R('^(so isso|so isso mesmo|nao me diga|ta de brincadeira( comigo)?)$')],
+  ['medico', R('\\b(retorno|consulta|exame) (no|com o|do) (medico|cardiologista|ortopedista|doutor)\\b')],
+  ['doente', R('\\b(pronto socorro|pressao (ta |subiu|alta)|de gesso)\\b')],
+  ['jaVolto', R('\\b(entregador|motoboy|a comida chegou|minha pizza chegou)\\b')],
   // ---- rodada 3 ----
   ['ondeTa', R('^em que (ilha|terra|regiao|cidade|canto|campo|lugar) (e que )?VC (ta|anda|esta)$')],
   ['tchau', R('\\b(ja )?(deu|chegou) (a )?minha hora\\b')],
