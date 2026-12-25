@@ -23,7 +23,7 @@ function cena(k, modo, joy, passos = 60) {
   for (let i = 0; i < 5; i++) s.passo(1 / 20);
   semente = 11;
   a.ry = Math.PI / 2; a.mana = a.manaMax ?? HEROI.mana; a.vida = a.vidaMax; a.cds = {}; a.trava = 0; a.acao = null; a.modo = arv === 'cajado' ? 'Magia' : 'Espada';
-  vivos.forEach((e, i) => { e.ia = null; e.velocidade = 0; e.vida = e.vidaMax = 1e6; e.x = a.x + 2.6 + i * 1.2; e.z = a.z + (i - 1) * 0.7; e.y = a.y; e.parado = 0; e.ef = null; e.lento = null; });
+  vivos.forEach((e, i) => { e.ia = null; e.velocidade = 0; e.vida = e.vidaMax = 1e6; e.x = a.x + 2.6 + i * 1.2; e.z = a.z + (i - 1) * 0.7; e.y = a.y; e.casa = { x: e.x, z: e.z }; e.parado = 0; e.ef = null; e.lento = null; });
   const fx = []; const ev0 = s.evento.bind(s); s.evento = (e) => { const f = s.fxLeve(a, e); if (f) fx.push(f[0] + (f[4] && typeof f[4] === 'string' ? ':' + f[4] : '')); if (e.t === 'cadeia' || e.t === 'raio' || e.t === 'efeito' || e.t === 'conjura') fx.push('ev:' + e.t); return ev0(e); };
   const x0 = a.x, z0 = a.z, mana0 = a.mana;
   if (modo === 'leve') { if (joy) s.leveMover('A', { mx: 0, mz: 0.5 }); s.leveHab('A', k); }
