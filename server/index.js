@@ -944,7 +944,7 @@ const LENTIDAO_ARQ = path.resolve(process.env.DADOS || 'dados', 'lentidao.jsonl'
 const COMUM_CAMPOS = ['min', 'mem', 'vmem', 'livre', 'gpu', 'cpu', 'term', 'folga', 'bat', 'nos', 'auto', 'alto', 'hz'];
 const LENTIDAO_CAMPOS = ['quando', 'fps', 'pior', 'relogio', 'escala', 'pedido', 'andou', 'andou_lobo', 'mov', 'bloq', 'corr', 'corr_m', 'foto_ms', 'ping', 'x', 'z', 'grafico', 'limite', 'paralelo', 'proc', 'cham', 'tri', 'obj', 'rumo', 'pip', ...COMUM_CAMPOS, 'dnos', 'dres', 'qms', 'q70', 'lenta',
   'rx', 'tx', // rx/tx (2026-12-09): KB que o app recebeu e mandou no segundo ruim
-  'pausa', 'reenvio', 'idade']; // reenvio/idade (23/12): registro que voltou a ser mandado depois de a linha cair (lentidao.gd _seguir_linha), idade em s; pausa (2026-12-09, FPS parte 22): 1 = um quadro desse segundo atravessou o app parado pelo Android (não é travada)
+  'pausa', 'reenvio', 'idade', 'qfis', 'qnos', 'qfila', 'qpos', 'qfim', 'qdnos']; // qfis..qdnos (25/12): o pior quadro do segundo por pedaço (ms) e os nós que entraram nele (lentidao.gd _qseg_pior); reenvio/idade (23/12): registro que voltou a ser mandado depois de a linha cair (lentidao.gd _seguir_linha), idade em s; pausa (2026-12-09, FPS parte 22): 1 = um quadro desse segundo atravessou o app parado pelo Android (não é travada)
 const lentidoes = [];
 let lentidaoLinhas = 0; // linhas no arquivo desde a última reescrita (passou de 2x o máximo: reescreve só as últimas)
 try { for (const l of fs.readFileSync(LENTIDAO_ARQ, 'utf8').trim().split('\n').slice(-LENTIDAO_MAX)) if (l) lentidoes.push(JSON.parse(l)); } catch { /* ainda não tem */ }
@@ -1477,7 +1477,8 @@ app.get('/npcs.json', async (req, res) => {
   // alarmes "travou sem avisar" e os bugs reportados no jogo (André 2026-12-09, server/alarmes.js): só com o crachá
   let alarmesDia, bugs; if (cracha) { try { alarmesDia = alarmes.relatorio(); } catch (e) { alarmesDia = { erro: e.message }; } try { bugs = alarmes.bugsRelatorio(); } catch (e) { bugs = { erro: e.message }; } }
   let diario24h; if (cracha) try { diario24h = diarioBots.relatorio(); } catch (e) { diario24h = { erro: e.message }; }
-  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes(), diario24h, alarmes: alarmesDia, bugs } : {}) });
+  let keingeam; if (cracha) try { keingeam = keinSala?.sim.retratoKeingeam?.() || null; } catch (e) { keingeam = { erro: e.message }; } // o progresso do clã e da cidade dele, sem conversa (André 25/12)
+  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes(), keingeam, diario24h, alarmes: alarmesDia, bugs } : {}) });
 });
 // Cópia cifrada das contas para fora da máquina (plano v3, frente 2; desenho aprovado pelo Presidente 19/11). Só o
 // workflow contas-copia.yml da main deste repositório (crachá OIDC do GitHub: repositório, ramo main e nome do workflow

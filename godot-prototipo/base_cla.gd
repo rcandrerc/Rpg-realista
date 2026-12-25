@@ -86,8 +86,9 @@ func do_servidor(ev: Dictionary) -> void:
 	_por_chaos()
 	tp = _parte("b:forja_chaos", tp)
 	_tirar_arvores()
-	m.tirar_enfeite_das_cidades()
 	tp = _parte("b:arvores", tp)
+	m.tirar_enfeite_das_cidades()
+	tp = _parte("b:enfeite_cid", tp)
 	if m.get("totem") != null: # os Totens das cidades prontos viram destinos de teleporte (totem.gd); depois do chão das bases (a pedra fica no platô)
 		m.totem.cidades_mudaram(bases, meu, amigas)
 	tp = _parte("b:totem", tp)
@@ -214,9 +215,13 @@ func _por_chaos() -> void:
 		if ls[0].is_empty() and ls[1].is_empty() and not chao_local.has(k):
 			continue
 		vivas[k] = true
-		var a := "%s|%s|%s|%s|%s" % [B.x, B.z, str(ls[0]), str(ls[1]), str(chao_local.get(k, {}))]
-		if _chaos.has(k) and _chaos[k].a == a:
+		# a assinatura compara as listas como elas são (André 2026-12-25, Poco: 50 a 140 ms em b:forja_chaos a cada móvel,
+		# prédio ou lote mexido na cidade dele, sem o chão mudar): antes virava texto (str) a lista inteira do chão pintado e
+		# do pincel, dezenas de milhares de números a cada aviso (30 mil = 9 ms no PC); comparar as listas sai 50x mais barato
+		var cl: Dictionary = chao_local.get(k, {})
+		if _chaos.has(k) and _chaos[k].a is Array and _chaos[k].a == [B.x, B.z, ls[0], ls[1], cl]:
 			continue
+		var a := [B.x, B.z, (ls[0] as Array).duplicate(), (ls[1] as Array).duplicate(), cl.duplicate(true)]
 		if _chaos.has(k):
 			_chaos[k].no.queue_free()
 		_chaos[k] = {"a": a, "no": _malha_chao(B, ls[0], ls[1], chao_local.get(k, {}))}

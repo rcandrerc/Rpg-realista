@@ -18,3 +18,7 @@ ok(diario.some((t) => /carvão/.test(t)) && diario.some((t) => /tirou barra_ferr
 ok(jk.prog.cla.nv === 2, `subiu o clã para o Nv ${jk.prog.cla.nv} pelo botão Melhorar`);
 const r = jk.prog.cla.m[0];
 ok(r && r.fn, `contratou ${r?.nome} (Nv ${r?.nv}) e mandou ${JSON.stringify(r?.fn)}`);
+{ // o retrato do relatório: números do clã e diário do jogo, sem nenhuma conversa
+  k.cab.anotar(W.s.agoraKein(), 'fala', 'segredo'); const R = W.s.retratoKeingeam();
+  ok(R.cla?.nivel === 2 && R.cla.pede.some((p) => p.m === 'barra_ferro') && R.predios.length >= 5 && R.diario.length && !JSON.stringify(R).includes('segredo'), `retrato para o relatório, sem conversa (cofre ${R.cla?.cofre} de ${R.cla?.pedeOuro})`);
+}

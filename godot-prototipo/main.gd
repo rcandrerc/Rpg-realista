@@ -1348,9 +1348,25 @@ func _casas_das_cidades(tam: float) -> Dictionary:
 			for j in range(floori((float(B.z) - r) / tam), floori((float(B.z) + r) / tam) + 1):
 				d[Vector2i(i, j)] = true
 	return d
+# FPS (André 2026-12-25, as travadas do Poco: cada aviso das cidades custava ~100 ms só aqui, b:arvores, também quando
+# a mudança era só um móvel ou um prédio dentro da cidade): o que esta conta esconde depende só do lugar e do raio de cada
+# cidade e da estradinha (_na_cidade, _casas_das_cidades). Com os dois iguais ao da última vez, o resultado sai igual:
+# as batidas guardadas voltariam e sairiam as mesmas, e cada árvore montada já está com o "caida" certo (o pedaço que
+# monta depois, _pedaco_enfeite, já confere _na_cidade na hora). Então não refaz
+var _enfeite_cidades_antes = null # [lugar e raio das cidades, a estradinha] da última conta
 func tirar_enfeite_das_cidades() -> void:
 	if n_enfeite == 0 or base_cla == null:
 		return
+	var onde := PackedFloat64Array()
+	for B in base_cla.bases:
+		var ci = B.get("cid")
+		onde.append(float(B.x))
+		onde.append(float(B.z))
+		onde.append(float(ci.raio) if ci is Dictionary and ci.has("raio") else -1.0)
+	var agora_cid := [onde, base_cla._estradinha, mov != null]
+	if _enfeite_cidades_antes != null and _enfeite_cidades_antes == agora_cid:
+		return
+	_enfeite_cidades_antes = [onde, base_cla._estradinha.duplicate(true), mov != null]
 	if mov != null:
 		for k in _enfeite_fora: # devolve todas e tira de novo só as de agora
 			if not mov.mata.has(k):
