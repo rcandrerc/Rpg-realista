@@ -651,7 +651,7 @@ class SalaClareira extends Room {
       if (podeCriar || !j) { client.send('leveErro', 'Crie o personagem no jogo primeiro'); } else { j.leve = true; client.userData.leveT = 0; client.send('leveMapa', this.sim.leveMapa(j)); }
     }
     if (podeCriar) this.sim.definirCriando(client.sessionId, true);
-    else if (luta) { this.sim.porLuta(client.sessionId, luta); const jl = this.sim.jogadores.get(client.sessionId); if (!luta.pvp && !client.userData?.leve) this.sim.protegerEntrada(client.sessionId); else if (jl?.dgVoltou) this.sim.mostrarCorrida(jl, false); } // voltou no meio da luta: contra jogador, sem proteção de entrada
+    else if (luta) { this.sim.porLuta(client.sessionId, luta); const jl = this.sim.jogadores.get(client.sessionId); if (jl?.dgVoltou) this.sim.mostrarCorrida(jl, false); } // voltou no meio da luta: sem proteção de entrada, em lugar nenhum (André 2026-12-26)
     else if (!client.userData?.leve) this.sim.protegerEntrada(client.sessionId); // carregando o jogo: fora da luta até o app dizer 'entrei' (ENTRADA_SEGURA, André 2026-12-05)
     // Cecília (André 2026-11-09): entra na sala junto com o dono (as contas de teste do André; sem contas, o primeiro
     // que entra) e sai quando ele sai. O terreno dela vem do banco do jeito que está (outra sala pode ter mexido).

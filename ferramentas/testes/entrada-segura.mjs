@@ -62,6 +62,14 @@ ok(s.entrando(a), 'posição recusada (lugar velho do app) mantém a proteção'
   s.removerJogador('O');
 }
 
+// a tela preta da dungeon (André 2026-12-26): o dedo no joystick não solta; soltam o app e o tempo; em combate não protege
+s.soltarEntrada('A'); a.lutouT = -1e9; s.protegerTela(a);
+s.entrada('A', { mx: 1, mz: 0, correr: true }); ok(s.entrando(a), 'tela da dungeon: o dedo no joystick não solta');
+s.soltarEntrada('A'); ok(!s.entrando(a), 'tela da dungeon: o aviso do app solta');
+s.protegerTela(a); s.tempo += ENTRADA_SEGURA.tela + 0.1; ok(!s.entrando(a), 'tela da dungeon: app antigo, sem aviso, solta pelo tempo');
+s.entrada('A', { mx: 0, mz: 0 }); a.lutouT = s.tempo; s.protegerTela(a); ok(!s.entrando(a), 'em combate: a tela da dungeon não protege');
+a.lutouT = -1e9; s.protegerEntrada('A'); { const ate = a.entrandoAte; s.protegerTela(a); ok(a.entrandoAte === ate, 'ainda na capa: não encurta a proteção'); }
+
 // tempo máximo
 s.protegerEntrada('A');
 s.tempo += ENTRADA_SEGURA.max + 1;

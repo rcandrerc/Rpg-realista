@@ -5792,7 +5792,10 @@ export const RACA_PADRAO = 'chama';
 // ninguém fere, a guerra não pega. Acaba no aviso do app, em qualquer ação (golpe, andar, coletar...) ou em max segundos.
 // André 2026-12-24 ("não vou ficar lá no mapa como um ser imortal... só aparece quando já tá tudo carregado"): até lá ele
 // também não está no mundo para os outros: não vai na foto nem no mapa de ninguém (server/visao.js), não esbarra e bot não vê.
-export const ENTRADA_SEGURA = { ligada: true, max: 90, andar: 0.15, longe: 4 };
+// André 2026-12-26: quem volta ainda em combate não tem proteção nenhuma, na dungeon ou fora, contra monstro ou jogador (senão
+// fechar o app salva da morte); o reinício do servidor protege sempre. tela: s no máximo da tela preta "Entrando na dungeon..."
+// (mundo_dungeon.gd ENTRADA_MAX), que vem depois da capa: ali o herói também não existe, até o app dizer 'entrei' de novo.
+export const ENTRADA_SEGURA = { ligada: true, max: 90, andar: 0.15, longe: 4, tela: 4 };
 export const GUERRA = { radar: { mostra: 300, recarga: 1800, presente: 3 }, // Pó de rastreio (ITENS.rastreio): 5 min no mapa, 30 min de recarga, 3 de presente para a conta de teste do André
   tregua: 30, totem: 5, campoAte: 0, campoFolga: 6, vilaFolga: 4, recheca: 0.5, ve: 40, persegue: 60, poupa: 0, marca: 15,
   ouvir: 26, falaEntre: 6, avistar: 120, desisteVida: 0.25, foge: 20, aviso: 20, lembrar: 30,

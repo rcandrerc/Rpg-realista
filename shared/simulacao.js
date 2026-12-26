@@ -669,14 +669,13 @@ export class Simulacao {
   // na fila), para nada se desfazer. Chamar antes de tirar o antigo do mundo (removerJogador não desfaz mais o time).
   // Voltou com o herói ainda na luta (André 2026-12-24: "não vai morrer porque desconectou, mas também não vai se salvar"):
   // o corpo novo assume a vida, as recargas, as feridas e o combate do antigo, em vez de nascer curado e protegido.
-  // pvp: a luta era com outro jogador (ou com o veículo dele). Só aí a tela de carregamento não protege quem volta; contra
-  // monstro protege (André 2026-12-25: "quando carregava a tela, eu já comecei a apanhar"), e a vida, as recargas e as feridas seguem
+  // Sem a proteção da tela de carregamento, contra monstro ou jogador (André 2026-12-26). O reinício do servidor não passa
+  // por aqui (a luta não é gravada): lá a entrada é a normal, protegida.
   // lerLuta: null = não estava em luta. Os tempos vão relativos, porque a outra sala tem outro relógio.
   lerLuta(j) {
     if (!this.presoNaLuta(j)) return null;
     const falta = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, v - this.tempo]));
-    const pvp = this.tempo - (j.pvpT ?? -1e9) < ESTAMINA.sair || this.tempo - (j.lutouT ?? -1e9) >= ESTAMINA.sair || !!j.duelo;
-    return { id: j.id, pvp, vida: j.vida, mana: j.mana, sta: j.sta, cds: falta(j.cds), pocaoAte: falta(j.pocaoAte),
+    return { id: j.id, vida: j.vida, mana: j.mana, sta: j.sta, cds: falta(j.cds), pocaoAte: falta(j.pocaoAte),
       tempos: falta(Object.fromEntries(['lutouT', 'combateAte', 'pvpT', 'presoAte'].filter((k) => j[k] != null).map((k) => [k, j[k]]))),
       presoEm: j.presoEm, presoEf: j.presoEf, pvpDe: j.pvpDe, pvpAlvo: j.pvpAlvo,
       lentoH: j.lentoH && { ...j.lentoH, ate: j.lentoH.ate - this.tempo }, dots: (j.dots || []).map((d) => ({ ...d, ate: d.ate - this.tempo })) };
@@ -1138,7 +1137,7 @@ export class Simulacao {
     const mx = num(e?.mx), mz = num(e?.mz), m = Math.hypot(mx, mz);
     const k = m > 1 ? 1 / m : 1; // nunca mais rápido que o permitido
     j.entrada = { mx: mx * k, mz: mz * k, correr: e?.correr === true };
-    if (j.entrandoAte && (m > ENTRADA_SEGURA.andar || j.entrada.correr)) this.soltarEntrada(id); // andou: já está jogando
+    if (j.entrandoAte && !(j.telaAte > this.tempo) && (m > ENTRADA_SEGURA.andar || j.entrada.correr)) this.soltarEntrada(id); // andou: já está jogando
   }
   // Entrada protegida (ENTRADA_SEGURA): a tela de carregamento ainda está no celular; fora da luta até o app avisar
   protegerEntrada(id) {
@@ -1146,7 +1145,16 @@ export class Simulacao {
     j.entrandoAte = this.tempo + ENTRADA_SEGURA.max;
     j.entradaLugar = { x: j.x, z: j.z };
   }
-  soltarEntrada(id) { const j = this.jogadores.get(id); if (!j) return; j.entrandoAte = 0; if (j.dgVoltou) this.mostrarCorrida(j); }
+  soltarEntrada(id) { const j = this.jogadores.get(id); if (!j) return; j.entrandoAte = 0; j.telaAte = 0; if (j.dgVoltou) this.mostrarCorrida(j); }
+  // A tela preta da dungeon (o servidor pôs o herói lá dentro e o app monta o labirinto): fora do mundo também. O dedo que já
+  // estava no joystick não solta; soltam o 'entrei' do app, uma ação ou ENTRADA_SEGURA.tela s. Quem está em combate não ganha.
+  protegerTela(j) {
+    if (!j || j.bot || j.criando || !ENTRADA_SEGURA.ligada) return;
+    if (this.entrando(j)) { j.entradaLugar = { x: j.x, z: j.z }; return; } // ainda na capa: o lugar mudou, a proteção segue
+    if (this.presoNaLuta(j)) return;
+    j.telaAte = j.entrandoAte = this.tempo + ENTRADA_SEGURA.tela;
+    j.entradaLugar = { x: j.x, z: j.z };
+  }
   entrando(o) { return o?.tipo === 'jogador' && o.entrandoAte > this.tempo; } // (ehAlvo repete esta conta: mudou aqui, muda lá)
   // Sobe ou desce da montaria (teste: por enquanto todo jogador tem o lobo)
   montar(id) {
@@ -1355,7 +1363,7 @@ export class Simulacao {
       j.cliente = null;
       return false;
     }
-    if (j.entrandoAte && j.entradaLugar && Math.hypot(p.x - j.entradaLugar.x, p.z - j.entradaLugar.z) > ENTRADA_SEGURA.longe) this.soltarEntrada(id); // saiu andando ("Ir para" também); só posição aceita conta: a que o app manda antes de saber o lugar da conta não solta (2026-12-24)
+    if (j.entrandoAte && !(j.telaAte > this.tempo) && j.entradaLugar && Math.hypot(p.x - j.entradaLugar.x, p.z - j.entradaLugar.z) > ENTRADA_SEGURA.longe) this.soltarEntrada(id); // saiu andando ("Ir para" também); só posição aceita conta: a que o app manda antes de saber o lugar da conta não solta (2026-12-24)
     { const gasto = tele && d > 1 ? Math.max(0, d - tele) : d; if (tele && d > 1) j.tele = null;
       if (gasto > j.orc && j.extraQ) {
         // passou da folga normal: usou o caminho andado sem internet. Por GUERRA.semPontoQueda s não fere nem mira a outra

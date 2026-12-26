@@ -121,6 +121,7 @@ export const Corrida = {
     // recruta com recado do clã (Esvaziar bags) largava o time no meio da dungeon e ia ao Baú (robô de cenário 14/12): entra, larga o recado
     if (j.ia) { j.ia.viagem = null; j.ia.esvaziar = null; j.ia.destrava = { x: p.x, z: p.z, t: this.tempo }; }
     this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(p.x), y: r2(p.y), z: r2(p.z), poco: 1, dg: C.dg }); // poco: a altura do servidor; dg: o app mostra a tela de entrada
+    this.protegerTela(j);
   },
   // ---------- caiu com a corrida aberta (André 2026-12-25: "na hora que eu entrei, tive um desconect. Quando eu voltei, só
   // tava eu. Não veio meus bots, não veio o bot do Dário") ----------
@@ -174,7 +175,7 @@ export const Corrida = {
     j.dgVoltou = false;
     const C = this.corridaDe(j); if (!C || C.acabou || j.bot) return;
     C.calmaAte = this.tempo + (CORRIDA.calma ?? 6); // acabou de aparecer: uns segundos antes de nascer onda nova
-    if (tela && !j.morto) this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(j.x), z0: r2(j.z), x: r2(j.x), y: r2(j.y), z: r2(j.z), poco: 1, dg: C.dg });
+    if (tela && !j.morto) { this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(j.x), z0: r2(j.z), x: r2(j.x), y: r2(j.y), z: r2(j.z), poco: 1, dg: C.dg }); this.protegerTela(j); }
     this.contaCorrida(C, j);
     if (C.bauFalta?.has(j.id)) { const B = this.bauDaCorrida(C); this.evento({ t: 'dg_bau_pronto', para: j.id, dg: C.dg, x: r2(B.x), y: r2(B.y), z: r2(B.z) }); }
   },
