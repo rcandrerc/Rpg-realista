@@ -26,8 +26,8 @@ por(); g.prog.nivel = 35; W.segundos(3);
 ok(j.guerra && g.guerra && !W.k.rival, `na zona de guerra, deixou em paz o Nv 35 (guerra ${j.guerra}/${g.guerra})`);
 por(); g.prog.nivel = 58; g.protGuerraAte = 0;
 for (let i = 0; i < 90 && !g.morto; i++) W.segundos(1);
-W.segundos(3);
-ok(g.morto, `derrubou o Geada (vida ${Math.round(g.vida)}/${g.vidaMax})`);
+const caiu = g.morto; W.segundos(3); // o caído pode já ter levantado depois destes 3 s: vale o que se viu na hora
+ok(caiu, `derrubou o Geada (vida ${Math.round(g.vida)}/${g.vidaMax})`);
 ok(contar(p.mochila, 'alma_geada') >= 1, 'ficou com o Fragmento de Alma');
 // quem ele acabou de derrubar fica em paz um tempo, mesmo voltando do lado dele
 g.morto = false; g.vida = g.vidaMax; g.protGuerraAte = 0; j.vida = j.vidaMax; por(); W.segundos(8);

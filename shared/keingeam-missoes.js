@@ -15,7 +15,7 @@ const SABE = ['caca', 'coleta', 'pesca', 'elite']; // contratos da guilda que el
 export const KeingeamMissoes = {
   // true = cuidou de uma missão neste passo (a caça espera)
   missoesKeingeam(j, t) {
-    const k = this.kein, S = O(); if (!S?.ligado || this.emCombate(j)) return false;
+    const k = this.kein, S = O(); if (!S?.ligado || (this.emCombate(j) && !k.missao && this.perigoKeingeam(j, 6))) return false; // no campo cheio o combate nunca acaba: começa a tarefa entre um bicho e outro
     if (j.prog.repA) { k.missao = null; return false; } // na Caçada do clã aliado: quem manda é a caça (centroRepKeingeam)
     if (j.coleta) return true;
     if (j.pesca) { this.pescandoKeingeam(j); return true; }
@@ -25,6 +25,24 @@ export const KeingeamMissoes = {
     if (k.missao !== passo.o) { k.missao = passo.o; k.cab.anotar(t, 'missao', passo.texto); }
     return true;
   },
+  // no meio de uma tarefa (pesca, corte, plantio, obra da cidade) um monstro veio atrás e bate nele: mata ali mesmo e volta ao que
+  // fazia. Antes a tarefa era largada e ele ia para o campo de caça, a 100 m ou mais, com o monstro nas costas, e voltava: na
+  // noite de 26/12 levou 28 min para pescar 5 peixes. Não acerta esse (muro no meio): ignora por um tempo. true = está lutando
+  defendeTarefaKeingeam(j, t) {
+    const k = this.kein; if (!this.emCombate(j) || this.tempo < (k.sai || 0) || !(k.missao || k.obra || j.pesca || j.coleta)) { k.defende = null; return false; }
+    let e = null, md = O().defende;
+    for (const o of this.inimigos) { if (o.morto || o.sub || o.cr || (k.ignora?.[o.id] || 0) > this.tempo || Math.abs((o.y || 0) - (j.y || 0)) > 4) continue; const d = dist(o, j); if (d < md) { md = d; e = o; } }
+    if (!e) { k.defende = null; return false; }
+    const D = k.defende; if (!D || D.id !== e.id || D.vida !== e.vida) k.defende = { id: e.id, vida: e.vida, t: this.tempo };
+    else if (this.tempo - D.t > K.jogo.semAcertar) { (k.ignora ||= {})[e.id] = this.tempo + 180; k.defende = null; if (j.leveRota) this.leveParar(K.id, null); return false; }
+    // não param de vir (spot de pesca ou árvore no meio de um campo de caça): por 20 min não usa esse lugar, e sai dali andando
+    const L = k.cerco; if (!L || dist(L, j) > 30 || this.tempo - L.v > 30) k.cerco = { x: j.x, z: j.z, t: this.tempo, v: this.tempo };
+    else { L.v = this.tempo; if (this.tempo - L.t > O().cerco) { (k.cercos ||= []).push({ x: L.x, z: L.z, ate: this.tempo + 1200 }); if (k.cercos.length > 10) k.cercos.shift(); k.cerco = null; k.defende = null; k.noAlvo = null; k.sai = this.tempo + 25; return false; } }
+    k.noAlvo = null; // depois da luta refaz o caminho da tarefa
+    this.baterKeingeam(j, e, t);
+    return true;
+  },
+  cercadoKeingeam(p) { return (this.kein.cercos || []).some((L) => L.ate > this.tempo && dist(L, p) < 30); },
   // recebe o que está pronto (diárias e contratos)
   receberKeingeam(j, t) {
     const k = this.kein;
@@ -74,7 +92,11 @@ export const KeingeamMissoes = {
       if (t - k.missUlt < 30e3) k.missT[M.tipo] = (k.missT[M.tipo] || 0) + (t - k.missUlt); // só o tempo nela
       k.missUlt = t;
       const r = k.missT[M.tipo] < S.max * 60e3 || !k.missT[M.tipo] ? this[{ arvores: 'plantarKeingeam', peixes: 'pescarKeingeam', coleta: 'coletaKeingeam' }[M.tipo]](j, t) : null;
-      if (r) return r;
+      if (r) { k.missNao = 0; return r; }
+      // não deu agora (a isca não saiu, o spot acabou de sumir): insiste uns segundos antes de deixar para depois. Antes um
+      // lance que falhava já jogava a pesca para 30 min depois
+      if (k.missT[M.tipo] < S.max * 60e3 && t - (k.missNao ||= t) < S.insiste * 1000) return { o: k.missao || 'espera:' + M.tipo, texto: 'procura onde fazer a missão' };
+      k.missNao = 0;
       k.missFora[M.tipo] = t + (k.missT[M.tipo] >= S.max * 60e3 ? 864e5 : S.volta * 60e3); k.cab.anotar(t, 'missao', `deixou a missão para depois (${{ arvores: 'plantar', peixes: 'pescar', coleta: 'cortar e minerar' }[M.tipo]})`);
     }
     return null;
@@ -118,7 +140,7 @@ export const KeingeamMissoes = {
   pescarKeingeam(j) {
     const p = j.prog, k = this.kein; if (contar(p.mochila, 'vara') < 1) return this.ferramentaKeingeam(j, 'vara');
     if (p.mochila.indexOf(null) < 0) return null;
-    let S = null; for (const v of this.spots || []) if (v.ativo && v.agua !== 'mar' && dist(v, j) < O().longe && (!S || dist(v, j) < dist(S, j))) S = v;
+    let S = null; for (const v of this.spots || []) if (v.ativo && v.agua !== 'mar' && !this.cercadoKeingeam(v) && dist(v, j) < O().longe && (!S || dist(v, j) < dist(S, j))) S = v;
     if (!S) return null;
     const m = this.margemKeingeam(S, j); if (!m) return null;
     if (dist(S, j) > 5 || dist(S, j) < 1.6 || (noLago(j.x, j.z)?.fundo || 0) > 0.5) { if (!j.leveRota || k.noAlvo !== 'pesca' + S.x) { k.noAlvo = 'pesca' + S.x; this.leveIrKein(j, m); } return { o: 'irPescar', texto: 'vai pescar' }; }
