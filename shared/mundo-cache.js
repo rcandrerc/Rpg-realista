@@ -22,7 +22,7 @@ function lerPasta(fs, path, crypto) {
 }
 
 // estado = { nome: objeto } que a montagem mexe (arrays e objetos simples); grade = G
-const TIPOS = { Float32Array, Uint8Array, Int32Array, Uint16Array, Int16Array, Float64Array };
+const TIPOS = { Float32Array, Uint8Array, Int8Array, Int32Array, Uint16Array, Int16Array, Float64Array };
 
 /** Lê do disco: devolve G (e já pôs de volta o estado de fora) ou null. */
 export function lerMundo(estado, hoje) {
