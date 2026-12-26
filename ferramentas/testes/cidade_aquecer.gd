@@ -4,6 +4,8 @@ extends SceneTree
 # (1) a terra arada e a estrada de aquecer têm o material e os dados de ponto das do jogo; o nome do clã e o Totem entram;
 # (2) a gente dos prédios toda está na fila (menos em celular de pouca memória) e o "cidade_ver" vem depois de tudo;
 # (3) aparece só com a capa na tela, por QUADROS_NA_TELA quadros, e some; sem a capa não aparece nunca.
+# (4) um boneco pintado como bot por corpo entra junto, e preparar_medias deixa pronto todo shader que as cores usam (o
+# primeiro bot pintado parava 130 a 900 ms no Poco e no A15).
 # Rodar: godot --headless --path godot-prototipo -s ../ferramentas/testes/cidade_aquecer.gd   (CI: scripts-godot.yml)
 var falhas := 0
 
@@ -18,7 +20,7 @@ class Online:
 	var capa := Control.new()
 
 class Principal extends Node3D:
-	var P := {"dados": {"criador": {"corpos": [], "penteados": {}}}}
+	var P := {"dados": {"criador": {"corpos": ["ruiva", "cabelo_m"], "penteados": {}}}}
 	var visual := "ruiva"
 	var aparencia := {}
 	var online = Online.new()
@@ -80,6 +82,35 @@ func _initialize() -> void:
 	var esperado: int = 0 if A.memoria_pouca() else BC.ROUPA_OFICIO.size() + 3
 	ok(gente == esperado, "a gente dos prédios toda na fila (%d)" % gente)
 	ok(fila.count("cidade") == 3 and fila.find("cidade_ver") > fila.rfind("cidade") and fila.find("cidade_ver") > fila.rfind("gente"), "mostra depois de montar tudo")
+	var bonecos := fila.count("boneco")
+	ok(bonecos > 0 and fila.count("cores") == bonecos and fila.rfind("cores") < fila.find("cidade_ver"), "um boneco pintado por corpo (%d) antes de mostrar" % bonecos)
+	# os shaders das cores: preparar_medias faz todos, pintar não faz nenhum
+	var Ap: Script = load("res://aparencia.gd")
+	var corpo := Node3D.new()
+	m.add_child(corpo)
+	var im := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	im.fill(Color(0.8, 0.6, 0.5))
+	for nome in ["N00_FaceBrow_00_FACE", "N00_Hair_00_HAIR", "N00_EyeIris_00_EYE", "N00_Face_00_SKIN", "N00_Body_00_SKIN", "N00_Bottoms_01_CLOTH", "N00_Tops_01_CLOTH"]:
+		var mi := MeshInstance3D.new()
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, BoxMesh.new().get_mesh_arrays())
+		var mt := StandardMaterial3D.new()
+		mt.resource_name = nome
+		mt.albedo_texture = ImageTexture.create_from_image(im)
+		am.surface_set_material(0, mt)
+		mi.mesh = am
+		corpo.add_child(mi)
+	Ap._shaders.clear()
+	Ap.preparar_medias(corpo)
+	var feitos: int = Ap._shaders.size()
+	for mi in corpo.get_children():
+		var b = mi.mesh.surface_get_material(0)
+		var parte: String = Ap._parte(b, mi.mesh, 0)
+		if parte == "cabelo" and Ap.CABELO_NOVO:
+			Ap._cabelo(b, 0x6b4429, null)
+		else:
+			Ap._tingido(b, 0x6b4429, parte)
+	ok(feitos >= 3 and Ap._shaders.size() == feitos, "pintar não cria shader novo (%d prontos)" % feitos)
 	# mostrar
 	var cam := Camera3D.new()
 	m.add_child(cam)
