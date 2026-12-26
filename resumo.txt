@@ -1,0 +1,27 @@
+  [diag] {"dia":1,"hora":"01:15:04","n":1,"motivo":"dungeon: alcançar o dono","bot":"Leandro","de":[333,-29,-24],"para":[358,-14],"corrida":{"id":"cr2","dg":"montanha","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Leandro@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","leandro"]},"caverna":{"desde":4419.1999999985455},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":{"x":0,"z":0},"fn":null,"lider":{"nome":"Leandro","x":333,"z":-29,"y":-24,"corrida":"cr2","caverna":{"desde":4419.1999999985455}},"dgClaHoje":null}
+  [diag] {"dia":1,"hora":"01:15:57","n":2,"motivo":"dungeon: alcançar o dono","bot":"Leandro","de":[380,83,-18],"para":[367,102],"corrida":{"id":"cr2","dg":"montanha","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Leandro@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","leandro"]},"caverna":{"desde":4419.1999999985455},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":{"x":0,"z":0},"fn":null,"lider":{"nome":"Leandro","x":380,"z":83,"y":-18,"corrida":"cr2","caverna":{"desde":4419.1999999985455}},"dgClaHoje":null}
+dia 1 feito em 5.7 min reais
+  teleportes (destrava) até agora: 7 {"parede":1,"missão de aliado: todos vão ao começo":1,"dungeon: alcançar o dono":2,"destrava: degrau":1,"destrava 15 s":2} {"Dario":2,"Leandro":2,"Renata":1,"Kael":2}
+  Frost Wolves: clã Nv 1, cofre 0, Gael Nv 52 [5 Comum 3 Raro +1.3]
+  Flame Guard: clã Nv 1, cofre 0, Dario Nv 49 [5 Comum 3 Raro +1.1]
+  Gray Blades: clã Nv 1, cofre 0, Kael Nv 51 [3 Comum 5 Raro +2.3]
+  Ice Ravens: clã Nv 1, cofre 0, Varek Nv 48 [2 Comum 6 Raro +3]
+  Sons of the Forge: clã Nv 1, cofre 0, Leandro Nv 39 [7 Raro 1 Épico +2.9]
+  Crimson Embers: clã Nv 1, cofre 0, Renata Nv 46 [1 Comum 7 Raro +2.5]
+  cidade Frost Wolves: Era 1, 1 prédios (0 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Flame Guard: Era 1, 1 prédios (0 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Gray Blades: Era 1, 1 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Ice Ravens: Era 1, 3 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2
+  cidade Sons of the Forge: Era 1, 4 prédios (1 em obra) · Para a Era Aldeia falta: casas 1/2
+  cidade Crimson Embers: Era 1, 1 prédios (0 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  dungeon Sons of the Forge: montanha VENCEU em 4 min às 01:17 (grupo ?: Nv ) · baú reliquia_epica, calca, pocao x4, selo_raro
+  dungeon Frost Wolves: montanha perdeu em 9 min às 11:58 (grupo 1: Nv 51)
+  raid geada: Chifre-de-Ferro Nv 48, até 3 bots querendo, 2 no encontro, atacou, boss não caiu
+  raid chama: Mandíbula Velha Nv 42, até 3 bots querendo, 2 no encontro, atacou, boss não caiu
+  quedas: keingeam 0 guerra/9 monstro/0 dungeon, matou 0 · geada3 3 guerra/3 monstro/0 dungeon, matou 11 · chama 14 guerra/0 monstro/0 dungeon, matou 7 · chama3 17 guerra/3 monstro/0 dungeon, matou 3 · geada 3 guerra/0 monstro/5 dungeon, matou 12 · chama2 7 guerra/3 monstro/0 dungeon, matou 0 · geada2 4 guerra/3 monstro/0 dungeon, matou 15
+  packs: nenhum · roubados na mão 0 · carrinhos quebrados 0
+  árvores: chama3@clareira 18, geada3@juncal 16, geada@juncal 12, chama2@clareira 22, keingeam@clareira 4, chama@clareira 11, geada2@juncal 20
+  planador (s até agora): {"Varek":50,"Leandro":70,"Renata":55,"Dario":30,"Gael":25,"Kael":25}
+  alarmes 2026-11-15: 17 {"material_sumiu":1,"bot_preso":1,"vai_e_volta":2,"mortes_mesmo_lugar":5,"corrida_parada":1,"ordem_sem_progresso":5,"bot_parado":2}
+  Keingeam: Nv 46, 12119 ouro, jogou 8.5 h, clã {"nivel":1,"cofre":0,"recrutas":0,"pedeOuro":2500,"pede":[{"m":"lenha","n":120,"bau":0,"mochila":11},{"m":"pedra","n":80,"bau":0,"mochila":45},{"m":"barra_ferro","n":15,"bau":0,"mochila":0}]}, Era 0, fez {"diaria":5,"reputacao":2}
+  meta: Frost Wolves Nv 1, 0% Lendário · Flame Guard Nv 1, 0% Lendário · Gray Blades Nv 1, 0% Lendário · Ice Ravens Nv 1, 0% Lendário · Sons of the Forge Nv 1, 0% Lendário · Crimson Embers Nv 1, 0% Lendário
