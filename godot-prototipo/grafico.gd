@@ -92,6 +92,7 @@ func _init(jogo) -> void:
 # A trava contra queda fica no inicio.gd (APK): ele grava o modo antigo a cada abertura em paralelo; aqui, depois de
 # PARALELO_OK s jogando sem cair, a escolha do jogador volta a valer.
 const MOTOR := "user://motor.cfg"
+const OpenglSeguro = preload("res://opengl_seguro.gd")
 const PARALELO_OK := 15.0
 const PARALELO_FALHAS_MAX := 2
 
@@ -108,6 +109,8 @@ func _motor() -> ConfigFile:
 	return cfg
 
 func paralelo_quer() -> bool:
+	if OpenglSeguro.opengl():
+		return false # no OpenGL o desenho em paralelo derruba o jogo (opengl_seguro.gd)
 	return bool(_motor().get_value("aethra", "paralelo", true))
 
 # desligou sozinho porque o jogo fechou sem querer duas vezes seguidas com ele ligado
@@ -121,7 +124,7 @@ func paralelo_confirmar() -> void:
 	var cfg := _motor()
 	if paralelo_agora():
 		cfg.set_value("aethra", "paralelo_falhas", 0)
-	var liga: bool = bool(cfg.get_value("aethra", "paralelo", true)) and int(cfg.get_value("aethra", "paralelo_falhas", 0)) < PARALELO_FALHAS_MAX
+	var liga: bool = not OpenglSeguro.opengl() and bool(cfg.get_value("aethra", "paralelo", true)) and int(cfg.get_value("aethra", "paralelo_falhas", 0)) < PARALELO_FALHAS_MAX
 	cfg.set_value("rendering", "driver/threads/thread_model", 2 if liga else 1)
 	cfg.save(MOTOR)
 
@@ -161,7 +164,7 @@ func trocar_paralelo(v: bool) -> void:
 	var cfg := _motor()
 	cfg.set_value("aethra", "paralelo", v)
 	cfg.set_value("aethra", "paralelo_falhas", 0) # ligou na mão: tenta de novo do zero
-	cfg.set_value("rendering", "driver/threads/thread_model", 2 if v else 1)
+	cfg.set_value("rendering", "driver/threads/thread_model", 2 if v and not OpenglSeguro.opengl() else 1)
 	cfg.save(MOTOR)
 
 # quantos quadros por segundo valem agora (0 = sem limite). No Auto quem escolhe é o Auto.

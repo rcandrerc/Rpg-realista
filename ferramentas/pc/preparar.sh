@@ -39,6 +39,10 @@ grep -q '^window/vsync/vsync_mode=2$' project.godot || pos_secao display 'window
 # chão de grama saiu quase todo de pedra: o chao.gdshader decide grama x pedra pelo brilho da textura em cor linear
 # (source_color) e no D3D12 ela chegou sem a conversão. Sem Vulkan, ainda cai para D3D12 e depois OpenGL (acima).
 pos_secao rendering 'rendering_device/driver.windows="vulkan"'
+# Primeira abertura sem o desenho em paralelo (2026-12-26): no OpenGL ele derruba o jogo (opengl_seguro.gd), e só depois
+# de aberto dá para saber se o PC tem Vulkan. Com Vulkan, o grafico.gd liga o paralelo sozinho para a abertura seguinte.
+sed -i 's/^driver\/threads\/thread_model=.*/driver\/threads\/thread_model=1/' project.godot
+grep -q '^driver/threads/thread_model=1$' project.godot || { echo "thread_model não encontrado no project.godot"; exit 1; }
 # FXAA: tira o serrilhado das bordas quase de graça (o MSAA da qualidade continua igual)
 pos_secao rendering 'anti_aliasing/quality/screen_space_aa=1'
 # Resolução 3D maior no PC (André 2026-11-13: "na Alta parece resolução muito baixa"; no celular fica perfeito porque a
