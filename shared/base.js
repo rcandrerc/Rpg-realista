@@ -59,6 +59,7 @@ function proibido() {
     { l: VILA_LOTES.estrada || [], r0: 1.5, r: 1.5 + P.estrada, nome: 'a estrada' },
     ...RIOS_MUNDO.map((r) => ({ l: r.curva || r.pontos, r0: 8, nome: r.nome || 'o rio' })),
   ].filter((o) => o.l?.length);
+  for (const L of linhas) L.cx = [Math.min(...L.l.map((p) => p[0])), Math.max(...L.l.map((p) => p[0])), Math.min(...L.l.map((p) => p[1])), Math.max(...L.l.map((p) => p[1]))]; // a caixa da linha inteira (motivoBase)
   PROIBIDO = { circ, linhas };
   return PROIBIDO;
 }
@@ -170,11 +171,11 @@ export function motivoBase(x, z, raca, outras = []) {
   for (const o of outras) { const d = Math.hypot(o.x - x, o.z - z), min = distCidades(x, z, o); if (d < min) return `Muito perto da base ${o.n ? 'do clã ' + o.n : 'de outro clã'} (${Math.round(d)} m; o mínimo é ${min} m)`; }
   // a terra inteira da cidade (o círculo da reserva) fica livre, a P.livre m da beira de cada coisa
   const { circ, linhas } = proibido(), R = reserva + P.livre, rets = retangulosBase(x, z);
-  for (const c of circ) if (Math.hypot(c.x - x, c.z - z) < c.r0 + R) return `Muito perto ${deLugar(c.nome)}`;
-  for (const L of linhas) for (let i = 1; i < L.l.length; i++) {
+  for (const c of circ) { const r = c.r0 + R, dx = c.x - x, dz = c.z - z; if (dx < r && dx > -r && dz < r && dz > -r && Math.hypot(dx, dz) < r) return `Muito perto ${deLugar(c.nome)}`; }
+  for (const L of linhas) { const r = L.r0 + R, [ax, bx, az, bz] = L.cx; if (ax - x > r || x - bx > r || az - z > r || z - bz > r) continue; for (let i = 1; i < L.l.length; i++) {
     const a = L.l[i - 1], b = L.l[i];
     if (!longeSeg(x, z, a, b, L.r0 + R) && distSeg(x, z, a, b) < L.r0 + R) return `Muito perto ${deLugar(L.nome)}`;
-  }
+  } }
   // a fazenda depois de totem, vila e estrada (o aviso mais perto do jogador vem antes)
   const faz = fazendaPerto(x, z); if (faz) return faz;
   // nada em cima: pedra grande, ruína ou área de plantio. As árvores nativas de dentro saem enquanto a base existir
