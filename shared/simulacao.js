@@ -5340,6 +5340,9 @@ export class Simulacao {
     const { mx, mz } = j.entrada, m = Math.hypot(mx, mz);
     const frente = mx * fx + mz * fz, lado = mx * lx + mz * lz, falta = this.beirada(j) - j.y;
     s.parado += dt;
+    // bot que chegou onde queria agarrado na encosta não solta sozinho, e pendurado não usa totem nem trabalha (simulado de guerra
+    // 26/12: horas parado subindo para o totem Pé da Serra). Sem andar por 1,5 s: fica em pé ali; parede reta, larga e cai
+    if (j.bot && m < 0.15 && s.parado > 1.5 && !s.escada) return T.altura(j.x, j.z, j.y) >= j.y - 0.3 ? this.ficarEmPe(j) : this.soltar(j);
     if (m > 0.5 && frente > 0.5 * m) {
       s.parado = 0;
       if (falta <= SUBIDA.topo) return this.subirNoTopo(j);

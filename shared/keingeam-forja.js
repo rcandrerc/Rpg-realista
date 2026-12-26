@@ -112,8 +112,12 @@ export const KeingeamForja = {
     const prof = RECEITAS[ev.it.k]?.prof || (ehArma(ev.it.k) ? 'fer' : 'alf');
     if (vigorAgora(p.vigor) < CATALISADOR.vigor * (1 - profBonus(p.prof?.[prof]).menosVigor) || p.mochila.indexOf(null) < 0) return null;
     const lugar = prof === 'fer' ? 'bigorna' : 'bancada'; let E = null;
-    for (const e of this.mapa.estacoes || []) if (e.k === lugar && (!E || dist(e, j) < dist(E, j))) E = e;
+    for (const e of this.mapa.estacoes || []) if (e.k === lugar && e !== k.evoluiFora && (!E || dist(e, j) < dist(E, j))) E = e;
     if (!E || dist(E, j) > O().longe) return null;
+    // chegou do lado e a estação não serve (parede no meio; simulado de guerra 26/12: meia hora mandando ir à mesma bigorna): depois
+    // de 5 min tentando, passa para a segunda mais perto e volta a tentar em 10 min
+    if (k.evoluiLugar !== E) { k.evoluiLugar = E; k.evoluiDesde = t; }
+    else if (t - k.evoluiDesde > 5 * 60e3 && dist(E, j) < 12) { k.evoluiFora = E; k.evoluiLugar = null; k.evoluiT = t + 600e3; return null; }
     if (!this.estacaoPerto(j, { prof, faz: ev.it.k })) { if (!j.leveRota || k.noAlvo !== lugar) { k.noAlvo = lugar; this.leveIrKein(j, E); } return { o: 'irForja', texto: `vai à ${lugar} da vila evoluir ${ITENS[ev.it.k].nome}` }; }
     if (j.leveRota) this.leveParar(K.id, null);
     k.evoluiT = t + 60e3; // uma tentativa por minuto; não deixou (material, vigor): volta a caçar

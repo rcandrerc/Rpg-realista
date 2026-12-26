@@ -6,12 +6,12 @@
 // passar no mar). Monta uma vez só, na primeira viagem. A rota é o caminho mais curto POR ELAS (A*).
 import { VILA_LOTES, VILAS_MUNDO } from './dados.js';
 import { ESTRADAS_MUNDO, PONTES_MUNDO, terraEm, alturaMundo } from './mundo.js';
-import { gradeDoMundo, noLago, LAGOS } from './relevo.js';
+import { gradeDoMundo, noLago, relevo, LAGOS } from './relevo.js';
 import { pertoDaDungeon, rotaNaDungeon } from './dungeon.js';
 
 const LAGOS_IDS = new Set(LAGOS.map((L) => L.id));
 const PASSO = 2, JUNTA = 3.2, CRUZA = 1.6, EMENDA = 30, CELULA = 8;
-export const ROTA = { perto: 8, absurda: 3 }; // perto: m, destino tão perto que não vale ir até a estrada (vai direto); absurda: chegar na estrada e sair dela dá tantas vezes a reta
+export const ROTA = { perto: 8, absurda: 2 }; // perto: m, destino tão perto que não vale ir até a estrada (vai direto); absurda: chegar na estrada e sair dela dá tantas vezes a reta
 
 // água de lago funda demais para o carrinho (transporte.js lugarDoVeiculo: fundo > 0,3); o mar já fica fora (noMar)
 const lagoFundo = (x, z) => { const L = noLago(x, z); return !!L && L.d < 1 && (L.fundo || 0) > 0.3 && !!LAGOS_IDS.has(L.lago?.id); };
@@ -275,13 +275,18 @@ function cruzaMar(a, b) {
 // o caminho a pé de a até b sem atravessar rio nem subir barranco, na grade do mundo (4 m), até MARGEM.ate m de distância; null =
 // não tem. Quem já está no leito sai para a margem que der; de fora, a água é parede. As pontes ficam para as estradas
 const MARGEM = { ate: 260, sobra: 60, sobe: 1.1, leito: 3 }; // sobe: m por m de chão; leito: quanto pesa andar no leito
-function pelaMargem(a, b, sobra = MARGEM.sobra) {
+function pelaMargem(a, b, sobra = MARGEM.sobra, morro = false) { // morro: contorna um morro; olha também o meio de cada passo e prefere o chão mais plano
   const G = gradeDoMundo(); if (!G?.rio || noRio(b.x, b.z)) return null;
   const P = G.passo, i0 = Math.floor((Math.min(a.x, b.x) - sobra - G.x0) / P), k0 = Math.floor((Math.min(a.z, b.z) - sobra - G.z0) / P);
   const nx = Math.ceil((Math.abs(a.x - b.x) + 2 * sobra) / P) + 1, nz = Math.ceil((Math.abs(a.z - b.z) + 2 * sobra) / P) + 1;
   const X = (u) => G.x0 + (i0 + u % nx) * P, Z = (u) => G.z0 + (k0 + ((u / nx) | 0)) * P, cel = (p) => Math.round((p.z - G.z0) / P - k0) * nx + Math.round((p.x - G.x0) / P - i0);
   const doLeito = noRio(a.x, a.z), ini = cel(a), alvo = cel(b), custo = new Float64Array(nx * nz).fill(Infinity), pai = new Int32Array(nx * nz).fill(-1), feito = new Uint8Array(nx * nz);
-  const alt = new Float64Array(nx * nz).fill(NaN), h = (u) => (Number.isNaN(alt[u]) ? (alt[u] = alturaMundo(G, X(u), Z(u))) : alt[u]);
+  const alt = new Float64Array(nx * nz).fill(NaN), h = (u) => (Number.isNaN(alt[u]) ? (alt[u] = morro ? relevo(X(u), Z(u)) : alturaMundo(G, X(u), Z(u))) : alt[u]);
+  // sobe demais no passo todo ou, no contorno do morro, em metade dele (parede no meio da casa da grade)
+  const ladeira = (u, v, m) => { if (!morro) return Math.abs(h(v) - h(u)) > MARGEM.sobe * m; const q = relevo((X(u) + X(v)) / 2, (Z(u) + Z(v)) / 2), L = MARGEM.sobe * m; return Math.abs(h(v) - h(u)) > L || Math.abs(q - h(u)) > L / 2 || Math.abs(h(v) - q) > L / 2; };
+  // quanto o chão da casa inclina, também para os lados: andar de lado numa encosta íngreme escorrega e agarra igual a subir
+  const inc = new Float64Array(morro ? nx * nz : 0).fill(NaN);
+  const inclina = (u) => (Number.isNaN(inc[u]) ? (inc[u] = Math.hypot(relevo(X(u) + 2, Z(u)) - relevo(X(u) - 2, Z(u)), relevo(X(u), Z(u) + 2) - relevo(X(u), Z(u) - 2)) / 4) : inc[u]);
   const fila = [[]]; fila[0].push(ini); custo[ini] = 0; // fila por balde de 1 m
   for (let f = 0; f < fila.length; f++) for (const u of fila[f] || []) {
     if (feito[u]) continue; feito[u] = 1;
@@ -291,8 +296,8 @@ function pelaMargem(a, b, sobra = MARGEM.sobra) {
       if ((!di && !dk) || i + di < 0 || k + dk < 0 || i + di >= nx || k + dk >= nz) continue;
       const v = u + di + dk * nx, m = Math.hypot(di, dk) * P; if (feito[v]) continue;
       const x = X(v), z = Z(v), rio = noRio(x, z);
-      if ((rio && !doLeito) || meioDePonte(x, z) || (v !== alvo && Math.abs(h(v) - h(u)) > MARGEM.sobe * m) || noMar(x, z)) continue;
-      const c = custo[u] + m * (rio ? MARGEM.leito : 1);
+      if ((rio && !doLeito) || meioDePonte(x, z) || (v !== alvo && ladeira(u, v, m)) || noMar(x, z)) continue;
+      const c = custo[u] + m * (rio ? MARGEM.leito : 1) * (morro ? 1 + 6 * Math.max(0, inclina(v) - 0.7) : 1);
       if (c < custo[v]) { custo[v] = c; pai[v] = u; (fila[Math.floor(c)] ||= []).push(v); }
     }
   }
@@ -300,20 +305,32 @@ function pelaMargem(a, b, sobra = MARGEM.sobra) {
 }
 // chegar na estrada e sair dela também é a pé pelo chão que dá para andar (relatório das 9h de 26/12: da cidade da Moana até a
 // estrada são 450 m, e a linha reta batia num morro de 30 m; o clã inteiro ficava preso no pé dele, 98 pulos em 2 h). Só mexe no
-// trecho que sobe barranco; sem caminho a pé até `ate` m, fica a linha reta de antes
-const MORRO = { ate: 700, sobe: 1.5, volta: 0.35, guarda: 400 }; // volta: quanto a busca abre para os lados
+// trecho que sobe barranco ou passa por uma ponta de mar (perto da cidade em 189, -255 todo "Ir" era recusado e o Keingeam ficou 8
+// dias parado); sem caminho a pé até `ate` m, fica a linha reta de antes
+const MORRO = { de: 30, ate: 700, sobe: 1.5, volta: 0.35, guarda: 3000 }; // de: m, daí para cima olha o relevo fino; volta: quanto a busca abre para os lados
 function sobeBarranco(a, b) {
   const G = gradeDoMundo(), d = Math.hypot(b.x - a.x, b.z - a.z); if (!G || d < G.passo * 2) return false;
   const n = Math.ceil(d / G.passo); let y0 = alturaMundo(G, a.x, a.z);
   for (let s = 1; s <= n; s++) { const y = alturaMundo(G, a.x + (b.x - a.x) * s / n, a.z + (b.z - a.z) * s / n); if (y - y0 > MORRO.sobe * G.passo) return true; y0 = y; }
   return false;
 }
+// a linha de a até b sobe ou desce barranco? (mesma medida da pelaMargem, de 1,5 em 1,5 m: a parede da boca da Fenda sobe 6 m em 3)
+function temBarranco(a, b) {
+  const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 1.5); if (!gradeDoMundo()) return false;
+  for (let i = 1, h = relevo(a.x, a.z); i <= n; i++) { const q = relevo(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n); if (Math.abs(q - h) > MARGEM.sobe * d / n) return true; h = q; }
+  return false;
+}
+// até MARGEM.ate m olha o relevo fino (morro); mais longe, só a grade do mundo (o fino custa 10 vezes mais)
 const trechos = new Map(); // o chão não muda: guarda o trecho por quadrado de 4 m (o bot refaz a rota a cada poucos segundos)
 function peloMorro(a, b) {
-  if (Math.hypot(b.x - a.x, b.z - a.z) > MORRO.ate || !sobeBarranco(a, b)) return null;
+  const d = Math.hypot(b.x - a.x, b.z - a.z); if (d > MORRO.ate) return null;
   const q = (v) => Math.round(v / 4), k = `${q(a.x)},${q(a.z)},${q(b.x)},${q(b.z)}`;
-  if (!trechos.has(k)) { if (trechos.size >= MORRO.guarda) trechos.delete(trechos.keys().next().value); trechos.set(k, pelaMargem(a, b, Math.max(MARGEM.sobra, Math.hypot(b.x - a.x, b.z - a.z) * MORRO.volta))); }
-  return trechos.get(k);
+  if (!trechos.has(k)) {
+    const sobra = Math.max(MARGEM.sobra, d * MORRO.volta), mar = cruzaMar(a, b), fino = d <= MARGEM.ate && (mar || (d >= MORRO.de && !cruzaRio(a, b) && temBarranco(a, b)));
+    if (trechos.size >= MORRO.guarda) trechos.delete(trechos.keys().next().value);
+    trechos.set(k, (fino && pelaMargem(a, b, sobra, true)) || (mar || sobeBarranco(a, b) ? pelaMargem(a, b, sobra) : null));
+  }
+  return trechos.get(k)?.map((p) => ({ ...p })) || null; // cópia: quem recebe a rota pode mexer nela
 }
 function foraDaEstrada(de, pontos) {
   const ult = pontos.length - 1, fim = pontos[ult];
@@ -357,6 +374,8 @@ export function planejarRota(mapa, de, ate) {
       }
     }
   }
+  // o pedaço fora da estrada (até ela, ou dela até o destino) com morro no meio: dá a volta pelo chão. Reto, o bot ficava o dia
+  // escalando a mesma parede (simulado de guerra 26/12: da boca da Fenda até a cidade em 189, -255, a montanha no meio)
   pontos = foraDaEstrada(de, pontos);
   pontos = desviaCasas(mapa, de, pontos);
   // o caminho não pode cruzar o mar (amostra a cada 3 m)

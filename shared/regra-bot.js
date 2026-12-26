@@ -571,6 +571,51 @@ export function contornoBot(de, alvo, livre, sobe, R = BOT_CONTORNO, parede = nu
   return r.length ? r : null;
 }
 export const BOT_DESTRAVA = { seg: 15, raio: 2.5, passo: 4, pulo: 5, luta: 15, degrau: 60, degrauFalhas: 20, degrauAlto: 2, semAvanco: 90, avanco: 3 }; // semAvanco/avanco: numa viagem, 90 s sem chegar 3 m mais perto do fim também é estar preso (destravaAmiga) // degrauAlto: ponto do meio da rota mais de 2 m acima dele = barranco (sobe em vez de pular o ponto)
+// PRESO DE VERDADE (André 2026-12-26: "por que ficam parados se eles teleportam ao travar?"): o destrava de 15 s só olha quem está a
+// pé e andando, e pula até 5 m. Ficavam de fora o bot de barquinho batendo na margem, o pendurado na encosta e o que vai e volta (ou
+// escala e cai) do mesmo lado de um morro: horas no mesmo lugar no simulado de guerra. Aqui a conta não olha o jeito: tem destino a
+// mais de `longe` m, quer ir em `quer` do tempo e em `seg` s não saiu de um círculo de `raio` m = segue de `salto` a `ate` m adiante NO CAMINHO dele
+export const BOT_PRESO = { seg: 180, raio: 12, quer: 0.6, longe: 15, salto: 30, ate: 90 };
+export function presoLongoBot(ctx, j, dt) {
+  const ia = j.ia, Q = BOT_PRESO, v = ia.viagem, D = v && Number.isFinite(v.fx) ? { x: v.fx, z: v.fz } : ia.mira || null, barco = j.veiculo === 'barquinho';
+  const zera = () => { ia.presoL = null; return false; };
+  if (j.morto || j.corrida || j.caverna || j.criando || j.coleta || j.pesca || j.fabrica || j.troca || j.pvp || j.duelo || j.vila || j.bordo || (j.veiculo && !barco) || (ia.caravana && !barco)
+    || (j.combateAte || 0) > ctx.tempo) return zera(); // trabalhando, lutando, canalizando; a caravana tem a conta dela (CARAVANA.empaca)
+  const P = ia.presoL;
+  if (!P || Math.hypot(j.x - P.x, j.z - P.z) > Q.raio) { ia.presoL = { x: j.x, z: j.z, t: ctx.tempo, quer: 0, dx: null, dz: null }; return false; }
+  const e = j.entrada, vai = D && Math.hypot(D.x - j.x, D.z - j.z) > Q.longe;
+  if (vai) { P.dx = D.x; P.dz = D.z; if (Math.hypot(e.mx, e.mz) > 0.15 || j.esc || v?.totem) P.quer += dt; }
+  const s = ctx.tempo - P.t; if (s < Q.seg) return false;
+  if (P.dx == null || P.quer < s * Q.quer) return zera();
+  const alvo = { x: P.dx, z: P.dz }, q = adianteNoCaminho(ctx, j, alvo); zera(); if (!q) return false;
+  ctx.teleRegAmiga(j, q, 'destrava: preso 3 min'); ctx.teleportes = (ctx.teleportes | 0) + 1; ctx.destravas = (ctx.destravas | 0) + 1;
+  if (barco && !q.mar) ctx.guardarBarcoAmiga(j);
+  Object.assign(j, { x: q.x, z: q.z, y: q.y, vy: 0, chao: true, esc: null, trava: 0, acao: null, montado: null });
+  Object.assign(ia, { viagem: null, contorno: null, destrava: null, desvioParede: null, parede: 0, tentaParede: 0 });
+  return true;
+}
+// o primeiro lugar livre de `salto` a `ate` m daqui, seguindo a rota até o alvo (sem rota, de barco ou para outra terra: na linha
+// reta). Nunca entra nem sai do cercado de uma base; no mar só quem já está de barquinho
+function adianteNoCaminho(ctx, j, alvo) {
+  const Q = BOT_PRESO, barco = j.veiculo === 'barquinho', r = planejarRota(ctx.mapa, j, alvo);
+  const pts = r.bloqueio || barco ? [alvo] : r.pontos, bases = Object.values(ctx.basesCla || {}).map((B) => { const D = ctx.cercadaAmiga(B) && ctx.basesDesenho?.[B.k]; return D && { x: B.x, z: B.z, h: D.centro / 2 }; }).filter(Boolean);
+  const lado = (x, z) => bases.map((b) => (Math.abs(x - b.x) < b.h && Math.abs(z - b.z) < b.h ? 1 : 0)).join(''), ladoJ = lado(j.x, j.z);
+  let q = j, andou = 0;
+  for (const p of pts) {
+    const m = Math.hypot(p.x - q.x, p.z - q.z), n = Math.max(1, Math.ceil(m / 4));
+    for (let i = 1; i <= n; i++) {
+      const x = q.x + (p.x - q.x) * i / n, z = q.z + (p.z - q.z) * i / n, d = Math.hypot(x - j.x, z - j.z); andou += m / n;
+      if (andou > Q.ate * 3) return null;
+      if (d < Q.salto || d > Q.ate || lado(x, z) !== ladoJ) continue;
+      const f = noLago(x, z)?.fundo || 0;
+      if (barco && f > 1) return { x, z, y: j.y, mar: true };
+      const y = ctx.terreno.altura(x, z, j.y + 30);
+      if (f < 0.3 && ctx.livreParaHeroi({ prog: j.prog, y }, x, z)) return { x, z, y };
+    }
+    q = p;
+  }
+  return null;
+}
 // o ponto livre: tenta `passo`, `pulo` e 3 m, começando pela direção do destino e abrindo 30° de cada lado até a volta inteira
 export function pontoDestrava(livre, x, z, dirX, dirZ) {
   const n = Math.hypot(dirX, dirZ) || 1, a0 = Math.atan2(dirX / n, dirZ / n);
