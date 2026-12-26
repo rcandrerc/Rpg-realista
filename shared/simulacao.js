@@ -5420,6 +5420,11 @@ export class Simulacao {
     const Z = this._quietos ||= { l: [], x: [], z: [], cel: [] }, T = this.tempo, parada = A.swordIdle; let curtos = 0;
     if (Z.l.length > this.inimigos.length) for (const k in Z) Z[k].length = this.inimigos.length;
     for (const e of this.inimigos) {
+      if (e.morto && !e.bm) { // morto: o passo dele não faz nada (passoInimigo sai na primeira linha); quem renasce é o passoCacas
+        if (this._posMob !== null && this._posMob.l[im] !== e) this._posMob = null;
+        if (Z.l[im] !== null) { Z.l[im] = null; Z.x[im] = Z.z[im] = Z.cel[im] = 0; }
+        im++; continue;
+      }
       if (Z.l[im] === e && !(this._posJog || this.posJogadores()).perto[Z.cel[im]] && e.x === Z.x[im] && e.z === Z.z[im]
         && e.agro === null && !e.morto && !(e.trava > 0) && !(e.parado > T) && !e.ef) { if (e.ataqueCd > 0) e.ataqueCd -= dt; if (e.anim !== parada) e.anim = parada; curtos++; im++; continue; }
       const comum = !e.bm;
