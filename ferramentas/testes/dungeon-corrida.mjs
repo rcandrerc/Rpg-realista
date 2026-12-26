@@ -132,7 +132,9 @@ for (const j of [a, b]) s.soltarEntrada(j.id); // o app: a tela preta da dungeon
 // André 2026-12-07: o time inteiro caído renasce na fogueira (CORRIDA.vidas cada um); só sem vida nenhuma a corrida acaba
 a.vida = 1; s.ferir(a, 50, null); b.vida = 1; s.ferir(b, 50, null);
 ok(s.corridas.has(C2.id), 'todos caíram uma vez: a corrida segue (renascem na fogueira)');
-for (let t = 0; t < 200; t++) s.passo(0.05);
+// 20/12: de pé na fogueira, os monstros da onda às vezes derrubavam o B de novo nesses 10 s; caído, o golpe final não
+// pegava nele e a corrida seguia (~1 em 15 no CI). Aqui a vida fica cheia: o teste é do renascer, não da luta
+for (let t = 0; t < 200; t++) { for (const j of [a, b]) if (!j.morto) j.vida = j.vidaMax; s.passo(0.05); }
 ok(!a.morto && s.naCaverna(a) && a.corrida === C2.id, 'levantou lá dentro, na fogueira');
 C2.mortes.set('A', CORRIDA.vidas); C2.mortes.set('B', CORRIDA.vidas);
 a.vida = 1; s.ferir(a, 50, null); b.vida = 1; s.ferir(b, 50, null);

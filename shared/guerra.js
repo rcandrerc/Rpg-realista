@@ -391,6 +391,9 @@ export const Guerra = {
       }
       if (a.coleta) this.pararColeta(a, null); if (a.pesca) this.pararPesca(a, null);
       a.montado = null; a.bordo = null; a.ia.av = null; a.ia.viagem = null; a.ia.atividade = null;
+      // 15/12: escalando (ou no dash) quando foi chamado, o pedaço da escalada seguia e o puxava de volta para a parede
+      // de onde estava (o Gael voltava ~90 m e ficava preso lá: o carrinho quebrava e um pack ficava no chão)
+      if (a.esc) { a.esc = null; a.trava = 0; a.acao = null; } a.dash = null; a.arrancada = null;
       Object.assign(g, { alvo: null, foge: 0, ronda: null, emb: { dono: j.id, conta: j.conta, k: carga, ate: t + E.dura, x: j.x, z: j.z, lx, lz, golpeT: t + 1 + Math.random(), saque: 0 } });
       this.corrigir?.(a);
     });

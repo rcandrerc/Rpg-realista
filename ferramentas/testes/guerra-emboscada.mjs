@@ -16,7 +16,7 @@ d.prog.cavalo = 1; // tem cavalo (desde o Estábulo, 2026-12-19, conta nova comp
 for (const x of s.amigosIa) x.amigaEntrar('andre');
 const evs = []; { const ev = s.evento.bind(s); s.evento = (e) => { evs.push(e); return ev(e); }; } // s.eventos zera a cada passo
 const ctx = (id) => s.amigoIaDe(id), kira = ctx('kira').amiga, rufo = ctx('rufo').amiga, lis = ctx('lis').amiga;
-const geada = [kira, rufo, lis, ctx('gael').amiga, ctx('kael')?.amiga].filter(Boolean); // o Gael (líder) também é da Geada desde 2026-11-22 e entra na emboscada; o Kael (líder da Geada, 2026-11-23) também: sem ele na lista, o sorteio às vezes contava 1 só
+const geada = [kira, rufo, lis, ...s.amigosIa.map((x) => x.amiga).filter((b) => b && ![kira, rufo, lis].includes(b) && s.racaDe(b) === 'geada')]; // 15/12: TODOS os bots da Geada (o Gael e o Kael, líderes, e os do clã, como o Ulric); com a lista fixa o sorteio às vezes chamava um de fora, que não era limpo nem contado (~1 em 15 no CI)
 const nivel = (j, n) => { j.prog.nivel = n; s.aplicarStatus(j); j.vida = j.vidaMax; };
 const por = (j, x, z) => Object.assign(j, { x, z, y: s.terreno.altura(x, z), vy: 0, chao: true });
 const passos = (seg, f) => { for (let i = 0; i < seg * 20; i++) { f?.(); s.passo(0.05); } };
