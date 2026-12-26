@@ -1,11 +1,13 @@
 // Roda os testes do app no Godot (sem tela), alguns ao mesmo tempo, cada um com a própria pasta de dados (user://).
 // Até 26/12 o scripts-godot.yml rodava um por vez: 8 a 10 minutos no GitHub, e o dobro na máquina da Oracle.
 // Quem falha no meio dos outros roda de novo sozinho no fim; falhou duas vezes, X vermelho.
-// Teste novo: uma linha em TESTES e o arquivo nos "paths" do scripts-godot.yml. gd: a partir de ferramentas/; mostra: as linhas do
+// Teste novo: uma linha em TESTES. gd: a partir de ferramentas/; mostra: as linhas do
 // registro que aparecem aqui; exige: tem que aparecer; semErro: "SCRIPT ERROR" reprova; antes: comando que prepara; peso: segundos.
-// Uso: GODOT_BIN=/caminho/godot node ferramentas/ci/testes-godot.mjs [--paralelo n] [nome...]   (nome: só os que contêm)
-import { spawn, execSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+// --mudou base (só com o repositório fechado, André 26/12: antes do update só o que mudou e o que depende dele): roda os testes
+// que usam algum arquivo mudado desde `base`; os outros rodam no fundo, depois do merge (scripts-godot.yml na main).
+// Uso: GODOT_BIN=/caminho/godot node ferramentas/ci/testes-godot.mjs [--paralelo n] [--mudou base] [nome...]   (nome: só os que contêm)
+import { spawn, execSync, execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,14 +22,14 @@ export const TESTES = [
   { gd: 'testes/lore_ajuste_disco.gd', mostra: /^(armadura_|FALHA|lore_ajuste_disco)/, nome: 'Lore guardado no celular (do disco igual ao calculado)' },
   { gd: 'testes/lore_preparar.gd', mostra: /^(armadura_|FALHA|lore_preparar)/, nome: 'Lore lido numa linha de fundo antes de vestir (sem travar ao chegar gente)' },
   { gd: 'testes/lore_previo.gd', mostra: /^(trajes|prévio|  vestir|FALHA|lore_previo)/, nome: 'Encaixe prévio do Lore (o que a fila grava = o que o vestir gravaria)' },
-  { gd: 'testes/chao_perto.gd', peso: 134, mostra: /^(CHAO_PERTO|FALTA|SOBROU|MALHA)/, nome: 'Chão de perto só perto da câmera (sem buraco andando nem no teleporte)' },
+  { gd: 'testes/chao_perto.gd', peso: 33, mostra: /^(CHAO_PERTO|FALTA|SOBROU|MALHA)/, nome: 'Chão de perto só perto da câmera (sem buraco andando nem no teleporte)' },
   { gd: 'testes/cenario_perto.gd', peso: 17, mostra: /^(CENARIO_PERTO|FALTA|SOBROU)/, nome: 'Cenário só perto da câmera (sem peça faltando andando nem no teleporte)' },
   { gd: 'testes/chao_nivelado.gd', mostra: /^(CHAO_NIVELADO|ok|FALHOU|  peça)/, nome: 'Chão nivelado pela cidade (pedras, cenário, soltos e veios descem junto, nada fica no ar)' },
   { gd: 'testes/planador.gd', mostra: /^(PLANADOR|ok|FALHOU)/, nome: 'Planador (abre no pulo duplo, sobe na corrente até o alto, desce devagar, fecha no pouso)' },
   { gd: 'testes/veios_perto.gd', peso: 16, mostra: /^(VEIOS_PERTO|FALTA|SOBROU|ESTADO)/, nome: 'Veios só perto da câmera (sem pedra faltando andando nem no teleporte; esgotado nasce esgotado)' },
   { gd: 'testes/mapa_perto.gd', mostra: /^(MAPA_PERTO|ok|FALHOU)/, nome: 'O mais perto no mapa (serviços da minha raça e os 3 totens do ponto tocado)' },
   { gd: 'testes/npcs_longe.gd', mostra: /^(NPCS_LONGE|FALHOU)/, nome: 'Mestres longe só nascem perto (lista de mercadores e preços iguais aos de antes)' },
-  { gd: 'testes/mata_perto.gd', peso: 60, mostra: /^(MATA_PERTO|FALHOU|  FALTA)/, nome: 'Árvores da mata só perto da câmera (nenhum pedaço faltando andando nem no teleporte; as mesmas árvores)' },
+  { gd: 'testes/mata_perto.gd', peso: 7, mostra: /^(MATA_PERTO|FALHOU|  FALTA)/, nome: 'Árvores da mata só perto da câmera (nenhum pedaço faltando andando nem no teleporte; as mesmas árvores)' },
   { gd: 'testes/destino_previo.gd', mostra: /^(ok|FALHOU|FIM)/, nome: 'Teleporte monta o destino antes (destino_previo.gd)' },
   { gd: 'testes/lotes_perto.gd', mostra: /^(LOTES_PERTO|FALHOU|  )/, nome: 'Peças dos terrenos e bases só perto da câmera (nenhuma faltando; acordada igual à de antes; cópia = modelo)' },
   { gd: 'testes/bases_perto.gd', mostra: /^(BASES_PERTO|FALHOU|FIM)/, nome: 'Cidades dos clãs só montam perto (nada no mapa todo; a longe que muda não monta; teleporte monta antes)' },
@@ -43,14 +45,14 @@ export const TESTES = [
   { gd: 'rota/rio-ponte.gd', exige: /^RIO_PONTE/m, mostra: /^(FALHOU|RIO_PONTE)/, nome: 'Autopath só atravessa o rio pela ponte (herói andando; a pé, montado e de carrinho)' },
   { gd: 'rota/cidade.gd', limite: 540, peso: 59, antes: 'node ferramentas/rota/cidades.mjs /tmp/cidades.json 2 2007', env: { CIDADES: '/tmp/cidades.json' }, args: ['lento=3'], exige: /^VIAGENS/m, mostra: /^(LEITURA|FALHOU|PULADAS|VIAGENS)/, nome: 'Autopath dentro da cidade do clã (cidade sorteada; a pé, montado, carrinho, prédio novo e gente no caminho)' },
   { gd: 'testes/farm_colher.gd', mostra: /^(ok|FALHOU|FIM)/, nome: 'Colher o farm da cidade não monta a cidade de novo (só o número muda)' },
-  { gd: 'testes/arvore_perto.gd', peso: 60, mostra: /^(ARVORE_PERTO|FALHOU|  diferente)/, nome: 'Vila em blocos acha as árvores pela grade (a mesma resposta da conta antiga)' },
+  { gd: 'testes/arvore_perto.gd', peso: 5, mostra: /^(ARVORE_PERTO|FALHOU|  diferente)/, nome: 'Vila em blocos acha as árvores pela grade (a mesma resposta da conta antiga)' },
   { gd: 'testes/cidade_viva.gd', exige: /^CIDADE_VIVA ok/m, mostra: /^(CIDADE_VIVA|FALHOU)/, nome: 'Moradores na rua da cidade (6 no máximo, nunca atravessam prédios, oficina leva carga)' },
   { gd: 'testes/cidade_viva_passos.gd', exige: /^CIDADE_VIVA_PASSOS ok/m, mostra: /^(CIDADE_VIVA_PASSOS|FALHOU|ok )/, nome: 'Gente da cidade nasce um passo por quadro (era tudo num quadro só, 3,9 s no A15)' },
   { gd: 'testes/cidade_aquecer.gd', exige: /^CIDADE_AQUECER ok/m, mostra: /^(CIDADE_AQUECER|FALHOU|ok )/, nome: 'O que só a cidade usa aparece atrás da capa (a placa parava 2,8 s na primeira cidade, A15)' },
   { gd: 'testes/aparencia_fundo.gd', semErro: true, mostra: /^(APARENCIA_FUNDO|FALHOU|SCRIPT ERROR)/, nome: 'Cabelo, rosto e olho salvos chegam pelo fundo na entrada (mesma cena do load de antes)' },
   { gd: 'testes/medias_disco.gd', semErro: true, mostra: /^(MEDIAS_DISCO|FALHOU|SCRIPT ERROR)/, nome: 'Cor média das texturas guardada no celular (2ª entrada lê do arquivo, mesma cor)' },
   { gd: 'testes/tela_unica_troca.gd', limite: 120, semErro: true, mostra: /^(TELA_UNICA_TROCA|FALHOU|SCRIPT ERROR)/, nome: 'Capa de carregamento fica por cima do menu e do mapa (camada única refaz a ordem na hora)' },
-  { gd: 'testes/casca_conta.gd', peso: 120, semErro: true, mostra: /^(CASCA_CONTA|FALHOU|SCRIPT ERROR)/, nome: 'Casca da armadura com a mesma conta de antes (listas iguais bit a bit)' },
+  { gd: 'testes/casca_conta.gd', peso: 69, semErro: true, mostra: /^(CASCA_CONTA|FALHOU|SCRIPT ERROR)/, nome: 'Casca da armadura com a mesma conta de antes (listas iguais bit a bit)' },
   { gd: 'testes/oficio_igual.gd', semErro: true, mostra: /^(OFICIO_IGUAL|FALHOU|SCRIPT ERROR)/, nome: 'Roupa de ofício reaproveitada sai igual à feita do zero (bit a bit)' },
   { gd: 'testes/penteado_conta.gd', semErro: true, mostra: /^(PENTEADO_CONTA|FALHOU|SCRIPT ERROR)/, nome: 'Cabelo trocado monta com a mesma conta (raio e pesos iguais bit a bit aos de antes)' },
   { gd: 'testes/vilas_aos_poucos.gd', semErro: true, mostra: /^(VILAS_AOS_POUCOS|FALHOU|SCRIPT ERROR)/, nome: 'Calçamento das cidades nasce aos poucos (igual ao de uma vez; para sem erro se a vila sai)' },
@@ -73,9 +75,32 @@ const rodar = (t) => new Promise((fim) => {
   p.on('close', (c) => acabou(c === 0 && (!t.exige || t.exige.test(log)) && !(t.semErro && log.includes('SCRIPT ERROR')), log));
 });
 
+// os testes que usam algum dos arquivos mudados (caminhos do repositório). O que um teste usa: os res:// que ele cita e os que
+// esses scripts citam, por aí afora. O main.gd cita o jogo inteiro: dele só contam os arquivos que o teste chama pelo nome.
+// Quem escolhe mudou (este arquivo, o workflow): todos
+export function dosMudados(mudados, testes = TESTES, ler = (f) => { const c = join(raiz, f); return existsSync(c) ? readFileSync(c, 'utf8') : ''; }) {
+  if (mudados.some((f) => f === 'ferramentas/ci/testes-godot.mjs' || f === '.github/workflows/scripts-godot.yml')) return testes;
+  const app = 'godot-prototipo/', citados = (txt) => [...txt.matchAll(/res:\/\/([\w/.-]+\.\w+)/g)].map((m) => m[1]), guarda = new Map();
+  const cita = (f) => { if (!guarda.has(f)) guarda.set(f, f.endsWith('.gd') ? citados(ler(app + f)) : []); return guarda.get(f); };
+  return testes.filter((t) => {
+    const txt = ler('ferramentas/' + t.gd) + (t.antes || '') + Object.values(t.env || {}).join(' ');
+    const palavras = new Set(txt.match(/\w+/g)), usa = new Set(), fila = citados(txt);
+    while (fila.length) {
+      const f = fila.pop(); if (usa.has(f)) continue; usa.add(f);
+      fila.push(...(f === 'main.gd' ? cita(f).filter((x) => palavras.has(x.split('/').pop().replace(/\.\w+$/, ''))) : cita(f)));
+    }
+    return mudados.some((f) => f === 'ferramentas/' + t.gd || (f.startsWith(app) ? usa.has(f.slice(app.length)) || palavras.has(f.split('/').pop().replace(/\.\w+$/, '')) : txt.includes(f)));
+  });
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), i = args.indexOf('--paralelo'), n = i < 0 ? availableParallelism() : Number(args.splice(i, 2)[1]);
-  const lista = TESTES.filter((t) => !args.length || args.some((a) => t.gd.includes(a))).sort((a, b) => (b.peso || 0) - (a.peso || 0)), fila = [...lista], falhou = [];
+  const q = args.indexOf('--mudou'), base = q < 0 ? null : args.splice(q, 2)[1];
+  const mudados = base && execFileSync('git', ['-C', raiz, 'diff', '--name-only', '--no-renames', `${base}...HEAD`], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').filter(Boolean);
+  const escolhidos = mudados ? dosMudados(mudados) : TESTES;
+  if (mudados) console.log(`${mudados.length} arquivos mudados: ${escolhidos.length} de ${TESTES.length} testes agora, o resto no fundo`);
+  if (!escolhidos.length) process.exit(0);
+  const lista = escolhidos.filter((t) => !args.length || args.some((a) => t.gd.includes(a))).sort((a, b) => (b.peso || 0) - (a.peso || 0)), fila = [...lista], falhou = [];
   if (!lista.length) { console.error('nenhum teste com esse nome'); process.exit(2); }
   const conta = (t, r) => console.log(`\n${r.certo ? 'ok' : 'FALHOU'} (${r.s} s) ${t.nome} [${t.gd}]\n${r.log.split('\n').filter((l) => t.mostra.test(l)).slice(0, 20).map((l) => '   ' + l).join('\n')}`);
   const t0 = Date.now(); let ruins = 0;
