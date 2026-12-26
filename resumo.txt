@@ -1,0 +1,29 @@
+  [diag] {"dia":1,"hora":"01:03:15","n":1,"motivo":"dungeon: alcançar o dono","bot":"Leandro","de":[398,60,-18],"para":[378,92],"corrida":{"id":"cr1","dg":"montanha","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Leandro@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","leandro"]},"caverna":{"desde":3652.899999997773},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":{"x":0,"z":0},"fn":null,"lider":{"nome":"Leandro","x":398,"z":60,"y":-18,"corrida":"cr1","caverna":{"desde":3652.899999997773}},"dgClaHoje":null}
+  [diag] {"dia":1,"hora":"01:04:44","n":2,"motivo":"dungeon: alcançar o dono","bot":"Leandro","de":[299,132,-18],"para":[380,83],"corrida":{"id":"cr1","dg":"montanha","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Leandro@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","leandro"]},"caverna":{"desde":3652.899999997773},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":{"x":0,"z":0},"fn":null,"lider":{"nome":"Leandro","x":299,"z":132,"y":-18,"corrida":"cr1","caverna":{"desde":3652.899999997773}},"dgClaHoje":null}
+  [diag] {"dia":1,"hora":"01:05:10","n":3,"motivo":"dungeon: alcançar o dono","bot":"Leandro","de":[305,139,-18],"para":[291,127],"corrida":{"id":"cr1","dg":"montanha","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Leandro@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","leandro"]},"caverna":{"desde":3652.899999997773},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Leandro","x":305,"z":139,"y":-18,"corrida":"cr1","caverna":{"desde":3652.899999997773}},"dgClaHoje":null}
+dia 1 feito em 5.1 min reais
+  teleportes (destrava) até agora: 18 {"parede":2,"missão de aliado: todos vão ao começo":2,"dungeon: alcançar o dono":9,"destrava: degrau":5} {"Leandro":11,"Dario":1,"Kael":3,"Gael":2,"Varek":1}
+  Frost Wolves: clã Nv 1, cofre 0, Gael Nv 50 [3 Comum 5 Raro +2.5]
+  Flame Guard: clã Nv 1, cofre 0, Dario Nv 53 [8 Raro +2.6]
+  Gray Blades: clã Nv 1, cofre 0, Kael Nv 52 [3 Comum 5 Raro +2.5]
+  Ice Ravens: clã Nv 1, cofre 0, Varek Nv 50 [3 Comum 5 Raro +1.3]
+  Sons of the Forge: clã Nv 1, cofre 0, Leandro Nv 52 [2 Comum 6 Raro +2.4]
+  Crimson Embers: clã Nv 1, cofre 0, Renata Nv 45 [8 Raro +2.9]
+  cidade Frost Wolves: Era 1, 1 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Flame Guard: Era 1, 1 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Gray Blades: Era 1, 1 prédios (0 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Ice Ravens: Era 1, 3 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2
+  cidade Sons of the Forge: Era 1, 1 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Crimson Embers: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  dungeon Sons of the Forge: montanha VENCEU em 8 min às 01:08 (grupo ?: Nv ) · baú reliquia_epica, colar, pocao x2, selo_raro
+  dungeon Frost Wolves: montanha VENCEU em 5 min às 11:57 (grupo 1: Nv 48) · baú reliquia_epica, capa, pocao x4, selo_raro
+  dungeon Crimson Embers: montanha VENCEU em 5 min às 16:52 (grupo 1: Nv 44) · baú reliquia_epica, capa, pocao x2, selo_epico, tomo
+  raid chama: Chifre-de-Ferro Nv 48, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid geada: Mandíbula Velha Nv 42, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  quedas: keingeam 0 guerra/11 monstro/4 dungeon, matou 0 · chama2 20 guerra/1 monstro/1 dungeon, matou 17 · geada 13 guerra/0 monstro/1 dungeon, matou 13 · chama 17 guerra/0 monstro/0 dungeon, matou 13 · geada2 14 guerra/0 monstro/0 dungeon, matou 20 · geada3 12 guerra/0 monstro/0 dungeon, matou 12 · chama3 8 guerra/2 monstro/0 dungeon, matou 9
+  packs: nenhum · roubados na mão 0 · carrinhos quebrados 0
+  árvores: chama3@clareira 20, geada3@juncal 23, geada@juncal 21, chama@clareira 20, chama2@clareira 20, keingeam@clareira 4, geada2@juncal 22
+  planador (s até agora): {"Renata":95,"Leandro":25,"Dario":25,"Gael":10,"Varek":15,"Kael":5}
+  alarmes 2026-11-15: 7 {"recurso_nao_achado":2,"vai_e_volta":3,"ordem_sem_progresso":1,"material_sumiu":1}
+  Keingeam: Nv 45, 8113 ouro, jogou 8.1 h, clã {"nivel":1,"cofre":0,"recrutas":0,"pedeOuro":2500,"pede":[{"m":"lenha","n":120,"bau":0,"mochila":8},{"m":"pedra","n":80,"bau":0,"mochila":46},{"m":"barra_ferro","n":15,"bau":0,"mochila":0}]}, Era 0, fez {"diaria":5,"reputacao":2}
+  meta: Frost Wolves Nv 1, 0% Lendário · Flame Guard Nv 1, 0% Lendário · Gray Blades Nv 1, 0% Lendário · Ice Ravens Nv 1, 0% Lendário · Sons of the Forge Nv 1, 0% Lendário · Crimson Embers Nv 1, 0% Lendário

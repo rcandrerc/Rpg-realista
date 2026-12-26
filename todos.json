@@ -1,0 +1,11635 @@
+{
+ "DIAS": 60,
+ "DT": 0.25,
+ "NIVEL": {},
+ "diagSaiu": [
+  {
+   "dia": 1,
+   "hora": "01:03:15",
+   "n": 1,
+   "motivo": "dungeon: alcançar o dono",
+   "bot": "Leandro",
+   "de": [
+    398,
+    60,
+    -18
+   ],
+   "para": [
+    378,
+    92
+   ],
+   "corrida": {
+    "id": "cr1",
+    "dg": "montanha",
+    "acabou": false,
+    "cla": null,
+    "tFim": null,
+    "membros": [
+     "Keingeam@dentro",
+     "Leandro@dentro"
+    ]
+   },
+   "corridaTime": null,
+   "time": {
+    "lider": "keingeam",
+    "membros": [
+     "keingeam"
+    ]
+   },
+   "caverna": {
+    "desde": 3652.899999997773
+   },
+   "fase": "seguir",
+   "av": null,
+   "dgCla": null,
+   "segue": null,
+   "viagem": {
+    "x": 0,
+    "z": 0
+   },
+   "fn": null,
+   "lider": {
+    "nome": "Leandro",
+    "x": 398,
+    "z": 60,
+    "y": -18,
+    "corrida": "cr1",
+    "caverna": {
+     "desde": 3652.899999997773
+    }
+   },
+   "dgClaHoje": null
+  },
+  {
+   "dia": 1,
+   "hora": "01:04:44",
+   "n": 2,
+   "motivo": "dungeon: alcançar o dono",
+   "bot": "Leandro",
+   "de": [
+    299,
+    132,
+    -18
+   ],
+   "para": [
+    380,
+    83
+   ],
+   "corrida": {
+    "id": "cr1",
+    "dg": "montanha",
+    "acabou": false,
+    "cla": null,
+    "tFim": null,
+    "membros": [
+     "Keingeam@dentro",
+     "Leandro@dentro"
+    ]
+   },
+   "corridaTime": null,
+   "time": {
+    "lider": "keingeam",
+    "membros": [
+     "keingeam"
+    ]
+   },
+   "caverna": {
+    "desde": 3652.899999997773
+   },
+   "fase": "seguir",
+   "av": null,
+   "dgCla": null,
+   "segue": null,
+   "viagem": {
+    "x": 0,
+    "z": 0
+   },
+   "fn": null,
+   "lider": {
+    "nome": "Leandro",
+    "x": 299,
+    "z": 132,
+    "y": -18,
+    "corrida": "cr1",
+    "caverna": {
+     "desde": 3652.899999997773
+    }
+   },
+   "dgClaHoje": null
+  },
+  {
+   "dia": 1,
+   "hora": "01:05:10",
+   "n": 3,
+   "motivo": "dungeon: alcançar o dono",
+   "bot": "Leandro",
+   "de": [
+    305,
+    139,
+    -18
+   ],
+   "para": [
+    291,
+    127
+   ],
+   "corrida": {
+    "id": "cr1",
+    "dg": "montanha",
+    "acabou": false,
+    "cla": null,
+    "tFim": null,
+    "membros": [
+     "Keingeam@dentro",
+     "Leandro@dentro"
+    ]
+   },
+   "corridaTime": null,
+   "time": {
+    "lider": "keingeam",
+    "membros": [
+     "keingeam"
+    ]
+   },
+   "caverna": {
+    "desde": 3652.899999997773
+   },
+   "fase": "seguir",
+   "av": null,
+   "dgCla": null,
+   "segue": null,
+   "viagem": null,
+   "fn": null,
+   "lider": {
+    "nome": "Leandro",
+    "x": 305,
+    "z": 139,
+    "y": -18,
+    "corrida": "cr1",
+    "caverna": {
+     "desde": 3652.899999997773
+    }
+   },
+   "dgClaHoje": null
+  }
+ ],
+ "dungeons": [
+  {
+   "dia": 1,
+   "hora": "01:08",
+   "cla": "chama2",
+   "n": "Sons of the Forge",
+   "dg": "montanha",
+   "seg": 486,
+   "ok": true,
+   "itens": [
+    {
+     "k": "reliquia_epica",
+     "n": 1,
+     "r": 2
+    },
+    {
+     "k": "colar",
+     "n": 1,
+     "r": 1
+    },
+    {
+     "k": "pocao",
+     "n": 2,
+     "r": -1
+    },
+    {
+     "k": "selo_raro",
+     "n": 1,
+     "r": -1
+    }
+   ],
+   "grupo": null,
+   "nvs": []
+  },
+  {
+   "dia": 1,
+   "hora": "11:57",
+   "cla": "geada",
+   "n": "Frost Wolves",
+   "dg": "montanha",
+   "seg": 329,
+   "ok": true,
+   "itens": [
+    {
+     "k": "reliquia_epica",
+     "n": 1,
+     "r": 2
+    },
+    {
+     "k": "capa",
+     "n": 1,
+     "r": 1
+    },
+    {
+     "k": "pocao",
+     "n": 4,
+     "r": -1
+    },
+    {
+     "k": "selo_raro",
+     "n": 1,
+     "r": -1
+    }
+   ],
+   "grupo": 1,
+   "nvs": [
+    48
+   ]
+  },
+  {
+   "dia": 1,
+   "hora": "16:52",
+   "cla": "chama3",
+   "n": "Crimson Embers",
+   "dg": "montanha",
+   "seg": 291,
+   "ok": true,
+   "itens": [
+    {
+     "k": "reliquia_epica",
+     "n": 1,
+     "r": 2
+    },
+    {
+     "k": "capa",
+     "n": 1,
+     "r": 1
+    },
+    {
+     "k": "pocao",
+     "n": 2,
+     "r": -1
+    },
+    {
+     "k": "selo_epico",
+     "n": 1,
+     "r": -1
+    },
+    {
+     "k": "tomo",
+     "n": 1,
+     "r": -1
+    }
+   ],
+   "grupo": 1,
+   "nvs": [
+    44
+   ]
+  }
+ ],
+ "diarioDgRaid": [
+  {
+   "dia": 1,
+   "hora": "11:48",
+   "id": "gael",
+   "o": "dungeon",
+   "txt": "dungeon do clã: Fenda do Warrok (Nv 20), com 0 do clã"
+  },
+  {
+   "dia": 1,
+   "hora": "16:38",
+   "id": "kael",
+   "o": "dungeon",
+   "txt": "dungeon do clã: ainda sem passe nem material para o nível 52"
+  },
+  {
+   "dia": 1,
+   "hora": "16:39",
+   "id": "varek",
+   "o": "dungeon",
+   "txt": "dungeon do clã: ainda sem passe nem material para o nível 49"
+  },
+  {
+   "dia": 1,
+   "hora": "16:46",
+   "id": "leandro",
+   "o": "dungeon",
+   "txt": "dungeon do clã: ainda sem passe nem material para o nível 52"
+  },
+  {
+   "dia": 1,
+   "hora": "16:47",
+   "id": "renata",
+   "o": "dungeon",
+   "txt": "dungeon do clã: Fenda do Warrok (Nv 20), com 0 do clã, atrás de pedra Épica"
+  },
+  {
+   "dia": 1,
+   "hora": "17:56",
+   "id": "dario",
+   "o": "dungeon",
+   "txt": "dungeon do clã: ainda sem passe nem material para o nível 52"
+  },
+  {
+   "dia": 1,
+   "hora": "20:00",
+   "id": "dario",
+   "o": "raid",
+   "txt": "raid do dia: Chifre-de-Ferro (Nv 48), com o meu lado"
+  },
+  {
+   "dia": 1,
+   "hora": "20:00",
+   "id": "gael",
+   "o": "raid",
+   "txt": "raid do dia: Mandíbula Velha (Nv 42), com o meu lado"
+  },
+  {
+   "dia": 1,
+   "hora": "20:00",
+   "id": "kael",
+   "o": "raid",
+   "txt": "raid do dia: Mandíbula Velha (Nv 42), com o meu lado"
+  },
+  {
+   "dia": 1,
+   "hora": "20:00",
+   "id": "varek",
+   "o": "raid",
+   "txt": "raid do dia: Mandíbula Velha (Nv 42), com o meu lado"
+  },
+  {
+   "dia": 1,
+   "hora": "20:00",
+   "id": "leandro",
+   "o": "raid",
+   "txt": "raid do dia: Chifre-de-Ferro (Nv 48), com o meu lado"
+  },
+  {
+   "dia": 1,
+   "hora": "20:00",
+   "id": "renata",
+   "o": "raid",
+   "txt": "raid do dia: Chifre-de-Ferro (Nv 48), com o meu lado"
+  }
+ ],
+ "raidDia": {
+  "1": {
+   "chama": {
+    "membrosMax": 3,
+    "chegaramMax": 3,
+    "alvos": [
+     "Chifre-de-Ferro Nv 48"
+    ],
+    "atacou": true,
+    "feita": false
+   },
+   "geada": {
+    "membrosMax": 3,
+    "chegaramMax": 3,
+    "alvos": [
+     "Mandíbula Velha Nv 42"
+    ],
+    "atacou": true,
+    "feita": false
+   }
+  },
+  "2": {
+   "chama": {
+    "membrosMax": 3,
+    "chegaramMax": 1,
+    "alvos": [
+     "Chifre-de-Ferro Nv 48"
+    ],
+    "atacou": true,
+    "feita": false
+   },
+   "geada": {
+    "membrosMax": 3,
+    "chegaramMax": 3,
+    "alvos": [
+     "Mandíbula Velha Nv 42"
+    ],
+    "atacou": true,
+    "feita": false
+   }
+  }
+ },
+ "tele": [
+  {
+   "dia": "2026-11-15",
+   "total": 18,
+   "bots": {
+    "Leandro": 11,
+    "Dario": 1,
+    "Kael": 3,
+    "Gael": 2,
+    "Varek": 1
+   },
+   "motivos": {
+    "parede": 2,
+    "missão de aliado: todos vão ao começo": 2,
+    "dungeon: alcançar o dono": 9,
+    "destrava: degrau": 5
+   },
+   "pontos": [
+    {
+     "x": 300,
+     "z": 130,
+     "n": 2,
+     "bots": {
+      "Leandro": 2
+     },
+     "obst": {
+      "morro/barranco": 2
+     }
+    },
+    {
+     "x": 300,
+     "z": 140,
+     "n": 2,
+     "bots": {
+      "Leandro": 2
+     },
+     "obst": {
+      "sem obstáculo à vista": 2
+     }
+    },
+    {
+     "x": 310,
+     "z": 140,
+     "n": 2,
+     "bots": {
+      "Leandro": 2
+     },
+     "obst": {
+      "morro/barranco": 2
+     }
+    },
+    {
+     "x": 1450,
+     "z": 40,
+     "n": 2,
+     "bots": {
+      "Kael": 2
+     },
+     "obst": {
+      "sem obstáculo à vista": 2
+     }
+    },
+    {
+     "x": 0,
+     "z": 140,
+     "n": 1,
+     "bots": {
+      "Leandro": 1
+     },
+     "obst": {
+      "árvore/casa/obstáculo": 1
+     }
+    },
+    {
+     "x": 160,
+     "z": 60,
+     "n": 1,
+     "bots": {
+      "Dario": 1
+     },
+     "obst": {
+      "parado": 1
+     }
+    },
+    {
+     "x": 150,
+     "z": -30,
+     "n": 1,
+     "bots": {
+      "Leandro": 1
+     },
+     "obst": {
+      "parado": 1
+     }
+    },
+    {
+     "x": 400,
+     "z": 60,
+     "n": 1,
+     "bots": {
+      "Leandro": 1
+     },
+     "obst": {
+      "sem obstáculo à vista": 1
+     }
+    },
+    {
+     "x": 320,
+     "z": 140,
+     "n": 1,
+     "bots": {
+      "Leandro": 1
+     },
+     "obst": {
+      "morro/barranco": 1
+     }
+    },
+    {
+     "x": 290,
+     "z": 130,
+     "n": 1,
+     "bots": {
+      "Leandro": 1
+     },
+     "obst": {
+      "morro/barranco": 1
+     }
+    },
+    {
+     "x": 290,
+     "z": 660,
+     "n": 1,
+     "bots": {
+      "Kael": 1
+     },
+     "obst": {
+      "morro/barranco": 1
+     }
+    },
+    {
+     "x": 1540,
+     "z": 20,
+     "n": 1,
+     "bots": {
+      "Gael": 1
+     },
+     "obst": {
+      "sem obstáculo à vista": 1
+     }
+    },
+    {
+     "x": 1450,
+     "z": 30,
+     "n": 1,
+     "bots": {
+      "Varek": 1
+     },
+     "obst": {
+      "morro/barranco": 1
+     }
+    },
+    {
+     "x": 400,
+     "z": 50,
+     "n": 1,
+     "bots": {
+      "Gael": 1
+     },
+     "obst": {
+      "sem obstáculo à vista": 1
+     }
+    }
+   ],
+   "ultimos": [
+    {
+     "h": "00:13",
+     "bot": "Leandro",
+     "motivo": "parede",
+     "obst": "árvore/casa/obstáculo",
+     "de": [
+      -1,
+      139
+     ],
+     "para": [
+      1,
+      138
+     ]
+    },
+    {
+     "h": "00:19",
+     "bot": "Dario",
+     "motivo": "missão de aliado: todos vão ao começo",
+     "obst": "parado",
+     "de": [
+      163,
+      56
+     ],
+     "para": [
+      163,
+      56
+     ]
+    },
+    {
+     "h": "01:00",
+     "bot": "Leandro",
+     "motivo": "missão de aliado: todos vão ao começo",
+     "obst": "parado",
+     "de": [
+      147,
+      -26
+     ],
+     "para": [
+      147,
+      -26
+     ]
+    },
+    {
+     "h": "01:03",
+     "bot": "Leandro",
+     "motivo": "dungeon: alcançar o dono",
+     "obst": "sem obstáculo à vista",
+     "de": [
+      398,
+      60
+     ],
+     "para": [
+      378,
+      92
+     ]
+    },
+    {
+     "h": "01:04",
+     "bot": "Leandro",
+     "motivo": "dungeon: alcançar o dono",
+     "obst": "morro/barranco",
+     "de": [
+      299,
+      132
+     ],
+     "para": [
+      380,
+      83
+     ]
+    },
+    {
+     "h": "01:05",
+     "bot": "Leandro",
+     "motivo": "dungeon: alcançar o dono",
+     "obst": "sem obstáculo à vista",
+     "de": [
+      305,
+      139
+     ],
+     "para": [
+      291,
+      127
+     ]
+    },
+    {
+     "h": "01:05",
+     "bot": "Leandro",
+     "motivo": "dungeon: alcançar o dono",
+     "obst": "morro/barranco",
+     "de": [
+      303,
+      135
+     ],
+     "para": [
+      382,
+      81
+     ]
+    },
+    {
+     "h": "01:06",
+     "bot": "Leandro",
+     "motivo": "dungeon: alcançar o dono",
+     "obst": "morro/barranco",
+     "de": [
+      316,
+      142
+     ],
+     "para": [
+      291,
+      127
+     ]
+    },
+    {
+     "h": "01:06",
+     "bot": "Leandro",
+     "motivo": "dungeon: alcançar o dono",
+     "obst": "morro/barranco",
+     "de": [
+      309,
+      139
+     ],
+     "para": [
+      376,
+      89
+     ]
+    },
+    {
+     "h": "01:07",
+     "bot": "Leandro",
+     "motivo": "dungeon: alcançar o dono",
+     "obst": "morro/barranco",
+     "de": [
+      295,
+      129
+     ],
+     "para": [
+      286,
+      112
+     ]
+    },
+    {
+     "h": "01:08",
+     "bot": "Leandro",
+     "motivo": "dungeon: alcançar o dono",
+     "obst": "morro/barranco",
+     "de": [
+      314,
+      143
+     ],
+     "para": [
+      371,
+      96
+     ]
+    },
+    {
+     "h": "01:08",
+     "bot": "Leandro",
+     "motivo": "dungeon: alcançar o dono",
+     "obst": "sem obstáculo à vista",
+     "de": [
+      305,
+      139
+     ],
+     "para": [
+      290,
+      127
+     ]
+    },
+    {
+     "h": "01:13",
+     "bot": "Kael",
+     "motivo": "destrava: degrau",
+     "obst": "morro/barranco",
+     "de": [
+      293,
+      656
+     ],
+     "para": [
+      289,
+      656
+     ]
+    },
+    {
+     "h": "05:36",
+     "bot": "Gael",
+     "motivo": "destrava: degrau",
+     "obst": "sem obstáculo à vista",
+     "de": [
+      1543,
+      20
+     ],
+     "para": [
+      1548,
+      -28
+     ]
+    },
+    {
+     "h": "06:58",
+     "bot": "Kael",
+     "motivo": "destrava: degrau",
+     "obst": "sem obstáculo à vista",
+     "de": [
+      1454,
+      36
+     ],
+     "para": [
+      1447,
+      32
+     ]
+    },
+    {
+     "h": "06:58",
+     "bot": "Kael",
+     "motivo": "destrava: degrau",
+     "obst": "sem obstáculo à vista",
+     "de": [
+      1451,
+      45
+     ],
+     "para": [
+      1445,
+      32
+     ]
+    },
+    {
+     "h": "10:52",
+     "bot": "Varek",
+     "motivo": "destrava: degrau",
+     "obst": "morro/barranco",
+     "de": [
+      1450,
+      32
+     ],
+     "para": [
+      1447,
+      32
+     ]
+    },
+    {
+     "h": "11:55",
+     "bot": "Gael",
+     "motivo": "parede",
+     "obst": "sem obstáculo à vista",
+     "de": [
+      398,
+      53
+     ],
+     "para": [
+      398,
+      67
+     ]
+    }
+   ]
+  }
+ ],
+ "porDia": [
+  {
+   "dia": 1,
+   "clas": [
+    {
+     "id": "geada",
+     "nome": "Frost Wolves",
+     "cidade": {
+      "x": 142,
+      "z": 573,
+      "era": 1,
+      "nome": "Acampamento",
+      "zona": "segura",
+      "raio": 30,
+      "pr": [
+       {
+        "t": "armazem",
+        "x": 162,
+        "z": 573,
+        "r": 3,
+        "obra": 0
+       },
+       {
+        "t": "lenhador",
+        "x": 130,
+        "z": 575,
+        "r": 1,
+        "obra": 1
+       }
+      ],
+      "falta": "Para a Era Aldeia falta: casas 0/2, lenhador, pedreira",
+      "req": [
+       [
+        "Casas 0/2",
+        0,
+        "casa",
+        0,
+        2
+       ],
+       [
+        "Lenhador",
+        0,
+        "lenhador",
+        0,
+        1
+       ],
+       [
+        "Pedreira",
+        0,
+        "pedreira",
+        0,
+        1
+       ]
+      ],
+      "nb": 1,
+      "rb": [],
+      "fm": [],
+      "teto": 50
+     },
+     "raca": "geada",
+     "nv": 1,
+     "cofre": 0,
+     "recrutas": 0,
+     "contrataMin": -1410,
+     "cofreBaixo": false,
+     "carNao": "sem carrinho",
+     "carMat": {
+      "lenha": "5/30",
+      "barra_ferro": "2+14/6",
+      "barra_cobre": "7+3/4",
+      "couro": "12/4"
+     },
+     "log": [
+      {
+       "t": 1794749958700,
+       "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Lobos (Vael)",
+       "v": 0
+      },
+      {
+       "t": 1794750558800,
+       "txt": "O líder desistiu da revanche e mudou de campo",
+       "v": 0
+      },
+      {
+       "t": 1794750639200,
+       "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Golens (Vael)",
+       "v": 0
+      },
+      {
+       "t": 1794751239300,
+       "txt": "O líder desistiu da revanche e mudou de campo",
+       "v": 0
+      },
+      {
+       "t": 1794766200200,
+       "txt": "20 de material do Baú do Clã entregue na Casa do Governador",
+       "v": 0
+      },
+      {
+       "t": 1794787860200,
+       "txt": "30 de material do Baú do Clã entregue na obra (Lenhador)",
+       "v": 0
+      }
+     ],
+     "rotasStats": [],
+     "comb": {
+      "livres": 149,
+      "galoes": 0,
+      "tanque": 0,
+      "carvao": 0,
+      "lenha": 5,
+      "milho": 0,
+      "milhoLivre": 0,
+      "quer": 0,
+      "alcance": 0,
+      "pede": null,
+      "rota": null,
+      "terra": 1
+     },
+     "caravana": null,
+     "membros": [
+      {
+       "id": "gael",
+       "nome": "Gael",
+       "papel": "lider",
+       "nv": 50,
+       "ouro": 3893,
+       "vigor": 13,
+       "fn": null,
+       "r": null,
+       "status": null,
+       "fase": "pensar",
+       "av": {
+        "fase": "descansar",
+        "campo": null,
+        "nvCampo": null,
+        "k": null
+       },
+       "vigorAgora": 13,
+       "levar": null,
+       "coleta": null,
+       "eq": {
+        "r": [
+         3,
+         5,
+         0,
+         0,
+         0
+        ],
+        "reforco": 2.5
+       }
+      }
+     ],
+     "subir": "Para a Era Aldeia falta: casas 0/2, lenhador, pedreira",
+     "bau": {
+      "minerio_cobre": 10,
+      "minerio_ferro": 42,
+      "pedra": 70,
+      "alma_chama": 13,
+      "barra_ferro": 2,
+      "lenha": 5,
+      "barra_cobre": 4
+     },
+     "carrinho": 0
+    },
+    {
+     "id": "chama",
+     "nome": "Flame Guard",
+     "cidade": {
+      "x": 39,
+      "z": -100,
+      "era": 1,
+      "nome": "Acampamento",
+      "zona": "segura",
+      "raio": 30,
+      "pr": [
+       {
+        "t": "armazem",
+        "x": 59,
+        "z": -100,
+        "r": 3,
+        "obra": 0
+       },
+       {
+        "t": "lenhador",
+        "x": 27,
+        "z": -98,
+        "r": 1,
+        "obra": 1
+       }
+      ],
+      "falta": "Para a Era Aldeia falta: casas 0/2, lenhador, pedreira",
+      "req": [
+       [
+        "Casas 0/2",
+        0,
+        "casa",
+        0,
+        2
+       ],
+       [
+        "Lenhador",
+        0,
+        "lenhador",
+        0,
+        1
+       ],
+       [
+        "Pedreira",
+        0,
+        "pedreira",
+        0,
+        1
+       ]
+      ],
+      "nb": 1,
+      "rb": [],
+      "fm": [],
+      "teto": 50
+     },
+     "raca": "chama",
+     "nv": 1,
+     "cofre": 0,
+     "recrutas": 0,
+     "contrataMin": -1410,
+     "cofreBaixo": false,
+     "carNao": "sem carrinho",
+     "carMat": {
+      "lenha": "37/30",
+      "barra_ferro": "0+6/6",
+      "barra_cobre": "4+5/4",
+      "couro": "12/4"
+     },
+     "log": [
+      {
+       "t": 1794755530000,
+       "txt": "O líder desistiu da revanche e mudou de campo",
+       "v": 0
+      },
+      {
+       "t": 1794763620200,
+       "txt": "8 de material do Baú do Clã entregue na obra (Lenhador)",
+       "v": 0
+      },
+      {
+       "t": 1794766560200,
+       "txt": "16 de material do Baú do Clã entregue na obra (Lenhador)",
+       "v": 0
+      },
+      {
+       "t": 1794778800200,
+       "txt": "2 de material do Baú do Clã entregue na obra (Lenhador)",
+       "v": 0
+      },
+      {
+       "t": 1794781440200,
+       "txt": "2 de material do Baú do Clã entregue na obra (Lenhador)",
+       "v": 0
+      },
+      {
+       "t": 1794790680200,
+       "txt": "2 de material do Baú do Clã entregue na obra (Lenhador)",
+       "v": 0
+      }
+     ],
+     "rotasStats": [],
+     "comb": {
+      "livres": 148,
+      "galoes": 0,
+      "tanque": 0,
+      "carvao": 0,
+      "lenha": 31,
+      "milho": 0,
+      "milhoLivre": 0,
+      "quer": 0,
+      "alcance": 0,
+      "pede": 2653,
+      "rota": "m_lenha>m_metal",
+      "terra": 1
+     },
+     "caravana": null,
+     "membros": [
+      {
+       "id": "dario",
+       "nome": "Dario",
+       "papel": "lider",
+       "nv": 53,
+       "ouro": 3972,
+       "vigor": 21,
+       "fn": null,
+       "r": null,
+       "status": null,
+       "fase": "pensar",
+       "av": {
+        "fase": "descansar",
+        "campo": null,
+        "nvCampo": null,
+        "k": null
+       },
+       "vigorAgora": 21,
+       "levar": null,
+       "coleta": null,
+       "eq": {
+        "r": [
+         0,
+         8,
+         0,
+         0,
+         0
+        ],
+        "reforco": 2.6
+       }
+      }
+     ],
+     "subir": "Para a Era Aldeia falta: casas 0/2, lenhador, pedreira",
+     "bau": {
+      "minerio_cobre": 16,
+      "minerio_ferro": 20,
+      "lenha": 31,
+      "alma_geada": 13,
+      "pedra": 46,
+      "barra_cobre": 4
+     },
+     "carrinho": 0
+    },
+    {
+     "id": "geada2",
+     "nome": "Gray Blades",
+     "cidade": {
+      "x": 12,
+      "z": 508,
+      "era": 1,
+      "nome": "Acampamento",
+      "zona": "segura",
+      "raio": 30,
+      "pr": [
+       {
+        "t": "armazem",
+        "x": 32,
+        "z": 508,
+        "r": 3,
+        "obra": 0
+       }
+      ],
+      "falta": "Para a Era Aldeia falta: casas 0/2, lenhador, pedreira",
+      "req": [
+       [
+        "Casas 0/2",
+        0,
+        "casa",
+        0,
+        2
+       ],
+       [
+        "Lenhador",
+        0,
+        "lenhador",
+        0,
+        1
+       ],
+       [
+        "Pedreira",
+        0,
+        "pedreira",
+        0,
+        1
+       ]
+      ],
+      "nb": 1,
+      "rb": [],
+      "fm": [],
+      "teto": 50
+     },
+     "raca": "geada",
+     "nv": 1,
+     "cofre": 0,
+     "recrutas": 0,
+     "contrataMin": -1410,
+     "cofreBaixo": false,
+     "carNao": "sem carrinho",
+     "carMat": {
+      "lenha": "0/30",
+      "barra_ferro": "0+31/6",
+      "barra_cobre": "0+7/4",
+      "couro": "12/4"
+     },
+     "log": [
+      {
+       "t": 1794721800000,
+       "txt": "4 de material do Baú do Clã entregue na Casa do Governador",
+       "v": 0
+      },
+      {
+       "t": 1794724380000,
+       "txt": "23 de material do Baú do Clã entregue na Casa do Governador",
+       "v": 0
+      },
+      {
+       "t": 1794737399450,
+       "txt": "O líder chamou o clã todo para a revanche em Campo dos Golens e Imps (Vael)",
+       "v": 0
+      },
+      {
+       "t": 1794737999700,
+       "txt": "O líder desistiu da revanche e mudou de campo",
+       "v": 0
+      },
+      {
+       "t": 1794747415700,
+       "txt": "O líder chamou o clã todo para a revanche em Campo dos Lobos e Golens (Vael)",
+       "v": 0
+      },
+      {
+       "t": 1794748015800,
+       "txt": "O líder desistiu da revanche e mudou de campo",
+       "v": 0
+      }
+     ],
+     "rotasStats": [],
+     "comb": {
+      "livres": 150,
+      "galoes": 0,
+      "tanque": 0,
+      "carvao": 0,
+      "lenha": 0,
+      "milho": 0,
+      "milhoLivre": 0,
+      "quer": 0,
+      "alcance": 0,
+      "pede": 2674,
+      "rota": "m_pedra>m_metal",
+      "terra": 1
+     },
+     "caravana": null,
+     "membros": [
+      {
+       "id": "kael",
+       "nome": "Kael",
+       "papel": "lider",
+       "nv": 52,
+       "ouro": 4098,
+       "vigor": 15,
+       "fn": null,
+       "r": null,
+       "status": null,
+       "fase": "pensar",
+       "av": {
+        "fase": "descansar",
+        "campo": null,
+        "nvCampo": null,
+        "k": null
+       },
+       "vigorAgora": 15,
+       "levar": null,
+       "coleta": null,
+       "eq": {
+        "r": [
+         3,
+         5,
+         0,
+         0,
+         0
+        ],
+        "reforco": 2.5
+       }
+      }
+     ],
+     "subir": "Para a Era Aldeia falta: casas 0/2, lenhador, pedreira",
+     "bau": {
+      "minerio_cobre": 22,
+      "minerio_ferro": 95,
+      "alma_chama": 20,
+      "pedra": 68
+     },
+     "carrinho": 0
+    },
+    {
+     "id": "geada3",
+     "nome": "Ice Ravens",
+     "cidade": {
+      "x": 145,
+      "z": 655,
+      "era": 1,
+      "nome": "Acampamento",
+      "zona": "segura",
+      "raio": 30,
+      "pr": [
+       {
+        "t": "armazem",
+        "x": 165,
+        "z": 655,
+        "r": 3,
+        "obra": 0
+       },
+       {
+        "t": "lenhador",
+        "x": 133,
+        "z": 657,
+        "r": 1,
+        "obra": 0
+       },
+       {
+        "t": "pedreira",
+        "x": 140,
+        "z": 644,
+        "r": 0,
+        "obra": 0
+       },
+       {
+        "t": "casa",
+        "x": 148,
+        "z": 643,
+        "r": 0,
+        "obra": 2
+       }
+      ],
+      "falta": "Para a Era Aldeia falta: casas 0/2",
+      "req": [
+       [
+        "Casas 0/2",
+        0,
+        "casa",
+        0,
+        2
+       ],
+       [
+        "Lenhador",
+        1,
+        "lenhador",
+        1,
+        1
+       ],
+       [
+        "Pedreira",
+        1,
+        "pedreira",
+        1,
+        1
+       ]
+      ],
+      "nb": 1,
+      "rb": [],
+      "fm": [
+       [
+        "lenhador",
+        "lenha",
+        5,
+        0
+       ],
+       [
+        "pedreira",
+        "pedra",
+        5,
+        0
+       ]
+      ],
+      "teto": 50
+     },
+     "raca": "geada",
+     "nv": 1,
+     "cofre": 0,
+     "recrutas": 0,
+     "contrataMin": -1410,
+     "cofreBaixo": false,
+     "carNao": "líder sem vigor",
+     "carMat": null,
+     "log": [
+      {
+       "t": 1794777600200,
+       "txt": "22 de material do Baú do Clã entregue na obra (Pedreira)",
+       "v": 0
+      },
+      {
+       "t": 1794781140200,
+       "txt": "5 de material do Baú do Clã entregue na obra (Pedreira)",
+       "v": 0
+      },
+      {
+       "t": 1794781680200,
+       "txt": "3 de material do Baú do Clã entregue na obra (Pedreira)",
+       "v": 0
+      },
+      {
+       "t": 1794788400200,
+       "txt": "O líder fez um carrinho de carga",
+       "v": 0
+      },
+      {
+       "t": 1794792000200,
+       "txt": "16 de material do Baú do Clã entregue na obra (Casa de madeira)",
+       "v": 0
+      },
+      {
+       "t": 1794795540200,
+       "txt": "4 de material do Baú do Clã entregue na obra (Casa de madeira)",
+       "v": 0
+      }
+     ],
+     "rotasStats": [],
+     "comb": {
+      "livres": 150,
+      "galoes": 0,
+      "tanque": 0,
+      "carvao": 0,
+      "lenha": 44,
+      "milho": 0,
+      "milhoLivre": 0,
+      "quer": 0,
+      "alcance": 320,
+      "pede": 3424,
+      "rota": "m_lenha>m_metal",
+      "terra": 1
+     },
+     "caravana": null,
+     "membros": [
+      {
+       "id": "varek",
+       "nome": "Varek",
+       "papel": "lider",
+       "nv": 50,
+       "ouro": 4568,
+       "vigor": 4,
+       "fn": null,
+       "r": null,
+       "status": null,
+       "fase": "pensar",
+       "av": {
+        "fase": "descansar",
+        "campo": null,
+        "nvCampo": null,
+        "k": null
+       },
+       "vigorAgora": 4,
+       "levar": null,
+       "coleta": null,
+       "eq": {
+        "r": [
+         3,
+         5,
+         0,
+         0,
+         0
+        ],
+        "reforco": 1.3
+       }
+      }
+     ],
+     "subir": "Para a Era Aldeia falta: casas 0/2",
+     "bau": {
+      "minerio_cobre": 3,
+      "minerio_ferro": 2,
+      "alma_chama": 12,
+      "lenha": 44,
+      "pedra": 50
+     },
+     "carrinho": 1
+    },
+    {
+     "id": "geada4",
+     "nome": "Winter Fangs",
+     "cidade": {
+      "x": 73,
+      "z": 399,
+      "zona": "segura",
+      "raio": 30,
+      "usa": 30,
+      "predios": 1,
+      "totem": "não tem",
+      "falta": [
+       "Casas 0/2",
+       "Lenhador",
+       "Pedreira"
+      ],
+      "pr": {
+       "armazem": 1
+      },
+      "obras": {},
+      "guardados": {},
+      "junto": {},
+      "bau": {}
+     },
+     "raca": "geada",
+     "nv": 1,
+     "cofre": 0,
+     "recrutas": 0,
+     "contrataMin": null,
+     "cofreBaixo": false,
+     "carNao": null,
+     "carMat": null,
+     "log": [],
+     "rotasStats": [],
+     "comb": null,
+     "caravana": null,
+     "membros": []
+    },
+    {
+     "id": "geada5",
+     "nome": "Blizzard Claws",
+     "cidade": {
+      "x": 101,
+      "z": 727,
+      "zona": "segura",
+      "raio": 30,
+      "usa": 30,
+      "predios": 1,
+      "totem": "não tem",
+      "falta": [
+       "Casas 0/2",
+       "Lenhador",
+       "Pedreira"
+      ],
+      "pr": {
+       "armazem": 1
+      },
+      "obras": {},
+      "guardados": {},
+      "junto": {},
+      "bau": {}
+     },
+     "raca": "geada",
+     "nv": 1,
+     "cofre": 0,
+     "recrutas": 0,
+     "contrataMin": null,
+     "cofreBaixo": false,
+     "carNao": null,
+     "carMat": null,
+     "log": [],
+     "rotasStats": [],
+     "comb": null,
+     "caravana": null,
+     "membros": []
+    },
+    {
+     "id": "geada6",
+     "nome": "Northern Hammers",
+     "cidade": {
+      "x": 158,
+      "z": 389,
+      "zona": "segura",
+      "raio": 30,
+      "usa": 30,
+      "predios": 1,
+      "totem": "não tem",
+      "falta": [
+       "Casas 0/2",
+       "Lenhador",
+       "Pedreira"
+      ],
+      "pr": {
+       "armazem": 1
+      },
+      "obras": {},
+      "guardados": {},
+      "junto": {},
+      "bau": {}
+     },
+     "raca": "geada",
+     "nv": 1,
+     "cofre": 0,
+     "recrutas": 0,
+     "contrataMin": null,
+     "cofreBaixo": false,
+     "carNao": null,
+     "carMat": null,
+     "log": [],
+     "rotasStats": [],
+     "comb": null,
+     "caravana": null,
+     "membros": []
+    },
+    {
+     "id": "chama2",
+     "nome": "Sons of the Forge",
+     "cidade": {
+      "x": -106,
+      "z": 67,
+      "era": 1,
+      "nome": "Acampamento",
+      "zona": "segura",
+      "raio": 30,
+      "pr": [
+       {
+        "t": "armazem",
+        "x": -86,
+        "z": 67,
+        "r": 3,
+        "obra": 0
+       },
+       {
+        "t": "lenhador",
+        "x": -118,
+        "z": 69,
+        "r": 1,
+        "obra": 3,
+        "f": {
+         "madeira": 17
+        }
+       }
+      ],
+      "falta": "Para a Era Aldeia falta: casas 0/2, lenhador, pedreira",
+      "req": [
+       [
+        "Casas 0/2",
+        0,
+        "casa",
+        0,
+        2
+       ],
+       [
+        "Lenhador",
+        0,
+        "lenhador",
+        0,
+        1
+       ],
+       [
+        "Pedreira",
+        0,
+        "pedreira",
+        0,
+        1
+       ]
+      ],
+      "nb": 1,
+      "rb": [],
+      "fm": [],
+      "teto": 50
+     },
+     "raca": "chama",
+     "nv": 1,
+     "cofre": 0,
+     "recrutas": 0,
+     "contrataMin": -1410,
+     "cofreBaixo": false,
+     "carNao": "sem carrinho",
+     "carMat": {
+      "lenha": "0/30",
+      "barra_ferro": "0+24/6",
+      "barra_cobre": "4+0/4",
+      "couro": "12/4"
+     },
+     "log": [
+      {
+       "t": 1794741860950,
+       "txt": "O líder desistiu da revanche e mudou de campo",
+       "v": 0
+      },
+      {
+       "t": 1794743340200,
+       "txt": "30 de material do Baú do Clã entregue na Casa do Governador",
+       "v": 0
+      },
+      {
+       "t": 1794748595700,
+       "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Lobos (Vael)",
+       "v": 0
+      },
+      {
+       "t": 1794749195800,
+       "txt": "O líder desistiu da revanche e mudou de campo",
+       "v": 0
+      },
+      {
+       "t": 1794765000200,
+       "txt": "30 de material do Baú do Clã entregue na Casa do Governador",
+       "v": 0
+      },
+      {
+       "t": 1794786660200,
+       "txt": "13 de material do Baú do Clã entregue na obra (Lenhador)",
+       "v": 0
+      }
+     ],
+     "rotasStats": [],
+     "comb": {
+      "livres": 150,
+      "galoes": 0,
+      "tanque": 0,
+      "carvao": 0,
+      "lenha": 0,
+      "milho": 0,
+      "milhoLivre": 0,
+      "quer": 0,
+      "alcance": 0,
+      "pede": null,
+      "rota": null,
+      "terra": 1
+     },
+     "caravana": null,
+     "membros": [
+      {
+       "id": "leandro",
+       "nome": "Leandro",
+       "papel": "lider",
+       "nv": 52,
+       "ouro": 4812,
+       "vigor": 17,
+       "fn": null,
+       "r": null,
+       "status": null,
+       "fase": "pensar",
+       "av": {
+        "fase": "descansar",
+        "campo": null,
+        "nvCampo": null,
+        "k": null
+       },
+       "vigorAgora": 17,
+       "levar": null,
+       "coleta": null,
+       "eq": {
+        "r": [
+         2,
+         6,
+         0,
+         0,
+         0
+        ],
+        "reforco": 2.4
+       }
+      }
+     ],
+     "subir": "Para a Era Aldeia falta: casas 0/2, lenhador, pedreira",
+     "bau": {
+      "minerio_cobre": 1,
+      "minerio_ferro": 73,
+      "pedra": 60,
+      "alma_geada": 17,
+      "barra_cobre": 4
+     },
+     "carrinho": 0
+    },
+    {
+     "id": "chama3",
+     "nome": "Crimson Embers",
+     "cidade": {
+      "x": -96,
+      "z": 157,
+      "era": 1,
+      "nome": "Acampamento",
+      "zona": "segura",
+      "raio": 30,
+      "pr": [
+       {
+        "t": "armazem",
+        "x": -76,
+        "z": 157,
+        "r": 3,
+        "obra": 0
+       },
+       {
+        "t": "lenhador",
+        "x": -108,
+        "z": 159,
+        "r": 1,
+        "obra": 0
+       },
+       {
+        "t": "pedreira",
+        "x": -101,
+        "z": 146,
+        "r": 0,
+        "obra": 3
+       }
+      ],
+      "falta": "Para a Era Aldeia falta: casas 0/2, pedreira",
+      "req": [
+       [
+        "Casas 0/2",
+        0,
+        "casa",
+        0,
+        2
+       ],
+       [
+        "Lenhador",
+        1,
+        "lenhador",
+        1,
+        1
+       ],
+       [
+        "Pedreira",
+        0,
+        "pedreira",
+        0,
+        1
+       ]
+      ],
+      "nb": 1,
+      "rb": [],
+      "fm": [
+       [
+        "lenhador",
+        "lenha",
+        5,
+        0
+       ]
+      ],
+      "teto": 50
+     },
+     "raca": "chama",
+     "nv": 1,
+     "cofre": 0,
+     "recrutas": 0,
+     "contrataMin": -1410,
+     "cofreBaixo": false,
+     "carNao": "sem carrinho",
+     "carMat": {
+      "lenha": "21/30",
+      "barra_ferro": "15+0/6",
+      "barra_cobre": "4+4/4",
+      "couro": "1/4"
+     },
+     "log": [
+      {
+       "t": 1794748740200,
+       "txt": "29 de material do Baú do Clã entregue na Casa do Governador",
+       "v": 0
+      },
+      {
+       "t": 1794749668900,
+       "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Golens (Vael)",
+       "v": 0
+      },
+      {
+       "t": 1794750269000,
+       "txt": "O líder desistiu da revanche e mudou de campo",
+       "v": 0
+      },
+      {
+       "t": 1794765000200,
+       "txt": "9 de material do Baú do Clã entregue na Casa do Governador",
+       "v": 0
+      },
+      {
+       "t": 1794786660200,
+       "txt": "30 de material do Baú do Clã entregue na obra (Lenhador)",
+       "v": 0
+      },
+      {
+       "t": 1794797460200,
+       "txt": "30 de material do Baú do Clã entregue na obra (Pedreira)",
+       "v": 0
+      }
+     ],
+     "rotasStats": [],
+     "comb": {
+      "livres": 149,
+      "galoes": 0,
+      "tanque": 0,
+      "carvao": 0,
+      "lenha": 21,
+      "milho": 0,
+      "milhoLivre": 0,
+      "quer": 0,
+      "alcance": 0,
+      "pede": 3778,
+      "rota": "m_metal>m_couro",
+      "terra": 1
+     },
+     "caravana": null,
+     "membros": [
+      {
+       "id": "renata",
+       "nome": "Renata",
+       "papel": "lider",
+       "nv": 45,
+       "ouro": 4575,
+       "vigor": 9,
+       "fn": null,
+       "r": null,
+       "status": null,
+       "fase": "pensar",
+       "av": {
+        "fase": "descansar",
+        "campo": null,
+        "nvCampo": null,
+        "k": null
+       },
+       "vigorAgora": 9,
+       "levar": null,
+       "coleta": null,
+       "eq": {
+        "r": [
+         0,
+         8,
+         0,
+         0,
+         0
+        ],
+        "reforco": 2.9
+       }
+      }
+     ],
+     "subir": "Para a Era Aldeia falta: casas 0/2, pedreira",
+     "bau": {
+      "pedra": 60,
+      "minerio_cobre": 13,
+      "alma_geada": 9,
+      "lenha": 21,
+      "barra_cobre": 4,
+      "barra_ferro": 11
+     },
+     "carrinho": 0
+    },
+    {
+     "id": "chama4",
+     "nome": "Phoenix Wings",
+     "cidade": {
+      "x": -190,
+      "z": 50,
+      "zona": "segura",
+      "raio": 30,
+      "usa": 30,
+      "predios": 1,
+      "totem": "não tem",
+      "falta": [
+       "Casas 0/2",
+       "Lenhador",
+       "Pedreira"
+      ],
+      "pr": {
+       "armazem": 1
+      },
+      "obras": {},
+      "guardados": {},
+      "junto": {},
+      "bau": {}
+     },
+     "raca": "chama",
+     "nv": 1,
+     "cofre": 0,
+     "recrutas": 0,
+     "contrataMin": null,
+     "cofreBaixo": false,
+     "carNao": null,
+     "carMat": null,
+     "log": [],
+     "rotasStats": [],
+     "comb": null,
+     "caravana": null,
+     "membros": []
+    },
+    {
+     "id": "chama5",
+     "nome": "Brazier Keepers",
+     "cidade": {
+      "x": 102,
+      "z": 226,
+      "zona": "segura",
+      "raio": 30,
+      "usa": 30,
+      "predios": 1,
+      "totem": "não tem",
+      "falta": [
+       "Casas 0/2",
+       "Lenhador",
+       "Pedreira"
+      ],
+      "pr": {
+       "armazem": 1
+      },
+      "obras": {},
+      "guardados": {},
+      "junto": {},
+      "bau": {}
+     },
+     "raca": "chama",
+     "nv": 1,
+     "cofre": 0,
+     "recrutas": 0,
+     "contrataMin": null,
+     "cofreBaixo": false,
+     "carNao": null,
+     "carMat": null,
+     "log": [],
+     "rotasStats": [],
+     "comb": null,
+     "caravana": null,
+     "membros": []
+    },
+    {
+     "id": "chama6",
+     "nome": "Valley Torches",
+     "cidade": {
+      "x": 261,
+      "z": 43,
+      "zona": "segura",
+      "raio": 30,
+      "usa": 30,
+      "predios": 1,
+      "totem": "não tem",
+      "falta": [
+       "Casas 0/2",
+       "Lenhador",
+       "Pedreira"
+      ],
+      "pr": {
+       "armazem": 1
+      },
+      "obras": {},
+      "guardados": {},
+      "junto": {},
+      "bau": {}
+     },
+     "raca": "chama",
+     "nv": 1,
+     "cofre": 0,
+     "recrutas": 0,
+     "contrataMin": null,
+     "cofreBaixo": false,
+     "carNao": null,
+     "carMat": null,
+     "log": [],
+     "rotasStats": [],
+     "comb": null,
+     "caravana": null,
+     "membros": []
+    }
+   ]
+  }
+ ],
+ "est": {
+  "dario": {
+   "nome": "Dario",
+   "cla": "chama",
+   "lider": true,
+   "mortes": 3,
+   "mortesClareira": 0,
+   "clareiraS": 8190,
+   "grind": {
+    "2026-11-15": 9787,
+    "2026-11-16": 0
+   },
+   "campos": {
+    "v2(?)": 30,
+    "v33(?)": 30,
+    "v14(?)": 30,
+    "v36(?)": 30,
+    "v75(?)": 60,
+    "v41(?)": 60,
+    "v52(?)": 30,
+    "v1(?)": 30,
+    "v47(?)": 30,
+    "caca4(5)": 120,
+    "caca5(10)": 270,
+    "caca6(10)": 570,
+    "caca7(15)": 840,
+    "caca9(20)": 450,
+    "caca10(25)": 570,
+    "caca11(28)": 720,
+    "c_v1(32)": 3570,
+    "c_v2(35)": 570,
+    "v59(?)": 30,
+    "c_v3(38)": 990,
+    "c_v7(40)": 630,
+    "c_v8(44)": 570,
+    "c_v5(45)": 1590,
+    "p13(?)": 30,
+    "p26(?)": 30,
+    "c_v4(42)": 450,
+    "p33(?)": 30,
+    "c_v9(47)": 2370,
+    "c_v6(48)": 4620,
+    "c_i1(52)": 2070,
+    "v4(?)": 60,
+    "p81(?)": 60,
+    "v32(?)": 30
+   },
+   "desde": 1794711630000,
+   "fases": {
+    "pensar/descansar": 17940,
+    "pensar/-": 390,
+    "pensar/ir": 23490,
+    "pensar/cacar": 21570,
+    "pensar/plantarDia": 630,
+    "seguir/-": 150,
+    "pensar/voltar": 19620,
+    "pensar/escolher": 2430,
+    "pensar/evoluir": 90,
+    "morto": 90
+   }
+  },
+  "gael": {
+   "nome": "Gael",
+   "cla": "geada",
+   "lider": true,
+   "mortes": 1,
+   "mortesClareira": 0,
+   "clareiraS": 2130,
+   "grind": {
+    "2026-11-15": 9787,
+    "2026-11-16": 0
+   },
+   "campos": {
+    "gcaca1(1)": 360,
+    "gcaca2(3)": 360,
+    "gcaca4(5)": 510,
+    "gcaca5(10)": 570,
+    "gcaca7(15)": 270,
+    "gcaca8(15)": 660,
+    "v69(?)": 30,
+    "v56(?)": 30,
+    "v317(?)": 30,
+    "v310(?)": 30,
+    "gcaca9(20)": 690,
+    "v326(?)": 30,
+    "gcaca10(25)": 630,
+    "gcaca11(28)": 660,
+    "caca12(30)": 810,
+    "c_v1(32)": 420,
+    "c_v2(35)": 1110,
+    "c_v3(38)": 450,
+    "c_v7(40)": 4350,
+    "c_v4(42)": 240,
+    "p28(?)": 30,
+    "c_v8(44)": 780,
+    "c_v5(45)": 1440,
+    "v143(?)": 30,
+    "v115(?)": 30,
+    "c_v9(47)": 4590,
+    "c_v6(48)": 1260,
+    "v404(?)": 30,
+    "v146(?)": 30,
+    "v397(?)": 30,
+    "p62(?)": 30,
+    "v329(?)": 30,
+    "v366(?)": 30
+   },
+   "desde": 1794711630000,
+   "fases": {
+    "pensar/descansar": 25500,
+    "pensar/plantarDia": 330,
+    "pensar/ir": 20070,
+    "pensar/cacar": 20580,
+    "pensar/voltar": 16560,
+    "pensar/-": 780,
+    "pensar/escolher": 2550,
+    "morto": 30
+   }
+  },
+  "kael": {
+   "nome": "Kael",
+   "cla": "geada2",
+   "lider": true,
+   "mortes": 3,
+   "mortesClareira": 0,
+   "clareiraS": 2610,
+   "grind": {
+    "2026-11-15": 9787,
+    "2026-11-16": 0
+   },
+   "campos": {
+    "v46(?)": 30,
+    "v75(?)": 60,
+    "v41(?)": 60,
+    "v1(?)": 60,
+    "v33(?)": 30,
+    "v17(?)": 30,
+    "gcaca2(3)": 480,
+    "gcaca4(5)": 180,
+    "gcaca6(10)": 660,
+    "gcaca8(15)": 870,
+    "gcaca7(15)": 330,
+    "gcaca9(20)": 1080,
+    "gcaca10(25)": 900,
+    "gcaca11(28)": 480,
+    "gcaca12(30)": 840,
+    "c_v2(35)": 960,
+    "v319(?)": 30,
+    "c_v3(38)": 1020,
+    "c_v4(42)": 2850,
+    "v94(?)": 30,
+    "v87(?)": 30,
+    "c_v8(44)": 1230,
+    "c_v5(45)": 1260,
+    "v404(?)": 60,
+    "c_v9(47)": 630,
+    "c_v6(48)": 5070,
+    "v407(?)": 30,
+    "c_i1(52)": 1590,
+    "v408(?)": 60,
+    "v366(?)": 30
+   },
+   "desde": 1794711630000,
+   "fases": {
+    "pensar/descansar": 20940,
+    "pensar/-": 180,
+    "pensar/cacar": 20970,
+    "pensar/ir": 24510,
+    "pensar/voltar": 18030,
+    "pensar/plantarDia": 450,
+    "pensar/escolher": 1230,
+    "morto": 90
+   }
+  },
+  "varek": {
+   "nome": "Varek",
+   "cla": "geada3",
+   "lider": true,
+   "mortes": 0,
+   "mortesClareira": 0,
+   "clareiraS": 3180,
+   "grind": {
+    "2026-11-15": 9787,
+    "2026-11-16": 0
+   },
+   "campos": {
+    "v68(?)": 30,
+    "v36(?)": 30,
+    "v75(?)": 60,
+    "v52(?)": 30,
+    "v1(?)": 30,
+    "v47(?)": 60,
+    "v41(?)": 30,
+    "v5(?)": 60,
+    "v17(?)": 30,
+    "gcaca3(5)": 630,
+    "gcaca2(3)": 480,
+    "gcaca6(10)": 150,
+    "gcaca5(10)": 510,
+    "gcaca7(15)": 750,
+    "gcaca8(15)": 240,
+    "gcaca9(20)": 1140,
+    "gcaca10(25)": 1470,
+    "gcaca11(28)": 270,
+    "caca12(30)": 600,
+    "gcaca12(30)": 480,
+    "c_v1(32)": 210,
+    "c_v2(35)": 1020,
+    "p1(?)": 30,
+    "p8(?)": 30,
+    "p9(?)": 60,
+    "c_v3(38)": 1470,
+    "c_v7(40)": 1380,
+    "v317(?)": 60,
+    "c_v8(44)": 750,
+    "c_v4(42)": 4050,
+    "c_v5(45)": 3060,
+    "p47(?)": 30,
+    "c_v9(47)": 480,
+    "c_v6(48)": 330,
+    "v142(?)": 30,
+    "v115(?)": 30,
+    "p89(?)": 30,
+    "p82(?)": 30,
+    "p85(?)": 30,
+    "p109(?)": 30,
+    "p113(?)": 30
+   },
+   "desde": 1794711630000,
+   "fases": {
+    "pensar/ir": 24000,
+    "pensar/-": 3090,
+    "pensar/cacar": 20250,
+    "pensar/descansar": 19920,
+    "pensar/plantarDia": 540,
+    "pensar/voltar": 17190,
+    "pensar/escolher": 1200,
+    "pensar/evoluir": 210
+   }
+  },
+  "leandro": {
+   "nome": "Leandro",
+   "cla": "chama2",
+   "lider": true,
+   "mortes": 2,
+   "mortesClareira": 0,
+   "clareiraS": 28320,
+   "grind": {
+    "2026-11-15": 9787,
+    "2026-11-16": 0
+   },
+   "campos": {
+    "v42(?)": 30,
+    "v2(?)": 60,
+    "v14(?)": 30,
+    "v36(?)": 30,
+    "v52(?)": 30,
+    "v1(?)": 30,
+    "v47(?)": 30,
+    "v75(?)": 30,
+    "v41(?)": 30,
+    "caca1(1)": 210,
+    "caca4(5)": 420,
+    "caca3(5)": 300,
+    "caca5(10)": 450,
+    "caca6(10)": 300,
+    "v27(?)": 60,
+    "caca9(20)": 900,
+    "caca10(25)": 1110,
+    "caca11(28)": 180,
+    "gcaca12(30)": 870,
+    "c_v1(32)": 960,
+    "v99(?)": 30,
+    "c_v3(38)": 840,
+    "c_v2(35)": 420,
+    "c_v7(40)": 1140,
+    "c_v5(45)": 1350,
+    "v404(?)": 60,
+    "c_v9(47)": 2160,
+    "c_v8(44)": 2430,
+    "p37(?)": 30,
+    "p24(?)": 30,
+    "c_v6(48)": 2040,
+    "v366(?)": 90,
+    "v362(?)": 30,
+    "v359(?)": 30,
+    "v347(?)": 30,
+    "v367(?)": 30,
+    "c_i1(52)": 3510,
+    "p64(?)": 30,
+    "p60(?)": 30,
+    "p58(?)": 30
+   },
+   "desde": 1794711630000,
+   "fases": {
+    "pensar/descansar": 22710,
+    "pensar/-": 870,
+    "pensar/cacar": 20400,
+    "pensar/ir": 23250,
+    "pensar/plantarDia": 390,
+    "pensar/voltar": 16380,
+    "seguir/-": 480,
+    "morto": 60,
+    "pensar/escolher": 1830,
+    "pensar/evoluir": 30
+   }
+  },
+  "renata": {
+   "nome": "Renata",
+   "cla": "chama3",
+   "lider": true,
+   "mortes": 3,
+   "mortesClareira": 0,
+   "clareiraS": 7080,
+   "grind": {
+    "2026-11-15": 9787,
+    "2026-11-16": 0
+   },
+   "campos": {
+    "caca1(1)": 360,
+    "v22(?)": 60,
+    "v26(?)": 60,
+    "v74(?)": 30,
+    "v58(?)": 30,
+    "v73(?)": 30,
+    "v47(?)": 30,
+    "v75(?)": 30,
+    "v41(?)": 30,
+    "caca2(3)": 270,
+    "caca4(5)": 150,
+    "caca5(10)": 630,
+    "caca6(10)": 330,
+    "caca7(15)": 570,
+    "caca8(15)": 420,
+    "caca9(20)": 990,
+    "caca10(25)": 1260,
+    "caca11(28)": 390,
+    "gcaca12(30)": 450,
+    "caca12(30)": 6510,
+    "c_v2(35)": 270,
+    "c_v1(32)": 210,
+    "p6(?)": 30,
+    "c_v3(38)": 2430,
+    "c_v7(40)": 1080,
+    "c_v8(44)": 1020,
+    "c_v4(42)": 240,
+    "c_v5(45)": 540,
+    "v49(?)": 30,
+    "p55(?)": 60,
+    "v404(?)": 30,
+    "v408(?)": 30,
+    "p85(?)": 30,
+    "p95(?)": 60,
+    "p96(?)": 30,
+    "v366(?)": 30
+   },
+   "desde": 1794711630000,
+   "fases": {
+    "pensar/cacar": 18750,
+    "pensar/-": 5940,
+    "pensar/ir": 9210,
+    "pensar/voltar": 9510,
+    "pensar/descansar": 40890,
+    "pensar/plantarDia": 690,
+    "pensar/escolher": 1260,
+    "pensar/evoluir": 60,
+    "morto": 90
+   }
+  }
+ },
+ "eventos": [
+  {
+   "dia": 1,
+   "cla": "Crimson Embers",
+   "l": {
+    "t": 1794711780000,
+    "txt": "40 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Gray Blades",
+   "l": {
+    "t": 1794713160000,
+    "txt": "13 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794713160000,
+    "txt": "16 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Frost Wolves",
+   "l": {
+    "t": 1794713460000,
+    "txt": "17 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Frost Wolves",
+   "l": {
+    "t": 1794713820000,
+    "txt": "23 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Sons of the Forge",
+   "l": {
+    "t": 1794714420000,
+    "txt": "40 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Gray Blades",
+   "l": {
+    "t": 1794721800000,
+    "txt": "4 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794722040000,
+    "txt": "40 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Gray Blades",
+   "l": {
+    "t": 1794724380000,
+    "txt": "23 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794724980000,
+    "txt": "4 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Crimson Embers",
+   "l": {
+    "t": 1794725294300,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Lobos (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Crimson Embers",
+   "l": {
+    "t": 1794725894300,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794727380200,
+    "txt": "41 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794729480200,
+    "txt": "40 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794730770700,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Lobos e Golens (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Frost Wolves",
+   "l": {
+    "t": 1794731220200,
+    "txt": "40 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794731370950,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Crimson Embers",
+   "l": {
+    "t": 1794732600200,
+    "txt": "22 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794733273950,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Golens (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794733874200,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794734296450,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Golens e Imps (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794734896700,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794735240200,
+    "txt": "20 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Gray Blades",
+   "l": {
+    "t": 1794737399450,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Golens e Imps (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Frost Wolves",
+   "l": {
+    "t": 1794737774950,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Golens (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Gray Blades",
+   "l": {
+    "t": 1794737999700,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Sons of the Forge",
+   "l": {
+    "t": 1794738157200,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Golens e Imps (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Frost Wolves",
+   "l": {
+    "t": 1794738375200,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Sons of the Forge",
+   "l": {
+    "t": 1794738757450,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Sons of the Forge",
+   "l": {
+    "t": 1794741260700,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Lobos e Golens (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Sons of the Forge",
+   "l": {
+    "t": 1794741860950,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794741960200,
+    "txt": "20 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Sons of the Forge",
+   "l": {
+    "t": 1794743340200,
+    "txt": "30 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794745140200,
+    "txt": "19 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Gray Blades",
+   "l": {
+    "t": 1794747415700,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Lobos e Golens (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794747400500,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Lobos e Golens (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Frost Wolves",
+   "l": {
+    "t": 1794747614200,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Lobos e Golens (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Gray Blades",
+   "l": {
+    "t": 1794748015800,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794748000600,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Frost Wolves",
+   "l": {
+    "t": 1794748214300,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Sons of the Forge",
+   "l": {
+    "t": 1794748595700,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Lobos (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Crimson Embers",
+   "l": {
+    "t": 1794748740200,
+    "txt": "29 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Sons of the Forge",
+   "l": {
+    "t": 1794749195800,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794749478200,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Lobos (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Crimson Embers",
+   "l": {
+    "t": 1794749668900,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Golens (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Frost Wolves",
+   "l": {
+    "t": 1794749958700,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Lobos (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794750078300,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Crimson Embers",
+   "l": {
+    "t": 1794750269000,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Frost Wolves",
+   "l": {
+    "t": 1794750558800,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Frost Wolves",
+   "l": {
+    "t": 1794750639200,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Golens (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Frost Wolves",
+   "l": {
+    "t": 1794751239300,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794754929900,
+    "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Golens (Vael)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794755530000,
+    "txt": "O líder desistiu da revanche e mudou de campo",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794763620200,
+    "txt": "8 de material do Baú do Clã entregue na obra (Lenhador)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Sons of the Forge",
+   "l": {
+    "t": 1794765000200,
+    "txt": "30 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Crimson Embers",
+   "l": {
+    "t": 1794765000200,
+    "txt": "9 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Frost Wolves",
+   "l": {
+    "t": 1794766200200,
+    "txt": "20 de material do Baú do Clã entregue na Casa do Governador",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794766560200,
+    "txt": "16 de material do Baú do Clã entregue na obra (Lenhador)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794766800200,
+    "txt": "30 de material do Baú do Clã entregue na obra (Lenhador)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794777600200,
+    "txt": "22 de material do Baú do Clã entregue na obra (Pedreira)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794778800200,
+    "txt": "2 de material do Baú do Clã entregue na obra (Lenhador)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794781140200,
+    "txt": "5 de material do Baú do Clã entregue na obra (Pedreira)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794781440200,
+    "txt": "2 de material do Baú do Clã entregue na obra (Lenhador)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794781680200,
+    "txt": "3 de material do Baú do Clã entregue na obra (Pedreira)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Sons of the Forge",
+   "l": {
+    "t": 1794786660200,
+    "txt": "13 de material do Baú do Clã entregue na obra (Lenhador)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Crimson Embers",
+   "l": {
+    "t": 1794786660200,
+    "txt": "30 de material do Baú do Clã entregue na obra (Lenhador)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Frost Wolves",
+   "l": {
+    "t": 1794787860200,
+    "txt": "30 de material do Baú do Clã entregue na obra (Lenhador)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794788400200,
+    "txt": "O líder fez um carrinho de carga",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Flame Guard",
+   "l": {
+    "t": 1794790680200,
+    "txt": "2 de material do Baú do Clã entregue na obra (Lenhador)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794792000200,
+    "txt": "16 de material do Baú do Clã entregue na obra (Casa de madeira)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Ice Ravens",
+   "l": {
+    "t": 1794795540200,
+    "txt": "4 de material do Baú do Clã entregue na obra (Casa de madeira)",
+    "v": 0
+   }
+  },
+  {
+   "dia": 1,
+   "cla": "Crimson Embers",
+   "l": {
+    "t": 1794797460200,
+    "txt": "30 de material do Baú do Clã entregue na obra (Pedreira)",
+    "v": 0
+   }
+  }
+ ],
+ "conta": {
+  "renata": {
+   "arvores": 20,
+   "diaria": 11,
+   "nivel": 44,
+   "pocaoGanhou": 215,
+   "coletaS:minerar": 2310,
+   "leilao": 18,
+   "loja": 21,
+   "pocaoGastou": 100,
+   "reforco": 39,
+   "destruir": 6,
+   "morreu": 10,
+   "coletaS:lenha": 720,
+   "evoluir": 2,
+   "veiculoS:barquinho": 30,
+   "dungeon": 1,
+   "raid": 1
+  },
+  "varek": {
+   "arvores": 23,
+   "diaria": 11,
+   "nivel": 49,
+   "coletaS:minerar": 4890,
+   "pocaoGanhou": 225,
+   "loja": 11,
+   "leilao": 15,
+   "pocaoGastou": 132,
+   "reforco": 16,
+   "destruir": 1,
+   "morreu": 12,
+   "coletaS:lenha": 1920,
+   "veiculoS:barquinho": 60,
+   "evoluir": 3,
+   "dungeon": 1,
+   "raid": 1
+  },
+  "leandro": {
+   "coletaS:minerar": 3270,
+   "nivel": 51,
+   "arvores": 20,
+   "diaria": 5,
+   "pocaoGanhou": 230,
+   "leilao": 20,
+   "reforco": 29,
+   "morreu": 22,
+   "pocaoGastou": 105,
+   "destruir": 3,
+   "coletaS:lenha": 1770,
+   "veiculoS:barquinho": 2460,
+   "evoluir": 1,
+   "dungeon": 1,
+   "raid": 1
+  },
+  "dario": {
+   "coletaS:minerar": 1140,
+   "nivel": 52,
+   "arvores": 20,
+   "diaria": 8,
+   "pocaoGanhou": 246,
+   "leilao": 15,
+   "reforco": 27,
+   "destruir": 6,
+   "pocaoGastou": 113,
+   "morreu": 17,
+   "coletaS:lenha": 2730,
+   "evoluir": 4,
+   "veiculoS:barquinho": 1860,
+   "dungeon": 1,
+   "raid": 1
+  },
+  "gael": {
+   "arvores": 21,
+   "diaria": 10,
+   "nivel": 49,
+   "pocaoGanhou": 229,
+   "leilao": 18,
+   "coletaS:minerar": 2280,
+   "pocaoGastou": 86,
+   "reforco": 22,
+   "morreu": 14,
+   "coletaS:lenha": 2580,
+   "veiculoS:barquinho": 30,
+   "dungeon": 1,
+   "destruir": 1,
+   "evoluir": 1,
+   "raid": 1
+  },
+  "kael": {
+   "coletaS:minerar": 3600,
+   "nivel": 51,
+   "pocaoGanhou": 222,
+   "leilao": 19,
+   "arvores": 22,
+   "diaria": 9,
+   "reforco": 24,
+   "pocaoGastou": 104,
+   "morreu": 14,
+   "veiculoS:barquinho": 1380,
+   "destruir": 1,
+   "dungeon": 1,
+   "raid": 1
+  }
+ },
+ "eventosCla": [
+  {
+   "dia": 1,
+   "t": 1794711780000,
+   "cla": "chama3",
+   "txt": "40 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794713160000,
+   "cla": "geada2",
+   "txt": "13 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794713160000,
+   "cla": "geada3",
+   "txt": "16 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794713460000,
+   "cla": "geada",
+   "txt": "17 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794713820000,
+   "cla": "geada",
+   "txt": "23 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794714420000,
+   "cla": "chama2",
+   "txt": "40 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794721800000,
+   "cla": "geada2",
+   "txt": "4 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794722040000,
+   "cla": "chama",
+   "txt": "40 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794724380000,
+   "cla": "geada2",
+   "txt": "23 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794724980000,
+   "cla": "geada3",
+   "txt": "4 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794725294300,
+   "cla": "chama3",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Lobos (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794725894300,
+   "cla": "chama3",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794727380200,
+   "cla": "geada3",
+   "txt": "41 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794729480200,
+   "cla": "chama",
+   "txt": "40 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794730770700,
+   "cla": "chama",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Lobos e Golens (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794731220200,
+   "cla": "geada",
+   "txt": "40 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794731370950,
+   "cla": "chama",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794732600200,
+   "cla": "chama3",
+   "txt": "22 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794733273950,
+   "cla": "chama",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Golens (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794733874200,
+   "cla": "chama",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794734296450,
+   "cla": "chama",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Golens e Imps (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794734896700,
+   "cla": "chama",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794735240200,
+   "cla": "geada3",
+   "txt": "20 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794737399450,
+   "cla": "geada2",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Golens e Imps (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794737774950,
+   "cla": "geada",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Golens (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794737999700,
+   "cla": "geada2",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794738157200,
+   "cla": "chama2",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Golens e Imps (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794738375200,
+   "cla": "geada",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794738757450,
+   "cla": "chama2",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794741260700,
+   "cla": "chama2",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Lobos e Golens (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794741860950,
+   "cla": "chama2",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794741960200,
+   "cla": "chama",
+   "txt": "20 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794743340200,
+   "cla": "chama2",
+   "txt": "30 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794745140200,
+   "cla": "geada3",
+   "txt": "19 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794747400500,
+   "cla": "geada3",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Lobos e Golens (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794747415700,
+   "cla": "geada2",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Lobos e Golens (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794747614200,
+   "cla": "geada",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Lobos e Golens (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794748000600,
+   "cla": "geada3",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794748015800,
+   "cla": "geada2",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794748214300,
+   "cla": "geada",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794748595700,
+   "cla": "chama2",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Lobos (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794748740200,
+   "cla": "chama3",
+   "txt": "29 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794749195800,
+   "cla": "chama2",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794749478200,
+   "cla": "geada3",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Lobos (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794749668900,
+   "cla": "chama3",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Golens (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794749958700,
+   "cla": "geada",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Lobos (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794750078300,
+   "cla": "geada3",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794750269000,
+   "cla": "chama3",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794750558800,
+   "cla": "geada",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794750639200,
+   "cla": "geada",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Golens (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794751239300,
+   "cla": "geada",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794754929900,
+   "cla": "chama",
+   "txt": "O líder chamou o clã todo para a revanche em Campo dos Maws e Golens (Vael)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794755530000,
+   "cla": "chama",
+   "txt": "O líder desistiu da revanche e mudou de campo",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794763620200,
+   "cla": "chama",
+   "txt": "8 de material do Baú do Clã entregue na obra (Lenhador)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794765000200,
+   "cla": "chama2",
+   "txt": "30 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794765000200,
+   "cla": "chama3",
+   "txt": "9 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794766200200,
+   "cla": "geada",
+   "txt": "20 de material do Baú do Clã entregue na Casa do Governador",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794766560200,
+   "cla": "chama",
+   "txt": "16 de material do Baú do Clã entregue na obra (Lenhador)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794766800200,
+   "cla": "geada3",
+   "txt": "30 de material do Baú do Clã entregue na obra (Lenhador)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794777600200,
+   "cla": "geada3",
+   "txt": "22 de material do Baú do Clã entregue na obra (Pedreira)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794778800200,
+   "cla": "chama",
+   "txt": "2 de material do Baú do Clã entregue na obra (Lenhador)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794781140200,
+   "cla": "geada3",
+   "txt": "5 de material do Baú do Clã entregue na obra (Pedreira)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794781440200,
+   "cla": "chama",
+   "txt": "2 de material do Baú do Clã entregue na obra (Lenhador)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794781680200,
+   "cla": "geada3",
+   "txt": "3 de material do Baú do Clã entregue na obra (Pedreira)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794786660200,
+   "cla": "chama2",
+   "txt": "13 de material do Baú do Clã entregue na obra (Lenhador)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794786660200,
+   "cla": "chama3",
+   "txt": "30 de material do Baú do Clã entregue na obra (Lenhador)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794787860200,
+   "cla": "geada",
+   "txt": "30 de material do Baú do Clã entregue na obra (Lenhador)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794788400200,
+   "cla": "geada3",
+   "txt": "O líder fez um carrinho de carga",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794790680200,
+   "cla": "chama",
+   "txt": "2 de material do Baú do Clã entregue na obra (Lenhador)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794792000200,
+   "cla": "geada3",
+   "txt": "16 de material do Baú do Clã entregue na obra (Casa de madeira)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794795540200,
+   "cla": "geada3",
+   "txt": "4 de material do Baú do Clã entregue na obra (Casa de madeira)",
+   "v": 0
+  },
+  {
+   "dia": 1,
+   "t": 1794797460200,
+   "cla": "chama3",
+   "txt": "30 de material do Baú do Clã entregue na obra (Pedreira)",
+   "v": 0
+  }
+ ],
+ "bauHora": {
+  "geada": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    3,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    4,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    5,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    6,
+    0,
+    14,
+    2,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    7,
+    0,
+    14,
+    2,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    8,
+    0,
+    14,
+    2,
+    0,
+    2,
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    14,
+    2,
+    0,
+    2,
+    0,
+    0
+   ],
+   [
+    10,
+    0,
+    14,
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    11,
+    0,
+    14,
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    12,
+    0,
+    30,
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    13,
+    0,
+    30,
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    14,
+    0,
+    30,
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    15,
+    0,
+    30,
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    16,
+    13,
+    30,
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    17,
+    13,
+    30,
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    18,
+    13,
+    30,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    19,
+    10,
+    30,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    10,
+    30,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    21,
+    10,
+    30,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    22,
+    5,
+    30,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    23,
+    5,
+    42,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    24,
+    5,
+    42,
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "chama": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    3,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    4,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    5,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    6,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    7,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    8,
+    0,
+    20,
+    0,
+    0,
+    2,
+    0,
+    0
+   ],
+   [
+    9,
+    9,
+    20,
+    0,
+    0,
+    2,
+    0,
+    0
+   ],
+   [
+    10,
+    9,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    11,
+    6,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    12,
+    6,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    13,
+    2,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    14,
+    2,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    15,
+    0,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    16,
+    0,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    17,
+    0,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    18,
+    0,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    19,
+    0,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    37,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    21,
+    31,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    22,
+    31,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    23,
+    31,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    24,
+    31,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "geada2": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    3,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    4,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    5,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    6,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    7,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    8,
+    0,
+    20,
+    0,
+    0,
+    2,
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    34,
+    0,
+    0,
+    2,
+    0,
+    0
+   ],
+   [
+    10,
+    0,
+    34,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    11,
+    0,
+    34,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    12,
+    0,
+    47,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    13,
+    0,
+    47,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    14,
+    0,
+    47,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    15,
+    0,
+    47,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    16,
+    0,
+    68,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    17,
+    0,
+    68,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    18,
+    0,
+    68,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    19,
+    0,
+    81,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    0,
+    81,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    21,
+    0,
+    81,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    22,
+    0,
+    95,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    23,
+    0,
+    95,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    24,
+    0,
+    95,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "geada3": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    3,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    4,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    5,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    6,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    7,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    8,
+    0,
+    20,
+    0,
+    0,
+    2,
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    20,
+    0,
+    0,
+    2,
+    0,
+    0
+   ],
+   [
+    10,
+    36,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    11,
+    33,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    12,
+    33,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    13,
+    33,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    14,
+    30,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    15,
+    30,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    16,
+    7,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    17,
+    7,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    18,
+    7,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    19,
+    0,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    37,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    21,
+    40,
+    14,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    22,
+    11,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    23,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    24,
+    44,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "geada4": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    11,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    12,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    13,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    14,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    15,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    16,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    17,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    18,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    19,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    21,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    22,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    23,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    24,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "geada5": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    11,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    12,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    13,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    14,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    15,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    16,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    17,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    18,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    19,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    21,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    22,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    23,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    24,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "geada6": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    11,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    12,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    13,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    14,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    15,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    16,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    17,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    18,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    19,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    21,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    22,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    23,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    24,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "chama2": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    3,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    4,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    5,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    6,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    7,
+    0,
+    28,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    8,
+    0,
+    28,
+    0,
+    0,
+    2,
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    28,
+    0,
+    0,
+    2,
+    0,
+    0
+   ],
+   [
+    10,
+    0,
+    28,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    11,
+    0,
+    28,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    12,
+    0,
+    46,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    13,
+    0,
+    46,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    14,
+    0,
+    46,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    15,
+    6,
+    46,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    16,
+    3,
+    46,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    17,
+    3,
+    46,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    18,
+    3,
+    46,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    19,
+    3,
+    59,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    3,
+    59,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    21,
+    0,
+    59,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    22,
+    0,
+    59,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    23,
+    0,
+    73,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    24,
+    0,
+    73,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "chama3": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    3,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    4,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    5,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    6,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    7,
+    0,
+    20,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    8,
+    0,
+    20,
+    0,
+    0,
+    2,
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    20,
+    0,
+    0,
+    2,
+    0,
+    0
+   ],
+   [
+    10,
+    0,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    11,
+    0,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    12,
+    0,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    13,
+    0,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    14,
+    0,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    15,
+    30,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    16,
+    30,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    17,
+    30,
+    20,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    18,
+    30,
+    32,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    19,
+    30,
+    32,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    30,
+    32,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    21,
+    42,
+    2,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    22,
+    42,
+    2,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    23,
+    40,
+    9,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    24,
+    21,
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "chama4": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    11,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    12,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    13,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    14,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    15,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    16,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    17,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    18,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    19,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    21,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    22,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    23,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    24,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "chama5": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    11,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    12,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    13,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    14,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    15,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    16,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    17,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    18,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    19,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    21,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    22,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    23,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    24,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "chama6": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    11,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    12,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    13,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    14,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    15,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    16,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    17,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    18,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    19,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    21,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    22,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    23,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    24,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ]
+ },
+ "ouroCat": {
+  "renata": {
+   "sementes": -160,
+   "ganho: caça/drop/venda/caravana": 13870,
+   "leilão (dele)": -541,
+   "fundo do clã (50%)": -6344,
+   "venda/leilão do baú": 6,
+   "reforço": -926,
+   "despensa (comida/lenha)": -54,
+   "poções": -1280
+  },
+  "varek": {
+   "sementes": -184,
+   "ganho: caça/drop/venda/caravana": 11031,
+   "venda/leilão do baú": 83,
+   "leilão (dele)": -653,
+   "fundo do clã (50%)": -5263,
+   "outros (contratar, subir clã...)": -12,
+   "reforço": -384,
+   "despensa (comida/lenha)": -54
+  },
+  "gael": {
+   "sementes": -178,
+   "leilão (dele)": -718,
+   "fundo do clã (50%)": -4758,
+   "ganho: caça/drop/venda/caravana": 10345,
+   "venda/leilão do baú": 217,
+   "outros (contratar, subir clã...)": -155,
+   "reforço": -536,
+   "despensa (comida/lenha)": -54,
+   "poções": -290
+  },
+  "dario": {
+   "venda/leilão do baú": 37,
+   "sementes": -160,
+   "fundo do clã (50%)": -4169,
+   "leilão (dele)": -460,
+   "ganho: caça/drop/venda/caravana": 9505,
+   "reforço": -640,
+   "despensa (comida/lenha)": -54,
+   "outros (contratar, subir clã...)": -107
+  },
+  "kael": {
+   "venda/leilão do baú": 72,
+   "leilão (dele)": -362,
+   "ganho: caça/drop/venda/caravana": 9683,
+   "fundo do clã (50%)": -4357,
+   "outros (contratar, subir clã...)": -146,
+   "sementes": -176,
+   "reforço": -582,
+   "despensa (comida/lenha)": -54
+  },
+  "leandro": {
+   "venda/leilão do baú": 108,
+   "fundo do clã (50%)": -4882,
+   "sementes": -160,
+   "leilão (dele)": -46,
+   "ganho: caça/drop/venda/caravana": 11284,
+   "reforço": -705,
+   "poções": -650,
+   "despensa (comida/lenha)": -54,
+   "outros (contratar, subir clã...)": -103
+  }
+ },
+ "pilhaOuro": {},
+ "guerra": {
+  "quedas": [
+   {
+    "d": 1,
+    "h": "00:07",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 10,
+    "x": 189,
+    "z": 114,
+    "fase": null,
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "imp Nv 10",
+    "guerra": false,
+    "de": "imp Nv 10"
+   },
+   {
+    "d": 1,
+    "h": "00:09",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 10,
+    "x": 214,
+    "z": 43,
+    "fase": null,
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "imp Nv 10",
+    "guerra": false,
+    "de": "imp Nv 10"
+   },
+   {
+    "d": 1,
+    "h": "00:10",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 10,
+    "x": 172,
+    "z": 67,
+    "fase": null,
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "imp Nv 10",
+    "guerra": false,
+    "de": "imp Nv 10"
+   },
+   {
+    "d": 1,
+    "h": "00:11",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 10,
+    "x": 135,
+    "z": 29,
+    "fase": null,
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "lobo Nv 5",
+    "guerra": false,
+    "de": "lobo Nv 5"
+   },
+   {
+    "d": 1,
+    "h": "00:27",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 13,
+    "x": 182,
+    "z": 154,
+    "fase": null,
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "chefe Nv 15",
+    "guerra": false,
+    "de": "chefe Nv 15"
+   },
+   {
+    "d": 1,
+    "h": "00:56",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 28,
+    "x": 161,
+    "z": 177,
+    "fase": null,
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "golem_pedra Nv 28",
+    "guerra": false,
+    "de": "golem_pedra Nv 28"
+   },
+   {
+    "d": 1,
+    "h": "00:57",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 28,
+    "x": 158,
+    "z": 176,
+    "fase": null,
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "golem_pedra Nv 28",
+    "guerra": false,
+    "de": "golem_pedra Nv 28"
+   },
+   {
+    "d": 1,
+    "h": "01:04",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 29,
+    "x": 284,
+    "z": 94,
+    "fase": null,
+    "dg": 1,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "warrok Nv 22",
+    "guerra": false,
+    "de": "warrok Nv 22"
+   },
+   {
+    "d": 1,
+    "h": "01:05",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 29,
+    "x": 288,
+    "z": 102,
+    "fase": null,
+    "dg": 1,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "warrok Nv 22",
+    "guerra": false,
+    "de": "warrok Nv 22"
+   },
+   {
+    "d": 1,
+    "h": "01:06",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 29,
+    "x": 286,
+    "z": 100,
+    "fase": null,
+    "dg": 1,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "warrok Nv 22",
+    "guerra": false,
+    "de": "warrok Nv 22"
+   },
+   {
+    "d": 1,
+    "h": "01:07",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 29,
+    "x": 285,
+    "z": 105,
+    "fase": null,
+    "dg": 1,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "warrok Nv 22",
+    "guerra": false,
+    "de": "warrok Nv 22"
+   },
+   {
+    "d": 1,
+    "h": "01:08",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 20,
+    "x": 285,
+    "z": 103,
+    "fase": "seguir",
+    "dg": 1,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": null,
+    "guerra": false,
+    "de": null
+   },
+   {
+    "d": 1,
+    "h": "01:10",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 29,
+    "x": 158,
+    "z": 177,
+    "fase": null,
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "golem_pedra Nv 28",
+    "guerra": false,
+    "de": "golem_pedra Nv 28"
+   },
+   {
+    "d": 1,
+    "h": "01:18",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 30,
+    "x": 233,
+    "z": 164,
+    "fase": null,
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "imp Nv 25",
+    "guerra": false,
+    "de": "imp Nv 25"
+   },
+   {
+    "d": 1,
+    "h": "01:21",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 30,
+    "x": 202,
+    "z": 135,
+    "fase": null,
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "imp Nv 25",
+    "guerra": false,
+    "de": "imp Nv 25"
+   },
+   {
+    "d": 1,
+    "h": "01:25",
+    "id": "keingeam",
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "nv": 31,
+    "x": 157,
+    "z": 175,
+    "fase": null,
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": "golem_pedra Nv 28",
+    "guerra": false,
+    "de": "golem_pedra Nv 28"
+   },
+   {
+    "d": 1,
+    "h": "03:03",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 35,
+    "x": 989,
+    "z": -37,
+    "fase": "pensar/cacar/c_v1",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 36
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "03:09",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 38,
+    "x": 956,
+    "z": 78,
+    "fase": "pensar/ir/c_v3",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 34
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "03:25",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 37,
+    "x": 942,
+    "z": 82,
+    "fase": "pensar/ir/v91",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Gael",
+     "cla": "geada",
+     "nv": 37
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Gael"
+   },
+   {
+    "d": 1,
+    "h": "03:31",
+    "id": "varek",
+    "n": "Varek",
+    "cla": "geada3",
+    "nv": 35,
+    "x": 1042,
+    "z": 7,
+    "fase": "pensar/ir/c_v1",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 38
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "03:38",
+    "id": "renata",
+    "n": "Renata",
+    "cla": "chama3",
+    "nv": 35,
+    "x": 991,
+    "z": 70,
+    "fase": "pensar/cacar/c_v2",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Gael",
+     "cla": "geada",
+     "nv": 37
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Gael"
+   },
+   {
+    "d": 1,
+    "h": "03:41",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 37,
+    "x": 1003,
+    "z": 73,
+    "fase": "pensar/cacar/c_v3",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Renata",
+     "cla": "chama3",
+     "nv": 35
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Renata"
+   },
+   {
+    "d": 1,
+    "h": "03:48",
+    "id": "renata",
+    "n": "Renata",
+    "cla": "chama3",
+    "nv": 36,
+    "x": 988,
+    "z": 67,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 38
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "04:53",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 42,
+    "x": 1076,
+    "z": 54,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Gael",
+     "cla": "geada",
+     "nv": 42
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Gael"
+   },
+   {
+    "d": 1,
+    "h": "05:04",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 44,
+    "x": 1057,
+    "z": 73,
+    "fase": "pensar/ir/c_v5",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 42
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "05:06",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 44,
+    "x": 1180,
+    "z": 12,
+    "fase": "pensar/plantarDia",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Varek",
+     "cla": "geada3",
+     "nv": 40
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Varek"
+   },
+   {
+    "d": 1,
+    "h": "05:09",
+    "id": "varek",
+    "n": "Varek",
+    "cla": "geada3",
+    "nv": 40,
+    "x": 1132,
+    "z": 23,
+    "fase": "pensar/cacar/c_v3",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 43
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "05:10",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 42,
+    "x": 1077,
+    "z": 60,
+    "fase": "pensar/ir/c_v7",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 43
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "05:19",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 44,
+    "x": 1130,
+    "z": 23,
+    "fase": "pensar/ir/c_v5",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Gael",
+     "cla": "geada",
+     "nv": 43
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Gael"
+   },
+   {
+    "d": 1,
+    "h": "05:20",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 43,
+    "x": 1119,
+    "z": 28,
+    "fase": "pensar/ir/c_v8",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Gael",
+     "cla": "geada",
+     "nv": 43
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Gael"
+   },
+   {
+    "d": 1,
+    "h": "05:58",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 45,
+    "x": 1558,
+    "z": -38,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 42
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "06:01",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 45,
+    "x": 1089,
+    "z": 50,
+    "fase": "pensar/ir/c_v4",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 42
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "06:15",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 45,
+    "x": 1180,
+    "z": 2,
+    "fase": "pensar/cacar/c_v3",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 42
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "06:18",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 45,
+    "x": 1243,
+    "z": 16,
+    "fase": "pensar/ir/c_v3",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Gael",
+     "cla": "geada",
+     "nv": 43
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Gael"
+   },
+   {
+    "d": 1,
+    "h": "06:42",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 43,
+    "x": 1025,
+    "z": 74,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 45
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "06:49",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 45,
+    "x": 1547,
+    "z": -28,
+    "fase": "pensar/ir/v408",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Varek",
+     "cla": "geada3",
+     "nv": 43
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Varek"
+   },
+   {
+    "d": 1,
+    "h": "06:58",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 45,
+    "x": 1467,
+    "z": 23,
+    "fase": "pensar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Varek",
+     "cla": "geada3",
+     "nv": 43
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Varek"
+   },
+   {
+    "d": 1,
+    "h": "07:00",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 43,
+    "x": 1417,
+    "z": 27,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 45
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "07:04",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 43,
+    "x": 1324,
+    "z": 17,
+    "fase": "pensar/ir/c_v8",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 45
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "07:08",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 45,
+    "x": 945,
+    "z": 82,
+    "fase": "pensar/ir/c_v1",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Varek",
+     "cla": "geada3",
+     "nv": 43
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Varek"
+   },
+   {
+    "d": 1,
+    "h": "07:09",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 44,
+    "x": 1291,
+    "z": 15,
+    "fase": "pensar/ir/c_v4",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Dario",
+     "cla": "chama",
+     "nv": 45
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Dario"
+   },
+   {
+    "d": 1,
+    "h": "07:09",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 43,
+    "x": 1281,
+    "z": 14,
+    "fase": "pensar/ir/c_v7",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Dario",
+     "cla": "chama",
+     "nv": 45
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Dario"
+   },
+   {
+    "d": 1,
+    "h": "07:16",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 44,
+    "x": 1148,
+    "z": 19,
+    "fase": "pensar/ir/c_v4",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Renata",
+     "cla": "chama3",
+     "nv": 39
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Renata"
+   },
+   {
+    "d": 1,
+    "h": "07:22",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 46,
+    "x": 1372,
+    "z": 9,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Varek",
+     "cla": "geada3",
+     "nv": 43
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Varek"
+   },
+   {
+    "d": 1,
+    "h": "07:43",
+    "id": "renata",
+    "n": "Renata",
+    "cla": "chama3",
+    "nv": 40,
+    "x": 1241,
+    "z": 15,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Varek",
+     "cla": "geada3",
+     "nv": 44
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Varek"
+   },
+   {
+    "d": 1,
+    "h": "07:45",
+    "id": "varek",
+    "n": "Varek",
+    "cla": "geada3",
+    "nv": 44,
+    "x": 1147,
+    "z": 19,
+    "fase": "pensar/ir/c_v8",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Renata",
+     "cla": "chama3",
+     "nv": 40
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Renata"
+   },
+   {
+    "d": 1,
+    "h": "07:50",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 46,
+    "x": 1959,
+    "z": 28,
+    "fase": "pensar/cacar/c_v9",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 44
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "08:14",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 46,
+    "x": 1475,
+    "z": 38,
+    "fase": "pensar/ir/c_v9",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 45
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "08:40",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 47,
+    "x": 1185,
+    "z": 9,
+    "fase": "pensar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Gael",
+     "cla": "geada",
+     "nv": 46
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Gael"
+   },
+   {
+    "d": 1,
+    "h": "08:41",
+    "id": "varek",
+    "n": "Varek",
+    "cla": "geada3",
+    "nv": 45,
+    "x": 1156,
+    "z": 20,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Renata",
+     "cla": "chama3",
+     "nv": 42
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Renata"
+   },
+   {
+    "d": 1,
+    "h": "08:41",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 46,
+    "x": 1202,
+    "z": 8,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Renata",
+     "cla": "chama3",
+     "nv": 42
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Renata"
+   },
+   {
+    "d": 1,
+    "h": "08:42",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 45,
+    "x": 1151,
+    "z": 18,
+    "fase": "pensar/ir/c_v8",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Renata",
+     "cla": "chama3",
+     "nv": 42
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Renata"
+   },
+   {
+    "d": 1,
+    "h": "08:53",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 47,
+    "x": 965,
+    "z": 77,
+    "fase": "pensar/ir/c_v6",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 46
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "09:02",
+    "id": "renata",
+    "n": "Renata",
+    "cla": "chama3",
+    "nv": 42,
+    "x": 1013,
+    "z": 73,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 46
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "09:02",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 48,
+    "x": 1028,
+    "z": 74,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Varek",
+     "cla": "geada3",
+     "nv": 46
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Varek"
+   },
+   {
+    "d": 1,
+    "h": "09:03",
+    "id": "renata",
+    "n": "Renata",
+    "cla": "chama3",
+    "nv": 42,
+    "x": 1182,
+    "z": -1,
+    "fase": "pensar/cacar/c_v3",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 46
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "09:07",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 45,
+    "x": 1198,
+    "z": 6,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Varek",
+     "cla": "geada3",
+     "nv": 46
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Varek"
+   },
+   {
+    "d": 1,
+    "h": "09:27",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 47,
+    "x": 1858,
+    "z": 42,
+    "fase": "pensar/cacar/c_v9",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Dario",
+     "cla": "chama",
+     "nv": 46
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Dario"
+   },
+   {
+    "d": 1,
+    "h": "09:33",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 47,
+    "x": 1953,
+    "z": 18,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Dario",
+     "cla": "chama",
+     "nv": 46
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Dario"
+   },
+   {
+    "d": 1,
+    "h": "09:37",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 47,
+    "x": 1419,
+    "z": 27,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 48
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "09:39",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 47,
+    "x": 1286,
+    "z": 15,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Renata",
+     "cla": "chama3",
+     "nv": 43
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Renata"
+   },
+   {
+    "d": 1,
+    "h": "09:44",
+    "id": "varek",
+    "n": "Varek",
+    "cla": "geada3",
+    "nv": 46,
+    "x": 1955,
+    "z": 38,
+    "fase": "pensar/cacar/c_v9",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Dario",
+     "cla": "chama",
+     "nv": 46
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Dario"
+   },
+   {
+    "d": 1,
+    "h": "09:47",
+    "id": "renata",
+    "n": "Renata",
+    "cla": "chama3",
+    "nv": 43,
+    "x": 992,
+    "z": 72,
+    "fase": "pensar/ir/c_v4",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Gael",
+     "cla": "geada",
+     "nv": 48
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Gael"
+   },
+   {
+    "d": 1,
+    "h": "09:52",
+    "id": "varek",
+    "n": "Varek",
+    "cla": "geada3",
+    "nv": 47,
+    "x": 1560,
+    "z": -49,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 49
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "09:56",
+    "id": "varek",
+    "n": "Varek",
+    "cla": "geada3",
+    "nv": 47,
+    "x": 1011,
+    "z": 73,
+    "fase": "pensar/ir/c_v5",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Renata",
+     "cla": "chama3",
+     "nv": 43
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Renata"
+   },
+   {
+    "d": 1,
+    "h": "09:56",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 48,
+    "x": 1556,
+    "z": 32,
+    "fase": "pensar/cacar/c_v9",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Dario",
+     "cla": "chama",
+     "nv": 47
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Dario"
+   },
+   {
+    "d": 1,
+    "h": "10:00",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 48,
+    "x": 1143,
+    "z": 20,
+    "fase": "pensar/ir/c_v9",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Dario",
+     "cla": "chama",
+     "nv": 47
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Dario"
+   },
+   {
+    "d": 1,
+    "h": "10:11",
+    "id": "varek",
+    "n": "Varek",
+    "cla": "geada3",
+    "nv": 47,
+    "x": 2179,
+    "z": -17,
+    "fase": "pensar/cacar/c_v6",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 49
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "10:12",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 49,
+    "x": 2179,
+    "z": -25,
+    "fase": "pensar/cacar/c_v6",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Gael",
+     "cla": "geada",
+     "nv": 48
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Gael"
+   },
+   {
+    "d": 1,
+    "h": "10:16",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 49,
+    "x": 2098,
+    "z": 36,
+    "fase": "pensar/ir/c_v6",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Varek",
+     "cla": "geada3",
+     "nv": 47
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Varek"
+   },
+   {
+    "d": 1,
+    "h": "10:29",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 48,
+    "x": 1598,
+    "z": 17,
+    "fase": "pensar/ir/c_v6",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Dario",
+     "cla": "chama",
+     "nv": 48
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Dario"
+   },
+   {
+    "d": 1,
+    "h": "10:31",
+    "id": "varek",
+    "n": "Varek",
+    "cla": "geada3",
+    "nv": 47,
+    "x": 998,
+    "z": 73,
+    "fase": "pensar/ir/c_v6",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Dario",
+     "cla": "chama",
+     "nv": 48
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Dario"
+   },
+   {
+    "d": 1,
+    "h": "10:34",
+    "id": "renata",
+    "n": "Renata",
+    "cla": "chama3",
+    "nv": 44,
+    "x": 1089,
+    "z": 49,
+    "fase": "pensar/ir/c_v4",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 48
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "10:38",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 48,
+    "x": 1465,
+    "z": 35,
+    "fase": "pensar/ir/c_v8",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 49
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "10:39",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 48,
+    "x": 1378,
+    "z": 10,
+    "fase": "pensar/ir/c_v6",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Dario",
+     "cla": "chama",
+     "nv": 48
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Dario"
+   },
+   {
+    "d": 1,
+    "h": "10:47",
+    "id": "varek",
+    "n": "Varek",
+    "cla": "geada3",
+    "nv": 47,
+    "x": 1260,
+    "z": 13,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 49
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "10:50",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 48,
+    "x": 1547,
+    "z": 29,
+    "fase": "pensar/ir/c_v8",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Renata",
+     "cla": "chama3",
+     "nv": 44
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Renata"
+   },
+   {
+    "d": 1,
+    "h": "11:04",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 48,
+    "x": 1354,
+    "z": 12,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 49
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "11:05",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 49,
+    "x": 1307,
+    "z": 16,
+    "fase": "pensar/ir/c_v6",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Dario",
+     "cla": "chama",
+     "nv": 48
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Dario"
+   },
+   {
+    "d": 1,
+    "h": "11:08",
+    "id": "renata",
+    "n": "Renata",
+    "cla": "chama3",
+    "nv": 44,
+    "x": 1809,
+    "z": 45,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 49
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "11:25",
+    "id": "varek",
+    "n": "Varek",
+    "cla": "geada3",
+    "nv": 48,
+    "x": 1452,
+    "z": 33,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 50
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "11:40",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 50,
+    "x": 1618,
+    "z": 22,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Dario",
+     "cla": "chama",
+     "nv": 49
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Dario"
+   },
+   {
+    "d": 1,
+    "h": "11:54",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 48,
+    "x": 382,
+    "z": 17,
+    "fase": "pensar/cacar/c_v7",
+    "dg": 1,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": null,
+    "guerra": false,
+    "de": null
+   },
+   {
+    "d": 1,
+    "h": "12:02",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 50,
+    "x": 1584,
+    "z": 16,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 50
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "12:10",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 50,
+    "x": 1211,
+    "z": 7,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 50
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "12:18",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 50,
+    "x": 1186,
+    "z": 11,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Varek",
+     "cla": "geada3",
+     "nv": 48
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Varek"
+   },
+   {
+    "d": 1,
+    "h": "12:26",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 51,
+    "x": 1069,
+    "z": 66,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 50
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "12:50",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 51,
+    "x": 1433,
+    "z": 270,
+    "fase": "pensar/ir/c_i1",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 51
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "12:52",
+    "id": "kael",
+    "n": "Kael",
+    "cla": "geada2",
+    "nv": 51,
+    "x": 1765,
+    "z": 63,
+    "fase": "pensar/ir/c_v6",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Dario",
+     "cla": "chama",
+     "nv": 51
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Dario"
+   },
+   {
+    "d": 1,
+    "h": "12:54",
+    "id": "varek",
+    "n": "Varek",
+    "cla": "geada3",
+    "nv": 48,
+    "x": 1075,
+    "z": 62,
+    "fase": "pensar/ir/c_v4",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 51
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "13:04",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 51,
+    "x": 996,
+    "z": 73,
+    "fase": "pensar/ir/c_v9",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Varek",
+     "cla": "geada3",
+     "nv": 48
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Varek"
+   },
+   {
+    "d": 1,
+    "h": "13:21",
+    "id": "gael",
+    "n": "Gael",
+    "cla": "geada",
+    "nv": 49,
+    "x": 948,
+    "z": 81,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Leandro",
+     "cla": "chama2",
+     "nv": 51
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Leandro"
+   },
+   {
+    "d": 1,
+    "h": "14:04",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 51,
+    "x": 1789,
+    "z": 56,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 51
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "14:26",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 51,
+    "x": 1187,
+    "z": 272,
+    "fase": "pensar/ir/p72",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 51
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "14:57",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 52,
+    "x": 1328,
+    "z": 18,
+    "fase": "pensar/ir/p64",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Gael",
+     "cla": "geada",
+     "nv": 49
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Gael"
+   },
+   {
+    "d": 1,
+    "h": "15:03",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 52,
+    "x": 1293,
+    "z": 15,
+    "fase": "pensar/ir/p73",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Gael",
+     "cla": "geada",
+     "nv": 49
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Gael"
+   },
+   {
+    "d": 1,
+    "h": "15:44",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 52,
+    "x": 1523,
+    "z": 39,
+    "fase": "pensar/ir/c_v6",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 52
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "15:57",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 52,
+    "x": 960,
+    "z": 78,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Kael",
+     "cla": "geada2",
+     "nv": 52
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Kael"
+   },
+   {
+    "d": 1,
+    "h": "16:49",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 52,
+    "x": 1250,
+    "z": 15,
+    "fase": "pensar/ir/c_v6",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Varek",
+     "cla": "geada3",
+     "nv": 49
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Varek"
+   },
+   {
+    "d": 1,
+    "h": "17:09",
+    "id": "dario",
+    "n": "Dario",
+    "cla": "chama",
+    "nv": 52,
+    "x": 1485,
+    "z": 39,
+    "fase": "pensar/voltar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Gael",
+     "cla": "geada",
+     "nv": 50
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Gael"
+   },
+   {
+    "d": 1,
+    "h": "17:19",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 52,
+    "x": 1857,
+    "z": 47,
+    "fase": "pensar/ir/c_v6",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": {
+     "n": "Gael",
+     "cla": "geada",
+     "nv": 50
+    },
+    "mob": null,
+    "guerra": true,
+    "de": "Gael"
+   },
+   {
+    "d": 1,
+    "h": "20:06",
+    "id": "renata",
+    "n": "Renata",
+    "cla": "chama3",
+    "nv": 44,
+    "x": 1902,
+    "z": -81,
+    "fase": "pensar/descansar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": null,
+    "guerra": false,
+    "de": null
+   },
+   {
+    "d": 1,
+    "h": "20:09",
+    "id": "leandro",
+    "n": "Leandro",
+    "cla": "chama2",
+    "nv": 52,
+    "x": 1888,
+    "z": -82,
+    "fase": "pensar/descansar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": null,
+    "guerra": false,
+    "de": null
+   },
+   {
+    "d": 1,
+    "h": "20:10",
+    "id": "renata",
+    "n": "Renata",
+    "cla": "chama3",
+    "nv": 44,
+    "x": 1885,
+    "z": -87,
+    "fase": "pensar",
+    "dg": 0,
+    "pack": 0,
+    "car": null,
+    "alg": null,
+    "mob": null,
+    "guerra": false,
+    "de": null
+   }
+  ],
+  "packs": [],
+  "carrinhos": [],
+  "arvores": [
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -34,
+    "z": -28
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -34,
+    "z": -32
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 23,
+    "z": 584
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 19,
+    "z": 579
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 47,
+    "z": 629
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 44,
+    "z": 624
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -17,
+    "z": -96
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -95
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -92,
+    "z": 5
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -96,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -101,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -104,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "onde": "clareira",
+    "x": -44,
+    "z": -29
+   },
+   {
+    "d": 1,
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "onde": "clareira",
+    "x": -45,
+    "z": -32
+   },
+   {
+    "d": 1,
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "onde": "clareira",
+    "x": -44,
+    "z": -33
+   },
+   {
+    "d": 1,
+    "n": "Keingeam",
+    "cla": "keingeam",
+    "onde": "clareira",
+    "x": -43,
+    "z": -36
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 16,
+    "z": 574
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 55,
+    "z": 664
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -109,
+    "z": 5
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -112,
+    "z": 5
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 48,
+    "z": 633
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 39,
+    "z": 615
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 41,
+    "z": 625
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 39,
+    "z": 619
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -17,
+    "z": -89
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -17,
+    "z": -88
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 8,
+    "z": 570
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": -1,
+    "z": 567
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 8,
+    "z": 574
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 50,
+    "z": 664
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -96
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -95
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -91,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -96,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -101,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -104,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -76,
+    "z": 2
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -96,
+    "z": 1
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -108,
+    "z": 5
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -17,
+    "z": -89
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -88
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 51,
+    "z": 668
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 50,
+    "z": 672
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -111,
+    "z": 5
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 16,
+    "z": 575
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 7,
+    "z": 570
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": -1,
+    "z": 567
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 8,
+    "z": 574
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 55,
+    "z": 665
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 51,
+    "z": 666
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 47,
+    "z": 629
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 44,
+    "z": 624
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -96
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -95
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -92,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -96,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -101,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -104,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -99,
+    "z": 2
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -80,
+    "z": 3
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 47,
+    "z": 633
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 38,
+    "z": 615
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -17,
+    "z": -89
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -17,
+    "z": -88
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -108,
+    "z": 5
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 51,
+    "z": 668
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 16,
+    "z": 574
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 8,
+    "z": 570
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": -1,
+    "z": 567
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 8,
+    "z": 574
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -111,
+    "z": 5
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 47,
+    "z": 629
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 44,
+    "z": 624
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 55,
+    "z": 664
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 51,
+    "z": 665
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 50,
+    "z": 672
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -91,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -96,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -101,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -104,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -79,
+    "z": 3
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 8,
+    "z": 570
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": -1,
+    "z": 567
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -109,
+    "z": 4
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -112,
+    "z": 5
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -99,
+    "z": 2
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 47,
+    "z": 629
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 55,
+    "z": 664
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 51,
+    "z": 665
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 51,
+    "z": 668
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 50,
+    "z": 672
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -96
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -95
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -92
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -88
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 16,
+    "z": 575
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 12,
+    "z": 575
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 43,
+    "z": 620
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 46,
+    "z": 633
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 38,
+    "z": 615
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -92,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -96,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -101,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -104,
+    "z": 6
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -109,
+    "z": 5
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -99,
+    "z": 2
+   },
+   {
+    "d": 1,
+    "n": "Leandro",
+    "cla": "chama2",
+    "onde": "clareira",
+    "x": -79,
+    "z": 3
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 47,
+    "z": 629
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 55,
+    "z": 665
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 51,
+    "z": 666
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 51,
+    "z": 668
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 50,
+    "z": 672
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 8,
+    "z": 570
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": -1,
+    "z": 567
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -92
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -96
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -93
+   },
+   {
+    "d": 1,
+    "n": "Dario",
+    "cla": "chama",
+    "onde": "clareira",
+    "cid": "npc:dario",
+    "x": -18,
+    "z": -88
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 16,
+    "z": 574
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 11,
+    "z": 575
+   },
+   {
+    "d": 1,
+    "n": "Renata",
+    "cla": "chama3",
+    "onde": "clareira",
+    "x": -111,
+    "z": 5
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 43,
+    "z": 620
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 46,
+    "z": 633
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 38,
+    "z": 615
+   },
+   {
+    "d": 1,
+    "n": "Gael",
+    "cla": "geada",
+    "onde": "juncal",
+    "x": 47,
+    "z": 629
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": 8,
+    "z": 570
+   },
+   {
+    "d": 1,
+    "n": "Kael",
+    "cla": "geada2",
+    "onde": "juncal",
+    "x": -1,
+    "z": 567
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 55,
+    "z": 665
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 51,
+    "z": 666
+   },
+   {
+    "d": 1,
+    "n": "Varek",
+    "cla": "geada3",
+    "onde": "juncal",
+    "x": 51,
+    "z": 668
+   }
+  ],
+  "sanidade": {},
+  "erros": {
+   "dungeon: Gael fora da grade em x N y N z N -> volta para dentro": 1
+  },
+  "planadorS": {
+   "Renata": 95,
+   "Leandro": 25,
+   "Dario": 25,
+   "Gael": 10,
+   "Varek": 15,
+   "Kael": 5
+  },
+  "kein": [
+   {
+    "d": 1,
+    "log": {
+     "acordou normal (N.N), roupa Camisa havaiana, N sessões: N.Nh-N.Nh duelo, N.Nh-N.Nh explorar, N.Nh-N.Nh explorar": 1,
+     "entrou no jogo (treinando duelo)": 1,
+     "subiu para o Nv N": 44,
+     "fundou o clã Chama Errante": 1,
+     "vestiu Espada (incomum) no lugar de Espada (+N%)": 1,
+     "vai à vila vender a tralha": 18,
+     "vendeu N itens por N de ouro": 21,
+     "na vila": 21,
+     "morreu (Magia)": 6,
+     "morreu demais aqui: vai caçar num lugar mais fraco": 3,
+     "diária feita: Derrube N monstros": 1,
+     "aceitou a missão de reputação de Flame Guard, Caçada: matar N imps na Clareira dos Imps junto com o líder": 1,
+     "missão de reputação cumprida: Flame Guard, Caçada: matar N imps na Clareira dos Imps junto com o líder": 1,
+     "vai comprar semente com Rosa": 1,
+     "comprou semente de bétula": 1,
+     "vai plantar uma árvore": 4,
+     "plantou uma árvore": 4,
+     "junta lenha para fazer vara": 1,
+     "diária feita: Plante N árvores": 1,
+     "faz vara": 1,
+     "vai pescar": 1,
+     "pesca": 1,
+     "escolheu a espada (espada N.N, cajado -N.N)": 1,
+     "junta lenha para fazer machado": 1,
+     "junta pedra para fazer machado": 1,
+     "diária feita: Pesque N peixes": 1,
+     "faz machado": 1,
+     "junta lenha para fazer picareta": 1,
+     "junta pedra para fazer picareta": 1,
+     "faz picareta": 1,
+     "corta árvore para a missão": 2,
+     "quebra pedra para a missão": 2,
+     "morreu (Espada)": 9,
+     "diária feita: Corte ou minere N vezes": 1,
+     "comprou mais espaço na mochila (página N, N de ouro)": 1,
+     "reforçou Espada para +N": 7,
+     "vai à vila consertar o equipamento": 2,
+     "consertou o equipamento por N de ouro": 2,
+     "aceitou a missão de reputação de Sons of the Forge, Dungeon: vencer a Fenda do Warrok junto com o líder. Entre na gruta: o líder leva o time direto ao selo e abre a dungeon, que tem começo, ondas e chefe no fim": 1,
+     "venceu a Fenda do Warrok": 2,
+     "leu o Tomo e subiu Pisão Sísmico para o Nv N": 1,
+     "vestiu Botas (incomum) no lugar de Botas (+N%)": 1,
+     "reforçou Botas para +N": 7,
+     "missão de reputação cumprida: Sons of the Forge, Dungeon: vencer a Fenda do Warrok junto com o líder. Entre na gruta: o líder leva o time direto ao selo e abre a dungeon, que tem começo, ondas e chefe no fim": 1,
+     "está morrendo muito de espada: vai testar as duas armas de novo": 1,
+     "vestiu Peitoral (incomum) no lugar de Peitoral (+N%)": 1,
+     "reforçou Peitoral para +N": 5,
+     "destrói Peitoral para o catalisador": 2,
+     "destrói uma peça que sobra": 14,
+     "destrói Espada para o catalisador": 1,
+     "destrói Cajado para o catalisador": 5,
+     "vai à bigorna da vila evoluir Cajado": 1,
+     "evolui Cajado": 1,
+     "evolui uma peça": 5,
+     "evoluiu Cajado: Raro": 1,
+     "reforçou Cajado para +N": 2,
+     "escolheu a espada (espada N.N, cajado N.N)": 1,
+     "vai para a dungeon Fenda do Warrok": 1,
+     "fez o passe da Fenda do Warrok": 1,
+     "entrou na Fenda do Warrok sozinho": 1,
+     "travado na dungeon: pulou N.N m": 2,
+     "destrói Capa para o catalisador": 1,
+     "vai à bigorna da vila evoluir Capacete": 1,
+     "evolui Capacete": 1,
+     "evoluiu Capacete: Raro": 1,
+     "reforçou Capacete para +N": 7,
+     "falhou o reforço: Capacete caiu para +N": 2,
+     "falhou o reforço: Espada caiu para +N": 2,
+     "falhou o reforço: Botas caiu para +N": 2,
+     "destrói Calça para o catalisador": 2,
+     "vai à bancada da vila evoluir Calça": 1,
+     "evolui Calça": 1,
+     "evoluiu Calça: Raro": 1,
+     "reforçou Calça para +N": 5,
+     "destrói Capacete para o catalisador": 3,
+     "destrói Botas para o catalisador": 1,
+     "vai à bancada da vila evoluir Capa": 1,
+     "evolui Capa": 1,
+     "evoluiu Capa: Raro": 1,
+     "reforçou Capa para +N": 10,
+     "falhou o reforço: Capa caiu para +N": 5,
+     "saiu do jogo": 2,
+     "entrou no jogo (explorando o mapa)": 1,
+     "vai enfrentar Brasaferro": 1,
+     "derrotou Brasaferro": 1,
+     "diária feita: Derrote um boss de mundo": 1,
+     "destrói Short para o catalisador": 1,
+     "vai à bigorna da vila evoluir Colar de Estrela": 1,
+     "evolui Colar de Estrela": 1,
+     "evoluiu Colar de Estrela: Raro": 1,
+     "reforçou Colar de Estrela para +N": 11,
+     "falhou o reforço: Colar de Estrela caiu para +N": 6,
+     "acordou de bom humor (N.N), roupa Moletom verde, N sessões: N.Nh-N.Nh pescar, N.Nh-N.Nh coletar, N.Nh-N.Nh cidade": 1,
+     "entrou no jogo (pescando)": 1
+    },
+    "linhas": [
+     "00:00 acordou normal (0.18), roupa Camisa havaiana, 3 sessões: 0.0h-2.5h duelo, 2.5h-4.2h explorar, 9.3h-13.2h explorar",
+     "00:00 entrou no jogo (treinando duelo)",
+     "00:00 subiu para o Nv 2",
+     "00:00 subiu para o Nv 3",
+     "00:01 fundou o clã Chama Errante",
+     "00:01 vestiu Espada (incomum) no lugar de Espada (+2%)",
+     "00:01 vai à vila vender a tralha",
+     "00:01 vendeu 6 itens por 36 de ouro",
+     "00:01 na vila",
+     "00:05 vai à vila vender a tralha",
+     "00:06 vendeu 10 itens por 157 de ouro",
+     "00:06 na vila",
+     "00:07 morreu (Magia)",
+     "00:09 morreu (Magia)",
+     "00:10 morreu demais aqui: vai caçar num lugar mais fraco",
+     "00:13 diária feita: Derrube 20 monstros",
+     "00:19 aceitou a missão de reputação de Flame Guard, Caçada: matar 20 imps na Clareira dos Imps junto com o líder",
+     "00:21 missão de reputação cumprida: Flame Guard, Caçada: matar 20 imps na Clareira dos Imps junto com o líder",
+     "00:21 vai comprar semente com Rosa",
+     "00:22 comprou semente de bétula",
+     "00:22 vai plantar uma árvore",
+     "00:22 plantou uma árvore",
+     "00:22 vai plantar uma árvore",
+     "00:22 plantou uma árvore",
+     "00:22 junta lenha para fazer vara",
+     "00:23 diária feita: Plante 4 árvores",
+     "00:23 faz vara",
+     "00:23 vai pescar",
+     "00:23 pesca",
+     "00:24 escolheu a espada (espada 18.42, cajado -1.12)",
+     "00:24 junta lenha para fazer machado",
+     "00:24 junta pedra para fazer machado",
+     "00:24 diária feita: Pesque 5 peixes",
+     "00:24 faz machado",
+     "00:24 junta lenha para fazer picareta",
+     "00:24 junta pedra para fazer picareta",
+     "00:25 faz picareta",
+     "00:25 corta árvore para a missão",
+     "00:26 quebra pedra para a missão",
+     "00:27 morreu (Espada)",
+     "00:27 corta árvore para a missão",
+     "00:28 quebra pedra para a missão",
+     "00:28 diária feita: Corte ou minere 15 vezes",
+     "00:37 comprou mais espaço na mochila (página 2, 1000 de ouro)",
+     "00:37 reforçou Espada para +1",
+     "00:37 reforçou Espada para +2",
+     "00:56 morreu (Espada)",
+     "00:57 vai à vila consertar o equipamento",
+     "01:00 consertou o equipamento por 1050 de ouro",
+     "01:00 aceitou a missão de reputação de Sons of the Forge, Dungeon: vencer a Fenda do Warrok junto com o líder. Entre na gruta: o líder leva o time direto ao selo e abre a dungeon, que tem começo, ondas e chefe no fim",
+     "01:08 venceu a Fenda do Warrok",
+     "01:09 leu o Tomo e subiu Pisão Sísmico para o Nv 6",
+     "01:09 vestiu Botas (incomum) no lugar de Botas (+2%)",
+     "01:09 reforçou Botas para +1",
+     "01:09 missão de reputação cumprida: Sons of the Forge, Dungeon: vencer a Fenda do Warrok junto com o líder. Entre na gruta: o líder leva o time direto ao selo e abre a dungeon, que tem começo, ondas e chefe no fim",
+     "01:09 reforçou Botas para +2",
+     "01:10 está morrendo muito de espada: vai testar as duas armas de novo",
+     "01:10 morreu demais aqui: vai caçar num lugar mais fraco",
+     "01:17 vestiu Peitoral (incomum) no lugar de Peitoral (+2%)",
+     "01:17 reforçou Peitoral para +1",
+     "01:17 destrói Peitoral para o catalisador",
+     "01:17 destrói uma peça que sobra",
+     "01:17 destrói Espada para o catalisador",
+     "01:17 destrói uma peça que sobra",
+     "01:18 reforçou Peitoral para +2",
+     "01:18 destrói Cajado para o catalisador",
+     "01:18 vai à bigorna da vila evoluir Cajado",
+     "01:18 evolui Cajado",
+     "01:18 evolui uma peça",
+     "01:18 evoluiu Cajado: Raro",
+     "01:18 reforçou Cajado para +1",
+     "01:19 reforçou Cajado para +2",
+     "01:21 vai à vila consertar o equipamento",
+     "01:21 consertou o equipamento por 1320 de ouro",
+     "01:37 escolheu a espada (espada 8.92, cajado 3.59)",
+     "01:40 vai para a dungeon Fenda do Warrok",
+     "01:40 fez o passe da Fenda do Warrok",
+     "01:40 entrou na Fenda do Warrok sozinho",
+     "01:42 travado na dungeon: pulou 6.2 m",
+     "01:42 travado na dungeon: pulou 3.9 m",
+     "01:43 venceu a Fenda do Warrok",
+     "01:46 destrói Cajado para o catalisador",
+     "01:46 destrói Capa para o catalisador",
+     "01:46 destrói Peitoral para o catalisador",
+     "01:46 vai à bigorna da vila evoluir Capacete",
+     "01:49 evolui Capacete",
+     "01:49 evolui uma peça",
+     "01:49 evoluiu Capacete: Raro",
+     "01:49 reforçou Capacete para +1",
+     "01:50 falhou o reforço: Capacete caiu para +0",
+     "01:50 reforçou Capacete para +1",
+     "02:15 falhou o reforço: Espada caiu para +2",
+     "02:28 falhou o reforço: Botas caiu para +2",
+     "02:28 destrói Calça para o catalisador",
+     "02:28 destrói Calça para o catalisador",
+     "02:29 falhou o reforço: Botas caiu para +1",
+     "02:29 vai à bancada da vila evoluir Calça",
+     "02:30 evolui Calça",
+     "02:31 evoluiu Calça: Raro",
+     "02:31 reforçou Calça para +1",
+     "02:31 reforçou Calça para +2",
+     "03:19 destrói Capacete para o catalisador",
+     "03:20 destrói Botas para o catalisador",
+     "03:20 destrói Capacete para o catalisador",
+     "03:22 vai à bancada da vila evoluir Capa",
+     "03:23 evolui Capa",
+     "03:24 evoluiu Capa: Raro",
+     "03:24 reforçou Capa para +1",
+     "03:24 reforçou Capa para +2",
+     "03:25 falhou o reforço: Capa caiu para +2",
+     "03:26 falhou o reforço: Capa caiu para +2",
+     "04:12 saiu do jogo",
+     "09:17 entrou no jogo (explorando o mapa)",
+     "09:58 vai enfrentar Brasaferro",
+     "10:01 derrotou Brasaferro",
+     "10:01 diária feita: Derrote um boss de mundo",
+     "10:02 destrói Short para o catalisador",
+     "10:02 vai à bigorna da vila evoluir Colar de Estrela",
+     "10:05 evolui Colar de Estrela",
+     "10:05 evoluiu Colar de Estrela: Raro",
+     "10:05 reforçou Colar de Estrela para +1",
+     "10:05 falhou o reforço: Colar de Estrela caiu para +0",
+     "10:06 reforçou Colar de Estrela para +1",
+     "10:07 falhou o reforço: Colar de Estrela caiu para +1",
+     "11:42 falhou o reforço: Espada caiu para +3",
+     "11:44 falhou o reforço: Capacete caiu para +3",
+     "13:14 saiu do jogo",
+     "00:00 acordou de bom humor (0.39), roupa Moletom verde, 3 sessões: 0.0h-2.1h pescar, 2.1h-4.0h coletar, 9.1h-12.3h cidade",
+     "00:00 entrou no jogo (pescando)"
+    ],
+    "onS": 29317.749999853866,
+    "parado": [],
+    "r": {
+     "online": true,
+     "onde": {
+      "pos": [
+       201.7,
+       178.8
+      ],
+      "base": null,
+      "fim": null,
+      "prox": [],
+      "alvo": null,
+      "missao": null,
+      "campo": null,
+      "vaga": 51
+     },
+     "nivel": 45,
+     "ouro": 8113,
+     "vigor": 100,
+     "minerador": 2,
+     "atividade": "pescar",
+     "sessoes": [
+      {
+       "de": 1794798000000,
+       "ate": 1794805543198,
+       "o": "pescar"
+      },
+      {
+       "de": 1794805543198,
+       "ate": 1794812359037,
+       "o": "coletar"
+      },
+      {
+       "de": 1794830935571,
+       "ate": 1794842384170,
+       "o": "cidade"
+      }
+     ],
+     "cla": {
+      "nivel": 1,
+      "cofre": 0,
+      "recrutas": 0,
+      "pedeOuro": 2500,
+      "pede": [
+       {
+        "m": "lenha",
+        "n": 120,
+        "bau": 0,
+        "mochila": 8
+       },
+       {
+        "m": "pedra",
+        "n": 80,
+        "bau": 0,
+        "mochila": 46
+       },
+       {
+        "m": "barra_ferro",
+        "n": 15,
+        "bau": 0,
+        "mochila": 0
+       }
+      ]
+     },
+     "minerio": {
+      "bau": 0,
+      "mochila": 0
+     },
+     "predios": null,
+     "era": 0,
+     "faltaEra": []
+    },
+    "fez": {
+     "diaria": 5,
+     "reputacao": 2
+    }
+   }
+  ],
+  "rouboPegou": [],
+  "ouroDia": [],
+  "alarmes": [
+   {
+    "dia": "2026-11-15",
+    "total": 7,
+    "tipos": {
+     "recurso_nao_achado": 2,
+     "vai_e_volta": 3,
+     "ordem_sem_progresso": 1,
+     "material_sumiu": 1
+    },
+    "quem": {
+     "Gael": 3,
+     "Leandro": 2,
+     "Renata": 2
+    },
+    "cortados": 0,
+    "porTipo": {
+     "recurso_nao_achado": [
+      {
+       "h": "05:21:01",
+       "tipo": "recurso_nao_achado",
+       "bot": "gael",
+       "quem": "Gael",
+       "cla": "Frost Wolves",
+       "x": 636,
+       "z": 178,
+       "nv": 43,
+       "est": "pensar · levar:lenha · \"Sem machado de pedra: catando lenha e pedra no c\"",
+       "recurso": "lenha",
+       "existe": {
+        "n": 13,
+        "perto": [
+         17,
+         578,
+         737
+        ]
+       },
+       "min": 5,
+       "porque": "ordem de lenha sem lugar para ir há 5 min, e o mundo tem 13 com carga",
+       "diario": [
+        [
+         "05:13:41",
+         "item",
+         "peitoral",
+         1
+        ],
+        [
+         "05:14:11",
+         "nota",
+         "nivel",
+         "42 -> 43"
+        ],
+        [
+         "05:14:21",
+         "item",
+         "tomo",
+         1
+        ],
+        [
+         "05:14:56",
+         "item",
+         "pocao_mana",
+         1
+        ],
+        [
+         "05:14:56",
+         "item",
+         "pocao",
+         1
+        ],
+        [
+         "05:15:06",
+         "estado",
+         "pensar · av:voltar"
+        ],
+        [
+         "05:16:01",
+         "estado",
+         "pensar · levar:lenha · \"Sem machado de pedra: vou pegar no Baú do Clã ou\""
+        ],
+        [
+         "05:16:31",
+         "estado",
+         "pensar · levar:lenha"
+        ],
+        [
+         "05:19:21",
+         "item",
+         "pocao",
+         -1
+        ],
+        [
+         "05:19:31",
+         "estado",
+         "pensar · levar:lenha · \"Sem machado de pedra: catando lenha e pedra no c\""
+        ]
+       ]
+      },
+      {
+       "h": "08:44:01",
+       "tipo": "recurso_nao_achado",
+       "bot": "leandro",
+       "quem": "Leandro",
+       "cla": "Sons of the Forge",
+       "x": 577,
+       "z": 200,
+       "nv": 47,
+       "est": "pensar · levar:lenha · \"Sem machado de pedra: catando lenha e pedra no c\"",
+       "recurso": "lenha",
+       "existe": {
+        "n": 4,
+        "perto": [
+         39,
+         618,
+         682
+        ]
+       },
+       "min": 5,
+       "porque": "ordem de lenha sem lugar para ir há 5 min, e o mundo tem 4 com carga",
+       "diario": [
+        [
+         "08:40:26",
+         "salto",
+         [
+          1185,
+          9
+         ],
+         [
+          1292,
+          15
+         ]
+        ],
+        [
+         "08:40:26",
+         "queda",
+         [
+          1185,
+          9
+         ],
+         "guerra, Gael"
+        ],
+        [
+         "08:41:11",
+         "estado",
+         "pensar · levar:lenha"
+        ],
+        [
+         "08:41:36",
+         "estado",
+         "pensar · levar:lenha · \"Sem machado de pedra: catando lenha e pedra no c\""
+        ],
+        [
+         "08:41:51",
+         "item",
+         "pocao_mana",
+         1
+        ],
+        [
+         "08:41:51",
+         "item",
+         "couro",
+         1
+        ],
+        [
+         "08:42:26",
+         "estado",
+         "pensar · levar:lenha"
+        ],
+        [
+         "08:42:51",
+         "estado",
+         "pensar · levar:lenha · \"Sem machado de pedra: catando lenha e pedra no c\""
+        ],
+        [
+         "08:43:31",
+         "item",
+         "fragmento",
+         2
+        ],
+        [
+         "08:43:31",
+         "item",
+         "carne",
+         1
+        ]
+       ]
+      }
+     ],
+     "vai_e_volta": [
+      {
+       "h": "14:46:04",
+       "tipo": "vai_e_volta",
+       "bot": "renata",
+       "quem": "Renata",
+       "cla": "Crimson Embers",
+       "x": -32,
+       "z": 173,
+       "nv": 44,
+       "est": "pensar · av:ir@p55 · levar:lenha",
+       "trocas": 10,
+       "estados": [
+        "pensar · av:descansar",
+        "pensar · av:voltar",
+        "pensar · av:ir@p55 · levar:lenha"
+       ],
+       "min": 10,
+       "porque": "10 trocas entre 3 estados em 10 min, sem resultado",
+       "diario": [
+        [
+         "14:36:59",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "14:39:19",
+         "estado",
+         "pensar · av:voltar"
+        ],
+        [
+         "14:39:24",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "14:41:24",
+         "estado",
+         "pensar · av:voltar"
+        ],
+        [
+         "14:41:29",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "14:43:54",
+         "estado",
+         "pensar · av:voltar"
+        ],
+        [
+         "14:44:04",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "14:45:29",
+         "estado",
+         "pensar · av:voltar"
+        ],
+        [
+         "14:45:39",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "14:46:04",
+         "estado",
+         "pensar · av:ir@p55 · levar:lenha"
+        ]
+       ]
+      },
+      {
+       "h": "18:40:39",
+       "tipo": "vai_e_volta",
+       "bot": "leandro",
+       "quem": "Leandro",
+       "cla": "Sons of the Forge",
+       "x": 460,
+       "z": 162,
+       "nv": 52,
+       "est": "pensar · av:ir@v404 · levar:ferro",
+       "trocas": 8,
+       "estados": [
+        "pensar · av:voltar",
+        "pensar · av:descansar",
+        "pensar · av:ir@v404 · levar:ferro"
+       ],
+       "min": 10,
+       "porque": "8 trocas entre 3 estados em 10 min, sem resultado",
+       "diario": [
+        [
+         "18:29:39",
+         "nota",
+         "leilao",
+         "comprou: Pedra de Gael por 35 (material do clã)"
+        ],
+        [
+         "18:30:04",
+         "ouro",
+         -11,
+         5108
+        ],
+        [
+         "18:32:09",
+         "estado",
+         "pensar · av:voltar"
+        ],
+        [
+         "18:32:14",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "18:35:49",
+         "estado",
+         "pensar · av:voltar"
+        ],
+        [
+         "18:35:54",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "18:38:09",
+         "estado",
+         "pensar · av:voltar"
+        ],
+        [
+         "18:38:14",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "18:38:59",
+         "estado",
+         "pensar · av:voltar"
+        ],
+        [
+         "18:39:04",
+         "estado",
+         "pensar · av:ir@v404 · levar:ferro"
+        ]
+       ]
+      },
+      {
+       "h": "22:16:39",
+       "tipo": "vai_e_volta",
+       "bot": "gael",
+       "quem": "Gael",
+       "cla": "Frost Wolves",
+       "x": 252,
+       "z": 527,
+       "nv": 50,
+       "est": "pensar · av:ir@v366 · levar:ferro",
+       "andou": 488,
+       "raio": 98,
+       "min": 10,
+       "porque": "andou 488 m em 10 min sem sair de 98 m e sem XP, ouro, item ou pack",
+       "diario": [
+        [
+         "21:51:09",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "21:54:09",
+         "estado",
+         "pensar · av:escolher"
+        ],
+        [
+         "21:54:14",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "21:59:19",
+         "estado",
+         "pensar · av:voltar"
+        ],
+        [
+         "21:59:24",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "22:01:24",
+         "estado",
+         "pensar · av:voltar"
+        ],
+        [
+         "22:01:29",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "22:08:14",
+         "estado",
+         "pensar · av:escolher"
+        ],
+        [
+         "22:08:19",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "22:16:04",
+         "estado",
+         "pensar · av:ir@v366 · levar:ferro"
+        ]
+       ]
+      }
+     ],
+     "ordem_sem_progresso": [
+      {
+       "h": "14:51:04",
+       "tipo": "ordem_sem_progresso",
+       "bot": "gael",
+       "quem": "Gael",
+       "cla": "Frost Wolves",
+       "x": 1340,
+       "z": 13,
+       "nv": 49,
+       "est": "pensar · av:ir@p64 · levar:lenha",
+       "ordem": "recurso:lenha",
+       "alvo": [
+        -18,
+        -86,
+        1361
+       ],
+       "vigor": 26,
+       "existe": {
+        "n": 9,
+        "perto": [
+         43,
+         622,
+         1433
+        ]
+       },
+       "porque": "20 min sem juntar lenha nem chegar 100 m mais perto do alvo",
+       "diario": [
+        [
+         "14:11:44",
+         "estado",
+         "pensar · av:ir@c_v6"
+        ],
+        [
+         "14:18:04",
+         "estado",
+         "pensar · av:cacar@c_v6"
+        ],
+        [
+         "14:25:24",
+         "item",
+         "couro",
+         4
+        ],
+        [
+         "14:23:44",
+         "item",
+         "carne",
+         1
+        ],
+        [
+         "14:24:09",
+         "item",
+         "pocao",
+         1
+        ],
+        [
+         "14:25:44",
+         "estado",
+         "pensar · av:voltar"
+        ],
+        [
+         "14:31:04",
+         "estado",
+         "pensar · av:ir@p64 · levar:lenha"
+        ],
+        [
+         "14:41:09",
+         "item",
+         "pocao",
+         -1
+        ],
+        [
+         "14:43:24",
+         "item",
+         "pocao",
+         -1
+        ],
+        [
+         "14:48:04",
+         "item",
+         "pocao",
+         -1
+        ]
+       ]
+      }
+     ],
+     "material_sumiu": [
+      {
+       "h": "16:47:49",
+       "tipo": "material_sumiu",
+       "cla": "Crimson Embers",
+       "quem": "Renata",
+       "bot": "renata",
+       "x": 181,
+       "z": 4,
+       "item": "fragmento",
+       "antes": 28,
+       "depois": 4,
+       "bau": [
+        0,
+        0
+       ],
+       "porque": "24 de Fragmento rúnico sumiram de uma vez sem nada anotado, feito ou vendido",
+       "diario": [
+        [
+         "16:31:24",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "16:35:09",
+         "estado",
+         "pensar · av:voltar"
+        ],
+        [
+         "16:35:14",
+         "estado",
+         "pensar · av:descansar"
+        ],
+        [
+         "16:47:04",
+         "nota",
+         "dungeon",
+         "dungeon do clã: Fenda do Warrok (Nv 20), com 0 do clã, atrás de pedra "
+        ],
+        [
+         "16:47:49",
+         "estado",
+         "pensar · av:descansar · corrida"
+        ],
+        [
+         "16:47:49",
+         "item",
+         "fragmento",
+         -24
+        ],
+        [
+         "16:47:49",
+         "item",
+         "couro",
+         -9
+        ],
+        [
+         "16:47:49",
+         "item",
+         "tecido",
+         -9
+        ]
+       ]
+      }
+     ]
+    },
+    "ultimos": [
+     {
+      "h": "05:21:01",
+      "tipo": "recurso_nao_achado",
+      "bot": "gael",
+      "quem": "Gael",
+      "cla": "Frost Wolves",
+      "x": 636,
+      "z": 178,
+      "nv": 43,
+      "est": "pensar · levar:lenha · \"Sem machado de pedra: catando lenha e pedra no c\"",
+      "recurso": "lenha",
+      "existe": {
+       "n": 13,
+       "perto": [
+        17,
+        578,
+        737
+       ]
+      },
+      "min": 5,
+      "porque": "ordem de lenha sem lugar para ir há 5 min, e o mundo tem 13 com carga",
+      "diario": [
+       [
+        "05:13:41",
+        "item",
+        "peitoral",
+        1
+       ],
+       [
+        "05:14:11",
+        "nota",
+        "nivel",
+        "42 -> 43"
+       ],
+       [
+        "05:14:21",
+        "item",
+        "tomo",
+        1
+       ],
+       [
+        "05:14:56",
+        "item",
+        "pocao_mana",
+        1
+       ],
+       [
+        "05:14:56",
+        "item",
+        "pocao",
+        1
+       ],
+       [
+        "05:15:06",
+        "estado",
+        "pensar · av:voltar"
+       ],
+       [
+        "05:16:01",
+        "estado",
+        "pensar · levar:lenha · \"Sem machado de pedra: vou pegar no Baú do Clã ou\""
+       ],
+       [
+        "05:16:31",
+        "estado",
+        "pensar · levar:lenha"
+       ],
+       [
+        "05:19:21",
+        "item",
+        "pocao",
+        -1
+       ],
+       [
+        "05:19:31",
+        "estado",
+        "pensar · levar:lenha · \"Sem machado de pedra: catando lenha e pedra no c\""
+       ]
+      ]
+     },
+     {
+      "h": "08:44:01",
+      "tipo": "recurso_nao_achado",
+      "bot": "leandro",
+      "quem": "Leandro",
+      "cla": "Sons of the Forge",
+      "x": 577,
+      "z": 200,
+      "nv": 47,
+      "est": "pensar · levar:lenha · \"Sem machado de pedra: catando lenha e pedra no c\"",
+      "recurso": "lenha",
+      "existe": {
+       "n": 4,
+       "perto": [
+        39,
+        618,
+        682
+       ]
+      },
+      "min": 5,
+      "porque": "ordem de lenha sem lugar para ir há 5 min, e o mundo tem 4 com carga",
+      "diario": [
+       [
+        "08:40:26",
+        "salto",
+        [
+         1185,
+         9
+        ],
+        [
+         1292,
+         15
+        ]
+       ],
+       [
+        "08:40:26",
+        "queda",
+        [
+         1185,
+         9
+        ],
+        "guerra, Gael"
+       ],
+       [
+        "08:41:11",
+        "estado",
+        "pensar · levar:lenha"
+       ],
+       [
+        "08:41:36",
+        "estado",
+        "pensar · levar:lenha · \"Sem machado de pedra: catando lenha e pedra no c\""
+       ],
+       [
+        "08:41:51",
+        "item",
+        "pocao_mana",
+        1
+       ],
+       [
+        "08:41:51",
+        "item",
+        "couro",
+        1
+       ],
+       [
+        "08:42:26",
+        "estado",
+        "pensar · levar:lenha"
+       ],
+       [
+        "08:42:51",
+        "estado",
+        "pensar · levar:lenha · \"Sem machado de pedra: catando lenha e pedra no c\""
+       ],
+       [
+        "08:43:31",
+        "item",
+        "fragmento",
+        2
+       ],
+       [
+        "08:43:31",
+        "item",
+        "carne",
+        1
+       ]
+      ]
+     },
+     {
+      "h": "14:46:04",
+      "tipo": "vai_e_volta",
+      "bot": "renata",
+      "quem": "Renata",
+      "cla": "Crimson Embers",
+      "x": -32,
+      "z": 173,
+      "nv": 44,
+      "est": "pensar · av:ir@p55 · levar:lenha",
+      "trocas": 10,
+      "estados": [
+       "pensar · av:descansar",
+       "pensar · av:voltar",
+       "pensar · av:ir@p55 · levar:lenha"
+      ],
+      "min": 10,
+      "porque": "10 trocas entre 3 estados em 10 min, sem resultado",
+      "diario": [
+       [
+        "14:36:59",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "14:39:19",
+        "estado",
+        "pensar · av:voltar"
+       ],
+       [
+        "14:39:24",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "14:41:24",
+        "estado",
+        "pensar · av:voltar"
+       ],
+       [
+        "14:41:29",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "14:43:54",
+        "estado",
+        "pensar · av:voltar"
+       ],
+       [
+        "14:44:04",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "14:45:29",
+        "estado",
+        "pensar · av:voltar"
+       ],
+       [
+        "14:45:39",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "14:46:04",
+        "estado",
+        "pensar · av:ir@p55 · levar:lenha"
+       ]
+      ]
+     },
+     {
+      "h": "14:51:04",
+      "tipo": "ordem_sem_progresso",
+      "bot": "gael",
+      "quem": "Gael",
+      "cla": "Frost Wolves",
+      "x": 1340,
+      "z": 13,
+      "nv": 49,
+      "est": "pensar · av:ir@p64 · levar:lenha",
+      "ordem": "recurso:lenha",
+      "alvo": [
+       -18,
+       -86,
+       1361
+      ],
+      "vigor": 26,
+      "existe": {
+       "n": 9,
+       "perto": [
+        43,
+        622,
+        1433
+       ]
+      },
+      "porque": "20 min sem juntar lenha nem chegar 100 m mais perto do alvo",
+      "diario": [
+       [
+        "14:11:44",
+        "estado",
+        "pensar · av:ir@c_v6"
+       ],
+       [
+        "14:18:04",
+        "estado",
+        "pensar · av:cacar@c_v6"
+       ],
+       [
+        "14:25:24",
+        "item",
+        "couro",
+        4
+       ],
+       [
+        "14:23:44",
+        "item",
+        "carne",
+        1
+       ],
+       [
+        "14:24:09",
+        "item",
+        "pocao",
+        1
+       ],
+       [
+        "14:25:44",
+        "estado",
+        "pensar · av:voltar"
+       ],
+       [
+        "14:31:04",
+        "estado",
+        "pensar · av:ir@p64 · levar:lenha"
+       ],
+       [
+        "14:41:09",
+        "item",
+        "pocao",
+        -1
+       ],
+       [
+        "14:43:24",
+        "item",
+        "pocao",
+        -1
+       ],
+       [
+        "14:48:04",
+        "item",
+        "pocao",
+        -1
+       ]
+      ]
+     },
+     {
+      "h": "16:47:49",
+      "tipo": "material_sumiu",
+      "cla": "Crimson Embers",
+      "quem": "Renata",
+      "bot": "renata",
+      "x": 181,
+      "z": 4,
+      "item": "fragmento",
+      "antes": 28,
+      "depois": 4,
+      "bau": [
+       0,
+       0
+      ],
+      "porque": "24 de Fragmento rúnico sumiram de uma vez sem nada anotado, feito ou vendido",
+      "diario": [
+       [
+        "16:31:24",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "16:35:09",
+        "estado",
+        "pensar · av:voltar"
+       ],
+       [
+        "16:35:14",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "16:47:04",
+        "nota",
+        "dungeon",
+        "dungeon do clã: Fenda do Warrok (Nv 20), com 0 do clã, atrás de pedra "
+       ],
+       [
+        "16:47:49",
+        "estado",
+        "pensar · av:descansar · corrida"
+       ],
+       [
+        "16:47:49",
+        "item",
+        "fragmento",
+        -24
+       ],
+       [
+        "16:47:49",
+        "item",
+        "couro",
+        -9
+       ],
+       [
+        "16:47:49",
+        "item",
+        "tecido",
+        -9
+       ]
+      ]
+     },
+     {
+      "h": "18:40:39",
+      "tipo": "vai_e_volta",
+      "bot": "leandro",
+      "quem": "Leandro",
+      "cla": "Sons of the Forge",
+      "x": 460,
+      "z": 162,
+      "nv": 52,
+      "est": "pensar · av:ir@v404 · levar:ferro",
+      "trocas": 8,
+      "estados": [
+       "pensar · av:voltar",
+       "pensar · av:descansar",
+       "pensar · av:ir@v404 · levar:ferro"
+      ],
+      "min": 10,
+      "porque": "8 trocas entre 3 estados em 10 min, sem resultado",
+      "diario": [
+       [
+        "18:29:39",
+        "nota",
+        "leilao",
+        "comprou: Pedra de Gael por 35 (material do clã)"
+       ],
+       [
+        "18:30:04",
+        "ouro",
+        -11,
+        5108
+       ],
+       [
+        "18:32:09",
+        "estado",
+        "pensar · av:voltar"
+       ],
+       [
+        "18:32:14",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "18:35:49",
+        "estado",
+        "pensar · av:voltar"
+       ],
+       [
+        "18:35:54",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "18:38:09",
+        "estado",
+        "pensar · av:voltar"
+       ],
+       [
+        "18:38:14",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "18:38:59",
+        "estado",
+        "pensar · av:voltar"
+       ],
+       [
+        "18:39:04",
+        "estado",
+        "pensar · av:ir@v404 · levar:ferro"
+       ]
+      ]
+     },
+     {
+      "h": "22:16:39",
+      "tipo": "vai_e_volta",
+      "bot": "gael",
+      "quem": "Gael",
+      "cla": "Frost Wolves",
+      "x": 252,
+      "z": 527,
+      "nv": 50,
+      "est": "pensar · av:ir@v366 · levar:ferro",
+      "andou": 488,
+      "raio": 98,
+      "min": 10,
+      "porque": "andou 488 m em 10 min sem sair de 98 m e sem XP, ouro, item ou pack",
+      "diario": [
+       [
+        "21:51:09",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "21:54:09",
+        "estado",
+        "pensar · av:escolher"
+       ],
+       [
+        "21:54:14",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "21:59:19",
+        "estado",
+        "pensar · av:voltar"
+       ],
+       [
+        "21:59:24",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "22:01:24",
+        "estado",
+        "pensar · av:voltar"
+       ],
+       [
+        "22:01:29",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "22:08:14",
+        "estado",
+        "pensar · av:escolher"
+       ],
+       [
+        "22:08:19",
+        "estado",
+        "pensar · av:descansar"
+       ],
+       [
+        "22:16:04",
+        "estado",
+        "pensar · av:ir@v366 · levar:ferro"
+       ]
+      ]
+     }
+    ],
+    "bots": [
+     {
+      "id": "renata",
+      "n": "Renata",
+      "c": "Crimson Embers",
+      "km": 155.6,
+      "oE": 12410,
+      "oS": 7855,
+      "iE": 2675,
+      "iS": 2660,
+      "q": 10,
+      "s": 18,
+      "a": 2
+     },
+     {
+      "id": "dario",
+      "n": "Dario",
+      "c": "Flame Guard",
+      "km": 241.4,
+      "oE": 8518,
+      "oS": 4566,
+      "iE": 2530,
+      "iS": 2449,
+      "q": 17,
+      "s": 19
+     },
+     {
+      "id": "gael",
+      "n": "Gael",
+      "c": "Frost Wolves",
+      "km": 238.9,
+      "oE": 9433,
+      "oS": 5560,
+      "iE": 2280,
+      "iS": 2207,
+      "q": 14,
+      "s": 24,
+      "a": 3
+     },
+     {
+      "id": "kael",
+      "n": "Kael",
+      "c": "Gray Blades",
+      "km": 280.8,
+      "oE": 8756,
+      "oS": 4678,
+      "iE": 2297,
+      "iS": 2217,
+      "q": 14,
+      "s": 18
+     },
+     {
+      "id": "varek",
+      "n": "Varek",
+      "c": "Ice Ravens",
+      "km": 288.5,
+      "oE": 10017,
+      "oS": 5469,
+      "iE": 2546,
+      "iS": 2480,
+      "q": 12,
+      "s": 19
+     },
+     {
+      "id": "leandro",
+      "n": "Leandro",
+      "c": "Sons of the Forge",
+      "km": 239.5,
+      "oE": 10670,
+      "oS": 5878,
+      "iE": 2704,
+      "iS": 2633,
+      "q": 22,
+      "s": 35,
+      "a": 2
+     }
+    ]
+   }
+  ]
+ },
+ "bases": [
+  {
+   "k": "ngeada",
+   "dono": "npc:gael",
+   "nv": 1,
+   "x": 142,
+   "z": 573
+  },
+  {
+   "k": "nchama",
+   "dono": "npc:dario",
+   "nv": 1,
+   "x": 39,
+   "z": -100
+  },
+  {
+   "k": "ngeada2",
+   "dono": "npc:kael",
+   "nv": 1,
+   "x": 12,
+   "z": 508
+  },
+  {
+   "k": "ngeada3",
+   "dono": "npc:varek",
+   "nv": 1,
+   "x": 145,
+   "z": 655
+  },
+  {
+   "k": "ngeada4",
+   "dono": "npc:ulric",
+   "nv": 1,
+   "x": 73,
+   "z": 399
+  },
+  {
+   "k": "ngeada5",
+   "dono": "npc:sigrun",
+   "nv": 1,
+   "x": 101,
+   "z": 727
+  },
+  {
+   "k": "ngeada6",
+   "dono": "npc:thorvald",
+   "nv": 1,
+   "x": 158,
+   "z": 389
+  },
+  {
+   "k": "nchama2",
+   "dono": "npc:leandro",
+   "nv": 1,
+   "x": -106,
+   "z": 67
+  },
+  {
+   "k": "nchama3",
+   "dono": "npc:renata",
+   "nv": 1,
+   "x": -96,
+   "z": 157
+  },
+  {
+   "k": "nchama4",
+   "dono": "npc:romulo",
+   "nv": 1,
+   "x": -190,
+   "z": 50
+  },
+  {
+   "k": "nchama5",
+   "dono": "npc:moana",
+   "nv": 1,
+   "x": 102,
+   "z": 226
+  },
+  {
+   "k": "nchama6",
+   "dono": "npc:caetano",
+   "nv": 1,
+   "x": 261,
+   "z": 43
+  }
+ ]
+}
