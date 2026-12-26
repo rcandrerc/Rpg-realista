@@ -63,6 +63,21 @@ const VOLTA_MAX_MS := 17000 # o servidor espera 20 s a partir de quando ele viu 
 # reenviar. O servidor manda algo 20 vezes por segundo (o mundo) e o pong a cada 2 s: SILENCIO_MAX_MS sem nada é
 # conexão morta. Larga ela e religa (mesma sessão se o servidor já viu a queda; senão entra de novo, o #408 cuida)
 const SILENCIO_MAX_MS := 6000
+# A subida presa (André 2026-12-26: "o ping do jogo tá horrível, desconecta direto"). Nos registros do Poco (13 a 26/12) o
+# mundo seguia chegando liso, mas o que o celular mandava ficava parado de 5 a 33 s e depois saía tudo de uma vez: o TCP
+# espera cada vez mais para reenviar o que se perdeu. Como o servidor não ficava calado, o app não percebia (o ping velho
+# ficava na tela) e os golpes não valiam. Agora: ping sem resposta conta desde que saiu (preso_ms); passou de PRESO_LENTO_MS
+# o app manda menos posições (online.gd), e passou de PRESO_MAX_MS larga a conexão e religa com o mesmo herói, no máximo uma
+# vez a cada PRESO_FOLGA_MS (se a internet toda estiver ruim, religar sem parar só pioraria).
+const PRESO_LENTO_MS := 1500
+const PRESO_MAX_MS := 8000
+const PRESO_FOLGA_MS := 60000
+var preso_ms := 0 # há quanto tempo o ping mais velho sem resposta saiu
+var soltas := 0 # vezes que largou a conexão por isso (lentidao.gd)
+var tipo_net := 0 # 1 = Wi-Fi, 2 = dados do celular, 0 = não deu para saber (lentidao.gd; só o tipo, nunca o endereço)
+var _pings: Array[int] = [] # hora de cada ping ainda sem resposta
+var _solta_ms := -PRESO_FOLGA_MS
+var _soltar := false # o app largou a conexão: o servidor pode não ter visto a queda (religar avisa antes)
 # André 2026-11-13 ("conta sem nome" que entrava como "Ruiva"): o nome da conta fica guardado no aparelho junto com a
 # sessão, para a tela "Entrar como…" mostrar o nome certo mesmo quando o servidor demora a responder na abertura.
 var nome_salvo := ""
@@ -119,6 +134,7 @@ func _notification(o: int) -> void:
 		_no_fundo = true # no fundo o quadro para de propósito: a linha de guarda não segura a conexão (o servidor derruba como antes)
 	if o == NOTIFICATION_APPLICATION_RESUMED:
 		_no_fundo = false
+		_pings.clear() # o tempo no fundo não é internet presa
 		voltou_ms = Time.get_ticks_msec()
 	if o == NOTIFICATION_APPLICATION_FOCUS_IN or o == NOTIFICATION_APPLICATION_RESUMED:
 		_espera_vinculo = 0.0
@@ -418,6 +434,11 @@ func religar() -> void:
 		return
 	estado.emit("Voltando…")
 	var v := _volta
+	if _soltar:
+		_soltar = false
+		await pedir("POST", "/conta/soltar", {"id": str(v.id)})
+		if conectado or ws != null or _volta != v: # voltou por outro caminho, ou o jogador saiu enquanto esperava
+			return
 	var r := await pedir("POST", "/matchmake/reconnect/" + str(v.sala), {"reconnectionToken": str(v.token)})
 	if conectado or ws != null: # já voltou por outro caminho enquanto esperava a resposta
 		return
@@ -602,11 +623,7 @@ func _passo(dt: float) -> void:
 			pacotes.append(ws.get_packet())
 	_trava_ws.unlock()
 	if silencio:
-		conectado = false
-		if not _volta.is_empty():
-			_volta.caiu_ms = Time.get_ticks_msec()
-		estado.emit("Caiu a conexão")
-		caiu.emit("silencio")
+		_largou("silencio")
 		return
 	if st == WebSocketPeer.STATE_CLOSED:
 		var motivo := "fechou %d" % codigo_fim
@@ -656,7 +673,48 @@ func _passo(dt: float) -> void:
 		_ping_t -= dt
 		if _ping_t <= 0.0:
 			_ping_t = 2.0
-			enviar("ping", Time.get_ticks_msec())
+			_pings.append(Time.get_ticks_msec())
+			enviar("ping", _pings[_pings.size() - 1])
+		# depois de ler tudo o que chegou neste quadro: quadro parado não conta como internet presa
+		var agora := Time.get_ticks_msec()
+		preso_ms = agora - _pings[0] if not _pings.is_empty() else 0
+		if preso_ms > PRESO_LENTO_MS and preso_ms > ping_ms:
+			ping_ms = preso_ms # o ping de verdade na tela, não o da última resposta
+		if preso_ms > PRESO_MAX_MS and agora - _solta_ms >= PRESO_FOLGA_MS and pode_soltar():
+			_solta_ms = agora
+			soltas += 1
+			_trava_ws.lock()
+			ws = null
+			_trava_ws.unlock()
+			_largou("preso")
+
+# só larga a conexão presa quem pode voltar como o mesmo herói
+func pode_soltar() -> bool:
+	return not _volta.is_empty() and str(_volta.token) != ""
+
+# o app largou a conexão (muda ou presa); o online.gd religa
+func _largou(motivo: String) -> void:
+	conectado = false
+	_soltar = true
+	if not _volta.is_empty():
+		_volta.caiu_ms = Time.get_ticks_msec()
+	estado.emit("Caiu a conexão")
+	caiu.emit(motivo)
+
+# por onde o celular está ligado, pelo nome da placa de rede (wlan0 = Wi-Fi, rmnet/ccmni = dados)
+func _ver_tipo_net() -> int:
+	var t := 0
+	for p in IP.get_local_interfaces():
+		var n := str(p.get("name", "")).to_lower()
+		var tem := false
+		for a in p.get("addresses", []):
+			if str(a).count(".") == 3 and not str(a).begins_with("127."):
+				tem = true
+		if tem and n.begins_with("wlan"):
+			return 1
+		if tem and (n.begins_with("rmnet") or n.begins_with("ccmni")):
+			t = 2
+	return t
 
 func _buscar_vinculo() -> void:
 	_pedindo = true
@@ -684,6 +742,11 @@ func _receber(p: PackedByteArray) -> void:
 				_volta.caiu_ms = 0
 			_mandar(PackedByteArray([JOIN_ROOM]))
 			ult_pacote_ms = Time.get_ticks_msec() # o silêncio conta a partir de agora
+			_pings.clear()
+			preso_ms = 0
+			_ping_t = 0.0
+			_soltar = false
+			tipo_net = _ver_tipo_net()
 			ping_min = -1 # conexão nova (pode ser outra internet): a base do ping começa de novo, como a da subida no servidor
 			conectado = true
 			_entrando_auto = false
@@ -725,6 +788,8 @@ func _receber(p: PackedByteArray) -> void:
 				return
 			if str(tipo) == "pong" and dados is int:
 				ping_ms = Time.get_ticks_msec() - dados
+				while not _pings.is_empty() and _pings[0] <= int(dados): # os de antes também já chegaram lá (ou o servidor descartou)
+					_pings.pop_front()
 				if ping_min < 0 or int(ping_ms) < ping_min:
 					ping_min = int(ping_ms)
 				_volta_aberta = voltas_ping.size() < 60
