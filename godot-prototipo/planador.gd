@@ -94,16 +94,63 @@ func _deitar_corpo() -> void:
 	_deitar.bico = _bico
 	_deitar.active = k > 0.0
 
+# ---------- as asas dos outros (bots e jogadores; André 2026-12-26: "quero que os bots usem gliders") ----------
+# online.gd chama a cada quadro para quem o servidor diz que está de asas abertas (pl na foto) e até elas fecharem. A asa é
+# uma cópia da do herói (a mesma malha e o mesmo pano, nada carregado de novo) e o corpo deita com o mesmo Deitar; quem só
+# passa andando não custa nada. o.asa: { no, deitar, ab, rola, bico, ry, y }
+func outro(o: Dictionary, dt: float) -> void:
+	var A = o.get("asa")
+	var aberta: bool = o.get("planando", false)
+	if A == null:
+		if not aberta or not is_instance_valid(o.no) or o.get("esq") == null:
+			return
+		A = {"no": _asa.duplicate(), "deitar": Deitar.new(), "ab": 0.0, "rola": 0.0, "bico": 0.0, "ry": o.no.rotation.y, "y": o.no.position.y}
+		add_child(A.no)
+		o.esq.add_child(A.deitar) # por último: depois da animação e de quem mexe no tronco
+		A.deitar.preparar(o.esq)
+		var q: int = o.esq.find_bone("J_Bip_C_Hips")
+		if q >= 0:
+			A.deitar.altura = (o.esq.global_transform * o.esq.get_bone_global_rest(q).origin).y - o.no.global_position.y
+		o.asa = A
+	A.ab = move_toward(float(A.ab), 1.0 if aberta else 0.0, dt / ABRE)
+	if A.ab <= 0.0 and not aberta:
+		soltar_outro(o)
+		return
+	var k: float = ease(A.ab, 0.4)
+	var d: float = maxf(dt, 0.001)
+	var giro: float = wrapf(o.no.rotation.y - float(A.ry), -PI, PI) / d
+	var desce: float = (float(A.y) - o.no.position.y) / d
+	A.ry = o.no.rotation.y
+	A.y = o.no.position.y
+	A.rola = lerpf(A.rola, clampf(giro * ROLA, -ROLA_MAX, ROLA_MAX), minf(1.0, dt * 2.5))
+	A.bico = lerpf(A.bico, clampf((desce - 1.6) / 2.4, -1.0, 1.0) * BICO if aberta else 0.0, minf(1.0, dt * 2.5))
+	A.deitar.peso = k
+	A.deitar.rola = A.rola
+	A.deitar.bico = A.bico
+	A.no.visible = o.no.visible and k > 0.01
+	if A.no.visible:
+		_por_asa(A.no, o.no.global_position, o.no.rotation.y, A.rola, A.bico, A.deitar.altura, k)
+
+# o corpo foi embora (ou pousou): a asa sai e ele volta a ficar em pé
+func soltar_outro(o: Dictionary) -> void:
+	var A = o.get("asa")
+	if A == null:
+		return
+	for n in [A.no, A.deitar]:
+		if is_instance_valid(n):
+			n.queue_free()
+	o.erase("asa")
+
 # a asa fica debaixo da barriga, vira com o corpo, sobe o nariz um pouco e inclina nas curvas
 func _por_embaixo(mov) -> void:
-	var b := Basis(Vector3.UP, mov.ry)
-	b = b * Basis(Vector3.FORWARD, _rola) # inclina para dentro da curva
-	b = b * Basis(Vector3.RIGHT, -(PI * 0.5 - DEITA - _bico)) # nariz um pouco para cima; joystick para a frente abaixa
-	var quadril: Vector3 = jogo.heroi.global_position + Vector3(0, 0.95, 0)
-	if _deitar != null and _deitar.altura > 0.0:
-		quadril = jogo.heroi.global_position + Vector3(0, _deitar.altura, 0)
-	var k: float = ease(_abertura, 0.4)
-	_asa.global_transform = Transform3D(b * Basis.from_scale(Vector3(k, lerpf(0.4, 1.0, k), lerpf(0.6, 1.0, k))), quadril)
+	_por_asa(_asa, jogo.heroi.global_position, mov.ry, _rola, _bico, _deitar.altura if _deitar != null else 0.0, ease(_abertura, 0.4))
+
+func _por_asa(asa: Node3D, pos: Vector3, ry: float, rola: float, bico: float, altura: float, k: float) -> void:
+	var b := Basis(Vector3.UP, ry)
+	b = b * Basis(Vector3.FORWARD, rola) # inclina para dentro da curva
+	b = b * Basis(Vector3.RIGHT, -(PI * 0.5 - DEITA - bico)) # nariz um pouco para cima; joystick para a frente abaixa
+	var quadril: Vector3 = pos + Vector3(0, altura if altura > 0.0 else 0.95, 0)
+	asa.global_transform = Transform3D(b * Basis.from_scale(Vector3(k, lerpf(0.4, 1.0, k), lerpf(0.6, 1.0, k))), quadril)
 
 # Deita o corpo inteiro pelo osso do quadril (raiz do corpo): por cima da animação, o tronco vai para a frente até
 # ficar de bruços, a cabeça para onde voa, as pernas esticadas para trás; o quadril fica parado na altura de pé.

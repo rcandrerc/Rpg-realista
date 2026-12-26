@@ -14,9 +14,15 @@ func ok(c: bool, msg: String) -> void:
 		falhas += 1
 		print("FALHOU ", msg)
 
-# a conta de antes, igual à que estava no juntar_vila
+# a conta de antes, igual à que estava no juntar_vila: árvore por árvore, sem a grade. arv em ordem de x: as que estão a mais
+# de 3 m num eixo de o e de c nunca contam (a conta vai até 2,5 m), então começa e para por elas (26/12: 60 s -> 1 s)
 static func antes(arv: Array, o: Vector2, c: Vector2, rasteira: bool) -> bool:
-	for a in arv:
+	var de := minf(o.x, c.x) - 3.0
+	var ate := maxf(o.x, c.x) + 3.0
+	for i in range(arv.bsearch_custom(de, func(a, x): return a.x < x), arv.size()):
+		var a: Vector2 = arv[i]
+		if a.x > ate:
+			break
 		if o.distance_to(a) < 0.2 or (not rasteira and (c.distance_to(a) < 2.5 or o.distance_to(a) < 2.5)):
 			return true
 	return false
@@ -36,6 +42,7 @@ func _initialize() -> void:
 	for a in col:
 		if str(a.tipo) == "arvore":
 			arv.append(Vector2(float(a.x), float(a.z)))
+	arv.sort_custom(func(a, b): return a.x < b.x)
 	var g: Dictionary = M.grade_arvores(col)
 	var na := 0
 	for k in g:
