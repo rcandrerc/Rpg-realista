@@ -231,7 +231,7 @@ export const DEPOIS = [
 ];
 
 // palavras que ele conhece: conserta erro de dedo (uma letra trocada, comida, dobrada ou fora do lugar) só quando nada bateu
-const VOCAB = ('faltando liberado engano aldeia trabalho trabalhou trabalhando consultorio paciente pacientes clinica cachorro aquiles sandra plantas cansado cansada preciso precisa precisando mochila espaco cidade nivel espada cajado '
+const VOCAB = ('queria querendo pediu pedido pedindo precisava mesmo faltando liberado engano aldeia trabalho trabalhou trabalhando consultorio paciente pacientes clinica cachorro aquiles sandra plantas cansado cansada preciso precisa precisando mochila espaco cidade nivel espada cajado '
   + 'dungeon cacar farmar grindar jogar jogando fazendo parabens evoluindo morrendo ajuda socorro desculpa obrigado beleza tranquilo suave dormir jantar almocar voltei cheguei feliz triste doente '
   + 'cabeca passei consegui emprego comprei entediado raiva lagado travando dropei lendaria lendario matei ganhei perdi dinheiro natal amanha horas chover calor futebol torce flamengo favorita comida musica '
   + 'assistindo serie series filme filmes filhos familia patricia surfar surfava praia pescar viajar viagem churrasco comendo esposa namorada melhor amigo saudade chegando perto juntos brincando perguntando '
