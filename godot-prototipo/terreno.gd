@@ -55,10 +55,16 @@ func ligar_mascara(mat: ShaderMaterial) -> bool:
 	if mundo_g.is_empty() or not ResourceLoader.exists("res://relevo/mundo_mascara.png"):
 		return false
 	mat.set_shader_parameter("mascara_mundo", load("res://relevo/mundo_mascara.png"))
-	mat.set_shader_parameter("mascara_area", Vector4(float(mundo_g.x0) - 0.5, float(mundo_g.z0) - 0.5,
-		(int(mundo_g.nx) - 1) * float(mundo_g.passo) + 1.0, (int(mundo_g.nz) - 1) * float(mundo_g.passo) + 1.0))
+	mat.set_shader_parameter("mascara_area", area_mascara(load("res://relevo/mundo_mascara.png").get_width()))
 	mat.set_shader_parameter("com_mascara", 1.0)
 	return true
+
+# o pedaço do mundo que a máscara cobre: x0, z0, largura e fundo em m. O meio de cada pixel é um ponto do mundo, então a
+# imagem passa meio pixel da grade de cada lado (2026-12-26: com 2 m por pixel a conta seguia a de 1 m, até 0,5 m torta)
+func area_mascara(largura_px: int) -> Vector4:
+	var lx: float = (int(mundo_g.nx) - 1) * float(mundo_g.passo)
+	var px := roundf(lx / maxf(1.0, largura_px - 1))
+	return Vector4(float(mundo_g.x0) - px * 0.5, float(mundo_g.z0) - px * 0.5, lx + px, (int(mundo_g.nz) - 1) * float(mundo_g.passo) + px)
 
 # FPS (Poco do André, 08/12): a altura do chão é perguntada dezenas de vezes por quadro (a sonda de parede correndo
 # pede 31 pontos) e cada leitura mundo_g.x0, monte.passo, L.R... é uma busca no dicionário. O tamanho das grades do
