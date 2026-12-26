@@ -2471,7 +2471,7 @@ export const Cla = {
   amigoBotOk(x, j) { return !AMIGOS.soLideres || CLAS_NPC.some((C) => C.lider === x?.AMIGA?.id && C.raca === this.racaDe(j)); },
   fixoClaNpc(x) { const A = x?.AMIGA; return !!A && !A.recruta && CLAS_NPC_ORDENS.ligado && CLAS_NPC.some((C) => C.lider !== A.id && C.membros.includes(A.id)) && !this.fixoForaNpc(A.id); },
   // membro fixo fora do clã (depois do "Resetar partida", até o líder recrutar de novo): sem corpo no mundo
-  fixoForaNpc(id) { return CLAS_NPC.some((C) => this.clasNpc?.[C.id]?.fora?.includes(id)); },
+  fixoForaNpc(id) { const N = this.clasNpc; return !!N && CLAS_NPC.some((C) => N[C.id]?.fora?.includes(id)); },
   claBotDe(x) { const A = x?.AMIGA; if (!A) return null; if (A.clanpc) return CLAS_NPC.find((o) => o.id === A.clanpc) || null; if (!A.recruta) { const Cl = CLAS_NPC.find((o) => o.lider === A.id); if (Cl) return Cl; } return this.fixoClaNpc(x) ? CLAS_NPC.find((C) => C.membros.includes(A.id)) : null; },
   // o registro de cada membro antigo no clã (função dada pelo líder), como o de um recruta (E.m); guardado em E.fx
   membrosFixosNpc(C, E) {

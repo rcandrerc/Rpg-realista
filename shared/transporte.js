@@ -1254,7 +1254,8 @@ export const Transporte = {
   },
   // o cais em que (x, z) está (ou null)
   caisEm(x, z, folga = 0) {
-    return (this.mapa.cais || []).find((c) => { const ox = x - c.x, oz = z - c.z, u = ox * Math.sin(c.ry) + oz * Math.cos(c.ry), v = ox * Math.cos(c.ry) - oz * Math.sin(c.ry); return Math.abs(u) <= c.d / 2 + folga && Math.abs(v) <= c.w / 2 + folga; }) || null;
+    return (this.mapa.cais || []).find((c) => { const ox = x - c.x, oz = z - c.z, R = (c.d + c.w) / 2 + 2 * folga + 1; if (Math.abs(ox) > R || Math.abs(oz) > R) return false; // longe: sem a conta do giro
+      const u = ox * Math.sin(c.ry) + oz * Math.cos(c.ry), v = ox * Math.cos(c.ry) - oz * Math.sin(c.ry); return Math.abs(u) <= c.d / 2 + folga && Math.abs(v) <= c.w / 2 + folga; }) || null;
   },
   // por onde o bot anda entre o cais e a terra (André 2026-11-28): reto ele cortava pela água do lado do cais e ficava
   // nadando. No cais indo para a terra: até a raiz. Em terra indo para o navio (ou outro ponto na água) perto de um cais:

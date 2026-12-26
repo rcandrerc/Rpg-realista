@@ -51,10 +51,12 @@ const IA = {
   pulasT: _, moralAviso: _,
 };
 // o monstro (simulacao.js criarInimigo)
+// os primeiros campos são os que o passo lê em todo monstro a cada passo, até no parado: juntos, cabem nas mesmas linhas da
+// memória rápida do processador (26/12)
 const INIMIGO = {
-  id: _, x: _, z: _, ry: _, trava: _, defesa: _, morto: _, anim: _, acao: _, acaoSeq: _, dash: _, y: _, vy: _, chao: _, esc: _, tipo: _,
-  nome: _, casa: _, vida: _, vidaMax: _, nivel: _, dano: _, ataqueCd: _, sp: _, v: _, agro: _, quietoT: _, bm: _, bmEsc: _, skillCd: _,
-  skillI: _, skillSeq: _, furia: _, semAlvo: _, arena: _, atacantes: _, voltando: _, golpes: _, golpeT: _, lento: _, vuln: _,
-  firmeAte: _, arrancada: _, parado: _, ef: _, treino: _, vez: _, preparoAte: _, folgaAte: _, sub: _, cr: _, _dg: _, dgOnda: _,
-  chefeDg: _, perigo: _, voando: _,
+  x: _, z: _, trava: _, dash: _, perigo: _, agro: _, morto: _, parado: _, ef: _, ataqueCd: _, anim: _, id: _, ry: _, defesa: _,
+  acao: _, acaoSeq: _, y: _, vy: _, chao: _, esc: _, tipo: _, nome: _, casa: _, vida: _, vidaMax: _, nivel: _, dano: _, sp: _,
+  v: _, quietoT: _, bm: _, bmEsc: _, skillCd: _, skillI: _, skillSeq: _, furia: _, semAlvo: _, arena: _, atacantes: _, voltando: _,
+  golpes: _, golpeT: _, lento: _, vuln: _, firmeAte: _, arrancada: _, treino: _, vez: _, preparoAte: _, folgaAte: _, sub: _, cr: _,
+  _dg: _, dgOnda: _, chefeDg: _, voando: _,
 };
