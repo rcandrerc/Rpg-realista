@@ -2004,8 +2004,10 @@ export const KEINGEAM = {
     ligado: true, pensa: 0.25, // s entre duas decisões de luta
     // pedir favor a um amigo (André 24/12 10:57 BRT: "se ele estiver precisando de uma dungeon, de um boss, até de um
     // equipamento... ele pode me pedir"): morreu `mortes` vezes em `janela` min = pede ajuda; tem passe = chama pra
-    // dungeon; peça vazia = pede equipamento. Uma vez por tipo e pessoa por dia, e no máximo um pedido a cada `espaco` min
-    favor: { mortes: 3, janela: 20, espaco: 40 },
+    // dungeon; peça vazia = pede equipamento. Uma vez por tipo e pessoa por dia, e no máximo um pedido a cada `espaco` min.
+    // ele lembra do que pediu por `lembra` dias e cobra uma vez, `cobra` min depois de "depois eu vejo"; "precisa de algo?" só
+    // cita o que falta há `falta` dia; `linhas` = falas anteriores que ele relê (André 26/12, shared/keingeam-recente.js)
+    favor: { mortes: 3, janela: 20, espaco: 40, lembra: 3, falta: 1, cobra: 120, linhas: 10 },
     // a mochila (André 24/12 14:24 BRT: livro sem ler, cajado melhor sem usar, equipamento quebrado, 20 de ouro;
     // shared/keingeam-bolsa.js): a cada `cada` s lê Tomo e veste o que deixa mais forte (ganho > `ganho`); vai ao ferreiro
     // vender a tralha (e o que está em `vende`) com `livres` lugares ou menos na mochila ou `tralha` itens, e consertar peça

@@ -60,7 +60,7 @@ async function recusou(r, U, k) {
 // o que a IA lê antes de responder: quem ele é (fixo) + a conversa recente com essa pessoa + o que as regras escolheram
 // passado: as lembranças trancadas, só na conversa privada com o irmão (aí vai o passado inteiro). livre: a cabeça não
 // entendeu, ou é papo sobre o passado; a IA conversa solta, dentro do que sabe
-export function promptKeingeam({ nome, texto, fala, humor, apreco, amigo, chat = [], passado = null, livre = false, daCidade = false, cidade = null }) {
+export function promptKeingeam({ nome, texto, fala, humor, apreco, amigo, chat = [], passado = null, livre = false, daCidade = false, cidade = null, pedido = null }) {
   const H = HISTORIA_KEINGEAM, vida = [...(H.fatos || []), ...(H.lembrancas || []).map((l) => `Lembrança: ${l.texto}`)];
   const sistema = [
     `Você é ${H.nomeReal}, ${H.idade} anos, ${H.profissao} em ${H.cidade} (${H.estado}). Você é uma PESSOA real jogando um RPG online; seu nick no jogo é ${KEINGEAM.nome}.`,
@@ -72,6 +72,7 @@ export function promptKeingeam({ nome, texto, fala, humor, apreco, amigo, chat =
       : `Sua cabeça já decidiu a resposta: "${fala}". Mantenha a MESMA decisão (aceitar, recusar, ir ou não ir) e os mesmos fatos, mas diga com outras palavras e comente o que a pessoa falou. Não copie a frase.`,
     'No chat, "cidade", "vila", "base", "casa" e "precisa de alguma coisa" são DO JOGO: a sua cidade no RPG. Só fale da sua casa ou cidade da vida real se a pessoa deixar isso claro (casa nova, onde mora, Aracaju).',
     ...(cidade ? [`Sua cidade no jogo agora: ${cidade.base ? `clã ${cidade.cla}, nível ${cidade.nv}. Falta para subir: ${[...cidade.falta.map((f) => `${f.n} ${f.nome}`), ...cidade.predios].join(', ') || 'nada'}` : 'ainda não fundada'}.`] : []),
+    ...(pedido ? [`Você pediu a ${nome}: ${{ ajuda: 'uma ajuda em', dungeon: 'fazer junto a dungeon', equip: 'uma peça de equipamento:', falta: 'material:', caca: 'para' }[pedido.tipo]} ${pedido.coisa}. ${pedido.fim ? 'Já passou, não precisa mais.' : 'Continua em aberto.'} Só fale disso se for o assunto.`] : []),
     ...(daCidade ? ['O assunto agora é a cidade do JOGO. Não fale da vida real.'] : []),
     'Nunca diga que vai, que está indo, que já vai ou que vai ajudar, a não ser que a resposta acima diga isso.',
     'Os fatos, nomes e números do jogo só podem ser os dessa resposta: não acrescente nenhum. Se ela diz que não sabe ou não entendeu do jogo, você não sabe. Nada de lista nem explicação de guia.',

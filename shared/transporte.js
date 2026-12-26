@@ -331,6 +331,8 @@ export const Transporte = {
     const j = this.jogadores.get(id); if (!j || j.morto || j.criando || !m) return;
     const p = j.prog, aviso = (texto) => this.evento({ t: 'aviso', para: id, texto }), agora = Date.now();
     const pronto = () => { j.progSujo = true; this.avisarProg(j); };
+    // planando (ou caindo do planador) não põe pack nas costas: com pack não se plana (André 2026-12-26)
+    if (['fazer', 'pegar', 'tirar_carrinho', 'tirar_porao'].includes(m.acao) && this.tempo - (j.planoT ?? -1e9) < 0.5) return aviso('Pouse primeiro');
     // fazer: a barrinha de criar (j.fabrica, igual a qualquer criação, André 2026-11-12) carrega e o pack sai no fim
     // (passoFabrica chama fazerPackUm, que confere tudo de novo). "Parar" na barrinha cancela sem gastar nada.
     if (m.acao === 'fazer') {
@@ -557,6 +559,7 @@ export const Transporte = {
       if (k === 'carrinho' && this.carrinhoFora(j)) return this.veiculo(id, { acao: 'recolher' }); // o travado na mochila: volta
       if (k === 'navio' && this.navioFora(j)) return this.veiculo(id, { acao: 'recolher_navio' });
       if (j.veiculo) return aviso('Desça primeiro');
+      if (this.naDungeon(j)) return aviso(this.motivoSemMontaria(j)); // André 2026-12-26
       // sem lugar escolhido: o carrinho vai na frente do herói; barco e navio na água funda mais perto (até 6 m)
       const precisa = k === 'carrinho' ? null : V[k].fundo, q = num(m.x) && num(m.z) ? { x: m.x, z: m.z }
         : precisa == null ? { x: j.x + Math.sin(j.ry) * 1.6, z: j.z + Math.cos(j.ry) * 1.6 }
@@ -598,6 +601,7 @@ export const Transporte = {
     }
     if (m.acao === 'subir') {
       if (j.veiculo) return;
+      if (this.naDungeon(j)) return aviso(this.motivoSemMontaria(j)); // o carrinho parado lá em cima também não (a distância é só no plano)
       if (m.k === 'carrinho') {
         const c = p.carrinho; if (!c?.chao || Math.hypot(c.chao.x - j.x, c.chao.z - j.z) > C.perto + 0.5) return aviso('Chegue perto do carrinho');
         if (c.quebrado) return aviso('O carrinho está quebrado. Toque nele pra consertar.');
@@ -858,6 +862,22 @@ export const Transporte = {
     if (this.navioFora(j) && contar(p.mochila, 'navio') < 1 && guardarVeiculo(p, 'navio')) { j.progSujo = true; this.avisarProg(j); }
     if (p.barcoFora !== 1 || j.veiculo) return;
     if (guardarVeiculo(p, 'barquinho')) { delete p.barcoFora; j.progSujo = true; this.avisarProg(j); this.evento({ t: 'aviso', para: j.id, texto: 'O barquinho voltou para a mochila' }); }
+  },
+  // por que não pode montar nem planar agora ('' = pode), igual para jogador e bot (André 2026-12-26): na dungeon nada de
+  // montaria, planador nem carrinho; com pack nas costas nada de montaria nem planador (o carrinho pode)
+  motivoSemMontaria(j) {
+    if (this.naDungeon(j)) return 'Na dungeon não dá pra usar montaria, planador nem veículo';
+    if (j.prog?.pack) return 'Com pack nas costas não dá pra montar nem planar. Use o carrinho!';
+    return '';
+  },
+  // vai entrar na dungeon dirigindo: o carrinho fica estacionado lá fora, onde ele está, com os packs
+  estacionarNaEntrada(j) {
+    const k = j.veiculo; if (!k) return;
+    this.saiuComVeiculo(j);
+    if (j.bot) return;
+    this.evento({ t: 'veiculo', para: j.id, acao: 'desceu', k, x: r2(j.x), z: r2(j.z) });
+    if (k === 'carrinho') this.evento({ t: 'aviso', para: j.id, texto: 'O carrinho ficou estacionado do lado de fora da dungeon' });
+    this.avisarProg(j);
   },
   // por que não pode teleportar / montar agora ('' = pode)
   motivoCarga(j) {

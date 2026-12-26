@@ -9,7 +9,7 @@ k.cab.privado = [{ id: 'x', re: '\\b(casa|cidade)\\b', resumo: 'x', falas: ['Lem
 let t = S.agoraKein(); const P = k.cab.pessoa('y', 'Yukmei'); Object.assign(P, { amigo: true, apreco: 120, conhece: true });
 const diz = (texto, min = 0.5) => { t += min * 60e3; k.cab.s.online = true; const r = k.cab.ouvir('y', 'Yukmei', texto, t, S.ctxConversa()); return r?.fala || ''; }, nova = (x) => diz(x, 30);
 const REAL = /lago|quintal|Aracaju|casa nova|obra acabou|Lembrança/i, ferro = (f) => /15 barras de ferro/.test(f) && !REAL.test(f);
-for (const f of ['sua cidade está precisando de alguma coisa?', 'a cidade ta precisando de algo?', 'ta precisando de algo na tua cidade?', 'o que falta pra tua cidade?', 'tua vila precisa de quê?', 'sua base precisa de material?', 'o que ta faltando pra subir a cidade?', 'sua casa ta precisando de algo?', 'precisa de ferro pra base?', 'falta muito pra subir a base?', 'precisa de alguma coisa?', 'quer material pra cidade?', 'ta precisndo de algo na ciadde?'])
+for (const f of ['sua cidade está precisando de alguma coisa?', 'a cidade ta precisando de algo?', 'ta precisando de algo na tua cidade?', 'o que falta pra tua cidade?', 'tua vila precisa de quê?', 'sua base precisa de material?', 'o que ta faltando pra subir a cidade?', 'sua casa ta precisando de algo?', 'precisa de ferro pra base?', 'falta muito pra subir a base?', 'quer material pra cidade?', 'ta precisndo de algo na ciadde?'])
   { const r = nova(f); ok(P.disse === 'cidade' && ferro(r), `${f} -> ${r}`); }
 for (const f of ['como ta a cidade?', 'e a vila?', 'como ta a sua casa?', 'e a casa?', 'qual a tua cidade?', 'onde fica a tua cidade?']) { const r = nova(f); ok(P.disse === 'cidade' && !REAL.test(r), `${f} -> ${r}`); }
 // da vida real quando a frase deixa claro
@@ -17,6 +17,8 @@ for (const [f, q] of [['onde vc mora?', 'mora'], ['e a casa nova?', 'casaNova'],
 // corrigiu: troca na hora, e responde o que tinha sido perguntado
 for (const c of ['não, a cidade do jogo', 'não, a vila, a cidade do jogo', 'to falando da cidade do jogo', 'a do jogo']) { nova('e a obra, precisa de alguma ajuda aí?'); const r = diz(c); ok(P.disse === 'cidade' && ferro(r) && /jogo/.test(r), `${c} -> ${r}`); }
 nova('como ta a sua casa?'); { const r = diz('não, a casa de verdade'); ok(P.disse === 'casaNova', `não, a casa de verdade -> ${r}`); }
+// sem dizer cidade: falta de menos de um dia ele não conta (André 26/12, keingeam-pedido-dele.mjs)
+{ const r = nova('precisa de alguma coisa?'); ok(P.disse === 'precisaNada', `precisa de alguma coisa? -> ${r}`); }
 // segue no assunto
 nova('como ta a cidade?'); { const a = diz('e pedra?'), b = diz('falta ferro ainda?'); ok(P.disse === 'cidade' && /pedra/i.test(a) && ferro(b), `e pedra? -> ${a} | falta ferro ainda? -> ${b}`); }
 // o estado é o de agora: chegou o ferro, a resposta muda; faltam casas, não diz que sobe só com o ferro

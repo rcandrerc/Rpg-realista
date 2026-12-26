@@ -46,8 +46,8 @@ export function lerCidade(texto, { ant = null, falando = false, deCasa = false }
 export const PRECISA_DE_ALGO = /\b(precis\w+ de (algo|alguma coisa|material|nada|que|item|itens)|(ta|esta) precisando|(ta )?faltando (algo|alguma coisa|o que)|precisando de)\b/;
 
 const NOME = { barra_ferro: 'ferro', barra_aco: 'aço', cristal: 'cristal' }, num = (x) => Number(x).toLocaleString('pt-BR');
-const quanto = (f) => (f.k === 'ouro' ? `${num(f.n)} de ouro` : /^barra_/.test(f.k) ? `${num(f.n)} ${f.n === 1 ? 'barra' : 'barras'} de ${NOME[f.k]}` : `${num(f.n)} de ${NOME[f.k] || f.nome}`), so = (f) => NOME[f.k] || (f.k === 'ouro' ? 'ouro' : f.nome);
-const e2 = (l) => (l.length < 2 ? l[0] || '' : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`), maiu = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+export const quanto = (f) => (f.k === 'ouro' ? `${num(f.n)} de ouro` : /^barra_/.test(f.k) ? `${num(f.n)} ${f.n === 1 ? 'barra' : 'barras'} de ${NOME[f.k]}` : `${num(f.n)} de ${NOME[f.k] || f.nome}`), so = (f) => NOME[f.k] || (f.k === 'ouro' ? 'ouro' : f.nome);
+export const e2 = (l) => (l.length < 2 ? l[0] || '' : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`), maiu = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // as falas, com a cidade de agora. C = { cla, nv, era, prox, falta: [{ k, nome, n }], predios: [nome], lider, nivel, obras: [nome], base }
 export function falasDaCidade(C, { tipo, coisa = null }, amigo) {
@@ -71,10 +71,11 @@ export function falasDaCidade(C, { tipo, coisa = null }, amigo) {
   if (C.lider > C.nivel) return [`A cidade tem tudo. Falta eu chegar no nível ${C.lider} pra ela subir.`, `De material nada. Preciso é upar até o ${C.lider}.`];
   return C.prox ? ['A cidade não tá precisando de nada agora, já tenho tudo pra subir.', 'Agora não, a cidade tá com tudo.'] : ['De nada, a cidade já tá no máximo!', 'Nada, já tá no nível mais alto.'];
 }
+const numeros = (s) => String(s).replace(/(\d)\.(\d{3})/g, '$1$2').match(/\d+/g) || [];
+export const iaInventouNumero = (v, fala) => { const certos = new Set(numeros(fala)); return numeros(v).some((x) => !certos.has(x)); };
 // a IA voltou para a vida real, ou pôs um número que a cabeça não disse: vale a fala das regras (keingeam-jogo.js)
 export function iaFugiuDaCidade(v, fala) {
-  const nums = (s) => String(s).replace(/(\d)\.(\d{3})/g, '$1$2').match(/\d+/g) || [], certos = new Set(nums(fala));
-  return REAL.test(limpa(v).n) || nums(v).some((x) => !certos.has(x));
+  return REAL.test(limpa(v).n) || iaInventouNumero(v, fala);
 }
 
 // mistura no Keingeam (shared/keingeam.js), logo depois das brigas e antes das lembranças e dos assuntos da vida real
@@ -85,11 +86,12 @@ export const DaCidade = {
     const ctx = { ant: antes, falando: !!P.cidadeT && t - P.cidadeT < 6 * MIN, deCasa: t - (P.ultimaItT || 0) < 6 * MIN && FAMILIA.test(P.ultimaIt || '') };
     let r = lerCidade(texto, ctx) || lerCidade(conserta(limpa(texto).n) + (/\?/.test(texto) ? '?' : ''), ctx);
     if (r?.tipo === 'real') { P.cidadeT = 0; it = r.casa ? 'casaNova' : 'mora'; P.ultimaIt = it; P.ultimaItT = t; return this.falar(it, P, t); }
-    if (!r && it === 'precisaQ' && C?.falta?.length && PRECISA_DE_ALGO.test(limpa(texto).nu) && !REAL.test(limpa(texto).nu)) r = { tipo: 'falta' }; // "tá precisando de alguma coisa?": do jogo
+    if (!r && it === 'precisaQ' && !this.s.faltas && C?.falta?.length && PRECISA_DE_ALGO.test(limpa(texto).nu) && !REAL.test(limpa(texto).nu)) r = { tipo: 'falta' }; // "tá precisando de alguma coisa?": do jogo (com a lista de faltas, quem responde é keingeam-recente.js)
     if (!r || (r.casa && !C)) return null; // sem clã não tem casa no jogo: é a de verdade
     P.conhece = true; P.passado = null; P.ultimaIt = 'cidade'; P.ultimaItT = P.cidadeT = t;
     if (!C) return this.falar(this.s.cla ? 'claQ' : 'semCla', P, t);
     const amigo = P.irmao || P.amigo, ini = r.corrige ? ['Ah, a do jogo! ', 'Ah tá, no jogo kk '] : r.casa ? ['A do jogo? '] : [''];
+    if (r.tipo === 'falta' && C.falta?.length && this.s.faltas) this.pediuFaltas(P, C.falta, t); // "o que tu tava precisando mesmo?"
     const falas = falasDaCidade(C, r, amigo).flatMap((x, i) => { const a = ini[i % ini.length]; return [{ id: `cidade.${r.tipo}.${i}`, h: '*', r: '*', t: a + x }]; });
     this.deFora = falas; const chave = 'cidade', f = this.falar(chave, P, t); this.deFora = null; return f;
   },

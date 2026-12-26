@@ -1164,7 +1164,7 @@ export class Simulacao {
     if (!j || j.morto || j.esc || j.criando || j.trava > 0) return;
     this.cancelarVila(j);
     if (j.pesca) this.pararPesca(j, 'Você recolheu a linha');
-    if (!j.montado && this.motivoCarga(j)) return this.evento({ t: 'aviso', para: id, texto: j.prog.pack ? 'Com pack nas costas não dá pra montar. Use o carrinho!' : 'Desça primeiro' });
+    if (!j.montado && (this.motivoSemMontaria(j) || this.motivoCarga(j))) return this.evento({ t: 'aviso', para: id, texto: this.motivoSemMontaria(j) || 'Desça primeiro' }); // dungeon e pack nas costas (André 2026-12-26)
     if (!j.montado && !liberado(j.prog, 'lobo')) return this.evento({ t: 'aviso', para: id, texto: motivoLibera(j.prog, 'lobo') }); // progressão (André 2026-11-10)
     if (!j.montado && !this.temCavalo(j)) return this.evento({ t: 'aviso', para: id, texto: `Você ainda não tem cavalo: compre um no Estábulo de uma cidade (${CIDADE.estabulo.preco} de ouro)` }); // CIDADE.estabulo (André 2026-12-19)
     // em combate com a outra raça (André 2026-11-21: "quase morrendo, monta na montaria e dispara"): GUERRA.montaria s sem montar
@@ -1316,8 +1316,8 @@ export class Simulacao {
     const bordo = !j.veiculo ? this.aBordo(p.x, p.z, p.y) : null, vNavio = bordo ? VEICULOS.navio.vel : 0;
     // carrinho, barquinho ou navio: a velocidade dele; pack nas costas: anda mais devagar e não corre (Quimera x0,68)
     const lentoH = j.lentoH && j.lentoH.ate > this.tempo ? 1 - j.lentoH.k * 0.8 : 1; // lentidão de skill de boss (folga de 20% para a rede)
-    // planando (PLANADOR, protótipo 2026-12-21): pl: 1 no pacote; a pé, sem veículo e sem montaria
-    const planando = p.pl === 1 && PLANADOR.liberado && !j.veiculo && !j.montado;
+    // planando (PLANADOR, protótipo 2026-12-21): pl: 1 no pacote; a pé, sem veículo e sem montaria; nem na dungeon nem com pack nas costas (André 2026-12-26)
+    const planando = p.pl === 1 && PLANADOR.liberado && !j.veiculo && !j.montado && !this.motivoSemMontaria(j);
     const vmax = Math.max((vv != null ? vv : mont ? Math.max(mont.correr, HEROI.correr) : j.prog.pack ? HEROI.correr * PACK_REGRAS.costas.vel : j.ciente && j.semFolego ? HEROI.correr * ESTAMINA.trote : HEROI.correr) * 1.3 * lentoH + vNavio, planando ? Math.max(PLANADOR.vel, PLANADOR.mergulho.vel) * 1.3 * lentoH : 0);
     if (j.orcT == null) {
       j.orc = ORCAMENTO.burst; j.orcT = this.tempo;
@@ -1365,6 +1365,7 @@ export class Simulacao {
       j.cliente = null;
       return false;
     }
+    if (planando) j.planoT = this.tempo; // no ar com o planador: não pega pack (transporte.js pack)
     if (j.entrandoAte && !(j.telaAte > this.tempo) && j.entradaLugar && Math.hypot(p.x - j.entradaLugar.x, p.z - j.entradaLugar.z) > ENTRADA_SEGURA.longe) this.soltarEntrada(id); // saiu andando ("Ir para" também); só posição aceita conta: a que o app manda antes de saber o lugar da conta não solta (2026-12-24)
     { const gasto = tele && d > 1 ? Math.max(0, d - tele) : d; if (tele && d > 1) j.tele = null;
       if (gasto > j.orc && j.extraQ) {
