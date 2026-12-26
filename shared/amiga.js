@@ -24,7 +24,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT, LOJA_ALIADA_BOT, lojaDaVoltaBot, oficioAliadoBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT, LOJA_ALIADA_BOT, lojaDaVoltaBot, oficioAliadoBot, passoVooBot, vooDeViagemBot, vooComLiderBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -495,6 +495,7 @@ export const Amiga = {
   passoAmiga(dt) {
     this.dtAmiga = dt;
     const j = this.amiga; if (!j) return;
+    if (j.ia.voo) { this.passoChatAmiga(j); if (passoVooBot(this, j, dt)) return; } // no ar com as Asas de Brasa (PLANADOR_BOT, regra-bot.js)
     this.paredeAmiga(j, dt);
     this.barcoEmTerraAmiga(j, dt);
     this.destravaAmiga(j);
@@ -2341,6 +2342,7 @@ export const Amiga = {
     // líder de clã bot no time (voltou da morte sem barquinho, André 2026-12-01): pega um com o clã antes de precisar
     if (!j.veiculo && this.tempo >= (ia.barcoLiderT || 0) && this.liderClaBotAmiga() && contar(j.prog.mochila, 'barquinho') < 1) { ia.barcoLiderT = this.tempo + 30; this.barcoPedidoAmiga(j); }
     this.barcoAmiga(j, dono, dt); // água: entra no barquinho dela (se tiver) e desce na margem
+    if (vooComLiderBot(this, j, dono, dt)) return; // quem ele segue saiu planando: vai planando atrás (PLANADOR_BOT, André 2026-12-26)
     // ficou muito para trás (o dono voltou para a vila, disparou no lobo...): monta no lobo e vem pela estrada até ele
     // (André 2026-11-10: nada de aparecer do lado; antes, de R.longe m para lá, ela surgia atrás dele)
     this.cavernaAmiga(j, dono, dt);
@@ -2783,6 +2785,7 @@ export const Amiga = {
     }
     if (v.bloqueio) { j.montado = null; this.pararAmiga(j); return true; }
     if (v.totem && this.usarTotemAmiga(j, v)) return true;
+    if (vooDeViagemBot(this, j, v, dt)) return true; // de um alto, planando chega antes que pela estrada (PLANADOR_BOT, André 2026-12-26)
     if (j.trava > 0) return this.pararAmiga(j), true;
     if (j.coleta) this.pararColeta(j, null);
     if (j.pesca) this.pararPesca(j, null);
