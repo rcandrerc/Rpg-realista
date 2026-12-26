@@ -266,6 +266,32 @@ function desviaCasas(mapa, de, pontos) {
 
 // Rota de (de) até (ate) pela estrada: { pontos: [{x, z}...], metros } (o último ponto é o destino) ou
 // { bloqueio: 'terra' | 'mar' } quando só de barco ou navio (outro continente, ou o caminho cruza o mar)
+// o caminho a pé de a até b sem atravessar rio nem subir barranco, na grade do mundo (4 m), até MARGEM.ate m de distância; null =
+// não tem. Quem já está no leito sai para a margem que der; de fora, a água é parede. As pontes ficam para as estradas
+const MARGEM = { ate: 260, sobra: 60, sobe: 1.1, leito: 3 }; // sobe: m por m de chão; leito: quanto pesa andar no leito
+function pelaMargem(a, b) {
+  const G = gradeDoMundo(); if (!G?.rio || noRio(b.x, b.z)) return null;
+  const P = G.passo, i0 = Math.floor((Math.min(a.x, b.x) - MARGEM.sobra - G.x0) / P), k0 = Math.floor((Math.min(a.z, b.z) - MARGEM.sobra - G.z0) / P);
+  const nx = Math.ceil((Math.abs(a.x - b.x) + 2 * MARGEM.sobra) / P) + 1, nz = Math.ceil((Math.abs(a.z - b.z) + 2 * MARGEM.sobra) / P) + 1;
+  const X = (u) => G.x0 + (i0 + u % nx) * P, Z = (u) => G.z0 + (k0 + ((u / nx) | 0)) * P, cel = (p) => Math.round((p.z - G.z0) / P - k0) * nx + Math.round((p.x - G.x0) / P - i0);
+  const doLeito = noRio(a.x, a.z), ini = cel(a), alvo = cel(b), custo = new Float64Array(nx * nz).fill(Infinity), pai = new Int32Array(nx * nz).fill(-1), feito = new Uint8Array(nx * nz);
+  const alt = new Float64Array(nx * nz).fill(NaN), h = (u) => (Number.isNaN(alt[u]) ? (alt[u] = alturaMundo(G, X(u), Z(u))) : alt[u]);
+  const fila = [[]]; fila[0].push(ini); custo[ini] = 0; // fila por balde de 1 m
+  for (let f = 0; f < fila.length; f++) for (const u of fila[f] || []) {
+    if (feito[u]) continue; feito[u] = 1;
+    if (u === alvo) { const l = []; for (let q = pai[u]; q >= 0 && q !== ini; q = pai[q]) l.push({ x: X(q), z: Z(q) }); l.reverse(); return [...l.filter((_, i) => i % 2 === 1), { x: b.x, z: b.z }]; }
+    const i = u % nx, k = (u / nx) | 0;
+    for (let di = -1; di <= 1; di++) for (let dk = -1; dk <= 1; dk++) {
+      if ((!di && !dk) || i + di < 0 || k + dk < 0 || i + di >= nx || k + dk >= nz) continue;
+      const v = u + di + dk * nx, m = Math.hypot(di, dk) * P; if (feito[v]) continue;
+      const x = X(v), z = Z(v), rio = noRio(x, z);
+      if ((rio && !doLeito) || naPonte(x, z) || (v !== alvo && Math.abs(h(v) - h(u)) > MARGEM.sobe * m) || noMar(x, z)) continue;
+      const c = custo[u] + m * (rio ? MARGEM.leito : 1);
+      if (c < custo[v]) { custo[v] = c; pai[v] = u; (fila[Math.floor(c)] ||= []).push(v); }
+    }
+  }
+  return null;
+}
 export function planejarRota(mapa, de, ate) {
   // os dois na mesma dungeon (lá embaixo): pelo chão dela, não pelas estradas de cima (shared/dungeon.js rotaNaDungeon)
   if (de.y != null && ate.y != null) {
@@ -289,6 +315,14 @@ export function planejarRota(mapa, de, ate) {
       if (p.length >= 2 && dd(de, p[1]) < dd(p[0], p[1]) && !cruzaRio(de, p[1])) p.shift();
       if (p.length >= 2 && dd(fim, p[p.length - 2]) < dd(p[p.length - 1], p[p.length - 2]) && !cruzaRio(p[p.length - 2], fim)) p.pop();
       pontos = [...p, fim];
+      // rio na linha, mas só chegar na estrada e sair dela já dá mais chão do que ir reto: se o destino está na mesma margem, vai
+      // por ela (simulado de guerra 26/12: a 70 m do totem Pé da Serra a linha raspava numa curva do rio, e a cada rota nova o
+      // recruta voltava para a ponte alta, por horas)
+      const direto = dd(de, fim);
+      if (direto < MARGEM.ate && dd(de, p[0]) + dd(p[p.length - 1], fim) >= direto && cruzaRio(de, fim)) {
+        const metros = (l) => l.reduce(([t, q], r) => [t + dd(q, r), r], [0, de])[0], m = pelaMargem(de, fim);
+        if (m && metros(m) < metros(pontos)) pontos = m;
+      }
     }
   }
   pontos = desviaCasas(mapa, de, pontos);
