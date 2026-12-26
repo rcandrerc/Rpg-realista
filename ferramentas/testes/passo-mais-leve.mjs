@@ -1495,6 +1495,17 @@ if (parte(10)) {
     if (Array.isArray(v)) return '[' + v.map(ser).join(',') + ']';
     return '{' + Object.keys(v).map((k) => JSON.stringify(k) + ':' + ser(v[k])).join(',') + '}';
   };
+  // ser(a) === ser(b), sem escrever os dois textos (26/12: eram 1/5 da parte 2); iguais assim, o JSON também sai igual
+  const mesmo = (a, b) => {
+    if (typeof a !== 'object' || a === null) return typeof a === 'function' ? typeof b === 'function' : Object.is(a, b);
+    if (typeof b !== 'object' || b === null || Array.isArray(a) !== Array.isArray(b)) return false;
+    if (Array.isArray(a)) { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (!mesmo(a[i], b[i])) return false; return true; }
+    const ka = Object.keys(a), kb = Object.keys(b); if (ka.length !== kb.length) return false;
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i] || !mesmo(a[ka[i]], b[kb[i]])) return false;
+    return true;
+  };
+  ok(['n', 1, null].every((x) => mesmo({ x, y: [x] }, { x, y: [x] })) && mesmo(NaN, NaN) && ![[0, -0], [{ a: 1, b: 2 }, { b: 2, a: 1 }], [{ a: undefined }, {}], [[1], [1, 2]], [[1], { 0: 1 }], [null, undefined], [1, '1']].some(([x, y]) => mesmo(x, y)),
+    'a comparação das fotos vê ordem das chaves, undefined, -0 e tamanho');
   const L20 = { fotos: 0, corposJ: 0, corposI: 0, ruins: 0, textos: 0, ruinsTexto: 0, passos: 0, mexidas: 0, r: {} };
   const conta = (k) => { L20.r[k] = (L20.r[k] || 0) + 1; };
   const onde = (id) => s.coletaveis.get(id), va = new Visao(onde), vb = new Visao(onde);
@@ -1507,7 +1518,7 @@ if (parte(10)) {
     // segunda foto do mesmo passo conta do mesmo ponto que a primeira (no servidor sai uma foto por passo)
     const n0 = s._cargaN;
     if (L20.fotos++ % 2 === 0) { a = fotoAntes(s); s._cargaN = n0; b = s.foto(); } else { b = s.foto(); s._cargaN = n0; a = fotoAntes(s); }
-    if (ser(a) !== ser(b) || JSON.stringify(a) !== JSON.stringify(b)) {
+    if (!mesmo(a, b)) {
       L20.ruins++;
       if (L20.ruins < 4) {
         const q = ['jogadores', 'inimigos'].flatMap((k) => a[k].map((o, i) => [k, i, ser(o), ser(b[k][i])])).find(([, , x, y]) => x !== y);
@@ -2202,17 +2213,18 @@ if (parte(15)) {
     for (const o of S.jogadores.values()) e.push(o.id, o.x, o.y, o.z, o.vida, o.morto ? 1 : 0, o.anim);
     for (const o of S.inimigos) e.push(o.id, o.x, o.y, o.z, o.vida, o.morto ? 1 : 0, o.anim);
     for (const p of S.projeteis) e.push(p.id, p.x, p.y, p.z, p.vida, [...p.acertou].map((o) => o.id).join());
-    return JSON.stringify(ev) + '|' + JSON.stringify(e);
+    return [JSON.stringify(ev), ...e];
   };
+  const igual25 = (a, b) => a.length === b.length && a.every((v, i) => v === b[i] || (v !== v && b[i] !== b[i]));
   const warn = console.warn; console.warn = () => {};
   const WN = mundo25(false), WV = mundo25(true);
-  let ruins25 = 0, tiros25 = 0, iguaisAntes = estado25(WN.S, []) === estado25(WV.S, []);
+  let ruins25 = 0, tiros25 = 0, iguaisAntes = igual25(estado25(WN.S, []), estado25(WV.S, []));
   for (let i = 0; i < 900; i++) {
     agir(WN, i); agir(WV, i);
     tiros25 += WN.S.projeteis.length;
     const en = com(WN, (S) => S.passo(0.05)); WN.t += 50;
     const ev = com(WV, (S) => S.passo(0.05)); WV.t += 50;
-    if (estado25(WN.S, en) !== estado25(WV.S, ev)) { ruins25++; if (ruins25 < 3) console.error('o mundo do tiro novo saiu diferente do de antes no passo', i); }
+    if (!igual25(estado25(WN.S, en), estado25(WV.S, ev))) { ruins25++; if (ruins25 < 3) console.error('o mundo do tiro novo saiu diferente do de antes no passo', i); }
   }
   const C = { ...C25, porque: { ...C25.porque } }; delete C.ultimo;
   console.warn = warn;
