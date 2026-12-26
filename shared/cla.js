@@ -20,7 +20,7 @@ import { bonusVenda, precoVenda, vigorHorta, colheitaHorta, profNivel, guardar, 
 import { fundoAgua } from './transporte.js';
 import { liberado, motivoLibera } from './historia.js';
 import { LUGARES_MUNDO } from './mundo.js';
-import { lugarNoQuadrado, areaPlantio } from './plantio.js'; // Fazenda > árvores (só as contas da grade)
+import { lugarNoQuadrado, areaPlantio, QUADRADOS_PLANTIO } from './plantio.js'; // Fazenda > árvores (só as contas da grade)
 import { crescerPlanta } from './simulacao.js'; // só usadas em tempo de jogo (progresso.js também importa daqui)
 import { evitaSalvaNpc } from './revanche.js'; // a desistência do campo (E.evita) volta do save
 // lugares ocupados/total de uma mochila ou baú (André 2026-11-24: "40/60 lá no site")
@@ -1163,11 +1163,12 @@ export const Cla = {
     return '';
   },
   // ---------- Plantar árvores (André 2026-11-25: "o comando de plantar árvore só planta árvore"; clãs bot também) ----------
-  // Planta a árvore escolhida no chão de plantar do mapa (PLANTIO.mapa), da mais perto do Baú do Clã para longe, até
+  // Planta a árvore escolhida na cidade do próprio clã (André 2026-12-26; plantio.js quadradoDaCidade) e, sem espaço lá, na
+  // fazenda pública (PLANTIO.mapa), da mais perto do Baú do Clã para longe, até
   // acabar o ouro do clã ou a semente, ou até o líder trocar a ordem (André 2026-12-01; antes parava nas PLANTIO.mudasMax
   // mudas crescendo). Aí avisa no chat quantas plantou e volta sozinho ao Livre. Não corta: cortar é o Farmar recurso >
   // Lenha (a adulta qualquer um corta, área pública). A semente sai do Baú do Clã, da bolsa ou do cofre, como na horta.
-  mudasRecruta(id) { let n = 0; const agora = this.agoraMs(); for (const P of this.plantadas?.values() || []) if (P.rc === id && !P.lote && agora < this.adultaEm(P)) n++; return n; },
+  mudasRecruta(id) { let n = 0; const agora = this.agoraMs(); for (const P of this.plantadas?.values() || []) if (P.rc === id && agora < this.adultaEm(P)) n++; return n; },
   passoArvoresRecruta(x, j, dt, s, K) {
     if (!this.plantadas || !this.botarPlantada) return false;
     const ia = j.ia, F = CLA.fazenda, id = x.AMIGA.id, f = (ia.arv ||= { n: 0 }), p = j.prog;
@@ -1182,21 +1183,21 @@ export const Cla = {
     // sem teto de mudas (André 2026-12-01: "vão ficar plantando até o dinheiro do clã acabar, ou até acabar a semente dele...
     // ou até eu mandar eles pararem"): antes parava nas PLANTIO.mudasMax mudas crescendo. Remoção aprovada por ele.
     const n = f.n;
-    if (this.fazendasCheias()) return livre('As fazendas de plantio estão cheias. Voltei pro modo livre.');
+    if (this.fazendasCheias() && !this.quadradoDaCidade(j, null, ARVORES_PLANTIO[s])) return livre('As fazendas de plantio estão cheias. Voltei pro modo livre.');
     if (PLANTIO.vigor && vigorDe(p.vigor) < PLANTIO.vigor) return livre(`Plantei ${n} árvore${n === 1 ? '' : 's'} e acabou meu vigor. Voltei pro modo livre.`);
-    // não chegou em 2 min (quadrado sem caminho): marca e procura outro. Antes voltava sempre ao mesmo e travava ali
+    // não chegou no prazo (quadrado sem caminho): marca e procura outro. Antes voltava sempre ao mesmo e travava ali
     if (f.alvo && (this.tempo > (f.ate || 0))) { (f.ruins ||= new Set()).add(f.alvo.i + ',' + f.alvo.k); f.alvo = null; }
-    if (!f.alvo) { const q = this.quadradoArvoreArea(s, this.lugarBauCla(K) || j, f.ruins); if (!q) return livre('Não achei lugar livre nas áreas de plantio. Voltei pro modo livre.'); f.alvo = q; f.ate = this.tempo + 120; }
+    if (!f.alvo) { const q = this.quadradoDaCidade(j, f.ruins, ARVORES_PLANTIO[s]) || this.quadradoArvoreArea(s, this.lugarBauCla(K) || j, f.ruins); if (!q) return livre('Não achei lugar livre nas áreas de plantio. Voltei pro modo livre.'); f.alvo = q; f.ate = this.tempo + 120 + Math.hypot(q.x - j.x, q.z - j.z) / 3; }
     const T = f.alvo, d = Math.hypot(T.x - j.x, T.z - j.z);
     if (d > 0.6 + F.perto) { if (d > 30) x.irLongeAmiga(j, T.x, T.z, dt); else this.irDireto(j, T.x, T.z, d > 6); avisa(`Indo plantar (${n} no total)`); return true; }
     x.pararAmiga(j); j.ry = Math.atan2(T.x - j.x, T.z - j.z);
     if (this.tempo < (f.t || 0)) return true;
     f.t = this.tempo + F.passo;
     const D = ARVORES_PLANTIO[s]; f.alvo = null;
-    if (!this.quadradoArvoreLivre(T.i, T.k, !!D.grande)) return true; // alguém plantou antes: procura outro
+    if (T.lote ? this.quadradoParaPlantar(j, T.x, T.z, D, () => {}, true)?.lote !== T.lote : !this.quadradoArvoreLivre(T.i, T.k, !!D.grande)) return true; // alguém plantou antes: procura outro
     const sem = this.sementeFazenda(K, p, s, D); if (sem) return livre(`Plantei ${n} árvore${n === 1 ? '' : 's'}. ${sem}. Voltei pro modo livre.`);
     const Lq = lugarNoQuadrado(T.i, T.k, !!D.grande), r2 = (v) => Math.round(v * 100) / 100;
-    this.botarPlantada({ id: 'p' + this.plantioProx++, s, x: r2(Lq.x), z: r2(Lq.z), ry: r2(Lq.ry), sc: r2(Lq.sc * (D.s || 1)), dono: K.conta, nome: j.nome, quando: this.agoraMs(), rc: id });
+    this.botarPlantada({ id: 'p' + this.plantioProx++, s, x: r2(Lq.x), z: r2(Lq.z), ry: r2(Lq.ry), sc: r2(Lq.sc * (D.s || 1)), dono: K.conta, nome: j.nome, quando: this.agoraMs(), ...(T.lote ? { lote: T.lote } : {}), rc: id });
     if (PLANTIO.vigor) p.vigor = { v: Math.max(0, vigorDe(p.vigor) - PLANTIO.vigor), t: Date.now(), m: p.vigor?.m || VIGOR.max };
     this.pontosProf(j, 'len', PLANTIO.len); this.ganharXP(j, PLANTIO.xp); f.n++;
     avisa(`Plantou ${D.nome.toLowerCase()} (${n + 1} no total)`);
@@ -1227,6 +1228,12 @@ export const Cla = {
         if (d >= md || ruins?.has(i + ',' + k) || !this.quadradoArvoreLivre(i, k, !!D.grande)) continue;
         md = d; melhor = { i, k };
       }
+    }
+    // nada a ARV_RAIO m: a fazenda mais perto, onde estiver (26/12: os clãs bot moram a mais de 300 m e a ordem falhava sempre)
+    if (!melhor) for (const key of QUADRADOS_PLANTIO.keys()) {
+      const [i, k] = key.split(',').map(Number), d = Math.hypot((i + 0.5) * Q - c.x, (k + 0.5) * Q - c.z);
+      if (d >= md || ruins?.has(key) || !this.quadradoArvoreLivre(i, k, !!D.grande)) continue;
+      md = d; melhor = { i, k };
     }
     if (!melhor) return null;
     const l = lugarNoQuadrado(melhor.i, melhor.k, !!D.grande);

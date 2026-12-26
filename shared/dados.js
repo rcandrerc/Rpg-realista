@@ -2041,7 +2041,7 @@ export const KEINGEAM = {
     // missões dele (parte 6, shared/keingeam-missoes.js): `max` min por tarefa do dia (passou, só amanhã; faltou material ou ouro, tenta de novo em `volta` min); `vigor` = para de
     // plantar, pescar e coletar abaixo disso; reação = s para puxar o peixe; rep* = Caçada ou Dungeon de clã aliado (a Dungeon só `repDg` níveis acima dela; quantas por dia, do Nv
     // `repNv`, tenta a cada `repCada` min)
-    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 2000, muralLonge: 2500, desiste: 8, reacao: 0.5, repDia: 2, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20, plantaRaio: 64 }, // plantaRaio: até onde procura lugar de árvore na cidade dele (m)
+    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 2000, muralLonge: 2500, desiste: 8, reacao: 0.5, repDia: 2, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20 },
     // dungeon e boss dele (parte 7, shared/keingeam-dungeon.js), um de cada por dia: `margem` = níveis acima da dungeon para ir
     // sozinho (cada recruta tira `porRecruta`); perdeu, a margem daquela sobe `perdeu` (até `margemMax`); desiste do caminho em `desiste` min; teto/tetoObra: o Baú do Clã com isso de um material (de obra) já basta, o resto ele vende
     dungeon: { ligado: true, cada: 60, longe: 1500, margem: 12, porRecruta: 3, perdeu: 3, margemMax: 20, desiste: 25, descansa: 0.7, pocao: 0.4, mana: 0.25, rota: 1.5, preso: 5, teima: 20,
@@ -6373,7 +6373,7 @@ export const NPC_VIDA = {
   missao: { segPorDia: 3600, chance: 0.5, porEtapa: 120, atrasado: { niveis: 10, x: 3 }, junto: 0.4, juntoSeg: 1800 }, // junto: com alguém ajudando, cada etapa leva 40% do tempo; juntoSeg: quanto dura a ajuda (André 2026-11-21) // atrasado: a missão pede 10+ níveis a menos que o dele = 3x o tempo do dia (André 2026-11-17)
   // diárias da Cecília e do Dario (André 2026-11-17: "até pra gente ter gente pra reflorestar esse mapa"): chance de ir fazer
   // uma que falta ao escolher o que fazer; árvores que eles plantam (a primeira é a que compram na Rosa); raio m da casa
-  diaria: { chance: 0.6, arvores: ['carvalho', 'pinheiro', 'betula'], raio: 600 },
+  diaria: { chance: 0.6, arvores: ['carvalho', 'pinheiro', 'betula'], raio: 3000 }, // raio 600 -> 3000 (26/12): só há duas fazendas de plantio e as cidades da Geada ficam a ~950 m
   // reforço sozinha (André 2026-11-17): na vila, com o próprio ouro, guardando reserva + o preço das poções do time;
   // até `tentativas` por volta e no máximo até +max (o resto fica para quando ela tiver mais ouro)
   reforco: { reserva: 150, tentativas: 6, max: 40, guardaTecido: 20 }, // guardaTecido: tentativas de tecido que guarda (não vende) para reforçar a armadura

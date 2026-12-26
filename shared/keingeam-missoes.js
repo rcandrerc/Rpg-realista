@@ -90,7 +90,8 @@ export const KeingeamMissoes = {
     if (!j.fabrica) this.fabricar(K.id, { k: f });
     return j.fabrica ? { o: 'fabricar:' + f, texto: `faz ${f}` } : null;
   },
-  // planta: semente da Rosa (ou do Zeca) e o quadrado livre mais perto
+  // planta: semente da Rosa (ou do Zeca) e o quadrado livre mais perto da fazenda pública (André 2026-12-26: a diária é na
+  // fazenda para todos; na cidade só com a ordem do líder)
   plantarKeingeam(j, t) {
     const p = j.prog, k = this.kein, D = DIARIAS.lista.find((o) => o.id === 'arvores');
     const tem = p.mochila.find((o) => o && PLANTAVEIS.includes(o.k));
@@ -103,22 +104,12 @@ export const KeingeamMissoes = {
       this.item(K.id, { acao: 'comprar', i: i[1], n: D.n - (this.diariasDe(j).n.arvores | 0) });
       return p.mochila.some((o) => o && PLANTAVEIS.includes(o.k)) ? { o: 'comprou', texto: `comprou ${ITENS[i[0].k].nome.toLowerCase()}` } : null;
     }
-    if (!k.plantaEm || k.plantaEm.t < t - 120e3) { const a = this.quadradoCidadeKeingeam(j, tem.k.slice(8)) || this.alvoDiaria(j, D); if (!a) return null; k.plantaEm = { ...a, t }; }
+    if (!k.plantaEm || k.plantaEm.t < t - 120e3) { const a = this.alvoDiaria(j, D); if (!a) return null; k.plantaEm = { ...a, t }; }
     const a = k.plantaEm;
     if (dist(a, j) > Math.max(1.5, PLANTIO.perto - 1)) { if (!j.leveRota || k.noAlvo !== 'planta' + a.x) { k.noAlvo = 'planta' + a.x; this.leveIrKein(j, a); } return { o: 'irPlantar', texto: 'vai plantar uma árvore' }; }
     if (j.leveRota) this.leveParar(K.id, null);
     const antes = contar(p.mochila, tem.k); this.plantarArvore(K.id, { s: tem.k.slice(8), x: a.x, z: a.z }); k.plantaEm = null;
     return contar(p.mochila, tem.k) < antes || antes < 1 ? { o: 'plantou' + antes, texto: 'plantou uma árvore' } : null;
-  },
-  // um quadrado livre na terra da cidade dele, na borda (no meio vão os prédios)
-  quadradoCidadeKeingeam(j, s) {
-    const B = this.baseDe?.(j), T = ARVORES_PLANTIO[s], Q = PLANTIO.quadrado, R = O().plantaRaio; if (!B || !T || dist(B, j) > O().longe) return null;
-    let m = null, nota = -Infinity;
-    for (let x = B.x - R; x <= B.x + R; x += Q) for (let z = B.z - R; z <= B.z + R; z += Q) {
-      const d = Math.hypot(x - B.x, z - B.z), n = d - Math.hypot(x - j.x, z - j.z) * 0.2; if (d > R || n <= nota) continue;
-      const q = this.quadradoParaPlantar(j, x, z, T, () => {}, true); if (q?.lote) { nota = n; m = { x: q.l.x, z: q.l.z }; }
-    }
-    return m;
   },
   pertoFuncaoKeingeam(j, funcao) {
     return this.oficioKeingeam(j, [funcao], O().longe); // a Rosa ou a Vendinha de uma cidade da raça dele
