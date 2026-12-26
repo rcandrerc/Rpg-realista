@@ -91,7 +91,7 @@ export const Caravana = {
     const custo = FERRAMENTAS_FAZENDA.carrinho.custo, b = (E.bau ||= []);
     // o minério que o líder minerou (a ordem de recurso dele) vai para o baú, onde a fornalha dele funde
     for (const k of ['minerio_ferro', 'minerio_cobre']) { const n = contar(p.mochila, k); if (n > 0) { if (guardar(b, { k, n })) tirar(p.mochila, k, n); } }
-    this.fundirCobreNpc(E, custo.barra_cobre || 0);
+    this.fundirCobreNpc(E, custo.barra_cobre || 0, L);
     if (contar(b, 'barra_ferro') < (custo.barra_ferro || 0)) this.fundirBauNpc?.(E, C); // e o ferro (antes só o cobre: o minério ficava no baú e o carrinho nunca saía)
     // o material vale do baú e da mochila do líder (André 2026-12-02: o Dário com a bolsa cheia esperando o carrinho); tira
     // primeiro da mochila, assim abre espaço para o carrinho mesmo com a bolsa cheia
@@ -104,16 +104,16 @@ export const Caravana = {
     return true;
   },
   // a fornalha do líder para o cobre (fundirBauNpc só faz ferro e aço): 3 minérios de cobre + 1 lenha de fogo = 1 barra
-  fundirCobreNpc(E, quer) {
+  fundirCobreNpc(E, quer, L = null) {
     const b = E.bau || [], falta = quer - contar(b, 'barra_cobre'); if (falta <= 0) return;
     const n = Math.min(falta, Math.floor(contar(b, 'minerio_cobre') / 3), contar(b, 'lenha'));
-    if (n > 0) { tirar(b, 'minerio_cobre', n * 3); tirar(b, 'lenha', n); guardar(b, { k: 'barra_cobre', n }); }
+    if (n > 0) { tirar(b, 'minerio_cobre', n * 3); tirar(b, 'lenha', n); guardar(b, { k: 'barra_cobre', n }); this.pontosFornalhaBot?.(L, 'minerio_cobre', n); }
   },
   // melhora o carrinho como o jogador (VEICULOS.carrinho.melhorar): material do Baú do Clã e ouro do líder acima da reserva
   melhorarCarrinhoNpc(E, L, reserva, C = null) {
     const c = L.prog.carrinho; if (!c || c.quebrado) return false;
     const lv = (c.lv | 0) || 1, custo = VEICULOS.carrinho.melhorar[lv + 1]; if (!custo) return false; // carrinho novo é Nv 1 (como o do jogador); antes lia melhorar[1] = nada e nunca melhorava
-    const b = E.bau || []; this.fundirCobreNpc(E, custo.barra_cobre || 0);
+    const b = E.bau || []; this.fundirCobreNpc(E, custo.barra_cobre || 0, L);
     if (contar(b, 'barra_ferro') < (custo.barra_ferro || 0)) this.fundirBauNpc?.(E, C);
     // o ouro: a bolsa do líder (menos a reserva) e o que o cofre tem acima da reserva do clã (2026-12-02, simulação: 300k no
     // cofre e o carrinho parado no Nv 1 porque só olhava a bolsa dele)
@@ -134,7 +134,7 @@ export const Caravana = {
     const b = E.bau || [], R = FERRAMENTAS_FAZENDA.galao.custo;
     const faltaCarvao = quer * R.carvao - contar(b, 'carvao');
     const guardaL = this.lenhaGuardaGalaoNpc(E);
-    if (faltaCarvao > 0) { const n = Math.min(faltaCarvao, Math.floor(Math.max(0, contar(b, 'lenha') - guardaL) / 2)); if (n > 0) { tirar(b, 'lenha', n * 2); guardar(b, { k: 'carvao', n }); } }
+    if (faltaCarvao > 0) { const n = Math.min(faltaCarvao, Math.floor(Math.max(0, contar(b, 'lenha') - guardaL) / 2)); if (n > 0) { tirar(b, 'lenha', n * 2); guardar(b, { k: 'carvao', n }); this.pontosFornalhaBot?.(L, 'lenha', n); } }
     const mo = L.prog.mochila, faz = Math.floor(contar(b, 'carvao') / R.carvao), livre = this.milhoLivreNpc(E), tem = livre + contar(mo, 'milho');
     // compra só o que fecha a viagem inteira (sem carvão para ela, espera): do cofre e, se faltar, da bolsa do líder, como a semente
     const compra = faz >= quer ? Math.max(0, quer * R.milho - tem) : 0, preco = compra * this.precoMilhoNpc();

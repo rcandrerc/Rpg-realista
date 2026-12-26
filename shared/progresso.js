@@ -153,6 +153,12 @@ export const profPontos = (nv) => 8 * (nv - 1) ** 2; // pontos para chegar no n�
 export const profRank = (nv) => (nv >= 20 ? 10 : nv >= 19 ? 9 : Math.floor((nv - 1) / 2));
 // o que o rank dá: vigor a menos, rapidez, chance de +1 na coleta
 export const profBonus = (pts) => { const r = profRank(profNivel(pts)); return { rank: r, menosVigor: 0.04 * r, rapidez: 1 + 0.035 * r, extra: 0.02 * r }; };
+// Fazendeiro, uma conta só para o jogador e para todo bot (André 2026-12-26: "o mesmo esquema": títulos e vigor caindo aos
+// poucos): o vigor de cada trabalho na horta e quantos saem na colheita (a chance de +1 é do rank e do título em uso)
+export const vigorHorta = (p) => HORTA.vigor * (1 - profBonus(p.prof?.faz).menosVigor);
+export const colheitaHorta = (p, P) => P.y[0] + Math.floor(Math.random() * (P.y[1] - P.y[0] + 1)) + (Math.random() < profBonus(p.prof?.faz).extra + bonusTituloProf(p, 'faz', 'extra') ? 1 : 0);
+// o bônus de venda na loja (Mercador + título em uso), o mesmo para o jogador e para todo bot
+export const bonusVenda = (p) => mercador(p.prof?.mer).venda + (bonusTitulo(p).venda || 0);
 // Mercador: quanto a Rosa paga a mais e cobra a menos (0 no Nv 1 até o máximo no Nv 20)
 export const mercador = (pts) => { const k = (profNivel(pts) - 1) / (PROF_MAX - 1); return { venda: MERCADOR.venda * k, compra: MERCADOR.compra * k }; };
 // chance de a peça criada subir de raridade (cada degrau)

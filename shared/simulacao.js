@@ -3,7 +3,7 @@
 import { Terreno, rampasTelhado } from './terreno.js';
 import { moralDoDiaLigada, moralDoDia, timeJuntoDeJogador, segurarLugarNaMorte, desistirRegiaoBot } from './regra-bot.js'; // a moral do dia no perfil de todo bot (André 2026-12-02)
 import { dentroDoMapa, limitarAoMapa, raioNaDirecao } from './mapa.js';
-import { HABS, ATRIBUTOS, XP_INIMIGO, NIVEL_MAX, PONTOS_POR_NIVEL, BARRAS, barraValida, xpProximo, calcularStatus, habNoNivel, progressoValido, passivasDe, usosParaSubir, SKILL_MAX, NIVEL_SEM_TOMO, guardar, guardarQueCabe, moverQtd, pilhasIguais, nomeItem, precoVenda, ehEquip, profNivel, profBonus, mercador, chanceRaridade, vigorAgora, vigorMax, gastarVigor, ganharVigor, horaDoJogo, ehNoite, camaVigorEm, contar, tirar, xpDoInimigo, liberarPaginas, devolverPaginas, danoMonstroNivel, tetoMonstroNivel, golpeHeroiNivel, reducaoContra, itemValido, penalidadeMorte, consertarTudo, consertarPecas, reforcar, reforcoOk, textoReforcoPrecisa, organizar, filtroValido, filtrado, bonusTitulo, bonusTituloProf, titulosNovos, fatorDropNivel, desgasteGolpe } from './progresso.js';
+import { bonusVenda, vigorHorta, colheitaHorta, HABS, ATRIBUTOS, XP_INIMIGO, NIVEL_MAX, PONTOS_POR_NIVEL, BARRAS, barraValida, xpProximo, calcularStatus, habNoNivel, progressoValido, passivasDe, usosParaSubir, SKILL_MAX, NIVEL_SEM_TOMO, guardar, guardarQueCabe, moverQtd, pilhasIguais, nomeItem, precoVenda, ehEquip, profNivel, profBonus, mercador, chanceRaridade, vigorAgora, vigorMax, gastarVigor, ganharVigor, horaDoJogo, ehNoite, camaVigorEm, contar, tirar, xpDoInimigo, liberarPaginas, devolverPaginas, danoMonstroNivel, tetoMonstroNivel, golpeHeroiNivel, reducaoContra, itemValido, penalidadeMorte, consertarTudo, consertarPecas, reforcar, reforcoOk, textoReforcoPrecisa, organizar, filtroValido, filtrado, bonusTitulo, bonusTituloProf, titulosNovos, fatorDropNivel, desgasteGolpe } from './progresso.js';
 import { CLA, LUGARES, ORCAMENTO, A, DURACAO, ARMA, BASICO, BASICO_MAGIA, CURA, curaDe, ESCALADA, PARADO_PAREDE, SUBIDA, HABILIDADES, BUILD_PADRAO, buildValida, HEROI, MOVIMENTO, MISSOES, MONTARIAS, aparenciaValida, visualValido, nomeValido, TIPOS_INIMIGO, COMBATE_INIMIGO, PERSONAGENS, PERSONAGEM_PADRAO, ITENS, LOJA, LOJA_DISTANCIA, LOJA_PVP_REGRAS, LOJA_MAX, DROPS, ROMANO, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, ESTAMINA, PROFISSOES, MERCADOR, COLETA, COLETA_DISTANCIA, VEIO_RAIO, TAMANHO_VEIO, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, RESET_BUILD, TREINO, NIVEL_INIMIGO, statusInimigo, LOTE, CONSTRUCOES, PLANTAS, HORTA, fasePlanta, VOLTA_VILA, RECEITA_ESTACAO, REGEN, VILA_LOTES, VILAS_TERRENO, vilaEm, chaoDaVila, LOTES_ANTIGOS, precoTerreno, maxPecasTerreno, PECAS_AREA_BASE, TROCA, CASA, FERRAMENTAS_FAZENDA, BAU, FORNALHA, CRIAR_OBRA, tempoCriar, AMIGOS, TIME, TIME_XP, fatorXpTime, CHAT, CAVERNA, POCAO_RECARGA, DIA, CAMA, REFORCO, VIGOR, CATALISADOR, RARIDADES, PROF_MAX, FOGAO, bauLugares, tamanhoBauCla, PESCA, NOME, TOTENS, taxaTotem, totemPerto, totemMaisPerto, naAreaSegura, TITULOS, nomeReservado, avisoNomeReservado, patenteDe, pontosGuerra, GRUPOS_CACA } from './dados.js';
 import { TUNEL, TUNEIS, noTunel, dentroDaCaverna, dentroDosTuneis } from './caverna.js';
 const TUNEL_BOCA_BOT = 1.5; // m de túnel que o bot sem corrida pode entrar (a boca da gruta da Fenda)
@@ -2292,7 +2292,7 @@ export class Simulacao {
       if (it.cad) return aviso('Item trancado. Abra o cadeado para vender');
       if (this.carrinhoFora(j, it)) return aviso(`${it.k === 'navio' ? 'O navio' : 'O carrinho'} está no mundo. Toque nele na mochila pra guardar antes`);
       if (!this.pertoDeQuemCompra(j)) return aviso('Venda com a Rosa, a comerciante, ou com o Tomás, o ferreiro');
-      const merc = mercador(p.prof.mer).venda + (bonusTitulo(p).venda || 0); // título de Mercador ou Voz das Estradas
+      const merc = bonusVenda(p); // título de Mercador ou Voz das Estradas
       // André 2026-11-25: m.n = quantos (sem n = 1); maior que a pilha vende também das pilhas iguais
       let quer = it.n && Number.isInteger(m.n) && m.n > 1 ? m.n : 1, preco = 0, n = 0;
       for (const x of pilhasIguais(p.mochila, i)) {
@@ -2312,7 +2312,7 @@ export class Simulacao {
       // item com cadeado (André 2026-11-07) fica de fora, mesmo que venha na lista
       const lugares = [...new Set(m.lista.filter((x) => Number.isInteger(x) && x >= 0 && x < p.mochila.length && p.mochila[x] && !p.mochila[x].cad && !this.carrinhoFora(j, p.mochila[x])))];
       if (!lugares.length) return aviso('Nada para vender (os itens com cadeado ficam de fora)');
-      const merc = mercador(p.prof.mer).venda + (bonusTitulo(p).venda || 0);
+      const merc = bonusVenda(p);
       let ouro = 0, n = 0;
       for (const x of lugares) {
         const v = p.mochila[x], q = ehEquip(v.k) ? 1 : Math.max(1, v.n || 1);
@@ -3157,6 +3157,9 @@ export class Simulacao {
   }
   precoCompra(j, o) { return Math.max(1, Math.round(precoLoja(o, j.prog.nivel) * (1 - mercador(j.prog.prof.mer).compra))); } // poção sobe com o nível (André 2026-11-16)
   pontosMercador(j, ouro) { this.pontosProf(j, 'mer', ouro / MERCADOR.pontoOuro); }
+  // barras e carvão que a fornalha do bot fez no Baú do Clã: os pontos de Ferreiro do jogador ao pegar da fornalha
+  // (FORNALHA.receitas[de].vigor por unidade; André 2026-12-26: "faz uma varredura se todas estão ok")
+  pontosFornalhaBot(j, de, n) { if (j?.prog && n > 0) { this.pontosProf(j, 'fer', FORNALHA.receitas[de].vigor * n); j.progSujo = true; } }
   // Pontos numa profissão (sobe de nível sozinha, como no Quimera)
   pontosProf(j, k, n) {
     if (!PROFISSOES[k] || !(n > 0)) return;
@@ -4448,8 +4451,7 @@ export class Simulacao {
     const L = this.loteParaMexer(j, ci + 0.5, cj + 0.5, aviso); if (!L) return;
     const p = j.prog, agora = Date.now(), t = L.horta[m.c];
     const vigor = () => {
-      const custo = HORTA.vigor * (1 - profBonus(p.prof.faz).menosVigor);
-      if (!gastarVigor(p, custo)) { aviso('Sem vigor: ele volta sozinho com o tempo (cheio a cada 6 h)'); return false; }
+      if (!gastarVigor(p, vigorHorta(p))) { aviso('Sem vigor: ele volta sozinho com o tempo (cheio a cada 6 h)'); return false; }
       this.pontosProf(j, 'faz', HORTA.vigor);
       return true;
     };
@@ -4484,7 +4486,7 @@ export class Simulacao {
       if (!t || !t.c) return aviso('Não tem nada plantado aqui');
       const P = PLANTAS[t.c];
       if (fasePlanta(t.g / P.G) < 4) return aviso(`${P.nome} ainda não está madura` + (t.w && agora < t.w + HORTA.rega * 3600000 ? '' : ' (precisa de água!)'));
-      const n = P.y[0] + Math.floor(Math.random() * (P.y[1] - P.y[0] + 1)) + (Math.random() < profBonus(p.prof.faz).extra ? 1 : 0);
+      const n = colheitaHorta(p, P);
       if (!guardar(p.mochila, { k: t.c, n })) return aviso('Mochila cheia');
       if (!vigor()) { tirar(p.mochila, t.c, n); return; }
       this.pontosProf(j, 'faz', P.semente / 2);
