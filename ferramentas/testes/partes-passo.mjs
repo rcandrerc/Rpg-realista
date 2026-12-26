@@ -168,7 +168,7 @@ async function conferir() {
   ok(com && sem && com.hash === sem.hash && com.eventos === sem.eventos, `o jogo dá o mesmo resultado com e sem a medida (${com?.hash} = ${sem?.hash}, ${com?.eventos} eventos)`);
   const perto = (a, b) => Math.abs(a - b) <= 1; // recruta contratado no meio muda a conta de um passo para outro
   ok(com?.bots > 0 && perto(com.partes?.passoAmiga?.n, com.amigosIa) && perto(com.partes.passoJogador?.n, com.jogadores), `mede a IA de cada bot (${com?.partes?.passoAmiga?.n} por passo, ${com?.amigosIa} bots) e cada herói (${com?.partes?.passoJogador?.n})`);
-  ok(com?.partes?.passoInimigo?.n >= com.inimigos * 0.9 && com.partes.foto?.n === 1 && com.partes.resto, `mede cada monstro (${com?.partes?.passoInimigo?.n} por passo de ${com?.inimigos}), a foto e o resto`);
+  ok(com?.partes?.passoInimigo?.n > 0 && com.partes.passoInimigo.n + com.quietos >= com.inimigos * 0.9 && com.partes.passoInimigo.n + com.quietos <= com.inimigos * 1.01 && com.partes.foto?.n === 1 && com.partes.resto, `mede cada monstro que faz o passo inteiro (${com?.partes?.passoInimigo?.n} por passo; os quietos, sem ninguém perto, só o curto: ${com?.quietos?.toFixed(1)}; de ${com?.inimigos}), a foto e o resto`);
   ok(sem && sem.partes === null, 'desligado (PARTES_PASSO=0): sem medida');
   const dv = com?.dentro?.partes || {};
   ok(com?.dentro?.passos > 0 && dv['terreno.altura']?.n > 0 && dv.maisPerto?.n > 0 && dv.cabecaAmiga?.n > 0, `por dentro numa sala de verdade: ${Object.keys(dv).join(', ')} (o jogo deu o mesmo com e sem)`);
@@ -186,14 +186,14 @@ async function rodadaDeVerdade(modo) {
   s.carregarClasNpc(null);
   s.paineis.set(MUNDO_SEMPRE.id, ''); // como o server/index.js ligarMundoSempre, sem contas
   for (const ctx of s.amigosIa) ctx.amigaEntrar(MUNDO_SEMPRE.id, false);
-  let eventos = 0;
+  let eventos = 0, quietos = 0;
   for (let i = 0; i < 400; i++) {
     const t0 = performance.now(); P.comecarPasso();
-    try { eventos += s.passo(0.05).length; s.foto(); } finally { P.fecharPasso(performance.now() - t0); }
+    try { eventos += s.passo(0.05).length; s.foto(); quietos += s.quietosN; } finally { P.fecharPasso(performance.now() - t0); }
   }
   const h = createHash('sha1');
   for (const j of s.jogadores.values()) h.update(`${j.id}:${j.x}:${j.y}:${j.z}:${j.vida}:${j.mana}:${j.prog?.nivel}:${j.prog?.xp}:${j.prog?.ouro}:${j.anim}|`);
   for (const e of s.inimigos) h.update(`${e.id}:${e.x}:${e.z}:${e.vida}:${e.morto ? 1 : 0}|`);
   const r = P.fecharAmostra();
-  console.log(JSON.stringify({ hash: h.digest('hex'), eventos, bots: [...s.jogadores.values()].filter((j) => j.bot).length, amigosIa: s.amigosIa.length, jogadores: s.jogadores.size, inimigos: s.inimigos.length, partes: r && r.partes, dentro: r && r.dentro, raras: r && r.raras }));
+  console.log(JSON.stringify({ hash: h.digest('hex'), eventos, bots: [...s.jogadores.values()].filter((j) => j.bot).length, amigosIa: s.amigosIa.length, jogadores: s.jogadores.size, inimigos: s.inimigos.length, quietos: quietos / 400, partes: r && r.partes, dentro: r && r.dentro, raras: r && r.raras }));
 }

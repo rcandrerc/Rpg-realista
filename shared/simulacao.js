@@ -5395,11 +5395,11 @@ export class Simulacao {
     // bicho de campo quieto (André 2026-12-25: ~1.700 dos ~1.750, a cada passo): no passo inteiro anterior dele não tinha alvo e
     // estava em casa, e nada mudou nele nem chegou ninguém perto; o passo inteiro só correria o ataqueCd e poria a pose de
     // parado, então só isso é feito. Qualquer diferença (apanhou, congelou, andou, alguém na célula): o passo inteiro
-    const Z = this._quietos ||= { l: [], x: [], z: [], cel: [] }, T = this.tempo;
+    const Z = this._quietos ||= { l: [], x: [], z: [], cel: [] }, T = this.tempo; let curtos = 0;
     if (Z.l.length > this.inimigos.length) for (const k in Z) Z[k].length = this.inimigos.length;
     for (const e of this.inimigos) {
       if (Z.l[im] === e && !(this._posJog || this.posJogadores()).perto[Z.cel[im]] && e.x === Z.x[im] && e.z === Z.z[im]
-        && e.agro === null && !e.morto && !(e.trava > 0) && !(e.parado > T) && !e.ef) { e.ataqueCd -= dt; e.anim = A.swordIdle; im++; continue; }
+        && e.agro === null && !e.morto && !(e.trava > 0) && !(e.parado > T) && !e.ef) { e.ataqueCd -= dt; e.anim = A.swordIdle; curtos++; im++; continue; }
       const comum = !e.bm;
       this._janelaPos = comum; this._janelaMob = comum && !TIPOS_INIMIGO[e.tipo]?.skills; // quem lança skill pode mexer nos outros
       try { this.passoInimigo(e, dt); } finally { this._janelaPos = this._janelaMob = false; }
@@ -5409,6 +5409,7 @@ export class Simulacao {
       Z.l[im] = comum && e.quietoT === T ? e : null; Z.x[im] = e.x; Z.z[im] = e.z; Z.cel[im] = Z.l[im] ? celJog(e.x, e.z) : 0;
       im++;
     }
+    this.quietosN = curtos; // quantos fizeram o passo curto agora (não contam no passoInimigo da /saude partes)
     this._posJog = null; this._posMob = null;
     this.passoCacas(dt);
     this.passoCaixa(dt); // livro-caixa da economia (André 2026-11-16)
