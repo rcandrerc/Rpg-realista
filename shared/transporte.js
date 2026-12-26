@@ -320,11 +320,14 @@ export const Transporte = {
     for (const [k, q] of Object.entries(custo)) tirar(p.mochila, k, q);
     p.pack = novo; j.montado = null; aviso(`${P.nome} nas costas! Leve pra outro mercador.`);
     this.pontosProf(j, 'mer', PR.vigor / 2); // pontos pelo vigor cheio (o desconto não atrasa a profissão)
-    this.evento({ t: 'pack', para: id, acao: 'fez', k: n.merch });
+    this.evento({ t: 'pack', para: id, acao: 'fez', k: n.merch }); this.anotaPack(id, { fez: 1 });
     this.historia(j, 'pack_fez', { k: n.merch });
     j.progSujo = true; this.avisarProg(j);
     return '';
   },
+  // só para o relatório das 9h (André 2026-12-26: "quantos pack fez e quantos falhou"): soma por quem fez ou entregou; o
+  // server/diario-bots.js lê e zera a cada minuto. Não muda nada no jogo
+  anotaPack(id, o) { const V = ((this.packVoltas ||= {})[id] ||= {}); for (const k in o) V[k] = (V[k] || 0) + (o[k] || 0); },
   // o pack era de uma etapa da história (apagada em 2026-12-22): o cérebro dos bots (shared/amiga.js, travado) ainda pergunta
   packDaMissao() { return ''; },
   // m = { acao, npc, de, i, g }
@@ -370,6 +373,7 @@ export const Transporte = {
       mercadoContaPack(p, n, pk, agora);
       p.ouro = (p.ouro || 0) + preco; this.caixa?.(j, 'pack', preco);
       this.pontosProf(j, 'mer', preco / 10);
+      this.anotaPack(id, { ent: 1, ouro: preco, roubado: pk.rb ? 1 : 0 });
       this.evento({ t: 'pack', para: id, acao: 'entregou', k: pk.k, ouro: preco, navio: (pk.nav || 0) >= PR.navioMin });
       this.historia(j, 'pack', { k: pk.k, npc: n.id, de: m.de });
       aviso(`Pack entregue! +${preco} de ouro` + (pk.rb ? ' (roubado: +25%)' : '') + ((pk.nav || 0) >= PR.navioMin ? ' (veio de navio!)' : '') + (k < 0.995 ? ` · mercado cheio: ${Math.round(k * 100)}%` : ''));

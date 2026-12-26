@@ -72,21 +72,40 @@ const nvAntes = new Map(); if (f0) for (const K of f0.clas || []) for (const m o
 const nvClaAntes = new Map((f0?.clas || []).map((K) => [K.id, K.nv]));
 const corridas = (DI?.corridas || []).filter((r) => na(r.t));
 const fotoFim = fotos[fotos.length - 1];
-p('### Clãs bot', '', '| Clã | Nv clã | Líder | Recrutas | Mortes (guerra) | Dungeon | Passe guardado | Agora |', '|---|---|---|---|---|---|---|---|');
+// o clã do Keingeam na mesma tabela (André 2026-12-26: "inclui ele como se fosse um dos clãs"); clas = todos agora
+const CL = DI?.clas || fotoFim?.clas || [], KG = CL.find((K) => K.id === 'keingeam');
+if (KG) C.push({ id: KG.id, nome: KG.n, raca: KG.raca, nv: KG.nv, membros: (KG.m || []).map((m) => ({ id: m.id, nome: m.n, nv: m.nv, papel: m.p, ...(m.p === 'lider' ? { status: KG.on ? N.keingeam?.atividade || 'jogando' : 'fora do jogo' } : {}) })) });
+const kgLog = (N.keingeam?.diario || []).filter((e) => na(e.t));
+p('### Clãs bot', '', '| Clã | Nv clã | Bots | Líder | Recrutas | Mortes (guerra) | Dungeon | Passe guardado | Agora |', '|---|---|---|---|---|---|---|---|---|');
 const parados = [];
 for (const K of C) {
   const L = (K.membros || []).find((m) => m.papel === 'lider') || {}, R = (K.membros || []).filter((m) => m.papel === 'recruta');
   const ganho = (m) => { const a = nvAntes.get(m.id); if (a == null) return ''; const d = (m.nv | 0) - a; if (d <= 0 && m.noMundo !== false) parados.push(`${m.nome} ${m.nv} (${K.nome})`); return d > 0 ? ` (+${d})` : ' (+0)'; };
   const mm = mortesDe((m) => m.c === K.id || cla.get(m.id) === K.id);
+  if (K.id === 'keingeam') mm.m += kgLog.filter((e) => e.o === 'morreu').length;
   const dg = corridas.filter((r) => r.cla === K.id).map((r) => `${nomeDg[r.dg] || r.dg} ${r.ok ? 'venceu' : 'perdeu'} ${Math.round(r.seg / 60)} min (${r.grupo})`);
   const dgEv = eventos.filter((e) => e.o === 'dungeon' && (e.c === K.id || cla.get(e.id) === K.id)).map((e) => e.txt.replace(/^dungeon do clã: /, ''));
   const dgTxt = dg.length ? dg.join('; ') : dgEv.length ? [...new Set(dgEv)].slice(-2).join(' → ') : 'não foi';
   const mat = fotoFim?.clas?.find((x) => x.id === K.id)?.mat; const matTxt = mat ? top(mat, 3).map(([k, n]) => `${k} ${n}`).join(', ') || 'nada' : '–';
   const agora = L.noMundo === false ? 'fora do mundo' : L.morto ? 'morto' : L.status || L.av?.fase || L.fase || '–';
   const nvc = nvClaAntes.has(K.id) && nvClaAntes.get(K.id) !== K.nv ? `${nvClaAntes.get(K.id)}→${K.nv}` : `${K.nv}`;
-  p(`| ${lado(K.raca)} · ${K.nome} | ${nvc} | ${L.nome || '–'} ${L.nv ?? ''}${ganho(L)} | ${R.length ? R.map((r) => `${r.nome} ${r.nv}${ganho(r)}`).join(', ') : '0'} | ${mm.m} (${mm.g}) | ${dgTxt} | ${matTxt} | ${agora} |`);
+  p(`| ${lado(K.raca)} · ${K.nome} | ${nvc} | ${1 + R.length + (K.membros || []).filter((m) => m.papel === 'fixo').length} | ${L.nome || '–'} ${L.nv ?? ''}${ganho(L)} | ${R.length ? R.map((r) => `${r.nome} ${r.nv}${ganho(r)}`).join(', ') : '0'} | ${mm.m} (${mm.g}) | ${dgTxt} | ${matTxt} | ${agora} |`);
 }
 const tot = mortesDe(() => true);
+// ouro, equipamento e packs de cada clã (André 2026-12-26)
+if (CL.some((K) => (K.m || []).some((m) => m.eq))) {
+  const mil = (v) => Math.round(v || 0).toLocaleString('pt-BR'), PK = {}, hs = Object.keys(DI?.packs || {}).map(Number).filter((h) => na(h * 3600e3 + 1800e3));
+  for (const h of hs) for (const [id, M] of Object.entries(DI.packs[h])) { const T = (PK[id] ||= {}); for (const [k, v] of Object.entries(M)) T[k] = (T[k] || 0) + v; }
+  const RAR = ['Mítica', 'Lendária', 'Épica', 'Rara', 'Comum'], ini = Math.min(...Object.keys(DI?.packs || {}).map(Number));
+  p('', '### Ouro, equipamento e packs', '', `| Clã | Nv | Bots | Cofre | Ouro do líder | Ouro dos recrutas | Peças (${RAR.join(' / ')}) | Packs feitos | Entregues | Não chegaram | Viagens que falharam | Roubados do inimigo | Ouro dos packs |`, `|${'---|'.repeat(13)}`);
+  for (const K of CL) {
+    const M = K.m || [], Ld = M.find((m) => m.p === 'lider'), eq = [4, 3, 2, 1, 0].map((r) => M.reduce((a, m) => a + (m.eq?.[r] | 0), 0)), T = PK[K.id] || {};
+    // sem caravana (o Keingeam leva o pack sozinho): o que não chegou é o que fez e não entregou
+    const nao = T.viagens ? T.naoEnt | 0 : Math.max(0, (T.fez | 0) - (T.ent | 0) + (T.roubado | 0));
+    p(`| ${K.n} | ${K.nv} | ${M.length} | ${mil(K.cofre)} | ${mil(Ld?.ouro)} | ${mil(M.filter((m) => m !== Ld).reduce((a, m) => a + (m.ouro | 0), 0))} | ${eq.join(' / ')} | ${T.fez | 0} | ${T.ent | 0} | ${nao} | ${T.falhou | 0} de ${T.viagens | 0}${T.empacou || T.caiu ? ` (${[T.caiu && `líder caiu ${T.caiu}`, T.empacou && `empacou ${T.empacou}`].filter(Boolean).join(', ')})` : ''} | ${T.roubado | 0} | ${mil(T.ouro)} |`);
+  }
+  if (Number.isFinite(ini) && ini * 3600e3 > INI + 3600e3) p('', `_Packs contados desde ${diaHora(ini * 3600e3)}, quando o servidor começou a anotar._`);
+}
 p('', `Somando: ${tot.m} mortes de bot, ${tot.g} na guerra Chama x Geada${fonteCurta ? ' (só líderes)' : ''}.`);
 if (nvAntes.size) p(parados.length ? `**Sem subir de nível em 24 h:** ${parados.join(', ')}.` : 'Todo bot dos clãs subiu de nível nas 24 h.');
 
