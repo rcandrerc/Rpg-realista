@@ -7,7 +7,7 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES, CATALISADOR, ITENS, DUNGEONS, DIARIAS, BOSSES_MUNDO, taxaTotem } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES, CATALISADOR, ITENS, DUNGEONS, DIARIAS, BOSSES_MUNDO, taxaTotem, ENCOMENDA } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar, tirar, pecasGastas } from './progresso.js';
 import { zonaFechadaEm } from './historia.js';
@@ -203,6 +203,14 @@ export function casaDaVoltaBot(ctx) {
   const K = claDoBot(ctx, ctx);
   return K ? ctx.lugarBauCla?.(K) || null : null;
 }
+// a árvore pronta da cidade do clã: bot só corta com ordem de lenha do líder (o botão de função do recruta ou o líder pedindo no
+// time); no Livre e por conta própria, nunca (André 2026-12-26: "bot não corta madeira, mesmo pronta, na cidade, a não ser a
+// mando do líder"). Igual para todo clã. ctx = o contexto do bot
+export function ordemDeLenhaBot(ctx) {
+  const K = claDoBot(ctx, ctx), fn = K?.m?.find((o) => o.id === ctx.AMIGA.id)?.fn || K?.E?.fx?.[ctx.AMIGA.id]?.fn;
+  if (fn?.k === 'recurso' && ENCOMENDA.recursos[fn.r]?.coleta === 'lenha' && !ctx.modoLivreAmiga()) return true;
+  return ctx.amiga?.ia?.atividade === 'lenha' && !!ctx.amigaDono && ctx.corpoLiderDe?.(ctx)?.id === ctx.amigaDono;
+}
 // a CASA de todo bot (André 2026-12-21: "acabei com as cidades e as casas de recrutas, precisamos reajustar a rotina tanto
 // dos recrutas quanto dos líderes"): as vilas fixas por nível saíram (o Porto de Vael do Nv 50 e Aurora do Nv 100 viraram
 // mato) e bot não tem mais lote nem casa. Quem é de clã mora na CIDADE DO CLÃ, em volta do Armazém (o Baú do Clã): volta para
@@ -210,10 +218,12 @@ export function casaDaVoltaBot(ctx) {
 // (NPC_VIDA.moradia; a Geada no Juncal). Vale igual para recruta do jogador, recruta de clã bot, membro antigo e líder.
 export const CASA_BOT = { raio: 12, cache: 10 }; // raio: o canto dele em volta do Armazém (m); cache: s de jogo entre buscas
 export function casaCidadeBot(ctx) {
-  const t = ctx.tempo || 0, c = ctx._casaCidade;
+  // guardada por bot (26/12): o ctx de cada bot é uma janela da mesma Simulacao (contextoDeAmigo), então um campo só valia para
+  // todos: por 10 s a cidade do primeiro que perguntava virava a casa dos 57, de qualquer clã e raça
+  const t = ctx.tempo || 0, M = (ctx._casaCidade ||= new Map()), id = ctx.AMIGA?.id, c = M.get(id);
   if (c && t - c.t < CASA_BOT.cache && t >= c.t) return c.p;
   const b = casaDaVoltaBot(ctx), p = b ? { nivel: 0, nome: 'a cidade do clã', x: b.x, z: b.z, r: CASA_BOT.raio } : null;
-  ctx._casaCidade = { t, p };
+  M.set(id, { t, p });
   return p;
 }
 // ---------- EVOLUIR O EQUIPAMENTO (André 2026-12-21: "eles só estão fazendo reforço, mas eles não evoluem o equipamento...
