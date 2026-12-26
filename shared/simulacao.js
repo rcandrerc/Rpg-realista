@@ -1,7 +1,7 @@
 // Regras do jogo, sem gráficos. O servidor roda esta simulação e manda o resultado aos jogadores.
 // O cliente também consegue rodá-la sozinho (modo solo) quando não há servidor.
 import { Terreno, rampasTelhado } from './terreno.js';
-import { moralDoDiaLigada, moralDoDia, timeJuntoDeJogador, segurarLugarNaMorte, desistirRegiaoBot } from './regra-bot.js'; // a moral do dia no perfil de todo bot (André 2026-12-02)
+import { moralDoDiaLigada, moralDoDia, timeJuntoDeJogador, segurarLugarNaMorte, desistirRegiaoBot, passoFisicaPlanador, estaPlanando } from './regra-bot.js'; // a moral do dia no perfil de todo bot (André 2026-12-02)
 import { dentroDoMapa, limitarAoMapa, raioNaDirecao } from './mapa.js';
 import { bonusVenda, vigorHorta, colheitaHorta, HABS, ATRIBUTOS, XP_INIMIGO, NIVEL_MAX, PONTOS_POR_NIVEL, BARRAS, barraValida, xpProximo, calcularStatus, habNoNivel, progressoValido, passivasDe, usosParaSubir, SKILL_MAX, NIVEL_SEM_TOMO, guardar, guardarQueCabe, moverQtd, pilhasIguais, nomeItem, precoVenda, ehEquip, profNivel, profBonus, mercador, chanceRaridade, vigorAgora, vigorMax, gastarVigor, ganharVigor, horaDoJogo, ehNoite, camaVigorEm, contar, tirar, xpDoInimigo, liberarPaginas, devolverPaginas, danoMonstroNivel, tetoMonstroNivel, golpeHeroiNivel, reducaoContra, itemValido, penalidadeMorte, consertarTudo, consertarPecas, reforcar, reforcoOk, textoReforcoPrecisa, organizar, filtroValido, filtrado, bonusTitulo, bonusTituloProf, titulosNovos, fatorDropNivel, desgasteGolpe } from './progresso.js';
 import { CLA, LUGARES, ORCAMENTO, A, DURACAO, ARMA, BASICO, BASICO_MAGIA, CURA, curaDe, ESCALADA, PARADO_PAREDE, SUBIDA, HABILIDADES, BUILD_PADRAO, buildValida, HEROI, MOVIMENTO, MISSOES, MONTARIAS, aparenciaValida, visualValido, nomeValido, TIPOS_INIMIGO, COMBATE_INIMIGO, PERSONAGENS, PERSONAGEM_PADRAO, ITENS, LOJA, LOJA_DISTANCIA, LOJA_PVP_REGRAS, LOJA_MAX, DROPS, ROMANO, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, ESTAMINA, PROFISSOES, MERCADOR, COLETA, COLETA_DISTANCIA, VEIO_RAIO, TAMANHO_VEIO, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, RESET_BUILD, TREINO, NIVEL_INIMIGO, statusInimigo, LOTE, CONSTRUCOES, PLANTAS, HORTA, fasePlanta, VOLTA_VILA, RECEITA_ESTACAO, REGEN, VILA_LOTES, VILAS_TERRENO, vilaEm, chaoDaVila, LOTES_ANTIGOS, precoTerreno, maxPecasTerreno, PECAS_AREA_BASE, TROCA, CASA, FERRAMENTAS_FAZENDA, BAU, FORNALHA, CRIAR_OBRA, tempoCriar, AMIGOS, TIME, TIME_XP, fatorXpTime, CHAT, CAVERNA, POCAO_RECARGA, DIA, CAMA, REFORCO, VIGOR, CATALISADOR, RARIDADES, PROF_MAX, FOGAO, bauLugares, tamanhoBauCla, PESCA, NOME, TOTENS, taxaTotem, totemPerto, totemMaisPerto, naAreaSegura, TITULOS, nomeReservado, avisoNomeReservado, patenteDe, pontosGuerra, GRUPOS_CACA } from './dados.js';
@@ -1374,6 +1374,10 @@ export class Simulacao {
       j.cliente = null;
       return false;
     }
+    // asas abertas de verdade (pq: 1 = fechadas, caindo): os outros veem a asa e o time de bots vai atrás de onde ele pulou
+    const asas = planando && p.pq !== 1 ? 1 : 0;
+    if (asas && !j.plV && j.pisou) j.planoDe = { ...j.pisou };
+    j.plV = asas;
     if (planando) j.planoT = this.tempo; // no ar com o planador: não pega pack (transporte.js pack)
     if (j.entrandoAte && !(j.telaAte > this.tempo) && j.entradaLugar && Math.hypot(p.x - j.entradaLugar.x, p.z - j.entradaLugar.z) > ENTRADA_SEGURA.longe) this.soltarEntrada(id); // saiu andando ("Ir para" também); só posição aceita conta: a que o app manda antes de saber o lugar da conta não solta (2026-12-24)
     { const gasto = tele && d > 1 ? Math.max(0, d - tele) : d; if (tele && d > 1) j.tele = null;
@@ -1419,6 +1423,7 @@ export class Simulacao {
     // para atacar, pular e usar magia lá de cima (shared/transporte.js topoCarrinho)
     const sobre = p.y - chao > 0.15 ? Math.max(topoCarrinho(this.carrinhosNoMundo(j), p.x, p.z), bordo ? AGUA.nivel + VEICULOS.navio.solido.conves : -Infinity) : -Infinity;
     j.chao = p.y - Math.max(chao, sobre) < 0.15; j.vy = 0;
+    if (j.chao) { const q = (j.pisou ||= { x: 0, y: 0, z: 0 }); q.x = p.x; q.y = p.y; q.z = p.z; }
     // nadando no lago com o regador vazio pela metade: enche sozinho e avisa (André 2026-11-07)
     if (aguaRegador(j.prog) < HORTA.agua && (noLago(p.x, p.z)?.fundo || 0) > 1.2 && contar(j.prog.mochila, 'regador') > 0) this.encher(j, 'Você mergulhou: regador cheio');
     if (typeof p.anim === 'string' && p.anim.length < 64) j.anim = p.anim; // só aparência, para os outros jogadores
@@ -5470,6 +5475,7 @@ export class Simulacao {
       return;
     }
     if (j.esc && !j.morto) return this.passoEscalada(j, dt);
+    if (j.plano) { if (!j.morto && !(j.trava > 0) && !j.veiculo) return this.passoPlanador(j, dt); j.vy = j.plano.vy; j.plano = null; } // bot planando; apanhou: fecha e cai
     if ((j.leve || (j.bot && j.veiculo === 'carrinho')) && j.veiculo && !j.morto && !(j.trava > 0)) return this.leveVeiculo(j, dt); // modo leve: carrinho, barquinho e navio com a física do jogo (andar.gd passo_veiculo; shared/leve.js)
     // bot no barquinho (André 2026-11-21): boia na linha d'água como o celular põe o herói sentado no banco (transporte.gd),
     // em vez de cair até o fundo do lago e aparecer nadando
@@ -5507,6 +5513,19 @@ export class Simulacao {
     j.anim = j.veiculo === 'barquinho' ? 'Idle' : this.animMovimento(j, m > 0.15, correr); // remando: sentado (o barco é que anda)
     if (j.mesaSent) j.anim = 'kk_sentado'; // sentado na Mesa do Clã (shared/jantar.js)
     this.passoBanco?.(j); // sentado num banco da cidade (shared/cidade.js)
+  }
+  // bot de asas abertas (regra-bot.js passoVooBot diz para onde e o bico): a física do app (andar.gd), no servidor
+  passoPlanador(j, dt) {
+    const A = j.plano, c = correnteEm(j.x, j.z), topo = c ? relevo(c.x, c.z) + c.alto : 0, giro = PLANADOR.curva * dt;
+    passoFisicaPlanador(A, A.bico, dt, c ? topo - j.y : null);
+    j.ry += Math.max(-giro, Math.min(giro, angDif(Math.atan2(A.x - j.x, A.z - j.z), j.ry)));
+    j.bloqueado = false;
+    this.mover(j, Math.sin(j.ry) * A.v * dt, Math.cos(j.ry) * A.v * dt);
+    j.y += A.vy * dt; if (c && j.y > topo) { j.y = topo; A.vy = Math.min(A.vy, 0); }
+    const chao = this.terreno.altura(j.x, j.z, j.y);
+    j.vy = 0; j.puloT += dt; j.anim = PARADO_PAREDE.balanca; j.plV = 1; j.planoT = this.tempo;
+    if (j.y <= chao + 0.001) { j.y = chao; j.chao = true; j.pulos = 0; j.mortal = 0; j.arrancadaNoAr = false; j.pouso = DURACAO.pouso * 0.6; j.plano = null; j.plV = 0; }
+    else j.chao = false;
   }
   // Queda, pouso e o tempo do mortal
   passoVertical(j, dt) {
@@ -6060,6 +6079,7 @@ export class Simulacao {
         o.pt = j.prog.gu?.m === this.guerraMes?.m ? patenteDe(pontosGuerra(j.prog.gu)).i : 0; // Patente de Guerra do mês (escudo em cima da cabeça; 0 = Recruta)
         if (j.prog.guilda?.r >= 7 && this.vantagensDe(j).marca) o.gss = 1; // vantagem SS da Guilda: "SS" no nome para todos
         o.pack = j.prog.pack?.k || null; o.veiculo = j.veiculo || null; // pack nas costas e veículo (os outros veem)
+        if (j.planoT != null) o.pl = estaPlanando(this, j) ? 1 : 0; // Asas de Brasa abertas (só de quem já planou: 0 fecha a asa no app dos outros)
         const bd = j.bordo ? this.fotoBordo(j) : null; if (bd) o.bd = bd; // bd: o lugar no navio (fotoBordo)
         o.escudo = j.escudo && j.escudo.ate > this.tempo ? j.escudo.n : 0; o.build = j.build; o.visual = j.visual; o.aparencia = j.aparencia || null; o.modo = j.modo; o.missoes = j.missoes; o.montado = j.montado || null; o.caverna = !!j.caverna;
         if (j.corrida) o.cr = j.corrida;

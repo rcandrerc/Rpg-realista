@@ -29,6 +29,7 @@ const JOGADOR = {
   leveJoy: _, contraAte: _, pedidoTroca: _, trocaPedidoT: _, combateT: _, leveDisp: _, protegidoAte: _, alvoVeic: _, nevoaT: _, rende: _,
   mesa: _,
   banco: _, espia: _, radarCd: _, radarAte: _, radarGuerraAte: _,
+  plano: _, planoT: _, planoDe: _, plV: _, pisou: _,
 };
 // a cabeça do bot (amiga.js amigaEntrar: j.ia)
 const IA = {
@@ -48,7 +49,7 @@ const IA = {
   dgClaT: _, dgClaSem: _, respLocalT: _, armaForcada: _,
   amigoNao: _, longe: _, portaoAte: _, muroV0: _, muroV: _, muroA: _, semFerAte: _, golpe: _, arrumaT: _, semLojaAte: _, pulas: _,
   contornos: _, semContorno: _, evoFalhou: _, sinFalhou: _, avisoFechado: _, semTotemAte: _, missaoJunto: _, apelou: _, rouboT: _,
-  pulasT: _, moralAviso: _,
+  pulasT: _, moralAviso: _, voo: _, vooT: _,
 };
 // o monstro (simulacao.js criarInimigo)
 const INIMIGO = {

@@ -7,14 +7,14 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES, CATALISADOR, ITENS, DUNGEONS, DIARIAS, BOSSES_MUNDO, taxaTotem, ENCOMENDA } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES, CATALISADOR, ITENS, DUNGEONS, DIARIAS, BOSSES_MUNDO, taxaTotem, ENCOMENDA, PLANADOR, correnteEm, MOVIMENTO, HEROI, MONTARIAS, ESTAMINA } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar, tirar, pecasGastas } from './progresso.js';
 import { zonaFechadaEm } from './historia.js';
 import { planejarRota, terraId } from './rota.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
 import { noDungeon, rotaNaDungeon } from './dungeon.js';
-import { relevo } from './relevo.js';
+import { relevo, chaoDoRelevo, noLago } from './relevo.js';
 
 // o clã de qualquer bot, no formato de claDoRecruta ({ bot, C, E, conta } ou { conta do líder }): recruta do jogador, recruta
 // Geada/Dário, membro antigo e líder (André 2026-12-03: o Baú do Clã dentro da base vale igual para todos, shared/base.js)
@@ -885,4 +885,160 @@ export function baseDoClaDe(sim, j) {
   if (x.AMIGA.recruta && !x.AMIGA.clanpc) return sim.basesCla?.['j' + String(x.AMIGA.lider).replace(/[^\w]/g, '').slice(0, 30)] || null;
   const C = x.AMIGA.clanpc ? CLAS_NPC.find((o) => o.id === x.AMIGA.clanpc) : CLAS_NPC.find((o) => o.membros.includes(x.AMIGA.id));
   return C ? sim.baseDoClaNpc(C) : null;
+}
+
+// ---------- PLANADOR DO BOT (André 2026-12-26: "quero que os bots usem gliders quando acharem conveniente") ----------
+// Regra única, igual para todo bot, com as mesmas regras do jogador (PLANADOR, motivoSemMontaria: nunca na dungeon nem com pack
+// nas costas; golpe fecha e ele cai). O bot abre as Asas de Brasa em dois casos:
+// 1) VIAGEM: olhando a rota que já ia fazer, ensaia o voo até um ponto dela mais à frente e só pula se chega pelo menos
+//    `ganho` s antes do que a cavalo pela estrada (morro abaixo, volta de estrada, rio no meio, corrente de vento do lado);
+// 2) TIME: quem ele segue saiu voando do alto: vai até onde ele pulou e plana atrás dele.
+// olha: s entre uma procura e outra; min/max: m do voo; alto: m de descida mínima; folga: m livres por cima de tudo no caminho;
+// vento: até quantos m da corrente vale ir pegá-la; tenta: voos ensaiados por procura; sobra: m de queda no fim, no máximo;
+// segue: até quantos m de onde o líder pulou; segueAlto: m do líder acima do chão; ir: s para chegar no ponto do pulo;
+// limite: s de voo no máximo; espera: s até procurar de novo depois de um voo
+export const PLANADOR_BOT = { ligado: true, olha: 1.5, ganho: 0.5, min: 15, max: 400, alto: 4, folga: 0.8, vento: 25, tenta: 4, sobra: 6, segue: 30, segueAlto: 4, ir: 9, limite: 60, espera: 3 };
+const PULO2 = MOVIMENTO.pulo * 0.9; // o mortal (andar.gd pular)
+const ALTO_PULO = (MOVIMENTO.pulo ** 2 + PULO2 ** 2) / (2 * MOVIMENTO.gravidade), TEMPO_PULO = (MOVIMENTO.pulo + PULO2) / MOVIMENTO.gravidade;
+// um passo da física das Asas de Brasa, a mesma do app (andar.gd _passo_planador e passo_vertical). e: { v, vy, arf } (m/s para a
+// frente, m/s para cima, bico de -1 a 1); bico: o que o "joystick" pede; sobra: m até o alto da corrente de vento (null = sem vento)
+export function passoFisicaPlanador(e, bico, dt, sobra = null) {
+  const P = PLANADOR, ate = (a, b, d) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
+  e.arf = ate(e.arf, bico, P.manche * dt);
+  const M = e.arf > 0 ? P.mergulho : P.lento, k = Math.abs(e.arf), vento = sobra != null && sobra > 0.5;
+  const v = vento ? P.corrente.vel : P.vel + (M.vel - P.vel) * k, desce = P.desce + (M.desce - P.desce) * k;
+  e.v = ate(e.v, v, (vento ? P.corrente.freia : P.acelera) * dt);
+  e.vy = ate(e.vy, sobra != null && sobra > 0 ? P.corrente.sobe : -desce, P.aceleraV * dt);
+}
+// o bico para chegar no ponto a d m com h m de altura para gastar
+export function bicoDoVoo(e, h, d) {
+  const P = PLANADOR, precisa = e.v * Math.max(0, h) / Math.max(1, d);
+  return Math.max(0, Math.min(1, (precisa - P.desce) / (P.mergulho.desce - P.desce)));
+}
+// ensaia o voo de (de: {x, z, y, v}) até (ate: {x, z}); alto(x, z) = o que houver de mais alto ali. Segundos, ou null (bate, não
+// chega ou chega alto demais)
+export function ensaioVoo(alto, de, ate, R = PLANADOR_BOT) {
+  const D = Math.hypot(ate.x - de.x, ate.z - de.z), ux = (ate.x - de.x) / D, uz = (ate.z - de.z) / D, chao = alto(ate.x, ate.z), dt = 0.2;
+  const e = { v: de.v, vy: 0, arf: 0 }; let s = 0, y = de.y, t = 0;
+  while (s < D) {
+    passoFisicaPlanador(e, bicoDoVoo(e, y - chao, D - s), dt);
+    s += e.v * dt; y += e.vy * dt; t += dt;
+    if (t > R.limite) return null;
+    const falta = D - s, h = alto(de.x + ux * Math.min(s, D), de.z + uz * Math.min(s, D));
+    if (y <= h && falta < 8 && Math.abs(h - chao) < 1) return t + Math.max(0, falta) / HEROI.correr; // pousou um pouco antes: o resto a pé
+    if (y < h + R.folga * Math.min(1, falta / 10, s / 6)) return null;
+  }
+  return y - chao > R.sobra ? null : t + Math.sqrt(2 * Math.max(0, y - chao) / MOVIMENTO.gravidade);
+}
+// pode abrir as asas aqui e agora? (as regras do jogador, e nada que ele esteja fazendo pela metade)
+export function podePlanarBot(sim, j) {
+  const ia = j.ia;
+  return !!(PLANADOR_BOT.ligado && PLANADOR.liberado && ia && !ia.voo && sim.tempo >= (ia.vooT || 0) && j.chao && !j.morto && !(j.trava > 0) && !j.esc && !j.arrancada
+    && !j.veiculo && !j.bordo && !j.vila && !j.pvp && !j.duelo && !j.troca && !j.coleta && !j.pesca && !j.caverna && !j.corrida && !ia.caravana && !ia.portao && !ia.contorno
+    && !sim.motivoSemMontaria(j) && !sim.emCombate(j) && !(sim.terreno.teto(j.x, j.z, j.y) < Infinity) && !((noLago(j.x, j.z)?.fundo || 0) > 0.3));
+}
+// o melhor voo daqui para um ponto da rota, ou null. rota: [{x, z}...] a partir do ponto i
+export function planoVooBot(sim, j, rota, i = 0) {
+  const R = PLANADOR_BOT, P = PLANADOR, galope = MONTARIAS.lobo.correr, alto = (x, z) => sim.terreno.altura(x, z, 1000);
+  const saidas = [{ x: j.x, z: j.z, y: j.y + ALTO_PULO, v: HEROI.correr, t: TEMPO_PULO }];
+  for (const c of P.correntes) {
+    const d = Math.hypot(c.x - j.x, c.z - j.z);
+    if (d <= R.vento) saidas.push({ x: c.x, z: c.z, y: relevo(c.x, c.z) + c.alto, v: P.corrente.vel, t: d / HEROI.correr + TEMPO_PULO + c.alto / P.corrente.sobe, vento: c });
+  }
+  const topo = Math.max(...saidas.map((s) => s.y)) - R.alto, cand = [];
+  const razao = P.desce / P.vel, fundo = P.mergulho.desce / P.mergulho.vel;
+  let ax = j.x, az = j.z, S = 0;
+  for (let k = i; k < rota.length && S < R.max; k++) {
+    const b = rota[k], d = Math.hypot(b.x - ax, b.z - az), n = Math.max(1, Math.ceil(d / 6));
+    for (let q = 1; q <= n && S < R.max; q++) {
+      S += d / n;
+      const x = ax + (b.x - ax) * q / n, z = az + (b.z - az) * q / n, h = chaoDoRelevo(x, z);
+      if (h > topo) continue;
+      for (const s of saidas) {
+        const D = Math.hypot(x - s.x, z - s.z), H = s.y - h, r = H / D;
+        if (D < R.min || H < R.alto || r < razao || H - D * fundo > R.sobra) continue;
+        const g = S / galope - s.t - D / P.mergulho.vel; // o melhor que esse voo pode dar
+        if (g >= R.ganho) cand.push({ s, x, z, S, g });
+      }
+    }
+    ax = b.x; az = b.z;
+  }
+  cand.sort((a, b) => b.g - a.g);
+  let melhor = null;
+  // espalhados pela rota: vizinhos de 6 m batem no mesmo morro
+  const vistos = [];
+  for (const c of cand) {
+    if (vistos.length >= R.tenta || (melhor && c.g <= melhor.ganho)) break;
+    if (vistos.some((o) => o.s === c.s && Math.abs(o.S - c.S) < 20)) continue;
+    vistos.push(c);
+    if ((noLago(c.x, c.z)?.fundo || 0) > 0.3 || alto(c.x, c.z) - chaoDoRelevo(c.x, c.z) > 0.45 || zonaFechadaEm(j.prog, c.x, c.z)) continue;
+    const t = ensaioVoo(alto, c.s, c); if (t == null) continue;
+    const ganho = c.S / galope - c.s.t - t;
+    if (ganho >= R.ganho && (!melhor || ganho > melhor.ganho)) melhor = { x: c.x, z: c.z, de: { x: c.s.x, z: c.s.z }, vento: c.s.vento || null, ganho, seg: t };
+  }
+  return melhor;
+}
+// 1) na viagem (amiga.js longeAmiga; v = ia.viagem). true = vai voar (o passo já é do voo)
+export function vooDeViagemBot(sim, j, v, dt) {
+  const ia = j.ia, R = PLANADOR_BOT;
+  if (v.nado || sim.tempo < (v.vooT || 0)) return false;
+  v.vooT = sim.tempo + R.olha;
+  if (!podePlanarBot(sim, j)) return false;
+  const A = planoVooBot(sim, j, v.rota, v.i); if (!A) return false;
+  ia.voo = { fase: 'ir', x: A.de.x, z: A.de.z, ax: A.x, az: A.z, dono: null, vento: !!A.vento, chega: A.vento ? 1.5 : 1, ate: sim.tempo + R.ir, comb: j.combateAte || 0, preso: 0 };
+  return passoVooBot(sim, j, dt);
+}
+// 2) no time (amiga.js passoTimeAmiga): quem ele segue está planando do alto
+export function vooComLiderBot(sim, j, dono, dt) {
+  const ia = j.ia, R = PLANADOR_BOT, De = dono.planoDe;
+  if (!estaPlanando(sim, dono) || !De || !podePlanarBot(sim, j)) return false;
+  if (Math.hypot(De.x - j.x, De.z - j.z) > R.segue || Math.abs(De.y - j.y) > 3 || dono.y - sim.terreno.altura(dono.x, dono.z, dono.y) < R.segueAlto) return false;
+  ia.voo = { fase: 'ir', x: De.x, z: De.z, ax: dono.x, az: dono.z, dono: dono.id, vento: PLANADOR.correntes.some((c) => Math.hypot(De.x - c.x, De.z - c.z) <= c.r), chega: 2, ate: sim.tempo + R.ir, comb: j.combateAte || 0, preso: 0 };
+  return passoVooBot(sim, j, dt);
+}
+// com as asas abertas agora (jogador: o app avisa; bot: passoPlanador)
+export const estaPlanando = (sim, j) => !!j.plV && sim.tempo - (j.planoT ?? -9) < 1;
+// o voo inteiro, no lugar do pensamento de sempre: vai até o ponto, pulo, mortal, asas, pouso. true = cuidou do passo
+export function passoVooBot(sim, j, dt) {
+  const ia = j.ia, V = ia.voo, t = sim.tempo;
+  const fim = () => {
+    if (j.plano) { j.vy = j.plano.vy; j.plano = null; j.plV = 0; }
+    ia.voo = null; ia.vooT = t + PLANADOR_BOT.espera; ia.viagem = null; ia.destrava = null; ia.passoAntes = null; ia.parede = 0;
+    return false;
+  };
+  const dono = V.dono && sim.jogadores.get(V.dono);
+  if (j.morto || j.trava > 0 || j.esc || j.veiculo || j.bordo || j.vila || j.pvp || j.duelo || j.caverna || j.corrida || (j.combateAte || 0) > V.comb || t > V.ate || (V.dono && (!dono || dono.morto)) || sim.motivoSemMontaria(j)) return fim();
+  j.montado = null; ia.naEstrada = true; // naEstrada: o desvio de parede e o destrava não mexem nele
+  if (dono) { V.ax = dono.x; V.az = dono.z; }
+  if (V.fase === 'ir') {
+    if (dono && !estaPlanando(sim, dono)) return fim(); // ele já pousou: segue como sempre
+    if (Math.hypot(V.x - j.x, V.z - j.z) > V.chega) { sim.irDireto(j, V.x, V.z, true); return true; }
+    if (!j.chao) return true;
+    V.fase = 'pulo'; V.ate = t + PLANADOR_BOT.limite;
+    j.planoDe = { x: j.x, y: j.y, z: j.z }; j.vy = MOVIMENTO.pulo; j.chao = false; j.pulos = 1; j.puloT = 0;
+  }
+  const dx = V.ax - j.x, dz = V.az - j.z, d = Math.hypot(dx, dz) || 1;
+  if (V.fase === 'pulo') {
+    j.entrada = V.vento ? { mx: 0, mz: 0, correr: false } : { mx: dx / d, mz: dz / d, correr: true };
+    if (j.chao && j.vy <= 0) return fim(); // bateu num telhado, caiu de volta
+    if (j.vy > 0.3) return true;
+    if (j.pulos === 1) { if (!sim.gastarEstamina(j, ESTAMINA.mortal)) return fim(); j.pulos = 2; j.vy = PULO2; j.mortal = 1.1; return true; }
+    V.fase = 'voo'; j.mortal = 0; j.ry = Math.atan2(dx, dz);
+    j.plano = { v: V.vento ? PLANADOR.corrente.vel : HEROI.correr, vy: j.vy, arf: 0, bico: 0, x: V.ax, z: V.az };
+  }
+  if (!j.plano || j.chao) return fim(); // pousou
+  sim.pararAmiga(j);
+  const A = j.plano, h = j.y - sim.terreno.altura(V.ax, V.az, dono ? dono.y : 1000);
+  A.x = V.ax; A.z = V.az;
+  if (dono && estaPlanando(sim, dono)) { // atrás do líder: acompanha a altura dele, mergulha para alcançar, levanta o bico se passou
+    const frente = dx * Math.sin(dono.ry) + dz * Math.cos(dono.ry);
+    if (d < 4) { A.x = j.x + Math.sin(dono.ry) * 20; A.z = j.z + Math.cos(dono.ry) * 20; } // colado nele: só o mesmo rumo
+    A.bico = frente < 2 ? -0.6 : j.y > dono.y + 1.5 ? 0.8 : d > 7 && j.y > dono.y - 1 ? 0.5 : 0;
+  } else {
+    A.bico = bicoDoVoo(A, h, d);
+    if (d < 3 && !correnteEm(j.x, j.z)) return fim(); // em cima do ponto: fecha e cai
+  }
+  V.preso = j.bloqueado ? V.preso + dt : 0;
+  if (V.preso > 0.6) return fim(); // encostou num morro ou prédio: fecha
+  return true;
 }
