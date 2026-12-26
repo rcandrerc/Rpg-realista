@@ -45,6 +45,13 @@ while (n < 1000) {
 ok(ruins === 0, `1000 viagens sorteadas: ${ruins} atravessam rio pela água`);
 ok(ms / n < 5, `conta da rota: ${(ms / n).toFixed(2)} ms em média`);
 
+// 3b. a linha até o totem Pé da Serra raspa numa curva do Rio, na mesma margem: vai pela margem, sem água e sem voltar para a
+// ponte alta (simulado de guerra 2026-12-26: dois recrutas iam e voltavam por horas)
+for (const [x, z] of [[461, 171], [491, 215], [495, 237], [500, 198]]) {
+  const de = { x, z }, r = planejarRota(M, de, { x: 520, z: 300 }), v = (r.pontos || []).some((p) => p.z < z - 20 && Math.hypot(p.x - 500, p.z - 186) < 12);
+  ok(!r.bloqueio && !cruzou(de, r) && !v, `de (${x}, ${z}) ao Pé da Serra: pela margem, sem voltar à ponte (${r.metros | 0} m)`);
+}
+
 // 4. mar e outra terra como antes
 ok(planejarRota(M, { x: 0, z: 0 }, { x: 1917, z: 863 }).bloqueio === 'terra', 'outro continente: bloqueio (barco/navio), como antes');
 
