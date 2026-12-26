@@ -7,7 +7,7 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES, CATALISADOR, ITENS, DUNGEONS, DIARIAS, BOSSES_MUNDO, taxaTotem, ENCOMENDA, PLANADOR, correnteEm, MOVIMENTO, HEROI, MONTARIAS, ESTAMINA } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, naBaseSegura, BOT_MORTES, CATALISADOR, ITENS, DUNGEONS, DIARIAS, BOSSES_MUNDO, taxaTotem, ENCOMENDA, PLANADOR, correnteEm, MOVIMENTO, HEROI, MONTARIAS, ESTAMINA } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar, tirar, pecasGastas } from './progresso.js';
 import { zonaFechadaEm } from './historia.js';
@@ -1042,3 +1042,8 @@ export function passoVooBot(sim, j, dt) {
   if (V.preso > 0.6) return fim(); // encostou num morro ou prédio: fecha
   return true;
 }
+
+// Pack da outra raça que o bot pode pegar no mundo: o largado fora do palete, igual ao jogador; dentro da cidade de um clã
+// também (André 2026-12-26: "se tiver largado fora do palete pode pegar até outro clã inimigo"). As outras zonas seguras
+// (totem, mercador, cais, área inicial) seguem fora do caminho dele, e carrinho e navio dentro da cidade não apanham.
+export const packSoltoBot = (sim, o) => !o.fica && (naBaseSegura(o.x, o.z) || !sim.zonaSeguraGuerra(o.x, o.z));

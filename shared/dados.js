@@ -3899,7 +3899,7 @@ export const taxaTotem = (de, para) => {
   return Math.max(TOTENS.taxaMin, Math.round((d * TOTENS.ouroPorMetro) / 5) * 5);
 };
 // o totem a até r m de (x, z), ou null
-export const totemPerto = (x, z, r = TOTENS.usar) => TOTENS.lista.find((t) => Math.hypot(t.x - x, t.z - z) < r) || null;
+export const totemPerto = (x, z, r = TOTENS.usar) => TOTENS.lista.find((t) => !(Math.abs(t.x - x) > r) && Math.hypot(t.x - x, t.z - z) < r) || null;
 // o totem mais próximo de (x, z) (André 2026-11-24: ao morrer renasce no totem mais perto de onde caiu, não no último tocado)
 export const totemMaisPerto = (x, z) => TOTENS.lista.reduce((m, t) => (!m || Math.hypot(t.x - x, t.z - z) < Math.hypot(m.x - x, m.z - z) ? t : m), null);
 // Base do clã segura (André 2026-11-24: "a área dentro da nossa base deve ser safe igual os totens"). A base virou a cidade
@@ -6932,7 +6932,7 @@ export const FAZENDAS_PLANTIO = [
   { id: 'clareira', nome: 'Fazenda da Clareira', x: -106, z: -83, r: 90 },
   { id: 'juncal', nome: 'Fazenda do Juncal', x: -34, z: 649, r: 90 },
 ];
-export const PLANTIO = { quadrado: 4, solto: 0.8, perto: 4, folga: 1.6, mudasMax: 10, xp: 3, len: 3, vigor: 1, fases: [0.4, 1], mapa: PLANTIO_MAPA };
+export const PLANTIO = { quadrado: 4, solto: 0.8, perto: 4, folga: 1.6, mudasMax: 10, xp: 3, len: 3, vigor: 1, remover: 5, fases: [0.4, 1], mapa: PLANTIO_MAPA };
 ITENS.maca = { nome: 'Maçã', pilha: 50, usar: { vida: 0.06 }, venda: 2, cor: '#d8352a', desc: 'Da macieira. Recupera 6% da vida ou vende para a Rosa.' };
 ITENS.resina = { nome: 'Resina', mat: true, pilha: 50, venda: 3, cor: '#d89a2a', desc: 'Do pinheiro. Vende para a Rosa.' };
 for (const [k, T] of Object.entries(ARVORES_PLANTIO)) {

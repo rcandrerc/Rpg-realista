@@ -9,7 +9,7 @@ import { zonaPack, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoConta
 import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js';
 import { terraId, planejarRota } from './rota.js';
 import { zonaFechadaEm } from './historia.js';
-import { guardaNivelClaBot, milhoGalaoBot, lenhaGalaoBot } from './regra-bot.js';
+import { guardaNivelClaBot, milhoGalaoBot, lenhaGalaoBot, packSoltoBot } from './regra-bot.js';
 import { racoesDia, estoqueDespensa } from './cla.js';
 // material que o líder consegue mandar buscar: coleta (ENCOMENDA.recursos), caça (DROPS[].mat) ou barra/carvão da fornalha
 // (CARAVANA.recurso). Peixe de espécie e planta da horta não entram (não há ordem para um peixe certo)
@@ -587,15 +587,19 @@ export const Caravana = {
   // segura) = pega e foge para casa (levarRoubadoAmiga); carrinho parado da outra raça (com ou sem pack, André 2026-12-07) = bate até quebrar (os packs
   // caem e ele pega). Quem dirige é gente: a briga normal já bate nele e o carrinho apanha por ele. true = cuidou do passo
   rouboAmiga(j, dt) {
-    if (!j.guerra || j.prog.pack || j.ia.caravana || j.time) return false;
+    // quem já ia buscar um pack dentro da cidade (lá j.guerra é false) termina de ir; por 30 s no máximo
+    const indo = j.ia.rouboPack && this.tempo < j.ia.rouboPack; if (!indo) j.ia.rouboPack = 0;
+    if ((!j.guerra && !indo) || j.prog.pack || j.ia.caravana || j.time) return false;
     const W = GUERRA, raca = this.racaDe(j), t = this.tempo;
     let pg = null, pd = W.agro;
-    for (const o of this.packsChao || []) { if (o.fica || (o.ra || 'chama') === raca) continue; const d = dist(o, j); if (d < pd && !this.zonaSeguraGuerra(o.x, o.z)) { pd = d; pg = o; } }
+    for (const o of this.packsChao || []) { if ((o.ra || 'chama') === raca) continue; const d = dist(o, j); if (d < pd && packSoltoBot(this, o)) { pd = d; pg = o; } }
     if (pg) {
+      if (!indo) j.ia.rouboPack = this.tempo + 30;
       if (pd > PACK_REGRAS.pegar - 0.3) { j.montado = null; this.irDireto(j, pg.x, pg.z, true); return true; }
-      this.packsChao.splice(this.packsChao.indexOf(pg), 1); this.pararAmiga(j);
+      this.packsChao.splice(this.packsChao.indexOf(pg), 1); this.pararAmiga(j); j.ia.rouboPack = 0;
       this.pegarRoubadoAmiga(j, pg, null); return true;
     }
+    if (!j.guerra) return false;
     let alvo = null, ad = W.agro;
     for (const o of this.jogadores.values()) {
       const c = o.prog?.carrinho; if (o === j || !c?.chao || c.quebrado || this.racaDe(o) === raca) continue; // com ou sem pack (André 2026-12-07)
