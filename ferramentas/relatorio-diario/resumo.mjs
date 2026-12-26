@@ -153,10 +153,16 @@ if (S) {
 const cel = (c.diag?.celulares || []).find((x) => x.ap === '2412DPC0AG'), P = cel && c.diag?.porCelular?.[cel.inst];
 if (P) {
   // o registro mandado de novo depois de a linha cair (reenvio) é o mesmo segundo: conta uma vez só (pelo "quando" do app)
-  const R = (P.resumo || []).filter((e) => na(e.servidor)), L = [...new Map((P.lentidao || []).filter((e) => na(e.servidor) && !e.tipo && !e.pausa).map((e) => [e.quando ?? e.servidor, e])).values()];
+  // app em segundo plano (ele trocou de app ou apagou a tela) vira um "quadro" de segundos a minutos: não é travada nem FPS
+  const FUNDO = 5000;
+  const R = (P.resumo || []).filter((e) => na(e.servidor) && !((e.pior || 0) > FUNDO)), L = [...new Map((P.lentidao || []).filter((e) => na(e.servidor) && !e.tipo && !e.pausa && !((e.pior || 0) > FUNDO)).map((e) => [e.quando ?? e.servidor, e])).values()];
   if (!R.length) p('- Poco: você não jogou nas 24 h.');
   else {
-    const fps = R.map((e) => e.fps).filter((x) => x != null).sort((a, b) => a - b), med = fps[Math.floor(fps.length / 2)];
+    const mediana = (l) => { const f = l.map((e) => e.fps).filter((x) => x != null).sort((a, b) => a - b); return f[Math.floor(f.length / 2)]; }, med = mediana(R);
+    // com a bateria a 42 °C o jogo trava em 30 (regra do André): mais minutos quentes baixam a mediana sem o jogo piorar
+    // (26/12: 37,9 -> 31,7 com 40 nos dois dias fora do limite). O que compara um dia com o outro é o FPS sem esse limite
+    const livre = R.filter((e) => e.limite !== 30), preso = R.length - livre.length;
+    const fpsTxt = livre.length && preso ? `${mediana(livre)?.toFixed(1)} sem o limite de calor (${livre.length} min) e ${preso} min presos em 30 pela bateria quente; geral ${med?.toFixed(1)}` : `${med?.toFixed(1)}${preso ? ' (tudo preso em 30 pela bateria quente)' : ''}`;
     const tr = L.filter((e) => (e.pior || 0) >= 250), um = tr.filter((e) => e.pior >= 1000);
     // a causa sai do PIOR quadro do segundo (qev: o que cada parte gastou nele; 25/12) e, se nenhuma parte marcada explica,
     // do pedaço do quadro que pesou (qfim = desenho, qfila = chamadas adiadas, qnos = nós sem marca, qfis = física),
@@ -173,7 +179,7 @@ if (P) {
     };
     const porC = {}; for (const e of tr) porC[causa(e)] = (porC[causa(e)] || 0) + 1;
     const pior = tr.reduce((m, e) => (e.pior > (m?.pior || 0) ? e : m), null);
-    p(`- Poco (app ${[...new Set(R.map((e) => e.versao))].join(', ')}): ${R.length} min jogando, FPS mediana ${med?.toFixed(1)}, travadas de 0,25 s ou mais ${tr.length} (${um.length} de 1 s ou mais)${pior ? `, a pior ${pior.pior} ms às ${hora(pior.servidor)} (${causa(pior)})` : ''}${tr.length ? `; causas: ${top(porC, 4).map(([k, v]) => `${k} ${v}`).join(', ')}` : ''}.`);
+    p(`- Poco (app ${[...new Set(R.map((e) => e.versao))].join(', ')}): ${R.length} min jogando, FPS mediana ${fpsTxt}, travadas de 0,25 s ou mais ${tr.length} (${um.length} de 1 s ou mais)${pior ? `, a pior ${pior.pior} ms às ${hora(pior.servidor)} (${causa(pior)})` : ''}${tr.length ? `; causas: ${top(porC, 4).map(([k, v]) => `${k} ${v}`).join(', ')}` : ''}.`);
   }
 }
 console.log(out.join('\n'));
