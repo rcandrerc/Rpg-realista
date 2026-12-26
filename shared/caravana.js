@@ -286,7 +286,7 @@ export const Caravana = {
     if (t < (E.carT || 0)) return false;
     E.carT = t + CARAVANA.cada;
     const nao = (m) => { E.carNao = m; return false; }; // diagnóstico (retratoClasNpc): por que a caravana não saiu
-    if (L.time || L.ia?.voltaBase || L.ia?.packRoubo || L.morto || L.prog.pack) return nao('líder ocupado');
+    if (L.time || L.ia?.voltaBase || L.ia?.packRoubo || L.morto || L.prog.pack || L.corrida || L.ia?.dgCla) return nao('líder ocupado'); // na dungeon do clã (ou indo): antes a caravana saía com ele lá dentro, preso até o tempo acabar (simulado de 2026-12-26)
     if (!this.carrinhoLiderNpc(E, L, C)) return nao('sem carrinho');
     const c = L.prog.carrinho;
     if (c?.quebrado) { // conserta como o jogador (VEICULOS.carrinho.consertoQuebrado)
@@ -301,7 +301,7 @@ export const Caravana = {
     // tem material, carrinho e rota: chama os recrutas ("Proteger o líder", André 2026-12-01: "é pra usar qd for fazer pack")
     // quando não há CARAVANA.min perto. Antes só contava quem já estava a até CARAVANA.chama m e, com todos farmando longe,
     // a caravana nunca saía no servidor
-    const podem = ctxs.filter((x) => x.amiga && !x.amiga.morto && x.AMIGA.id !== C.lider && (E.m || []).some((m) => m.id === x.AMIGA.id) && !x.amiga.time && !x.amiga.ia?.packRoubo);
+    const podem = ctxs.filter((x) => x.amiga && !x.amiga.morto && x.AMIGA.id !== C.lider && (E.m || []).some((m) => m.id === x.AMIGA.id) && !x.amiga.time && !x.amiga.ia?.packRoubo && !x.amiga.corrida);
     const livres = podem.filter((x) => dist(x.amiga, L) < CARAVANA.chama);
     // André 2026-12-01: "na caravana ele deve chamar todos os seus recrutas" (como o jogador com Proteger o líder): chama
     // todos e espera todos chegarem; se a chamada vence (CARAVANA.chamaS) com pelo menos CARAVANA.min perto, sai com eles
