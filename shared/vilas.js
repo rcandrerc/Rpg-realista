@@ -312,7 +312,9 @@ export function assentaCarroca(E, chao) {
 export function distRuas(ruas, x, z) {
   let md = Infinity;
   for (const L of ruas) for (let i = 0; i + 1 < L.length; i++) {
-    const [ax, az] = L[i], [bx, bz] = L[i + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+    const a = L[i], b = L[i + 1], ax = a[0], az = a[1], bx = b[0], bz = b[1], m = md + 1e-6;
+    if ((ax - x > m && bx - x > m) || (x - ax > m && x - bx > m) || (az - z > m && bz - z > m) || (z - az > m && z - bz > m)) continue; // o trecho todo já passa do mais perto
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
     md = Math.min(md, Math.hypot(x - ax - dx * t, z - az - dz * t));
   }
