@@ -5,10 +5,10 @@ name: Scripts do Godot
 
 on:
   pull_request:
-    paths: ['godot-prototipo/**', 'ferramentas/testes/*.gd', 'ferramentas/ci/testes-godot.mjs', 'ferramentas/rota/carrinho-parado.gd', 'ferramentas/rota/rio-ponte.gd', 'ferramentas/rota/cidade.gd', 'ferramentas/rota/cidades.mjs', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/*.gd', 'ferramentas/ci/testes-godot.mjs', 'ferramentas/ci/godot-motor.sh', 'ferramentas/rota/carrinho-parado.gd', 'ferramentas/rota/rio-ponte.gd', 'ferramentas/rota/cidade.gd', 'ferramentas/rota/cidades.mjs', '.github/workflows/scripts-godot.yml']
   push:
     branches: [main]
-    paths: ['godot-prototipo/**', 'ferramentas/testes/*.gd', 'ferramentas/ci/testes-godot.mjs', 'ferramentas/rota/carrinho-parado.gd', 'ferramentas/rota/rio-ponte.gd', 'ferramentas/rota/cidade.gd', 'ferramentas/rota/cidades.mjs', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/*.gd', 'ferramentas/ci/testes-godot.mjs', 'ferramentas/ci/godot-motor.sh', 'ferramentas/rota/carrinho-parado.gd', 'ferramentas/rota/rio-ponte.gd', 'ferramentas/rota/cidade.gd', 'ferramentas/rota/cidades.mjs', '.github/workflows/scripts-godot.yml']
   workflow_dispatch:
 
 permissions:
@@ -43,10 +43,7 @@ jobs:
           key: godot-import-v2-${{ env.GODOT }}-nada
           restore-keys: godot-import-v2-${{ env.GODOT }}-
       - name: Godot
-        run: |
-          case "$(uname -m)" in aarch64|arm64) PLAT=linux.arm64;; *) PLAT=linux.x86_64;; esac; echo "PLAT=$PLAT" >> $GITHUB_ENV # ARM na Oracle
-          cd /tmp && curl -fsSL --retry 4 --retry-all-errors -o godot.zip https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_${PLAT}.zip && unzip -qo godot.zip
-          echo "GODOT_BIN=/tmp/Godot_v${GODOT}_${PLAT}" >> $GITHUB_ENV
+        run: bash ferramentas/ci/godot-motor.sh # na Oracle o motor fica guardado no disco dela
       - name: Importar o projeto
         run: cd godot-prototipo && timeout 1200 $GODOT_BIN --headless --import > /tmp/import.log 2>&1 || tail -20 /tmp/import.log
       - name: Todo script compila
