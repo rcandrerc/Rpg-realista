@@ -30,6 +30,13 @@ func abrir(mov, p: Vector3) -> String:
 	var r3: String = mov.pular()
 	return "%s %s %s" % [r1, r2, r3]
 
+# o salão 1 da primeira dungeon
+func mundo_dungeon_no(T) -> Dictionary:
+	for D in T.dungeons:
+		if D.has("nos") and D.nos.size() > 1:
+			return D.nos[1]
+	return {}
+
 func _rodar() -> void:
 	await process_frame
 	var mundo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/mundo.json"))
@@ -124,6 +131,27 @@ func _rodar() -> void:
 	abrir(mov, Vector3(float(c.x) + 15.0, 0.0, float(c.z)))
 	ok(not mov.planando, "montado não abre")
 	mov.montado = {}
+	# 4) pack nas costas e dungeon (André 26/12): não abre; pack no meio do voo fecha
+	mov.com_pack = true
+	abrir(mov, Vector3(float(c.x) + 15.0, 0.0, float(c.z)))
+	ok(not mov.planando and mov.motivo_sem_montaria() != "", "com pack nas costas não abre")
+	mov.com_pack = false
+	abrir(mov, Vector3(float(c.x) + 15.0, 0.0, float(c.z)))
+	mov.com_pack = true
+	mov.passo(DT, 0.0, 0.0, false, true)
+	ok(not mov.planando and mov.caindo_do_planador, "pack no meio do voo: fecha e cai")
+	mov.com_pack = false
+	var D: Dictionary = mundo_dungeon_no(T)
+	ok(not D.is_empty(), "achou um salão de dungeon")
+	if not D.is_empty():
+		mov.por_em(Vector3(float(D.x), float(D.y), float(D.z)), true)
+		ok(mov.na_dungeon(mov.x, mov.z, mov.y), "o herói está dentro da dungeon")
+		mov.pular()
+		mov.passo(0.15, 0.0, 0.0, false, true)
+		mov.pular()
+		mov.passo(0.1, 0.0, 0.0, false, true)
+		var r: String = mov.pular()
+		ok(r != "planador" and not mov.planando, "na dungeon o terceiro pulo não abre o planador")
 
 	print("PLANADOR ", "ok" if falhas == 0 else "%d falhas" % falhas)
 	quit(1 if falhas > 0 else 0)

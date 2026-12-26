@@ -2363,7 +2363,7 @@ export const Amiga = {
     if (alvo && moralDoDiaLigada()) contarGrind(this, j, dt); // time só de bots também gasta a moral (com jogador real, não: regra-bot.js)
     if (!alvo && S?.chegou && d <= this.AMIGA.lidera.espera) alvo = this.alvoSozinhoAmiga(j, S.c); // no campo: ela puxa os monstros
     // montaria: monta quando o dono monta (e desce para lutar); levando, quem decide é a viagem dela
-    const monta = !!dono.montado && !alvo && !ia.atividade && !j.prog.pack; // coletando ou com pack nas costas: a pé
+    const monta = !!dono.montado && !alvo && !ia.atividade && !this.motivoSemMontaria(j); // coletando ou com pack nas costas: a pé
     if (!leva && !j.veiculo && monta !== !!j.montado) j.montado = monta ? (MONTARIAS[dono.montado] ? dono.montado : 'lobo') : null;
     // combate pelo cérebro por regras (André 2026-11-11, shared/cerebro.js + CEREBRO em dados.js): poção, Cura (nela e
     // em quem do time está mal), fugir sem poção, recuar do golpe carregado, proteger aliado, atacar de espada ou cajado
@@ -2797,7 +2797,7 @@ export const Amiga = {
     // degrau baixo logo à frente (a beirada da praça do Juncal, 0,8 m, na frente da ponte do Rio dos Juncos: simulação 2026-12-03),
     // montado não sobe: desce do lobo, passa na mini escalada a pé e monta de novo no seco, como o jogador faria
     else if (j.montado && j.bloqueado && j.chao) { const t = this.terreno.frente?.(j.x, j.z, Math.atan2(dx, dz), 1.6, null, j.y)?.topo; if (t > j.y + SUBIDA.degrau && t <= j.y + SUBIDA.mini) { j.montado = null; v.seco = 0; } }
-    else if (!j.montado && !j.veiculo && !j.prog.pack) { v.seco += dt; if (v.seco >= V.seco && j.chao && !j.esc) j.montado = MONTARIAS[dono.montado] ? dono.montado : 'lobo'; }
+    else if (!j.montado && !j.veiculo && !this.motivoSemMontaria(j)) { v.seco += dt; if (v.seco >= V.seco && j.chao && !j.esc) j.montado = MONTARIAS[dono.montado] ? dono.montado : 'lobo'; }
     // preso (árvore, pedra, gente): desvia de lado um pouco; no mesmo ponto 3 vezes, pula para o próximo
     v.t += dt;
     if (v.desvio > 0) v.desvio -= dt;

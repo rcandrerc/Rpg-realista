@@ -3646,8 +3646,8 @@ func _tentar(qual: String) -> bool:
 			elif not tem_cavalo(): # o Estábulo (André 2026-12-19): o cavalo agora se compra (shared/cidade.js comprarCavalo)
 				hud.aviso("Você ainda não tem cavalo: compre um no Estábulo de uma cidade")
 				hud.negar("montar")
-			elif P.prog.get("pack") is Dictionary: # pack nas costas: só o carrinho leva (André 2026-11-18; o servidor também nega)
-				hud.aviso("Com pack nas costas não dá pra montar. Use o carrinho!")
+			elif mov.motivo_sem_montaria() != "": # na dungeon, ou pack nas costas: só o carrinho leva (André 2026-11-18 e 2026-12-26; o servidor também nega)
+				hud.aviso(mov.motivo_sem_montaria())
 				hud.negar("montar")
 			elif mov.na_agua() < 1.0: # na água não monta (André 2026-11-27: desce ao encostar na água)
 				hud.aviso("Na água não dá pra montar")
@@ -4803,6 +4803,9 @@ func _passo_main(dt: float) -> void:
 	# ("Desça primeiro"), então somem da fileira de baixo enquanto está no veículo
 	var a_pe: bool = mov.veiculo.is_empty()
 	hud.mostrar_botao("montar", montaria != null or nevoa == null or nevoa.liberado("lobo", true)) # estrito: queda de conexão não abre
+	# na dungeon e com pack nas costas não monta: o botão some para não ser tocado sem querer (André 2026-12-26)
+	if montaria == null and mov.motivo_sem_montaria() != "":
+		hud.mostrar_botao("montar", false)
 	if not a_pe:
 		hud.mostrar_botao("montar", false)
 	for bt in ["pular", "dash", "rolar", "disparada"]:
