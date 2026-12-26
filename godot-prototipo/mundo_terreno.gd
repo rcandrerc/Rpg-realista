@@ -16,6 +16,7 @@ const PASSO_LONGE := 4
 var T # terreno.gd
 var _mat_chao: ShaderMaterial
 var _mat_mar: ShaderMaterial
+var fazendas := PackedVector3Array() # x, z, raio das fazendas de plantio (main.gd): grama viva e terra arada
 
 func _init(terreno) -> void:
 	T = terreno
@@ -30,6 +31,8 @@ func _ready() -> void:
 	_mat_chao.set_shader_parameter("pedra_tex", load("res://relevo/rocky_terrain_02_foto.jpg")) # pedra de foto nas encostas (André 2026-12-08, tingir-pedra.py)
 	_mat_chao.set_shader_parameter("areia_tex", load("res://modelos/stony_dirt_path.jpg"))
 	_mat_chao.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg")) # estradas (a mesma terra das trilhas de hoje)
+	for i in mini(2, fazendas.size()):
+		_mat_chao.set_shader_parameter(["fazenda_a", "fazenda_b"][i], fazendas[i])
 	T.ligar_mascara(_mat_chao) # estradas com a borda macia dos dois lados (máscara de 1 m)
 	_mat_mar = ShaderMaterial.new()
 	_mat_mar.shader = load("res://agua.gdshader")

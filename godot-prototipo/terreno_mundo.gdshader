@@ -64,6 +64,10 @@ float sombra_pintada(vec2 xz) {
 // compila e o chão some; ronda de 2026-12-05). O ponto no mundo sai do VERTEX no fragment e a estrada (R) e o rio (G)
 // são a cor do vértice, que o fragment já recebe. MediaTek com PowerVR (2026-11-18): o compilador do driver caía
 // (libufwriter, SIGSEGV) com escrita em pedaço de varying (v_pk.xyz = ...): o varying sai inteiro de uma vez.
+// fazendas de plantio (André 2026-12-26: "deveria ser a área mais rica, bonita e fértil"): x, z e raio de cada uma.
+// Dentro delas a grama é mais viva e tem faixas de terra arada escura (mato.gd terra_arada: a mesma conta)
+uniform vec3 fazenda_a = vec3(0.0, 0.0, -1.0);
+uniform vec3 fazenda_b = vec3(0.0, 0.0, -1.0);
 varying vec3 nm;
 void vertex() {
 	nm = NORMAL;
@@ -155,6 +159,19 @@ void fragment() {
 	kc *= praia_aqui; // longe do mar o chão baixo é grama viva, não beira de praia (André 2026-12-26)
 	kc = max(kc, smoothstep(0.02, 0.22, rio + (ruido2 - 0.5) * 0.15));
 	g = mix(g, g * vec3(1.22, 1.16, 0.86) + vec3(0.05, 0.04, 0.0), kc * 0.85);
+	float dentro = max(fazenda_a.z - distance(mundo.xz, fazenda_a.xy), fazenda_b.z - distance(mundo.xz, fazenda_b.xy));
+	if (dentro > -8.0) {
+		float fz = smoothstep(-2.0, 14.0, dentro + (ruido - 0.5) * 14.0) * (1.0 - kc);
+		g = mix(g, g * vec3(0.62, 0.86, 0.52), fz);
+		float faixa = sin(mundo.x * 0.19 + sin(mundo.z * 0.13) * 1.6) * 0.5 + sin(mundo.z * 0.23 + sin(mundo.x * 0.11) * 1.9) * 0.5;
+		float kt = smoothstep(0.24, 0.42, faixa + (ruido2 - 0.5) * 0.35) * fz;
+		if (kt > 0.001) {
+			float sulco = 0.5 + 0.5 * sin((mundo.x * 0.8 + mundo.z * 0.6) * 6.2832 / 0.9);
+			// de longe o sulco vira a cor média: sem cintilar
+			sulco = mix(sulco, 0.5, smoothstep(18.0, 45.0, -VERTEX.z));
+			g = mix(g, texture(terra_tex, w / 2.4).rgb * vec3(0.82, 0.66, 0.52) * mix(0.72, 1.1, sulco), kt);
+		}
+	}
 	vec3 c = mix(g, rocha, pr);
 	// praia: faixa de terra/areia que entra na grama em ondas; rente à água (e embaixo dela) a areia molhada escurece
 	float ka = 1.0 - smoothstep(praia - 0.35, praia + 0.25, mundo.y + (ruido - 0.5) * 0.6);

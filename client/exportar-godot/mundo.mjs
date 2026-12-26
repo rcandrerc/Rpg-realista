@@ -9,7 +9,7 @@ import { LAGOS, AGUA, BEIRA, GRADE_MONTANHA, INGREME, beiraDosLagos, gradeDoMund
 import { ARVORES_ENFEITE } from '../../shared/arvores-enfeite.js';
 import { CAVERNA, TUNEL } from '../../shared/caverna.js';
 import { DUNGEONS_GRADE, dungeonParaApp } from '../../shared/dungeon.js';
-import { CIDADE, PLANADOR } from '../../shared/dados.js';
+import { CIDADE, FAZENDAS_PLANTIO, PLANADOR } from '../../shared/dados.js';
 import { MODELOS_VILA as MODELOS_VILA_CID } from '../../shared/vilas.js';
 import { distEstrada } from '../../shared/terrapleno.js';
 import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES, SELO_JANELA, LORE, ATRACA, CAIS_PENTE, dentesDoCais } from '../../shared/dados.js';
@@ -253,6 +253,7 @@ const habs = {
   racas: RACAS,
   // estamina, vigor e profissões (Parte 3)
   estamina: ESTAMINA, regen: REGEN, vigor: VIGOR, dia: DIA, cama: CAMA, profissoes: PROFISSOES, ranks: RANKS, profMax: PROF_MAX, mercador: MERCADOR, coleta: COLETA, arvoresPlantio: ARVORES_PLANTIO, plantio: PLANTIO, // árvores plantadas (2026-11-16); as áreas vão junto (filtro do mapa e modo plantio)
+  fazendas: FAZENDAS_PLANTIO, // o visual das fazendas de plantio (mato.gd, terreno_mundo.gdshader; André 2026-12-26)
   coletaDistancia: COLETA_DISTANCIA, receitas: RECEITAS, oficina: OFICINA, oficinaDistancia: OFICINA_DISTANCIA, raridadeCriar: RARIDADE_CRIAR,
   heroiCorrer: HEROI.correr,
   // nível dos monstros dos campos de caça (XP sobe com o nível do bicho e cai se o herói passou muito dele)

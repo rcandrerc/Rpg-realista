@@ -673,7 +673,9 @@ func montar_chao() -> void:
 		chao.position = Vector3((cx0 + cx1) * 0.5, 0, (cz0 + cz1) * 0.5)
 		terreno.ligar_mascara(m) # o chão plano só onde a grade do mundo é o mapa de hoje (nada de quadrado)
 		_passo("chao_plano")
-		add_child(MundoTerreno.new(terreno))
+		var chao_mundo := MundoTerreno.new(terreno)
+		chao_mundo.fazendas = Mato.fazendas(P.dados)
+		add_child(chao_mundo)
 		_passo("chao_mundo") # registro da entrada: as partes do "chao" (Poco 08/12: 3,8 s no total) aparecem separadas
 	chao.material_override = m
 	chao.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
