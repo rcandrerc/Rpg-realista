@@ -590,7 +590,7 @@ export const Transporte = {
         if (fundoAgua(x, z) < V.barquinho.fundo) return aviso('Chegue na beira da água pra usar o barquinho');
         tirarVeiculo(p, 'barquinho'); j.veiculo = 'barquinho'; j.montado = null; j.x = x; j.z = z; j.y = AGUA.nivel;
         this.evento({ t: 'veiculo', para: id, acao: 'subiu', k, x: r2(x), z: r2(z), ry: r2(ry) });
-        aviso('No barquinho! Pra descer, chegue na margem e toque no botão do barco.');
+        aviso('No barquinho! Pra descer, toque no botão do barco (longe da margem você sai nadando).');
       } else if (k === 'navio') {
         if (p.navio?.chao) return aviso('Você já tem um navio na água');
         if (fundoAgua(x, z) < V.navio.fundo) return aviso('Chegue na beira de água funda pra colocar o navio');
@@ -642,15 +642,15 @@ export const Transporte = {
     if (m.acao === 'descer') {
       const k = j.veiculo; if (!k) return;
       // onde o herói pisa depois (o celular acha a margem; aqui só conferimos que é terra perto)
-      let sx = num(m.x) ? m.x : j.x, sz = num(m.z) ? m.z : j.z;
-      if (k !== 'carrinho' && !(num(m.x) && num(m.z))) { // a margem mais perto (terra firme)
-        const q = acharPonto(j, (a, b) => fundoAgua(a, b) <= 0.05, k === 'navio' ? V.navio.cabe + 3 : 4);
-        if (!q) return aviso('Chegue mais perto da margem pra descer');
-        sx = q.x; sz = q.z;
-      }
+      let sx = num(m.x) ? m.x : j.x, sz = num(m.z) ? m.z : j.z, nado = false;
       if (k !== 'carrinho') {
-        if (Math.hypot(sx - j.x, sz - j.z) > (k === 'navio' ? V.navio.cabe + 3 : 4)) return aviso('Chegue mais perto da margem pra descer');
-        if (fundoAgua(sx, sz) > AGUA.peito - 0.3) return aviso('Chegue mais perto da margem pra descer');
+        let q = null; // a margem mais perto (terra firme)
+        if (!(num(m.x) && num(m.z)) && (q = acharPonto(j, (a, b) => fundoAgua(a, b) <= 0.05, k === 'navio' ? V.navio.cabe + 3 : 4))) { sx = q.x; sz = q.z; }
+        const longe = (!(num(m.x) && num(m.z)) && !q) || Math.hypot(sx - j.x, sz - j.z) > (k === 'navio' ? V.navio.cabe + 3 : 4) || fundoAgua(sx, sz) > AGUA.peito - 0.3;
+        if (longe) {
+          if (k !== 'barquinho') return aviso('Chegue mais perto da margem pra descer');
+          sx = j.x; sz = j.z; nado = true; // André 2026-12-26: o barquinho se desmonta no meio da água, e o herói sai nadando
+        }
       }
       if (k === 'barquinho' && p.mochila.indexOf(null) < 0) return aviso('Mochila cheia: libere um lugar pra guardar o barquinho');
       if (k === 'carrinho') p.carrinho.chao = this.vagaCarrinho(j.x, j.z) || { x: r2(j.x), z: r2(j.z), ry: r2(j.ry) }; // a vaga do cais: encaixa
@@ -658,7 +658,7 @@ export const Transporte = {
       else if (k === 'barquinho') guardarVeiculo(p, 'barquinho');
       j.veiculo = null;
       if (k !== 'carrinho') { j.x = sx; j.z = sz; }
-      this.evento({ t: 'veiculo', para: id, acao: 'desceu', k, x: r2(j.x), z: r2(j.z) });
+      this.evento({ t: 'veiculo', para: id, acao: 'desceu', k, x: r2(j.x), z: r2(j.z), ...(nado ? { nado: 1 } : {}) });
       return pronto();
     }
     // recolher (Quimera, André 2026-11-09): tocar no carrinho travado na mochila traz ele de volta de qualquer distância;

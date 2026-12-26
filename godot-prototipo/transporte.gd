@@ -2871,8 +2871,8 @@ func evento(ev: Dictionary) -> void:
 				m.mov.vy = 0.0
 				comb_local = -1.0
 				return
-			if int(ev.get("nado", 0)) == 1: # guardou o navio pela mochila no meio da água: fica nadando ali
-				m.mov.y = float(m.terreno.agua.nivel) - 1.0
+			if int(ev.get("nado", 0)) == 1: # desmontou o barquinho (ou guardou o navio pela mochila) na água: fica nadando ali
+				m.mov.y = maxf(m.terreno.altura(m.mov.x, m.mov.z), float(m.terreno.agua.nivel) - 1.0)
 				m.mov.vy = 0.0
 				comb_local = -1.0
 				return
