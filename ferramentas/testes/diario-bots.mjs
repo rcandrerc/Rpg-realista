@@ -63,6 +63,18 @@ ok(D.relatorio(T).fotos.length === 1, 'meia hora depois: ainda uma foto');
 D.ler([s], null, T += 31 * 60e3);
 ok(D.relatorio(T).fotos.length === 2 && (D.relatorio(T).fotos[1].clas.find((K) => K.id === C.id).mat.fragmento | 0) >= 7, 'uma hora depois: foto nova com o material de passe do baú');
 
+// packs (André 2026-12-26): o que cada um fez e entregou soma no clã dele, sem repetir; e o Keingeam entra como um dos clãs
+s.anotaPack(j.id, { fez: 1 }); s.anotaPack(j.id, { fez: 1 }); s.anotaPack(j.id, { ent: 1, ouro: 200, roubado: 0 }); s.anotaPack('Z', { fez: 5 });
+s.kein = { j: null, prog: { nivel: 40, ouro: 77, equip: { espada: { k: 'espada', r: 2 }, corpo: { k: 'x', r: 1 } }, cla: { n: 'Clã dele', nv: 2, cofre: 991, m: [{ id: 'rcteste', nome: 'Lorena', nv: 26 }] } } }; s.anotaPack('rcteste', { fez: 1 });
+D.ficha = (id) => (id === 'rcteste' ? { prog: { nivel: 27, ouro: 5, equip: { corpo: { k: 'x', r: 0 } } } } : null);
+D.ler([s], null, T += 10e3); D.ler([s], null, T);
+const pk = D.relatorio(T).packs[Math.floor(T / 3600e3)];
+ok(pk[C.id]?.fez === 2 && pk[C.id].ent === 1 && pk[C.id].ouro === 200 && pk.keingeam?.fez === 1 && Object.keys(pk).length === 2, `packs por clã, sem o jogador (${JSON.stringify(pk)})`);
+const ag = D.relatorio(T, [s]).clas, kg = ag?.find((K) => K.id === 'keingeam'), c0 = ag?.find((K) => K.id === C.id);
+ok(ag?.length === CLAS_NPC.length + 1 && kg.nv === 2 && kg.cofre === 991 && kg.m.length === 2 && kg.m[0].ouro === 77 && kg.m[0].eq.join() === '0,1,1,0,0' && kg.m[1].nv === 27, `Keingeam como um dos clãs (${JSON.stringify(kg)})`);
+ok(c0.m.find((m) => m.id === C.lider)?.eq.reduce((a, b) => a + b, 0) > 0, 'peças por raridade de cada bot');
+s.kein = null;
+
 // salvar e carregar
 const est = D.paraSalvar(T, true), D2 = new DiarioBots(); D2.carregar(JSON.parse(JSON.stringify(est)));
 ok(JSON.stringify(D2.relatorio(T)) === JSON.stringify(D.relatorio(T)), 'o que fica salvo volta igual');

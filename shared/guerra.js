@@ -506,6 +506,7 @@ export const Guerra = {
     j.montado = null;
     if (Math.hypot(M.x - j.x, M.z - j.z) > 6 && !this.irLongeAmiga(j, M.x, M.z, dt)) return true;
     const preco = Math.max(1, Math.round(precoPack(pk, M, j.prog.prof?.mer, bonusTitulo(j.prog).venda || 0) * (pk.rb ? 1 + GUERRA.roubado : 1)));
+    this.anotaPack(j.id, { ent: 1, ouro: preco, roubado: 1 });
     j.prog.ouro = (j.prog.ouro || 0) + preco; j.prog.pack = null; this.pontosProf?.(j, 'mer', preco / 10); // Mercador igual ao do jogador (André 2026-12-26)
     const R = j.ia.packRoubo; j.ia.packRoubo = null; j.progSujo = true;
     const vitima = R?.de && [...this.jogadores.values()].find((o) => o.conta === R.de);
