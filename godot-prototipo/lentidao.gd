@@ -594,6 +594,8 @@ func _rede_resumo(e: Dictionary, real: float) -> void:
 	e.rx = snappedf((int(rd.rx_bytes) - _r_rx0) / 1024.0 / seg, 0.1)
 	e.tx = snappedf((int(rd.tx_bytes) - _r_tx0) / 1024.0 / seg, 0.1)
 	e.rx_max = snappedf(_r_rx_max / 1024.0, 0.1)
+	e.net = int(rd.tipo_net)
+	e.soltas = int(rd.soltas)
 	var vs: Array = rd.voltas_ping
 	if vs.is_empty():
 		return

@@ -1,5 +1,6 @@
 // Servidor do jogo: Node.js + Colyseus.
 // Roda a simulação compartilhada 20 vezes por segundo e manda uma "foto" do mundo para todos.
+import { mundoLigou, prepararMundo } from './mundo-pronto.js'; // sempre o PRIMEIRO import: o mundo já montado, para o reinício ser curto (André 2026-12-26)
 import { aprenderAosPoucos } from '../shared/keingeam-exemplos.js'; // o Keingeam aprende a entender recado, aos poucos
 import { limpa } from '../shared/keingeam-entende.js';
 import http from 'node:http';
@@ -26,6 +27,8 @@ import { ligarAtualizacaoTrancada, proximoReinicio } from './atualizar.js';
 import { reserva, vigiarReserva } from './caddy-reserva.js'; // caminho reserva pelo IP (André 2026-11-16, sslip.io bloqueado no celular)
 import { CARGA_DIA, CARGA_DIA_MAX, juntarLeitura, fecharAmostra, resumoDia } from './carga-dia.js'; // bots x passo x memória (André 2026-11-24)
 import { PartesPasso } from './partes-passo.js'; // passo por parte (ronda 07/12): onde o tempo do passo vai
+
+if (process.env.PREPARAR_MUNDO) process.exit(0); // só veio montar o mundo e gravar (server/mundo-pronto.js): os imports já fizeram isso
 
 const { Server, Room, ServerError } = colyseus;
 const { WebSocketTransport } = wsTransport;
@@ -984,6 +987,7 @@ const RESUMO_CAMPOS = ['fps', 'pior', 'proc', 'lentas', 'q50', 'q70', 'lenta', '
   // rede do minuto (2026-12-09, picos de ping): KB/s recebidos e mandados, KB no segundo que mais chegou, ping (mediana,
   // pior, voltas) e o pior atraso a mais na subida e na descida (lentidao.gd _rede_resumo)
   'rx', 'tx', 'rx_max', 'ping_med', 'ping_max', 'ping_n', 'sub_max', 'des_max',
+  'net', 'soltas', // 26/12: 1 = Wi-Fi, 2 = dados do celular, 0 = não deu para saber; e quantas vezes o app largou a conexão com a subida presa (rede.gd)
   'reenvio', 'idade', // 23/12: resumo mandado de novo depois de a linha cair (lentidao.gd _seguir_linha), idade em s
   // o quadro inteiro por pedaço (2026-12-09, FPS do Poco): µs médios por quadro da física, do _process dos nós, das
   // chamadas adiadas, do resto até o pedido de desenho e dali até o quadro seguinte; pt_tot = os scripts medidos por parte
@@ -1279,7 +1283,7 @@ function reiniciarComAviso(motivo, segundos = REINICIO.aviso) {
 }
 
 // Na Oracle: chave pública em /chave-do-servidor e atualização pelo pacote trancado (server/atualizar.js)
-const naOracle = ligarAtualizacaoTrancada(app, path.dirname(fileURLToPath(import.meta.url)), () => reiniciarComAviso('servidor novo'));
+const naOracle = ligarAtualizacaoTrancada(app, path.dirname(fileURLToPath(import.meta.url)), async () => { await prepararMundo(); await reiniciarComAviso('servidor novo'); }); // o mundo da versão nova fica pronto antes do aviso: a queda dura só o tempo de ligar
 
 // Reinício programado (REINICIO em shared/dados.js): só na máquina instalada, FIXO às 05h e 14h de Brasília. Avisa no
 // chat geral, depois a faixa na tela com a contagem, grava todo mundo e sai; o systemd (Restart=always) liga de novo. Com a
@@ -1324,6 +1328,22 @@ app.get('/conta/eu', (req, res) => {
 app.get('/conta/ligada', (req, res) => {
   const s = sessaoDe(req), conta = contas.porSessao(s);
   conta ? res.json({ ligada: contaLigadaEmOutro(conta.id, s) }) : res.status(401).json({ erro: 'login' });
+});
+// A subida presa (André 2026-12-26: "o ping tá horrível, desconecta direto"). O app largou a conexão que travou, mas o servidor
+// ainda não viu a queda (o adeus dele ficou preso na mesma fila) e, sem ver, não deixa religar: o herói entrava de novo do
+// zero. Aqui o app avisa por uma conexão nova: o servidor corta o socket velho dessa mesma sessão e aparelho, a queda corre
+// como outra qualquer (20 s de espera, luta, dungeon) e o religar volta com o mesmo herói. ok = já dá para religar
+app.post('/conta/soltar', async (req, res) => {
+  const s = sessaoDe(req), conta = contas.porSessao(s), id = req.body?.id;
+  if (!conta) return res.status(401).json({ erro: 'login' });
+  if (typeof id !== 'string' || id.length > 20) return res.status(400).json({ erro: 'id' });
+  for (const sala of salas) {
+    const c = sala.clients.find((x) => x.sessionId === id && x.auth?.id === conta.id && x.userData?.sessao === s && !x.userData?.painel && !x.userData?.substituido);
+    if (c) try { c.ref.terminate(); } catch { /* já estava fechando */ }
+    for (let i = 0; c && i < 40 && !sala.esperas?.has(id); i++) await new Promise((r) => setTimeout(r, 25));
+    if (sala.esperas?.has(id)) return res.json({ ok: true });
+  }
+  res.json({ ok: false });
 });
 app.post('/conta/sair', (req, res) => { contas.sair(sessaoDe(req)); res.json({ ok: true }); });
 // Ligar o app (APK) à conta: o app abre o site com ?vincular=CODIGO; quem fez login no site manda o código aqui
@@ -1674,7 +1694,7 @@ gameServer.listen(PORTA).then(() => {
     if (Number(req.headers['content-length'] || 0) > MATCH.corpoMax) { req.destroy(); return; }
     let n = 0; req.on('data', (c) => { n += c.length; if (n > MATCH.corpoMax) req.destroy(); });
   });
-  console.log(`Servidor do RPG no ar: http://localhost:${PORTA}`); vigiarReserva();
+  console.log(`Servidor do RPG no ar: http://localhost:${PORTA}`); vigiarReserva(); mundoLigou();
   // o mundo sempre ligado (MUNDO_SEMPRE): a sala abre já, sem ninguém, e não fecha mais; quem entra cai nela (joinOrCreate)
   if (MUNDO_SEMPRE.ligado && contas) colyseus.matchMaker.createRoom('clareira', { mundoSempre: true }).then(() => { const s = [...salas].find((x) => x.mundoSempre); s?.ligarMundoSempre(); }).catch((e) => console.error('mundo sempre: a sala não abriu', e));
 });

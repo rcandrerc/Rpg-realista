@@ -517,6 +517,7 @@ func atualizar_status(_t := "") -> void:
 		# André 2026-11-12: de quem é a culpa. Nada chega do servidor há 1,5 s: a internet travou (o servidor responde em
 		# ms; o ping velho ficava na tela até o pong atrasado chegar com 20000). Servidor com passo lento: "Servidor lento"
 		var calado: float = (Time.get_ticks_msec() - rede.ult_pacote_ms) / 1000.0 if rede.ult_pacote_ms > 0 else 0.0
+		calado = maxf(calado, rede.preso_ms / 1000.0 - 1.0) # o mundo chega, mas o que o celular manda não (2026-12-26)
 		var aviso := ""
 		if calado >= 1.5:
 			aviso = tr("Internet travada · %d s sem resposta") % int(calado)
@@ -2612,7 +2613,7 @@ func _passo(dt: float) -> void:
 	# _lugar_pendente: o herói ainda não foi para o lugar da conta. Mandar o lugar velho parecia que ele tinha andado e
 	# tirava a proteção da entrada (ENTRADA_SEGURA) com a tela ainda carregando (André 2026-12-24)
 	if _pos_t <= 0.0 and m.h.morto <= 0.0 and not _lugar_pendente:
-		_pos_t = 0.05
+		_pos_t = 0.05 if rede.preso_ms < rede.PRESO_LENTO_MS else 0.2 # subida presa: menos posições na fila (só a última importa)
 		var p: Vector3 = m.heroi.position - m.desliza # o lugar de verdade (sem o deslize da correção na tela)
 		var a: String = para_servidor.get(m.heroi_anim.current_animation, {"freada": "Walk", "meia_volta": "Run"}.get(m.heroi_anim.current_animation, "Idle"))
 		if m.jantar != null and m.jantar.sentado_ok(): # sentado na Mesa do Clã: os outros veem sentado (jantar.gd)

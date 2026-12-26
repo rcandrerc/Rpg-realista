@@ -109,6 +109,19 @@ try {
   const mesma = await tentar(() => entrar(celular, { volta: true }));
   await esperar(600);
   ok(!!mesma.sala && nova.sala?.fechou === 4001, `mesmo aparelho, socket velho: entra e o velho sai (${mesma.erro?.message ?? 'ok'}, velho fechou ${nova.sala?.fechou})`);
+
+  // 7) a subida presa (André 2026-12-26): o app largou o socket, mas o servidor ainda não viu. /conta/soltar corta só o socket
+  // da própria sessão, e o religar volta no mesmo herói. Outro aparelho, ou quem não tem sessão, não derruba ninguém
+  const viva = mesma.sala, soltar = async (sessao, id = viva.sessionId) => {
+    const q = await fetch(`http://${HOST}:${PORTA}/conta/soltar`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(sessao && { Authorization: 'Bearer ' + sessao }) }, body: JSON.stringify({ id }) });
+    return `${q.status} ${(await q.json()).ok ?? 'erro'}`;
+  };
+  const semSessao = await soltar(''), outro = await soltar(pc), idRuim = await soltar(celular, { a: 1 }), idErrado = await soltar(celular, 'naoexiste');
+  await esperar(400);
+  ok(semSessao === '401 erro' && outro === '200 false' && idRuim === '400 erro' && idErrado === '200 false' && viva.fechou === null, `soltar de quem não é o dono do socket não faz nada (${semSessao}, ${outro}, ${idRuim}, ${idErrado}; fechou ${viva.fechou})`);
+  const tkViva = viva.reconnectionToken, meu = await soltar(celular);
+  const volta7 = await tentar(() => cliente.reconnect(tkViva));
+  ok(meu === '200 true' && volta7.sala?.sessionId === viva.sessionId, `soltar do próprio aparelho: religa no mesmo herói (${meu}; ${volta7.erro?.message ?? 'ok'})`);
 } catch (e) {
   console.error('FALHOU', e); process.exitCode = 1;
 } finally {
