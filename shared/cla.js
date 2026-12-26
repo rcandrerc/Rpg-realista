@@ -418,6 +418,18 @@ export const Cla = {
       return this.evento({ t: 'claFicha', para: id, rid: r.id, nome: r.nome, g: r.g, visual: b?.visual || def.visual, aparencia: b?.aparencia || def.aparencia,
         prog, st: Object.fromEntries(Object.entries(st || {}).map(([k, v]) => [k, Math.round(v * 1e4) / 1e4])), xpProx: xpProximo(prog.nivel | 0 || 1), agora, mundo: !!b });
     }
+    // os corpos dos recrutas, pedido uma vez na entrada (menu.gd preparar_corpos): o app monta cada um atrás da capa e o
+    // primeiro "Ver menu" não trava (26/12, Poco: 320 a 615 ms). Só o que o boneco veste; nada muda neles
+    if (m.acao === 'corpos') {
+      const vivos = this.recrutasNoMundo(j), l = [];
+      for (const r of c.m) {
+        const ctx = vivos.find((o) => o.AMIGA.id === r.id), b = ctx?.amiga;
+        const p = b?.prog || this.npcSalvos?.get(r.id)?.prog; if (!p) continue;
+        const def = ctx?.AMIGA || defRecruta(r, j.conta, c.n, this.racaDe(j));
+        l.push({ visual: b?.visual || def.visual, aparencia: b?.aparencia || def.aparencia, prog: { equip: p.equip, semCapacete: p.semCapacete, semCapa: p.semCapa, semLore: p.semLore } });
+      }
+      return this.evento({ t: 'claCorpos', para: id, l });
+    }
     if (m.acao === 'dispensar') {
       const i = c.m.findIndex((o) => o.id === m.id); if (i < 0) return;
       const [r] = c.m.splice(i, 1);

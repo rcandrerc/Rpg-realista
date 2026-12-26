@@ -3,7 +3,8 @@ extends SceneTree
 # menu.preparar_cla com a capa ainda na tela. Usa o atualizar/abrir/fechar de verdade e confere:
 # (1) sem o clã ainda, não faz nada e pode tentar de novo; (2) com o clã, monta uma vez, fecha e não muda a aba de abrir;
 # (3) abrir na aba Personagem esconde os blocos e ir para o Clã usa os mesmos; (4) o clã de exemplo do aquecimento
-# (aquecer_passo) não deixa bloco para trás; (5) o clã que chega do servidor no meio do aquecimento não é perdido.
+# (aquecer_passo) não deixa bloco para trás; (5) o clã que chega do servidor no meio do aquecimento não é perdido;
+# (6) os corpos dos recrutas para o primeiro "Ver menu" (preparar_corpo).
 # Rodar: godot --headless --path godot-prototipo -s ../ferramentas/testes/menu_cla_primeira.gd   (CI: scripts-godot.yml)
 const FALSO := """extends Node
 var P
@@ -110,5 +111,16 @@ func _initialize() -> void:
 		m.menu.aquecer_fim()
 		ok(is_same(m.P.cla, meu) and m.menu.preparar_cla() and blocos().size() == prontos.size(), "clã chegou depois do passo %d: fica e a aba é montada" % quando)
 		m.menu._cla_largar()
+	# (6) os corpos dos recrutas para o "Ver menu" (evento claCorpos): um por chamada, jogados fora, resposta ruim não quebra
+	ok(not m.menu.preparar_corpo(), "sem a resposta do servidor: a capa não espera")
+	m.menu.corpos_do_servidor({"l": [{"visual": "ruiva", "aparencia": {}, "prog": {"equip": {}}}, null, {"visual": "ruiva"}, {"visual": "ruiva", "prog": {}}]})
+	var filhos: int = m.get_child_count()
+	ok(m.menu.preparar_corpo() and m.menu.preparar_corpo() and not m.menu.preparar_corpo(), "corpos: um por quadro, só os que têm ficha")
+	await process_frame
+	await process_frame
+	ok(m.get_child_count() == filhos, "corpos: nenhum fica na cena")
+	m.menu.corpos_do_servidor({"l": [{"prog": {}}]})
+	m.menu._corpos_gasto = m.menu.CORPOS_MS
+	ok(not m.menu.preparar_corpo(), "corpos: passou do tempo, a capa sai")
 	print("MENU_CLA_PRIMEIRA falhas=%d" % falhas)
 	quit(1 if falhas > 0 else 0)

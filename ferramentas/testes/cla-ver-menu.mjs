@@ -22,6 +22,11 @@ ok(ev && ev.rid === r.id && ev.nome === r.nome && ev.mundo === true, 'no mundo: 
 ok(ev?.prog?.prof?.fer === 1234 && ev.prog.ouro === 77 && Array.isArray(ev.prog.mochila) && ev.prog.equip && ev.prog.habs, 'progresso inteiro (profissões, mochila, equipamento, habilidades)');
 ok(ev?.st?.vidaMax > 0 && ev.xpProx > 0 && ev.visual && ev.aparencia, 'números do herói, XP e corpo para o boneco');
 ok(JSON.stringify(a.prog) === antes, 'nada mudou no recruta');
+// os corpos pedidos na entrada (menu.gd preparar_corpo): só o que o boneco veste
+s.eventos = []; s.cla('A', { acao: 'corpos' });
+const cs = s.eventos.find((e) => e.t === 'claCorpos' && e.para === 'A');
+ok(cs?.l.length === 1 && cs.l[0].visual === ev.visual && JSON.stringify(cs.l[0].aparencia) === JSON.stringify(ev.aparencia)
+  && JSON.stringify(cs.l[0].prog.equip) === JSON.stringify(ev.prog.equip) && !cs.l[0].prog.mochila, 'corpos dos recrutas: iguais aos do Ver menu, sem a mochila');
 // outro jogador não vê o recruta dos outros
 const b = s.adicionarJogador('B', 'Beto', undefined, { conta: 10 }); b.criando = false;
 s.cla('B', { acao: 'fundar', nome: 'Outro Cla' });
