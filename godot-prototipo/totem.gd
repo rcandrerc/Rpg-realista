@@ -278,6 +278,18 @@ func _cilindro(r0: float, r1: float, h: float, lados: int) -> CylinderMesh:
 	c.rings = 1
 	return c
 
+# a pedra e a luz do Totem, para a placa montar atrás da capa (aquecer.gd cidade_ver)
+func pecas_aquecer() -> Array:
+	var no := Node3D.new()
+	_cor = COR_CIDADE
+	_peca(no, _cilindro(0.42, 0.27, 1.0, 4), _pedra(load(TEX_PEDRA), 0.0, Vector2.ONE, Vector2(0.31, 0.26), true), 0.5)
+	var ml := ShaderMaterial.new()
+	ml.shader = load("res://totem_luz.gdshader")
+	var pl := PlaneMesh.new()
+	pl.size = Vector2.ONE
+	_peca(no, pl, ml, 1.0, false)
+	return [no]
+
 # o chão sob o totem: o da cidade fica em cima do próprio sólido (o servidor põe a caixa da pedra), então o chão sem as peças
 var _so_chao := false
 func _chao(x: float, z: float) -> float:

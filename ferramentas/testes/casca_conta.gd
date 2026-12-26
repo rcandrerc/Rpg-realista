@@ -24,10 +24,10 @@ func _falha(t: String) -> void:
 	if falhas <= 20:
 		print("FALHOU ", t)
 
-func _comparar(nome: String, src: MeshInstance3D, esq: Skeleton3D) -> void:
+func _comparar(nome: String, src: MeshInstance3D, esq: Skeleton3D, teste := "") -> void:
 	for parte in A.REGIOES:
 		var t0 := Time.get_ticks_usec()
-		var velha = _casca_velha(src, parte, esq)
+		var velha = _casca_velha(src, parte, esq) if teste == "" else _velha(src, parte, esq, teste == "masc")
 		var t1 := Time.get_ticks_usec()
 		var d0 := Malhas.Junta.diretas
 		var nova: ArrayMesh = A._casca(src, parte, esq)
@@ -49,6 +49,19 @@ func _comparar(nome: String, src: MeshInstance3D, esq: Skeleton3D) -> void:
 
 # corpo de teste em pose de descanso (espaço do corpo: +x esquerda, +z frente), levado para o espaço do modelo
 func _corpo_teste(esq: Skeleton3D, nome_sup := "") -> MeshInstance3D:
+	if _corpo.is_empty():
+		_corpo = _listas_corpo(esq)
+	var am := ArrayMesh.new()
+	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, _corpo.duplicate(true))
+	if nome_sup != "":
+		am.surface_set_name(0, nome_sup)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	return mi
+
+var _corpo: Array = [] # as listas dependem só da pose de descanso do vc1.glb, a mesma nos 9 usos: feitas uma vez
+
+func _listas_corpo(esq: Skeleton3D) -> Array:
 	var ossos: Array = []
 	for b in esq.get_bone_count():
 		ossos.append([b, A._F(esq.get_bone_global_rest(b).origin)])
@@ -92,13 +105,7 @@ func _corpo_teste(esq: Skeleton3D, nome_sup := "") -> MeshInstance3D:
 	arr[Mesh.ARRAY_BONES] = B
 	arr[Mesh.ARRAY_WEIGHTS] = W
 	arr[Mesh.ARRAY_INDEX] = I
-	var am := ArrayMesh.new()
-	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
-	if nome_sup != "":
-		am.surface_set_name(0, nome_sup)
-	var mi := MeshInstance3D.new()
-	mi.mesh = am
-	return mi
+	return arr
 
 func _initialize() -> void:
 	var cena: PackedScene = load("res://cabelos/vc1.glb")
@@ -107,11 +114,11 @@ func _initialize() -> void:
 	A._orientar(esq)
 	var src := _corpo_teste(esq)
 	A._soldar(src) # lida no mesmo quadro em que subiu
-	_comparar("teste_fem", src, esq)
+	_comparar("teste_fem", src, esq, "fem")
 	for b in esq.get_bone_count(): # masculino: sem osso do busto
 		if "Bust" in esq.get_bone_name(b):
 			esq.set_bone_name(b, "Sem_" + str(b))
-	_comparar("teste_masc", src, esq)
+	_comparar("teste_masc", src, esq, "masc")
 	src.free()
 	raiz.free()
 	for masc in [false, true]:
@@ -165,7 +172,7 @@ func _adiantadas(masc: bool) -> void:
 			for chave in A._adiantadas:
 				var parte: String = chave.get_slice(":", 1)
 				var src: MeshInstance3D = A._fonte(raiz, A.REGIOES[parte].fonte)
-				var velha = _casca_velha(src, parte, esq)
+				var velha = _velha(src, parte, esq, masc)
 				var nova = A._adiantadas[chave]
 				casos += 1
 				if (velha == null) != (nova == null):
@@ -177,6 +184,16 @@ func _adiantadas(masc: bool) -> void:
 	A._adiantadas.clear()
 	A._malhas.clear()
 	raiz.free()
+
+# a conta de antes de cada parte é feita uma vez por corpo: o corpo de teste é o mesmo em todos os usos (só muda ter ou
+# não osso do busto), e refazê-la para cada set levava metade do teste
+var _velhas := {}
+
+func _velha(src: MeshInstance3D, parte: String, esq: Skeleton3D, masc: bool) -> Variant:
+	var k := "%s:%s" % [parte, masc]
+	if not _velhas.has(k):
+		_velhas[k] = _casca_velha(src, parte, esq)
+	return _velhas[k]
 
 # ---------- a conta de antes (armadura.gd até 2026-12-17), para comparar ----------
 static func _casca_velha(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Variant:

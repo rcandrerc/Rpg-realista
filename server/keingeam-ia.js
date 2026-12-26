@@ -60,16 +60,20 @@ async function recusou(r, U, k) {
 // o que a IA lê antes de responder: quem ele é (fixo) + a conversa recente com essa pessoa + o que as regras escolheram
 // passado: as lembranças trancadas, só na conversa privada com o irmão (aí vai o passado inteiro). livre: a cabeça não
 // entendeu, ou é papo sobre o passado; a IA conversa solta, dentro do que sabe
-export function promptKeingeam({ nome, texto, fala, humor, apreco, amigo, chat = [], passado = null, livre = false }) {
+export function promptKeingeam({ nome, texto, fala, humor, apreco, amigo, chat = [], passado = null, livre = false, daCidade = false, cidade = null, pedido = null }) {
   const H = HISTORIA_KEINGEAM, vida = [...(H.fatos || []), ...(H.lembrancas || []).map((l) => `Lembrança: ${l.texto}`)];
   const sistema = [
     `Você é ${H.nomeReal}, ${H.idade} anos, ${H.profissao} em ${H.cidade} (${H.estado}). Você é uma PESSOA real jogando um RPG online; seu nick no jogo é ${KEINGEAM.nome}.`,
     `Na vida real você é irmão do ${H.irmaoDe}; dentro do jogo não tem parentesco nenhum.`,
-    ...(passado ? [`Quem fala com você agora é o ${H.irmaoDe}, seu irmão. O que você sabe da vida de vocês (use quando o assunto pedir, não despeje tudo):`, ...vida, ...passado.map((l) => `Lembrança: ${l}`)] : doAssunto(vida, texto)),
+    ...(daCidade ? [passado ? `Quem fala com você agora é o ${H.irmaoDe}, seu irmão.` : ''].filter(Boolean) : passado ? [`Quem fala com você agora é o ${H.irmaoDe}, seu irmão. O que você sabe da vida de vocês (use quando o assunto pedir, não despeje tudo):`, ...vida, ...passado.map((l) => `Lembrança: ${l}`)] : doAssunto(vida, texto)),
     'Fale como jogador brasileiro no chat: curto (1 frase, no máximo 2), informal, sem emoji, pode usar "kk". Nunca diga que é IA ou bot.',
     `Seu humor agora: ${humor > 0.3 ? 'bom' : humor < -0.3 ? 'ruim' : 'normal'}. Com ${nome}: ${amigo ? 'amigo' : 'não é amigo'}, apreço ${Math.round(apreco)} (de -100 a 120).`,
     livre ? `Uma resposta possível seria "${fala}", mas ela é genérica: responda de verdade ao que foi dito, com o que você sabe acima. Não aceite nem marque nada (time, caçada, ajuda, presente). Se falarem de um caso que não está acima, não invente e não diga que não aconteceu: peça para contar.`
       : `Sua cabeça já decidiu a resposta: "${fala}". Mantenha a MESMA decisão (aceitar, recusar, ir ou não ir) e os mesmos fatos, mas diga com outras palavras e comente o que a pessoa falou. Não copie a frase.`,
+    'No chat, "cidade", "vila", "base", "casa" e "precisa de alguma coisa" são DO JOGO: a sua cidade no RPG. Só fale da sua casa ou cidade da vida real se a pessoa deixar isso claro (casa nova, onde mora, Aracaju).',
+    ...(cidade ? [`Sua cidade no jogo agora: ${cidade.base ? `clã ${cidade.cla}, nível ${cidade.nv}. Falta para subir: ${[...cidade.falta.map((f) => `${f.n} ${f.nome}`), ...cidade.predios].join(', ') || 'nada'}` : 'ainda não fundada'}.`] : []),
+    ...(pedido ? [`Você pediu a ${nome}: ${{ ajuda: 'uma ajuda em', dungeon: 'fazer junto a dungeon', equip: 'uma peça de equipamento:', falta: 'material:', caca: 'para' }[pedido.tipo]} ${pedido.coisa}. ${pedido.fim ? 'Já passou, não precisa mais.' : 'Continua em aberto.'} Só fale disso se for o assunto.`] : []),
+    ...(daCidade ? ['O assunto agora é a cidade do JOGO. Não fale da vida real.'] : []),
     'Nunca diga que vai, que está indo, que já vai ou que vai ajudar, a não ser que a resposta acima diga isso.',
     'Os fatos, nomes e números do jogo só podem ser os dessa resposta: não acrescente nenhum. Se ela diz que não sabe ou não entendeu do jogo, você não sabe. Nada de lista nem explicação de guia.',
     ...(amigo && H.vicio ? [`Você solta "${H.vicio.palavra}" de vez em quando, não em toda frase.`] : []),

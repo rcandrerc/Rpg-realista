@@ -17,6 +17,9 @@ on:
       minutos:
         description: 'Tempo máximo jogando (minutos)'
         default: '300'
+      chave:
+        description: 'Só o desenho das cidades (não joga): chave pública RSA (PEM em base64) de quem vai ler'
+        default: ''
 
 permissions:
   contents: read
@@ -43,6 +46,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts # nada roda na instalação: a cópia do mundo vem depois
       - name: Personagem dos robôs de ontem
+        if: ${{ !github.event.inputs.chave }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -70,7 +74,31 @@ jobs:
           node --no-warnings ferramentas/robo-cenarios/abrir-copia.mjs "$RUNNER_TEMP/copia.tar" "$RUNNER_TEMP/k.pem" "$RUNNER_TEMP/mundo"
           rm -f "$RUNNER_TEMP/k.pem" "$RUNNER_TEMP/copia.tar"
           node --no-warnings ferramentas/robo-cenarios/preparar.mjs "$RUNNER_TEMP/mundo" ontem/robos.json
+      # Com "chave": só o desenho das cidades (o aviso que todo app recebe, sem nome de jogador), para testar o "Ir" nas
+      # cidades de verdade (ferramentas/rota/cidades-da-copia.mjs). Sai CIFRADO: só quem tem a chave privada abre. Não joga.
+      - name: Desenho das cidades (cifrado)
+        if: ${{ github.event.inputs.chave }}
+        env:
+          CHAVE: ${{ github.event.inputs.chave }}
+        run: |
+          set -eu
+          umask 077
+          D="$RUNNER_TEMP/mundo"; mkdir -p cidades
+          echo "$CHAVE" | base64 -d > "$D/pub.pem"
+          openssl pkey -pubin -in "$D/pub.pem" -noout
+          node --no-warnings ferramentas/rota/cidades-da-copia.mjs "$D" "$D/cidades.json"
+          openssl rand -hex 32 > "$D/k.bin"
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass file:"$D/k.bin" -in "$D/cidades.json" -out cidades/cidades.bin
+          openssl pkeyutl -encrypt -pubin -inkey "$D/pub.pem" -pkeyopt rsa_padding_mode:oaep -in "$D/k.bin" -out cidades/chave.bin
+      - name: Guardar o desenho cifrado
+        if: ${{ github.event.inputs.chave }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cidades-cifradas
+          path: cidades/
+          retention-days: 1
       - name: Jogar os cenários
+        if: ${{ !github.event.inputs.chave }}
         env:
           CENARIOS: ${{ github.event.inputs.cenarios || 'cla,aliados,dungeons' }}
           MINUTOS: ${{ github.event.inputs.minutos || '300' }}
@@ -78,7 +106,7 @@ jobs:
           mkdir -p saida
           node --no-warnings ferramentas/robo-cenarios/rodar.mjs --dados "$RUNNER_TEMP/mundo" --cenarios "$CENARIOS" --minutos "$MINUTOS" --saida saida/relatorio-cenarios.json
       - name: Guardar o relatório
-        if: always()
+        if: ${{ always() && !github.event.inputs.chave }}
         uses: actions/upload-artifact@v4
         with:
           name: relatorio-cenarios-${{ github.run_id }}
@@ -88,7 +116,7 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
       - name: Guardar o personagem dos robôs (amanhã eles continuam daqui)
-        if: always()
+        if: ${{ always() && !github.event.inputs.chave }}
         uses: actions/upload-artifact@v4
         with:
           name: robos-cenario

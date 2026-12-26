@@ -343,6 +343,12 @@ static func memoria_txt() -> String:
 		OS.get_static_memory_usage() / 1048576, int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / 1048576]
 func _ready() -> void:
 	t_ready0 = Time.get_ticks_msec()
+	if preload("res://opengl_seguro.gd").trocar_se_preciso(get_tree()): # PC em OpenGL: reabre sem o desenho em paralelo
+		set_process(false)
+		set_physics_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		return
 	# preparo da placa guardado mesmo quando o Android mata o app no fundo (retomada.gd)
 	preload("res://retomada.gd").ajustar()
 	# e nunca estragado pela gravação torta do motor: olha o arquivo de tempos em tempos e corta a sobra (retomada.gd)
@@ -667,7 +673,9 @@ func montar_chao() -> void:
 		chao.position = Vector3((cx0 + cx1) * 0.5, 0, (cz0 + cz1) * 0.5)
 		terreno.ligar_mascara(m) # o chão plano só onde a grade do mundo é o mapa de hoje (nada de quadrado)
 		_passo("chao_plano")
-		add_child(MundoTerreno.new(terreno))
+		var chao_mundo := MundoTerreno.new(terreno)
+		chao_mundo.fazendas = Mato.fazendas(P.dados)
+		add_child(chao_mundo)
 		_passo("chao_mundo") # registro da entrada: as partes do "chao" (Poco 08/12: 3,8 s no total) aparecem separadas
 	chao.material_override = m
 	chao.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1348,9 +1356,25 @@ func _casas_das_cidades(tam: float) -> Dictionary:
 			for j in range(floori((float(B.z) - r) / tam), floori((float(B.z) + r) / tam) + 1):
 				d[Vector2i(i, j)] = true
 	return d
+# FPS (André 2026-12-25, as travadas do Poco: cada aviso das cidades custava ~100 ms só aqui, b:arvores, também quando
+# a mudança era só um móvel ou um prédio dentro da cidade): o que esta conta esconde depende só do lugar e do raio de cada
+# cidade e da estradinha (_na_cidade, _casas_das_cidades). Com os dois iguais ao da última vez, o resultado sai igual:
+# as batidas guardadas voltariam e sairiam as mesmas, e cada árvore montada já está com o "caida" certo (o pedaço que
+# monta depois, _pedaco_enfeite, já confere _na_cidade na hora). Então não refaz
+var _enfeite_cidades_antes = null # [lugar e raio das cidades, a estradinha] da última conta
 func tirar_enfeite_das_cidades() -> void:
 	if n_enfeite == 0 or base_cla == null:
 		return
+	var onde := PackedFloat64Array()
+	for B in base_cla.bases:
+		var ci = B.get("cid")
+		onde.append(float(B.x))
+		onde.append(float(B.z))
+		onde.append(float(ci.raio) if ci is Dictionary and ci.has("raio") else -1.0)
+	var agora_cid := [onde, base_cla._estradinha, mov != null]
+	if _enfeite_cidades_antes != null and _enfeite_cidades_antes == agora_cid:
+		return
+	_enfeite_cidades_antes = [onde, base_cla._estradinha.duplicate(true), mov != null]
 	if mov != null:
 		for k in _enfeite_fora: # devolve todas e tira de novo só as de agora
 			if not mov.mata.has(k):
@@ -2148,6 +2172,13 @@ func vestir_heroi() -> void:
 func sentado_veiculo() -> bool:
 	return mov != null and mov.veiculo.get("k", "") in ["carrinho", "barquinho"]
 
+# a arma veio para a mão: deixa de contar como guardada (passo_maos_livres guarda de novo depois de GUARDAR_DEPOIS s).
+# Sem isso, trocar de arma fora de combate deixava o cajado solto no pé do herói (André 2026-12-26): cajado_na_mao()
+# dizia não e ninguém o levava para a mão.
+func _arma_na_mao() -> void:
+	armas_guardadas = false
+	_parado_livre = 0.0
+
 func armar(modo: String) -> void:
 	# modo espada: espada na mão e cajado nas costas; modo magia: o contrário
 	# "Coleta" (minerando ou cortando lenha): as duas nas costas, cruzadas em X (pedido do André, 2026-11-06)
@@ -2163,10 +2194,12 @@ func armar(modo: String) -> void:
 			armas_cruzadas(heroi_esq, espada, cajado)
 		_caj_base = cajado.position if _nadando and montaria == null else null
 	elif modo == "Espada":
+		_arma_na_mao()
 		colisor_espada(heroi_esq, null)
 		prender(heroi_esq, espada, L.espadaMao)
 		prender(heroi_esq, cajado, L.cajadoCostas)
 	else:
+		_arma_na_mao()
 		colisor_espada(heroi_esq, null)
 		prender(heroi_esq, espada, L.espadaCostas)
 		soltar_arma(cajado)
@@ -3532,6 +3565,9 @@ func usar(qual: String) -> void:
 	if qual == "pegar_pack":
 		transporte.pegar_pack()
 		return
+	if qual == "remover_arvore": # muda ou jovem ao lado (plantio.gd): o aviso e o pedido (André 2026-12-26)
+		plantio.pedir_remover()
+		return
 	if qual == "destravar": # navio mercante ou carrinho travado: reaparece no lugar livre mais perto (André 2026-12-17)
 		transporte.usar_destravar()
 		return
@@ -3615,8 +3651,8 @@ func _tentar(qual: String) -> bool:
 			elif not tem_cavalo(): # o Estábulo (André 2026-12-19): o cavalo agora se compra (shared/cidade.js comprarCavalo)
 				hud.aviso("Você ainda não tem cavalo: compre um no Estábulo de uma cidade")
 				hud.negar("montar")
-			elif P.prog.get("pack") is Dictionary: # pack nas costas: só o carrinho leva (André 2026-11-18; o servidor também nega)
-				hud.aviso("Com pack nas costas não dá pra montar. Use o carrinho!")
+			elif mov.motivo_sem_montaria() != "": # na dungeon, ou pack nas costas: só o carrinho leva (André 2026-11-18 e 2026-12-26; o servidor também nega)
+				hud.aviso(mov.motivo_sem_montaria())
 				hud.negar("montar")
 			elif mov.na_agua() < 1.0: # na água não monta (André 2026-11-27: desce ao encostar na água)
 				hud.aviso("Na água não dá pra montar")
@@ -3632,7 +3668,12 @@ func _tentar(qual: String) -> bool:
 			h.segurando = hud.segurando("basico")
 			return basico()
 		"troca":
-			armar("Magia" if h.modo == "Espada" else "Espada")
+			var outro := "Magia" if h.modo == "Espada" else "Espada"
+			if (trabalho != null and trabalho.coletando != null) or (pesca != null and pesca.ativo()):
+				h.modo = outro # mãos na ferramenta: as armas seguem nas costas e a nova vem para a mão quando ele parar
+			else:
+				soltar_ferramenta_mao(false) # a ferramenta que ficou na mão depois do trabalho sai para a arma entrar
+				armar(outro)
 			rede("modo", h.modo)
 			mostrar_build()
 			hud.aviso("Modo espada" if h.modo == "Espada" else "Modo magia")
@@ -4767,6 +4808,9 @@ func _passo_main(dt: float) -> void:
 	# ("Desça primeiro"), então somem da fileira de baixo enquanto está no veículo
 	var a_pe: bool = mov.veiculo.is_empty()
 	hud.mostrar_botao("montar", montaria != null or nevoa == null or nevoa.liberado("lobo", true)) # estrito: queda de conexão não abre
+	# na dungeon e com pack nas costas não monta: o botão some para não ser tocado sem querer (André 2026-12-26)
+	if montaria == null and mov.motivo_sem_montaria() != "":
+		hud.mostrar_botao("montar", false)
 	if not a_pe:
 		hud.mostrar_botao("montar", false)
 	for bt in ["pular", "dash", "rolar", "disparada"]:

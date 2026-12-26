@@ -14,6 +14,7 @@
 //   A amizade é de cada um (j.amizades[conta]); j.amizade é a de quem ela acompanha agora.
 // - L.amiga (o terreno dela): { prog, amizade, pedido } guardado junto com o terreno no banco (server/contas.js).
 // - j.ia: o que ela está fazendo agora { fase, alvo, rota, ate, ... } (não vai para o banco).
+import { formaIa } from './formas.js'; // a cabeça de todo bot no mesmo formato na memória (desempenho)
 import { MISSOES_LIGA, DIARIAS, DUELO, PVP, DIALOGO, REACOES, COMANDOS_TIME, NPC_SOLDADO, CLA, CLAS_NPC_ORDENS, LIDERES_CLA, MORAL, AMIGOS } from './dados.js';
 import { CLAS_NPC, AMIGA as CECILIA_DEF, DARIO as DARIO_DEF } from './dados.js'; // recusa do soldado com o clã (André 2026-11-25)
 import { CEREBRO, NPC_VIDA, NPC_SEM_NEVOA, NPC_CASA_BASE, HEROI, HABILIDADES, CURA, CONSTRUCOES, PLANTAS, HORTA, VILA_LOTES, CASA, ITENS, TIME, MONTARIAS, fasePlanta, COLETA, PESCA, FERRAMENTAS_FAZENDA, TIPOS_INIMIGO, VEICULOS, DROPS, SUBIDA } from './dados.js';
@@ -23,13 +24,13 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT, LOJA_ALIADA_BOT, lojaDaVoltaBot, oficioAliadoBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { rumoGrutaBot, estacaoEvoluirBot, evoluirNaCidadeBot, BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT, LOJA_ALIADA_BOT, lojaDaVoltaBot, oficioAliadoBot, passoVooBot, vooDeViagemBot, vooComLiderBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
 import { ARVORES_PLANTIO, ENCOMENDA, TITULOS, PROFISSOES, MINA, PACK_BOT, PACKS, PACK_REGRAS, GUERRA, PACK_TIME, PALETE } from './dados.js'; // poção da Cecília e do Dario pelo preço da Rosa (André 2026-11-16)
 import { etapaAtual, missaoAtual, zonaFechadaEm, motivoLibera, QUEM_LIBERA, SEM_NEVOA } from './historia.js';
-import { HABS, barraValida, PONTOS_POR_NIVEL, xpProximo, guardar, guardarQueCabe, contar, tirar, horaDoJogo, ehNoite, liberarPaginas, vigorAgora, vigorMax, profNivel, bonusTitulo, precoVenda, ehEquip, itemValido, reforcoOk, nomeItem as nomeDoItem, pecasGastas, durab as durabilidade, reforcar, reforcoMax, custoReforco, materialReforco, reforcoPrecisa, atributoDoReforco } from './progresso.js';
+import { bonusVenda, HABS, barraValida, PONTOS_POR_NIVEL, xpProximo, guardar, guardarQueCabe, contar, tirar, horaDoJogo, ehNoite, liberarPaginas, vigorAgora, vigorMax, profNivel, bonusTitulo, precoVenda, ehEquip, itemValido, reforcoOk, nomeItem as nomeDoItem, pecasGastas, durab as durabilidade, reforcar, reforcoMax, custoReforco, materialReforco, reforcoPrecisa, atributoDoReforco } from './progresso.js';
 import { motivoPeca, motivoTerreno, crescerPlanta, retPeca } from './simulacao.js';
 
 // sorteia sem repetir a última da mesma lista (André 2026-11-15: as respostas prontas pareciam de robô)
@@ -259,7 +260,7 @@ export const Amiga = {
       j.amizadeAntiga = salvo.amizades ? salvo.antiga ?? null : salvo.amizade | 0; // save de antes de 2026-11-10: a amizade era do André (conta de teste)
       j.pedido = salvo.pedido && ITENS[salvo.pedido.k] ? { k: salvo.pedido.k, n: salvo.pedido.n | 0 } : null;
       j.amigaAntes = antes; j.amigaAntesJogo = antesJogo;
-      j.ia = { fase: 'pensar', ate: 0 };
+      j.ia = Object.assign(formaIa(), { fase: 'pensar', ate: 0 });
       j.semTeto = true; // sem teto de nível para nenhum bot (André 2026-12-02, varredura: "Sem teto para todo bot"); antes só Cecília, Dario e a Geada
       // André 2026-11-21: enquanto eles grindam, sem a trava da névoa (nada de missão para abrir); desligue em NPC_SEM_NEVOA (shared/dados.js)
       j.tarefas = this.fazTarefasDef(); // missões da história e diárias (os recrutas também, André 2026-11-23); o teto de nível segue o semTeto
@@ -494,6 +495,7 @@ export const Amiga = {
   passoAmiga(dt) {
     this.dtAmiga = dt;
     const j = this.amiga; if (!j) return;
+    if (j.ia.voo) { this.passoChatAmiga(j); if (passoVooBot(this, j, dt)) return; } // no ar com as Asas de Brasa (PLANADOR_BOT, regra-bot.js)
     this.paredeAmiga(j, dt);
     this.barcoEmTerraAmiga(j, dt);
     this.destravaAmiga(j);
@@ -560,6 +562,10 @@ export const Amiga = {
     j.montado = null; // desce do lobo: montado ele não pula a cerca nem sobe o degrau
     Object.assign(j, { x: p.x, z: p.z, y: this.terreno.altura(p.x, p.z, j.y + 1) });
     ia.destrava = { x: j.x, z: j.z, t: this.tempo }; ia.desvioParede = null; ia.parede = 0; ia.tentaParede = 0; ia.portaoPreso = 0; ia.portaoLonge = Infinity; ia.muroT = 0;
+    // o vão apertado não deixava achar a volta (nenhum ponto livre em volta dele), e do lugar novo ele andava reto e caía no mesmo
+    // vão: 262 pulos num dia entre as pedras da Ilha do Meio (simulado de 2026-12-26). Do lugar livre a conta acha: dá a volta já
+    const longe = alvo || { x: j.x + dx / (Math.hypot(dx, dz) || 1) * 15, z: j.z + dz / (Math.hypot(dx, dz) || 1) * 15 };
+    ia.contornoDe = null; this.contornoPasso = null; this.contornoAmiga(j, longe);
   },
   // DESTRAVA do degrau (regra única, BOT_DESTRAVA.degrau): a rota chegou ao último ponto e ele não sobe; aparece no ponto,
   // ou no lugar livre mais perto dele, se estiver a até BOT_DESTRAVA.degrau m e do mesmo lado do muro de qualquer base
@@ -780,7 +786,7 @@ export const Amiga = {
     const e = j.entrada; if (!e || Math.hypot(e.mx, e.mz) < 0.15) return;
     // só perto de uma base fechada (até 30 m do muro/paliçada): de longe a viagem normal traz até aqui, e o portão nunca
     // vira um pulo de centenas de metros (André 2026-12-02: "não quero que eles saiam voando pelo mapa")
-    if (!Object.values(this.basesCla || {}).some((B) => { const D = this.cercadaAmiga(B) && this.basesDesenho?.[B.k]; return D && Math.abs(j.x - B.x) < D.centro / 2 + 30 && Math.abs(j.z - B.z) < D.centro / 2 + 30; })) return;
+    if (!Object.values(this.basesCla || {}).some((B) => { const D = this.basesDesenho?.[B.k]; return D && Math.abs(j.x - B.x) < D.centro / 2 + 30 && Math.abs(j.z - B.z) < D.centro / 2 + 30 && this.cercadaAmiga(B); })) return; // a distância antes da procura da cerca nas peças
     // o destino: a rota do "andar", o ponto do irDireto ou, indo longe pela estrada (longeAmiga, montado ou não), o ponto da
     // viagem (André 2026-12-02: "meus recrutas tentando entrar no meu clã para pegar os packs e não conseguem... esse muro"):
     // com o pack nas costas, carrinho a mais de 30 m, ele ia pela estrada sem mira e empacava no canto de dentro do muro
@@ -919,7 +925,7 @@ export const Amiga = {
     const j = this.amiga; if (!j) return;
     const ia = j.ia, L = this.loteDaAmiga();
     // moral do dia (regra única, shared/regra-bot.js): a XP, o ouro e o drop de TODO bot valem a moral dele; no time com jogador real, 1
-    if (moralDoDiaLigada()) { const mx = xpDaMoral(this, j); if (mx !== 1) j.moXp = mx; else delete j.moXp; }
+    if (moralDoDiaLigada()) { const mx = xpDaMoral(this, j); if (mx !== 1) j.moXp = mx; else j.moXp = undefined; }
     if (this.tempo >= (ia.diarioT || 0)) { ia.diarioT = this.tempo + 5; this.vigiarEvolucaoAmiga(j); } // memória: conversas que terminaram
     this.passoChatAmiga(j); // mensagens dela no chat (respostas "digitando" e quando ela chama o André)
     if (j.pvp) return this.passoArenaAmiga(j); // Arena PvP (shared/arena.js): luta pelo time dela até a partida acabar
@@ -940,6 +946,7 @@ export const Amiga = {
     if (ia.caravana && this.caravanaAmiga(j, dt)) return; // recruta na caravana do líder: carrega, escolta e entrega (shared/caravana.js)
     if (passoDungeonClaBot(this, j, dt)) return; // dungeon do clã bot, uma vez por dia, líder + 4 (shared/regra-bot.js, André 2026-12-22)
     if (passoRaidBot(this, j, dt)) return; // raid diária do boss de mundo, com o lado todo (shared/regra-bot.js, André 2026-12-22)
+    if (!j.time && evoluirNaCidadeBot(this, j, dt)) return; // na cidade do clã com o que precisa: evolui a peça e volta à ordem (shared/regra-bot.js)
     if (this.protegerAmiga(j, dt)) return; // função "Proteger" do painel do clã (shared/cla.js)
     if (this.almaAmiga(j, dt)) return; // função "Farmar recurso: Fragmento de Alma": caça a outra raça
     // sem a ferramenta (a ordem de recurso, do recruta ou do líder): até 10 min tentando; sem
@@ -1099,11 +1106,19 @@ export const Amiga = {
   // vai até o ponto (estrada e lobo de longe, como quando vem até o dono); true = chegou
   // dentro ou a até 6 m de fora do muro de uma base de clã murada
   pertoMuroAmiga(p) {
-    for (const B of Object.values(this.basesCla || {})) { const D = this.cercadaAmiga(B) && this.basesDesenho?.[B.k]; if (D && Math.abs(p.x - B.x) < D.centro / 2 + 6 && Math.abs(p.z - B.z) < D.centro / 2 + 6) return true; }
+    const S = this.basesDesenho; if (!S) return false;
+    for (const B of Object.values(this.basesCla || {})) { const D = S[B.k]; if (D && Math.abs(p.x - B.x) < D.centro / 2 + 6 && Math.abs(p.z - B.z) < D.centro / 2 + 6 && this.cercadaAmiga(B)) return true; }
     return false;
   },
   irLongeAmiga(j, x, z, dt) {
-    const d = Math.hypot(x - j.x, z - j.z), ia = j.ia;
+    const ia = j.ia, G = j.veiculo ? null : rumoGrutaBot(j, x, z); // veio dentro da gruta, ou ele dentro de uma: pela boca
+    if (G?.dentro) {
+      ia.viagem = null; j.montado = null;
+      if (Math.hypot(x - j.x, z - j.z) <= 2) { this.pararAmiga(j); return true; }
+      this.irDireto(j, G.x, G.z, true); return false;
+    }
+    if (G) { x = G.x; z = G.z; }
+    const d = Math.hypot(x - j.x, z - j.z);
     // outra terra e sem barquinho (André 2026-11-26: "qualquer um que precisasse atravessar o oceano já faria o barquinho
     // automático"): faz um com o material da mochila (30 lenha e 4 couro), igual a pedir "faz o barquinho" no chat.
     // Sem material, vai a nado como antes. Olha no máximo a cada 60 s.
@@ -1130,11 +1145,30 @@ export const Amiga = {
     const remando = j.veiculo === 'barquinho';
     if (!remando && !(tx > 0 && tj !== tx && contar(j.prog.mochila, 'barquinho') > 0)) return false;
     if (remando && tx > 0 && tj === tx && Math.hypot(x - j.x, z - j.z) < 2) return false;
-    const ia = j.ia; ia.viagem = null; j.montado = null;
+    const ia = j.ia;
+    if (!remando && this.irPraiaAmiga(j, x, z, tj, tx, dt)) return true;
+    ia.viagem = null; j.montado = null;
     ia.outraTerra = !remando; // na terra: procura a água; remando: desce na primeira margem que der (a do outro lado)
     this.barcoAmiga(j, { x, z, y: this.terreno.altura(x, z) }, dt);
     this.irDireto(j, x, z, true);
     return true;
+  },
+  // ainda em terra, longe da água: vai pela estrada até a praia (o último pedaço desta terra na linha até o alvo). Antes ia
+  // reto, contra barranco e morro, e andava só pelo pulo do destrava de 15 em 15 s (simulado de guerra 26/12: centenas por
+  // dia em 510,190 e na Ilha do Meio). Chegou na praia, entra na água como sempre. true = cuidou do passo
+  irPraiaAmiga(j, x, z, tj, tx, dt) {
+    const ia = j.ia; let P = ia.praia;
+    if (!P || P.tj !== tj || Math.hypot(P.x - x, P.z - z) > 30 || this.tempo - P.t > 5) { // 5 s sem passar aqui: outra viagem, outro ponto de saída
+      const d = Math.hypot(x - j.x, z - j.z), n = Math.ceil(d / 8); let px = j.x, pz = j.z;
+      for (let i = 1; i < n; i++) { const a = j.x + (x - j.x) * i / n, b = j.z + (z - j.z) * i / n, t = terraId(a, b); if (t === tj) { px = a; pz = b; } else if (t === tx) break; }
+      P = ia.praia = { x, z, tj, px, pz, t: this.tempo, ok: false };
+    }
+    P.t = this.tempo;
+    const d = Math.hypot(P.px - j.x, P.pz - j.z);
+    if (P.ok || d < 40) { P.ok = true; return false; }
+    ia.outraTerra = false; // no caminho da praia não põe o barquinho no rio da ponte
+    if (this.longeAmiga(j, { x: P.px, z: P.pz, solo: true, montado: null }, d, dt)) return true;
+    P.ok = true; return false; // sem rota até lá: reto, como antes
   },
   // A rotina sozinho: escolher -> ir ao campo -> caçar -> voltar para a vila -> vender/consertar/poção -> descansar.
   // De noite fica na vila. Mochila cheia, sem poção ou fugindo: volta. Quem tem casa (Cecília, Dario) volta para ela.
@@ -1147,7 +1181,7 @@ export const Amiga = {
     // regra única (André 2026-12-02, varredura): ninguém tem horário de bot. Recruta do jogador, recruta Geada/Dário, membro
     // fixo, líder e aventureiro saem a qualquer hora; quem para o grind é a moral do dia (grindAcabouAmiga), para todos
     const noite = false;
-    const livres = j.prog.mochila.filter((o) => !o).length, temPocao = j.prog.mochila.some((o) => o?.k === 'pocao');
+    let livres = 0, temPocao = false; for (const o of j.prog.mochila) if (!o) livres++; else if (o.k === 'pocao') temPocao = true; // a cada passo de cada bot: sem montar lista
     const voltar = () => { if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null); Object.assign(av, { fase: 'voltar', c: null, coleta: null }); ia.viagem = null; };
     if (av.fase === 'escolher') {
       av.barcoK = null; av.volta = null; // juntando para o barquinho e saiu (lugar acabou, voltou): escolhe de novo
@@ -1253,7 +1287,7 @@ export const Amiga = {
       // André 2026-11-17: "se ela tiver o material e o dinheiro e o equipamento, ela vai lá e faz upgrade" e reforça sozinha.
       // Primeiro evolui (evoluir zera o reforço da peça), depois reforça com o ouro que sobra.
       const evo = !noite && this.evoluirQualAmiga(j);
-      if (evo) { Object.assign(av, { fase: 'evoluir', evo, ate: t + 120 }); return; }
+      if (evo) { Object.assign(av, { fase: 'evoluir', evo, ate: t + (A.viagemMax ?? 900) }); return; } // a bigorna pode ficar a 850 m: 2 min não davam (26/12)
       // André 2026-11-30 (opção A): falta só o catalisador de cima e ele tem 10 do de baixo e o ouro: vai à Mirela
       const sin = !noite && this.sinteseQualAmiga(j);
       if (sin) { Object.assign(av, { fase: 'sintese', sin, ate: t + (A.viagemMax ?? 900) }); return; }
@@ -1347,7 +1381,7 @@ export const Amiga = {
     if (enc && !enc.pronta && contarRec(j.prog.mochila, enc.item) - enc.base >= enc.n) return voltar(); // juntou tudo
     if (foraDeHora || livres < A.mochilaLivre || t >= av.ate) return voltar(foraDeHora ? 'hora' : livres < A.mochilaLivre ? 'mochila' : 'tempo');
     if (!enc && this.vigorLivreAmiga(j) < 1) { av.semColeta = true; return voltar('vigor'); } // Livre: os 80% ficam para o clã
-    const bate = this.primeiroInimigo(j, (e) => !e.morto && !e.treino && e.vez === j.id && Math.hypot(e.x - j.x, e.z - j.z) < 6); // = inimigosDe(j).find, sem montar a lista
+    const bate = this.primeiroInimigo(j, (e) => !e.morto && !e.treino && e.vez === j.id && Math.hypot(e.x - j.x, e.z - j.z) < 6, 6); // = inimigosDe(j).find, sem montar a lista
     if (bate) { if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null); if (!this.cerebroAmiga(j, j, bate)) this.pararAmiga(j); if (ia.cer?.faca === 'fugir') voltar('luta'); return; }
     if (j.pesca) return this.pescandoAmiga(j);
     if (j.coleta || j.fabrica) return this.pararAmiga(j);
@@ -1769,9 +1803,7 @@ export const Amiga = {
     for (const l of LUGARES) {
       const it = p.equip[l]; if (!it || !ehEquip(it.k)) continue;
       const R = this.receitaEvoluir(it); if (!R || this.motivoEvoluirAmiga(j, R)) continue;
-      const k = RECEITA_ESTACAO(R);
-      let E = null, md = Infinity;
-      for (const o of this.mapa.estacoes || []) if (o.k === k && !zonaFechadaEm(p, o.x, o.z)) { const d = Math.hypot(o.x - j.x, o.z - j.z); if (d < md) { md = d; E = o; } }
+      const E = estacaoEvoluirBot(this, j, RECEITA_ESTACAO(R));
       if (E) return { l, k: it.k, r: it.r, x: E.x, z: E.z }; // vai até ela como o "Ir" do herói
     }
     return null;
@@ -1787,6 +1819,10 @@ export const Amiga = {
         ev.i = null;
       }
       this.aplicarStatus(j); j.progSujo = true; this.guardarAmiga();
+      // já está na estação: se dá para evoluir outra peça aqui, evolui antes de ir embora, como o jogador
+      this.materialEvoluirDoBauAmiga(j);
+      const mais = ok && this.evoluirQualAmiga(j);
+      if (mais && Math.hypot(mais.x - j.x, mais.z - j.z) < 12) { av.evo = mais; av.ate = this.tempo + 60; return false; }
       return true;
     };
     if (ev.i != null) { // esperando a barrinha de evoluir (passoEvoluir)
@@ -1889,7 +1925,7 @@ export const Amiga = {
       const F = EVOLUIR_BOT.fundir[k]; q = n - contar(j.prog.mochila, k); if (!F || q <= 0) continue;
       q = Math.min(q, Math.floor(contar(B.itens, F.min) / F.n), contar(B.itens, F.fogo)); if (q <= 0) continue;
       if (!guardar(j.prog.mochila, { k, n: q })) break;
-      tirar(B.itens, F.min, q * F.n); tirar(B.itens, F.fogo, q); pegou = true;
+      tirar(B.itens, F.min, q * F.n); tirar(B.itens, F.fogo, q); pegou = true; this.pontosFornalhaBot?.(j, F.min, q);
     }
     if (pegou) { this.mexeuBau?.(B); j.progSujo = true; }
     return pegou;
@@ -2306,13 +2342,10 @@ export const Amiga = {
     if (O === 'foco' && dono.bateuEm && this.tempo - dono.bateuEm.t < 8) { const e = this.inimigosDe(j).find((x) => x.id === dono.bateuEm.id); if (e) return e; }
     if (O === 'foco' && j.ia.ordem.alvo) { const e = this.inimigosDe(j).find((x) => x.id === j.ia.ordem.alvo && !x.morto); if (e) return e; } // "Ataca meu alvo" (comando do time)
     if (!this.emCombate(dono) && !this.emCombate(j)) return null;
-    let melhor = null, md = Infinity;
-    for (const e of this.inimigosDe(j)) {
-      if (e.treino || Math.hypot(e.x - dono.x, e.z - dono.z) > this.AMIGA.time.ajudar) continue;
-      if (this.regraAmiga('naoChefe') && (e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) && !(e.alvo === j.id)) continue; // ele ensinou: chefe só se vier nela
-      const d = Math.hypot(e.x - j.x, e.z - j.z); if (d < md) { md = d; melhor = e; }
-    }
-    return melhor;
+    // o mais perto dela entre os que estão a até time.ajudar m do dono: só as células em volta (inimigoPerto, 26/12), sem a lista toda
+    const aj = this.AMIGA.time.ajudar;
+    return this.inimigoPerto(j, j, Math.hypot(dono.x - j.x, dono.z - j.z) + aj + 1, (e) => !e.treino && !(Math.hypot(e.x - dono.x, e.z - dono.z) > aj)
+      && !(this.regraAmiga('naoChefe') && (e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) && !(e.alvo === j.id))); // ele ensinou: chefe só se vier nela
   },
   // o dono (ou o líder do clã, para o recruta) saiu do jogo e a vaga dele ficou guardada no time (T.aus, André
   // 2026-11-30: "os bichos estão lá me esperando"): fica onde estava quando ele saiu e só luta com o que chegar perto,
@@ -2325,7 +2358,7 @@ export const Amiga = {
     const P = (ia.esperaPos ||= { x: j.x, z: j.z });
     if (j.trava > 0 || j.bordo) { this.pararAmiga(j); return true; }
     j.montado = null;
-    const perto = this.inimigosDe(j).find((o) => !o.morto && !o.treino && Math.hypot(o.x - j.x, o.z - j.z) < 7) || null;
+    const perto = this.primeiroInimigo(j, (o) => !o.morto && !o.treino && Math.hypot(o.x - j.x, o.z - j.z) < 7, 7) || null; // = inimigosDe(j).find, sem montar a lista
     if (this.cerebroAmiga(j, { id: 'aus:' + conta, x: P.x, z: P.z, ry: 0 }, perto)) return true;
     const dp = Math.hypot(P.x - j.x, P.z - j.z);
     if (dp < 0.8) this.pararAmiga(j); else this.irDireto(j, P.x, P.z, dp > this.AMIGA.time.correr);
@@ -2342,6 +2375,7 @@ export const Amiga = {
     // líder de clã bot no time (voltou da morte sem barquinho, André 2026-12-01): pega um com o clã antes de precisar
     if (!j.veiculo && this.tempo >= (ia.barcoLiderT || 0) && this.liderClaBotAmiga() && contar(j.prog.mochila, 'barquinho') < 1) { ia.barcoLiderT = this.tempo + 30; this.barcoPedidoAmiga(j); }
     this.barcoAmiga(j, dono, dt); // água: entra no barquinho dela (se tiver) e desce na margem
+    if (vooComLiderBot(this, j, dono, dt)) return; // quem ele segue saiu planando: vai planando atrás (PLANADOR_BOT, André 2026-12-26)
     // ficou muito para trás (o dono voltou para a vila, disparou no lobo...): monta no lobo e vem pela estrada até ele
     // (André 2026-11-10: nada de aparecer do lado; antes, de R.longe m para lá, ela surgia atrás dele)
     this.cavernaAmiga(j, dono, dt);
@@ -2350,7 +2384,7 @@ export const Amiga = {
     if (E) {
       if (j.trava > 0) return this.pararAmiga(j);
       j.montado = null;
-      const perto = this.inimigosDe(j).find((e) => !e.morto && !e.treino && Math.hypot(e.x - j.x, e.z - j.z) < 7) || null;
+      const perto = this.primeiroInimigo(j, (e) => !e.morto && !e.treino && Math.hypot(e.x - j.x, e.z - j.z) < 7, 7) || null; // = inimigosDe(j).find, sem montar a lista
       if (this.cerebroAmiga(j, dono, perto)) return;
       const dp = Math.hypot(E.x - j.x, E.z - j.z);
       return dp < 0.8 ? this.pararAmiga(j) : this.irDireto(j, E.x, E.z, dp > R.correr);
@@ -2363,7 +2397,7 @@ export const Amiga = {
     if (alvo && moralDoDiaLigada()) contarGrind(this, j, dt); // time só de bots também gasta a moral (com jogador real, não: regra-bot.js)
     if (!alvo && S?.chegou && d <= this.AMIGA.lidera.espera) alvo = this.alvoSozinhoAmiga(j, S.c); // no campo: ela puxa os monstros
     // montaria: monta quando o dono monta (e desce para lutar); levando, quem decide é a viagem dela
-    const monta = !!dono.montado && !alvo && !ia.atividade && !j.prog.pack; // coletando ou com pack nas costas: a pé
+    const monta = !!dono.montado && !alvo && !ia.atividade && !this.motivoSemMontaria(j); // coletando ou com pack nas costas: a pé
     if (!leva && !j.veiculo && monta !== !!j.montado) j.montado = monta ? (MONTARIAS[dono.montado] ? dono.montado : 'lobo') : null;
     // combate pelo cérebro por regras (André 2026-11-11, shared/cerebro.js + CEREBRO em dados.js): poção, Cura (nela e
     // em quem do time está mal), fugir sem poção, recuar do golpe carregado, proteger aliado, atacar de espada ou cajado
@@ -2784,6 +2818,7 @@ export const Amiga = {
     }
     if (v.bloqueio) { j.montado = null; this.pararAmiga(j); return true; }
     if (v.totem && this.usarTotemAmiga(j, v)) return true;
+    if (vooDeViagemBot(this, j, v, dt)) return true; // de um alto, planando chega antes que pela estrada (PLANADOR_BOT, André 2026-12-26)
     if (j.trava > 0) return this.pararAmiga(j), true;
     if (j.coleta) this.pararColeta(j, null);
     if (j.pesca) this.pararPesca(j, null);
@@ -2797,7 +2832,7 @@ export const Amiga = {
     // degrau baixo logo à frente (a beirada da praça do Juncal, 0,8 m, na frente da ponte do Rio dos Juncos: simulação 2026-12-03),
     // montado não sobe: desce do lobo, passa na mini escalada a pé e monta de novo no seco, como o jogador faria
     else if (j.montado && j.bloqueado && j.chao) { const t = this.terreno.frente?.(j.x, j.z, Math.atan2(dx, dz), 1.6, null, j.y)?.topo; if (t > j.y + SUBIDA.degrau && t <= j.y + SUBIDA.mini) { j.montado = null; v.seco = 0; } }
-    else if (!j.montado && !j.veiculo && !j.prog.pack) { v.seco += dt; if (v.seco >= V.seco && j.chao && !j.esc) j.montado = MONTARIAS[dono.montado] ? dono.montado : 'lobo'; }
+    else if (!j.montado && !j.veiculo && !this.motivoSemMontaria(j)) { v.seco += dt; if (v.seco >= V.seco && j.chao && !j.esc) j.montado = MONTARIAS[dono.montado] ? dono.montado : 'lobo'; }
     // preso (árvore, pedra, gente): desvia de lado um pouco; no mesmo ponto 3 vezes, pula para o próximo
     v.t += dt;
     if (v.desvio > 0) v.desvio -= dt;
@@ -3023,6 +3058,7 @@ export const Amiga = {
   },
   irDireto(j, x, z, correr) {
     j.ia.mira = { x, z }; // para onde está indo (paredeAmiga: aparece aqui se não conseguir passar)
+    const R = j.veiculo === 'barquinho' && this.rumoBarco(j, x, z); if (R) ({ x, z } = R); // o cais em T no caminho: contorna
     const dx = x - j.x, dz = z - j.z, d = Math.hypot(dx, dz) || 1;
     j.entrada = { mx: dx / d, mz: dz / d, correr };
   },
@@ -3323,7 +3359,7 @@ export const Amiga = {
   plantioHojeAmiga(j) {
     const dono = j.conta || j.id, agora = this.agoraMs(), hoje = diaDiarias(agora); let hj = 0, mudas = 0;
     for (const P of this.plantadas?.values() || []) {
-      if (P.dono !== dono || P.lote) continue;
+      if (P.dono !== dono || P.lote || P.rc) continue; // rc: a que um recruta plantou por ordem do líder não conta na diária do líder
       if (diaDiarias(P.quando) === hoje) hj++;
       if (agora < this.adultaEm(P)) mudas++;
     }
@@ -3373,9 +3409,9 @@ export const Amiga = {
       if (this.plantioDiaFaltaAmiga(j, true) <= 0) return fim(false);
       av.alvo = this.quadradoPlantioAmiga(j, (av.ruins ||= new Set()));
       if (!av.alvo) return fim(true);
-      av.ate = this.tempo + 180;
+      av.ate = this.tempo + 180 + Math.hypot(av.alvo.x - j.x, av.alvo.z - j.z) / 3; // a cidade da Geada fica a ~950 m da fazenda
     }
-    // não chegou em 3 min (quadrado sem caminho): marca e procura outro, senão ficava andando para ele o dia todo
+    // não chegou no prazo (quadrado sem caminho): marca e procura outro, senão ficava andando para ele o dia todo
     if (this.tempo > (av.ate || Infinity)) { av.ruins.add(av.alvo.key); av.alvo = null; av.tentou++; ia.viagem = null; return; }
     if (!this.chegouMissaoAmiga(j, av.alvo.x, av.alvo.z, dt)) return;
     this.pararAmiga(j);
@@ -3395,7 +3431,7 @@ export const Amiga = {
     for (let k = 0; k < 4; k++) {
       const meio = Math.min(agora, Math.max(t0, Date.parse(d + 'T15:00:00Z'))); // meio-dia de Brasília daquele dia
       let hj = 0;
-      for (const P of this.plantadas.values()) if (P.dono === dono && !P.lote && diaDiarias(P.quando) === d) hj++;
+      for (const P of this.plantadas.values()) if (P.dono === dono && !P.lote && !P.rc && diaDiarias(P.quando) === d) hj++;
       for (let falta = PLANTIO_LIVRE.n - hj; falta > 0; falta--) {
         if (!this.vigorPlantioAmiga(j) || this.fazendasCheias()) return feitas;
         const s = this.sementeDiaAmiga(j); if (!s) return feitas;
@@ -3465,7 +3501,7 @@ export const Amiga = {
       if (!av.alvo) { j.ia.diariaFalhou = this.tempo + 1800; return voltar(); } av.alvoT = this.tempo; }
     // quadrado que ele não alcança (água, morro, ilha): em 4 min sem chegar, desiste dele e tenta outro. Antes andava para
     // lá sem fim (simulação de 40 dias, 2026-12-02: líderes 118 h na fase "plantar" e o grind deles parou no dia 5)
-    if (!this.chegouMissaoAmiga(j, av.alvo.x, av.alvo.z, dt)) { if (this.tempo - (av.alvoT ?? this.tempo) > 240) { av.ruins.add(av.alvo.key); av.alvo = null; av.tentou++; } return; }
+    if (!this.chegouMissaoAmiga(j, av.alvo.x, av.alvo.z, dt)) { if (this.tempo - (av.alvoT ?? this.tempo) > 240 + Math.hypot(av.alvo.x - j.x, av.alvo.z - j.z) / 3) { av.ruins.add(av.alvo.key); av.alvo = null; av.tentou++; } return; }
     this.pararAmiga(j);
     const n0 = st.n.arvores || 0; av.tentou++;
     this.plantarArvore(j.id, { s, x: av.alvo.x, z: av.alvo.z, q: true });
@@ -4019,24 +4055,24 @@ export const Amiga = {
     // pedidos do dono (couro, lenha...): guarda só a quantidade pedida; o que passa disso vende (André 2026-11-29: couro eterno)
     const ped = {}; if (!semCarro) for (const o of this.AMIGA.pedidos) ped[o.k] = (ped[o.k] || 0) + o.n;
     const guarda = (it) => manter?.has(it.k) || daEnc(it) || it.cad || it.k === 'pocao' || it.k.startsWith('semente_') || this.guardaPedidoAmiga(ped, it) || !!FERRAMENTAS_FAZENDA[it.k] || (!!ITENS[it.k].catalisador && this.melhoraEquipAmiga(j)) || (!tudo && !!this.guardaLeilaoAmiga?.(j, it, livresL)); // ferramenta (picareta, machado, vara...) nunca vai para a loja (André 2026-11-24: "tô achando que ele tá vendendo a picareta")
-    let ouro = 0, vendeu = 0; const cotaComida = {};
+    let ouro = 0, vendeu = 0; const cotaComida = {}; const merc = bonusVenda(p); // Mercador e título na loja, como o jogador (André 2026-12-26)
     for (let i = 0; i < p.mochila.length; i++) {
       const it = itemValido(p.mochila[i]); if (!it) continue;
       if (it.k === 'tomo') { this.item(j.id, { acao: 'usar', i }); if (!p.mochila[i]) continue; } // tomo de espada que ela pode ler
-      if (it.k === 'pocao' && it.n > this.AMIGA.mochila.pocoes) { const n = it.n - this.AMIGA.mochila.pocoes; ouro += precoVenda(it) * n; p.mochila[i].n -= n; vendeu++; continue; }
+      if (it.k === 'pocao' && it.n > this.AMIGA.mochila.pocoes) { const n = it.n - this.AMIGA.mochila.pocoes; ouro += precoVenda(it, merc) * n; p.mochila[i].n -= n; vendeu++; continue; }
       if (ped[it.k] > 0 && (it.n || 1) > ped[it.k] && !manter?.has(it.k) && !daEnc(it) && !it.cad) { // pilha maior que o pedido: guarda o pedido, vende o resto
-        const k = ped[it.k], n = (it.n || 1) - k; ped[it.k] = 0; ouro += precoVenda(it) * n; p.mochila[i].n = k; vendeu++; continue;
+        const k = ped[it.k], n = (it.n || 1) - k; ped[it.k] = 0; ouro += precoVenda(it, merc) * n; p.mochila[i].n = k; vendeu++; continue;
       }
       if ((ITENS[it.k].comida || this.AMIGA.plantas.includes(it.k)) && !manter?.has(it.k) && !daEnc(it) && !it.cad) { // comida e planta: guarda só o teto de cada (regra-bot.js comidaGuardaBot), o resto vai para a loja
         const f = (cotaComida[it.k] ??= comidaGuardaBot(it.k)), k = Math.min(f, it.n || 1), n = (it.n || 1) - k; cotaComida[it.k] = f - k;
-        if (n > 0) { ouro += precoVenda(it) * n; if (k > 0) p.mochila[i].n = k; else p.mochila[i] = null; vendeu++; }
+        if (n > 0) { ouro += precoVenda(it, merc) * n; if (k > 0) p.mochila[i].n = k; else p.mochila[i] = null; vendeu++; }
         continue;
       }
       if (guarda(it) || ITENS[it.k].usar?.veiculo) continue;
-      if (fica[it.k] > 0) { const k = Math.min(fica[it.k], it.n || 1); fica[it.k] -= k; const n = (it.n || 1) - k; if (n > 0) { ouro += precoVenda(it) * n; p.mochila[i].n = k; vendeu++; } continue; }
-      ouro += precoVenda(it) * (it.n || 1); p.mochila[i] = null; vendeu++;
+      if (fica[it.k] > 0) { const k = Math.min(fica[it.k], it.n || 1); fica[it.k] -= k; const n = (it.n || 1) - k; if (n > 0) { ouro += precoVenda(it, merc) * n; p.mochila[i].n = k; vendeu++; } continue; }
+      ouro += precoVenda(it, merc) * (it.n || 1); p.mochila[i] = null; vendeu++;
     }
-    if (vendeu) { p.ouro += ouro; this.aplicarStatus(j); }
+    if (vendeu) { p.ouro += ouro; this.pontosMercador?.(j, ouro); this.aplicarStatus(j); }
     this.tituloAmiga(j);
     this.guardarAmiga();
     return { vendeu, ouro };
@@ -4063,7 +4099,7 @@ export const Amiga = {
   // farm; senão o de luta mais forte (dano e crítico valem mais, depois defesa e vida, depois XP e ouro)
   tituloAmiga(j) {
     const p = j.prog, tem = (p.tit?.tem || []).filter((id) => TITULOS[id]); if (!tem.length) return;
-    const ia = j.ia, at = ia?.av?.coleta || (ia?.levar && ENCOMENDA.recursos[ia.levar.r]?.coleta), prof = { minerar: 'min', lenha: 'len', pescar: 'pes' }[at];
+    const ia = j.ia, at = ia?.av?.coleta || (ia?.levar && ENCOMENDA.recursos[ia.levar.r]?.coleta), prof = ia?.funcao?.k === 'fazenda' ? 'faz' : { minerar: 'min', lenha: 'len', pescar: 'pes' }[at];
     const peso = { dano: 3, critico: 3, defesa: 2, vida: 2, xp: 1, ouro: 1 };
     const nota = (id) => { const T = TITULOS[id]; if (T.cond?.prof) return T.cond.prof === prof ? 100 + (T.r | 0) : -1; return Object.entries(T.b || {}).reduce((s, [k, v]) => s + (peso[k] || 0.5) * v, 0) * 100 + (T.r | 0) * 0.01; };
     const melhor = tem.reduce((m, id) => (nota(id) > nota(m) ? id : m), tem[0]);
@@ -4629,7 +4665,7 @@ export const Amiga = {
   // o lugar com o recurso mais perto DELA (mesmo longe dele), fora de região que a história dela ainda não abriu
   lugarRecursoAmiga(j, R, menos = null) {
     let melhor = null, md = Infinity;
-    const ok = (x, z) => !(menos && Math.hypot(x - menos.x, z - menos.z) < 12) && !(j.tarefas && zonaFechadaEm(j.prog, x, z)) && !this.ladoInimigoAmiga(j, x, z) && !naBaseCla(x, z) && !regiaoDesistidaBot(this, j, x, z); // base de clã: alvo fora dela (André 2026-12-02)
+    const ok = (x, z, daCidade = false) => !(menos && Math.hypot(x - menos.x, z - menos.z) < 12) && !(j.tarefas && zonaFechadaEm(j.prog, x, z)) && !this.ladoInimigoAmiga(j, x, z) && (daCidade || !naBaseCla(x, z)) && !regiaoDesistidaBot(this, j, x, z); // base de clã: alvo fora dela (André 2026-12-02)
     // só spot de lago: o do mar nasce longe da margem (de barco) e ninguém pesca dali em pé (André 2026-11-26: Farmar peixe
     // ficava indo de um spot do mar para outro, sem pescar nada)
     if (R.coleta === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && ok(v.x, v.z)) { const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; melhor = { id: v.id, x: v.x, z: v.z, y: 0 }; } } return melhor; }
@@ -4643,7 +4679,8 @@ export const Amiga = {
     for (const no of this.coletaveis.values()) {
       if (no.tipo !== R.no) continue;
       const d = Math.hypot(no.x - j.x, no.z - j.z); if (!(d < md)) continue;
-      if (this.cargas(j, no) <= 0 || !ok(no.x, no.z) || veioPerigosoBot(this, j, no)) continue; // caverna acima do nível dele: não (regra-bot.js)
+      // a árvore da cidade do clã dele com ordem de lenha (cargas já conferiu: plantio.js motivoCortarPlantada) vale dentro da base
+      if (this.cargas(j, no) <= 0 || !ok(no.x, no.z, !!no.plantada && !!this.plantadas?.get(no.id)?.lote?.startsWith('cid:')) || veioPerigosoBot(this, j, no)) continue; // caverna acima do nível dele: não (regra-bot.js)
       md = d; melhor = { id: no.id, x: no.x, z: no.z, y: no.y ?? null };
     }
     return melhor;
@@ -4777,7 +4814,7 @@ const PROPRIOS = ['AMIGA', 'amiga', 'amigaDono', 'amigaFalam', 'amigaFora'];
 export function contextoDeAmigo(sim, def) {
   const own = { AMIGA: def, amiga: null, amigaDono: null, amigaFalam: new Set(), amigaFora: null };
   return new Proxy(sim, {
-    get: (t, k) => (PROPRIOS.includes(k) ? own[k] : Reflect.get(t, k)),
+    get: (t, k) => (k === 'amiga' || k === 'AMIGA' || k === 'amigaDono' || k === 'amigaFalam' || k === 'amigaFora' ? own[k] : t[k]), // os PROPRIOS, um a um (roda a cada leitura)
     set: (t, k, v) => { if (PROPRIOS.includes(k)) own[k] = v; else t[k] = v; return true; },
     has: (t, k) => PROPRIOS.includes(k) || k in t,
   });

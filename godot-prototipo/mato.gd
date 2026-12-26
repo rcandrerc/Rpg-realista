@@ -54,13 +54,14 @@ var _mat_sam: ShaderMaterial # a samambaia é de malha (sem a textura do capim)
 var _mat_longe: ShaderMaterial # capim da camada de longe (cresce onde o de perto encolhe)
 var _malha_longe: ArrayMesh
 var _malha_samambaia: ArrayMesh
+var _malha_flor: ArrayMesh # flores das fazendas de plantio (2026-12-26)
 var _mascara: Image # relevo/mundo_mascara.png: R estradas, B chão do mapa de hoje
 var _masc_area := Vector4()
 var _nivel := -1
 var P: Dictionary = NIVEIS[2]
 # cada coisa abaixo tem uma por camada ([perto, longe]); as chaves são o quadrado (Vector2i) no tamanho da camada
-var _vivos := [{}, {}] # Vector2i -> [MultiMeshInstance3D capim, MultiMeshInstance3D samambaia ou null]
-var _cache := [{}, {}] # Vector2i -> [buffer capim, buffer samambaia]
+var _vivos := [{}, {}] # Vector2i -> [MultiMeshInstance3D capim, samambaia ou null, flores ou null]
+var _cache := [{}, {}] # Vector2i -> [buffer capim, buffer samambaia, sinal do chão, buffer flores]
 var _fila := [[], []] # quadrados a montar, do mais perto para o mais longe
 var _fazendo := [{}, {}] # quadrado sendo sorteado aos poucos: {k, i, capim, sam, rng}
 var _centro := [Vector2i(999999, 999999), Vector2i(999999, 999999)]
@@ -108,6 +109,7 @@ func _init(jogo) -> void:
 
 func _ready() -> void:
 	T.chao_mudou.connect(chao_mudou_areas)
+	_fazendas = fazendas(m.P.dados)
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://mato.gdshader")
 	_mat.set_shader_parameter("grama_tex", load("res://modelos/forrest_ground_01.jpg"))
@@ -116,6 +118,7 @@ func _ready() -> void:
 	_mat.set_shader_parameter("com_textura", true)
 	_malha_capim = _touceira_capim()
 	_malha_samambaia = _touceira_samambaia()
+	_malha_flor = _touceira_flor()
 	_mat_longe = _mat.duplicate()
 	_malha_longe = _malha_capim.duplicate()
 	_malha_longe.surface_set_material(0, _mat_longe)
@@ -123,8 +126,7 @@ func _ready() -> void:
 		_mascara = preload("res://imagem_cpu.gd").ler(load("res://relevo/mundo_mascara.png")) # pelo arquivo, não pela placa (Mali-G72)
 		if _mascara.is_compressed():
 			_mascara.decompress()
-		_masc_area = Vector4(float(T.mundo_g.x0) - 0.5, float(T.mundo_g.z0) - 0.5,
-			(int(T.mundo_g.nx) - 1) * float(T.mundo_g.passo) + 1.0, (int(T.mundo_g.nz) - 1) * float(T.mundo_g.passo) + 1.0)
+		_masc_area = T.area_mascara(_mascara.get_width())
 	for o in m.mundo.get("areas", []):
 		if o.get("mata", false):
 			_matas.append(o)
@@ -198,6 +200,55 @@ func _touceira_samambaia() -> ArrayMesh:
 				var q := a.lerp(b, 0.85)
 				var h := 0.55 + 0.45 * t
 				_tri(st, base, p, q, h, 1.0, h, nrm)
+	st.index()
+	var mesh := st.commit()
+	mesh.surface_set_material(0, _mat_sam)
+	return mesh
+
+# ---------- fazendas de plantio (André 2026-12-26: "deveria ser a área mais rica, bonita e fértil") ----------
+# Dentro delas o capim é mais verde, nascem moitas de flores e o chão tem faixas de terra arada escura (só desenho: a
+# regra de plantar não muda), onde o mato não nasce. O chão é do terreno_mundo.gdshader, com a mesma conta de terra_arada.
+const FLOR_CAMADA := 0.72 # quanto da sorte das touceiras vira flor onde a mancha de flores passa (1 = nenhuma)
+const FLORES := [Color(0.95, 0.78, 0.16), Color(0.93, 0.9, 0.86), Color(0.85, 0.22, 0.2), Color(0.55, 0.36, 0.85), Color(0.95, 0.5, 0.65)]
+
+# x, z e raio de cada fazenda (shared/dados.js FAZENDAS_PLANTIO, vai em habilidades.json)
+static func fazendas(P0: Dictionary) -> PackedVector3Array:
+	var r := PackedVector3Array()
+	for f in P0.get("fazendas", []):
+		r.append(Vector3(float(f.x), float(f.z), float(f.r)))
+	return r
+
+var _fazendas := PackedVector3Array()
+func _na_fazenda(x: float, z: float, folga := 0.0) -> bool:
+	for f in _fazendas:
+		if Vector2(x - f.x, z - f.y).length() < f.z - 6.0 + folga:
+			return true
+	return false
+
+# as faixas de terra arada (-1 a 1; terra acima de ~0,33): a mesma conta do terreno_mundo.gdshader
+static func terra_arada(x: float, z: float) -> float:
+	return sin(x * 0.19 + sin(z * 0.13) * 1.6) * 0.5 + sin(z * 0.23 + sin(x * 0.11) * 1.9) * 0.5
+
+# Moita de flores: 4 hastes, cada uma com uma flor de 5 pétalas (44 triângulos). A cor é a da instância
+func _touceira_flor() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 26
+	var n := 4
+	for f in n:
+		var ang := TAU * f / n + rng.randf_range(-0.4, 0.4)
+		var o := Vector3(cos(ang), 0.0, sin(ang)) * rng.randf_range(0.08, 0.32)
+		var t := o * 1.25 + Vector3(0.0, rng.randf_range(0.34, 0.56), 0.0)
+		var l := Vector3(-sin(ang), 0.0, cos(ang)) * 0.012
+		_tri(st, o - l, o + l, t, 0.0, 0.0, 0.18, Vector3.UP)
+		var r := rng.randf_range(0.055, 0.08)
+		for p in 5:
+			var a := TAU * p / 5.0 + ang
+			var d := Vector3(cos(a), 0.25, sin(a)) * r
+			var w := Vector3(-sin(a), 0.0, cos(a)) * r * 0.42
+			_tri(st, t, t + d * 0.7 - w, t + d * 0.7 + w, 0.55, 1.0, 1.0, Vector3.UP)
+			_tri(st, t + d * 0.7 - w, t + d * 1.15, t + d * 0.7 + w, 1.0, 1.0, 1.0, Vector3.UP)
 	st.index()
 	var mesh := st.commit()
 	mesh.surface_set_material(0, _mat_sam)
@@ -320,14 +371,14 @@ func _trabalhar_camada(L: int) -> void:
 				continue
 			if _cache[L].has(k):
 				var cc: Array = _cache[L][k]
-				_mostrar(k, cc[0], cc[1], cc[2] if cc.size() > 2 else _sig_chao(k, L), L)
+				_mostrar(k, cc[0], cc[1], cc[2], L, cc[3])
 				continue
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash(Vector3i(k.x, k.y, 20261110 + L))
 			var cel: float = CELS[L]
 			var dens: float = NIVEIS[2].dens if L == 0 else float(P.dens_l)
 			_fazendo[L] = {"sig": _sig_chao(k, L), "k": k, "i": 0, "n": int(cel * cel * dens), "capim": PackedFloat32Array(),
-				"sam": PackedFloat32Array(), "rng": rng, "L": L, "lotes": _lotes_perto(Rect2(k.x * cel, k.y * cel, cel, cel))}
+				"sam": PackedFloat32Array(), "flor": PackedFloat32Array(), "faz": _na_fazenda((k.x + 0.5) * cel, (k.y + 0.5) * cel, cel), "rng": rng, "L": L, "lotes": _lotes_perto(Rect2(k.x * cel, k.y * cel, cel, cel))}
 		_sortear_um_pouco(t0, L)
 
 # sorteia touceiras do quadrado em andamento até acabar o tempo do quadro. O sorteio é sempre o da Alta (mesma
@@ -355,6 +406,9 @@ func _sortear_um_pouco(t0: int, L := 0) -> void:
 		var y := _chao_de_grama(x, z, sorte)
 		if is_nan(y):
 			continue
+		var faz: bool = f.faz and _na_fazenda(x, z)
+		if faz and terra_arada(x, z) > 0.3 + sorte * 0.06:
+			continue # terra arada: sem mato por cima
 		if L == 1:
 			# longe: só capim, touceiras grandes e baixas (de longe lêem como um tapete de capim, não como fiapos)
 			var sl := lerpf(1.7, 2.4, esc)
@@ -371,6 +425,11 @@ func _sortear_um_pouco(t0: int, L := 0) -> void:
 			continue
 		if sorte >= frac:
 			continue
+		if faz and frac_sam > 0.0 and tom > FLOR_CAMADA and sin(x * 0.23 + sin(z * 0.17) * 2.0) + sin(z * 0.31) > -0.25:
+			var sf := lerpf(1.0, 1.5, esc)
+			var cf: Color = FLORES[posmod(floori(x / 7.0) * 3 + floori(z / 7.0) * 5 + (1 if giro > 4.6 else 0), FLORES.size())]
+			_por(f.flor, Basis(Vector3.UP, giro).scaled(Vector3(sf, sf, sf)), Vector3(x, y - 0.02, z), cf)
+			continue
 		# capim: a maioria até o joelho, algumas touceiras mais altas (como na foto); 1 em 4 é o capim de beira
 		# (folhas largas e pendões, a metade direita da textura: alfa da cor = 1)
 		var s := lerpf(1.0, 1.5, esc)
@@ -378,14 +437,14 @@ func _sortear_um_pouco(t0: int, L := 0) -> void:
 		if esc_y > 0.8:
 			alto = lerpf(0.8, 1.05, (esc_y - 0.8) / 0.2)
 		var b := Basis(Vector3.UP, giro).scaled(Vector3(s, alto, s))
-		var cor := _cor_capim(tom, x, z)
+		var cor: Color = m.hsl(lerpf(0.26, 0.31, tom), 0.58, lerpf(0.27, 0.38, tom)) if faz else _cor_capim(tom, x, z)
 		cor.a = 1.0 if tipo > 0.75 else 0.0
 		_por(f.capim, b, Vector3(x, y - 0.04, z), cor)
-	_cache[L][k] = [f.capim, f.sam, f.sig]
+	_cache[L][k] = [f.capim, f.sam, f.sig, f.flor]
 	if _cache[L].size() > CACHE_MAX:
 		_cache[L].erase(_cache[L].keys()[0])
 	_fazendo[L] = {}
-	_mostrar(k, f.capim, f.sam, f.sig, L)
+	_mostrar(k, f.capim, f.sam, f.sig, L, f.flor)
 
 # PALETA da grama do jogo (main.gd montar_grama: hsl 0,22-0,27 / 0,45-0,62 / 0,3-0,46), em manchas: umas touceiras
 # mais secas, amareladas, como na foto
@@ -406,6 +465,7 @@ func _por(buf: PackedFloat32Array, b: Basis, o: Vector3, c: Color) -> void:
 # altura do chão em (x, z) se ali é chão de grama aberto; NAN onde o mato não nasce
 func _chao_de_grama(x: float, z: float, sorte: float) -> float:
 	var mapa_hoje := true
+	var praia := true # perto do mar o chão baixo é areia; longe dele é grama (máscara A, 2026-12-26)
 	if _mascara:
 		var i := int((x - _masc_area.x) / _masc_area.z * _mascara.get_width())
 		var j := int((z - _masc_area.y) / _masc_area.w * _mascara.get_height())
@@ -414,6 +474,7 @@ func _chao_de_grama(x: float, z: float, sorte: float) -> float:
 			if c.r > 0.12 + sorte * 0.25: # estrada (a borda fica rala, não reta)
 				return NAN
 			mapa_hoje = c.b > 0.5
+			praia = c.a > 0.75
 	if mapa_hoje:
 		if m.peso_vila(x, z) > 0.08 + sorte * 0.5 or m.fora_do_plano(x, z): # o capim fica ralo até a terra, sem linha reta
 			return NAN
@@ -422,7 +483,7 @@ func _chao_de_grama(x: float, z: float, sorte: float) -> float:
 			return NAN
 	else:
 		var hm: float = T.altura_mundo(x, z)
-		if hm < 1.7: # areia da praia e beira do mar (terreno_mundo.gdshader praia)
+		if hm < (1.7 if praia else 0.05): # areia da praia e beira do mar (terreno_mundo.gdshader praia)
 			return NAN
 		# encosta de pedra: o chão do mundo vira cascalho e rocha (terreno_mundo.gdshader pr)
 		var gx: float = T.altura_mundo(x + 1.5, z) - T.altura_mundo(x - 1.5, z)
@@ -631,15 +692,16 @@ func _sinal_lote(L: Dictionary) -> int:
 
 # ---------- montar e soltar os quadrados ----------
 
-func _mostrar(k: Vector2i, capim: PackedFloat32Array, sam: PackedFloat32Array, sig: float, L := 0) -> void:
+func _mostrar(k: Vector2i, capim: PackedFloat32Array, sam: PackedFloat32Array, sig: float, L := 0, flor := PackedFloat32Array()) -> void:
 	if _vivos[L].has(k): # refeito (lote mudou): troca o velho pelo novo
 		_soltar(k, L)
 	_refazer[L].erase(k)
 	_sig[L][k] = sig
 	if L == 1:
-		_vivos[L][k] = [_instancia(_malha_longe, capim), null]
+		_vivos[L][k] = [_instancia(_malha_longe, capim), null, null]
 	else:
-		_vivos[L][k] = [_instancia(_malha_capim, capim), _instancia(_malha_samambaia, sam) if P.sam > 0.0 else null]
+		_vivos[L][k] = [_instancia(_malha_capim, capim), _instancia(_malha_samambaia, sam) if P.sam > 0.0 else null,
+			_instancia(_malha_flor, flor) if P.sam > 0.0 else null]
 
 func _instancia(malha: Mesh, buf: PackedFloat32Array) -> MultiMeshInstance3D:
 	if buf.is_empty():

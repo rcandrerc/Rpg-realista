@@ -8,18 +8,21 @@
 
 const ok = () => typeof process !== 'undefined' && !!process.env?.MUNDO_CACHE && typeof process.getBuiltinModule === 'function';
 
+let conteudo = null; // o que está em shared/, lido uma vez só por processo (não muda no meio)
 function chave(fs, path, crypto, hoje) {
+  return crypto.createHash('sha1').update(String(hoje)).update(conteudo ??= lerPasta(fs, path, crypto)).digest('hex').slice(0, 16);
+}
+function lerPasta(fs, path, crypto) {
   const pasta = path.dirname(new URL(import.meta.url).pathname);
   const h = crypto.createHash('sha1');
-  h.update(String(hoje));
   for (const f of fs.readdirSync(pasta).filter((n) => n.endsWith('.js') || n.endsWith('.json')).sort()) {
     h.update(f); h.update(fs.readFileSync(path.join(pasta, f)));
   }
-  return h.digest('hex').slice(0, 16);
+  return h.digest('hex');
 }
 
 // estado = { nome: objeto } que a montagem mexe (arrays e objetos simples); grade = G
-const TIPOS = { Float32Array, Uint8Array, Int32Array, Uint16Array, Int16Array, Float64Array };
+const TIPOS = { Float32Array, Uint8Array, Int8Array, Int32Array, Uint16Array, Int16Array, Float64Array };
 
 /** Lê do disco: devolve G (e já pôs de volta o estado de fora) ou null. */
 export function lerMundo(estado, hoje) {
@@ -78,21 +81,21 @@ export function gravarMundo(G, estado, hoje) {
 let pasta0 = null; // a chave desta rodada (o conteúdo de shared/ não muda no meio)
 /** Uma conta pesada da abertura que só depende do que está em shared/ (as árvores sorteadas das matas, ~3 s): com
  *  MUNDO_CACHE lê do disco o resultado gravado; sem ela (servidor, app, navegador) só faz a conta. O resultado tem que ser
- *  dado simples (listas e objetos de números e textos), e a conta não pode mexer em nada fora dela. */
+ *  dado simples (listas, listas de números do JS e objetos de números e textos), e a conta não pode mexer em nada fora dela. */
 export function emDisco(nome, conta) {
   if (!ok()) return conta();
   let arq = null;
   try {
     const fs = process.getBuiltinModule('node:fs'), path = process.getBuiltinModule('node:path');
     pasta0 ??= chave(fs, path, process.getBuiltinModule('node:crypto'), '');
-    arq = path.join(process.env.MUNDO_CACHE, `${nome}-${pasta0}.json`);
-    if (fs.existsSync(arq)) return volta(JSON.parse(fs.readFileSync(arq, 'utf8')));
+    arq = path.join(process.env.MUNDO_CACHE, `${nome}-${pasta0}.v8`);
+    if (fs.existsSync(arq)) return process.getBuiltinModule('node:v8').deserialize(fs.readFileSync(arq)); // o formato do próprio V8 (26/12): guarda -0, NaN e undefined, e lê em ~1/4 do tempo do JSON
   } catch (e) { console.warn(`mundo-cache: não leu ${nome}, faz a conta de novo:`, e.message); }
   const r = conta();
   try {
     const fs = process.getBuiltinModule('node:fs');
     fs.mkdirSync(process.env.MUNDO_CACHE, { recursive: true });
-    fs.writeFileSync(`${arq}.${process.pid}`, JSON.stringify(copiar(r)));
+    fs.writeFileSync(`${arq}.${process.pid}`, (copiar(r), process.getBuiltinModule('node:v8').serialize(r))); // copiar: só confere (função, Map e Set param aqui)
     fs.renameSync(`${arq}.${process.pid}`, arq);
   } catch (e) { console.warn(`mundo-cache: não gravou ${nome}:`, e.message); }
   return r;
@@ -105,6 +108,7 @@ function copiar(v) {
   if (typeof v === 'function') throw new Error('função no estado do mundo');
   if (Array.isArray(v)) return v.map(copiar);
   if (v && typeof v === 'object') {
+    if (ArrayBuffer.isView(v) && TIPOS[v.constructor.name]) return { $t: v.constructor.name, b: Buffer.from(v.buffer, v.byteOffset, v.byteLength).toString('base64') };
     if (ArrayBuffer.isView(v) || v instanceof Map || v instanceof Set) throw new Error('tipo que a cópia não guarda no estado');
     return { $o: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copiar(x)])) };
   }
@@ -115,6 +119,7 @@ function volta(v) {
   if (v && typeof v === 'object') {
     if (v.$u) return undefined;
     if ('$n' in v) return Number(v.$n);
+    if (v.$t) { const b = Buffer.from(v.b, 'base64'), T = TIPOS[v.$t], c = new T(b.length / T.BYTES_PER_ELEMENT); new Uint8Array(c.buffer).set(b); return c; }
     return Object.fromEntries(Object.entries(v.$o).map(([k, x]) => [k, volta(x)]));
   }
   return v;

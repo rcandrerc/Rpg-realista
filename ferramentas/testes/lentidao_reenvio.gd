@@ -51,6 +51,18 @@ func _initialize() -> void:
 	for i in 60:
 		L._guardar_recente({"min": i})
 	ok(L._recentes.size() == L.REENVIO_MAX, "guarda no máximo %d" % L.REENVIO_MAX)
+	# o pior quadro por pedaço (25/12): cada pedaço do quadro que acabou fica em _seg_ult, e o desenho (qfim) conta até o
+	# começo do quadro seguinte
+	L._seg_nos_ini()
+	OS.delay_usec(2000)
+	L._seg_nos_fim()
+	L._seg_fila_fim()
+	OS.delay_usec(1000)
+	L._seg_desenho()
+	OS.delay_usec(4000)
+	L._seg_nos_ini()
+	var u: PackedInt64Array = L._seg_ult
+	ok(u[1] >= 2000 and u[3] >= 1000 and u[4] >= 4000 and u[4] < 4000 + 50000, "pedaços do quadro: nós %d, antes do desenho %d, desenho %d µs" % [u[1], u[3], u[4]])
 	L.free()
 	m.free()
 	print("LENTIDAO_REENVIO falhas=", falhas)

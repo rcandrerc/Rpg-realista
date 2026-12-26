@@ -45,9 +45,10 @@ O runner roda uma de cada vez; os freios garantem que o jogo não trava enquanto
 
 ## Modelos prontos (quando a máquina do GitHub não roda)
 
-Exportar os modelos (Chromium com WebGL por software) no runner ARM não dá: passou de 50 min e derrubou o
-runner por falta de memória (2026-11-05). O `apk.yml` exporta numa máquina do GitHub (job `modelos`). Se ela
-não roda (cota ou limite de gasto do Actions), o job `modelos-prontos` pega os modelos do ramo
+Exportar os modelos (Chromium com WebGL por software) no runner ARM dá desde 25/12: ~4 min, com 7 GB de memória livres
+(antes passava de 50 min; o que pesava era o canvas 2D na placa de vídeo simulada, agora desligado em `gerar-modelos.mjs`).
+Os modelos saem iguais aos do GitHub. O job `modelos` do `apk.yml` segue a regra dos outros: repositório público, GitHub;
+privado ou `maquina=oracle`, Oracle. Se ele falha, o job `modelos-prontos` pega os modelos do ramo
 **`modelos-prontos`**, feito numa máquina comum (x86):
 
 1. Exporte os modelos do commit da main e do commit do último build que deu certo (o que o cache tem), com
@@ -79,7 +80,7 @@ máquina de builds (`instalar-vagas.sh`, precisa de root uma vez):
 |---|---|---|
 | testes, scripts-godot, idioma, motor-teste, cecilia-conversas | vaga `aethra-testes` (`RUNNER_TESTES`); sem ela, o runner dos builds | GitHub |
 | robo, robo-celular, robo-celular-real | vaga `aethra-robo` (`RUNNER_ROBO`); sem ela, **não roda** | GitHub |
-| apk.yml job `modelos` (Chromium) | GitHub (no ARM passou de 50 min e derrubou o runner) | GitHub |
+| apk.yml job `modelos` (Chromium) | vaga dos builds (~4 min no ARM, desde 25/12) | GitHub |
 
 Mobs, Cecília e Dário rodam no servidor do jogo (outra máquina) e não usam o GitHub Actions.
 
@@ -95,6 +96,14 @@ Mobs, Cecília e Dário rodam no servidor do jogo (outra máquina) e não usam o
 - Vagas abertas com `ferramentas/runner/cloudshell-vagas.sh` no Cloud Shell da Oracle (código de registro do GitHub
   na linha; o André aperta Enter). A instalação pesa na máquina e o PC na nuvem pode cair um instante; se o Bastion
   `vagastemp` sobrar, apague: `oci bastion bastion list -c "$OCI_TENANCY" --all` e `oci bastion bastion delete`.
+
+## Só o que mudou antes do update, o resto no fundo (26/12, desligado até fechar o repositório)
+
+Com o repositório privado e a variável `TESTES_RELACIONADOS=sim`, a verificação do PR roda só os testes do que mudou e do
+que depende dele (até 30 s cada; `ferramentas/ci/relacionados.mjs`), e todos rodam depois do merge no `testes-fundo.yml`.
+Os testes do app no motor seguem a mesma regra (`testes-godot.mjs --mudou`); o resto roda no `scripts-godot.yml` da main, na vaga do fundo.
+Para ligar: 1) instalar a vaga do fundo uma vez, como as outras (`VAGAS=fundo`); 2) variáveis `RUNNER_FUNDO=aethra-fundo` e
+`TESTES_RELACIONADOS=sim`; 3) rodar o `testes-fundo.yml` uma vez à mão, para gravar a cobertura (sem ela roda tudo).
 
 ## Vaga só da atualização e fila por job (2026-11-18)
 
@@ -158,3 +167,9 @@ external contributors"), e o passo 2 só entra depois disso.
 
 **Falha na assinatura com a chave existindo** (arquivo estragado ou sem permissão): o job cai de propósito e nada
 publica. Cliente e servidor ficam juntos na versão anterior e o job vermelho aparece na ronda das 9h.
+
+## Máquina lenta ou disco cheio (25/12)
+
+Disco de 45 GB, com uns 6 GB livres. Build cancelado à força (`force-cancel`) deixa Godot e Java rodando até acabar com a
+memória: prefira o cancelamento comum; se precisar, encerre os processos pelo `GITHUB_RUN_ID` de cada um (`/proc/<pid>/environ`).
+Com menos de 3 GB livres o `guardado.sh` não guarda as pastas do pacote. Todos os testes juntos não terminam em 90 min nela.

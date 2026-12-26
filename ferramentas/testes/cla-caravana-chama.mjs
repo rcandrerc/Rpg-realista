@@ -36,6 +36,8 @@ ok(pedidos.some((r) => ['ferro', 'cobre', 'lenha', 'couro'].includes(r) && FERRA
 // 1) com material e carrinho, recrutas longe: chama e sai
 for (const [k, q] of Object.entries(FERRAMENTAS_FAZENDA.carrinho.custo)) guardar(b, { k, n: q });
 guardar(b, { k: 'lenha', n: 400 }); guardar(b, { k: 'tecido', n: 20 }); guardar(b, { k: 'carvao', n: 20 }); guardar(b, { k: 'couro', n: 80 }); guardar(b, { k: 'carne', n: 20 }); // pack do lado Geada (Bráulio)
+// líder dentro da dungeon: a caravana não sai (simulado de 2026-12-26: saía e ele ficava preso lá até o tempo da dungeon acabar)
+E.carT = 0; L.corrida = 'crX'; ok(s.caravanaClaNpc(C, E, L, ctxs()) === false && /ocupado/.test(E.carNao || '') && !E.carChama, `líder na dungeon: sem caravana (${E.carNao})`); L.corrida = null;
 E.carT = 0;
 ok(s.caravanaClaNpc(C, E, L, ctxs()) === false && /chamando/.test(E.carNao || ''), `recrutas longe: o líder chama (${E.carNao})`);
 ok(E.carChama > s.tempo && E.ordensT === 0, 'pediu as ordens já');

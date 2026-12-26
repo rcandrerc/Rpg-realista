@@ -25,7 +25,8 @@ const mochila = Array(40).fill(null); mochila[0] = { k: 'carrinho', n: 1 }; moch
 // Juncal, a uns 60 m dele, como se tivesse vindo da Clareira (a pé seriam 540 m)
 import { alturaMundo } from '../../shared/mundo.js';
 import { gradeDoMundo } from '../../shared/relevo.js';
-const POS0 = { x: 110, z: 545 }; POS0.y = +alturaMundo(gradeDoMundo(), POS0.x, POS0.z).toFixed(2); // mapa novo (2026-12-23): o Pedrão fica no Juncal (59, 590)
+// 26/12: começa na mesma rota, já perto do portão do pátio (era 110, 545: 70 s andando, em volta do pátio)
+const POS0 = { x: 30, z: 570 }; POS0.y = +alturaMundo(gradeDoMundo(), POS0.x, POS0.z).toFixed(2); // mapa novo (2026-12-23): o Pedrão fica no Juncal (59, 590)
 contas.salvarProgresso(a.conta.id, { nivel: 20, ouro: 100, mochila, pack: { k: 'lenha', ox: 20, oz: 10, mo: 'm_lenha' }, pos: { ...POS0, ry: 0 } });
 const sessao = a.sessao;
 contas.db.close();
@@ -48,11 +49,11 @@ s.onMessage('leveMapa', (d) => { s.mapa = d; });
 s.onMessage('*', () => {});
 const eu = () => s.fotos.at(-1)?.eu;
 const avisos = () => s.ev.filter((e) => e.t === 'aviso').map((e) => e.texto);
-// vai até (x, z) e espera chegar; devolve a maior velocidade média (m/s) em trechos de 2 s
-async function ir(x, z, nome, max = 120) {
+// vai até (x, z) e espera chegar (ou até basta(), quando já deu para conferir); devolve a maior velocidade média (m/s) em trechos de 2 s
+async function ir(x, z, nome, max = 120, basta = () => false) {
   s.ev.length = 0; s.send('leveIr', { x, z, nome });
   let vel = 0, ant = eu(), t = Date.now();
-  for (let i = 0; i < max * 2 && !s.ev.some((e) => e.t === 'leveRota' && (e.chegou || (e.texto && !e.pontos.length))); i++) {
+  for (let i = 0; i < max * 2 && !s.ev.some((e) => e.t === 'leveRota' && (e.chegou || (e.texto && !e.pontos.length))) && !basta(); i++) {
     await esperar(500);
     if (Date.now() - t < 2000) continue;
     const e2 = eu(); vel = Math.max(vel, Math.hypot(e2[0] - ant[0], e2[1] - ant[1]) / ((Date.now() - t) / 1000)); ant = e2; t = Date.now();
@@ -96,7 +97,8 @@ try {
   await esperar(1200);
   ok(s.pk.car.onde === 2, 'dirigindo');
   const [xa, za] = eu();
-  const r2 = await ir(joca.x, joca.z + 3, 'Seu Joca', 90);
+  // 26/12: eram sempre 90 s parado olhando o carrinho andar (o Joca fica longe); longe 22 m e com 20 m de combustível gastos já confere tudo
+  const r2 = await ir(joca.x, joca.z + 3, 'Seu Joca', 90, () => Math.hypot(eu()[0] - xa, eu()[1] - za) > 22 && s.pk.car.comb < comb0 - 20);
   const andou = Math.hypot(eu()[0] - xa, eu()[1] - za);
   ok(andou > 20 && s.pk.car.comb < comb0 - 15, `andou de carrinho ${Math.round(andou)} m e gastou combustível (${comb0} -> ${s.pk.car.comb}) ${r2.txt}`);
   ok(r2.vel < 3.3, `na velocidade do carrinho (${Math.round(r2.vel * 10) / 10} m/s)`);

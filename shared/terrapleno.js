@@ -185,17 +185,25 @@ export function cortarEstrada(G, ed, pts, bases = []) {
   for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
   const i0 = Math.max(0, Math.ceil((x0 - T.borda - G.x0) / G.passo)), i1 = Math.min(G.nx - 1, Math.floor((x1 + T.borda - G.x0) / G.passo));
   const j0 = Math.max(0, Math.ceil((z0 - T.borda - G.z0) / G.passo)), j1 = Math.min(G.nz - 1, Math.floor((z1 + T.borda - G.z0) / G.passo));
+  // os pedaços da estrada em números, com a caixa de cada um mais a borda: ponto fora da caixa está a borda m ou mais dele e não
+  // entra na conta (26/12: eram ~60 pedaços por ponto da grade, a maior parte da abertura das bases)
+  const n = pts.length - 1, S = new Float64Array(n * 9);
+  for (let s = 0; s < n; s++) {
+    const a = pts[s], b = pts[s + 1], vx = b[0] - a[0], vz = b[1] - a[1], M = T.borda + 0.001;
+    S.set([a[0], a[1], vx, vz, vx * vx + vz * vz, Math.min(a[0], b[0]) - M, Math.max(a[0], b[0]) + M, Math.min(a[1], b[1]) - M, Math.max(a[1], b[1]) + M], s * 9);
+  }
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const k = j * G.nx + i, o = alturaOrigGrade(k);
     if (o < AREIA || (G.rio && G.rio[k] > 0) || G.estrada[k] >= 1) continue; // a estrada do mundo fica como está (a da base chega na altura dela)
     const px = G.x0 + i * G.passo, pz = G.z0 + j * G.passo;
     if (bases.some((b) => Math.abs(px - b[0]) <= (b[2] || T.meio) && Math.abs(pz - b[1]) <= (b[2] || T.meio))) continue; // dentro do platô
     let best = Infinity, by = 0;
-    for (let s = 1; s < pts.length; s++) {
-      const a = pts[s - 1], b = pts[s], vx = b[0] - a[0], vz = b[1] - a[1], L = vx * vx + vz * vz;
-      const t = L ? Math.max(0, Math.min(1, ((px - a[0]) * vx + (pz - a[1]) * vz) / L)) : 0;
-      const d = Math.hypot(px - a[0] - t * vx, pz - a[1] - t * vz);
-      if (d < best) { best = d; by = a[2] + (b[2] - a[2]) * t; }
+    for (let s = 0, q = 0; s < n; s++, q += 9) {
+      if (px < S[q + 5] || px > S[q + 6] || pz < S[q + 7] || pz > S[q + 8]) continue;
+      const ax = S[q], az = S[q + 1], vx = S[q + 2], vz = S[q + 3], L = S[q + 4];
+      const t = L ? Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / L)) : 0;
+      const d = Math.hypot(px - ax - t * vx, pz - az - t * vz);
+      if (d < best) { best = d; by = pts[s][2] + (pts[s + 1][2] - pts[s][2]) * t; }
     }
     if (best >= T.borda) continue;
     const w = best <= T.larg ? 1 : 1 - sv((best - T.larg) / (T.borda - T.larg)), cur = ed.has(k) ? ed.get(k) : o;

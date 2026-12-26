@@ -17,6 +17,7 @@ import { dentroDoMapa } from './mapa.js';
 import { terraNoPonto } from './terra-nova.js';
 import { foraDaGrade } from './simulacao.js'; // o navio destravado não sai da grade do mundo (o mar fica fora do mapa andável)
 import { motivoLibera, zonaFechadaEm } from './historia.js'; // progressão (André 2026-11-10)
+import { raioCidade } from './cidade.js'; // até onde vai a terra da cidade (o palete da beira)
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const PIER_SEM_CARRINHO = 'Carrinho não entra no cais: deixe ele em terra, antes dos frades, e vá a pé até o navio.';
@@ -331,6 +332,8 @@ export const Transporte = {
     const j = this.jogadores.get(id); if (!j || j.morto || j.criando || !m) return;
     const p = j.prog, aviso = (texto) => this.evento({ t: 'aviso', para: id, texto }), agora = Date.now();
     const pronto = () => { j.progSujo = true; this.avisarProg(j); };
+    // planando (ou caindo do planador) não põe pack nas costas: com pack não se plana (André 2026-12-26)
+    if (['fazer', 'pegar', 'tirar_carrinho', 'tirar_porao'].includes(m.acao) && this.tempo - (j.planoT ?? -1e9) < 0.5) return aviso('Pouse primeiro');
     // fazer: a barrinha de criar (j.fabrica, igual a qualquer criação, André 2026-11-12) carrega e o pack sai no fim
     // (passoFabrica chama fazerPackUm, que confere tudo de novo). "Parar" na barrinha cancela sem gastar nada.
     if (m.acao === 'fazer') {
@@ -398,7 +401,7 @@ export const Transporte = {
       if (j.veiculo === 'carrinho') return aviso('Desça do carrinho primeiro');
       const g = this.packsChao.find((o) => o.g === m.g); if (!g || Math.hypot(g.x - j.x, g.z - j.z) > (g.fica ? PALETE.janela : PR.pegar + 0.5)) return; // palete: pela janela dele, de perto do grupo
       if (!this.podePegarPack(j, g)) return aviso('Esse pack está no palete de outro clã: só o clã dono pega');
-      if (!g.fica && naBaseSegura(g.x, g.z) && (g.ra || 'chama') !== this.racaDe(j)) return aviso('Esse pack está dentro de uma cidade: a outra raça não pega');
+      // largado fora do palete qualquer um pega, até dentro da cidade (André 2026-12-26: "pode pegar até outro clã inimigo")
       this.packsChao.splice(this.packsChao.indexOf(g), 1);
       p.pack = packValido(g); j.montado = null;
       // pack da outra raça (caiu de um bot da emboscada ou de um inimigo): roubado, paga mais; o seu de volta não é
@@ -454,8 +457,8 @@ export const Transporte = {
   // construir), fora do limite MAX_CHAO. Pack no palete não some (nem pelo tempo, nem no reinício: tabela mundo 'packs_base'); qualquer um
   // que chegar pega (a base não é zona segura). Palete desmontado: o que estava em cima vira pack comum (30 min).
   naTerraCla(x, z) {
-    const R = CLA.base.pegada;
-    for (const B of Object.values(this.basesCla || {})) if (Math.abs(B.x - x) < R && Math.abs(B.z - z) < R && Math.hypot(B.x - x, B.z - z) < R) return B.k;
+    // a terra da cidade grande passa da pegada antiga (44 m): o palete da beira também guarda (2026-12-26)
+    for (const B of Object.values(this.basesCla || {})) { const R = Math.max(CLA.base.pegada, B.cidade ? raioCidade(B) : 0); if (Math.abs(B.x - x) < R && Math.abs(B.z - z) < R && Math.hypot(B.x - x, B.z - z) < R) return B.k; }
     return null;
   },
   // a chave da base do clã de j ('j' + conta do líder ou 'n' + id do clã bot): o líder (jogador ou bot) e os recrutas
@@ -557,6 +560,7 @@ export const Transporte = {
       if (k === 'carrinho' && this.carrinhoFora(j)) return this.veiculo(id, { acao: 'recolher' }); // o travado na mochila: volta
       if (k === 'navio' && this.navioFora(j)) return this.veiculo(id, { acao: 'recolher_navio' });
       if (j.veiculo) return aviso('Desça primeiro');
+      if (this.naDungeon(j)) return aviso(this.motivoSemMontaria(j)); // André 2026-12-26
       // sem lugar escolhido: o carrinho vai na frente do herói; barco e navio na água funda mais perto (até 6 m)
       const precisa = k === 'carrinho' ? null : V[k].fundo, q = num(m.x) && num(m.z) ? { x: m.x, z: m.z }
         : precisa == null ? { x: j.x + Math.sin(j.ry) * 1.6, z: j.z + Math.cos(j.ry) * 1.6 }
@@ -587,7 +591,7 @@ export const Transporte = {
         if (fundoAgua(x, z) < V.barquinho.fundo) return aviso('Chegue na beira da água pra usar o barquinho');
         tirarVeiculo(p, 'barquinho'); j.veiculo = 'barquinho'; j.montado = null; j.x = x; j.z = z; j.y = AGUA.nivel;
         this.evento({ t: 'veiculo', para: id, acao: 'subiu', k, x: r2(x), z: r2(z), ry: r2(ry) });
-        aviso('No barquinho! Pra descer, chegue na margem e toque no botão do barco.');
+        aviso('No barquinho! Pra descer, toque no botão do barco (longe da margem você sai nadando).');
       } else if (k === 'navio') {
         if (p.navio?.chao) return aviso('Você já tem um navio na água');
         if (fundoAgua(x, z) < V.navio.fundo) return aviso('Chegue na beira de água funda pra colocar o navio');
@@ -598,6 +602,7 @@ export const Transporte = {
     }
     if (m.acao === 'subir') {
       if (j.veiculo) return;
+      if (this.naDungeon(j)) return aviso(this.motivoSemMontaria(j)); // o carrinho parado lá em cima também não (a distância é só no plano)
       if (m.k === 'carrinho') {
         const c = p.carrinho; if (!c?.chao || Math.hypot(c.chao.x - j.x, c.chao.z - j.z) > C.perto + 0.5) return aviso('Chegue perto do carrinho');
         if (c.quebrado) return aviso('O carrinho está quebrado. Toque nele pra consertar.');
@@ -638,15 +643,15 @@ export const Transporte = {
     if (m.acao === 'descer') {
       const k = j.veiculo; if (!k) return;
       // onde o herói pisa depois (o celular acha a margem; aqui só conferimos que é terra perto)
-      let sx = num(m.x) ? m.x : j.x, sz = num(m.z) ? m.z : j.z;
-      if (k !== 'carrinho' && !(num(m.x) && num(m.z))) { // a margem mais perto (terra firme)
-        const q = acharPonto(j, (a, b) => fundoAgua(a, b) <= 0.05, k === 'navio' ? V.navio.cabe + 3 : 4);
-        if (!q) return aviso('Chegue mais perto da margem pra descer');
-        sx = q.x; sz = q.z;
-      }
+      let sx = num(m.x) ? m.x : j.x, sz = num(m.z) ? m.z : j.z, nado = false;
       if (k !== 'carrinho') {
-        if (Math.hypot(sx - j.x, sz - j.z) > (k === 'navio' ? V.navio.cabe + 3 : 4)) return aviso('Chegue mais perto da margem pra descer');
-        if (fundoAgua(sx, sz) > AGUA.peito - 0.3) return aviso('Chegue mais perto da margem pra descer');
+        let q = null; // a margem mais perto (terra firme)
+        if (!(num(m.x) && num(m.z)) && (q = acharPonto(j, (a, b) => fundoAgua(a, b) <= 0.05, k === 'navio' ? V.navio.cabe + 3 : 4))) { sx = q.x; sz = q.z; }
+        const longe = (!(num(m.x) && num(m.z)) && !q) || Math.hypot(sx - j.x, sz - j.z) > (k === 'navio' ? V.navio.cabe + 3 : 4) || fundoAgua(sx, sz) > AGUA.peito - 0.3;
+        if (longe) {
+          if (k !== 'barquinho') return aviso('Chegue mais perto da margem pra descer');
+          sx = j.x; sz = j.z; nado = true; // André 2026-12-26: o barquinho se desmonta no meio da água, e o herói sai nadando
+        }
       }
       if (k === 'barquinho' && p.mochila.indexOf(null) < 0) return aviso('Mochila cheia: libere um lugar pra guardar o barquinho');
       if (k === 'carrinho') p.carrinho.chao = this.vagaCarrinho(j.x, j.z) || { x: r2(j.x), z: r2(j.z), ry: r2(j.ry) }; // a vaga do cais: encaixa
@@ -654,7 +659,7 @@ export const Transporte = {
       else if (k === 'barquinho') guardarVeiculo(p, 'barquinho');
       j.veiculo = null;
       if (k !== 'carrinho') { j.x = sx; j.z = sz; }
-      this.evento({ t: 'veiculo', para: id, acao: 'desceu', k, x: r2(j.x), z: r2(j.z) });
+      this.evento({ t: 'veiculo', para: id, acao: 'desceu', k, x: r2(j.x), z: r2(j.z), ...(nado ? { nado: 1 } : {}) });
       return pronto();
     }
     // recolher (Quimera, André 2026-11-09): tocar no carrinho travado na mochila traz ele de volta de qualquer distância;
@@ -858,6 +863,22 @@ export const Transporte = {
     if (this.navioFora(j) && contar(p.mochila, 'navio') < 1 && guardarVeiculo(p, 'navio')) { j.progSujo = true; this.avisarProg(j); }
     if (p.barcoFora !== 1 || j.veiculo) return;
     if (guardarVeiculo(p, 'barquinho')) { delete p.barcoFora; j.progSujo = true; this.avisarProg(j); this.evento({ t: 'aviso', para: j.id, texto: 'O barquinho voltou para a mochila' }); }
+  },
+  // por que não pode montar nem planar agora ('' = pode), igual para jogador e bot (André 2026-12-26): na dungeon nada de
+  // montaria, planador nem carrinho; com pack nas costas nada de montaria nem planador (o carrinho pode)
+  motivoSemMontaria(j) {
+    if (this.naDungeon(j)) return 'Na dungeon não dá pra usar montaria, planador nem veículo';
+    if (j.prog?.pack) return 'Com pack nas costas não dá pra montar nem planar. Use o carrinho!';
+    return '';
+  },
+  // vai entrar na dungeon dirigindo: o carrinho fica estacionado lá fora, onde ele está, com os packs
+  estacionarNaEntrada(j) {
+    const k = j.veiculo; if (!k) return;
+    this.saiuComVeiculo(j);
+    if (j.bot) return;
+    this.evento({ t: 'veiculo', para: j.id, acao: 'desceu', k, x: r2(j.x), z: r2(j.z) });
+    if (k === 'carrinho') this.evento({ t: 'aviso', para: j.id, texto: 'O carrinho ficou estacionado do lado de fora da dungeon' });
+    this.avisarProg(j);
   },
   // por que não pode teleportar / montar agora ('' = pode)
   motivoCarga(j) {
@@ -1195,14 +1216,14 @@ export const Transporte = {
   // ATRACA.solta.longe m) e sem recruta com ordem de pack para ele há ATRACA.solta.min minutos, com o cais cheio (nenhuma
   // outra vaga livre), sai da vaga e fica ancorado na água do lado. Nunca vai para a mochila. Uma vez por segundo.
   soltarVagaParada(j) {
-    const n = j.prog.navio, A = n?.chao && this.atracado(n.chao); if (!A || !A.pente) { delete j.vagaParadaT; return; }
+    const n = j.prog.navio, A = n?.chao && this.atracado(n.chao); if (!A || !A.pente) { j.vagaParadaT = undefined; return; }
     const q = n.chao, perto = !j.morto && Math.hypot(j.x - q.x, j.z - q.z) <= ATRACA.solta.longe;
     const ordem = (this.amigosIa || []).some((x) => x.amiga?.ia?.packOrdem?.para === j.id);
-    if (perto || ordem) { delete j.vagaParadaT; return; }
+    if (perto || ordem) { j.vagaParadaT = undefined; return; }
     j.vagaParadaT ??= this.tempo; // no corpo, não no progresso (o tempo do servidor recomeça a cada reinício)
     if (this.tempo - j.vagaParadaT < ATRACA.solta.min * 60) return;
     if (this.atracas().some((B) => B.cais === A.cais && B !== A && this.atracaLivre(B, null))) return; // tem vaga livre: não precisa
-    if (this.ancorarFora(j)) { delete j.vagaParadaT; this.evento({ t: 'aviso', para: j.id, texto: `Seu mercante ficou ${ATRACA.solta.min} min parado sem ninguém na vaga ${A.n} do cais cheio: saiu da vaga e ficou ancorado do lado.` }); }
+    if (this.ancorarFora(j)) { j.vagaParadaT = undefined; this.evento({ t: 'aviso', para: j.id, texto: `Seu mercante ficou ${ATRACA.solta.min} min parado sem ninguém na vaga ${A.n} do cais cheio: saiu da vaga e ficou ancorado do lado.` }); }
   },
   // carrinho parado perto da vaga de algum cais: encaixa nela
   vagaCarrinho(x, z) {
@@ -1234,7 +1255,30 @@ export const Transporte = {
   },
   // o cais em que (x, z) está (ou null)
   caisEm(x, z, folga = 0) {
-    return (this.mapa.cais || []).find((c) => { const ox = x - c.x, oz = z - c.z, u = ox * Math.sin(c.ry) + oz * Math.cos(c.ry), v = ox * Math.cos(c.ry) - oz * Math.sin(c.ry); return Math.abs(u) <= c.d / 2 + folga && Math.abs(v) <= c.w / 2 + folga; }) || null;
+    return (this.mapa.cais || []).find((c) => { const ox = x - c.x, oz = z - c.z, R = (c.d + c.w) / 2 + 2 * folga + 1; if (Math.abs(ox) > R || Math.abs(oz) > R) return false; // longe: sem a conta do giro
+      const u = ox * Math.sin(c.ry) + oz * Math.cos(c.ry), v = ox * Math.cos(c.ry) - oz * Math.sin(c.ry); return Math.abs(u) <= c.d / 2 + folga && Math.abs(v) <= c.w / 2 + folga; }) || null;
+  },
+  // por onde o bot rema quando o cais em T fica no caminho (simulado de guerra 26/12: 3 h parado de barquinho no canto entre a
+  // barra e um dente do cais de Vael; o contornarCais desliza na barra, mas o dente fecha). No espaço do cais (u para o mar, v
+  // para o lado): sai de entre os dentes, vai pela ponta da barra e só então segue. null = caminho livre, vai reto
+  rumoBarco(j, x, z) {
+    const B = CAIS_PENTE.barra, meio = B.u + B.larg / 2, dentes = B.u + B.larg + CAIS_PENTE.dente.comp, F = 3, lado = B.meia + F * 1.5;
+    for (const b of this.mapa.cais || []) {
+      if (b.parte !== 'barra' || Math.hypot(j.x - b.x, j.z - b.z) > B.meia + 40) continue;
+      const c = this.mapa.cais.find((k) => k.id === b.de); if (!c) continue;
+      const dx = Math.sin(c.ry), dz = Math.cos(c.ry), ponto = (u, v) => ({ x: c.x + dx * u + dz * v, z: c.z + dz * u - dx * v });
+      const U = (px, pz) => (px - c.x) * dx + (pz - c.z) * dz, W = (px, pz) => (px - c.x) * dz - (pz - c.z) * dx;
+      const u = U(j.x, j.z), v = W(j.x, j.z), p = U(x, z), q = W(x, z);
+      if (this.caisEm(x, z, 0.5)?.de === c.id || (u > meio) === (p > meio)) continue; // o alvo é o próprio cais, ou é do mesmo lado
+      const naFace = (f) => v + (q - v) * Math.max(0, Math.min(1, (f - u) / (p - u))), v1 = naFace(B.u - 1), v2 = naFace(dentes + 1);
+      if (Math.min(Math.abs(v1), Math.abs(v2)) > B.meia + F / 2 && v1 * v2 > 0) continue; // a linha passa por fora da ponta (olha a barra inteira, com os dentes)
+      const s = (u > meio && p < meio ? v + q : v) >= 0 ? 1 : -1; // do lado da praia o tronco do cais fecha o meio: fica no lado em que está
+      const fora = Math.abs(v) > B.meia + F, doMar = u > meio;
+      if (fora) return ponto(doMar ? B.u - F : dentes + F, Math.sign(v) * lado);
+      if (doMar && u < dentes + F / 2) return ponto(dentes + F, v);
+      return ponto(doMar ? dentes + F : B.u - F, s * lado);
+    }
+    return null;
   },
   // por onde o bot anda entre o cais e a terra (André 2026-11-28): reto ele cortava pela água do lado do cais e ficava
   // nadando. No cais indo para a terra: até a raiz. Em terra indo para o navio (ou outro ponto na água) perto de um cais:

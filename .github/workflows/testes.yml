@@ -13,6 +13,8 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # ja-testado.sh: de que PR veio o commit
+  checks: read # e se a verificação dele passou
 
 # Push novo no mesmo PR cancela a verificação velha (antes as duas rodavam até o fim e brigavam por máquina).
 # Na main nunca cancela.
@@ -21,7 +23,27 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # 25/12 (André: fechar o repositório sem estourar a cota): na main, commit igual ao que o PR já testou não roda tudo de
+  # novo. Nenhum teste saiu: diferente em um arquivo que seja, roda inteiro. Ver ferramentas/ci/ja-testado.sh.
+  repetido:
+    if: github.event_name == 'push'
+    runs-on: ${{ github.event.repository.private && (vars.RUNNER_TESTES || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    outputs:
+      sim: ${{ steps.olha.outputs.sim }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          sparse-checkout: ferramentas/ci
+      - id: olha
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "sim=$(bash ferramentas/ci/ja-testado.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+
   fatia:
+    needs: repetido
+    if: always() && needs.repetido.outputs.sim != 'sim'
     # 01/12 (André: "os merges estão cada vez mais demorados"): os 245 testes numa máquina só levavam 20-38 min.
     # Agora vão em 6 fatias de tempo parecido (ferramentas/ci/fatiar.mjs + tempos-testes.json), cada uma numa máquina
     # do GitHub ao mesmo tempo: ~4-5 min. Todos os testes continuam rodando.
@@ -40,12 +62,14 @@ jobs:
         fatia: ${{ fromJSON(github.event.repository.private && '[1]' || '[1,2,3,4,5,6,7,8,9,10,11,12,13,14]') }}
     env:
       TOTAL: ${{ github.event.repository.private && 1 || 14 }}
+      SO_MUDADO: ${{ github.event.repository.private && vars.TESTES_RELACIONADOS == 'sim' }}
       DUNGEON_CLA: desligada # a dungeon diária dos clãs bot (9h-20h de Brasília) não roda nos outros testes; dungeon-cla-bots.mjs liga
       RAID_BOSS: desligada # a raid diária dos bots (20h-22h de Brasília) não roda nos outros testes; raid-boss-bots.mjs liga
       # 24/12 (André: "rodando em 5 minutos no máximo"): cada teste montava o mundo grande de novo ao abrir (12-30 s, mais da
       # metade do tempo da verificação). Com a pasta, monta uma vez e os outros leem do disco (shared/mundo-cache.js);
       # mundo-cache.mjs confere que o lido sai igual ao montado.
       MUNDO_CACHE: /tmp/mundo-cache
+      NODE_COMPILE_CACHE: /tmp/mundo-cache/node # o código já compilado também fica guardado (25/12)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,8 +90,16 @@ jobs:
         run: |
           mkdir -p /tmp/t
           node ferramentas/ci/fatiar.mjs "$TOTAL" "$(( ${{ matrix.fatia }} - 1 ))" > /tmp/t/_lista
+          # Só com o repositório fechado e a variável TESTES_RELACIONADOS=sim (André 26/12: antes do update só o que mudou e o
+          # que depende dele; o resto no fundo, testes-fundo.yml). --orcamento: ~2 min de teste na Oracle; sem ele, 7 updates
+          # seguidos em código que muitos testes rodam faziam fila (medido 26/12: o 7º no ar em 99 min). Sem cobertura guardada ou com erro: todos, como sempre.
+          if [ "$SO_MUDADO" = true ]; then
+            git fetch -q --unshallow origin || true; git fetch -q origin main
+            if node ferramentas/ci/relacionados.mjs "$(git merge-base origin/main HEAD)" HEAD --cobertura "$HOME/.aethra/fundo/cobertura" --max 30 --orcamento 300 > /tmp/t/_so; then mv /tmp/t/_so /tmp/t/_lista; fi
+          fi
           # 900 s por teste (24/12): passo-mais-leve leva 364-450 s sozinho e passava de 600 s com 4 em paralelo numa máquina lenta
-          xargs -P 4 -I{} sh -c 'n=$(basename {} .mjs); s=$(date +%s); timeout 900 node {} > /tmp/t/$n.log 2>&1 || echo {} >> /tmp/t/_falhou1; echo "$(( $(date +%s) - s )) $n" >> /tmp/t/_tempos' < /tmp/t/_lista
+          # a máquina da Oracle (uma fatia só) tem 2 núcleos: 3 de cada vez
+          xargs -P "$([ "$TOTAL" = 1 ] && echo 3 || echo 4)" -I{} sh -c 'n=$(basename {} .mjs); s=$(date +%s); timeout 900 node {} > /tmp/t/$n.log 2>&1 || echo {} >> /tmp/t/_falhou1; echo "$(( $(date +%s) - s )) $n" >> /tmp/t/_tempos' < /tmp/t/_lista
           echo "Mais lentos desta fatia (segundos):"; sort -rn /tmp/t/_tempos | head -n 8
           # tempo de todos (24/12): ferramentas/ci/atualizar-tempos.mjs lê estas linhas dos logs e refaz tempos-testes.json
           echo "::group::Tempo de cada teste"; sort -rn /tmp/t/_tempos | sed "s/^/TEMPO /"; echo "::endgroup::"
@@ -95,11 +127,12 @@ jobs:
 
   # Um resultado só, com o nome de antes ("testes"), para quem confere a verificação antes do merge.
   testes:
-    needs: fatia
+    needs: [repetido, fatia]
     if: always()
     runs-on: ${{ github.event.repository.private && (vars.RUNNER_TESTES || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
     timeout-minutes: 2
     steps:
       - run: |
+          if [ "${{ needs.repetido.outputs.sim }}" = sim ]; then echo "O PR já testou exatamente este conteúdo."; exit 0; fi
           echo "Fatias: ${{ needs.fatia.result }}"
           [ "${{ needs.fatia.result }}" = success ]

@@ -64,6 +64,10 @@ float sombra_pintada(vec2 xz) {
 // compila e o chão some; ronda de 2026-12-05). O ponto no mundo sai do VERTEX no fragment e a estrada (R) e o rio (G)
 // são a cor do vértice, que o fragment já recebe. MediaTek com PowerVR (2026-11-18): o compilador do driver caía
 // (libufwriter, SIGSEGV) com escrita em pedaço de varying (v_pk.xyz = ...): o varying sai inteiro de uma vez.
+// fazendas de plantio (André 2026-12-26: "deveria ser a área mais rica, bonita e fértil"): x, z e raio de cada uma.
+// Dentro delas a grama é mais viva e tem faixas de terra arada escura (mato.gd terra_arada: a mesma conta)
+uniform vec3 fazenda_a = vec3(0.0, 0.0, -1.0);
+uniform vec3 fazenda_b = vec3(0.0, 0.0, -1.0);
 varying vec3 nm;
 void vertex() {
 	nm = NORMAL;
@@ -140,15 +144,38 @@ void fragment() {
 		rocha = pedra_viva(rocha, mundo, incl);
 		rocha *= mix(vec3(0.97, 0.99, 1.02), vec3(1.06, 1.0, 0.9), smoothstep(0.3, 0.7, ruido2));
 	}
+	// a máscara do mundo, lida uma vez só: R = estrada, A = praia (1 perto do mar, 0,5 longe: mascara_mundo.mjs)
+	float est = estrada;
+	float praia_aqui = 1.0;
+	if (com_mascara > 0.5) {
+		vec4 mm = texture(mascara_mundo, (mundo.xz - mascara_area.xy) / mascara_area.zw);
+		est = mm.r;
+		praia_aqui = clamp(mm.a * 2.0 - 1.0, 0.0, 1.0);
+	}
 	vec3 g = mix(grama, grama * vec3(1.08, 1.0, 0.78), smoothstep(0.35, 0.8, hk));
 	// 2026-11-09 (André: "como na estradinha: a grama vai ficando mais clarinha e a faixa em volta cor de terra, uma
 	// prainha"): antes da areia do mar e na beira dos rios a grama clareia (seca, amarelada) numa faixa larga e macia
 	float kc = 1.0 - smoothstep(praia + 0.3, praia + 2.2, mundo.y + (ruido - 0.5) * 1.1);
+	kc *= praia_aqui; // longe do mar o chão baixo é grama viva, não beira de praia (André 2026-12-26)
 	kc = max(kc, smoothstep(0.02, 0.22, rio + (ruido2 - 0.5) * 0.15));
 	g = mix(g, g * vec3(1.22, 1.16, 0.86) + vec3(0.05, 0.04, 0.0), kc * 0.85);
+	float dentro = max(fazenda_a.z - distance(mundo.xz, fazenda_a.xy), fazenda_b.z - distance(mundo.xz, fazenda_b.xy));
+	if (dentro > -8.0) {
+		float fz = smoothstep(-2.0, 14.0, dentro + (ruido - 0.5) * 14.0) * (1.0 - kc);
+		g = mix(g, g * vec3(0.62, 0.86, 0.52), fz);
+		float faixa = sin(mundo.x * 0.19 + sin(mundo.z * 0.13) * 1.6) * 0.5 + sin(mundo.z * 0.23 + sin(mundo.x * 0.11) * 1.9) * 0.5;
+		float kt = smoothstep(0.24, 0.42, faixa + (ruido2 - 0.5) * 0.35) * fz;
+		if (kt > 0.001) {
+			float sulco = 0.5 + 0.5 * sin((mundo.x * 0.8 + mundo.z * 0.6) * 6.2832 / 0.9);
+			// de longe o sulco vira a cor média: sem cintilar
+			sulco = mix(sulco, 0.5, smoothstep(18.0, 45.0, -VERTEX.z));
+			g = mix(g, texture(terra_tex, w / 2.4).rgb * vec3(0.82, 0.66, 0.52) * mix(0.72, 1.1, sulco), kt);
+		}
+	}
 	vec3 c = mix(g, rocha, pr);
 	// praia: faixa de terra/areia que entra na grama em ondas; rente à água (e embaixo dela) a areia molhada escurece
 	float ka = 1.0 - smoothstep(praia - 0.35, praia + 0.25, mundo.y + (ruido - 0.5) * 0.6);
+	ka *= smoothstep(0.25, 0.75, praia_aqui + (ruido2 - 0.5) * 0.3);
 	if (ka > 0.001) {
 		// (revisão do mapa 2026-12-08) a areia_tex é a mesma terra marrom das estradas: a praia e o pátio dos portos
 		// pareciam estrada de terra. Agora só o desenho (brilho) da foto entra, meio apagado, numa cor de areia clara.
@@ -158,8 +185,6 @@ void fragment() {
 		c = mix(c, areia, ka * (1.0 - pr * 0.7));
 	}
 	// estrada de terra batida (shared/mundo.js), com a borda comida pela grama
-	float est = estrada;
-	if (com_mascara > 0.5) est = texture(mascara_mundo, (mundo.xz - mascara_area.xy) / mascara_area.zw).r;
 	// (leveza 2026-11-10) longe da estrada a terra nem é lida (a borda comida chega a no máximo +0,35)
 	if (est + (ruido2 - 0.5) * 0.4 + 0.15 > 0.3) {
 		float ke = smoothstep(0.3, 0.75, est + (ruido2 - 0.5) * 0.4 + (brilho_linear(texture(terra_tex, w / 0.9).rgb).g - 0.4) * 0.25);

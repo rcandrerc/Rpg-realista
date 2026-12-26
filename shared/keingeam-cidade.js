@@ -4,7 +4,7 @@
 // Como o resto do Keingeam, fica FORA do cérebro único: nada aqui usa shared/amiga.js nem regra-bot.js.
 // Quando: nas sessões que a cabeça dele escolheu para 'cidade' ou 'coletar' (shared/keingeam.js escolherAtividade). Na luta
 // e com alguém junto, quem manda é o jogo de caça (shared/keingeam-jogo.js).
-import { KEINGEAM, COLETA, COLETA_DISTANCIA, CIDADE, CLA, FERRAMENTAS_FAZENDA, FORNALHA, GUERRA, LOTE, PAGINA_PRECO, vagasCla } from './dados.js';
+import { KEINGEAM, CACA, COLETA, COLETA_DISTANCIA, CIDADE, CLA, FERRAMENTAS_FAZENDA, FORNALHA, GUERRA, ITENS, LOTE, PAGINA_PRECO, vagasCla } from './dados.js';
 import { terraId } from './rota.js';
 import { contar, profNivel, vigorAgora } from './progresso.js';
 import { faltaObra, motivoPredio, retPredio, raioCidade, portaParaCentro, eraCidade, zonaCidade } from './cidade.js';
@@ -17,9 +17,12 @@ export const KeingeamCidade = {
   // devolve true quando cuidou da cidade neste passo (o jogo de caça fica parado)
   cidadeKeingeam(j, t) {
     const k = this.kein, S = O();
-    if (!S?.ligado || !j.prog.cla || !S.sessoes.includes(k.cab.s.atividade) || this.emCombate(j)) { k.obra = null; return false; }
-    if (j.coleta) return true; // batendo no veio ou na árvore: espera a batida
-    const passo = this.passoCidadeKeingeam(j, t);
+    if (!S?.ligado || !j.prog.cla || this.emCombate(j)) { k.obra = null; return false; }
+    // fora da sessão de cidade só passa para colher o prédio cheio que está perto (cheio ele para de juntar; André 2026-12-25)
+    const sessao = S.sessoes.includes(k.cab.s.atividade), B = sessao ? null : this.baseDe?.(j), C = B && this.cidadeDe?.(B);
+    if (!sessao && (!C || C.gov || dist(B, j) > S.colheLonge || terraId(B.x, B.z) !== terraId(j.x, j.z))) { k.obra = null; return false; }
+    if (sessao && j.coleta) return true; // batendo no veio ou na árvore: espera a batida
+    const passo = sessao ? this.passoCidadeKeingeam(j, t) : this.colherKeingeam(j, B, C, CIDADE.farm.teto);
     if (!passo) { k.obra = null; return false; }
     if (k.obra?.o !== passo.o) { k.obra = { o: passo.o, t }; k.cab.anotar(t, 'cidade', passo.texto); }
     return true;
@@ -52,6 +55,9 @@ export const KeingeamCidade = {
       return { o: 'entregou', texto: 'entregou o material da Casa do Governador' };
     }
     if (!C || (C.gov && !C.gov.fim)) return null; // a Casa do Governador entregue, a obra dela anda sozinha
+    // o que os prédios já juntaram vem antes de cortar árvore e quebrar pedra (André 2026-12-25: "se ele não estiver coletando"):
+    // era o último passo, e com o clã sempre pedindo algo ele nunca chegava lá
+    const colhe = !C.gov && this.colherKeingeam(j, B, C); if (colhe) return colhe;
     // 4) os recrutas primeiro (parte C): vaga aberta = vai ao Recrutador e contrata; quem está sem ordem ganha uma (o que mais
     // falta para o próximo nível do clã). Eles ajudam no resto
     const N = CLA.niveis[(p.cla.nv || 1) + 1], bau = this.bauDoCla?.({ conta: j.conta });
@@ -78,7 +84,7 @@ export const KeingeamCidade = {
       const r = this.subirCla({ nv: p.cla.nv || 1, nvLider: p.nivel | 0, raca: this.racaDe(j), ouro: p.cla.cofre, fontes: [bau?.itens, p.mochila].filter(Boolean), base: B });
       if (!r.falta) { const nv = p.cla.nv || 1; this.cla(K.id, { acao: 'melhorar' }); if ((p.cla.nv || 1) > nv) return { o: 'nivel' + p.cla.nv, texto: `subiu o clã para o Nv ${p.cla.nv}` }; }
     }
-    return this.colherKeingeam(j, B, C);
+    return null;
   },
   // Eras 3 a 5 (parte 4): na zona segura a cidade para na Aldeia. Com todos os prédios da Era prontos e só isso faltando, ele
   // escolhe o lugar mais perto fora dela e muda a cidade pelo botão do jogador (a primeira mudança é grátis; vai tudo junto)
@@ -114,8 +120,8 @@ export const KeingeamCidade = {
     return true;
   },
   // colhe o que os prédios da cidade farmaram (o botão Colher), quando juntou bastante; o útil vai depois para o Baú do Clã
-  colherKeingeam(j, B, C) {
-    const i = C.pr.findIndex((o) => !(o.obra > 0) && (o.ac | 0) >= O().colheMuito); if (i < 0) return null;
+  colherKeingeam(j, B, C, junto = O().colheMuito) {
+    const i = C.pr.findIndex((o) => !(o.obra > 0) && (o.ac | 0) >= junto); if (i < 0) return null;
     if (j.prog.mochila.filter((o) => !o).length < 3) return null;
     const P = C.pr[i], nome = CIDADE.predios[P.t].nome;
     if (this.irPredioKeingeam(j, B, P, 'colhe' + i)) return { o: 'irColher' + i, texto: `vai colher (${nome})` };
@@ -366,6 +372,32 @@ export const KeingeamCidade = {
   // anda até o Baú do Clã da base e, perto, aperta o botão (fn). Com o Armazém pronto o baú fica lá dentro: entra pela porta
   // (CIDADE.dentro do modelo: porta na frente, z) e vai até o baú, como o jogador faz
   // quanto de ouro dele vale pôr agora no cofre (0 = nada): o do próximo nível do clã e o salário
+  // onde ele está e para onde quer ir (25/12: ficou preso entre os prédios e o diário não dizia o destino)
+  lugarKeingeam(j, B) {
+    const k = this.kein, R = j.leveRota, r = (q) => (q ? [Math.round(q.x * 10) / 10, Math.round(q.z * 10) / 10] : null);
+    return { pos: r(j), base: r(B), fim: r(R?.pontos?.at(-1)), prox: (R?.pontos || []).slice(R?.i || 0, (R?.i || 0) + 6).map(r), alvo: k.alvo || null, missao: k.missao || null, campo: k.campo?.id || null, vaga: j.prog.mochila.filter((o) => !o).length };
+  },
+  // retrato dele para o relatório (André 25/12: "ele tá nível 50 e não botou a base no nível 2... tá com algum problema?"): ouro, vigor,
+  // o que o próximo nível do clã pede e quanto já tem, prédios e obras, sessões do dia e o diário do jogo sem as conversas
+  retratoKeingeam() {
+    const k = this.kein, j = k?.j, p = j?.prog || k?.prog, D = k?.cab.s; if (!p) return null;
+    const c = p.cla, B = j && this.baseDe?.(j), C = B && this.cidadeDe?.(B), N = c && CLA.niveis[(c.nv || 1) + 1], bau = this.bauDoCla?.({ conta: K.conta })?.itens;
+    return { online: !!j, onde: j ? this.lugarKeingeam(j, B) : null, nivel: p.nivel | 0, ouro: p.ouro | 0, vigor: Math.floor(vigorAgora(p.vigor)), minerador: profNivel(p.prof?.[COLETA.ferro.prof]), atividade: D.atividade, sessoes: (D.dia?.sessoes || []).map((x) => ({ de: x.de, ate: x.ate, o: x.o })),
+      cla: c ? { nivel: c.nv || 1, cofre: c.cofre | 0, recrutas: (c.m || []).length, pedeOuro: N?.ouro | 0, pede: Object.entries(N?.mat || {}).map(([m, n]) => ({ m, n, bau: contar(bau || [], m), mochila: contar(p.mochila, m) })) } : null,
+      minerio: { bau: contar(bau || [], 'minerio_ferro'), mochila: contar(p.mochila, 'minerio_ferro') },
+      predios: C ? (C.pr || []).map((o) => ({ t: o.t, x: Math.round((B.x + o.lx) * 10) / 10, z: Math.round((B.z + o.lz) * 10) / 10, r: o.r | 0, obra: Math.ceil(o.obra || 0), falta: o.f || null, junto: o.ac | 0 })) : null, era: B ? eraCidade(B) : 0, faltaEra: B ? (this.requisitosEraCidade?.(B) || []).filter((q) => !q[1]).map((q) => q[0]) : [],
+      diario: D.log.filter((l) => !['fala', 'convite', 'evento'].includes(l.o)).slice(-200).map((l) => ({ t: l.t, o: l.o, texto: l.texto })) };
+  },
+  // a cidade dele como ele conta numa conversa (shared/keingeam-dacidade.js): o que falta de verdade para subir, agora
+  cidadeParaConversa() {
+    const j = this.kein?.j, p = j?.prog, c = p?.cla; if (!c) return null;
+    const B = this.baseDe?.(j), C = B && this.cidadeDe?.(B), nv = c.nv || 1, N = CLA.niveis[nv + 1], bau = this.bauDoCla?.({ conta: K.conta })?.itens || [], nome = (m) => (m === 'lenha' ? 'madeira' : (ITENS[m]?.nome || m).toLowerCase());
+    const falta = Object.entries(N?.mat || {}).map(([k, n]) => ({ k, nome: nome(k), n: n - contar(bau, k) - contar(p.mochila, k) })).filter((x) => x.n > 0);
+    const ouro = (N?.ouro | 0) - (c.cofre | 0) - (p.ouro | 0); if (ouro > 0) falta.push({ k: 'ouro', nome: 'ouro', n: ouro });
+    return { cla: c.n, nv, prox: N ? nv + 1 : 0, lider: N?.lider | 0, nivel: p.nivel | 0, base: !!(C && (!C.gov || C.gov.fim)), lugar: B ? this.campoPertoKeingeam(B) : '', falta, obras: (C?.pr || []).filter((o) => o.obra > 0).map((o) => CIDADE.predios[o.t].nome),
+      predios: B ? (this.requisitosEraCidade?.(B) || []).filter((q) => !q[1]).map((q) => (q[4] > 1 ? `mais ${q[4] - q[3]} ${q[2] === 'casa' ? 'casa' : 'casa grande'}${q[4] - q[3] > 1 ? 's' : ''}` : q[0])) : [] };
+  },
+  campoPertoKeingeam(p) { const c = CACA.reduce((m, x) => (dist(x, p) < dist(m, p) ? x : m)); return `${c.nome} (nível ${c.nivel})`; },
   ouroCofreKeingeam(j) {
     const p = j.prog, alvo = (CLA.niveis[(p.cla.nv || 1) + 1]?.ouro | 0) + this.semanaKeingeam(p.cla) * O().semanas, falta = alvo - (p.cla.cofre | 0);
     if (falta <= 0) return 0;

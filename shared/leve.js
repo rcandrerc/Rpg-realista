@@ -6,6 +6,7 @@
 // pago de sempre. Loja, leilão e baú usam as mesmas mensagens do jogo (item, leilao, bau), com as mesmas regras de
 // distância. Para o celular fraco: a cada LEVE.envio s vai uma foto pequena só do que está perto (fotoLeve).
 import { planejarRota, terraId } from './rota.js';
+import { desviarPredios, ROTA_CIDADE } from './rota-cidade.js';
 import { TUNEL, CAVERNA, noTunel, TUNEIS, dentroDaCaverna } from './caverna.js';
 import { LUGARES_MUNDO } from './mundo.js';
 import { LUGARES, TITULOS, RECEITAS, CRIAR_OBRA, COLETA, COLETA_DISTANCIA, BASICO, BASICO_MAGIA, CURA, ESPACOS_ESPADA, tempoCriar, RECEITA_ESTACAO, CONSTRUCOES, ITENS, RARIDADES, TOTENS, LOJA, taxaTotem, totemPerto, HEROI, PACK_REGRAS, PACKS, VEICULOS, GUERRA, MONTARIAS, CACA, TUNEIS_MUNDO, ESTAMINA } from './dados.js';
@@ -31,6 +32,7 @@ export const LEVE = {
   envioJoy: 0.25, // s entre as fotos com o joystick na mão (André 2026-11-27: "movimentação travada")
   fxR: 40, // m: efeitos da luta perto do herói que vão para a página (fxLeve)
   chega: 0.7, // m do destino: chegou (o mesmo CHEGOU do rota.gd do jogo; com 1,3 o leve parava antes da beira e o Usar barquinho não aparecia, gêmeos 2026-12-01)
+  refazCidade: 15, // m que o alvo andou para refazer o caminho com o herói ainda entre os prédios
   meio: 2.5, // m de um ponto do caminho: passa para o próximo
   olhar: 2, // s entre as conferidas de "preso"
   preso: 0.8, // m: andou menos que isso em LEVE.olhar s = preso
@@ -101,10 +103,11 @@ function compararPeca(novo, atual) {
 // a rota do jogo leve: a das estradas (planejarRota), mas saindo e entrando nas bases do clã pelo portão (saidaDaBase)
 function rotaLeve(sim, de, ate) {
   const sai = sim.saidaDaBase?.(de), entra = sim.saidaDaBase?.(ate);
-  if (sai && entra && sai.k === entra.k) return planejarRota(sim.mapa, de, ate); // dentro da mesma base: vai direto
+  const desvia = (l) => desviarPredios(sim, de, l, de.veiculo === 'carrinho'); // os prédios das cidades no meio do caminho (shared/rota-cidade.js)
+  if (sai && entra && sai.k === entra.k) { const r = planejarRota(sim.mapa, de, ate); return r.bloqueio ? r : { ...r, pontos: desvia(r.pontos) }; } // dentro da mesma base: vai direto
   const ini = sai ? sai.pontos[sai.pontos.length - 1] : de, volta = entra ? [...entra.pontos].reverse() : [];
   const r = planejarRota(sim.mapa, ini, entra ? volta[0] : ate); if (r.bloqueio) return r;
-  const pontos = [...(sai ? sai.pontos : []), ...r.pontos, ...volta.slice(1), ...(entra ? [{ x: ate.x, z: ate.z }] : [])];
+  const pontos = desvia([...(sai ? sai.pontos : []), ...r.pontos, ...volta.slice(1), ...(entra ? [{ x: ate.x, z: ate.z }] : [])]);
   let q = de, metros = 0; for (const p of pontos) { metros += Math.hypot(p.x - q.x, p.z - q.z); q = p; }
   return { pontos, metros };
 }
@@ -208,6 +211,7 @@ function profsLeve(p) {
     } else {
       if (b.menosVigor > 0) bon.push(`-${Math.round(b.menosVigor * 100)}% vigor`);
       if (k === 'min' || k === 'len') { if (b.rapidez > 1) bon.push(`+${pc(b.rapidez - 1, 1)}% mais rápido`); if (b.extra > 0) bon.push(`+${Math.round(b.extra * 100)}% de chance de +1`); }
+      else if (k === 'faz' || k === 'pes') { if (b.extra > 0) bon.push(`+${Math.round(b.extra * 100)}% de chance de +1`); }
       else bon.push(`${pc(chanceRaridade(pts), 1)}% de chance de subir a raridade`);
     }
     return [pf.nome, pf.grupo, pf.desc, nv, RANKS[b.rank], Math.floor(pts), profPontos(nv), profPontos(nv + 1), (bon.length ? bon : ['Trabalhe para subir de rank']).join(' · ')];
@@ -273,7 +277,7 @@ export const Leve = {
     // viagem de verdade sobe no lobo sozinho, só quando o jogo deixaria (montar: sem pack, fora de combate, lobo liberado).
     // Desceu do lobo no meio do caminho: segue a pé até o próximo destino.
     let tam = 0, q = j; for (const p of r.pontos) { tam += Math.hypot(p.x - q.x, p.z - q.z); q = p; }
-    if (tam > LEVE.montaDe && !j.montado && !j.veiculo && !this.motivoCarga?.(j) && liberado(j.prog, 'lobo') && this.temCavalo?.(j) !== false && !((j.pvpT ?? -1e9) + GUERRA.montaria > this.tempo && !j.pvp) && !(j.trava > 0) && !j.esc) { j.montado = 'lobo'; this.historia?.(j, 'montar'); }
+    if (tam > LEVE.montaDe && !j.montado && !j.veiculo && !this.motivoCarga?.(j) && !this.motivoSemMontaria?.(j) && liberado(j.prog, 'lobo') && this.temCavalo?.(j) !== false && !((j.pvpT ?? -1e9) + GUERRA.montaria > this.tempo && !j.pvp) && !(j.trava > 0) && !j.esc) { j.montado = 'lobo'; this.historia?.(j, 'montar'); }
     this.evento({ t: 'leveRota', para: id, pontos: r.pontos.map((p) => [Math.round(p.x), Math.round(p.z)]), nome: j.leveRota.nome });
   },
   // Recursos > "Veio de ferro (mais perto)" (André 2026-11-25: "já me direciona pro mais próximo que não esteja esgotado...
@@ -430,13 +434,16 @@ export const Leve = {
       if (de < LEVE.reto) { j.entrada = { mx: (e.x - j.x) / de, mz: (e.z - j.z) / de, correr: !j.semFolego && !j.veiculo }; return; }
       const fim = R.pontos[R.pontos.length - 1];
       if (Math.hypot(e.x - fim.x, e.z - fim.z) > 3 && this.tempo - (R.refez ?? -9) > 1) {
-        const r = rotaLeve(this, j, { x: e.x, z: e.z }); R.refez = this.tempo;
+        // saindo da cidade (shared/rota-cidade.js) e ele andou pouco: só muda a ponta (refeito a cada segundo, o herói ficava indo e
+        // voltando entre dois caminhos do mesmo tamanho)
+        const cidade = R.pontos[R.i]?.c && R.i < R.pontos.length - 1 && Math.hypot(e.x - fim.x, e.z - fim.z) < LEVE.refazCidade;
+        const r = cidade ? { pontos: [...R.pontos.slice(R.i, -1), { x: e.x, z: e.z }] } : rotaLeve(this, j, { x: e.x, z: e.z }); R.refez = this.tempo;
         if (!r.bloqueio && r.pontos.length) { R.pontos = r.pontos; R.i = 0; this.evento({ t: 'leveRota', para: j.id, pontos: r.pontos.map((p) => [Math.round(p.x), Math.round(p.z)]), nome: R.nome }); }
       }
     }
     if (j.trava > 0 || j.canal) { j.entrada = parado; return; } // canalizando: espera
     const P = R.pontos, ult = P.length - 1;
-    while (R.i <= ult && Math.hypot(P[R.i].x - j.x, P[R.i].z - j.z) < (R.i === ult ? LEVE.chega : LEVE.meio)) R.i++;
+    while (R.i <= ult && Math.hypot(P[R.i].x - j.x, P[R.i].z - j.z) < (R.i === ult ? LEVE.chega : P[R.i].c ? ROTA_CIDADE.chega : LEVE.meio)) R.i++;
     if (R.i > ult) return this.leveChegou(j);
     if (R.i === ult && j.bloqueado && Math.hypot(P[ult].x - j.x, P[ult].z - j.z) < LEVE.desvioChega) return this.leveChegou(j); // encostou no NPC, no balcão ou no baú do lugar marcado: chegou (rota.gd PERTO_DESVIO)
     const a = P[R.i], dx = a.x - j.x, dz = a.z - j.z, d = Math.hypot(dx, dz) || 1;

@@ -159,6 +159,8 @@ func _cortina_passo(dt: float) -> void:
 			_texto.visible = false
 			_fase = 2
 			_fase_t = 0.0
+			if m.online != null and not m.coberto(): # a tela saiu: o herói volta a existir no mundo (ENTRADA_SEGURA.tela)
+				m.online.enviar("entrei")
 		return
 	var k := clampf(_fase_t / CORTINA, 0.0, 1.0)
 	if _fase == 1:

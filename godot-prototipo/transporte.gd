@@ -2431,6 +2431,8 @@ func _estado_botao() -> String:
 	var hp: Vector3 = m.heroi.position
 	if not m.mov.veiculo.is_empty():
 		return "navio" if m.mov.veiculo.k == "navio" and _abrir_do_leme else "descer"
+	if m.mov.na_dungeon(hp.x, hp.z, hp.y): # na dungeon não tem veículo; o parado lá em cima não conta (André 2026-12-26)
+		return ""
 	var p: Dictionary = m.P.prog
 	var c = p.get("carrinho")
 	if c is Dictionary and _perto_de(c.get("chao"), hp.x, hp.z, float(V.carrinho.perto)):
@@ -2869,8 +2871,8 @@ func evento(ev: Dictionary) -> void:
 				m.mov.vy = 0.0
 				comb_local = -1.0
 				return
-			if int(ev.get("nado", 0)) == 1: # guardou o navio pela mochila no meio da água: fica nadando ali
-				m.mov.y = float(m.terreno.agua.nivel) - 1.0
+			if int(ev.get("nado", 0)) == 1: # desmontou o barquinho (ou guardou o navio pela mochila) na água: fica nadando ali
+				m.mov.y = maxf(m.terreno.altura(m.mov.x, m.mov.z), float(m.terreno.agua.nivel) - 1.0)
 				m.mov.vy = 0.0
 				comb_local = -1.0
 				return

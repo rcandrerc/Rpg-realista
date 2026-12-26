@@ -5,13 +5,20 @@
 // - caminhoKeingeam: disse que vai = vai até a pessoa, de qualquer nível, avisa quando chega e avisa se não conseguiu
 // Fora do cérebro único, como o resto dele: não importa amiga.js, regra-bot.js, cla.js nem revanche.js.
 import { KEINGEAM, TOTENS, LAGOS, PONTES_MUNDO, MERCADORES_MUNDO, CACA, DUNGEONS } from './dados.js';
-import { planejarRota, terraId } from './rota.js';
+import { planejarRota, terraId, naPonte } from './rota.js';
 import { fundoAgua } from './transporte.js';
 import { zonaFechadaEm } from './historia.js';
 
 const K = KEINGEAM, O = () => K.jogo.palavra;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+// a terra de um ponto; na ponte e no chão seco que o mapa não numera (a passagem para o Juncal, z 280 a 330) vale a mais perto:
+// ele desistia ali no meio achando que a pessoa estava noutra ilha (ensaio 25/12)
+export function terraPe(x, z) {
+  const T = terraId(x, z); if (T || (!naPonte(x, z) && fundoAgua(x, z) > 0.05)) return T;
+  for (let r = 4; r <= 120; r += 4) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, v = terraId(x + Math.sin(a) * r, z + Math.cos(a) * r); if (v > 0) return v; }
+  return 0;
+}
 const SEGUE = ['seguir', 'dungeon']; // fica colado na pessoa, em vez de só por perto
 const simples = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ');
 const MUDAS = new Set(['vila', 'lago', 'ponte', 'campo', 'clareira dos', 'dona', 'seu', 'velho', 'costa', 'ilha', 'para', 'aqui', 'perto']);
@@ -48,7 +55,7 @@ export const KeingeamPalavra = {
   },
   // onde ficar para ajudar essa pessoa: ela mesma ou, no convés e na água, a terra firme mais perto (o cais). null = no mar
   lugarDeKeingeam(o) {
-    const seco = (x, z) => terraId(x, z) > 0 && fundoAgua(x, z) <= 0.05;
+    const seco = (x, z) => naPonte(x, z) || fundoAgua(x, z) <= 0.05 && terraPe(x, z) > 0;
     if (seco(o.x, o.z)) return { x: o.x, z: o.z };
     for (let r = 3; r <= O().cais; r += 3) for (let i = 0; i < 16; i++) {
       const a = i * Math.PI / 8, x = o.x + Math.sin(a) * r, z = o.z + Math.cos(a) * r; if (seco(x, z)) return { x, z };
@@ -63,7 +70,7 @@ export const KeingeamPalavra = {
     if (S === o && this.corridaDe(o)) return 'Longe'; // ela está dentro de uma dungeon
     const L = S === o ? this.lugarDeKeingeam(o) : { x: S.x, z: S.z }; if (!L) return 'Mar';
     if (zonaFechadaEm(j.prog, L.x, L.z)) return 'Longe';
-    const T = terraId(j.x, j.z), I = { terra: terraId(L.x, L.z), ...L };
+    const T = terraPe(j.x, j.z), I = { terra: terraPe(L.x, L.z), ...L };
     if (T !== I.terra) return this.parIlhaKeingeam(j, T, I) ? null : 'Longe'; // outra terra: só pelo totem; a nado levaria minutos
     const r = dist(L, j) > K.jogo.reto.ate ? planejarRota(this.mapa, j, L) : null;
     return r?.bloqueio ? 'Caminho' : null;
@@ -86,10 +93,24 @@ export const KeingeamPalavra = {
     if (chave) { const f = k.cab.falar(chave, P, t); this.dizerKeingeam(k.junto.conta, f.fala, 2, 'pm'); }
     k.junto = null; k.alvo = null; if (k.j?.leveRota) this.leveParar(K.id, null);
   },
+  // a pessoa saiu do time (ou o desfez): larga o chamado na hora e, se ela não se despediu, pergunta uma vez por quê. Queda de
+  // conexão não é despedida: a vaga dela fica no time (ausentarDoTime) e ela não está no jogo
+  fimDoTimeKeingeam(j, t) {
+    const k = this.kein, eles = new Set((j.time?.membros || []).map((id) => this.jogadores.get(id)).filter((o) => o && o !== j && !o.bot && o.conta).map((o) => o.conta)), antes = k.comTime || new Set(); k.comTime = eles;
+    for (const c of eles) if (!antes.has(c) && k.cab.s.pessoas[c]) k.cab.s.pessoas[c].livre = null; // time novo: de volta
+    for (const c of antes) {
+      const o = !eles.has(c) && this.porConta(c); if (!o) continue;
+      const com = k.junto?.conta === c, tarefa = com ? k.junto.tarefa : null, P = k.cab.pessoa(c); if (com) this.largaKeingeam('saíram do time'); else if (antes.size > 1) continue; // um terceiro saiu: não é com ele
+      if (this.corridaDe(o) || o.prog?.repA) { P.esperando = null; continue; } // foi o jogo que tirou (dungeon cheia, missão de clã aliado)
+      const f = k.cab.quebrouTime(P, tarefa, t); if (f) k.fila = k.fila.filter((x) => x.conta !== c); // o "tô indo" que ainda ia sair não sai depois da pergunta
+      if (f) this.dizerKeingeam(c, f.fala, f.atraso, 'pm');
+    }
+  },
   // a caminho de quem ele disse que ia. true = cuidou deste passo
   caminhoKeingeam(j, t) {
     const k = this.kein, J = k.junto, S = O(); if (!J?.tarefa) return false;
-    const o = this.porConta(J.conta); if (!o) { this.largaKeingeam('a pessoa saiu do jogo'); return false; }
+    const o = this.porConta(J.conta); if (!o) { J.time = false; if (t - (J.caiu ||= t) > S.queda * 60e3) this.largaKeingeam('a pessoa saiu do jogo'); return false; } // caiu: caça ali por perto (juntoKeingeam) e espera ela voltar
+    J.caiu = 0;
     if (t > J.ate) { this.largaKeingeam(J.chegou ? 'terminou de ajudar' : 'não conseguiu chegar a tempo', J.chegou ? 'ajudaTerminou' : 'ajudaNaoConsegui'); return false; }
     const segue = SEGUE.includes(J.tarefa), ve = this.veKeingeam(o), junto = !!(j.time && j.time === o.time);
     if (segue && J.time && !junto) { this.largaKeingeam('saíram do time'); return false; } // o time acabou: volta para as coisas dele
@@ -110,7 +131,7 @@ export const KeingeamPalavra = {
     }
     if (J.chegou && ve && dist(L, j) <= S.perto) return false;
     // outra terra: o totem
-    const T = terraId(j.x, j.z), I = { terra: terraId(L.x, L.z), ...L };
+    const T = terraPe(j.x, j.z), I = { terra: terraPe(L.x, L.z), ...L };
     if (T !== I.terra) {
       k.ilha = J.I = { ...(J.I?.terra === I.terra ? J.I : {}), ...I, t }; const vai = this.totemIlhaKeingeam(j, t, T); k.ilha = null;
       if (!vai) this.largaKeingeam('sem totem para a terra da pessoa', 'ajudaNaoConsegui');

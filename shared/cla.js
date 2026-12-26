@@ -12,15 +12,15 @@
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
 import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, milhoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot, materialEvoluirClaBot, EVOLUIR_BOT, materialPasseClaBot, DUNGEON_CLA } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
-import { nivelBonusCidade, zonaCidade, raioCidade, raioUsado } from './cidade.js';
+import { nivelBonusCidade, requisitosBonusCidade, zonaCidade, raioCidade, raioUsado } from './cidade.js';
 import { baseDoClaDe } from './regra-bot.js'; // o Bônus do clã só vale o nível que a cidade sustenta
 import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, VILAS_MUNDO, LIA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla, CIDADE } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
-import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
+import { bonusVenda, precoVenda, vigorHorta, colheitaHorta, profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
 import { fundoAgua } from './transporte.js';
 import { liberado, motivoLibera } from './historia.js';
 import { LUGARES_MUNDO } from './mundo.js';
-import { lugarNoQuadrado, areaPlantio } from './plantio.js'; // Fazenda > árvores (só as contas da grade)
+import { lugarNoQuadrado, areaPlantio, QUADRADOS_PLANTIO } from './plantio.js'; // Fazenda > árvores (só as contas da grade)
 import { crescerPlanta } from './simulacao.js'; // só usadas em tempo de jogo (progresso.js também importa daqui)
 import { evitaSalvaNpc } from './revanche.js'; // a desistência do campo (E.evita) volta do save
 // lugares ocupados/total de uma mochila ou baú (André 2026-11-24: "40/60 lá no site")
@@ -418,6 +418,18 @@ export const Cla = {
       return this.evento({ t: 'claFicha', para: id, rid: r.id, nome: r.nome, g: r.g, visual: b?.visual || def.visual, aparencia: b?.aparencia || def.aparencia,
         prog, st: Object.fromEntries(Object.entries(st || {}).map(([k, v]) => [k, Math.round(v * 1e4) / 1e4])), xpProx: xpProximo(prog.nivel | 0 || 1), agora, mundo: !!b });
     }
+    // os corpos dos recrutas, pedido uma vez na entrada (menu.gd preparar_corpos): o app monta cada um atrás da capa e o
+    // primeiro "Ver menu" não trava (26/12, Poco: 320 a 615 ms). Só o que o boneco veste; nada muda neles
+    if (m.acao === 'corpos') {
+      const vivos = this.recrutasNoMundo(j), l = [];
+      for (const r of c.m) {
+        const ctx = vivos.find((o) => o.AMIGA.id === r.id), b = ctx?.amiga;
+        const p = b?.prog || this.npcSalvos?.get(r.id)?.prog; if (!p) continue;
+        const def = ctx?.AMIGA || defRecruta(r, j.conta, c.n, this.racaDe(j));
+        l.push({ visual: b?.visual || def.visual, aparencia: b?.aparencia || def.aparencia, prog: { equip: p.equip, semCapacete: p.semCapacete, semCapa: p.semCapa, semLore: p.semLore } });
+      }
+      return this.evento({ t: 'claCorpos', para: id, l });
+    }
     if (m.acao === 'dispensar') {
       const i = c.m.findIndex((o) => o.id === m.id); if (i < 0) return;
       const [r] = c.m.splice(i, 1);
@@ -549,7 +561,7 @@ export const Cla = {
     for (const j of [...(this.jogadores?.values?.() || [])]) {
       const b = this.bonusCla(j), d0 = j.claB?.dano || 0, d1 = b?.dano || 0;
       if (d1 === d0 && (b?.xp || 0) === (j.claB?.xp || 0)) continue;
-      if (b) j.claB = b; else delete j.claB;
+      if (b) j.claB = b; else j.claB = undefined; // não delete: tiraria o corpo do formato comum (formas.js)
       if (j.st && d1 !== d0) { const f = (1 + d1) / (1 + d0); j.st.danoFisico *= f; j.st.danoMagico *= f; }
       if (!j.bot) this.avisarProg?.(j);
     }
@@ -664,6 +676,7 @@ export const Cla = {
     if (treino) ia.levar = { r: treino, item: RECURSOS_CLA[treino].item, nome: RECURSOS_CLA[treino].nome };
     if (novo) ia.levarBase = null;
     this.marcarBaseLevar(a);
+    if (novo) x.tituloAmiga?.(a); // ordem nova: já usa o título do serviço (Fazendeiro na Fazenda; antes só trocava ao vender na vila)
     if (novo) {
       ia.funcaoSt = null; ia.faz = null; ia.fazFer = null; ia.avisou = null;
       // proteger você, o carrinho ou o mercante: continua no time (André 2026-11-23: "larguei eles no mercante, eles já
@@ -1094,7 +1107,7 @@ export const Cla = {
     if (!L) { avisa(K?.bot ? 'O líder não tem terreno' : 'Você não tem terreno'); return false; }
     if (j.trava > 0) { x.pararAmiga(j); return true; }
     const agora = Date.now(), f = (ia.faz ||= {});
-    if (vigorDe(j.prog.vigor) < HORTA.vigor) { avisa('Estou sem vigor, no momento não posso.'); x.pararAmiga(j); return true; }
+    if (vigorDe(j.prog.vigor) < vigorHorta(j.prog)) { avisa('Estou sem vigor, no momento não posso.'); x.pararAmiga(j); return true; }
     if (!f.c || !L.horta[f.c] || this.tempo > (f.ate || 0)) { f.c = this.canteiroDaFazenda(L, fn.s, j); f.ate = this.tempo + 60; }
     if (!f.c) { // tudo em ordem: espera perto do baú (ou no meio do terreno)
       avisa(Object.keys(L.horta).length ? 'Fazenda em dia' : 'Sem canteiro arado no terreno');
@@ -1128,14 +1141,16 @@ export const Cla = {
   cuidarCanteiroCla(x, j, L, c, s, K, agora) {
     const t = L.horta[c]; if (!t) return null;
     crescerPlanta(t, agora);
-    const p = j.prog, gasta = () => { p.vigor = { v: Math.max(0, vigorDe(p.vigor) - HORTA.vigor), t: Date.now(), m: p.vigor?.m || VIGOR.max }; };
+    const p = j.prog;
+    // Fazendeiro igual ao do jogador (horta em simulacao.js; André 2026-12-26: antes o recruta gastava o vigor cheio e não ganhava nada)
+    const gasta = () => { p.vigor = { v: Math.max(0, vigorDe(p.vigor) - vigorHorta(p)), t: Date.now(), m: p.vigor?.m || VIGOR.max }; this.pontosProf(j, 'faz', HORTA.vigor); };
     let txt = null;
     if (t.c && fasePlanta(t.g / PLANTAS[t.c].G) >= 4) { // colher: vai para o Baú do Clã (sem baú, a bolsa dele)
-      const P = PLANTAS[t.c], n = P.y[0] + Math.floor(Math.random() * (P.y[1] - P.y[0] + 1)), B = this.bauDoCla(K);
+      const P = PLANTAS[t.c], n = colheitaHorta(p, P), B = this.bauDoCla(K);
       const q = guardarQueCabe(B ? B.itens : p.mochila, { k: t.c, n }); if (!q) return B ? 'O Baú do Clã está cheio' : 'Bolsa cheia';
       if (B) this.mexeuBau(B);
       Object.assign(t, { c: '', g: 0, u: agora });
-      gasta(); this.ganharXP(j, 1); txt = `Colheu ${q} ${P.nome.toLowerCase()}`;
+      gasta(); this.pontosProf(j, 'faz', P.semente / 2); this.ganharXP(j, 1); txt = `Colheu ${q} ${P.nome.toLowerCase()}`;
     } else if (t.c) { t.w = agora; t.u = agora; gasta(); txt = 'Regando'; }
     else {
       const P = PLANTAS[s]; if (!P) return null;
@@ -1160,11 +1175,12 @@ export const Cla = {
     return '';
   },
   // ---------- Plantar árvores (André 2026-11-25: "o comando de plantar árvore só planta árvore"; clãs bot também) ----------
-  // Planta a árvore escolhida no chão de plantar do mapa (PLANTIO.mapa), da mais perto do Baú do Clã para longe, até
+  // Planta a árvore escolhida na cidade do próprio clã (André 2026-12-26; plantio.js quadradoDaCidade) e, sem espaço lá, na
+  // fazenda pública (PLANTIO.mapa), da mais perto do Baú do Clã para longe, até
   // acabar o ouro do clã ou a semente, ou até o líder trocar a ordem (André 2026-12-01; antes parava nas PLANTIO.mudasMax
   // mudas crescendo). Aí avisa no chat quantas plantou e volta sozinho ao Livre. Não corta: cortar é o Farmar recurso >
   // Lenha (a adulta qualquer um corta, área pública). A semente sai do Baú do Clã, da bolsa ou do cofre, como na horta.
-  mudasRecruta(id) { let n = 0; const agora = this.agoraMs(); for (const P of this.plantadas?.values() || []) if (P.rc === id && !P.lote && agora < this.adultaEm(P)) n++; return n; },
+  mudasRecruta(id) { let n = 0; const agora = this.agoraMs(); for (const P of this.plantadas?.values() || []) if (P.rc === id && agora < this.adultaEm(P)) n++; return n; },
   passoArvoresRecruta(x, j, dt, s, K) {
     if (!this.plantadas || !this.botarPlantada) return false;
     const ia = j.ia, F = CLA.fazenda, id = x.AMIGA.id, f = (ia.arv ||= { n: 0 }), p = j.prog;
@@ -1179,21 +1195,21 @@ export const Cla = {
     // sem teto de mudas (André 2026-12-01: "vão ficar plantando até o dinheiro do clã acabar, ou até acabar a semente dele...
     // ou até eu mandar eles pararem"): antes parava nas PLANTIO.mudasMax mudas crescendo. Remoção aprovada por ele.
     const n = f.n;
-    if (this.fazendasCheias()) return livre('As fazendas de plantio estão cheias. Voltei pro modo livre.');
+    if (this.fazendasCheias() && !this.quadradoDaCidade(j, null, ARVORES_PLANTIO[s])) return livre('As fazendas de plantio estão cheias. Voltei pro modo livre.');
     if (PLANTIO.vigor && vigorDe(p.vigor) < PLANTIO.vigor) return livre(`Plantei ${n} árvore${n === 1 ? '' : 's'} e acabou meu vigor. Voltei pro modo livre.`);
-    // não chegou em 2 min (quadrado sem caminho): marca e procura outro. Antes voltava sempre ao mesmo e travava ali
+    // não chegou no prazo (quadrado sem caminho): marca e procura outro. Antes voltava sempre ao mesmo e travava ali
     if (f.alvo && (this.tempo > (f.ate || 0))) { (f.ruins ||= new Set()).add(f.alvo.i + ',' + f.alvo.k); f.alvo = null; }
-    if (!f.alvo) { const q = this.quadradoArvoreArea(s, this.lugarBauCla(K) || j, f.ruins); if (!q) return livre('Não achei lugar livre nas áreas de plantio. Voltei pro modo livre.'); f.alvo = q; f.ate = this.tempo + 120; }
+    if (!f.alvo) { const q = this.quadradoDaCidade(j, f.ruins, ARVORES_PLANTIO[s]) || this.quadradoArvoreArea(s, this.lugarBauCla(K) || j, f.ruins); if (!q) return livre('Não achei lugar livre nas áreas de plantio. Voltei pro modo livre.'); f.alvo = q; f.ate = this.tempo + 120 + Math.hypot(q.x - j.x, q.z - j.z) / 3; }
     const T = f.alvo, d = Math.hypot(T.x - j.x, T.z - j.z);
     if (d > 0.6 + F.perto) { if (d > 30) x.irLongeAmiga(j, T.x, T.z, dt); else this.irDireto(j, T.x, T.z, d > 6); avisa(`Indo plantar (${n} no total)`); return true; }
     x.pararAmiga(j); j.ry = Math.atan2(T.x - j.x, T.z - j.z);
     if (this.tempo < (f.t || 0)) return true;
     f.t = this.tempo + F.passo;
     const D = ARVORES_PLANTIO[s]; f.alvo = null;
-    if (!this.quadradoArvoreLivre(T.i, T.k, !!D.grande)) return true; // alguém plantou antes: procura outro
+    if (T.lote ? this.quadradoParaPlantar(j, T.x, T.z, D, () => {}, true)?.lote !== T.lote : !this.quadradoArvoreLivre(T.i, T.k, !!D.grande)) return true; // alguém plantou antes: procura outro
     const sem = this.sementeFazenda(K, p, s, D); if (sem) return livre(`Plantei ${n} árvore${n === 1 ? '' : 's'}. ${sem}. Voltei pro modo livre.`);
     const Lq = lugarNoQuadrado(T.i, T.k, !!D.grande), r2 = (v) => Math.round(v * 100) / 100;
-    this.botarPlantada({ id: 'p' + this.plantioProx++, s, x: r2(Lq.x), z: r2(Lq.z), ry: r2(Lq.ry), sc: r2(Lq.sc * (D.s || 1)), dono: K.conta, nome: j.nome, quando: this.agoraMs(), rc: id });
+    this.botarPlantada({ id: 'p' + this.plantioProx++, s, x: r2(Lq.x), z: r2(Lq.z), ry: r2(Lq.ry), sc: r2(Lq.sc * (D.s || 1)), dono: K.conta, nome: j.nome, quando: this.agoraMs(), ...(T.lote ? { lote: T.lote } : {}), rc: id });
     if (PLANTIO.vigor) p.vigor = { v: Math.max(0, vigorDe(p.vigor) - PLANTIO.vigor), t: Date.now(), m: p.vigor?.m || VIGOR.max };
     this.pontosProf(j, 'len', PLANTIO.len); this.ganharXP(j, PLANTIO.xp); f.n++;
     avisa(`Plantou ${D.nome.toLowerCase()} (${n + 1} no total)`);
@@ -1224,6 +1240,12 @@ export const Cla = {
         if (d >= md || ruins?.has(i + ',' + k) || !this.quadradoArvoreLivre(i, k, !!D.grande)) continue;
         md = d; melhor = { i, k };
       }
+    }
+    // nada a ARV_RAIO m: a fazenda mais perto, onde estiver (26/12: os clãs bot moram a mais de 300 m e a ordem falhava sempre)
+    if (!melhor) for (const key of QUADRADOS_PLANTIO.keys()) {
+      const [i, k] = key.split(',').map(Number), d = Math.hypot((i + 0.5) * Q - c.x, (k + 0.5) * Q - c.z);
+      if (d >= md || ruins?.has(key) || !this.quadradoArvoreLivre(i, k, !!D.grande)) continue;
+      md = d; melhor = { i, k };
     }
     if (!melhor) return null;
     const l = lugarNoQuadrado(melhor.i, melhor.k, !!D.grande);
@@ -1360,6 +1382,7 @@ export const Cla = {
       const volta = m.time && agora - m.time < CLA.voltaTime * 1000; delete m.time;
       if (!volta || a.morto) continue;
       if (!(a.time && a.time === j.time)) { if (a.time) this.sairDoTime(a, `${x.AMIGA.nome} saiu do time`); if (!x.entrarTimeAmiga(a, j)) continue; }
+      if (a.corrida && a.corrida === j.corrida) continue; // está com ele na dungeon: fica lá dentro
       if (novos.has(m.id) || Math.hypot(a.x - j.x, a.z - j.z) > 40) {
         const ang = Math.random() * Math.PI * 2, X = j.x + Math.sin(ang) * 2.5, Z = j.z + Math.cos(ang) * 2.5;
         Object.assign(a, { x: X, z: Z, y: fundoAgua(X, Z) > 0.05 ? Math.max(this.terreno.altura(X, Z), j.y) : this.terreno.altura(X, Z), vx: 0, vz: 0, vy: 0, bordo: null });
@@ -1535,6 +1558,7 @@ export const Cla = {
     ia.levar = fn.k === 'recurso' && RECURSOS_CLA[fn.r]?.item ? { r: fn.r, item: RECURSOS_CLA[fn.r].item, nome: RECURSOS_CLA[fn.r].nome } : null;
     if (fn.k === 'recurso' && RECURSOS_CLA[fn.r]?.coleta === 'guerra') { ia.funcao = { k: 'alma' }; ia.av = null; return; }
     this.marcarBaseLevar(a);
+    ctx.tituloAmiga?.(a);
     if (!(ia.levar && this.levandoRecruta(a))) ia.av = null;
     if (ia.av) return; // indo deixar no Baú do Clã: termina a entrega
     const R = fn.k === 'recurso' ? RECURSOS_CLA[fn.r] : null;
@@ -1683,7 +1707,7 @@ export const Cla = {
       }
       xp = (nv < teto ? resto : 0) - (a.prog.xp | 0); for (let k = antes; k < nv; k++) xp += xpProximo(k); // no teto não guarda sobra
       const rG = peso ? soma / peso : rM; // a moral média do tempo fora
-      if (xp > 0) { const moXp = a.moXp; delete a.moXp; this.ganharXP(a, xp); if (moXp) a.moXp = moXp; if ((a.prog.nivel | 0) > teto) a.prog.nivel = teto; m.nv = a.prog.nivel | 0; txt = `${m.nome}: caçou e foi do Nv ${antes} ao ${a.prog.nivel}`; this.contarOrdem(x, m, { n: Math.round(h * F.mobsHora), xp, xpx: rG !== 1 ? xp - xp / rG : 0 }); } // contador da ordem: o tempo fora conta
+      if (xp > 0) { const moXp = a.moXp; a.moXp = undefined; this.ganharXP(a, xp); if (moXp) a.moXp = moXp; if ((a.prog.nivel | 0) > teto) a.prog.nivel = teto; m.nv = a.prog.nivel | 0; txt = `${m.nome}: caçou e foi do Nv ${antes} ao ${a.prog.nivel}`; this.contarOrdem(x, m, { n: Math.round(h * F.mobsHora), xp, xpx: rG !== 1 ? xp - xp / rG : 0 }); } // contador da ordem: o tempo fora conta
     } else if (m.fn.k === 'recurso') {
       const R = RECURSOS_CLA[m.fn.r]; if (!R?.item) return null; // Fragmento de Alma: só lutando de verdade
       // a mesma conta do jogo (André 2026-11-25: "o consumo e a quantidade de recurso seguem a regra exata"): vigor da batida
@@ -1695,14 +1719,14 @@ export const Cla = {
       const B = this.bauDoCla(this.claDoRecruta(x)), onde = B ? B.itens : a.prog.mochila;
       // a ordem para nos 20% do vigor (CARAVANA.vigorPiso), como no jogo, para todo recruta (André 2026-12-02)
       const piso = Math.min(vg, pisoVigorOrdem(a.prog.vigor?.m || VIGOR.max));
-      let resto = vg - piso, dado = 0, cheio = false; const por = {};
+      let resto = vg - piso, dado = 0, cheio = false, pts = 0; const por = {}; // pts: os pontos da profissão, pelo vigor cheio de cada trabalho, como no jogo (André 2026-12-26: fora do jogo não contavam)
       const dar = (k, n) => { n = Math.round(n * rM); if (n < 1) return; for (let passo = Math.min(50, n); n > 0 && passo >= 1; passo = Math.floor(passo / 2)) while (n >= passo && guardar(onde, { k, n: passo })) { n -= passo; dado += passo; por[k] = (por[k] || 0) + passo; } if (n > 0) cheio = true; };
       if (R.coleta === 'pescar') { // lago comum de água doce (o spot de todo dia), um peixe de cada vez
         const lista = PESCA.spots.comum.peixes.doce, tot = lista.reduce((q, [, w]) => q + w, 0), dobro = PESCA.dobro * b.rank + bonusTituloProf(a.prog, 'pes', 'extra');
         for (let n = 0; n < 3000 && !cheio; n++) {
           let r = Math.random() * tot, k = lista[0][0]; for (const [q, w] of lista) { r -= w; if (r <= 0) { k = q; break; } }
           const custo = PESCA.vigor[k] * (1 - b.menosVigor); if (resto < custo) break;
-          resto -= custo; dar(k, 1 + (Math.random() < dobro ? 1 : 0));
+          resto -= custo; const d0 = dado; dar(k, 1 + (Math.random() < dobro ? 1 : 0)); if (dado > d0) pts += PESCA.vigor[k];
         }
       } else if (C) {
         const custo = C.vigor * (1 - b.menosVigor), batidas = Math.floor(resto / custo);
@@ -1710,12 +1734,14 @@ export const Cla = {
         let mais = 0; for (let i = 0; i < batidas && extra > 0; i++) if (Math.random() < extra) mais++;
         resto -= batidas * custo; dar(R.item, q + mais);
         if (q + mais > dado && q + mais > 0) resto += batidas * custo * (1 - dado / (q + mais / rM || 1)); // o que não coube no baú não gasta vigor
+        pts = batidas * C.vigor * Math.min(1, dado / Math.max(1, Math.round((q + mais) * rM))); // nem dá ponto
       } else { // caça (couro, carne...): sem vigor (André 2026-11-26), F.couroHora por hora fora
         let q = 0; for (let t = h; t > 0; t -= 1) q += Math.min(1, t) * F.couroHora * rMh(h - t); // moral nova: cai hora a hora como no grind
         dar(R.item, Math.floor(q) + (Math.random() < q % 1 ? 1 : 0)); // o vigor só enche (resto = vg)
       }
       a.prog.vigor = { v: Math.max(0, Math.min(a.prog.vigor?.m || VIGOR.max, resto + piso)), t: Date.now(), m: a.prog.vigor?.m || VIGOR.max };
       if (B && dado) this.mexeuBau(B);
+      if (pf) this.pontosProf(a, pf, pts);
       if (dado) this.contarOrdem(x, m, { n: dado, x: rM !== 1 ? dado - dado / rM : 0 }); // contador da ordem: o tempo fora conta
       txt = dado ? `${m.nome}: juntou ${dado} de ${R.nome}${B ? ' (no Baú do Clã)' : ''}` : `${m.nome}: não juntou nada (${B ? 'Baú do Clã' : 'bolsa'} cheio)`;
     }
@@ -1894,7 +1920,7 @@ export const Cla = {
       else passarMoral(m, vis, perto, agora);
       // moral nova: abaixo de 30 no grind sozinho, cochicha uma vez (volta a avisar depois de subir de 50)
       if (MORAL.nova && a) {
-        if (m.mo >= 50) delete a.ia.moralAviso;
+        if (m.mo >= 50) a.ia.moralAviso = undefined;
         else if (m.mo < 30 && !perto && fnGrind(m.fn) && !a.ia.moralAviso) { a.ia.moralAviso = 1; this.avisarLiderRecruta(ctxs.get(m.id), j, 'moral', `Tô cansado, rendendo pouco (moral ${Math.round(m.mo)}). Vem jogar comigo que eu animo.`); }
       }
     }
@@ -1988,7 +2014,7 @@ export const Cla = {
     for (const x of this.amigosIa || []) {
       const a = x.amiga; if (!a) continue;
       const o = a.ia?.funcao?.k === 'alma' ? null : this.ordemDoRecruta(x), fn = o?.k === 'recurso' && a.ia?.levar ? { k: 'recurso', r: a.ia.levar.r } : o; // treinando: o que ele junta de verdade
-      const i = iconeProd(fn); if (!i) { delete a.prodH; continue; }
+      const i = iconeProd(fn); if (!i) { a.prodH = undefined; continue; }
       const k = fn.k === 'grind' ? 'grind' : 'r:' + fn.r;
       let P = a.prodH; if (!P || P.k !== k) P = a.prodH = { k, t0: agora, ev: [], ult: null };
       const n = k === 'grind' ? a.mortesProd | 0 : contarRecProd(a.prog.mochila, RECURSOS_CLA[fn.r].item) + (a.prodDep || 0); // a bolsa + o que já deixou no Baú do Clã
@@ -2035,9 +2061,9 @@ export const Cla = {
       const a = x.amiga; if (!a) continue;
       // moral nova (MORAL.nova): a moral só vai na XP (a.moXp); a coleta e o dano ficam só com a comida
       const mo = rendeDe?.(x) ?? 1, r = (1 + (est.mult || 0)) * (MORAL.nova ? 1 : mo), mult = Math.round((r - 1) * 1000) / 1000;
-      if (moralDoDiaLigada()) { /* moral do dia: a.moXp vem do corpo (amiga.js cabecaAmiga, regra-bot.js) */ } else if (MORAL.nova && mo !== 1) a.moXp = Math.round(mo * 1000) / 1000; else delete a.moXp;
-      if (r !== 1) a.rende = r; else delete a.rende;
-      if ((a.mesa || 0) !== mult) { if (mult) a.mesa = mult; else delete a.mesa; this.aplicarStatus?.(a); }
+      if (moralDoDiaLigada()) { /* moral do dia: a.moXp vem do corpo (amiga.js cabecaAmiga, regra-bot.js) */ } else if (MORAL.nova && mo !== 1) a.moXp = Math.round(mo * 1000) / 1000; else a.moXp = undefined;
+      if (r !== 1) a.rende = r; else a.rende = undefined;
+      if ((a.mesa || 0) !== mult) { if (mult) a.mesa = mult; else a.mesa = undefined; this.aplicarStatus?.(a); }
       const vg = a.prog?.vigor;
       if (est.vigor < 1 && vg && a.mesaT && agora > a.mesaT) {
         const m = vg.m || VIGOR.max, v = vigorDe(vg);
@@ -2124,7 +2150,7 @@ export const Cla = {
   // retrato dos clãs bot (diagnóstico, só leitura; /npcs.json com crachá, André 2026-12-01: "mapeie os geadas, o que eles
   // estão fazendo"): por clã, o líder e cada membro com lugar, ordem, o que a cabeça está fazendo e o recado do status
   retratoClasNpc() {
-    const CLR = TOTENS.lista.find((t) => t.id === 'clareira') || { x: 0, z: 0 }, r = (v) => Math.round(v);
+    const CLR = TOTENS.lista.find((t) => t.id === 'clareira') || { x: 0, z: 0 }, r = (v) => Math.round(v), porTipo = (l) => { const o = {}; for (const p of l || []) o[p.t] = (o[p.t] | 0) + 1; return o; };
     const um = (x, m) => {
       const a = x.amiga; if (!a) return { id: x.AMIGA.id, noMundo: false };
       const ia = a.ia || {}, av = ia.av, vg = a.prog?.vigor;
@@ -2137,7 +2163,10 @@ export const Cla = {
     return CLAS_NPC.map((C) => {
       const E = this.clasNpc?.[C.id] || {}, ctxs = this.amigosIa.filter((x) => x.AMIGA.id === C.lider || x.AMIGA.clanpc === C.id || (C.membros || []).includes(x.AMIGA.id));
       // a cidade no mundo: lugar, zona, raio da terra e até onde os prédios chegam (usa > raio = tem prédio fora do limite); null = sem cidade no chão
-      const B = this.basesCla?.['n' + C.id], cidade = B ? { x: B.x, z: B.z, zona: zonaCidade(B.x, B.z), raio: raioCidade(B), usa: raioUsado(B), predios: (B.cidade?.pr || []).length, totem: ((p) => (!p ? 'não tem' : p.obra > 0 ? `em obra (${Math.ceil(p.obra)} h${p.f && Object.keys(p.f).length ? ', falta ' + JSON.stringify(p.f) : ''})` : 'pronto'))((B.cidade?.pr || []).find((p) => p.t === 'totem')), falta: this.requisitosEraCidade?.(B)?.filter((q) => !q[1]).map((q) => q[0]) || null } : null;
+      const B = this.basesCla?.['n' + C.id], cidade = B ? { x: B.x, z: B.z, zona: zonaCidade(B.x, B.z), raio: raioCidade(B), usa: raioUsado(B), predios: (B.cidade?.pr || []).length, totem: ((p) => (!p ? 'não tem' : p.obra > 0 ? `em obra (${Math.ceil(p.obra)} h${p.f && Object.keys(p.f).length ? ', falta ' + JSON.stringify(p.f) : ''})` : 'pronto'))((B.cidade?.pr || []).find((p) => p.t === 'totem')), falta: (this.requisitosEraCidade?.(B) || requisitosBonusCidade(B))?.filter((q) => !q[1]).map((q) => q[0]) || null,
+        pr: porTipo((B.cidade?.pr || []).filter((p) => !(p.obra > 0))), obras: porTipo((B.cidade?.pr || []).filter((p) => p.obra > 0)), guardados: porTipo(B.cidade?.gd),
+        junto: Object.fromEntries((B.cidade?.pr || []).filter((p) => p.ac > 0).map((p) => [p.t, p.ac])), // o que os prédios já farmaram e ninguém colheu
+        bau: (E.bau || []).reduce((o, i) => { if (i && (i.n | 0) > 0) o[i.k] = (o[i.k] | 0) + i.n; return o; }, {}) } : null; // por tipo (André 2026-12-25: "elas tiveram que refazer o quê?")
       return { id: C.id, nome: C.n, cidade, raca: C.raca || null, nv: E.nv | 0, cofre: E.cofre | 0, recrutas: (E.m || []).length, contrataMin: E.prox ? Math.round((E.prox - Date.now()) / 60000) : null, cofreBaixo: E.m ? this.cofreBaixoNpc(C, E) : null, carNao: E.carNao || null, carMat: this.carMatNpc(C, E), log: (E.log || []).slice(-6), rotasStats: this.statsRotasNpc(E), comb: this.combDiagNpc(C, E), caravana: E.car ? { fase: E.car.fase, A: E.car.A, B: E.car.B, feitos: E.car.feitos, entregues: E.car.entregues } : null,
         membros: ctxs.map((x) => ({ ...um(x, (E.m || []).find((m) => m.id === x.AMIGA.id)), papel: x.AMIGA.id === C.lider ? 'lider' : x.AMIGA.clanpc ? 'recruta' : 'fixo' })) };
     });
@@ -2375,19 +2404,20 @@ export const Cla = {
   },
   fundirBauNpc(E, C = null) {
     const b = E.bau; if (!b) return;
+    const Lf = C ? this.liderNpc?.(C) : null; // quem funde é o líder: os pontos de Ferreiro são dele
     const F = FORNALHA, rF = F.receitas.minerio_ferro, rA = F.receitas.barra_ferro, cb = F.combustivel.carvao;
     const combustivel = (n, R) => Math.ceil((n * R.dur) / cb); // carvões de combustível para n unidades
     const guarda = this.lenhaGuardaNpc(C, E);
     const nF = Math.floor(contar(b, 'minerio_ferro') / rF.usa), fica = this.ferroGuardaNpc(C, E), nA = Math.max(0, contar(b, 'barra_ferro') + nF - fica);
     const precisa = (f, a) => combustivel(f, rF) + a * (rA.ent2.n + combustivel(1, rA));
     const falta = precisa(nF, nA) - contar(b, 'carvao');
-    if (falta > 0) { const c = Math.min(falta, Math.floor(Math.max(0, contar(b, 'lenha') - guarda) / F.receitas.lenha.usa)); if (c > 0) { tirar(b, 'lenha', c * F.receitas.lenha.usa); guardarMuito(b, 'carvao', c); } }
+    if (falta > 0) { const c = Math.min(falta, Math.floor(Math.max(0, contar(b, 'lenha') - guarda) / F.receitas.lenha.usa)); if (c > 0) { tirar(b, 'lenha', c * F.receitas.lenha.usa); guardarMuito(b, 'carvao', c); this.pontosFornalhaBot?.(Lf, 'lenha', c); } }
     let tem = contar(b, 'carvao'), f = nF;
     while (f > 0 && combustivel(f, rF) > tem) f--; // o carvão que tem segura quantas barras
-    if (f) { tirar(b, 'carvao', combustivel(f, rF)); tirar(b, 'minerio_ferro', f * rF.usa); guardarMuito(b, 'barra_ferro', f); }
+    if (f) { tirar(b, 'carvao', combustivel(f, rF)); tirar(b, 'minerio_ferro', f * rF.usa); guardarMuito(b, 'barra_ferro', f); this.pontosFornalhaBot?.(Lf, 'minerio_ferro', f); }
     tem = contar(b, 'carvao');
     const a = Math.min(Math.max(0, contar(b, 'barra_ferro') - fica), Math.floor(tem / (rA.ent2.n + combustivel(1, rA))));
-    if (a) { tirar(b, 'carvao', a * (rA.ent2.n + combustivel(1, rA))); tirar(b, 'barra_ferro', a); guardarMuito(b, 'barra_aco', a); }
+    if (a) { tirar(b, 'carvao', a * (rA.ent2.n + combustivel(1, rA))); tirar(b, 'barra_ferro', a); guardarMuito(b, 'barra_aco', a); this.pontosFornalhaBot?.(Lf, 'barra_ferro', a); }
   },
   // o líder bot exige os recursos (André 2026-11-24: "o líder pode e deve exigir recursos e vender para obter ouro o que
   // não precisar para upgrade, mas não pedir ouro direto dos recrutas"). A cada rodada de ordens ele recolhe das bolsas dos
@@ -2431,7 +2461,7 @@ export const Cla = {
     let ouro = 0;
     const Lei = this.leilao, ctxL = this.amigosIa.find((x) => x.AMIGA.id === C.lider), conta = ctxL?.AMIGA.conta ?? L.conta, agora = Date.now();
     for (const k of pega) {
-      const sobra = contar(b, k) - (fica[k] || 0), preco = ITENS[k]?.venda | 0;
+      const sobra = contar(b, k) - (fica[k] || 0), preco = ITENS[k]?.venda ? precoVenda({ k }, bonusVenda(L.prog)) : 0; // Mercador do líder
       if (!(sobra > 0) || !(preco > 0)) continue;
       if (Lei && conta != null && Lei.anunciosDe(k, agora) < LEILAO_BOT.pouco && Lei.meus(conta).length < LEILAO_BOT.maxAnuncios) {
         const n = Math.min(sobra, ITENS[k].pilha || 50), total = Math.max(1, Math.round(Lei.precoMercado({ k, n: 1 }, agora) * 1.1 * n)), taxa = Lei.taxaAnuncio(total);
@@ -2443,7 +2473,7 @@ export const Cla = {
       }
       tirar(b, k, sobra); ouro += sobra * preco; mexeu = true;
     }
-    if (ouro > 0) L.prog.ouro = (L.prog.ouro | 0) + ouro;
+    if (ouro > 0) { L.prog.ouro = (L.prog.ouro | 0) + ouro; this.pontosMercador?.(L, ouro); }
     return mexeu;
   },
   // ---------- o líder bot comanda (André 2026-11-23, CLAS_NPC_ORDENS) ----------
@@ -2453,7 +2483,7 @@ export const Cla = {
   amigoBotOk(x, j) { return !AMIGOS.soLideres || CLAS_NPC.some((C) => C.lider === x?.AMIGA?.id && C.raca === this.racaDe(j)); },
   fixoClaNpc(x) { const A = x?.AMIGA; return !!A && !A.recruta && CLAS_NPC_ORDENS.ligado && CLAS_NPC.some((C) => C.lider !== A.id && C.membros.includes(A.id)) && !this.fixoForaNpc(A.id); },
   // membro fixo fora do clã (depois do "Resetar partida", até o líder recrutar de novo): sem corpo no mundo
-  fixoForaNpc(id) { return CLAS_NPC.some((C) => this.clasNpc?.[C.id]?.fora?.includes(id)); },
+  fixoForaNpc(id) { const N = this.clasNpc; return !!N && CLAS_NPC.some((C) => N[C.id]?.fora?.includes(id)); },
   claBotDe(x) { const A = x?.AMIGA; if (!A) return null; if (A.clanpc) return CLAS_NPC.find((o) => o.id === A.clanpc) || null; if (!A.recruta) { const Cl = CLAS_NPC.find((o) => o.lider === A.id); if (Cl) return Cl; } return this.fixoClaNpc(x) ? CLAS_NPC.find((C) => C.membros.includes(A.id)) : null; },
   // o registro de cada membro antigo no clã (função dada pelo líder), como o de um recruta (E.m); guardado em E.fx
   membrosFixosNpc(C, E) {
@@ -2470,7 +2500,7 @@ export const Cla = {
     const c = [0, 1, 2].map(() => x.campoAmiga?.(a)).filter(Boolean).sort((p, q) => xpDe(q) - xpDe(p))[0]; if (!c) return null;
     const horas = Math.min(h, this.grindSobraBot(x, a) / 3600); if (!(horas > 0)) return null;
     if (moralDoDiaLigada()) { // moral do dia (regra-bot.js): cada pedaço de hora vale a moral daquele momento; a XP some com 3 h no dia
-      const antes = nv, tipo = tipoDe(c), g = grindDoDia(a), moXp = a.moXp; delete a.moXp;
+      const antes = nv, tipo = tipoDe(c), g = grindDoDia(a), moXp = a.moXp; a.moXp = undefined;
       for (let k = 0; k < horas && (a.prog.nivel | 0) < teto; k += 0.25) {
         const f = Math.min(0.25, horas - k), rh = moralDoGrind(g.seg + f * 1800) / 100; g.seg += f * 3600;
         for (let n = Math.round(CLAS_NPC_ORDENS.abatesHora * f); n > 0 && rh > 0 && (a.prog.nivel | 0) < teto; n -= 10)
@@ -2484,7 +2514,7 @@ export const Cla = {
     a.grind.seg += horas * 3600;
     const antes = nv, tipo = tipoDe(c);
     // moral nova (MORAL.nova): sem cota de horas; cada hora vale a moral daquela hora (cai como no jogo)
-    const o = MORAL.ligado && MORAL.nova ? this.claDoRecruta?.(x)?.E?.mo?.[m.id] : null, agoraF = Date.now(), moXp = a.moXp; delete a.moXp;
+    const o = MORAL.ligado && MORAL.nova ? this.claDoRecruta?.(x)?.E?.mo?.[m.id] : null, agoraF = Date.now(), moXp = a.moXp; a.moXp = undefined;
     for (let k = 0; k < horas && (a.prog.nivel | 0) < teto; k++) {
       const f = Math.min(1, horas - k), rh = o ? xpMoral(moralAgora({ ...o, fn: { k: 'grind' } }, null, agoraF - Math.max(0, horas - k - 0.5) * 3600e3)) : 1;
       for (let n = Math.round(CLAS_NPC_ORDENS.abatesHora * f); n > 0 && (a.prog.nivel | 0) < teto; n -= 10)

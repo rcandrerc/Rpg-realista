@@ -41,7 +41,7 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	topo.set_process(false) # sem o jogo de verdade, só a janela
-	for caso in [["desligada", {"on": false, "chave": true, "resta": 750, "total": 750}], ["ligada", {"on": true, "chave": true, "resta": 612, "total": 750}], ["acabou", {"on": true, "chave": true, "resta": 0, "total": 750}]]:
+	for caso in [["desligada", {"on": false, "chave": true, "resta": 750, "total": 750}], ["ligada", {"on": true, "chave": true, "resta": 612, "total": 750}], ["acabou", {"on": true, "chave": true, "resta": 0, "total": 750}], ["fora", {"on": false, "chave": true, "resta": 750, "total": 750, "online": false, "chamado": 0}], ["chamado", {"on": false, "chave": true, "resta": 750, "total": 750, "online": true, "chamado": 118}]]:
 		m.P.kein_ia = caso[1]
 		topo.abrir("config") if not topo.janela.visible else topo.ia_mudou()
 		for i in 12:

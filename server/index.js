@@ -34,11 +34,11 @@ const PORTA = Number(process.env.PORT || 2567);
 const TICK = 1 / 20;
 // Limite de mensagens por jogador (balde que enche 90 por segundo, guarda até 150; a posição sozinha usa 20).
 // O jogo normal manda bem menos; quem passa disso tem o excesso ignorado. O que grava na conta custa mais.
-const LIMITE = { porSeg: 90, max: 150, custo: { leveIr: 60, leveIrRecurso: 60, leveMapa: 30, amiga: 3, build: 20, visual: 20, aparencia: 10, mudarAparencia: 30, mudarVisual: 30, pronto: 20, barra: 10, atributo: 5, atributos: 5, item: 5, coletar: 5, criar: 5, lote: 10, construir: 5, desmontar: 5, horta: 3, plantarArvore: 3, diaria: 3, troca: 3, fabricar: 5, bau: 3, forno: 3, matcla: 3, amigo: 3, time: 3, chat: 10, leilao: 5, lentidao: 5, bug: 60 } };
+const LIMITE = { porSeg: 90, max: 150, custo: { leveIr: 60, leveIrRecurso: 60, leveMapa: 30, amiga: 3, build: 20, visual: 20, aparencia: 10, mudarAparencia: 30, mudarVisual: 30, pronto: 20, barra: 10, atributo: 5, atributos: 5, item: 5, coletar: 5, criar: 5, lote: 10, construir: 5, desmontar: 5, horta: 3, plantarArvore: 3, removerArvore: 3, diaria: 3, troca: 3, fabricar: 5, bau: 3, forno: 3, matcla: 3, amigo: 3, time: 3, chat: 10, leilao: 5, lentidao: 5, bug: 60 } };
 // O robô de testes (ferramentas/robo/robo.mjs, André 2026-11-14) joga como um jogador, mas nunca negocia, nunca compra
 // terreno, não conversa e não convida ninguém: assim não estraga a economia nem o jogo de quem joga de verdade
 // ações que tiram a entrada protegida (ENTRADA_SEGURA): quem já faz alguma coisa já está jogando
-const SOLTAM_ENTRADA = new Set(['habilidade', 'habQ', 'coletar', 'pescar', 'rolar', 'pular', 'dash', 'montar', 'vila', 'totem', 'pack', 'veiculo', 'duelo', 'pvp', 'troca', 'criar', 'fabricar', 'construir', 'desmontar', 'plantarArvore', 'horta', 'dormir', 'leveIr', 'leveIrRecurso', 'leveColetar', 'leveHab', 'leveMover', 'levePescar', 'leveFazenda']);
+const SOLTAM_ENTRADA = new Set(['habilidade', 'habQ', 'coletar', 'pescar', 'rolar', 'pular', 'dash', 'montar', 'vila', 'totem', 'pack', 'veiculo', 'duelo', 'pvp', 'troca', 'criar', 'fabricar', 'construir', 'desmontar', 'plantarArvore', 'removerArvore', 'horta', 'dormir', 'leveIr', 'leveIrRecurso', 'leveColetar', 'leveHab', 'leveMover', 'levePescar', 'leveFazenda']);
 const ROBO_NAO = new Set(['troca', 'chat', 'amigo', 'time', 'amiga', 'trocarNome', 'lote', 'construir', 'desmontar', 'nivelTeste', 'skillTeste', 'verEquip', 'duelo', 'comando', 'pvp']);
 const carga = { ms: 0, pico: 0, silencioMs: 0, engasgos: 0, picoPing: 0, picoPingT: 0 }; // tempo de cada passo da sala (média e pico) e o medidor de engasgo, aparecem em /saude
 const partes = new PartesPasso({ orcamentoMs: TICK * 1000 }); // o passo por parte (server/partes-passo.js): /saude e as amostras de /saude/dia
@@ -50,7 +50,7 @@ let keinSala = null;
 function iaKeingeamParaAndre() {
   const s = keinSala?.sim.kein?.cab.s; if (!s || !KEINGEAM.ia.ligado) return;
   const e = estadoIaKeingeam((s.ia ||= { on: false }));
-  for (const sala of salas) for (const j of sala.sim.jogadores.values()) if (j.testador && !j.bot) sala.sim.evento({ t: 'keinIa', para: j.id, ...e });
+  for (const sala of salas) for (const j of sala.sim.jogadores.values()) if (j.testador && !j.bot) sala.sim.evento({ t: 'keinIa', para: j.id, ...e, online: !!s.online, chamado: s.chamado ? Math.max(0, Math.ceil((s.chamado.ate - Date.now()) / 60e3)) : 0 });
 }
 const KEIN_SAVE = 'keingeam'; // a cabeça e o progresso dele, na tabela mundo
 // medidor de grind dos jogadores (André 2026-11-28: "mapeie aí o tempo que eu vou gastar de grind em cada nível"; "Quero que
@@ -385,6 +385,7 @@ class SalaClareira extends Room {
     this.ouvir('matcla', (c) => { const j = this.sim.jogadores.get(c.sessionId); if (j) this.sim.enviarMatCla(j); });
     // árvores plantadas (André 2026-11-16): semente da Rosa numa área de plantio ou no terreno (shared/plantio.js)
     this.ouvir('plantarArvore', (c, m) => { if (m && typeof m.s === 'string' && m.s.length < 16) this.sim.plantarArvore(c.sessionId, { s: m.s, x: Number(m.x), z: Number(m.z) }); });
+    this.ouvir('removerArvore', (c, m) => { if (m && typeof m.no === 'string' && m.no.length < 16) this.sim.removerArvore(c.sessionId, { no: m.no }); });
     this.ouvir('horta', (c, m) => { if (m && typeof m.acao === 'string' && typeof m.c === 'string' && m.c.length < 12) this.sim.horta(c.sessionId, { acao: m.acao, c: m.c, s: typeof m.s === 'string' ? m.s.slice(0, 16) : '' }); });
     this.ouvir('atributo', (c, k) => { if (typeof k === 'string') this.sim.distribuirAtributo(c.sessionId, k); });
     this.ouvir('atributos', (c, m) => this.sim.distribuirAtributos(c.sessionId, m)); // + e − no menu, aplica no Confirmar
@@ -437,6 +438,12 @@ class SalaClareira extends Room {
     this.ouvir('keinIa', (c, m) => {
       const s = keinSala?.sim.kein?.cab.s; if (!s || !this.sim.jogadores.get(c.sessionId)?.testador) return;
       if (typeof m?.on === 'boolean') { (s.ia ||= {}).on = m.on; keinSala.salvarKeingeam(true); }
+      iaKeingeamParaAndre();
+    });
+    // PROVISÓRIO (André 25/12): Configurações > Chamar o Keingeam: ele entra já, fora do horário, para teste. Só a conta do André
+    this.ouvir('keinChama', (c, m) => {
+      const cab = keinSala?.sim.kein?.cab; if (!cab || !this.sim.jogadores.get(c.sessionId)?.testador) return;
+      cab.chamar(Date.now(), m?.vem !== false); keinSala.salvarKeingeam(true);
       iaKeingeamParaAndre();
     });
     // medidor de ping: devolve na hora o número que o jogo mandou (o jogo mede quanto tempo levou a volta)
@@ -495,6 +502,7 @@ class SalaClareira extends Room {
     { const v = this.sim.plantioParaSalvar(); if (v) contas.gravarMundo('plantadas', v); } // árvores plantadas (só quando mudou)
     { const v = this.sim.packsBaseParaSalvar(); if (v) contas.gravarMundo('packs_base', v); } // packs na terra do clã (só quando mudou)
     salvarTimes();
+    salvarCorridas();
   }
 
   // Igual a onMessage, mas descarta o que passar do limite (cliente alterado inundando o servidor)
@@ -627,6 +635,9 @@ class SalaClareira extends Room {
     this.sim.adicionarJogador(client.sessionId, nome, conta?.visual || opcoes?.visual, { podeCriar, aparencia: conta?.aparencia || opcoes?.aparencia, progresso: conta?.progresso, testador: !!conta?.testador, conta: conta?.id ?? null, robo: !!conta?.robo, combateTeste: conta?.combateTeste || false });
     // caiu, deslogou ou o servidor reiniciou: volta para a vaga guardada no time (TIME.ausencia, André 2026-11-30)
     if (conta && !velhos.length) { try { this.sim.voltarAoTime(this.sim.jogadores.get(client.sessionId), timesGravados()); } catch (e) { console.warn('voltar ao time:', e.message); } }
+    for (const id of velhos) this.sim.passarTime(id, client.sessionId);
+    // caiu com a dungeon aberta: volta para a corrida, no mesmo lugar (shared/corrida.js, André 2026-12-25)
+    if (conta) { try { for (const id of velhos) this.sim.ausentarDaCorrida(this.sim.jogadores.get(id)); this.sim.voltarACorrida(this.sim.jogadores.get(client.sessionId), corridasGravadas()); } catch (e) { console.warn('voltar à dungeon:', e.message); } }
     // voltou de uma queda (a conta saiu há pouco): o caminho que andou sem internet vale
     if (conta && saidas.has(conta.id)) { const seg = (Date.now() - saidas.get(conta.id)) / 1000; saidas.delete(conta.id); const info = montSaida.get(conta.id); montSaida.delete(conta.id); this.sim.folgaDaQueda(client.sessionId, seg < 120 ? seg : 0, info?.mont, info?.semGuerra); }
     if (conta) { const l = contas.loteDoDono('c' + conta.id); this.sim.esquecerLotesDe('c' + conta.id, l?.id); if (l) this.sim.carregarLotes([l]); } // o lote dele como está no banco
@@ -641,7 +652,7 @@ class SalaClareira extends Room {
       if (podeCriar || !j) { client.send('leveErro', 'Crie o personagem no jogo primeiro'); } else { j.leve = true; client.userData.leveT = 0; client.send('leveMapa', this.sim.leveMapa(j)); }
     }
     if (podeCriar) this.sim.definirCriando(client.sessionId, true);
-    else if (luta) this.sim.porLuta(client.sessionId, luta); // voltou no meio da luta: sem proteção de entrada
+    else if (luta) { this.sim.porLuta(client.sessionId, luta); const jl = this.sim.jogadores.get(client.sessionId); if (jl?.dgVoltou) this.sim.mostrarCorrida(jl, false); } // voltou no meio da luta: sem proteção de entrada, em lugar nenhum (André 2026-12-26)
     else if (!client.userData?.leve) this.sim.protegerEntrada(client.sessionId); // carregando o jogo: fora da luta até o app dizer 'entrei' (ENTRADA_SEGURA, André 2026-12-05)
     // Cecília (André 2026-11-09): entra na sala junto com o dono (as contas de teste do André; sem contas, o primeiro
     // que entra) e sai quando ele sai. O terreno dela vem do banco do jeito que está (outra sala pode ter mexido).
@@ -662,6 +673,7 @@ class SalaClareira extends Room {
     if (j.troca) this.sim.fecharTroca(j.troca, `${j.nome} perdeu a conexão: a troca foi desfeita`);
     this.sim.folgaDaQueda(id, (Date.now() - ultimaNoticia(this.sim, j)) / 1000);
     this.visao.esquecer(id);
+    this.sim.religouNaCorrida(j); // entrou na dungeon com a internet caída: o app não soube
     this.sim.avisarProg(j);
     if (j.time) this.sim.enviarTime(j.time);
     this.sim.enviarAmigos(j);
@@ -921,6 +933,22 @@ function salvarTimes() {
   timesUltimo = txt; contas.gravarMundo('times', lista);
 }
 
+// Corridas de dungeon gravadas (André 2026-12-25): o reinício do servidor no meio da dungeon não perde a corrida nem o passe;
+// quem entra até TIME.ausencia s depois volta para dentro dela com o time (shared/corrida.js voltarACorrida)
+let corridasBoot = null, corridasUltimo = '';
+function corridasGravadas() {
+  if (!contas) return null;
+  if (!corridasBoot) { const v = contas.lerMundo('corridas'); corridasBoot = Array.isArray(v) ? v : []; corridasUltimo = JSON.stringify(corridasBoot); }
+  return corridasBoot;
+}
+function salvarCorridas() {
+  if (!contas) return;
+  const agora = Date.now(), lista = [...salas].flatMap((s) => s.sim.corridasParaSalvar());
+  lista.push(...corridasGravadas().filter((S) => S?.aus?.some((e) => e.ate > agora))); // as que ninguém retomou ainda
+  const txt = JSON.stringify(lista); if (txt === corridasUltimo) return;
+  corridasUltimo = txt; contas.gravarMundo('corridas', lista);
+}
+
 const app = express();
 // Em produção o próprio servidor entrega o jogo (pasta client/dist depois do "npm run build")
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../client/dist');
@@ -944,7 +972,7 @@ const LENTIDAO_ARQ = path.resolve(process.env.DADOS || 'dados', 'lentidao.jsonl'
 const COMUM_CAMPOS = ['min', 'mem', 'vmem', 'livre', 'gpu', 'cpu', 'term', 'folga', 'bat', 'nos', 'auto', 'alto', 'hz'];
 const LENTIDAO_CAMPOS = ['quando', 'fps', 'pior', 'relogio', 'escala', 'pedido', 'andou', 'andou_lobo', 'mov', 'bloq', 'corr', 'corr_m', 'foto_ms', 'ping', 'x', 'z', 'grafico', 'limite', 'paralelo', 'proc', 'cham', 'tri', 'obj', 'rumo', 'pip', ...COMUM_CAMPOS, 'dnos', 'dres', 'qms', 'q70', 'lenta',
   'rx', 'tx', // rx/tx (2026-12-09): KB que o app recebeu e mandou no segundo ruim
-  'pausa', 'reenvio', 'idade']; // reenvio/idade (23/12): registro que voltou a ser mandado depois de a linha cair (lentidao.gd _seguir_linha), idade em s; pausa (2026-12-09, FPS parte 22): 1 = um quadro desse segundo atravessou o app parado pelo Android (não é travada)
+  'pausa', 'reenvio', 'idade', 'qfis', 'qnos', 'qfila', 'qpos', 'qfim', 'qdnos']; // qfis..qdnos (25/12): o pior quadro do segundo por pedaço (ms) e os nós que entraram nele (lentidao.gd _qseg_pior); reenvio/idade (23/12): registro que voltou a ser mandado depois de a linha cair (lentidao.gd _seguir_linha), idade em s; pausa (2026-12-09, FPS parte 22): 1 = um quadro desse segundo atravessou o app parado pelo Android (não é travada)
 const lentidoes = [];
 let lentidaoLinhas = 0; // linhas no arquivo desde a última reescrita (passou de 2x o máximo: reescreve só as últimas)
 try { for (const l of fs.readFileSync(LENTIDAO_ARQ, 'utf8').trim().split('\n').slice(-LENTIDAO_MAX)) if (l) lentidoes.push(JSON.parse(l)); } catch { /* ainda não tem */ }
@@ -1255,8 +1283,8 @@ const naOracle = ligarAtualizacaoTrancada(app, path.dirname(fileURLToPath(import
 
 // Reinício programado (REINICIO em shared/dados.js): só na máquina instalada, FIXO às 05h e 14h de Brasília. Avisa no
 // chat geral, depois a faixa na tela com a contagem, grava todo mundo e sai; o systemd (Restart=always) liga de novo. Com a
-// sala vazia, reinicia sem aviso. Antes, pergunta ao atualizador se há servidor novo esperando: se houver, ele instala e
-// esse já é o reinício (um só). Desde 2026-11-21 (André) só este reinício instala pacote comum; publicar não reinicia. REINICIO_TESTE=N (minutos): reinicia N minutos depois de ligar (teste local).
+// sala vazia, reinicia sem aviso. Antes, pergunta ao atualizador se saiu servidor novo nos últimos minutos: se houver, ele instala e
+// esse já é o reinício (um só). Atualização NÃO espera este horário: instala na hora, até 5 min depois de publicada (server/atualizar.js). REINICIO_TESTE=N (minutos): reinicia N minutos depois de ligar (teste local).
 if (naOracle || process.env.REINICIO_TESTE) {
   const teste = Number(process.env.REINICIO_TESTE) || 0;
   const alvo = teste ? Date.now() + teste * 60e3 : proximoReinicio(Date.now(), REINICIO.horarios);
@@ -1271,7 +1299,7 @@ if (naOracle || process.env.REINICIO_TESTE) {
     }
     if (falta <= REINICIO.aviso && !avisados.has('fim')) {
       avisados.add('fim');
-      try { await naOracle?.conferir?.({ adiantar: (Math.max(0, falta) + 5) * 1000, doReinicio: true }); } catch { /* sem pacote: só reinicia */ }
+      try { await naOracle?.conferir?.({ doReinicio: true }); } catch { /* sem pacote: só reinicia */ }
       reiniciarComAviso('programado', Math.max(0, Math.round((alvo - Date.now()) / 1000)));
     }
   }, 5000);
@@ -1472,12 +1500,18 @@ app.get('/npcs.json', async (req, res) => {
   // jogadores (André 2026-11-28): o medidor de grind, nível a nível (server/medidor.js), só com o crachá
   // clãs bot (André 2026-12-01: "mapeie os geadas"): o que cada líder e membro está fazendo agora, só com o crachá
   let clasNpc; if (cracha) try { clasNpc = [...salas].map((s2) => s2.sim).find((s2) => s2.clasNpc)?.retratoClasNpc?.() || null; } catch (e) { clasNpc = { erro: e.message }; }
+  // a cidade de cada clã bot antes do recolhimento de 24/12 (server/recolher-cidades.js), por tipo: o que se perdeu na mudança? (André 25/12)
+  if (Array.isArray(clasNpc) && contas) try {
+    const antes = contas.lerMundo('bases_cla_antes_recolher') || {}, porTipo = (l) => { const o = {}; for (const p of l || []) o[p.t] = (o[p.t] | 0) + 1; return o; };
+    for (const K of clasNpc) { const B = antes['n' + K.id]; if (B && K.cidade) K.cidade.antes = { nv: B.nv, c: B.c || null, pr: porTipo(B.cidade?.pr), guardados: porTipo(B.cidade?.gd) }; }
+  } catch { /* sem a cópia: só o de agora */ }
   // teleportes de bot (André 2026-12-02: "toda vez que um NPC ou bot for teleportado, fica registrado", no relatório das 9h):
   // hoje e ontem, por bot, por motivo e os pontos que mais travam (shared/regra-bot.js). Só com o crachá (tem posição)
   // alarmes "travou sem avisar" e os bugs reportados no jogo (André 2026-12-09, server/alarmes.js): só com o crachá
   let alarmesDia, bugs; if (cracha) { try { alarmesDia = alarmes.relatorio(); } catch (e) { alarmesDia = { erro: e.message }; } try { bugs = alarmes.bugsRelatorio(); } catch (e) { bugs = { erro: e.message }; } }
   let diario24h; if (cracha) try { diario24h = diarioBots.relatorio(); } catch (e) { diario24h = { erro: e.message }; }
-  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes(), diario24h, alarmes: alarmesDia, bugs } : {}) });
+  let keingeam; if (cracha) try { keingeam = keinSala?.sim.retratoKeingeam?.() || null; } catch (e) { keingeam = { erro: e.message }; } // o progresso do clã e da cidade dele, sem conversa (André 25/12)
+  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes(), keingeam, diario24h, alarmes: alarmesDia, bugs } : {}) });
 });
 // Cópia cifrada das contas para fora da máquina (plano v3, frente 2; desenho aprovado pelo Presidente 19/11). Só o
 // workflow contas-copia.yml da main deste repositório (crachá OIDC do GitHub: repositório, ramo main e nome do workflow

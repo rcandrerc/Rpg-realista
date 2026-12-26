@@ -3,6 +3,7 @@
 // terra, quantos metros um ponto está para dentro dela (positivo) ou fora (negativo, no mar) — a mesma conta que
 // dentroDaTerra fazia com as costas onduladas de antes. Tudo calculado uma vez, igual no servidor e no app.
 import { MAPA_NOVO } from './mapa-novo.js';
+import { emDisco } from './mundo-cache.js';
 
 export const CLASSE = { mar: 0, grama: 1, mata: 2, montanha: 3, gelo: 4, deserto: 5 };
 const M = MAPA_NOVO, NX = M.nx, NZ = M.nz, P = M.passo;
@@ -52,12 +53,11 @@ function separar() {
   for (let k = 0; k < NX * NZ; k++) if (id[k] >= 0) terra[k] = deQual[id[k]];
   const vael = SEMENTES.findIndex((s) => s[0] === 'vael'), aurora = SEMENTES.findIndex((s) => s[0] === 'aurora');
   for (let k = 0; k < NX * NZ; k++) if (terra[k] === vael && AURORA_DE(k % NX, (k / NX) | 0)) terra[k] = aurora;
-  PEDACO = id;
-  return terra;
+  return { id, terra };
 }
-let PEDACO = null;
+const { id: PEDACO, terra: TERRAS } = emDisco('terras', separar); // emDisco: só nos testes lê a conta pronta
 export const NOMES_TERRA = [...SEMENTES.map((s) => s[0]), 'ilhotas'];
-export const TERRA_DO_QUADRADO = separar();
+export const TERRA_DO_QUADRADO = TERRAS;
 
 // distância com sinal (m) até a costa de cada terra, por chanfro (3-4) nas duas direções
 function distancia(dentro) {

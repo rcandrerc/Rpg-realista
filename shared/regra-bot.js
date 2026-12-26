@@ -7,14 +7,15 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES, CATALISADOR, ITENS, DUNGEONS, DIARIAS, BOSSES_MUNDO, taxaTotem } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, naBaseSegura, BOT_MORTES, CATALISADOR, ITENS, DUNGEONS, DIARIAS, BOSSES_MUNDO, taxaTotem, ENCOMENDA, PLANADOR, correnteEm, MOVIMENTO, HEROI, MONTARIAS, ESTAMINA } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar, tirar, pecasGastas } from './progresso.js';
 import { zonaFechadaEm } from './historia.js';
 import { planejarRota, terraId } from './rota.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
 import { noDungeon, rotaNaDungeon } from './dungeon.js';
-import { relevo } from './relevo.js';
+import { TUNEIS, dentroDaCaverna, pontoDoTunel } from './caverna.js';
+import { relevo, chaoDoRelevo, noLago } from './relevo.js';
 
 // o clã de qualquer bot, no formato de claDoRecruta ({ bot, C, E, conta } ou { conta do líder }): recruta do jogador, recruta
 // Geada/Dário, membro antigo e líder (André 2026-12-03: o Baú do Clã dentro da base vale igual para todos, shared/base.js)
@@ -41,7 +42,13 @@ export function pisoVigorOrdem(vMax) { return CARAVANA.vigorPiso * vMax; }
 
 // ---------- MORAL DO DIA (MORAL.dia) ----------
 // o dia de Brasília (vira à meia-noite): o mesmo do contador de grind (a.grind)
-export const diaBrasilia = (t = Date.now()) => new Date(t - 3 * 3600e3).toISOString().slice(0, 10);
+// (a data de um dia é escrita uma vez: perguntam centenas de vezes por passo)
+let diaN = NaN, diaTxt = '';
+export const diaBrasilia = (t = Date.now()) => {
+  const n = Math.floor((t - 3 * 3600e3) / 864e5);
+  if (n !== diaN) { diaTxt = new Date(t - 3 * 3600e3).toISOString().slice(0, 10); diaN = n; }
+  return diaTxt;
+};
 // dias entre duas datas 'AAAA-MM-DD' (b - a)
 const diasEntre = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
 export const moralDoDiaLigada = () => !!(MORAL.ligado && MORAL.dia?.ligado);
@@ -197,6 +204,14 @@ export function casaDaVoltaBot(ctx) {
   const K = claDoBot(ctx, ctx);
   return K ? ctx.lugarBauCla?.(K) || null : null;
 }
+// a árvore pronta da cidade do clã: bot só corta com ordem de lenha do líder (o botão de função do recruta ou o líder pedindo no
+// time); no Livre e por conta própria, nunca (André 2026-12-26: "bot não corta madeira, mesmo pronta, na cidade, a não ser a
+// mando do líder"). Igual para todo clã. ctx = o contexto do bot
+export function ordemDeLenhaBot(ctx) {
+  const K = claDoBot(ctx, ctx), fn = K?.m?.find((o) => o.id === ctx.AMIGA.id)?.fn || K?.E?.fx?.[ctx.AMIGA.id]?.fn;
+  if (fn?.k === 'recurso' && ENCOMENDA.recursos[fn.r]?.coleta === 'lenha' && !ctx.modoLivreAmiga()) return true;
+  return ctx.amiga?.ia?.atividade === 'lenha' && !!ctx.amigaDono && ctx.corpoLiderDe?.(ctx)?.id === ctx.amigaDono;
+}
 // a CASA de todo bot (André 2026-12-21: "acabei com as cidades e as casas de recrutas, precisamos reajustar a rotina tanto
 // dos recrutas quanto dos líderes"): as vilas fixas por nível saíram (o Porto de Vael do Nv 50 e Aurora do Nv 100 viraram
 // mato) e bot não tem mais lote nem casa. Quem é de clã mora na CIDADE DO CLÃ, em volta do Armazém (o Baú do Clã): volta para
@@ -204,10 +219,12 @@ export function casaDaVoltaBot(ctx) {
 // (NPC_VIDA.moradia; a Geada no Juncal). Vale igual para recruta do jogador, recruta de clã bot, membro antigo e líder.
 export const CASA_BOT = { raio: 12, cache: 10 }; // raio: o canto dele em volta do Armazém (m); cache: s de jogo entre buscas
 export function casaCidadeBot(ctx) {
-  const t = ctx.tempo || 0, c = ctx._casaCidade;
+  // guardada por bot (26/12): o ctx de cada bot é uma janela da mesma Simulacao (contextoDeAmigo), então um campo só valia para
+  // todos: por 10 s a cidade do primeiro que perguntava virava a casa dos 57, de qualquer clã e raça
+  const t = ctx.tempo || 0, M = (ctx._casaCidade ||= new Map()), id = ctx.AMIGA?.id, c = M.get(id);
   if (c && t - c.t < CASA_BOT.cache && t >= c.t) return c.p;
   const b = casaDaVoltaBot(ctx), p = b ? { nivel: 0, nome: 'a cidade do clã', x: b.x, z: b.z, r: CASA_BOT.raio } : null;
-  ctx._casaCidade = { t, p };
+  M.set(id, { t, p });
   return p;
 }
 // ---------- EVOLUIR O EQUIPAMENTO (André 2026-12-21: "eles só estão fazendo reforço, mas eles não evoluem o equipamento...
@@ -221,6 +238,36 @@ export function casaCidadeBot(ctx) {
 export const EVOLUIR_BOT = { bau: true, perto: 25, semLeilao: true, pedir: 0.9,
   fundir: { barra_cobre: { min: 'minerio_cobre', n: 3, fogo: 'lenha' }, barra_ferro: { min: 'minerio_ferro', n: 3, fogo: 'carvao' } },
   recurso: { couro: 'couro', tecido: 'tecido', barra_cobre: 'cobre', barra_ferro: 'ferro', cristal: 'cristal', lenha: 'lenha' } };
+// a estação (bigorna ou bancada) mais perto onde ele evolui: as públicas das vilas ou a da forja pronta da cidade do clã dele, como
+// o jogador (estacaoPerto). null = nenhuma aberta
+export function estacaoEvoluirBot(ctx, j, k) {
+  const l = (ctx.mapa.estacoes || []).filter((o) => o.k === k && !zonaFechadaEm(j.prog, o.x, o.z));
+  const B = ctx.baseDaForja?.(j), F = B && ctx.basesDesenho?.[B.k]?.forja;
+  if (F) l.push(k === 'bancada' ? { k, x: F.bx, z: F.bz } : { k, x: F.x, z: F.z });
+  const d = (o) => Math.hypot(o.x - j.x, o.z - j.z);
+  return l.filter((o) => o.x != null).sort((a, b) => d(a) - d(b))[0] || null;
+}
+// evoluir ao passar pela cidade do clã, também com ordem do líder (simulado de guerra 26/12: a evolução só acontecia na volta para casa
+// da caçada solta; quem protege, ataca ou farma por ordem fica quase o dia todo nela, e 9 recrutas Nv 95+ estavam 8 de 8 Raro com o
+// selo, o material e o ouro na mochila). Está na cidade dele e já pode evoluir (ou sintetizar) por ali: faz e volta para a ordem.
+// raio: m do Baú do Clã; perto: m até a estação ou a alquimista; olha: s entre as conferidas; dura: s no máximo
+export const EVOLUIR_CIDADE_BOT = { raio: 60, perto: 90, olha: 20, dura: 90 };
+export function evoluirNaCidadeBot(ctx, j, dt) {
+  const C = EVOLUIR_CIDADE_BOT, ia = j.ia; let ev = ia.evoCidade;
+  if (!ev) {
+    if (ctx.tempo < (ia.evoCidadeT || 0)) return false;
+    ia.evoCidadeT = ctx.tempo + C.olha;
+    if (j.corrida || j.fabrica || j.coleta || j.pesca || j.bordo || j.veiculo || ia.av?.fase === 'evoluir' || ia.av?.fase === 'sintese') return false;
+    const K = claDoBot(ctx, ctx), casa = K && ctx.lugarBauCla?.(K), d = (o) => Math.hypot(o.x - j.x, o.z - j.z);
+    if (!casa || d(casa) > C.raio) return false;
+    ctx.materialEvoluirDoBauAmiga(j);
+    const evo = ctx.evoluirQualAmiga(j), sin = evo ? null : ctx.sinteseQualAmiga(j), P = evo || sin?.porta || sin;
+    if (!P || d(P) > C.perto) return false;
+    ev = ia.evoCidade = { evo, sin, ate: ctx.tempo + C.dura }; ia.viagem = null;
+  }
+  if (ev.evo ? ctx.evoluirSozinhoAmiga(j, ev, dt) : ctx.sinteseSozinhoAmiga(j, ev, dt)) { ia.evoCidade = null; ia.evoCidadeT = 0; ia.viagem = null; }
+  return true;
+}
 // o material da evolução que falta a cada bot do clã que já tem o catalisador: { item: quantos } (ctxs: os contextos deles)
 export function materialEvoluirClaBot(ctxs) {
   const o = {};
@@ -299,6 +346,22 @@ export function lojaDaVoltaBot(ctx, j, casa) {
 // veio dentro de caverna (MINA.tunel): o covil da primeira sala é do nível da região. Com o ferro e o cristal só na zona PvP
 // (André 2026-12-03, dados.js MINAS_PVP) o veio de ferro da Gruta dos Juncos virou o 2º mais perto do Juncal: bot abaixo do
 // nível do covil não entra lá para minerar (morria em loop); acima vai como qualquer jogador. Vale para todo bot.
+// GRUTA (simulado de guerra 26/12): o bot ia ao veio de dentro da gruta pelo chão de cima, subia o morro e raspava lá por horas
+// (cristal em 1467,1087 e 1825,279); e quem estava lá dentro andava reto contra a rocha. Entra e sai pela boca, pelo meio do
+// túnel. Devolve { x, z, dentro } (dentro: já no túnel, anda reto até lá) ou null (não tem gruta no caminho)
+const GRUTA = { fora: 3, passo: 3, chega: 4.5 };
+const veioDaGruta = (x, z) => { const m = MINA.find((o) => o.tunel && Math.hypot(o.x - x, o.z - z) < o.r + 2); return m ? TUNEIS.find((T) => T.def?.id === m.tunel) || null : null; };
+export function rumoGrutaBot(j, x, z) {
+  if (j.corrida || j.caverna) return null;
+  const alvo = veioDaGruta(x, z), aqui = TUNEIS.find((T) => dentroDaCaverna(T, j.x, j.z, (j.y || 0) + 0.3)) || null;
+  if (!alvo && !aqui) return null;
+  const T = aqui || alvo, a = T.amostras[0], boca = { x: a.x - a.dx * GRUTA.fora, z: a.z - a.dz * GRUTA.fora };
+  if (!aqui) return Math.hypot(boca.x - j.x, boca.z - j.z) > GRUTA.chega ? { ...boca, dentro: false } : { ...pontoDoTunel(GRUTA.passo, 0, T), dentro: true };
+  const s = dentroDaCaverna(T, j.x, j.z, (j.y || 0) + 0.3).s;
+  if (aqui !== alvo) return s < GRUTA.passo ? { ...boca, dentro: true } : { ...pontoDoTunel(s - GRUTA.passo, 0, T), dentro: true };
+  const sa = T.amostras.reduce((m, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(m.x - x, m.z - z) ? q : m)).s;
+  return Math.abs(sa - s) <= GRUTA.passo ? { x, z, dentro: true } : { ...pontoDoTunel(s + Math.sign(sa - s) * GRUTA.passo, 0, T), dentro: true };
+}
 const NIVEL_COVIL = new Map();
 export function veioPerigosoBot(ctx, j, no) {
   if (!no?.mina) return false;
@@ -578,7 +641,9 @@ export function segurarLugarNaMorte(sim, c) {
 // volta para a rotina; aquele lado não faz outra raid no dia. Fora da raid nenhum bot caça boss de mundo (alvoSozinhoAmiga).
 // Vale igual para todo bot: recruta do jogador, recruta de clã bot, membro antigo e líder.
 // ligado: os testes do GitHub (testes.yml) rodam com RAID_BOSS=desligada, para a hora da raid não mexer nos outros testes
-export const RAID_BOSS = { ligado: !(typeof process !== 'undefined' && process.env?.RAID_BOSS === 'desligada'), hora: [20, 22], acima: 5, fora: 10, junta: 0.7, espera: 300, chegou: 4, pensa: 2, perdeuDias: 3 };
+export const RAID_BOSS = { ligado: !(typeof process !== 'undefined' && process.env?.RAID_BOSS === 'desligada'), hora: [20, 22], acima: 5, fora: 10, junta: 0.7, espera: 300, chegou: 4, pensa: 2, perdeuDias: 3, quedas: 3 };
+// quedas (simulado de 2026-12-26: 3 líderes contra o Garra do Abismo caíam ~28 vezes cada um, das 20h às 22h, levantando no totem
+// e voltando sozinhos): quem caiu tantas vezes no ataque do dia larga a raid; se todos largam, o lado perdeu (perdeuDias)
 // perdeuDias (2026-12-23, simulado do zero: a Geada escolhia o Dragão de Cinzas todo dia e perdia todo dia): o boss que o lado
 // atacou e não derrubou na janela fica de fora por tantos dias; o lado vai no mais forte seguinte (igual à dungeon, E.dgPerdeu)
 export const horaBrasilia = (ms) => new Date(ms - 3 * 3600e3).getUTCHours();
@@ -589,6 +654,7 @@ export function querRaidBot(sim, j) {
   if (!R.ligado || !D || !j || j.morto || j.pvp || j.duelo || j.corrida || (j.prog?.nivel | 0) < D.nivel || !sim.temDiarias?.(j)) return false;
   const h = horaBrasilia(sim.agoraMs()); if (h < R.hora[0] || h >= R.hora[1]) return false;
   if (timeComJogadorReal(sim, j)) return false;
+  if (sim.raidBoss?.dia === diaBrasilia(sim.agoraMs()) && (sim.raidBoss.lados[sim.racaDe?.(j) || 'chama']?.quedas?.[j.id] | 0) >= R.quedas) return false; // já caiu demais nela hoje
   return (sim.diariasDe(j).n[D.id] || 0) < D.n;
 }
 // a raid do lado hoje: { alvo (o boss), ponto, membros, chegaram, ataca, feita }; recalcula a cada RAID_BOSS.pensa s
@@ -633,6 +699,10 @@ export function passoRaidBot(ctx, j, dt) {
     if (j.coleta) ctx.pararColeta(j, null); if (j.pesca) ctx.pararPesca(j, null);
     ctx.evolucaoAmiga?.(j, 'raid', `raid do dia: ${L.alvo.nome} (Nv ${L.alvo.nivel || 1}), com o meu lado`);
   }
+  // caiu no ataque desde a última olhada (mortesSeg.t anda a cada queda): conta; na RAID_BOSS.quedas-ésima, larga a de hoje
+  { const V = (L.visto ||= {}), m = j.mortesSeg?.t ?? null; if (L.ataca && V[j.id] !== undefined && m !== V[j.id]) { const n = ((L.quedas ||= {})[j.id] = (L.quedas[j.id] | 0) + 1);
+    if (n >= RAID_BOSS.quedas) { ctx.evolucaoAmiga?.(j, 'raid', `largou a raid de ${L.alvo.nome}: caiu ${n} vezes`); V[j.id] = m; ia.raid = null; ia.viagem = null; return false; } }
+    V[j.id] = m; }
   if (!L.ataca) { // vai ao ponto de encontro (cada um num lugar perto) e espera o grupo
     const a = (hashTexto(j.id) % 628) / 100, px = L.ponto.x + Math.cos(a) * 3, pz = L.ponto.z + Math.sin(a) * 3;
     if (Math.hypot(px - j.x, pz - j.z) <= RAID_BOSS.chegou || ctx.irLongeAmiga(j, px, pz, dt)) { ctx.pararAmiga(j); j.montado = null; if (!L.chegaram.has(j.id)) { L.chegaram.add(j.id); L.ini ??= ctx.tempo; } }
@@ -769,6 +839,17 @@ function andarNaDungeonBot(ctx, j, C, x, z) {
   j.montado = null;
   ctx.irDireto(j, R.p[0].x, R.p[0].z, d > 4);
 }
+// tem rocha entre os dois? (simulado de guerra 26/12, Forja perdida por tempo: a luta anda reto até o alvo, e com a quina de
+// um corredor no meio o guia ficava 40 min contra a parede com o monstro a 5 m). Aí ele vai pela rota da dungeon até ver o alvo
+function rochaNoMeio(C, a, b) {
+  const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.5);
+  for (let i = 1; i < n; i++) if (!noDungeon(C.D, a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return true;
+  return false;
+}
+// luta com o alvo; com rocha no meio, chega nele primeiro
+function lutarNaDungeonBot(ctx, j, C, dono, alvo) {
+  if (rochaNoMeio(C, j, alvo) || !ctx.cerebroAmiga(j, dono, alvo)) andarNaDungeonBot(ctx, j, C, alvo.x, alvo.z);
+}
 // o monstro da corrida mais perto de (o) até r m, no mesmo andar
 function mobDaCorridaPerto(C, o, r) {
   let melhor = null, md = r;
@@ -779,7 +860,7 @@ function mobDaCorridaPerto(C, o, r) {
 function guiaNaDungeonBot(ctx, j, C) {
   if (C.tFim != null) { ctx.pararAmiga(j); return; } // venceu: o baú já veio; o selo leva todos para fora (CORRIDA.sair)
   const perto = mobDaCorridaPerto(C, j, DUNGEON_CLA.luta);
-  if (perto) { if (!ctx.cerebroAmiga(j, j, perto)) andarNaDungeonBot(ctx, j, C, perto.x, perto.z); return; }
+  if (perto) { lutarNaDungeonBot(ctx, j, C, j, perto); return; }
   const longe = mobDaCorridaPerto(C, j, Infinity);
   if (longe) { andarNaDungeonBot(ctx, j, C, longe.x, longe.z); return; }
   const w = ordemOndasBot(C).find((o) => !o.feita && (o.apos == null || C.ondas.some((q) => q.no === o.apos && q.feita)));
@@ -790,8 +871,8 @@ function guiaNaDungeonBot(ctx, j, C) {
 export function passoDungeonClaBot(ctx, j, dt) {
   const ia = j.ia;
   if (!DUNGEON_CLA.ligado) return false;
-  const K = claDoBot(ctx, ctx); if (!K?.bot || !K.C) { ia.dgCla = null; return false; }
-  const C = K.C, S = dgClaHoje(ctx), L = corpoDe(ctx, C.lider) || (ctx.AMIGA.id === C.lider ? j : null);
+  const C = ctx.claBotDe(ctx); if (!C) { ia.dgCla = null; return false; } // = claDoBot(ctx, ctx) com bot: só o clã, sem montar a ficha dele (roda a cada passo de cada bot)
+  const S = dgClaHoje(ctx);
   let G = S[C.id];
   // o líder decide uma vez por dia (cuidar do clã)
   if (!G && ctx.AMIGA.id === C.lider && ctx.tempo >= (ia.dgClaT || 0)) {
@@ -807,7 +888,7 @@ export function passoDungeonClaBot(ctx, j, dt) {
     }
   }
   if (!G || G.fase === 'feita' || !G.grupo?.includes(j.id)) { if (ia.dgCla) { ia.dgCla = null; ia.dgRota = null; ia.viagem = null; } return false; }
-  const def = DUNGEONS.find((D) => D.id === G.dg);
+  const def = DUNGEONS.find((D) => D.id === G.dg), L = corpoDe(ctx, C.lider) || (ctx.AMIGA.id === C.lider ? j : null);
   if (G.fase === 'ir') {
     if (ctx.AMIGA.id !== C.lider) return false; // os membros seguem a rotina; o selo traz todos de onde estiverem
     if (!def || ctx.tempo - G.t0 > DUNGEON_CLA.viagem || !livreDungeonCla(ctx, j)) { G.fase = 'feita'; ctx.evolucaoAmiga?.(j, 'dungeon', 'dungeon do clã: desisti no caminho'); return false; }
@@ -853,7 +934,7 @@ export function passoDungeonClaBot(ctx, j, dt) {
   const guia = L && L.corrida === Cr.id && !L.morto ? L : vivos.sort((a, b) => (b.prog.nivel | 0) - (a.prog.nivel | 0))[0];
   if (!guia || guia === j) { guiaNaDungeonBot(ctx, j, Cr); return true; }
   const perto = mobDaCorridaPerto(Cr, j, 12) || mobDaCorridaPerto(Cr, guia, 14);
-  if (perto && Cr.tFim == null) { if (!ctx.cerebroAmiga(j, guia, perto)) andarNaDungeonBot(ctx, j, Cr, perto.x, perto.z); return true; }
+  if (perto && Cr.tFim == null) { lutarNaDungeonBot(ctx, j, Cr, guia, perto); return true; }
   if (seguirNaDungeonBot(ctx, ctx, j, guia, dt)) return true;
   const a = (hashTexto(j.id) % 628) / 100, px = guia.x + Math.cos(a) * 2.5, pz = guia.z + Math.sin(a) * 2.5;
   if (Math.hypot(px - j.x, pz - j.z) > 2) andarNaDungeonBot(ctx, j, Cr, px, pz); else ctx.pararAmiga(j);
@@ -870,3 +951,164 @@ export function baseDoClaDe(sim, j) {
   const C = x.AMIGA.clanpc ? CLAS_NPC.find((o) => o.id === x.AMIGA.clanpc) : CLAS_NPC.find((o) => o.membros.includes(x.AMIGA.id));
   return C ? sim.baseDoClaNpc(C) : null;
 }
+
+// ---------- PLANADOR DO BOT (André 2026-12-26: "quero que os bots usem gliders quando acharem conveniente") ----------
+// Regra única, igual para todo bot, com as mesmas regras do jogador (PLANADOR, motivoSemMontaria: nunca na dungeon nem com pack
+// nas costas; golpe fecha e ele cai). O bot abre as Asas de Brasa em dois casos:
+// 1) VIAGEM: olhando a rota que já ia fazer, ensaia o voo até um ponto dela mais à frente e só pula se chega pelo menos
+//    `ganho` s antes do que a cavalo pela estrada (morro abaixo, volta de estrada, rio no meio, corrente de vento do lado);
+// 2) TIME: quem ele segue saiu voando do alto: vai até onde ele pulou e plana atrás dele.
+// olha: s entre uma procura e outra; min/max: m do voo; alto: m de descida mínima; folga: m livres por cima de tudo no caminho;
+// vento: até quantos m da corrente vale ir pegá-la; tenta: voos ensaiados por procura; sobra: m de queda no fim, no máximo;
+// segue: até quantos m de onde o líder pulou; segueAlto: m do líder acima do chão; ir: s para chegar no ponto do pulo;
+// limite: s de voo no máximo; espera: s até procurar de novo depois de um voo
+export const PLANADOR_BOT = { ligado: true, olha: 1.5, ganho: 0.5, min: 15, max: 400, alto: 4, folga: 0.8, vento: 25, tenta: 4, sobra: 6, segue: 30, segueAlto: 4, ir: 9, limite: 60, espera: 3 };
+const PULO2 = MOVIMENTO.pulo * 0.9; // o mortal (andar.gd pular)
+const ALTO_PULO = (MOVIMENTO.pulo ** 2 + PULO2 ** 2) / (2 * MOVIMENTO.gravidade), TEMPO_PULO = (MOVIMENTO.pulo + PULO2) / MOVIMENTO.gravidade;
+// um passo da física das Asas de Brasa, a mesma do app (andar.gd _passo_planador e passo_vertical). e: { v, vy, arf } (m/s para a
+// frente, m/s para cima, bico de -1 a 1); bico: o que o "joystick" pede; sobra: m até o alto da corrente de vento (null = sem vento)
+export function passoFisicaPlanador(e, bico, dt, sobra = null) {
+  const P = PLANADOR, ate = (a, b, d) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
+  e.arf = ate(e.arf, bico, P.manche * dt);
+  const M = e.arf > 0 ? P.mergulho : P.lento, k = Math.abs(e.arf), vento = sobra != null && sobra > 0.5;
+  const v = vento ? P.corrente.vel : P.vel + (M.vel - P.vel) * k, desce = P.desce + (M.desce - P.desce) * k;
+  e.v = ate(e.v, v, (vento ? P.corrente.freia : P.acelera) * dt);
+  e.vy = ate(e.vy, sobra != null && sobra > 0 ? P.corrente.sobe : -desce, P.aceleraV * dt);
+}
+// o bico para chegar no ponto a d m com h m de altura para gastar
+export function bicoDoVoo(e, h, d) {
+  const P = PLANADOR, precisa = e.v * Math.max(0, h) / Math.max(1, d);
+  return Math.max(0, Math.min(1, (precisa - P.desce) / (P.mergulho.desce - P.desce)));
+}
+// ensaia o voo de (de: {x, z, y, v}) até (ate: {x, z}); alto(x, z) = o que houver de mais alto ali. Segundos, ou null (bate, não
+// chega ou chega alto demais)
+export function ensaioVoo(alto, de, ate, R = PLANADOR_BOT) {
+  const D = Math.hypot(ate.x - de.x, ate.z - de.z), ux = (ate.x - de.x) / D, uz = (ate.z - de.z) / D, chao = alto(ate.x, ate.z), dt = 0.2;
+  const e = { v: de.v, vy: 0, arf: 0 }; let s = 0, y = de.y, t = 0;
+  while (s < D) {
+    passoFisicaPlanador(e, bicoDoVoo(e, y - chao, D - s), dt);
+    s += e.v * dt; y += e.vy * dt; t += dt;
+    if (t > R.limite) return null;
+    const falta = D - s, h = alto(de.x + ux * Math.min(s, D), de.z + uz * Math.min(s, D));
+    if (y <= h && falta < 8 && Math.abs(h - chao) < 1) return t + Math.max(0, falta) / HEROI.correr; // pousou um pouco antes: o resto a pé
+    if (y < h + R.folga * Math.min(1, falta / 10, s / 6)) return null;
+  }
+  return y - chao > R.sobra ? null : t + Math.sqrt(2 * Math.max(0, y - chao) / MOVIMENTO.gravidade);
+}
+// pode abrir as asas aqui e agora? (as regras do jogador, e nada que ele esteja fazendo pela metade)
+export function podePlanarBot(sim, j) {
+  const ia = j.ia;
+  return !!(PLANADOR_BOT.ligado && PLANADOR.liberado && ia && !ia.voo && sim.tempo >= (ia.vooT || 0) && j.chao && !j.morto && !(j.trava > 0) && !j.esc && !j.arrancada
+    && !j.veiculo && !j.bordo && !j.vila && !j.pvp && !j.duelo && !j.troca && !j.coleta && !j.pesca && !j.caverna && !j.corrida && !ia.caravana && !ia.portao && !ia.contorno
+    && !sim.motivoSemMontaria(j) && !sim.emCombate(j) && !(sim.terreno.teto(j.x, j.z, j.y) < Infinity) && !((noLago(j.x, j.z)?.fundo || 0) > 0.3));
+}
+// o melhor voo daqui para um ponto da rota, ou null. rota: [{x, z}...] a partir do ponto i
+export function planoVooBot(sim, j, rota, i = 0) {
+  const R = PLANADOR_BOT, P = PLANADOR, galope = MONTARIAS.lobo.correr, alto = (x, z) => sim.terreno.altura(x, z, 1000);
+  const saidas = [{ x: j.x, z: j.z, y: j.y + ALTO_PULO, v: HEROI.correr, t: TEMPO_PULO }];
+  for (const c of P.correntes) {
+    const d = Math.hypot(c.x - j.x, c.z - j.z);
+    if (d <= R.vento) saidas.push({ x: c.x, z: c.z, y: relevo(c.x, c.z) + c.alto, v: P.corrente.vel, t: d / HEROI.correr + TEMPO_PULO + c.alto / P.corrente.sobe, vento: c });
+  }
+  const topo = Math.max(...saidas.map((s) => s.y)) - R.alto, cand = [];
+  const razao = P.desce / P.vel, fundo = P.mergulho.desce / P.mergulho.vel;
+  let ax = j.x, az = j.z, S = 0;
+  for (let k = i; k < rota.length && S < R.max; k++) {
+    const b = rota[k], d = Math.hypot(b.x - ax, b.z - az), n = Math.max(1, Math.ceil(d / 6));
+    for (let q = 1; q <= n && S < R.max; q++) {
+      S += d / n;
+      const x = ax + (b.x - ax) * q / n, z = az + (b.z - az) * q / n, h = chaoDoRelevo(x, z);
+      if (h > topo) continue;
+      for (const s of saidas) {
+        const D = Math.hypot(x - s.x, z - s.z), H = s.y - h, r = H / D;
+        if (D < R.min || H < R.alto || r < razao || H - D * fundo > R.sobra) continue;
+        const g = S / galope - s.t - D / P.mergulho.vel; // o melhor que esse voo pode dar
+        if (g >= R.ganho) cand.push({ s, x, z, S, g });
+      }
+    }
+    ax = b.x; az = b.z;
+  }
+  cand.sort((a, b) => b.g - a.g);
+  let melhor = null;
+  // espalhados pela rota: vizinhos de 6 m batem no mesmo morro
+  const vistos = [];
+  for (const c of cand) {
+    if (vistos.length >= R.tenta || (melhor && c.g <= melhor.ganho)) break;
+    if (vistos.some((o) => o.s === c.s && Math.abs(o.S - c.S) < 20)) continue;
+    vistos.push(c);
+    if ((noLago(c.x, c.z)?.fundo || 0) > 0.3 || alto(c.x, c.z) - chaoDoRelevo(c.x, c.z) > 0.45 || zonaFechadaEm(j.prog, c.x, c.z)) continue;
+    const t = ensaioVoo(alto, c.s, c); if (t == null) continue;
+    const ganho = c.S / galope - c.s.t - t;
+    if (ganho >= R.ganho && (!melhor || ganho > melhor.ganho)) melhor = { x: c.x, z: c.z, de: { x: c.s.x, z: c.s.z }, vento: c.s.vento || null, ganho, seg: t };
+  }
+  return melhor;
+}
+// 1) na viagem (amiga.js longeAmiga; v = ia.viagem). true = vai voar (o passo já é do voo)
+export function vooDeViagemBot(sim, j, v, dt) {
+  const ia = j.ia, R = PLANADOR_BOT;
+  if (v.nado || sim.tempo < (v.vooT || 0)) return false;
+  v.vooT = sim.tempo + R.olha;
+  if (!podePlanarBot(sim, j)) return false;
+  const A = planoVooBot(sim, j, v.rota, v.i); if (!A) return false;
+  ia.voo = { fase: 'ir', x: A.de.x, z: A.de.z, ax: A.x, az: A.z, dono: null, vento: !!A.vento, chega: A.vento ? 1.5 : 1, ate: sim.tempo + R.ir, comb: j.combateAte || 0, preso: 0 };
+  return passoVooBot(sim, j, dt);
+}
+// 2) no time (amiga.js passoTimeAmiga): quem ele segue está planando do alto
+export function vooComLiderBot(sim, j, dono, dt) {
+  const ia = j.ia, R = PLANADOR_BOT, De = dono.planoDe;
+  if (!estaPlanando(sim, dono) || !De || !podePlanarBot(sim, j)) return false;
+  if (Math.hypot(De.x - j.x, De.z - j.z) > R.segue || Math.abs(De.y - j.y) > 3 || dono.y - sim.terreno.altura(dono.x, dono.z, dono.y) < R.segueAlto) return false;
+  ia.voo = { fase: 'ir', x: De.x, z: De.z, ax: dono.x, az: dono.z, dono: dono.id, vento: PLANADOR.correntes.some((c) => Math.hypot(De.x - c.x, De.z - c.z) <= c.r), chega: 2, ate: sim.tempo + R.ir, comb: j.combateAte || 0, preso: 0 };
+  return passoVooBot(sim, j, dt);
+}
+// com as asas abertas agora (jogador: o app avisa; bot: passoPlanador)
+export const estaPlanando = (sim, j) => !!j.plV && sim.tempo - (j.planoT ?? -9) < 1;
+// o voo inteiro, no lugar do pensamento de sempre: vai até o ponto, pulo, mortal, asas, pouso. true = cuidou do passo
+export function passoVooBot(sim, j, dt) {
+  const ia = j.ia, V = ia.voo, t = sim.tempo;
+  const fim = () => {
+    if (j.plano) { j.vy = j.plano.vy; j.plano = null; j.plV = 0; }
+    ia.voo = null; ia.vooT = t + PLANADOR_BOT.espera; ia.viagem = null; ia.destrava = null; ia.passoAntes = null; ia.parede = 0;
+    return false;
+  };
+  const dono = V.dono && sim.jogadores.get(V.dono);
+  if (j.morto || j.trava > 0 || j.esc || j.veiculo || j.bordo || j.vila || j.pvp || j.duelo || j.caverna || j.corrida || (j.combateAte || 0) > V.comb || t > V.ate || (V.dono && (!dono || dono.morto)) || sim.motivoSemMontaria(j)) return fim();
+  j.montado = null; ia.naEstrada = true; // naEstrada: o desvio de parede e o destrava não mexem nele
+  if (dono) { V.ax = dono.x; V.az = dono.z; }
+  if (V.fase === 'ir') {
+    if (dono && !estaPlanando(sim, dono)) return fim(); // ele já pousou: segue como sempre
+    if (Math.hypot(V.x - j.x, V.z - j.z) > V.chega) { sim.irDireto(j, V.x, V.z, true); return true; }
+    if (!j.chao) return true;
+    V.fase = 'pulo'; V.ate = t + PLANADOR_BOT.limite;
+    j.planoDe = { x: j.x, y: j.y, z: j.z }; j.vy = MOVIMENTO.pulo; j.chao = false; j.pulos = 1; j.puloT = 0;
+  }
+  const dx = V.ax - j.x, dz = V.az - j.z, d = Math.hypot(dx, dz) || 1;
+  if (V.fase === 'pulo') {
+    j.entrada = V.vento ? { mx: 0, mz: 0, correr: false } : { mx: dx / d, mz: dz / d, correr: true };
+    if (j.chao && j.vy <= 0) return fim(); // bateu num telhado, caiu de volta
+    if (j.vy > 0.3) return true;
+    if (j.pulos === 1) { if (!sim.gastarEstamina(j, ESTAMINA.mortal)) return fim(); j.pulos = 2; j.vy = PULO2; j.mortal = 1.1; return true; }
+    V.fase = 'voo'; j.mortal = 0; j.ry = Math.atan2(dx, dz);
+    j.plano = { v: V.vento ? PLANADOR.corrente.vel : HEROI.correr, vy: j.vy, arf: 0, bico: 0, x: V.ax, z: V.az };
+  }
+  if (!j.plano || j.chao) return fim(); // pousou
+  sim.pararAmiga(j);
+  const A = j.plano, h = j.y - sim.terreno.altura(V.ax, V.az, dono ? dono.y : 1000);
+  A.x = V.ax; A.z = V.az;
+  if (dono && estaPlanando(sim, dono)) { // atrás do líder: acompanha a altura dele, mergulha para alcançar, levanta o bico se passou
+    const frente = dx * Math.sin(dono.ry) + dz * Math.cos(dono.ry);
+    if (d < 4) { A.x = j.x + Math.sin(dono.ry) * 20; A.z = j.z + Math.cos(dono.ry) * 20; } // colado nele: só o mesmo rumo
+    A.bico = frente < 2 ? -0.6 : j.y > dono.y + 1.5 ? 0.8 : d > 7 && j.y > dono.y - 1 ? 0.5 : 0;
+  } else {
+    A.bico = bicoDoVoo(A, h, d);
+    if (d < 3 && !correnteEm(j.x, j.z)) return fim(); // em cima do ponto: fecha e cai
+  }
+  V.preso = j.bloqueado ? V.preso + dt : 0;
+  if (V.preso > 0.6) return fim(); // encostou num morro ou prédio: fecha
+  return true;
+}
+
+// Pack da outra raça que o bot pode pegar no mundo: o largado fora do palete, igual ao jogador; dentro da cidade de um clã
+// também (André 2026-12-26: "se tiver largado fora do palete pode pegar até outro clã inimigo"). As outras zonas seguras
+// (totem, mercador, cais, área inicial) seguem fora do caminho dele, e carrinho e navio dentro da cidade não apanham.
+export const packSoltoBot = (sim, o) => !o.fica && (naBaseSegura(o.x, o.z) || !sim.zonaSeguraGuerra(o.x, o.z));

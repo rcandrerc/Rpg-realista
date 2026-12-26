@@ -1396,7 +1396,8 @@ func _esconder_raiz() -> void:
 # um clã de exemplo de 10 recrutas e Mochila, um quadro cada; depois fecha e tudo volta como estava. Nada vai ao servidor.
 var _aquecendo := false
 var _aq_camada := 20
-var _aq_cla = null
+var _aq_cla = null # o clã de antes do exemplo
+var _aq_exemplo = null # o clã de exemplo posto no m.P.cla
 func aquecer_passo(i: int) -> void:
 	match i:
 		0:
@@ -1405,7 +1406,6 @@ func aquecer_passo(i: int) -> void:
 				return
 			_aquecendo = true
 			_aq_camada = layer
-			_aq_cla = m.P.cla
 			layer = 4
 			if m.tela_unica: # a camada única refaz as faixas já (senão este quadro sai por cima da capa)
 				m.tela_unica.mudou_camada()
@@ -1418,17 +1418,19 @@ func aquecer_passo(i: int) -> void:
 				ms.append({"id": "aq%d" % k, "nome": "Recruta %d" % k, "tier": "Soldado", "nv": 10 + k, "sem": 50, "on": 1, "g": 0,
 					"fn": {"k": ["livre", "recurso", "proteger", "fazenda"][k % 4]}, "c": "r:aq%d" % k, "hp": 300, "hpM": 400, "mp": 50, "mpM": 80,
 					"vg": 60, "vgM": 100, "morto": 0, "x": 10, "z": 20, "bid": "aq%d" % k, "fz": "Treinando"})
-			m.P.cla = {"n": "Brasas", "cofre": 1200, "semana": 300, "prox": 3600000, "max": 10, "nv": 10, "sobe": null, "perto": true,
+			_aq_cla = m.P.cla # agora, não no passo 0: o clã de verdade pode ter chegado entre os dois
+			_aq_exemplo = {"n": "Brasas", "cofre": 1200, "semana": 300, "prox": 3600000, "max": 10, "nv": 10, "sobe": null, "perto": true,
 				"eu": {"nome": "Líder", "nv": 40, "hp": 500, "hpM": 600, "mp": 90, "mpM": 100, "vg": 70, "vgM": 100, "morto": 0},
 				"m": ms, "bauCla": {}, "plantas": [{"k": "cenoura", "nome": "Cenoura"}], "veic": {"carrinho": 0, "mercante": 0},
 				"funcoes": [{"id": "livre", "nome": "Livre"}, {"id": "recurso", "nome": "Recurso"}], "recursos": [{"k": "ferro", "nome": "ferro"}],
 				"tiers": [], "rec": {}, "log": [{"txt": "Exemplo", "v": 10}], "dep": [100, 1000], "clas": [], "base": null, "baseNiveis": []}
+			m.P.cla = _aq_exemplo
 			aba = "cla"
 			atualizar()
 		2:
 			if not _aquecendo:
 				return
-			m.P.cla = _aq_cla
+			_aq_devolver_cla()
 			aba = "mochila"
 			atualizar()
 		3, 4: # ronda de 25/11 (Note 10 Lite): Títulos 25 ms e Habilidades 13 ms na primeira abertura
@@ -1439,11 +1441,20 @@ func aquecer_passo(i: int) -> void:
 		_:
 			aquecer_fim()
 
+# Tira o clã de exemplo. O de verdade que chegou do servidor no meio do aquecimento fica: antes voltava o de antes (vazio)
+# por cima dele, e no Poco (25/12, app 6094: conectou com o menu aberto atrás da capa) a aba Clã não era montada ali
+# (preparar_cla sem clã) e a primeira abertura parava 0,35 s
+func _aq_devolver_cla() -> void:
+	if _aq_exemplo != null and is_same(m.P.cla, _aq_exemplo):
+		m.P.cla = _aq_cla
+	_aq_exemplo = null
+	_aq_cla = null
+
 func aquecer_fim() -> void:
 	if not _aquecendo:
 		return
-	m.P.cla = _aq_cla
-	_aq_cla = null
+	_aq_devolver_cla()
+	_cla_largar() # os 10 recrutas de exemplo não ficam guardados para a primeira abertura jogar fora
 	fechar()
 	aba = "status"
 	layer = _aq_camada
@@ -1452,6 +1463,61 @@ func aquecer_fim() -> void:
 	_aquecendo = false
 	_cla_vivos = {}
 	_cla_chave = ""
+
+# tira do conteúdo todos os blocos da aba Clã, os escondidos também (_cla_esconder)
+func _cla_largar() -> void:
+	for c in conteudo.get_children():
+		if c.has_meta("cla_chave"):
+			conteudo.remove_child(c)
+			c.queue_free()
+
+# A aba Clã de verdade montada atrás da capa da entrada (online.gd _soltar_capa), uma vez: a primeira abertura no jogo
+# levava 300-450 ms no Poco (25/12) e agora acha os blocos prontos (_cla_por), como na volta de outra aba. Abre e fecha
+# na mesma chamada: nada aparece e nada vai ao servidor. true = montou agora (quem chamou espera mais um quadro com a
+# capa, para a arrumação e os textos também ficarem atrás dela).
+var _cla_preparada := false
+func preparar_cla() -> bool:
+	if _cla_preparada or _aquecendo or aberto() or raiz == null or vendo_recruta() or not m.on():
+		return false
+	var C = m.P.cla
+	if not (C is Dictionary) or not (C.get("m") is Array) or not (C.get("eu") is Dictionary):
+		return false # o clã ainda não chegou, ou não tem clã
+	_cla_preparada = true
+	_mostrar_raiz()
+	aba = "cla"
+	atualizar()
+	_esconder_raiz()
+	aba = "status"
+	return true
+
+# Os corpos dos recrutas do clã, um por quadro atrás da capa da entrada (online.gd _soltar_capa): o primeiro "Ver menu" de
+# cada um parava 320 a 615 ms no Poco (26/12) com o cabelo encaixado, as texturas do traje e as cores feitos na hora. O
+# corpo montado aqui é jogado fora: o que custa fica guardado (penteado.gd _feitos, lore.gd _materiais, aparencia.gd
+# _tingidos). true = montou um agora (quem chamou espera mais um quadro). O que passar de CORPOS_MS fica para a próxima
+# entrada: a capa nunca espera muito, nem a resposta do servidor (evento claCorpos).
+const CORPOS_MS := 1500.0
+var _corpos_rec: Array = []
+var _corpos_gasto := 0.0
+func corpos_do_servidor(ev: Dictionary) -> void:
+	_corpos_rec = ev.l.filter(func(r): return r is Dictionary and r.get("prog") is Dictionary) if ev.get("l") is Array else []
+
+func preparar_corpo() -> bool:
+	if _corpos_rec.is_empty() or _corpos_gasto >= CORPOS_MS or vendo_recruta():
+		return false
+	var t0 := Time.get_ticks_usec()
+	var r: Dictionary = _corpos_rec.pop_front()
+	var R = Progresso.new()
+	R.prog = r.prog
+	if not (R.prog.get("equip") is Dictionary):
+		R.prog.equip = {}
+	var corpo: Node3D = m.modelo(m.corpo_valido(str(r.get("visual", "ruiva"))) if m.has_method("corpo_valido") else str(r.get("visual", "ruiva")))
+	corpo.visible = false
+	corpo.set_meta("sem_lore", R.prog.get("semLore", false) == true)
+	Armadura.vestir(corpo, R.equip_visivel())
+	Aparencia.aplicar(corpo, Aparencia.valida(r.aparencia, m.P.dados.criador) if r.get("aparencia") is Dictionary else {})
+	corpo.queue_free()
+	_corpos_gasto += (Time.get_ticks_usec() - t0) / 1000.0
+	return true
 
 # rolar a lista arrastando o dedo (em cima de qualquer coisa: linha, botão, texto)
 func _input(ev: InputEvent) -> void:
@@ -1585,7 +1651,9 @@ func atualizar() -> void:
 	for c in conteudo.get_children():
 		if c == guardada or c == cartao_guardado or c == linha_guardada:
 			continue
-		if cla_fica and c.has_meta("cla_chave"):
+		if c.has_meta("cla_chave") and not c.is_queued_for_deletion():
+			if not cla_fica:
+				_cla_esconder(c)
 			continue
 		conteudo.remove_child(c)
 		c.queue_free()
@@ -3806,12 +3874,24 @@ func _cla_inicio() -> void:
 		else:
 			_cla_velhos[ch] = c
 
+# André 2026-12-25 (Poco: abrir a aba Clã levava 300-450 ms toda vez, os blocos feitos do zero): indo para outra aba
+# (atualizar), os blocos do clã ficam no conteúdo, escondidos (a fileira não conta o que está escondido); voltando, _cla_por
+# mostra e usa os que vieram iguais e o _cla_fim tira os outros. Tirar da árvore e pôr de volta custava quase o mesmo que
+# fazer de novo (PC: 9 ms contra 16); escondido, 0,4 ms
+func _cla_esconder(c: Control) -> void:
+	if c.visible:
+		c.visible = false
+		c.set_meta("cla_escondido", true)
+
 func _cla_por(chave: Array, fazer: Callable) -> Control:
 	# em bytes: muda com qualquer diferença (até a ordem das chaves) e custa bem menos que o JSON (60 chaves: 0,9 ms no PC)
 	var ch := var_to_bytes([Idioma.atual, chave])
 	var no = _cla_velhos.get(ch)
 	if no != null and is_instance_valid(no):
 		_cla_velhos.erase(ch)
+		if no.has_meta("cla_escondido"): # guardado escondido enquanto outra aba estava aberta (atualizar)
+			no.remove_meta("cla_escondido")
+			no.visible = true
 	else:
 		no = fazer.call()
 		no.set_meta("cla_chave", ch)
@@ -4540,6 +4620,9 @@ func linha_prof_card(k: String) -> Control:
 		if k in ["min", "len"]:
 			if b.rapidez > 1.0:
 				bon.append("+%s%% mais rápido" % P.num((b.rapidez - 1.0) * 100, 1))
+			if b.extra > 0:
+				bon.append("+%d%% de chance de +1" % round(b.extra * 100))
+		elif k in ["faz", "pes"]: # horta e pesca não têm raridade: menos vigor e chance de +1 (na pesca, PESCA.dobro por rank)
 			if b.extra > 0:
 				bon.append("+%d%% de chance de +1" % round(b.extra * 100))
 		else:

@@ -112,7 +112,7 @@ func _initialize() -> void:
 	# num quadro só no Poco), e sai igual
 	# (a malha do chão pede o relevo e os números do jogo: aqui um nó vazio no lugar, só a ordem dos quadros importa)
 	var Sub := GDScript.new()
-	Sub.source_code = "extends \"res://base_cla.gd\"\nfunc _malha_chao(_B: Dictionary, _l: Array, _p: Array, _c: Dictionary) -> Node3D:\n\tvar n := Node3D.new()\n\tadd_child(n)\n\treturn n\n"
+	Sub.source_code = "extends \"res://base_cla.gd\"\nfunc _malha_chao(_B: Dictionary, _l: Array, _p: Array, _c: Dictionary) -> Node3D:\n\tvar n := Node3D.new()\n\tadd_child(n)\n\treturn n\nfunc _por_chaos_lista(l: Array) -> void:\n\tbases = l\n\t_por_chaos()\n"
 	Sub.reload()
 	BC.queue_free()
 	BC = Sub.new(M)
@@ -129,6 +129,18 @@ func _initialize() -> void:
 	ok(BC._montadas.has("b3") and not BC._chaos.has("b3") and BC._chao_falta, "passo curto: a cidade 3 monta o desenho primeiro e o chão fica para o quadro seguinte")
 	BC._montar_perto(0.01)
 	ok(BC._chaos.has("b3") and not BC._chao_falta, "no quadro seguinte o chão pintado dela sai")
+	# (5b) o aviso que mexe em outra coisa da cidade (um móvel, um prédio) traz o chão pintado igual, em listas novas: o
+	# chão não é refeito (André 2026-12-25: 50 a 140 ms por aviso em b:forja_chaos); com o pincel mudado, é
+	var no5: Node = BC._chaos["b3"].no
+	var l5b: Array = lista()
+	l5b[3]["cid"] = {"chao": [0, 0, 1, 1, 0, 2, 0, 1, 1], "pin": []}
+	l5b[3]["pecas"] = [{"m": "banco", "x": 600.0, "z": 3.0, "r": 0}]
+	BC._por_chaos_lista(l5b)
+	ok(BC._chaos["b3"].no == no5, "outra coisa mudou na cidade: o chão pintado fica o mesmo")
+	var l5c: Array = lista()
+	l5c[3]["cid"] = {"chao": [0, 0, 1, 1, 0, 2, 0, 1, 1], "pin": [1.0, 2.0, 1]}
+	BC._por_chaos_lista(l5c)
+	ok(BC._chaos["b3"].no != no5, "o pincel mudou: o chão pintado é refeito")
 	# (6) as estacas dos lotes dividem a mesma malha e o mesmo material (FPS 2026-12-23: b:enfeites 137 ms no Poco), com o
 	# mesmo tamanho, cor e lugar de antes
 	var e1: MeshInstance3D = BC._estaca(Vector3(1, 2, 3))

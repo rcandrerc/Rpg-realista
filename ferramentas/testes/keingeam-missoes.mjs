@@ -2,6 +2,7 @@
 // Uso: node ferramentas/testes/keingeam-missoes.mjs
 import { ok, K, mundo, cidadePronta } from './_keingeam-mundo-base.mjs';
 import { REPUTACAO } from '../../shared/index.js';
+import { DIARIAS, FAZENDAS_PLANTIO } from '../../shared/dados.js';
 import { terraId } from '../../shared/rota.js';
 
 const caca = () => { const W = mundo(); const x = W.sessao(); x.o = 'cacar'; x.ate = x.de + 10 * 3600e3; W.entrar(); return W; };
@@ -62,8 +63,9 @@ const conta = (W, extra = '') => console.log(W.k.cab.s.log.slice(-25).map((l) =>
   ok(!W.k.ilha && terra() === 1, 'na hora da cidade volta para casa');
   if (process.exitCode) conta(W, JSON.stringify(W.k.ilha));
 }
-// 5) planta na terra da cidade dele, longe das fazendas, e a árvore fica na borda
+// 5) a diária das árvores é na fazenda pública, mesmo com cidade (André 2026-12-26), por mais longe que a cidade fique dela
 {
-  const W = caca(), j = W.k.j, { B } = cidadePronta(W, [['armazem', 20, 0, 3]], 32), q = W.s.quadradoCidadeKeingeam(j, 'betula');
-  ok(q && Math.hypot(q.x - B.x, q.z - B.z) > 20, `achou lugar para plantar na cidade dele (a ${q && Math.round(Math.hypot(q.x - B.x, q.z - B.z))} m do centro)`);
+  const W = caca(), j = W.k.j, { B } = cidadePronta(W, [['armazem', 20, 0, 3]], 32); j.x = B.x; j.z = B.z;
+  const q = W.s.alvoDiaria(j, DIARIAS.lista.find((o) => o.id === 'arvores')), F = q && FAZENDAS_PLANTIO.find((f) => Math.hypot(f.x - q.x, f.z - q.z) <= f.r + 4);
+  ok(F, `planta a diária na fazenda pública (${F?.nome})`);
 }

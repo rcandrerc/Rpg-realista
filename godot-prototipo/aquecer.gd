@@ -39,6 +39,8 @@ var _montou := false # subiu no lobo atrás da capa: desce no fim
 # só valem com o boneco ainda sem nada vestido
 const ROUPAS_AQUECER := ["", "botas2", "chapeu2,peitoral2,calca2,botas2,capa2", "peitoral2,short2,botas2", "calca2", "short2,capa2",
 	"chapeu0,peitoral0,calca0,botas0,capa0", "peitoral0,short0,botas0", "calca0", "short0,capa0"]
+# as cores que um bot sorteia (CLA.cores, shared/dados.js): qualquer uma serve, só o jeito de pintar importa
+const CORES_AQUECER := {"cabelo": 0x6b4429, "ponta": 0xd9b36c, "olhos": 0x3a6fd0, "pele": 0xe2ad88, "altura": 1.0}
 const CORPOS_MAX := 8.0 # s no máximo esperando os modelos dos penteados (depois a capa sai e eles chegam no fundo)
 var _fila_corpos: Array = [] # [tipo, corpo, valor]: um passo por quadro
 var _corpos_t := 0.0
@@ -58,6 +60,11 @@ var _vilas_t := 0.0
 var _vilas_q := 0
 var _vilas_no: Node3D
 var _vilas_p := Vector3.ZERO
+# A primeira cidade da sessão (Galaxy A15, app 6088, 2026-12-25: 2,8 s parado esperando a placa montar ~21 pipelines de uma
+# vez): a gente dos prédios, o cavalo, a ovelha, a ferramenta, a terra arada, a estrada, o nome do clã e o Totem da cidade
+# são montados escondidos aqui e aparecem juntos por QUADROS_NA_TELA quadros atrás da capa
+var _cid_no: Node3D
+var _cid_q := 0
 
 func _init(principal) -> void:
 	m = principal
@@ -308,6 +315,18 @@ func _preparar_corpos() -> void:
 			_fila_corpos.append(["roupa", c, r])
 		for d in pent.get(c, []):
 			_fila_corpos.append(["penteado", c, str(d)])
+		_fila_corpos.append(["cores", c, ""])
+	# a gente das cidades (cidade_viva.gd): a 1ª túnica, saia ou couraça de cada corpo custava 25 a 110 ms no PC ao chegar
+	if not pouca: # (o main.gd ainda não criou o base_cla e a cidade_viva: as roupas saem direto do script)
+		var gente: Dictionary = load("res://base_cla.gd").ROUPA_OFICIO
+		for f in gente:
+			_fila_corpos.append(["gente", f, gente[f]])
+		var cv: Dictionary = load("res://cidade_viva.gd").get_script_constant_map()
+		for f in ["ROUPA_INTENDENTE", "ROUPA_TAVERNEIRO", "ROUPA_OFICIO"]:
+			_fila_corpos.append(["gente", f, cv[f]])
+	for dono in ["base_cla", "totem", "cidade_viva"]:
+		_fila_corpos.append(["cidade", dono, ""])
+	_fila_corpos.append(["cidade_ver", "", ""])
 	_fila_corpos.append(["fim", "", ""])
 	_corpos_t = 0.0
 	_corpos_us = 0
@@ -339,6 +358,31 @@ func _passo_corpos(dt: float) -> void:
 				m.Armadura.vestir(no, m.Armadura.de_texto("chapeu2")) # o cabelo apertado debaixo do capacete (~30 ms)
 			elif is_instance_valid(no) and _corpos_t < CORPOS_MAX and Penteado._pedidos.has(d):
 				return # ainda carregando no fundo: espera (sem travar) e tenta no próximo quadro
+		"cores": # o boneco com tudo pintado, como um bot: aparece com as peças da cidade (cidade_ver), atrás da capa
+			var no = _manequins.get(p[1])
+			if is_instance_valid(no):
+				Aparencia.aplicar(no, CORES_AQUECER)
+				no.reparent(_guarda_cidade(), false)
+				no.visible = true
+				no.position = Vector3(1.0 - 2.0 * float(_manequins.keys().find(p[1])), 0.0, -0.8)
+		"gente":
+			var R: Array = p[2]
+			var no: Node3D = m.modelo(str(R[0]))
+			no.process_mode = Node.PROCESS_MODE_DISABLED
+			no.get_parent().remove_child(no)
+			_guarda_cidade().add_child(no) # escondido até o cidade_ver
+			no.position = Vector3(float(_cid_no.get_child_count() % 5) * 0.8 - 1.6, 0.0, 0.0)
+			var ti: Dictionary = R[1].tinta
+			Aparencia.aplicar(no, {"cabelo": ti.cabelo, "roupa": ti.roupa, "calca": ti.calca, "altura": 1.0})
+			preload("res://visual_npc.gd").vestir(no, "", R[1])
+		"cidade":
+			var d = m.get(str(p[1]))
+			if d != null and d.has_method("pecas_aquecer"):
+				for g in d.pecas_aquecer():
+					_guarda_cidade().add_child(g)
+		"cidade_ver":
+			if not _ver_cidade():
+				return
 		"fim":
 			for c in _manequins:
 				if is_instance_valid(_manequins[c]):
@@ -352,6 +396,32 @@ func _passo_corpos(dt: float) -> void:
 		print_verbose("aquecer: corpos dos outros em %d ms (%.1f s com a espera dos penteados)" % [_corpos_us / 1000, _corpos_t])
 		if _fase >= 2 and not (_vilas == 1 or _vilas == 2):
 			cobre = false
+
+func _guarda_cidade() -> Node3D:
+	if not is_instance_valid(_cid_no):
+		_cid_no = Node3D.new()
+		_cid_no.name = "AquecerCidade"
+		_cid_no.visible = false
+		m.add_child(_cid_no)
+	return _cid_no
+
+# mostra tudo da cidade na frente da câmera por QUADROS_NA_TELA quadros e solta; true = acabou. Se a capa já saiu, não
+# mostra nada (nunca aparece no meio do jogo)
+func _ver_cidade() -> bool:
+	var cam := m.get_viewport().get_camera_3d() as Camera3D
+	var capa_na_tela: bool = m.online != null and m.online.capa != null and m.online.capa.visible
+	if is_instance_valid(_cid_no) and cam != null and capa_na_tela and _cid_q < QUADROS_NA_TELA:
+		if _cid_q == 0:
+			tempos.cidade_pecas = _cid_no.get_child_count()
+		var frente := -cam.global_basis.z
+		_cid_no.global_position = cam.global_position + frente * 7.0 - Vector3(0, 0.8, 0)
+		_cid_no.visible = true
+		_cid_q += 1
+		return false
+	if is_instance_valid(_cid_no):
+		_cid_no.queue_free()
+	_cid_no = null
+	return true
 
 # as vilas atrás da capa: espera o modelo (uma etapa por quadro, vilas_mundo.gd pronto), mostra uma peça de cada malha
 # por QUADROS_NA_TELA quadros e solta. Se a capa já saiu, não mostra nada (nunca aparece no meio do jogo).

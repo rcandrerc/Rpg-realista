@@ -212,7 +212,7 @@ const BRUTO = {
     'b p|{nome}, bora na {coisa}? Passe é meu kk', 'r *|Tenho passe da {coisa}. Se quiser ir, fala.',
   ],
   pedeEquip: [
-    '* *|Tô sem {coisa} ainda. Tu tem algum sobrando?', 'n *|Tem algum {coisa} pra me arrumar? Tô sem.', 'b *|Ô {nome}, sobrou algum {coisa} aí? Tô pelado nisso kk',
+    '* *|Tô sem {coisa} ainda. Tu tem sobrando?', 'n *|Tem {coisa} pra me arrumar? Tô sem.', 'b *|Ô {nome}, sobrou {coisa} aí? Tô pelado nisso kk',
     'r *|Se tiver {coisa} sobrando, me arruma.', 'b p|{nome}, quebra essa: tô sem {coisa}.',
   ],
   favorSim: ['* *|Valeu! Te chamo pro time.', 'b *|Boa! Te mandei o time.', 'n *|Valeu mesmo. Entra no time aí.', 'b p|É por isso que tu é meu parceiro kk Entra no time.'],
@@ -430,7 +430,39 @@ const PALAVRA = {
   ajudaNaoDeu: ['* *|Foi mal, não vai dar mais.', 'n *|Acabou não dando, desculpa.', 'r *|Não deu. Fica pra próxima.'],
   ajudaNaoVeio: ['* *|Foi mal, agora não tenho como chegar aí.', 'n *|Desculpa, não deu. E agora não consigo chegar aí.'],
   ajudaTerminou: ['* *|Vou voltar pras minhas coisas. Se precisar, me chama.', 'n *|Vou cuidar das minhas coisas aqui, qualquer coisa chama.', 'b *|Vou nessa cuidar do meu clã kk Qualquer coisa grita.'],
+  // quebraram o time sem dizer nada (André 25/12: "qual foi, por que tu quebrou o time?"), e a resposta da pessoa
+  quebrou: ['* *|Qual foi? Por que tu quebrou o time?', 'n *|Ué, saiu do time? Não precisa mais não?', 'b *|Oxe, me tirou do time por quê? kk', 'r *|Qual foi, quebrou o time do nada?'],
+  quebrouTchau: ['* *|Ah, então tá bom. Falou!', 'n *|De boa, vai lá. Tchau!', 'b *|Tranquilo! Até mais, qualquer coisa me chama.', 'r *|Tá bom então. Falou.'],
+  quebrouVolta: ['* *|Ah, de boa kk Onde tu tá?', 'n *|Acontece. Me diz onde tu tá.'],
+  quebrouVoltaTime: ['* *|Ah, de boa kk Mandei o time de novo.', 'n *|Acontece. Aceita o time aí.', 'b *|Kkk achei que tinha feito algo. Aceita aí o time.'],
+  quebrouVoltaSim: ['* *|Ah, de boa kk Tamo junto então.', 'n *|Acontece. Continua aí que eu acompanho.', 'b *|Kkk achei que tinha feito algo. Bora continuar.'],
   ajudaLiberado: ['* *|Beleza, qualquer coisa me chama.', 'n *|Fechou. Se precisar é só chamar.', 'b *|Tmj! Vou voltar pras minhas coisas.'],
+};
+
+// o que ele mesmo pediu ou perguntou (André 26/12): shared/keingeam-recente.js; {coisa} = o pedido, ou a fala dele de antes
+const RECENTE = {
+  favorDepois: ['* *|Beleza, quando der tu me fala.', 'n *|Sem pressa, depois a gente vê isso.', 'b *|Tranquilo, me avisa quando puder kk', 'r *|Tá. Quando der, me fala.', 'b p|De boa, {nome}, quando tu puder.'],
+  pediuAjuda: ['* *|Era uma força em {coisa}, eu tava morrendo direto. Ainda dá?', 'n *|Te pedi pra me ajudar em {coisa}. Pode agora?', 'b *|Era pra me salvar em {coisa} kk Bora?'],
+  pediuAjudaJa: ['* *|Era uma força em {coisa}, mas já me virei.', 'n *|Tava apanhando em {coisa} e pedi ajuda. Já passou.', 'b *|Era pra me salvar em {coisa} kk Já resolvi.'],
+  pediuDungeon: ['* *|Era pra gente fazer a dungeon {coisa}, eu tenho o passe. Topa?', 'n *|Te chamei pra dungeon {coisa}, o passe tá aqui ainda. Vamos?', 'b *|A dungeon {coisa}, esqueceu? kk Tô com o passe. Bora?', 'r *|A dungeon {coisa}. Tenho o passe. Quer ir ou não?'],
+  pediuDungeonJa: ['* *|Era pra fazer a dungeon {coisa}, mas já me virei.', 'n *|Tinha te chamado pra dungeon {coisa}. Já resolvi, de boa.', 'b *|Era a dungeon {coisa} kk Relaxa, já dei um jeito.'],
+  pediuEquip: ['* *|Era {coisa}, ainda tô sem. Tu tem sobrando?', 'n *|Te pedi {coisa}, se tivesse sobrando. Tem?', 'b *|{coisa}, esqueceu? kk Tô sem ainda. Tem aí?', 'r *|{coisa}. Tô sem. Tem ou não?'],
+  pediuEquipJa: ['* *|Era {coisa}, mas já me virei.', 'n *|Tinha te pedido {coisa}. Já me virei, valeu.', 'b *|Era {coisa} kk Relaxa, já dei um jeito.'],
+  pediuEquipLarga: ['* *|Era {coisa}. Ainda tô sem, mas uma hora eu arrumo.', 'n *|Te pedi {coisa}. Relaxa, uma hora cai.', 'b *|Era {coisa} kk De boa, eu caço uma.'],
+  pediuDungeonLarga: ['* *|Era pra fazer a dungeon {coisa}. O passe tá guardado, fica pra outra.', 'n *|Te chamei pra dungeon {coisa}. Sem pressa, o passe tá guardado aqui.'],
+  pediuFalta: ['* *|Era {coisa}. Ainda tá faltando.', 'n *|Tava precisando de umas coisas. Falta {coisa} ainda.', 'b *|Já esqueceu? kk Ainda preciso de {coisa}.', 'r *|Falta {coisa} ainda.'],
+  pediuFaltaJa: ['* *|Era {coisa}, mas já me virei.', 'n *|Tava faltando {coisa}. Já consegui, valeu.', 'b *|Era {coisa} kk Relaxa, já arrumei.'],
+  pediuEsqueci: ['* *|Ih, faz dias isso, nem lembro mais.', 'n *|Já faz tempo, esqueci também.', 'b *|Kkk faz dias, nem eu lembro mais.'],
+  precisaLista: ['* *|Tô precisando de {coisa}. Se tiver sobrando, eu aceito.', 'n *|Faz uns dias que tô atrás de {coisa}.', 'b *|Já que perguntou kk tô atrás de {coisa}.', 'r *|{coisa}. Não consigo juntar isso.'],
+  precisaListaFrio: ['* *|Tô atrás de {coisa}, mas eu me viro.', 'n *|Só {coisa}, mas tô juntando.'],
+  precisaNada: ['* *|Tô tranquilo, valeu por perguntar.', 'n *|Agora não, tô de boa.', 'b *|Preciso de nada não, tô bem kk', 'r *|Não, tô tranquilo.', 'n ap|Tô tranquilo, {nome}. Valeu.'],
+  pediuCaca: ['* *|Te chamei pra caçar junto. Bora?', 'n *|Era pra gente upar junto. Topa?', 'b *|Era pra caçar comigo, esqueceu? kk Bora?'],
+  pediuCacaJa: ['* *|Tinha te chamado pra caçar, mas já passou.', 'n *|Era pra gente upar junto. Fica pra próxima.', 'b *|Era pra caçar comigo kk Outra hora a gente vai.'],
+  tinhaPerguntado: ['* *|Eu tinha perguntado: "{coisa}"', 'n *|Perguntei "{coisa}"', 'b *|Já esqueceu? kk Era "{coisa}"'],
+  tinhaDito: ['* *|Falei assim: "{coisa}"', 'n *|Eu disse "{coisa}"', 'b *|Presta atenção kk Falei "{coisa}"'],
+  naoPedi: ['* *|Não pedi nada não, que eu lembre.', 'n *|Eu? Não lembro de ter pedido nada.', 'b *|Eu não pedi nada kk Tá me confundindo.'],
+  lembreteEquip: ['* *|Conseguiu ver {coisa} pra mim?', 'n *|Lembra que te pedi {coisa}? Se tiver, me fala.', 'b *|Ó, ainda tô sem {coisa} kk Achou?'],
+  lembreteDungeon: ['* *|E a dungeon {coisa}, bora agora?', 'n *|Ainda tô com o passe da dungeon {coisa}. Dá pra ir hoje?', 'b *|O passe da dungeon {coisa} tá aqui parado kk Vamos?'],
 };
 
 function linhas(lista, chave) {
@@ -439,7 +471,7 @@ function linhas(lista, chave) {
     return m ? { id: `${chave}.${i}`, h: m[1], r: m[2], t: m[3] } : { id: `${chave}.${i}`, h: '*', r: '*', t: s };
   });
 }
-export const FALAS = Object.fromEntries(Object.entries({ ...BRUTO, ...BRUTO_CONVERSAS, ...PALAVRA, ...RELACAO, ...ENCONTRO }).map(([k, v]) => [k, linhas(v, k)]));
+export const FALAS = Object.fromEntries(Object.entries({ ...BRUTO, ...BRUTO_CONVERSAS, ...PALAVRA, ...RELACAO, ...ENCONTRO, ...RECENTE }).map(([k, v]) => [k, linhas(v, k)]));
 FALAS.lembra = Object.entries(LEMBRA).flatMap(([tipo, v]) => v.map((t, i) => ({ id: `lembra.${tipo}.${i}`, tipo, t })));
 // quantas falas tem (para o relatório e o teste)
 export const TOTAL_FALAS = Object.values(FALAS).reduce((a, l) => a + l.length, 0);

@@ -152,12 +152,25 @@ if (S) {
 // celular do André (Poco X7 = aparelho 2412DPC0AG)
 const cel = (c.diag?.celulares || []).find((x) => x.ap === '2412DPC0AG'), P = cel && c.diag?.porCelular?.[cel.inst];
 if (P) {
-  const R = (P.resumo || []).filter((e) => na(e.servidor)), L = (P.lentidao || []).filter((e) => na(e.servidor) && !e.tipo && !e.pausa);
+  // o registro mandado de novo depois de a linha cair (reenvio) é o mesmo segundo: conta uma vez só (pelo "quando" do app)
+  const R = (P.resumo || []).filter((e) => na(e.servidor)), L = [...new Map((P.lentidao || []).filter((e) => na(e.servidor) && !e.tipo && !e.pausa).map((e) => [e.quando ?? e.servidor, e])).values()];
   if (!R.length) p('- Poco: você não jogou nas 24 h.');
   else {
     const fps = R.map((e) => e.fps).filter((x) => x != null).sort((a, b) => a - b), med = fps[Math.floor(fps.length / 2)];
     const tr = L.filter((e) => (e.pior || 0) >= 250), um = tr.filter((e) => e.pior >= 1000);
-    const causa = (e) => { let k0 = null, ms = 0; for (const [k, v] of Object.entries(e.ev || {})) if ((v[1] || 0) > ms) { ms = v[1]; k0 = k; } const rede = (e.posGap || 0) >= 1000 || (e.ping || 0) >= 1000; return k0 && ms >= 0.4 * e.pior ? k0.replace(/^m:/, '') : rede ? 'rede' : 'sem evento grande'; };
+    // a causa sai do PIOR quadro do segundo (qev: o que cada parte gastou nele; 25/12) e, se nenhuma parte marcada explica,
+    // do pedaço do quadro que pesou (qfim = desenho, qfila = chamadas adiadas, qnos = nós sem marca, qfis = física),
+    // da montagem de pipelines (pip) ou da rede. Contêineres (rede, online...) cedem a vez à parte de dentro
+    const CONT = new Set(['rede', 'online', 'rx:foto', 'rx:eventos', 'm:lod_inimigos', 'base_cla', 'm:heroi', 'm:hud', 'rx:jogadores', 'o:aparencia', 'o:vestir', 'm:camera', 'ar:lore']);
+    const causa = (e) => {
+      const q = Object.entries(e.qev || {}).sort((a, b) => b[1] - a[1]), max = q.length ? q[0][1] : 0;
+      if (max >= 0.5 * e.pior) { const f = q.find(([k, v]) => !CONT.has(k) && v >= 0.3 * max); return (f ? f[0] : q[0][0]).replace(/^m:/, ''); }
+      if ((e.pip || 0) > 0) return 'pipeline';
+      if ((e.foto_ms || 0) >= 1000 || (e.ping || 0) >= 1000 || (e.posGap || 0) >= 1000) return 'rede';
+      const sg = [['desenho', e.qfim], ['adiadas', e.qfila], ['nós sem marca', e.qnos], ['física', e.qfis], ['antes do desenho', e.qpos]].filter(([, v]) => Number.isFinite(v)).sort((a, b) => b[1] - a[1]);
+      if (sg.length && sg[0][1] >= 0.5 * e.pior) return sg[0][0] + ((e.qdnos || 0) >= 100 ? ` (+${e.qdnos} nós)` : '');
+      return 'sem marca';
+    };
     const porC = {}; for (const e of tr) porC[causa(e)] = (porC[causa(e)] || 0) + 1;
     const pior = tr.reduce((m, e) => (e.pior > (m?.pior || 0) ? e : m), null);
     p(`- Poco (app ${[...new Set(R.map((e) => e.versao))].join(', ')}): ${R.length} min jogando, FPS mediana ${med?.toFixed(1)}, travadas de 0,25 s ou mais ${tr.length} (${um.length} de 1 s ou mais)${pior ? `, a pior ${pior.pior} ms às ${hora(pior.servidor)} (${causa(pior)})` : ''}${tr.length ? `; causas: ${top(porC, 4).map(([k, v]) => `${k} ${v}`).join(', ')}` : ''}.`);

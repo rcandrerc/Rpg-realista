@@ -4,6 +4,7 @@
 // (client/exportar-godot/mundo.mjs) e repete relevo() e chaoDoRelevo() em godot-prototipo/terreno.gd.
 
 import { alturaMundo } from './mundo.js';
+import { emDisco } from './mundo-cache.js';
 
 // ---------- lagos ----------
 // x, z: centro; rx, rz: raios da elipse; giro: rad; lobos: ondas na margem [[k, amplitude, fase]] (margem orgânica);
@@ -153,7 +154,7 @@ function montarMontanha() {
   for (let k = 0; k < s.length; k++) s[k] = Math.max(0, (s[k] / mx - nada) / (1 - nada)) * alto;
   return { x0: MONTANHA.x - tam / 2, z0: MONTANHA.z - tam / 2, passo, n, h: s };
 }
-export const GRADE_MONTANHA = montarMontanha();
+export const GRADE_MONTANHA = emDisco('montanha', montarMontanha); // emDisco: só nos testes lê a conta pronta (shared/mundo-cache.js)
 
 // Boca da Caverna da Montanha (2026-11-06, shared/caverna.js): a encosta sudoeste sobe devagar demais ali, e o arco da
 // caverna ficaria um cano para fora da pedra. Aqui a rocha cresce por cima do túnel a partir da boca (um paredão de
@@ -230,11 +231,14 @@ export function alturaMontanha(x, z) {
   const w = MUNDO_G ? Math.max(0, mundoEm(x, z)) : 0;
   return w + soMontanha(x, z);
 }
+// os números da grade soltos (25/12): lidos do objeto a cada conta, o motor (V8) recompilava esta função sem parar (~200 vezes
+// em 12 min de simulação) e ela chegava a custar 30% do passo do servidor
+const { x0: MX0, z0: MZ0, passo: MPASSO, n: MN, h: MH } = GRADE_MONTANHA;
 export function soMontanha(x, z) { // só a montanha (sem o relevo da grade: testes)
-  const G = GRADE_MONTANHA, fx = (x - G.x0) / G.passo, fz = (z - G.z0) / G.passo;
-  if (fx < 0 || fz < 0 || fx >= G.n - 1 || fz >= G.n - 1) return 0;
-  const ix = Math.floor(fx), iz = Math.floor(fz), ax = fx - ix, az = fz - iz, k = iz * G.n + ix, h = G.h;
-  return (h[k] * (1 - ax) + h[k + 1] * ax) * (1 - az) + (h[k + G.n] * (1 - ax) + h[k + G.n + 1] * ax) * az;
+  const fx = (x - MX0) / MPASSO, fz = (z - MZ0) / MPASSO;
+  if (fx < 0 || fz < 0 || fx >= MN - 1 || fz >= MN - 1) return 0;
+  const ix = Math.floor(fx), iz = Math.floor(fz), ax = fx - ix, az = fz - iz, k = iz * MN + ix, h = MH;
+  return (h[k] * (1 - ax) + h[k + 1] * ax) * (1 - az) + (h[k + MN] * (1 - ax) + h[k + MN + 1] * ax) * az;
 }
 
 // altura de verdade do chão (o desenho): montanha em cima, leito do lago embaixo (somados: a margem não dá degrau)

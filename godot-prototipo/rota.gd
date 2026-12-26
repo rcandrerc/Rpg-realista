@@ -499,12 +499,22 @@ func _planejar(alvo: Vector2) -> PackedVector2Array:
 	_desligar_nevoa()
 	var h := _heroi()
 	var r := PackedVector2Array()
+	var minha_cid := _cidade_de(h)
+	var cid_alvo := _cidade_de(alvo)
+	# dentro da mesma cidade (ou logo ali fora dela): direto, a leitura dos prédios dá o caminho
+	if (not minha_cid.is_empty() or not cid_alvo.is_empty()) and _na_volta(minha_cid if cid_alvo.is_empty() else cid_alvo, h, alvo):
+		r.append(alvo)
+		return _contornar(r)
 	if (h.distance_to(alvo) < PERTO and not _cruza_rio(h, alvo)) or astar.get_point_count() == 0: # perto com rio no meio: pela ponte
 		r.append(alvo)
 		return _contornar(r)
 	var ts := Time.get_ticks_usec()
-	var a := _mais_perto_seco(h)
-	var b := _mais_perto_seco(alvo)
+	var a := _boca_da_cidade(minha_cid) # quem está na cidade sai (e quem vai, entra) pela estradinha dela
+	var b := _boca_da_cidade(cid_alvo)
+	if a < 0:
+		a = _mais_perto_seco(h)
+	if b < 0:
+		b = _mais_perto_seco(alvo)
 	if Engine.has_meta("lentidao"):
 		Engine.get_meta("lentidao").ev("rota:seco", ts)
 	r = astar.get_point_path(a, b)
@@ -605,6 +615,8 @@ func _livre_fixo(p: Vector2, r: float) -> bool:
 	var L: Dictionary = m.terreno.no_lago(p.x, p.y)
 	if not L.is_empty() and float(L.fundo) > (0.25 if _carrinho else 0.5) and not m.terreno.na_ponte(p.x, p.y) and not m.terreno.na_cais(p.x, p.y):
 		return false
+	if m.terreno.no_rio(p.x, p.y): # rio: só pela ponte, também no trecho entre o herói e a estrada (25/12)
+		return false
 	# píer em pente (André 2026-12-16): o carrinho não entra no cais; a rota dele dá a volta por terra
 	if _carrinho and m.terreno.na_cais(p.x, p.y, 0.9) and not (m.terreno.m.get("pente", {}) as Dictionary).is_empty():
 		return false
@@ -631,14 +643,14 @@ func _livre_fixo(p: Vector2, r: float) -> bool:
 						return false
 	# casa, parede e pedra alta: debaixo do herói o chão não pode ter degrau maior que um passo (a beira da parede, da
 	# casa ou da pedra). O piso de dentro da Casa do Comércio é chão: plano, entra-se pela porta (o A* confere o degrau
-	# entre um quadrado e o outro). A ponte também é chão.
+	# entre um quadrado e o outro). A ponte também é chão, com o degrau do lado dela (25/12: só se entra pela cabeceira).
 	_h_ult = NAN
 	var tem := false
 	for d in _VOLTA5:
 		if not T.solidos_em(p.x + d.x * r, p.y + d.y * r).is_empty():
 			tem = true
 			break
-	if not tem or T.na_ponte(p.x, p.y):
+	if not tem:
 		return true
 	var lo := INF
 	var hi := -INF
@@ -693,10 +705,36 @@ func _chao_em(x: float, z: float) -> float:
 
 func _reto_livre(a: Vector2, b: Vector2, r: float) -> bool:
 	var n: int = max(1, ceili(a.distance_to(b) / 0.4))
+	var passo := a.distance_to(b) / n
+	var h := _chao_rampa(a)
 	for s in range(1, n + 1):
-		if not _livre(a.lerp(b, float(s) / n), r):
+		var p := a.lerp(b, float(s) / n)
+		if not _livre(p, r) or _rente_ao_rio(p):
 			return false
+		var h1 := _chao_rampa(p)
+		if h1 - h > _rampa_max() / RAMPA_FOLGA * RAMPA_RETA * passo:
+			return false
+		h = h1
 	return true
+
+# barranco (25/12: saindo de perto da ponte o herói parava na beira do rio): o andar.gd não deixa subir encosta mais íngreme
+# que "ingreme"; o desvio dá a volta por onde sobe. Descer pode. Em cima da ponte vale a tábua, não o leito
+const RAMPA_FOLGA := 0.85
+const RAMPA_RETA := 0.65 # em linha reta só ladeira mais mansa (o cavalo corta a curva e encosta no íngreme)
+const RAMPA_CUSTO := 4.0 # quanto a ladeira forte pesa a mais no desvio: prefere a volta mansa ao ziguezague
+func _rampa_max() -> float:
+	return float(m.mundo.get("ingreme", 1.0)) * RAMPA_FOLGA
+
+# a menos de RIO_RENTE m da água do rio: a linha reta não passa ali (o herói corta a curva e caía na água)
+const RIO_RENTE := 2.0
+func _rente_ao_rio(p: Vector2) -> bool:
+	for d in [Vector2(RIO_RENTE, 0), Vector2(-RIO_RENTE, 0), Vector2(0, RIO_RENTE), Vector2(0, -RIO_RENTE)]:
+		if _no_rio(p + d):
+			return not m.terreno.na_ponte(p.x, p.y)
+	return false
+
+func _chao_rampa(p: Vector2) -> float:
+	return _chao_em(p.x, p.y) if m.terreno.na_ponte(p.x, p.y) else m.terreno.chao_relevo(p.x, p.y)
 
 # caminho de a até b pela grade do desvio, sem o a e com o b; vazio se não tem. A* com os quadrados conferidos só
 # quando ele chega neles (no campo aberto ele quase não sai da linha reta: poucos quadrados para conferir)
@@ -723,6 +761,8 @@ func _desvio_novo(a: Vector2, b: Vector2, r: float, margem := DESVIO_MARGEM) -> 
 	var heap_c: Array[Vector2i] = [ia]
 	return {"a": a, "b": b, "r": r, "cel": cel, "lo": lo, "nx": nx, "nz": nz, "ia": ia, "ib": ib,
 		"livre": {ia: true, ib: true}, # quadrado -> passa (conferido uma vez só)
+		"exato": m.terreno.na_ponte(b.x, b.y), # do lado da ponte (ou embaixo dela) não é em cima: tem que chegar pela cabeceira
+		"ramp": {}, # quadrado -> chão, para não subir barranco
 		"alt": {}, # quadrado -> chão (só onde tem sólido perto; os outros são relevo)
 		"g": {ia: 0.0}, "de": {}, "fechado": {}, "heap_f": PackedFloat32Array([h0]), "heap_c": heap_c, "abertos": 0,
 		"melhor": ia, # quadrado mais perto do fim que deu para alcançar (NPC atrás do balcão: chega na frente dele)
@@ -751,6 +791,8 @@ func _desvio_rodar(st: Dictionary, ate: int) -> bool:
 	var abertos: int = st.abertos
 	var melhor: Vector2i = st.melhor
 	var melhor_h: float = st.melhor_h
+	var ramp: Dictionary = st.ramp
+	var sobe := _rampa_max() * cel
 	var hf := func(c: Vector2i) -> float: return Vector2(c - ib).length()
 	while not heap_c.is_empty() and abertos < DESVIO_MAX:
 		# FPS (toque no mapa lento, 2026-12-03): o prazo de _contornar (0,15 s pela rota toda) só era olhado entre um trecho e
@@ -797,7 +839,7 @@ func _desvio_rodar(st: Dictionary, ate: int) -> bool:
 		if hu_b < melhor_h:
 			melhor_h = hu_b
 			melhor = u
-			if melhor_h * cel <= 1.3: # já está do lado (NPC dentro da banca): não precisa procurar mais
+			if melhor_h * cel <= 1.3 and not st.exato: # já está do lado (NPC dentro da banca): não precisa procurar mais
 				break
 		var gu: float = g[u]
 		for dv in _VIZ8:
@@ -810,12 +852,18 @@ func _desvio_rodar(st: Dictionary, ate: int) -> bool:
 					alt[v] = _h_ult
 			if not livre[v]:
 				continue
+			if not ramp.has(u):
+				ramp[u] = _chao_rampa(lo + Vector2(u) * cel)
+			if not ramp.has(v):
+				ramp[v] = _chao_rampa(lo + Vector2(v) * cel)
+			var reta: float = 1.41421 if dv.x != 0 and dv.y != 0 else 1.0
+			var lad: float = (ramp[v] - ramp[u]) / (sobe * reta) # 1 = o máximo que se sobe
+			if lad > 1.0:
+				continue
 			# degrau entre os dois quadrados (subir no piso alto, no telhado ou na pedra não vale)
 			if alt.has(u) or alt.has(v):
-				var pu: Vector2 = lo + Vector2(u) * cel
-				var pv: Vector2 = lo + Vector2(v) * cel
-				var hu: float = alt[u] if alt.has(u) else m.terreno.chao_relevo(pu.x, pu.y)
-				var hv: float = alt[v] if alt.has(v) else m.terreno.chao_relevo(pv.x, pv.y)
+				var hu: float = alt[u] if alt.has(u) else ramp[u]
+				var hv: float = alt[v] if alt.has(v) else ramp[v]
 				if absf(hv - hu) > _degrau:
 					continue
 			if dv.x != 0 and dv.y != 0: # diagonal só sem quina no meio
@@ -827,7 +875,7 @@ func _desvio_rodar(st: Dictionary, ate: int) -> bool:
 					livre[c2] = _livre_cache(lo + Vector2(c2) * cel, r)
 				if not livre[c1] or not livre[c2]:
 					continue
-			var ng: float = gu + (1.41421 if dv.x != 0 and dv.y != 0 else 1.0)
+			var ng: float = gu + reta * (1.0 + RAMPA_CUSTO * maxf(0.0, lad - 0.5))
 			if ng < float(g.get(v, INF)):
 				g[v] = ng
 				de[v] = u
@@ -852,7 +900,7 @@ func _desvio_rodar(st: Dictionary, ate: int) -> bool:
 	var fim := ib
 	if not de.has(ib):
 		# não chega no lugar exato: vai até o mais perto que dá, se for perto (o resto o herói tenta e para ali)
-		if melhor == ia or melhor_h * cel > PERTO_DESVIO:
+		if st.exato or melhor == ia or melhor_h * cel > PERTO_DESVIO:
 			return true
 		fim = melhor
 	var ids: Array[Vector2i] = [fim]
@@ -895,6 +943,7 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 	_degrau = float(m.mundo.get("subida", {}).get("degrau", 0.45))
 	_carrinho = str(m.mov.veiculo.get("k", "")) == "carrinho"
 	var T = m.terreno
+	_cid_plan = -1
 	var h0 := _heroi()
 	var ta: int = T.terra_id(h0.x, h0.y) if not T.mundo_g.is_empty() else 0
 	var tb: int = T.terra_id(_alvo_livre.x, _alvo_livre.y) if not T.mundo_g.is_empty() else 0
@@ -909,10 +958,31 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 	var justo := PackedByteArray()
 	var pend: Array = []
 	var a := _heroi()
+	# a cidade perto entra já com o caminho lido dos prédios de agora (rota_cidade.gd); a longe fica reta até o herói chegar
+	var da_cid := PackedByteArray() # 1 = ponto da cidade, 2 = da cidade e rente a parede
+	da_cid.resize(r.size())
+	if _cid_perto() and cid.passo(t0 + int(CID_TOQUE / lento)):
+		var tr := _trecho_da_cidade(a, r, 0)
+		if not tr.is_empty():
+			r = tr.pts
+			da_cid = tr.marca
+		_cid_plan = cid.ver
 	var ultimo := r.size() - 1
 	var pulou := false
 	for k in r.size():
 		var b: Vector2 = r[k]
+		if da_cid[k] > 0:
+			out.append(b)
+			justo.append(da_cid[k] - 1)
+			a = b
+			pulou = false
+			continue
+		if not _cidade_de(b).is_empty() or (k == 0 and not _cidade_de(a).is_empty()): # a leitura da cidade resolve (_cidade_rodar)
+			out.append(b)
+			justo.append(0)
+			a = b
+			pulou = false
+			continue
 		# ponto da rede dentro de algo (as ruas das casas acabam no meio do poço da praça): pula, o desvio dá a volta
 		if k < ultimo and Time.get_ticks_usec() < ate and not _livre(b, DESVIO_FOLGA_PE):
 			pulou = true
@@ -946,7 +1016,7 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 		while k < out.size() - 1:
 			var ida: Vector2 = out[k] - out[k - 1]
 			var volta: Vector2 = out[k + 1] - out[k]
-			if ida.dot(volta) < 0.0 and not _tem_pendente(pend, k) and _reto_livre(out[k - 1], out[k + 1], DESVIO_FOLGA_PE):
+			if ida.dot(volta) < 0.0 and not _tem_pendente(pend, k) and _cidade_de(out[k]).is_empty() and _reto_livre(out[k - 1], out[k + 1], DESVIO_FOLGA_PE):
 				out.remove_at(k)
 				justo.remove_at(k)
 				for pj in pend:
@@ -960,6 +1030,211 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 	_planejada = out
 	_pend_plan = pend
 	return out
+
+# ---------- cidade do clã: a leitura dos prédios (rota_cidade.gd; André 2026-12-25) ----------
+# O caminho dentro da cidade sai de uma grade com os prédios como estão AGORA, não da linha reta com desvios nem de uma
+# planta guardada. A grade é lida em pedaços por quadro quando o herói chega a CID_PERTO m da cidade (uma só na memória;
+# longe, nada é lido) e só relê o que mudar. Mudou um prédio em cima do caminho: o trecho sai de novo dali.
+const RotaCidade = preload("res://rota_cidade.gd")
+const CID_PERTO := 40.0 # m do limite da cidade: começa a ler
+const CID_LONGE := 80.0 # m: larga a leitura
+const CID_QUADRO := 1500 # usec por quadro lendo, sem ninguém esperando
+const CID_ESPERA := 8000 # usec por quadro com o herói esperando a leitura
+const CID_TOQUE := 30000 # usec no toque do "Ir" (quase sempre já está lida)
+var cid = null # rota_cidade.gd
+var _cid_t := 0.0
+var _cid_ver := -1 # a leitura com que a rota de agora foi conferida (-1 = ainda não)
+var _cid_plan := -1 # a da última rota de planejar
+var _cid_espera := false # o herói está parado esperando a leitura
+var _evita: Array = [] # do último caminho novo: _bloq e a gente parada perto
+var _bloq: Array = [] # onde travou nesta viagem ([lugar, raio]): o caminho novo passa por outro lado
+
+# a cidade (base_cla.bases) em que p está, com folga; {} = nenhuma
+func _cidade_de(p: Vector2, folga := 4.0) -> Dictionary:
+	var bc = m.get("base_cla")
+	if bc == null:
+		return {}
+	for B in bc.bases:
+		var c = B.get("cid")
+		if c is Dictionary and c.has("raio"):
+			var d := float(c.raio) + folga
+			var dx: float = float(B.x) - p.x
+			var dz: float = float(B.z) - p.y
+			if dx * dx + dz * dz <= d * d:
+				return B
+	return {}
+
+# os dois lugares ficam na cidade B ou até CID_VOLTA m do limite dela, sem rio no meio
+const CID_VOLTA := 30.0
+func _na_volta(B: Dictionary, a: Vector2, b: Vector2) -> bool:
+	return str(_cidade_de(a, CID_VOLTA).get("k", "")) == str(B.k) and str(_cidade_de(b, CID_VOLTA).get("k", "")) == str(B.k) and not _cruza_rio(a, b)
+
+# o ponto da rede onde a estradinha da cidade B começa (no limite dela); -1 = sem cidade ou sem estradinha ligada à rede
+func _boca_da_cidade(B: Dictionary) -> int:
+	var ids: PackedInt64Array = _bases.get(str(B.get("k", "")), PackedInt64Array())
+	if ids.size() < 2 or not astar.has_point(ids[0]) or astar.get_point_connections(ids[ids.size() - 1]).size() < 2:
+		return -1
+	return ids[0]
+
+# escolhe a cidade para ler: a mais perto do herói, até CID_PERTO m do limite dela
+func _cid_perto() -> bool:
+	if cid == null:
+		cid = RotaCidade.new(m)
+	var p := _heroi()
+	var bc = m.get("base_cla")
+	var melhor := {}
+	var md := CID_PERTO
+	for B in (bc.bases if bc != null else []):
+		var c = B.get("cid")
+		if c is Dictionary and c.has("raio"):
+			var d := Vector2(float(B.x), float(B.z)).distance_to(p) - float(c.raio)
+			if d < md:
+				md = d
+				melhor = B
+	if melhor.is_empty():
+		if cid.id != "" and cid.centro.distance_to(p) > cid.raio + CID_LONGE:
+			cid.soltar()
+		return false
+	cid.escolher(melhor, str(m.mov.veiculo.get("k", "")) == "carrinho")
+	return true
+
+# onde a reta de a até b cruza o limite da leitura (de fora para dentro: entra = true)
+func _na_borda(a: Vector2, b: Vector2, entra: bool) -> Vector2:
+	var t := Geometry2D.segment_intersects_circle(a if entra else b, b if entra else a, cid.centro, cid.raio + 4.0)
+	if t < 0.0:
+		return a if entra else b
+	return a.lerp(b, t) if entra else b.lerp(a, t)
+
+# troca a parte da rota (a, depois r[de..]) que passa pela cidade lida pelo caminho da grade. {} = nada a trocar.
+# {pts, marca (0 = de antes, 1 = da cidade, 2 = da cidade e rente a parede), p0, p1 (pontos de r que saíram), n (quantos entraram)}
+func _trecho_da_cidade(a: Vector2, r: PackedVector2Array, de: int, extras: Array = []) -> Dictionary:
+	var n := r.size() - de
+	if n <= 0:
+		return {}
+	var L := PackedVector2Array([a])
+	L.append_array(r.slice(de))
+	var i0 := -1 # primeiro e último ponto de L dentro da leitura
+	var i1 := -1
+	for k in L.size():
+		if cid.dentro(L[k]):
+			if i0 < 0:
+				i0 = k
+			i1 = k
+	var pa: Vector2
+	var pb: Vector2
+	if i0 < 0: # nenhum ponto dentro: uma perna comprida pode atravessar
+		for k in range(1, L.size()):
+			if L[k - 1].distance_to(L[k]) > PASSO * 1.6 and Geometry2D.get_closest_point_to_segment(cid.centro, L[k - 1], L[k]).distance_to(cid.centro) < cid.raio:
+				i0 = k
+				i1 = k - 1
+				break
+		if i0 < 0:
+			return {}
+	pa = L[i0] if i0 == 0 else _na_borda(L[i0 - 1], L[i0], true)
+	pb = L[i1] if i1 == L.size() - 1 else _na_borda(L[i1], L[i1 + 1], false)
+	if i0 > 0 and i1 < L.size() - 1: # só passa por ela (estrada do lado): sem nada na frente, fica como está
+		var bate := false
+		for k in range(i0, i1 + 2):
+			if not cid.livre(pa if k == i0 else L[k - 1], pb if k == i1 + 1 else L[k]):
+				bate = true
+				break
+		if not bate:
+			return {}
+	var c: Dictionary = cid.caminho(pa, pb, extras)
+	if c.pts.is_empty() or (not c.chega and i1 < L.size() - 1): # sem saída para aquele lado: a rota de antes
+		return {}
+	var pts := r.slice(0, de)
+	var marca := PackedByteArray()
+	if i0 > 0:
+		pts.append_array(L.slice(1, i0))
+		pts.append(pa)
+	marca.resize(pts.size())
+	var p0 := de + maxi(i0 - 1, 0)
+	pts.append_array(c.pts)
+	for q in c.justo:
+		marca.append(q + 1)
+	pts.append_array(L.slice(i1 + 1))
+	marca.resize(pts.size())
+	return {"pts": pts, "marca": marca, "p0": p0, "p1": de + i1, "n": pts.size() - (L.size() - 1 - i1) - p0}
+
+# põe na rota de agora o caminho da cidade, do herói para a frente; false = nada mudou
+func _cidade_na_rota(extras: Array = []) -> bool:
+	var tr := _trecho_da_cidade(_heroi(), caminho, i, extras)
+	if tr.is_empty():
+		return false
+	var tem := _justo.size() == caminho.size()
+	var nj := PackedByteArray()
+	nj.resize(tr.pts.size())
+	var delta: int = tr.pts.size() - caminho.size()
+	for k in nj.size():
+		if k >= int(tr.p0) and k < int(tr.p0) + int(tr.n):
+			nj[k] = maxi(0, tr.marca[k] - 1)
+		elif tem:
+			nj[k] = _justo[k if k < int(tr.p0) else k - delta]
+	# os desvios ainda na conta: os de dentro do trecho trocado saem, os de depois andam junto
+	var fica: Array = []
+	for pj in _pend:
+		if int(pj.k) < int(tr.p0):
+			fica.append(pj)
+		elif int(pj.de) > int(tr.p1):
+			pj.de += delta
+			pj.k += delta
+			fica.append(pj)
+	_pend = fica
+	_justo = nj
+	caminho = tr.pts
+	return true
+
+# o trecho que falta da rota ainda está livre na leitura de agora?
+func _cidade_livre() -> bool:
+	var a := _heroi()
+	for k in range(i, caminho.size()):
+		if cid.dentro(a) and cid.dentro(caminho[k]) and not cid.livre(a, caminho[k]) and k > i:
+			return false
+		a = caminho[k]
+	return true
+
+# a cada quadro: lê a cidade perto e deixa a rota em dia com ela; true = o herói espera a leitura
+func _cidade_rodar(dt: float) -> bool:
+	_cid_t -= dt
+	if _cid_t <= 0.0:
+		_cid_t = 0.25
+		_cid_perto()
+	if cid == null or cid.id == "":
+		return false
+	var espera: bool = ativo and cid.dentro(_heroi()) and (_cid_ver < 0 or not cid.pronta)
+	if not cid.passo(Time.get_ticks_usec() + int((CID_ESPERA if espera else CID_QUADRO) / lento)):
+		return espera
+	if ativo and not caminho.is_empty() and cid.ver != _cid_ver:
+		if _cid_ver < 0 or not _cidade_livre():
+			_cidade_na_rota()
+		_cid_ver = cid.ver
+	return false
+
+# travou dentro da cidade em algo que a leitura não tem (gente parada, carrinho): caminho novo sem passar por ali
+func _cidade_travou(p: Vector2) -> bool:
+	if cid == null or not cid.pronta or not cid.dentro(p) or _bloq.size() >= 6:
+		return false
+	var fim: Vector2 = caminho[caminho.size() - 1]
+	if p.distance_to(fim) < 1.6:
+		return false
+	var d: Vector2 = caminho[mini(i, caminho.size() - 1)] - p
+	_bloq.append([p + d.normalized() * 0.8, 0.5])
+	_evita = _bloq + _parados(p, fim)
+	return _cidade_na_rota(_evita)
+
+# gente e carrinhos parados perto, como [lugar, raio]
+func _parados(p: Vector2, fim: Vector2) -> Array:
+	var l: Array = []
+	for o in m.mov.outros:
+		var q := Vector2(o.x, o.z)
+		if q.distance_to(p) < 12.0 and q.distance_to(fim) > 1.0:
+			l.append([q, 0.6])
+	for mv in m.terreno.moveis:
+		var q := Vector2(float(mv.x), float(mv.z))
+		if q.distance_to(p) < 20.0:
+			l.append([q, sqrt(float(mv.r2)) + 0.3])
+	return l
 
 func _tem_pendente(pend: Array, k: int) -> bool:
 	for pj in pend:
@@ -987,6 +1262,8 @@ func _perna_rodar(pj: Dictionary, ate: int) -> bool:
 	_degrau = pj.degrau
 	_carrinho = pj.carrinho
 	var tent := [[DESVIO_FOLGA, DESVIO_MARGEM], [DESVIO_FOLGA_PE, DESVIO_MARGEM], [DESVIO_FOLGA_PE, DESVIO_MARGEM * 2.5]]
+	if _cruza_rio(pj.a, pj.b): # curva do rio no meio: procura mais longe antes de ir pela água
+		tent.append([DESVIO_FOLGA_PE, DESVIO_MARGEM * 6.0])
 	while int(pj.t) < tent.size():
 		var folga: float = tent[pj.t][0]
 		if pj.sub == null:
@@ -1089,6 +1366,9 @@ func ir(r: PackedVector2Array, aviso := "Indo pela estrada", olha_ := OLHA, viag
 		_pend = []
 	else:
 		_pend = _pend_plan.duplicate()
+	_cid_ver = _cid_plan if _justo.size() == r.size() else -1
+	_bloq = []
+	_evita = []
 	_retentou = 0
 	_retentou_i = -1
 	_retentou_p = Vector2.INF
@@ -1122,15 +1402,28 @@ func pausado() -> bool:
 	return (m.conversa != null and m.conversa.npc != null) or (m.construcao != null and m.construcao.camera_livre())
 
 # para onde o herói anda sozinho (main.direcao_joystick), ou zero
+# o carrinho não vira no lugar: um ponto perto que já ficou de lado ou para trás está dentro da curva dele, e ele ficava dando
+# voltas em torno do ponto para sempre (25/12). Esse ponto já valeu: segue para o próximo
+const CURVA_CARRINHO := 2.6 # m
+func _dentro_da_curva(p: Vector2, q: Vector2) -> bool:
+	if str(m.mov.veiculo.get("k", "")) != "carrinho":
+		return false
+	var d := q - p
+	return d.length() < CURVA_CARRINHO and d.normalized().dot(Vector2(sin(m.mov.ry), cos(m.mov.ry))) < 0.5
+
 func direcao_auto() -> Vector3:
 	if not ativo or caminho.is_empty() or pausado():
 		return Vector3.ZERO
-	if not _pend.is_empty() and i >= int(_pend[0].de): # o desvio deste trecho ainda está na conta: espera (não vai reto)
+	if _cid_espera or not _pend.is_empty() and i >= int(_pend[0].de): # o desvio deste trecho ainda está na conta: espera (não vai reto)
 		return Vector3.ZERO
 	var p := _heroi()
 	var ultimo := caminho.size() - 1
 	var mira: float = minf(olha, OLHA_DESVIO) if i < _justo.size() and _justo[i] == 1 else olha
-	while i < ultimo and p.distance_to(caminho[i]) < mira:
+	var na_cid: bool = cid != null and cid.pronta and cid.dentro(p)
+	while i < ultimo and (p.distance_to(caminho[i]) < mira or _dentro_da_curva(p, caminho[i])):
+		# na quina de um muro o próximo ponto está perto, mas do outro lado: só passa para ele quando dá para ir reto
+		if na_cid and p.distance_to(caminho[i]) > 0.25 and (cid.muro(p, caminho[i + 1]) or RotaCidade.por_dentro(p, caminho[i + 1], _evita)):
+			break
 		i += 1
 		mira = minf(olha, OLHA_DESVIO) if i < _justo.size() and _justo[i] == 1 else olha
 	var d: Vector2 = caminho[i] - p
@@ -1156,12 +1449,19 @@ func _process_parte(dt: float) -> void:
 	elif _zonas_tarefa >= 0 and WorkerThreadPool.is_task_completed(_zonas_tarefa):
 		WorkerThreadPool.wait_for_task_completion(_zonas_tarefa)
 		_zonas_tarefa = -2
-	if not ativo or m.heroi == null:
+	if m.heroi == null:
+		return
+	_cid_espera = _cidade_rodar(dt)
+	if not ativo:
 		return
 	# só o joystick tira do "Ir para" (André 2026-11-06): mochila, mapa, chat, menus e janelas ficam abertos
 	# com o herói indo. Morrer também para, e tocar num NPC longe troca o destino (o herói vai até ele).
 	if m.hud.mover.length() > 0.15 or m.h.morto > 0.0 or (m.conversa and m.conversa.indo != null):
 		parar()
+		return
+	if _cid_espera: # lendo a cidade: não conta como travado
+		_t = 0.0
+		_p0 = _heroi()
 		return
 	if not _pend.is_empty():
 		_pendentes_rodar()
@@ -1176,7 +1476,8 @@ func _process_parte(dt: float) -> void:
 	if viagem:
 		_montaria(dt)
 	var p := _heroi()
-	if i >= caminho.size() - 1 and p.distance_to(caminho[caminho.size() - 1]) <= CHEGOU:
+	# o carrinho não vira no lugar: com o ponto final dentro da curva dele, ficava dando voltas ali (25/12, celular do Google)
+	if i >= caminho.size() - 1 and (p.distance_to(caminho[caminho.size() - 1]) <= CHEGOU or _dentro_da_curva(p, caminho[caminho.size() - 1])):
 		parar("Chegou")
 		return
 	_t += dt
@@ -1222,6 +1523,8 @@ func _movel_a_frente(p: Vector2) -> bool:
 func _retentar(p: Vector2) -> bool:
 	# 2026-12-08 (Selene, Casa do Comércio de Aurora): cada volta enfiava o desvio na rota e o i mudava, zerando a conta;
 	# o herói ficava parado para sempre a 1,9 m dela. Agora só zera se ele também saiu do lugar
+	if _cidade_travou(p):
+		return true
 	if _retentou_i != i and p.distance_to(_retentou_p) > 1.0:
 		_retentou = 0
 	_retentou_i = i
@@ -1275,6 +1578,8 @@ func _pode_montar() -> bool:
 	if m.nevoa and not m.nevoa.liberado("lobo", true): # lobo ainda não liberado (nível): o "Ir para" vai a pé
 		return false
 	if m.has_method("tem_cavalo") and not m.tem_cavalo(): # sem cavalo (o Estábulo vende): o "Ir para" vai a pé
+		return false
+	if m.mov.motivo_sem_montaria() != "": # na dungeon não monta (André 2026-12-26)
 		return false
 	if m.P and m.P.prog.get("pack") is Dictionary: # pack nas costas não monta (Quimera)
 		return false

@@ -318,11 +318,21 @@ const portaDe = (c, dist = 1.2) => ({ x: c.x + Math.sin(c.ry) * (c.d / 2 + dist)
 const ESTRADA = [[45, -3.2], [48.5, 1.5], [53, 7.5], [58, 13], [62.5, 19], [64, 27], [62, 37], [67, 47], [80, 56], [98, 62],
   [118, 56], [134, 44], [152, 50], [160, 66], [146, 82], [118, 88], [94, 98], [80, 114], [86, 136], [108, 148], [136, 142],
   [164, 148], [186, 166]];
+// muda árvores da mata de lugar (a conta mexe em t.x, t.z e t.y). Nos testes a lista de quem mudou vem do disco (emDisco)
+function mudarArvores(nome, conta) {
+  const mata = MAPA_CLAREIRA.mata;
+  for (const [i, x, z, y] of emDisco(nome, () => {
+    const antes = mata.map((t) => [t.x, t.z, t.y]); conta();
+    return mata.flatMap((t, i) => (t.x !== antes[i][0] || t.z !== antes[i][1] || t.y !== antes[i][2] ? [[i, t.x, t.z, t.y]] : []));
+  })) { const t = mata[i]; t.x = x; t.z = z; t.y = y; }
+}
 // distância de (x, z) até a linha de pontos L (e o ponto mais perto)
 function pertoDaLinha(L, x, z) {
   let md = Infinity, mp = L[0];
   for (let i = 1; i < L.length; i++) {
-    const [ax, az] = L[i - 1], [bx, bz] = L[i], vx = bx - ax, vz = bz - az;
+    const a = L[i - 1], b = L[i], ax = a[0], az = a[1], bx = b[0], bz = b[1], m = md + 1e-6;
+    if ((ax - x > m && bx - x > m) || (x - ax > m && x - bx > m) || (az - z > m && bz - z > m) || (z - az > m && z - bz > m)) continue; // o trecho todo já passa do mais perto
+    const vx = bx - ax, vz = bz - az;
     const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1))), px = ax + vx * t, pz = az + vz * t;
     const d = Math.hypot(x - px, z - pz); if (d < md) { md = d; mp = [px, pz]; }
   }
@@ -1994,7 +2004,9 @@ export const KEINGEAM = {
     // sessão extra fora da agenda, a pedido do André (exceção, não muda a regra do dia). Datas em UTC.
     // André 2026-12-24 01:09 BRT: "Só bota pra ele logar agora pra fazer um teste" -> online até 05:00 de Brasília.
     extras: [{ de: '2026-12-24T04:00:00Z', ate: '2026-12-24T08:00:00Z', o: 'cacar' },
-      { de: '2026-12-24T08:00:00Z', ate: '2026-12-24T16:00:00Z', o: 'cacar' }, { de: '2026-12-24T19:00:00Z', ate: '2026-12-25T03:00:00Z', o: 'cacar' }] },
+      { de: '2026-12-24T08:00:00Z', ate: '2026-12-24T16:00:00Z', o: 'cacar' }, { de: '2026-12-24T19:00:00Z', ate: '2026-12-25T03:00:00Z', o: 'cacar' },
+      { de: '2026-12-25T15:00:00Z', ate: '2026-12-25T19:00:00Z', o: 'cacar' }], // André 25/12 12:20 BRT: "bota ele online aí" para testar
+    chama: 120 }, // PROVISÓRIO: min online quando o André toca em "Chamar o Keingeam" (Configurações; "depois a gente remove esse botão")
   // parte 2 (no mundo, shared/keingeam-jogo.js): joga como um jogador do modo leve, pelos mesmos comandos (anda pela estrada,
   // bate com o botão, distribui os pontos). A única ajuda que jogador não tem é o pulo quando trava (André 2026-12-23: "o
   // teleporte caso fique travado"). ligado: o servidor põe ele no mundo; false = só a cabeça (simulado)
@@ -2002,8 +2014,10 @@ export const KEINGEAM = {
     ligado: true, pensa: 0.25, // s entre duas decisões de luta
     // pedir favor a um amigo (André 24/12 10:57 BRT: "se ele estiver precisando de uma dungeon, de um boss, até de um
     // equipamento... ele pode me pedir"): morreu `mortes` vezes em `janela` min = pede ajuda; tem passe = chama pra
-    // dungeon; peça vazia = pede equipamento. Uma vez por tipo e pessoa por dia, e no máximo um pedido a cada `espaco` min
-    favor: { mortes: 3, janela: 20, espaco: 40 },
+    // dungeon; peça vazia = pede equipamento. Uma vez por tipo e pessoa por dia, e no máximo um pedido a cada `espaco` min.
+    // ele lembra do que pediu por `lembra` dias e cobra uma vez, `cobra` min depois de "depois eu vejo"; "precisa de algo?" só
+    // cita o que falta há `falta` dia; `linhas` = falas anteriores que ele relê (André 26/12, shared/keingeam-recente.js)
+    favor: { mortes: 3, janela: 20, espaco: 40, lembra: 3, falta: 1, cobra: 120, linhas: 10 },
     // a mochila (André 24/12 14:24 BRT: livro sem ler, cajado melhor sem usar, equipamento quebrado, 20 de ouro;
     // shared/keingeam-bolsa.js): a cada `cada` s lê Tomo e veste o que deixa mais forte (ganho > `ganho`); vai ao ferreiro
     // vender a tralha (e o que está em `vende`) com `livres` lugares ou menos na mochila ou `tralha` itens, e consertar peça
@@ -2037,14 +2051,14 @@ export const KEINGEAM = {
     // missões dele (parte 6, shared/keingeam-missoes.js): `max` min por tarefa do dia (passou, só amanhã; faltou material ou ouro, tenta de novo em `volta` min); `vigor` = para de
     // plantar, pescar e coletar abaixo disso; reação = s para puxar o peixe; rep* = Caçada ou Dungeon de clã aliado (a Dungeon só `repDg` níveis acima dela; quantas por dia, do Nv
     // `repNv`, tenta a cada `repCada` min)
-    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 2000, muralLonge: 2500, desiste: 8, reacao: 0.5, repDia: 2, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20, plantaRaio: 64 }, // plantaRaio: até onde procura lugar de árvore na cidade dele (m)
+    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 2000, muralLonge: 2500, desiste: 8, reacao: 0.5, repDia: 2, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20 },
     // dungeon e boss dele (parte 7, shared/keingeam-dungeon.js), um de cada por dia: `margem` = níveis acima da dungeon para ir
     // sozinho (cada recruta tira `porRecruta`); perdeu, a margem daquela sobe `perdeu` (até `margemMax`); desiste do caminho em `desiste` min; teto/tetoObra: o Baú do Clã com isso de um material (de obra) já basta, o resto ele vende
     dungeon: { ligado: true, cada: 60, longe: 1500, margem: 12, porRecruta: 3, perdeu: 3, margemMax: 20, desiste: 25, descansa: 0.7, pocao: 0.4, mana: 0.25, rota: 1.5, preso: 5, teima: 20,
       boss: { ligado: true, margem: 14, mortes: 2, max: 30, semAvanco: 5 } },
     // a cidade do clã dele (André 24/12 12:26 BRT: "evoluir ele como jogador... desenvolver a cidade"; shared/keingeam-cidade.js):
     // nas sessões em `sessoes` ele cuida da cidade em vez de caçar; raio = até onde procura lugar, árvore e pedra (m)
-    cidade: { ligado: true, vontade: 0.5, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro', 'cristal'], colheMuito: 30, loteAco: 20, mudar: { cada: 6, raio: 1600 }, semanas: 2, peso: { barra_ferro: 3 },
+    cidade: { ligado: true, vontade: 0.5, sessoes: ['cidade', 'coletar'], raio: 160, reserva: 300, deposito: 200, lote: 40, colhe: 10, longe: ['minerio_ferro', 'cristal'], colheMuito: 30, colheLonge: 600, loteAco: 20, mudar: { cada: 6, raio: 1600 }, semanas: 2, peso: { barra_ferro: 3 },
       recurso: { barra_ferro: 'ferro', minerio_ferro: 'ferro', lenha: 'lenha', pedra: 'pedra', barra_cobre: 'cobre', cristal: 'cristal' } }, // recurso: a ordem que ele dá ao recruta pelo material que falta,
     visual: 'cabelo_m', aparencia: { cabelo: 1841695, ponta: 14708794, olhos: 12593706, pele: 14855560, penteado: 'vc3', altura: 1.03 },
     foge: 0.4, fogePocao: 0.22, volta: 0.85, // vida (fogePocao: com poção na mochila): abaixo de foge ele recua e só volta a bater com volta
@@ -2055,7 +2069,7 @@ export const KEINGEAM = {
     skillCada: 1.2, // s entre uma skill da barra e a próxima
     alvoLonge: 45, semAcertar: 25, quieto: 5, solta: 15, semRota: 30, perigo: { vezes: 2, min: 60, raio: 40 }, // m: bicho mais longe que isso ele esquece; s sem conseguir acertar o mesmo bicho: larga; min parado à toa: solta tudo e caça por `solta` min; min que esquece um lugar sem caminho
     freio: { mortes: 3, janela: 20, desce: 3, max: 15 }, // tantas mortes em `janela` min no campo: caça `desce` níveis abaixo
-    trava: { roda: 5, rodaSeg: 40, seg: 15, raio: 1.5, pulo: 5, desiste: 3, perto: 15 }, // parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
+    trava: { roda: 5, rodaSeg: 40, seg: 15, raio: 1.5, pulo: 5, desiste: 3, perto: 15, presoRaio: 12, presoPulos: 4, presoSeg: 180 }, // preso*: pulou presoPulos vezes sem sair de presoRaio m, o próximo pulo vai mais longe; parado querendo andar por seg s (menos de raio m): pulo de até pulo m; desiste do alvo depois de desiste pulos
     lutaJunto: { raio: 15, entre: 2 * 60 }, // lutou perto de alguém da mesma raça: conta como luta junto (no máximo 1 vez a cada entre s)
     salvar: 30, // s entre os saves
     juntoNiveis: 15, // no time sem ninguém ter chamado: caça perto da pessoa só se a diferença de nível for até isso
@@ -2064,7 +2078,7 @@ export const KEINGEAM = {
     palavra: { chega: 12, luta: 90, fica: 20, preso: 90, perto: 8, volta: 25, cais: 45,
       // ele não é ninja (André 25/12): fora do time só sabe onde a pessoa está se a vê a até `vista` m ou se ela disse (vale
       // `disse` min). segue: min seguindo quem pediu "me segue"; colado: m de distância; espera: min esperando quem foi para o mar
-      vista: 50, disse: 15, segue: 240, colado: 9, espera: 3 },
+      vista: 50, disse: 15, segue: 240, colado: 9, espera: 3, queda: 5 }, // queda: min esperando quem caiu voltar
     // troca (André 24/12: "tô dando trade para ele, ele não aceita"): aceita de amigo ou de quem ele gosta (apreço >= aceita),
     // não põe nada dele, tranca e confirma como jogador; ganhou algo = presente. espera: s máximos com a troca aberta
     troca: { aceita: 5, espera: 120, pensa: 2 },
@@ -2097,9 +2111,8 @@ export const CHAT = { max: 120, entre: 1.2, historico: 40, historicoPm: 300, can
 // o servidor reiniciará em um minuto, e depois uma contagem de 10 segundos"): vale para o reinício programado e para o servidor
 // novo que chega com o merge. aviso = segundos antes do reinício em que sai "reinicia em 1 minuto"; contagem = a contagem grande.
 // Remoção aprovada (Presidente do estúdio, 2026-11-19, plano de lançamento v3; o André passou a ele as autorizações
-// até o lançamento): sai o "a cada 5 horas" (horas: 5). Agora o reinício é FIXO às 05h e às 14h de Brasília, dentro das
-// janelas em que o servidor novo instala (server/atualizar.js): a cada 5 h um deles cairia às 20h, no horário nobre e na
-// hora do lançamento. O pacote do servidor que estiver esperando instala junto com esse reinício (não reinicia duas vezes).
+// até o lançamento): sai o "a cada 5 horas" (horas: 5). Agora o reinício é FIXO às 05h e às 14h de Brasília, longe
+// do horário nobre. É só limpeza: atualização do servidor não espera por ele, instala na hora (server/atualizar.js).
 export const REINICIO = { horarios: [5, 14], avisos: [5, 1], aviso: 60, contagem: 10 };
 export const TIME = { max: 5, convite: 30, entreConvites: 3, perto: 40, combate: 10, bonus: 0.1, envio: 0.5 }; // pessoas, s, s, metros, s, fração, s
 // Time entre líderes de clã (André 2026-11-27: "dar time pros líderes de clã da mesma raça", a filha, o irmão, o Dario):
@@ -2404,7 +2417,9 @@ export const CORRIDA = {
 };
 const fimTunel = TUNEL.amostras[TUNEL.amostras.length - 1];
 DUNGEON_MONTANHA.origem = { x: fimTunel.x, z: fimTunel.z, y: fimTunel.y, dx: fimTunel.dx, dz: fimTunel.dz };
-export const GRADE_MONTANHA_DG = registrarDungeon(montarDungeon(DUNGEON_MONTANHA));
+// a grade da dungeon (emDisco: só nos testes lê a pronta, shared/mundo-cache.js)
+function dungeonPronta(def) { const D = emDisco('dungeon-' + def.id, () => montarDungeon(def)); D.fogueiras = def.corrida?.fogueiras || []; return D; }
+export const GRADE_MONTANHA_DG = registrarDungeon(dungeonPronta(DUNGEON_MONTANHA));
 // Todas as dungeons (André 2026-12-03, fase 2): cada uma sabe o túnel dela (T, não vai para o JSON), o s do selo nesse
 // túnel (porta) e o passe (k = item; usa = o material, que o selo das grutas troca pelo passe na hora).
 Object.defineProperty(DUNGEON_MONTANHA, 'T', { enumerable: false, value: TUNEL });
@@ -2758,7 +2773,7 @@ function sortearEnfeites(arvores) {
 // beira da estrada e das trilhas. Pega com a mão (botão Coletar, na hora, sem vigor nem ferramenta), cada um dá 1 e
 // volta em COLETA.galho.volta s só para quem pegou. Dá menos que minerar ou cortar, para não valer a pena no fim do jogo.
 // Sorteio fixo (servidor e Godot veem os mesmos): s0, s1... ferramentas/testes/soltos.mjs confere se cada um está no chão livre.
-export const SOLTOS = (() => {
+export const SOLTOS = emDisco('soltos', () => { // emDisco: só nos testes lê a lista pronta (shared/mundo-cache.js)
   let sem = 4243; const rnd = (a, b) => { sem = (sem * 16807) % 2147483647; return a + (sem / 2147483647) * (b - a); };
   const M = MAPA_CLAREIRA, lista = [], r2 = (n) => +n.toFixed(2);
   const longe = (l, x, z, d) => l.every((o) => Math.hypot(x - o.x, z - o.z) > d(o));
@@ -2788,7 +2803,7 @@ export const SOLTOS = (() => {
   beira(ESTRADA, 16);
   for (const L of TRILHAS) beira(L, 1);
   return lista;
-})();
+});
 MAPA_CLAREIRA.soltos = SOLTOS;
 COLETA.galho = { nome: 'Galho no chão', mao: true, prof: 'len', vigor: 0, tempo: 0, cargas: 1, volta: 300, da: { lenha: 1 } };
 COLETA.pedrinha = { nome: 'Pedra solta', mao: true, prof: 'min', vigor: 0, tempo: 0, cargas: 1, volta: 300, da: { pedra: 1 } };
@@ -3013,7 +3028,7 @@ function dungeonDoMundo(def, tunelId) {
   def.porta = +(f.s - 2.5).toFixed(2); // o selo, 2,5 m antes do fim do túnel
   def.rampaAuto = !def.poco; // D4: poço em vez de rampa (a ilha é pequena demais para a descida)
   Object.defineProperty(def, 'T', { enumerable: false, value: T });
-  registrarDungeon(montarDungeon(def));
+  registrarDungeon(dungeonPronta(def));
   DUNGEONS.push(def);
   return def;
 }
@@ -3750,6 +3765,10 @@ function mascaraDePerto(curvas, r) {
   };
 }
 {
+  // a mata das terras novas (emDisco: só nos testes lê a lista pronta, shared/mundo-cache.js)
+  MAPA_CLAREIRA.mata.push(...emDisco('mata-mundo', sortearMataMundo));
+}
+function sortearMataMundo() {
   // arenas dos bosses (BOSSES_MUNDO): o sorteio usa o chão de antes delas (assim nenhuma árvore muda de índice nem de tamanho)
   const G = gradeDoMundo().hAntesArenas ? { ...gradeDoMundo(), h: gradeDoMundo().hAntesArenas } : gradeDoMundo();
   let sem = 20261109; const rnd = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647; };
@@ -3825,7 +3844,7 @@ function mascaraDePerto(curvas, r) {
     if (!CAVERNAS_MUNDO.some((D) => D.linha && D.linha.some(([px, pz]) => Math.hypot(px - t.x, pz - t.z) < MORRO_BOCA.alcance + 12))) continue;
     t.y = +alturaMundo(GR, t.x, t.z).toFixed(2);
   }
-  MAPA_CLAREIRA.mata.push(...novas);
+  return novas;
 }
 
 // Totens de teleporte (André 2026-11-10, escolheu "Só os 7 principais"): poucos, um por faixa de nível, na beira da
@@ -3890,7 +3909,7 @@ export const taxaTotem = (de, para) => {
   return Math.max(TOTENS.taxaMin, Math.round((d * TOTENS.ouroPorMetro) / 5) * 5);
 };
 // o totem a até r m de (x, z), ou null
-export const totemPerto = (x, z, r = TOTENS.usar) => TOTENS.lista.find((t) => Math.hypot(t.x - x, t.z - z) < r) || null;
+export const totemPerto = (x, z, r = TOTENS.usar) => TOTENS.lista.find((t) => !(Math.abs(t.x - x) > r) && Math.hypot(t.x - x, t.z - z) < r) || null;
 // o totem mais próximo de (x, z) (André 2026-11-24: ao morrer renasce no totem mais perto de onde caiu, não no último tocado)
 export const totemMaisPerto = (x, z) => TOTENS.lista.reduce((m, t) => (!m || Math.hypot(t.x - x, t.z - z) < Math.hypot(m.x - x, m.z - z) ? t : m), null);
 // Base do clã segura (André 2026-11-24: "a área dentro da nossa base deve ser safe igual os totens"). A base virou a cidade
@@ -4141,33 +4160,35 @@ export const VILAS_MUNDO = [
   // as árvores do mundo que caíam dentro de uma vila vão para fora da borda dela, na mesma direção (não somem; o "a" de
   // cada uma continua o mesmo). Se cair numa estrada ou em outra vila, anda mais um pouco.
   const naEstrada = (x, z) => amb.estradas.some((L) => L.some(([a, b]) => Math.abs(a - x) < 5 && Math.abs(b - z) < 5 && Math.hypot(a - x, b - z) < 4));
-  for (const t of MAPA_CLAREIRA.mata) {
-    if (!t.mundo) continue;
-    for (const V of VILAS_MUNDO) {
-      const d = Math.hypot(t.x - V.x, t.z - V.z), R = (V.raioMata ?? V.raio) + 3;
-      if (d >= R) continue;
-      const ux = d ? (t.x - V.x) / d : 1, uz = d ? (t.z - V.z) / d : 0;
-      let r = R + (d % 3);
-      while (r < R + 14 && (naEstrada(V.x + ux * r, V.z + uz * r) || VILAS_MUNDO.some((W) => W !== V && Math.hypot(V.x + ux * r - W.x, V.z + uz * r - W.z) < (W.raioMata ?? W.raio) + 3))) r += 2;
-      t.x = +(V.x + ux * r).toFixed(2); t.z = +(V.z + uz * r).toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
-    }
-  }
-  // Aurora viva: as árvores que caíam numa peça da cidade, na praça ou numa rua de pedra vão para o lado mais perto que
-  // estiver livre (não somem; o "a" de cada uma continua o mesmo)
-  for (const V of VILAS_MUNDO) if (V.cidade && !V.cidade.mataDepois) {
-    const ocupado = (x, z) => V.casas.some((c) => { const M = MODELOS_VILA[c.m]; return M.w == null ? Math.hypot(x - c.x, z - c.z) < M.r + 2 : distRet({ x: c.x, z: c.z, ry: c.ry, w: M.w + 3, d: M.d + 3 }, x, z) === 0; })
-      || Math.hypot(x - V.praca.x, z - V.praca.z) < V.praca.r + 2 || distRuas(V.ruas, x, z) < (V.cidade.largura || CALCADA.largura) / 2 + 1.5
-      || VILAS_MUNDO.some((W) => Math.hypot(x - W.x, z - W.z) < (W.raioMata ?? W.raio) + 3) || naEstrada(x, z) || !terraEm(G, x, z) || alturaMundo(G, x, z) < mar + 0.5;
+  mudarArvores('arvores-vilas', () => {
     for (const t of MAPA_CLAREIRA.mata) {
-      if (!t.mundo || Math.abs(t.x - V.praca.x) > 170 || Math.abs(t.z - V.praca.z) > 170 || !ocupado(t.x, t.z)) continue;
-      busca: for (let r = 2; r <= 40; r += 1.5) for (let a = 0; a < 12; a++) {
-        const x = t.x + Math.sin(a * Math.PI / 6) * r, z = t.z + Math.cos(a * Math.PI / 6) * r;
-        if (ocupado(x, z)) continue;
-        t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
-        break busca;
+      if (!t.mundo) continue;
+      for (const V of VILAS_MUNDO) {
+        const R = (V.raioMata ?? V.raio) + 3; if (Math.abs(t.x - V.x) >= R || Math.abs(t.z - V.z) >= R) continue; // longe num eixo: sem a raiz
+        const d = Math.hypot(t.x - V.x, t.z - V.z); if (d >= R) continue;
+        const ux = d ? (t.x - V.x) / d : 1, uz = d ? (t.z - V.z) / d : 0;
+        let r = R + (d % 3);
+        while (r < R + 14 && (naEstrada(V.x + ux * r, V.z + uz * r) || VILAS_MUNDO.some((W) => W !== V && Math.hypot(V.x + ux * r - W.x, V.z + uz * r - W.z) < (W.raioMata ?? W.raio) + 3))) r += 2;
+        t.x = +(V.x + ux * r).toFixed(2); t.z = +(V.z + uz * r).toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
       }
     }
-  }
+    // Aurora viva: as árvores que caíam numa peça da cidade, na praça ou numa rua de pedra vão para o lado mais perto que
+    // estiver livre (não somem; o "a" de cada uma continua o mesmo)
+    for (const V of VILAS_MUNDO) if (V.cidade && !V.cidade.mataDepois) {
+      const ocupado = (x, z) => V.casas.some((c) => { const M = MODELOS_VILA[c.m]; return M.w == null ? Math.hypot(x - c.x, z - c.z) < M.r + 2 : distRet({ x: c.x, z: c.z, ry: c.ry, w: M.w + 3, d: M.d + 3 }, x, z) === 0; })
+        || Math.hypot(x - V.praca.x, z - V.praca.z) < V.praca.r + 2 || distRuas(V.ruas, x, z) < (V.cidade.largura || CALCADA.largura) / 2 + 1.5
+        || VILAS_MUNDO.some((W) => Math.hypot(x - W.x, z - W.z) < (W.raioMata ?? W.raio) + 3) || naEstrada(x, z) || !terraEm(G, x, z) || alturaMundo(G, x, z) < mar + 0.5;
+      for (const t of MAPA_CLAREIRA.mata) {
+        if (!t.mundo || Math.abs(t.x - V.praca.x) > 170 || Math.abs(t.z - V.praca.z) > 170 || !ocupado(t.x, t.z)) continue;
+        busca: for (let r = 2; r <= 40; r += 1.5) for (let a = 0; a < 12; a++) {
+          const x = t.x + Math.sin(a * Math.PI / 6) * r, z = t.z + Math.cos(a * Math.PI / 6) * r;
+          if (ocupado(x, z)) continue;
+          t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
+          break busca;
+        }
+      }
+    }
+  });
 }
 
 // a pedra do totem bloqueia a passagem (servidor e app, que lê mundo.json)
@@ -4196,7 +4217,13 @@ export const CIDADES_QUE_SAIRAM = [
   { id: 'ruina_oeste', x: -120, z: 420, r: 30 }, { id: 'ruina_juncal', x: 330, z: 640, r: 30, ruina: 'ruina' },
 ];
 {
-  const C = MAPA_CLAREIRA.cenario, G = gradeDoMundo();
+  // emDisco: só nos testes lê as peças prontas (shared/mundo-cache.js)
+  const C = MAPA_CLAREIRA.cenario, N = emDisco('cenario-solto', espalharCenario);
+  C.pecas.push(...N.pecas); C.solidos.push(...N.solidos); C.marcos.push(...N.marcos);
+  MATA_SECA_COMECO.feitas = N.feitas;
+}
+function espalharCenario() {
+  const marcos0 = MAPA_CLAREIRA.cenario.marcos, C = { pecas: [], solidos: [], marcos: [...marcos0] }, G = gradeDoMundo(); // só as peças novas; os marcos de antes contam como lugar ocupado
   let sem = 20261221; const rnd = (a, b) => { sem = (sem * 16807) % 2147483647; return a + (sem / 2147483647) * (b - a); };
   const h = (x, z) => alturaMundo(G, x, z);
   const desnivel = (x, z, r) => { let lo = Infinity, hi = -Infinity; for (let k = 0; k < 9; k++) { const a = k * 0.785, e = k === 8 ? 0 : r, y = h(x + Math.cos(a) * e, z + Math.sin(a) * e); if (y < lo) lo = y; if (y > hi) hi = y; } return hi - lo; };
@@ -4302,7 +4329,7 @@ export const CIDADES_QUE_SAIRAM = [
       break;
     }
   }
-  MATA_SECA_COMECO.feitas = feitas;
+  return { pecas: C.pecas, solidos: C.solidos, marcos: C.marcos.slice(marcos0.length), feitas };
 }
 
 // FASE 3, Parte 7b (André 2026-11-08): cada vila é uma área onde se compra terreno, com as mesmas regras das Terras da
@@ -4918,7 +4945,7 @@ export const CIDADE = {
   // escolha, o primeiro do farm. maxH: um save muito velho (servidor parado) anda no máximo isso de horas de uma vez
   // Resetar a cidade só de 10 em 10 minutos (André 2026-12-23: "pra ninguém ficar usando ele toda hora e travar tudo no jogo")
   resetar: { espera: 10 * 60 * 1000 },
-  farm: { teto: 50, perto: 4, maxH: 720 }, // perto: m da beira do prédio de onde dá para colher
+  farm: { teto: 50, perto: 4, maxH: 720, bauBot: 200 }, // perto: m da beira do prédio de onde dá para colher; bauBot: o líder bot colhe até ter isto do item no baú do clã
   // terra da cidade por Era. O último é o tamanho final e é o ÚNICO número a mexer se ficar apertado: a reserva de lugar, o
   // círculo do mapa, o vão entre cidades e o boss leem daqui (André 2026-12-24: "45 metros e fazia uns testes. Se eu achasse
   // muito apertado, aí a gente modificava"; era 60). Uma Capital com todos os prédios precisa de 40 m
@@ -5778,7 +5805,10 @@ export const RACA_PADRAO = 'chama';
 // ninguém fere, a guerra não pega. Acaba no aviso do app, em qualquer ação (golpe, andar, coletar...) ou em max segundos.
 // André 2026-12-24 ("não vou ficar lá no mapa como um ser imortal... só aparece quando já tá tudo carregado"): até lá ele
 // também não está no mundo para os outros: não vai na foto nem no mapa de ninguém (server/visao.js), não esbarra e bot não vê.
-export const ENTRADA_SEGURA = { ligada: true, max: 90, andar: 0.15, longe: 4 };
+// André 2026-12-26: quem volta ainda em combate não tem proteção nenhuma, na dungeon ou fora, contra monstro ou jogador (senão
+// fechar o app salva da morte); o reinício do servidor protege sempre. tela: s no máximo da tela preta "Entrando na dungeon..."
+// (mundo_dungeon.gd ENTRADA_MAX), que vem depois da capa: ali o herói também não existe, até o app dizer 'entrei' de novo.
+export const ENTRADA_SEGURA = { ligada: true, max: 90, andar: 0.15, longe: 4, tela: 4 };
 export const GUERRA = { radar: { mostra: 300, recarga: 1800, presente: 3 }, // Pó de rastreio (ITENS.rastreio): 5 min no mapa, 30 min de recarga, 3 de presente para a conta de teste do André
   tregua: 30, totem: 5, campoAte: 0, campoFolga: 6, vilaFolga: 4, recheca: 0.5, ve: 40, persegue: 60, poupa: 0, marca: 15,
   ouvir: 26, falaEntre: 6, avistar: 120, desisteVida: 0.25, foge: 20, aviso: 20, lembrar: 30,
@@ -6355,7 +6385,7 @@ export const NPC_VIDA = {
   missao: { segPorDia: 3600, chance: 0.5, porEtapa: 120, atrasado: { niveis: 10, x: 3 }, junto: 0.4, juntoSeg: 1800 }, // junto: com alguém ajudando, cada etapa leva 40% do tempo; juntoSeg: quanto dura a ajuda (André 2026-11-21) // atrasado: a missão pede 10+ níveis a menos que o dele = 3x o tempo do dia (André 2026-11-17)
   // diárias da Cecília e do Dario (André 2026-11-17: "até pra gente ter gente pra reflorestar esse mapa"): chance de ir fazer
   // uma que falta ao escolher o que fazer; árvores que eles plantam (a primeira é a que compram na Rosa); raio m da casa
-  diaria: { chance: 0.6, arvores: ['carvalho', 'pinheiro', 'betula'], raio: 600 },
+  diaria: { chance: 0.6, arvores: ['carvalho', 'pinheiro', 'betula'], raio: 3000 }, // raio 600 -> 3000 (26/12): só há duas fazendas de plantio e as cidades da Geada ficam a ~950 m
   // reforço sozinha (André 2026-11-17): na vila, com o próprio ouro, guardando reserva + o preço das poções do time;
   // até `tentativas` por volta e no máximo até +max (o resto fica para quando ela tiver mais ouro)
   reforco: { reserva: 150, tentativas: 6, max: 40, guardaTecido: 20 }, // guardaTecido: tentativas de tecido que guarda (não vende) para reforçar a armadura
@@ -6783,22 +6813,24 @@ export const NATIVAS_CIDADES = '-196,126.45,0.84,1.45,2;-225.64,31.16,1.3,4.38,0
 // que sai do lugar de antes, não muda)
 {
   const G = gradeDoMundo();
-  for (const V of VILAS_MUNDO) if (V.cidade?.mataDepois) {
-    const longe = V.raio + 20;
-    const ocupado = (x, z) => V.casas.some((c) => { const M = MODELOS_VILA[c.m]; return M.w == null ? Math.hypot(x - c.x, z - c.z) < M.r + 2 : distRet({ x: c.x, z: c.z, ry: c.ry, w: M.w + 4, d: M.d + 4 }, x, z) === 0; })
-      || V.enfeites.some((e) => Math.hypot(x - e.x, z - e.z) < (MODELOS_VILA[e.m].r || 0.5) + 1.2)
-      || Math.hypot(x - V.praca.x, z - V.praca.z) < V.praca.r + 2 || distRuas(V.ruas, x, z) < (V.cidade.largura || CALCADA.largura) / 2 + 1.5
-      || !terraEm(G, x, z) || alturaMundo(G, x, z) < 0.5;
-    for (const t of MAPA_CLAREIRA.mata) {
-      if (Math.abs(t.x - V.x) > longe || Math.abs(t.z - V.z) > longe || !ocupado(t.x, t.z)) continue;
-      busca: for (let r = 2; r <= 40; r += 1.5) for (let a = 0; a < 12; a++) {
-        const x = t.x + Math.sin(a * Math.PI / 6) * r, z = t.z + Math.cos(a * Math.PI / 6) * r;
-        if (ocupado(x, z) || ESTRADAS_MUNDO.some((e) => e.curva.some(([a2, b2]) => Math.abs(a2 - x) < 5 && Math.abs(b2 - z) < 5 && Math.hypot(a2 - x, b2 - z) < 4))) continue;
-        t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
-        break busca;
+  mudarArvores('arvores-cidades', () => {
+    for (const V of VILAS_MUNDO) if (V.cidade?.mataDepois) {
+      const longe = V.raio + 20;
+      const ocupado = (x, z) => V.casas.some((c) => { const M = MODELOS_VILA[c.m]; return M.w == null ? Math.hypot(x - c.x, z - c.z) < M.r + 2 : distRet({ x: c.x, z: c.z, ry: c.ry, w: M.w + 4, d: M.d + 4 }, x, z) === 0; })
+        || V.enfeites.some((e) => Math.hypot(x - e.x, z - e.z) < (MODELOS_VILA[e.m].r || 0.5) + 1.2)
+        || Math.hypot(x - V.praca.x, z - V.praca.z) < V.praca.r + 2 || distRuas(V.ruas, x, z) < (V.cidade.largura || CALCADA.largura) / 2 + 1.5
+        || !terraEm(G, x, z) || alturaMundo(G, x, z) < 0.5;
+      for (const t of MAPA_CLAREIRA.mata) {
+        if (Math.abs(t.x - V.x) > longe || Math.abs(t.z - V.z) > longe || !ocupado(t.x, t.z)) continue;
+        busca: for (let r = 2; r <= 40; r += 1.5) for (let a = 0; a < 12; a++) {
+          const x = t.x + Math.sin(a * Math.PI / 6) * r, z = t.z + Math.cos(a * Math.PI / 6) * r;
+          if (ocupado(x, z) || ESTRADAS_MUNDO.some((e) => e.curva.some(([a2, b2]) => Math.abs(a2 - x) < 5 && Math.abs(b2 - z) < 5 && Math.hypot(a2 - x, b2 - z) < 4))) continue;
+          t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
+          break busca;
+        }
       }
     }
-  }
+  });
 }
 
 // Sem árvore permanente (André 2026-12-19: "tirar as árvores permanentes todas... Eu não quero árvore mais crescendo
@@ -6914,7 +6946,7 @@ export const FAZENDAS_PLANTIO = [
   { id: 'clareira', nome: 'Fazenda da Clareira', x: -106, z: -83, r: 90 },
   { id: 'juncal', nome: 'Fazenda do Juncal', x: -34, z: 649, r: 90 },
 ];
-export const PLANTIO = { quadrado: 4, solto: 0.8, perto: 4, folga: 1.6, mudasMax: 10, xp: 3, len: 3, vigor: 1, fases: [0.4, 1], mapa: PLANTIO_MAPA };
+export const PLANTIO = { quadrado: 4, solto: 0.8, perto: 4, folga: 1.6, mudasMax: 10, xp: 3, len: 3, vigor: 1, remover: 5, fases: [0.4, 1], mapa: PLANTIO_MAPA };
 ITENS.maca = { nome: 'Maçã', pilha: 50, usar: { vida: 0.06 }, venda: 2, cor: '#d8352a', desc: 'Da macieira. Recupera 6% da vida ou vende para a Rosa.' };
 ITENS.resina = { nome: 'Resina', mat: true, pilha: 50, venda: 3, cor: '#d89a2a', desc: 'Do pinheiro. Vende para a Rosa.' };
 for (const [k, T] of Object.entries(ARVORES_PLANTIO)) {
@@ -7095,4 +7127,9 @@ export function espalharGruposCaca() {
   }
   return feito;
 }
-export const GRUPOS_ESPALHADOS = espalharGruposCaca();
+// emDisco: só nos testes lê os centros prontos (shared/mundo-cache.js)
+export const GRUPOS_ESPALHADOS = (() => {
+  const { feito, centros } = emDisco('grupos-caca', () => { const feito = espalharGruposCaca(); return { feito, centros: CACA.filter((c) => feito[c.id]).map(({ id, centros, rg, espalhado, area }) => ({ id, centros, rg, espalhado, area })) }; });
+  for (const { id, ...o } of centros) Object.assign(CACA.find((c) => c.id === id), o);
+  return feito;
+})();

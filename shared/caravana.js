@@ -9,7 +9,7 @@ import { zonaPack, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoConta
 import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js';
 import { terraId, planejarRota } from './rota.js';
 import { zonaFechadaEm } from './historia.js';
-import { guardaNivelClaBot, milhoGalaoBot, lenhaGalaoBot } from './regra-bot.js';
+import { guardaNivelClaBot, milhoGalaoBot, lenhaGalaoBot, packSoltoBot } from './regra-bot.js';
 import { racoesDia, estoqueDespensa } from './cla.js';
 // material que o líder consegue mandar buscar: coleta (ENCOMENDA.recursos), caça (DROPS[].mat) ou barra/carvão da fornalha
 // (CARAVANA.recurso). Peixe de espécie e planta da horta não entram (não há ordem para um peixe certo)
@@ -91,7 +91,7 @@ export const Caravana = {
     const custo = FERRAMENTAS_FAZENDA.carrinho.custo, b = (E.bau ||= []);
     // o minério que o líder minerou (a ordem de recurso dele) vai para o baú, onde a fornalha dele funde
     for (const k of ['minerio_ferro', 'minerio_cobre']) { const n = contar(p.mochila, k); if (n > 0) { if (guardar(b, { k, n })) tirar(p.mochila, k, n); } }
-    this.fundirCobreNpc(E, custo.barra_cobre || 0);
+    this.fundirCobreNpc(E, custo.barra_cobre || 0, L);
     if (contar(b, 'barra_ferro') < (custo.barra_ferro || 0)) this.fundirBauNpc?.(E, C); // e o ferro (antes só o cobre: o minério ficava no baú e o carrinho nunca saía)
     // o material vale do baú e da mochila do líder (André 2026-12-02: o Dário com a bolsa cheia esperando o carrinho); tira
     // primeiro da mochila, assim abre espaço para o carrinho mesmo com a bolsa cheia
@@ -104,16 +104,16 @@ export const Caravana = {
     return true;
   },
   // a fornalha do líder para o cobre (fundirBauNpc só faz ferro e aço): 3 minérios de cobre + 1 lenha de fogo = 1 barra
-  fundirCobreNpc(E, quer) {
+  fundirCobreNpc(E, quer, L = null) {
     const b = E.bau || [], falta = quer - contar(b, 'barra_cobre'); if (falta <= 0) return;
     const n = Math.min(falta, Math.floor(contar(b, 'minerio_cobre') / 3), contar(b, 'lenha'));
-    if (n > 0) { tirar(b, 'minerio_cobre', n * 3); tirar(b, 'lenha', n); guardar(b, { k: 'barra_cobre', n }); }
+    if (n > 0) { tirar(b, 'minerio_cobre', n * 3); tirar(b, 'lenha', n); guardar(b, { k: 'barra_cobre', n }); this.pontosFornalhaBot?.(L, 'minerio_cobre', n); }
   },
   // melhora o carrinho como o jogador (VEICULOS.carrinho.melhorar): material do Baú do Clã e ouro do líder acima da reserva
   melhorarCarrinhoNpc(E, L, reserva, C = null) {
     const c = L.prog.carrinho; if (!c || c.quebrado) return false;
     const lv = (c.lv | 0) || 1, custo = VEICULOS.carrinho.melhorar[lv + 1]; if (!custo) return false; // carrinho novo é Nv 1 (como o do jogador); antes lia melhorar[1] = nada e nunca melhorava
-    const b = E.bau || []; this.fundirCobreNpc(E, custo.barra_cobre || 0);
+    const b = E.bau || []; this.fundirCobreNpc(E, custo.barra_cobre || 0, L);
     if (contar(b, 'barra_ferro') < (custo.barra_ferro || 0)) this.fundirBauNpc?.(E, C);
     // o ouro: a bolsa do líder (menos a reserva) e o que o cofre tem acima da reserva do clã (2026-12-02, simulação: 300k no
     // cofre e o carrinho parado no Nv 1 porque só olhava a bolsa dele)
@@ -134,7 +134,7 @@ export const Caravana = {
     const b = E.bau || [], R = FERRAMENTAS_FAZENDA.galao.custo;
     const faltaCarvao = quer * R.carvao - contar(b, 'carvao');
     const guardaL = this.lenhaGuardaGalaoNpc(E);
-    if (faltaCarvao > 0) { const n = Math.min(faltaCarvao, Math.floor(Math.max(0, contar(b, 'lenha') - guardaL) / 2)); if (n > 0) { tirar(b, 'lenha', n * 2); guardar(b, { k: 'carvao', n }); } }
+    if (faltaCarvao > 0) { const n = Math.min(faltaCarvao, Math.floor(Math.max(0, contar(b, 'lenha') - guardaL) / 2)); if (n > 0) { tirar(b, 'lenha', n * 2); guardar(b, { k: 'carvao', n }); this.pontosFornalhaBot?.(L, 'lenha', n); } }
     const mo = L.prog.mochila, faz = Math.floor(contar(b, 'carvao') / R.carvao), livre = this.milhoLivreNpc(E), tem = livre + contar(mo, 'milho');
     // compra só o que fecha a viagem inteira (sem carvão para ela, espera): do cofre e, se faltar, da bolsa do líder, como a semente
     const compra = faz >= quer ? Math.max(0, quer * R.milho - tem) : 0, preco = compra * this.precoMilhoNpc();
@@ -286,7 +286,7 @@ export const Caravana = {
     if (t < (E.carT || 0)) return false;
     E.carT = t + CARAVANA.cada;
     const nao = (m) => { E.carNao = m; return false; }; // diagnóstico (retratoClasNpc): por que a caravana não saiu
-    if (L.time || L.ia?.voltaBase || L.ia?.packRoubo || L.morto || L.prog.pack) return nao('líder ocupado');
+    if (L.time || L.ia?.voltaBase || L.ia?.packRoubo || L.morto || L.prog.pack || L.corrida || L.ia?.dgCla) return nao('líder ocupado'); // na dungeon do clã (ou indo): antes a caravana saía com ele lá dentro, preso até o tempo acabar (simulado de 2026-12-26)
     if (!this.carrinhoLiderNpc(E, L, C)) return nao('sem carrinho');
     const c = L.prog.carrinho;
     if (c?.quebrado) { // conserta como o jogador (VEICULOS.carrinho.consertoQuebrado)
@@ -301,7 +301,7 @@ export const Caravana = {
     // tem material, carrinho e rota: chama os recrutas ("Proteger o líder", André 2026-12-01: "é pra usar qd for fazer pack")
     // quando não há CARAVANA.min perto. Antes só contava quem já estava a até CARAVANA.chama m e, com todos farmando longe,
     // a caravana nunca saía no servidor
-    const podem = ctxs.filter((x) => x.amiga && !x.amiga.morto && x.AMIGA.id !== C.lider && (E.m || []).some((m) => m.id === x.AMIGA.id) && !x.amiga.time && !x.amiga.ia?.packRoubo);
+    const podem = ctxs.filter((x) => x.amiga && !x.amiga.morto && x.AMIGA.id !== C.lider && (E.m || []).some((m) => m.id === x.AMIGA.id) && !x.amiga.time && !x.amiga.ia?.packRoubo && !x.amiga.corrida);
     const livres = podem.filter((x) => dist(x.amiga, L) < CARAVANA.chama);
     // André 2026-12-01: "na caravana ele deve chamar todos os seus recrutas" (como o jogador com Proteger o líder): chama
     // todos e espera todos chegarem; se a chamada vence (CARAVANA.chamaS) com pelo menos CARAVANA.min perto, sai com eles
@@ -587,15 +587,19 @@ export const Caravana = {
   // segura) = pega e foge para casa (levarRoubadoAmiga); carrinho parado da outra raça (com ou sem pack, André 2026-12-07) = bate até quebrar (os packs
   // caem e ele pega). Quem dirige é gente: a briga normal já bate nele e o carrinho apanha por ele. true = cuidou do passo
   rouboAmiga(j, dt) {
-    if (!j.guerra || j.prog.pack || j.ia.caravana || j.time) return false;
+    // quem já ia buscar um pack dentro da cidade (lá j.guerra é false) termina de ir; por 30 s no máximo
+    const indo = j.ia.rouboPack && this.tempo < j.ia.rouboPack; if (!indo) j.ia.rouboPack = 0;
+    if ((!j.guerra && !indo) || j.prog.pack || j.ia.caravana || j.time) return false;
     const W = GUERRA, raca = this.racaDe(j), t = this.tempo;
     let pg = null, pd = W.agro;
-    for (const o of this.packsChao || []) { if (o.fica || (o.ra || 'chama') === raca) continue; const d = dist(o, j); if (d < pd && !this.zonaSeguraGuerra(o.x, o.z)) { pd = d; pg = o; } }
+    for (const o of this.packsChao || []) { if ((o.ra || 'chama') === raca) continue; const d = dist(o, j); if (d < pd && packSoltoBot(this, o)) { pd = d; pg = o; } }
     if (pg) {
+      if (!indo) j.ia.rouboPack = this.tempo + 30;
       if (pd > PACK_REGRAS.pegar - 0.3) { j.montado = null; this.irDireto(j, pg.x, pg.z, true); return true; }
-      this.packsChao.splice(this.packsChao.indexOf(pg), 1); this.pararAmiga(j);
+      this.packsChao.splice(this.packsChao.indexOf(pg), 1); this.pararAmiga(j); j.ia.rouboPack = 0;
       this.pegarRoubadoAmiga(j, pg, null); return true;
     }
+    if (!j.guerra) return false;
     let alvo = null, ad = W.agro;
     for (const o of this.jogadores.values()) {
       const c = o.prog?.carrinho; if (o === j || !c?.chao || c.quebrado || this.racaDe(o) === raca) continue; // com ou sem pack (André 2026-12-07)

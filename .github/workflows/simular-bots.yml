@@ -6,6 +6,9 @@
 # A cada 10 min o log e o JSON vão para o ramo simulacao/<nome>-<grupo> (só esses dois arquivos; nunca na main), então dá
 # para ler o dia 10 com a rodada ainda andando. A rodada para sozinha no fim dos dias pedidos ou perto do limite de 6 h
 # do GitHub; para parar antes: Cancel workflow.
+# modo=guerra (André 2026-12-26: "6 clãs, Keingeam e PvP rolando solto... só para quando os clãs chegarem no nível 5 e os
+# equipamentos tiverem 80% lendários"): 3 clãs de cada raça e o Keingeam juntos no MESMO mundo, em 3 máquinas que só mudam a
+# sorte (sementes 1 a 3). Todos do Nv 1; "dias" é o teto, a rodada para antes quando chega na meta (META=0.8).
 name: Simulado dos clãs bot
 
 on:
@@ -24,8 +27,20 @@ on:
         required: true
         default: 'gael:25,dario:30,kael:40,varek:55,ulric:70,sigrun:80,thorvald:35,leandro:45,renata:60,romulo:75,moana:50,caetano:65'
 
+      modo:
+        description: 'cla (12 clãs em 4 máquinas) ou guerra (6 clãs + Keingeam no mesmo mundo, 3 sementes)'
+        required: true
+        default: 'cla'
+        type: choice
+        options: [cla, guerra]
+      volta:
+        description: 'Deixe 1. No modo guerra a rodada passa do limite de 6 h sozinha: a volta 2 em diante segue do mundo guardado'
+        required: true
+        default: '1'
+
 permissions:
   contents: write
+  actions: write # a volta seguinte (job segue)
 
 concurrency:
   group: simular-bots-${{ inputs.nome }}
@@ -41,17 +56,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Geada e Chama juntas em cada máquina (2026-12-23, simulado do zero: o clã Nv 4 pede 250 fragmentos de alma da raça
+        include: ${{ fromJSON(inputs.modo == 'guerra' && '[{"grupo":"s1","semente":1,"clas":"geada,chama,geada2,chama2,geada3,chama3"},{"grupo":"s2","semente":2,"clas":"geada,chama,geada2,chama2,geada3,chama3"},{"grupo":"s3","semente":3,"clas":"geada,chama,geada2,chama2,geada3,chama3"}]' || '[{"grupo":"a","semente":1,"clas":"geada,chama,geada3"},{"grupo":"b","semente":1,"clas":"chama2,geada2,chama3"},{"grupo":"c","semente":1,"clas":"geada4,chama4,geada5"},{"grupo":"d","semente":1,"clas":"chama5,geada6,chama6"}]') }}
+          # modo cla: Geada e Chama juntas em cada máquina (2026-12-23, simulado do zero: o clã Nv 4 pede 250 fragmentos de alma da raça
           # inimiga, que só caem de quem é do outro lado; com uma raça só por máquina os 12 clãs travaram no Nv 3)
-          - grupo: a
-            clas: geada,chama,geada3
-          - grupo: b
-            clas: chama2,geada2,chama3
-          - grupo: c
-            clas: geada4,chama4,geada5
-          - grupo: d
-            clas: chama5,geada6,chama6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -63,8 +70,13 @@ jobs:
       - name: Roda e publica o andamento a cada 10 min
         env:
           CLAS: ${{ matrix.clas }}
-          NIVEL: ${{ inputs.nivel }}
+          NIVEL: ${{ inputs.modo == 'guerra' && ' ' || inputs.nivel }}
+          SEMENTE: ${{ matrix.semente }}
+          KEIN: ${{ inputs.modo == 'guerra' && '1' || '0' }}
+          META: ${{ inputs.modo == 'guerra' && '0.8' || '0' }}
+          DTK: '0.1'
           RAMO: simulacao/${{ inputs.nome }}-${{ matrix.grupo }}
+          VOLTA: ${{ inputs.volta }}
         run: |
           set -u
           OUT=$RUNNER_TEMP/sim; mkdir -p $OUT
@@ -73,13 +85,40 @@ jobs:
             grep -v "fora da grade" $OUT/log.txt > $OUT/resumo.txt || true
             rm -rf $RUNNER_TEMP/pub; mkdir -p $RUNNER_TEMP/pub; cd $RUNNER_TEMP/pub
             git init -q; cp $OUT/resumo.txt .; [ -f $OUT/todos.json ] && cp $OUT/todos.json .
+            [ -f $OUT/estado.gz ] && cp $OUT/estado.gz .
             echo "${{ github.sha }} · $CLAS · $(date -u +%FT%TZ)" > estado.txt; [ -f $OUT/fim.txt ] && cat $OUT/fim.txt >> estado.txt
             git add -A; git -c user.name=simulado-bots -c user.email=simulado-bots@users.noreply.github.com commit -qm "simulado $RAMO"
             git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/$RAMO || echo "push falhou"
             cd $GITHUB_WORKSPACE
           }
-          ( SAIDA=$OUT/todos.json timeout 345m node --max-old-space-size=5000 ferramentas/simular-bots/semana.mjs "${{ inputs.dias }}" 0.25 > $OUT/log.txt 2>&1; echo "fim $?" > $OUT/fim.txt ) &
+          if [ "$VOLTA" != 1 ]; then # segue do fim do último dia inteiro da volta anterior (ferramentas/simular-bots/salvo.mjs)
+            git fetch -q --depth=1 origin "$RAMO"
+            git show FETCH_HEAD:estado.gz > $OUT/estado.gz; git show FETCH_HEAD:todos.json > $OUT/todos.json; git show FETCH_HEAD:resumo.txt > $OUT/log.txt
+            export CONTINUA=$OUT/continua.gz; cp $OUT/estado.gz $CONTINUA; echo "--- volta $VOLTA ---" >> $OUT/log.txt
+          fi
+          if [ "${{ inputs.modo }}" = guerra ]; then export SALVA=$OUT/estado.gz; fi
+          ( SAIDA=$OUT/todos.json timeout 345m node --max-old-space-size=5000 ferramentas/simular-bots/semana.mjs "${{ inputs.dias }}" 0.25 >> $OUT/log.txt 2>&1; echo "fim $?" > $OUT/fim.txt ) &
           SIM=$!
           while kill -0 $SIM 2>/dev/null; do sleep 600; publica; done
           publica
           cat $OUT/fim.txt
+  # acabou o tempo da máquina sem todas chegarem na meta nem nos dias pedidos: chama a volta seguinte, uma vez só
+  segue:
+    needs: grupo
+    if: ${{ !cancelled() && inputs.modo == 'guerra' }}
+    runs-on: ${{ github.event.repository.private && (vars.RUNNER_SIM || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NOME: ${{ inputs.nome }}
+      DIAS: ${{ inputs.dias }}
+      VOLTA: ${{ inputs.volta }}
+    steps:
+      - run: |
+          falta=0
+          for g in s1 s2 s3; do
+            f=$(gh api "repos/${{ github.repository }}/contents/estado.txt?ref=simulacao/$NOME-$g" -H 'Accept: application/vnd.github.raw' | grep '^fim ' || true)
+            echo "$g: ${f:-sem fim}"; [ "$f" = 'fim 124' ] && falta=1
+          done
+          [ $falta = 1 ] && [ "$VOLTA" -lt 6 ] || { echo 'nada para continuar'; exit 0; }
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/simular-bots.yml/dispatches" -f ref="${{ github.ref_name }}" -f "inputs[nome]=$NOME" -f 'inputs[modo]=guerra' -f "inputs[dias]=$DIAS" -f "inputs[volta]=$((VOLTA + 1))"

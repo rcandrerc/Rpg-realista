@@ -8,6 +8,10 @@
 // G = o mapa andável de hoje (borda macia de 4 m): o minimapa só desenha o minimapa.png de hoje aí dentro.
 // B = onde a grade do mundo é o mapa de hoje (altura 0): o chão plano (chao.gdshader) só existe aí; fora, o chão do
 //     mundo (sem o quadrado do chão antigo).
+// A = onde a beira baixa é praia de areia (255) e onde é terra de grama (128 = longe do mar). Nunca 0: o importador do
+//     Godot mexe na cor do ponto transparente. André 2026-12-26 (fazenda da Clareira): "deveria ser a área mais rica,
+//     bonita e fértil e é um terreno arenoso esquisito": o chão do mundo pintava areia em toda altura até 1,3 m, e o
+//     terreno baixo em volta do mapa de hoje (3 hectares, sem mar perto) virava um anel de areia.
 import { dentroDoMapa } from '../../shared/mapa.js';
 import { png } from './longe.mjs';
 
@@ -77,12 +81,34 @@ export function gerarMascaraMundo(G, estradas, M, cavernas = []) {
       pintar(a * p[0] + m * kx + q * fx, a * p[1] + m * kz + q * fz, ((E.larg || 2.6) * (1 - t) + 2.8 * t) / 2);
     }
   }
+  const A = longeDoMar(G);
   const linhas = Buffer.alloc(H * (W * 4 + 1));
   for (let j = 0; j < H; j++) {
     linhas[j * (W * 4 + 1)] = 0;
-    for (let i = 0; i < W; i++) { const o = j * (W * 4 + 1) + 1 + i * 4, k = j * W + i; linhas[o] = Math.round(R[k] * 255); linhas[o + 1] = Math.round(Gc[k] * 255); linhas[o + 2] = Math.round(B[k] * 255); linhas[o + 3] = 255; }
+    for (let i = 0; i < W; i++) { const o = j * (W * 4 + 1) + 1 + i * 4, k = j * W + i; linhas[o] = Math.round(R[k] * 255); linhas[o + 1] = Math.round(Gc[k] * 255); linhas[o + 2] = Math.round(B[k] * 255); linhas[o + 3] = Math.round(255 - 127 * bilinear(A, G, i * ESC / G.passo, j * ESC / G.passo)); }
   }
   return { png: png(W, H, linhas), x0: G.x0, z0: G.z0, w: (W - 1) * ESC, h: (H - 1) * ESC };
+}
+
+const bilinear = (A, G, fx, fz) => {
+  const i = Math.min(G.nx - 2, Math.floor(fx)), j = Math.min(G.nz - 2, Math.floor(fz)), ax = fx - i, az = fz - j, k = j * G.nx + i;
+  return (A[k] * (1 - ax) + A[k + 1] * ax) * (1 - az) + (A[k + G.nx] * (1 - ax) + A[k + G.nx + 1] * ax) * az;
+};
+
+// 0 até PRAIA_MAR[0] m do mar (água ligada à borda do mundo; rio e lago não contam), 1 de PRAIA_MAR[1] m em diante
+const PRAIA_MAR = [14, 28];
+export function longeDoMar(G) {
+  const { nx, nz, h, passo } = G, N = nx * nz, d = new Float32Array(N).fill(1e9), fila = [];
+  const entra = (i, j) => { const k = j * nx + i; if (i >= 0 && j >= 0 && i < nx && j < nz && d[k] && h[k] < -0.05) { d[k] = 0; fila.push(k); } };
+  for (let i = 0; i < nx; i++) { entra(i, 0); entra(i, nz - 1); }
+  for (let j = 0; j < nz; j++) { entra(0, j); entra(nx - 1, j); }
+  while (fila.length) { const k = fila.pop(), i = k % nx, j = (k - i) / nx; entra(i + 1, j); entra(i - 1, j); entra(i, j + 1); entra(i, j - 1); }
+  for (const s of [1, -1]) for (let a = 0; a < N; a++) { // distância pela grade, uma ida e uma volta
+    const k = s > 0 ? a : N - 1 - a, i = k % nx, j = (k - i) / nx;
+    for (const [x, z, c] of [[i - s, j, 1], [i, j - s, 1], [i - s, j - s, Math.SQRT2], [i + s, j - s, Math.SQRT2]])
+      if (x >= 0 && z >= 0 && x < nx && z < nz) d[k] = Math.min(d[k], d[z * nx + x] + c * passo);
+  }
+  return d.map((v) => { const t = Math.min(1, Math.max(0, (v - PRAIA_MAR[0]) / (PRAIA_MAR[1] - PRAIA_MAR[0]))); return t * t * (3 - 2 * t); });
 }
 
 // ponto mais perto (x, z) das trilhas do mapa de hoje (MAPA_CLAREIRA.vila.caminhos), com a largura dela

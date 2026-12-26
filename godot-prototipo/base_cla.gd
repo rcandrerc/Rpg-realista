@@ -71,6 +71,7 @@ func do_servidor(ev: Dictionary) -> void:
 	var chao := _chao_das_bases() # antes de tudo: as peças e as estacas ficam no chão novo
 	if not chao.is_empty(): # o relevo de alguma cidade mudou: o chão pintado guardado em blocos (_malha_chao) sai de novo
 		_chao_blocos.clear()
+		_terra_prontas.clear() # e a terra arada das fazendas
 	tp = _parte("b:chao", tp)
 	_estradas_do_raio()
 	tp = _parte("b:estradas", tp)
@@ -86,8 +87,9 @@ func do_servidor(ev: Dictionary) -> void:
 	_por_chaos()
 	tp = _parte("b:forja_chaos", tp)
 	_tirar_arvores()
-	m.tirar_enfeite_das_cidades()
 	tp = _parte("b:arvores", tp)
+	m.tirar_enfeite_das_cidades()
+	tp = _parte("b:enfeite_cid", tp)
 	if m.get("totem") != null: # os Totens das cidades prontos viram destinos de teleporte (totem.gd); depois do chão das bases (a pedra fica no platô)
 		m.totem.cidades_mudaram(bases, meu, amigas)
 	tp = _parte("b:totem", tp)
@@ -99,9 +101,14 @@ func do_servidor(ev: Dictionary) -> void:
 	for B in bases:
 		var ci = B.get("cid")
 		onde += "%s,%s,%s;" % [B.x, B.z, ci.get("raio", "") if ci is Dictionary else ""]
-	if (not chao.is_empty() or sol_mudou or onde != _onde_bases) and m.construcao != null and m.construcao.has_method("_refazer_solidos"):
+	# André 2026-12-25 (Poco: 45 a 70 ms em b:refazer_solidos a cada prédio mexido na cidade dele): se só as paredes
+	# mudaram (o chão e o lugar e o tamanho das bases ficaram), só os terrenos com peça onde uma parede entrou ou saiu
+	# refazem; a conta de todos fica para o chão ou a base que mudou
+	if (not chao.is_empty() or onde != _onde_bases) and m.construcao != null and m.construcao.has_method("_refazer_solidos"):
 		_onde_bases = onde
 		m.construcao._refazer_solidos(true) # (true, FPS parte 28: o chão, os sólidos e as vilas das bases mudaram; todos os terrenos refazem)
+	elif sol_mudou and m.construcao != null and m.construcao.has_method("solidos_base_mudaram"):
+		m.construcao.solidos_base_mudaram(_sol_areas)
 	_parte("b:refazer_solidos", tp)
 
 static func _parte(nome: String, t0: int) -> int:
@@ -165,10 +172,11 @@ func _olhar_perto(uma_nova: bool) -> bool:
 # cada um com a sua marca (b:enfeites, b:chao), a 260 m da câmera. Com a capa da entrada (ou no teste) seguem juntos
 var _chao_falta := false
 func _montar_perto(dt: float) -> void:
-	if _chao_falta: # o chão da cidade que montou no quadro passado
-		_chao_falta = false
+	if _chao_falta: # o chão da cidade que montou no quadro passado (em fatias de CHAO_FATIA_US por quadro)
 		var tc := Time.get_ticks_usec()
-		_por_chaos()
+		_chao_prazo = tc + CHAO_FATIA_US
+		_chao_falta = not _por_chaos()
+		_chao_prazo = 0
 		_parte("b:chao", tc)
 		_parte("b:perto", tc)
 	_perto_t -= dt
@@ -204,7 +212,15 @@ static func _listas_chao(B: Dictionary) -> Array:
 		return [[], []]
 	return [Ci.get("chao", []) if Ci.get("chao") is Array else [], Ci.get("pin", []) if Ci.get("pin") is Array else []]
 
-func _por_chaos() -> void:
+# André 2026-12-25 (Poco, app 6030: 441-446 ms num quadro em b:chao ao chegar perto da cidade dele, cheia de rua
+# pintada): o chão da cidade que chega perto sai em fatias. Com _chao_prazo marcado (o tempo do quadro, em µs), os blocos
+# que faltam (_bloco_chao) são feitos até o prazo e guardados; a malha só sai quando todos os blocos estão prontos, num
+# quadro seguinte, igual à feita de uma vez (teste chao_cidade_blocos.gd). Sem prazo (aviso do servidor, pincel), de uma vez.
+const CHAO_FATIA_US := 4000
+var _chao_prazo := 0 # µs (Time.get_ticks_usec) até onde os blocos podem ser feitos neste quadro; 0 = sem limite
+# devolve false se o chão de alguma cidade ficou por terminar (falta bloco: segue no quadro seguinte)
+func _por_chaos() -> bool:
+	var pronto := true
 	var vivas := {}
 	for B in bases:
 		var k := str(B.k)
@@ -214,18 +230,30 @@ func _por_chaos() -> void:
 		if ls[0].is_empty() and ls[1].is_empty() and not chao_local.has(k):
 			continue
 		vivas[k] = true
-		var a := "%s|%s|%s|%s|%s" % [B.x, B.z, str(ls[0]), str(ls[1]), str(chao_local.get(k, {}))]
-		if _chaos.has(k) and _chaos[k].a == a:
+		# a assinatura compara as listas como elas são (André 2026-12-25, Poco: 50 a 140 ms em b:forja_chaos a cada móvel,
+		# prédio ou lote mexido na cidade dele, sem o chão mudar): antes virava texto (str) a lista inteira do chão pintado e
+		# do pincel, dezenas de milhares de números a cada aviso (30 mil = 9 ms no PC); comparar as listas sai 50x mais barato
+		var cl: Dictionary = chao_local.get(k, {})
+		if _chaos.has(k) and _chaos[k].a is Array and _chaos[k].a == [B.x, B.z, ls[0], ls[1], cl]:
+			continue
+		var a := [B.x, B.z, (ls[0] as Array).duplicate(), (ls[1] as Array).duplicate(), cl.duplicate(true)]
+		var no := _malha_chao(B, ls[0], ls[1], chao_local.get(k, {}))
+		if no == null: # faltou bloco (passou do prazo): o de antes fica até o novo sair inteiro
+			pronto = false
 			continue
 		if _chaos.has(k):
 			_chaos[k].no.queue_free()
-		_chaos[k] = {"a": a, "no": _malha_chao(B, ls[0], ls[1], chao_local.get(k, {}))}
+		_chaos[k] = {"a": a, "no": no}
 	for k in _chaos.keys():
 		if not vivas.has(k):
 			_chaos[k].no.queue_free()
 			_chaos.erase(k)
 			_chao_blocos.erase(k)
 			_tirar_sem_chao(k)
+	for k in _chao_blocos.keys(): # a que saiu antes de o chão dela terminar
+		if not vivas.has(k) and not _chaos.has(k):
+			_chao_blocos.erase(k)
+	return pronto
 
 # André 2026-12-19 ("aonde tiver estrada, não cresce mato... a pracinha tá cheia de mato... mesmo de terra ou de
 # tijolinho"): o chão pintado de terra e de pedrinha (quadrados de 2 m e o pincel, a praça inclusive) não tem mato; o
@@ -349,10 +377,9 @@ func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> 
 					pts.erase(q)
 		else:
 			cel[c] = t
-	_marcar_sem_chao(str(B.k), float(B.x), float(B.z), cel, pts, G, R)
-	var no := Node3D.new()
-	no.name = "ChaoCidade_" + str(B.k)
-	add_child(no)
+	var mis: Array = [] # as malhas de cada tipo (o nó só sai com todos os blocos prontos)
+	var falta := false # algum bloco ficou para o quadro seguinte (_chao_prazo)
+	var feitos := 0
 	var bx := float(B.x)
 	var bz := float(B.z)
 	var predios: Array = [] # as caixas dos prédios (a Casa do Governador também), em metros a partir do centro da base
@@ -477,13 +504,19 @@ func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> 
 			var gk := "%d|%d|%d" % [t, b.x, b.y]
 			var g = guardado.get(gk)
 			if g == null or g.s != assin:
+				if falta or (_chao_prazo > 0 and feitos > 0 and Time.get_ticks_usec() >= _chao_prazo):
+					falta = true
+					continue
 				g = _bloco_chao(b, itens_c, itens_p, G, R, bx, bz, dy, campo)
 				g.s = assin
+				feitos += 1
 			novo_g[gk] = g
 			pedacos.append(g)
 			assins.append(gk)
 			assins.append(assin)
 		# o tipo que a pincelada não tocou (todos os blocos iguais) fica com a mesma malha de antes
+		if falta:
+			continue
 		var mk := "m|%d" % t
 		var tudo := "\n".join(assins)
 		var mesh: ArrayMesh = null
@@ -517,8 +550,20 @@ func _malha_chao(B: Dictionary, lista: Array, pin: Array, local: Dictionary) -> 
 		mi.material_override = _mat_chao(t) if m.vilas_mundo or t == 3 else null
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 260.0
-		no.add_child(mi)
+		mis.append(mi)
+	if falta: # os blocos feitos ficam guardados (com os de antes); a malha sai quando todos estiverem prontos
+		guardado.merge(novo_g, true)
+		_chao_blocos[k] = guardado
+		for mi in mis:
+			mi.free()
+		return null
 	_chao_blocos[k] = novo_g
+	_marcar_sem_chao(str(B.k), float(B.x), float(B.z), cel, pts, G, R)
+	var no := Node3D.new()
+	no.name = "ChaoCidade_" + str(B.k)
+	add_child(no)
+	for mi in mis:
+		no.add_child(mi)
 	return no
 
 # os triângulos de um bloco do chão pintado (_malha_chao): os quadradinhos de meio metro do bloco que o pintado de perto
@@ -919,35 +964,91 @@ func dist_bau() -> float:
 # sólido, e cada erase varria a lista inteira comparando dicionário (~1.100 sólidos x ~100 das bases: 30 ms no PC a cada
 # base que mudava). A ordem do resto fica a mesma e os das bases entram no fim, como antes
 var _sol_por := {} # chave da base -> os sólidos dela no terreno.gd (os mesmos enquanto a base vem igual)
+var _sol_cru := {} # chave da base -> o B.sol que fez a lista de _sol_por
 var _sol_feito := false
+static func _chave_sol(s: Dictionary) -> String:
+	return "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [s.x, s.z, s.cos, s.sen, s.hw, s.hd, s.sobe, s.y1, s.base, s.R]
+
+var _sol_areas: Array = [] # Rect2: onde as paredes das bases mudaram na última conta (_por_solidos)
 func _por_solidos(iguais := {}) -> bool:
 	var T = m.terreno
 	if T == null:
 		return false
 	var por := {}
+	var cru := {}
+	var trecho := {} # chave -> [paredes iguais no começo da lista, iguais no fim]
 	var novo: Array = []
 	for B in bases:
 		var k := str(B.k)
 		var l = _sol_por.get(k) if iguais.has(k) else null
+		var cb: Array = B.get("sol", [])
+		cru[k] = cb
 		if l == null:
 			l = []
-			for s in B.get("sol", []):
+			# um prédio mexido muda poucas paredes da cidade (Galaxy A15, 2026-12-25: 38 a 52 ms por aviso, quase tudo
+			# aqui): as do começo e as do fim da lista que vieram iguais continuam os MESMOS dicionários, e o terreno só
+			# mexe nas do meio
+			var lv: Array = _sol_por.get(k, [])
+			var ca: Array = _sol_cru.get(k, [])
+			var ini := 0
+			var fim := 0
+			if lv.size() == ca.size():
+				var ate := mini(ca.size(), cb.size())
+				while ini < ate and ca[ini] == cb[ini]:
+					ini += 1
+				while fim < ate - ini and ca[ca.size() - 1 - fim] == cb[cb.size() - 1 - fim]:
+					fim += 1
+			trecho[k] = [ini, fim]
+			for i in cb.size():
+				if i < ini:
+					l.append(lv[i])
+					continue
+				if i >= cb.size() - fim:
+					l.append(lv[lv.size() - cb.size() + i])
+					continue
+				var s: Dictionary = cb[i]
 				l.append({"casa": true, "x": float(s.x), "z": float(s.z), "cos": float(s.cos), "sen": float(s.sen), "hw": float(s.hw), "hd": float(s.hd),
 					"sobe": float(s.get("sobe", 0.0)), "y1": float(s.y1), "base": float(s.get("base", 0.0)), "R": float(s.R), "da_base": true})
 		por[k] = l
 		novo.append_array(l)
+	# as áreas das paredes que entraram ou saíram (cada uma no círculo R dela, mais 1 m): só os terrenos com peça ali têm o
+	# topo dos móveis mexido (construcao.solidos_base_mudaram)
+	_sol_areas = []
+	var vistos := {}
+	for k in por:
+		if not trecho.has(k): # a base veio igual
+			continue
+		var a: Array = _sol_por.get(k, [])
+		var b: Array = por[k]
+		a = a.slice(trecho[k][0], a.size() - trecho[k][1])
+		b = b.slice(trecho[k][0], b.size() - trecho[k][1])
+		var em_a := {} # (o Godot acha o dicionário como chave pela identidade, não pelo conteúdo: a chave é o texto dos números)
+		for s in a:
+			em_a[_chave_sol(s)] = true
+		var em_b := {}
+		for s in b:
+			em_b[_chave_sol(s)] = true
+		for s in a + b:
+			var ks := _chave_sol(s)
+			if (em_a.has(ks) and em_b.has(ks)) or vistos.has(ks):
+				continue
+			vistos[ks] = true
+			var R: float = float(s.R) + 1.0
+			_sol_areas.append(Rect2(float(s.x) - R, float(s.z) - R, 2.0 * R, 2.0 * R))
+	for k in _sol_por: # a base que saiu: todas as paredes dela
+		if not por.has(k):
+			for s in _sol_por[k]:
+				var R: float = float(s.R) + 1.0
+				_sol_areas.append(Rect2(float(s.x) - R, float(s.z) - R, 2.0 * R, 2.0 * R))
 	_sol_por = por
+	_sol_cru = cru
 	# 2026-12-22: veio igual (a fazenda de uma cidade mudou, nenhuma parede): a lista e a grade do terreno ficam como estão
 	if novo == _sol and _sol_feito:
 		return false
 	_sol_feito = true
-	if not _sol.is_empty():
-		T.solidos.assign(T.solidos.filter(func(r): return not r.has("da_base")))
-		T.casas.assign(T.casas.filter(func(r): return not r.has("da_base")))
+	var tinha := not _sol.is_empty()
 	_sol = novo
-	T.solidos.append_array(_sol)
-	T.casas.append_array(_sol)
-	T.solidos_mudaram()
+	T.trocar_da_base(tinha, _sol) # (só as casas da grade de 4 m que as paredes tocam, terreno.gd)
 	return true
 
 # cada base vira uma vila no vilas_mundo.gd (casas = prédios; o resto = enfeites). O id leva o lugar: a base que muda de
@@ -1050,7 +1151,14 @@ func _por_enfeites(chao := {}) -> void:
 		var areas: Array = antes_sm.duplicate()
 		for f: Dictionary in feitas:
 			areas.append_array(f.sem_mato)
+		# a fazenda e a forja que ficaram no mesmo lugar não refazem o mato delas (2026-12-25: 25 ms de sorteio no PC a cada
+		# prédio mexido); se o relevo mudou, todas refazem
+		var sm_novo: Array = []
+		for f: Dictionary in feitas:
+			sm_novo.append_array(f.sem_mato)
 		for r: Rect2 in areas:
+			if chao.is_empty() and antes_sm.has(r) and sm_novo.has(r):
+				continue
 			m.mato.refazer_area(r.position.x, r.position.y, r.end.x, r.end.y)
 
 # o desenho de uma base: baú, forja, mesa, o nome do clã e os lotes (estacas e nome do dono)
@@ -1236,6 +1344,10 @@ func _placa(g: Dictionary, nome: String, pos: Vector3) -> Node3D:
 # entrada, no aviso das bases sem jogo rodando e no teste, sai inteira na hora (_terra_agora), como antes.
 const TERRA_QUADRO_US := 3000
 var _terras: Array = [] # contas da terra arada esperando a vez
+# a terra pronta de cada fazenda, pelo lugar dela (2026-12-25): mexer em outro prédio da cidade refazia a terra de todas as
+# fazendas (3 ms por quadro durante 1 s) e ela sumia nesse tempo. Vale até o relevo de alguma cidade mudar (do_servidor)
+var _terra_prontas := {} # "x|z|ry" -> Mesh
+const TERRA_PRONTAS_MAX := 32
 var _terra_agora := true
 
 func _terra_fazenda(raiz: Node3D, C, q: Dictionary, sem: Array) -> void:
@@ -1262,7 +1374,10 @@ func _terra_fazenda(raiz: Node3D, C, q: Dictionary, sem: Array) -> void:
 		"mx": (float(cr[0]) + float(cr[2])) / 2.0, "mz": (float(cr[1]) + float(cr[3])) / 2.0,
 		"nx": int(round((x1 - x0) * 8.0)), "nz": int(round((z1 - z0) * 12.0)), "j": 0, "ji": 0,
 		"P": PackedVector3Array(), "Co": PackedColorArray(), "U": PackedVector2Array(), "A": PackedFloat32Array(), "I": PackedInt32Array()}
-	if _terra_agora:
+	tf.lugar = "%s|%s|%s" % [q.x, q.z, q.get("ry", 0.0)]
+	if _terra_prontas.has(tf.lugar):
+		_terra_no(tf, _terra_prontas[tf.lugar])
+	elif _terra_agora:
 		_terra_passo(tf, -1)
 	else:
 		_terras.append(tf)
@@ -1383,6 +1498,10 @@ static func _terra_normais(tf: Dictionary, arr: Array) -> void:
 
 func _terra_no(tf: Dictionary, malha: Mesh) -> void:
 	var C = tf.C
+	if tf.has("lugar"):
+		if _terra_prontas.size() >= TERRA_PRONTAS_MAX:
+			_terra_prontas.clear()
+		_terra_prontas[tf.lugar] = malha
 	var mi := MeshInstance3D.new()
 	mi.name = "TerraFazenda"
 	mi.mesh = malha
@@ -1784,6 +1903,9 @@ func _rede_rota() -> void:
 		var bx := float(B.x)
 		var bz := float(B.z)
 		var l: Array = [Vector2(float(fr.x) + 1.6, float(fr.z) + 1.3), Vector2(bx + 1.6, bz + hc - 1.0), Vector2(bx + 1.0, bz + hc + 1.5)]
+		if _raio_de(str(B.k)) > 0.0: # na cidade a rede só chega até o limite: lá dentro o caminho sai dos prédios de agora (rota_cidade.gd)
+			pts = _trecho_fora_da_cidade(str(B.k), pts)
+			l = []
 		for p in pts:
 			l.append(Vector2(p.x, p.z))
 		linhas[str(B.k)] = l
@@ -2414,6 +2536,50 @@ func _faixa_estrada(T, pts: Array, l0: float, l1: float, rapido: float, vs: Pack
 			var q: int = prim + i * w + c
 			idx.append_array([q, q + w, q + 1, q + 1, q + w, q + w + 1])
 
+func _fazer_mat_estrada() -> void:
+	if _mat_estrada == null:
+		_mat_estrada = ShaderMaterial.new()
+		_mat_estrada.shader = load("res://estrada_base.gdshader")
+		_mat_estrada.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
+		# André 2026-12-19: a estrada desenhava por cima do nome do personagem (era transparente com prioridade 1);
+		# agora vai antes de tudo que é transparente
+		_mat_estrada.render_priority = -3
+
+# o que uma cidade desenha com material próprio, para a placa montar atrás da capa (aquecer.gd cidade_ver): um pedaço da
+# estrada e da terra arada, com os mesmos dados de ponto de _desenhar_estradas e _terra_no, o baú, a forja, as mesas e o
+# nome do clã
+func pecas_aquecer() -> Array:
+	var l: Array = []
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1)])
+	arr[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP])
+	arr[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1)])
+	arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+	_fazer_mat_estrada()
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = _mat_estrada
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	l.append(mi)
+	var C = m.construcao
+	if C != null:
+		arr[Mesh.ARRAY_NORMAL] = null
+		arr[Mesh.ARRAY_COLOR] = PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
+		var tf := {"C": C, "raiz": Node3D.new()}
+		_terra_normais(tf, arr)
+		var at := ArrayMesh.new()
+		at.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tf.saida)
+		_terra_no(tf, at)
+		l.append(tf.raiz)
+		for mod in ["bau_cla", "bigorna", "fornalha", "bancada", "mesa_cla", "mesas_bar"]:
+			if C._modelos.has(mod):
+				l.append(C._copia(mod))
+	l.append(_nome("Clã", Vector3(0, 1.0, 0), Color.WHITE, 64))
+	return l
+
 # refazer: chave -> true (a estrada que mudou, que saiu ou que passa onde a altura do chão mudou); as outras ficam
 func _desenhar_estradas(refazer: Dictionary) -> void:
 	for k in _estradas.keys():
@@ -2424,13 +2590,7 @@ func _desenhar_estradas(refazer: Dictionary) -> void:
 			_estradas.erase(k)
 	for k in refazer:
 		_bocas.erase(k)
-	if _mat_estrada == null:
-		_mat_estrada = ShaderMaterial.new()
-		_mat_estrada.shader = load("res://estrada_base.gdshader")
-		_mat_estrada.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
-		# André 2026-12-19: a estrada desenhava por cima do nome do personagem (era transparente com prioridade 1);
-		# agora vai antes de tudo que é transparente
-		_mat_estrada.render_priority = -3
+	_fazer_mat_estrada()
 	var T = m.terreno
 	for kr in refazer:
 		var pts: Array = _trecho_fora_da_cidade(kr, _ruas.get(kr, []))

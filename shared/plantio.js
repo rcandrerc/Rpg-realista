@@ -10,6 +10,7 @@ import { contar, tirar, gastarVigor, NIVEL_MAX } from './progresso.js';
 import { chaoDePlantar, quadradosDePlantar } from './plantio-mapa.js';
 import { raioCidade, retPredio } from './cidade.js';
 import { retGovernador, estradaNoRet, aguaNoRet } from './base.js';
+import { baseDoClaDe, ordemDeLenhaBot } from './regra-bot.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const Q = PLANTIO.quadrado;
@@ -117,7 +118,11 @@ export const Plantio = {
   // a cidade do clã de j onde cabe o retângulo (x0, z0)-(x1, z1): a base (B), um motivo (texto) quando é a terra dela mas
   // não dá, ou null quando não é a terra da cidade dele
   cidadeParaPlantar(j, x0, z0, x1, z1) {
-    const B = this.baseDe?.(j); if (!B) return null;
+    const B = this.basesCla && baseDoClaDe(this, j); if (!B) return null; // a do clã de quem planta: jogador, recruta dele, bot (André 2026-12-26)
+    return this.cabeArvoreNaCidade(B, x0, z0, x1, z1);
+  },
+  // o mesmo, para a cidade B
+  cabeArvoreNaCidade(B, x0, z0, x1, z1) {
     const raio = raioCidade(B); if (!(raio > 0)) return null;
     if ([[x0, z0], [x1, z0], [x0, z1], [x1, z1]].some(([x, z]) => Math.hypot(x - B.x, z - B.z) > raio - 0.5)) return null;
     const R = { x0, z0, x1, z1 }, cruza = (o, f) => o && R.x0 < o.x1 + f && R.x1 > o.x0 - f && R.z0 < o.z1 + f && R.z1 > o.z0 - f;
@@ -126,6 +131,57 @@ export const Plantio = {
     if (estradaNoRet(R)) return 'Em cima da estrada';
     if (aguaNoRet(R)) return 'Dentro da água não dá';
     return B;
+  },
+  // o quadrado livre da cidade do clã de j para a árvore T ({ key, i, k, x, z, ry, sc, lote }), ou null (sem cidade ou sem
+  // espaço). É da ordem "Plantar árvores" (cla.js passoArvoresRecruta), de qualquer líder: "quando o líder pedir na ordem, aí sim
+  // eles plantam na nossa cidade" (André 2026-12-26); a diária é na fazenda pública. Da borda para o meio (no meio vão os prédios), fora das ruas pintadas e
+  // da estradinha da cidade
+  quadradoDaCidade(j, ruins = null, T = AP.betula) {
+    const B = this.basesCla && baseDoClaDe(this, j); if (!B) return null;
+    const cheia = (this.cidadeSemVaga ||= new Map()), kc = B.k + (T.grande ? '+' : ''), c0 = cheia.get(kc);
+    if (c0 && this.tempo >= c0 && this.tempo - c0 < 60) return null; // cheia agora há pouco: não olha tudo de novo
+    const R = raioCidade(B), rua = new Set(), g = 2, C = B.cidade || {}, cand = [];
+    const pinta = (x, z) => rua.add(Math.floor(x / Q) + ',' + Math.floor(z / Q));
+    for (const o of C.chao || []) pinta(B.x + o[0] * g + g / 2, B.z + o[1] * g + g / 2);
+    for (const o of C.pin || []) pinta(B.x + o[0], B.z + o[1]);
+    const E = this.chaoBases?.[B.k]?.estrada || [];
+    const naEstradinha = (x, z) => E.some((p, n) => {
+      const q = E[n + 1] || p, dx = q[0] - p[0], dz = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1)));
+      return Math.hypot(p[0] + dx * t - x, p[1] + dz * t - z) < 3.5;
+    });
+    for (let i = Math.floor((B.x - R) / Q); i * Q < B.x + R; i++) for (let k = Math.floor((B.z - R) / Q); k * Q < B.z + R; k++) {
+      const key = i + ',' + k; if (this.plantioQ.has(key) || rua.has(key)) continue;
+      const x = (i + 0.5) * Q, z = (k + 0.5) * Q, d = Math.hypot(x - B.x, z - B.z);
+      if (d < R) cand.push({ key, i, k, x, z, nota: d - Math.hypot(x - j.x, z - j.z) * 0.2 });
+    }
+    cand.sort((a, b) => b.nota - a.nota);
+    let pulou = false;
+    for (const c of cand) {
+      if (ruins?.has(c.key)) { pulou = true; continue; }
+      const q = this.quadradoParaPlantar(j, c.x, c.z, T, () => {}, true);
+      if (q?.lote === 'cid:' + B.k && !naEstradinha(q.l.x, q.l.z)) return { key: c.key, i: c.i, k: c.k, ...q.l, lote: q.lote };
+    }
+    if (!pulou) cheia.set(kc, this.tempo);
+    return null;
+  },
+  // prédio posto em cima de árvore da cidade: a árvore sai (antes ficava em pé dentro da casa); chamado ao refazer as bases
+  tirarArvoresDosPredios() {
+    for (const P of [...(this.plantadas?.values() || [])]) {
+      const B = P.lote?.startsWith('cid:') && this.basesCla?.[P.lote.slice(4)]; if (!B) continue;
+      const em = (o) => o && P.x > o.x0 - 0.5 && P.x < o.x1 + 0.5 && P.z > o.z0 - 0.5 && P.z < o.z1 + 0.5;
+      if (em(retGovernador(B.x, B.z)) || (B.cidade?.pr || []).some((p) => em(retPredio(B.x, B.z, p)))) this.tirarPlantada(P.id);
+    }
+  },
+  // a cidade mudou de lugar (dx, dz): as árvores dela vão junto, cada uma para o quadrado que caiu; onde não cabe, sai
+  mudarArvoresDaCidade(B, dx, dz) {
+    const l = [...(this.plantadas?.values() || [])].filter((P) => P.lote === 'cid:' + B.k);
+    for (const P of l) this.tirarPlantada(P.id);
+    for (const P of l) {
+      const grande = !!AP[P.s].grande, [i, k] = quadradoDoTronco(P.x + dx, P.z + dz, grande), n = grande ? 2 : 1, L = lugarNoQuadrado(i, k, grande);
+      if (quadradosDe(i, k, grande).some(([a, b]) => this.plantioQ.has(a + ',' + b))) continue;
+      const ok = this.cabeArvoreNaCidade(B, i * Q, k * Q, (i + n) * Q, (k + n) * Q); if (!ok || typeof ok === 'string') continue;
+      this.botarPlantada({ ...P, id: 'p' + this.plantioProx++, x: r2(L.x), z: r2(L.z) });
+    }
   },
   // fazendas cheias: as plantadas dentro delas (fora de terreno) já tomam todos os quadrados de plantar
   fazendasCheias() {
@@ -157,14 +213,42 @@ export const Plantio = {
     this.plantadas.delete(id); this.coletaveis.delete(id); this.veiosComuns.delete(id);
     this.plantioMudou = true; this.plantioLista = null; this.plantioNasAreas = null; this.plantioNasFazendas = null;
   },
-  // dá para cortar? '' = dá. Muda e jovem ninguém corta; no terreno, só o dono
+  // dá para cortar? '' = dá. Muda e jovem ninguém corta; no terreno, só o dono; na cidade, só o clã dela, e bot só a mando do líder
   motivoCortarPlantada(j, no) {
     const P = this.plantadas.get(no.id); if (!P) return 'Essa árvore já foi cortada';
     const falta = (this.adultaEm(P) - this.agoraMs()) / 1000;
     if (falta > 0) return `${AP[P.s].nome} ainda está crescendo: fica adulta em ${falta < 5400 ? Math.ceil(falta / 60) + ' min' : Math.round(falta / 3600) + ' h'}`;
+    // árvore da cidade é só do clã (André 2026-12-26): o jogador dono da cidade corta; o bot do clã, só com ordem de lenha do
+    // líder (regra-bot.js ordemDeLenhaBot)
+    if (P.lote?.startsWith('cid:')) {
+      const meu = this.arvoreDoMeuCla(j, P), x = meu && j.bot && this.amigoIaDe?.(j);
+      return meu && (!j.bot || (x && ordemDeLenhaBot(x))) ? '' : 'Essa árvore é do clã desta cidade';
+    }
     if (P.lote && P.dono !== (j.conta || j.id)) return 'Essa árvore é do dono do terreno';
     return '';
   },
+  // tirar do lugar a árvore que ainda cresce (André 2026-12-26: "remover árvore antes do tempo caso ela esteja em algum lugar
+  // inapropriado"): vale em qualquer lugar, de qualquer dono; na cidade, só o clã dela. Não devolve semente, lenha nem XP e
+  // gasta mais vigor que plantar (PLANTIO.remover), "pra ninguém ficar de maldade". Bot não usa.
+  removerArvore(id, m) {
+    const j = this.jogadores.get(id); if (!j || j.bot || j.criando || j.morto || !m) return;
+    const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
+    const P = this.plantadas.get(m.no), T = P && AP[P.s]; if (!T) return;
+    if (j.esc || !j.chao || j.veiculo) return aviso('Fique no chão para remover a árvore');
+    const no = this.coletaveis.get(P.id);
+    if (Math.hypot(P.x - j.x, P.z - j.z) > PLANTIO.perto || (no?.y != null && Math.abs((j.y || 0) - no.y) > 2.5)) return aviso('Chegue mais perto');
+    if (this.adultaEm(P) <= this.agoraMs()) return aviso('Essa árvore já cresceu: corte com o machado');
+    if (P.lote?.startsWith('cid:')) { if (!this.arvoreDoMeuCla(j, P)) return aviso('Essa árvore é do clã desta cidade'); }
+    else if (P.lote && P.dono !== (j.conta || j.id)) return aviso('Essa árvore é do dono do terreno');
+    if (!gastarVigor(j.prog, PLANTIO.remover)) return aviso(`Sem vigor: remover a árvore gasta ${PLANTIO.remover}`);
+    if (j.montado) j.montado = null;
+    this.tirarPlantada(P.id);
+    this.evento({ t: 'plantou', para: id, s: P.s, x: P.x, z: P.z }); // a mesma terra mexida e o som de plantar
+    aviso(`${T.nome} removida`);
+    this.avisarProg(j);
+  },
+  // a árvore da cidade (lote 'cid:...') é do clã de j?
+  arvoreDoMeuCla(j, P) { return (!j.bot && P.dono === (j.conta || j.id)) || baseDoClaDe(this, j)?.k === P.lote.slice(4); },
   // última machadada numa árvore plantada: o resto da lenha e o que o tipo dá; ela some e o quadrado fica livre
   cortouPlantada(j, no, por) {
     const P = this.plantadas.get(no.id); if (!P) return;

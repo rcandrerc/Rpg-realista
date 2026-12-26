@@ -45,6 +45,7 @@ func _initialize() -> void:
 	var r2 := Node3D.new()
 	BC.add_child(r2)
 	var sem2: Array = []
+	BC._terra_prontas.clear() # (a terra guardada fica para a conferência do fim)
 	BC._terra_agora = false
 	BC._terra_fazenda(r2, C, q, sem2)
 	BC._terra_agora = true
@@ -74,11 +75,27 @@ func _initialize() -> void:
 	# a cidade saiu antes de a terra ficar pronta
 	var r3 := Node3D.new()
 	BC.add_child(r3)
+	BC._terra_prontas.clear()
 	BC._terra_agora = false
 	BC._terra_fazenda(r3, C, q, [])
 	BC._terra_agora = true
 	r3.queue_free()
 	BC._passo_terras()
 	ok(BC._terras.is_empty() and r3.get_child_count() == 0, "cidade que saiu larga a conta")
+	# outro prédio da cidade mudou (2026-12-25): a fazenda no mesmo lugar entra na hora, com a mesma malha; girada, conta de novo
+	var r4 := Node3D.new()
+	var r5 := Node3D.new()
+	var r6 := Node3D.new()
+	for r in [r4, r5, r6]:
+		BC.add_child(r)
+	BC._terra_fazenda(r4, C, q, [])
+	BC._terra_agora = false
+	BC._terra_fazenda(r5, C, q, [])
+	ok(BC._terras.is_empty() and malha(r5) != null and malha(r5) == malha(r4), "no mesmo lugar: a terra pronta entra na hora")
+	var q2: Dictionary = q.duplicate()
+	q2.ry = float(q.get("ry", 0.0)) + PI / 2.0
+	BC._terra_fazenda(r6, C, q2, [])
+	BC._terra_agora = true
+	ok(BC._terras.size() == 1 and malha(r6) == null, "girada: conta de novo")
 	print("TERRA_FAZENDA %s: %d falhas" % ["ok" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas else 0)

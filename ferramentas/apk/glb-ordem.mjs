@@ -22,6 +22,7 @@ export function arrumar(buf) {
   }
   const views = gltf?.bufferViews;
   if (!bin || !views || gltf.buffers.length !== 1) return buf;
+  imagensEmOrdem(gltf);
   // número novo de cada pedaço = a ordem em que aparece no JSON
   const novo = new Map();
   (function andar(v) {
@@ -50,6 +51,26 @@ export function arrumar(buf) {
   cab.writeUInt32LE(txt.length, 12); cab.writeUInt32LE(JSON_, 16);
   cabBin.writeUInt32LE(pos, 0); cabBin.writeUInt32LE(BIN, 4);
   return Buffer.concat([cab, txt, cabBin, ...partes]);
+}
+
+// texturas e imagens na ordem em que os materiais usam (25/12): o número de cada uma também dependia de qual o Chromium
+// terminava primeiro. Na Oracle saía outro, com a mesma imagem no mesmo lugar, e todos os corpos contavam como mudados.
+// As que nenhum material usa ficam no fim, na ordem de antes
+function imagensEmOrdem(gltf) {
+  if (!gltf.textures?.length || !gltf.images?.length) return;
+  const usos = []; // cada { index } de textura dentro dos materiais
+  (function andar(v) {
+    if (Array.isArray(v)) { v.forEach(andar); return; }
+    if (!v || typeof v !== 'object') return;
+    for (const [k, x] of Object.entries(v)) { if (/Texture$/.test(k) && typeof x?.index === 'number') usos.push(x); andar(x); }
+  })(gltf.materials || []);
+  const ordem = (total, usadas) => { const l = [...new Set(usadas)]; for (let i = 0; i < total; i++) if (!l.includes(i)) l.push(i); return l; };
+  const tex = ordem(gltf.textures.length, usos.map((u) => u.index));
+  for (const u of usos) u.index = tex.indexOf(u.index);
+  gltf.textures = tex.map((i) => gltf.textures[i]);
+  const img = ordem(gltf.images.length, gltf.textures.filter((x) => typeof x.source === 'number').map((x) => x.source));
+  for (const x of gltf.textures) if (typeof x.source === 'number') x.source = img.indexOf(x.source);
+  gltf.images = img.map((i) => gltf.images[i]);
 }
 
 export function mesmo(a, b) {

@@ -95,7 +95,7 @@ func _initialize() -> void:
 		MP._soltar(i)
 		MP._ligar(i) # saiu e voltou: o mesmo MultiMesh, com o que foi mudado nele
 		for no in MP.vivos[i]:
-			if not M.arvores_mata.values().is_empty() and not mms.has(no.multimesh):
+			if not mms.has(no.multimesh):
 				corte_ok = false
 		MP._soltar(i)
 	ok(corte_ok, "corte/queda/base do clã: o nó de cada árvore desenha o MultiMesh de main.arvores_mata, também depois de sair e voltar (%d pedaços)" % (MP.n_feitos - feitos_antes))
@@ -110,18 +110,20 @@ func _initialize() -> void:
 	# caixa das árvores de cada pedaço (x0, z0, x1, z1), com a copa (2,7 x escala x 1,1 de raio, escala até 1,4)
 	var caixas: Array = []
 	caixas.resize(MP.blocos.size())
+	var primeiro := {} # MultiMesh do primeiro desenho de cada pedaço -> o pedaço
+	for i in MP.blocos.size():
+		primeiro[MP.blocos[i][1][0][0]] = i
 	for pos in M.arvores_mata:
 		var c: Dictionary = M.arvores_mata[pos]
 		var mm: MultiMesh = c.tronco[0] if c.has("tronco") else c.copa[0]
-		for i in MP.blocos.size():
-			if MP.blocos[i][1][0][0] == mm:
-				var r := 2.7 * float(c.s) * 1.1
-				var cx = caixas[i]
-				if cx == null:
-					caixas[i] = Rect2(pos.x - r, pos.y - r, 2 * r, 2 * r)
-				else:
-					caixas[i] = (cx as Rect2).merge(Rect2(pos.x - r, pos.y - r, 2 * r, 2 * r))
-				break
+		var i: int = primeiro.get(mm, -1)
+		if i >= 0:
+			var r := 2.7 * float(c.s) * 1.1
+			var cx = caixas[i]
+			if cx == null:
+				caixas[i] = Rect2(pos.x - r, pos.y - r, 2 * r, 2 * r)
+			else:
+				caixas[i] = (cx as Rect2).merge(Rect2(pos.x - r, pos.y - r, 2 * r, 2 * r))
 	# (3) caminhos: dentro da mata da vila, uma travessia longa e teleportes
 	var trechos := [[Vector3(0, 5, 0), Vector3(300, 5, 300), 6.0], [Vector3(300, 5, 300), Vector3(-400, 5, 900), 40.0], [Vector3(-400, 5, 900), Vector3(600, 5, -150), 40.0]]
 	var teleportes := [Vector3(560, 5, 74), Vector3(-404, 5, -220), Vector3(637, 5, 1087), Vector3(0, 5, 0)]

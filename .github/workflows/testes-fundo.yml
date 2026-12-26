@@ -1,0 +1,54 @@
+# Todos os testes no fundo, depois do update (André 26/12: "aplique a regra de só testar o que vai ser mudado e depois testar
+# no fundo o resto"). DESLIGADO até o repositório fechar: só roda com ele privado e a variável TESTES_RELACIONADOS=sim. Com o
+# repositório público, a verificação completa de antes do merge continua igual (testes.yml).
+# Vários updates seguidos (André: "às vezes faço 5, 6, 7 atualizações seguidas"): o que está rodando vai até o fim, e na fila
+# fica só o mais novo (é assim que a concurrency do GitHub funciona: o que esperava antes sai). Os do meio são pulados; se algo
+# falhar, quem-quebrou.mjs acha em qual update entrou. Nice 19: o teste rápido do próximo update sempre passa na frente.
+name: Testes no fundo
+
+on:
+  push:
+    branches: [main]
+    paths: ['shared/**', 'server/**', 'godot-prototipo/dados/dungeons.json', 'ferramentas/testes/**', 'ferramentas/ci/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-fundo
+  cancel-in-progress: false
+
+jobs:
+  todos:
+    if: github.event.repository.private && vars.TESTES_RELACIONADOS == 'sim'
+    # vaga própria (RUNNER_FUNDO): na vaga dos testes, o rápido do próximo update esperaria este acabar
+    runs-on: ${{ vars.RUNNER_FUNDO || vars.RUNNER_BUILD || 'aethra-build' }}
+    timeout-minutes: 150
+    env:
+      DUNGEON_CLA: desligada
+      RAID_BOSS: desligada
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          fetch-depth: 0 # quem-quebrou.mjs volta nos updates anteriores
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Todos os testes, no fundo
+        run: |
+          F="$HOME/.aethra/fundo"; mkdir -p "$F"; export MUNDO_CACHE="$RUNNER_TEMP/mundo" NODE_COMPILE_CACHE="$RUNNER_TEMP/mundo/node"
+          rm -rf "$MUNDO_CACHE" "$RUNNER_TEMP/cob"; node --input-type=module -e "await import('./shared/index.js')"
+          if node ferramentas/ci/fatiar.mjs 1 0 | node ferramentas/ci/rodar.mjs --paralelo 2 --nice 19 --cobertura "$RUNNER_TEMP/cob" --resultado "$RUNNER_TEMP/r.json"; then
+            # a cobertura nova (quem escolhe os testes do próximo update) entra inteira, de uma vez
+            rm -rf "$F/nova"; cp -r "$RUNNER_TEMP/cob" "$F/nova"; rm -rf "$F/velha"; [ -d "$F/cobertura" ] && mv "$F/cobertura" "$F/velha"; mv "$F/nova" "$F/cobertura"
+            git rev-parse HEAD > "$F/verde"
+          else
+            V=$(cat "$F/verde" 2>/dev/null || true)
+            if [ -n "$V" ] && git merge-base --is-ancestor "$V" HEAD; then
+              node ferramentas/ci/quem-quebrou.mjs "$V" HEAD $(node -p "JSON.parse(require('fs').readFileSync('$RUNNER_TEMP/r.json','utf8')).falhas.join(' ')")
+            fi
+            exit 1
+          fi
