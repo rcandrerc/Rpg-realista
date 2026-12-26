@@ -519,6 +519,7 @@ this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dun
     return true;
   },
   sairDaDungeon(j, def, fora = false) {
+    fora ||= !!j.bot; // bot nunca fica no túnel (simulado de guerra 26/12: acabada a corrida ele ia reto para o campo, contra a rocha, e ficava horas preso lá)
     def ??= this.corridaDe(j)?.def;
     const T = def?.T || TUNEL, porta = def?.porta ?? CAVERNA.porta, passo = T.def?.passo || CAVERNA.passo;
     const A = T.amostras;

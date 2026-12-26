@@ -96,8 +96,10 @@ for (const [rec, item] of [['lenha', 'lenha'], ['cristal', 'cristal']]) {
 {
   const sorte = (s) => () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // mulberry32, como em _relogio-fixo.mjs
   const HORA = Date.UTC(2026, 10, 14, 15, 0, 0), aleatorio = Math.random; // 12h de Brasília: dia claro
-  const medir = (mo) => { // a moral dá o rende (faixaMoral): 70 = 100%, 95 = 110%, 40 = 75%
-    fake = HORA; Math.random = sorte(1);
+  // 26/12: com uma sorte só, qualquer mudança no caminho do bot mudava o sorteio e a conta (100% dava 77 contra 72): soma três
+  const medir = (mo) => [1, 2, 3].map((k) => umaVez(mo, k)).reduce((a, b) => ({ ...a, n: a.n + b.n }));
+  const umaVez = (mo, k) => { // a moral dá o rende (faixaMoral): 70 = 100%, 95 = 110%, 40 = 75%
+    fake = HORA; Math.random = sorte(k);
     const T = montar('ferro'); T.m.mo = mo; T.m.mt = Date.now(); T.b.prog.vigor = { v: 160, m: 160, t: Date.now() };
     T.rodar(25);
     const pi = T.s.painelInfo('c5', T.cla, 'chama').m[0];

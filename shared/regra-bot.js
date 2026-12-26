@@ -14,6 +14,7 @@ import { zonaFechadaEm } from './historia.js';
 import { planejarRota, terraId } from './rota.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
 import { noDungeon, rotaNaDungeon } from './dungeon.js';
+import { TUNEIS, dentroDaCaverna, pontoDoTunel } from './caverna.js';
 import { relevo, chaoDoRelevo, noLago } from './relevo.js';
 
 // o clã de qualquer bot, no formato de claDoRecruta ({ bot, C, E, conta } ou { conta do líder }): recruta do jogador, recruta
@@ -315,6 +316,22 @@ export function lojaDaVoltaBot(ctx, j, casa) {
 // veio dentro de caverna (MINA.tunel): o covil da primeira sala é do nível da região. Com o ferro e o cristal só na zona PvP
 // (André 2026-12-03, dados.js MINAS_PVP) o veio de ferro da Gruta dos Juncos virou o 2º mais perto do Juncal: bot abaixo do
 // nível do covil não entra lá para minerar (morria em loop); acima vai como qualquer jogador. Vale para todo bot.
+// GRUTA (simulado de guerra 26/12): o bot ia ao veio de dentro da gruta pelo chão de cima, subia o morro e raspava lá por horas
+// (cristal em 1467,1087 e 1825,279); e quem estava lá dentro andava reto contra a rocha. Entra e sai pela boca, pelo meio do
+// túnel. Devolve { x, z, dentro } (dentro: já no túnel, anda reto até lá) ou null (não tem gruta no caminho)
+const GRUTA = { fora: 3, passo: 3, chega: 4.5 };
+const veioDaGruta = (x, z) => { const m = MINA.find((o) => o.tunel && Math.hypot(o.x - x, o.z - z) < o.r + 2); return m ? TUNEIS.find((T) => T.def?.id === m.tunel) || null : null; };
+export function rumoGrutaBot(j, x, z) {
+  if (j.corrida || j.caverna) return null;
+  const alvo = veioDaGruta(x, z), aqui = TUNEIS.find((T) => dentroDaCaverna(T, j.x, j.z, (j.y || 0) + 0.3)) || null;
+  if (!alvo && !aqui) return null;
+  const T = aqui || alvo, a = T.amostras[0], boca = { x: a.x - a.dx * GRUTA.fora, z: a.z - a.dz * GRUTA.fora };
+  if (!aqui) return Math.hypot(boca.x - j.x, boca.z - j.z) > GRUTA.chega ? { ...boca, dentro: false } : { ...pontoDoTunel(GRUTA.passo, 0, T), dentro: true };
+  const s = dentroDaCaverna(T, j.x, j.z, (j.y || 0) + 0.3).s;
+  if (aqui !== alvo) return s < GRUTA.passo ? { ...boca, dentro: true } : { ...pontoDoTunel(s - GRUTA.passo, 0, T), dentro: true };
+  const sa = T.amostras.reduce((m, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(m.x - x, m.z - z) ? q : m)).s;
+  return Math.abs(sa - s) <= GRUTA.passo ? { x, z, dentro: true } : { ...pontoDoTunel(s + Math.sign(sa - s) * GRUTA.passo, 0, T), dentro: true };
+}
 const NIVEL_COVIL = new Map();
 export function veioPerigosoBot(ctx, j, no) {
   if (!no?.mina) return false;
@@ -792,6 +809,17 @@ function andarNaDungeonBot(ctx, j, C, x, z) {
   j.montado = null;
   ctx.irDireto(j, R.p[0].x, R.p[0].z, d > 4);
 }
+// tem rocha entre os dois? (simulado de guerra 26/12, Forja perdida por tempo: a luta anda reto até o alvo, e com a quina de
+// um corredor no meio o guia ficava 40 min contra a parede com o monstro a 5 m). Aí ele vai pela rota da dungeon até ver o alvo
+function rochaNoMeio(C, a, b) {
+  const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.5);
+  for (let i = 1; i < n; i++) if (!noDungeon(C.D, a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return true;
+  return false;
+}
+// luta com o alvo; com rocha no meio, chega nele primeiro
+function lutarNaDungeonBot(ctx, j, C, dono, alvo) {
+  if (rochaNoMeio(C, j, alvo) || !ctx.cerebroAmiga(j, dono, alvo)) andarNaDungeonBot(ctx, j, C, alvo.x, alvo.z);
+}
 // o monstro da corrida mais perto de (o) até r m, no mesmo andar
 function mobDaCorridaPerto(C, o, r) {
   let melhor = null, md = r;
@@ -802,7 +830,7 @@ function mobDaCorridaPerto(C, o, r) {
 function guiaNaDungeonBot(ctx, j, C) {
   if (C.tFim != null) { ctx.pararAmiga(j); return; } // venceu: o baú já veio; o selo leva todos para fora (CORRIDA.sair)
   const perto = mobDaCorridaPerto(C, j, DUNGEON_CLA.luta);
-  if (perto) { if (!ctx.cerebroAmiga(j, j, perto)) andarNaDungeonBot(ctx, j, C, perto.x, perto.z); return; }
+  if (perto) { lutarNaDungeonBot(ctx, j, C, j, perto); return; }
   const longe = mobDaCorridaPerto(C, j, Infinity);
   if (longe) { andarNaDungeonBot(ctx, j, C, longe.x, longe.z); return; }
   const w = ordemOndasBot(C).find((o) => !o.feita && (o.apos == null || C.ondas.some((q) => q.no === o.apos && q.feita)));
@@ -876,7 +904,7 @@ export function passoDungeonClaBot(ctx, j, dt) {
   const guia = L && L.corrida === Cr.id && !L.morto ? L : vivos.sort((a, b) => (b.prog.nivel | 0) - (a.prog.nivel | 0))[0];
   if (!guia || guia === j) { guiaNaDungeonBot(ctx, j, Cr); return true; }
   const perto = mobDaCorridaPerto(Cr, j, 12) || mobDaCorridaPerto(Cr, guia, 14);
-  if (perto && Cr.tFim == null) { if (!ctx.cerebroAmiga(j, guia, perto)) andarNaDungeonBot(ctx, j, Cr, perto.x, perto.z); return true; }
+  if (perto && Cr.tFim == null) { lutarNaDungeonBot(ctx, j, Cr, guia, perto); return true; }
   if (seguirNaDungeonBot(ctx, ctx, j, guia, dt)) return true;
   const a = (hashTexto(j.id) % 628) / 100, px = guia.x + Math.cos(a) * 2.5, pz = guia.z + Math.sin(a) * 2.5;
   if (Math.hypot(px - j.x, pz - j.z) > 2) andarNaDungeonBot(ctx, j, Cr, px, pz); else ctx.pararAmiga(j);
