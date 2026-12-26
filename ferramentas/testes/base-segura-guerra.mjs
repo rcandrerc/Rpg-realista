@@ -18,7 +18,7 @@ BASES_FRIAS.add('teste');
 ok(!s.zonaSeguraGuerra(P.x, P.z) && s.podeGuerra(a), 'base sem lenha: não protege');
 BASES_FRIAS.delete('teste'); AREAS_SEGURAS_BASE.length = 0;
 // Carrinho e pack do dono dentro da cidade (André 2026-12-24: um bot quebrou o carrinho dele dentro da vila e levou o
-// pack): a cidade inteira protege, o bot não bate, não entra atrás e a outra raça não pega pack lá dentro
+// pack): a cidade inteira protege, o bot não bate e não entra atrás. O pack largado fora do palete qualquer um pega, até lá dentro (André 2026-12-26)
 AREAS_SEGURAS_BASE.push({ k: 'teste', x: P.x, z: P.z, r: 45 });
 const ini = s.adicionarJogador('I', 'Inimigo', undefined, { conta: 2 }); ini.criando = false; ini.ciente = true; ini.prog.raca = 'geada'; ini.prog.nivel = 60;
 const carro = { x: P.x + 40, z: P.z, ry: 0 }, vida = () => a.prog.carrinho.vida;
@@ -31,7 +31,11 @@ ok(!s.veiculoAtacavel(ini, a, 'c'), 'jogador da outra raça não mira o carrinho
 const g = { alvo: null, emb: { dono: a.id, conta: a.conta, k: 'carrinho', ate: s.tempo + 60, x: carro.x, z: carro.z, golpeT: 0, saque: 0 } };
 ok(!s.passoEmboscadaAmiga(ini, g, 0.1) && !g.emb, 'emboscada desiste quando o carrinho está dentro da cidade');
 s.packsChao.push({ k: 'x', ra: 'chama', g: 'teste', x: ini.x, z: ini.z, fim: s.tempo + 60 });
-ok(!s.rouboAmiga(ini, 0.1) && s.packsChao.some((o) => o.g === 'teste'), 'bot não pega pack caído dentro da cidade');
+s.packsChao.push({ k: 'x', ra: 'chama', g: 'pal', x: ini.x, z: ini.z, fica: 1, bk: 'jc1' });
+ok(!(() => { const l = s.packsChao; s.packsChao = l.filter((o) => o.fica); const r = s.rouboAmiga(ini, 0.1); s.packsChao = l; return r; })() && !ini.prog.pack, 'bot de fora não tira o pack do palete');
+{ const p0 = s.pararAmiga, r0 = s.pegarRoubadoAmiga; s.pararAmiga = () => {}; s.pegarRoubadoAmiga = (j, o) => { j.prog.pack = o; }; ini.guerra = false; ini.ia.rouboPack = s.tempo + 20;
+  ok(s.rouboAmiga(ini, 0.1) && ini.prog.pack?.g === 'teste' && s.packsChao.length === 1, 'bot pega o pack largado no chão da cidade'); ini.prog.pack = null; s.packsChao.length = 0; s.pararAmiga = p0; s.pegarRoubadoAmiga = r0;
+  ini.guerra = false; ok(!s.rouboAmiga(ini, 0.1), 'e sem pack à vista, dentro da cidade ele não faz nada'); ini.guerra = true; }
 a.prog.carrinho.chao.x = P.x + 47; s.danoVeiculo(a, 'carrinho', 10, ini);
 ok(vida() === 90, 'fora da cidade o carrinho apanha como antes');
 AREAS_SEGURAS_BASE.length = 0;

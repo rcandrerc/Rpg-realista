@@ -34,11 +34,11 @@ const PORTA = Number(process.env.PORT || 2567);
 const TICK = 1 / 20;
 // Limite de mensagens por jogador (balde que enche 90 por segundo, guarda até 150; a posição sozinha usa 20).
 // O jogo normal manda bem menos; quem passa disso tem o excesso ignorado. O que grava na conta custa mais.
-const LIMITE = { porSeg: 90, max: 150, custo: { leveIr: 60, leveIrRecurso: 60, leveMapa: 30, amiga: 3, build: 20, visual: 20, aparencia: 10, mudarAparencia: 30, mudarVisual: 30, pronto: 20, barra: 10, atributo: 5, atributos: 5, item: 5, coletar: 5, criar: 5, lote: 10, construir: 5, desmontar: 5, horta: 3, plantarArvore: 3, diaria: 3, troca: 3, fabricar: 5, bau: 3, forno: 3, matcla: 3, amigo: 3, time: 3, chat: 10, leilao: 5, lentidao: 5, bug: 60 } };
+const LIMITE = { porSeg: 90, max: 150, custo: { leveIr: 60, leveIrRecurso: 60, leveMapa: 30, amiga: 3, build: 20, visual: 20, aparencia: 10, mudarAparencia: 30, mudarVisual: 30, pronto: 20, barra: 10, atributo: 5, atributos: 5, item: 5, coletar: 5, criar: 5, lote: 10, construir: 5, desmontar: 5, horta: 3, plantarArvore: 3, removerArvore: 3, diaria: 3, troca: 3, fabricar: 5, bau: 3, forno: 3, matcla: 3, amigo: 3, time: 3, chat: 10, leilao: 5, lentidao: 5, bug: 60 } };
 // O robô de testes (ferramentas/robo/robo.mjs, André 2026-11-14) joga como um jogador, mas nunca negocia, nunca compra
 // terreno, não conversa e não convida ninguém: assim não estraga a economia nem o jogo de quem joga de verdade
 // ações que tiram a entrada protegida (ENTRADA_SEGURA): quem já faz alguma coisa já está jogando
-const SOLTAM_ENTRADA = new Set(['habilidade', 'habQ', 'coletar', 'pescar', 'rolar', 'pular', 'dash', 'montar', 'vila', 'totem', 'pack', 'veiculo', 'duelo', 'pvp', 'troca', 'criar', 'fabricar', 'construir', 'desmontar', 'plantarArvore', 'horta', 'dormir', 'leveIr', 'leveIrRecurso', 'leveColetar', 'leveHab', 'leveMover', 'levePescar', 'leveFazenda']);
+const SOLTAM_ENTRADA = new Set(['habilidade', 'habQ', 'coletar', 'pescar', 'rolar', 'pular', 'dash', 'montar', 'vila', 'totem', 'pack', 'veiculo', 'duelo', 'pvp', 'troca', 'criar', 'fabricar', 'construir', 'desmontar', 'plantarArvore', 'removerArvore', 'horta', 'dormir', 'leveIr', 'leveIrRecurso', 'leveColetar', 'leveHab', 'leveMover', 'levePescar', 'leveFazenda']);
 const ROBO_NAO = new Set(['troca', 'chat', 'amigo', 'time', 'amiga', 'trocarNome', 'lote', 'construir', 'desmontar', 'nivelTeste', 'skillTeste', 'verEquip', 'duelo', 'comando', 'pvp']);
 const carga = { ms: 0, pico: 0, silencioMs: 0, engasgos: 0, picoPing: 0, picoPingT: 0 }; // tempo de cada passo da sala (média e pico) e o medidor de engasgo, aparecem em /saude
 const partes = new PartesPasso({ orcamentoMs: TICK * 1000 }); // o passo por parte (server/partes-passo.js): /saude e as amostras de /saude/dia
@@ -385,6 +385,7 @@ class SalaClareira extends Room {
     this.ouvir('matcla', (c) => { const j = this.sim.jogadores.get(c.sessionId); if (j) this.sim.enviarMatCla(j); });
     // árvores plantadas (André 2026-11-16): semente da Rosa numa área de plantio ou no terreno (shared/plantio.js)
     this.ouvir('plantarArvore', (c, m) => { if (m && typeof m.s === 'string' && m.s.length < 16) this.sim.plantarArvore(c.sessionId, { s: m.s, x: Number(m.x), z: Number(m.z) }); });
+    this.ouvir('removerArvore', (c, m) => { if (m && typeof m.no === 'string' && m.no.length < 16) this.sim.removerArvore(c.sessionId, { no: m.no }); });
     this.ouvir('horta', (c, m) => { if (m && typeof m.acao === 'string' && typeof m.c === 'string' && m.c.length < 12) this.sim.horta(c.sessionId, { acao: m.acao, c: m.c, s: typeof m.s === 'string' ? m.s.slice(0, 16) : '' }); });
     this.ouvir('atributo', (c, k) => { if (typeof k === 'string') this.sim.distribuirAtributo(c.sessionId, k); });
     this.ouvir('atributos', (c, m) => this.sim.distribuirAtributos(c.sessionId, m)); // + e − no menu, aplica no Confirmar

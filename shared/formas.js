@@ -47,7 +47,7 @@ const IA = {
   viagemSeguida: _, jantar: _, alma: _, pv: _, viaTime: _, captura: _, capturaFala: _, dueloHumor: _, raid: _, dgCla: _, dgRota: _,
   dgClaT: _, dgClaSem: _, respLocalT: _, armaForcada: _,
   amigoNao: _, longe: _, portaoAte: _, muroV0: _, muroV: _, muroA: _, semFerAte: _, golpe: _, arrumaT: _, semLojaAte: _, pulas: _,
-  contornos: _, semContorno: _, evoFalhou: _, sinFalhou: _, avisoFechado: _, semTotemAte: _, missaoJunto: _, apelou: _, rouboT: _,
+  contornos: _, semContorno: _, evoFalhou: _, sinFalhou: _, avisoFechado: _, semTotemAte: _, missaoJunto: _, apelou: _, rouboT: _, rouboPack: _,
   pulasT: _, moralAviso: _,
 };
 // o monstro (simulacao.js criarInimigo)
