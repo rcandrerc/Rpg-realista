@@ -238,6 +238,15 @@ export function casaCidadeBot(ctx) {
 export const EVOLUIR_BOT = { bau: true, perto: 25, semLeilao: true, pedir: 0.9,
   fundir: { barra_cobre: { min: 'minerio_cobre', n: 3, fogo: 'lenha' }, barra_ferro: { min: 'minerio_ferro', n: 3, fogo: 'carvao' } },
   recurso: { couro: 'couro', tecido: 'tecido', barra_cobre: 'cobre', barra_ferro: 'ferro', cristal: 'cristal', lenha: 'lenha' } };
+// a estação (bigorna ou bancada) mais perto onde ele evolui: as públicas das vilas ou a da forja pronta da cidade do clã dele, como
+// o jogador (estacaoPerto). null = nenhuma aberta
+export function estacaoEvoluirBot(ctx, j, k) {
+  const l = (ctx.mapa.estacoes || []).filter((o) => o.k === k && !zonaFechadaEm(j.prog, o.x, o.z));
+  const B = ctx.baseDaForja?.(j), F = B && ctx.basesDesenho?.[B.k]?.forja;
+  if (F) l.push(k === 'bancada' ? { k, x: F.bx, z: F.bz } : { k, x: F.x, z: F.z });
+  const d = (o) => Math.hypot(o.x - j.x, o.z - j.z);
+  return l.filter((o) => o.x != null).sort((a, b) => d(a) - d(b))[0] || null;
+}
 // o material da evolução que falta a cada bot do clã que já tem o catalisador: { item: quantos } (ctxs: os contextos deles)
 export function materialEvoluirClaBot(ctxs) {
   const o = {};
