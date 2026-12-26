@@ -1,7 +1,7 @@
 // Sair em combate (André 2026-12-24: "mesmo que a pessoa feche o jogo, ele continue em combate... só depois desses 10
 // segundos, sem receber dano ou dar dano nenhum, que ele consegue sair"). Dano de jogador, bot ou monstro, dado ou levado.
 // 1) a conta da luta na simulação; 2) o servidor de verdade: cair ou fechar o app na luta deixa o herói no mundo, apanhando,
-// e quem volta assume o mesmo herói, sem cura ; a proteção da tela de carregamento vale contra monstro, nunca contra jogador (25/12).
+// e quem volta assume o mesmo herói, sem cura e sem a proteção da tela de carregamento, contra monstro ou jogador (André 2026-12-26).
 // Uso: node ferramentas/testes/sair-em-combate.mjs
 import fs from 'node:fs';
 import os from 'node:os';
@@ -81,8 +81,8 @@ try {
   sala = await entrar(); let n = meu()[0];
   ok(meu().length === 1 && n !== j, 'voltou: um herói só');
   ok(n.vida <= vida + 2 && n.lutouT === luta && n.cds.teste > sim.tempo + 50, `mesma vida (${Math.round(n.vida)} de ${n.vidaMax}), luta e recargas`);
-  ok(sim.entrando(n) && sim.presoNaLuta(n), 'luta com monstro: protegido enquanto carrega');
-  { const v = n.vida; bater(n, 50); ok(n.vida >= v, 'e não apanha com a tela na frente'); }
+  ok(!sim.entrando(n) && sim.presoNaLuta(n), 'luta com monstro: volta sem a proteção do carregamento');
+  { const v = n.vida; bater(n, 20); ok(n.vida < v, 'e apanha com a tela na frente'); }
   // luta com outro jogador: fechar e abrir o app não salva
   sim.soltarEntrada(n.id); bater(n); n.pvpT = sim.tempo; sala.leave(true); await esperar(500);
   sala = await entrar(); n = meu()[0];

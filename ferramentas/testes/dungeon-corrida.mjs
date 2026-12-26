@@ -128,6 +128,7 @@ const C2 = s.corridaDe(a);
 s.item('B', { acao: 'usar_passe' });
 no(a, 1); no(b, 1, 2);
 for (let t = 0; t < 6; t++) s.passo(0.05);
+for (const j of [a, b]) s.soltarEntrada(j.id); // o app: a tela preta da dungeon saiu (ENTRADA_SEGURA.tela)
 // André 2026-12-07: o time inteiro caído renasce na fogueira (CORRIDA.vidas cada um); só sem vida nenhuma a corrida acaba
 a.vida = 1; s.ferir(a, 50, null); b.vida = 1; s.ferir(b, 50, null);
 ok(s.corridas.has(C2.id), 'todos caíram uma vez: a corrida segue (renascem na fogueira)');
