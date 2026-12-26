@@ -51,8 +51,7 @@ func _ready() -> void:
 		_mascara = preload("res://imagem_cpu.gd").ler(load("res://relevo/mundo_mascara.png"))
 		if _mascara.is_compressed():
 			_mascara.decompress()
-		_masc_area = Vector4(float(T.mundo_g.x0) - 0.5, float(T.mundo_g.z0) - 0.5,
-			(int(T.mundo_g.nx) - 1) * float(T.mundo_g.passo) + 1.0, (int(T.mundo_g.nz) - 1) * float(T.mundo_g.passo) + 1.0)
+		_masc_area = T.area_mascara(_mascara.get_width())
 	for L in T.mundo_g.get("lugares", []):
 		if str(L.get("tipo", "")) == "caverna":
 			_cavernas.append(Vector2(float(L.x), float(L.z)))

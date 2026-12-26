@@ -9,3 +9,4 @@
 - Leveza primeiro: poucos polígonos e texturas pequenas para o celular.
 - Vila inicial rústica (24/12): casas e peças em `ferramentas/vilas/pecas.mjs` `VILA_RUSTICA` (palha gerada `palha_textura.py`, envelhecidas `envelhecer.py`; panos com dobras `pano_textura.py` e a função `pano`; `MI_WoodTrim` é um atlas: v acima de 0,78 é ferro); `montar.mjs` precisa do New-Game-Anime-fontes (`FONTES=`); fotos com `ferramentas/vila-rustica-foto.gd`. André não quer chão verde vivo em volta das casas nem trilha clara demais.
 - Tela de login (24/12, André): só o símbolo AOE animado ("Anel de fogo"), sem a ruiva; mexer nela pela página `ferramentas/abertura/abertura.html` e exportar de novo as camadas.
+- Fazenda pública (26/12, André): "deveria ser a área mais rica, bonita e fértil"; nada de areia nela. Variação de terreno é bem-vinda onde combina com o lugar.

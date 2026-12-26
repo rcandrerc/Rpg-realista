@@ -202,7 +202,10 @@ fs.writeFileSync(new URL('../../godot-prototipo/relevo/longe.png', import.meta.u
 {
   const G = gradeDoMundo();
   fs.writeFileSync(new URL('../../godot-prototipo/dados/mundo_grade.json', import.meta.url), JSON.stringify({ x0: G.x0, z0: G.z0, passo: G.passo, nx: G.nx, nz: G.nz,
-    mar: MUNDO.mar, terras: TERRAS, h: Array.from(G.h, (v) => Math.round(v * 10)), terra: Array.from(G.terra).join(''), estrada: Array.from(G.estrada).join(''),
+    mar: MUNDO.mar, terras: TERRAS,
+    // altura quase zero nunca vira 0 no arredondamento (André 2026-12-26: "falhas na textura, buracos invisíveis"): 0 quer
+    // dizer "mapa de hoje, quem desenha é o chão plano", e a máscara B (que usa a altura exata) dizia que ali não era
+    h: Array.from(G.h, (v) => Math.round(v * 10) || (v ? Math.sign(v) * 0.4 : 0)), terra: Array.from(G.terra).join(''), estrada: Array.from(G.estrada).join(''),
     // a distância até a estrada, o mar e o rio (chanfro 3-4, um caractere: 48 + valor; shared/terrapleno.js distEstrada)
     dEstrada: Array.from(distEstrada(G), (v) => String.fromCharCode(48 + v)).join(''),
     lugares: LUGARES_MUNDO, estradas: ESTRADAS_MUNDO.map((e) => ({ id: e.id, curva: e.curva, ...(e.larg ? { larg: e.larg } : {}) })),

@@ -8437,7 +8437,8 @@
   "farm": {
    "teto": 50,
    "perto": 4,
-   "maxH": 720
+   "maxH": 720,
+   "bauBot": 200
   },
   "eras": [
    "",

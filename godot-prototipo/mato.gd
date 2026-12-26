@@ -123,8 +123,7 @@ func _ready() -> void:
 		_mascara = preload("res://imagem_cpu.gd").ler(load("res://relevo/mundo_mascara.png")) # pelo arquivo, não pela placa (Mali-G72)
 		if _mascara.is_compressed():
 			_mascara.decompress()
-		_masc_area = Vector4(float(T.mundo_g.x0) - 0.5, float(T.mundo_g.z0) - 0.5,
-			(int(T.mundo_g.nx) - 1) * float(T.mundo_g.passo) + 1.0, (int(T.mundo_g.nz) - 1) * float(T.mundo_g.passo) + 1.0)
+		_masc_area = T.area_mascara(_mascara.get_width())
 	for o in m.mundo.get("areas", []):
 		if o.get("mata", false):
 			_matas.append(o)
@@ -406,6 +405,7 @@ func _por(buf: PackedFloat32Array, b: Basis, o: Vector3, c: Color) -> void:
 # altura do chão em (x, z) se ali é chão de grama aberto; NAN onde o mato não nasce
 func _chao_de_grama(x: float, z: float, sorte: float) -> float:
 	var mapa_hoje := true
+	var praia := true # perto do mar o chão baixo é areia; longe dele é grama (máscara A, 2026-12-26)
 	if _mascara:
 		var i := int((x - _masc_area.x) / _masc_area.z * _mascara.get_width())
 		var j := int((z - _masc_area.y) / _masc_area.w * _mascara.get_height())
@@ -414,6 +414,7 @@ func _chao_de_grama(x: float, z: float, sorte: float) -> float:
 			if c.r > 0.12 + sorte * 0.25: # estrada (a borda fica rala, não reta)
 				return NAN
 			mapa_hoje = c.b > 0.5
+			praia = c.a > 0.75
 	if mapa_hoje:
 		if m.peso_vila(x, z) > 0.08 + sorte * 0.5 or m.fora_do_plano(x, z): # o capim fica ralo até a terra, sem linha reta
 			return NAN
@@ -422,7 +423,7 @@ func _chao_de_grama(x: float, z: float, sorte: float) -> float:
 			return NAN
 	else:
 		var hm: float = T.altura_mundo(x, z)
-		if hm < 1.7: # areia da praia e beira do mar (terreno_mundo.gdshader praia)
+		if hm < (1.7 if praia else 0.05): # areia da praia e beira do mar (terreno_mundo.gdshader praia)
 			return NAN
 		# encosta de pedra: o chão do mundo vira cascalho e rocha (terreno_mundo.gdshader pr)
 		var gx: float = T.altura_mundo(x + 1.5, z) - T.altura_mundo(x - 1.5, z)
