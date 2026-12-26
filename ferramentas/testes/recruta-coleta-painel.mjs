@@ -3,6 +3,7 @@
 // volta. Peixe: só spot de lago e só com a pesca liberada na história. O painel mostra a quantidade exata (pt). Livre:
 // membro de clã só gasta 20% do vigor (CLA.livreVigor).
 // Uso: node ferramentas/testes/recruta-coleta-painel.mjs
+import './_relogio-fixo.mjs'; // 26/12: sorte com semente (o peixe saiu 0 numa rodada em umas 100)
 import { Simulacao, MAPA_CLAREIRA, contar, CLA } from '../../shared/index.js';
 import './_com-mata.mjs'; // 2026-12-19: as nativas saíram do jogo (só plantadas); a rotina de lenha segue testada com árvore no mapa
 import { sortearRecruta } from '../../shared/cla.js';

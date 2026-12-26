@@ -5,10 +5,10 @@
 import { CLAS_NPC, FAZENDAS_PLANTIO, KEINGEAM as K } from '../../shared/index.js';
 import { Alarmes, ALARMES } from '../../server/alarmes.js';
 
-export function medidas(s, { relogio, T0 }) {
+export function medidas(s, { relogio, T0, salvo = null, antes = null }) {
   const BRT = 3 * 3600e3, hora = (t = relogio.agora()) => new Date(t - BRT).toISOString().slice(11, 16), dia = () => Math.floor((relogio.agora() - T0) / 864e5) + 1;
   const claDe = (j) => { if (!j) return null; if (j.kein) return 'keingeam'; const x = s.amigoIaDe?.(j), id = x?.AMIGA.id; return x?.AMIGA.clanpc || CLAS_NPC.find((C) => C.lider === id)?.id || (x?.AMIGA.recruta ? 'keingeam' : null); }; // recruta sem clanpc = do clã do Keingeam (o único jogador daqui)
-  const M = { quedas: [], packs: [], carrinhos: [], arvores: [], sanidade: {}, erros: {}, planadorS: {}, kein: [], rouboPegou: [], ouroDia: [], alarmes: null };
+  const M = { quedas: [], packs: [], carrinhos: [], arvores: [], sanidade: {}, erros: {}, planadorS: {}, kein: [], rouboPegou: [], ouroDia: [], alarmes: null, ...(antes || {}) };
   const conta = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
   const trocar = (nome, f) => { const v = s[nome]; if (typeof v !== 'function') { conta(M.erros, `medida sem gancho: ${nome}`); return; } s[nome] = function (...a) { return f.call(this, (...b) => v.apply(this, b), ...a); }; };
 
@@ -36,7 +36,7 @@ export function medidas(s, { relogio, T0 }) {
 
   // Keingeam: a cabeça dele no relógio do simulado, sessões que ela mesma sorteia (sem as horas extras do André), do Nv 1
   K.dia.extras = [];
-  const k = s.ligarKeingeam(null, () => relogio.agora()); k.cab.s.r = Number(process.env.SEMENTE ?? 1) * 7919;
+  const k = s.ligarKeingeam(salvo, () => relogio.agora()); if (!salvo) k.cab.s.r = Number(process.env.SEMENTE ?? 1) * 7919;
   let D = null; const novoDia = () => ({ log: {}, linhas: [], onS: 0, parado: [] });
   const anotar0 = k.cab.anotar.bind(k.cab);
   k.cab.anotar = (t, tipo, texto, ...r) => { const c = String(texto).replace(/\d+/g, 'N'); conta(D.log, c); if (D.log[c] <= 2) D.linhas.push(`${hora()} ${texto}`); return anotar0(t, tipo, texto, ...r); };

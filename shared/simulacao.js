@@ -1037,7 +1037,10 @@ export class Simulacao {
       const q = Q.cel.get(cx * 65536 + cz); if (!q) continue;
       if (!um) um = q; else { l ||= um.slice(); for (const i of q) l.push(i); }
     }
-    return l ? l.sort((p, q) => p - q) : um || VAZIA;
+    if (!l) return um || VAZIA;
+    if (l.length > 48) return l.sort((p, q) => p - q);
+    for (let i = 1; i < l.length; i++) { const v = l[i]; let k = i - 1; while (k >= 0 && l[k] > v) { l[k + 1] = l[k]; k--; } l[k + 1] = v; } // poucos (quase sempre): mais rápido que o sort
+    return l;
   }
   // o primeiro de inimigosDe(c) que passa em f: o mesmo que inimigosDe(c).find(f), sem montar a lista (2026-12-07, desempenho
   // do servidor: o bot coletando pergunta "quem está me batendo?" todo passo, e cada lista passava pelos ~540 monstros).
@@ -5042,13 +5045,16 @@ export class Simulacao {
       if (k.alto != null && (c.y || 0) > k.alto - 0.05) return; // por cima (esteio da ferraria visto do telhado, em pé na bancada)
       if (k.veio && this.veioVazio(k.veio, c)) return; // veio esgotado: a pedra sumiu, dá para passar
       if (k.base != null && (c.y || 0) < k.base - 2.5) return; // árvore lá em cima da montanha, e quem está embaixo, na caverna
-      const dx = c.x - k.x, dz = c.z - k.z, d = Math.hypot(dx, dz), m = k.r + 0.35;
+      const dx = c.x - k.x, dz = c.z - k.z, m = k.r + 0.35; if (dx >= m || dx <= -m || dz >= m || dz <= -m) return; // longe (quase todos): sem a raiz
+      const d = Math.hypot(dx, dz);
       if (d < m && d > 0) { c.x = k.x + dx / d * m; c.z = k.z + dz / d * m; }
     };
     if (G.o.sempre) for (const k of G.o.sempre) obst(k);
     for (const k of G.o.get(cel) || NADA_COL) obst(k);
     if (c.tipo !== 'jogador') for (const k of this.obstaculosRocha) obst(k);
-    for (const k of this.pertoNaMata(c.x, c.z)) obst(k);
+    if (this.mata.size) for (let i = Math.floor(c.x / 6), j = Math.floor(c.z / 6), a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { // = pertoNaMata, sem montar a lista
+      const l = this.mata.get(a * 10007 + b); if (l) for (const k of l) obst(k);
+    }
     if (c.tipo !== 'jogador') for (const k of [...(G.k.sempre || NADA_COL), ...(G.k.get(cel) || NADA_COL)]) { // o herói usa a altura de verdade (escala a parede, anda no telhado)
       const dx = c.x - k.x, dz = c.z - k.z;
       const lx = dx * k.cos - dz * k.sin, lz = dx * k.sin + dz * k.cos; // no sistema da casa

@@ -5,18 +5,21 @@
 // (os fixos Cecília, Lia, Kira, Rufo e Lis ficam fora) e contrata sozinho.
 // Uso: node ferramentas/simular-bots/semana.mjs [dias=7] [dt=0.05]   (SEMENTE=n troca a sorte; SAIDA=arquivo.json grava tudo;
 // KEIN=1 põe o Keingeam no mundo e anota a guerra, os packs, as árvores e os alarmes: medidas.mjs; DTK=passo com ele jogando)
+// SALVA=arquivo.gz guarda o mundo no fim de cada dia; CONTINUA=arquivo.gz segue dele (salvo.mjs), com a mesma conta de dias
 import '../testes/_relogio-fixo.mjs';
 import { relogio } from '../testes/_relogio-fixo.mjs';
 import { writeFileSync } from 'node:fs';
-import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, TOTENS } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, TOTENS, Leilao } from '../../shared/index.js';
 import * as D from '../../shared/dados.js';
-import { relatorioTeleportes } from '../../shared/regra-bot.js';
+import { relatorioTeleportes, teleportesParaSalvar, carregarTeleportes } from '../../shared/regra-bot.js';
+import { lerSalvo, gravador, abrir } from './salvo.mjs';
 const { medidas } = process.env.KEIN === '1' ? await import('./medidas.mjs') : {};
 
 const DIAS = Number(process.argv[2] || 7), DT = Number(process.argv[3] || 0.05), AMOSTRA = 30; // amostra a cada 30 s de jogo
 const BRT = 3 * 3600e3, inicioDia = (t) => Math.floor((t - BRT) / 864e5) * 864e5 + BRT; // meia-noite de Brasília
-relogio.andar(inicioDia(relogio.agora()) + 864e5 - relogio.agora()); // começa à meia-noite (moral do dia cheia)
-const T0 = relogio.agora();
+const W = process.env.CONTINUA ? lerSalvo(process.env.CONTINUA) : null, X = W?.extra || null;
+relogio.andar((W ? W.agora : inicioDia(relogio.agora()) + 864e5) - relogio.agora()); // começa à meia-noite (moral do dia cheia)
+const T0 = X?.T0 ?? relogio.agora();
 
 // só os líderes, do zero
 const SO = process.env.CLAS ? process.env.CLAS.split(',') : null; // CLAS=geada,chama: só esses clãs no mundo (um processo por clã = mais rápido)
@@ -35,7 +38,8 @@ for (const k of Object.keys(D)) { const A = D[k]; if (A && typeof A === 'object'
 // DIAS_PREDIO=0.1: os prédios da cidade gastam 10x mais rápido (para ver desgaste e conserto numa rodada curta)
 if (process.env.DIAS_PREDIO) for (const T of Object.values(D.CIDADE.predios)) if (T.dias) T.dias *= Number(process.env.DIAS_PREDIO);
 const s = new Simulacao(MAPA_CLAREIRA);
-s.carregarClasNpc(null);
+if (W) abrir(s, W, Leilao); else s.carregarClasNpc(null);
+const Gr = gravador(s, W || {});
 const ID = D.MUNDO_SEMPRE.id;
 s.paineis.set(ID, '');
 const CLAS_ATIVOS = CLAS_NPC.filter((C) => ATIVOS.includes(C.lider)).map((C) => C.id);
@@ -189,12 +193,16 @@ function retrato(t) {
   return r.map((K) => ({ ...K, ...extra(K.id), membros: K.membros.filter((m) => m.noMundo !== false).map((m) => ({ id: m.id, nome: m.nome, papel: m.papel, nv: m.nv, ouro: m.ouro, vigor: m.vigor, fn: m.fn?.k || null, r: m.fn?.r || null, status: m.status, fase: m.fase, av: m.av, vigorAgora: m.vigor, levar: m.levar, coleta: m.coleta, eq: equipDe(m.id) })) }));
 }
 
-const Md = medidas?.(s, { relogio, T0 }) || null, DTK = Math.min(DT, Number(process.env.DTK || 0.05)), FIM = T0 + DIAS * 864e5; let proxAmostra = T0 + AMOSTRA * 1000;
-const t0 = performance.now(); let proxDia = T0 + (Number(process.env.RETRATO_H) || 24) * 3600e3;
+// o que já foi contado antes de continuar (listas e tabelas)
+const guardar = { dungeons, diarioDgRaid, raidDia, porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, logVisto };
+if (X) { for (const [k, v] of Object.entries(guardar)) if (Array.isArray(v)) v.push(...X[k]); else Object.assign(v, X[k]); carregarTeleportes(X.tele); }
+const Md = medidas?.(s, { relogio, T0, salvo: W?.kein, antes: X?.guerra }) || null, DTK = Math.min(DT, Number(process.env.DTK || 0.05)), FIM = T0 + DIAS * 864e5; let proxAmostra = relogio.agora() + AMOSTRA * 1000;
+const t0 = performance.now(); let proxDia = relogio.agora() + (Number(process.env.RETRATO_H) || 24) * 3600e3;
 // META=0.8 (André 2026-12-26: "só para quando os clãs chegarem no nível 5 e os equipamentos tiverem 80% Lendários"): no fim de
 // cada dia confere todos os clãs da rodada; chegou, a rodada acaba antes dos dias pedidos. A conta é de todas as peças vestidas
 // pelos membros (líder e recrutas) de cada clã, Lendário ou Mítico
-const META = Number(process.env.META || 0); let metaFeita = false;
+let teleSalvo = X?.tele || null;
+const META = Number(process.env.META || 0); let metaFeita = !!X?.meta; // continuar uma rodada que já chegou na meta acaba na hora
 const lendarios = (K) => { let n = 0, l = 0; for (const m of K.membros) for (const [i, q] of (m.eq?.r || []).entries()) { n += q; if (i >= 3) l += q; } return n ? l / n : 0; };
 while (relogio.agora() < FIM && !metaFeita) {
   const dt = Md?.k.j ? DTK : DT; s.passo(dt); Md?.passo(dt);
@@ -215,6 +223,7 @@ while (relogio.agora() < FIM && !metaFeita) {
       { const V = R.filter((K) => K.membros.length && CLAS_ATIVOS.includes(K.id)); console.log(`  meta: ${V.map((K) => `${K.nome} Nv ${K.nv}, ${Math.round(lendarios(K) * 100)}% Lendário`).join(' · ')}`);
         if (META && V.length && V.every((K) => K.nv >= 5 && lendarios(K) >= META)) { metaFeita = true; console.log(`META ALCANÇADA no dia ${d}`); } }
       proxDia += (Number(process.env.RETRATO_H) || 24) * 3600e3;
+      if (process.env.SALVA) { teleSalvo = teleportesParaSalvar() || teleSalvo; Gr.grava(process.env.SALVA, relogio.agora(), { T0, ...guardar, tele: teleSalvo, guerra: Md?.M, meta: metaFeita }); }
       if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, NIVEL, diagSaiu, dungeons, diarioDgRaid, raidDia, tele: relatorioTeleportes(), porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, guerra: Md?.M, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
     }
   }
