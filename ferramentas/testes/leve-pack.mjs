@@ -14,7 +14,7 @@ const falhas = [];
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); falhas.push(m); process.exitCode = 1; } else console.log('ok', m); };
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'leve-pack-'));
-const PORTA = 3100 + Math.floor(Math.random() * 200);
+const PORTA = await portaLivre();
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const contas = new Contas({ pasta, verificar: async () => ({ sub: 'teste-leve-pack', email: 'p@leve.invalid', given_name: 'Pack' }) });
@@ -25,6 +25,7 @@ const mochila = Array(40).fill(null); mochila[0] = { k: 'carrinho', n: 1 }; moch
 // Juncal, a uns 60 m dele, como se tivesse vindo da Clareira (a pé seriam 540 m)
 import { alturaMundo } from '../../shared/mundo.js';
 import { gradeDoMundo } from '../../shared/relevo.js';
+import { apagarPasta, portaLivre } from './_servidor.mjs';
 // 26/12: começa na mesma rota, já perto do portão do pátio (era 110, 545: 70 s andando, em volta do pátio)
 const POS0 = { x: 30, z: 570 }; POS0.y = +alturaMundo(gradeDoMundo(), POS0.x, POS0.z).toFixed(2); // mapa novo (2026-12-23): o Pedrão fica no Juncal (59, 590)
 contas.salvarProgresso(a.conta.id, { nivel: 20, ouro: 100, mochila, pack: { k: 'lenha', ox: 20, oz: 10, mo: 'm_lenha' }, pos: { ...POS0, ry: 0 } });
@@ -33,7 +34,7 @@ contas.db.close();
 
 const srv = spawn(process.execPath, ['index.js'], { cwd: path.join(raiz, 'server'), env: { ...process.env, DADOS: pasta, PORT: String(PORTA) }, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
-const fim = () => { try { srv.kill(); } catch { /* já saiu */ } fs.rmSync(pasta, { recursive: true, force: true }); };
+const fim = () => { try { srv.kill(); } catch { /* já saiu */ } apagarPasta(pasta); };
 process.on('exit', fim);
 let HOST = '';
 for (let i = 0; i < 360 && !HOST; i++) {

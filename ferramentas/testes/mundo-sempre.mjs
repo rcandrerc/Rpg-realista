@@ -11,11 +11,12 @@ import { Client } from 'colyseus.js';
 import { Contas } from '../../server/contas.js';
 import { CLA, MUNDO_SEMPRE } from '../../shared/index.js';
 import { sortearRecruta } from '../../shared/cla.js';
+import { apagarPasta, portaLivre } from './_servidor.mjs';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'mundo-sempre-'));
-const PORTA = 3100 + Math.floor(Math.random() * 200);
+const PORTA = await portaLivre();
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 ok(MUNDO_SEMPRE.ligado === true, 'MUNDO_SEMPRE ligado');
@@ -31,7 +32,7 @@ contas.db.close();
 
 const srv = spawn(process.execPath, ['index.js'], { cwd: path.join(raiz, 'server'), env: { ...process.env, DADOS: pasta, PORT: String(PORTA) }, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
-const fim = () => { try { srv.kill(); } catch { /* já saiu */ } fs.rmSync(pasta, { recursive: true, force: true }); };
+const fim = () => { try { srv.kill(); } catch { /* já saiu */ } apagarPasta(pasta); };
 process.on('exit', fim);
 let HOST = '';
 for (let i = 0; i < 360 && !HOST; i++) {

@@ -13,6 +13,7 @@ import { Client } from 'colyseus.js';
 import { matchMaker } from '@colyseus/core';
 import { Simulacao, DUNGEON_MONTANHA, naAreaSegura } from '../../shared/index.js';
 import { Contas } from '../../server/contas.js';
+import { apagarPasta, portaLivre } from './_servidor.mjs';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -25,7 +26,7 @@ if (!F) { // quem chama: cada caso são dois processos, um depois do outro
     const f = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, FASE_REINICIO: JSON.stringify(dados) } });
     let sai = '', err = ''; f.stdout.on('data', (d) => { sai += d; }); f.stderr.on('data', (d) => { err += d; });
     const t = setTimeout(() => f.kill('SIGKILL'), 240000);
-    f.on('close', (code) => { clearTimeout(t); fim({ code, linhas: (sai + err).split('\n').filter((l) => /^(ok|FALHOU|  em )/.test(l)) }); });
+    f.on('close', (code) => { clearTimeout(t); fim({ code, tudo: sai + err, linhas: (sai + err).split('\n').filter((l) => /^(ok|FALHOU|  em )/.test(l)) }); });
   });
   const umCaso = async (caso) => {
     const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'dungeon-reinicio-'));
@@ -35,15 +36,16 @@ if (!F) { // quem chama: cada caso são dois processos, um depois do outro
       const p = await processo({ fase, caso, pasta, conta: r.conta.id, sessao: r.sessao });
       for (const l of p.linhas) (l.startsWith('FALHOU') ? console.error : console.log)(l);
       ok(p.code === 0, `${caso}: ${fase} do reinício`);
+      if (p.code !== 0) console.log(`  código ${p.code}, fim da saída:\n` + p.tudo.split('\n').slice(-25).join('\n')); // o motivo fica no registro
       if (p.code !== 0) break;
     }
-    fs.rmSync(pasta, { recursive: true, force: true });
+    apagarPasta(pasta);
   };
   const fila = [...casos]; await Promise.all([0, 1].map(async () => { while (fila.length) await umCaso(fila.shift()); }));
   process.exit();
 }
 
-const PORTA = 4000 + Math.floor(Math.random() * 4000);
+const PORTA = await portaLivre();
 Object.assign(process.env, { DADOS: F.pasta, PORT: String(PORTA) });
 let sim = null;
 const add = Simulacao.prototype.adicionarJogador;

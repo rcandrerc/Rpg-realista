@@ -35,8 +35,17 @@ function referencia() {
 
 const agora = () => performance.now();
 
-/** ms por chamada de fn, convertido para "máquina livre" pela razão com a referência medida junto. */
-export function custoMs(fn, { n = 100, lotes = 9, aquece = true } = {}) {
+/** ms por chamada de fn, convertido para "máquina livre" pela razão com a referência medida junto.
+ *  teto (26/12): passou dele, mede de novo, até 5 vezes, e vale a menor. Com 14 testes na mesma máquina, 1 em cada 60 vezes o
+ *  código medido perdia a memória rápida para os vizinhos e a razão ia a 3x (0,14 virava 0,51). Vizinho só deixa mais lento,
+ *  nunca mais rápido: código que ficou caro de verdade passa do teto nas 5 e falha igual. */
+export function custoMs(fn, { teto = Infinity, ...o } = {}) {
+  let ms = medir(fn, o);
+  for (let i = 0; i < 4 && ms >= teto; i++) ms = Math.min(ms, medir(fn, o));
+  return ms;
+}
+
+function medir(fn, { n = 100, lotes = 9, aquece = true } = {}) {
   if (aquece) { for (let i = 0; i < Math.max(10, n >> 1); i++) fn(); for (let i = 0; i < 20; i++) referencia(); }
   const razoes = [];
   const puros = [];

@@ -71,7 +71,7 @@ ok(b && typeof s.amigoIaDe(DARIO.id).cerebroAmiga === 'function' && AMIGA.id in 
 // custo: 40 decisões de NPC
 // mede em TRABALHO, não em relógio (24/12, ferramentas/ci/custo.mjs): no CI os testes rodam 4 de cada vez na mesma máquina e
 // o relógio media a fila dela (0,41 ms lá contra 0,14 ms numa máquina livre, com o mesmo código, falhando PRs sem erro)
-const ms = custoMs(() => { a.ia.cerT = 0; a.ia.cer = null; s.cerebroAmiga(a, d, e); }, { n: 300, lotes: 9 });
+const ms = custoMs(() => { a.ia.cerT = 0; a.ia.cer = null; s.cerebroAmiga(a, d, e); }, { n: 300, lotes: 9, teto: 0.4 });
 // 0,2 -> 0,4 ms (André 2026-12-20, 3 grupos de 11 por campo): a Cecília do teste está dentro de uma clareira, que passou de 11 para 33
 // monstros à vista; o custo da decisão sobe com o que ela enxerga (0,05 -> 0,14 ms numa máquina livre). Fora de campo não mudou
 ok(ms < 0.4, `uma decisão custa ${ms.toFixed(4)} ms (40 NPCs x 4 por s = ${(ms * 160).toFixed(2)} ms por s)`);

@@ -10,12 +10,13 @@ import { fileURLToPath } from 'node:url';
 import { Client } from 'colyseus.js';
 import { Contas } from '../../server/contas.js';
 import { TOTENS, VOLTA_VILA } from '../../shared/dados.js';
+import { apagarPasta, portaLivre, ate } from './_servidor.mjs';
 
 const falhas = [];
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); falhas.push(m); process.exitCode = 1; } else console.log('ok', m); };
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'leve-sala-'));
-const PORTA = 2900 + Math.floor(Math.random() * 200);
+const PORTA = await portaLivre();
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let n = 0;
@@ -29,7 +30,7 @@ contas.db.close();
 
 const srv = spawn(process.execPath, ['index.js'], { cwd: path.join(raiz, 'server'), env: { ...process.env, DADOS: pasta, PORT: String(PORTA) }, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
-const fim = () => { try { srv.kill(); } catch { /* já saiu */ } fs.rmSync(pasta, { recursive: true, force: true }); };
+const fim = () => { try { srv.kill(); } catch { /* já saiu */ } apagarPasta(pasta); };
 process.on('exit', fim);
 let HOST = '';
 for (let i = 0; i < 360 && !HOST; i++) {
@@ -75,14 +76,14 @@ try {
     const perto = () => s.mapa.npcs.find((q) => (q.v || q.f === 'loja') && Math.hypot(q.x - eu(s)[0], q.z - eu(s)[1]) < 6);
     for (let i = 0; i < 3 && perto(); i++) { const q = perto(), [x, z] = eu(s), d = Math.hypot(x - q.x, z - q.z) || 1; s.send('leveIr', { x: x + (x - q.x) / d * 5, z: z + (z - q.z) / d * 5 }); await esperar(3000); }
     s.send('item', { acao: 'vender', i: 0, n: 2 });
-    await esperar(900);
+    await ate(() => avisos(s).some((t) => /Venda com/.test(t)));
     ok(avisos(s).some((t) => /Venda com/.test(t)) && eu(s)[7] === 100, 'longe da loja: não vende');
   }
 
   // 3) toca no mapa: o servidor leva o herói pela estrada até quem compra (sem teleporte)
   s.ev.length = 0;
   s.send('leveIr', { x: compra.x, z: compra.z + 1.5, nome: compra.n });
-  await esperar(1200);
+  await ate(() => s.ev.some((e) => e.t === 'leveRota') && s.fotos.at(-1).r?.[0] > 0);
   const rota = s.ev.find((e) => e.t === 'leveRota');
   ok(rota && rota.pontos.length >= 1, `caminho planejado (${rota?.pontos?.length} pontos)`);
   ok(s.fotos.at(-1).r && s.fotos.at(-1).r[0] > 0, `a foto mostra quanto falta (${JSON.stringify(s.fotos.at(-1).r)})`);
@@ -100,7 +101,7 @@ try {
 
   // 4) perto: vende com a mensagem do jogo
   s.send('item', { acao: 'vender', i: 0, n: 3 });
-  await esperar(1200);
+  await ate(() => eu(s)[7] > 100 && s.mo.it[0][2] === 7);
   ok(eu(s)[7] > 100 && s.mo.it[0][2] === 7, `vendeu 3 (ouro ${eu(s)[7]}, sobrou ${s.mo.it[0]?.[2]})`);
 
   // 4b) viagem longa pela estrada (um totem a 100-400 m): anda na velocidade de gente, o que falta diminui
@@ -123,14 +124,14 @@ try {
   s.send('leveIr', { x: x0, z: z0 });
   await esperar(1500);
   s.send('leveParar');
-  await esperar(800);
+  await esperar(800); await ate(() => !s.fotos.at(-1).r); // a foto já sem rota, por mais que a máquina demore
   const p1 = eu(s); await esperar(1000); const p2 = eu(s);
   ok(!s.fotos.at(-1).r && Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) < 0.3, 'Parar: o herói fica');
   // 5b) recall (casinha) no meio do caminho: a caminhada acaba; ao chegar na base ele não volta a andar para o destino antigo
   // (mapa novo 2026-12-23: anda até sair dos 30 m da vila, senão o recall diz "Você já está na vila")
   s.send('leveIr', { x: x0 + 80, z: z0 }); await esperar(1200);
   for (let k = 0; k < 40 && Math.hypot(eu(s)[0] - TOTENS.lista[0].x, eu(s)[1] - TOTENS.lista[0].z) < VOLTA_VILA.vila + 10; k++) await esperar(250);
-  s.send('vila'); await esperar(1200);
+  s.ev.length = 0; s.send('vila'); await ate(() => s.ev.some((e) => e.t === 'vila' && e.fase === 'comeca') && !s.fotos.at(-1).r); await esperar(600);
   const q1 = eu(s); await esperar(1000); const q2 = eu(s);
   ok(!s.fotos.at(-1).r && Math.hypot(q2[0] - q1[0], q2[1] - q1[1]) < 0.3 && s.ev.some((e) => e.t === 'vila' && e.fase === 'comeca'), 'recall no caminho: para e canaliza');
   s.send('vila'); await esperar(400); // toca de novo: desiste do recall
@@ -141,19 +142,19 @@ try {
 
   // 5b) chat: chega o histórico e a própria mensagem, só o texto
   s.send('chat', { canal: 'geral', texto: 'oi do modo leve' });
-  await esperar(1500);
+  await ate(() => s.ev.some((e) => e.t === 'chat' && e.x === 'oi do modo leve'));
   ok(s.ev.some((e) => e.t === 'chat' && e.x === 'oi do modo leve' && e.meu && !('hora' in e)), 'chat no modo leve (só o texto)');
 
   // 6) conta sem personagem: não joga pelo modo leve
   const sb = await leve(sessaoB);
-  await esperar(1200);
+  await ate(() => sb.erro);
   ok(/Crie o personagem/.test(sb.erro || ''), `sem personagem: recusado (${sb.erro})`);
   await sb.leave();
 
   // 7) o jogo da mesma conta entra: o modo leve sai (é o mesmo herói); leveIr do jogo é ignorado
   const jogo = await cliente.joinOrCreate('clareira', { sessao: sessaoA2, nome: 'Andarilho', json: true, aoi: true });
   jogo.fechou = null; jogo.onLeave((c) => { jogo.fechou = c; }); jogo.onMessage('*', () => {});
-  await esperar(1500);
+  await ate(() => s.fechou !== null);
   ok(s.fechou === 4001 && jogo.fechou === null, `o jogo tira o modo leve (${s.fechou})`);
   jogo.send('leveIr', { x: 0, z: 0 });
   await esperar(500);

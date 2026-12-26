@@ -11,11 +11,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { apagarPasta, portaLivre } from './_servidor.mjs';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'diag-cracha-'));
-const PORTA = 2900 + Math.floor(Math.random() * 200), TESTE = 'teste-' + Math.random().toString(36).slice(2);
+const PORTA = await portaLivre(), TESTE = 'teste-' + Math.random().toString(36).slice(2);
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const linha = (inst, ap) => JSON.stringify({ servidor: Date.now(), fps: 28, x: 123, z: -45, inst, ap, versao: 'v1', placa: 'Mali-G72' });
 fs.writeFileSync(path.join(pasta, 'lentidao.jsonl'), [linha('a1b2c3d4', 'Poco X7'), linha('0f0f0f0f', 'Note 10')].join('\n') + '\n');
@@ -23,7 +24,7 @@ fs.writeFileSync(path.join(pasta, 'lentidao-resumo.jsonl'), linha('a1b2c3d4', 'P
 
 const srv = spawn(process.execPath, ['index.js'], { cwd: path.join(raiz, 'server'), env: { ...process.env, DADOS: pasta, PORT: String(PORTA), ROBO_TESTE: TESTE }, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
-const fim = () => { try { srv.kill(); } catch { /* já saiu */ } fs.rmSync(pasta, { recursive: true, force: true }); };
+const fim = () => { try { srv.kill(); } catch { /* já saiu */ } apagarPasta(pasta); };
 process.on('exit', fim);
 let HOST = '';
 for (let i = 0; i < 360 && !HOST; i++) {
