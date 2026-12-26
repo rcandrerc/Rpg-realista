@@ -1,0 +1,151 @@
+  [diag] {"dia":1,"hora":"00:57:25","n":1,"motivo":"dungeon: alcançar o dono","bot":"Leandro","de":[397,65,-18],"para":[364,109],"corrida":{"id":"cr1","dg":"montanha","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Leandro@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","leandro"]},"caverna":{"desde":3284.3999999981083},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":{"x":0,"z":0},"fn":null,"lider":{"nome":"Leandro","x":397,"z":65,"y":-18,"corrida":"cr1","caverna":{"desde":3284.3999999981083}},"dgClaHoje":null}
+  [diag] {"dia":1,"hora":"00:58:49","n":2,"motivo":"dungeon: alcançar o dono","bot":"Leandro","de":[304,136,-18],"para":[377,87],"corrida":{"id":"cr1","dg":"montanha","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Leandro@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","leandro"]},"caverna":{"desde":3284.3999999981083},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":{"x":0,"z":0},"fn":null,"lider":{"nome":"Leandro","x":304,"z":136,"y":-18,"corrida":"cr1","caverna":{"desde":3284.3999999981083}},"dgClaHoje":null}
+  [diag] {"dia":1,"hora":"00:59:14","n":3,"motivo":"dungeon: alcançar o dono","bot":"Leandro","de":[305,139,-18],"para":[290,127],"corrida":{"id":"cr1","dg":"montanha","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Leandro@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","leandro"]},"caverna":{"desde":3284.3999999981083},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Leandro","x":305,"z":139,"y":-18,"corrida":"cr1","caverna":{"desde":3284.3999999981083}},"dgClaHoje":null}
+  [diag] {"dia":1,"hora":"01:03:49","n":1,"motivo":"dungeon: saiu sozinho","bot":"Leandro","de":[288,107,3],"para":[146,-26],"corrida":null,"corridaTime":{"id":"cr1","dg":"montanha","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam","Leandro"]},"time":{"lider":"keingeam","membros":["keingeam","leandro"]},"caverna":null,"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":null,"fn":null,"lider":{"nome":"Leandro","x":288,"z":107,"y":3,"corrida":null,"caverna":null},"dgClaHoje":null}
+dia 1 feito em 2.6 min reais
+  teleportes (destrava) até agora: 17 {"parede":2,"missão de aliado: todos vão ao começo":2,"dungeon: alcançar o dono":10,"dungeon: saiu sozinho":1,"destrava: degrau":1,"destrava 15 s":1} {"Dario":4,"Leandro":13}
+  Frost Wolves: clã Nv 1, cofre 0, Gael Nv 47 [4 Comum 4 Raro +2]
+  Flame Guard: clã Nv 1, cofre 0, Dario Nv 53 [1 Comum 7 Raro +1.6]
+  Gray Blades: clã Nv 1, cofre 0, Kael Nv 46 [1 Comum 7 Raro +2.5]
+  Ice Ravens: clã Nv 1, cofre 0, Varek Nv 42 [8 Raro +2.3]
+  Sons of the Forge: clã Nv 1, cofre 0, Leandro Nv 54 [1 Comum 7 Raro +3.3]
+  Crimson Embers: clã Nv 1, cofre 0, Renata Nv 52 [2 Comum 6 Raro +2.4]
+  cidade Frost Wolves: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  cidade Flame Guard: Era 1, 2 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, pedreira
+  cidade Gray Blades: Era 1, 4 prédios (1 em obra) · Para a Era Aldeia falta: casas 1/2
+  cidade Ice Ravens: Era 1, 1 prédios (0 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Sons of the Forge: Era 1, 1 prédios (0 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  cidade Crimson Embers: Era 1, 1 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2, lenhador, pedreira
+  dungeon Sons of the Forge: montanha perdeu em 10 min às 01:04 (grupo ?: Nv )
+  dungeon Gray Blades: montanha VENCEU em 5 min às 16:44 (grupo 1: Nv 46) · baú reliquia_epica, calca, pocao x3, runa_rara
+  raid chama: Chifre-de-Ferro Nv 48, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid geada: Mandíbula Velha Nv 42, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  quedas: keingeam 0 guerra/9 monstro/5 dungeon, matou 0 · geada2 16 guerra/0 monstro/0 dungeon, matou 4 · chama2 2 guerra/0 monstro/0 dungeon, matou 18 · geada3 7 guerra/0 monstro/0 dungeon, matou 2 · geada 17 guerra/0 monstro/0 dungeon, matou 1 · chama 3 guerra/0 monstro/0 dungeon, matou 10 · chama3 2 guerra/0 monstro/0 dungeon, matou 12
+  packs: nenhum · roubados na mão 0 · carrinhos quebrados 0
+  árvores: chama3@clareira 24, geada3@juncal 23, geada@juncal 22, chama2@clareira 23, keingeam@clareira 4, chama@clareira 24, geada2@juncal 22
+  planador (s até agora): {}
+  alarmes 2026-11-15: 8 {"material_sumiu":2,"recurso_nao_achado":1,"vai_e_volta":5}
+  Keingeam: Nv 45, 8692 ouro, jogou 8.5 h, clã {"nivel":1,"cofre":0,"recrutas":0,"pedeOuro":2500,"pede":[{"m":"lenha","n":120,"bau":0,"mochila":11},{"m":"pedra","n":80,"bau":0,"mochila":45},{"m":"barra_ferro","n":15,"bau":0,"mochila":0}]}, Era 0, fez {"diaria":5,"reputacao":1,"reputacaoFalhou":1}
+  meta: Frost Wolves Nv 1, 0% Lendário · Flame Guard Nv 1, 0% Lendário · Gray Blades Nv 1, 0% Lendário · Ice Ravens Nv 1, 0% Lendário · Sons of the Forge Nv 1, 0% Lendário · Crimson Embers Nv 1, 0% Lendário
+dia 2 feito em 5.1 min reais
+  teleportes (destrava) até agora: 37 {"parede":10,"missão de aliado: todos vão ao começo":3,"dungeon: alcançar o dono":10,"dungeon: saiu sozinho":1,"destrava: degrau":5,"destrava 15 s":8} {"Dario":7,"Leandro":16,"Renata":11,"Gael":3}
+  Frost Wolves: clã Nv 1, cofre 70801, Gael Nv 57 [3 Comum 5 Raro +3.1]
+  Flame Guard: clã Nv 1, cofre 40140, Dario Nv 61 [1 Comum 7 Raro +3.3]
+  Gray Blades: clã Nv 1, cofre 46642, Kael Nv 58 [1 Comum 7 Raro +3.3]
+  Ice Ravens: clã Nv 1, cofre 49828, Varek Nv 58 [6 Raro 2 Épico +3.8]
+  Sons of the Forge: clã Nv 1, cofre 32821, Leandro Nv 61 [7 Raro 1 Épico +4.6]
+  Crimson Embers: clã Nv 1, cofre 26013, Renata Nv 60 [8 Raro +3.8]
+  cidade Frost Wolves: Era 1, 5 prédios (0 em obra)
+  cidade Flame Guard: Era 1, 5 prédios (0 em obra)
+  cidade Gray Blades: Era 1, 5 prédios (0 em obra)
+  cidade Ice Ravens: Era 1, 5 prédios (0 em obra)
+  cidade Sons of the Forge: Era 1, 3 prédios (1 em obra) · Para a Era Aldeia falta: casas 0/2
+  cidade Crimson Embers: Era 1, 5 prédios (0 em obra)
+  dungeon Crimson Embers: rio perdeu em 19 min às 17:09 (grupo 1: Nv 59)
+  dungeon Ice Ravens: montanha VENCEU em 5 min às 18:17 (grupo 1: Nv 56) · baú reliquia_epica, capa, pocao x2, runa_rara
+  dungeon Flame Guard: montanha VENCEU em 4 min às 19:11 (grupo 1: Nv 61) · baú reliquia_epica, botas, pocao x3, runa_epica
+  dungeon Sons of the Forge: montanha VENCEU em 4 min às 19:18 (grupo 1: Nv 61) · baú reliquia_epica, peitoral, pocao x2, runa_rara
+  raid chama: Chifre-de-Ferro Nv 48 > Garra do Abismo Nv 62, até 3 bots querendo, 3 no encontro, atacou, boss não caiu
+  raid geada: Mandíbula Velha Nv 42 > Chifre-de-Ferro Nv 48, até 3 bots querendo, 3 no encontro, BOSS CAIU
+  quedas: geada3 3 guerra/0 monstro/0 dungeon, matou 5 · keingeam 1 guerra/0 monstro/0 dungeon, matou 3 · geada 13 guerra/0 monstro/0 dungeon, matou 2 · chama3 9 guerra/0 monstro/5 dungeon, matou 12 · geada2 9 guerra/0 monstro/0 dungeon, matou 9 · chama2 3 guerra/2 monstro/0 dungeon, matou 8 · chama 3 guerra/3 monstro/0 dungeon, matou 2
+  packs: geada 24 (73861 ouro) · geada3 17 (52303 ouro) · chama 14 (42120 ouro) · geada2 17 (50377 ouro) · chama2 12 (35566 ouro) · chama3 9 (26823 ouro) · roubados na mão 3 · carrinhos quebrados 0
+  árvores: chama2@clareira 11, chama@clareira 15, geada@juncal 8, chama3@clareira 14, geada3@juncal 6, keingeam@clareira 4, geada2@juncal 8
+  planador (s até agora): {}
+  alarmes 2026-11-16: 8 {"ordem_sem_progresso":1,"mortes_mesmo_lugar":3,"bot_preso":4}
+  Keingeam: Nv 49, 8992 ouro, jogou 3.9 h, clã {"nivel":1,"cofre":2500,"recrutas":0,"pedeOuro":2500,"pede":[{"m":"lenha","n":120,"bau":120,"mochila":0},{"m":"pedra","n":80,"bau":260,"mochila":21},{"m":"barra_ferro","n":15,"bau":0,"mochila":0}]}, Era 0, fez {"diaria":10,"reputacao":2,"reputacaoFalhou":1}
+  meta: Frost Wolves Nv 1, 0% Lendário · Flame Guard Nv 1, 0% Lendário · Gray Blades Nv 1, 0% Lendário · Ice Ravens Nv 1, 0% Lendário · Sons of the Forge Nv 1, 0% Lendário · Crimson Embers Nv 1, 0% Lendário
+dia 3 feito em 8.3 min reais
+  teleportes (destrava) até agora: 66 {"missão de aliado: todos vão ao começo":2,"destrava: degrau":35,"destrava 15 s":18,"parede":11} {"Renata":16,"Gael":3,"Dario":3,"Leandro":11,"Luís":15,"Varek":1,"Lauro":6,"Sofia":4,"Janaína":5,"Camila":2}
+  Frost Wolves: clã Nv 2, cofre 102564, Gael Nv 65 [8 Raro +5.5], Sofia Nv 65 [3 Comum 5 Raro]
+  Flame Guard: clã Nv 2, cofre 92200, Dario Nv 65 [6 Raro 2 Épico +3.8], Luís Nv 57 [4 Comum 4 Raro +0.3]
+  Gray Blades: clã Nv 2, cofre 68827, Kael Nv 65 [5 Raro 3 Épico +4.6], Lauro Nv 65 [3 Comum 5 Raro +0.8]
+  Ice Ravens: clã Nv 2, cofre 95989, Varek Nv 65 [6 Raro 2 Épico +4.6], Silvio Nv 51 [6 Comum 2 Raro]
+  Sons of the Forge: clã Nv 2, cofre 102869, Leandro Nv 65 [6 Raro 2 Épico +4.6], Camila Nv 65 [7 Comum 1 Raro +0.3]
+  Crimson Embers: clã Nv 2, cofre 81158, Renata Nv 64 [7 Raro 1 Épico +4.6], Janaína Nv 65 [4 Comum 4 Raro +0.5]
+  cidade Frost Wolves: Era 2, 9 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Flame Guard: Era 2, 9 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Gray Blades: Era 2, 9 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Ice Ravens: Era 2, 7 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Sons of the Forge: Era 2, 7 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  cidade Crimson Embers: Era 2, 8 prédios (1 em obra) · Na zona segura a cidade só chega até Aldeia: mude a cidade para uma zona de risco para crescer
+  dungeon Frost Wolves: montanha VENCEU em 4 min às 11:54 (grupo 1: Nv 63) · baú reliquia_epica, espada, pocao x3, runa_rara
+  dungeon Gray Blades: montanha VENCEU em 3 min às 16:51 (grupo 2: Nv 64/63) · baú colar, pocao x4, selo_raro
+  dungeon Crimson Embers: montanha VENCEU em 4 min às 17:14 (grupo 1: Nv 63) · baú reliquia_epica, espada, pocao x4, runa_rara, tomo
+  dungeon Sons of the Forge: montanha VENCEU em 4 min às 17:40 (grupo 1: Nv 64) · baú cajado, pocao x2, selo_epico, tomo
+  dungeon Flame Guard: montanha VENCEU em 3 min às 18:06 (grupo 1: Nv 65) · baú cajado, pocao x3, runa_epica
+  raid chama: Garra do Abismo Nv 62 > Mandíbula Velha Nv 42, até 6 bots querendo, 3 no encontro, BOSS CAIU
+  raid geada: Chifre-de-Ferro Nv 48, até 6 bots querendo, 4 no encontro, BOSS CAIU
+  quedas: geada 10 guerra/0 monstro/0 dungeon, matou 24 · chama3 27 guerra/0 monstro/0 dungeon, matou 22 · geada3 26 guerra/0 monstro/0 dungeon, matou 18 · keingeam 0 guerra/1 monstro/0 dungeon, matou 0 · geada2 11 guerra/0 monstro/0 dungeon, matou 42 · chama2 14 guerra/0 monstro/0 dungeon, matou 12 · chama 43 guerra/0 monstro/0 dungeon, matou 13
+  packs: geada3 17 (52796 ouro) · chama3 20 (62500 ouro) · chama 20 (60000 ouro) · geada 15 (44418 ouro) · geada2 13 (38125 ouro) · chama2 24 (74773 ouro) · roubados na mão 5 · carrinhos quebrados 0
+  árvores: geada@juncal 16, geada2@juncal 28, chama@clareira 23, chama2@clareira 18, chama3@clareira 28, geada3@juncal 20, keingeam@clareira 4
+  planador (s até agora): {}
+  alarmes 2026-11-17: 24 {"recurso_nao_achado":7,"bot_preso":5,"caravana_parada":3,"carrinho_vazio":3,"material_sumiu":1,"caravana_empacou":1,"bot_item_sumiu":4}
+  Keingeam: Nv 51, 9733 ouro, jogou 4.2 h, clã {"nivel":1,"cofre":2500,"recrutas":0,"pedeOuro":2500,"pede":[{"m":"lenha","n":120,"bau":120,"mochila":1},{"m":"pedra","n":80,"bau":260,"mochila":54},{"m":"barra_ferro","n":15,"bau":15,"mochila":0}]}, Era 0, fez {"diaria":15,"reputacao":3,"reputacaoFalhou":1}
+  meta: Frost Wolves Nv 2, 0% Lendário · Flame Guard Nv 2, 0% Lendário · Gray Blades Nv 2, 0% Lendário · Ice Ravens Nv 2, 0% Lendário · Sons of the Forge Nv 2, 0% Lendário · Crimson Embers Nv 2, 0% Lendário
+dia 4 feito em 12.2 min reais
+  teleportes (destrava) até agora: 191 {"missão de aliado: todos vão ao começo":3,"destrava 15 s":59,"destrava: degrau":121,"parede":8} {"Renata":10,"Leandro":14,"Luís":42,"Varek":38,"Lauro":15,"Sofia":10,"Janaína":27,"Camila":21,"Dario":4,"Silvio":5,"Gael":3,"Kael":2}
+  Frost Wolves: clã Nv 2, cofre 125687, Gael Nv 70 [8 Raro +5.5], Sofia Nv 72 [2 Comum 6 Raro]
+  Flame Guard: clã Nv 2, cofre 129190, Dario Nv 70 [5 Raro 3 Épico +4], Luís Nv 68 [8 Raro +0.3]
+  Gray Blades: clã Nv 2, cofre 64822, Kael Nv 71 [5 Raro 3 Épico +4.6], Lauro Nv 73 [2 Comum 6 Raro +2.3]
+  Ice Ravens: clã Nv 2, cofre 130576, Varek Nv 70 [5 Raro 3 Épico +4.6], Silvio Nv 67 [1 Comum 7 Raro]
+  Sons of the Forge: clã Nv 2, cofre 144405, Leandro Nv 70 [3 Raro 5 Épico +4.6], Camila Nv 69 [3 Comum 5 Raro +0.3]
+  Crimson Embers: clã Nv 2, cofre 124446, Renata Nv 69 [5 Raro 3 Épico +4.6], Janaína Nv 70 [1 Comum 7 Raro +0.5]
+  cidade Frost Wolves: Era 2, 12 prédios (0 em obra)
+  cidade Flame Guard: Era 2, 12 prédios (0 em obra)
+  cidade Gray Blades: Era 2, 12 prédios (0 em obra)
+  cidade Ice Ravens: Era 2, 12 prédios (0 em obra)
+  cidade Sons of the Forge: Era 2, 12 prédios (0 em obra)
+  cidade Crimson Embers: Era 2, 12 prédios (0 em obra)
+  dungeon Gray Blades: montanha VENCEU em 3 min às 16:45 (grupo 2: Nv 71/72) · baú peitoral, pocao x3, runa_epica, tomo
+  dungeon Crimson Embers: montanha VENCEU em 6 min às 17:01 (grupo 2: Nv 68/69) · baú peitoral, pocao x2, selo_epico
+  dungeon Ice Ravens: montanha VENCEU em 4 min às 17:03 (grupo 2: Nv 69/64) · baú cajado, pocao x3, selo_epico
+  dungeon Sons of the Forge: montanha VENCEU em 3 min às 17:14 (grupo 2: Nv 69/68) · baú short, pocao x3, selo_raro, tomo
+  dungeon Flame Guard: montanha VENCEU em 3 min às 18:07 (grupo 2: Nv 69/66) · baú reliquia_epica, peitoral, pocao x4, runa_rara
+  raid geada: Garra do Abismo Nv 62, até 6 bots querendo, 4 no encontro, BOSS CAIU
+  raid chama: Chifre-de-Ferro Nv 48, até 6 bots querendo, 3 no encontro, BOSS CAIU
+  quedas: keingeam 0 guerra/6 monstro/0 dungeon, matou 1 · chama3 71 guerra/0 monstro/5 dungeon, matou 48 · geada 52 guerra/0 monstro/0 dungeon, matou 82 · geada3 69 guerra/0 monstro/0 dungeon, matou 59 · chama2 73 guerra/0 monstro/0 dungeon, matou 72 · chama 79 guerra/0 monstro/0 dungeon, matou 52 · geada2 52 guerra/0 monstro/0 dungeon, matou 82
+  packs: geada 9 (25823 ouro) · geada3 15 (46052 ouro) · chama3 23 (59658 ouro) · geada2 8 (25000 ouro) · chama2 19 (48081 ouro) · chama 17 (49445 ouro) · roubados na mão 7 · carrinhos quebrados 0
+  árvores: geada2@juncal 20, keingeam@clareira 4, chama2@clareira 12, chama@clareira 24, geada@juncal 20, geada3@juncal 18, chama3@clareira 14
+  planador (s até agora): {}
+  alarmes 2026-11-18: 16 {"bot_item_sumiu":5,"carrinho_vazio":2,"caravana_parada":2,"bot_preso":5,"mortes_mesmo_lugar":1,"bot_morte_laco":1}
+  Keingeam: Nv 53, 6874 ouro, jogou 4.5 h, clã {"nivel":1,"cofre":2500,"recrutas":0,"pedeOuro":2500,"pede":[{"m":"lenha","n":120,"bau":165,"mochila":24},{"m":"pedra","n":80,"bau":364,"mochila":44},{"m":"barra_ferro","n":15,"bau":15,"mochila":0}]}, Era 0, fez {"diaria":20,"reputacao":5,"reputacaoFalhou":1}, parado 1x [{"h":"01:50","x":1,"z":-5,"missao":null,"dg":false,"boss":false,"obra":null,"noAlvo":null,"rota":false,"junto":false}]
+  meta: Frost Wolves Nv 2, 0% Lendário · Flame Guard Nv 2, 0% Lendário · Gray Blades Nv 2, 0% Lendário · Ice Ravens Nv 2, 0% Lendário · Sons of the Forge Nv 2, 0% Lendário · Crimson Embers Nv 2, 0% Lendário
+  [diag] {"dia":5,"hora":"02:22:33","n":1,"motivo":"dungeon: alcançar o dono","bot":"Dario","de":[1984,6,-30],"para":[2006,10],"corrida":{"id":"cr19","dg":"rio","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Dario@dentro","Estela@dentro","Luís@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","dario","rcs7701oa87w","rcunmlt5b7vd"]},"caverna":{"desde":354020.6999966188},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":{"x":0,"z":0},"fn":null,"lider":{"nome":"Dario","x":1984,"z":6,"y":-30,"corrida":"cr19","caverna":{"desde":354020.6999966188}},"dgClaHoje":null}
+  [diag] {"dia":5,"hora":"02:22:33","n":1,"motivo":"dungeon: alcançar o dono","bot":"Luís","de":[1983,6,-30],"para":[2006,10],"corrida":{"id":"cr19","dg":"rio","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Dario@dentro","Estela@dentro","Luís@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","dario","rcs7701oa87w","rcunmlt5b7vd"]},"caverna":{"desde":354020.6999966188},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":{"x":0,"z":0},"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Dario","x":2006,"z":10,"y":-28,"corrida":"cr19","caverna":{"desde":354020.6999966188}},"dgClaHoje":null}
+  [diag] {"dia":5,"hora":"02:22:33","n":1,"motivo":"dungeon: alcançar o dono","bot":"Estela","de":[1972,4,-30],"para":[2006,10],"corrida":{"id":"cr19","dg":"rio","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Dario@dentro","Estela@dentro","Luís@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","dario","rcs7701oa87w","rcunmlt5b7vd"]},"caverna":{"desde":354020.6999966188},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":{"x":0,"z":0},"fn":null,"lider":null,"dgClaHoje":null}
+  [diag] {"dia":5,"hora":"02:23:06","n":2,"motivo":"dungeon: alcançar o dono","bot":"Estela","de":[2011,33,-28],"para":[2007,62],"corrida":{"id":"cr19","dg":"rio","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Dario@dentro","Estela@dentro","Luís@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","dario","rcs7701oa87w","rcunmlt5b7vd"]},"caverna":{"desde":354020.6999966188},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":{"x":0,"z":0},"fn":null,"lider":null,"dgClaHoje":null}
+  [diag] {"dia":5,"hora":"02:42:34","n":1,"motivo":"dungeon: alcançar o dono","bot":"Camila","de":[1983,6,-30],"para":[2006,10],"corrida":{"id":"cr20","dg":"rio","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Leandro@dentro","Estela@dentro","Camila@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","leandro","rczu9ledbdpa","rcunmlt5b7vd"]},"caverna":{"desde":355220.79999633937},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":{"x":0,"z":0},"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Leandro","x":1976,"z":7,"y":-30,"corrida":"cr20","caverna":{"desde":355220.79999633937}},"dgClaHoje":null}
+  [diag] {"dia":5,"hora":"02:42:34","n":3,"motivo":"dungeon: alcançar o dono","bot":"Estela","de":[1964,5,-30],"para":[2006,10],"corrida":{"id":"cr20","dg":"rio","acabou":false,"cla":null,"tFim":null,"membros":["Keingeam@dentro","Leandro@dentro","Estela@dentro","Camila@dentro"]},"corridaTime":null,"time":{"lider":"keingeam","membros":["keingeam","leandro","rczu9ledbdpa","rcunmlt5b7vd"]},"caverna":{"desde":355220.79999633937},"fase":"seguir","av":null,"dgCla":null,"segue":null,"viagem":{"x":0,"z":0},"fn":null,"lider":null,"dgClaHoje":null}
+  [diag] {"dia":5,"hora":"12:13:41","n":1,"motivo":"dungeon: alcançar o dono","bot":"Míriam","de":[1939,1,-29],"para":[1987,7],"corrida":{"id":"cr21","dg":"rio","acabou":false,"cla":"geada","tFim":null,"membros":["Gael@dentro","Sofia@dentro","Míriam@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":389470.899991733},"fase":"pensar","av":null,"dgCla":"rio","segue":null,"viagem":null,"fn":{"k":"proteger","p":"lider"},"lider":{"nome":"Gael","x":1989,"z":7,"y":-29,"corrida":"cr21","caverna":{"desde":389470.899991733}},"dgClaHoje":{"fase":"dentro","dg":"rio","grupo":["gael","rcrkgbualfwv","rc47cj4hqsl3"],"t0":388082.4999920563,"cr":"cr21","t1":389470.899991733}}
+  [diag] {"dia":5,"hora":"17:08:16","n":1,"motivo":"dungeon: alcançar o dono","bot":"Janaína","de":[1489,-445,-16],"para":[1516,-426],"corrida":{"id":"cr24","dg":"velados","acabou":false,"cla":"chama3","tFim":407290.9999915558,"membros":["Renata@dentro","Janaína@dentro"]},"corridaTime":null,"time":null,"caverna":{"desde":406909.9999915558},"fase":"pensar","av":{"fase":"escolher"},"dgCla":"velados","segue":null,"viagem":null,"fn":{"k":"grind"},"lider":{"nome":"Renata","x":1513,"z":-426,"y":-14,"corrida":"cr24","caverna":{"desde":406909.9999915558}},"dgClaHoje":{"fase":"dentro","dg":"velados","grupo":["renata","rcxg27ie418x"],"t0":406025.2499915558,"cr":"cr24","t1":406909.9999915558,"venceu":true}}
+dia 5 feito em 17.5 min reais
+  teleportes (destrava) até agora: 396 {"missão de aliado: todos vão ao começo":8,"destrava: degrau":199,"destrava 15 s":149,"parede":22,"dungeon: alcançar o dono":10,"dungeon: saiu sozinho":8} {"Dario":9,"Luís":59,"Leandro":11,"Lauro":33,"Janaína":91,"Varek":47,"Camila":44,"Renata":13,"Sofia":19,"Silvio":21,"Gael":4,"Kael":31,"Estela":6,"Míriam":8}
+  Frost Wolves: clã Nv 3, cofre 192173, Gael Nv 75 [8 Raro +5.5], Sofia Nv 78 [2 Comum 6 Raro +1], Míriam Nv 61 [3 Comum 5 Raro]
+  Flame Guard: clã Nv 2, cofre 140976, Dario Nv 73 [4 Raro 4 Épico +4.8], Luís Nv 72 [8 Raro +0.3]
+  Gray Blades: clã Nv 2, cofre 161872, Kael Nv 76 [5 Raro 3 Épico +5.5], Lauro Nv 78 [1 Comum 7 Raro +2.3]
+  Ice Ravens: clã Nv 2, cofre 194013, Varek Nv 76 [5 Raro 3 Épico +5.5], Silvio Nv 76 [1 Comum 7 Raro +0.8]
+  Sons of the Forge: clã Nv 2, cofre 137139, Leandro Nv 73 [2 Raro 6 Épico +4.6], Camila Nv 74 [8 Raro +1]
+  Crimson Embers: clã Nv 2, cofre 119672, Renata Nv 72 [2 Raro 5 Épico 1 Lendário +4.6], Janaína Nv 73 [8 Raro +0.5]
+  cidade Frost Wolves: Era 3, 14 prédios (1 em obra) · Para a Era Cidade falta: casas 4/6, fazenda
+  cidade Flame Guard: Era 2, 12 prédios (0 em obra)
+  cidade Gray Blades: Era 2, 12 prédios (0 em obra)
+  cidade Ice Ravens: Era 2, 12 prédios (0 em obra)
+  cidade Sons of the Forge: Era 2, 12 prédios (0 em obra)
+  cidade Crimson Embers: Era 2, 12 prédios (0 em obra)
+  dungeon Flame Guard: rio VENCEU em 5 min às 02:25 (grupo ?: Nv ) · baú reliquia_epica, calca, pocao x4, runa_epica
+  dungeon Sons of the Forge: rio VENCEU em 6 min às 02:45 (grupo ?: Nv ) · baú reliquia_epica, colar, pocao x3, runa_epica
+  dungeon Frost Wolves: rio VENCEU em 6 min às 12:16 (grupo 3: Nv 75/76/53) · baú reliquia_epica, espada, pocao x4, runa_lendaria
+  dungeon Gray Blades: montanha VENCEU em 3 min às 16:50 (grupo 2: Nv 75/76) · baú colar, pocao x4, selo_raro, tomo
+  dungeon Sons of the Forge: montanha VENCEU em 3 min às 16:54 (grupo 2: Nv 72/72) · baú colar, pocao x3, runa_rara, tomo
+  dungeon Ice Ravens: montanha VENCEU em 3 min às 17:05 (grupo 2: Nv 75/75) · baú cajado, pocao x2, selo_raro
+  dungeon Crimson Embers: velados VENCEU em 6 min às 17:08 (grupo 2: Nv 71/72) · baú reliquia_epica, cajado, pocao x3, runa_epica
+  dungeon Flame Guard: montanha VENCEU em 3 min às 18:21 (grupo 2: Nv 72/72) · baú espada, pocao x3, runa_epica
+  raid chama: Chifre-de-Ferro Nv 48, até 7 bots querendo, 5 no encontro, BOSS CAIU
+  raid geada: Garra do Abismo Nv 62, até 7 bots querendo, 5 no encontro, BOSS CAIU
+  quedas: chama 109 guerra/0 monstro/0 dungeon, matou 47 · geada 52 guerra/0 monstro/0 dungeon, matou 99 · chama2 97 guerra/0 monstro/0 dungeon, matou 75 · geada2 77 guerra/0 monstro/0 dungeon, matou 144 · geada3 43 guerra/0 monstro/0 dungeon, matou 74 · chama3 105 guerra/0 monstro/2 dungeon, matou 48 · keingeam 6 guerra/5 monstro/2 dungeon, matou 2
+  packs: chama3 23 (27426 ouro) · chama2 23 (32349 ouro) · geada 18 (73731 ouro) · chama 23 (43941 ouro) · geada3 20 (71042 ouro) · geada2 18 (103125 ouro) · roubados na mão 11 · carrinhos quebrados 0
+  árvores: geada2@juncal 10, chama3@clareira 12, chama2@clareira 8, geada3@juncal 8, chama@clareira 12, keingeam@clareira 11, geada@juncal 21
+  planador (s até agora): {}
+  alarmes 2026-11-19: 14 {"carrinho_vazio":1,"bot_item_sumiu":1,"bot_preso":8,"ordem_sem_progresso":2,"recurso_nao_achado":1,"caravana_parada":1}
+  Keingeam: Nv 56, 417 ouro, jogou 8.4 h, clã {"nivel":2,"cofre":4990,"recrutas":1,"pedeOuro":12000,"pede":[{"m":"lenha","n":200,"bau":0,"mochila":54},{"m":"barra_ferro","n":60,"bau":1,"mochila":0},{"m":"couro","n":20,"bau":315,"mochila":50}]}, Era 2, fez {"diaria":25,"reputacao":7,"reputacaoFalhou":1,"guilda":5}, parado 2x [{"h":"02:58","x":-40,"z":-8,"missao":null,"dg":false,"boss":false,"obra":null,"noAlvo":null,"rota":false,"junto":false},{"h":"09:01","x":1,"z":-5,"missao":null,"dg":false,"boss":false,"obra":null,"noAlvo":null,"rota":false,"junto":false}]
+  meta: Frost Wolves Nv 3, 0% Lendário · Flame Guard Nv 2, 0% Lendário · Gray Blades Nv 2, 0% Lendário · Ice Ravens Nv 2, 0% Lendário · Sons of the Forge Nv 2, 0% Lendário · Crimson Embers Nv 2, 6% Lendário
