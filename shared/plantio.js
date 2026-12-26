@@ -221,12 +221,34 @@ export const Plantio = {
     // árvore da cidade é só do clã (André 2026-12-26): o jogador dono da cidade corta; o bot do clã, só com ordem de lenha do
     // líder (regra-bot.js ordemDeLenhaBot)
     if (P.lote?.startsWith('cid:')) {
-      const meu = (!j.bot && P.dono === (j.conta || j.id)) || baseDoClaDe(this, j)?.k === P.lote.slice(4), x = meu && j.bot && this.amigoIaDe?.(j);
+      const meu = this.arvoreDoMeuCla(j, P), x = meu && j.bot && this.amigoIaDe?.(j);
       return meu && (!j.bot || (x && ordemDeLenhaBot(x))) ? '' : 'Essa árvore é do clã desta cidade';
     }
     if (P.lote && P.dono !== (j.conta || j.id)) return 'Essa árvore é do dono do terreno';
     return '';
   },
+  // tirar do lugar a árvore que ainda cresce (André 2026-12-26: "remover árvore antes do tempo caso ela esteja em algum lugar
+  // inapropriado"): vale em qualquer lugar, de qualquer dono; na cidade, só o clã dela. Não devolve semente, lenha nem XP e
+  // gasta mais vigor que plantar (PLANTIO.remover), "pra ninguém ficar de maldade". Bot não usa.
+  removerArvore(id, m) {
+    const j = this.jogadores.get(id); if (!j || j.bot || j.criando || j.morto || !m) return;
+    const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
+    const P = this.plantadas.get(m.no), T = P && AP[P.s]; if (!T) return;
+    if (j.esc || !j.chao || j.veiculo) return aviso('Fique no chão para remover a árvore');
+    const no = this.coletaveis.get(P.id);
+    if (Math.hypot(P.x - j.x, P.z - j.z) > PLANTIO.perto || (no?.y != null && Math.abs((j.y || 0) - no.y) > 2.5)) return aviso('Chegue mais perto');
+    if (this.adultaEm(P) <= this.agoraMs()) return aviso('Essa árvore já cresceu: corte com o machado');
+    if (P.lote?.startsWith('cid:')) { if (!this.arvoreDoMeuCla(j, P)) return aviso('Essa árvore é do clã desta cidade'); }
+    else if (P.lote && P.dono !== (j.conta || j.id)) return aviso('Essa árvore é do dono do terreno');
+    if (!gastarVigor(j.prog, PLANTIO.remover)) return aviso(`Sem vigor: remover a árvore gasta ${PLANTIO.remover}`);
+    if (j.montado) j.montado = null;
+    this.tirarPlantada(P.id);
+    this.evento({ t: 'plantou', para: id, s: P.s, x: P.x, z: P.z }); // a mesma terra mexida e o som de plantar
+    aviso(`${T.nome} removida`);
+    this.avisarProg(j);
+  },
+  // a árvore da cidade (lote 'cid:...') é do clã de j?
+  arvoreDoMeuCla(j, P) { return (!j.bot && P.dono === (j.conta || j.id)) || baseDoClaDe(this, j)?.k === P.lote.slice(4); },
   // última machadada numa árvore plantada: o resto da lenha e o que o tipo dá; ela some e o quadrado fica livre
   cortouPlantada(j, no, por) {
     const P = this.plantadas.get(no.id); if (!P) return;

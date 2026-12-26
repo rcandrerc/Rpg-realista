@@ -5704,6 +5704,7 @@
   "xp": 3,
   "len": 3,
   "vigor": 1,
+  "remover": 5,
   "fases": [
    0.4,
    1

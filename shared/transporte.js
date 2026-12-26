@@ -17,6 +17,7 @@ import { dentroDoMapa } from './mapa.js';
 import { terraNoPonto } from './terra-nova.js';
 import { foraDaGrade } from './simulacao.js'; // o navio destravado não sai da grade do mundo (o mar fica fora do mapa andável)
 import { motivoLibera, zonaFechadaEm } from './historia.js'; // progressão (André 2026-11-10)
+import { raioCidade } from './cidade.js'; // até onde vai a terra da cidade (o palete da beira)
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const PIER_SEM_CARRINHO = 'Carrinho não entra no cais: deixe ele em terra, antes dos frades, e vá a pé até o navio.';
@@ -400,7 +401,7 @@ export const Transporte = {
       if (j.veiculo === 'carrinho') return aviso('Desça do carrinho primeiro');
       const g = this.packsChao.find((o) => o.g === m.g); if (!g || Math.hypot(g.x - j.x, g.z - j.z) > (g.fica ? PALETE.janela : PR.pegar + 0.5)) return; // palete: pela janela dele, de perto do grupo
       if (!this.podePegarPack(j, g)) return aviso('Esse pack está no palete de outro clã: só o clã dono pega');
-      if (!g.fica && naBaseSegura(g.x, g.z) && (g.ra || 'chama') !== this.racaDe(j)) return aviso('Esse pack está dentro de uma cidade: a outra raça não pega');
+      // largado fora do palete qualquer um pega, até dentro da cidade (André 2026-12-26: "pode pegar até outro clã inimigo")
       this.packsChao.splice(this.packsChao.indexOf(g), 1);
       p.pack = packValido(g); j.montado = null;
       // pack da outra raça (caiu de um bot da emboscada ou de um inimigo): roubado, paga mais; o seu de volta não é
@@ -456,8 +457,8 @@ export const Transporte = {
   // construir), fora do limite MAX_CHAO. Pack no palete não some (nem pelo tempo, nem no reinício: tabela mundo 'packs_base'); qualquer um
   // que chegar pega (a base não é zona segura). Palete desmontado: o que estava em cima vira pack comum (30 min).
   naTerraCla(x, z) {
-    const R = CLA.base.pegada;
-    for (const B of Object.values(this.basesCla || {})) if (Math.abs(B.x - x) < R && Math.abs(B.z - z) < R && Math.hypot(B.x - x, B.z - z) < R) return B.k;
+    // a terra da cidade grande passa da pegada antiga (44 m): o palete da beira também guarda (2026-12-26)
+    for (const B of Object.values(this.basesCla || {})) { const R = Math.max(CLA.base.pegada, B.cidade ? raioCidade(B) : 0); if (Math.abs(B.x - x) < R && Math.abs(B.z - z) < R && Math.hypot(B.x - x, B.z - z) < R) return B.k; }
     return null;
   },
   // a chave da base do clã de j ('j' + conta do líder ou 'n' + id do clã bot): o líder (jogador ou bot) e os recrutas
