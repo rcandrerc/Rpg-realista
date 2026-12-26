@@ -6,11 +6,10 @@ O servidor da Oracle confere esse endereço (e o balde) a cada 5 minutos e, se a
 assinado e reinicia sozinho (`server/atualizar.js`). O antigo timer `rpg-atualizar`, que baixava o servidor aberto como
 root, saiu (remoção aprovada pelo Presidente em 2026-11-19); numa máquina antiga, desligue com
 `sudo systemctl disable --now rpg-atualizar.timer`.
-Ou seja: depois de instalada, todo merge na `main` chega no servidor sem mexer na máquina. Desde 2026-11-21 (André) o
-pacote novo **não reinicia** o servidor: ele espera e instala no próximo reinício fixo (05h ou 14h de Brasília), um
-reinício só, com o pacote mais novo daquele momento. Só `[servidor urgente]` e `[furar bloqueio]` instalam na hora.
-Para o servidor pegar a main agora (pedido do André): rode o pages.yml à mão com **Servidor instala agora**
-(`servidor_agora`), ou ponha `[servidor urgente]` no título do PR (publica na hora, mesmo com `shared/` mudado).
+Ou seja: depois de instalada, todo merge na `main` chega no servidor sem mexer na máquina. **Atualização é sempre na hora**
+(André 2026-11-22 e 2026-12-26): até 5 min depois de publicado, o servidor avisa na tela, instala e reinicia. Não existe
+horário de instalação; os reinícios fixos das 05h e 14h são só limpeza. Esperar, só quando o André pedir naquele caso.
+Para publicar de novo a main: rode o pages.yml à mão com `servidor_agora`.
 
 ## Código do servidor trancado (André 2026-11-03)
 
@@ -55,24 +54,6 @@ Esse endereço vai em `SERVIDOR_PARA_PAGES` (`client/src/rede.js`).
    - `http://localhost:5173` e `http://localhost` (para testes)
 6. Não precisa de URI de redirecionamento. Clique em **Criar** e copie o **ID do cliente** (termina em `.apps.googleusercontent.com`).
 7. Esse ID vai em `GOOGLE_CLIENT_ID` (`shared/conta.js`). Ele é público; o segredo do cliente não é usado.
-
-## Janela de instalação (plano de lançamento v3)
-
-O servidor novo só instala em hora marcada (Brasília): 05h–07h e 14h–15h. Na 1ª semana depois do lançamento
-(19/12 20h a 26/12 20h), só 05h–07h. De 19/12 18h a 20/12 02h nada instala. Dentro da janela, quem instala é o
-reinício fixo das 05h e 14h (`instalaAgora` e `podeInstalar` em `server/atualizar.js`); publicar não reinicia.
-Conserto urgente: ponha `[servidor urgente]` no título do PR; o pacote sai marcado (campo assinado) e instala na hora,
-menos no bloqueio do lançamento. Para furar o bloqueio (conserto que impede os amigos de entrar ou jogar), só com o OK do
-Presidente escrito no PR: `[furar bloqueio]` no título. Servidor de teste (reserva, robôs): `JANELA_LIVRE=1` no ambiente instala sempre.
-
-## Cliente espera a janela (Presidente 2026-11-19, opção B)
-
-Se algo em `shared/` mudou desde o commit que está no ar (`publicado.txt` no balde), o site inteiro (cliente e servidor,
-Pages e balde) não publica no merge: o disparo agendado do pages.yml publica às 04:40 e 13:40 de Brasília, uns 20 min
-antes do reinício fixo das 05h e 14h, e o servidor instala junto. Merge sem `shared/` publica na hora (se não houver
-`shared/` esperando). Na 1ª semana do lançamento só o das 04:40; no bloqueio do lançamento, nada (salvo
-`[furar bloqueio]`). Emergência: rode o pages.yml à mão com "Publicar agora mesmo". Ver
-`ferramentas/atualizacao/janela-publicar.mjs`.
 
 ## Voltar as contas para uma cópia
 

@@ -7,19 +7,19 @@ on:
     branches: [main]
     # mudança só no app Godot: o apk.yml gera o pacote e chama este workflow sozinho no fim; texto não muda o site
     paths-ignore: ['godot-prototipo/**', '**/*.md']
-  # Cliente espera a janela: publica o que mexeu em shared/ às 04:40 e 13:40 de Brasília (07:40 e 16:40 UTC), uns 20 min
-  # antes do reinício fixo das 05h e 14h (o pacote do servidor instala junto). Ver janela-publicar.mjs.
+  # Atualização é sempre na hora (André): o merge publica cliente e servidor. Este agendado (07:40 e 16:40 UTC) é só rede
+  # de segurança: publica se algum merge ficou para trás. Ver janela-publicar.mjs.
   schedule:
     - cron: '40 7 * * *'
     - cron: '40 16 * * *'
   workflow_dispatch:
     inputs:
       publicar_agora:
-        description: 'Publicar agora mesmo com shared/ mudado (fora da janela: cliente e servidor podem ficar com regras diferentes até o servidor instalar)'
+        description: 'Publicar agora mesmo (o merge já publica sozinho; serve para repetir)'
         type: boolean
         default: false
       servidor_agora:
-        description: 'Servidor instala agora (André 2026-11-21): publica na hora e o pacote sai urgente; o servidor reinicia uma vez com a main mais nova, sem esperar 05h/14h'
+        description: 'Publicar de novo o servidor da main (o merge já faz isso sozinho; o servidor instala em até 5 min)'
         type: boolean
         default: false
       abrir_servidor:
@@ -73,8 +73,7 @@ jobs:
             echo "pular=true" >> "$GITHUB_OUTPUT"
           fi
 
-  # Cliente espera a janela (Presidente 2026-11-19): shared/ mudou desde o que está no ar = só publica no disparo
-  # agendado (04:40 e 13:40 de Brasília). Ver ferramentas/atualizacao/janela-publicar.mjs.
+  # Decide se publica: sempre na hora; só o agendado sem nada novo não republica. Ver ferramentas/atualizacao/janela-publicar.mjs.
   janela:
     needs: fila
     if: always() && needs.fila.outputs.pular != 'true'
@@ -117,7 +116,7 @@ jobs:
       - run: bash ferramentas/servidor/empacotar.sh # o servidor sai junto; a máquina da Oracle se atualiza a partir daqui
         env:
           ABRIR_SERVIDOR: ${{ inputs.abrir_servidor && '1' || '0' }}
-          URGENTE: ${{ inputs.servidor_agora && '1' || '' }} # servidor_agora: pacote urgente (instala na hora, menos no bloqueio do lançamento)
+          URGENTE: ${{ inputs.servidor_agora && '1' || '' }} # todo pacote já sai para instalar na hora (empacotar.sh)
           CRIAR_CHAVE_ASSINATURA: ${{ inputs.criar_chave_assinatura && '1' || '0' }}
           GEMINI_CHAVE: ${{ secrets.GEMINI_CHAVE }} # IA de teste do Keingeam (desligada de fábrica): só dentro do pacote trancado
           GROQ_CHAVE: ${{ secrets.GROQ_CHAVE }}
