@@ -4153,8 +4153,8 @@ export const VILAS_MUNDO = [
   for (const t of MAPA_CLAREIRA.mata) {
     if (!t.mundo) continue;
     for (const V of VILAS_MUNDO) {
-      const d = Math.hypot(t.x - V.x, t.z - V.z), R = (V.raioMata ?? V.raio) + 3;
-      if (d >= R) continue;
+      const R = (V.raioMata ?? V.raio) + 3; if (Math.abs(t.x - V.x) >= R || Math.abs(t.z - V.z) >= R) continue; // longe num eixo: sem a raiz
+      const d = Math.hypot(t.x - V.x, t.z - V.z); if (d >= R) continue;
       const ux = d ? (t.x - V.x) / d : 1, uz = d ? (t.z - V.z) / d : 0;
       let r = R + (d % 3);
       while (r < R + 14 && (naEstrada(V.x + ux * r, V.z + uz * r) || VILAS_MUNDO.some((W) => W !== V && Math.hypot(V.x + ux * r - W.x, V.z + uz * r - W.z) < (W.raioMata ?? W.raio) + 3))) r += 2;

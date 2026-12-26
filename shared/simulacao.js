@@ -999,25 +999,33 @@ export class Simulacao {
   posInimigos() {
     let Q = this._posInim; const L = this.inimigos;
     if (!Q || Q.L !== L || Q.l.length !== L.length) {
-      // a do passo passado serve de base (25/12): quase nenhum monstro anda, então só quem mudou de lugar é regravado e só quem
-      // mudou de célula sai de uma lista e entra na outra, em ordem. Lista de monstros diferente: do zero
-      const V = this._basInim, n = L.length;
-      let igual = !!V && V.l.length === n; if (igual) { const l = V.l; for (let i = 0; i < n; i++) if (l[i] !== L[i]) { igual = false; break; } }
-      const B = igual ? V : { l: L.slice(), xz: new Float64Array(n * 2).fill(NaN), pg: new Uint8Array(n), ck: new Float64Array(n).fill(NaN), cel: new Map() };
-      const { l, xz, pg, ck, cel } = B, pgl = []; // cel: grade de CEL_INIM m com os índices (em ordem) dos monstros de cada célula; pgl: os com perigo (pg)
-      for (let i = 0; i < n; i++) {
-        const o = l[i], x = o.x, z = o.z; if (o.perigo) { pg[i] = 1; pgl.push(i); } else pg[i] = 0;
-        if (x === xz[2 * i] && z === xz[2 * i + 1]) continue;
-        xz[2 * i] = x; xz[2 * i + 1] = z;
-        const k = Math.floor(x / CEL_INIM) * 65536 + Math.floor(z / CEL_INIM); if (k === ck[i]) continue;
-        const v = cel.get(ck[i]); if (v) { if (v.length === 1) cel.delete(ck[i]); else v.splice(v.indexOf(i), 1); }
-        ck[i] = k; const c = cel.get(k);
-        if (!c) cel.set(k, [i]); else if (c[c.length - 1] < i) c.push(i); else c.splice(c.findIndex((q) => q > i), 0, i);
-      }
-      this._basInim = B;
+      const { l, xz, pg, cel, pgl } = this.baseInimigos();
       Q = this._posInim = { L, l, xz, pg, cel, pgl };
     }
     return Q;
+  }
+  // a base das duas cópias (posInimigos e posMobs), em dia com a lista de agora
+  baseInimigos() {
+    const L = this.inimigos;
+    // a do passo passado serve de base (25/12): quase nenhum monstro anda, então só quem mudou de lugar é regravado e só quem
+    // mudou de célula sai de uma lista e entra na outra, em ordem. Lista de monstros diferente: do zero
+    const V = this._basInim, n = L.length;
+    let igual = !!V && V.l.length === n; if (igual) { const l = V.l; for (let i = 0; i < n; i++) if (l[i] !== L[i]) { igual = false; break; } }
+    const B = igual ? V : { l: L.slice(), xz: new Float64Array(n * 2).fill(NaN), pg: new Uint8Array(n), ck: new Float64Array(n).fill(NaN), cel: new Map() };
+    const { l, xz, pg, ck, cel } = B, pgl = []; // cel: grade de CEL_INIM m com os índices (em ordem) dos monstros de cada célula; pgl: os com perigo (pg)
+    for (let i = 0; i < n; i++) {
+      const o = l[i], x = o.x, z = o.z; if (o.perigo) { pg[i] = 1; pgl.push(i); } else pg[i] = 0;
+      if (x !== xz[2 * i] || z !== xz[2 * i + 1]) this.andouNaBase(B, i, x, z);
+    }
+    B.pgl = pgl; return this._basInim = B;
+  }
+  andouNaBase(B, i, x, z) {
+    const { xz, ck, cel } = B;
+    xz[2 * i] = x; xz[2 * i + 1] = z;
+    const k = Math.floor(x / CEL_INIM) * 65536 + Math.floor(z / CEL_INIM); if (k === ck[i]) return;
+    const v = cel.get(ck[i]); if (v) { if (v.length === 1) cel.delete(ck[i]); else v.splice(v.indexOf(i), 1); }
+    ck[i] = k; const c = cel.get(k);
+    if (!c) cel.set(k, [i]); else if (c[c.length - 1] < i) c.push(i); else c.splice(c.findIndex((q) => q > i), 0, i);
   }
   // os índices, em ordem, dos monstros da cópia Q (posInimigos) nas células a até r m de (x, z); null = raio grande demais, olhe a
   // lista inteira. Uma célula só (quase sempre) devolve a lista dela, sem copiar
@@ -5083,11 +5091,14 @@ export class Simulacao {
       if (d < m && d > 0) { const dx = c.x - o.x, dz = c.z - o.z; c.x = o.x + dx / d * m; c.z = o.z + dz / d * m; }
     };
     for (const o of this.jogadores.values()) um(o);
-    if (this._janelaInim && c.tipo === 'jogador') { // bots pensando e jogadores andando (passo): o longe dos monstros lido da cópia compacta (posInimigos)
+    // bots pensando e jogadores andando (passo): o longe dos monstros lido da cópia compacta (posInimigos); no laço dos monstros,
+    // da posMobs, em dia com cada um que já andou
+    const Q = this._janelaInim && c.tipo === 'jogador' ? this.posInimigos() : this._janelaMob ? this.posMobs() : null;
+    if (Q) {
       // o x e o z de quem anda numa variável (ler c.x a cada monstro custava metade do laço: cada corpo de jogador tem o seu
       // formato), lidos de novo depois de cada esbarrão (só o um() empurra), como se lesse c.x a cada volta
       // só os das células em volta (25/12), na mesma ordem; empurrado para mais de 2 m de onde estava, o resto da lista inteira
-      const Q = this.posInimigos(), l = Q.l, xz = Q.xz, x0 = c.x, z0 = c.z;
+      const l = Q.l, xz = Q.xz, x0 = c.x, z0 = c.z;
       let cx = x0, cz = z0;
       const V = this.celulasInim(Q, x0, z0, M + 2);
       for (let v = 0, i = 0; ; v++, i++) {
@@ -5097,14 +5108,6 @@ export class Simulacao {
         um(l[i]); cx = c.x; cz = c.z;
         if (V && !(Math.abs(cx - x0) <= 2 && Math.abs(cz - z0) <= 2)) { for (let n = i + 1; n < l.length; n++) { const o = l[n]; if (Math.abs(c.x - o.x) <= M && Math.abs(c.z - o.z) <= M) um(o); } break; }
       }
-    } else if (this._janelaMob) { // no laço dos monstros (passo): o longe lido da cópia (posMobs), em dia com cada um que já andou
-      const Q = this.posMobs(), l = Q.l, xz = Q.xz;
-      let cx = c.x, cz = c.z;
-      for (let i = 0, k = 0; i < l.length; i++, k += 2) {
-        const ex = cx - xz[k]; if (ex > M || ex < -M) continue;
-        const ez = cz - xz[k + 1]; if (ez > M || ez < -M) continue;
-        um(l[i]); cx = c.x; cz = c.z;
-      }
     } else for (const o of this.inimigos) um(o);
   }
   // o x e o z de cada monstro lado a lado, para o esbarrão entre monstros (25/12: com 3 grupos por campo são ~1.700, e cada
@@ -5113,9 +5116,7 @@ export class Simulacao {
   posMobs() {
     let Q = this._posMob; const L = this.inimigos;
     if (!Q || Q.L !== L || Q.l.length !== L.length) {
-      const l = L.slice(), xz = new Float64Array(l.length * 2);
-      for (let i = 0; i < l.length; i++) { xz[2 * i] = l[i].x; xz[2 * i + 1] = l[i].z; }
-      Q = this._posMob = { L, l, xz };
+      const B = this.baseInimigos(); Q = this._posMob = { L, l: B.l, xz: B.xz, cel: B.cel, B }; // com as células (26/12): cada um que anda só olha quem está em volta
     }
     return Q;
   }
@@ -5419,7 +5420,7 @@ export class Simulacao {
       try { this.passoInimigo(e, dt); } finally { this._janelaPos = this._janelaMob = false; }
       if (!comum) this._posJog = null;
       if (!comum || TIPOS_INIMIGO[e.tipo]?.skills) this._posMob = null;
-      else if (this._posMob) { const Q = this._posMob; if (Q.l[im] === e) { Q.xz[2 * im] = e.x; Q.xz[2 * im + 1] = e.z; } else this._posMob = null; }
+      else if (this._posMob) { const Q = this._posMob; if (Q.l[im] === e) { if (Q.xz[2 * im] !== e.x || Q.xz[2 * im + 1] !== e.z) this.andouNaBase(Q.B, im, e.x, e.z); } else this._posMob = null; }
       Z.l[im] = comum && e.quietoT === T ? e : null; Z.x[im] = e.x; Z.z[im] = e.z; Z.cel[im] = Z.l[im] ? celJog(e.x, e.z) : 0;
       im++;
     }
