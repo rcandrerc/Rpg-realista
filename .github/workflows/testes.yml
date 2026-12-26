@@ -62,6 +62,7 @@ jobs:
         fatia: ${{ fromJSON(github.event.repository.private && '[1]' || '[1,2,3,4,5,6,7,8,9,10,11,12,13,14]') }}
     env:
       TOTAL: ${{ github.event.repository.private && 1 || 14 }}
+      SO_MUDADO: ${{ github.event.repository.private && vars.TESTES_RELACIONADOS == 'sim' }}
       DUNGEON_CLA: desligada # a dungeon diária dos clãs bot (9h-20h de Brasília) não roda nos outros testes; dungeon-cla-bots.mjs liga
       RAID_BOSS: desligada # a raid diária dos bots (20h-22h de Brasília) não roda nos outros testes; raid-boss-bots.mjs liga
       # 24/12 (André: "rodando em 5 minutos no máximo"): cada teste montava o mundo grande de novo ao abrir (12-30 s, mais da
@@ -89,6 +90,12 @@ jobs:
         run: |
           mkdir -p /tmp/t
           node ferramentas/ci/fatiar.mjs "$TOTAL" "$(( ${{ matrix.fatia }} - 1 ))" > /tmp/t/_lista
+          # Só com o repositório fechado e a variável TESTES_RELACIONADOS=sim (André 26/12: antes do update só o que mudou e o
+          # que depende dele; o resto no fundo, testes-fundo.yml). Sem cobertura guardada ou com erro: todos, como sempre.
+          if [ "$SO_MUDADO" = true ]; then
+            git fetch -q --unshallow origin || true; git fetch -q origin main
+            if node ferramentas/ci/relacionados.mjs "$(git merge-base origin/main HEAD)" HEAD --cobertura "$HOME/.aethra/fundo/cobertura" --max 30 > /tmp/t/_so; then mv /tmp/t/_so /tmp/t/_lista; fi
+          fi
           # 900 s por teste (24/12): passo-mais-leve leva 364-450 s sozinho e passava de 600 s com 4 em paralelo numa máquina lenta
           xargs -P 4 -I{} sh -c 'n=$(basename {} .mjs); s=$(date +%s); timeout 900 node {} > /tmp/t/$n.log 2>&1 || echo {} >> /tmp/t/_falhou1; echo "$(( $(date +%s) - s )) $n" >> /tmp/t/_tempos' < /tmp/t/_lista
           echo "Mais lentos desta fatia (segundos):"; sort -rn /tmp/t/_tempos | head -n 8

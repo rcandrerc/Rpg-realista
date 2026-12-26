@@ -97,6 +97,13 @@ Mobs, Cecília e Dário rodam no servidor do jogo (outra máquina) e não usam o
   na linha; o André aperta Enter). A instalação pesa na máquina e o PC na nuvem pode cair um instante; se o Bastion
   `vagastemp` sobrar, apague: `oci bastion bastion list -c "$OCI_TENANCY" --all` e `oci bastion bastion delete`.
 
+## Só o que mudou antes do update, o resto no fundo (26/12, desligado até fechar o repositório)
+
+Com o repositório privado e a variável `TESTES_RELACIONADOS=sim`, a verificação do PR roda só os testes do que mudou e do
+que depende dele (até 30 s cada; `ferramentas/ci/relacionados.mjs`), e todos rodam depois do merge no `testes-fundo.yml`.
+Para ligar: 1) instalar a vaga do fundo uma vez, como as outras (`VAGAS=fundo`); 2) variáveis `RUNNER_FUNDO=aethra-fundo` e
+`TESTES_RELACIONADOS=sim`; 3) rodar o `testes-fundo.yml` uma vez à mão, para gravar a cobertura (sem ela roda tudo).
+
 ## Vaga só da atualização e fila por job (2026-11-18)
 
 Medindo o #649 vimos dois gargalos do repositório privado:

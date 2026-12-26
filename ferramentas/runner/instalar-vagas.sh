@@ -17,7 +17,7 @@
 # RUNNER_ROBO=aethra-robo. Sem RUNNER_TESTES os testes usam o runner dos builds; sem RUNNER_ROBO os robôs não rodam
 # com o repositório privado (para não gastar cota).
 #
-# FREIOS: CPUWeight atualização 40 > build 20 > testes 10 > robôs 5 > PC na nuvem 2;
+# FREIOS: CPUWeight atualização 40 > build 20 > testes 10 > robôs 5 > PC na nuvem 2 > testes no fundo 1;
 # memória máxima de 3 GB por vaga de teste/robô e 4 GB na da atualização (a máquina tem 12 GB + 4 GB de swap).
 set -euo pipefail
 
@@ -85,6 +85,7 @@ CONF
 echo "== 2/3 Vagas =="
 vaga testes aethra-testes 10
 vaga robo aethra-robo 5
+vaga fundo aethra-fundo 1   # todos os testes depois do update (testes-fundo.yml; 26/12): só instala pedindo, VAGAS=fundo
 vaga atualizacao aethra-atualizacao 40 0 4G godot
 vaga atualizacao2 aethra-atualizacao 40 0 4G godot  # 2ª vaga: o job site espera o pacote ocupando uma vaga
 
