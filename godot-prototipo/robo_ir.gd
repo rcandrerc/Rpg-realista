@@ -17,6 +17,7 @@ const CIDADES_MAX := 6
 const DE_VERDADE_S := 260.0 # s guardados no fim para a viagem com o servidor
 const LONGE := 60.0 # m: pulo maior que isto espera o mundo montar
 const DestinoPrevio = preload("res://destino_previo.gd")
+const Mato = preload("res://mato.gd")
 
 var m
 var dur := 600.0
@@ -124,13 +125,26 @@ func _por(p: Vector3) -> void:
 func _montar_fila() -> void:
 	var pontes := _viagens_pontes()
 	var cidades := _viagens_cidades()
+	var fazenda := _viagens_fazenda()
 	# uma ponte, uma cidade, uma ponte...: se o tempo acabar, sobrou um pouco de cada
 	while not pontes.is_empty() or not cidades.is_empty():
 		if not pontes.is_empty():
 			fila.append_array(pontes.pop_front())
 		if not cidades.is_empty():
 			fila.append_array(cidades.pop_front())
+		fila.append_array(fazenda) # logo depois da primeira cidade
+		fazenda = []
 	print("CELULAR ir: %d viagens na lista" % fila.size())
+
+# a pé de um lado ao outro da primeira fazenda pública e montado de volta em cruz: mede o chão dela (flores e terra arada)
+func _viagens_fazenda() -> Array:
+	var r: Array = []
+	for f: Vector3 in Mato.fazendas(m.P.dados).slice(0, 1):
+		var c := Vector2(f.x, f.y)
+		for k in 2:
+			var d := Vector2.from_angle(k * PI / 2.0) * f.z * 0.6
+			r.append({"tipo": "fazenda", "nome": "fazenda pública", "modo": ["pe", "montado"][k], "de": c - d, "ate": _livre_perto(c + d, 1.3)})
+	return r
 
 # de um lado ao outro de cada ponte, a 20-60 m dela (as mesmas de ferramentas/rota/rio-ponte.gd)
 func _viagens_pontes() -> Array:
@@ -316,11 +330,11 @@ func _andando(dt: float) -> void:
 		if v.modo == "carrinho" and v.tipo == "cidade" and not m.rota.ativo and m.rota.cid != null and not m.rota.cid.caminho(p, v.ate).chega:
 			puladas += 1
 			erro = "pulada: o carrinho não cabe até lá"
-	elif v.tipo != "cidade" and not _ponte:
+	elif not v.tipo in ["cidade", "fazenda"] and not _ponte:
 		erro = "chegou sem passar pela ponte"
 	if erro == "" and m.rota.ativo:
 		erro = "ficou dando voltas em cima do destino"
-	if v.tipo != "cidade" and _molhado > 0.2:
+	if not v.tipo in ["cidade", "fazenda"] and _molhado > 0.2:
 		erro += " %.1f s na água" % _molhado
 	if not solto:
 		corrigidas = m.online.corr_seq - _corr
