@@ -101,6 +101,7 @@ Mobs, Cecília e Dário rodam no servidor do jogo (outra máquina) e não usam o
 
 Com o repositório privado e a variável `TESTES_RELACIONADOS=sim`, a verificação do PR roda só os testes do que mudou e do
 que depende dele (até 30 s cada; `ferramentas/ci/relacionados.mjs`), e todos rodam depois do merge no `testes-fundo.yml`.
+Os testes do app no motor seguem a mesma regra (`testes-godot.mjs --mudou`); o resto roda no `scripts-godot.yml` da main, na vaga do fundo.
 Para ligar: 1) instalar a vaga do fundo uma vez, como as outras (`VAGAS=fundo`); 2) variáveis `RUNNER_FUNDO=aethra-fundo` e
 `TESTES_RELACIONADOS=sim`; 3) rodar o `testes-fundo.yml` uma vez à mão, para gravar a cobertura (sem ela roda tudo).
 

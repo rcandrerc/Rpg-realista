@@ -17,6 +17,7 @@ function avaliar(expr, ref) {
     .replace(/github\.event\.repository\.private/g, 'true')
     .replace(/inputs\.[\w-]+/g, "''")
     .replace(/vars\.\w+/g, "''")
+    .replace(/github\.event_name\b/g, JSON.stringify(ref === 'refs/heads/main' ? 'push' : 'pull_request'))
     .replace(/github\.ref\b/g, JSON.stringify(ref));
   if (/[a-z_]\w*\.\w/i.test(js.replace(/'[^']*'/g, ''))) throw new Error(`expressão que o teste não sabe ler: ${expr}`);
   return Function(`return (${js});`)();

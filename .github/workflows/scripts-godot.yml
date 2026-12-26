@@ -5,10 +5,10 @@ name: Scripts do Godot
 
 on:
   pull_request:
-    paths: ['godot-prototipo/**', 'ferramentas/ci/testes-godot.mjs', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/juntar_atualizacoes.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/solidos_base_areas.gd', 'ferramentas/testes/mapa_perto.gd', 'ferramentas/testes/estradinha_cidade.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/testes/chao_cidade_blocos.gd', 'ferramentas/testes/vilas_aquecer.gd', 'ferramentas/testes/abertura_lisa.gd', 'ferramentas/testes/menu_cla_volta.gd', 'ferramentas/testes/menu_cla_primeira.gd', 'ferramentas/testes/penteado_disco.gd', 'ferramentas/testes/grade_bases_trocadas.gd', 'ferramentas/testes/cidade_viva_passos.gd', 'ferramentas/testes/cidade_aquecer.gd', 'ferramentas/rota/carrinho-parado.gd', 'ferramentas/rota/rio-ponte.gd', 'ferramentas/rota/cidade.gd', 'ferramentas/rota/cidades.mjs', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/*.gd', 'ferramentas/ci/testes-godot.mjs', 'ferramentas/ci/godot-motor.sh', 'ferramentas/rota/carrinho-parado.gd', 'ferramentas/rota/rio-ponte.gd', 'ferramentas/rota/cidade.gd', 'ferramentas/rota/cidades.mjs', '.github/workflows/scripts-godot.yml']
   push:
     branches: [main]
-    paths: ['godot-prototipo/**', 'ferramentas/ci/testes-godot.mjs', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', 'ferramentas/testes/juntar_atualizacoes.gd', 'ferramentas/testes/planador.gd', 'ferramentas/testes/destino_previo.gd', 'ferramentas/testes/bases_perto.gd', 'ferramentas/testes/solidos_base_areas.gd', 'ferramentas/testes/mapa_perto.gd', 'ferramentas/testes/estradinha_cidade.gd', 'ferramentas/testes/lore_preparar.gd', 'ferramentas/testes/lore_previo.gd', 'ferramentas/testes/farm_colher.gd', 'ferramentas/testes/mundo_z.gd', 'ferramentas/testes/veic_frusto.gd', 'ferramentas/testes/lentidao_reenvio.gd', 'ferramentas/testes/plantio_soltar.gd', 'ferramentas/testes/toco_previo.gd', 'ferramentas/testes/terra_fazenda_pedacos.gd', 'ferramentas/testes/chao_cidade_blocos.gd', 'ferramentas/testes/vilas_aquecer.gd', 'ferramentas/testes/abertura_lisa.gd', 'ferramentas/testes/menu_cla_volta.gd', 'ferramentas/testes/menu_cla_primeira.gd', 'ferramentas/testes/penteado_disco.gd', 'ferramentas/testes/grade_bases_trocadas.gd', 'ferramentas/testes/cidade_viva_passos.gd', 'ferramentas/testes/cidade_aquecer.gd', 'ferramentas/rota/carrinho-parado.gd', 'ferramentas/rota/rio-ponte.gd', 'ferramentas/rota/cidade.gd', 'ferramentas/rota/cidades.mjs', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/*.gd', 'ferramentas/ci/testes-godot.mjs', 'ferramentas/ci/godot-motor.sh', 'ferramentas/rota/carrinho-parado.gd', 'ferramentas/rota/rio-ponte.gd', 'ferramentas/rota/cidade.gd', 'ferramentas/rota/cidades.mjs', '.github/workflows/scripts-godot.yml']
   workflow_dispatch:
 
 permissions:
@@ -16,14 +16,17 @@ permissions:
 
 # Push novo no mesmo PR cancela a verificação velha; na main nunca cancela.
 concurrency:
-  group: scripts-godot-${{ github.event.pull_request.number || github.sha }}
+  # repositório fechado com a regra ligada (TESTES_RELACIONADOS=sim): na main é o teste de fundo; o que roda vai até o fim e na
+  # fila fica só a versão mais nova (a concurrency do GitHub já faz assim)
+  group: scripts-godot-${{ github.event.pull_request.number || (github.event.repository.private && vars.TESTES_RELACIONADOS == 'sim' && 'fundo') || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   scripts:
     # Repositório PRIVADO: roda na Oracle (vaga de testes; sem ela, no runner dos builds), sem gastar a cota do GitHub.
     # Público: máquina do GitHub, como antes. Ver ferramentas/runner/LEIAME.md.
-    runs-on: ${{ github.event.repository.private && (vars.RUNNER_TESTES || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
+    # Na main, com a regra ligada, na vaga do fundo: não segura o teste rápido do próximo update.
+    runs-on: ${{ github.event.repository.private && (github.event_name == 'push' && vars.TESTES_RELACIONADOS == 'sim' && vars.RUNNER_FUNDO || vars.RUNNER_TESTES || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
     timeout-minutes: 30
     env:
       GODOT: 4.7.1-stable
@@ -40,10 +43,7 @@ jobs:
           key: godot-import-v2-${{ env.GODOT }}-nada
           restore-keys: godot-import-v2-${{ env.GODOT }}-
       - name: Godot
-        run: |
-          case "$(uname -m)" in aarch64|arm64) PLAT=linux.arm64;; *) PLAT=linux.x86_64;; esac; echo "PLAT=$PLAT" >> $GITHUB_ENV # ARM na Oracle
-          cd /tmp && curl -fsSL --retry 4 --retry-all-errors -o godot.zip https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_${PLAT}.zip && unzip -qo godot.zip
-          echo "GODOT_BIN=/tmp/Godot_v${GODOT}_${PLAT}" >> $GITHUB_ENV
+        run: bash ferramentas/ci/godot-motor.sh # na Oracle o motor fica guardado no disco dela
       - name: Importar o projeto
         run: cd godot-prototipo && timeout 1200 $GODOT_BIN --headless --import > /tmp/import.log 2>&1 || tail -20 /tmp/import.log
       - name: Todo script compila
@@ -57,4 +57,10 @@ jobs:
           fi
       # um por linha em ferramentas/ci/testes-godot.mjs (teste novo entra lá), vários ao mesmo tempo (26/12)
       - name: Testes do app no Godot
-        run: node ferramentas/ci/testes-godot.mjs
+        env:
+          SO_MUDADO: ${{ github.event_name == 'pull_request' && github.event.repository.private && vars.TESTES_RELACIONADOS == 'sim' }}
+        run: |
+          B=""
+          # repositório fechado com a regra ligada (André 26/12): antes do update só os testes do que mudou
+          if [ "$SO_MUDADO" = true ]; then git fetch -q --unshallow origin || true; git fetch -q origin main; B="--mudou $(git merge-base origin/main HEAD)"; fi
+          node ferramentas/ci/testes-godot.mjs $B
