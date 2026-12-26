@@ -11,7 +11,12 @@ import { zonaFechadaEm } from './historia.js';
 const r2 = (n) => Math.round(n * 100) / 100;
 const DIA_MS = 86400000;
 // o dia de Brasília do instante ms ('2026-11-16') e quando ele acaba (ms)
-export const diaDiarias = (ms) => new Date(ms + DIARIAS.fuso * 3600000).toISOString().slice(0, 10);
+let diaN = NaN, diaTxt = ''; // o último dia escrito: cada bot pergunta a cada passo, e o texto só muda à meia-noite
+export const diaDiarias = (ms) => {
+  const t = ms + DIARIAS.fuso * 3600000, n = Math.floor(t / 86400000);
+  if (n !== diaN) { diaTxt = new Date(t).toISOString().slice(0, 10); diaN = n; }
+  return diaTxt;
+};
 export const fimDoDia = (ms) => { const f = DIARIAS.fuso * 3600000; return Math.floor((ms + f) / DIA_MS) * DIA_MS + DIA_MS - f; };
 const DEF = Object.fromEntries(DIARIAS.lista.map((D) => [D.id, D]));
 // o que a diária D paga no nível nv

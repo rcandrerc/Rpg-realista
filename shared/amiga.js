@@ -1100,7 +1100,8 @@ export const Amiga = {
   // vai até o ponto (estrada e lobo de longe, como quando vem até o dono); true = chegou
   // dentro ou a até 6 m de fora do muro de uma base de clã murada
   pertoMuroAmiga(p) {
-    for (const B of Object.values(this.basesCla || {})) { const D = this.basesDesenho?.[B.k]; if (D && Math.abs(p.x - B.x) < D.centro / 2 + 6 && Math.abs(p.z - B.z) < D.centro / 2 + 6 && this.cercadaAmiga(B)) return true; }
+    const S = this.basesDesenho; if (!S) return false;
+    for (const B of Object.values(this.basesCla || {})) { const D = S[B.k]; if (D && Math.abs(p.x - B.x) < D.centro / 2 + 6 && Math.abs(p.z - B.z) < D.centro / 2 + 6 && this.cercadaAmiga(B)) return true; }
     return false;
   },
   irLongeAmiga(j, x, z, dt) {
