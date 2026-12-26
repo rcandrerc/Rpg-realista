@@ -940,8 +940,11 @@ func _soltar_capa() -> void:
 		return
 	if m.menu and m.menu.has_method("preparar_cla") and m.menu.preparar_cla(): # a aba Clã montada atrás da capa (uma vez)
 		return
+	if m.menu and m.menu.has_method("preparar_corpo") and m.menu.preparar_corpo(): # os recrutas para o "Ver menu", um por quadro
+		return
 	esconder_login()
 
+var _corpos_pedidos := false
 var _montado_dif := 0.0 # segundos (contados pelas fotos) com o app e o servidor discordando da montaria
 func meu(j: Dictionary) -> void:
 	var h: Dictionary = m.h
@@ -1575,6 +1578,9 @@ func evento(ev: Dictionary) -> void:
 			if not _cla_pedido and int(m.P.cla.get("sem", 0)) == 1 and m.menu and not (m.criador and m.criador.aberto()):
 				_cla_pedido = true
 				m.menu.abrir("cla")
+			if _cobrindo and not _corpos_pedidos and m.P.cla.get("m") is Array and not m.P.cla.m.is_empty():
+				_corpos_pedidos = true
+				m.rede("cla", {"acao": "corpos"}) # a resposta (claCorpos) é montada atrás da capa (menu.gd preparar_corpo)
 			if m.troca:
 				m.troca.progresso_mudou() # a mochila da janela de troca mostra o que sobrou
 			if m.leilao:
@@ -1840,6 +1846,10 @@ func evento(ev: Dictionary) -> void:
 		"claFicha": # o menu inteiro do recruta, só olhando (menu.gd ver_recruta, André 2026-11-24)
 			if m.menu:
 				m.menu.ver_recruta(ev)
+			return
+		"claCorpos":
+			if m.menu:
+				m.menu.corpos_do_servidor(ev)
 			return
 		"aliados": # aba Aliados da janela do Clã (menu.gd montar_aliados, shared/reputacao.js)
 			if m.menu:

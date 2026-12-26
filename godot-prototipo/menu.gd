@@ -1490,6 +1490,35 @@ func preparar_cla() -> bool:
 	aba = "status"
 	return true
 
+# Os corpos dos recrutas do clã, um por quadro atrás da capa da entrada (online.gd _soltar_capa): o primeiro "Ver menu" de
+# cada um parava 320 a 615 ms no Poco (26/12) com o cabelo encaixado, as texturas do traje e as cores feitos na hora. O
+# corpo montado aqui é jogado fora: o que custa fica guardado (penteado.gd _feitos, lore.gd _materiais, aparencia.gd
+# _tingidos). true = montou um agora (quem chamou espera mais um quadro). O que passar de CORPOS_MS fica para a próxima
+# entrada: a capa nunca espera muito, nem a resposta do servidor (evento claCorpos).
+const CORPOS_MS := 1500.0
+var _corpos_rec: Array = []
+var _corpos_gasto := 0.0
+func corpos_do_servidor(ev: Dictionary) -> void:
+	_corpos_rec = ev.l.filter(func(r): return r is Dictionary and r.get("prog") is Dictionary) if ev.get("l") is Array else []
+
+func preparar_corpo() -> bool:
+	if _corpos_rec.is_empty() or _corpos_gasto >= CORPOS_MS or vendo_recruta():
+		return false
+	var t0 := Time.get_ticks_usec()
+	var r: Dictionary = _corpos_rec.pop_front()
+	var R = Progresso.new()
+	R.prog = r.prog
+	if not (R.prog.get("equip") is Dictionary):
+		R.prog.equip = {}
+	var corpo: Node3D = m.modelo(m.corpo_valido(str(r.get("visual", "ruiva"))) if m.has_method("corpo_valido") else str(r.get("visual", "ruiva")))
+	corpo.visible = false
+	corpo.set_meta("sem_lore", R.prog.get("semLore", false) == true)
+	Armadura.vestir(corpo, R.equip_visivel())
+	Aparencia.aplicar(corpo, Aparencia.valida(r.aparencia, m.P.dados.criador) if r.get("aparencia") is Dictionary else {})
+	corpo.queue_free()
+	_corpos_gasto += (Time.get_ticks_usec() - t0) / 1000.0
+	return true
+
 # rolar a lista arrastando o dedo (em cima de qualquer coisa: linha, botão, texto)
 func _input(ev: InputEvent) -> void:
 	if not aberto() or rolagem == null or menu_ver_aberto(): # menuzinho do filtro por cima: ele rola (rolagem_toque.gd)
