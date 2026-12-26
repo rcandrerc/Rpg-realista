@@ -603,7 +603,7 @@ export class Simulacao {
       c.t -= dt; if (c.t > 0) return;
       c.t = d.passo;
       for (let g = 0; g < (d.grupos || 1); g++) { // cada grupo tem o seu relógio (um campo sem grupos = grupo 0)
-        const dele = c.vagas.filter((vg) => vg.g === g), vivos = dele.filter((vg) => vg.e).length, vaga = dele.find((vg) => !vg.e);
+        let vivos = 0, vaga = null; for (const vg of c.vagas) if (vg.g === g) { if (vg.e) vivos++; else vaga ||= vg; }
         if (!vaga || this.tempo < (c.nxg[g] || 0)) continue;
         c.nxg[g] = this.tempo + (this.nascerNaCaca(c, ci, vaga) ? (vivos < d.n / 2 ? d.rapido : d.normal) : d.rapido);
       }
@@ -5355,9 +5355,11 @@ export class Simulacao {
     this.passoSpots();
     this.passoPacks();
     this.passoVeiculos(); // barco ou navio que foi parar em terra volta para a água (André 2026-11-21)
-    const vencidos = this.timers.filter((t) => t.t <= this.tempo);
-    this.timers = this.timers.filter((t) => t.t > this.tempo);
-    vencidos.forEach((t) => t.fn());
+    if (this.timers.some((t) => !(t.t > this.tempo))) { // quase todo passo não tem nenhum vencido
+      const vencidos = this.timers.filter((t) => t.t <= this.tempo);
+      this.timers = this.timers.filter((t) => t.t > this.tempo);
+      vencidos.forEach((t) => t.fn());
+    }
 
     const agoraMs = Date.now();
     const monstros = this.inimigos.slice(); // a lista de agora: quem nascer aqui só entra no próximo passo
@@ -5410,11 +5412,11 @@ export class Simulacao {
     // bicho de campo quieto (André 2026-12-25: ~1.700 dos ~1.750, a cada passo): no passo inteiro anterior dele não tinha alvo e
     // estava em casa, e nada mudou nele nem chegou ninguém perto; o passo inteiro só correria o ataqueCd e poria a pose de
     // parado, então só isso é feito. Qualquer diferença (apanhou, congelou, andou, alguém na célula): o passo inteiro
-    const Z = this._quietos ||= { l: [], x: [], z: [], cel: [] }, T = this.tempo; let curtos = 0;
+    const Z = this._quietos ||= { l: [], x: [], z: [], cel: [] }, T = this.tempo, parada = A.swordIdle; let curtos = 0;
     if (Z.l.length > this.inimigos.length) for (const k in Z) Z[k].length = this.inimigos.length;
     for (const e of this.inimigos) {
       if (Z.l[im] === e && !(this._posJog || this.posJogadores()).perto[Z.cel[im]] && e.x === Z.x[im] && e.z === Z.z[im]
-        && e.agro === null && !e.morto && !(e.trava > 0) && !(e.parado > T) && !e.ef) { e.ataqueCd -= dt; e.anim = A.swordIdle; curtos++; im++; continue; }
+        && e.agro === null && !e.morto && !(e.trava > 0) && !(e.parado > T) && !e.ef) { if (e.ataqueCd > 0) e.ataqueCd -= dt; if (e.anim !== parada) e.anim = parada; curtos++; im++; continue; }
       const comum = !e.bm;
       this._janelaPos = comum; this._janelaMob = comum && !TIPOS_INIMIGO[e.tipo]?.skills; // quem lança skill pode mexer nos outros
       try { this.passoInimigo(e, dt); } finally { this._janelaPos = this._janelaMob = false; }
@@ -5572,7 +5574,7 @@ export class Simulacao {
     if (b.bm && !alvo && b.atacantes?.size) { let md = Infinity; for (const id of b.atacantes) { const o = this.jogadores.get(id); if (o?.bot && !o.morto && this.naArena(b, o, COMBATE_BOSS.solta) && dist(o, b) < md) { md = dist(o, b); alvo = o; } } }
     if (b.bm) { if (alvo && !this.naArena(b, alvo, COMBATE_BOSS.solta)) alvo = null; if (this.passoBoss(b, alvo, dt)) return; } // boss de mundo: só briga dentro da arena
     if (t?.skills && !b.bm && !b.hc && this.passoTipoSkills(b, t, alvo, dt)) return; // monstro com golpe de longe (Golem de Magma líder)
-    b.ataqueCd -= dt;
+    if (b.ataqueCd > 0) b.ataqueCd -= dt; // já pode bater: não desce mais (26/12: o parado nem é regravado)
     const CI = COMBATE_INIMIGO;
     if (b.vez && (!alvo || alvo.id !== b.vez || dist(alvo, b) > 5)) b.vez = null; // largou a vez de bater
     // no máximo CI.aoMesmoTempo monstros batem no mesmo herói; os outros rodeiam esperando a vez

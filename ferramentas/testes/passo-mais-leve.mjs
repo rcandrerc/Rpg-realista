@@ -133,6 +133,9 @@ import { limites } from '../../shared/cerebro.js';
 const PARTE = (process.env.PASSO_LEVE_PARTE || '1/3').split('/').map(Number);
 const DONO = [-1, 0, 0, 0, -1, 0, 0, 0, 2, 2, 1, 2, 2, 1, 1, 0]; // parte de cada bloco (a partir da 10), pelo tempo de cada um (PARTE_TEMPO no log); -1 = em todas: a 0 e a 4 (9 s) deixam o mundo que as outras usam
 const parte = (n) => process.env.PARTES === 'todas' || DONO[n] === -1 || (DONO[n] ?? n % PARTE[1]) === PARTE[0] - 1;
+// O preparo (as contas 1 a 9 lá embaixo) anda o mundo que os blocos usam, então roda nas três partes; mas as comparações dele só
+// precisam ser feitas uma vez: ficam na parte 1. As outras duas só andam o mundo (26/12: menos ~25 s de processador em cada uma)
+const COMPARA = process.env.PARTES === 'todas' || PARTE[0] === 1;
 let marcaT = performance.now(), marcaN = -1;
 const marcar = (n) => { if (marcaN >= 0 && parte(marcaN)) console.log(`PARTE_TEMPO ${marcaN} ${Math.round(performance.now() - marcaT)} ms`); marcaT = performance.now(); marcaN = n; };
 
@@ -188,12 +191,12 @@ const conferirTerreno = (rot) => {
   for (let k = 0; k < 4000; k++) ver((rnd() - 0.5) * 3000, (rnd() - 0.5) * 3000, ys[k % ys.length]);
   return { n, ruins, tetos, rochas };
 };
-const t1 = conferirTerreno('lista 1');
-ok(t1.ruins === 0 && t1.tetos > 1000 && t1.rochas > 10000, `teto e peça mais alta iguais aos de antes em ${t1.n} pontos (${t1.tetos} debaixo de teto, ${t1.rochas} em cima de peça)`);
+const t1 = COMPARA && conferirTerreno('lista 1');
+if (COMPARA) ok(t1.ruins === 0 && t1.tetos > 1000 && t1.rochas > 10000, `teto e peça mais alta iguais aos de antes em ${t1.n} pontos (${t1.tetos} debaixo de teto, ${t1.rochas} em cima de peça)`);
 // a lista das casas dos jogadores troca (construiu, demoliu): a grade é refeita
 T.porCasasDosJogadores(pecas.slice(40));
-const t2 = conferirTerreno('lista 2');
-ok(t2.ruins === 0 && T.gradeTeto().sempre.length === 0, `casas dos jogadores trocadas: a grade é refeita e continua igual (${t2.n} pontos)`);
+const t2 = COMPARA && conferirTerreno('lista 2');
+if (COMPARA) ok(t2.ruins === 0 && T.gradeTeto().sempre.length === 0, `casas dos jogadores trocadas: a grade é refeita e continua igual (${t2.n} pontos)`);
 T.porCasasDosJogadores([]);
 
 // ---------- 3: maisPerto contra o de antes (o primeiro de inimigosDe com a menor distância abaixo do máximo) ----------
@@ -214,6 +217,7 @@ s.paineis.set(MUNDO_SEMPRE.id, ''); // como o server/index.js ligarMundoSempre, 
 for (const ctx of s.amigosIa) ctx.amigaEntrar(MUNDO_SEMPRE.id, false);
 let nA = 0, ruinsA = 0, achou = 0;
 const conferirAlvos = (rot) => {
+  if (!COMPARA) return;
   for (const c of [...s.jogadores.values(), ...s.inimigos]) for (const max of [3, 14, 22, 45, 5000]) {
     nA++; const a = s.maisPerto(c, max), b = pertoAntes(c, max);
     if (a !== b) { ruinsA++; if (ruinsA < 5) console.error(rot, c.id, max, a?.id, b?.id); }
@@ -303,11 +307,11 @@ for (let i = 0; i < 600; i++) {
   J.forEach((j, k) => { for (const [q, v] of Object.entries(antes[k])) { if (v === undefined) delete j[q]; else j[q] = v; } });
   M.forEach((e, k) => { for (const [q, v] of Object.entries(antesM[k])) { if (v === undefined) delete e[q]; else e[q] = v; } });
 }
-ok(ruinsA === 0 && achou > 1000, `alvo mais perto igual ao de antes em ${nA} perguntas (${achou} com alvo; guerra, time, caverna, duelo e arena)`);
-ok(L5.ruinsL === 0 && L5.listas > 500, `lista de inimigos igual à de antes em ${L5.listas} listas (pela sala e pela janela de cada bot)`);
-ok(L5.ruinsB === 0 && L5.primeiro > 200 && L5.perto > 2000, `primeiroInimigo e inimigoPerto iguais à lista de antes em ${L5.buscas} buscas (${L5.primeiro} primeiros e ${L5.perto} mais perto achados)`);
-ok(L5.ruinsS === 0 && L5.achouS > 50, `alvoSozinhoAmiga igual ao de antes em ${L5.sozinho} perguntas (${L5.achouS} com alvo)`);
-ok(L6.ruins === 0 && L6.mexeu > 1000, `esbarrão entre corpos igual ao de antes em ${L6.n} casos (${L6.mexeu} empurrados; boss e corrida)`);
+if (COMPARA) ok(ruinsA === 0 && achou > 1000, `alvo mais perto igual ao de antes em ${nA} perguntas (${achou} com alvo; guerra, time, caverna, duelo e arena)`);
+if (COMPARA) ok(L5.ruinsL === 0 && L5.listas > 500, `lista de inimigos igual à de antes em ${L5.listas} listas (pela sala e pela janela de cada bot)`);
+if (COMPARA) ok(L5.ruinsB === 0 && L5.primeiro > 200 && L5.perto > 2000, `primeiroInimigo e inimigoPerto iguais à lista de antes em ${L5.buscas} buscas (${L5.primeiro} primeiros e ${L5.perto} mais perto achados)`);
+if (COMPARA) ok(L5.ruinsS === 0 && L5.achouS > 50, `alvoSozinhoAmiga igual ao de antes em ${L5.sozinho} perguntas (${L5.achouS} com alvo)`);
+if (COMPARA) ok(L6.ruins === 0 && L6.mexeu > 1000, `esbarrão entre corpos igual ao de antes em ${L6.n} casos (${L6.mexeu} empurrados; boss e corrida)`);
 
 // ---------- 7: visaoLivre e projBate com os obstáculos da caixa x com a lista inteira (como antes) ----------
 {
@@ -406,7 +410,9 @@ ok(L6.ruins === 0 && L6.mexeu > 1000, `esbarrão entre corpos igual ao de antes 
 const vPreguica = new Visao((id) => s.coletaveis.get(id)), vNaHora = new Visao((id) => s.coletaveis.get(id));
 let msgs = 0, ruinsV = 0, montados = 0, corpos = 0;
 for (let i = 0; i < 300; i++) {
-  const eventos = s.passo(0.05), foto = s.foto(), ids = [...s.jogadores.keys()];
+  const eventos = s.passo(0.05);
+  if (!COMPARA) continue;
+  const foto = s.foto(), ids = [...s.jogadores.keys()];
   const cel = [ids[0], ids[3 % ids.length], ids[(Math.floor(i / 40) * 5) % ids.length], 'ninguem'];
   const c1 = vPreguica.preparar(foto, eventos), c2 = vNaHora.preparar(foto, eventos);
   for (const o of [...c2.jogadores, ...c2.mob.E.map((_, k) => c2.mob.corpo(k))]) if (!o.fora) void (o.id + o.m + o.f); // como antes: todos os corpos na hora
@@ -414,8 +420,8 @@ for (let i = 0; i < 300; i++) {
   for (const o of c1.jogadores) if (!o.fora) { corpos++; if (o._m !== null) montados++; }
   corpos += c1.mob.E.length; for (const o of c1.mob.cs) if (o && o._m !== null) montados++; // monstro: o corpo só existe se alguém precisou (parte 24)
 }
-ok(ruinsV === 0 && msgs === 1200, `envio: as ${msgs} mensagens iguais com o texto montado só quando precisa`);
-ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celular é montado (${montados} de ${corpos})`);
+if (COMPARA) ok(ruinsV === 0 && msgs === 1200, `envio: as ${msgs} mensagens iguais com o texto montado só quando precisa`);
+if (COMPARA) ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celular é montado (${montados} de ${corpos})`);
 
 // ---------- 10: peças sólidas dos terrenos contra a conta de antes (o chão passando por todas as rochas e casas) ----------
 marcar(0);
@@ -1089,13 +1095,13 @@ if (parte(7)) {
     passosM++;
     if (passosM % 600 === 0) for (const mem of memoria.values()) mem.clear();
     const posM = new Map(); for (const j of f.jogadores) posM.set(j.id, j); for (const e of f.inimigos) posM.set(e.id, e);
-    const lv = []; for (const v of f.veios) { const c = onde(v[0]); if (c) lv.push({ id: v[0], x: c.x, z: c.z, k: v[1] + '@' + Math.round(f.tempo + v[2]), s: JSON.stringify(v) }); }
+    const lv = []; for (const v of f.veios) { const c = onde(v[0]); if (c) lv.push({ id: v[0], x: c.x, z: c.z, k: v[1] + '@' + Math.round(f.tempo + v[2]), v }); }
     const idsM = passosM % 20 === 0 ? new Set(lv.map((v) => v.id)) : null;
     for (const id of ids) {
       const a = vN.paraJogador(cN, id), b = vA.paraJogador(cA, id); L17.msgs++;
       let mem = memoria.get(id); if (!mem) memoria.set(id, (mem = new Map()));
       const eu = posM.get(id), esp = eu?.espia ? posM.get(eu.espia) : null, px = esp ? esp.x : eu ? eu.x : 0, pz = esp ? esp.z : eu ? eu.z : 0, esperado = [];
-      for (const v of lv) if ((v.x - px) ** 2 + (v.z - pz) ** 2 <= VISAO.veio ** 2 && mem.get(v.id) !== v.k) { mem.set(v.id, v.k); esperado.push(v.s); }
+      for (const v of lv) if ((v.x - px) ** 2 + (v.z - pz) ** 2 <= VISAO.veio ** 2 && mem.get(v.id) !== v.k) { mem.set(v.id, v.k); esperado.push(JSON.stringify(v.v)); }
       if (idsM) for (const k of [...mem.keys()]) if (!idsM.has(k)) mem.delete(k);
       let veiosA = null; try { veiosA = JSON.stringify(JSON.parse(a).foto.veios); } catch { /* mensagem quebrada: conta como fora da regra */ }
       if (veiosA !== '[' + esperado.join(',') + ']') { L17.ruinsRegra++; if (L17.ruinsRegra < 4) console.error('veios fora da regra no passo', i, id); }
@@ -1908,13 +1914,13 @@ if (parte(13)) {
     passosM++;
     if (passosM % 600 === 0) for (const mem of memoria.values()) mem.clear();
     const posM = new Map(); for (const j of f.jogadores) posM.set(j.id, j);
-    const lv = []; for (const v of f.veios) { const c = onde(v[0]); if (c) lv.push({ id: v[0], x: c.x, z: c.z, k: v[1] + '@' + Math.round(f.tempo + v[2]), s: JSON.stringify(v) }); }
+    const lv = []; for (const v of f.veios) { const c = onde(v[0]); if (c) lv.push({ id: v[0], x: c.x, z: c.z, k: v[1] + '@' + Math.round(f.tempo + v[2]), v }); }
     const idsM = passosM % 20 === 0 ? new Set(lv.map((v) => v.id)) : null;
     for (const id of ids) {
       const a = vG.paraJogador(cG, id), b = vS.paraJogador(cS, id); L23.msgs++;
       let mem = memoria.get(id); if (!mem) memoria.set(id, (mem = new Map()));
       const eu = posM.get(id), esp = eu?.espia ? posM.get(eu.espia) : null, px = esp ? esp.x : eu ? eu.x : 0, pz = esp ? esp.z : eu ? eu.z : 0, esperado = [];
-      for (const v of lv) if ((v.x - px) ** 2 + (v.z - pz) ** 2 <= VISAO.veio ** 2 && mem.get(v.id) !== v.k) { mem.set(v.id, v.k); esperado.push(v.s); }
+      for (const v of lv) if ((v.x - px) ** 2 + (v.z - pz) ** 2 <= VISAO.veio ** 2 && mem.get(v.id) !== v.k) { mem.set(v.id, v.k); esperado.push(JSON.stringify(v.v)); }
       if (idsM) for (const k of [...mem.keys()]) if (!idsM.has(k)) mem.delete(k);
       let veiosA = null; try { veiosA = JSON.stringify(JSON.parse(a).foto.veios); } catch { /* mensagem quebrada: conta como fora da regra */ }
       if (veiosA !== '[' + esperado.join(',') + ']') { L23.ruinsRegra++; if (L23.ruinsRegra < 4) console.error('veios fora da regra no passo', i, id); }
