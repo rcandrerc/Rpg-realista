@@ -10,6 +10,7 @@
 // - guerraAmiga: o cérebro de guerra dos NPCs com jeito de guerra (AMIGA.guerra: Kira, Rufo, Lis e o Dario).
 // - falaGuerra: as falas por peças (FALAS_GUERRA), com memória de cada pessoa e sem repetir as últimas.
 import { GUERRA, RACAS, RACA_PADRAO, TOTENS, ZONA_INICIAL, naZonaInicial, naBaseSegura, FALAS_GUERRA, CHAT, ASSUNTOS_GUERRA, DUPLAS_GUERRA, PACKS, PACK_REGRAS, VEICULOS } from './dados.js';
+import { bonusTitulo } from './progresso.js';
 import { packValido, precoPack, centroNavio, lugarDoVeiculo, acharPonto, fundoAgua } from './transporte.js';
 import { AGUA } from './relevo.js';
 // as falas de guerra do bot: o recruta de clã bot usa as de quem ele imita (falas: 'kira'); os outros, as do próprio id.
@@ -503,8 +504,8 @@ export const Guerra = {
     const M = this.moradiaAmiga(j), pk = j.prog.pack; if (!pk) { j.ia.packRoubo = null; return false; }
     j.montado = null;
     if (Math.hypot(M.x - j.x, M.z - j.z) > 6 && !this.irLongeAmiga(j, M.x, M.z, dt)) return true;
-    const preco = Math.max(1, Math.round(precoPack(pk, M) * (pk.rb ? 1 + GUERRA.roubado : 1)));
-    j.prog.ouro = (j.prog.ouro || 0) + preco; j.prog.pack = null;
+    const preco = Math.max(1, Math.round(precoPack(pk, M, j.prog.prof?.mer, bonusTitulo(j.prog).venda || 0) * (pk.rb ? 1 + GUERRA.roubado : 1)));
+    j.prog.ouro = (j.prog.ouro || 0) + preco; j.prog.pack = null; this.pontosProf?.(j, 'mer', preco / 10); // Mercador igual ao do jogador (André 2026-12-26)
     const R = j.ia.packRoubo; j.ia.packRoubo = null; j.progSujo = true;
     const vitima = R?.de && [...this.jogadores.values()].find((o) => o.conta === R.de);
     if (vitima) this.evento({ t: 'aviso', para: vitima.id, texto: `${j.nome} chegou em casa com o seu pack. Perdeu esse.` });

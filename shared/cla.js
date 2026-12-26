@@ -16,7 +16,7 @@ import { nivelBonusCidade, requisitosBonusCidade, zonaCidade, raioCidade, raioUs
 import { baseDoClaDe } from './regra-bot.js'; // o Bônus do clã só vale o nível que a cidade sustenta
 import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, VILAS_MUNDO, LIA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla, CIDADE } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
-import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
+import { bonusVenda, precoVenda, vigorHorta, colheitaHorta, profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
 import { fundoAgua } from './transporte.js';
 import { liberado, motivoLibera } from './historia.js';
 import { LUGARES_MUNDO } from './mundo.js';
@@ -664,6 +664,7 @@ export const Cla = {
     if (treino) ia.levar = { r: treino, item: RECURSOS_CLA[treino].item, nome: RECURSOS_CLA[treino].nome };
     if (novo) ia.levarBase = null;
     this.marcarBaseLevar(a);
+    if (novo) x.tituloAmiga?.(a); // ordem nova: já usa o título do serviço (Fazendeiro na Fazenda; antes só trocava ao vender na vila)
     if (novo) {
       ia.funcaoSt = null; ia.faz = null; ia.fazFer = null; ia.avisou = null;
       // proteger você, o carrinho ou o mercante: continua no time (André 2026-11-23: "larguei eles no mercante, eles já
@@ -1094,7 +1095,7 @@ export const Cla = {
     if (!L) { avisa(K?.bot ? 'O líder não tem terreno' : 'Você não tem terreno'); return false; }
     if (j.trava > 0) { x.pararAmiga(j); return true; }
     const agora = Date.now(), f = (ia.faz ||= {});
-    if (vigorDe(j.prog.vigor) < HORTA.vigor) { avisa('Estou sem vigor, no momento não posso.'); x.pararAmiga(j); return true; }
+    if (vigorDe(j.prog.vigor) < vigorHorta(j.prog)) { avisa('Estou sem vigor, no momento não posso.'); x.pararAmiga(j); return true; }
     if (!f.c || !L.horta[f.c] || this.tempo > (f.ate || 0)) { f.c = this.canteiroDaFazenda(L, fn.s, j); f.ate = this.tempo + 60; }
     if (!f.c) { // tudo em ordem: espera perto do baú (ou no meio do terreno)
       avisa(Object.keys(L.horta).length ? 'Fazenda em dia' : 'Sem canteiro arado no terreno');
@@ -1128,14 +1129,16 @@ export const Cla = {
   cuidarCanteiroCla(x, j, L, c, s, K, agora) {
     const t = L.horta[c]; if (!t) return null;
     crescerPlanta(t, agora);
-    const p = j.prog, gasta = () => { p.vigor = { v: Math.max(0, vigorDe(p.vigor) - HORTA.vigor), t: Date.now(), m: p.vigor?.m || VIGOR.max }; };
+    const p = j.prog;
+    // Fazendeiro igual ao do jogador (horta em simulacao.js; André 2026-12-26: antes o recruta gastava o vigor cheio e não ganhava nada)
+    const gasta = () => { p.vigor = { v: Math.max(0, vigorDe(p.vigor) - vigorHorta(p)), t: Date.now(), m: p.vigor?.m || VIGOR.max }; this.pontosProf(j, 'faz', HORTA.vigor); };
     let txt = null;
     if (t.c && fasePlanta(t.g / PLANTAS[t.c].G) >= 4) { // colher: vai para o Baú do Clã (sem baú, a bolsa dele)
-      const P = PLANTAS[t.c], n = P.y[0] + Math.floor(Math.random() * (P.y[1] - P.y[0] + 1)), B = this.bauDoCla(K);
+      const P = PLANTAS[t.c], n = colheitaHorta(p, P), B = this.bauDoCla(K);
       const q = guardarQueCabe(B ? B.itens : p.mochila, { k: t.c, n }); if (!q) return B ? 'O Baú do Clã está cheio' : 'Bolsa cheia';
       if (B) this.mexeuBau(B);
       Object.assign(t, { c: '', g: 0, u: agora });
-      gasta(); this.ganharXP(j, 1); txt = `Colheu ${q} ${P.nome.toLowerCase()}`;
+      gasta(); this.pontosProf(j, 'faz', P.semente / 2); this.ganharXP(j, 1); txt = `Colheu ${q} ${P.nome.toLowerCase()}`;
     } else if (t.c) { t.w = agora; t.u = agora; gasta(); txt = 'Regando'; }
     else {
       const P = PLANTAS[s]; if (!P) return null;
@@ -1536,6 +1539,7 @@ export const Cla = {
     ia.levar = fn.k === 'recurso' && RECURSOS_CLA[fn.r]?.item ? { r: fn.r, item: RECURSOS_CLA[fn.r].item, nome: RECURSOS_CLA[fn.r].nome } : null;
     if (fn.k === 'recurso' && RECURSOS_CLA[fn.r]?.coleta === 'guerra') { ia.funcao = { k: 'alma' }; ia.av = null; return; }
     this.marcarBaseLevar(a);
+    ctx.tituloAmiga?.(a);
     if (!(ia.levar && this.levandoRecruta(a))) ia.av = null;
     if (ia.av) return; // indo deixar no Baú do Clã: termina a entrega
     const R = fn.k === 'recurso' ? RECURSOS_CLA[fn.r] : null;
@@ -1696,14 +1700,14 @@ export const Cla = {
       const B = this.bauDoCla(this.claDoRecruta(x)), onde = B ? B.itens : a.prog.mochila;
       // a ordem para nos 20% do vigor (CARAVANA.vigorPiso), como no jogo, para todo recruta (André 2026-12-02)
       const piso = Math.min(vg, pisoVigorOrdem(a.prog.vigor?.m || VIGOR.max));
-      let resto = vg - piso, dado = 0, cheio = false; const por = {};
+      let resto = vg - piso, dado = 0, cheio = false, pts = 0; const por = {}; // pts: os pontos da profissão, pelo vigor cheio de cada trabalho, como no jogo (André 2026-12-26: fora do jogo não contavam)
       const dar = (k, n) => { n = Math.round(n * rM); if (n < 1) return; for (let passo = Math.min(50, n); n > 0 && passo >= 1; passo = Math.floor(passo / 2)) while (n >= passo && guardar(onde, { k, n: passo })) { n -= passo; dado += passo; por[k] = (por[k] || 0) + passo; } if (n > 0) cheio = true; };
       if (R.coleta === 'pescar') { // lago comum de água doce (o spot de todo dia), um peixe de cada vez
         const lista = PESCA.spots.comum.peixes.doce, tot = lista.reduce((q, [, w]) => q + w, 0), dobro = PESCA.dobro * b.rank + bonusTituloProf(a.prog, 'pes', 'extra');
         for (let n = 0; n < 3000 && !cheio; n++) {
           let r = Math.random() * tot, k = lista[0][0]; for (const [q, w] of lista) { r -= w; if (r <= 0) { k = q; break; } }
           const custo = PESCA.vigor[k] * (1 - b.menosVigor); if (resto < custo) break;
-          resto -= custo; dar(k, 1 + (Math.random() < dobro ? 1 : 0));
+          resto -= custo; const d0 = dado; dar(k, 1 + (Math.random() < dobro ? 1 : 0)); if (dado > d0) pts += PESCA.vigor[k];
         }
       } else if (C) {
         const custo = C.vigor * (1 - b.menosVigor), batidas = Math.floor(resto / custo);
@@ -1711,12 +1715,14 @@ export const Cla = {
         let mais = 0; for (let i = 0; i < batidas && extra > 0; i++) if (Math.random() < extra) mais++;
         resto -= batidas * custo; dar(R.item, q + mais);
         if (q + mais > dado && q + mais > 0) resto += batidas * custo * (1 - dado / (q + mais / rM || 1)); // o que não coube no baú não gasta vigor
+        pts = batidas * C.vigor * Math.min(1, dado / Math.max(1, Math.round((q + mais) * rM))); // nem dá ponto
       } else { // caça (couro, carne...): sem vigor (André 2026-11-26), F.couroHora por hora fora
         let q = 0; for (let t = h; t > 0; t -= 1) q += Math.min(1, t) * F.couroHora * rMh(h - t); // moral nova: cai hora a hora como no grind
         dar(R.item, Math.floor(q) + (Math.random() < q % 1 ? 1 : 0)); // o vigor só enche (resto = vg)
       }
       a.prog.vigor = { v: Math.max(0, Math.min(a.prog.vigor?.m || VIGOR.max, resto + piso)), t: Date.now(), m: a.prog.vigor?.m || VIGOR.max };
       if (B && dado) this.mexeuBau(B);
+      if (pf) this.pontosProf(a, pf, pts);
       if (dado) this.contarOrdem(x, m, { n: dado, x: rM !== 1 ? dado - dado / rM : 0 }); // contador da ordem: o tempo fora conta
       txt = dado ? `${m.nome}: juntou ${dado} de ${R.nome}${B ? ' (no Baú do Clã)' : ''}` : `${m.nome}: não juntou nada (${B ? 'Baú do Clã' : 'bolsa'} cheio)`;
     }
@@ -2379,19 +2385,20 @@ export const Cla = {
   },
   fundirBauNpc(E, C = null) {
     const b = E.bau; if (!b) return;
+    const Lf = C ? this.liderNpc?.(C) : null; // quem funde é o líder: os pontos de Ferreiro são dele
     const F = FORNALHA, rF = F.receitas.minerio_ferro, rA = F.receitas.barra_ferro, cb = F.combustivel.carvao;
     const combustivel = (n, R) => Math.ceil((n * R.dur) / cb); // carvões de combustível para n unidades
     const guarda = this.lenhaGuardaNpc(C, E);
     const nF = Math.floor(contar(b, 'minerio_ferro') / rF.usa), fica = this.ferroGuardaNpc(C, E), nA = Math.max(0, contar(b, 'barra_ferro') + nF - fica);
     const precisa = (f, a) => combustivel(f, rF) + a * (rA.ent2.n + combustivel(1, rA));
     const falta = precisa(nF, nA) - contar(b, 'carvao');
-    if (falta > 0) { const c = Math.min(falta, Math.floor(Math.max(0, contar(b, 'lenha') - guarda) / F.receitas.lenha.usa)); if (c > 0) { tirar(b, 'lenha', c * F.receitas.lenha.usa); guardarMuito(b, 'carvao', c); } }
+    if (falta > 0) { const c = Math.min(falta, Math.floor(Math.max(0, contar(b, 'lenha') - guarda) / F.receitas.lenha.usa)); if (c > 0) { tirar(b, 'lenha', c * F.receitas.lenha.usa); guardarMuito(b, 'carvao', c); this.pontosFornalhaBot?.(Lf, 'lenha', c); } }
     let tem = contar(b, 'carvao'), f = nF;
     while (f > 0 && combustivel(f, rF) > tem) f--; // o carvão que tem segura quantas barras
-    if (f) { tirar(b, 'carvao', combustivel(f, rF)); tirar(b, 'minerio_ferro', f * rF.usa); guardarMuito(b, 'barra_ferro', f); }
+    if (f) { tirar(b, 'carvao', combustivel(f, rF)); tirar(b, 'minerio_ferro', f * rF.usa); guardarMuito(b, 'barra_ferro', f); this.pontosFornalhaBot?.(Lf, 'minerio_ferro', f); }
     tem = contar(b, 'carvao');
     const a = Math.min(Math.max(0, contar(b, 'barra_ferro') - fica), Math.floor(tem / (rA.ent2.n + combustivel(1, rA))));
-    if (a) { tirar(b, 'carvao', a * (rA.ent2.n + combustivel(1, rA))); tirar(b, 'barra_ferro', a); guardarMuito(b, 'barra_aco', a); }
+    if (a) { tirar(b, 'carvao', a * (rA.ent2.n + combustivel(1, rA))); tirar(b, 'barra_ferro', a); guardarMuito(b, 'barra_aco', a); this.pontosFornalhaBot?.(Lf, 'barra_ferro', a); }
   },
   // o líder bot exige os recursos (André 2026-11-24: "o líder pode e deve exigir recursos e vender para obter ouro o que
   // não precisar para upgrade, mas não pedir ouro direto dos recrutas"). A cada rodada de ordens ele recolhe das bolsas dos
@@ -2435,7 +2442,7 @@ export const Cla = {
     let ouro = 0;
     const Lei = this.leilao, ctxL = this.amigosIa.find((x) => x.AMIGA.id === C.lider), conta = ctxL?.AMIGA.conta ?? L.conta, agora = Date.now();
     for (const k of pega) {
-      const sobra = contar(b, k) - (fica[k] || 0), preco = ITENS[k]?.venda | 0;
+      const sobra = contar(b, k) - (fica[k] || 0), preco = ITENS[k]?.venda ? precoVenda({ k }, bonusVenda(L.prog)) : 0; // Mercador do líder
       if (!(sobra > 0) || !(preco > 0)) continue;
       if (Lei && conta != null && Lei.anunciosDe(k, agora) < LEILAO_BOT.pouco && Lei.meus(conta).length < LEILAO_BOT.maxAnuncios) {
         const n = Math.min(sobra, ITENS[k].pilha || 50), total = Math.max(1, Math.round(Lei.precoMercado({ k, n: 1 }, agora) * 1.1 * n)), taxa = Lei.taxaAnuncio(total);
@@ -2447,7 +2454,7 @@ export const Cla = {
       }
       tirar(b, k, sobra); ouro += sobra * preco; mexeu = true;
     }
-    if (ouro > 0) L.prog.ouro = (L.prog.ouro | 0) + ouro;
+    if (ouro > 0) { L.prog.ouro = (L.prog.ouro | 0) + ouro; this.pontosMercador?.(L, ouro); }
     return mexeu;
   },
   // ---------- o líder bot comanda (André 2026-11-23, CLAS_NPC_ORDENS) ----------

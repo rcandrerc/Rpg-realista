@@ -30,7 +30,7 @@ import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
 import { ARVORES_PLANTIO, ENCOMENDA, TITULOS, PROFISSOES, MINA, PACK_BOT, PACKS, PACK_REGRAS, GUERRA, PACK_TIME, PALETE } from './dados.js'; // poção da Cecília e do Dario pelo preço da Rosa (André 2026-11-16)
 import { etapaAtual, missaoAtual, zonaFechadaEm, motivoLibera, QUEM_LIBERA, SEM_NEVOA } from './historia.js';
-import { HABS, barraValida, PONTOS_POR_NIVEL, xpProximo, guardar, guardarQueCabe, contar, tirar, horaDoJogo, ehNoite, liberarPaginas, vigorAgora, vigorMax, profNivel, bonusTitulo, precoVenda, ehEquip, itemValido, reforcoOk, nomeItem as nomeDoItem, pecasGastas, durab as durabilidade, reforcar, reforcoMax, custoReforco, materialReforco, reforcoPrecisa, atributoDoReforco } from './progresso.js';
+import { bonusVenda, HABS, barraValida, PONTOS_POR_NIVEL, xpProximo, guardar, guardarQueCabe, contar, tirar, horaDoJogo, ehNoite, liberarPaginas, vigorAgora, vigorMax, profNivel, bonusTitulo, precoVenda, ehEquip, itemValido, reforcoOk, nomeItem as nomeDoItem, pecasGastas, durab as durabilidade, reforcar, reforcoMax, custoReforco, materialReforco, reforcoPrecisa, atributoDoReforco } from './progresso.js';
 import { motivoPeca, motivoTerreno, crescerPlanta, retPeca } from './simulacao.js';
 
 // sorteia sem repetir a última da mesma lista (André 2026-11-15: as respostas prontas pareciam de robô)
@@ -1890,7 +1890,7 @@ export const Amiga = {
       const F = EVOLUIR_BOT.fundir[k]; q = n - contar(j.prog.mochila, k); if (!F || q <= 0) continue;
       q = Math.min(q, Math.floor(contar(B.itens, F.min) / F.n), contar(B.itens, F.fogo)); if (q <= 0) continue;
       if (!guardar(j.prog.mochila, { k, n: q })) break;
-      tirar(B.itens, F.min, q * F.n); tirar(B.itens, F.fogo, q); pegou = true;
+      tirar(B.itens, F.min, q * F.n); tirar(B.itens, F.fogo, q); pegou = true; this.pontosFornalhaBot?.(j, F.min, q);
     }
     if (pegou) { this.mexeuBau?.(B); j.progSujo = true; }
     return pegou;
@@ -4017,24 +4017,24 @@ export const Amiga = {
     // pedidos do dono (couro, lenha...): guarda só a quantidade pedida; o que passa disso vende (André 2026-11-29: couro eterno)
     const ped = {}; if (!semCarro) for (const o of this.AMIGA.pedidos) ped[o.k] = (ped[o.k] || 0) + o.n;
     const guarda = (it) => manter?.has(it.k) || daEnc(it) || it.cad || it.k === 'pocao' || it.k.startsWith('semente_') || this.guardaPedidoAmiga(ped, it) || !!FERRAMENTAS_FAZENDA[it.k] || (!!ITENS[it.k].catalisador && this.melhoraEquipAmiga(j)) || (!tudo && !!this.guardaLeilaoAmiga?.(j, it, livresL)); // ferramenta (picareta, machado, vara...) nunca vai para a loja (André 2026-11-24: "tô achando que ele tá vendendo a picareta")
-    let ouro = 0, vendeu = 0; const cotaComida = {};
+    let ouro = 0, vendeu = 0; const cotaComida = {}; const merc = bonusVenda(p); // Mercador e título na loja, como o jogador (André 2026-12-26)
     for (let i = 0; i < p.mochila.length; i++) {
       const it = itemValido(p.mochila[i]); if (!it) continue;
       if (it.k === 'tomo') { this.item(j.id, { acao: 'usar', i }); if (!p.mochila[i]) continue; } // tomo de espada que ela pode ler
-      if (it.k === 'pocao' && it.n > this.AMIGA.mochila.pocoes) { const n = it.n - this.AMIGA.mochila.pocoes; ouro += precoVenda(it) * n; p.mochila[i].n -= n; vendeu++; continue; }
+      if (it.k === 'pocao' && it.n > this.AMIGA.mochila.pocoes) { const n = it.n - this.AMIGA.mochila.pocoes; ouro += precoVenda(it, merc) * n; p.mochila[i].n -= n; vendeu++; continue; }
       if (ped[it.k] > 0 && (it.n || 1) > ped[it.k] && !manter?.has(it.k) && !daEnc(it) && !it.cad) { // pilha maior que o pedido: guarda o pedido, vende o resto
-        const k = ped[it.k], n = (it.n || 1) - k; ped[it.k] = 0; ouro += precoVenda(it) * n; p.mochila[i].n = k; vendeu++; continue;
+        const k = ped[it.k], n = (it.n || 1) - k; ped[it.k] = 0; ouro += precoVenda(it, merc) * n; p.mochila[i].n = k; vendeu++; continue;
       }
       if ((ITENS[it.k].comida || this.AMIGA.plantas.includes(it.k)) && !manter?.has(it.k) && !daEnc(it) && !it.cad) { // comida e planta: guarda só o teto de cada (regra-bot.js comidaGuardaBot), o resto vai para a loja
         const f = (cotaComida[it.k] ??= comidaGuardaBot(it.k)), k = Math.min(f, it.n || 1), n = (it.n || 1) - k; cotaComida[it.k] = f - k;
-        if (n > 0) { ouro += precoVenda(it) * n; if (k > 0) p.mochila[i].n = k; else p.mochila[i] = null; vendeu++; }
+        if (n > 0) { ouro += precoVenda(it, merc) * n; if (k > 0) p.mochila[i].n = k; else p.mochila[i] = null; vendeu++; }
         continue;
       }
       if (guarda(it) || ITENS[it.k].usar?.veiculo) continue;
-      if (fica[it.k] > 0) { const k = Math.min(fica[it.k], it.n || 1); fica[it.k] -= k; const n = (it.n || 1) - k; if (n > 0) { ouro += precoVenda(it) * n; p.mochila[i].n = k; vendeu++; } continue; }
-      ouro += precoVenda(it) * (it.n || 1); p.mochila[i] = null; vendeu++;
+      if (fica[it.k] > 0) { const k = Math.min(fica[it.k], it.n || 1); fica[it.k] -= k; const n = (it.n || 1) - k; if (n > 0) { ouro += precoVenda(it, merc) * n; p.mochila[i].n = k; vendeu++; } continue; }
+      ouro += precoVenda(it, merc) * (it.n || 1); p.mochila[i] = null; vendeu++;
     }
-    if (vendeu) { p.ouro += ouro; this.aplicarStatus(j); }
+    if (vendeu) { p.ouro += ouro; this.pontosMercador?.(j, ouro); this.aplicarStatus(j); }
     this.tituloAmiga(j);
     this.guardarAmiga();
     return { vendeu, ouro };
@@ -4061,7 +4061,7 @@ export const Amiga = {
   // farm; senão o de luta mais forte (dano e crítico valem mais, depois defesa e vida, depois XP e ouro)
   tituloAmiga(j) {
     const p = j.prog, tem = (p.tit?.tem || []).filter((id) => TITULOS[id]); if (!tem.length) return;
-    const ia = j.ia, at = ia?.av?.coleta || (ia?.levar && ENCOMENDA.recursos[ia.levar.r]?.coleta), prof = { minerar: 'min', lenha: 'len', pescar: 'pes' }[at];
+    const ia = j.ia, at = ia?.av?.coleta || (ia?.levar && ENCOMENDA.recursos[ia.levar.r]?.coleta), prof = ia?.funcao?.k === 'fazenda' ? 'faz' : { minerar: 'min', lenha: 'len', pescar: 'pes' }[at];
     const peso = { dano: 3, critico: 3, defesa: 2, vida: 2, xp: 1, ouro: 1 };
     const nota = (id) => { const T = TITULOS[id]; if (T.cond?.prof) return T.cond.prof === prof ? 100 + (T.r | 0) : -1; return Object.entries(T.b || {}).reduce((s, [k, v]) => s + (peso[k] || 0.5) * v, 0) * 100 + (T.r | 0) * 0.01; };
     const melhor = tem.reduce((m, id) => (nota(id) > nota(m) ? id : m), tem[0]);
