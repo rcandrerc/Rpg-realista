@@ -318,11 +318,21 @@ const portaDe = (c, dist = 1.2) => ({ x: c.x + Math.sin(c.ry) * (c.d / 2 + dist)
 const ESTRADA = [[45, -3.2], [48.5, 1.5], [53, 7.5], [58, 13], [62.5, 19], [64, 27], [62, 37], [67, 47], [80, 56], [98, 62],
   [118, 56], [134, 44], [152, 50], [160, 66], [146, 82], [118, 88], [94, 98], [80, 114], [86, 136], [108, 148], [136, 142],
   [164, 148], [186, 166]];
+// muda árvores da mata de lugar (a conta mexe em t.x, t.z e t.y). Nos testes a lista de quem mudou vem do disco (emDisco)
+function mudarArvores(nome, conta) {
+  const mata = MAPA_CLAREIRA.mata;
+  for (const [i, x, z, y] of emDisco(nome, () => {
+    const antes = mata.map((t) => [t.x, t.z, t.y]); conta();
+    return mata.flatMap((t, i) => (t.x !== antes[i][0] || t.z !== antes[i][1] || t.y !== antes[i][2] ? [[i, t.x, t.z, t.y]] : []));
+  })) { const t = mata[i]; t.x = x; t.z = z; t.y = y; }
+}
 // distância de (x, z) até a linha de pontos L (e o ponto mais perto)
 function pertoDaLinha(L, x, z) {
   let md = Infinity, mp = L[0];
   for (let i = 1; i < L.length; i++) {
-    const [ax, az] = L[i - 1], [bx, bz] = L[i], vx = bx - ax, vz = bz - az;
+    const a = L[i - 1], b = L[i], ax = a[0], az = a[1], bx = b[0], bz = b[1], m = md + 1e-6;
+    if ((ax - x > m && bx - x > m) || (x - ax > m && x - bx > m) || (az - z > m && bz - z > m) || (z - az > m && z - bz > m)) continue; // o trecho todo já passa do mais perto
+    const vx = bx - ax, vz = bz - az;
     const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1))), px = ax + vx * t, pz = az + vz * t;
     const d = Math.hypot(x - px, z - pz); if (d < md) { md = d; mp = [px, pz]; }
   }
@@ -4150,33 +4160,35 @@ export const VILAS_MUNDO = [
   // as árvores do mundo que caíam dentro de uma vila vão para fora da borda dela, na mesma direção (não somem; o "a" de
   // cada uma continua o mesmo). Se cair numa estrada ou em outra vila, anda mais um pouco.
   const naEstrada = (x, z) => amb.estradas.some((L) => L.some(([a, b]) => Math.abs(a - x) < 5 && Math.abs(b - z) < 5 && Math.hypot(a - x, b - z) < 4));
-  for (const t of MAPA_CLAREIRA.mata) {
-    if (!t.mundo) continue;
-    for (const V of VILAS_MUNDO) {
-      const R = (V.raioMata ?? V.raio) + 3; if (Math.abs(t.x - V.x) >= R || Math.abs(t.z - V.z) >= R) continue; // longe num eixo: sem a raiz
-      const d = Math.hypot(t.x - V.x, t.z - V.z); if (d >= R) continue;
-      const ux = d ? (t.x - V.x) / d : 1, uz = d ? (t.z - V.z) / d : 0;
-      let r = R + (d % 3);
-      while (r < R + 14 && (naEstrada(V.x + ux * r, V.z + uz * r) || VILAS_MUNDO.some((W) => W !== V && Math.hypot(V.x + ux * r - W.x, V.z + uz * r - W.z) < (W.raioMata ?? W.raio) + 3))) r += 2;
-      t.x = +(V.x + ux * r).toFixed(2); t.z = +(V.z + uz * r).toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
-    }
-  }
-  // Aurora viva: as árvores que caíam numa peça da cidade, na praça ou numa rua de pedra vão para o lado mais perto que
-  // estiver livre (não somem; o "a" de cada uma continua o mesmo)
-  for (const V of VILAS_MUNDO) if (V.cidade && !V.cidade.mataDepois) {
-    const ocupado = (x, z) => V.casas.some((c) => { const M = MODELOS_VILA[c.m]; return M.w == null ? Math.hypot(x - c.x, z - c.z) < M.r + 2 : distRet({ x: c.x, z: c.z, ry: c.ry, w: M.w + 3, d: M.d + 3 }, x, z) === 0; })
-      || Math.hypot(x - V.praca.x, z - V.praca.z) < V.praca.r + 2 || distRuas(V.ruas, x, z) < (V.cidade.largura || CALCADA.largura) / 2 + 1.5
-      || VILAS_MUNDO.some((W) => Math.hypot(x - W.x, z - W.z) < (W.raioMata ?? W.raio) + 3) || naEstrada(x, z) || !terraEm(G, x, z) || alturaMundo(G, x, z) < mar + 0.5;
+  mudarArvores('arvores-vilas', () => {
     for (const t of MAPA_CLAREIRA.mata) {
-      if (!t.mundo || Math.abs(t.x - V.praca.x) > 170 || Math.abs(t.z - V.praca.z) > 170 || !ocupado(t.x, t.z)) continue;
-      busca: for (let r = 2; r <= 40; r += 1.5) for (let a = 0; a < 12; a++) {
-        const x = t.x + Math.sin(a * Math.PI / 6) * r, z = t.z + Math.cos(a * Math.PI / 6) * r;
-        if (ocupado(x, z)) continue;
-        t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
-        break busca;
+      if (!t.mundo) continue;
+      for (const V of VILAS_MUNDO) {
+        const R = (V.raioMata ?? V.raio) + 3; if (Math.abs(t.x - V.x) >= R || Math.abs(t.z - V.z) >= R) continue; // longe num eixo: sem a raiz
+        const d = Math.hypot(t.x - V.x, t.z - V.z); if (d >= R) continue;
+        const ux = d ? (t.x - V.x) / d : 1, uz = d ? (t.z - V.z) / d : 0;
+        let r = R + (d % 3);
+        while (r < R + 14 && (naEstrada(V.x + ux * r, V.z + uz * r) || VILAS_MUNDO.some((W) => W !== V && Math.hypot(V.x + ux * r - W.x, V.z + uz * r - W.z) < (W.raioMata ?? W.raio) + 3))) r += 2;
+        t.x = +(V.x + ux * r).toFixed(2); t.z = +(V.z + uz * r).toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
       }
     }
-  }
+    // Aurora viva: as árvores que caíam numa peça da cidade, na praça ou numa rua de pedra vão para o lado mais perto que
+    // estiver livre (não somem; o "a" de cada uma continua o mesmo)
+    for (const V of VILAS_MUNDO) if (V.cidade && !V.cidade.mataDepois) {
+      const ocupado = (x, z) => V.casas.some((c) => { const M = MODELOS_VILA[c.m]; return M.w == null ? Math.hypot(x - c.x, z - c.z) < M.r + 2 : distRet({ x: c.x, z: c.z, ry: c.ry, w: M.w + 3, d: M.d + 3 }, x, z) === 0; })
+        || Math.hypot(x - V.praca.x, z - V.praca.z) < V.praca.r + 2 || distRuas(V.ruas, x, z) < (V.cidade.largura || CALCADA.largura) / 2 + 1.5
+        || VILAS_MUNDO.some((W) => Math.hypot(x - W.x, z - W.z) < (W.raioMata ?? W.raio) + 3) || naEstrada(x, z) || !terraEm(G, x, z) || alturaMundo(G, x, z) < mar + 0.5;
+      for (const t of MAPA_CLAREIRA.mata) {
+        if (!t.mundo || Math.abs(t.x - V.praca.x) > 170 || Math.abs(t.z - V.praca.z) > 170 || !ocupado(t.x, t.z)) continue;
+        busca: for (let r = 2; r <= 40; r += 1.5) for (let a = 0; a < 12; a++) {
+          const x = t.x + Math.sin(a * Math.PI / 6) * r, z = t.z + Math.cos(a * Math.PI / 6) * r;
+          if (ocupado(x, z)) continue;
+          t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
+          break busca;
+        }
+      }
+    }
+  });
 }
 
 // a pedra do totem bloqueia a passagem (servidor e app, que lê mundo.json)
@@ -6801,22 +6813,24 @@ export const NATIVAS_CIDADES = '-196,126.45,0.84,1.45,2;-225.64,31.16,1.3,4.38,0
 // que sai do lugar de antes, não muda)
 {
   const G = gradeDoMundo();
-  for (const V of VILAS_MUNDO) if (V.cidade?.mataDepois) {
-    const longe = V.raio + 20;
-    const ocupado = (x, z) => V.casas.some((c) => { const M = MODELOS_VILA[c.m]; return M.w == null ? Math.hypot(x - c.x, z - c.z) < M.r + 2 : distRet({ x: c.x, z: c.z, ry: c.ry, w: M.w + 4, d: M.d + 4 }, x, z) === 0; })
-      || V.enfeites.some((e) => Math.hypot(x - e.x, z - e.z) < (MODELOS_VILA[e.m].r || 0.5) + 1.2)
-      || Math.hypot(x - V.praca.x, z - V.praca.z) < V.praca.r + 2 || distRuas(V.ruas, x, z) < (V.cidade.largura || CALCADA.largura) / 2 + 1.5
-      || !terraEm(G, x, z) || alturaMundo(G, x, z) < 0.5;
-    for (const t of MAPA_CLAREIRA.mata) {
-      if (Math.abs(t.x - V.x) > longe || Math.abs(t.z - V.z) > longe || !ocupado(t.x, t.z)) continue;
-      busca: for (let r = 2; r <= 40; r += 1.5) for (let a = 0; a < 12; a++) {
-        const x = t.x + Math.sin(a * Math.PI / 6) * r, z = t.z + Math.cos(a * Math.PI / 6) * r;
-        if (ocupado(x, z) || ESTRADAS_MUNDO.some((e) => e.curva.some(([a2, b2]) => Math.abs(a2 - x) < 5 && Math.abs(b2 - z) < 5 && Math.hypot(a2 - x, b2 - z) < 4))) continue;
-        t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
-        break busca;
+  mudarArvores('arvores-cidades', () => {
+    for (const V of VILAS_MUNDO) if (V.cidade?.mataDepois) {
+      const longe = V.raio + 20;
+      const ocupado = (x, z) => V.casas.some((c) => { const M = MODELOS_VILA[c.m]; return M.w == null ? Math.hypot(x - c.x, z - c.z) < M.r + 2 : distRet({ x: c.x, z: c.z, ry: c.ry, w: M.w + 4, d: M.d + 4 }, x, z) === 0; })
+        || V.enfeites.some((e) => Math.hypot(x - e.x, z - e.z) < (MODELOS_VILA[e.m].r || 0.5) + 1.2)
+        || Math.hypot(x - V.praca.x, z - V.praca.z) < V.praca.r + 2 || distRuas(V.ruas, x, z) < (V.cidade.largura || CALCADA.largura) / 2 + 1.5
+        || !terraEm(G, x, z) || alturaMundo(G, x, z) < 0.5;
+      for (const t of MAPA_CLAREIRA.mata) {
+        if (Math.abs(t.x - V.x) > longe || Math.abs(t.z - V.z) > longe || !ocupado(t.x, t.z)) continue;
+        busca: for (let r = 2; r <= 40; r += 1.5) for (let a = 0; a < 12; a++) {
+          const x = t.x + Math.sin(a * Math.PI / 6) * r, z = t.z + Math.cos(a * Math.PI / 6) * r;
+          if (ocupado(x, z) || ESTRADAS_MUNDO.some((e) => e.curva.some(([a2, b2]) => Math.abs(a2 - x) < 5 && Math.abs(b2 - z) < 5 && Math.hypot(a2 - x, b2 - z) < 4))) continue;
+          t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
+          break busca;
+        }
       }
     }
-  }
+  });
 }
 
 // Sem árvore permanente (André 2026-12-19: "tirar as árvores permanentes todas... Eu não quero árvore mais crescendo
