@@ -421,6 +421,7 @@ export const Caravana = {
     const chave = K.A + '>' + K.B, R = ((E.rotas ||= {})[chave] ||= { r: [] });
     const c0 = L?.prog.carrinho, perdeu = !K.empacou && K.feitos > 0 && !(ok && K.entregues >= K.feitos);
     this.contaRota(E, chave, { feitos: K.feitos, ent: K.entregues, ouro: K.ouro, seg: Math.max(0, this.tempo - (K.t0 || this.tempo)), emp: K.empacou ? 1 : 0, rou: perdeu ? 1 : 0, qb: c0?.quebrado ? 1 : 0, mortes: L?.morto ? 1 : 0 });
+    if (L && K.feitos > 0) { const ok1 = K.entregues >= K.feitos; this.anotaPack(L.id, { viagens: 1, falhou: ok1 ? 0 : 1, empacou: !ok1 && K.empacou ? 1 : 0, caiu: !ok1 && !K.empacou && (K.caiu || L.morto) ? 1 : 0, naoEnt: Math.max(0, K.feitos - K.entregues) }); }
     if (K.empacou) R.quente = Date.now() + CARAVANA.quenteH * 3600e3; // o carrinho empacou no caminho: evita essa rota por um tempo (antes tentava a mesma de novo)
     else if (K.feitos > 0 || K.caiu) { // conta a viagem que levou pack ou em que o líder caiu (antes, caindo a caminho de fazer os packs, a rota nunca esquentava e ele voltava sempre para a mesma)
       R.r.push(ok && K.entregues >= K.feitos ? 1 : 0); if (R.r.length > CARAVANA.lembra) R.r.shift();
@@ -619,7 +620,7 @@ export const Caravana = {
     mercadoContaPack(dp, B, pk, agora);
     E.cofre = (E.cofre | 0) + preco; K.entregues++; K.ouro = (K.ouro | 0) + preco;
     p.pack = null; if (j.ia) j.ia.packDe = null; j.progSujo = true; L.progSujo = true;
-    this.pontosProf?.(L, 'mer', preco / 10);
+    this.pontosProf?.(L, 'mer', preco / 10); this.anotaPack(j.id, { ent: 1, ouro: preco, roubado: pk.rb ? 1 : 0 });
   },
   packsCaravana(id) { return (this.packsChao || []).filter((o) => o.car === id); },
   // ---------- o passo do recruta da caravana (depois da guerra: briga com quem atacar e volta) ----------

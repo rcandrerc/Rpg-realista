@@ -2051,7 +2051,8 @@ export const KEINGEAM = {
     // missões dele (parte 6, shared/keingeam-missoes.js): `max` min por tarefa do dia (passou, só amanhã; faltou material ou ouro, tenta de novo em `volta` min); `vigor` = para de
     // plantar, pescar e coletar abaixo disso; reação = s para puxar o peixe; rep* = Caçada ou Dungeon de clã aliado (a Dungeon só `repDg` níveis acima dela; quantas por dia, do Nv
     // `repNv`, tenta a cada `repCada` min)
-    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 2000, muralLonge: 2500, desiste: 8, reacao: 0.5, repDia: 2, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20 },
+    missoes: { ligado: true, cada: 20, max: 20, volta: 30, vigor: 20, reserva: 100, longe: 2000, muralLonge: 2500, desiste: 8, reacao: 0.5, insiste: 20, defende: 10, cerco: 60, // defende: monstro a até isso (m) batendo nele no meio de uma tarefa, ele mata ali; cerco s sem parar de vir: muda de lugar
+      repDia: 2, repTipos: ['cacada', 'dungeon'], repDg: 5, repNv: 12, repCada: 20 },
     // dungeon e boss dele (parte 7, shared/keingeam-dungeon.js), um de cada por dia: `margem` = níveis acima da dungeon para ir
     // sozinho (cada recruta tira `porRecruta`); perdeu, a margem daquela sobe `perdeu` (até `margemMax`); desiste do caminho em `desiste` min; teto/tetoObra: o Baú do Clã com isso de um material (de obra) já basta, o resto ele vende
     dungeon: { ligado: true, cada: 60, longe: 1500, margem: 12, porRecruta: 3, perdeu: 3, margemMax: 20, desiste: 25, descansa: 0.7, pocao: 0.4, mana: 0.25, rota: 1.5, preso: 5, teima: 20,

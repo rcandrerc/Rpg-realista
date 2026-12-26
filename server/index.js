@@ -126,7 +126,7 @@ function salvarAlarmes(forcar = false) {
 }
 if (contas) { alarmes.carregar(contas.lerMundo('alarmes_dia'), contas.lerMundo('bugs_relatados')); setInterval(() => salvarAlarmes(), 60e3).unref?.(); }
 // diário das 24 h dos bots (relatório das 9h, André 2026-12-22): lê a cada minuto e grava o que mudou; sobrevive ao reinício
-if (contas) diarioBots.carregar(contas.lerMundo('diario_bots'));
+if (contas) { diarioBots.carregar(contas.lerMundo('diario_bots')); diarioBots.ficha = (id) => contas.lerMundo('npc:' + id); } // ficha: recruta fora do mundo
 setInterval(() => { try { diarioBots.ler([...salas].map((s2) => s2.sim).filter(Boolean), alarmes); const est = contas && diarioBots.paraSalvar(); if (est) contas.gravarMundo('diario_bots', est); } catch (e) { console.error('diario_bots', e.message); } }, DIARIO_BOTS.lerS * 1000).unref?.();
 if (contas) { carregarTeleportes(contas.lerMundo('teleportes_bot')); setInterval(() => { try { const est = teleportesParaSalvar(); if (est) contas.gravarMundo('teleportes_bot', est); } catch (e) { console.error('teleportes_bot', e.message); } }, 60e3).unref?.(); }
 // avisos do painel do clã no celular (Web Push): a chave nasce sozinha e fica na tabela mundo
@@ -1509,7 +1509,7 @@ app.get('/npcs.json', async (req, res) => {
   // hoje e ontem, por bot, por motivo e os pontos que mais travam (shared/regra-bot.js). Só com o crachá (tem posição)
   // alarmes "travou sem avisar" e os bugs reportados no jogo (André 2026-12-09, server/alarmes.js): só com o crachá
   let alarmesDia, bugs; if (cracha) { try { alarmesDia = alarmes.relatorio(); } catch (e) { alarmesDia = { erro: e.message }; } try { bugs = alarmes.bugsRelatorio(); } catch (e) { bugs = { erro: e.message }; } }
-  let diario24h; if (cracha) try { diario24h = diarioBots.relatorio(); } catch (e) { diario24h = { erro: e.message }; }
+  let diario24h; if (cracha) try { diario24h = diarioBots.relatorio(Date.now(), [...salas].map((s2) => s2.sim).filter(Boolean)); } catch (e) { diario24h = { erro: e.message }; }
   let keingeam; if (cracha) try { keingeam = keinSala?.sim.retratoKeingeam?.() || null; } catch (e) { keingeam = { erro: e.message }; } // o progresso do clã e da cidade dele, sem conversa (André 25/12)
   res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes(), keingeam, diario24h, alarmes: alarmesDia, bugs } : {}) });
 });

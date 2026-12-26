@@ -4426,7 +4426,7 @@ export const Amiga = {
       if (Math.hypot(n.x - pk.ox, n.z - pk.oz) < PACK_REGRAS.perto) return fim(F.feitoAqui);
       const k = mercadoKPack(dp, n, pk, agora), preco = Math.max(1, Math.round(precoPack(pk, n, dp.prof.mer, bonusTitulo(dp).venda || 0) * k * (1 + (this.vantagensDe?.(dono).pack || 0))));
       p.pack = null; ia.packDe = null; j.progSujo = true;
-      mercadoContaPack(dp, n, pk, agora);
+      mercadoContaPack(dp, n, pk, agora); this.anotaPack(j.id, { ent: 1, ouro: preco, roubado: pk.rb ? 1 : 0 });
       dp.ouro = (dp.ouro || 0) + preco; this.caixa?.(dono, 'pack', preco);
       this.pontosProf(dono, 'mer', preco / 10);
       this.evento({ t: 'pack', para: dono.id, acao: 'entregou', k: pk.k, ouro: preco, navio: (pk.nav || 0) >= PACK_REGRAS.navioMin });
@@ -4649,7 +4649,7 @@ export const Amiga = {
       const r = andar(n.x, n.z, T.perto.mercador); if (r !== true) return true;
       const dp = dono.prog, agora = Date.now(), k = mercadoKPack(dp, n, pk, agora);
       const preco = Math.max(1, Math.round(precoPack(pk, n, dp.prof.mer, bonusTitulo(dp).venda || 0) * k * (1 + (this.vantagensDe?.(dono).pack || 0)) * (pk.rb ? 1 + GUERRA.roubado : 1)));
-      mercadoContaPack(dp, n, pk, agora);
+      mercadoContaPack(dp, n, pk, agora); this.anotaPack(j.id, { ent: 1, ouro: preco, roubado: pk.rb ? 1 : 0 });
       const C = dp.cla;
       if (C) { C.cofre = (C.cofre || 0) + preco; this.logCla?.(C, `Pack entregue por ${String(j.nome).split(/[ ,]/)[0]}`, preco); }
       else { dp.ouro = (dp.ouro || 0) + preco; this.caixa?.(dono, 'pack', preco); }
