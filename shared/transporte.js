@@ -903,7 +903,7 @@ export const Transporte = {
       const k = j.veiculo;
       if ((k === 'barquinho' || k === 'navio') && !j.morto && !lugarDoVeiculo(k, j.x, j.z)) {
         const q = aguaMaisPerto(k, j.x, j.z);
-        if (q) { j.x = q.x; j.z = q.z; j.y = AGUA.nivel; j.cliente = null; this.corrigir(j); j.progSujo = true; }
+        if (q) { j.x = q.x; j.z = q.z; j.y = AGUA.nivel; j.cliente = null; this.corrigir(j); j.progSujo = true; if (j.ia) j.ia.barcoVolta = (j.ia.barcoVolta || 0) + 1; } // bot: ver barcoEmTerraAmiga
       }
       const n = j.prog.navio;
       if (ATRACA.pente) this.soltarVagaParada(j);
@@ -1280,7 +1280,11 @@ export const Transporte = {
       const fora = Math.abs(v) > B.meia + F, doMar = u > meio;
       if (fora) return ponto(doMar ? B.u - F : dentes + F, Math.sign(v) * lado);
       if (doMar && u < dentes + F / 2) return ponto(dentes + F, v);
-      return ponto(doMar ? dentes + F : B.u - F, s * lado);
+      if (doMar) return ponto(dentes + F, s * lado);
+      // do lado da praia a ponta pode dar em terra (Vael, leste: só 3 m de água entre a margem e a barra; guerra4 26/12, horas parado
+      // em 1346, 100): mira mais perto da barra, onde ainda é água
+      const k = [B.u - F, B.u - 1.5, B.u - 0.5].find((k) => { const o = ponto(k, s * lado); return fundoAgua(o.x, o.z) > 0.5; }) ?? B.u;
+      return ponto(k, k < B.u - F + 0.1 ? s * lado : v + s * Math.min(6, Math.abs(s * lado - v))); // canal estreito: rente à barra desde já, não em diagonal pela areia
     }
     return null;
   },

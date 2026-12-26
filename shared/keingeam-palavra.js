@@ -116,7 +116,7 @@ export const KeingeamPalavra = {
     if (segue && J.time && !junto) { this.largaKeingeam('saíram do time'); return false; } // o time acabou: volta para as coisas dele
     J.time = junto;
     if (ve) { J.alvo = { x: o.x, z: o.z }; if (k.disse) delete k.disse[J.conta]; } else J.alvo = this.ondeKeingeam(o) || J.alvo;
-    if (!J.alvo || (!ve && dist(J.alvo, j) <= S.perto + 4)) return this.perdeuKeingeam(J, t); // chegou onde ela disse (ou onde a viu por último) e não a vê
+    if (!J.alvo || (!ve && dist(J.alvo, j) <= (j.leveRota ? 4 : S.perto + 4))) return this.perdeuKeingeam(J, t); // ainda andando (descendo a encosta ao lado, 26/12): termina o caminho antes. Chegou onde ela disse (ou onde a viu por último) e não a vê
     if (ve && J.chegou && dist(o, j) <= (segue && !this.emCombate(j) ? S.colado : S.volta)) { J.sumiu = 0; return false; }
     if (segue && (ve && this.corridaDe(o))) { if (t - (J.sumiu ||= t) > S.espera * 60e3) { this.largaKeingeam('a pessoa entrou na dungeon sem ele'); return false; } if (j.leveRota) this.leveParar(K.id, null); return true; }
     const L = ve ? this.lugarDeKeingeam(o) : J.alvo;

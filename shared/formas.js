@@ -33,9 +33,9 @@ const JOGADOR = {
 };
 // a cabeça do bot (amiga.js amigaEntrar: j.ia)
 const IA = {
-  fase: _, ate: _, passoAntes: _, parede: _, barcoTerra: _, mira: _, naEstrada: _, diarioT: _, nvVisto: _, missaoVista: _, etapaVista: _,
+  fase: _, ate: _, passoAntes: _, parede: _, barcoTerra: _, barcoVolta: _, mira: _, naEstrada: _, diarioT: _, nvVisto: _, missaoVista: _, etapaVista: _,
   caiu: _, nivelVisto: _, av: _, jaSaiu: _, leilaoT: _, muroT: _, plantioT: _, plantioFalta: _, viagem: _, terraUlt: _, casaT: _,
-  destrava: _, tentaParede: _, guerra: _, packRoubo: _, plantioFalhou: _, avanco: _, cerT: _, ultS: _, regrasOrd: _, cer: _, armaT: _,
+  destrava: _, presoL: _, tentaParede: _, guerra: _, packRoubo: _, plantioFalhou: _, avanco: _, cerT: _, ultS: _, regrasOrd: _, cer: _, armaT: _,
   pvpLado: _, skillT: _, basicoT: _, chamado: _, vir: _, combinado: _, recusaAte: _, reserva: _, chamaEm: _, chegou: _, preso: _,
   noTime: _, caravana: _, barcoFazT: _, outraTerra: _, barcoPreso: _, funcao: _, arv: _, levar: _, levarBase: _, funcaoSt: _, faz: _,
   fazFer: _, avisou: _, contornoDe: _, contorno: _, desvioParede: _, encPergunta: _, encomenda: _, alvoColeta: _, conversaAte: _,

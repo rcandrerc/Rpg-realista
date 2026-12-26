@@ -24,7 +24,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { rumoGrutaBot, estacaoEvoluirBot, evoluirNaCidadeBot, BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT, LOJA_ALIADA_BOT, lojaDaVoltaBot, oficioAliadoBot, passoVooBot, vooDeViagemBot, vooComLiderBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { presoLongoBot, rumoGrutaBot, estacaoEvoluirBot, evoluirNaCidadeBot, BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT, LOJA_ALIADA_BOT, lojaDaVoltaBot, oficioAliadoBot, passoVooBot, vooDeViagemBot, vooComLiderBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -498,7 +498,7 @@ export const Amiga = {
     if (j.ia.voo) { this.passoChatAmiga(j); if (passoVooBot(this, j, dt)) return; } // no ar com as Asas de Brasa (PLANADOR_BOT, regra-bot.js)
     this.paredeAmiga(j, dt);
     this.barcoEmTerraAmiga(j, dt);
-    this.destravaAmiga(j);
+    if (!presoLongoBot(this, j, dt)) this.destravaAmiga(j);
     j.ia.mira = null; j.ia.naEstrada = false;
     this.cabecaAmiga(dt);
     const ia = j.ia, e = j.entrada, dv = ia.desvioParede;
@@ -594,11 +594,17 @@ export const Amiga = {
   // embaixo, menos que o fundo do barquinho): guarda o barquinho e fica em pé no chão. Vale para todo bot (regra única)
   barcoEmTerraAmiga(j, dt) {
     const ia = j.ia;
-    if (j.veiculo !== 'barquinho' || j.morto || fundoAgua(j.x, j.z) > (VEICULOS.barquinho.fundo || 0.35)) { ia.barcoTerra = 0; return; } // encalhado: água rasa demais para o barquinho
-    if ((ia.barcoTerra = (ia.barcoTerra || 0) + (dt || 0)) < 3) return;
-    ia.barcoTerra = 0; j.veiculo = null; devolverBarquinho(j.prog); j.progSujo = true;
+    if (j.veiculo !== 'barquinho' || j.morto) { ia.barcoTerra = ia.barcoVolta = 0; return; }
+    // rema contra a margem e o passoVeiculos o põe de volta na água toda vez: nunca fica os 3 s em terra (simulado de guerra 26/12,
+    // guerra4: horas indo e voltando no mesmo metro da praia de Vael). Umas 3 voltas seguidas: desce ali e sai nadando para a margem
+    ia.barcoVolta = Math.max(0, (ia.barcoVolta || 0) - (dt || 0) / 3);
+    const raso = fundoAgua(j.x, j.z) <= (VEICULOS.barquinho.fundo || 0.35); // encalhado: água rasa demais para o barquinho
+    ia.barcoTerra = raso ? (ia.barcoTerra || 0) + (dt || 0) : 0;
+    if (ia.barcoTerra < 3 && ia.barcoVolta < 2) return;
+    ia.barcoTerra = ia.barcoVolta = 0; this.guardarBarcoAmiga(j);
     Object.assign(j, { y: this.terreno.altura(j.x, j.z, j.y + 3), vy: 0, chao: true });
   },
+  guardarBarcoAmiga(j) { j.veiculo = null; devolverBarquinho(j.prog); j.progSujo = true; }, // sai do barquinho onde estiver
   // CONTORNO (regra única, shared/regra-bot.js BOT_CONTORNO; André 2026-12-23): olha o chão de agora em volta dele e acha
   // o caminho andando até o alvo. Não repete do mesmo lugar (2,5 m) em `espera`x10 s: aí vale o desvio e o destrava de antes
   contornoAmiga(j, alvo) {

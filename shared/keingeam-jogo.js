@@ -258,6 +258,13 @@ export const KeingeamMundo = {
     const V = k.vendo; if (!V || V.id !== e.id || V.vida !== e.vida || dist(e, j) > J.alvoLonge) k.vendo = { id: e.id, vida: e.vida, t: this.tempo };
     else if (this.tempo - V.t > J.semAcertar) { (k.ignora ||= {})[e.id] = this.tempo + 180; k.alvo = null; k.vendo = null; if (j.leveRota) this.leveParar(K.id, null); return; }
     this.baterKeingeam(j, e, t);
+    if (k.alvo === e.id && !j.leveRota && !j.vila && dist(e, j) > J.alvoLonge) this.semCaminhoKeingeam(j, e);
+  },
+  // o jogo não deixou ir até o bicho (água no meio) e ele está longe: esquece o bicho e o campo por um tempo e escolhe outro. Antes
+  // ele pedia o mesmo caminho 10 vezes por segundo para sempre (simulado de guerra 26/12: 8 dias parado perto de 189, -255)
+  semCaminhoKeingeam(j, e) {
+    const k = this.kein; (k.ignora ||= {})[e.id] = this.tempo + J.semRota * 60; k.alvo = null; k.vendo = null;
+    if (k.campo && dist(k.campo, j) > J.alvoLonge) { (k.campoVazio ||= {})[k.campo.id] = this.tempo + J.semRota * 60; k.campo = null; }
   },
   // rede de segurança: parado no mesmo lugar por J.quieto min sem lutar nem trabalhar = solta o que estava tentando e vai caçar
   // por um tempo. true = cidade, vila e missões esperam
@@ -266,6 +273,9 @@ export const KeingeamMundo = {
     if (dist(Q, j) > 3 || t - Q.v > 5000 || this.emCombate(j) || j.coleta || j.pesca || j.fabrica || j.troca || /^fundindo/.test(k.obra?.o || '')) { k.quieto = { x: j.x, z: j.z, t, v: t }; return false; }
     Q.v = t; if (t - Q.t < J.quieto * 60e3) return false;
     k.cab.anotar(t, 'destrava', `parado demais (${k.missao || k.noAlvo || k.alvo || 'nada'}): vai caçar`);
+    // de novo parado no mesmo lugar em que já tinha desistido: volta para casa pela casinha, como o jogador faria
+    const P = k.parou && dist(k.parou, j) <= 3 ? k.parou : (k.parou = { x: j.x, z: j.z, n: 0 });
+    if (++P.n > 1 && !j.vila && !((j.prog.vilaAte || 0) > t)) { this.leveParar(K.id, null); this.voltarVila(K.id); if (j.vila) k.cab.anotar(t, 'casa', 'preso no mesmo lugar: volta para casa'); }
     k.soltou = t + J.solta * 60e3; k.quieto = null; k.alvo = null; k.noAlvo = null; k.dg = null; k.missao = null; if (j.leveRota) this.leveParar(K.id, null);
     return true;
   },

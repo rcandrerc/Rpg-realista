@@ -27,3 +27,22 @@ for (const B of MAPA_CLAREIRA.cais.filter((c) => c.parte === 'barra')) {
   }
   ok(n > 0 && foi === n, `${C.id}: contorna o cais de barquinho (${foi} de ${n}) ${ruim.join(' | ')}`);
 }
+// guerra4 26/12 (3 mundos): horas parados em 1346, 100 e 1327, 101, na praia a leste do cais de Vael
+const anda = (x, z, X, Z, seg, fim) => {
+  const j = { id: 't', x, z, y: -0.08, vy: 0, chao: true, veiculo: 'barquinho', ia: {}, bot: true, criando: false, prog: { mochila: [null] } };
+  s.jogadores.set('t', j); s.corrigir = () => {};
+  let t = 0; for (; t < seg && !fim(j); t += DT) {
+    s.tempo = (s.tempo || 0) + DT;
+    ctx.irDireto(j, X, Z, true); ctx.barcoEmTerraAmiga(j, DT);
+    if (j.veiculo) { j.y = -0.08; s.moverJogador(j, j.entrada.mx * 5 * DT, j.entrada.mz * 5 * DT); s.passoVeiculos(); }
+  }
+  s.jogadores.delete('t'); return { j, t };
+};
+for (const [x, z] of [[1300, 98], [1320, 101], [1335, 101]]) {
+  const r = anda(x, z, 2054, 1951, 60, (j) => j.z > 125);
+  ok(r.j.z > 125, `Vael: da praia para o mar aberto, saindo de ${x},${z}, passa pela ponta leste (${r.t.toFixed(0)} s, em ${r.j.x.toFixed(0)},${r.j.z.toFixed(0)})`);
+}
+{
+  const r = anda(1327.05, 101.24, 189.3, -255.46, 30, (j) => !j.veiculo);
+  ok(!r.j.veiculo && r.t < 15 && r.j.prog.mochila.some((o) => o?.k === 'barquinho'), `Vael: remando contra a areia para casa, desce e guarda o barquinho (${r.t.toFixed(0)} s)`);
+}

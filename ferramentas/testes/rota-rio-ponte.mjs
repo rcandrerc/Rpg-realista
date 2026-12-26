@@ -7,7 +7,7 @@ import { custoMs } from '../ci/custo.mjs';
 import { readFileSync } from 'node:fs';
 import { MAPA_CLAREIRA as M } from '../../shared/index.js';
 import { planejarRota, terraId, cruzaRio, noRio, redeDeEstradas } from '../../shared/rota.js';
-import { gradeDoMundo } from '../../shared/relevo.js';
+import { gradeDoMundo, relevo } from '../../shared/relevo.js';
 import { RIOS_MUNDO, PONTES_MUNDO } from '../../shared/mundo.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const G = gradeDoMundo();
@@ -58,6 +58,17 @@ for (const [x, z] of [[461, 171], [491, 215], [495, 237], [500, 198]]) {
 // 3c. 48 m dentro de uma cidade da Geada, com a estrada mais perto a uns 500 m: vai reto (simulado de guerra 2026-12-26: virava
 // 1 km e o recruta nunca chegava à forja da cidade dele)
 { const de = { x: 937, z: 654 }, r = planejarRota(M, de, { x: 891.5, z: 668.8 }); ok(!r.bloqueio && r.metros < 80, `48 m longe de estrada: vai reto (${r.metros | 0} m)`); }
+
+// 3d. da boca da Fenda até a cidade em (189, -255), 230 m fora da estrada com a montanha no meio: dá a volta (guerra4 26/12: o
+// bot escalava a mesma parede o dia todo); de (200, -125), no meio desse pedaço, segue em frente sem voltar à boca da Fenda
+{
+  const sobe = (de, r) => { let q = de, m = 0; for (const p of r.pontos) { const n = Math.ceil(Math.hypot(p.x - q.x, p.z - q.z) / 2) || 1; let h = relevo(q.x, q.z); for (let i = 1; i <= n; i++) { const g = relevo(q.x + (p.x - q.x) * i / n, q.z + (p.z - q.z) * i / n); m = Math.max(m, Math.abs(g - h)); h = g; } q = p; } return m; };
+  const C = { x: 189, z: -255 }, boca = { x: 146, z: -25 }, r = planejarRota(M, boca, C), v = planejarRota(M, { x: 200, z: -125 }, C);
+  ok(!r.bloqueio && sobe(boca, r) < 2.6 && r.metros < 300, `boca da Fenda até a cidade: em volta do morro (${r.metros | 0} m, sobe no máximo ${sobe(boca, r).toFixed(1)} m em 2)`);
+  ok(!v.bloqueio && v.metros < 200, `de (200, -125) à cidade: segue em frente (${v.metros | 0} m)`);
+  // (136, -256): entre ele e a estrada tem uma ponta de mar; todo "Ir" dali era recusado e o Keingeam ficou 8 dias parado
+  const e = planejarRota(M, { x: 135.6, z: -255.7 }, { x: 203, z: 171 }); ok(!e.bloqueio && e.metros < 900, `da beira da enseada: contorna o mar por terra (${e.bloqueio || `${e.metros | 0} m`})`);
+}
 
 // 4. mar e outra terra como antes
 ok(planejarRota(M, { x: 0, z: 0 }, { x: 1917, z: 863 }).bloqueio === 'terra', 'outro continente: bloqueio (barco/navio), como antes');
