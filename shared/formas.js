@@ -16,7 +16,7 @@ const JOGADOR = {
   testador: _, pas: _, st: _, manaMax: _, staMax: _, amigos: _, pedidosRec: _, pedidosEnv: _, time: _, entrouT: _, criando: _,
   aparencia: _, bot: _, roupaFixa: _, amizade: _, amizades: _, donoConta: _, amizadeDia: _, missaoDia: _, evolucao: _, grind: _,
   amigosDe: _, memorias: _, regras: _, gostos: _, fatos: _, conversasSalvas: _, registro: _, dicas: _, licoes: _, amizadeAntiga: _,
-  pedido: _, amigaAntes: _, amigaAntesJogo: _, ia: _, semTeto: _, tarefas: _, guerraMem: _, leilaoBot: _, raca: _, guerra: _, zonaIni: _,
+  pedido: _, amigaAntes: _, amigaAntesJogo: _, ia: _, tarefas: _, guerraMem: _, leilaoBot: _, raca: _, guerra: _, zonaIni: _,
   ouroVisto: _, loreBot: _, dgSo: _, montado: _, xpProd: _, canal: _, maoQ: _, lutouT: _, cliente: _, orcT: _, mortesProd: _, veiculo: _,
   leveVc: _, comboQ: _, xpProdX: _, moXp: _, mesaT: _, prodH: _, claB: _, _comTime: _, fabrica: _, vila: _, prodDep: _, guerraAvisoT: _,
   guerraAvisado: _, alertaGuerra: _, corrSeq: _, corrT: _, bateuEm: _, _dgOk: _, corrida: _, dgEntrouT: _, caverna: _, entrandoAte: _,

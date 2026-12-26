@@ -444,7 +444,8 @@ export const textoPenalidade = (pen) => (pen.ouro ? `. Perdeu ${pen.ouro} de our
 // FASE 3, Parte 7b: em cima de um cais de madeira (mapa.cais) também se anda, mesmo por cima do mar
 export function naCais(mapa, x, z) {
   for (const c of mapa.cais || []) {
-    const ox = x - c.x, oz = z - c.z, u = ox * Math.sin(c.ry) + oz * Math.cos(c.ry), v = ox * Math.cos(c.ry) - oz * Math.sin(c.ry);
+    const ox = x - c.x, oz = z - c.z, r = c.d + c.w + 2; if (ox > r || ox < -r || oz > r || oz < -r) continue; // longe: sem a conta do giro (26/12)
+    const u = ox * Math.sin(c.ry) + oz * Math.cos(c.ry), v = ox * Math.cos(c.ry) - oz * Math.sin(c.ry);
     if (Math.abs(u) <= c.d / 2 + 0.3 && Math.abs(v) <= c.w / 2 + 0.3) return c;
   }
   return null;

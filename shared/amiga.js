@@ -781,7 +781,7 @@ export const Amiga = {
     const e = j.entrada; if (!e || Math.hypot(e.mx, e.mz) < 0.15) return;
     // só perto de uma base fechada (até 30 m do muro/paliçada): de longe a viagem normal traz até aqui, e o portão nunca
     // vira um pulo de centenas de metros (André 2026-12-02: "não quero que eles saiam voando pelo mapa")
-    if (!Object.values(this.basesCla || {}).some((B) => { const D = this.cercadaAmiga(B) && this.basesDesenho?.[B.k]; return D && Math.abs(j.x - B.x) < D.centro / 2 + 30 && Math.abs(j.z - B.z) < D.centro / 2 + 30; })) return;
+    if (!Object.values(this.basesCla || {}).some((B) => { const D = this.basesDesenho?.[B.k]; return D && Math.abs(j.x - B.x) < D.centro / 2 + 30 && Math.abs(j.z - B.z) < D.centro / 2 + 30 && this.cercadaAmiga(B); })) return; // a distância antes da procura da cerca nas peças
     // o destino: a rota do "andar", o ponto do irDireto ou, indo longe pela estrada (longeAmiga, montado ou não), o ponto da
     // viagem (André 2026-12-02: "meus recrutas tentando entrar no meu clã para pegar os packs e não conseguem... esse muro"):
     // com o pack nas costas, carrinho a mais de 30 m, ele ia pela estrada sem mira e empacava no canto de dentro do muro
@@ -1100,7 +1100,7 @@ export const Amiga = {
   // vai até o ponto (estrada e lobo de longe, como quando vem até o dono); true = chegou
   // dentro ou a até 6 m de fora do muro de uma base de clã murada
   pertoMuroAmiga(p) {
-    for (const B of Object.values(this.basesCla || {})) { const D = this.cercadaAmiga(B) && this.basesDesenho?.[B.k]; if (D && Math.abs(p.x - B.x) < D.centro / 2 + 6 && Math.abs(p.z - B.z) < D.centro / 2 + 6) return true; }
+    for (const B of Object.values(this.basesCla || {})) { const D = this.basesDesenho?.[B.k]; if (D && Math.abs(p.x - B.x) < D.centro / 2 + 6 && Math.abs(p.z - B.z) < D.centro / 2 + 6 && this.cercadaAmiga(B)) return true; }
     return false;
   },
   irLongeAmiga(j, x, z, dt) {
@@ -1148,7 +1148,7 @@ export const Amiga = {
     // regra única (André 2026-12-02, varredura): ninguém tem horário de bot. Recruta do jogador, recruta Geada/Dário, membro
     // fixo, líder e aventureiro saem a qualquer hora; quem para o grind é a moral do dia (grindAcabouAmiga), para todos
     const noite = false;
-    const livres = j.prog.mochila.filter((o) => !o).length, temPocao = j.prog.mochila.some((o) => o?.k === 'pocao');
+    let livres = 0, temPocao = false; for (const o of j.prog.mochila) if (!o) livres++; else if (o.k === 'pocao') temPocao = true; // a cada passo de cada bot: sem montar lista
     const voltar = () => { if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null); Object.assign(av, { fase: 'voltar', c: null, coleta: null }); ia.viagem = null; };
     if (av.fase === 'escolher') {
       av.barcoK = null; av.volta = null; // juntando para o barquinho e saiu (lugar acabou, voltou): escolhe de novo
@@ -2307,13 +2307,10 @@ export const Amiga = {
     if (O === 'foco' && dono.bateuEm && this.tempo - dono.bateuEm.t < 8) { const e = this.inimigosDe(j).find((x) => x.id === dono.bateuEm.id); if (e) return e; }
     if (O === 'foco' && j.ia.ordem.alvo) { const e = this.inimigosDe(j).find((x) => x.id === j.ia.ordem.alvo && !x.morto); if (e) return e; } // "Ataca meu alvo" (comando do time)
     if (!this.emCombate(dono) && !this.emCombate(j)) return null;
-    let melhor = null, md = Infinity;
-    for (const e of this.inimigosDe(j)) {
-      if (e.treino || Math.hypot(e.x - dono.x, e.z - dono.z) > this.AMIGA.time.ajudar) continue;
-      if (this.regraAmiga('naoChefe') && (e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) && !(e.alvo === j.id)) continue; // ele ensinou: chefe só se vier nela
-      const d = Math.hypot(e.x - j.x, e.z - j.z); if (d < md) { md = d; melhor = e; }
-    }
-    return melhor;
+    // o mais perto dela entre os que estão a até time.ajudar m do dono: só as células em volta (inimigoPerto, 26/12), sem a lista toda
+    const aj = this.AMIGA.time.ajudar;
+    return this.inimigoPerto(j, j, Math.hypot(dono.x - j.x, dono.z - j.z) + aj + 1, (e) => !e.treino && !(Math.hypot(e.x - dono.x, e.z - dono.z) > aj)
+      && !(this.regraAmiga('naoChefe') && (e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) && !(e.alvo === j.id))); // ele ensinou: chefe só se vier nela
   },
   // o dono (ou o líder do clã, para o recruta) saiu do jogo e a vaga dele ficou guardada no time (T.aus, André
   // 2026-11-30: "os bichos estão lá me esperando"): fica onde estava quando ele saiu e só luta com o que chegar perto,
