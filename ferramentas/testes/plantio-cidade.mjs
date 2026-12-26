@@ -1,5 +1,5 @@
 // Árvores e a cidade do clã (André 2026-12-26): a diária de 4 é na fazenda pública para todo bot; a ordem "Plantar árvores" de
-// qualquer líder planta na cidade do próprio clã (cheia: na fazenda); a árvore da cidade é só do clã e bot nenhum corta; e a
+// qualquer líder planta na cidade do próprio clã (cheia: na fazenda); a árvore da cidade é só do clã, e bot só corta com ordem de lenha do líder; e a
 // casa de cada bot é a cidade do clã DELE (antes um clã valia para todos por 10 s).
 // Uso: node ferramentas/testes/plantio-cidade.mjs
 import './_relogio-fixo.mjs';
@@ -36,13 +36,19 @@ const manda = (vigor) => {
 };
 manda(8);
 ok(minhas().length >= 8 && minhas().every((P) => P.lote === 'cid:jc1' && dist(P, Bj) < CIDADE.raio[2]), `ordem: plantou na cidade do clã (${minhas().length}, fora dela ${minhas().filter((P) => P.lote !== 'cid:jc1').length})`);
-// 4) só o clã corta, e bot não: nem o recruta que plantou
+// 4) só o clã corta, e o recruta só com ordem de lenha
 {
   const P = minhas()[0]; P.quando -= (ARVORES_PLANTIO.betula.h + 1) * 3600e3; const no = s.coletaveis.get(P.id);
   const outro = s.adicionarJogador('B', 'Bia', undefined, { conta: 2 }); outro.criando = false;
   ok(!s.motivoCortarPlantada(a, no), 'o dono da cidade corta');
-  ok(s.motivoCortarPlantada(outro, no) && s.motivoCortarPlantada(b, no) && s.cargas(b, no) === 0, 'jogador de fora e recruta não cortam');
+  ok(s.motivoCortarPlantada(outro, no) && s.motivoCortarPlantada(b, no) && s.cargas(b, no) === 0, 'jogador de fora e recruta no Livre não cortam');
   b.x = P.x; b.z = P.z; ok(x1.lugarColetaAmiga(b, 'lenha')?.id !== P.id, 'buscando lenha, o recruta procura fora da cidade');
+  s.cla('A', { acao: 'funcao', id: m1.id, fn: { k: 'recurso', r: 'lenha' } }); b.prog.vigor = { v: 100, t: Date.now(), m: 100 };
+  const muda = s.coletaveis.get(minhas()[1].id), R = { coleta: 'lenha', no: 'arvore' };
+  ok(!s.motivoCortarPlantada(b, no) && x1.lugarRecursoAmiga(b, R)?.id === P.id, 'com ordem de lenha do líder, corta a pronta da cidade');
+  ok(s.motivoCortarPlantada(b, muda), 'a que ainda cresce, nem com ordem');
+  const g = lider('gael'); ok(s.motivoCortarPlantada(g.amiga, no), 'bot de outro clã não corta');
+  s.cla('A', { acao: 'funcao', id: m1.id, fn: { k: 'livre' } }); ok(s.motivoCortarPlantada(b, no), 'voltou ao Livre: não corta mais');
   ok(!s.fotoPlantadas().every((o) => o.id !== P.id), 'a árvore continua lá');
 }
 // 5) prédio em cima: a árvore sai; cidade mudou de lugar: as árvores vão junto

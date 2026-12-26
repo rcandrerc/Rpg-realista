@@ -10,7 +10,7 @@ import { contar, tirar, gastarVigor, NIVEL_MAX } from './progresso.js';
 import { chaoDePlantar, quadradosDePlantar } from './plantio-mapa.js';
 import { raioCidade, retPredio } from './cidade.js';
 import { retGovernador, estradaNoRet, aguaNoRet } from './base.js';
-import { baseDoClaDe } from './regra-bot.js';
+import { baseDoClaDe, ordemDeLenhaBot } from './regra-bot.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const Q = PLANTIO.quadrado;
@@ -213,14 +213,17 @@ export const Plantio = {
     this.plantadas.delete(id); this.coletaveis.delete(id); this.veiosComuns.delete(id);
     this.plantioMudou = true; this.plantioLista = null; this.plantioNasAreas = null; this.plantioNasFazendas = null;
   },
-  // dá para cortar? '' = dá. Muda e jovem ninguém corta; no terreno, só o dono; na cidade, só o clã dela, e bot não
+  // dá para cortar? '' = dá. Muda e jovem ninguém corta; no terreno, só o dono; na cidade, só o clã dela, e bot só a mando do líder
   motivoCortarPlantada(j, no) {
     const P = this.plantadas.get(no.id); if (!P) return 'Essa árvore já foi cortada';
     const falta = (this.adultaEm(P) - this.agoraMs()) / 1000;
     if (falta > 0) return `${AP[P.s].nome} ainda está crescendo: fica adulta em ${falta < 5400 ? Math.ceil(falta / 60) + ' min' : Math.round(falta / 3600) + ' h'}`;
-    // árvore da cidade é só do clã: o jogador dono da cidade corta; bot nenhum, nem o recruta com ordem de lenha (André
-    // 2026-12-26: "eles não colhem árvores lá, essas árvores pertencem só ao clã")
-    if (P.lote?.startsWith('cid:')) return !j.bot && (P.dono === (j.conta || j.id) || baseDoClaDe(this, j)?.k === P.lote.slice(4)) ? '' : 'Essa árvore é do clã desta cidade';
+    // árvore da cidade é só do clã (André 2026-12-26): o jogador dono da cidade corta; o bot do clã, só com ordem de lenha do
+    // líder (regra-bot.js ordemDeLenhaBot)
+    if (P.lote?.startsWith('cid:')) {
+      const meu = (!j.bot && P.dono === (j.conta || j.id)) || baseDoClaDe(this, j)?.k === P.lote.slice(4), x = meu && j.bot && this.amigoIaDe?.(j);
+      return meu && (!j.bot || (x && ordemDeLenhaBot(x))) ? '' : 'Essa árvore é do clã desta cidade';
+    }
     if (P.lote && P.dono !== (j.conta || j.id)) return 'Essa árvore é do dono do terreno';
     return '';
   },

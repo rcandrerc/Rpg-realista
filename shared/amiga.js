@@ -4627,7 +4627,7 @@ export const Amiga = {
   // o lugar com o recurso mais perto DELA (mesmo longe dele), fora de região que a história dela ainda não abriu
   lugarRecursoAmiga(j, R, menos = null) {
     let melhor = null, md = Infinity;
-    const ok = (x, z) => !(menos && Math.hypot(x - menos.x, z - menos.z) < 12) && !(j.tarefas && zonaFechadaEm(j.prog, x, z)) && !this.ladoInimigoAmiga(j, x, z) && !naBaseCla(x, z) && !regiaoDesistidaBot(this, j, x, z); // base de clã: alvo fora dela (André 2026-12-02)
+    const ok = (x, z, daCidade = false) => !(menos && Math.hypot(x - menos.x, z - menos.z) < 12) && !(j.tarefas && zonaFechadaEm(j.prog, x, z)) && !this.ladoInimigoAmiga(j, x, z) && (daCidade || !naBaseCla(x, z)) && !regiaoDesistidaBot(this, j, x, z); // base de clã: alvo fora dela (André 2026-12-02)
     // só spot de lago: o do mar nasce longe da margem (de barco) e ninguém pesca dali em pé (André 2026-11-26: Farmar peixe
     // ficava indo de um spot do mar para outro, sem pescar nada)
     if (R.coleta === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && ok(v.x, v.z)) { const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; melhor = { id: v.id, x: v.x, z: v.z, y: 0 }; } } return melhor; }
@@ -4641,7 +4641,8 @@ export const Amiga = {
     for (const no of this.coletaveis.values()) {
       if (no.tipo !== R.no) continue;
       const d = Math.hypot(no.x - j.x, no.z - j.z); if (!(d < md)) continue;
-      if (this.cargas(j, no) <= 0 || !ok(no.x, no.z) || veioPerigosoBot(this, j, no)) continue; // caverna acima do nível dele: não (regra-bot.js)
+      // a árvore da cidade do clã dele com ordem de lenha (cargas já conferiu: plantio.js motivoCortarPlantada) vale dentro da base
+      if (this.cargas(j, no) <= 0 || !ok(no.x, no.z, !!no.plantada && !!this.plantadas?.get(no.id)?.lote?.startsWith('cid:')) || veioPerigosoBot(this, j, no)) continue; // caverna acima do nível dele: não (regra-bot.js)
       md = d; melhor = { id: no.id, x: no.x, z: no.z, y: no.y ?? null };
     }
     return melhor;
