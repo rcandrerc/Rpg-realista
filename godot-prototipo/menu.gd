@@ -4593,7 +4593,7 @@ func linha_prof_card(k: String) -> Control:
 				bon.append("+%s%% mais rápido" % P.num((b.rapidez - 1.0) * 100, 1))
 			if b.extra > 0:
 				bon.append("+%d%% de chance de +1" % round(b.extra * 100))
-		elif k == "faz": # a horta não tem raridade: menos vigor e chance de +1 na colheita
+		elif k in ["faz", "pes"]: # horta e pesca não têm raridade: menos vigor e chance de +1 (na pesca, PESCA.dobro por rank)
 			if b.extra > 0:
 				bon.append("+%d%% de chance de +1" % round(b.extra * 100))
 		else:
