@@ -9,7 +9,7 @@
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
 import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, naBaseSegura, BOT_MORTES, CATALISADOR, ITENS, DUNGEONS, DIARIAS, BOSSES_MUNDO, taxaTotem, ENCOMENDA, PLANADOR, correnteEm, MOVIMENTO, HEROI, MONTARIAS, ESTAMINA } from './dados.js';
 import { territorioDe } from './base.js';
-import { contar, tirar, pecasGastas } from './progresso.js';
+import { contar, tirar, pecasGastas, vigorAgora } from './progresso.js';
 import { zonaFechadaEm } from './historia.js';
 import { planejarRota, terraId } from './rota.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
@@ -308,7 +308,7 @@ export function totemDaVoltaBot(ctx, j) {
 // isso encurta o caminho em pelo menos `ganho` m sobre a volta para casa; descansa ali e segue. Peça gasta pede a Ferraria.
 // A conta é pela estrada ou pelo totem (planoTotemAmiga: bolso, névoa e raça valem), e cada ouro da taxa pesa `ouroM` m.
 // Vai para casa como antes: com o recurso que o clã pediu (levarBauRecruta vem antes), com a moral do dia no fim, com
-// catalisador na mochila (o material da evolução está no Baú do Clã) ou depois de `seguidas` paradas fora de casa.
+// catalisador na mochila e a evolução pronta para sair em casa (evoluiEmCasaBot) ou depois de `seguidas` paradas fora de casa.
 // olha: quantas lojas compara pela estrada; desiste: s até largar uma loja que não alcança; espera: s até tentar outra vez.
 export const LOJA_ALIADA_BOT = { ganho: 150, ouroM: 0.25, seguidas: 3, olha: 3, desiste: 600, espera: 1800 };
 // metros da viagem do bot até p (com a taxa do totem pesada), Infinity se não chega. Em outra terra sem totem que sirva, ele vai
@@ -333,15 +333,34 @@ export function oficioAliadoBot(ctx, j, funcoes, teto = Infinity) {
   for (const o of l) { const c = custoViagemBot(ctx, j, o); if (c < mc) { mc = c; m = o; } }
   return m;
 }
-// a loja aliada desta volta, ou null (vai para casa). casa: o ponto da volta de sempre
+// vale voltar para casa para evoluir a peça da vez (P)? Só se ela sai lá: profissão e vigor bastam, e o material está na mochila ou no
+// Baú do Clã (com a barra que ele funde, EVOLUIR_BOT.fundir). 26/12, servidor de verdade: bot guarda dezenas de selos e runas; faltando
+// a barra ou a profissão, um selo na mochila bastava para nunca vender na loja aliada do caminho
+export function evoluiEmCasaBot(ctx, j, P, kc) {
+  if (['nivel', 'libera', 'vigor'].includes(ctx.motivoEvoluirAmiga(j, P.R)) || vigorAgora(j.prog.vigor) < P.R.vigor) return false;
+  const K = claDoBot(ctx, ctx), bau = K && ctx.bauDoCla?.(K)?.itens || [];
+  return Object.entries(P.R.usa).every(([k, n]) => {
+    if (k === kc) return true;
+    const F = EVOLUIR_BOT.fundir[k], falta = n - contar(j.prog.mochila, k) - contar(bau, k);
+    return falta <= 0 || !!F && Math.min(Math.floor(contar(bau, F.min) / F.n), contar(bau, F.fogo)) >= falta;
+  });
+}
+// a loja aliada desta volta, ou null (vai para casa). casa: o ponto da volta de sempre. O motivo da escolha é contado por bot
+// (lojaVoltas da simulação), só para o relatório das 9h (server/diario-bots.js)
 export function lojaDaVoltaBot(ctx, j, casa) {
-  const S = LOJA_ALIADA_BOT, ia = j.ia;
-  if (j.time || ia.levar && ctx.levandoRecruta?.(j) || ctx.tempo < (ia.semLojaAte || 0) || (ia.lojasSeguidas | 0) >= S.seguidas || ctx.grindAcabouAmiga(j)) return null;
+  const S = LOJA_ALIADA_BOT, ia = j.ia, V = ((ctx.lojaVoltas ||= {})[ctx.AMIGA.id] ||= {});
+  const conta = (m, o = null) => { V[m] = (V[m] | 0) + 1; return o; };
+  if (j.time) return conta('time');
+  if (ia.levar && ctx.levandoRecruta?.(j)) return conta('levando');
+  if (ctx.tempo < (ia.semLojaAte || 0)) return conta('espera');
+  if ((ia.lojasSeguidas | 0) >= S.seguidas) return conta('seguidas');
+  if (ctx.grindAcabouAmiga(j)) return conta('moral');
   const P = ctx.pecaEvoluirAmiga(j), kc = P && Object.keys(P.R.usa).find((k) => ITENS[k]?.catalisador);
-  if (kc && contar(j.prog.mochila, kc) > 0) return null;
-  if (Math.hypot(casa.x - j.x, casa.z - j.z) <= S.ganho) return null; // já está do lado de casa
+  if (kc && contar(j.prog.mochila, kc) > 0 && evoluiEmCasaBot(ctx, j, P, kc)) return conta('evoluir');
+  if (Math.hypot(casa.x - j.x, casa.z - j.z) <= S.ganho) return conta('perto'); // já está do lado de casa
   const gasta = pecasGastas(j.prog).some((x) => x.onde === 'equip' && (j.prog.ouro || 0) >= x.custo);
-  return oficioAliadoBot(ctx, j, gasta ? ['ferreiro'] : ['ferreiro', 'loja'], custoViagemBot(ctx, j, casa) - S.ganho);
+  const L = oficioAliadoBot(ctx, j, gasta ? ['ferreiro'] : ['ferreiro', 'loja'], custoViagemBot(ctx, j, casa) - S.ganho);
+  return conta(L ? 'loja' : 'casa', L); // casa: nenhuma aliada encurta o caminho
 }
 // veio dentro de caverna (MINA.tunel): o covil da primeira sala é do nível da região. Com o ferro e o cristal só na zona PvP
 // (André 2026-12-03, dados.js MINAS_PVP) o veio de ferro da Gruta dos Juncos virou o 2º mais perto do Juncal: bot abaixo do
