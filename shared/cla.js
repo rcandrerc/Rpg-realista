@@ -549,7 +549,7 @@ export const Cla = {
     for (const j of [...(this.jogadores?.values?.() || [])]) {
       const b = this.bonusCla(j), d0 = j.claB?.dano || 0, d1 = b?.dano || 0;
       if (d1 === d0 && (b?.xp || 0) === (j.claB?.xp || 0)) continue;
-      if (b) j.claB = b; else delete j.claB;
+      if (b) j.claB = b; else j.claB = undefined; // não delete: tiraria o corpo do formato comum (formas.js)
       if (j.st && d1 !== d0) { const f = (1 + d1) / (1 + d0); j.st.danoFisico *= f; j.st.danoMagico *= f; }
       if (!j.bot) this.avisarProg?.(j);
     }
@@ -1684,7 +1684,7 @@ export const Cla = {
       }
       xp = (nv < teto ? resto : 0) - (a.prog.xp | 0); for (let k = antes; k < nv; k++) xp += xpProximo(k); // no teto não guarda sobra
       const rG = peso ? soma / peso : rM; // a moral média do tempo fora
-      if (xp > 0) { const moXp = a.moXp; delete a.moXp; this.ganharXP(a, xp); if (moXp) a.moXp = moXp; if ((a.prog.nivel | 0) > teto) a.prog.nivel = teto; m.nv = a.prog.nivel | 0; txt = `${m.nome}: caçou e foi do Nv ${antes} ao ${a.prog.nivel}`; this.contarOrdem(x, m, { n: Math.round(h * F.mobsHora), xp, xpx: rG !== 1 ? xp - xp / rG : 0 }); } // contador da ordem: o tempo fora conta
+      if (xp > 0) { const moXp = a.moXp; a.moXp = undefined; this.ganharXP(a, xp); if (moXp) a.moXp = moXp; if ((a.prog.nivel | 0) > teto) a.prog.nivel = teto; m.nv = a.prog.nivel | 0; txt = `${m.nome}: caçou e foi do Nv ${antes} ao ${a.prog.nivel}`; this.contarOrdem(x, m, { n: Math.round(h * F.mobsHora), xp, xpx: rG !== 1 ? xp - xp / rG : 0 }); } // contador da ordem: o tempo fora conta
     } else if (m.fn.k === 'recurso') {
       const R = RECURSOS_CLA[m.fn.r]; if (!R?.item) return null; // Fragmento de Alma: só lutando de verdade
       // a mesma conta do jogo (André 2026-11-25: "o consumo e a quantidade de recurso seguem a regra exata"): vigor da batida
@@ -1895,7 +1895,7 @@ export const Cla = {
       else passarMoral(m, vis, perto, agora);
       // moral nova: abaixo de 30 no grind sozinho, cochicha uma vez (volta a avisar depois de subir de 50)
       if (MORAL.nova && a) {
-        if (m.mo >= 50) delete a.ia.moralAviso;
+        if (m.mo >= 50) a.ia.moralAviso = undefined;
         else if (m.mo < 30 && !perto && fnGrind(m.fn) && !a.ia.moralAviso) { a.ia.moralAviso = 1; this.avisarLiderRecruta(ctxs.get(m.id), j, 'moral', `Tô cansado, rendendo pouco (moral ${Math.round(m.mo)}). Vem jogar comigo que eu animo.`); }
       }
     }
@@ -1989,7 +1989,7 @@ export const Cla = {
     for (const x of this.amigosIa || []) {
       const a = x.amiga; if (!a) continue;
       const o = a.ia?.funcao?.k === 'alma' ? null : this.ordemDoRecruta(x), fn = o?.k === 'recurso' && a.ia?.levar ? { k: 'recurso', r: a.ia.levar.r } : o; // treinando: o que ele junta de verdade
-      const i = iconeProd(fn); if (!i) { delete a.prodH; continue; }
+      const i = iconeProd(fn); if (!i) { a.prodH = undefined; continue; }
       const k = fn.k === 'grind' ? 'grind' : 'r:' + fn.r;
       let P = a.prodH; if (!P || P.k !== k) P = a.prodH = { k, t0: agora, ev: [], ult: null };
       const n = k === 'grind' ? a.mortesProd | 0 : contarRecProd(a.prog.mochila, RECURSOS_CLA[fn.r].item) + (a.prodDep || 0); // a bolsa + o que já deixou no Baú do Clã
@@ -2036,9 +2036,9 @@ export const Cla = {
       const a = x.amiga; if (!a) continue;
       // moral nova (MORAL.nova): a moral só vai na XP (a.moXp); a coleta e o dano ficam só com a comida
       const mo = rendeDe?.(x) ?? 1, r = (1 + (est.mult || 0)) * (MORAL.nova ? 1 : mo), mult = Math.round((r - 1) * 1000) / 1000;
-      if (moralDoDiaLigada()) { /* moral do dia: a.moXp vem do corpo (amiga.js cabecaAmiga, regra-bot.js) */ } else if (MORAL.nova && mo !== 1) a.moXp = Math.round(mo * 1000) / 1000; else delete a.moXp;
-      if (r !== 1) a.rende = r; else delete a.rende;
-      if ((a.mesa || 0) !== mult) { if (mult) a.mesa = mult; else delete a.mesa; this.aplicarStatus?.(a); }
+      if (moralDoDiaLigada()) { /* moral do dia: a.moXp vem do corpo (amiga.js cabecaAmiga, regra-bot.js) */ } else if (MORAL.nova && mo !== 1) a.moXp = Math.round(mo * 1000) / 1000; else a.moXp = undefined;
+      if (r !== 1) a.rende = r; else a.rende = undefined;
+      if ((a.mesa || 0) !== mult) { if (mult) a.mesa = mult; else a.mesa = undefined; this.aplicarStatus?.(a); }
       const vg = a.prog?.vigor;
       if (est.vigor < 1 && vg && a.mesaT && agora > a.mesaT) {
         const m = vg.m || VIGOR.max, v = vigorDe(vg);
@@ -2474,7 +2474,7 @@ export const Cla = {
     const c = [0, 1, 2].map(() => x.campoAmiga?.(a)).filter(Boolean).sort((p, q) => xpDe(q) - xpDe(p))[0]; if (!c) return null;
     const horas = Math.min(h, this.grindSobraBot(x, a) / 3600); if (!(horas > 0)) return null;
     if (moralDoDiaLigada()) { // moral do dia (regra-bot.js): cada pedaço de hora vale a moral daquele momento; a XP some com 3 h no dia
-      const antes = nv, tipo = tipoDe(c), g = grindDoDia(a), moXp = a.moXp; delete a.moXp;
+      const antes = nv, tipo = tipoDe(c), g = grindDoDia(a), moXp = a.moXp; a.moXp = undefined;
       for (let k = 0; k < horas && (a.prog.nivel | 0) < teto; k += 0.25) {
         const f = Math.min(0.25, horas - k), rh = moralDoGrind(g.seg + f * 1800) / 100; g.seg += f * 3600;
         for (let n = Math.round(CLAS_NPC_ORDENS.abatesHora * f); n > 0 && rh > 0 && (a.prog.nivel | 0) < teto; n -= 10)
@@ -2488,7 +2488,7 @@ export const Cla = {
     a.grind.seg += horas * 3600;
     const antes = nv, tipo = tipoDe(c);
     // moral nova (MORAL.nova): sem cota de horas; cada hora vale a moral daquela hora (cai como no jogo)
-    const o = MORAL.ligado && MORAL.nova ? this.claDoRecruta?.(x)?.E?.mo?.[m.id] : null, agoraF = Date.now(), moXp = a.moXp; delete a.moXp;
+    const o = MORAL.ligado && MORAL.nova ? this.claDoRecruta?.(x)?.E?.mo?.[m.id] : null, agoraF = Date.now(), moXp = a.moXp; a.moXp = undefined;
     for (let k = 0; k < horas && (a.prog.nivel | 0) < teto; k++) {
       const f = Math.min(1, horas - k), rh = o ? xpMoral(moralAgora({ ...o, fn: { k: 'grind' } }, null, agoraF - Math.max(0, horas - k - 0.5) * 3600e3)) : 1;
       for (let n = Math.round(CLAS_NPC_ORDENS.abatesHora * f); n > 0 && (a.prog.nivel | 0) < teto; n -= 10)

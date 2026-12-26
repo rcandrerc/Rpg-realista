@@ -14,6 +14,7 @@
 //   A amizade é de cada um (j.amizades[conta]); j.amizade é a de quem ela acompanha agora.
 // - L.amiga (o terreno dela): { prog, amizade, pedido } guardado junto com o terreno no banco (server/contas.js).
 // - j.ia: o que ela está fazendo agora { fase, alvo, rota, ate, ... } (não vai para o banco).
+import { formaIa } from './formas.js'; // a cabeça de todo bot no mesmo formato na memória (desempenho)
 import { MISSOES_LIGA, DIARIAS, DUELO, PVP, DIALOGO, REACOES, COMANDOS_TIME, NPC_SOLDADO, CLA, CLAS_NPC_ORDENS, LIDERES_CLA, MORAL, AMIGOS } from './dados.js';
 import { CLAS_NPC, AMIGA as CECILIA_DEF, DARIO as DARIO_DEF } from './dados.js'; // recusa do soldado com o clã (André 2026-11-25)
 import { CEREBRO, NPC_VIDA, NPC_SEM_NEVOA, NPC_CASA_BASE, HEROI, HABILIDADES, CURA, CONSTRUCOES, PLANTAS, HORTA, VILA_LOTES, CASA, ITENS, TIME, MONTARIAS, fasePlanta, COLETA, PESCA, FERRAMENTAS_FAZENDA, TIPOS_INIMIGO, VEICULOS, DROPS, SUBIDA } from './dados.js';
@@ -259,7 +260,7 @@ export const Amiga = {
       j.amizadeAntiga = salvo.amizades ? salvo.antiga ?? null : salvo.amizade | 0; // save de antes de 2026-11-10: a amizade era do André (conta de teste)
       j.pedido = salvo.pedido && ITENS[salvo.pedido.k] ? { k: salvo.pedido.k, n: salvo.pedido.n | 0 } : null;
       j.amigaAntes = antes; j.amigaAntesJogo = antesJogo;
-      j.ia = { fase: 'pensar', ate: 0 };
+      j.ia = Object.assign(formaIa(), { fase: 'pensar', ate: 0 });
       j.semTeto = true; // sem teto de nível para nenhum bot (André 2026-12-02, varredura: "Sem teto para todo bot"); antes só Cecília, Dario e a Geada
       // André 2026-11-21: enquanto eles grindam, sem a trava da névoa (nada de missão para abrir); desligue em NPC_SEM_NEVOA (shared/dados.js)
       j.tarefas = this.fazTarefasDef(); // missões da história e diárias (os recrutas também, André 2026-11-23); o teto de nível segue o semTeto
@@ -780,7 +781,7 @@ export const Amiga = {
     const e = j.entrada; if (!e || Math.hypot(e.mx, e.mz) < 0.15) return;
     // só perto de uma base fechada (até 30 m do muro/paliçada): de longe a viagem normal traz até aqui, e o portão nunca
     // vira um pulo de centenas de metros (André 2026-12-02: "não quero que eles saiam voando pelo mapa")
-    if (!Object.values(this.basesCla || {}).some((B) => { const D = this.cercadaAmiga(B) && this.basesDesenho?.[B.k]; return D && Math.abs(j.x - B.x) < D.centro / 2 + 30 && Math.abs(j.z - B.z) < D.centro / 2 + 30; })) return;
+    if (!Object.values(this.basesCla || {}).some((B) => { const D = this.basesDesenho?.[B.k]; return D && Math.abs(j.x - B.x) < D.centro / 2 + 30 && Math.abs(j.z - B.z) < D.centro / 2 + 30 && this.cercadaAmiga(B); })) return; // a distância antes da procura da cerca nas peças
     // o destino: a rota do "andar", o ponto do irDireto ou, indo longe pela estrada (longeAmiga, montado ou não), o ponto da
     // viagem (André 2026-12-02: "meus recrutas tentando entrar no meu clã para pegar os packs e não conseguem... esse muro"):
     // com o pack nas costas, carrinho a mais de 30 m, ele ia pela estrada sem mira e empacava no canto de dentro do muro
@@ -919,7 +920,7 @@ export const Amiga = {
     const j = this.amiga; if (!j) return;
     const ia = j.ia, L = this.loteDaAmiga();
     // moral do dia (regra única, shared/regra-bot.js): a XP, o ouro e o drop de TODO bot valem a moral dele; no time com jogador real, 1
-    if (moralDoDiaLigada()) { const mx = xpDaMoral(this, j); if (mx !== 1) j.moXp = mx; else delete j.moXp; }
+    if (moralDoDiaLigada()) { const mx = xpDaMoral(this, j); if (mx !== 1) j.moXp = mx; else j.moXp = undefined; }
     if (this.tempo >= (ia.diarioT || 0)) { ia.diarioT = this.tempo + 5; this.vigiarEvolucaoAmiga(j); } // memória: conversas que terminaram
     this.passoChatAmiga(j); // mensagens dela no chat (respostas "digitando" e quando ela chama o André)
     if (j.pvp) return this.passoArenaAmiga(j); // Arena PvP (shared/arena.js): luta pelo time dela até a partida acabar
@@ -1099,7 +1100,7 @@ export const Amiga = {
   // vai até o ponto (estrada e lobo de longe, como quando vem até o dono); true = chegou
   // dentro ou a até 6 m de fora do muro de uma base de clã murada
   pertoMuroAmiga(p) {
-    for (const B of Object.values(this.basesCla || {})) { const D = this.cercadaAmiga(B) && this.basesDesenho?.[B.k]; if (D && Math.abs(p.x - B.x) < D.centro / 2 + 6 && Math.abs(p.z - B.z) < D.centro / 2 + 6) return true; }
+    for (const B of Object.values(this.basesCla || {})) { const D = this.basesDesenho?.[B.k]; if (D && Math.abs(p.x - B.x) < D.centro / 2 + 6 && Math.abs(p.z - B.z) < D.centro / 2 + 6 && this.cercadaAmiga(B)) return true; }
     return false;
   },
   irLongeAmiga(j, x, z, dt) {
@@ -1147,7 +1148,7 @@ export const Amiga = {
     // regra única (André 2026-12-02, varredura): ninguém tem horário de bot. Recruta do jogador, recruta Geada/Dário, membro
     // fixo, líder e aventureiro saem a qualquer hora; quem para o grind é a moral do dia (grindAcabouAmiga), para todos
     const noite = false;
-    const livres = j.prog.mochila.filter((o) => !o).length, temPocao = j.prog.mochila.some((o) => o?.k === 'pocao');
+    let livres = 0, temPocao = false; for (const o of j.prog.mochila) if (!o) livres++; else if (o.k === 'pocao') temPocao = true; // a cada passo de cada bot: sem montar lista
     const voltar = () => { if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null); Object.assign(av, { fase: 'voltar', c: null, coleta: null }); ia.viagem = null; };
     if (av.fase === 'escolher') {
       av.barcoK = null; av.volta = null; // juntando para o barquinho e saiu (lugar acabou, voltou): escolhe de novo
@@ -2306,13 +2307,10 @@ export const Amiga = {
     if (O === 'foco' && dono.bateuEm && this.tempo - dono.bateuEm.t < 8) { const e = this.inimigosDe(j).find((x) => x.id === dono.bateuEm.id); if (e) return e; }
     if (O === 'foco' && j.ia.ordem.alvo) { const e = this.inimigosDe(j).find((x) => x.id === j.ia.ordem.alvo && !x.morto); if (e) return e; } // "Ataca meu alvo" (comando do time)
     if (!this.emCombate(dono) && !this.emCombate(j)) return null;
-    let melhor = null, md = Infinity;
-    for (const e of this.inimigosDe(j)) {
-      if (e.treino || Math.hypot(e.x - dono.x, e.z - dono.z) > this.AMIGA.time.ajudar) continue;
-      if (this.regraAmiga('naoChefe') && (e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) && !(e.alvo === j.id)) continue; // ele ensinou: chefe só se vier nela
-      const d = Math.hypot(e.x - j.x, e.z - j.z); if (d < md) { md = d; melhor = e; }
-    }
-    return melhor;
+    // o mais perto dela entre os que estão a até time.ajudar m do dono: só as células em volta (inimigoPerto, 26/12), sem a lista toda
+    const aj = this.AMIGA.time.ajudar;
+    return this.inimigoPerto(j, j, Math.hypot(dono.x - j.x, dono.z - j.z) + aj + 1, (e) => !e.treino && !(Math.hypot(e.x - dono.x, e.z - dono.z) > aj)
+      && !(this.regraAmiga('naoChefe') && (e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) && !(e.alvo === j.id))); // ele ensinou: chefe só se vier nela
   },
   // o dono (ou o líder do clã, para o recruta) saiu do jogo e a vaga dele ficou guardada no time (T.aus, André
   // 2026-11-30: "os bichos estão lá me esperando"): fica onde estava quando ele saiu e só luta com o que chegar perto,
