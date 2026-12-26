@@ -14,6 +14,7 @@
 //   A amizade é de cada um (j.amizades[conta]); j.amizade é a de quem ela acompanha agora.
 // - L.amiga (o terreno dela): { prog, amizade, pedido } guardado junto com o terreno no banco (server/contas.js).
 // - j.ia: o que ela está fazendo agora { fase, alvo, rota, ate, ... } (não vai para o banco).
+import { formaIa } from './formas.js'; // a cabeça de todo bot no mesmo formato na memória (desempenho)
 import { MISSOES_LIGA, DIARIAS, DUELO, PVP, DIALOGO, REACOES, COMANDOS_TIME, NPC_SOLDADO, CLA, CLAS_NPC_ORDENS, LIDERES_CLA, MORAL, AMIGOS } from './dados.js';
 import { CLAS_NPC, AMIGA as CECILIA_DEF, DARIO as DARIO_DEF } from './dados.js'; // recusa do soldado com o clã (André 2026-11-25)
 import { CEREBRO, NPC_VIDA, NPC_SEM_NEVOA, NPC_CASA_BASE, HEROI, HABILIDADES, CURA, CONSTRUCOES, PLANTAS, HORTA, VILA_LOTES, CASA, ITENS, TIME, MONTARIAS, fasePlanta, COLETA, PESCA, FERRAMENTAS_FAZENDA, TIPOS_INIMIGO, VEICULOS, DROPS, SUBIDA } from './dados.js';
@@ -259,7 +260,7 @@ export const Amiga = {
       j.amizadeAntiga = salvo.amizades ? salvo.antiga ?? null : salvo.amizade | 0; // save de antes de 2026-11-10: a amizade era do André (conta de teste)
       j.pedido = salvo.pedido && ITENS[salvo.pedido.k] ? { k: salvo.pedido.k, n: salvo.pedido.n | 0 } : null;
       j.amigaAntes = antes; j.amigaAntesJogo = antesJogo;
-      j.ia = { fase: 'pensar', ate: 0 };
+      j.ia = Object.assign(formaIa(), { fase: 'pensar', ate: 0 });
       j.semTeto = true; // sem teto de nível para nenhum bot (André 2026-12-02, varredura: "Sem teto para todo bot"); antes só Cecília, Dario e a Geada
       // André 2026-11-21: enquanto eles grindam, sem a trava da névoa (nada de missão para abrir); desligue em NPC_SEM_NEVOA (shared/dados.js)
       j.tarefas = this.fazTarefasDef(); // missões da história e diárias (os recrutas também, André 2026-11-23); o teto de nível segue o semTeto
@@ -919,7 +920,7 @@ export const Amiga = {
     const j = this.amiga; if (!j) return;
     const ia = j.ia, L = this.loteDaAmiga();
     // moral do dia (regra única, shared/regra-bot.js): a XP, o ouro e o drop de TODO bot valem a moral dele; no time com jogador real, 1
-    if (moralDoDiaLigada()) { const mx = xpDaMoral(this, j); if (mx !== 1) j.moXp = mx; else delete j.moXp; }
+    if (moralDoDiaLigada()) { const mx = xpDaMoral(this, j); if (mx !== 1) j.moXp = mx; else j.moXp = undefined; }
     if (this.tempo >= (ia.diarioT || 0)) { ia.diarioT = this.tempo + 5; this.vigiarEvolucaoAmiga(j); } // memória: conversas que terminaram
     this.passoChatAmiga(j); // mensagens dela no chat (respostas "digitando" e quando ela chama o André)
     if (j.pvp) return this.passoArenaAmiga(j); // Arena PvP (shared/arena.js): luta pelo time dela até a partida acabar

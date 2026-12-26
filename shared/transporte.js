@@ -1195,14 +1195,14 @@ export const Transporte = {
   // ATRACA.solta.longe m) e sem recruta com ordem de pack para ele há ATRACA.solta.min minutos, com o cais cheio (nenhuma
   // outra vaga livre), sai da vaga e fica ancorado na água do lado. Nunca vai para a mochila. Uma vez por segundo.
   soltarVagaParada(j) {
-    const n = j.prog.navio, A = n?.chao && this.atracado(n.chao); if (!A || !A.pente) { delete j.vagaParadaT; return; }
+    const n = j.prog.navio, A = n?.chao && this.atracado(n.chao); if (!A || !A.pente) { j.vagaParadaT = undefined; return; }
     const q = n.chao, perto = !j.morto && Math.hypot(j.x - q.x, j.z - q.z) <= ATRACA.solta.longe;
     const ordem = (this.amigosIa || []).some((x) => x.amiga?.ia?.packOrdem?.para === j.id);
-    if (perto || ordem) { delete j.vagaParadaT; return; }
+    if (perto || ordem) { j.vagaParadaT = undefined; return; }
     j.vagaParadaT ??= this.tempo; // no corpo, não no progresso (o tempo do servidor recomeça a cada reinício)
     if (this.tempo - j.vagaParadaT < ATRACA.solta.min * 60) return;
     if (this.atracas().some((B) => B.cais === A.cais && B !== A && this.atracaLivre(B, null))) return; // tem vaga livre: não precisa
-    if (this.ancorarFora(j)) { delete j.vagaParadaT; this.evento({ t: 'aviso', para: j.id, texto: `Seu mercante ficou ${ATRACA.solta.min} min parado sem ninguém na vaga ${A.n} do cais cheio: saiu da vaga e ficou ancorado do lado.` }); }
+    if (this.ancorarFora(j)) { j.vagaParadaT = undefined; this.evento({ t: 'aviso', para: j.id, texto: `Seu mercante ficou ${ATRACA.solta.min} min parado sem ninguém na vaga ${A.n} do cais cheio: saiu da vaga e ficou ancorado do lado.` }); }
   },
   // carrinho parado perto da vaga de algum cais: encaixa nela
   vagaCarrinho(x, z) {
