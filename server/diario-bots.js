@@ -4,6 +4,7 @@
 // LENDO (nada muda no jogo nem no cérebro dos bots), junta 48 h com hora marcada:
 // - eventos: o diário de evolução de cada bot (morreu, nível, travou, dungeon, raid, reforço, evoluir), lido a cada minuto;
 // - corridas: cada dungeon terminada por bot (sim.aoCorrida), uma por clã e dungeon;
+// - lojas: por hora e bot, o que cada volta da caça decidiu (regra-bot.js lojaDaVoltaBot): loja aliada, ou por que foi para casa;
 // - raids: a raid do boss de mundo de cada lado no dia (alvo, quantos foram, se atacou, se o boss caiu);
 // - fotos: de hora em hora, os 12 clãs bot (nível, cofre, níveis de cada um, material de passe guardado) e as contas do dia
 //   que já existem (teleportes e alarmes por dia): a janela de 24 h sai da diferença entre a foto de agora e a de 24 h atrás.
@@ -12,7 +13,7 @@ import { DUNGEONS, CLAS_NPC, relatorioTeleportes } from '@rpg/shared';
 
 // mortes vão somadas por hora e por bot (são milhares por dia na guerra): n, g (na guerra) e os lugares; o resto vai um a um
 export const DIARIO_BOTS = { guardaH: 48, eventosMax: 8000, corridasMax: 400, fotoMin: 60, lerS: 60, salvarMin: 5, lugaresMax: 6,
-  tipos: ['nivel', 'travou', 'dungeon', 'raid', 'reforco', 'evoluir'] };
+  tipos: ['nivel', 'travou', 'dungeon', 'raid', 'reforco', 'evoluir', 'loja', 'totem'] };
 
 const BR = 3 * 3600e3;
 const diaBR = (ms) => new Date(ms - BR).toISOString().slice(0, 10);
@@ -28,12 +29,13 @@ let MATS = null; // as chaves de material de passe de todas as dungeons
 const matsPasse = () => (MATS ||= [...new Set(DUNGEONS.flatMap((D) => Object.keys(D.passe?.usa || {})))]);
 
 export class DiarioBots {
-  constructor() { this.eventos = []; this.mortes = {}; this.corridas = []; this.raids = {}; this.fotos = []; this.vistoT = {}; this.mudou = false; this.fotoT = 0; }
+  constructor() { this.eventos = []; this.mortes = {}; this.lojas = {}; this.corridas = []; this.raids = {}; this.fotos = []; this.vistoT = {}; this.mudou = false; this.fotoT = 0; }
 
   // a cada DIARIO_BOTS.lerS s (index.js): sims = as simulações das salas; alarmes = o server/alarmes.js
   ler(sims, alarmes, agora = Date.now()) {
     const corte = agora - DIARIO_BOTS.guardaH * 3600e3;
     for (const sim of sims) {
+      this.lerLojas(sim, agora);
       for (const x of sim.amigosIa || []) {
         const a = x.amiga; if (!a || !Array.isArray(a.evolucao)) continue;
         const id = x.AMIGA.id, desde = this.vistoT[id] || 0; let max = desde;
@@ -63,6 +65,14 @@ export class DiarioBots {
     if (Object.hasOwn(M.l, lugar) || Object.keys(M.l).length < DIARIO_BOTS.lugaresMax) M.l[lugar] = (M.l[lugar] | 0) + 1;
     if (Object.hasOwn(M.por, quem) || Object.keys(M.por).length < DIARIO_BOTS.lugaresMax) M.por[quem] = (M.por[quem] | 0) + 1;
     this.mudou = true;
+  }
+
+  // as escolhas da volta desde a última leitura (o contador da simulação zera aqui)
+  lerLojas(sim, agora) {
+    const V = sim.lojaVoltas; if (!V) return;
+    const H = (this.lojas[Math.floor(agora / 3600e3)] ||= {});
+    for (const [id, L] of Object.entries(V)) { const M = (H[id] ||= {}); for (const [k, n] of Object.entries(L)) M[k] = (M[k] | 0) + n; }
+    sim.lojaVoltas = null; this.mudou = true;
   }
 
   lerRaid(sim, agora) {
@@ -105,19 +115,20 @@ export class DiarioBots {
     while (this.eventos.length && this.eventos[0].t < corte) this.eventos.shift();
     while (this.corridas.length && this.corridas[0].t < corte) this.corridas.shift();
     for (const h of Object.keys(this.mortes)) if (h * 3600e3 < corte - 3600e3) delete this.mortes[h];
+    for (const h of Object.keys(this.lojas)) if (h * 3600e3 < corte - 3600e3) delete this.lojas[h];
     while (this.fotos.length && this.fotos[0].t < corte - 3600e3) this.fotos.shift();
     const dias = Object.keys(this.raids).sort(); while (dias.length > 3) delete this.raids[dias.shift()];
     for (const id of Object.keys(this.vistoT)) if (this.vistoT[id] < corte) delete this.vistoT[id];
   }
 
   relatorio(agora = Date.now()) {
-    return { agora, dia: diaBR(agora), eventos: this.eventos, mortes: this.mortes, corridas: this.corridas.map(({ ids, k, ...r }) => r), raids: this.raids, fotos: this.fotos };
+    return { agora, dia: diaBR(agora), eventos: this.eventos, mortes: this.mortes, lojas: this.lojas, corridas: this.corridas.map(({ ids, k, ...r }) => r), raids: this.raids, fotos: this.fotos };
   }
   // grava no máximo a cada DIARIO_BOTS.salvarMin min (forcar: no reinício)
   paraSalvar(agora = Date.now(), forcar = false) {
     if (!this.mudou || (!forcar && agora - (this.salvoT || 0) < DIARIO_BOTS.salvarMin * 60e3)) return null;
     this.mudou = false; this.salvoT = agora;
-    return { eventos: this.eventos, mortes: this.mortes, corridas: this.corridas, raids: this.raids, fotos: this.fotos, vistoT: this.vistoT, fotoT: this.fotoT }; }
+    return { eventos: this.eventos, mortes: this.mortes, lojas: this.lojas, corridas: this.corridas, raids: this.raids, fotos: this.fotos, vistoT: this.vistoT, fotoT: this.fotoT }; }
   carregar(est) {
     if (!est || typeof est !== 'object') return;
     const lista = (v) => (Array.isArray(v) ? v.filter((o) => o && typeof o === 'object' && Number.isFinite(o.t)) : []);
@@ -125,6 +136,7 @@ export class DiarioBots {
     this.corridas.forEach((r) => { r.ids = Array.isArray(r.ids) ? r.ids : []; r.nvs = Array.isArray(r.nvs) ? r.nvs : []; });
     this.fotos = lista(est.fotos);
     if (est.mortes && typeof est.mortes === 'object' && !Array.isArray(est.mortes)) for (const [h, o] of Object.entries(est.mortes)) if (/^\d+$/.test(h) && o && typeof o === 'object') this.mortes[h] = o;
+    if (est.lojas && typeof est.lojas === 'object' && !Array.isArray(est.lojas)) for (const [h, o] of Object.entries(est.lojas)) if (/^\d+$/.test(h) && o && typeof o === 'object') this.lojas[h] = o;
     if (est.raids && typeof est.raids === 'object' && !Array.isArray(est.raids)) for (const [d, o] of Object.entries(est.raids)) if (/^\d{4}-\d\d-\d\d$/.test(d) && o && typeof o === 'object') this.raids[d] = o;
     if (est.vistoT && typeof est.vistoT === 'object') for (const [k, v] of Object.entries(est.vistoT)) if (k !== '__proto__' && Number.isFinite(v)) this.vistoT[k] = v;
     this.fotoT = Number.isFinite(est.fotoT) ? est.fotoT : 0;

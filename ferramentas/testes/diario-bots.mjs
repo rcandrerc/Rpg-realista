@@ -35,6 +35,12 @@ ok(R.eventos.find((e) => e.o === 'nivel')?.c === C.id, 'evento leva o clã do bo
 T += 60e3; D.ler([s], null, T);
 ok(D.relatorio(T).eventos.filter((e) => e.id === C.lider).length === 2 && D.relatorio(T).mortes[h][C.lider].m === 2, 'a leitura seguinte não repete o que já viu');
 
+// loja aliada e totem: as paradas viram evento e as escolhas da volta somam por hora, sem repetir
+s.lojaVoltas = { [C.lider]: { loja: 2, casa: 3 } }; ev(66e3, 'loja', 'Vendinha: vendeu 5 por 300'); ev(67e3, 'totem', 'Clareira -> Aurora');
+T += 10e3; D.ler([s], null, T); D.ler([s], null, T);
+const lj = D.relatorio(T).lojas[Math.floor(T / 3600e3)]?.[C.lider];
+ok(lj?.loja === 2 && lj.casa === 3 && D.relatorio(T).eventos.filter((e) => e.id === C.lider && ['loja', 'totem'].includes(e.o)).length === 2, `loja aliada e totem anotados (${JSON.stringify(lj)})`);
+
 // corrida de bot: o aoCorrida vem uma vez por membro; vira uma linha por clã
 const membros = s.amigosIa.filter((x) => x.amiga && (s.clasNpc?.[C.id]?.m || []).some((m) => m.id === x.AMIGA.id)).slice(0, 2).map((x) => x.amiga);
 for (const o of [j, ...membros, j]) D.corrida(s, o, { dg: 'fenda', seg: 900, ok: true, itens: [{ k: 'pedra_rara', n: 1, r: 1 }] }, T);

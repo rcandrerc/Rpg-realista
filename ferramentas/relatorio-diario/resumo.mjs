@@ -108,6 +108,11 @@ const serie = Object.values(porBot).filter((B) => B.m - B.g >= 6).sort((a, b) =>
 if (serie.length) p('**Mortes por monstro em série (fora da guerra):**', ...serie.map((B) => `- ${B.n}: ${B.m - B.g} por monstro (${B.g} na guerra); onde: ${top(B.l, 2).map(([k, v]) => `${k} ${v}x`).join(', ')}; quem: ${top(B.por, 2).map(([k, v]) => `${k} ${v}x`).join(', ')}`));
 const guerraMax = Object.values(porBot).sort((a, b) => b.g - a.g).slice(0, 3);
 if (guerraMax.length && guerraMax[0].g) p(`- Mais mortes na guerra: ${guerraMax.map((B) => `${B.n} ${B.g}`).join(', ')}.`);
+// loja aliada e totem (server/diario-bots.js): quantas vezes, de quem, e o que a volta da caça decidiu
+const lojaEv = eventos.filter((e) => e.o === 'loja'), totemEv = eventos.filter((e) => e.o === 'totem'), voltas = {};
+for (const [h, H] of Object.entries(DI?.lojas || {})) if (na(h * 3600e3)) for (const M of Object.values(H)) for (const [k, v] of Object.entries(M)) if (Number.isFinite(v)) voltas[k] = (voltas[k] || 0) + v;
+const porNome = (l) => top(l.reduce((o, e) => { o[e.n] = (o[e.n] || 0) + 1; return o; }, {}), 4).map(([k, v]) => `${k} ${v}`).join(', ');
+if (DI?.lojas) p(`**Loja aliada: ${lojaEv.length} paradas**${lojaEv.length ? ` (${porNome(lojaEv)})` : ''} · **totem: ${totemEv.length} viagens**, ${totemEv.filter((e) => /\(cidade\)/.test(e.txt)).length} para cidade${totemEv.length ? ` (${porNome(totemEv)})` : ''} · escolhas na volta: ${top(voltas, 9).map(([k, v]) => `${k} ${v}`).join(', ') || 'nenhuma'}`);
 const travou = eventos.filter((e) => e.o === 'travou');
 if (travou.length) p('**Travou (missão parada):**', ...travou.slice(-6).map((e) => `- ${diaHora(e.t)} ${e.n}: ${e.txt}`));
 const dgProb = eventos.filter((e) => e.o === 'dungeon' && /sem passe|desisti|acabou|perdemos/.test(e.txt));
