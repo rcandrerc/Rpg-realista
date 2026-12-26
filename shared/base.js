@@ -850,12 +850,15 @@ export const Base = {
     const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k];
     return D?.forja && Math.hypot(D.forja.fx - j.x, D.forja.fz - j.z) <= B_().forjaPerto ? { id: 'base_fornalha', k: 'fornalha', nome: 'Fornalha do clã', x: D.forja.fx, z: D.forja.fz, base: B.k } : null;
   },
+  // a base cuja forja vale para ele: a do clã dele. Bot não tem baseDe (simulado de guerra 26/12: a bigorna e a bancada da
+  // cidade nunca valiam para bot, e só sobravam as 2 bigornas das vilas, a 850 m da cidade da Geada)
+  baseDaForja(j) { return j.bot ? baseDoClaBot(this, claDoBot(this, this.amigoIaDe?.(j))) : this.baseDe(j); },
   bancadaBasePerto(j) { // a bancada da forja da base do clã (André 2026-12-01: fornalha, bigorna e bancada num objeto só)
-    const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k];
+    const B = this.baseDaForja(j), D = B && this.basesDesenho?.[B.k];
     return D?.forja?.bx != null && Math.hypot(D.forja.bx - j.x, D.forja.bz - j.z) <= B_().forjaPerto + 0.6 ? { x: D.forja.bx, z: D.forja.bz, k: 'bancada', base: B.k } : null;
   },
   forjaBasePerto(j) {
-    const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k];
+    const B = this.baseDaForja(j), D = B && this.basesDesenho?.[B.k];
     return D?.forja && Math.hypot(D.forja.x - j.x, D.forja.z - j.z) <= B_().forjaPerto ? { x: D.forja.x, z: D.forja.z, k: 'bigorna', base: B.k } : null;
   },
   // ---------- as casas de antes voltam para o dono (André 2026-11-22: "Tudo pode remover as casas") ----------

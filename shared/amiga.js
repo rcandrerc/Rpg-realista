@@ -24,7 +24,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { rumoGrutaBot, BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT, LOJA_ALIADA_BOT, lojaDaVoltaBot, oficioAliadoBot, passoVooBot, vooDeViagemBot, vooComLiderBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { rumoGrutaBot, estacaoEvoluirBot, BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT, LOJA_ALIADA_BOT, lojaDaVoltaBot, oficioAliadoBot, passoVooBot, vooDeViagemBot, vooComLiderBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -1286,7 +1286,7 @@ export const Amiga = {
       // André 2026-11-17: "se ela tiver o material e o dinheiro e o equipamento, ela vai lá e faz upgrade" e reforça sozinha.
       // Primeiro evolui (evoluir zera o reforço da peça), depois reforça com o ouro que sobra.
       const evo = !noite && this.evoluirQualAmiga(j);
-      if (evo) { Object.assign(av, { fase: 'evoluir', evo, ate: t + 120 }); return; }
+      if (evo) { Object.assign(av, { fase: 'evoluir', evo, ate: t + (A.viagemMax ?? 900) }); return; } // a bigorna pode ficar a 850 m: 2 min não davam (26/12)
       // André 2026-11-30 (opção A): falta só o catalisador de cima e ele tem 10 do de baixo e o ouro: vai à Mirela
       const sin = !noite && this.sinteseQualAmiga(j);
       if (sin) { Object.assign(av, { fase: 'sintese', sin, ate: t + (A.viagemMax ?? 900) }); return; }
@@ -1802,9 +1802,7 @@ export const Amiga = {
     for (const l of LUGARES) {
       const it = p.equip[l]; if (!it || !ehEquip(it.k)) continue;
       const R = this.receitaEvoluir(it); if (!R || this.motivoEvoluirAmiga(j, R)) continue;
-      const k = RECEITA_ESTACAO(R);
-      let E = null, md = Infinity;
-      for (const o of this.mapa.estacoes || []) if (o.k === k && !zonaFechadaEm(p, o.x, o.z)) { const d = Math.hypot(o.x - j.x, o.z - j.z); if (d < md) { md = d; E = o; } }
+      const E = estacaoEvoluirBot(this, j, RECEITA_ESTACAO(R));
       if (E) return { l, k: it.k, r: it.r, x: E.x, z: E.z }; // vai até ela como o "Ir" do herói
     }
     return null;
@@ -1820,6 +1818,10 @@ export const Amiga = {
         ev.i = null;
       }
       this.aplicarStatus(j); j.progSujo = true; this.guardarAmiga();
+      // já está na estação: se dá para evoluir outra peça aqui, evolui antes de ir embora, como o jogador
+      this.materialEvoluirDoBauAmiga(j);
+      const mais = ok && this.evoluirQualAmiga(j);
+      if (mais && Math.hypot(mais.x - j.x, mais.z - j.z) < 12) { av.evo = mais; av.ate = this.tempo + 60; return false; }
       return true;
     };
     if (ev.i != null) { // esperando a barrinha de evoluir (passoEvoluir)
