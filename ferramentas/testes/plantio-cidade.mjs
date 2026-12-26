@@ -4,7 +4,7 @@
 // Uso: node ferramentas/testes/plantio-cidade.mjs
 import './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, ARVORES_PLANTIO } from '../../shared/index.js';
-import { FAZENDAS_PLANTIO, CIDADE } from '../../shared/dados.js';
+import { FAZENDAS_PLANTIO, CIDADE, PLANTIO } from '../../shared/dados.js';
 import { casaCidadeBot } from '../../shared/regra-bot.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -50,6 +50,20 @@ ok(minhas().length >= 8 && minhas().every((P) => P.lote === 'cid:jc1' && dist(P,
   const g = lider('gael'); ok(s.motivoCortarPlantada(g.amiga, no), 'bot de outro clã não corta');
   s.cla('A', { acao: 'funcao', id: m1.id, fn: { k: 'livre' } }); ok(s.motivoCortarPlantada(b, no), 'voltou ao Livre: não corta mais');
   ok(!s.fotoPlantadas().every((o) => o.id !== P.id), 'a árvore continua lá');
+}
+// 4b) remover a que ainda cresce (André 2026-12-26): só o clã na cidade, qualquer um fora dela; gasta mais vigor que plantar
+{
+  const B2 = s.jogadores.get('B'), vig = (j, v) => { j.prog.vigor = { v, t: Date.now(), m: 100 }; }, tira = (j, P) => { Object.assign(j, { x: P.x, z: P.z, y: s.coletaveis.get(P.id)?.y ?? 0, chao: true, esc: null, veiculo: null }); s.eventos = []; s.removerArvore(j.id, { no: P.id }); return !s.plantadas.has(P.id); };
+  const P = minhas()[1], adulta = minhas()[0], mo = JSON.stringify(a.prog.mochila), xp = a.prog.xp;
+  vig(B2, 100); ok(!tira(B2, P), 'jogador de fora não remove a árvore da cidade');
+  vig(b, 100); ok(!tira(b, P), 'bot não remove');
+  vig(a, PLANTIO.remover - 1); ok(!tira(a, P) && s.eventos.some((e) => /Sem vigor/.test(e.texto || '')), 'sem vigor: não remove e diz por quê');
+  vig(a, 50); ok(!tira(a, adulta), 'a adulta não: essa é no machado');
+  ok(PLANTIO.remover > PLANTIO.vigor && tira(a, P) && Math.abs(a.prog.vigor.v - (50 - PLANTIO.remover)) < 0.1, `o dono da cidade remove e gasta ${PLANTIO.remover} de vigor`);
+  ok(JSON.stringify(a.prog.mochila) === mo && a.prog.xp === xp, 'sem semente, sem lenha e sem XP de volta');
+  const f = FAZENDAS_PLANTIO[0]; s.botarPlantada({ id: 'p99999', s: 'betula', x: f.x, z: f.z, ry: 0, sc: 1, dono: 'zz', quando: s.agoraMs() });
+  Object.assign(B2, { x: f.x + 30, z: f.z }); s.removerArvore('B', { no: 'p99999' }); ok(s.plantadas.has('p99999'), 'de longe não');
+  vig(B2, 50); ok(tira(B2, s.plantadas.get('p99999')), 'fora das cidades, qualquer jogador remove');
 }
 // 5) prédio em cima: a árvore sai; cidade mudou de lugar: as árvores vão junto
 {

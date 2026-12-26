@@ -3563,6 +3563,9 @@ func usar(qual: String) -> void:
 	if qual == "pegar_pack":
 		transporte.pegar_pack()
 		return
+	if qual == "remover_arvore": # muda ou jovem ao lado (plantio.gd): o aviso e o pedido (André 2026-12-26)
+		plantio.pedir_remover()
+		return
 	if qual == "destravar": # navio mercante ou carrinho travado: reaparece no lugar livre mais perto (André 2026-12-17)
 		transporte.usar_destravar()
 		return

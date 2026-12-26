@@ -7180,5 +7180,12 @@
 "O chefe do Juncal": "Juncal's Leader",
 "A recrutadora": "Recruiter",
 "A ferreira": "Blacksmith",
-"O comerciante": "Merchant"
+"O comerciante": "Merchant",
+"Essa árvore já cresceu: corte com o machado": "This tree is fully grown: cut it with an axe",
+"Fique no chão para remover a árvore": "Stay on the ground to remove the tree",
+"Sem vigor: remover a árvore gasta %d": "Not enough energy: removing the tree costs %d",
+"Sem vigor: remover a árvore gasta {1}": "Not enough energy: removing the tree costs {1}",
+"Remover árvore?": "Remove tree?",
+"%s ainda está crescendo. Se remover agora, você perde a semente e não ganha lenha. Gasta %d de vigor.": "%s is still growing. If you remove it now, you lose the seed and get no firewood. Costs %d energy.",
+"{1} removida": "{1} removed"
 }
