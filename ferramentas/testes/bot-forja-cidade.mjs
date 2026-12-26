@@ -2,7 +2,7 @@
 // passava dias de Raro; ele só conhecia as bigornas das 2 vilas, a 850 m da cidade da Geada, e desistia em 2 min de caminhada).
 // Uso: node ferramentas/testes/bot-forja-cidade.mjs
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
-import { estacaoEvoluirBot } from '../../shared/regra-bot.js';
+import { estacaoEvoluirBot, evoluirNaCidadeBot } from '../../shared/regra-bot.js';
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log(c ? 'ok' : 'FALHOU', m); };
 const s = new Simulacao(MAPA_CLAREIRA), B = { k: 'ngeada', x: 900, z: 750, raca: 'geada' };
@@ -21,4 +21,13 @@ Object.assign(d, { x: forja.x + 1, z: forja.z });
 ok(!s.forjaBasePerto(d), 'bot de outro clã não usa a forja dele');
 delete s.basesDesenho[B.k].forja;
 ok(estacaoEvoluirBot(gael, g, 'bigorna'), 'cidade sem forja: segue valendo a bigorna da vila');
+// com ordem do líder (proteger, atacar, farmar): passa pela cidade com o que precisa, vai à forja, evolui e volta à ordem
+s.basesDesenho[B.k].forja = forja;
+Object.assign(g, { x: B.x, z: B.z });
+let foi = 0; const peca = { l: 'cabeca', k: 'chapeu', r: 1, x: forja.x, z: forja.z };
+const ctx = Object.assign(Object.create(gael), { lugarBauCla: () => ({ x: B.x, z: B.z }), materialEvoluirDoBauAmiga: () => false, evoluirQualAmiga: () => peca, evoluirSozinhoAmiga: () => ++foi >= 3 });
+const passos = [1, 2, 3].map(() => evoluirNaCidadeBot(ctx, g, 0.1));
+ok(passos.every(Boolean) && foi === 3 && !g.ia.evoCidade, 'na cidade com material: evolui na forja e volta para a ordem');
+g.ia.evoCidadeT = 0; Object.assign(g, { x: B.x + 300, z: B.z });
+ok(!evoluirNaCidadeBot(ctx, g, 0.1) && foi === 3, 'longe da cidade: segue na ordem, não larga para evoluir');
 process.exit(falhas ? 1 : 0);

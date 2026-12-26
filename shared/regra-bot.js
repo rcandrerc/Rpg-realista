@@ -247,6 +247,27 @@ export function estacaoEvoluirBot(ctx, j, k) {
   const d = (o) => Math.hypot(o.x - j.x, o.z - j.z);
   return l.filter((o) => o.x != null).sort((a, b) => d(a) - d(b))[0] || null;
 }
+// evoluir ao passar pela cidade do clã, também com ordem do líder (simulado de guerra 26/12: a evolução só acontecia na volta para casa
+// da caçada solta; quem protege, ataca ou farma por ordem fica quase o dia todo nela, e 9 recrutas Nv 95+ estavam 8 de 8 Raro com o
+// selo, o material e o ouro na mochila). Está na cidade dele e já pode evoluir (ou sintetizar) por ali: faz e volta para a ordem.
+// raio: m do Baú do Clã; perto: m até a estação ou a alquimista; olha: s entre as conferidas; dura: s no máximo
+export const EVOLUIR_CIDADE_BOT = { raio: 60, perto: 90, olha: 20, dura: 90 };
+export function evoluirNaCidadeBot(ctx, j, dt) {
+  const C = EVOLUIR_CIDADE_BOT, ia = j.ia; let ev = ia.evoCidade;
+  if (!ev) {
+    if (ctx.tempo < (ia.evoCidadeT || 0)) return false;
+    ia.evoCidadeT = ctx.tempo + C.olha;
+    if (j.corrida || j.fabrica || j.coleta || j.pesca || j.bordo || j.veiculo || ia.av?.fase === 'evoluir' || ia.av?.fase === 'sintese') return false;
+    const K = claDoBot(ctx, ctx), casa = K && ctx.lugarBauCla?.(K), d = (o) => Math.hypot(o.x - j.x, o.z - j.z);
+    if (!casa || d(casa) > C.raio) return false;
+    ctx.materialEvoluirDoBauAmiga(j);
+    const evo = ctx.evoluirQualAmiga(j), sin = evo ? null : ctx.sinteseQualAmiga(j), P = evo || sin?.porta || sin;
+    if (!P || d(P) > C.perto) return false;
+    ev = ia.evoCidade = { evo, sin, ate: ctx.tempo + C.dura }; ia.viagem = null;
+  }
+  if (ev.evo ? ctx.evoluirSozinhoAmiga(j, ev, dt) : ctx.sinteseSozinhoAmiga(j, ev, dt)) { ia.evoCidade = null; ia.evoCidadeT = 0; ia.viagem = null; }
+  return true;
+}
 // o material da evolução que falta a cada bot do clã que já tem o catalisador: { item: quantos } (ctxs: os contextos deles)
 export function materialEvoluirClaBot(ctxs) {
   const o = {};

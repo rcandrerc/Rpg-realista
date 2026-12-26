@@ -50,7 +50,7 @@ const IA = {
   amigoNao: _, longe: _, portaoAte: _, muroV0: _, muroV: _, muroA: _, semFerAte: _, golpe: _, arrumaT: _, semLojaAte: _, pulas: _,
   contornos: _, semContorno: _, evoFalhou: _, sinFalhou: _, avisoFechado: _, semTotemAte: _, missaoJunto: _, apelou: _, rouboT: _, rouboPack: _,
   pulasT: _, moralAviso: _, voo: _, vooT: _,
-  praia: _,
+  praia: _, evoCidade: _, evoCidadeT: _,
 };
 // o monstro (simulacao.js criarInimigo)
 // os primeiros campos são os que o passo lê em todo monstro a cada passo, até no parado: juntos, cabem nas mesmas linhas da
