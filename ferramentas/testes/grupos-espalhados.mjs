@@ -35,9 +35,19 @@ const longe = s.maisPerto(e, GRUPOS_CACA.ve); ok(!longe || longe.id !== id, 'a 1
 j.x = e.x + 8; ok(s.maisPerto(e, GRUPOS_CACA.ve)?.id === id, 'a 8 m vê');
 // persegue longe (André 2026-12-25): depois de ver ou apanhar, só larga com o herói a mais de GRUPOS_CACA.solta m
 j.entrandoAte = 0; const passo = (n = 1) => { for (let i = 0; i < n; i++) { s.tempo += 0.05; e.trava = 0; s.passoInimigo(e, 0.05); } };
-const por = (m) => { e.x = e.casa.x; e.z = e.casa.z; j.x = e.x + m; j.z = e.z; j.y = e.y; };
-e.agro = null; por(8); passo(); por(30); const x0 = e.x; passo(20);
-ok(e.agro === id && e.x > x0 + 2, `viu a 8 m e segue com o herói a 30 m (andou ${(e.x - x0).toFixed(1)} m em 1 s)`);
+// para o lado em que o bicho tem 4 m livres (26/12): ele nasce em lugar sorteado e às vezes uma árvore ou pedra ficava bem no
+// meio da reta até o herói; ele parava nela (andou 1,8 m em vez de 3,6) e o teste falhava sem erro nenhum na perseguição
+let ux = 1, uz = 0;
+for (let k = 0; k < 16; k++) {
+  const a = k * Math.PI / 8, y = e.y; ux = Math.cos(a); uz = Math.sin(a); e.x = e.casa.x; e.z = e.casa.z;
+  for (let i = 0; i < 25; i++) s.mover(e, ux * 0.18, uz * 0.18);
+  const livre = Math.hypot(e.x - e.casa.x, e.z - e.casa.z) > 4.4; e.x = e.casa.x; e.z = e.casa.z; e.y = y;
+  if (livre) break;
+}
+const andou = () => Math.hypot(e.x - e.casa.x, e.z - e.casa.z);
+const por = (m) => { e.x = e.casa.x; e.z = e.casa.z; j.x = e.x + ux * m; j.z = e.z + uz * m; j.y = e.y; };
+e.agro = null; por(8); passo(); por(30); passo(20);
+ok(e.agro === id && andou() > 2, `viu a 8 m e segue com o herói a 30 m (andou ${andou().toFixed(1)} m em 1 s)`);
 por(GRUPOS_CACA.solta + 2); passo(); ok(!e.agro, `larga com o herói a mais de ${GRUPOS_CACA.solta} m`);
 por(20); passo(); ok(!e.agro, 'depois de largar, a 20 m não volta a ver');
 s.ferir(e, 1, j); passo(); ok(e.agro === id, 'apanhou a 20 m: vai atrás');

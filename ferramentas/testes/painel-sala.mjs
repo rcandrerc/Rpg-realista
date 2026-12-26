@@ -11,11 +11,12 @@ import { Client } from 'colyseus.js';
 import { Contas } from '../../server/contas.js';
 import { CLA } from '../../shared/index.js';
 import { sortearRecruta } from '../../shared/cla.js';
+import { apagarPasta, portaLivre, ate } from './_servidor.mjs';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'painel-sala-'));
-const PORTA = 2900 + Math.floor(Math.random() * 200);
+const PORTA = await portaLivre();
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // duas contas: a do líder (com clã e 2 recrutas, fora do jogo há 2 h) e outra sem clã
@@ -32,7 +33,7 @@ contas.db.close();
 
 const srv = spawn(process.execPath, ['index.js'], { cwd: path.join(raiz, 'server'), env: { ...process.env, DADOS: pasta, PORT: String(PORTA) }, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
-const fim = () => { try { srv.kill(); } catch { /* já saiu */ } fs.rmSync(pasta, { recursive: true, force: true }); };
+const fim = () => { try { srv.kill(); } catch { /* já saiu */ } apagarPasta(pasta); };
 process.on('exit', fim);
 let HOST = '';
 for (let i = 0; i < 360 && !HOST; i++) {
@@ -59,7 +60,7 @@ try {
 
   // 2) entra: recebe o clã (com os recrutas no mundo) e nunca o mundo
   const p = await painel(sessaoA);
-  await esperar(2500);
+  await ate(() => ultima(p)?.m?.length === 2 && ultima(p).m.every((x) => x.on === 1));
   let i = ultima(p);
   ok(i?.n === 'Brasa' && i.m.length === 2, `recebe o próprio clã (${i?.n}, ${i?.m?.length} recrutas)`);
   ok(i.m.every((x) => x.on === 1), 'com o painel aberto os recrutas estão no mundo');
@@ -68,14 +69,14 @@ try {
 
   // 3) ordem pela página
   p.send('painel', { acao: 'funcao', id: m[1].id, fn: { k: 'recurso', r: 'pedra' } });
-  await esperar(800);
+  await ate(() => /Farmar/.test(ultima(p).aviso || ''));
   i = ultima(p);
   ok(i.m.find((x) => x.id === m[1].id)?.fn?.k === 'recurso' && /Farmar/.test(i.aviso || ''), `ordem Farmar pedra (${i.aviso})`);
-  await esperar(600);
+  await esperar(1400); // o servidor só aceita uma ordem a cada PAINEL.ordemMs
   p.send('painel', { acao: 'funcao', id: m[1].id, fn: { k: 'seguir' } });
-  await esperar(800);
+  await ate(() => /só dá com você no jogo/.test(ultima(p).aviso || ''));
   ok(/só dá com você no jogo/.test(ultima(p).aviso || ''), 'Me seguir sem o herói: recusado');
-  await esperar(600);
+  await esperar(1400); // o servidor só aceita uma ordem a cada PAINEL.ordemMs
   const antes = p.infos.length;
   p.send('painel', { acao: 'funcao', id: 'x'.repeat(50), fn: { k: 'grind' } });
   p.send('cla', { acao: 'dispensar', id: m[0].id }); // mensagem do jogo vinda do painel: ignorada
@@ -85,25 +86,25 @@ try {
   // leilão só para olhar e avisos no celular (André 2026-11-24)
   const leiloes = []; p.onMessage('painelLeilao', (d) => leiloes.push(d));
   p.send('painel', { acao: 'leilao', tipo: 'mat', ordem: 'caro' });
-  await esperar(800);
+  await ate(() => leiloes.length);
   const L = leiloes.at(-1);
   ok(L && Array.isArray(L.lista) && Array.isArray(L.meus) && L.lista.every((a) => !('conta' in a) && a.nome), `leilão no painel: anúncios sem a conta de ninguém (${L?.lista?.length})`);
-  await esperar(1000); p.send('painel', { acao: 'leilao', texto: 'POCÃO' });
-  await esperar(1700);
+  await esperar(1800); p.send('painel', { acao: 'leilao', texto: 'POCÃO' });
+  await ate(() => leiloes.at(-1) !== L);
   const L2 = leiloes.at(-1);
   ok(L2 !== L && L2.lista.length > 0 && L2.lista.every((a) => /po[cç][aã]o/i.test(a.nome)), `busca sem acento nem maiúscula: "POCÃO" acha poções (${L2?.lista?.length})`);
   ok(typeof ultima(p).push?.pub === 'string' && ultima(p).push.on === 0, 'o painel recebe a chave dos avisos');
   p.send('painel', { acao: 'push', sub: { endpoint: 'https://exemplo.invalid/roubar', keys: { p256dh: 'x', auth: 'y' } } });
-  await esperar(800);
+  await ate(() => /não aceita/.test(ultima(p).aviso || ''));
   ok(/não aceita/.test(ultima(p).aviso || '') && ultima(p).push.on === 0, 'aviso para endereço qualquer: recusado');
   await esperar(2100);
 
   // 4) a outra conta: só vê o dela (sem clã), nunca o da primeira
   const q = await painel(sessaoB);
-  await esperar(1500);
+  await ate(() => ultima(q)?.sem === 1);
   ok(ultima(q)?.sem === 1 && !JSON.stringify(q.infos).includes('Brasa'), 'outra conta não vê o clã de ninguém');
   q.send('painel', { acao: 'funcao', id: m[0].id, fn: { k: 'livre' } });
-  await esperar(800);
+  await ate(() => /não tem clã/.test(ultima(q).aviso || ''));
   ok(/não tem clã/.test(ultima(q).aviso || ''), 'outra conta não manda nos recrutas dos outros');
   await q.leave();
 
@@ -112,7 +113,7 @@ try {
   jogo.fechou = null; jogo.onLeave((c) => { jogo.fechou = c; }); jogo.onMessage('*', () => {});
   await esperar(1500);
   p.send('painel', { acao: 'ver' });
-  await esperar(800);
+  await ate(() => ultima(p).jogo === 1);
   ok(p.fechou === null && jogo.fechou === null, 'jogo e painel da mesma conta juntos');
   ok(ultima(p).jogo === 1 && ultima(p).funcoes.some((F) => F.id === 'seguir'), 'com o herói no jogo: "Me seguir" aparece');
   const ligada = await (await fetch(`http://${HOST}:${PORTA}/conta/ligada`, { headers: { Authorization: 'Bearer ' + sessaoA2 } })).json();
@@ -122,7 +123,7 @@ try {
 
   // 6) segundo painel da mesma conta: o primeiro sai
   const p2 = await painel(sessaoA);
-  await esperar(1000);
+  await ate(() => p.fechou !== null);
   ok(p.fechou === 4001 && p2.fechou === null, `um painel por conta (o primeiro fechou ${p.fechou})`);
   await p2.leave();
   await esperar(500);

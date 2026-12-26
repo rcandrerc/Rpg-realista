@@ -10,11 +10,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from 'colyseus.js';
 import { Contas } from '../../server/contas.js';
+import { apagarPasta, portaLivre } from './_servidor.mjs';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'ultimo-login-'));
-const PORTA = 2700 + Math.floor(Math.random() * 200);
+const PORTA = await portaLivre();
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // conta de teste no banco (igual a ferramentas/motor/sessao.mjs): duas sessões, uma para cada aparelho
@@ -26,7 +27,7 @@ contas.db.close();
 
 const srv = spawn(process.execPath, ['index.js'], { cwd: path.join(raiz, 'server'), env: { ...process.env, DADOS: pasta, PORT: String(PORTA) }, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
-const fim = () => { try { srv.kill(); } catch { /* já saiu */ } fs.rmSync(pasta, { recursive: true, force: true }); };
+const fim = () => { try { srv.kill(); } catch { /* já saiu */ } apagarPasta(pasta); };
 process.on('exit', fim);
 // o servidor pode ouvir só no IPv6 (::1), como na máquina do GitHub: usa o endereço que responde
 let HOST = '';

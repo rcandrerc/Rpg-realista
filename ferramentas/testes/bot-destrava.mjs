@@ -65,7 +65,7 @@ zerarTeleportes();
   // e o caminho é achado em pouco tempo (é só quando ele trava)
   // medido em TRABALHO (24/12, ferramentas/ci/custo.mjs): o limite é o custo do cálculo, não a fila da máquina do GitHub
   // (4 testes juntos; o relógio deu 8.3-9.8 ms lá e 2.7-3 ms aqui, com o mesmo código)
-  const ms = custoMs(() => { j.ia.contornoDe = null; x.contornoPasso = null; Object.assign(j, { x: de.x, z: de.z }); x.contornoAmiga(j, alvo); }, { n: 10, lotes: 7 });
+  const ms = custoMs(() => { j.ia.contornoDe = null; x.contornoPasso = null; Object.assign(j, { x: de.x, z: de.z }); x.contornoAmiga(j, alvo); }, { n: 10, lotes: 7, teto: 8 });
   ok(ms < 8, `achar o contorno custa ${ms.toFixed(2)} ms`);
   // um contorno por passo do servidor, somando todos os bots (relatório 9h 24/12: o passo segurava 100-200 ms numa cidade
   // cheia): o segundo no mesmo passo espera o próximo ('espera'), sem pular nem desviar

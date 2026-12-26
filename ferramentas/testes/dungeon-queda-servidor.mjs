@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { Client } from 'colyseus.js';
 import { Simulacao, DUNGEON_MONTANHA } from '../../shared/index.js';
 import { Contas } from '../../server/contas.js';
+import { apagarPasta, portaLivre } from './_servidor.mjs';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -23,7 +24,7 @@ if (!fase) {
   contas.salvarPersonagem(conta, { nome: 'Teste', visual: 'ruiva', aparencia: null });
   contas.db.close();
 }
-const PORTA = 3000 + Math.floor(Math.random() * 900);
+const PORTA = await portaLivre();
 Object.assign(process.env, { DADOS: pasta, PORT: String(PORTA) });
 let sim = null;
 const add = Simulacao.prototype.adicionarJogador;
@@ -74,5 +75,5 @@ try {
     ok(f.status === 0, 'depois do reinício deu certo');
   }
 } catch (e) { console.error('FALHOU', e); process.exitCode = 1; }
-if (!fase) fs.rmSync(pasta, { recursive: true, force: true });
+if (!fase) apagarPasta(pasta);
 process.exit();

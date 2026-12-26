@@ -1,0 +1,32 @@
+# Verificação que falhou só porque a conexão caiu ao baixar o código ou as dependências: refaz sozinha a parte que caiu, uma vez
+# (26/12, André: "corrigir essas falhas de testes frequentes"; PR 1947). Teste que falhou de verdade continua vermelho: quem
+# decide é ferramentas/ci/queda-de-rede.mjs. Roda sempre o código da main, nunca o do PR.
+name: Refazer queda de conexão
+
+on:
+  workflow_run:
+    workflows: [Testes, Testes do app, Idioma, Scripts do Godot]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: write # mandar refazer só os jobs que falharam
+
+jobs:
+  refazer:
+    # só a 1ª vez: se cair de novo, fica vermelho para alguém olhar. Repositório fechado: a verificação é na Oracle, não aqui
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1 && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          sparse-checkout: ferramentas/ci
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          s=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" | node ferramentas/ci/queda-de-rede.mjs)
+          echo "Queda de conexão: $s"
+          if [ "$s" = sim ]; then gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun-failed-jobs"; echo "::notice::Refazendo só a parte que caiu"; fi

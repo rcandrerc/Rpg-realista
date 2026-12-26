@@ -9,6 +9,7 @@ import path from 'node:path';
 import { Client } from 'colyseus.js';
 import { Simulacao, MAPA_CLAREIRA, ESTAMINA, naAreaSegura } from '../../shared/index.js';
 import { Contas } from '../../server/contas.js';
+import { apagarPasta, portaLivre } from './_servidor.mjs';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -35,7 +36,7 @@ const ate = async (fn, ms) => { for (const t = Date.now(); Date.now() - t < ms;)
 
 // 2) o servidor, no mesmo processo para o teste alcançar a sala
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'sair-combate-'));
-const PORTA = 2900 + Math.floor(Math.random() * 90);
+const PORTA = await portaLivre();
 const contas = new Contas({ pasta, verificar: async () => ({ sub: 'teste-sair', email: 'teste@sair.invalid', given_name: 'Teste' }) });
 const r = await contas.entrar('x', 'criar');
 contas.salvarPersonagem(r.conta.id, { nome: 'Teste', visual: 'ruiva', aparencia: null });
@@ -105,5 +106,5 @@ try {
   n.vida = 1; bater(n, 50); ok(n.morto, 'fora do jogo ele pode morrer');
   ok(await ate(() => !meu().length, 3000) && !n.prog.pos, 'morto sai do mundo e volta na vila');
 } catch (e) { console.error('FALHOU', e); process.exitCode = 1; }
-fs.rmSync(pasta, { recursive: true, force: true });
+apagarPasta(pasta);
 process.exit();

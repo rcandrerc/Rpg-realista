@@ -8,11 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { Client } from 'colyseus.js';
 import { Contas } from '../../server/contas.js';
 import { ESTACOES_PUBLICAS } from '../../shared/dados.js';
+import { apagarPasta, portaLivre } from './_servidor.mjs';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'leve-criar-'));
-const PORTA = 3300 + Math.floor(Math.random() * 200);
+const PORTA = await portaLivre();
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const contas = new Contas({ pasta, verificar: async () => ({ sub: 'teste-leve-criar', email: 'c@leve.invalid', given_name: 'Criar' }) });
 const a = await contas.entrar('x', 'criar'); contas.salvarPersonagem(a.conta.id, { nome: 'Artesao', visual: 'ruiva', aparencia: null });
@@ -21,7 +22,7 @@ contas.salvarProgresso(a.conta.id, { nivel: 20, ouro: 100, mochila });
 const sessao = a.sessao; contas.db.close();
 const srv = spawn(process.execPath, ['index.js'], { cwd: path.join(raiz, 'server'), env: { ...process.env, DADOS: pasta, PORT: String(PORTA) }, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
-process.on('exit', () => { try { srv.kill(); } catch { /* já saiu */ } fs.rmSync(pasta, { recursive: true, force: true }); });
+process.on('exit', () => { try { srv.kill(); } catch { /* já saiu */ } apagarPasta(pasta); });
 let HOST = '';
 for (let i = 0; i < 360 && !HOST; i++) { for (const h of ['127.0.0.1', '[::1]']) { try { if ((await fetch(`http://${h}:${PORTA}/saude`)).ok) { HOST = h; break; } } catch { /* ligando */ } } if (!HOST) await esperar(250); }
 if (!HOST) { console.error('FALHOU o servidor não ligou\n' + log.slice(-2000)); process.exit(1); }

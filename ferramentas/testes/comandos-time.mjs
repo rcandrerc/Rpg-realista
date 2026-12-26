@@ -1,6 +1,7 @@
 // Comandos rápidos do time e saída quando a IA do dia acaba (André 2026-11-19). Sem rede.
 // Uso: node ferramentas/testes/comandos-time.mjs
 import fs from 'fs';
+import './_relogio-fixo.mjs'; // 26/12: sorte com semente e relógio que só anda com a simulação: o mesmo resultado em toda máquina
 import { Simulacao, MAPA_CLAREIRA, COMANDOS_TIME } from '../../shared/index.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA), j = s.adicionarJogador('andre', 'André', 'ruiva', { conta: 7 }), irmao = s.adicionarJogador('irmao', 'Irmão', 'ruiva', { conta: 8 });

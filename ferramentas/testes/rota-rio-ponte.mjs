@@ -45,7 +45,7 @@ while (n < 1000) {
 }
 ok(ruins === 0, `1000 viagens sorteadas: ${ruins} atravessam rio pela água`);
 // o custo em trabalho, não em relógio (26/12: com a máquina da Oracle ocupada dava 11,7 ms e falhava sem nada ter mudado)
-let v = 0; const ms = custoMs(() => { const [de, ate] = viagens[v++ % viagens.length]; planejarRota(M, de, ate); }, { n: 100, lotes: 9 });
+let v = 0; const ms = custoMs(() => { const [de, ate] = viagens[v++ % viagens.length]; planejarRota(M, de, ate); }, { n: 100, lotes: 9, teto: 5 });
 ok(ms < 5, `conta da rota: ${ms.toFixed(2)} ms em média`);
 
 // 3b. a linha até o totem Pé da Serra raspa numa curva do Rio, na mesma margem: vai pela margem, sem água e sem voltar para a
