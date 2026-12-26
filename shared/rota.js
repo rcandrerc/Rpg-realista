@@ -266,12 +266,6 @@ function desviaCasas(mapa, de, pontos) {
 
 // Rota de (de) até (ate) pela estrada: { pontos: [{x, z}...], metros } (o último ponto é o destino) ou
 // { bloqueio: 'terra' | 'mar' } quando só de barco ou navio (outro continente, ou o caminho cruza o mar)
-// a linha reta de a até b passa pelo mar? (amostra a cada 3 m)
-function cruzaMar(a, b) {
-  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 3));
-  for (let s = 1; s <= n; s++) if (noMar(a.x + (b.x - a.x) * s / n, a.z + (b.z - a.z) * s / n)) return true;
-  return false;
-}
 // o caminho a pé de a até b sem atravessar rio nem subir barranco, na grade do mundo (4 m), até MARGEM.ate m de distância; null =
 // não tem. Quem já está no leito sai para a margem que der; de fora, a água é parede. As pontes ficam para as estradas
 const MARGEM = { ate: 260, sobra: 60, sobe: 1.1, leito: 3 }; // sobe: m por m de chão; leito: quanto pesa andar no leito
@@ -321,13 +315,12 @@ export function planejarRota(mapa, de, ate) {
       if (p.length >= 2 && dd(de, p[1]) < dd(p[0], p[1]) && !cruzaRio(de, p[1])) p.shift();
       if (p.length >= 2 && dd(fim, p[p.length - 2]) < dd(p[p.length - 1], p[p.length - 2]) && !cruzaRio(p[p.length - 2], fim)) p.pop();
       pontos = [...p, fim];
-      // a estrada não ajuda: só chegar nela e sair dela já dá mais chão do que ir reto. Vai reto; com rio na linha, pela
-      // margem do lado dele (simulado de guerra 26/12: a 70 m do totem Pé da Serra a linha raspava numa curva do rio, e a cada
-      // rota nova o recruta voltava para a ponte alta, por horas)
+      // rio na linha, mas só chegar na estrada e sair dela já dá mais chão do que ir reto: se o destino está na mesma margem, vai
+      // por ela (simulado de guerra 26/12: a 70 m do totem Pé da Serra a linha raspava numa curva do rio, e a cada rota nova o
+      // recruta voltava para a ponte alta, por horas)
       const direto = dd(de, fim);
-      if (dd(de, p[0]) + dd(p[p.length - 1], fim) >= direto) {
-        const m = !cruzaRio(de, fim) ? (cruzaMar(de, fim) ? null : [fim]) : direto < MARGEM.ate ? pelaMargem(de, fim) : null;
-        const metros = (l) => l.reduce(([t, q], r) => [t + dd(q, r), r], [0, de])[0];
+      if (direto < MARGEM.ate && dd(de, p[0]) + dd(p[p.length - 1], fim) >= direto && cruzaRio(de, fim)) {
+        const metros = (l) => l.reduce(([t, q], r) => [t + dd(q, r), r], [0, de])[0], m = pelaMargem(de, fim);
         if (m && metros(m) < metros(pontos)) pontos = m;
       }
     }
@@ -336,8 +329,9 @@ export function planejarRota(mapa, de, ate) {
   // o caminho não pode cruzar o mar (amostra a cada 3 m)
   let q = de, metros = 0;
   for (const p of pontos) {
-    if (cruzaMar(q, p)) return { bloqueio: 'mar' };
-    metros += Math.hypot(p.x - q.x, p.z - q.z); q = p;
+    const d = Math.hypot(p.x - q.x, p.z - q.z), n = Math.max(1, Math.ceil(d / 3));
+    for (let s = 1; s <= n; s++) if (noMar(q.x + (p.x - q.x) * s / n, q.z + (p.z - q.z) * s / n)) return { bloqueio: 'mar' };
+    metros += d; q = p;
   }
   return { pontos, metros };
 }
