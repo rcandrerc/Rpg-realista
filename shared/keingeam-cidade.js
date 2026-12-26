@@ -4,7 +4,7 @@
 // Como o resto do Keingeam, fica FORA do cérebro único: nada aqui usa shared/amiga.js nem regra-bot.js.
 // Quando: nas sessões que a cabeça dele escolheu para 'cidade' ou 'coletar' (shared/keingeam.js escolherAtividade). Na luta
 // e com alguém junto, quem manda é o jogo de caça (shared/keingeam-jogo.js).
-import { KEINGEAM, CACA, COLETA, COLETA_DISTANCIA, CIDADE, CLA, FERRAMENTAS_FAZENDA, FORNALHA, GUERRA, ITENS, LOTE, PAGINA_PRECO, vagasCla } from './dados.js';
+import { KEINGEAM, CACA, COLETA, COLETA_DISTANCIA, CIDADE, CLA, FERRAMENTAS_FAZENDA, FORNALHA, GUERRA, GUILDA, ITENS, LOTE, PAGINA_PRECO, vagasCla } from './dados.js';
 import { terraId } from './rota.js';
 import { contar, profNivel, vigorAgora } from './progresso.js';
 import { faltaObra, motivoPredio, retPredio, raioCidade, portaParaCentro, eraCidade, zonaCidade } from './cidade.js';
@@ -17,7 +17,7 @@ export const KeingeamCidade = {
   // devolve true quando cuidou da cidade neste passo (o jogo de caça fica parado)
   cidadeKeingeam(j, t) {
     const k = this.kein, S = O();
-    if (!S?.ligado || !j.prog.cla || this.emCombate(j)) { k.obra = null; return false; }
+    if (!S?.ligado || !j.prog.cla || (this.emCombate(j) && !k.obra)) { k.obra = null; return false; }
     // fora da sessão de cidade só passa para colher o prédio cheio que está perto (cheio ele para de juntar; André 2026-12-25)
     const sessao = S.sessoes.includes(k.cab.s.atividade), B = sessao ? null : this.baseDe?.(j), C = B && this.cidadeDe?.(B);
     if (!sessao && (!C || C.gov || dist(B, j) > S.colheLonge || terraId(B.x, B.z) !== terraId(j.x, j.z))) { k.obra = null; return false; }
@@ -386,7 +386,8 @@ export const KeingeamCidade = {
       cla: c ? { nivel: c.nv || 1, cofre: c.cofre | 0, recrutas: (c.m || []).length, pedeOuro: N?.ouro | 0, pede: Object.entries(N?.mat || {}).map(([m, n]) => ({ m, n, bau: contar(bau || [], m), mochila: contar(p.mochila, m) })) } : null,
       minerio: { bau: contar(bau || [], 'minerio_ferro'), mochila: contar(p.mochila, 'minerio_ferro') },
       predios: C ? (C.pr || []).map((o) => ({ t: o.t, x: Math.round((B.x + o.lx) * 10) / 10, z: Math.round((B.z + o.lz) * 10) / 10, r: o.r | 0, obra: Math.ceil(o.obra || 0), falta: o.f || null, junto: o.ac | 0 })) : null, era: B ? eraCidade(B) : 0, faltaEra: B ? (this.requisitosEraCidade?.(B) || []).filter((q) => !q[1]).map((q) => q[0]) : [],
-      diario: D.log.filter((l) => !['fala', 'convite', 'evento'].includes(l.o)).slice(-200).map((l) => ({ t: l.t, o: l.o, texto: l.texto })) };
+      missoes: { fez: D.fez || {}, hoje: p.diarias ? { n: p.diarias.n || {}, recebeu: p.diarias.r || [] } : null, guilda: p.guilda ? { rank: GUILDA.ranks[p.guilda.r | 0]?.r, pontos: p.guilda.pg | 0 } : null, reputacao: p.repM?.f || {} }, // fez = total de cada tipo desde 25/12 (André quer feito e não feito, com número)
+      diario: D.log.filter((l) => !['fala', 'convite', 'evento'].includes(l.o)).slice(-400).map((l) => ({ t: l.t, o: l.o, texto: l.texto })) };
   },
   // a cidade dele como ele conta numa conversa (shared/keingeam-dacidade.js): o que falta de verdade para subir, agora
   cidadeParaConversa() {
@@ -460,7 +461,7 @@ export const KeingeamCidade = {
       const Cc = COLETA[no.tipo]; if (!Cc?.da?.[mat] || (soMao && !Cc.mao) || no.y != null) continue;
       if (!Cc.mao && contar(j.prog.mochila, Cc.ferramenta) < 1) continue;
       if (no.plantada || profNivel(j.prog.prof?.[Cc.prof]) < (Cc.nivel || 1)) continue; // o Veio de ferro só com Minerador Nv 5
-      const d = dist(no, centro); if (d >= md || this.semRotaKeingeam(no) || this.perigosoKeingeam(no)) continue;
+      const d = dist(no, centro); if (d >= md || this.semRotaKeingeam(no) || this.perigosoKeingeam(no) || this.cercadoKeingeam(no)) continue;
       let carga = 0; try { carga = this.cargas(j, no); } catch { carga = 0; }
       if (carga > 0) { md = d; melhor = no; }
     }

@@ -36,6 +36,9 @@ export const KeingeamMundo = {
     cab.s.online = false; // o corpo ainda não está no mundo: se a sessão continua, o próximo passo faz ele entrar de novo (antes, depois de reiniciar o servidor o save dizia online e ele nunca voltava)
     cab.podeIr = (conta) => this.podeIrKeingeam(conta); cab.indo = (conta) => this.indoKeingeam(conta); cab.lugarDito = (conta, n) => this.lugarDitoKeingeam(conta, n); cab.podeTime = (conta) => this.podeTimeKeingeam(conta); cab.faltasAgora = () => this.oQueFaltaKeingeam(); cab.aindaQuer = (q) => this.aindaQuerKeingeam(q); // a cabeça só diz que vai se o corpo consegue
     this.kein = { cab, prog: salvo?.prog || null, j: null, relogio, acc: 0, luta: 0, fila: [], sujo: true, salvoT: 0, juntos: {}, trava: null, pulos: 0 };
+    // o medo da ilha (morreu demais lá) vai no save da cabeça: na noite de 26/12 o servidor reiniciou várias vezes, ele esquecia e
+    // voltava para o mesmo campo que o tinha matado 4 vezes
+    const E = (cab.s.espera ||= {}); for (const c of ['ilhaT', 'faixaT']) Object.defineProperty(this.kein, c, { get: () => E[c] || 0, set: (v) => { E[c] = v; this.kein.sujo = true; }, enumerable: true });
     return this.kein;
   },
   ehKeingeam(c) { return !!this.kein && c === K.conta; },
@@ -230,6 +233,7 @@ export const KeingeamMundo = {
     if (!junto && !solto && !ilha && !j.prog.repA && this.bolsaKeingeam?.(j, t)) return; // Tomo, equipamento, venda e conserto na vila (shared/keingeam-bolsa.js)
     this.receberKeingeam?.(j, t);
     if (!junto && !solto && !ilha && (this.dungeonKeingeam?.(j, t) || this.bossKeingeam?.(j, t))) return; // dungeon e boss do dia (shared/keingeam-dungeon.js)
+    if (!junto && !solto && !ilha && !j.prog.repA && this.defendeTarefaKeingeam?.(j, t)) return; // monstro em cima no meio da tarefa: mata ali e continua (shared/keingeam-missoes.js)
     if (!junto && !solto && !ilha && !j.prog.repA && !j.pesca && this.cidadeKeingeam?.(j, t)) return; // sessão de cidade/coleta: cuida da cidade do clã (shared/keingeam-cidade.js)
     if (!junto && !solto && !ilha && this.missoesKeingeam?.(j, t)) return; // diárias, guilda e reputação (shared/keingeam-missoes.js)
     if (!junto && !solto && !j.prog.repA && this.sairIlhaKeingeam?.(j, t)) return;
