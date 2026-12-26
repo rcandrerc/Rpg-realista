@@ -3321,7 +3321,7 @@ export const Amiga = {
   plantioHojeAmiga(j) {
     const dono = j.conta || j.id, agora = this.agoraMs(), hoje = diaDiarias(agora); let hj = 0, mudas = 0;
     for (const P of this.plantadas?.values() || []) {
-      if (P.dono !== dono || P.lote) continue;
+      if (P.dono !== dono || P.lote || P.rc) continue; // rc: a que um recruta plantou por ordem do líder não conta na diária do líder
       if (diaDiarias(P.quando) === hoje) hj++;
       if (agora < this.adultaEm(P)) mudas++;
     }
@@ -3371,9 +3371,9 @@ export const Amiga = {
       if (this.plantioDiaFaltaAmiga(j, true) <= 0) return fim(false);
       av.alvo = this.quadradoPlantioAmiga(j, (av.ruins ||= new Set()));
       if (!av.alvo) return fim(true);
-      av.ate = this.tempo + 180;
+      av.ate = this.tempo + 180 + Math.hypot(av.alvo.x - j.x, av.alvo.z - j.z) / 3; // a cidade da Geada fica a ~950 m da fazenda
     }
-    // não chegou em 3 min (quadrado sem caminho): marca e procura outro, senão ficava andando para ele o dia todo
+    // não chegou no prazo (quadrado sem caminho): marca e procura outro, senão ficava andando para ele o dia todo
     if (this.tempo > (av.ate || Infinity)) { av.ruins.add(av.alvo.key); av.alvo = null; av.tentou++; ia.viagem = null; return; }
     if (!this.chegouMissaoAmiga(j, av.alvo.x, av.alvo.z, dt)) return;
     this.pararAmiga(j);
@@ -3393,7 +3393,7 @@ export const Amiga = {
     for (let k = 0; k < 4; k++) {
       const meio = Math.min(agora, Math.max(t0, Date.parse(d + 'T15:00:00Z'))); // meio-dia de Brasília daquele dia
       let hj = 0;
-      for (const P of this.plantadas.values()) if (P.dono === dono && !P.lote && diaDiarias(P.quando) === d) hj++;
+      for (const P of this.plantadas.values()) if (P.dono === dono && !P.lote && !P.rc && diaDiarias(P.quando) === d) hj++;
       for (let falta = PLANTIO_LIVRE.n - hj; falta > 0; falta--) {
         if (!this.vigorPlantioAmiga(j) || this.fazendasCheias()) return feitas;
         const s = this.sementeDiaAmiga(j); if (!s) return feitas;
@@ -3463,7 +3463,7 @@ export const Amiga = {
       if (!av.alvo) { j.ia.diariaFalhou = this.tempo + 1800; return voltar(); } av.alvoT = this.tempo; }
     // quadrado que ele não alcança (água, morro, ilha): em 4 min sem chegar, desiste dele e tenta outro. Antes andava para
     // lá sem fim (simulação de 40 dias, 2026-12-02: líderes 118 h na fase "plantar" e o grind deles parou no dia 5)
-    if (!this.chegouMissaoAmiga(j, av.alvo.x, av.alvo.z, dt)) { if (this.tempo - (av.alvoT ?? this.tempo) > 240) { av.ruins.add(av.alvo.key); av.alvo = null; av.tentou++; } return; }
+    if (!this.chegouMissaoAmiga(j, av.alvo.x, av.alvo.z, dt)) { if (this.tempo - (av.alvoT ?? this.tempo) > 240 + Math.hypot(av.alvo.x - j.x, av.alvo.z - j.z) / 3) { av.ruins.add(av.alvo.key); av.alvo = null; av.tentou++; } return; }
     this.pararAmiga(j);
     const n0 = st.n.arvores || 0; av.tentou++;
     this.plantarArvore(j.id, { s, x: av.alvo.x, z: av.alvo.z, q: true });

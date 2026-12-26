@@ -5,7 +5,7 @@
 // b: 1 se já levou o bônus }) e vai para o app junto com o progresso (avisarProg manda "di", o resumo pronto).
 import { MISSOES_LIGA, DIARIAS, PLANTIO, PESCA, COLETA, naBaseCla, BOSSES_MUNDO } from './dados.js';
 import { xpProximo, NIVEL_MAX } from './progresso.js';
-import { areaPlantio } from './plantio.js';
+import { areaPlantio, QUADRADOS_PLANTIO } from './plantio.js';
 import { zonaFechadaEm } from './historia.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -42,7 +42,14 @@ function plantioPerto(sim, x, z, ok) {
     }
     if (b) return b;
   }
-  return null;
+  // nada a 200 m (só há duas fazendas de plantio no mundo, 26/12): o quadrado livre mais perto da lista toda
+  let b = null, md = Infinity;
+  for (const key of QUADRADOS_PLANTIO.keys()) {
+    if (sim.plantioQ?.has(key)) continue;
+    const [i, k] = key.split(',').map(Number), px = (i + 0.5) * Q, pz = (k + 0.5) * Q, d = Math.hypot(px - x, pz - z);
+    if (d < md && !naBaseCla(px, pz) && ok(px, pz)) { md = d; b = { x: px, z: pz }; }
+  }
+  return b;
 }
 
 export const Diarias = {

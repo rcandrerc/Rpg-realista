@@ -210,10 +210,12 @@ export function casaDaVoltaBot(ctx) {
 // (NPC_VIDA.moradia; a Geada no Juncal). Vale igual para recruta do jogador, recruta de clã bot, membro antigo e líder.
 export const CASA_BOT = { raio: 12, cache: 10 }; // raio: o canto dele em volta do Armazém (m); cache: s de jogo entre buscas
 export function casaCidadeBot(ctx) {
-  const t = ctx.tempo || 0, c = ctx._casaCidade;
+  // guardada por bot (26/12): o ctx de cada bot é uma janela da mesma Simulacao (contextoDeAmigo), então um campo só valia para
+  // todos: por 10 s a cidade do primeiro que perguntava virava a casa dos 57, de qualquer clã e raça
+  const t = ctx.tempo || 0, M = (ctx._casaCidade ||= new Map()), id = ctx.AMIGA?.id, c = M.get(id);
   if (c && t - c.t < CASA_BOT.cache && t >= c.t) return c.p;
   const b = casaDaVoltaBot(ctx), p = b ? { nivel: 0, nome: 'a cidade do clã', x: b.x, z: b.z, r: CASA_BOT.raio } : null;
-  ctx._casaCidade = { t, p };
+  M.set(id, { t, p });
   return p;
 }
 // ---------- EVOLUIR O EQUIPAMENTO (André 2026-12-21: "eles só estão fazendo reforço, mas eles não evoluem o equipamento...

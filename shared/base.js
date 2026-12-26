@@ -474,6 +474,7 @@ export const Base = {
       if (i >= 0) o.mata = g.splice(i, 1)[0];
       fora.set(id, o);
     }
+    this.tirarArvoresDosPredios?.(); // árvore plantada na cidade que ficou embaixo de prédio (plantio.js)
     // o salão cresceu com o nível do clã (André 2026-11-29): móvel do líder que ficou dentro das paredes novas sai para o
     // lugar livre mais perto, com o que tem dentro (shared/simulacao.js arrumarPecasBase)
     for (const B of Object.values(this.basesCla)) {
@@ -717,6 +718,7 @@ export const Base = {
     B.x = x; B.z = z;
     this.refazerChaoBases(); // o chão já nivelado no lugar novo, antes de conferir os prédios
     this.tirarDaEstrada?.(B, true); // o prédio que não cabe no terreno novo (estrada, água, pedra, veio, chão torto) se ajeita
+    this.mudarArvoresDaCidade?.(B, dx, dz); // as árvores plantadas na terra dela também vão (André 2026-12-26)
   },
   lugarPedidoBase(j, onde) {
     const ok = onde && Number.isFinite(+onde.x) && Number.isFinite(+onde.z) && Math.abs(+onde.x) < 5000 && Math.abs(+onde.z) < 5000;
