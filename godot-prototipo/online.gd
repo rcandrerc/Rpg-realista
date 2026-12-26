@@ -1031,6 +1031,8 @@ func outro(j: Dictionary) -> void:
 	var o = outros.get(id)
 	var vis: String = m.corpo_valido(j.get("visual", "ruiva")) # corpo que o jogador escolheu no criador
 	if o != null and o.get("visual", "ruiva") != vis: # trocou de corpo: monta de novo
+		if o.has("asa") and m.planador_fx:
+			m.planador_fx.soltar_outro(o)
 		o.no.queue_free()
 		outros.erase(id)
 		o = null
@@ -1187,6 +1189,7 @@ func outro(j: Dictionary) -> void:
 	o.pack_k = j.get("pack") # pack nas costas (transporte.gd desenha)
 	if mexeu: # a bordo de um navio: [dono do navio, lx, lz, giro] (shared/transporte.js fotoBordo); a foto manda junto com x/z
 		o.bd = j.get("bd")
+	o.planando = int(j.get("pl", 0)) == 1 and not j.get("morto", false) # Asas de Brasa abertas: planador.gd outro (André 2026-12-26)
 	# montado no lobo (Simulacao.montar): o lobo embaixo, o corpo agachado na sela e as armas nas costas
 	var montado: bool = j.get("montado") != null and not j.get("morto", false)
 	if montado != (o.get("montaria") != null):
@@ -2428,6 +2431,9 @@ func _icone_cla(o: Dictionary) -> void:
 func _soltar_corpo(o: Dictionary) -> void:
 	_coleta_fim(o) # a ferramenta da coleta não fica no corpo guardado
 	_pesca_fim(o) # nem a vara, a linha e a boia
+	o.planando = false
+	if o.has("asa") and m.planador_fx: # foi embora planando: a asa não fica no corpo guardado
+		m.planador_fx.soltar_outro(o)
 	if o.get("montaria") != null:
 		o.montaria.remover()
 		o.montaria = null
@@ -2557,6 +2563,8 @@ func _passo(dt: float) -> void:
 			m.titulos.subir(o.no, o.placa, o.montaria.alto_placa)
 		else:
 			_passo_no_ritmo(o.anim, o.vel_m, PASSO_HUMANO[0], PASSO_HUMANO[1])
+		if (o.get("planando", false) or o.has("asa")) and m.planador_fx:
+			m.planador_fx.outro(o, dt_pos)
 	tp = _marca("on:outros", tp)
 	_lista_mexem()
 	# FPS (09/12, perfil do combate online: uns 8 µs por monstro em cada quadro no PC, 27 na clareira): o que não muda no
@@ -2605,6 +2613,8 @@ func _passo(dt: float) -> void:
 		var pos := {"x": snappedf(p.x, 0.001), "y": snappedf(p.y, 0.001), "z": snappedf(p.z, 0.001), "ry": snappedf(m.mov.ry, 0.001), "anim": a, "e": 1, "c": corr_seq}
 		if m.mov.planando or (m.mov.caindo_do_planador and not m.mov.chao): # caindo do planador fechado: o servidor deixa descer do alto
 			pos.pl = 1
+			if not m.mov.planando:
+				pos.pq = 1 # asas fechadas, caindo: os outros não veem a asa
 		rede.enviar("pos", pos)
 	# para onde o joystick aponta (o servidor usa no rolamento e no dash)
 	_ent_t -= dt
