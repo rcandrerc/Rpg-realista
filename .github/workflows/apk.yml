@@ -365,8 +365,7 @@ jobs:
   # só começa depois deste: os APKs (gradle e aapt2 emulado) disputavam a CPU e o envio do site levou 2 min em vez de
   # 40 s. O publicar.sh e o publicar-conteudo.sh não chamam o pages.yml nesse modo (SITE_AQUI=1). Se o site não sair
   # por aqui, o job site-reserva chama o pages.yml como antes.
-  # Cliente espera a janela (Presidente 2026-11-19): shared/ mudou desde o que está no ar = só publica no disparo
-  # agendado (04:40 e 13:40 de Brasília). Ver ferramentas/atualizacao/janela-publicar.mjs.
+  # Decide se publica: atualização é sempre na hora (André). Ver ferramentas/atualizacao/janela-publicar.mjs.
   janela:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (github.event.repository.private || inputs.maquina == 'oracle')
     runs-on: ${{ vars.RUNNER_ATUALIZACAO || (github.event.repository.private && 'aethra-build') || 'ubuntu-latest' }}

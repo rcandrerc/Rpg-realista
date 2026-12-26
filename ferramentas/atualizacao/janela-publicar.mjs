@@ -1,7 +1,6 @@
-// Cliente espera a janela (Presidente 2026-11-19, opção B): se algo em shared/ mudou desde o que está no ar, o site
-// (cliente e servidor juntos, Pages e balde) só publica no disparo agendado das 04:40 e 13:40 de Brasília, uns 20 min
-// antes da janela/reinício fixo das 05h e 14h. Assim o celular nunca fica com regras de shared/ diferentes das do
-// servidor. Merge que não mexe em shared/ publica na hora, como antes (se não houver shared/ esperando).
+// Decide se o site (cliente e servidor juntos, Pages e balde) publica agora. REGRA (André 2026-11-22 e 2026-12-26):
+// atualização é sempre na hora, com ou sem shared/ mudado; não existe janela. O disparo agendado do pages.yml é só rede
+// de segurança: publica se algum merge ficou para trás e não republica à toa.
 // Grava publicar=true|false em $GITHUB_OUTPUT. Uso no CI: node ferramentas/atualizacao/janela-publicar.mjs
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -13,7 +12,6 @@ const PAGES = 'https://rcandrerc.github.io/Rpg-realista/';
 export function decide({ evento, forcar, mensagem = '', mudou, agora = Date.now() }) {
   if (forcar) return { publicar: true, motivo: 'publicar agora (pedido à mão)' };
   if (mensagem.includes('[furar bloqueio]')) return { publicar: true, motivo: '[furar bloqueio]' };
-  // André 2026-11-21: conserto de servidor pedido "agora" não espera 04:40/13:40; o pacote sai urgente e instala na hora
   if (mensagem.includes('[servidor urgente]')) return { publicar: true, motivo: '[servidor urgente]' };
   const shared = mudou === null || mudou.some((f) => f.startsWith('shared/'));
   // o agendado só existe para soltar o que esperava (shared/); sem isso não republica o site à toa (~690 MB)
@@ -51,6 +49,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   try { mensagem = execFileSync('git', ['log', '-1', '--format=%B'], { encoding: 'utf8' }); } catch { /* sem checkout */ }
   const r = decide({ evento: process.env.EVENTO, forcar: process.env.FORCAR === '1' || process.env.FORCAR === 'true', mensagem, mudou });
   console.log(`No ar: ${base || '?'}; agora: ${cabeca}. ${r.publicar ? 'Publica' : 'NÃO publica agora'} (${r.motivo}).`);
-  if (!r.publicar) console.log(`::notice::Novidade em shared/ espera a janela: o site (cliente e servidor) publica às 04:40 ou 13:40 de Brasília.`);
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `publicar=${r.publicar}\n`);
 }
