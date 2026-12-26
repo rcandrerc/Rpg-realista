@@ -8,6 +8,8 @@
 //   --max: teste mais longo que isso (tempos-testes.json) fica para o fundo, primeiro da fila. --fundo: imprime o resto.
 //   --cada n: função que muitos testes rodam (o passo, o time...) leva só n antes do update, primeiro os que citam o nome dela,
 //   depois os que rodam menos coisa além dela; os outros também vão para o começo do fundo.
+//   --orcamento s: soma de tempos-testes.json que cabe antes do update (André 26/12: 5 a 7 updates seguidos sem fila). Entram os de
+//   sempre e os testes mudados; depois, em rodadas, o melhor teste de cada função mudada, o 2º de cada uma... até encher.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -58,10 +60,10 @@ function partes(fonte) {
 export function escolher(base, novo, pastaCobertura, cada = Infinity) {
   const arquivos = readdirSync(TESTES).filter((f) => f.endsWith('.mjs')), texto = {}, ajudante = {}, cobre = {};
   for (const f of arquivos) (f[0] === '_' ? ajudante : texto)[f.slice(0, -4)] = readFileSync(join(TESTES, f), 'utf8');
-  const todos = Object.keys(texto), nomes = new Set(), depois = new Set(), porque = {};
-  const poe = (lista, motivo) => { let n = 0; for (const t of lista) if (texto[t] && !nomes.has(t)) { nomes.add(t); n++; } if (n) porque[motivo] = (porque[motivo] || 0) + n; };
+  const todos = Object.keys(texto), nomes = new Set(), depois = new Set(), porque = {}, filas = new Map();
+  const poe = (lista, motivo) => { let n = 0; for (const t of lista) if (texto[t]) { if (!filas.has(motivo)) filas.set(motivo, []); if (!filas.get(motivo).includes(t)) filas.get(motivo).push(t); if (!nomes.has(t)) { nomes.add(t); n++; } } if (n) porque[motivo] = (porque[motivo] || 0) + n; };
   for (const t of todos) { const a = join(pastaCobertura || '', t + '.json'); if (pastaCobertura && existsSync(a)) try { cobre[t] = JSON.parse(readFileSync(a, 'utf8')); } catch { /* sem cobertura: roda sempre */ } }
-  if (!Object.keys(cobre).length) { poe(todos, 'sem cobertura guardada'); return { nomes, depois, porque, todos }; }
+  if (!Object.keys(cobre).length) { poe(todos, 'sem cobertura guardada'); return { nomes, depois, porque, todos, filas }; }
   poe(SEMPRE, 'sempre');
   poe(todos.filter((t) => LE_REPO.test(texto[t])), 'lê o repositório');
   poe(todos.filter((t) => !cobre[t]), 'teste sem cobertura');
@@ -72,7 +74,8 @@ export function escolher(base, novo, pastaCobertura, cada = Infinity) {
   const tamanho = (t) => cobre[t] ? (cobre[t].n ??= Object.values(cobre[t]).reduce((q, l) => q + l.length, 0)) : 0;
   const poeCada = (lista, nome, motivo) => {
     const l = [...lista].filter((t) => texto[t]);
-    if (l.length > cada) { const cita = (t) => (nome && texto[t].includes(nome) ? 0 : 1); l.sort((x, y) => cita(x) - cita(y) || tamanho(x) - tamanho(y)); for (const t of l.splice(cada)) depois.add(t); }
+    const cita = (t) => (nome && texto[t].includes(nome) ? 0 : 1); l.sort((x, y) => cita(x) - cita(y) || tamanho(x) - tamanho(y));
+    for (const t of l.splice(cada)) depois.add(t);
     poe(l, motivo);
   };
   const roda = (a, f) => quemRoda.get(a + '#' + f) || [];
@@ -112,16 +115,26 @@ export function escolher(base, novo, pastaCobertura, cada = Infinity) {
     }
   }
   for (const t of nomes) depois.delete(t);
-  return { nomes, depois, porque, todos };
+  return { nomes, depois, porque, todos, filas };
+}
+
+/** Os que cabem em `total` segundos (peso de cada um): os de sempre e os testes mudados, depois um de cada motivo por rodada. */
+export function caber({ nomes, filas, todos }, peso, max, total) {
+  if ([...filas.values()].some((f) => f.length >= todos.length)) total = Infinity; // na dúvida, todos
+  const cabe = new Set(), l = [...filas].map(([m, f]) => [m, f.filter((t) => nomes.has(t) && (SEMPRE.includes(t) || peso(t) <= max))]); let s = 0;
+  const poe = (t) => { if (!cabe.has(t)) { cabe.add(t); s += peso(t); } };
+  for (const [m, f] of l) if (m === 'sempre' || m.startsWith('ferramentas/testes/')) f.forEach(poe);
+  for (let k = 0; l.some(([, f]) => k < f.length); k++) for (const [, f] of l) if (k < f.length && s + peso(f[k]) <= total) poe(f[k]);
+  return cabe;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), op = (n) => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; };
-  const pasta = op('--cobertura'), max = Number(op('--max') || Infinity), cada = Number(op('--cada') || Infinity), fundo = args.includes('--fundo');
+  const pasta = op('--cobertura'), max = Number(op('--max') || Infinity), cada = Number(op('--cada') || Infinity), total = Number(op('--orcamento') || Infinity), fundo = args.includes('--fundo');
   const [base, novo] = args.filter((x) => !x.startsWith('--'));
-  if (!base || !novo) { console.error('uso: node ferramentas/ci/relacionados.mjs <base> <novo> [--cobertura pasta] [--max s] [--cada n] [--fundo]'); process.exit(2); }
+  if (!base || !novo) { console.error('uso: node ferramentas/ci/relacionados.mjs <base> <novo> [--cobertura pasta] [--max s] [--cada n] [--orcamento s] [--fundo]'); process.exit(2); }
   const tempos = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'tempos-testes.json'), 'utf8')), peso = (t) => tempos[t] ?? 20;
-  const R = escolher(base, novo, pasta, cada), agora = new Set([...R.nomes].filter((t) => SEMPRE.includes(t) || peso(t) <= max));
+  const R = escolher(base, novo, pasta, cada), agora = caber(R, peso, max, total);
   // no fundo, primeiro os relacionados que ficaram de fora por serem longos; em cada grupo, o mais longo primeiro
   const rel = (t) => R.nomes.has(t) || R.depois.has(t);
   const lista = (fundo ? R.todos.filter((t) => !agora.has(t)) : [...agora]).sort((a, b) => (rel(b) - rel(a)) || peso(b) - peso(a) || (a < b ? -1 : 1));

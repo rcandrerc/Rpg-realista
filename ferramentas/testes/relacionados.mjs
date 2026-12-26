@@ -34,10 +34,13 @@ try {
   ok(escolhe(c1, c2, '--max', '30') === 'ambos', 'teste longo fica para o fundo');
   ok(escolhe(c1, c2, '--max', '30', '--fundo') === 'dobro soma', 'o fundo leva todo o resto');
   ok(escolhe(c1, c2, '--cada', '1').split(' ').length === 1, '--cada limita os testes de cada mudança');
+  ok(escolhe(c1, c2, '--orcamento', '1000') === escolhe(c1, c2), '--orcamento com folga: os mesmos testes');
+  ok(escolhe(c1, c2, '--orcamento', '6').split(' ').filter(Boolean).length < escolhe(c1, c2).split(' ').length, '--orcamento corta o que não cabe');
+  ok(escolhe(c1, c2, '--orcamento', '6', '--fundo') !== escolhe(c1, c2, '--fundo'), 'o que não coube vai para o fundo');
   poe('ferramentas/testes/soma.mjs', "import * as C from '../../shared/todos.js';\nif (C.soma(2, 2) !== 4) process.exit(1);\n"); const c3 = commit('mexe no teste');
   ok(escolhe(c2, c3) === 'soma', `teste mudado: ele mesmo (${escolhe(c2, c3)})`);
   poe('shared/dado.json', '{}'); const c4 = commit('arquivo que não dá para saber');
-  ok(escolhe(c3, c4) === 'ambos dobro soma', 'na dúvida, todos');
+  ok(escolhe(c3, c4) === 'ambos dobro soma' && escolhe(c3, c4, '--orcamento', '6') === 'ambos dobro soma', 'na dúvida, todos (com ou sem orçamento)');
   poe('shared/conta.js', conta('b - a', 3)); const c5 = commit('ERRO na soma');
   poe('LEIA.md', 'a'); commit('outro'); poe('LEIA.md', 'b'); const c7 = commit('mais outro');
   const q = execFileSync(process.execPath, ['ferramentas/ci/quem-quebrou.mjs', c4, c7, 'soma'], { cwd: R, encoding: 'utf8' });
