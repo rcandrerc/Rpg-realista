@@ -211,7 +211,7 @@ function profsLeve(p) {
     } else {
       if (b.menosVigor > 0) bon.push(`-${Math.round(b.menosVigor * 100)}% vigor`);
       if (k === 'min' || k === 'len') { if (b.rapidez > 1) bon.push(`+${pc(b.rapidez - 1, 1)}% mais rápido`); if (b.extra > 0) bon.push(`+${Math.round(b.extra * 100)}% de chance de +1`); }
-      else if (k === 'faz') { if (b.extra > 0) bon.push(`+${Math.round(b.extra * 100)}% de chance de +1`); }
+      else if (k === 'faz' || k === 'pes') { if (b.extra > 0) bon.push(`+${Math.round(b.extra * 100)}% de chance de +1`); }
       else bon.push(`${pc(chanceRaridade(pts), 1)}% de chance de subir a raridade`);
     }
     return [pf.nome, pf.grupo, pf.desc, nv, RANKS[b.rank], Math.floor(pts), profPontos(nv), profPontos(nv + 1), (bon.length ? bon : ['Trabalhe para subir de rank']).join(' · ')];
