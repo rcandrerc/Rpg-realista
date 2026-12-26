@@ -91,13 +91,15 @@ jobs:
           mkdir -p /tmp/t
           node ferramentas/ci/fatiar.mjs "$TOTAL" "$(( ${{ matrix.fatia }} - 1 ))" > /tmp/t/_lista
           # Só com o repositório fechado e a variável TESTES_RELACIONADOS=sim (André 26/12: antes do update só o que mudou e o
-          # que depende dele; o resto no fundo, testes-fundo.yml). Sem cobertura guardada ou com erro: todos, como sempre.
+          # que depende dele; o resto no fundo, testes-fundo.yml). --orcamento: ~2 min de teste na Oracle; sem ele, 7 updates
+          # seguidos em código que muitos testes rodam faziam fila (medido 26/12: o 7º no ar em 99 min). Sem cobertura guardada ou com erro: todos, como sempre.
           if [ "$SO_MUDADO" = true ]; then
             git fetch -q --unshallow origin || true; git fetch -q origin main
-            if node ferramentas/ci/relacionados.mjs "$(git merge-base origin/main HEAD)" HEAD --cobertura "$HOME/.aethra/fundo/cobertura" --max 30 > /tmp/t/_so; then mv /tmp/t/_so /tmp/t/_lista; fi
+            if node ferramentas/ci/relacionados.mjs "$(git merge-base origin/main HEAD)" HEAD --cobertura "$HOME/.aethra/fundo/cobertura" --max 30 --orcamento 300 > /tmp/t/_so; then mv /tmp/t/_so /tmp/t/_lista; fi
           fi
           # 900 s por teste (24/12): passo-mais-leve leva 364-450 s sozinho e passava de 600 s com 4 em paralelo numa máquina lenta
-          xargs -P 4 -I{} sh -c 'n=$(basename {} .mjs); s=$(date +%s); timeout 900 node {} > /tmp/t/$n.log 2>&1 || echo {} >> /tmp/t/_falhou1; echo "$(( $(date +%s) - s )) $n" >> /tmp/t/_tempos' < /tmp/t/_lista
+          # a máquina da Oracle (uma fatia só) tem 2 núcleos: 3 de cada vez
+          xargs -P "$([ "$TOTAL" = 1 ] && echo 3 || echo 4)" -I{} sh -c 'n=$(basename {} .mjs); s=$(date +%s); timeout 900 node {} > /tmp/t/$n.log 2>&1 || echo {} >> /tmp/t/_falhou1; echo "$(( $(date +%s) - s )) $n" >> /tmp/t/_tempos' < /tmp/t/_lista
           echo "Mais lentos desta fatia (segundos):"; sort -rn /tmp/t/_tempos | head -n 8
           # tempo de todos (24/12): ferramentas/ci/atualizar-tempos.mjs lê estas linhas dos logs e refaz tempos-testes.json
           echo "::group::Tempo de cada teste"; sort -rn /tmp/t/_tempos | sed "s/^/TEMPO /"; echo "::endgroup::"

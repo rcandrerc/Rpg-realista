@@ -3,6 +3,7 @@
 // atravessava era o trecho fora dela (até o ponto da estrada mais perto, que podia ser do outro lado) e o "perto, vai reto".
 // O app (godot-prototipo/rota.gd) faz a mesma conta. O mar e a outra terra seguem como antes (barco, nado, navio).
 // Uso: node ferramentas/testes/rota-rio-ponte.mjs
+import { custoMs } from '../ci/custo.mjs';
 import { readFileSync } from 'node:fs';
 import { MAPA_CLAREIRA as M } from '../../shared/index.js';
 import { planejarRota, terraId, cruzaRio, noRio, redeDeEstradas } from '../../shared/rota.js';
@@ -34,16 +35,18 @@ for (const Rio of RIOS_MUNDO) {
 
 // 3. sorteio de 1000 viagens na mesma terra: nenhuma atravessa rio pela água; o tempo da conta fica baixo
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-let n = 0, ruins = 0, ms = 0;
+let n = 0, ruins = 0; const viagens = [];
 while (n < 1000) {
   const de = { x: G.x0 + rnd() * G.nx * G.passo, z: G.z0 + rnd() * G.nz * G.passo }, ate = { x: G.x0 + rnd() * G.nx * G.passo, z: G.z0 + rnd() * G.nz * G.passo };
   if (terraId(de.x, de.z) <= 0 || terraId(de.x, de.z) !== terraId(ate.x, ate.z)) continue;
-  const t = performance.now(), r = planejarRota(M, de, ate); ms += performance.now() - t;
+  const r = planejarRota(M, de, ate); viagens.push([de, ate]);
   if (r.bloqueio) continue;
   n++; if (cruzou(de, r)) ruins++;
 }
 ok(ruins === 0, `1000 viagens sorteadas: ${ruins} atravessam rio pela água`);
-ok(ms / n < 5, `conta da rota: ${(ms / n).toFixed(2)} ms em média`);
+// o custo em trabalho, não em relógio (26/12: com a máquina da Oracle ocupada dava 11,7 ms e falhava sem nada ter mudado)
+let v = 0; const ms = custoMs(() => { const [de, ate] = viagens[v++ % viagens.length]; planejarRota(M, de, ate); }, { n: 100, lotes: 9 });
+ok(ms < 5, `conta da rota: ${ms.toFixed(2)} ms em média`);
 
 // 3b. a linha até o totem Pé da Serra raspa numa curva do Rio, na mesma margem: vai pela margem, sem água e sem voltar para a
 // ponte alta (simulado de guerra 2026-12-26: dois recrutas iam e voltavam por horas)
