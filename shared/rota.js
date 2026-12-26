@@ -275,10 +275,10 @@ function cruzaMar(a, b) {
 // o caminho a pé de a até b sem atravessar rio nem subir barranco, na grade do mundo (4 m), até MARGEM.ate m de distância; null =
 // não tem. Quem já está no leito sai para a margem que der; de fora, a água é parede. As pontes ficam para as estradas
 const MARGEM = { ate: 260, sobra: 60, sobe: 1.1, leito: 3 }; // sobe: m por m de chão; leito: quanto pesa andar no leito
-function pelaMargem(a, b) {
+function pelaMargem(a, b, sobra = MARGEM.sobra) {
   const G = gradeDoMundo(); if (!G?.rio || noRio(b.x, b.z)) return null;
-  const P = G.passo, i0 = Math.floor((Math.min(a.x, b.x) - MARGEM.sobra - G.x0) / P), k0 = Math.floor((Math.min(a.z, b.z) - MARGEM.sobra - G.z0) / P);
-  const nx = Math.ceil((Math.abs(a.x - b.x) + 2 * MARGEM.sobra) / P) + 1, nz = Math.ceil((Math.abs(a.z - b.z) + 2 * MARGEM.sobra) / P) + 1;
+  const P = G.passo, i0 = Math.floor((Math.min(a.x, b.x) - sobra - G.x0) / P), k0 = Math.floor((Math.min(a.z, b.z) - sobra - G.z0) / P);
+  const nx = Math.ceil((Math.abs(a.x - b.x) + 2 * sobra) / P) + 1, nz = Math.ceil((Math.abs(a.z - b.z) + 2 * sobra) / P) + 1;
   const X = (u) => G.x0 + (i0 + u % nx) * P, Z = (u) => G.z0 + (k0 + ((u / nx) | 0)) * P, cel = (p) => Math.round((p.z - G.z0) / P - k0) * nx + Math.round((p.x - G.x0) / P - i0);
   const doLeito = noRio(a.x, a.z), ini = cel(a), alvo = cel(b), custo = new Float64Array(nx * nz).fill(Infinity), pai = new Int32Array(nx * nz).fill(-1), feito = new Uint8Array(nx * nz);
   const alt = new Float64Array(nx * nz).fill(NaN), h = (u) => (Number.isNaN(alt[u]) ? (alt[u] = alturaMundo(G, X(u), Z(u))) : alt[u]);
@@ -291,12 +291,35 @@ function pelaMargem(a, b) {
       if ((!di && !dk) || i + di < 0 || k + dk < 0 || i + di >= nx || k + dk >= nz) continue;
       const v = u + di + dk * nx, m = Math.hypot(di, dk) * P; if (feito[v]) continue;
       const x = X(v), z = Z(v), rio = noRio(x, z);
-      if ((rio && !doLeito) || naPonte(x, z) || (v !== alvo && Math.abs(h(v) - h(u)) > MARGEM.sobe * m) || noMar(x, z)) continue;
+      if ((rio && !doLeito) || meioDePonte(x, z) || (v !== alvo && Math.abs(h(v) - h(u)) > MARGEM.sobe * m) || noMar(x, z)) continue;
       const c = custo[u] + m * (rio ? MARGEM.leito : 1);
       if (c < custo[v]) { custo[v] = c; pai[v] = u; (fila[Math.floor(c)] ||= []).push(v); }
     }
   }
   return null;
+}
+// chegar na estrada e sair dela também é a pé pelo chão que dá para andar (relatório das 9h de 26/12: da cidade da Moana até a
+// estrada são 450 m, e a linha reta batia num morro de 30 m; o clã inteiro ficava preso no pé dele, 98 pulos em 2 h). Só mexe no
+// trecho que sobe barranco; sem caminho a pé até `ate` m, fica a linha reta de antes
+const MORRO = { ate: 700, sobe: 1.5, volta: 0.35, guarda: 400 }; // volta: quanto a busca abre para os lados
+function sobeBarranco(a, b) {
+  const G = gradeDoMundo(), d = Math.hypot(b.x - a.x, b.z - a.z); if (!G || d < G.passo * 2) return false;
+  const n = Math.ceil(d / G.passo); let y0 = alturaMundo(G, a.x, a.z);
+  for (let s = 1; s <= n; s++) { const y = alturaMundo(G, a.x + (b.x - a.x) * s / n, a.z + (b.z - a.z) * s / n); if (y - y0 > MORRO.sobe * G.passo) return true; y0 = y; }
+  return false;
+}
+const trechos = new Map(); // o chão não muda: guarda o trecho por quadrado de 4 m (o bot refaz a rota a cada poucos segundos)
+function peloMorro(a, b) {
+  if (Math.hypot(b.x - a.x, b.z - a.z) > MORRO.ate || !sobeBarranco(a, b)) return null;
+  const q = (v) => Math.round(v / 4), k = `${q(a.x)},${q(a.z)},${q(b.x)},${q(b.z)}`;
+  if (!trechos.has(k)) { if (trechos.size >= MORRO.guarda) trechos.delete(trechos.keys().next().value); trechos.set(k, pelaMargem(a, b, Math.max(MARGEM.sobra, Math.hypot(b.x - a.x, b.z - a.z) * MORRO.volta))); }
+  return trechos.get(k);
+}
+function foraDaEstrada(de, pontos) {
+  const ult = pontos.length - 1, fim = pontos[ult];
+  if (!ult) { const m = peloMorro(de, fim); return m ? [...m.slice(0, -1), fim] : pontos; }
+  const ida = peloMorro(de, pontos[0]), volta = peloMorro(pontos[ult - 1], fim);
+  return [...(ida ? ida.slice(0, -1) : []), ...pontos.slice(0, -1), ...(volta ? volta.slice(0, -1) : []), fim];
 }
 export function planejarRota(mapa, de, ate) {
   // os dois na mesma dungeon (lá embaixo): pelo chão dela, não pelas estradas de cima (shared/dungeon.js rotaNaDungeon)
@@ -334,6 +357,7 @@ export function planejarRota(mapa, de, ate) {
       }
     }
   }
+  pontos = foraDaEstrada(de, pontos);
   pontos = desviaCasas(mapa, de, pontos);
   // o caminho não pode cruzar o mar (amostra a cada 3 m)
   let q = de, metros = 0;
