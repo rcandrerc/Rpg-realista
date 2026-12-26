@@ -2770,7 +2770,7 @@ export const Amiga = {
     if (j.coleta) this.pararColeta(j, null);
     if (j.pesca) this.pararPesca(j, null);
     this.irTotem(j.id, T.para);
-    if (j.vila) T.pediu = true;
+    if (j.vila) { T.pediu = true; this.evolucaoAmiga(j, 'totem', `${de.nome || de.id} -> ${T.para.nome || T.para.id}${T.para.cidade ? ' (cidade)' : ''}`); }
     else { j.ia.semTotemAte = this.tempo + TOTEM_BOT.espera; j.ia.viagem = null; } // não deu (ouro, carga): vai pela estrada
     return true;
   },

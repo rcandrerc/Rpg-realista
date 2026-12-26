@@ -39,6 +39,17 @@ const montar = (raca) => {
   const peca = Object.values(b.prog.equip).find((o) => o); if (peca) peca.d = 5;
   ok(lojaDaVoltaBot(ctx, b, casa)?.f === 'ferreiro', 'com peça gasta: a Ferraria');
   ok(oficioAliadoBot(ctx, b, ['alquimia'])?.k === B.k, 'a alquimista mais perto é a da cidade aliada');
+  { // catalisador na mochila: só volta para casa se a evolução sai lá (26/12: um selo guardado bastava para nunca vender na aliada)
+    const pe = ctx.pecaEvoluirAmiga, mo = ctx.motivoEvoluirAmiga, bc = ctx.bauDoCla, fx = s.fixoClaNpc, cr = s.claDoRecruta;
+    const R = { usa: { selo_epico: 1, couro: 4, barra_ferro: 2 }, vigor: 5, prof: 'forja', nivel: 1, r: 2 }, bau = { itens: [] };
+    b.prog.mochila[0] = { k: 'selo_epico', n: 1 }; b.prog.vigor = null;
+    ctx.pecaEvoluirAmiga = () => ({ R }); ctx.motivoEvoluirAmiga = () => 'material'; ctx.bauDoCla = () => bau; s.fixoClaNpc = () => true; s.claDoRecruta = () => ({}); // como membro de um clã
+    ok(lojaDaVoltaBot(ctx, b, casa)?.k === B.k, 'selo na mochila sem o material em casa: vende na aliada');
+    bau.itens = [{ k: 'couro', n: 4 }, { k: 'minerio_ferro', n: 6 }, { k: 'carvao', n: 2 }];
+    ok(!lojaDaVoltaBot(ctx, b, casa) && s.lojaVoltas.maya.evoluir === 1, 'com o material no Baú do Clã (a barra sai do minério): vai para casa evoluir');
+    ctx.motivoEvoluirAmiga = () => 'nivel'; ok(lojaDaVoltaBot(ctx, b, casa)?.k === B.k, 'sem a profissão para evoluir: vende na aliada');
+    Object.assign(ctx, { pecaEvoluirAmiga: pe, motivoEvoluirAmiga: mo, bauDoCla: bc, fixoClaNpc: fx, claDoRecruta: cr }); b.prog.mochila[0] = { k: 'chapeu', r: 0, n: 1 };
+  }
   b.ia.lojasSeguidas = LOJA_ALIADA_BOT.seguidas; ok(!lojaDaVoltaBot(ctx, b, casa), 'depois de várias paradas fora, vai para casa'); b.ia.lojasSeguidas = 0;
   ok(!lojaDaVoltaBot(ctx, b, { x: b.x + 60, z: b.z }), 'perto de casa: vai para casa');
   // andando de verdade
