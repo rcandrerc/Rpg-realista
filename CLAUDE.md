@@ -2,6 +2,10 @@
 
 André 2026-12-22: verificação com falha ou merge bloqueado em qualquer PR = avisar o André IMEDIATAMENTE (o que travou e o que está sendo feito). Acompanhe as verificações de todo PR até o fim; nunca deixe PR verde parado sem merge.
 
+# Atualização sempre na hora (obrigatória)
+
+André 2026-12-26: toda atualização vai ao ar na hora, app e servidor. O merge publica os dois e o servidor instala sozinho até 5 min depois, com aviso na tela. Os reinícios das 05h e 14h são só limpeza, não seguram nada. Esperar um horário, só quando o André pedir naquele caso.
+
 # Regra de agentes por cargo (obrigatória)
 
 Em TODA tarefa (André 2026-12-19: "era para ser obrigatório usar"), antes de começar, leia o `MEMORIA.md`, o `agentes/lider.md` e o agente de cada setor que a tarefa toca em `agentes/` (setor_codigo.md, setor_gamedesign.md, setor_arte.md, setor_cidade.md), e siga o que eles mandam. Se o André citar um cargo, leia esse. Seja direto e econômico nas palavras, execute a tarefa pedida e atualize o `MEMORIA.md` com um resumo curto do que foi feito, mantendo o arquivo enxuto (máx. 30 linhas). Para entregar: parta da main mais recente (`git fetch origin main`), abra PR, passe a verificação do GitHub e só então dê merge. Nunca push direto na main (o irmão do André também mexe). Nunca ponha senha, chave ou endereço de servidor no `MEMORIA.md`: o repositório é público.
