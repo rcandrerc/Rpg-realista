@@ -255,6 +255,12 @@ static func preparar_medias(no: Node) -> void:
 			var parte := _parte(base, malha, i)
 			if parte != "":
 				media(base.albedo_texture, parte == "pele")
+				# e o shader da cor (25/12, registros do A15 e do Poco: o primeiro bot com a pele, os olhos ou a sobrancelha
+				# pintados parava 130 a 900 ms num quadro, sem abrir imagem nenhuma: era a placa montando esses shaders)
+				if parte == "cabelo" and CABELO_NOVO:
+					_shader_cabelo(base)
+				else:
+					_shader(base, parte == "pele", parte == "pele" and "Face" in base.resource_name)
 
 # Ordem de desenho das camadas do olho (André 2026-12-16: os olhos do VRoid "chapados, como desenho", e "hora dá um
 # brilho e some"): no VRoid cada camada tem a sua fila (branco 2450, íris 3000, traço 3000, brilho 3500, cílios 4500);
