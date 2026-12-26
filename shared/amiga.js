@@ -24,7 +24,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT, LOJA_ALIADA_BOT, lojaDaVoltaBot, oficioAliadoBot, passoVooBot, vooDeViagemBot, vooComLiderBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { rumoGrutaBot, BOT_COMPRA_POCAO, passoRaidBot, passoDungeonClaBot, guardaPasseBot, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, BOT_CONTORNO, contornoBot, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot, casaCidadeBot, claDoBot, catalisadorAlcancavelBot, degrauSinteseBot, EVOLUIR_BOT, LOJA_ALIADA_BOT, lojaDaVoltaBot, oficioAliadoBot, passoVooBot, vooDeViagemBot, vooComLiderBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -1110,7 +1110,14 @@ export const Amiga = {
     return false;
   },
   irLongeAmiga(j, x, z, dt) {
-    const d = Math.hypot(x - j.x, z - j.z), ia = j.ia;
+    const ia = j.ia, G = j.veiculo ? null : rumoGrutaBot(j, x, z); // veio dentro da gruta, ou ele dentro de uma: pela boca
+    if (G?.dentro) {
+      ia.viagem = null; j.montado = null;
+      if (Math.hypot(x - j.x, z - j.z) <= 2) { this.pararAmiga(j); return true; }
+      this.irDireto(j, G.x, G.z, true); return false;
+    }
+    if (G) { x = G.x; z = G.z; }
+    const d = Math.hypot(x - j.x, z - j.z);
     // outra terra e sem barquinho (André 2026-11-26: "qualquer um que precisasse atravessar o oceano já faria o barquinho
     // automático"): faz um com o material da mochila (30 lenha e 4 couro), igual a pedir "faz o barquinho" no chat.
     // Sem material, vai a nado como antes. Olha no máximo a cada 60 s.
@@ -1137,11 +1144,30 @@ export const Amiga = {
     const remando = j.veiculo === 'barquinho';
     if (!remando && !(tx > 0 && tj !== tx && contar(j.prog.mochila, 'barquinho') > 0)) return false;
     if (remando && tx > 0 && tj === tx && Math.hypot(x - j.x, z - j.z) < 2) return false;
-    const ia = j.ia; ia.viagem = null; j.montado = null;
+    const ia = j.ia;
+    if (!remando && this.irPraiaAmiga(j, x, z, tj, tx, dt)) return true;
+    ia.viagem = null; j.montado = null;
     ia.outraTerra = !remando; // na terra: procura a água; remando: desce na primeira margem que der (a do outro lado)
     this.barcoAmiga(j, { x, z, y: this.terreno.altura(x, z) }, dt);
     this.irDireto(j, x, z, true);
     return true;
+  },
+  // ainda em terra, longe da água: vai pela estrada até a praia (o último pedaço desta terra na linha até o alvo). Antes ia
+  // reto, contra barranco e morro, e andava só pelo pulo do destrava de 15 em 15 s (simulado de guerra 26/12: centenas por
+  // dia em 510,190 e na Ilha do Meio). Chegou na praia, entra na água como sempre. true = cuidou do passo
+  irPraiaAmiga(j, x, z, tj, tx, dt) {
+    const ia = j.ia; let P = ia.praia;
+    if (!P || P.tj !== tj || Math.hypot(P.x - x, P.z - z) > 30 || this.tempo - P.t > 5) { // 5 s sem passar aqui: outra viagem, outro ponto de saída
+      const d = Math.hypot(x - j.x, z - j.z), n = Math.ceil(d / 8); let px = j.x, pz = j.z;
+      for (let i = 1; i < n; i++) { const a = j.x + (x - j.x) * i / n, b = j.z + (z - j.z) * i / n, t = terraId(a, b); if (t === tj) { px = a; pz = b; } else if (t === tx) break; }
+      P = ia.praia = { x, z, tj, px, pz, t: this.tempo, ok: false };
+    }
+    P.t = this.tempo;
+    const d = Math.hypot(P.px - j.x, P.pz - j.z);
+    if (P.ok || d < 40) { P.ok = true; return false; }
+    ia.outraTerra = false; // no caminho da praia não põe o barquinho no rio da ponte
+    if (this.longeAmiga(j, { x: P.px, z: P.pz, solo: true, montado: null }, d, dt)) return true;
+    P.ok = true; return false; // sem rota até lá: reto, como antes
   },
   // A rotina sozinho: escolher -> ir ao campo -> caçar -> voltar para a vila -> vender/consertar/poção -> descansar.
   // De noite fica na vila. Mochila cheia, sem poção ou fugindo: volta. Quem tem casa (Cecília, Dario) volta para ela.
@@ -3029,6 +3055,7 @@ export const Amiga = {
   },
   irDireto(j, x, z, correr) {
     j.ia.mira = { x, z }; // para onde está indo (paredeAmiga: aparece aqui se não conseguir passar)
+    const R = j.veiculo === 'barquinho' && this.rumoBarco(j, x, z); if (R) ({ x, z } = R); // o cais em T no caminho: contorna
     const dx = x - j.x, dz = z - j.z, d = Math.hypot(dx, dz) || 1;
     j.entrada = { mx: dx / d, mz: dz / d, correr };
   },

@@ -1258,6 +1258,27 @@ export const Transporte = {
     return (this.mapa.cais || []).find((c) => { const ox = x - c.x, oz = z - c.z, R = (c.d + c.w) / 2 + 2 * folga + 1; if (Math.abs(ox) > R || Math.abs(oz) > R) return false; // longe: sem a conta do giro
       const u = ox * Math.sin(c.ry) + oz * Math.cos(c.ry), v = ox * Math.cos(c.ry) - oz * Math.sin(c.ry); return Math.abs(u) <= c.d / 2 + folga && Math.abs(v) <= c.w / 2 + folga; }) || null;
   },
+  // por onde o bot rema quando o cais em T fica no caminho (simulado de guerra 26/12: 3 h parado de barquinho no canto entre a
+  // barra e um dente do cais de Vael; o contornarCais desliza na barra, mas o dente fecha). No espaço do cais (u para o mar, v
+  // para o lado): sai de entre os dentes, vai pela ponta da barra e só então segue. null = caminho livre, vai reto
+  rumoBarco(j, x, z) {
+    const B = CAIS_PENTE.barra, meio = B.u + B.larg / 2, dentes = B.u + B.larg + CAIS_PENTE.dente.comp, F = 3, lado = B.meia + F * 1.5;
+    for (const b of this.mapa.cais || []) {
+      if (b.parte !== 'barra' || Math.hypot(j.x - b.x, j.z - b.z) > B.meia + 40) continue;
+      const c = this.mapa.cais.find((k) => k.id === b.de); if (!c) continue;
+      const dx = Math.sin(c.ry), dz = Math.cos(c.ry), ponto = (u, v) => ({ x: c.x + dx * u + dz * v, z: c.z + dz * u - dx * v });
+      const U = (px, pz) => (px - c.x) * dx + (pz - c.z) * dz, W = (px, pz) => (px - c.x) * dz - (pz - c.z) * dx;
+      const u = U(j.x, j.z), v = W(j.x, j.z), p = U(x, z), q = W(x, z);
+      if (this.caisEm(x, z, 0.5)?.de === c.id || (u > meio) === (p > meio)) continue; // o alvo é o próprio cais, ou é do mesmo lado
+      if (Math.abs(v + (q - v) * (meio - u) / (p - u)) > B.meia + F / 2) continue; // a linha passa por fora da ponta
+      const s = (u > meio && p < meio ? v + q : v) >= 0 ? 1 : -1; // do lado da praia o tronco do cais fecha o meio: fica no lado em que está
+      const fora = Math.abs(v) > B.meia + F, doMar = u > meio;
+      if (fora) return ponto(doMar ? B.u - F : dentes + F, Math.sign(v) * lado);
+      if (doMar && u < dentes + F / 2) return ponto(dentes + F, v);
+      return ponto(doMar ? dentes + F : B.u - F, s * lado);
+    }
+    return null;
+  },
   // por onde o bot anda entre o cais e a terra (André 2026-11-28): reto ele cortava pela água do lado do cais e ficava
   // nadando. No cais indo para a terra: até a raiz. Em terra indo para o navio (ou outro ponto na água) perto de um cais:
   // até a raiz, depois pelo meio do tablado até o ponto mais perto do alvo. Devolve o próximo ponto, ou null (vai reto).
