@@ -796,8 +796,8 @@ function guiaNaDungeonBot(ctx, j, C) {
 export function passoDungeonClaBot(ctx, j, dt) {
   const ia = j.ia;
   if (!DUNGEON_CLA.ligado) return false;
-  const K = claDoBot(ctx, ctx); if (!K?.bot || !K.C) { ia.dgCla = null; return false; }
-  const C = K.C, S = dgClaHoje(ctx), L = corpoDe(ctx, C.lider) || (ctx.AMIGA.id === C.lider ? j : null);
+  const C = ctx.claBotDe(ctx); if (!C) { ia.dgCla = null; return false; } // = claDoBot(ctx, ctx) com bot: só o clã, sem montar a ficha dele (roda a cada passo de cada bot)
+  const S = dgClaHoje(ctx);
   let G = S[C.id];
   // o líder decide uma vez por dia (cuidar do clã)
   if (!G && ctx.AMIGA.id === C.lider && ctx.tempo >= (ia.dgClaT || 0)) {
@@ -813,7 +813,7 @@ export function passoDungeonClaBot(ctx, j, dt) {
     }
   }
   if (!G || G.fase === 'feita' || !G.grupo?.includes(j.id)) { if (ia.dgCla) { ia.dgCla = null; ia.dgRota = null; ia.viagem = null; } return false; }
-  const def = DUNGEONS.find((D) => D.id === G.dg);
+  const def = DUNGEONS.find((D) => D.id === G.dg), L = corpoDe(ctx, C.lider) || (ctx.AMIGA.id === C.lider ? j : null);
   if (G.fase === 'ir') {
     if (ctx.AMIGA.id !== C.lider) return false; // os membros seguem a rotina; o selo traz todos de onde estiverem
     if (!def || ctx.tempo - G.t0 > DUNGEON_CLA.viagem || !livreDungeonCla(ctx, j)) { G.fase = 'feita'; ctx.evolucaoAmiga?.(j, 'dungeon', 'dungeon do clã: desisti no caminho'); return false; }
