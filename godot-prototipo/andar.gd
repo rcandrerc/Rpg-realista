@@ -50,6 +50,7 @@ var planando := false
 # o planador fechou no ar (golpe, pulo, skill): cai do alto até o chão. Vai pl: 1 ao servidor até pousar, senão ele
 # recusa a altura (ORCAMENTO.altura) e a correção punha o herói no chão (André 2026-12-23: "fui teleportado pro chão")
 var caindo_do_planador := false
+var com_pack := false # pack nas costas (trabalho.gd): não plana nem monta (André 2026-12-26)
 var na_corrente = null # corrente de vento que leva agora (planador.gd mostra o vento mais forte)
 var arfagem := 0.0 # -1 (joystick para trás: bico sobe) a 1 (para a frente: bico abaixa), suave; planador.gd inclina a asa
 var _desce_plano := 0.0 # m/s que o planador desce agora (muda com o bico)
@@ -551,9 +552,18 @@ func pular(pode_mortal := true) -> String:
 		return "planador"
 	return ""
 
+# por que não pode montar nem planar aqui ("" = pode). A mesma regra do servidor (shared/transporte.js motivoSemMontaria,
+# André 2026-12-26): na dungeon e com pack nas costas não
+func motivo_sem_montaria() -> String:
+	if na_dungeon(x, z, y):
+		return "Na dungeon não dá pra usar montaria, planador nem veículo"
+	if com_pack:
+		return "Com pack nas costas não dá pra montar nem planar. Use o carrinho!"
+	return ""
+
 func pode_planar() -> bool:
 	return bool(m.get("planador", {}).get("liberado", false)) and not chao and esc == null and arrancada == null \
-		and montado.is_empty() and veiculo.is_empty() and mergulho <= 0.0 and not nadando()
+		and montado.is_empty() and veiculo.is_empty() and mergulho <= 0.0 and not nadando() and motivo_sem_montaria() == ""
 
 func abrir_planador() -> bool:
 	if planando or not pode_planar():
@@ -806,7 +816,7 @@ func _passo(dt: float, mx: float, mz: float, correr: bool, livre: bool, vel_k :=
 	no_relevo = false
 	var mag: float = min(1.0, Vector2(mx, mz).length())
 	var ry0 := ry
-	if planando and (nadando() or not montado.is_empty() or not veiculo.is_empty()):
+	if planando and (nadando() or not montado.is_empty() or not veiculo.is_empty() or motivo_sem_montaria() != ""):
 		fechar_planador()
 	if planando:
 		_passo_planador(dt, mx, mz, mag)

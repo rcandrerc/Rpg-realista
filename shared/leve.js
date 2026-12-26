@@ -276,7 +276,7 @@ export const Leve = {
     // viagem de verdade sobe no lobo sozinho, só quando o jogo deixaria (montar: sem pack, fora de combate, lobo liberado).
     // Desceu do lobo no meio do caminho: segue a pé até o próximo destino.
     let tam = 0, q = j; for (const p of r.pontos) { tam += Math.hypot(p.x - q.x, p.z - q.z); q = p; }
-    if (tam > LEVE.montaDe && !j.montado && !j.veiculo && !this.motivoCarga?.(j) && liberado(j.prog, 'lobo') && this.temCavalo?.(j) !== false && !((j.pvpT ?? -1e9) + GUERRA.montaria > this.tempo && !j.pvp) && !(j.trava > 0) && !j.esc) { j.montado = 'lobo'; this.historia?.(j, 'montar'); }
+    if (tam > LEVE.montaDe && !j.montado && !j.veiculo && !this.motivoCarga?.(j) && !this.motivoSemMontaria?.(j) && liberado(j.prog, 'lobo') && this.temCavalo?.(j) !== false && !((j.pvpT ?? -1e9) + GUERRA.montaria > this.tempo && !j.pvp) && !(j.trava > 0) && !j.esc) { j.montado = 'lobo'; this.historia?.(j, 'montar'); }
     this.evento({ t: 'leveRota', para: id, pontos: r.pontos.map((p) => [Math.round(p.x), Math.round(p.z)]), nome: j.leveRota.nome });
   },
   // Recursos > "Veio de ferro (mais perto)" (André 2026-11-25: "já me direciona pro mais próximo que não esteja esgotado...

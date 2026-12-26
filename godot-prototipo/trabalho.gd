@@ -191,6 +191,7 @@ func passo_estamina(dt: float) -> void:
 		sem_folego = false
 	mov.vel_max = trote if sem_folego else 99.0
 	mov.nado_k = float(E.get("nadoCansado", 0.55)) if sem_folego else 1.0
+	mov.com_pack = m.P.prog.get("pack") is Dictionary
 	# pack nas costas pesa (André 2026-11-18): anda a PACK_REGRAS.costas.vel da corrida (2,7 m/s), sem disparada
 	if m.P.prog.get("pack") is Dictionary and m.montaria != null and m.h.morto <= 0.0:
 		m.montar_lobo(false, false) # pegou pack montado: desce na hora (o servidor já desceu)

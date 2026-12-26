@@ -35,7 +35,7 @@ function comeco() {
   seg(s, 5);
   // cada clã aliado com um recruta (depois do reset eles começam só com o líder)
   const livres = s.amigosIa.filter((x) => x.amiga && !x.AMIGA.recruta && !x.amiga.time && !CLAS_NPC.some((K) => K.lider === x.AMIGA.id));
-  for (const cid of ['chama', 'chama2']) { const x = livres.shift(); if (!x) break; s.clasNpc[cid].m = [{ id: x.AMIGA.id }]; x.AMIGA.clanpc = cid; }
+  for (const cid of ['chama', 'chama2']) { const x = livres.shift(); if (!x) break; s.clasNpc[cid].m = [{ id: x.AMIGA.id }]; x.AMIGA = { ...x.AMIGA, clanpc: cid }; } // cópia: a ficha da Cecília e do Dario é o molde de todo recruta contratado nas partidas seguintes
   return { s, j };
 }
 // pisa no túnel: o líder aliado leva o time ao selo e a corrida abre
