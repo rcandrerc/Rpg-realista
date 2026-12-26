@@ -55,6 +55,10 @@ for (const [x, z] of [[461, 171], [491, 215], [495, 237], [500, 198]]) {
   ok(!r.bloqueio && !cruzou(de, r) && !v, `de (${x}, ${z}) ao Pé da Serra: pela margem, sem voltar à ponte (${r.metros | 0} m)`);
 }
 
+// 3c. 48 m dentro de uma cidade da Geada, com a estrada mais perto a uns 500 m: vai reto (simulado de guerra 2026-12-26: virava
+// 1 km e o recruta nunca chegava à forja da cidade dele)
+{ const de = { x: 937, z: 654 }, r = planejarRota(M, de, { x: 891.5, z: 668.8 }); ok(!r.bloqueio && r.metros < 80, `48 m longe de estrada: vai reto (${r.metros | 0} m)`); }
+
 // 4. mar e outra terra como antes
 ok(planejarRota(M, { x: 0, z: 0 }, { x: 1917, z: 863 }).bloqueio === 'terra', 'outro continente: bloqueio (barco/navio), como antes');
 
