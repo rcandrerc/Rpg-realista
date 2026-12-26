@@ -113,6 +113,7 @@ export const Corrida = {
   levarParaDungeon(C, j) {
     const n = C.D.nos[C.fog] || C.D.nos[1], p = this.pontoNoSalao(C.D, n, 0.15, 0.55), x0 = j.x, z0 = j.z;
     if (j.montado) j.montado = null;
+    this.estacionarNaEntrada(j); // na dungeon não entra carrinho (André 2026-12-26)
     Object.assign(j, { x: p.x, y: p.y, z: p.z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
     j.cliente = null; j.orcT = null; j._dgOk = { x: p.x, y: p.y, z: p.z };
     j.corrida = C.id; j.dgEntrouT = this.tempo;
