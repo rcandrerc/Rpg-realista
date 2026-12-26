@@ -343,6 +343,12 @@ static func memoria_txt() -> String:
 		OS.get_static_memory_usage() / 1048576, int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / 1048576]
 func _ready() -> void:
 	t_ready0 = Time.get_ticks_msec()
+	if preload("res://opengl_seguro.gd").trocar_se_preciso(get_tree()): # PC em OpenGL: reabre sem o desenho em paralelo
+		set_process(false)
+		set_physics_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		return
 	# preparo da placa guardado mesmo quando o Android mata o app no fundo (retomada.gd)
 	preload("res://retomada.gd").ajustar()
 	# e nunca estragado pela gravação torta do motor: olha o arquivo de tempos em tempos e corta a sobra (retomada.gd)
@@ -2164,6 +2170,13 @@ func vestir_heroi() -> void:
 func sentado_veiculo() -> bool:
 	return mov != null and mov.veiculo.get("k", "") in ["carrinho", "barquinho"]
 
+# a arma veio para a mão: deixa de contar como guardada (passo_maos_livres guarda de novo depois de GUARDAR_DEPOIS s).
+# Sem isso, trocar de arma fora de combate deixava o cajado solto no pé do herói (André 2026-12-26): cajado_na_mao()
+# dizia não e ninguém o levava para a mão.
+func _arma_na_mao() -> void:
+	armas_guardadas = false
+	_parado_livre = 0.0
+
 func armar(modo: String) -> void:
 	# modo espada: espada na mão e cajado nas costas; modo magia: o contrário
 	# "Coleta" (minerando ou cortando lenha): as duas nas costas, cruzadas em X (pedido do André, 2026-11-06)
@@ -2179,10 +2192,12 @@ func armar(modo: String) -> void:
 			armas_cruzadas(heroi_esq, espada, cajado)
 		_caj_base = cajado.position if _nadando and montaria == null else null
 	elif modo == "Espada":
+		_arma_na_mao()
 		colisor_espada(heroi_esq, null)
 		prender(heroi_esq, espada, L.espadaMao)
 		prender(heroi_esq, cajado, L.cajadoCostas)
 	else:
+		_arma_na_mao()
 		colisor_espada(heroi_esq, null)
 		prender(heroi_esq, espada, L.espadaCostas)
 		soltar_arma(cajado)
@@ -3648,7 +3663,12 @@ func _tentar(qual: String) -> bool:
 			h.segurando = hud.segurando("basico")
 			return basico()
 		"troca":
-			armar("Magia" if h.modo == "Espada" else "Espada")
+			var outro := "Magia" if h.modo == "Espada" else "Espada"
+			if (trabalho != null and trabalho.coletando != null) or (pesca != null and pesca.ativo()):
+				h.modo = outro # mãos na ferramenta: as armas seguem nas costas e a nova vem para a mão quando ele parar
+			else:
+				soltar_ferramenta_mao(false) # a ferramenta que ficou na mão depois do trabalho sai para a arma entrar
+				armar(outro)
 			rede("modo", h.modo)
 			mostrar_build()
 			hud.aviso("Modo espada" if h.modo == "Espada" else "Modo magia")
