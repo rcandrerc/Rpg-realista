@@ -561,6 +561,10 @@ export const Amiga = {
     j.montado = null; // desce do lobo: montado ele não pula a cerca nem sobe o degrau
     Object.assign(j, { x: p.x, z: p.z, y: this.terreno.altura(p.x, p.z, j.y + 1) });
     ia.destrava = { x: j.x, z: j.z, t: this.tempo }; ia.desvioParede = null; ia.parede = 0; ia.tentaParede = 0; ia.portaoPreso = 0; ia.portaoLonge = Infinity; ia.muroT = 0;
+    // o vão apertado não deixava achar a volta (nenhum ponto livre em volta dele), e do lugar novo ele andava reto e caía no mesmo
+    // vão: 262 pulos num dia entre as pedras da Ilha do Meio (simulado de 2026-12-26). Do lugar livre a conta acha: dá a volta já
+    const longe = alvo || { x: j.x + dx / (Math.hypot(dx, dz) || 1) * 15, z: j.z + dz / (Math.hypot(dx, dz) || 1) * 15 };
+    ia.contornoDe = null; this.contornoPasso = null; this.contornoAmiga(j, longe);
   },
   // DESTRAVA do degrau (regra única, BOT_DESTRAVA.degrau): a rota chegou ao último ponto e ele não sobe; aparece no ponto,
   // ou no lugar livre mais perto dele, se estiver a até BOT_DESTRAVA.degrau m e do mesmo lado do muro de qualquer base
