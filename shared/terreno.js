@@ -6,6 +6,7 @@ import { chaoDoRelevo } from './relevo.js';
 
 // Telhado das casas da vila (o cliente desenha com os mesmos números em client/src/vila.js)
 export const TELHADO = { inclinacao: 0.82, esp: 0.3, beiral: 0.5, pontas: 0.38 };
+const PONTE_VAO = 2.4; // vão livre (m) embaixo da ponte para o herói passar em pé
 const ACIMA = 0.5; // peça suspensa vira chão quando a base dela está até isso acima dos pés
 
 // telhado das casas do jogador: quadrados de 2 m juntos; a altura sobe com a distância até a borda de fora (quatro águas
@@ -153,7 +154,10 @@ export class Terreno {
       const incl = c.ya != null && c.d > 0 ? (c.yb - c.ya) / c.d : 0;
       for (let k = 0; k < n; k++) {
         const u = -c.d / 2 + (k + 0.5) * c.d / n, y1 = c.ya != null ? c.ya + (c.yb - c.ya) * (k + 0.5) / n : c.y1;
-        this.casas.push({ casa: true, x: c.x + sen * u, z: c.z + cos * u, cos, sen, hw: c.w / 2, hd: c.d / n / 2, sobe: 0, y1, base: 0, R: Math.hypot(c.w / 2, c.d / n / 2), ...(incl ? { incl } : {}) });
+        // ponte alta (simulado de 2026-12-26: a Renata 10 min presa no fundo do cânion da Aurora, no tablado 10 m acima dela): onde
+        // sobra vão de PONTE_VAO m embaixo, o tablado é peça suspensa e quem anda no leito passa por baixo (antes era parede até o chão)
+        const px = c.x + sen * u, pz = c.z + cos * u, alta = c.ya != null && y1 - chaoDoRelevo(px, pz) > PONTE_VAO;
+        this.casas.push({ casa: true, x: px, z: pz, cos, sen, hw: c.w / 2, hd: c.d / n / 2, sobe: 0, y1, base: alta ? +(y1 - 0.45).toFixed(2) : 0, R: Math.hypot(c.w / 2, c.d / n / 2), ...(incl ? { incl } : {}) });
       }
     }
     // Entrega 3 da história: as casas das mini vilas do mundo grande (shared/vilas.js, dados.js VILAS_MUNDO): paredes que
