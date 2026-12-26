@@ -2325,7 +2325,7 @@ export const Amiga = {
     const P = (ia.esperaPos ||= { x: j.x, z: j.z });
     if (j.trava > 0 || j.bordo) { this.pararAmiga(j); return true; }
     j.montado = null;
-    const perto = this.inimigosDe(j).find((o) => !o.morto && !o.treino && Math.hypot(o.x - j.x, o.z - j.z) < 7) || null;
+    const perto = this.primeiroInimigo(j, (o) => !o.morto && !o.treino && Math.hypot(o.x - j.x, o.z - j.z) < 7, 7) || null; // = inimigosDe(j).find, sem montar a lista
     if (this.cerebroAmiga(j, { id: 'aus:' + conta, x: P.x, z: P.z, ry: 0 }, perto)) return true;
     const dp = Math.hypot(P.x - j.x, P.z - j.z);
     if (dp < 0.8) this.pararAmiga(j); else this.irDireto(j, P.x, P.z, dp > this.AMIGA.time.correr);
@@ -2351,7 +2351,7 @@ export const Amiga = {
     if (E) {
       if (j.trava > 0) return this.pararAmiga(j);
       j.montado = null;
-      const perto = this.inimigosDe(j).find((e) => !e.morto && !e.treino && Math.hypot(e.x - j.x, e.z - j.z) < 7) || null;
+      const perto = this.primeiroInimigo(j, (e) => !e.morto && !e.treino && Math.hypot(e.x - j.x, e.z - j.z) < 7, 7) || null; // = inimigosDe(j).find, sem montar a lista
       if (this.cerebroAmiga(j, dono, perto)) return;
       const dp = Math.hypot(E.x - j.x, E.z - j.z);
       return dp < 0.8 ? this.pararAmiga(j) : this.irDireto(j, E.x, E.z, dp > R.correr);
