@@ -471,6 +471,7 @@ export class MapaContado extends Map {
 }
 const CEL_JOG = 16; // m: lado da célula de quem está perto de jogador (posJogadores)
 const celJog = (x, z) => ((Math.floor(x / CEL_JOG) & 127) << 7) | (Math.floor(z / CEL_JOG) & 127);
+const VAZIA = Object.freeze([]);
 const CEL_INIM = 24; // m: lado da célula da grade de monstros (posInimigos)
 export class Simulacao {
   constructor(mapa) {
@@ -950,9 +951,10 @@ export class Simulacao {
       return melhor;
     }
     if (jog && this._janelaInim) { // bots pensando e jogadores andando (passo): os monstros da cópia compacta, na mesma ordem (posInimigos)
-      const Q = this.posInimigos(), l = Q.l, xz = Q.xz, cx = c.x, cz = c.z;
-      for (let i = 0, k = 0; i < l.length; i++, k += 2) {
-        const dx = xz[k] - cx, dz = xz[k + 1] - cz; // distAbaixo(o, c, md) com o x e o z de o lidos da cópia
+      const Q = this.posInimigos(), l = Q.l, xz = Q.xz, cx = c.x, cz = c.z, V = this.celulasInim(Q, cx, cz, md + 0.01);
+      for (let v = 0, i = 0; ; v++, i++) {
+        if (V) { if (v >= V.length) break; i = V[v]; } else if (i >= l.length) break;
+        const k = 2 * i, dx = xz[k] - cx, dz = xz[k + 1] - cz; // distAbaixo(o, c, md) com o x e o z de o lidos da cópia
         if (dx * dx + dz * dz > md * md * 1.000000001) continue;
         const d = Math.hypot(dx, dz), o = l[i];
         if (d < md && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; }
@@ -995,15 +997,37 @@ export class Simulacao {
   posInimigos() {
     let Q = this._posInim; const L = this.inimigos;
     if (!Q || Q.L !== L || Q.l.length !== L.length) {
-      const l = L.slice(), xz = new Float64Array(l.length * 2), pg = new Uint8Array(l.length); // pg: com área de perigo (inimigosDePerto)
-      const cel = new Map(), pgl = []; // cel: grade de CEL_INIM m com os índices (em ordem) dos monstros de cada célula; pgl: os com perigo
-      for (let i = 0; i < l.length; i++) {
-        const o = l[i]; xz[2 * i] = o.x; xz[2 * i + 1] = o.z; if (o.perigo) { pg[i] = 1; pgl.push(i); }
-        const k = Math.floor(o.x / CEL_INIM) * 65536 + Math.floor(o.z / CEL_INIM), c = cel.get(k); if (c) c.push(i); else cel.set(k, [i]);
+      // a do passo passado serve de base (25/12): quase nenhum monstro anda, então só quem mudou de lugar é regravado e só quem
+      // mudou de célula sai de uma lista e entra na outra, em ordem. Lista de monstros diferente: do zero
+      const V = this._basInim, n = L.length;
+      let igual = !!V && V.l.length === n; if (igual) { const l = V.l; for (let i = 0; i < n; i++) if (l[i] !== L[i]) { igual = false; break; } }
+      const B = igual ? V : { l: L.slice(), xz: new Float64Array(n * 2).fill(NaN), pg: new Uint8Array(n), ck: new Float64Array(n).fill(NaN), cel: new Map() };
+      const { l, xz, pg, ck, cel } = B, pgl = []; // cel: grade de CEL_INIM m com os índices (em ordem) dos monstros de cada célula; pgl: os com perigo (pg)
+      for (let i = 0; i < n; i++) {
+        const o = l[i], x = o.x, z = o.z; if (o.perigo) { pg[i] = 1; pgl.push(i); } else pg[i] = 0;
+        if (x === xz[2 * i] && z === xz[2 * i + 1]) continue;
+        xz[2 * i] = x; xz[2 * i + 1] = z;
+        const k = Math.floor(x / CEL_INIM) * 65536 + Math.floor(z / CEL_INIM); if (k === ck[i]) continue;
+        const v = cel.get(ck[i]); if (v) { if (v.length === 1) cel.delete(ck[i]); else v.splice(v.indexOf(i), 1); }
+        ck[i] = k; const c = cel.get(k);
+        if (!c) cel.set(k, [i]); else if (c[c.length - 1] < i) c.push(i); else c.splice(c.findIndex((q) => q > i), 0, i);
       }
+      this._basInim = B;
       Q = this._posInim = { L, l, xz, pg, cel, pgl };
     }
     return Q;
+  }
+  // os índices, em ordem, dos monstros da cópia Q (posInimigos) nas células a até r m de (x, z); null = raio grande demais, olhe a
+  // lista inteira. Uma célula só (quase sempre) devolve a lista dela, sem copiar
+  celulasInim(Q, x, z, r) {
+    const ax = Math.floor((x - r) / CEL_INIM), bx = Math.floor((x + r) / CEL_INIM), az = Math.floor((z - r) / CEL_INIM), bz = Math.floor((z + r) / CEL_INIM);
+    if (!((bx - ax + 1) * (bz - az + 1) <= 36) || !(Math.abs(x) < 1e6 && Math.abs(z) < 1e6)) return null; // número absurdo ou sem número também: o laço das células não andaria
+    let um = null, l = null;
+    for (let cx = ax; cx <= bx; cx++) for (let cz = az; cz <= bz; cz++) {
+      const q = Q.cel.get(cx * 65536 + cz); if (!q) continue;
+      if (!um) um = q; else { l ||= um.slice(); for (const i of q) l.push(i); }
+    }
+    return l ? l.sort((p, q) => p - q) : um || VAZIA;
   }
   // o primeiro de inimigosDe(c) que passa em f: o mesmo que inimigosDe(c).find(f), sem montar a lista (2026-12-07, desempenho
   // do servidor: o bot coletando pergunta "quem está me batendo?" todo passo, e cada lista passava pelos ~540 monstros).
@@ -1012,7 +1036,7 @@ export class Simulacao {
   primeiroInimigo(c, f, raio = 0) {
     if (c.sp?.missao) return this.inimigosDe(c).find(f); // monstro de missão (emboscada das Missões de Reputação): a lista inteira
     const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
-    if (raio && jog && this._janelaInim) {
+    if (raio && jog && this._janelaInim && Math.abs(c.x) < 1e6 && Math.abs(c.z) < 1e6) {
       const Q = this.posInimigos(), l = Q.l; let mi = Infinity; // o primeiro na ordem da lista: o menor índice
       for (let cx = Math.floor((c.x - raio) / CEL_INIM), fx = Math.floor((c.x + raio) / CEL_INIM); cx <= fx; cx++) for (let cz = Math.floor((c.z - raio) / CEL_INIM), fz = Math.floor((c.z + raio) / CEL_INIM); cz <= fz; cz++) {
         const q = Q.cel.get(cx * 65536 + cz); if (!q) continue;
@@ -1040,8 +1064,10 @@ export class Simulacao {
     if (jog && this._janelaInim) { // bots pensando e jogadores andando (passo): os monstros da cópia compacta, na mesma ordem (posInimigos)
       const Q = this.posInimigos(), l = Q.l, xz = Q.xz, px = P.x, pz = P.z, n = l.length;
       let lim = md * md * 1.000000001;
-      for (let i = 0, k = 0; i < n; i++, k += 2) {
-        const dx = xz[k] - px, dz = xz[k + 1] - pz; // distAbaixo(o, P, md) com o x e o z de o lidos da cópia
+      const V = this.celulasInim(Q, px, pz, md + 0.01); // só as células do raio (25/12), na mesma ordem
+      for (let v = 0, i = 0; ; v++, i++) {
+        if (V) { if (v >= V.length) break; i = V[v]; } else if (i >= n) break;
+        const k = 2 * i, dx = xz[k] - px, dz = xz[k + 1] - pz; // distAbaixo(o, P, md) com o x e o z de o lidos da cópia
         if (dx * dx + dz * dz > lim) continue;
         const d = Math.hypot(dx, dz), o = l[i];
         if (d < md && (!f || f(o)) && ehAlvo(this, o, jog, sub ??= this.naCaverna(c), cr, T)) { md = d; melhor = o; lim = md * md * 1.000000001; }
@@ -5046,12 +5072,16 @@ export class Simulacao {
     if (this._janelaInim && c.tipo === 'jogador') { // bots pensando e jogadores andando (passo): o longe dos monstros lido da cópia compacta (posInimigos)
       // o x e o z de quem anda numa variável (ler c.x a cada monstro custava metade do laço: cada corpo de jogador tem o seu
       // formato), lidos de novo depois de cada esbarrão (só o um() empurra), como se lesse c.x a cada volta
-      const Q = this.posInimigos(), l = Q.l, xz = Q.xz;
-      let cx = c.x, cz = c.z;
-      for (let i = 0, k = 0; i < l.length; i++, k += 2) {
-        const ex = cx - xz[k]; if (ex > M || ex < -M) continue;
+      // só os das células em volta (25/12), na mesma ordem; empurrado para mais de 2 m de onde estava, o resto da lista inteira
+      const Q = this.posInimigos(), l = Q.l, xz = Q.xz, x0 = c.x, z0 = c.z;
+      let cx = x0, cz = z0;
+      const V = this.celulasInim(Q, x0, z0, M + 2);
+      for (let v = 0, i = 0; ; v++, i++) {
+        if (V) { if (v >= V.length) break; i = V[v]; } else if (i >= l.length) break;
+        const k = 2 * i, ex = cx - xz[k]; if (ex > M || ex < -M) continue;
         const ez = cz - xz[k + 1]; if (ez > M || ez < -M) continue;
         um(l[i]); cx = c.x; cz = c.z;
+        if (V && !(Math.abs(cx - x0) <= 2 && Math.abs(cz - z0) <= 2)) { for (let n = i + 1; n < l.length; n++) { const o = l[n]; if (Math.abs(c.x - o.x) <= M && Math.abs(c.z - o.z) <= M) um(o); } break; }
       }
     } else if (this._janelaMob) { // no laço dos monstros (passo): o longe lido da cópia (posMobs), em dia com cada um que já andou
       const Q = this.posMobs(), l = Q.l, xz = Q.xz;
@@ -5362,15 +5392,24 @@ export class Simulacao {
     // cópia não vale e é refeita depois
     this._posJog = null; this._posMob = null;
     let im = 0;
+    // bicho de campo quieto (André 2026-12-25: ~1.700 dos ~1.750, a cada passo): no passo inteiro anterior dele não tinha alvo e
+    // estava em casa, e nada mudou nele nem chegou ninguém perto; o passo inteiro só correria o ataqueCd e poria a pose de
+    // parado, então só isso é feito. Qualquer diferença (apanhou, congelou, andou, alguém na célula): o passo inteiro
+    const Z = this._quietos ||= { l: [], x: [], z: [], cel: [] }, T = this.tempo; let curtos = 0;
+    if (Z.l.length > this.inimigos.length) for (const k in Z) Z[k].length = this.inimigos.length;
     for (const e of this.inimigos) {
+      if (Z.l[im] === e && !(this._posJog || this.posJogadores()).perto[Z.cel[im]] && e.x === Z.x[im] && e.z === Z.z[im]
+        && e.agro === null && !e.morto && !(e.trava > 0) && !(e.parado > T) && !e.ef) { e.ataqueCd -= dt; e.anim = A.swordIdle; curtos++; im++; continue; }
       const comum = !e.bm;
       this._janelaPos = comum; this._janelaMob = comum && !TIPOS_INIMIGO[e.tipo]?.skills; // quem lança skill pode mexer nos outros
       try { this.passoInimigo(e, dt); } finally { this._janelaPos = this._janelaMob = false; }
       if (!comum) this._posJog = null;
       if (!comum || TIPOS_INIMIGO[e.tipo]?.skills) this._posMob = null;
       else if (this._posMob) { const Q = this._posMob; if (Q.l[im] === e) { Q.xz[2 * im] = e.x; Q.xz[2 * im + 1] = e.z; } else this._posMob = null; }
+      Z.l[im] = comum && e.quietoT === T ? e : null; Z.x[im] = e.x; Z.z[im] = e.z; Z.cel[im] = Z.l[im] ? celJog(e.x, e.z) : 0;
       im++;
     }
+    this.quietosN = curtos; // quantos fizeram o passo curto agora (não contam no passoInimigo da /saude partes)
     this._posJog = null; this._posMob = null;
     this.passoCacas(dt);
     this.passoCaixa(dt); // livro-caixa da economia (André 2026-11-16)
@@ -5567,7 +5606,10 @@ export class Simulacao {
       const longe = campo && dist(b, b.casa) > 15, v = longe ? CI.perseguir : 1.7; // puxado para longe: volta correndo
       this.mover(b, Math.sin(b.ry) * v * dt, Math.cos(b.ry) * v * dt);
       b.anim = longe ? 'Run' : 'Walk';
-    } else b.anim = A.swordIdle;
+    } else {
+      b.anim = A.swordIdle;
+      if (campo && ve <= CEL_JOG && !t.skills && !b.sp.missao && b.agro === null && !b.voltando && !b.vez) b.quietoT = this.tempo; // o próximo passo dele pode ser o curto (passo)
+    }
   }
   // já há n monstros vivos, fora o b, com a vez de bater em id? (para no n-ésimo, sem montar lista)
   vezesCheias(b, id, n) {
