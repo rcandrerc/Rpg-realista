@@ -2,6 +2,7 @@
 // Quem falha no meio dos outros roda de novo sozinho no fim (menos as travas do cérebro), como no testes.yml.
 // Uso: node ferramentas/ci/relacionados.mjs A B --cobertura pasta --max 30 | node ferramentas/ci/rodar.mjs [--paralelo n]
 //   [--cobertura pasta]: grava o que cada teste roda (cobertura.mjs). [--resultado arq.json]: { s, testes, falhas, tempos }
+// Teste que liga o servidor de verdade e fica olhando o relógio (quase não usa a CPU) roda à parte, um por vez, sem ocupar as n vagas.
 //   [--raiz pasta]: outra cópia do repositório (quem-quebrou.mjs). [--nice n]
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -21,10 +22,11 @@ const rodar = (f) => new Promise((fim) => {
   p.on('close', (c) => { tempos[nome(f)] = Math.round((Date.now() - a) / 1000); fim({ certo: c === 0, log }); });
 });
 
-const fila = [...lista];
-await Promise.all(Array.from({ length: Math.min(paralelo, fila.length) }, async () => {
-  for (let f; (f = fila.shift());) { const r = await rodar(f); if (!r.certo) falhou1.push([f, r.log]); }
-}));
+// 26/12 (máquina da Oracle, 2 núcleos): uma dúzia deles somava 7,5 min parados numa vaga que podia estar rodando outro teste
+const olhaRelogio = (f) => { try { return /joinOrCreate|\/saude/.test(readFileSync(resolve(raiz, f), 'utf8')); } catch { return false; } };
+const parados = lista.filter(olhaRelogio), contas = lista.filter((f) => !parados.includes(f));
+const vaga = async (fila) => { for (let f; (f = fila.shift());) { const r = await rodar(f); if (!r.certo) falhou1.push([f, r.log]); } };
+await Promise.all([vaga(parados), ...Array.from({ length: Math.min(paralelo, contas.length) }, () => vaga(contas))]);
 for (const [f, log] of falhou1) {
   const r = TRAVAS.has(nome(f)) ? { certo: false, log } : await rodar(f);
   if (r.certo) console.log(`::warning title=Teste instável (passou na 2ª, sozinho)::${nome(f)}: ${(log.match(/.*(?:FALHOU|Error).*/) || [''])[0].slice(0, 200)}`);
