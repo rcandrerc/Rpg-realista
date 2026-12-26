@@ -23,6 +23,9 @@ func _init(principal) -> void:
 
 func _ready() -> void:
 	m.terreno.chao_mudou.connect(chao_mudou_areas)
+	if m.get("hud") != null: # no fim da lista do HUD (os índices de cima são usados em mostrar_build)
+		m.hud._botao("remover_arvore", Vector2(685, 330), 28, "remover_arvore", m.hud.COR_TROCA)
+		m.hud.botoes[-1].oculto = true
 
 # a foto do servidor (online.gd)
 func atualizar(lista: Array) -> void:
@@ -258,6 +261,9 @@ func tirar(id: String) -> void:
 	arvores.erase(id)
 	if mostrando:
 		_refazer_marcas.call_deferred()
+	if a.fase < 2 and a.ate - m.tempo > 1.0: # removida antes de crescer (removerArvore): sai com a terra mexida, sem cair nem deixar toco
+		_sumir(a)
+		return
 	var q = m.trabalho.queda
 	if not q.caida(id):
 		q.derrubar(a.o, null, true)
@@ -288,6 +294,10 @@ func _sumir(a: Dictionary) -> void:
 
 # muda vira jovem e jovem vira adulta: confere de 2 em 2 s (a ida até a área ou o quadrado, a cada quadro)
 func _process(dt: float) -> void:
+	_t_perto -= dt
+	if _t_perto <= 0.0:
+		_t_perto = 0.25
+		_ver_remover()
 	if mostrando or indo_area != null or _alvo_terreno != null:
 		_modo_passo()
 	_t -= dt
@@ -312,6 +322,56 @@ func _process(dt: float) -> void:
 				no.position.y = y
 				_acertar_y(a, y)
 
+# ---------- remover a árvore que ainda cresce (André 2026-12-26: "remover árvore antes do tempo caso ela esteja em algum
+# lugar inapropriado... quero um aviso alertando qd fizer isso") ----------
+# Só o botão, ao lado dela, e o aviso; a regra é do servidor (shared/plantio.js removerArvore): qualquer lugar, menos a
+# cidade de outro clã; gasta PLANTIO.remover de vigor e não devolve a semente.
+const PERTO_REMOVER := 2.0 # m da muda ao herói
+var _t_perto := 0.0
+var _perto_id := "" # a muda ao alcance ("" = nenhuma)
+
+func _ver_remover() -> void:
+	if m.get("hud") == null or m.heroi == null:
+		return
+	_perto_id = _muda_perto()
+	m.hud.mostrar_botao("remover_arvore", _perto_id != "")
+
+func _muda_perto() -> String:
+	if arvores.is_empty() or mostrando or m.h.morto > 0.0 or m.mov.esc != null or not m.mov.veiculo.is_empty():
+		return ""
+	var hp: Vector3 = m.heroi.position
+	var melhor := ""
+	var md := PERTO_REMOVER * PERTO_REMOVER
+	for id in arvores:
+		var a: Dictionary = arvores[id]
+		if a.fase >= 2:
+			continue
+		var p: Vector3 = a.o.pos
+		var d := (p.x - hp.x) * (p.x - hp.x) + (p.z - hp.z) * (p.z - hp.z)
+		if d < md and absf(p.y - hp.y) < 1.5:
+			md = d
+			melhor = id
+	if melhor != "" and m.base_cla != null:
+		var p: Vector3 = arvores[melhor].o.pos
+		var B: Dictionary = m.base_cla.cidade_em(p.x, p.z)
+		if not B.is_empty() and str(B.k) != str(m.base_cla.meu): # a árvore da cidade é só do clã dela
+			return ""
+	return melhor
+
+func pedir_remover() -> void:
+	var a = arvores.get(_perto_id)
+	if a == null or a.fase >= 2:
+		return
+	var custo := int(m.P.dados.get("plantio", {}).get("remover", 5))
+	if m.P.vigor() < custo:
+		m.hud.aviso(Idioma.t("Sem vigor: remover a árvore gasta %d") % custo)
+		return
+	var id := _perto_id
+	var nome_a := Idioma.frase(str(tipos().get(a.s, {}).get("nome", "Árvore")))
+	m.menu.confirmar(Idioma.t("Remover árvore?"),
+		Idioma.t("%s ainda está crescendo. Se remover agora, você perde a semente e não ganha lenha. Gasta %d de vigor.") % [nome_a, custo],
+		Idioma.t("Remover"), func(): m.rede("removerArvore", {"no": id}), true)
+
 # plantou (evento do servidor): terra mexida e o som da mão na terra
 func plantou(ev: Dictionary) -> void:
 	var x := float(ev.get("x", 0.0))
@@ -325,6 +385,7 @@ func plantou(ev: Dictionary) -> void:
 # Plantar leva o herói até ele e planta. O botão Plantar da semente, longe, leva o herói pela estrada até a área mais
 # perto (andar cancela, como no "Ir para") e lá abre a Fazenda. No terreno, o botão da semente planta perto do herói.
 # Com a Fazenda aberta na área, os quadrados de 4 m aparecem no chão: amarelo livre, vermelho com árvore.
+const Idioma := preload("res://idioma.gd")
 const SHADER_MARCA := preload("res://marca_fazenda.gdshader")
 const Q := 4.0 # m do quadrado (PLANTIO.quadrado)
 const RAIO_MODO := 16.0 # m em volta do herói com os quadrados desenhados (e até onde a mira vai na área)

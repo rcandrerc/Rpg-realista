@@ -13,6 +13,7 @@ import { GUERRA, RACAS, RACA_PADRAO, TOTENS, ZONA_INICIAL, naZonaInicial, naBase
 import { bonusTitulo } from './progresso.js';
 import { packValido, precoPack, centroNavio, lugarDoVeiculo, acharPonto, fundoAgua } from './transporte.js';
 import { AGUA } from './relevo.js';
+import { packSoltoBot } from './regra-bot.js';
 // as falas de guerra do bot: o recruta de clã bot usa as de quem ele imita (falas: 'kira'); os outros, as do próprio id.
 // AMIGA.falas dos amigos virtuais é o repertório (objeto): sem este cuidado a Geada ficava muda na guerra.
 const chaveGuerra = (A) => (typeof A?.falas === 'string' ? A.falas : A?.id);
@@ -439,7 +440,7 @@ export const Guerra = {
     // em terra: pack no chão perto (caiu do carrinho quebrado ou de quem morreu)? pega e foge
     if (!j.prog.pack) {
       let pg = null, pd = 22;
-      for (const o of this.packsChao || []) { if (o.fica || this.zonaSeguraGuerra(o.x, o.z)) continue; const d = Math.hypot(o.x - E.x, o.z - E.z); if (d < pd) { pd = d; pg = o; } } // palete: só o clã dono
+      for (const o of this.packsChao || []) { if (!packSoltoBot(this, o)) continue; const d = Math.hypot(o.x - E.x, o.z - E.z); if (d < pd) { pd = d; pg = o; } } // palete: só o clã dono
       if (pg) {
         const d = Math.hypot(pg.x - j.x, pg.z - j.z);
         if (d > PACK_REGRAS.pegar - 0.3) { j.montado = null; this.irDireto(j, pg.x, pg.z, true); return true; }
