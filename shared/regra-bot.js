@@ -594,7 +594,9 @@ export function segurarLugarNaMorte(sim, c) {
 // volta para a rotina; aquele lado não faz outra raid no dia. Fora da raid nenhum bot caça boss de mundo (alvoSozinhoAmiga).
 // Vale igual para todo bot: recruta do jogador, recruta de clã bot, membro antigo e líder.
 // ligado: os testes do GitHub (testes.yml) rodam com RAID_BOSS=desligada, para a hora da raid não mexer nos outros testes
-export const RAID_BOSS = { ligado: !(typeof process !== 'undefined' && process.env?.RAID_BOSS === 'desligada'), hora: [20, 22], acima: 5, fora: 10, junta: 0.7, espera: 300, chegou: 4, pensa: 2, perdeuDias: 3 };
+export const RAID_BOSS = { ligado: !(typeof process !== 'undefined' && process.env?.RAID_BOSS === 'desligada'), hora: [20, 22], acima: 5, fora: 10, junta: 0.7, espera: 300, chegou: 4, pensa: 2, perdeuDias: 3, quedas: 3 };
+// quedas (simulado de 2026-12-26: 3 líderes contra o Garra do Abismo caíam ~28 vezes cada um, das 20h às 22h, levantando no totem
+// e voltando sozinhos): quem caiu tantas vezes no ataque do dia larga a raid; se todos largam, o lado perdeu (perdeuDias)
 // perdeuDias (2026-12-23, simulado do zero: a Geada escolhia o Dragão de Cinzas todo dia e perdia todo dia): o boss que o lado
 // atacou e não derrubou na janela fica de fora por tantos dias; o lado vai no mais forte seguinte (igual à dungeon, E.dgPerdeu)
 export const horaBrasilia = (ms) => new Date(ms - 3 * 3600e3).getUTCHours();
@@ -605,6 +607,7 @@ export function querRaidBot(sim, j) {
   if (!R.ligado || !D || !j || j.morto || j.pvp || j.duelo || j.corrida || (j.prog?.nivel | 0) < D.nivel || !sim.temDiarias?.(j)) return false;
   const h = horaBrasilia(sim.agoraMs()); if (h < R.hora[0] || h >= R.hora[1]) return false;
   if (timeComJogadorReal(sim, j)) return false;
+  if (sim.raidBoss?.dia === diaBrasilia(sim.agoraMs()) && (sim.raidBoss.lados[sim.racaDe?.(j) || 'chama']?.quedas?.[j.id] | 0) >= R.quedas) return false; // já caiu demais nela hoje
   return (sim.diariasDe(j).n[D.id] || 0) < D.n;
 }
 // a raid do lado hoje: { alvo (o boss), ponto, membros, chegaram, ataca, feita }; recalcula a cada RAID_BOSS.pensa s
@@ -649,6 +652,10 @@ export function passoRaidBot(ctx, j, dt) {
     if (j.coleta) ctx.pararColeta(j, null); if (j.pesca) ctx.pararPesca(j, null);
     ctx.evolucaoAmiga?.(j, 'raid', `raid do dia: ${L.alvo.nome} (Nv ${L.alvo.nivel || 1}), com o meu lado`);
   }
+  // caiu no ataque desde a última olhada (mortesSeg.t anda a cada queda): conta; na RAID_BOSS.quedas-ésima, larga a de hoje
+  { const V = (L.visto ||= {}), m = j.mortesSeg?.t ?? null; if (L.ataca && V[j.id] !== undefined && m !== V[j.id]) { const n = ((L.quedas ||= {})[j.id] = (L.quedas[j.id] | 0) + 1);
+    if (n >= RAID_BOSS.quedas) { ctx.evolucaoAmiga?.(j, 'raid', `largou a raid de ${L.alvo.nome}: caiu ${n} vezes`); V[j.id] = m; ia.raid = null; ia.viagem = null; return false; } }
+    V[j.id] = m; }
   if (!L.ataca) { // vai ao ponto de encontro (cada um num lugar perto) e espera o grupo
     const a = (hashTexto(j.id) % 628) / 100, px = L.ponto.x + Math.cos(a) * 3, pz = L.ponto.z + Math.sin(a) * 3;
     if (Math.hypot(px - j.x, pz - j.z) <= RAID_BOSS.chegou || ctx.irLongeAmiga(j, px, pz, dt)) { ctx.pararAmiga(j); j.montado = null; if (!L.chegaram.has(j.id)) { L.chegaram.add(j.id); L.ini ??= ctx.tempo; } }

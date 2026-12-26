@@ -6,6 +6,9 @@
 # A cada 10 min o log e o JSON vão para o ramo simulacao/<nome>-<grupo> (só esses dois arquivos; nunca na main), então dá
 # para ler o dia 10 com a rodada ainda andando. A rodada para sozinha no fim dos dias pedidos ou perto do limite de 6 h
 # do GitHub; para parar antes: Cancel workflow.
+# modo=guerra (André 2026-12-26: "6 clãs, Keingeam e PvP rolando solto... só para quando os clãs chegarem no nível 5 e os
+# equipamentos tiverem 80% lendários"): 3 clãs de cada raça e o Keingeam juntos no MESMO mundo, em 3 máquinas que só mudam a
+# sorte (sementes 1 a 3). Todos do Nv 1; "dias" é o teto, a rodada para antes quando chega na meta (META=0.8).
 name: Simulado dos clãs bot
 
 on:
@@ -24,6 +27,13 @@ on:
         required: true
         default: 'gael:25,dario:30,kael:40,varek:55,ulric:70,sigrun:80,thorvald:35,leandro:45,renata:60,romulo:75,moana:50,caetano:65'
 
+      modo:
+        description: 'cla (12 clãs em 4 máquinas) ou guerra (6 clãs + Keingeam no mesmo mundo, 3 sementes)'
+        required: true
+        default: 'cla'
+        type: choice
+        options: [cla, guerra]
+
 permissions:
   contents: write
 
@@ -41,17 +51,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Geada e Chama juntas em cada máquina (2026-12-23, simulado do zero: o clã Nv 4 pede 250 fragmentos de alma da raça
+        include: ${{ fromJSON(inputs.modo == 'guerra' && '[{"grupo":"s1","semente":1,"clas":"geada,chama,geada2,chama2,geada3,chama3"},{"grupo":"s2","semente":2,"clas":"geada,chama,geada2,chama2,geada3,chama3"},{"grupo":"s3","semente":3,"clas":"geada,chama,geada2,chama2,geada3,chama3"}]' || '[{"grupo":"a","semente":1,"clas":"geada,chama,geada3"},{"grupo":"b","semente":1,"clas":"chama2,geada2,chama3"},{"grupo":"c","semente":1,"clas":"geada4,chama4,geada5"},{"grupo":"d","semente":1,"clas":"chama5,geada6,chama6"}]') }}
+          # modo cla: Geada e Chama juntas em cada máquina (2026-12-23, simulado do zero: o clã Nv 4 pede 250 fragmentos de alma da raça
           # inimiga, que só caem de quem é do outro lado; com uma raça só por máquina os 12 clãs travaram no Nv 3)
-          - grupo: a
-            clas: geada,chama,geada3
-          - grupo: b
-            clas: chama2,geada2,chama3
-          - grupo: c
-            clas: geada4,chama4,geada5
-          - grupo: d
-            clas: chama5,geada6,chama6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -63,7 +65,11 @@ jobs:
       - name: Roda e publica o andamento a cada 10 min
         env:
           CLAS: ${{ matrix.clas }}
-          NIVEL: ${{ inputs.nivel }}
+          NIVEL: ${{ inputs.modo == 'guerra' && ' ' || inputs.nivel }}
+          SEMENTE: ${{ matrix.semente }}
+          KEIN: ${{ inputs.modo == 'guerra' && '1' || '0' }}
+          META: ${{ inputs.modo == 'guerra' && '0.8' || '0' }}
+          DTK: '0.1'
           RAMO: simulacao/${{ inputs.nome }}-${{ matrix.grupo }}
         run: |
           set -u
