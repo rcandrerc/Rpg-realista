@@ -1270,7 +1270,8 @@ export const Transporte = {
       const U = (px, pz) => (px - c.x) * dx + (pz - c.z) * dz, W = (px, pz) => (px - c.x) * dz - (pz - c.z) * dx;
       const u = U(j.x, j.z), v = W(j.x, j.z), p = U(x, z), q = W(x, z);
       if (this.caisEm(x, z, 0.5)?.de === c.id || (u > meio) === (p > meio)) continue; // o alvo é o próprio cais, ou é do mesmo lado
-      if (Math.abs(v + (q - v) * (meio - u) / (p - u)) > B.meia + F / 2) continue; // a linha passa por fora da ponta
+      const naFace = (f) => v + (q - v) * Math.max(0, Math.min(1, (f - u) / (p - u))), v1 = naFace(B.u - 1), v2 = naFace(dentes + 1);
+      if (Math.min(Math.abs(v1), Math.abs(v2)) > B.meia + F / 2 && v1 * v2 > 0) continue; // a linha passa por fora da ponta (olha a barra inteira, com os dentes)
       const s = (u > meio && p < meio ? v + q : v) >= 0 ? 1 : -1; // do lado da praia o tronco do cais fecha o meio: fica no lado em que está
       const fora = Math.abs(v) > B.meia + F, doMar = u > meio;
       if (fora) return ponto(doMar ? B.u - F : dentes + F, Math.sign(v) * lado);

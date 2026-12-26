@@ -10,7 +10,7 @@ for (const B of MAPA_CLAREIRA.cais.filter((c) => c.parte === 'barra')) {
   const P = (u, v) => ({ x: C.x + dx * u + dz * v, z: C.z + dz * u - dx * v });
   // de cada ponto do mar (entre os dentes, na frente deles) até a terra atrás do cais, e do lado da praia até o mar
   const casos = [];
-  for (const v of [-40, -36, -23, -10, 4, 17, 29, 42]) { casos.push([P(16, v), P(-300, -120)], [P(40, v), P(-300, 90)]); }
+  for (const v of [-49, -40, -36, -23, -10, 4, 17, 29, 42, 49]) { casos.push([P(16, v), P(-300, -120)], [P(40, v), P(-300, 90)], [P(18, v), P(-240, -400)], [P(18, v), P(-240, 400)]); }
   for (const v of [-30, 30]) casos.push([P(5, v), P(150, 0)]);
   let foi = 0, n = 0; const ruim = [];
   for (const [de, alvo] of casos) {
