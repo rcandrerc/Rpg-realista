@@ -89,7 +89,7 @@ for (const K of C) {
   const mat = fotoFim?.clas?.find((x) => x.id === K.id)?.mat; const matTxt = mat ? top(mat, 3).map(([k, n]) => `${k} ${n}`).join(', ') || 'nada' : '–';
   const agora = L.noMundo === false ? 'fora do mundo' : L.morto ? 'morto' : L.status || L.av?.fase || L.fase || '–';
   const nvc = nvClaAntes.has(K.id) && nvClaAntes.get(K.id) !== K.nv ? `${nvClaAntes.get(K.id)}→${K.nv}` : `${K.nv}`;
-  p(`| ${lado(K.raca)} · ${K.nome} | ${nvc} | ${1 + R.length + (K.membros || []).filter((m) => m.papel === 'fixo').length} | ${L.nome || '–'} ${L.nv ?? ''}${ganho(L)} | ${R.length ? R.map((r) => `${r.nome} ${r.nv}${ganho(r)}`).join(', ') : '0'} | ${mm.m} (${mm.g}) | ${dgTxt} | ${matTxt} | ${agora} |`);
+  p(`| ${lado(K.raca)} · ${K.nome} | ${nvc} | ${(K.membros || []).filter((m) => m.noMundo !== false).length} | ${L.nome || '–'} ${L.nv ?? ''}${ganho(L)} | ${R.length ? R.map((r) => `${r.nome} ${r.nv}${ganho(r)}`).join(', ') : '0'} | ${mm.m} (${mm.g}) | ${dgTxt} | ${matTxt} | ${agora} |`);
 }
 const tot = mortesDe(() => true);
 // ouro, equipamento e packs de cada clã (André 2026-12-26)
