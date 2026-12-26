@@ -39,6 +39,8 @@ var _montou := false # subiu no lobo atrás da capa: desce no fim
 # só valem com o boneco ainda sem nada vestido
 const ROUPAS_AQUECER := ["", "botas2", "chapeu2,peitoral2,calca2,botas2,capa2", "peitoral2,short2,botas2", "calca2", "short2,capa2",
 	"chapeu0,peitoral0,calca0,botas0,capa0", "peitoral0,short0,botas0", "calca0", "short0,capa0"]
+# as cores que um bot sorteia (CLA.cores, shared/dados.js): qualquer uma serve, só o jeito de pintar importa
+const CORES_AQUECER := {"cabelo": 0x6b4429, "ponta": 0xd9b36c, "olhos": 0x3a6fd0, "pele": 0xe2ad88, "altura": 1.0}
 const CORPOS_MAX := 8.0 # s no máximo esperando os modelos dos penteados (depois a capa sai e eles chegam no fundo)
 var _fila_corpos: Array = [] # [tipo, corpo, valor]: um passo por quadro
 var _corpos_t := 0.0
@@ -313,6 +315,7 @@ func _preparar_corpos() -> void:
 			_fila_corpos.append(["roupa", c, r])
 		for d in pent.get(c, []):
 			_fila_corpos.append(["penteado", c, str(d)])
+		_fila_corpos.append(["cores", c, ""])
 	# a gente das cidades (cidade_viva.gd): a 1ª túnica, saia ou couraça de cada corpo custava 25 a 110 ms no PC ao chegar
 	if not pouca: # (o main.gd ainda não criou o base_cla e a cidade_viva: as roupas saem direto do script)
 		var gente: Dictionary = load("res://base_cla.gd").ROUPA_OFICIO
@@ -355,6 +358,13 @@ func _passo_corpos(dt: float) -> void:
 				m.Armadura.vestir(no, m.Armadura.de_texto("chapeu2")) # o cabelo apertado debaixo do capacete (~30 ms)
 			elif is_instance_valid(no) and _corpos_t < CORPOS_MAX and Penteado._pedidos.has(d):
 				return # ainda carregando no fundo: espera (sem travar) e tenta no próximo quadro
+		"cores": # o boneco com tudo pintado, como um bot: aparece com as peças da cidade (cidade_ver), atrás da capa
+			var no = _manequins.get(p[1])
+			if is_instance_valid(no):
+				Aparencia.aplicar(no, CORES_AQUECER)
+				no.reparent(_guarda_cidade(), false)
+				no.visible = true
+				no.position = Vector3(1.0 - 2.0 * float(_manequins.keys().find(p[1])), 0.0, -0.8)
 		"gente":
 			var R: Array = p[2]
 			var no: Node3D = m.modelo(str(R[0]))
